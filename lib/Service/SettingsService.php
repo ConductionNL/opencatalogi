@@ -79,6 +79,23 @@ use RuntimeException;
 class SettingsService {
 
 	/**
+	 * The OpenRegister register the shared organisation projection lives on.
+	 *
+	 * `directory` is always available: it carries the core `nc-user` /
+	 * `nc-group` projections and is not gated on any app being installed.
+	 */
+	private const SHARED_ORGANISATION_REGISTER = 'directory';
+
+	/**
+	 * The OpenRegister schema slug for the shared organisation.
+	 *
+	 * `nc-` prefixed by OpenRegister so it cannot collide with a leaf app's own
+	 * `organization` schema, which has to keep working until every app has
+	 * migrated off it.
+	 */
+	private const SHARED_ORGANISATION_SCHEMA = 'nc-organisation';
+
+	/**
 	 * Minimum allowed federation sync interval in seconds (15 minutes).
 	 *
 	 * The interval bounds live here rather than on the cron job because this is
@@ -436,10 +453,7 @@ class SettingsService {
 			'listing',
 			'organization',
 			'theme',
-			'page',
-			'menu',
 			'glossary',
-			'document',
 			'usageCounter',
 			// OOAPI-catalog-publication (OOAPI-010): materialized course/program/offering
 			// scope. Included here so the generic Settings.vue schema selector renders
@@ -655,10 +669,7 @@ class SettingsService {
 				'listing',
 				'organization',
 				'theme',
-				'page',
-				'menu',
 				'glossary',
-				'document',
 				// OOAPI-catalog-publication (OOAPI-010).
 				'ooapi_courses',
 				'ooapi_programs',
@@ -1158,17 +1169,23 @@ class SettingsService {
 		// Get the object types that need configuration.
 		// 'publication' is included so publication_register/publication_schema
 		// resolve for retention evaluation (RET-005); it was previously omitted.
-		// 'document' is included so document_register/document_schema resolve for the
-		// public full-text search assembly (SCH-PFTS-005/SCH-PFTS-002).
+		// 'document' was retired: attachments are files on the publication, so
+		// there is no document_register/document_schema left to resolve. The
+		// public full-text search assembly (SCH-PFTS-005/SCH-PFTS-002) resolves
+		// the document schema by slug when a legacy instance still has one, and
+		// finds nothing once it does not.
+		//
+		// 'organization' is absent for a different reason: the schema is
+		// OpenRegister's `nc-organisation` projection now, not one this app
+		// ships, so it cannot be resolved from this app's own import result.
+		// resolveSharedOrganisationConfiguration() points the same three config
+		// keys at OpenRegister's directory register instead, which is why the
+		// frontend picker needs no change at all.
 		$objectTypes = [
 			'catalog',
 			'listing',
-			'organization',
 			'publication',
-			'document',
 			'theme',
-			'page',
-			'menu',
 			'glossary',
 		];
 
@@ -1196,6 +1213,39 @@ class SettingsService {
 		$wooSchemaMap = [
 			'woo_batch_schema' => 'wooBatch',
 			'woo_assessment_schema' => 'wooAssessment',
+		];
+
+		// Published service and case type catalogue: four schemas in the same
+		// shared publication register, with snake_case config keys rather than
+		// the camelCase schema slugs, for the same reason as $wooSchemaMap.
+		$catalogueSchemaMap = [
+			'service_catalogue_entry_schema' => 'serviceCatalogueEntry',
+			'case_type_definition_schema' => 'caseTypeDefinition',
+			'knowledge_article_schema' => 'knowledgeArticle',
+			'article_verdict_schema' => 'articleVerdict',
+		];
+
+		// Active publication, inspection and the national indexes: six more
+		// schemas in the same shared publication register, same key convention.
+		$publicationSchemaMap = [
+			'publication_rule_schema' => 'publicationRule',
+			'inspection_schema' => 'inspection',
+			'publication_process_schema' => 'publicationProcess',
+			'zienswijze_ask_schema' => 'zienswijzeAsk',
+			'depublication_schema' => 'depublication',
+			'obligation_source_schema' => 'obligationSource',
+		];
+
+		// The public and community surface: the status page, the banner, the
+		// notice boards and the reader's vote. A notice is deliberately its own
+		// schema rather than a publication, so it never enters the sitemap.
+		$communitySchemaMap = [
+			'service_status_schema' => 'serviceStatus',
+			'status_subscription_schema' => 'statusSubscription',
+			'instance_banner_schema' => 'instanceBanner',
+			'notice_board_schema' => 'noticeBoard',
+			'notice_schema' => 'notice',
+			'record_vote_schema' => 'recordVote',
 		];
 
 		// Build a map of schema slugs to schema IDs.
@@ -1259,7 +1309,10 @@ class SettingsService {
 		$expectedSlugs = array_merge(
 			$objectTypes,
 			array_values($ooapiTypeMap),
-			array_values($wooSchemaMap)
+			array_values($wooSchemaMap),
+			array_values($catalogueSchemaMap),
+			array_values($publicationSchemaMap),
+			array_values($communitySchemaMap)
 		);
 		$missingSlugs = array_diff($expectedSlugs, array_keys($schemaMap));
 		if (empty($missingSlugs) === false) {
@@ -1345,7 +1398,90 @@ class SettingsService {
 			}
 		}
 
+		// The service catalogue shares the same publication register, and each of
+		// its four schemas gets its own key. A key that stays unset makes the
+		// catalogue controller answer 503, which is the intended refusal: an
+		// unconfigured catalogue is not an empty one.
+		if ($registerId !== null) {
+			$this->config->setValueString($this->appName, 'service_catalogue_register', (string)$registerId);
+		}
+
+		foreach ($catalogueSchemaMap as $configKey => $schemaSlug) {
+			if (isset($schemaMap[$schemaSlug]) === true) {
+				$this->config->setValueString($this->appName, $configKey, (string)$schemaMap[$schemaSlug]);
+			}
+		}
+
+		// The publication rules, inspections and the rest share the publication
+		// register, which `publication_register` already points at. A key that
+		// stays unset makes the inspection controller answer 503 rather than
+		// pretending there are no inspections.
+		foreach ($publicationSchemaMap as $configKey => $schemaSlug) {
+			if (isset($schemaMap[$schemaSlug]) === true) {
+				$this->config->setValueString($this->appName, $configKey, (string)$schemaMap[$schemaSlug]);
+			}
+		}
+
+		// The community surface shares the same register. An unset key makes
+		// the status page answer 503 rather than reporting that nothing is
+		// wrong with anything.
+		foreach ($communitySchemaMap as $configKey => $schemaSlug) {
+			if (isset($schemaMap[$schemaSlug]) === true) {
+				$this->config->setValueString($this->appName, $configKey, (string)$schemaMap[$schemaSlug]);
+			}
+		}
+
+		// The organisation is OpenRegister's, so its keys come from there.
+		$this->resolveSharedOrganisationConfiguration();
+
 	}//end updateObjectTypeConfiguration()
+
+	/**
+	 * Point the `organization_*` keys at OpenRegister's shared organisation.
+	 *
+	 * The organisation used to be a schema this app shipped, which is why the
+	 * slug collided with stackiq's copy: a schema slug is global per
+	 * organisation. It is OpenRegister's `nc-organisation` projection now, so it
+	 * cannot be resolved from this app's own import result the way every other
+	 * object type is.
+	 *
+	 * The three keys keep their names on purpose. `objectStore.getCollection()`
+	 * resolves a type through `<type>_source` / `_schema` / `_register` and cares
+	 * about nothing else, so pointing those at OpenRegister's directory register
+	 * moves the whole frontend onto the shared organisation without a single
+	 * change to a Vue file.
+	 *
+	 * Failure is soft. OpenRegister may be absent, or an older version may not
+	 * carry the projection yet. Neither is a reason to fail an import, and a
+	 * missing key surfaces as a picker with nothing to offer rather than as a
+	 * broken install.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/publications-reference-the-shared-organisation/specs/shared-organisation/spec.md#requirement-the-organisation-comes-from-openregister-req-sho-101
+	 */
+	private function resolveSharedOrganisationConfiguration(): void {
+		try {
+			$registerMapper = $this->getRegisterMapper();
+			$schemaMapper = $this->getSchemaMapper();
+			$register = $registerMapper?->find(self::SHARED_ORGANISATION_REGISTER);
+			$schema = $schemaMapper?->find(self::SHARED_ORGANISATION_SCHEMA);
+		} catch (\Throwable $e) {
+			$this->logger->warning(
+				'OpenCatalogi: the shared organisation is unavailable, leaving organization_* unset',
+				['error' => $e->getMessage()]
+			);
+			return;
+		}
+
+		if ($register === null || $schema === null) {
+			return;
+		}
+
+		$this->config->setValueString($this->appName, 'organization_source', 'openregister');
+		$this->config->setValueString($this->appName, 'organization_register', (string)$register->getId());
+		$this->config->setValueString($this->appName, 'organization_schema', (string)$schema->getId());
+	}//end resolveSharedOrganisationConfiguration()
 
 	/**
 	 * Ensure every local catalog has a non-empty registers/schemas scope.

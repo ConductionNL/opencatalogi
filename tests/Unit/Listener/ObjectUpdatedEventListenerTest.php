@@ -6,6 +6,7 @@ namespace Unit\Listener;
 
 use OCA\OpenCatalogi\Listener\ObjectUpdatedEventListener;
 use OCA\OpenCatalogi\Service\EventService;
+use OCA\OpenCatalogi\Service\RetentionService;
 use OCA\OpenCatalogi\Service\SettingsService;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Event\ObjectUpdatedEvent;
@@ -20,9 +21,37 @@ use Psr\Log\LoggerInterface;
 class ObjectUpdatedEventListenerTest extends TestCase {
 	private ObjectUpdatedEventListener $listener;
 
+	private RetentionService&MockObject $retentionService;
+
+	private LoggerInterface&MockObject $listenerLogger;
+
 	protected function setUp(): void {
 		parent::setUp();
-		$this->listener = new ObjectUpdatedEventListener();
+		$this->retentionService = $this->createMock(RetentionService::class);
+		$this->listenerLogger = $this->createMock(LoggerInterface::class);
+		$this->listener = $this->makeListener(settingsService: $this->createMock(SettingsService::class));
+	}
+
+	/**
+	 * Build a listener around per-test doubles.
+	 *
+	 * The listener takes its collaborators through the constructor, so each
+	 * test builds its own instance instead of registering mocks on the global
+	 * server (which never resets between tests). The retention service is the
+	 * shared mock from setUp() so retention expectations keep working; the
+	 * logger defaults to the shared listener logger.
+	 */
+	private function makeListener(
+		SettingsService $settingsService,
+		?EventService $eventService = null,
+		?LoggerInterface $logger = null,
+	): ObjectUpdatedEventListener {
+		return new ObjectUpdatedEventListener(
+			$this->retentionService,
+			$settingsService,
+			$eventService ?? $this->createMock(EventService::class),
+			$logger ?? $this->listenerLogger,
+		);
 	}
 
 	/**
@@ -71,7 +100,7 @@ class ObjectUpdatedEventListenerTest extends TestCase {
 	public function testHandleIgnoresNonObjectUpdatedEvent(): void {
 		$event = $this->createMock(Event::class);
 
-		// Should return early without accessing \OC::$server.
+		// Should return early without consulting the settings service.
 		$this->listener->handle($event);
 		$this->assertTrue(true);
 	}
@@ -256,7 +285,7 @@ class ObjectUpdatedEventListenerTest extends TestCase {
 	}
 
 	// -------------------------------------------------------------------------
-	// handle() integration tests via \OC::$server
+	// handle() tests with injected doubles
 	// -------------------------------------------------------------------------
 
 	public function testHandleReturnsEarlyWhenAutoPublishingDisabled(): void {
@@ -271,9 +300,7 @@ class ObjectUpdatedEventListenerTest extends TestCase {
 
 		$logger = $this->createMock(LoggerInterface::class);
 
-		\OC::$server->registerService(SettingsService::class, fn () => $settingsService);
-		\OC::$server->registerService(EventService::class, fn () => $eventService);
-		\OC::$server->registerService(LoggerInterface::class, fn () => $logger);
+		$this->listener = $this->makeListener(settingsService: $settingsService, eventService: $eventService, logger: $logger);
 
 		$newEntity = $this->createObjectEntityMock();
 		$event = new ObjectUpdatedEvent($newEntity, null);
@@ -302,9 +329,7 @@ class ObjectUpdatedEventListenerTest extends TestCase {
 		$logger->expects($this->once())->method('info')
 			->with($this->stringContains('Processed object update event'));
 
-		\OC::$server->registerService(SettingsService::class, fn () => $settingsService);
-		\OC::$server->registerService(EventService::class, fn () => $eventService);
-		\OC::$server->registerService(LoggerInterface::class, fn () => $logger);
+		$this->listener = $this->makeListener(settingsService: $settingsService, eventService: $eventService, logger: $logger);
 
 		$newEntity = $this->createObjectEntityMock(
 			uuid: 'new-uuid',
@@ -336,9 +361,7 @@ class ObjectUpdatedEventListenerTest extends TestCase {
 		$logger->expects($this->atLeastOnce())->method('error')
 			->with($this->stringContains('Error processing object update event'));
 
-		\OC::$server->registerService(SettingsService::class, fn () => $settingsService);
-		\OC::$server->registerService(EventService::class, fn () => $eventService);
-		\OC::$server->registerService(LoggerInterface::class, fn () => $logger);
+		$this->listener = $this->makeListener(settingsService: $settingsService, eventService: $eventService, logger: $logger);
 
 		$newEntity = $this->createObjectEntityMock(
 			uuid: 'err-uuid',
@@ -361,9 +384,7 @@ class ObjectUpdatedEventListenerTest extends TestCase {
 
 		$logger = $this->createMock(LoggerInterface::class);
 
-		\OC::$server->registerService(SettingsService::class, fn () => $settingsService);
-		\OC::$server->registerService(EventService::class, fn () => $eventService);
-		\OC::$server->registerService(LoggerInterface::class, fn () => $logger);
+		$this->listener = $this->makeListener(settingsService: $settingsService, eventService: $eventService, logger: $logger);
 
 		// Both old and new are published -- no status change.
 		$newEntity = $this->createObjectEntityMock(
@@ -380,19 +401,101 @@ class ObjectUpdatedEventListenerTest extends TestCase {
 	}
 
 	public function testHandleCatchesExceptionAndLogs(): void {
-		$logger = $this->createMock(LoggerInterface::class);
-		$logger->expects($this->atLeastOnce())->method('error')
+		// The catch block reports through the injected listener logger.
+		$this->listenerLogger->expects($this->atLeastOnce())->method('error')
 			->with($this->stringContains('Exception in object update event listener'));
 
 		$settingsService = $this->createMock(SettingsService::class);
 		$settingsService->method('getPublishingOptions')
 			->willThrowException(new \RuntimeException('Settings broken'));
 
-		\OC::$server->registerService(SettingsService::class, fn () => $settingsService);
-		\OC::$server->registerService(LoggerInterface::class, fn () => $logger);
+		$this->listener = $this->makeListener(settingsService: $settingsService);
 
 		$newEntity = $this->createObjectEntityMock();
 		$event = new ObjectUpdatedEvent($newEntity, null);
+		$this->listener->handle($event);
+	}
+
+	// -------------------------------------------------------------------------
+	// Retention defaults at publication time (RET-004 wiring)
+	// -------------------------------------------------------------------------
+
+	public function testHandleStampsRetentionDefaultsOnPublishTransition(): void {
+		$settingsService = $this->createMock(SettingsService::class);
+		$settingsService->method('getPublishingOptions')->willReturn([
+			'auto_publish_objects' => false,
+			'auto_publish_attachments' => false,
+		]);
+
+		$this->listener = $this->makeListener(settingsService: $settingsService);
+
+		// Unpublished -> published transition MUST reach the retention service,
+		// even with every auto-publishing option disabled.
+		$this->retentionService->expects($this->once())
+			->method('applyDefaultsAtPublication')
+			->with(
+				$this->callback(
+					static fn (array $data): bool => ($data['@self']['uuid'] ?? '') === 'ret-uuid'
+				)
+			);
+
+		$newEntity = $this->createObjectEntityMock(
+			uuid: 'ret-uuid',
+			published: new \DateTime('2025-06-01')
+		);
+		$oldEntity = $this->createObjectEntityMock(uuid: 'ret-uuid');
+
+		$event = new ObjectUpdatedEvent($newEntity, $oldEntity);
+		$this->listener->handle($event);
+	}
+
+	public function testHandleDoesNotStampRetentionWhenAlreadyPublished(): void {
+		$settingsService = $this->createMock(SettingsService::class);
+		$settingsService->method('getPublishingOptions')->willReturn([
+			'auto_publish_objects' => false,
+			'auto_publish_attachments' => false,
+		]);
+
+		$this->listener = $this->makeListener(settingsService: $settingsService);
+
+		// Already published before the update: not a publication transition.
+		$this->retentionService->expects($this->never())
+			->method('applyDefaultsAtPublication');
+
+		$newEntity = $this->createObjectEntityMock(
+			uuid: 'ret-uuid-2',
+			published: new \DateTime('2025-06-01')
+		);
+		$oldEntity = $this->createObjectEntityMock(
+			uuid: 'ret-uuid-2',
+			published: new \DateTime('2025-01-01')
+		);
+
+		$event = new ObjectUpdatedEvent($newEntity, $oldEntity);
+		$this->listener->handle($event);
+	}
+
+	public function testHandleRetentionFailureNeverBlocksTheSavePipeline(): void {
+		$settingsService = $this->createMock(SettingsService::class);
+		$settingsService->method('getPublishingOptions')->willReturn([
+			'auto_publish_objects' => false,
+			'auto_publish_attachments' => false,
+		]);
+
+		$this->listener = $this->makeListener(settingsService: $settingsService);
+
+		$this->retentionService->method('applyDefaultsAtPublication')
+			->willThrowException(new \RuntimeException('retention store down'));
+		$this->listenerLogger->expects($this->once())->method('error')
+			->with($this->stringContains('failed to stamp retention defaults'));
+
+		$newEntity = $this->createObjectEntityMock(
+			uuid: 'ret-uuid-3',
+			published: new \DateTime('2025-06-01')
+		);
+
+		$event = new ObjectUpdatedEvent($newEntity, $this->createObjectEntityMock(uuid: 'ret-uuid-3'));
+		// Must not throw.
 		$this->listener->handle($event);
 	}
 }

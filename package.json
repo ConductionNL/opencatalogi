@@ -8,6 +8,7 @@
   },
   "scripts": {
     "build": "NODE_ENV=production webpack --config webpack.config.js --progress",
+    "postbuild": "node scripts/check-single-dexie.js",
     "dev": "NODE_ENV=development webpack --config webpack.config.js --progress",
     "watch": "NODE_ENV=development webpack --config webpack.config.js --progress --watch",
     "lint": "eslint src tests scripts",
@@ -20,6 +21,7 @@
     "test:coverage-ratchet": "npm run test:coverage && bash tests/coverage-ratchet.sh vitest coverage-vitest/coverage-summary.json",
     "stylelint": "stylelint \"{src,css}/**/*.{vue,scss,css}\"",
     "stylelint:fix": "stylelint \"{src,css}/**/*.{vue,scss,css}\" --fix",
+    "check:dexie": "node scripts/check-single-dexie.js",
     "check:schema-l10n": "node scripts/check-schema-l10n.js",
     "check:l10n": "node scripts/check-l10n.js",
     "check:manifest": "node tests/validate-manifest.js",
@@ -40,7 +42,7 @@
   "dependencies": {
     "@codemirror/lang-json": "^6.0.2",
     "@codemirror/lang-xml": "^6.1.0",
-    "@conduction/nextcloud-vue": "^2.24.2",
+    "@conduction/nextcloud-vue": "^2.57.1",
     "@fortawesome/fontawesome-svg-core": "^6.6.0",
     "@fortawesome/free-brands-svg-icons": "6.6.0",
     "@fortawesome/free-regular-svg-icons": "6.6.0",
@@ -61,11 +63,10 @@
     "@vueuse/core": "^14.3.0",
     "axios": "^1.7.4",
     "css-loader": "~7.1.1",
-    "dexie": "^4.4.5",
+    "dexie": "^4.4.6",
     "dompurify": "^3.4.5",
     "gridstack": "^12.6.0",
     "highlight.js": "^11.11.1",
-    "lodash": "^4.17.21",
     "marked": "^12.0.0",
     "node-polyfill-webpack-plugin": "4.0.0",
     "path-browserify": "^1.0.1",
@@ -97,7 +98,6 @@
     "@pinia/testing": "^0.1.5",
     "@playwright/test": "^1.49.0",
     "@types/jest": "^29.5.12",
-    "@types/lodash": "^4.17.7",
     "@types/node": "^22.5.0",
     "@typescript-eslint/parser": "^8.67.0",
     "@uiw/codemirror-theme-github": "^4.25.9",
@@ -141,7 +141,8 @@
     "postcss": ">=8.4.47",
     "fast-xml-parser": ">=5.7.0",
     "markdown-it": ">=12.3.2",
-    "uuid": ">=14.0.0"
+    "uuid": ">=14.0.0",
+    "toml": ">=4.2.0"
   },
   "prettier": "@nextcloud/prettier-config"
 }

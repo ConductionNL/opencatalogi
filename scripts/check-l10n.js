@@ -21,6 +21,7 @@ const { loadJsTranslations, walk } = require('./lib/l10n.js')
 
 const ROOT = path.resolve(__dirname, '..')
 const SRC_DIR = path.join(ROOT, 'src')
+const SCHEMA_DIR = path.join(ROOT, 'lib', 'Settings')
 const L10N_FILE = path.join(ROOT, 'l10n', 'en.js')
 
 const RED = '\x1b[31m'
@@ -317,6 +318,72 @@ function collectPhpTranslated() {
 }
 
 /**
+ * Every user-visible string a PHP array DECLARES for the client to render.
+ *
+ * A third source of used keys, alongside `collectPhpTranslated()` and
+ * `collectManifestStrings()`, and it exists for the same reason both of those
+ * do: the string is live, and nothing this script scans can see that.
+ *
+ * The setup wizard's card step is the case that forced it. A `choice` step with
+ * `optionsSource` carries NO options in the manifest — the server returns them,
+ * so the label and the description of every card are PHP array values, and the
+ * wizard translates each one client-side by literal lookup. To this script they
+ * looked like orphans in `en.js`, and deleting them is the one outcome that
+ * must not happen: the cards would render English inside a Dutch wizard, in
+ * every locale, with nothing going red.
+ *
+ * The fields are the manifest collector's fields, because a PHP array using
+ * `label` / `description` is the same kind of thing: data a renderer walks.
+ * Adjacent string literals joined by `.` are read as one value — PHP wraps long
+ * prose that way and a first-fragment-only match would silently miss it.
+ *
+ * @return {Set<string>} Strings a PHP array declares for the client.
+ */
+function collectPhpDeclared() {
+	const FIELDS = [
+		'title',
+		'body',
+		'task',
+		'label',
+		'description',
+		'emptyText',
+		'placeholder',
+		'subtitle',
+		'helpText',
+	]
+	const out = new Set()
+	const dir = path.join(ROOT, 'lib')
+	if (!fs.existsSync(dir)) {
+		return out
+	}
+
+	// One quoted PHP string, escapes honoured.
+	const PART = String.raw`'((?:\\.|[^'\\])*)'|"((?:\\.|[^"\\])*)"`
+
+	for (const file of walk(dir, ['.php'])) {
+		const source = fs.readFileSync(file, 'utf8')
+		for (const field of FIELDS) {
+			const re = new RegExp(
+				String.raw`['"]${field}['"]\s*=>\s*\(?\s*((?:(?:${PART})\s*\.?\s*)+)`,
+				'g',
+			)
+			let m
+			while ((m = re.exec(source)) !== null) {
+				const parts = [...m[1].matchAll(new RegExp(PART, 'g'))].map((q) =>
+					(q[1] ?? q[2] ?? '').replace(/\\(['"\\])/g, '$1'),
+				)
+				const joined = parts.join('')
+				if (joined.trim()) {
+					out.add(joined)
+				}
+			}
+		}
+	}
+
+	return out
+}
+
+/**
  * Every user-visible string the MANIFEST declares.
  *
  * The same shape as collectPhpTranslated(): a source of used keys that lives
@@ -349,6 +416,9 @@ function collectManifestStrings() {
 		'placeholder',
 		'subtitle',
 		'helpText',
+		// folderSidebar.allLabel, the "All" row of an index page's folder
+		// sidebar (adopt-connection-registry's Integrations page).
+		'allLabel',
 	])
 	const out = new Set()
 	const visit = (node) => {
@@ -390,6 +460,80 @@ function collectManifestStrings() {
 }
 
 /**
+ * Every user-visible string a REGISTER SCHEMA declares.
+ *
+ * Third source of used keys that lives outside the src/ scan, after
+ * collectPhpTranslated() and collectManifestStrings().
+ *
+ * A schema's `title`, a property's `title` / `description` and an enum's
+ * `x-enum-labels` are what OpenRegister's form renderer puts on screen, each
+ * looked up through this app's own catalogue. Nothing in src/ calls `t()` on
+ * them, so without this every one of them reads as an orphan and gets
+ * proposed for deletion: exactly the failure the manifest branch above exists
+ * to prevent, one file tree over.
+ *
+ * Deliberately feeds the UNUSED filter only, never MISSING. Coverage of schema
+ * strings is `check:schema-l10n`'s ratchet to hold; this check only owes them
+ * the right not to be called dead.
+ *
+ * The collector mirrors scripts/check-schema-l10n.js so both checks agree on
+ * what a schema string is.
+ *
+ * @return {Set<string>} the strings register schemas put on screen
+ */
+function collectSchemaStrings() {
+	const out = new Set()
+	const remember = (value) => {
+		if (typeof value === 'string' && value.trim()) out.add(value)
+	}
+	const visit = (node) => {
+		if (Array.isArray(node)) {
+			node.forEach(visit)
+			return
+		}
+		if (node === null || typeof node !== 'object') return
+		const props = node.properties
+		if (props !== null && typeof props === 'object' && !Array.isArray(props)) {
+			remember(node.title)
+			for (const prop of Object.values(props)) {
+				if (prop === null || typeof prop !== 'object') continue
+				remember(prop.title)
+				remember(prop.description)
+				for (const source of [prop, prop.items]) {
+					if (source === null || typeof source !== 'object') continue
+					const labels = source['x-enum-labels']
+					if (labels === null || typeof labels !== 'object') continue
+					Object.values(labels).forEach(remember)
+				}
+			}
+		}
+		Object.values(node).forEach(visit)
+	}
+	const files = []
+	const gather = (dir) => {
+		if (!fs.existsSync(dir)) return
+		for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+			const full = path.join(dir, entry.name)
+			if (entry.isDirectory()) gather(full)
+			else if (entry.name.endsWith('.json')) files.push(full)
+		}
+	}
+	gather(SCHEMA_DIR)
+	for (const file of files) {
+		try {
+			visit(JSON.parse(fs.readFileSync(file, 'utf8')))
+		} catch (e) {
+			// An unparseable register fragment is check:manifest's finding, not
+			// this script's.
+			console.error(
+				`[check-l10n] SKIP ${rel(file)}: unreadable (${e.message})`,
+			)
+		}
+	}
+	return out
+}
+
+/**
  *
  */
 function main() {
@@ -402,13 +546,23 @@ function main() {
 	const usedKeys = new Set(found.keys())
 	const phpKeys = collectPhpTranslated()
 	const manifestKeys = collectManifestStrings()
+	const phpDeclared = collectPhpDeclared()
+	const schemaKeys = collectSchemaStrings()
 
 	const missing = [...usedKeys, ...manifestKeys].filter((k) => !keys.has(k)).sort()
 	// A key the SERVER translates is not an orphan, even though nothing in src/
 	// references it — see collectPhpTranslated(). The same is true of a string
-	// the MANIFEST declares — see collectManifestStrings().
+	// the MANIFEST declares — see collectManifestStrings() — and of one a
+	// REGISTER SCHEMA declares — see collectSchemaStrings().
 	const unused = [...keys]
-		.filter((k) => !usedKeys.has(k) && !phpKeys.has(k) && !manifestKeys.has(k))
+		.filter(
+			(k) =>
+				!usedKeys.has(k)
+				&& !phpKeys.has(k)
+				&& !manifestKeys.has(k)
+				&& !schemaKeys.has(k)
+				&& !phpDeclared.has(k),
+		)
 		.sort()
 	const unwrapped = findUnwrapped(vueFiles, keys)
 
