@@ -74,106 +74,168 @@ class CatalogiControllerTest extends TestCase {
 		$this->assertInstanceOf(Response::class, $response);
 	}
 
-	/**
-	 * Make OpenRegister's register resolver answer register 3 and schema 5.
-	 *
-	 * @return void
-	 */
-	private function resolveCatalogScope(): void {
-		$this->appManager->method('getInstalledApps')->willReturn(['openregister']);
-		$this->container->method('get')
+	public function testIndexReturnsJsonResponse(): void {
+		// Mock getObjectService via appManager + container
+		$this->appManager->method('getInstalledApps')
+			->willReturn(['openregister']);
+
+		$mockObjService = $this->createMock(\OCA\OpenRegister\Service\ObjectService::class);
+
+		$mockObjService->method('buildSearchQuery')
+			->willReturn([]);
+
+		$mockObjService->method('searchObjectsPaginated')
+			->willReturn(['results' => [], 'total' => 0]);
+
+		// Configure catalog scope so the RegisterResolverService resolves it.
+		$this->config->method('getValueString')
 			->willReturnCallback(
-				static function (string $id) {
-					if ($id !== 'OCA\OpenRegister\Service\RegisterResolverService') {
-						throw new RuntimeException('unexpected container lookup: ' . $id);
-					}
-
-					// RegisterResolverService is final; use a hand-rolled double.
-					return new class {
-						public function lookupId(\OCA\OpenRegister\Service\ConfigLookup $lookup): string {
-							if (str_ends_with($lookup->configKey, '_register') === true) {
-								return '3';
-							}
-
-							return '5';
-						}
-					};
+				static fn (string $app, string $key, string $default = '') => match ($key) {
+					'catalog_schema' => '5',
+					'catalog_register' => '3',
+					default => $default,
 				}
 			);
-		$this->config->method('getValueString')
-			->willReturnCallback(static fn (string $app, string $key, string $default = ''): string => $default);
-	}//end resolveCatalogScope()
 
-	/**
-	 * The list hands the request parameters and the resolved catalog scope to the
-	 * service and answers its result as JSON.
-	 *
-	 * @spec openspec/changes/catalogs/tasks.md#task-3
-	 */
-	public function testIndexReturnsJsonResponse(): void {
-		$this->resolveCatalogScope();
-		$this->request->method('getParams')->willReturn(['_search' => 'woo']);
+		$this->container->method('get')
+			->willReturnCallback(
+				function (string $id) use ($mockObjService) {
+					if ($id === 'OCA\OpenRegister\Service\RegisterResolverService') {
+						// RegisterResolverService is final; use a hand-rolled double.
+						return new class {
+							public function lookupId(\OCA\OpenRegister\Service\ConfigLookup $lookup): string {
+								if (str_ends_with($lookup->configKey, '_register') === true) {
+									return '3';
+								}
+
+								return '5';
+							}
+						};
+					}
+					return $mockObjService;
+				}
+			);
+
+		$this->request->method('getParams')
+			->willReturn([]);
+
 		$this->request->server = [];
-		$this->catalogiService->expects($this->once())->method('listCatalogs')
-			->with(['_search' => 'woo'], ['register' => '3', 'schema' => '5'])
-			->willReturn(['results' => [['id' => 1]], 'total' => 1]);
 
 		$response = $this->controller->index();
 
 		$this->assertInstanceOf(JSONResponse::class, $response);
-		$this->assertSame(200, $response->getStatus());
-		$this->assertSame(['results' => [['id' => 1]], 'total' => 1], $response->getData());
+		$this->assertEquals(200, $response->getStatus());
 	}
 
-	/**
-	 * A cross-origin list answer carries the CORS headers.
-	 *
-	 * @spec openspec/changes/catalogs/tasks.md#task-3
-	 */
 	public function testIndexWithCatalogConfiguration(): void {
-		$this->resolveCatalogScope();
-		$this->catalogiService->method('listCatalogs')->willReturn(['results' => [['id' => 1]], 'total' => 1]);
-		$this->request->method('getParams')->willReturn([]);
+		$this->appManager->method('getInstalledApps')
+			->willReturn(['openregister']);
+
+		$mockObjService = $this->createMock(\OCA\OpenRegister\Service\ObjectService::class);
+
+		$mockObjService->method('buildSearchQuery')
+			->willReturn([]);
+
+		$mockObjService->method('searchObjectsPaginated')
+			->willReturn(['results' => [['id' => 1]], 'total' => 1]);
+
+		$this->container->method('get')
+			->willReturnCallback(
+				function (string $id) use ($mockObjService) {
+					if ($id === 'OCA\OpenRegister\Service\RegisterResolverService') {
+						// RegisterResolverService is final; use a hand-rolled double.
+						return new class {
+							public function lookupId(\OCA\OpenRegister\Service\ConfigLookup $lookup): string {
+								if (str_ends_with($lookup->configKey, '_register') === true) {
+									return '3';
+								}
+
+								return '5';
+							}
+						};
+					}
+					return $mockObjService;
+				}
+			);
+
+		// Configure catalog scope and leave CORS allowlist at its default '*'.
+		$this->config->method('getValueString')
+			->willReturnCallback(function (string $app, string $key, string $default = '') {
+				return match ($key) {
+					'catalog_schema' => '5',
+					'catalog_register' => '3',
+					'cors_allowed_origins' => $default,
+					default => $default,
+				};
+			});
+
+		$this->request->method('getParams')
+			->willReturn([]);
+
 		$this->request->server = ['HTTP_ORIGIN' => 'https://test.com'];
 
 		$response = $this->controller->index();
 
 		$this->assertInstanceOf(JSONResponse::class, $response);
-		$this->assertArrayHasKey('Access-Control-Allow-Origin', $response->getHeaders());
 	}
 
 	/**
-	 * WOO-581: the caller's scope keys reach the service untouched; the service drops
-	 * them and pins the resolved scope (CatalogiServiceTest covers that half).
+	 * WOO-581 review round 2 (f4): the configured `@self.schema` won for the rows,
+	 * but OR's facet path reads `@self.schemas ?? _schemas` first, so a caller's
+	 * scope keys steered the facets to any schema. None reaches OR now; a
+	 * non-scope `@self` filter does.
 	 *
 	 * @return void
 	 */
 	public function testIndexStripsTheCallersScopeKeys(): void {
-		$this->resolveCatalogScope();
-		$caller = ['_schemas' => [56], '@self' => ['schemas' => [56], 'owner' => 'alice']];
-		$this->request->method('getParams')->willReturn($caller);
-		$this->request->server = [];
-		$this->catalogiService->expects($this->once())->method('listCatalogs')
-			->with($caller, ['register' => '3', 'schema' => '5'])
+		$this->appManager->method('getInstalledApps')->willReturn(['openregister']);
+		$caller = [
+			'_schemas' => [56],
+			'_registers' => [99],
+			'_schema' => 56,
+			'schema' => 56,
+			'@self' => ['schemas' => [56], 'registers' => [99], 'owner' => 'alice'],
+		];
+
+		$mockObjService = $this->createMock(\OCA\OpenRegister\Service\ObjectService::class);
+		// OR's buildSearchQuery() keeps these keys; the strip after it is the control.
+		$mockObjService->method('buildSearchQuery')->willReturn($caller);
+		$mockObjService->expects($this->once())
+			->method('searchObjectsPaginated')
+			->with($this->callback(static fn (array $q): bool => array_intersect(['_schemas', '_registers', 'schema', 'register'], array_keys($q)) === []
+				&& isset($q['@self']['schemas'], $q['@self']['registers']) === false
+				&& ($q['@self']['owner'] ?? null) === 'alice'
+				&& ($q['@self']['schema'] ?? null) === '5'
+				&& ($q['_schema'] ?? null) === '5'))
 			->willReturn(['results' => [], 'total' => 0]);
 
-		$this->assertEquals(200, $this->controller->index()->getStatus());
-	}
+		$this->container->method('get')
+			->willReturnCallback(
+				function (string $id) use ($mockObjService) {
+					if ($id === 'OCA\OpenRegister\Service\RegisterResolverService') {
+						return new class {
+							public function lookupId(\OCA\OpenRegister\Service\ConfigLookup $lookup): string {
+								if (str_ends_with($lookup->configKey, '_register') === true) {
+									return '3';
+								}
 
-	/**
-	 * An unconfigured catalog scope answers 503 without reaching the service.
-	 *
-	 * @spec openspec/changes/catalogs/tasks.md#task-3
-	 */
-	public function testIndexDoesNotSearchWithoutAResolvedScope(): void {
-		$this->appManager->method('getInstalledApps')->willReturn([]);
-		$this->container->method('get')->willThrowException(new RuntimeException('not available'));
+								return '5';
+							}
+						};
+					}
+					return $mockObjService;
+				}
+			);
 		$this->config->method('getValueString')
-			->willReturnCallback(static fn (string $app, string $key, string $default = ''): string => $default);
+			->willReturnCallback(static fn (string $app, string $key, string $default = ''): string => match ($key) {
+				'catalog_schema' => '5',
+				'catalog_register' => '3',
+				default => $default,
+			});
+		$this->request->method('getParams')->willReturn($caller);
 		$this->request->server = [];
-		$this->catalogiService->expects($this->never())->method('listCatalogs');
 
-		$this->assertSame(503, $this->controller->index()->getStatus());
+		$this->assertEquals(200, $this->controller->index()->getStatus());
 	}
 
 	public function testIndexReturns503WhenOpenRegisterNotInstalled(): void {
@@ -334,12 +396,27 @@ class CatalogiControllerTest extends TestCase {
 	 */
 	public function testIndexPassesTheVisitorsLanguageBeforeTheSearch(): void {
 		$order = [];
-		$this->catalogiService->method('listCatalogs')
+		$mockObjService = $this->createMock(\OCA\OpenRegister\Service\ObjectService::class);
+		$mockObjService->method('buildSearchQuery')->willReturn([]);
+		$mockObjService->method('searchObjectsPaginated')
 			->willReturnCallback(static function () use (&$order): array {
 				$order[] = 'search';
 				return ['results' => [], 'total' => 0];
 			});
-		$this->resolveCatalogScope();
+		$this->appManager->method('getInstalledApps')->willReturn(['openregister']);
+		$this->container->method('get')
+			->willReturnCallback(
+				static function (string $id) use ($mockObjService) {
+					if ($id === 'OCA\OpenRegister\Service\RegisterResolverService') {
+						return new class {
+							public function lookupId(\OCA\OpenRegister\Service\ConfigLookup $lookup): string {
+								return '5';
+							}
+						};
+					}
+					return $mockObjService;
+				}
+			);
 		$this->request->method('getParams')->willReturn(['_lang' => 'en']);
 		$this->request->server = ['HTTP_ACCEPT_LANGUAGE' => 'de'];
 

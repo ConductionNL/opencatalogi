@@ -1,19 +1,7 @@
 {
     "CatalogiController::index / absent": {
         "answer": {
-            "response": "JSONResponse",
-            "status": 200,
-            "data": [],
-            "headers": {
-                "Access-Control-Allow-Headers": "Authorization, Content-Type, Accept",
-                "Access-Control-Allow-Methods": "PUT, POST, GET, DELETE, PATCH",
-                "Access-Control-Allow-Origin": "https://a.example",
-                "Cache-Control": "no-cache, no-store, must-revalidate",
-                "Content-Security-Policy": "default-src 'none';base-uri 'none';manifest-src 'self';frame-ancestors 'none'",
-                "Content-Type": "application/json; charset=utf-8",
-                "Feature-Policy": "autoplay 'none';camera 'none';fullscreen 'none';geolocation 'none';microphone 'none';payment 'none'",
-                "X-Robots-Tag": "noindex, nofollow"
-            }
+            "thrown": "RuntimeException: OpenRegister service is not available."
         },
         "log": [
             {
@@ -32,30 +20,7 @@
                 ]
             },
             {
-                "CatalogiServiceInterface.listCatalogs": {
-                    "requestParams": {
-                        "_limit": "5",
-                        "q": "x",
-                        "id": "id-1",
-                        "title": "T",
-                        "status": "open",
-                        "reason": "r",
-                        "catalogSlug": "cat",
-                        "message": "m",
-                        "token": "tok"
-                    },
-                    "catalogConfig": {
-                        "register": "res-reg",
-                        "schema": "res-sch"
-                    }
-                }
-            },
-            {
-                "IAppConfig.getValueString": [
-                    "opencatalogi",
-                    "cors_allowed_origins",
-                    "*"
-                ]
+                "IAppManager.getInstalledApps": []
             }
         ]
     },
@@ -63,7 +28,25 @@
         "answer": {
             "response": "JSONResponse",
             "status": 200,
-            "data": [],
+            "data": {
+                "results": [
+                    {
+                        "id": "obj-1",
+                        "title": "One",
+                        "slug": "one",
+                        "@self": {
+                            "id": "obj-1",
+                            "register": "1",
+                            "schema": "2"
+                        }
+                    }
+                ],
+                "total": 1,
+                "limit": 5,
+                "offset": 0,
+                "page": 1,
+                "pages": 1
+            },
             "headers": {
                 "Access-Control-Allow-Headers": "Authorization, Content-Type, Accept",
                 "Access-Control-Allow-Methods": "PUT, POST, GET, DELETE, PATCH",
@@ -92,7 +75,13 @@
                 ]
             },
             {
-                "CatalogiServiceInterface.listCatalogs": {
+                "IAppManager.getInstalledApps": []
+            },
+            {
+                "container.get": "OCA\\OpenRegister\\Service\\ObjectService"
+            },
+            {
+                "ObjectService.buildSearchQuery": {
                     "requestParams": {
                         "_limit": "5",
                         "q": "x",
@@ -103,10 +92,24 @@
                         "catalogSlug": "cat",
                         "message": "m",
                         "token": "tok"
-                    },
-                    "catalogConfig": {
-                        "register": "res-reg",
-                        "schema": "res-sch"
+                    }
+                }
+            },
+            {
+                "IAppManager.getInstalledApps": []
+            },
+            {
+                "container.get": "OCA\\OpenRegister\\Service\\ObjectService"
+            },
+            {
+                "ObjectService.searchObjectsPaginated": {
+                    "query": {
+                        "_schema": "res-sch",
+                        "@self": {
+                            "schema": "res-sch",
+                            "register": "res-reg"
+                        },
+                        "_register": "res-reg"
                     }
                 }
             },
@@ -123,7 +126,25 @@
         "answer": {
             "response": "JSONResponse",
             "status": 200,
-            "data": [],
+            "data": {
+                "results": [
+                    {
+                        "id": "obj-1",
+                        "title": "One",
+                        "slug": "one",
+                        "@self": {
+                            "id": "obj-1",
+                            "register": "1",
+                            "schema": "2"
+                        }
+                    }
+                ],
+                "total": 1,
+                "limit": 5,
+                "offset": 0,
+                "page": 1,
+                "pages": 1
+            },
             "headers": {
                 "Access-Control-Allow-Headers": "Authorization, Content-Type, Accept",
                 "Access-Control-Allow-Methods": "PUT, POST, GET, DELETE, PATCH",
@@ -157,7 +178,13 @@
                 ]
             },
             {
-                "CatalogiServiceInterface.listCatalogs": {
+                "IAppManager.getInstalledApps": []
+            },
+            {
+                "container.get": "OCA\\OpenRegister\\Service\\ObjectService"
+            },
+            {
+                "ObjectService.buildSearchQuery": {
                     "requestParams": {
                         "_limit": "5",
                         "q": "x",
@@ -168,10 +195,24 @@
                         "catalogSlug": "cat",
                         "message": "m",
                         "token": "tok"
-                    },
-                    "catalogConfig": {
-                        "register": "cfg-catalog_register",
-                        "schema": "cfg-catalog_schema"
+                    }
+                }
+            },
+            {
+                "IAppManager.getInstalledApps": []
+            },
+            {
+                "container.get": "OCA\\OpenRegister\\Service\\ObjectService"
+            },
+            {
+                "ObjectService.searchObjectsPaginated": {
+                    "query": {
+                        "_schema": "cfg-catalog_schema",
+                        "@self": {
+                            "schema": "cfg-catalog_schema",
+                            "register": "cfg-catalog_register"
+                        },
+                        "_register": "cfg-catalog_register"
                     }
                 }
             },
@@ -272,7 +313,25 @@
         "answer": {
             "response": "JSONResponse",
             "status": 200,
-            "data": [],
+            "data": {
+                "results": [
+                    {
+                        "id": "obj-1",
+                        "title": "One",
+                        "slug": "one",
+                        "@self": {
+                            "id": "obj-1",
+                            "register": "1",
+                            "schema": "2"
+                        }
+                    }
+                ],
+                "total": 1,
+                "limit": 5,
+                "offset": 0,
+                "page": 1,
+                "pages": 1
+            },
             "headers": {
                 "Access-Control-Allow-Headers": "Authorization, Content-Type, Accept",
                 "Access-Control-Allow-Methods": "PUT, POST, GET, DELETE, PATCH",
@@ -301,7 +360,13 @@
                 ]
             },
             {
-                "CatalogiServiceInterface.listCatalogs": {
+                "IAppManager.getInstalledApps": []
+            },
+            {
+                "container.get": "OCA\\OpenRegister\\Service\\ObjectService"
+            },
+            {
+                "ObjectService.buildSearchQuery": {
                     "requestParams": {
                         "_limit": "5",
                         "q": "x",
@@ -312,10 +377,24 @@
                         "catalogSlug": "cat",
                         "message": "m",
                         "token": "tok"
-                    },
-                    "catalogConfig": {
-                        "register": "res-reg",
-                        "schema": "res-sch"
+                    }
+                }
+            },
+            {
+                "IAppManager.getInstalledApps": []
+            },
+            {
+                "container.get": "OCA\\OpenRegister\\Service\\ObjectService"
+            },
+            {
+                "ObjectService.searchObjectsPaginated": {
+                    "query": {
+                        "_schema": "res-sch",
+                        "@self": {
+                            "schema": "res-sch",
+                            "register": "res-reg"
+                        },
+                        "_register": "res-reg"
                     }
                 }
             },
@@ -6023,10 +6102,6 @@
                 "detail": "Resolver config key \"listing_schema\" is not set for app \"opencatalogi\" and no default was provided."
             },
             "headers": {
-                "Access-Control-Allow-Credentials": "false",
-                "Access-Control-Allow-Headers": "Authorization, Content-Type, Accept",
-                "Access-Control-Allow-Methods": "GET, OPTIONS",
-                "Access-Control-Allow-Origin": "https://a.example",
                 "Cache-Control": "no-cache, no-store, must-revalidate",
                 "Content-Security-Policy": "default-src 'none';base-uri 'none';manifest-src 'self';frame-ancestors 'none'",
                 "Content-Type": "application/json; charset=utf-8",
@@ -6054,13 +6129,6 @@
                     "listing_schema",
                     ""
                 ]
-            },
-            {
-                "IAppConfig.getValueString": [
-                    "opencatalogi",
-                    "cors_allowed_origins",
-                    "*"
-                ]
             }
         ]
     },
@@ -6073,10 +6141,6 @@
                 "detail": "Cannot resolve register configuration for listing_register: IAppConfig unavailable"
             },
             "headers": {
-                "Access-Control-Allow-Credentials": "false",
-                "Access-Control-Allow-Headers": "Authorization, Content-Type, Accept",
-                "Access-Control-Allow-Methods": "GET, OPTIONS",
-                "Access-Control-Allow-Origin": "https://a.example",
                 "Cache-Control": "no-cache, no-store, must-revalidate",
                 "Content-Security-Policy": "default-src 'none';base-uri 'none';manifest-src 'self';frame-ancestors 'none'",
                 "Content-Type": "application/json; charset=utf-8",
@@ -6090,13 +6154,6 @@
             },
             {
                 "container.get": "OCP\\IAppConfig"
-            },
-            {
-                "IAppConfig.getValueString": [
-                    "opencatalogi",
-                    "cors_allowed_origins",
-                    "*"
-                ]
             }
         ]
     },
@@ -6153,10 +6210,6 @@
                 "detail": "Resolver config key \"listing_register\" is not set for app \"opencatalogi\" and no default was provided."
             },
             "headers": {
-                "Access-Control-Allow-Credentials": "false",
-                "Access-Control-Allow-Headers": "Authorization, Content-Type, Accept",
-                "Access-Control-Allow-Methods": "GET, OPTIONS",
-                "Access-Control-Allow-Origin": "https://a.example",
                 "Cache-Control": "no-cache, no-store, must-revalidate",
                 "Content-Security-Policy": "default-src 'none';base-uri 'none';manifest-src 'self';frame-ancestors 'none'",
                 "Content-Type": "application/json; charset=utf-8",
@@ -6183,13 +6236,6 @@
                     "opencatalogi",
                     "listing_schema",
                     ""
-                ]
-            },
-            {
-                "IAppConfig.getValueString": [
-                    "opencatalogi",
-                    "cors_allowed_origins",
-                    "*"
                 ]
             }
         ]
