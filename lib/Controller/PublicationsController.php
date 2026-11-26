@@ -307,7 +307,7 @@ class PublicationsController extends Controller {
 	 * @spec openspec/changes/archive/2026-11-24-publication-translations/specs/publications/spec.md#requirement-the-public-api-answers-in-the-visitor-s-language-req-ptr-002
 	 */
 	private function negotiateLanguage(): void {
-		$this->queryService->applyVisitorLanguage(
+		$this->queryService->getVisitorLanguage()->applyVisitorLanguage(
 			queryParams: $this->request->getParams(),
 			acceptLanguage: (string)($this->request->server['HTTP_ACCEPT_LANGUAGE'] ?? '')
 		);
@@ -325,7 +325,7 @@ class PublicationsController extends Controller {
 	 * @spec openspec/changes/archive/2026-11-24-publication-translations/specs/publications/spec.md#requirement-the-public-api-answers-in-the-visitor-s-language-req-ptr-002
 	 */
 	private function addLanguageHeaders(JSONResponse $response): void {
-		foreach ($this->queryService->languageHeaders() as $name => $value) {
+		foreach ($this->queryService->getVisitorLanguage()->languageHeaders() as $name => $value) {
 			$response->addHeader($name, $value);
 		}
 
@@ -922,7 +922,8 @@ class PublicationsController extends Controller {
 
 		if (is_array($item) === true) {
 			// REQ-PRS-003: only public source identifiers on the public list.
-			return $this->queryService->stripEmptyValues(data: (new PublicationLinkRules())->withPublicSourceIdentifiers(publication: $item));
+			$item = (new PublicationLinkRules())->withPublicSourceIdentifiers(publication: $item);
+			return $this->queryService->getEmptyValuePruner()->stripEmptyValues(data: $item);
 		}
 
 		return $item;
@@ -1572,7 +1573,7 @@ class PublicationsController extends Controller {
 		}
 
 		try {
-			$tables = $this->tables->tablesOf(publicationId: $publicationId, catalogSlug: $catalogSlug);
+			$tables = $this->tables->getListing()->tablesOf(publicationId: $publicationId, catalogSlug: $catalogSlug);
 		} catch (\Throwable $e) {
 			$this->logger->debug('[PublicationsController::show] Could not list the published tables', ['id' => $publicationId, 'error' => $e->getMessage()]);
 			return $result;

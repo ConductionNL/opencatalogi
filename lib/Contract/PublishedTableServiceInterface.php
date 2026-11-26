@@ -121,35 +121,6 @@ interface PublishedTableServiceInterface {
 	public function overAllRows(callable $read): mixed;
 
 	/**
-	 * The ready tables of a publication, each with its rows and dictionary URLs.
-	 *
-	 * @param string $publicationId The publication.
-	 * @param string $catalogSlug   The catalogue the URLs are under.
-	 *
-	 * @return array<int, array<string, mixed>> The tables: id, title, file, rowCount, rowsUrl, dictionaryUrl.
-	 *
-	 * @spec openspec/changes/open-data-table-query-and-dictionary/specs/open-data-tables/spec.md#requirement-readers-see-what-each-column-means-req-odt-003
-	 *
-	 * @contract-shift internal-only — PublishedTableService, in this app, is its only implementer; no other fleet app references the interface.
-	 */
-	public function tablesOf(string $publicationId, string $catalogSlug): array;
-
-	/**
-	 * Give each file published as a table its `dataDictionaryUrl`, for the DCAT distribution.
-	 *
-	 * @param array<int, array<string, mixed>> $files         formatFiles-shape file entries.
-	 * @param string                           $publicationId The publication the files belong to.
-	 * @param string                           $catalogSlug   The catalogue the URLs are under.
-	 *
-	 * @return array<int, array<string, mixed>> The files, a table's file with its dictionary URL.
-	 *
-	 * @spec openspec/changes/open-data-table-query-and-dictionary/specs/open-data-tables/spec.md#requirement-readers-see-what-each-column-means-req-odt-003
-	 *
-	 * @contract-shift internal-only — PublishedTableService, in this app, is its only implementer; no other fleet app references the interface.
-	 */
-	public function withDictionaryUrls(array $files, string $publicationId, string $catalogSlug): array;
-
-	/**
 	 * Publish a CSV attachment of a publication as a table; the caller checked the update right.
 	 *
 	 * @param object     $publication The publication as OpenRegister returned it.
@@ -186,31 +157,14 @@ interface PublishedTableServiceInterface {
 	public function reimport(array $table, ?string $importedBy = null): array;
 
 	/**
-	 * Every table of a publication, whatever its status, for its editors.
+	 * A publication's tables, listed for its editors (with their dictionaries and the
+	 * column titles they write) and for the public answer and DCAT (with their URLs).
 	 *
-	 * @param string $publicationId The publication.
-	 *
-	 * @return array<int, array<string, mixed>> The table records, each ready one with its `dictionary`.
-	 *
-	 * @spec openspec/changes/open-data-table-query-and-dictionary/specs/open-data-tables/spec.md#requirement-readers-see-what-each-column-means-req-odt-003
-	 *
-	 * @contract-shift internal-only — PublishedTableService, in this app, is its only implementer; no other fleet app references the interface.
-	 */
-	public function tablesFor(string $publicationId): array;
-
-	/**
-	 * Write the titles and descriptions an editor gave a table's columns.
-	 *
-	 * @param array<string, mixed>            $table   The table record.
-	 * @param array<int, array<string,mixed>> $columns Each `{name, title?, description?}`.
-	 *
-	 * @return array<int, array<string, string>> The dictionary after the change.
-	 *
-	 * @throws \InvalidArgumentException When a column is not one the table declares.
+	 * @return PublishedTableListingInterface The listing.
 	 *
 	 * @spec openspec/changes/open-data-table-query-and-dictionary/specs/open-data-tables/spec.md#requirement-readers-see-what-each-column-means-req-odt-003
 	 *
-	 * @contract-shift internal-only — PublishedTableService, in this app, is its only implementer; no other fleet app references the interface.
+	 * @contract-shift internal-only — only PublishedTableService implements it.
 	 */
-	public function updateDictionary(array $table, array $columns): array;
+	public function getListing(): PublishedTableListingInterface;
 }//end interface

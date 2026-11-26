@@ -991,16 +991,16 @@ class WooServiceTest extends TestCase {
 
 	public function testInventarislijstRowsAndCsv(): void {
 		$this->seedBatchWithAssessments(false);
-		$rows = $this->service->buildInventarislijst('batch-1');
+		$rows = $this->service->getInventarislijst()->buildInventarislijst('batch-1');
 		$this->assertCount(4, $rows);
 		$this->assertSame('1', $rows[0]['volgnummer']);
 
-		$csv = $this->service->renderInventarislijstCsv($rows);
+		$csv = $this->service->getInventarislijst()->renderInventarislijstCsv($rows);
 		$this->assertStringStartsWith("\xEF\xBB\xBF", $csv);
 		$this->assertStringContainsString('Volgnummer', $csv);
 		$this->assertStringContainsString('Weigeringsgronden', $csv);
 
-		$html = $this->service->renderInventarislijstHtml('batch-1', $rows);
+		$html = $this->service->getInventarislijst()->renderInventarislijstHtml('batch-1', $rows);
 		$this->assertStringContainsString('Inventarislijst', $html);
 		$this->assertStringContainsString('4 documenten', $html);
 
@@ -1013,9 +1013,9 @@ class WooServiceTest extends TestCase {
 	 */
 	public function testInventarislijstPdfIsAPdfA(): void {
 		$this->seedBatchWithAssessments(leaveUnassessed: false);
-		$rows = $this->service->buildInventarislijst('batch-1');
+		$rows = $this->service->getInventarislijst()->buildInventarislijst('batch-1');
 
-		$pdf = $this->service->renderInventarislijstPdf('batch-1', $rows);
+		$pdf = $this->service->getInventarislijst()->renderInventarislijstPdf('batch-1', $rows);
 
 		$this->assertStringStartsWith(prefix: '%PDF-', string: $pdf);
 		$this->assertStringContainsString(needle: 'pdfaid:part', haystack: $pdf);

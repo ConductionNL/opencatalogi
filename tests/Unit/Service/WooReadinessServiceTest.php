@@ -11,6 +11,7 @@ namespace Unit\Service;
 
 use InvalidArgumentException;
 use OCA\OpenCatalogi\Service\DirectoryService;
+use OCA\OpenCatalogi\Service\ReadinessSections;
 use OCA\OpenCatalogi\Service\SettingsService;
 use OCA\OpenCatalogi\Service\SitemapService;
 use OCA\OpenCatalogi\Service\SitemapStandards;
@@ -490,7 +491,7 @@ XML;
 			$this->settingsService,
 			$this->config,
 			$this->urlGenerator,
-			handover: new HandoverState(config: $this->config, appManager: $apps)
+			new ReadinessSections(handover: new HandoverState(config: $this->config, appManager: $apps))
 		);
 
 		$report = $service->runCheck();
@@ -522,7 +523,7 @@ XML;
 			$this->settingsService,
 			$this->config,
 			$this->urlGenerator,
-			readAttribution: $attribution
+			new ReadinessSections(readAttribution: $attribution)
 		);
 
 		$report = $service->runCheck();
@@ -578,7 +579,7 @@ XML;
 			$this->settingsService,
 			$this->config,
 			$this->urlGenerator,
-			incidents: $this->createMock(\OCA\OpenCatalogi\Service\Woo\PipelineIncidents::class)
+			new ReadinessSections(incidents: $this->createMock(\OCA\OpenCatalogi\Service\Woo\PipelineIncidents::class))
 		);
 
 		$report = $service->runCheck();

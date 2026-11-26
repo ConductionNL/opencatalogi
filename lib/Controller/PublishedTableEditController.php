@@ -80,7 +80,7 @@ class PublishedTableEditController extends Controller {
 			return $refusal;
 		}
 
-		return new JSONResponse(['results' => $this->tables->tablesFor(publicationId: $id)]);
+		return new JSONResponse(['results' => $this->tables->getListing()->tablesFor(publicationId: $id)]);
 	}//end index()
 
 	/**
@@ -130,7 +130,8 @@ class PublishedTableEditController extends Controller {
 		}
 
 		try {
-			return new JSONResponse(['table' => $tableId, 'columns' => $this->tables->updateDictionary(table: $table, columns: array_values($columns))]);
+			$dictionary = $this->tables->getListing()->updateDictionary(table: $table, columns: array_values($columns));
+			return new JSONResponse(['table' => $tableId, 'columns' => $dictionary]);
 		} catch (InvalidArgumentException $e) {
 			return $this->badRequest(message: $e->getMessage());
 		}

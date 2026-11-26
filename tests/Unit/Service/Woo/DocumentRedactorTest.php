@@ -35,6 +35,8 @@ namespace Unit\Service\Woo;
 
 use OCA\OpenCatalogi\Service\Woo\BatchPublicationWriter;
 use OCA\OpenCatalogi\Service\Woo\DocumentRedactor;
+use OCA\OpenCatalogi\Service\Redaction\RedactionLogs;
+use OCA\OpenCatalogi\Service\Redaction\RedactionVerification;
 use OCP\App\IAppManager;
 use OCP\Files\File;
 use OCP\Files\Node;
@@ -288,14 +290,14 @@ class DocumentRedactorTest extends TestCase {
 	}//end testARedactedFileWithTheOriginalsBytesFailsClosed()
 
 	public function testUnreadableResidualsFailClosed(): void {
-		$this->assertFailedClosed($this->redactor()->verify($this->original, $this->files->result, null), 'cannot be verified');
+		$this->assertFailedClosed((new RedactionVerification($this->l10n, $this->writer))->verify($this->original, $this->files->result, null), 'cannot be verified');
 	}//end testUnreadableResidualsFailClosed()
 
 	public function testAnUnhashableRedactedFileFailsClosed(): void {
 		$file = $this->createMock(File::class);
 		$file->method('getId')->willReturn(14);
 		$file->method('hash')->willThrowException(new \RuntimeException('storage gone'));
-		$this->assertFailedClosed($this->redactor()->verify($this->original, $file, []), 'cannot be verified');
+		$this->assertFailedClosed((new RedactionVerification($this->l10n, $this->writer))->verify($this->original, $file, []), 'cannot be verified');
 	}//end testAnUnhashableRedactedFileFailsClosed()
 	/**
 	 * A redacted file whose hash reads as empty cannot be verified.
@@ -306,7 +308,7 @@ class DocumentRedactorTest extends TestCase {
 		$file = $this->createMock(File::class);
 		$file->method('getId')->willReturn(15);
 		$file->method('hash')->willReturn('');
-		$this->assertFailedClosed($this->redactor()->verify($this->original, $file, []), 'cannot be verified');
+		$this->assertFailedClosed((new RedactionVerification($this->l10n, $this->writer))->verify($this->original, $file, []), 'cannot be verified');
 	}//end testAnEmptyHashFailsClosed()
 
 	/**
@@ -374,7 +376,7 @@ class DocumentRedactorTest extends TestCase {
 			],
 			$result['redactionLog']
 		);
-		$this->assertSame(DocumentRedactor::LOG_GROUNDED, DocumentRedactor::redactionLogState($result['redactionLog']));
+		$this->assertSame(DocumentRedactor::LOG_GROUNDED, (new RedactionLogs())->redactionLogState($result['redactionLog']));
 	}//end testTheRedactionLogListsEachPassageWithItsGrounds()
 
 	/**
@@ -391,7 +393,7 @@ class DocumentRedactorTest extends TestCase {
 		$log = $this->redact()['redactionLog'];
 
 		$this->assertSame([], $log[1]['grounds']);
-		$this->assertSame(DocumentRedactor::LOG_UNGROUNDED, DocumentRedactor::redactionLogState($log));
+		$this->assertSame(DocumentRedactor::LOG_UNGROUNDED, (new RedactionLogs())->redactionLogState($log));
 	}//end testAPassageWithoutBasesIsLoggedWithoutAGround()
 
 	/**
@@ -428,14 +430,14 @@ class DocumentRedactorTest extends TestCase {
 	 * @return void
 	 */
 	public function testTheLogStateOfEachShape(): void {
-		$this->assertSame(DocumentRedactor::LOG_UNREADABLE, DocumentRedactor::redactionLogState(null));
-		$this->assertSame(DocumentRedactor::LOG_UNREADABLE, DocumentRedactor::redactionLogState('[]'));
-		$this->assertSame(DocumentRedactor::LOG_UNREADABLE, DocumentRedactor::redactionLogState(['a' => ['grounds' => ['5.1.2.e']]]));
-		$this->assertSame(DocumentRedactor::LOG_EMPTY, DocumentRedactor::redactionLogState([]));
-		$this->assertSame(DocumentRedactor::LOG_UNGROUNDED, DocumentRedactor::redactionLogState([['grounds' => ['5.1.2.e']], ['grounds' => []]]));
-		$this->assertSame(DocumentRedactor::LOG_UNGROUNDED, DocumentRedactor::redactionLogState([['value' => 'x']]));
-		$this->assertSame(DocumentRedactor::LOG_UNGROUNDED, DocumentRedactor::redactionLogState(['not an entry']));
-		$this->assertSame(DocumentRedactor::LOG_GROUNDED, DocumentRedactor::redactionLogState([['grounds' => ['5.1.2.e']]]));
+		$this->assertSame(DocumentRedactor::LOG_UNREADABLE, (new RedactionLogs())->redactionLogState(null));
+		$this->assertSame(DocumentRedactor::LOG_UNREADABLE, (new RedactionLogs())->redactionLogState('[]'));
+		$this->assertSame(DocumentRedactor::LOG_UNREADABLE, (new RedactionLogs())->redactionLogState(['a' => ['grounds' => ['5.1.2.e']]]));
+		$this->assertSame(DocumentRedactor::LOG_EMPTY, (new RedactionLogs())->redactionLogState([]));
+		$this->assertSame(DocumentRedactor::LOG_UNGROUNDED, (new RedactionLogs())->redactionLogState([['grounds' => ['5.1.2.e']], ['grounds' => []]]));
+		$this->assertSame(DocumentRedactor::LOG_UNGROUNDED, (new RedactionLogs())->redactionLogState([['value' => 'x']]));
+		$this->assertSame(DocumentRedactor::LOG_UNGROUNDED, (new RedactionLogs())->redactionLogState(['not an entry']));
+		$this->assertSame(DocumentRedactor::LOG_GROUNDED, (new RedactionLogs())->redactionLogState([['grounds' => ['5.1.2.e']]]));
 	}//end testTheLogStateOfEachShape()
 
 	/**

@@ -33,9 +33,6 @@ declare(strict_types=1);
 
 namespace OCA\OpenCatalogi\Repair;
 
-use DateTimeImmutable;
-use DateTimeInterface;
-use DateTimeZone;
 use OCA\OpenCatalogi\Contract\DocumentTypeVocabularyInterface;
 use OCA\OpenCatalogi\Contract\SettingsServiceInterface;
 use OCA\OpenCatalogi\Service\Publication\RequiredToPublish;
@@ -152,7 +149,7 @@ class MoveDocumentsoortOutOfSummary implements IRepairStep {
 			return;
 		}
 
-		$now = (new DateTimeImmutable('now', new DateTimeZone('UTC')))->format(DateTimeInterface::ATOM);
+		$now = gmdate(DATE_ATOM);
 		$this->appConfig->setValueString('opencatalogi', $key, $now);
 	}//end recordIntroduction()
 

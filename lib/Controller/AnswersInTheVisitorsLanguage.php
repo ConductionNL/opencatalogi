@@ -46,7 +46,7 @@ trait AnswersInTheVisitorsLanguage {
 	 * @spec openspec/changes/archive/2026-11-24-publication-translations/specs/publications/spec.md#requirement-the-public-api-answers-in-the-visitor-s-language-req-ptr-002
 	 */
 	private function negotiateVisitorLanguage(?PublicationQueryServiceInterface $queryService): void {
-		$queryService?->applyVisitorLanguage(
+		$queryService?->getVisitorLanguage()->applyVisitorLanguage(
 			queryParams: $this->request->getParams(),
 			acceptLanguage: (string)($this->request->server['HTTP_ACCEPT_LANGUAGE'] ?? '')
 		);
@@ -71,7 +71,7 @@ trait AnswersInTheVisitorsLanguage {
 			return $response;
 		}
 
-		foreach ($queryService->languageHeaders() as $name => $value) {
+		foreach ($queryService->getVisitorLanguage()->languageHeaders() as $name => $value) {
 			$response->addHeader($name, $value);
 		}
 

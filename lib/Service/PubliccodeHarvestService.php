@@ -37,10 +37,6 @@ declare(strict_types=1);
 namespace OCA\OpenCatalogi\Service;
 
 use OCA\OpenCatalogi\Contract\PubliccodeHarvestServiceInterface;
-use OCA\OpenRegister\Db\FlowRunFilter;
-use OCA\OpenRegister\Db\FlowRunListing;
-use OCA\OpenRegister\Db\FlowRunMapper;
-use OCA\OpenRegister\Db\FlowRunViewer;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
@@ -539,21 +535,13 @@ class PubliccodeHarvestService implements PubliccodeHarvestServiceInterface {
 	 * @return array<string, mixed>|null The run summary, or null when it never ran.
 	 */
 	private function lastRun(string $flowUuid): ?array {
-		try {
-			// A system read of the app's own harvest flow: no requester, so no per-user scoping.
-			$runs = $this->container->get(FlowRunMapper::class)->findAllRuns(
-				listing: new FlowRunListing(filter: new FlowRunFilter(flowId: $flowUuid), limit: 1),
-				viewer: new FlowRunViewer(requesterUid: null, ownedFlowIds: [])
-			);
-		} catch (Throwable) {
+		// A system read of the app's own harvest flow: no requester, so no per-user scoping.
+		$run = (new LatestFlowRun(container: $this->container))->find(flowUuid: $flowUuid);
+		if ($run === null) {
 			return null;
 		}
 
-		if ($runs === []) {
-			return null;
-		}
-
-		return (new FlowReport())->runSummary(run: $runs[0]);
+		return (new FlowReport())->runSummary(run: $run);
 	}//end lastRun()
 
 }//end class

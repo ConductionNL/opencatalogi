@@ -67,10 +67,7 @@ class PublicationRuleService implements PublicationRuleServiceInterface {
 	 * @spec openspec/specs/publication-inspection-and-the-national-indexes/spec.md#requirement-a-record-type-is-readable-without-an-account-with-the-visible-parts-chosen-req-pin-101
 	 */
 	public function validateRule(array $rule): array {
-		$errors = array_merge(
-			$this->ruleErrors(rule: $rule),
-			$this->conditionsErrors(conditions: ($rule['conditions'] ?? []))
-		);
+		$errors = (new PublicationRuleValidator())->errors(rule: $rule, category: self::categoryOf(rule: $rule));
 
 		return [
 			'valid' => ($errors === []),
@@ -78,32 +75,6 @@ class PublicationRuleService implements PublicationRuleServiceInterface {
 		];
 
 	}//end validateRule()
-
-	/**
-	 * What a rule lacks: the record type it governs, the properties an
-	 * anonymous reader may read.
-	 *
-	 * @param array<string, mixed> $rule The publication rule.
-	 *
-	 * @return array<int, string> The errors.
-	 */
-	private function ruleErrors(array $rule): array {
-		$errors = [];
-		if (trim((string)($rule['recordType'] ?? '')) === '') {
-			$errors[] = 'A publication rule must name the record type it governs.';
-		}
-
-		$properties = ($rule['anonymousProperties'] ?? null);
-		if (is_array($properties) === false || $properties === []) {
-			$errors[] = 'A publication rule must name the properties an anonymous reader may read, even if that is none.';
-		}
-
-		if (self::categoryOf(rule: $rule) === null) {
-			$errors[] = 'A publication rule must name, in wooCategory, one of the Woo information categories this app serves.';
-		}
-
-		return $errors;
-	}//end ruleErrors()
 
 	/**
 	 * The Woo information category a rule files its records under, or null when it names none this app serves.
@@ -135,49 +106,6 @@ class PublicationRuleService implements PublicationRuleServiceInterface {
 	public static function categoryLabel(string $code): string {
 		return WooCategory::ALL[$code]['nl'] . ' (' . $code . ')';
 	}//end categoryLabel()
-
-	/**
-	 * The errors of every condition, in order.
-	 *
-	 * @param mixed $conditions The rule's conditions.
-	 *
-	 * @return array<int, string> The errors.
-	 */
-	private function conditionsErrors(mixed $conditions): array {
-		$errors = [];
-		foreach ($conditions as $index => $condition) {
-			array_push($errors, ...$this->conditionErrors(index: $index, condition: $condition));
-		}
-
-		return $errors;
-	}//end conditionsErrors()
-
-	/**
-	 * The errors of one condition: unreadable, or naming no property or an
-	 * unknown operator.
-	 *
-	 * @param int|string $index The condition's position.
-	 * @param mixed $condition The condition.
-	 *
-	 * @return array<int, string> The errors.
-	 */
-	private function conditionErrors(int|string $index, mixed $condition): array {
-		if (is_array($condition) === false) {
-			return ['Condition ' . $index . ' cannot be read.'];
-		}
-
-		$errors = [];
-		if (trim((string)($condition['property'] ?? '')) === '') {
-			$errors[] = 'Condition ' . $index . ' names no property.';
-		}
-
-		$operator = (string)($condition['operator'] ?? '');
-		if (in_array($operator, self::OPERATORS, true) === false) {
-			$errors[] = 'Condition ' . $index . ' uses an operator this app does not know: "' . $operator . '".';
-		}
-
-		return $errors;
-	}//end conditionErrors()
 
 	/**
 	 * Whether one record meets one condition.

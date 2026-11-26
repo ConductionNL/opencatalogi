@@ -35,6 +35,7 @@ use DateTimeImmutable;
 use DateTimeInterface;
 use DateTimeZone;
 use OCA\OpenCatalogi\Contract\IndexRegistrationServiceInterface;
+use OCA\OpenCatalogi\Service\Publication\IndexOrganisations;
 use OCA\OpenCatalogi\Service\Publication\IndexUnreachableException;
 use OCA\OpenCatalogi\Service\Publication\NationalIndexService;
 use OCA\OpenCatalogi\Service\Woo\WooCategoryRegistry;
@@ -139,22 +140,12 @@ class WooRegistrationService implements IndexRegistrationServiceInterface {
 			}
 
 			$sitemaps = array_merge($sitemaps, $this->sitemapsOf(baseUrl: $baseUrl, slug: $slug));
-			$organisations = $this->withOrganisation(organisations: $organisations, organisation: $this->catalogOrganisation(catalog: $catalog));
+			$organisation = (new IndexOrganisations(settings: $this->settings))->ofCatalog(catalog: $catalog);
+			$organisations = $this->withOrganisation(organisations: $organisations, organisation: $organisation);
 		}
 
 		return [$sitemaps, $organisations];
 	}//end catalogParts()
-
-	/**
-	 * The organisation a catalog names, read from OpenRegister.
-	 *
-	 * @param object $catalog The catalog.
-	 *
-	 * @return array{name: string, tooiIdentifier: string}|null The organisation, or null when it cannot be read.
-	 */
-	private function catalogOrganisation(object $catalog): ?array {
-		return $this->organisation(uuid: (string)($catalog->jsonSerialize()['organization'] ?? ''));
-	}//end catalogOrganisation()
 
 	/**
 	 * A catalog's sitemap index URLs: one per category the registry serves, so a
@@ -291,52 +282,4 @@ class WooRegistrationService implements IndexRegistrationServiceInterface {
 	private function baseUrl(): string {
 		return rtrim($this->urlGenerator->getBaseUrl(), '/');
 	}//end baseUrl()
-
-	/**
-	 * An organisation's name and TOOI identifier, read from OpenRegister.
-	 *
-	 * @param string $uuid The organisation.
-	 *
-	 * @return array{name: string, tooiIdentifier: string}|null The organisation, or null when it cannot be read.
-	 */
-	private function organisation(string $uuid): ?array {
-		if ($uuid === '') {
-			return null;
-		}
-
-		try {
-			$results = $this->settings->getObjectService()->searchObjects(
-				query: ['@self' => ['uuid' => $uuid]],
-				_rbac: false,
-				_multitenancy: false
-			);
-		} catch (\Throwable $e) {
-			return null;
-		}
-
-		return $this->organisationFields(found: ($results[0] ?? null));
-
-	}//end organisation()
-
-	/**
-	 * The name and TOOI identifier of a found organisation, or null when it is no object.
-	 *
-	 * @param mixed $found The first search result.
-	 *
-	 * @return array{name: string, tooiIdentifier: string}|null
-	 */
-	private function organisationFields(mixed $found): ?array {
-		if (is_object($found) === true && method_exists($found, 'jsonSerialize') === true) {
-			$found = $found->jsonSerialize();
-		}
-
-		if (is_array($found) === false) {
-			return null;
-		}
-
-		return [
-			'name' => (string)($found['name'] ?? ($found['title'] ?? '')),
-			'tooiIdentifier' => (string)($found['tooiIdentifier'] ?? ''),
-		];
-	}//end organisationFields()
 }//end class

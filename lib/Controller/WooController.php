@@ -40,7 +40,6 @@ use OCA\OpenCatalogi\Contract\InformationCategoryRegistryInterface;
 use OCA\OpenCatalogi\Contract\TransparencyWorkflowServiceInterface;
 use OCA\OpenCatalogi\Service\CapabilityRights;
 use OCA\OpenCatalogi\Service\Woo\CaseDocuments;
-use OCA\OpenCatalogi\Service\Woo\RedactionNotVerifiableException;
 use OCA\OpenCatalogi\Settings\OpenCatalogiAdmin;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Http;
@@ -330,7 +329,8 @@ class WooController extends Controller {
 	public function verifyRedaction(string $batchId, string $docId): JSONResponse {
 		try {
 			return new JSONResponse($this->wooService->verifyRedaction(batchId: $batchId, assessmentId: $docId));
-		} catch (RedactionNotVerifiableException $e) {
+		} catch (\DomainException $e) {
+			// A RedactionNotVerifiableException: the redaction is in no state to be verified.
 			return new JSONResponse(data: ['error' => $e->getMessage()], statusCode: Http::STATUS_CONFLICT);
 		} catch (\Throwable $e) {
 			return new JSONResponse(data: ['error' => $e->getMessage()], statusCode: Http::STATUS_BAD_REQUEST);
@@ -391,19 +391,19 @@ class WooController extends Controller {
 		}
 
 		try {
-			$rows = $this->wooService->buildInventarislijst($batchId);
+			$rows = $this->wooService->getInventarislijst()->buildInventarislijst($batchId);
 			$format = (string)$this->request->getParam('format', 'csv');
 			if ($format === 'pdf') {
-				$pdf = $this->wooService->renderInventarislijstPdf($batchId, $rows);
+				$pdf = $this->wooService->getInventarislijst()->renderInventarislijstPdf($batchId, $rows);
 				return new DataDownloadResponse($pdf, 'inventarislijst.pdf', 'application/pdf');
 			}
 
 			if ($format === 'html') {
-				$html = $this->wooService->renderInventarislijstHtml($batchId, $rows);
+				$html = $this->wooService->getInventarislijst()->renderInventarislijstHtml($batchId, $rows);
 				return new DataDownloadResponse($html, 'inventarislijst.html', 'text/html');
 			}
 
-			$csv = $this->wooService->renderInventarislijstCsv($rows);
+			$csv = $this->wooService->getInventarislijst()->renderInventarislijstCsv($rows);
 			return new DataDownloadResponse($csv, 'inventarislijst.csv', 'text/csv');
 		} catch (\Throwable $e) {
 			return new JSONResponse(data: ['error' => $e->getMessage()], statusCode: Http::STATUS_BAD_REQUEST);

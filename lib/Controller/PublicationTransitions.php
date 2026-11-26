@@ -24,7 +24,6 @@ declare(strict_types=1);
 
 namespace OCA\OpenCatalogi\Controller;
 
-use DateTime;
 use OCA\OpenCatalogi\Contract\DepublicationServiceInterface;
 use OCA\OpenCatalogi\Contract\PublicationStateServiceInterface;
 use OCA\OpenCatalogi\Service\Publication\CompletenessSweepService;
@@ -59,85 +58,6 @@ class PublicationTransitions {
 	) {
 
 	}//end __construct()
-
-	/**
-	 * Whether a publication is a draft, scheduled, public, withdrawn or archived.
-	 *
-	 * @param array $publication The publication.
-	 *
-	 * @return string The state.
-	 *
-	 * @spec openspec/specs/publications/spec.md#requirement-an-editor-publishes-or-withdraws-a-publication-in-one-action-req-ppw-002
-	 */
-	public function stateOf(array $publication): string {
-		return $this->states->stateOf(publication: $publication);
-	}//end stateOf()
-
-	/**
-	 * The publication as it is stored once published.
-	 *
-	 * @param array $publication The publication.
-	 *
-	 * @return array The record to store.
-	 *
-	 * @spec openspec/specs/publications/spec.md#requirement-an-editor-publishes-or-withdraws-a-publication-in-one-action-req-ppw-002
-	 */
-	public function publishedRecord(array $publication): array {
-		return $this->states->publishedRecord(publication: $publication);
-	}//end publishedRecord()
-
-	/**
-	 * The publication as it is stored once withdrawn.
-	 *
-	 * @param array $publication The publication.
-	 *
-	 * @return array The record to store.
-	 *
-	 * @spec openspec/specs/publications/spec.md#requirement-an-editor-publishes-or-withdraws-a-publication-in-one-action-req-ppw-002
-	 */
-	public function withdrawnRecord(array $publication): array {
-		return $this->states->withdrawnRecord(publication: $publication);
-	}//end withdrawnRecord()
-
-	/**
-	 * The channels a publication reached.
-	 *
-	 * @param array $publication The publication.
-	 *
-	 * @return array The channels.
-	 *
-	 * @spec openspec/specs/publications/spec.md#requirement-an-editor-publishes-or-withdraws-a-publication-in-one-action-req-ppw-002
-	 */
-	public function channelsReached(array $publication): array {
-		return $this->states->channelsReached(publication: $publication);
-	}//end channelsReached()
-
-	/**
-	 * A depublication as it is stored.
-	 *
-	 * @param array $depublication The depublication.
-	 *
-	 * @return array The record to store.
-	 *
-	 * @spec openspec/specs/publications/spec.md#requirement-an-editor-publishes-or-withdraws-a-publication-in-one-action-req-ppw-002
-	 */
-	public function storable(array $depublication): array {
-		return $this->states->storable(depublication: $depublication);
-	}//end storable()
-
-	/**
-	 * Lift the freeze a withdrawal put on a publication, before it is published again.
-	 *
-	 * @param array<string, mixed> $publication The publication as stored, with its `@self`.
-	 * @param string               $reason      Why it is unfrozen.
-	 *
-	 * @return array{unfrozen: bool, unfrozenError?: string} Whether it is (now) not frozen, and why not.
-	 *
-	 * @spec openspec/specs/publications/spec.md#requirement-a-withdrawn-publication-can-be-published-again-req-ppw-003
-	 */
-	public function liftWithdrawalFreeze(array $publication, string $reason): array {
-		return $this->depublisher->liftWithdrawalFreeze(publication: $publication, reason: $reason);
-	}//end liftWithdrawalFreeze()
 
 	/**
 	 * Send the withdrawals of a publication.
@@ -176,19 +96,6 @@ class PublicationTransitions {
 	}//end depublishDocument()
 
 	/**
-	 * Why no document of this publication may be withdrawn now, or null when it may.
-	 *
-	 * @param mixed $publication The publication object.
-	 *
-	 * @return string|null The frozen refusal, or null.
-	 *
-	 * @spec openspec/changes/archive/2026-11-25-publication-withdrawal-aftercare/tasks.md#task-3.3
-	 */
-	public function documentWriteRefusal(mixed $publication): ?string {
-		return $this->depublisher->documentWriteRefusal(publication: $publication);
-	}//end documentWriteRefusal()
-
-	/**
 	 * The title of the archive-hotspot subject that keeps this publication permanently,
 	 * or null when none does or its subjects cannot be read (REQ-THA-003).
 	 *
@@ -219,70 +126,6 @@ class PublicationTransitions {
 	}//end archiveHotspotOf()
 
 	/**
-	 * The channels a depublication has not reached yet.
-	 *
-	 * @param array $depublication The depublication.
-	 *
-	 * @return array The channels.
-	 *
-	 * @spec openspec/specs/publications/spec.md#requirement-an-editor-publishes-or-withdraws-a-publication-in-one-action-req-ppw-002
-	 */
-	public function outstandingChannels(array $depublication): array {
-		return $this->depublisher->outstandingChannels(depublication: $depublication);
-	}//end outstandingChannels()
-
-	/**
-	 * Withdraw one file of a publication through OpenRegister's file service.
-	 *
-	 * @param mixed $publication The publication object.
-	 * @param int $fileId The file id.
-	 *
-	 * @return string|null Null when the file was withdrawn, else why it was not.
-	 *
-	 * @spec openspec/specs/publications/spec.md#requirement-an-editor-publishes-or-withdraws-a-publication-in-one-action-req-ppw-002
-	 */
-	public function unpublishFile(mixed $publication, int $fileId): ?string {
-		try {
-			$this->container->get('OCA\OpenRegister\Service\FileService')->unpublishFile(object: $publication, filePath: $fileId);
-		} catch (\Throwable $e) {
-			return $e->getMessage();
-		}
-
-		return null;
-	}//end unpublishFile()
-
-	/**
-	 * End a file's own publication window now, keeping its start.
-	 *
-	 * The withdrawal of one attachment is recorded on the file itself
-	 * (OpenRegister's file publication window), so no automatic path shares
-	 * it again. An OpenRegister without file publication windows is left as
-	 * it was.
-	 *
-	 * @param int $fileId The file id.
-	 *
-	 * @return string|null Null when the window ended (or there is none to end), else why it did not.
-	 *
-	 * @spec openspec/changes/attachments-are-files/specs/publication-attachments/spec.md#requirement-a-withdrawn-attachment-carries-its-withdrawal-on-the-file-req-att-103
-	 */
-	public function endFileWindow(int $fileId): ?string {
-		try {
-			$files = $this->container->get('OCA\OpenRegister\Files\Db\FileMapper');
-			if (is_object($files) === false || method_exists($files, 'setPublicationWindowForFile') === false) {
-				return null;
-			}
-
-			$current = ($files->findByFileIds([$fileId])[$fileId] ?? null);
-			$window = 'OCA\OpenRegister\Files\Db\PublicationWindow';
-			$files->setPublicationWindowForFile($fileId, new $window($current?->getPublished(), new DateTime()));
-		} catch (\Throwable $e) {
-			return $e->getMessage();
-		}
-
-		return null;
-	}//end endFileWindow()
-
-	/**
 	 * Re-evaluate a publication's completeness after one of its files was withdrawn.
 	 *
 	 * Withdrawing a file writes no publication, so no save evaluates it. A
@@ -303,57 +146,6 @@ class PublicationTransitions {
 	}//end reevaluateCompleteness()
 
 	/**
-	 * Share a file of this publication again through OpenRegister's file service.
-	 *
-	 * The file service resolves the file on THIS publication, so a file of
-	 * another object is refused here and nothing else changes.
-	 *
-	 * @param mixed $publication The publication the file belongs to.
-	 * @param int   $fileId      The file id.
-	 *
-	 * @return string|null Null when the file is shared again, else why it is not.
-	 *
-	 * @spec openspec/changes/attachments-are-files/specs/publication-attachments/spec.md#requirement-a-withdrawn-attachment-stays-withdrawn-req-att-104
-	 */
-	public function publishFile(mixed $publication, int $fileId): ?string {
-		try {
-			$this->container->get('OCA\OpenRegister\Service\FileService')->publishFile(object: $publication, file: $fileId);
-		} catch (\Throwable $e) {
-			return $e->getMessage();
-		}
-
-		return null;
-	}//end publishFile()
-
-	/**
-	 * Reopen a file's own publication window: clear its end, keep its start.
-	 *
-	 * An OpenRegister without file publication windows is left as it was.
-	 *
-	 * @param int $fileId The file id.
-	 *
-	 * @return string|null Null when the window is open again (or there is none), else why it is not.
-	 *
-	 * @spec openspec/changes/attachments-are-files/specs/publication-attachments/spec.md#requirement-a-withdrawn-attachment-stays-withdrawn-req-att-104
-	 */
-	public function reopenFileWindow(int $fileId): ?string {
-		try {
-			$files = $this->container->get('OCA\OpenRegister\Files\Db\FileMapper');
-			if (is_object($files) === false || method_exists($files, 'setPublicationWindowForFile') === false) {
-				return null;
-			}
-
-			$current = ($files->findByFileIds([$fileId])[$fileId] ?? null);
-			$window = 'OCA\OpenRegister\Files\Db\PublicationWindow';
-			$files->setPublicationWindowForFile($fileId, new $window($current?->getPublished(), null));
-		} catch (\Throwable $e) {
-			return $e->getMessage();
-		}
-
-		return null;
-	}//end reopenFileWindow()
-
-	/**
 	 * The label a file's withdrawal reason is kept under, followed by the reason.
 	 */
 	public const WITHDRAWN_REASON_LABEL = 'withdrawn-reason:';
@@ -364,102 +156,35 @@ class PublicationTransitions {
 	public const WITHDRAWN_BY_LABEL = 'withdrawn-by:';
 
 	/**
-	 * Keep why and by whom a file was withdrawn in its OpenRegister labels.
+	 * The publication's files, published and withdrawn through OpenRegister.
 	 *
-	 * OpenRegister's file metadata is a description, a category and labels.
-	 * The description and category are the publisher's, so the withdrawal is
-	 * kept as two labels next to the labels the file already has, which stay.
-	 * A later withdrawal replaces the earlier pair.
-	 *
-	 * @param int    $fileId The file id.
-	 * @param string $reason Why the file is withdrawn.
-	 * @param string $editor Who withdrew it.
-	 *
-	 * @return string|null Null when kept (or OpenRegister has no file metadata), else why not.
+	 * @return PublicationFiles The files.
 	 *
 	 * @spec openspec/changes/attachments-are-files/specs/publication-attachments/spec.md#requirement-a-withdrawn-attachment-carries-its-withdrawal-on-the-file-req-att-103
 	 */
-	public function recordFileWithdrawal(int $fileId, string $reason, string $editor): ?string {
-		return $this->writeWithdrawalLabels(
-			fileId: $fileId,
-			withdrawal: [self::WITHDRAWN_REASON_LABEL.$reason, self::WITHDRAWN_BY_LABEL.$editor]
-		);
-	}//end recordFileWithdrawal()
+	public function files(): PublicationFiles {
+		return new PublicationFiles(container: $this->container);
+	}//end files()
 
 	/**
-	 * Remove a file's withdrawal labels when it is put back; its other labels stay.
+	 * The visibility state of a publication and the record each move stores.
 	 *
-	 * @param int $fileId The file id.
+	 * @return PublicationStateServiceInterface The state service.
 	 *
-	 * @return string|null Null when cleared (or there was nothing to clear), else why not.
-	 *
-	 * @spec openspec/changes/attachments-are-files/specs/publication-attachments/spec.md#requirement-a-withdrawn-attachment-stays-withdrawn-req-att-104
+	 * @spec openspec/specs/publications/spec.md#requirement-an-editor-publishes-or-withdraws-a-publication-in-one-action-req-ppw-002
 	 */
-	public function clearFileWithdrawal(int $fileId): ?string {
-		return $this->writeWithdrawalLabels(fileId: $fileId, withdrawal: []);
-	}//end clearFileWithdrawal()
+	public function states(): PublicationStateServiceInterface {
+		return $this->states;
+	}//end states()
 
 	/**
-	 * Write a file's labels as its own labels without any withdrawal, plus these.
+	 * The withdrawals sent to the channels, and what is still outstanding.
 	 *
-	 * Nothing is written when there is nothing to add and nothing to remove.
+	 * @return DepublicationServiceInterface The depublisher.
 	 *
-	 * @param int           $fileId     The file id.
-	 * @param array<string> $withdrawal The withdrawal labels to add.
-	 *
-	 * @return string|null Null when written or not needed, else why it failed.
+	 * @spec openspec/specs/publications/spec.md#requirement-an-editor-publishes-or-withdraws-a-publication-in-one-action-req-ppw-002
 	 */
-	private function writeWithdrawalLabels(int $fileId, array $withdrawal): ?string {
-		$change = 'OCA\OpenRegister\Service\File\FileMetadataChange';
-		try {
-			$service = $this->container->get('OCA\OpenRegister\Service\FileService');
-			$labels  = $this->currentLabels(files: $this->container->get('OCA\OpenRegister\Files\Db\FileMapper'), fileId: $fileId);
-			$kept    = array_values(array_filter($labels, fn (string $label): bool => $this->isWithdrawalLabel(label: $label) === false));
-			if (method_exists($service, 'changeFileMetadata') === false || class_exists($change) === false
-				|| ($withdrawal === [] && $kept === $labels)
-			) {
-				return null;
-			}
-
-			$service->changeFileMetadata(new $change(fileId: $fileId, labels: array_merge($kept, $withdrawal)));
-		} catch (\Throwable $e) {
-			return $e->getMessage();
-		}
-
-		return null;
-	}//end writeWithdrawalLabels()
-
-	/**
-	 * A file's OpenRegister labels, as strings; none when it has no metadata row.
-	 *
-	 * The caller looks the file mapper up inside its try, so a missing
-	 * OpenRegister is reported as a failed write, never as no labels (which
-	 * would overwrite the file's own labels).
-	 *
-	 * @param object $files  OpenRegister's file mapper.
-	 * @param int    $fileId The file id.
-	 *
-	 * @return array<string> The labels.
-	 *
-	 * @spec openspec/changes/attachments-are-files/specs/publication-attachments/spec.md#requirement-a-withdrawn-attachment-stays-withdrawn-req-att-104
-	 */
-	private function currentLabels(object $files, int $fileId): array {
-		$current = ($files->findByFileIds([$fileId])[$fileId] ?? null);
-		if (is_object($current) === false || is_callable([$current, 'getLabels']) === false) {
-			return [];
-		}
-
-		return array_values(array_map('strval', array_filter((array)($current->getLabels() ?? []), 'is_scalar')));
-	}//end currentLabels()
-
-	/**
-	 * Whether a label is one of the two a withdrawal is kept under.
-	 *
-	 * @param string $label The label.
-	 *
-	 * @return boolean
-	 */
-	private function isWithdrawalLabel(string $label): bool {
-		return str_starts_with($label, self::WITHDRAWN_REASON_LABEL) || str_starts_with($label, self::WITHDRAWN_BY_LABEL);
-	}//end isWithdrawalLabel()
+	public function depublisher(): DepublicationServiceInterface {
+		return $this->depublisher;
+	}//end depublisher()
 }//end class

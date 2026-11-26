@@ -30,17 +30,11 @@ declare(strict_types=1);
 
 namespace OCA\OpenCatalogi\Service\Woo;
 
-use OCA\OpenCatalogi\Service\Publication\PublishTransition;
-use OCA\OpenCatalogi\Contract\AttachmentReadingQueueInterface;
 use OCA\OpenCatalogi\Service\Portal\PublicationLinker;
-use OCA\OpenCatalogi\Service\Publication\EmbeddedTitle;
+use OCA\OpenCatalogi\Service\Publication\BatchDocumentAttacher;
+use OCA\OpenCatalogi\Service\Publication\BatchPublicationRecord;
 use OCA\OpenCatalogi\Service\Publication\EmbeddedTitleWriter;
-use OCA\OpenCatalogi\Service\Publication\FrozenRecord;
-use OCA\OpenCatalogi\Service\Publication\PublisherFileStamp;
-use OCA\OpenCatalogi\Service\WooCategory;
-use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
-use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
-use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
+use OCA\OpenCatalogi\Service\Redaction\RedactionLogs;
 use OCP\App\IAppManager;
 use OCP\Files\File;
 use OCP\Files\IRootFolder;
@@ -93,8 +87,6 @@ class BatchPublicationWriter {
 	 *
 	 * @return array<int, array<string, string>>
 	 *
-	 * @SuppressWarnings(PHPMD.StaticAccess) DocumentRedactor::redactionLogState() is a pure reading of the redaction log.
-	 *
 	 * @spec openspec/changes/woo-batch-creates-publications/specs/woo-transparency/spec.md#requirement-publishing-a-woo-batch-creates-a-public-publication-with-its-documents-attached-req-wbp-001
 	 */
 	public function listings(array $assessments): array {
@@ -122,7 +114,7 @@ class BatchPublicationWriter {
 				$listing['redactionStatus'] = (string)($assessment['redactionStatus'] ?? '');
 				$listing['redactionHash'] = (string)($assessment['anonymizedDocumentHash'] ?? '');
 				// Only whether the log may carry a publish; its values stay on the assessment.
-				$listing['redactionLogState'] = DocumentRedactor::redactionLogState(log: ($assessment['redactionLog'] ?? null));
+				$listing['redactionLogState'] = (new RedactionLogs())->redactionLogState(log: ($assessment['redactionLog'] ?? null));
 				$listing['redactionVerifiedBy'] = (string)($assessment['redactionVerifiedBy'] ?? '');
 			}
 
@@ -207,20 +199,26 @@ class BatchPublicationWriter {
 	}//end resolve()
 
 	/**
-	 * The node a lookup finds, or null when it throws (not found, no access).
+	 * The file a lookup finds, or null when it finds something else or throws (not found, no access).
 	 *
 	 * @param callable $find The lookup.
 	 *
-	 * @return mixed The node, or null.
+	 * @return File|null The file, or null.
 	 *
 	 * @spec openspec/changes/woo-batch-creates-publications/specs/woo-transparency/spec.md#requirement-the-approval-gate-stays-and-a-missing-document-stops-the-publish-req-wbp-002
 	 */
-	private function nodeOrNull(callable $find): mixed {
+	private function nodeOrNull(callable $find): ?File {
 		try {
-			return $find();
+			$node = $find();
 		} catch (Throwable) {
 			return null;
 		}
+
+		if ($node instanceof File) {
+			return $node;
+		}
+
+		return null;
 	}//end nodeOrNull()
 
 	/**
@@ -245,7 +243,7 @@ class BatchPublicationWriter {
 	 */
 	public function publishDocuments(array $batch, array $listings, string $now, callable $keepProgress): array {
 		$files = $this->resolveAll(listings: $listings, owner: (string)($batch['createdBy'] ?? ''));
-		$publication = $this->publication(batch: $batch, now: $now);
+		$publication = $this->record()->publication(batch: $batch, now: $now);
 		$progress = self::progressOf(batch: $batch, publicationId: $publication['id']);
 
 		foreach ($files as $file) {
@@ -254,7 +252,7 @@ class BatchPublicationWriter {
 			}
 
 			try {
-				$title = $this->attach(publication: $publication, file: $file);
+				$title = $this->attacher()->attach(publication: $publication, file: $file);
 			} catch (Throwable $e) {
 				$batch['wooPublication'] = array_merge((array)($batch['wooPublication'] ?? []), $progress);
 				unset($batch['documentSummary']);
@@ -271,7 +269,7 @@ class BatchPublicationWriter {
 		return [
 			'id' => $publication['id'],
 			'url' => $this->url(id: $publication['id']),
-			'wooCategory' => $this->category(batch: $batch),
+			'wooCategory' => $this->record()->category(batch: $batch),
 			'attached' => $progress['attached'],
 			'embeddedTitles' => $progress['embeddedTitles'],
 		];
@@ -297,351 +295,6 @@ class BatchPublicationWriter {
 	}//end progressOf()
 
 	/**
-	 * Create the batch's publication, or take the one an earlier attempt made.
-	 *
-	 * @param array<string, mixed> $batch The batch.
-	 * @param string $now The moment of publishing.
-	 *
-	 * @return array{id: string, entity: mixed, title: string}
-	 *
-	 * @spec openspec/changes/woo-batch-creates-publications/specs/woo-transparency/spec.md#requirement-publishing-a-woo-batch-creates-a-public-publication-with-its-documents-attached-req-wbp-001
-	 */
-	public function publication(array $batch, string $now): array {
-		$this->requireOpenRegister();
-		$objects = $this->container->get('OCA\OpenRegister\Service\ObjectService');
-		$earlier = (string)($batch['wooPublication']['publication'] ?? '');
-		if ($earlier !== '') {
-			try {
-				$entity = $objects->find(
-					id: $earlier,
-					options: new ObjectFindOptions(register: self::REGISTER, schema: self::SCHEMA),
-					_rbac: false,
-					_multitenancy: false
-				);
-				if ($entity !== null) {
-					return ['id' => $earlier, 'entity' => $this->published(entity: $entity, id: $earlier, now: $now), 'title' => $this->titleOf(entity: $entity)];
-				}
-			} catch (Throwable) {
-				// Gone since the last attempt: make a new one below.
-			}
-		}
-
-		$payload = $this->payload(batch: $batch);
-		$entity = $objects->saveObject(
-			object: $payload,
-			options: new ObjectSaveOptions(target: new ObjectFindTarget(register: self::REGISTER, schema: self::SCHEMA)),
-			_rbac: false,
-			_multitenancy: false
-		);
-
-		$id = $this->idOf(entity: $entity);
-
-		return ['id' => $id, 'entity' => $this->published(entity: $entity, id: $id, now: $now), 'title' => $payload['title']];
-	}//end publication()
-
-	/**
-	 * Publish the batch's publication through its lifecycle: the batch review is its approval, so a publication
-	 * still in draft or in review is moved to `approved` as the system, then `publish` runs with the date
-	 * (REQ-PLC-003). OpenRegister creates every publication in draft. One already published stays.
-	 *
-	 * @param mixed  $entity The publication as saved or found.
-	 * @param string $id     The publication uuid.
-	 * @param string $now    The moment of publishing.
-	 *
-	 * @return mixed The publication as saved or found: files attach to it by id, which the move does not change.
-	 *
-	 * @spec openspec/changes/publication-lifecycle-on-or/specs/publications/spec.md#requirement-a-publication-is-public-only-in-the-published-state-and-every-publish-path-moves-the-lifecycle-req-plc-003
-	 * @SuppressWarnings(PHPMD.StaticAccess) PublishTransition::storedState() is a pure state helper.
-	 */
-	private function published(mixed $entity, string $id, string $now): mixed {
-		$stored = PublishTransition::storedState(stored: (string)(self::propertiesOf(entity: $entity)['status'] ?? ''));
-		if ($stored === 'published') {
-			return $entity;
-		}
-
-		$transition = $this->container->get(PublishTransition::class);
-		$stored     = $transition->approveAsSystem(id: $id, stored: $stored);
-		$transition->publishAsSystem(id: $id, stored: $stored, publicationDate: $now);
-
-		return $entity;
-	}//end published()
-
-	/**
-	 * The properties of a saved or found publication.
-	 *
-	 * @param mixed $entity The entity or array.
-	 *
-	 * @return array<string, mixed> The properties.
-	 */
-	private static function propertiesOf(mixed $entity): array {
-		if (is_object($entity) === true && method_exists($entity, 'getObject') === true) {
-			return (array)$entity->getObject();
-		}
-
-		if (is_object($entity) === true && method_exists($entity, 'jsonSerialize') === true) {
-			return (array)$entity->jsonSerialize();
-		}
-
-		return (array)$entity;
-	}//end propertiesOf()
-
-	/**
-	 * The publication a batch becomes.
-	 *
-	 * The publish transition writes the publication date (REQ-PLC-003), so the payload carries none.
-	 *
-	 * @param array<string, mixed> $batch The batch.
-	 *
-	 * @return array<string, mixed>
-	 *
-	 * @spec openspec/changes/woo-batch-creates-publications/specs/woo-transparency/spec.md#requirement-publishing-a-woo-batch-creates-a-public-publication-with-its-documents-attached-req-wbp-001
-	 * @spec openspec/changes/publication-required-at-publish/tasks.md#task-1.1
-	 */
-	public function payload(array $batch): array {
-		$caseReference = (string)($batch['caseReference'] ?? '');
-		$title = trim((string)($batch['title'] ?? ''));
-		if ($title === '') {
-			$title = trim('Woo-publicatie ' . $caseReference);
-		}
-
-		$payload = [
-			'title' => $title,
-			'summary' => self::summaryOf(batch: $batch, title: $title),
-			'description' => self::descriptionOf(batch: $batch, title: $title, caseReference: $caseReference),
-			'wooCategory' => $this->category(batch: $batch),
-			'publicationKind' => 'actief',
-		];
-		if ($caseReference !== '') {
-			$payload['caseReference'] = $caseReference;
-		}
-
-		$organisation = self::organisationOf(batch: $batch);
-		if ($organisation !== '') {
-			$payload['organization'] = $organisation;
-		}
-
-		return $payload;
-	}//end payload()
-
-	/**
-	 * The summary the publication gets: the batch's own, else its title, cut to the schema's 255 characters.
-	 *
-	 * The publication schema requires a summary from `in_review` on (REQ-PRP-001), and a batch publication is
-	 * created `approved`, so it always carries one.
-	 *
-	 * @param array<string, mixed> $batch The batch.
-	 * @param string $title The publication's title.
-	 *
-	 * @return string
-	 *
-	 * @spec openspec/changes/publication-required-at-publish/tasks.md#task-1.1
-	 */
-	private static function summaryOf(array $batch, string $title): string {
-		$summary = trim((string)($batch['summary'] ?? ''));
-		if ($summary === '') {
-			$summary = $title;
-		}
-
-		return mb_substr($summary, 0, 255);
-	}//end summaryOf()
-
-	/**
-	 * The description the publication gets: the batch's own, else one naming the decision and its case.
-	 *
-	 * Written in Dutch like the title fallback above: it is the public record's text, not the officer's interface.
-	 *
-	 * @param array<string, mixed> $batch The batch.
-	 * @param string $title The publication's title.
-	 * @param string $caseReference The batch's case reference, empty when it has none.
-	 *
-	 * @return string
-	 *
-	 * @spec openspec/changes/publication-required-at-publish/tasks.md#task-1.1
-	 */
-	private static function descriptionOf(array $batch, string $title, string $caseReference): string {
-		$description = trim((string)($batch['description'] ?? ''));
-		if ($description !== '') {
-			return mb_substr($description, 0, 2555);
-		}
-
-		$description = 'Besluit en openbaar gemaakte documenten: ' . rtrim($title, '.') . '.';
-		if ($caseReference !== '') {
-			$description .= ' Zaak ' . $caseReference . '.';
-		}
-
-		return mb_substr($description, 0, 2555);
-	}//end descriptionOf()
-
-	/**
-	 * The organisation the publication names: the batch's own property, else the organisation OpenRegister
-	 * recorded on the batch. Empty when neither is known, so OpenRegister's refusal names the missing field.
-	 *
-	 * @param array<string, mixed> $batch The batch.
-	 *
-	 * @return string
-	 *
-	 * @spec openspec/changes/publication-required-at-publish/tasks.md#task-1.1
-	 */
-	private static function organisationOf(array $batch): string {
-		foreach ([($batch['organization'] ?? null), ($batch['@self']['organisation'] ?? null)] as $candidate) {
-			if (is_string($candidate) === true && trim($candidate) !== '') {
-				return trim($candidate);
-			}
-		}
-
-		return '';
-	}//end organisationOf()
-
-	/**
-	 * The batch's information category, else the Woo request category.
-	 *
-	 * @param array<string, mixed> $batch The batch.
-	 *
-	 * @return string
-	 *
-	 * @spec openspec/changes/woo-batch-creates-publications/specs/woo-transparency/spec.md#requirement-publishing-a-woo-batch-creates-a-public-publication-with-its-documents-attached-req-wbp-001
-	 */
-	public function category(array $batch): string {
-		$category = (string)($batch['wooCategory'] ?? '');
-		if (array_key_exists($category, WooCategory::ALL) === true) {
-			return $category;
-		}
-
-		return WooCategory::WOO_REQUEST;
-	}//end category()
-
-	/**
-	 * Attach one file to the publication, write the official title into the
-	 * attached copy, and publish it.
-	 *
-	 * The batch's documents reach this only after the publish gate passed
-	 * (`DocumentRedactor::assertPublishable()` in WooService::publishBatch()).
-	 * The title goes into the copy OpenRegister made for the publication, never
-	 * into the officer's own document, so a verified redacted file keeps its
-	 * hash and stays the exact prefix of the published PDF.
-	 *
-	 * @param array{id: string, entity: mixed, title?: string} $publication The publication.
-	 * @param File $file The document.
-	 *
-	 * @return array<string, mixed>|null What was written into the copy (`embeddedTitle`), null without a writer.
-	 *
-	 * @spec openspec/changes/woo-batch-creates-publications/specs/woo-transparency/spec.md#requirement-publishing-a-woo-batch-creates-a-public-publication-with-its-documents-attached-req-wbp-001
-	 * @spec openspec/changes/published-file-carries-its-facts/specs/woo-compliance/spec.md#requirement-the-published-file-carries-its-official-title-req-pff-002
-	 * @spec openspec/changes/archive/2026-11-25-publication-withdrawal-aftercare/tasks.md#task-3.3
-	 * @spec openspec/changes/publications-name-their-responsible-organisation/specs/woo-compliance/spec.md#requirement-the-publishers-rsin-travels-with-every-stored-document-req-pro-002
-	 * @spec openspec/changes/publications-name-their-responsible-organisation/tasks.md#task-2.2b
-	 * @spec openspec/changes/publications-name-their-responsible-organisation/tasks.md#task-2.2c
-	 * @SuppressWarnings(PHPMD.StaticAccess) PublisherFileStamp::rsinOf() and ::publisherOf() read labels.
-	 */
-	public function attach(array $publication, File $file): ?array {
-		$this->requireOpenRegister();
-		$frozen = (new FrozenRecord())->refusal(record: ($publication['entity'] ?? null));
-		if ($frozen !== null) {
-			throw new RuntimeException($frozen);
-		}
-
-		$files = $this->container->get('OCA\OpenRegister\Service\FileService');
-		$target = $publication['entity'];
-		if (is_object($target) === false) {
-			$target = $publication['id'];
-		}
-
-		$stream = $file->fopen('r');
-		try {
-			$created = $files->addFile(
-				objectEntity: $target,
-				fileName: $file->getName(),
-				content: $stream,
-				share: false,
-				_register: self::REGISTER,
-				_schema: self::SCHEMA
-			);
-		} finally {
-			if (is_resource($stream) === true) {
-				fclose($stream);
-			}
-		}
-
-		$stamp = $this->publisherStamp();
-		$labels = $stamp?->stamp(files: $files, publication: $target, fileId: (int)$created->getId());
-
-		$embedded = null;
-		if ($this->titles !== null && $created instanceof File) {
-			$facts = new EmbeddedTitle(
-				title: (string)($publication['title'] ?? ''),
-				identifier: $publication['id'],
-				publisher: PublisherFileStamp::publisherOf(labels: ($labels ?? [])),
-				rsin: PublisherFileStamp::rsinOf(labels: ($labels ?? []))
-			);
-			$embedded = $this->titles->write(file: $created, facts: $facts);
-		}
-
-		if ($stamp !== null && $labels !== null) {
-			$stamp->record(
-				objects: $this->container->get('OCA\OpenRegister\Service\ObjectService'),
-				publicationId: (string)$publication['id'],
-				labels: $labels,
-				register: self::REGISTER,
-				schema: self::SCHEMA
-			);
-		}
-
-		$files->publishFile(object: $target, file: $created->getId());
-		$this->readingQueue()?->queue(fileId: (int)$created->getId(), publicationId: (string)$publication['id']);
-
-		return $embedded;
-	}//end attach()
-
-	/**
-	 * What stamps the publisher's RSIN onto each attached file, or null when it cannot be resolved.
-	 *
-	 * Resolved from the container on use, like the reading queue, so this
-	 * writer's constructor keeps its collaborators.
-	 *
-	 * @return PublisherFileStamp|null
-	 *
-	 * @spec openspec/changes/publications-name-their-responsible-organisation/specs/woo-compliance/spec.md#requirement-the-publishers-rsin-travels-with-every-stored-document-req-pro-002
-	 */
-	private function publisherStamp(): ?PublisherFileStamp {
-		try {
-			$stamp = $this->container->get(PublisherFileStamp::class);
-		} catch (\Throwable) {
-			return null;
-		}
-
-		if ($stamp instanceof PublisherFileStamp === false) {
-			return null;
-		}
-
-		return $stamp;
-	}//end publisherStamp()
-
-	/**
-	 * The queue that reads each attached document, or null when it cannot be resolved.
-	 *
-	 * Resolved from the container on use rather than injected, so this
-	 * writer's constructor keeps its five collaborators.
-	 *
-	 * @return AttachmentReadingQueueInterface|null
-	 *
-	 * @spec openspec/changes/scanned-attachments-become-searchable/specs/search/spec.md#requirement-a-published-scan-is-read-by-ocr-so-search-finds-its-words-req-socr-001
-	 */
-	private function readingQueue(): ?AttachmentReadingQueueInterface {
-		$queue = null;
-		try {
-			$queue = $this->container->get(AttachmentReadingQueueInterface::class);
-		} catch (\Throwable) {
-			// No queue: the document is published unread, as without OCR.
-		}
-
-		if ($queue instanceof AttachmentReadingQueueInterface === false) {
-			return null;
-		}
-
-		return $queue;
-	}//end readingQueue()
-
-	/**
 	 * The public link to the publication.
 	 *
 	 * @param string $id The publication uuid.
@@ -655,54 +308,61 @@ class BatchPublicationWriter {
 	}//end url()
 
 	/**
-	 * ADR-083: establish OpenRegister before any lookup of it.
+	 * The publication record a batch becomes.
 	 *
-	 * @return void
-	 *
-	 * @throws RuntimeException When OpenRegister is not installed.
+	 * @return BatchPublicationRecord The helper.
 	 */
-	private function requireOpenRegister(): void {
-		if ($this->appManager !== null && $this->appManager->isInstalled('openregister') === false) {
-			throw new RuntimeException('OpenRegister is not installed');
-		}
-
-	}//end requireOpenRegister()
+	private function record(): BatchPublicationRecord {
+		return new BatchPublicationRecord(container: $this->container, appManager: $this->appManager);
+	}//end record()
 
 	/**
-	 * The title of a saved publication entity or array.
+	 * The attacher of a batch's documents.
 	 *
-	 * @param mixed $entity The saved publication.
-	 *
-	 * @return string
+	 * @return BatchDocumentAttacher The helper.
 	 */
-	private function titleOf(mixed $entity): string {
-		if (is_object($entity) === true && method_exists($entity, 'getObject') === true) {
-			return (string)(((array)$entity->getObject())['title'] ?? '');
-		}
-
-		if (is_object($entity) === true && method_exists($entity, 'jsonSerialize') === true) {
-			$entity = $entity->jsonSerialize();
-		}
-
-		return (string)(((array)$entity)['title'] ?? '');
-	}//end titleOf()
+	private function attacher(): BatchDocumentAttacher {
+		return new BatchDocumentAttacher(container: $this->container, appManager: $this->appManager, titles: $this->titles);
+	}//end attacher()
 
 	/**
-	 * The uuid of a saved entity or array.
+	 * The publication a batch becomes, saved and published; see BatchPublicationRecord::publication().
 	 *
-	 * @param mixed $entity The saved publication.
+	 * @param array<string, mixed> $batch The batch.
+	 * @param string $now The moment of publishing.
 	 *
-	 * @return string
+	 * @return array{id: string, entity: mixed, title: string}
+	 *
+	 * @spec openspec/changes/woo-batch-creates-publications/specs/woo-transparency/spec.md#requirement-publishing-a-woo-batch-creates-a-public-publication-with-its-documents-attached-req-wbp-001
 	 */
-	private function idOf(mixed $entity): string {
-		if (is_object($entity) === true && method_exists($entity, 'getUuid') === true) {
-			return (string)$entity->getUuid();
-		}
+	public function publication(array $batch, string $now): array {
+		return $this->record()->publication(batch: $batch, now: $now);
+	}//end publication()
 
-		if (is_object($entity) === true && method_exists($entity, 'jsonSerialize') === true) {
-			$entity = $entity->jsonSerialize();
-		}
+	/**
+	 * The publication a batch becomes, as a payload; see BatchPublicationRecord::payload().
+	 *
+	 * @param array<string, mixed> $batch The batch.
+	 *
+	 * @return array<string, mixed>
+	 *
+	 * @spec openspec/changes/woo-batch-creates-publications/specs/woo-transparency/spec.md#requirement-publishing-a-woo-batch-creates-a-public-publication-with-its-documents-attached-req-wbp-001
+	 */
+	public function payload(array $batch): array {
+		return $this->record()->payload(batch: $batch);
+	}//end payload()
 
-		return (string)($entity['@self']['id'] ?? ($entity['id'] ?? ''));
-	}//end idOf()
+	/**
+	 * Attach one file to the publication; see BatchDocumentAttacher::attach().
+	 *
+	 * @param array{id: string, entity: mixed, title?: string} $publication The publication.
+	 * @param File $file The document.
+	 *
+	 * @return array<string, mixed>|null What was written into the copy (`embeddedTitle`), null without a writer.
+	 *
+	 * @spec openspec/changes/woo-batch-creates-publications/specs/woo-transparency/spec.md#requirement-publishing-a-woo-batch-creates-a-public-publication-with-its-documents-attached-req-wbp-001
+	 */
+	public function attach(array $publication, File $file): ?array {
+		return $this->attacher()->attach(publication: $publication, file: $file);
+	}//end attach()
 }//end class

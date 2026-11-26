@@ -69,13 +69,6 @@ class DcatMappingService {
 	public const LANGUAGE_TAGGED = ['dct:title', 'dct:description'];
 
 	/**
-	 * Basic BCP 47 shape of a language key.
-	 *
-	 * @var string
-	 */
-	private const LANGUAGE_KEY = '/^[a-z]{2,3}(-[a-zA-Z0-9]{2,8})*$/';
-
-	/**
 	 * Constructor.
 	 *
 	 * @param DcatVocabularyService $vocabulary The HVD-category / data-theme resolver.
@@ -221,8 +214,8 @@ class DcatMappingService {
 	 * @spec openspec/changes/dcat-catalogue-completion/specs/dcat-ap-harvest/spec.md#requirement-the-licence-comes-from-a-controlled-list-bind-or-omit-req-dcc-001
 	 */
 	private function mapProperties(DcatDatasetSource $source, array $mapping): array {
-		$values = $this->mappedValues(publication: $source->publication, mapping: $mapping);
-		$lists = $this->listValues(values: $values, mapping: $mapping);
+		$values = $this->values()->mappedValues(publication: $source->publication, mapping: $mapping);
+		$lists = $this->values()->listValues(values: $values, mapping: $mapping);
 		$properties = array_replace($values, $lists);
 		if (isset($values['dcat:theme']) === true && isset($lists['dcat:theme']) === false) {
 			$properties['dcat:theme'] = $this->themeNode(source: $source, value: $values['dcat:theme']);
@@ -234,147 +227,12 @@ class DcatMappingService {
 
 		foreach (self::LANGUAGE_TAGGED as $dcatProperty) {
 			if (isset($properties[$dcatProperty]) === true && is_array($properties[$dcatProperty]) === true) {
-				$properties[$dcatProperty] = $this->languageTaggedLiterals(value: $properties[$dcatProperty]);
+				$properties[$dcatProperty] = $this->values()->languageTaggedLiterals(value: $properties[$dcatProperty]);
 			}
 		}
 
 		return array_filter($properties, static fn ($value) => $value !== null);
 	}//end mapProperties()
-
-	/**
-	 * One language-tagged literal per language of a language-keyed value, the
-	 * source language (Dutch) first; null when no language has text.
-	 *
-	 * A value that is not keyed by language is left as it is.
-	 *
-	 * @param array<mixed> $value The mapped value.
-	 *
-	 * @return array<mixed>|null The literals, the value unchanged, or null.
-	 *
-	 * @spec openspec/changes/archive/2026-11-24-publication-translations/specs/publications/spec.md#requirement-the-public-api-answers-in-the-visitor-s-language-req-ptr-002
-	 */
-	private function languageTaggedLiterals(array $value): ?array {
-		if ($this->isKeyedByLanguage(value: $value) === false) {
-			return $value;
-		}
-
-		$literals = self::literalsByLanguage(value: $value);
-		if ($literals === []) {
-			return null;
-		}
-
-		return $literals;
-	}//end languageTaggedLiterals()
-
-	/**
-	 * One literal per language that has text, Dutch first.
-	 *
-	 * @param array<mixed> $value A language-keyed value.
-	 *
-	 * @return list<array{'@value': string, '@language': string}> The literals.
-	 *
-	 * @spec openspec/changes/archive/2026-11-24-publication-translations/specs/publications/spec.md#requirement-the-public-api-answers-in-the-visitor-s-language-req-ptr-002
-	 */
-	private static function literalsByLanguage(array $value): array {
-		if (array_key_exists('nl', $value) === true) {
-			$value = (['nl' => $value['nl']] + $value);
-		}
-
-		$literals = [];
-		foreach ($value as $language => $text) {
-			if (is_scalar($text) === true && (string)$text !== '') {
-				$literals[] = ['@value' => (string)$text, '@language' => (string)$language];
-			}
-		}
-
-		return $literals;
-	}//end literalsByLanguage()
-
-	/**
-	 * Whether a value is a non-empty map whose every key is a language tag.
-	 *
-	 * @param array<mixed> $value The mapped value.
-	 *
-	 * @return bool
-	 *
-	 * @spec openspec/changes/archive/2026-11-24-publication-translations/specs/publications/spec.md#requirement-the-public-api-answers-in-the-visitor-s-language-req-ptr-002
-	 */
-	private function isKeyedByLanguage(array $value): bool {
-		if ($value === [] || array_is_list($value) === true) {
-			return false;
-		}
-
-		foreach (array_keys($value) as $key) {
-			if (preg_match(self::LANGUAGE_KEY, (string)$key) !== 1) {
-				return false;
-			}
-		}
-
-		return true;
-	}//end isKeyedByLanguage()
-
-	/**
-	 * The publication value at each mapped path, leaving out empty values.
-	 *
-	 * @param array<string, mixed> $publication The publication object.
-	 * @param array<string, string> $mapping The resolved DCAT property map.
-	 *
-	 * @return array<string, mixed> The non-empty values, in mapping order.
-	 *
-	 * @spec openspec/specs/dcat-ap-harvest/spec.md#requirement-schema-driven-dcat-mapping-via-x-dcat-annotation-dcat-004
-	 */
-	private function mappedValues(array $publication, array $mapping): array {
-		$values = [];
-		foreach ($mapping as $dcatProperty => $sourcePath) {
-			$value = $this->extractValue(object: $publication, path: $sourcePath);
-			if (in_array($value, [null, '', []], true) === false) {
-				$values[$dcatProperty] = $value;
-			}
-		}
-
-		return $values;
-	}//end mappedValues()
-
-	/**
-	 * The scalar elements of each array value mapped through a `[]` path.
-	 *
-	 * @param array<string, mixed> $values The non-empty mapped values.
-	 * @param array<string, string> $mapping The resolved DCAT property map.
-	 *
-	 * @return array<string, array<int, string>> The list properties.
-	 *
-	 * @spec openspec/specs/dcat-ap-harvest/spec.md#requirement-schema-driven-dcat-mapping-via-x-dcat-annotation-dcat-004
-	 */
-	private function listValues(array $values, array $mapping): array {
-		$lists = [];
-		foreach ($values as $dcatProperty => $value) {
-			if (str_ends_with($mapping[$dcatProperty], '[]') === true && is_array($value) === true) {
-				$lists[$dcatProperty] = $this->scalarList(values: $value);
-			}
-		}
-
-		return $lists;
-	}//end listValues()
-
-	/**
-	 * The non-empty scalar elements of a list, as strings.
-	 *
-	 * @param array<mixed> $values The list value.
-	 *
-	 * @return array<int, string> The scalar elements, reindexed.
-	 *
-	 * @spec openspec/specs/dcat-ap-harvest/spec.md#requirement-schema-driven-dcat-mapping-via-x-dcat-annotation-dcat-004
-	 */
-	private function scalarList(array $values): array {
-		$strings = [];
-		foreach ($values as $entry) {
-			if (is_scalar($entry) === true && (string)$entry !== '') {
-				$strings[] = (string)$entry;
-			}
-		}
-
-		return $strings;
-	}//end scalarList()
 
 	/**
 	 * The `dcat:theme` node, or null after reporting a violation on the source.
@@ -512,7 +370,7 @@ class DcatMappingService {
 
 		$modified = ($publication['@self']['updated'] ?? $publication['publicationDate'] ?? null);
 		if ($modified !== null) {
-			$properties['dct:modified'] = $this->isoDate(value: (string)$modified);
+			$properties['dct:modified'] = $this->values()->isoDate(value: (string)$modified);
 		}
 
 		$properties['dcat:landingPage'] = ['@id' => $source->datasetIri];
@@ -620,7 +478,7 @@ class DcatMappingService {
 	 */
 	private function resolveThemeUri(array $publication, mixed $sourceValue): ?string {
 		$onObject = ($publication['tooiThemaUri'] ?? $publication['themeUri'] ?? null);
-		if ($this->isHttpUri(value: $onObject) === true) {
+		if ($this->values()->isHttpUri(value: $onObject) === true) {
 			return $onObject;
 		}
 
@@ -631,20 +489,6 @@ class DcatMappingService {
 
 		return $this->vocabulary->resolveDataTheme($candidate);
 	}//end resolveThemeUri()
-
-	/**
-	 * Whether a value is an http(s) URI string.
-	 *
-	 * @param mixed $value The value to test.
-	 *
-	 * @return bool True for a string starting with `http://` or `https://`.
-	 *
-	 * @spec openspec/specs/dcat-ap-harvest/spec.md
-	 */
-	private function isHttpUri(mixed $value): bool {
-		return is_string($value) === true
-			&& (str_starts_with($value, 'http://') === true || str_starts_with($value, 'https://') === true);
-	}//end isHttpUri()
 
 	/**
 	 * Resolve the HVD category for a publication from its schema `x-dcat.hvd` block
@@ -659,11 +503,11 @@ class DcatMappingService {
 	 */
 	private function resolveHvdCategory(array $publication, DcatMappingProfile $profile): ?array {
 		$categoryValue = $this->hvdPropertyValue(publication: $publication, profile: $profile);
-		if ($this->filled(value: $categoryValue) === false) {
+		if ($this->values()->filled(value: $categoryValue) === false) {
 			$categoryValue = $profile->catalogHvdDefault;
 		}
 
-		if ($this->filled(value: $categoryValue) === false) {
+		if ($this->values()->filled(value: $categoryValue) === false) {
 			return null;
 		}
 
@@ -686,26 +530,13 @@ class DcatMappingService {
 			return null;
 		}
 
-		$extracted = $this->extractValue(object: $publication, path: (string)$property);
+		$extracted = $this->values()->extractValue(object: $publication, path: (string)$property);
 		if (is_scalar($extracted) === false) {
 			return null;
 		}
 
 		return (string)$extracted;
 	}//end hvdPropertyValue()
-
-	/**
-	 * Whether a value is set and not the empty string.
-	 *
-	 * @param mixed $value The value to test.
-	 *
-	 * @return bool False for null and for ''.
-	 *
-	 * @spec openspec/specs/dcat-ap-harvest/spec.md
-	 */
-	private function filled(mixed $value): bool {
-		return $value !== null && $value !== '';
-	}//end filled()
 
 	/**
 	 * Whether a file's own publication window has ended: its `depublished` moment is now or past.
@@ -761,7 +592,7 @@ class DcatMappingService {
 		$name = ($organisation['title'] ?? $organisation['name'] ?? $defaults['publisherName'] ?? null);
 		$uri = ($organisation['oin'] ?? $organisation['tooiUri'] ?? $organisation['uri'] ?? $defaults['publisherUri'] ?? null);
 
-		$named = array_filter(['@id' => $uri, 'foaf:name' => $name], $this->filled(...));
+		$named = array_filter(['@id' => $uri, 'foaf:name' => $name], $this->values()->filled(...));
 		if ($named === []) {
 			return null;
 		}
@@ -819,44 +650,11 @@ class DcatMappingService {
 	}//end contactPoint()
 
 	/**
-	 * Extract a value from a publication object by a dot/bracket source path.
+	 * The value shapes the mapping reads.
 	 *
-	 * Supports `a.b.c` nesting and a trailing `[]` denoting a list-valued field.
-	 *
-	 * @param array<string, mixed> $object The source object.
-	 * @param string $path The source path (e.g. `title`, `meta.summary`, `tags[]`).
-	 *
-	 * @return mixed The resolved value or null when absent.
+	 * @return DcatValues The helper.
 	 */
-	private function extractValue(array $object, string $path): mixed {
-		$path = rtrim($path, '[]');
-		$segments = explode('.', $path);
-		$cursor = $object;
-		foreach ($segments as $segment) {
-			if (is_array($cursor) === false || array_key_exists($segment, $cursor) === false) {
-				return null;
-			}
-
-			$cursor = $cursor[$segment];
-		}
-
-		return $cursor;
-	}//end extractValue()
-
-	/**
-	 * Normalise an arbitrary date string to ISO-8601 (DCAT `dct:modified` shape).
-	 *
-	 * @param string $value The source date string.
-	 *
-	 * @return string The ISO-8601 representation (falls back to the input on parse failure).
-	 */
-	private function isoDate(string $value): string {
-		$timestamp = strtotime($value);
-		if ($timestamp === false) {
-			return $value;
-		}
-
-		return date('c', $timestamp);
-	}//end isoDate()
-
+	private function values(): DcatValues {
+		return new DcatValues();
+	}//end values()
 }//end class

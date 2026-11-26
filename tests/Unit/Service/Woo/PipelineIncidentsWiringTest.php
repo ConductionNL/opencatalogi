@@ -25,6 +25,7 @@ use OCA\OpenCatalogi\Service\DirectoryService;
 use OCA\OpenCatalogi\Service\Publication\IndexUnreachableException;
 use OCA\OpenCatalogi\Service\Publication\NationalIndexService;
 use OCA\OpenCatalogi\Service\Publication\PlooiDeliveryService;
+use OCA\OpenCatalogi\Service\ReadinessSections;
 use OCA\OpenCatalogi\Service\SettingsService;
 use OCA\OpenCatalogi\Service\SitemapService;
 use OCA\OpenCatalogi\Service\SitemapStandards;
@@ -188,7 +189,7 @@ class PipelineIncidentsWiringTest extends TestCase {
 			$settings,
 			$config,
 			$urls,
-			incidents: $this->incidents()
+			new ReadinessSections(incidents: $this->incidents())
 		);
 		$report = $service->runCheck();
 

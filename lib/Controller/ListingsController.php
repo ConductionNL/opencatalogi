@@ -30,7 +30,6 @@
 
 namespace OCA\OpenCatalogi\Controller;
 
-use GuzzleHttp\Exception\GuzzleException;
 use OCA\OpenCatalogi\Contract\DirectoryServiceInterface;
 use OCA\OpenCatalogi\Contract\OpenRegisterLookupInterface;
 use OCA\OpenCatalogi\Settings\OpenCatalogiAdmin;
@@ -330,6 +329,15 @@ class ListingsController extends Controller {
 	}//end withShowCorsHeaders()
 
 	/**
+	 * The directory guard and sync of a listing.
+	 *
+	 * @return ListingDirectories The helper.
+	 */
+	private function directories(): ListingDirectories {
+		return new ListingDirectories(directoryService: $this->directoryService, l10n: $this->l10n, logger: $this->logger);
+	}//end directories()
+
+	/**
 	 * Create a new listing. Admin-only, allow-listed (LST-003 / harden-listings-admin-write-surface):
 	 * mirrors update()'s posture — `#[AuthorizedAdminSetting]` gates entry and
 	 * `CREATABLE_LISTING_FIELDS` gates the payload, so a non-admin cannot do via POST
@@ -360,27 +368,10 @@ class ListingsController extends Controller {
 
 		// A listing must never be persisted with an outbound target that fails the
 		// same SSRF guard syncDirectory() applies before fetching it (WOO-513).
-		if (array_key_exists('directory', $allowed) === true) {
-			$directoryUrl = $allowed['directory'];
-			if (empty($directoryUrl) === true || filter_var($directoryUrl, FILTER_VALIDATE_URL) === false) {
-				return new JSONResponse(
-					data: ['message' => $this->l10n->t('Invalid directory URL provided')],
-					statusCode: 400
-				);
-			}
-
-			try {
-				$this->directoryService->validateOutboundUrl($directoryUrl);
-			} catch (\InvalidArgumentException $exception) {
-				return new JSONResponse(
-					data: [
-						'message' => $this->l10n->t('Invalid directory URL'),
-						'error' => $exception->getMessage(),
-					],
-					statusCode: 400
-				);
-			}
-		}//end if
+		$refusal = $this->directories()->urlRefusal(listing: $allowed);
+		if ($refusal !== null) {
+			return $refusal;
+		}
 
 		// Get listing register/schema from configuration; 503 if unconfigured.
 		// Writing with an empty pair would let OR resolve the target scope from
@@ -705,44 +696,6 @@ class ListingsController extends Controller {
 		}
 
 		// Add the new listing by syncing the provided directory URL.
-		try {
-			$result = $this->directoryService->syncDirectory($url);
-		} catch (\InvalidArgumentException $exception) {
-			// Validation errors: echo the caller's own input back as a safe message.
-			return new JSONResponse(
-				data: [
-					'message' => $this->l10n->t('Invalid directory URL'),
-					'error' => $exception->getMessage(),
-				],
-				statusCode: 400
-			);
-		} catch (GuzzleException $exception) {
-			// Network/HTTP error: log server-side, return generic 502 — do not reflect
-			// upstream response body (SSRF oracle risk).
-			$this->logger?->warning(
-				'[ListingsController::add] Upstream directory fetch failed',
-				['error' => $exception->getMessage()]
-			);
-			return new JSONResponse(
-				data: ['message' => $this->l10n->t('Failed to fetch directory data')],
-				statusCode: 502
-			);
-		} catch (\Exception $exception) {
-			// Unexpected error: log server-side with trace, return generic 500.
-			$this->logger?->error(
-				'[ListingsController::add] Directory sync failed',
-				[
-					'error' => $exception->getMessage(),
-					'trace' => $exception->getTraceAsString(),
-				]
-			);
-			return new JSONResponse(
-				data: ['message' => $this->l10n->t('Internal server error')],
-				statusCode: 500
-			);
-		}//end try
-
-		// Return the result as a JSON response.
-		return new JSONResponse($result);
+		return $this->directories()->register(url: $url);
 	}//end add()
 }//end class

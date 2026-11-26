@@ -22,9 +22,6 @@
 
 namespace OCA\OpenCatalogi\Service;
 
-use DateTimeImmutable;
-use DateTimeZone;
-use Exception;
 use OCA\OpenCatalogi\Contract\DiwooCompletenessInterface;
 use OCA\OpenCatalogi\Service\Woo\WooCategoryRegistry;
 use OCA\OpenCatalogi\Service\Woo\WooIndexFieldMapper;
@@ -62,39 +59,18 @@ class SitemapDocumentMapper implements DiwooCompletenessInterface {
 	public const FIELDS_INTRODUCED_AT = 'diwoo_fields_introduced_at';
 
 	/**
-	 * Per-request cache of organisation rows, by organisation uuid; an empty array when not found.
+	 * The category, handling and title elements, built once so their type-default cache lasts the sitemap.
 	 *
-	 * @var array<string, array<string, mixed>>
+	 * @var SitemapElements|null
 	 */
-	private array $organisationCache = [];
+	private ?SitemapElements $elements = null;
 
 	/**
-	 * The register the type-level category defaults live in.
+	 * The organisations of the sitemap's publications, built once so their cache lasts the sitemap.
 	 *
-	 * @var string
+	 * @var SitemapOrganisations|null
 	 */
-	private const MAPPING_REGISTER = 'publication';
-
-	/**
-	 * The schema of the type-level category defaults.
-	 *
-	 * @var string
-	 */
-	private const MAPPING_SCHEMA = 'wooCategoryMapping';
-
-	/**
-	 * The app key under which opencatalogi's own publication schemas are mapped.
-	 *
-	 * @var string
-	 */
-	private const MAPPING_APP = 'opencatalogi';
-
-	/**
-	 * The type-level default category per schema id, so each schema is looked up once per sitemap.
-	 *
-	 * @var array<string, array{uri: string, label: string}|null>
-	 */
-	private array $typeDefaultCache = [];
+	private ?SitemapOrganisations $organisations = null;
 
 	/**
 	 * The fields the publication stores for its DiWoo document.
@@ -238,7 +214,7 @@ class SitemapDocumentMapper implements DiwooCompletenessInterface {
 
 		$entry = [
 			'loc' => $loc,
-			'lastmod' => self::lastModified(publication: $publication, file: $file),
+			'lastmod' => $this->values()->lastModified(publication: $publication, file: $file),
 			'diwoo:Document' => ['diwoo:DiWoo' => $diwoo],
 		];
 
@@ -273,15 +249,15 @@ class SitemapDocumentMapper implements DiwooCompletenessInterface {
 			$gaps['publisher'] = $this->missingIdentifierReason(role: 'publisher', reason: 'organisation has no TOOI identifier');
 		}
 
-		if ($this->titleElement(publication: $publication) === null) {
+		if ($this->elements()->titleElement(publication: $publication) === null) {
 			$gaps['title'] = self::OPTIONAL_AXES['diwoo:titelcollectie'][1];
 		}
 
-		if ($this->categoryElement(publication: $publication) === null) {
+		if ($this->elements()->categoryElement(publication: $publication) === null) {
 			$gaps['wooCategory'] = self::OPTIONAL_AXES['diwoo:classificatiecollectie'][1];
 		}
 
-		if ($this->handlingElement(publication: $publication, handlingTime: '') === null) {
+		if ($this->elements()->handlingElement(publication: $publication, handlingTime: '') === null) {
 			$gaps['soortHandeling'] = self::OPTIONAL_AXES['diwoo:documenthandelingen'][1];
 		}
 
@@ -304,38 +280,9 @@ class SitemapDocumentMapper implements DiwooCompletenessInterface {
 			return [];
 		}
 
-		return $this->fieldMapper->map(publication: $publication, organisation: $this->organisationRow(publication: $publication))['fields'];
+		$organisation = $this->organisations()->organisationRow(publication: $publication);
+		return $this->fieldMapper->map(publication: $publication, organisation: $organisation)['fields'];
 	}//end mappedFields()
-
-	/**
-	 * When the document last changed: the latest of the file's modified time,
-	 * the file's published time and the publication's last update, so a change
-	 * to the publication's metadata alone moves every document's `lastmod`
-	 * (REQ-WSD-001). With none of the three, now.
-	 *
-	 * @param array $publication The publication.
-	 * @param array $file The file.
-	 *
-	 * @return string The moment in DATE_ATOM form, UTC.
-	 *
-	 * @spec openspec/changes/archive/2026-11-25-woo-sitemap-document-signals/specs/woo-compliance/spec.md#requirement-a-documents-lastmod-follows-its-metadata-as-well-as-its-file-req-wsd-001
-	 */
-	private static function lastModified(array $publication, array $file): string {
-		$moments = [];
-		foreach ([($file['modified'] ?? null), ($file['published'] ?? null), ($publication['@self']['updated'] ?? null)] as $value) {
-			// A stored value that is not a date still counts, as the epoch (utcDateTime()).
-			if ($value !== null && $value !== '') {
-				$moments[] = self::utcDateTime(value: $value);
-			}
-		}
-
-		if ($moments === []) {
-			return self::utcDateTime(value: 'now');
-		}
-
-		// DATE_ATOM in UTC sorts as text in time order.
-		return max($moments);
-	}//end lastModified()
 
 	/**
 	 * What the document is missing, as axis and reason pairs: the publisher's
@@ -446,7 +393,7 @@ class SitemapDocumentMapper implements DiwooCompletenessInterface {
 	 * @spec openspec/specs/woo-compliance/spec.md
 	 */
 	private function optionalAxes(array $publication, array $file, array $mapped = []): array {
-		$handlingTime = self::utcDateTime(value: ($file['published'] ?? $publication['publicationDate'] ?? 'now'));
+		$handlingTime = $this->values()->utcDateTime(value: ($file['published'] ?? $publication['publicationDate'] ?? 'now'));
 		$read = $publication;
 		if (isset($mapped['officieleTitel']) === true) {
 			$read['title'] = $mapped['officieleTitel'];
@@ -456,15 +403,15 @@ class SitemapDocumentMapper implements DiwooCompletenessInterface {
 			$read['soortHandeling'] = $mapped['soortHandeling'];
 		}
 
-		$classification = $this->categoryElement(publication: $publication, mappedCategory: ($mapped['informatiecategorie'] ?? null));
+		$classification = $this->elements()->categoryElement(publication: $publication, mappedCategory: ($mapped['informatiecategorie'] ?? null));
 		if ($classification !== null) {
 			$classification['diwoo:documentsoorten'] = $this->fields->documentTypeElement(publication: $publication, file: $file);
 		}
 
 		return [
-			'diwoo:titelcollectie' => $this->titleElement(publication: $read),
+			'diwoo:titelcollectie' => $this->elements()->titleElement(publication: $read),
 			'diwoo:classificatiecollectie' => $classification,
-			'diwoo:documenthandelingen' => $this->handlingElement(publication: $read, handlingTime: $handlingTime),
+			'diwoo:documenthandelingen' => $this->elements()->handlingElement(publication: $read, handlingTime: $handlingTime),
 		];
 	}//end optionalAxes()
 
@@ -518,9 +465,10 @@ class SitemapDocumentMapper implements DiwooCompletenessInterface {
 	 * @spec openspec/specs/woo-compliance/spec.md
 	 */
 	private function publisherElement(array $publication, ?string $mappedPublisher = null): array {
-		$organisation = $this->organisationRow(publication: $publication);
-		$publisher = ['#text' => trim((string)$this->stringOrNull(value: ($organisation['name'] ?? null)))];
-		$tooiIdentifier = ($mappedPublisher ?? $this->resolveOrganisationTooiIdentifier(publication: $publication, organisation: $organisation));
+		$organisation = $this->organisations()->organisationRow(publication: $publication);
+		$publisher = ['#text' => trim((string)$this->values()->stringOrNull(value: ($organisation['name'] ?? null)))];
+		$tooiIdentifier = ($mappedPublisher
+			?? $this->organisations()->resolveOrganisationTooiIdentifier(publication: $publication, organisation: $organisation));
 		$orgUri = $this->onlyActivated(uri: $this->tooiVocabulary->resolveOrganisatie($tooiIdentifier), role: 'publisher');
 		if ($orgUri !== null) {
 			$publisher['@resource'] = $orgUri;
@@ -544,15 +492,15 @@ class SitemapDocumentMapper implements DiwooCompletenessInterface {
 	 * @spec openspec/changes/publications-name-their-responsible-organisation/specs/woo-compliance/spec.md#requirement-a-publication-names-its-responsible-organisation-apart-from-its-publisher-req-pro-001
 	 */
 	private function responsibleElement(array $publication, array $publisher): ?array {
-		$responsible = $this->stringOrNull(value: ($publication['responsibleOrganization'] ?? null));
+		$responsible = $this->values()->stringOrNull(value: ($publication['responsibleOrganization'] ?? null));
 		if ($responsible === null) {
 			return $this->fields->responsible(publisher: $publisher);
 		}
 
-		$organisation = $this->organisationByUuid(uuid: $responsible);
-		$element = ['#text' => trim((string)$this->stringOrNull(value: ($organisation['name'] ?? null)))];
+		$organisation = $this->organisations()->organisationByUuid(uuid: $responsible);
+		$element = ['#text' => trim((string)$this->values()->stringOrNull(value: ($organisation['name'] ?? null)))];
 		$orgUri = $this->onlyActivated(
-			uri: $this->tooiVocabulary->resolveOrganisatie($this->stringOrNull(value: ($organisation['tooiIdentifier'] ?? null))),
+			uri: $this->tooiVocabulary->resolveOrganisatie($this->values()->stringOrNull(value: ($organisation['tooiIdentifier'] ?? null))),
 			role: 'verantwoordelijke'
 		);
 		if ($orgUri !== null) {
@@ -577,7 +525,7 @@ class SitemapDocumentMapper implements DiwooCompletenessInterface {
 	 * @spec openspec/changes/publications-name-their-responsible-organisation/specs/woo-compliance/spec.md#requirement-a-publication-names-its-responsible-organisation-apart-from-its-publisher-req-pro-001
 	 */
 	private function responsibleGaps(array $publication, array $diwoo): array {
-		$responsible = $this->stringOrNull(value: ($publication['responsibleOrganization'] ?? null));
+		$responsible = $this->values()->stringOrNull(value: ($publication['responsibleOrganization'] ?? null));
 		if ($responsible === null || isset($diwoo['diwoo:verantwoordelijke']) === true) {
 			return [];
 		}
@@ -586,290 +534,13 @@ class SitemapDocumentMapper implements DiwooCompletenessInterface {
 			return [['verantwoordelijke', 'responsible organisation is not activated']];
 		}
 
-		$organisation = $this->organisationByUuid(uuid: $responsible);
-		if ($this->stringOrNull(value: ($organisation['tooiIdentifier'] ?? null)) === null) {
+		$organisation = $this->organisations()->organisationByUuid(uuid: $responsible);
+		if ($this->values()->stringOrNull(value: ($organisation['tooiIdentifier'] ?? null)) === null) {
 			return [['verantwoordelijke', 'responsible organisation has no TOOI identifier']];
 		}
 
 		return [['verantwoordelijke', 'responsible organisation has no name']];
 	}//end responsibleGaps()
-
-	/**
-	 * The informatiecategorie element, bound to an official TOOI category URI,
-	 * or null when the publication's category resolves to none.
-	 *
-	 * @param array $publication The publication as returned from ObjectService
-	 * @param string|null $mappedCategory The category integriq's mapping gave; it replaces the built-in read.
-	 *
-	 * @return array|null The classificatiecollectie element, or null.
-	 *
-	 * @spec openspec/specs/woo-compliance/spec.md
-	 * @spec openspec/changes/archive/2026-11-20-woo-category-mapping-intake/specs/woo-compliance/spec.md
-	 */
-	private function categoryElement(array $publication, ?string $mappedCategory = null): ?array {
-		$categoryRaw = ($mappedCategory ?? $publication['wooCategory'] ?? $publication['category'] ?? $publication['tooiCategorieUri']
-			?? $publication['tooiCategorieNaam'] ?? null);
-		$declared = $this->stringOrNull(value: $categoryRaw);
-		$category = $this->declaredOrDefaultCategory(publication: $publication, declared: $declared);
-
-		if ($category === null) {
-			return null;
-		}
-
-		return [
-			'diwoo:informatiecategorieen' => [
-				'diwoo:informatiecategorie' => [
-					'#text' => $category['label'],
-					'@resource' => $category['uri'],
-				],
-			],
-		];
-	}//end categoryElement()
-
-	/**
-	 * The publication's own category, resolved or not (WOO-CAT-003), or else the default of its type.
-	 *
-	 * @param array       $publication The publication as returned from ObjectService.
-	 * @param string|null $declared    The category the publication or the mapping names.
-	 *
-	 * @return array|null The category, or null when none resolves.
-	 *
-	 * @spec openspec/changes/archive/2026-11-20-woo-category-mapping-intake/specs/woo-compliance/spec.md
-	 */
-	private function declaredOrDefaultCategory(array $publication, ?string $declared): ?array {
-		if ($declared !== null && trim($declared) !== '') {
-			return $this->categories->resolveForDocument($declared);
-		}
-
-		return $this->typeDefaultCategory(publication: $publication);
-	}//end declaredOrDefaultCategory()
-
-	/**
-	 * The type-level default category of a publication that declares none.
-	 *
-	 * Reads the active `wooCategoryMapping` row keyed by
-	 * `(app: opencatalogi, objectType: <the publication's schema slug>)` through
-	 * an ordinary OpenRegister object query, the same path any other app uses.
-	 * The row's URI is resolved against the value list again, so a row that names
-	 * no member is never emitted (WOO-CAT-002). No row, or OpenRegister not
-	 * reachable, is no default: the axis stays unresolved and reported.
-	 *
-	 * @param array<string, mixed> $publication The publication as returned from ObjectService.
-	 *
-	 * @return array{uri: string, label: string}|null The default, or null.
-	 *
-	 * @spec openspec/changes/archive/2026-11-20-woo-category-mapping-intake/specs/woo-compliance/spec.md
-	 */
-	private function typeDefaultCategory(array $publication): ?array {
-		$schema = ($publication['@self']['schema'] ?? null);
-		if ((is_string($schema) === false && is_int($schema) === false) || (string)$schema === '') {
-			return null;
-		}
-
-		$schemaId = (string)$schema;
-
-		if (array_key_exists($schemaId, $this->typeDefaultCache) === false) {
-			$this->typeDefaultCache[$schemaId] = $this->lookupTypeDefault(schemaId: $schemaId);
-		}
-
-		return $this->typeDefaultCache[$schemaId];
-	}//end typeDefaultCategory()
-
-	/**
-	 * Look up the default of one publication schema, resolved against the value list.
-	 *
-	 * @param string $schemaId The publication schema's id.
-	 *
-	 * @return array{uri: string, label: string}|null The default, or null.
-	 *
-	 * @spec openspec/changes/archive/2026-11-20-woo-category-mapping-intake/specs/woo-compliance/spec.md
-	 */
-	private function lookupTypeDefault(string $schemaId): ?array {
-		try {
-			$slug = $this->openRegister
-				->installedService('OCA\OpenRegister\Db\SchemaMapper', 'OpenRegister schemas are not available.')
-				->find($schemaId)
-				->getSlug();
-			$result = $this->openRegister->installedObjectService()->searchObjectsPaginated(
-				query: [
-					'@self' => ['register' => self::MAPPING_REGISTER, 'schema' => self::MAPPING_SCHEMA],
-					'app' => self::MAPPING_APP,
-					'objectType' => (string)$slug,
-					'_limit' => 10,
-				],
-				_rbac: false,
-				_multitenancy: false
-			);
-		} catch (\Throwable $e) {
-			return null;
-		}
-
-		foreach (($result['results'] ?? []) as $row) {
-			$category = $this->activeMappingCategory(row: self::rowArray(row: $row), slug: (string)$slug);
-			if ($category !== null) {
-				return $category;
-			}
-		}
-
-		return null;
-	}//end lookupTypeDefault()
-
-	/**
-	 * The value-list member an active mapping row for this app and slug names, or null.
-	 *
-	 * The key is checked again rather than trusted to the query filter.
-	 *
-	 * @param array<string, mixed> $row  The mapping row.
-	 * @param string               $slug The publication schema's slug.
-	 *
-	 * @return array{uri: string, label: string}|null The member, or null.
-	 */
-	private function activeMappingCategory(array $row, string $slug): ?array {
-		if (($row['active'] ?? false) !== true
-			|| ($row['app'] ?? null) !== self::MAPPING_APP
-			|| ($row['objectType'] ?? null) !== $slug
-		) {
-			return null;
-		}
-
-		return $this->tooiVocabulary->resolveInformatiecategorie($this->stringOrNull(value: ($row['informatiecategorie'] ?? null)));
-	}//end activeMappingCategory()
-
-	/**
-	 * An OpenRegister result row as an array.
-	 *
-	 * @param mixed $row The row, an object or an array.
-	 *
-	 * @return array<string, mixed> The row's properties; empty when it is neither.
-	 */
-	private static function rowArray(mixed $row): array {
-		if (is_object($row) === true && method_exists($row, 'jsonSerialize') === true) {
-			$row = $row->jsonSerialize();
-		}
-
-		if (is_array($row) === false) {
-			return [];
-		}
-
-		return $row;
-	}//end rowArray()
-
-	/**
-	 * The documenthandeling element, resolved through the DiWoo value list
-	 * (default: ontvangst), or null when the handling type resolves to none.
-	 *
-	 * @param array $publication The publication as returned from ObjectService
-	 * @param string $handlingTime The moment the document was made public, as an xs:dateTime.
-	 *
-	 * @return array|null The documenthandelingen element, or null.
-	 *
-	 * @spec openspec/specs/woo-compliance/spec.md
-	 */
-	private function handlingElement(array $publication, string $handlingTime): ?array {
-		$handling = $this->tooiVocabulary->resolveSoortHandeling($this->stringOrNull(value: $publication['soortHandeling'] ?? null));
-		if ($handling === null) {
-			return null;
-		}
-
-		return [
-			'diwoo:documenthandeling' => [
-				'diwoo:soortHandeling' => [
-					'#text' => $handling['label'],
-					'@resource' => $handling['uri'],
-				],
-				'diwoo:atTime' => $handlingTime,
-			],
-		];
-	}//end handlingElement()
-
-	/**
-	 * The titelcollectie element with the publication's title as officieleTitel, or null without a title.
-	 *
-	 * The title is translatable, so OpenRegister may hand it over as a language map
-	 * (`{nl: ..., en: ...}`); the Dutch title is the official one.
-	 *
-	 * @param array $publication The publication as returned from ObjectService
-	 *
-	 * @return array|null The titelcollectie element, or null.
-	 *
-	 * @spec openspec/changes/diwoo-sitemap-structure/specs/woo-compliance/spec.md
-	 */
-	private function titleElement(array $publication): ?array {
-		$title = $publication['title'] ?? null;
-		if (is_array($title) === true) {
-			$title = ($this->stringOrNull(value: ($title['nl'] ?? null)) ?? $this->firstString(values: $title));
-		}
-
-		$title = $this->stringOrNull(value: $title);
-		if ($title === null) {
-			return null;
-		}
-
-		return ['diwoo:officieleTitel' => trim($title)];
-	}//end titleElement()
-
-	/**
-	 * A date or time as an xs:dateTime in UTC; a value without a zone is read as UTC.
-	 *
-	 * A value that does not parse gives the epoch, as strtotime() did before.
-	 *
-	 * @param mixed $value The stored date or time.
-	 *
-	 * @return string The moment in DATE_ATOM form, such as 2024-02-02T08:00:00+00:00.
-	 *
-	 * @spec openspec/changes/diwoo-sitemap-structure/specs/woo-compliance/spec.md
-	 */
-	private static function utcDateTime(mixed $value): string {
-		$utc = new DateTimeZone('UTC');
-		if (is_string($value) === false) {
-			$value = '@0';
-		}
-
-		try {
-			$moment = new DateTimeImmutable($value, $utc);
-		} catch (Exception $e) {
-			$moment = new DateTimeImmutable('@0', $utc);
-		}
-
-		return $moment->setTimezone($utc)->format(DATE_ATOM);
-	}//end utcDateTime()
-
-	/**
-	 * Return the value as a string, or null when it is not a non-empty string.
-	 *
-	 * @param mixed $value The candidate value.
-	 *
-	 * @return string|null The string, or null.
-	 *
-	 * @spec exclude Type-narrowing plumbing.
-	 */
-	private function stringOrNull(mixed $value): ?string {
-		if (is_string($value) === true && trim($value) !== '') {
-			return $value;
-		}
-
-		return null;
-	}//end stringOrNull()
-
-	/**
-	 * The first non-empty string among the values, or null.
-	 *
-	 * @param array<mixed> $values The candidate values.
-	 *
-	 * @return string|null The string, or null.
-	 *
-	 * @spec exclude Type-narrowing plumbing.
-	 */
-	private function firstString(array $values): ?string {
-		foreach ($values as $value) {
-			$text = $this->stringOrNull(value: $value);
-			if ($text !== null) {
-				return $text;
-			}
-		}
-
-		return null;
-	}//end firstString()
 
 	/**
 	 * Append a DIWOO value-list violation record.
@@ -889,92 +560,34 @@ class SitemapDocumentMapper implements DiwooCompletenessInterface {
 	}//end addViolation()
 
 	/**
-	 * Resolve the TOOI organisatie identifier for a publication's owning organisation.
+	 * The value shapes the document reads.
 	 *
-	 * Prefers a publication-level `tooiIdentifier`, then a `@self.organisation` value
-	 * that is already a TOOI id URI, and finally the TOOI identifier of the
-	 * OpenRegister organisation. Returns null when none resolves.
-	 *
-	 * @param array<string, mixed> $publication The publication object.
-	 * @param array<string, mixed> $organisation The organisation row, empty when there is none.
-	 *
-	 * @return string|null The candidate TOOI organisatie identifier, or null.
-	 *
-	 * @spec openspec/specs/woo-compliance/spec.md
+	 * @return SitemapValues The helper.
 	 */
-	private function resolveOrganisationTooiIdentifier(array $publication, array $organisation): ?string {
-		$direct = $this->stringOrNull(value: ($publication['tooiIdentifier'] ?? null));
-		$envelope = $this->stringOrNull(value: ($publication['@self']['organisation'] ?? null));
-		if ($direct !== null || $envelope === null) {
-			return $direct;
-		}
-
-		// Already a TOOI id URI on the publication envelope.
-		if (str_starts_with($envelope, TooiVocabularyService::ORG_ID_BASE) === true) {
-			return $envelope;
-		}
-
-		return $this->stringOrNull(value: ($organisation['tooiIdentifier'] ?? null));
-	}//end resolveOrganisationTooiIdentifier()
+	private function values(): SitemapValues {
+		return new SitemapValues();
+	}//end values()
 
 	/**
-	 * The publication's organisation row, looked up once per organisation uuid for the
-	 * request; empty when the envelope names none, names a TOOI id, or nothing is found.
+	 * The category, handling and title elements.
 	 *
-	 * @param array<string, mixed> $publication The publication object.
-	 *
-	 * @return array<string, mixed>
-	 *
-	 * @spec openspec/specs/woo-compliance/spec.md
+	 * @return SitemapElements The helper.
 	 */
-	private function organisationRow(array $publication): array {
-		$organisation = $this->stringOrNull(value: ($publication['@self']['organisation'] ?? null));
-		if ($organisation === null || str_starts_with($organisation, TooiVocabularyService::ORG_ID_BASE) === true) {
-			return [];
-		}
-
-		return $this->organisationByUuid(uuid: $organisation);
-	}//end organisationRow()
+	private function elements(): SitemapElements {
+		return $this->elements ??= new SitemapElements(
+			tooiVocabulary: $this->tooiVocabulary,
+			categories: $this->categories,
+			openRegister: $this->openRegister,
+			values: $this->values()
+		);
+	}//end elements()
 
 	/**
-	 * An organisation's name and TOOI identifier by its uuid, looked up once per request.
+	 * The organisations of the sitemap's publications.
 	 *
-	 * @param string $uuid The organisation uuid.
-	 *
-	 * @return array<string, mixed> The organisation, or empty when it is not found.
-	 *
-	 * @spec openspec/changes/publications-name-their-responsible-organisation/specs/woo-compliance/spec.md#requirement-a-publication-names-its-responsible-organisation-apart-from-its-publisher-req-pro-001
+	 * @return SitemapOrganisations The helper.
 	 */
-	private function organisationByUuid(string $uuid): array {
-		if (array_key_exists($uuid, $this->organisationCache) === false) {
-			$this->organisationCache[$uuid] = $this->fetchOrganisation(organisation: $uuid);
-		}
-
-		return $this->organisationCache[$uuid];
-	}//end organisationByUuid()
-
-	/**
-	 * Read an OpenRegister organisation's name and TOOI identifier by its UUID.
-	 *
-	 * `@self.organisation` names an OpenRegister organisation, not an object, so it
-	 * is read through the OrganisationMapper. Only the name and the TOOI identifier
-	 * leave this method.
-	 *
-	 * @param string $organisation The organisation UUID.
-	 *
-	 * @return array{name?: mixed, tooiIdentifier?: mixed} The organisation, or empty when unresolved or unavailable.
-	 *
-	 * @spec exclude Organisation-lookup plumbing for the DIWOO publisher binding.
-	 */
-	private function fetchOrganisation(string $organisation): array {
-		try {
-			$found = $this->openRegister
-				->installedService('OCA\OpenRegister\Db\OrganisationMapper', 'OpenRegister organisations are not available.')
-				->findByUuidFollowingMerge($organisation);
-
-			return ['name' => $found->getName(), 'tooiIdentifier' => $found->getTooi()];
-		} catch (\Throwable $e) {
-			return [];
-		}
-	}//end fetchOrganisation()
+	private function organisations(): SitemapOrganisations {
+		return $this->organisations ??= new SitemapOrganisations(openRegister: $this->openRegister, values: $this->values());
+	}//end organisations()
 }//end class

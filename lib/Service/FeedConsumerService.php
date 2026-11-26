@@ -121,9 +121,9 @@ class FeedConsumerService implements FeedConsumerServiceInterface {
 	 * @spec openspec/changes/integration-feed-consumer-credentials/specs/ooapi-catalog-publication/spec.md#requirement-an-administrator-issues-a-key-to-a-consumer-for-one-catalogue-req-fcc-001
 	 */
 	public function addConsumer(array $catalog, array $input): array {
-		$name = $this->text(input: $input, field: 'name', max: 200, required: true);
-		$contact = $this->text(input: $input, field: 'contact', max: 255, required: false);
-		$catalogId = $this->catalogId(catalog: $catalog);
+		$name = $this->records()->text(input: $input, field: 'name', max: 200, required: true);
+		$contact = $this->records()->text(input: $input, field: 'contact', max: 255, required: false);
+		$catalogId = $this->records()->catalogId(catalog: $catalog);
 		$catalogSlug = (string)($catalog['slug'] ?? '');
 		if ($catalogSlug === '') {
 			throw new InvalidArgumentException('The catalogue has no slug');
@@ -205,12 +205,12 @@ class FeedConsumerService implements FeedConsumerServiceInterface {
 			throw new InvalidArgumentException('A disabled consumer gets no new keys');
 		}
 
-		$keys = $this->keysOf(consumer: $consumer);
+		$keys = $this->records()->keysOf(consumer: $consumer);
 		if (count(array_filter($keys, fn (array $key): bool => $this->isActive(key: $key))) >= self::MAX_ACTIVE_KEYS) {
 			throw new InvalidArgumentException('A consumer holds at most two active keys; revoke one first');
 		}
 
-		$label = $this->text(input: $input, field: 'label', max: 100, required: false);
+		$label = $this->records()->text(input: $input, field: 'label', max: 100, required: false);
 		$expiresAt = $this->expiry(input: $input);
 		$keyId = $this->random->generate(16, ISecureRandom::CHAR_LOWER.ISecureRandom::CHAR_DIGITS);
 		$secret = $this->random->generate(48, ISecureRandom::CHAR_ALPHANUMERIC);
@@ -251,8 +251,8 @@ class FeedConsumerService implements FeedConsumerServiceInterface {
 	 */
 	public function revokeKey(string $consumerId, string $keyId): array {
 		$consumer = $this->consumer(consumerId: $consumerId);
-		$keys = $this->keysOf(consumer: $consumer);
-		$index = $this->keyIndex(keys: $keys, keyId: $keyId);
+		$keys = $this->records()->keysOf(consumer: $consumer);
+		$index = $this->records()->keyIndex(keys: $keys, keyId: $keyId);
 		if ($index === null) {
 			throw new OutOfBoundsException('Key not found');
 		}
@@ -321,7 +321,7 @@ class FeedConsumerService implements FeedConsumerServiceInterface {
 	 * @spec openspec/changes/integration-feed-consumer-credentials/specs/ooapi-catalog-publication/spec.md#requirement-a-key-reads-only-its-catalogues-protected-feeds-req-fcc-002
 	 */
 	public function authenticate(string $presented): ?array {
-		$parts = $this->parseKey(presented: $presented);
+		$parts = $this->records()->parseKey(presented: $presented);
 		if ($parts === null) {
 			return null;
 		}
@@ -331,8 +331,8 @@ class FeedConsumerService implements FeedConsumerServiceInterface {
 			return null;
 		}
 
-		$keys = $this->keysOf(consumer: $consumer);
-		$index = $this->keyIndex(keys: $keys, keyId: $parts['keyId']);
+		$keys = $this->records()->keysOf(consumer: $consumer);
+		$index = $this->records()->keyIndex(keys: $keys, keyId: $parts['keyId']);
 		if ($index === null || $this->isActive(key: $keys[$index]) === false) {
 			return null;
 		}
@@ -362,26 +362,6 @@ class FeedConsumerService implements FeedConsumerServiceInterface {
 	}//end instanceAccounts()
 
 	/**
-	 * Split a presented key into its consumer id, key id and secret.
-	 *
-	 * @param string $presented The key as sent.
-	 *
-	 * @return array{consumerId: string, keyId: string, secret: string}|null Null when it is not shaped like a key.
-	 */
-	private function parseKey(string $presented): ?array {
-		if (str_starts_with($presented, self::KEY_PREFIX) === false) {
-			return null;
-		}
-
-		$parts = explode('.', substr($presented, strlen(self::KEY_PREFIX)));
-		if (count($parts) !== 3 || in_array('', $parts, true) === true) {
-			return null;
-		}
-
-		return ['consumerId' => $parts[0], 'keyId' => $parts[1], 'secret' => $parts[2]];
-	}//end parseKey()
-
-	/**
 	 * Write the key's last use when the previous write is an hour old or more.
 	 * A failed write never refuses the request.
 	 *
@@ -394,8 +374,8 @@ class FeedConsumerService implements FeedConsumerServiceInterface {
 	 * @spec openspec/changes/integration-feed-consumer-credentials/specs/ooapi-catalog-publication/spec.md#requirement-keys-rotate-without-an-outage-req-fcc-003
 	 */
 	private function recordUse(array $consumer, string $consumerId, int $index): void {
-		$keys = $this->keysOf(consumer: $consumer);
-		$last = $this->timestamp(value: ($keys[$index]['lastUsedAt'] ?? null));
+		$keys = $this->records()->keysOf(consumer: $consumer);
+		$last = $this->records()->timestamp(value: ($keys[$index]['lastUsedAt'] ?? null));
 		if ($last !== null && ($this->time->getTime() - $last) < self::LAST_USED_INTERVAL) {
 			return;
 		}
@@ -421,7 +401,7 @@ class FeedConsumerService implements FeedConsumerServiceInterface {
 			return false;
 		}
 
-		$expires = $this->timestamp(value: ($key['expiresAt'] ?? null));
+		$expires = $this->records()->timestamp(value: ($key['expiresAt'] ?? null));
 		return $expires === null || $expires > $this->time->getTime();
 	}//end isActive()
 
@@ -444,40 +424,6 @@ class FeedConsumerService implements FeedConsumerServiceInterface {
 	}//end consumer()
 
 	/**
-	 * The consumer's keys as a list.
-	 *
-	 * @param array<string, mixed> $consumer The consumer.
-	 *
-	 * @return array<int, array<string, mixed>>
-	 */
-	private function keysOf(array $consumer): array {
-		$keys = $consumer['keys'] ?? [];
-		if (is_array($keys) === false) {
-			return [];
-		}
-
-		return array_values(array_filter($keys, 'is_array'));
-	}//end keysOf()
-
-	/**
-	 * The index of a key by id.
-	 *
-	 * @param array<int, array<string, mixed>> $keys  The keys.
-	 * @param string                           $keyId The key id.
-	 *
-	 * @return int|null
-	 */
-	private function keyIndex(array $keys, string $keyId): ?int {
-		foreach ($keys as $index => $key) {
-			if ($keyId !== '' && (string)($key['id'] ?? '') === $keyId) {
-				return $index;
-			}
-		}
-
-		return null;
-	}//end keyIndex()
-
-	/**
 	 * The consumer as an administrator sees it: every key without its verifier.
 	 *
 	 * @param array<string, mixed> $consumer The consumer as stored.
@@ -490,55 +436,11 @@ class FeedConsumerService implements FeedConsumerServiceInterface {
 				unset($key['hash']);
 				return $key;
 			},
-			$this->keysOf(consumer: $consumer)
+			$this->records()->keysOf(consumer: $consumer)
 		);
 
 		return $consumer;
 	}//end publicView()
-
-	/**
-	 * The catalogue's id.
-	 *
-	 * @param array<string, mixed> $catalog The catalogue.
-	 *
-	 * @return string
-	 *
-	 * @throws InvalidArgumentException When it has none.
-	 */
-	private function catalogId(array $catalog): string {
-		$id = (string)($catalog['id'] ?? ($catalog['@self']['id'] ?? ''));
-		if ($id === '') {
-			throw new InvalidArgumentException('The catalogue has no id');
-		}
-
-		return $id;
-	}//end catalogId()
-
-	/**
-	 * A trimmed text field.
-	 *
-	 * @param array<string, mixed> $input    The input.
-	 * @param string               $field    The field.
-	 * @param int                  $max      The most characters.
-	 * @param bool                 $required Whether it must be present.
-	 *
-	 * @return string
-	 *
-	 * @throws InvalidArgumentException When it is not text, too long, or missing while required.
-	 */
-	private function text(array $input, string $field, int $max, bool $required): string {
-		$value = $input[$field] ?? '';
-		if (is_string($value) === false) {
-			throw new InvalidArgumentException($field.' must be text');
-		}
-
-		$value = trim($value);
-		if (($required === true && $value === '') || mb_strlen($value) > $max) {
-			throw new InvalidArgumentException($field.' needs between '.(int)$required.' and '.$max.' characters');
-		}
-
-		return $value;
-	}//end text()
 
 	/**
 	 * The key's expiry: none, or a moment in the future.
@@ -555,33 +457,13 @@ class FeedConsumerService implements FeedConsumerServiceInterface {
 			return null;
 		}
 
-		$stamp = $this->timestamp(value: $value);
+		$stamp = $this->records()->timestamp(value: $value);
 		if ($stamp === null || $stamp <= $this->time->getTime()) {
 			throw new InvalidArgumentException('expiresAt must be a date in the future');
 		}
 
 		return gmdate('c', $stamp);
 	}//end expiry()
-
-	/**
-	 * A date as a Unix timestamp, or null when it is empty or not a date.
-	 *
-	 * @param mixed $value The date.
-	 *
-	 * @return int|null
-	 */
-	private function timestamp(mixed $value): ?int {
-		if (is_string($value) === false || $value === '') {
-			return null;
-		}
-
-		$stamp = strtotime($value);
-		if ($stamp === false) {
-			return null;
-		}
-
-		return $stamp;
-	}//end timestamp()
 
 	/**
 	 * Now, in ISO 8601.
@@ -591,4 +473,13 @@ class FeedConsumerService implements FeedConsumerServiceInterface {
 	private function now(): string {
 		return gmdate('c', $this->time->getTime());
 	}//end now()
+
+	/**
+	 * The reader of consumer records and presented keys.
+	 *
+	 * @return FeedConsumerRecords The helper.
+	 */
+	private function records(): FeedConsumerRecords {
+		return new FeedConsumerRecords();
+	}//end records()
 }//end class

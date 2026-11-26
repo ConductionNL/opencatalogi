@@ -206,9 +206,9 @@ class DepublicationController extends Controller {
 		}
 
 		$record = $found['publication'];
-		$state = $this->registers->stateOf(publication: $record);
+		$state = $this->registers->states()->stateOf(publication: $record);
 		if ($state !== PublicationStateServiceInterface::STATE_WITHDRAWN) {
-			$record = $this->registers->withdrawnRecord(publication: $record);
+			$record = $this->registers->states()->withdrawnRecord(publication: $record);
 			$saved = $this->saveWithdrawnPublication(found: $found, record: $record);
 			if ($saved instanceof JSONResponse) {
 				return $saved;

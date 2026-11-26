@@ -101,12 +101,12 @@ class OoapiController extends Controller {
 	}//end __construct()
 
 	/**
-	 * The feed consumer this request authenticated as with a key, or null when it
-	 * came in with a Nextcloud session.
+	 * The consumer gate of this request; it remembers the key's consumer between
+	 * the authentication and the catalogue check.
 	 *
-	 * @var array<string, mixed>|null
+	 * @var OoapiConsumerGate|null
 	 */
-	private ?array $keyConsumer = null;
+	private ?OoapiConsumerGate $gate = null;
 
 	/**
 	 * Build a JSON response carrying the standard OOAPI CORS headers (OOAPI-001).
@@ -140,91 +140,24 @@ class OoapiController extends Controller {
 	}//end preflightedCors()
 
 	/**
-	 * Enforce the OOAPI-008 consumer-credential auth gate.
+	 * The consumer gate of this request.
 	 *
-	 * @return JSONResponse|null A 401/403 error response, or null when the caller is allowed to proceed.
-	 *
-	 * @spec openspec/specs/ooapi-catalog-publication/spec.md#requirement-consumer-credential-authenticated-access-ooapi-008
+	 * @return OoapiConsumerGate The gate.
 	 */
-	private function requireAuthenticatedConsumer(): ?JSONResponse {
-		$presentedKey = $this->presentedFeedKey();
-		if ($presentedKey !== null && $this->feedConsumers !== null) {
-			return $this->authenticateFeedKey(presentedKey: $presentedKey);
+	private function gate(): OoapiConsumerGate {
+		if ($this->gate === null) {
+			$this->gate = new OoapiConsumerGate(
+				request: $this->request,
+				ooapiService: $this->ooapiService,
+				userSession: $this->userSession,
+				l10n: $this->l10n,
+				respond: $this->json(...),
+				feedConsumers: $this->feedConsumers
+			);
 		}
 
-		$user = $this->userSession->getUser();
-		if ($user === null) {
-			return $this->json(data: ['error' => $this->l10n->t('Authentication required')], status: Http::STATUS_UNAUTHORIZED);
-		}
-
-		if ($this->ooapiService->isConsumerAllowed($user->getUID()) === false) {
-			$notAllowed = $this->l10n->t('This account is not an authorized OOAPI consumer');
-			return $this->json(data: ['error' => $notAllowed], status: Http::STATUS_FORBIDDEN);
-		}
-
-		return null;
-	}//end requireAuthenticatedConsumer()
-
-	/**
-	 * The feed consumer key sent as `Authorization: Bearer oc_...`, or null.
-	 *
-	 * Other bearer tokens (a Nextcloud app token) are left to Nextcloud's own login.
-	 *
-	 * @return string|null The key.
-	 *
-	 * @spec openspec/changes/integration-feed-consumer-credentials/specs/ooapi-catalog-publication/spec.md#requirement-a-key-reads-only-its-catalogues-protected-feeds-req-fcc-002
-	 */
-	private function presentedFeedKey(): ?string {
-		$header = trim($this->request->getHeader('Authorization'));
-		if (preg_match('/^Bearer\s+(oc_\S+)$/i', $header, $match) !== 1) {
-			return null;
-		}
-
-		return $match[1];
-	}//end presentedFeedKey()
-
-	/**
-	 * Serve the request as the key's consumer account, or refuse a wrong,
-	 * revoked or expired key with 401.
-	 *
-	 * @param string $presentedKey The key as sent.
-	 *
-	 * @return JSONResponse|null The 401, or null when the key is accepted.
-	 *
-	 * @spec openspec/changes/integration-feed-consumer-credentials/specs/ooapi-catalog-publication/spec.md#requirement-a-key-reads-only-its-catalogues-protected-feeds-req-fcc-002
-	 */
-	private function authenticateFeedKey(string $presentedKey): ?JSONResponse {
-		$match = $this->feedConsumers->authenticate($presentedKey);
-		if ($match === null) {
-			return $this->json(data: ['error' => $this->l10n->t('Invalid, revoked or expired key')], status: Http::STATUS_UNAUTHORIZED);
-		}
-
-		$this->userSession->setVolatileActiveUser($match['user']);
-		$this->keyConsumer = $match['consumer'];
-		return null;
-	}//end authenticateFeedKey()
-
-	/**
-	 * Refuse a key consumer on a catalogue other than its own.
-	 *
-	 * @param array<string, mixed> $catalog The requested catalogue.
-	 *
-	 * @return JSONResponse|null The 403, or null when the request may read this catalogue.
-	 *
-	 * @spec openspec/changes/integration-feed-consumer-credentials/specs/ooapi-catalog-publication/spec.md#requirement-a-key-reads-only-its-catalogues-protected-feeds-req-fcc-002
-	 */
-	private function refuseOtherCatalog(array $catalog): ?JSONResponse {
-		if ($this->keyConsumer === null) {
-			return null;
-		}
-
-		$catalogId = (string)($catalog['id'] ?? ($catalog['@self']['id'] ?? ''));
-		if ($catalogId !== '' && $catalogId === (string)($this->keyConsumer['catalog'] ?? '')) {
-			return null;
-		}
-
-		return $this->json(data: ['error' => $this->l10n->t('This key does not read this catalog')], status: Http::STATUS_FORBIDDEN);
-	}//end refuseOtherCatalog()
+		return $this->gate;
+	}//end gate()
 
 	/**
 	 * Resolve an OOAPI-enabled catalog by slug, or a ready-to-return 404 response.
@@ -341,7 +274,7 @@ class OoapiController extends Controller {
 	 * @spec openspec/specs/ooapi-catalog-publication/spec.md#requirement-per-catalog-ooapi-5-0-resource-endpoints-ooapi-001
 	 */
 	private function inCatalogContext(array $lookup, callable $render): JSONResponse {
-		$authError = $this->requireAuthenticatedConsumer();
+		$authError = $this->gate()->requireAuthenticatedConsumer();
 		if ($authError !== null) {
 			return $authError;
 		}
@@ -373,7 +306,7 @@ class OoapiController extends Controller {
 			return $resolved['error'];
 		}
 
-		$otherCatalog = $this->refuseOtherCatalog(catalog: $resolved['catalog']);
+		$otherCatalog = $this->gate()->refuseOtherCatalog(catalog: $resolved['catalog']);
 		if ($otherCatalog !== null) {
 			return $otherCatalog;
 		}

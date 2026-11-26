@@ -126,7 +126,7 @@ class PublicationStateController extends Controller {
 
 		$answer = array_merge(
 			[
-				'state' => $this->registers->stateOf(publication: $properties),
+				'state' => $this->registers->states()->stateOf(publication: $properties),
 				'canPublish' => $this->rights->mayPublish(),
 				'unlisted' => ($properties['unlisted'] ?? false) === true,
 				'canUpdate' => $this->rights->mayUpdate(publication: $publication),
@@ -298,7 +298,7 @@ class PublicationStateController extends Controller {
 		}
 
 		$properties = $this->asArray(object: $publication);
-		$state = $this->registers->stateOf(publication: $properties);
+		$state = $this->registers->states()->stateOf(publication: $properties);
 		if ($state === PublicationStateServiceInterface::STATE_PUBLIC || $state === PublicationStateServiceInterface::STATE_ARCHIVED) {
 			return $this->conflict(state: $state);
 		}
@@ -342,7 +342,7 @@ class PublicationStateController extends Controller {
 			$reason = 'Published again';
 		}
 
-		$answer = $this->registers->liftWithdrawalFreeze(publication: $properties, reason: $reason);
+		$answer = $this->registers->depublisher()->liftWithdrawalFreeze(publication: $properties, reason: $reason);
 		if ($answer['unfrozen'] === true) {
 			return null;
 		}
@@ -365,7 +365,7 @@ class PublicationStateController extends Controller {
 	 * @SuppressWarnings(PHPMD.StaticAccess) PublishTransition::storedState() is a pure state helper.
 	 */
 	private function publishNow(string $id, array $properties): void {
-		$record = $this->registers->publishedRecord(publication: $properties);
+		$record = $this->registers->states()->publishedRecord(publication: $properties);
 		$stored = PublishTransition::storedState(stored: (string)($properties['status'] ?? ''));
 		if ($stored === 'published') {
 			$this->save(id: $id, record: $record);
@@ -390,7 +390,7 @@ class PublicationStateController extends Controller {
 	private function embargoHolds(array $properties): ?JSONResponse {
 		$veto = $this->publisher->embargoVeto(
 			stored: $properties,
-			record: $this->registers->publishedRecord(publication: $properties),
+			record: $this->registers->states()->publishedRecord(publication: $properties),
 			caller: $this->userSession->getUser()
 		);
 		if ($veto === null) {
@@ -512,13 +512,13 @@ class PublicationStateController extends Controller {
 	 * @return string|JSONResponse The state it was in, or 409 for another state, or the save refusal.
 	 */
 	private function takeDown(string $id, array $properties): string|JSONResponse {
-		$state = $this->registers->stateOf(publication: $properties);
+		$state = $this->registers->states()->stateOf(publication: $properties);
 		if ($state !== PublicationStateServiceInterface::STATE_PUBLIC && $state !== PublicationStateServiceInterface::STATE_SCHEDULED) {
 			return $this->conflict(state: $state);
 		}
 
 		try {
-			$this->save(id: $id, record: $this->registers->withdrawnRecord(publication: $properties));
+			$this->save(id: $id, record: $this->registers->states()->withdrawnRecord(publication: $properties));
 		} catch (\Throwable $e) {
 			return $this->refused(e: $e);
 		}
@@ -539,7 +539,7 @@ class PublicationStateController extends Controller {
 			return [];
 		}
 
-		return $this->registers->channelsReached(publication: $properties);
+		return $this->registers->states()->channelsReached(publication: $properties);
 	}//end channelsFor()
 
 	/**
@@ -574,7 +574,7 @@ class PublicationStateController extends Controller {
 			return $refusal;
 		}
 
-		$frozen = $this->registers->documentWriteRefusal(publication: $publication);
+		$frozen = $this->registers->depublisher()->documentWriteRefusal(publication: $publication);
 		if ($frozen !== null) {
 			return new JSONResponse(data: ['error' => 'frozen', 'message' => $frozen], statusCode: Http::STATUS_CONFLICT);
 		}
@@ -586,7 +586,7 @@ class PublicationStateController extends Controller {
 
 		// The share removal resolves the file on THIS publication, so it runs
 		// first: only a file it found has its window ended.
-		$notWithdrawn = $this->registers->unpublishFile(publication: $publication, fileId: (int)$fileId);
+		$notWithdrawn = $this->registers->files()->unpublishFile(publication: $publication, fileId: (int)$fileId);
 		if ($notWithdrawn !== null) {
 			return new JSONResponse(
 				data: ['error' => 'file-not-withdrawn', 'message' => $notWithdrawn],
@@ -628,12 +628,12 @@ class PublicationStateController extends Controller {
 	 * @spec openspec/changes/attachments-are-files/specs/publication-attachments/spec.md#requirement-a-withdrawn-attachment-carries-its-withdrawal-on-the-file-req-att-103
 	 */
 	private function keepWithdrawalOnFile(int $fileId, string $reason): ?JSONResponse {
-		$windowNotEnded = $this->registers->endFileWindow(fileId: $fileId);
+		$windowNotEnded = $this->registers->files()->endFileWindow(fileId: $fileId);
 		if ($windowNotEnded !== null) {
 			return $this->fileStepFailed(error: 'file-window-not-ended', message: $windowNotEnded);
 		}
 
-		$notRecorded = $this->registers->recordFileWithdrawal(fileId: $fileId, reason: $reason, editor: $this->actor());
+		$notRecorded = $this->registers->files()->recordFileWithdrawal(fileId: $fileId, reason: $reason, editor: $this->actor());
 		if ($notRecorded !== null) {
 			return $this->fileStepFailed(error: 'file-withdrawal-not-recorded', message: $notRecorded);
 		}
@@ -686,7 +686,7 @@ class PublicationStateController extends Controller {
 			);
 		}
 
-		$notShared = $this->registers->publishFile(publication: $publication, fileId: (int)$fileId);
+		$notShared = $this->registers->files()->publishFile(publication: $publication, fileId: (int)$fileId);
 		if ($notShared !== null) {
 			return new JSONResponse(
 				data: ['error' => 'file-not-republished', 'message' => $notShared],
@@ -694,12 +694,12 @@ class PublicationStateController extends Controller {
 			);
 		}
 
-		$windowNotOpen = $this->registers->reopenFileWindow(fileId: (int)$fileId);
+		$windowNotOpen = $this->registers->files()->reopenFileWindow(fileId: (int)$fileId);
 		if ($windowNotOpen !== null) {
 			return $this->fileStepFailed(error: 'file-window-not-reopened', message: $windowNotOpen);
 		}
 
-		$notCleared = $this->registers->clearFileWithdrawal(fileId: (int)$fileId);
+		$notCleared = $this->registers->files()->clearFileWithdrawal(fileId: (int)$fileId);
 		if ($notCleared !== null) {
 			return $this->fileStepFailed(error: 'file-withdrawal-not-cleared', message: $notCleared);
 		}
@@ -836,7 +836,7 @@ class PublicationStateController extends Controller {
 				schemaKey: 'depublication_schema'
 			);
 			$saved = $this->registers->getObjectService()->saveObject(
-				object: $this->registers->storable(depublication: $depublication),
+				object: $this->registers->states()->storable(depublication: $depublication),
 				options: new ObjectSaveOptions(
 					target: new ObjectFindTarget(
 							register: $configuration['register'],
@@ -858,7 +858,7 @@ class PublicationStateController extends Controller {
 		}
 
 		$stored = $this->asArray(object: $saved);
-		$outstanding = $this->registers->outstandingChannels(depublication: $depublication);
+		$outstanding = $this->registers->depublisher()->outstandingChannels(depublication: $depublication);
 
 		return new JSONResponse(
 			[

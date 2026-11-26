@@ -467,14 +467,16 @@ class FederationControllerTest extends TestCase {
 		$request->server = ['HTTP_ACCEPT_LANGUAGE' => 'en'];
 
 		$queryService = $this->createMock(PublicationQueryServiceInterface::class);
-		$queryService->expects($this->once())
+		$visitorLanguage = $this->createMock(\OCA\OpenCatalogi\Service\VisitorLanguage::class);
+		$queryService->method('getVisitorLanguage')->willReturn($visitorLanguage);
+		$visitorLanguage->expects($this->once())
 			->method('applyVisitorLanguage')
 			->with([], 'en')
 			->willReturnCallback(static function () use (&$order): string {
 				$order[] = 'language';
 				return 'en';
 			});
-		$queryService->method('languageHeaders')->willReturn(['Content-Language' => 'en', 'X-Source-Language' => 'nl']);
+		$visitorLanguage->method('languageHeaders')->willReturn(['Content-Language' => 'en', 'X-Source-Language' => 'nl']);
 
 		$container = $this->createMock(ContainerInterface::class);
 		$container->method('get')->willReturnCallback(static function (string $class) use ($queryService): object {

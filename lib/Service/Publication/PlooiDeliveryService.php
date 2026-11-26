@@ -29,9 +29,6 @@ declare(strict_types=1);
 
 namespace OCA\OpenCatalogi\Service\Publication;
 
-use DateTimeImmutable;
-use DateTimeInterface;
-use DateTimeZone;
 use OCA\OpenCatalogi\Contract\PlooiDeliveryServiceInterface;
 use OCA\OpenCatalogi\Service\SettingsService;
 use OCA\OpenCatalogi\Service\DryRunRecorder;
@@ -173,7 +170,7 @@ class PlooiDeliveryService implements PlooiDeliveryServiceInterface {
 			return $held;
 		}
 
-		$now = (new DateTimeImmutable('now', new DateTimeZone('UTC')))->format(DateTimeInterface::ATOM);
+		$now = gmdate(DATE_ATOM);
 		$fields = ['plooiDeliveredAt' => $now];
 
 		try {
@@ -261,7 +258,7 @@ class PlooiDeliveryService implements PlooiDeliveryServiceInterface {
 		$fields = [
 			'plooiStatus' => 'failed',
 			'plooiReason' => 'unlisted',
-			'plooiDeliveredAt' => (new DateTimeImmutable('now', new DateTimeZone('UTC')))->format(DateTimeInterface::ATOM),
+			'plooiDeliveredAt' => gmdate(DATE_ATOM),
 		];
 		$record = $publication;
 		unset($record['@self']);

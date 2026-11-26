@@ -813,7 +813,7 @@ class PublicationService implements PublicationServiceInterface {
 	 */
 	private function searchObjectsWithinScope($objectService, array $query, array $registers, array $schemas): array {
 		// The list is narrowed to the catalogue union; say so in the response (REQ-ASF-001).
-		$this->getQueryService()->recordCatalogScope(schemaIds: $schemas, registerIds: $registers);
+		$this->getQueryService()->getCatalogScopeRecorder()->recordCatalogScope(schemaIds: $schemas, registerIds: $registers);
 
 		try {
 			return $objectService->searchObjectsPaginated(

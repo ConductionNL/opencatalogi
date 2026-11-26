@@ -218,7 +218,9 @@ class PublicationIndexGoldenTest extends TestCase {
 				return ['_schemas' => $catalog['schemas'], 'params' => $queryParams];
 			}
 		);
-		$queries->method('stripEmptyValues')->willReturnCallback(
+		$pruner = $this->createMock(\OCA\OpenCatalogi\Service\EmptyValuePruner::class);
+		$queries->method('getEmptyValuePruner')->willReturn($pruner);
+		$pruner->method('stripEmptyValues')->willReturnCallback(
 			function (array $data): array {
 				$this->log[] = ['strip' => $data];
 				return array_filter($data, static fn ($value): bool => $value !== '');

@@ -376,7 +376,7 @@ class WooRequestController extends Controller implements HandedOverRoutes {
 	public function extend(string $requestId): JSONResponse {
 		$rationale = trim((string)$this->request->getParam('rationale', ''));
 		if ($rationale === '') {
-			return $this->reasonRequired(error: 'rationale-required', message: $this->l10n->t('An extension records why it was granted.'));
+			return $this->refusals()->reasonRequired(error: 'rationale-required', message: $this->l10n->t('An extension records why it was granted.'));
 		}
 
 		$loaded = $this->loadWithTerm(requestId: $requestId, operation: 'extend');
@@ -387,7 +387,7 @@ class WooRequestController extends Controller implements HandedOverRoutes {
 		try {
 			$term = $this->terms->extendOnce(timerUuid: (string)($loaded['termTimer'] ?? ''), rationale: $rationale, actor: $this->actor());
 		} catch (TermRefusedException | TermEngineUnavailableException $e) {
-			return $this->termFailure(refusedError: 'extension-refused', exception: $e);
+			return $this->refusals()->termFailure(refusedError: 'extension-refused', exception: $e);
 		}
 
 		$updated = $this->records->withTerm(request: $loaded, term: $term);
@@ -472,7 +472,7 @@ class WooRequestController extends Controller implements HandedOverRoutes {
 	private function move(string $requestId, string $operation): JSONResponse {
 		$reason = trim((string)$this->request->getParam('reason', ''));
 		if ($reason === '') {
-			return $this->reasonRequired(error: 'reason-required', message: $this->l10n->t('Suspending or resuming a term records why.'));
+			return $this->refusals()->reasonRequired(error: 'reason-required', message: $this->l10n->t('Suspending or resuming a term records why.'));
 		}
 
 		$loaded = $this->loadWithTerm(requestId: $requestId, operation: $operation);
@@ -483,7 +483,7 @@ class WooRequestController extends Controller implements HandedOverRoutes {
 		try {
 			$term = $this->workTerm(operation: $operation, timer: trim((string)($loaded['termTimer'] ?? '')), reason: $reason);
 		} catch (TermRefusedException | TermEngineUnavailableException $e) {
-			return $this->termFailure(refusedError: $operation . '-refused', exception: $e);
+			return $this->refusals()->termFailure(refusedError: $operation . '-refused', exception: $e);
 		}
 
 		$updated = $this->records->withTerm(request: $loaded, term: $term);
@@ -491,24 +491,6 @@ class WooRequestController extends Controller implements HandedOverRoutes {
 
 		return $this->persist(request: $updated, requestId: $requestId, term: $term);
 	}//end move()
-
-	/**
-	 * The 400 answer to a term change that does not say why.
-	 *
-	 * @param string $error The error code.
-	 * @param string $message The translated explanation.
-	 *
-	 * @return JSONResponse The refusal.
-	 */
-	private function reasonRequired(string $error, string $message): JSONResponse {
-		return new JSONResponse(
-			data: [
-				'error' => $error,
-				'message' => $message,
-			],
-			statusCode: Http::STATUS_BAD_REQUEST
-		);
-	}//end reasonRequired()
 
 	/**
 	 * Load a request whose term is to change, refusing one without a term.
@@ -525,67 +507,21 @@ class WooRequestController extends Controller implements HandedOverRoutes {
 		}
 
 		if (trim((string)($loaded['termTimer'] ?? '')) === '') {
-			return $this->noTerm(operation: $operation);
+			return $this->refusals()->noTerm(operation: $operation);
 		}
 
 		return $loaded;
 	}//end loadWithTerm()
 
-	/**
-	 * The 409 answer to a term change on a request without a statutory term.
-	 *
-	 * @param string $operation extend, pause or resume.
-	 *
-	 * @return JSONResponse The refusal.
-	 */
-	private function noTerm(string $operation): JSONResponse {
-		if ($operation === 'extend') {
-			return $this->noTermConflict(message: $this->l10n->t('This request has no statutory term, so there is nothing to extend.'));
-		}
-
-		return $this->noTermConflict(message: $this->l10n->t('This request has no statutory term, so there is nothing to pause.'));
-	}//end noTerm()
 
 	/**
-	 * The 409 answer for a request without a statutory term.
+	 * The refusals of a term change.
 	 *
-	 * @param string $message The translated explanation.
-	 *
-	 * @return JSONResponse The refusal.
+	 * @return TermRefusals The builder.
 	 */
-	private function noTermConflict(string $message): JSONResponse {
-		return new JSONResponse(
-			data: [
-				'error' => 'no-term',
-				'message' => $message,
-			],
-			statusCode: Http::STATUS_CONFLICT
-		);
-	}//end noTermConflict()
-
-	/**
-	 * The answer to a term change the engine refused (409, with the engine's
-	 * own message) or could not make (503).
-	 *
-	 * @param string $refusedError The error code of a refusal.
-	 * @param TermRefusedException|TermEngineUnavailableException $exception What the engine threw.
-	 *
-	 * @return JSONResponse The refusal.
-	 */
-	private function termFailure(string $refusedError, TermRefusedException|TermEngineUnavailableException $exception): JSONResponse {
-		if ($exception instanceof TermRefusedException) {
-			return new JSONResponse(
-				data: ['error' => $refusedError, 'message' => $exception->getMessage()],
-				statusCode: Http::STATUS_CONFLICT
-			);
-		}
-
-		return new JSONResponse(
-			data: ['error' => 'term-engine-unavailable', 'message' => $exception->getMessage()],
-			statusCode: Http::STATUS_SERVICE_UNAVAILABLE
-		);
-	}//end termFailure()
-
+	private function refusals(): TermRefusals {
+		return new TermRefusals(l10n: $this->l10n);
+	}//end refusals()
 
 	/**
 	 * Suspend or resume the term, whichever was asked for.
