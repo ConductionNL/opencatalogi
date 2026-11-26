@@ -97,6 +97,9 @@ class DirectoryServiceTest extends TestCase {
 			// No reporter (adopt-connection-registry): doCronSync() reads it, and an
 			// uninitialised readonly property throws even behind `?->`.
 			'connectionReporter' => null,
+			// No staging recorder: announcing reads it behind `?->`, which throws
+			// on an uninitialised readonly property just the same.
+			'dryRuns' => null,
 		];
 
 		foreach ($props as $name => $value) {
