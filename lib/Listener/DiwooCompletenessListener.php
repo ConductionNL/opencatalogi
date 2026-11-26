@@ -210,7 +210,7 @@ class DiwooCompletenessListener implements IEventListener {
 	 */
 	private function declaredSlugs(): array {
 		$declared = [];
-		foreach ($this->categories->all() as $code => $record) {
+		foreach (array_keys($this->categories->all()) as $code) {
 			foreach ($this->categories->schemasFor(code: (string)$code) as $slug) {
 				$declared[] = strtolower((string)$slug);
 			}

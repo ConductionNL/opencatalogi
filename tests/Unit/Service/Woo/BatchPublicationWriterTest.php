@@ -228,8 +228,7 @@ class BatchPublicationWriterTest extends TestCase {
 	 */
 	public function testABatchPublicationPassesTheDeclaredRule(): void {
 		$payload = $this->writer()->payload(
-			batch: ['title' => 'Besluit parkeren.', 'caseReference' => 'Z-9', '@self' => ['organisation' => 'org-uuid']],
-			now: '2026-11-17T10:00:00+00:00'
+			batch: ['title' => 'Besluit parkeren.', 'caseReference' => 'Z-9', '@self' => ['organisation' => 'org-uuid']]
 		);
 
 		$this->assertArrayNotHasKey(key: 'status', array: $payload);
@@ -278,8 +277,7 @@ class BatchPublicationWriterTest extends TestCase {
 				'description' => ' Eigen beschrijving ',
 				'organization' => 'own-org',
 				'@self' => ['organisation' => 'tenant-org'],
-			],
-			now: '2026-11-17T10:00:00+00:00'
+			]
 		);
 
 		$this->assertSame(expected: 255, actual: mb_strlen($payload['summary']));
@@ -294,7 +292,7 @@ class BatchPublicationWriterTest extends TestCase {
 	 * @return void
 	 */
 	public function testWithoutAnOrganisationNoneIsInvented(): void {
-		$payload = $this->writer()->payload(batch: ['@self' => ['organisation' => '  ']], now: '2026-11-17T10:00:00+00:00');
+		$payload = $this->writer()->payload(batch: ['@self' => ['organisation' => '  ']]);
 
 		$this->assertSame(expected: 'Woo-publicatie', actual: $payload['summary']);
 		$this->assertSame(expected: 'Besluit en openbaar gemaakte documenten: Woo-publicatie.', actual: $payload['description']);

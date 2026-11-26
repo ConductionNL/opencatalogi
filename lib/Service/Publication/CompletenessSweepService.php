@@ -121,26 +121,42 @@ class CompletenessSweepService {
 			'now'      => $now,
 		];
 		for ($page = 1; $page <= self::MAX_PAGES; $page++) {
-			$rows = $this->page(scope: $scope, page: $page);
-			foreach ($rows as $row) {
-				if (is_array($row) === false || $this->datePassed(publication: $row, scope: $scope) === false) {
-					continue;
-				}
-
-				$counts['checked']++;
-				$outcome = $this->refresh(scope: $scope, id: $this->idOf(row: $row));
-				if ($outcome !== 'unchanged') {
-					$counts[$outcome]++;
-				}
-			}
-
+			$rows   = $this->page(scope: $scope, page: $page);
+			$counts = $this->sweepRows(rows: $rows, scope: $scope, counts: $counts);
 			if (count($rows) < self::PAGE) {
 				break;
 			}
-		}//end for
+		}
 
 		return $counts;
 	}//end sweep()
+
+	/**
+	 * Re-evaluate the publications of one page whose date passed, adding to the counts.
+	 *
+	 * @param array<int, mixed> $rows The page.
+	 * @param array<string, mixed> $scope The ObjectService, register, schema and the window.
+	 * @param array{checked: int, changed: int, failed: int} $counts The counts so far.
+	 *
+	 * @return array{checked: int, changed: int, failed: int} The counts after this page.
+	 *
+	 * @spec openspec/changes/archive/2026-11-25-publication-tells-its-source/specs/publications/spec.md#requirement-a-publication-records-whether-it-is-complete-and-public-req-pts-002
+	 */
+	private function sweepRows(array $rows, array $scope, array $counts): array {
+		foreach ($rows as $row) {
+			if (is_array($row) === false || $this->datePassed(publication: $row, scope: $scope) === false) {
+				continue;
+			}
+
+			$counts['checked']++;
+			$outcome = $this->refresh(scope: $scope, id: $this->idOf(row: $row));
+			if ($outcome !== 'unchanged') {
+				$counts[$outcome]++;
+			}
+		}
+
+		return $counts;
+	}//end sweepRows()
 
 	/**
 	 * Re-evaluate one publication after its files changed, and save it when its completeness changed.
@@ -255,12 +271,12 @@ class CompletenessSweepService {
 			}
 
 			try {
-				$at = new DateTimeImmutable($value);
+				$moment = new DateTimeImmutable($value);
 			} catch (\Exception) {
 				continue;
 			}
 
-			if ($at > $scope['since'] && $at <= $scope['now']) {
+			if ($moment > $scope['since'] && $moment <= $scope['now']) {
 				return true;
 			}
 		}

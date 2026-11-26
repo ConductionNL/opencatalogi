@@ -33,6 +33,8 @@ declare(strict_types=1);
 
 namespace OCA\OpenCatalogi\Controller;
 
+use DateTimeImmutable;
+use DateTimeZone;
 use OCA\OpenCatalogi\Contract\PublicationStateServiceInterface;
 use OCA\OpenCatalogi\Contract\PublicationRightsInterface;
 use OCA\OpenCatalogi\Service\Publication\PublishRight;
@@ -710,7 +712,7 @@ class PublicationStateController extends Controller {
 				'file' => $fileId,
 				'reason' => $reason,
 				'depublishedBy' => $this->actor(),
-				'depublishedAt' => (new \DateTimeImmutable('now', new \DateTimeZone('UTC')))->format('c'),
+				'depublishedAt' => (new DateTimeImmutable('now', new DateTimeZone('UTC')))->format('c'),
 				'withdrawals' => [],
 				'republished' => true,
 			]

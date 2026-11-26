@@ -205,7 +205,8 @@ class MoveDocumentsoortOutOfSummary implements IRepairStep {
 			}
 
 			$page++;
-		} while (count($rows) === self::PAGE_SIZE);
+			$fullPage = count($rows) === self::PAGE_SIZE;
+		} while ($fullPage === true);
 
 	}//end moveInScope()
 

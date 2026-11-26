@@ -74,16 +74,11 @@ class DocumentReferenceListener implements IEventListener {
 	 * @spec openspec/changes/integration-publish-by-reference/specs/publication-document-references/spec.md#requirement-an-editor-adds-a-document-by-its-public-url-req-pbr-001
 	 */
 	public function handle(Event $event): void {
-		$old = null;
-		if ($event instanceof ObjectCreatingEvent === true) {
-			$new = $event->getObject();
-		} elseif ($event instanceof ObjectUpdatingEvent === true) {
-			$new = $event->getNewObject();
-			$old = $event->getOldObject();
-		} else {
+		if ($event instanceof ObjectCreatingEvent === false && $event instanceof ObjectUpdatingEvent === false) {
 			return;
 		}
 
+		[$new, $old] = $this->objectsOf(event: $event);
 		if ($this->isReference(object: $new) === false || $this->userSession->getUser() === null) {
 			return;
 		}
@@ -101,6 +96,23 @@ class DocumentReferenceListener implements IEventListener {
 		$event->setErrors(['message' => $reason, 'field' => 'url']);
 		$event->stopPropagation();
 	}//end handle()
+
+	/**
+	 * The object being saved and, on an update, the stored one it replaces.
+	 *
+	 * @param ObjectCreatingEvent|ObjectUpdatingEvent $event The pre-save event.
+	 *
+	 * @return array{0: ObjectEntity, 1: ObjectEntity|null} The new object, and the old one on an update.
+	 *
+	 * @spec openspec/changes/integration-publish-by-reference/specs/publication-document-references/spec.md#requirement-an-editor-adds-a-document-by-its-public-url-req-pbr-001
+	 */
+	private function objectsOf(ObjectCreatingEvent|ObjectUpdatingEvent $event): array {
+		if ($event instanceof ObjectUpdatingEvent === true) {
+			return [$event->getNewObject(), $event->getOldObject()];
+		}
+
+		return [$event->getObject(), null];
+	}//end objectsOf()
 
 	/**
 	 * Whether the object is a documentReference.

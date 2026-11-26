@@ -1004,6 +1004,8 @@ class PublicationsController extends Controller {
 	 *
 	 * @return Response|null The answer, or null to answer the publication as before.
 	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) DcatNegotiation::preferred() is a pure reading of the Accept header.
+	 *
 	 * @spec openspec/changes/dcat-catalogue-completion/specs/dcat-ap-harvest/spec.md#requirement-the-catalogue-is-served-as-linked-data-and-through-sparql-req-dcc-003
 	 */
 	private function dereferencedDataset(array $catalog, string $catalogSlug, string $id): ?Response {

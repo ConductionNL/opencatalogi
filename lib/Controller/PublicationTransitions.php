@@ -24,6 +24,7 @@ declare(strict_types=1);
 
 namespace OCA\OpenCatalogi\Controller;
 
+use DateTime;
 use OCA\OpenCatalogi\Contract\DepublicationServiceInterface;
 use OCA\OpenCatalogi\Contract\PublicationStateServiceInterface;
 use OCA\OpenCatalogi\Service\Publication\CompletenessSweepService;
@@ -273,7 +274,7 @@ class PublicationTransitions {
 
 			$current = ($files->findByFileIds([$fileId])[$fileId] ?? null);
 			$window = 'OCA\OpenRegister\Files\Db\PublicationWindow';
-			$files->setPublicationWindowForFile($fileId, new $window($current?->getPublished(), new \DateTime()));
+			$files->setPublicationWindowForFile($fileId, new $window($current?->getPublished(), new DateTime()));
 		} catch (\Throwable $e) {
 			return $e->getMessage();
 		}

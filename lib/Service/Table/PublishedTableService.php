@@ -27,6 +27,7 @@ use OCA\OpenCatalogi\Contract\OpenRegisterLookupInterface;
 use OCA\OpenCatalogi\Contract\PublishedTableServiceInterface;
 use OCA\OpenCatalogi\Contract\TableFile;
 use OCA\OpenCatalogi\Contract\TableImportQueueInterface;
+use OCA\OpenCatalogi\Service\SchemaObjects;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
 use OCA\OpenRegister\Service\Import\ImportCommit;
 use OCP\IURLGenerator;
@@ -332,6 +333,8 @@ class PublishedTableService implements PublishedTableServiceInterface {
 	 * @param array<int, array<string, mixed>> $sample The first rows.
 	 *
 	 * @return mixed The created schema.
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) ColumnTypes::properties() is a pure inference over the sample rows.
 	 *
 	 * @spec openspec/changes/open-data-table-query-and-dictionary/specs/open-data-tables/spec.md#requirement-an-editor-publishes-a-csv-attachment-as-a-table-req-odt-001
 	 */
@@ -902,7 +905,7 @@ class PublishedTableService implements PublishedTableServiceInterface {
 	private function tables(): \OCA\OpenCatalogi\Service\SchemaObjects {
 		$config = $this->registers->registerConfiguration(registerKey: 'publication_register', schemaKey: 'published_table_schema');
 
-		return new \OCA\OpenCatalogi\Service\SchemaObjects(
+		return new SchemaObjects(
 			objects: $this->registers->objectService(),
 			target: [$config['register'], $config['schema']]
 		);

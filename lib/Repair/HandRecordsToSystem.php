@@ -29,6 +29,7 @@ declare(strict_types=1);
 namespace OCA\OpenCatalogi\Repair;
 
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
+use OCA\OpenRegister\Service\Rbac\OwnedRecord;
 use OCP\App\IAppManager;
 use OCP\IAppConfig;
 use OCP\Migration\IOutput;
@@ -158,7 +159,8 @@ class HandRecordsToSystem implements IRepairStep {
 			}
 
 			$page++;
-		} while (count($rows) === self::PAGE);
+			$fullPage = count($rows) === self::PAGE;
+		} while ($fullPage === true);
 
 		return $handed;
 	}//end handSchema()
@@ -190,7 +192,7 @@ class HandRecordsToSystem implements IRepairStep {
 			return 0;
 		}
 
-		$record = new \OCA\OpenRegister\Service\Rbac\OwnedRecord(register: $tables[0], schema: $tables[1], object: $object);
+		$record = new OwnedRecord(register: $tables[0], schema: $tables[1], object: $object);
 		$outcome = $services['ownership']->releaseToSystem($record);
 
 		return (int)(($outcome['changed'] ?? false) === true);

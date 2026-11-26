@@ -93,6 +93,8 @@ class BatchPublicationWriter {
 	 *
 	 * @return array<int, array<string, string>>
 	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) DocumentRedactor::redactionLogState() is a pure reading of the redaction log.
+	 *
 	 * @spec openspec/changes/woo-batch-creates-publications/specs/woo-transparency/spec.md#requirement-publishing-a-woo-batch-creates-a-public-publication-with-its-documents-attached-req-wbp-001
 	 */
 	public function listings(array $assessments): array {
@@ -324,7 +326,7 @@ class BatchPublicationWriter {
 			}
 		}
 
-		$payload = $this->payload(batch: $batch, now: $now);
+		$payload = $this->payload(batch: $batch);
 		$entity = $objects->saveObject(
 			object: $payload,
 			options: new ObjectSaveOptions(target: new ObjectFindTarget(register: self::REGISTER, schema: self::SCHEMA)),
@@ -386,15 +388,16 @@ class BatchPublicationWriter {
 	/**
 	 * The publication a batch becomes.
 	 *
+	 * The publish transition writes the publication date (REQ-PLC-003), so the payload carries none.
+	 *
 	 * @param array<string, mixed> $batch The batch.
-	 * @param string $now The moment of publishing.
 	 *
 	 * @return array<string, mixed>
 	 *
 	 * @spec openspec/changes/woo-batch-creates-publications/specs/woo-transparency/spec.md#requirement-publishing-a-woo-batch-creates-a-public-publication-with-its-documents-attached-req-wbp-001
 	 * @spec openspec/changes/publication-required-at-publish/tasks.md#task-1.1
 	 */
-	public function payload(array $batch, string $now): array {
+	public function payload(array $batch): array {
 		$caseReference = (string)($batch['caseReference'] ?? '');
 		$title = trim((string)($batch['title'] ?? ''));
 		if ($title === '') {

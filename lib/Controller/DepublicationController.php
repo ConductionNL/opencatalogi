@@ -226,6 +226,8 @@ class DepublicationController extends Controller {
 	 * @param string $id The publication's id.
 	 *
 	 * @return array<string, mixed>|JSONResponse The `id`, `config` and `publication`, or the 503 or 404 answer.
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) ObjectInPair::require() is a pure check of the found object's register and schema.
 	 */
 	private function findPublication(string $id): array|JSONResponse {
 		try {
@@ -475,6 +477,8 @@ class DepublicationController extends Controller {
 	 * @param string $id The depublication's id.
 	 *
 	 * @return array<string, mixed>|JSONResponse The `id`, `config` and `depublication`, or the 503 or 404 answer.
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) ObjectInPair::require() is a pure check of the found object's register and schema.
 	 */
 	private function findDepublication(string $id): array|JSONResponse {
 		try {

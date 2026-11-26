@@ -112,6 +112,8 @@ class StagingMiddleware extends Middleware {
 	 *
 	 * @throws \Exception Anything that is not the staging marker.
 	 *
+	 * @SuppressWarnings(PHPMD.UnusedFormalParameter) Middleware fixes the signature; the answer depends on the exception alone.
+	 *
 	 * @spec openspec/changes/archive/2026-11-25-instance-staging-mode/specs/admin-settings/spec.md#requirement-the-public-surface-is-closed-to-anonymous-callers-in-staging-req-stg-003
 	 */
 	public function afterException($controller, $methodName, \Exception $exception): Response {

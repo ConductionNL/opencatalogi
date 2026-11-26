@@ -1224,6 +1224,8 @@ class PublicationService implements PublicationServiceInterface {
 	 *
 	 * @NoCSRFRequired
 	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) AttachmentOrder is a set of pure functions over the publication's files.
+	 *
 	 * @spec openspec/specs/publications/spec.md
 	 * @spec openspec/changes/archive/2026-11-24-publication-detail-for-the-portal/specs/publications/spec.md#requirement-an-officer-orders-a-publication-s-documents-and-the-public-list-keeps-that-order-req-pdp-001
 	 */

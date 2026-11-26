@@ -445,6 +445,8 @@ class ServiceCatalogueController extends Controller {
 	 *
 	 * @return array{config: array<string, mixed>, objectService: object, local: array<string, mixed>}|JSONResponse
 	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) ObjectInPair::require() is a pure check of the found object's register and schema.
+	 *
 	 * @spec openspec/changes/published-service-and-case-type-catalogue/specs/published-service-and-case-type-catalogue/spec.md#requirement-case-types-are-imported-from-a-published-external-catalogue-and-resynchronised-req-psc-103
 	 */
 	private function resyncTarget(string $id): array|JSONResponse {

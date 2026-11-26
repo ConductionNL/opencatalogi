@@ -75,7 +75,7 @@ class PublishedTableEditController extends Controller {
 	 */
 	#[NoAdminRequired]
 	public function index(string $id): JSONResponse {
-		[$publication, $refusal] = $this->guard->guard(id: $id);
+		[, $refusal] = $this->guard->guard(id: $id);
 		if ($refusal !== null) {
 			return $refusal;
 		}
@@ -114,7 +114,7 @@ class PublishedTableEditController extends Controller {
 	 */
 	#[NoAdminRequired]
 	public function updateDictionary(string $id, string $tableId): JSONResponse {
-		[$publication, $refusal] = $this->guard->guard(id: $id);
+		[, $refusal] = $this->guard->guard(id: $id);
 		if ($refusal !== null) {
 			return $refusal;
 		}

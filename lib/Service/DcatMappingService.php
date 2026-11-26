@@ -31,6 +31,8 @@
 
 namespace OCA\OpenCatalogi\Service;
 
+use DateTimeImmutable;
+
 /**
  * Maps OpenCatalogi publications to DCAT-AP-NL dataset/distribution fragments.
  *
@@ -723,7 +725,7 @@ class DcatMappingService {
 		}
 
 		try {
-			return new \DateTimeImmutable($end) <= new \DateTimeImmutable();
+			return new DateTimeImmutable($end) <= new DateTimeImmutable();
 		} catch (\Throwable) {
 			return false;
 		}

@@ -88,7 +88,7 @@ class FeedConsumerController extends Controller {
 	public function index(string $catalogSlug): JSONResponse {
 		return $this->inCatalog(
 			catalogSlug: $catalogSlug,
-			action: function (array $catalog, string $catalogId): JSONResponse {
+			action: function (string $catalogId): JSONResponse {
 				return new JSONResponse(
 					[
 						'results' => $this->consumers->consumersOf($catalogId),
@@ -141,7 +141,7 @@ class FeedConsumerController extends Controller {
 	public function generateKey(string $catalogSlug, string $id): JSONResponse {
 		return $this->inCatalog(
 			catalogSlug: $catalogSlug,
-			action: function (array $catalog, string $catalogId) use ($id): JSONResponse {
+			action: function (string $catalogId) use ($id): JSONResponse {
 				$this->consumers->consumerOf($catalogId, $id);
 				$issued = $this->consumers->generateKey(
 					$id,
@@ -174,7 +174,7 @@ class FeedConsumerController extends Controller {
 	public function revokeKey(string $catalogSlug, string $id, string $keyId): JSONResponse {
 		return $this->inCatalog(
 			catalogSlug: $catalogSlug,
-			action: function (array $catalog, string $catalogId) use ($id, $keyId): JSONResponse {
+			action: function (string $catalogId) use ($id, $keyId): JSONResponse {
 				$this->consumers->consumerOf($catalogId, $id);
 				return new JSONResponse($this->consumers->revokeKey($id, $keyId));
 			}
@@ -197,7 +197,7 @@ class FeedConsumerController extends Controller {
 	public function signedInReaders(string $catalogSlug, string $id): JSONResponse {
 		return $this->inCatalog(
 			catalogSlug: $catalogSlug,
-			action: function (array $catalog, string $catalogId) use ($id): JSONResponse {
+			action: function (string $catalogId) use ($id): JSONResponse {
 				$this->consumers->consumerOf($catalogId, $id);
 				$allowed = $this->request->getParam('actForSignedInReaders');
 				if (is_bool($allowed) === false) {
@@ -224,7 +224,7 @@ class FeedConsumerController extends Controller {
 	public function disable(string $catalogSlug, string $id): JSONResponse {
 		return $this->inCatalog(
 			catalogSlug: $catalogSlug,
-			action: function (array $catalog, string $catalogId) use ($id): JSONResponse {
+			action: function (string $catalogId) use ($id): JSONResponse {
 				$this->consumers->consumerOf($catalogId, $id);
 				return new JSONResponse($this->consumers->disableConsumer($id));
 			}
@@ -237,7 +237,7 @@ class FeedConsumerController extends Controller {
 	 * 400 for refused input, 500 for anything else.
 	 *
 	 * @param string   $catalogSlug The catalogue slug.
-	 * @param callable $action      Gets the catalogue and its id.
+	 * @param callable $action      Gets the catalogue's id.
 	 *
 	 * @return JSONResponse
 	 */
@@ -249,7 +249,7 @@ class FeedConsumerController extends Controller {
 				return new JSONResponse(['error' => $this->l10n->t('Catalog not found')], Http::STATUS_NOT_FOUND);
 			}
 
-			return $action($catalog, $catalogId);
+			return $action($catalogId);
 		} catch (OutOfBoundsException $e) {
 			return new JSONResponse(['error' => $this->l10n->t('Feed consumer or key not found')], Http::STATUS_NOT_FOUND);
 		} catch (InvalidArgumentException $e) {
