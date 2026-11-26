@@ -13,14 +13,22 @@ import Settings from './Settings.vue'
 
 const mockToasts = []
 
-jest.mock('@nextcloud/dialogs', () => ({
-	showError: (message) => mockToasts.push(['error', message]),
-	showSuccess: (message) => mockToasts.push(['success', message]),
-}), { virtual: true })
+jest.mock(
+	'@nextcloud/dialogs',
+	() => ({
+		showError: (message) => mockToasts.push(['error', message]),
+		showSuccess: (message) => mockToasts.push(['success', message]),
+	}),
+	{ virtual: true },
+)
 
 jest.mock('@nextcloud/dialogs/style.css', () => ({}), { virtual: true })
 
-jest.mock('@nextcloud/axios', () => ({ post: jest.fn(), put: jest.fn(), get: jest.fn() }))
+jest.mock('@nextcloud/axios', () => ({
+	post: jest.fn(),
+	put: jest.fn(),
+	get: jest.fn(),
+}))
 
 jest.mock('@nextcloud/router', () => ({ generateUrl: (path) => '/nc' + path }))
 
@@ -61,10 +69,23 @@ describe('Settings initializeConfiguration', () => {
 		const ctx = vm({
 			settings: {
 				objectTypes: ['catalog', 'listing'],
-				configuration: { catalog_register: '5', catalog_schema: '12', listing_schema: '13' },
+				configuration: {
+					catalog_register: '5',
+					catalog_schema: '12',
+					listing_schema: '13',
+				},
 				availableRegisters: [
 					{ id: 4, title: 'Other', schemas: [] },
-					{ id: 5, title: 'Pub', schemas: [null, { id: 11, title: 'A' }, { id: 12, title: 'B' }, { id: 13 }] },
+					{
+						id: 5,
+						title: 'Pub',
+						schemas: [
+							null,
+							{ id: 11, title: 'A' },
+							{ id: 12, title: 'B' },
+							{ id: 13 },
+						],
+					},
 				],
 			},
 		})
@@ -82,7 +103,11 @@ describe('Settings initializeConfiguration', () => {
 			selectedRegister: { label: 'R', value: '5' },
 			settings: {
 				objectTypes: ['catalog', 'theme', 'page'],
-				configuration: { catalog_register: '9', catalog_schema: '3', theme_schema: '8' },
+				configuration: {
+					catalog_register: '9',
+					catalog_schema: '3',
+					theme_schema: '8',
+				},
 				availableRegisters: [{ id: 5, title: 'R', schemas: [3, 4] }],
 			},
 		})
@@ -135,20 +160,63 @@ describe('Settings initializeConfiguration', () => {
 })
 
 describe('Settings autoSelectOpenCatalogiRegister', () => {
-	const objectSchemas = [{ id: 1, title: 'Catalog' }, { id: 2, title: 'Listing' }, 7]
+	const objectSchemas = [
+		{ id: 1, title: 'Catalog' },
+		{ id: 2, title: 'Listing' },
+		7,
+	]
 
 	it.each([
-		[[{ id: 3, title: 'Other' }, { id: 4, title: 'My Publications', schemas: objectSchemas }], null, { label: 'My Publications', value: '4' }, true],
-		[[{ id: 4, title: 'PUBLICATION', schemas: [7, 8] }], null, { label: 'PUBLICATION', value: '4' }, false],
-		[[{ id: 4, title: 'publication', schemas: [] }], { label: 'x', value: '1' }, { label: 'publication', value: '4' }, false],
-		[[{ id: 3, title: 'First', schemas: objectSchemas }, { id: 4, title: 'Second' }], null, { label: 'First', value: '3' }, true],
-		[[{ id: 3, title: 'First', schemas: [null] }], null, { label: 'First', value: '3' }, false],
-		[[{ id: 3, title: 'First', schemas: objectSchemas }], { label: 'Kept', value: '1' }, { label: 'Kept', value: '1' }, false],
+		[
+			[
+				{ id: 3, title: 'Other' },
+				{ id: 4, title: 'My Publications', schemas: objectSchemas },
+			],
+			null,
+			{ label: 'My Publications', value: '4' },
+			true,
+		],
+		[
+			[{ id: 4, title: 'PUBLICATION', schemas: [7, 8] }],
+			null,
+			{ label: 'PUBLICATION', value: '4' },
+			false,
+		],
+		[
+			[{ id: 4, title: 'publication', schemas: [] }],
+			{ label: 'x', value: '1' },
+			{ label: 'publication', value: '4' },
+			false,
+		],
+		[
+			[
+				{ id: 3, title: 'First', schemas: objectSchemas },
+				{ id: 4, title: 'Second' },
+			],
+			null,
+			{ label: 'First', value: '3' },
+			true,
+		],
+		[
+			[{ id: 3, title: 'First', schemas: [null] }],
+			null,
+			{ label: 'First', value: '3' },
+			false,
+		],
+		[
+			[{ id: 3, title: 'First', schemas: objectSchemas }],
+			{ label: 'Kept', value: '1' },
+			{ label: 'Kept', value: '1' },
+			false,
+		],
 		[[], null, null, false],
 	])('picks from %j (selected %j)', (registers, selected, expected, matched) => {
 		const ctx = vm({
 			selectedRegister: selected,
-			settings: { objectTypes: ['catalog', 'listing', 'theme'], availableRegisters: registers },
+			settings: {
+				objectTypes: ['catalog', 'listing', 'theme'],
+				availableRegisters: registers,
+			},
 		})
 		ctx.autoSelectOpenCatalogiRegister()
 		expect(ctx.selectedRegister).toEqual(expected)
@@ -159,13 +227,18 @@ describe('Settings autoSelectOpenCatalogiRegister', () => {
 		}
 		expect(ctx.configuration).toEqual(
 			matched
-				? { catalog: { schema: { label: 'Catalog', value: '1' } }, listing: { schema: { label: 'Listing', value: '2' } } }
+				? {
+						catalog: { schema: { label: 'Catalog', value: '1' } },
+						listing: { schema: { label: 'Listing', value: '2' } },
+					}
 				: {},
 		)
 	})
 
 	it('ignores a register without a schemas array when matching', () => {
-		const ctx = vm({ settings: { objectTypes: ['catalog'], availableRegisters: [] } })
+		const ctx = vm({
+			settings: { objectTypes: ['catalog'], availableRegisters: [] },
+		})
 		ctx.autoSelectMatchingSchemas(null)
 		ctx.autoSelectMatchingSchemas({ schemas: 'x' })
 		expect(ctx.configuration).toEqual({})
@@ -174,22 +247,61 @@ describe('Settings autoSelectOpenCatalogiRegister', () => {
 
 describe('Settings remediationHint', () => {
 	it.each([
-		['http-404', 'Not found (404) — check webserver routing/rewrites for this URL.'],
-		['ssrf-blocked', 'Blocked as an unsafe outbound target — check the configured public base URL.'],
-		['network-error', 'Could not connect — check that this instance is reachable from the public internet.'],
+		[
+			'http-404',
+			'Not found (404) — check webserver routing/rewrites for this URL.',
+		],
+		[
+			'ssrf-blocked',
+			'Blocked as an unsafe outbound target — check the configured public base URL.',
+		],
+		[
+			'network-error',
+			'Could not connect — check that this instance is reachable from the public internet.',
+		],
 		['invalid-xml', 'Response was not well-formed XML.'],
-		['no-diwoo-elements', 'No DIWOO metadata elements found — the category sitemap may be empty.'],
-		['diwoo-xsd-invalid', 'DIWOO metadata failed validation — see the DIWOO validation report for this catalog.'],
-		['diwoo-validation-error', 'Could not run DIWOO validation for this catalog/category.'],
-		['missing-sitemap-reference', 'The root robots.txt does not reach the app: it names no Woo sitemap.'],
-		['sitemapindex-unreachable', 'Skipped — the sitemapindex for this catalog was not reachable.'],
-		['sitemapindex-invalid', 'Skipped — the sitemapindex for this catalog was not well-formed.'],
-		['no-sitemap-pages', 'Skipped — the sitemapindex has no sitemap pages to sample.'],
-		['no-publications-found', 'Skipped — no publication URL was found to sample.'],
-		['request-cap-reached', 'Skipped — the per-run outbound request cap was reached.'],
+		[
+			'no-diwoo-elements',
+			'No DIWOO metadata elements found — the category sitemap may be empty.',
+		],
+		[
+			'diwoo-xsd-invalid',
+			'DIWOO metadata failed validation — see the DIWOO validation report for this catalog.',
+		],
+		[
+			'diwoo-validation-error',
+			'Could not run DIWOO validation for this catalog/category.',
+		],
+		[
+			'missing-sitemap-reference',
+			'The root robots.txt does not reach the app: it names no Woo sitemap.',
+		],
+		[
+			'sitemapindex-unreachable',
+			'Skipped — the sitemapindex for this catalog was not reachable.',
+		],
+		[
+			'sitemapindex-invalid',
+			'Skipped — the sitemapindex for this catalog was not well-formed.',
+		],
+		[
+			'no-sitemap-pages',
+			'Skipped — the sitemapindex has no sitemap pages to sample.',
+		],
+		[
+			'no-publications-found',
+			'Skipped — no publication URL was found to sample.',
+		],
+		[
+			'request-cap-reached',
+			'Skipped — the per-run outbound request cap was reached.',
+		],
 		['not-registered', 'Not yet registered with the Woo-index.'],
 		['registration-pending', 'Registration requested but not yet confirmed.'],
-		['url-mismatch', "The registered URL does not match this instance's public base URL."],
+		[
+			'url-mismatch',
+			"The registered URL does not match this instance's public base URL.",
+		],
 		['something-else', 'something-else'],
 		['', ''],
 	])('hints %s', (reason, hint) => {
@@ -198,7 +310,9 @@ describe('Settings remediationHint', () => {
 
 	it('translates through the page translator', () => {
 		const ctx = vm({ t: (app, text) => `[${app}] ${text}` })
-		expect(ctx.remediationHint('invalid-xml')).toBe('[opencatalogi] Response was not well-formed XML.')
+		expect(ctx.remediationHint('invalid-xml')).toBe(
+			'[opencatalogi] Response was not well-formed XML.',
+		)
 	})
 })
 
@@ -221,15 +335,33 @@ describe('Settings loadSettings', () => {
 	}
 
 	it('stores the settings, the publishing options, the channel sources and the cache time', async () => {
-		const main = { configuration: { channel_sources: '{"a":"b"}', public_api_cache_seconds: 0 } }
-		global.fetch = fetchFor(main, { auto_publish_attachments: true, auto_publish_objects: false, use_old_style_publishing_view: true })
+		const main = {
+			configuration: {
+				channel_sources: '{"a":"b"}',
+				public_api_cache_seconds: 0,
+			},
+		}
+		global.fetch = fetchFor(main, {
+			auto_publish_attachments: true,
+			auto_publish_objects: false,
+			use_old_style_publishing_view: true,
+		})
 		const order = []
-		const ctx = vm({ channelSources: { x: 'y' }, publicCacheSeconds: '60', loading: true })
+		const ctx = vm({
+			channelSources: { x: 'y' },
+			publicCacheSeconds: '60',
+			loading: true,
+		})
 		ctx.initializeConfiguration = () => order.push('init')
 		ctx.autoSelectOpenCatalogiRegister = () => order.push('auto')
 		await ctx.loadSettings()
 		expect(ctx.settings).toBe(main)
-		expect(ctx.publishingOptions).toEqual({ autoPublishAttachments: true, autoPublishObjects: false, useOldStylePublishingView: true, publicationReviewRequired: true })
+		expect(ctx.publishingOptions).toEqual({
+			autoPublishAttachments: true,
+			autoPublishObjects: false,
+			useOldStylePublishingView: true,
+			publicationReviewRequired: true,
+		})
 		expect(order).toEqual(['init', 'auto'])
 		expect(ctx.channelSources).toEqual({ x: 'y', a: 'b' })
 		expect(ctx.publicCacheSeconds).toBe('0')
@@ -238,7 +370,12 @@ describe('Settings loadSettings', () => {
 
 	it('keeps the publishing options on an error answer and the cache time without one', async () => {
 		global.fetch = fetchFor({}, { error: 'no' })
-		const ctx = vm({ channelSources: {}, publishingOptions: 'kept', publicCacheSeconds: '60', loading: true })
+		const ctx = vm({
+			channelSources: {},
+			publishingOptions: 'kept',
+			publicCacheSeconds: '60',
+			loading: true,
+		})
 		ctx.initializeConfiguration = () => {}
 		ctx.autoSelectOpenCatalogiRegister = () => {}
 		await ctx.loadSettings()
@@ -251,23 +388,47 @@ describe('Settings loadSettings', () => {
 		global.fetch = fetchFor({}, new Error('down'))
 		const ctx = vm({ loading: true })
 		await ctx.loadSettings()
-		expect(console.error).toHaveBeenCalledWith('Failed to load settings:', expect.any(Error))
+		expect(console.error).toHaveBeenCalledWith(
+			'Failed to load settings:',
+			expect.any(Error),
+		)
 		expect(ctx.loading).toBe(false)
 	})
 })
 
 describe('Settings save and sync actions', () => {
 	it('saves the publishing options and shows back what the backend stored', async () => {
-		axios.post.mockResolvedValue({ data: { auto_publish_attachments: false, auto_publish_objects: true, use_old_style_publishing_view: false } })
-		const ctx = vm({ saving: false, publishingOptions: { autoPublishAttachments: true, autoPublishObjects: false, useOldStylePublishingView: true } })
-		await ctx.savePublishingOptions()
-		expect(axios.post).toHaveBeenCalledWith('/nc/apps/opencatalogi/api/settings/publishing', {
-			auto_publish_attachments: true,
-			auto_publish_objects: false,
-			use_old_style_publishing_view: true,
+		axios.post.mockResolvedValue({
+			data: {
+				auto_publish_attachments: false,
+				auto_publish_objects: true,
+				use_old_style_publishing_view: false,
+			},
 		})
+		const ctx = vm({
+			saving: false,
+			publishingOptions: {
+				autoPublishAttachments: true,
+				autoPublishObjects: false,
+				useOldStylePublishingView: true,
+			},
+		})
+		await ctx.savePublishingOptions()
+		expect(axios.post).toHaveBeenCalledWith(
+			'/nc/apps/opencatalogi/api/settings/publishing',
+			{
+				auto_publish_attachments: true,
+				auto_publish_objects: false,
+				use_old_style_publishing_view: true,
+			},
+		)
 		// publication_review_required is absent from the answer, so review stays on.
-		expect(ctx.publishingOptions).toEqual({ autoPublishAttachments: false, autoPublishObjects: true, useOldStylePublishingView: false, publicationReviewRequired: true })
+		expect(ctx.publishingOptions).toEqual({
+			autoPublishAttachments: false,
+			autoPublishObjects: true,
+			useOldStylePublishingView: false,
+			publicationReviewRequired: true,
+		})
 		expect(ctx.saving).toBe(false)
 	})
 
@@ -279,7 +440,10 @@ describe('Settings save and sync actions', () => {
 		else axios.post.mockResolvedValue(outcome)
 		const ctx = vm({ publishingOptions: { kept: true } })
 		await ctx.savePublishingOptions()
-		expect(console.error).toHaveBeenCalledWith('Failed to save publishing options:', logged)
+		expect(console.error).toHaveBeenCalledWith(
+			'Failed to save publishing options:',
+			logged,
+		)
 		expect(ctx.publishingOptions).toEqual({ kept: true })
 		expect(ctx.saving).toBe(false)
 	})
@@ -287,22 +451,37 @@ describe('Settings save and sync actions', () => {
 	it.each([
 		['15', 900],
 		['abc', 1200],
-	])('saves a sync interval of %s minutes as %s seconds', async (minutes, seconds) => {
-		global.fetch = jest.fn(async () => ({ json: async () => ({ sync_interval_seconds: 1830 }) }))
-		const ctx = vm({ syncOptions: { intervalMinutes: minutes, defaultMinutes: 20 } })
-		await ctx.saveSyncOptions()
-		expect(global.fetch).toHaveBeenCalledWith('/index.php/apps/opencatalogi/api/settings/sync', {
-			method: 'POST',
-			headers: { 'Content-Type': 'application/json', 'OCS-APIRequest': 'true' },
-			body: JSON.stringify({ sync_interval_seconds: seconds }),
-		})
-		expect(ctx.syncOptions.intervalMinutes).toBe(31)
-		expect(mockToasts).toEqual([['success', 'Sync options saved']])
-		expect(ctx.savingSyncOptions).toBe(false)
-	})
+	])(
+		'saves a sync interval of %s minutes as %s seconds',
+		async (minutes, seconds) => {
+			global.fetch = jest.fn(async () => ({
+				json: async () => ({ sync_interval_seconds: 1830 }),
+			}))
+			const ctx = vm({
+				syncOptions: { intervalMinutes: minutes, defaultMinutes: 20 },
+			})
+			await ctx.saveSyncOptions()
+			expect(global.fetch).toHaveBeenCalledWith(
+				'/index.php/apps/opencatalogi/api/settings/sync',
+				{
+					method: 'POST',
+					headers: {
+						'Content-Type': 'application/json',
+						'OCS-APIRequest': 'true',
+					},
+					body: JSON.stringify({ sync_interval_seconds: seconds }),
+				},
+			)
+			expect(ctx.syncOptions.intervalMinutes).toBe(31)
+			expect(mockToasts).toEqual([['success', 'Sync options saved']])
+			expect(ctx.savingSyncOptions).toBe(false)
+		},
+	)
 
 	it('reports a refused and a failed sync interval save', async () => {
-		global.fetch = jest.fn(async () => ({ json: async () => ({ error: 'too low' }) }))
+		global.fetch = jest.fn(async () => ({
+			json: async () => ({ error: 'too low' }),
+		}))
 		const ctx = vm({ syncOptions: { intervalMinutes: '1', defaultMinutes: 20 } })
 		await ctx.saveSyncOptions()
 		expect(ctx.syncOptions.intervalMinutes).toBe('1')
@@ -314,37 +493,74 @@ describe('Settings save and sync actions', () => {
 			['error', 'Failed to save sync options: too low'],
 			['error', 'Failed to save sync options'],
 		])
-		expect(console.error).toHaveBeenCalledWith('Failed to save sync options:', expect.any(Error))
+		expect(console.error).toHaveBeenCalledWith(
+			'Failed to save sync options:',
+			expect.any(Error),
+		)
 		expect(ctx.savingSyncOptions).toBe(false)
 	})
 
 	it.each([
-		[{ synced_directories: 2, failed_directories: 1, total_directories: 4 }, { synced: 2, total: 4, failed: 1 }],
-		[{ synced_directories: 2, failed_directories: 1 }, { synced: 2, total: 3, failed: 1 }],
+		[
+			{ synced_directories: 2, failed_directories: 1, total_directories: 4 },
+			{ synced: 2, total: 4, failed: 1 },
+		],
+		[
+			{ synced_directories: 2, failed_directories: 1 },
+			{ synced: 2, total: 3, failed: 1 },
+		],
 		[{}, { synced: 0, total: 0, failed: 0 }],
 	])('reports a directory sync of %j', async (data, counts) => {
 		global.fetch = jest.fn(async () => ({ ok: true, json: async () => data }))
 		const ctx = vm()
 		await ctx.syncDirectoriesNow()
-		expect(global.fetch).toHaveBeenCalledWith('/index.php/apps/opencatalogi/api/listings/sync', {
-			method: 'POST',
-			headers: { 'Content-Type': 'application/json', 'OCS-APIRequest': 'true' },
-		})
+		expect(global.fetch).toHaveBeenCalledWith(
+			'/index.php/apps/opencatalogi/api/listings/sync',
+			{
+				method: 'POST',
+				headers: {
+					'Content-Type': 'application/json',
+					'OCS-APIRequest': 'true',
+				},
+			},
+		)
 		expect(mockToasts).toEqual([
-			['success', `Directories synchronized: {synced} of {total} succeeded, {failed} failed ${JSON.stringify(counts)}`],
+			[
+				'success',
+				`Directories synchronized: {synced} of {total} succeeded, {failed} failed ${JSON.stringify(counts)}`,
+			],
 		])
 		expect(ctx.syncingDirectories).toBe(false)
 	})
 
 	it.each([
-		[{ ok: false, statusText: 'Forbidden', json: async () => ({ message: 'm', error: 'e' }) }, 'm'],
-		[{ ok: false, statusText: 'Forbidden', json: async () => ({ error: 'e' }) }, 'e'],
-		[{ ok: false, statusText: 'Forbidden', json: async () => ({}) }, 'Forbidden'],
+		[
+			{
+				ok: false,
+				statusText: 'Forbidden',
+				json: async () => ({ message: 'm', error: 'e' }),
+			},
+			'm',
+		],
+		[
+			{
+				ok: false,
+				statusText: 'Forbidden',
+				json: async () => ({ error: 'e' }),
+			},
+			'e',
+		],
+		[
+			{ ok: false, statusText: 'Forbidden', json: async () => ({}) },
+			'Forbidden',
+		],
 		[{ ok: true, statusText: 'OK', json: async () => ({ error: 'e2' }) }, 'e2'],
 	])('reports a refused directory sync (%#)', async (response, detail) => {
 		global.fetch = jest.fn(async () => response)
 		await vm().syncDirectoriesNow()
-		expect(mockToasts).toEqual([['error', `Failed to synchronize directories: ${detail}`]])
+		expect(mockToasts).toEqual([
+			['error', `Failed to synchronize directories: ${detail}`],
+		])
 	})
 
 	it('reports a failed directory sync', async () => {
@@ -353,16 +569,30 @@ describe('Settings save and sync actions', () => {
 		})
 		const ctx = vm()
 		await ctx.syncDirectoriesNow()
-		expect(mockToasts).toEqual([['error', 'Failed to synchronize directories: offline']])
-		expect(console.error).toHaveBeenCalledWith('Failed to synchronize directories:', expect.any(Error))
+		expect(mockToasts).toEqual([
+			['error', 'Failed to synchronize directories: offline'],
+		])
+		expect(console.error).toHaveBeenCalledWith(
+			'Failed to synchronize directories:',
+			expect.any(Error),
+		)
 		expect(ctx.syncingDirectories).toBe(false)
 	})
 })
 
 describe('Settings register change and schema options', () => {
 	it.each([
-		[[3, 'x', 4], [{ label: 'Schema 3', value: '3' }, { label: 'Schema 4', value: '4' }]],
-		[[{ id: 1, title: 'A' }, null, { id: 2 }, 'x'], [{ label: 'A', value: '1' }]],
+		[
+			[3, 'x', 4],
+			[
+				{ label: 'Schema 3', value: '3' },
+				{ label: 'Schema 4', value: '4' },
+			],
+		],
+		[
+			[{ id: 1, title: 'A' }, null, { id: 2 }, 'x'],
+			[{ label: 'A', value: '1' }],
+		],
 		[undefined, []],
 	])('lists the schema options of %j', (schemas, options) => {
 		const ctx = vm({ settings: { availableRegisters: [{ id: 5, schemas }] } })
@@ -377,19 +607,34 @@ describe('Settings register change and schema options', () => {
 	})
 
 	it.each([
-		[[{ id: 1, title: 'Catalog' }], { catalog: { schema: { label: 'Catalog', value: '1' } }, theme: { x: 1, schema: null } }],
+		[
+			[{ id: 1, title: 'Catalog' }],
+			{
+				catalog: { schema: { label: 'Catalog', value: '1' } },
+				theme: { x: 1, schema: null },
+			},
+		],
 		[[1, 2], { catalog: { schema: null }, theme: { x: 1, schema: null } }],
 		[[], { catalog: { schema: null }, theme: { x: 1, schema: null } }],
-	])('resets and re-matches the schemas on a register change (%j)', (schemas, configuration) => {
-		const ctx = vm({
-			selectedRegister: { label: 'R', value: '5' },
-			configuration: { catalog: { schema: { label: 'old', value: '9' } }, theme: { x: 1 } },
-			settings: { objectTypes: ['catalog', 'theme'], availableRegisters: [{ id: 5, schemas }] },
-		})
-		ctx.handleRegisterChange()
-		expect(ctx.updateSchemaOptions).toHaveBeenCalledWith('5')
-		expect(ctx.configuration).toEqual(configuration)
-	})
+	])(
+		'resets and re-matches the schemas on a register change (%j)',
+		(schemas, configuration) => {
+			const ctx = vm({
+				selectedRegister: { label: 'R', value: '5' },
+				configuration: {
+					catalog: { schema: { label: 'old', value: '9' } },
+					theme: { x: 1 },
+				},
+				settings: {
+					objectTypes: ['catalog', 'theme'],
+					availableRegisters: [{ id: 5, schemas }],
+				},
+			})
+			ctx.handleRegisterChange()
+			expect(ctx.updateSchemaOptions).toHaveBeenCalledWith('5')
+			expect(ctx.configuration).toEqual(configuration)
+		},
+	)
 
 	it('does nothing on a register change without a selection', () => {
 		const ctx = vm({ configuration: { a: 1 } })
@@ -402,7 +647,8 @@ describe('Settings register change and schema options', () => {
 /** @spec openspec/changes/archive/2026-11-25-woo-index-fields-from-the-mapping/specs/woo-compliance/spec.md#requirement-the-administrator-sees-where-the-fields-come-from-req-wim-004 */
 describe('Settings wooIndexMappingLine', () => {
 	beforeEach(() => {
-		global.t = (app, text, vars) => (vars ? `${text} ${JSON.stringify(vars)}` : text)
+		global.t = (app, text, vars) =>
+			vars ? `${text} ${JSON.stringify(vars)}` : text
 	})
 
 	afterEach(() => {
@@ -410,13 +656,23 @@ describe('Settings wooIndexMappingLine', () => {
 	})
 
 	it('names integriq mapping woo-index-publication when the mapping filled fields', () => {
-		expect(vm().wooIndexMappingLine({ source: 'integriq', refusal: null, fieldsFromMapping: ['officieleTitel'] }))
-			.toBe('Woo-index fields from integriq mapping woo-index-publication')
+		expect(
+			vm().wooIndexMappingLine({
+				source: 'integriq',
+				refusal: null,
+				fieldsFromMapping: ['officieleTitel'],
+			}),
+		).toBe('Woo-index fields from integriq mapping woo-index-publication')
 	})
 
 	it('says the fields are built in without integriq', () => {
-		expect(vm().wooIndexMappingLine({ source: 'built-in', refusal: null, fieldsFromMapping: [] }))
-			.toBe('Woo-index fields built in')
+		expect(
+			vm().wooIndexMappingLine({
+				source: 'built-in',
+				refusal: null,
+				fieldsFromMapping: [],
+			}),
+		).toBe('Woo-index fields built in')
 	})
 
 	it('adds the refusal code and reason when integriq refused', () => {

@@ -336,9 +336,15 @@ function partialPhrase(state, t) {
 		})
 	}
 	if (translated) {
-		return t('opencatalogi', '{translated} translated', { translated: fieldPhrase(state.translated, t, true) })
+		return t('opencatalogi', '{translated} translated', {
+			translated: fieldPhrase(state.translated, t, true),
+		})
 	}
-	return missing ? t('opencatalogi', '{missing} missing', { missing: fieldPhrase(state.missing, t, true) }) : ''
+	return missing
+		? t('opencatalogi', '{missing} missing', {
+				missing: fieldPhrase(state.missing, t, true),
+			})
+		: ''
 }
 
 /**

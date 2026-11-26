@@ -235,9 +235,7 @@
 				:key="list.id"
 				#[`widget-${list.id}`]>
 				<div class="concept-widget-content" tabindex="0">
-					<div
-						v-if="list.publications.length === 0"
-						class="widget-empty">
+					<div v-if="list.publications.length === 0" class="widget-empty">
 						{{ list.emptyText }}
 					</div>
 					<div v-else class="concept-list">
@@ -262,7 +260,9 @@
 									resolveSchemaName(publication)
 								}}</span>
 							</div>
-							<span :class="list.statusClass">{{ list.statusLabel }}</span>
+							<span :class="list.statusClass">{{
+								list.statusLabel
+							}}</span>
 						</div>
 					</div>
 				</div>
@@ -624,10 +624,7 @@ function chartWidgetDefs() {
 		),
 		customWidget('activity', t('opencatalogi', 'Activity')),
 		customWidget('usage', t('opencatalogi', 'Publication views')),
-		customWidget(
-			'popular-searches',
-			t('opencatalogi', 'Popular Search Terms'),
-		),
+		customWidget('popular-searches', t('opencatalogi', 'Popular Search Terms')),
 	]
 }
 
@@ -784,10 +781,12 @@ export default {
 					this.statusCounts?.concept ?? this.conceptPublications.length,
 
 				publishedPublicationCount:
-					this.statusCounts?.published ?? this.publishedPublications.length,
+					this.statusCounts?.published
+					?? this.publishedPublications.length,
 
 				depublishedPublicationCount:
-					this.statusCounts?.depublished ?? this.depublishedPublications.length,
+					this.statusCounts?.depublished
+					?? this.depublishedPublications.length,
 
 				attachmentCount: attachmentCount(this.allPublications),
 				// TODO: Re-add when concept attachments widget is restored. Do NOT remove.

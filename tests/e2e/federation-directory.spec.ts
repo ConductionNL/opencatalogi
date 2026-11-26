@@ -127,9 +127,7 @@ test.describe('Federation directory: last successful sync', () => {
 			hasText: 'example.com',
 		})
 		if ((await row.count()) > 0) {
-			await row
-				.getByRole('button', { name: /^Actions|^Acties/ })
-				.click()
+			await row.getByRole('button', { name: /^Actions|^Acties/ }).click()
 		}
 		await expect(
 			page.getByRole('menuitem', { name: /Sync now|Nu synchroniseren/ }),

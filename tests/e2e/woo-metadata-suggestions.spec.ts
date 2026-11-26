@@ -146,7 +146,9 @@ test.describe('Woo metadata suggestions on the publication page', () => {
 		// The publication card folds all but its first fields under
 		// "Show all N fields"; Summary is among the folded ones.
 		await page
-			.getByRole('button', { name: /Show all \d+ fields|Alle \d+ velden tonen/ })
+			.getByRole('button', {
+				name: /Show all \d+ fields|Alle \d+ velden tonen/,
+			})
 			.first()
 			.click()
 		await expect(page.getByText(proposed).first()).toBeVisible({

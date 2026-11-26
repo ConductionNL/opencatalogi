@@ -43,7 +43,9 @@ describe('countQuery', () => {
 	})
 
 	it('adds one lte filter per field', () => {
-		const params = new URLSearchParams(countQuery({ publicationDate: NOW_ISO, depublicationDate: NOW_ISO }))
+		const params = new URLSearchParams(
+			countQuery({ publicationDate: NOW_ISO, depublicationDate: NOW_ISO }),
+		)
 
 		expect([...params.entries()]).toEqual([
 			['metric', 'count'],
@@ -91,12 +93,12 @@ describe('deriveStatusCounts', () => {
 		expect(deriveStatusCounts(counts)).toBeNull()
 	})
 
-	it.each([
-		[{ total: 3, live: 4, ended: 0 }],
-		[{ total: 5, live: 2, ended: 3 }],
-	])('refuses counts that contradict each other %o', (counts) => {
-		expect(deriveStatusCounts(counts)).toBeNull()
-	})
+	it.each([[{ total: 3, live: 4, ended: 0 }], [{ total: 5, live: 2, ended: 3 }]])(
+		'refuses counts that contradict each other %o',
+		(counts) => {
+			expect(deriveStatusCounts(counts)).toBeNull()
+		},
+	)
 })
 
 describe('fetchPublicationStatusCounts', () => {
@@ -112,9 +114,15 @@ describe('fetchPublicationStatusCounts', () => {
 			fetchFn,
 		})
 
-		expect(counts).toEqual({ total: 10, concept: 3, published: 5, depublished: 2 })
+		expect(counts).toEqual({
+			total: 10,
+			concept: 3,
+			published: 5,
+			depublished: 2,
+		})
 		expect(fetchFn).toHaveBeenCalledTimes(3)
-		const base = '/index.php/apps/openregister/api/objects/aggregations/r%201/s1/value'
+		const base =
+			'/index.php/apps/openregister/api/objects/aggregations/r%201/s1/value'
 		expect(fetchFn.mock.calls.map(([url]) => url)).toEqual([
 			`${base}?${TOTAL}`,
 			`${base}?${LIVE}`,
@@ -125,26 +133,46 @@ describe('fetchPublicationStatusCounts', () => {
 		}
 	})
 
-	it.each([
-		[{ register: '', schema: 's1' }],
-		[{ register: 'r1', schema: '' }],
-	])('makes no request without a register and schema %o', async (ids) => {
-		const fetchFn = vi.fn()
+	it.each([[{ register: '', schema: 's1' }], [{ register: 'r1', schema: '' }]])(
+		'makes no request without a register and schema %o',
+		async (ids) => {
+			const fetchFn = vi.fn()
 
-		expect(await fetchPublicationStatusCounts({ ...ids, now: NOW, fetchFn })).toBeNull()
-		expect(fetchFn).not.toHaveBeenCalled()
-	})
+			expect(
+				await fetchPublicationStatusCounts({ ...ids, now: NOW, fetchFn }),
+			).toBeNull()
+			expect(fetchFn).not.toHaveBeenCalled()
+		},
+	)
 
 	it('gives up when one count is refused', async () => {
-		const fetchFn = fetchAnswering({ [TOTAL]: 10, [LIVE]: { status: 500 }, [ENDED]: 2 })
+		const fetchFn = fetchAnswering({
+			[TOTAL]: 10,
+			[LIVE]: { status: 500 },
+			[ENDED]: 2,
+		})
 
-		expect(await fetchPublicationStatusCounts({ register: 'r1', schema: 's1', now: NOW, fetchFn })).toBeNull()
+		expect(
+			await fetchPublicationStatusCounts({
+				register: 'r1',
+				schema: 's1',
+				now: NOW,
+				fetchFn,
+			}),
+		).toBeNull()
 	})
 
 	it('gives up when a count is not a number', async () => {
 		const fetchFn = fetchAnswering({ [TOTAL]: '10', [LIVE]: 7, [ENDED]: 2 })
 
-		expect(await fetchPublicationStatusCounts({ register: 'r1', schema: 's1', now: NOW, fetchFn })).toBeNull()
+		expect(
+			await fetchPublicationStatusCounts({
+				register: 'r1',
+				schema: 's1',
+				now: NOW,
+				fetchFn,
+			}),
+		).toBeNull()
 	})
 
 	it('gives up when the network fails', async () => {
@@ -152,6 +180,13 @@ describe('fetchPublicationStatusCounts', () => {
 			throw new Error('offline')
 		})
 
-		expect(await fetchPublicationStatusCounts({ register: 'r1', schema: 's1', now: NOW, fetchFn })).toBeNull()
+		expect(
+			await fetchPublicationStatusCounts({
+				register: 'r1',
+				schema: 's1',
+				now: NOW,
+				fetchFn,
+			}),
+		).toBeNull()
 	})
 })

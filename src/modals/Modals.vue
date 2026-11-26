@@ -18,23 +18,49 @@ import { navigationStore } from './../store/store.js'
 // Modals that render only while open load on demand: they carry CodeMirror,
 // the markdown editor and the file pickers, which every page used to parse at
 // boot although most visits never open one.
-const EditAttachmentModal = defineAsyncComponent(() => import('./attachment/EditAttachmentModal.vue'))
-const EditListingModal = defineAsyncComponent(() => import('./directory/EditListingModal.vue'))
-const UploadFilesModal = defineAsyncComponent(() => import('./generic/UploadFiles.vue'))
+const EditAttachmentModal = defineAsyncComponent(
+	() => import('./attachment/EditAttachmentModal.vue'),
+)
+const EditListingModal = defineAsyncComponent(
+	() => import('./directory/EditListingModal.vue'),
+)
+const UploadFilesModal = defineAsyncComponent(
+	() => import('./generic/UploadFiles.vue'),
+)
 const ObjectModal = defineAsyncComponent(() => import('./object/ObjectModal.vue'))
 const ViewObject = defineAsyncComponent(() => import('./object/ViewObject.vue'))
 const MergeObject = defineAsyncComponent(() => import('./object/MergeObject.vue'))
 const UploadObject = defineAsyncComponent(() => import('./object/UploadObject.vue'))
-const DownloadObject = defineAsyncComponent(() => import('./object/DownloadObject.vue'))
-const MigrationObject = defineAsyncComponent(() => import('./object/MigrationObject.vue'))
-const MassDeleteObject = defineAsyncComponent(() => import('./object/MassDeleteObject.vue'))
-const MassPublishObjects = defineAsyncComponent(() => import('./object/MassPublishObjects.vue'))
-const MassDepublishObjects = defineAsyncComponent(() => import('./object/MassDepublishObjects.vue'))
-const MassValidateObjects = defineAsyncComponent(() => import('./object/MassValidateObjects.vue'))
-const MassLockObjects = defineAsyncComponent(() => import('./object/MassLockObjects.vue'))
-const MassUnlockObjects = defineAsyncComponent(() => import('./object/MassUnlockObjects.vue'))
-const MassAttachmentModal = defineAsyncComponent(() => import('../dialogs/attachment/MassAttachmentModal.vue'))
-const AddPublicationThemeModal = defineAsyncComponent(() => import('./theme/AddPublicationThemeModal.vue'))
+const DownloadObject = defineAsyncComponent(
+	() => import('./object/DownloadObject.vue'),
+)
+const MigrationObject = defineAsyncComponent(
+	() => import('./object/MigrationObject.vue'),
+)
+const MassDeleteObject = defineAsyncComponent(
+	() => import('./object/MassDeleteObject.vue'),
+)
+const MassPublishObjects = defineAsyncComponent(
+	() => import('./object/MassPublishObjects.vue'),
+)
+const MassDepublishObjects = defineAsyncComponent(
+	() => import('./object/MassDepublishObjects.vue'),
+)
+const MassValidateObjects = defineAsyncComponent(
+	() => import('./object/MassValidateObjects.vue'),
+)
+const MassLockObjects = defineAsyncComponent(
+	() => import('./object/MassLockObjects.vue'),
+)
+const MassUnlockObjects = defineAsyncComponent(
+	() => import('./object/MassUnlockObjects.vue'),
+)
+const MassAttachmentModal = defineAsyncComponent(
+	() => import('../dialogs/attachment/MassAttachmentModal.vue'),
+)
+const AddPublicationThemeModal = defineAsyncComponent(
+	() => import('./theme/AddPublicationThemeModal.vue'),
+)
 </script>
 
 <template>

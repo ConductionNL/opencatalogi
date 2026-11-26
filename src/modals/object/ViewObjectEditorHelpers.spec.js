@@ -31,10 +31,7 @@ describe('ViewObject registerOptions', () => {
 
 	beforeEach(() => {
 		objectStore.getCollection.mockReturnValue({
-			results: [
-				{ id: 1, registers: ['10', 12] },
-				{ id: 2 },
-			],
+			results: [{ id: 1, registers: ['10', 12] }, { id: 2 }],
 		})
 		objectStore.availableRegisters = [
 			{ id: 10, title: 'Ten' },
@@ -86,7 +83,9 @@ describe('ViewObject removeBordersFromEditor', () => {
 	})
 
 	it('does nothing without an editor element', () => {
-		expect(() => ViewObject.methods.removeBordersFromEditor({ getEl: () => null })).not.toThrow()
+		expect(() =>
+			ViewObject.methods.removeBordersFromEditor({ getEl: () => null }),
+		).not.toThrow()
 	})
 
 	it('warns instead of throwing when the editor fails', () => {
@@ -98,7 +97,10 @@ describe('ViewObject removeBordersFromEditor', () => {
 			},
 		})
 
-		expect(warn).toHaveBeenCalledWith('Could not remove borders from editor:', error)
+		expect(warn).toHaveBeenCalledWith(
+			'Could not remove borders from editor:',
+			error,
+		)
 		warn.mockRestore()
 	})
 })

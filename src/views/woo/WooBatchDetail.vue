@@ -666,9 +666,12 @@ export default {
 					<li
 						v-for="row in embeddedTitles"
 						:key="row.name"
-						:class="{ 'woo-batch__embedded-title--skipped': !row.written }"
+						:class="{
+							'woo-batch__embedded-title--skipped': !row.written,
+						}"
 						data-testid="woo-batch-embedded-title">
-						<strong>{{ row.name }}</strong>: {{ row.label }}
+						<strong>{{ row.name }}</strong
+						>: {{ row.label }}
 					</li>
 				</ul>
 			</section>

@@ -37,7 +37,9 @@ describe('fileSizeLabel', () => {
 
 describe('resolveObjectId', () => {
 	it('prefers @self.id, then id, then uuid, then @self.uuid', () => {
-		expect(resolveObjectId({ '@self': { id: 'a', uuid: 'd' }, id: 'b', uuid: 'c' })).toBe('a')
+		expect(
+			resolveObjectId({ '@self': { id: 'a', uuid: 'd' }, id: 'b', uuid: 'c' }),
+		).toBe('a')
 		expect(resolveObjectId({ id: 'b', uuid: 'c' })).toBe('b')
 		expect(resolveObjectId({ uuid: 'c', '@self': { uuid: 'd' } })).toBe('c')
 		expect(resolveObjectId({ '@self': { uuid: 'd' } })).toBe('d')
@@ -51,8 +53,16 @@ describe('resolveObjectId', () => {
 
 describe('objectDisplayName', () => {
 	it('prefers @self.name, then name, then @self.title, then id', () => {
-		expect(objectDisplayName({ '@self': { name: 'A', title: 'T' }, name: 'B', id: 1 })).toBe('A')
-		expect(objectDisplayName({ name: 'B', '@self': { title: 'T' }, id: 1 })).toBe('B')
+		expect(
+			objectDisplayName({
+				'@self': { name: 'A', title: 'T' },
+				name: 'B',
+				id: 1,
+			}),
+		).toBe('A')
+		expect(
+			objectDisplayName({ name: 'B', '@self': { title: 'T' }, id: 1 }),
+		).toBe('B')
 		expect(objectDisplayName({ '@self': { title: 'T' }, id: 1 })).toBe('T')
 		expect(objectDisplayName({ id: 7 })).toBe(7)
 	})
@@ -63,7 +73,10 @@ describe('objectDisplayName', () => {
 })
 
 describe('listedCatalogSlug', () => {
-	const catalogs = [{ id: 1, slug: 'one' }, { id: '2', slug: 'two' }]
+	const catalogs = [
+		{ id: 1, slug: 'one' },
+		{ id: '2', slug: 'two' },
+	]
 
 	it('finds the catalog by an id given as an object or a bare value, across number and string', () => {
 		expect(listedCatalogSlug({ catalog: { id: '1' } }, catalogs)).toBe('one')
@@ -71,7 +84,9 @@ describe('listedCatalogSlug', () => {
 	})
 
 	it('falls back to the slug the publication carries when no catalog matches', () => {
-		expect(listedCatalogSlug({ catalog: { id: 9, slug: 'own' } }, catalogs)).toBe('own')
+		expect(
+			listedCatalogSlug({ catalog: { id: 9, slug: 'own' } }, catalogs),
+		).toBe('own')
 	})
 
 	it('is undefined when nothing names a slug', () => {
@@ -85,8 +100,14 @@ describe('getTheme', () => {
 	})
 
 	function body(attributes, prefersLight = false) {
-		vi.stubGlobal('document', { body: { hasAttribute: (name) => attributes.includes(name) } })
-		vi.stubGlobal('window', { matchMedia: (query) => ({ matches: query === '(prefers-color-scheme: light)' && prefersLight }) })
+		vi.stubGlobal('document', {
+			body: { hasAttribute: (name) => attributes.includes(name) },
+		})
+		vi.stubGlobal('window', {
+			matchMedia: (query) => ({
+				matches: query === '(prefers-color-scheme: light)' && prefersLight,
+			}),
+		})
 	}
 
 	it('is light when the body forces light', () => {
@@ -113,13 +134,19 @@ describe('createCaseTypeActionHandlers', () => {
 		createCaseTypeActionHandlers({ navigationStore }).openCaseTypeResync({
 			item: { title: 'Entry', formBinding: { caseType: 'ct-1' } },
 		})
-		expect(navigationStore.setDialog).toHaveBeenCalledWith('caseTypeResync', { caseType: 'ct-1', entryTitle: 'Entry' })
+		expect(navigationStore.setDialog).toHaveBeenCalledWith('caseTypeResync', {
+			caseType: 'ct-1',
+			entryTitle: 'Entry',
+		})
 	})
 
 	it('passes empty strings when the item lacks them', () => {
 		const navigationStore = { setDialog: vi.fn() }
 		createCaseTypeActionHandlers({ navigationStore }).openCaseTypeResync({})
-		expect(navigationStore.setDialog).toHaveBeenCalledWith('caseTypeResync', { caseType: '', entryTitle: '' })
+		expect(navigationStore.setDialog).toHaveBeenCalledWith('caseTypeResync', {
+			caseType: '',
+			entryTitle: '',
+		})
 	})
 })
 
@@ -128,31 +155,50 @@ describe('createRetentionActionHandlers', () => {
 		const navigationStore = { setDialog: vi.fn() }
 		const assign = vi.fn()
 		const generateUrl = (url) => '/index.php' + url
-		return { navigationStore, assign, ...createRetentionActionHandlers({ navigationStore, generateUrl, assign }) }
+		return {
+			navigationStore,
+			assign,
+			...createRetentionActionHandlers({
+				navigationStore,
+				generateUrl,
+				assign,
+			}),
+		}
 	}
 
 	it('decides on one row: its id as a string and the row itself', () => {
 		const h = handlers()
 		const item = { id: 5, title: 'P' }
 		h.openRetentionDecision({ actionId: 'archive', item })
-		expect(h.navigationStore.setDialog).toHaveBeenCalledWith('retentionDecision', { decision: 'archive', ids: ['5'], publications: [item] })
+		expect(h.navigationStore.setDialog).toHaveBeenCalledWith(
+			'retentionDecision',
+			{ decision: 'archive', ids: ['5'], publications: [item] },
+		)
 	})
 
 	it('decides on a selection: every id as a string and no rows', () => {
 		const h = handlers()
 		h.openRetentionDecision({ actionId: 'extend', selectedIds: [1, 'b'] })
-		expect(h.navigationStore.setDialog).toHaveBeenCalledWith('retentionDecision', { decision: 'extend', ids: ['1', 'b'], publications: [] })
+		expect(h.navigationStore.setDialog).toHaveBeenCalledWith(
+			'retentionDecision',
+			{ decision: 'extend', ids: ['1', 'b'], publications: [] },
+		)
 	})
 
 	it('decides on nothing when neither is given', () => {
 		const h = handlers()
 		h.openRetentionDecision({ actionId: 'destroy' })
-		expect(h.navigationStore.setDialog).toHaveBeenCalledWith('retentionDecision', { decision: 'destroy', ids: [], publications: [] })
+		expect(h.navigationStore.setDialog).toHaveBeenCalledWith(
+			'retentionDecision',
+			{ decision: 'destroy', ids: [], publications: [] },
+		)
 	})
 
 	it('downloads the retention report from its endpoint', () => {
 		const h = handlers()
 		h.downloadRetentionReport()
-		expect(h.assign).toHaveBeenCalledWith('/index.php/apps/opencatalogi/api/retention/report')
+		expect(h.assign).toHaveBeenCalledWith(
+			'/index.php/apps/opencatalogi/api/retention/report',
+		)
 	})
 })

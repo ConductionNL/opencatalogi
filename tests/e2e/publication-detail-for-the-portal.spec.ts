@@ -65,11 +65,9 @@ async function moveByKeyboard(
 	name: string,
 	direction: 'up' | 'down',
 ): Promise<void> {
-	const button = page
-		.getByTestId('attachment-order')
-		.getByRole('button', {
-			name: new RegExp(`^Move ${name}(\\.txt)? ${direction}$`),
-		})
+	const button = page.getByTestId('attachment-order').getByRole('button', {
+		name: new RegExp(`^Move ${name}(\\.txt)? ${direction}$`),
+	})
 	await button.focus()
 	await page.keyboard.press('Enter')
 	await expect(page.getByTestId('attachment-order-live')).toContainText(name)
@@ -133,7 +131,9 @@ test.describe('Publication detail for the portal', () => {
 		// The detail grid mounts a widget when it scrolls into view, and the
 		// attachments widget sits below the fold: scroll down to it.
 		const order = page.getByTestId('attachment-order')
-		await expect(page.locator('[gs-id]').first()).toBeAttached({ timeout: 30_000 })
+		await expect(page.locator('[gs-id]').first()).toBeAttached({
+			timeout: 30_000,
+		})
 		await page.mouse.move(800, 400)
 		await expect(async () => {
 			await page.mouse.wheel(0, 400)

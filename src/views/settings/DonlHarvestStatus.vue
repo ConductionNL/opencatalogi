@@ -13,11 +13,23 @@
 		<p class="donl-harvest-status__hint" data-testid="donl-harvest-evidence">
 			{{ harvestLabel }}
 		</p>
-		<p v-if="countLabel" class="donl-harvest-status__hint" data-testid="donl-harvest-count">
+		<p
+			v-if="countLabel"
+			class="donl-harvest-status__hint"
+			data-testid="donl-harvest-count">
 			{{ countLabel }}
 		</p>
-		<NcNoteCard v-if="status.lastError" type="warning" data-testid="donl-harvest-error">
-			{{ t('opencatalogi', 'The last check of data.overheid.nl failed: {error}', { error: status.lastError }) }}
+		<NcNoteCard
+			v-if="status.lastError"
+			type="warning"
+			data-testid="donl-harvest-error">
+			{{
+				t(
+					'opencatalogi',
+					'The last check of data.overheid.nl failed: {error}',
+					{ error: status.lastError },
+				)
+			}}
 		</NcNoteCard>
 
 		<NcTextField
@@ -28,12 +40,24 @@
 		<NcTextField
 			v-model="form.source"
 			:label="t('opencatalogi', 'Source catalogue on data.overheid.nl')"
-			:helperText="t('opencatalogi', 'The source_catalog value data.overheid.nl gives the datasets of this feed.')"
+			:helperText="
+				t(
+					'opencatalogi',
+					'The source_catalog value data.overheid.nl gives the datasets of this feed.',
+				)
+			"
 			data-testid="donl-source" />
 		<NcTextField
 			v-model="form.harvesterPattern"
-			:label="t('opencatalogi', 'User agent of the data.overheid.nl harvester')"
-			:helperText="t('opencatalogi', 'A regular expression. A feed request whose user agent matches it counts as a harvest.')"
+			:label="
+				t('opencatalogi', 'User agent of the data.overheid.nl harvester')
+			"
+			:helperText="
+				t(
+					'opencatalogi',
+					'A regular expression. A feed request whose user agent matches it counts as a harvest.',
+				)
+			"
 			data-testid="donl-harvester-pattern" />
 
 		<div class="donl-harvest-status__actions">
@@ -112,10 +136,14 @@ export default {
 		/** @spec openspec/changes/dcat-catalogue-completion/specs/dcat-ap-harvest/spec.md#requirement-the-data-overheid-nl-registration-and-its-harvest-are-tracked-req-dcc-002 */
 		statusLabel() {
 			if (this.status.status === 'registered') {
-				return this.t('opencatalogi', 'Registered on {date}.', { date: this.day(this.status.registeredAt) })
+				return this.t('opencatalogi', 'Registered on {date}.', {
+					date: this.day(this.status.registeredAt),
+				})
 			}
 			if (this.status.status === 'requested') {
-				return this.t('opencatalogi', 'Requested on {date}.', { date: this.day(this.status.requestedAt) })
+				return this.t('opencatalogi', 'Requested on {date}.', {
+					date: this.day(this.status.requestedAt),
+				})
 			}
 			return this.t('opencatalogi', 'Registration not requested yet.')
 		},
@@ -123,10 +151,17 @@ export default {
 		/** @spec openspec/changes/dcat-catalogue-completion/specs/dcat-ap-harvest/spec.md#requirement-the-data-overheid-nl-registration-and-its-harvest-are-tracked-req-dcc-002 */
 		harvestLabel() {
 			if (this.status.harvested !== true) {
-				return this.t('opencatalogi', 'Not harvested yet: no harvester visit and no datasets on data.overheid.nl.')
+				return this.t(
+					'opencatalogi',
+					'Not harvested yet: no harvester visit and no datasets on data.overheid.nl.',
+				)
 			}
 			if (this.status.lastFetchAt) {
-				return this.t('opencatalogi', 'Harvested. Last harvested on {date}.', { date: this.day(this.status.lastFetchAt) })
+				return this.t(
+					'opencatalogi',
+					'Harvested. Last harvested on {date}.',
+					{ date: this.day(this.status.lastFetchAt) },
+				)
 			}
 			return this.t('opencatalogi', 'Harvested.')
 		},
@@ -136,11 +171,18 @@ export default {
 			if (this.status.donlDatasetCount === null) {
 				return ''
 			}
-			return this.t('opencatalogi', '{donl} of {feed} datasets on data.overheid.nl, checked on {date}.', {
-				donl: this.status.donlDatasetCount,
-				feed: this.status.feedDatasetCount === null ? '?' : this.status.feedDatasetCount,
-				date: this.day(this.status.donlCountAt),
-			})
+			return this.t(
+				'opencatalogi',
+				'{donl} of {feed} datasets on data.overheid.nl, checked on {date}.',
+				{
+					donl: this.status.donlDatasetCount,
+					feed:
+						this.status.feedDatasetCount === null
+							? '?'
+							: this.status.feedDatasetCount,
+					date: this.day(this.status.donlCountAt),
+				},
+			)
 		},
 	},
 
@@ -184,7 +226,10 @@ export default {
 				const { data } = await axios.get(generateUrl(URL))
 				this.take(data)
 			} catch {
-				this.error = this.t('opencatalogi', 'The data.overheid.nl registration could not be loaded.')
+				this.error = this.t(
+					'opencatalogi',
+					'The data.overheid.nl registration could not be loaded.',
+				)
 			}
 		},
 
@@ -198,11 +243,19 @@ export default {
 			this.busy = true
 			this.error = ''
 			try {
-				const { data } = await axios.post(generateUrl(URL), { ...this.form, status })
+				const { data } = await axios.post(generateUrl(URL), {
+					...this.form,
+					status,
+				})
 				this.take(data)
 			} catch (error) {
-				const message = error && error.response && error.response.data ? error.response.data.error : ''
-				this.error = message || this.t('opencatalogi', 'That did not work. Try again.')
+				const message =
+					error && error.response && error.response.data
+						? error.response.data.error
+						: ''
+				this.error =
+					message
+					|| this.t('opencatalogi', 'That did not work. Try again.')
 			} finally {
 				this.busy = false
 			}

@@ -366,7 +366,10 @@ import Plus from 'vue-material-design-icons/Plus.vue'
 import AppTab from '../../components/tabs/AppTab.vue'
 import AppTabs from '../../components/tabs/AppTabs.vue'
 import { getTheme } from '../../services/getTheme.js'
-import { clearAnsweredGaps, requiredToPublishFields } from '../../services/requiredToPublish.js'
+import {
+	clearAnsweredGaps,
+	requiredToPublishFields,
+} from '../../services/requiredToPublish.js'
 import { sortOptionsByLabel } from '../../services/sortOptionsByLabel.js'
 
 /**

@@ -28,7 +28,10 @@ jest.mock('@conduction/nextcloud-vue', () => ({
 	CnPropertiesTab: {},
 }))
 jest.mock('@nextcloud/vue', () => ({}))
-jest.mock('@nextcloud/dialogs', () => ({ showError: jest.fn(), showSuccess: jest.fn() }))
+jest.mock('@nextcloud/dialogs', () => ({
+	showError: jest.fn(),
+	showSuccess: jest.fn(),
+}))
 jest.mock('@nextcloud/auth', () => ({ getRequestToken: () => 'tok' }))
 jest.mock('@nextcloud/router', () => ({
 	generateUrl: (path, params = {}) =>
@@ -104,7 +107,11 @@ describe('ViewObject attachment reading (REQ-SOCR-004)', () => {
 				body: {
 					readings: [
 						{ fileId: 11, state: 'typed' },
-						{ fileId: 12, state: 'unavailable', reason: 'OCR is not installed' },
+						{
+							fileId: 12,
+							state: 'unavailable',
+							reason: 'OCR is not installed',
+						},
 					],
 					canReadAgain: true,
 				},
@@ -123,21 +130,32 @@ describe('ViewObject attachment reading (REQ-SOCR-004)', () => {
 	})
 
 	it('names the reason of a failed reading in the tooltip', () => {
-		const ctx = vm({ attachmentReadings: { 14: { fileId: 14, state: 'failed', reason: 'OCR did not complete' } } })
+		const ctx = vm({
+			attachmentReadings: {
+				14: { fileId: 14, state: 'failed', reason: 'OCR did not complete' },
+			},
+		})
 
 		expect(ctx.attachmentText({ id: 14 })).toBe('Failed')
 		expect(ctx.attachmentTextReason({ id: 14 })).toBe('OCR did not complete')
 	})
 
 	it('offers no Read again to a reader without the update right', () => {
-		const ctx = vm({ attachmentReadings: { 12: { fileId: 12, state: 'none' } }, canReadAgain: false })
+		const ctx = vm({
+			attachmentReadings: { 12: { fileId: 12, state: 'none' } },
+			canReadAgain: false,
+		})
 
 		expect(ctx.canReadAttachmentAgain({ id: 12 })).toBe(false)
 	})
 
 	it('reads nothing for a new object', async () => {
 		const calls = fakeFetch({})
-		const ctx = vm({ isNewObject: true, canReadAgain: true, attachmentReadings: { 1: {} } })
+		const ctx = vm({
+			isNewObject: true,
+			canReadAgain: true,
+			attachmentReadings: { 1: {} },
+		})
 
 		await ctx.loadAttachmentReadings()
 
@@ -148,35 +166,75 @@ describe('ViewObject attachment reading (REQ-SOCR-004)', () => {
 
 	it('reloads the readings with the file list', async () => {
 		const { objectStore } = jest.requireMock('../../store/store.js')
-		const calls = fakeFetch({ [READINGS_URL]: { body: { readings: [{ fileId: 11, state: 'ocr' }], canReadAgain: false } } })
+		const calls = fakeFetch({
+			[READINGS_URL]: {
+				body: {
+					readings: [{ fileId: 11, state: 'ocr' }],
+					canReadAgain: false,
+				},
+			},
+		})
 		const ctx = vm()
 
 		await ctx.refreshFiles({ _page: 1, _limit: 20 })
 
-		expect(objectStore.fetchRelatedData).toHaveBeenCalledWith(expect.objectContaining({ id: 'p1', dataType: 'files', params: { _page: 1, _limit: 20 } }))
+		expect(objectStore.fetchRelatedData).toHaveBeenCalledWith(
+			expect.objectContaining({
+				id: 'p1',
+				dataType: 'files',
+				params: { _page: 1, _limit: 20 },
+			}),
+		)
 		expect(calls.map(([url]) => url)).toEqual([READINGS_URL])
 		expect(ctx.attachmentText({ id: 11 })).toBe('Read by OCR')
 	})
 
 	it('queues a new reading and shows "Reading" until the job answers', async () => {
-		const calls = fakeFetch({ [READINGS_URL + '/12/read-again']: { body: { fileId: 12, queued: true } } })
-		const ctx = vm({ attachmentReadings: { 12: { fileId: 12, state: 'failed', reason: 'OCR did not complete' } }, canReadAgain: true })
+		const calls = fakeFetch({
+			[READINGS_URL + '/12/read-again']: {
+				body: { fileId: 12, queued: true },
+			},
+		})
+		const ctx = vm({
+			attachmentReadings: {
+				12: { fileId: 12, state: 'failed', reason: 'OCR did not complete' },
+			},
+			canReadAgain: true,
+		})
 
 		await ctx.readAttachmentAgain({ id: 12 })
 
-		expect(calls[0]).toEqual([READINGS_URL + '/12/read-again', { method: 'POST', headers: { Accept: 'application/json', requesttoken: 'tok' } }])
+		expect(calls[0]).toEqual([
+			READINGS_URL + '/12/read-again',
+			{
+				method: 'POST',
+				headers: { Accept: 'application/json', requesttoken: 'tok' },
+			},
+		])
 		expect(ctx.attachmentText({ id: 12 })).toBe('Reading')
 		expect(ctx.attachmentTextReason({ id: 12 })).toBe('')
-		expect(showSuccess).toHaveBeenCalledWith('The attachment will be read again.')
+		expect(showSuccess).toHaveBeenCalledWith(
+			'The attachment will be read again.',
+		)
 	})
 
 	it('says why a new reading was refused and keeps the state', async () => {
-		fakeFetch({ [READINGS_URL + '/12/read-again']: { status: 403, body: { message: 'You may not change this publication.' } } })
-		const ctx = vm({ attachmentReadings: { 12: { fileId: 12, state: 'none' } }, canReadAgain: true })
+		fakeFetch({
+			[READINGS_URL + '/12/read-again']: {
+				status: 403,
+				body: { message: 'You may not change this publication.' },
+			},
+		})
+		const ctx = vm({
+			attachmentReadings: { 12: { fileId: 12, state: 'none' } },
+			canReadAgain: true,
+		})
 
 		await ctx.readAttachmentAgain({ id: 12 })
 
-		expect(showError).toHaveBeenCalledWith('You may not change this publication.')
+		expect(showError).toHaveBeenCalledWith(
+			'You may not change this publication.',
+		)
 		expect(ctx.attachmentText({ id: 12 })).toBe('No text found')
 	})
 })

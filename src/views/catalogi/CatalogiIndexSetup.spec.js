@@ -8,11 +8,22 @@
 
 import CatalogiIndex from './CatalogiIndex.vue'
 
-jest.mock('@nextcloud/l10n', () => ({ translate: (app, text) => text, t: (app, text) => text }))
+jest.mock('@nextcloud/l10n', () => ({
+	translate: (app, text) => text,
+	t: (app, text) => text,
+}))
 jest.mock('@nextcloud/vue', () => ({}))
-jest.mock('vue', () => ({ ...jest.requireActual('vue'), inject: jest.fn(() => 'sidebar') }))
-jest.mock('../../composables/useIsAdmin.js', () => ({ useIsAdmin: () => ({ isAdmin: 'admin', loaded: 'loaded' }) }))
-jest.mock('../../store/store.js', () => ({ navigationStore: {}, objectStore: { id: 'store' } }))
+jest.mock('vue', () => ({
+	...jest.requireActual('vue'),
+	inject: jest.fn(() => 'sidebar'),
+}))
+jest.mock('../../composables/useIsAdmin.js', () => ({
+	useIsAdmin: () => ({ isAdmin: 'admin', loaded: 'loaded' }),
+}))
+jest.mock('../../store/store.js', () => ({
+	navigationStore: {},
+	objectStore: { id: 'store' },
+}))
 jest.mock('@conduction/nextcloud-vue', () => ({
 	useListView: jest.fn((type, options) => ({
 		schema: 'schema',
@@ -56,6 +67,9 @@ describe('CatalogiIndex setup', () => {
 		const { useListView } = jest.requireMock('@conduction/nextcloud-vue')
 		CatalogiIndex.setup()
 
-		expect(useListView).toHaveBeenLastCalledWith('catalog', { sidebarState: 'sidebar', objectStore: { id: 'store' } })
+		expect(useListView).toHaveBeenLastCalledWith('catalog', {
+			sidebarState: 'sidebar',
+			objectStore: { id: 'store' },
+		})
 	})
 })

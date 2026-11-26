@@ -28,7 +28,9 @@ const handler = DirectorySideBar.watch.checkedPublicationType.handler
  * @return {object} The component state afterwards.
  */
 function run(change, typesLoaded) {
-	objectStore.getCollection.mockReturnValue({ results: new Array(typesLoaded).fill({}) })
+	objectStore.getCollection.mockReturnValue({
+		results: new Array(typesLoaded).fill({}),
+	})
 	const state = {
 		...DirectorySideBar.methods,
 		switchedListing: change.switched ?? false,
@@ -41,14 +43,20 @@ function run(change, typesLoaded) {
 
 describe('DirectorySideBar publication type switches', () => {
 	it('copies a publication type whose switch turned on', () => {
-		const state = run({ from: { a: false, b: false }, to: { a: false, b: true } }, 1)
+		const state = run(
+			{ from: { a: false, b: false }, to: { a: false, b: true } },
+			1,
+		)
 
 		expect(state.copyPublicationType.mock.calls).toEqual([['b']])
 		expect(state.deletePublicationType).not.toHaveBeenCalled()
 	})
 
 	it('deletes a publication type whose switch turned off while types are loaded', () => {
-		const state = run({ from: { a: true, b: true }, to: { a: false, b: true } }, 2)
+		const state = run(
+			{ from: { a: true, b: true }, to: { a: false, b: true } },
+			2,
+		)
 
 		expect(state.deletePublicationType.mock.calls).toEqual([['a']])
 		expect(state.copyPublicationType).not.toHaveBeenCalled()

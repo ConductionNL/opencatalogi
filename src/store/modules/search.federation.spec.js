@@ -16,7 +16,9 @@ const FEDERATION = '/index.php/apps/opencatalogi/api/federation/publications'
  * @return {jest.Mock} The mock
  */
 function answerWith(body, ok = true, status = 200) {
-	const mock = jest.fn(() => Promise.resolve({ ok, status, json: () => Promise.resolve(body) }))
+	const mock = jest.fn(() =>
+		Promise.resolve({ ok, status, json: () => Promise.resolve(body) }),
+	)
 	global.fetch = mock
 	return mock
 }
@@ -122,7 +124,9 @@ describe('Federation search store (search.ts)', () => {
 		await store.discoverFacetableFields({ _limit: 5 })
 
 		const query = queryOf(fetch)
-		expect(String(fetch.mock.calls[0][0]).startsWith(`${FEDERATION}?`)).toBe(true)
+		expect(String(fetch.mock.calls[0][0]).startsWith(`${FEDERATION}?`)).toBe(
+			true,
+		)
 		expect(query.get('_search')).toBe('zoek')
 		expect(query.get('_facetable')).toBe('true')
 		expect(query.get('_aggregate')).toBe('true')
@@ -147,9 +151,13 @@ describe('Federation search store (search.ts)', () => {
 	})
 
 	it('toggles facets and searches for their buckets while any is active', () => {
-		const search = jest.spyOn(store, 'searchPublications').mockResolvedValue(undefined)
+		const search = jest
+			.spyOn(store, 'searchPublications')
+			.mockResolvedValue(undefined)
 		store.toggleActiveFacet('@self.register', 'terms', true)
-		expect(store.getActiveFacets).toEqual({ '@self.register': { type: 'terms', config: {} } })
+		expect(store.getActiveFacets).toEqual({
+			'@self.register': { type: 'terms', config: {} },
+		})
 		expect(store.hasActiveFacets).toBe(true)
 		expect(search).toHaveBeenCalledTimes(1)
 
@@ -165,11 +173,16 @@ describe('Federation search store (search.ts)', () => {
 
 	it('builds the facet query: metadata under @self, object fields by name', () => {
 		store.activeFacets = {
-			'@self.created': { type: 'date_histogram', config: { interval: 'month' } },
+			'@self.created': {
+				type: 'date_histogram',
+				config: { interval: 'month' },
+			},
 			kleur: { type: 'terms', config: {} },
 		}
 		expect(store.buildFacetQuery()).toEqual({
-			'@self': { created: { type: 'date_histogram', config: { interval: 'month' } } },
+			'@self': {
+				created: { type: 'date_histogram', config: { interval: 'month' } },
+			},
 			kleur: { type: 'terms', config: {} },
 		})
 	})
@@ -207,7 +220,13 @@ describe('Federation search store (search.ts)', () => {
 		expect(query.has('_facets[kleur][config]')).toBe(false)
 
 		expect(store.searchResults).toEqual([{ id: 'p' }])
-		expect(store.pagination).toEqual({ page: 2, pages: 4, total: 70, limit: 20, offset: 20 })
+		expect(store.pagination).toEqual({
+			page: 2,
+			pages: 4,
+			total: 70,
+			limit: 20,
+			offset: 20,
+		})
 		expect(store.facets).toEqual({ kleur: {} })
 		expect(store.facetable).toEqual({ object_fields: {} })
 		expect(store.loading).toBe(false)
@@ -222,12 +241,20 @@ describe('Federation search store (search.ts)', () => {
 		expect(query.get('_page')).toBe('1')
 		expect([...query.keys()].some((k) => k.startsWith('_facets'))).toBe(false)
 		expect(store.searchResults).toEqual([])
-		expect(store.pagination).toEqual({ page: 1, pages: 1, total: 0, limit: 20, offset: 0 })
+		expect(store.pagination).toEqual({
+			page: 1,
+			pages: 1,
+			total: 0,
+			limit: 20,
+			offset: 0,
+		})
 	})
 
 	it('adds the register extend when a caller drops the schema extend', () => {
 		store.searchQuery = jest.fn(() => ({ _page: '1' }))
-		expect(store.buildSearchParams({}).getAll('_extend[]')).toEqual(['@self.register'])
+		expect(store.buildSearchParams({}).getAll('_extend[]')).toEqual([
+			'@self.register',
+		])
 	})
 
 	it('records the failure and resets the results when the search fails', async () => {
@@ -258,7 +285,10 @@ describe('Federation search store (search.ts)', () => {
 		let fetch = answerWith({ id: 'p' })
 		await expect(store.getPublication('p')).resolves.toEqual({ id: 'p' })
 		expect(fetch.mock.calls[0][0]).toBe(`${FEDERATION}/p`)
-		expect(fetch.mock.calls[0][1]).toEqual({ method: 'GET', headers: { 'Content-Type': 'application/json' } })
+		expect(fetch.mock.calls[0][1]).toEqual({
+			method: 'GET',
+			headers: { 'Content-Type': 'application/json' },
+		})
 
 		fetch = answerWith({ results: [] })
 		await store.getPublicationUses('p', { _limit: 3 })
@@ -269,7 +299,9 @@ describe('Federation search store (search.ts)', () => {
 
 	it('rethrows failures of the publication and relation fetches', async () => {
 		answerWith({}, false, 404)
-		await expect(store.getPublication('p')).rejects.toThrow('HTTP error! status: 404')
+		await expect(store.getPublication('p')).rejects.toThrow(
+			'HTTP error! status: 404',
+		)
 		await expect(store.getPublicationUses('p')).rejects.toThrow('404')
 		await expect(store.getPublicationUsed('p')).rejects.toThrow('404')
 		expect(console.error).toHaveBeenCalledTimes(3)
@@ -284,9 +316,18 @@ describe('Federation search store (search.ts)', () => {
 		store.selectedPublications = ['x']
 		store.searchResults = [{ id: 'x' }]
 		store.clearSearch()
-		expect(store.$state).toEqual(expect.objectContaining({
-			searchTerm: '', filters: {}, ordering: {}, activeFacets: {}, error: null,
-			selectedPublications: [], searchResults: [], facets: {}, facetable: {},
-		}))
+		expect(store.$state).toEqual(
+			expect.objectContaining({
+				searchTerm: '',
+				filters: {},
+				ordering: {},
+				activeFacets: {},
+				error: null,
+				selectedPublications: [],
+				searchResults: [],
+				facets: {},
+				facetable: {},
+			}),
+		)
 	})
 })

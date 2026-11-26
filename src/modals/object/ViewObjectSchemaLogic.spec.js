@@ -36,7 +36,13 @@ const { objectStore } = jest.requireMock('../../store/store.js')
  * @return {object} The context
  */
 function vm(state = {}) {
-	const ctx = { formData: {}, currentObject: null, isNewObject: false, selectedSchema: null, ...state }
+	const ctx = {
+		formData: {},
+		currentObject: null,
+		isNewObject: false,
+		selectedSchema: null,
+		...state,
+	}
 	for (const [name, fn] of Object.entries(ViewObject.methods)) {
 		if (!(name in ctx)) ctx[name] = fn.bind(ctx)
 	}
@@ -59,8 +65,20 @@ const local = (v) => new Date(v).toLocaleString()
 beforeEach(() => {
 	objectStore.availableRegisters = [{ id: 7, title: 'Reg seven' }, { id: 8 }]
 	objectStore.availableSchemas = [
-		{ id: 1, uuid: 'u-1', slug: 'doc', title: 'Document', properties: { title: { type: 'string' } } },
-		{ id: 2, uuid: 'u-2', slug: 'note', name: 'Note name', properties: { body: { type: 'string' } } },
+		{
+			id: 1,
+			uuid: 'u-1',
+			slug: 'doc',
+			title: 'Document',
+			properties: { title: { type: 'string' } },
+		},
+		{
+			id: 2,
+			uuid: 'u-2',
+			slug: 'note',
+			name: 'Note name',
+			properties: { body: { type: 'string' } },
+		},
 		{ id: 3, slug: 'bare' },
 	]
 })
@@ -91,7 +109,11 @@ describe('ViewObject metadataExtraRows', () => {
 				version: '1.2',
 				register: 7,
 				schema: { name: 'Embedded' },
-				locked: { lockedBy: 'ann', lockedAt: '2026-01-02T03:04:05Z', process: 'review' },
+				locked: {
+					lockedBy: 'ann',
+					lockedAt: '2026-01-02T03:04:05Z',
+					process: 'review',
+				},
 				created: '2026-01-01T00:00:00Z',
 				updated: '2026-01-03T00:00:00Z',
 				published: '2026-01-04T00:00:00Z',
@@ -117,7 +139,10 @@ describe('ViewObject metadataExtraRows', () => {
 		[{ register: { name: 'N' }, schema: 1 }, 'N', 'Document'],
 		[{ register: { other: 1 }, schema: '1' }, { other: 1 }, '1'],
 	])('shows register and schema of %j', (self, register, schema) => {
-		const rows = computed('metadataExtraRows', vm({ currentObject: { '@self': self } }))
+		const rows = computed(
+			'metadataExtraRows',
+			vm({ currentObject: { '@self': self } }),
+		)
 		expect(rows[2]).toEqual(['Register', register])
 		expect(rows[3]).toEqual(['Schema', schema])
 	})
@@ -127,7 +152,10 @@ describe('ViewObject metadataExtraRows', () => {
 		['yes', 'Locked'],
 		[{}, 'Locked by Unknown user at Unknown time'],
 	])('shows lock %j as %s', (locked, label) => {
-		const rows = computed('metadataExtraRows', vm({ currentObject: { '@self': { locked } } }))
+		const rows = computed(
+			'metadataExtraRows',
+			vm({ currentObject: { '@self': { locked } } }),
+		)
 		expect(rows[4]).toEqual(['Locked', label])
 	})
 })
@@ -139,7 +167,10 @@ describe('ViewObject getModalTitle', () => {
 	})
 
 	it.each([
-		[{ '@self': { name: 'Self' }, name: 'n', schema: { title: 'ST' } }, 'Self (ST)'],
+		[
+			{ '@self': { name: 'Self' }, name: 'n', schema: { title: 'ST' } },
+			'Self (ST)',
+		],
 		[{ name: 'n', schema: { name: 'SN' } }, 'n (SN)'],
 		[{ title: 'tt', schema: { id: 4 } }, 'tt (4)'],
 		[{ id: 'i1', schema: {} }, 'i1 (Publication)'],
@@ -157,8 +188,18 @@ describe('ViewObject getModalTitle', () => {
 
 describe('ViewObject resolvedSchema', () => {
 	it('uses the selected schema of a new object', () => {
-		expect(computed('resolvedSchema', vm({ isNewObject: true, selectedSchema: { id: 2 } }))).toBe(objectStore.availableSchemas[1])
-		expect(computed('resolvedSchema', vm({ isNewObject: true, selectedSchema: { id: '2' } }))).toBe(null)
+		expect(
+			computed(
+				'resolvedSchema',
+				vm({ isNewObject: true, selectedSchema: { id: 2 } }),
+			),
+		).toBe(objectStore.availableSchemas[1])
+		expect(
+			computed(
+				'resolvedSchema',
+				vm({ isNewObject: true, selectedSchema: { id: '2' } }),
+			),
+		).toBe(null)
 	})
 
 	it.each([
@@ -180,15 +221,35 @@ describe('ViewObject resolvedSchema', () => {
 
 	it('prefers an embedded schema with properties', () => {
 		const schema = { id: 1, properties: { a: {} } }
-		expect(computed('resolvedSchema', vm({ currentObject: { '@self': { schema } } }))).toBe(schema)
+		expect(
+			computed(
+				'resolvedSchema',
+				vm({ currentObject: { '@self': { schema } } }),
+			),
+		).toBe(schema)
 	})
 })
 
 describe('ViewObject getSchemaProperties', () => {
 	it('uses the selected schema of a new object', () => {
-		expect(vm({ isNewObject: true, selectedSchema: { id: '1' } }).getSchemaProperties()).toEqual({ title: { type: 'string' } })
-		expect(vm({ isNewObject: true, selectedSchema: { id: 3 } }).getSchemaProperties()).toEqual({})
-		expect(vm({ isNewObject: true, selectedSchema: { id: 9 } }).getSchemaProperties()).toEqual({})
+		expect(
+			vm({
+				isNewObject: true,
+				selectedSchema: { id: '1' },
+			}).getSchemaProperties(),
+		).toEqual({ title: { type: 'string' } })
+		expect(
+			vm({
+				isNewObject: true,
+				selectedSchema: { id: 3 },
+			}).getSchemaProperties(),
+		).toEqual({})
+		expect(
+			vm({
+				isNewObject: true,
+				selectedSchema: { id: 9 },
+			}).getSchemaProperties(),
+		).toEqual({})
 	})
 
 	it.each([
@@ -206,7 +267,10 @@ describe('ViewObject getSchemaProperties', () => {
 	})
 
 	it('falls back to the current object for a new object without a selection', () => {
-		const ctx = vm({ isNewObject: true, currentObject: { '@self': { schema: 2 } } })
+		const ctx = vm({
+			isNewObject: true,
+			currentObject: { '@self': { schema: 2 } },
+		})
 		expect(ctx.getSchemaProperties()).toEqual({ body: { type: 'string' } })
 	})
 })
@@ -225,7 +289,14 @@ describe('ViewObject fieldErrors and canDropProperty', () => {
 	it('validates the visible, filled properties', () => {
 		const ctx = vm({
 			resolvedSchema: { properties },
-			formData: { '@self': 'bad', id: 'bad', hidden: 'bad', short: 'bad', count: 'bad', empty: '' },
+			formData: {
+				'@self': 'bad',
+				id: 'bad',
+				hidden: 'bad',
+				short: 'bad',
+				count: 'bad',
+				empty: '',
+			},
 			currentObject: { empty: 'bad' },
 		})
 		expect(computed('fieldErrors', ctx)).toEqual([
@@ -236,11 +307,15 @@ describe('ViewObject fieldErrors and canDropProperty', () => {
 
 	it('validates the persisted value when the form has none', () => {
 		const ctx = vm({
-			resolvedSchema: { properties: { a: { type: 'string' }, b: { type: 'string' } } },
+			resolvedSchema: {
+				properties: { a: { type: 'string' }, b: { type: 'string' } },
+			},
 			formData: {},
 			currentObject: { a: 'bad', b: 'good' },
 		})
-		expect(computed('fieldErrors', ctx)).toEqual([{ key: 'a', label: 'a', error: 'bad string' }])
+		expect(computed('fieldErrors', ctx)).toEqual([
+			{ key: 'a', label: 'a', error: 'bad string' },
+		])
 	})
 
 	it('has no errors without a schema or properties', () => {
@@ -295,7 +370,11 @@ describe('ViewObject payload building', () => {
 	it('cleans the form data keys', () => {
 		expect(vm({ formData: ['a'] }).cleanFormData()).toEqual({})
 		expect(vm({ formData: null }).cleanFormData()).toEqual({})
-		expect(vm({ formData: { ok: 1, 12: 2, _x: 3, $y: 4, '': 5, 'a1': 6 } }).cleanFormData()).toEqual({ ok: 1, a1: 6 })
+		expect(
+			vm({
+				formData: { ok: 1, 12: 2, _x: 3, $y: 4, '': 5, a1: 6 },
+			}).cleanFormData(),
+		).toEqual({ ok: 1, a1: 6 })
 	})
 
 	it('adds schema defaults when rebuilding after an API result', () => {
@@ -313,7 +392,9 @@ describe('ViewObject payload building', () => {
 			untyped: {},
 			constructor: { type: 'constructor' },
 		})
-		expect(ctx.rebuildObjectWithSchemaProperties({ id: 'x', '@self': { b: 2 } })).toEqual({
+		expect(
+			ctx.rebuildObjectWithSchemaProperties({ id: 'x', '@self': { b: 2 } }),
+		).toEqual({
 			keep: 1,
 			id: 'x',
 			'@self': { a: 1, b: 2 },
@@ -332,7 +413,13 @@ describe('ViewObject payload building', () => {
 
 	it('builds the complete object data from the object, the schema and the form', () => {
 		const ctx = vm({
-			currentObject: { id: 'o1', '@self': { id: 'o1' }, kept: 'k', gone: 'g', extra: 'e' },
+			currentObject: {
+				id: 'o1',
+				'@self': { id: 'o1' },
+				kept: 'k',
+				gone: 'g',
+				extra: 'e',
+			},
 			formData: {
 				gone: undefined,
 				arrStr: 'a, b ,,c',
@@ -384,8 +471,22 @@ describe('ViewObject payload building', () => {
 			notInSchema: 'n',
 		})
 		expect(Object.keys(data)).toEqual([
-			'@self', 'kept', 'extra', 'arrStr', 'arrArr', 'arrNull', 'arrFalse', 'arrNum', 'arrZero', 'plain',
-			'missingStr', 'missingConst', 'missingNum', 'missingArr', 'missingOther', 'notInSchema',
+			'@self',
+			'kept',
+			'extra',
+			'arrStr',
+			'arrArr',
+			'arrNull',
+			'arrFalse',
+			'arrNum',
+			'arrZero',
+			'plain',
+			'missingStr',
+			'missingConst',
+			'missingNum',
+			'missingArr',
+			'missingOther',
+			'notInSchema',
 		])
 	})
 

@@ -101,12 +101,17 @@ describe('federation search store state', () => {
 		expect(store.getObjectFieldFacets).toEqual({ theme })
 		expect(store.availableObjectFieldFacets).toEqual({ theme })
 		expect(store.getAllFacetFields).toEqual({ status, theme })
-		expect(store.getFacetable).toEqual({ '@self': { status }, object_fields: { theme } })
+		expect(store.getFacetable).toEqual({
+			'@self': { status },
+			object_fields: { theme },
+		})
 		expect(store.hasFacetResults).toBe(true)
 		expect(store.currentFacets).toEqual({ '@self': { status: { buckets: [] } } })
 		expect(store.getFacets).toEqual({ '@self': { status: { buckets: [] } } })
 		expect(store.hasActiveFacets).toBe(true)
-		expect(store.getActiveFacets).toEqual({ theme: { type: 'terms', config: {} } })
+		expect(store.getActiveFacets).toEqual({
+			theme: { type: 'terms', config: {} },
+		})
 	})
 
 	it('exposes loading and error state', () => {
@@ -133,9 +138,11 @@ describe('federation search store state', () => {
 		vi.spyOn(store, 'discoverFacetableFields').mockImplementation(async () => {
 			calls.push('discover')
 		})
-		const search = vi.spyOn(store, 'searchPublications').mockImplementation(async () => {
-			calls.push('search')
-		})
+		const search = vi
+			.spyOn(store, 'searchPublications')
+			.mockImplementation(async () => {
+				calls.push('search')
+			})
 
 		await store.loadInitialResults()
 

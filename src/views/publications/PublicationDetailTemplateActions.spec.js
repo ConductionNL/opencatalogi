@@ -27,12 +27,17 @@ jest.mock('@conduction/nextcloud-vue', () => ({
 	...jest.requireActual('../../../tests/mocks/conduction-nextcloud-vue.js'),
 	CnPagination: { name: 'CnPagination', template: '<div />' },
 }))
-jest.mock('../../services/usageStats.js', () => ({ fetchPublicationStats: jest.fn(() => new Promise(() => {})) }))
+jest.mock('../../services/usageStats.js', () => ({
+	fetchPublicationStats: jest.fn(() => new Promise(() => {})),
+}))
 jest.mock('../../store/store.js', () => {
 	const state = { active: {}, collections: {} }
 	return {
 		__state: state,
-		catalogStore: { getPublicationAttachments: jest.fn(() => Promise.resolve()), fetchPublications: jest.fn() },
+		catalogStore: {
+			getPublicationAttachments: jest.fn(() => Promise.resolve()),
+			fetchPublications: jest.fn(),
+		},
 		navigationStore: { setModal: jest.fn(), setDialog: jest.fn() },
 		objectStore: {
 			getActiveObject: (type) => state.active[type] ?? null,
@@ -72,13 +77,15 @@ const stubs = {
 	NcActionButton: {
 		name: 'NcActionButton',
 		emits: ['click'],
-		template: '<button class="NcActionButton" @click="$emit(\'click\')"><slot /></button>',
+		template:
+			'<button class="NcActionButton" @click="$emit(\'click\')"><slot /></button>',
 	},
 	NcButton: {
 		name: 'NcButton',
 		inheritAttrs: false,
 		emits: ['click'],
-		template: '<button class="NcButton" :aria-label="$attrs[\'aria-label\']" @click="$emit(\'click\')"><slot /></button>',
+		template:
+			'<button class="NcButton" :aria-label="$attrs[\'aria-label\']" @click="$emit(\'click\')"><slot /></button>',
 	},
 	NcActionLink: slot('NcActionLink', 'a'),
 	NcListItem: slot('NcListItem'),
@@ -89,7 +96,8 @@ const stubs = {
 		inheritAttrs: false,
 		props: ['modelValue'],
 		emits: ['update:modelValue'],
-		template: '<input type="checkbox" class="NcCheckboxRadioSwitch" :aria-label="$attrs[\'aria-label\']" :checked="modelValue" @change="$emit(\'update:modelValue\', !modelValue)" />',
+		template:
+			'<input type="checkbox" class="NcCheckboxRadioSwitch" :aria-label="$attrs[\'aria-label\']" :checked="modelValue" @change="$emit(\'update:modelValue\', !modelValue)" />',
 	},
 	NcCounterBubble: slot('NcCounterBubble'),
 	CnPagination: {
@@ -101,8 +109,20 @@ const stubs = {
 	PublicationStatsPanel: slot('PublicationStatsPanel'),
 }
 
-const DRAFT = { id: 1, title: 'draft.pdf', published: null, labels: ['tag-a'], size: 2048 }
-const FINAL = { id: 2, title: 'final.pdf', published: '2026-01-02', labels: [], size: 10 }
+const DRAFT = {
+	id: 1,
+	title: 'draft.pdf',
+	published: null,
+	labels: ['tag-a'],
+	size: 2048,
+}
+const FINAL = {
+	id: 2,
+	title: 'final.pdf',
+	published: '2026-01-02',
+	labels: [],
+	size: 10,
+}
 
 /**
  * A publication with optional `@self` overrides.
@@ -129,7 +149,10 @@ async function mountPage() {
 	const wrapper = mount(PublicationDetail, {
 		global: {
 			stubs,
-			mocks: { t: (app, text, vars = {}) => text.replace(/\{(\w+)\}/g, (_, k) => vars[k]) },
+			mocks: {
+				t: (app, text, vars = {}) =>
+					text.replace(/\{(\w+)\}/g, (_, k) => vars[k]),
+			},
 			config: { globalProperties: { $route: { params: { id: 'pub-1' } } } },
 		},
 	})
@@ -146,7 +169,9 @@ async function mountPage() {
  * @return {object} The button wrapper.
  */
 function button(wrapper, text) {
-	const found = wrapper.findAll('button').find((candidate) => candidate.text() === text)
+	const found = wrapper
+		.findAll('button')
+		.find((candidate) => candidate.text() === text)
 	if (!found) {
 		throw new Error(`no button "${text}"`)
 	}
@@ -161,13 +186,22 @@ function button(wrapper, text) {
  * @return {object} The row wrapper.
  */
 function row(wrapper, title) {
-	return wrapper.findAll('.checkedItem').find((candidate) => candidate.find(`[data-name="${title}"]`).exists())
+	return wrapper
+		.findAll('.checkedItem')
+		.find((candidate) => candidate.find(`[data-name="${title}"]`).exists())
 }
 
 beforeEach(() => {
 	store.active = { publication: publication({ published: null }) }
-	store.collections = { publicationAttachments: { results: [DRAFT, FINAL] }, theme: { results: [] } }
-	global.fetch = jest.fn(() => Promise.resolve({ json: () => Promise.resolve({ id: 'pub-1', title: 'Annual report' }) }))
+	store.collections = {
+		publicationAttachments: { results: [DRAFT, FINAL] },
+		theme: { results: [] },
+	}
+	global.fetch = jest.fn(() =>
+		Promise.resolve({
+			json: () => Promise.resolve({ id: 'pub-1', title: 'Annual report' }),
+		}),
+	)
 	window.open = jest.fn()
 	jest.spyOn(console, 'error').mockImplementation(() => {})
 })
@@ -183,7 +217,10 @@ describe('PublicationDetail publication menu', () => {
 
 		await button(wrapper, 'Help').trigger('click')
 
-		expect(window.open).toHaveBeenCalledWith('https://opencatalogi.conduction.nl/docs/Users/publicaties/', '_blank')
+		expect(window.open).toHaveBeenCalledWith(
+			'https://opencatalogi.conduction.nl/docs/Users/publicaties/',
+			'_blank',
+		)
 	})
 
 	it('opens the edit modal and the copy, download and delete dialogs', async () => {
@@ -207,16 +244,24 @@ describe('PublicationDetail publication menu', () => {
 		const wrapper = await mountPage()
 		const menu = wrapper.find('.NcActions')
 
-		expect(menu.findAll('button').map((b) => b.text())).not.toContain('Depublish')
+		expect(menu.findAll('button').map((b) => b.text())).not.toContain(
+			'Depublish',
+		)
 		await button(menu, 'Publish').trigger('click')
 		await flushPromises()
 
-		expect(global.fetch).toHaveBeenCalledWith('/index.php/apps/openregister/api/objects/r1/s1/pub-1/publish', {
-			method: 'POST',
-			headers: { requesttoken: 'token-1' },
-		})
+		expect(global.fetch).toHaveBeenCalledWith(
+			'/index.php/apps/openregister/api/objects/r1/s1/pub-1/publish',
+			{
+				method: 'POST',
+				headers: { requesttoken: 'token-1' },
+			},
+		)
 		expect(catalogStore.fetchPublications).toHaveBeenCalled()
-		expect(objectStore.setActiveObject).toHaveBeenCalledWith('publication', { id: 'pub-1', title: 'Annual report' })
+		expect(objectStore.setActiveObject).toHaveBeenCalledWith('publication', {
+			id: 'pub-1',
+			title: 'Annual report',
+		})
 	})
 
 	it('offers depublish, not publish, on a published publication', async () => {
@@ -227,7 +272,9 @@ describe('PublicationDetail publication menu', () => {
 		expect(menu.findAll('button').map((b) => b.text())).not.toContain('Publish')
 		await button(menu, 'Depublish').trigger('click')
 
-		expect(global.fetch.mock.calls[0][0]).toBe('/index.php/apps/openregister/api/objects/r1/s1/pub-1/depublish')
+		expect(global.fetch.mock.calls[0][0]).toBe(
+			'/index.php/apps/openregister/api/objects/r1/s1/pub-1/depublish',
+		)
 	})
 })
 
@@ -242,7 +289,8 @@ describe('PublicationDetail attachment toolbar', () => {
 
 	it('selects and deselects an attachment by its checkbox', async () => {
 		const wrapper = await mountPage()
-		const checkbox = () => row(wrapper, 'draft.pdf').find('input.NcCheckboxRadioSwitch')
+		const checkbox = () =>
+			row(wrapper, 'draft.pdf').find('input.NcCheckboxRadioSwitch')
 
 		await checkbox().trigger('change')
 		expect(wrapper.vm.selectedAttachments).toEqual([1])
@@ -268,7 +316,11 @@ describe('PublicationDetail attachment actions', () => {
 	it('publishes a draft attachment and depublishes a published one', async () => {
 		const wrapper = await mountPage()
 
-		expect(row(wrapper, 'draft.pdf').findAll('button').map((b) => b.text())).not.toContain('Depublish')
+		expect(
+			row(wrapper, 'draft.pdf')
+				.findAll('button')
+				.map((b) => b.text()),
+		).not.toContain('Depublish')
 		await button(row(wrapper, 'draft.pdf'), 'Publish').trigger('click')
 		await button(row(wrapper, 'final.pdf'), 'Depublish').trigger('click')
 		await flushPromises()
@@ -286,7 +338,10 @@ describe('PublicationDetail attachment actions', () => {
 
 		await button(row(wrapper, 'final.pdf'), 'Delete').trigger('click')
 
-		expect(objectStore.setActiveObject).toHaveBeenCalledWith('publicationAttachment', FINAL)
+		expect(objectStore.setActiveObject).toHaveBeenCalledWith(
+			'publicationAttachment',
+			FINAL,
+		)
 		expect(navigationStore.setDialog).toHaveBeenCalledWith('deleteAttachment')
 	})
 
@@ -308,17 +363,27 @@ describe('PublicationDetail attachment actions', () => {
 		const wrapper = await mountPage()
 
 		await button(row(wrapper, 'draft.pdf'), 'Edit tags').trigger('click')
-		row(wrapper, 'draft.pdf').findComponent({ name: 'NcSelect' }).vm.$emit('option:created', 'tag-b')
+		row(wrapper, 'draft.pdf')
+			.findComponent({ name: 'NcSelect' })
+			.vm.$emit('option:created', 'tag-b')
 		await flushPromises()
 		expect(wrapper.vm.labelOptionsEdit.options).toContain('tag-b')
-		await row(wrapper, 'draft.pdf').find('button[aria-label="Save tags for draft.pdf"]').trigger('click')
+		await row(wrapper, 'draft.pdf')
+			.find('button[aria-label="Save tags for draft.pdf"]')
+			.trigger('click')
 		await flushPromises()
 
-		expect(global.fetch).toHaveBeenCalledWith('/index.php/apps/openregister/api/objects/r1/s1/pub-1/files/1', {
-			method: 'PUT',
-			body: JSON.stringify({ tags: ['tag-a', 'tag-b'] }),
-			headers: { 'Content-Type': 'application/json', requesttoken: 'token-1' },
-		})
+		expect(global.fetch).toHaveBeenCalledWith(
+			'/index.php/apps/openregister/api/objects/r1/s1/pub-1/files/1',
+			{
+				method: 'PUT',
+				body: JSON.stringify({ tags: ['tag-a', 'tag-b'] }),
+				headers: {
+					'Content-Type': 'application/json',
+					requesttoken: 'token-1',
+				},
+			},
+		)
 		expect(wrapper.vm.editingTags).toBeNull()
 		expect(wrapper.vm.saveTagsLoading).toEqual([])
 	})

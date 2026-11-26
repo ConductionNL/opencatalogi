@@ -177,12 +177,20 @@ function closeDialog() {
 		<template #failure>
 			{{
 				isMultiple
-					? t('opencatalogi', 'Something went wrong while copying {type}s', {
-							type: dialogTitle.toLowerCase(),
-						})
-					: t('opencatalogi', 'Something went wrong while copying {type}', {
-							type: dialogTitle.toLowerCase(),
-						})
+					? t(
+							'opencatalogi',
+							'Something went wrong while copying {type}s',
+							{
+								type: dialogTitle.toLowerCase(),
+							},
+						)
+					: t(
+							'opencatalogi',
+							'Something went wrong while copying {type}',
+							{
+								type: dialogTitle.toLowerCase(),
+							},
+						)
 			}}
 		</template>
 		<template #loading>

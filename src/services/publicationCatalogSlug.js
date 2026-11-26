@@ -25,8 +25,6 @@ function idText(value) {
  */
 export function listedCatalogSlug(publication, catalogs) {
 	const catalogId = publication?.catalog?.id || publication?.catalog
-	const matchedCatalog = catalogs.find(
-		(c) => idText(c?.id) === idText(catalogId),
-	)
+	const matchedCatalog = catalogs.find((c) => idText(c?.id) === idText(catalogId))
 	return matchedCatalog?.slug || publication?.catalog?.slug
 }

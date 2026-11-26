@@ -96,7 +96,12 @@ test.describe('Publication withdrawal aftercare', () => {
 			// withdrawal's own second still reads; the tombstone follows after it.
 			await expect
 				.poll(
-					async () => (await anonymous.get(`${API_BASE}/${encodeURIComponent(catalog.slug)}/${hidden.id}`)).status(),
+					async () =>
+						(
+							await anonymous.get(
+								`${API_BASE}/${encodeURIComponent(catalog.slug)}/${hidden.id}`,
+							)
+						).status(),
 					{ timeout: 5000 },
 				)
 				.toBe(410)
@@ -163,8 +168,12 @@ test.describe('Publication withdrawal aftercare', () => {
 		await expect(note).toContainText('Frozen on')
 		await expect(note).toContainText('AVG-melding 14')
 
-		await expect(page.getByRole('button', { name: 'Edit', exact: true })).toHaveCount(0)
+		await expect(
+			page.getByRole('button', { name: 'Edit', exact: true }),
+		).toHaveCount(0)
 		await expect(page.getByTestId('publication-attachments-add')).toHaveCount(0)
-		await expect(page.getByTestId('publication-republish-document')).toHaveCount(0)
+		await expect(page.getByTestId('publication-republish-document')).toHaveCount(
+			0,
+		)
 	})
 })

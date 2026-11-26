@@ -24,7 +24,9 @@ test.describe('Search endpoint', () => {
 
 	test.afterAll(async ({ request }) => {
 		if (publicationId !== '') {
-			await request.delete(`${OBJECTS}/${publicationId}`).catch(() => undefined)
+			await request
+				.delete(`${OBJECTS}/${publicationId}`)
+				.catch(() => undefined)
 		}
 	})
 
@@ -35,22 +37,42 @@ test.describe('Search endpoint', () => {
 				title: `E2E ${WORD}`,
 				summary: 'A public publication for the search check.',
 				status: 'published',
-				publicationDate: new Date(Date.now() - 24 * 3600 * 1000).toISOString(),
+				publicationDate: new Date(
+					Date.now() - 24 * 3600 * 1000,
+				).toISOString(),
 			},
 		})
 		expect(created.ok(), await created.text()).toBe(true)
 		const body = await created.json()
 		publicationId = String(body?.id ?? body?.['@self']?.id ?? body?.uuid ?? '')
 
-		await expect.poll(async () => {
-			const res = await request.get(SEARCH, { params: { _search: WORD } })
-			if (res.status() !== 200) {
-				return `status ${res.status()}`
-			}
-			const answer = await res.json()
-			const results = (answer?.results ?? []) as Array<Record<string, any>>
-			return results.some((row) => String(row.id ?? row['@self']?.id ?? '') === publicationId) ? 'found' : `results ${results.length}`
-		}, { timeout: 30_000, message: 'the search answers 200 and finds the publication' }).toBe('found')
+		await expect
+			.poll(
+				async () => {
+					const res = await request.get(SEARCH, {
+						params: { _search: WORD },
+					})
+					if (res.status() !== 200) {
+						return `status ${res.status()}`
+					}
+					const answer = await res.json()
+					const results = (answer?.results ?? []) as Array<
+						Record<string, any>
+					>
+					return results.some(
+						(row) =>
+							String(row.id ?? row['@self']?.id ?? '')
+							=== publicationId,
+					)
+						? 'found'
+						: `results ${results.length}`
+				},
+				{
+					timeout: 30_000,
+					message: 'the search answers 200 and finds the publication',
+				},
+			)
+			.toBe('found')
 
 		const all = await request.get(SEARCH)
 		expect(all.status()).toBe(200)

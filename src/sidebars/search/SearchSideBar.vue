@@ -504,7 +504,10 @@ watch(
 								getFieldDisplayName(
 									fieldName
 										.replace('@self.', '')
-										.replace('@self', t('opencatalogi', 'Metadata')),
+										.replace(
+											'@self',
+											t('opencatalogi', 'Metadata'),
+										),
 								)
 							}}</label>
 							<NcSelect

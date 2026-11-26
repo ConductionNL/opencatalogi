@@ -8,7 +8,10 @@
 
 import CatalogDetailPage from './CatalogDetailPage.vue'
 
-jest.mock('@nextcloud/l10n', () => ({ translate: (app, text) => text, t: (app, text) => text }))
+jest.mock('@nextcloud/l10n', () => ({
+	translate: (app, text) => text,
+	t: (app, text) => text,
+}))
 jest.mock('@nextcloud/vue', () => ({}))
 jest.mock('../../composables/useIsAdmin.js', () => ({ useIsAdmin: () => ({}) }))
 jest.mock('../../store/store.js', () => ({ navigationStore: {}, objectStore: {} }))
@@ -30,7 +33,14 @@ describe('CatalogDetailPage configItems', () => {
 	})
 
 	it('counts registers and schemas and answers the two features', () => {
-		expect(computed('configItems', { registers: [1, 2], schemas: [3], hasWooSitemap: true, hasOoapi: false })).toEqual([
+		expect(
+			computed('configItems', {
+				registers: [1, 2],
+				schemas: [3],
+				hasWooSitemap: true,
+				hasOoapi: false,
+			}),
+		).toEqual([
 			{ label: 'Registers', value: 2 },
 			{ label: 'Schemas', value: 1 },
 			{ label: 'WOO Sitemap', value: 'Yes' },

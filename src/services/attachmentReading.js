@@ -61,14 +61,20 @@ export function readingReason(reading) {
  * @return {Promise<{readings: Record<string, object>, canReadAgain: boolean}>} The states
  * @spec openspec/changes/scanned-attachments-become-searchable/specs/search/spec.md#requirement-the-file-list-shows-whether-search-can-read-each-attachment-req-socr-004
  */
-export async function fetchAttachmentReadings(publicationId, fetchFn = (...args) => fetch(...args)) {
+export async function fetchAttachmentReadings(
+	publicationId,
+	fetchFn = (...args) => fetch(...args),
+) {
 	const empty = { readings: {}, canReadAgain: false }
 	if (!publicationId) {
 		return empty
 	}
 	try {
 		const response = await fetchFn(
-			generateUrl('/apps/opencatalogi/api/publications/{id}/attachment-readings', { id: publicationId }),
+			generateUrl(
+				'/apps/opencatalogi/api/publications/{id}/attachment-readings',
+				{ id: publicationId },
+			),
 			{ headers: { Accept: 'application/json' } },
 		)
 		if (!response.ok) {
@@ -76,7 +82,9 @@ export async function fetchAttachmentReadings(publicationId, fetchFn = (...args)
 		}
 		const answer = await response.json()
 		const readings = {}
-		for (const reading of Array.isArray(answer?.readings) ? answer.readings : []) {
+		for (const reading of Array.isArray(answer?.readings)
+			? answer.readings
+			: []) {
 			if (reading && reading.fileId !== undefined) {
 				readings[String(reading.fileId)] = reading
 			}
@@ -97,21 +105,41 @@ export async function fetchAttachmentReadings(publicationId, fetchFn = (...args)
  * @return {Promise<{ok: boolean, message: string}>} Whether it was queued, and the server's message when not
  * @spec openspec/changes/scanned-attachments-become-searchable/specs/search/spec.md#requirement-the-file-list-shows-whether-search-can-read-each-attachment-req-socr-004
  */
-export async function requestReadAgain(publicationId, fileId, requestToken, fetchFn = (...args) => fetch(...args)) {
-	const failed = t('opencatalogi', 'The attachment could not be queued for reading.')
+export async function requestReadAgain(
+	publicationId,
+	fileId,
+	requestToken,
+	fetchFn = (...args) => fetch(...args),
+) {
+	const failed = t(
+		'opencatalogi',
+		'The attachment could not be queued for reading.',
+	)
 	try {
 		const response = await fetchFn(
-			generateUrl('/apps/opencatalogi/api/publications/{id}/attachment-readings/{fileId}/read-again', {
-				id: publicationId,
-				fileId,
-			}),
-			{ method: 'POST', headers: { Accept: 'application/json', requesttoken: requestToken } },
+			generateUrl(
+				'/apps/opencatalogi/api/publications/{id}/attachment-readings/{fileId}/read-again',
+				{
+					id: publicationId,
+					fileId,
+				},
+			),
+			{
+				method: 'POST',
+				headers: { Accept: 'application/json', requesttoken: requestToken },
+			},
 		)
 		if (response.ok) {
 			return { ok: true, message: '' }
 		}
 		const answer = await response.json().catch(() => ({}))
-		return { ok: false, message: typeof answer?.message === 'string' && answer.message !== '' ? answer.message : failed }
+		return {
+			ok: false,
+			message:
+				typeof answer?.message === 'string' && answer.message !== ''
+					? answer.message
+					: failed,
+		}
 	} catch {
 		return { ok: false, message: failed }
 	}

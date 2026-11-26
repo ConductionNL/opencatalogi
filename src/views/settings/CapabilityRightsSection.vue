@@ -8,9 +8,14 @@
 			{{ error }}
 		</NcNoteCard>
 		<NcLoadingIcon v-if="loading" :size="32" />
-		<table v-else-if="rows.length > 0" class="capability-rights__table" data-testid="capability-rights">
+		<table
+			v-else-if="rows.length > 0"
+			class="capability-rights__table"
+			data-testid="capability-rights">
 			<caption class="hidden-visually">
-				{{ t('opencatalogi', 'Rights and the groups granted each') }}
+				{{
+					t('opencatalogi', 'Rights and the groups granted each')
+				}}
 			</caption>
 			<thead>
 				<tr>
@@ -25,7 +30,9 @@
 			<tbody>
 				<tr v-for="row in rows" :key="row.verb" :data-verb="row.verb">
 					<th scope="row" class="capability-rights__right">
-						<label :for="`capability-right-${row.verb}`">{{ row.label }}</label>
+						<label :for="`capability-right-${row.verb}`">{{
+							row.label
+						}}</label>
 					</th>
 					<td>
 						<NcSelect
@@ -52,7 +59,12 @@
 import axios from '@nextcloud/axios'
 import { generateOcsUrl, generateUrl } from '@nextcloud/router'
 import { NcLoadingIcon, NcNoteCard, NcSelect } from '@nextcloud/vue'
-import { grantPayload, groupOptions, rightsRefusal, rightsRows } from './capabilityRights.js'
+import {
+	grantPayload,
+	groupOptions,
+	rightsRefusal,
+	rightsRows,
+} from './capabilityRights.js'
 
 /**
  * The rights table (REQ-WAB-004): the eight Woo rights and the groups
@@ -93,8 +105,14 @@ export default {
 			this.error = ''
 			try {
 				const [groups, rights] = await Promise.all([
-					axios.get(generateOcsUrl('cloud/groups/details'), { params: { limit: 500 } }),
-					axios.get(generateUrl('/apps/opencatalogi/api/settings/capability-rights')),
+					axios.get(generateOcsUrl('cloud/groups/details'), {
+						params: { limit: 500 },
+					}),
+					axios.get(
+						generateUrl(
+							'/apps/opencatalogi/api/settings/capability-rights',
+						),
+					),
 				])
 				this.options = groupOptions(groups.data)
 				this.rows = rightsRows(rights.data, this.options, this.t)
@@ -120,7 +138,9 @@ export default {
 			this.error = ''
 			try {
 				const { data } = await axios.put(
-					generateUrl(`/apps/opencatalogi/api/settings/capability-rights/${row.verb}`),
+					generateUrl(
+						`/apps/opencatalogi/api/settings/capability-rights/${row.verb}`,
+					),
 					grantPayload(row.selected),
 				)
 				this.rows = rightsRows(data, this.options, this.t)

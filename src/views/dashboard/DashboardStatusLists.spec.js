@@ -12,8 +12,13 @@ jest.mock('@conduction/nextcloud-vue', () => ({
 	...jest.requireActual('@conduction/nextcloud-vue'),
 	registerIcons: () => {},
 }))
-jest.mock('@nextcloud/initial-state', () => ({ loadState: (app, key, fallback) => fallback }))
-jest.mock('../../services/usageStats.js', () => ({ countingStartNote: () => null, fetchInstanceSeries: async () => [] }))
+jest.mock('@nextcloud/initial-state', () => ({
+	loadState: (app, key, fallback) => fallback,
+}))
+jest.mock('../../services/usageStats.js', () => ({
+	countingStartNote: () => null,
+	fetchInstanceSeries: async () => [],
+}))
 jest.mock('../../store/store.js', () => ({ navigationStore: {}, objectStore: {} }))
 
 // Nextcloud provides `t` globally; here it returns the source text.
@@ -21,11 +26,33 @@ global.t = (app, text) => text
 
 describe('Dashboard statusPublicationLists', () => {
 	it('lists the concept, published and depublished publications with their badges', () => {
-		const ctx = { conceptPublications: ['c'], publishedPublications: ['p'], depublishedPublications: ['d'] }
+		const ctx = {
+			conceptPublications: ['c'],
+			publishedPublications: ['p'],
+			depublishedPublications: ['d'],
+		}
 		expect(Dashboard.computed.statusPublicationLists.call(ctx)).toEqual([
-			{ id: 'concept-publications', publications: ['c'], emptyText: 'No concept publications', statusClass: 'concept-item-status', statusLabel: 'Concept' },
-			{ id: 'published-publications', publications: ['p'], emptyText: 'No published publications', statusClass: 'published-item-status', statusLabel: 'Published' },
-			{ id: 'depublished-publications', publications: ['d'], emptyText: 'No depublished publications', statusClass: 'depublished-item-status', statusLabel: 'Depublished' },
+			{
+				id: 'concept-publications',
+				publications: ['c'],
+				emptyText: 'No concept publications',
+				statusClass: 'concept-item-status',
+				statusLabel: 'Concept',
+			},
+			{
+				id: 'published-publications',
+				publications: ['p'],
+				emptyText: 'No published publications',
+				statusClass: 'published-item-status',
+				statusLabel: 'Published',
+			},
+			{
+				id: 'depublished-publications',
+				publications: ['d'],
+				emptyText: 'No depublished publications',
+				statusClass: 'depublished-item-status',
+				statusLabel: 'Depublished',
+			},
 		])
 	})
 })

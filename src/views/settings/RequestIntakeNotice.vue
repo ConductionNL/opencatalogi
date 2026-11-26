@@ -7,7 +7,14 @@
 		v-if="!dossiqInstalled"
 		type="info"
 		data-testid="woo-requests-dossiq-missing">
-		<p>{{ t('opencatalogi', 'Woo requests are handled by dossiq, which is not installed.') }}</p>
+		<p>
+			{{
+				t(
+					'opencatalogi',
+					'Woo requests are handled by dossiq, which is not installed.',
+				)
+			}}
+		</p>
 		<a :href="appStoreUrl" data-testid="woo-requests-dossiq-install">
 			{{ t('opencatalogi', 'Install dossiq from the app store') }}
 		</a>

@@ -16,10 +16,17 @@ jest.mock('@conduction/nextcloud-vue', () => ({
 	registerIcons: () => {},
 }))
 jest.mock('@nextcloud/initial-state', () => ({
-	loadState: (app, key, fallback) => ({ publication_register: 'reg-1', publication_schema: 'sch-1' })[key] ?? fallback,
+	loadState: (app, key, fallback) =>
+		({ publication_register: 'reg-1', publication_schema: 'sch-1' })[key]
+		?? fallback,
 }))
-jest.mock('../../services/publicationStatusCounts.js', () => ({ fetchPublicationStatusCounts: jest.fn() }))
-jest.mock('../../services/usageStats.js', () => ({ countingStartNote: () => null, fetchInstanceSeries: async () => [] }))
+jest.mock('../../services/publicationStatusCounts.js', () => ({
+	fetchPublicationStatusCounts: jest.fn(),
+}))
+jest.mock('../../services/usageStats.js', () => ({
+	countingStartNote: () => null,
+	fetchInstanceSeries: async () => [],
+}))
 jest.mock('../../store/store.js', () => ({ navigationStore: {}, objectStore: {} }))
 
 // Nextcloud provides `t` globally; here it returns the source text.
@@ -53,7 +60,17 @@ afterEach(() => console.warn.mockRestore())
 
 describe('Dashboard publication KPIs', () => {
 	it('reads every count from the aggregation totals', () => {
-		expect(kpis({ publicationTotal: 1500, statusCounts: { total: 1500, concept: 300, published: 1000, depublished: 200 } })).toEqual({
+		expect(
+			kpis({
+				publicationTotal: 1500,
+				statusCounts: {
+					total: 1500,
+					concept: 300,
+					published: 1000,
+					depublished: 200,
+				},
+			}),
+		).toEqual({
 			attachmentCount: 0,
 			catalogCount: 0,
 			publicationCount: 1500,
@@ -64,7 +81,10 @@ describe('Dashboard publication KPIs', () => {
 	})
 
 	it('keeps a zero aggregation count instead of the list count', () => {
-		const result = kpis({ publicationTotal: 2, statusCounts: { total: 2, concept: 0, published: 2, depublished: 0 } })
+		const result = kpis({
+			publicationTotal: 2,
+			statusCounts: { total: 2, concept: 0, published: 2, depublished: 0 },
+		})
 
 		expect(result.conceptPublicationCount).toBe(0)
 		expect(result.depublishedPublicationCount).toBe(0)
@@ -102,6 +122,8 @@ describe('Dashboard publication KPIs', () => {
 		await Dashboard.methods.fetchPublicationAggregations.call(state)
 
 		expect(state).toEqual({ statusCounts: null, publicationTotal: 4 })
-		expect(console.warn).toHaveBeenCalledWith('Failed to load publication count aggregations')
+		expect(console.warn).toHaveBeenCalledWith(
+			'Failed to load publication count aggregations',
+		)
 	})
 })

@@ -24,7 +24,11 @@ jest.mock('../../composables/UseFileSelection.js', () => ({
 }))
 
 jest.mock('../../eventBus.js', () => ({
-	EventBus: { $emit: (...args) => mockEvents.push(args), $on: () => {}, $off: () => {} },
+	EventBus: {
+		$emit: (...args) => mockEvents.push(args),
+		$on: () => {},
+		$off: () => {},
+	},
 }))
 
 jest.mock('../../store/store.js', () => ({
@@ -35,7 +39,7 @@ jest.mock('../../store/store.js', () => ({
 		getCollection(name) {
 			return this.collections[name]
 		},
-		setCollection: jest.fn(function(name, value) {
+		setCollection: jest.fn(function (name, value) {
 			this.collections[name] = value
 		}),
 		getActiveObject: () => ({ id: 'p1' }),
@@ -43,7 +47,9 @@ jest.mock('../../store/store.js', () => ({
 	},
 }))
 
-const { catalogStore, navigationStore, objectStore } = jest.requireMock('../../store/store.js')
+const { catalogStore, navigationStore, objectStore } = jest.requireMock(
+	'../../store/store.js',
+)
 
 /**
  * A plain `this` with the given state and every method of the component.
@@ -93,21 +99,40 @@ describe('UploadFiles getAllTags', () => {
 		global.fetch = jest.fn(async () => ({ json: async () => ['b', 'a'] }))
 		const ctx = vm({ initialTags: ['a'] })
 		await ctx.getAllTags()
-		expect(global.fetch).toHaveBeenCalledWith('/index.php/apps/openregister/api/tags', { method: 'get' })
-		expect(ctx.labelOptions.options).toEqual(['No label', 'a', 'att', 'b', 'stored'])
+		expect(global.fetch).toHaveBeenCalledWith(
+			'/index.php/apps/openregister/api/tags',
+			{ method: 'get' },
+		)
+		expect(ctx.labelOptions.options).toEqual([
+			'No label',
+			'a',
+			'att',
+			'b',
+			'stored',
+		])
 		expect(ctx.labelOptionsEdit.options).toEqual(['a', 'att', 'b', 'stored'])
 		expect(ctx.initialTags).toEqual(['a'])
 		expect(ctx.latestTags).toEqual(['a', 'att', 'b', 'stored'])
 		expect(ctx.newTags).toEqual(['att', 'b', 'stored'])
 		expect(objectStore.collections.tags).toEqual(['a', 'att', 'b', 'stored'])
-		expect(mockEvents).toEqual([['upload-files:tags-fetched', { tags: ['a', 'att', 'b', 'stored'], newTags: ['att', 'b', 'stored'] }]])
+		expect(mockEvents).toEqual([
+			[
+				'upload-files:tags-fetched',
+				{
+					tags: ['a', 'att', 'b', 'stored'],
+					newTags: ['att', 'b', 'stored'],
+				},
+			],
+		])
 		expect(ctx.tagsLoading).toBe(false)
 	})
 
 	it('takes the first fetch as the initial tags and survives an unreadable answer', async () => {
-		global.fetch = jest.fn(async () => ({ json: async () => {
-			throw new Error('bad')
-		} }))
+		global.fetch = jest.fn(async () => ({
+			json: async () => {
+				throw new Error('bad')
+			},
+		}))
 		const ctx = vm()
 		await ctx.getAllTags()
 		expect(ctx.initialTags).toEqual([])
@@ -132,7 +157,10 @@ describe('UploadFiles getAllTags', () => {
 			throw new Error('offline')
 		})
 		await ctx.getAllTags()
-		expect(console.error).toHaveBeenCalledWith('Failed to fetch tags', expect.any(Error))
+		expect(console.error).toHaveBeenCalledWith(
+			'Failed to fetch tags',
+			expect.any(Error),
+		)
 		expect(ctx.tagsLoading).toBe(false)
 	})
 })
@@ -149,7 +177,9 @@ describe('UploadFiles close events', () => {
 			['upload-files:tags-updated', { tags: ['a'], newTags: ['a'] }],
 		])
 		expect(navigationStore.setDialog).toHaveBeenCalledWith(null)
-		expect(objectStore.setActiveObject).toHaveBeenCalledWith('publication', { id: 'p1' })
+		expect(objectStore.setActiveObject).toHaveBeenCalledWith('publication', {
+			id: 'p1',
+		})
 		expect(catalogStore.fetchPublications).toHaveBeenCalled()
 		expect(ctx.resetDialogState).toHaveBeenCalled()
 		expect(ctx.__uploadFilesClosingInternally).toBe(true)
@@ -160,7 +190,9 @@ describe('UploadFiles close events', () => {
 	it('closeDialog without tags sends only the closed event', () => {
 		const ctx = vm({ latestTags: [], newTags: undefined })
 		ctx.closeDialog()
-		expect(mockEvents).toEqual([['upload-files:closed', { tags: [], newTags: undefined }]])
+		expect(mockEvents).toEqual([
+			['upload-files:closed', { tags: [], newTags: undefined }],
+		])
 	})
 
 	it('onExternalClose skips an internal close and otherwise sends the events', () => {
@@ -180,6 +212,8 @@ describe('UploadFiles close events', () => {
 
 		mockEvents.length = 0
 		vm({ latestTags: [] }).onExternalClose()
-		expect(mockEvents).toEqual([['upload-files:closed', { tags: [], newTags: [] }]])
+		expect(mockEvents).toEqual([
+			['upload-files:closed', { tags: [], newTags: [] }],
+		])
 	})
 })

@@ -25,7 +25,9 @@ jest.mock('../../store/store.js', () => ({
  * @return {jest.Mock} The mock
  */
 function answerWith(body) {
-	global.fetch = jest.fn(() => Promise.resolve({ json: () => Promise.resolve(body) }))
+	global.fetch = jest.fn(() =>
+		Promise.resolve({ json: () => Promise.resolve(body) }),
+	)
 	return global.fetch
 }
 
@@ -103,26 +105,60 @@ describe('Catalog store', () => {
 	})
 
 	it('stores the page, pagination and collection', async () => {
-		answerWith({ results: [{ id: 'a' }], total: 41, page: 2, pages: 3, limit: 20, offset: 20 })
+		answerWith({
+			results: [{ id: 'a' }],
+			total: 41,
+			page: 2,
+			pages: 3,
+			limit: 20,
+			offset: 20,
+		})
 		await store.fetchPublications({}, 'c')
 		expect(store.publications).toEqual({
-			results: [{ id: 'a' }], total: 41, page: 2, pages: 3, limit: 20, offset: 20,
+			results: [{ id: 'a' }],
+			total: 41,
+			page: 2,
+			pages: 3,
+			limit: 20,
+			offset: 20,
 		})
 		expect(store.pagination).toEqual({ page: 2, limit: 20 })
-		expect(objectStore.setCollection).toHaveBeenCalledWith('publication', [{ id: 'a' }])
-		expect(store.publicationPagination).toEqual({ page: 2, pages: 3, total: 41, limit: 20, offset: 20 })
+		expect(objectStore.setCollection).toHaveBeenCalledWith('publication', [
+			{ id: 'a' },
+		])
+		expect(store.publicationPagination).toEqual({
+			page: 2,
+			pages: 3,
+			total: 41,
+			limit: 20,
+			offset: 20,
+		})
 		expect(store.getPublications.total).toBe(41)
 	})
 
 	it('defaults every missing page field', async () => {
 		answerWith({})
 		await store.fetchPublications({}, 'c')
-		expect(store.publications).toEqual({ results: [], total: 0, page: 1, pages: 0, limit: 20, offset: 0 })
+		expect(store.publications).toEqual({
+			results: [],
+			total: 0,
+			page: 1,
+			pages: 0,
+			limit: 20,
+			offset: 0,
+		})
 	})
 
 	it('leaves an empty page when the request fails', async () => {
 		global.fetch = jest.fn(() => Promise.reject(new Error('down')))
-		store.publications = { results: [{ id: 'old' }], total: 1, page: 1, pages: 1, limit: 20, offset: 0 }
+		store.publications = {
+			results: [{ id: 'old' }],
+			total: 1,
+			page: 1,
+			pages: 1,
+			limit: 20,
+			offset: 0,
+		}
 		await store.fetchPublications({}, 'c')
 		expect(store.publications.results).toEqual([])
 		expect(store.loading).toBe(false)
@@ -141,7 +177,13 @@ describe('Catalog store', () => {
 
 	it('sets the active catalog and loads its publications', async () => {
 		const fetch = answerWith({ results: [] })
-		await store.setActiveCatalog({ id: '7', slug: 'cat-7', title: 'Seven', registers: [1], schemas: [2] })
+		await store.setActiveCatalog({
+			id: '7',
+			slug: 'cat-7',
+			title: 'Seven',
+			registers: [1],
+			schemas: [2],
+		})
 		expect(store.hasActiveCatalog).toBe(true)
 		expect(store.availableRegisters).toEqual([1])
 		expect(store.availableSchemas).toEqual([2])
@@ -181,22 +223,35 @@ describe('Catalog store', () => {
 	})
 
 	it('falls back to the raw references when the page has no maps', async () => {
-		await store.registerPublicationTypes({ results: [{ '@self': { schema: 3, register: 4 } }] })
+		await store.registerPublicationTypes({
+			results: [{ '@self': { schema: 3, register: 4 } }],
+		})
 		expect(objectStore.registerObjectType).not.toHaveBeenCalled()
 		await store.registerPublicationTypes({})
 		expect(objectStore.registerObjectType).not.toHaveBeenCalled()
 	})
 
-	it('loads the active publication\'s attachments', async () => {
-		objectStore.getActiveObject.mockReturnValue({ id: 'p', '@self': { register: 1, schema: 2 } })
+	it("loads the active publication's attachments", async () => {
+		objectStore.getActiveObject.mockReturnValue({
+			id: 'p',
+			'@self': { register: 1, schema: 2 },
+		})
 		const fetch = answerWith({ results: [{ id: 'f' }] })
 		await store.getPublicationAttachments()
-		expect(fetch).toHaveBeenCalledWith('/index.php/apps/openregister/api/objects/1/2/p/files')
-		expect(objectStore.setCollection).toHaveBeenCalledWith('publicationAttachments', [{ id: 'f' }])
+		expect(fetch).toHaveBeenCalledWith(
+			'/index.php/apps/openregister/api/objects/1/2/p/files',
+		)
+		expect(objectStore.setCollection).toHaveBeenCalledWith(
+			'publicationAttachments',
+			[{ id: 'f' }],
+		)
 
 		answerWith({})
 		await store.getPublicationAttachments()
-		expect(objectStore.setCollection).toHaveBeenLastCalledWith('publicationAttachments', [])
+		expect(objectStore.setCollection).toHaveBeenLastCalledWith(
+			'publicationAttachments',
+			[],
+		)
 	})
 
 	it('clears the active catalog and unregisters its types', () => {
@@ -204,12 +259,26 @@ describe('Catalog store', () => {
 		store.registeredTypes.add('b')
 		store.activeCatalog = { id: 1 }
 		store.activePublication = { id: 2 }
-		store.publications = { results: [1], total: 1, page: 2, pages: 2, limit: 1, offset: 1 }
+		store.publications = {
+			results: [1],
+			total: 1,
+			page: 2,
+			pages: 2,
+			limit: 1,
+			offset: 1,
+		}
 		store.clearActiveCatalog()
 		expect(objectStore.unregisterObjectType.mock.calls).toEqual([['a'], ['b']])
 		expect(store.registeredTypes.size).toBe(0)
 		expect(store.activeCatalog).toBeNull()
 		expect(store.activePublication).toBeNull()
-		expect(store.publications).toEqual({ results: [], total: 0, page: 1, pages: 0, limit: 20, offset: 0 })
+		expect(store.publications).toEqual({
+			results: [],
+			total: 0,
+			page: 1,
+			pages: 0,
+			limit: 20,
+			offset: 0,
+		})
 	})
 })

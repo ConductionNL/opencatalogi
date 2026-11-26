@@ -22,7 +22,9 @@ const library = vi.hoisted(() => ({ dispatchObjectsChanged: vi.fn() }))
 
 vi.mock('@conduction/nextcloud-vue', () => library)
 vi.mock('@nextcloud/router', () => ({
-	generateUrl: (path, params = {}) => '/index.php' + path.replace(/\{(\w+)\}/g, (whole, key) => String(params[key])),
+	generateUrl: (path, params = {}) =>
+		'/index.php'
+		+ path.replace(/\{(\w+)\}/g, (whole, key) => String(params[key])),
 }))
 
 describe('recordCreatedId', () => {
@@ -30,7 +32,10 @@ describe('recordCreatedId', () => {
 		const file = { name: 'besluit.pdf' }
 		const idMap = { 'other.pdf': 'a-0' }
 
-		recordCreatedId(file, { response: { data: [{ id: 'a-1' }, { id: 'a-2' }] }, idMap })
+		recordCreatedId(file, {
+			response: { data: [{ id: 'a-1' }, { id: 'a-2' }] },
+			idMap,
+		})
 
 		expect(file.id).toBe('a-1')
 		expect(idMap).toEqual({ 'other.pdf': 'a-0', 'besluit.pdf': 'a-1' })
@@ -55,7 +60,15 @@ describe('recordCreatedId', () => {
 
 	it('swallows an answer whose entries cannot be read', () => {
 		const file = { name: 'besluit.pdf' }
-		const response = { data: [{ get id() { throw new Error('unreadable') } }] }
+		const response = {
+			data: [
+				{
+					get id() {
+						throw new Error('unreadable')
+					},
+				},
+			],
+		}
 
 		expect(() => recordCreatedId(file, { response, idMap: {} })).not.toThrow()
 		expect(file.id).toBeUndefined()
@@ -82,9 +95,12 @@ describe('countSettled', () => {
 
 describe('publicationFilesUrl', () => {
 	it('points at the publication object in its register and schema', () => {
-		expect(publicationFilesUrl({ registerId: '4', schemaId: '12' }, { id: 'pub-9' })).toBe(
-			'/index.php/apps/openregister/api/objects/4/12/pub-9/files',
-		)
+		expect(
+			publicationFilesUrl(
+				{ registerId: '4', schemaId: '12' },
+				{ id: 'pub-9' },
+			),
+		).toBe('/index.php/apps/openregister/api/objects/4/12/pub-9/files')
 	})
 })
 
@@ -92,10 +108,17 @@ describe('notifyPublicationChanged', () => {
 	beforeEach(() => library.dispatchObjectsChanged.mockClear())
 
 	it('announces the changed publication by register, schema and id', () => {
-		notifyPublicationChanged({ registerId: '4', schemaId: '12' }, { id: 'pub-9', title: 'ignored' })
+		notifyPublicationChanged(
+			{ registerId: '4', schemaId: '12' },
+			{ id: 'pub-9', title: 'ignored' },
+		)
 
 		expect(library.dispatchObjectsChanged).toHaveBeenCalledTimes(1)
-		expect(library.dispatchObjectsChanged).toHaveBeenCalledWith({ register: '4', schema: '12', id: 'pub-9' })
+		expect(library.dispatchObjectsChanged).toHaveBeenCalledWith({
+			register: '4',
+			schema: '12',
+			id: 'pub-9',
+		})
 	})
 })
 
@@ -103,7 +126,9 @@ describe('embeddedSchemaConfiguration', () => {
 	it('reads the configuration of an embedded schema', () => {
 		const configuration = { autoShare: true }
 
-		expect(embeddedSchemaConfiguration({ id: 12, configuration })).toBe(configuration)
+		expect(embeddedSchemaConfiguration({ id: 12, configuration })).toBe(
+			configuration,
+		)
 	})
 
 	it.each([
@@ -151,8 +176,12 @@ describe('fetchSchemaConfiguration', () => {
 	])('fetches %s and returns its configuration', async (label, ref, fetchedBy) => {
 		answer({ configuration: { autoShare: true } })
 
-		await expect(fetchSchemaConfiguration(ref)).resolves.toEqual({ autoShare: true })
-		expect(fetchMock).toHaveBeenCalledWith(`/index.php/apps/openregister/api/schemas/${fetchedBy}`)
+		await expect(fetchSchemaConfiguration(ref)).resolves.toEqual({
+			autoShare: true,
+		})
+		expect(fetchMock).toHaveBeenCalledWith(
+			`/index.php/apps/openregister/api/schemas/${fetchedBy}`,
+		)
 	})
 
 	it.each([
@@ -171,7 +200,12 @@ describe('fetchSchemaConfiguration', () => {
 	})
 
 	it('is null when the answer is not JSON', async () => {
-		fetchMock.mockResolvedValueOnce({ ok: true, json: async () => { throw new SyntaxError('not json') } })
+		fetchMock.mockResolvedValueOnce({
+			ok: true,
+			json: async () => {
+				throw new SyntaxError('not json')
+			},
+		})
 
 		await expect(fetchSchemaConfiguration(12)).resolves.toBeNull()
 	})

@@ -50,7 +50,8 @@ describe('publishRefusalMessage', () => {
 				data: {
 					error: 'not-a-publisher',
 					group: 'opencatalogi-publishers',
-					message: 'Only members of the group opencatalogi-publishers may publish or withdraw a publication.',
+					message:
+						'Only members of the group opencatalogi-publishers may publish or withdraw a publication.',
 				},
 			},
 		}
@@ -60,9 +61,22 @@ describe('publishRefusalMessage', () => {
 	})
 
 	it('gives nothing for another refusal, so the page keeps its own words', () => {
-		expect(publishRefusalMessage({ response: { status: 403, data: { error: 'forbidden', message: 'x' } } })).toBe('')
-		expect(publishRefusalMessage({ response: { status: 409, data: {} } })).toBe('')
-		expect(publishRefusalMessage({ response: { status: 403, data: { error: 'not-a-publisher' } } })).toBe('')
+		expect(
+			publishRefusalMessage({
+				response: {
+					status: 403,
+					data: { error: 'forbidden', message: 'x' },
+				},
+			}),
+		).toBe('')
+		expect(publishRefusalMessage({ response: { status: 409, data: {} } })).toBe(
+			'',
+		)
+		expect(
+			publishRefusalMessage({
+				response: { status: 403, data: { error: 'not-a-publisher' } },
+			}),
+		).toBe('')
 		expect(publishRefusalMessage(new Error('network'))).toBe('')
 		expect(publishRefusalMessage(null)).toBe('')
 	})
@@ -73,9 +87,12 @@ describe('mayLiftEmbargo (REQ-PSG-002, REQ-PPW-002)', () => {
 		expect(mayLiftEmbargo('scheduled', true)).toBe(true)
 	})
 
-	it.each(['draft', 'approved', 'public', 'withdrawn', 'archived', ''])('offers nothing on %s', (state) => {
-		expect(mayLiftEmbargo(state, true)).toBe(false)
-	})
+	it.each(['draft', 'approved', 'public', 'withdrawn', 'archived', ''])(
+		'offers nothing on %s',
+		(state) => {
+			expect(mayLiftEmbargo(state, true)).toBe(false)
+		},
+	)
 
 	it('offers nothing without the right, and reads a non-boolean as no right', () => {
 		expect(mayLiftEmbargo('scheduled', false)).toBe(false)

@@ -303,7 +303,10 @@ async function ensureSettings(store) {
 function sendObjectJson(url, { method, data }) {
 	return fetch(url, {
 		method,
-		headers: { requesttoken: getRequestToken(), 'Content-Type': 'application/json' },
+		headers: {
+			requesttoken: getRequestToken(),
+			'Content-Type': 'application/json',
+		},
 		body: JSON.stringify(data),
 	})
 }
@@ -515,9 +518,7 @@ function isCompletePublication(publication) {
 function activePublicationTarget(store) {
 	const activePublication = store.activeObjects?.publication
 	if (!isCompletePublication(activePublication)) {
-		throw new Error(
-			'Active publication is not set or missing register/schema',
-		)
+		throw new Error('Active publication is not set or missing register/schema')
 	}
 
 	return {
@@ -680,11 +681,7 @@ function collectionQueryParams(type, params) {
 		...params,
 		_extend: params?._extend || params?.extend || '@self.schema',
 	}
-	if (
-		NON_INDEXED_TYPES.includes(type)
-		&& !params?._source
-		&& !params?.source
-	) {
+	if (NON_INDEXED_TYPES.includes(type) && !params?._source && !params?.source) {
 		queryParams._source = 'database'
 	}
 	return queryParams
@@ -702,9 +699,7 @@ function collectionPagination(data) {
 		page: data.page || 1,
 		pages:
 			data.pages
-			|| (data.next
-				? Math.ceil((data.total || 0) / (data.limit || 20))
-				: 1),
+			|| (data.next ? Math.ceil((data.total || 0) / (data.limit || 20)) : 1),
 		limit: data.limit || 20,
 		next: data.next || null,
 		prev: data.prev || null,
@@ -767,10 +762,7 @@ function mirrorCollectionIntoInner(store, { type, data, pagination }) {
 			store.facets = { ...store.facets, [type]: transformed }
 		}
 	} catch (mirrorErr) {
-		console.warn(
-			`Inner-store mirror skipped for ${type}:`,
-			mirrorErr.message,
-		)
+		console.warn(`Inner-store mirror skipped for ${type}:`, mirrorErr.message)
 	}
 }
 
@@ -2247,7 +2239,10 @@ export const useObjectStore = defineStore('object', {
 		 */
 		async saveObjectTranslation(url, { fields, language }) {
 			try {
-				const response = await fetch(url, translationSaveOptions(fields, language, getRequestToken()))
+				const response = await fetch(
+					url,
+					translationSaveOptions(fields, language, getRequestToken()),
+				)
 				return response.ok
 			} catch {
 				return false
@@ -2679,18 +2674,19 @@ export const useObjectStore = defineStore('object', {
 				this._registerTypesFromSettings()
 
 				const objectTypes = this.objectTypes
-				const load = (types) => Promise.allSettled(
-					types.map(async (type) => {
-						try {
-							await this.fetchCollection(type)
-						} catch (error) {
-							console.warn(
-								`Failed to preload collection for type ${type}:`,
-								error,
-							)
-						}
-					}),
-				)
+				const load = (types) =>
+					Promise.allSettled(
+						types.map(async (type) => {
+							try {
+								await this.fetchCollection(type)
+							} catch (error) {
+								console.warn(
+									`Failed to preload collection for type ${type}:`,
+									error,
+								)
+							}
+						}),
+					)
 
 				if (typeof options.later !== 'function') {
 					await load(objectTypes)

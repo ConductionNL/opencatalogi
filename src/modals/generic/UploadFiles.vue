@@ -411,10 +411,7 @@ const noLabelOption = () => t('opencatalogi', 'No label')
  * @return {void}
  */
 function storeAttachments(attachments) {
-	objectStore.setCollection(
-		'publicationAttachments',
-		attachments?.results || [],
-	)
+	objectStore.setCollection('publicationAttachments', attachments?.results || [])
 }
 
 /**
@@ -447,7 +444,10 @@ function markUploadAnswer(file, { response, idMap }) {
 async function putFileTags(endpoint, editedTags) {
 	const response = await fetch(endpoint, {
 		method: 'PUT',
-		headers: { requesttoken: getRequestToken(), 'Content-Type': 'application/json' },
+		headers: {
+			requesttoken: getRequestToken(),
+			'Content-Type': 'application/json',
+		},
 		body: JSON.stringify({ tags: editedTags }),
 	})
 

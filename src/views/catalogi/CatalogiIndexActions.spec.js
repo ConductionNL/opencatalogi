@@ -10,7 +10,10 @@
 
 import CatalogiIndex from './CatalogiIndex.vue'
 
-jest.mock('@nextcloud/l10n', () => ({ translate: (app, text) => text, t: (app, text) => text }))
+jest.mock('@nextcloud/l10n', () => ({
+	translate: (app, text) => text,
+	t: (app, text) => text,
+}))
 jest.mock('@nextcloud/vue', () => ({}))
 jest.mock('../../composables/useIsAdmin.js', () => ({ useIsAdmin: () => ({}) }))
 jest.mock('../../store/store.js', () => ({
@@ -50,18 +53,34 @@ describe('CatalogiIndex row actions', () => {
 	it('offers View, Edit, View Catalog, Copy and Delete in that order, Delete destructive', () => {
 		const actions = computed.rowActions.call(vm({ isAdmin: true }))
 
-		expect(actions.map((a) => a.label)).toEqual(['View', 'Edit', 'View Catalog', 'Copy', 'Delete'])
-		expect(actions.map((a) => a.destructive === true)).toEqual([false, false, false, false, true])
+		expect(actions.map((a) => a.label)).toEqual([
+			'View',
+			'Edit',
+			'View Catalog',
+			'Copy',
+			'Delete',
+		])
+		expect(actions.map((a) => a.destructive === true)).toEqual([
+			false,
+			false,
+			false,
+			false,
+			true,
+		])
 	})
 
-	it.each([[true, ['View', 'Edit', 'View Catalog', 'Copy', 'Delete']], [false, ['View', 'View Catalog']]])(
-		'shows an admin (%s) only the actions they may use',
-		(isAdmin, labels) => {
-			const actions = computed.rowActions.call(vm({ isAdmin }))
+	it.each([
+		[true, ['View', 'Edit', 'View Catalog', 'Copy', 'Delete']],
+		[false, ['View', 'View Catalog']],
+	])('shows an admin (%s) only the actions they may use', (isAdmin, labels) => {
+		const actions = computed.rowActions.call(vm({ isAdmin }))
 
-			expect(actions.filter((a) => a.visible === undefined || a.visible()).map((a) => a.label)).toEqual(labels)
-		},
-	)
+		expect(
+			actions
+				.filter((a) => a.visible === undefined || a.visible())
+				.map((a) => a.label),
+		).toEqual(labels)
+	})
 
 	it('binds each action to its own method', () => {
 		const instance = vm({ isAdmin: true })
@@ -84,18 +103,21 @@ describe('CatalogiIndex row actions', () => {
 		expect(navigationStore.setModal).toHaveBeenCalledWith('catalog')
 	})
 
-	it.each([['copyCatalog', 'copyObject'], ['deleteCatalog', 'deleteObject']])(
-		'%s makes the catalog active and opens the %s dialog',
-		(method, dialog) => {
-			const catalog = { id: 2 }
-			vm()[method](catalog)
+	it.each([
+		['copyCatalog', 'copyObject'],
+		['deleteCatalog', 'deleteObject'],
+	])('%s makes the catalog active and opens the %s dialog', (method, dialog) => {
+		const catalog = { id: 2 }
+		vm()[method](catalog)
 
-			expect(objectStore.setActiveObject).toHaveBeenCalledWith('catalog', catalog)
-			expect(navigationStore.setDialog).toHaveBeenCalledWith(dialog, { objectType: 'catalog', dialogTitle: 'Catalogus' })
-		},
-	)
+		expect(objectStore.setActiveObject).toHaveBeenCalledWith('catalog', catalog)
+		expect(navigationStore.setDialog).toHaveBeenCalledWith(dialog, {
+			objectType: 'catalog',
+			dialogTitle: 'Catalogus',
+		})
+	})
 
-	it('opens the catalog\'s publications by slug', () => {
+	it("opens the catalog's publications by slug", () => {
 		const instance = vm()
 		instance.openCatalog({ slug: 'woo' })
 
@@ -146,16 +168,33 @@ describe('CatalogiIndex listing', () => {
 		expect(objectStore.getCollection).toHaveBeenCalledWith('catalog')
 	})
 
-	it('uses the store\'s pagination, or one empty page', () => {
-		objectStore.getPagination.mockReturnValueOnce({ total: 40, page: 2, pages: 2, limit: 20 })
-		expect(computed.currentPagination.call(vm())).toEqual({ total: 40, page: 2, pages: 2, limit: 20 })
+	it("uses the store's pagination, or one empty page", () => {
+		objectStore.getPagination.mockReturnValueOnce({
+			total: 40,
+			page: 2,
+			pages: 2,
+			limit: 20,
+		})
+		expect(computed.currentPagination.call(vm())).toEqual({
+			total: 40,
+			page: 2,
+			pages: 2,
+			limit: 20,
+		})
 
 		objectStore.getPagination.mockReturnValueOnce(null)
-		expect(computed.currentPagination.call(vm())).toEqual({ total: 0, page: 1, pages: 1, limit: 20 })
+		expect(computed.currentPagination.call(vm())).toEqual({
+			total: 0,
+			page: 1,
+			pages: 1,
+			limit: 20,
+		})
 	})
 
 	it('names the organization, or says it is unknown', () => {
-		objectStore.getObject.mockReturnValueOnce({ name: 'Gemeente X' }).mockReturnValueOnce(undefined)
+		objectStore.getObject
+			.mockReturnValueOnce({ name: 'Gemeente X' })
+			.mockReturnValueOnce(undefined)
 		const instance = vm()
 
 		expect(instance.getOrganizationName('o1')).toBe('Gemeente X')

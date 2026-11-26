@@ -19,15 +19,26 @@ const SETTINGS_PAGE = '/index.php/settings/admin/opencatalogi'
 test.describe('Woo requests without dossiq @e2e REQ-WHD-005', () => {
 	test('an installation without dossiq', async ({ page, request }) => {
 		await page.goto(SETTINGS_PAGE)
-		const dossiqEnabled = await page.evaluate(() => Boolean((window as any).OC?.appswebroots?.dossiq))
-		test.skip(dossiqEnabled, 'dossiq is enabled on this instance; the scenario needs an instance without it')
+		const dossiqEnabled = await page.evaluate(() =>
+			Boolean((window as any).OC?.appswebroots?.dossiq),
+		)
+		test.skip(
+			dossiqEnabled,
+			'dossiq is enabled on this instance; the scenario needs an instance without it',
+		)
 
 		const notice = page.getByTestId('woo-requests-dossiq-missing')
 		await expect(notice).toBeVisible()
-		await expect(notice).toContainText(/Woo requests are handled by dossiq, which is not installed\.|Woo-verzoeken worden behandeld in dossiq/)
-		await expect(page.getByTestId('woo-requests-dossiq-install')).toHaveAttribute('href', /\/settings\/apps$/)
+		await expect(notice).toContainText(
+			/Woo requests are handled by dossiq, which is not installed\.|Woo-verzoeken worden behandeld in dossiq/,
+		)
+		await expect(
+			page.getByTestId('woo-requests-dossiq-install'),
+		).toHaveAttribute('href', /\/settings\/apps$/)
 
-		const intake = await request.post(`${API_BASE}/woo/requests`, { data: { subject: 'e2e-handover-probe' } })
+		const intake = await request.post(`${API_BASE}/woo/requests`, {
+			data: { subject: 'e2e-handover-probe' },
+		})
 		expect(intake.status()).toBe(404)
 	})
 })

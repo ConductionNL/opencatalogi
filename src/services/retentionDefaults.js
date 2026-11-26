@@ -39,7 +39,10 @@ function termText(value) {
  * @spec openspec/changes/archive/2026-11-24-capability-rows-close-gaps/tasks.md#task-3.1
  */
 export function catalogRows(defaults, slug, categories) {
-	const own = defaults && typeof defaults[slug] === 'object' && defaults[slug] !== null ? defaults[slug] : {}
+	const own =
+		defaults && typeof defaults[slug] === 'object' && defaults[slug] !== null
+			? defaults[slug]
+			: {}
 	const row = (code, label) => {
 		const rule = own[code] && typeof own[code] === 'object' ? own[code] : {}
 		return {
@@ -49,7 +52,9 @@ export function catalogRows(defaults, slug, categories) {
 			action: RETENTION_ACTIONS.includes(rule.action) ? rule.action : '',
 		}
 	}
-	return [{ code: FALLBACK, label: '' }, ...categories].map((category) => row(category.code, category.label))
+	return [{ code: FALLBACK, label: '' }, ...categories].map((category) =>
+		row(category.code, category.label),
+	)
 }
 
 /**

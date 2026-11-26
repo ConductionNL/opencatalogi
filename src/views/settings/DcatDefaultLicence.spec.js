@@ -47,7 +47,9 @@ async function mountBlock() {
 beforeEach(() => {
 	axios.get.mockReset()
 	axios.put.mockReset()
-	axios.get.mockResolvedValue({ data: { configuration: { dcat_default_license: CC0 } } })
+	axios.get.mockResolvedValue({
+		data: { configuration: { dcat_default_license: CC0 } },
+	})
 })
 
 describe('DcatDefaultLicence', () => {
@@ -55,29 +57,51 @@ describe('DcatDefaultLicence', () => {
 		const wrapper = await mountBlock()
 
 		expect(axios.get).toHaveBeenCalledWith('/apps/opencatalogi/api/settings')
-		expect(wrapper.findComponent({ name: 'LicencePicker' }).props('modelValue')).toBe(CC0)
+		expect(
+			wrapper.findComponent({ name: 'LicencePicker' }).props('modelValue'),
+		).toBe(CC0)
 	})
 
 	it('saves a chosen licence and says so', async () => {
 		axios.put.mockResolvedValue({ data: { dcat_default_license: BY } })
 		const wrapper = await mountBlock()
 
-		wrapper.findComponent({ name: 'LicencePicker' }).vm.$emit('update:modelValue', BY)
+		wrapper
+			.findComponent({ name: 'LicencePicker' })
+			.vm.$emit('update:modelValue', BY)
 		await flushPromises()
 
-		expect(axios.put).toHaveBeenCalledWith('/apps/opencatalogi/api/settings', { dcat_default_license: BY })
-		expect(wrapper.findComponent({ name: 'LicencePicker' }).props('modelValue')).toBe(BY)
-		expect(wrapper.find('[data-testid="dcat-default-licence-message"]').text()).toBe('Default licence saved.')
+		expect(axios.put).toHaveBeenCalledWith('/apps/opencatalogi/api/settings', {
+			dcat_default_license: BY,
+		})
+		expect(
+			wrapper.findComponent({ name: 'LicencePicker' }).props('modelValue'),
+		).toBe(BY)
+		expect(
+			wrapper.find('[data-testid="dcat-default-licence-message"]').text(),
+		).toBe('Default licence saved.')
 	})
 
 	it('keeps the stored default and shows the refusal when the save fails', async () => {
-		axios.put.mockRejectedValue({ response: { data: { error: 'Choose a licence from the EU licences authority list.' } } })
+		axios.put.mockRejectedValue({
+			response: {
+				data: {
+					error: 'Choose a licence from the EU licences authority list.',
+				},
+			},
+		})
 		const wrapper = await mountBlock()
 
-		wrapper.findComponent({ name: 'LicencePicker' }).vm.$emit('update:modelValue', BY)
+		wrapper
+			.findComponent({ name: 'LicencePicker' })
+			.vm.$emit('update:modelValue', BY)
 		await flushPromises()
 
-		expect(wrapper.findComponent({ name: 'LicencePicker' }).props('modelValue')).toBe(CC0)
-		expect(wrapper.find('[data-testid="dcat-default-licence-message"]').text()).toBe('Choose a licence from the EU licences authority list.')
+		expect(
+			wrapper.findComponent({ name: 'LicencePicker' }).props('modelValue'),
+		).toBe(CC0)
+		expect(
+			wrapper.find('[data-testid="dcat-default-licence-message"]').text(),
+		).toBe('Choose a licence from the EU licences authority list.')
 	})
 })

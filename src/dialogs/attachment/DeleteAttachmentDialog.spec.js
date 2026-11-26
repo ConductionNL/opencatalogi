@@ -31,7 +31,8 @@ jest.mock('@conduction/nextcloud-vue', () => ({ dispatchObjectsChanged: jest.fn(
 jest.mock('@nextcloud/auth', () => ({ getRequestToken: () => 'csrf-token' }))
 
 jest.mock('@nextcloud/router', () => ({
-	generateUrl: (path, params) => path.replace(/{(\w+)}/g, (match, key) => String(params[key])),
+	generateUrl: (path, params) =>
+		path.replace(/{(\w+)}/g, (match, key) => String(params[key])),
 }))
 
 /**
@@ -41,13 +42,21 @@ jest.mock('@nextcloud/router', () => ({
  */
 function open() {
 	objectStore.active = {
-		publication: { id: 'pub-1', '@self': { register: 'reg-5', schema: 'sch-9' } },
+		publication: {
+			id: 'pub-1',
+			'@self': { register: 'reg-5', schema: 'sch-9' },
+		},
 		publicationAttachment: { id: 'file-7', title: 'Besluit.pdf' },
 	}
 	return shallowMount(DeleteAttachmentDialog, {
 		global: {
-			mocks: { t: (app, text, vars) => text.replace('{name}', vars?.name ?? '') },
-			stubs: { NcDialog: { template: '<div><slot /><slot name="actions" /></div>' }, NcNoteCard: { template: '<div class="note"><slot /></div>' } },
+			mocks: {
+				t: (app, text, vars) => text.replace('{name}', vars?.name ?? ''),
+			},
+			stubs: {
+				NcDialog: { template: '<div><slot /><slot name="actions" /></div>' },
+				NcNoteCard: { template: '<div class="note"><slot /></div>' },
+			},
 		},
 	})
 }
@@ -59,19 +68,28 @@ function open() {
  */
 function openWithButtons() {
 	objectStore.active = {
-		publication: { id: 'pub-1', '@self': { register: 'reg-5', schema: 'sch-9' } },
+		publication: {
+			id: 'pub-1',
+			'@self': { register: 'reg-5', schema: 'sch-9' },
+		},
 		publicationAttachment: { id: 'file-7', title: 'Besluit.pdf' },
 	}
 	return shallowMount(DeleteAttachmentDialog, {
 		global: {
-			mocks: { t: (app, text, vars) => text.replace('{name}', vars?.name ?? '') },
+			mocks: {
+				t: (app, text, vars) => text.replace('{name}', vars?.name ?? ''),
+			},
 			stubs: {
-				NcDialog: { template: '<div><slot /><footer><slot name="actions" /></footer></div>' },
+				NcDialog: {
+					template:
+						'<div><slot /><footer><slot name="actions" /></footer></div>',
+				},
 				NcNoteCard: { template: '<div class="note"><slot /></div>' },
 				NcButton: {
 					props: ['disabled'],
 					emits: ['click'],
-					template: '<button :disabled="disabled" @click="$emit(\'click\')"><slot name="icon" /><slot /></button>',
+					template:
+						'<button :disabled="disabled" @click="$emit(\'click\')"><slot name="icon" /><slot /></button>',
 				},
 				NcLoadingIcon: { template: '<span class="spinner" />' },
 			},
@@ -92,7 +110,9 @@ describe('DeleteAttachmentDialog', () => {
 	})
 
 	it('asks before deleting, naming the attachment', () => {
-		expect(open().text()).toContain('Do you want to delete Besluit.pdf? This action cannot be undone.')
+		expect(open().text()).toContain(
+			'Do you want to delete Besluit.pdf? This action cannot be undone.',
+		)
 	})
 
 	it('deletes through the files endpoint, announces the change and closes after two seconds', async () => {
@@ -109,8 +129,15 @@ describe('DeleteAttachmentDialog', () => {
 		)
 		expect(wrapper.vm.succes).toBe(true)
 		expect(wrapper.vm.loading).toBe(false)
-		expect(dispatchObjectsChanged).toHaveBeenCalledWith({ register: 'reg-5', schema: 'sch-9', id: 'pub-1' })
-		expect(catalogStore.getPublicationAttachments).toHaveBeenCalledWith('pub-1', { page: 3, limit: 20 })
+		expect(dispatchObjectsChanged).toHaveBeenCalledWith({
+			register: 'reg-5',
+			schema: 'sch-9',
+			id: 'pub-1',
+		})
+		expect(catalogStore.getPublicationAttachments).toHaveBeenCalledWith(
+			'pub-1',
+			{ page: 3, limit: 20 },
+		)
 		expect(wrapper.text()).toContain('Attachment successfully deleted')
 
 		expect(navigationStore.setDialog).not.toHaveBeenCalled()
@@ -141,7 +168,9 @@ describe('DeleteAttachmentDialog', () => {
 		const buttons = wrapper.findAll('footer button')
 		expect(buttons.map((button) => button.text())).toEqual(['Cancel', 'Delete'])
 		expect(buttons[1].find('.spinner').exists()).toBe(false)
-		expect(buttons.some((button) => button.attributes('disabled') !== undefined)).toBe(false)
+		expect(
+			buttons.some((button) => button.attributes('disabled') !== undefined),
+		).toBe(false)
 
 		await buttons[0].trigger('click')
 		expect(navigationStore.setDialog).toHaveBeenCalledWith(false)
@@ -150,14 +179,21 @@ describe('DeleteAttachmentDialog', () => {
 
 	it('deletes from its button with a spinner, then offers only Close', async () => {
 		let answer
-		global.fetch.mockImplementation(() => new Promise((resolve) => { answer = resolve }))
+		global.fetch.mockImplementation(
+			() =>
+				new Promise((resolve) => {
+					answer = resolve
+				}),
+		)
 		const wrapper = openWithButtons()
 
 		await wrapper.findAll('footer button')[1].trigger('click')
 		expect(global.fetch).toHaveBeenCalledTimes(1)
 		const deleting = wrapper.findAll('footer button')
 		expect(deleting[1].find('.spinner').exists()).toBe(true)
-		expect(deleting.every((button) => button.attributes('disabled') !== undefined)).toBe(true)
+		expect(
+			deleting.every((button) => button.attributes('disabled') !== undefined),
+		).toBe(true)
 
 		answer({ status: 200 })
 		await flushPromises()

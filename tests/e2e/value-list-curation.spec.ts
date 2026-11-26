@@ -204,7 +204,9 @@ test.describe('Activated organisations (REQ-WVL-005)', () => {
 	let before: string[] = []
 
 	test.beforeAll(async ({ request: admin }) => {
-		const active = await (await admin.get(`${API_BASE}/woo/organisations`)).json()
+		const active = await (
+			await admin.get(`${API_BASE}/woo/organisations`)
+		).json()
 		before = (active.results ?? []).map((row: { uri: string }) => row.uri)
 		for (const uri of before) {
 			await admin.put(`${API_BASE}/woo/organisations/activation`, {
@@ -233,10 +235,18 @@ test.describe('Activated organisations (REQ-WVL-005)', () => {
 		await page.goto(SETTINGS_PAGE)
 		const section = page.getByTestId('activated-organisations')
 		await expect(section).toBeVisible()
-		await expect(section.getByTestId('activated-organisations-empty')).toBeVisible()
+		await expect(
+			section.getByTestId('activated-organisations-empty'),
+		).toBeVisible()
 
-		for (const [name, code] of [['Dordrecht', 'gm0505'], ['Zwijndrecht', 'gm0642']]) {
-			await section.getByTestId('activated-organisations-query').getByRole('textbox').fill(name)
+		for (const [name, code] of [
+			['Dordrecht', 'gm0505'],
+			['Zwijndrecht', 'gm0642'],
+		]) {
+			await section
+				.getByTestId('activated-organisations-query')
+				.getByRole('textbox')
+				.fill(name)
 			await section.getByTestId('activated-organisations-search').click()
 			const row = section.getByTestId(`activated-organisation-${code}`)
 			await expect(row).toBeVisible()
@@ -249,7 +259,9 @@ test.describe('Activated organisations (REQ-WVL-005)', () => {
 			expect((await saved).ok()).toBe(true)
 		}
 
-		const offered = await (await admin.get(`${API_BASE}/woo/organisations/active`)).json()
+		const offered = await (
+			await admin.get(`${API_BASE}/woo/organisations/active`)
+		).json()
 		expect(
 			offered.results.map((row: { uri: string }) => row.uri).sort(),
 		).toEqual([DORDRECHT, ZWIJNDRECHT].sort())

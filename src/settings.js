@@ -13,8 +13,6 @@ import { translatePlural as n, translate as t } from '@nextcloud/l10n'
 import { createApp } from 'vue'
 import AdminSettings from './views/settings/Settings.vue'
 
-
-
 const app = createApp(AdminSettings)
 
 // Vue 3 has no `Vue.prototype`; per-app globals live on

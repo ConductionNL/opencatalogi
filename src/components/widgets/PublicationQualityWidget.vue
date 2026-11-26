@@ -6,17 +6,23 @@
 	<div class="publication-quality" data-testid="publication-quality">
 		<NcLoadingIcon v-if="loading" :size="20" />
 		<NcNoteCard v-else-if="failed" type="warning">
-			<p>{{ t('opencatalogi', 'The metadata quality could not be loaded') }}</p>
+			<p>
+				{{ t('opencatalogi', 'The metadata quality could not be loaded') }}
+			</p>
 		</NcNoteCard>
 		<template v-else>
-			<p class="publication-quality__score" data-testid="publication-quality-score">
+			<p
+				class="publication-quality__score"
+				data-testid="publication-quality-score">
 				{{ t('opencatalogi', '{score} of 100', { score: total }) }}
 			</p>
 			<template v-if="missingNames.length > 0">
 				<h4 class="publication-quality__heading">
 					{{ t('opencatalogi', 'Missing metadata') }}
 				</h4>
-				<ul class="publication-quality__missing" data-testid="publication-quality-missing">
+				<ul
+					class="publication-quality__missing"
+					data-testid="publication-quality-missing">
 					<li v-for="name in missingNames" :key="name">
 						{{ name }}
 					</li>
@@ -35,7 +41,10 @@
 <script>
 import { translate as t } from '@nextcloud/l10n'
 import { NcLoadingIcon, NcNoteCard } from '@nextcloud/vue'
-import { fetchPublicationQuality, missingFieldNames } from '../../services/publicationQuality.js'
+import {
+	fetchPublicationQuality,
+	missingFieldNames,
+} from '../../services/publicationQuality.js'
 import { injectedObjectContext } from './objectContext.js'
 
 /**
@@ -113,7 +122,10 @@ export default {
 			this.loading = true
 			this.failed = false
 			try {
-				const score = await fetchPublicationQuality(this.catalogSlug, this.resolvedObjectId)
+				const score = await fetchPublicationQuality(
+					this.catalogSlug,
+					this.resolvedObjectId,
+				)
 				this.total = score.total
 				this.missing = score.missing
 			} catch {

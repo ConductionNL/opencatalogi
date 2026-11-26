@@ -12,9 +12,13 @@ import MergeObject from './MergeObject.vue'
 import MigrationObject from './MigrationObject.vue'
 import { navigationStore } from '../../store/store.js'
 
-jest.mock('@nextcloud/axios', () => ({ __esModule: true, default: { get: jest.fn() } }))
+jest.mock('@nextcloud/axios', () => ({
+	__esModule: true,
+	default: { get: jest.fn() },
+}))
 jest.mock('@nextcloud/router', () => ({
-	generateUrl: (path, params = {}) => path.replace(/{(\w+)}/g, (m, key) => params[key]),
+	generateUrl: (path, params = {}) =>
+		path.replace(/{(\w+)}/g, (m, key) => params[key]),
 }))
 jest.mock('@nextcloud/vue', () => ({}))
 jest.mock('../../store/store.js', () => ({
@@ -55,7 +59,11 @@ describe('MergeObject initializeMerge', () => {
 	})
 
 	it('takes a handed-over target and starts at step 2 when asked', () => {
-		navigationStore.getTransferData.mockReturnValue({ mergeSource: 's', mergeTarget: 't', startStep: 2 })
+		navigationStore.getTransferData.mockReturnValue({
+			mergeSource: 's',
+			mergeTarget: 't',
+			startStep: 2,
+		})
 		const state = mergeState({ sourceObject: { id: 's' } })
 		MergeObject.methods.initializeMerge.call(state)
 
@@ -63,12 +71,17 @@ describe('MergeObject initializeMerge', () => {
 		expect(state.selectedTargetObject).toBe('t')
 		expect(state.step).toBe(2)
 		expect(state.initializeMergeData).toHaveBeenCalled()
-		expect(state.loadSourceData.mock.invocationCallOrder[0]).toBeLessThan(state.initializeMergeData.mock.invocationCallOrder[0])
+		expect(state.loadSourceData.mock.invocationCallOrder[0]).toBeLessThan(
+			state.initializeMergeData.mock.invocationCallOrder[0],
+		)
 		expect(state.searchObjects).toHaveBeenCalled()
 	})
 
 	it('takes a handed-over target and stays at step 1 otherwise', () => {
-		navigationStore.getTransferData.mockReturnValue({ mergeTarget: 't', startStep: 1 })
+		navigationStore.getTransferData.mockReturnValue({
+			mergeTarget: 't',
+			startStep: 1,
+		})
 		const state = mergeState({ sourceObject: { id: 's' } })
 		MergeObject.methods.initializeMerge.call(state)
 
@@ -118,10 +131,15 @@ describe('MergeObject searchObjects', () => {
 	})
 
 	it('lists the pair objects except the source', async () => {
-		axios.get.mockResolvedValue({ data: { results: [{ '@self': { id: 's' } }, { '@self': { id: 't' } }] } })
+		axios.get.mockResolvedValue({
+			data: { results: [{ '@self': { id: 's' } }, { '@self': { id: 't' } }] },
+		})
 		const state = await search({ register: 19, schema: 173 })
 
-		expect(axios.get).toHaveBeenCalledWith('/apps/openregister/api/objects/19/173', { params: { _search: 'park' } })
+		expect(axios.get).toHaveBeenCalledWith(
+			'/apps/openregister/api/objects/19/173',
+			{ params: { _search: 'park' } },
+		)
 		expect(state.availableObjects).toEqual([{ '@self': { id: 't' } }])
 		expect(state.loading).toBe(false)
 	})
@@ -133,7 +151,10 @@ describe('MergeObject searchObjects', () => {
 
 		expect(state.availableObjects).toEqual([])
 		expect(state.loading).toBe(false)
-		expect(console.error).toHaveBeenCalledWith('Error searching objects:', expect.any(Error))
+		expect(console.error).toHaveBeenCalledWith(
+			'Error searching objects:',
+			expect.any(Error),
+		)
 	})
 })
 
@@ -151,7 +172,11 @@ describe('MergeObject loadSourceData and getFileType', () => {
 	})
 
 	it('leaves the lists alone without a source', async () => {
-		const state = { sourceObject: null, sourceFiles: 'old', sourceRelations: 'old' }
+		const state = {
+			sourceObject: null,
+			sourceFiles: 'old',
+			sourceRelations: 'old',
+		}
 		await MergeObject.methods.loadSourceData.call(state)
 
 		expect(state).toMatchObject({ sourceFiles: 'old', sourceRelations: 'old' })
@@ -186,7 +211,12 @@ describe('MigrationObject set-up steps', () => {
 	})
 
 	it('clears the schema choice without a register', async () => {
-		const state = { ...MigrationObject.methods, targetRegister: null, availableSchemas: ['x'], targetSchema: 'y' }
+		const state = {
+			...MigrationObject.methods,
+			targetRegister: null,
+			availableSchemas: ['x'],
+			targetSchema: 'y',
+		}
 		await MigrationObject.methods.onRegisterChange.call(state)
 
 		expect(state).toMatchObject({ availableSchemas: [], targetSchema: null })
@@ -198,20 +228,38 @@ describe('MigrationObject set-up steps', () => {
 		[{}, []],
 	])('lists the register schemas from %j', async (body, schemas) => {
 		fetch.mockResolvedValue({ json: async () => body })
-		const state = { ...MigrationObject.methods, targetRegister: { id: 5 }, targetSchema: 'kept', loading: false }
+		const state = {
+			...MigrationObject.methods,
+			targetRegister: { id: 5 },
+			targetSchema: 'kept',
+			loading: false,
+		}
 		await MigrationObject.methods.onRegisterChange.call(state)
 
-		expect(fetch).toHaveBeenCalledWith('/index.php/apps/openregister/api/schemas?register=5')
-		expect(state).toMatchObject({ availableSchemas: schemas, targetSchema: 'kept', loading: false })
+		expect(fetch).toHaveBeenCalledWith(
+			'/index.php/apps/openregister/api/schemas?register=5',
+		)
+		expect(state).toMatchObject({
+			availableSchemas: schemas,
+			targetSchema: 'kept',
+			loading: false,
+		})
 	})
 
 	it('lists no schemas when the request fails', async () => {
 		fetch.mockRejectedValue(new Error('down'))
-		const state = { ...MigrationObject.methods, targetRegister: { id: 5 }, loading: false }
+		const state = {
+			...MigrationObject.methods,
+			targetRegister: { id: 5 },
+			loading: false,
+		}
 		await MigrationObject.methods.onRegisterChange.call(state)
 
 		expect(state).toMatchObject({ availableSchemas: [], loading: false })
-		expect(console.error).toHaveBeenCalledWith('Error loading schemas:', expect.any(Error))
+		expect(console.error).toHaveBeenCalledWith(
+			'Error loading schemas:',
+			expect.any(Error),
+		)
 	})
 
 	it.each([
@@ -222,14 +270,21 @@ describe('MigrationObject set-up steps', () => {
 		[2, { targetRegister: null, targetSchema: {} }, 2],
 		[3, { selectedObjects: [1], targetRegister: {}, targetSchema: {} }, 3],
 	])('nextStep from %i with %j goes to %i', (step, fields, expected) => {
-		const state = { ...MigrationObject.methods, selectedObjects: [], step, ...fields }
+		const state = {
+			...MigrationObject.methods,
+			selectedObjects: [],
+			step,
+			...fields,
+		}
 		MigrationObject.methods.nextStep.call(state)
 
 		expect(state.step).toBe(expected)
 	})
 
 	it('loads the source and target properties, then the mappings', async () => {
-		fetch.mockResolvedValue({ json: async () => ({ id: 8, properties: { b: {} } }) })
+		fetch.mockResolvedValue({
+			json: async () => ({ id: 8, properties: { b: {} } }),
+		})
 		const order = []
 		const state = {
 			...MigrationObject.methods,
@@ -241,7 +296,9 @@ describe('MigrationObject set-up steps', () => {
 		}
 		await MigrationObject.methods.loadSchemaProperties.call(state)
 
-		expect(fetch).toHaveBeenCalledWith('/index.php/apps/openregister/api/schemas/8')
+		expect(fetch).toHaveBeenCalledWith(
+			'/index.php/apps/openregister/api/schemas/8',
+		)
 		expect(state.sourceProperties).toEqual(['a'])
 		expect(state.targetProperties).toEqual(['b'])
 		expect(order).toEqual(['init', 'ui'])
@@ -262,13 +319,24 @@ describe('MigrationObject set-up steps', () => {
 		expect(state.sourceProperties).toEqual(['a'])
 		expect(state.targetProperties).toBe('old')
 		expect(state.initializePropertyMappings).not.toHaveBeenCalled()
-		expect(console.error).toHaveBeenCalledWith('Error loading schema properties:', expect.any(Error))
+		expect(console.error).toHaveBeenCalledWith(
+			'Error loading schema properties:',
+			expect.any(Error),
+		)
 	})
 
 	it('fetches the source schema when the object names it by id only', async () => {
 		fetch
-			.mockResolvedValueOnce({ json: async () => ({ id: 40, title: 'Publication', properties: { title: {} } }) })
-			.mockResolvedValueOnce({ json: async () => ({ id: 8, properties: { b: {} } }) })
+			.mockResolvedValueOnce({
+				json: async () => ({
+					id: 40,
+					title: 'Publication',
+					properties: { title: {} },
+				}),
+			})
+			.mockResolvedValueOnce({
+				json: async () => ({ id: 8, properties: { b: {} } }),
+			})
 		const state = {
 			...MigrationObject.methods,
 			sourceSchema: { id: 40, title: 40 },
@@ -280,7 +348,10 @@ describe('MigrationObject set-up steps', () => {
 		}
 		await MigrationObject.methods.loadSchemaProperties.call(state)
 
-		expect(fetch).toHaveBeenNthCalledWith(1, '/index.php/apps/openregister/api/schemas/40')
+		expect(fetch).toHaveBeenNthCalledWith(
+			1,
+			'/index.php/apps/openregister/api/schemas/40',
+		)
 		expect(state.sourceSchemaDetail.title).toBe('Publication')
 		expect(state.sourceProperties).toEqual(['title'])
 		expect(state.targetProperties).toEqual(['b'])
@@ -292,17 +363,28 @@ describe('MigrationObject set-up steps', () => {
 			availableRegisters: [{ id: '26', title: 'Publication' }],
 		}
 
-		expect(MigrationObject.computed.sourceRegister.call(state).title).toBe('Publication')
+		expect(MigrationObject.computed.sourceRegister.call(state).title).toBe(
+			'Publication',
+		)
 	})
 
 	it('prefers the fetched source schema', () => {
-		const state = { sourceSchemaDetail: { id: 40, title: 'Publication' }, selectedObjects: [] }
+		const state = {
+			sourceSchemaDetail: { id: 40, title: 'Publication' },
+			selectedObjects: [],
+		}
 
-		expect(MigrationObject.computed.sourceSchema.call(state).title).toBe('Publication')
+		expect(MigrationObject.computed.sourceSchema.call(state).title).toBe(
+			'Publication',
+		)
 	})
 
 	it('loads nothing without both schemas', async () => {
-		const state = { ...MigrationObject.methods, sourceSchema: {}, targetSchema: null }
+		const state = {
+			...MigrationObject.methods,
+			sourceSchema: {},
+			targetSchema: null,
+		}
 		await MigrationObject.methods.loadSchemaProperties.call(state)
 
 		expect(fetch).not.toHaveBeenCalled()

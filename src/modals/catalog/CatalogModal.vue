@@ -25,7 +25,9 @@ const { isAdmin } = useIsAdmin()
 				: t('opencatalogi', 'Catalog successfully added')
 		"
 		:confirmLabel="isEdit ? t('opencatalogi', 'Save') : t('opencatalogi', 'Add')"
-		:cancelLabel="isEdit ? t('opencatalogi', 'Close') : t('opencatalogi', 'Cancel')"
+		:cancelLabel="
+			isEdit ? t('opencatalogi', 'Close') : t('opencatalogi', 'Cancel')
+		"
 		:closeLabel="t('opencatalogi', 'Close')"
 		:confirmDisabled="!inputValidation.success"
 		:feedback="false"
@@ -147,8 +149,12 @@ const { isAdmin } = useIsAdmin()
 					<LicencePicker
 						v-if="catalogi.hasDcat"
 						v-model="catalogi.dcatLicense"
-						:inputLabel="t('opencatalogi', 'Licence of the datasets in the feed')"
-						:placeholder="t('opencatalogi', 'The instance default licence')"
+						:inputLabel="
+							t('opencatalogi', 'Licence of the datasets in the feed')
+						"
+						:placeholder="
+							t('opencatalogi', 'The instance default licence')
+						"
 						:disabled="objectStore.isLoading('catalog')"
 						data-testid="catalog-dcat-licence" />
 					<NcCheckboxRadioSwitch
@@ -669,7 +675,11 @@ export default {
 
 			let write
 			if (this.isEdit) {
-				write = objectStore.updateObject('catalog', catalogiItem.id, catalogiItem)
+				write = objectStore.updateObject(
+					'catalog',
+					catalogiItem.id,
+					catalogiItem,
+				)
 			} else {
 				delete catalogiItem.id
 				write = objectStore.createObject('catalog', catalogiItem)
@@ -677,7 +687,9 @@ export default {
 
 			return write
 				.then(() => this.showResult({ success: true }))
-				.catch((error) => this.showResult({ error: this.saveErrorMessage(error) }))
+				.catch((error) =>
+					this.showResult({ error: this.saveErrorMessage(error) }),
+				)
 		},
 	},
 }

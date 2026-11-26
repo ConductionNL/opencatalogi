@@ -142,7 +142,11 @@ export class Fixtures {
 			baseURL: BASE,
 			// Always: Nextcloud's 401 carries no WWW-Authenticate challenge, so a
 			// challenge-only context reads anonymously and finds no admin-only schema.
-			httpCredentials: { username: ADMIN_USER, password: ADMIN_PASS, send: 'always' },
+			httpCredentials: {
+				username: ADMIN_USER,
+				password: ADMIN_PASS,
+				send: 'always',
+			},
 			extraHTTPHeaders: {
 				'OCS-APIRequest': 'true',
 				'Content-Type': 'application/json',
@@ -396,9 +400,10 @@ export class Fixtures {
 		if (target === 'draft') {
 			return seeded
 		}
-		const publicationDate = typeof fields.publicationDate === 'string'
-			? fields.publicationDate
-			: new Date().toISOString()
+		const publicationDate =
+			typeof fields.publicationDate === 'string'
+				? fields.publicationDate
+				: new Date().toISOString()
 		const path = LIFECYCLE_PATHS[target]
 		if (path === undefined) {
 			throw new Error(`createPublication(): no lifecycle path to "${target}"`)

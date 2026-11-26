@@ -25,7 +25,9 @@ export function isSchemaObject(schema) {
  * @return {boolean} True when it lists at least one schema object
  */
 export function hasSchemaObjects(schemas) {
-	return Array.isArray(schemas) && schemas.length > 0 && schemas.some(isSchemaObject)
+	return (
+		Array.isArray(schemas) && schemas.length > 0 && schemas.some(isSchemaObject)
+	)
 }
 
 /**

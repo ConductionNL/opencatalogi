@@ -12,11 +12,19 @@
 import UploadObject from './UploadObject.vue'
 import { catalogStore, navigationStore, objectStore } from '../../store/store.js'
 
-jest.mock('@codemirror/lang-json', () => ({ json: () => ({}), jsonParseLinter: () => () => [] }))
+jest.mock('@codemirror/lang-json', () => ({
+	json: () => ({}),
+	jsonParseLinter: () => () => [],
+}))
 jest.mock('vue-codemirror6', () => ({ name: 'CodeMirror', render: () => null }))
 jest.mock('@nextcloud/vue', () => ({}))
 jest.mock('../../store/store.js', () => ({
-	catalogStore: { refreshSchemaList: jest.fn(), refreshCatalogiList: jest.fn(), schemaList: [], catalogiList: [] },
+	catalogStore: {
+		refreshSchemaList: jest.fn(),
+		refreshCatalogiList: jest.fn(),
+		schemaList: [],
+		catalogiList: [],
+	},
 	navigationStore: { setModal: jest.fn() },
 	objectStore: { getMappings: jest.fn() },
 }))
@@ -47,7 +55,10 @@ async function settle() {
 
 beforeEach(() => {
 	jest.clearAllMocks()
-	catalogStore.schemaList = [{ id: 7, title: 'Besluit' }, { id: 8, title: 'Advies' }]
+	catalogStore.schemaList = [
+		{ id: 7, title: 'Besluit' },
+		{ id: 8, title: 'Advies' },
+	]
 	catalogStore.catalogiList = [{ id: 3, title: 'Woo' }]
 	catalogStore.refreshSchemaList.mockResolvedValue()
 	catalogStore.refreshCatalogiList.mockResolvedValue()
@@ -58,24 +69,54 @@ describe('UploadObject set-up', () => {
 	it('loads mappings, schemas and registers into single-select options on mount', async () => {
 		const ctx = vm()
 		UploadObject.mounted.call(ctx)
-		expect([ctx.mappingsLoading, ctx.schemasLoading, ctx.registersLoading]).toEqual([true, true, true])
+		expect([
+			ctx.mappingsLoading,
+			ctx.schemasLoading,
+			ctx.registersLoading,
+		]).toEqual([true, true, true])
 
 		await settle()
 
-		const select = (options) => ({ multiple: false, closeOnSelect: true, options, value: null })
+		const select = (options) => ({
+			multiple: false,
+			closeOnSelect: true,
+			options,
+			value: null,
+		})
 		expect(ctx.mappings).toEqual(select([{ id: 9, label: 'Import' }]))
-		expect(ctx.schemas).toEqual(select([{ id: 7, label: 'Besluit' }, { id: 8, label: 'Advies' }]))
+		expect(ctx.schemas).toEqual(
+			select([
+				{ id: 7, label: 'Besluit' },
+				{ id: 8, label: 'Advies' },
+			]),
+		)
 		expect(ctx.registers).toEqual(select([{ id: 3, label: 'Woo' }]))
-		expect([ctx.mappingsLoading, ctx.schemasLoading, ctx.registersLoading]).toEqual([false, false, false])
+		expect([
+			ctx.mappingsLoading,
+			ctx.schemasLoading,
+			ctx.registersLoading,
+		]).toEqual([false, false, false])
 	})
 })
 
 describe('UploadObject closing and JSON helpers', () => {
 	it('closes the modal and resets the form', () => {
-		const ctx = Object.assign(vm(), { success: true, loading: true, error: 'x', hasUpdated: true, object: '{"a":1}' })
+		const ctx = Object.assign(vm(), {
+			success: true,
+			loading: true,
+			error: 'x',
+			hasUpdated: true,
+			object: '{"a":1}',
+		})
 		ctx.closeModal()
 		expect(navigationStore.setModal).toHaveBeenCalledWith(false)
-		expect(ctx).toMatchObject({ success: null, loading: false, error: false, hasUpdated: false, object: { json: '{}', url: '' } })
+		expect(ctx).toMatchObject({
+			success: null,
+			loading: false,
+			error: false,
+			hasUpdated: false,
+			object: { json: '{}', url: '' },
+		})
 	})
 
 	it('prettifies the JSON text with two-space indentation', () => {

@@ -33,7 +33,10 @@ test.describe('DCAT catalogue completion', () => {
 
 		const list = await admin.get(`${API_BASE}/dcat/licences`)
 		expect(list.ok(), `licences: ${await list.text()}`).toBe(true)
-		const rows = ((await list.json())?.results ?? []) as Array<{ iri: string; label: string }>
+		const rows = ((await list.json())?.results ?? []) as Array<{
+			iri: string
+			label: string
+		}>
 		expect(rows.length).toBeGreaterThan(1)
 		const chosen = rows.find((row) => row.iri !== original) ?? rows[0]
 
@@ -45,15 +48,25 @@ test.describe('DCAT catalogue completion', () => {
 			await field.click()
 			await field.fill('vrij te gebruiken')
 			// NcSelect options carry no accessible name of their own: find them by their text.
-			await expect(page.getByRole('option').filter({ hasText: 'vrij te gebruiken' })).toHaveCount(0)
+			await expect(
+				page.getByRole('option').filter({ hasText: 'vrij te gebruiken' }),
+			).toHaveCount(0)
 			await field.fill(chosen.label)
-			await page.getByRole('option').filter({ hasText: chosen.label }).first().click()
-			await expect(block.getByTestId('dcat-default-licence-message')).toContainText('Default licence saved.')
+			await page
+				.getByRole('option')
+				.filter({ hasText: chosen.label })
+				.first()
+				.click()
+			await expect(
+				block.getByTestId('dcat-default-licence-message'),
+			).toContainText('Default licence saved.')
 
 			const after = await admin.get(`${API_BASE}/settings`)
 			expect((await after.json())?.configuration?.[KEY]).toBe(chosen.iri)
 
-			const refused = await admin.put(`${API_BASE}/settings`, { data: { [KEY]: 'vrij te gebruiken' } })
+			const refused = await admin.put(`${API_BASE}/settings`, {
+				data: { [KEY]: 'vrij te gebruiken' },
+			})
 			expect(refused.status()).toBe(400)
 			const kept = await admin.get(`${API_BASE}/settings`)
 			expect((await kept.json())?.configuration?.[KEY]).toBe(chosen.iri)

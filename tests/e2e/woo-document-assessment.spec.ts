@@ -112,11 +112,9 @@ async function assessmentOf(
  * @return The column.
  */
 function column(page: Page, title: RegExp) {
-	return page
-		.locator('.woo-batch__column')
-		.filter({
-			has: page.locator('.woo-batch__column-title', { hasText: title }),
-		})
+	return page.locator('.woo-batch__column').filter({
+		has: page.locator('.woo-batch__column-title', { hasText: title }),
+	})
 }
 
 /**

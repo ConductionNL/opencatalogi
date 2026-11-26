@@ -8,9 +8,17 @@
 			{{ t('opencatalogi', 'DCAT feed validation') }}
 		</h3>
 		<p class="dcat-feed-validation__hint">
-			{{ t('opencatalogi', 'Check the DCAT feed of each catalogue against DCAT-AP-NL and against what data.overheid.nl accepts.') }}
+			{{
+				t(
+					'opencatalogi',
+					'Check the DCAT feed of each catalogue against DCAT-AP-NL and against what data.overheid.nl accepts.',
+				)
+			}}
 		</p>
-		<p v-if="loaded && catalogs.length === 0" class="dcat-feed-validation__hint" data-testid="dcat-validation-empty">
+		<p
+			v-if="loaded && catalogs.length === 0"
+			class="dcat-feed-validation__hint"
+			data-testid="dcat-validation-empty">
 			{{ t('opencatalogi', 'No catalogue publishes a DCAT feed yet.') }}
 		</p>
 		<NcNoteCard v-if="error" type="error">
@@ -41,33 +49,78 @@
 					<p class="dcat-feed-validation__hint">
 						{{ profileLabel(results[catalog.slug].dcat) }}
 					</p>
-					<p class="dcat-feed-validation__hint" data-testid="dcat-validation-checked">
-						{{ t('opencatalogi', 'Mandatory properties checked on every dataset: {properties}', { properties: (results[catalog.slug].dcat.checked || []).join(', ') }) }}
+					<p
+						class="dcat-feed-validation__hint"
+						data-testid="dcat-validation-checked">
+						{{
+							t(
+								'opencatalogi',
+								'Mandatory properties checked on every dataset: {properties}',
+								{
+									properties: (
+										results[catalog.slug].dcat.checked || []
+									).join(', '),
+								},
+							)
+						}}
 					</p>
-					<NcNoteCard v-if="results[catalog.slug].dcat.valid" type="success" data-testid="dcat-validation-valid">
-						{{ t('opencatalogi', 'Every dataset carries every checked property.') }}
+					<NcNoteCard
+						v-if="results[catalog.slug].dcat.valid"
+						type="success"
+						data-testid="dcat-validation-valid">
+						{{
+							t(
+								'opencatalogi',
+								'Every dataset carries every checked property.',
+							)
+						}}
 					</NcNoteCard>
-					<ul v-else class="dcat-feed-validation__list" data-testid="dcat-validation-violations">
-						<li v-for="(violation, index) in results[catalog.slug].dcat.violations" :key="'dcat-' + index">
+					<ul
+						v-else
+						class="dcat-feed-validation__list"
+						data-testid="dcat-validation-violations">
+						<li
+							v-for="(violation, index) in results[catalog.slug].dcat
+								.violations"
+							:key="'dcat-' + index">
 							{{ violationText(violation) }}
 						</li>
 					</ul>
 
-					<NcNoteCard v-if="results[catalog.slug].donl.valid" type="success" data-testid="donl-validation-valid">
-						{{ t('opencatalogi', 'data.overheid.nl would accept this feed.') }}
+					<NcNoteCard
+						v-if="results[catalog.slug].donl.valid"
+						type="success"
+						data-testid="donl-validation-valid">
+						{{
+							t(
+								'opencatalogi',
+								'data.overheid.nl would accept this feed.',
+							)
+						}}
 					</NcNoteCard>
 					<template v-else>
 						<p class="dcat-feed-validation__hint">
 							{{ t('opencatalogi', 'data.overheid.nl would reject:') }}
 						</p>
-						<ul class="dcat-feed-validation__list" data-testid="donl-validation-violations">
-							<li v-for="(violation, index) in results[catalog.slug].donl.violations" :key="'donl-' + index">
+						<ul
+							class="dcat-feed-validation__list"
+							data-testid="donl-validation-violations">
+							<li
+								v-for="(violation, index) in results[catalog.slug]
+									.donl.violations"
+								:key="'donl-' + index">
 								{{ violationText(violation) }}
 							</li>
 						</ul>
 					</template>
-					<p v-if="results[catalog.slug].donl.sourceUrl" class="dcat-feed-validation__hint">
-						{{ t('opencatalogi', 'Harvest source address: {url}', { url: results[catalog.slug].donl.sourceUrl }) }}
+					<p
+						v-if="results[catalog.slug].donl.sourceUrl"
+						class="dcat-feed-validation__hint">
+						{{
+							t('opencatalogi', 'Harvest source address: {url}', {
+								url: results[catalog.slug].donl.sourceUrl,
+							})
+						}}
 					</p>
 				</template>
 			</template>
@@ -115,12 +168,21 @@ export default {
 		 */
 		async load() {
 			try {
-				const { data } = await axios.get(generateUrl('/apps/opencatalogi/api/catalogi'), { params: { _limit: 100 } })
+				const { data } = await axios.get(
+					generateUrl('/apps/opencatalogi/api/catalogi'),
+					{ params: { _limit: 100 } },
+				)
 				this.catalogs = (data?.results || [])
 					.filter((catalog) => catalog?.hasDcat === true && catalog?.slug)
-					.map((catalog) => ({ slug: catalog.slug, title: catalog.title || '' }))
+					.map((catalog) => ({
+						slug: catalog.slug,
+						title: catalog.title || '',
+					}))
 			} catch {
-				this.error = this.t('opencatalogi', 'The catalogues could not be loaded.')
+				this.error = this.t(
+					'opencatalogi',
+					'The catalogues could not be loaded.',
+				)
 			}
 			this.loaded = true
 		},
@@ -133,15 +195,26 @@ export default {
 		 */
 		async validate(slug) {
 			this.busy = { ...this.busy, [slug]: true }
-			const base = '/apps/opencatalogi/api/catalogs/' + encodeURIComponent(slug) + '/dcat'
+			const base =
+				'/apps/opencatalogi/api/catalogs/'
+				+ encodeURIComponent(slug)
+				+ '/dcat'
 			try {
 				const [dcat, donl] = await Promise.all([
 					axios.get(generateUrl(base + '/validate')),
 					axios.get(generateUrl(base + '/donl-validate')),
 				])
-				this.results = { ...this.results, [slug]: { dcat: dcat.data, donl: donl.data } }
+				this.results = {
+					...this.results,
+					[slug]: { dcat: dcat.data, donl: donl.data },
+				}
 			} catch (e) {
-				const message = e?.response?.data?.error || this.t('opencatalogi', 'The DCAT feed could not be validated.')
+				const message =
+					e?.response?.data?.error
+					|| this.t(
+						'opencatalogi',
+						'The DCAT feed could not be validated.',
+					)
 				this.results = { ...this.results, [slug]: { error: message } }
 			}
 			this.busy = { ...this.busy, [slug]: false }
@@ -158,7 +231,9 @@ export default {
 			if (!declared) {
 				return ''
 			}
-			return this.t('opencatalogi', 'Checked against DCAT-AP-NL {version}.', { version: declared })
+			return this.t('opencatalogi', 'Checked against DCAT-AP-NL {version}.', {
+				version: declared,
+			})
 		},
 
 		/**
@@ -169,13 +244,21 @@ export default {
 		 */
 		violationText(violation) {
 			if (violation?.axis === 'profile-version') {
-				return this.t('opencatalogi', 'The feed declares DCAT-AP-NL {declared}, while {published} is the published version.', {
-					declared: violation.declared,
-					published: violation.published,
-				})
+				return this.t(
+					'opencatalogi',
+					'The feed declares DCAT-AP-NL {declared}, while {published} is the published version.',
+					{
+						declared: violation.declared,
+						published: violation.published,
+					},
+				)
 			}
 			if (violation?.axis === 'dcat:theme') {
-				return this.t('opencatalogi', '{dataset}: the theme is not a data-theme from the controlled list.', { dataset: violation.iri || '' })
+				return this.t(
+					'opencatalogi',
+					'{dataset}: the theme is not a data-theme from the controlled list.',
+					{ dataset: violation.iri || '' },
+				)
 			}
 			return this.t('opencatalogi', '{dataset}: missing {properties}', {
 				dataset: violation?.iri || '',

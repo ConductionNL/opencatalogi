@@ -73,7 +73,7 @@ test.describe('Publication schedule guards', () => {
 	test.setTimeout(120_000)
 
 	const created: string[] = []
-	let publisher: { uid: string, ctx: APIRequestContext }
+	let publisher: { uid: string; ctx: APIRequestContext }
 	let catalogSlug = ''
 
 	/**
@@ -84,9 +84,17 @@ test.describe('Publication schedule guards', () => {
 	 * @param extra Fields beyond title and summary.
 	 * @return The publication id.
 	 */
-	async function publication(ctx: APIRequestContext, name: string, extra: Record<string, unknown> = {}): Promise<string> {
+	async function publication(
+		ctx: APIRequestContext,
+		name: string,
+		extra: Record<string, unknown> = {},
+	): Promise<string> {
 		const res = await ctx.post(OBJECTS, {
-			data: { title: `E2E schedule ${name} ${RUN}`, summary: 'A publication for the schedule-guards check.', ...extra },
+			data: {
+				title: `E2E schedule ${name} ${RUN}`,
+				summary: 'A publication for the schedule-guards check.',
+				...extra,
+			},
 		})
 		expect(res.ok(), `creating ${name}: ${await res.text()}`).toBe(true)
 		const id = idOf(await res.json())
@@ -95,8 +103,13 @@ test.describe('Publication schedule guards', () => {
 		// new one starts as a draft: take it through review to published.
 		if ('publicationDate' in extra) {
 			for (const status of ['in_review', 'approved', 'published']) {
-				const moved = await ctx.patch(`${OBJECTS}/${id}`, { data: { status } })
-				expect(moved.ok(), `${name} to ${status}: ${await moved.text()}`).toBe(true)
+				const moved = await ctx.patch(`${OBJECTS}/${id}`, {
+					data: { status },
+				})
+				expect(
+					moved.ok(),
+					`${name} to ${status}: ${await moved.text()}`,
+				).toBe(true)
 			}
 		}
 		return id
@@ -110,10 +123,23 @@ test.describe('Publication schedule guards', () => {
 	 * @param id The publication id.
 	 * @return The HTTP status.
 	 */
-	async function anonymousStatus(playwright: { request: { newContext: (o: object) => Promise<APIRequestContext> } }, baseURL: string | undefined, id: string): Promise<number> {
-		const anonymous = await playwright.request.newContext({ baseURL, storageState: { cookies: [], origins: [] } })
+	async function anonymousStatus(
+		playwright: {
+			request: { newContext: (o: object) => Promise<APIRequestContext> }
+		},
+		baseURL: string | undefined,
+		id: string,
+	): Promise<number> {
+		const anonymous = await playwright.request.newContext({
+			baseURL,
+			storageState: { cookies: [], origins: [] },
+		})
 		try {
-			return (await anonymous.get(`${APP_API}/${encodeURIComponent(catalogSlug)}/${id}`)).status()
+			return (
+				await anonymous.get(
+					`${APP_API}/${encodeURIComponent(catalogSlug)}/${id}`,
+				)
+			).status()
 		} finally {
 			await anonymous.dispose()
 		}
@@ -135,7 +161,10 @@ test.describe('Publication schedule guards', () => {
 				baseURL,
 				storageState: { cookies: [], origins: [] },
 				httpCredentials: { username: uid, password, send: 'always' },
-				extraHTTPHeaders: { 'OCS-APIRequest': 'true', Accept: 'application/json' },
+				extraHTTPHeaders: {
+					'OCS-APIRequest': 'true',
+					Accept: 'application/json',
+				},
 			}),
 		}
 	})
@@ -146,59 +175,106 @@ test.describe('Publication schedule guards', () => {
 		}
 		if (publisher?.uid) {
 			await request
-				.delete(`/ocs/v2.php/cloud/users/${publisher.uid}?format=json`, { headers: { 'OCS-APIRequest': 'true' } })
+				.delete(`/ocs/v2.php/cloud/users/${publisher.uid}?format=json`, {
+					headers: { 'OCS-APIRequest': 'true' },
+				})
 				.catch(() => undefined)
 		}
 		await publisher?.ctx.dispose()
 	})
 
 	test('a lift is logged', async ({ request, playwright, baseURL }) => {
-		const id = await publication(request, 'lifted', { publicationDate: NEXT_WEEK })
-		expect(await anonymousStatus(playwright, baseURL, id), 'under embargo it is not public').toBe(404)
+		const id = await publication(request, 'lifted', {
+			publicationDate: NEXT_WEEK,
+		})
+		expect(
+			await anonymousStatus(playwright, baseURL, id),
+			'under embargo it is not public',
+		).toBe(404)
 
 		const reason = 'Raad heeft het besluit vervroegd'
-		const lift = await request.post(`${APP_API}/publications/${id}/lift-embargo`, {
-			data: { reason, publicationDate: new Date().toISOString() },
-		})
+		const lift = await request.post(
+			`${APP_API}/publications/${id}/lift-embargo`,
+			{
+				data: { reason, publicationDate: new Date().toISOString() },
+			},
+		)
 		expect(lift.status(), await lift.text()).toBe(200)
 		const answer = await lift.json()
 		expect(String(answer.previousPublicationDate ?? '')).not.toBe('')
 		expect(String(answer.publicationDate ?? '')).not.toBe('')
 
-		expect(await anonymousStatus(playwright, baseURL, id), 'lifted, it is public').toBe(200)
+		expect(
+			await anonymousStatus(playwright, baseURL, id),
+			'lifted, it is public',
+		).toBe(200)
 
-		const trail = await request.get(`/index.php/apps/openregister/api/audit-trails?object_uuid=${id}`)
+		const trail = await request.get(
+			`/index.php/apps/openregister/api/audit-trails?object_uuid=${id}`,
+		)
 		expect(trail.ok(), await trail.text()).toBe(true)
-		const entries = ((await trail.json())?.results ?? []) as Array<{ action?: string, changed?: unknown, user?: string }>
-		const lifted = entries.filter((entry) => entry.action === 'publication.embargo.lifted')
+		const entries = ((await trail.json())?.results ?? []) as Array<{
+			action?: string
+			changed?: unknown
+			user?: string
+		}>
+		const lifted = entries.filter(
+			(entry) => entry.action === 'publication.embargo.lifted',
+		)
 		expect(lifted, 'one lift entry').toHaveLength(1)
 		expect(JSON.stringify(lifted[0])).toContain(reason)
 	})
 
-	test('a scheduled publication without the lift right', async ({ playwright, baseURL }) => {
-		const id = await publication(publisher.ctx, 'held', { publicationDate: NEXT_WEEK })
-
-		const publishNow = await publisher.ctx.post(`${APP_API}/publications/${id}/publish`, {
-			data: { confirmNoDocuments: true },
+	test('a scheduled publication without the lift right', async ({
+		playwright,
+		baseURL,
+	}) => {
+		const id = await publication(publisher.ctx, 'held', {
+			publicationDate: NEXT_WEEK,
 		})
+
+		const publishNow = await publisher.ctx.post(
+			`${APP_API}/publications/${id}/publish`,
+			{
+				data: { confirmNoDocuments: true },
+			},
+		)
 		expect(publishNow.status(), await publishNow.text()).toBe(423)
 		const held = await publishNow.json()
 		expect(held.error).toBe('embargo-holds')
 		expect(held.property).toBe('publicationDate')
 		expect(String(held.embargoUntil ?? '')).not.toBe('')
 
-		const lift = await publisher.ctx.post(`${APP_API}/publications/${id}/lift-embargo`, {
-			data: { reason: 'Graag eerder', publicationDate: new Date().toISOString() },
-		})
+		const lift = await publisher.ctx.post(
+			`${APP_API}/publications/${id}/lift-embargo`,
+			{
+				data: {
+					reason: 'Graag eerder',
+					publicationDate: new Date().toISOString(),
+				},
+			},
+		)
 		expect(lift.status(), await lift.text()).toBe(403)
 		expect((await lift.json()).error).toBe('not-allowed-to-lift')
 
-		expect(await anonymousStatus(playwright, baseURL, id), 'the embargo still holds').toBe(404)
+		expect(
+			await anonymousStatus(playwright, baseURL, id),
+			'the embargo still holds',
+		).toBe(404)
 	})
 
-	test('an administrator lifts the embargo from the publication page', async ({ page, request, playwright, baseURL }) => {
-		const id = await publication(request, 'page-lift', { publicationDate: NEXT_WEEK })
-		await page.goto(`${APP_BASE}/publications/${encodeURIComponent(catalogSlug)}/${id}`)
+	test('an administrator lifts the embargo from the publication page', async ({
+		page,
+		request,
+		playwright,
+		baseURL,
+	}) => {
+		const id = await publication(request, 'page-lift', {
+			publicationDate: NEXT_WEEK,
+		})
+		await page.goto(
+			`${APP_BASE}/publications/${encodeURIComponent(catalogSlug)}/${id}`,
+		)
 
 		const lift = page.getByTestId('publication-lift-embargo')
 		await expect(lift).toBeVisible()
@@ -212,24 +288,43 @@ test.describe('Publication schedule guards', () => {
 		await dialog.getByRole('textbox').fill('Raad heeft het besluit vervroegd')
 		await confirm.click()
 
-		await expect(page.getByTestId('publication-visibility-message')).toContainText('The embargo was lifted')
-		expect(await anonymousStatus(playwright, baseURL, id), 'lifted from the page, it is public').toBe(200)
+		await expect(
+			page.getByTestId('publication-visibility-message'),
+		).toContainText('The embargo was lifted')
+		expect(
+			await anonymousStatus(playwright, baseURL, id),
+			'lifted from the page, it is public',
+		).toBe(200)
 	})
 
-	test('the page offers no lift and no Publish now without the lift right', async ({ browser, baseURL }) => {
-		const id = await publication(publisher.ctx, 'page-held', { publicationDate: NEXT_WEEK })
-		const visibility = await publisher.ctx.get(`${APP_API}/publications/${id}/visibility`)
+	test('the page offers no lift and no Publish now without the lift right', async ({
+		browser,
+		baseURL,
+	}) => {
+		const id = await publication(publisher.ctx, 'page-held', {
+			publicationDate: NEXT_WEEK,
+		})
+		const visibility = await publisher.ctx.get(
+			`${APP_API}/publications/${id}/visibility`,
+		)
 		expect(visibility.ok(), await visibility.text()).toBe(true)
 		const answer = await visibility.json()
 		expect(answer.state).toBe('scheduled')
 		expect(answer.canLiftEmbargo).toBe(false)
 
 		const credentials = await publisher.ctx.storageState()
-		const context = await browser.newContext({ baseURL, storageState: credentials })
+		const context = await browser.newContext({
+			baseURL,
+			storageState: credentials,
+		})
 		try {
 			const page = await context.newPage()
-			await page.goto(`${APP_BASE}/publications/${encodeURIComponent(catalogSlug)}/${id}`)
-			await expect(page.getByTestId('publication-visibility-state')).toBeVisible()
+			await page.goto(
+				`${APP_BASE}/publications/${encodeURIComponent(catalogSlug)}/${id}`,
+			)
+			await expect(
+				page.getByTestId('publication-visibility-state'),
+			).toBeVisible()
 			await expect(page.getByTestId('publication-lift-embargo')).toHaveCount(0)
 			await expect(page.getByTestId('publication-publish-now')).toHaveCount(0)
 		} finally {
@@ -245,61 +340,105 @@ test.describe('Publication schedule guards', () => {
 			depublicationDate: NEXT_WEEK,
 		})
 
-		await page.goto(`${APP_BASE}/publications/${encodeURIComponent(catalogSlug)}`)
+		await page.goto(
+			`${APP_BASE}/publications/${encodeURIComponent(catalogSlug)}`,
+		)
 		const row = page.getByRole('row').filter({ hasText: title })
 		await expect(row).toContainText('until')
 
-		await page.goto(`${APP_BASE}/publications/${encodeURIComponent(catalogSlug)}/${id}`)
-		await expect(page.getByTestId('publication-visibility-auto-depublication')).toContainText('Automatic depublication on')
+		await page.goto(
+			`${APP_BASE}/publications/${encodeURIComponent(catalogSlug)}/${id}`,
+		)
+		await expect(
+			page.getByTestId('publication-visibility-auto-depublication'),
+		).toContainText('Automatic depublication on')
 	})
 
 	test('the officer is warned at save', async ({ page, request }) => {
 		const id = await publication(request, 'warned-at-save', {
 			publicationDate: new Date(Date.now() - 24 * 3600 * 1000).toISOString(),
 		})
-		await page.goto(`${APP_BASE}/publications/${encodeURIComponent(catalogSlug)}/${id}`)
+		await page.goto(
+			`${APP_BASE}/publications/${encodeURIComponent(catalogSlug)}/${id}`,
+		)
 		await expect(page.getByTestId('publication-visibility-state')).toBeVisible()
-		await expect(page.getByTestId('publication-visibility-depublication-notice')).toHaveCount(0)
+		await expect(
+			page.getByTestId('publication-visibility-depublication-notice'),
+		).toHaveCount(0)
 
 		// Set the date in the Publication card and save it there.
 		await page.getByText('Depublication date', { exact: true }).first().click()
-		await page.locator('input[type="datetime-local"], input[type="date"]').first().fill(NEXT_WEEK.slice(0, 16))
+		await page
+			.locator('input[type="datetime-local"], input[type="date"]')
+			.first()
+			.fill(NEXT_WEEK.slice(0, 16))
 		await page.getByRole('button', { name: 'Save' }).first().click()
 
-		await expect(page.getByTestId('publication-visibility-depublication-notice'))
-			.toContainText('will be taken down automatically on')
+		await expect(
+			page.getByTestId('publication-visibility-depublication-notice'),
+		).toContainText('will be taken down automatically on')
 	})
 
-	test('publishing with no documents asks twice', async ({ request, playwright, baseURL }) => {
+	test('publishing with no documents asks twice', async ({
+		request,
+		playwright,
+		baseURL,
+	}) => {
 		const id = await publication(request, 'no-documents')
 
 		const first = await request.post(`${APP_API}/publications/${id}/publish`)
 		expect(first.status(), await first.text()).toBe(409)
 		expect(await first.json()).toEqual({ error: 'no-documents', documents: 0 })
-		expect(await anonymousStatus(playwright, baseURL, id), 'refused, it is not public').toBe(404)
+		expect(
+			await anonymousStatus(playwright, baseURL, id),
+			'refused, it is not public',
+		).toBe(404)
 
-		const confirmed = await request.post(`${APP_API}/publications/${id}/publish`, {
-			data: { confirmNoDocuments: true },
-		})
+		const confirmed = await request.post(
+			`${APP_API}/publications/${id}/publish`,
+			{
+				data: { confirmNoDocuments: true },
+			},
+		)
 		expect(confirmed.status(), await confirmed.text()).toBeLessThan(300)
-		expect(await anonymousStatus(playwright, baseURL, id), 'confirmed, it is public').toBe(200)
+		expect(
+			await anonymousStatus(playwright, baseURL, id),
+			'confirmed, it is public',
+		).toBe(200)
 	})
 
 	test('a reference counts as a document', async ({ page, request }) => {
 		const id = await publication(request, 'one-reference')
-		const ref = await request.post('/index.php/apps/openregister/api/objects/publication/documentReference', {
-			data: { title: `E2E reference ${RUN}`, url: 'https://example.org/besluit.pdf', publication: id },
-		})
+		const ref = await request.post(
+			'/index.php/apps/openregister/api/objects/publication/documentReference',
+			{
+				data: {
+					title: `E2E reference ${RUN}`,
+					url: 'https://example.org/besluit.pdf',
+					publication: id,
+				},
+			},
+		)
 		expect(ref.ok(), await ref.text()).toBe(true)
 		const refId = idOf(await ref.json())
 
-		const visibility = await request.get(`${APP_API}/publications/${id}/visibility`)
+		const visibility = await request.get(
+			`${APP_API}/publications/${id}/visibility`,
+		)
 		expect(visibility.ok(), await visibility.text()).toBe(true)
 		expect((await visibility.json()).documents).toBe(1)
 
-		await page.goto(`${APP_BASE}/publications/${encodeURIComponent(catalogSlug)}/${id}`)
-		await expect(page.getByTestId('publication-visibility-documents')).toHaveText('Documents to publish: 1')
+		await page.goto(
+			`${APP_BASE}/publications/${encodeURIComponent(catalogSlug)}/${id}`,
+		)
+		await expect(
+			page.getByTestId('publication-visibility-documents'),
+		).toHaveText('Documents to publish: 1')
 
-		await request.delete(`/index.php/apps/openregister/api/objects/publication/documentReference/${refId}`).catch(() => undefined)
+		await request
+			.delete(
+				`/index.php/apps/openregister/api/objects/publication/documentReference/${refId}`,
+			)
+			.catch(() => undefined)
 	})
 })

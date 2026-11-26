@@ -34,13 +34,31 @@ function mountDialog(properties, deletion) {
 		log.push(['deleteObject', ...args])
 		return deletion(...args)
 	})
-	jest.spyOn(objectStore, 'setState').mockImplementation((...args) => log.push(['setState', ...args]))
-	jest.spyOn(objectStore, 'fetchCollection').mockImplementation((...args) => log.push(['fetchCollection', ...args]))
-	jest.spyOn(catalogStore, 'fetchPublications').mockImplementation((...args) => log.push(['fetchPublications', ...args]))
-	jest.spyOn(navigationStore, 'setDialog').mockImplementation((...args) => log.push(['setDialog', ...args]))
-	jest.spyOn(console, 'error').mockImplementation((...args) => log.push(['console.error', args[0], String(args[1])]))
+	jest.spyOn(objectStore, 'setState').mockImplementation((...args) =>
+		log.push(['setState', ...args]),
+	)
+	jest.spyOn(objectStore, 'fetchCollection').mockImplementation((...args) =>
+		log.push(['fetchCollection', ...args]),
+	)
+	jest.spyOn(catalogStore, 'fetchPublications').mockImplementation((...args) =>
+		log.push(['fetchPublications', ...args]),
+	)
+	jest.spyOn(navigationStore, 'setDialog').mockImplementation((...args) =>
+		log.push(['setDialog', ...args]),
+	)
+	jest.spyOn(console, 'error').mockImplementation((...args) =>
+		log.push(['console.error', args[0], String(args[1])]),
+	)
 	return mount(DeleteObjectDialog, {
-		global: { mocks: { t: (app, text) => text }, stubs: { NcDialog: true, NcButton: true, NcNoteCard: true, NcLoadingIcon: true } },
+		global: {
+			mocks: { t: (app, text) => text },
+			stubs: {
+				NcDialog: true,
+				NcButton: true,
+				NcNoteCard: true,
+				NcLoadingIcon: true,
+			},
+		},
 	})
 }
 
@@ -59,7 +77,11 @@ async function run(wrapper) {
 	}
 	log.push(['loading after call', wrapper.vm.loading, thrown])
 	await flushPromises()
-	log.push(['loading after settle', wrapper.vm.loading, wrapper.vm.closeTimeout !== null])
+	log.push([
+		'loading after settle',
+		wrapper.vm.loading,
+		wrapper.vm.closeTimeout !== null,
+	])
 	jest.runAllTimers()
 	await flushPromises()
 	log.push(['loading after timers', wrapper.vm.loading])
@@ -85,29 +107,58 @@ describe('DeleteObjectDialog.deleteObject, one object', () => {
 	for (const [name, type, deletion] of [
 		['works', 'publication', () => Promise.resolve({})],
 		['works for another type', 'theme', () => Promise.resolve({})],
-		['unconfigured publication', 'publication', () => Promise.reject(UNCONFIGURED)],
-		['unconfigured message on another type', 'theme', () => Promise.reject(UNCONFIGURED)],
+		[
+			'unconfigured publication',
+			'publication',
+			() => Promise.reject(UNCONFIGURED),
+		],
+		[
+			'unconfigured message on another type',
+			'theme',
+			() => Promise.reject(UNCONFIGURED),
+		],
 		['fails', 'publication', () => Promise.reject(new Error('boom'))],
 		['fails without a message', 'publication', () => Promise.reject({})],
 	]) {
 		it(name, async () => {
-			expect(await run(mountDialog({ objectType: type, dialogTitle: 'X' }, deletion))).toMatchSnapshot()
+			expect(
+				await run(
+					mountDialog({ objectType: type, dialogTitle: 'X' }, deletion),
+				),
+			).toMatchSnapshot()
 		})
 	}
 
 	it('does nothing without an active object', async () => {
-		expect(await run(mountDialog({ objectType: 'listing' }, () => Promise.resolve({})))).toMatchSnapshot()
+		expect(
+			await run(
+				mountDialog({ objectType: 'listing' }, () => Promise.resolve({})),
+			),
+		).toMatchSnapshot()
 	})
 })
 
 describe('DeleteObjectDialog.deleteObject, a selection', () => {
 	for (const [name, type, deletion] of [
 		['works', 'theme', () => Promise.resolve({})],
-		['one unconfigured publication', 'publication', (type, id) => (id === 'b' ? Promise.reject(UNCONFIGURED) : Promise.resolve({}))],
-		['one fails', 'publication', (type, id) => (id === 'b' ? Promise.reject(new Error('boom')) : Promise.resolve({}))],
+		[
+			'one unconfigured publication',
+			'publication',
+			(type, id) =>
+				id === 'b' ? Promise.reject(UNCONFIGURED) : Promise.resolve({}),
+		],
+		[
+			'one fails',
+			'publication',
+			(type, id) =>
+				id === 'b' ? Promise.reject(new Error('boom')) : Promise.resolve({}),
+		],
 	]) {
 		it(name, async () => {
-			const wrapper = mountDialog({ objectType: type, isMultiple: true }, deletion)
+			const wrapper = mountDialog(
+				{ objectType: type, isMultiple: true },
+				deletion,
+			)
 			objectStore.getSelectedObjects = (t) => {
 				log.push(['getSelectedObjects', t])
 				return [{ id: 'a' }, { id: 'b' }]
@@ -117,7 +168,9 @@ describe('DeleteObjectDialog.deleteObject, a selection', () => {
 	}
 
 	it('does nothing with an empty selection, and throws without a selection getter', async () => {
-		const wrapper = mountDialog({ objectType: 'theme', isMultiple: true }, () => Promise.resolve({}))
+		const wrapper = mountDialog({ objectType: 'theme', isMultiple: true }, () =>
+			Promise.resolve({}),
+		)
 		objectStore.getSelectedObjects = () => []
 		expect(await run(wrapper)).toMatchSnapshot()
 		delete objectStore.getSelectedObjects

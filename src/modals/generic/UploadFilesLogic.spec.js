@@ -15,14 +15,18 @@ const mockEvents = []
 const mockDispatched = []
 
 jest.mock('@nextcloud/auth', () => ({ getRequestToken: () => 'test-request-token' }))
-jest.mock('@nextcloud/axios', () => ({ __esModule: true, default: { post: jest.fn() } }))
+jest.mock('@nextcloud/axios', () => ({
+	__esModule: true,
+	default: { post: jest.fn() },
+}))
 jest.mock('@conduction/nextcloud-vue', () => ({
 	...jest.requireActual('@conduction/nextcloud-vue'),
 	dispatchObjectsChanged: (change) => mockDispatched.push(change),
 }))
 
 jest.mock('@nextcloud/router', () => ({
-	generateUrl: (path, params) => '/nc' + path.replace(/{(\w+)}/g, (_, k) => params[k]),
+	generateUrl: (path, params) =>
+		'/nc' + path.replace(/{(\w+)}/g, (_, k) => params[k]),
 }))
 
 jest.mock('../../composables/UseFileSelection.js', () => ({
@@ -36,7 +40,11 @@ jest.mock('../../composables/UseFileSelection.js', () => ({
 }))
 
 jest.mock('../../eventBus.js', () => ({
-	EventBus: { $emit: (...args) => mockEvents.push(args), $on: () => {}, $off: () => {} },
+	EventBus: {
+		$emit: (...args) => mockEvents.push(args),
+		$on: () => {},
+		$off: () => {},
+	},
 }))
 
 jest.mock('../../store/store.js', () => ({
@@ -61,7 +69,15 @@ let log
  * @return {object} The context
  */
 function vm(state = {}) {
-	const ctx = { share: false, files: { value: [] }, loading: false, retryLoading: false, error: null, success: null, ...state }
+	const ctx = {
+		share: false,
+		files: { value: [] },
+		loading: false,
+		retryLoading: false,
+		error: null,
+		success: null,
+		...state,
+	}
 	for (const [name, fn] of Object.entries(UploadFiles.methods)) {
 		if (!(name in ctx)) ctx[name] = fn.bind(ctx)
 	}
@@ -75,8 +91,14 @@ beforeEach(() => {
 	mockEvents.length = 0
 	mockDispatched.length = 0
 	objectStore.getActiveObject.mockReset().mockReturnValue(PUBLICATION)
-	objectStore.setCollection.mockReset().mockImplementation((name, value) => log.push(['setCollection', name, value]))
-	catalogStore.fetchPublications.mockReset().mockImplementation(() => log.push('fetchPublications'))
+	objectStore.setCollection
+		.mockReset()
+		.mockImplementation((name, value) =>
+			log.push(['setCollection', name, value]),
+		)
+	catalogStore.fetchPublications
+		.mockReset()
+		.mockImplementation(() => log.push('fetchPublications'))
 	jest.spyOn(console, 'error').mockImplementation(() => {})
 })
 
@@ -97,15 +119,26 @@ function uploader(answers) {
 		const file = files[0]
 		log.push(['upload', file.name, file.status, typeof reset, share])
 		const answer = answers[file.name]
-		return answer instanceof Error ? Promise.reject(answer) : Promise.resolve(answer)
+		return answer instanceof Error
+			? Promise.reject(answer)
+			: Promise.resolve(answer)
 	})
 }
 
 describe('UploadFiles getRegisterSchemaIds', () => {
 	it.each([
-		[{ register: { id: 1, uuid: 'u' }, schema: { uuid: 's' } }, { registerId: 1, schemaId: 's' }],
-		[{ register: '2', schema: 3 }, { registerId: '2', schemaId: 3 }],
-		[{ register: null, schema: {} }, { registerId: undefined, schemaId: undefined }],
+		[
+			{ register: { id: 1, uuid: 'u' }, schema: { uuid: 's' } },
+			{ registerId: 1, schemaId: 's' },
+		],
+		[
+			{ register: '2', schema: 3 },
+			{ registerId: '2', schemaId: 3 },
+		],
+		[
+			{ register: null, schema: {} },
+			{ registerId: undefined, schemaId: undefined },
+		],
 	])('reads %j', (self, ids) => {
 		expect(vm().getRegisterSchemaIds({ '@self': self })).toEqual(ids)
 	})
@@ -140,10 +173,22 @@ describe('UploadFiles addAttachments', () => {
 			['setCollection', 'publicationAttachments', ['x']],
 			'fetchPublications',
 		])
-		expect(files.map((f) => f.status)).toEqual(['uploaded', 'uploaded', 'failed', 'failed', 'pending', 'uploading'])
+		expect(files.map((f) => f.status)).toEqual([
+			'uploaded',
+			'uploaded',
+			'failed',
+			'failed',
+			'pending',
+			'uploading',
+		])
 		expect(files[0].id).toBe('fa')
 		expect(mockDispatched).toEqual([{ register: 7, schema: '9', id: 'p1' }])
-		expect(mockEvents).toEqual([['upload-files:uploaded', { publicationId: 'p1', uploadedCount: 2, failedCount: 0 }]])
+		expect(mockEvents).toEqual([
+			[
+				'upload-files:uploaded',
+				{ publicationId: 'p1', uploadedCount: 2, failedCount: 0 },
+			],
+		])
 		expect(ctx.success).toBe(true)
 		expect(ctx.uploadedCount).toBe(2)
 		expect(ctx.failedCount).toBe(2)
@@ -153,17 +198,26 @@ describe('UploadFiles addAttachments', () => {
 	it('returns the created ids of one file and keeps a rejected upload as the error', async () => {
 		const file = { name: 'one', title: 'One', status: 'pending', size: 1 }
 		const ctx = vm({ files: { value: [file] } })
-		ctx.createPublicationAttachment = uploader({ one: { status: 200, data: [{ id: 'f1' }] } })
+		ctx.createPublicationAttachment = uploader({
+			one: { status: 200, data: [{ id: 'f1' }] },
+		})
 		global.fetch = jest.fn(async () => ({ json: async () => ({}) }))
 		expect(await ctx.addAttachments(file)).toEqual({ one: 'f1' })
 
 		const bad = { name: 'bad', status: 'failed', size: 1 }
-		ctx.createPublicationAttachment = uploader({ bad: Object.assign(new Error('x'), { response: { data: { error: 'too big' } } }) })
+		ctx.createPublicationAttachment = uploader({
+			bad: Object.assign(new Error('x'), {
+				response: { data: { error: 'too big' } },
+			}),
+		})
 		expect(await ctx.addAttachments(bad)).toEqual({})
 		expect(ctx.error).toBe('too big')
 		expect(bad.status).toBe('failed')
 		expect(mockDispatched).toEqual([{ register: 7, schema: '9', id: 'p1' }])
-		expect(mockEvents[1]).toEqual(['upload-files:uploaded', { publicationId: 'p1', uploadedCount: 0, failedCount: 1 }])
+		expect(mockEvents[1]).toEqual([
+			'upload-files:uploaded',
+			{ publicationId: 'p1', uploadedCount: 0, failedCount: 1 },
+		])
 	})
 
 	it('falls back to the text of a rejection without an error body', async () => {
@@ -178,7 +232,9 @@ describe('UploadFiles addAttachments', () => {
 	it('ignores an answer without a created id', async () => {
 		const file = { name: 'n', status: 'pending', size: 1 }
 		const ctx = vm({ files: { value: [file] } })
-		ctx.createPublicationAttachment = uploader({ n: { status: 200, data: 'nope' } })
+		ctx.createPublicationAttachment = uploader({
+			n: { status: 200, data: 'nope' },
+		})
 		global.fetch = jest.fn(async () => ({ json: async () => ({}) }))
 		expect(await ctx.addAttachments(file)).toEqual({})
 		expect(file.id).toBeUndefined()
@@ -196,7 +252,9 @@ describe('UploadFiles addAttachments', () => {
 		const file = { name: 'a', status: 'pending', size: 1 }
 		const ctx = vm({ files: { value: [file] }, tagsLoading: true })
 		ctx.createPublicationAttachment = uploader({ a: { status: 200, data: [] } })
-		const failure = Object.assign(new Error('down'), { response: { data: { error: 'refresh failed' } } })
+		const failure = Object.assign(new Error('down'), {
+			response: { data: { error: 'refresh failed' } },
+		})
 		global.fetch = jest.fn(async () => {
 			throw failure
 		})
@@ -217,7 +275,11 @@ describe('UploadFiles retryAllFailed', () => {
 			{ name: 'd', status: 'failed' },
 		]
 		const ctx = vm({ files: { value: files } })
-		ctx.createPublicationAttachment = uploader({ a: { status: 200, data: [{ id: 'ignored' }] }, c: { status: 404 }, d: new Error('x') })
+		ctx.createPublicationAttachment = uploader({
+			a: { status: 200, data: [{ id: 'ignored' }] },
+			c: { status: 404 },
+			d: new Error('x'),
+		})
 		global.fetch = jest.fn(async (url) => {
 			log.push(['fetch', url])
 			return { json: async () => ({ results: ['y'] }) }
@@ -230,10 +292,20 @@ describe('UploadFiles retryAllFailed', () => {
 			['fetch', '/nc/apps/openregister/api/objects/7/9/p1/files'],
 			['setCollection', 'publicationAttachments', ['y']],
 		])
-		expect(files.map((f) => f.status)).toEqual(['uploaded', 'uploaded', 'failed', 'failed'])
+		expect(files.map((f) => f.status)).toEqual([
+			'uploaded',
+			'uploaded',
+			'failed',
+			'failed',
+		])
 		expect(files[0].id).toBeUndefined()
 		expect(mockDispatched).toEqual([{ register: 7, schema: '9', id: 'p1' }])
-		expect(mockEvents).toEqual([['upload-files:uploaded', { publicationId: 'p1', uploadedCount: 2, failedCount: 1 }]])
+		expect(mockEvents).toEqual([
+			[
+				'upload-files:uploaded',
+				{ publicationId: 'p1', uploadedCount: 2, failedCount: 1 },
+			],
+		])
 		expect(ctx.failedCount).toBe(2)
 		expect(ctx.retryLoading).toBe(false)
 	})
@@ -244,13 +316,20 @@ describe('UploadFiles retryAllFailed', () => {
 		global.fetch = jest.fn()
 		await ctx.retryAllFailed()
 		expect(global.fetch).not.toHaveBeenCalled()
-		expect(mockEvents).toEqual([['upload-files:uploaded', { publicationId: 'p1', uploadedCount: 0, failedCount: 1 }]])
+		expect(mockEvents).toEqual([
+			[
+				'upload-files:uploaded',
+				{ publicationId: 'p1', uploadedCount: 0, failedCount: 1 },
+			],
+		])
 
 		const again = vm({ files: { value: [{ name: 'a', status: 'failed' }] } })
 		again.createPublicationAttachment = uploader({ a: { status: 200 } })
-		global.fetch = jest.fn(async () => ({ json: async () => {
-			throw new Error('bad json')
-		} }))
+		global.fetch = jest.fn(async () => ({
+			json: async () => {
+				throw new Error('bad json')
+			},
+		}))
 		await again.retryAllFailed()
 		expect(log).toContainEqual(['setCollection', 'publicationAttachments', []])
 		objectStore.setCollection.mockImplementation(() => {
@@ -283,12 +362,23 @@ describe('UploadFiles saveTags', () => {
 		})
 		await ctx.saveTags(file, ['a', 'b'])
 		expect(log).toEqual([
-			['fetch', '/index.php/apps/openregister/api/objects/7/9/p1/files/f1', {
-				method: 'PUT',
-				headers: { requesttoken: 'test-request-token', 'Content-Type': 'application/json' },
-				body: JSON.stringify({ tags: ['a', 'b'] }),
-			}],
-			['fetch', '/index.php/apps/openregister/api/objects/7/9/p1/files', undefined],
+			[
+				'fetch',
+				'/index.php/apps/openregister/api/objects/7/9/p1/files/f1',
+				{
+					method: 'PUT',
+					headers: {
+						requesttoken: 'test-request-token',
+						'Content-Type': 'application/json',
+					},
+					body: JSON.stringify({ tags: ['a', 'b'] }),
+				},
+			],
+			[
+				'fetch',
+				'/index.php/apps/openregister/api/objects/7/9/p1/files',
+				undefined,
+			],
 			['setCollection', 'publicationAttachments', ['r']],
 			'fetchPublications',
 		])
@@ -303,9 +393,12 @@ describe('UploadFiles saveTags', () => {
 	it('keeps going with unreadable attachments and non-array labels', async () => {
 		const file = { id: 'f1' }
 		const ctx = vm()
-		global.fetch = jest.fn(async () => ({ ok: true, json: async () => {
-			throw new Error('bad')
-		} }))
+		global.fetch = jest.fn(async () => ({
+			ok: true,
+			json: async () => {
+				throw new Error('bad')
+			},
+		}))
 		await ctx.saveTags(file, 'not-an-array')
 		expect(file.tags).toEqual([])
 		expect(log).toContainEqual(['setCollection', 'publicationAttachments', []])
@@ -316,8 +409,13 @@ describe('UploadFiles saveTags', () => {
 		const ctx = vm()
 		global.fetch = jest.fn(async () => ({ ok: false, statusText: 'Locked' }))
 		await ctx.saveTags({ id: 'f1' }, [])
-		expect(ctx.error).toBe('Failed to save file labels: Failed to update file tags: Locked')
-		expect(console.error).toHaveBeenCalledWith('Error saving tags:', expect.any(Error))
+		expect(ctx.error).toBe(
+			'Failed to save file labels: Failed to update file tags: Locked',
+		)
+		expect(console.error).toHaveBeenCalledWith(
+			'Error saving tags:',
+			expect.any(Error),
+		)
 		jest.advanceTimersByTime(5000)
 		expect(ctx.error).toBe(null)
 	})
@@ -344,15 +442,41 @@ describe('UploadFiles applySchemaDefaults', () => {
 	it.each([
 		[null, undefined, false],
 		[{ '@self': {} }, undefined, false],
-		[{ '@self': { schema: { configuration: { defaultAutoShare: true } } } }, undefined, true],
-		[{ '@self': { schema: { configuration: { defaultAutoShare: 'yes' } } } }, undefined, false],
-		[{ '@self': { schema: { id: 4 } } }, { ok: true, json: async () => ({ configuration: { defaultAutoShare: true } }) }, true],
-		[{ '@self': { schema: { uuid: 'u' } } }, { ok: true, json: async () => ({}) }, false],
+		[
+			{ '@self': { schema: { configuration: { defaultAutoShare: true } } } },
+			undefined,
+			true,
+		],
+		[
+			{ '@self': { schema: { configuration: { defaultAutoShare: 'yes' } } } },
+			undefined,
+			false,
+		],
+		[
+			{ '@self': { schema: { id: 4 } } },
+			{
+				ok: true,
+				json: async () => ({ configuration: { defaultAutoShare: true } }),
+			},
+			true,
+		],
+		[
+			{ '@self': { schema: { uuid: 'u' } } },
+			{ ok: true, json: async () => ({}) },
+			false,
+		],
 		[{ '@self': { schema: 'slug-x' } }, { ok: false }, false],
 		[{ '@self': { schema: {} } }, undefined, false],
-		[{ '@self': { schema: 5 } }, { ok: true, json: async () => {
-			throw new Error('bad')
-		} }, false],
+		[
+			{ '@self': { schema: 5 } },
+			{
+				ok: true,
+				json: async () => {
+					throw new Error('bad')
+				},
+			},
+			false,
+		],
 	])('seeds the share toggle for %j', async (publication, answer, share) => {
 		objectStore.getActiveObject.mockReturnValue(publication)
 		global.fetch = jest.fn(async (url) => {
@@ -370,7 +494,11 @@ describe('UploadFiles applySchemaDefaults', () => {
 			log.push(url)
 			return { ok: false }
 		})
-		for (const schema of [{ id: 1, uuid: 'u' }, { uuid: 'u', slug: 's' }, { slug: 's' }]) {
+		for (const schema of [
+			{ id: 1, uuid: 'u' },
+			{ uuid: 'u', slug: 's' },
+			{ slug: 's' },
+		]) {
 			objectStore.getActiveObject.mockReturnValue({ '@self': { schema } })
 			await vm().applySchemaDefaults()
 		}

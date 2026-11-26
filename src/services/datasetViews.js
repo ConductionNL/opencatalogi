@@ -81,7 +81,11 @@ export function viewForm(view) {
  */
 export function viewPayload(form, saved = {}) {
 	const kind = VIEW_KINDS.includes(form.kind) ? form.kind : 'table'
-	const payload = { kind, title: String(form.title || '').trim(), ...filledFields(form, KIND_FIELDS[kind]) }
+	const payload = {
+		kind,
+		title: String(form.title || '').trim(),
+		...filledFields(form, KIND_FIELDS[kind]),
+	}
 	if (payload.aggregate === 'count') {
 		delete payload.y
 	}
@@ -129,7 +133,11 @@ export function missingField(form) {
 	if ((form.kind === 'bar' || form.kind === 'line') && !form.x) {
 		return 'x'
 	}
-	if ((form.kind === 'bar' || form.kind === 'line') && form.aggregate !== 'count' && !form.y) {
+	if (
+		(form.kind === 'bar' || form.kind === 'line')
+		&& form.aggregate !== 'count'
+		&& !form.y
+	) {
 		return 'y'
 	}
 	if (form.kind === 'map' && (!form.latitude || !form.longitude)) {
@@ -170,12 +178,27 @@ export function previewFigures(kind, data) {
 	const answer = data || {}
 	if (kind === 'map') {
 		const count = (answer.features || []).length
-		return { count, total: count, truncated: answer.truncated === true, skipped: Number(answer.skipped || 0) }
+		return {
+			count,
+			total: count,
+			truncated: answer.truncated === true,
+			skipped: Number(answer.skipped || 0),
+		}
 	}
 	if (kind === 'bar' || kind === 'line') {
 		const count = (answer.points || []).length
-		return { count, total: count, truncated: answer.truncated === true, skipped: 0 }
+		return {
+			count,
+			total: count,
+			truncated: answer.truncated === true,
+			skipped: 0,
+		}
 	}
 	const count = (answer.results || []).length
-	return { count, total: Number(answer.total ?? count), truncated: false, skipped: 0 }
+	return {
+		count,
+		total: Number(answer.total ?? count),
+		truncated: false,
+		skipped: 0,
+	}
 }

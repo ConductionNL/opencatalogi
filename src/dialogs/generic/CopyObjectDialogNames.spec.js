@@ -28,7 +28,10 @@ enableAutoUnmount(afterEach)
 const NcDialog = {
 	name: 'NcDialog',
 	render() {
-		return h('section', [h('main', this.$slots.default?.()), h('footer', this.$slots.actions?.())])
+		return h('section', [
+			h('main', this.$slots.default?.()),
+			h('footer', this.$slots.actions?.()),
+		])
 	},
 }
 
@@ -47,7 +50,10 @@ function mountDialog(active, properties = ONE) {
 	return mount(CopyObjectDialog, {
 		global: {
 			stubs: { NcDialog },
-			mocks: { t: (app, text, vars = {}) => text.replace(/{(\w+)}/g, (_, key) => vars[key]) },
+			mocks: {
+				t: (app, text, vars = {}) =>
+					text.replace(/{(\w+)}/g, (_, key) => vars[key]),
+			},
 		},
 	})
 }
@@ -71,7 +77,12 @@ async function pressCopy(wrapper) {
  * @return {Function} The fetch mock.
  */
 function schemaFetch(configuration) {
-	return jest.fn(() => Promise.resolve({ ok: true, json: () => Promise.resolve({ configuration }) }))
+	return jest.fn(() =>
+		Promise.resolve({
+			ok: true,
+			json: () => Promise.resolve({ configuration }),
+		}),
+	)
 }
 
 beforeEach(() => {
@@ -91,14 +102,33 @@ afterEach(() => {
 
 describe('the name it asks about', () => {
 	it.each([
-		['the resolved @self name first', { id: 'i', '@self': { name: 'Self', id: 's' }, name: 'Name', title: 'Title' }, 'Self'],
-		['then the name', { id: 'i', '@self': { id: 's' }, name: 'Name', title: 'Title' }, 'Name'],
-		['then the title', { id: 'i', '@self': { id: 's' }, title: 'Title' }, 'Title'],
+		[
+			'the resolved @self name first',
+			{
+				id: 'i',
+				'@self': { name: 'Self', id: 's' },
+				name: 'Name',
+				title: 'Title',
+			},
+			'Self',
+		],
+		[
+			'then the name',
+			{ id: 'i', '@self': { id: 's' }, name: 'Name', title: 'Title' },
+			'Name',
+		],
+		[
+			'then the title',
+			{ id: 'i', '@self': { id: 's' }, title: 'Title' },
+			'Title',
+		],
 		['then the @self id', { id: 'i', '@self': { id: 's' } }, 's'],
 		['then the id', { id: 'i' }, 'i'],
 		['and nothing at all', {}, ''],
 	])('uses %s', (label, active, name) => {
-		expect(mountDialog(active).find('main').text()).toBe(`Do you want to copy ${name}?`)
+		expect(mountDialog(active).find('main').text()).toBe(
+			`Do you want to copy ${name}?`,
+		)
 	})
 
 	it('asks with an empty name when there is no active object', () => {
@@ -113,14 +143,22 @@ describe('the schema lookup', () => {
 		const wrapper = mountDialog({ id: 'p-1', '@self': { schema: 0 } })
 		await flushPromises()
 		expect(global.fetch.mock.calls).toEqual([
-			['/index.php/apps/openregister/api/schemas/0', { method: 'GET', headers: { 'Content-Type': 'application/json' } }],
+			[
+				'/index.php/apps/openregister/api/schemas/0',
+				{ method: 'GET', headers: { 'Content-Type': 'application/json' } },
+			],
 		])
 		await pressCopy(wrapper)
-		expect(objectStore.copyObject.mock.calls).toEqual([['publication', 'p-1', 'naam']])
+		expect(objectStore.copyObject.mock.calls).toEqual([
+			['publication', 'p-1', 'naam'],
+		])
 	})
 
 	it('does not fetch the schema for a selection or an object without one', async () => {
-		mountDialog({ id: 'p-1', '@self': { schema: 7 } }, { ...ONE, isMultiple: true })
+		mountDialog(
+			{ id: 'p-1', '@self': { schema: 7 } },
+			{ ...ONE, isMultiple: true },
+		)
 		mountDialog({ id: 'p-1', '@self': {} })
 		mountDialog({ id: 'p-1', '@self': { schema: null } })
 		await flushPromises()
@@ -129,16 +167,24 @@ describe('the schema lookup', () => {
 
 	it.each([
 		['a refused fetch', () => jest.fn(() => Promise.resolve({ ok: false }))],
-		['a fetch that throws', () => jest.fn(() => Promise.reject(new Error('offline')))],
+		[
+			'a fetch that throws',
+			() => jest.fn(() => Promise.reject(new Error('offline'))),
+		],
 		['a schema without a name field', () => schemaFetch({})],
 		['an empty name field', () => schemaFetch({ objectNameField: '' })],
-		['a name field that is not a string', () => schemaFetch({ objectNameField: ['naam'] })],
+		[
+			'a name field that is not a string',
+			() => schemaFetch({ objectNameField: ['naam'] }),
+		],
 	])('copies without a name field after %s', async (label, makeFetch) => {
 		global.fetch = makeFetch()
 		const wrapper = mountDialog({ id: 'p-2', '@self': { schema: `s-${label}` } })
 		await flushPromises()
 		expect(global.fetch).toHaveBeenCalledTimes(1)
 		await pressCopy(wrapper)
-		expect(objectStore.copyObject.mock.calls).toEqual([['publication', 'p-2', null]])
+		expect(objectStore.copyObject.mock.calls).toEqual([
+			['publication', 'p-2', null],
+		])
 	})
 })

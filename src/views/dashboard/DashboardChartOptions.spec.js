@@ -14,7 +14,8 @@ jest.mock('@conduction/nextcloud-vue', () => ({
 	buildHeaders: () => ({}),
 	CnDashboardPage: {
 		name: 'CnDashboardPage',
-		template: '<div><slot name="widget-activity" /><slot name="widget-usage" /></div>',
+		template:
+			'<div><slot name="widget-activity" /><slot name="widget-usage" /></div>',
 	},
 	CnChartWidget: {
 		name: 'CnChartWidget',
@@ -23,8 +24,13 @@ jest.mock('@conduction/nextcloud-vue', () => ({
 	},
 	CnStatsBlock: { name: 'CnStatsBlock', template: '<div />' },
 }))
-jest.mock('@nextcloud/axios', () => ({ __esModule: true, default: { get: jest.fn() } }))
-jest.mock('@nextcloud/initial-state', () => ({ loadState: (app, key, fallback) => fallback }))
+jest.mock('@nextcloud/axios', () => ({
+	__esModule: true,
+	default: { get: jest.fn() },
+}))
+jest.mock('@nextcloud/initial-state', () => ({
+	loadState: (app, key, fallback) => fallback,
+}))
 jest.mock('@nextcloud/vue', () => ({ NcButton: { template: '<button />' } }))
 jest.mock('../../composables/useChartColors.js', () => ({
 	useAccentChartColor: () => '#000',
@@ -43,7 +49,12 @@ const BASE = {
 	stroke: { curve: 'smooth', width: 2 },
 	fill: {
 		type: 'gradient',
-		gradient: { shadeIntensity: 1, opacityFrom: 0.4, opacityTo: 0.05, stops: [0, 90, 100] },
+		gradient: {
+			shadeIntensity: 1,
+			opacityFrom: 0.4,
+			opacityTo: 0.05,
+			stops: [0, 90, 100],
+		},
 	},
 	xaxis: {
 		labels: { rotate: -30, style: { fontSize: '11px' } },
@@ -62,8 +73,12 @@ const BASE = {
  * @return {Promise<Array<object>>} The two chart stubs, activity first.
  */
 async function charts() {
-	jest.spyOn(Dashboard.methods, 'loadDashboardData').mockImplementation(async () => {})
-	const wrapper = mount(Dashboard, { global: { mocks: { t: (app, text) => text } } })
+	jest.spyOn(Dashboard.methods, 'loadDashboardData').mockImplementation(
+		async () => {},
+	)
+	const wrapper = mount(Dashboard, {
+		global: { mocks: { t: (app, text) => text } },
+	})
 	await flushPromises()
 	const vm = wrapper.vm.$.proxy
 	vm.activityChartData = { labels: ['a'], series: [{ name: 's', data: [1] }] }
@@ -89,7 +104,16 @@ describe('Dashboard area chart options', () => {
 		const [, usage] = await charts()
 
 		expect(usage.props('options')).toEqual({ ...BASE, colors: ['#a', '#b'] })
-		expect(Object.keys(usage.props('options'))).toEqual(['stroke', 'colors', 'fill', 'xaxis', 'yaxis', 'grid', 'dataLabels', 'tooltip'])
+		expect(Object.keys(usage.props('options'))).toEqual([
+			'stroke',
+			'colors',
+			'fill',
+			'xaxis',
+			'yaxis',
+			'grid',
+			'dataLabels',
+			'tooltip',
+		])
 		expect(usage.props('height')).toBe(240)
 	})
 

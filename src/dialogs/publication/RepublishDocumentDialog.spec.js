@@ -13,9 +13,24 @@ import RepublishDocumentDialog from './RepublishDocumentDialog.vue'
 const T = (app, text, vars = {}) => text.replace(/{(\w+)}/g, (_, key) => vars[key])
 
 const stubs = {
-	NcDialog: { name: 'NcDialog', props: ['open', 'name'], emits: ['update:open'], template: '<div><slot /><slot name="actions" /></div>' },
-	NcTextArea: { name: 'NcTextArea', props: ['modelValue', 'label', 'disabled'], emits: ['update:modelValue'], template: '<textarea />' },
-	NcButton: { props: ['disabled', 'variant'], emits: ['click'], template: '<button :disabled="disabled" @click="$emit(\'click\')"><slot /></button>' },
+	NcDialog: {
+		name: 'NcDialog',
+		props: ['open', 'name'],
+		emits: ['update:open'],
+		template: '<div><slot /><slot name="actions" /></div>',
+	},
+	NcTextArea: {
+		name: 'NcTextArea',
+		props: ['modelValue', 'label', 'disabled'],
+		emits: ['update:modelValue'],
+		template: '<textarea />',
+	},
+	NcButton: {
+		props: ['disabled', 'variant'],
+		emits: ['click'],
+		template:
+			'<button :disabled="disabled" @click="$emit(\'click\')"><slot /></button>',
+	},
 	NcLoadingIcon: { template: '<span />' },
 }
 
@@ -36,22 +51,34 @@ describe('RepublishDocumentDialog', () => {
 	it('names the document and keeps Republish disabled until a reason is given', async () => {
 		const wrapper = mountDialog({ open: true })
 
-		expect(wrapper.text()).toContain('Bijlage.pdf becomes public again on the public site and in the sitemap.')
-		expect(wrapper.find('[data-testid="republish-confirm"]').attributes('disabled')).toBeDefined()
+		expect(wrapper.text()).toContain(
+			'Bijlage.pdf becomes public again on the public site and in the sitemap.',
+		)
+		expect(
+			wrapper.find('[data-testid="republish-confirm"]').attributes('disabled'),
+		).toBeDefined()
 
-		wrapper.findComponent({ name: 'NcTextArea' }).vm.$emit('update:modelValue', '   ')
+		wrapper
+			.findComponent({ name: 'NcTextArea' })
+			.vm.$emit('update:modelValue', '   ')
 		await wrapper.vm.$nextTick()
-		expect(wrapper.find('[data-testid="republish-confirm"]').attributes('disabled')).toBeDefined()
+		expect(
+			wrapper.find('[data-testid="republish-confirm"]').attributes('disabled'),
+		).toBeDefined()
 	})
 
 	it('hands the trimmed reason to the widget', async () => {
 		const wrapper = mountDialog({ open: true })
-		wrapper.findComponent({ name: 'NcTextArea' }).vm.$emit('update:modelValue', '  Woonadres is weggelakt ')
+		wrapper
+			.findComponent({ name: 'NcTextArea' })
+			.vm.$emit('update:modelValue', '  Woonadres is weggelakt ')
 		await wrapper.vm.$nextTick()
 
 		await wrapper.find('[data-testid="republish-confirm"]').trigger('click')
 
-		expect(wrapper.emitted('confirm')).toEqual([[{ reason: 'Woonadres is weggelakt' }]])
+		expect(wrapper.emitted('confirm')).toEqual([
+			[{ reason: 'Woonadres is weggelakt' }],
+		])
 	})
 
 	it('starts empty each time it opens, and closes on cancel or when the dialog closes', async () => {
@@ -70,6 +97,8 @@ describe('RepublishDocumentDialog', () => {
 		const wrapper = mountDialog({ open: true, busy: true })
 		wrapper.findComponent({ name: 'ReasonDialog' }).vm.reason = 'x'
 
-		expect(wrapper.find('[data-testid="republish-confirm"]').attributes('disabled')).toBeDefined()
+		expect(
+			wrapper.find('[data-testid="republish-confirm"]').attributes('disabled'),
+		).toBeDefined()
 	})
 })

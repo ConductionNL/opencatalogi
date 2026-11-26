@@ -85,7 +85,9 @@ export function mostViewedRows(results, t) {
 		id: entry.id,
 		catalog: entry.catalog,
 		mainText: entry.title || entry.id,
-		subText: t('opencatalogi', '{count} views', { count: formatCount(entry.views) }),
+		subText: t('opencatalogi', '{count} views', {
+			count: formatCount(entry.views),
+		}),
 	}))
 }
 
@@ -97,7 +99,9 @@ export function mostViewedRows(results, t) {
  * @spec openspec/changes/archive/2026-11-24-capability-rows-close-gaps/tasks.md#task-2.3
  */
 export function publicationPageUrl(row) {
-	return generateUrl(`/apps/opencatalogi/publications/${encodeURIComponent(row.catalog)}/${encodeURIComponent(row.id)}`)
+	return generateUrl(
+		`/apps/opencatalogi/publications/${encodeURIComponent(row.catalog)}/${encodeURIComponent(row.id)}`,
+	)
 }
 
 /**

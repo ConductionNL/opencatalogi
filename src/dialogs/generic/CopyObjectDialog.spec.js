@@ -23,18 +23,36 @@ jest.mock('@nextcloud/router', () => ({
 // Renders the dialog's name, its content and its actions.
 const NcDialog = {
 	name: 'NcDialog',
-	props: { name: { type: String, default: '' }, canClose: { type: Boolean, default: true } },
+	props: {
+		name: { type: String, default: '' },
+		canClose: { type: Boolean, default: true },
+	},
 	render() {
-		return h('section', { class: 'nc-dialog-stub', 'data-name': this.name, 'data-can-close': String(this.canClose) }, [
-			this.$slots.default?.(),
-			h('footer', this.$slots.actions?.()),
-		])
+		return h(
+			'section',
+			{
+				class: 'nc-dialog-stub',
+				'data-name': this.name,
+				'data-can-close': String(this.canClose),
+			},
+			[this.$slots.default?.(), h('footer', this.$slots.actions?.())],
+		)
 	},
 }
 
 const CASES = [
-	{ label: 'one publication', properties: { objectType: 'publication', dialogTitle: 'Publication' } },
-	{ label: 'a selection of catalogs', properties: { objectType: 'catalog', dialogTitle: 'Catalog', isMultiple: true } },
+	{
+		label: 'one publication',
+		properties: { objectType: 'publication', dialogTitle: 'Publication' },
+	},
+	{
+		label: 'a selection of catalogs',
+		properties: {
+			objectType: 'catalog',
+			dialogTitle: 'Catalog',
+			isMultiple: true,
+		},
+	},
 ]
 
 /**
@@ -46,7 +64,10 @@ function mountDialog() {
 	return mount(CopyObjectDialog, {
 		global: {
 			stubs: { NcDialog },
-			mocks: { t: (app, text, vars = {}) => text.replace(/{(\w+)}/g, (_, key) => vars[key]) },
+			mocks: {
+				t: (app, text, vars = {}) =>
+					text.replace(/{(\w+)}/g, (_, key) => vars[key]),
+			},
 		},
 	})
 }
@@ -64,7 +85,10 @@ beforeEach(() => {
 		publication: { id: 'p-1', title: 'Besluit' },
 		catalog: { id: 'c-1', '@self': { name: 'Wonen', id: 'c-1' } },
 	}
-	objectStore.getSelectedObjects = jest.fn((type) => [{ id: `${type}-1` }, { id: `${type}-2` }])
+	objectStore.getSelectedObjects = jest.fn((type) => [
+		{ id: `${type}-1` },
+		{ id: `${type}-2` },
+	])
 	objectStore.copyObject = jest.fn(() => Promise.resolve())
 	objectStore.fetchCollection = jest.fn()
 	catalogStore.fetchPublications = jest.fn()
@@ -95,7 +119,10 @@ describe.each(CASES)('$label', ({ properties }) => {
 
 	it('shows an error beside the question', () => {
 		navigationStore.setDialog('copyObject', properties)
-		objectStore.setState(properties.objectType, { success: false, error: 'Boom' })
+		objectStore.setState(properties.objectType, {
+			success: false,
+			error: 'Boom',
+		})
 		expect(mountDialog().html()).toMatchSnapshot()
 	})
 
@@ -112,14 +139,24 @@ describe.each(CASES)('$label', ({ properties }) => {
 		]).toMatchSnapshot()
 		objectStore.setState(properties.objectType, { success: true, error: 'kept' })
 		jest.advanceTimersByTime(1999)
-		expect([navigationStore.dialog, objectStore.getState(properties.objectType)]).toMatchSnapshot()
+		expect([
+			navigationStore.dialog,
+			objectStore.getState(properties.objectType),
+		]).toMatchSnapshot()
 		jest.advanceTimersByTime(1)
-		expect([navigationStore.dialog, objectStore.getState(properties.objectType)]).toMatchSnapshot()
+		expect([
+			navigationStore.dialog,
+			objectStore.getState(properties.objectType),
+		]).toMatchSnapshot()
 	})
 
 	it('does nothing without anything to copy', async () => {
 		navigationStore.setDialog('copyObject', properties)
-		objectStore.activeObjects = { ...objectStore.activeObjects, publication: { title: 'no id' }, catalog: null }
+		objectStore.activeObjects = {
+			...objectStore.activeObjects,
+			publication: { title: 'no id' },
+			catalog: null,
+		}
 		objectStore.getSelectedObjects = jest.fn(() => [])
 		const wrapper = mountDialog()
 		await flushPromises()
@@ -129,13 +166,30 @@ describe.each(CASES)('$label', ({ properties }) => {
 	})
 })
 
-it('renames the schema\'s name field when the schema configures one', async () => {
-	global.fetch = jest.fn(() => Promise.resolve({ ok: true, json: () => Promise.resolve({ configuration: { objectNameField: 'contact.naam' } }) }))
-	objectStore.activeObjects = { ...objectStore.activeObjects, publication: { id: 'p-1', '@self': { schema: 7 } } }
-	navigationStore.setDialog('copyObject', { objectType: 'publication', dialogTitle: 'Publication' })
+it("renames the schema's name field when the schema configures one", async () => {
+	global.fetch = jest.fn(() =>
+		Promise.resolve({
+			ok: true,
+			json: () =>
+				Promise.resolve({
+					configuration: { objectNameField: 'contact.naam' },
+				}),
+		}),
+	)
+	objectStore.activeObjects = {
+		...objectStore.activeObjects,
+		publication: { id: 'p-1', '@self': { schema: 7 } },
+	}
+	navigationStore.setDialog('copyObject', {
+		objectType: 'publication',
+		dialogTitle: 'Publication',
+	})
 	const wrapper = mountDialog()
 	await flushPromises()
 	const buttons = wrapper.findAll('button')
 	await buttons[buttons.length - 1].trigger('click')
-	expect([global.fetch.mock.calls, objectStore.copyObject.mock.calls]).toMatchSnapshot()
+	expect([
+		global.fetch.mock.calls,
+		objectStore.copyObject.mock.calls,
+	]).toMatchSnapshot()
 })

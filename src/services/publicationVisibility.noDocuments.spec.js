@@ -12,13 +12,28 @@ import { isNoDocumentsRefusal } from './publicationVisibility.js'
 
 describe('isNoDocumentsRefusal', () => {
 	it('is true for a 409 no-documents', () => {
-		expect(isNoDocumentsRefusal({ response: { status: 409, data: { error: 'no-documents', documents: 0 } } })).toBe(true)
+		expect(
+			isNoDocumentsRefusal({
+				response: {
+					status: 409,
+					data: { error: 'no-documents', documents: 0 },
+				},
+			}),
+		).toBe(true)
 	})
 
 	it('is false for another conflict, another status or no response', () => {
-		expect(isNoDocumentsRefusal({ response: { status: 409, data: { error: 'stale' } } })).toBe(false)
+		expect(
+			isNoDocumentsRefusal({
+				response: { status: 409, data: { error: 'stale' } },
+			}),
+		).toBe(false)
 		expect(isNoDocumentsRefusal({ response: { status: 409 } })).toBe(false)
-		expect(isNoDocumentsRefusal({ response: { status: 423, data: { error: 'no-documents' } } })).toBe(false)
+		expect(
+			isNoDocumentsRefusal({
+				response: { status: 423, data: { error: 'no-documents' } },
+			}),
+		).toBe(false)
 		expect(isNoDocumentsRefusal(new Error('network'))).toBe(false)
 		expect(isNoDocumentsRefusal(null)).toBe(false)
 	})

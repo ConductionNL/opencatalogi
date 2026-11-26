@@ -10,13 +10,22 @@ import axios from '@nextcloud/axios'
 import { showError, showSuccess } from '@nextcloud/dialogs'
 import FederationDirectory from './FederationDirectory.vue'
 
-jest.mock('@nextcloud/axios', () => ({ __esModule: true, default: { post: jest.fn() } }))
+jest.mock('@nextcloud/axios', () => ({
+	__esModule: true,
+	default: { post: jest.fn() },
+}))
 // @nextcloud/dialogs is not installed in this tree; the mock stands in for it.
-jest.mock('@nextcloud/dialogs', () => ({ showError: jest.fn(), showSuccess: jest.fn() }), { virtual: true })
+jest.mock(
+	'@nextcloud/dialogs',
+	() => ({ showError: jest.fn(), showSuccess: jest.fn() }),
+	{ virtual: true },
+)
 jest.mock('@nextcloud/router', () => ({ generateUrl: (path) => path }))
 jest.mock('@nextcloud/l10n', () => ({
-	translate: (app, text, vars = {}) => text.replace(/{(\w+)}/g, (m, key) => String(vars[key])),
-	t: (app, text, vars = {}) => text.replace(/{(\w+)}/g, (m, key) => String(vars[key])),
+	translate: (app, text, vars = {}) =>
+		text.replace(/{(\w+)}/g, (m, key) => String(vars[key])),
+	t: (app, text, vars = {}) =>
+		text.replace(/{(\w+)}/g, (m, key) => String(vars[key])),
 }))
 jest.mock('@nextcloud/vue', () => ({}))
 jest.mock('@conduction/nextcloud-vue', () => ({}))
@@ -43,7 +52,9 @@ describe('FederationDirectory statusTextFor', () => {
 	}
 
 	it('says it never synchronised', () => {
-		expect(text({ neverSucceeded: true })).toBe('Active, never synchronised successfully')
+		expect(text({ neverSucceeded: true })).toBe(
+			'Active, never synchronised successfully',
+		)
 	})
 
 	it('names the last successful sync in the viewer locale', () => {
@@ -63,7 +74,13 @@ describe('FederationDirectory syncNow', () => {
 	 * @return {Promise<object>} The state afterwards.
 	 */
 	async function sync(fields, listing) {
-		const state = { ...FederationDirectory.methods, isAdmin: true, syncingId: null, load: jest.fn(), ...fields }
+		const state = {
+			...FederationDirectory.methods,
+			isAdmin: true,
+			syncingId: null,
+			load: jest.fn(),
+			...fields,
+		}
 		await FederationDirectory.methods.syncNow.call(state, listing)
 		return state
 	}
@@ -82,9 +99,15 @@ describe('FederationDirectory syncNow', () => {
 
 	it('syncs, reports by title and reloads', async () => {
 		axios.post.mockResolvedValue({})
-		const state = await sync({}, { id: 'l1', title: 'Woo', directory: 'https://d' })
+		const state = await sync(
+			{},
+			{ id: 'l1', title: 'Woo', directory: 'https://d' },
+		)
 
-		expect(axios.post).toHaveBeenCalledWith('/apps/opencatalogi/api/listings/sync', { id: 'l1' })
+		expect(axios.post).toHaveBeenCalledWith(
+			'/apps/opencatalogi/api/listings/sync',
+			{ id: 'l1' },
+		)
 		expect(showSuccess).toHaveBeenCalledWith('Synchronised Woo')
 		expect(state.syncingId).toBeNull()
 		expect(state.load).toHaveBeenCalledTimes(1)
@@ -102,12 +125,20 @@ describe('FederationDirectory syncNow', () => {
 
 	it('marks the listing as syncing while the request runs', async () => {
 		let seen
-		const state = { ...FederationDirectory.methods, isAdmin: true, syncingId: null, load: jest.fn() }
+		const state = {
+			...FederationDirectory.methods,
+			isAdmin: true,
+			syncingId: null,
+			load: jest.fn(),
+		}
 		axios.post.mockImplementation(async () => {
 			seen = state.syncingId
 			return {}
 		})
-		await FederationDirectory.methods.syncNow.call(state, { id: 'l1', title: 'Woo' })
+		await FederationDirectory.methods.syncNow.call(state, {
+			id: 'l1',
+			title: 'Woo',
+		})
 
 		expect(seen).toBe('l1')
 	})

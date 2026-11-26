@@ -56,7 +56,11 @@ test.describe('Organizations: the shared organisation', () => {
 		const member = await playwright.request.newContext({
 			baseURL,
 			storageState: { cookies: [], origins: [] },
-			httpCredentials: { username: MEMBER.id, password: MEMBER.password, send: 'always' },
+			httpCredentials: {
+				username: MEMBER.id,
+				password: MEMBER.password,
+				send: 'always',
+			},
 		})
 		const joined = await member.post(`${OR_API}/organisations/${uuid}/join`, {
 			headers: { 'OCS-APIRequest': 'true' },
@@ -88,7 +92,10 @@ test.describe('Organizations: the shared organisation', () => {
 		const form = dialog(page)
 		await expect(form).toBeVisible({ timeout: 10000 })
 		await fillField(form, 'RSIN', RSIN)
-		await form.getByRole('button', { name: /^(Save|Opslaan)$/ }).first().click()
+		await form
+			.getByRole('button', { name: /^(Save|Opslaan)$/ })
+			.first()
+			.click()
 		await expect(form).toBeHidden({ timeout: 15000 })
 
 		const after = await (await admin.get(`${PROJECTION}/${uuid}`)).json()
@@ -114,7 +121,9 @@ test.describe('Organizations: the shared organisation', () => {
 		await expect(page.getByText(NAME).first()).toBeVisible({ timeout: 20000 })
 		await expect(page.getByText(/RSIN/).first()).toBeVisible()
 
-		await expect(page.locator('[data-testid="cn-detail-page-edit"]')).toHaveCount(0)
+		await expect(
+			page.locator('[data-testid="cn-detail-page-edit"]'),
+		).toHaveCount(0)
 		await expect(
 			page.getByRole('button', { name: /^(Edit|Bewerken)$/ }),
 		).toHaveCount(0)

@@ -42,14 +42,23 @@ const APP = '/index.php/apps/opencatalogi'
  * @param policy The policy label to pick.
  * @return The source id.
  */
-async function createFeedWithPolicy(page: Page, name: string, policy: string): Promise<string> {
+async function createFeedWithPolicy(
+	page: Page,
+	name: string,
+	policy: string,
+): Promise<string> {
 	await page.goto(`${BASE}${APP}/harvest`)
 	await page.getByRole('button', { name: 'Add feed' }).click()
 	const modal = page.getByRole('dialog')
 	await modal.getByLabel('Name').fill(name)
-	await modal.getByLabel('Feed URL').fill(`${BASE}${APP}/api/catalogi/publications/dcat`)
+	await modal
+		.getByLabel('Feed URL')
+		.fill(`${BASE}${APP}/api/catalogi/publications/dcat`)
 	await modal.getByRole('radio', { name: policy }).check()
-	const saved = page.waitForResponse((r) => r.url().includes(`${OR_API}/sources`) && r.request().method() !== 'GET')
+	const saved = page.waitForResponse(
+		(r) =>
+			r.url().includes(`${OR_API}/sources`) && r.request().method() !== 'GET',
+	)
 	await modal.getByRole('button', { name: 'Save' }).click()
 	const response = await saved
 	expect(response.ok()).toBe(true)
@@ -65,10 +74,15 @@ async function createFeedWithPolicy(page: Page, name: string, policy: string): P
 async function runOnce(request: APIRequestContext, sourceId: string): Promise<void> {
 	const started = await request.post(`${OR_API}/sources/${sourceId}/sync`)
 	expect(started.ok()).toBe(true)
-	await expect.poll(async () => {
-		const runs = await request.get(`${OR_API}/sources/${sourceId}`)
-		return (await runs.json()).lastSync ?? null
-	}, { timeout: 60_000 }).not.toBeNull()
+	await expect
+		.poll(
+			async () => {
+				const runs = await request.get(`${OR_API}/sources/${sourceId}`)
+				return (await runs.json()).lastSync ?? null
+			},
+			{ timeout: 60_000 },
+		)
+		.not.toBeNull()
 }
 
 /**
@@ -78,8 +92,13 @@ async function runOnce(request: APIRequestContext, sourceId: string): Promise<vo
  * @param sourceId The source.
  * @return The records.
  */
-async function conflicts(request: APIRequestContext, sourceId: string): Promise<Array<Record<string, unknown>>> {
-	const answer = await request.get(`${OR_API}/sources/${sourceId}/sync-records?status=conflict`)
+async function conflicts(
+	request: APIRequestContext,
+	sourceId: string,
+): Promise<Array<Record<string, unknown>>> {
+	const answer = await request.get(
+		`${OR_API}/sources/${sourceId}/sync-records?status=conflict`,
+	)
 	expect(answer.ok()).toBe(true)
 	const body = await answer.json()
 	return body.results ?? body
@@ -101,8 +120,15 @@ test.describe('Harvest conflicts', () => {
 		await fx.dispose()
 	})
 
-	test('an administrator picks a policy and OpenRegister stores its strategy', async ({ page, request }) => {
-		const id = await createFeedWithPolicy(page, `policy-${newRunId()}`, 'Keep ours, store theirs aside')
+	test('an administrator picks a policy and OpenRegister stores its strategy', async ({
+		page,
+		request,
+	}) => {
+		const id = await createFeedWithPolicy(
+			page,
+			`policy-${newRunId()}`,
+			'Keep ours, store theirs aside',
+		)
 		sources.push(id)
 
 		const source = await (await request.get(`${OR_API}/sources/${id}`)).json()
@@ -110,23 +136,36 @@ test.describe('Harvest conflicts', () => {
 		expect(source.conflictRules ?? null).toBeNull()
 	})
 
-	test('an editor merges one field and the item leaves the queue', async ({ page, request }) => {
+	test('an editor merges one field and the item leaves the queue', async ({
+		page,
+		request,
+	}) => {
 		const run = newRunId()
 		const id = await createFeedWithPolicy(page, `merge-${run}`, 'Ask a person')
 		sources.push(id)
 
 		// First run links the dataset to a publication; a local edit, then a re-run, collides.
-		const publication = await fx.createPublication(`merge-${run}`, { summary: 'Harvested summary' }, REG_PUBLICATION)
+		const publication = await fx.createPublication(
+			`merge-${run}`,
+			{ summary: 'Harvested summary' },
+			REG_PUBLICATION,
+		)
 		await runOnce(request, id)
-		const local = await request.patch(`${OR_API}/objects/${REG_PUBLICATION}/${publication.schema}/${publication.id}`, {
-			data: { title: `Local title ${run}`, summary: 'Local summary' },
-		})
+		const local = await request.patch(
+			`${OR_API}/objects/${REG_PUBLICATION}/${publication.schema}/${publication.id}`,
+			{
+				data: { title: `Local title ${run}`, summary: 'Local summary' },
+			},
+		)
 		expect(local.ok()).toBe(true)
 		await runOnce(request, id)
 		expect((await conflicts(request, id)).length).toBeGreaterThan(0)
 
 		await page.goto(`${BASE}${APP}/harvest/review`)
-		await page.getByRole('row', { name: new RegExp(`Local title ${run}`) }).getByRole('button', { name: 'Decide' }).click()
+		await page
+			.getByRole('row', { name: new RegExp(`Local title ${run}`) })
+			.getByRole('button', { name: 'Decide' })
+			.click()
 		const modal = page.getByRole('dialog')
 		await modal.getByLabel('Keep for title').click()
 		await page.getByRole('option', { name: 'Harvested' }).click()
@@ -135,37 +174,62 @@ test.describe('Harvest conflicts', () => {
 		await modal.getByRole('button', { name: 'Save the merge' }).click()
 		await expect(modal).toBeHidden()
 
-		const merged = await (await request.get(`${OR_API}/objects/${REG_PUBLICATION}/${publication.schema}/${publication.id}`)).json()
+		const merged = await (
+			await request.get(
+				`${OR_API}/objects/${REG_PUBLICATION}/${publication.schema}/${publication.id}`,
+			)
+		).json()
 		expect(merged.title).not.toBe(`Local title ${run}`)
 		expect(merged.summary).toBe('Local summary')
 		expect(await conflicts(request, id)).toHaveLength(0)
 	})
 
-	test('a bulk keep-ours over two items empties the queue', async ({ page, request }) => {
+	test('a bulk keep-ours over two items empties the queue', async ({
+		page,
+		request,
+	}) => {
 		const run = newRunId()
 		const id = await createFeedWithPolicy(page, `bulk-${run}`, 'Ask a person')
 		sources.push(id)
 
-		const first = await fx.createPublication(`bulk-a-${run}`, {}, REG_PUBLICATION)
-		const second = await fx.createPublication(`bulk-b-${run}`, {}, REG_PUBLICATION)
+		const first = await fx.createPublication(
+			`bulk-a-${run}`,
+			{},
+			REG_PUBLICATION,
+		)
+		const second = await fx.createPublication(
+			`bulk-b-${run}`,
+			{},
+			REG_PUBLICATION,
+		)
 		await runOnce(request, id)
 		for (const publication of [first, second]) {
-			await request.patch(`${OR_API}/objects/${REG_PUBLICATION}/${publication.schema}/${publication.id}`, {
-				data: { title: `Ours ${publication.id}` },
-			})
+			await request.patch(
+				`${OR_API}/objects/${REG_PUBLICATION}/${publication.schema}/${publication.id}`,
+				{
+					data: { title: `Ours ${publication.id}` },
+				},
+			)
 		}
 		await runOnce(request, id)
 		expect((await conflicts(request, id)).length).toBeGreaterThanOrEqual(2)
 
 		await page.goto(`${BASE}${APP}/harvest/review`)
 		for (const publication of [first, second]) {
-			await page.getByRole('row', { name: new RegExp(`Ours ${publication.id}`) }).getByRole('checkbox').check()
+			await page
+				.getByRole('row', { name: new RegExp(`Ours ${publication.id}`) })
+				.getByRole('checkbox')
+				.check()
 		}
 		await page.getByRole('button', { name: 'Keep ours' }).click()
 		await expect(page.getByText('Nothing waits for a decision.')).toBeVisible()
 
 		for (const publication of [first, second]) {
-			const kept = await (await request.get(`${OR_API}/objects/${REG_PUBLICATION}/${publication.schema}/${publication.id}`)).json()
+			const kept = await (
+				await request.get(
+					`${OR_API}/objects/${REG_PUBLICATION}/${publication.schema}/${publication.id}`,
+				)
+			).json()
 			expect(kept.title).toBe(`Ours ${publication.id}`)
 		}
 	})

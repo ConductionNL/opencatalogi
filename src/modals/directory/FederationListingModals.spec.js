@@ -66,7 +66,12 @@ describe('FederationAddDirectoryModal', () => {
 
 	it('resets a previous submission when it opens again', async () => {
 		const wrapper = mount(FederationAddDirectoryModal)
-		await wrapper.setData({ url: 'https://old', submitting: true, error: 'old', result: { listings_created: 1 } })
+		await wrapper.setData({
+			url: 'https://old',
+			submitting: true,
+			error: 'old',
+			result: { listings_created: 1 },
+		})
 
 		await open('federationAddDirectory')
 
@@ -100,7 +105,9 @@ describe('FederationAddDirectoryModal', () => {
 	it('shows the result instead of the form and offers Close', async () => {
 		await open('federationAddDirectory')
 		const wrapper = mount(FederationAddDirectoryModal)
-		await wrapper.setData({ result: { listings_created: 4, listings_updated: 5, listings_failed: 6 } })
+		await wrapper.setData({
+			result: { listings_created: 4, listings_updated: 5, listings_failed: 6 },
+		})
 
 		const note = wrapper.find('.nc-note-card-stub--success').text()
 		expect(note).toContain('Directory added')
@@ -123,26 +130,37 @@ describe('FederationAddDirectoryModal', () => {
 
 describe('FederationEditListingModal', () => {
 	it('renders only while open and with a listing', async () => {
-		const wrapper = mount(FederationEditListingModal, { props: { listing: null } })
+		const wrapper = mount(FederationEditListingModal, {
+			props: { listing: null },
+		})
 		await open('federationEditListing')
 		expect(wrapper.find('.federation-edit-listing-modal').exists()).toBe(false)
 
-		await wrapper.setProps({ listing: { id: 'l1', title: 'Peer', directory: 'https://peer' } })
+		await wrapper.setProps({
+			listing: { id: 'l1', title: 'Peer', directory: 'https://peer' },
+		})
 		expect(wrapper.find('h2').text()).toBe('Edit listing')
-		expect(wrapper.find('.federation-edit-listing-modal__hint').text()).toBe('Peer')
+		expect(wrapper.find('.federation-edit-listing-modal__hint').text()).toBe(
+			'Peer',
+		)
 		const input = wrapper.find('input')
 		expect(input.element.value).toBe('https://peer')
 		expect(input.attributes('id')).toBe('federationEditListingUrl-l1')
 		expect(input.attributes('readonly')).toBeDefined()
-		expect(wrapper.findAll('.nc-select-stub li').map((li) => li.text()))
-			.toEqual(['Federated search', 'Full sync', 'Disabled'])
+		expect(wrapper.findAll('.nc-select-stub li').map((li) => li.text())).toEqual(
+			['Federated search', 'Full sync', 'Disabled'],
+		)
 	})
 
 	it('falls back to a fixed id suffix for a listing without an id', async () => {
 		await open('federationEditListing')
-		const wrapper = mount(FederationEditListingModal, { props: { listing: { title: 'Peer' } } })
+		const wrapper = mount(FederationEditListingModal, {
+			props: { listing: { title: 'Peer' } },
+		})
 
-		expect(wrapper.find('input').attributes('id')).toBe('federationEditListingUrl-x')
+		expect(wrapper.find('input').attributes('id')).toBe(
+			'federationEditListingUrl-x',
+		)
 	})
 
 	it.each([
@@ -150,17 +168,30 @@ describe('FederationEditListingModal', () => {
 		['none', 'none'],
 		[undefined, 'search'],
 		['unknown', 'search'],
-	])('selects the level of a listing whose level is %s', async (level, expected) => {
-		const wrapper = mount(FederationEditListingModal, { props: { listing: null } })
+	])(
+		'selects the level of a listing whose level is %s',
+		async (level, expected) => {
+			const wrapper = mount(FederationEditListingModal, {
+				props: { listing: null },
+			})
 
-		await wrapper.setProps({ listing: { id: 'l1', integrationLevel: level } })
+			await wrapper.setProps({
+				listing: { id: 'l1', integrationLevel: level },
+			})
 
-		expect(wrapper.vm.integrationLevel.value).toBe(expected)
-	})
+			expect(wrapper.vm.integrationLevel.value).toBe(expected)
+		},
+	)
 
 	it('resets the error and the level when it opens', async () => {
-		const wrapper = mount(FederationEditListingModal, { props: { listing: { id: 'l1', integrationLevel: 'none' } } })
-		await wrapper.setData({ error: 'old', submitting: true, integrationLevel: null })
+		const wrapper = mount(FederationEditListingModal, {
+			props: { listing: { id: 'l1', integrationLevel: 'none' } },
+		})
+		await wrapper.setData({
+			error: 'old',
+			submitting: true,
+			integrationLevel: null,
+		})
 
 		await open('federationEditListing')
 
@@ -171,7 +202,9 @@ describe('FederationEditListingModal', () => {
 
 	it('shows a failed save and Saving… while submitting', async () => {
 		await open('federationEditListing')
-		const wrapper = mount(FederationEditListingModal, { props: { listing: { id: 'l1' } } })
+		const wrapper = mount(FederationEditListingModal, {
+			props: { listing: { id: 'l1' } },
+		})
 		await wrapper.setData({ error: 'HTTP 409', submitting: true })
 
 		const note = wrapper.find('.nc-note-card-stub--error').text()
@@ -183,7 +216,9 @@ describe('FederationEditListingModal', () => {
 
 	it('closes through the navigation store on cancel', async () => {
 		await open('federationEditListing')
-		const wrapper = mount(FederationEditListingModal, { props: { listing: { id: 'l1' } } })
+		const wrapper = mount(FederationEditListingModal, {
+			props: { listing: { id: 'l1' } },
+		})
 
 		await wrapper.findAll('button')[0].trigger('click')
 
@@ -201,11 +236,15 @@ describe('FederationDeleteListingModal', () => {
 		const wrapper = mount(FederationDeleteListingModal, { props: { listing } })
 
 		expect(wrapper.vm.listingName).toBe(name)
-		expect(wrapper.find('p').text()).toContain(`Remove ${name} from the directory?`)
+		expect(wrapper.find('p').text()).toContain(
+			`Remove ${name} from the directory?`,
+		)
 	})
 
 	it('renders only while open and with a listing', async () => {
-		const wrapper = mount(FederationDeleteListingModal, { props: { listing: { id: 'l1' } } })
+		const wrapper = mount(FederationDeleteListingModal, {
+			props: { listing: { id: 'l1' } },
+		})
 		expect(wrapper.find('.federation-delete-listing-modal').exists()).toBe(false)
 
 		await open('federationDeleteListing')
@@ -217,29 +256,40 @@ describe('FederationDeleteListingModal', () => {
 
 	it('shows the loading state instead of the question', async () => {
 		await open('federationDeleteListing')
-		const wrapper = mount(FederationDeleteListingModal, { props: { listing: { id: 'l1' } } })
+		const wrapper = mount(FederationDeleteListingModal, {
+			props: { listing: { id: 'l1' } },
+		})
 		await wrapper.setData({ loading: true })
 
-		expect(wrapper.find('.federation-delete-listing-modal__loading').text()).toContain('Removing…')
+		expect(
+			wrapper.find('.federation-delete-listing-modal__loading').text(),
+		).toContain('Removing…')
 		expect(wrapper.text()).not.toContain('from the directory?')
 	})
 
 	it('shows success and failure notes', async () => {
 		await open('federationDeleteListing')
-		const wrapper = mount(FederationDeleteListingModal, { props: { listing: { id: 'l1' } } })
+		const wrapper = mount(FederationDeleteListingModal, {
+			props: { listing: { id: 'l1' } },
+		})
 
 		await wrapper.setData({ success: true })
-		expect(wrapper.find('.nc-note-card-stub--success').text()).toBe('Removed from directory')
+		expect(wrapper.find('.nc-note-card-stub--success').text()).toBe(
+			'Removed from directory',
+		)
 		expect(wrapper.text()).not.toContain('from the directory?')
 
 		await wrapper.setData({ success: false, error: 'HTTP 403' })
-		expect(wrapper.findAll('.nc-note-card-stub--error').map((n) => n.text()))
-			.toEqual(['Removal failed', 'HTTP 403'])
+		expect(
+			wrapper.findAll('.nc-note-card-stub--error').map((n) => n.text()),
+		).toEqual(['Removal failed', 'HTTP 403'])
 	})
 
 	it('resets its state and drops a pending close when it opens', async () => {
 		jest.useFakeTimers()
-		const wrapper = mount(FederationDeleteListingModal, { props: { listing: { id: 'l1' } } })
+		const wrapper = mount(FederationDeleteListingModal, {
+			props: { listing: { id: 'l1' } },
+		})
 		wrapper.vm.scheduleClose()
 		await wrapper.setData({ loading: true, success: true, error: 'old' })
 
@@ -257,7 +307,9 @@ describe('FederationDeleteListingModal', () => {
 	it('closes at once and drops a pending close', async () => {
 		jest.useFakeTimers()
 		await open('federationDeleteListing')
-		const wrapper = mount(FederationDeleteListingModal, { props: { listing: { id: 'l1' } } })
+		const wrapper = mount(FederationDeleteListingModal, {
+			props: { listing: { id: 'l1' } },
+		})
 		wrapper.vm.scheduleClose()
 
 		await wrapper.findAll('button')[0].trigger('click')
@@ -271,7 +323,9 @@ describe('FederationDeleteListingModal', () => {
 
 	it('cancels a pending close when it unmounts', async () => {
 		jest.useFakeTimers()
-		const wrapper = mount(FederationDeleteListingModal, { props: { listing: { id: 'l1' } } })
+		const wrapper = mount(FederationDeleteListingModal, {
+			props: { listing: { id: 'l1' } },
+		})
 		wrapper.vm.scheduleClose()
 
 		wrapper.unmount()
@@ -282,13 +336,21 @@ describe('FederationDeleteListingModal', () => {
 
 	it('deletes from the remove button', async () => {
 		await open('federationDeleteListing')
-		global.fetch = jest.fn(async () => ({ ok: false, status: 403, json: async () => ({ message: 'no' }) }))
-		const wrapper = mount(FederationDeleteListingModal, { props: { listing: { id: 'l9' } } })
+		global.fetch = jest.fn(async () => ({
+			ok: false,
+			status: 403,
+			json: async () => ({ message: 'no' }),
+		}))
+		const wrapper = mount(FederationDeleteListingModal, {
+			props: { listing: { id: 'l9' } },
+		})
 
 		await wrapper.findAll('button')[1].trigger('click')
 		await flushPromises()
 
-		expect(global.fetch.mock.calls[0][0]).toBe('/nc/apps/opencatalogi/api/listings/l9')
+		expect(global.fetch.mock.calls[0][0]).toBe(
+			'/nc/apps/opencatalogi/api/listings/l9',
+		)
 		expect(wrapper.vm.error).toBe('no')
 	})
 })

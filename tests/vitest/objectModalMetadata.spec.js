@@ -56,7 +56,9 @@ describe('lockLabel', () => {
 	})
 
 	it('describes who locked it, when and in which process', () => {
-		expect(lockLabel({ lockedBy: 'alice', lockedAt: DATE, process: 'import' })).toBe(`Locked by alice at ${LOCAL} (import)`)
+		expect(
+			lockLabel({ lockedBy: 'alice', lockedAt: DATE, process: 'import' }),
+		).toBe(`Locked by alice at ${LOCAL} (import)`)
 		expect(lockLabel({})).toBe('Locked by Unknown user at Unknown time')
 	})
 })
@@ -78,8 +80,21 @@ describe('metadataRows', () => {
 
 	it('fills the rows from @self and the listed registers and schemas', () => {
 		const rows = metadataRows(
-			{ id: 'o1', '@self': { version: '1.2', register: 1, schema: 2, locked: true, created: DATE, published: DATE } },
-			{ registers: [{ id: 1, title: 'Reg' }], schemas: [{ id: 2, title: 'Sch' }] },
+			{
+				id: 'o1',
+				'@self': {
+					version: '1.2',
+					register: 1,
+					schema: 2,
+					locked: true,
+					created: DATE,
+					published: DATE,
+				},
+			},
+			{
+				registers: [{ id: 1, title: 'Reg' }],
+				schemas: [{ id: 2, title: 'Sch' }],
+			},
 		)
 
 		expect(Object.fromEntries(rows)).toMatchObject({
@@ -105,7 +120,10 @@ describe('objectDisplayName', () => {
 })
 
 describe('objectSchemaName', () => {
-	const schemas = [{ id: 4, title: 'Besluit' }, { id: 5, name: 'Nota' }]
+	const schemas = [
+		{ id: 4, title: 'Besluit' },
+		{ id: 5, name: 'Nota' },
+	]
 
 	it('names an embedded schema by title, name, id or Publication', () => {
 		expect(objectSchemaName({ schema: { title: 'T' } }, schemas)).toBe('T')
@@ -128,7 +146,14 @@ describe('objectSchemaName', () => {
 
 describe('isBlankValue', () => {
 	it('is true only for null, undefined and the empty string', () => {
-		expect([null, undefined, '', 0, false, ' '].map(isBlankValue)).toEqual([true, true, true, false, false, false])
+		expect([null, undefined, '', 0, false, ' '].map(isBlankValue)).toEqual([
+			true,
+			true,
+			true,
+			false,
+			false,
+			false,
+		])
 	})
 })
 
@@ -142,7 +167,9 @@ describe('schema references', () => {
 		const embedded = { id: 9, properties: { c: {} } }
 
 		expect(referencedSchema(embedded, schemas)).toBe(embedded)
-		expect(referencedSchemaProperties(embedded, schemas)).toBe(embedded.properties)
+		expect(referencedSchemaProperties(embedded, schemas)).toBe(
+			embedded.properties,
+		)
 	})
 
 	it('resolve a reference by id, uuid or slug, as text', () => {
@@ -150,7 +177,9 @@ describe('schema references', () => {
 		expect(referencedSchema('u-2', schemas)).toBe(schemas[1])
 		expect(referencedSchema({ slug: 'two' }, schemas)).toBe(schemas[1])
 		expect(referencedSchemaProperties(2, schemas)).toEqual({ b: {} })
-		expect(referencedSchemaProperties({ uuid: 'u-1' }, schemas)).toEqual({ a: {} })
+		expect(referencedSchemaProperties({ uuid: 'u-1' }, schemas)).toEqual({
+			a: {},
+		})
 		expect(findSchemaByAnyId(schemas, 'one')).toBe(schemas[0])
 	})
 

@@ -16,7 +16,12 @@ import PaginationComponent from './PaginationComponent.vue'
 function pager(props) {
 	return mount(PaginationComponent, {
 		props,
-		global: { mocks: { t: (app, text, vars = {}) => text.replace(/{(\w+)}/g, (_, key) => vars[key]) } },
+		global: {
+			mocks: {
+				t: (app, text, vars = {}) =>
+					text.replace(/{(\w+)}/g, (_, key) => vars[key]),
+			},
+		},
 	})
 }
 
@@ -26,12 +31,16 @@ function pager(props) {
  * @return {object} The button.
  */
 function button(wrapper, label) {
-	return wrapper.findAllComponents({ name: 'NcButton' }).find((b) => b.text() === label)
+	return wrapper
+		.findAllComponents({ name: 'NcButton' })
+		.find((b) => b.text() === label)
 }
 
 describe('PaginationComponent', () => {
 	it('hides for one page with few items', () => {
-		expect(pager({ totalPages: 1, totalItems: 5 }).find('.viewPagination').exists()).toBe(false)
+		expect(
+			pager({ totalPages: 1, totalItems: 5 }).find('.viewPagination').exists(),
+		).toBe(false)
 	})
 
 	it('shows the page size alone for one page with more items than the minimum', () => {
@@ -39,7 +48,9 @@ describe('PaginationComponent', () => {
 
 		expect(wrapper.find('.viewPageInfo').text()).toBe('Page 1 of 1')
 		expect(wrapper.find('.viewPaginationNav').exists()).toBe(false)
-		expect(wrapper.findComponent({ name: 'NcSelect' }).props('modelValue')).toEqual({ value: 20, label: '20' })
+		expect(
+			wrapper.findComponent({ name: 'NcSelect' }).props('modelValue'),
+		).toEqual({ value: 20, label: '20' })
 	})
 
 	it('disables first and previous on the first page, next and last on the last', () => {
@@ -99,6 +110,8 @@ describe('PaginationComponent', () => {
 	it('falls back to the second option for an unknown page size', () => {
 		const wrapper = pager({ totalPages: 2, currentPageSize: 7 })
 
-		expect(wrapper.findComponent({ name: 'NcSelect' }).props('modelValue')).toEqual({ value: 20, label: '20' })
+		expect(
+			wrapper.findComponent({ name: 'NcSelect' }).props('modelValue'),
+		).toEqual({ value: 20, label: '20' })
 	})
 })

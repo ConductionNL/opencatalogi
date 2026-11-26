@@ -25,7 +25,8 @@ jest.mock('@nextcloud/vue', () => {
 		NcButton: plain,
 		NcDialog: {
 			props: ['name'],
-			template: '<div class="dialog" :data-name="name"><slot /><slot name="actions" /></div>',
+			template:
+				'<div class="dialog" :data-name="name"><slot /><slot name="actions" /></div>',
 		},
 		NcLoadingIcon: plain,
 		NcNoteCard: plain,
@@ -42,12 +43,30 @@ jest.mock('../../store/store.js', () => ({
 	},
 }))
 
-const t = (app, text, vars = {}) => text.replace(/\{(\w+)\}/g, (m, key) => String(vars[key]))
+function t(app, text, vars = {}) {
+	return text.replace(/\{(\w+)\}/g, (m, key) => String(vars[key]))
+}
 
 const cases = [
-	['the @self name', { id: 'id-1', name: 'Own', '@self': { name: 'Self name', title: 'Self title' } }, 'Self name'],
-	['the own name', { id: 'id-1', name: 'Own', '@self': { title: 'Self title' } }, 'Own'],
-	['the @self title', { id: 'id-1', '@self': { title: 'Self title' } }, 'Self title'],
+	[
+		'the @self name',
+		{
+			id: 'id-1',
+			name: 'Own',
+			'@self': { name: 'Self name', title: 'Self title' },
+		},
+		'Self name',
+	],
+	[
+		'the own name',
+		{ id: 'id-1', name: 'Own', '@self': { title: 'Self title' } },
+		'Own',
+	],
+	[
+		'the @self title',
+		{ id: 'id-1', '@self': { title: 'Self title' } },
+		'Self title',
+	],
 	['the id', { id: 'id-1', '@self': {} }, 'id-1'],
 ]
 
@@ -67,31 +86,57 @@ function mountOpen(component, { modal, item }) {
 }
 
 describe('DownloadObject and LockObject object names', () => {
-	it.each(cases)('DownloadObject titles the dialog with %s', (label, item, expected) => {
-		const wrapper = mountOpen(DownloadObject, { modal: 'downloadObject', item })
+	it.each(cases)(
+		'DownloadObject titles the dialog with %s',
+		(label, item, expected) => {
+			const wrapper = mountOpen(DownloadObject, {
+				modal: 'downloadObject',
+				item,
+			})
 
-		expect(wrapper.find('.dialog').attributes('data-name')).toBe(`Download ${expected}`)
-	})
+			expect(wrapper.find('.dialog').attributes('data-name')).toBe(
+				`Download ${expected}`,
+			)
+		},
+	)
 
-	it.each(cases)('LockObject titles and explains with %s', (label, item, expected) => {
-		const wrapper = mountOpen(LockObject, { modal: 'lockObject', item })
+	it.each(cases)(
+		'LockObject titles and explains with %s',
+		(label, item, expected) => {
+			const wrapper = mountOpen(LockObject, { modal: 'lockObject', item })
 
-		expect(wrapper.find('.dialog').attributes('data-name')).toBe(`Lock ${expected}`)
-		expect(wrapper.find('p').text()).toContain(`Do you want to lock ${expected}?`)
-	})
+			expect(wrapper.find('.dialog').attributes('data-name')).toBe(
+				`Lock ${expected}`,
+			)
+			expect(wrapper.find('p').text()).toContain(
+				`Do you want to lock ${expected}?`,
+			)
+		},
+	)
 
 	it('falls back to Publication in the titles and to undefined in the lock text', () => {
-		const lock = mountOpen(LockObject, { modal: 'lockObject', item: { '@self': {} } })
+		const lock = mountOpen(LockObject, {
+			modal: 'lockObject',
+			item: { '@self': {} },
+		})
 
 		expect(lock.find('.dialog').attributes('data-name')).toBe('Lock Publication')
 		expect(lock.find('p').text()).toContain('Do you want to lock undefined?')
 
-		const download = mountOpen(DownloadObject, { modal: 'downloadObject', item: { '@self': {} } })
-		expect(download.find('.dialog').attributes('data-name')).toBe('Download Publication')
+		const download = mountOpen(DownloadObject, {
+			modal: 'downloadObject',
+			item: { '@self': {} },
+		})
+		expect(download.find('.dialog').attributes('data-name')).toBe(
+			'Download Publication',
+		)
 	})
 
 	it('falls back to the id in the download title', () => {
-		const wrapper = mountOpen(DownloadObject, { modal: 'downloadObject', item: { id: 'id-9' } })
+		const wrapper = mountOpen(DownloadObject, {
+			modal: 'downloadObject',
+			item: { id: 'id-9' },
+		})
 
 		expect(wrapper.find('.dialog').attributes('data-name')).toBe('Download id-9')
 	})

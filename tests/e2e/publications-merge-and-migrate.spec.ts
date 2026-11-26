@@ -192,7 +192,10 @@ test.describe('Publications merge and migrate', () => {
 			.click()
 
 		const request = await merge
-		const sourceId = request.url().split(prefix)[1].replace(/\/merge$/, '')
+		const sourceId = request
+			.url()
+			.split(prefix)[1]
+			.replace(/\/merge$/, '')
 		const body = request.postDataJSON()
 		expect([sourceId, String(body.target)].sort()).toEqual([...pairIds].sort())
 		expect(String(body.target)).not.toBe(sourceId)
@@ -251,7 +254,10 @@ test.describe('Publications merge and migrate', () => {
 		await dialog.getByRole('button', { name: /next|volgende/i }).click()
 		// Type to filter: the register list also holds other registers whose
 		// title contains "Publication", and the schema list holds every schema.
-		for (const label of [/Target Register|Doelregister/i, /Target Schema|Doelschema/i]) {
+		for (const label of [
+			/Target Register|Doelregister/i,
+			/Target Schema|Doelschema/i,
+		]) {
 			await dialog.getByLabel(label).click()
 			await page.keyboard.type('Publication')
 			// The exact match sorts first; Enter picks the highlighted option.
@@ -274,7 +280,9 @@ test.describe('Publications merge and migrate', () => {
 			await mapping.getByLabel(/Target property|Doeleigenschap/i).click()
 			await page
 				// Options read "<name> (<type>)".
-				.getByRole('option', { name: new RegExp(`^\\s*${property} \\(`, 'i') })
+				.getByRole('option', {
+					name: new RegExp(`^\\s*${property} \\(`, 'i'),
+				})
 				.first()
 				.click()
 		}

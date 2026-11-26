@@ -30,7 +30,10 @@ test.describe('Woo information categories', () => {
 		// are compared as a set: infocat001 to infocat018, each once.
 		const codes = body.results.map((row: { code: string }) => row.code)
 		expect([...codes].sort()).toEqual(
-			Array.from({ length: 18 }, (_, i) => `infocat${String(i + 1).padStart(3, '0')}`),
+			Array.from(
+				{ length: 18 },
+				(_, i) => `infocat${String(i + 1).padStart(3, '0')}`,
+			),
 		)
 		const annual = body.results.find(
 			(row: { code: string }) => row.code === 'infocat012',

@@ -27,7 +27,8 @@ const API_BASE = '/index.php/apps/opencatalogi/api'
 
 /** The line per source, in English and Dutch. */
 const LINES = {
-	integriq: /Woo-index fields from integriq mapping woo-index-publication|Woo-indexvelden uit integriq-mapping woo-index-publication/,
+	integriq:
+		/Woo-index fields from integriq mapping woo-index-publication|Woo-indexvelden uit integriq-mapping woo-index-publication/,
 	'built-in': /Woo-index fields built in|Woo-indexvelden ingebouwd/,
 }
 
@@ -46,7 +47,9 @@ test.describe('Woo-index fields: where they come from', () => {
 		await fx.dispose()
 	})
 
-	test('the readiness report names the mapping source', async ({ request: admin }) => {
+	test('the readiness report names the mapping source', async ({
+		request: admin,
+	}) => {
 		const response = await admin.post(`${API_BASE}/woo/readiness/run`)
 		expect(response.ok(), await response.text()).toBe(true)
 		const report = await response.json()
@@ -61,9 +64,13 @@ test.describe('Woo-index fields: where they come from', () => {
 	})
 
 	test('the settings page names the source', async ({ page, request: admin }) => {
-		await page.goto('/index.php/settings/admin/opencatalogi', { waitUntil: 'domcontentloaded' })
+		await page.goto('/index.php/settings/admin/opencatalogi', {
+			waitUntil: 'domcontentloaded',
+		})
 
-		const run = page.getByRole('button', { name: /Run check|Controle uitvoeren/ }).first()
+		const run = page
+			.getByRole('button', { name: /Run check|Controle uitvoeren/ })
+			.first()
 		await expect(run).toBeVisible({ timeout: 20000 })
 		await run.click()
 
@@ -74,7 +81,9 @@ test.describe('Woo-index fields: where they come from', () => {
 		expect(stored.ok(), await stored.text()).toBe(true)
 		const body = await stored.json()
 		const report = body.report ?? body
-		await expect(line).toHaveText(LINES[report.mapping.source as keyof typeof LINES])
+		await expect(line).toHaveText(
+			LINES[report.mapping.source as keyof typeof LINES],
+		)
 		if (report.mapping.refusal) {
 			await expect(line).toContainText(report.mapping.refusal.code)
 		}

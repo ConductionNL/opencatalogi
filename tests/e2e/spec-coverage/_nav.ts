@@ -63,7 +63,12 @@ export async function dismissOverlays(page: Page): Promise<void> {
  * @param close The overlay's close control.
  * @param timeout How long to wait for the overlay to hide, in ms.
  */
-async function closeOverlay(page: Page, overlay: Locator, close: Locator, timeout: number): Promise<void> {
+async function closeOverlay(
+	page: Page,
+	overlay: Locator,
+	close: Locator,
+	timeout: number,
+): Promise<void> {
 	if (await close.isVisible().catch(() => false)) {
 		await close.click().catch(() => {})
 	} else {

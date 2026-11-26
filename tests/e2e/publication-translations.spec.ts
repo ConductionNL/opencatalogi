@@ -16,7 +16,13 @@
  */
 import { request as playwrightRequest } from '@playwright/test'
 import { expect, test } from './authenticated-request.ts'
-import { BASE, Fixtures, newRunId, REG_PUBLICATION, SCHEMA_PUBLICATION } from './workflows/_fixtures.ts'
+import {
+	BASE,
+	Fixtures,
+	newRunId,
+	REG_PUBLICATION,
+	SCHEMA_PUBLICATION,
+} from './workflows/_fixtures.ts'
 
 /** OpenRegister's API base path. */
 const OR_API = '/index.php/apps/openregister/api'
@@ -43,11 +49,17 @@ test.describe('Publication translations', () => {
 
 	test.beforeAll(async () => {
 		await fx.init()
-		const catalog = await fx.createCatalog(`translations-${run}`, { slug: `translations-${run}`.toLowerCase() })
+		const catalog = await fx.createCatalog(`translations-${run}`, {
+			slug: `translations-${run}`.toLowerCase(),
+		})
 		catalogSlug = String(catalog.raw.slug)
 		const publication = await fx.createPublication(
 			`translations-${run}`,
-			{ ...DUTCH, status: 'published', publicationDate: '2026-01-05T09:00:00+00:00' },
+			{
+				...DUTCH,
+				status: 'published',
+				publicationDate: '2026-01-05T09:00:00+00:00',
+			},
 			REG_PUBLICATION,
 		)
 		publicationId = publication.id
@@ -58,7 +70,9 @@ test.describe('Publication translations', () => {
 		await fx.dispose()
 	})
 
-	test('an editor adds an English title and summary as a translation', async ({ request }) => {
+	test('an editor adds an English title and summary as a translation', async ({
+		request,
+	}) => {
 		const object = `${OR_API}/objects/${REG_PUBLICATION}/${SCHEMA_PUBLICATION}/${publicationId}`
 		const saved = await request.patch(object, {
 			headers: { 'X-Translation-Target-Language': 'en' },
@@ -67,7 +81,9 @@ test.describe('Publication translations', () => {
 		expect(saved.ok(), await saved.text()).toBe(true)
 
 		// The Dutch source is untouched by the English save.
-		const dutch = await (await request.get(object, { headers: { 'Accept-Language': 'nl' } })).json()
+		const dutch = await (
+			await request.get(object, { headers: { 'Accept-Language': 'nl' } })
+		).json()
 		expect(dutch.title).toBe(DUTCH.title)
 		expect(dutch.summary).toBe(DUTCH.summary)
 	})
@@ -77,9 +93,12 @@ test.describe('Publication translations', () => {
 			baseURL: BASE,
 			storageState: { cookies: [], origins: [] },
 		})
-		const answer = await anonymous.get(`${APP}/api/${catalogSlug}/${publicationId}`, {
-			headers: { 'Accept-Language': 'en' },
-		})
+		const answer = await anonymous.get(
+			`${APP}/api/${catalogSlug}/${publicationId}`,
+			{
+				headers: { 'Accept-Language': 'en' },
+			},
+		)
 		expect(answer.ok()).toBe(true)
 		const body = await answer.json()
 		expect(body.title).toBe(ENGLISH.title)
@@ -89,18 +108,26 @@ test.describe('Publication translations', () => {
 		await anonymous.dispose()
 	})
 
-	test('the Languages card names the missing English description', async ({ page }) => {
+	test('the Languages card names the missing English description', async ({
+		page,
+	}) => {
 		await page.goto(`${BASE}${APP}/publications/${catalogSlug}/${publicationId}`)
 		const english = page.getByTestId('publication-language-en')
 		// The detail grid mounts a widget when it scrolls into view, and the
 		// Languages card sits below the fold: scroll down to it.
-		await expect(page.locator('[gs-id]').first()).toBeAttached({ timeout: 30_000 })
+		await expect(page.locator('[gs-id]').first()).toBeAttached({
+			timeout: 30_000,
+		})
 		await page.mouse.move(800, 400)
 		await expect(async () => {
 			await page.mouse.wheel(0, 400)
 			await expect(english).toBeVisible({ timeout: 500 })
 		}).toPass({ timeout: 30_000 })
-		await expect(english).toContainText('Title and summary translated, description missing')
-		await expect(page.getByTestId('publication-language-translate-en')).toBeVisible()
+		await expect(english).toContainText(
+			'Title and summary translated, description missing',
+		)
+		await expect(
+			page.getByTestId('publication-language-translate-en'),
+		).toBeVisible()
 	})
 })

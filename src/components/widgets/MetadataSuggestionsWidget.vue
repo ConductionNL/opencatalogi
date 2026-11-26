@@ -251,12 +251,21 @@ export default {
 		 */
 		async showAcceptedValue() {
 			const { register, schema, setObject } = this.ctx
-			if (typeof setObject !== 'function' || !register || !schema || !this.resolvedObjectId) {
+			if (
+				typeof setObject !== 'function'
+				|| !register
+				|| !schema
+				|| !this.resolvedObjectId
+			) {
 				return
 			}
 			try {
-				const path = [register, schema, this.resolvedObjectId].map(encodeURIComponent).join('/')
-				const { data } = await axios.get(generateUrl(`/apps/openregister/api/objects/${path}`))
+				const path = [register, schema, this.resolvedObjectId]
+					.map(encodeURIComponent)
+					.join('/')
+				const { data } = await axios.get(
+					generateUrl(`/apps/openregister/api/objects/${path}`),
+				)
 				if (data && typeof data === 'object') {
 					setObject(data)
 				}

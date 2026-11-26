@@ -25,13 +25,22 @@
 			v-if="archiveHotspot"
 			class="publication-visibility__state"
 			data-testid="publication-visibility-archive-hotspot">
-			{{ t('opencatalogi', 'Kept permanently: archive hotspot {subject}', { subject: archiveHotspot }) }}
+			{{
+				t('opencatalogi', 'Kept permanently: archive hotspot {subject}', {
+					subject: archiveHotspot,
+				})
+			}}
 		</p>
 		<p
 			v-if="unlisted"
 			class="publication-visibility__state"
 			data-testid="publication-visibility-unlisted">
-			{{ t('opencatalogi', 'Unlisted: reachable by its link, left out of search and feeds.') }}
+			{{
+				t(
+					'opencatalogi',
+					'Unlisted: reachable by its link, left out of search and feeds.',
+				)
+			}}
 		</p>
 		<p
 			v-if="state"
@@ -47,10 +56,7 @@
 			{{ t('opencatalogi', 'The link works for readers who log in') }}
 		</p>
 
-		<NcNoteCard
-			v-if="frozenNote"
-			type="info"
-			data-testid="publication-frozen">
+		<NcNoteCard v-if="frozenNote" type="info" data-testid="publication-frozen">
 			{{ frozenNote }}
 		</NcNoteCard>
 
@@ -141,10 +147,20 @@
 					<span class="publication-visibility__withdrawn-text">
 						<strong>{{ document.label }}</strong>
 						<span data-testid="publication-withdrawn-date">
-							{{ t('opencatalogi', 'Withdrawn on {date}', { date: formatDate(document.withdrawnAt) }) }}
+							{{
+								t('opencatalogi', 'Withdrawn on {date}', {
+									date: formatDate(document.withdrawnAt),
+								})
+							}}
 						</span>
-						<span v-if="document.reason" data-testid="publication-withdrawn-reason">
-							{{ t('opencatalogi', 'Reason: {reason}', { reason: document.reason }) }}
+						<span
+							v-if="document.reason"
+							data-testid="publication-withdrawn-reason">
+							{{
+								t('opencatalogi', 'Reason: {reason}', {
+									reason: document.reason,
+								})
+							}}
 						</span>
 					</span>
 					<NcButton
@@ -290,7 +306,16 @@ function withdrawBody(answer) {
  */
 export default {
 	name: 'PublicationVisibilityWidget',
-	components: { DeleteDraftPermanentlyDialog, NcButton, NcNoteCard, PublishWithoutDocumentsDialog, ReasonDialog, RepublishDocumentDialog, WithdrawPublicationDialog },
+	components: {
+		DeleteDraftPermanentlyDialog,
+		NcButton,
+		NcNoteCard,
+		PublishWithoutDocumentsDialog,
+		ReasonDialog,
+		RepublishDocumentDialog,
+		WithdrawPublicationDialog,
+	},
+
 	inject: {
 		cnObjectContext: { default: null },
 		cnDetailObjectContext: { default: null },
@@ -392,13 +417,25 @@ export default {
 			if (marker === null) {
 				return ''
 			}
-			const when = marker.at ? formatMoment(marker.at) : this.t('opencatalogi', 'an unrecorded date')
+			const when = marker.at
+				? formatMoment(marker.at)
+				: this.t('opencatalogi', 'an unrecorded date')
 			const who = marker.by || this.t('opencatalogi', 'an unknown user')
-			const note = this.t('opencatalogi', 'Frozen on {date} by {user}: it cannot be edited, and no document can be added, withdrawn or republished.', { date: when, user: who })
+			const note = this.t(
+				'opencatalogi',
+				'Frozen on {date} by {user}: it cannot be edited, and no document can be added, withdrawn or republished.',
+				{ date: when, user: who },
+			)
 			if (!marker.reason) {
 				return note
 			}
-			return note + ' ' + this.t('opencatalogi', 'Reason: {reason}', { reason: marker.reason })
+			return (
+				note
+				+ ' '
+				+ this.t('opencatalogi', 'Reason: {reason}', {
+					reason: marker.reason,
+				})
+			)
 		},
 
 		/** @spec openspec/changes/archive/2026-11-24-publication-lifecycle-on-or-draft-purge/tasks.md#task-1.2 */
@@ -453,11 +490,14 @@ export default {
 		 * @spec openspec/changes/publication-schedule-guards/tasks.md#task-4.2
 		 */
 		documentsLine() {
-			const publishable = this.actions.publishNow || this.actions.publishAgain || this.liftable
+			const publishable =
+				this.actions.publishNow || this.actions.publishAgain || this.liftable
 			if (!publishable || this.documentCount === null) {
 				return ''
 			}
-			return this.t('opencatalogi', 'Documents to publish: {count}', { count: String(this.documentCount) })
+			return this.t('opencatalogi', 'Documents to publish: {count}', {
+				count: String(this.documentCount),
+			})
 		},
 
 		/** @spec exclude presentational widget adapter; resolves the object context from inject. */
@@ -510,8 +550,12 @@ export default {
 		 * @spec openspec/changes/attachments-are-files/specs/publication-attachments/spec.md#requirement-a-withdrawn-attachment-carries-its-withdrawal-on-the-file-req-att-103
 		 */
 		withdrawable() {
-			const withdrawnIds = new Set(this.withdrawn.map((document) => String(document.id)))
-			return this.documents.filter((document) => !withdrawnIds.has(String(document.id)))
+			const withdrawnIds = new Set(
+				this.withdrawn.map((document) => String(document.id)),
+			)
+			return this.documents.filter(
+				(document) => !withdrawnIds.has(String(document.id)),
+			)
 		},
 
 		/**
@@ -525,15 +569,25 @@ export default {
 				return this.t('opencatalogi', 'Everyone')
 			}
 			return this.minimumAssurance === 'high'
-				? this.t('opencatalogi', 'Readers who log in with DigiD or eHerkenning, level High')
-				: this.t('opencatalogi', 'Readers who log in with DigiD or eHerkenning, level Substantial')
+				? this.t(
+						'opencatalogi',
+						'Readers who log in with DigiD or eHerkenning, level High',
+					)
+				: this.t(
+						'opencatalogi',
+						'Readers who log in with DigiD or eHerkenning, level Substantial',
+					)
 		},
 
 		/** @spec openspec/specs/publications/spec.md#requirement-the-server-tells-the-page-whether-a-publication-is-public-req-ppw-001 */
 		stateLabel() {
 			const labels = {
 				draft: this.t('opencatalogi', 'Not published yet.'),
-				in_review: this.t('opencatalogi', 'In review: waiting for a reviewer.'),
+				in_review: this.t(
+					'opencatalogi',
+					'In review: waiting for a reviewer.',
+				),
+
 				approved: this.t('opencatalogi', 'Approved: ready to publish.'),
 				scheduled: this.t(
 					'opencatalogi',
@@ -573,11 +627,16 @@ export default {
 				if (step.date === undefined) {
 					return
 				}
-				this.depublicationNotice = step.date === null
-					? ''
-					: this.t('opencatalogi', 'Saved: this publication will be taken down automatically on {date}.', {
-						date: step.date.toLocaleDateString(),
-					})
+				this.depublicationNotice =
+					step.date === null
+						? ''
+						: this.t(
+								'opencatalogi',
+								'Saved: this publication will be taken down automatically on {date}.',
+								{
+									date: step.date.toLocaleDateString(),
+								},
+							)
 			},
 		},
 
@@ -626,7 +685,8 @@ export default {
 				this.canLiftEmbargo = data.canLiftEmbargo === true
 				this.unlisted = data.unlisted === true
 				this.audience = data.audience === 'signedIn' ? 'signedIn' : 'public'
-				this.minimumAssurance = data.minimumAssurance === 'high' ? 'high' : 'substantial'
+				this.minimumAssurance =
+					data.minimumAssurance === 'high' ? 'high' : 'substantial'
 				this.sourceAbsence = data.sourceAbsence || null
 				this.archiveHotspot = archiveHotspotOf(data)
 				this.documentCount = documentCountOf(data)
@@ -689,7 +749,9 @@ export default {
 			this.message = ''
 			try {
 				if (confirmNoDocuments === true) {
-					await axios.post(this.url('publish'), { confirmNoDocuments: true })
+					await axios.post(this.url('publish'), {
+						confirmNoDocuments: true,
+					})
 				} else {
 					await axios.post(this.url('publish'))
 				}
@@ -720,11 +782,16 @@ export default {
 			this.busy = true
 			this.message = ''
 			try {
-				const { data } = await axios.post(this.url(listed ? 'list' : 'unlist'))
+				const { data } = await axios.post(
+					this.url(listed ? 'list' : 'unlist'),
+				)
 				this.unlisted = data.unlisted === true
 			} catch {
 				this.messageType = 'error'
-				this.message = this.t('opencatalogi', 'The list status could not be changed.')
+				this.message = this.t(
+					'opencatalogi',
+					'The list status could not be changed.',
+				)
 			} finally {
 				this.busy = false
 			}
@@ -752,7 +819,10 @@ export default {
 				this.liftOpen = false
 				this.state = 'public'
 				this.messageType = 'success'
-				this.message = this.t('opencatalogi', 'The embargo was lifted. The publication is public.')
+				this.message = this.t(
+					'opencatalogi',
+					'The embargo was lifted. The publication is public.',
+				)
 			} catch (error) {
 				this.liftOpen = false
 				this.showError(error)
@@ -782,12 +852,17 @@ export default {
 				this.purgeOpen = false
 				this.state = ''
 				this.messageType = 'success'
-				this.message = this.t('opencatalogi', 'The publication was deleted permanently.')
+				this.message = this.t(
+					'opencatalogi',
+					'The publication was deleted permanently.',
+				)
 				this.leaveDeletedPage()
 			} catch (error) {
 				this.purgeOpen = false
 				this.messageType = 'error'
-				this.message = draftPurgeMessage(error) || this.t('opencatalogi', 'That did not work. Try again.')
+				this.message =
+					draftPurgeMessage(error)
+					|| this.t('opencatalogi', 'That did not work. Try again.')
 			} finally {
 				this.busy = false
 			}
@@ -799,9 +874,14 @@ export default {
 		 * @spec openspec/changes/archive/2026-11-24-publication-lifecycle-on-or-draft-purge/tasks.md#task-1.2
 		 */
 		leaveDeletedPage() {
-			const catalogSlug = this.$route && this.$route.params ? this.$route.params.catalogSlug : ''
+			const catalogSlug =
+				this.$route && this.$route.params
+					? this.$route.params.catalogSlug
+					: ''
 			if (this.$router && catalogSlug) {
-				this.$router.push({ name: 'Publications', params: { catalogSlug } }).catch(() => {})
+				this.$router
+					.push({ name: 'Publications', params: { catalogSlug } })
+					.catch(() => {})
 			}
 		},
 
@@ -822,7 +902,10 @@ export default {
 		async withdraw(answer) {
 			this.busy = true
 			try {
-				const { data } = await axios.post(this.url(withdrawPath(answer)), withdrawBody(answer))
+				const { data } = await axios.post(
+					this.url(withdrawPath(answer)),
+					withdrawBody(answer),
+				)
 				this.dialogOpen = false
 				if (answer.fileId) {
 					this.showDocumentWithdrawn()
@@ -871,11 +954,16 @@ export default {
 			this.busy = true
 			try {
 				await axios.post(
-					this.url('files/' + encodeURIComponent(document.id) + '/republish'),
+					this.url(
+						'files/' + encodeURIComponent(document.id) + '/republish',
+					),
 					{ reason: answer.reason },
 				)
 				this.messageType = 'success'
-				this.message = this.t('opencatalogi', 'The document is public again.')
+				this.message = this.t(
+					'opencatalogi',
+					'The document is public again.',
+				)
 				this.loadFiles()
 			} catch (error) {
 				this.showError(error)
@@ -894,7 +982,9 @@ export default {
 		 */
 		formatDate(iso) {
 			const date = new Date(iso)
-			return Number.isNaN(date.getTime()) ? String(iso) : date.toLocaleDateString()
+			return Number.isNaN(date.getTime())
+				? String(iso)
+				: date.toLocaleDateString()
 		},
 
 		/**
@@ -930,10 +1020,9 @@ export default {
 			const status = error && error.response ? error.response.status : 0
 			this.messageType = 'error'
 			if (status === 403) {
-				this.message = publishRefusalMessage(error) || this.t(
-					'opencatalogi',
-					'You may not change this publication.',
-				)
+				this.message =
+					publishRefusalMessage(error)
+					|| this.t('opencatalogi', 'You may not change this publication.')
 				return
 			}
 			if (status === 409) {

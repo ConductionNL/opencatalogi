@@ -35,7 +35,7 @@ test.describe('Instance staging mode', () => {
 		if (isSharedInstance(String(baseURL)) === true) {
 			throw new Error(
 				`instance-staging-mode.spec.ts must not run on ${baseURL}: it switches the whole instance to staging, `
-				+ 'which closes the public pages and holds every hand-over for everybody on it. Use a disposable rig.',
+					+ 'which closes the public pages and holds every hand-over for everybody on it. Use a disposable rig.',
 			)
 		}
 	})
@@ -47,8 +47,12 @@ test.describe('Instance staging mode', () => {
 	})
 
 	test('an administrator turns staging on', async ({ page, request }) => {
-		await page.goto('/index.php/settings/admin/opencatalogi', { waitUntil: 'domcontentloaded' })
-		const staging = page.locator('.instance-mode').getByText('Staging', { exact: true })
+		await page.goto('/index.php/settings/admin/opencatalogi', {
+			waitUntil: 'domcontentloaded',
+		})
+		const staging = page
+			.locator('.instance-mode')
+			.getByText('Staging', { exact: true })
 		await staging.scrollIntoViewIfNeeded()
 		await expect(staging).toBeVisible({ timeout: 30_000 })
 		await staging.click()
@@ -63,14 +67,24 @@ test.describe('Instance staging mode', () => {
 		expect(JSON.stringify(await mode.json())).toContain('staging')
 
 		// What OpenCatalogi does not stop is named in the same section.
-		await expect(page.locator('.instance-mode')).toContainText('OpenCatalogi does not stop these')
+		await expect(page.locator('.instance-mode')).toContainText(
+			'OpenCatalogi does not stop these',
+		)
 
 		// Every page of the app now says so.
-		await page.goto('/index.php/apps/opencatalogi/', { waitUntil: 'domcontentloaded' })
-		await expect(page.getByTestId('staging-banner')).toContainText('nothing leaves it', { timeout: 30_000 })
+		await page.goto('/index.php/apps/opencatalogi/', {
+			waitUntil: 'domcontentloaded',
+		})
+		await expect(page.getByTestId('staging-banner')).toContainText(
+			'nothing leaves it',
+			{ timeout: 30_000 },
+		)
 	})
 
-	test('the officer reviews what would have gone out', async ({ page, request }) => {
+	test('the officer reviews what would have gone out', async ({
+		page,
+		request,
+	}) => {
 		const announced = await request.post(`${API_BASE}/publications/announce`, {
 			data: {
 				decision: {
@@ -82,9 +96,16 @@ test.describe('Instance staging mode', () => {
 		})
 		expect(announced.status(), await announced.text()).toBeLessThan(500)
 
-		await page.goto('/index.php/apps/opencatalogi/dry-runs', { waitUntil: 'domcontentloaded' })
+		await page.goto('/index.php/apps/opencatalogi/dry-runs', {
+			waitUntil: 'domcontentloaded',
+		})
 		const rows = page.locator('tbody tr')
-		await expect(rows.first(), 'the held announcement is listed as a dry run').toBeVisible({ timeout: 30_000 })
-		await expect(page.locator('tbody')).toContainText(/national-index|woo-registration|plooi/)
+		await expect(
+			rows.first(),
+			'the held announcement is listed as a dry run',
+		).toBeVisible({ timeout: 30_000 })
+		await expect(page.locator('tbody')).toContainText(
+			/national-index|woo-registration|plooi/,
+		)
 	})
 })

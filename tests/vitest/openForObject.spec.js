@@ -23,18 +23,37 @@ describe('openForObject', () => {
 
 	it('activates the object and opens a modal target, and no dialog', () => {
 		const item = { id: 1 }
-		openForObject(item, { type: 'publication', modal: 'viewObject', dialog: 'ignored' })
+		openForObject(item, {
+			type: 'publication',
+			modal: 'viewObject',
+			dialog: 'ignored',
+		})
 
-		expect(stores.objectStore.setActiveObject).toHaveBeenCalledWith('publication', item)
+		expect(stores.objectStore.setActiveObject).toHaveBeenCalledWith(
+			'publication',
+			item,
+		)
 		expect(stores.navigationStore.setModal).toHaveBeenCalledWith('viewObject')
 		expect(stores.navigationStore.setDialog).not.toHaveBeenCalled()
 	})
 
 	it('opens a dialog with its properties', () => {
-		openForObject({ id: 2 }, { type: 'catalog', dialog: 'deleteObject', properties: { mode: 'hard' } })
+		openForObject(
+			{ id: 2 },
+			{
+				type: 'catalog',
+				dialog: 'deleteObject',
+				properties: { mode: 'hard' },
+			},
+		)
 
-		expect(stores.objectStore.setActiveObject).toHaveBeenCalledWith('catalog', { id: 2 })
-		expect(stores.navigationStore.setDialog).toHaveBeenCalledWith('deleteObject', { mode: 'hard' })
+		expect(stores.objectStore.setActiveObject).toHaveBeenCalledWith('catalog', {
+			id: 2,
+		})
+		expect(stores.navigationStore.setDialog).toHaveBeenCalledWith(
+			'deleteObject',
+			{ mode: 'hard' },
+		)
 		expect(stores.navigationStore.setModal).not.toHaveBeenCalled()
 	})
 
@@ -42,6 +61,8 @@ describe('openForObject', () => {
 		openForObject({ id: 3 }, { type: 'catalog', dialog: 'copyObject' })
 
 		expect(stores.navigationStore.setDialog).toHaveBeenCalledTimes(1)
-		expect(stores.navigationStore.setDialog.mock.calls[0]).toEqual(['copyObject'])
+		expect(stores.navigationStore.setDialog.mock.calls[0]).toEqual([
+			'copyObject',
+		])
 	})
 })

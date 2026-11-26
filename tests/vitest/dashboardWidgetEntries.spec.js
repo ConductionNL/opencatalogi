@@ -19,26 +19,51 @@ vi.mock('vue', () => ({
 	}),
 }))
 
-vi.mock('../../src/views/widgets/CatalogiWidget.vue', () => ({ default: { name: 'CatalogiWidget' } }))
-vi.mock('../../src/views/widgets/MostViewedPublicationsWidget.vue', () => ({ default: { name: 'MostViewedPublicationsWidget' } }))
-vi.mock('../../src/views/widgets/RetentionWidget.vue', () => ({ default: { name: 'RetentionWidget' } }))
-vi.mock('../../src/views/widgets/UnpublishedAttachmentsWidget.vue', () => ({ default: { name: 'UnpublishedAttachmentsWidget' } }))
-vi.mock('../../src/views/widgets/UnpublishedPublicationsWidget.vue', () => ({ default: { name: 'UnpublishedPublicationsWidget' } }))
+vi.mock('../../src/views/widgets/CatalogiWidget.vue', () => ({
+	default: { name: 'CatalogiWidget' },
+}))
+vi.mock('../../src/views/widgets/MostViewedPublicationsWidget.vue', () => ({
+	default: { name: 'MostViewedPublicationsWidget' },
+}))
+vi.mock('../../src/views/widgets/RetentionWidget.vue', () => ({
+	default: { name: 'RetentionWidget' },
+}))
+vi.mock('../../src/views/widgets/UnpublishedAttachmentsWidget.vue', () => ({
+	default: { name: 'UnpublishedAttachmentsWidget' },
+}))
+vi.mock('../../src/views/widgets/UnpublishedPublicationsWidget.vue', () => ({
+	default: { name: 'UnpublishedPublicationsWidget' },
+}))
 
 const ENTRIES = [
 	['catalogiWidget.js', 'opencatalogi_catalogi_widget', 'CatalogiWidget'],
-	['mostViewedPublicationsWidget.js', 'opencatalogi_most_viewed_publications_widget', 'MostViewedPublicationsWidget'],
+	[
+		'mostViewedPublicationsWidget.js',
+		'opencatalogi_most_viewed_publications_widget',
+		'MostViewedPublicationsWidget',
+	],
 	['retentionWidget.js', 'opencatalogi_retention_widget', 'RetentionWidget'],
-	['unpublishedAttachmentsWidget.js', 'opencatalogi_unpublished_attachments_widget', 'UnpublishedAttachmentsWidget'],
-	['unpublishedPublicationsWidget.js', 'opencatalogi_unpublished_publications_widget', 'UnpublishedPublicationsWidget'],
+	[
+		'unpublishedAttachmentsWidget.js',
+		'opencatalogi_unpublished_attachments_widget',
+		'UnpublishedAttachmentsWidget',
+	],
+	[
+		'unpublishedPublicationsWidget.js',
+		'opencatalogi_unpublished_publications_widget',
+		'UnpublishedPublicationsWidget',
+	],
 ]
 
 const importers = {
 	'catalogiWidget.js': () => import('../../src/catalogiWidget.js'),
-	'mostViewedPublicationsWidget.js': () => import('../../src/mostViewedPublicationsWidget.js'),
+	'mostViewedPublicationsWidget.js': () =>
+		import('../../src/mostViewedPublicationsWidget.js'),
 	'retentionWidget.js': () => import('../../src/retentionWidget.js'),
-	'unpublishedAttachmentsWidget.js': () => import('../../src/unpublishedAttachmentsWidget.js'),
-	'unpublishedPublicationsWidget.js': () => import('../../src/unpublishedPublicationsWidget.js'),
+	'unpublishedAttachmentsWidget.js': () =>
+		import('../../src/unpublishedAttachmentsWidget.js'),
+	'unpublishedPublicationsWidget.js': () =>
+		import('../../src/unpublishedPublicationsWidget.js'),
 }
 
 let register
@@ -79,7 +104,9 @@ describe.each(ENTRIES)('%s', (file, widgetId, componentName) => {
 		const { methods } = app.mixin.mock.calls[0][0]
 		expect(Object.keys(methods).sort()).toEqual(['n', 't'])
 		expect(methods.t('opencatalogi', 'Hi {who}', { who: 'Ann' })).toBe('Hi Ann')
-		expect(methods.n('opencatalogi', '{count} item', '{count} items', 2)).toBe('2 items')
+		expect(methods.n('opencatalogi', '{count} item', '{count} items', 2)).toBe(
+			'2 items',
+		)
 		expect(app.mount).toHaveBeenCalledExactlyOnceWith(el)
 	})
 })

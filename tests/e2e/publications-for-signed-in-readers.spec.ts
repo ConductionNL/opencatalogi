@@ -39,7 +39,11 @@ const API_BASE = '/index.php/apps/opencatalogi/api'
  * @param id       The object id.
  * @return The path.
  */
-function objectPath(register: number | string, schema: number | string, id: string): string {
+function objectPath(
+	register: number | string,
+	schema: number | string,
+	id: string,
+): string {
 	return `/index.php/apps/openregister/api/objects/${register}/${schema}/${id}`
 }
 
@@ -90,7 +94,9 @@ test.describe('Publications for signed-in readers (REQ-PSR-001)', () => {
 		)
 
 		// The Visibility card starts as Everyone.
-		await page.goto(`/index.php/apps/opencatalogi/publications/${slug}/${publication.id}`)
+		await page.goto(
+			`/index.php/apps/opencatalogi/publications/${slug}/${publication.id}`,
+		)
 		const audience = page.getByTestId('publication-visibility-audience')
 		await scrollTo(page, audience)
 		await expect(audience).toContainText('Everyone')
@@ -105,8 +111,15 @@ test.describe('Publications for signed-in readers (REQ-PSR-001)', () => {
 				},
 			},
 		)
-		expect(saved.ok(), `save answered ${saved.status()} ${await saved.text()}`).toBe(true)
-		const stored = await fx.fetch(REG_PUBLICATION, SCHEMA_PUBLICATION, publication.id)
+		expect(
+			saved.ok(),
+			`save answered ${saved.status()} ${await saved.text()}`,
+		).toBe(true)
+		const stored = await fx.fetch(
+			REG_PUBLICATION,
+			SCHEMA_PUBLICATION,
+			publication.id,
+		)
 		expect(stored?.audience).toBe('signedIn')
 		expect(stored?.minimumAssurance).toBe('substantial')
 
@@ -117,7 +130,9 @@ test.describe('Publications for signed-in readers (REQ-PSR-001)', () => {
 			'Readers who log in with DigiD or eHerkenning, level Substantial',
 			{ timeout: 20_000 },
 		)
-		await expect(page.getByTestId('publication-visibility-audience-link')).toBeVisible()
+		await expect(
+			page.getByTestId('publication-visibility-audience-link'),
+		).toBeVisible()
 
 		// An anonymous reader cannot tell it exists.
 		const anonymous = await playwrightRequest.newContext({

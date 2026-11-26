@@ -26,12 +26,19 @@ enableAutoUnmount(afterEach)
 // Renders the dialog's name, its content and its actions.
 const NcDialog = {
 	name: 'NcDialog',
-	props: { name: { type: String, default: '' }, canClose: { type: Boolean, default: true } },
+	props: {
+		name: { type: String, default: '' },
+		canClose: { type: Boolean, default: true },
+	},
 	render() {
-		return h('section', { 'data-name': this.name, 'data-can-close': String(this.canClose) }, [
-			h('main', this.$slots.default?.()),
-			h('footer', this.$slots.actions?.()),
-		])
+		return h(
+			'section',
+			{ 'data-name': this.name, 'data-can-close': String(this.canClose) },
+			[
+				h('main', this.$slots.default?.()),
+				h('footer', this.$slots.actions?.()),
+			],
+		)
 	},
 }
 
@@ -46,7 +53,10 @@ function mountDialog(properties) {
 	return mount(DeleteObjectDialog, {
 		global: {
 			stubs: { NcDialog },
-			mocks: { t: (app, text, vars = {}) => text.replace(/{(\w+)}/g, (_, key) => vars[key]) },
+			mocks: {
+				t: (app, text, vars = {}) =>
+					text.replace(/{(\w+)}/g, (_, key) => vars[key]),
+			},
 		},
 	})
 }
@@ -58,7 +68,12 @@ function mountDialog(properties) {
  * @return {Array<Array<string>>} The cards.
  */
 function cards(wrapper) {
-	return wrapper.findAll('.nc-note-card-stub').map((card) => [card.classes()[1].replace('nc-note-card-stub--', ''), card.text()])
+	return wrapper
+		.findAll('.nc-note-card-stub')
+		.map((card) => [
+			card.classes()[1].replace('nc-note-card-stub--', ''),
+			card.text(),
+		])
 }
 
 /**
@@ -103,25 +118,39 @@ it('renders nothing while another dialog is open', () => {
 describe('asking', () => {
 	it('names one object by its name, and cannot be closed from the corner', () => {
 		const wrapper = mountDialog(ONE)
-		expect(wrapper.find('section').attributes()).toMatchObject({ 'data-name': 'Delete Theme', 'data-can-close': 'false' })
-		expect(wrapper.find('main').text()).toBe('Do you want to delete Wonen? This action cannot be undone.')
+		expect(wrapper.find('section').attributes()).toMatchObject({
+			'data-name': 'Delete Theme',
+			'data-can-close': 'false',
+		})
+		expect(wrapper.find('main').text()).toBe(
+			'Do you want to delete Wonen? This action cannot be undone.',
+		)
 		expect(cards(wrapper)).toEqual([])
 		expect(buttons(wrapper)).toEqual(['Cancel', 'Delete'])
 	})
 
 	it('falls back to the title for an object without a name', () => {
-		const wrapper = mountDialog({ objectType: 'publication', dialogTitle: 'Publication' })
-		expect(wrapper.find('main').text()).toBe('Do you want to delete Besluit? This action cannot be undone.')
+		const wrapper = mountDialog({
+			objectType: 'publication',
+			dialogTitle: 'Publication',
+		})
+		expect(wrapper.find('main').text()).toBe(
+			'Do you want to delete Besluit? This action cannot be undone.',
+		)
 	})
 
 	it('asks about the selection in the plural, lower-cased', () => {
 		const wrapper = mountDialog(MANY)
 		expect(wrapper.find('section').attributes('data-name')).toBe('Delete Themes')
-		expect(wrapper.find('main').text()).toBe('Do you want to delete the selected themes? This action cannot be undone.')
+		expect(wrapper.find('main').text()).toBe(
+			'Do you want to delete the selected themes? This action cannot be undone.',
+		)
 	})
 
 	it('disables the delete button and shows a spinner in it while it deletes', async () => {
-		jest.spyOn(objectStore, 'deleteObject').mockReturnValue(new Promise(() => {}))
+		jest.spyOn(objectStore, 'deleteObject').mockReturnValue(
+			new Promise(() => {}),
+		)
 		const wrapper = mountDialog(ONE)
 		const idle = wrapper.findAll('footer button')[1]
 		expect(idle.attributes('disabled')).toBeUndefined()
@@ -134,7 +163,9 @@ describe('asking', () => {
 
 	it('closes without deleting when Cancel is pressed', async () => {
 		const setDialog = jest.spyOn(navigationStore, 'setDialog')
-		const deleteObject = jest.spyOn(objectStore, 'deleteObject').mockResolvedValue({})
+		const deleteObject = jest
+			.spyOn(objectStore, 'deleteObject')
+			.mockResolvedValue({})
 		const wrapper = mountDialog(ONE)
 		await wrapper.findAll('footer button')[0].trigger('click')
 		expect(setDialog).toHaveBeenLastCalledWith(false)
@@ -180,17 +211,26 @@ describe('after an error', () => {
 	it.each([
 		[ONE, 'Something went wrong while deleting theme'],
 		[MANY, 'Something went wrong while deleting themes'],
-	])('shows what went wrong and the error, and keeps asking (%#)', (properties, text) => {
-		objectStore.setState('theme', { success: false, error: 'Boom' })
-		const wrapper = mountDialog(properties)
-		expect(cards(wrapper)).toEqual([['error', text], ['error', 'Boom']])
-		expect(wrapper.find('main').text()).toContain('Do you want to delete')
-		expect(buttons(wrapper)).toEqual(['Cancel', 'Delete'])
-	})
+	])(
+		'shows what went wrong and the error, and keeps asking (%#)',
+		(properties, text) => {
+			objectStore.setState('theme', { success: false, error: 'Boom' })
+			const wrapper = mountDialog(properties)
+			expect(cards(wrapper)).toEqual([
+				['error', text],
+				['error', 'Boom'],
+			])
+			expect(wrapper.find('main').text()).toContain('Do you want to delete')
+			expect(buttons(wrapper)).toEqual(['Cancel', 'Delete'])
+		},
+	)
 
 	it('hides the unconfigured-publication error, which it counts as done', () => {
 		objectStore.setState('publication', { success: false, error: UNCONFIGURED })
-		const wrapper = mountDialog({ objectType: 'publication', dialogTitle: 'Publication' })
+		const wrapper = mountDialog({
+			objectType: 'publication',
+			dialogTitle: 'Publication',
+		})
 		expect(cards(wrapper)).toEqual([])
 		expect(wrapper.text()).not.toContain(UNCONFIGURED)
 	})

@@ -3,7 +3,9 @@
   - SPDX-License-Identifier: EUPL-1.2
 -->
 <template>
-	<fieldset class="catalog-retention-defaults" data-testid="catalog-retention-defaults">
+	<fieldset
+		class="catalog-retention-defaults"
+		data-testid="catalog-retention-defaults">
 		<legend class="catalog-retention-defaults__legend">
 			{{ t('opencatalogi', 'Retention defaults') }}
 		</legend>
@@ -35,7 +37,10 @@
 					</tr>
 				</thead>
 				<tbody>
-					<tr v-for="row in rows" :key="row.code" :data-testid="'retention-default-' + row.code">
+					<tr
+						v-for="row in rows"
+						:key="row.code"
+						:data-testid="'retention-default-' + row.code">
 						<th scope="row">
 							{{ rowLabel(row) }}
 						</th>
@@ -45,19 +50,40 @@
 								type="number"
 								min="1"
 								step="1"
-								:label="t('opencatalogi', 'Term in months for {category}', { category: rowLabel(row) })"
+								:label="
+									t(
+										'opencatalogi',
+										'Term in months for {category}',
+										{ category: rowLabel(row) },
+									)
+								"
 								:labelOutside="false"
 								:disabled="disabled || saving"
 								:error="!termIsValid(row)"
-								:helperText="termIsValid(row) ? '' : t('opencatalogi', 'A whole number of months, 1 or more')" />
+								:helperText="
+									termIsValid(row)
+										? ''
+										: t(
+												'opencatalogi',
+												'A whole number of months, 1 or more',
+											)
+								" />
 						</td>
 						<td>
 							<NcSelect
 								:modelValue="actionOption(row.action)"
 								:options="actionOptions"
-								:inputLabel="t('opencatalogi', 'When the term of {category} ends', { category: rowLabel(row) })"
+								:inputLabel="
+									t(
+										'opencatalogi',
+										'When the term of {category} ends',
+										{ category: rowLabel(row) },
+									)
+								"
 								:disabled="disabled || saving"
-								@update:modelValue="row.action = $event ? $event.id : ''" />
+								@update:modelValue="
+									row.action = $event ? $event.id : ''
+								" />
 						</td>
 					</tr>
 				</tbody>
@@ -82,8 +108,20 @@
 import axios from '@nextcloud/axios'
 import { getLanguage, translate as t } from '@nextcloud/l10n'
 import { generateUrl } from '@nextcloud/router'
-import { NcButton, NcLoadingIcon, NcNoteCard, NcSelect, NcTextField } from '@nextcloud/vue'
-import { catalogRows, FALLBACK, RETENTION_ACTIONS, termIsValid, withCatalogRows } from '../services/retentionDefaults.js'
+import {
+	NcButton,
+	NcLoadingIcon,
+	NcNoteCard,
+	NcSelect,
+	NcTextField,
+} from '@nextcloud/vue'
+import {
+	catalogRows,
+	FALLBACK,
+	RETENTION_ACTIONS,
+	termIsValid,
+	withCatalogRows,
+} from '../services/retentionDefaults.js'
 
 /**
  * CatalogRetentionDefaultsFields: the retention default per Woo information
@@ -153,17 +191,25 @@ export default {
 			try {
 				const [categories, defaults] = await Promise.all([
 					axios.get(generateUrl('/apps/opencatalogi/api/woo/categories')),
-					axios.get(generateUrl('/apps/opencatalogi/api/retention/defaults')),
+					axios.get(
+						generateUrl('/apps/opencatalogi/api/retention/defaults'),
+					),
 				])
 				const dutch = getLanguage().startsWith('nl')
 				const list = (categories.data?.results ?? []).map((category) => ({
 					code: String(category.code),
-					label: (dutch ? category.nl : category.en) || category.nl || String(category.code),
+					label:
+						(dutch ? category.nl : category.en)
+						|| category.nl
+						|| String(category.code),
 				}))
 				this.defaults = defaults.data?.defaults ?? {}
 				this.rows = catalogRows(this.defaults, this.catalogSlug, list)
 			} catch {
-				this.loadError = t('opencatalogi', 'The retention defaults could not be loaded')
+				this.loadError = t(
+					'opencatalogi',
+					'The retention defaults could not be loaded',
+				)
 			} finally {
 				this.loading = false
 			}
@@ -180,12 +226,21 @@ export default {
 			this.saveError = ''
 			this.saved = false
 			try {
-				const next = withCatalogRows(this.defaults, this.catalogSlug, this.rows)
-				const response = await axios.post(generateUrl('/apps/opencatalogi/api/retention/defaults'), { defaults: next })
+				const next = withCatalogRows(
+					this.defaults,
+					this.catalogSlug,
+					this.rows,
+				)
+				const response = await axios.post(
+					generateUrl('/apps/opencatalogi/api/retention/defaults'),
+					{ defaults: next },
+				)
 				this.defaults = response.data?.defaults ?? next
 				this.saved = true
 			} catch (error) {
-				this.saveError = error?.response?.data?.error || t('opencatalogi', 'The retention defaults could not be saved')
+				this.saveError =
+					error?.response?.data?.error
+					|| t('opencatalogi', 'The retention defaults could not be saved')
 			} finally {
 				this.saving = false
 			}
@@ -197,7 +252,9 @@ export default {
 		 * @spec openspec/changes/archive/2026-11-24-capability-rows-close-gaps/tasks.md#task-3.1
 		 */
 		rowLabel(row) {
-			return row.code === FALLBACK ? t('opencatalogi', 'Any other category') : row.label
+			return row.code === FALLBACK
+				? t('opencatalogi', 'Any other category')
+				: row.label
 		},
 
 		/**

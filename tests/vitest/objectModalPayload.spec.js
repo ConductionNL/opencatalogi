@@ -18,7 +18,16 @@ import {
 
 describe('cleanFormValues', () => {
 	it('keeps property keys and drops numeric, private and $ keys', () => {
-		expect(cleanFormValues({ title: 'T', 0: 'x', 12: 'y', _tmp: 1, $meta: 2, ok_too: 3 })).toEqual({ title: 'T', ok_too: 3 })
+		expect(
+			cleanFormValues({
+				title: 'T',
+				0: 'x',
+				12: 'y',
+				_tmp: 1,
+				$meta: 2,
+				ok_too: 3,
+			}),
+		).toEqual({ title: 'T', ok_too: 3 })
 	})
 
 	it('is empty for an array or nothing', () => {
@@ -43,7 +52,17 @@ describe('withSchemaFillValues', () => {
 		})
 
 		expect(result).toBe(object)
-		expect(result).toEqual({ kept: 'x', text: '', fixed: 'C', num: 0, int: 0, flag: false, list: [], obj: {}, other: '' })
+		expect(result).toEqual({
+			kept: 'x',
+			text: '',
+			fixed: 'C',
+			num: 0,
+			int: 0,
+			flag: false,
+			list: [],
+			obj: {},
+			other: '',
+		})
 	})
 
 	it('gives every object fill its own instance', () => {
@@ -67,11 +86,21 @@ describe('buildObjectPayload', () => {
 			{ schemaProperties, form: { title: 'New' } },
 		)
 
-		expect(payload).toEqual({ title: 'New', count: 3, '@self': { id: 'x' }, tags: null, kind: 'K' })
+		expect(payload).toEqual({
+			title: 'New',
+			count: 3,
+			'@self': { id: 'x' },
+			tags: null,
+			kind: 'K',
+		})
 	})
 
 	it('normalises an edited array value', () => {
-		const build = (tags) => buildObjectPayload({}, { schemaProperties: { tags: { type: 'array' } }, form: { tags } }).tags
+		const build = (tags) =>
+			buildObjectPayload(
+				{},
+				{ schemaProperties: { tags: { type: 'array' } }, form: { tags } },
+			).tags
 
 		expect(build(['a'])).toEqual(['a'])
 		expect(build('a, b ,c,,')).toEqual(['a', 'b', 'c'])
@@ -82,13 +111,19 @@ describe('buildObjectPayload', () => {
 	})
 
 	it('leaves an explicitly undefined edit out so the backend defaults it', () => {
-		const payload = buildObjectPayload({ title: 'Old' }, { schemaProperties, form: { title: undefined } })
+		const payload = buildObjectPayload(
+			{ title: 'Old' },
+			{ schemaProperties, form: { title: undefined } },
+		)
 
 		expect(Object.hasOwn(payload, 'title')).toBe(false)
 	})
 
 	it('adds extra form keys that are not numeric or undefined', () => {
-		const payload = buildObjectPayload(null, { schemaProperties: {}, form: { extra: 'e', 3: 'no', gone: undefined } })
+		const payload = buildObjectPayload(null, {
+			schemaProperties: {},
+			form: { extra: 'e', 3: 'no', gone: undefined },
+		})
 
 		expect(payload).toEqual({ extra: 'e' })
 	})
@@ -110,8 +145,17 @@ describe('isEmptyValue', () => {
 
 describe('propertyErrors', () => {
 	it('validates filled, visible properties and labels errors by title or key', () => {
-		const values = { title: 'x', count: 'abc', hidden: 'h', blank: '', '@self': 's', id: 'i' }
-		const validate = vi.fn((value) => (value === 'abc' || value === 'x' ? 'bad' : null))
+		const values = {
+			title: 'x',
+			count: 'abc',
+			hidden: 'h',
+			blank: '',
+			'@self': 's',
+			id: 'i',
+		}
+		const validate = vi.fn((value) =>
+			value === 'abc' || value === 'x' ? 'bad' : null,
+		)
 
 		const errors = propertyErrors(
 			{
@@ -135,7 +179,9 @@ describe('propertyErrors', () => {
 	})
 
 	it('is empty when every value validates', () => {
-		expect(propertyErrors({ a: {} }, { valueOf: () => 'ok', validate: () => null })).toEqual([])
+		expect(
+			propertyErrors({ a: {} }, { valueOf: () => 'ok', validate: () => null }),
+		).toEqual([])
 	})
 })
 
@@ -148,15 +194,35 @@ describe('offersPublishAction', () => {
 
 	it('offers publishing for a never published or a scheduled object', () => {
 		expect(offersPublishAction({}, now)).toBe(true)
-		expect(offersPublishAction({ publicationDate: '2026-07-01T00:00:00Z' }, now)).toBe(true)
+		expect(
+			offersPublishAction({ publicationDate: '2026-07-01T00:00:00Z' }, now),
+		).toBe(true)
 	})
 
 	it('offers nothing for a live publication', () => {
-		expect(offersPublishAction({ publicationDate: '2026-05-01T00:00:00Z' }, now)).toBe(false)
+		expect(
+			offersPublishAction({ publicationDate: '2026-05-01T00:00:00Z' }, now),
+		).toBe(false)
 	})
 
 	it('offers publishing again once depublished, not before the depublication date', () => {
-		expect(offersPublishAction({ publicationDate: '2026-01-01T00:00:00Z', depublicationDate: '2026-05-01T00:00:00Z' }, now)).toBe(true)
-		expect(offersPublishAction({ publicationDate: '2026-01-01T00:00:00Z', depublicationDate: '2026-07-01T00:00:00Z' }, now)).toBe(false)
+		expect(
+			offersPublishAction(
+				{
+					publicationDate: '2026-01-01T00:00:00Z',
+					depublicationDate: '2026-05-01T00:00:00Z',
+				},
+				now,
+			),
+		).toBe(true)
+		expect(
+			offersPublishAction(
+				{
+					publicationDate: '2026-01-01T00:00:00Z',
+					depublicationDate: '2026-07-01T00:00:00Z',
+				},
+				now,
+			),
+		).toBe(false)
 	})
 })

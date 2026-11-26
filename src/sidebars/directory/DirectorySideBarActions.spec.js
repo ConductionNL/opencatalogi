@@ -56,7 +56,10 @@ function vm(state = {}) {
 beforeEach(() => {
 	jest.clearAllMocks()
 	objectStore.getCollection.mockReturnValue({ results: localTypes })
-	objectStore.getActiveObject.mockReturnValue({ id: 'listing-7', publicationType: [] })
+	objectStore.getActiveObject.mockReturnValue({
+		id: 'listing-7',
+		publicationType: [],
+	})
 	objectStore.createObject.mockResolvedValue({})
 	objectStore.deleteObject.mockResolvedValue({})
 	global.fetch = jest.fn()
@@ -91,7 +94,9 @@ describe('DirectorySideBar switches on load', () => {
 	})
 
 	it('sets no switch for a listing without publication types', () => {
-		objectStore.getActiveObject.mockReturnValue({ publicationType: 'not a list' })
+		objectStore.getActiveObject.mockReturnValue({
+			publicationType: 'not a list',
+		})
 		const ctx = vm({ loading: true })
 
 		ctx.checkPublicationTypeSwitches()
@@ -127,7 +132,9 @@ describe('DirectorySideBar switches on load', () => {
 
 		expect(DirectorySideBar.computed.listingItem.call(vm())).toBe(listing)
 		const switches = { a: true }
-		const copy = DirectorySideBar.computed.checkedPublicationType.call(vm({ checkedPublicationTypeObject: switches }))
+		const copy = DirectorySideBar.computed.checkedPublicationType.call(
+			vm({ checkedPublicationTypeObject: switches }),
+		)
 		expect(copy).toEqual({ a: true })
 		expect(copy).not.toBe(switches)
 	})
@@ -145,21 +152,30 @@ describe('DirectorySideBar getPublicationTypeId', () => {
 
 describe('DirectorySideBar copyPublicationType', () => {
 	it('creates a copy of a remote type that has no local copy yet', async () => {
-		global.fetch.mockResolvedValue({ json: async () => ({ source: 'https://peer/types/9', title: 'Besluit' }) })
+		global.fetch.mockResolvedValue({
+			json: async () => ({ source: 'https://peer/types/9', title: 'Besluit' }),
+		})
 		const ctx = vm({ createPublicationType: jest.fn() })
 
 		ctx.copyPublicationType('https://peer/types/9')
 		expect(ctx.loading).toBe(true)
 		await flush()
 
-		expect(global.fetch).toHaveBeenCalledWith('https://peer/types/9', { method: 'GET' })
+		expect(global.fetch).toHaveBeenCalledWith('https://peer/types/9', {
+			method: 'GET',
+		})
 		expect(objectStore.fetchCollection).toHaveBeenCalledWith('publication_type')
-		expect(ctx.createPublicationType).toHaveBeenCalledWith({ source: 'https://peer/types/9', title: 'Besluit' })
+		expect(ctx.createPublicationType).toHaveBeenCalledWith({
+			source: 'https://peer/types/9',
+			title: 'Besluit',
+		})
 		expect(ctx.loading).toBe(false)
 	})
 
 	it('does not copy a type that already has a local copy', async () => {
-		global.fetch.mockResolvedValue({ json: async () => ({ source: 'https://peer/types/1', title: 'Besluit' }) })
+		global.fetch.mockResolvedValue({
+			json: async () => ({ source: 'https://peer/types/1', title: 'Besluit' }),
+		})
 		const ctx = vm({ createPublicationType: jest.fn() })
 
 		ctx.copyPublicationType('https://peer/types/1')
@@ -185,17 +201,29 @@ describe('DirectorySideBar createPublicationType', () => {
 	it('stores the copy as KOPIE without the remote ids or empty properties', async () => {
 		const ctx = vm()
 
-		ctx.createPublicationType({ id: 'r-1', _id: 'm-1', title: 'Besluit', properties: {}, source: 'https://peer/types/9' })
+		ctx.createPublicationType({
+			id: 'r-1',
+			_id: 'm-1',
+			title: 'Besluit',
+			properties: {},
+			source: 'https://peer/types/9',
+		})
 		expect(ctx.loading).toBe(true)
 		await flush()
 
-		expect(objectStore.createObject).toHaveBeenCalledWith('publication_type', { title: 'KOPIE: Besluit', source: 'https://peer/types/9' })
+		expect(objectStore.createObject).toHaveBeenCalledWith('publication_type', {
+			title: 'KOPIE: Besluit',
+			source: 'https://peer/types/9',
+		})
 		expect(objectStore.fetchCollection).toHaveBeenCalledWith('publication_type')
 		expect(ctx.loading).toBe(false)
 	})
 
 	it('keeps properties that are set', () => {
-		vm().createPublicationType({ title: 'Besluit', properties: { kenmerk: { type: 'string' } } })
+		vm().createPublicationType({
+			title: 'Besluit',
+			properties: { kenmerk: { type: 'string' } },
+		})
 
 		expect(objectStore.createObject).toHaveBeenCalledWith('publication_type', {
 			title: 'KOPIE: Besluit',
@@ -224,7 +252,10 @@ describe('DirectorySideBar deletePublicationType', () => {
 		expect(ctx.loading).toBe(true)
 		await flush()
 
-		expect(objectStore.deleteObject).toHaveBeenCalledWith('publication_type', 'local-2')
+		expect(objectStore.deleteObject).toHaveBeenCalledWith(
+			'publication_type',
+			'local-2',
+		)
 		expect(objectStore.fetchCollection).toHaveBeenCalledWith('publication_type')
 		expect(ctx.loading).toBe(false)
 	})
@@ -241,13 +272,18 @@ describe('DirectorySideBar deletePublicationType', () => {
 	})
 
 	it('copies on a switch turned on and deletes on one turned off', () => {
-		const ctx = vm({ copyPublicationType: jest.fn(), deletePublicationType: jest.fn() })
+		const ctx = vm({
+			copyPublicationType: jest.fn(),
+			deletePublicationType: jest.fn(),
+		})
 
 		ctx.applyPublicationTypeSwitch('https://peer/types/1', true)
 		ctx.applyPublicationTypeSwitch('https://peer/types/2', false)
 
 		expect(ctx.copyPublicationType).toHaveBeenCalledWith('https://peer/types/1')
-		expect(ctx.deletePublicationType).toHaveBeenCalledWith('https://peer/types/2')
+		expect(ctx.deletePublicationType).toHaveBeenCalledWith(
+			'https://peer/types/2',
+		)
 	})
 })
 
@@ -260,7 +296,10 @@ describe('DirectorySideBar synchronisation', () => {
 		expect(ctx.syncLoading).toBe(true)
 		await flush()
 
-		expect(global.fetch).toHaveBeenCalledWith('/index.php/apps/opencatalogi/api/listings/synchronise/listing-7', { method: 'GET' })
+		expect(global.fetch).toHaveBeenCalledWith(
+			'/index.php/apps/opencatalogi/api/listings/synchronise/listing-7',
+			{ method: 'GET' },
+		)
 		expect(objectStore.fetchCollection).toHaveBeenCalledWith('listing')
 		expect(ctx.syncLoading).toBe(false)
 	})
@@ -287,11 +326,20 @@ describe('DirectorySideBar synchronisation', () => {
 		await flush()
 
 		expect(type.listed).toBe(true)
-		expect(global.fetch).toHaveBeenCalledWith('/index.php/apps/opencatalogi/api/publication_types/synchronise', {
-			method: 'POST',
-			headers: { requesttoken: 'test-request-token', 'Content-Type': 'application/json' },
-			body: JSON.stringify({ listed: true, source: 'https://peer/types/1' }),
-		})
+		expect(global.fetch).toHaveBeenCalledWith(
+			'/index.php/apps/opencatalogi/api/publication_types/synchronise',
+			{
+				method: 'POST',
+				headers: {
+					requesttoken: 'test-request-token',
+					'Content-Type': 'application/json',
+				},
+				body: JSON.stringify({
+					listed: true,
+					source: 'https://peer/types/1',
+				}),
+			},
+		)
 		expect(ctx.publicationTypeLoading).toBe(false)
 	})
 
@@ -299,7 +347,10 @@ describe('DirectorySideBar synchronisation', () => {
 		global.fetch.mockRejectedValue('offline')
 		const ctx = vm()
 
-		ctx.synchronizePublicationType({ listed: true, source: 'https://peer/types/1' })
+		ctx.synchronizePublicationType({
+			listed: true,
+			source: 'https://peer/types/1',
+		})
 		await flush()
 
 		expect(ctx.error).toBe('offline')
@@ -314,7 +365,10 @@ describe('DirectorySideBar openLink', () => {
 		vm().openLink('https://peer/catalog', '_blank')
 		vm().openLink('https://peer/other')
 
-		expect(open.mock.calls).toEqual([['https://peer/catalog', '_blank'], ['https://peer/other', '']])
+		expect(open.mock.calls).toEqual([
+			['https://peer/catalog', '_blank'],
+			['https://peer/other', ''],
+		])
 		open.mockRestore()
 	})
 })

@@ -173,7 +173,9 @@ test.describe('app chrome (ADR-114)', () => {
 				).toBeVisible({ timeout: 30_000 })
 			}
 			const total = async (name: string): Promise<number> => {
-				const text = await main.getByRole('region', { name, exact: true }).innerText()
+				const text = await main
+					.getByRole('region', { name, exact: true })
+					.innerText()
 				const digits = text.replace(name, '').replace(/[^\d]/g, '')
 				return digits === '' ? 0 : Number(digits)
 			}
@@ -201,8 +203,12 @@ test.describe('app chrome (ADR-114)', () => {
 			// manifest label. The `widget-id` attribute this read before was a
 			// fallthrough prop that nextcloud-vue 3.2.0 no longer renders, and
 			// `exact` keeps "Views against downloads" out of both matches.
-			await expect.poll(() => total('Views'), { timeout: 30_000 }).toBe(viewsBefore + 7)
-			await expect.poll(() => total('Downloads'), { timeout: 30_000 }).toBe(downloadsBefore + 4)
+			await expect
+				.poll(() => total('Views'), { timeout: 30_000 })
+				.toBe(viewsBefore + 7)
+			await expect
+				.poll(() => total('Downloads'), { timeout: 30_000 })
+				.toBe(downloadsBefore + 4)
 		} finally {
 			await fx.cleanupAll()
 			await fx.dispose()

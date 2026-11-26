@@ -45,7 +45,13 @@
 </template>
 
 <script>
-import { NcButton, NcCheckboxRadioSwitch, NcDialog, NcLoadingIcon, NcNoteCard } from '@nextcloud/vue'
+import {
+	NcButton,
+	NcCheckboxRadioSwitch,
+	NcDialog,
+	NcLoadingIcon,
+	NcNoteCard,
+} from '@nextcloud/vue'
 
 /**
  * Asks a second time before a publication with no documents is published:
@@ -61,7 +67,13 @@ import { NcButton, NcCheckboxRadioSwitch, NcDialog, NcLoadingIcon, NcNoteCard } 
  */
 export default {
 	name: 'PublishWithoutDocumentsDialog',
-	components: { NcButton, NcCheckboxRadioSwitch, NcDialog, NcLoadingIcon, NcNoteCard },
+	components: {
+		NcButton,
+		NcCheckboxRadioSwitch,
+		NcDialog,
+		NcLoadingIcon,
+		NcNoteCard,
+	},
 
 	props: {
 		open: { type: Boolean, default: false },

@@ -17,7 +17,13 @@
 			v-if="unlisted"
 			class="licence-picker__note"
 			data-testid="licence-picker-unlisted">
-			{{ t('opencatalogi', 'The stored licence "{licence}" is not on the EU licences list. The feed leaves it out until you choose one from the list.', { licence: modelValue }) }}
+			{{
+				t(
+					'opencatalogi',
+					'The stored licence "{licence}" is not on the EU licences list. The feed leaves it out until you choose one from the list.',
+					{ licence: modelValue },
+				)
+			}}
 		</p>
 		<p
 			v-if="error"
@@ -32,7 +38,11 @@
 <script>
 import { getLanguage, translate as t } from '@nextcloud/l10n'
 import { NcSelect } from '@nextcloud/vue'
-import { fetchLicences, licenceOptionFor, licenceOptions } from '../services/licences.js'
+import {
+	fetchLicences,
+	licenceOptionFor,
+	licenceOptions,
+} from '../services/licences.js'
 
 /**
  * LicencePicker: chooses a licence from the EU licences authority list and
@@ -87,7 +97,12 @@ export default {
 		 * @spec openspec/changes/dcat-catalogue-completion/tasks.md#task-1.4
 		 */
 		unlisted() {
-			return !this.loading && this.error === '' && String(this.modelValue || '').trim() !== '' && this.selected === null
+			return (
+				!this.loading
+				&& this.error === ''
+				&& String(this.modelValue || '').trim() !== ''
+				&& this.selected === null
+			)
 		},
 	},
 
