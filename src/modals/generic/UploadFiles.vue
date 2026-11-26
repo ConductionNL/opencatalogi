@@ -899,6 +899,35 @@ export default {
 			EventBus.$emit('upload-files:opened')
 			this.getAllTags()
 			this.applySchemaDefaults()
+			this.refreshAttachments()
+		},
+
+		/**
+		 * Store the active publication's current files, so the duplicate-name check does not block a file that was deleted after an earlier upload. When they cannot be read, the stored files are kept.
+		 *
+		 * @return {Promise<void>}
+		 * @spec openspec/specs/file-management/spec.md
+		 */
+		async refreshAttachments() {
+			const publication = objectStore.getActiveObject('publication')
+			if (!publication?.id) return
+			try {
+				const { registerId, schemaId } = this.getRegisterSchemaIds(publication)
+				const response = await fetch(
+					generateUrl(
+						'/apps/openregister/api/objects/{registerId}/{schemaId}/{objectId}/files',
+						{ registerId, schemaId, objectId: publication.id },
+					),
+				)
+				if (!response.ok) return
+				const attachments = await response.json()
+				objectStore.setCollection(
+					'publicationAttachments',
+					attachments?.results || [],
+				)
+			} catch {
+				// The stored files stay as they were.
+			}
 		},
 
 		/**

@@ -401,4 +401,91 @@ describe('UploadFiles label selection', () => {
 			expect(dropZoneDisabled(wrapper)).toBe(true)
 		})
 	})
+
+	describe('the duplicate check on opening', () => {
+		/**
+		 * Answer the publication's files request with what `filesResponse()` returns at that moment.
+		 *
+		 * @param {() => {ok?: boolean, body: object}} filesResponse The response the files request gets.
+		 * @return {jest.Mock}
+		 */
+		function fetchWithFiles(filesResponse) {
+			return jest.fn((url) => {
+				const files = String(url).endsWith('/files')
+				const response = files ? filesResponse() : null
+				return Promise.resolve({
+					ok: response?.ok ?? true,
+					status: 200,
+					json: () =>
+						Promise.resolve(
+							String(url).endsWith('/api/tags')
+								? AVAILABLE_TAGS
+								: (response?.body ?? { results: [] }),
+						),
+				})
+			})
+		}
+
+		/**
+		 * @param {string} name File name.
+		 * @return {Promise<void>}
+		 */
+		async function dropFile(name) {
+			__fileDialog.onChange([new File(['content'], name)])
+			await flushPromises()
+		}
+
+		beforeEach(() => {
+			axios.post.mockResolvedValue({ status: 200, data: [{ id: 'file-1' }] })
+		})
+
+		it('uploads a file again that was deleted after an earlier upload', async () => {
+			let attached = []
+			global.fetch = fetchWithFiles(() => ({ body: { results: attached } }))
+			await openDialog()
+			await selectLabels(wrapper, [NO_LABEL])
+			attached = [{ name: 'deleted-elsewhere.pdf' }]
+			await dropFile('deleted-elsewhere.pdf')
+			expect(axios.post).toHaveBeenCalledTimes(1)
+
+			await doneButton(wrapper).trigger('click')
+			await flushPromises()
+			// Deleted in the publication's Files tab, which leaves the dialog's stored files alone.
+			attached = []
+			await openDialog()
+			await selectLabels(wrapper, [NO_LABEL])
+			await dropFile('deleted-elsewhere.pdf')
+
+			expect(axios.post).toHaveBeenCalledTimes(2)
+			expect(wrapper.vm.$data.duplicateWarning).toBeNull()
+		})
+
+		it('refuses a file attached since the last upload', async () => {
+			objectStore.setCollection('publicationAttachments', [])
+			global.fetch = fetchWithFiles(() => ({
+				body: { results: [{ name: 'attached-elsewhere.pdf' }] },
+			}))
+			await openDialog()
+			await selectLabels(wrapper, [NO_LABEL])
+			await dropFile('attached-elsewhere.pdf')
+
+			expect(axios.post).not.toHaveBeenCalled()
+			expect(wrapper.vm.$data.duplicateWarning).toContain(
+				'attached-elsewhere.pdf',
+			)
+		})
+
+		it('keeps the stored files when the files cannot be read', async () => {
+			objectStore.setCollection('publicationAttachments', [
+				{ name: 'still-stored.pdf' },
+			])
+			global.fetch = fetchWithFiles(() => ({ ok: false, body: {} }))
+			await openDialog()
+			await selectLabels(wrapper, [NO_LABEL])
+			await dropFile('still-stored.pdf')
+
+			expect(axios.post).not.toHaveBeenCalled()
+			expect(wrapper.vm.$data.duplicateWarning).toContain('still-stored.pdf')
+		})
+	})
 })
