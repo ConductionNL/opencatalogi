@@ -44,12 +44,6 @@ namespace OCA\OpenCatalogi\Controller;
 use OCA\OpenCatalogi\Contract\DepublicationServiceInterface;
 use OCA\OpenCatalogi\Contract\PublicationStateServiceInterface;
 use OCA\OpenCatalogi\Service\CapabilityRights;
-use OCA\OpenCatalogi\Service\Catalogue\CatalogueUnreadableException;
-use OCA\OpenCatalogi\Service\ObjectInPair;
-use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
-use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
-use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
-use OCA\OpenRegister\Kernel\Contracts\Value\SaveActor;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\Attribute\NoAdminRequired;
@@ -69,7 +63,6 @@ use OCP\IUserSession;
  */
 class DepublicationController extends Controller {
 	use CapabilityGuard;
-	use ReadsOpenRegisterResults;
 	use ResolvesRegisterConfiguration;
 
 	/**
@@ -226,8 +219,6 @@ class DepublicationController extends Controller {
 	 * @param string $id The publication's id.
 	 *
 	 * @return array<string, mixed>|JSONResponse The `id`, `config` and `publication`, or the 503 or 404 answer.
-	 *
-	 * @SuppressWarnings(PHPMD.StaticAccess) ObjectInPair::require() is a pure check of the found object's register and schema.
 	 */
 	private function findPublication(string $id): array|JSONResponse {
 		try {
@@ -239,31 +230,20 @@ class DepublicationController extends Controller {
 			return $this->registerConfigErrorResponse(e: $e);
 		}
 
-		try {
-			$publication = $this->asArray(
-				object: ObjectInPair::require(
-					found: $this->registers->getObjectService()->find(
-						id: $id,
-						options: new ObjectFindOptions(register: $config['register'], schema: $config['schema']),
-						_rbac: false
-					),
-					config: $config
-				)
-			);
-		} catch (CatalogueUnreadableException $e) {
-			return new JSONResponse(
-				data: ['error' => 'publication-unreadable'],
-				statusCode: Http::STATUS_SERVICE_UNAVAILABLE
-			);
-		} catch (\Throwable $e) {
+		$found = $this->store()->find(
+			id: $id,
+			config: static fn (): array => $config,
+			errors: ['unreadable' => 'publication-unreadable', 'notFound' => 'publication-not-found']
+		);
+		if ($found instanceof JSONResponse) {
+			return $found;
+		}
+
+		if ($found['record'] === []) {
 			return new JSONResponse(data: ['error' => 'publication-not-found'], statusCode: Http::STATUS_NOT_FOUND);
 		}
 
-		if ($publication === []) {
-			return new JSONResponse(data: ['error' => 'publication-not-found'], statusCode: Http::STATUS_NOT_FOUND);
-		}
-
-		return ['id' => $id, 'config' => $config, 'publication' => $publication];
+		return ['id' => $id, 'config' => $config, 'publication' => $found['record']];
 	}//end findPublication()
 
 	/**
@@ -278,17 +258,7 @@ class DepublicationController extends Controller {
 		unset($record['id']);
 
 		try {
-			$this->registers->getObjectService()->saveObject(
-				object: $record,
-				options: new ObjectSaveOptions(
-					target: new ObjectFindTarget(
-							register: $found['config']['register'],
-							schema: $found['config']['schema']
-						),
-					uuid: $found['id']
-				),
-				_rbac: false
-			);
+			$this->store()->saveUnder(record: $record, config: $found['config'], uuid: $found['id']);
 		} catch (\Throwable $e) {
 			return new JSONResponse(
 				data: [
@@ -333,30 +303,16 @@ class DepublicationController extends Controller {
 	 */
 	private function storeDepublication(array $depublication, array $takenDown = []): JSONResponse {
 		try {
-			$saved = $this->registers->getObjectService()->saveObject(
-				object: $depublication,
-				options: new ObjectSaveOptions(
-					target: new ObjectFindTarget(
-							register: $this->depublicationConfiguration()['register'],
-							schema: $this->depublicationConfiguration()['schema']
-						),
-					actor: new SaveActor(unowned: true)
-				),
-				_rbac: false
-			);
-		} catch (CatalogueUnreadableException $e) {
-			return new JSONResponse(
-				data: [
-					'error' => 'depublication-unstored',
-					'message' => $this->l10n->t('The withdrawals were sent but could not be recorded.'),
-				],
-				statusCode: Http::STATUS_SERVICE_UNAVAILABLE
-			);
+			$saved = $this->store()->storeNew(record: $depublication, config: $this->depublicationConfiguration());
 		} catch (\Throwable $e) {
 			return $this->registerConfigErrorResponse(e: $e);
 		}
 
-		return $this->withOutstanding(saved: $saved, publication: $this->publicationState(takenDown: $takenDown));
+		if ($saved instanceof JSONResponse) {
+			return $saved;
+		}
+
+		return $this->withOutstanding(stored: $saved, publication: $this->publicationState(takenDown: $takenDown));
 	}//end storeDepublication()
 
 	/**
@@ -380,13 +336,12 @@ class DepublicationController extends Controller {
 	/**
 	 * A stored depublication with its outstanding channels and whether it is complete.
 	 *
-	 * @param mixed $saved What the object store answered.
+	 * @param array<string, mixed> $stored The stored depublication.
 	 * @param array<string, mixed> $publication The publication's state after the action, if it changed.
 	 *
 	 * @return JSONResponse The depublication.
 	 */
-	private function withOutstanding(mixed $saved, array $publication = []): JSONResponse {
-		$stored = $this->asArray(object: $saved);
+	private function withOutstanding(array $stored, array $publication = []): JSONResponse {
 		$outstanding = $this->depublicationService->outstandingChannels(depublication: $stored);
 
 		return new JSONResponse(
@@ -477,33 +432,18 @@ class DepublicationController extends Controller {
 	 * @param string $id The depublication's id.
 	 *
 	 * @return array<string, mixed>|JSONResponse The `id`, `config` and `depublication`, or the 503 or 404 answer.
-	 *
-	 * @SuppressWarnings(PHPMD.StaticAccess) ObjectInPair::require() is a pure check of the found object's register and schema.
 	 */
 	private function findDepublication(string $id): array|JSONResponse {
-		try {
-			$config = $this->depublicationConfiguration();
-			$objectService = $this->registers->getObjectService();
-			$depublication = $this->asArray(
-				object: ObjectInPair::require(
-					found: $objectService->find(
-						id: $id,
-						options: new ObjectFindOptions(register: $config['register'], schema: $config['schema']),
-						_rbac: false
-					),
-					config: $config
-				)
-			);
-		} catch (CatalogueUnreadableException $e) {
-			return new JSONResponse(
-				data: ['error' => 'depublication-unreadable'],
-				statusCode: Http::STATUS_SERVICE_UNAVAILABLE
-			);
-		} catch (\Throwable $e) {
-			return new JSONResponse(data: ['error' => 'not-found'], statusCode: Http::STATUS_NOT_FOUND);
+		$found = $this->store()->find(
+			id: $id,
+			config: fn (): array => $this->depublicationConfiguration(),
+			errors: ['unreadable' => 'depublication-unreadable', 'notFound' => 'not-found']
+		);
+		if ($found instanceof JSONResponse) {
+			return $found;
 		}
 
-		return ['id' => $id, 'config' => $config, 'depublication' => $depublication];
+		return ['id' => $id, 'config' => $found['config'], 'depublication' => $found['record']];
 	}//end findDepublication()
 
 	/**
@@ -535,25 +475,20 @@ class DepublicationController extends Controller {
 	 * @return JSONResponse The depublication, or the 503 answer.
 	 */
 	private function storeAcknowledgement(array $found): JSONResponse {
-		try {
-			$saved = $this->registers->getObjectService()->saveObject(
-				object: $found['depublication'],
-				options: new ObjectSaveOptions(
-					target: new ObjectFindTarget(
-							register: $found['config']['register'],
-							schema: $found['config']['schema']
-						),
-					uuid: $found['id']
-				),
-				_rbac: false
-			);
-		} catch (CatalogueUnreadableException $e) {
-			return new JSONResponse(
-				data: ['error' => 'depublication-unstored'],
-				statusCode: Http::STATUS_SERVICE_UNAVAILABLE
-			);
+		$saved = $this->store()->saveAcknowledged(record: $found['depublication'], config: $found['config'], uuid: $found['id']);
+		if ($saved instanceof JSONResponse) {
+			return $saved;
 		}
 
-		return $this->withOutstanding(saved: $saved);
+		return $this->withOutstanding(stored: $saved);
 	}//end storeAcknowledgement()
+
+	/**
+	 * The OpenRegister side of a depublication.
+	 *
+	 * @return DepublicationStore The store.
+	 */
+	private function store(): DepublicationStore {
+		return new DepublicationStore(registers: $this->registers, l10n: $this->l10n);
+	}//end store()
 }//end class
