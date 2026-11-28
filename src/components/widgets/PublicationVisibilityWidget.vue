@@ -61,6 +61,8 @@
 			{{ sourceAbsenceNote }}
 		</NcNoteCard>
 
+		<HarvestedFromLine :object="ctx.object || null" />
+
 		<p
 			v-if="documentsLine"
 			class="publication-visibility__state"
@@ -212,6 +214,7 @@ import PublishWithoutDocumentsDialog from '../../dialogs/publication/PublishWith
 import ReasonDialog from '../../dialogs/publication/ReasonDialog.vue'
 import RepublishDocumentDialog from '../../dialogs/publication/RepublishDocumentDialog.vue'
 import WithdrawPublicationDialog from '../../dialogs/publication/WithdrawPublicationDialog.vue'
+import HarvestedFromLine from './HarvestedFromLine.vue'
 import { frozenMarker } from '../../services/frozenMarker.js'
 import {
 	archiveHotspotOf,
@@ -291,7 +294,7 @@ function withdrawBody(answer) {
  */
 export default {
 	name: 'PublicationVisibilityWidget',
-	components: { DeleteDraftPermanentlyDialog, NcButton, NcNoteCard, PublishWithoutDocumentsDialog, ReasonDialog, RepublishDocumentDialog, WithdrawPublicationDialog },
+	components: { DeleteDraftPermanentlyDialog, HarvestedFromLine, NcButton, NcNoteCard, PublishWithoutDocumentsDialog, ReasonDialog, RepublishDocumentDialog, WithdrawPublicationDialog },
 	inject: {
 		cnObjectContext: { default: null },
 		cnDetailObjectContext: { default: null },

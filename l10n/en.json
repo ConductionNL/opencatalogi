@@ -2506,7 +2506,8 @@
         "still running": "still running",
         "stopped": "stopped",
         "waiting to start": "waiting to start",
-        "{name} (you)": "{name} (you)"
+        "{name} (you)": "{name} (you)",
+        "a harvest feed": "a harvest feed"
     },
     "plurals": {}
 }
