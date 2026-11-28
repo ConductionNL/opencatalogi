@@ -69,9 +69,12 @@ class DcatRdfFetcher extends PagedBatchFetcher {
 	}//end sourceUrlDescription()
 
 	/**
-	 * The serialisation a feed may fix when its source labels it wrongly.
+	 * The serialisation a feed may fix when its source labels it wrongly, and
+	 * the SHACL check's switch and extra shape.
 	 *
 	 * @return array<string, array<string, mixed>> The JSON schema properties.
+	 *
+	 * @spec openspec/changes/harvest-observability/tasks.md#task-1.2
 	 */
 	protected function extraConfigProperties(): array {
 		return [
@@ -81,19 +84,24 @@ class DcatRdfFetcher extends PagedBatchFetcher {
 				'title' => 'Serialisation',
 				'description' => 'turtle or rdfxml; read from the answer when left empty.',
 			],
+			...DatasetShapeCheck::configProperties(),
 		];
 	}//end extraConfigProperties()
 
 	/**
-	 * Read and parse the catalogue, and collect its datasets by IRI.
+	 * Read and parse the catalogue, and collect its datasets by IRI. Each
+	 * dataset is checked against the SHACL shapes first; a refused one is an
+	 * error on the run, which is then incomplete, so OpenRegister tombstones
+	 * nothing it did not see.
 	 *
 	 * @param HarvestRead $read The run; a catalogue is always read whole.
 	 *
-	 * @return bool True: the whole catalogue was read.
+	 * @return bool True when the whole catalogue was read and no dataset was refused.
 	 *
 	 * @throws RuntimeException When the document cannot be read or parsed.
 	 *
 	 * @spec openspec/changes/harvest-protocol-plugins/tasks.md#task-1.2
+	 * @spec openspec/changes/harvest-observability/tasks.md#task-1.2
 	 */
 	protected function readSource(HarvestRead $read): bool {
 		$url      = $read->sourceUrl();
@@ -108,16 +116,21 @@ class DcatRdfFetcher extends PagedBatchFetcher {
 			throw new RuntimeException('The source did not answer ' . $url . ' with readable ' . $format . ': ' . $e->getMessage(), 0, $e);
 		}
 
-		$found = (new RdfDatasetNodes())->datasetsOf(index: $graph->toRdfPhp());
+		$index   = $graph->toRdfPhp();
+		$found   = (new RdfDatasetNodes())->datasetsOf(index: $index);
+		$check   = DatasetShapeCheck::forRead(read: $read);
+		$refused = false;
 		foreach ($found['datasets'] as $iri => $dataset) {
-			$read->collected->add(externalId: $iri, item: $dataset);
+			if ($check->admit(read: $read, externalId: (string) $iri, item: $dataset, index: $index, focus: (string) $iri) === false) {
+				$refused = true;
+			}
 		}
 
 		for ($blank = 0; $blank < $found['withoutIri']; $blank++) {
 			$read->collected->skip(externalId: null, message: 'A dataset without an IRI was skipped.');
 		}
 
-		return true;
+		return ($refused === false);
 	}//end readSource()
 
 	/**

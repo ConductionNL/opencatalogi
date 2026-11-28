@@ -55,7 +55,7 @@ class DcatRdfFetcherTest extends TestCase {
 	}//end setUp()
 
 	/**
-	 * A feed on the catalogue.
+	 * A feed on the catalogue, validation off unless the config switches it on.
 	 *
 	 * @param array<string, mixed> $config Extra config.
 	 *
@@ -63,7 +63,7 @@ class DcatRdfFetcherTest extends TestCase {
 	 */
 	private static function source(array $config=[]): Source {
 		$source = new Source();
-		$source->setConfig(array_merge(['sourceUrl' => self::URL, 'targetCatalog' => 'c0ffee00-0000-4000-8000-000000000001'], $config));
+		$source->setConfig(array_merge(['sourceUrl' => self::URL, 'targetCatalog' => 'c0ffee00-0000-4000-8000-000000000001', 'validate' => false], $config));
 		return $source;
 
 	}//end source()
@@ -166,4 +166,33 @@ class DcatRdfFetcherTest extends TestCase {
 		$this->assertStringContainsString(needle: 'readable turtle', haystack: $batch->errors[0]['message']);
 
 	}//end testAnUnparseableDocumentIsIncomplete()
+
+	/**
+	 * With validation on, the Turtle fixture's datasets miss DCAT-AP-NL's
+	 * mandatory properties: none is an item, each is an error by IRI, and the
+	 * run is incomplete. `shapeUrl` and `validate` are in the config schema.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/harvest-observability/tasks.md#task-1.2
+	 */
+	public function testAViolatingDatasetIsRefusedByIri(): void {
+		$batch = $this->batch(fixture: 'dcat-catalog.ttl', contentType: 'text/turtle', config: ['validate' => true]);
+
+		$this->assertSame(expected: [], actual: $batch->items);
+		$this->assertFalse(condition: $batch->complete);
+		$this->assertContains(
+			needle: ['externalId' => 'https://data.example.nl/dataset/parkeerzones', 'message' => 'dct:publisher: Minimally 1 values are expected for publisher'],
+			haystack: $batch->errors
+		);
+		$this->assertNotContains(
+			needle: ['externalId' => 'https://data.example.nl/dataset/afvalinzameling', 'message' => 'dct:publisher: Minimally 1 values are expected for publisher'],
+			haystack: $batch->errors
+		);
+
+		$schema = (new DcatRdfFetcher(logger: $this->createMock(originalClassName: LoggerInterface::class)))->getConfigSchema();
+		$this->assertArrayHasKey(key: 'shapeUrl', array: $schema['properties']);
+		$this->assertArrayHasKey(key: 'validate', array: $schema['properties']);
+
+	}//end testAViolatingDatasetIsRefusedByIri()
 }//end class
