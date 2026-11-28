@@ -208,13 +208,14 @@ class HarvestFeedFlow {
 	}//end nextRun()
 
 	/**
-	 * The flow's newest run with the harvest summary it emitted, or null when it never ran.
+	 * The flow's newest run with the harvest summary it emitted and the reason it stopped, or null when it never ran.
 	 *
 	 * @param string $flowId The flow uuid.
 	 *
 	 * @return array<string, mixed>|null The run.
 	 *
 	 * @spec openspec/changes/harvest-observability/tasks.md#task-2.1
+	 * @spec openspec/changes/harvest-feed-intake/tasks.md#task-4.1
 	 */
 	private function latestRun(string $flowId): ?array {
 		$viewer = self::FLOW_RUN_VIEWER;
@@ -241,6 +242,7 @@ class HarvestFeedFlow {
 			'status' => ($json['status'] ?? null),
 			'created' => ($json['created'] ?? null),
 			'updated' => ($json['updated'] ?? null),
+			'error' => ($json['error'] ?? null),
 			'summary' => $summary,
 		];
 	}//end latestRun()

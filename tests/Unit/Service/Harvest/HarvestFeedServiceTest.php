@@ -996,6 +996,26 @@ class HarvestFeedServiceTest extends TestCase {
 	}//end testTheStatusOfAFeedWithoutRunsOrFlow()
 
 	/**
+	 * A run OpenRegister stopped because another run held the source's lock
+	 * answers its reason, so the card can show it.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/harvest-feed-intake/tasks.md#task-4.1
+	 */
+	public function testTheStatusCarriesTheReasonARunStopped(): void {
+		$this->mapper->stored[4]            = self::storedSource(application: 'opencatalogi', flowId: 'flow-7');
+		$this->flowMapper->stored['flow-7'] = self::storedFlow(uuid: 'flow-7', cron: '15 3 * * *');
+		$this->runMapper->latest['flow-7']  = ['uuid' => 'run-3', 'status' => 'stopped', 'error' => 'already-running', 'items' => []];
+
+		$status = $this->service()->status(id: 4);
+
+		$this->assertSame(expected: 'stopped', actual: $status['latestRun']['status']);
+		$this->assertSame(expected: 'already-running', actual: $status['latestRun']['error']);
+
+	}//end testTheStatusCarriesTheReasonARunStopped()
+
+	/**
 	 * A non-administrator, another app's source and a missing source get no status.
 	 *
 	 * @return void

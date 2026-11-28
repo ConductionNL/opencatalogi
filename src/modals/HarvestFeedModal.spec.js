@@ -1,0 +1,451 @@
+/**
+ * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
+ * SPDX-License-Identifier: EUPL-1.2
+ *
+ * The harvest feed form as rendered: it offers this app's source types, the
+ * catalogues and their schemas, the mappings and the administrator as Run
+ * as; it posts a new feed and puts an edited one; a refusal that names a
+ * field is shown on that field. Only HTTP and the Nextcloud globals are
+ * mocked; the @nextcloud/vue components are stubbed.
+ *
+ * @spec openspec/changes/harvest-feed-intake/tasks.md#task-4.2
+ */
+
+import axios from '@nextcloud/axios'
+import { flushPromises, mount } from '@vue/test-utils'
+import HarvestFeedModal from './HarvestFeedModal.vue'
+import {
+	feedForm,
+	feedPayload,
+	refusedField,
+	schemaOptions,
+} from '../services/harvestFeedForm.js'
+
+jest.mock('@nextcloud/axios', () => ({
+	__esModule: true,
+	default: { get: jest.fn(), post: jest.fn(), put: jest.fn() },
+}))
+jest.mock('@nextcloud/auth', () => ({
+	getCurrentUser: () => ({ uid: 'admin', displayName: 'Ada Admin' }),
+}))
+jest.mock('@nextcloud/router', () => ({
+	generateUrl: (path, vars = {}) =>
+		path.replace(/\{(\w+)\}/g, (m, key) => vars[key]),
+	generateOcsUrl: (path) => '/ocs/v2.php/' + path,
+}))
+jest.mock('@nextcloud/vue', () => {
+	const { h: render } = require('vue')
+	return {
+		NcModal: {
+			props: ['name'],
+			emits: ['close'],
+			render() {
+				return render('div', { role: 'dialog' }, this.$slots.default?.())
+			},
+		},
+		NcNoteCard: {
+			render() {
+				return render(
+					'div',
+					{ class: 'nc-note-card' },
+					this.$slots.default?.(),
+				)
+			},
+		},
+		NcButton: {
+			inheritAttrs: false,
+			props: ['type', 'variant', 'disabled'],
+			emits: ['click'],
+			render() {
+				return render(
+					'button',
+					{
+						type: this.type ?? 'button',
+						'data-testid': this.$attrs['data-testid'],
+						onClick: () => this.$emit('click'),
+					},
+					this.$slots.default?.(),
+				)
+			},
+		},
+		NcTextField: {
+			inheritAttrs: false,
+			props: ['modelValue', 'label', 'error', 'helperText'],
+			emits: ['update:modelValue'],
+			render() {
+				return render(
+					'label',
+					{
+						'data-testid': this.$attrs['data-testid'],
+						'data-error': this.error ? 'true' : 'false',
+					},
+					[
+						this.label,
+						render('input', {
+							value: this.modelValue,
+							onInput: (e) =>
+								this.$emit('update:modelValue', e.target.value),
+						}),
+						render('span', { class: 'helper' }, this.helperText),
+					],
+				)
+			},
+		},
+		NcSelect: {
+			inheritAttrs: false,
+			props: ['modelValue', 'options', 'inputLabel', 'disabled'],
+			emits: ['update:modelValue', 'search'],
+			render() {
+				return render(
+					'select',
+					{
+						'data-testid': this.$attrs['data-testid'],
+						'aria-label': this.inputLabel,
+						'data-value': this.modelValue?.id ?? '',
+						onChange: (e) =>
+							this.$emit(
+								'update:modelValue',
+								this.options[Number(e.target.value)],
+							),
+					},
+					(this.options ?? []).map((option, index) =>
+						render('option', { value: index }, option.label),
+					),
+				)
+			},
+		},
+	}
+})
+
+function t (app, text, vars = {}) {
+  return text.replace(/\{(\w+)\}/g, (m, key) => String(vars[key]))
+}
+const options = (props = {}) => ({ props, global: { mocks: { t } } })
+
+const lists = {
+	'/apps/openregister/api/sources/types': {
+		results: [
+			{
+				type: 'opencatalogi.dcat-jsonld',
+				displayName: 'DCAT catalogue (JSON-LD)',
+				application: 'opencatalogi',
+			},
+			{
+				type: 'opencatalogi.wordpress-rest',
+				displayName: 'WordPress site',
+				application: 'opencatalogi',
+			},
+			{ type: 'other.thing', displayName: 'Not ours', application: 'other' },
+		],
+	},
+	'/apps/opencatalogi/api/catalogi': {
+		results: [
+			{ id: 'c-1', title: 'Open data', schemas: [12, 13] },
+			{ id: 'c-2', title: 'Woo', schemas: [20] },
+		],
+	},
+	'/apps/openregister/api/schemas': {
+		results: [
+			{ id: 12, title: 'publication' },
+			{ id: 13, title: 'dataset' },
+			{ id: 20, title: 'woo' },
+		],
+	},
+	'/apps/openregister/api/mappings': {
+		results: [{ id: 5, name: 'dcat-dataset-to-publication' }],
+	},
+}
+
+/**
+ * Pick the option with this label in a stubbed select.
+ *
+ * @param {object} wrapper The mounted modal.
+ * @param {string} testid The select.
+ * @param {string} label The option's label.
+ * @return {Promise<void>}
+ */
+async function pick(wrapper, testid, label) {
+	const select = wrapper.find(`[data-testid="${testid}"]`)
+	const index = select
+		.findAll('option')
+		.findIndex((option) => option.text() === label)
+	expect(index).toBeGreaterThan(-1)
+	await select.setValue(String(index))
+}
+
+beforeEach(() => {
+	axios.get.mockReset()
+	axios.post.mockReset()
+	axios.put.mockReset()
+	axios.get.mockImplementation((url) =>
+		Promise.resolve({ data: lists[url] ?? { results: [] } }),
+	)
+})
+
+describe('HarvestFeedModal rendered', () => {
+	it("offers only this app's types, the catalogue's schemas, the mappings and the administrator", async () => {
+		const wrapper = mount(HarvestFeedModal, options())
+		await flushPromises()
+
+		expect(
+			wrapper
+				.find('[data-testid="harvest-feed-type"]')
+				.findAll('option')
+				.map((o) => o.text()),
+		).toEqual(['DCAT catalogue (JSON-LD)', 'WordPress site'])
+		expect(
+			wrapper
+				.find('[data-testid="harvest-feed-type"]')
+				.attributes('data-value'),
+		).toBe('opencatalogi.dcat-jsonld')
+		expect(
+			wrapper
+				.find('[data-testid="harvest-feed-mapping"]')
+				.findAll('option')
+				.map((o) => o.text()),
+		).toEqual(['dcat-dataset-to-publication'])
+		expect(
+			wrapper
+				.find('[data-testid="harvest-feed-run-as"]')
+				.findAll('option')
+				.map((o) => o.text()),
+		).toEqual(['Ada Admin (you)'])
+		expect(
+			wrapper
+				.find('[data-testid="harvest-feed-run-as"]')
+				.attributes('data-value'),
+		).toBe('admin')
+		expect(
+			wrapper.find('[data-testid="harvest-feed-schema"]').findAll('option'),
+		).toHaveLength(0)
+
+		await pick(wrapper, 'harvest-feed-catalogue', 'Open data')
+		expect(
+			wrapper
+				.find('[data-testid="harvest-feed-schema"]')
+				.findAll('option')
+				.map((o) => o.text()),
+		).toEqual(['publication', 'dataset'])
+		await pick(wrapper, 'harvest-feed-catalogue', 'Woo')
+		expect(
+			wrapper
+				.find('[data-testid="harvest-feed-schema"]')
+				.attributes('data-value'),
+		).toBe('20')
+	})
+
+	it('posts a new feed with the fields the form holds', async () => {
+		axios.post.mockResolvedValue({ data: { id: 9 } })
+		const wrapper = mount(HarvestFeedModal, options())
+		await flushPromises()
+
+		await wrapper
+			.find('[data-testid="harvest-feed-title"] input')
+			.setValue('Open data Zuiddrecht')
+		await wrapper
+			.find('[data-testid="harvest-feed-source-url"] input')
+			.setValue(' https://data.example.nl/catalog.jsonld ')
+		await pick(wrapper, 'harvest-feed-catalogue', 'Open data')
+		await pick(wrapper, 'harvest-feed-schema', 'publication')
+		await pick(wrapper, 'harvest-feed-mapping', 'dcat-dataset-to-publication')
+		await wrapper
+			.find('[data-testid="harvest-feed-schedule"] input')
+			.setValue('15 3 * * *')
+		await wrapper.find('form').trigger('submit')
+		await flushPromises()
+
+		expect(axios.post).toHaveBeenCalledWith(
+			'/apps/opencatalogi/api/harvest/feeds',
+			{
+				type: 'opencatalogi.dcat-jsonld',
+				title: 'Open data Zuiddrecht',
+				config: {
+					sourceUrl: 'https://data.example.nl/catalog.jsonld',
+					targetCatalog: 'c-1',
+				},
+				targetSchema: '12',
+				mappingId: '5',
+				schedule: '15 3 * * *',
+				runAs: 'admin',
+			},
+		)
+		expect(wrapper.emitted('saved')).toEqual([[{ id: 9 }]])
+	})
+
+	it('shows a refusal on the field it names, and one without a field above the form', async () => {
+		axios.post.mockRejectedValueOnce({
+			response: {
+				status: 422,
+				data: {
+					error: 'A harvest feed needs a catalogue.',
+					field: 'targetCatalog',
+				},
+			},
+		})
+		const wrapper = mount(HarvestFeedModal, options())
+		await flushPromises()
+
+		await wrapper.find('form').trigger('submit')
+		await flushPromises()
+		expect(
+			wrapper.find('[data-testid="harvest-feed-catalogue-error"]').text(),
+		).toBe('A harvest feed needs a catalogue.')
+		expect(wrapper.emitted('saved')).toBeUndefined()
+
+		axios.post.mockRejectedValueOnce({
+			response: {
+				status: 422,
+				data: {
+					error: 'The address is not allowed.',
+					field: 'config.sourceUrl',
+				},
+			},
+		})
+		await wrapper.find('form').trigger('submit')
+		await flushPromises()
+		expect(
+			wrapper.find('[data-testid="harvest-feed-catalogue-error"]').exists(),
+		).toBe(false)
+		expect(
+			wrapper
+				.find('[data-testid="harvest-feed-source-url"]')
+				.attributes('data-error'),
+		).toBe('true')
+		expect(
+			wrapper.find('[data-testid="harvest-feed-source-url"] .helper').text(),
+		).toBe('The address is not allowed.')
+
+		axios.post.mockRejectedValueOnce({
+			response: {
+				status: 503,
+				data: { error: 'OpenRegister is not installed.' },
+			},
+		})
+		await wrapper.find('form').trigger('submit')
+		await flushPromises()
+		expect(wrapper.find('[data-testid="harvest-feed-modal-error"]').text()).toBe(
+			'OpenRegister is not installed.',
+		)
+	})
+
+	it('puts an edited feed and keeps its other config keys', async () => {
+		axios.put.mockResolvedValue({ data: { id: 7 } })
+		const feed = {
+			id: 7,
+			type: 'opencatalogi.wordpress-rest',
+			title: 'Site',
+			config: {
+				sourceUrl: 'https://site.example.nl',
+				targetCatalog: 'c-1',
+				postTypes: ['posts'],
+			},
+			targetSchema: 12,
+			mappingId: 5,
+			schedule: '',
+			runAs: 'harvest-bot',
+		}
+		const wrapper = mount(HarvestFeedModal, options({ feed }))
+		await flushPromises()
+
+		expect(
+			wrapper
+				.find('[data-testid="harvest-feed-run-as"]')
+				.findAll('option')
+				.map((o) => o.text()),
+		).toEqual(['Ada Admin (you)', 'harvest-bot'])
+		await wrapper
+			.find('[data-testid="harvest-feed-title"] input')
+			.setValue('Site renamed')
+		await wrapper.find('form').trigger('submit')
+		await flushPromises()
+
+		expect(axios.put).toHaveBeenCalledWith(
+			'/apps/opencatalogi/api/harvest/feeds/7',
+			expect.objectContaining({
+				type: 'opencatalogi.wordpress-rest',
+				title: 'Site renamed',
+				config: {
+					sourceUrl: 'https://site.example.nl',
+					targetCatalog: 'c-1',
+					postTypes: ['posts'],
+				},
+				targetSchema: '12',
+				mappingId: '5',
+				runAs: 'harvest-bot',
+			}),
+		)
+	})
+
+	it('searches accounts for Run as', async () => {
+		const wrapper = mount(HarvestFeedModal, options())
+		await flushPromises()
+		axios.get.mockResolvedValueOnce({
+			data: {
+				ocs: {
+					data: {
+						users: {
+							'harvest-bot': {
+								id: 'harvest-bot',
+								displayname: 'Harvest bot',
+							},
+						},
+					},
+				},
+			},
+		})
+
+		wrapper
+			.findComponent('[data-testid="harvest-feed-run-as"]')
+			.vm.$emit('search', 'harvest')
+		await flushPromises()
+
+		expect(axios.get).toHaveBeenLastCalledWith(
+			'/ocs/v2.php/cloud/users/details',
+			{ params: { search: 'harvest', limit: 20 } },
+		)
+		expect(
+			wrapper
+				.find('[data-testid="harvest-feed-run-as"]')
+				.findAll('option')
+				.map((o) => o.text()),
+		).toEqual(['Ada Admin (you)', 'Harvest bot'])
+		await pick(wrapper, 'harvest-feed-run-as', 'Harvest bot')
+		expect(wrapper.vm.form.runAs).toBe('harvest-bot')
+	})
+})
+
+describe('harvest feed form', () => {
+	it('sends the integriq slug only when no address is given', () => {
+		const form = {
+			...feedForm(null, 'admin'),
+			sourceSlug: 'buur-dcat',
+			targetCatalog: 'c-1',
+		}
+		expect(feedPayload(form).config).toEqual({
+			sourceSlug: 'buur-dcat',
+			targetCatalog: 'c-1',
+		})
+		expect(
+			feedPayload({ ...form, sourceUrl: 'https://x.example' }).config,
+		).toEqual({ sourceUrl: 'https://x.example', targetCatalog: 'c-1' })
+	})
+
+	it('maps refused fields onto the form', () => {
+		expect(refusedField('config/sourceSlug')).toBe('sourceSlug')
+		expect(refusedField('config')).toBe('sourceUrl')
+		expect(refusedField('protectedFields')).toBeNull()
+		expect(refusedField(undefined)).toBeNull()
+	})
+
+	it("labels a catalogue's schemas, keeping an unknown id readable", () => {
+		expect(
+			schemaOptions({ schemas: [{ id: 12 }, '99'] }, [
+				{ id: 12, slug: 'publication' },
+			]),
+		).toEqual([
+			{ id: '12', label: 'publication' },
+			{ id: '99', label: '99' },
+		])
+		expect(schemaOptions(null, [])).toEqual([])
+	})
+})
