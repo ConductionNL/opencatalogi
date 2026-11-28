@@ -185,7 +185,7 @@ abstract class PagedBatchFetcher implements IBatchSourceFetcher {
 	 *
 	 * @spec openspec/changes/harvest-protocol-plugins/tasks.md#task-1.1
 	 */
-	final public function gatherItems(Source $source, ?string $since, HarvestHttpClient $http): HarvestBatch {
+	public function gatherItems(Source $source, ?string $since, HarvestHttpClient $http): HarvestBatch {
 		$read = new HarvestRead(source: $source, since: $since, http: $http);
 
 		try {
