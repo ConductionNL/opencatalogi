@@ -21,6 +21,9 @@ export const CONFLICT_REASONS = ['local-edited', 'pre-existing-claim']
 /** An override that follows the default policy. */
 export const SAME_AS_DEFAULT = 'default'
 
+/** The input kind per JSON schema type; any other type is text. */
+const KINDS = { array: 'list', integer: 'integer' }
+
 /** The config keys the form shows as its own fields, whatever the type. */
 const BASE_CONFIG_KEYS = ['sourceUrl', 'sourceSlug', 'targetCatalog']
 
@@ -262,13 +265,13 @@ export function extraConfigOf(config) {
  * The kind of input a config property gets.
  *
  * @param {object} property The JSON schema property.
- * @return {'enum'|'list'|'text'} The kind.
+ * @return {'enum'|'list'|'integer'|'text'} The kind.
  */
 function kindOf(property) {
 	if (Array.isArray(property?.enum)) {
 		return 'enum'
 	}
-	return property?.type === 'array' ? 'list' : 'text'
+	return KINDS[property?.type] ?? 'text'
 }
 
 /**
@@ -320,7 +323,26 @@ export function typeConfig(extra, fields) {
 		if (text === '') {
 			continue
 		}
-		config[field.key] = field.kind === 'list' ? text.split(',').map((item) => item.trim()).filter(Boolean) : text
+		config[field.key] = storedValue(field.kind, text)
 	}
 	return config
+}
+
+/**
+ * A field's text as the config stores it: a list split on commas, a whole
+ * number as a number when it reads as one.
+ *
+ * @param {string} kind The field's kind.
+ * @param {string} text The trimmed text.
+ * @return {string|number|Array<string>} The value.
+ * @spec openspec/changes/woo-obligation-overview/tasks.md#task-1.2
+ */
+function storedValue(kind, text) {
+	if (kind === 'list') {
+		return text.split(',').map((item) => item.trim()).filter(Boolean)
+	}
+	if (kind === 'integer' && /^\d+$/.test(text)) {
+		return Number(text)
+	}
+	return text
 }
