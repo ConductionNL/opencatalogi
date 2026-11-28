@@ -31,7 +31,6 @@ declare(strict_types=1);
 namespace OCA\OpenCatalogi\Harvest;
 
 use OCA\OpenRegister\Db\Source;
-use OCA\OpenRegister\Service\Sync\HarvestBatch;
 use OCA\OpenRegister\Service\Sync\HarvestHttpClient;
 use RuntimeException;
 
@@ -56,28 +55,6 @@ class CkanApiFetcher extends PagedBatchFetcher {
 	 * The packages one page asks for.
 	 */
 	public const ROWS = 100;
-
-	/**
-	 * The source type.
-	 *
-	 * @return string The type.
-	 *
-	 * @spec openspec/changes/harvest-protocol-plugins/tasks.md#task-1.4
-	 */
-	public function getType(): string {
-		return self::TYPE;
-	}//end getType()
-
-	/**
-	 * The name forms show for the type.
-	 *
-	 * @return string The display name.
-	 *
-	 * @spec openspec/changes/harvest-protocol-plugins/tasks.md#task-1.4
-	 */
-	public function getDisplayName(): string {
-		return self::DISPLAY_NAME;
-	}//end getDisplayName()
 
 	/**
 	 * What `sourceUrl` points at.
@@ -106,39 +83,36 @@ class CkanApiFetcher extends PagedBatchFetcher {
 	/**
 	 * Read every page of the portal's packages, keyed by package id.
 	 *
-	 * @param Source            $source The feed.
-	 * @param string|null       $since  Unused: a CKAN portal is always read whole.
-	 * @param HarvestHttpClient $http   The guarded client.
+	 * @param Source            $source    The feed.
+	 * @param string|null       $since     Unused: a CKAN portal is always read whole.
+	 * @param HarvestHttpClient $http      The guarded client.
+	 * @param HarvestItems      $collected The packages so far.
 	 *
-	 * @return HarvestBatch The packages; complete only when every page was read.
+	 * @return bool True: reading every page reads the whole portal.
 	 *
-	 * @SuppressWarnings(PHPMD.UnusedFormalParameter) The interface hands a checkpoint a whole read has no use for.
+	 * @throws RuntimeException When a page fails, or the portal never stops paging.
+	 *
+	 * @SuppressWarnings(PHPMD.UnusedFormalParameter) The template hands a checkpoint a whole read has no use for.
 	 *
 	 * @spec openspec/changes/harvest-protocol-plugins/tasks.md#task-1.4
 	 */
-	public function gatherItems(Source $source, ?string $since, HarvestHttpClient $http): HarvestBatch {
-		$items  = [];
-		$errors = [];
-		try {
-			$base   = $this->sourceUrl(source: $source) . '/api/3/action/package_search';
-			$filter = $this->configString(source: $source, key: 'filterQuery');
-			for ($page = 0, $start = 0; $page < self::MAX_PAGES; $page++, $start += self::ROWS) {
-				$result   = $this->resultOf(http: $http, url: $this->pageUrl(base: $base, start: $start, filter: $filter));
-				$packages = ($result['results'] ?? []);
-				foreach ($packages as $package) {
-					$this->collect(package: $package, items: $items, errors: $errors);
-				}
-
-				if ($packages === [] || ($start + self::ROWS) >= (int) ($result['count'] ?? 0)) {
-					return new HarvestBatch(items: $items, complete: true, errors: $errors);
-				}
+	protected function readSource(Source $source, ?string $since, HarvestHttpClient $http, HarvestItems $collected): bool {
+		$base   = $this->sourceUrl(source: $source) . '/api/3/action/package_search';
+		$filter = $this->configString(source: $source, key: 'filterQuery');
+		for ($page = 0, $start = 0; $page < self::MAX_PAGES; $page++, $start += self::ROWS) {
+			$result   = $this->resultOf(http: $http, url: $this->pageUrl(base: $base, start: $start, filter: $filter));
+			$packages = $result['results'];
+			foreach ($packages as $package) {
+				$collected->addKeyed(item: $package, key: 'id', missing: 'A package without an id was skipped.');
 			}
 
-			throw new RuntimeException('The portal still had packages after ' . self::MAX_PAGES . ' pages; the run stopped there.');
-		} catch (RuntimeException $e) {
-			return $this->stoppedBatch(items: $items, errors: $errors, e: $e);
+			if ($packages === [] || ($start + self::ROWS) >= (int) ($result['count'] ?? 0)) {
+				return true;
+			}
 		}
-	}//end gatherItems()
+
+		throw new RuntimeException('The portal still had packages after ' . self::MAX_PAGES . ' pages; the run stopped there.');
+	}//end readSource()
 
 	/**
 	 * The address of one page.
@@ -181,27 +155,4 @@ class CkanApiFetcher extends PagedBatchFetcher {
 
 		return $result;
 	}//end resultOf()
-
-	/**
-	 * Add one package to the items, or to the errors when it has no id.
-	 *
-	 * @param mixed                                                $package The package.
-	 * @param array<string, array<string, mixed>>                  $items   The items so far.
-	 * @param list<array{externalId: string|null, message: string}> $errors  The errors so far.
-	 *
-	 * @return void
-	 */
-	private function collect(mixed $package, array &$items, array &$errors): void {
-		$packageId = null;
-		if (is_array($package) === true) {
-			$packageId = ($package['id'] ?? null);
-		}
-
-		if (is_string($packageId) === false || $packageId === '') {
-			$errors[] = ['externalId' => null, 'message' => 'A package without an id was skipped.'];
-			return;
-		}
-
-		$items[$packageId] = $package;
-	}//end collect()
 }//end class

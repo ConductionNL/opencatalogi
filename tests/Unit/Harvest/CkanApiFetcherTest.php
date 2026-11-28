@@ -185,9 +185,11 @@ class CkanApiFetcherTest extends TestCase {
 	 */
 	public function testTheFilterIsPassedAndAMissingUrlFails(): void {
 		$filter   = 'organization:zuiddrecht';
-		$recorded = new RecordedSourceHttp(pages: [self::page(start: 0, filter: $filter) => [200, [], '{"success": true, "result": {"count": 0, "results": []}}']]);
+		$empty    = '{"success": true, "result": {"count": 0, "results": []}}';
+		$recorded = new RecordedSourceHttp(pages: [self::page(start: 0, filter: $filter) => [200, [], $empty]]);
+		$source   = self::source(config: ['filterQuery' => $filter]);
 
-		$batch = $this->fetcher()->gatherItems(source: self::source(config: ['filterQuery' => $filter]), since: null, http: $recorded->client(test: $this));
+		$batch = $this->fetcher()->gatherItems(source: $source, since: null, http: $recorded->client(test: $this));
 		$this->assertTrue(condition: $batch->complete);
 		$this->assertSame(expected: [self::page(start: 0, filter: $filter)], actual: $recorded->asked);
 
@@ -205,7 +207,11 @@ class CkanApiFetcherTest extends TestCase {
 	 * @return void
 	 */
 	public function testGatherAndFetchAreNeverAsked(): void {
-		foreach ([fn () => $this->fetcher()->gather(source: self::source()), fn () => $this->fetcher()->fetch(source: self::source(), externalId: 'p1')] as $call) {
+		$calls = [
+			fn () => $this->fetcher()->gather(source: self::source()),
+			fn () => $this->fetcher()->fetch(source: self::source(), externalId: 'p1'),
+		];
+		foreach ($calls as $call) {
 			try {
 				$call();
 				$this->fail(message: 'Expected a refusal');

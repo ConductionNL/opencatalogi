@@ -40,7 +40,6 @@ use DOMDocument;
 use DOMElement;
 use DOMXPath;
 use OCA\OpenRegister\Db\Source;
-use OCA\OpenRegister\Service\Sync\HarvestBatch;
 use OCA\OpenRegister\Service\Sync\HarvestHttpClient;
 use RuntimeException;
 
@@ -70,28 +69,6 @@ class OaiPmhFetcher extends PagedBatchFetcher {
 	 * The reason a deleted record is reported.
 	 */
 	public const DELETED = 'deleted at the source';
-
-	/**
-	 * The source type.
-	 *
-	 * @return string The type.
-	 *
-	 * @spec openspec/changes/harvest-protocol-plugins/tasks.md#task-1.3
-	 */
-	public function getType(): string {
-		return self::TYPE;
-	}//end getType()
-
-	/**
-	 * The name forms show for the type.
-	 *
-	 * @return string The display name.
-	 *
-	 * @spec openspec/changes/harvest-protocol-plugins/tasks.md#task-1.3
-	 */
-	public function getDisplayName(): string {
-		return self::DISPLAY_NAME;
-	}//end getDisplayName()
 
 	/**
 	 * What `sourceUrl` points at.
@@ -125,58 +102,38 @@ class OaiPmhFetcher extends PagedBatchFetcher {
 	/**
 	 * Read every page of the repository's records, keyed by OAI identifier.
 	 *
-	 * @param Source            $source The feed.
-	 * @param string|null       $since  The checkpoint, passed as `from`.
-	 * @param HarvestHttpClient $http   The guarded client.
+	 * @param Source            $source    The feed.
+	 * @param string|null       $since     The checkpoint, passed as `from`.
+	 * @param HarvestHttpClient $http      The guarded client.
+	 * @param HarvestItems      $collected The records so far.
 	 *
-	 * @return HarvestBatch The records; complete only on a full read of every page.
+	 * @return bool Whether this was a full read.
+	 *
+	 * @throws RuntimeException When a page fails, or the repository never stops paging.
 	 *
 	 * @spec openspec/changes/harvest-protocol-plugins/tasks.md#task-1.3
 	 */
-	public function gatherItems(Source $source, ?string $since, HarvestHttpClient $http): HarvestBatch {
-		$since      = $this->checkpointOf(since: $since);
-		$items      = [];
-		$errors     = [];
-		$checkpoint = null;
-		try {
-			$base   = $this->sourceUrl(source: $source);
-			$prefix = $this->configString(source: $source, key: 'metadataPrefix', default: 'oai_dc');
-			$url    = $base . '?' . http_build_query($this->firstQuery(source: $source, prefix: $prefix, since: $since));
-			for ($page = 0; $page < self::MAX_PAGES; $page++) {
-				$xpath       = $this->readXml(http: $http, url: $url);
-				$checkpoint  = ($checkpoint ?? $this->responseDay(xpath: $xpath));
-				$this->collectRecords(xpath: $xpath, prefix: $prefix, items: $items, errors: $errors);
+	protected function readSource(Source $source, ?string $since, HarvestHttpClient $http, HarvestItems $collected): bool {
+		$base   = $this->sourceUrl(source: $source);
+		$prefix = $this->configString(source: $source, key: 'metadataPrefix', default: 'oai_dc');
+		$url    = $base . '?' . http_build_query($this->firstQuery(source: $source, prefix: $prefix, since: $since));
+		$day    = null;
+		for ($page = 0; $page < self::MAX_PAGES; $page++) {
+			$xpath = $this->readXml(http: $http, url: $url);
+			$day   = ($day ?? $this->responseDay(xpath: $xpath));
+			$this->collectRecords(xpath: $xpath, prefix: $prefix, collected: $collected);
 
-				$token = $this->resumptionToken(xpath: $xpath);
-				if ($token === null) {
-					return new HarvestBatch(items: $items, complete: ($since === null), checkpoint: $checkpoint, errors: $errors);
-				}
-
-				$url = $base . '?' . http_build_query(['verb' => 'ListRecords', 'resumptionToken' => $token]);
+			$token = $this->resumptionToken(xpath: $xpath);
+			if ($token === null) {
+				$collected->checkpoint = $day;
+				return ($since === null);
 			}
 
-			throw new RuntimeException('The repository still had resumption tokens after ' . self::MAX_PAGES . ' pages; the run stopped there.');
-		} catch (RuntimeException $e) {
-			return $this->stoppedBatch(items: $items, errors: $errors, e: $e);
-		}
-	}//end gatherItems()
-
-	/**
-	 * The checkpoint as `from`, or null for a full read.
-	 *
-	 * @param string|null $since The stored checkpoint.
-	 *
-	 * @return string|null The checkpoint.
-	 *
-	 * @spec openspec/changes/harvest-protocol-plugins/tasks.md#task-1.3
-	 */
-	private function checkpointOf(?string $since): ?string {
-		if ($since === null || trim($since) === '') {
-			return null;
+			$url = $base . '?' . http_build_query(['verb' => 'ListRecords', 'resumptionToken' => $token]);
 		}
 
-		return trim($since);
-	}//end checkpointOf()
+		throw new RuntimeException('The repository still had resumption tokens after ' . self::MAX_PAGES . ' pages; the run stopped there.');
+	}//end readSource()
 
 	/**
 	 * The query of the first ListRecords request.
@@ -274,35 +231,34 @@ class OaiPmhFetcher extends PagedBatchFetcher {
 	/**
 	 * Add the page's records to the items, and its deleted ones to the errors.
 	 *
-	 * @param DOMXPath                                             $xpath  The page.
-	 * @param string                                               $prefix The metadata format.
-	 * @param array<string, array<string, mixed>>                  $items  The items so far.
-	 * @param list<array{externalId: string|null, message: string}> $errors The errors so far.
+	 * @param DOMXPath     $xpath     The page.
+	 * @param string       $prefix    The metadata format.
+	 * @param HarvestItems $collected The records so far.
 	 *
 	 * @return void
 	 *
 	 * @spec openspec/changes/harvest-protocol-plugins/tasks.md#task-1.3
 	 */
-	private function collectRecords(DOMXPath $xpath, string $prefix, array &$items, array &$errors): void {
+	private function collectRecords(DOMXPath $xpath, string $prefix, HarvestItems $collected): void {
 		foreach ($xpath->query('/oai:OAI-PMH/oai:ListRecords/oai:record') as $record) {
 			$identifier = trim((string) $xpath->evaluate('string(oai:header/oai:identifier)', $record));
 			if ($identifier === '') {
-				$errors[] = ['externalId' => null, 'message' => 'A record without an identifier was skipped.'];
+				$collected->skip(externalId: null, message: 'A record without an identifier was skipped.');
 				continue;
 			}
 
 			if ($xpath->evaluate('string(oai:header/@status)', $record) === 'deleted') {
-				$errors[] = ['externalId' => $identifier, 'message' => self::DELETED];
+				$collected->skip(externalId: $identifier, message: self::DELETED);
 				continue;
 			}
 
-			$items[$identifier] = [
+			$collected->add(externalId: $identifier, item: [
 				'identifier' => $identifier,
 				'datestamp' => trim((string) $xpath->evaluate('string(oai:header/oai:datestamp)', $record)),
 				'setSpec' => $this->texts(nodes: $xpath->query('oai:header/oai:setSpec', $record)),
 				'metadataPrefix' => $prefix,
 				'metadata' => $this->metadataOf(xpath: $xpath, record: $record),
-			];
+			]);
 		}
 	}//end collectRecords()
 

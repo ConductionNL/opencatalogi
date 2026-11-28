@@ -64,10 +64,12 @@ class WordpressRestFetcherTest extends TestCase {
 	 * @return string
 	 */
 	private static function page(string $collection, int $page, ?string $since=null): string {
-		$query = ['per_page' => 100, 'page' => $page];
+		$query = ['per_page' => 100];
 		if ($since !== null) {
 			$query['modified_after'] = $since;
 		}
+
+		$query['page'] = $page;
 
 		return self::BASE.'/wp-json/wp/v2/'.$collection.'?'.http_build_query($query);
 
@@ -204,6 +206,8 @@ class WordpressRestFetcherTest extends TestCase {
 		$this->assertCount(expectedCount: 2, haystack: $batch->items);
 		$this->assertStringContainsString(needle: 'status 503', haystack: $batch->errors[array_key_last($batch->errors)]['message']);
 		$this->assertNotContains(needle: self::page(collection: 'pages', page: 1), haystack: $site->asked);
+		// No checkpoint: the next run reads again from where this one started.
+		$this->assertNull(actual: $batch->checkpoint);
 
 	}//end testAFailedPageMakesTheBatchIncomplete()
 }//end class

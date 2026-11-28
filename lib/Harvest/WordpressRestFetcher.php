@@ -33,7 +33,6 @@ namespace OCA\OpenCatalogi\Harvest;
 use DateTimeImmutable;
 use DateTimeZone;
 use OCA\OpenRegister\Db\Source;
-use OCA\OpenRegister\Service\Sync\HarvestBatch;
 use OCA\OpenRegister\Service\Sync\HarvestHttpClient;
 use RuntimeException;
 
@@ -67,28 +66,6 @@ class WordpressRestFetcher extends PagedBatchFetcher {
 	public const PER_PAGE = 100;
 
 	/**
-	 * The source type.
-	 *
-	 * @return string The type.
-	 *
-	 * @spec openspec/changes/harvest-protocol-plugins/tasks.md#task-1.6
-	 */
-	public function getType(): string {
-		return self::TYPE;
-	}//end getType()
-
-	/**
-	 * The name forms show for the type.
-	 *
-	 * @return string The display name.
-	 *
-	 * @spec openspec/changes/harvest-protocol-plugins/tasks.md#task-1.6
-	 */
-	public function getDisplayName(): string {
-		return self::DISPLAY_NAME;
-	}//end getDisplayName()
-
-	/**
 	 * What `sourceUrl` points at.
 	 *
 	 * @return string The description.
@@ -100,56 +77,41 @@ class WordpressRestFetcher extends PagedBatchFetcher {
 	/**
 	 * Read the site's posts and pages, keyed by link.
 	 *
-	 * @param Source            $source The feed.
-	 * @param string|null       $since  The checkpoint: only what changed after it is read.
-	 * @param HarvestHttpClient $http   The guarded client.
+	 * @param Source            $source    The feed.
+	 * @param string|null       $since     The checkpoint: only what changed after it is read.
+	 * @param HarvestHttpClient $http      The guarded client.
+	 * @param HarvestItems      $collected The items so far.
 	 *
-	 * @return HarvestBatch The items; complete only on a full read of every page.
+	 * @return bool Whether this was a full read.
+	 *
+	 * @throws RuntimeException When a page fails.
 	 *
 	 * @spec openspec/changes/harvest-protocol-plugins/tasks.md#task-1.6
 	 */
-	public function gatherItems(Source $source, ?string $since, HarvestHttpClient $http): HarvestBatch {
+	protected function readSource(Source $source, ?string $since, HarvestHttpClient $http, HarvestItems $collected): bool {
 		$startedAt = (new DateTimeImmutable('now', new DateTimeZone('UTC')))->format('Y-m-d\TH:i:s');
-		$since     = $this->checkpointOf(since: $since);
-		$items     = [];
-		$errors    = [];
-		try {
-			$base = $this->sourceUrl(source: $source) . '/wp-json/wp/v2/';
-			foreach (self::COLLECTIONS as $collection) {
-				$this->readCollection(http: $http, url: $base . $collection, since: $since, items: $items, errors: $errors);
+		$base      = $this->sourceUrl(source: $source) . '/wp-json/wp/v2/';
+		foreach (self::COLLECTIONS as $collection) {
+			$query = ['per_page' => self::PER_PAGE];
+			if ($since !== null) {
+				$query['modified_after'] = $since;
 			}
-		} catch (RuntimeException $e) {
-			return $this->stoppedBatch(items: $items, errors: $errors, e: $e);
+
+			$this->readCollection(http: $http, url: $base . $collection, query: $query, collected: $collected);
 		}
 
-		return new HarvestBatch(items: $items, complete: ($since === null), checkpoint: $startedAt, errors: $errors);
-	}//end gatherItems()
+		$collected->checkpoint = $startedAt;
 
-	/**
-	 * The checkpoint as WordPress reads `modified_after`, or null for a full read.
-	 *
-	 * @param string|null $since The stored checkpoint.
-	 *
-	 * @return string|null The checkpoint.
-	 *
-	 * @spec openspec/changes/harvest-protocol-plugins/tasks.md#task-1.6
-	 */
-	private function checkpointOf(?string $since): ?string {
-		if ($since === null || trim($since) === '') {
-			return null;
-		}
-
-		return trim($since);
-	}//end checkpointOf()
+		return ($since === null);
+	}//end readSource()
 
 	/**
 	 * Read every page of one collection.
 	 *
-	 * @param HarvestHttpClient                                    $http   The guarded client.
-	 * @param string                                               $url    The collection.
-	 * @param string|null                                          $since  The checkpoint.
-	 * @param array<string, array<string, mixed>>                  $items  The items so far.
-	 * @param list<array{externalId: string|null, message: string}> $errors The errors so far.
+	 * @param HarvestHttpClient    $http      The guarded client.
+	 * @param string               $url       The collection.
+	 * @param array<string, mixed> $query     The query of every page, without `page`.
+	 * @param HarvestItems         $collected The items so far.
 	 *
 	 * @return void
 	 *
@@ -157,47 +119,18 @@ class WordpressRestFetcher extends PagedBatchFetcher {
 	 *
 	 * @spec openspec/changes/harvest-protocol-plugins/tasks.md#task-1.6
 	 */
-	private function readCollection(HarvestHttpClient $http, string $url, ?string $since, array &$items, array &$errors): void {
+	private function readCollection(HarvestHttpClient $http, string $url, array $query, HarvestItems $collected): void {
 		for ($page = 1; $page <= self::MAX_PAGES; $page++) {
-			$query = ['per_page' => self::PER_PAGE, 'page' => $page];
-			if ($since !== null) {
-				$query['modified_after'] = $since;
-			}
-
-			[$posts, $response] = $this->readJsonPage(http: $http, url: $url . '?' . http_build_query($query));
+			[$posts, $response] = $this->readJsonPage(http: $http, url: $url . '?' . http_build_query(array_merge($query, ['page' => $page])));
 			foreach ($posts as $post) {
-				$this->collect(post: $post, items: $items, errors: $errors);
+				$collected->addKeyed(item: $post, key: 'link', missing: 'A post without a link was skipped.');
 			}
 
-			$totalPages = (int) $response->getHeaderLine('X-WP-TotalPages');
-			if ($posts === [] || $page >= $totalPages) {
+			if ($posts === [] || $page >= (int) $response->getHeaderLine('X-WP-TotalPages')) {
 				return;
 			}
 		}
 
 		throw new RuntimeException('The site still had pages after ' . self::MAX_PAGES . ' pages of ' . $url . '; the run stopped there.');
 	}//end readCollection()
-
-	/**
-	 * Add one post or page to the items, or to the errors when it has no link.
-	 *
-	 * @param mixed                                                $post   The post.
-	 * @param array<string, array<string, mixed>>                  $items  The items so far.
-	 * @param list<array{externalId: string|null, message: string}> $errors The errors so far.
-	 *
-	 * @return void
-	 */
-	private function collect(mixed $post, array &$items, array &$errors): void {
-		$link = null;
-		if (is_array($post) === true) {
-			$link = ($post['link'] ?? null);
-		}
-
-		if (is_string($link) === false || $link === '') {
-			$errors[] = ['externalId' => null, 'message' => 'A post without a link was skipped.'];
-			return;
-		}
-
-		$items[$link] = $post;
-	}//end collect()
 }//end class

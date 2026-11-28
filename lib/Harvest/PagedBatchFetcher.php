@@ -43,11 +43,24 @@ use Psr\Log\LoggerInterface;
 use RuntimeException;
 
 /**
- * Type, name, config schema and page reading shared by the paged fetchers.
+ * Type, name, config schema, the run and page reading shared by the paged fetchers.
+ *
+ * A subclass declares TYPE and DISPLAY_NAME, describes its `sourceUrl`, and
+ * reads its source into the collected items in readSource().
  *
  * @spec openspec/changes/harvest-protocol-plugins/specs/harvest-feed-intake/spec.md#requirement-opencatalogi-registers-one-fetcher-per-protocol-req-hpp-001
  */
 abstract class PagedBatchFetcher implements IBatchSourceFetcher {
+
+	/**
+	 * The source type the subclass serves.
+	 */
+	public const TYPE = '';
+
+	/**
+	 * The name forms list the subclass's type under.
+	 */
+	public const DISPLAY_NAME = '';
 
 	/**
 	 * The most pages one run reads, so a source that never stops paging ends.
@@ -65,29 +78,25 @@ abstract class PagedBatchFetcher implements IBatchSourceFetcher {
 	}//end __construct()
 
 	/**
-	 * The source type this fetcher serves.
-	 *
-	 * @return string The type.
-	 *
-	 * @spec openspec/changes/harvest-protocol-plugins/tasks.md#task-1.1
-	 */
-	abstract public function getType(): string;
-
-	/**
-	 * The name forms list the type under.
-	 *
-	 * @return string The display name.
-	 *
-	 * @spec openspec/changes/harvest-protocol-plugins/tasks.md#task-1.1
-	 */
-	abstract public function getDisplayName(): string;
-
-	/**
 	 * What `sourceUrl` points at, for the feed form.
 	 *
 	 * @return string The description.
 	 */
 	abstract protected function sourceUrlDescription(): string;
+
+	/**
+	 * Read the source into the collected items.
+	 *
+	 * @param Source             $source    The feed.
+	 * @param string|null        $since     The checkpoint, or null for a full read.
+	 * @param HarvestHttpClient  $http      The guarded client.
+	 * @param HarvestItems       $collected The items so far.
+	 *
+	 * @return bool Whether what was read is the whole source.
+	 *
+	 * @throws RuntimeException When a page fails; what was collected is kept, never complete.
+	 */
+	abstract protected function readSource(Source $source, ?string $since, HarvestHttpClient $http, HarvestItems $collected): bool;
 
 	/**
 	 * The config fields of this protocol beside `sourceUrl` and `targetCatalog`.
@@ -99,6 +108,28 @@ abstract class PagedBatchFetcher implements IBatchSourceFetcher {
 	}//end extraConfigProperties()
 
 	/**
+	 * The source type.
+	 *
+	 * @return string The type.
+	 *
+	 * @spec openspec/changes/harvest-protocol-plugins/tasks.md#task-1.1
+	 */
+	public function getType(): string {
+		return static::TYPE;
+	}//end getType()
+
+	/**
+	 * The name forms show for the type.
+	 *
+	 * @return string The display name.
+	 *
+	 * @spec openspec/changes/harvest-protocol-plugins/tasks.md#task-1.1
+	 */
+	public function getDisplayName(): string {
+		return static::DISPLAY_NAME;
+	}//end getDisplayName()
+
+	/**
 	 * Whether this fetcher serves the type.
 	 *
 	 * @param string $type The source type.
@@ -108,7 +139,7 @@ abstract class PagedBatchFetcher implements IBatchSourceFetcher {
 	 * @spec openspec/changes/harvest-protocol-plugins/tasks.md#task-1.1
 	 */
 	public function supports(string $type): bool {
-		return $type === $this->getType();
+		return $type === static::TYPE;
 	}//end supports()
 
 	/**
@@ -141,6 +172,40 @@ abstract class PagedBatchFetcher implements IBatchSourceFetcher {
 			'required' => ['sourceUrl', 'targetCatalog'],
 		];
 	}//end getConfigSchema()
+
+	/**
+	 * Read the feed's source and hand its items to OpenRegister.
+	 *
+	 * A page that fails stops the run: the items read so far are kept, the
+	 * batch is incomplete and hands back no checkpoint, so OpenRegister
+	 * tombstones nothing and the next run reads from the same point.
+	 *
+	 * @param Source            $source The feed.
+	 * @param string|null       $since  The checkpoint OpenRegister stored, if any.
+	 * @param HarvestHttpClient $http   The guarded client.
+	 *
+	 * @return HarvestBatch The items.
+	 *
+	 * @spec openspec/changes/harvest-protocol-plugins/tasks.md#task-1.1
+	 */
+	final public function gatherItems(Source $source, ?string $since, HarvestHttpClient $http): HarvestBatch {
+		$collected = new HarvestItems();
+		if ($since !== null && trim($since) === '') {
+			$since = null;
+		}
+
+		try {
+			$complete = $this->readSource(source: $source, since: $since, http: $http, collected: $collected);
+		} catch (RuntimeException $e) {
+			$this->logger->warning('[' . static::class . '] ' . $e->getMessage());
+			$collected->checkpoint = null;
+			$collected->skip(externalId: null, message: $e->getMessage());
+
+			return $collected->batch(complete: false);
+		}
+
+		return $collected->batch(complete: $complete);
+	}//end gatherItems()
 
 	/**
 	 * Never asked: a batch fetcher hands its items over whole.
@@ -262,22 +327,4 @@ abstract class PagedBatchFetcher implements IBatchSourceFetcher {
 
 		return [$decoded, $response];
 	}//end readJsonPage()
-
-	/**
-	 * The batch of a run that stopped on a failed page: what was read, never complete.
-	 *
-	 * @param array<string, array<string, mixed>>                  $items  The items read before the failure.
-	 * @param list<array{externalId: string|null, message: string}> $errors The item errors so far.
-	 * @param RuntimeException                                     $e      The failure.
-	 *
-	 * @return HarvestBatch The batch.
-	 *
-	 * @spec openspec/changes/harvest-protocol-plugins/tasks.md#task-1.1
-	 */
-	protected function stoppedBatch(array $items, array $errors, RuntimeException $e): HarvestBatch {
-		$this->logger->warning('[' . static::class . '] ' . $e->getMessage());
-		$errors[] = ['externalId' => null, 'message' => $e->getMessage()];
-
-		return new HarvestBatch(items: $items, complete: false, errors: $errors);
-	}//end stoppedBatch()
 }//end class
