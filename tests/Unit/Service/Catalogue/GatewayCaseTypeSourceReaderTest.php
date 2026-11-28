@@ -86,7 +86,7 @@ final class GatewayCaseTypeSourceReaderTest extends TestCase {
 			 * @return object
 			 */
 			public function findSource(string $uuid): object {
-				return (object) ['name' => $uuid];
+				return (object) ['name' => 'uuid:'.$uuid];
 			}
 
 			/**
@@ -176,14 +176,15 @@ final class GatewayCaseTypeSourceReaderTest extends TestCase {
 	 * @return void
 	 */
 	public function testAUuidSourceIsCalledAndAnErrorStatusIsRefused(): void {
-		$gateway = $this->gateway('{"identificatie":"A"}');
+		$gateway = $this->gateway(answer: '{"identificatie":"A"}');
 		$uuid    = '0b1e0000-0000-4000-8000-000000000001';
 
-		self::assertSame(['identificatie' => 'A'], $this->reader($gateway)->fetchDefinition(sourceId: $uuid, externalId: 'A'));
-		self::assertSame([[$uuid, 'zaaktypen/A', 'GET']], $gateway->calls);
+		$definition = $this->reader(gateway: $gateway)->fetchDefinition(sourceId: $uuid, externalId: 'A');
+		self::assertSame(expected: ['identificatie' => 'A'], actual: $definition);
+		self::assertSame(expected: [['uuid:'.$uuid, 'zaaktypen/A', 'GET']], actual: $gateway->calls);
 
 		$failing = $this->gateway(
-			new class() {
+			answer: new class() {
 				/**
 				 * A call log of a refused call.
 				 *
@@ -195,10 +196,10 @@ final class GatewayCaseTypeSourceReaderTest extends TestCase {
 			}
 		);
 		try {
-			$this->reader($failing)->listDefinitions(sourceId: 's');
-			self::fail('An error status was accepted.');
+			$this->reader(gateway: $failing)->listDefinitions(sourceId: 's');
+			self::fail(message: 'An error status was accepted.');
 		} catch (ExternalCatalogueUnreachableException $e) {
-			self::assertStringContainsString('answered with status 503', $e->getMessage());
+			self::assertStringContainsString(needle: 'answered with status 503', haystack: $e->getMessage());
 		}
 	}//end testAUuidSourceIsCalledAndAnErrorStatusIsRefused()
 

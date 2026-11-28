@@ -31,7 +31,6 @@ declare(strict_types=1);
 
 namespace OCA\OpenCatalogi\Service\Catalogue;
 
-use OCA\OpenCatalogi\Harvest\IntegriqSourceReader;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 
@@ -43,11 +42,31 @@ use Psr\Log\LoggerInterface;
 class GatewayCaseTypeSourceReader implements CaseTypeSourceReader {
 
 	/**
-	 * Reads the registered external catalogue through integriq.
+	 * The integriq services this reader will accept as its gateway, in order.
 	 *
-	 * @var IntegriqSourceReader
+	 * The app id moves per app, so both the old and the new class name are
+	 * tried. Pointing at one name nothing answers to would make the whole
+	 * import a silent no-op.
+	 *
+	 * @var array<int, string>
 	 */
-	private readonly IntegriqSourceReader $integriq;
+	private const GATEWAY_SERVICES = [
+		'OCA\Integriq\Service\CallService',
+		'OCA\OpenConnector\Service\CallService',
+	];
+
+	/**
+	 * The integriq stores that find a registered source, in the same order.
+	 *
+	 * The call service takes the source object, not its name, so the name
+	 * is resolved here first.
+	 *
+	 * @var array<int, string>
+	 */
+	private const SOURCE_STORES = [
+		'OCA\Integriq\Service\ConnectionStore',
+		'OCA\OpenConnector\Service\ConnectionStore',
+	];
 
 	/**
 	 * Constructor.
@@ -56,12 +75,35 @@ class GatewayCaseTypeSourceReader implements CaseTypeSourceReader {
 	 * @param LoggerInterface $logger Logger.
 	 */
 	public function __construct(
-		ContainerInterface $container,
+		private readonly ContainerInterface $container,
 		private readonly LoggerInterface $logger,
 	) {
-		$this->integriq = new IntegriqSourceReader(container: $container);
 
 	}//end __construct()
+
+	/**
+	 * Resolve integriq's call service, or say the source is unreachable.
+	 *
+	 * @return object The gateway call service.
+	 *
+	 * @throws ExternalCatalogueUnreachableException When no gateway is installed.
+	 */
+	private function gateway(): object {
+		foreach (self::GATEWAY_SERVICES as $service) {
+			try {
+				return $this->container->get($service);
+			} catch (\Throwable $e) {
+				continue;
+			}
+		}
+
+		$this->logger->warning('[GatewayCaseTypeSourceReader] No gateway is installed, so no external catalogue can be asked.');
+
+		throw new ExternalCatalogueUnreachableException(
+			message: 'The external case type catalogue cannot be asked: the gateway is not installed.'
+		);
+
+	}//end gateway()
 
 	/**
 	 * Read one definition from the source.
@@ -128,16 +170,10 @@ class GatewayCaseTypeSourceReader implements CaseTypeSourceReader {
 	 * @spec openspec/changes/harvest-feed-intake/tasks.md#task-1.3
 	 */
 	private function call(string $sourceId, string $endpoint): array {
-		if ($this->integriq->isAvailable() === false) {
-			$this->logger->warning('[GatewayCaseTypeSourceReader] No gateway is installed, so no external catalogue can be asked.');
-
-			throw new ExternalCatalogueUnreachableException(
-				message: 'The external case type catalogue cannot be asked: the gateway is not installed.'
-			);
-		}
+		$gateway = $this->gateway();
 
 		try {
-			$response = $this->integriq->read(slug: $sourceId, endpoint: $endpoint);
+			$response = $gateway->call(source: $this->sourceObject(sourceId: $sourceId), endpoint: $endpoint, method: 'GET');
 		} catch (\Throwable $e) {
 			$this->logger->warning('[GatewayCaseTypeSourceReader] The gateway call failed: ' . $e->getMessage());
 			throw new ExternalCatalogueUnreachableException(
@@ -147,8 +183,77 @@ class GatewayCaseTypeSourceReader implements CaseTypeSourceReader {
 			);
 		}
 
-		return $this->decode(response: $response);
+		return $this->decode(response: $this->answerOf(response: $response));
 	}//end call()
+
+	/**
+	 * The registered source object a source id names: a uuid, or a slug.
+	 *
+	 * @param string $sourceId The registered external catalogue.
+	 *
+	 * @return object The source object integriq's call service takes.
+	 *
+	 * @throws \RuntimeException When no store is installed or it has no such source.
+	 *
+	 * @spec openspec/changes/harvest-feed-intake/tasks.md#task-1.3
+	 */
+	private function sourceObject(string $sourceId): object {
+		$store = null;
+		foreach (self::SOURCE_STORES as $service) {
+			try {
+				$store = $this->container->get($service);
+				break;
+			} catch (\Throwable) {
+				continue;
+			}
+		}
+
+		if ($store === null) {
+			throw new \RuntimeException('the gateway has no source store to find "' . $sourceId . '" in');
+		}
+
+		$source = $store->findSourceBySlug(slug: $sourceId);
+		if (preg_match('/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i', $sourceId) === 1) {
+			$source = $store->findSource(uuid: $sourceId);
+		}
+
+		if (is_object($source) === false) {
+			throw new \RuntimeException('the gateway has no source "' . $sourceId . '"');
+		}
+
+		return $source;
+	}//end sourceObject()
+
+	/**
+	 * What the gateway's call answered: the response body of integriq's call log, or an older gateway's response.
+	 *
+	 * @param mixed $response What the call returned.
+	 *
+	 * @return mixed The answer to decode.
+	 *
+	 * @throws ExternalCatalogueUnreachableException When the source answered an error status.
+	 *
+	 * @spec openspec/changes/harvest-feed-intake/tasks.md#task-1.3
+	 */
+	private function answerOf(mixed $response): mixed {
+		if (is_object($response) === true && method_exists($response, 'getObject') === true) {
+			$log    = $response->getObject();
+			$status = (int) ($log['statusCode'] ?? ($log['response']['statusCode'] ?? 0));
+			if ($status >= 400) {
+				throw new ExternalCatalogueUnreachableException(
+					message: 'The external case type catalogue could not be reached: it answered with status ' . $status . '.'
+				);
+			}
+
+			return ($log['response']['body'] ?? null);
+		}
+
+		if (is_object($response) === true && method_exists($response, 'getResponse') === true) {
+			return $response->getResponse();
+		}
+
+		return $response;
+	}//end answerOf()
 
 	/**
 	 * Read what the gateway handed back, in whichever of its shapes it came.
