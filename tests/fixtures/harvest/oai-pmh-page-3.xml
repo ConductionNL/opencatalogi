@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<OAI-PMH xmlns="http://www.openarchives.org/OAI/2.0/">
+  <responseDate>2026-11-28T03:15:00Z</responseDate>
+  <request verb="ListRecords">https://repo.example.nl/oai</request>
+  <ListRecords><record><header><identifier>oai:repo.example.nl:5</identifier><datestamp>2026-11-05</datestamp></header><metadata><oai_dc:dc xmlns:oai_dc="http://www.openarchives.org/OAI/2.0/oai_dc/" xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:title>Besluit over de haven</dc:title></oai_dc:dc></metadata></record><resumptionToken completeListSize="5" cursor="4"/></ListRecords>
+</OAI-PMH>

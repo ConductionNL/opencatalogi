@@ -29,7 +29,7 @@ use OCP\EventDispatcher\Event;
 use OCP\EventDispatcher\IEventListener;
 
 /**
- * Registers the `opencatalogi.dcat-jsonld` fetcher when OpenRegister asks.
+ * Registers this app's fetchers (DCAT JSON-LD, CKAN, OAI-PMH, WordPress) when OpenRegister asks.
  *
  * @template-implements IEventListener<Event>
  *
@@ -40,10 +40,16 @@ class RegisterSourceFetchersListener implements IEventListener {
 	/**
 	 * Constructor.
 	 *
-	 * @param DcatJsonLdFetcher $fetcher The DCAT catalogue fetcher.
+	 * @param DcatJsonLdFetcher    $fetcher   The DCAT catalogue fetcher.
+	 * @param CkanApiFetcher       $ckan      The CKAN portal fetcher.
+	 * @param OaiPmhFetcher        $oaiPmh    The OAI-PMH repository fetcher.
+	 * @param WordpressRestFetcher $wordpress The WordPress site fetcher.
 	 */
 	public function __construct(
 		private readonly DcatJsonLdFetcher $fetcher,
+		private readonly CkanApiFetcher $ckan,
+		private readonly OaiPmhFetcher $oaiPmh,
+		private readonly WordpressRestFetcher $wordpress,
 	) {
 	}//end __construct()
 
@@ -55,12 +61,15 @@ class RegisterSourceFetchersListener implements IEventListener {
 	 * @return void
 	 *
 	 * @spec openspec/changes/harvest-feed-intake/tasks.md#task-1.2
+	 * @spec openspec/changes/harvest-protocol-plugins/tasks.md#task-1.1
 	 */
 	public function handle(Event $event): void {
 		if (($event instanceof RegisterSourceFetchersEvent) === false) {
 			return;
 		}
 
-		$event->registerFetcher(fetcher: $this->fetcher, appId: 'opencatalogi');
+		foreach ([$this->fetcher, $this->ckan, $this->oaiPmh, $this->wordpress] as $fetcher) {
+			$event->registerFetcher(fetcher: $fetcher, appId: 'opencatalogi');
+		}
 	}//end handle()
 }//end class
