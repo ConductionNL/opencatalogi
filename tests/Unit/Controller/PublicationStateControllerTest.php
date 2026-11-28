@@ -132,7 +132,11 @@ class PublicationStateControllerTest extends TestCase {
 	/** A TransitionEngine double recording each transition. */
 	private object $engine;
 
-	/** The publish button's transition, the one the agent path runs too. */
+	/**
+	 * The publish button's transition, the one the agent path runs too.
+	 *
+	 * @var PublishTransition
+	 */
 	private PublishTransition $publishTransition;
 
 	/** @var list<string> The caller's groups, as the group manager answers them. */
@@ -1686,7 +1690,11 @@ class PublicationStateControllerTest extends TestCase {
 			$tool = $agent->publishApproved(ids: ['p1']);
 
 			$this->assertSame(expected: $error, actual: $screen, message: $user . ': the publish button');
-			$this->assertSame(expected: [['id' => 'p1', 'code' => str_replace('-', '_', $error)]], actual: $tool['refused'], message: $user . ': the agent');
+			$this->assertSame(
+				expected: [['id' => 'p1', 'code' => str_replace('-', '_', $error)]],
+				actual: $tool['refused'],
+				message: $user . ': the agent'
+			);
 			$this->assertSame(expected: [], actual: $this->transitions, message: $user . ': nothing is written');
 			$this->assertSame(expected: [], actual: $this->saves, message: $user . ': nothing is saved');
 		}
@@ -1700,7 +1708,11 @@ class PublicationStateControllerTest extends TestCase {
 		[$screenWrite, $toolWrite] = $this->transitions;
 		$this->assertSame(expected: ['p1', 'publish'], actual: [$toolWrite[0], $toolWrite[1]]);
 		$this->assertSame(expected: [$screenWrite[0], $screenWrite[1]], actual: [$toolWrite[0], $toolWrite[1]]);
-		$this->assertSame(expected: ['publicationDate', 'depublicationDate'], actual: array_keys($toolWrite[2]), message: 'the write is the publication date, and the withdrawal date cleared');
+		$this->assertSame(
+			expected: ['publicationDate', 'depublicationDate'],
+			actual: array_keys($toolWrite[2]),
+			message: 'the write is the publication date, and the withdrawal date cleared'
+		);
 		$this->assertNull(actual: $toolWrite[2]['depublicationDate']);
 		$this->assertSame(expected: [], actual: $this->saves, message: 'neither path saves the publication itself');
 	}//end testTheAgentAndThePublishButtonRefuseTheSameUserAlike()
