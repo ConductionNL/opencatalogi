@@ -131,14 +131,11 @@
 </template>
 
 <script>
-import axios from '@nextcloud/axios'
-import { generateUrl } from '@nextcloud/router'
 import { NcButton, NcLoadingIcon, NcNoteCard } from '@nextcloud/vue'
 import HarvestRunErrorsDialog from '../../dialogs/HarvestRunErrorsDialog.vue'
+import { fetchFeedStatus, fetchFlowRuns, fetchSyncRecords, setFeedEnabled, sourcesUrl, startSync } from '../../services/harvestFeedApi.js'
 import { errorTrend, recordCounts, runRow, TREND_RUNS } from '../../services/harvestFeedDetail.js'
 import { feedLastRunLabel, runRefusal } from '../../services/harvestFeedLabels.js'
-
-const FEEDS = '/apps/opencatalogi/api/harvest/feeds'
 
 /**
  * The page of one harvest feed: its header actions, last and next run, its
@@ -180,7 +177,7 @@ export default {
 
 		/** @spec openspec/changes/harvest-observability/tasks.md#task-2.2 */
 		sourcesUrl() {
-			return generateUrl('/apps/openregister/sources')
+			return sourcesUrl()
 		},
 
 		/** @spec openspec/changes/harvest-observability/tasks.md#task-2.2 */
@@ -251,8 +248,7 @@ export default {
 		async load() {
 			this.loading = true
 			try {
-				const { data } = await axios.get(generateUrl(FEEDS + '/{id}/status', { id: this.sourceId }))
-				this.status = data
+				this.status = await fetchFeedStatus(this.sourceId)
 				this.error = ''
 			} catch (e) {
 				this.error = e?.response?.data?.error ?? this.t('opencatalogi', 'The harvest feed could not be loaded.')
@@ -272,8 +268,7 @@ export default {
 		 */
 		async loadRecords() {
 			try {
-				const { data } = await axios.get(generateUrl('/apps/openregister/api/sources/{id}/sync-records', { id: this.sourceId }))
-				this.records = recordCounts(data?.results)
+				this.records = recordCounts(await fetchSyncRecords(this.sourceId))
 			} catch {
 				this.records = recordCounts([])
 			}
@@ -293,10 +288,7 @@ export default {
 				return
 			}
 			try {
-				const { data } = await axios.get(generateUrl('/apps/openregister/api/flow-runs'), {
-					params: { flowId, limit: TREND_RUNS, offset: this.offset },
-				})
-				const runs = Array.isArray(data?.results) ? data.results : []
+				const runs = await fetchFlowRuns(flowId, TREND_RUNS, this.offset)
 				this.rows = runs.map(runRow)
 				this.hasMore = runs.length === TREND_RUNS
 			} catch {
@@ -338,7 +330,7 @@ export default {
 			this.busy = true
 			this.refusal = ''
 			try {
-				await axios.post(generateUrl('/apps/openregister/api/sources/{id}/sync', { id: this.sourceId }))
+				await startSync(this.sourceId)
 			} catch (e) {
 				this.refusal = runRefusal(e?.response?.data)
 			} finally {
@@ -358,7 +350,7 @@ export default {
 			this.busy = true
 			this.refusal = ''
 			try {
-				await axios.put(generateUrl(FEEDS + '/{id}', { id: this.sourceId }), { syncEnabled: this.feed.syncEnabled === false })
+				await setFeedEnabled(this.sourceId, this.feed.syncEnabled === false)
 			} catch (e) {
 				this.refusal = e?.response?.data?.error ?? this.t('opencatalogi', 'That did not work. Try again.')
 			} finally {
