@@ -2523,7 +2523,13 @@
         "This changes the public text of a publication that is already published.": "This changes the public text of a publication that is already published.",
         "Use the harvested version": "Use the harvested version",
         "When a harvested dataset collides with a publication here": "When a harvested dataset collides with a publication here",
-        "Separate several with commas.": "Separate several with commas."
+        "Separate several with commas.": "Separate several with commas.",
+        "Portal": "Portal",
+        "Topic": "Topic",
+        "Form route": "Form route",
+        "The portal whose request catalogue lists this publication, by its slug. Empty: no portal catalogue lists it.": "The portal whose request catalogue lists this publication, by its slug. Empty: no portal catalogue lists it.",
+        "The heading the portal's request catalogue lists this publication under.": "The heading the portal's request catalogue lists this publication under.",
+        "The in-portal route of the form that starts the request, as the portal's form binding names it (for example aanvragen/verhuizing). The portal leaves the entry out while that form is hidden.": "The in-portal route of the form that starts the request, as the portal's form binding names it (for example aanvragen/verhuizing). The portal leaves the entry out while that form is hidden."
     },
     "plurals": {}
 }
