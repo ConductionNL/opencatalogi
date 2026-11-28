@@ -529,4 +529,112 @@ class BatchPublicationWriterTest extends TestCase {
 		$this->assertArrayNotHasKey(key: 'redaction', array: $listings[1]);
 		$this->assertStringNotContainsString(needle: 'Jan Jansen', haystack: (string)json_encode($listings));
 	}//end testAPartlyPublicListingCarriesItsRedactedValues()
+
+	/**
+	 * Task 3.2: the official title is written before the final verification of
+	 * a redacted copy. The verifier sees the bytes that carry the title, its
+	 * clean verdict is kept on the copy, and those exact bytes are published
+	 * after it, so nothing changes the file between the last verdict and the
+	 * release.
+	 *
+	 * @spec openspec/changes/woo-redaction-scans-and-text-layer/specs/woo-transparency/spec.md#requirement-a-redacted-file-keeps-a-searchable-text-layer-or-it-is-not-released-req-wrt-003
+	 * @spec openspec/changes/woo-redaction-scans-and-text-layer/tasks.md#task-3.2
+	 *
+	 * @return void
+	 */
+	public function testTheTitleIsWrittenBeforeTheFinalVerdict(): void {
+		$files = $this->files;
+		$engine = new class($files) {
+
+			/**
+			 * The bytes each verify() call received.
+			 *
+			 * @var array<int, string>
+			 */
+			public array $verified = [];
+
+			/**
+			 * The verdicts kept, by file id.
+			 *
+			 * @var array<int, array<string, mixed>>
+			 */
+			public array $kept = [];
+
+			/**
+			 * @param TitleFakeFileService $files The file double whose log the calls join.
+			 */
+			public function __construct(
+				private TitleFakeFileService $files,
+			) {
+			}//end __construct()
+
+			/**
+			 * Mirrors OpenRegister RedactionIrreversibilityVerifier::verify().
+			 *
+			 * @param string $bytes          The bytes.
+			 * @param array  $redactedValues The values.
+			 * @param string $outputMode     The mode.
+			 *
+			 * @return array<string, mixed>
+			 */
+			public function verify(string $bytes, array $redactedValues, string $outputMode): array {
+				$this->verified[] = $bytes;
+				$this->files->log[] = 'verify';
+				return ['verdict' => 'clean', 'mayBePublished' => true, 'outputMode' => $outputMode];
+			}//end verify()
+
+			/**
+			 * Mirrors OpenRegister RedactionVerdictStore::record().
+			 *
+			 * @param int                  $fileId       The copy.
+			 * @param array<string, mixed> $verification The verdict.
+			 *
+			 * @return bool
+			 */
+			public function record(int $fileId, array $verification): bool {
+				$this->kept[$fileId] = $verification;
+				$this->files->log[] = 'keepVerdict ' . $fileId;
+				return true;
+			}//end record()
+		};
+		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container->method('get')->willReturn($engine);
+		$titles = new EmbeddedTitleWriter(
+			new PdfTitleUpdate(),
+			new OfficeTitleUpdate(),
+			$this->createMock(originalClassName: LoggerInterface::class),
+			$container
+		);
+
+		[$batch, $listings] = self::batch(documents: ['Woo/besluit.pdf']);
+		$listings[0]['redaction'] = new RedactedValues(redactionLog: [['value' => 'Jan Jansen']], verification: ['outputMode' => 'pdf']);
+		$result = $this->writer(titles: $titles)->publishDocuments(
+			batch: $batch,
+			listings: $listings,
+			now: '2026-11-15T10:00:00+00:00',
+			keepProgress: static fn (): null => null
+		);
+
+		$this->assertSame(
+			expected: ['addFile besluit.pdf', 'verify', 'putContent besluit.pdf', 'keepVerdict 200', 'publishFile 200'],
+			actual: $this->files->log,
+			message: 'the title is verified, written and its verdict kept before the copy is published'
+		);
+		$this->assertCount(expectedCount: 1, haystack: $engine->verified, message: 'one final verification, on the bytes with the title');
+		$this->assertStringContainsString(
+			needle: '<rdf:li xml:lang="x-default">Besluit parkeerregulering binnenstad 2027</rdf:li>',
+			haystack: $engine->verified[0],
+			message: 'the verifier read the bytes that carry the title'
+		);
+		$this->assertSame(
+			expected: $engine->verified[0],
+			actual: $this->files->copies[200],
+			message: 'the published copy is exactly the verified bytes'
+		);
+		$this->assertSame(expected: 'clean', actual: $engine->kept[200]['verdict']);
+		$this->assertSame(
+			expected: ['written', hash('sha256', $engine->verified[0])],
+			actual: [$result['embeddedTitles']['besluit.pdf']['status'], $result['embeddedTitles']['besluit.pdf']['hashAfter']]
+		);
+	}//end testTheTitleIsWrittenBeforeTheFinalVerdict()
 }//end class
