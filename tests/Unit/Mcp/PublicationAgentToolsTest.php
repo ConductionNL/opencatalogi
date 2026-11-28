@@ -292,20 +292,24 @@ class PublicationAgentToolsTest extends TestCase {
 	}//end testThePublishToolChecksItsIds()
 
 	/**
-	 * A caller who may not publish, an unconfigured register, or no publishing service is an error envelope.
+	 * An unconfigured register, or no publishing service, is an error envelope; a non-publisher is refused per item.
 	 *
 	 * @return void
 	 *
 	 * @spec openspec/changes/hermiq-ai-tooling/specs/mcp-tool-surface/spec.md#requirement-every-write-runs-the-existing-rbacd-path-as-the-granting-user-req-008
 	 */
 	public function testThePublishToolAnswersAWholeRefusal(): void {
-		foreach (['not_a_publisher', 'not_configured'] as $code) {
-			$publishing = $this->createMock(originalClassName: AgentPublishingInterface::class);
-			$publishing->method('publishApproved')->willReturn(['error' => $code]);
-			$answer = $this->tools(publishing: $publishing)->publishPublication(ids: ['a']);
-			$this->assertSame(expected: $code, actual: $answer['error']['code']);
-			$this->assertNotSame(expected: '', actual: $answer['error']['message']);
-		}
+		$publishing = $this->createMock(originalClassName: AgentPublishingInterface::class);
+		$publishing->method('publishApproved')->willReturn(['error' => 'not_configured']);
+		$answer = $this->tools(publishing: $publishing)->publishPublication(ids: ['a']);
+		$this->assertSame(expected: 'not_configured', actual: $answer['error']['code']);
+		$this->assertNotSame(expected: '', actual: $answer['error']['message']);
+
+		$refused = $this->createMock(originalClassName: AgentPublishingInterface::class);
+		$refused->method('publishApproved')->willReturn(['published' => [], 'refused' => [['id' => 'a', 'code' => 'not_a_publisher']]]);
+		$answer = $this->tools(publishing: $refused)->publishPublication(ids: ['a']);
+		$this->assertFalse(condition: $answer['success']);
+		$this->assertSame(expected: [['id' => 'a', 'code' => 'not_a_publisher']], actual: $answer['refused']);
 
 		$this->assertSame(expected: 'not_configured', actual: $this->tools()->publishPublication(ids: ['a'])['error']['code']);
 
