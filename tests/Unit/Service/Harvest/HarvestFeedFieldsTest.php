@@ -1,7 +1,7 @@
 <?php
 
 /**
- * Tests for a harvest feed's conflict policy and overrides.
+ * Tests for the fields a harvest feed save writes: type, conflict policy and overrides.
  *
  * @category Test
  * @package  OCA\OpenCatalogi\Tests\Unit\Service\Harvest
@@ -24,14 +24,14 @@ declare(strict_types=1);
 
 namespace OCA\OpenCatalogi\Tests\Unit\Service\Harvest;
 
-use OCA\OpenCatalogi\Service\Harvest\HarvestFeedConflicts;
+use OCA\OpenCatalogi\Service\Harvest\HarvestFeedFields;
 use OCA\OpenCatalogi\Service\Harvest\HarvestFeedRefused;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Policy and overrides become source fields; a stored feed reads back into the form's choices.
  */
-class HarvestFeedConflictsTest extends TestCase {
+class HarvestFeedFieldsTest extends TestCase {
 
 	/**
 	 * A table someone set in OpenRegister: more inputs than conflictReason.
@@ -51,9 +51,9 @@ class HarvestFeedConflictsTest extends TestCase {
 	 * @return void
 	 */
 	public function testAForeignTableIsKeptAndReadsAsForeign(): void {
-		$conflicts = new HarvestFeedConflicts();
+		$conflicts = new HarvestFeedFields();
 
-		$fields = $conflicts->fields(data: ['conflictOverrides' => ['local-edited' => 'overlay']], storedRules: self::FOREIGN, alwaysStrategy: false);
+		$fields = $conflicts->conflictFields(data: ['conflictOverrides' => ['local-edited' => 'overlay']], storedRules: self::FOREIGN, alwaysStrategy: false);
 		$this->assertSame(expected: ['conflictRules' => self::FOREIGN], actual: $fields);
 
 		$feed = $conflicts->describe(feed: ['conflictStrategy' => 'newest-wins', 'conflictRules' => self::FOREIGN]);
@@ -68,10 +68,11 @@ class HarvestFeedConflictsTest extends TestCase {
 	 * @return void
 	 */
 	public function testACompiledTableReadsBack(): void {
-		$conflicts = new HarvestFeedConflicts();
+		$conflicts = new HarvestFeedFields();
 		$overrides = ['local-edited' => 'default', 'pre-existing-claim' => 'shadow-local'];
 
-		$fields = $conflicts->fields(data: ['conflictPolicy' => 'reject-on-conflict', 'conflictOverrides' => $overrides], storedRules: null, alwaysStrategy: true);
+		$data      = ['conflictPolicy' => 'reject-on-conflict', 'conflictOverrides' => $overrides];
+		$fields    = $conflicts->conflictFields(data: $data, storedRules: null, alwaysStrategy: true);
 		$feed   = $conflicts->describe(feed: $fields);
 
 		$this->assertSame(expected: 'reject', actual: $fields['conflictStrategy']);
@@ -87,7 +88,7 @@ class HarvestFeedConflictsTest extends TestCase {
 	 * @return void
 	 */
 	public function testMalformedChoicesAreRefused(): void {
-		$conflicts = new HarvestFeedConflicts();
+		$conflicts = new HarvestFeedFields();
 		$cases     = [
 			'conflictPolicy' => ['conflictPolicy' => ['overlay']],
 			'conflictOverrides' => ['conflictOverrides' => 'overlay'],
@@ -95,7 +96,7 @@ class HarvestFeedConflictsTest extends TestCase {
 
 		foreach ($cases as $field => $data) {
 			try {
-				$conflicts->fields(data: $data, storedRules: null, alwaysStrategy: false);
+				$conflicts->conflictFields(data: $data, storedRules: null, alwaysStrategy: false);
 				$this->fail(message: 'Expected a refusal on '.$field);
 			} catch (HarvestFeedRefused $e) {
 				$this->assertSame(expected: $field, actual: $e->field);

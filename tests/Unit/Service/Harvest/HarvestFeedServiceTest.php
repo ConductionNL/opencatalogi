@@ -25,6 +25,7 @@ declare(strict_types=1);
 namespace OCA\OpenCatalogi\Tests\Unit\Service\Harvest;
 
 use OCA\OpenCatalogi\Service\Harvest\HarvestFeedCatalogues;
+use OCA\OpenCatalogi\Service\Harvest\HarvestFeedFields;
 use OCA\OpenCatalogi\Service\Harvest\HarvestFeedRefused;
 use OCA\OpenCatalogi\Service\Harvest\HarvestFeedService;
 use OCA\OpenCatalogi\Service\OpenRegisterLookup;
@@ -1019,7 +1020,7 @@ class HarvestFeedServiceTest extends TestCase {
 	 * @spec openspec/changes/harvest-protocol-plugins/tasks.md#task-2.1
 	 */
 	public function testEveryTypeGetsTheDraftOnlySettings(): void {
-		$types = HarvestFeedService::types();
+		$types = HarvestFeedFields::types();
 		$this->assertContains(needle: 'opencatalogi.dcat-jsonld', haystack: $types);
 		$this->assertContains(needle: 'opencatalogi.wordpress-rest', haystack: $types);
 		$this->assertContains(needle: 'opencatalogi.website-sitemap', haystack: $types);
@@ -1092,12 +1093,14 @@ class HarvestFeedServiceTest extends TestCase {
 		$this->assertSame(expected: 'manual', actual: $plain['conflictStrategy']);
 		$this->assertArrayNotHasKey(key: 'conflictRules', array: $plain);
 
-		$chosen = $this->service()->create(
-			data: self::feed(extra: ['conflictPolicy' => 'overlay', 'conflictOverrides' => ['local-edited' => 'reject-on-conflict', 'pre-existing-claim' => 'default']])
-		);
+		$overrides = ['local-edited' => 'reject-on-conflict', 'pre-existing-claim' => 'default'];
+		$chosen    = $this->service()->create(data: self::feed(extra: ['conflictPolicy' => 'overlay', 'conflictOverrides' => $overrides]));
 		$this->assertSame(expected: 'source-wins', actual: $chosen['conflictStrategy']);
 		$this->assertSame(expected: 'FIRST', actual: $chosen['conflictRules']['hitPolicy']);
-		$this->assertSame(expected: [['id' => 'local-edited', 'inputEntries' => ['"local-edited"'], 'outputEntries' => ['reject']]], actual: $chosen['conflictRules']['rules']);
+		$this->assertSame(
+			expected: [['id' => 'local-edited', 'inputEntries' => ['"local-edited"'], 'outputEntries' => ['reject']]],
+			actual: $chosen['conflictRules']['rules']
+		);
 		$this->assertSame(expected: 'overlay', actual: $chosen['conflictPolicy']);
 		$this->assertSame(expected: 'reject-on-conflict', actual: $chosen['conflictOverrides']['local-edited']);
 
@@ -1145,7 +1148,8 @@ class HarvestFeedServiceTest extends TestCase {
 			$this->assertSame(expected: $field, actual: $refusal->field);
 		}
 
-		$badChoice = $this->refusalOf(call: fn () => $this->service()->create(data: self::feed(extra: ['conflictOverrides' => ['local-edited' => 'merge']])));
+		$merge     = self::feed(extra: ['conflictOverrides' => ['local-edited' => 'merge']]);
+		$badChoice = $this->refusalOf(call: fn () => $this->service()->create(data: $merge));
 		$this->assertSame(expected: 'conflictOverrides', actual: $badChoice->field);
 		$this->assertSame(expected: [], actual: $this->sources->writes);
 

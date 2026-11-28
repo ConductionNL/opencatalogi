@@ -1,9 +1,10 @@
 <?php
 
 /**
- * What a harvest feed does with a collision: the policy and its per-reason overrides.
+ * The fields a save writes for a feed's type and for what it does with a collision.
  *
- * The feed form sends a policy choice (`conflictPolicy`, one of the four of
+ * A feed runs one of the types this app registers as a fetcher; a new feed
+ * without one runs the DCAT catalogue fetcher. For collisions, the feed form sends a policy choice (`conflictPolicy`, one of the four of
  * ConflictPolicy) and, per collision reason, an override or "same as the
  * default" (`conflictOverrides`). This class turns them into the source fields
  * OpenRegister evaluates, `conflictStrategy` and the `conflictRules` decision
@@ -33,13 +34,55 @@ declare(strict_types=1);
 namespace OCA\OpenCatalogi\Service\Harvest;
 
 use InvalidArgumentException;
+use OCA\OpenCatalogi\Harvest\RegisterSourceFetchersListener;
 
 /**
- * Policy and overrides to source fields, and back.
+ * Type, policy and overrides to source fields, and back.
  *
  * @spec openspec/changes/harvest-conflict-policies/tasks.md#task-1.1
+ * @spec openspec/changes/harvest-protocol-plugins/tasks.md#task-2.1
  */
-final class HarvestFeedConflicts {
+final class HarvestFeedFields {
+
+	/**
+	 * The fetcher types a feed may run: one per fetcher this app registers.
+	 *
+	 * @return array<int, string> The types.
+	 *
+	 * @spec openspec/changes/harvest-protocol-plugins/tasks.md#task-2.1
+	 */
+	public static function types(): array {
+		return array_map(static fn (string $fetcher): string => $fetcher::TYPE, RegisterSourceFetchersListener::FETCHERS);
+	}//end types()
+
+	/**
+	 * The type field a save writes: the request's type, or on a new feed the default.
+	 *
+	 * @param array<string, mixed> $data    The request.
+	 * @param string|null          $default The type of a new feed that names none, or null on a change.
+	 *
+	 * @return array<string, string> `type`, or nothing on a change that names none.
+	 *
+	 * @throws HarvestFeedRefused When the type is not one of this app's.
+	 *
+	 * @spec openspec/changes/harvest-protocol-plugins/tasks.md#task-2.1
+	 */
+	public function typeFields(array $data, ?string $default): array {
+		if (array_key_exists('type', $data) === false) {
+			if ($default === null) {
+				return [];
+			}
+
+			return ['type' => $default];
+		}
+
+		$type = $data['type'];
+		if (is_string($type) === false || in_array($type, self::types(), true) === false) {
+			throw new HarvestFeedRefused(status: 422, field: 'type', message: 'A harvest feed runs one of these types: ' . implode(', ', self::types()) . '.');
+		}
+
+		return ['type' => $type];
+	}//end typeFields()
 
 	/**
 	 * The source fields a save writes for the request's policy and overrides.
@@ -60,7 +103,7 @@ final class HarvestFeedConflicts {
 	 * @spec openspec/changes/harvest-conflict-policies/tasks.md#task-1.1
 	 * @spec openspec/changes/harvest-conflict-policies/tasks.md#task-1.2
 	 */
-	public function fields(array $data, mixed $storedRules, bool $alwaysStrategy): array {
+	public function conflictFields(array $data, mixed $storedRules, bool $alwaysStrategy): array {
 		$fields = [];
 		if ($alwaysStrategy === true || array_key_exists('conflictPolicy', $data) === true) {
 			$fields['conflictStrategy'] = $this->strategy(choice: ($data['conflictPolicy'] ?? null));
@@ -71,7 +114,7 @@ final class HarvestFeedConflicts {
 		}
 
 		return $fields;
-	}//end fields()
+	}//end conflictFields()
 
 	/**
 	 * A stored feed with the choices the form shows for it.
@@ -80,13 +123,19 @@ final class HarvestFeedConflicts {
 	 *
 	 * @return array<string, mixed> The feed, with `conflictPolicy`, `conflictOverrides` and `conflictRulesForeign`.
 	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) ConflictPolicy and ConflictRulesCompiler are pure static mappings.
+	 *
 	 * @spec openspec/changes/harvest-conflict-policies/tasks.md#task-1.2
 	 */
 	public function describe(array $feed): array {
 		$strategy = $feed['conflictStrategy'] ?? null;
 		$table    = ConflictRulesCompiler::read(table: ($feed['conflictRules'] ?? null));
 
-		$feed['conflictPolicy']       = ConflictPolicy::choiceFor(strategy: is_string($strategy) === true ? $strategy : null);
+		if (is_string($strategy) === false) {
+			$strategy = null;
+		}
+
+		$feed['conflictPolicy']       = ConflictPolicy::choiceFor(strategy: $strategy);
 		$feed['conflictOverrides']    = $table['overrides'];
 		$feed['conflictRulesForeign'] = $table['foreign'];
 
@@ -101,6 +150,8 @@ final class HarvestFeedConflicts {
 	 * @return string The strategy.
 	 *
 	 * @throws HarvestFeedRefused When it is not one of the four choices.
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) ConflictPolicy::strategyFor() is a pure static mapping.
 	 */
 	private function strategy(mixed $choice): string {
 		if ($choice !== null && is_string($choice) === false) {
@@ -123,6 +174,8 @@ final class HarvestFeedConflicts {
 	 * @return array<string, mixed>|null The table.
 	 *
 	 * @throws HarvestFeedRefused When the overrides are not a map of reasons to choices.
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) ConflictRulesCompiler::compile() is a pure static mapping.
 	 */
 	private function rules(mixed $overrides, mixed $storedRules): ?array {
 		if (is_array($overrides) === false) {
