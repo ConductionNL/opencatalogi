@@ -27,6 +27,7 @@ namespace OCA\OpenCatalogi\Tests\Unit\Harvest;
 use GuzzleHttp\Psr7\Response;
 use OCA\OpenCatalogi\Harvest\DcatDatasetReader;
 use OCA\OpenCatalogi\Harvest\DcatJsonLdFetcher;
+use OCA\OpenCatalogi\Harvest\HarvestRead;
 use OCA\OpenRegister\Db\Source;
 use OCA\OpenRegister\Service\Sync\HarvestHttpClient;
 use OCA\OpenRegister\Service\Sync\SourceFetcherRegistry;
@@ -728,4 +729,27 @@ class DcatJsonLdFetcherTest extends TestCase {
 		$this->assertSame(expected: 'dcat:Dataset', actual: $item['@type']);
 
 	}//end testACompactDocumentKeepsItsOwnValues()
+
+	/**
+	 * Every page is asked for with the harvester's own User-Agent, not
+	 * Guzzle's bare default, which some sites refuse with a 403.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/harvest-protocol-plugins/tasks.md#task-3.1
+	 */
+	public function testThePageIsAskedForWithTheHarvestersUserAgent(): void {
+		$http = $this->createMock(originalClassName: HarvestHttpClient::class);
+		$http->expects($this->once())->method('get')
+			->with(
+				self::URL,
+				$this->callback(callback: static fn (array $headers): bool => ($headers['User-Agent'] ?? null) === HarvestRead::USER_AGENT)
+			)
+			->willReturn(new Response(status: 200, headers: [], body: $this->fixture(name: 'dcat-catalog.jsonld')));
+
+		$batch = $this->fetcher()->gatherItems(source: $this->urlSource(), since: null, http: $http);
+
+		$this->assertCount(expectedCount: 3, haystack: $batch->items);
+
+	}//end testThePageIsAskedForWithTheHarvestersUserAgent()
 }//end class
