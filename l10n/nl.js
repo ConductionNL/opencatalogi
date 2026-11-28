@@ -2470,7 +2470,8 @@ OC.L10N.register(
         "still running": "nog bezig",
         "stopped": "gestopt",
         "waiting to start": "wacht op start",
-        "{name} (you)": "{name} (u)"
+        "{name} (you)": "{name} (u)",
+        "a harvest feed": "een oogstfeed"
     },
     "nplurals=2; plural=(n != 1);"
 )
