@@ -4,7 +4,7 @@
  * Answers the obligation overview for the harvest source.
  *
  * @category Listener
- * @package  OCA\OpenCatalogi\Listener
+ * @package  OCA\OpenCatalogi\Harvest
  *
  * @author    Conduction Development Team <info@conduction.nl>
  * @copyright 2026 Conduction B.V.
@@ -22,10 +22,9 @@
 
 declare(strict_types=1);
 
-namespace OCA\OpenCatalogi\Listener;
+namespace OCA\OpenCatalogi\Harvest;
 
 use OCA\OpenCatalogi\Event\ObligationsRequestedEvent;
-use OCA\OpenCatalogi\Service\Harvest\HarvestObligations;
 use OCP\EventDispatcher\Event;
 use OCP\EventDispatcher\IEventListener;
 

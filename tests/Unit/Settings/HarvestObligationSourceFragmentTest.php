@@ -24,7 +24,7 @@ namespace OCA\OpenCatalogi\Tests\Unit\Settings;
 
 use OCA\OpenCatalogi\Harvest\DcatJsonLdFetcher;
 use OCA\OpenCatalogi\Harvest\PagedBatchFetcher;
-use OCA\OpenCatalogi\Service\Harvest\HarvestObligations;
+use OCA\OpenCatalogi\Harvest\HarvestObligations;
 use PHPUnit\Framework\TestCase;
 
 /**

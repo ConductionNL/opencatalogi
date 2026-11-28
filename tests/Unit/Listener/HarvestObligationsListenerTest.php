@@ -24,8 +24,8 @@ namespace OCA\OpenCatalogi\Tests\Unit\Listener;
 
 use DateTimeImmutable;
 use OCA\OpenCatalogi\Event\ObligationsRequestedEvent;
-use OCA\OpenCatalogi\Listener\HarvestObligationsListener;
-use OCA\OpenCatalogi\Service\Harvest\HarvestObligations;
+use OCA\OpenCatalogi\Harvest\HarvestObligationsListener;
+use OCA\OpenCatalogi\Harvest\HarvestObligations;
 use OCA\OpenCatalogi\Service\OpenRegisterLookup;
 use OCA\OpenCatalogi\Service\Publication\ObligationOverviewService;
 use OCP\App\IAppManager;
@@ -37,8 +37,8 @@ use RuntimeException;
  * Harvested items whose publication is not public are obligations of the
  * `harvest` source, read from OpenRegister's sync records on the real event.
  *
- * @covers \OCA\OpenCatalogi\Listener\HarvestObligationsListener
- * @covers \OCA\OpenCatalogi\Service\Harvest\HarvestObligations
+ * @covers \OCA\OpenCatalogi\Harvest\HarvestObligationsListener
+ * @covers \OCA\OpenCatalogi\Harvest\HarvestObligations
  * @uses   \OCA\OpenCatalogi\Service\OpenRegisterLookup
  * @uses   \OCA\OpenCatalogi\Service\Publication\PublicationStateService
  * @uses   \OCA\OpenCatalogi\Service\Publication\ObligationOverviewService
@@ -282,9 +282,9 @@ class HarvestObligationsListenerTest extends TestCase {
 			'OCA\OpenRegister\Db\SyncRecordMapper' => $recordMap,
 			'OCA\OpenRegister\Service\ObjectService' => $objects,
 		];
-		$container  = $this->createMock(ContainerInterface::class);
+		$container  = $this->createMock(originalClassName: ContainerInterface::class);
 		$container->method('get')->willReturnCallback(static fn (string $id): object => $services[$id]);
-		$apps = $this->createMock(IAppManager::class);
+		$apps = $this->createMock(originalClassName: IAppManager::class);
 		$apps->method('getInstalledApps')->willReturn(['openregister']);
 
 		return new HarvestObligations(openRegister: new OpenRegisterLookup(container: $container, appManager: $apps));
@@ -477,8 +477,8 @@ class HarvestObligationsListenerTest extends TestCase {
 		$this->assertSame(expected: [], actual: $this->ask());
 
 		$this->recordsFail = true;
-		$this->expectException(RuntimeException::class);
-		$this->expectExceptionMessage('The sync records of harvest feed Feed 3 could not be read: database gone');
+		$this->expectException(exception: RuntimeException::class);
+		$this->expectExceptionMessage(message: 'The sync records of harvest feed Feed 3 could not be read: database gone');
 		$this->ask();
 	}//end testOnlyTheHarvestSourceIsAnsweredAndAFailedReadIsRaised()
 

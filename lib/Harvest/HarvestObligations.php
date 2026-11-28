@@ -4,7 +4,7 @@
  * The publication obligations of harvested items, read from OpenRegister.
  *
  * @category Service
- * @package  OCA\OpenCatalogi\Service\Harvest
+ * @package  OCA\OpenCatalogi\Harvest
  *
  * @author    Conduction Development Team <info@conduction.nl>
  * @copyright 2026 Conduction B.V.
@@ -22,10 +22,11 @@
 
 declare(strict_types=1);
 
-namespace OCA\OpenCatalogi\Service\Harvest;
+namespace OCA\OpenCatalogi\Harvest;
 
 use DateInterval;
 use DateTimeImmutable;
+use OCA\OpenCatalogi\Service\Harvest\HarvestFeedService;
 use OCA\OpenCatalogi\Service\OpenRegisterLookup;
 use OCA\OpenCatalogi\Service\Publication\PublicationStateService;
 use RuntimeException;
@@ -221,14 +222,17 @@ class HarvestObligations {
 	 * @spec openspec/changes/woo-obligation-overview/tasks.md#task-1.2
 	 */
 	public function obligation(array $publication, ?int $days, DateTimeImmutable $now): array {
-		$public = ($this->states->stateOf(publication: $publication, now: $now) === PublicationStateService::STATE_PUBLIC);
+		$publishedAt = '';
+		if ($this->states->stateOf(publication: $publication, now: $now) === PublicationStateService::STATE_PUBLIC) {
+			$publishedAt = (string) ($publication['publicationDate'] ?? '');
+		}
 
 		return [
 			'title' => (string) ($publication['title'] ?? ($publication['@self']['name'] ?? '')),
 			'reference' => (string) ($publication['@self']['id'] ?? ($publication['id'] ?? '')),
 			'category' => (string) ($publication['wooCategory'] ?? ''),
 			'dueDate' => self::dueDate(created: ($publication['@self']['created'] ?? null), days: $days),
-			'publishedAt' => ($public === true) ? (string) ($publication['publicationDate'] ?? '') : '',
+			'publishedAt' => $publishedAt,
 		];
 	}//end obligation()
 

@@ -35,6 +35,7 @@ use OCA\OpenRegister\Event\RegisterUpdatedEvent;
 use OCA\OpenRegister\Event\TaskTerminalEvent;
 use OCA\OpenRegister\Event\ToolRegistrationEvent;
 use OCA\OpenCatalogi\Event\ObligationsRequestedEvent;
+use OCA\OpenCatalogi\Harvest\HarvestObligationsListener;
 use OCA\OpenCatalogi\Harvest\RegisterSourceFetchersListener;
 use OCA\OpenRegister\Service\Sync\RegisterSourceFetchersEvent;
 use OCA\OpenCatalogi\BackgroundJob\MetadataSuggestionQueue;
