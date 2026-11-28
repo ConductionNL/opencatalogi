@@ -53,7 +53,8 @@ class HarvestFeedFieldsTest extends TestCase {
 	public function testAForeignTableIsKeptAndReadsAsForeign(): void {
 		$conflicts = new HarvestFeedFields();
 
-		$fields = $conflicts->conflictFields(data: ['conflictOverrides' => ['local-edited' => 'overlay']], storedRules: self::FOREIGN, alwaysStrategy: false);
+		$data   = ['conflictOverrides' => ['local-edited' => 'overlay']];
+		$fields = $conflicts->conflictFields(data: $data, storedRules: self::FOREIGN, alwaysStrategy: false);
 		$this->assertSame(expected: ['conflictRules' => self::FOREIGN], actual: $fields);
 
 		$feed = $conflicts->describe(feed: ['conflictStrategy' => 'newest-wins', 'conflictRules' => self::FOREIGN]);
