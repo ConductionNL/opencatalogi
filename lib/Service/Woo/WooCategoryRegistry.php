@@ -7,7 +7,7 @@
  * SPDX-License-Identifier: EUPL-1.2
  *
  * The categories used to be two PHP constants: a list of 17 codes in
- * `WooCategory::ALL` and a map of 17 sitemap file names in
+ * `WooCategory` and a map of 17 sitemap file names in
  * `SitemapService::INFO_CAT`. An eighteenth category therefore needed a code
  * change, and the two constants could disagree. This registry replaces both.
  *
@@ -45,7 +45,6 @@ namespace OCA\OpenCatalogi\Service\Woo;
 use OCA\OpenCatalogi\Contract\InformationCategoryRegistryInterface;
 use OCA\OpenCatalogi\Service\SettingsService;
 use OCA\OpenCatalogi\Service\TooiVocabularyService;
-use OCA\OpenCatalogi\Service\WooCategory;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -121,7 +120,7 @@ class WooCategoryRegistry implements InformationCategoryRegistryInterface {
 	/**
 	 * Constructor for WooCategoryRegistry.
 	 *
-	 * @param TooiVocabularyService $tooiVocabulary The waardelijst resolver, which owns the bundled 18.
+	 * @param TooiVocabularyService $tooiVocabulary The waardelijst resolver, which reads the 18 from the vocabulary register.
 	 * @param SettingsService $settingsService The settings service, used to reach OpenRegister.
 	 * @param LoggerInterface $logger The logger, which records every refused local category.
 	 * @param LocalCategoryAdmission $admission The decision about one stored category.
@@ -310,9 +309,10 @@ class WooCategoryRegistry implements InformationCategoryRegistryInterface {
 	 * @return array{uri: string, label: string}|null The waardelijst member, or null.
 	 *
 	 * @spec openspec/specs/woo-compliance/spec.md#requirement-a-locally-added-category-publishes-under-a-waardelijst-member-req-wic-002
+	 * @spec openspec/changes/woo-value-lists-on-the-concept-register/specs/woo-compliance/spec.md#requirement-the-tooi-lists-are-read-from-openregisters-vocabulary-register-req-wvc-001
 	 */
 	public function resolveForDocument(?string $value): ?array {
-		$member = $this->tooiVocabulary->resolveInformatiecategorie($value);
+		$member = $this->valueListMember(value: $value);
 		if ($member !== null) {
 			return $member;
 		}
@@ -338,6 +338,25 @@ class WooCategoryRegistry implements InformationCategoryRegistryInterface {
 	}//end resolveForDocument()
 
 	/**
+	 * The waardelijst member a value names, or null when it names none or the register cannot be read.
+	 *
+	 * Without the waardelijst no local category resolves either: the registry then holds none, as each maps onto a member.
+	 *
+	 * @param string|null $value The stored category value.
+	 *
+	 * @return array{uri: string, label: string}|null The member.
+	 *
+	 * @spec openspec/changes/woo-value-lists-on-the-concept-register/specs/woo-compliance/spec.md#requirement-the-tooi-lists-are-read-from-openregisters-vocabulary-register-req-wvc-001
+	 */
+	private function valueListMember(?string $value): ?array {
+		try {
+			return $this->tooiVocabulary->resolveInformatiecategorie($value);
+		} catch (\RuntimeException) {
+			return null;
+		}
+	}//end valueListMember()
+
+	/**
 	 * Record and log one refusal.
 	 *
 	 * A refusal is a configuration fault an operator must see, so it is logged as a
@@ -359,20 +378,34 @@ class WooCategoryRegistry implements InformationCategoryRegistryInterface {
 	}//end refuse()
 
 	/**
-	 * The 18 waardelijst members as category records.
+	 * The waardelijst members the vocabulary register holds, as category records.
 	 *
-	 * @return array<string, array<string, mixed>> The records, keyed by code.
+	 * The English name is the `l10n/` source string the value list carries beside
+	 * each member; there is no second list of categories to fall out of step with.
 	 *
-	 * @spec exclude Shapes the already-resolved waardelijst into the record this class returns.
+	 * @return array<string, array<string, mixed>> The records, keyed by code; none when the register cannot be read.
+	 *
+	 * @spec openspec/changes/woo-value-lists-on-the-concept-register/specs/woo-compliance/spec.md#requirement-the-tooi-lists-are-read-from-openregisters-vocabulary-register-req-wvc-001
+	 * @spec openspec/changes/woo-value-lists-on-the-concept-register/tasks.md#task-2.3
 	 */
 	private function bundled(): array {
-		$english = WooCategory::ALL;
 		$records = [];
-		foreach ($this->tooiVocabulary->informatiecategorieList() as $code => $member) {
+		try {
+			$members = $this->tooiVocabulary->informatiecategorieList();
+		} catch (\RuntimeException $e) {
+			// No stale copy: without the register there are no waardelijst categories until it answers again.
+			$this->logger->warning(
+				'OpenCatalogi cannot read the information categories from the vocabulary register: ' . $e->getMessage(),
+				['app' => 'opencatalogi', 'exception' => $e]
+			);
+			$members = [];
+		}
+
+		foreach ($members as $code => $member) {
 			$records[$code] = [
 				'code' => $code,
 				'label' => $member['label'],
-				'labelEn' => (string)($english[$code]['en'] ?? $member['label']),
+				'labelEn' => (string)($member['labelEn'] ?? $member['label']),
 				'tooiUri' => $member['uri'],
 				'tooiLabel' => $member['label'],
 				'mapsTo' => $code,

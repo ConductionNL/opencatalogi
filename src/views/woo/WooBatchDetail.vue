@@ -354,6 +354,8 @@ export default {
 						item.redactionMessage
 						|| t('opencatalogi', 'Redaction failed')
 					)
+				case 'review':
+					return t('opencatalogi', 'Findings must be checked first')
 				case 'pending':
 					return t('opencatalogi', 'Redacting')
 				case 'unchecked':
@@ -563,6 +565,7 @@ export default {
 												(c) => c.key !== column.key,
 											)"
 											:key="other.key"
+											closeAfterClick
 											:disabled="saving[item.id] === true"
 											@click="requestMove(item, other.key)">
 											{{
@@ -581,6 +584,7 @@ export default {
 										</NcActionLink>
 										<NcActionButton
 											v-if="column.key === 'deels_openbaar'"
+											closeAfterClick
 											@click="openRedaction(item)">
 											{{ t('opencatalogi', 'Redact') }}
 										</NcActionButton>

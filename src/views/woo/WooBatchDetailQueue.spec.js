@@ -10,6 +10,8 @@
  */
 
 import axios from '@nextcloud/axios'
+import { readFileSync } from 'fs'
+import { join } from 'path'
 import WooBatchDetail from './WooBatchDetail.vue'
 import { objectStore } from '../../store/store.js'
 
@@ -131,6 +133,18 @@ describe('the queue', () => {
 		expect(s.redactionLabel(s.assessments[0])).toBe('Redacted, not verified')
 	})
 
+	it('labels a redaction the review gate refused (REQ-WRT-002)', () => {
+		const s = state({ assessments: [] })
+
+		expect(
+			s.redactionLabel({
+				assessment: 'deels_openbaar',
+				redactionStatus: 'awaiting-review',
+				redactionMessage: 'This document must be checked before it is anonymised.',
+			}),
+		).toBe('Findings must be checked first')
+	})
+
 	it('saves a keyboard move to public at once and announces it', async () => {
 		axios.put.mockResolvedValue({ data: { id: 'a1', assessment: 'openbaar' } })
 		axios.get.mockResolvedValue({ data: { caseReference: 'WOO-2026-031' } })
@@ -179,6 +193,19 @@ describe('the queue', () => {
 			name: 'WooRedaction',
 			params: { id: 'batch-1', docId: 'a2' },
 		})
+	})
+
+	it('closes a card menu once a move or Redact is chosen, so the dialog it opens is not covered', () => {
+		// A menu left open sits over the grounds dialog and takes its clicks (live, 25 Nov 2026).
+		const source = readFileSync(join(__dirname, 'WooBatchDetail.vue'), 'utf8')
+		const card = source.indexOf("'Actions for {name}'")
+		const menu = source.slice(source.lastIndexOf('<NcActions', card), source.indexOf('</NcActions>', card))
+		const buttons = menu.split('<NcActionButton').slice(1)
+
+		expect(buttons.length).toBeGreaterThan(0)
+		for (const button of buttons) {
+			expect(button.slice(0, button.indexOf('@click'))).toContain('closeAfterClick')
+		}
 	})
 
 	it('links a numeric document reference to its file', () => {

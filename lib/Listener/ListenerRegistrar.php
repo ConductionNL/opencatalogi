@@ -34,6 +34,8 @@ use OCA\OpenRegister\Event\RegisterCreatedEvent;
 use OCA\OpenRegister\Event\RegisterUpdatedEvent;
 use OCA\OpenRegister\Event\TaskTerminalEvent;
 use OCA\OpenRegister\Event\ToolRegistrationEvent;
+use OCA\OpenCatalogi\Harvest\RegisterSourceFetchersListener;
+use OCA\OpenRegister\Service\Sync\RegisterSourceFetchersEvent;
 use OCA\OpenCatalogi\BackgroundJob\MetadataSuggestionQueue;
 use OCA\OpenCatalogi\Contract\MetadataSuggestionQueueInterface;
 use OCA\OpenCatalogi\Controller\Setup\ProvideShellStateListener;
@@ -107,18 +109,9 @@ class ListenerRegistrar {
 		$context->registerEventListener(event: ObjectUpdatedEvent::class, listener: WooReadinessTriggerListener::class);
 
 		// Register catalog cache event listeners.
-		$context->registerEventListener(
-			event: ObjectCreatedEvent::class,
-			listener: CatalogCacheEventListener::class
-		);
-		$context->registerEventListener(
-			event: ObjectUpdatedEvent::class,
-			listener: CatalogCacheEventListener::class
-		);
-		$context->registerEventListener(
-			event: ObjectDeletedEvent::class,
-			listener: CatalogCacheEventListener::class
-		);
+		foreach ([ObjectCreatedEvent::class, ObjectUpdatedEvent::class, ObjectDeletedEvent::class] as $cacheEvent) {
+			$context->registerEventListener($cacheEvent, CatalogCacheEventListener::class);
+		}
 
 		// Register catalog rewrite event listeners on the *pre-save* events so the
 		// listener can mutate the in-flight payload via `setModifiedData(...)` instead
@@ -148,7 +141,8 @@ class ListenerRegistrar {
 		$context->registerEventListener(CustomScopeEvaluatingEvent::class, CapabilityScopeListener::class);
 
 		$this->registerWriteGuards(context: $context);
-		$this->registerTableImports(context: $context);
+		$this->registerFileListeners(context: $context);
+		$this->registerContributions(context: $context);
 
 		// Refuse a self-relation and mirror caseReference into sourceIdentifiers (REQ-PRS-001, REQ-PRS-003).
 		$context->registerEventListener(ObjectCreatingEvent::class, PublicationRelationsListener::class);
@@ -184,6 +178,8 @@ class ListenerRegistrar {
 		// A Woo batch whose review task is rejected in OpenRegister goes back to its
 		// author with the task's comment (woo-review-surface, REQ-WRV-002).
 		$context->registerEventListener(TaskTerminalEvent::class, BatchReviewTaskListener::class);
+		// An agent's withdrawal or archive request is taken when a publisher completes its task (hermiq-ai-tooling REQ-009).
+		$context->registerEventListener(TaskTerminalEvent::class, AgentTaskCompletionListener::class);
 
 		// A publication records whether it is complete and public; a source
 		// system subscribes to the move to complete (publication-tells-its-source, REQ-PTS-002).
@@ -206,12 +202,6 @@ class ListenerRegistrar {
 		// (publish-from-stackiq, REQ-PFS-004).
 		$context->registerEventListener(RegisterCreatedEvent::class, CatalogScopePendingListener::class);
 		$context->registerEventListener(RegisterUpdatedEvent::class, CatalogScopePendingListener::class);
-
-		// Register tool registration listener for OpenRegister agents.
-		$context->registerEventListener(
-			event: ToolRegistrationEvent::class,
-			listener: ToolRegistrationListener::class
-		);
 
 		$this->registerPageStateListeners(context: $context);
 
@@ -296,21 +286,41 @@ class ListenerRegistrar {
 	}//end registerWriteGuards()
 
 	/**
-	 * The listeners that re-import a published table when its file is replaced
-	 * (data-file-import-failure-alert, REQ-DFA-003): Nextcloud's write of the
-	 * file's content and OpenRegister's restore of an older version.
+	 * The listeners on files: re-import a published table when its file is
+	 * replaced (data-file-import-failure-alert, REQ-DFA-003), on Nextcloud's
+	 * write of the file's content and OpenRegister's restore of an older
+	 * version; and stamp the publisher onto a file uploaded to a publication
+	 * (REQ-PRO-002, task 2.2d).
 	 *
 	 * @param IRegistrationContext $context The registration context.
 	 *
 	 * @return void
 	 *
 	 * @spec openspec/changes/data-file-import-failure-alert/tasks.md#1.4
+	 * @spec openspec/changes/publications-name-their-responsible-organisation/tasks.md#task-2.2d
 	 */
-	private function registerTableImports(IRegistrationContext $context): void {
+	private function registerFileListeners(IRegistrationContext $context): void {
 		$context->registerEventListener(event: NodeWrittenEvent::class, listener: PublishedTableReimportListener::class);
 		$context->registerEventListener(
 			event: PublishedTableReimportListener::VERSION_RESTORED_EVENT,
 			listener: PublishedTableReimportListener::class
 		);
-	}//end registerTableImports()
+		$context->registerEventListener(event: PublisherStampListener::FILE_ADDED_EVENT, listener: PublisherStampListener::class);
+	}//end registerFileListeners()
+
+	/**
+	 * The listeners that answer OpenRegister when it asks apps for their
+	 * contributions: this app's agent tools, and its harvest source fetchers
+	 * (harvest-feed-intake, REQ-HFI-001).
+	 *
+	 * @param IRegistrationContext $context The registration context.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/harvest-feed-intake/tasks.md#task-1.2
+	 */
+	private function registerContributions(IRegistrationContext $context): void {
+		$context->registerEventListener(event: ToolRegistrationEvent::class, listener: ToolRegistrationListener::class);
+		$context->registerEventListener(event: RegisterSourceFetchersEvent::class, listener: RegisterSourceFetchersListener::class);
+	}//end registerContributions()
 }//end class

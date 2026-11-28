@@ -172,6 +172,72 @@ class WooCategoryRegistryTest extends TestCase {
 	}//end testAHiddenCategoryKeepsItsSitemapIndexAndRobotsLine()
 
 	/**
+	 * REQ-WVC-005: the categories are the register's concepts, not a constant. A register
+	 * holding two of the eighteen serves exactly those two, each with its English name.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/woo-value-lists-on-the-concept-register/tasks.md#task-2.3
+	 */
+	public function testTheCategoriesComeFromTheRegisterNotTheConstant(): void {
+		$register = new class implements \OCA\OpenCatalogi\Contract\VocabularyRegisterInterface {
+			/**
+			 * Two categories only: Adviezen and Convenanten.
+			 *
+			 * @param string $schemeUri The scheme.
+			 *
+			 * @return array<string, array{label: string, notation: string, deprecated: bool}>
+			 */
+			public function concepts(string $schemeUri): array {
+				if ($schemeUri !== TooiVocabularyService::CATEGORIES_SCHEME) {
+					return [];
+				}
+
+				return [
+					TooiVocabularyService::KERN_BASE . 'c_99a836c7' => ['label' => 'advies', 'notation' => '', 'deprecated' => false],
+					TooiVocabularyService::KERN_BASE . 'c_8fc2335c' => ['label' => 'convenant', 'notation' => '', 'deprecated' => false],
+				];
+			}
+
+			/**
+			 * Every concept is active.
+			 *
+			 * @param string $schemeUri The scheme.
+			 *
+			 * @return array<int, string>
+			 */
+			public function activeConceptUris(string $schemeUri): array {
+				return array_keys($this->concepts(schemeUri: $schemeUri));
+			}
+
+			/**
+			 * Not used.
+			 *
+			 * @param array<string, mixed> $jsonLd The document.
+			 *
+			 * @return array{scheme: string, created: int, updated: int, unchanged: int, deprecated: int}
+			 */
+			public function import(array $jsonLd): array {
+				return ['scheme' => '', 'created' => 0, 'updated' => 0, 'unchanged' => 0, 'deprecated' => 0];
+			}
+		};
+		$tooi = new TooiVocabularyService(register: $register);
+		$settings = $this->createMock(originalClassName: SettingsService::class);
+		$registry = new WooCategoryRegistry(
+			tooiVocabulary: $tooi,
+			settingsService: $settings,
+			logger: $this->createMock(originalClassName: LoggerInterface::class),
+			admission: new LocalCategoryAdmission(tooiVocabulary: $tooi)
+		);
+
+		$this->assertSame(expected: ['infocat010', 'infocat011'], actual: array_keys($registry->all()));
+		$this->assertSame(expected: 'Advice', actual: $registry->find(code: 'infocat010')['labelEn']);
+		$this->assertSame(expected: 'Convenanten', actual: $registry->find(code: 'infocat011')['label']);
+		$this->assertNull(actual: $registry->find(code: 'infocat001'));
+		$this->assertFalse(condition: (new \ReflectionClass(\OCA\OpenCatalogi\Service\WooCategory::class))->hasConstant('ALL'));
+	}//end testTheCategoriesComeFromTheRegisterNotTheConstant()
+
+	/**
 	 * A registry over a given settings service.
 	 *
 	 * @param SettingsService $settings The settings service.
@@ -179,7 +245,7 @@ class WooCategoryRegistryTest extends TestCase {
 	 * @return WooCategoryRegistry The registry.
 	 */
 	private function registryOver(SettingsService $settings): WooCategoryRegistry {
-		$tooi = new TooiVocabularyService();
+		$tooi = \Unit\Support\RecordedTooiRegister::service();
 
 		return new WooCategoryRegistry(
 			$tooi,
@@ -187,6 +253,37 @@ class WooCategoryRegistryTest extends TestCase {
 			$this->createMock(LoggerInterface::class),
 			new LocalCategoryAdmission($tooi),
 		);
+	}
+
+	/**
+	 * REQ-WVC-001: without a readable vocabulary register no category is served from a copy:
+	 * the waardelijst members are gone, a local category is refused, a document resolves to nothing.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/woo-value-lists-on-the-concept-register/specs/woo-compliance/spec.md#requirement-the-tooi-lists-are-read-from-openregisters-vocabulary-register-req-wvc-001
+	 */
+	public function testAnUnreadableRegisterServesNoCategory(): void {
+		$row = $this->createMock(originalClassName: ObjectEntity::class);
+		$row->method('jsonSerialize')->willReturn(['code' => 'aanbestedingen', 'title' => 'Aanbestedingen', 'mapsTo' => 'infocat018']);
+		$schema = $this->environmentAwareDouble(class: Schema::class, methods: ['getId']);
+		$schema->method('getId')->willReturn(42);
+		$schemaMapper = $this->createMock(originalClassName: SchemaMapper::class);
+		$schemaMapper->method('find')->willReturn($schema);
+		$objectService = $this->createMock(originalClassName: ObjectService::class);
+		$objectService->method('searchObjectsPaginated')->willReturn(['results' => [$row], 'total' => 1]);
+		$settings = $this->createMock(originalClassName: SettingsService::class);
+		$settings->method('getObjectService')->willReturn($objectService);
+		$settings->method('getSchemaMapper')->willReturn($schemaMapper);
+		$logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$logger->expects($this->atLeastOnce())->method('warning');
+		$tooi = \Unit\Support\RecordedTooiRegister::unreadableService();
+		$registry = new WooCategoryRegistry($tooi, $settings, $logger, new LocalCategoryAdmission($tooi));
+
+		$this->assertSame(expected: [], actual: $registry->all());
+		$this->assertStringContainsString(needle: 'cannot be read', haystack: $registry->rejected()['aanbestedingen']);
+		$this->assertNull(actual: $registry->resolveForDocument('infocat012'));
+		$this->assertNull(actual: $registry->resolveForDocument('aanbestedingen'));
 	}
 
 	public function testTheEighteenWaardelijstMembersNeedNoStoredRow(): void {

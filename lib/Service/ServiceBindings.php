@@ -49,7 +49,9 @@ use OCA\OpenCatalogi\Service\MetadataSuggestion\MetadataSuggestionStore;
 use OCA\OpenCatalogi\Service\MetadataSuggestion\SingleLawfulValue;
 use OCA\OpenCatalogi\Contract\RedactedOriginalGuardInterface;
 use OCA\OpenCatalogi\Contract\DraftPurgeServiceInterface;
+use OCA\OpenCatalogi\Service\Harvest\HarvestFeedService;
 use OCA\OpenCatalogi\Service\Publication\DraftPurgeService;
+use OCA\OpenCatalogi\Service\Publication\PublisherFileStamp;
 use OCA\OpenCatalogi\Service\AttachmentReading\AttachmentReadingOverview;
 use OCA\OpenCatalogi\Service\AttachmentReading\AttachmentReadingStore;
 use OCA\OpenCatalogi\Service\AttachmentReading\RedactedOriginalGuard;
@@ -63,6 +65,7 @@ use OCA\OpenCatalogi\Contract\CmsMigrationServiceInterface;
 use OCA\OpenCatalogi\Contract\CollectionShareServiceInterface;
 use OCA\OpenCatalogi\Contract\CommentPeriodServiceInterface;
 use OCA\OpenCatalogi\Contract\CouncilHarvestServiceInterface;
+use OCA\OpenCatalogi\Contract\HarvestFeedServiceInterface;
 use OCA\OpenCatalogi\Contract\CommentPeriodWithdrawalServiceInterface;
 use OCA\OpenCatalogi\Contract\ConnectionReporterInterface;
 use OCA\OpenCatalogi\Contract\DcatSerializerInterface;
@@ -105,6 +108,7 @@ use OCA\OpenCatalogi\Contract\PubliccodeHarvestServiceInterface;
 use OCA\OpenCatalogi\Contract\PublishedCollectionsServiceInterface;
 use OCA\OpenCatalogi\Contract\PublishedRecordViewInterface;
 use OCA\OpenCatalogi\Contract\PublicationVersionServiceInterface;
+use OCA\OpenCatalogi\Contract\PublisherFileStampInterface;
 use OCA\OpenCatalogi\Contract\QualityServiceInterface;
 use OCA\OpenCatalogi\Contract\RetentionServiceInterface;
 use OCA\OpenCatalogi\Contract\SavedSearchMatcherInterface;
@@ -175,6 +179,8 @@ use OCA\OpenCatalogi\Contract\OrganisationActivationInterface;
 use OCA\OpenCatalogi\Service\ValueList\OrganisationActivation;
 use OCA\OpenCatalogi\Contract\AgentPublishingInterface;
 use OCA\OpenCatalogi\Service\Publication\AgentPublishing;
+use OCA\OpenCatalogi\Contract\AgentWithdrawalInterface;
+use OCA\OpenCatalogi\Service\Publication\AgentWithdrawal;
 use OCA\OpenCatalogi\Service\Vocabulary\ValueListRefresh;
 use OCA\OpenCatalogi\Service\Vocabulary\OpenRegisterVocabulary;
 
@@ -213,6 +219,7 @@ final class ServiceBindings {
 		ValueListRefreshInterface::class => ValueListRefresh::class,
 		OrganisationActivationInterface::class => OrganisationActivation::class,
 		AgentPublishingInterface::class => AgentPublishing::class,
+		AgentWithdrawalInterface::class => AgentWithdrawal::class,
 		DocumentReferenceUrlPolicyInterface::class => DocumentReferenceUrlPolicy::class,
 		DonlRegistrationServiceInterface::class => DonlRegistrationService::class,
 		UsageCounterServiceInterface::class => UsageCounterService::class,
@@ -224,6 +231,7 @@ final class ServiceBindings {
 		EventServiceInterface::class => EventService::class,
 		PubliccodeHarvestServiceInterface::class => PubliccodeHarvestService::class,
 		CouncilHarvestServiceInterface::class => CouncilHarvestService::class,
+		HarvestFeedServiceInterface::class => HarvestFeedService::class,
 		OoapiServiceInterface::class => OoapiService::class,
 		QualityServiceInterface::class => QualityService::class,
 		DcatSerializerInterface::class => DcatSerializer::class,
@@ -276,6 +284,7 @@ final class ServiceBindings {
 		PublishedCollectionsServiceInterface::class => PublishedCollectionsService::class,
 		PublishedRecordViewInterface::class => PublishedRecordView::class,
 		PublicationVersionServiceInterface::class => PublicationVersionService::class,
+		PublisherFileStampInterface::class => PublisherFileStamp::class,
 		SitemapServiceInterface::class => SitemapService::class,
 		OpenRegisterLookupInterface::class => OpenRegisterLookup::class,
 		OpenRegisterServicesInterface::class => OpenRegisterLookup::class,

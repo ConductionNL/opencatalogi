@@ -96,6 +96,11 @@
     ],
     [
         "alias",
+        "OCA\\OpenCatalogi\\Contract\\AgentWithdrawalInterface",
+        "OCA\\OpenCatalogi\\Service\\Publication\\AgentWithdrawal"
+    ],
+    [
+        "alias",
         "OCA\\OpenCatalogi\\Contract\\DocumentReferenceUrlPolicyInterface",
         "OCA\\OpenCatalogi\\Service\\DocumentReferenceUrlPolicy"
     ],
@@ -148,6 +153,11 @@
         "alias",
         "OCA\\OpenCatalogi\\Contract\\CouncilHarvestServiceInterface",
         "OCA\\OpenCatalogi\\Service\\CouncilHarvestService"
+    ],
+    [
+        "alias",
+        "OCA\\OpenCatalogi\\Contract\\HarvestFeedServiceInterface",
+        "OCA\\OpenCatalogi\\Service\\Harvest\\HarvestFeedService"
     ],
     [
         "alias",
@@ -408,6 +418,11 @@
         "alias",
         "OCA\\OpenCatalogi\\Contract\\PublicationVersionServiceInterface",
         "OCA\\OpenCatalogi\\Service\\Publication\\PublicationVersionService"
+    ],
+    [
+        "alias",
+        "OCA\\OpenCatalogi\\Contract\\PublisherFileStampInterface",
+        "OCA\\OpenCatalogi\\Service\\Publication\\PublisherFileStamp"
     ],
     [
         "alias",

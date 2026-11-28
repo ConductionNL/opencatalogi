@@ -32,11 +32,14 @@ namespace OCA\OpenCatalogi\Service\Woo;
 
 use OCA\OpenCatalogi\Service\Publication\PublishTransition;
 use OCA\OpenCatalogi\Contract\AttachmentReadingQueueInterface;
+use OCA\OpenCatalogi\Contract\InformationCategoryRegistryInterface;
 use OCA\OpenCatalogi\Service\Portal\PublicationLinker;
 use OCA\OpenCatalogi\Service\Publication\EmbeddedTitle;
 use OCA\OpenCatalogi\Service\Publication\EmbeddedTitleWriter;
 use OCA\OpenCatalogi\Service\Publication\FrozenRecord;
 use OCA\OpenCatalogi\Service\Publication\PublisherFileStamp;
+use OCA\OpenCatalogi\Service\Publication\RedactedValues;
+use OCA\OpenCatalogi\Service\Publication\RedactionVerdict;
 use OCA\OpenCatalogi\Service\WooCategory;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
@@ -94,6 +97,8 @@ class BatchPublicationWriter {
 	 * @return array<int, array<string, string>>
 	 *
 	 * @spec openspec/changes/woo-batch-creates-publications/specs/woo-transparency/spec.md#requirement-publishing-a-woo-batch-creates-a-public-publication-with-its-documents-attached-req-wbp-001
+	 * @spec openspec/changes/woo-redaction-scans-and-text-layer/specs/woo-transparency/spec.md#requirement-the-woo-pipeline-trusts-only-the-engines-verdict-and-its-human-gate-req-wrt-002
+	 * @spec openspec/changes/published-file-carries-its-facts/tasks.md#task-2.2b
 	 */
 	public function listings(array $assessments): array {
 		$publishable = array_values(
@@ -119,9 +124,16 @@ class BatchPublicationWriter {
 				$listing['original'] = $document;
 				$listing['redactionStatus'] = (string)($assessment['redactionStatus'] ?? '');
 				$listing['redactionHash'] = (string)($assessment['anonymizedDocumentHash'] ?? '');
+				// Only the verdict, so the publish gate can require it clean (REQ-WRT-002).
+				$listing['redactionVerdict'] = (new RedactionVerdict(verification: ($assessment['redactionVerification'] ?? null)))->verdict();
 				// Only whether the log may carry a publish; its values stay on the assessment.
 				$listing['redactionLogState'] = DocumentRedactor::redactionLogState(log: ($assessment['redactionLog'] ?? null));
 				$listing['redactionVerifiedBy'] = (string)($assessment['redactionVerifiedBy'] ?? '');
+				// In memory only, so the published copy can be verified again; it serialises without its values.
+				$listing['redaction'] = new RedactedValues(
+					redactionLog: ($assessment['redactionLog'] ?? null),
+					verification: ($assessment['redactionVerification'] ?? null)
+				);
 			}
 
 			$listings[] = $listing;
@@ -240,19 +252,27 @@ class BatchPublicationWriter {
 	 * @throws RuntimeException When a document is missing or an attachment fails.
 	 *
 	 * @spec openspec/changes/woo-batch-creates-publications/specs/woo-transparency/spec.md#requirement-the-approval-gate-stays-and-a-missing-document-stops-the-publish-req-wbp-002
+	 * @spec openspec/changes/published-file-carries-its-facts/tasks.md#task-2.2b
 	 */
 	public function publishDocuments(array $batch, array $listings, string $now, callable $keepProgress): array {
 		$files = $this->resolveAll(listings: $listings, owner: (string)($batch['createdBy'] ?? ''));
 		$publication = $this->publication(batch: $batch, now: $now);
 		$progress = self::progressOf(batch: $batch, publicationId: $publication['id']);
+		// One file per listing, in order, or resolveAll() threw.
+		$listings = array_values($listings);
 
-		foreach ($files as $file) {
+		foreach ($files as $index => $file) {
 			if (in_array($file->getName(), $progress['attached'], true) === true) {
 				continue;
 			}
 
+			$redaction = ($listings[$index]['redaction'] ?? null);
+			if (($redaction instanceof RedactedValues) === false) {
+				$redaction = null;
+			}
+
 			try {
-				$title = $this->attach(publication: $publication, file: $file);
+				$title = $this->attach(publication: $publication, file: $file, redaction: $redaction);
 			} catch (Throwable $e) {
 				$batch['wooPublication'] = array_merge((array)($batch['wooPublication'] ?? []), $progress);
 				unset($batch['documentSummary']);
@@ -392,7 +412,7 @@ class BatchPublicationWriter {
 	 * @return array<string, mixed>
 	 *
 	 * @spec openspec/changes/woo-batch-creates-publications/specs/woo-transparency/spec.md#requirement-publishing-a-woo-batch-creates-a-public-publication-with-its-documents-attached-req-wbp-001
-	 * @spec openspec/changes/publication-required-at-publish/tasks.md#task-1.1
+	 * @spec openspec/changes/archive/2026-11-25-publication-required-at-publish/tasks.md#task-1.1
 	 */
 	public function payload(array $batch, string $now): array {
 		$caseReference = (string)($batch['caseReference'] ?? '');
@@ -431,7 +451,7 @@ class BatchPublicationWriter {
 	 *
 	 * @return string
 	 *
-	 * @spec openspec/changes/publication-required-at-publish/tasks.md#task-1.1
+	 * @spec openspec/changes/archive/2026-11-25-publication-required-at-publish/tasks.md#task-1.1
 	 */
 	private static function summaryOf(array $batch, string $title): string {
 		$summary = trim((string)($batch['summary'] ?? ''));
@@ -453,7 +473,7 @@ class BatchPublicationWriter {
 	 *
 	 * @return string
 	 *
-	 * @spec openspec/changes/publication-required-at-publish/tasks.md#task-1.1
+	 * @spec openspec/changes/archive/2026-11-25-publication-required-at-publish/tasks.md#task-1.1
 	 */
 	private static function descriptionOf(array $batch, string $title, string $caseReference): string {
 		$description = trim((string)($batch['description'] ?? ''));
@@ -477,7 +497,7 @@ class BatchPublicationWriter {
 	 *
 	 * @return string
 	 *
-	 * @spec openspec/changes/publication-required-at-publish/tasks.md#task-1.1
+	 * @spec openspec/changes/archive/2026-11-25-publication-required-at-publish/tasks.md#task-1.1
 	 */
 	private static function organisationOf(array $batch): string {
 		foreach ([($batch['organization'] ?? null), ($batch['@self']['organisation'] ?? null)] as $candidate) {
@@ -490,22 +510,53 @@ class BatchPublicationWriter {
 	}//end organisationOf()
 
 	/**
-	 * The batch's information category, else the Woo request category.
+	 * The batch's information category when the category registry serves it, else the Woo request category.
+	 *
+	 * The registry holds the value-list members the vocabulary register answers
+	 * and the categories an operator added, so a batch filed under an
+	 * operator-added category keeps it. Without a readable registry the batch is
+	 * filed under the Woo request category, as for an unknown one.
 	 *
 	 * @param array<string, mixed> $batch The batch.
 	 *
 	 * @return string
 	 *
 	 * @spec openspec/changes/woo-batch-creates-publications/specs/woo-transparency/spec.md#requirement-publishing-a-woo-batch-creates-a-public-publication-with-its-documents-attached-req-wbp-001
+	 * @spec openspec/changes/woo-value-lists-on-the-concept-register/tasks.md#task-2.3
 	 */
 	public function category(array $batch): string {
 		$category = (string)($batch['wooCategory'] ?? '');
-		if (array_key_exists($category, WooCategory::ALL) === true) {
+		if ($category !== '' && $this->categoryRegistry()?->find(code: $category) !== null) {
 			return $category;
 		}
 
 		return WooCategory::WOO_REQUEST;
 	}//end category()
+
+	/**
+	 * The information category registry, or null when it cannot be resolved.
+	 *
+	 * Resolved from the container on use rather than injected, so this
+	 * writer's constructor keeps its collaborators.
+	 *
+	 * @return InformationCategoryRegistryInterface|null
+	 *
+	 * @spec openspec/changes/woo-value-lists-on-the-concept-register/tasks.md#task-2.3
+	 */
+	private function categoryRegistry(): ?InformationCategoryRegistryInterface {
+		$registry = null;
+		try {
+			$registry = $this->container->get(InformationCategoryRegistryInterface::class);
+		} catch (\Throwable) {
+			// No registry: every batch is filed under the Woo request category.
+		}
+
+		if ($registry instanceof InformationCategoryRegistryInterface === false) {
+			return null;
+		}
+
+		return $registry;
+	}//end categoryRegistry()
 
 	/**
 	 * Attach one file to the publication, write the official title into the
@@ -519,6 +570,8 @@ class BatchPublicationWriter {
 	 *
 	 * @param array{id: string, entity: mixed, title?: string} $publication The publication.
 	 * @param File $file The document.
+	 * @param RedactedValues|null $redaction For a redacted document, what the verifier checks the copy with
+	 *                                      its title against; null otherwise.
 	 *
 	 * @return array<string, mixed>|null What was written into the copy (`embeddedTitle`), null without a writer.
 	 *
@@ -528,9 +581,10 @@ class BatchPublicationWriter {
 	 * @spec openspec/changes/publications-name-their-responsible-organisation/specs/woo-compliance/spec.md#requirement-the-publishers-rsin-travels-with-every-stored-document-req-pro-002
 	 * @spec openspec/changes/publications-name-their-responsible-organisation/tasks.md#task-2.2b
 	 * @spec openspec/changes/publications-name-their-responsible-organisation/tasks.md#task-2.2c
+	 * @spec openspec/changes/published-file-carries-its-facts/tasks.md#task-2.2b
 	 * @SuppressWarnings(PHPMD.StaticAccess) PublisherFileStamp::rsinOf() and ::publisherOf() read labels.
 	 */
-	public function attach(array $publication, File $file): ?array {
+	public function attach(array $publication, File $file, ?RedactedValues $redaction = null): ?array {
 		$this->requireOpenRegister();
 		$frozen = (new FrozenRecord())->refusal(record: ($publication['entity'] ?? null));
 		if ($frozen !== null) {
@@ -570,7 +624,7 @@ class BatchPublicationWriter {
 				publisher: PublisherFileStamp::publisherOf(labels: ($labels ?? [])),
 				rsin: PublisherFileStamp::rsinOf(labels: ($labels ?? []))
 			);
-			$embedded = $this->titles->write(file: $created, facts: $facts);
+			$embedded = $this->titles->write(file: $created, facts: $facts, redaction: $redaction);
 		}
 
 		if ($stamp !== null && $labels !== null) {

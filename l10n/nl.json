@@ -2146,6 +2146,7 @@
         "The licence list could not be loaded.": "De licentielijst kon niet worden geladen.",
         "Licence of the datasets in the feed": "Licentie van de datasets in de feed",
         "The instance default licence": "De standaardlicentie van deze installatie",
+        "The catalogue or instance default licence": "De standaardlicentie van de catalogus of van deze installatie",
         "Default licence": "Standaardlicentie",
         "The licence the DCAT feed gives a catalogue that names none. Chosen from the EU licences list; with none chosen the feed carries no default licence.": "De licentie die de DCAT-feed geeft aan een catalogus die er zelf geen noemt. Gekozen uit de EU-licentielijst; zonder keuze heeft de feed geen standaardlicentie.",
         "The default licence could not be read.": "De standaardlicentie kon niet worden gelezen.",
@@ -2418,7 +2419,23 @@
         "Name the organisation and whether it is active.": "Noem de organisatie en of zij actief is.",
         "This organisation cannot be activated: %s": "Deze organisatie kan niet worden geactiveerd: %s",
         "The organisation could not be saved: %s": "De organisatie kon niet worden opgeslagen: %s",
-        "The organisation registers could not be read: %s": "De organisatieregisters konden niet worden gelezen: %s"
+        "The organisation registers could not be read: %s": "De organisatieregisters konden niet worden gelezen: %s",
+        "The licence of this publication's data, from the EU licences list. Empty: the catalogue's or the instance's default licence applies.": "De licentie van de gegevens van deze publicatie, uit de lijst met EU-licenties. Leeg: de standaardlicentie van de catalogus of de installatie geldt.",
+        "Failed to save settings": "Instellingen opslaan mislukt",
+        "Findings must be checked first": "Bevindingen moeten eerst worden gecontroleerd",
+        "A person must check the findings before this document can be redacted.": "Een persoon moet de bevindingen controleren voordat dit document kan worden gelakt.",
+        "OpenRegister has not confirmed that the redacted values are gone from the redacted file.": "OpenRegister heeft niet bevestigd dat de gelakte waarden uit het gelakte bestand zijn verdwenen.",
+        "OpenRegister could not confirm that the redacted values are gone (verdict: %s). The document stays unpublished.": "OpenRegister kon niet bevestigen dat de gelakte waarden zijn verdwenen (oordeel: %s). Het document blijft ongepubliceerd.",
+        "OpenRegister found redacted values still recoverable in the redacted file: %s. The document stays unpublished.": "OpenRegister vond gelakte waarden die nog te herstellen zijn in het gelakte bestand: %s. Het document blijft ongepubliceerd.",
+        "Title not written: the redaction check did not pass": "Titel niet geschreven: de lakcontrole is niet geslaagd",
+        "Woo-index harvester readiness": "Gereedheid voor de harvester van de Woo-index",
+        "Verify that the KOOP Woo-harvester can actually reach and ingest this instance, and track its Woo-index registration status": "Controleer of de Woo-harvester van KOOP deze instantie echt kan bereiken en inlezen, en volg de registratiestatus bij de Woo-index",
+        "This instance is harvester-ready": "Deze instantie is klaar voor de harvester",
+        "This instance is not yet harvester-ready": "Deze instantie is nog niet klaar voor de harvester",
+        "No readiness check has been run yet.": "Er is nog geen gereedheidscontrole uitgevoerd.",
+        "Run check": "Controle uitvoeren",
+        "Readiness check failed.": "De gereedheidscontrole is mislukt.",
+        "No Woo-enabled catalog is configured yet — enable Woo sitemaps on a catalog first.": "Er is nog geen catalogus met Woo ingesteld: zet eerst de Woo-sitemaps aan op een catalogus."
     },
     "plurals": {}
 }

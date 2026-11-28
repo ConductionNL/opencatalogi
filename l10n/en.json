@@ -2191,6 +2191,7 @@
         "The licence list could not be loaded.": "The licence list could not be loaded.",
         "Licence of the datasets in the feed": "Licence of the datasets in the feed",
         "The instance default licence": "The instance default licence",
+        "The catalogue or instance default licence": "The catalogue or instance default licence",
         "Default licence": "Default licence",
         "The licence the DCAT feed gives a catalogue that names none. Chosen from the EU licences list; with none chosen the feed carries no default licence.": "The licence the DCAT feed gives a catalogue that names none. Chosen from the EU licences list; with none chosen the feed carries no default licence.",
         "The default licence could not be read.": "The default licence could not be read.",
@@ -2463,7 +2464,15 @@
         "Name the organisation and whether it is active.": "Name the organisation and whether it is active.",
         "This organisation cannot be activated: %s": "This organisation cannot be activated: %s",
         "The organisation could not be saved: %s": "The organisation could not be saved: %s",
-        "The organisation registers could not be read: %s": "The organisation registers could not be read: %s"
+        "The organisation registers could not be read: %s": "The organisation registers could not be read: %s",
+        "The licence of this publication's data, from the EU licences list. Empty: the catalogue's or the instance's default licence applies.": "The licence of this publication's data, from the EU licences list. Empty: the catalogue's or the instance's default licence applies.",
+        "Failed to save settings": "Failed to save settings",
+        "Findings must be checked first": "Findings must be checked first",
+        "A person must check the findings before this document can be redacted.": "A person must check the findings before this document can be redacted.",
+        "OpenRegister has not confirmed that the redacted values are gone from the redacted file.": "OpenRegister has not confirmed that the redacted values are gone from the redacted file.",
+        "OpenRegister could not confirm that the redacted values are gone (verdict: %s). The document stays unpublished.": "OpenRegister could not confirm that the redacted values are gone (verdict: %s). The document stays unpublished.",
+        "OpenRegister found redacted values still recoverable in the redacted file: %s. The document stays unpublished.": "OpenRegister found redacted values still recoverable in the redacted file: %s. The document stays unpublished.",
+        "Title not written: the redaction check did not pass": "Title not written: the redaction check did not pass"
     },
     "plurals": {}
 }
