@@ -801,6 +801,8 @@
 								"audience",
 								"minimumAssurance",
 								"wooCategory",
+								"organization",
+								"responsibleOrganization",
 								"status"
 							],
 							"overrides": {
