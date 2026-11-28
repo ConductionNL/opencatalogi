@@ -1,0 +1,130 @@
+/**
+ * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
+ * SPDX-License-Identifier: EUPL-1.2
+ *
+ * The lines a harvest feed card shows about its last run, and the refusal of
+ * a Run now.
+ */
+import { translate as t } from '@nextcloud/l10n'
+
+/** OpenRegister's reason for a run that found the source's lock held. */
+export const ALREADY_RUNNING = 'already-running'
+
+/**
+ * The run's status in words.
+ *
+ * @param {string|null|undefined} status The run or summary status.
+ * @return {string} The translated status.
+ */
+function statusLabel(status) {
+	const labels = {
+		completed: t('opencatalogi', 'finished'),
+		success: t('opencatalogi', 'finished'),
+		partial: t('opencatalogi', 'partly finished'),
+		failed: t('opencatalogi', 'failed'),
+		error: t('opencatalogi', 'failed'),
+		stopped: t('opencatalogi', 'stopped'),
+		running: t('opencatalogi', 'still running'),
+		queued: t('opencatalogi', 'waiting to start'),
+		suspended: t('opencatalogi', 'waiting to start'),
+	}
+	return labels[status] ?? (status ? String(status) : t('opencatalogi', 'unknown'))
+}
+
+/**
+ * The number of datasets the run found, from OpenRegister's run summary.
+ *
+ * @param {object|null} summary The run summary.
+ * @return {number|null} The count, or null when the run reported none.
+ */
+function foundIn(summary) {
+	if (!summary || typeof summary !== 'object') {
+		return null
+	}
+	if (Number.isFinite(summary.gathered)) {
+		return summary.gathered
+	}
+	const counters = [
+		'created',
+		'updated',
+		'unchanged',
+		'conflicts',
+		'shadowed',
+		'rejected',
+		'errors',
+	]
+	if (!counters.some((key) => Number.isFinite(summary[key]))) {
+		return null
+	}
+	return counters.reduce(
+		(sum, key) => sum + (Number.isFinite(summary[key]) ? summary[key] : 0),
+		0,
+	)
+}
+
+/**
+ * The Last run line of a feed card: when the last run was, how it ended and
+ * how many datasets it found, or Never run. A run OpenRegister skipped
+ * because another run held the source says so.
+ *
+ * @param {object} feed The feed, as OpenRegister serialises its source.
+ * @param {object|null} latestRun The latest run of the feed's flow, from the feed status.
+ * @return {string} The translated line.
+ * @spec openspec/changes/harvest-feed-intake/tasks.md#task-4.1
+ */
+export function feedLastRunLabel(feed, latestRun) {
+	const at = latestRun?.updated || latestRun?.created || feed?.lastSyncDate || null
+	if (!at && !latestRun) {
+		return t('opencatalogi', 'Never run')
+	}
+	const when = at
+		? new Date(at).toLocaleString()
+		: t('opencatalogi', 'at an unknown time')
+
+	if (
+		latestRun?.error === ALREADY_RUNNING
+		|| latestRun?.summary?.reason === ALREADY_RUNNING
+	) {
+		return t(
+			'opencatalogi',
+			'Last run {when}: skipped, because another run of this feed was still going.',
+			{ when },
+		)
+	}
+
+	const status = statusLabel(
+		latestRun?.summary?.status ?? latestRun?.status ?? feed?.lastSyncStatus,
+	)
+	const found = foundIn(latestRun?.summary ?? null)
+	if (found === null) {
+		return t('opencatalogi', 'Last run {when}: {status}.', { when, status })
+	}
+	return t('opencatalogi', 'Last run {when}: {status}. Datasets found: {count}.', {
+		when,
+		status,
+		count: found,
+	})
+}
+
+/**
+ * What a refused Run now says: the `already-running` reason in words, else
+ * OpenRegister's own message.
+ *
+ * @param {object|null|undefined} body The refusal's response body.
+ * @return {string} The translated refusal.
+ * @spec openspec/changes/harvest-feed-intake/tasks.md#task-4.1
+ */
+export function runRefusal(body) {
+	const message = String(body?.message ?? body?.reason ?? '')
+	if (message.includes(ALREADY_RUNNING)) {
+		return t(
+			'opencatalogi',
+			'This feed is already running. Wait for that run to end.',
+		)
+	}
+	return (
+		message
+		|| body?.error
+		|| t('opencatalogi', 'The run could not be started. Try again.')
+	)
+}

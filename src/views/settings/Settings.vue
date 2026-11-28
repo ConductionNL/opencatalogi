@@ -367,6 +367,18 @@
 		</NcSettingsSection>
 
 		<NcSettingsSection
+			id="section-harvest-feeds"
+			:name="t('opencatalogi', 'Harvest feeds')"
+			:description="
+				t(
+					'opencatalogi',
+					'Read DCAT catalogues of other organisations into a catalogue of this app, as draft publications. OpenRegister runs each feed.',
+				)
+			">
+			<HarvestFeeds />
+		</NcSettingsSection>
+
+		<NcSettingsSection
 			id="section-council-harvest"
 			:name="t('opencatalogi', 'Council documents')"
 			:description="
@@ -767,6 +779,7 @@ import CouncilHarvest from './CouncilHarvest.vue'
 import DcatDefaultLicence from './DcatDefaultLicence.vue'
 import DcatFeedValidation from './DcatFeedValidation.vue'
 import DonlHarvestStatus from './DonlHarvestStatus.vue'
+import HarvestFeeds from './HarvestFeeds.vue'
 import InstanceModeSection from './InstanceModeSection.vue'
 import OrganisationTypeProposal from './OrganisationTypeProposal.vue'
 import PubliccodeHarvest from './PubliccodeHarvest.vue'
@@ -913,6 +926,7 @@ export default defineComponent({
 		DcatFeedValidation,
 		DonlHarvestStatus,
 		PubliccodeHarvest,
+		HarvestFeeds,
 		CouncilHarvest,
 	},
 
