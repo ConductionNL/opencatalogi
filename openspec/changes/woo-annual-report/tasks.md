@@ -15,6 +15,7 @@ Read `openspec/woo-build-rules.md` first. Build after `openregister/rapportage-b
 
 - [x] 2.1 Add Generate annual report to the publications report page with the capability check (REQ-WAR-002). Verify: `tests/Unit/Service/WooAnnualReportCapabilityTest.php::testWithoutReportGenerationTheActionIsAbsent` and `tests/e2e/woo-annual-report.spec.ts` "an officer generates the 2026 Woo annual report", carrying `@e2e` REQ-WAR-002; `npm run check:manifest`.
 - [ ] 2.2 Live: generate the 2026 report on the dev instance and attach the PDF's first page as an image to the PR. Verify: the attachment.
+  - 28 Nov 2026 (b-opencatalogi, Nextcloud 34.0.6 + PostgreSQL 16, OpenRegister main dc43417a, opencatalogi development 5f00d89f, Zuiddrecht example set): `GET /api/reports/annual` answers available with the `woo-jaarverslag` template; OpenRegister generates the 2026 report as ODS and CSV (200): 13 publications in 2026 (July 1, August 2, September 2, October 2, November 6), every information category listed with 0 (the demo set carries no Woo category), 0 for 2025, no withdrawals. PDF answers 501 `office_server_required`: OpenRegister converts to PDF through Collabora or Euro-Office, which this sandbox does not run. Not ticked: the PDF's first page still needs an instance with an office server.
 
 ## 3. Docs
 

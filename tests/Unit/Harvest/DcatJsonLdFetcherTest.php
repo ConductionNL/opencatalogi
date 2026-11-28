@@ -27,6 +27,7 @@ namespace OCA\OpenCatalogi\Tests\Unit\Harvest;
 use GuzzleHttp\Psr7\Response;
 use OCA\OpenCatalogi\Harvest\DcatDatasetReader;
 use OCA\OpenCatalogi\Harvest\DcatJsonLdFetcher;
+use OCA\OpenCatalogi\Harvest\HarvestRead;
 use OCA\OpenRegister\Db\Source;
 use OCA\OpenRegister\Service\Sync\HarvestHttpClient;
 use OCA\OpenRegister\Service\Sync\SourceFetcherRegistry;
@@ -686,4 +687,69 @@ class DcatJsonLdFetcherTest extends TestCase {
 		);
 
 	}//end testTheConfigOffersTheShapeAndTheSwitch()
+
+	/**
+	 * A catalogue in expanded JSON-LD (full IRIs and `@value` objects, as
+	 * CKAN's DCAT plugin writes it) is handed over with its compact form
+	 * under its own keys, so the mapping reads `dct:title` as text.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/harvest-feed-intake/tasks.md#task-5.3
+	 */
+	public function testAnExpandedDocumentIsHandedOverInCompactForm(): void {
+		$http  = $this->http(body: $this->fixture(name: 'dcat-catalog-expanded.jsonld'));
+		$batch = $this->fetcher()->gatherItems(source: $this->urlSource(), since: null, http: $http);
+		$item  = $batch->items['https://data.example.ie/dataset/office-areas'];
+
+		$this->assertSame(expected: ['https://data.example.ie/dataset/office-areas'], actual: array_keys($batch->items));
+		$this->assertSame(expected: 'Main Office Areas', actual: $item['dct:title']);
+		$this->assertSame(expected: 'Areas served by each main office.', actual: $item['dct:description']);
+		$this->assertSame(expected: ['offices', 'areas'], actual: $item['dcat:keyword']);
+		$this->assertSame(expected: ['@id' => 'https://data.example.ie/organization/fisheries'], actual: $item['dct:publisher']);
+		$this->assertSame(expected: [['@language' => 'en', '@value' => 'Main Office Areas']], actual: $item['http://purl.org/dc/terms/title']);
+
+	}//end testAnExpandedDocumentIsHandedOverInCompactForm()
+
+	/**
+	 * A compact document keeps its own values; the compact form only adds
+	 * the keys it lacks.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/harvest-feed-intake/tasks.md#task-5.3
+	 */
+	public function testACompactDocumentKeepsItsOwnValues(): void {
+		$http  = $this->http(body: $this->fixture(name: 'dcat-catalog.jsonld'));
+		$batch = $this->fetcher()->gatherItems(source: $this->urlSource(), since: null, http: $http);
+		$item  = $batch->items['https://data.example.nl/dataset/afvalinzameling'];
+
+		$this->assertSame(expected: 'Afvalinzameling', actual: $item['dct:title']);
+		$this->assertSame(expected: ['afval', 'wijken'], actual: $item['dcat:keyword']);
+		$this->assertSame(expected: 'dcat:Dataset', actual: $item['@type']);
+
+	}//end testACompactDocumentKeepsItsOwnValues()
+
+	/**
+	 * Every page is asked for with the harvester's own User-Agent, not
+	 * Guzzle's bare default, which some sites refuse with a 403.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/harvest-protocol-plugins/tasks.md#task-3.1
+	 */
+	public function testThePageIsAskedForWithTheHarvestersUserAgent(): void {
+		$http = $this->createMock(originalClassName: HarvestHttpClient::class);
+		$http->expects($this->once())->method('get')
+			->with(
+				self::URL,
+				$this->callback(callback: static fn (array $headers): bool => ($headers['User-Agent'] ?? null) === HarvestRead::USER_AGENT)
+			)
+			->willReturn(new Response(status: 200, headers: [], body: $this->fixture(name: 'dcat-catalog.jsonld')));
+
+		$batch = $this->fetcher()->gatherItems(source: $this->urlSource(), since: null, http: $http);
+
+		$this->assertCount(expectedCount: 3, haystack: $batch->items);
+
+	}//end testThePageIsAskedForWithTheHarvestersUserAgent()
 }//end class
