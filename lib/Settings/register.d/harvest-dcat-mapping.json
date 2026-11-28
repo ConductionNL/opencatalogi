@@ -1,0 +1,23 @@
+{
+	"$comment": "openspec/changes/harvest-feed-intake, design D6. The OpenRegister mapping a DCAT harvest feed names: one harvested dataset node (as the DCAT JSON-LD fetcher hands it over) onto a publication. A value that is a key of the node is copied as it is; a key the node lacks would render its own name, so the cast drops it. It writes no protected field (publicationDate, depublicationDate, status): a harvested dataset stays a draft. dcat:keyword, dct:modified and dcat:theme are not mapped yet: the publication has no field for the first two, and its themes are theme objects, not DCAT theme addresses.",
+	"components": {
+		"mappings": {
+			"dcat-dataset-to-publication": {
+				"slug": "dcat-dataset-to-publication",
+				"name": "DCAT dataset to publication (draft)",
+				"description": "Turns one harvested DCAT dataset into a draft publication: dct:title becomes the title and dct:description the description. It sets no publication date or status, so a person publishes it; OpenRegister also keeps those fields out of every harvest write.",
+				"version": "1.0.0",
+				"passThrough": false,
+				"mapping": {
+					"title": "dct:title",
+					"description": "dct:description"
+				},
+				"cast": {
+					"title": ["unsetIfValue==dct:title"],
+					"description": ["unsetIfValue==dct:description"]
+				},
+				"unset": []
+			}
+		}
+	}
+}
