@@ -26,9 +26,8 @@ namespace OCA\OpenCatalogi\Harvest;
 
 use DateInterval;
 use DateTimeImmutable;
-use OCA\OpenCatalogi\Service\Harvest\HarvestFeedService;
+use OCA\OpenCatalogi\Contract\PublicationStateServiceInterface;
 use OCA\OpenCatalogi\Service\OpenRegisterLookup;
-use OCA\OpenCatalogi\Service\Publication\PublicationStateService;
 use RuntimeException;
 use Throwable;
 
@@ -52,6 +51,11 @@ class HarvestObligations {
 	public const SOURCE = 'harvest';
 
 	/**
+	 * The application the sources read are owned by, as HarvestFeedService stores it.
+	 */
+	public const APPLICATION = 'opencatalogi';
+
+	/**
 	 * The latest record statuses that name an imported publication: imported
 	 * now, imported earlier and unchanged since, waiting on a collision, or
 	 * kept aside a local version.
@@ -71,21 +75,15 @@ class HarvestObligations {
 	private const RECORD_MAPPER = 'OCA\OpenRegister\Db\SyncRecordMapper';
 
 	/**
-	 * Whether a publication is public.
-	 *
-	 * @var PublicationStateService
-	 */
-	private readonly PublicationStateService $states;
-
-	/**
 	 * Constructor.
 	 *
-	 * @param OpenRegisterLookup $openRegister OpenRegister's services.
+	 * @param OpenRegisterLookup               $openRegister OpenRegister's services.
+	 * @param PublicationStateServiceInterface $states       Whether a publication is public.
 	 */
 	public function __construct(
 		private readonly OpenRegisterLookup $openRegister,
+		private readonly PublicationStateServiceInterface $states,
 	) {
-		$this->states = new PublicationStateService();
 	}//end __construct()
 
 	/**
@@ -118,7 +116,7 @@ class HarvestObligations {
 	 */
 	private function sources(): array {
 		try {
-			$sources = $this->service(serviceId: self::SOURCE_MAPPER)->findAll(null, null, ['application' => HarvestFeedService::APPLICATION]);
+			$sources = $this->service(serviceId: self::SOURCE_MAPPER)->findAll(null, null, ['application' => self::APPLICATION]);
 		} catch (Throwable $e) {
 			throw new RuntimeException('The harvest sources could not be read: ' . $e->getMessage(), 0, $e);
 		}
@@ -126,7 +124,7 @@ class HarvestObligations {
 		return array_values(
 			array_filter(
 				$sources,
-				static fn (mixed $source): bool => is_object($source) === true && $source->getApplication() === HarvestFeedService::APPLICATION
+				static fn (mixed $source): bool => is_object($source) === true && $source->getApplication() === self::APPLICATION
 			)
 		);
 	}//end sources()
@@ -223,7 +221,7 @@ class HarvestObligations {
 	 */
 	public function obligation(array $publication, ?int $days, DateTimeImmutable $now): array {
 		$publishedAt = '';
-		if ($this->states->stateOf(publication: $publication, now: $now) === PublicationStateService::STATE_PUBLIC) {
+		if ($this->states->stateOf(publication: $publication, now: $now) === PublicationStateServiceInterface::STATE_PUBLIC) {
 			$publishedAt = (string) ($publication['publicationDate'] ?? '');
 		}
 

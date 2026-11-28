@@ -28,6 +28,7 @@ use OCA\OpenCatalogi\Harvest\HarvestObligationsListener;
 use OCA\OpenCatalogi\Harvest\HarvestObligations;
 use OCA\OpenCatalogi\Service\OpenRegisterLookup;
 use OCA\OpenCatalogi\Service\Publication\ObligationOverviewService;
+use OCA\OpenCatalogi\Service\Publication\PublicationStateService;
 use OCP\App\IAppManager;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
@@ -287,7 +288,10 @@ class HarvestObligationsListenerTest extends TestCase {
 		$apps = $this->createMock(originalClassName: IAppManager::class);
 		$apps->method('getInstalledApps')->willReturn(['openregister']);
 
-		return new HarvestObligations(openRegister: new OpenRegisterLookup(container: $container, appManager: $apps));
+		return new HarvestObligations(
+			openRegister: new OpenRegisterLookup(container: $container, appManager: $apps),
+			states: new PublicationStateService()
+		);
 	}//end reader()
 
 	/**
