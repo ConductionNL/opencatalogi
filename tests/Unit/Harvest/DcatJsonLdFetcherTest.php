@@ -36,6 +36,8 @@ use Psr\Container\NotFoundExceptionInterface;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
 
+require_once __DIR__.'/IntegriqDoubles.php';
+
 /**
  * The fetcher reads the whole catalogue; the reader keys every dataset by its `@id`.
  */
@@ -174,19 +176,25 @@ class DcatJsonLdFetcherTest extends TestCase {
 	}//end fixture()
 
 	/**
-	 * A container that answers integriq's call service with the given double.
+	 * A container that answers integriq's connection store and call service with the given doubles.
 	 *
 	 * @param object $callService The call service double.
+	 * @param object|null $store  The connection store double; by default one that knows every slug.
 	 *
 	 * @return ContainerInterface
 	 */
-	private function integriq(object $callService): ContainerInterface {
+	private function integriq(object $callService, ?object $store=null): ContainerInterface {
+		$store     = ($store ?? new IntegriqStoreDouble());
 		$notFound  = self::notFound();
 		$container = $this->createMock(originalClassName: ContainerInterface::class);
 		$container->method('get')->willReturnCallback(
-			static function (string $id) use ($callService, $notFound): object {
+			static function (string $id) use ($callService, $store, $notFound): object {
 				if ($id === 'OCA\Integriq\Service\CallService') {
 					return $callService;
+				}
+
+				if ($id === 'OCA\Integriq\Service\ConnectionStore') {
+					return $store;
 				}
 
 				throw $notFound;
@@ -472,83 +480,34 @@ class DcatJsonLdFetcherTest extends TestCase {
 	}//end testASourceSlugWithoutIntegriqFailsWithAReason()
 
 	/**
-	 * A source slug is read through integriq's call service.
+	 * A source slug is resolved through integriq's connection store and read through its call service.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/changes/harvest-feed-intake/tasks.md#task-1.3
 	 */
 	public function testASourceSlugIsReadThroughIntegriq(): void {
-		$callService = new class($this->fixture(name: 'dcat-catalog.jsonld')) {
+		$store       = new IntegriqStoreDouble();
+		$callService = new IntegriqCallDouble(record: ['statusCode' => 200, 'response' => ['statusCode' => 200, 'body' => $this->fixture(name: 'dcat-catalog.jsonld')]]);
 
-			/**
-			 * The calls asked.
-			 *
-			 * @var array<int, array<string, string>>
-			 */
-			public array $calls = [];
-
-			/**
-			 * Constructor.
-			 *
-			 * @param string $body The body to answer with.
-			 */
-			public function __construct(private string $body) {
-			}//end __construct()
-
-			/**
-			 * Integriq's call, recorded.
-			 *
-			 * @param string $source   The source.
-			 * @param string $endpoint The endpoint.
-			 * @param string $method   The method.
-			 *
-			 * @return array<string, string>
-			 */
-			public function call(string $source, string $endpoint, string $method): array {
-				$this->calls[] = ['source' => $source, 'endpoint' => $endpoint, 'method' => $method];
-				return ['body' => $this->body];
-			}//end call()
-		};
-
-		$fetcher = $this->fetcher(container: $this->integriq(callService: $callService));
+		$fetcher = $this->fetcher(container: $this->integriq(callService: $callService, store: $store));
 		$batch   = $fetcher->gatherItems(source: $this->slugSource(), since: null, http: $this->unusedHttp());
 
 		$this->assertTrue(condition: $batch->complete);
 		$this->assertCount(expectedCount: 3, haystack: $batch->items);
-		$this->assertSame(expected: [['source' => 'data-overheid', 'endpoint' => '', 'method' => 'GET']], actual: $callService->calls);
+		$this->assertSame(expected: ['data-overheid'], actual: $store->asked);
+		$this->assertSame(expected: [['source' => 'source:data-overheid', 'endpoint' => '', 'method' => 'GET']], actual: $callService->calls);
 
 	}//end testASourceSlugIsReadThroughIntegriq()
 
 	/**
-	 * Integriq's call log answer is read through its response.
+	 * A body integriq already decoded is read as the document.
 	 *
 	 * @return void
 	 */
 	public function testAnIntegriqCallLogResponseIsRead(): void {
-		$callService = new class {
-
-			/**
-			 * Integriq's call, answered with a call log.
-			 *
-			 * @param string $source   The source.
-			 * @param string $endpoint The endpoint.
-			 * @param string $method   The method.
-			 *
-			 * @return object
-			 */
-			public function call(string $source, string $endpoint, string $method): object {
-				return new class {
-
-					/**
-					 * The decoded response.
-					 *
-					 * @return array<string, mixed>
-					 */
-					public function getResponse(): array {
-						return ['@graph' => [['@id' => 'https://data.example.nl/a', '@type' => 'dcat:Dataset']]];
-					}//end getResponse()
-				};
-			}//end call()
-		};
+		$decoded     = ['@graph' => [['@id' => 'https://data.example.nl/a', '@type' => 'dcat:Dataset']]];
+		$callService = new IntegriqCallDouble(record: ['statusCode' => 200, 'response' => ['body' => $decoded]]);
 
 		$fetcher = $this->fetcher(container: $this->integriq(callService: $callService));
 		$batch   = $fetcher->gatherItems(source: $this->slugSource(slug: 's'), since: null, http: $this->unusedHttp());
@@ -559,32 +518,24 @@ class DcatJsonLdFetcherTest extends TestCase {
 	}//end testAnIntegriqCallLogResponseIsRead()
 
 	/**
-	 * An integriq answer the fetcher cannot read is incomplete.
+	 * An error status, an unknown slug, or a log without a body is an incomplete run that says why.
 	 *
 	 * @return void
 	 */
 	public function testAnUnreadableIntegriqAnswerIsIncomplete(): void {
-		$callService = new class {
+		$cases = [
+			'answered with status 502' => [new IntegriqCallDouble(record: ['statusCode' => 502, 'response' => ['body' => 'Bad gateway']]), null],
+			'cannot read for source s' => [new IntegriqCallDouble(record: ['statusCode' => 200]), null],
+			'integriq has no source "s"' => [new IntegriqCallDouble(record: []), new IntegriqStoreDouble(known: false)],
+		];
 
-			/**
-			 * Integriq's call, answered with something unreadable.
-			 *
-			 * @param string $source   The source.
-			 * @param string $endpoint The endpoint.
-			 * @param string $method   The method.
-			 *
-			 * @return integer
-			 */
-			public function call(string $source, string $endpoint, string $method): int {
-				return 500;
-			}//end call()
-		};
+		foreach ($cases as $reason => [$callService, $store]) {
+			$fetcher = $this->fetcher(container: $this->integriq(callService: $callService, store: $store));
+			$batch   = $fetcher->gatherItems(source: $this->slugSource(slug: 's'), since: null, http: $this->unusedHttp());
 
-		$fetcher = $this->fetcher(container: $this->integriq(callService: $callService));
-		$batch   = $fetcher->gatherItems(source: $this->slugSource(slug: 's'), since: null, http: $this->unusedHttp());
-
-		$this->assertFalse(condition: $batch->complete);
-		$this->assertStringContainsString(needle: 'cannot read for source s', haystack: $batch->errors[0]['message']);
+			$this->assertFalse(condition: $batch->complete, message: $reason);
+			$this->assertStringContainsString(needle: $reason, haystack: $batch->errors[0]['message']);
+		}
 
 	}//end testAnUnreadableIntegriqAnswerIsIncomplete()
 
