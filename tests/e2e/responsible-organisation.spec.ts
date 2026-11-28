@@ -20,8 +20,8 @@
  * catalogue and one draft publication of the service centre. All are removed
  * in afterAll. Texts are matched in English and Dutch.
  *
- * Written to run in the nightly against a live instance; not run in the
- * cloud sandbox.
+ * Run live 28 Nov 2026 in a cloud sandbox (Nextcloud 34, PostgreSQL 16,
+ * OpenRegister main): both tests pass.
  *
  * @e2e openspec/changes/publications-name-their-responsible-organisation/specs/woo-compliance/spec.md#scenario-an-editor-sets-the-responsible-organisation REQ-PRO-001
  * @spec openspec/changes/publications-name-their-responsible-organisation/tasks.md#task-1.3
@@ -145,6 +145,14 @@ test.describe('Responsible organisation', () => {
 			`${APP}/publications/${encodeURIComponent(catalogSlug)}/${publicationId}`,
 		)
 		await dismissOverlays(page)
+		// The Publication card shows the fields that fit its cell; the two
+		// organisations sort after them, behind "Show all N fields".
+		const showAll = page
+			.getByRole('button', { name: /Show all \d+ fields|Alle \d+ velden tonen/ })
+			.first()
+		if (await showAll.isVisible({ timeout: 20000 }).catch(() => false)) {
+			await showAll.click()
+		}
 		await expect(page.getByText(PUBLISHER).first()).toBeVisible({
 			timeout: 20000,
 		})
