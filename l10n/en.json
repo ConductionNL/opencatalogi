@@ -2545,7 +2545,8 @@
         "Unchanged": "Unchanged",
         "{seconds} s": "{seconds} s",
         "{status}: {count}": "{status}: {count}",
-        "{when}: {count} errors": "{when}: {count} errors"
+        "{when}: {count} errors": "{when}: {count} errors",
+        "Separate several with commas.": "Separate several with commas."
     },
     "plurals": {}
 }

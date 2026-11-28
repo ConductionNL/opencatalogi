@@ -59,6 +59,7 @@
 				@update:modelValue="form.sourceUrl = $event" />
 
 			<NcTextField
+				v-if="takesSlug"
 				:modelValue="form.sourceSlug"
 				:label="t('opencatalogi', 'Or an integriq source')"
 				:error="Boolean(fieldErrors.sourceSlug)"
@@ -71,6 +72,24 @@
 				"
 				data-testid="harvest-feed-source-slug"
 				@update:modelValue="form.sourceSlug = $event" />
+
+			<template v-for="field in typeFields" :key="field.key">
+				<NcSelect
+					v-if="field.kind === 'enum'"
+					:modelValue="form.extraConfig[field.key] || null"
+					:options="field.options"
+					:inputLabel="t('opencatalogi', field.title)"
+					:data-testid="'harvest-feed-config-' + field.key"
+					@update:modelValue="setExtra(field.key, $event)" />
+				<NcTextField
+					v-else
+					:modelValue="form.extraConfig[field.key] || ''"
+					:label="t('opencatalogi', field.title)"
+					:error="Boolean(fieldErrors[field.key])"
+					:helperText="fieldErrors[field.key] || configHelp(field)"
+					:data-testid="'harvest-feed-config-' + field.key"
+					@update:modelValue="setExtra(field.key, $event)" />
+			</template>
 
 			<NcSelect
 				:modelValue="catalogOption"
@@ -189,6 +208,8 @@ import {
 	feedPayload,
 	refusedField,
 	schemaOptions,
+	typeConfigFields,
+	typeTakesSlug,
 } from '../services/harvestFeedForm.js'
 
 const FEEDS = '/apps/opencatalogi/api/harvest/feeds'
@@ -262,6 +283,32 @@ export default {
 				this.typeOptions.find((option) => option.id === this.form.type)
 				?? null
 			)
+		},
+
+		/**
+		 * The selected type as OpenRegister lists it.
+		 *
+		 * @return {object|null} The type.
+		 * @spec openspec/changes/harvest-protocol-plugins/tasks.md#task-2.3
+		 */
+		selectedType() {
+			return this.types.find((type) => type.type === this.form.type) ?? null
+		},
+
+		/** @spec openspec/changes/harvest-protocol-plugins/tasks.md#task-2.3 */
+		typeFields() {
+			return typeConfigFields(this.selectedType)
+		},
+
+		/**
+		 * Whether the selected type also reads from an integriq source. Before
+		 * the types are read, the field is shown when the feed already has a slug.
+		 *
+		 * @return {boolean} True to show the field.
+		 * @spec openspec/changes/harvest-protocol-plugins/tasks.md#task-2.3
+		 */
+		takesSlug() {
+			return this.selectedType ? typeTakesSlug(this.selectedType) : this.form.type === DEFAULT_TYPE || this.form.sourceSlug !== ''
 		},
 
 		/** @spec openspec/changes/harvest-feed-intake/tasks.md#task-4.2 */
@@ -425,6 +472,42 @@ export default {
 		},
 
 		/**
+		 * Change one of the type's own config fields.
+		 *
+		 * @param {string} key The config key.
+		 * @param {string|null} value The text or the option picked.
+		 * @return {void}
+		 * @spec openspec/changes/harvest-protocol-plugins/tasks.md#task-2.3
+		 */
+		setExtra(key, value) {
+			this.form.extraConfig = { ...this.form.extraConfig, [key]: value ?? '' }
+		},
+
+		/**
+		 * The type's own config field a refusal names, bare or under `config`.
+		 *
+		 * @param {string|null|undefined} name The field the refusal names.
+		 * @return {string|null} The config key, or null.
+		 * @spec openspec/changes/harvest-protocol-plugins/tasks.md#task-2.3
+		 */
+		typeFieldNamed(name) {
+			const bare = String(name ?? '').replace(/^config[./]/, '')
+			return this.typeFields.some((field) => field.key === bare) ? bare : null
+		},
+
+		/**
+		 * The help under a type's config field: its refusal, else the schema's description.
+		 *
+		 * @param {object} field The field.
+		 * @return {string} The help.
+		 * @spec openspec/changes/harvest-protocol-plugins/tasks.md#task-2.3
+		 */
+		configHelp(field) {
+			const list = field.kind === 'list' ? this.t('opencatalogi', 'Separate several with commas.') : ''
+			return [field.description, list].filter(Boolean).join(' ')
+		},
+
+		/**
 		 * Search the accounts Run as can pick.
 		 *
 		 * @param {string} search What the administrator typed.
@@ -464,7 +547,7 @@ export default {
 			this.saving = true
 			this.fieldErrors = {}
 			this.error = ''
-			const body = feedPayload(this.form, this.feed)
+			const body = feedPayload(this.form, this.feed, this.typeFields)
 			try {
 				const { data } = this.feed
 					? await axios.put(
@@ -482,7 +565,7 @@ export default {
 						'opencatalogi',
 						'The feed could not be saved. Try again.',
 					)
-				const field = refusedField(refusal.field)
+				const field = refusedField(refusal.field) || this.typeFieldNamed(refusal.field)
 				if (field) {
 					this.fieldErrors = { [field]: message }
 				} else {

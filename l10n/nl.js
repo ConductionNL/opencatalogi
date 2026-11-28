@@ -2509,7 +2509,8 @@ OC.L10N.register(
         "Unchanged": "Ongewijzigd",
         "{seconds} s": "{seconds} s",
         "{status}: {count}": "{status}: {count}",
-        "{when}: {count} errors": "{when}: {count} fouten"
+        "{when}: {count} errors": "{when}: {count} fouten",
+        "Separate several with commas.": "Scheid er meerdere met komma's."
     },
     "nplurals=2; plural=(n != 1);"
 )
