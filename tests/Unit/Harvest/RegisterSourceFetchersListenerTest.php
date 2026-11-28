@@ -26,6 +26,7 @@ namespace OCA\OpenCatalogi\Tests\Unit\Harvest;
 
 use OCA\OpenCatalogi\Harvest\CkanApiFetcher;
 use OCA\OpenCatalogi\Harvest\DcatJsonLdFetcher;
+use OCA\OpenCatalogi\Harvest\DcatRdfFetcher;
 use OCA\OpenCatalogi\Harvest\OaiPmhFetcher;
 use OCA\OpenCatalogi\Harvest\RegisterSourceFetchersListener;
 use OCA\OpenCatalogi\Harvest\SchemaOrgDatasetFetcher;
@@ -65,6 +66,7 @@ class RegisterSourceFetchersListenerTest extends TestCase {
 		$container = $this->createMock(originalClassName: ContainerInterface::class);
 		$fetchers  = [
 			DcatJsonLdFetcher::class => new DcatJsonLdFetcher(container: $container, logger: $logger),
+			DcatRdfFetcher::class => new DcatRdfFetcher(logger: $logger),
 			CkanApiFetcher::class => new CkanApiFetcher(logger: $logger),
 			OaiPmhFetcher::class => new OaiPmhFetcher(logger: $logger),
 			WebsiteSitemapFetcher::class => new WebsiteSitemapFetcher(logger: $logger),
@@ -100,6 +102,7 @@ class RegisterSourceFetchersListenerTest extends TestCase {
 			expected: [
 				'opencatalogi.ckan-api' => 'CKAN portal (package_search)',
 				'opencatalogi.dcat-jsonld' => 'DCAT catalogue (JSON-LD)',
+				'opencatalogi.dcat-rdf' => 'DCAT catalogue (Turtle or RDF/XML)',
 				'opencatalogi.oai-pmh' => 'OAI-PMH repository',
 				'opencatalogi.schema-org-dataset' => 'Website datasets (schema.org Dataset)',
 				'opencatalogi.website-sitemap' => 'Website (sitemap and schema.org JSON-LD)',
