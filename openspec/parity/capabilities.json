@@ -2320,7 +2320,7 @@
 				"owner": "ConductionNL/opencatalogi",
 				"evidence": "lib/Service/Publication/ObligationOverviewService.php:71 assemble has no caller; PublicationRulesController.php:17-22 docblock says there is no obligation overview until harvest-feed-intake lands (REQ-PIN-110 unmet)",
 				"change": "woo-obligation-overview",
-				"requirement": "openspec/changes/woo-obligation-overview/specs/woo-compliance :: The overview reads every registered source and shows the ones it could not read (REQ-WOO-001)"
+				"requirement": "openspec/changes/archive/2026-11-28-woo-obligation-overview/specs/woo-compliance :: The overview reads every registered source and shows the ones it could not read (REQ-WOO-001)"
 			},
 			"reachedOn": "nothing: no route, no page",
 			"provider": "opencatalogi",

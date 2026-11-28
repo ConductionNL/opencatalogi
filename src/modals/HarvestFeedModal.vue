@@ -81,8 +81,20 @@
 					:inputLabel="t('opencatalogi', field.title)"
 					:data-testid="'harvest-feed-config-' + field.key"
 					@update:modelValue="setExtra(field.key, $event)" />
+				<div v-else-if="field.kind === 'boolean'" :data-testid="'harvest-feed-config-' + field.key">
+					<NcCheckboxRadioSwitch
+						type="switch"
+						:modelValue="switchValue(field)"
+						@update:modelValue="setExtra(field.key, $event)">
+						{{ t('opencatalogi', field.title) }}
+					</NcCheckboxRadioSwitch>
+					<p v-if="configHelp(field)" class="helper">
+						{{ configHelp(field) }}
+					</p>
+				</div>
 				<NcTextField
 					v-else
+					:type="field.kind === 'integer' ? 'number' : 'text'"
 					:modelValue="form.extraConfig[field.key] || ''"
 					:label="t('opencatalogi', field.title)"
 					:error="Boolean(fieldErrors[field.key])"
@@ -200,7 +212,7 @@
 import { getCurrentUser } from '@nextcloud/auth'
 import axios from '@nextcloud/axios'
 import { generateOcsUrl, generateUrl } from '@nextcloud/router'
-import { NcButton, NcModal, NcNoteCard, NcSelect, NcTextField } from '@nextcloud/vue'
+import { NcButton, NcCheckboxRadioSwitch, NcModal, NcNoteCard, NcSelect, NcTextField } from '@nextcloud/vue'
 import HarvestConflictPolicy from '../components/harvest/HarvestConflictPolicy.vue'
 import {
 	DEFAULT_TYPE,
@@ -226,7 +238,7 @@ const FEEDS = '/apps/opencatalogi/api/harvest/feeds'
  */
 export default {
 	name: 'HarvestFeedModal',
-	components: { HarvestConflictPolicy, NcButton, NcModal, NcNoteCard, NcSelect, NcTextField },
+	components: { HarvestConflictPolicy, NcButton, NcCheckboxRadioSwitch, NcModal, NcNoteCard, NcSelect, NcTextField },
 
 	props: {
 		/** The feed to edit; null for a new one. */
@@ -481,6 +493,18 @@ export default {
 		 */
 		setExtra(key, value) {
 			this.form.extraConfig = { ...this.form.extraConfig, [key]: value ?? '' }
+		},
+
+		/**
+		 * A switch field's state: as stored, else the schema's default.
+		 *
+		 * @param {object} field The type's config field.
+		 * @return {boolean} Whether it is on.
+		 * @spec openspec/changes/harvest-observability/tasks.md#task-1.2
+		 */
+		switchValue(field) {
+			const value = this.form.extraConfig[field.key]
+			return typeof value === 'boolean' ? value : field.default === true
 		},
 
 		/**

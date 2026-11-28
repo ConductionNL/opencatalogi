@@ -65,6 +65,8 @@ use OCA\OpenCatalogi\Listener\TermRollListener;
 use OCA\OpenCatalogi\Listener\HandedOverRecordsListener;
 use OCA\OpenCatalogi\Listener\PublishedTableReimportListener;
 use OCA\OpenCatalogi\Listener\PublisherStampListener;
+use OCA\OpenCatalogi\Event\ObligationsRequestedEvent;
+use OCA\OpenCatalogi\Harvest\HarvestObligationsListener;
 use OCA\OpenCatalogi\Harvest\RegisterSourceFetchersListener;
 use OCA\OpenCatalogi\Listener\ThemeFeaturedCheckListener;
 use OCA\OpenCatalogi\Listener\ToolRegistrationListener;
@@ -178,6 +180,7 @@ class ComponentRegistrarsTest extends TestCase {
 				[$e . 'FileAddedEvent', PublisherStampListener::class],
 				[$e . 'ToolRegistrationEvent', ToolRegistrationListener::class],
 				['OCA\\OpenRegister\\Service\\Sync\\RegisterSourceFetchersEvent', RegisterSourceFetchersListener::class],
+				[ObligationsRequestedEvent::class, HarvestObligationsListener::class],
 				[$e . 'ObjectCreatingEvent', PublicationRelationsListener::class],
 				[$e . 'ObjectUpdatingEvent', PublicationRelationsListener::class],
 				[$e . 'ObjectCreatingEvent', DocumentReferenceListener::class],

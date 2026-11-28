@@ -37,6 +37,7 @@ use Psr\Log\LoggerInterface;
 use RuntimeException;
 
 require_once __DIR__.'/IntegriqDoubles.php';
+require_once __DIR__.'/RecordedSourceHttp.php';
 
 /**
  * The fetcher reads the whole catalogue; the reader keys every dataset by its `@id`.
@@ -113,12 +114,13 @@ class DcatJsonLdFetcherTest extends TestCase {
 	}//end source()
 
 	/**
-	 * A feed with a source URL.
+	 * A feed with a source URL. Validation is off: these tests are about
+	 * reading the document; the SHACL check has its own tests below.
 	 *
 	 * @return Source
 	 */
 	private function urlSource(): Source {
-		return $this->source(config: ['sourceUrl' => self::URL, 'targetCatalog' => 'c0ffee00-0000-4000-8000-000000000001']);
+		return $this->source(config: ['sourceUrl' => self::URL, 'targetCatalog' => 'c0ffee00-0000-4000-8000-000000000001', 'validate' => false]);
 
 	}//end urlSource()
 
@@ -130,7 +132,7 @@ class DcatJsonLdFetcherTest extends TestCase {
 	 * @return Source
 	 */
 	private function slugSource(string $slug='data-overheid'): Source {
-		return $this->source(config: ['sourceSlug' => $slug, 'targetCatalog' => 'c0ffee00-0000-4000-8000-000000000001']);
+		return $this->source(config: ['sourceSlug' => $slug, 'targetCatalog' => 'c0ffee00-0000-4000-8000-000000000001', 'validate' => false]);
 
 	}//end slugSource()
 
@@ -559,4 +561,129 @@ class DcatJsonLdFetcherTest extends TestCase {
 		$fetcher->fetch(source: $this->urlSource(), externalId: 'https://data.example.nl/a');
 
 	}//end testItIsNeverAskedForAnIdListOrOneItem()
+
+	/**
+	 * A run over the SHACL fixture with validation on (the default), and an extra shape URL when given.
+	 *
+	 * @param array<string, mixed>                                              $config Extra feed config.
+	 * @param array<string, array{0: int, 1: array<string, string>, 2: string}> $pages  Extra recorded pages.
+	 *
+	 * @return \OCA\OpenRegister\Service\Sync\HarvestBatch
+	 */
+	private function validatedBatch(array $config=[], array $pages=[]): object {
+		$recorded = new RecordedSourceHttp(pages: array_merge([self::URL => [200, [], 'dcat-catalog-shacl.jsonld']], $pages));
+		$source   = $this->source(config: array_merge(['sourceUrl' => self::URL, 'targetCatalog' => 'c0ffee00-0000-4000-8000-000000000001'], $config));
+
+		return $this->fetcher()->gatherItems(source: $source, since: null, http: $recorded->client(test: $this));
+
+	}//end validatedBatch()
+
+	/**
+	 * Of three datasets one has no `dct:title`: two are items, the third is an
+	 * error by its `@id` with the path and the message, and the run is
+	 * incomplete so nothing is tombstoned.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/harvest-observability/tasks.md#task-1.2
+	 */
+	public function testAViolatingDatasetIsAnErrorAndTheRunIsIncomplete(): void {
+		$batch = $this->validatedBatch();
+
+		$this->assertSame(
+			expected: ['https://data.example.nl/dataset/afvalinzameling', 'https://data.example.nl/dataset/parkeerzones'],
+			actual: array_keys($batch->items)
+		);
+		$this->assertSame(
+			expected: [['externalId' => 'https://data.example.nl/dataset/speelplaatsen', 'message' => 'dct:title: Less than 1 values']],
+			actual: $batch->errors
+		);
+		$this->assertFalse(condition: $batch->complete);
+
+	}//end testAViolatingDatasetIsAnErrorAndTheRunIsIncomplete()
+
+	/**
+	 * `validate: false` harvests every dataset and keeps the run complete.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/harvest-observability/tasks.md#task-1.2
+	 */
+	public function testValidateFalseSkipsTheShape(): void {
+		$batch = $this->validatedBatch(config: ['validate' => false]);
+
+		$this->assertCount(expectedCount: 3, haystack: $batch->items);
+		$this->assertSame(expected: [], actual: $batch->errors);
+		$this->assertTrue(condition: $batch->complete);
+
+	}//end testValidateFalseSkipsTheShape()
+
+	/**
+	 * A shape at `shapeUrl` applies beside DCAT-AP-NL, with its own message.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/harvest-observability/tasks.md#task-1.2
+	 */
+	public function testAShapeUrlAddsItsShapes(): void {
+		$shape = '@prefix sh: <http://www.w3.org/ns/shacl#> . @prefix dcat: <http://www.w3.org/ns/dcat#> .'
+			.' <urn:shape:keywords> a sh:NodeShape ; sh:targetClass dcat:Dataset ;'
+			.' sh:property [ sh:path dcat:keyword ; sh:minCount 1 ; sh:message "Every dataset of this municipality has a keyword"@en ] .';
+		$batch = $this->validatedBatch(
+			config: ['shapeUrl' => 'https://shapes.example.nl/gemeente.ttl'],
+			pages: ['https://shapes.example.nl/gemeente.ttl' => [200, ['Content-Type' => 'text/turtle'], $shape]]
+		);
+
+		$this->assertSame(expected: [], actual: $batch->items);
+		$this->assertContains(
+			needle: [
+				'externalId' => 'https://data.example.nl/dataset/afvalinzameling',
+				'message' => 'dcat:keyword: Every dataset of this municipality has a keyword',
+			],
+			haystack: $batch->errors
+		);
+		$this->assertFalse(condition: $batch->complete);
+
+	}//end testAShapeUrlAddsItsShapes()
+
+	/**
+	 * A shape URL the guarded client cannot read is one error, and DCAT-AP-NL still applies.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/harvest-observability/tasks.md#task-1.2
+	 */
+	public function testAShapeUrlThatCannotBeReadIsAnErrorNotACrash(): void {
+		$batch = $this->validatedBatch(config: ['shapeUrl' => 'https://shapes.example.nl/gone.ttl']);
+
+		$this->assertSame(
+			expected: ['https://data.example.nl/dataset/afvalinzameling', 'https://data.example.nl/dataset/parkeerzones'],
+			actual: array_keys($batch->items)
+		);
+		$this->assertNull(actual: $batch->errors[0]['externalId']);
+		$this->assertStringContainsString(
+			needle: 'The shape at https://shapes.example.nl/gone.ttl could not be read',
+			haystack: $batch->errors[0]['message']
+		);
+		$this->assertCount(expectedCount: 2, haystack: $batch->errors);
+
+	}//end testAShapeUrlThatCannotBeReadIsAnErrorNotACrash()
+
+	/**
+	 * The config schema offers the extra shape and the switch.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/harvest-observability/tasks.md#task-1.2
+	 */
+	public function testTheConfigOffersTheShapeAndTheSwitch(): void {
+		$properties = $this->fetcher()->getConfigSchema()['properties'];
+
+		$this->assertSame(expected: 'uri', actual: $properties['shapeUrl']['format']);
+		$this->assertSame(
+			expected: ['type' => 'boolean', 'default' => true],
+			actual: array_intersect_key($properties['validate'], ['type' => 1, 'default' => 1])
+		);
+
+	}//end testTheConfigOffersTheShapeAndTheSwitch()
 }//end class

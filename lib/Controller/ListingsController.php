@@ -165,7 +165,7 @@ class ListingsController extends Controller {
 	 *
 	 * @SuppressWarnings(PHPMD.CyclomaticComplexity) Each optional filter is one guarded branch.
 	 *
-	 * @spec openspec/changes/file-management/tasks.md#task-6.5
+	 * @spec openspec/changes/archive/2026-11-28-file-management/tasks.md#task-6.5
 	 * @spec openspec/specs/dashboard/spec.md
 	 */
 	public function index(): JSONResponse {

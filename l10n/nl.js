@@ -2510,7 +2510,13 @@ OC.L10N.register(
         "{seconds} s": "{seconds} s",
         "{status}: {count}": "{status}: {count}",
         "{when}: {count} errors": "{when}: {count} fouten",
-        "Separate several with commas.": "Scheid er meerdere met komma's."
+        "Separate several with commas.": "Scheid er meerdere met komma's.",
+        "Portal": "Portaal",
+        "Topic": "Onderwerp",
+        "Form route": "Formulierroute",
+        "The portal whose request catalogue lists this publication, by its slug. Empty: no portal catalogue lists it.": "Het portaal waarvan de aanvraagcatalogus deze publicatie toont, aangeduid met de slug. Leeg: geen portaalcatalogus toont haar.",
+        "The heading the portal's request catalogue lists this publication under.": "Het kopje waaronder de aanvraagcatalogus van het portaal deze publicatie toont.",
+        "The in-portal route of the form that starts the request, as the portal's form binding names it (for example aanvragen/verhuizing). The portal leaves the entry out while that form is hidden.": "De route binnen het portaal van het formulier waarmee de aanvraag start, zoals de formulierkoppeling van het portaal die noemt (bijvoorbeeld aanvragen/verhuizing). Het portaal laat de vermelding weg zolang dat formulier verborgen is."
     },
     "nplurals=2; plural=(n != 1);"
 )
