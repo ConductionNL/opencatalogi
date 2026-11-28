@@ -34,8 +34,20 @@
   - GIVEN any write tool WHEN its implementation is reviewed THEN every object write goes through the existing `PublicationService`/ObjectService path with `_rbac: true` as the granting user; no direct un-RBAC'd write exists
   - GIVEN a fixture user without write access to a publication WHEN the tool path and the UI path both attempt the write THEN both fail with the same domain error (gate-parity test)
   - GIVEN the phase-2 publish write WHEN executed THEN it writes `publicationDate` and no other property (assert the object diff key set)
-- [ ] Implement
-- [ ] Test
+- [x] Implement
+- [x] Test
+  - 28 Nov 2026 (b-opencatalogi): `AgentPublishing::refusal()` now refuses in the publish button's order
+    (`PublicationStateController::guardPublish()`): not readable `not_found`, no update right `forbidden`, then
+    no publish right `not_a_publisher`, per item. Before, a non-publisher was refused as a whole call before the
+    item was read, so a user lacking both rights got `not_a_publisher` from the agent and `forbidden` from the
+    screen. The whole-call error is left for an unconfigured register only. Gate parity:
+    `tests/Unit/Controller/PublicationStateControllerTest.php::testTheAgentAndThePublishButtonRefuseTheSameUserAlike`
+    runs the agent path and the publish button over the same object double, rights and `PublishTransition` for
+    four fixture users (unreadable, publisher without update right, neither right, editor outside the publishers
+    group): the same domain error each, no transition and no save; when both may publish, both run the same
+    `publish` transition whose data is `publicationDate` with `depublicationDate` cleared, and neither saves the
+    publication itself. Per-item refusal: `AgentPublishingTest::testACallerWhoMayNotPublishIsRefusedPerItem`.
+    The clearing of `depublicationDate` is the publish button's own write, kept so the two paths stay identical.
   - 25 Nov 2026: the draft write goes through OpenRegister's `saveObject` with `_rbac: true, _multitenancy: true`
     as the session user, and a refused save answers a fixed `not_saved` error (tested). The publish-side writes
     follow with Task 3.
