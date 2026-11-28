@@ -589,6 +589,8 @@ describe('HarvestFeedModal type fields', () => {
 		expect(typeTakesSlug(types.results[0])).toBe(true)
 		expect(typeTakesSlug(types.results[1])).toBe(false)
 		expect(typeConfig({ a: ' x ', b: '' }, [{ key: 'a', kind: 'text' }, { key: 'b', kind: 'text' }])).toEqual({ a: 'x' })
+		expect(typeConfig({ days: ' 14 ', bad: 'soon' }, [{ key: 'days', kind: 'integer' }, { key: 'bad', kind: 'integer' }])).toEqual({ days: 14, bad: 'soon' })
+		expect(typeConfigFields({ configSchema: { properties: { publishWithinDays: { type: 'integer', title: 'Publish within (days)' } } } })[0].kind).toBe('integer')
 		expect(extraConfigOf({ sourceUrl: 'u', targetCatalog: 'c', types: ['A', 'B'], set: 'woo' })).toEqual({ types: 'A, B', set: 'woo' })
 	})
 })

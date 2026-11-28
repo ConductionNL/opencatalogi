@@ -97,6 +97,7 @@ class DcatJsonLdFetcher extends PagedBatchFetcher {
 	 * @return array<string, mixed> The JSON schema.
 	 *
 	 * @spec openspec/changes/harvest-feed-intake/tasks.md#task-1.1
+	 * @spec openspec/changes/archive/2026-11-28-woo-obligation-overview/tasks.md#task-1.2
 	 * @spec openspec/changes/harvest-observability/tasks.md#task-1.2
 	 */
 	public function getConfigSchema(): array {
@@ -121,6 +122,7 @@ class DcatJsonLdFetcher extends PagedBatchFetcher {
 					'title' => 'Catalogue',
 					'description' => 'The catalogue the harvested datasets land in.',
 				],
+				'publishWithinDays' => self::PUBLISH_WITHIN_DAYS,
 				...(new DatasetShapeCheck())->configProperties(),
 			],
 			'required' => ['targetCatalog'],

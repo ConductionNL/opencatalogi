@@ -68,6 +68,20 @@ abstract class PagedBatchFetcher implements IBatchSourceFetcher {
 	public const MAX_PAGES = 1000;
 
 	/**
+	 * The term in days within which a harvested item is published, read by
+	 * the obligation overview (woo-obligation-overview, REQ-WOO-002). Optional:
+	 * without it the item's due date is unknown.
+	 *
+	 * @var array<string, mixed>
+	 */
+	public const PUBLISH_WITHIN_DAYS = [
+		'type' => 'integer',
+		'minimum' => 1,
+		'title' => 'Publish within (days)',
+		'description' => 'How many days after its first import a harvested item must be public. Leave empty when no term applies.',
+	];
+
+	/**
 	 * Constructor.
 	 *
 	 * @param LoggerInterface $logger Logger.
@@ -140,11 +154,13 @@ abstract class PagedBatchFetcher implements IBatchSourceFetcher {
 	}//end supports()
 
 	/**
-	 * The config a feed carries: the source's address and the catalogue its items land in.
+	 * The config a feed carries: the source's address, the catalogue its items
+	 * land in and the term they are published within.
 	 *
 	 * @return array<string, mixed> The JSON schema.
 	 *
 	 * @spec openspec/changes/harvest-protocol-plugins/tasks.md#task-1.1
+	 * @spec openspec/changes/archive/2026-11-28-woo-obligation-overview/tasks.md#task-1.2
 	 */
 	public function getConfigSchema(): array {
 		return [
@@ -164,7 +180,8 @@ abstract class PagedBatchFetcher implements IBatchSourceFetcher {
 						'description' => 'The catalogue the harvested items land in.',
 					],
 				],
-				$this->extraConfigProperties()
+				$this->extraConfigProperties(),
+				['publishWithinDays' => self::PUBLISH_WITHIN_DAYS]
 			),
 			'required' => ['sourceUrl', 'targetCatalog'],
 		];

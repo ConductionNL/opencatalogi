@@ -34,6 +34,8 @@ use OCA\OpenRegister\Event\RegisterCreatedEvent;
 use OCA\OpenRegister\Event\RegisterUpdatedEvent;
 use OCA\OpenRegister\Event\TaskTerminalEvent;
 use OCA\OpenRegister\Event\ToolRegistrationEvent;
+use OCA\OpenCatalogi\Event\ObligationsRequestedEvent;
+use OCA\OpenCatalogi\Harvest\HarvestObligationsListener;
 use OCA\OpenCatalogi\Harvest\RegisterSourceFetchersListener;
 use OCA\OpenRegister\Service\Sync\RegisterSourceFetchersEvent;
 use OCA\OpenCatalogi\BackgroundJob\MetadataSuggestionQueue;
@@ -287,18 +289,21 @@ class ListenerRegistrar {
 	}//end registerFileListeners()
 
 	/**
-	 * The listeners that answer OpenRegister when it asks apps for their
-	 * contributions: this app's agent tools, and its harvest source fetchers
-	 * (harvest-feed-intake, REQ-HFI-001).
+	 * The listeners that answer when they are asked for their contributions:
+	 * this app's agent tools and its harvest source fetchers to OpenRegister
+	 * (harvest-feed-intake, REQ-HFI-001), and the harvest source's obligations
+	 * to the obligation overview (woo-obligation-overview, REQ-WOO-002).
 	 *
 	 * @param IRegistrationContext $context The registration context.
 	 *
 	 * @return void
 	 *
 	 * @spec openspec/changes/harvest-feed-intake/tasks.md#task-1.2
+	 * @spec openspec/changes/archive/2026-11-28-woo-obligation-overview/tasks.md#task-1.2
 	 */
 	private function registerContributions(IRegistrationContext $context): void {
 		$context->registerEventListener(event: ToolRegistrationEvent::class, listener: ToolRegistrationListener::class);
 		$context->registerEventListener(event: RegisterSourceFetchersEvent::class, listener: RegisterSourceFetchersListener::class);
+		$context->registerEventListener(event: ObligationsRequestedEvent::class, listener: HarvestObligationsListener::class);
 	}//end registerContributions()
 }//end class
