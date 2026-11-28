@@ -26,7 +26,6 @@ use DateTimeImmutable;
 use OCA\OpenCatalogi\Event\ObligationsRequestedEvent;
 use OCA\OpenCatalogi\Harvest\HarvestObligationsListener;
 use OCA\OpenCatalogi\Harvest\HarvestObligations;
-use OCA\OpenCatalogi\Service\OpenRegisterLookup;
 use OCA\OpenCatalogi\Service\Publication\ObligationOverviewService;
 use OCA\OpenCatalogi\Service\Publication\PublicationStateService;
 use OCP\App\IAppManager;
@@ -40,7 +39,6 @@ use RuntimeException;
  *
  * @covers \OCA\OpenCatalogi\Harvest\HarvestObligationsListener
  * @covers \OCA\OpenCatalogi\Harvest\HarvestObligations
- * @uses   \OCA\OpenCatalogi\Service\OpenRegisterLookup
  * @uses   \OCA\OpenCatalogi\Service\Publication\PublicationStateService
  * @uses   \OCA\OpenCatalogi\Service\Publication\ObligationOverviewService
  * @uses   \OCA\OpenCatalogi\Event\ObligationsRequestedEvent
@@ -288,10 +286,7 @@ class HarvestObligationsListenerTest extends TestCase {
 		$apps = $this->createMock(originalClassName: IAppManager::class);
 		$apps->method('getInstalledApps')->willReturn(['openregister']);
 
-		return new HarvestObligations(
-			openRegister: new OpenRegisterLookup(container: $container, appManager: $apps),
-			states: new PublicationStateService()
-		);
+		return new HarvestObligations(container: $container, appManager: $apps, states: new PublicationStateService());
 	}//end reader()
 
 	/**
@@ -467,6 +462,25 @@ class HarvestObligationsListenerTest extends TestCase {
 		$state = (new ObligationOverviewService())->stateOf(obligation: $answer[0], now: new DateTimeImmutable(self::NOW));
 		$this->assertSame(expected: 'published', actual: $state);
 	}//end testAPublicHarvestedPublicationIsPublished()
+
+	/**
+	 * Without OpenRegister the harvest source cannot be read, and says why.
+	 *
+	 * @return void
+	 */
+	public function testWithoutOpenRegisterTheSourceIsUnread(): void {
+		$apps = $this->createMock(originalClassName: IAppManager::class);
+		$apps->method('getInstalledApps')->willReturn(['files']);
+		$reader = new HarvestObligations(
+			container: $this->createMock(originalClassName: ContainerInterface::class),
+			appManager: $apps,
+			states: new PublicationStateService()
+		);
+
+		$this->expectException(exception: RuntimeException::class);
+		$this->expectExceptionMessage(message: 'The harvest sources could not be read: OpenRegister is not installed.');
+		$reader->read();
+	}//end testWithoutOpenRegisterTheSourceIsUnread()
 
 	/**
 	 * The listener answers only for the harvest source, and a source whose

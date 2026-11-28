@@ -27,7 +27,8 @@ namespace OCA\OpenCatalogi\Harvest;
 use DateInterval;
 use DateTimeImmutable;
 use OCA\OpenCatalogi\Contract\PublicationStateServiceInterface;
-use OCA\OpenCatalogi\Service\OpenRegisterLookup;
+use OCP\App\IAppManager;
+use Psr\Container\ContainerInterface;
 use RuntimeException;
 use Throwable;
 
@@ -75,13 +76,20 @@ class HarvestObligations {
 	private const RECORD_MAPPER = 'OCA\OpenRegister\Db\SyncRecordMapper';
 
 	/**
+	 * OpenRegister's object service.
+	 */
+	private const OBJECT_SERVICE = 'OCA\OpenRegister\Service\ObjectService';
+
+	/**
 	 * Constructor.
 	 *
-	 * @param OpenRegisterLookup               $openRegister OpenRegister's services.
-	 * @param PublicationStateServiceInterface $states       Whether a publication is public.
+	 * @param ContainerInterface               $container  Resolves OpenRegister's services.
+	 * @param IAppManager                      $appManager Whether OpenRegister is installed.
+	 * @param PublicationStateServiceInterface $states     Whether a publication is public.
 	 */
 	public function __construct(
-		private readonly OpenRegisterLookup $openRegister,
+		private readonly ContainerInterface $container,
+		private readonly IAppManager $appManager,
 		private readonly PublicationStateServiceInterface $states,
 	) {
 	}//end __construct()
@@ -196,7 +204,7 @@ class HarvestObligations {
 	 */
 	private function publication(string $uuid): ?array {
 		try {
-			$object = $this->openRegister->installedObjectService()->find(id: $uuid, _rbac: false, _multitenancy: false);
+			$object = $this->service(serviceId: self::OBJECT_SERVICE)->find(id: $uuid, _rbac: false, _multitenancy: false);
 		} catch (Throwable) {
 			return null;
 		}
@@ -288,6 +296,10 @@ class HarvestObligations {
 	 * @throws RuntimeException When OpenRegister is not installed.
 	 */
 	private function service(string $serviceId): object {
-		return $this->openRegister->installedService(serviceId: $serviceId, unavailable: 'OpenRegister is not installed.');
+		if (in_array('openregister', $this->appManager->getInstalledApps(), true) === false) {
+			throw new RuntimeException('OpenRegister is not installed.');
+		}
+
+		return $this->container->get($serviceId);
 	}//end service()
 }//end class
