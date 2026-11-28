@@ -93,6 +93,8 @@ final class ShaclShapes {
 	 * Constructor.
 	 *
 	 * @param array<string, array<string, array<int, array<string, mixed>>>>|null $index The shapes, or null for the bundled ones.
+	 *
+	 * @spec openspec/changes/harvest-observability/tasks.md#task-1.1
 	 */
 	public function __construct(?array $index = null) {
 		if ($index === null) {
@@ -131,6 +133,8 @@ final class ShaclShapes {
 	 * @param string $class The class IRI.
 	 *
 	 * @return array<int, string> The shape ids.
+	 *
+	 * @spec openspec/changes/harvest-observability/tasks.md#task-1.1
 	 */
 	public function targeting(string $class): array {
 		$shapes = [];
@@ -152,6 +156,8 @@ final class ShaclShapes {
 	 * @param string $predicate The local name in the SHACL namespace.
 	 *
 	 * @return array<int, array<string, mixed>> The objects.
+	 *
+	 * @spec openspec/changes/harvest-observability/tasks.md#task-1.1
 	 */
 	public function objects(string $shape, string $predicate): array {
 		return ($this->index[$shape][self::SH . $predicate] ?? []);
@@ -164,6 +170,8 @@ final class ShaclShapes {
 	 * @param string $predicate The local name.
 	 *
 	 * @return string|null The value, or null when the shape has none.
+	 *
+	 * @spec openspec/changes/harvest-observability/tasks.md#task-1.1
 	 */
 	public function value(string $shape, string $predicate): ?string {
 		$value = ($this->objects(shape: $shape, predicate: $predicate)[0]['value'] ?? null);
@@ -181,6 +189,8 @@ final class ShaclShapes {
 	 * @param string $predicate The `sh:` local name.
 	 *
 	 * @return int|null The number, or null when the shape has none.
+	 *
+	 * @spec openspec/changes/harvest-observability/tasks.md#task-1.1
 	 */
 	public function number(string $shape, string $predicate): ?int {
 		$value = $this->value(shape: $shape, predicate: $predicate);
@@ -197,6 +207,8 @@ final class ShaclShapes {
 	 * @param string $shape The shape.
 	 *
 	 * @return bool True when its findings block.
+	 *
+	 * @spec openspec/changes/harvest-observability/tasks.md#task-1.1
 	 */
 	public function blocks(string $shape): bool {
 		if ($this->value(shape: $shape, predicate: 'deactivated') === 'true') {
@@ -212,6 +224,8 @@ final class ShaclShapes {
 	 * @param array<string, mixed> $head The list's first node.
 	 *
 	 * @return array<int, array<string, mixed>> The members.
+	 *
+	 * @spec openspec/changes/harvest-observability/tasks.md#task-1.1
 	 */
 	public function listOf(array $head): array {
 		$members = [];
@@ -237,6 +251,8 @@ final class ShaclShapes {
 	 * @param string $fallback The constraint's own message.
 	 *
 	 * @return string The message.
+	 *
+	 * @spec openspec/changes/harvest-observability/tasks.md#task-1.1
 	 */
 	public function messageOf(string $shape, string $fallback): string {
 		$messages = array_merge(
@@ -261,6 +277,8 @@ final class ShaclShapes {
 	 * @param string $shape The shape.
 	 *
 	 * @return string The label.
+	 *
+	 * @spec openspec/changes/harvest-observability/tasks.md#task-1.1
 	 */
 	public function label(string $shape): string {
 		$name = $this->value(shape: $shape, predicate: 'name');
@@ -277,6 +295,8 @@ final class ShaclShapes {
 	 * @param string $iri The IRI.
 	 *
 	 * @return string The compact name, or the IRI.
+	 *
+	 * @spec openspec/changes/harvest-observability/tasks.md#task-1.1
 	 */
 	public function compact(string $iri): string {
 		$fitting = array_filter(
