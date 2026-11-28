@@ -2470,7 +2470,22 @@
         "stopped": "gestopt",
         "waiting to start": "wacht op start",
         "{name} (you)": "{name} (u)",
-        "a harvest feed": "een oogstfeed"
+        "a harvest feed": "een oogstfeed",
+        "A publication here already claims this dataset": "Een publicatie hier claimt deze dataset al",
+        "Ask a person": "Vraag het een persoon",
+        "Different per situation": "Anders per situatie",
+        "Drop the harvested version": "Laat de geoogste versie vallen",
+        "Keep ours, store theirs aside": "Houd de onze, bewaar die van hen apart",
+        "Our publication stays as it is; the harvested version is kept beside it.": "Onze publicatie blijft zoals ze is; de geoogste versie wordt ernaast bewaard.",
+        "Same as the default": "Zelfde als de standaard",
+        "Set in OpenRegister. The rules there are more detailed than this form, so it leaves them as they are.": "Ingesteld in OpenRegister. De regels daar zijn gedetailleerder dan dit formulier, dus het laat ze zoals ze zijn.",
+        "Someone edited the publication here": "Iemand heeft de publicatie hier bewerkt",
+        "The harvested version is not written; ours stays.": "De geoogste versie wordt niet geschreven; de onze blijft.",
+        "The harvested version replaces ours.": "De geoogste versie vervangt de onze.",
+        "The harvested version waits on the review page until someone decides.": "De geoogste versie wacht op de beoordelingspagina tot iemand beslist.",
+        "This changes the public text of a publication that is already published.": "Dit wijzigt de openbare tekst van een publicatie die al gepubliceerd is.",
+        "Use the harvested version": "Gebruik de geoogste versie",
+        "When a harvested dataset collides with a publication here": "Als een geoogste dataset botst met een publicatie hier"
     },
     "plurals": {}
 }

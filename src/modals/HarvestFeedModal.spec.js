@@ -15,6 +15,7 @@ import axios from '@nextcloud/axios'
 import { flushPromises, mount } from '@vue/test-utils'
 import HarvestFeedModal from './HarvestFeedModal.vue'
 import {
+	conflictPayload,
 	feedForm,
 	feedPayload,
 	refusedField,
@@ -89,6 +90,24 @@ jest.mock('@nextcloud/vue', () => {
 						render('span', { class: 'helper' }, this.helperText),
 					],
 				)
+			},
+		},
+		NcCheckboxRadioSwitch: {
+			inheritAttrs: false,
+			props: ['modelValue', 'value', 'type', 'name'],
+			emits: ['update:modelValue'],
+			render() {
+				return render('label', {}, [
+					render('input', {
+						type: 'radio',
+						name: this.name,
+						value: this.value,
+						checked: this.modelValue === this.value,
+						'data-testid': this.$attrs['data-testid'],
+						onChange: () => this.$emit('update:modelValue', this.value),
+					}),
+					this.$slots.default?.(),
+				])
 			},
 		},
 		NcSelect: {
@@ -267,6 +286,8 @@ describe('HarvestFeedModal rendered', () => {
 				mappingId: '5',
 				schedule: '15 3 * * *',
 				runAs: 'admin',
+				conflictPolicy: 'manual-review',
+				conflictOverrides: { 'local-edited': 'default', 'pre-existing-claim': 'default' },
 			},
 		)
 		expect(wrapper.emitted('saved')).toEqual([[{ id: 9 }]])
@@ -411,6 +432,82 @@ describe('HarvestFeedModal rendered', () => {
 		).toEqual(['Ada Admin (you)', 'Harvest bot'])
 		await pick(wrapper, 'harvest-feed-run-as', 'Harvest bot')
 		expect(wrapper.vm.form.runAs).toBe('harvest-bot')
+	})
+})
+
+describe('HarvestFeedModal conflict policy', () => {
+	it('reads Ask a person for a feed without a choice and stores the one picked, with its overrides', async () => {
+		axios.put.mockResolvedValue({ data: { id: 7 } })
+		const feed = { id: 7, title: 'Feed', config: { sourceUrl: 'https://x.example', targetCatalog: 'c-1' }, targetSchema: 12, mappingId: 5 }
+		const wrapper = mount(HarvestFeedModal, options({ feed }))
+		await flushPromises()
+
+		expect(wrapper.find('[data-testid="harvest-conflict-policy-manual-review"]').element.checked).toBe(true)
+		expect(wrapper.find('[data-testid="harvest-conflict-policy"]').text()).toContain('Keep ours, store theirs aside')
+		expect(wrapper.find('[data-testid="harvest-conflict-policy-overlay-warning"]').text()).toBe('This changes the public text of a publication that is already published.')
+
+		await wrapper.find('[data-testid="harvest-conflict-policy-shadow-local"]').trigger('change')
+		await pick(wrapper, 'harvest-conflict-override-local-edited', 'Ask a person')
+		await pick(wrapper, 'harvest-conflict-override-pre-existing-claim', 'Drop the harvested version')
+		await wrapper.find('form').trigger('submit')
+		await flushPromises()
+
+		expect(axios.put).toHaveBeenCalledWith('/apps/opencatalogi/api/harvest/feeds/7', expect.objectContaining({
+			conflictPolicy: 'shadow-local',
+			conflictOverrides: { 'local-edited': 'manual-review', 'pre-existing-claim': 'reject-on-conflict' },
+		}))
+	})
+
+	it('shows the stored choice again when the feed is reopened', async () => {
+		const feed = { id: 7, config: {}, conflictPolicy: 'shadow-local', conflictOverrides: { 'local-edited': 'manual-review', 'pre-existing-claim': 'default' } }
+		const wrapper = mount(HarvestFeedModal, options({ feed }))
+		await flushPromises()
+
+		expect(wrapper.find('[data-testid="harvest-conflict-policy-shadow-local"]').element.checked).toBe(true)
+		expect(wrapper.find('[data-testid="harvest-conflict-override-local-edited"]').attributes('data-value')).toBe('manual-review')
+		expect(wrapper.find('[data-testid="harvest-conflict-override-pre-existing-claim"]').attributes('data-value')).toBe('default')
+	})
+
+	it('leaves a table set in OpenRegister alone', async () => {
+		axios.put.mockResolvedValue({ data: { id: 7 } })
+		const feed = { id: 7, config: {}, conflictPolicy: 'overlay', conflictRulesForeign: true, conflictOverrides: { 'local-edited': 'default', 'pre-existing-claim': 'default' } }
+		const wrapper = mount(HarvestFeedModal, options({ feed }))
+		await flushPromises()
+
+		expect(wrapper.find('[data-testid="harvest-conflict-overrides-foreign"]').exists()).toBe(true)
+		expect(wrapper.find('[data-testid="harvest-conflict-override-local-edited"]').exists()).toBe(false)
+		await wrapper.find('form').trigger('submit')
+		await flushPromises()
+
+		const body = axios.put.mock.calls[0][1]
+		expect(body.conflictPolicy).toBe('overlay')
+		expect(body).not.toHaveProperty('conflictOverrides')
+	})
+
+	it('shows OpenRegister\'s refusal of the table on the override section, and a policy refusal on the policy', async () => {
+		axios.post.mockRejectedValueOnce({ response: { status: 422, data: { error: 'The decision table is not valid.', field: 'conflictRules' } } })
+		const wrapper = mount(HarvestFeedModal, options())
+		await flushPromises()
+
+		await wrapper.find('form').trigger('submit')
+		await flushPromises()
+		expect(wrapper.find('[data-testid="harvest-conflict-overrides-error"]').text()).toBe('The decision table is not valid.')
+
+		axios.post.mockRejectedValueOnce({ response: { status: 422, data: { error: 'A conflict policy is one of manual-review.', field: 'conflictPolicy' } } })
+		await wrapper.find('form').trigger('submit')
+		await flushPromises()
+		expect(wrapper.find('[data-testid="harvest-conflict-policy-error"]').text()).toBe('A conflict policy is one of manual-review.')
+		expect(wrapper.find('[data-testid="harvest-conflict-overrides-error"]').exists()).toBe(false)
+	})
+
+	it('sends only the choices the form offers', () => {
+		expect(conflictPayload({ conflictPolicy: '', conflictOverrides: { 'local-edited': 'newest-wins', other: 'overlay' } })).toEqual({
+			conflictPolicy: 'manual-review',
+			conflictOverrides: { 'local-edited': 'default', 'pre-existing-claim': 'default' },
+		})
+		expect(feedForm({ conflictPolicy: 'newest-wins' }, 'admin').conflictPolicy).toBe('manual-review')
+		expect(refusedField('conflictStrategy')).toBe('conflictPolicy')
+		expect(refusedField('conflictRules')).toBe('conflictOverrides')
 	})
 })
 
