@@ -119,7 +119,7 @@ class OaiPmhFetcherTest extends TestCase {
 		$this->assertSame(expected: 'opencatalogi.oai-pmh', actual: $this->fetcher()->getType());
 		$this->assertSame(expected: 'OAI-PMH repository', actual: $this->fetcher()->getDisplayName());
 		$this->assertSame(expected: ['sourceUrl', 'targetCatalog'], actual: $schema['required']);
-		$this->assertSame(expected: ['sourceUrl', 'targetCatalog', 'metadataPrefix', 'set'], actual: array_keys($schema['properties']));
+		$this->assertSame(expected: ['sourceUrl', 'targetCatalog', 'metadataPrefix', 'set', 'publishWithinDays'], actual: array_keys($schema['properties']));
 
 	}//end testTheTypeNameAndConfigAreListed()
 
