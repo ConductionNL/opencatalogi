@@ -34,7 +34,6 @@ namespace OCA\OpenCatalogi\Service\Harvest;
 
 use InvalidArgumentException;
 use OCA\OpenCatalogi\Contract\HarvestFeedServiceInterface;
-use OCA\OpenCatalogi\Harvest\RegisterSourceFetchersListener;
 use OCA\OpenCatalogi\Service\OpenRegisterLookup;
 use OCP\IGroupManager;
 use OCP\IUserSession;
@@ -97,6 +96,13 @@ class HarvestFeedService implements HarvestFeedServiceInterface {
 	private readonly HarvestFeedFlow $flows;
 
 	/**
+	 * The type, policy and overrides fields a save writes.
+	 *
+	 * @var HarvestFeedFields
+	 */
+	private readonly HarvestFeedFields $fields;
+
+	/**
 	 * Constructor.
 	 *
 	 * @param OpenRegisterLookup    $openRegister OpenRegister's services.
@@ -110,7 +116,8 @@ class HarvestFeedService implements HarvestFeedServiceInterface {
 		private readonly IUserSession $session,
 		private readonly IGroupManager $groups,
 	) {
-		$this->flows = new HarvestFeedFlow(openRegister: $openRegister);
+		$this->flows     = new HarvestFeedFlow(openRegister: $openRegister);
+		$this->fields    = new HarvestFeedFields();
 	}//end __construct()
 
 	/**
@@ -121,6 +128,7 @@ class HarvestFeedService implements HarvestFeedServiceInterface {
 	 * @throws HarvestFeedRefused When the caller is not an administrator.
 	 *
 	 * @spec openspec/changes/harvest-feed-intake/tasks.md#task-2.1
+	 * @spec openspec/changes/harvest-conflict-policies/tasks.md#task-1.2
 	 */
 	public function list(): array {
 		$this->assertAdmin();
@@ -130,7 +138,7 @@ class HarvestFeedService implements HarvestFeedServiceInterface {
 		$feeds = [];
 		foreach ($sources as $source) {
 			if ($source->getApplication() === self::APPLICATION) {
-				$feeds[] = $source->jsonSerialize();
+				$feeds[] = $this->fields->describe(feed: $source->jsonSerialize());
 			}
 		}
 
@@ -148,6 +156,7 @@ class HarvestFeedService implements HarvestFeedServiceInterface {
 	 *
 	 * @spec openspec/changes/harvest-feed-intake/tasks.md#task-2.1
 	 * @spec openspec/changes/harvest-protocol-plugins/tasks.md#task-2.1
+	 * @spec openspec/changes/harvest-conflict-policies/tasks.md#task-1.1
 	 */
 	public function create(array $data): array {
 		$this->assertAdmin();
@@ -155,8 +164,9 @@ class HarvestFeedService implements HarvestFeedServiceInterface {
 		$fields = array_merge(
 			$this->editableFields(data: $data),
 			$this->target(config: ($data['config'] ?? null), schema: ($data['targetSchema'] ?? null)),
-			['conflictStrategy' => 'manual', 'syncEnabled' => (bool) ($data['syncEnabled'] ?? true)],
-			['type' => $this->typeOf(type: ($data['type'] ?? self::TYPE))],
+			['syncEnabled' => (bool) ($data['syncEnabled'] ?? true)],
+			$this->fields->conflictFields(data: $data, storedRules: null, alwaysStrategy: true),
+			$this->fields->typeFields(data: $data, default: self::TYPE),
 			$this->fixedFields()
 		);
 
@@ -176,6 +186,7 @@ class HarvestFeedService implements HarvestFeedServiceInterface {
 	 *
 	 * @spec openspec/changes/harvest-feed-intake/tasks.md#task-2.1
 	 * @spec openspec/changes/harvest-protocol-plugins/tasks.md#task-2.1
+	 * @spec openspec/changes/harvest-conflict-policies/tasks.md#task-1.1
 	 */
 	public function update(int $id, array $data): array {
 		$this->assertAdmin();
@@ -192,9 +203,14 @@ class HarvestFeedService implements HarvestFeedServiceInterface {
 			);
 		}
 
-		if (array_key_exists('type', $data) === true) {
-			$fields['type'] = $this->typeOf(type: $data['type']);
+		$fields = array_merge($fields, $this->fields->typeFields(data: $data, default: null));
+
+		$storedRules = null;
+		if (method_exists($current, 'getConflictRules') === true) {
+			$storedRules = $current->getConflictRules();
 		}
+
+		$fields = array_merge($fields, $this->fields->conflictFields(data: $data, storedRules: $storedRules, alwaysStrategy: false));
 
 		$fields = array_merge($fields, $this->fixedFields());
 
@@ -236,36 +252,6 @@ class HarvestFeedService implements HarvestFeedServiceInterface {
 
 		return array_merge(['feed' => $source->jsonSerialize()], $this->flows->statusOf(source: $source));
 	}//end status()
-
-	/**
-	 * The fetcher types a feed may run: one per fetcher this app registers.
-	 *
-	 * @return array<int, string> The types.
-	 *
-	 * @spec openspec/changes/harvest-protocol-plugins/tasks.md#task-2.1
-	 */
-	public static function types(): array {
-		return array_map(static fn (string $fetcher): string => $fetcher::TYPE, RegisterSourceFetchersListener::FETCHERS);
-	}//end types()
-
-	/**
-	 * A requested type, when it is one of this app's.
-	 *
-	 * @param mixed $type The requested type.
-	 *
-	 * @return string The type.
-	 *
-	 * @throws HarvestFeedRefused When it is not one of this app's types.
-	 *
-	 * @spec openspec/changes/harvest-protocol-plugins/tasks.md#task-2.1
-	 */
-	private function typeOf(mixed $type): string {
-		if (is_string($type) === false || in_array($type, self::types(), true) === false) {
-			throw new HarvestFeedRefused(status: 422, field: 'type', message: 'A harvest feed runs one of these types: ' . implode(', ', self::types()) . '.');
-		}
-
-		return $type;
-	}//end typeOf()
 
 	/**
 	 * The fields every feed carries on every save, whatever the request says.
@@ -349,7 +335,7 @@ class HarvestFeedService implements HarvestFeedServiceInterface {
 
 		$this->flows->keepRuns(source: $stored);
 
-		return $stored->jsonSerialize();
+		return $this->fields->describe(feed: $stored->jsonSerialize());
 	}//end write()
 
 	/**
