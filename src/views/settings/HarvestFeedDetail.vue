@@ -86,10 +86,10 @@
 				<table v-else class="harvest-feed-detail__runs" data-testid="harvest-feed-detail-runs">
 					<thead>
 						<tr>
-							<th>{{ t('opencatalogi', 'Started') }}</th>
-							<th>{{ t('opencatalogi', 'Duration') }}</th>
-							<th>{{ t('opencatalogi', 'Status') }}</th>
-							<th v-for="column in counterColumns" :key="column.key">
+							<th scope="col">{{ t('opencatalogi', 'Started') }}</th>
+							<th scope="col">{{ t('opencatalogi', 'Duration') }}</th>
+							<th scope="col">{{ t('opencatalogi', 'Status') }}</th>
+							<th v-for="column in counterColumns" :key="column.key" scope="col">
 								{{ column.label }}
 							</th>
 						</tr>
@@ -123,28 +123,18 @@
 			</section>
 		</template>
 
-		<NcDialog
+		<HarvestRunErrorsDialog
 			v-if="openedRun"
-			:name="t('opencatalogi', 'Run of {when}', { when: moment(openedRun.started) })"
-			data-testid="harvest-feed-detail-run-dialog"
-			@closing="openedRun = null">
-			<p>{{ t('opencatalogi', 'Status: {status}', { status: openedRun.status }) }}</p>
-			<p v-if="openedRun.errorList.length === 0">
-				{{ t('opencatalogi', 'This run reported no errors.') }}
-			</p>
-			<ul v-else data-testid="harvest-feed-detail-run-errors">
-				<li v-for="(entry, index) in openedRun.errorList" :key="index">
-					<strong>{{ entry.externalId }}</strong>: {{ entry.message }}
-				</li>
-			</ul>
-		</NcDialog>
+			:run="openedRun"
+			@close="openedRun = null" />
 	</div>
 </template>
 
 <script>
 import axios from '@nextcloud/axios'
 import { generateUrl } from '@nextcloud/router'
-import { NcButton, NcDialog, NcLoadingIcon, NcNoteCard } from '@nextcloud/vue'
+import { NcButton, NcLoadingIcon, NcNoteCard } from '@nextcloud/vue'
+import HarvestRunErrorsDialog from '../../dialogs/HarvestRunErrorsDialog.vue'
 import { errorTrend, recordCounts, runRow, TREND_RUNS } from '../../services/harvestFeedDetail.js'
 import { feedLastRunLabel, runRefusal } from '../../services/harvestFeedLabels.js'
 
@@ -160,7 +150,7 @@ const FEEDS = '/apps/opencatalogi/api/harvest/feeds'
  */
 export default {
 	name: 'HarvestFeedDetail',
-	components: { NcButton, NcDialog, NcLoadingIcon, NcNoteCard },
+	components: { HarvestRunErrorsDialog, NcButton, NcLoadingIcon, NcNoteCard },
 
 	data() {
 		return {

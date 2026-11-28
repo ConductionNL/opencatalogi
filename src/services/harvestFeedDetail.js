@@ -54,6 +54,7 @@ export function recordCounts(records) {
  *
  * @param {object} run The flow run.
  * @return {object} The summary, or an empty one.
+ * @spec openspec/changes/harvest-observability/tasks.md#task-2.2
  */
 export function summaryOf(run) {
 	const first = Array.isArray(run?.items) ? run.items[0] : null
