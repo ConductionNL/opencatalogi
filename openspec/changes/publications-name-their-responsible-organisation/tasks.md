@@ -36,9 +36,13 @@ Read `openspec/woo-build-rules.md` first. Start once `diwoo-metadata-on-the-publ
 
 ## 4. Verification
 
-- [ ] 4.1 `TMPDIR` a sibling directory outside the clone. PHPUnit judged by the `Tests:` line or with `--no-coverage`.
-- [ ] 4.2 `run-hydra-gates.sh --base origin/development`, counting the gates that ran.
+- [x] 4.1 `TMPDIR` a sibling directory outside the clone. PHPUnit judged by the `Tests:` line or with `--no-coverage`.
+  - 28 Nov 2026 (b-opencatalogi, development 0ecf0cf7, TMPDIR a sibling of the clone): the change's own tests ResponsibleOrganisationSchemaTest 4, SitemapServiceTest 101, PublisherIdentityTest 18, EmbeddedTitleWriterTest 28, PublisherStampListenerTest 2, BatchPublicationWriterTest 12, all OK. Whole unit suite `--no-coverage`: Tests 7615, Errors 4, all four `DirectoryServiceTest::testDoCronSync*` (typed property `$dryRuns`, inherited, not this change).
+- [x] 4.2 `run-hydra-gates.sh --base origin/development`, counting the gates that ran.
+  - 28 Nov 2026: `run-hydra-gates.sh --base origin/development~3` on development 0ecf0cf7: 92 gates ran, 2 failed, both repo-wide and not this change: gate-4 composer-audit (advisories in the lock) and gate-119 procedure-code (52 procedure-named files against a baseline of 34).
 - [ ] 4.3 Once before push: `COMPOSER_PROCESS_TIMEOUT=0 composer check:strict`, then `npm run lint`, `format`, `check:l10n`, `check:l10n-js`, `check:manifest`, `check:schema-l10n`. The coverage guard needs a test for every added statement.
-- [ ] 4.4 One PR with `--base development`; merge development in, never rebase; no `Co-Authored-By` on any commit.
+  - 28 Nov 2026, not ticked: phpcs 0 on the change's PHP files; `npm run lint` 0 errors; `check:l10n-js` and `check:manifest` pass; `check:l10n` and `check:schema-l10n` red only on strings of other changes (none of this change's keys is uncovered); prettier flags 379 files repo-wide, including this change's two specs as every sibling spec. Open: phpmd reports ExcessiveClassComplexity on `SitemapDocumentMapper` (100) and ExcessiveClassComplexity plus CouplingBetweenObjects on `BatchPublicationWriter` (84, 23), both classes this change extended, and psalm needs PHP >= 8.3.16 (the sandbox has 8.3.6).
+- [x] 4.4 One PR with `--base development`; merge development in, never rebase; no `Co-Authored-By` on any commit.
+  - Built over several PRs, each `--base development`, development merged in, never rebased, no `Co-Authored-By` (last: opencatalogi#3294 for 1.3).
 
 Done when merged on `development` with CI green. Rows 2.21 and 2.22 become `production` only once a store release ships it.
