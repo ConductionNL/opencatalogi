@@ -10,6 +10,36 @@
 export const DEFAULT_TYPE = 'opencatalogi.dcat-jsonld'
 
 /**
+ * The stored feed's config, or an empty one.
+ *
+ * @param {object|null} feed The feed.
+ * @return {object} The config.
+ */
+function configOf(feed) {
+	return feed?.config && typeof feed.config === 'object' ? feed.config : {}
+}
+
+/**
+ * An id as the pickers hold it: a string, or null when there is none.
+ *
+ * @param {*} value The stored id.
+ * @return {string|null} The id.
+ */
+function idOrNull(value) {
+	return value === null || value === undefined ? null : String(value)
+}
+
+/**
+ * Trim a text field.
+ *
+ * @param {*} value The field.
+ * @return {string} The trimmed text.
+ */
+function trimmed(value) {
+	return String(value ?? '').trim()
+}
+
+/**
  * The form for a stored feed, or an empty form for a new one.
  *
  * @param {object|null} feed The feed, as OpenRegister serialises its source.
@@ -18,29 +48,45 @@ export const DEFAULT_TYPE = 'opencatalogi.dcat-jsonld'
  * @spec openspec/changes/harvest-feed-intake/tasks.md#task-4.2
  */
 export function feedForm(feed, currentUser) {
-	const config = feed?.config && typeof feed.config === 'object' ? feed.config : {}
+	const config = configOf(feed)
 	return {
 		type: feed?.type || DEFAULT_TYPE,
 		title: feed?.title ?? '',
 		sourceUrl: config.sourceUrl ?? '',
 		sourceSlug: config.sourceSlug ?? '',
 		targetCatalog: config.targetCatalog ?? null,
-		targetSchema:
-			feed?.targetSchema !== null && feed?.targetSchema !== undefined
-				? String(feed.targetSchema)
-				: null,
-		mappingId:
-			feed?.mappingId !== null && feed?.mappingId !== undefined
-				? String(feed.mappingId)
-				: null,
+		targetSchema: idOrNull(feed?.targetSchema),
+		mappingId: idOrNull(feed?.mappingId),
 		schedule: feed?.schedule ?? '',
 		runAs: feed?.runAs || currentUser || null,
 	}
 }
 
 /**
- * The request body a save sends: the source address or the integriq slug,
- * never both, and the stored config's other keys kept.
+ * The feed config a save sends: the stored config's other keys, the source
+ * address or else the integriq slug, never both, and the catalogue.
+ *
+ * @param {object} form The form.
+ * @param {object|null} feed The stored feed when editing.
+ * @return {object} The config.
+ */
+function payloadConfig(form, feed) {
+	const config = { ...configOf(feed) }
+	delete config.sourceUrl
+	delete config.sourceSlug
+	const url = trimmed(form.sourceUrl)
+	const slug = trimmed(form.sourceSlug)
+	if (url !== '') {
+		config.sourceUrl = url
+	} else if (slug !== '') {
+		config.sourceSlug = slug
+	}
+	config.targetCatalog = form.targetCatalog ?? null
+	return config
+}
+
+/**
+ * The request body a save sends.
  *
  * @param {object} form The form.
  * @param {object|null} feed The stored feed when editing, so its other config keys survive.
@@ -48,30 +94,15 @@ export function feedForm(feed, currentUser) {
  * @spec openspec/changes/harvest-feed-intake/tasks.md#task-4.2
  */
 export function feedPayload(form, feed = null) {
-	const config = {
-		...(feed?.config && typeof feed.config === 'object' ? feed.config : {}),
-	}
-	delete config.sourceUrl
-	delete config.sourceSlug
-	const url = String(form.sourceUrl ?? '').trim()
-	const slug = String(form.sourceSlug ?? '').trim()
-	if (url !== '') {
-		config.sourceUrl = url
-	} else if (slug !== '') {
-		config.sourceSlug = slug
-	}
-	config.targetCatalog = form.targetCatalog ?? null
-
-	const body = {
+	return {
 		type: form.type || DEFAULT_TYPE,
-		title: String(form.title ?? '').trim(),
-		config,
+		title: trimmed(form.title),
+		config: payloadConfig(form, feed),
 		targetSchema: form.targetSchema ?? null,
 		mappingId: form.mappingId ?? null,
-		schedule: String(form.schedule ?? '').trim(),
+		schedule: trimmed(form.schedule),
 		runAs: form.runAs ?? null,
 	}
-	return body
 }
 
 /**

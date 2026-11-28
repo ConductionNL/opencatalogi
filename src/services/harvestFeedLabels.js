@@ -63,6 +63,27 @@ function foundIn(summary) {
 }
 
 /**
+ * When the last run was: the run's last change, else the source's last sync.
+ *
+ * @param {object} feed The feed.
+ * @param {object|null} latestRun The latest run.
+ * @return {string|null} The moment, or null when nothing ran.
+ */
+function lastRunAt(feed, latestRun) {
+	return latestRun?.updated || latestRun?.created || feed?.lastSyncDate || null
+}
+
+/**
+ * Whether OpenRegister skipped the run because another run held the source.
+ *
+ * @param {object|null} latestRun The latest run.
+ * @return {boolean} True when the run was skipped.
+ */
+function skippedAsRunning(latestRun) {
+	return latestRun?.error === ALREADY_RUNNING || latestRun?.summary?.reason === ALREADY_RUNNING
+}
+
+/**
  * The Last run line of a feed card: when the last run was, how it ended and
  * how many datasets it found, or Never run. A run OpenRegister skipped
  * because another run held the source says so.
@@ -73,37 +94,21 @@ function foundIn(summary) {
  * @spec openspec/changes/harvest-feed-intake/tasks.md#task-4.1
  */
 export function feedLastRunLabel(feed, latestRun) {
-	const at = latestRun?.updated || latestRun?.created || feed?.lastSyncDate || null
+	const at = lastRunAt(feed, latestRun)
 	if (!at && !latestRun) {
 		return t('opencatalogi', 'Never run')
 	}
-	const when = at
-		? new Date(at).toLocaleString()
-		: t('opencatalogi', 'at an unknown time')
-
-	if (
-		latestRun?.error === ALREADY_RUNNING
-		|| latestRun?.summary?.reason === ALREADY_RUNNING
-	) {
-		return t(
-			'opencatalogi',
-			'Last run {when}: skipped, because another run of this feed was still going.',
-			{ when },
-		)
+	const when = at ? new Date(at).toLocaleString() : t('opencatalogi', 'at an unknown time')
+	if (skippedAsRunning(latestRun)) {
+		return t('opencatalogi', 'Last run {when}: skipped, because another run of this feed was still going.', { when })
 	}
 
-	const status = statusLabel(
-		latestRun?.summary?.status ?? latestRun?.status ?? feed?.lastSyncStatus,
-	)
+	const status = statusLabel(latestRun?.summary?.status ?? latestRun?.status ?? feed?.lastSyncStatus)
 	const found = foundIn(latestRun?.summary ?? null)
 	if (found === null) {
 		return t('opencatalogi', 'Last run {when}: {status}.', { when, status })
 	}
-	return t('opencatalogi', 'Last run {when}: {status}. Datasets found: {count}.', {
-		when,
-		status,
-		count: found,
-	})
+	return t('opencatalogi', 'Last run {when}: {status}. Datasets found: {count}.', { when, status, count: found })
 }
 
 /**
