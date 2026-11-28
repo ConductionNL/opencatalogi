@@ -31,6 +31,8 @@ declare(strict_types=1);
 
 namespace OCA\OpenCatalogi\Service\Harvest;
 
+use DateTimeImmutable;
+use DateTimeInterface;
 use InvalidArgumentException;
 use OCA\OpenCatalogi\Contract\HarvestFeedServiceInterface;
 use OCA\OpenCatalogi\Service\OpenRegisterLookup;
@@ -86,6 +88,36 @@ class HarvestFeedService implements HarvestFeedServiceInterface {
 	 * OpenRegister's source table, read for the list.
 	 */
 	private const SOURCE_MAPPER = 'OCA\OpenRegister\Db\SourceMapper';
+
+	/**
+	 * OpenRegister's flow writer, which keeps a flow's run-history retention.
+	 */
+	private const FLOW_SERVICE = 'OCA\OpenRegister\Service\Flow\FlowService';
+
+	/**
+	 * OpenRegister's flow table, read for a feed's status.
+	 */
+	private const FLOW_MAPPER = 'OCA\OpenRegister\Db\FlowMapper';
+
+	/**
+	 * OpenRegister's flow-run table, read for a feed's latest run.
+	 */
+	private const FLOW_RUN_MAPPER = 'OCA\OpenRegister\Db\FlowRunMapper';
+
+	/**
+	 * Who reads a flow's runs; a null requester reads them unscoped.
+	 */
+	private const FLOW_RUN_VIEWER = 'OCA\OpenRegister\Db\FlowRunViewer';
+
+	/**
+	 * The cron reader OpenRegister schedules its flows with.
+	 */
+	private const CRON_EXPRESSION = 'Cron\CronExpression';
+
+	/**
+	 * How long a feed's flow keeps its runs, in days (REQ-HOB-003).
+	 */
+	public const RUN_RETENTION_DAYS = 30;
 
 	/**
 	 * Constructor.
@@ -203,6 +235,182 @@ class HarvestFeedService implements HarvestFeedServiceInterface {
 	}//end delete()
 
 	/**
+	 * One feed's status: the source, its flow, the flow's next firing and its latest run.
+	 *
+	 * The browser reads runs and sync records through OpenRegister itself; this
+	 * read exists because it cannot work out the flow's next firing time.
+	 *
+	 * @param int $id The feed's source id.
+	 *
+	 * @return array{feed: array<string, mixed>, flow: array<string, mixed>|null, nextRun: string|null, latestRun: array<string, mixed>|null} The status.
+	 *
+	 * @throws HarvestFeedRefused When the caller is not an administrator, or the feed is not this app's.
+	 *
+	 * @spec openspec/changes/harvest-observability/tasks.md#task-2.1
+	 */
+	public function status(int $id): array {
+		$this->assertAdmin();
+		$source = $this->ownSource(id: $id);
+
+		$flow   = $this->flowOf(source: $source);
+		$status = [
+			'feed' => $source->jsonSerialize(),
+			'flow' => null,
+			'nextRun' => null,
+			'latestRun' => null,
+		];
+		if ($flow === null) {
+			return $status;
+		}
+
+		$cron = trim((string) $flow->getCron());
+		$status['flow'] = [
+			'id' => (string) $flow->getUuid(),
+			'enabled' => ($flow->getEnabled() !== false),
+			'cron' => $cron,
+			'retentionDays' => $flow->getRetentionDays(),
+		];
+		if ($flow->getEnabled() !== false) {
+			$status['nextRun'] = $this->nextRun(cron: $cron);
+		}
+
+		$status['latestRun'] = $this->latestRun(flowId: (string) $flow->getUuid());
+
+		return $status;
+	}//end status()
+
+	/**
+	 * The flow a source runs on, or null when it has none (no schedule, or it is gone).
+	 *
+	 * @param object $source The source.
+	 *
+	 * @return object|null The flow.
+	 *
+	 * @spec openspec/changes/harvest-observability/tasks.md#task-2.1
+	 */
+	private function flowOf(object $source): ?object {
+		$flowId = $this->flowIdOf(source: $source);
+		if ($flowId === null) {
+			return null;
+		}
+
+		try {
+			return $this->openRegister->installedService(serviceId: self::FLOW_MAPPER, unavailable: 'OpenRegister is not installed.')->findByUuid($flowId);
+		} catch (Throwable) {
+			return null;
+		}
+	}//end flowOf()
+
+	/**
+	 * The uuid of the flow a stored source names, or null.
+	 *
+	 * @param object $source The source.
+	 *
+	 * @return string|null The flow uuid.
+	 *
+	 * @spec openspec/changes/harvest-observability/tasks.md#task-3.1
+	 */
+	private function flowIdOf(object $source): ?string {
+		if (method_exists($source, 'getFlowId') === false) {
+			return null;
+		}
+
+		$flowId = trim((string) $source->getFlowId());
+		if ($flowId === '') {
+			return null;
+		}
+
+		return $flowId;
+	}//end flowIdOf()
+
+	/**
+	 * The next firing of a cron expression, as ISO 8601, or null when it cannot be read.
+	 *
+	 * @param string $cron The flow's cron expression.
+	 *
+	 * @return string|null The next run.
+	 *
+	 * @spec openspec/changes/harvest-observability/tasks.md#task-2.1
+	 */
+	private function nextRun(string $cron): ?string {
+		$reader = self::CRON_EXPRESSION;
+		if ($cron === '' || class_exists($reader) === false) {
+			return null;
+		}
+
+		try {
+			return (new $reader($cron))->getNextRunDate(new DateTimeImmutable())->format(DateTimeInterface::ATOM);
+		} catch (Throwable) {
+			return null;
+		}
+	}//end nextRun()
+
+	/**
+	 * The flow's newest run with the harvest summary it emitted, or null when it never ran.
+	 *
+	 * @param string $flowId The flow uuid.
+	 *
+	 * @return array<string, mixed>|null The run.
+	 *
+	 * @spec openspec/changes/harvest-observability/tasks.md#task-2.1
+	 */
+	private function latestRun(string $flowId): ?array {
+		$viewer = self::FLOW_RUN_VIEWER;
+		try {
+			$runs = $this->openRegister->installedService(serviceId: self::FLOW_RUN_MAPPER, unavailable: 'OpenRegister is not installed.')
+				->latestRunsByFlow([$flowId], new $viewer(null, []));
+		} catch (Throwable) {
+			return null;
+		}
+
+		$run = (array_values($runs)[0] ?? null);
+		if (is_object($run) === false) {
+			return null;
+		}
+
+		$json    = $run->jsonSerialize();
+		$summary = (($json['items'] ?? [])[0] ?? null);
+		if (is_array($summary) === false) {
+			$summary = null;
+		}
+
+		return [
+			'id' => ($json['uuid'] ?? null),
+			'status' => ($json['status'] ?? null),
+			'created' => ($json['created'] ?? null),
+			'updated' => ($json['updated'] ?? null),
+			'summary' => $summary,
+		];
+	}//end latestRun()
+
+	/**
+	 * Keep the stored feed's flow runs for RUN_RETENTION_DAYS, through OpenRegister's flow service.
+	 *
+	 * A feed without a flow (no schedule) has nothing to keep. A refusal (the
+	 * flow belongs to another administrator) leaves the instance default in
+	 * place rather than failing a save that OpenRegister already stored.
+	 *
+	 * @param object $source The stored source.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/harvest-observability/tasks.md#task-3.1
+	 */
+	private function keepRuns(object $source): void {
+		$flowId = $this->flowIdOf(source: $source);
+		if ($flowId === null) {
+			return;
+		}
+
+		try {
+			$this->openRegister->installedService(serviceId: self::FLOW_SERVICE, unavailable: 'OpenRegister is not installed.')
+				->save(['retentionDays' => self::RUN_RETENTION_DAYS], $flowId);
+		} catch (Throwable) {
+			return;
+		}
+	}//end keepRuns()
+
+	/**
 	 * The fields every feed carries on every save, whatever the request says.
 	 *
 	 * @return array<string, mixed> The fields.
@@ -266,16 +474,22 @@ class HarvestFeedService implements HarvestFeedServiceInterface {
 	 * @return array<string, mixed> The stored feed.
 	 *
 	 * @throws HarvestFeedRefused When OpenRegister refuses a field.
+	 *
+	 * @spec openspec/changes/harvest-observability/tasks.md#task-3.1
 	 */
 	private function write(callable $write): array {
 		try {
-			return $write($this->sourceService())->jsonSerialize();
+			$stored = $write($this->sourceService());
 		} catch (InvalidArgumentException $e) {
 			// OpenRegister's SourceRefused names the refused field in its public `field`.
 			$field = (string) (get_object_vars($e)['field'] ?? 'config');
 
 			throw new HarvestFeedRefused(status: 422, field: $field, message: $e->getMessage());
 		}
+
+		$this->keepRuns(source: $stored);
+
+		return $stored->jsonSerialize();
 	}//end write()
 
 	/**

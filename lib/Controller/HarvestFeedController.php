@@ -120,6 +120,20 @@ class HarvestFeedController extends Controller {
 	}//end destroy()
 
 	/**
+	 * One feed's status: source, flow, next firing and latest run (REQ-HOB-002).
+	 *
+	 * @param int $id The feed's source id.
+	 *
+	 * @return JSONResponse The status, or `{error}`.
+	 *
+	 * @spec openspec/changes/harvest-observability/tasks.md#task-2.1
+	 */
+	#[AuthorizedAdminSetting(settings: OpenCatalogiAdmin::class)]
+	public function status(int $id): JSONResponse {
+		return $this->answer(call: fn (): array => $this->feeds->status(id: $id));
+	}//end status()
+
+	/**
 	 * Answer a call, mapping a refusal onto its status and field.
 	 *
 	 * A refusal carries its HTTP status as its code and serialises to
