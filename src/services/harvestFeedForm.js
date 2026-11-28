@@ -242,17 +242,19 @@ export function schemaOptions(catalog, schemas) {
 
 /**
  * A stored config's keys beyond the address, the slug and the catalogue, as
- * the type fields edit them: a list as comma-separated text.
+ * the type fields edit them: a list as comma-separated text, a switch as
+ * its boolean.
  *
  * @param {object} config The stored config.
- * @return {object} Key => text.
+ * @return {object} Key => text or boolean.
  * @spec openspec/changes/harvest-protocol-plugins/tasks.md#task-2.3
+ * @spec openspec/changes/harvest-observability/tasks.md#task-1.2
  */
 export function extraConfigOf(config) {
 	const extra = {}
 	for (const [key, value] of Object.entries(config ?? {})) {
 		if (!BASE_CONFIG_KEYS.includes(key)) {
-			extra[key] = Array.isArray(value) ? value.join(', ') : String(value ?? '')
+			extra[key] = Array.isArray(value) ? value.join(', ') : (typeof value === 'boolean' ? value : String(value ?? ''))
 		}
 	}
 	return extra
@@ -262,11 +264,15 @@ export function extraConfigOf(config) {
  * The kind of input a config property gets.
  *
  * @param {object} property The JSON schema property.
- * @return {'enum'|'list'|'text'} The kind.
+ * @return {'enum'|'list'|'boolean'|'text'} The kind.
+ * @spec openspec/changes/harvest-observability/tasks.md#task-1.2
  */
 function kindOf(property) {
 	if (Array.isArray(property?.enum)) {
 		return 'enum'
+	}
+	if (property?.type === 'boolean') {
+		return 'boolean'
 	}
 	return property?.type === 'array' ? 'list' : 'text'
 }
@@ -277,8 +283,9 @@ function kindOf(property) {
  * form always shows.
  *
  * @param {object|null} type The type, as `GET /api/sources/types` lists it.
- * @return {Array<{key: string, kind: string, title: string, description: string, options: Array<string>}>} The fields.
+ * @return {Array<{key: string, kind: string, title: string, description: string, options: Array<string>, default: *}>} The fields.
  * @spec openspec/changes/harvest-protocol-plugins/tasks.md#task-2.3
+ * @spec openspec/changes/harvest-observability/tasks.md#task-1.2
  */
 export function typeConfigFields(type) {
 	const properties = type?.configSchema?.properties ?? {}
@@ -290,6 +297,7 @@ export function typeConfigFields(type) {
 			title: String(property?.title || key),
 			description: String(property?.description || ''),
 			options: Array.isArray(property?.enum) ? property.enum.map(String) : [],
+			default: property?.default,
 		}))
 }
 
@@ -306,16 +314,23 @@ export function typeTakesSlug(type) {
 
 /**
  * The type fields' values as the config stores them: a list split on commas,
- * an empty field left out.
+ * a switch as its boolean once it was set, an empty field left out.
  *
  * @param {object} extra Key => text, as the form holds it.
  * @param {Array<object>} fields The type's own config fields.
  * @return {object} Key => value.
  * @spec openspec/changes/harvest-protocol-plugins/tasks.md#task-2.3
+ * @spec openspec/changes/harvest-observability/tasks.md#task-1.2
  */
 export function typeConfig(extra, fields) {
 	const config = {}
 	for (const field of fields ?? []) {
+		if (field.kind === 'boolean') {
+			if (typeof extra?.[field.key] === 'boolean') {
+				config[field.key] = extra[field.key]
+			}
+			continue
+		}
 		const text = trimmed(extra?.[field.key])
 		if (text === '') {
 			continue
