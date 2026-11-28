@@ -55,6 +55,12 @@ export default {
 	watch: {
 		derivedFrom: {
 			immediate: true,
+			/**
+			 * Read the feed's name again when the page shows another publication.
+			 *
+			 * @return {void}
+			 * @spec openspec/changes/harvest-feed-intake/tasks.md#task-4.3
+			 */
 			handler() {
 				this.loadFeedName()
 			},
