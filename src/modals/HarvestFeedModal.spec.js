@@ -12,6 +12,7 @@
  */
 
 import axios from '@nextcloud/axios'
+import { NcCheckboxRadioSwitch } from '@nextcloud/vue'
 import { flushPromises, mount } from '@vue/test-utils'
 import HarvestFeedModal from './HarvestFeedModal.vue'
 import {
@@ -627,5 +628,58 @@ describe('harvest feed form', () => {
 			{ id: '99', label: '99' },
 		])
 		expect(schemaOptions(null, [])).toEqual([])
+	})
+})
+
+describe('HarvestFeedModal validation switch', () => {
+	const types = { results: [
+		{ type: 'opencatalogi.dcat-jsonld', displayName: 'DCAT catalogue (JSON-LD)', application: 'opencatalogi', configSchema: { properties: { sourceUrl: {}, targetCatalog: {}, shapeUrl: { type: 'string', format: 'uri', title: 'Extra SHACL shape' }, validate: { type: 'boolean', default: true, title: 'Validate datasets', description: 'Refuse a dataset that does not meet DCAT-AP-NL.' } } } },
+	] }
+
+	beforeEach(() => {
+		axios.get.mockImplementation((url) => Promise.resolve({ data: url === '/apps/openregister/api/sources/types' ? types : (lists[url] ?? { results: [] }) }))
+	})
+
+	const toggle = (wrapper) => wrapper.find('[data-testid="harvest-feed-config-validate"]').findComponent(NcCheckboxRadioSwitch)
+
+	it('shows a boolean config field as a switch, on by its default, and sends nothing until it is touched', async () => {
+		axios.post.mockResolvedValue({ data: { id: 9 } })
+		const wrapper = mount(HarvestFeedModal, options())
+		await flushPromises()
+
+		expect(toggle(wrapper).props('modelValue')).toBe(true)
+		expect(wrapper.find('[data-testid="harvest-feed-config-validate"] .helper').text()).toBe('Refuse a dataset that does not meet DCAT-AP-NL.')
+		expect(wrapper.find('[data-testid="harvest-feed-config-shapeUrl"]').exists()).toBe(true)
+
+		await wrapper.find('[data-testid="harvest-feed-source-url"] input').setValue('https://data.example.nl/catalog.jsonld')
+		await pick(wrapper, 'harvest-feed-catalogue', 'Open data')
+		await wrapper.find('form').trigger('submit')
+		await flushPromises()
+
+		expect(axios.post.mock.calls[0][1].config).not.toHaveProperty('validate')
+	})
+
+	it('sends validate false once switched off, and reads a stored false back as off', async () => {
+		axios.put.mockResolvedValue({ data: { id: 4 } })
+		const feed = { id: 4, type: 'opencatalogi.dcat-jsonld', config: { sourceUrl: 'https://data.example.nl/catalog.jsonld', targetCatalog: 'c-1', validate: false } }
+		const wrapper = mount(HarvestFeedModal, options({ feed }))
+		await flushPromises()
+
+		expect(toggle(wrapper).props('modelValue')).toBe(false)
+		toggle(wrapper).vm.$emit('update:modelValue', true)
+		await flushPromises()
+		expect(toggle(wrapper).props('modelValue')).toBe(true)
+		toggle(wrapper).vm.$emit('update:modelValue', false)
+		await wrapper.find('form').trigger('submit')
+		await flushPromises()
+
+		expect(axios.put.mock.calls[0][1].config.validate).toBe(false)
+	})
+
+	it('keeps a switch as its boolean in the form helpers', () => {
+		expect(extraConfigOf({ sourceUrl: 'u', validate: false })).toEqual({ validate: false })
+		expect(typeConfig({ validate: false }, [{ key: 'validate', kind: 'boolean' }])).toEqual({ validate: false })
+		expect(typeConfig({}, [{ key: 'validate', kind: 'boolean' }])).toEqual({})
+		expect(typeConfigFields(types.results[0]).find((field) => field.key === 'validate')).toMatchObject({ kind: 'boolean', default: true })
 	})
 })

@@ -98,6 +98,7 @@ class DcatJsonLdFetcher extends PagedBatchFetcher {
 	 *
 	 * @spec openspec/changes/harvest-feed-intake/tasks.md#task-1.1
 	 * @spec openspec/changes/archive/2026-11-28-woo-obligation-overview/tasks.md#task-1.2
+	 * @spec openspec/changes/harvest-observability/tasks.md#task-1.2
 	 */
 	public function getConfigSchema(): array {
 		return [
@@ -122,6 +123,7 @@ class DcatJsonLdFetcher extends PagedBatchFetcher {
 					'description' => 'The catalogue the harvested datasets land in.',
 				],
 				'publishWithinDays' => self::PUBLISH_WITHIN_DAYS,
+				...(new DatasetShapeCheck())->configProperties(),
 			],
 			'required' => ['targetCatalog'],
 			'oneOf' => [
@@ -135,7 +137,9 @@ class DcatJsonLdFetcher extends PagedBatchFetcher {
 	 * Read the feed's document and collect its datasets keyed by `@id`.
 	 *
 	 * The document is read in one request and always whole, so the run's
-	 * checkpoint is not used.
+	 * checkpoint is not used. Each dataset is checked against the SHACL
+	 * shapes first; a refused one is an error on the run, and the run is
+	 * then incomplete, so OpenRegister tombstones nothing it did not see.
 	 *
 	 * @param HarvestRead $read The run.
 	 *
@@ -144,10 +148,20 @@ class DcatJsonLdFetcher extends PagedBatchFetcher {
 	 * @throws RuntimeException When the document cannot be read or parsed.
 	 *
 	 * @spec openspec/changes/harvest-feed-intake/tasks.md#task-1.1
+	 * @spec openspec/changes/harvest-observability/tasks.md#task-1.2
 	 */
 	protected function readSource(HarvestRead $read): bool {
-		$batch = $this->reader->batchOf(document: $this->readDocument(read: $read));
+		$document = $this->readDocument(read: $read);
+		$batch    = $this->reader->batchOf(document: $document);
+		$check    = (new DatasetShapeCheck())->forRead(read: $read);
+		$refused  = false;
 		foreach ($batch->items as $externalId => $dataset) {
+			[$index, $focus] = (new JsonLdNodeIndex())->indexOf(node: $dataset, context: ($document['@context'] ?? null));
+			if ($check->refuses(externalId: (string) $externalId, violations: $check->violationsOf(index: $index, focus: $focus)) === true) {
+				$refused = true;
+				continue;
+			}
+
 			$read->collected->add(externalId: (string) $externalId, item: $dataset);
 		}
 
@@ -155,7 +169,7 @@ class DcatJsonLdFetcher extends PagedBatchFetcher {
 			$read->collected->skip(externalId: $error['externalId'], message: $error['message']);
 		}
 
-		return $batch->complete;
+		return ($batch->complete === true && $refused === false);
 	}//end readSource()
 
 	/**

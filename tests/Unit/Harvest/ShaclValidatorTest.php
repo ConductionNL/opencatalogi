@@ -1,0 +1,284 @@
+<?php
+
+/**
+ * Tests for the SHACL validator and the JSON-LD index it reads.
+ *
+ * @category Test
+ * @package  OCA\OpenCatalogi\Tests\Unit\Harvest
+ *
+ * @author    Conduction Development Team <info@conduction.nl>
+ * @copyright 2026 Conduction B.V.
+ * @license   EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
+ *
+ * SPDX-License-Identifier: EUPL-1.2
+ * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
+ *
+ * @version GIT: <git_id>
+ *
+ * @link https://www.OpenCatalogi.nl
+ *
+ * @spec openspec/changes/harvest-observability/tasks.md#task-1.1
+ */
+
+declare(strict_types=1);
+
+namespace OCA\OpenCatalogi\Tests\Unit\Harvest;
+
+use EasyRdf\Graph;
+use OCA\OpenCatalogi\Harvest\JsonLdNodeIndex;
+use OCA\OpenCatalogi\Harvest\ShaclValidator;
+use PHPUnit\Framework\TestCase;
+use RuntimeException;
+
+/**
+ * A valid and an invalid dataset against the bundled shapes, the SHACL Core
+ * constraints one by one on a small shape, and the JSON-LD index.
+ */
+class ShaclValidatorTest extends TestCase {
+
+	/**
+	 * The prefixes the Turtle in these tests uses.
+	 */
+	private const PREFIXES = '@prefix sh: <http://www.w3.org/ns/shacl#> . @prefix dcat: <http://www.w3.org/ns/dcat#> .'
+		.' @prefix dct: <http://purl.org/dc/terms/> . @prefix xsd: <http://www.w3.org/2001/XMLSchema#> .'
+		.' @prefix vcard: <http://www.w3.org/2006/vcard/ns#> . ';
+
+	/**
+	 * A dataset that meets DCAT-AP 3.0.0 and DCAT-AP-NL 3.0.
+	 */
+	private const VALID = '<https://data.example.nl/d/1> a dcat:Dataset ; dct:title "Bomen"@nl ; dct:description "Alle bomen." ;'
+		.' dct:identifier "bomen" ; dct:accessRights <http://publications.europa.eu/resource/authority/access-right/PUBLIC> ;'
+		.' dcat:contactPoint [ a vcard:Organization ; vcard:fn "Team open data" ] ; dct:creator <https://data.example.nl/org> ;'
+		.' dct:publisher <https://data.example.nl/org> ; dcat:theme <http://standaarden.overheid.nl/owms/terms/Natuur_(thema)> ;'
+		.' dct:modified "2026-09-01"^^xsd:date . ';
+
+	/**
+	 * An RDF index of Turtle.
+	 *
+	 * @param string $turtle The data, after the prefixes.
+	 *
+	 * @return array<string, array<string, array<int, array<string, mixed>>>>
+	 */
+	private static function index(string $turtle): array {
+		$graph = new Graph();
+		$graph->parse(self::PREFIXES.$turtle, 'turtle');
+		return $graph->toRdfPhp();
+
+	}//end index()
+
+	/**
+	 * The bundled validator with one more shape on dcat:Dataset.
+	 *
+	 * @param string $property The property shape's body.
+	 *
+	 * @return ShaclValidator
+	 */
+	private static function withProperty(string $property): ShaclValidator {
+		return (new ShaclValidator())->withShapes(
+			turtle: self::PREFIXES.'<urn:test:shape> a sh:NodeShape ; sh:targetClass dcat:Dataset ; sh:property [ '.$property.' ] .',
+			name: 'test'
+		);
+
+	}//end withProperty()
+
+	/**
+	 * A complete dataset conforms to the bundled shapes.
+	 *
+	 * @return void
+	 */
+	public function testACompleteDatasetConforms(): void {
+		$violations = (new ShaclValidator())->violations(index: self::index(turtle: self::VALID), focus: 'https://data.example.nl/d/1');
+
+		$this->assertSame(expected: [], actual: $violations);
+
+	}//end testACompleteDatasetConforms()
+
+	/**
+	 * A dataset without a title and with two publishers names both, by path.
+	 *
+	 * @return void
+	 */
+	public function testAnIncompleteDatasetNamesEachPathAndMessage(): void {
+		$turtle = str_replace(
+			['dct:title "Bomen"@nl ;', 'dct:publisher <https://data.example.nl/org> ;'],
+			['', 'dct:publisher <https://data.example.nl/org>, <https://data.example.nl/org2> ;'],
+			self::VALID
+		);
+
+		$violations = (new ShaclValidator())->violations(index: self::index(turtle: $turtle), focus: 'https://data.example.nl/d/1');
+
+		$this->assertSame(expected: ['dct:publisher: More than 1 values', 'dct:title: Less than 1 values'], actual: $violations);
+
+	}//end testAnIncompleteDatasetNamesEachPathAndMessage()
+
+	/**
+	 * A node kind and a datatype are judged per value.
+	 *
+	 * @return void
+	 */
+	public function testNodeKindAndDatatypeAreJudgedPerValue(): void {
+		$turtle = str_replace('dct:identifier "bomen" ;', 'dct:identifier <https://data.example.nl/id/bomen> ;', self::VALID);
+		$this->assertSame(
+			expected: ['dct:identifier: Value does not have node kind sh:Literal'],
+			actual: (new ShaclValidator())->violations(index: self::index(turtle: $turtle), focus: 'https://data.example.nl/d/1')
+		);
+
+		$validator = self::withProperty(property: 'sh:path dct:modified ; sh:datatype xsd:dateTime');
+		$this->assertSame(
+			expected: ['dct:modified: Value does not have datatype xsd:dateTime'],
+			actual: $validator->violations(index: self::index(turtle: self::VALID), focus: 'https://data.example.nl/d/1')
+		);
+
+	}//end testNodeKindAndDatatypeAreJudgedPerValue()
+
+	/**
+	 * `sh:node` over a shape with `sh:xone`, as DCAT-AP-NL's temporal literal is written.
+	 *
+	 * @return void
+	 */
+	public function testANodeShapeWithExactlyOneOfIsFollowed(): void {
+		$validator = (new ShaclValidator())->withShapes(
+			turtle: self::PREFIXES.'<urn:test:temporal> a sh:NodeShape ; sh:xone ( [ sh:datatype xsd:date ] [ sh:datatype xsd:dateTime ] ) .'
+				.' <urn:test:shape> a sh:NodeShape ; sh:targetClass dcat:Dataset ;'
+				.' sh:property [ sh:path dct:modified ; sh:node <urn:test:temporal> ; sh:message "A date is expected"@en, "Een datum"@nl ] .',
+			name: 'test'
+		);
+
+		$this->assertSame(expected: [], actual: $validator->violations(index: self::index(turtle: self::VALID), focus: 'https://data.example.nl/d/1'));
+
+		$turtle = str_replace('"2026-09-01"^^xsd:date', '"september"', self::VALID);
+		$this->assertSame(
+			expected: ['dct:modified: A date is expected'],
+			actual: $validator->violations(index: self::index(turtle: $turtle), focus: 'https://data.example.nl/d/1')
+		);
+
+	}//end testANodeShapeWithExactlyOneOfIsFollowed()
+
+	/**
+	 * `sh:in`, `sh:pattern` and the lengths.
+	 *
+	 * @return void
+	 */
+	public function testListPatternAndLengthAreJudged(): void {
+		$index = self::index(turtle: self::VALID);
+		$focus = 'https://data.example.nl/d/1';
+
+		$this->assertSame(
+			expected: ['dct:identifier: Value is not in the allowed list'],
+			actual: self::withProperty(property: 'sh:path dct:identifier ; sh:in ( "bomen-1" "bomen-2" )')->violations(index: $index, focus: $focus)
+		);
+		$allowed = self::withProperty(property: 'sh:path dct:identifier ; sh:in ( "bomen" )');
+		$this->assertSame(expected: [], actual: $allowed->violations(index: $index, focus: $focus));
+		$this->assertSame(
+			expected: ['dct:identifier: Value does not match the pattern ^[0-9]+$'],
+			actual: self::withProperty(property: 'sh:path dct:identifier ; sh:pattern "^[0-9]+$"')->violations(index: $index, focus: $focus)
+		);
+		$this->assertSame(
+			expected: ['dct:identifier: Value is shorter than 6 characters', 'dct:identifier: Value is longer than 2 characters'],
+			actual: self::withProperty(property: 'sh:path dct:identifier ; sh:minLength 6 ; sh:maxLength 2')->violations(index: $index, focus: $focus)
+		);
+
+	}//end testListPatternAndLengthAreJudged()
+
+	/**
+	 * A warning, a deactivated shape and a complex path do not refuse a dataset.
+	 *
+	 * @return void
+	 */
+	public function testWarningsDeactivatedShapesAndComplexPathsDoNotBlock(): void {
+		$index = self::index(turtle: self::VALID);
+		$focus = 'https://data.example.nl/d/1';
+
+		$properties = [
+			'sh:path dcat:keyword ; sh:minCount 1 ; sh:severity sh:Warning',
+			'sh:path dcat:keyword ; sh:minCount 1 ; sh:deactivated true',
+			'sh:path ( dcat:distribution dcat:accessURL ) ; sh:minCount 1',
+		];
+		foreach ($properties as $property) {
+			$this->assertSame(expected: [], actual: self::withProperty(property: $property)->violations(index: $index, focus: $focus));
+		}
+
+	}//end testWarningsDeactivatedShapesAndComplexPathsDoNotBlock()
+
+	/**
+	 * A range (`sh:class`) is not judged: the publisher IRI is not described in the document.
+	 *
+	 * @return void
+	 */
+	public function testAClassConstraintIsNotJudged(): void {
+		$validator = self::withProperty(property: 'sh:path dct:publisher ; sh:class <http://xmlns.com/foaf/0.1/Agent>');
+
+		$this->assertSame(expected: [], actual: $validator->violations(index: self::index(turtle: self::VALID), focus: 'https://data.example.nl/d/1'));
+
+	}//end testAClassConstraintIsNotJudged()
+
+	/**
+	 * Shapes that are not Turtle are refused with where they came from.
+	 *
+	 * @return void
+	 */
+	public function testUnreadableShapesAreRefused(): void {
+		$this->expectException(exception: RuntimeException::class);
+		$this->expectExceptionMessage(message: 'The shapes in https://shapes.example.nl/x.ttl could not be read');
+
+		(new ShaclValidator())->withShapes(turtle: '<a> <b> "unterminated', name: 'https://shapes.example.nl/x.ttl');
+
+	}//end testUnreadableShapesAreRefused()
+
+	/**
+	 * The JSON-LD index expands inline prefixes, coerced terms, plain DCAT
+	 * terms and full IRIs; reads value objects and inline nodes; and leaves
+	 * out a key it cannot expand.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/harvest-observability/tasks.md#task-1.2
+	 */
+	public function testTheJsonLdIndexExpandsWhatItCan(): void {
+		$node = [
+			'@id' => 'https://data.example.nl/d/1',
+			'@type' => 'Dataset',
+			'title' => ['@value' => 'Bomen', '@language' => 'nl'],
+			'ex:size' => 12,
+			'publisher' => 'https://data.example.nl/org',
+			'owner' => 'https://data.example.nl/org',
+			'http://purl.org/dc/terms/identifier' => 'bomen',
+			'dcat:contactPoint' => ['vcard:fn' => 'Team open data'],
+			'unknownKey' => 'dropped',
+		];
+		$context = [
+			['ex' => 'https://example.nl/terms#', 'vcard' => 'http://www.w3.org/2006/vcard/ns#'],
+			'https://remote.example.nl/context.jsonld',
+			['owner' => ['@id' => 'dct:rightsHolder', '@type' => '@id']],
+		];
+
+		[$index, $focus] = (new JsonLdNodeIndex())->indexOf(node: $node, context: $context);
+		$dataset         = $index[$focus];
+
+		$this->assertSame(expected: 'https://data.example.nl/d/1', actual: $focus);
+		$this->assertSame(
+			expected: [['type' => 'uri', 'value' => 'http://www.w3.org/ns/dcat#Dataset']],
+			actual: $dataset['http://www.w3.org/1999/02/22-rdf-syntax-ns#type']
+		);
+		$this->assertSame(expected: [['type' => 'literal', 'value' => 'Bomen', 'lang' => 'nl']], actual: $dataset['http://purl.org/dc/terms/title']);
+		$this->assertSame(
+			expected: [['type' => 'literal', 'value' => '12', 'datatype' => 'http://www.w3.org/2001/XMLSchema#integer']],
+			actual: $dataset['https://example.nl/terms#size']
+		);
+		$this->assertSame(expected: [['type' => 'uri', 'value' => 'https://data.example.nl/org']], actual: $dataset['http://purl.org/dc/terms/publisher']);
+		$this->assertSame(
+			expected: [['type' => 'uri', 'value' => 'https://data.example.nl/org']],
+			actual: $dataset['http://purl.org/dc/terms/rightsHolder']
+		);
+		$this->assertSame(expected: [['type' => 'literal', 'value' => 'bomen']], actual: $dataset['http://purl.org/dc/terms/identifier']);
+
+		$contact = $dataset['http://www.w3.org/ns/dcat#contactPoint'][0];
+		$this->assertSame(expected: 'bnode', actual: $contact['type']);
+		$this->assertSame(
+			expected: [['type' => 'literal', 'value' => 'Team open data']],
+			actual: $index[$contact['value']]['http://www.w3.org/2006/vcard/ns#fn']
+		);
+		$this->assertCount(expectedCount: 7, haystack: $dataset);
+
+	}//end testTheJsonLdIndexExpandsWhatItCan()
+}//end class
