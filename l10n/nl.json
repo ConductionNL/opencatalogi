@@ -2485,7 +2485,8 @@
         "The harvested version waits on the review page until someone decides.": "De geoogste versie wacht op de beoordelingspagina tot iemand beslist.",
         "This changes the public text of a publication that is already published.": "Dit wijzigt de openbare tekst van een publicatie die al gepubliceerd is.",
         "Use the harvested version": "Gebruik de geoogste versie",
-        "When a harvested dataset collides with a publication here": "Als een geoogste dataset botst met een publicatie hier"
+        "When a harvested dataset collides with a publication here": "Als een geoogste dataset botst met een publicatie hier",
+        "Separate several with commas.": "Scheid er meerdere met komma's."
     },
     "plurals": {}
 }
