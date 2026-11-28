@@ -28,6 +28,8 @@ use OCA\OpenCatalogi\Harvest\CkanApiFetcher;
 use OCA\OpenCatalogi\Harvest\DcatJsonLdFetcher;
 use OCA\OpenCatalogi\Harvest\OaiPmhFetcher;
 use OCA\OpenCatalogi\Harvest\RegisterSourceFetchersListener;
+use OCA\OpenCatalogi\Harvest\SchemaOrgDatasetFetcher;
+use OCA\OpenCatalogi\Harvest\WebsiteSitemapFetcher;
 use OCA\OpenCatalogi\Harvest\WordpressRestFetcher;
 use OCA\OpenRegister\Service\Sync\RegisterSourceFetchersEvent;
 use OCA\OpenRegister\Service\Sync\SourceFetcherRegistry;
@@ -37,7 +39,7 @@ use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 
 /**
- * The listener contributes the fetcher on OpenRegister's real registration event.
+ * The listener contributes every fetcher on OpenRegister's real registration event.
  */
 class RegisterSourceFetchersListenerTest extends TestCase {
 
@@ -54,33 +56,24 @@ class RegisterSourceFetchersListenerTest extends TestCase {
 	}//end setUp()
 
 	/**
-	 * The fetcher under test.
-	 *
-	 * @return DcatJsonLdFetcher
-	 */
-	private function fetcher(): DcatJsonLdFetcher {
-		return new DcatJsonLdFetcher(
-			container: $this->createMock(originalClassName: ContainerInterface::class),
-			logger: $this->createMock(originalClassName: LoggerInterface::class)
-		);
-
-	}//end fetcher()
-
-	/**
-	 * The listener with every fetcher of this app.
-	 *
-	 * @param DcatJsonLdFetcher $fetcher The DCAT catalogue fetcher.
+	 * The listener, with a container that builds each fetcher as the app's container would.
 	 *
 	 * @return RegisterSourceFetchersListener
 	 */
-	private function listener(DcatJsonLdFetcher $fetcher): RegisterSourceFetchersListener {
-		$logger = $this->createMock(originalClassName: LoggerInterface::class);
-		return new RegisterSourceFetchersListener(
-			fetcher: $fetcher,
-			ckan: new CkanApiFetcher(logger: $logger),
-			oaiPmh: new OaiPmhFetcher(logger: $logger),
-			wordpress: new WordpressRestFetcher(logger: $logger)
-		);
+	private function listener(): RegisterSourceFetchersListener {
+		$logger    = $this->createMock(originalClassName: LoggerInterface::class);
+		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$fetchers  = [
+			DcatJsonLdFetcher::class => new DcatJsonLdFetcher(container: $container, logger: $logger),
+			CkanApiFetcher::class => new CkanApiFetcher(logger: $logger),
+			OaiPmhFetcher::class => new OaiPmhFetcher(logger: $logger),
+			WebsiteSitemapFetcher::class => new WebsiteSitemapFetcher(logger: $logger),
+			SchemaOrgDatasetFetcher::class => new SchemaOrgDatasetFetcher(logger: $logger),
+			WordpressRestFetcher::class => new WordpressRestFetcher(logger: $logger),
+		];
+		$container->method('get')->willReturnCallback(static fn (string $id): object => $fetchers[$id]);
+
+		return new RegisterSourceFetchersListener(container: $container);
 
 	}//end listener()
 
@@ -93,7 +86,7 @@ class RegisterSourceFetchersListenerTest extends TestCase {
 	 */
 	public function testEveryTypeOfThisAppIsListed(): void {
 		$registry = new SourceFetcherRegistry();
-		$this->listener(fetcher: $this->fetcher())->handle(event: new RegisterSourceFetchersEvent(registry: $registry));
+		$this->listener()->handle(event: new RegisterSourceFetchersEvent(registry: $registry));
 
 		$ours = array_values(
 			array_filter(
@@ -108,38 +101,15 @@ class RegisterSourceFetchersListenerTest extends TestCase {
 				'opencatalogi.ckan-api' => 'CKAN portal (package_search)',
 				'opencatalogi.dcat-jsonld' => 'DCAT catalogue (JSON-LD)',
 				'opencatalogi.oai-pmh' => 'OAI-PMH repository',
+				'opencatalogi.schema-org-dataset' => 'Website datasets (schema.org Dataset)',
+				'opencatalogi.website-sitemap' => 'Website (sitemap and schema.org JSON-LD)',
 				'opencatalogi.wordpress-rest' => 'WordPress site (REST API)',
 			],
 			actual: $names
 		);
+		$this->assertInstanceOf(expected: DcatJsonLdFetcher::class, actual: $registry->get(type: 'opencatalogi.dcat-jsonld'));
 
 	}//end testEveryTypeOfThisAppIsListed()
-
-	/**
-	 * The type is listed with its display name, owned by this app.
-	 *
-	 * @return void
-	 */
-	public function testTheTypeIsOfferedToForms(): void {
-		$fetcher  = $this->fetcher();
-		$registry = new SourceFetcherRegistry();
-
-		$listener = $this->listener(fetcher: $fetcher);
-		$listener->handle(event: new RegisterSourceFetchersEvent(registry: $registry));
-
-		$this->assertSame(expected: $fetcher, actual: $registry->get(type: 'opencatalogi.dcat-jsonld'));
-
-		$listed = array_values(
-			array_filter(
-				$registry->types(),
-				static fn (array $type): bool => ($type['type'] ?? null) === 'opencatalogi.dcat-jsonld'
-			)
-		);
-		$this->assertCount(expectedCount: 1, haystack: $listed);
-		$this->assertSame(expected: 'DCAT catalogue (JSON-LD)', actual: $listed[0]['displayName']);
-		$this->assertSame(expected: 'opencatalogi', actual: $listed[0]['application']);
-
-	}//end testTheTypeIsOfferedToForms()
 
 	/**
 	 * Any other event leaves the registry alone.
@@ -149,8 +119,7 @@ class RegisterSourceFetchersListenerTest extends TestCase {
 	public function testAnotherEventIsIgnored(): void {
 		$registry = new SourceFetcherRegistry();
 
-		$listener = $this->listener(fetcher: $this->fetcher());
-		$listener->handle(event: new Event());
+		$this->listener()->handle(event: new Event());
 
 		$this->assertNull(actual: $registry->get(type: 'opencatalogi.dcat-jsonld'));
 
