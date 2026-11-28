@@ -1,0 +1,18 @@
+[
+  {
+    "@id": "https://data.example.ie/dataset/office-areas",
+    "@type": ["http://www.w3.org/ns/dcat#Dataset"],
+    "http://purl.org/dc/terms/title": [{"@language": "en", "@value": "Main Office Areas"}],
+    "http://purl.org/dc/terms/description": [{"@language": "en", "@value": "Areas served by each main office."}],
+    "http://purl.org/dc/terms/identifier": [{"@value": "office-areas"}],
+    "http://purl.org/dc/terms/modified": [{"@type": "http://www.w3.org/2001/XMLSchema#dateTime", "@value": "2026-11-28T15:11:20"}],
+    "http://www.w3.org/ns/dcat#keyword": [{"@language": "en", "@value": "offices"}, {"@language": "en", "@value": "areas"}],
+    "http://purl.org/dc/terms/publisher": [{"@id": "https://data.example.ie/organization/fisheries"}]
+  },
+  {
+    "@id": "https://data.example.ie/catalog",
+    "@type": ["http://www.w3.org/ns/dcat#Catalog"],
+    "http://purl.org/dc/terms/title": [{"@value": "Example catalogue"}],
+    "http://www.w3.org/ns/dcat#dataset": [{"@id": "https://data.example.ie/dataset/office-areas"}]
+  }
+]
