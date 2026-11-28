@@ -76,9 +76,9 @@ class DcatDatasetMappingTest extends TestCase {
 		$this->mapping->setPassThrough($definition['passThrough']);
 
 		$this->mappingService = new MappingService(
-			$this->createMock(MappingMapper::class),
-			$this->createMock(ICacheFactory::class),
-			$this->createMock(LoggerInterface::class)
+			mappingMapper: $this->createMock(originalClassName: MappingMapper::class),
+			cacheFactory: $this->createMock(originalClassName: ICacheFactory::class),
+			logger: $this->createMock(originalClassName: LoggerInterface::class)
 		);
 
 	}//end setUp()
