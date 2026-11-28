@@ -35,7 +35,6 @@ namespace OCA\OpenCatalogi\Harvest;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
-use Throwable;
 
 /**
  * The `opencatalogi.dcat-jsonld` source fetcher.
@@ -57,17 +56,14 @@ class DcatJsonLdFetcher extends PagedBatchFetcher {
 	/**
 	 * The reason a source slug cannot be read without integriq.
 	 */
-	public const NO_INTEGRIQ = 'integriq is not installed, so a source slug cannot be read';
+	public const NO_INTEGRIQ = IntegriqSourceReader::NO_INTEGRIQ;
 
 	/**
-	 * The integriq services that can read a registered source, in order.
+	 * Reads a feed's integriq source by slug.
 	 *
-	 * @var array<int, string>
+	 * @var IntegriqSourceReader
 	 */
-	private const SOURCE_CALL_SERVICES = [
-		'OCA\Integriq\Service\CallService',
-		'OCA\OpenConnector\Service\CallService',
-	];
+	private readonly IntegriqSourceReader $integriq;
 
 	/**
 	 * Constructor.
@@ -77,11 +73,12 @@ class DcatJsonLdFetcher extends PagedBatchFetcher {
 	 * @param DcatDatasetReader  $reader    Finds the datasets in a parsed document.
 	 */
 	public function __construct(
-		private readonly ContainerInterface $container,
+		ContainerInterface $container,
 		LoggerInterface $logger,
 		private readonly DcatDatasetReader $reader = new DcatDatasetReader(),
 	) {
 		parent::__construct(logger: $logger);
+		$this->integriq = new IntegriqSourceReader(container: $container);
 	}//end __construct()
 
 	/**
@@ -199,55 +196,9 @@ class DcatJsonLdFetcher extends PagedBatchFetcher {
 
 		$slug = $read->config(key: 'sourceSlug');
 		if ($slug !== '') {
-			return $this->readSlug(slug: $slug);
+			return $this->integriq->read(slug: $slug);
 		}
 
 		throw new RuntimeException('The feed names neither a source URL nor a source slug.');
 	}//end rawDocument()
-
-	/**
-	 * Read the document through integriq's registered source.
-	 *
-	 * @param string $slug The integriq source.
-	 *
-	 * @return string|array<mixed> The body, or the answer integriq already decoded.
-	 *
-	 * @throws RuntimeException When integriq is not installed or cannot read the source.
-	 */
-	private function readSlug(string $slug): string|array {
-		$answer = $this->sourceCall()->call(source: $slug, endpoint: '', method: 'GET');
-
-		if (is_object($answer) === true && method_exists($answer, 'getResponse') === true) {
-			$answer = $answer->getResponse();
-		}
-
-		if (is_array($answer) === true && isset($answer['body']) === true && is_string($answer['body']) === true) {
-			return $answer['body'];
-		}
-
-		if (is_string($answer) === true || is_array($answer) === true) {
-			return $answer;
-		}
-
-		throw new RuntimeException('integriq answered something the DCAT catalogue fetcher cannot read for source ' . $slug . '.');
-	}//end readSlug()
-
-	/**
-	 * Integriq's source call, or the reason there is none.
-	 *
-	 * @return object The call service.
-	 *
-	 * @throws RuntimeException When integriq is not installed.
-	 */
-	private function sourceCall(): object {
-		foreach (self::SOURCE_CALL_SERVICES as $service) {
-			try {
-				return $this->container->get($service);
-			} catch (Throwable) {
-				continue;
-			}
-		}
-
-		throw new RuntimeException(self::NO_INTEGRIQ);
-	}//end sourceCall()
 }//end class
