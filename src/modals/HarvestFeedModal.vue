@@ -83,6 +83,7 @@
 					@update:modelValue="setExtra(field.key, $event)" />
 				<NcTextField
 					v-else
+					:type="field.kind === 'integer' ? 'number' : 'text'"
 					:modelValue="form.extraConfig[field.key] || ''"
 					:label="t('opencatalogi', field.title)"
 					:error="Boolean(fieldErrors[field.key])"
