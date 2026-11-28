@@ -21,6 +21,9 @@ export const CONFLICT_REASONS = ['local-edited', 'pre-existing-claim']
 /** An override that follows the default policy. */
 export const SAME_AS_DEFAULT = 'default'
 
+/** The config keys the form shows as its own fields, whatever the type. */
+const BASE_CONFIG_KEYS = ['sourceUrl', 'sourceSlug', 'targetCatalog']
+
 /**
  * A stored feed's per-reason overrides, every reason present.
  *
@@ -98,6 +101,7 @@ export function feedForm(feed, currentUser) {
 		conflictPolicy: conflictPolicyOf(feed),
 		conflictOverrides: conflictOverridesOf(feed),
 		conflictRulesForeign: feed?.conflictRulesForeign === true,
+		extraConfig: extraConfigOf(config),
 	}
 }
 
@@ -107,12 +111,12 @@ export function feedForm(feed, currentUser) {
  *
  * @param {object} form The form.
  * @param {object|null} feed The stored feed when editing.
+ * @param {Array<object>} fields The selected type's own config fields.
  * @return {object} The config.
  */
-function payloadConfig(form, feed) {
-	const config = { ...configOf(feed) }
-	delete config.sourceUrl
-	delete config.sourceSlug
+function payloadConfig(form, feed, fields) {
+	const own = typeConfig(form.extraConfig, fields)
+	const config = { ...withoutKeys(configOf(feed), [...BASE_CONFIG_KEYS, ...fields.map((field) => field.key)]), ...own }
 	const url = trimmed(form.sourceUrl)
 	const slug = trimmed(form.sourceSlug)
 	if (url !== '') {
@@ -125,19 +129,31 @@ function payloadConfig(form, feed) {
 }
 
 /**
+ * A copy of an object without some keys.
+ *
+ * @param {object} source The object.
+ * @param {Array<string>} keys The keys to leave out.
+ * @return {object} The copy.
+ */
+function withoutKeys(source, keys) {
+	return Object.fromEntries(Object.entries(source).filter(([key]) => !keys.includes(key)))
+}
+
+/**
  * The request body a save sends.
  *
  * @param {object} form The form.
  * @param {object|null} feed The stored feed when editing, so its other config keys survive.
+ * @param {Array<object>} fields The selected type's own config fields, from `typeConfigFields()`.
  * @return {object} The body for `POST` or `PUT /api/harvest/feeds`.
  * @spec openspec/changes/harvest-feed-intake/tasks.md#task-4.2
  * @spec openspec/changes/harvest-conflict-policies/tasks.md#task-1.1
  */
-export function feedPayload(form, feed = null) {
+export function feedPayload(form, feed = null, fields = []) {
 	return {
 		type: form.type || DEFAULT_TYPE,
 		title: trimmed(form.title),
-		config: payloadConfig(form, feed),
+		config: payloadConfig(form, feed, fields),
 		targetSchema: form.targetSchema ?? null,
 		mappingId: form.mappingId ?? null,
 		schedule: trimmed(form.schedule),
@@ -221,4 +237,90 @@ export function schemaOptions(catalog, schemas) {
 		)
 		return { id, label: schema?.title || schema?.slug || id }
 	})
+}
+
+
+/**
+ * A stored config's keys beyond the address, the slug and the catalogue, as
+ * the type fields edit them: a list as comma-separated text.
+ *
+ * @param {object} config The stored config.
+ * @return {object} Key => text.
+ * @spec openspec/changes/harvest-protocol-plugins/tasks.md#task-2.3
+ */
+export function extraConfigOf(config) {
+	const extra = {}
+	for (const [key, value] of Object.entries(config ?? {})) {
+		if (!BASE_CONFIG_KEYS.includes(key)) {
+			extra[key] = Array.isArray(value) ? value.join(', ') : String(value ?? '')
+		}
+	}
+	return extra
+}
+
+/**
+ * The kind of input a config property gets.
+ *
+ * @param {object} property The JSON schema property.
+ * @return {'enum'|'list'|'text'} The kind.
+ */
+function kindOf(property) {
+	if (Array.isArray(property?.enum)) {
+		return 'enum'
+	}
+	return property?.type === 'array' ? 'list' : 'text'
+}
+
+/**
+ * The selected type's own config fields, read from the config schema
+ * OpenRegister lists for it, without the address, slug and catalogue the
+ * form always shows.
+ *
+ * @param {object|null} type The type, as `GET /api/sources/types` lists it.
+ * @return {Array<{key: string, kind: string, title: string, description: string, options: Array<string>}>} The fields.
+ * @spec openspec/changes/harvest-protocol-plugins/tasks.md#task-2.3
+ */
+export function typeConfigFields(type) {
+	const properties = type?.configSchema?.properties ?? {}
+	return Object.entries(properties)
+		.filter(([key]) => !BASE_CONFIG_KEYS.includes(key))
+		.map(([key, property]) => ({
+			key,
+			kind: kindOf(property),
+			title: String(property?.title || key),
+			description: String(property?.description || ''),
+			options: Array.isArray(property?.enum) ? property.enum.map(String) : [],
+		}))
+}
+
+/**
+ * Whether the type reads from an integriq source slug as well as an address.
+ *
+ * @param {object|null} type The type.
+ * @return {boolean} True when its config schema names `sourceSlug`.
+ * @spec openspec/changes/harvest-protocol-plugins/tasks.md#task-2.3
+ */
+export function typeTakesSlug(type) {
+	return Boolean(type?.configSchema?.properties?.sourceSlug)
+}
+
+/**
+ * The type fields' values as the config stores them: a list split on commas,
+ * an empty field left out.
+ *
+ * @param {object} extra Key => text, as the form holds it.
+ * @param {Array<object>} fields The type's own config fields.
+ * @return {object} Key => value.
+ * @spec openspec/changes/harvest-protocol-plugins/tasks.md#task-2.3
+ */
+export function typeConfig(extra, fields) {
+	const config = {}
+	for (const field of fields ?? []) {
+		const text = trimmed(extra?.[field.key])
+		if (text === '') {
+			continue
+		}
+		config[field.key] = field.kind === 'list' ? text.split(',').map((item) => item.trim()).filter(Boolean) : text
+	}
+	return config
 }
