@@ -22,7 +22,7 @@ function configOf(feed) {
 /**
  * An id as the pickers hold it: a string, or null when there is none.
  *
- * @param {*} value The stored id.
+ * @param {string|number|null|undefined} value The stored id.
  * @return {string|null} The id.
  */
 function idOrNull(value) {
@@ -32,7 +32,7 @@ function idOrNull(value) {
 /**
  * Trim a text field.
  *
- * @param {*} value The field.
+ * @param {string|number|null|undefined} value The field.
  * @return {string} The trimmed text.
  */
 function trimmed(value) {
