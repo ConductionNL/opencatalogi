@@ -46,6 +46,7 @@ class RegisterSourceFetchersListener implements IEventListener {
 	 */
 	public const FETCHERS = [
 		DcatJsonLdFetcher::class,
+		DcatRdfFetcher::class,
 		CkanApiFetcher::class,
 		OaiPmhFetcher::class,
 		WebsiteSitemapFetcher::class,
