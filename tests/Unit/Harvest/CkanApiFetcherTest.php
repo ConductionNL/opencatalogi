@@ -133,7 +133,7 @@ class CkanApiFetcherTest extends TestCase {
 		$this->assertCount(expectedCount: 149, haystack: $batch->items);
 		$this->assertSame(expected: 'Dataset p1', actual: $batch->items['p1']['title']);
 		$this->assertArrayHasKey(key: 'p149', array: $batch->items);
-		$this->assertSame(expected: [['externalId' => null, 'message' => 'A package without an id was skipped.']], actual: $batch->errors);
+		$this->assertSame(expected: [['externalId' => null, 'message' => 'An item without id was skipped.']], actual: $batch->errors);
 		$this->assertSame(expected: [self::page(start: 0), self::page(start: 100)], actual: $recorded->asked);
 		$this->assertNull(actual: $batch->checkpoint);
 

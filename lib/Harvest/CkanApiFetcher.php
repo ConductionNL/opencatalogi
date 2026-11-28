@@ -30,8 +30,6 @@ declare(strict_types=1);
 
 namespace OCA\OpenCatalogi\Harvest;
 
-use OCA\OpenRegister\Db\Source;
-use OCA\OpenRegister\Service\Sync\HarvestHttpClient;
 use RuntimeException;
 
 /**
@@ -83,27 +81,22 @@ class CkanApiFetcher extends PagedBatchFetcher {
 	/**
 	 * Read every page of the portal's packages, keyed by package id.
 	 *
-	 * @param Source            $source    The feed.
-	 * @param string|null       $since     Unused: a CKAN portal is always read whole.
-	 * @param HarvestHttpClient $http      The guarded client.
-	 * @param HarvestItems      $collected The packages so far.
+	 * A CKAN portal is always read whole, so the run's checkpoint is not used.
+	 *
+	 * @param HarvestRead $read The run.
 	 *
 	 * @return bool True: reading every page reads the whole portal.
 	 *
 	 * @throws RuntimeException When a page fails, or the portal never stops paging.
 	 *
-	 * @SuppressWarnings(PHPMD.UnusedFormalParameter) The template hands a checkpoint a whole read has no use for.
-	 *
 	 * @spec openspec/changes/harvest-protocol-plugins/tasks.md#task-1.4
 	 */
-	protected function readSource(Source $source, ?string $since, HarvestHttpClient $http, HarvestItems $collected): bool {
-		$base   = $this->sourceUrl(source: $source) . '/api/3/action/package_search';
-		$filter = $this->configString(source: $source, key: 'filterQuery');
+	protected function readSource(HarvestRead $read): bool {
 		for ($page = 0, $start = 0; $page < self::MAX_PAGES; $page++, $start += self::ROWS) {
-			$result   = $this->resultOf(http: $http, url: $this->pageUrl(base: $base, start: $start, filter: $filter));
+			$result   = $this->resultOf(read: $read, url: $this->pageUrl(read: $read, start: $start));
 			$packages = $result['results'];
 			foreach ($packages as $package) {
-				$collected->addKeyed(item: $package, key: 'id', missing: 'A package without an id was skipped.');
+				$read->collected->addKeyed(item: $package, key: 'id');
 			}
 
 			if ($packages === [] || ($start + self::ROWS) >= (int) ($result['count'] ?? 0)) {
@@ -115,35 +108,37 @@ class CkanApiFetcher extends PagedBatchFetcher {
 	}//end readSource()
 
 	/**
-	 * The address of one page.
+	 * The address of one page, with the feed's filter.
 	 *
-	 * @param string $base   The package_search action.
-	 * @param int    $start  The first row.
-	 * @param string $filter The fq filter, or empty.
+	 * @param HarvestRead $read  The run.
+	 * @param int         $start The first row.
 	 *
 	 * @return string The address.
+	 *
+	 * @throws RuntimeException When the feed names no source URL.
 	 */
-	private function pageUrl(string $base, int $start, string $filter): string {
-		$query = ['rows' => self::ROWS, 'start' => $start];
+	private function pageUrl(HarvestRead $read, int $start): string {
+		$query  = ['rows' => self::ROWS, 'start' => $start];
+		$filter = $read->config(key: 'filterQuery');
 		if ($filter !== '') {
 			$query['fq'] = $filter;
 		}
 
-		return $base . '?' . http_build_query($query);
+		return $read->sourceUrl() . '/api/3/action/package_search?' . http_build_query($query);
 	}//end pageUrl()
 
 	/**
 	 * The `result` of one page.
 	 *
-	 * @param HarvestHttpClient $http The guarded client.
-	 * @param string            $url  The page.
+	 * @param HarvestRead $read The run.
+	 * @param string      $url  The page.
 	 *
 	 * @return array<string, mixed> The result, with `count` and `results`.
 	 *
 	 * @throws RuntimeException When the page fails or the portal reports no success.
 	 */
-	private function resultOf(HarvestHttpClient $http, string $url): array {
-		[$body] = $this->readJsonPage(http: $http, url: $url);
+	private function resultOf(HarvestRead $read, string $url): array {
+		[$body] = $read->json(url: $url);
 		if (($body['success'] ?? false) !== true || is_array($body['result'] ?? null) === false) {
 			throw new RuntimeException('The portal did not answer ' . $url . ' with a package_search result.');
 		}

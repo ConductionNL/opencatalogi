@@ -39,8 +39,6 @@ namespace OCA\OpenCatalogi\Harvest;
 use DOMDocument;
 use DOMElement;
 use DOMXPath;
-use OCA\OpenRegister\Db\Source;
-use OCA\OpenRegister\Service\Sync\HarvestHttpClient;
 use RuntimeException;
 
 /**
@@ -102,10 +100,7 @@ class OaiPmhFetcher extends PagedBatchFetcher {
 	/**
 	 * Read every page of the repository's records, keyed by OAI identifier.
 	 *
-	 * @param Source            $source    The feed.
-	 * @param string|null       $since     The checkpoint, passed as `from`.
-	 * @param HarvestHttpClient $http      The guarded client.
-	 * @param HarvestItems      $collected The records so far.
+	 * @param HarvestRead $read The run; its checkpoint is passed as `from`.
 	 *
 	 * @return bool Whether this was a full read.
 	 *
@@ -113,44 +108,51 @@ class OaiPmhFetcher extends PagedBatchFetcher {
 	 *
 	 * @spec openspec/changes/harvest-protocol-plugins/tasks.md#task-1.3
 	 */
-	protected function readSource(Source $source, ?string $since, HarvestHttpClient $http, HarvestItems $collected): bool {
-		$base   = $this->sourceUrl(source: $source);
-		$prefix = $this->configString(source: $source, key: 'metadataPrefix', default: 'oai_dc');
-		$url    = $base . '?' . http_build_query($this->firstQuery(source: $source, prefix: $prefix, since: $since));
-		$day    = null;
+	protected function readSource(HarvestRead $read): bool {
+		$url = $read->sourceUrl() . '?' . http_build_query($this->firstQuery(read: $read));
+		$day = null;
 		for ($page = 0; $page < self::MAX_PAGES; $page++) {
-			$xpath = $this->readXml(http: $http, url: $url);
+			$xpath = $this->readXml(read: $read, url: $url);
 			$day   = ($day ?? $this->responseDay(xpath: $xpath));
-			$this->collectRecords(xpath: $xpath, prefix: $prefix, collected: $collected);
+			$this->collectRecords(read: $read, xpath: $xpath);
 
 			$token = $this->resumptionToken(xpath: $xpath);
 			if ($token === null) {
-				$collected->checkpoint = $day;
-				return ($since === null);
+				$read->collected->checkpoint = $day;
+				return $read->isFull();
 			}
 
-			$url = $base . '?' . http_build_query(['verb' => 'ListRecords', 'resumptionToken' => $token]);
+			$url = $read->sourceUrl() . '?' . http_build_query(['verb' => 'ListRecords', 'resumptionToken' => $token]);
 		}
 
 		throw new RuntimeException('The repository still had resumption tokens after ' . self::MAX_PAGES . ' pages; the run stopped there.');
 	}//end readSource()
 
 	/**
-	 * The query of the first ListRecords request.
+	 * The metadata format the feed asks for.
 	 *
-	 * @param Source      $source The feed.
-	 * @param string      $prefix The metadata format.
-	 * @param string|null $since  The checkpoint.
+	 * @param HarvestRead $read The run.
+	 *
+	 * @return string The metadataPrefix, oai_dc by default.
+	 */
+	private function prefixOf(HarvestRead $read): string {
+		return $read->config(key: 'metadataPrefix', default: 'oai_dc');
+	}//end prefixOf()
+
+	/**
+	 * The query of the first ListRecords request: format, checkpoint as `from`, set.
+	 *
+	 * @param HarvestRead $read The run.
 	 *
 	 * @return array<string, string> The query.
 	 */
-	private function firstQuery(Source $source, string $prefix, ?string $since): array {
-		$query = ['verb' => 'ListRecords', 'metadataPrefix' => $prefix];
-		if ($since !== null) {
-			$query['from'] = $since;
+	private function firstQuery(HarvestRead $read): array {
+		$query = ['verb' => 'ListRecords', 'metadataPrefix' => $this->prefixOf(read: $read)];
+		if ($read->isFull() === false) {
+			$query['from'] = (string) $read->since;
 		}
 
-		$set = $this->configString(source: $source, key: 'set');
+		$set = $read->config(key: 'set');
 		if ($set !== '') {
 			$query['set'] = $set;
 		}
@@ -161,8 +163,8 @@ class OaiPmhFetcher extends PagedBatchFetcher {
 	/**
 	 * Read one page and parse it, refusing an OAI error other than "no records".
 	 *
-	 * @param HarvestHttpClient $http The guarded client.
-	 * @param string            $url  The page.
+	 * @param HarvestRead $read The run.
+	 * @param string      $url  The page.
 	 *
 	 * @return DOMXPath The page, with the `oai` prefix bound.
 	 *
@@ -170,8 +172,8 @@ class OaiPmhFetcher extends PagedBatchFetcher {
 	 *
 	 * @spec openspec/changes/harvest-protocol-plugins/tasks.md#task-1.3
 	 */
-	private function readXml(HarvestHttpClient $http, string $url): DOMXPath {
-		$body = (string) $this->readPage(http: $http, url: $url, accept: 'text/xml, application/xml')->getBody();
+	private function readXml(HarvestRead $read, string $url): DOMXPath {
+		$body = (string) $read->page(url: $url, accept: 'text/xml, application/xml')->getBody();
 
 		$document = new DOMDocument();
 		$previous = libxml_use_internal_errors(true);
@@ -231,15 +233,16 @@ class OaiPmhFetcher extends PagedBatchFetcher {
 	/**
 	 * Add the page's records to the items, and its deleted ones to the errors.
 	 *
-	 * @param DOMXPath     $xpath     The page.
-	 * @param string       $prefix    The metadata format.
-	 * @param HarvestItems $collected The records so far.
+	 * @param HarvestRead $read  The run.
+	 * @param DOMXPath    $xpath The page.
 	 *
 	 * @return void
 	 *
 	 * @spec openspec/changes/harvest-protocol-plugins/tasks.md#task-1.3
 	 */
-	private function collectRecords(DOMXPath $xpath, string $prefix, HarvestItems $collected): void {
+	private function collectRecords(HarvestRead $read, DOMXPath $xpath): void {
+		$collected = $read->collected;
+		$prefix    = $this->prefixOf(read: $read);
 		foreach ($xpath->query('/oai:OAI-PMH/oai:ListRecords/oai:record') as $record) {
 			$identifier = trim((string) $xpath->evaluate('string(oai:header/oai:identifier)', $record));
 			if ($identifier === '') {

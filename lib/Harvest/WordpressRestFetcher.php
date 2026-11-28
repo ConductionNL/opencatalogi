@@ -32,8 +32,6 @@ namespace OCA\OpenCatalogi\Harvest;
 
 use DateTimeImmutable;
 use DateTimeZone;
-use OCA\OpenRegister\Db\Source;
-use OCA\OpenRegister\Service\Sync\HarvestHttpClient;
 use RuntimeException;
 
 /**
@@ -77,10 +75,7 @@ class WordpressRestFetcher extends PagedBatchFetcher {
 	/**
 	 * Read the site's posts and pages, keyed by link.
 	 *
-	 * @param Source            $source    The feed.
-	 * @param string|null       $since     The checkpoint: only what changed after it is read.
-	 * @param HarvestHttpClient $http      The guarded client.
-	 * @param HarvestItems      $collected The items so far.
+	 * @param HarvestRead $read The run; from a checkpoint only what changed after it is read.
 	 *
 	 * @return bool Whether this was a full read.
 	 *
@@ -88,30 +83,22 @@ class WordpressRestFetcher extends PagedBatchFetcher {
 	 *
 	 * @spec openspec/changes/harvest-protocol-plugins/tasks.md#task-1.6
 	 */
-	protected function readSource(Source $source, ?string $since, HarvestHttpClient $http, HarvestItems $collected): bool {
+	protected function readSource(HarvestRead $read): bool {
 		$startedAt = (new DateTimeImmutable('now', new DateTimeZone('UTC')))->format('Y-m-d\TH:i:s');
-		$base      = $this->sourceUrl(source: $source) . '/wp-json/wp/v2/';
 		foreach (self::COLLECTIONS as $collection) {
-			$query = ['per_page' => self::PER_PAGE];
-			if ($since !== null) {
-				$query['modified_after'] = $since;
-			}
-
-			$this->readCollection(http: $http, url: $base . $collection, query: $query, collected: $collected);
+			$this->readCollection(read: $read, collection: $collection);
 		}
 
-		$collected->checkpoint = $startedAt;
+		$read->collected->checkpoint = $startedAt;
 
-		return ($since === null);
+		return $read->isFull();
 	}//end readSource()
 
 	/**
-	 * Read every page of one collection.
+	 * Read every page of one collection, following X-WP-TotalPages.
 	 *
-	 * @param HarvestHttpClient    $http      The guarded client.
-	 * @param string               $url       The collection.
-	 * @param array<string, mixed> $query     The query of every page, without `page`.
-	 * @param HarvestItems         $collected The items so far.
+	 * @param HarvestRead $read       The run.
+	 * @param string      $collection posts or pages.
 	 *
 	 * @return void
 	 *
@@ -119,11 +106,18 @@ class WordpressRestFetcher extends PagedBatchFetcher {
 	 *
 	 * @spec openspec/changes/harvest-protocol-plugins/tasks.md#task-1.6
 	 */
-	private function readCollection(HarvestHttpClient $http, string $url, array $query, HarvestItems $collected): void {
+	private function readCollection(HarvestRead $read, string $collection): void {
+		$url   = $read->sourceUrl() . '/wp-json/wp/v2/' . $collection;
+		$query = ['per_page' => self::PER_PAGE];
+		if ($read->isFull() === false) {
+			$query['modified_after'] = $read->since;
+		}
+
 		for ($page = 1; $page <= self::MAX_PAGES; $page++) {
-			[$posts, $response] = $this->readJsonPage(http: $http, url: $url . '?' . http_build_query(array_merge($query, ['page' => $page])));
+			$query['page']      = $page;
+			[$posts, $response] = $read->json(url: $url . '?' . http_build_query($query));
 			foreach ($posts as $post) {
-				$collected->addKeyed(item: $post, key: 'link', missing: 'A post without a link was skipped.');
+				$read->collected->addKeyed(item: $post, key: 'link');
 			}
 
 			if ($posts === [] || $page >= (int) $response->getHeaderLine('X-WP-TotalPages')) {

@@ -146,7 +146,7 @@ class WordpressRestFetcherTest extends TestCase {
 			actual: array_keys($batch->items)
 		);
 		$this->assertSame(expected: 'Verkiezingen', actual: $batch->items['https://site.example.nl/nieuws/verkiezingen/']['title']['rendered']);
-		$this->assertSame(expected: [['externalId' => null, 'message' => 'A post without a link was skipped.']], actual: $batch->errors);
+		$this->assertSame(expected: [['externalId' => null, 'message' => 'An item without link was skipped.']], actual: $batch->errors);
 		$this->assertTrue(condition: $batch->complete);
 
 	}//end testPostsBecomeItemsKeyedByLink()

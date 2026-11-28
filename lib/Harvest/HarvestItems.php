@@ -74,22 +74,21 @@ final class HarvestItems {
 	/**
 	 * Add an item keyed by one of its own fields, or report it skipped when that field is empty.
 	 *
-	 * @param mixed  $item    The raw payload.
-	 * @param string $key     The field holding the external id.
-	 * @param string $missing The message when it has none.
+	 * @param mixed  $item The raw payload.
+	 * @param string $key  The field holding the external id.
 	 *
 	 * @return void
 	 *
 	 * @spec openspec/changes/harvest-protocol-plugins/tasks.md#task-1.1
 	 */
-	public function addKeyed(mixed $item, string $key, string $missing): void {
+	public function addKeyed(mixed $item, string $key): void {
 		$externalId = null;
 		if (is_array($item) === true) {
 			$externalId = ($item[$key] ?? null);
 		}
 
 		if (is_string($externalId) === false || $externalId === '' || is_array($item) === false) {
-			$this->skip(externalId: null, message: $missing);
+			$this->skip(externalId: null, message: 'An item without ' . $key . ' was skipped.');
 			return;
 		}
 
