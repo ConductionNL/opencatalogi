@@ -3,7 +3,8 @@
 /**
  * Harvest feeds: OpenRegister sources owned by OpenCatalogi.
  *
- * A feed is an OpenRegister `Source` of type `opencatalogi.dcat-jsonld`,
+ * A feed is an OpenRegister `Source` of one of this app's fetcher types
+ * (`opencatalogi.dcat-jsonld` unless the feed names another),
  * written through OpenRegister's `SourceService` (never the mapper). This
  * service is not a pass-through: it is admin only, it lists only this app's
  * sources, it works out the register and schema from the catalogue (refusing a
@@ -35,6 +36,7 @@ use DateTimeImmutable;
 use DateTimeInterface;
 use InvalidArgumentException;
 use OCA\OpenCatalogi\Contract\HarvestFeedServiceInterface;
+use OCA\OpenCatalogi\Harvest\RegisterSourceFetchersListener;
 use OCA\OpenCatalogi\Service\OpenRegisterLookup;
 use OCP\IGroupManager;
 use OCP\IUserSession;
@@ -53,7 +55,7 @@ class HarvestFeedService implements HarvestFeedServiceInterface {
 	public const APPLICATION = 'opencatalogi';
 
 	/**
-	 * The fetcher every feed runs.
+	 * The fetcher a feed runs when it names none.
 	 */
 	public const TYPE = 'opencatalogi.dcat-jsonld';
 
@@ -169,6 +171,7 @@ class HarvestFeedService implements HarvestFeedServiceInterface {
 	 * @throws HarvestFeedRefused When the caller is not an administrator, or a field is refused.
 	 *
 	 * @spec openspec/changes/harvest-feed-intake/tasks.md#task-2.1
+	 * @spec openspec/changes/harvest-protocol-plugins/tasks.md#task-2.1
 	 */
 	public function create(array $data): array {
 		$this->assertAdmin();
@@ -177,6 +180,7 @@ class HarvestFeedService implements HarvestFeedServiceInterface {
 			$this->editableFields(data: $data),
 			$this->target(config: ($data['config'] ?? null), schema: ($data['targetSchema'] ?? null)),
 			['conflictStrategy' => 'manual', 'syncEnabled' => (bool) ($data['syncEnabled'] ?? true)],
+			['type' => $this->typeOf(type: ($data['type'] ?? self::TYPE))],
 			$this->fixedFields()
 		);
 
@@ -195,6 +199,7 @@ class HarvestFeedService implements HarvestFeedServiceInterface {
 	 * @throws HarvestFeedRefused When the caller is not an administrator, the feed is not this app's, or a field is refused.
 	 *
 	 * @spec openspec/changes/harvest-feed-intake/tasks.md#task-2.1
+	 * @spec openspec/changes/harvest-protocol-plugins/tasks.md#task-2.1
 	 */
 	public function update(int $id, array $data): array {
 		$this->assertAdmin();
@@ -209,6 +214,10 @@ class HarvestFeedService implements HarvestFeedServiceInterface {
 					schema: ($data['targetSchema'] ?? $current->getTargetSchema())
 				)
 			);
+		}
+
+		if (array_key_exists('type', $data) === true) {
+			$fields['type'] = $this->typeOf(type: $data['type']);
 		}
 
 		$fields = array_merge($fields, $this->fixedFields());
@@ -411,16 +420,49 @@ class HarvestFeedService implements HarvestFeedServiceInterface {
 	}//end keepRuns()
 
 	/**
+	 * The fetcher types a feed may run: one per fetcher this app registers.
+	 *
+	 * @return array<int, string> The types.
+	 *
+	 * @spec openspec/changes/harvest-protocol-plugins/tasks.md#task-2.1
+	 */
+	public static function types(): array {
+		return array_map(static fn (string $fetcher): string => $fetcher::TYPE, RegisterSourceFetchersListener::FETCHERS);
+	}//end types()
+
+	/**
+	 * A requested type, when it is one of this app's.
+	 *
+	 * @param mixed $type The requested type.
+	 *
+	 * @return string The type.
+	 *
+	 * @throws HarvestFeedRefused When it is not one of this app's types.
+	 *
+	 * @spec openspec/changes/harvest-protocol-plugins/tasks.md#task-2.1
+	 */
+	private function typeOf(mixed $type): string {
+		if (is_string($type) === false || in_array($type, self::types(), true) === false) {
+			throw new HarvestFeedRefused(status: 422, field: 'type', message: 'A harvest feed runs one of these types: ' . implode(', ', self::types()) . '.');
+		}
+
+		return $type;
+	}//end typeOf()
+
+	/**
 	 * The fields every feed carries on every save, whatever the request says.
+	 *
+	 * The type is not among them: it is set on create and kept on update
+	 * unless the request names another of this app's types.
 	 *
 	 * @return array<string, mixed> The fields.
 	 *
 	 * @spec openspec/changes/harvest-feed-intake/tasks.md#task-2.1
+	 * @spec openspec/changes/harvest-protocol-plugins/tasks.md#task-2.1
 	 */
 	public function fixedFields(): array {
 		return [
 			'application' => self::APPLICATION,
-			'type' => self::TYPE,
 			'protectedFields' => self::PROTECTED_FIELDS,
 			'provenance' => self::PROVENANCE,
 			'identityProperty' => 'source',

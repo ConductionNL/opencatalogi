@@ -693,7 +693,6 @@ class HarvestFeedServiceTest extends TestCase {
 		$this->mapper->stored[4] = self::storedSource(application: 'opencatalogi', config: self::feed()['config']);
 		$forged = [
 			'application' => 'elsewhere',
-			'type' => 'rest-api',
 			'protectedFields' => [],
 			'provenance' => ['externalIdProperty' => 'title'],
 			'identityProperty' => 'title',
@@ -703,9 +702,9 @@ class HarvestFeedServiceTest extends TestCase {
 		$created = $this->service()->create(data: self::feed(extra: $forged));
 		$updated = $this->service()->update(id: 4, data: $forged);
 
+		$this->assertSame(expected: 'opencatalogi.dcat-jsonld', actual: $created['type']);
 		foreach ([$created, $updated] as $stored) {
 			$this->assertSame(expected: 'opencatalogi', actual: $stored['application']);
-			$this->assertSame(expected: 'opencatalogi.dcat-jsonld', actual: $stored['type']);
 			$this->assertSame(expected: ['publicationDate', 'depublicationDate', 'status'], actual: $stored['protectedFields']);
 			$this->assertSame(expected: ['externalIdProperty' => 'source', 'sourceProperty' => 'derivedFrom'], actual: $stored['provenance']);
 			$this->assertSame(expected: 'source', actual: $stored['identityProperty']);
@@ -1010,4 +1009,73 @@ class HarvestFeedServiceTest extends TestCase {
 		$this->assertSame(expected: 404, actual: $this->refusalOf(call: fn () => $this->service()->status(id: 9))->status);
 
 	}//end testTheStatusIsRefusedOutsideTheAdminsOwnFeeds()
+
+	/**
+	 * Every type this app registers gets the draft-only settings, on create and on update.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/harvest-protocol-plugins/tasks.md#task-2.1
+	 */
+	public function testEveryTypeGetsTheDraftOnlySettings(): void {
+		$types = HarvestFeedService::types();
+		$this->assertContains(needle: 'opencatalogi.dcat-jsonld', haystack: $types);
+		$this->assertContains(needle: 'opencatalogi.wordpress-rest', haystack: $types);
+		$this->assertContains(needle: 'opencatalogi.website-sitemap', haystack: $types);
+
+		$this->mapper->stored[4] = self::storedSource(application: 'opencatalogi');
+		foreach ($types as $type) {
+			$created = $this->service()->create(data: self::feed(extra: ['type' => $type]));
+			$updated = $this->service()->update(id: 4, data: ['type' => $type]);
+
+			foreach ([$created, $updated] as $stored) {
+				$this->assertSame(expected: $type, actual: $stored['type']);
+				$this->assertSame(expected: ['publicationDate', 'depublicationDate', 'status'], actual: $stored['protectedFields'], message: $type);
+				$this->assertSame(expected: ['externalIdProperty' => 'source', 'sourceProperty' => 'derivedFrom'], actual: $stored['provenance'], message: $type);
+				$this->assertSame(expected: 'source', actual: $stored['identityProperty'], message: $type);
+				$this->assertSame(expected: 'flag', actual: $stored['deleteStrategy'], message: $type);
+			}
+
+			$this->assertSame(expected: 'manual', actual: $created['conflictStrategy'], message: $type);
+		}
+
+	}//end testEveryTypeGetsTheDraftOnlySettings()
+
+	/**
+	 * A feed without a type runs the DCAT catalogue fetcher; an update without one keeps the stored type.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/harvest-protocol-plugins/tasks.md#task-2.1
+	 */
+	public function testTheTypeDefaultsOnCreateAndIsKeptOnUpdate(): void {
+		$this->mapper->stored[4] = self::storedSource(application: 'opencatalogi');
+
+		$this->assertSame(expected: 'opencatalogi.dcat-jsonld', actual: $this->service()->create(data: self::feed())['type']);
+		$this->assertArrayNotHasKey(key: 'type', array: $this->service()->update(id: 4, data: ['syncEnabled' => false]));
+
+	}//end testTheTypeDefaultsOnCreateAndIsKeptOnUpdate()
+
+	/**
+	 * A type that is not this app's is refused on the type field, and nothing is saved.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/harvest-protocol-plugins/tasks.md#task-2.1
+	 */
+	public function testAnotherTypeIsRefused(): void {
+		$this->mapper->stored[4] = self::storedSource(application: 'opencatalogi');
+
+		foreach ([
+			fn () => $this->service()->create(data: self::feed(extra: ['type' => 'rest-api'])),
+			fn () => $this->service()->update(id: 4, data: ['type' => ['opencatalogi.ckan-api']]),
+		] as $call) {
+			$refusal = $this->refusalOf(call: $call);
+			$this->assertSame(expected: 422, actual: $refusal->status);
+			$this->assertSame(expected: 'type', actual: $refusal->field);
+		}
+
+		$this->assertSame(expected: [], actual: $this->sources->writes);
+
+	}//end testAnotherTypeIsRefused()
 }//end class
