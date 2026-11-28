@@ -6,7 +6,7 @@
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
  *
- * @spec openspec/changes/publication-lists-in-a-portal-catalogue/specs/publications/spec.md#requirement-a-publication-says-which-portal-catalogue-lists-it-req-ppc-001
+ * @spec openspec/changes/archive/2026-11-28-publication-lists-in-a-portal-catalogue/specs/publications/spec.md#requirement-a-publication-says-which-portal-catalogue-lists-it-req-ppc-001
  */
 
 declare(strict_types=1);
