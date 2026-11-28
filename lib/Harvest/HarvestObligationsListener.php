@@ -17,7 +17,7 @@
  *
  * @link https://www.OpenCatalogi.nl
  *
- * @spec openspec/changes/woo-obligation-overview/specs/woo-compliance/spec.md#requirement-harvested-items-count-as-a-source-req-woo-002
+ * @spec openspec/changes/archive/2026-11-28-woo-obligation-overview/specs/woo-compliance/spec.md#requirement-harvested-items-count-as-a-source-req-woo-002
  */
 
 declare(strict_types=1);
@@ -35,7 +35,7 @@ use OCP\EventDispatcher\IEventListener;
  *
  * @template-implements IEventListener<Event>
  *
- * @spec openspec/changes/woo-obligation-overview/specs/woo-compliance/spec.md#requirement-harvested-items-count-as-a-source-req-woo-002
+ * @spec openspec/changes/archive/2026-11-28-woo-obligation-overview/specs/woo-compliance/spec.md#requirement-harvested-items-count-as-a-source-req-woo-002
  */
 class HarvestObligationsListener implements IEventListener {
 
@@ -56,7 +56,7 @@ class HarvestObligationsListener implements IEventListener {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/woo-obligation-overview/tasks.md#task-1.2
+	 * @spec openspec/changes/archive/2026-11-28-woo-obligation-overview/tasks.md#task-1.2
 	 */
 	public function handle(Event $event): void {
 		if (($event instanceof ObligationsRequestedEvent) === false || $event->getAppId() !== HarvestObligations::SOURCE) {

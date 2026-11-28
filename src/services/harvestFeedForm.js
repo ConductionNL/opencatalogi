@@ -335,7 +335,7 @@ export function typeConfig(extra, fields) {
  * @param {string} kind The field's kind.
  * @param {string} text The trimmed text.
  * @return {string|number|Array<string>} The value.
- * @spec openspec/changes/woo-obligation-overview/tasks.md#task-1.2
+ * @spec openspec/changes/archive/2026-11-28-woo-obligation-overview/tasks.md#task-1.2
  */
 function storedValue(kind, text) {
 	if (kind === 'list') {

@@ -1,5 +1,5 @@
 {
-	"$comment": "openspec/changes/woo-obligation-overview task 1.2 (REQ-WOO-002). Registers the harvest intake as the obligation source `harvest`, so the obligation overview asks HarvestObligationsListener for the harvested items that are not public yet. The items are read from OpenRegister's sync records of the sources this app owns; nothing of them is stored here.",
+	"$comment": "openspec/changes/archive/2026-11-28-woo-obligation-overview task 1.2 (REQ-WOO-002). Registers the harvest intake as the obligation source `harvest`, so the obligation overview asks HarvestObligationsListener for the harvested items that are not public yet. The items are read from OpenRegister's sync records of the sources this app owns; nothing of them is stored here.",
 	"components": {
 		"objects": [
 			{
