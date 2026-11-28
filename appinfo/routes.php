@@ -132,6 +132,8 @@ return \OCA\OpenCatalogi\Middleware\Support\ApiPathAliases::withVersionedAliases
 		['name' => 'harvestFeed#create', 'url' => '/api/harvest/feeds', 'verb' => 'POST'],
 		['name' => 'harvestFeed#update', 'url' => '/api/harvest/feeds/{id}', 'verb' => 'PUT', 'requirements' => ['id' => '\\d+']],
 		['name' => 'harvestFeed#destroy', 'url' => '/api/harvest/feeds/{id}', 'verb' => 'DELETE', 'requirements' => ['id' => '\\d+']],
+		// A feed's status: its flow's next firing and latest run (harvest-observability, REQ-HOB-002). Admin only.
+		['name' => 'harvestFeed#status', 'url' => '/api/harvest/feeds/{id}/status', 'verb' => 'GET', 'requirements' => ['id' => '\\d+']],
 		// GitHub publiccode harvest (publiccode-github-harvest). Admin only.
 		['name' => 'publiccodeHarvest#status', 'url' => '/api/settings/publiccode-harvest', 'verb' => 'GET'],
 		['name' => 'publiccodeHarvest#setup', 'url' => '/api/settings/publiccode-harvest/setup', 'verb' => 'POST'],

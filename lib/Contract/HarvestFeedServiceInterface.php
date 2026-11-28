@@ -85,4 +85,17 @@ interface HarvestFeedServiceInterface {
 	 * @spec openspec/changes/harvest-feed-intake/tasks.md#task-2.1
 	 */
 	public function delete(int $id): void;
+
+	/**
+	 * One feed's status: the source, its flow, the flow's next firing and its latest run.
+	 *
+	 * @param int $id The feed's source id.
+	 *
+	 * @return array{feed: array<string, mixed>, flow: array<string, mixed>|null, nextRun: string|null, latestRun: array<string, mixed>|null} The status.
+	 *
+	 * @throws RuntimeException When the caller is not an administrator, or the feed is not this app's.
+	 *
+	 * @spec openspec/changes/harvest-observability/tasks.md#task-2.1
+	 */
+	public function status(int $id): array;
 }//end interface

@@ -69,6 +69,27 @@ class HarvestFeedServiceTest extends TestCase {
 	private object $registers;
 
 	/**
+	 * OpenRegister's flow service, recording each save.
+	 *
+	 * @var object
+	 */
+	private object $flows;
+
+	/**
+	 * OpenRegister's flow table.
+	 *
+	 * @var object
+	 */
+	private object $flowMapper;
+
+	/**
+	 * OpenRegister's flow-run table.
+	 *
+	 * @var object
+	 */
+	private object $runMapper;
+
+	/**
 	 * The catalogues the object service answers with.
 	 *
 	 * @var array<int, array<string, mixed>>
@@ -106,6 +127,13 @@ class HarvestFeedServiceTest extends TestCase {
 			 * @var \Throwable|null
 			 */
 			public ?\Throwable $refusal = null;
+
+			/**
+			 * The flow id the stored source answers with, if any.
+			 *
+			 * @var string|null
+			 */
+			public ?string $flowId = null;
 
 			/**
 			 * Create.
@@ -154,14 +182,24 @@ class HarvestFeedServiceTest extends TestCase {
 				}
 
 				$this->writes[] = $write;
-				return new class($write[1]) {
+				return new class($write[1], $this->flowId) {
 					/**
 					 * Constructor.
 					 *
-					 * @param array<string, mixed> $data The fields.
+					 * @param array<string, mixed> $data   The fields.
+					 * @param string|null          $flowId The source's flow.
 					 */
-					public function __construct(private array $data) {
+					public function __construct(private array $data, private ?string $flowId) {
 					}//end __construct()
+
+					/**
+					 * The source's flow.
+					 *
+					 * @return string|null
+					 */
+					public function getFlowId(): ?string {
+						return $this->flowId;
+					}//end getFlowId()
 
 					/**
 					 * The fields.
@@ -257,6 +295,116 @@ class HarvestFeedServiceTest extends TestCase {
 				};
 			}//end find()
 		};
+		$this->flows      = new class {
+
+			/**
+			 * The saves, as [data, uuid].
+			 *
+			 * @var array<int, array{0: array<string, mixed>, 1: string|null}>
+			 */
+			public array $saves = [];
+
+			/**
+			 * The refusal the next save throws, if any.
+			 *
+			 * @var \Throwable|null
+			 */
+			public ?\Throwable $refusal = null;
+
+			/**
+			 * Save a flow.
+			 *
+			 * @param array<string, mixed> $data The fields.
+			 * @param string|null          $uuid The flow.
+			 *
+			 * @return object
+			 */
+			public function save(array $data, ?string $uuid=null): object {
+				if ($this->refusal !== null) {
+					throw $this->refusal;
+				}
+
+				$this->saves[] = [$data, $uuid];
+				return new \stdClass();
+			}//end save()
+		};
+		$this->flowMapper = new class {
+
+			/**
+			 * The stored flows by uuid.
+			 *
+			 * @var array<string, object>
+			 */
+			public array $stored = [];
+
+			/**
+			 * One flow.
+			 *
+			 * @param string $uuid The uuid.
+			 *
+			 * @return object
+			 */
+			public function findByUuid(string $uuid): object {
+				if (isset($this->stored[$uuid]) === false) {
+					throw new RuntimeException('No such flow');
+				}
+
+				return $this->stored[$uuid];
+			}//end findByUuid()
+		};
+		$this->runMapper  = new class {
+
+			/**
+			 * The newest run per flow, serialised.
+			 *
+			 * @var array<string, array<string, mixed>>
+			 */
+			public array $latest = [];
+
+			/**
+			 * The viewers asked with.
+			 *
+			 * @var array<int, object>
+			 */
+			public array $viewers = [];
+
+			/**
+			 * The newest run of each flow.
+			 *
+			 * @param array<int, string> $flowIds The flows.
+			 * @param object             $viewer  Who reads.
+			 *
+			 * @return array<int, object>
+			 */
+			public function latestRunsByFlow(array $flowIds, object $viewer): array {
+				$this->viewers[] = $viewer;
+				$runs = [];
+				foreach ($flowIds as $flowId) {
+					if (isset($this->latest[$flowId]) === true) {
+						$runs[] = new class($this->latest[$flowId]) {
+							/**
+							 * Constructor.
+							 *
+							 * @param array<string, mixed> $json The run.
+							 */
+							public function __construct(private array $json) {
+							}//end __construct()
+
+							/**
+							 * The run.
+							 *
+							 * @return array<string, mixed>
+							 */
+							public function jsonSerialize(): array {
+								return $this->json;
+							}//end jsonSerialize()
+						};
+					}
+				}
+
+				return $runs;
+			}//end latestRunsByFlow()
+		};
 
 	}//end setUp()
 
@@ -266,20 +414,31 @@ class HarvestFeedServiceTest extends TestCase {
 	 * @param string               $application The owning app.
 	 * @param array<string, mixed> $config      Its config.
 	 * @param string|null          $schema      Its target schema.
+	 * @param string|null          $flowId      Its flow.
 	 *
 	 * @return object
 	 */
-	private static function storedSource(string $application, array $config=[], ?string $schema='12'): object {
-		return new class($application, $config, $schema) {
+	private static function storedSource(string $application, array $config=[], ?string $schema='12', ?string $flowId=null): object {
+		return new class($application, $config, $schema, $flowId) {
 			/**
 			 * Constructor.
 			 *
 			 * @param string               $application The owning app.
 			 * @param array<string, mixed> $config      Its config.
 			 * @param string|null          $schema      Its target schema.
+			 * @param string|null          $flowId      Its flow.
 			 */
-			public function __construct(private string $application, private array $config, private ?string $schema) {
+			public function __construct(private string $application, private array $config, private ?string $schema, private ?string $flowId) {
 			}//end __construct()
+
+			/**
+			 * The flow.
+			 *
+			 * @return string|null
+			 */
+			public function getFlowId(): ?string {
+				return $this->flowId;
+			}//end getFlowId()
 
 			/**
 			 * The owning app.
@@ -334,6 +493,9 @@ class HarvestFeedServiceTest extends TestCase {
 				'OCA\OpenRegister\Service\Sync\SourceService' => $this->sources,
 				'OCA\OpenRegister\Db\SourceMapper' => $this->mapper,
 				'OCA\OpenRegister\Db\RegisterMapper' => $this->registers,
+				'OCA\OpenRegister\Service\Flow\FlowService' => $this->flows,
+				'OCA\OpenRegister\Db\FlowMapper' => $this->flowMapper,
+				'OCA\OpenRegister\Db\FlowRunMapper' => $this->runMapper,
 			}
 		);
 		$objects = new class($this) {
@@ -680,4 +842,172 @@ class HarvestFeedServiceTest extends TestCase {
 		$this->assertSame(expected: [['delete', [], 4]], actual: $this->sources->writes);
 
 	}//end testDeleteRemovesTheSource()
+
+	/**
+	 * A stored flow double.
+	 *
+	 * @param string $uuid    The uuid.
+	 * @param string $cron    The cron expression.
+	 * @param bool   $enabled Whether it runs.
+	 *
+	 * @return object
+	 */
+	private static function storedFlow(string $uuid, string $cron, bool $enabled=true): object {
+		return new class($uuid, $cron, $enabled) {
+			/**
+			 * Constructor.
+			 *
+			 * @param string $uuid    The uuid.
+			 * @param string $cron    The cron.
+			 * @param bool   $enabled Whether it runs.
+			 */
+			public function __construct(private string $uuid, private string $cron, private bool $enabled) {
+			}//end __construct()
+
+			/**
+			 * The uuid.
+			 *
+			 * @return string
+			 */
+			public function getUuid(): string {
+				return $this->uuid;
+			}//end getUuid()
+
+			/**
+			 * The cron.
+			 *
+			 * @return string
+			 */
+			public function getCron(): string {
+				return $this->cron;
+			}//end getCron()
+
+			/**
+			 * Whether it runs.
+			 *
+			 * @return bool
+			 */
+			public function getEnabled(): bool {
+				return $this->enabled;
+			}//end getEnabled()
+
+			/**
+			 * The retention.
+			 *
+			 * @return int
+			 */
+			public function getRetentionDays(): int {
+				return 30;
+			}//end getRetentionDays()
+		};
+
+	}//end storedFlow()
+
+	/**
+	 * Every save of a scheduled feed keeps its flow's runs thirty days; a feed without a flow writes no flow.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/harvest-observability/tasks.md#task-3.1
+	 */
+	public function testTheFlowKeepsRunsThirtyDays(): void {
+		$this->service()->create(data: self::feed(extra: ['schedule' => '']));
+		$this->assertSame(expected: [], actual: $this->flows->saves);
+
+		$this->sources->flowId   = 'flow-7';
+		$this->mapper->stored[4] = self::storedSource(application: 'opencatalogi');
+		$this->service()->create(data: self::feed());
+		$this->service()->update(id: 4, data: ['schedule' => '0 4 * * *']);
+
+		$this->assertSame(
+			expected: [[['retentionDays' => 30], 'flow-7'], [['retentionDays' => 30], 'flow-7']],
+			actual: $this->flows->saves
+		);
+
+		// A refused flow write leaves the stored feed as OpenRegister saved it.
+		$this->flows->refusal = new RuntimeException('No such flow');
+		$stored = $this->service()->update(id: 4, data: ['syncEnabled' => false]);
+		$this->assertFalse(condition: $stored['syncEnabled']);
+
+	}//end testTheFlowKeepsRunsThirtyDays()
+
+	/**
+	 * The status combines the feed, its flow, the next firing and the latest run's summary.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/harvest-observability/tasks.md#task-2.1
+	 */
+	public function testTheStatusCombinesFeedFlowNextRunAndLatestSummary(): void {
+		$this->mapper->stored[4]            = self::storedSource(application: 'opencatalogi', flowId: 'flow-7');
+		$this->flowMapper->stored['flow-7'] = self::storedFlow(uuid: 'flow-7', cron: '15 3 * * *');
+		$summary                            = ['status' => 'partial', 'created' => 2, 'errors' => 1, 'complete' => false];
+		$this->runMapper->latest['flow-7']  = [
+			'uuid' => 'run-1',
+			'status' => 'completed',
+			'created' => '2026-11-28T03:15:00+00:00',
+			'updated' => '2026-11-28T03:15:09+00:00',
+			'items' => [$summary],
+		];
+
+		$status = $this->service()->status(id: 4);
+
+		$this->assertSame(expected: ['application' => 'opencatalogi'], actual: $status['feed']);
+		$this->assertSame(expected: ['id' => 'flow-7', 'enabled' => true, 'cron' => '15 3 * * *', 'retentionDays' => 30], actual: $status['flow']);
+		$this->assertSame(expected: 'run-1', actual: $status['latestRun']['id']);
+		$this->assertSame(expected: $summary, actual: $status['latestRun']['summary']);
+		if (class_exists('Cron\CronExpression') === true) {
+			$this->assertNotNull(actual: $status['nextRun']);
+			$next = new \DateTimeImmutable($status['nextRun']);
+			$this->assertSame(expected: '03:15', actual: $next->format('H:i'));
+			$this->assertGreaterThan(expected: time(), actual: $next->getTimestamp());
+		}
+
+		$this->assertNull(actual: $this->runMapper->viewers[0]->requesterUid);
+
+	}//end testTheStatusCombinesFeedFlowNextRunAndLatestSummary()
+
+	/**
+	 * A feed without a flow, a switched-off flow and a flow that never ran answer what they have.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/harvest-observability/tasks.md#task-2.1
+	 */
+	public function testTheStatusOfAFeedWithoutRunsOrFlow(): void {
+		$this->mapper->stored[3]            = self::storedSource(application: 'opencatalogi');
+		$this->mapper->stored[4]            = self::storedSource(application: 'opencatalogi', flowId: 'flow-off');
+		$this->mapper->stored[5]            = self::storedSource(application: 'opencatalogi', flowId: 'flow-gone');
+		$this->flowMapper->stored['flow-off'] = self::storedFlow(uuid: 'flow-off', cron: '15 3 * * *', enabled: false);
+		$this->runMapper->latest['flow-off']  = ['uuid' => 'run-2', 'status' => 'failed', 'items' => []];
+
+		$noFlow = $this->service()->status(id: 3);
+		$this->assertSame(expected: ['feed' => ['application' => 'opencatalogi'], 'flow' => null, 'nextRun' => null, 'latestRun' => null], actual: $noFlow);
+
+		$off = $this->service()->status(id: 4);
+		$this->assertFalse(condition: $off['flow']['enabled']);
+		$this->assertNull(actual: $off['nextRun']);
+		$this->assertSame(expected: 'failed', actual: $off['latestRun']['status']);
+		$this->assertNull(actual: $off['latestRun']['summary']);
+
+		$this->assertNull(actual: $this->service()->status(id: 5)['flow']);
+
+	}//end testTheStatusOfAFeedWithoutRunsOrFlow()
+
+	/**
+	 * A non-administrator, another app's source and a missing source get no status.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/harvest-observability/tasks.md#task-2.1
+	 */
+	public function testTheStatusIsRefusedOutsideTheAdminsOwnFeeds(): void {
+		$this->mapper->stored[2] = self::storedSource(application: 'pipelinq');
+		$this->mapper->stored[4] = self::storedSource(application: 'opencatalogi');
+
+		$this->assertSame(expected: 403, actual: $this->refusalOf(call: fn () => $this->service(admin: false)->status(id: 4))->status);
+		$this->assertSame(expected: 404, actual: $this->refusalOf(call: fn () => $this->service()->status(id: 2))->status);
+		$this->assertSame(expected: 404, actual: $this->refusalOf(call: fn () => $this->service()->status(id: 9))->status);
+
+	}//end testTheStatusIsRefusedOutsideTheAdminsOwnFeeds()
 }//end class
