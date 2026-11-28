@@ -41,10 +41,10 @@ final class DatasetShapeCheck {
 	/**
 	 * Constructor.
 	 *
-	 * @param ShaclValidator|null $validator The validator, or null when the feed switched validation off.
+	 * @param ShaclValidator|null $validator The validator; null checks nothing (validation off), until forRead() picks one.
 	 */
-	private function __construct(
-		private readonly ?ShaclValidator $validator,
+	public function __construct(
+		private readonly ?ShaclValidator $validator = null,
 	) {
 	}//end __construct()
 
@@ -55,7 +55,7 @@ final class DatasetShapeCheck {
 	 *
 	 * @spec openspec/changes/harvest-observability/tasks.md#task-1.2
 	 */
-	public static function configProperties(): array {
+	public function configProperties(): array {
 		return [
 			'shapeUrl' => [
 				'type' => 'string',
@@ -81,13 +81,13 @@ final class DatasetShapeCheck {
 	 *
 	 * @spec openspec/changes/harvest-observability/tasks.md#task-1.2
 	 */
-	public static function forRead(HarvestRead $read): self {
+	public function forRead(HarvestRead $read): self {
 		$validate = (($read->source->getConfig() ?? [])['validate'] ?? true);
 		if ($validate === false || $validate === 'false' || $validate === 0 || $validate === '0') {
 			return new self(validator: null);
 		}
 
-		$validator = ShaclValidator::bundled();
+		$validator = new ShaclValidator();
 		$shapeUrl  = $read->config(key: 'shapeUrl');
 		if ($shapeUrl === '') {
 			return new self(validator: $validator);
@@ -97,7 +97,10 @@ final class DatasetShapeCheck {
 			$turtle    = (string) $read->page(url: $shapeUrl, accept: 'text/turtle')->getBody();
 			$validator = $validator->withShapes(turtle: $turtle, name: $shapeUrl);
 		} catch (Throwable $e) {
-			$read->collected->skip(externalId: null, message: 'The shape at ' . $shapeUrl . ' could not be read, so only DCAT-AP-NL was checked: ' . $e->getMessage());
+			$read->collected->skip(
+				externalId: null,
+				message: 'The shape at ' . $shapeUrl . ' could not be read, so only DCAT-AP-NL was checked: ' . $e->getMessage()
+			);
 		}
 
 		return new self(validator: $validator);

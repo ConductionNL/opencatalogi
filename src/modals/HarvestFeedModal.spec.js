@@ -12,8 +12,8 @@
  */
 
 import axios from '@nextcloud/axios'
-import { flushPromises, mount } from '@vue/test-utils'
 import { NcCheckboxRadioSwitch } from '@nextcloud/vue'
+import { flushPromises, mount } from '@vue/test-utils'
 import HarvestFeedModal from './HarvestFeedModal.vue'
 import {
 	conflictPayload,

@@ -63,7 +63,9 @@ class DcatRdfFetcherTest extends TestCase {
 	 */
 	private static function source(array $config=[]): Source {
 		$source = new Source();
-		$source->setConfig(array_merge(['sourceUrl' => self::URL, 'targetCatalog' => 'c0ffee00-0000-4000-8000-000000000001', 'validate' => false], $config));
+		$source->setConfig(
+			array_merge(['sourceUrl' => self::URL, 'targetCatalog' => 'c0ffee00-0000-4000-8000-000000000001', 'validate' => false], $config)
+		);
 		return $source;
 
 	}//end source()
@@ -182,11 +184,17 @@ class DcatRdfFetcherTest extends TestCase {
 		$this->assertSame(expected: [], actual: $batch->items);
 		$this->assertFalse(condition: $batch->complete);
 		$this->assertContains(
-			needle: ['externalId' => 'https://data.example.nl/dataset/parkeerzones', 'message' => 'dct:publisher: Minimally 1 values are expected for publisher'],
+			needle: [
+				'externalId' => 'https://data.example.nl/dataset/parkeerzones',
+				'message' => 'dct:publisher: Minimally 1 values are expected for publisher',
+			],
 			haystack: $batch->errors
 		);
 		$this->assertNotContains(
-			needle: ['externalId' => 'https://data.example.nl/dataset/afvalinzameling', 'message' => 'dct:publisher: Minimally 1 values are expected for publisher'],
+			needle: [
+				'externalId' => 'https://data.example.nl/dataset/afvalinzameling',
+				'message' => 'dct:publisher: Minimally 1 values are expected for publisher',
+			],
 			haystack: $batch->errors
 		);
 

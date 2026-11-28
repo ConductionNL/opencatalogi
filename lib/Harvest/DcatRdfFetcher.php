@@ -84,7 +84,7 @@ class DcatRdfFetcher extends PagedBatchFetcher {
 				'title' => 'Serialisation',
 				'description' => 'turtle or rdfxml; read from the answer when left empty.',
 			],
-			...DatasetShapeCheck::configProperties(),
+			...(new DatasetShapeCheck())->configProperties(),
 		];
 	}//end extraConfigProperties()
 
@@ -118,7 +118,7 @@ class DcatRdfFetcher extends PagedBatchFetcher {
 
 		$index   = $graph->toRdfPhp();
 		$found   = (new RdfDatasetNodes())->datasetsOf(index: $index);
-		$check   = DatasetShapeCheck::forRead(read: $read);
+		$check   = (new DatasetShapeCheck())->forRead(read: $read);
 		$refused = false;
 		foreach ($found['datasets'] as $iri => $dataset) {
 			if ($check->admit(read: $read, externalId: (string) $iri, item: $dataset, index: $index, focus: (string) $iri) === false) {

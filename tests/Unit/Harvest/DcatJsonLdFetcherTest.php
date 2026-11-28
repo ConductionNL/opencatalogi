@@ -636,7 +636,10 @@ class DcatJsonLdFetcherTest extends TestCase {
 
 		$this->assertSame(expected: [], actual: $batch->items);
 		$this->assertContains(
-			needle: ['externalId' => 'https://data.example.nl/dataset/afvalinzameling', 'message' => 'dcat:keyword: Every dataset of this municipality has a keyword'],
+			needle: [
+				'externalId' => 'https://data.example.nl/dataset/afvalinzameling',
+				'message' => 'dcat:keyword: Every dataset of this municipality has a keyword',
+			],
 			haystack: $batch->errors
 		);
 		$this->assertFalse(condition: $batch->complete);
@@ -658,7 +661,10 @@ class DcatJsonLdFetcherTest extends TestCase {
 			actual: array_keys($batch->items)
 		);
 		$this->assertNull(actual: $batch->errors[0]['externalId']);
-		$this->assertStringContainsString(needle: 'The shape at https://shapes.example.nl/gone.ttl could not be read', haystack: $batch->errors[0]['message']);
+		$this->assertStringContainsString(
+			needle: 'The shape at https://shapes.example.nl/gone.ttl could not be read',
+			haystack: $batch->errors[0]['message']
+		);
 		$this->assertCount(expectedCount: 2, haystack: $batch->errors);
 
 	}//end testAShapeUrlThatCannotBeReadIsAnErrorNotACrash()
@@ -674,7 +680,10 @@ class DcatJsonLdFetcherTest extends TestCase {
 		$properties = $this->fetcher()->getConfigSchema()['properties'];
 
 		$this->assertSame(expected: 'uri', actual: $properties['shapeUrl']['format']);
-		$this->assertSame(expected: ['type' => 'boolean', 'default' => true], actual: array_intersect_key($properties['validate'], ['type' => 1, 'default' => 1]));
+		$this->assertSame(
+			expected: ['type' => 'boolean', 'default' => true],
+			actual: array_intersect_key($properties['validate'], ['type' => 1, 'default' => 1])
+		);
 
 	}//end testTheConfigOffersTheShapeAndTheSwitch()
 }//end class

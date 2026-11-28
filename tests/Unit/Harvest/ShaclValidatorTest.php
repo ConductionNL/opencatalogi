@@ -74,7 +74,7 @@ class ShaclValidatorTest extends TestCase {
 	 * @return ShaclValidator
 	 */
 	private static function withProperty(string $property): ShaclValidator {
-		return ShaclValidator::bundled()->withShapes(
+		return (new ShaclValidator())->withShapes(
 			turtle: self::PREFIXES.'<urn:test:shape> a sh:NodeShape ; sh:targetClass dcat:Dataset ; sh:property [ '.$property.' ] .',
 			name: 'test'
 		);
@@ -87,7 +87,7 @@ class ShaclValidatorTest extends TestCase {
 	 * @return void
 	 */
 	public function testACompleteDatasetConforms(): void {
-		$violations = ShaclValidator::bundled()->violations(index: self::index(turtle: self::VALID), focus: 'https://data.example.nl/d/1');
+		$violations = (new ShaclValidator())->violations(index: self::index(turtle: self::VALID), focus: 'https://data.example.nl/d/1');
 
 		$this->assertSame(expected: [], actual: $violations);
 
@@ -99,9 +99,13 @@ class ShaclValidatorTest extends TestCase {
 	 * @return void
 	 */
 	public function testAnIncompleteDatasetNamesEachPathAndMessage(): void {
-		$turtle = str_replace(['dct:title "Bomen"@nl ;', 'dct:publisher <https://data.example.nl/org> ;'], ['', 'dct:publisher <https://data.example.nl/org>, <https://data.example.nl/org2> ;'], self::VALID);
+		$turtle = str_replace(
+			['dct:title "Bomen"@nl ;', 'dct:publisher <https://data.example.nl/org> ;'],
+			['', 'dct:publisher <https://data.example.nl/org>, <https://data.example.nl/org2> ;'],
+			self::VALID
+		);
 
-		$violations = ShaclValidator::bundled()->violations(index: self::index(turtle: $turtle), focus: 'https://data.example.nl/d/1');
+		$violations = (new ShaclValidator())->violations(index: self::index(turtle: $turtle), focus: 'https://data.example.nl/d/1');
 
 		$this->assertSame(expected: ['dct:publisher: More than 1 values', 'dct:title: Less than 1 values'], actual: $violations);
 
@@ -116,7 +120,7 @@ class ShaclValidatorTest extends TestCase {
 		$turtle = str_replace('dct:identifier "bomen" ;', 'dct:identifier <https://data.example.nl/id/bomen> ;', self::VALID);
 		$this->assertSame(
 			expected: ['dct:identifier: Value does not have node kind sh:Literal'],
-			actual: ShaclValidator::bundled()->violations(index: self::index(turtle: $turtle), focus: 'https://data.example.nl/d/1')
+			actual: (new ShaclValidator())->violations(index: self::index(turtle: $turtle), focus: 'https://data.example.nl/d/1')
 		);
 
 		$validator = self::withProperty(property: 'sh:path dct:modified ; sh:datatype xsd:dateTime');
@@ -133,7 +137,7 @@ class ShaclValidatorTest extends TestCase {
 	 * @return void
 	 */
 	public function testANodeShapeWithExactlyOneOfIsFollowed(): void {
-		$validator = ShaclValidator::bundled()->withShapes(
+		$validator = (new ShaclValidator())->withShapes(
 			turtle: self::PREFIXES.'<urn:test:temporal> a sh:NodeShape ; sh:xone ( [ sh:datatype xsd:date ] [ sh:datatype xsd:dateTime ] ) .'
 				.' <urn:test:shape> a sh:NodeShape ; sh:targetClass dcat:Dataset ;'
 				.' sh:property [ sh:path dct:modified ; sh:node <urn:test:temporal> ; sh:message "A date is expected"@en, "Een datum"@nl ] .',
@@ -163,7 +167,8 @@ class ShaclValidatorTest extends TestCase {
 			expected: ['dct:identifier: Value is not in the allowed list'],
 			actual: self::withProperty(property: 'sh:path dct:identifier ; sh:in ( "bomen-1" "bomen-2" )')->violations(index: $index, focus: $focus)
 		);
-		$this->assertSame(expected: [], actual: self::withProperty(property: 'sh:path dct:identifier ; sh:in ( "bomen" )')->violations(index: $index, focus: $focus));
+		$allowed = self::withProperty(property: 'sh:path dct:identifier ; sh:in ( "bomen" )');
+		$this->assertSame(expected: [], actual: $allowed->violations(index: $index, focus: $focus));
 		$this->assertSame(
 			expected: ['dct:identifier: Value does not match the pattern ^[0-9]+$'],
 			actual: self::withProperty(property: 'sh:path dct:identifier ; sh:pattern "^[0-9]+$"')->violations(index: $index, focus: $focus)
@@ -184,9 +189,14 @@ class ShaclValidatorTest extends TestCase {
 		$index = self::index(turtle: self::VALID);
 		$focus = 'https://data.example.nl/d/1';
 
-		$this->assertSame(expected: [], actual: self::withProperty(property: 'sh:path dcat:keyword ; sh:minCount 1 ; sh:severity sh:Warning')->violations(index: $index, focus: $focus));
-		$this->assertSame(expected: [], actual: self::withProperty(property: 'sh:path dcat:keyword ; sh:minCount 1 ; sh:deactivated true')->violations(index: $index, focus: $focus));
-		$this->assertSame(expected: [], actual: self::withProperty(property: 'sh:path ( dcat:distribution dcat:accessURL ) ; sh:minCount 1')->violations(index: $index, focus: $focus));
+		$properties = [
+			'sh:path dcat:keyword ; sh:minCount 1 ; sh:severity sh:Warning',
+			'sh:path dcat:keyword ; sh:minCount 1 ; sh:deactivated true',
+			'sh:path ( dcat:distribution dcat:accessURL ) ; sh:minCount 1',
+		];
+		foreach ($properties as $property) {
+			$this->assertSame(expected: [], actual: self::withProperty(property: $property)->violations(index: $index, focus: $focus));
+		}
 
 	}//end testWarningsDeactivatedShapesAndComplexPathsDoNotBlock()
 
@@ -211,7 +221,7 @@ class ShaclValidatorTest extends TestCase {
 		$this->expectException(exception: RuntimeException::class);
 		$this->expectExceptionMessage(message: 'The shapes in https://shapes.example.nl/x.ttl could not be read');
 
-		ShaclValidator::bundled()->withShapes(turtle: '<a> <b> "unterminated', name: 'https://shapes.example.nl/x.ttl');
+		(new ShaclValidator())->withShapes(turtle: '<a> <b> "unterminated', name: 'https://shapes.example.nl/x.ttl');
 
 	}//end testUnreadableShapesAreRefused()
 
@@ -236,22 +246,38 @@ class ShaclValidatorTest extends TestCase {
 			'dcat:contactPoint' => ['vcard:fn' => 'Team open data'],
 			'unknownKey' => 'dropped',
 		];
-		$context = [['ex' => 'https://example.nl/terms#', 'vcard' => 'http://www.w3.org/2006/vcard/ns#'], 'https://remote.example.nl/context.jsonld', ['owner' => ['@id' => 'dct:rightsHolder', '@type' => '@id']]];
+		$context = [
+			['ex' => 'https://example.nl/terms#', 'vcard' => 'http://www.w3.org/2006/vcard/ns#'],
+			'https://remote.example.nl/context.jsonld',
+			['owner' => ['@id' => 'dct:rightsHolder', '@type' => '@id']],
+		];
 
 		[$index, $focus] = (new JsonLdNodeIndex())->indexOf(node: $node, context: $context);
 		$dataset         = $index[$focus];
 
 		$this->assertSame(expected: 'https://data.example.nl/d/1', actual: $focus);
-		$this->assertSame(expected: [['type' => 'uri', 'value' => 'http://www.w3.org/ns/dcat#Dataset']], actual: $dataset['http://www.w3.org/1999/02/22-rdf-syntax-ns#type']);
+		$this->assertSame(
+			expected: [['type' => 'uri', 'value' => 'http://www.w3.org/ns/dcat#Dataset']],
+			actual: $dataset['http://www.w3.org/1999/02/22-rdf-syntax-ns#type']
+		);
 		$this->assertSame(expected: [['type' => 'literal', 'value' => 'Bomen', 'lang' => 'nl']], actual: $dataset['http://purl.org/dc/terms/title']);
-		$this->assertSame(expected: [['type' => 'literal', 'value' => '12', 'datatype' => 'http://www.w3.org/2001/XMLSchema#integer']], actual: $dataset['https://example.nl/terms#size']);
+		$this->assertSame(
+			expected: [['type' => 'literal', 'value' => '12', 'datatype' => 'http://www.w3.org/2001/XMLSchema#integer']],
+			actual: $dataset['https://example.nl/terms#size']
+		);
 		$this->assertSame(expected: [['type' => 'uri', 'value' => 'https://data.example.nl/org']], actual: $dataset['http://purl.org/dc/terms/publisher']);
-		$this->assertSame(expected: [['type' => 'uri', 'value' => 'https://data.example.nl/org']], actual: $dataset['http://purl.org/dc/terms/rightsHolder']);
+		$this->assertSame(
+			expected: [['type' => 'uri', 'value' => 'https://data.example.nl/org']],
+			actual: $dataset['http://purl.org/dc/terms/rightsHolder']
+		);
 		$this->assertSame(expected: [['type' => 'literal', 'value' => 'bomen']], actual: $dataset['http://purl.org/dc/terms/identifier']);
 
 		$contact = $dataset['http://www.w3.org/ns/dcat#contactPoint'][0];
 		$this->assertSame(expected: 'bnode', actual: $contact['type']);
-		$this->assertSame(expected: [['type' => 'literal', 'value' => 'Team open data']], actual: $index[$contact['value']]['http://www.w3.org/2006/vcard/ns#fn']);
+		$this->assertSame(
+			expected: [['type' => 'literal', 'value' => 'Team open data']],
+			actual: $index[$contact['value']]['http://www.w3.org/2006/vcard/ns#fn']
+		);
 		$this->assertCount(expectedCount: 7, haystack: $dataset);
 
 	}//end testTheJsonLdIndexExpandsWhatItCan()

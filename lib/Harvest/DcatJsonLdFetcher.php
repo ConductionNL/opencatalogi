@@ -121,7 +121,7 @@ class DcatJsonLdFetcher extends PagedBatchFetcher {
 					'title' => 'Catalogue',
 					'description' => 'The catalogue the harvested datasets land in.',
 				],
-				...DatasetShapeCheck::configProperties(),
+				...(new DatasetShapeCheck())->configProperties(),
 			],
 			'required' => ['targetCatalog'],
 			'oneOf' => [
@@ -151,7 +151,7 @@ class DcatJsonLdFetcher extends PagedBatchFetcher {
 	protected function readSource(HarvestRead $read): bool {
 		$document = $this->readDocument(read: $read);
 		$batch    = $this->reader->batchOf(document: $document);
-		$check    = DatasetShapeCheck::forRead(read: $read);
+		$check    = (new DatasetShapeCheck())->forRead(read: $read);
 		$refused  = false;
 		foreach ($batch->items as $externalId => $dataset) {
 			[$index, $focus] = (new JsonLdNodeIndex())->indexOf(node: $dataset, context: ($document['@context'] ?? null));

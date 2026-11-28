@@ -283,7 +283,7 @@ function kindOf(property) {
  * form always shows.
  *
  * @param {object|null} type The type, as `GET /api/sources/types` lists it.
- * @return {Array<{key: string, kind: string, title: string, description: string, options: Array<string>, default: *}>} The fields.
+ * @return {Array<{key: string, kind: string, title: string, description: string, options: Array<string>, default: (boolean|string|number|undefined)}>} The fields.
  * @spec openspec/changes/harvest-protocol-plugins/tasks.md#task-2.3
  * @spec openspec/changes/harvest-observability/tasks.md#task-1.2
  */

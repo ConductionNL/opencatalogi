@@ -35,9 +35,7 @@ declare(strict_types=1);
 
 namespace OCA\OpenCatalogi\Harvest;
 
-use EasyRdf\Graph;
 use RuntimeException;
-use Throwable;
 
 /**
  * SHACL Core over an RDF index, for one focus node at a time.
@@ -47,39 +45,9 @@ use Throwable;
 final class ShaclValidator {
 
 	/**
-	 * The shapes this app bundles: DCAT-AP 3.0.0 and the DCAT-AP-NL 3.0 additions.
-	 *
-	 * @var array<int, string>
-	 */
-	public const BUNDLED = [
-		__DIR__ . '/shapes/dcat-ap-3.0.0.ttl',
-		__DIR__ . '/shapes/dcat-ap-nl-3.0.ttl',
-	];
-
-	/**
 	 * The DCAT dataset class.
 	 */
 	public const DATASET = 'http://www.w3.org/ns/dcat#Dataset';
-
-	/**
-	 * The SHACL namespace.
-	 */
-	private const SH = 'http://www.w3.org/ns/shacl#';
-
-	/**
-	 * The namespace of the message DCAT-AP-NL writes on its shapes.
-	 */
-	private const EUSH_MESSAGE = 'https://purl.eu/ns/shacl#message';
-
-	/**
-	 * The RDF namespace.
-	 */
-	private const RDF = 'http://www.w3.org/1999/02/22-rdf-syntax-ns#';
-
-	/**
-	 * The XML Schema namespace.
-	 */
-	private const XSD = 'http://www.w3.org/2001/XMLSchema#';
 
 	/**
 	 * How deep `sh:node` and the logical constraints nest before they stop.
@@ -87,53 +55,22 @@ final class ShaclValidator {
 	private const MAX_DEPTH = 6;
 
 	/**
-	 * Prefixes a path or a term is shown with in a message.
+	 * The value checks over the same shapes.
 	 *
-	 * @var array<string, string>
+	 * @var ShaclTermChecks
 	 */
-	private const SHOWN_PREFIXES = [
-		'dcatap' => 'http://data.europa.eu/r5r/',
-		'sh' => self::SH,
-		'xsd' => self::XSD,
-		'rdf' => self::RDF,
-	];
-
-	/**
-	 * The parsed bundled shapes, read once per process.
-	 *
-	 * @var array<string, array<string, array<int, array<string, mixed>>>>|null
-	 */
-	private static ?array $bundledIndex = null;
+	private readonly ShaclTermChecks $terms;
 
 	/**
 	 * Constructor.
 	 *
-	 * @param array<string, array<string, array<int, array<string, mixed>>>> $shapes The shapes graph as an RDF index.
+	 * @param ShaclShapes $shapes The shapes; the bundled ones by default.
 	 */
-	private function __construct(
-		private readonly array $shapes,
+	public function __construct(
+		private readonly ShaclShapes $shapes = new ShaclShapes(),
 	) {
+		$this->terms = new ShaclTermChecks(shapes: $shapes);
 	}//end __construct()
-
-	/**
-	 * The validator over the bundled shapes.
-	 *
-	 * @return self The validator.
-	 *
-	 * @spec openspec/changes/harvest-observability/tasks.md#task-1.1
-	 */
-	public static function bundled(): self {
-		if (self::$bundledIndex === null) {
-			$index = [];
-			foreach (self::BUNDLED as $file) {
-				$index = self::merge(left: $index, right: self::parse(turtle: (string) file_get_contents($file), name: basename($file)));
-			}
-
-			self::$bundledIndex = $index;
-		}
-
-		return new self(shapes: self::$bundledIndex);
-	}//end bundled()
 
 	/**
 	 * This validator with one more shapes document, in Turtle.
@@ -148,7 +85,7 @@ final class ShaclValidator {
 	 * @spec openspec/changes/harvest-observability/tasks.md#task-1.1
 	 */
 	public function withShapes(string $turtle, string $name): self {
-		return new self(shapes: self::merge(left: $this->shapes, right: self::parse(turtle: $turtle, name: $name)));
+		return new self(shapes: $this->shapes->with(turtle: $turtle, name: $name));
 	}//end withShapes()
 
 	/**
@@ -169,101 +106,35 @@ final class ShaclValidator {
 		}
 
 		$messages = [];
-		foreach ($this->shapesTargeting(class: $targetClass) as $shape) {
-			array_push($messages, ...$this->nodeViolations(shape: $shape, term: $term, index: $index, depth: 0));
+		foreach ($this->shapes->targeting(class: $targetClass) as $shape) {
+			array_push($messages, ...$this->nodeViolations(shape: $shape, term: $term, index: $index));
 		}
 
 		return array_values(array_unique($messages));
 	}//end violations()
 
 	/**
-	 * Parse Turtle into an RDF index.
-	 *
-	 * EasyRdf's Turtle reader refuses a boolean followed directly by `;`
-	 * (`sh:closed false;`, as the DCAT-AP shapes write it), so a space is
-	 * put in front of it first.
-	 *
-	 * @param string $turtle The shapes.
-	 * @param string $name   Where they come from.
-	 *
-	 * @return array<string, array<string, array<int, array<string, mixed>>>> The index.
-	 *
-	 * @throws RuntimeException When the shapes cannot be read.
-	 */
-	private static function parse(string $turtle, string $name): array {
-		$graph = new Graph();
-		try {
-			$graph->parse((string) preg_replace('/\b(true|false)([;,.])/', '$1 $2', $turtle), 'turtle');
-		} catch (Throwable $e) {
-			throw new RuntimeException('The shapes in ' . $name . ' could not be read: ' . $e->getMessage(), 0, $e);
-		}
-
-		return $graph->toRdfPhp();
-	}//end parse()
-
-	/**
-	 * Two RDF indexes as one.
-	 *
-	 * @param array<string, array<string, array<int, array<string, mixed>>>> $left  The first.
-	 * @param array<string, array<string, array<int, array<string, mixed>>>> $right The second.
-	 *
-	 * @return array<string, array<string, array<int, array<string, mixed>>>> Both.
-	 */
-	private static function merge(array $left, array $right): array {
-		foreach ($right as $subject => $predicates) {
-			foreach ($predicates as $predicate => $objects) {
-				$left[$subject][$predicate] = array_merge(($left[$subject][$predicate] ?? []), $objects);
-			}
-		}
-
-		return $left;
-	}//end merge()
-
-	/**
-	 * The shapes with `sh:targetClass` the class.
-	 *
-	 * @param string $class The class IRI.
-	 *
-	 * @return array<int, string> The shape ids.
-	 */
-	private function shapesTargeting(string $class): array {
-		$shapes = [];
-		foreach ($this->shapes as $shape => $predicates) {
-			foreach (($predicates[self::SH . 'targetClass'] ?? []) as $target) {
-				if (($target['value'] ?? null) === $class) {
-					$shapes[] = $shape;
-				}
-			}
-		}
-
-		return $shapes;
-	}//end shapesTargeting()
-
-	/**
-	 * The violations of a value node against a node shape: its own value
-	 * constraints, its logical constraints and its property shapes.
+	 * The violations of a focus node against a node shape: its own value
+	 * constraints and its property shapes.
 	 *
 	 * @param string                                                         $shape The node shape.
-	 * @param array<string, mixed>                                           $term  The value node.
+	 * @param array<string, mixed>                                           $term  The focus node.
 	 * @param array<string, array<string, array<int, array<string, mixed>>>> $index The data graph.
-	 * @param int                                                            $depth How deep this is nested.
 	 *
 	 * @return array<int, string> The messages.
 	 */
-	private function nodeViolations(string $shape, array $term, array $index, int $depth): array {
-		if ($depth > self::MAX_DEPTH || $this->isActiveViolation(shape: $shape) === false) {
+	private function nodeViolations(string $shape, array $term, array $index): array {
+		if ($this->shapes->blocks(shape: $shape) === false) {
 			return [];
 		}
 
 		$messages = [];
-		foreach ($this->valueFailures(shape: $shape, term: $term, index: $index, depth: $depth) as $failure) {
-			$messages[] = $this->label(shape: $shape) . ': ' . $this->messageOf(shape: $shape, fallback: $failure);
+		foreach ($this->valueFailures(shape: $shape, term: $term, index: $index, depth: 0) as $failure) {
+			$messages[] = $this->shapes->label(shape: $shape) . ': ' . $this->shapes->messageOf(shape: $shape, fallback: $failure);
 		}
 
-		foreach ($this->objects(subject: $shape, predicate: 'property') as $property) {
-			if (isset($property['value']) === true) {
-				array_push($messages, ...$this->propertyViolations(shape: (string) $property['value'], term: $term, index: $index, depth: $depth));
-			}
+		foreach ($this->shapes->objects(shape: $shape, predicate: 'property') as $property) {
+			array_push($messages, ...$this->propertyViolations(shape: (string) $property['value'], term: $term, index: $index, depth: 0));
 		}
 
 		return $messages;
@@ -280,8 +151,8 @@ final class ShaclValidator {
 	 * @return array<int, string> The messages.
 	 */
 	private function propertyViolations(string $shape, array $term, array $index, int $depth): array {
-		$path = $this->objects(subject: $shape, predicate: 'path')[0] ?? null;
-		if ($this->isActiveViolation(shape: $shape) === false || ($path['type'] ?? null) !== 'uri') {
+		$path = ($this->shapes->objects(shape: $shape, predicate: 'path')[0] ?? null);
+		if ($this->shapes->blocks(shape: $shape) === false || ($path['type'] ?? null) !== 'uri') {
 			return [];
 		}
 
@@ -290,31 +161,44 @@ final class ShaclValidator {
 			$values = ($index[$term['value']][$path['value']] ?? []);
 		}
 
-		$failures = [];
-		$min      = $this->number(shape: $shape, predicate: 'minCount');
-		if ($min !== null && count($values) < $min) {
-			$failures[] = 'Less than ' . $min . ' values';
-		}
-
-		$max = $this->number(shape: $shape, predicate: 'maxCount');
-		if ($max !== null && count($values) > $max) {
-			$failures[] = 'More than ' . $max . ' values';
-		}
-
+		$failures = $this->countFailures(shape: $shape, count: count($values));
 		foreach ($values as $value) {
 			array_push($failures, ...$this->valueFailures(shape: $shape, term: $value, index: $index, depth: $depth));
 		}
 
 		$messages = [];
 		foreach (array_unique($failures) as $failure) {
-			$messages[] = $this->compact(iri: (string) $path['value']) . ': ' . $this->messageOf(shape: $shape, fallback: $failure);
+			$messages[] = $this->shapes->compact(iri: (string) $path['value']) . ': ' . $this->shapes->messageOf(shape: $shape, fallback: $failure);
 		}
 
 		return $messages;
 	}//end propertyViolations()
 
 	/**
-	 * What a value fails of a shape's value constraints.
+	 * What a value count fails of `sh:minCount` and `sh:maxCount`.
+	 *
+	 * @param string $shape The property shape.
+	 * @param int    $count The number of values.
+	 *
+	 * @return array<int, string> The failures.
+	 */
+	private function countFailures(string $shape, int $count): array {
+		$failures = [];
+		$min      = $this->shapes->number(shape: $shape, predicate: 'minCount');
+		if ($min !== null && $count < $min) {
+			$failures[] = 'Less than ' . $min . ' values';
+		}
+
+		$max = $this->shapes->number(shape: $shape, predicate: 'maxCount');
+		if ($max !== null && $count > $max) {
+			$failures[] = 'More than ' . $max . ' values';
+		}
+
+		return $failures;
+	}//end countFailures()
+
+	/**
+	 * What a value fails of a shape's value constraints, `sh:node` and the logical constraints.
 	 *
 	 * @param string                                                         $shape The shape.
 	 * @param array<string, mixed>                                           $term  The value.
@@ -324,108 +208,60 @@ final class ShaclValidator {
 	 * @return array<int, string> One default message per failed constraint.
 	 */
 	private function valueFailures(string $shape, array $term, array $index, int $depth): array {
-		$failures = [];
+		$failures = $this->terms->failures(shape: $shape, term: $term);
 
-		$kind = $this->objects(subject: $shape, predicate: 'nodeKind')[0]['value'] ?? null;
-		if (is_string($kind) === true && $this->hasNodeKind(term: $term, kind: $kind) === false) {
-			$failures[] = 'Value does not have node kind ' . $this->compact(iri: $kind);
-		}
-
-		$datatype = $this->objects(subject: $shape, predicate: 'datatype')[0]['value'] ?? null;
-		if (is_string($datatype) === true && $this->datatypeOf(term: $term) !== $datatype) {
-			$failures[] = 'Value does not have datatype ' . $this->compact(iri: $datatype);
-		}
-
-		array_push($failures, ...$this->lexicalFailures(shape: $shape, term: $term));
-
-		foreach ($this->objects(subject: $shape, predicate: 'in') as $list) {
-			if ($this->isIn(term: $term, list: $this->listOf(head: $list)) === false) {
-				$failures[] = 'Value is not in the allowed list';
-			}
-		}
-
-		foreach ($this->objects(subject: $shape, predicate: 'node') as $node) {
+		foreach ($this->shapes->objects(shape: $shape, predicate: 'node') as $node) {
 			if ($this->conforms(shape: (string) $node['value'], term: $term, index: $index, depth: $depth + 1) === false) {
-				$failures[] = 'Value does not conform to ' . $this->label(shape: (string) $node['value']);
+				$failures[] = 'Value does not conform to ' . $this->shapes->label(shape: (string) $node['value']);
 			}
 		}
 
-		array_push($failures, ...$this->logicalFailures(shape: $shape, term: $term, index: $index, depth: $depth));
-
-		return $failures;
-	}//end valueFailures()
-
-	/**
-	 * What a value fails of `sh:pattern`, `sh:minLength` and `sh:maxLength`.
-	 *
-	 * @param string               $shape The shape.
-	 * @param array<string, mixed> $term  The value.
-	 *
-	 * @return array<int, string> The failures.
-	 */
-	private function lexicalFailures(string $shape, array $term): array {
-		$failures = [];
-		$text     = (string) ($term['value'] ?? '');
-
-		$pattern = $this->objects(subject: $shape, predicate: 'pattern')[0]['value'] ?? null;
-		if (is_string($pattern) === true && ($term['type'] === 'bnode' || @preg_match('/' . str_replace('/', '\/', $pattern) . '/u', $text) !== 1)) {
-			$failures[] = 'Value does not match the pattern ' . $pattern;
-		}
-
-		$minLength = $this->number(shape: $shape, predicate: 'minLength');
-		if ($minLength !== null && mb_strlen($text) < $minLength) {
-			$failures[] = 'Value is shorter than ' . $minLength . ' characters';
-		}
-
-		$maxLength = $this->number(shape: $shape, predicate: 'maxLength');
-		if ($maxLength !== null && mb_strlen($text) > $maxLength) {
-			$failures[] = 'Value is longer than ' . $maxLength . ' characters';
-		}
-
-		return $failures;
-	}//end lexicalFailures()
-
-	/**
-	 * What a value fails of `sh:and`, `sh:or`, `sh:xone` and `sh:not`.
-	 *
-	 * @param string                                                         $shape The shape.
-	 * @param array<string, mixed>                                           $term  The value.
-	 * @param array<string, array<string, array<int, array<string, mixed>>>> $index The data graph.
-	 * @param int                                                            $depth How deep this is nested.
-	 *
-	 * @return array<int, string> The failures.
-	 */
-	private function logicalFailures(string $shape, array $term, array $index, int $depth): array {
-		$failures = [];
 		foreach (['and', 'or', 'xone'] as $logic) {
-			foreach ($this->objects(subject: $shape, predicate: $logic) as $list) {
-				$members    = $this->listOf(head: $list);
-				$conforming = 0;
-				foreach ($members as $member) {
-					if ($this->conforms(shape: (string) $member['value'], term: $term, index: $index, depth: $depth + 1) === true) {
-						$conforming++;
-					}
-				}
-
-				$ok = match ($logic) {
-					'and' => $conforming === count($members),
-					'or' => $conforming > 0,
-					default => $conforming === 1,
-				};
-				if ($ok === false) {
-					$failures[] = 'Value conforms to ' . $conforming . ' of the ' . count($members) . ' shapes of sh:' . $logic;
-				}
+			foreach ($this->shapes->objects(shape: $shape, predicate: $logic) as $list) {
+				$members = $this->shapes->listOf(head: $list);
+				array_push($failures, ...$this->listFailures(logic: $logic, members: $members, term: $term, index: $index, depth: $depth));
 			}
 		}
 
-		foreach ($this->objects(subject: $shape, predicate: 'not') as $not) {
+		foreach ($this->shapes->objects(shape: $shape, predicate: 'not') as $not) {
 			if ($this->conforms(shape: (string) $not['value'], term: $term, index: $index, depth: $depth + 1) === true) {
 				$failures[] = 'Value conforms to a shape it must not';
 			}
 		}
 
 		return $failures;
-	}//end logicalFailures()
+	}//end valueFailures()
+
+	/**
+	 * What a value fails of one `sh:and`, `sh:or` or `sh:xone` list.
+	 *
+	 * @param string                                                         $logic   The constraint: and, or or xone.
+	 * @param array<int, array<string, mixed>>                               $members The list's shapes.
+	 * @param array<string, mixed>                                           $term    The value.
+	 * @param array<string, array<string, array<int, array<string, mixed>>>> $index   The data graph.
+	 * @param int                                                            $depth   How deep this is nested.
+	 *
+	 * @return array<int, string> The failure, or none.
+	 */
+	private function listFailures(string $logic, array $members, array $term, array $index, int $depth): array {
+		$conforming = 0;
+		foreach ($members as $member) {
+			if ($this->conforms(shape: (string) $member['value'], term: $term, index: $index, depth: $depth + 1) === true) {
+				$conforming++;
+			}
+		}
+
+		$expected = match ($logic) {
+			'and' => $conforming === count($members),
+			'or' => $conforming > 0,
+			default => $conforming === 1,
+		};
+		if ($expected === true) {
+			return [];
+		}
+
+		return ['Value conforms to ' . $conforming . ' of the ' . count($members) . ' shapes of sh:' . $logic];
+	}//end listFailures()
 
 	/**
 	 * Whether a value conforms to a shape, whatever the shape's severity.
@@ -446,7 +282,7 @@ final class ShaclValidator {
 			return false;
 		}
 
-		foreach ($this->objects(subject: $shape, predicate: 'property') as $property) {
+		foreach ($this->shapes->objects(shape: $shape, predicate: 'property') as $property) {
 			if ($this->propertyViolations(shape: (string) $property['value'], term: $term, index: $index, depth: $depth) !== []) {
 				return false;
 			}
@@ -454,197 +290,4 @@ final class ShaclValidator {
 
 		return true;
 	}//end conforms()
-
-	/**
-	 * Whether a shape is switched on and reports violations (the default severity).
-	 *
-	 * @param string $shape The shape.
-	 *
-	 * @return bool True when its findings block.
-	 */
-	private function isActiveViolation(string $shape): bool {
-		$deactivated = $this->objects(subject: $shape, predicate: 'deactivated')[0]['value'] ?? null;
-		if ($deactivated === true || $deactivated === 'true') {
-			return false;
-		}
-
-		$severity = $this->objects(subject: $shape, predicate: 'severity')[0]['value'] ?? (self::SH . 'Violation');
-		return $severity === self::SH . 'Violation';
-	}//end isActiveViolation()
-
-	/**
-	 * Whether a value has a node kind.
-	 *
-	 * @param array<string, mixed> $term The value.
-	 * @param string               $kind The `sh:` node kind IRI.
-	 *
-	 * @return bool True when it has.
-	 */
-	private function hasNodeKind(array $term, string $kind): bool {
-		$allowed = [
-			self::SH . 'IRI' => ['uri'],
-			self::SH . 'BlankNode' => ['bnode'],
-			self::SH . 'Literal' => ['literal'],
-			self::SH . 'BlankNodeOrIRI' => ['uri', 'bnode'],
-			self::SH . 'BlankNodeOrLiteral' => ['bnode', 'literal'],
-			self::SH . 'IRIOrLiteral' => ['uri', 'literal'],
-		];
-
-		return in_array(($term['type'] ?? null), ($allowed[$kind] ?? ['uri', 'bnode', 'literal']), true);
-	}//end hasNodeKind()
-
-	/**
-	 * A value's datatype: its own, `rdf:langString` for a tagged literal,
-	 * `xsd:string` for a plain one, none for a node.
-	 *
-	 * @param array<string, mixed> $term The value.
-	 *
-	 * @return string|null The datatype IRI.
-	 */
-	private function datatypeOf(array $term): ?string {
-		if (($term['type'] ?? null) !== 'literal') {
-			return null;
-		}
-
-		if (isset($term['datatype']) === true && $term['datatype'] !== '') {
-			return (string) $term['datatype'];
-		}
-
-		if (isset($term['lang']) === true && $term['lang'] !== '') {
-			return self::RDF . 'langString';
-		}
-
-		return self::XSD . 'string';
-	}//end datatypeOf()
-
-	/**
-	 * Whether a value is one of a list's members.
-	 *
-	 * @param array<string, mixed>             $term The value.
-	 * @param array<int, array<string, mixed>> $list The members.
-	 *
-	 * @return bool True when it is.
-	 */
-	private function isIn(array $term, array $list): bool {
-		foreach ($list as $member) {
-			if (($member['type'] ?? null) === ($term['type'] ?? null) && (string) ($member['value'] ?? '') === (string) ($term['value'] ?? '')) {
-				return true;
-			}
-		}
-
-		return false;
-	}//end isIn()
-
-	/**
-	 * The members of an RDF list in the shapes graph.
-	 *
-	 * @param array<string, mixed> $head The list's first node.
-	 *
-	 * @return array<int, array<string, mixed>> The members.
-	 */
-	private function listOf(array $head): array {
-		$members = [];
-		$node    = ($head['value'] ?? null);
-		$seen    = [];
-		while (is_string($node) === true && $node !== self::RDF . 'nil' && isset($seen[$node]) === false) {
-			$seen[$node] = true;
-			$first       = $this->shapes[$node][self::RDF . 'first'][0] ?? null;
-			if ($first !== null) {
-				$members[] = $first;
-			}
-
-			$node = ($this->shapes[$node][self::RDF . 'rest'][0]['value'] ?? null);
-		}
-
-		return $members;
-	}//end listOf()
-
-	/**
-	 * The objects of a shape's `sh:` predicate.
-	 *
-	 * @param string $subject   The shape.
-	 * @param string $predicate The local name in the SHACL namespace.
-	 *
-	 * @return array<int, array<string, mixed>> The objects.
-	 */
-	private function objects(string $subject, string $predicate): array {
-		return ($this->shapes[$subject][self::SH . $predicate] ?? []);
-	}//end objects()
-
-	/**
-	 * A shape's whole-number constraint.
-	 *
-	 * @param string $shape     The shape.
-	 * @param string $predicate The `sh:` local name.
-	 *
-	 * @return int|null The number, or null when the shape has none.
-	 */
-	private function number(string $shape, string $predicate): ?int {
-		$value = $this->objects(subject: $shape, predicate: $predicate)[0]['value'] ?? null;
-		if (is_numeric($value) === false) {
-			return null;
-		}
-
-		return (int) $value;
-	}//end number()
-
-	/**
-	 * The message a shape carries (`sh:message`, or DCAT-AP-NL's
-	 * `eush:message`), English or untagged first, else the fallback.
-	 *
-	 * @param string $shape    The shape.
-	 * @param string $fallback The constraint's own message.
-	 *
-	 * @return string The message.
-	 */
-	private function messageOf(string $shape, string $fallback): string {
-		$messages = array_merge(
-			($this->shapes[$shape][self::SH . 'message'] ?? []),
-			($this->shapes[$shape][self::EUSH_MESSAGE] ?? [])
-		);
-		$chosen   = null;
-		foreach ($messages as $message) {
-			$lang = ($message['lang'] ?? '');
-			if ($lang === 'en' || $lang === '') {
-				return (string) $message['value'];
-			}
-
-			$chosen = ($chosen ?? (string) $message['value']);
-		}
-
-		return ($chosen ?? $fallback);
-	}//end messageOf()
-
-	/**
-	 * A node shape as a message names it: its `sh:name`, else its id.
-	 *
-	 * @param string $shape The shape.
-	 *
-	 * @return string The label.
-	 */
-	private function label(string $shape): string {
-		$name = $this->objects(subject: $shape, predicate: 'name')[0]['value'] ?? null;
-		if (is_string($name) === true && $name !== '') {
-			return $name;
-		}
-
-		return $this->compact(iri: $shape);
-	}//end label()
-
-	/**
-	 * An IRI written with a known prefix where one fits.
-	 *
-	 * @param string $iri The IRI.
-	 *
-	 * @return string The compact name, or the IRI.
-	 */
-	private function compact(string $iri): string {
-		foreach (array_merge(RdfDatasetNodes::PREFIXES, self::SHOWN_PREFIXES) as $prefix => $namespace) {
-			if (str_starts_with($iri, $namespace) === true && strlen($iri) > strlen($namespace)) {
-				return $prefix . ':' . substr($iri, strlen($namespace));
-			}
-		}
-
-		return $iri;
-	}//end compact()
 }//end class
