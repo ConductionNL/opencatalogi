@@ -27,34 +27,44 @@ namespace OCA\OpenCatalogi\Harvest;
 use OCA\OpenRegister\Service\Sync\RegisterSourceFetchersEvent;
 use OCP\EventDispatcher\Event;
 use OCP\EventDispatcher\IEventListener;
+use Psr\Container\ContainerInterface;
 
 /**
- * Registers this app's fetchers (DCAT JSON-LD, CKAN, OAI-PMH, WordPress) when OpenRegister asks.
+ * Registers this app's fetchers, one per protocol, when OpenRegister asks.
  *
  * @template-implements IEventListener<Event>
  *
  * @spec openspec/changes/harvest-feed-intake/specs/harvest-feed-intake/spec.md#requirement-opencatalogi-registers-a-dcat-json-ld-fetcher-req-hfi-001
+ * @spec openspec/changes/harvest-protocol-plugins/specs/harvest-feed-intake/spec.md#requirement-opencatalogi-registers-one-fetcher-per-protocol-req-hpp-001
  */
 class RegisterSourceFetchersListener implements IEventListener {
 
 	/**
+	 * The fetchers this app contributes, in the order forms list them.
+	 *
+	 * @var array<int, class-string<PagedBatchFetcher>>
+	 */
+	public const FETCHERS = [
+		DcatJsonLdFetcher::class,
+		CkanApiFetcher::class,
+		OaiPmhFetcher::class,
+		WebsiteSitemapFetcher::class,
+		SchemaOrgDatasetFetcher::class,
+		WordpressRestFetcher::class,
+	];
+
+	/**
 	 * Constructor.
 	 *
-	 * @param DcatJsonLdFetcher    $fetcher   The DCAT catalogue fetcher.
-	 * @param CkanApiFetcher       $ckan      The CKAN portal fetcher.
-	 * @param OaiPmhFetcher        $oaiPmh    The OAI-PMH repository fetcher.
-	 * @param WordpressRestFetcher $wordpress The WordPress site fetcher.
+	 * @param ContainerInterface $container Builds each fetcher.
 	 */
 	public function __construct(
-		private readonly DcatJsonLdFetcher $fetcher,
-		private readonly CkanApiFetcher $ckan,
-		private readonly OaiPmhFetcher $oaiPmh,
-		private readonly WordpressRestFetcher $wordpress,
+		private readonly ContainerInterface $container,
 	) {
 	}//end __construct()
 
 	/**
-	 * Contribute the fetcher, owned by this app.
+	 * Contribute every fetcher, owned by this app.
 	 *
 	 * @param Event $event The event.
 	 *
@@ -68,8 +78,8 @@ class RegisterSourceFetchersListener implements IEventListener {
 			return;
 		}
 
-		foreach ([$this->fetcher, $this->ckan, $this->oaiPmh, $this->wordpress] as $fetcher) {
-			$event->registerFetcher(fetcher: $fetcher, appId: 'opencatalogi');
+		foreach (self::FETCHERS as $fetcher) {
+			$event->registerFetcher(fetcher: $this->container->get($fetcher), appId: 'opencatalogi');
 		}
 	}//end handle()
 }//end class

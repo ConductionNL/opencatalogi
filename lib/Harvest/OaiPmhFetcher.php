@@ -36,7 +36,6 @@ declare(strict_types=1);
 
 namespace OCA\OpenCatalogi\Harvest;
 
-use DOMDocument;
 use DOMElement;
 use DOMXPath;
 use RuntimeException;
@@ -173,18 +172,7 @@ class OaiPmhFetcher extends PagedBatchFetcher {
 	 * @spec openspec/changes/harvest-protocol-plugins/tasks.md#task-1.3
 	 */
 	private function readXml(HarvestRead $read, string $url): DOMXPath {
-		$body = (string) $read->page(url: $url, accept: 'text/xml, application/xml')->getBody();
-
-		$document = new DOMDocument();
-		$previous = libxml_use_internal_errors(true);
-		$loaded   = ($body !== '' && $document->loadXML($body, LIBXML_NONET) === true);
-		libxml_clear_errors();
-		libxml_use_internal_errors($previous);
-		if ($loaded === false || $document->doctype !== null) {
-			throw new RuntimeException('The repository did not answer ' . $url . ' with a readable OAI-PMH document.');
-		}
-
-		$xpath = new DOMXPath($document);
+		$xpath = $read->xml(url: $url, what: 'OAI-PMH document');
 		$xpath->registerNamespace('oai', self::NS);
 
 		foreach ($xpath->query('/oai:OAI-PMH/oai:error') as $error) {

@@ -28,6 +28,8 @@ declare(strict_types=1);
 
 namespace OCA\OpenCatalogi\Harvest;
 
+use DOMDocument;
+use DOMXPath;
 use OCA\OpenRegister\Db\Source;
 use OCA\OpenRegister\Service\Sync\HarvestHttpClient;
 use Psr\Http\Message\ResponseInterface;
@@ -166,4 +168,31 @@ final class HarvestRead {
 
 		return [$decoded, $response];
 	}//end json()
+
+	/**
+	 * Read one page and parse it as XML, never loading a network resource or a document type.
+	 *
+	 * @param string $url  The page.
+	 * @param string $what What the page should be, for the refusal.
+	 *
+	 * @return DOMXPath The parsed page.
+	 *
+	 * @throws RuntimeException When the page fails, is not XML, or declares a document type.
+	 *
+	 * @spec openspec/changes/harvest-protocol-plugins/tasks.md#task-1.1
+	 */
+	public function xml(string $url, string $what): DOMXPath {
+		$body = (string) $this->page(url: $url, accept: 'application/xml, text/xml')->getBody();
+
+		$document = new DOMDocument();
+		$previous = libxml_use_internal_errors(true);
+		$loaded   = ($body !== '' && $document->loadXML($body, LIBXML_NONET) === true);
+		libxml_clear_errors();
+		libxml_use_internal_errors($previous);
+		if ($loaded === false || $document->doctype !== null) {
+			throw new RuntimeException('The source did not answer ' . $url . ' with a readable ' . $what . '.');
+		}
+
+		return new DOMXPath($document);
+	}//end xml()
 }//end class
