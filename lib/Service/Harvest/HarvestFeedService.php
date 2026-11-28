@@ -3,7 +3,8 @@
 /**
  * Harvest feeds: OpenRegister sources owned by OpenCatalogi.
  *
- * A feed is an OpenRegister `Source` of type `opencatalogi.dcat-jsonld`,
+ * A feed is an OpenRegister `Source` of one of this app's fetcher types
+ * (`opencatalogi.dcat-jsonld` unless the feed names another),
  * written through OpenRegister's `SourceService` (never the mapper). This
  * service is not a pass-through: it is admin only, it lists only this app's
  * sources, it works out the register and schema from the catalogue (refusing a
@@ -31,10 +32,9 @@ declare(strict_types=1);
 
 namespace OCA\OpenCatalogi\Service\Harvest;
 
-use DateTimeImmutable;
-use DateTimeInterface;
 use InvalidArgumentException;
 use OCA\OpenCatalogi\Contract\HarvestFeedServiceInterface;
+use OCA\OpenCatalogi\Harvest\RegisterSourceFetchersListener;
 use OCA\OpenCatalogi\Service\OpenRegisterLookup;
 use OCP\IGroupManager;
 use OCP\IUserSession;
@@ -53,7 +53,7 @@ class HarvestFeedService implements HarvestFeedServiceInterface {
 	public const APPLICATION = 'opencatalogi';
 
 	/**
-	 * The fetcher every feed runs.
+	 * The fetcher a feed runs when it names none.
 	 */
 	public const TYPE = 'opencatalogi.dcat-jsonld';
 
@@ -90,34 +90,11 @@ class HarvestFeedService implements HarvestFeedServiceInterface {
 	private const SOURCE_MAPPER = 'OCA\OpenRegister\Db\SourceMapper';
 
 	/**
-	 * OpenRegister's flow writer, which keeps a flow's run-history retention.
+	 * The feed's flow: its retention and what its status shows.
+	 *
+	 * @var HarvestFeedFlow
 	 */
-	private const FLOW_SERVICE = 'OCA\OpenRegister\Service\Flow\FlowService';
-
-	/**
-	 * OpenRegister's flow table, read for a feed's status.
-	 */
-	private const FLOW_MAPPER = 'OCA\OpenRegister\Db\FlowMapper';
-
-	/**
-	 * OpenRegister's flow-run table, read for a feed's latest run.
-	 */
-	private const FLOW_RUN_MAPPER = 'OCA\OpenRegister\Db\FlowRunMapper';
-
-	/**
-	 * Who reads a flow's runs; a null requester reads them unscoped.
-	 */
-	private const FLOW_RUN_VIEWER = 'OCA\OpenRegister\Db\FlowRunViewer';
-
-	/**
-	 * The cron reader OpenRegister schedules its flows with.
-	 */
-	private const CRON_EXPRESSION = 'Cron\CronExpression';
-
-	/**
-	 * How long a feed's flow keeps its runs, in days (REQ-HOB-003).
-	 */
-	public const RUN_RETENTION_DAYS = 30;
+	private readonly HarvestFeedFlow $flows;
 
 	/**
 	 * Constructor.
@@ -133,6 +110,7 @@ class HarvestFeedService implements HarvestFeedServiceInterface {
 		private readonly IUserSession $session,
 		private readonly IGroupManager $groups,
 	) {
+		$this->flows = new HarvestFeedFlow(openRegister: $openRegister);
 	}//end __construct()
 
 	/**
@@ -169,6 +147,7 @@ class HarvestFeedService implements HarvestFeedServiceInterface {
 	 * @throws HarvestFeedRefused When the caller is not an administrator, or a field is refused.
 	 *
 	 * @spec openspec/changes/harvest-feed-intake/tasks.md#task-2.1
+	 * @spec openspec/changes/harvest-protocol-plugins/tasks.md#task-2.1
 	 */
 	public function create(array $data): array {
 		$this->assertAdmin();
@@ -177,6 +156,7 @@ class HarvestFeedService implements HarvestFeedServiceInterface {
 			$this->editableFields(data: $data),
 			$this->target(config: ($data['config'] ?? null), schema: ($data['targetSchema'] ?? null)),
 			['conflictStrategy' => 'manual', 'syncEnabled' => (bool) ($data['syncEnabled'] ?? true)],
+			['type' => $this->typeOf(type: ($data['type'] ?? self::TYPE))],
 			$this->fixedFields()
 		);
 
@@ -195,6 +175,7 @@ class HarvestFeedService implements HarvestFeedServiceInterface {
 	 * @throws HarvestFeedRefused When the caller is not an administrator, the feed is not this app's, or a field is refused.
 	 *
 	 * @spec openspec/changes/harvest-feed-intake/tasks.md#task-2.1
+	 * @spec openspec/changes/harvest-protocol-plugins/tasks.md#task-2.1
 	 */
 	public function update(int $id, array $data): array {
 		$this->assertAdmin();
@@ -209,6 +190,10 @@ class HarvestFeedService implements HarvestFeedServiceInterface {
 					schema: ($data['targetSchema'] ?? $current->getTargetSchema())
 				)
 			);
+		}
+
+		if (array_key_exists('type', $data) === true) {
+			$fields['type'] = $this->typeOf(type: $data['type']);
 		}
 
 		$fields = array_merge($fields, $this->fixedFields());
@@ -237,9 +222,6 @@ class HarvestFeedService implements HarvestFeedServiceInterface {
 	/**
 	 * One feed's status: the source, its flow, the flow's next firing and its latest run.
 	 *
-	 * The browser reads runs and sync records through OpenRegister itself; this
-	 * read exists because it cannot work out the flow's next firing time.
-	 *
 	 * @param int $id The feed's source id.
 	 *
 	 * @return array{feed: array<string, mixed>, flow: array<string, mixed>|null, nextRun: string|null, latestRun: array<string, mixed>|null} The status.
@@ -252,175 +234,53 @@ class HarvestFeedService implements HarvestFeedServiceInterface {
 		$this->assertAdmin();
 		$source = $this->ownSource(id: $id);
 
-		$flow   = $this->flowOf(source: $source);
-		$status = [
-			'feed' => $source->jsonSerialize(),
-			'flow' => null,
-			'nextRun' => null,
-			'latestRun' => null,
-		];
-		if ($flow === null) {
-			return $status;
-		}
-
-		$cron = trim((string) $flow->getCron());
-		$status['flow'] = [
-			'id' => (string) $flow->getUuid(),
-			'enabled' => ($flow->getEnabled() !== false),
-			'cron' => $cron,
-			'retentionDays' => $flow->getRetentionDays(),
-		];
-		if ($flow->getEnabled() !== false) {
-			$status['nextRun'] = $this->nextRun(cron: $cron);
-		}
-
-		$status['latestRun'] = $this->latestRun(flowId: (string) $flow->getUuid());
-
-		return $status;
+		return array_merge(['feed' => $source->jsonSerialize()], $this->flows->statusOf(source: $source));
 	}//end status()
 
 	/**
-	 * The flow a source runs on, or null when it has none (no schedule, or it is gone).
+	 * The fetcher types a feed may run: one per fetcher this app registers.
 	 *
-	 * @param object $source The source.
+	 * @return array<int, string> The types.
 	 *
-	 * @return object|null The flow.
-	 *
-	 * @spec openspec/changes/harvest-observability/tasks.md#task-2.1
+	 * @spec openspec/changes/harvest-protocol-plugins/tasks.md#task-2.1
 	 */
-	private function flowOf(object $source): ?object {
-		$flowId = $this->flowIdOf(source: $source);
-		if ($flowId === null) {
-			return null;
-		}
-
-		try {
-			return $this->openRegister->installedService(serviceId: self::FLOW_MAPPER, unavailable: 'OpenRegister is not installed.')->findByUuid($flowId);
-		} catch (Throwable) {
-			return null;
-		}
-	}//end flowOf()
+	public static function types(): array {
+		return array_map(static fn (string $fetcher): string => $fetcher::TYPE, RegisterSourceFetchersListener::FETCHERS);
+	}//end types()
 
 	/**
-	 * The uuid of the flow a stored source names, or null.
+	 * A requested type, when it is one of this app's.
 	 *
-	 * @param object $source The source.
+	 * @param mixed $type The requested type.
 	 *
-	 * @return string|null The flow uuid.
+	 * @return string The type.
 	 *
-	 * @spec openspec/changes/harvest-observability/tasks.md#task-3.1
+	 * @throws HarvestFeedRefused When it is not one of this app's types.
+	 *
+	 * @spec openspec/changes/harvest-protocol-plugins/tasks.md#task-2.1
 	 */
-	private function flowIdOf(object $source): ?string {
-		if (method_exists($source, 'getFlowId') === false) {
-			return null;
+	private function typeOf(mixed $type): string {
+		if (is_string($type) === false || in_array($type, self::types(), true) === false) {
+			throw new HarvestFeedRefused(status: 422, field: 'type', message: 'A harvest feed runs one of these types: ' . implode(', ', self::types()) . '.');
 		}
 
-		$flowId = trim((string) $source->getFlowId());
-		if ($flowId === '') {
-			return null;
-		}
-
-		return $flowId;
-	}//end flowIdOf()
-
-	/**
-	 * The next firing of a cron expression, as ISO 8601, or null when it cannot be read.
-	 *
-	 * @param string $cron The flow's cron expression.
-	 *
-	 * @return string|null The next run.
-	 *
-	 * @spec openspec/changes/harvest-observability/tasks.md#task-2.1
-	 */
-	private function nextRun(string $cron): ?string {
-		$reader = self::CRON_EXPRESSION;
-		if ($cron === '' || class_exists($reader) === false) {
-			return null;
-		}
-
-		try {
-			return (new $reader($cron))->getNextRunDate(new DateTimeImmutable())->format(DateTimeInterface::ATOM);
-		} catch (Throwable) {
-			return null;
-		}
-	}//end nextRun()
-
-	/**
-	 * The flow's newest run with the harvest summary it emitted, or null when it never ran.
-	 *
-	 * @param string $flowId The flow uuid.
-	 *
-	 * @return array<string, mixed>|null The run.
-	 *
-	 * @spec openspec/changes/harvest-observability/tasks.md#task-2.1
-	 */
-	private function latestRun(string $flowId): ?array {
-		$viewer = self::FLOW_RUN_VIEWER;
-		try {
-			$runs = $this->openRegister->installedService(serviceId: self::FLOW_RUN_MAPPER, unavailable: 'OpenRegister is not installed.')
-				->latestRunsByFlow([$flowId], new $viewer(null, []));
-		} catch (Throwable) {
-			return null;
-		}
-
-		$run = (array_values($runs)[0] ?? null);
-		if (is_object($run) === false) {
-			return null;
-		}
-
-		$json    = $run->jsonSerialize();
-		$summary = (($json['items'] ?? [])[0] ?? null);
-		if (is_array($summary) === false) {
-			$summary = null;
-		}
-
-		return [
-			'id' => ($json['uuid'] ?? null),
-			'status' => ($json['status'] ?? null),
-			'created' => ($json['created'] ?? null),
-			'updated' => ($json['updated'] ?? null),
-			'summary' => $summary,
-		];
-	}//end latestRun()
-
-	/**
-	 * Keep the stored feed's flow runs for RUN_RETENTION_DAYS, through OpenRegister's flow service.
-	 *
-	 * A feed without a flow (no schedule) has nothing to keep. A refusal (the
-	 * flow belongs to another administrator) leaves the instance default in
-	 * place rather than failing a save that OpenRegister already stored.
-	 *
-	 * @param object $source The stored source.
-	 *
-	 * @return void
-	 *
-	 * @spec openspec/changes/harvest-observability/tasks.md#task-3.1
-	 */
-	private function keepRuns(object $source): void {
-		$flowId = $this->flowIdOf(source: $source);
-		if ($flowId === null) {
-			return;
-		}
-
-		try {
-			$this->openRegister->installedService(serviceId: self::FLOW_SERVICE, unavailable: 'OpenRegister is not installed.')
-				->save(['retentionDays' => self::RUN_RETENTION_DAYS], $flowId);
-		} catch (Throwable) {
-			return;
-		}
-	}//end keepRuns()
+		return $type;
+	}//end typeOf()
 
 	/**
 	 * The fields every feed carries on every save, whatever the request says.
 	 *
+	 * The type is not among them: it is set on create and kept on update
+	 * unless the request names another of this app's types.
+	 *
 	 * @return array<string, mixed> The fields.
 	 *
 	 * @spec openspec/changes/harvest-feed-intake/tasks.md#task-2.1
+	 * @spec openspec/changes/harvest-protocol-plugins/tasks.md#task-2.1
 	 */
 	public function fixedFields(): array {
 		return [
 			'application' => self::APPLICATION,
-			'type' => self::TYPE,
 			'protectedFields' => self::PROTECTED_FIELDS,
 			'provenance' => self::PROVENANCE,
 			'identityProperty' => 'source',
@@ -487,7 +347,7 @@ class HarvestFeedService implements HarvestFeedServiceInterface {
 			throw new HarvestFeedRefused(status: 422, field: $field, message: $e->getMessage());
 		}
 
-		$this->keepRuns(source: $stored);
+		$this->flows->keepRuns(source: $stored);
 
 		return $stored->jsonSerialize();
 	}//end write()
