@@ -32,10 +32,6 @@ declare(strict_types=1);
 
 namespace OCA\OpenCatalogi\Harvest;
 
-use OCA\OpenRegister\Db\Source;
-use OCA\OpenRegister\Service\Sync\HarvestBatch;
-use OCA\OpenRegister\Service\Sync\HarvestHttpClient;
-use OCA\OpenRegister\Service\Sync\IBatchSourceFetcher;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
@@ -46,7 +42,7 @@ use Throwable;
  *
  * @spec openspec/changes/harvest-feed-intake/specs/harvest-feed-intake/spec.md#requirement-opencatalogi-registers-a-dcat-json-ld-fetcher-req-hfi-001
  */
-class DcatJsonLdFetcher implements IBatchSourceFetcher {
+class DcatJsonLdFetcher extends PagedBatchFetcher {
 
 	/**
 	 * The source type this fetcher serves.
@@ -82,45 +78,20 @@ class DcatJsonLdFetcher implements IBatchSourceFetcher {
 	 */
 	public function __construct(
 		private readonly ContainerInterface $container,
-		private readonly LoggerInterface $logger,
+		LoggerInterface $logger,
 		private readonly DcatDatasetReader $reader = new DcatDatasetReader(),
 	) {
+		parent::__construct(logger: $logger);
 	}//end __construct()
 
 	/**
-	 * Whether this fetcher serves the type.
+	 * What `sourceUrl` points at.
 	 *
-	 * @param string $type The source type.
-	 *
-	 * @return bool True for `opencatalogi.dcat-jsonld`.
-	 *
-	 * @spec openspec/changes/harvest-feed-intake/tasks.md#task-1.1
+	 * @return string The description.
 	 */
-	public function supports(string $type): bool {
-		return $type === self::TYPE;
-	}//end supports()
-
-	/**
-	 * The source type.
-	 *
-	 * @return string The type.
-	 *
-	 * @spec openspec/changes/harvest-feed-intake/tasks.md#task-1.1
-	 */
-	public function getType(): string {
-		return self::TYPE;
-	}//end getType()
-
-	/**
-	 * The name forms show for the type.
-	 *
-	 * @return string The display name.
-	 *
-	 * @spec openspec/changes/harvest-feed-intake/tasks.md#task-1.1
-	 */
-	public function getDisplayName(): string {
-		return self::DISPLAY_NAME;
-	}//end getDisplayName()
+	protected function sourceUrlDescription(): string {
+		return 'The address of the DCAT catalogue in JSON-LD.';
+	}//end sourceUrlDescription()
 
 	/**
 	 * The config a feed carries: exactly one of `sourceUrl` and `sourceSlug`,
@@ -162,77 +133,43 @@ class DcatJsonLdFetcher implements IBatchSourceFetcher {
 	}//end getConfigSchema()
 
 	/**
-	 * Never asked: a batch fetcher hands its items over whole.
+	 * Read the feed's document and collect its datasets keyed by `@id`.
 	 *
-	 * @param Source      $source The source.
-	 * @param string|null $since  The checkpoint.
+	 * The document is read in one request and always whole, so the run's
+	 * checkpoint is not used.
 	 *
-	 * @return array<int, string> Nothing; it throws.
+	 * @param HarvestRead $read The run.
 	 *
-	 * @throws RuntimeException Always.
+	 * @return bool Whether the reader found the whole catalogue.
 	 *
-	 * @SuppressWarnings(PHPMD.UnusedFormalParameter) The interface's signature; a batch fetcher never reads them.
-	 *
-	 * @spec openspec/changes/harvest-feed-intake/tasks.md#task-1.1
-	 */
-	public function gather(Source $source, ?string $since = null): array {
-		throw new RuntimeException('The DCAT catalogue fetcher reads its datasets whole; ask gatherItems().');
-	}//end gather()
-
-	/**
-	 * Never asked: a batch fetcher hands its items over whole.
-	 *
-	 * @param Source $source     The source.
-	 * @param string $externalId The dataset.
-	 *
-	 * @return array<string, mixed> Nothing; it throws.
-	 *
-	 * @throws RuntimeException Always.
-	 *
-	 * @SuppressWarnings(PHPMD.UnusedFormalParameter) The interface's signature; a batch fetcher never reads the source.
+	 * @throws RuntimeException When the document cannot be read or parsed.
 	 *
 	 * @spec openspec/changes/harvest-feed-intake/tasks.md#task-1.1
 	 */
-	public function fetch(Source $source, string $externalId): array {
-		throw new RuntimeException('The DCAT catalogue fetcher reads its datasets whole, not ' . $externalId . ' alone.');
-	}//end fetch()
-
-	/**
-	 * Read the feed's document and return its datasets keyed by `@id`.
-	 *
-	 * @param Source            $source The feed.
-	 * @param string|null       $since  Unused: a catalogue is always read whole.
-	 * @param HarvestHttpClient $http   The guarded client for `sourceUrl`.
-	 *
-	 * @return HarvestBatch The datasets, the ones without `@id` as errors.
-	 *
-	 * @SuppressWarnings(PHPMD.UnusedFormalParameter) The interface hands a checkpoint a catalogue has no use for.
-	 *
-	 * @spec openspec/changes/harvest-feed-intake/tasks.md#task-1.1
-	 */
-	public function gatherItems(Source $source, ?string $since, HarvestHttpClient $http): HarvestBatch {
-		try {
-			$document = $this->readDocument(config: ($source->getConfig() ?? []), http: $http);
-		} catch (Throwable $e) {
-			$this->logger->warning('[DcatJsonLdFetcher] ' . $e->getMessage());
-			return new HarvestBatch(items: [], complete: false, errors: [['externalId' => null, 'message' => $e->getMessage()]]);
+	protected function readSource(HarvestRead $read): bool {
+		$batch = $this->reader->batchOf(document: $this->readDocument(read: $read));
+		foreach ($batch->items as $externalId => $dataset) {
+			$read->collected->add(externalId: (string) $externalId, item: $dataset);
 		}
 
-		return $this->reader->batchOf(document: $document);
-	}//end gatherItems()
+		foreach ($batch->errors as $error) {
+			$read->collected->skip(externalId: $error['externalId'], message: $error['message']);
+		}
+
+		return $batch->complete;
+	}//end readSource()
 
 	/**
 	 * Read and parse the document the feed names.
 	 *
-	 * @param array<string, mixed> $config The feed config.
-	 * @param HarvestHttpClient    $http   The guarded client.
+	 * @param HarvestRead $read The run.
 	 *
 	 * @return array<mixed> The parsed document.
 	 *
 	 * @throws RuntimeException When there is nothing to read, or it is not JSON.
 	 */
-	private function readDocument(array $config, HarvestHttpClient $http): array {
-		$body = $this->rawDocument(config: $config, http: $http);
+	private function readDocument(HarvestRead $read): array {
+		$body = $this->rawDocument(read: $read);
 		if (is_array($body) === true) {
 			return $body;
 		}
@@ -249,46 +186,24 @@ class DcatJsonLdFetcher implements IBatchSourceFetcher {
 	 * The document the feed names, as read: from its URL, else through
 	 * integriq from its slug.
 	 *
-	 * @param array<string, mixed> $config The feed config.
-	 * @param HarvestHttpClient    $http   The guarded client.
+	 * @param HarvestRead $read The run.
 	 *
 	 * @return string|array<mixed> The body, or the answer integriq already decoded.
 	 *
 	 * @throws RuntimeException When the feed names neither.
 	 */
-	private function rawDocument(array $config, HarvestHttpClient $http): string|array {
-		$url = $config['sourceUrl'] ?? null;
-		if (is_string($url) === true && $url !== '') {
-			return $this->readUrl(url: $url, http: $http);
+	private function rawDocument(HarvestRead $read): string|array {
+		if ($read->config(key: 'sourceUrl') !== '') {
+			return (string) $read->page(url: $read->config(key: 'sourceUrl'), accept: 'application/ld+json, application/json')->getBody();
 		}
 
-		$slug = $config['sourceSlug'] ?? null;
-		if (is_string($slug) === true && $slug !== '') {
+		$slug = $read->config(key: 'sourceSlug');
+		if ($slug !== '') {
 			return $this->readSlug(slug: $slug);
 		}
 
 		throw new RuntimeException('The feed names neither a source URL nor a source slug.');
 	}//end rawDocument()
-
-	/**
-	 * Read the document at a URL through OpenRegister's guarded client.
-	 *
-	 * @param string            $url  The address.
-	 * @param HarvestHttpClient $http The guarded client.
-	 *
-	 * @return string The body.
-	 *
-	 * @throws RuntimeException When the source answers with an error status.
-	 */
-	private function readUrl(string $url, HarvestHttpClient $http): string {
-		$response = $http->get(url: $url, headers: ['Accept' => 'application/ld+json, application/json']);
-		$status   = $response->getStatusCode();
-		if ($status >= 400) {
-			throw new RuntimeException('The source answered with status ' . $status . '.');
-		}
-
-		return (string) $response->getBody();
-	}//end readUrl()
 
 	/**
 	 * Read the document through integriq's registered source.

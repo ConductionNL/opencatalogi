@@ -422,7 +422,7 @@ class DcatJsonLdFetcherTest extends TestCase {
 
 		$this->assertFalse(condition: $batch->complete);
 		$this->assertSame(expected: [], actual: $batch->items);
-		$this->assertSame(expected: 'The source answered with status 404.', actual: $batch->errors[0]['message']);
+		$this->assertStringContainsString(needle: 'with status 404.', haystack: $batch->errors[0]['message']);
 
 	}//end testAnErrorStatusIsIncomplete()
 

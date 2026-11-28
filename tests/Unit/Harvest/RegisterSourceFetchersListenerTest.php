@@ -24,8 +24,11 @@ declare(strict_types=1);
 
 namespace OCA\OpenCatalogi\Tests\Unit\Harvest;
 
+use OCA\OpenCatalogi\Harvest\CkanApiFetcher;
 use OCA\OpenCatalogi\Harvest\DcatJsonLdFetcher;
+use OCA\OpenCatalogi\Harvest\OaiPmhFetcher;
 use OCA\OpenCatalogi\Harvest\RegisterSourceFetchersListener;
+use OCA\OpenCatalogi\Harvest\WordpressRestFetcher;
 use OCA\OpenRegister\Service\Sync\RegisterSourceFetchersEvent;
 use OCA\OpenRegister\Service\Sync\SourceFetcherRegistry;
 use OCP\EventDispatcher\Event;
@@ -64,6 +67,55 @@ class RegisterSourceFetchersListenerTest extends TestCase {
 	}//end fetcher()
 
 	/**
+	 * The listener with every fetcher of this app.
+	 *
+	 * @param DcatJsonLdFetcher $fetcher The DCAT catalogue fetcher.
+	 *
+	 * @return RegisterSourceFetchersListener
+	 */
+	private function listener(DcatJsonLdFetcher $fetcher): RegisterSourceFetchersListener {
+		$logger = $this->createMock(originalClassName: LoggerInterface::class);
+		return new RegisterSourceFetchersListener(
+			fetcher: $fetcher,
+			ckan: new CkanApiFetcher(logger: $logger),
+			oaiPmh: new OaiPmhFetcher(logger: $logger),
+			wordpress: new WordpressRestFetcher(logger: $logger)
+		);
+
+	}//end listener()
+
+	/**
+	 * Every OpenCatalogi type is listed once, with its display name, owned by this app.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/harvest-protocol-plugins/tasks.md#task-1.1
+	 */
+	public function testEveryTypeOfThisAppIsListed(): void {
+		$registry = new SourceFetcherRegistry();
+		$this->listener(fetcher: $this->fetcher())->handle(event: new RegisterSourceFetchersEvent(registry: $registry));
+
+		$ours = array_values(
+			array_filter(
+				$registry->types(),
+				static fn (array $type): bool => ($type['application'] ?? null) === 'opencatalogi'
+			)
+		);
+		$names = array_column($ours, 'displayName', 'type');
+		ksort($names);
+		$this->assertSame(
+			expected: [
+				'opencatalogi.ckan-api' => 'CKAN portal (package_search)',
+				'opencatalogi.dcat-jsonld' => 'DCAT catalogue (JSON-LD)',
+				'opencatalogi.oai-pmh' => 'OAI-PMH repository',
+				'opencatalogi.wordpress-rest' => 'WordPress site (REST API)',
+			],
+			actual: $names
+		);
+
+	}//end testEveryTypeOfThisAppIsListed()
+
+	/**
 	 * The type is listed with its display name, owned by this app.
 	 *
 	 * @return void
@@ -72,7 +124,7 @@ class RegisterSourceFetchersListenerTest extends TestCase {
 		$fetcher  = $this->fetcher();
 		$registry = new SourceFetcherRegistry();
 
-		$listener = new RegisterSourceFetchersListener(fetcher: $fetcher);
+		$listener = $this->listener(fetcher: $fetcher);
 		$listener->handle(event: new RegisterSourceFetchersEvent(registry: $registry));
 
 		$this->assertSame(expected: $fetcher, actual: $registry->get(type: 'opencatalogi.dcat-jsonld'));
@@ -97,7 +149,7 @@ class RegisterSourceFetchersListenerTest extends TestCase {
 	public function testAnotherEventIsIgnored(): void {
 		$registry = new SourceFetcherRegistry();
 
-		$listener = new RegisterSourceFetchersListener(fetcher: $this->fetcher());
+		$listener = $this->listener(fetcher: $this->fetcher());
 		$listener->handle(event: new Event());
 
 		$this->assertNull(actual: $registry->get(type: 'opencatalogi.dcat-jsonld'));
