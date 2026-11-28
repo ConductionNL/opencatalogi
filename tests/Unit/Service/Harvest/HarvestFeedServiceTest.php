@@ -25,7 +25,6 @@ declare(strict_types=1);
 namespace OCA\OpenCatalogi\Tests\Unit\Service\Harvest;
 
 use OCA\OpenCatalogi\Service\Harvest\HarvestFeedCatalogues;
-use OCA\OpenCatalogi\Service\Harvest\HarvestFeedFlow;
 use OCA\OpenCatalogi\Service\Harvest\HarvestFeedRefused;
 use OCA\OpenCatalogi\Service\Harvest\HarvestFeedService;
 use OCA\OpenCatalogi\Service\OpenRegisterLookup;
@@ -543,8 +542,7 @@ class HarvestFeedServiceTest extends TestCase {
 			openRegister: $lookup,
 			catalogues: new HarvestFeedCatalogues(config: $config, openRegister: $lookup),
 			session: $session,
-			groups: $groups,
-			flows: new HarvestFeedFlow(openRegister: $lookup)
+			groups: $groups
 		);
 
 	}//end service()

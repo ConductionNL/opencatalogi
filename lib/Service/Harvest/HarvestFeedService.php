@@ -90,21 +90,27 @@ class HarvestFeedService implements HarvestFeedServiceInterface {
 	private const SOURCE_MAPPER = 'OCA\OpenRegister\Db\SourceMapper';
 
 	/**
+	 * The feed's flow: its retention and what its status shows.
+	 *
+	 * @var HarvestFeedFlow
+	 */
+	private readonly HarvestFeedFlow $flows;
+
+	/**
 	 * Constructor.
 	 *
 	 * @param OpenRegisterLookup    $openRegister OpenRegister's services.
 	 * @param HarvestFeedCatalogues $catalogues   The register and schema of a feed's catalogue.
 	 * @param IUserSession          $session      The caller.
 	 * @param IGroupManager         $groups       Whether the caller is an administrator.
-	 * @param HarvestFeedFlow       $flows        The feed's flow: its retention and status.
 	 */
 	public function __construct(
 		private readonly OpenRegisterLookup $openRegister,
 		private readonly HarvestFeedCatalogues $catalogues,
 		private readonly IUserSession $session,
 		private readonly IGroupManager $groups,
-		private readonly HarvestFeedFlow $flows,
 	) {
+		$this->flows = new HarvestFeedFlow(openRegister: $openRegister);
 	}//end __construct()
 
 	/**
