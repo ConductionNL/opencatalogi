@@ -27,6 +27,7 @@ Start after `open-data-table-query-and-dictionary` is merged: every task here re
   - Built in ConductionNL/portaliq#2560 (branch `quality/build-dataset-views-on-the-public-page`): `PublicationDetailBlock.vue` loads `PublicationDatasetViews.vue` on demand when a table carries views; `PublicationDatasetView.vue` draws the paged table (later pages through the table's `rowsUrl`), the SVG bar and line charts and the map on the portal's `NlLocationMap`, each chart and map with "Show as table". Logic in `src/site/lib/datasetViews.js`, covered by `tests/dataset-views.spec.mjs`.
 - [ ] 4.3 Add `tests/e2e/publication-dataset-views.spec.ts` "a reader switches a chart to a table" (REQ-DSV-003).
   - Lives in ConductionNL/portaliq, not here: the spec's scenario names portaliq's `tests/e2e/publication-dataset-views.spec.ts` (cross-repo).
+  - 28 Nov: written in ConductionNL/portaliq#2927 (merged): opens `/publicatie/<id>` with opencatalogi's public reads stubbed, switches the bar view to a table (one row per group with its value) and back, and checks the table view has no toggle. Listed by Playwright, not run here; left unticked until a live run passes.
 
 ## 5. Docs and strings
 
