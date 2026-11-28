@@ -23,7 +23,7 @@
  *
  * @link https://www.OpenCatalogi.nl
  *
- * @spec openspec/changes/woo-obligation-overview/specs/woo-compliance/spec.md#requirement-the-overview-reads-every-registered-source-and-shows-the-ones-it-could-not-read-req-woo-001
+ * @spec openspec/changes/archive/2026-11-28-woo-obligation-overview/specs/woo-compliance/spec.md#requirement-the-overview-reads-every-registered-source-and-shows-the-ones-it-could-not-read-req-woo-001
  */
 
 declare(strict_types=1);
@@ -49,7 +49,7 @@ use RuntimeException;
  *                                                 the config, the container, the app manager and the
  *                                                 date classes are each one step of reading the sources.
  *
- * @spec openspec/changes/woo-obligation-overview/specs/woo-compliance/spec.md#requirement-the-overview-reads-every-registered-source-and-shows-the-ones-it-could-not-read-req-woo-001
+ * @spec openspec/changes/archive/2026-11-28-woo-obligation-overview/specs/woo-compliance/spec.md#requirement-the-overview-reads-every-registered-source-and-shows-the-ones-it-could-not-read-req-woo-001
  */
 class ObligationReadService implements ObligationReadServiceInterface {
 
@@ -91,7 +91,7 @@ class ObligationReadService implements ObligationReadServiceInterface {
 	 *
 	 * @throws RuntimeException When the sources themselves cannot be read.
 	 *
-	 * @spec openspec/changes/woo-obligation-overview/specs/woo-compliance/spec.md#requirement-the-overview-reads-every-registered-source-and-shows-the-ones-it-could-not-read-req-woo-001
+	 * @spec openspec/changes/archive/2026-11-28-woo-obligation-overview/specs/woo-compliance/spec.md#requirement-the-overview-reads-every-registered-source-and-shows-the-ones-it-could-not-read-req-woo-001
 	 */
 	public function read(?DateTimeInterface $now = null): array {
 		$moment = $this->moment(now: $now);

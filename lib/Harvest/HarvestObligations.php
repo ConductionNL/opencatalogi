@@ -17,7 +17,7 @@
  *
  * @link https://www.OpenCatalogi.nl
  *
- * @spec openspec/changes/woo-obligation-overview/specs/woo-compliance/spec.md#requirement-harvested-items-count-as-a-source-req-woo-002
+ * @spec openspec/changes/archive/2026-11-28-woo-obligation-overview/specs/woo-compliance/spec.md#requirement-harvested-items-count-as-a-source-req-woo-002
  */
 
 declare(strict_types=1);
@@ -42,7 +42,7 @@ use Throwable;
  * setting the due date is unknown. A public publication is a met obligation.
  * Nothing of this is stored by OpenCatalogi.
  *
- * @spec openspec/changes/woo-obligation-overview/specs/woo-compliance/spec.md#requirement-harvested-items-count-as-a-source-req-woo-002
+ * @spec openspec/changes/archive/2026-11-28-woo-obligation-overview/specs/woo-compliance/spec.md#requirement-harvested-items-count-as-a-source-req-woo-002
  */
 class HarvestObligations {
 
@@ -103,7 +103,7 @@ class HarvestObligations {
 	 *
 	 * @throws RuntimeException When OpenRegister or a source's records cannot be read.
 	 *
-	 * @spec openspec/changes/woo-obligation-overview/tasks.md#task-1.2
+	 * @spec openspec/changes/archive/2026-11-28-woo-obligation-overview/tasks.md#task-1.2
 	 */
 	public function read(?DateTimeImmutable $now=null): array {
 		$moment = ($now ?? new DateTimeImmutable());
@@ -186,7 +186,7 @@ class HarvestObligations {
 	 *
 	 * @return bool True when it counts.
 	 *
-	 * @spec openspec/changes/woo-obligation-overview/tasks.md#task-1.2
+	 * @spec openspec/changes/archive/2026-11-28-woo-obligation-overview/tasks.md#task-1.2
 	 */
 	public static function counts(mixed $record): bool {
 		return is_object($record) === true
@@ -225,7 +225,7 @@ class HarvestObligations {
 	 *
 	 * @return array<string, mixed> The obligation.
 	 *
-	 * @spec openspec/changes/woo-obligation-overview/tasks.md#task-1.2
+	 * @spec openspec/changes/archive/2026-11-28-woo-obligation-overview/tasks.md#task-1.2
 	 */
 	public function obligation(array $publication, ?int $days, DateTimeImmutable $now): array {
 		$publishedAt = '';
@@ -249,7 +249,7 @@ class HarvestObligations {
 	 *
 	 * @return int|null The days.
 	 *
-	 * @spec openspec/changes/woo-obligation-overview/tasks.md#task-1.2
+	 * @spec openspec/changes/archive/2026-11-28-woo-obligation-overview/tasks.md#task-1.2
 	 */
 	public static function publishWithinDays(mixed $config): ?int {
 		$days = null;
@@ -272,7 +272,7 @@ class HarvestObligations {
 	 *
 	 * @return string The ISO 8601 due date, or ''.
 	 *
-	 * @spec openspec/changes/woo-obligation-overview/tasks.md#task-1.2
+	 * @spec openspec/changes/archive/2026-11-28-woo-obligation-overview/tasks.md#task-1.2
 	 */
 	public static function dueDate(mixed $created, ?int $days): string {
 		if ($days === null || is_string($created) === false || trim($created) === '') {
