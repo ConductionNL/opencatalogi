@@ -16,10 +16,14 @@ import { flushPromises, mount } from '@vue/test-utils'
 import HarvestFeedModal from './HarvestFeedModal.vue'
 import {
 	conflictPayload,
+	extraConfigOf,
 	feedForm,
 	feedPayload,
 	refusedField,
 	schemaOptions,
+	typeConfig,
+	typeConfigFields,
+	typeTakesSlug,
 } from '../services/harvestFeedForm.js'
 
 jest.mock('@nextcloud/axios', () => ({
@@ -508,6 +512,83 @@ describe('HarvestFeedModal conflict policy', () => {
 		expect(feedForm({ conflictPolicy: 'newest-wins' }, 'admin').conflictPolicy).toBe('manual-review')
 		expect(refusedField('conflictStrategy')).toBe('conflictPolicy')
 		expect(refusedField('conflictRules')).toBe('conflictOverrides')
+	})
+})
+
+describe('HarvestFeedModal type fields', () => {
+	const types = { results: [
+		{ type: 'opencatalogi.dcat-jsonld', displayName: 'DCAT catalogue (JSON-LD)', application: 'opencatalogi', configSchema: { properties: { sourceUrl: {}, sourceSlug: {}, targetCatalog: {} } } },
+		{ type: 'opencatalogi.oai-pmh', displayName: 'OAI-PMH repository', application: 'opencatalogi', configSchema: { properties: { sourceUrl: {}, targetCatalog: {}, metadataPrefix: { type: 'string', title: 'Metadata format', description: 'oai_dc when left empty.' }, set: { type: 'string', title: 'Set' } } } },
+		{ type: 'opencatalogi.dcat-rdf', displayName: 'DCAT catalogue (RDF)', application: 'opencatalogi', configSchema: { properties: { sourceUrl: {}, targetCatalog: {}, format: { type: 'string', enum: ['turtle', 'rdfxml'], title: 'Serialisation' } } } },
+		{ type: 'opencatalogi.website-sitemap', displayName: 'Website sitemap', application: 'opencatalogi', configSchema: { properties: { sourceUrl: {}, targetCatalog: {}, types: { type: 'array', items: { type: 'string' }, title: 'Page types' } } } },
+	] }
+
+	beforeEach(() => {
+		axios.get.mockImplementation((url) => Promise.resolve({ data: url === '/apps/openregister/api/sources/types' ? types : (lists[url] ?? { results: [] }) }))
+	})
+
+	it('shows the picked type\'s own config fields, and the integriq slug only for a type that reads one', async () => {
+		const wrapper = mount(HarvestFeedModal, options())
+		await flushPromises()
+
+		expect(wrapper.find('[data-testid="harvest-feed-source-slug"]').exists()).toBe(true)
+		expect(wrapper.find('[data-testid="harvest-feed-config-metadataPrefix"]').exists()).toBe(false)
+
+		await pick(wrapper, 'harvest-feed-type', 'OAI-PMH repository')
+		expect(wrapper.find('[data-testid="harvest-feed-source-slug"]').exists()).toBe(false)
+		expect(wrapper.find('[data-testid="harvest-feed-config-metadataPrefix"]').text()).toContain('Metadata format')
+		expect(wrapper.find('[data-testid="harvest-feed-config-metadataPrefix"] .helper').text()).toBe('oai_dc when left empty.')
+		expect(wrapper.find('[data-testid="harvest-feed-config-set"]').exists()).toBe(true)
+
+		await pick(wrapper, 'harvest-feed-type', 'DCAT catalogue (RDF)')
+		const format = wrapper.findComponent('[data-testid="harvest-feed-config-format"]')
+		expect(format.props('options')).toEqual(['turtle', 'rdfxml'])
+		expect(format.props('inputLabel')).toBe('Serialisation')
+		format.vm.$emit('update:modelValue', 'rdfxml')
+		expect(wrapper.vm.form.extraConfig.format).toBe('rdfxml')
+	})
+
+	it('sends the type\'s fields in the config, a list split on commas and an empty field left out', async () => {
+		axios.post.mockResolvedValue({ data: { id: 9 } })
+		const wrapper = mount(HarvestFeedModal, options())
+		await flushPromises()
+
+		await pick(wrapper, 'harvest-feed-type', 'Website sitemap')
+		await wrapper.find('[data-testid="harvest-feed-source-url"] input').setValue('https://www.example.nl/sitemap.xml')
+		await wrapper.find('[data-testid="harvest-feed-config-types"] input').setValue('Article, NewsArticle,,')
+		await pick(wrapper, 'harvest-feed-catalogue', 'Open data')
+		await wrapper.find('form').trigger('submit')
+		await flushPromises()
+
+		const body = axios.post.mock.calls[0][1]
+		expect(body.type).toBe('opencatalogi.website-sitemap')
+		expect(body.config).toEqual({ sourceUrl: 'https://www.example.nl/sitemap.xml', targetCatalog: 'c-1', types: ['Article', 'NewsArticle'] })
+	})
+
+	it('reads a stored feed\'s fields back, clears an emptied one, and shows a refusal on the field it names', async () => {
+		axios.put.mockRejectedValueOnce({ response: { status: 422, data: { error: 'The set does not exist.', field: 'config.set' } } })
+		const feed = { id: 4, type: 'opencatalogi.oai-pmh', config: { sourceUrl: 'https://repo.example.nl/oai', targetCatalog: 'c-1', metadataPrefix: 'oai_dc', set: 'woo' } }
+		const wrapper = mount(HarvestFeedModal, options({ feed }))
+		await flushPromises()
+
+		expect(wrapper.find('[data-testid="harvest-feed-config-set"] input').element.value).toBe('woo')
+		await wrapper.find('[data-testid="harvest-feed-config-metadataPrefix"] input').setValue('')
+		await wrapper.find('form').trigger('submit')
+		await flushPromises()
+
+		expect(axios.put.mock.calls[0][1].config).toEqual({ sourceUrl: 'https://repo.example.nl/oai', targetCatalog: 'c-1', set: 'woo' })
+		expect(wrapper.find('[data-testid="harvest-feed-config-set"] .helper').text()).toBe('The set does not exist.')
+		expect(wrapper.find('[data-testid="harvest-feed-modal-error"]').exists()).toBe(false)
+	})
+
+	it('reads the fields from a type\'s config schema', () => {
+		expect(typeConfigFields(types.results[2])).toEqual([{ key: 'format', kind: 'enum', title: 'Serialisation', description: '', options: ['turtle', 'rdfxml'] }])
+		expect(typeConfigFields(types.results[3])[0].kind).toBe('list')
+		expect(typeConfigFields(null)).toEqual([])
+		expect(typeTakesSlug(types.results[0])).toBe(true)
+		expect(typeTakesSlug(types.results[1])).toBe(false)
+		expect(typeConfig({ a: ' x ', b: '' }, [{ key: 'a', kind: 'text' }, { key: 'b', kind: 'text' }])).toEqual({ a: 'x' })
+		expect(extraConfigOf({ sourceUrl: 'u', targetCatalog: 'c', types: ['A', 'B'], set: 'woo' })).toEqual({ types: 'A, B', set: 'woo' })
 	})
 })
 
