@@ -2522,7 +2522,8 @@
         "The harvested version waits on the review page until someone decides.": "The harvested version waits on the review page until someone decides.",
         "This changes the public text of a publication that is already published.": "This changes the public text of a publication that is already published.",
         "Use the harvested version": "Use the harvested version",
-        "When a harvested dataset collides with a publication here": "When a harvested dataset collides with a publication here"
+        "When a harvested dataset collides with a publication here": "When a harvested dataset collides with a publication here",
+        "Separate several with commas.": "Separate several with commas."
     },
     "plurals": {}
 }
