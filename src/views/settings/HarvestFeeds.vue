@@ -30,7 +30,7 @@
 					class="harvest-feeds__card"
 					:data-testid="'harvest-feed-' + feed.id">
 					<h3 class="harvest-feeds__name">
-						{{ feed.title || t('opencatalogi', 'Untitled feed') }}
+						<a :href="feedPageUrl(feed)" :data-testid="'harvest-feed-page-' + feed.id">{{ feed.title || t('opencatalogi', 'Untitled feed') }}</a>
 					</h3>
 					<p class="harvest-feeds__source">
 						{{
@@ -199,6 +199,17 @@ export default {
 			} catch {
 				// The card falls back to lastSyncDate and lastSyncStatus.
 			}
+		},
+
+		/**
+		 * The feed's own page in the app.
+		 *
+		 * @param {object} feed The feed.
+		 * @return {string} The address.
+		 * @spec openspec/changes/harvest-observability/tasks.md#task-2.2
+		 */
+		feedPageUrl(feed) {
+			return generateUrl('/apps/opencatalogi/settings/harvest/{id}', { id: feed.id })
 		},
 
 		/**

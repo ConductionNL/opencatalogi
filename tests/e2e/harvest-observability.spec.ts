@@ -141,7 +141,7 @@ function untitledDatasetId(doc: Record<string, any>): string {
 	return found[0]
 }
 
-test.describe('Harvest feed page', () => {
+test.describe('Harvest feed page (HarvestFeedDetail)', () => {
 	test.setTimeout(180_000)
 
 	const fx = new Fixtures()

@@ -467,6 +467,14 @@
 			"_note": "The document queue in four columns read through the OpenRegister object store (woo-document-assessment-screen), with moves saved through the assessment PUT, plus the progress summary, redaction state, inventarislijst download and ready-for-review/publish (approval-workflow gated)."
 		},
 		{
+			"id": "HarvestFeed",
+			"route": "/settings/harvest/:sourceId",
+			"type": "custom",
+			"title": "Harvest feed",
+			"component": "HarvestFeedDetailView",
+			"_note": "One harvest feed (harvest-observability, REQ-HOB-002), opened from a feed card's name in the Harvest feeds section of the admin settings: header actions, last and next run, the source's sync records counted per status, the errors of the last 20 runs with the numbers as text, the flow's runs paged and a run's errors. Everything is read from OpenRegister (feed status, sync records, flow runs); the feed routes are admin-only, so a non-administrator gets the refusal. Custom because the run table, the trend and the error dialog read three OpenRegister endpoints no manifest page type combines."
+		},
+		{
 			"id": "WooRedaction",
 			"route": "/woo/:id/documents/:docId",
 			"type": "custom",
