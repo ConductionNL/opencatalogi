@@ -42,11 +42,15 @@ final class HarvestRead {
 
 	/**
 	 * The checkpoint, or null for a full read.
+	 *
+	 * @var string|null
 	 */
 	public readonly ?string $since;
 
 	/**
 	 * The items and item errors so far.
+	 *
+	 * @var HarvestItems
 	 */
 	public readonly HarvestItems $collected;
 
