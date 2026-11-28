@@ -36,7 +36,7 @@ require_once __DIR__.'/IntegriqDoubles.php';
 /**
  * The method, its arguments and the return keys this side reads, held against integriq's own classes.
  *
- * integriq's side of the contract: `CallServiceWithheldBodiesTest::testAnAnsweredCallIsARecordWithoutBodiesEvenInsideAWindow`
+ * The matching test on integriq's side: `CallServiceWithheldBodiesTest::testAnAnsweredCallIsARecordWithoutBodiesEvenInsideAWindow`
  * (the call log's `statusCode` and `getObject()['response']['body']`).
  */
 class IntegriqSourceReaderTest extends TestCase {
@@ -88,7 +88,12 @@ class IntegriqSourceReaderTest extends TestCase {
 			return '';
 		}
 
-		return ($type->allowsNull() === true && $type->getName() !== 'mixed' ? '?' : '').$type->getName();
+		$name = $type->getName();
+		if ($type->allowsNull() === true && $name !== 'mixed') {
+			$name = '?'.$name;
+		}
+
+		return $name;
 
 	}//end typeName()
 

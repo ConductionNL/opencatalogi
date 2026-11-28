@@ -3,8 +3,8 @@
 /**
  * Reads a source registered in integriq, by its slug.
  *
- * integriq keeps the address, credentials and outbound containment of a
- * source; this side only names it. The slug is resolved to integriq's source
+ * The address, credentials and outbound containment of a source are
+ * integriq's; this side only names it. The slug is resolved to integriq's source
  * object through its ConnectionStore, called through its CallService with a
  * GET on the source's base, and the answer is read from the call log
  * integriq returns: its status code and its response body.

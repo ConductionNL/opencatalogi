@@ -488,7 +488,8 @@ class DcatJsonLdFetcherTest extends TestCase {
 	 */
 	public function testASourceSlugIsReadThroughIntegriq(): void {
 		$store       = new IntegriqStoreDouble();
-		$callService = new IntegriqCallDouble(record: ['statusCode' => 200, 'response' => ['statusCode' => 200, 'body' => $this->fixture(name: 'dcat-catalog.jsonld')]]);
+		$body        = $this->fixture(name: 'dcat-catalog.jsonld');
+		$callService = new IntegriqCallDouble(record: ['statusCode' => 200, 'response' => ['statusCode' => 200, 'body' => $body]]);
 
 		$fetcher = $this->fetcher(container: $this->integriq(callService: $callService, store: $store));
 		$batch   = $fetcher->gatherItems(source: $this->slugSource(), since: null, http: $this->unusedHttp());
