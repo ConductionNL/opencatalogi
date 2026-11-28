@@ -54,6 +54,17 @@ final class JsonLdNodeIndex {
 	private const MAX_DEPTH = 4;
 
 	/**
+	 * The XML Schema datatype of a JSON scalar, by PHP type.
+	 *
+	 * @var array<string, string>
+	 */
+	private const SCALAR_DATATYPES = [
+		'boolean' => 'boolean',
+		'integer' => 'integer',
+		'double' => 'decimal',
+	];
+
+	/**
 	 * The document's terms.
 	 *
 	 * @var JsonLdTerms
@@ -66,6 +77,13 @@ final class JsonLdNodeIndex {
 	 * @var array<string, array<string, array<int, array<string, mixed>>>>
 	 */
 	private array $index = [];
+
+	/**
+	 * How deep the node being added is.
+	 *
+	 * @var integer
+	 */
+	private int $depth = 0;
 
 	/**
 	 * The count of blank nodes handed out.
@@ -89,54 +107,55 @@ final class JsonLdNodeIndex {
 		$this->blank = 0;
 		$this->terms = new JsonLdTerms(context: [$context, ($node['@context'] ?? null)]);
 
-		$focus = $this->addNode(node: $node, depth: 0);
+		$this->depth = 0;
+		$focus       = $this->addNode(node: $node);
 		return [$this->index, $focus['value']];
 	}//end indexOf()
 
 	/**
-	 * Add a node object to the index.
+	 * Add a node object to the index, and the nodes it holds inline.
 	 *
-	 * @param array<string, mixed> $node  The node.
-	 * @param int                  $depth How deep it is.
+	 * @param array<string, mixed> $node The node.
 	 *
 	 * @return array<string, mixed> The node's term (uri or bnode).
 	 */
-	private function addNode(array $node, int $depth): array {
+	private function addNode(array $node): array {
 		$term = $this->nodeTerm(node: $node);
-		if ($depth > self::MAX_DEPTH) {
+		$this->index[$term['value']] ??= [];
+		if ($this->depth > self::MAX_DEPTH) {
 			return $term;
 		}
 
-		foreach ($node as $key => $value) {
-			$key = (string) $key;
-			if ($key === '@type') {
-				$this->addTypes(subject: $term['value'], types: $this->listed(value: $value));
-				continue;
-			}
-
-			$expanded = null;
-			if (str_starts_with($key, '@') === false) {
-				$expanded = $this->terms->expand(name: $key);
-			}
-
-			if ($expanded === null) {
-				continue;
-			}
-
-			foreach ($this->listed(value: $value) as $entry) {
-				$object = $this->objectOf(value: $entry, isIri: $expanded[1], depth: $depth);
-				if ($object !== null) {
-					$this->index[$term['value']][$expanded[0]][] = $object;
-				}
-			}
+		$this->depth++;
+		$this->addTypes(subject: $term['value'], types: $this->listed(value: ($node['@type'] ?? [])));
+		foreach ($this->propertiesOf(node: $node) as $predicate => [$values, $isIri]) {
+			$objects = array_map(fn(mixed $value): ?array => $this->objectOf(value: $value, isIri: $isIri), $values);
+			$objects = array_values(array_filter($objects, 'is_array'));
+			$this->index[$term['value']][$predicate] = array_merge(($this->index[$term['value']][$predicate] ?? []), $objects);
 		}
 
-		if (isset($this->index[$term['value']]) === false) {
-			$this->index[$term['value']] = [];
-		}
-
+		$this->depth--;
 		return $term;
 	}//end addNode()
+
+	/**
+	 * A node's properties this index can expand: predicate => [values, string values are IRIs].
+	 *
+	 * @param array<string, mixed> $node The node.
+	 *
+	 * @return array<string, array{0: array<int, mixed>, 1: bool}> The properties.
+	 */
+	private function propertiesOf(array $node): array {
+		$properties = [];
+		foreach ($node as $key => $value) {
+			$expanded = $this->terms->expandKey(key: (string) $key);
+			if ($expanded !== null) {
+				$properties[$expanded[0]] = [array_merge(($properties[$expanded[0]][0] ?? []), $this->listed(value: $value)), $expanded[1]];
+			}
+		}
+
+		return $properties;
+	}//end propertiesOf()
 
 	/**
 	 * Add a node's `@type`s as `rdf:type`.
@@ -164,16 +183,16 @@ final class JsonLdNodeIndex {
 	 */
 	private function nodeTerm(array $node): array {
 		$id = $node['@id'] ?? null;
-		if (is_string($id) === true && $id !== '') {
-			if (str_starts_with($id, '_:') === true) {
-				return ['type' => 'bnode', 'value' => $id];
-			}
-
-			return ['type' => 'uri', 'value' => ($this->terms->expand(name: $id)[0] ?? $id)];
+		if (is_string($id) === false || $id === '') {
+			$this->blank++;
+			$id = '_:jsonld' . $this->blank;
 		}
 
-		$this->blank++;
-		return ['type' => 'bnode', 'value' => '_:jsonld' . $this->blank];
+		if (str_starts_with($id, '_:') === true) {
+			return ['type' => 'bnode', 'value' => $id];
+		}
+
+		return ['type' => 'uri', 'value' => ($this->terms->expand(name: $id)[0] ?? $id)];
 	}//end nodeTerm()
 
 	/**
@@ -181,41 +200,46 @@ final class JsonLdNodeIndex {
 	 *
 	 * @param mixed $value The value.
 	 * @param bool  $isIri Whether the term coerces a string to an IRI.
-	 * @param int   $depth How deep the holding node is.
 	 *
 	 * @return array<string, mixed>|null The object, or null for a null value.
 	 */
-	private function objectOf(mixed $value, bool $isIri, int $depth): ?array {
-		if (is_string($value) === true) {
-			if ($isIri === true) {
-				return ['type' => 'uri', 'value' => $value];
-			}
-
-			return ['type' => 'literal', 'value' => $value];
-		}
-
-		if (is_bool($value) === true) {
-			return ['type' => 'literal', 'value' => json_encode($value), 'datatype' => self::XSD . 'boolean'];
-		}
-
-		if (is_int($value) === true) {
-			return ['type' => 'literal', 'value' => (string) $value, 'datatype' => self::XSD . 'integer'];
-		}
-
-		if (is_float($value) === true) {
-			return ['type' => 'literal', 'value' => (string) $value, 'datatype' => self::XSD . 'decimal'];
-		}
-
+	private function objectOf(mixed $value, bool $isIri): ?array {
 		if (is_array($value) === false) {
-			return null;
+			return $this->scalarOf(value: $value, isIri: $isIri);
 		}
 
 		if (array_key_exists('@value', $value) === true) {
 			return $this->literalOf(value: $value);
 		}
 
-		return $this->addNode(node: $value, depth: $depth + 1);
+		return $this->addNode(node: $value);
 	}//end objectOf()
+
+	/**
+	 * A plain JSON value as an RDF term: a string (an IRI where the term
+	 * coerces it), a boolean or a number as a typed literal.
+	 *
+	 * @param mixed $value The value.
+	 * @param bool  $isIri Whether the term coerces a string to an IRI.
+	 *
+	 * @return array<string, mixed>|null The term, or null for null.
+	 */
+	private function scalarOf(mixed $value, bool $isIri): ?array {
+		if (is_string($value) === true && $isIri === true) {
+			return ['type' => 'uri', 'value' => $value];
+		}
+
+		if (is_string($value) === true) {
+			return ['type' => 'literal', 'value' => $value];
+		}
+
+		$datatype = (self::SCALAR_DATATYPES[gettype($value)] ?? null);
+		if ($datatype === null) {
+			return null;
+		}
+
+		return ['type' => 'literal', 'value' => (string) json_encode($value), 'datatype' => self::XSD . $datatype];
+	}//end scalarOf()
 
 	/**
 	 * A value object (`@value` with `@type` or `@language`) as a literal.
@@ -225,19 +249,18 @@ final class JsonLdNodeIndex {
 	 * @return array<string, mixed>|null The literal.
 	 */
 	private function literalOf(array $value): ?array {
-		if ($value['@value'] === null) {
+		$literal = $this->scalarOf(value: $value['@value'], isIri: false);
+		if ($literal === null) {
 			return null;
 		}
 
-		$lexical = $value['@value'];
-		if (is_bool($lexical) === true) {
-			$lexical = json_encode($lexical);
-		}
-
-		$literal = ['type' => 'literal', 'value' => (string) $lexical];
+		unset($literal['datatype']);
 		if (is_string($value['@type'] ?? null) === true) {
 			$literal['datatype'] = ($this->terms->expand(name: $value['@type'])[0] ?? $value['@type']);
-		} else if (is_string($value['@language'] ?? null) === true) {
+			return $literal;
+		}
+
+		if (is_string($value['@language'] ?? null) === true) {
 			$literal['lang'] = $value['@language'];
 		}
 

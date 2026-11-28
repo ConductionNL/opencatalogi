@@ -67,44 +67,99 @@ final class ShaclTermChecks {
 	 * @spec openspec/changes/harvest-observability/tasks.md#task-1.1
 	 */
 	public function failures(string $shape, array $term): array {
-		$failures = [];
-
-		$kind = $this->shapes->value(shape: $shape, predicate: 'nodeKind');
-		if ($kind !== null && in_array(($term['type'] ?? null), (self::NODE_KINDS[$kind] ?? ['uri', 'bnode', 'literal']), true) === false) {
-			$failures[] = 'Value does not have node kind ' . $this->shapes->compact(iri: $kind);
-		}
-
-		$datatype = $this->shapes->value(shape: $shape, predicate: 'datatype');
-		if ($datatype !== null && $this->datatypeOf(term: $term) !== $datatype) {
-			$failures[] = 'Value does not have datatype ' . $this->shapes->compact(iri: $datatype);
-		}
-
-		foreach ($this->shapes->objects(shape: $shape, predicate: 'in') as $list) {
-			if ($this->isIn(term: $term, list: $this->shapes->listOf(head: $list)) === false) {
-				$failures[] = 'Value is not in the allowed list';
-			}
-		}
-
-		return array_merge($failures, $this->lexicalFailures(shape: $shape, term: $term));
+		return array_merge(
+			$this->kindFailures(shape: $shape, term: $term),
+			$this->datatypeFailures(shape: $shape, term: $term),
+			$this->inFailures(shape: $shape, term: $term),
+			$this->patternFailures(shape: $shape, term: $term),
+			$this->lengthFailures(shape: $shape, text: (string) ($term['value'] ?? ''))
+		);
 	}//end failures()
 
 	/**
-	 * What a value fails of `sh:pattern`, `sh:minLength` and `sh:maxLength`.
+	 * What a value fails of `sh:nodeKind`.
+	 *
+	 * @param string               $shape The shape.
+	 * @param array<string, mixed> $term  The value.
+	 *
+	 * @return array<int, string> The failure, or none.
+	 */
+	private function kindFailures(string $shape, array $term): array {
+		$kind = $this->shapes->value(shape: $shape, predicate: 'nodeKind');
+		if ($kind === null || in_array(($term['type'] ?? null), (self::NODE_KINDS[$kind] ?? ['uri', 'bnode', 'literal']), true) === true) {
+			return [];
+		}
+
+		return ['Value does not have node kind ' . $this->shapes->compact(iri: $kind)];
+	}//end kindFailures()
+
+	/**
+	 * What a value fails of `sh:datatype`.
+	 *
+	 * @param string               $shape The shape.
+	 * @param array<string, mixed> $term  The value.
+	 *
+	 * @return array<int, string> The failure, or none.
+	 */
+	private function datatypeFailures(string $shape, array $term): array {
+		$datatype = $this->shapes->value(shape: $shape, predicate: 'datatype');
+		if ($datatype === null || $this->datatypeOf(term: $term) === $datatype) {
+			return [];
+		}
+
+		return ['Value does not have datatype ' . $this->shapes->compact(iri: $datatype)];
+	}//end datatypeFailures()
+
+	/**
+	 * What a value fails of `sh:in`.
 	 *
 	 * @param string               $shape The shape.
 	 * @param array<string, mixed> $term  The value.
 	 *
 	 * @return array<int, string> The failures.
 	 */
-	private function lexicalFailures(string $shape, array $term): array {
+	private function inFailures(string $shape, array $term): array {
 		$failures = [];
-		$text     = (string) ($term['value'] ?? '');
-
-		$pattern = $this->shapes->value(shape: $shape, predicate: 'pattern');
-		if ($pattern !== null && ($term['type'] === 'bnode' || $this->matches(pattern: $pattern, text: $text) === false)) {
-			$failures[] = 'Value does not match the pattern ' . $pattern;
+		foreach ($this->shapes->objects(shape: $shape, predicate: 'in') as $list) {
+			if ($this->isIn(term: $term, list: $this->shapes->listOf(head: $list)) === false) {
+				$failures[] = 'Value is not in the allowed list';
+			}
 		}
 
+		return $failures;
+	}//end inFailures()
+
+	/**
+	 * What a value fails of `sh:pattern`; a blank node never matches.
+	 *
+	 * @param string               $shape The shape.
+	 * @param array<string, mixed> $term  The value.
+	 *
+	 * @return array<int, string> The failure, or none.
+	 */
+	private function patternFailures(string $shape, array $term): array {
+		$pattern = $this->shapes->value(shape: $shape, predicate: 'pattern');
+		if ($pattern === null) {
+			return [];
+		}
+
+		if ($term['type'] !== 'bnode' && $this->matches(pattern: $pattern, text: (string) $term['value']) === true) {
+			return [];
+		}
+
+		return ['Value does not match the pattern ' . $pattern];
+	}//end patternFailures()
+
+	/**
+	 * What a value's text fails of `sh:minLength` and `sh:maxLength`.
+	 *
+	 * @param string $shape The shape.
+	 * @param string $text  The value's text.
+	 *
+	 * @return array<int, string> The failures.
+	 */
+	private function lengthFailures(string $shape, string $text): array {
+		$failures  = [];
 		$minLength = $this->shapes->number(shape: $shape, predicate: 'minLength');
 		if ($minLength !== null && mb_strlen($text) < $minLength) {
 			$failures[] = 'Value is shorter than ' . $minLength . ' characters';
@@ -116,7 +171,7 @@ final class ShaclTermChecks {
 		}
 
 		return $failures;
-	}//end lexicalFailures()
+	}//end lengthFailures()
 
 	/**
 	 * Whether text matches a SHACL (XPath) pattern; a pattern PHP cannot read matches nothing.

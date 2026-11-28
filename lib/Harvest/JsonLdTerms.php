@@ -103,28 +103,53 @@ final class JsonLdTerms {
 		}
 
 		if (array_is_list($context) === true) {
-			$merged = [];
-			foreach ($context as $part) {
-				$merged = array_merge($merged, $this->contextOf(context: $part));
-			}
-
-			return $merged;
+			return array_merge([], ...array_map(fn(mixed $part): array => $this->contextOf(context: $part), $context));
 		}
 
-		$definitions = [];
-		foreach ($context as $name => $definition) {
-			if (is_string($definition) === true) {
-				$definitions[(string) $name] = [$definition, false];
-			} else if (is_array($definition) === true && is_string($definition['@id'] ?? null) === true) {
-				$definitions[(string) $name] = [$definition['@id'], ($definition['@type'] ?? null) === '@id'];
-			}
-		}
-
-		return $definitions;
+		$definitions = array_map(fn(mixed $definition): ?array => $this->definitionOf(definition: $definition), $context);
+		return array_filter($definitions, 'is_array');
 	}//end contextOf()
 
 	/**
-	 * Expand a key or type to an IRI.
+	 * One context entry: a prefix or term IRI, or a term definition with `@id`
+	 * (and `"@type": "@id"` when its string values are IRIs).
+	 *
+	 * @param mixed $definition The entry.
+	 *
+	 * @return array{0: string, 1: bool}|null The IRI and its coercion, or null for anything else.
+	 */
+	private function definitionOf(mixed $definition): ?array {
+		if (is_string($definition) === true) {
+			return [$definition, false];
+		}
+
+		if (is_array($definition) === false || is_string($definition['@id'] ?? null) === false) {
+			return null;
+		}
+
+		return [$definition['@id'], ($definition['@type'] ?? null) === '@id'];
+	}//end definitionOf()
+
+	/**
+	 * Expand a property key; a keyword (`@id`, `@type`, ...) is not a property.
+	 *
+	 * @param string $key The key.
+	 *
+	 * @return array{0: string, 1: bool}|null As expand(), or null for a keyword.
+	 *
+	 * @spec openspec/changes/harvest-observability/tasks.md#task-1.2
+	 */
+	public function expandKey(string $key): ?array {
+		if (str_starts_with($key, '@') === true) {
+			return null;
+		}
+
+		return $this->expand(name: $key);
+	}//end expandKey()
+
+	/**
+	 * Expand a key or type to an IRI: a context term, a full IRI, a prefixed
+	 * name, or a plain DCAT-AP term, in that order.
 	 *
 	 * @param string $name The key.
 	 *
@@ -133,26 +158,70 @@ final class JsonLdTerms {
 	 * @spec openspec/changes/harvest-observability/tasks.md#task-1.2
 	 */
 	public function expand(string $name): ?array {
-		if (isset($this->context[$name]) === true) {
-			[$iri, $isIri] = $this->context[$name];
-			return [($this->expandPrefixed(name: $iri) ?? $iri), $isIri];
-		}
-
-		if (preg_match('#^[a-z][a-z0-9+.-]*://#i', $name) === 1) {
-			return [$name, false];
-		}
-
-		$prefixed = $this->expandPrefixed(name: $name);
-		if ($prefixed !== null) {
-			return [$prefixed, $this->isIriTerm(iri: $prefixed)];
-		}
-
-		if (isset(self::TERMS[$name]) === true) {
-			return [(string) $this->expandPrefixed(name: self::TERMS[$name][0]), self::TERMS[$name][1]];
-		}
-
-		return null;
+		return ($this->fromContext(name: $name) ?? $this->fromIri(name: $name) ?? $this->fromPrefix(name: $name) ?? $this->fromTerms(name: $name));
 	}//end expand()
+
+	/**
+	 * A term the document's context defines.
+	 *
+	 * @param string $name The key.
+	 *
+	 * @return array{0: string, 1: bool}|null The expansion.
+	 */
+	private function fromContext(string $name): ?array {
+		if (isset($this->context[$name]) === false) {
+			return null;
+		}
+
+		[$iri, $isIri] = $this->context[$name];
+		return [($this->expandPrefixed(name: $iri) ?? $iri), $isIri];
+	}//end fromContext()
+
+	/**
+	 * A key that is a full IRI already.
+	 *
+	 * @param string $name The key.
+	 *
+	 * @return array{0: string, 1: bool}|null The expansion.
+	 */
+	private function fromIri(string $name): ?array {
+		if (preg_match('#^[a-z][a-z0-9+.-]*://#i', $name) !== 1) {
+			return null;
+		}
+
+		return [$name, false];
+	}//end fromIri()
+
+	/**
+	 * A prefixed name.
+	 *
+	 * @param string $name The key.
+	 *
+	 * @return array{0: string, 1: bool}|null The expansion.
+	 */
+	private function fromPrefix(string $name): ?array {
+		$prefixed = $this->expandPrefixed(name: $name);
+		if ($prefixed === null) {
+			return null;
+		}
+
+		return [$prefixed, $this->isIriTerm(iri: $prefixed)];
+	}//end fromPrefix()
+
+	/**
+	 * A plain DCAT-AP term.
+	 *
+	 * @param string $name The key.
+	 *
+	 * @return array{0: string, 1: bool}|null The expansion.
+	 */
+	private function fromTerms(string $name): ?array {
+		if (isset(self::TERMS[$name]) === false) {
+			return null;
+		}
+
+		return [(string) $this->expandPrefixed(name: self::TERMS[$name][0]), self::TERMS[$name][1]];
+	}//end fromTerms()
 
 	/**
 	 * Expand `prefix:local` from the document's prefixes or the DCAT ones.
@@ -167,17 +236,12 @@ final class JsonLdTerms {
 			return null;
 		}
 
-		$prefix = substr($name, 0, $colon);
-		$local  = substr($name, $colon + 1);
-		if (isset($this->context[$prefix]) === true) {
-			return $this->context[$prefix][0] . $local;
+		$namespace = ($this->context[substr($name, 0, $colon)][0] ?? RdfDatasetNodes::PREFIXES[substr($name, 0, $colon)] ?? null);
+		if ($namespace === null) {
+			return null;
 		}
 
-		if (isset(RdfDatasetNodes::PREFIXES[$prefix]) === true) {
-			return RdfDatasetNodes::PREFIXES[$prefix] . $local;
-		}
-
-		return null;
+		return $namespace . substr($name, $colon + 1);
 	}//end expandPrefixed()
 
 	/**

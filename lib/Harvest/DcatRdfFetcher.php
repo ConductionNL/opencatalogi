@@ -121,10 +121,12 @@ class DcatRdfFetcher extends PagedBatchFetcher {
 		$check   = (new DatasetShapeCheck())->forRead(read: $read);
 		$refused = false;
 		foreach ($found['datasets'] as $iri => $dataset) {
-			$violations = $check->violationsOf(index: $index, focus: (string) $iri);
-			if ($check->admit(read: $read, externalId: (string) $iri, item: $dataset, violations: $violations) === false) {
+			if ($check->refuses(externalId: (string) $iri, violations: $check->violationsOf(index: $index, focus: (string) $iri)) === true) {
 				$refused = true;
+				continue;
 			}
+
+			$read->collected->add(externalId: (string) $iri, item: $dataset);
 		}
 
 		for ($blank = 0; $blank < $found['withoutIri']; $blank++) {

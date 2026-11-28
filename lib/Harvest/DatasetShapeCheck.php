@@ -39,12 +39,21 @@ use Throwable;
 final class DatasetShapeCheck {
 
 	/**
+	 * The values of `validate` that switch the check off.
+	 *
+	 * @var array<int, mixed>
+	 */
+	private const OFF = [false, 'false', 0, '0'];
+
+	/**
 	 * Constructor.
 	 *
 	 * @param ShaclValidator|null $validator The validator; null checks nothing (validation off), until forRead() picks one.
+	 * @param HarvestRead|null    $read      The run refusals are recorded on.
 	 */
 	public function __construct(
 		private readonly ?ShaclValidator $validator = null,
+		private readonly ?HarvestRead $read = null,
 	) {
 	}//end __construct()
 
@@ -73,38 +82,50 @@ final class DatasetShapeCheck {
 	}//end configProperties()
 
 	/**
-	 * The check for a run.
+	 * The check for a run: off when the feed says `validate: false`, else the
+	 * bundled shapes and the feed's `shapeUrl`.
 	 *
 	 * @param HarvestRead $read The run.
 	 *
-	 * @return self The check.
+	 * @return self The check, bound to the run.
 	 *
 	 * @spec openspec/changes/harvest-observability/tasks.md#task-1.2
 	 */
 	public function forRead(HarvestRead $read): self {
 		$validate = (($read->source->getConfig() ?? [])['validate'] ?? true);
-		if ($validate === false || $validate === 'false' || $validate === 0 || $validate === '0') {
-			return new self(validator: null);
+		if (in_array($validate, self::OFF, true) === true) {
+			return new self(validator: null, read: $read);
 		}
 
-		$validator = new ShaclValidator();
-		$shapeUrl  = $read->config(key: 'shapeUrl');
+		return new self(validator: $this->withFeedShape(validator: new ShaclValidator(), read: $read), read: $read);
+	}//end forRead()
+
+	/**
+	 * The validator with the feed's `shapeUrl` added; a shape that cannot be
+	 * read is one error on the run, and the validator is returned as it was.
+	 *
+	 * @param ShaclValidator $validator The validator over the bundled shapes.
+	 * @param HarvestRead    $read      The run.
+	 *
+	 * @return ShaclValidator The validator.
+	 */
+	private function withFeedShape(ShaclValidator $validator, HarvestRead $read): ShaclValidator {
+		$shapeUrl = $read->config(key: 'shapeUrl');
 		if ($shapeUrl === '') {
-			return new self(validator: $validator);
+			return $validator;
 		}
 
 		try {
-			$turtle    = (string) $read->page(url: $shapeUrl, accept: 'text/turtle')->getBody();
-			$validator = $validator->withShapes(turtle: $turtle, name: $shapeUrl);
+			$turtle = (string) $read->page(url: $shapeUrl, accept: 'text/turtle')->getBody();
+			return $validator->withShapes(turtle: $turtle, name: $shapeUrl);
 		} catch (Throwable $e) {
 			$read->collected->skip(
 				externalId: null,
 				message: 'The shape at ' . $shapeUrl . ' could not be read, so only DCAT-AP-NL was checked: ' . $e->getMessage()
 			);
+			return $validator;
 		}
-
-		return new self(validator: $validator);
-	}//end forRead()
+	}//end withFeedShape()
 
 	/**
 	 * What a dataset fails of the shapes; nothing when validation is off.
@@ -125,27 +146,20 @@ final class DatasetShapeCheck {
 	}//end violationsOf()
 
 	/**
-	 * Add a dataset to the run when it met the shapes, else record each violation.
+	 * Record each violation of a dataset as an error on the run by its IRI.
 	 *
-	 * @param HarvestRead          $read       The run.
-	 * @param string               $externalId The dataset's IRI.
-	 * @param array<string, mixed> $item       What the run hands OpenRegister.
-	 * @param array<int, string>   $violations What the dataset fails, from violationsOf().
+	 * @param string             $externalId The dataset's IRI.
+	 * @param array<int, string> $violations What it fails, from violationsOf().
 	 *
-	 * @return bool True when it was added, false when it was refused.
+	 * @return bool True when it is refused (it has violations), false when it may be harvested.
 	 *
 	 * @spec openspec/changes/harvest-observability/tasks.md#task-1.2
 	 */
-	public function admit(HarvestRead $read, string $externalId, array $item, array $violations): bool {
-		if ($violations === []) {
-			$read->collected->add(externalId: $externalId, item: $item);
-			return true;
-		}
-
+	public function refuses(string $externalId, array $violations): bool {
 		foreach ($violations as $violation) {
-			$read->collected->skip(externalId: $externalId, message: $violation);
+			$this->read?->collected->skip(externalId: $externalId, message: $violation);
 		}
 
-		return false;
-	}//end admit()
+		return $violations !== [];
+	}//end refuses()
 }//end class
