@@ -49,6 +49,7 @@ import FederatedPublicationView from './views/federation/FederatedPublicationVie
 import FlowDetailSidebar from './views/flows/FlowDetailSidebar.vue'
 import CatalogPublicationsIndex from './views/publications/CatalogPublicationsIndex.vue'
 import FederationSearch from './views/search/FederationSearch.vue'
+import HarvestFeedDetailView from './views/settings/HarvestFeedDetail.vue'
 import WooBatchDetailView from './views/woo/WooBatchDetail.vue'
 import WooRedactionView from './views/woo/WooRedaction.vue'
 import { createCaseTypeActionHandlers } from './services/caseTypeActions.js'
@@ -104,6 +105,7 @@ export default {
 	CatalogPublicationsIndex,
 	WooBatchDetailView,
 	WooRedactionView,
+	HarvestFeedDetailView,
 	CnFederationStatus,
 	FederationDirectory,
 	FederationSearch,
