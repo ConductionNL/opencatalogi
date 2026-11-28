@@ -97,6 +97,13 @@ class HarvestFeedService implements HarvestFeedServiceInterface {
 	private readonly HarvestFeedFlow $flows;
 
 	/**
+	 * What the feed does with a collision: its policy and overrides.
+	 *
+	 * @var HarvestFeedConflicts
+	 */
+	private readonly HarvestFeedConflicts $conflicts;
+
+	/**
 	 * Constructor.
 	 *
 	 * @param OpenRegisterLookup    $openRegister OpenRegister's services.
@@ -110,7 +117,8 @@ class HarvestFeedService implements HarvestFeedServiceInterface {
 		private readonly IUserSession $session,
 		private readonly IGroupManager $groups,
 	) {
-		$this->flows = new HarvestFeedFlow(openRegister: $openRegister);
+		$this->flows     = new HarvestFeedFlow(openRegister: $openRegister);
+		$this->conflicts = new HarvestFeedConflicts();
 	}//end __construct()
 
 	/**
@@ -121,6 +129,7 @@ class HarvestFeedService implements HarvestFeedServiceInterface {
 	 * @throws HarvestFeedRefused When the caller is not an administrator.
 	 *
 	 * @spec openspec/changes/harvest-feed-intake/tasks.md#task-2.1
+	 * @spec openspec/changes/harvest-conflict-policies/tasks.md#task-1.2
 	 */
 	public function list(): array {
 		$this->assertAdmin();
@@ -130,7 +139,7 @@ class HarvestFeedService implements HarvestFeedServiceInterface {
 		$feeds = [];
 		foreach ($sources as $source) {
 			if ($source->getApplication() === self::APPLICATION) {
-				$feeds[] = $source->jsonSerialize();
+				$feeds[] = $this->conflicts->describe(feed: $source->jsonSerialize());
 			}
 		}
 
@@ -148,6 +157,7 @@ class HarvestFeedService implements HarvestFeedServiceInterface {
 	 *
 	 * @spec openspec/changes/harvest-feed-intake/tasks.md#task-2.1
 	 * @spec openspec/changes/harvest-protocol-plugins/tasks.md#task-2.1
+	 * @spec openspec/changes/harvest-conflict-policies/tasks.md#task-1.1
 	 */
 	public function create(array $data): array {
 		$this->assertAdmin();
@@ -155,7 +165,8 @@ class HarvestFeedService implements HarvestFeedServiceInterface {
 		$fields = array_merge(
 			$this->editableFields(data: $data),
 			$this->target(config: ($data['config'] ?? null), schema: ($data['targetSchema'] ?? null)),
-			['conflictStrategy' => 'manual', 'syncEnabled' => (bool) ($data['syncEnabled'] ?? true)],
+			['syncEnabled' => (bool) ($data['syncEnabled'] ?? true)],
+			$this->conflicts->fields(data: $data, storedRules: null, alwaysStrategy: true),
 			['type' => $this->typeOf(type: ($data['type'] ?? self::TYPE))],
 			$this->fixedFields()
 		);
@@ -176,6 +187,7 @@ class HarvestFeedService implements HarvestFeedServiceInterface {
 	 *
 	 * @spec openspec/changes/harvest-feed-intake/tasks.md#task-2.1
 	 * @spec openspec/changes/harvest-protocol-plugins/tasks.md#task-2.1
+	 * @spec openspec/changes/harvest-conflict-policies/tasks.md#task-1.1
 	 */
 	public function update(int $id, array $data): array {
 		$this->assertAdmin();
@@ -195,6 +207,13 @@ class HarvestFeedService implements HarvestFeedServiceInterface {
 		if (array_key_exists('type', $data) === true) {
 			$fields['type'] = $this->typeOf(type: $data['type']);
 		}
+
+		$storedRules = null;
+		if (method_exists($current, 'getConflictRules') === true) {
+			$storedRules = $current->getConflictRules();
+		}
+
+		$fields = array_merge($fields, $this->conflicts->fields(data: $data, storedRules: $storedRules, alwaysStrategy: false));
 
 		$fields = array_merge($fields, $this->fixedFields());
 
@@ -349,7 +368,7 @@ class HarvestFeedService implements HarvestFeedServiceInterface {
 
 		$this->flows->keepRuns(source: $stored);
 
-		return $stored->jsonSerialize();
+		return $this->conflicts->describe(feed: $stored->jsonSerialize());
 	}//end write()
 
 	/**

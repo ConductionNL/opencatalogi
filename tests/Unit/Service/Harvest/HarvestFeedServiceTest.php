@@ -806,7 +806,8 @@ class HarvestFeedServiceTest extends TestCase {
 
 		$feeds = $this->service()->list();
 
-		$this->assertSame(expected: [['application' => 'opencatalogi']], actual: $feeds);
+		$this->assertSame(expected: ['opencatalogi'], actual: array_column($feeds, 'application'));
+		$this->assertSame(expected: 'manual-review', actual: $feeds[0]['conflictPolicy']);
 		$this->assertSame(expected: ['application' => 'opencatalogi'], actual: $this->mapper->filters);
 
 	}//end testTheListHoldsOnlyThisAppsSources()
@@ -1078,4 +1079,75 @@ class HarvestFeedServiceTest extends TestCase {
 		$this->assertSame(expected: [], actual: $this->sources->writes);
 
 	}//end testAnotherTypeIsRefused()
+
+	/**
+	 * A new feed stores its policy's strategy and its overrides' table; without either it asks a person.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/harvest-conflict-policies/tasks.md#task-1.1
+	 */
+	public function testTheFeedsPolicyAndOverridesAreStored(): void {
+		$plain = $this->service()->create(data: self::feed());
+		$this->assertSame(expected: 'manual', actual: $plain['conflictStrategy']);
+		$this->assertArrayNotHasKey(key: 'conflictRules', array: $plain);
+
+		$chosen = $this->service()->create(
+			data: self::feed(extra: ['conflictPolicy' => 'overlay', 'conflictOverrides' => ['local-edited' => 'reject-on-conflict', 'pre-existing-claim' => 'default']])
+		);
+		$this->assertSame(expected: 'source-wins', actual: $chosen['conflictStrategy']);
+		$this->assertSame(expected: 'FIRST', actual: $chosen['conflictRules']['hitPolicy']);
+		$this->assertSame(expected: [['id' => 'local-edited', 'inputEntries' => ['"local-edited"'], 'outputEntries' => ['reject']]], actual: $chosen['conflictRules']['rules']);
+		$this->assertSame(expected: 'overlay', actual: $chosen['conflictPolicy']);
+		$this->assertSame(expected: 'reject-on-conflict', actual: $chosen['conflictOverrides']['local-edited']);
+
+	}//end testTheFeedsPolicyAndOverridesAreStored()
+
+	/**
+	 * A change writes the strategy only when it names a policy, and the table only when it sends overrides.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/harvest-conflict-policies/tasks.md#task-1.2
+	 */
+	public function testAChangeWritesOnlyThePolicyPartsItNames(): void {
+		$this->mapper->stored[4] = self::storedSource(application: 'opencatalogi');
+
+		$switchOff = $this->service()->update(id: 4, data: ['syncEnabled' => false]);
+		$this->assertArrayNotHasKey(key: 'conflictStrategy', array: $switchOff);
+		$this->assertArrayNotHasKey(key: 'conflictRules', array: $switchOff);
+
+		$policy = $this->service()->update(id: 4, data: ['conflictPolicy' => 'shadow-local']);
+		$this->assertSame(expected: 'local-wins', actual: $policy['conflictStrategy']);
+		$this->assertArrayNotHasKey(key: 'conflictRules', array: $policy);
+
+		$cleared = $this->service()->update(id: 4, data: ['conflictOverrides' => ['local-edited' => 'default']]);
+		$this->assertArrayHasKey(key: 'conflictRules', array: $cleared);
+		$this->assertNull(actual: $cleared['conflictRules']);
+
+	}//end testAChangeWritesOnlyThePolicyPartsItNames()
+
+	/**
+	 * A policy or override the form does not offer is refused on its field, and nothing is saved.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/harvest-conflict-policies/tasks.md#task-1.1
+	 */
+	public function testAnUnknownPolicyOrOverrideIsRefusedOnItsField(): void {
+		$cases = [
+			'conflictPolicy' => ['conflictPolicy' => 'newest-wins'],
+			'conflictOverrides' => ['conflictOverrides' => ['local-deleted' => 'overlay']],
+		];
+		foreach ($cases as $field => $extra) {
+			$refusal = $this->refusalOf(call: fn () => $this->service()->create(data: self::feed(extra: $extra)));
+			$this->assertSame(expected: 422, actual: $refusal->status);
+			$this->assertSame(expected: $field, actual: $refusal->field);
+		}
+
+		$badChoice = $this->refusalOf(call: fn () => $this->service()->create(data: self::feed(extra: ['conflictOverrides' => ['local-edited' => 'merge']])));
+		$this->assertSame(expected: 'conflictOverrides', actual: $badChoice->field);
+		$this->assertSame(expected: [], actual: $this->sources->writes);
+
+	}//end testAnUnknownPolicyOrOverrideIsRefusedOnItsField()
 }//end class
