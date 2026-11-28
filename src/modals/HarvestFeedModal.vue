@@ -149,6 +149,15 @@
 				}}
 			</p>
 
+			<HarvestConflictPolicy
+				:policy="form.conflictPolicy"
+				:overrides="form.conflictOverrides"
+				:foreign="form.conflictRulesForeign"
+				:policyError="fieldErrors.conflictPolicy || ''"
+				:overridesError="fieldErrors.conflictOverrides || ''"
+				@update:policy="form.conflictPolicy = $event"
+				@update:overrides="form.conflictOverrides = $event" />
+
 			<div class="harvest-feed-modal__actions">
 				<NcButton
 					variant="tertiary"
@@ -173,6 +182,7 @@ import { getCurrentUser } from '@nextcloud/auth'
 import axios from '@nextcloud/axios'
 import { generateOcsUrl, generateUrl } from '@nextcloud/router'
 import { NcButton, NcModal, NcNoteCard, NcSelect, NcTextField } from '@nextcloud/vue'
+import HarvestConflictPolicy from '../components/harvest/HarvestConflictPolicy.vue'
 import {
 	DEFAULT_TYPE,
 	feedForm,
@@ -186,13 +196,16 @@ const FEEDS = '/apps/opencatalogi/api/harvest/feeds'
 /**
  * The harvest feed form: type, name, source URL or integriq slug, catalogue,
  * schema, mapping, schedule and the account the run writes as. A refusal of
- * the service or of OpenRegister is shown on the field it names.
+ * the service or of OpenRegister is shown on the field it names. The conflict
+ * policy and its per-reason overrides are HarvestConflictPolicy.
  *
  * @spec openspec/changes/harvest-feed-intake/tasks.md#task-4.2
+ * @spec openspec/changes/harvest-conflict-policies/tasks.md#task-1.1
+ * @spec openspec/changes/harvest-conflict-policies/tasks.md#task-1.2
  */
 export default {
 	name: 'HarvestFeedModal',
-	components: { NcButton, NcModal, NcNoteCard, NcSelect, NcTextField },
+	components: { HarvestConflictPolicy, NcButton, NcModal, NcNoteCard, NcSelect, NcTextField },
 
 	props: {
 		/** The feed to edit; null for a new one. */

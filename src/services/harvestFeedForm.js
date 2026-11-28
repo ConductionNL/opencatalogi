@@ -9,6 +9,41 @@
 /** The type a new feed runs when the form names none. */
 export const DEFAULT_TYPE = 'opencatalogi.dcat-jsonld'
 
+/** The conflict policies the form offers, as `ConflictPolicy::STRATEGIES` names them. */
+export const CONFLICT_CHOICES = ['manual-review', 'overlay', 'shadow-local', 'reject-on-conflict']
+
+/** The policy of a feed that names none: "Ask a person". */
+export const DEFAULT_CONFLICT_CHOICE = 'manual-review'
+
+/** The collision reasons a feed can set its own policy for, as `ConflictPolicy::OVERRIDABLE_REASONS` names them. */
+export const CONFLICT_REASONS = ['local-edited', 'pre-existing-claim']
+
+/** An override that follows the default policy. */
+export const SAME_AS_DEFAULT = 'default'
+
+/**
+ * A stored feed's per-reason overrides, every reason present.
+ *
+ * @param {object|null} feed The feed, with `conflictOverrides` as the service describes it.
+ * @return {object} Reason => choice id, or SAME_AS_DEFAULT.
+ * @spec openspec/changes/harvest-conflict-policies/tasks.md#task-1.2
+ */
+export function conflictOverridesOf(feed) {
+	const stored = feed?.conflictOverrides && typeof feed.conflictOverrides === 'object' ? feed.conflictOverrides : {}
+	return Object.fromEntries(CONFLICT_REASONS.map((reason) => [reason, CONFLICT_CHOICES.includes(stored[reason]) ? stored[reason] : SAME_AS_DEFAULT]))
+}
+
+/**
+ * A stored feed's policy, "Ask a person" when it names none the form offers.
+ *
+ * @param {object|null} feed The feed.
+ * @return {string} The choice id.
+ * @spec openspec/changes/harvest-conflict-policies/tasks.md#task-1.1
+ */
+export function conflictPolicyOf(feed) {
+	return CONFLICT_CHOICES.includes(feed?.conflictPolicy) ? feed.conflictPolicy : DEFAULT_CONFLICT_CHOICE
+}
+
 /**
  * The stored feed's config, or an empty one.
  *
@@ -46,6 +81,7 @@ function trimmed(value) {
  * @param {string} currentUser The uid of the administrator filling in the form.
  * @return {object} The form.
  * @spec openspec/changes/harvest-feed-intake/tasks.md#task-4.2
+ * @spec openspec/changes/harvest-conflict-policies/tasks.md#task-1.1
  */
 export function feedForm(feed, currentUser) {
 	const config = configOf(feed)
@@ -59,6 +95,9 @@ export function feedForm(feed, currentUser) {
 		mappingId: idOrNull(feed?.mappingId),
 		schedule: feed?.schedule ?? '',
 		runAs: feed?.runAs || currentUser || null,
+		conflictPolicy: conflictPolicyOf(feed),
+		conflictOverrides: conflictOverridesOf(feed),
+		conflictRulesForeign: feed?.conflictRulesForeign === true,
 	}
 }
 
@@ -92,6 +131,7 @@ function payloadConfig(form, feed) {
  * @param {object|null} feed The stored feed when editing, so its other config keys survive.
  * @return {object} The body for `POST` or `PUT /api/harvest/feeds`.
  * @spec openspec/changes/harvest-feed-intake/tasks.md#task-4.2
+ * @spec openspec/changes/harvest-conflict-policies/tasks.md#task-1.1
  */
 export function feedPayload(form, feed = null) {
 	return {
@@ -102,8 +142,29 @@ export function feedPayload(form, feed = null) {
 		mappingId: form.mappingId ?? null,
 		schedule: trimmed(form.schedule),
 		runAs: form.runAs ?? null,
+		...conflictPayload(form),
 	}
 }
+
+/**
+ * The conflict fields a save sends: the policy, and the overrides unless the
+ * stored table was set in OpenRegister, which the form leaves untouched.
+ *
+ * @param {object} form The form.
+ * @return {object} `conflictPolicy`, and `conflictOverrides` when the form owns the table.
+ * @spec openspec/changes/harvest-conflict-policies/tasks.md#task-1.1
+ * @spec openspec/changes/harvest-conflict-policies/tasks.md#task-1.2
+ */
+export function conflictPayload(form) {
+	const fields = { conflictPolicy: form.conflictPolicy || DEFAULT_CONFLICT_CHOICE }
+	if (form.conflictRulesForeign !== true) {
+		fields.conflictOverrides = { ...conflictOverridesOf({ conflictOverrides: form.conflictOverrides }) }
+	}
+	return fields
+}
+
+/** Source fields a refusal can name that the form shows under another field. */
+const ALIASES = { config: 'sourceUrl', conflictRules: 'conflictOverrides', conflictStrategy: 'conflictPolicy' }
 
 /**
  * The form field a refusal names, so the modal shows it there. OpenRegister
@@ -113,6 +174,7 @@ export function feedPayload(form, feed = null) {
  * @param {string|null|undefined} field The field the refusal names.
  * @return {string|null} The form field, or null when the refusal names none the form has.
  * @spec openspec/changes/harvest-feed-intake/tasks.md#task-4.2
+ * @spec openspec/changes/harvest-conflict-policies/tasks.md#task-1.2
  */
 export function refusedField(field) {
 	if (!field) {
@@ -120,6 +182,8 @@ export function refusedField(field) {
 	}
 	const bare = String(field).replace(/^config[./]/, '')
 	const known = [
+		'conflictPolicy',
+		'conflictOverrides',
 		'type',
 		'title',
 		'sourceUrl',
@@ -133,10 +197,7 @@ export function refusedField(field) {
 	if (known.includes(bare)) {
 		return bare
 	}
-	if (bare === 'config') {
-		return 'sourceUrl'
-	}
-	return null
+	return ALIASES[bare] ?? null
 }
 
 /**

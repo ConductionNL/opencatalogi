@@ -2507,7 +2507,22 @@
         "stopped": "stopped",
         "waiting to start": "waiting to start",
         "{name} (you)": "{name} (you)",
-        "a harvest feed": "a harvest feed"
+        "a harvest feed": "a harvest feed",
+        "A publication here already claims this dataset": "A publication here already claims this dataset",
+        "Ask a person": "Ask a person",
+        "Different per situation": "Different per situation",
+        "Drop the harvested version": "Drop the harvested version",
+        "Keep ours, store theirs aside": "Keep ours, store theirs aside",
+        "Our publication stays as it is; the harvested version is kept beside it.": "Our publication stays as it is; the harvested version is kept beside it.",
+        "Same as the default": "Same as the default",
+        "Set in OpenRegister. The rules there are more detailed than this form, so it leaves them as they are.": "Set in OpenRegister. The rules there are more detailed than this form, so it leaves them as they are.",
+        "Someone edited the publication here": "Someone edited the publication here",
+        "The harvested version is not written; ours stays.": "The harvested version is not written; ours stays.",
+        "The harvested version replaces ours.": "The harvested version replaces ours.",
+        "The harvested version waits on the review page until someone decides.": "The harvested version waits on the review page until someone decides.",
+        "This changes the public text of a publication that is already published.": "This changes the public text of a publication that is already published.",
+        "Use the harvested version": "Use the harvested version",
+        "When a harvested dataset collides with a publication here": "When a harvested dataset collides with a publication here"
     },
     "plurals": {}
 }
