@@ -33,6 +33,7 @@ namespace OCA\OpenCatalogi\Service\Catalogue;
 
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
+use RuntimeException;
 
 /**
  * The gateway-backed reader for an external case type catalogue.
@@ -193,7 +194,7 @@ class GatewayCaseTypeSourceReader implements CaseTypeSourceReader {
 	 *
 	 * @return object The source object integriq's call service takes.
 	 *
-	 * @throws \RuntimeException When no store is installed or it has no such source.
+	 * @throws RuntimeException When no store is installed or it has no such source.
 	 *
 	 * @spec openspec/changes/harvest-feed-intake/tasks.md#task-1.3
 	 */
@@ -209,7 +210,7 @@ class GatewayCaseTypeSourceReader implements CaseTypeSourceReader {
 		}
 
 		if ($store === null) {
-			throw new \RuntimeException('the gateway has no source store to find "' . $sourceId . '" in');
+			throw new RuntimeException('the gateway has no source store to find "' . $sourceId . '" in');
 		}
 
 		$source = $store->findSourceBySlug(slug: $sourceId);
@@ -218,7 +219,7 @@ class GatewayCaseTypeSourceReader implements CaseTypeSourceReader {
 		}
 
 		if (is_object($source) === false) {
-			throw new \RuntimeException('the gateway has no source "' . $sourceId . '"');
+			throw new RuntimeException('the gateway has no source "' . $sourceId . '"');
 		}
 
 		return $source;
