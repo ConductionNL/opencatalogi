@@ -31,6 +31,7 @@ declare(strict_types=1);
 
 namespace OCA\OpenCatalogi\Service\Catalogue;
 
+use OCA\OpenCatalogi\Harvest\IntegriqSourceReader;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 
@@ -42,18 +43,11 @@ use Psr\Log\LoggerInterface;
 class GatewayCaseTypeSourceReader implements CaseTypeSourceReader {
 
 	/**
-	 * The integriq services this reader will accept as its gateway, in order.
+	 * Reads the registered external catalogue through integriq.
 	 *
-	 * The app id moves per app, so both the old and the new class name are
-	 * tried. Pointing at one name nothing answers to would make the whole
-	 * import a silent no-op.
-	 *
-	 * @var array<int, string>
+	 * @var IntegriqSourceReader
 	 */
-	private const GATEWAY_SERVICES = [
-		'OCA\Integriq\Service\CallService',
-		'OCA\OpenConnector\Service\CallService',
-	];
+	private readonly IntegriqSourceReader $integriq;
 
 	/**
 	 * Constructor.
@@ -62,35 +56,12 @@ class GatewayCaseTypeSourceReader implements CaseTypeSourceReader {
 	 * @param LoggerInterface $logger Logger.
 	 */
 	public function __construct(
-		private readonly ContainerInterface $container,
+		ContainerInterface $container,
 		private readonly LoggerInterface $logger,
 	) {
+		$this->integriq = new IntegriqSourceReader(container: $container);
 
 	}//end __construct()
-
-	/**
-	 * Resolve integriq's call service, or say the source is unreachable.
-	 *
-	 * @return object The gateway call service.
-	 *
-	 * @throws ExternalCatalogueUnreachableException When no gateway is installed.
-	 */
-	private function gateway(): object {
-		foreach (self::GATEWAY_SERVICES as $service) {
-			try {
-				return $this->container->get($service);
-			} catch (\Throwable $e) {
-				continue;
-			}
-		}
-
-		$this->logger->warning('[GatewayCaseTypeSourceReader] No gateway is installed, so no external catalogue can be asked.');
-
-		throw new ExternalCatalogueUnreachableException(
-			message: 'The external case type catalogue cannot be asked: the gateway is not installed.'
-		);
-
-	}//end gateway()
 
 	/**
 	 * Read one definition from the source.
@@ -153,12 +124,20 @@ class GatewayCaseTypeSourceReader implements CaseTypeSourceReader {
 	 * @return array<string, mixed> The decoded answer.
 	 *
 	 * @throws ExternalCatalogueUnreachableException When the call fails.
+	 *
+	 * @spec openspec/changes/harvest-feed-intake/tasks.md#task-1.3
 	 */
 	private function call(string $sourceId, string $endpoint): array {
-		$gateway = $this->gateway();
+		if ($this->integriq->isAvailable() === false) {
+			$this->logger->warning('[GatewayCaseTypeSourceReader] No gateway is installed, so no external catalogue can be asked.');
+
+			throw new ExternalCatalogueUnreachableException(
+				message: 'The external case type catalogue cannot be asked: the gateway is not installed.'
+			);
+		}
 
 		try {
-			$response = $gateway->call(source: $sourceId, endpoint: $endpoint, method: 'GET');
+			$response = $this->integriq->read(slug: $sourceId, endpoint: $endpoint);
 		} catch (\Throwable $e) {
 			$this->logger->warning('[GatewayCaseTypeSourceReader] The gateway call failed: ' . $e->getMessage());
 			throw new ExternalCatalogueUnreachableException(
@@ -166,10 +145,6 @@ class GatewayCaseTypeSourceReader implements CaseTypeSourceReader {
 				code: 0,
 				previous: $e
 			);
-		}
-
-		if (is_object($response) === true && method_exists($response, 'getResponse') === true) {
-			$response = $response->getResponse();
 		}
 
 		return $this->decode(response: $response);

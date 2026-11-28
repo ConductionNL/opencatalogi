@@ -1,13 +1,15 @@
 <?php
 
 /**
- * Reads a source registered in integriq, by its slug.
+ * Reads a source registered in integriq, by its uuid or its slug.
  *
  * The address, credentials and outbound containment of a source are
- * integriq's; this side only names it. The slug is resolved to integriq's source
- * object through its ConnectionStore, called through its CallService with a
- * GET on the source's base, and the answer is read from the call log
- * integriq returns: its status code and its response body.
+ * integriq's; this side only names it. The name is resolved to integriq's
+ * source object through its ConnectionStore (a uuid by findSource(), anything
+ * else by findSourceBySlug()), called through its CallService with a GET on
+ * an endpoint of the source, and the answer is read from the call log
+ * integriq returns: its status code and its response body. An older gateway
+ * that answers with getResponse() is read through that.
  *
  * @category Harvest
  * @package  OCA\OpenCatalogi\Harvest
@@ -77,9 +79,27 @@ final class IntegriqSourceReader {
 	}//end __construct()
 
 	/**
-	 * The body the source answers a GET on its base with.
+	 * Whether integriq (or the older gateway) is installed to call a source through.
 	 *
-	 * @param string $slug The integriq source.
+	 * @return bool
+	 *
+	 * @spec openspec/changes/harvest-feed-intake/tasks.md#task-1.3
+	 */
+	public function isAvailable(): bool {
+		try {
+			$this->service(candidates: self::CALL_SERVICES);
+		} catch (RuntimeException) {
+			return false;
+		}
+
+		return true;
+	}//end isAvailable()
+
+	/**
+	 * The body the source answers a GET on one of its endpoints with.
+	 *
+	 * @param string $slug     The integriq source: its slug, or its uuid.
+	 * @param string $endpoint The path on the source; empty for its base.
 	 *
 	 * @return string|array<mixed> The body, or the answer integriq already decoded.
 	 *
@@ -87,13 +107,19 @@ final class IntegriqSourceReader {
 	 *
 	 * @spec openspec/changes/harvest-feed-intake/tasks.md#task-1.3
 	 */
-	public function read(string $slug): string|array {
-		$source = $this->service(candidates: self::SOURCE_STORES)->findSourceBySlug(slug: $slug);
+	public function read(string $slug, string $endpoint = ''): string|array {
+		$store = $this->service(candidates: self::SOURCE_STORES);
+		if (preg_match('/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i', $slug) === 1) {
+			$source = $store->findSource(uuid: $slug);
+		} else {
+			$source = $store->findSourceBySlug(slug: $slug);
+		}
+
 		if ($source === null) {
 			throw new RuntimeException('integriq has no source "' . $slug . '".');
 		}
 
-		$log = $this->service(candidates: self::CALL_SERVICES)->call(source: $source, endpoint: '', method: 'GET');
+		$log = $this->service(candidates: self::CALL_SERVICES)->call(source: $source, endpoint: $endpoint, method: 'GET');
 
 		return $this->bodyOf(log: $log, slug: $slug);
 	}//end read()
@@ -109,6 +135,10 @@ final class IntegriqSourceReader {
 	 * @throws RuntimeException When the source answered an error, or the log holds no body.
 	 */
 	private function bodyOf(mixed $log, string $slug): string|array {
+		if (is_object($log) === true && method_exists($log, 'getObject') === false && method_exists($log, 'getResponse') === true) {
+			return $this->olderAnswer(answer: $log->getResponse(), slug: $slug);
+		}
+
 		$record = [];
 		if (is_object($log) === true && method_exists($log, 'getObject') === true) {
 			$record = $log->getObject();
@@ -124,8 +154,30 @@ final class IntegriqSourceReader {
 			return $body;
 		}
 
-		throw new RuntimeException('integriq answered something the DCAT catalogue fetcher cannot read for source ' . $slug . '.');
+		throw new RuntimeException('integriq answered something this app cannot read for source ' . $slug . '.');
 	}//end bodyOf()
+
+	/**
+	 * The body of an older gateway's answer: its `body`, or the answer itself.
+	 *
+	 * @param mixed  $answer What getResponse() gave.
+	 * @param string $slug   The source, for the refusal.
+	 *
+	 * @return string|array<mixed> The body.
+	 *
+	 * @throws RuntimeException When it is neither text nor an array.
+	 */
+	private function olderAnswer(mixed $answer, string $slug): string|array {
+		if (is_array($answer) === true && is_string($answer['body'] ?? null) === true) {
+			return $answer['body'];
+		}
+
+		if (is_string($answer) === true || is_array($answer) === true) {
+			return $answer;
+		}
+
+		throw new RuntimeException('integriq answered something this app cannot read for source ' . $slug . '.');
+	}//end olderAnswer()
 
 	/**
 	 * The first of the candidate services the container has.

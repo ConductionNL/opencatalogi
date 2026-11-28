@@ -125,18 +125,20 @@ class IntegriqSourceReaderTest extends TestCase {
 	}//end testTheIntegriqCallContract()
 
 	/**
-	 * integriq's ConnectionStore::findSourceBySlug() takes the slug by name and answers the source object or null.
+	 * integriq's ConnectionStore finds a source by slug and by uuid, each by name, answering the source object or null.
 	 *
 	 * @return void
 	 */
 	public function testTheIntegriqSourceLookupContract(): void {
 		$this->requireIntegriq(class: 'OCA\\Integriq\\Service\\ConnectionStore');
 
-		$find = new ReflectionMethod('OCA\\Integriq\\Service\\ConnectionStore', 'findSourceBySlug');
+		foreach (['findSourceBySlug' => 'slug', 'findSource' => 'uuid'] as $method => $parameter) {
+			$find = new ReflectionMethod('OCA\\Integriq\\Service\\ConnectionStore', $method);
 
-		$this->assertSame(expected: ['slug'], actual: array_map(static fn ($param): string => $param->getName(), $find->getParameters()));
-		$this->assertSame(expected: 'string', actual: self::typeName(type: $find->getParameters()[0]->getType()));
-		$this->assertSame(expected: '?OCA\\OpenRegister\\Db\\ObjectEntity', actual: self::typeName(type: $find->getReturnType()));
+			$this->assertSame(expected: [$parameter], actual: array_map(static fn ($param): string => $param->getName(), $find->getParameters()), message: $method);
+			$this->assertSame(expected: 'string', actual: self::typeName(type: $find->getParameters()[0]->getType()), message: $method);
+			$this->assertSame(expected: '?OCA\\OpenRegister\\Db\\ObjectEntity', actual: self::typeName(type: $find->getReturnType()), message: $method);
+		}
 
 	}//end testTheIntegriqSourceLookupContract()
 
