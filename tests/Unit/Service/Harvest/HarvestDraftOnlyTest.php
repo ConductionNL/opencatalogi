@@ -56,13 +56,22 @@ class HarvestDraftOnlyTest extends TestCase {
 	 * @var array<string, array{0: string, 1: array<string, mixed>}>
 	 */
 	private const ITEMS = [
-		'opencatalogi.dcat-jsonld' => ['https://data.example.nl/dataset/a', ['@id' => 'https://data.example.nl/dataset/a', 'dct:title' => 'A', 'dct:issued' => '2026-01-01']],
-		'opencatalogi.dcat-rdf' => ['https://data.example.nl/dataset/b', ['@id' => 'https://data.example.nl/dataset/b', '@type' => 'dcat:Dataset', 'dct:title' => 'B']],
+		'opencatalogi.dcat-jsonld' => [
+			'https://data.example.nl/dataset/a',
+			['@id' => 'https://data.example.nl/dataset/a', 'dct:title' => 'A', 'dct:issued' => '2026-01-01'],
+		],
+		'opencatalogi.dcat-rdf' => [
+			'https://data.example.nl/dataset/b',
+			['@id' => 'https://data.example.nl/dataset/b', '@type' => 'dcat:Dataset', 'dct:title' => 'B'],
+		],
 		'opencatalogi.ckan-api' => ['p1', ['id' => 'p1', 'title' => 'C', 'metadata_created' => '2026-02-01', 'state' => 'active']],
 		'opencatalogi.oai-pmh' => ['oai:repo:1', ['identifier' => 'oai:repo:1', 'datestamp' => '2026-03-01', 'metadata' => ['title' => ['D']]]],
 		'opencatalogi.website-sitemap' => ['https://www.example.nl/a', ['@type' => 'GovernmentService', 'name' => 'E', 'datePublished' => '2026-04-01']],
 		'opencatalogi.schema-org-dataset' => ['https://www.example.nl/b', ['@type' => 'Dataset', 'name' => 'F', 'datePublished' => '2026-05-01']],
-		'opencatalogi.wordpress-rest' => ['https://site.example.nl/g/', ['link' => 'https://site.example.nl/g/', 'title' => ['rendered' => 'G'], 'date_gmt' => '2026-06-01T10:00:00', 'status' => 'publish']],
+		'opencatalogi.wordpress-rest' => [
+			'https://site.example.nl/g/',
+			['link' => 'https://site.example.nl/g/', 'title' => ['rendered' => 'G'], 'date_gmt' => '2026-06-01T10:00:00', 'status' => 'publish'],
+		],
 	];
 
 	/**
