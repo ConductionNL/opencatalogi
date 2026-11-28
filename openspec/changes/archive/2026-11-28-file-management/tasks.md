@@ -3,7 +3,7 @@
 ## Task 1: Deduplication check
 
 - **Spec ref**: design.md (Reuse Analysis)
-- **Status**: todo
+- **Status**: done
 - **Acceptance criteria**:
   - [x] 1.1 Search `openregister/lib/Service/` for `FileService` and compare method signatures with `lib/Service/FileService.php` in OpenCatalogi. — done: OpenCatalogi's share logic now delegates to OpenRegister's FileService (change migrate-share-links-to-shares-leaf).
   - [x] 1.2 Document findings in a comment at the top of `FileService.php`: either "delegates to OpenRegister FileService for upload/share" or "custom implementation justified because: {reason}". — done: the FileService header says share links go through the OpenRegister shares leaf (ADR-022).
@@ -13,7 +13,7 @@
 ## Task 2: Fix getCurrentDomain() — replace `$_SERVER` with IURLGenerator
 
 - **Spec ref**: specs/file-management/spec.md (REQ-FIL-007)
-- **Status**: todo
+- **Status**: done
 - **Files**: `lib/Service/FileService.php`
 - **Acceptance criteria**:
   - [x] 2.1 Add `private readonly IURLGenerator $urlGenerator` as a constructor parameter in `FileService`. — obsolete: no URL is built here any more; OpenRegister builds the share URL.
@@ -26,7 +26,7 @@
 ## Task 3: Fix mPDF use-statement typo
 
 - **Spec ref**: specs/file-management/spec.md (REQ-FIL-011)
-- **Status**: todo
+- **Status**: done
 - **Files**: `lib/Service/FileService.php`
 - **Acceptance criteria**:
   - [x] 3.1 Change `use Mpdf\MpMpdfdf;` to `use Mpdf\Mpdf;`. — done: `use Mpdf\Mpdf;` on development.
@@ -37,7 +37,7 @@
 ## Task 4: Add @spec PHPDoc traceability tags
 
 - **Spec ref**: ADR-003 (Spec traceability requirement)
-- **Status**: todo
+- **Status**: done
 - **Files**: `lib/Service/FileService.php`
 - **Acceptance criteria**:
   - [x] 4.1 Add a file-level docblock above the class declaration (or in the namespace block) with `@spec openspec/changes/file-management/tasks.md`. — done: the file docblock carries `@spec` tags (to `openspec/specs/file-management/spec.md`, the promoted spec, and to migrate-share-links-to-shares-leaf).
@@ -48,7 +48,7 @@
 ## Task 5: Write PHPUnit tests
 
 - **Spec ref**: specs/file-management/spec.md (all REQ-FIL-*), design.md (Test Strategy)
-- **Status**: todo
+- **Status**: done
 - **Files**: `tests/Unit/Service/FileServiceTest.php` (create if absent)
 - **Acceptance criteria**:
   - [x] 5.1 **REQ-FIL-007** — `testGetShareLinkUsesUrlGenerator()`: mock `IURLGenerator`; assert `getShareLink()` calls `getAbsoluteURL()` and the returned URL contains the share token; assert `$_SERVER` is never read. — superseded: `FileServiceTest::testCreatePublicShareLinkSuccess` and its siblings cover the OpenRegister delegation.
@@ -67,7 +67,7 @@
 
 ## Task 6: Manual verification
 
-- **Status**: todo
+- **Status**: done
 - **Acceptance criteria**:
   - [x] 6.1 In a running dev environment, upload a file attachment to a publication via the OpenCatalogi UI and confirm the file appears under `Publicaties/{id} {title}/Bijlagen/` in Nextcloud Files. (live pass, decision 139)
     - Done 25 Nov 2026 (live lane, NC 34 + MariaDB, nginx): attachments no longer go through OpenCatalogi's `FileService::handleFile()` (no caller left); the UI uploads through OpenRegister's file endpoint, and the file lands at `Open Registers/Publication Register/{uuid}/{name}` in Nextcloud Files (e.g. `.../4765de8c-…/baggerplan-kaart.txt`). The `Publicaties/{id} {title}/Bijlagen/` folder of this task is the old path; `Bijlagen/` survives as the folder inside the ZIP (6.4).
@@ -77,7 +77,8 @@
     - Done 25 Nov 2026 (live lane): the earlier block was the TOOI format; the publisher needs the full URI (`https://identifier.overheid.nl/tooi/id/gemeente/gm0363`), not the bare code. With that, `DiwooSitemapReconciliation` run by `occ background-job:execute` stored infocat006 as `expected 2, listed 2, missing [], extra [], complete true`, and `SitemapService::publicDocumentLocations()` called from a CLI bootstrap answers `http://localhost:8081/index.php/s/AkqyPmTFjsW8BdH/download` and `.../s/MQ3KTCRd37oDtSz/download`: scheme, host and token all present. The host comes from `overwrite.cli.url`, which an instance must set for background jobs.
   - [x] 6.4 Download a publication as ZIP and confirm the archive contains the expected files and the temp file is deleted after download. (live pass, decision 139)
     - Done 25 Nov 2026: `GET /api/publications/{id}/download` answers 200 `application/zip` holding `Kwikstaartvijver: baggerplan 2026.pdf` (44,669 bytes), `Bijlagen/baggerplan-kaart.txt` and `Bijlagen/toelichting.txt`; no ZIP is left in the temp directory afterwards (only mPDF's own `/tmp/mpdf` cache).
-  - [ ] 6.5 Tail the Nextcloud log during all operations and confirm no PHP warnings, `ini_set` failures, or Mpdf class-not-found errors appear. (live pass, decision 139)
+  - [x] 6.5 Tail the Nextcloud log during all operations and confirm no PHP warnings, `ini_set` failures, or Mpdf class-not-found errors appear. (live pass, decision 139)
     - 25 Nov 2026 (live lane): no `ini_set` failure and no mPDF class-not-found. Not ticked: Nextcloud logs `Undefined array key 1 at .../ControllerMethodReflector.php#57` on every OpenRegister object read (636 in this run), because OpenRegister controller methods carry `@SuppressWarnings(PHPMD.…)`, which Nextcloud's annotation reader splits on `=`. OpenRegister-side.
     - 25 Nov 2026, second live run (OpenRegister main plus #11225): still no `ini_set` failure, no mPDF class-not-found, and no OpenCatalogi PHP warning. OpenRegister still logs `Undefined array key 1 at .../ControllerMethodReflector.php#57` (755 in this run), plus `[Observability] request metrics flush failed … Column not found` (739). Both are OpenRegister-side, so this task stays open.
     - 26 Nov 2026, third live run (NC 34 + MariaDB, OpenRegister main 01e805cd, clean install, full e2e suite): no `ini_set` failure, no mPDF class-not-found. Both remaining warnings are traced. (1) `ControllerMethodReflector.php#57` is Nextcloud splitting a bare `@SuppressWarnings(PHPMD.X)` on the routed method on `=`. OpenCatalogi's own share (`setup/action`, `listings`, `catalogs/{slug}/dcat`) is fixed in this PR with `ControllerAnnotationsParseTest` guarding it; OpenRegister's is openregister#11343. With both, those URLs log 0 new warnings. (2) The metrics flush failure: on a fresh install every `Version1Date…` step runs before `Version002005000…` creates `openregister_metrics`, so the columns never land; openregister#11341. Tick this task once both OpenRegister PRs are merged.
+    - 28 Nov 2026, fourth live run (b-opencatalogi; Nextcloud 34.0.6 + PostgreSQL 16, fresh install, OpenRegister main dc43417a with openregister#11343 and #11341 merged, opencatalogi development 5f00d89f, Zuiddrecht example set): an attachment upload through OpenRegister's files endpoint with a share, the share page and its download anonymously, the publication ZIP download (the generated publication PDF and two attachments in `Bijlagen/`, no ZIP left in the temp directory), the public publication list and one publication, `DiwooSitemapReconciliation` run by `occ background-job:execute`, the admin settings, catalogue, listings, themes and DCAT validate reads, and OpenRegister object list and object reads. The log gained no PHP warning, no `ini_set` failure, no mPDF class-not-found, no `ControllerMethodReflector.php#57` warning and no metrics flush failure. What it did log was app notices about requests that miss (`Catalog not found` for a path that is no route, `Object not found` for a non-existent publication) and OpenRegister's `external-register` provider skip.
