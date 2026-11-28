@@ -102,6 +102,22 @@ final class RdfDatasetNodes {
 	}//end datasetsOf()
 
 	/**
+	 * One node of an RDF index in the compact form a mapping reads: keys as
+	 * `prefix:local`, one value as itself, several as a list, a blank node
+	 * inline.
+	 *
+	 * @param array<string, array<string, array<int, array<string, mixed>>>> $index   Subject => predicate => objects.
+	 * @param string                                                         $subject The node.
+	 *
+	 * @return array<string, mixed> The node, with its `@id`.
+	 *
+	 * @spec openspec/changes/harvest-feed-intake/tasks.md#task-5.3
+	 */
+	public function compactNode(array $index, string $subject): array {
+		return array_merge(['@id' => $subject], $this->nodeOf(index: $index, properties: ($index[$subject] ?? []), depth: 0));
+	}//end compactNode()
+
+	/**
 	 * Whether a subject is typed dcat:Dataset.
 	 *
 	 * @param array<string, array<int, array<string, mixed>>> $properties The subject's properties.
