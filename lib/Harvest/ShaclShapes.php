@@ -279,13 +279,16 @@ final class ShaclShapes {
 	 * @return string The compact name, or the IRI.
 	 */
 	public function compact(string $iri): string {
-		foreach (array_merge(RdfDatasetNodes::PREFIXES, self::SHOWN_PREFIXES) as $prefix => $namespace) {
-			if (str_starts_with($iri, $namespace) === true && strlen($iri) > strlen($namespace)) {
-				return $prefix . ':' . substr($iri, strlen($namespace));
-			}
+		$fitting = array_filter(
+			array_merge(RdfDatasetNodes::PREFIXES, self::SHOWN_PREFIXES),
+			static fn(string $namespace): bool => str_starts_with($iri, $namespace) === true && $iri !== $namespace
+		);
+		$prefix  = array_key_first($fitting);
+		if ($prefix === null) {
+			return $iri;
 		}
 
-		return $iri;
+		return $prefix . ':' . substr($iri, strlen($fitting[$prefix]));
 	}//end compact()
 
 	/**

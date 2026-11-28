@@ -62,6 +62,13 @@ final class ShaclValidator {
 	private readonly ShaclTermChecks $terms;
 
 	/**
+	 * The data graph of the node being validated.
+	 *
+	 * @var array<string, array<string, array<int, array<string, mixed>>>>
+	 */
+	private array $data = [];
+
+	/**
 	 * Constructor.
 	 *
 	 * @param ShaclShapes $shapes The shapes; the bundled ones by default.
@@ -105,9 +112,10 @@ final class ShaclValidator {
 			$term['type'] = 'bnode';
 		}
 
-		$messages = [];
+		$this->data = $index;
+		$messages   = [];
 		foreach ($this->shapes->targeting(class: $targetClass) as $shape) {
-			array_push($messages, ...$this->nodeViolations(shape: $shape, term: $term, index: $index));
+			array_push($messages, ...$this->nodeViolations(shape: $shape, term: $term));
 		}
 
 		return array_values(array_unique($messages));
@@ -117,24 +125,23 @@ final class ShaclValidator {
 	 * The violations of a focus node against a node shape: its own value
 	 * constraints and its property shapes.
 	 *
-	 * @param string                                                         $shape The node shape.
-	 * @param array<string, mixed>                                           $term  The focus node.
-	 * @param array<string, array<string, array<int, array<string, mixed>>>> $index The data graph.
+	 * @param string               $shape The node shape.
+	 * @param array<string, mixed> $term  The focus node.
 	 *
 	 * @return array<int, string> The messages.
 	 */
-	private function nodeViolations(string $shape, array $term, array $index): array {
+	private function nodeViolations(string $shape, array $term): array {
 		if ($this->shapes->blocks(shape: $shape) === false) {
 			return [];
 		}
 
 		$messages = [];
-		foreach ($this->valueFailures(shape: $shape, term: $term, index: $index, depth: 0) as $failure) {
+		foreach ($this->valueFailures(shape: $shape, term: $term, depth: 0) as $failure) {
 			$messages[] = $this->shapes->label(shape: $shape) . ': ' . $this->shapes->messageOf(shape: $shape, fallback: $failure);
 		}
 
 		foreach ($this->shapes->objects(shape: $shape, predicate: 'property') as $property) {
-			array_push($messages, ...$this->propertyViolations(shape: (string) $property['value'], term: $term, index: $index, depth: 0));
+			array_push($messages, ...$this->propertyViolations(shape: (string) $property['value'], term: $term, depth: 0));
 		}
 
 		return $messages;
@@ -143,14 +150,13 @@ final class ShaclValidator {
 	/**
 	 * The violations of a focus node against a property shape.
 	 *
-	 * @param string                                                         $shape The property shape.
-	 * @param array<string, mixed>                                           $term  The focus node.
-	 * @param array<string, array<string, array<int, array<string, mixed>>>> $index The data graph.
-	 * @param int                                                            $depth How deep this is nested.
+	 * @param string               $shape The property shape.
+	 * @param array<string, mixed> $term  The focus node.
+	 * @param int                  $depth How deep this is nested.
 	 *
 	 * @return array<int, string> The messages.
 	 */
-	private function propertyViolations(string $shape, array $term, array $index, int $depth): array {
+	private function propertyViolations(string $shape, array $term, int $depth): array {
 		$path = ($this->shapes->objects(shape: $shape, predicate: 'path')[0] ?? null);
 		if ($this->shapes->blocks(shape: $shape) === false || ($path['type'] ?? null) !== 'uri') {
 			return [];
@@ -158,12 +164,12 @@ final class ShaclValidator {
 
 		$values = [];
 		if ($term['type'] !== 'literal') {
-			$values = ($index[$term['value']][$path['value']] ?? []);
+			$values = ($this->data[$term['value']][$path['value']] ?? []);
 		}
 
 		$failures = $this->countFailures(shape: $shape, count: count($values));
 		foreach ($values as $value) {
-			array_push($failures, ...$this->valueFailures(shape: $shape, term: $value, index: $index, depth: $depth));
+			array_push($failures, ...$this->valueFailures(shape: $shape, term: $value, depth: $depth));
 		}
 
 		$messages = [];
@@ -200,18 +206,17 @@ final class ShaclValidator {
 	/**
 	 * What a value fails of a shape's value constraints, `sh:node` and the logical constraints.
 	 *
-	 * @param string                                                         $shape The shape.
-	 * @param array<string, mixed>                                           $term  The value.
-	 * @param array<string, array<string, array<int, array<string, mixed>>>> $index The data graph.
-	 * @param int                                                            $depth How deep this is nested.
+	 * @param string               $shape The shape.
+	 * @param array<string, mixed> $term  The value.
+	 * @param int                  $depth How deep this is nested.
 	 *
 	 * @return array<int, string> One default message per failed constraint.
 	 */
-	private function valueFailures(string $shape, array $term, array $index, int $depth): array {
+	private function valueFailures(string $shape, array $term, int $depth): array {
 		$failures = $this->terms->failures(shape: $shape, term: $term);
 
 		foreach ($this->shapes->objects(shape: $shape, predicate: 'node') as $node) {
-			if ($this->conforms(shape: (string) $node['value'], term: $term, index: $index, depth: $depth + 1) === false) {
+			if ($this->conforms(shape: (string) $node['value'], term: $term, depth: $depth + 1) === false) {
 				$failures[] = 'Value does not conform to ' . $this->shapes->label(shape: (string) $node['value']);
 			}
 		}
@@ -219,12 +224,12 @@ final class ShaclValidator {
 		foreach (['and', 'or', 'xone'] as $logic) {
 			foreach ($this->shapes->objects(shape: $shape, predicate: $logic) as $list) {
 				$members = $this->shapes->listOf(head: $list);
-				array_push($failures, ...$this->listFailures(logic: $logic, members: $members, term: $term, index: $index, depth: $depth));
+				array_push($failures, ...$this->listFailures(logic: $logic, members: $members, term: $term, depth: $depth));
 			}
 		}
 
 		foreach ($this->shapes->objects(shape: $shape, predicate: 'not') as $not) {
-			if ($this->conforms(shape: (string) $not['value'], term: $term, index: $index, depth: $depth + 1) === true) {
+			if ($this->conforms(shape: (string) $not['value'], term: $term, depth: $depth + 1) === true) {
 				$failures[] = 'Value conforms to a shape it must not';
 			}
 		}
@@ -235,18 +240,17 @@ final class ShaclValidator {
 	/**
 	 * What a value fails of one `sh:and`, `sh:or` or `sh:xone` list.
 	 *
-	 * @param string                                                         $logic   The constraint: and, or or xone.
-	 * @param array<int, array<string, mixed>>                               $members The list's shapes.
-	 * @param array<string, mixed>                                           $term    The value.
-	 * @param array<string, array<string, array<int, array<string, mixed>>>> $index   The data graph.
-	 * @param int                                                            $depth   How deep this is nested.
+	 * @param string                           $logic   The constraint: and, or or xone.
+	 * @param array<int, array<string, mixed>> $members The list's shapes.
+	 * @param array<string, mixed>             $term    The value.
+	 * @param int                              $depth   How deep this is nested.
 	 *
 	 * @return array<int, string> The failure, or none.
 	 */
-	private function listFailures(string $logic, array $members, array $term, array $index, int $depth): array {
+	private function listFailures(string $logic, array $members, array $term, int $depth): array {
 		$conforming = 0;
 		foreach ($members as $member) {
-			if ($this->conforms(shape: (string) $member['value'], term: $term, index: $index, depth: $depth + 1) === true) {
+			if ($this->conforms(shape: (string) $member['value'], term: $term, depth: $depth + 1) === true) {
 				$conforming++;
 			}
 		}
@@ -266,24 +270,23 @@ final class ShaclValidator {
 	/**
 	 * Whether a value conforms to a shape, whatever the shape's severity.
 	 *
-	 * @param string                                                         $shape The shape.
-	 * @param array<string, mixed>                                           $term  The value.
-	 * @param array<string, array<string, array<int, array<string, mixed>>>> $index The data graph.
-	 * @param int                                                            $depth How deep this is nested.
+	 * @param string               $shape The shape.
+	 * @param array<string, mixed> $term  The value.
+	 * @param int                  $depth How deep this is nested.
 	 *
 	 * @return bool True when nothing fails.
 	 */
-	private function conforms(string $shape, array $term, array $index, int $depth): bool {
+	private function conforms(string $shape, array $term, int $depth): bool {
 		if ($depth > self::MAX_DEPTH) {
 			return true;
 		}
 
-		if ($this->valueFailures(shape: $shape, term: $term, index: $index, depth: $depth) !== []) {
+		if ($this->valueFailures(shape: $shape, term: $term, depth: $depth) !== []) {
 			return false;
 		}
 
 		foreach ($this->shapes->objects(shape: $shape, predicate: 'property') as $property) {
-			if ($this->propertyViolations(shape: (string) $property['value'], term: $term, index: $index, depth: $depth) !== []) {
+			if ($this->propertyViolations(shape: (string) $property['value'], term: $term, depth: $depth) !== []) {
 				return false;
 			}
 		}

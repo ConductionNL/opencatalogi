@@ -155,7 +155,8 @@ class DcatJsonLdFetcher extends PagedBatchFetcher {
 		$refused  = false;
 		foreach ($batch->items as $externalId => $dataset) {
 			[$index, $focus] = (new JsonLdNodeIndex())->indexOf(node: $dataset, context: ($document['@context'] ?? null));
-			if ($check->admit(read: $read, externalId: (string) $externalId, item: $dataset, index: $index, focus: $focus) === false) {
+			$violations      = $check->violationsOf(index: $index, focus: $focus);
+			if ($check->admit(read: $read, externalId: (string) $externalId, item: $dataset, violations: $violations) === false) {
 				$refused = true;
 			}
 		}

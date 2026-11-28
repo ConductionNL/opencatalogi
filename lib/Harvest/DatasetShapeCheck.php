@@ -107,24 +107,36 @@ final class DatasetShapeCheck {
 	}//end forRead()
 
 	/**
-	 * Add a dataset to the run when it meets the shapes, else record why not.
+	 * What a dataset fails of the shapes; nothing when validation is off.
 	 *
-	 * @param HarvestRead                                                    $read       The run.
-	 * @param string                                                         $externalId The dataset's IRI.
-	 * @param array<string, mixed>                                           $item       What the run hands OpenRegister.
-	 * @param array<string, array<string, array<int, array<string, mixed>>>> $index      The dataset as an RDF index.
-	 * @param string                                                         $focus      The dataset's node in the index.
+	 * @param array<string, array<string, array<int, array<string, mixed>>>> $index The dataset as an RDF index.
+	 * @param string                                                         $focus The dataset's node in the index.
+	 *
+	 * @return array<int, string> One "<path>: <message>" per violation.
+	 *
+	 * @spec openspec/changes/harvest-observability/tasks.md#task-1.2
+	 */
+	public function violationsOf(array $index, string $focus): array {
+		if ($this->validator === null) {
+			return [];
+		}
+
+		return $this->validator->violations(index: $index, focus: $focus);
+	}//end violationsOf()
+
+	/**
+	 * Add a dataset to the run when it met the shapes, else record each violation.
+	 *
+	 * @param HarvestRead          $read       The run.
+	 * @param string               $externalId The dataset's IRI.
+	 * @param array<string, mixed> $item       What the run hands OpenRegister.
+	 * @param array<int, string>   $violations What the dataset fails, from violationsOf().
 	 *
 	 * @return bool True when it was added, false when it was refused.
 	 *
 	 * @spec openspec/changes/harvest-observability/tasks.md#task-1.2
 	 */
-	public function admit(HarvestRead $read, string $externalId, array $item, array $index, string $focus): bool {
-		$violations = [];
-		if ($this->validator !== null) {
-			$violations = $this->validator->violations(index: $index, focus: $focus);
-		}
-
+	public function admit(HarvestRead $read, string $externalId, array $item, array $violations): bool {
 		if ($violations === []) {
 			$read->collected->add(externalId: $externalId, item: $item);
 			return true;
