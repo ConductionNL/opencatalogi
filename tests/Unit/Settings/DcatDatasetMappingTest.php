@@ -25,6 +25,8 @@ declare(strict_types=1);
 namespace OCA\OpenCatalogi\Tests\Unit\Settings;
 
 use OCA\OpenCatalogi\Harvest\DcatDatasetReader;
+use OCA\OpenCatalogi\Harvest\JsonLdNodeIndex;
+use OCA\OpenCatalogi\Harvest\RdfDatasetNodes;
 use OCA\OpenCatalogi\Service\Harvest\HarvestFeedService;
 use OCA\OpenRegister\Db\Mapping;
 use OCA\OpenRegister\Db\MappingMapper;
@@ -146,4 +148,25 @@ class DcatDatasetMappingTest extends TestCase {
 		$this->assertSame(expected: ['title' => 'Bomen'], actual: $publication);
 
 	}//end testAMissingValueIsLeftOut()
+
+	/**
+	 * A dataset from an expanded JSON-LD catalogue, in the compact form the
+	 * fetcher hands over with it, maps to its title and description.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/harvest-feed-intake/tasks.md#task-5.3
+	 */
+	public function testAnExpandedDatasetMapsToItsTitle(): void {
+		$document = $this->json(path: '/tests/fixtures/harvest/dcat-catalog-expanded.jsonld');
+		$dataset  = (new DcatDatasetReader())->batchOf(document: $document)->items['https://data.example.ie/dataset/office-areas'];
+		[$index, $focus] = (new JsonLdNodeIndex())->indexOf(node: $dataset, context: null);
+		$item            = array_merge((new RdfDatasetNodes())->compactNode(index: $index, subject: $focus), $dataset);
+
+		$this->assertSame(
+			expected: ['title' => 'Main Office Areas', 'description' => 'Areas served by each main office.'],
+			actual: $this->mappingService->executeMapping(mapping: $this->mapping, input: $item)
+		);
+
+	}//end testAnExpandedDatasetMapsToItsTitle()
 }//end class

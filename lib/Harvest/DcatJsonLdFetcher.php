@@ -66,6 +66,13 @@ class DcatJsonLdFetcher extends PagedBatchFetcher {
 	private readonly IntegriqSourceReader $integriq;
 
 	/**
+	 * Writes a dataset in the compact form the mapping reads.
+	 *
+	 * @var RdfDatasetNodes
+	 */
+	private readonly RdfDatasetNodes $compact;
+
+	/**
 	 * Constructor.
 	 *
 	 * @param ContainerInterface $container Resolves integriq's source call when it is installed.
@@ -79,6 +86,7 @@ class DcatJsonLdFetcher extends PagedBatchFetcher {
 	) {
 		parent::__construct(logger: $logger);
 		$this->integriq = new IntegriqSourceReader(container: $container);
+		$this->compact  = new RdfDatasetNodes();
 	}//end __construct()
 
 	/**
@@ -140,6 +148,9 @@ class DcatJsonLdFetcher extends PagedBatchFetcher {
 	 * checkpoint is not used. Each dataset is checked against the SHACL
 	 * shapes first; a refused one is an error on the run, and the run is
 	 * then incomplete, so OpenRegister tombstones nothing it did not see.
+	 * A dataset is handed over with its compact form (`dct:title` as text)
+	 * under its own keys, so a document in expanded JSON-LD (full IRIs,
+	 * `@value` objects, as CKAN's DCAT plugin writes it) maps like a compact one.
 	 *
 	 * @param HarvestRead $read The run.
 	 *
@@ -149,6 +160,7 @@ class DcatJsonLdFetcher extends PagedBatchFetcher {
 	 *
 	 * @spec openspec/changes/harvest-feed-intake/tasks.md#task-1.1
 	 * @spec openspec/changes/harvest-observability/tasks.md#task-1.2
+	 * @spec openspec/changes/harvest-feed-intake/tasks.md#task-5.3
 	 */
 	protected function readSource(HarvestRead $read): bool {
 		$document = $this->readDocument(read: $read);
@@ -162,7 +174,8 @@ class DcatJsonLdFetcher extends PagedBatchFetcher {
 				continue;
 			}
 
-			$read->collected->add(externalId: (string) $externalId, item: $dataset);
+			$item = array_merge($this->compact->compactNode(index: $index, subject: $focus), $dataset);
+			$read->collected->add(externalId: (string) $externalId, item: $item);
 		}
 
 		foreach ($batch->errors as $error) {
