@@ -43,6 +43,11 @@ use RuntimeException;
 final class HarvestRead {
 
 	/**
+	 * How the harvester names itself to the sites it reads.
+	 */
+	public const USER_AGENT = 'OpenCatalogi-Harvest/1.0 (+https://www.opencatalogi.nl)';
+
+	/**
 	 * The checkpoint, or null for a full read.
 	 *
 	 * @var string|null
@@ -127,7 +132,9 @@ final class HarvestRead {
 	}//end config()
 
 	/**
-	 * Read one page through the guarded client.
+	 * Read one page through the guarded client, naming the harvester: some
+	 * sites (wordpress.org among them) refuse the bare `GuzzleHttp/7` agent
+	 * the client sends otherwise, with a 403.
 	 *
 	 * @param string $url    The page.
 	 * @param string $accept The media types asked for.
@@ -137,9 +144,10 @@ final class HarvestRead {
 	 * @throws RuntimeException When the source answers with an error status.
 	 *
 	 * @spec openspec/changes/harvest-protocol-plugins/tasks.md#task-1.1
+	 * @spec openspec/changes/harvest-protocol-plugins/tasks.md#task-3.1
 	 */
 	public function page(string $url, string $accept): ResponseInterface {
-		$response = $this->http->get(url: $url, headers: ['Accept' => $accept]);
+		$response = $this->http->get(url: $url, headers: ['Accept' => $accept, 'User-Agent' => self::USER_AGENT]);
 		$status   = $response->getStatusCode();
 		if ($status >= 400) {
 			throw new RuntimeException('The source answered ' . $url . ' with status ' . $status . '.');
