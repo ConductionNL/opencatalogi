@@ -127,7 +127,7 @@ class RedactionSetupTest extends TestCase {
 	 * @return void
 	 */
 	public function testARunCarriesTheServicesAndTheScanRead(): void {
-		$ocr = ['ran' => true, 'confidence' => 90.0, 'words' => 4];
+		$ocr = ['ran' => true, 'confidence' => 90.0, 'words' => 4, 'pages' => [1, 2]];
 		$original = $this->createMock(originalClassName: File::class);
 
 		$run = $this->redactionSetup(scans: $this->scans(answer: ['state' => ScanReader::READ, 'reason' => '', 'ocr' => $ocr]))->run(original: $original);

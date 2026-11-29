@@ -150,6 +150,7 @@ class DocumentRedactorPublishTest extends TestCase {
 			'redactionVerdict' => 'clean',
 			'redactionLogState' => DocumentRedactor::LOG_GROUNDED,
 			'redactionVerifiedBy' => 'bob',
+			'redactionText' => ['searchable' => true, 'pages' => 1, 'missingPages' => [], 'layerRequired' => false, 'layerVerdict' => '', 'layerVerification' => []],
 		];
 	}//end listing()
 
@@ -209,6 +210,7 @@ class DocumentRedactorPublishTest extends TestCase {
 				'redactionLog' => [],
 				'redactionVerification' => [],
 				'redactionOcr' => [],
+				'redactionText' => [],
 			],
 			$this->redactor($container)->forAssessment(assessment: ['assessment' => 'openbaar'], batchId: 'b1', fallbackOwner: 'bob')
 		);

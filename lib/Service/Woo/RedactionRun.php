@@ -65,7 +65,14 @@ final class RedactionRun {
 	/**
 	 * What OCR did before detection: ran, confidence and the word count.
 	 *
-	 * @var array{ran: bool, confidence: float, words: int}
+	 * @var array{ran: bool, confidence: float, words: int, pages: list<int>}
 	 */
-	public array $ocr = ['ran' => false, 'confidence' => 0.0, 'words' => 0];
+	public array $ocr = ['ran' => false, 'confidence' => 0.0, 'words' => 0, 'pages' => []];
+
+	/**
+	 * The redacted file OpenRegister wrote, once it did.
+	 *
+	 * @var File|null
+	 */
+	public ?File $redacted = null;
 }//end class

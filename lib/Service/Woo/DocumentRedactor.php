@@ -50,7 +50,8 @@ use Throwable;
  *     redactionMessage: string,
  *     redactionLog: array<int, array<string, mixed>>,
  *     redactionVerification: array<string, mixed>,
- *     redactionOcr: array<string, mixed>
+ *     redactionOcr: array<string, mixed>,
+ *     redactionText: array<string, mixed>
  * }
  *
  * @spec openspec/changes/woo-redaction-pipeline/specs/woo-transparency/spec.md#requirement-a-partly-public-document-is-published-only-as-a-verified-redacted-version-req-wrp-001
@@ -145,6 +146,7 @@ class DocumentRedactor {
 				'redactionLog' => [],
 				'redactionVerification' => [],
 				'redactionOcr' => [],
+				'redactionText' => [],
 			];
 		}
 
@@ -409,6 +411,9 @@ class DocumentRedactor {
 		}
 
 		$result = $this->verify(original: $run->original, redacted: $redacted, residuals: $residuals, verification: $verification);
+		if (($redacted instanceof File) === true) {
+			$run->redacted = $redacted;
+		}
 
 		return $this->withRedactionLog(run: $run, result: $result);
 	}//end anonymize()
@@ -424,6 +429,7 @@ class DocumentRedactor {
 	 * @return RedactionFields
 	 *
 	 * @spec openspec/changes/archive/2026-11-29-woo-review-surface/specs/woo-transparency/spec.md#requirement-the-redaction-log-records-what-was-removed-and-on-which-ground-req-wrv-003
+	 * @spec openspec/changes/woo-redaction-scans-and-text-layer/specs/woo-transparency/spec.md#requirement-a-redacted-file-keeps-a-searchable-text-layer-or-it-is-not-released-req-wrt-003
 	 */
 	private function withRedactionLog(RedactionRun $run, array $result): array {
 		if ($result['redactionStatus'] !== self::VERIFIED) {
@@ -439,7 +445,8 @@ class DocumentRedactor {
 
 		$result['redactionLog'] = $this->redactionLog(rows: $rows);
 
-		return $result;
+		// The text layer of a scan, its second verdict and the text check (REQ-WRT-003).
+		return $this->setup->finish(run: $run, result: $result);
 	}//end withRedactionLog()
 
 	/**
@@ -551,6 +558,7 @@ class DocumentRedactor {
 			'redactionLog' => [],
 			'redactionVerification' => $verdict->summary(),
 			'redactionOcr' => [],
+			'redactionText' => [],
 		];
 
 	}//end verify()
@@ -626,7 +634,7 @@ class DocumentRedactor {
 	 * @spec openspec/changes/archive/2026-11-29-woo-review-surface/specs/woo-transparency/spec.md#requirement-the-redaction-log-records-what-was-removed-and-on-which-ground-req-wrv-003
 	 */
 	public function assertPublishable(array $listings, string $owner): void {
-		[$unredacted, $unchecked, $unlogged] = $this->publishBlocks(listings: $listings, owner: $owner);
+		[$unredacted, $unchecked, $unlogged, $unsearchable] = $this->publishBlocks(listings: $listings, owner: $owner);
 
 		if ($unredacted !== []) {
 			throw new RuntimeException(
@@ -649,6 +657,12 @@ class DocumentRedactor {
 			);
 		}
 
+		if ($unsearchable !== []) {
+			throw new RuntimeException(
+				$this->l10n->t('Publishing is blocked: the redacted file of these partly public documents cannot be released: %s', [implode('; ', $unsearchable)])
+			);
+		}
+
 	}//end assertPublishable()
 
 	/**
@@ -659,14 +673,17 @@ class DocumentRedactor {
 	 * @param array<int, array<string, mixed>> $listings The publishable documents.
 	 * @param string $owner The batch's creator.
 	 *
-	 * @return array{0: array<int, string>, 1: array<int, string>, 2: array<int, string>} The names, unredacted, unchecked and unlogged.
+	 * @return array{0: array<int, string>, 1: array<int, string>, 2: array<int, string>, 3: array<int, string>} The names,
+	 *     unredacted, unchecked, unlogged, and unsearchable with the reason.
 	 *
 	 * @spec openspec/changes/woo-document-assessment-screen/specs/woo-transparency/spec.md#requirement-a-person-marks-a-redaction-verified-before-it-can-be-published-req-wda-004
+	 * @spec openspec/changes/woo-redaction-scans-and-text-layer/specs/woo-transparency/spec.md#requirement-a-redacted-file-keeps-a-searchable-text-layer-or-it-is-not-released-req-wrt-003
 	 */
 	private function publishBlocks(array $listings, string $owner): array {
 		$unredacted = [];
 		$unchecked = [];
 		$unlogged = [];
+		$unsearchable = [];
 		foreach ($listings as $listing) {
 			if ((string)($listing['assessment'] ?? '') !== 'deels_openbaar') {
 				continue;
@@ -684,10 +701,49 @@ class DocumentRedactor {
 			if ((string)($listing['redactionLogState'] ?? self::LOG_UNREADABLE) !== self::LOG_GROUNDED) {
 				$unlogged[] = self::listingName(listing: $listing);
 			}
+
+			$textRefusal = $this->textRefusal(text: ($listing['redactionText'] ?? null));
+			if ($textRefusal !== null) {
+				$unsearchable[] = self::listingName(listing: $listing) . ' (' . $textRefusal . ')';
+			}
 		}//end foreach
 
-		return [$unredacted, $unchecked, $unlogged];
+		return [$unredacted, $unchecked, $unlogged, $unsearchable];
 	}//end publishBlocks()
+
+	/**
+	 * Why a verified redacted file may not be released for its text, or null
+	 * when it may: its text must have been checked and be searchable on every
+	 * page that had text, and a scan needs a clean verdict on the bytes with
+	 * its text layer. A redaction from before this check has none, and must
+	 * be assessed again.
+	 *
+	 * @param mixed $text The assessment's `redactionText`.
+	 *
+	 * @return string|null
+	 *
+	 * @spec openspec/changes/woo-redaction-scans-and-text-layer/specs/woo-transparency/spec.md#requirement-a-redacted-file-keeps-a-searchable-text-layer-or-it-is-not-released-req-wrt-003
+	 */
+	private function textRefusal(mixed $text): ?string {
+		if (is_array($text) === false || $text === []) {
+			return $this->l10n->t('its searchable text was not checked; assess it again');
+		}
+
+		if (($text['layerRequired'] ?? false) === true && ($text['layerVerdict'] ?? '') !== RedactionVerdict::CLEAN) {
+			return $this->l10n->t('no clean verdict on the scan with its text layer');
+		}
+
+		if (($text['searchable'] ?? false) === true) {
+			return null;
+		}
+
+		$missing = array_map('intval', (array)($text['missingPages'] ?? []));
+		if ($missing === []) {
+			return $this->l10n->t('no searchable text');
+		}
+
+		return $this->l10n->t('no searchable text on pages %s', [implode(', ', $missing)]);
+	}//end textRefusal()
 
 	/**
 	 * The name a refusal gives a listing: its title, else its original reference.
@@ -827,6 +883,7 @@ class DocumentRedactor {
 			'redactionLog' => [],
 			'redactionVerification' => [],
 			'redactionOcr' => [],
+			'redactionText' => [],
 		];
 
 	}//end failed()

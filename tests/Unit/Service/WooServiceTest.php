@@ -1790,6 +1790,7 @@ class WooServiceTest extends TestCase {
 				'redactionLog' => [['relationId' => 1, 'entityType' => 'PERSON', 'positionStart' => 0, 'positionEnd' => 10, 'value' => 'Jan Jansen', 'grounds' => ['5.2.e']]],
 				'redactionVerifiedBy' => 'bob',
 				'redactionVerifiedAt' => '2026-11-01T10:00:00+00:00',
+				'redactionText' => ['searchable' => true, 'pages' => 1, 'missingPages' => [], 'layerRequired' => false, 'layerVerdict' => '', 'layerVerification' => []],
 				'weigeringsgronden' => ['5.2.e'],
 			],
 			$fourth,

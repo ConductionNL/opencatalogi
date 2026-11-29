@@ -116,6 +116,8 @@ class BatchPublicationWriter {
 				// Only whether the log may carry a publish; its values stay on the assessment.
 				$listing['redactionLogState'] = DocumentRedactor::redactionLogState(log: ($assessment['redactionLog'] ?? null));
 				$listing['redactionVerifiedBy'] = self::text(row: $assessment, key: 'redactionVerifiedBy');
+				// Whether the redacted file keeps searchable text, and a scan's second verdict (REQ-WRT-003).
+				$listing['redactionText'] = ($assessment['redactionText'] ?? null);
 				// In memory only, so the published copy can be verified again; it serialises without its values.
 				$listing['redaction'] = new RedactedValues(
 					redactionLog: ($assessment['redactionLog'] ?? null),
