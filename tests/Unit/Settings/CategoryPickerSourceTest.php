@@ -121,4 +121,31 @@ final class CategoryPickerSourceTest extends TestCase {
 			message: (string)$publication['version']
 		);
 	}//end testTheDocumentTypePickerReadsTheCuratedList()
+
+	/**
+	 * The kind of handling picker reads the curated documenthandelingen, storing the code (REQ-WVL-002).
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/woo-value-list-curation/specs/woo-compliance/spec.md#requirement-the-administrators-order-drives-every-pick-list-req-wvl-002
+	 */
+	public function testTheHandlingPickerReadsTheCuratedList(): void {
+		$publication = $this->publication();
+		$property = $publication['properties']['soortHandeling'];
+
+		self::assertSame(
+			expected: [
+				'url'          => '/apps/opencatalogi/api/woo/documenthandelingen',
+				'responsePath' => 'results',
+				'valueField'   => 'code',
+				'labelField'   => 'label',
+			],
+			actual: $property['x-options-from']
+		);
+		self::assertSame(expected: ['ontvangst', 'vaststelling', 'ondertekening'], actual: $property['enum']);
+		self::assertTrue(
+			condition: version_compare((string)$publication['version'], '0.0.24', '>='),
+			message: (string)$publication['version']
+		);
+	}//end testTheHandlingPickerReadsTheCuratedList()
 }//end class
