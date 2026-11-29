@@ -137,7 +137,8 @@ async function seedBatch(request: APIRequestContext, uid: string): Promise<strin
  * @return The card.
  */
 function card(page: Page, fileName: string) {
-	return page.getByRole('listitem').filter({ hasText: fileName })
+	// The cards list only: the batch's summary list above it names each file too.
+	return page.locator('.woo-batch__cards').getByRole('listitem').filter({ hasText: fileName })
 }
 
 test.describe('woo-redaction-scans', () => {
