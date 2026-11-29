@@ -3576,7 +3576,7 @@
 					"openregister/app-harvest-fetchers-and-flow-node"
 				],
 				"readOn": "2026-10-07",
-				"requirement": "openspec/changes/harvest-feed-intake/specs/harvest-feed-intake :: A harvest feed is an OpenRegister source owned by OpenCatalogi (REQ-HFI-002)"
+				"requirement": "openspec/specs/harvest-feed-intake :: A harvest feed is an OpenRegister source owned by OpenCatalogi (REQ-HFI-002)"
 			},
 			"reachedOn": "nothing: not built",
 			"note": "Sibling building blocks exist (integriq SynchronizationService.php:225 pages CKAN; openregister Sync/HarvestPipelineService.php), but nothing connects them to harvesting a catalogue. corrections round 9 (2026-09-28): carried by openspec/changes/harvest-feed-intake (open, 0 of 9 tasks), the scheduled DCAT JSON-LD feed intake that replaces the superseded dcat-oai-pmh-harvesting umbrella; the CKAN walk follows in openspec/changes/harvest-protocol-plugins (open, 0 of 9 tasks, depends on harvest-feed-intake). The archived 2026-06-14-dcat-ap-harvest is the outbound DCAT feed, not a harvester. Spec round part 2 (2026-10-07, decision 80): depends on openregister/app-harvest-fetchers-and-flow-node (open change on openregister development, row x-harvest-apps there). harvest-feed-intake was revised to build on it: opencatalogi registers the DCAT JSON-LD fetcher opencatalogi.dcat-jsonld through RegisterSourceFetchersEvent, stores each feed as an OpenRegister Source (application opencatalogi), runs it through the openregister.harvest-source node on the source's flow, and keeps only the feed cards on OcInstellingen; its own harvest-feed, harvested-item and harvest-run schemas are dropped. Harvested datasets stay drafts through protectedFields publicationDate, depublicationDate and status. Neither change has code yet.",
@@ -3720,13 +3720,13 @@
 			"source": "competitor-derived",
 			"opencatalogi": "no",
 			"built": {
-				"state": "building",
+				"state": "built",
 				"owner": "ConductionNL/portaliq",
-				"evidence": "grep chart/visuali/leaflet/maplibre: opencatalogi hits only dashboard widgets (src/composables/useChartColors.js); portaliq hits only traffic widgets (src/widgets/Traffic*.vue); PublicationDetailBlock.vue has no dataset preview",
+				"evidence": "opencatalogi: lib/Settings/register.d/dataset-views.json tableView schema, DatasetViewService save rules and the public view data routes (DatasetViewServiceTest), src/modals/DatasetViewDialog.vue from PublicationTablesWidget; portaliq: src/site/components/PublicationDetailBlock.vue loads PublicationDatasetViews.vue, PublicationDatasetView.vue draws the paged table, SVG bar/line and the map with Show as table (tests/dataset-views.spec.mjs); portaliq tests/e2e/publication-dataset-views.spec.ts passed live 29 Nov 2026",
 				"change": "dataset-views-on-the-public-page",
-				"requirement": "openspec/changes/dataset-views-on-the-public-page/specs/open-data-tables :: The public page draws each view and offers its data as a table (REQ-DSV-003)"
+				"requirement": "openspec/specs/open-data-tables :: The public page draws each view and offers its data as a table (REQ-DSV-003)"
 			},
-			"reachedOn": "nothing",
+			"reachedOn": "portaliq /publicatie/:id, the views under each published table (PublicationDatasetViews.vue)",
 			"provider": "portaliq",
 			"providerHow": "read-from-code",
 			"feature": "open-data-tables",

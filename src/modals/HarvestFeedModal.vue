@@ -232,7 +232,7 @@ const FEEDS = '/apps/opencatalogi/api/harvest/feeds'
  * the service or of OpenRegister is shown on the field it names. The conflict
  * policy and its per-reason overrides are HarvestConflictPolicy.
  *
- * @spec openspec/changes/harvest-feed-intake/tasks.md#task-4.2
+ * @spec openspec/changes/archive/2026-11-29-harvest-feed-intake/tasks.md#task-4.2
  * @spec openspec/changes/harvest-conflict-policies/tasks.md#task-1.1
  * @spec openspec/changes/harvest-conflict-policies/tasks.md#task-1.2
  */
@@ -267,14 +267,14 @@ export default {
 	},
 
 	computed: {
-		/** @spec openspec/changes/harvest-feed-intake/tasks.md#task-4.2 */
+		/** @spec openspec/changes/archive/2026-11-29-harvest-feed-intake/tasks.md#task-4.2 */
 		heading() {
 			return this.feed
 				? this.t('opencatalogi', 'Edit harvest feed')
 				: this.t('opencatalogi', 'New harvest feed')
 		},
 
-		/** @spec openspec/changes/harvest-feed-intake/tasks.md#task-4.2 */
+		/** @spec openspec/changes/archive/2026-11-29-harvest-feed-intake/tasks.md#task-4.2 */
 		typeOptions() {
 			const offered = this.types.map((type) => ({
 				id: type.type,
@@ -289,7 +289,7 @@ export default {
 			return offered
 		},
 
-		/** @spec openspec/changes/harvest-feed-intake/tasks.md#task-4.2 */
+		/** @spec openspec/changes/archive/2026-11-29-harvest-feed-intake/tasks.md#task-4.2 */
 		typeOption() {
 			return (
 				this.typeOptions.find((option) => option.id === this.form.type)
@@ -323,7 +323,7 @@ export default {
 			return this.selectedType ? typeTakesSlug(this.selectedType) : this.form.type === DEFAULT_TYPE || this.form.sourceSlug !== ''
 		},
 
-		/** @spec openspec/changes/harvest-feed-intake/tasks.md#task-4.2 */
+		/** @spec openspec/changes/archive/2026-11-29-harvest-feed-intake/tasks.md#task-4.2 */
 		catalogOptions() {
 			return this.catalogs.map((catalog) => ({
 				id: String(catalog.id),
@@ -331,7 +331,7 @@ export default {
 			}))
 		},
 
-		/** @spec openspec/changes/harvest-feed-intake/tasks.md#task-4.2 */
+		/** @spec openspec/changes/archive/2026-11-29-harvest-feed-intake/tasks.md#task-4.2 */
 		catalogOption() {
 			return (
 				this.catalogOptions.find(
@@ -340,7 +340,7 @@ export default {
 			)
 		},
 
-		/** @spec openspec/changes/harvest-feed-intake/tasks.md#task-4.2 */
+		/** @spec openspec/changes/archive/2026-11-29-harvest-feed-intake/tasks.md#task-4.2 */
 		schemaChoices() {
 			const catalog =
 				this.catalogs.find(
@@ -350,7 +350,7 @@ export default {
 			return schemaOptions(catalog, this.schemas)
 		},
 
-		/** @spec openspec/changes/harvest-feed-intake/tasks.md#task-4.2 */
+		/** @spec openspec/changes/archive/2026-11-29-harvest-feed-intake/tasks.md#task-4.2 */
 		schemaOption() {
 			return (
 				this.schemaChoices.find(
@@ -359,7 +359,7 @@ export default {
 			)
 		},
 
-		/** @spec openspec/changes/harvest-feed-intake/tasks.md#task-4.2 */
+		/** @spec openspec/changes/archive/2026-11-29-harvest-feed-intake/tasks.md#task-4.2 */
 		mappingOptions() {
 			return this.mappings.map((mapping) => ({
 				id: String(mapping.id),
@@ -367,7 +367,7 @@ export default {
 			}))
 		},
 
-		/** @spec openspec/changes/harvest-feed-intake/tasks.md#task-4.2 */
+		/** @spec openspec/changes/archive/2026-11-29-harvest-feed-intake/tasks.md#task-4.2 */
 		mappingOption() {
 			return (
 				this.mappingOptions.find(
@@ -381,7 +381,7 @@ export default {
 		 * marked, then the accounts a search found.
 		 *
 		 * @return {Array<{id: string, label: string}>} The options.
-		 * @spec openspec/changes/harvest-feed-intake/tasks.md#task-4.2
+		 * @spec openspec/changes/archive/2026-11-29-harvest-feed-intake/tasks.md#task-4.2
 		 */
 		runAsOptions() {
 			const options = []
@@ -407,7 +407,7 @@ export default {
 			return options
 		},
 
-		/** @spec openspec/changes/harvest-feed-intake/tasks.md#task-4.2 */
+		/** @spec openspec/changes/archive/2026-11-29-harvest-feed-intake/tasks.md#task-4.2 */
 		runAsOption() {
 			return (
 				this.runAsOptions.find((option) => option.id === this.form.runAs)
@@ -426,7 +426,7 @@ export default {
 		 * catalogues, OpenRegister's schemas and mappings.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/harvest-feed-intake/tasks.md#task-4.2
+		 * @spec openspec/changes/archive/2026-11-29-harvest-feed-intake/tasks.md#task-4.2
 		 */
 		async load() {
 			const read = (url, params = {}) =>
@@ -469,7 +469,7 @@ export default {
 		 *
 		 * @param {{id: string}|null} option The catalogue picked.
 		 * @return {void}
-		 * @spec openspec/changes/harvest-feed-intake/tasks.md#task-4.2
+		 * @spec openspec/changes/archive/2026-11-29-harvest-feed-intake/tasks.md#task-4.2
 		 */
 		pickCatalog(option) {
 			this.form.targetCatalog = option ? option.id : null
@@ -536,7 +536,7 @@ export default {
 		 *
 		 * @param {string} search What the administrator typed.
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/harvest-feed-intake/tasks.md#task-4.2
+		 * @spec openspec/changes/archive/2026-11-29-harvest-feed-intake/tasks.md#task-4.2
 		 */
 		async searchUsers(search) {
 			const term = String(search ?? '').trim()
@@ -562,7 +562,7 @@ export default {
 		 * Save the feed, and show a refusal on the field it names.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/harvest-feed-intake/tasks.md#task-4.2
+		 * @spec openspec/changes/archive/2026-11-29-harvest-feed-intake/tasks.md#task-4.2
 		 */
 		async save() {
 			if (this.saving) {

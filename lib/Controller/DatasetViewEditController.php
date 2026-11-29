@@ -15,7 +15,7 @@
  *
  * @link https://www.OpenCatalogi.nl
  *
- * @spec openspec/changes/dataset-views-on-the-public-page/specs/open-data-tables/spec.md#requirement-an-editor-adds-a-table-chart-or-map-view-to-a-published-table-req-dsv-001
+ * @spec openspec/changes/archive/2026-11-29-dataset-views-on-the-public-page/specs/open-data-tables/spec.md#requirement-an-editor-adds-a-table-chart-or-map-view-to-a-published-table-req-dsv-001
  */
 
 declare(strict_types=1);
@@ -36,7 +36,7 @@ use OCP\IRequest;
  * Every action needs the update right on the publication (PublicationWriteGuard),
  * and the table must be one of that publication's ready tables.
  *
- * @spec openspec/changes/dataset-views-on-the-public-page/specs/open-data-tables/spec.md#requirement-an-editor-adds-a-table-chart-or-map-view-to-a-published-table-req-dsv-001
+ * @spec openspec/changes/archive/2026-11-29-dataset-views-on-the-public-page/specs/open-data-tables/spec.md#requirement-an-editor-adds-a-table-chart-or-map-view-to-a-published-table-req-dsv-001
  */
 class DatasetViewEditController extends Controller {
 
@@ -70,7 +70,7 @@ class DatasetViewEditController extends Controller {
 	 *
 	 * @return JSONResponse The views, or the refusal.
 	 *
-	 * @spec openspec/changes/dataset-views-on-the-public-page/specs/open-data-tables/spec.md#requirement-an-editor-adds-a-table-chart-or-map-view-to-a-published-table-req-dsv-001
+	 * @spec openspec/changes/archive/2026-11-29-dataset-views-on-the-public-page/specs/open-data-tables/spec.md#requirement-an-editor-adds-a-table-chart-or-map-view-to-a-published-table-req-dsv-001
 	 */
 	#[NoAdminRequired]
 	public function index(string $id, string $tableId): JSONResponse {
@@ -90,7 +90,7 @@ class DatasetViewEditController extends Controller {
 	 *
 	 * @return JSONResponse The stored view (201 when added), 400 naming the column it cannot use, or the refusal.
 	 *
-	 * @spec openspec/changes/dataset-views-on-the-public-page/specs/open-data-tables/spec.md#requirement-an-editor-adds-a-table-chart-or-map-view-to-a-published-table-req-dsv-001
+	 * @spec openspec/changes/archive/2026-11-29-dataset-views-on-the-public-page/specs/open-data-tables/spec.md#requirement-an-editor-adds-a-table-chart-or-map-view-to-a-published-table-req-dsv-001
 	 */
 	#[NoAdminRequired]
 	public function save(string $id, string $tableId): JSONResponse {
@@ -135,7 +135,7 @@ class DatasetViewEditController extends Controller {
 	 *
 	 * @return JSONResponse 204, 404 for a view of another table, or the refusal.
 	 *
-	 * @spec openspec/changes/dataset-views-on-the-public-page/specs/open-data-tables/spec.md#requirement-an-editor-adds-a-table-chart-or-map-view-to-a-published-table-req-dsv-001
+	 * @spec openspec/changes/archive/2026-11-29-dataset-views-on-the-public-page/specs/open-data-tables/spec.md#requirement-an-editor-adds-a-table-chart-or-map-view-to-a-published-table-req-dsv-001
 	 */
 	#[NoAdminRequired]
 	public function remove(string $id, string $tableId, string $viewId): JSONResponse {

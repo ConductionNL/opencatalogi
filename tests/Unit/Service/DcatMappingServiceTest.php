@@ -583,7 +583,7 @@ class DcatMappingServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/harvest-feed-intake/tasks.md#task-2.3
+	 * @spec openspec/changes/archive/2026-11-29-harvest-feed-intake/tasks.md#task-2.3
 	 */
 	public function testAHarvestedPublicationWritesItsSourceAsDctSource(): void {
 		$publication = [
@@ -611,7 +611,7 @@ class DcatMappingServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/harvest-feed-intake/tasks.md#task-2.3
+	 * @spec openspec/changes/archive/2026-11-29-harvest-feed-intake/tasks.md#task-2.3
 	 */
 	public function testASourceThatIsNotAnAddressIsLeftOut(): void {
 		$publication = ['id' => 'uuid-10', 'title' => 'Local', 'source' => 'not an address'];

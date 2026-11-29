@@ -18,7 +18,7 @@
  *
  * Base URL and credentials come from the environment (playwright.config.ts).
  *
- * @e2e openspec/changes/dataset-views-on-the-public-page/specs/open-data-tables/spec.md#scenario-a-bar-chart-of-playgrounds-per-district
+ * @e2e openspec/changes/archive/2026-11-29-dataset-views-on-the-public-page/specs/open-data-tables/spec.md#scenario-a-bar-chart-of-playgrounds-per-district
  */
 import type { Page } from '@playwright/test'
 import type { SeededObject } from './workflows/_fixtures.ts'

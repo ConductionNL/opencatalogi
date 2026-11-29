@@ -43,9 +43,13 @@ Read `openspec/woo-build-rules.md` first. Start once `openregister/anonymisation
 
 ## 4. Verification
 
-- [ ] 4.1 `TMPDIR` a sibling directory outside the clone. PHPUnit judged by the `Tests:` line or with `--no-coverage`. The publish gate is central: run the full unit suite once.
-- [ ] 4.2 `run-hydra-gates.sh --base origin/development`, counting the gates that ran.
-- [ ] 4.3 Once before push: `COMPOSER_PROCESS_TIMEOUT=0 composer check:strict`, then `npm run lint`, `format`, `check:l10n`, `check:l10n-js`, `check:manifest`, `check:schema-l10n`. The coverage guard needs a test for every added statement.
-- [ ] 4.4 One PR with `--base development`; merge development in, never rebase; no `Co-Authored-By` on any commit.
+- [x] 4.1 `TMPDIR` a sibling directory outside the clone. PHPUnit judged by the `Tests:` line or with `--no-coverage`. The publish gate is central: run the full unit suite once.
+  - 29 Nov 2026 (help-filinq-1, #3366): full unit suite with OpenRegister main ac28fe08 beside the app (as CI's `additional-apps`), `TMPDIR` a sibling: `Tests: 7727, Assertions: 33930, Errors: 4, Failures: 1` before the fix. The failure was this change's: `WooRegisterSchemasTest::testWooSchemasMatchTheWooServiceFieldInventory` lacked `redactionOcr` and `redactionText`, now in its inventory (5 tests OK). The 4 errors are `DirectoryServiceTest` (`DirectoryService::$dryRuns` accessed before initialization), outside this change and the same on development.
+- [x] 4.2 `run-hydra-gates.sh --base origin/development`, counting the gates that ran.
+  - 29 Nov 2026 (help-filinq-1): 101 gates ran. Two fail, both tree-wide and the same on development: gate-4 composer-audit (symfony/http-kernel CVE-2026-133743, lockfile untouched) and gate-119 procedure-code (52 procedure-named files against a baseline of 34; this PR adds no file).
+- [x] 4.3 Once before push: `COMPOSER_PROCESS_TIMEOUT=0 composer check:strict`, then `npm run lint`, `format`, `check:l10n`, `check:l10n-js`, `check:manifest`, `check:schema-l10n`. The coverage guard needs a test for every added statement.
+  - 29 Nov 2026 (help-filinq-1): `check:strict`: phpstan OK, php lint clean; phpcs and phpmd findings on the touched files are identical to development's (compared per file), psalm's one UndefinedClass is in `ValueList/OpenRegisterOrganisations.php` (untouched); test:all skipped outside a server tree. `npm run lint`, `check:l10n`, `check:l10n-js`, `check:manifest`, `check:schema-l10n` green; `format` reports the same three touched files unformatted on development.
+- [x] 4.4 One PR with `--base development`; merge development in, never rebase; no `Co-Authored-By` on any commit.
+  - 29 Nov 2026 (help-filinq-1): #3366, development merged in, archived with REQ-WRT-001..003 synced into `openspec/specs/woo-transparency/spec.md`.
 
 Done when merged on `development` with CI green. Rows 4.14 and 4.15 become `production` only once store releases ship this, the two OpenRegister changes and the filinq OCR additions.

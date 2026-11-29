@@ -86,7 +86,7 @@ function trimmed(value) {
  * @param {object|null} feed The feed, as OpenRegister serialises its source.
  * @param {string} currentUser The uid of the administrator filling in the form.
  * @return {object} The form.
- * @spec openspec/changes/harvest-feed-intake/tasks.md#task-4.2
+ * @spec openspec/changes/archive/2026-11-29-harvest-feed-intake/tasks.md#task-4.2
  * @spec openspec/changes/harvest-conflict-policies/tasks.md#task-1.1
  */
 export function feedForm(feed, currentUser) {
@@ -149,7 +149,7 @@ function withoutKeys(source, keys) {
  * @param {object|null} feed The stored feed when editing, so its other config keys survive.
  * @param {Array<object>} fields The selected type's own config fields, from `typeConfigFields()`.
  * @return {object} The body for `POST` or `PUT /api/harvest/feeds`.
- * @spec openspec/changes/harvest-feed-intake/tasks.md#task-4.2
+ * @spec openspec/changes/archive/2026-11-29-harvest-feed-intake/tasks.md#task-4.2
  * @spec openspec/changes/harvest-conflict-policies/tasks.md#task-1.1
  */
 export function feedPayload(form, feed = null, fields = []) {
@@ -192,7 +192,7 @@ const ALIASES = { config: 'sourceUrl', conflictRules: 'conflictOverrides', confl
  *
  * @param {string|null|undefined} field The field the refusal names.
  * @return {string|null} The form field, or null when the refusal names none the form has.
- * @spec openspec/changes/harvest-feed-intake/tasks.md#task-4.2
+ * @spec openspec/changes/archive/2026-11-29-harvest-feed-intake/tasks.md#task-4.2
  * @spec openspec/changes/harvest-conflict-policies/tasks.md#task-1.2
  */
 export function refusedField(field) {
@@ -225,7 +225,7 @@ export function refusedField(field) {
  * @param {object|null} catalog The catalogue, with its `schemas` ids.
  * @param {Array<object>} schemas OpenRegister's schemas.
  * @return {Array<{id: string, label: string}>} The options.
- * @spec openspec/changes/harvest-feed-intake/tasks.md#task-4.2
+ * @spec openspec/changes/archive/2026-11-29-harvest-feed-intake/tasks.md#task-4.2
  */
 export function schemaOptions(catalog, schemas) {
 	const ids = (Array.isArray(catalog?.schemas) ? catalog.schemas : []).map(
