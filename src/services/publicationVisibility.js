@@ -201,6 +201,24 @@ export function lifecycleKeyOf(publication) {
 }
 
 /**
+ * What the status card announces after a move made outside it, such as a
+ * publish from the page's Actions menu, changed the publication's state. The
+ * card's own moves announce themselves; this covers the others, so a screen
+ * reader hears the outcome whichever way the officer published (REQ-OFA-003).
+ *
+ * @param {string} before The state the card held before it read again.
+ * @param {string} after The state the server answers now.
+ * @return {string} `public` or `scheduled` when the move made it so, else empty.
+ * @spec openspec/changes/officer-flow-accessibility/tasks.md#task-3.2
+ */
+export function outsideMoveOutcome(before, after) {
+	if (!before || before === after) {
+		return ''
+	}
+	return after === 'public' || after === 'scheduled' ? after : ''
+}
+
+/**
  * The id of a loaded publication record, or null when there is none.
  *
  * @param {object|null} publication The publication's properties.
