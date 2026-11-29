@@ -92,7 +92,15 @@ class UnpublishedOverviewServiceTest extends TestCase {
 	 *
 	 * @return UnpublishedOverviewService The service.
 	 */
-	private function service(array $publications, ?int $total = null, array $fileIds = [], array $files = [], string $catalogRegister = 'catalogs', array $extraCatalogs = [], ?array $unknown = []): UnpublishedOverviewService {
+	private function service(
+		array $publications,
+		?int $total = null,
+		array $fileIds = [],
+		array $files = [],
+		string $catalogRegister = 'catalogs',
+		array $extraCatalogs = [],
+		?array $unknown = []
+	): UnpublishedOverviewService {
 		$catalogs = array_merge(
 			[
 				['slug' => 'woo', 'registers' => [3], 'schemas' => [7]],
@@ -383,11 +391,11 @@ class UnpublishedOverviewServiceTest extends TestCase {
 			unknown: ['stackiq', 'module']
 		)->publications(limit: 10);
 
-		$this->assertSame(['draft', 'scheduled'], array_column($overview['items'], 'publicationId'));
-		$scoped = (string)json_encode($this->searches[1]['query']);
-		$this->assertStringNotContainsString('stackiq', $scoped);
-		$this->assertStringNotContainsString('module', $scoped);
-		$this->assertStringContainsString('"3"', $scoped);
+		$this->assertSame(expected: ['draft', 'scheduled'], actual: array_column(array: $overview['items'], column_key: 'publicationId'));
+		$scoped = (string)json_encode(value: $this->searches[1]['query']);
+		$this->assertStringNotContainsString(needle: 'stackiq', haystack: $scoped);
+		$this->assertStringNotContainsString(needle: 'module', haystack: $scoped);
+		$this->assertStringContainsString(needle: '"3"', haystack: $scoped);
 	}//end testACatalogueOfAnAppThatIsNotInstalledDoesNotBlankTheOverview()
 
 	/**
@@ -402,7 +410,7 @@ class UnpublishedOverviewServiceTest extends TestCase {
 			unknown: null
 		)->publications(limit: 10);
 
-		$this->assertStringContainsString('stackiq', (string)json_encode($this->searches[1]['query']));
+		$this->assertStringContainsString(needle: 'stackiq', haystack: (string)json_encode(value: $this->searches[1]['query']));
 	}//end testWithoutTheMappersEveryReferenceIsKept()
 
 	/**
