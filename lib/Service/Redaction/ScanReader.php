@@ -39,7 +39,7 @@ use Throwable;
 /**
  * Reads a scanned document through filinq's OCR before it is redacted.
  *
- * @phpstan-type OcrRecord array{ran: bool, confidence: float, words: int}
+ * @phpstan-type OcrRecord array{ran: bool, confidence: float, words: int, pages: list<int>}
  * @phpstan-type ScanRead array{state: string, reason: string, ocr: OcrRecord}
  *
  * @spec openspec/changes/woo-redaction-scans-and-text-layer/specs/woo-transparency/spec.md#requirement-a-scan-is-read-before-it-is-redacted-req-wrt-001
@@ -187,8 +187,9 @@ class ScanReader {
 	 * @return array<int, string>|null
 	 *
 	 * @spec openspec/changes/woo-redaction-scans-and-text-layer/specs/woo-transparency/spec.md#requirement-a-scan-is-read-before-it-is-redacted-req-wrt-001
+	 * @spec openspec/changes/woo-redaction-scans-and-text-layer/specs/woo-transparency/spec.md#requirement-a-redacted-file-keeps-a-searchable-text-layer-or-it-is-not-released-req-wrt-003
 	 */
-	protected function pdfPageTexts(File $file): ?array {
+	public function pdfPageTexts(File $file): ?array {
 		$parserClass = self::PDF_PARSER;
 		if (class_exists($parserClass) === false) {
 			return null;
@@ -292,15 +293,45 @@ class ScanReader {
 			'ran' => true,
 			'confidence' => (float)($answer['confidence'] ?? 0.0),
 			'words' => 0,
+			'pages' => [],
 		];
 		if (is_array($words) === false || $words === []) {
 			return $this->blocked(reason: $this->l10n->t('OCR returned no word positions for this scan, so it cannot be redacted.'), ocr: $record);
 		}
 
 		$record['words'] = count($words);
+		$record['pages'] = self::wordPages(words: $words);
 
 		return $this->index(fileId: $fileId, text: (string)($answer['text'] ?? ''), words: array_values($words), ocr: $record);
 	}//end readWith()
+
+	/**
+	 * The pages OCR found words on, one-based and in order: the pages a
+	 * redacted scan must still carry text on.
+	 *
+	 * @param array<mixed> $words The OCR words, each with its `page`.
+	 *
+	 * @return list<int>
+	 *
+	 * @spec openspec/changes/woo-redaction-scans-and-text-layer/specs/woo-transparency/spec.md#requirement-a-redacted-file-keeps-a-searchable-text-layer-or-it-is-not-released-req-wrt-003
+	 */
+	public static function wordPages(array $words): array {
+		$pages = [];
+		foreach ($words as $word) {
+			$page = 0;
+			if (is_array($word) === true) {
+				$page = (int)($word['page'] ?? 0);
+			}
+
+			if ($page > 0) {
+				$pages[$page] = $page;
+			}
+		}
+
+		ksort($pages);
+
+		return array_values($pages);
+	}//end wordPages()
 
 	/**
 	 * Hand the OCR text and word positions to OpenRegister, which indexes them
@@ -351,7 +382,7 @@ class ScanReader {
 	 * @spec openspec/changes/woo-redaction-scans-and-text-layer/specs/woo-transparency/spec.md#requirement-a-scan-is-read-before-it-is-redacted-req-wrt-001
 	 */
 	public static function noOcr(): array {
-		return ['ran' => false, 'confidence' => 0.0, 'words' => 0];
+		return ['ran' => false, 'confidence' => 0.0, 'words' => 0, 'pages' => []];
 	}//end noOcr()
 
 	/**

@@ -157,7 +157,7 @@ class PagedScanReader extends ScanReader {
 	 *
 	 * @return array<int, string>|null
 	 */
-	protected function pdfPageTexts(File $file): ?array {
+	public function pdfPageTexts(File $file): ?array {
 		unset($file);
 		return $this->pages;
 	}//end pdfPageTexts()
@@ -311,7 +311,7 @@ class ScanReaderTest extends TestCase {
 		$result = $this->reader(pages: [''])->read(file: $this->file(mimeType: 'application/pdf'));
 
 		$this->assertSame(expected: ScanReader::READ, actual: $result['state']);
-		$this->assertSame(expected: ['ran' => true, 'confidence' => 91.5, 'words' => 3], actual: $result['ocr']);
+		$this->assertSame(expected: ['ran' => true, 'confidence' => 91.5, 'words' => 3, 'pages' => [1]], actual: $result['ocr']);
 		$this->assertSame(expected: [31], actual: $this->ocr->asked);
 		$this->assertCount(expectedCount: 1, haystack: $this->extraction->provided);
 		$request = $this->extraction->provided[0];
@@ -377,7 +377,7 @@ class ScanReaderTest extends TestCase {
 
 		$this->assertSame(expected: ScanReader::BLOCKED, actual: $result['state']);
 		$this->assertStringContainsString(needle: 'no word positions', haystack: $result['reason']);
-		$this->assertSame(expected: ['ran' => true, 'confidence' => 91.5, 'words' => 0], actual: $result['ocr']);
+		$this->assertSame(expected: ['ran' => true, 'confidence' => 91.5, 'words' => 0, 'pages' => []], actual: $result['ocr']);
 		$this->assertSame(expected: [], actual: $this->extraction->provided);
 	}//end testOcrWithoutWordPositionsIsBlocked()
 

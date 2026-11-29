@@ -24,6 +24,8 @@ namespace Unit\Service\Redaction;
 
 use OCA\OpenCatalogi\Service\Redaction\RedactionSetup;
 use OCA\OpenCatalogi\Service\Redaction\ScanReader;
+use OCA\OpenCatalogi\Service\Woo\DocumentRedactor;
+use OCA\OpenCatalogi\Service\Woo\RedactionRun;
 use OCP\App\IAppManager;
 use OCP\Files\File;
 use OCP\IL10N;
@@ -127,7 +129,7 @@ class RedactionSetupTest extends TestCase {
 	 * @return void
 	 */
 	public function testARunCarriesTheServicesAndTheScanRead(): void {
-		$ocr = ['ran' => true, 'confidence' => 90.0, 'words' => 4];
+		$ocr = ['ran' => true, 'confidence' => 90.0, 'words' => 4, 'pages' => [1, 2]];
 		$original = $this->createMock(originalClassName: File::class);
 
 		$run = $this->redactionSetup(scans: $this->scans(answer: ['state' => ScanReader::READ, 'reason' => '', 'ocr' => $ocr]))->run(original: $original);
@@ -179,4 +181,98 @@ class RedactionSetupTest extends TestCase {
 		$this->assertSame(expected: ScanReader::noOcr(), actual: $run->ocr);
 		$this->assertSame(expected: '', actual: $run->refusal);
 	}//end testTheDefaultScanReaderLeavesATypedDocument()
+
+	/**
+	 * A verified redaction of a typed document, with the run that wrote it.
+	 *
+	 * @param string $mimeType The redacted file's type.
+	 *
+	 * @return array{0: RedactionRun, 1: array<string, mixed>}
+	 */
+	private function verifiedRun(string $mimeType): array {
+		$run = new RedactionRun();
+		$run->original = $this->createMock(originalClassName: File::class);
+		$redacted = $this->createMock(originalClassName: File::class);
+		$redacted->method('getMimeType')->willReturn($mimeType);
+		$redacted->method('hash')->willReturn('final-hash');
+		$run->redacted = $redacted;
+
+		return [
+			$run,
+			[
+				'anonymizedDocument' => '12',
+				'anonymizedDocumentHash' => 'verified-hash',
+				'redactionStatus' => DocumentRedactor::VERIFIED,
+				'redactionMessage' => '',
+				'redactionLog' => [],
+				'redactionVerification' => [],
+			],
+		];
+	}//end verifiedRun()
+
+	/**
+	 * A verified redaction that passes the text check keeps the hash of its final bytes.
+	 *
+	 * @return void
+	 */
+	public function testAFinishedRedactionCarriesItsTextAndFinalHash(): void {
+		[$run, $result] = $this->verifiedRun(mimeType: 'application/vnd.oasis.opendocument.text');
+
+		$finished = $this->redactionSetup()->finish(run: $run, result: $result);
+
+		$this->assertSame(expected: DocumentRedactor::VERIFIED, actual: $finished['redactionStatus']);
+		$this->assertSame(expected: 'final-hash', actual: $finished['anonymizedDocumentHash']);
+		$this->assertTrue(condition: $finished['redactionText']['searchable']);
+	}//end testAFinishedRedactionCarriesItsTextAndFinalHash()
+
+	/**
+	 * A redaction that fails the text check is failed with the reason and nothing to publish.
+	 *
+	 * @return void
+	 */
+	public function testARedactionThatFailsTheTextCheckFails(): void {
+		[$run, $result] = $this->verifiedRun(mimeType: 'application/pdf');
+
+		$finished = $this->redactionSetup(scans: $this->createMock(originalClassName: ScanReader::class))->finish(run: $run, result: $result);
+
+		$this->assertSame(expected: DocumentRedactor::FAILED, actual: $finished['redactionStatus']);
+		$this->assertSame(expected: '', actual: $finished['anonymizedDocument']);
+		$this->assertSame(expected: '', actual: $finished['anonymizedDocumentHash']);
+		$this->assertSame(expected: 'The text of the redacted file cannot be checked page by page.', actual: $finished['redactionMessage']);
+		$this->assertFalse(condition: $finished['redactionText']['searchable']);
+	}//end testARedactionThatFailsTheTextCheckFails()
+
+	/**
+	 * A redacted file whose final bytes cannot be hashed fails.
+	 *
+	 * @return void
+	 */
+	public function testAFinalHashThatCannotBeReadFails(): void {
+		[$run, $result] = $this->verifiedRun(mimeType: 'text/plain');
+		$redacted = $this->createMock(originalClassName: File::class);
+		$redacted->method('getMimeType')->willReturn('text/plain');
+		$redacted->method('hash')->willThrowException(new \RuntimeException(message: 'gone'));
+		$run->redacted = $redacted;
+
+		$finished = $this->redactionSetup()->finish(run: $run, result: $result);
+
+		$this->assertSame(expected: DocumentRedactor::FAILED, actual: $finished['redactionStatus']);
+		$this->assertSame(expected: 'The redacted file cannot be verified.', actual: $finished['redactionMessage']);
+	}//end testAFinalHashThatCannotBeReadFails()
+
+	/**
+	 * A redaction that is not verified, or has no redacted file, is returned as it is.
+	 *
+	 * @return void
+	 */
+	public function testAnUnverifiedRedactionIsLeftAsItIs(): void {
+		[$run, $result] = $this->verifiedRun(mimeType: 'application/pdf');
+		$result['redactionStatus'] = DocumentRedactor::FAILED;
+
+		$this->assertSame(expected: $result, actual: $this->redactionSetup()->finish(run: $run, result: $result));
+
+		$result['redactionStatus'] = DocumentRedactor::VERIFIED;
+		$run->redacted = null;
+		$this->assertSame(expected: $result, actual: $this->redactionSetup()->finish(run: $run, result: $result));
+	}//end testAnUnverifiedRedactionIsLeftAsItIs()
 }//end class

@@ -35,6 +35,7 @@ namespace Unit\Service\Woo;
 
 use OCA\OpenCatalogi\Service\Woo\BatchPublicationWriter;
 use OCA\OpenCatalogi\Service\Woo\DocumentRedactor;
+use OCA\OpenCatalogi\Service\Redaction\RedactedTextLayer;
 use OCA\OpenCatalogi\Service\Redaction\RedactionSetup;
 use OCA\OpenCatalogi\Service\Redaction\ScanReader;
 use OCP\App\IAppManager;
@@ -131,6 +132,68 @@ class RedactorFakeEntityRelationMapper {
 }//end class
 
 /**
+ * Double of the OpenRegister and filinq services a scan's text layer needs:
+ * filinq OcrService::addTextLayer(int), OpenRegister
+ * RedactionIrreversibilityVerifier::verify(string, array, string) and
+ * RedactionVerdictStore::record(int, array).
+ */
+class RedactorFakeTextLayerServices {
+
+	/**
+	 * The file ids that got a text layer.
+	 *
+	 * @var array<int, int>
+	 */
+	public array $layered = [];
+
+	/**
+	 * The verdicts kept, by file id.
+	 *
+	 * @var array<int, array<string, mixed>>
+	 */
+	public array $kept = [];
+
+	/**
+	 * Mirrors filinq OcrService::addTextLayer().
+	 *
+	 * @param int $fileId The PDF.
+	 *
+	 * @return array{fileId: int, pages: int, pagesWithText: int}
+	 */
+	public function addTextLayer(int $fileId): array {
+		$this->layered[] = $fileId;
+		return ['fileId' => $fileId, 'pages' => 1, 'pagesWithText' => 1];
+	}//end addTextLayer()
+
+	/**
+	 * Mirrors OpenRegister RedactionIrreversibilityVerifier::verify().
+	 *
+	 * @param string $bytes The file.
+	 * @param array<int, string> $redactedValues The values.
+	 * @param string $outputMode The mode.
+	 *
+	 * @return array<string, mixed>
+	 */
+	public function verify(string $bytes, array $redactedValues, string $outputMode): array {
+		unset($bytes, $redactedValues);
+		return ['verdict' => 'clean', 'mayBePublished' => true, 'outputMode' => $outputMode, 'routesChecked' => ['text'], 'findings' => []];
+	}//end verify()
+
+	/**
+	 * Mirrors OpenRegister RedactionVerdictStore::record().
+	 *
+	 * @param int $fileId The file.
+	 * @param array<string, mixed> $verification The verdict.
+	 *
+	 * @return bool
+	 */
+	public function record(int $fileId, array $verification): bool {
+		$this->kept[$fileId] = $verification;
+		return true;
+	}//end record()
+}//end class
+
+/**
  * Tests for DocumentRedactor.
  *
  * @covers \OCA\OpenCatalogi\Service\Woo\DocumentRedactor
@@ -153,8 +216,16 @@ class DocumentRedactorTest extends TestCase {
 
 	private bool $containerBroken = false;
 
+	/**
+	 * filinq's text layer and OpenRegister's verifier and verdict store.
+	 *
+	 * @var RedactorFakeTextLayerServices
+	 */
+	private RedactorFakeTextLayerServices $layer;
+
 	protected function setUp(): void {
 		$this->files = new RedactorFakeFileService();
+		$this->layer = new RedactorFakeTextLayerServices();
 		$this->relations = new RedactorFakeEntityRelationMapper();
 		$this->relations->rows = [
 			['entity_value' => 'Jan Jansen', 'entity_type' => 'PERSON'],
@@ -180,6 +251,7 @@ class DocumentRedactorTest extends TestCase {
 					'OCA\OpenRegister\Service\FileService' => $this->files,
 					'OCA\OpenRegister\Db\EntityRelationMapper' => $this->relations,
 					IAppManager::class => $this->appManager(),
+					ScanReader::OCR_SERVICE, RedactedTextLayer::VERIFIER, RedactedTextLayer::VERDICT_STORE => $this->layer,
 				};
 			}
 		);
@@ -276,7 +348,7 @@ class DocumentRedactorTest extends TestCase {
 		$scans->expects($this->once())->method('read')->with($this->original)->willReturnCallback(
 			function () use (&$order): array {
 				$order[] = 'ocr:' . count($this->relations->asked);
-				return ['state' => ScanReader::READ, 'reason' => '', 'ocr' => ['ran' => true, 'confidence' => 88.0, 'words' => 12]];
+				return ['state' => ScanReader::READ, 'reason' => '', 'ocr' => ['ran' => true, 'confidence' => 88.0, 'words' => 12, 'pages' => [1]]];
 			}
 		);
 		$logger = $this->createMock(originalClassName: LoggerInterface::class);
@@ -290,7 +362,10 @@ class DocumentRedactorTest extends TestCase {
 
 		$this->assertSame(expected: ['ocr:0', 'detection:1'], actual: $order);
 		$this->assertSame(expected: DocumentRedactor::VERIFIED, actual: $result['redactionStatus']);
-		$this->assertSame(expected: ['ran' => true, 'confidence' => 88.0, 'words' => 12], actual: $result['redactionOcr']);
+		$this->assertSame(expected: [12], actual: $this->layer->layered);
+		$this->assertSame(expected: 'clean', actual: $result['redactionText']['layerVerdict']);
+		$this->assertSame(expected: 'clean', actual: $this->layer->kept[12]['verdict']);
+		$this->assertSame(expected: ['ran' => true, 'confidence' => 88.0, 'words' => 12, 'pages' => [1]], actual: $result['redactionOcr']);
 	}//end testAScanIsReadBeforeDetection()
 
 	/**
@@ -577,6 +652,120 @@ class DocumentRedactorTest extends TestCase {
 	 *
 	 * @spec openspec/changes/woo-document-assessment-screen/specs/woo-transparency/spec.md#requirement-a-person-marks-a-redaction-verified-before-it-can-be-published-req-wda-004
 	 */
+	/**
+	 * A checked, verified listing of a redacted scan, as the publish reads it.
+	 *
+	 * @param array<string, mixed> $text The listing's `redactionText`.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function scanListing(array $text): array {
+		$this->withRedactedFile(redactedContent: 'gelakt');
+		return [
+			'assessment' => 'deels_openbaar',
+			'title' => 'Scanned letter',
+			'original' => 'doc-c',
+			'document' => '12',
+			'redactionStatus' => DocumentRedactor::VERIFIED,
+			'redactionHash' => hash('sha256', 'gelakt'),
+			'redactionVerdict' => 'clean',
+			'redactionVerifiedBy' => 'bob',
+			'redactionLogState' => DocumentRedactor::LOG_GROUNDED,
+			'redactionText' => $text,
+		];
+	}//end scanListing()
+
+	/**
+	 * The refusal assertPublishable() gives one listing, or null when it passes.
+	 *
+	 * @param array<string, mixed> $listing The listing.
+	 *
+	 * @return string|null
+	 */
+	private function publishRefusal(array $listing): ?string {
+		try {
+			$this->redactor()->assertPublishable(listings: [$listing], owner: 'alice');
+		} catch (\RuntimeException $e) {
+			return $e->getMessage();
+		}
+
+		return null;
+	}//end publishRefusal()
+
+	/**
+	 * A redacted file with text on one of three pages is not published, naming the pages.
+	 *
+	 * @return void
+	 */
+	public function testARedactedFileWithoutTextIsNotPublishable(): void {
+		$text = [
+			'searchable' => false,
+			'pages' => 3,
+			'missingPages' => [2, 3],
+			'layerRequired' => true,
+			'layerVerdict' => 'clean',
+			'layerVerification' => [],
+		];
+
+		$this->assertSame(
+			expected: 'Publishing is blocked: the redacted file of these partly public documents cannot be released: '
+				. 'Scanned letter (no searchable text on pages 2, 3)',
+			actual: $this->publishRefusal(listing: $this->scanListing(text: $text))
+		);
+	}//end testARedactedFileWithoutTextIsNotPublishable()
+
+	/**
+	 * A scan without a second clean verdict on its text layer is not published.
+	 *
+	 * @return void
+	 */
+	public function testAMissingSecondVerdictBlocks(): void {
+		$text = [
+			'searchable' => true,
+			'pages' => 1,
+			'missingPages' => [],
+			'layerRequired' => true,
+			'layerVerdict' => '',
+			'layerVerification' => [],
+		];
+
+		$this->assertStringContainsString(
+			needle: 'Scanned letter (no clean verdict on the scan with its text layer)',
+			haystack: (string)$this->publishRefusal(listing: $this->scanListing(text: $text))
+		);
+
+		$text['layerVerdict'] = 'leaking';
+		$this->assertNotNull(actual: $this->publishRefusal(listing: $this->scanListing(text: $text)));
+
+		$text['layerVerdict'] = 'clean';
+		$this->assertNull(actual: $this->publishRefusal(listing: $this->scanListing(text: $text)));
+	}//end testAMissingSecondVerdictBlocks()
+
+	/**
+	 * A redaction whose text was never checked, from before this check, must be assessed again.
+	 *
+	 * @return void
+	 */
+	public function testAnUncheckedTextBlocks(): void {
+		$this->assertStringContainsString(
+			needle: 'Scanned letter (its searchable text was not checked; assess it again)',
+			haystack: (string)$this->publishRefusal(listing: $this->scanListing(text: []))
+		);
+
+		$text = [
+			'searchable' => false,
+			'pages' => 0,
+			'missingPages' => [],
+			'layerRequired' => false,
+			'layerVerdict' => '',
+			'layerVerification' => [],
+		];
+		$this->assertStringContainsString(
+			needle: 'Scanned letter (no searchable text)',
+			haystack: (string)$this->publishRefusal(listing: $this->scanListing(text: $text))
+		);
+	}//end testAnUncheckedTextBlocks()
+
 	public function testAnUncheckedRedactionBlocksThePublish(): void {
 		$this->withRedactedFile(redactedContent: 'gelakt');
 		$listing = [
@@ -589,6 +778,14 @@ class DocumentRedactorTest extends TestCase {
 			'redactionVerdict' => 'clean',
 			'redactionVerifiedBy' => '',
 			'redactionLogState' => DocumentRedactor::LOG_GROUNDED,
+			'redactionText' => [
+				'searchable' => true,
+				'pages' => 1,
+				'missingPages' => [],
+				'layerRequired' => false,
+				'layerVerdict' => '',
+				'layerVerification' => [],
+			],
 		];
 
 		$refusal = null;

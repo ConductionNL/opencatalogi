@@ -3,10 +3,11 @@
 /**
  * OpenCatalogi Redaction Setup.
  *
- * Sets up one redaction of a document: whether OpenRegister
+ * Sets up one redaction of a document and finishes it: whether OpenRegister
  * can redact at all, OpenRegister's services for the run, and, before
  * detection, a scan read by OCR so detection has its words and their
- * positions (REQ-WRT-001).
+ * positions (REQ-WRT-001); after a verified redaction, the text layer of a
+ * scan, its second verdict and the text check (REQ-WRT-003).
  *
  * @category Service
  * @package  OCA\OpenCatalogi\Service\Redaction
@@ -24,6 +25,8 @@ declare(strict_types=1);
 
 namespace OCA\OpenCatalogi\Service\Redaction;
 
+use OCA\OpenCatalogi\Service\Publication\RedactedValues;
+use OCA\OpenCatalogi\Service\Woo\DocumentRedactor;
 use OCA\OpenCatalogi\Service\Woo\RedactionRun;
 use OCP\App\IAppManager;
 use OCP\Files\File;
@@ -46,6 +49,13 @@ class RedactionSetup {
 	private ScanReader $scanReader;
 
 	/**
+	 * Adds the text layer to a redacted scan and checks the text.
+	 *
+	 * @var RedactedTextLayer
+	 */
+	private RedactedTextLayer $textLayer;
+
+	/**
 	 * Constructor.
 	 *
 	 * @param ContainerInterface $container Resolves OpenRegister's redaction services and the app manager.
@@ -62,6 +72,7 @@ class RedactionSetup {
 		?ScanReader $scanReader = null,
 	) {
 		$this->scanReader = ($scanReader ?? new ScanReader(container: $container, l10n: $l10n, logger: $logger));
+		$this->textLayer = new RedactedTextLayer(container: $container, l10n: $l10n, logger: $logger, pages: $this->scanReader);
 
 	}//end __construct()
 
@@ -120,4 +131,45 @@ class RedactionSetup {
 
 		return $run;
 	}//end run()
+
+	/**
+	 * Finish a verified redaction: a scan gets its text layer and a second
+	 * verdict, and every redacted file must keep searchable text. The hash
+	 * becomes that of the final bytes; any refusal fails the redaction.
+	 * Any other result is returned as it is.
+	 *
+	 * @param RedactionRun $run The run, with the redacted file.
+	 * @param array<string, mixed> $result The verified redaction, with its log.
+	 *
+	 * @return array<string, mixed> The redaction, with `redactionText`.
+	 *
+	 * @spec openspec/changes/woo-redaction-scans-and-text-layer/specs/woo-transparency/spec.md#requirement-a-redacted-file-keeps-a-searchable-text-layer-or-it-is-not-released-req-wrt-003
+	 */
+	public function finish(RedactionRun $run, array $result): array {
+		if (($result['redactionStatus'] ?? '') !== DocumentRedactor::VERIFIED || $run->redacted === null) {
+			return $result;
+		}
+
+		$outcome = $this->textLayer->finish(
+			run: $run,
+			redaction: new RedactedValues(redactionLog: ($result['redactionLog'] ?? null), verification: ($result['redactionVerification'] ?? null))
+		);
+		$result['redactionText'] = $outcome['text'];
+		$refusal = $outcome['refusal'];
+		if ($refusal === '' && $outcome['hash'] === '') {
+			$refusal = $this->l10n->t('The redacted file cannot be verified.');
+		}
+
+		if ($refusal !== '') {
+			$result['anonymizedDocument'] = '';
+			$result['anonymizedDocumentHash'] = '';
+			$result['redactionStatus'] = DocumentRedactor::FAILED;
+			$result['redactionMessage'] = $refusal;
+			return $result;
+		}
+
+		$result['anonymizedDocumentHash'] = $outcome['hash'];
+
+		return $result;
+	}//end finish()
 }//end class
