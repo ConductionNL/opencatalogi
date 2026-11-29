@@ -2601,7 +2601,16 @@
         "Text layer verification": "Text layer verification",
         "The second verdict: the routes and counts, never a value.": "The second verdict: the routes and counts, never a value.",
         "OCR pages": "OCR pages",
-        "The pages OCR found words on.": "The pages OCR found words on."
+        "The pages OCR found words on.": "The pages OCR found words on.",
+        "Verdict: clean": "Verdict: clean",
+        "Verdict: values still recoverable": "Verdict: values still recoverable",
+        "Verdict: could not be verified": "Verdict: could not be verified",
+        "Text can be searched": "Text can be searched",
+        "Text not checked yet": "Text not checked yet",
+        "OCR ran ({confidence}% confidence)": "OCR ran ({confidence}% confidence)",
+        "OCR not needed": "OCR not needed",
+        "Text cannot be searched on pages {pages}": "Text cannot be searched on pages {pages}",
+        "Text cannot be searched": "Text cannot be searched"
     },
     "plurals": {}
 }

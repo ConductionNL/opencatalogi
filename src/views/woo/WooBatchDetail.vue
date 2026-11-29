@@ -34,6 +34,7 @@ import {
 	formatSize,
 	groupByAssessment,
 	needsGrounds,
+	redactionFacts,
 	redactionState,
 	replaceAssessment,
 } from '../../services/wooHelpers.js'
@@ -368,6 +369,46 @@ export default {
 		},
 
 		/**
+		 * What the redaction of a partly public card did, in words: whether
+		 * OCR read it, OpenRegister's verdict, and whether its text can be
+		 * searched.
+		 *
+		 * @param {object} item The assessment.
+		 * @spec openspec/changes/woo-redaction-scans-and-text-layer/specs/woo-transparency/spec.md#requirement-a-redacted-file-keeps-a-searchable-text-layer-or-it-is-not-released-req-wrt-003
+		 * @return {Array<string>} The facts, empty when there are none.
+		 */
+		redactionFactLabels(item) {
+			const facts = redactionFacts(item)
+			if (facts === null) {
+				return []
+			}
+			const labels = []
+			if (facts.ocr === 'read') {
+				labels.push(t('opencatalogi', 'OCR ran ({confidence}% confidence)', { confidence: Math.round(facts.confidence) }))
+			} else if (facts.ocr === 'none') {
+				labels.push(t('opencatalogi', 'OCR not needed'))
+			}
+			const verdicts = {
+				clean: t('opencatalogi', 'Verdict: clean'),
+				leaking: t('opencatalogi', 'Verdict: values still recoverable'),
+				unverifiable: t('opencatalogi', 'Verdict: could not be verified'),
+			}
+			if (verdicts[facts.verdict]) {
+				labels.push(verdicts[facts.verdict])
+			}
+			if (facts.text === 'searchable') {
+				labels.push(t('opencatalogi', 'Text can be searched'))
+			} else if (facts.missingPages.length > 0) {
+				labels.push(t('opencatalogi', 'Text cannot be searched on pages {pages}', { pages: facts.missingPages.join(', ') }))
+			} else if (facts.text === 'missing') {
+				labels.push(t('opencatalogi', 'Text cannot be searched'))
+			} else {
+				labels.push(t('opencatalogi', 'Text not checked yet'))
+			}
+			return labels
+		},
+
+		/**
 		 * The original file of a card in Nextcloud Files, when its reference is a file id.
 		 *
 		 * @param {object} item The assessment.
@@ -612,6 +653,16 @@ export default {
 									class="woo-batch__redaction">
 									{{ redactionLabel(item) }}
 								</p>
+								<ul
+									v-if="redactionFactLabels(item).length > 0"
+									class="woo-batch__redaction woo-batch__facts"
+									data-testid="woo-redaction-facts">
+									<li
+										v-for="fact in redactionFactLabels(item)"
+										:key="fact">
+										{{ fact }}
+									</li>
+								</ul>
 								<p
 									v-if="cardErrors[item.id]"
 									class="woo-batch__card-error"
@@ -755,6 +806,11 @@ export default {
 .woo-batch__redaction {
 	color: var(--color-text-maxcontrast);
 	margin: 4px 0 0;
+}
+
+.woo-batch__facts {
+	list-style: none;
+	padding: 0;
 }
 
 .woo-batch__chips {
