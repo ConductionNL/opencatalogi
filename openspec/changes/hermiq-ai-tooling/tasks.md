@@ -148,12 +148,14 @@
 
 ## Tests (company-wide ADR-009)
 - [ ] PHPUnit: metadata, allow-lists, gate parity, two-phase state machine, token binding, attribution (Tasks 1–4); zero new failures vs a self-measured baseline
-- [ ] Browser tests (Playwright MCP): `tests/e2e/spec-coverage/hermiq-ai-tooling.spec.ts` (Task 5)
+- [x] Browser tests (Playwright MCP): `tests/e2e/spec-coverage/hermiq-ai-tooling.spec.ts` (Task 5)
+  - 29 Nov 2026 (b-opencatalogi, live: Nextcloud 34.0.6 + PostgreSQL 16 with APCu, OpenRegister main, opencatalogi development 130f2157, Hermiq installed): `npx playwright test tests/e2e/spec-coverage/hermiq-ai-tooling.spec.ts`: 4 passed (13.1s).
 - [ ] All tests pass (CI-way, in the container)
 - Newman/Postman: N/A — no HTTP endpoint is added; the MCP surface is served by OpenRegister's `/api/mcp`.
 
 ## Documentation (company-wide ADR-010)
-- [ ] `docs/` records the governed write surface and the approval model (Task 5)
+- [x] `docs/` records the governed write surface and the approval model (Task 5)
+  - `docs/features/agent-tools.md`: the tool table (scope, reach, human step), publishing only what was approved, withdraw and archive through a publisher task, the irreversibility of reach `external`, no write tool on other schemas, the audit.
 - Screenshots: N/A for OpenCatalogi UI — the approval flow lives in Hermiq; published results use existing UI.
 
 ## i18n (company-wide ADR-005)
