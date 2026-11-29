@@ -223,7 +223,12 @@ class DocumentRedactorTest extends TestCase {
 	 * @return DocumentRedactor
 	 */
 	private function redactor(): DocumentRedactor {
-		return new DocumentRedactor($this->writer, $this->container, $this->l10n, $this->createMock(LoggerInterface::class));
+		return new DocumentRedactor(
+			writer: $this->writer,
+			container: $this->container,
+			l10n: $this->l10n,
+			logger: $this->createMock(originalClassName: LoggerInterface::class)
+		);
 	}//end redactor()
 
 	/**
@@ -296,7 +301,11 @@ class DocumentRedactorTest extends TestCase {
 	public function testAScanThatCannotBeReadIsNotRedacted(): void {
 		$scans = $this->createMock(originalClassName: ScanReader::class);
 		$scans->method('read')->willReturn(
-			['state' => ScanReader::BLOCKED, 'reason' => 'This document is a scan and no OCR is available, so it cannot be redacted.', 'ocr' => ScanReader::noOcr()]
+			[
+				'state' => ScanReader::BLOCKED,
+				'reason' => 'This document is a scan and no OCR is available, so it cannot be redacted.',
+				'ocr' => ScanReader::noOcr(),
+			]
 		);
 		$logger = $this->createMock(originalClassName: LoggerInterface::class);
 		$setup = new RedactionSetup(container: $this->container, l10n: $this->l10n, logger: $logger, scanReader: $scans);

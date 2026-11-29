@@ -128,7 +128,7 @@ class DocumentRedactorPublishTest extends TestCase {
 			$this->writer,
 			($container ?? $this->createMock(ContainerInterface::class)),
 			$l10n,
-			$this->createMock(LoggerInterface::class)
+			$this->createMock(originalClassName: LoggerInterface::class)
 		);
 	}//end redactor()
 

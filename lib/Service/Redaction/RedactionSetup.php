@@ -30,7 +30,6 @@ use OCP\Files\File;
 use OCP\IL10N;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
-use Throwable;
 
 /**
  * Sets up one redaction: OpenRegister's services and the scan read.
@@ -76,7 +75,7 @@ class RedactionSetup {
 	public function unavailable(): ?string {
 		try {
 			$appManager = $this->container->get(IAppManager::class);
-		} catch (Throwable) {
+		} catch (\Throwable) {
 			// No app manager to ask: the service lookup in run() decides.
 			return null;
 		}
@@ -103,7 +102,7 @@ class RedactionSetup {
 		try {
 			$files = $this->container->get('OCA\OpenRegister\Service\FileService');
 			$relations = $this->container->get('OCA\OpenRegister\Db\EntityRelationMapper');
-		} catch (Throwable $e) {
+		} catch (\Throwable $e) {
 			$this->logger->warning('[RedactionSetup] OpenRegister redaction unavailable: ' . get_class($e));
 			return null;
 		}
