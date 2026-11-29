@@ -7,7 +7,7 @@
  * admin settings. A reader who may not list the feeds sees only that it was
  * harvested, and a publication without `derivedFrom` shows no line.
  *
- * @spec openspec/changes/harvest-feed-intake/tasks.md#task-4.3
+ * @spec openspec/changes/archive/2026-11-29-harvest-feed-intake/tasks.md#task-4.3
  */
 
 import axios from '@nextcloud/axios'

@@ -25,7 +25,7 @@
  *
  * @link https://www.OpenCatalogi.nl
  *
- * @spec openspec/changes/harvest-feed-intake/specs/harvest-feed-intake/spec.md#requirement-a-harvest-feed-is-an-openregister-source-owned-by-opencatalogi-req-hfi-002
+ * @spec openspec/changes/archive/2026-11-29-harvest-feed-intake/specs/harvest-feed-intake/spec.md#requirement-a-harvest-feed-is-an-openregister-source-owned-by-opencatalogi-req-hfi-002
  */
 
 declare(strict_types=1);
@@ -42,7 +42,7 @@ use Throwable;
 /**
  * Lists, saves and deletes this app's harvest feeds.
  *
- * @spec openspec/changes/harvest-feed-intake/specs/harvest-feed-intake/spec.md#requirement-a-harvest-feed-is-an-openregister-source-owned-by-opencatalogi-req-hfi-002
+ * @spec openspec/changes/archive/2026-11-29-harvest-feed-intake/specs/harvest-feed-intake/spec.md#requirement-a-harvest-feed-is-an-openregister-source-owned-by-opencatalogi-req-hfi-002
  */
 class HarvestFeedService implements HarvestFeedServiceInterface {
 
@@ -127,7 +127,7 @@ class HarvestFeedService implements HarvestFeedServiceInterface {
 	 *
 	 * @throws HarvestFeedRefused When the caller is not an administrator.
 	 *
-	 * @spec openspec/changes/harvest-feed-intake/tasks.md#task-2.1
+	 * @spec openspec/changes/archive/2026-11-29-harvest-feed-intake/tasks.md#task-2.1
 	 * @spec openspec/changes/harvest-conflict-policies/tasks.md#task-1.2
 	 */
 	public function list(): array {
@@ -154,7 +154,7 @@ class HarvestFeedService implements HarvestFeedServiceInterface {
 	 *
 	 * @throws HarvestFeedRefused When the caller is not an administrator, or a field is refused.
 	 *
-	 * @spec openspec/changes/harvest-feed-intake/tasks.md#task-2.1
+	 * @spec openspec/changes/archive/2026-11-29-harvest-feed-intake/tasks.md#task-2.1
 	 * @spec openspec/changes/harvest-protocol-plugins/tasks.md#task-2.1
 	 * @spec openspec/changes/harvest-conflict-policies/tasks.md#task-1.1
 	 */
@@ -184,7 +184,7 @@ class HarvestFeedService implements HarvestFeedServiceInterface {
 	 *
 	 * @throws HarvestFeedRefused When the caller is not an administrator, the feed is not this app's, or a field is refused.
 	 *
-	 * @spec openspec/changes/harvest-feed-intake/tasks.md#task-2.1
+	 * @spec openspec/changes/archive/2026-11-29-harvest-feed-intake/tasks.md#task-2.1
 	 * @spec openspec/changes/harvest-protocol-plugins/tasks.md#task-2.1
 	 * @spec openspec/changes/harvest-conflict-policies/tasks.md#task-1.1
 	 */
@@ -226,7 +226,7 @@ class HarvestFeedService implements HarvestFeedServiceInterface {
 	 *
 	 * @throws HarvestFeedRefused When the caller is not an administrator, or the feed is not this app's.
 	 *
-	 * @spec openspec/changes/harvest-feed-intake/tasks.md#task-2.1
+	 * @spec openspec/changes/archive/2026-11-29-harvest-feed-intake/tasks.md#task-2.1
 	 */
 	public function delete(int $id): void {
 		$this->assertAdmin();
@@ -261,7 +261,7 @@ class HarvestFeedService implements HarvestFeedServiceInterface {
 	 *
 	 * @return array<string, mixed> The fields.
 	 *
-	 * @spec openspec/changes/harvest-feed-intake/tasks.md#task-2.1
+	 * @spec openspec/changes/archive/2026-11-29-harvest-feed-intake/tasks.md#task-2.1
 	 * @spec openspec/changes/harvest-protocol-plugins/tasks.md#task-2.1
 	 */
 	public function fixedFields(): array {

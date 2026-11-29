@@ -111,7 +111,7 @@ final class RdfDatasetNodes {
 	 *
 	 * @return array<string, mixed> The node, with its `@id`.
 	 *
-	 * @spec openspec/changes/harvest-feed-intake/tasks.md#task-5.3
+	 * @spec openspec/changes/archive/2026-11-29-harvest-feed-intake/tasks.md#task-5.3
 	 */
 	public function compactNode(array $index, string $subject): array {
 		return array_merge(['@id' => $subject], $this->nodeOf(index: $index, properties: ($index[$subject] ?? []), depth: 0));

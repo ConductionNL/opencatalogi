@@ -17,7 +17,7 @@
  *
  * @link https://www.OpenCatalogi.nl
  *
- * @spec openspec/changes/harvest-feed-intake/specs/harvest-feed-intake/spec.md#requirement-opencatalogi-registers-a-dcat-json-ld-fetcher-req-hfi-001
+ * @spec openspec/changes/archive/2026-11-29-harvest-feed-intake/specs/harvest-feed-intake/spec.md#requirement-opencatalogi-registers-a-dcat-json-ld-fetcher-req-hfi-001
  */
 
 declare(strict_types=1);
@@ -487,7 +487,7 @@ class DcatJsonLdFetcherTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/harvest-feed-intake/tasks.md#task-1.3
+	 * @spec openspec/changes/archive/2026-11-29-harvest-feed-intake/tasks.md#task-1.3
 	 */
 	public function testASourceSlugIsReadThroughIntegriq(): void {
 		$store       = new IntegriqStoreDouble();
@@ -695,7 +695,7 @@ class DcatJsonLdFetcherTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/harvest-feed-intake/tasks.md#task-5.3
+	 * @spec openspec/changes/archive/2026-11-29-harvest-feed-intake/tasks.md#task-5.3
 	 */
 	public function testAnExpandedDocumentIsHandedOverInCompactForm(): void {
 		$http  = $this->http(body: $this->fixture(name: 'dcat-catalog-expanded.jsonld'));
@@ -717,7 +717,7 @@ class DcatJsonLdFetcherTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/harvest-feed-intake/tasks.md#task-5.3
+	 * @spec openspec/changes/archive/2026-11-29-harvest-feed-intake/tasks.md#task-5.3
 	 */
 	public function testACompactDocumentKeepsItsOwnValues(): void {
 		$http  = $this->http(body: $this->fixture(name: 'dcat-catalog.jsonld'));

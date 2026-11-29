@@ -118,7 +118,7 @@ const FEEDS = '/apps/opencatalogi/api/harvest/feeds'
  * OpenRegister actions, plus New. A run is started by OpenRegister's sync
  * route; this app never runs a harvest itself.
  *
- * @spec openspec/changes/harvest-feed-intake/tasks.md#task-4.1
+ * @spec openspec/changes/archive/2026-11-29-harvest-feed-intake/tasks.md#task-4.1
  */
 export default {
 	name: 'HarvestFeeds',
@@ -144,7 +144,7 @@ export default {
 	},
 
 	computed: {
-		/** @spec openspec/changes/harvest-feed-intake/tasks.md#task-4.1 */
+		/** @spec openspec/changes/archive/2026-11-29-harvest-feed-intake/tasks.md#task-4.1 */
 		sourcesUrl() {
 			return generateUrl('/apps/openregister/sources')
 		},
@@ -159,7 +159,7 @@ export default {
 		 * Read the feeds, then each feed's status for its latest run.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/harvest-feed-intake/tasks.md#task-4.1
+		 * @spec openspec/changes/archive/2026-11-29-harvest-feed-intake/tasks.md#task-4.1
 		 */
 		async load() {
 			this.loading = true
@@ -188,7 +188,7 @@ export default {
 		 *
 		 * @param {object} feed The feed.
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/harvest-feed-intake/tasks.md#task-4.1
+		 * @spec openspec/changes/archive/2026-11-29-harvest-feed-intake/tasks.md#task-4.1
 		 */
 		async loadStatus(feed) {
 			try {
@@ -217,7 +217,7 @@ export default {
 		 *
 		 * @param {object} feed The feed.
 		 * @return {string} The source.
-		 * @spec openspec/changes/harvest-feed-intake/tasks.md#task-4.1
+		 * @spec openspec/changes/archive/2026-11-29-harvest-feed-intake/tasks.md#task-4.1
 		 */
 		sourceOf(feed) {
 			return (
@@ -232,7 +232,7 @@ export default {
 		 *
 		 * @param {object} feed The feed.
 		 * @return {string} The line.
-		 * @spec openspec/changes/harvest-feed-intake/tasks.md#task-4.1
+		 * @spec openspec/changes/archive/2026-11-29-harvest-feed-intake/tasks.md#task-4.1
 		 */
 		lastRunOf(feed) {
 			return feedLastRunLabel(feed, this.statuses[feed.id]?.latestRun ?? null)
@@ -244,7 +244,7 @@ export default {
 		 *
 		 * @param {object} feed The feed.
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/harvest-feed-intake/tasks.md#task-4.1
+		 * @spec openspec/changes/archive/2026-11-29-harvest-feed-intake/tasks.md#task-4.1
 		 */
 		async runNow(feed) {
 			this.busy = { ...this.busy, [feed.id]: true }
@@ -269,7 +269,7 @@ export default {
 		 *
 		 * @param {object} feed The feed.
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/harvest-feed-intake/tasks.md#task-4.1
+		 * @spec openspec/changes/archive/2026-11-29-harvest-feed-intake/tasks.md#task-4.1
 		 */
 		async toggle(feed) {
 			this.busy = { ...this.busy, [feed.id]: true }
@@ -293,7 +293,7 @@ export default {
 		 * Open the feed modal for a new feed.
 		 *
 		 * @return {void}
-		 * @spec openspec/changes/harvest-feed-intake/tasks.md#task-4.1
+		 * @spec openspec/changes/archive/2026-11-29-harvest-feed-intake/tasks.md#task-4.1
 		 */
 		create() {
 			this.editing = null
@@ -305,7 +305,7 @@ export default {
 		 *
 		 * @param {object} feed The feed.
 		 * @return {void}
-		 * @spec openspec/changes/harvest-feed-intake/tasks.md#task-4.1
+		 * @spec openspec/changes/archive/2026-11-29-harvest-feed-intake/tasks.md#task-4.1
 		 */
 		edit(feed) {
 			this.editing = feed
@@ -316,7 +316,7 @@ export default {
 		 * Close the modal and read the feeds again.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/harvest-feed-intake/tasks.md#task-4.1
+		 * @spec openspec/changes/archive/2026-11-29-harvest-feed-intake/tasks.md#task-4.1
 		 */
 		saved() {
 			this.modalOpen = false

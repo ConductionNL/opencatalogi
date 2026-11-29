@@ -349,7 +349,7 @@ class BatchPublicationWriterEdgesTest extends TestCase {
 	 * A partly public listing carries the engine's verdict and nothing else of it,
 	 * so the publish gate can require it clean (REQ-WRT-002).
 	 *
-	 * @spec openspec/changes/woo-redaction-scans-and-text-layer/specs/woo-transparency/spec.md#requirement-the-woo-pipeline-trusts-only-the-engines-verdict-and-its-human-gate-req-wrt-002
+	 * @spec openspec/changes/archive/2026-11-29-woo-redaction-scans-and-text-layer/specs/woo-transparency/spec.md#requirement-the-woo-pipeline-trusts-only-the-engines-verdict-and-its-human-gate-req-wrt-002
 	 *
 	 * @return void
 	 */

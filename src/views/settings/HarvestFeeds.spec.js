@@ -9,7 +9,7 @@
  * feed modal. Only HTTP and the Nextcloud globals are mocked; the
  * @nextcloud/vue components are stubbed to render their slots.
  *
- * @spec openspec/changes/harvest-feed-intake/tasks.md#task-4.1
+ * @spec openspec/changes/archive/2026-11-29-harvest-feed-intake/tasks.md#task-4.1
  */
 
 import axios from '@nextcloud/axios'
