@@ -50,106 +50,35 @@
 			</NcNoteCard>
 		</div>
 
-		<NcSettingsSection
+		<!-- Warning if OpenRegister is not installed -->
+		<NcNoteCard v-if="!loading && !settings.openRegisters" type="warning">
+			{{
+				t(
+					'opencatalogi',
+					'Open Register is not installed. Please install it to use the Open Catalogi app with full functionality.',
+				)
+			}}
+		</NcNoteCard>
+
+		<!-- Register and schema per object type (admin-settings 11.3) -->
+		<CnRegisterMapping
+			v-if="!loading && settings.openRegisters && registerMappingGroups.length > 0"
 			:name="t('opencatalogi', 'Data storage')"
 			:description="
 				t('opencatalogi', 'Configure where to store your publication data')
-			">
-			<div v-if="!loading">
-				<!-- Warning if OpenRegister is not installed -->
-				<NcNoteCard v-if="!settings.openRegisters" type="warning">
-					{{
-						t(
-							'opencatalogi',
-							'Open Register is not installed. Please install it to use the Open Catalogi app with full functionality.',
-						)
-					}}
-				</NcNoteCard>
+			"
+			:groups="registerMappingGroups"
+			:configuration="registerMappingConfiguration"
+			:saving="saving"
+			:saveButtonText="t('opencatalogi', 'Save Configuration')"
+			@save="saveAll" />
 
-				<!-- Register Selection -->
-				<div class="register-selection">
-					<h3>{{ t('opencatalogi', 'Register') }}</h3>
-					<p>
-						{{
-							t(
-								'opencatalogi',
-								'Select the register to store all your publication data',
-							)
-						}}
-					</p>
-
-					<NcSelect
-						v-model="selectedRegister"
-						:options="registerOptions"
-						:inputLabel="t('opencatalogi', 'Register')"
-						:disabled="loading || !settings.openRegisters"
-						@update:modelValue="handleRegisterChange" />
-				</div>
-
-				<!-- Warning if selected register has no schemas -->
-				<NcNoteCard v-if="selectedRegister && !hasSchemas" type="warning">
-					{{
-						t(
-							'opencatalogi',
-							'The selected register has no schemas. Please create schemas in this register or select a different register.',
-						)
-					}}
-				</NcNoteCard>
-
-				<!-- Object Type Schema Configuration -->
-				<div
-					v-if="selectedRegister && hasSchemas"
-					class="schema-configuration">
-					<h3>{{ t('opencatalogi', 'Schema Configuration') }}</h3>
-					<p>
-						{{
-							t(
-								'opencatalogi',
-								'Select which schema to use for each object type',
-							)
-						}}
-					</p>
-
-					<div
-						v-for="objectType in settings.objectTypes"
-						:key="objectType"
-						class="object-type-section">
-						<div class="object-type-header">
-							<h4>{{ formatTitle(objectType) }}</h4>
-						</div>
-
-						<NcSelect
-							v-model="configuration[objectType].schema"
-							:options="computedSchemaOptions"
-							:inputLabel="t('opencatalogi', 'Schema')"
-							:disabled="loading" />
-					</div>
-				</div>
-
-				<!-- Save Buttons -->
-				<div class="button-container">
-					<NcButton
-						variant="primary"
-						:disabled="
-							loading || saving || !selectedRegister || !hasSchemas
-						"
-						@click="saveAll">
-						<template #icon>
-							<NcLoadingIcon v-if="saving" :size="20" />
-							<Save v-else :size="20" />
-						</template>
-						{{ t('opencatalogi', 'Save Configuration') }}
-					</NcButton>
-				</div>
-			</div>
-
-			<!-- Loading State -->
-			<NcLoadingIcon
-				v-else
-				class="loading-icon"
-				:size="64"
-				appearance="dark" />
-		</NcSettingsSection>
+		<!-- Loading State -->
+		<NcLoadingIcon
+			v-if="loading"
+			class="loading-icon"
+			:size="64"
+			appearance="dark" />
 
 		<NcSettingsSection
 			id="section-woo-index"
@@ -743,7 +672,7 @@
 </template>
 
 <script>
-import { CnAdminSettingsShell } from '@conduction/nextcloud-vue'
+import { CnAdminSettingsShell, CnRegisterMapping } from '@conduction/nextcloud-vue'
 // Every state-changing call below goes through @nextcloud/axios rather than a
 // bare fetch(). It attaches the `requesttoken` header Nextcloud's
 // SecurityMiddleware checks, which is what lets the settings write endpoints
@@ -814,6 +743,9 @@ import {
 import {
 	configuredSchema,
 	hasSchemaObjects,
+	registerMappingConfiguration,
+	registerMappingGroups,
+	registerMappingPayload,
 	schemaNamedLike,
 	schemaOptionsOf,
 } from './settingsSchemas.js'
@@ -859,27 +791,6 @@ function syncOptionsFrom(data) {
 }
 
 /**
- * The settings to store: per object type the openregister source, the
- * selected register and the chosen schema (empty when none).
- *
- * @param {object} configuration - The per-type configuration
- * @param {string} registerId - The selected register
- * @return {object} The settings payload
- */
-function settingsPayload(configuration, registerId) {
-	const configToSave = {}
-	Object.entries(configuration).forEach(([type, config]) => {
-		// Always use openregister as source
-		configToSave[`${type}_source`] = 'openregister'
-		// Set the register ID for all object types
-		configToSave[`${type}_register`] = registerId
-		// Set the schema ID if selected
-		configToSave[`${type}_schema`] = config.schema ? config.schema.value : ''
-	})
-	return configToSave
-}
-
-/**
  * @class Settings
  * @module Components
  * @package
@@ -906,6 +817,7 @@ export default defineComponent({
 		NcLoadingIcon,
 		NcCheckboxRadioSwitch,
 		CnAdminSettingsShell,
+		CnRegisterMapping,
 		RequestIntakeNotice,
 		Save,
 		Refresh,
@@ -1064,43 +976,32 @@ export default defineComponent({
 		},
 
 		/**
-		 * Generates options for register selection dropdown
+		 * The register group the mapping draws: one register for every
+		 * object type, a schema per type.
 		 *
-		 * @return {Array<object>} Array of register options with label and value
+		 * @return {Array<object>} The groups
+		 * @spec openspec/changes/admin-settings/tasks.md#task-11-implement-the-admin-settings-vue-components
 		 */
-		/** @spec openspec/changes/retrofit-2026-05-26-app-shell-settings/tasks.md#task-1 */
-		registerOptions() {
-			return this.settings.availableRegisters.map((register) => ({
-				label: register.title,
-				value: register.id.toString(),
-			}))
-		},
-
-		/**
-		 * Determines if the selected register has schemas
-		 *
-		 * @return {boolean} True if the selected register has schemas, false otherwise
-		 */
-		/** @spec openspec/changes/retrofit-2026-05-26-app-shell-settings/tasks.md#task-1 */
-		hasSchemas() {
-			if (!this.selectedRegister) return false
-
-			const register = this.settings.availableRegisters.find(
-				(r) => r.id.toString() === this.selectedRegister.value,
+		registerMappingGroups() {
+			return registerMappingGroups(
+				this.settings.objectTypes,
+				this.t('opencatalogi', 'Publications'),
 			)
-
-			return hasSchemaEntries(register)
 		},
 
 		/**
-		 * Returns all available schema options (no filtering for reuse)
+		 * The stored (or auto-selected) register and schemas, as the mapping
+		 * reads them.
 		 *
-		 * @return {Array<object>} Array of available schema options
+		 * @return {object} The mapping configuration
+		 * @spec openspec/changes/admin-settings/tasks.md#task-11-implement-the-admin-settings-vue-components
 		 */
-		/** @spec openspec/changes/retrofit-2026-05-26-app-shell-settings/tasks.md#task-1 */
-		computedSchemaOptions() {
-			// Don't filter out used schemas - allow reuse of schemas across object types
-			return this.schemaOptions
+		registerMappingConfiguration() {
+			return registerMappingConfiguration(
+				this.settings.objectTypes,
+				this.configuration,
+				this.selectedRegister,
+			)
 		},
 	},
 
@@ -1428,75 +1329,33 @@ export default defineComponent({
 		},
 
 		/**
-		 * Handles register change event
-		 */
-		/** @spec openspec/changes/retrofit-2026-05-26-app-shell-settings/tasks.md#task-1 */
-		handleRegisterChange() {
-			if (!this.selectedRegister) {
-				return
-			}
-
-			// Update schema options for the new register
-			this.updateSchemaOptions(this.selectedRegister.value)
-
-			// Reset all schema selections
-			this.settings.objectTypes.forEach((type) => {
-				this.clearTypeSchema(type)
-			})
-
-			// Auto-select matching schemas when the register lists schema objects.
-			const register = this.settings.availableRegisters.find(
-				(r) => r.id.toString() === this.selectedRegister.value,
-			)
-			if (register && hasSchemaObjects(register.schemas)) {
-				this.autoSelectMatchingSchemas(register)
-			}
-		},
-
-		/**
-		 * Clear the schema of an object type's configuration.
-		 *
-		 * @param {string} type - The object type
-		 * @return {void}
-		 */
-		clearTypeSchema(type) {
-			this.configuration = {
-				...this.configuration,
-				[type]: {
-					...this.configuration[type],
-					schema: null,
-				},
-			}
-		},
-
-		/**
-		 * Saves all configuration settings to the backend
+		 * Store the register and schemas the mapping saved, for every object
+		 * type. A mapping without a register stores nothing.
 		 *
 		 * @async
+		 * @param {object} mapping - What `CnRegisterMapping` emitted on save
 		 * @return {Promise<void>}
-		 */
-		/**
 		 * @spec openspec/changes/retrofit-2026-05-26-app-shell-settings/tasks.md#task-1
 		 * @spec openspec/changes/admin-settings/tasks.md#11-frontend--adminrootvue-and-settingsvue
 		 */
-		async saveAll() {
-			if (!this.selectedRegister || !this.hasSchemas) {
+		async saveAll(mapping) {
+			const configToSave = registerMappingPayload(
+				this.settings.objectTypes,
+				mapping,
+			)
+			if (configToSave === null) {
 				return
 			}
 
 			this.saving = true
 			try {
-				const configToSave = settingsPayload(
-					this.configuration,
-					this.selectedRegister.value,
-				)
-
-				// Send configuration to backend. PUT is the canonical settings
-				// write (`settings#update`); POST remains only as a legacy alias.
+				// PUT is the canonical settings write (`settings#update`); POST
+				// remains only as a legacy alias.
 				await axios.put(
 					generateUrl('/apps/opencatalogi/api/settings'),
 					configToSave,
 				)
+				this.applySavedMapping(mapping)
 			} catch (error) {
 				// eslint-disable-next-line no-console
 				console.error('Failed to save settings:', error)
@@ -1504,6 +1363,27 @@ export default defineComponent({
 			} finally {
 				this.saving = false
 			}
+		},
+
+		/**
+		 * Keep a saved mapping as the page's selection, so the mapping shows
+		 * what was stored.
+		 *
+		 * @param {object} mapping - The saved mapping
+		 * @return {void}
+		 * @spec openspec/changes/admin-settings/tasks.md#task-11-implement-the-admin-settings-vue-components
+		 */
+		applySavedMapping(mapping) {
+			this.selectedRegister = { label: '', value: String(mapping.register) }
+			const configuration = { ...this.configuration }
+			this.settings.objectTypes.forEach((type) => {
+				const schemaId = mapping[`${type}_schema`]
+				configuration[type] = {
+					...configuration[type],
+					schema: schemaId ? { label: '', value: String(schemaId) } : null,
+				}
+			})
+			this.configuration = configuration
 		},
 
 		/**
@@ -2193,35 +2073,6 @@ function importFailure(error) {
 		success: false,
 		message: 'Import failed: ' + error.message,
 	}
-}
-
-/**
- * Whether a register has schemas: a non-empty list of schema ids or of schema
- * objects with an id.
- *
- * @param {object|undefined} register The register.
- * @return {boolean} True when it has schemas.
- */
-function hasSchemaEntries(register) {
-	// Check if register has schemas - accept both array of IDs or array of schema objects.
-	if (!register || !Array.isArray(register.schemas)) {
-		return false
-	}
-	// Accept either array of integers (schema IDs) or array of schema objects.
-	return register.schemas.length > 0 && register.schemas.some(isSchemaEntry)
-}
-
-/**
- * Whether a register's schema entry is a schema id or a schema object with an id.
- *
- * @param {number|object|null} schema The entry.
- * @return {boolean} True for a schema.
- */
-function isSchemaEntry(schema) {
-	return (
-		typeof schema === 'number'
-		|| Boolean(schema && typeof schema === 'object' && schema.id)
-	)
 }
 </script>
 
