@@ -22,7 +22,7 @@
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * @version GIT: <git_id>
  * @link https://www.OpenCatalogi.nl
- * @spec openspec/changes/woo-redaction-scans-and-text-layer/specs/woo-transparency/spec.md#requirement-a-scan-is-read-before-it-is-redacted-req-wrt-001
+ * @spec openspec/changes/archive/2026-11-29-woo-redaction-scans-and-text-layer/specs/woo-transparency/spec.md#requirement-a-scan-is-read-before-it-is-redacted-req-wrt-001
  */
 
 declare(strict_types=1);
@@ -42,7 +42,7 @@ use Throwable;
  * @phpstan-type OcrRecord array{ran: bool, confidence: float, words: int, pages: list<int>}
  * @phpstan-type ScanRead array{state: string, reason: string, ocr: OcrRecord}
  *
- * @spec openspec/changes/woo-redaction-scans-and-text-layer/specs/woo-transparency/spec.md#requirement-a-scan-is-read-before-it-is-redacted-req-wrt-001
+ * @spec openspec/changes/archive/2026-11-29-woo-redaction-scans-and-text-layer/specs/woo-transparency/spec.md#requirement-a-scan-is-read-before-it-is-redacted-req-wrt-001
  */
 class ScanReader {
 
@@ -110,7 +110,7 @@ class ScanReader {
 	 *
 	 * @return ScanRead The state (TEXT, READ or BLOCKED), the reason when blocked, and what OCR did.
 	 *
-	 * @spec openspec/changes/woo-redaction-scans-and-text-layer/specs/woo-transparency/spec.md#requirement-a-scan-is-read-before-it-is-redacted-req-wrt-001
+	 * @spec openspec/changes/archive/2026-11-29-woo-redaction-scans-and-text-layer/specs/woo-transparency/spec.md#requirement-a-scan-is-read-before-it-is-redacted-req-wrt-001
 	 */
 	public function read(File $file): array {
 		if ($this->hasTextLayer(file: $file) === true) {
@@ -134,7 +134,7 @@ class ScanReader {
 	 *
 	 * @return bool
 	 *
-	 * @spec openspec/changes/woo-redaction-scans-and-text-layer/specs/woo-transparency/spec.md#requirement-a-scan-is-read-before-it-is-redacted-req-wrt-001
+	 * @spec openspec/changes/archive/2026-11-29-woo-redaction-scans-and-text-layer/specs/woo-transparency/spec.md#requirement-a-scan-is-read-before-it-is-redacted-req-wrt-001
 	 */
 	public function hasTextLayer(File $file): bool {
 		$mimeType = strtolower((string)$file->getMimeType());
@@ -161,7 +161,7 @@ class ScanReader {
 	 *
 	 * @return bool
 	 *
-	 * @spec openspec/changes/woo-redaction-scans-and-text-layer/specs/woo-transparency/spec.md#requirement-a-scan-is-read-before-it-is-redacted-req-wrt-001
+	 * @spec openspec/changes/archive/2026-11-29-woo-redaction-scans-and-text-layer/specs/woo-transparency/spec.md#requirement-a-scan-is-read-before-it-is-redacted-req-wrt-001
 	 */
 	public static function everyPageHasText(array $pages): bool {
 		if ($pages === []) {
@@ -186,8 +186,8 @@ class ScanReader {
 	 *
 	 * @return array<int, string>|null
 	 *
-	 * @spec openspec/changes/woo-redaction-scans-and-text-layer/specs/woo-transparency/spec.md#requirement-a-scan-is-read-before-it-is-redacted-req-wrt-001
-	 * @spec openspec/changes/woo-redaction-scans-and-text-layer/specs/woo-transparency/spec.md#requirement-a-redacted-file-keeps-a-searchable-text-layer-or-it-is-not-released-req-wrt-003
+	 * @spec openspec/changes/archive/2026-11-29-woo-redaction-scans-and-text-layer/specs/woo-transparency/spec.md#requirement-a-scan-is-read-before-it-is-redacted-req-wrt-001
+	 * @spec openspec/changes/archive/2026-11-29-woo-redaction-scans-and-text-layer/specs/woo-transparency/spec.md#requirement-a-redacted-file-keeps-a-searchable-text-layer-or-it-is-not-released-req-wrt-003
 	 */
 	public function pdfPageTexts(File $file): ?array {
 		$parserClass = self::PDF_PARSER;
@@ -313,7 +313,7 @@ class ScanReader {
 	 *
 	 * @return list<int>
 	 *
-	 * @spec openspec/changes/woo-redaction-scans-and-text-layer/specs/woo-transparency/spec.md#requirement-a-redacted-file-keeps-a-searchable-text-layer-or-it-is-not-released-req-wrt-003
+	 * @spec openspec/changes/archive/2026-11-29-woo-redaction-scans-and-text-layer/specs/woo-transparency/spec.md#requirement-a-redacted-file-keeps-a-searchable-text-layer-or-it-is-not-released-req-wrt-003
 	 */
 	public static function wordPages(array $words): array {
 		$pages = [];
@@ -379,7 +379,7 @@ class ScanReader {
 	 *
 	 * @return OcrRecord
 	 *
-	 * @spec openspec/changes/woo-redaction-scans-and-text-layer/specs/woo-transparency/spec.md#requirement-a-scan-is-read-before-it-is-redacted-req-wrt-001
+	 * @spec openspec/changes/archive/2026-11-29-woo-redaction-scans-and-text-layer/specs/woo-transparency/spec.md#requirement-a-scan-is-read-before-it-is-redacted-req-wrt-001
 	 */
 	public static function noOcr(): array {
 		return ['ran' => false, 'confidence' => 0.0, 'words' => 0, 'pages' => []];

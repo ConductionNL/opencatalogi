@@ -107,6 +107,11 @@ class WooRegisterSchemasTest extends TestCase {
 		'redactionLog',
 		// OpenRegister's verdict on the redacted file, routes and counts only (REQ-WRT-002).
 		'redactionVerification',
+		// Written by DocumentRedactor: whether OCR ran, its confidence and word count (REQ-WRT-001).
+		'redactionOcr',
+		// Written by RedactionSetup: whether the redacted file's text can be searched, and the
+		// second verdict on the text layer (REQ-WRT-003).
+		'redactionText',
 		// Written by BatchReview::sendBack(): why a reviewer sent the document back (REQ-WRV-002).
 		'sentBackReason',
 		// Set by verifyRedaction() when a person checked the redaction (REQ-WDA-004).

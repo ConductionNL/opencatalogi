@@ -115,7 +115,7 @@ export function replaceAssessment(assessments, updated) {
  *
  * @param {object} item The assessment.
  * @spec openspec/changes/archive/2026-11-29-woo-document-assessment-screen/specs/woo-transparency/spec.md#requirement-a-person-marks-a-redaction-verified-before-it-can-be-published-req-wda-004
- * @spec openspec/changes/woo-redaction-scans-and-text-layer/specs/woo-transparency/spec.md#requirement-the-woo-pipeline-trusts-only-the-engines-verdict-and-its-human-gate-req-wrt-002
+ * @spec openspec/changes/archive/2026-11-29-woo-redaction-scans-and-text-layer/specs/woo-transparency/spec.md#requirement-the-woo-pipeline-trusts-only-the-engines-verdict-and-its-human-gate-req-wrt-002
  * @return {string|null} The state key.
  */
 export function redactionState(item) {
@@ -141,7 +141,7 @@ export function redactionState(item) {
  * that was never redacted.
  *
  * @param {object} item The assessment.
- * @spec openspec/changes/woo-redaction-scans-and-text-layer/specs/woo-transparency/spec.md#requirement-a-redacted-file-keeps-a-searchable-text-layer-or-it-is-not-released-req-wrt-003
+ * @spec openspec/changes/archive/2026-11-29-woo-redaction-scans-and-text-layer/specs/woo-transparency/spec.md#requirement-a-redacted-file-keeps-a-searchable-text-layer-or-it-is-not-released-req-wrt-003
  * @return {{ocr: string|null, confidence: number|null, verdict: string, text: string|null, missingPages: Array<number>}|null} The facts.
  */
 export function redactionFacts(item) {

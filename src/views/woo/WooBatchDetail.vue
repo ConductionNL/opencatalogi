@@ -374,7 +374,7 @@ export default {
 		 * searched.
 		 *
 		 * @param {object} item The assessment.
-		 * @spec openspec/changes/woo-redaction-scans-and-text-layer/specs/woo-transparency/spec.md#requirement-a-redacted-file-keeps-a-searchable-text-layer-or-it-is-not-released-req-wrt-003
+		 * @spec openspec/changes/archive/2026-11-29-woo-redaction-scans-and-text-layer/specs/woo-transparency/spec.md#requirement-a-redacted-file-keeps-a-searchable-text-layer-or-it-is-not-released-req-wrt-003
 		 * @return {Array<string>} The facts, empty when there are none.
 		 */
 		redactionFactLabels(item) {
