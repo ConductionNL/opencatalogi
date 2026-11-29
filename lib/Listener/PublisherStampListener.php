@@ -76,9 +76,16 @@ class PublisherStampListener implements IEventListener {
 	 * @return void
 	 *
 	 * @spec openspec/changes/publications-name-their-responsible-organisation/tasks.md#task-2.2d
+	 * @spec openspec/changes/publications-name-their-responsible-organisation/tasks.md#task-4.3
 	 */
 	public function handle(Event $event): void {
-		if (is_a($event, self::FILE_ADDED_EVENT) === false) {
+		// OpenRegister may be absent, so its event is named, not imported; asking for the methods
+		// keeps a renamed or reshaped event from being read as one.
+		if (is_a($event, self::FILE_ADDED_EVENT) === false
+			|| method_exists($event, 'getData') === false
+			|| method_exists($event, 'getObjectUuid') === false
+			|| method_exists($event, 'getFileId') === false
+		) {
 			return;
 		}
 
