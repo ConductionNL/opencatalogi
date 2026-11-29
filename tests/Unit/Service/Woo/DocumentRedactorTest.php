@@ -35,6 +35,7 @@ namespace Unit\Service\Woo;
 
 use OCA\OpenCatalogi\Service\Woo\BatchPublicationWriter;
 use OCA\OpenCatalogi\Service\Woo\DocumentRedactor;
+use OCA\OpenCatalogi\Service\Woo\ScanReader;
 use OCP\App\IAppManager;
 use OCP\Files\File;
 use OCP\Files\Node;
@@ -247,6 +248,52 @@ class DocumentRedactorTest extends TestCase {
 		$this->assertSame('', $result['redactionMessage']);
 		$this->assertSame([11], $this->relations->asked);
 	}//end testAVerifiedRedactionPointsAtTheRedactedFileAndItsBytes()
+
+	public function testAScanIsReadBeforeDetection(): void {
+		$order = [];
+		$scans = $this->createMock(ScanReader::class);
+		$scans->expects($this->once())->method('read')->with($this->original)->willReturnCallback(
+			function () use (&$order): array {
+				$order[] = 'ocr';
+				return ['state' => ScanReader::READ, 'reason' => '', 'ocr' => ['ran' => true, 'confidence' => 88.0, 'words' => 12]];
+			}
+		);
+		$apps = $this->createMock(IAppManager::class);
+		$apps->method('isInstalled')->willReturn(true);
+		$redactor = new DocumentRedactor($this->writer, $this->container, $this->l10n, $this->createMock(LoggerInterface::class), $apps, $scans);
+		$this->relations->rows = [['entity_value' => 'Jan de Vries', 'entity_type' => 'PERSON']];
+		$this->files->result = $this->file(id: 12, content: 'burned');
+		$asked = &$this->relations->asked;
+
+		$result = $redactor->redact(['documentReference' => 'doc-c'], 'alice');
+		$order[] = 'detection:' . count($asked);
+
+		$this->assertSame(['ocr', 'detection:1'], $order);
+		$this->assertSame(DocumentRedactor::VERIFIED, $result['redactionStatus']);
+		$this->assertSame(['ran' => true, 'confidence' => 88.0, 'words' => 12], $result['redactionOcr']);
+	}//end testAScanIsReadBeforeDetection()
+
+	public function testAScanThatCannotBeReadIsNotRedacted(): void {
+		$scans = $this->createMock(ScanReader::class);
+		$scans->method('read')->willReturn(
+			['state' => ScanReader::BLOCKED, 'reason' => 'This document is a scan and no OCR is available, so it cannot be redacted.', 'ocr' => ScanReader::noOcr()]
+		);
+		$redactor = new DocumentRedactor($this->writer, $this->container, $this->l10n, $this->createMock(LoggerInterface::class), null, $scans);
+
+		$result = $redactor->redact(['documentReference' => 'doc-c'], 'alice');
+
+		$this->assertFailedClosed($result, 'no OCR is available');
+		$this->assertSame(ScanReader::noOcr(), $result['redactionOcr']);
+		$this->assertSame([], $this->relations->asked);
+		$this->assertSame([], $this->files->calls);
+	}//end testAScanThatCannotBeReadIsNotRedacted()
+
+	public function testABornDigitalDocumentIsRedactedWithoutOcr(): void {
+		$result = $this->redact();
+
+		$this->assertSame(DocumentRedactor::VERIFIED, $result['redactionStatus']);
+		$this->assertSame(ScanReader::noOcr(), $result['redactionOcr']);
+	}//end testABornDigitalDocumentIsRedactedWithoutOcr()
 
 	public function testTheFindingsGoToOpenRegisterOncePerValue(): void {
 		$this->redact();

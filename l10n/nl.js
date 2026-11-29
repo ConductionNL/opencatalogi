@@ -2526,7 +2526,20 @@ OC.L10N.register(
         "Dead letter: gave up on {moment}": "Onbestelbaar: opgegeven op {moment}",
         "Retrying, next attempt on {moment}": "Nieuwe poging op {moment}",
         "Delivered on {moment}": "Afgeleverd op {moment}",
-        "The broadcast status could not be loaded.": "De status van de uitzendingen kon niet worden geladen."
+        "The broadcast status could not be loaded.": "De status van de uitzendingen kon niet worden geladen.",
+        "This document is a scan and no OCR is available, so it cannot be redacted.": "Dit document is een scan en er is geen OCR beschikbaar, dus het kan niet worden gelakt.",
+        "OCR of this scan failed, so it cannot be redacted.": "OCR van deze scan is mislukt, dus deze kan niet worden gelakt.",
+        "OCR found no text in this scan, so it cannot be redacted.": "OCR vond geen tekst in deze scan, dus deze kan niet worden gelakt.",
+        "OCR returned no word positions for this scan, so it cannot be redacted.": "OCR gaf geen woordposities voor deze scan, dus deze kan niet worden gelakt.",
+        "OpenRegister cannot take the words of this scan, so it cannot be redacted.": "OpenRegister kan de woorden van deze scan niet overnemen, dus deze kan niet worden gelakt.",
+        "Redaction OCR": "OCR bij het lakken",
+        "Whether filinq's OCR read the document before its redaction, because it is a scan without a text layer: whether it ran, its confidence, and how many words with positions it found. Never the words themselves. Internal: never part of a public response.": "Of de OCR van filinq het document las voor het lakken, omdat het een scan zonder tekstlaag is: of die draaide, de betrouwbaarheid en hoeveel woorden met positie die vond. Nooit de woorden zelf. Intern: nooit onderdeel van een openbaar antwoord.",
+        "OCR ran": "OCR gedraaid",
+        "Whether OCR read the document.": "Of OCR het document las.",
+        "OCR confidence": "OCR-betrouwbaarheid",
+        "filinq's average OCR confidence, 0 to 100.": "De gemiddelde OCR-betrouwbaarheid van filinq, 0 tot 100.",
+        "OCR words": "OCR-woorden",
+        "How many words OCR found with their positions.": "Hoeveel woorden OCR met hun positie vond."
     },
     "nplurals=2; plural=(n != 1);"
 )

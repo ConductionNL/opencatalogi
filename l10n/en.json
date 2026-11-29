@@ -2562,7 +2562,20 @@
         "Dead letter: gave up on {moment}": "Dead letter: gave up on {moment}",
         "Retrying, next attempt on {moment}": "Retrying, next attempt on {moment}",
         "Delivered on {moment}": "Delivered on {moment}",
-        "The broadcast status could not be loaded.": "The broadcast status could not be loaded."
+        "The broadcast status could not be loaded.": "The broadcast status could not be loaded.",
+        "This document is a scan and no OCR is available, so it cannot be redacted.": "This document is a scan and no OCR is available, so it cannot be redacted.",
+        "OCR of this scan failed, so it cannot be redacted.": "OCR of this scan failed, so it cannot be redacted.",
+        "OCR found no text in this scan, so it cannot be redacted.": "OCR found no text in this scan, so it cannot be redacted.",
+        "OCR returned no word positions for this scan, so it cannot be redacted.": "OCR returned no word positions for this scan, so it cannot be redacted.",
+        "OpenRegister cannot take the words of this scan, so it cannot be redacted.": "OpenRegister cannot take the words of this scan, so it cannot be redacted.",
+        "Redaction OCR": "Redaction OCR",
+        "Whether filinq's OCR read the document before its redaction, because it is a scan without a text layer: whether it ran, its confidence, and how many words with positions it found. Never the words themselves. Internal: never part of a public response.": "Whether filinq's OCR read the document before its redaction, because it is a scan without a text layer: whether it ran, its confidence, and how many words with positions it found. Never the words themselves. Internal: never part of a public response.",
+        "OCR ran": "OCR ran",
+        "Whether OCR read the document.": "Whether OCR read the document.",
+        "OCR confidence": "OCR confidence",
+        "filinq's average OCR confidence, 0 to 100.": "filinq's average OCR confidence, 0 to 100.",
+        "OCR words": "OCR words",
+        "How many words OCR found with their positions.": "How many words OCR found with their positions."
     },
     "plurals": {}
 }
