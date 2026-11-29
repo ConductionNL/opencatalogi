@@ -74,7 +74,7 @@ class SitemapClassificationElements {
 	 * @param DiwooValueListsInterface      $tooiVocabulary Resolves categories and handling types to TOOI.
 	 * @param OpenRegisterServicesInterface $openRegister   Reaches OpenRegister for the type-level defaults.
 	 *
-	 * @spec openspec/changes/publications-name-their-responsible-organisation/specs/woo-compliance/spec.md#requirement-a-publication-names-its-responsible-organisation-apart-from-its-publisher-req-pro-001
+	 * @spec openspec/changes/archive/2026-11-29-publications-name-their-responsible-organisation/specs/woo-compliance/spec.md#requirement-a-publication-names-its-responsible-organisation-apart-from-its-publisher-req-pro-001
 	 */
 	public function __construct(
 		private readonly DiwooValueListsInterface $tooiVocabulary,
@@ -94,7 +94,7 @@ class SitemapClassificationElements {
 	 * @spec openspec/specs/woo-compliance/spec.md
 	 * @spec openspec/changes/woo-value-lists-on-the-concept-register/specs/woo-compliance/spec.md#requirement-the-tooi-lists-are-read-from-openregisters-vocabulary-register-req-wvc-001
 	 *
-	 * @spec openspec/changes/publications-name-their-responsible-organisation/specs/woo-compliance/spec.md#requirement-a-publication-names-its-responsible-organisation-apart-from-its-publisher-req-pro-001
+	 * @spec openspec/changes/archive/2026-11-29-publications-name-their-responsible-organisation/specs/woo-compliance/spec.md#requirement-a-publication-names-its-responsible-organisation-apart-from-its-publisher-req-pro-001
 	 */
 	public function handling(array $publication, string $handlingTime): ?array {
 		$handling = $this->vocabularyMember(axis: 'handling', value: $this->stringOrNull(value: $publication['soortHandeling'] ?? null));
@@ -128,7 +128,7 @@ class SitemapClassificationElements {
 	 * @return array{uri: string, label: string}|null The default, or null.
 	 *
 	 * @spec openspec/changes/archive/2026-11-20-woo-category-mapping-intake/specs/woo-compliance/spec.md
-	 * @spec openspec/changes/publications-name-their-responsible-organisation/specs/woo-compliance/spec.md#requirement-a-publication-names-its-responsible-organisation-apart-from-its-publisher-req-pro-001
+	 * @spec openspec/changes/archive/2026-11-29-publications-name-their-responsible-organisation/specs/woo-compliance/spec.md#requirement-a-publication-names-its-responsible-organisation-apart-from-its-publisher-req-pro-001
 	 */
 	public function typeDefault(array $publication): ?array {
 		$schema = ($publication['@self']['schema'] ?? null);

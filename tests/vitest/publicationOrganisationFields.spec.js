@@ -8,7 +8,7 @@
  * and both are organisation references the shipped schema declares, so the
  * widget shows each by its organisation's name.
  *
- * @spec openspec/changes/publications-name-their-responsible-organisation/tasks.md#task-1.3
+ * @spec openspec/changes/archive/2026-11-29-publications-name-their-responsible-organisation/tasks.md#task-1.3
  */
 
 import * as fs from 'fs'

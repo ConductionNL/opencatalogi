@@ -193,7 +193,7 @@ class SitemapDocumentFields {
 	 *
 	 * @return array|null The element.
 	 *
-	 * @spec openspec/changes/publications-name-their-responsible-organisation/specs/woo-compliance/spec.md#requirement-a-publication-names-its-responsible-organisation-apart-from-its-publisher-req-pro-001
+	 * @spec openspec/changes/archive/2026-11-29-publications-name-their-responsible-organisation/specs/woo-compliance/spec.md#requirement-a-publication-names-its-responsible-organisation-apart-from-its-publisher-req-pro-001
 	 */
 	private function validityElement(array $publication): ?array {
 		$validity = [];
@@ -301,7 +301,7 @@ class SitemapDocumentFields {
 	 *
 	 * @spec openspec/changes/diwoo-sitemap-structure/specs/woo-compliance/spec.md
 	 *
-	 * @spec openspec/changes/publications-name-their-responsible-organisation/specs/woo-compliance/spec.md#requirement-a-publication-names-its-responsible-organisation-apart-from-its-publisher-req-pro-001
+	 * @spec openspec/changes/archive/2026-11-29-publications-name-their-responsible-organisation/specs/woo-compliance/spec.md#requirement-a-publication-names-its-responsible-organisation-apart-from-its-publisher-req-pro-001
 	 */
 	public function utcDateTime(mixed $value): string {
 		$utc = new DateTimeZone('UTC');

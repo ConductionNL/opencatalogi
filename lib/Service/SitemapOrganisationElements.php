@@ -17,7 +17,7 @@
  *
  * @link https://www.OpenCatalogi.nl
  *
- * @spec openspec/changes/publications-name-their-responsible-organisation/specs/woo-compliance/spec.md#requirement-a-publication-names-its-responsible-organisation-apart-from-its-publisher-req-pro-001
+ * @spec openspec/changes/archive/2026-11-29-publications-name-their-responsible-organisation/specs/woo-compliance/spec.md#requirement-a-publication-names-its-responsible-organisation-apart-from-its-publisher-req-pro-001
  */
 
 declare(strict_types=1);
@@ -34,7 +34,7 @@ use OCA\OpenCatalogi\Contract\OpenRegisterServicesInterface;
  * An organisation that resolves to a TOOI identifier which is not activated is
  * left out and remembered per role until {@see reset()}, so the mapper can say why.
  *
- * @spec openspec/changes/publications-name-their-responsible-organisation/specs/woo-compliance/spec.md#requirement-a-publication-names-its-responsible-organisation-apart-from-its-publisher-req-pro-001
+ * @spec openspec/changes/archive/2026-11-29-publications-name-their-responsible-organisation/specs/woo-compliance/spec.md#requirement-a-publication-names-its-responsible-organisation-apart-from-its-publisher-req-pro-001
  */
 class SitemapOrganisationElements {
 	use ReadsNonEmptyStrings;
@@ -59,7 +59,7 @@ class SitemapOrganisationElements {
 	 * @param DiwooValueListsInterface      $tooiVocabulary Resolves organisations to TOOI and knows which are activated.
 	 * @param OpenRegisterServicesInterface $openRegister   Reaches OpenRegister for the organisation lookup.
 	 *
-	 * @spec openspec/changes/publications-name-their-responsible-organisation/specs/woo-compliance/spec.md#requirement-a-publication-names-its-responsible-organisation-apart-from-its-publisher-req-pro-001
+	 * @spec openspec/changes/archive/2026-11-29-publications-name-their-responsible-organisation/specs/woo-compliance/spec.md#requirement-a-publication-names-its-responsible-organisation-apart-from-its-publisher-req-pro-001
 	 */
 	public function __construct(
 		private readonly DiwooValueListsInterface $tooiVocabulary,
@@ -74,7 +74,7 @@ class SitemapOrganisationElements {
 	 *
 	 * @spec openspec/changes/woo-value-list-curation/specs/woo-compliance/spec.md#requirement-the-administrator-activates-the-organisations-the-installation-publishes-for-req-wvl-005
 	 *
-	 * @spec openspec/changes/publications-name-their-responsible-organisation/specs/woo-compliance/spec.md#requirement-a-publication-names-its-responsible-organisation-apart-from-its-publisher-req-pro-001
+	 * @spec openspec/changes/archive/2026-11-29-publications-name-their-responsible-organisation/specs/woo-compliance/spec.md#requirement-a-publication-names-its-responsible-organisation-apart-from-its-publisher-req-pro-001
 	 */
 	public function reset(): void {
 		$this->notActivated = [];
@@ -118,7 +118,7 @@ class SitemapOrganisationElements {
 	 *
 	 * @return array{'#text': string, '@resource'?: string} The responsible organisation's element.
 	 *
-	 * @spec openspec/changes/publications-name-their-responsible-organisation/specs/woo-compliance/spec.md#requirement-a-publication-names-its-responsible-organisation-apart-from-its-publisher-req-pro-001
+	 * @spec openspec/changes/archive/2026-11-29-publications-name-their-responsible-organisation/specs/woo-compliance/spec.md#requirement-a-publication-names-its-responsible-organisation-apart-from-its-publisher-req-pro-001
 	 */
 	public function responsible(array $publication, array $publisher): array {
 		$responsible = $this->stringOrNull(value: ($publication['responsibleOrganization'] ?? null));
@@ -151,7 +151,7 @@ class SitemapOrganisationElements {
 	 *
 	 * @return array<int, array{0: string, 1: string}> The gap, or none.
 	 *
-	 * @spec openspec/changes/publications-name-their-responsible-organisation/specs/woo-compliance/spec.md#requirement-a-publication-names-its-responsible-organisation-apart-from-its-publisher-req-pro-001
+	 * @spec openspec/changes/archive/2026-11-29-publications-name-their-responsible-organisation/specs/woo-compliance/spec.md#requirement-a-publication-names-its-responsible-organisation-apart-from-its-publisher-req-pro-001
 	 */
 	public function responsibleGaps(array $publication, array $diwoo): array {
 		$responsible = $this->stringOrNull(value: ($publication['responsibleOrganization'] ?? null));
@@ -199,7 +199,7 @@ class SitemapOrganisationElements {
 	 *
 	 * @spec openspec/specs/woo-compliance/spec.md
 	 *
-	 * @spec openspec/changes/publications-name-their-responsible-organisation/specs/woo-compliance/spec.md#requirement-a-publication-names-its-responsible-organisation-apart-from-its-publisher-req-pro-001
+	 * @spec openspec/changes/archive/2026-11-29-publications-name-their-responsible-organisation/specs/woo-compliance/spec.md#requirement-a-publication-names-its-responsible-organisation-apart-from-its-publisher-req-pro-001
 	 */
 	public function row(array $publication): array {
 		$organisation = $this->stringOrNull(value: ($publication['@self']['organisation'] ?? null));
@@ -265,7 +265,7 @@ class SitemapOrganisationElements {
 	 *
 	 * @return array<string, mixed> The organisation, or empty when it is not found.
 	 *
-	 * @spec openspec/changes/publications-name-their-responsible-organisation/specs/woo-compliance/spec.md#requirement-a-publication-names-its-responsible-organisation-apart-from-its-publisher-req-pro-001
+	 * @spec openspec/changes/archive/2026-11-29-publications-name-their-responsible-organisation/specs/woo-compliance/spec.md#requirement-a-publication-names-its-responsible-organisation-apart-from-its-publisher-req-pro-001
 	 */
 	private function organisationByUuid(string $uuid): array {
 		if (array_key_exists($uuid, $this->organisationCache) === false) {

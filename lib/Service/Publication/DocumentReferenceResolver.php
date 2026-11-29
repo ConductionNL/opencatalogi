@@ -40,7 +40,7 @@ class DocumentReferenceResolver {
 	 * @param IRootFolder $rootFolder Resolves document references.
 	 * @param IL10N       $l10n       The refusal message.
 	 *
-	 * @spec openspec/changes/publications-name-their-responsible-organisation/tasks.md#task-4.3
+	 * @spec openspec/changes/archive/2026-11-29-publications-name-their-responsible-organisation/tasks.md#task-4.3
 	 */
 	public function __construct(
 		private readonly IRootFolder $rootFolder,
@@ -59,7 +59,7 @@ class DocumentReferenceResolver {
 	 * @throws RuntimeException Naming every document that cannot be found.
 	 *
 	 * @spec openspec/changes/woo-batch-creates-publications/specs/woo-transparency/spec.md#requirement-the-approval-gate-stays-and-a-missing-document-stops-the-publish-req-wbp-002
-	 * @spec openspec/changes/publications-name-their-responsible-organisation/tasks.md#task-4.3
+	 * @spec openspec/changes/archive/2026-11-29-publications-name-their-responsible-organisation/tasks.md#task-4.3
 	 */
 	public function resolveAll(array $listings, string $owner): array {
 		$files = [];
@@ -95,7 +95,7 @@ class DocumentReferenceResolver {
 	 * @return File|null
 	 *
 	 * @spec openspec/changes/woo-batch-creates-publications/specs/woo-transparency/spec.md#requirement-the-approval-gate-stays-and-a-missing-document-stops-the-publish-req-wbp-002
-	 * @spec openspec/changes/publications-name-their-responsible-organisation/tasks.md#task-4.3
+	 * @spec openspec/changes/archive/2026-11-29-publications-name-their-responsible-organisation/tasks.md#task-4.3
 	 */
 	public function resolve(string $reference, string $owner): ?File {
 		$reference = trim($reference);

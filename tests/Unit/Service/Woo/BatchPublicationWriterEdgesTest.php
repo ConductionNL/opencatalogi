@@ -272,7 +272,7 @@ class BatchPublicationWriterEdgesTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/publications-name-their-responsible-organisation/tasks.md#task-4.3
+	 * @spec openspec/changes/archive/2026-11-29-publications-name-their-responsible-organisation/tasks.md#task-4.3
 	 */
 	public function testAnEarlierPublicationThatCannotBePublishedIsReplacedByANewOne(): void {
 		$this->objects->found = ['id' => 'pub-old', 'status' => 'withdrawn'];

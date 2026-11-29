@@ -154,7 +154,7 @@ class OfficeTitleUpdate {
 	 *
 	 * @return array<string, string> Property name to value.
 	 *
-	 * @spec openspec/changes/publications-name-their-responsible-organisation/tasks.md#task-2.2c
+	 * @spec openspec/changes/archive/2026-11-29-publications-name-their-responsible-organisation/tasks.md#task-2.2c
 	 */
 	private static function publisherProperties(EmbeddedTitle $facts): array {
 		return array_filter(
@@ -174,7 +174,7 @@ class OfficeTitleUpdate {
 	 *
 	 * @throws TitleNotWritten When an existing part is not readable XML.
 	 *
-	 * @spec openspec/changes/publications-name-their-responsible-organisation/tasks.md#task-2.2c
+	 * @spec openspec/changes/archive/2026-11-29-publications-name-their-responsible-organisation/tasks.md#task-2.2c
 	 */
 	private function setOoxmlPublisher(ZipArchive $zip, EmbeddedTitle $facts): void {
 		$properties = self::publisherProperties(facts: $facts);
@@ -206,7 +206,7 @@ class OfficeTitleUpdate {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/publications-name-their-responsible-organisation/tasks.md#task-2.2c
+	 * @spec openspec/changes/archive/2026-11-29-publications-name-their-responsible-organisation/tasks.md#task-2.2c
 	 */
 	private static function setCustomProperty(DOMDocument $doc, string $name, string $value): void {
 		$root = $doc->documentElement;
@@ -244,7 +244,7 @@ class OfficeTitleUpdate {
 	 *
 	 * @throws TitleNotWritten When the content types or the relationships cannot be read.
 	 *
-	 * @spec openspec/changes/publications-name-their-responsible-organisation/tasks.md#task-2.2c
+	 * @spec openspec/changes/archive/2026-11-29-publications-name-their-responsible-organisation/tasks.md#task-2.2c
 	 */
 	private function registerCustomPart(ZipArchive $zip): void {
 		$types = $zip->getFromName('[Content_Types].xml');
@@ -373,7 +373,7 @@ class OfficeTitleUpdate {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/publications-name-their-responsible-organisation/tasks.md#task-2.2c
+	 * @spec openspec/changes/archive/2026-11-29-publications-name-their-responsible-organisation/tasks.md#task-2.2c
 	 */
 	private static function setOdfField(DOMElement $meta, string $name, string $value): void {
 		foreach ($meta->getElementsByTagNameNS(self::ODF_META, 'user-defined') as $field) {

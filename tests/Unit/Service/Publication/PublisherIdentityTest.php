@@ -14,7 +14,7 @@
  *
  * @link https://www.OpenCatalogi.nl
  *
- * @spec openspec/changes/publications-name-their-responsible-organisation/tasks.md#task-2.1
+ * @spec openspec/changes/archive/2026-11-29-publications-name-their-responsible-organisation/tasks.md#task-2.1
  */
 
 declare(strict_types=1);
@@ -46,9 +46,9 @@ require_once __DIR__ . '/../Woo/Support/BatchWriters.php';
  * @covers \OCA\OpenCatalogi\Service\Publication\PublisherFileStamp
  * @covers \OCA\OpenCatalogi\Service\Woo\BatchPublicationWriter
  *
- * @spec openspec/changes/publications-name-their-responsible-organisation/tasks.md#task-2.2
- * @spec openspec/changes/publications-name-their-responsible-organisation/tasks.md#task-2.2b
- * @spec openspec/changes/publications-name-their-responsible-organisation/tasks.md#task-2.2c
+ * @spec openspec/changes/archive/2026-11-29-publications-name-their-responsible-organisation/tasks.md#task-2.2
+ * @spec openspec/changes/archive/2026-11-29-publications-name-their-responsible-organisation/tasks.md#task-2.2b
+ * @spec openspec/changes/archive/2026-11-29-publications-name-their-responsible-organisation/tasks.md#task-2.2c
  */
 final class PublisherIdentityTest extends TestCase {
 
@@ -411,7 +411,7 @@ final class PublisherIdentityTest extends TestCase {
 	 * batch document, and the publication stores the RSIN; the publication is
 	 * read past RBAC in its own register and schema.
 	 *
-	 * @spec openspec/changes/publications-name-their-responsible-organisation/tasks.md#task-2.2d
+	 * @spec openspec/changes/archive/2026-11-29-publications-name-their-responsible-organisation/tasks.md#task-2.2d
 	 *
 	 * @return void
 	 */
@@ -436,7 +436,7 @@ final class PublisherIdentityTest extends TestCase {
 	 * Task 2.2d: without OpenRegister's services nothing happens, and a
 	 * failure is logged without undoing the upload.
 	 *
-	 * @spec openspec/changes/publications-name-their-responsible-organisation/tasks.md#task-2.2d
+	 * @spec openspec/changes/archive/2026-11-29-publications-name-their-responsible-organisation/tasks.md#task-2.2d
 	 *
 	 * @return void
 	 */

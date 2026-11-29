@@ -1523,7 +1523,7 @@ class SitemapServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/publications-name-their-responsible-organisation/specs/woo-compliance/spec.md#requirement-a-publication-names-its-responsible-organisation-apart-from-its-publisher-req-pro-001
+	 * @spec openspec/changes/archive/2026-11-29-publications-name-their-responsible-organisation/specs/woo-compliance/spec.md#requirement-a-publication-names-its-responsible-organisation-apart-from-its-publisher-req-pro-001
 	 */
 	public function testVerantwoordelijkeComesFromTheResponsibleOrganisation(): void {
 		$xpath = $this->responsiblePage(fields: ['responsibleOrganization' => 'org-dordrecht']);
@@ -1545,7 +1545,7 @@ class SitemapServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/publications-name-their-responsible-organisation/specs/woo-compliance/spec.md#requirement-a-publication-names-its-responsible-organisation-apart-from-its-publisher-req-pro-001
+	 * @spec openspec/changes/archive/2026-11-29-publications-name-their-responsible-organisation/specs/woo-compliance/spec.md#requirement-a-publication-names-its-responsible-organisation-apart-from-its-publisher-req-pro-001
 	 */
 	public function testWithoutAResponsibleOrganisationThePublisherIsResponsible(): void {
 		foreach (['absent' => [], 'blank' => ['responsibleOrganization' => '  ']] as $case => $fields) {
@@ -1565,7 +1565,7 @@ class SitemapServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/publications-name-their-responsible-organisation/specs/woo-compliance/spec.md#requirement-a-publication-names-its-responsible-organisation-apart-from-its-publisher-req-pro-001
+	 * @spec openspec/changes/archive/2026-11-29-publications-name-their-responsible-organisation/specs/woo-compliance/spec.md#requirement-a-publication-names-its-responsible-organisation-apart-from-its-publisher-req-pro-001
 	 */
 	public function testAResponsibleOrganisationWithoutTooiIsOmittedAndReported(): void {
 		$xpath = $this->responsiblePage(fields: ['responsibleOrganization' => 'org-zonder-tooi']);
