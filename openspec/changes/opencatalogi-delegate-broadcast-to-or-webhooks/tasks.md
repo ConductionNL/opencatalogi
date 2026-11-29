@@ -81,6 +81,7 @@
   - GIVEN nc-fed-2 listings include a reachable peer WHEN nc-fed-1 broadcasts THEN polling yields `delivered` within OR's retry window
   - GIVEN the new phase THEN the full federation suite still runs ≤ 6 minutes locally
 - [ ] Implement
+  - 29 Nov 2026 (b-opencatalogi), not written: the federation compose's peers (`nc-fed-1`, `nc-fed-2`) are http hosts on the dev federation allowlist, and an allowlisted host stays on direct delivery (task 2), so OpenRegister writes no `WebhookLog` row for them and `/api/federation/broadcasts` would never list them. The phase needs a peer reached over https and not on the allowlist (a TLS-terminating sidecar in the compose, or an allowlist flag that still delegates); that is a change to the test stack, left for the federation suite's owner.
 - [ ] Test
 
 ### Task 9: Update federation spec to mark FED-OR-001/002 implemented
@@ -90,5 +91,5 @@
   - GIVEN this change merges THEN FED-OR-001 and FED-OR-002 are marked Implemented in `openspec/specs/federation/spec.md`
   - GIVEN the spec migration table THEN the "Backoff maths removed" row is updated to reflect the actual removal
   - GIVEN the spec THEN there is a link back to this openspec change folder for archaeology
-- [ ] Implement
-- [ ] Test
+- [x] Implement (29 Nov 2026, b-opencatalogi: `openspec/specs/federation/spec.md` carries the four requirements of this change's delta (FED-OR-001 x3, FED-OR-002), each `Status: Implemented` with the code and tests that prove it; the banner and Purpose no longer name the removed config keys; the change history, the breaking changes table (the "Backoff maths removed" row and both removed keys with their `occ config:app:delete` lines) and the API table (`GET /api/federation/broadcasts`) are updated; each links back to this change folder. FED-OR-002 states that the Newman phase of task 8 is not written and why.)
+- [x] Test (`grep -c FED-OR openspec/specs/federation/spec.md`: the four requirement headings, each with its Status line; `grep -n broadcast_max_retries` finds the key only in the removal rows)
