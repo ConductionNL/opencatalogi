@@ -153,10 +153,10 @@ class SitemapDocumentFieldsTest extends TestCase {
 	public function testAMomentIsUtcAndAnUnreadableOneIsTheEpoch(): void {
 		$fields = $this->fields(introducedAt: '');
 
-		$this->assertSame('2024-02-02T07:00:00+00:00', $fields->utcDateTime(value: '2024-02-02T08:00:00+01:00'));
-		$this->assertSame('2024-02-02T08:00:00+00:00', $fields->utcDateTime(value: '2024-02-02 08:00:00'));
-		$this->assertSame('1970-01-01T00:00:00+00:00', $fields->utcDateTime(value: 'not a date'));
-		$this->assertSame('1970-01-01T00:00:00+00:00', $fields->utcDateTime(value: 1706860800));
-		$this->assertSame('1970-01-01T00:00:00+00:00', $fields->utcDateTime(value: null));
+		$this->assertSame(expected: '2024-02-02T07:00:00+00:00', actual: $fields->utcDateTime(value: '2024-02-02T08:00:00+01:00'));
+		$this->assertSame(expected: '2024-02-02T08:00:00+00:00', actual: $fields->utcDateTime(value: '2024-02-02 08:00:00'));
+		$this->assertSame(expected: '1970-01-01T00:00:00+00:00', actual: $fields->utcDateTime(value: 'not a date'));
+		$this->assertSame(expected: '1970-01-01T00:00:00+00:00', actual: $fields->utcDateTime(value: 1706860800));
+		$this->assertSame(expected: '1970-01-01T00:00:00+00:00', actual: $fields->utcDateTime(value: null));
 	}//end testAMomentIsUtcAndAnUnreadableOneIsTheEpoch()
 }//end class
