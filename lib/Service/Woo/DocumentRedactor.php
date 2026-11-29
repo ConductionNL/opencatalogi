@@ -32,7 +32,7 @@ declare(strict_types=1);
 namespace OCA\OpenCatalogi\Service\Woo;
 
 use OCA\OpenCatalogi\Service\Publication\RedactionVerdict;
-use OCP\App\IAppManager;
+use OCA\OpenCatalogi\Service\Redaction\RedactionSetup;
 use OCP\Files\File;
 use OCP\IL10N;
 use Psr\Container\ContainerInterface;
@@ -49,7 +49,9 @@ use Throwable;
  *     redactionStatus: string,
  *     redactionMessage: string,
  *     redactionLog: array<int, array<string, mixed>>,
- *     redactionVerification: array<string, mixed>
+ *     redactionVerification: array<string, mixed>,
+ *     redactionOcr: array<string, mixed>,
+ *     redactionText: array<string, mixed>
  * }
  *
  * @spec openspec/changes/woo-redaction-pipeline/specs/woo-transparency/spec.md#requirement-a-partly-public-document-is-published-only-as-a-verified-redacted-version-req-wrp-001
@@ -105,15 +107,18 @@ class DocumentRedactor {
 	 * @param ContainerInterface $container Resolves OpenRegister's redaction services.
 	 * @param IL10N $l10n The officer-facing reasons.
 	 * @param LoggerInterface $logger Failure diagnostics (never the document text).
-	 * @param IAppManager|null $appManager Whether OpenRegister is installed.
+	 * @param RedactionSetup|null $setup Whether OpenRegister can redact, its services, and the scan read; built from the container when not given.
+	 *
+	 * @spec openspec/changes/woo-redaction-scans-and-text-layer/specs/woo-transparency/spec.md#requirement-a-scan-is-read-before-it-is-redacted-req-wrt-001
 	 */
 	public function __construct(
 		private readonly BatchPublicationWriter $writer,
 		private readonly ContainerInterface $container,
 		private readonly IL10N $l10n,
 		private readonly LoggerInterface $logger,
-		private readonly ?IAppManager $appManager = null,
+		private ?RedactionSetup $setup = null,
 	) {
+		$this->setup ??= new RedactionSetup(container: $container, l10n: $l10n, logger: $logger);
 
 	}//end __construct()
 
@@ -140,6 +145,8 @@ class DocumentRedactor {
 				'redactionMessage' => '',
 				'redactionLog' => [],
 				'redactionVerification' => [],
+				'redactionOcr' => [],
+				'redactionText' => [],
 			];
 		}
 
@@ -275,6 +282,8 @@ class DocumentRedactor {
 	/**
 	 * Redact one assessed document and verify the result.
 	 *
+	 * A scan is read by OCR first, so detection has its words and their
+	 * positions; a scan that cannot be read is not redacted (REQ-WRT-001).
 	 * The findings are OpenRegister's: every detected entity on the file
 	 * except the ones the officer rejected (`skip_anonymization`, set through
 	 * `PATCH /api/entity-relations/{id}`). This is the selection the
@@ -287,6 +296,7 @@ class DocumentRedactor {
 	 * @return RedactionFields
 	 *
 	 * @spec openspec/changes/woo-redaction-pipeline/specs/woo-transparency/spec.md#requirement-a-partly-public-document-is-published-only-as-a-verified-redacted-version-req-wrp-001
+	 * @spec openspec/changes/woo-redaction-scans-and-text-layer/specs/woo-transparency/spec.md#requirement-a-scan-is-read-before-it-is-redacted-req-wrt-001
 	 */
 	public function redact(array $assessment, string $owner): array {
 		$original = $this->originalOrRefusal(assessment: $assessment, owner: $owner);
@@ -294,12 +304,19 @@ class DocumentRedactor {
 			return $original;
 		}
 
-		$run = $this->redactionRun(original: $original);
+		$run = $this->setup->run(original: $original);
 		if ($run === null) {
 			return $this->failed(reason: $this->l10n->t('Redaction is unavailable in OpenRegister.'));
 		}
 
-		return $this->redactFindings(run: $run);
+		$result = $this->failed(reason: $run->refusal);
+		if ($run->refusal === '') {
+			$result = $this->redactFindings(run: $run);
+		}
+
+		$result['redactionOcr'] = $run->ocr;
+
+		return $result;
 	}//end redact()
 
 	/**
@@ -312,8 +329,9 @@ class DocumentRedactor {
 	 * @return File|RedactionFields
 	 */
 	private function originalOrRefusal(array $assessment, string $owner): File|array {
-		if ($this->appManager !== null && $this->appManager->isInstalled('openregister') === false) {
-			return $this->failed(reason: $this->l10n->t('Redaction is unavailable because OpenRegister is not installed.'));
+		$unavailable = $this->setup->unavailable();
+		if ($unavailable !== null) {
+			return $this->failed(reason: $unavailable);
 		}
 
 		$original = $this->writer->resolve(reference: (string)($assessment['documentReference'] ?? ''), owner: $owner);
@@ -323,31 +341,6 @@ class DocumentRedactor {
 
 		return $original;
 	}//end originalOrRefusal()
-
-	/**
-	 * The redaction of a document with OpenRegister's services, or null when
-	 * OpenRegister cannot provide them.
-	 *
-	 * @param File $original The original document.
-	 *
-	 * @return RedactionRun|null The run.
-	 */
-	private function redactionRun(File $original): ?RedactionRun {
-		try {
-			$files = $this->container->get('OCA\OpenRegister\Service\FileService');
-			$relations = $this->container->get('OCA\OpenRegister\Db\EntityRelationMapper');
-		} catch (Throwable $e) {
-			$this->logger->warning('[DocumentRedactor] OpenRegister redaction unavailable: ' . get_class($e));
-			return null;
-		}
-
-		$run = new RedactionRun();
-		$run->original = $original;
-		$run->files = $files;
-		$run->relations = $relations;
-
-		return $run;
-	}//end redactionRun()
 
 	/**
 	 * Redact the document's findings, refusing when they cannot be read or
@@ -418,6 +411,9 @@ class DocumentRedactor {
 		}
 
 		$result = $this->verify(original: $run->original, redacted: $redacted, residuals: $residuals, verification: $verification);
+		if (($redacted instanceof File) === true) {
+			$run->redacted = $redacted;
+		}
 
 		return $this->withRedactionLog(run: $run, result: $result);
 	}//end anonymize()
@@ -433,6 +429,7 @@ class DocumentRedactor {
 	 * @return RedactionFields
 	 *
 	 * @spec openspec/changes/archive/2026-11-29-woo-review-surface/specs/woo-transparency/spec.md#requirement-the-redaction-log-records-what-was-removed-and-on-which-ground-req-wrv-003
+	 * @spec openspec/changes/woo-redaction-scans-and-text-layer/specs/woo-transparency/spec.md#requirement-a-redacted-file-keeps-a-searchable-text-layer-or-it-is-not-released-req-wrt-003
 	 */
 	private function withRedactionLog(RedactionRun $run, array $result): array {
 		if ($result['redactionStatus'] !== self::VERIFIED) {
@@ -448,7 +445,8 @@ class DocumentRedactor {
 
 		$result['redactionLog'] = $this->redactionLog(rows: $rows);
 
-		return $result;
+		// The text layer of a scan, its second verdict and the text check (REQ-WRT-003).
+		return $this->setup->finish(run: $run, result: $result);
 	}//end withRedactionLog()
 
 	/**
@@ -559,6 +557,8 @@ class DocumentRedactor {
 			'redactionMessage' => '',
 			'redactionLog' => [],
 			'redactionVerification' => $verdict->summary(),
+			'redactionOcr' => [],
+			'redactionText' => [],
 		];
 
 	}//end verify()
@@ -634,7 +634,7 @@ class DocumentRedactor {
 	 * @spec openspec/changes/archive/2026-11-29-woo-review-surface/specs/woo-transparency/spec.md#requirement-the-redaction-log-records-what-was-removed-and-on-which-ground-req-wrv-003
 	 */
 	public function assertPublishable(array $listings, string $owner): void {
-		[$unredacted, $unchecked, $unlogged] = $this->publishBlocks(listings: $listings, owner: $owner);
+		[$unredacted, $unchecked, $unlogged, $unsearchable] = $this->publishBlocks(listings: $listings, owner: $owner);
 
 		if ($unredacted !== []) {
 			throw new RuntimeException(
@@ -657,6 +657,12 @@ class DocumentRedactor {
 			);
 		}
 
+		if ($unsearchable !== []) {
+			throw new RuntimeException(
+				$this->l10n->t('Publishing is blocked: the redacted file of these partly public documents cannot be released: %s', [implode('; ', $unsearchable)])
+			);
+		}
+
 	}//end assertPublishable()
 
 	/**
@@ -667,14 +673,17 @@ class DocumentRedactor {
 	 * @param array<int, array<string, mixed>> $listings The publishable documents.
 	 * @param string $owner The batch's creator.
 	 *
-	 * @return array{0: array<int, string>, 1: array<int, string>, 2: array<int, string>} The names, unredacted, unchecked and unlogged.
+	 * @return array{0: array<int, string>, 1: array<int, string>, 2: array<int, string>, 3: array<int, string>} The names,
+	 *     unredacted, unchecked, unlogged, and unsearchable with the reason.
 	 *
 	 * @spec openspec/changes/woo-document-assessment-screen/specs/woo-transparency/spec.md#requirement-a-person-marks-a-redaction-verified-before-it-can-be-published-req-wda-004
+	 * @spec openspec/changes/woo-redaction-scans-and-text-layer/specs/woo-transparency/spec.md#requirement-a-redacted-file-keeps-a-searchable-text-layer-or-it-is-not-released-req-wrt-003
 	 */
 	private function publishBlocks(array $listings, string $owner): array {
 		$unredacted = [];
 		$unchecked = [];
 		$unlogged = [];
+		$unsearchable = [];
 		foreach ($listings as $listing) {
 			if ((string)($listing['assessment'] ?? '') !== 'deels_openbaar') {
 				continue;
@@ -692,10 +701,49 @@ class DocumentRedactor {
 			if ((string)($listing['redactionLogState'] ?? self::LOG_UNREADABLE) !== self::LOG_GROUNDED) {
 				$unlogged[] = self::listingName(listing: $listing);
 			}
+
+			$textRefusal = $this->textRefusal(text: ($listing['redactionText'] ?? null));
+			if ($textRefusal !== null) {
+				$unsearchable[] = self::listingName(listing: $listing) . ' (' . $textRefusal . ')';
+			}
 		}//end foreach
 
-		return [$unredacted, $unchecked, $unlogged];
+		return [$unredacted, $unchecked, $unlogged, $unsearchable];
 	}//end publishBlocks()
+
+	/**
+	 * Why a verified redacted file may not be released for its text, or null
+	 * when it may: its text must have been checked and be searchable on every
+	 * page that had text, and a scan needs a clean verdict on the bytes with
+	 * its text layer. A redaction from before this check has none, and must
+	 * be assessed again.
+	 *
+	 * @param mixed $text The assessment's `redactionText`.
+	 *
+	 * @return string|null
+	 *
+	 * @spec openspec/changes/woo-redaction-scans-and-text-layer/specs/woo-transparency/spec.md#requirement-a-redacted-file-keeps-a-searchable-text-layer-or-it-is-not-released-req-wrt-003
+	 */
+	private function textRefusal(mixed $text): ?string {
+		if (is_array($text) === false || $text === []) {
+			return $this->l10n->t('its searchable text was not checked; assess it again');
+		}
+
+		if (($text['layerRequired'] ?? false) === true && ($text['layerVerdict'] ?? '') !== RedactionVerdict::CLEAN) {
+			return $this->l10n->t('no clean verdict on the scan with its text layer');
+		}
+
+		if (($text['searchable'] ?? false) === true) {
+			return null;
+		}
+
+		$missing = array_map('intval', (array)($text['missingPages'] ?? []));
+		if ($missing === []) {
+			return $this->l10n->t('no searchable text');
+		}
+
+		return $this->l10n->t('no searchable text on pages %s', [implode(', ', $missing)]);
+	}//end textRefusal()
 
 	/**
 	 * The name a refusal gives a listing: its title, else its original reference.
@@ -834,6 +882,8 @@ class DocumentRedactor {
 			'redactionMessage' => $reason,
 			'redactionLog' => [],
 			'redactionVerification' => [],
+			'redactionOcr' => [],
+			'redactionText' => [],
 		];
 
 	}//end failed()

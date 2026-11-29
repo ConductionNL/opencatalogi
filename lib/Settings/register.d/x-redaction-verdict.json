@@ -1,9 +1,9 @@
 {
-  "_note": "Register fragment for woo-redaction-scans-and-text-layer (REQ-WRT-002). The assessment keeps the verdict OpenRegister's verifier gave the redacted file: routes and counts, never a value. DocumentRedactor sets redactionStatus verified only on a clean verdict, failed on leaking or unverifiable, and awaiting-review when OpenRegister's review gate refused the redaction. Named to sort after every other wooAssessment fragment, so its version wins the merge. Admin-only, as the rest of wooAssessment.",
+  "_note": "Register fragment for woo-redaction-scans-and-text-layer (REQ-WRT-002). The assessment keeps the verdict OpenRegister's verifier gave the redacted file: routes and counts, never a value. DocumentRedactor sets redactionStatus verified only on a clean verdict, failed on leaking or unverifiable, and awaiting-review when OpenRegister's review gate refused the redaction. Named to sort after every other wooAssessment fragment, so its version wins the merge. It also keeps whether filinq's OCR read a scan before its redaction (REQ-WRT-001): ran, confidence and the word count, never the words. And it keeps the text check of the redacted file (REQ-WRT-003): searchable on every page that had text, and for a scan the OCR text layer's second verdict. Admin-only, as the rest of wooAssessment.",
   "components": {
     "schemas": {
       "wooAssessment": {
-        "version": "0.8.0",
+        "version": "0.10.0",
         "properties": {
           "redactionStatus": {
             "title": "Redaction status",
@@ -54,6 +54,79 @@
                     }
                   }
                 }
+              }
+            }
+          },
+          "redactionOcr": {
+            "type": "object",
+            "title": "Redaction OCR",
+            "description": "Whether filinq's OCR read the document before its redaction, because it is a scan without a text layer: whether it ran, its confidence, and how many words with positions it found. Never the words themselves. Internal: never part of a public response.",
+            "facetable": false,
+            "properties": {
+              "ran": {
+                "title": "OCR ran",
+                "description": "Whether OCR read the document.",
+                "type": "boolean"
+              },
+              "confidence": {
+                "title": "OCR confidence",
+                "description": "filinq's average OCR confidence, 0 to 100.",
+                "type": "number"
+              },
+              "words": {
+                "title": "OCR words",
+                "description": "How many words OCR found with their positions.",
+                "type": "integer"
+              },
+              "pages": {
+                "title": "OCR pages",
+                "description": "The pages OCR found words on.",
+                "type": "array",
+                "items": {
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "redactionText": {
+            "type": "object",
+            "title": "Redaction text check",
+            "description": "Whether the redacted file keeps searchable text on every page that had text or OCR words before, and for a scan whether its OCR text layer was added and verified again. Never the text itself. Internal: never part of a public response.",
+            "facetable": false,
+            "properties": {
+              "searchable": {
+                "title": "Searchable",
+                "description": "Whether every page that had text still has searchable text.",
+                "type": "boolean"
+              },
+              "pages": {
+                "title": "Pages",
+                "description": "How many pages the redacted file has.",
+                "type": "integer"
+              },
+              "missingPages": {
+                "title": "Pages without text",
+                "description": "The pages that lost their text.",
+                "type": "array",
+                "items": {
+                  "type": "integer"
+                }
+              },
+              "layerRequired": {
+                "title": "Text layer required",
+                "description": "Whether the document was a scan, which needs a text layer and a second verdict.",
+                "type": "boolean"
+              },
+              "layerVerdict": {
+                "title": "Text layer verdict",
+                "description": "OpenRegister's verdict on the scan with its text layer: clean, leaking or unverifiable.",
+                "type": "string",
+                "maxLength": 32
+              },
+              "layerVerification": {
+                "type": "object",
+                "title": "Text layer verification",
+                "description": "The second verdict: the routes and counts, never a value."
               }
             }
           }
