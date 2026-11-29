@@ -405,7 +405,7 @@ class SitemapDocumentMapper implements DiwooCompletenessInterface {
 	 *
 	 * @SuppressWarnings(PHPMD.StaticAccess) FileFacts::diwooFormat() is a pure lookup.
 	 *
-	 * @spec openspec/changes/published-file-carries-its-facts/specs/woo-compliance/spec.md#requirement-a-files-type-comes-from-its-bytes-req-pff-001
+	 * @spec openspec/changes/archive/2026-11-29-published-file-carries-its-facts/specs/woo-compliance/spec.md#requirement-a-files-type-comes-from-its-bytes-req-pff-001
 	 */
 	private function formatOf(array $file): array {
 		$mimeType = $this->fileFacts?->mimeTypeOfListedFile(file: $file);

@@ -291,7 +291,7 @@ class WooRegisterSchemasTest extends TestCase {
 	 * The redaction log lives only on `wooAssessment`, which no public reader may read,
 	 * and no public schema carries it (REQ-WRV-003).
 	 *
-	 * @spec openspec/changes/woo-review-surface/specs/woo-transparency/spec.md#requirement-the-redaction-log-records-what-was-removed-and-on-which-ground-req-wrv-003
+	 * @spec openspec/changes/archive/2026-11-29-woo-review-surface/specs/woo-transparency/spec.md#requirement-the-redaction-log-records-what-was-removed-and-on-which-ground-req-wrv-003
 	 *
 	 * @return void
 	 */

@@ -15,7 +15,7 @@
  *
  * @link https://www.OpenCatalogi.nl
  *
- * @spec openspec/changes/published-file-carries-its-facts/specs/woo-compliance/spec.md#requirement-the-published-file-carries-its-official-title-req-pff-002
+ * @spec openspec/changes/archive/2026-11-29-published-file-carries-its-facts/specs/woo-compliance/spec.md#requirement-the-published-file-carries-its-official-title-req-pff-002
  */
 
 declare(strict_types=1);
@@ -440,7 +440,7 @@ class BatchPublicationWriterTest extends TestCase {
 	 * Task 2.2b: a redacted document's values and output mode reach the title
 	 * writer with its own copy only, so the verifier runs again on that copy.
 	 *
-	 * @spec openspec/changes/published-file-carries-its-facts/tasks.md#task-2.2b
+	 * @spec openspec/changes/archive/2026-11-29-published-file-carries-its-facts/tasks.md#task-2.2b
 	 *
 	 * @return void
 	 */
@@ -505,7 +505,7 @@ class BatchPublicationWriterTest extends TestCase {
 	 * Task 2.2b: a partly public listing carries what its copy is verified
 	 * against, read from its redaction log, and serialises without the values.
 	 *
-	 * @spec openspec/changes/published-file-carries-its-facts/tasks.md#task-2.2b
+	 * @spec openspec/changes/archive/2026-11-29-published-file-carries-its-facts/tasks.md#task-2.2b
 	 *
 	 * @return void
 	 */

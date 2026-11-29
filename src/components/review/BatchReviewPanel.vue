@@ -179,7 +179,7 @@ export default {
 		/**
 		 * Load every document's public view.
 		 *
-		 * @spec openspec/changes/woo-review-surface/specs/woo-transparency/spec.md#requirement-the-reviewer-sees-each-document-as-the-public-will-req-wrv-001
+		 * @spec openspec/changes/archive/2026-11-29-woo-review-surface/specs/woo-transparency/spec.md#requirement-the-reviewer-sees-each-document-as-the-public-will-req-wrv-001
 		 * @return {Promise<void>}
 		 */
 		async load() {
@@ -200,7 +200,7 @@ export default {
 		 * A route of this batch's review.
 		 *
 		 * @param {string} path The path below the batch.
-		 * @spec openspec/changes/woo-review-surface/specs/woo-transparency/spec.md#requirement-the-reviewer-sees-each-document-as-the-public-will-req-wrv-001
+		 * @spec openspec/changes/archive/2026-11-29-woo-review-surface/specs/woo-transparency/spec.md#requirement-the-reviewer-sees-each-document-as-the-public-will-req-wrv-001
 		 * @return {string} The URL.
 		 */
 		url(path) {
@@ -213,7 +213,7 @@ export default {
 		 * Whether the reviewer opened a document's public view.
 		 *
 		 * @param {object} doc The document.
-		 * @spec openspec/changes/woo-review-surface/specs/woo-transparency/spec.md#requirement-the-reviewer-sees-each-document-as-the-public-will-req-wrv-001
+		 * @spec openspec/changes/archive/2026-11-29-woo-review-surface/specs/woo-transparency/spec.md#requirement-the-reviewer-sees-each-document-as-the-public-will-req-wrv-001
 		 * @return {boolean} True when opened.
 		 */
 		isSeen(doc) {
@@ -224,7 +224,7 @@ export default {
 		 * Record that the reviewer opened a public view.
 		 *
 		 * @param {object} doc The document.
-		 * @spec openspec/changes/woo-review-surface/specs/woo-transparency/spec.md#requirement-the-reviewer-sees-each-document-as-the-public-will-req-wrv-001
+		 * @spec openspec/changes/archive/2026-11-29-woo-review-surface/specs/woo-transparency/spec.md#requirement-the-reviewer-sees-each-document-as-the-public-will-req-wrv-001
 		 * @return {Promise<void>}
 		 */
 		async markSeen(doc) {
@@ -242,7 +242,7 @@ export default {
 		 * The assessment as a label.
 		 *
 		 * @param {string} assessment The assessment.
-		 * @spec openspec/changes/woo-review-surface/specs/woo-transparency/spec.md#requirement-the-reviewer-sees-each-document-as-the-public-will-req-wrv-001
+		 * @spec openspec/changes/archive/2026-11-29-woo-review-surface/specs/woo-transparency/spec.md#requirement-the-reviewer-sees-each-document-as-the-public-will-req-wrv-001
 		 * @return {string} The label.
 		 */
 		assessmentLabel(assessment) {
@@ -259,7 +259,7 @@ export default {
 		 * The public metadata as label and value pairs.
 		 *
 		 * @param {object} metadata The public metadata.
-		 * @spec openspec/changes/woo-review-surface/specs/woo-transparency/spec.md#requirement-the-reviewer-sees-each-document-as-the-public-will-req-wrv-001
+		 * @spec openspec/changes/archive/2026-11-29-woo-review-surface/specs/woo-transparency/spec.md#requirement-the-reviewer-sees-each-document-as-the-public-will-req-wrv-001
 		 * @return {Array<{key: string, label: string, value: string}>} The fields.
 		 */
 		metadataFields(metadata) {
@@ -283,7 +283,7 @@ export default {
 		/**
 		 * Approve the batch.
 		 *
-		 * @spec openspec/changes/woo-review-surface/specs/woo-transparency/spec.md#requirement-the-reviewer-sees-each-document-as-the-public-will-req-wrv-001
+		 * @spec openspec/changes/archive/2026-11-29-woo-review-surface/specs/woo-transparency/spec.md#requirement-the-reviewer-sees-each-document-as-the-public-will-req-wrv-001
 		 * @return {Promise<void>}
 		 */
 		async approve() {
@@ -294,7 +294,7 @@ export default {
 		 * The reviewer gave the reason: reject the batch, or send one document back.
 		 *
 		 * @param {string} reason The reason.
-		 * @spec openspec/changes/woo-review-surface/specs/woo-transparency/spec.md#requirement-a-rejected-batch-or-document-goes-back-to-its-author-with-the-reason-req-wrv-002
+		 * @spec openspec/changes/archive/2026-11-29-woo-review-surface/specs/woo-transparency/spec.md#requirement-a-rejected-batch-or-document-goes-back-to-its-author-with-the-reason-req-wrv-002
 		 * @return {Promise<void>}
 		 */
 		async onReason(reason) {
@@ -319,7 +319,7 @@ export default {
 		 * Run one review move and tell the page, or show why it was refused.
 		 *
 		 * @param {function(): Promise<object>} request The request.
-		 * @spec openspec/changes/woo-review-surface/specs/woo-transparency/spec.md#requirement-a-rejected-batch-or-document-goes-back-to-its-author-with-the-reason-req-wrv-002
+		 * @spec openspec/changes/archive/2026-11-29-woo-review-surface/specs/woo-transparency/spec.md#requirement-a-rejected-batch-or-document-goes-back-to-its-author-with-the-reason-req-wrv-002
 		 * @return {Promise<void>}
 		 */
 		async move(request) {

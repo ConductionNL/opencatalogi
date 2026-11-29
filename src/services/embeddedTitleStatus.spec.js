@@ -5,7 +5,7 @@
  * "The officer sees what was written" (REQ-PFF-002): each published file's
  * stored outcome reads as a sentence, written or not written with the reason.
  *
- * @spec openspec/changes/published-file-carries-its-facts/tasks.md#task-2.3
+ * @spec openspec/changes/archive/2026-11-29-published-file-carries-its-facts/tasks.md#task-2.3
  */
 
 import WooBatchDetail from '../views/woo/WooBatchDetail.vue'

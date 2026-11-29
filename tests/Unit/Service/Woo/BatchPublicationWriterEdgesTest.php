@@ -294,7 +294,7 @@ class BatchPublicationWriterEdgesTest extends TestCase {
 	/**
 	 * The listings carry only the log's state, never its values, from the assessment (REQ-WRV-003).
 	 *
-	 * @spec openspec/changes/woo-review-surface/specs/woo-transparency/spec.md#requirement-the-redaction-log-records-what-was-removed-and-on-which-ground-req-wrv-003
+	 * @spec openspec/changes/archive/2026-11-29-woo-review-surface/specs/woo-transparency/spec.md#requirement-the-redaction-log-records-what-was-removed-and-on-which-ground-req-wrv-003
 	 *
 	 * @return void
 	 */

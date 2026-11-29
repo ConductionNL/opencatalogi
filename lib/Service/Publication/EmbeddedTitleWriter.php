@@ -17,7 +17,7 @@
  *
  * @link https://www.OpenCatalogi.nl
  *
- * @spec openspec/changes/published-file-carries-its-facts/specs/woo-compliance/spec.md#requirement-the-published-file-carries-its-official-title-req-pff-002
+ * @spec openspec/changes/archive/2026-11-29-published-file-carries-its-facts/specs/woo-compliance/spec.md#requirement-the-published-file-carries-its-official-title-req-pff-002
  */
 
 declare(strict_types=1);
@@ -39,7 +39,7 @@ use Throwable;
  * stay the exact prefix of the published file. Anything that is not a PDF or an
  * office package, and every PDF it may not or cannot change, is left as it was.
  *
- * @spec openspec/changes/published-file-carries-its-facts/specs/woo-compliance/spec.md#requirement-the-published-file-carries-its-official-title-req-pff-002
+ * @spec openspec/changes/archive/2026-11-29-published-file-carries-its-facts/specs/woo-compliance/spec.md#requirement-the-published-file-carries-its-official-title-req-pff-002
  */
 class EmbeddedTitleWriter {
 
@@ -111,8 +111,8 @@ class EmbeddedTitleWriter {
 	 *
 	 * @return array{status: string, hashBefore: string|null, hashAfter: string|null, reason?: string, verdict?: string}
 	 *
-	 * @spec openspec/changes/published-file-carries-its-facts/specs/woo-compliance/spec.md#requirement-the-published-file-carries-its-official-title-req-pff-002
-	 * @spec openspec/changes/published-file-carries-its-facts/tasks.md#task-2.2b
+	 * @spec openspec/changes/archive/2026-11-29-published-file-carries-its-facts/specs/woo-compliance/spec.md#requirement-the-published-file-carries-its-official-title-req-pff-002
+	 * @spec openspec/changes/archive/2026-11-29-published-file-carries-its-facts/tasks.md#task-2.2b
 	 */
 	public function write(File $file, EmbeddedTitle $facts, ?RedactedValues $redaction = null): array {
 		try {
@@ -161,7 +161,7 @@ class EmbeddedTitleWriter {
 	 *
 	 * @return array{0: array<string, mixed>|null, 1: array<string, mixed>|null} The verdict and the refusal.
 	 *
-	 * @spec openspec/changes/published-file-carries-its-facts/tasks.md#task-2.2b
+	 * @spec openspec/changes/archive/2026-11-29-published-file-carries-its-facts/tasks.md#task-2.2b
 	 */
 	private function checkedAgain(string $bytes, string $hash, ?RedactedValues $redaction): array {
 		if ($redaction === null) {
@@ -188,7 +188,7 @@ class EmbeddedTitleWriter {
 	 *
 	 * @return array{status: string, hashBefore: string|null, hashAfter: string|null, reason?: string, verdict?: string}
 	 *
-	 * @spec openspec/changes/published-file-carries-its-facts/tasks.md#task-2.2b
+	 * @spec openspec/changes/archive/2026-11-29-published-file-carries-its-facts/tasks.md#task-2.2b
 	 */
 	private function withVerdict(File $file, array $outcome, ?array $verification): array {
 		if ($verification !== null) {
@@ -209,7 +209,7 @@ class EmbeddedTitleWriter {
 	 *
 	 * @return array<string, mixed> The verifier's result.
 	 *
-	 * @spec openspec/changes/published-file-carries-its-facts/tasks.md#task-2.2b
+	 * @spec openspec/changes/archive/2026-11-29-published-file-carries-its-facts/tasks.md#task-2.2b
 	 */
 	private function verifyAgain(string $bytes, RedactedValues $redaction): array {
 		$mode = $redaction->outputMode();
@@ -247,7 +247,7 @@ class EmbeddedTitleWriter {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/published-file-carries-its-facts/tasks.md#task-2.2b
+	 * @spec openspec/changes/archive/2026-11-29-published-file-carries-its-facts/tasks.md#task-2.2b
 	 */
 	private function keepVerdict(File $file, array $verification): void {
 		try {

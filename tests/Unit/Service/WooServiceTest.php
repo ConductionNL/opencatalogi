@@ -567,7 +567,7 @@ class WooServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/published-file-carries-its-facts/specs/woo-compliance/spec.md#requirement-a-files-type-comes-from-its-bytes-req-pff-001
+	 * @spec openspec/changes/archive/2026-11-29-published-file-carries-its-facts/specs/woo-compliance/spec.md#requirement-a-files-type-comes-from-its-bytes-req-pff-001
 	 */
 	public function testTheAssessmentFileTypeIsTheDetectedTypeAndTheClaimIsKept(): void {
 		$detector = $this->createMock(\OCP\Files\IMimeTypeDetector::class);
@@ -849,7 +849,7 @@ class WooServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/woo-review-surface/tasks.md#task-1.2
+	 * @spec openspec/changes/archive/2026-11-29-woo-review-surface/tasks.md#task-1.2
 	 */
 	public function testMarkReadyForReviewRunsSubmit(): void {
 		$this->seedBatchWithAssessments(false);
@@ -867,7 +867,7 @@ class WooServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/woo-review-surface/tasks.md#task-1.2
+	 * @spec openspec/changes/archive/2026-11-29-woo-review-surface/tasks.md#task-1.2
 	 */
 	public function testAnUnapprovedBatchIsNotPublished(): void {
 		$this->seedBatchWithAssessments(false);
@@ -893,7 +893,7 @@ class WooServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/woo-review-surface/tasks.md#task-1.2
+	 * @spec openspec/changes/archive/2026-11-29-woo-review-surface/tasks.md#task-1.2
 	 */
 	public function testPublishingRunsThePublishTransitionAndNeedsTheEngine(): void {
 		$this->approvedBatch();
@@ -1126,7 +1126,7 @@ class WooServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/woo-review-surface/specs/woo-transparency/spec.md
+	 * @spec openspec/changes/archive/2026-11-29-woo-review-surface/specs/woo-transparency/spec.md
 	 */
 	public function testACompletedChainOnAMagicGetterEntityReleasesThePublish(): void {
 		$this->seedBatchWithAssessments(false);
@@ -1287,7 +1287,7 @@ class WooServiceTest extends TestCase {
 	/**
 	 * REQ-PFF-002: publishing records, per attached copy, what was written into it.
 	 *
-	 * @spec openspec/changes/published-file-carries-its-facts/specs/woo-compliance/spec.md#requirement-the-published-file-carries-its-official-title-req-pff-002
+	 * @spec openspec/changes/archive/2026-11-29-published-file-carries-its-facts/specs/woo-compliance/spec.md#requirement-the-published-file-carries-its-official-title-req-pff-002
 	 */
 	public function testThePublishRecordsWhatWasWrittenIntoEachPublishedCopy(): void {
 		$this->approvedBatch();
@@ -1519,7 +1519,7 @@ class WooServiceTest extends TestCase {
 	 * mode to the attach, by the redacted document's reference, so the title
 	 * writer can have OpenRegister verify the copy again.
 	 *
-	 * @spec openspec/changes/published-file-carries-its-facts/tasks.md#task-2.2b
+	 * @spec openspec/changes/archive/2026-11-29-published-file-carries-its-facts/tasks.md#task-2.2b
 	 *
 	 * @return void
 	 */
