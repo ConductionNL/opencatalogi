@@ -39,6 +39,7 @@ use Exception;
  * @spec openspec/changes/archive/2026-11-25-diwoo-metadata-on-the-publication/specs/woo-compliance/spec.md#requirement-the-sitemap-emits-the-stored-diwoo-values-req-dwp-004
  */
 class SitemapDocumentFields {
+	use ReadsNonEmptyStrings;
 
 	/**
 	 * The two-letter codes the publication schema stores, as the DiWoo language list's three-letter codes.
@@ -191,13 +192,15 @@ class SitemapDocumentFields {
 	 * @param array $publication The publication.
 	 *
 	 * @return array|null The element.
+	 *
+	 * @spec openspec/changes/publications-name-their-responsible-organisation/specs/woo-compliance/spec.md#requirement-a-publication-names-its-responsible-organisation-apart-from-its-publisher-req-pro-001
 	 */
 	private function validityElement(array $publication): ?array {
 		$validity = [];
 		foreach (['diwoo:begindatum' => 'validFrom', 'diwoo:einddatum' => 'validUntil'] as $element => $field) {
 			$value = $publication[$field] ?? null;
 			if (is_string($value) === true && trim($value) !== '' && strtotime($value) !== false) {
-				$validity[$element] = self::utcDateTime(value: $value);
+				$validity[$element] = $this->utcDateTime(value: $value);
 			}
 		}
 
@@ -290,12 +293,22 @@ class SitemapDocumentFields {
 	/**
 	 * A date or time as an xs:dateTime in UTC; a value without a zone is read as UTC.
 	 *
-	 * @param string $value The value.
+	 * A value that is not a string, or does not parse, gives the epoch, as strtotime() did before.
 	 *
-	 * @return string The moment, or the epoch when it does not parse.
+	 * @param mixed $value The stored date or time.
+	 *
+	 * @return string The moment in DATE_ATOM form, such as 2024-02-02T08:00:00+00:00.
+	 *
+	 * @spec openspec/changes/diwoo-sitemap-structure/specs/woo-compliance/spec.md
+	 *
+	 * @spec openspec/changes/publications-name-their-responsible-organisation/specs/woo-compliance/spec.md#requirement-a-publication-names-its-responsible-organisation-apart-from-its-publisher-req-pro-001
 	 */
-	private static function utcDateTime(string $value): string {
+	public function utcDateTime(mixed $value): string {
 		$utc = new DateTimeZone('UTC');
+		if (is_string($value) === false) {
+			$value = '@0';
+		}
+
 		try {
 			$moment = new DateTimeImmutable($value, $utc);
 		} catch (Exception $e) {
@@ -304,19 +317,4 @@ class SitemapDocumentFields {
 
 		return $moment->setTimezone($utc)->format(DATE_ATOM);
 	}//end utcDateTime()
-
-	/**
-	 * Return the value as a string, or null when it is not a non-empty string.
-	 *
-	 * @param mixed $value The value.
-	 *
-	 * @return string|null The string.
-	 */
-	private function stringOrNull(mixed $value): ?string {
-		if (is_string($value) === true && trim($value) !== '') {
-			return $value;
-		}
-
-		return null;
-	}//end stringOrNull()
 }//end class
