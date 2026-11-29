@@ -432,7 +432,7 @@ class DocumentRedactor {
 	 *
 	 * @return RedactionFields
 	 *
-	 * @spec openspec/changes/woo-review-surface/specs/woo-transparency/spec.md#requirement-the-redaction-log-records-what-was-removed-and-on-which-ground-req-wrv-003
+	 * @spec openspec/changes/archive/2026-11-29-woo-review-surface/specs/woo-transparency/spec.md#requirement-the-redaction-log-records-what-was-removed-and-on-which-ground-req-wrv-003
 	 */
 	private function withRedactionLog(RedactionRun $run, array $result): array {
 		if ($result['redactionStatus'] !== self::VERIFIED) {
@@ -458,7 +458,7 @@ class DocumentRedactor {
 	 *
 	 * @return array<int, array{relationId: int, entityType: string, positionStart: int, positionEnd: int, value: string, grounds: array<int, mixed>}>
 	 *
-	 * @spec openspec/changes/woo-review-surface/specs/woo-transparency/spec.md#requirement-the-redaction-log-records-what-was-removed-and-on-which-ground-req-wrv-003
+	 * @spec openspec/changes/archive/2026-11-29-woo-review-surface/specs/woo-transparency/spec.md#requirement-the-redaction-log-records-what-was-removed-and-on-which-ground-req-wrv-003
 	 */
 	public function redactionLog(mixed $rows): array {
 		$log = [];
@@ -494,7 +494,7 @@ class DocumentRedactor {
 	 *
 	 * @return string One of the LOG_* states.
 	 *
-	 * @spec openspec/changes/woo-review-surface/specs/woo-transparency/spec.md#requirement-the-redaction-log-records-what-was-removed-and-on-which-ground-req-wrv-003
+	 * @spec openspec/changes/archive/2026-11-29-woo-review-surface/specs/woo-transparency/spec.md#requirement-the-redaction-log-records-what-was-removed-and-on-which-ground-req-wrv-003
 	 */
 	public static function redactionLogState(mixed $log): string {
 		if (is_array($log) === false || array_is_list($log) === false) {
@@ -631,7 +631,7 @@ class DocumentRedactor {
 	 *
 	 * @spec openspec/changes/woo-redaction-pipeline/specs/woo-transparency/spec.md#requirement-a-partly-public-document-is-published-only-as-a-verified-redacted-version-req-wrp-001
 	 * @spec openspec/changes/woo-document-assessment-screen/specs/woo-transparency/spec.md#requirement-a-person-marks-a-redaction-verified-before-it-can-be-published-req-wda-004
-	 * @spec openspec/changes/woo-review-surface/specs/woo-transparency/spec.md#requirement-the-redaction-log-records-what-was-removed-and-on-which-ground-req-wrv-003
+	 * @spec openspec/changes/archive/2026-11-29-woo-review-surface/specs/woo-transparency/spec.md#requirement-the-redaction-log-records-what-was-removed-and-on-which-ground-req-wrv-003
 	 */
 	public function assertPublishable(array $listings, string $owner): void {
 		[$unredacted, $unchecked, $unlogged] = $this->publishBlocks(listings: $listings, owner: $owner);

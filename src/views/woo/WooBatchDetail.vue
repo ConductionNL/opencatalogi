@@ -94,7 +94,7 @@ export default {
 		 * What the publish wrote into each published file (REQ-PFF-002).
 		 *
 		 * @return {Array<{name: string, label: string, written: boolean}>}
-		 * @spec openspec/changes/published-file-carries-its-facts/tasks.md#task-2.3
+		 * @spec openspec/changes/archive/2026-11-29-published-file-carries-its-facts/tasks.md#task-2.3
 		 */
 		embeddedTitles() {
 			return embeddedTitleRows(this.batch ? this.batch.wooPublication : null)
@@ -146,17 +146,17 @@ export default {
 			)
 		},
 
-		/** @spec openspec/changes/woo-review-surface/specs/woo-transparency/spec.md#requirement-a-rejected-batch-or-document-goes-back-to-its-author-with-the-reason-req-wrv-002 */
+		/** @spec openspec/changes/archive/2026-11-29-woo-review-surface/specs/woo-transparency/spec.md#requirement-a-rejected-batch-or-document-goes-back-to-its-author-with-the-reason-req-wrv-002 */
 		canPublish() {
 			return this.batch?.status === 'approved'
 		},
 
-		/** @spec openspec/changes/woo-review-surface/specs/woo-transparency/spec.md#requirement-the-reviewer-sees-each-document-as-the-public-will-req-wrv-001 */
+		/** @spec openspec/changes/archive/2026-11-29-woo-review-surface/specs/woo-transparency/spec.md#requirement-the-reviewer-sees-each-document-as-the-public-will-req-wrv-001 */
 		inReview() {
 			return this.batch?.status === 'ready_for_review'
 		},
 
-		/** @spec openspec/changes/woo-review-surface/specs/woo-transparency/spec.md#requirement-a-rejected-batch-or-document-goes-back-to-its-author-with-the-reason-req-wrv-002 */
+		/** @spec openspec/changes/archive/2026-11-29-woo-review-surface/specs/woo-transparency/spec.md#requirement-a-rejected-batch-or-document-goes-back-to-its-author-with-the-reason-req-wrv-002 */
 		lastRejection() {
 			const rejections = Array.isArray(this.batch?.rejections)
 				? this.batch.rejections
@@ -396,7 +396,7 @@ export default {
 		/**
 		 * A review move changed the batch: read it and its queue again.
 		 *
-		 * @spec openspec/changes/woo-review-surface/specs/woo-transparency/spec.md#requirement-a-rejected-batch-or-document-goes-back-to-its-author-with-the-reason-req-wrv-002
+		 * @spec openspec/changes/archive/2026-11-29-woo-review-surface/specs/woo-transparency/spec.md#requirement-a-rejected-batch-or-document-goes-back-to-its-author-with-the-reason-req-wrv-002
 		 * @return {Promise<void>}
 		 */
 		async onReviewChanged() {

@@ -15,7 +15,7 @@
  *
  * @link https://www.OpenCatalogi.nl
  *
- * @spec openspec/changes/published-file-carries-its-facts/specs/woo-compliance/spec.md#requirement-the-published-file-carries-its-official-title-req-pff-002
+ * @spec openspec/changes/archive/2026-11-29-published-file-carries-its-facts/specs/woo-compliance/spec.md#requirement-the-published-file-carries-its-official-title-req-pff-002
  */
 
 declare(strict_types=1);
@@ -577,7 +577,7 @@ class EmbeddedTitleWriterTest extends TestCase {
 	 * title, against the redacted values; a clean verdict writes them and is
 	 * kept on the copy.
 	 *
-	 * @spec openspec/changes/published-file-carries-its-facts/tasks.md#task-2.2b
+	 * @spec openspec/changes/archive/2026-11-29-published-file-carries-its-facts/tasks.md#task-2.2b
 	 *
 	 * @return void
 	 */
@@ -603,7 +603,7 @@ class EmbeddedTitleWriterTest extends TestCase {
 	 * Task 2.2b: a title that brings a redacted value back is found by the
 	 * verifier, and the verified bytes are left as they were.
 	 *
-	 * @spec openspec/changes/published-file-carries-its-facts/tasks.md#task-2.2b
+	 * @spec openspec/changes/archive/2026-11-29-published-file-carries-its-facts/tasks.md#task-2.2b
 	 *
 	 * @return void
 	 */
@@ -629,7 +629,7 @@ class EmbeddedTitleWriterTest extends TestCase {
 	 * Task 2.2b: without the verifier, or with an output mode it cannot read,
 	 * a redacted copy is not written to; a document that was not redacted is.
 	 *
-	 * @spec openspec/changes/published-file-carries-its-facts/tasks.md#task-2.2b
+	 * @spec openspec/changes/archive/2026-11-29-published-file-carries-its-facts/tasks.md#task-2.2b
 	 *
 	 * @return void
 	 */
@@ -669,7 +669,7 @@ class EmbeddedTitleWriterTest extends TestCase {
 	/**
 	 * Task 2.2b: a clean verdict the store cannot keep is logged; the title is written.
 	 *
-	 * @spec openspec/changes/published-file-carries-its-facts/tasks.md#task-2.2b
+	 * @spec openspec/changes/archive/2026-11-29-published-file-carries-its-facts/tasks.md#task-2.2b
 	 *
 	 * @return void
 	 */

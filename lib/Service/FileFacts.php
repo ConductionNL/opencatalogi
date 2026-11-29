@@ -17,7 +17,7 @@
  *
  * @link https://www.OpenCatalogi.nl
  *
- * @spec openspec/changes/published-file-carries-its-facts/specs/woo-compliance/spec.md#requirement-a-files-type-comes-from-its-bytes-req-pff-001
+ * @spec openspec/changes/archive/2026-11-29-published-file-carries-its-facts/specs/woo-compliance/spec.md#requirement-a-files-type-comes-from-its-bytes-req-pff-001
  */
 
 namespace OCA\OpenCatalogi\Service;
@@ -31,7 +31,7 @@ use Throwable;
  * Detects a file's MIME type from its first bytes, never from its name, and
  * maps it to the DiWoo format list.
  *
- * @spec openspec/changes/published-file-carries-its-facts/specs/woo-compliance/spec.md#requirement-a-files-type-comes-from-its-bytes-req-pff-001
+ * @spec openspec/changes/archive/2026-11-29-published-file-carries-its-facts/specs/woo-compliance/spec.md#requirement-a-files-type-comes-from-its-bytes-req-pff-001
  */
 class FileFacts {
 
@@ -88,7 +88,7 @@ class FileFacts {
 	 *
 	 * @return string|null
 	 *
-	 * @spec openspec/changes/published-file-carries-its-facts/specs/woo-compliance/spec.md#requirement-a-files-type-comes-from-its-bytes-req-pff-001
+	 * @spec openspec/changes/archive/2026-11-29-published-file-carries-its-facts/specs/woo-compliance/spec.md#requirement-a-files-type-comes-from-its-bytes-req-pff-001
 	 */
 	public function mimeTypeOf(File $file): ?string {
 		try {
@@ -126,7 +126,7 @@ class FileFacts {
 	 *
 	 * @return string|null
 	 *
-	 * @spec openspec/changes/published-file-carries-its-facts/specs/woo-compliance/spec.md#requirement-a-files-type-comes-from-its-bytes-req-pff-001
+	 * @spec openspec/changes/archive/2026-11-29-published-file-carries-its-facts/specs/woo-compliance/spec.md#requirement-a-files-type-comes-from-its-bytes-req-pff-001
 	 */
 	public function mimeTypeOfFileId(mixed $fileId): ?string {
 		if (is_int($fileId) === false && (is_string($fileId) === false || ctype_digit($fileId) === false)) {
@@ -154,7 +154,7 @@ class FileFacts {
 	 *
 	 * @return string|null
 	 *
-	 * @spec openspec/changes/published-file-carries-its-facts/specs/woo-compliance/spec.md#requirement-a-files-type-comes-from-its-bytes-req-pff-001
+	 * @spec openspec/changes/archive/2026-11-29-published-file-carries-its-facts/specs/woo-compliance/spec.md#requirement-a-files-type-comes-from-its-bytes-req-pff-001
 	 */
 	public function mimeTypeOfListedFile(array $file): ?string {
 		return $this->mimeTypeOfFileId(fileId: ($file['id'] ?? null));
@@ -167,7 +167,7 @@ class FileFacts {
 	 *
 	 * @return string|null
 	 *
-	 * @spec openspec/changes/published-file-carries-its-facts/specs/woo-compliance/spec.md#requirement-a-files-type-comes-from-its-bytes-req-pff-001
+	 * @spec openspec/changes/archive/2026-11-29-published-file-carries-its-facts/specs/woo-compliance/spec.md#requirement-a-files-type-comes-from-its-bytes-req-pff-001
 	 */
 	public static function diwooFormat(?string $mimeType): ?string {
 		if ($mimeType === null) {

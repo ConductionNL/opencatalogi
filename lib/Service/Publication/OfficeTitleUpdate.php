@@ -17,7 +17,7 @@
  *
  * @link https://www.OpenCatalogi.nl
  *
- * @spec openspec/changes/published-file-carries-its-facts/specs/woo-compliance/spec.md#requirement-the-published-file-carries-its-official-title-req-pff-002
+ * @spec openspec/changes/archive/2026-11-29-published-file-carries-its-facts/specs/woo-compliance/spec.md#requirement-the-published-file-carries-its-official-title-req-pff-002
  */
 
 declare(strict_types=1);
@@ -41,7 +41,7 @@ use ZipArchive;
  * OOXML, which is added with its relationship and content type when the
  * package has none (REQ-PRO-002).
  *
- * @spec openspec/changes/published-file-carries-its-facts/specs/woo-compliance/spec.md#requirement-the-published-file-carries-its-official-title-req-pff-002
+ * @spec openspec/changes/archive/2026-11-29-published-file-carries-its-facts/specs/woo-compliance/spec.md#requirement-the-published-file-carries-its-official-title-req-pff-002
  */
 class OfficeTitleUpdate {
 
@@ -86,7 +86,7 @@ class OfficeTitleUpdate {
 	 *
 	 * @return bool
 	 *
-	 * @spec openspec/changes/published-file-carries-its-facts/specs/woo-compliance/spec.md#requirement-the-published-file-carries-its-official-title-req-pff-002
+	 * @spec openspec/changes/archive/2026-11-29-published-file-carries-its-facts/specs/woo-compliance/spec.md#requirement-the-published-file-carries-its-official-title-req-pff-002
 	 */
 	public function handles(string $bytes): bool {
 		return str_starts_with($bytes, "PK\x03\x04");
@@ -102,7 +102,7 @@ class OfficeTitleUpdate {
 	 *
 	 * @throws TitleNotWritten When it is not an office package or its metadata part cannot be read.
 	 *
-	 * @spec openspec/changes/published-file-carries-its-facts/specs/woo-compliance/spec.md#requirement-the-published-file-carries-its-official-title-req-pff-002
+	 * @spec openspec/changes/archive/2026-11-29-published-file-carries-its-facts/specs/woo-compliance/spec.md#requirement-the-published-file-carries-its-official-title-req-pff-002
 	 */
 	public function apply(string $bytes, EmbeddedTitle $facts): string {
 		$path = self::tempFile(bytes: $bytes);

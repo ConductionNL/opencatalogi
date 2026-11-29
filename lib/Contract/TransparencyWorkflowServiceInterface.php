@@ -332,7 +332,7 @@ interface TransparencyWorkflowServiceInterface {
 	 *
 	 * @throws RuntimeException When the engine is unavailable; whatever the engine refuses propagates.
 	 *
-	 * @spec openspec/changes/woo-review-surface/tasks.md#task-1.2
+	 * @spec openspec/changes/archive/2026-11-29-woo-review-surface/tasks.md#task-1.2
 	 *
 	 * @contract-shift internal-only — WooService, in this app, is the only implementer and already
 	 *   declared the method; no other app implements or doubles this interface.

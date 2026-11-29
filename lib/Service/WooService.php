@@ -257,7 +257,7 @@ class WooService implements TransparencyWorkflowServiceInterface {
 	 *
 	 * @return object|null The engine, or null when OpenRegister is unavailable.
 	 *
-	 * @spec openspec/changes/woo-review-surface/tasks.md#task-1.2
+	 * @spec openspec/changes/archive/2026-11-29-woo-review-surface/tasks.md#task-1.2
 	 */
 	public function getTransitionEngine(): ?object {
 		if ($this->transitionEngine === null) {
@@ -284,7 +284,7 @@ class WooService implements TransparencyWorkflowServiceInterface {
 	 *
 	 * @throws RuntimeException When the engine is unavailable; whatever the engine refuses propagates.
 	 *
-	 * @spec openspec/changes/woo-review-surface/tasks.md#task-1.2
+	 * @spec openspec/changes/archive/2026-11-29-woo-review-surface/tasks.md#task-1.2
 	 */
 	public function runBatchTransition(string $batchId, string $action, array $data = []): array {
 		$engine = $this->getTransitionEngine();
@@ -533,7 +533,7 @@ class WooService implements TransparencyWorkflowServiceInterface {
 	 *
 	 * @return array{fileType: string, fileTypeClaimed?: string} The assessment fields.
 	 *
-	 * @spec openspec/changes/published-file-carries-its-facts/specs/woo-compliance/spec.md#requirement-a-files-type-comes-from-its-bytes-req-pff-001
+	 * @spec openspec/changes/archive/2026-11-29-published-file-carries-its-facts/specs/woo-compliance/spec.md#requirement-a-files-type-comes-from-its-bytes-req-pff-001
 	 */
 	private function assessedFileType(string $reference, string $claimed): array {
 		if ($this->fileFacts === null) {
