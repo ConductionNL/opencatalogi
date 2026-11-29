@@ -41,8 +41,8 @@
  * WHAT IT LEAVES BEHIND. Nothing: the publications, the catalogue, the
  * calendar are removed in afterAll.
  *
- * @e2e openspec/changes/archive/2026-11-29-leaf-integrations/specs/integration-leaves/spec.md#scenario-an-emailed-publication-request-becomes-a-draft-not-a-publication
- * @e2e openspec/changes/archive/2026-11-29-leaf-integrations/specs/integration-leaves/spec.md#scenario-an-editor-plans-a-publish-date-without-publishing
+ * @e2e openspec/specs/integration-leaves/spec.md#scenario-an-emailed-publication-request-becomes-a-draft-not-a-publication
+ * @e2e openspec/specs/integration-leaves/spec.md#scenario-an-editor-plans-a-publish-date-without-publishing
  * @spec openspec/changes/archive/2026-11-29-leaf-integrations/tasks.md#task-3
  */
 import type { APIRequestContext, Locator, Page } from '@playwright/test'
