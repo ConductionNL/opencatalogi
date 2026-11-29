@@ -148,29 +148,63 @@ export function redactionFacts(item) {
 	if (item?.assessment !== 'deels_openbaar') {
 		return null
 	}
-	const ocrRecord = item.redactionOcr
-	const textRecord = item.redactionText
-	const verdict = String(textRecord?.layerVerdict || item.redactionVerification?.verdict || '')
-	const hasOcr = Boolean(ocrRecord) && Object.keys(ocrRecord).length > 0
-	const hasText = Boolean(textRecord) && Object.keys(textRecord).length > 0
-	if (!hasOcr && !hasText && verdict === '') {
+	const ocr = ocrFact(item.redactionOcr)
+	const text = textFact(item.redactionText)
+	const verdict = verdictOf(item)
+	if (ocr.ocr === null && text.text === 'unchecked' && verdict === '') {
 		return null
 	}
-	let ocr = null
-	if (hasOcr) {
-		ocr = ocrRecord.ran ? 'read' : 'none'
+	return { ...ocr, verdict, ...text }
+}
+
+/**
+ * Whether a record holds anything: a stored empty record is an array or an empty object.
+ *
+ * @param {object|Array|null|undefined} record The record.
+ * @return {boolean}
+ */
+function isFilled(record) {
+	return Boolean(record) && Object.keys(record).length > 0
+}
+
+/**
+ * What OCR did before detection: `read` with its confidence, `none`, or null when unknown.
+ *
+ * @param {object|null|undefined} record The assessment's `redactionOcr`.
+ * @return {{ocr: string|null, confidence: number|null}}
+ */
+function ocrFact(record) {
+	if (!isFilled(record)) {
+		return { ocr: null, confidence: null }
 	}
-	let text = 'unchecked'
-	if (hasText) {
-		text = textRecord.searchable === true ? 'searchable' : 'missing'
+	if (!record.ran) {
+		return { ocr: 'none', confidence: null }
 	}
-	return {
-		ocr,
-		confidence: ocr === 'read' ? Number(ocrRecord.confidence) || 0 : null,
-		verdict,
-		text,
-		missingPages: hasText ? (textRecord.missingPages || []).map(Number) : [],
+	return { ocr: 'read', confidence: Number(record.confidence) || 0 }
+}
+
+/**
+ * Whether the redacted file's text can be searched: `searchable`, `missing` with the pages, or `unchecked`.
+ *
+ * @param {object|null|undefined} record The assessment's `redactionText`.
+ * @return {{text: string, missingPages: Array<number>}}
+ */
+function textFact(record) {
+	if (!isFilled(record)) {
+		return { text: 'unchecked', missingPages: [] }
 	}
+	const missingPages = (record.missingPages || []).map(Number)
+	return { text: record.searchable === true ? 'searchable' : 'missing', missingPages }
+}
+
+/**
+ * The verdict to show: the second one on a scan with its text layer, else the first.
+ *
+ * @param {object} item The assessment.
+ * @return {string}
+ */
+function verdictOf(item) {
+	return String(item.redactionText?.layerVerdict || item.redactionVerification?.verdict || '')
 }
 
 /**
