@@ -14,6 +14,8 @@
  * @param {Document} root The page.
  * @param {Navigator} navigator Where the clipboard is.
  * @return {number} The number of copy buttons wired.
+ *
+ * @spec openspec/changes/woo-value-lists-on-the-concept-register/specs/woo-compliance/spec.md#requirement-every-list-entry-is-on-one-page-for-integrators-req-wvc-004
  */
 export function bindValueListsPage(root, navigator) {
 	const picker = root.querySelector('select[data-autosubmit="true"]')
@@ -35,6 +37,8 @@ export function bindValueListsPage(root, navigator) {
  * @param {HTMLButtonElement} button The button, carrying `data-uri` and `data-copied`.
  * @param {Navigator} navigator Where the clipboard is.
  * @return {Promise<boolean>} Whether the URI was copied.
+ *
+ * @spec openspec/changes/woo-value-lists-on-the-concept-register/specs/woo-compliance/spec.md#requirement-every-list-entry-is-on-one-page-for-integrators-req-wvc-004
  */
 export function copyUri(button, navigator) {
 	const uri = button.dataset.uri ?? ''

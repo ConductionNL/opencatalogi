@@ -5,8 +5,11 @@
  * The public value-lists page (templates/value-lists.php).
  */
 .oc-value-lists {
+	background-color: var(--color-main-background);
+	border-radius: var(--border-radius-large);
 	box-sizing: border-box;
-	margin: 0 auto;
+	color: var(--color-main-text);
+	margin: 16px auto;
 	max-width: 1200px;
 	padding: 16px;
 }
