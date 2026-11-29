@@ -133,6 +133,36 @@ describe('the queue', () => {
 		expect(s.redactionLabel(s.assessments[0])).toBe('Redacted, not verified')
 	})
 
+	it('shows per document whether OCR ran, the verdict and whether its text can be searched (REQ-WRT-003)', () => {
+		const s = state({ assessments: [] })
+
+		expect(
+			s.redactionFactLabels({
+				assessment: 'deels_openbaar',
+				redactionStatus: 'verified',
+				redactionOcr: { ran: true, confidence: 88.4, words: 12, pages: [1] },
+				redactionVerification: { verdict: 'clean' },
+				redactionText: { searchable: true, missingPages: [], layerRequired: true, layerVerdict: 'clean' },
+			}),
+		).toEqual(['OCR ran (88% confidence)', 'Verdict: clean', 'Text can be searched'])
+		expect(
+			s.redactionFactLabels({
+				assessment: 'deels_openbaar',
+				redactionStatus: 'failed',
+				redactionOcr: { ran: false },
+				redactionVerification: { verdict: 'unverifiable' },
+				redactionText: { searchable: false, missingPages: [2, 3] },
+			}),
+		).toEqual(['OCR not needed', 'Verdict: could not be verified', 'Text cannot be searched on pages 2, 3'])
+		expect(
+			s.redactionFactLabels({ assessment: 'deels_openbaar', redactionVerification: { verdict: 'leaking' } }),
+		).toEqual(['Verdict: values still recoverable', 'Text not checked yet'])
+		expect(
+			s.redactionFactLabels({ assessment: 'deels_openbaar', redactionText: { searchable: false, missingPages: [] } }),
+		).toEqual(['Text cannot be searched'])
+		expect(s.redactionFactLabels({ assessment: 'openbaar' })).toEqual([])
+	})
+
 	it('labels a redaction the review gate refused (REQ-WRT-002)', () => {
 		const s = state({ assessments: [] })
 

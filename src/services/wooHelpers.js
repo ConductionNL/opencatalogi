@@ -135,6 +135,79 @@ export function redactionState(item) {
 }
 
 /**
+ * What the redaction of a partly public card did, per document: whether OCR
+ * read it (a scan) and how sure it was, OpenRegister's verdict, and whether
+ * the redacted file's text can be searched. Null for any other card, or one
+ * that was never redacted.
+ *
+ * @param {object} item The assessment.
+ * @spec openspec/changes/woo-redaction-scans-and-text-layer/specs/woo-transparency/spec.md#requirement-a-redacted-file-keeps-a-searchable-text-layer-or-it-is-not-released-req-wrt-003
+ * @return {{ocr: string|null, confidence: number|null, verdict: string, text: string|null, missingPages: Array<number>}|null} The facts.
+ */
+export function redactionFacts(item) {
+	if (item?.assessment !== 'deels_openbaar') {
+		return null
+	}
+	const ocr = ocrFact(item.redactionOcr)
+	const text = textFact(item.redactionText)
+	const verdict = verdictOf(item)
+	if (ocr.ocr === null && text.text === 'unchecked' && verdict === '') {
+		return null
+	}
+	return { ...ocr, verdict, ...text }
+}
+
+/**
+ * Whether a record holds anything: a stored empty record is an array or an empty object.
+ *
+ * @param {object|Array|null|undefined} record The record.
+ * @return {boolean}
+ */
+function isFilled(record) {
+	return Boolean(record) && Object.keys(record).length > 0
+}
+
+/**
+ * What OCR did before detection: `read` with its confidence, `none`, or null when unknown.
+ *
+ * @param {object|null|undefined} record The assessment's `redactionOcr`.
+ * @return {{ocr: string|null, confidence: number|null}}
+ */
+function ocrFact(record) {
+	if (!isFilled(record)) {
+		return { ocr: null, confidence: null }
+	}
+	if (!record.ran) {
+		return { ocr: 'none', confidence: null }
+	}
+	return { ocr: 'read', confidence: Number(record.confidence) || 0 }
+}
+
+/**
+ * Whether the redacted file's text can be searched: `searchable`, `missing` with the pages, or `unchecked`.
+ *
+ * @param {object|null|undefined} record The assessment's `redactionText`.
+ * @return {{text: string, missingPages: Array<number>}}
+ */
+function textFact(record) {
+	if (!isFilled(record)) {
+		return { text: 'unchecked', missingPages: [] }
+	}
+	const missingPages = (record.missingPages || []).map(Number)
+	return { text: record.searchable === true ? 'searchable' : 'missing', missingPages }
+}
+
+/**
+ * The verdict to show: the second one on a scan with its text layer, else the first.
+ *
+ * @param {object} item The assessment.
+ * @return {string}
+ */
+function verdictOf(item) {
+	return String(item.redactionText?.layerVerdict || item.redactionVerification?.verdict || '')
+}
+
+/**
  * Format a byte count for a card's meta line.
  *
  * @param {number|string|null|undefined} bytes The size in bytes.
