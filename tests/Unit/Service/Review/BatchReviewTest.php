@@ -41,6 +41,8 @@ use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
 
+require_once __DIR__ . '/../Woo/Support/BatchWriters.php';
+
 /**
  * The reviewer sees each document as the public will, and approves only after opening every one.
  *
@@ -167,7 +169,7 @@ final class BatchReviewTest extends TestCase {
 				return $file;
 			}
 		);
-		$writer = new BatchPublicationWriter(
+		$writer = \OCA\OpenCatalogi\Tests\Unit\Service\Woo\Support\BatchWriters::make(
 			$root,
 			$this->createMock(ContainerInterface::class),
 			$this->createMock(PublicationLinker::class),

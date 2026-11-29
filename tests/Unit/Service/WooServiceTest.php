@@ -44,6 +44,8 @@ use Psr\Log\LoggerInterface;
 use OCA\OpenCatalogi\Tests\Support\LegacyObjectArgs;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 
+require_once __DIR__ . '/Woo/Support/BatchWriters.php';
+
 /**
  * Duck-typed fake of the consumed OpenRegister ObjectService.
  */
@@ -501,7 +503,7 @@ class WooServiceTest extends TestCase {
 		$linker = $this->createMock(\OCA\OpenCatalogi\Service\Portal\PublicationLinker::class);
 		$linker->method('url')->willReturnCallback(static fn (string $id): string => 'https://example.org/p/' . $id);
 
-		$writer = new \OCA\OpenCatalogi\Service\Woo\BatchPublicationWriter($root, $this->container, $linker, $this->l10n);
+		$writer = \OCA\OpenCatalogi\Tests\Unit\Service\Woo\Support\BatchWriters::make($root, $this->container, $linker, $this->l10n);
 		$this->writer = $writer;
 		$this->rootFolder = $root;
 		$this->service = new WooService(
@@ -1313,7 +1315,7 @@ class WooServiceTest extends TestCase {
 			new \OCA\OpenCatalogi\Service\Publication\OfficeTitleUpdate(),
 			$this->logger
 		);
-		$writer = new \OCA\OpenCatalogi\Service\Woo\BatchPublicationWriter(
+		$writer = \OCA\OpenCatalogi\Tests\Unit\Service\Woo\Support\BatchWriters::make(
 			$this->rootFolder,
 			$this->container,
 			$this->createMock(\OCA\OpenCatalogi\Service\Portal\PublicationLinker::class),
@@ -1421,7 +1423,12 @@ class WooServiceTest extends TestCase {
 		$userFolder = $this->createMock(\OCP\Files\Folder::class);
 		$userFolder->method('get')->willReturnCallback(fn (string $path) => ($this->documents['/alice/files/' . $path] ?? throw new \OCP\Files\NotFoundException($path)));
 		$root->method('getUserFolder')->willReturn($userFolder);
-		$writer = new \OCA\OpenCatalogi\Service\Woo\BatchPublicationWriter($root, $this->container, $this->createMock(\OCA\OpenCatalogi\Service\Portal\PublicationLinker::class), $this->l10n);
+		$writer = \OCA\OpenCatalogi\Tests\Unit\Service\Woo\Support\BatchWriters::make(
+			rootFolder: $root,
+			container: $this->container,
+			linker: $this->createMock(originalClassName: \OCA\OpenCatalogi\Service\Portal\PublicationLinker::class),
+			l10n: $this->l10n
+		);
 
 		$this->assertSame('by-id.pdf', $writer->resolve('42', 'alice')?->getName());
 		$this->assertSame('a.pdf', $writer->resolve('/alice/files/doc-a', '')?->getName());
@@ -1525,12 +1532,12 @@ class WooServiceTest extends TestCase {
 	 */
 	public function testThePublishHandsEachRedactedDocumentsValuesToTheAttach(): void {
 		$this->approvedBatch();
-		$writer = new class (
+		$writer = new class (...\OCA\OpenCatalogi\Tests\Unit\Service\Woo\Support\BatchWriters::parts(
 			$this->rootFolder,
 			$this->container,
 			$this->createMock(originalClassName: \OCA\OpenCatalogi\Service\Portal\PublicationLinker::class),
 			$this->l10n
-		) extends \OCA\OpenCatalogi\Service\Woo\BatchPublicationWriter {
+		)) extends \OCA\OpenCatalogi\Service\Woo\BatchPublicationWriter {
 
 			/**
 			 * The redacted values each listing carried into publishDocuments(), by its document.

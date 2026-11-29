@@ -35,6 +35,8 @@ use RuntimeException;
 use OCA\OpenCatalogi\Tests\Support\LegacyObjectArgs;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 
+require_once __DIR__ . '/Support/BatchWriters.php';
+
 /**
  * Double of OpenRegister's ObjectService for the publication lookup.
  */
@@ -136,7 +138,7 @@ class BatchPublicationWriterEdgesTest extends TestCase {
 		$apps = $this->createMock(IAppManager::class);
 		$apps->method('isInstalled')->willReturnCallback(fn (string $app): bool => $app === 'openregister' && $this->installed);
 
-		return new BatchPublicationWriter(
+		return \OCA\OpenCatalogi\Tests\Unit\Service\Woo\Support\BatchWriters::make(
 			($root ?? $this->createMock(IRootFolder::class)),
 			$container,
 			$this->createMock(PublicationLinker::class),
@@ -264,6 +266,36 @@ class BatchPublicationWriterEdgesTest extends TestCase {
 		$this->assertSame([], $this->objects->saves);
 		$this->assertSame([], $this->publishes);
 	}//end testAnEarlierPublicationThatStillExistsIsTakenAsItIs()
+
+	/**
+	 * An earlier publication that cannot be published any more is replaced by a new one, which is published.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/publications-name-their-responsible-organisation/tasks.md#task-4.3
+	 */
+	public function testAnEarlierPublicationThatCannotBePublishedIsReplacedByANewOne(): void {
+		$this->objects->found = ['id' => 'pub-old', 'status' => 'withdrawn'];
+		$this->objects->saved = ['@self' => ['id' => 'pub-new'], 'status' => 'draft'];
+		$this->publisher = $this->createMock(originalClassName: PublishTransition::class);
+		$this->publisher->method('approveAsSystem')->willReturnArgument(1);
+		$this->publisher->method('publishAsSystem')->willReturnCallback(
+			callback: function (string $id, string $stored, string $publicationDate): object {
+				if ($id === 'pub-old') {
+					throw new RuntimeException(message: 'transition not allowed');
+				}
+
+				$this->publishes[] = [$id, $stored, $publicationDate, true];
+				return new \stdClass();
+			}
+		);
+
+		$result = $this->writer()->publication(batch: ['title' => 'Besluit', 'wooPublication' => ['publication' => 'pub-old']], now: '2026-11-13');
+
+		$this->assertSame(expected: 'pub-new', actual: $result['id']);
+		$this->assertCount(expectedCount: 1, haystack: $this->objects->saves);
+		$this->assertSame(expected: [['pub-new', 'draft', '2026-11-13', true]], actual: $this->publishes);
+	}//end testAnEarlierPublicationThatCannotBePublishedIsReplacedByANewOne()
 
 	/** REQ-PLC-003: an earlier attempt's publication still approved is published now, as the system. */
 	public function testAnEarlierApprovedPublicationIsPublishedNow(): void {

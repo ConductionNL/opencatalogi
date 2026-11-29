@@ -1,0 +1,143 @@
+<?php
+
+/**
+ * Resolves document references to Nextcloud files.
+ *
+ * @category Service
+ * @package  OCA\OpenCatalogi\Service\Publication
+ * @author    Conduction Development Team <info@conduction.nl>
+ * @copyright 2026 Conduction B.V.
+ * @license   EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
+ * SPDX-License-Identifier: EUPL-1.2
+ * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
+ * @version GIT: <git_id>
+ * @link https://www.OpenCatalogi.nl
+ * @spec openspec/changes/woo-batch-creates-publications/specs/woo-transparency/spec.md#requirement-the-approval-gate-stays-and-a-missing-document-stops-the-publish-req-wbp-002
+ */
+
+declare(strict_types=1);
+
+namespace OCA\OpenCatalogi\Service\Publication;
+
+use OCP\Files\File;
+use OCP\Files\IRootFolder;
+use OCP\IL10N;
+use RuntimeException;
+use Throwable;
+
+/**
+ * Finds the file a document reference names: a file id, an absolute Nextcloud
+ * path (`/alice/files/x.pdf`) or a path in the files of the document's owner.
+ * One that resolves to nothing, or to a folder, is no file.
+ *
+ * @spec openspec/changes/woo-batch-creates-publications/specs/woo-transparency/spec.md#requirement-the-approval-gate-stays-and-a-missing-document-stops-the-publish-req-wbp-002
+ */
+class DocumentReferenceResolver {
+
+	/**
+	 * Constructor.
+	 *
+	 * @param IRootFolder $rootFolder Resolves document references.
+	 * @param IL10N       $l10n       The refusal message.
+	 *
+	 * @spec openspec/changes/publications-name-their-responsible-organisation/tasks.md#task-4.3
+	 */
+	public function __construct(
+		private readonly IRootFolder $rootFolder,
+		private readonly IL10N $l10n,
+	) {
+	}//end __construct()
+
+	/**
+	 * Resolve every document, refusing when one cannot be found.
+	 *
+	 * @param array<int, array<string, mixed>> $listings The documents ({title, document}).
+	 * @param string                           $owner    The owner whose files a relative path names.
+	 *
+	 * @return array<int, File> The files, in the listings' order.
+	 *
+	 * @throws RuntimeException Naming every document that cannot be found.
+	 *
+	 * @spec openspec/changes/woo-batch-creates-publications/specs/woo-transparency/spec.md#requirement-the-approval-gate-stays-and-a-missing-document-stops-the-publish-req-wbp-002
+	 * @spec openspec/changes/publications-name-their-responsible-organisation/tasks.md#task-4.3
+	 */
+	public function resolveAll(array $listings, string $owner): array {
+		$files = [];
+		$missing = [];
+		foreach ($listings as $listing) {
+			$file = $this->resolve(reference: (string)($listing['document'] ?? ''), owner: $owner);
+			if ($file === null) {
+				$name = (string)($listing['title'] ?? '');
+				if ($name === '') {
+					$name = (string)($listing['document'] ?? '');
+				}
+
+				$missing[] = $name;
+				continue;
+			}
+
+			$files[] = $file;
+		}
+
+		if ($missing !== []) {
+			throw new RuntimeException($this->l10n->t('Publishing is blocked: these documents cannot be found: %s', [implode(', ', $missing)]));
+		}
+
+		return $files;
+	}//end resolveAll()
+
+	/**
+	 * One document reference as a file, or null.
+	 *
+	 * @param string $reference A file id, an absolute path, or a path in the owner's files.
+	 * @param string $owner     The owner whose files a relative path names.
+	 *
+	 * @return File|null
+	 *
+	 * @spec openspec/changes/woo-batch-creates-publications/specs/woo-transparency/spec.md#requirement-the-approval-gate-stays-and-a-missing-document-stops-the-publish-req-wbp-002
+	 * @spec openspec/changes/publications-name-their-responsible-organisation/tasks.md#task-4.3
+	 */
+	public function resolve(string $reference, string $owner): ?File {
+		$reference = trim($reference);
+		if ($reference === '') {
+			return null;
+		}
+
+		$node = null;
+		if (preg_match('/^\d+$/', $reference) === 1) {
+			$node = $this->nodeOrNull(find: fn () => $this->rootFolder->getFirstNodeById((int)$reference));
+		} elseif (str_starts_with($reference, '/') === true) {
+			$node = $this->nodeOrNull(find: fn () => $this->rootFolder->get($reference));
+		}
+
+		// A path as the owner sees it ("/Woo/besluit.pdf", or without the leading
+		// slash) names a file in the owner's files, not at the storage root, where
+		// those live under "/<uid>/files/" (live, 25 Nov 2026: no reviewer link).
+		if (($node instanceof File) === false && $owner !== '' && preg_match('/^\d+$/', $reference) !== 1) {
+			$node = $this->nodeOrNull(find: fn () => $this->rootFolder->getUserFolder($owner)->get(ltrim($reference, '/')));
+		}
+
+		if ($node instanceof File) {
+			return $node;
+		}
+
+		return null;
+	}//end resolve()
+
+	/**
+	 * The node a lookup finds, or null when it throws (not found, no access).
+	 *
+	 * @param callable $find The lookup.
+	 *
+	 * @return mixed The node, or null.
+	 *
+	 * @spec openspec/changes/woo-batch-creates-publications/specs/woo-transparency/spec.md#requirement-the-approval-gate-stays-and-a-missing-document-stops-the-publish-req-wbp-002
+	 */
+	private function nodeOrNull(callable $find): mixed {
+		try {
+			return $find();
+		} catch (Throwable) {
+			return null;
+		}
+	}//end nodeOrNull()
+}//end class
