@@ -243,7 +243,8 @@ test.describe('Harvest protocols', () => {
 		uuids.push(String(stored.uuid))
 
 		const card = page.locator('#section-harvest-feeds').getByRole('listitem').filter({ has: page.getByRole('heading', { name }) })
-		const started = page.waitForResponse((r) => r.url().includes(`${OR_API}/sources/${id}/sync`) && r.request().method() === 'POST')
+		// Match the path's end: the request may carry /index.php and a versioned /api/v1/.
+		const started = page.waitForResponse((r) => new URL(r.url()).pathname.endsWith(`/sources/${id}/sync`) && r.request().method() === 'POST')
 		await card.getByRole('button', { name: 'Run now' }).click()
 		expect((await started).ok()).toBe(true)
 		await expect.poll(async () => (await source(request, id)).lastSyncDate ?? null, { timeout: 120_000 }).not.toBeNull()
