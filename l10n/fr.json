@@ -910,7 +910,18 @@
         "The organisation could not be saved: %s": "L’organisation n’a pas pu être enregistrée : %s",
         "The organisation registers could not be read: %s": "Les registres des organisations n’ont pas pu être lus : %s",
         "Failed to save settings": "Impossible d'enregistrer les paramètres",
-        "Title not written: the redaction check did not pass": "Titre non écrit : la vérification de l’occultation a échoué"
+        "Title not written: the redaction check did not pass": "Titre non écrit : la vérification de l’occultation a échoué",
+        "Broadcasts": "Diffusions",
+        "The latest broadcast to each peer directory. OpenRegister delivers them and retries one that failed.": "La dernière diffusion vers chaque annuaire partenaire. OpenRegister les livre et relance celle qui a échoué.",
+        "This OpenRegister cannot deliver to a named peer, so broadcasts go out directly, once, without retries.": "Cet OpenRegister ne peut pas livrer à un partenaire désigné : les diffusions partent donc directement, une seule fois, sans nouvelle tentative.",
+        "No broadcast has been sent yet.": "Aucune diffusion n’a encore été envoyée.",
+        "Peer directory": "Annuaire partenaire",
+        "Attempts": "Tentatives",
+        "Last error": "Dernière erreur",
+        "Dead letter: gave up on {moment}": "Non distribuable : abandon le {moment}",
+        "Retrying, next attempt on {moment}": "Nouvelle tentative le {moment}",
+        "Delivered on {moment}": "Livré le {moment}",
+        "The broadcast status could not be loaded.": "Le statut des diffusions n’a pas pu être chargé."
     },
     "plurals": {}
 }

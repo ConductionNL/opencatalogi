@@ -910,7 +910,18 @@
         "The organisation could not be saved: %s": "Kuruluş kaydedilemedi: %s",
         "The organisation registers could not be read: %s": "Kuruluş sicilleri okunamadı: %s",
         "Failed to save settings": "Ayarlar kaydedilemedi",
-        "Title not written: the redaction check did not pass": "Başlık yazılmadı: karartma denetimi geçmedi"
+        "Title not written: the redaction check did not pass": "Başlık yazılmadı: karartma denetimi geçmedi",
+        "Broadcasts": "Yayınlar",
+        "The latest broadcast to each peer directory. OpenRegister delivers them and retries one that failed.": "Her ortak dizine yapılan son yayın. OpenRegister bunları teslim eder ve başarısız olanı yeniden dener.",
+        "This OpenRegister cannot deliver to a named peer, so broadcasts go out directly, once, without retries.": "Bu OpenRegister adı verilen bir ortağa teslim edemez, bu nedenle yayınlar doğrudan, bir kez, yeniden deneme olmadan gider.",
+        "No broadcast has been sent yet.": "Henüz hiçbir yayın gönderilmedi.",
+        "Peer directory": "Ortak dizin",
+        "Attempts": "Denemeler",
+        "Last error": "Son hata",
+        "Dead letter: gave up on {moment}": "Teslim edilemedi: {moment} tarihinde vazgeçildi",
+        "Retrying, next attempt on {moment}": "Yeniden deneniyor, sonraki deneme {moment}",
+        "Delivered on {moment}": "{moment} tarihinde teslim edildi",
+        "The broadcast status could not be loaded.": "Yayınların durumu yüklenemedi."
     },
     "plurals": {}
 }

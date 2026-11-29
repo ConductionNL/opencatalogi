@@ -910,7 +910,18 @@
         "The organisation could not be saved: %s": "Impossibile salvare l’organizzazione: %s",
         "The organisation registers could not be read: %s": "Impossibile leggere i registri delle organizzazioni: %s",
         "Failed to save settings": "Impossibile salvare le impostazioni",
-        "Title not written: the redaction check did not pass": "Titolo non scritto: il controllo dell’oscuramento non è stato superato"
+        "Title not written: the redaction check did not pass": "Titolo non scritto: il controllo dell’oscuramento non è stato superato",
+        "Broadcasts": "Trasmissioni",
+        "The latest broadcast to each peer directory. OpenRegister delivers them and retries one that failed.": "L’ultima trasmissione a ogni directory partner. OpenRegister le consegna e ritenta quella non riuscita.",
+        "This OpenRegister cannot deliver to a named peer, so broadcasts go out directly, once, without retries.": "Questo OpenRegister non può consegnare a un partner specifico, quindi le trasmissioni partono direttamente, una volta, senza nuovi tentativi.",
+        "No broadcast has been sent yet.": "Non è ancora stata inviata alcuna trasmissione.",
+        "Peer directory": "Directory partner",
+        "Attempts": "Tentativi",
+        "Last error": "Ultimo errore",
+        "Dead letter: gave up on {moment}": "Non recapitabile: abbandonato il {moment}",
+        "Retrying, next attempt on {moment}": "Nuovo tentativo il {moment}",
+        "Delivered on {moment}": "Consegnato il {moment}",
+        "The broadcast status could not be loaded.": "Impossibile caricare lo stato delle trasmissioni."
     },
     "plurals": {}
 }

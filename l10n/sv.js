@@ -911,7 +911,18 @@ OC.L10N.register(
         "The organisation could not be saved: %s": "Organisationen kunde inte sparas: %s",
         "The organisation registers could not be read: %s": "Organisationsregistren kunde inte läsas: %s",
         "Failed to save settings": "Det gick inte att spara inställningarna",
-        "Title not written: the redaction check did not pass": "Titeln skrevs inte: kontrollen av maskeringen godkändes inte"
+        "Title not written: the redaction check did not pass": "Titeln skrevs inte: kontrollen av maskeringen godkändes inte",
+        "Broadcasts": "Utskick",
+        "The latest broadcast to each peer directory. OpenRegister delivers them and retries one that failed.": "Det senaste utskicket till varje partnerkatalog. OpenRegister levererar dem och försöker igen med ett som misslyckades.",
+        "This OpenRegister cannot deliver to a named peer, so broadcasts go out directly, once, without retries.": "Detta OpenRegister kan inte leverera till en namngiven partner, så utskick går ut direkt, en gång, utan nya försök.",
+        "No broadcast has been sent yet.": "Inget utskick har skickats ännu.",
+        "Peer directory": "Partnerkatalog",
+        "Attempts": "Försök",
+        "Last error": "Senaste fel",
+        "Dead letter: gave up on {moment}": "Kan inte levereras: gav upp {moment}",
+        "Retrying, next attempt on {moment}": "Försöker igen, nästa försök {moment}",
+        "Delivered on {moment}": "Levererat {moment}",
+        "The broadcast status could not be loaded.": "Status för utskicken kunde inte läsas in."
     },
     "nplurals=2; plural=(n != 1);"
 )

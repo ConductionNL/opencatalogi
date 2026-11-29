@@ -911,7 +911,18 @@ OC.L10N.register(
         "The organisation could not be saved: %s": "Организацију није било могуће сачувати: %s",
         "The organisation registers could not be read: %s": "Регистре организација није било могуће прочитати: %s",
         "Failed to save settings": "Чување подешавања није успело",
-        "Title not written: the redaction check did not pass": "Наслов није уписан: провера затамњења није прошла"
+        "Title not written: the redaction check did not pass": "Наслов није уписан: провера затамњења није прошла",
+        "Broadcasts": "Емитовања",
+        "The latest broadcast to each peer directory. OpenRegister delivers them and retries one that failed.": "Последње емитовање у сваки партнерски именик. OpenRegister их доставља и поново покушава неуспело.",
+        "This OpenRegister cannot deliver to a named peer, so broadcasts go out directly, once, without retries.": "Овај OpenRegister не може да достави именованом партнеру, па емитовања иду директно, једном, без поновних покушаја.",
+        "No broadcast has been sent yet.": "Још није послато ниједно емитовање.",
+        "Peer directory": "Партнерски именик",
+        "Attempts": "Покушаји",
+        "Last error": "Последња грешка",
+        "Dead letter: gave up on {moment}": "Неуручиво: одустато {moment}",
+        "Retrying, next attempt on {moment}": "Поновни покушај, следећи {moment}",
+        "Delivered on {moment}": "Достављено {moment}",
+        "The broadcast status could not be loaded.": "Стање емитовања није могуће учитати."
     },
     "nplurals=2; plural=(n != 1);"
 )

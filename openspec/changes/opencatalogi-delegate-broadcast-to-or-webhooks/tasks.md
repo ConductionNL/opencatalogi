@@ -70,8 +70,8 @@
   - GIVEN an admin opens federation settings THEN a "Broadcasts" tab shows the rows from `/api/federation/broadcasts`
   - GIVEN any dead-letter row THEN it is visually distinct and shows the last error
   - GIVEN a delivered row THEN it shows the delivery timestamp
-- [ ] Implement
-- [ ] Test
+- [x] Implement (29 Nov 2026, b-opencatalogi: `src/views/settings/FederationBroadcastsView.vue`, a "Broadcasts" block in the admin settings' Federation sync section (the admin settings are one page of sections, not routed, so no `src/router.js` entry). It reads `GET /api/federation/broadcasts`: one row per peer with status, attempts and last error; a dead letter has an error-coloured edge and bold status and error, a delivered row reads "Delivered on <moment>", a retrying one its next attempt; a note when OpenRegister cannot deliver per peer (`delegated: false`), an empty line, a load error and Refresh. 11 strings in all 37 `l10n/*.json`, `.js` rebuilt with `npm run l10n:build`.)
+- [x] Test (`src/views/settings/FederationBroadcastsView.spec.js`: reads the endpoint, dead letter set apart with its last error, delivered moment, next attempt, the direct-delivery note, empty, load error then Refresh; `SettingsPanelsMounted`, `SettingsChecks`, `SettingsLogic` still green with the block mounted)
 
 ### Task 8: Newman Phase 11 — dead-letter integration test
 - **spec_ref**: `openspec/changes/opencatalogi-delegate-broadcast-to-or-webhooks/specs/federation/spec.md#requirement-dead-letter-visibility-fed-or-002`

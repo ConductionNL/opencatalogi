@@ -911,7 +911,18 @@ OC.L10N.register(
         "The organisation could not be saved: %s": "Ο οργανισμός δεν ήταν δυνατό να αποθηκευτεί: %s",
         "The organisation registers could not be read: %s": "Τα μητρώα οργανισμών δεν ήταν δυνατό να διαβαστούν: %s",
         "Failed to save settings": "Δεν ήταν δυνατή η αποθήκευση των ρυθμίσεων",
-        "Title not written: the redaction check did not pass": "Ο τίτλος δεν γράφτηκε: ο έλεγχος της απόκρυψης δεν πέρασε"
+        "Title not written: the redaction check did not pass": "Ο τίτλος δεν γράφτηκε: ο έλεγχος της απόκρυψης δεν πέρασε",
+        "Broadcasts": "Εκπομπές",
+        "The latest broadcast to each peer directory. OpenRegister delivers them and retries one that failed.": "Η τελευταία εκπομπή προς κάθε συνεργαζόμενο κατάλογο. Το OpenRegister τις παραδίδει και επαναλαμβάνει όποια απέτυχε.",
+        "This OpenRegister cannot deliver to a named peer, so broadcasts go out directly, once, without retries.": "Αυτό το OpenRegister δεν μπορεί να παραδώσει σε συγκεκριμένο συνεργάτη, οπότε οι εκπομπές φεύγουν απευθείας, μία φορά, χωρίς επαναλήψεις.",
+        "No broadcast has been sent yet.": "Δεν έχει σταλεί ακόμη καμία εκπομπή.",
+        "Peer directory": "Συνεργαζόμενος κατάλογος",
+        "Attempts": "Προσπάθειες",
+        "Last error": "Τελευταίο σφάλμα",
+        "Dead letter: gave up on {moment}": "Αδύνατη παράδοση: εγκατάλειψη στις {moment}",
+        "Retrying, next attempt on {moment}": "Επανάληψη, επόμενη προσπάθεια στις {moment}",
+        "Delivered on {moment}": "Παραδόθηκε στις {moment}",
+        "The broadcast status could not be loaded.": "Δεν ήταν δυνατή η φόρτωση της κατάστασης των εκπομπών."
     },
     "nplurals=2; plural=(n != 1);"
 )

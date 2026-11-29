@@ -911,7 +911,18 @@ OC.L10N.register(
         "The organisation could not be saved: %s": "Ekki tókst að vista stofnunina: %s",
         "The organisation registers could not be read: %s": "Ekki tókst að lesa stofnanaskrárnar: %s",
         "Failed to save settings": "Ekki tókst að vista stillingarnar",
-        "Title not written: the redaction check did not pass": "Titill ekki skrifaður: athugun á yfirstrikun stóðst ekki"
+        "Title not written: the redaction check did not pass": "Titill ekki skrifaður: athugun á yfirstrikun stóðst ekki",
+        "Broadcasts": "Útsendingar",
+        "The latest broadcast to each peer directory. OpenRegister delivers them and retries one that failed.": "Nýjasta útsendingin til hverrar samstarfsskrár. OpenRegister afhendir þær og reynir aftur þá sem mistókst.",
+        "This OpenRegister cannot deliver to a named peer, so broadcasts go out directly, once, without retries.": "Þetta OpenRegister getur ekki afhent tilteknum samstarfsaðila, svo útsendingar fara beint, einu sinni, án endurtekninga.",
+        "No broadcast has been sent yet.": "Engin útsending hefur verið send enn.",
+        "Peer directory": "Samstarfsskrá",
+        "Attempts": "Tilraunir",
+        "Last error": "Síðasta villa",
+        "Dead letter: gave up on {moment}": "Óafhendanlegt: gefist upp {moment}",
+        "Retrying, next attempt on {moment}": "Reynt aftur, næsta tilraun {moment}",
+        "Delivered on {moment}": "Afhent {moment}",
+        "The broadcast status could not be loaded.": "Ekki tókst að hlaða stöðu útsendinga."
     },
     "nplurals=2; plural=(n != 1);"
 )

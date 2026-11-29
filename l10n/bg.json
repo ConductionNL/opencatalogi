@@ -910,7 +910,18 @@
         "The organisation could not be saved: %s": "Организацията не можа да бъде запазена: %s",
         "The organisation registers could not be read: %s": "Регистрите на организациите не можаха да бъдат прочетени: %s",
         "Failed to save settings": "Настройките не можаха да бъдат запазени",
-        "Title not written: the redaction check did not pass": "Заглавието не е записано: проверката на заличаването не е успешна"
+        "Title not written: the redaction check did not pass": "Заглавието не е записано: проверката на заличаването не е успешна",
+        "Broadcasts": "Излъчвания",
+        "The latest broadcast to each peer directory. OpenRegister delivers them and retries one that failed.": "Последното излъчване до всяка партньорска директория. OpenRegister ги доставя и опитва отново неуспешното.",
+        "This OpenRegister cannot deliver to a named peer, so broadcasts go out directly, once, without retries.": "Този OpenRegister не може да доставя до посочен партньор, затова излъчванията излизат директно, веднъж, без повторни опити.",
+        "No broadcast has been sent yet.": "Все още не е изпратено излъчване.",
+        "Peer directory": "Партньорска директория",
+        "Attempts": "Опити",
+        "Last error": "Последна грешка",
+        "Dead letter: gave up on {moment}": "Недоставимо: отказано на {moment}",
+        "Retrying, next attempt on {moment}": "Повторен опит, следващ на {moment}",
+        "Delivered on {moment}": "Доставено на {moment}",
+        "The broadcast status could not be loaded.": "Състоянието на излъчванията не можа да се зареди."
     },
     "plurals": {}
 }

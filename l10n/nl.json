@@ -2515,7 +2515,17 @@
         "Form route": "Formulierroute",
         "The portal whose request catalogue lists this publication, by its slug. Empty: no portal catalogue lists it.": "Het portaal waarvan de aanvraagcatalogus deze publicatie toont, aangeduid met de slug. Leeg: geen portaalcatalogus toont haar.",
         "The heading the portal's request catalogue lists this publication under.": "Het kopje waaronder de aanvraagcatalogus van het portaal deze publicatie toont.",
-        "The in-portal route of the form that starts the request, as the portal's form binding names it (for example aanvragen/verhuizing). The portal leaves the entry out while that form is hidden.": "De route binnen het portaal van het formulier waarmee de aanvraag start, zoals de formulierkoppeling van het portaal die noemt (bijvoorbeeld aanvragen/verhuizing). Het portaal laat de vermelding weg zolang dat formulier verborgen is."
+        "The in-portal route of the form that starts the request, as the portal's form binding names it (for example aanvragen/verhuizing). The portal leaves the entry out while that form is hidden.": "De route binnen het portaal van het formulier waarmee de aanvraag start, zoals de formulierkoppeling van het portaal die noemt (bijvoorbeeld aanvragen/verhuizing). Het portaal laat de vermelding weg zolang dat formulier verborgen is.",
+        "Broadcasts": "Uitzendingen",
+        "The latest broadcast to each peer directory. OpenRegister delivers them and retries one that failed.": "De laatste uitzending naar elke partnerdirectory. OpenRegister levert ze af en probeert een mislukte opnieuw.",
+        "This OpenRegister cannot deliver to a named peer, so broadcasts go out directly, once, without retries.": "Deze OpenRegister kan niet afleveren aan een genoemde partner, dus uitzendingen gaan direct, één keer, zonder nieuwe pogingen.",
+        "No broadcast has been sent yet.": "Er is nog geen uitzending verstuurd.",
+        "Peer directory": "Partnerdirectory",
+        "Attempts": "Pogingen",
+        "Dead letter: gave up on {moment}": "Onbestelbaar: opgegeven op {moment}",
+        "Retrying, next attempt on {moment}": "Nieuwe poging op {moment}",
+        "Delivered on {moment}": "Afgeleverd op {moment}",
+        "The broadcast status could not be loaded.": "De status van de uitzendingen kon niet worden geladen."
     },
     "plurals": {}
 }

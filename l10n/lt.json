@@ -910,7 +910,18 @@
         "The organisation could not be saved: %s": "Organizacijos išsaugoti nepavyko: %s",
         "The organisation registers could not be read: %s": "Organizacijų registrų perskaityti nepavyko: %s",
         "Failed to save settings": "Nepavyko išsaugoti nustatymų",
-        "Title not written: the redaction check did not pass": "Pavadinimas neįrašytas: užtamsinimo patikra nepavyko"
+        "Title not written: the redaction check did not pass": "Pavadinimas neįrašytas: užtamsinimo patikra nepavyko",
+        "Broadcasts": "Transliacijos",
+        "The latest broadcast to each peer directory. OpenRegister delivers them and retries one that failed.": "Paskutinė transliacija į kiekvieną partnerio katalogą. OpenRegister jas pristato ir pakartoja nepavykusią.",
+        "This OpenRegister cannot deliver to a named peer, so broadcasts go out directly, once, without retries.": "Šis OpenRegister negali pristatyti nurodytam partneriui, todėl transliacijos siunčiamos tiesiogiai, vieną kartą, be pakartojimų.",
+        "No broadcast has been sent yet.": "Dar neišsiųsta nė viena transliacija.",
+        "Peer directory": "Partnerio katalogas",
+        "Attempts": "Bandymai",
+        "Last error": "Paskutinė klaida",
+        "Dead letter: gave up on {moment}": "Nepristatoma: atsisakyta {moment}",
+        "Retrying, next attempt on {moment}": "Kartojama, kitas bandymas {moment}",
+        "Delivered on {moment}": "Pristatyta {moment}",
+        "The broadcast status could not be loaded.": "Nepavyko įkelti transliacijų būsenos."
     },
     "plurals": {}
 }

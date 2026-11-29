@@ -911,7 +911,18 @@ OC.L10N.register(
         "The organisation could not be saved: %s": "Organizata nuk mund të ruhej: %s",
         "The organisation registers could not be read: %s": "Regjistrat e organizatave nuk mund të lexoheshin: %s",
         "Failed to save settings": "Ruajtja e cilësimeve dështoi",
-        "Title not written: the redaction check did not pass": "Titulli nuk u shkrua: kontrolli i errësimit nuk kaloi"
+        "Title not written: the redaction check did not pass": "Titulli nuk u shkrua: kontrolli i errësimit nuk kaloi",
+        "Broadcasts": "Transmetimet",
+        "The latest broadcast to each peer directory. OpenRegister delivers them and retries one that failed.": "Transmetimi i fundit drejt çdo drejtorie partnere. OpenRegister i dorëzon dhe riprovon atë që dështoi.",
+        "This OpenRegister cannot deliver to a named peer, so broadcasts go out directly, once, without retries.": "Ky OpenRegister nuk mund të dorëzojë te një partner i caktuar, prandaj transmetimet dalin drejtpërdrejt, një herë, pa riprovime.",
+        "No broadcast has been sent yet.": "Nuk është dërguar ende asnjë transmetim.",
+        "Peer directory": "Drejtori partnere",
+        "Attempts": "Përpjekjet",
+        "Last error": "Gabimi i fundit",
+        "Dead letter: gave up on {moment}": "I padorëzueshëm: u hoq dorë më {moment}",
+        "Retrying, next attempt on {moment}": "Po riprovohet, përpjekja tjetër më {moment}",
+        "Delivered on {moment}": "U dorëzua më {moment}",
+        "The broadcast status could not be loaded.": "Gjendja e transmetimeve nuk u ngarkua dot."
     },
     "nplurals=2; plural=(n != 1);"
 )

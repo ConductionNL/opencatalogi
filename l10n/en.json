@@ -2552,7 +2552,17 @@
         "Form route": "Form route",
         "The portal whose request catalogue lists this publication, by its slug. Empty: no portal catalogue lists it.": "The portal whose request catalogue lists this publication, by its slug. Empty: no portal catalogue lists it.",
         "The heading the portal's request catalogue lists this publication under.": "The heading the portal's request catalogue lists this publication under.",
-        "The in-portal route of the form that starts the request, as the portal's form binding names it (for example aanvragen/verhuizing). The portal leaves the entry out while that form is hidden.": "The in-portal route of the form that starts the request, as the portal's form binding names it (for example aanvragen/verhuizing). The portal leaves the entry out while that form is hidden."
+        "The in-portal route of the form that starts the request, as the portal's form binding names it (for example aanvragen/verhuizing). The portal leaves the entry out while that form is hidden.": "The in-portal route of the form that starts the request, as the portal's form binding names it (for example aanvragen/verhuizing). The portal leaves the entry out while that form is hidden.",
+        "Broadcasts": "Broadcasts",
+        "The latest broadcast to each peer directory. OpenRegister delivers them and retries one that failed.": "The latest broadcast to each peer directory. OpenRegister delivers them and retries one that failed.",
+        "This OpenRegister cannot deliver to a named peer, so broadcasts go out directly, once, without retries.": "This OpenRegister cannot deliver to a named peer, so broadcasts go out directly, once, without retries.",
+        "No broadcast has been sent yet.": "No broadcast has been sent yet.",
+        "Peer directory": "Peer directory",
+        "Attempts": "Attempts",
+        "Dead letter: gave up on {moment}": "Dead letter: gave up on {moment}",
+        "Retrying, next attempt on {moment}": "Retrying, next attempt on {moment}",
+        "Delivered on {moment}": "Delivered on {moment}",
+        "The broadcast status could not be loaded.": "The broadcast status could not be loaded."
     },
     "plurals": {}
 }

@@ -910,7 +910,18 @@
         "The organisation could not be saved: %s": "L-organizzazzjoni ma setgħetx tiġi ssejvjata: %s",
         "The organisation registers could not be read: %s": "Ir-reġistri tal-organizzazzjonijiet ma setgħux jinqraw: %s",
         "Failed to save settings": "Ma rnexxielux jiġu salvati l-issettjar",
-        "Title not written: the redaction check did not pass": "It-titlu ma nkitebx: il-verifika tal-oskurar ma għaddietx"
+        "Title not written: the redaction check did not pass": "It-titlu ma nkitebx: il-verifika tal-oskurar ma għaddietx",
+        "Broadcasts": "Xandiriet",
+        "The latest broadcast to each peer directory. OpenRegister delivers them and retries one that failed.": "L-aħħar xandira lil kull direttorju sieħeb. OpenRegister iwassalhom u jerġa’ jipprova dik li falliet.",
+        "This OpenRegister cannot deliver to a named peer, so broadcasts go out directly, once, without retries.": "Dan l-OpenRegister ma jistax iwassal lil sieħeb imsemmi, għalhekk ix-xandiriet joħorġu direttament, darba, mingħajr tentattivi oħra.",
+        "No broadcast has been sent yet.": "Għadha ma ntbagħtet l-ebda xandira.",
+        "Peer directory": "Direttorju sieħeb",
+        "Attempts": "Tentattivi",
+        "Last error": "L-aħħar żball",
+        "Dead letter: gave up on {moment}": "Ma setax jitwassal: ċeda fi {moment}",
+        "Retrying, next attempt on {moment}": "Qed jerġa’ jipprova, it-tentattiv li jmiss fi {moment}",
+        "Delivered on {moment}": "Imwassal fi {moment}",
+        "The broadcast status could not be loaded.": "L-istatus tax-xandiriet ma setax jitgħabba."
     },
     "plurals": {}
 }

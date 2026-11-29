@@ -910,7 +910,18 @@
         "The organisation could not be saved: %s": "Organizaciju nije bilo moguće spremiti: %s",
         "The organisation registers could not be read: %s": "Registre organizacija nije bilo moguće pročitati: %s",
         "Failed to save settings": "Spremanje postavki nije uspjelo",
-        "Title not written: the redaction check did not pass": "Naslov nije upisan: provjera zacrnjenja nije prošla"
+        "Title not written: the redaction check did not pass": "Naslov nije upisan: provjera zacrnjenja nije prošla",
+        "Broadcasts": "Emitiranja",
+        "The latest broadcast to each peer directory. OpenRegister delivers them and retries one that failed.": "Posljednje emitiranje u svaki partnerski imenik. OpenRegister ih dostavlja i ponovno pokušava neuspjelo.",
+        "This OpenRegister cannot deliver to a named peer, so broadcasts go out directly, once, without retries.": "Ovaj OpenRegister ne može dostaviti imenovanom partneru, pa emitiranja idu izravno, jednom, bez ponovnih pokušaja.",
+        "No broadcast has been sent yet.": "Još nije poslano nijedno emitiranje.",
+        "Peer directory": "Partnerski imenik",
+        "Attempts": "Pokušaji",
+        "Last error": "Posljednja pogreška",
+        "Dead letter: gave up on {moment}": "Nedostavljivo: odustalo {moment}",
+        "Retrying, next attempt on {moment}": "Ponovni pokušaj, sljedeći {moment}",
+        "Delivered on {moment}": "Dostavljeno {moment}",
+        "The broadcast status could not be loaded.": "Stanje emitiranja nije moguće učitati."
     },
     "plurals": {}
 }

@@ -911,7 +911,18 @@ OC.L10N.register(
         "The organisation could not be saved: %s": "D’Organisatioun konnt net gespäichert ginn: %s",
         "The organisation registers could not be read: %s": "D’Organisatiounsregisteren konnten net gelies ginn: %s",
         "Failed to save settings": "D'Astellunge konnten net gespäichert ginn",
-        "Title not written: the redaction check did not pass": "Titel net geschriwwen: d’Kontroll vun der Schwäerzung ass net bestanen"
+        "Title not written: the redaction check did not pass": "Titel net geschriwwen: d’Kontroll vun der Schwäerzung ass net bestanen",
+        "Broadcasts": "Iwwerdroungen",
+        "The latest broadcast to each peer directory. OpenRegister delivers them and retries one that failed.": "Déi lescht Iwwerdroung un all Partnerverzeechnes. OpenRegister liwwert se aus a probéiert eng, déi feelgeschloen ass, nach eng Kéier.",
+        "This OpenRegister cannot deliver to a named peer, so broadcasts go out directly, once, without retries.": "Dësen OpenRegister kann net un e benannte Partner liwweren, dofir ginn Iwwerdroungen direkt, eng Kéier, ouni Widderhuelung eraus.",
+        "No broadcast has been sent yet.": "Et gouf nach keng Iwwerdroung geschéckt.",
+        "Peer directory": "Partnerverzeechnes",
+        "Attempts": "Versich",
+        "Last error": "Leschte Feeler",
+        "Dead letter: gave up on {moment}": "Net zoustellbar: opginn um {moment}",
+        "Retrying, next attempt on {moment}": "Gëtt widderholl, nächste Versuch um {moment}",
+        "Delivered on {moment}": "Zougestallt um {moment}",
+        "The broadcast status could not be loaded.": "De Status vun den Iwwerdroungen konnt net geluede ginn."
     },
     "nplurals=2; plural=(n != 1);"
 )

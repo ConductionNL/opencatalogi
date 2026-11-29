@@ -911,7 +911,18 @@ OC.L10N.register(
         "The organisation could not be saved: %s": "Organizația nu a putut fi salvată: %s",
         "The organisation registers could not be read: %s": "Registrele de organizații nu au putut fi citite: %s",
         "Failed to save settings": "Setările nu au putut fi salvate",
-        "Title not written: the redaction check did not pass": "Titlul nu a fost scris: verificarea anonimizării nu a trecut"
+        "Title not written: the redaction check did not pass": "Titlul nu a fost scris: verificarea anonimizării nu a trecut",
+        "Broadcasts": "Difuzări",
+        "The latest broadcast to each peer directory. OpenRegister delivers them and retries one that failed.": "Ultima difuzare către fiecare director partener. OpenRegister le livrează și o reîncearcă pe cea eșuată.",
+        "This OpenRegister cannot deliver to a named peer, so broadcasts go out directly, once, without retries.": "Acest OpenRegister nu poate livra către un partener anume, așa că difuzările pleacă direct, o singură dată, fără reîncercări.",
+        "No broadcast has been sent yet.": "Nu a fost trimisă încă nicio difuzare.",
+        "Peer directory": "Director partener",
+        "Attempts": "Încercări",
+        "Last error": "Ultima eroare",
+        "Dead letter: gave up on {moment}": "Nelivrabil: abandonat la {moment}",
+        "Retrying, next attempt on {moment}": "Se reîncearcă, următoarea încercare la {moment}",
+        "Delivered on {moment}": "Livrat la {moment}",
+        "The broadcast status could not be loaded.": "Starea difuzărilor nu a putut fi încărcată."
     },
     "nplurals=3; plural=(n==1 ? 0 : (n==0 || (n%100>0 && n%100<20)) ? 1 : 2);"
 )

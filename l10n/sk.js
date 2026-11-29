@@ -911,7 +911,18 @@ OC.L10N.register(
         "The organisation could not be saved: %s": "Organizáciu sa nepodarilo uložiť: %s",
         "The organisation registers could not be read: %s": "Registre organizácií sa nepodarilo načítať: %s",
         "Failed to save settings": "Nastavenia sa nepodarilo uložiť",
-        "Title not written: the redaction check did not pass": "Názov nebol zapísaný: kontrola začiernenia neprešla"
+        "Title not written: the redaction check did not pass": "Názov nebol zapísaný: kontrola začiernenia neprešla",
+        "Broadcasts": "Vysielania",
+        "The latest broadcast to each peer directory. OpenRegister delivers them and retries one that failed.": "Posledné vysielanie do každého partnerského adresára. OpenRegister ich doručuje a neúspešné skúsi znova.",
+        "This OpenRegister cannot deliver to a named peer, so broadcasts go out directly, once, without retries.": "Tento OpenRegister nevie doručiť menovanému partnerovi, preto vysielania odchádzajú priamo, raz, bez opakovania.",
+        "No broadcast has been sent yet.": "Zatiaľ nebolo odoslané žiadne vysielanie.",
+        "Peer directory": "Partnerský adresár",
+        "Attempts": "Pokusy",
+        "Last error": "Posledná chyba",
+        "Dead letter: gave up on {moment}": "Nedoručiteľné: vzdané {moment}",
+        "Retrying, next attempt on {moment}": "Opakuje sa, ďalší pokus {moment}",
+        "Delivered on {moment}": "Doručené {moment}",
+        "The broadcast status could not be loaded.": "Stav vysielaní sa nepodarilo načítať."
     },
     "nplurals=2; plural=(n != 1);"
 )
