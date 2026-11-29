@@ -19,7 +19,7 @@
  * through `GET /apps/openregister/api/flow-runs`. The fixture catalogue with
  * one untitled dataset is not named by the tasks; this spec reads it from
  * `HARVEST_INVALID_FIXTURE_URL`, by default
- * `tests/fixtures/harvest/dcat-catalog-one-untitled.jsonld` served from the app
+ * `tests/fixtures/harvest/dcat-catalog-shacl.jsonld` served from the app
  * directory on the instance under test, which the Nextcloud container must be
  * able to reach and OpenRegister's outbound guard must allow. The page shows the
  * runs in a region headed "Runs", one row per run, and a run's errors open in a
@@ -50,7 +50,7 @@ const SETTINGS_PAGE = '/index.php/settings/admin/opencatalogi'
 
 /** A catalogue of three datasets, one without `dct:title`. */
 const FIXTURE_URL = process.env.HARVEST_INVALID_FIXTURE_URL
-	?? `${BASE}/apps/opencatalogi/tests/fixtures/harvest/dcat-catalog-one-untitled.jsonld`
+	?? `${BASE}/apps/opencatalogi/tests/fixtures/harvest/dcat-catalog-shacl.jsonld`
 
 /** The reason REQ-HOB-001 names for a dataset without a title. */
 const REASON = 'dct:title: Less than 1 values'
@@ -65,7 +65,9 @@ const REASON = 'dct:title: Less than 1 values'
  */
 async function pick(page: Page, modal: Locator, label: string, option: string | RegExp): Promise<void> {
 	await modal.getByLabel(label).click()
-	await page.getByRole('option', { name: option }).first().click()
+	// Filter on the text: NcSelect's ellipsised option renders its label as two
+	// block spans, so its accessible name reads "Public ations", not "Publications".
+	await page.getByRole('option').filter({ hasText: option }).first().click()
 }
 
 /**
@@ -88,7 +90,10 @@ async function saveFeed(page: Page, name: string, catalogue: string): Promise<st
 	await modal.getByLabel('Source URL').fill(FIXTURE_URL)
 	await pick(page, modal, 'Catalogue', catalogue)
 	await pick(page, modal, 'Schema', 'publication')
-	await pick(page, modal, 'Mapping', 'dcat-dataset-to-publication')
+	await pick(page, modal, 'Mapping', 'DCAT dataset to publication')
+	// A schedule gives the source its flow in OpenRegister, and the page's
+	// "Runs" are that flow's runs: a feed without one runs inline and lists none.
+	await modal.getByLabel('Schedule').fill('15 3 * * *')
 
 	const saved = page.waitForResponse((r) => r.url().includes(`${APP}/api/harvest/feeds`) && r.request().method() === 'POST')
 	await modal.getByRole('button', { name: 'Save' }).click()
@@ -190,13 +195,16 @@ test.describe('Harvest feed page (HarvestFeedDetail)', () => {
 		// GIVEN a feed whose last run refused one dataset.
 		const started = await request.post(`${OR_API}/sources/${id}/sync`)
 		expect(started.ok(), `starting the run: ${started.status()}`).toBe(true)
-		await expect.poll(async () => (await source(request, id)).lastSync ?? null, { timeout: 120_000 }).not.toBeNull()
+		await expect.poll(async () => (await source(request, id)).lastSyncDate ?? null, { timeout: 120_000 }).not.toBeNull()
 
 		// WHEN the administrator opens the feed's page from its card's name.
 		await page.goto(SETTINGS_PAGE, { waitUntil: 'domcontentloaded' })
 		await dismissOverlays(page)
 		await page.locator('#section-harvest-feeds').getByRole('link', { name }).click()
 		await expect(page).toHaveURL(new RegExp(`/settings/harvest/${id}(\\?|$)`), { timeout: 15_000 })
+		// The link leaves the admin settings for the app, whose setup wizard and
+		// walkthrough can open over the page on a fresh instance.
+		await dismissOverlays(page)
 		await expect(page.getByRole('heading', { name }).first()).toBeVisible({ timeout: 30_000 })
 
 		// ... and the last run.

@@ -166,14 +166,18 @@ class HarvestFeedFlow {
 	/**
 	 * The uuid of the flow a stored source names, or null.
 	 *
+	 * OpenRegister's Source is a Nextcloud Entity, whose getters are answered
+	 * by __call: method_exists() is false for them, is_callable() is not.
+	 *
 	 * @param object $source The source.
 	 *
 	 * @return string|null The flow uuid.
 	 *
 	 * @spec openspec/changes/harvest-observability/tasks.md#task-3.1
+	 * @spec openspec/changes/harvest-observability/tasks.md#task-2.2
 	 */
 	private function flowIdOf(object $source): ?string {
-		if (method_exists($source, 'getFlowId') === false) {
+		if (is_callable([$source, 'getFlowId']) === false) {
 			return null;
 		}
 
@@ -233,6 +237,11 @@ class HarvestFeedFlow {
 
 		$json    = $run->jsonSerialize();
 		$summary = (($json['items'] ?? [])[0] ?? null);
+		// OpenRegister carries a run's items as {json, binary, pairedItem}.
+		if (is_array($summary) === true && is_array($summary['json'] ?? null) === true) {
+			$summary = $summary['json'];
+		}
+
 		if (is_array($summary) === false) {
 			$summary = null;
 		}

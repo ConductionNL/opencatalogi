@@ -194,13 +194,16 @@ class HarvestFeedServiceTest extends TestCase {
 					}//end __construct()
 
 					/**
-					 * The source's flow.
+					 * The flow, answered by __call as on OpenRegister's Source Entity.
 					 *
-					 * @return string|null
+					 * @param string       $name      The method.
+					 * @param array<mixed> $arguments Its arguments.
+					 *
+					 * @return mixed
 					 */
-					public function getFlowId(): ?string {
-						return $this->flowId;
-					}//end getFlowId()
+					public function __call(string $name, array $arguments): mixed {
+						return ($name === 'getFlowId') ? $this->flowId : null;
+					}//end __call()
 
 					/**
 					 * The fields.
@@ -967,6 +970,101 @@ class HarvestFeedServiceTest extends TestCase {
 		$this->assertNull(actual: $this->runMapper->viewers[0]->requesterUid);
 
 	}//end testTheStatusCombinesFeedFlowNextRunAndLatestSummary()
+
+	/**
+	 * A stored source whose getters are answered by __call, as on a Nextcloud
+	 * Entity such as OpenRegister's Source.
+	 *
+	 * @param string $flowId Its flow.
+	 *
+	 * @return object
+	 */
+	private static function entitySource(string $flowId): object {
+		return new class($flowId) {
+			/**
+			 * Constructor.
+			 *
+			 * @param string $flowId Its flow.
+			 */
+			public function __construct(private string $flowId) {
+			}//end __construct()
+
+			/**
+			 * The magic getters of an Entity.
+			 *
+			 * @param string       $name      The method.
+			 * @param array<mixed> $arguments Its arguments.
+			 *
+			 * @return mixed
+			 */
+			public function __call(string $name, array $arguments): mixed {
+				return match ($name) {
+					'getFlowId' => $this->flowId,
+					'getApplication' => 'opencatalogi',
+					'getConfig' => [],
+					'getTargetSchema' => '12',
+					default => null,
+				};
+			}//end __call()
+
+			/**
+			 * The serialised source.
+			 *
+			 * @return array<string, mixed>
+			 */
+			public function jsonSerialize(): array {
+				return ['application' => 'opencatalogi'];
+			}//end jsonSerialize()
+		};
+
+	}//end entitySource()
+
+	/**
+	 * A source whose flow id is a magic Entity getter still shows its flow,
+	 * next run and latest run, and still has its runs kept thirty days.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/harvest-observability/tasks.md#task-2.2
+	 * @spec openspec/changes/harvest-observability/tasks.md#task-3.1
+	 */
+	public function testAnEntitySourceShowsItsFlow(): void {
+		$this->mapper->stored[4]            = self::entitySource(flowId: 'flow-7');
+		$this->flowMapper->stored['flow-7'] = self::storedFlow(uuid: 'flow-7', cron: '15 3 * * *');
+		$this->runMapper->latest['flow-7']  = ['uuid' => 'run-1', 'status' => 'completed', 'items' => [['status' => 'partial']]];
+
+		$status = $this->service()->status(id: 4);
+
+		$this->assertSame(expected: 'flow-7', actual: $status['flow']['id']);
+		$this->assertSame(expected: 'run-1', actual: $status['latestRun']['id']);
+
+		$this->sources->flowId = 'flow-7';
+		$this->service()->update(id: 4, data: ['schedule' => '15 3 * * *']);
+		$this->assertContains(needle: [['retentionDays' => 30], 'flow-7'], haystack: $this->flows->saves);
+
+	}//end testAnEntitySourceShowsItsFlow()
+
+	/**
+	 * The latest run's summary is read from OpenRegister's item envelope
+	 * ({json, binary, pairedItem}) as well as from a bare item.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/harvest-observability/tasks.md#task-2.1
+	 */
+	public function testTheLatestSummaryIsReadFromTheItemEnvelope(): void {
+		$summary                            = ['status' => 'partial', 'created' => 2, 'errors' => 1, 'complete' => false];
+		$this->mapper->stored[4]            = self::storedSource(application: 'opencatalogi', flowId: 'flow-7');
+		$this->flowMapper->stored['flow-7'] = self::storedFlow(uuid: 'flow-7', cron: '15 3 * * *');
+		$this->runMapper->latest['flow-7']  = [
+			'uuid' => 'run-1',
+			'status' => 'stopped',
+			'items' => [['json' => $summary, 'binary' => [], 'pairedItem' => ['item' => 0]]],
+		];
+
+		$this->assertSame(expected: $summary, actual: $this->service()->status(id: 4)['latestRun']['summary']);
+
+	}//end testTheLatestSummaryIsReadFromTheItemEnvelope()
 
 	/**
 	 * A feed without a flow, a switched-off flow and a flow that never ran answer what they have.

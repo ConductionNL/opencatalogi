@@ -50,7 +50,9 @@ export function recordCounts(records) {
 }
 
 /**
- * The harvest summary a run emitted: its first item.
+ * The harvest summary a run emitted: its first item. OpenRegister carries a
+ * run's items as `{json, binary, pairedItem}`, so the summary is the item's
+ * `json` when it has one.
  *
  * @param {object} run The flow run.
  * @return {object} The summary, or an empty one.
@@ -58,7 +60,10 @@ export function recordCounts(records) {
  */
 export function summaryOf(run) {
 	const first = Array.isArray(run?.items) ? run.items[0] : null
-	return first && typeof first === 'object' ? first : {}
+	if (!first || typeof first !== 'object') {
+		return {}
+	}
+	return first.json && typeof first.json === 'object' && !Array.isArray(first.json) ? first.json : first
 }
 
 /**
