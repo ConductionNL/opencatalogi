@@ -58,11 +58,21 @@ class ReadingFakeFallback {
 
 	public ?\Throwable $throws = null;
 
+	/** @var list<bool|null> Whether each call ran in OpenRegister's system scope; null without OpenRegister. */
+	public array $inSystemScope = [];
+
 	public function __construct(public array $answer = []) {
 	}//end __construct()
 
 	public function afterExtraction(int $fileId, object $textExtractor, bool $force): array {
 		$this->calls[] = [$fileId, $textExtractor, $force];
+		$scope = AttachmentReadingJob::SYSTEM_SCOPE;
+		$active = null;
+		if (class_exists($scope) === true) {
+			$active = $scope::isActive();
+		}
+
+		$this->inSystemScope[] = $active;
 		if ($this->throws !== null) {
 			throw $this->throws;
 		}
@@ -251,6 +261,35 @@ class AttachmentReadingJobTest extends TestCase {
 		$this->assertFalse($this->fallback->calls[0][2]);
 		$this->assertSame([['fileId' => 7, 'publication' => 'pub-2', 'state' => 'ocr', 'reason' => '']], $this->recorded);
 	}//end testAScanWithoutTextIsSentToTheOcrFallback()
+
+	/**
+	 * The job runs from cron without a user, so the fallback runs in
+	 * OpenRegister's system scope: filinq's write of the OCR result was
+	 * refused as Anonymous and every scan ended as failed.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/scanned-attachments-become-searchable/specs/search/spec.md#requirement-a-published-scan-is-read-by-ocr-so-search-finds-its-words-req-socr-001
+	 */
+	public function testTheOcrFallbackRunsInOpenRegistersSystemScope(): void {
+		$this->defineFilinqClass();
+		if (class_exists(AttachmentReadingJob::SYSTEM_SCOPE) === false) {
+			eval(
+				'namespace OCA\\OpenRegister\\Service; class SystemOperationContext {'
+				. ' private static int $depth = 0;'
+				. ' public static function run(callable $operation) { self::$depth++; try { return $operation(); } finally { self::$depth--; } }'
+				. ' public static function isActive(): bool { return self::$depth > 0; } }'
+			);
+		}
+
+		$this->fallback = new ReadingFakeFallback(['ocr' => ['ran' => true, 'ingested' => true]]);
+
+		$this->runJob(argument: ['fileId' => 7, 'publication' => 'pub-2']);
+
+		$this->assertSame(expected: [true], actual: $this->fallback->inSystemScope);
+		$this->assertFalse(condition: (AttachmentReadingJob::SYSTEM_SCOPE)::isActive(), message: 'the scope ends with the call');
+		$this->assertSame(expected: 'ocr', actual: $this->recorded[0]['state']);
+	}//end testTheOcrFallbackRunsInOpenRegistersSystemScope()
 
 	public function testReadAgainPassesForceToTheFallback(): void {
 		$this->defineFilinqClass();

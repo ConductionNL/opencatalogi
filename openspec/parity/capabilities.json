@@ -4348,18 +4348,18 @@
 			"area": "search",
 			"name": "Find words in scanned documents that were never typed.",
 			"source": "competitor-derived",
-			"opencatalogi": "no",
+			"opencatalogi": "yes",
 			"built": {
-				"state": "building",
+				"state": "built",
 				"owner": "ConductionNL/opencatalogi",
-				"evidence": "lib/BackgroundJob/AttachmentReadingJob.php reads every published attachment: OpenRegister TextExtractionService::getExtractedText() for typed text, and for a scan filinq OcrExtractionFallback::afterExtraction() (the fallback exists in filinq; OpenRegister's extractFromProvidedText() is the seam that indexes its text), recording the outcome as an attachmentReading object. The file list in src/modals/object/ViewObject.vue shows it in a Text column with Read again (GET/POST /api/publications/{id}/attachment-readings, AttachmentReadingControllerTest). tests/e2e/attachment-reading.spec.ts is written and not yet run, and the live OCR pass (task 4.2) is open, so the row stays building.",
+				"evidence": "lib/BackgroundJob/AttachmentReadingJob.php reads every published attachment: OpenRegister TextExtractionService::getExtractedText() for typed text, and for a scan filinq OcrExtractionFallback::afterExtraction() in OpenRegister's SystemOperationContext (the job runs from cron without a user), whose text OpenRegister's extractFromProvidedText() indexes; the outcome is an attachmentReading object. The job is queued when an attachment is shared: EventService (auto_publish_attachments, share path read by file id) and PublicationFileAttacher. The file list in src/modals/object/ViewObject.vue shows it in a Text column with Read again (GET/POST /api/publications/{id}/attachment-readings, AttachmentReadingControllerTest). Run live 29 Nov 2026 (Nextcloud 34 + PostgreSQL 16, OpenRegister main, filinq development with Tesseract 5.3.4): an image-only PDF was read with state ocr and anonymous GET /api/search?_search=Kerkweg&_content=true found its publication (1 result; 0 without _content); tests/e2e/attachment-reading.spec.ts passed on the same instance.",
 				"change": [
 					"scanned-attachments-become-searchable",
 					"woo-redaction-scans-and-text-layer"
 				],
 				"requirement": "openspec/changes/scanned-attachments-become-searchable/specs/search :: A published scan is read by OCR so search finds its words (REQ-SOCR-001)"
 			},
-			"reachedOn": "nothing",
+			"reachedOn": "Publications, row menu File list: the Text column and Read again (src/modals/object/ViewObject.vue); public search GET /apps/opencatalogi/api/search?_content=true",
 			"provider": "openregister",
 			"providerHow": "read-from-code",
 			"feature": "faceted-search-api",
