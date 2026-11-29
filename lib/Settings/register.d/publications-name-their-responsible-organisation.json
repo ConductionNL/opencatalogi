@@ -1,18 +1,32 @@
 {
-	"_note": "Register fragment for publications-name-their-responsible-organisation (REQ-PRO-001). Adds to the publication the organisation responsible for it, apart from the publisher in `organization`: a shared service centre can publish for a municipality. Optional; when it is empty the publisher is the responsible organisation. `publisherRsin` (task 2.2b) holds the publisher's RSIN, stored when the first document is attached and only when it passes the 11-proef. The version is the publication schema's merged version, so the last fragment in name order (woo-x-access-boundary-hardening.json) carries the same bump.",
+	"_note": "Register fragment for publications-name-their-responsible-organisation (REQ-PRO-001). Adds to the publication the organisation responsible for it, apart from the publisher in `organization`: a shared service centre can publish for a municipality. Optional; when it is empty the publisher is the responsible organisation. `publisherRsin` (task 2.2b) holds the publisher's RSIN, stored when the first document is attached and only when it passes the 11-proef. The version is the publication schema's merged version, so the last fragment in name order (woo-x-access-boundary-hardening.json) carries the same bump. Both pickers, the publisher in `organization` and the responsible organisation, read GET /api/woo/organisations/publishers: the activated organisations once one is activated, every OpenRegister organisation before that (woo-value-list-curation 5.1).",
 	"components": {
 		"schemas": {
 			"publication": {
 				"slug": "publication",
 				"version": "0.0.17",
 				"properties": {
+					"organization": {
+						"x-options-from": {
+							"url": "/apps/opencatalogi/api/woo/organisations/publishers",
+							"responsePath": "results",
+							"valueField": "uuid",
+							"labelField": "name"
+						}
+					},
 					"responsibleOrganization": {
 						"type": "string",
 						"format": "uuid",
 						"$ref": "nc-organisation",
 						"facetable": true,
 						"title": "Responsible organisation",
-						"description": "The organisation responsible for this publication, when it is not the publisher."
+						"description": "The organisation responsible for this publication, when it is not the publisher.",
+						"x-options-from": {
+							"url": "/apps/opencatalogi/api/woo/organisations/publishers",
+							"responsePath": "results",
+							"valueField": "uuid",
+							"labelField": "name"
+						}
 					},
 					"publisherRsin": {
 						"type": "string",

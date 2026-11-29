@@ -105,6 +105,35 @@ class OpenRegisterOrganisations {
 	}//end findByTooi()
 
 	/**
+	 * Every organisation OpenRegister holds, by name, up to a limit.
+	 *
+	 * @param int $limit The most organisations answered.
+	 *
+	 * @return list<array{uuid: string, name: string}> The organisations.
+	 *
+	 * @throws RuntimeException When OpenRegister's organisations cannot be read.
+	 *
+	 * @spec openspec/changes/woo-value-list-curation/specs/woo-compliance/spec.md#requirement-the-administrator-activates-the-organisations-the-installation-publishes-for-req-wvl-005
+	 */
+	public function all(int $limit): array {
+		$mapper = $this->service(name: self::MAPPER);
+		try {
+			$found = $mapper->findAll(limit: $limit, offset: 0, filters: []);
+		} catch (Throwable $e) {
+			throw new RuntimeException('The organisations could not be read: ' . $e->getMessage(), 0, $e);
+		}
+
+		$organisations = [];
+		foreach ((is_array($found) === true ? $found : []) as $row) {
+			if (is_object($row) === true) {
+				$organisations[] = ['uuid' => (string)$row->getUuid(), 'name' => (string)$row->getName()];
+			}
+		}
+
+		return $organisations;
+	}//end all()
+
+	/**
 	 * Create an organisation with a name and a TOOI identifier; nobody is added as its member.
 	 *
 	 * @param string $name The name, from the TOOI register.

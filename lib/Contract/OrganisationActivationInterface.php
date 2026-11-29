@@ -69,6 +69,17 @@ interface OrganisationActivationInterface {
 	public function deactivate(string $uri): void;
 
 	/**
+	 * The OpenRegister organisations a publisher picker offers: the activated ones, or every one while nothing is activated.
+	 *
+	 * @return array{results: list<array{uuid: string, name: string}>, total: int}
+	 *
+	 * @throws \RuntimeException When the choices or OpenRegister's organisations cannot be read.
+	 *
+	 * @spec openspec/changes/woo-value-list-curation/specs/woo-compliance/spec.md#requirement-the-administrator-activates-the-organisations-the-installation-publishes-for-req-wvl-005
+	 */
+	public function publishers(): array;
+
+	/**
 	 * The TOOI identifiers of the activated organisations; empty while nothing is activated.
 	 *
 	 * @return list<string>
