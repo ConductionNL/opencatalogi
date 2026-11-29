@@ -74,3 +74,7 @@ Pure addition; register re-import applies the configuration keys. Rollback = rev
 ## Open Questions
 
 Carried in proposal.md.
+
+## Scope change (29 Nov 2026)
+
+The organization half (forms and contacts on `organization`, the `org-intake-form` and `org-contacts` widgets, REQ-004) is dropped from this change by the coordinator's decision of 29 Nov 2026 (option (c), delegated by Ruben): the organization schema is now OpenRegister's shared one, not part of OpenCatalogi's register, so organization leaves belong to an OpenRegister change, opened only if organization forms and contacts are wanted fleet-wide. This change ships the publication half: mail intake and the calendar planning leaf.
