@@ -73,7 +73,6 @@
 
 <script>
 import axios from '@nextcloud/axios'
-import { translate as t } from '@nextcloud/l10n'
 import { generateUrl } from '@nextcloud/router'
 import { NcButton, NcLoadingIcon, NcNoteCard } from '@nextcloud/vue'
 
@@ -120,8 +119,6 @@ export default {
 	},
 
 	methods: {
-		t,
-
 		/**
 		 * The status of one line, with the moment that goes with it.
 		 *
@@ -131,12 +128,12 @@ export default {
 		 */
 		statusLabel(row) {
 			if (row.status === 'dead-letter') {
-				return t('opencatalogi', 'Dead letter: gave up on {moment}', { moment: shortMoment(row.at) })
+				return this.t('opencatalogi', 'Dead letter: gave up on {moment}', { moment: shortMoment(row.at) })
 			}
 			if (row.status === 'retrying') {
-				return t('opencatalogi', 'Retrying, next attempt on {moment}', { moment: shortMoment(row.nextRetryAt) })
+				return this.t('opencatalogi', 'Retrying, next attempt on {moment}', { moment: shortMoment(row.nextRetryAt) })
 			}
-			return t('opencatalogi', 'Delivered on {moment}', { moment: shortMoment(row.at) })
+			return this.t('opencatalogi', 'Delivered on {moment}', { moment: shortMoment(row.at) })
 		},
 
 		/**
@@ -153,7 +150,7 @@ export default {
 				this.delegated = data?.delegated === true
 				this.rows = Array.isArray(data?.results) ? data.results : []
 			} catch {
-				this.error = t('opencatalogi', 'The broadcast status could not be loaded.')
+				this.error = this.t('opencatalogi', 'The broadcast status could not be loaded.')
 			} finally {
 				this.loading = false
 			}

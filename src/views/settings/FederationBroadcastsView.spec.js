@@ -15,10 +15,16 @@ import FederationBroadcastsView, { shortMoment } from './FederationBroadcastsVie
 
 jest.mock('@nextcloud/axios', () => ({ __esModule: true, default: { get: jest.fn() } }))
 jest.mock('@nextcloud/router', () => ({ generateUrl: (path) => path }))
-jest.mock('@nextcloud/l10n', () => ({
-	getLanguage: () => 'en',
-	translate: (app, text, vars) => text.replace(/\{(\w+)\}/g, (match, key) => (vars && key in vars ? vars[key] : match)),
-}))
+
+/**
+ * The translation the page's global `t` gives, with its placeholders filled.
+ *
+ * @param {string} app The app id.
+ * @param {string} text The source string.
+ * @param {object} [vars] The placeholder values.
+ * @return {string} The string.
+ */
+const t = (app, text, vars) => text.replace(/\{(\w+)\}/g, (match, key) => (vars && key in vars ? vars[key] : match))
 
 const DEAD = {
 	url: 'https://down.example.nl/index.php/apps/opencatalogi/api/directory',
@@ -56,7 +62,7 @@ const RETRYING = {
  * @return {Promise<object>} The wrapper.
  */
 async function mountPanel() {
-	const wrapper = mount(FederationBroadcastsView)
+	const wrapper = mount(FederationBroadcastsView, { global: { mocks: { t } } })
 	await flushPromises()
 	return wrapper
 }
