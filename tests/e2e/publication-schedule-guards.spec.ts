@@ -309,9 +309,17 @@ test.describe('Publication schedule guards', () => {
 		await expect(page.getByTestId('publication-visibility-depublication-notice')).toHaveCount(0)
 
 		// Set the date in the Publication card and save it there.
-		await page.getByText('Depublication date', { exact: true }).first().click()
-		await page.locator('input[type="datetime-local"], input[type="date"]').first().fill(NEXT_WEEK.slice(0, 16))
-		await page.getByRole('button', { name: 'Save' }).first().click()
+		// The Data card's editable value opens its inline editor (CnObjectDataWidget).
+		// The field reads its schema title, "Depublication Date", so the editor is
+		// found by that label, case aside, not as the first date input on the page
+		// (the Official notice card carries one too).
+		await page.locator('[id$="-depublicationDate-value"]').first().click()
+		const label = /^Depublication date$/i
+		await page.getByLabel(label).fill(NEXT_WEEK.slice(0, 16))
+		await page.locator('.cn-object-data-widget__cell')
+			.filter({ has: page.getByLabel(label) })
+			.getByRole('button', { name: 'Save' })
+			.click()
 
 		await expect(page.getByTestId('publication-visibility-depublication-notice'))
 			.toContainText('will be taken down automatically on')
