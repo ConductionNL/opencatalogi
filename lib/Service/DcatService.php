@@ -139,7 +139,7 @@ class DcatService implements DcatServiceInterface {
 	 *                              license/contactPoint/organisation).
 	 *
 	 * @spec openspec/specs/dcat-ap-harvest/spec.md#requirement-dcat-ap-nl-mandatory-property-completion-dcat-005
-	 * @spec openspec/changes/dcat-catalogue-completion/tasks.md#task-1.4
+	 * @spec openspec/changes/archive/2026-11-29-dcat-catalogue-completion/tasks.md#task-1.4
 	 */
 	public function resolveDefaults(array $catalog): array {
 		$organisation = ($catalog['organisation'] ?? $catalog['organization'] ?? null);
@@ -285,7 +285,7 @@ class DcatService implements DcatServiceInterface {
 	 *
 	 * @return array<string, mixed>|null The JSON-LD document of that dataset, or null.
 	 *
-	 * @spec openspec/changes/dcat-catalogue-completion/specs/dcat-ap-harvest/spec.md#requirement-the-catalogue-is-served-as-linked-data-and-through-sparql-req-dcc-003
+	 * @spec openspec/changes/archive/2026-11-29-dcat-catalogue-completion/specs/dcat-ap-harvest/spec.md#requirement-the-catalogue-and-dataset-iris-dereference-as-linked-data-req-dcc-003
 	 */
 	public function buildDatasetDocument(array $catalog, string $catalogSlug, string $uuid): ?array {
 		$scope = $this->resolveCatalogScope(catalog: $catalog, catalogSlug: $catalogSlug);
@@ -315,7 +315,7 @@ class DcatService implements DcatServiceInterface {
 	 *
 	 * @SuppressWarnings(PHPMD.StaticAccess) CallerScope::writeScope() is a pure static function.
 	 *
-	 * @spec openspec/changes/dcat-catalogue-completion/specs/dcat-ap-harvest/spec.md#requirement-the-catalogue-is-served-as-linked-data-and-through-sparql-req-dcc-003
+	 * @spec openspec/changes/archive/2026-11-29-dcat-catalogue-completion/specs/dcat-ap-harvest/spec.md#requirement-the-catalogue-and-dataset-iris-dereference-as-linked-data-req-dcc-003
 	 */
 	private function findInScope(array $scope, string $uuid): ?array {
 		if ($uuid === '' || $scope['schemas'] === [] || $scope['registers'] === []) {
@@ -630,7 +630,7 @@ class DcatService implements DcatServiceInterface {
 	 * @return array
 	 *
 	 * @spec openspec/specs/dcat-ap-harvest/spec.md#requirement-per-catalog-dcat-ap-nl-document-endpoint-dcat-001
-	 * @spec openspec/changes/dcat-catalogue-completion/specs/dcat-ap-harvest/spec.md#requirement-the-licence-comes-from-a-controlled-list-bind-or-omit-req-dcc-001
+	 * @spec openspec/changes/archive/2026-11-29-dcat-catalogue-completion/specs/dcat-ap-harvest/spec.md#requirement-the-licence-comes-from-a-controlled-list-bind-or-omit-req-dcc-001
 	 */
 	private function buildCatalogNode(array $catalog, array $scope): array {
 		$defaults = $scope['defaults'];
@@ -845,7 +845,7 @@ class DcatService implements DcatServiceInterface {
 	 *
 	 * @return array<string, mixed> The root node with its terms.
 	 *
-	 * @spec openspec/changes/dcat-catalogue-completion/specs/dcat-ap-harvest/spec.md#requirement-the-licence-comes-from-a-controlled-list-bind-or-omit-req-dcc-001
+	 * @spec openspec/changes/archive/2026-11-29-dcat-catalogue-completion/specs/dcat-ap-harvest/spec.md#requirement-the-licence-comes-from-a-controlled-list-bind-or-omit-req-dcc-001
 	 */
 	private function withInstanceTerms(array $rootNode, ?array $publisher): array {
 		if ($publisher !== null) {
@@ -879,7 +879,7 @@ class DcatService implements DcatServiceInterface {
 	 * @return array<int, array<string, mixed>> One entry per violating dataset.
 	 *
 	 * @spec openspec/specs/dcat-ap-harvest/spec.md#requirement-admin-configuration-and-feed-validation-dcat-010
-	 * @spec openspec/changes/dcat-catalogue-completion/specs/dcat-ap-harvest/spec.md#requirement-the-licence-comes-from-a-controlled-list-bind-or-omit-req-dcc-001
+	 * @spec openspec/changes/archive/2026-11-29-dcat-catalogue-completion/specs/dcat-ap-harvest/spec.md#requirement-the-licence-comes-from-a-controlled-list-bind-or-omit-req-dcc-001
 	 */
 	public function validateCatalog(array $catalog, string $catalogSlug): array {
 		$collected = [];
@@ -1005,7 +1005,7 @@ class DcatService implements DcatServiceInterface {
 	 *
 	 * @return array{results: array<int, array{code: string, iri: string, label: string, labelNl: string}>, total: int, source: string, version: string}
 	 *
-	 * @spec openspec/changes/dcat-catalogue-completion/tasks.md#task-1.4
+	 * @spec openspec/changes/archive/2026-11-29-dcat-catalogue-completion/tasks.md#task-1.4
 	 */
 	public function licences(): array {
 		return (new DcatVocabularyService())->licencePickerList();

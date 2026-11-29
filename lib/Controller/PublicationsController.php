@@ -1004,7 +1004,7 @@ class PublicationsController extends Controller {
 	 *
 	 * @return Response|null The answer, or null to answer the publication as before.
 	 *
-	 * @spec openspec/changes/dcat-catalogue-completion/specs/dcat-ap-harvest/spec.md#requirement-the-catalogue-is-served-as-linked-data-and-through-sparql-req-dcc-003
+	 * @spec openspec/changes/archive/2026-11-29-dcat-catalogue-completion/specs/dcat-ap-harvest/spec.md#requirement-the-catalogue-and-dataset-iris-dereference-as-linked-data-req-dcc-003
 	 */
 	private function dereferencedDataset(array $catalog, string $catalogSlug, string $id): ?Response {
 		$kind = DcatNegotiation::preferred(accept: $this->request->getHeader('Accept'));

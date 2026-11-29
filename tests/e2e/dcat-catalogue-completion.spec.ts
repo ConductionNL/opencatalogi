@@ -12,7 +12,7 @@
  *
  * The base URL comes from NEXTCLOUD_URL (base-url.ts).
  *
- * @e2e openspec/changes/dcat-catalogue-completion/specs/dcat-ap-harvest/spec.md#scenario-an-editor-picks-a-licence REQ-DCC-001
+ * @e2e openspec/changes/archive/2026-11-29-dcat-catalogue-completion/specs/dcat-ap-harvest/spec.md#scenario-an-editor-picks-a-licence REQ-DCC-001
  */
 import { expect, test } from './authenticated-request.ts'
 import { publicationScope } from './publication-catalog.ts'

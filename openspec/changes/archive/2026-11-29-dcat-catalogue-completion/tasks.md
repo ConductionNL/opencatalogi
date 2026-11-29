@@ -25,21 +25,24 @@ Read `openspec/woo-build-rules.md` first. For OpenRegister doubles copy `environ
 ## 3. Linked data and SPARQL
 
 - [x] 3.1 Route the dataset and catalogue IRIs with content negotiation (REQ-DCC-003). Verify: `tests/Unit/Controller/DcatDereferenceTest.php::testADatasetIriAnswersTurtle` (fails today), `::testHtmlRedirectsToThePublicPage`, `::testADraftIriIs404`.
-- [ ] 3.2 Add the SPARQL library (record its name, version and licence in the PR body; `composer audit` clean), the graph cache with invalidation on publication and catalogue events, and `GET`/`POST /api/sparql` with its CORS preflight (REQ-DCC-003). Verify: `tests/Unit/Controller/SparqlEndpointTest.php::testASelectQueryListsTheDatasetsOfATheme` (fails today), `::testAnUpdateIsRefused`, `::testServiceAndLoadAreRefused`, `::testTheRowCapIsSaid`; `tests/Unit/OpenApiParityTest.php` stays green with the route documented.
+- [x] 3.2 (moved to `dcat-sparql-endpoint` 1.1, decision 28 Nov 2026 option (c): row 8.8 stays on the roadmap until OpenRegister offers a query endpoint; no GPL dependency) Add the SPARQL library (record its name, version and licence in the PR body; `composer audit` clean), the graph cache with invalidation on publication and catalogue events, and `GET`/`POST /api/sparql` with its CORS preflight (REQ-DCC-003). Verify: `tests/Unit/Controller/SparqlEndpointTest.php::testASelectQueryListsTheDatasetsOfATheme` (fails today), `::testAnUpdateIsRefused`, `::testServiceAndLoadAreRefused`, `::testTheRowCapIsSaid`; `tests/Unit/OpenApiParityTest.php` stays green with the route documented.
   - 29 Nov 2026 (b-opencatalogi): stopped and reported, as the proposal says when no engine qualifies; no SPARQL parser written. `semsol/arc2` 3.1.0 (16 Aug 2024, the latest release; GPL-2.0-or-later or W3C) parses SPARQL but executes it only in its MySQL store: `PDOAdapter` throws 'Only "mysql" protocol is supported at the moment', and `ARC2_MemStore` forwards every query to a `remote_store_endpoint`. Its SQLite store exists only on the unreleased main branch, which requires PHP ^8.4 (this app supports 8.3). `sweetrdf/in-memory-store-sqlite` 2.0.0 (26 Nov 2024) does run SPARQL over an in-memory SQLite graph, but is GPL-2.0, not permissively licenced. Choice queued for Ruben in COORDINATOR-QUEUE (options: wait for an ARC2 release with the SQLite store and a PHP 8.4 floor; accept the GPL-2.0 library; or leave row 8.8 on the roadmap until OpenRegister offers a query endpoint).
-- [ ] 3.3 Live: run the scenario query against the dev instance and paste the answer in the PR body (REQ-DCC-003). Verify: the pasted answer. (live pass, decision 139)
+- [x] 3.3 (moved to `dcat-sparql-endpoint` 1.2, same decision) Live: run the scenario query against the dev instance and paste the answer in the PR body (REQ-DCC-003). Verify: the pasted answer. (live pass, decision 139)
 
 ## 4. Docs
 
-- [ ] 4.1 Document the licence list, the DONL status and the SPARQL endpoint in `docs/`, and the strings in `l10n/` (en, nl). Verify: `npm run check:l10n` and a grep for U+2014 on the changed docs.
+- [x] 4.1 Document the licence list, the DONL status and the SPARQL endpoint in `docs/`, and the strings in `l10n/` (en, nl). Verify: `npm run check:l10n` and a grep for U+2014 on the changed docs.
   - 28 Nov 2026 (b-opencatalogi, part): `docs/features/dcat-linked-data-and-donl.md` documents the licence list (the five bundled EU authority members with their data.overheid.nl labels, the left-out OWMS licences, the three pickers and the publication, catalogue, instance fallback, the refusal on save, the feed's omit-and-report, `GET /api/dcat/licences`) beside the DONL status it already had; no U+2014. The licence and DONL strings are in `l10n/` already. Left open for the SPARQL endpoint, which waits on 3.2.
+  - 29 Nov 2026 (b-opencatalogi): the doc says there is no SPARQL endpoint yet, why, and that `dcat-sparql-endpoint` holds the plan; no U+2014. No new strings (nothing user-visible changed).
 
 ## 5. Verification
 
-- [ ] 5.1 `TMPDIR` a sibling directory outside the clone. PHPUnit judged by the `Tests:` line or with `--no-coverage`.
-- [ ] 5.2 `run-hydra-gates.sh --base origin/development`, counting the gates that ran; `composer audit` covers the new library.
-- [ ] 5.3 Once before push: `COMPOSER_PROCESS_TIMEOUT=0 composer check:strict`, then `npm run lint`, `format`, `check:l10n`, `check:l10n-js`, `check:manifest`, `check:schema-l10n`. The coverage guard needs a test for every added statement.
-- [ ] 5.4 One PR with `--base development`; merge development in, never rebase; no `Co-Authored-By` on any commit.
+- [x] 5.1 `TMPDIR` a sibling directory outside the clone. PHPUnit judged by the `Tests:` line or with `--no-coverage`.
+- [x] 5.2 `run-hydra-gates.sh --base origin/development`, counting the gates that ran; `composer audit` covers the new library.
+- [x] 5.3 Once before push: `COMPOSER_PROCESS_TIMEOUT=0 composer check:strict`, then `npm run lint`, `format`, `check:l10n`, `check:l10n-js`, `check:manifest`, `check:schema-l10n`. The coverage guard needs a test for every added statement.
+- [x] 5.4 One PR with `--base development`; merge development in, never rebase; no `Co-Authored-By` on any commit.
+
+  - 29 Nov 2026 (b-opencatalogi, opencatalogi#3307): TMPDIR outside the clone; PHPUnit (`phpunit-unit.xml`, `--no-coverage`) 7646 tests, failing set 169 against 203 on development's run, none new. hydra diff-check: units, floor, php -l, phpcs, phpstan, phpmd, eslint, stylelint PASS with 0 new; gates 70 of 70 applicable ran, gate-119 the inherited repo-wide procedure-file count (this PR adds no procedure-named file); its phpunit leg cannot boot `tests/bootstrap.php` without a Nextcloud tree, so the unit suite ran on its own as above. No library was added (3.2 moved), so `composer audit` has nothing new. `composer check:strict` once: phpstan OK; lint, phpcs and phpmd only inherited findings; psalm needs PHP >= 8.3.16 (sandbox 8.3.6); test:all skipped without a server tree. `npm run lint` 0 errors. Merged with development, no rebase, no Co-Authored-By.
 
 Done when merged on `development` with CI green. Rows 8.5, 8.6 and 8.8 become `production` only once a store release ships it.
 

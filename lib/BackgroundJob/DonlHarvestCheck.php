@@ -36,7 +36,7 @@ use Psr\Log\LoggerInterface;
  * The feed is counted as an anonymous harvester reads it: the DCAT-enabled
  * catalogues, each through the read-rule guard of the public feed, every page.
  *
- * @spec openspec/changes/dcat-catalogue-completion/specs/dcat-ap-harvest/spec.md#requirement-the-data-overheid-nl-registration-and-its-harvest-are-tracked-req-dcc-002
+ * @spec openspec/changes/archive/2026-11-29-dcat-catalogue-completion/specs/dcat-ap-harvest/spec.md#requirement-the-data-overheid-nl-registration-and-its-harvest-are-tracked-req-dcc-002
  */
 class DonlHarvestCheck extends TimedJob {
 
@@ -74,7 +74,7 @@ class DonlHarvestCheck extends TimedJob {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/dcat-catalogue-completion/specs/dcat-ap-harvest/spec.md#requirement-the-data-overheid-nl-registration-and-its-harvest-are-tracked-req-dcc-002
+	 * @spec openspec/changes/archive/2026-11-29-dcat-catalogue-completion/specs/dcat-ap-harvest/spec.md#requirement-the-data-overheid-nl-registration-and-its-harvest-are-tracked-req-dcc-002
 	 */
 	protected function run($argument): void {
 		$feed = null;
@@ -95,7 +95,7 @@ class DonlHarvestCheck extends TimedJob {
 	 *
 	 * @return int The count over every DCAT-enabled catalogue.
 	 *
-	 * @spec openspec/changes/dcat-catalogue-completion/specs/dcat-ap-harvest/spec.md#requirement-the-data-overheid-nl-registration-and-its-harvest-are-tracked-req-dcc-002
+	 * @spec openspec/changes/archive/2026-11-29-dcat-catalogue-completion/specs/dcat-ap-harvest/spec.md#requirement-the-data-overheid-nl-registration-and-its-harvest-are-tracked-req-dcc-002
 	 */
 	public function feedDatasetCount(): int {
 		$total = 0;
@@ -117,7 +117,7 @@ class DonlHarvestCheck extends TimedJob {
 	 *
 	 * @return int The count.
 	 *
-	 * @spec openspec/changes/dcat-catalogue-completion/specs/dcat-ap-harvest/spec.md#requirement-the-data-overheid-nl-registration-and-its-harvest-are-tracked-req-dcc-002
+	 * @spec openspec/changes/archive/2026-11-29-dcat-catalogue-completion/specs/dcat-ap-harvest/spec.md#requirement-the-data-overheid-nl-registration-and-its-harvest-are-tracked-req-dcc-002
 	 */
 	private function catalogCount(array $catalog, string $slug): int {
 		$count = 0;

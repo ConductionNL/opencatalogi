@@ -31,6 +31,10 @@ Every dataset in the feed has the IRI `/apps/opencatalogi/api/{catalogSlug}/{uui
 
 The graph comes from the same search as the catalogue feed, with the access rules on. A publication the caller cannot read, such as a draft, answers 404. So does every IRI of a catalogue whose DCAT feed is off.
 
+## No SPARQL endpoint yet
+
+The catalogue can be downloaded and every dataset IRI answers as linked data, but there is no SPARQL query endpoint. No maintained, permissively licenced PHP engine can run SPARQL over an in-memory graph today, and the app does not write its own parser. The endpoint stays on the roadmap until OpenRegister offers a query endpoint; the change `dcat-sparql-endpoint` holds the plan.
+
 ## The data.overheid.nl registration
 
 Registering with data.overheid.nl stays a step the operator takes by hand. The admin settings, next to the Woo-index registration, keep track of it.
