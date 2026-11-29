@@ -19,6 +19,7 @@ jest.mock('../../store/store.js', () => ({
 		selectedObjects: [],
 		availableSchemas: [],
 		saveObject: jest.fn(),
+		ensureFullSchemas: jest.fn(),
 	},
 }))
 
@@ -110,6 +111,14 @@ beforeEach(() => {
 })
 
 describe('MassPublishObjects and the fields required to publish', () => {
+	it('loads the full schemas when it opens, so the publication-date check sees their properties', () => {
+		objectStore.ensureFullSchemas.mockClear()
+		objectStore.selectedObjects = []
+		open()
+
+		expect(objectStore.ensureFullSchemas).toHaveBeenCalledTimes(1)
+	})
+
 	it('names the incomplete one with "summary" and publishes 1 of 2', async () => {
 		objectStore.selectedObjects = [
 			publication('Council papers for 15 October', {

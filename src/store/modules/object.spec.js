@@ -130,7 +130,6 @@ describe('ObjectStore', () => {
 		})
 
 		it('keeps the summaries when the full schema read fails', async () => {
-			jest.spyOn(console, 'error').mockImplementation(() => {})
 			fetch.mockResolvedValueOnce({ ok: false })
 
 			await expect(store.ensureFullSchemas()).resolves.toBeUndefined()

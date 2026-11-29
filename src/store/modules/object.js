@@ -2185,7 +2185,7 @@ export const useObjectStore = defineStore('object', {
 		 * Read the settings with the full schemas (properties, required, lifecycle),
 		 * once per store. Forms and checks that read a schema's properties from
 		 * `availableSchemas` call this first; the page boot reads summaries only.
-		 * A failed read keeps the summaries and is logged, not thrown.
+		 * A failed read keeps the summaries and is not thrown.
 		 *
 		 * @return {Promise<void>}
 		 * @spec openspec/specs/generic-object-modals/spec.md
@@ -2214,8 +2214,9 @@ export const useObjectStore = defineStore('object', {
 				this.settings = await response.json()
 				this.fullSchemasLoaded = true
 				this._registerTypesFromSettings()
-			} catch (error) {
-				console.error('Error fetching full schemas:', error)
+			} catch {
+				// Keep the summaries: the forms then show what they show without a
+				// schema's properties, and the next ensureFullSchemas() asks again.
 			}
 		},
 

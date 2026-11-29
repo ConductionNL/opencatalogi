@@ -130,13 +130,30 @@ class SettingsController extends Controller {
 			}
 
 			$settings['availableRegisters'][$index]['schemas'] = array_map(
-				fn ($schema) => is_array($schema) === true ? array_intersect_key($schema, array_flip(self::SCHEMA_SUMMARY_FIELDS)) : $schema,
+				fn ($schema) => self::schemaSummary(schema: $schema),
 				$register['schemas']
 			);
 		}
 
 		return $settings;
 	}//end withSchemaSummaries()
+
+	/**
+	 * A schema reduced to its summary fields; anything but an array stays as it is.
+	 *
+	 * @param mixed $schema The schema, or an unresolved schema id.
+	 *
+	 * @return mixed The summary, or the value unchanged.
+	 *
+	 * @spec openspec/specs/admin-settings/spec.md
+	 */
+	private static function schemaSummary(mixed $schema): mixed {
+		if (is_array($schema) === false) {
+			return $schema;
+		}
+
+		return array_intersect_key($schema, array_flip(self::SCHEMA_SUMMARY_FIELDS));
+	}//end schemaSummary()
 
 	/**
 	 * Write the app-configuration settings and return the persisted values.
