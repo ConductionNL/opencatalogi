@@ -197,7 +197,7 @@ class SitemapDocumentFields {
 		foreach (['diwoo:begindatum' => 'validFrom', 'diwoo:einddatum' => 'validUntil'] as $element => $field) {
 			$value = $publication[$field] ?? null;
 			if (is_string($value) === true && trim($value) !== '' && strtotime($value) !== false) {
-				$validity[$element] = self::utcDateTime(value: $value);
+				$validity[$element] = $this->utcDateTime(value: $value);
 			}
 		}
 
@@ -290,12 +290,20 @@ class SitemapDocumentFields {
 	/**
 	 * A date or time as an xs:dateTime in UTC; a value without a zone is read as UTC.
 	 *
-	 * @param string $value The value.
+	 * A value that is not a string, or does not parse, gives the epoch, as strtotime() did before.
 	 *
-	 * @return string The moment, or the epoch when it does not parse.
+	 * @param mixed $value The stored date or time.
+	 *
+	 * @return string The moment in DATE_ATOM form, such as 2024-02-02T08:00:00+00:00.
+	 *
+	 * @spec openspec/changes/diwoo-sitemap-structure/specs/woo-compliance/spec.md
 	 */
-	private static function utcDateTime(string $value): string {
+	public function utcDateTime(mixed $value): string {
 		$utc = new DateTimeZone('UTC');
+		if (is_string($value) === false) {
+			$value = '@0';
+		}
+
 		try {
 			$moment = new DateTimeImmutable($value, $utc);
 		} catch (Exception $e) {
