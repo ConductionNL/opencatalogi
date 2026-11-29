@@ -655,6 +655,7 @@ export default {
 		},
 	},
 
+	/** @spec openspec/changes/retrofit-2026-05-26-object-modals/tasks.md#task-2 */
 	mounted() {
 		// The form reads the schema's properties: load the full schemas (the page boot reads summaries).
 		objectStore.ensureFullSchemas?.()

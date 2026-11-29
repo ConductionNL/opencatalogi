@@ -73,44 +73,57 @@ class SettingsControllerTest extends TestCase {
 		$this->assertEquals(200, $response->getStatus());
 	}
 
+	/**
+	 * With ?schemas=summary every schema is answered as {id, uuid, slug, title}.
+	 *
+	 * @return void
+	 */
 	public function testIndexWithSchemaSummaryAnswersSchemaSummaries(): void {
-		$this->settingsService->method('getSettings')->willReturn([
-			'availableRegisters' => [
-				[
-					'id'      => 1,
-					'title'   => 'Publicaties',
-					'schemas' => [
-						['id' => 7, 'uuid' => 'u-7', 'slug' => 'document', 'title' => 'Document', 'properties' => ['title' => ['type' => 'string']], 'required' => ['title']],
-						12,
-					],
+		$document = [
+			'id'         => 7,
+			'uuid'       => 'u-7',
+			'slug'       => 'document',
+			'title'      => 'Document',
+			'properties' => ['title' => ['type' => 'string']],
+			'required'   => ['title'],
+		];
+		$this->settingsService->method('getSettings')->willReturn(
+			[
+				'availableRegisters' => [
+					['id' => 1, 'title' => 'Publicaties', 'schemas' => [$document, 12]],
+					['id' => 2, 'title' => 'Leeg'],
 				],
-				['id' => 2, 'title' => 'Leeg'],
-			],
-			'configuration'      => ['catalog_register' => '1'],
-		]);
-		$this->request->method('getParam')->willReturnCallback(fn (string $key) => $key === 'schemas' ? 'summary' : null);
+				'configuration'      => ['catalog_register' => '1'],
+			]
+		);
+		$this->request->method('getParam')->willReturnMap([['schemas', null, 'summary']]);
 
 		$data = $this->controller->index()->getData();
 
 		$this->assertSame(
-			[['id' => 7, 'uuid' => 'u-7', 'slug' => 'document', 'title' => 'Document'], 12],
-			$data['availableRegisters'][0]['schemas']
+			expected: [['id' => 7, 'uuid' => 'u-7', 'slug' => 'document', 'title' => 'Document'], 12],
+			actual: $data['availableRegisters'][0]['schemas']
 		);
-		$this->assertSame('Publicaties', $data['availableRegisters'][0]['title']);
-		$this->assertSame(['id' => 2, 'title' => 'Leeg'], $data['availableRegisters'][1]);
-		$this->assertSame(['catalog_register' => '1'], $data['configuration']);
+		$this->assertSame(expected: 'Publicaties', actual: $data['availableRegisters'][0]['title']);
+		$this->assertSame(expected: ['id' => 2, 'title' => 'Leeg'], actual: $data['availableRegisters'][1]);
+		$this->assertSame(expected: ['catalog_register' => '1'], actual: $data['configuration']);
 	}
 
+	/**
+	 * Without the parameter the schemas stay in full.
+	 *
+	 * @return void
+	 */
 	public function testIndexWithoutSchemaSummaryKeepsFullSchemas(): void {
 		$schema = ['id' => 7, 'title' => 'Document', 'properties' => ['title' => ['type' => 'string']]];
-		$this->settingsService->method('getSettings')->willReturn([
-			'availableRegisters' => [['id' => 1, 'schemas' => [$schema]]],
-		]);
+		$this->settingsService->method('getSettings')->willReturn(
+			['availableRegisters' => [['id' => 1, 'schemas' => [$schema]]]]
+		);
 		$this->request->method('getParam')->willReturn(null);
 
 		$data = $this->controller->index()->getData();
 
-		$this->assertSame([$schema], $data['availableRegisters'][0]['schemas']);
+		$this->assertSame(expected: [$schema], actual: $data['availableRegisters'][0]['schemas']);
 	}
 
 	public function testIndexReturns500OnException(): void {
