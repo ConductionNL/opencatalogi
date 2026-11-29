@@ -182,7 +182,9 @@ test.describe('The officer flow works from the keyboard alone (REQ-OFA-002)', ()
 			await press(page, 'Enter')
 			await expect.poll(async () => (await created(request)) !== null, { message: 'the publication is saved' }).toBe(true)
 			await expect.soft(page.getByRole('dialog').first(), 'the dialog stays open on the new publication').toBeVisible()
-			expect.soft((await focusState(page)).inDialog, 'after Create, focus stays in the dialog').toBe(true)
+			// The saved record re-renders the dialog in edit mode, so the focused
+			// element is replaced once after the save answers: wait for it to settle.
+			await expect.soft.poll(async () => (await focusState(page)).inDialog, { message: 'after Create, focus stays in the dialog', timeout: 5_000 }).toBe(true)
 		})
 
 		await test.step('attach a document', async () => {

@@ -85,6 +85,12 @@ async function concretePath(request: APIRequestContext, page: ManifestPage): Pro
 		values.id = res.ok() ? String((await res.json()).active?.uuid ?? '') : ''
 		break
 	}
+	case 'HarvestFeed': {
+		// The CI seed adds "Accessibility fixture: harvest feed"; any feed will do.
+		const res = await request.get(`${APP}/api/harvest/feeds`)
+		values.sourceId = res.ok() ? String(((await res.json()).results ?? [])[0]?.id ?? '') : ''
+		break
+	}
 	case 'FlowDetail': {
 		const res = await request.get('/index.php/apps/openregister/api/flows?_limit=1')
 		values.id = res.ok() ? String(((await res.json()).results ?? [])[0]?.id ?? '') : ''
