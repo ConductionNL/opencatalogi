@@ -63,13 +63,14 @@ class PublicationFileAttacher {
 	}//end __construct()
 
 	/**
-	 * Attach every file not attached yet, in order, and say how far the run got.
+	 * Attach every document not attached yet, in order, and say how far the run got.
 	 *
-	 * @param array{id: string, entity: mixed, title?: string} $publication The publication.
-	 * @param array<int, File>                                 $files       The documents, one per listing.
-	 * @param array<int, array<string, mixed>>                 $listings    The listings, carrying each redacted document's values.
-	 * @param array{attached: array<int, string>, embeddedTitles: array<string, mixed>} $progress What an earlier attempt attached.
-	 * @param callable                                         $onFailure   Called with the progress so far when an attachment fails.
+	 * @param array{id: string, entity: mixed, title?: string}                        $publication The publication.
+	 * @param array<int, array{file: File, redaction?: mixed}>                        $documents   Each file, with the values
+	 *                                                                                             of a redacted one.
+	 * @param array{attached: array<int, string>, embeddedTitles: array<string, mixed>} $progress    What an earlier attempt attached.
+	 * @param callable                                                                $onFailure   Called with the progress so far
+	 *                                                                                             when an attachment fails.
 	 *
 	 * @return array{attached: array<int, string>, embeddedTitles: array<string, mixed>} The progress after the run.
 	 *
@@ -79,15 +80,14 @@ class PublicationFileAttacher {
 	 * @spec openspec/changes/archive/2026-11-29-published-file-carries-its-facts/tasks.md#task-2.2b
 	 * @spec openspec/changes/publications-name-their-responsible-organisation/tasks.md#task-4.3
 	 */
-	public function attachAll(array $publication, array $files, array $listings, array $progress, callable $onFailure): array {
-		// One file per listing, in order.
-		$listings = array_values($listings);
-		foreach ($files as $index => $file) {
+	public function attachAll(array $publication, array $documents, array $progress, callable $onFailure): array {
+		foreach ($documents as $document) {
+			$file = $document['file'];
 			if (in_array($file->getName(), $progress['attached'], true) === true) {
 				continue;
 			}
 
-			$redaction = ($listings[$index]['redaction'] ?? null);
+			$redaction = ($document['redaction'] ?? null);
 			if (($redaction instanceof RedactedValues) === false) {
 				$redaction = null;
 			}

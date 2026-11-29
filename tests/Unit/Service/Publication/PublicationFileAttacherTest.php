@@ -131,8 +131,11 @@ class PublicationFileAttacherTest extends TestCase {
 	public function testAttachAllContinuesWhereAnEarlierAttemptStopped(): void {
 		$progress = $this->attacher()->attachAll(
 			publication: ['id' => 'pub-1', 'entity' => ['title' => 'Besluit']],
-			files: [$this->file(name: 'a.pdf'), $this->file(name: 'b.pdf'), $this->file(name: 'c.pdf')],
-			listings: [[], ['redaction' => 'not redacted values'], []],
+			documents: [
+				['file' => $this->file(name: 'a.pdf')],
+				['file' => $this->file(name: 'b.pdf'), 'redaction' => 'not redacted values'],
+				['file' => $this->file(name: 'c.pdf')],
+			],
 			progress: ['attached' => ['a.pdf'], 'embeddedTitles' => []],
 			onFailure: static function (): void {
 				throw new \LogicException(message: 'no failure expected');
@@ -154,8 +157,7 @@ class PublicationFileAttacherTest extends TestCase {
 		try {
 			$this->attacher(failOn: 'b.pdf')->attachAll(
 				publication: ['id' => 'pub-1', 'entity' => ['title' => 'Besluit']],
-				files: [$this->file(name: 'a.pdf'), $this->file(name: 'b.pdf')],
-				listings: [[], []],
+				documents: [['file' => $this->file(name: 'a.pdf')], ['file' => $this->file(name: 'b.pdf')]],
 				progress: ['attached' => [], 'embeddedTitles' => []],
 				onFailure: static function (array $progress) use (&$kept): void {
 					$kept = $progress;

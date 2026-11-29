@@ -29,8 +29,8 @@ use RuntimeException;
 use Throwable;
 
 /**
- * Takes the publication an earlier attempt made, or saves a new one, and moves
- * it to published as the system: the caller's own review is its approval.
+ * Finds or saves a publication as the system and moves it to published: the
+ * caller's own review is its approval.
  *
  * @spec openspec/changes/publication-lifecycle-on-or/specs/publications/spec.md#requirement-a-publication-is-public-only-in-the-published-state-and-every-publish-path-moves-the-lifecycle-req-plc-003
  */
@@ -58,11 +58,45 @@ class SystemPublicationStore {
 	}//end __construct()
 
 	/**
-	 * The publication an earlier attempt made, or a new one saved from the payload, published.
+	 * The publication with this uuid, or null when there is none (any more).
 	 *
-	 * @param string   $earlier The uuid an earlier attempt recorded, empty for none.
-	 * @param callable $payload Gives the new publication's properties; called only when one is made.
-	 * @param string   $now     The moment of publishing.
+	 * @param string $id The uuid, empty for none.
+	 *
+	 * @return array{id: string, entity: mixed, title: string}|null
+	 *
+	 * @throws RuntimeException When OpenRegister is not installed.
+	 *
+	 * @spec openspec/changes/woo-batch-creates-publications/specs/woo-transparency/spec.md#requirement-publishing-a-woo-batch-creates-a-public-publication-with-its-documents-attached-req-wbp-001
+	 * @spec openspec/changes/publications-name-their-responsible-organisation/tasks.md#task-4.3
+	 */
+	public function find(string $id): ?array {
+		$this->requireOpenRegister();
+		if ($id === '') {
+			return null;
+		}
+
+		try {
+			$entity = $this->container->get('OCA\OpenRegister\Service\ObjectService')->find(
+				id: $id,
+				options: new ObjectFindOptions(register: self::REGISTER, schema: self::SCHEMA),
+				_rbac: false,
+				_multitenancy: false
+			);
+		} catch (Throwable) {
+			return null;
+		}
+
+		if ($entity === null) {
+			return null;
+		}
+
+		return ['id' => $id, 'entity' => $entity, 'title' => $this->titleOf(entity: $entity)];
+	}//end find()
+
+	/**
+	 * Save a new publication as the system.
+	 *
+	 * @param array<string, mixed> $properties The publication's properties, with its `title`.
 	 *
 	 * @return array{id: string, entity: mixed, title: string}
 	 *
@@ -71,37 +105,17 @@ class SystemPublicationStore {
 	 * @spec openspec/changes/woo-batch-creates-publications/specs/woo-transparency/spec.md#requirement-publishing-a-woo-batch-creates-a-public-publication-with-its-documents-attached-req-wbp-001
 	 * @spec openspec/changes/publications-name-their-responsible-organisation/tasks.md#task-4.3
 	 */
-	public function findOrCreate(string $earlier, callable $payload, string $now): array {
+	public function create(array $properties): array {
 		$this->requireOpenRegister();
-		$objects = $this->container->get('OCA\OpenRegister\Service\ObjectService');
-		if ($earlier !== '') {
-			try {
-				$entity = $objects->find(
-					id: $earlier,
-					options: new ObjectFindOptions(register: self::REGISTER, schema: self::SCHEMA),
-					_rbac: false,
-					_multitenancy: false
-				);
-				if ($entity !== null) {
-					return ['id' => $earlier, 'entity' => $this->published(entity: $entity, id: $earlier, now: $now), 'title' => $this->titleOf(entity: $entity)];
-				}
-			} catch (Throwable) {
-				// Gone since the last attempt: make a new one below.
-			}
-		}
-
-		$properties = $payload();
-		$entity = $objects->saveObject(
+		$entity = $this->container->get('OCA\OpenRegister\Service\ObjectService')->saveObject(
 			object: $properties,
 			options: new ObjectSaveOptions(target: new ObjectFindTarget(register: self::REGISTER, schema: self::SCHEMA)),
 			_rbac: false,
 			_multitenancy: false
 		);
 
-		$id = $this->idOf(entity: $entity);
-
-		return ['id' => $id, 'entity' => $this->published(entity: $entity, id: $id, now: $now), 'title' => $properties['title']];
-	}//end findOrCreate()
+		return ['id' => $this->idOf(entity: $entity), 'entity' => $entity, 'title' => (string)($properties['title'] ?? '')];
+	}//end create()
 
 	/**
 	 * The category code when the information category registry serves it, else the fallback.
@@ -157,27 +171,27 @@ class SystemPublicationStore {
 	 * `approved` as the system, then `publish` runs with the date (REQ-PLC-003). OpenRegister creates
 	 * every publication in draft. One already published stays.
 	 *
-	 * @param mixed  $entity The publication as saved or found.
-	 * @param string $id     The publication uuid.
-	 * @param string $now    The moment of publishing.
+	 * @param array{id: string, entity: mixed, title: string} $record The publication as {@see find()} or {@see create()} answers it.
+	 * @param string                                          $now    The moment of publishing.
 	 *
-	 * @return mixed The publication as saved or found: files attach to it by id, which the move does not change.
+	 * @return array{id: string, entity: mixed, title: string} The same record: files attach to it by id, which the move does not change.
 	 *
 	 * @spec openspec/changes/publication-lifecycle-on-or/specs/publications/spec.md#requirement-a-publication-is-public-only-in-the-published-state-and-every-publish-path-moves-the-lifecycle-req-plc-003
+	 * @spec openspec/changes/publications-name-their-responsible-organisation/tasks.md#task-4.3
 	 * @SuppressWarnings(PHPMD.StaticAccess) PublishTransition::storedState() is a pure state helper.
 	 */
-	private function published(mixed $entity, string $id, string $now): mixed {
-		$stored = PublishTransition::storedState(stored: (string)(self::propertiesOf(entity: $entity)['status'] ?? ''));
+	public function publish(array $record, string $now): array {
+		$stored = PublishTransition::storedState(stored: (string)(self::propertiesOf(entity: $record['entity'])['status'] ?? ''));
 		if ($stored === 'published') {
-			return $entity;
+			return $record;
 		}
 
 		$transition = $this->container->get(PublishTransition::class);
-		$stored     = $transition->approveAsSystem(id: $id, stored: $stored);
-		$transition->publishAsSystem(id: $id, stored: $stored, publicationDate: $now);
+		$stored     = $transition->approveAsSystem(id: $record['id'], stored: $stored);
+		$transition->publishAsSystem(id: $record['id'], stored: $stored, publicationDate: $now);
 
-		return $entity;
-	}//end published()
+		return $record;
+	}//end publish()
 
 	/**
 	 * The properties of a saved or found publication.

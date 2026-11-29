@@ -338,7 +338,14 @@ class BatchPublicationWriterTest extends TestCase {
 			$titles = new EmbeddedTitleWriter(new PdfTitleUpdate(), new OfficeTitleUpdate(), $this->createMock(LoggerInterface::class));
 		}
 
-		return \OCA\OpenCatalogi\Tests\Unit\Service\Woo\Support\BatchWriters::make($root, $container, $this->createMock(PublicationLinker::class), $l10n, $apps, $titles);
+		return \OCA\OpenCatalogi\Tests\Unit\Service\Woo\Support\BatchWriters::make(
+			rootFolder: $root,
+			container: $container,
+			linker: $this->createMock(originalClassName: PublicationLinker::class),
+			l10n: $l10n,
+			appManager: $apps,
+			titles: $titles
+		);
 	}//end writer()
 
 	/**

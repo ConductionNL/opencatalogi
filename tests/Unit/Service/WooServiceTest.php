@@ -1423,7 +1423,12 @@ class WooServiceTest extends TestCase {
 		$userFolder = $this->createMock(\OCP\Files\Folder::class);
 		$userFolder->method('get')->willReturnCallback(fn (string $path) => ($this->documents['/alice/files/' . $path] ?? throw new \OCP\Files\NotFoundException($path)));
 		$root->method('getUserFolder')->willReturn($userFolder);
-		$writer = \OCA\OpenCatalogi\Tests\Unit\Service\Woo\Support\BatchWriters::make($root, $this->container, $this->createMock(\OCA\OpenCatalogi\Service\Portal\PublicationLinker::class), $this->l10n);
+		$writer = \OCA\OpenCatalogi\Tests\Unit\Service\Woo\Support\BatchWriters::make(
+			rootFolder: $root,
+			container: $this->container,
+			linker: $this->createMock(originalClassName: \OCA\OpenCatalogi\Service\Portal\PublicationLinker::class),
+			l10n: $this->l10n
+		);
 
 		$this->assertSame('by-id.pdf', $writer->resolve('42', 'alice')?->getName());
 		$this->assertSame('a.pdf', $writer->resolve('/alice/files/doc-a', '')?->getName());

@@ -267,6 +267,36 @@ class BatchPublicationWriterEdgesTest extends TestCase {
 		$this->assertSame([], $this->publishes);
 	}//end testAnEarlierPublicationThatStillExistsIsTakenAsItIs()
 
+	/**
+	 * An earlier publication that cannot be published any more is replaced by a new one, which is published.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/publications-name-their-responsible-organisation/tasks.md#task-4.3
+	 */
+	public function testAnEarlierPublicationThatCannotBePublishedIsReplacedByANewOne(): void {
+		$this->objects->found = ['id' => 'pub-old', 'status' => 'withdrawn'];
+		$this->objects->saved = ['@self' => ['id' => 'pub-new'], 'status' => 'draft'];
+		$this->publisher = $this->createMock(originalClassName: PublishTransition::class);
+		$this->publisher->method('approveAsSystem')->willReturnArgument(1);
+		$this->publisher->method('publishAsSystem')->willReturnCallback(
+			callback: function (string $id, string $stored, string $publicationDate): object {
+				if ($id === 'pub-old') {
+					throw new RuntimeException(message: 'transition not allowed');
+				}
+
+				$this->publishes[] = [$id, $stored, $publicationDate, true];
+				return new \stdClass();
+			}
+		);
+
+		$result = $this->writer()->publication(batch: ['title' => 'Besluit', 'wooPublication' => ['publication' => 'pub-old']], now: '2026-11-13');
+
+		$this->assertSame(expected: 'pub-new', actual: $result['id']);
+		$this->assertCount(expectedCount: 1, haystack: $this->objects->saves);
+		$this->assertSame(expected: [['pub-new', 'draft', '2026-11-13', true]], actual: $this->publishes);
+	}//end testAnEarlierPublicationThatCannotBePublishedIsReplacedByANewOne()
+
 	/** REQ-PLC-003: an earlier attempt's publication still approved is published now, as the system. */
 	public function testAnEarlierApprovedPublicationIsPublishedNow(): void {
 		$this->objects->found = ['id' => 'pub-old', 'status' => 'approved'];

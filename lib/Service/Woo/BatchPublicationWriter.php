@@ -39,6 +39,7 @@ use OCA\OpenCatalogi\Service\Publication\SystemPublicationStore;
 use OCA\OpenCatalogi\Service\WooCategory;
 use OCP\Files\File;
 use RuntimeException;
+use Throwable;
 
 /**
  * Creates the publication of a Woo batch and attaches its documents.
@@ -185,10 +186,16 @@ class BatchPublicationWriter {
 	public function publishDocuments(array $batch, array $listings, string $now, callable $keepProgress): array {
 		$files = $this->resolveAll(listings: $listings, owner: (string)($batch['createdBy'] ?? ''));
 		$publication = $this->publication(batch: $batch, now: $now);
+		// One file per listing, in order, or resolveAll() threw.
+		$listings = array_values($listings);
+		$documents = [];
+		foreach ($files as $index => $file) {
+			$documents[] = ['file' => $file, 'redaction' => ($listings[$index]['redaction'] ?? null)];
+		}
+
 		$progress = $this->attacher->attachAll(
 			publication: $publication,
-			files: $files,
-			listings: $listings,
+			documents: $documents,
 			progress: self::progressOf(batch: $batch, publicationId: $publication['id']),
 			onFailure: static function (array $progress) use ($batch, $keepProgress): void {
 				$batch['wooPublication'] = array_merge((array)($batch['wooPublication'] ?? []), $progress);
@@ -236,11 +243,16 @@ class BatchPublicationWriter {
 	 * @spec openspec/changes/publications-name-their-responsible-organisation/tasks.md#task-4.3
 	 */
 	public function publication(array $batch, string $now): array {
-		return $this->store->findOrCreate(
-			earlier: (string)($batch['wooPublication']['publication'] ?? ''),
-			payload: fn (): array => $this->payload(batch: $batch, now: $now),
-			now: $now
-		);
+		$earlier = $this->store->find(id: (string)($batch['wooPublication']['publication'] ?? ''));
+		if ($earlier !== null) {
+			try {
+				return $this->store->publish(record: $earlier, now: $now);
+			} catch (Throwable) {
+				// It cannot be published any more: make a new one below.
+			}
+		}
+
+		return $this->store->publish(record: $this->store->create(properties: $this->payload(batch: $batch, now: $now)), now: $now);
 	}//end publication()
 
 	/**

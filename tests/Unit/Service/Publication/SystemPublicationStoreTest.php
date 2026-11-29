@@ -125,12 +125,13 @@ class SystemPublicationStoreTest extends TestCase {
 	}//end store()
 
 	/**
-	 * Without an earlier publication one is saved from the payload and moved through approval to published.
+	 * A new publication is saved and moved through approval to published.
 	 *
 	 * @return void
 	 */
 	public function testANewPublicationIsSavedAndPublished(): void {
-		$result = $this->store()->findOrCreate(earlier: '', payload: static fn (): array => ['title' => 'Besluit'], now: '2026-11-29T10:00:00+00:00');
+		$store = $this->store();
+		$result = $store->publish(record: $store->create(properties: ['title' => 'Besluit']), now: '2026-11-29T10:00:00+00:00');
 
 		$this->assertSame(expected: 'new-1', actual: $result['id']);
 		$this->assertSame(expected: 'Besluit', actual: $result['title']);
@@ -138,7 +139,7 @@ class SystemPublicationStoreTest extends TestCase {
 	}//end testANewPublicationIsSavedAndPublished()
 
 	/**
-	 * An earlier publication is taken as it is, without a payload; one already published is not moved.
+	 * An earlier publication is found with its title; one already published is not moved.
 	 *
 	 * @return void
 	 */
@@ -148,22 +149,21 @@ class SystemPublicationStoreTest extends TestCase {
 			throw new RuntimeException(message: 'no payload for an earlier publication');
 		};
 
-		$result = $store->findOrCreate(earlier: 'pub-1', payload: $payload, now: 'now');
+		$result = $store->publish(record: (array)$store->find(id: 'pub-1'), now: 'now');
 
 		$this->assertSame(expected: ['pub-1', 'Eerder'], actual: [$result['id'], $result['title']]);
 		$this->assertSame(expected: [], actual: $this->moves);
 	}//end testAnEarlierPublicationIsTakenWithoutAPayload()
 
 	/**
-	 * An earlier publication that is gone gives a new one.
+	 * A publication that is gone, or no uuid, is none.
 	 *
 	 * @return void
 	 */
-	public function testAGoneEarlierPublicationGivesANewOne(): void {
-		$result = $this->store()->findOrCreate(earlier: 'gone', payload: static fn (): array => ['title' => 'Nieuw'], now: 'now');
-
-		$this->assertSame(expected: 'new-1', actual: $result['id']);
-	}//end testAGoneEarlierPublicationGivesANewOne()
+	public function testAGonePublicationIsNone(): void {
+		$this->assertNull(actual: $this->store()->find(id: 'gone'));
+		$this->assertNull(actual: $this->store()->find(id: ''));
+	}//end testAGonePublicationIsNone()
 
 	/**
 	 * Without OpenRegister nothing is looked up.
@@ -173,7 +173,7 @@ class SystemPublicationStoreTest extends TestCase {
 	public function testWithoutOpenRegisterItRefuses(): void {
 		$this->expectException(exception: RuntimeException::class);
 		$this->expectExceptionMessage(message: 'OpenRegister is not installed');
-		$this->store(installed: false)->findOrCreate(earlier: '', payload: static fn (): array => [], now: 'now');
+		$this->store(installed: false)->find(id: 'pub-1');
 	}//end testWithoutOpenRegisterItRefuses()
 
 	/**
