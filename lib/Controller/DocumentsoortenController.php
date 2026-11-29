@@ -27,9 +27,7 @@ declare(strict_types=1);
 
 namespace OCA\OpenCatalogi\Controller;
 
-use OCA\OpenCatalogi\Contract\DocumentTypeVocabularyInterface;
-use OCA\OpenCatalogi\Service\ValueList\ValueListChoiceStore;
-use OCA\OpenCatalogi\Service\ValueList\ValueListMerge;
+use OCA\OpenCatalogi\Service\ValueList\CuratedDocumentTypes;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\JSONResponse;
@@ -44,27 +42,20 @@ use OCP\IUserSession;
  */
 class DocumentsoortenController extends Controller {
 	/**
-	 * The list's name in the organisation's value list choices.
-	 */
-	public const SCHEME = 'documentsoorten';
-
-	/**
 	 * Constructor.
 	 *
 	 * @param string $appName The app name.
 	 * @param IRequest $request The request.
 	 * @param IL10N $l10n The localization service.
 	 * @param IUserSession $userSession The current user session.
-	 * @param DocumentTypeVocabularyInterface $vocabulary The DiWoo value lists from the vocabulary register.
-	 * @param ValueListChoiceStore $choices The organisation's order, own labels and hidden entries.
+	 * @param CuratedDocumentTypes $documentTypes The national document types as the organisation curated them.
 	 */
 	public function __construct(
 		$appName,
 		IRequest $request,
 		private readonly IL10N $l10n,
 		private readonly IUserSession $userSession,
-		private readonly DocumentTypeVocabularyInterface $vocabulary,
-		private readonly ValueListChoiceStore $choices,
+		private readonly CuratedDocumentTypes $documentTypes,
 	) {
 		parent::__construct(appName: $appName, request: $request);
 
@@ -78,10 +69,9 @@ class DocumentsoortenController extends Controller {
 	 * stores, as the DiWoo value-list XSD enumerates them (REQ-DWP-002).
 	 *
 	 * The rows come in the administrator's order, under the organisation's own
-	 * label where it set one, without the entries it hid, so the publication
+	 * label where it set one, without the types it hid, so the publication
 	 * form's document type picker (`x-options-from`) offers them as curated
-	 * (REQ-WVL-002). When the choices cannot be read, the national list is
-	 * answered in its own order, so a picker never empties.
+	 * (REQ-WVL-002).
 	 *
 	 * @return JSONResponse The documentsoorten and their count.
 	 *
@@ -95,7 +85,7 @@ class DocumentsoortenController extends Controller {
 	 * @spec openspec/changes/woo-value-list-curation/specs/woo-compliance/spec.md#requirement-the-administrators-order-drives-every-pick-list-req-wvl-002
 	 *
 	 * @no-admin-idor-exempt Returns the national documentsoorten value list from the
-	 *   vocabulary register, the same rows for every caller. The endpoint takes no
+	 *   vocabulary register, curated by the organisation, the same rows for every caller. The endpoint takes no
 	 *   parameter, so there is no object id to scope.
 	 */
 	public function index(): JSONResponse {
@@ -104,41 +94,12 @@ class DocumentsoortenController extends Controller {
 		}
 
 		try {
-			$rows = $this->vocabulary->documentsoortList();
+			$rows = $this->documentTypes->visible();
 		} catch (\RuntimeException) {
 			// The list lives in OpenRegister's vocabulary register; no copy stands in for it.
 			return new JSONResponse(data: ['error' => 'value-list-unavailable'], statusCode: Http::STATUS_SERVICE_UNAVAILABLE);
 		}
 
-		$rows = $this->curated(rows: $rows);
-
 		return new JSONResponse(['results' => $rows, 'total' => count($rows)]);
 	}//end index()
-
-	/**
-	 * The members in the organisation's order and labels, without the hidden ones.
-	 *
-	 * @param array<int, array{code: string, label: string, uri: string}> $rows The members in the list's own order.
-	 *
-	 * @return list<array{code: string, label: string, uri: string}> The visible members, curated.
-	 *
-	 * @spec openspec/changes/woo-value-list-curation/specs/woo-compliance/spec.md#requirement-the-administrators-order-drives-every-pick-list-req-wvl-002
-	 */
-	private function curated(array $rows): array {
-		try {
-			$choices = $this->choices->forScheme(scheme: self::SCHEME);
-		} catch (\Throwable) {
-			// Without the choices the national list still answers, in its own order.
-			return array_values($rows);
-		}
-
-		$curated = [];
-		foreach ((new ValueListMerge())->merge(source: $rows, choices: $choices) as $entry) {
-			if ($entry['hidden'] !== true) {
-				$curated[] = ['code' => $entry['code'], 'label' => $entry['label'], 'uri' => $entry['uri']];
-			}
-		}
-
-		return $curated;
-	}//end curated()
 }//end class

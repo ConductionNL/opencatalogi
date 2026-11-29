@@ -22,6 +22,7 @@ namespace Unit\Controller;
 
 use OCA\OpenCatalogi\Controller\DocumentsoortenController;
 use OCA\OpenCatalogi\Service\TooiVocabularyService;
+use OCA\OpenCatalogi\Service\ValueList\CuratedDocumentTypes;
 use OCA\OpenCatalogi\Service\ValueList\ValueListChoiceStore;
 use OCP\IL10N;
 use OCP\IRequest;
@@ -37,12 +38,9 @@ class DocumentsoortenControllerTest extends TestCase {
 
 	private IUserSession|MockObject $userSession;
 	private DocumentsoortenController $controller;
-	private ValueListChoiceStore|MockObject $choices;
 
 	protected function setUp(): void {
 		$this->userSession = $this->createMock(IUserSession::class);
-		$this->choices = $this->createMock(ValueListChoiceStore::class);
-		$this->choices->method('forScheme')->willReturn([]);
 
 		$l10n = $this->createMock(IL10N::class);
 		$l10n->method('t')->willReturnArgument(0);
@@ -52,11 +50,35 @@ class DocumentsoortenControllerTest extends TestCase {
 			$this->createMock(IRequest::class),
 			$l10n,
 			$this->userSession,
-			\Unit\Support\RecordedTooiRegister::service(),
-			$this->choices
+			$this->documentTypes(choices: [])
 		);
 
 	}//end setUp()
+
+	/**
+	 * The curated document types over the recorded register and the given choices.
+	 *
+	 * @param array<string, array<string, mixed>>|null $choices    The choices, or null when they cannot be read.
+	 * @param bool                                     $unreadable Whether the register cannot be read.
+	 *
+	 * @return CuratedDocumentTypes
+	 */
+	private function documentTypes(?array $choices, bool $unreadable=false): CuratedDocumentTypes {
+		$store = $this->createMock(originalClassName: ValueListChoiceStore::class);
+		if ($choices === null) {
+			$store->method('forScheme')->willThrowException(exception: new \RuntimeException(message: 'OpenRegister is not there'));
+		} else {
+			$store->method('forScheme')->with('documentsoorten')->willReturn(value: $choices);
+		}
+
+		$vocabulary = \Unit\Support\RecordedTooiRegister::service();
+		if ($unreadable === true) {
+			$vocabulary = \Unit\Support\RecordedTooiRegister::unreadableService();
+		}
+
+		return new CuratedDocumentTypes(vocabulary: $vocabulary, choices: $store);
+
+	}//end documentTypes()
 
 	/**
 	 * Authenticate the session as $uid.
@@ -109,8 +131,7 @@ class DocumentsoortenControllerTest extends TestCase {
 			$this->createMock(originalClassName: IRequest::class),
 			$l10n,
 			$this->userSession,
-			\Unit\Support\RecordedTooiRegister::unreadableService(),
-			$this->choices
+			$this->documentTypes(choices: [], unreadable: true)
 		);
 
 		$response = $controller->index();
@@ -159,33 +180,26 @@ class DocumentsoortenControllerTest extends TestCase {
 		$source = $this->controller->index()->getData()['results'];
 		[$first, $second, $third] = $source;
 
-		$choices = $this->createMock(ValueListChoiceStore::class);
-		$choices->expects($this->once())->method('forScheme')->with('documentsoorten')->willReturn(
-			[
-				$third['uri'] => ['order' => 1, 'localLabel' => 'Our own name', 'explanation' => '', 'hidden' => false, 'active' => false],
-				$second['uri'] => ['order' => 2, 'localLabel' => '', 'explanation' => '', 'hidden' => false, 'active' => false],
-				$first['uri'] => ['order' => null, 'localLabel' => '', 'explanation' => '', 'hidden' => true, 'active' => false],
-			]
-		);
-		$controller = new DocumentsoortenController(
-			'opencatalogi',
-			$this->createMock(IRequest::class),
-			$this->createMock(IL10N::class),
-			$this->userSession,
-			\Unit\Support\RecordedTooiRegister::service(),
-			$choices
+		$controller = $this->controllerWith(
+			documentTypes: $this->documentTypes(
+				choices: [
+					$third['uri'] => ['order' => 1, 'localLabel' => 'Our own name', 'explanation' => '', 'hidden' => false, 'active' => false],
+					$second['uri'] => ['order' => 2, 'localLabel' => '', 'explanation' => '', 'hidden' => false, 'active' => false],
+					$first['uri'] => ['order' => null, 'localLabel' => '', 'explanation' => '', 'hidden' => true, 'active' => false],
+				]
+			)
 		);
 
 		$results = $controller->index()->getData()['results'];
 
 		$this->assertSame(
-			['code' => $third['code'], 'label' => 'Our own name', 'uri' => $third['uri']],
-			$results[0]
+			expected: ['code' => $third['code'], 'label' => 'Our own name', 'uri' => $third['uri']],
+			actual: $results[0]
 		);
-		$this->assertSame($second, $results[1]);
-		$this->assertSame($source[3], $results[2]);
-		$this->assertCount(count($source) - 1, $results);
-		$this->assertNotContains($first['uri'], array_column($results, 'uri'));
+		$this->assertSame(expected: $second, actual: $results[1]);
+		$this->assertSame(expected: $source[3], actual: $results[2]);
+		$this->assertCount(expectedCount: (count($source) - 1), haystack: $results);
+		$this->assertNotContains(needle: $first['uri'], haystack: array_column($results, 'uri'));
 
 	}//end testThePickerReadsTheAdministratorsOrder()
 
@@ -200,18 +214,27 @@ class DocumentsoortenControllerTest extends TestCase {
 		$this->authenticate();
 		$expected = $this->controller->index()->getData()['results'];
 
-		$choices = $this->createMock(ValueListChoiceStore::class);
-		$choices->method('forScheme')->willThrowException(new \RuntimeException('OpenRegister is not there'));
-		$controller = new DocumentsoortenController(
-			'opencatalogi',
-			$this->createMock(IRequest::class),
-			$this->createMock(IL10N::class),
-			$this->userSession,
-			\Unit\Support\RecordedTooiRegister::service(),
-			$choices
-		);
+		$controller = $this->controllerWith(documentTypes: $this->documentTypes(choices: null));
 
-		$this->assertSame($expected, $controller->index()->getData()['results']);
+		$this->assertSame(expected: $expected, actual: $controller->index()->getData()['results']);
 
 	}//end testUnreadableChoicesKeepTheNationalOrder()
+
+	/**
+	 * A controller over the given document types, for the signed-in session.
+	 *
+	 * @param CuratedDocumentTypes $documentTypes The document types.
+	 *
+	 * @return DocumentsoortenController
+	 */
+	private function controllerWith(CuratedDocumentTypes $documentTypes): DocumentsoortenController {
+		return new DocumentsoortenController(
+			'opencatalogi',
+			$this->createMock(originalClassName: IRequest::class),
+			$this->createMock(originalClassName: IL10N::class),
+			$this->userSession,
+			$documentTypes
+		);
+
+	}//end controllerWith()
 }//end class
