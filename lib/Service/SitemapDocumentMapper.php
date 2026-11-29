@@ -36,6 +36,7 @@ use OCA\OpenCatalogi\Service\Woo\WooIndexFieldMapper;
  * @SuppressWarnings(PHPMD.TooManyMethods) Each DiWoo axis is its own short private step.
  */
 class SitemapDocumentMapper implements DiwooCompletenessInterface {
+	use ReadsNonEmptyStrings;
 
 	/**
 	 * The optional DiWoo axes: the element key, the violation axis and the reason it is omitted.
@@ -73,7 +74,7 @@ class SitemapDocumentMapper implements DiwooCompletenessInterface {
 	private readonly SitemapOrganisationElements $organisations;
 
 	/**
-	 * The informatiecategorie and documenthandeling elements.
+	 * The type-level category default and the documenthandeling element.
 	 *
 	 * @var SitemapClassificationElements
 	 */
@@ -89,26 +90,20 @@ class SitemapDocumentMapper implements DiwooCompletenessInterface {
 	 * @param InstanceSettings|null $instance Holds the moment the DiWoo fields were introduced; without it every record is legacy.
 	 * @param WooIndexFieldMapper|null $fieldMapper Reads the four Woo-index fields from integriq's
 	 *                                              mapping; without it every field is the built-in read.
+	 *
+	 * @spec openspec/changes/publications-name-their-responsible-organisation/specs/woo-compliance/spec.md#requirement-a-publication-names-its-responsible-organisation-apart-from-its-publisher-req-pro-001
 	 */
 	public function __construct(
 		TooiVocabularyService $tooiVocabulary,
-		WooCategoryRegistry $categories,
+		private readonly WooCategoryRegistry $categories,
 		OpenRegisterLookup $openRegister,
 		private readonly ?FileFacts $fileFacts = null,
 		?InstanceSettings $instance = null,
 		private readonly ?WooIndexFieldMapper $fieldMapper = null,
 	) {
 		$this->fields = new SitemapDocumentFields(tooiVocabulary: $tooiVocabulary, instance: $instance);
-		$this->organisations = new SitemapOrganisationElements(
-			tooiVocabulary: $tooiVocabulary,
-			openRegister: $openRegister,
-			fields: $this->fields
-		);
-		$this->classification = new SitemapClassificationElements(
-			tooiVocabulary: $tooiVocabulary,
-			categories: $categories,
-			openRegister: $openRegister
-		);
+		$this->organisations = new SitemapOrganisationElements(tooiVocabulary: $tooiVocabulary, openRegister: $openRegister);
+		$this->classification = new SitemapClassificationElements(tooiVocabulary: $tooiVocabulary, openRegister: $openRegister);
 	}//end __construct()
 
 	/**
@@ -188,6 +183,8 @@ class SitemapDocumentMapper implements DiwooCompletenessInterface {
 	 * @param array $file The file.
 	 *
 	 * @return array{entry: array, complete: bool, violations: array<int, array<string, string>>} The entry, its completeness and its violations.
+	 *
+	 * @spec openspec/changes/publications-name-their-responsible-organisation/specs/woo-compliance/spec.md#requirement-a-publication-names-its-responsible-organisation-apart-from-its-publisher-req-pro-001
 	 */
 	private function document(array $publication, array $file): array {
 		$violations = [];
@@ -239,6 +236,8 @@ class SitemapDocumentMapper implements DiwooCompletenessInterface {
 	 * @return array<string, string> The missing fields and why, empty when complete.
 	 *
 	 * @spec openspec/changes/archive/2026-11-25-diwoo-metadata-on-the-publication
+	 *
+	 * @spec openspec/changes/publications-name-their-responsible-organisation/specs/woo-compliance/spec.md#requirement-a-publication-names-its-responsible-organisation-apart-from-its-publisher-req-pro-001
 	 */
 	public function mandatoryGaps(array $publication): array {
 		$gaps = [];
@@ -256,7 +255,7 @@ class SitemapDocumentMapper implements DiwooCompletenessInterface {
 			$gaps['title'] = self::OPTIONAL_AXES['diwoo:titelcollectie'][1];
 		}
 
-		if ($this->classification->category(publication: $publication) === null) {
+		if ($this->categoryElement(publication: $publication) === null) {
 			$gaps['wooCategory'] = self::OPTIONAL_AXES['diwoo:classificatiecollectie'][1];
 		}
 
@@ -277,6 +276,8 @@ class SitemapDocumentMapper implements DiwooCompletenessInterface {
 	 * @return array<string, string> Field => mapped value.
 	 *
 	 * @spec openspec/changes/archive/2026-11-25-woo-index-fields-from-the-mapping/specs/woo-compliance/spec.md#requirement-woo-index-fields-come-from-the-editable-mapping-when-integriq-answers-req-wim-001
+	 *
+	 * @spec openspec/changes/publications-name-their-responsible-organisation/specs/woo-compliance/spec.md#requirement-a-publication-names-its-responsible-organisation-apart-from-its-publisher-req-pro-001
 	 */
 	private function mappedFields(array $publication): array {
 		if ($this->fieldMapper === null) {
@@ -298,6 +299,8 @@ class SitemapDocumentMapper implements DiwooCompletenessInterface {
 	 * @return string The moment in DATE_ATOM form, UTC.
 	 *
 	 * @spec openspec/changes/archive/2026-11-25-woo-sitemap-document-signals/specs/woo-compliance/spec.md#requirement-a-documents-lastmod-follows-its-metadata-as-well-as-its-file-req-wsd-001
+	 *
+	 * @spec openspec/changes/publications-name-their-responsible-organisation/specs/woo-compliance/spec.md#requirement-a-publication-names-its-responsible-organisation-apart-from-its-publisher-req-pro-001
 	 */
 	private function lastModified(array $publication, array $file): string {
 		$moments = [];
@@ -324,6 +327,8 @@ class SitemapDocumentMapper implements DiwooCompletenessInterface {
 	 * @param array<string, array|null> $elements The optional axes' elements, null when omitted.
 	 *
 	 * @return array<int, array{0: string, 1: string}> The gaps.
+	 *
+	 * @spec openspec/changes/publications-name-their-responsible-organisation/specs/woo-compliance/spec.md#requirement-a-publication-names-its-responsible-organisation-apart-from-its-publisher-req-pro-001
 	 */
 	private function axisGaps(array $diwoo, array $elements): array {
 		$gaps = [];
@@ -354,6 +359,8 @@ class SitemapDocumentMapper implements DiwooCompletenessInterface {
 	 * @return array<string, mixed>
 	 *
 	 * @spec openspec/specs/woo-compliance/spec.md
+	 *
+	 * @spec openspec/changes/publications-name-their-responsible-organisation/specs/woo-compliance/spec.md#requirement-a-publication-names-its-responsible-organisation-apart-from-its-publisher-req-pro-001
 	 */
 	private function diwooCore(array $publication, ?array $format, array $mapped = []): array {
 		$stored = $this->fields->storedElements(publication: $publication);
@@ -361,7 +368,9 @@ class SitemapDocumentMapper implements DiwooCompletenessInterface {
 		$core = [
 			'diwoo:creatiedatum' => $stored['diwoo:creatiedatum'],
 			'diwoo:publisher' => $publisher,
-			'diwoo:verantwoordelijke' => $this->organisations->responsible(publication: $publication, publisher: $publisher),
+			'diwoo:verantwoordelijke' => $this->fields->responsible(
+				publisher: $this->organisations->responsible(publication: $publication, publisher: $publisher)
+			),
 			'diwoo:format' => $format,
 			'diwoo:language' => $stored['diwoo:language'],
 			'diwoo:geldigheid' => $stored['diwoo:geldigheid'],
@@ -423,6 +432,8 @@ class SitemapDocumentMapper implements DiwooCompletenessInterface {
 	 * @return array<string, array|null>
 	 *
 	 * @spec openspec/specs/woo-compliance/spec.md
+	 *
+	 * @spec openspec/changes/publications-name-their-responsible-organisation/specs/woo-compliance/spec.md#requirement-a-publication-names-its-responsible-organisation-apart-from-its-publisher-req-pro-001
 	 */
 	private function optionalAxes(array $publication, array $file, array $mapped = []): array {
 		$handlingTime = $this->fields->utcDateTime(value: ($file['published'] ?? $publication['publicationDate'] ?? 'now'));
@@ -435,7 +446,7 @@ class SitemapDocumentMapper implements DiwooCompletenessInterface {
 			$read['soortHandeling'] = $mapped['soortHandeling'];
 		}
 
-		$classification = $this->classification->category(publication: $publication, mappedCategory: ($mapped['informatiecategorie'] ?? null));
+		$classification = $this->categoryElement(publication: $publication, mappedCategory: ($mapped['informatiecategorie'] ?? null));
 		if ($classification !== null) {
 			$classification['diwoo:documentsoorten'] = $this->fields->documentTypeElement(publication: $publication, file: $file);
 		}
@@ -446,6 +457,41 @@ class SitemapDocumentMapper implements DiwooCompletenessInterface {
 			'diwoo:documenthandelingen' => $this->classification->handling(publication: $read, handlingTime: $handlingTime),
 		];
 	}//end optionalAxes()
+
+	/**
+	 * The informatiecategorie element, bound to an official TOOI category URI,
+	 * or null when the publication's category resolves to none.
+	 *
+	 * @param array       $publication    The publication as returned from ObjectService
+	 * @param string|null $mappedCategory The category integriq's mapping gave; it replaces the built-in read.
+	 *
+	 * @return array|null The classificatiecollectie element, or null.
+	 *
+	 * @spec openspec/specs/woo-compliance/spec.md
+	 * @spec openspec/changes/archive/2026-11-20-woo-category-mapping-intake/specs/woo-compliance/spec.md
+	 */
+	private function categoryElement(array $publication, ?string $mappedCategory = null): ?array {
+		$categoryRaw = ($mappedCategory ?? $publication['wooCategory'] ?? $publication['category'] ?? $publication['tooiCategorieUri']
+			?? $publication['tooiCategorieNaam'] ?? null);
+		$declared = $this->stringOrNull(value: $categoryRaw);
+		// The publication's own category, resolved or not (WOO-CAT-003), or else the default of its type.
+		$category = ($declared !== null)
+			? $this->categories->resolveForDocument($declared)
+			: $this->classification->typeDefault(publication: $publication);
+
+		if ($category === null) {
+			return null;
+		}
+
+		return [
+			'diwoo:informatiecategorieen' => [
+				'diwoo:informatiecategorie' => [
+					'#text' => $category['label'],
+					'@resource' => $category['uri'],
+				],
+			],
+		];
+	}//end categoryElement()
 
 	/**
 	 * The titelcollectie element with the publication's title as officieleTitel, or null without a title.
@@ -472,23 +518,6 @@ class SitemapDocumentMapper implements DiwooCompletenessInterface {
 
 		return ['diwoo:officieleTitel' => trim($title)];
 	}//end titleElement()
-
-	/**
-	 * Return the value as a string, or null when it is not a non-empty string.
-	 *
-	 * @param mixed $value The candidate value.
-	 *
-	 * @return string|null The string, or null.
-	 *
-	 * @spec exclude Type-narrowing plumbing.
-	 */
-	private function stringOrNull(mixed $value): ?string {
-		if (is_string($value) === true && trim($value) !== '') {
-			return $value;
-		}
-
-		return null;
-	}//end stringOrNull()
 
 	/**
 	 * The first non-empty string among the values, or null.

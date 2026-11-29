@@ -1,7 +1,7 @@
 <?php
 
 /**
- * The informatiecategorie and documenthandeling elements of a DiWoo document.
+ * The type-level category default and the documenthandeling element of a DiWoo document.
  *
  * @category Service
  * @package  OCA\OpenCatalogi\Service
@@ -24,19 +24,21 @@ declare(strict_types=1);
 
 namespace OCA\OpenCatalogi\Service;
 
-use OCA\OpenCatalogi\Service\Woo\WooCategoryRegistry;
+use OCA\OpenCatalogi\Contract\OpenRegisterServicesInterface;
 
 /**
- * Resolves a publication's category and handling type to members of the DiWoo
- * value lists and builds their elements for {@see SitemapDocumentMapper}.
+ * Reads the type-level default category of a publication's schema, once per
+ * schema per request, and builds the documenthandeling element, for
+ * {@see SitemapDocumentMapper}.
  *
- * A category is the publication's own, or else the type-level default of its
- * schema, read once per schema per request. A value that resolves to no member
- * gives no element: the axis is omitted, never emitted as free text.
+ * A value that resolves to no member of the DiWoo value lists gives nothing:
+ * the axis is omitted, never emitted as free text.
  *
  * @spec openspec/changes/woo-value-lists-on-the-concept-register/specs/woo-compliance/spec.md#requirement-the-tooi-lists-are-read-from-openregisters-vocabulary-register-req-wvc-001
  */
 class SitemapClassificationElements {
+	use ReadsNonEmptyStrings;
+	use ReadsObjectProperties;
 
 	/**
 	 * The register the type-level category defaults live in.
@@ -69,48 +71,16 @@ class SitemapClassificationElements {
 	/**
 	 * Constructor.
 	 *
-	 * @param TooiVocabularyService $tooiVocabulary Resolves categories and handling types to TOOI.
-	 * @param WooCategoryRegistry   $categories     Resolves a publication's declared category.
-	 * @param OpenRegisterLookup    $openRegister   Reaches OpenRegister for the type-level defaults.
+	 * @param DiwooValueListsInterface      $tooiVocabulary Resolves categories and handling types to TOOI.
+	 * @param OpenRegisterServicesInterface $openRegister   Reaches OpenRegister for the type-level defaults.
+	 *
+	 * @spec openspec/changes/publications-name-their-responsible-organisation/specs/woo-compliance/spec.md#requirement-a-publication-names-its-responsible-organisation-apart-from-its-publisher-req-pro-001
 	 */
 	public function __construct(
-		private readonly TooiVocabularyService $tooiVocabulary,
-		private readonly WooCategoryRegistry $categories,
-		private readonly OpenRegisterLookup $openRegister,
+		private readonly DiwooValueListsInterface $tooiVocabulary,
+		private readonly OpenRegisterServicesInterface $openRegister,
 	) {
 	}//end __construct()
-
-	/**
-	 * The informatiecategorie element, bound to an official TOOI category URI,
-	 * or null when the publication's category resolves to none.
-	 *
-	 * @param array       $publication    The publication as returned from ObjectService
-	 * @param string|null $mappedCategory The category integriq's mapping gave; it replaces the built-in read.
-	 *
-	 * @return array|null The classificatiecollectie element, or null.
-	 *
-	 * @spec openspec/specs/woo-compliance/spec.md
-	 * @spec openspec/changes/archive/2026-11-20-woo-category-mapping-intake/specs/woo-compliance/spec.md
-	 */
-	public function category(array $publication, ?string $mappedCategory = null): ?array {
-		$categoryRaw = ($mappedCategory ?? $publication['wooCategory'] ?? $publication['category'] ?? $publication['tooiCategorieUri']
-			?? $publication['tooiCategorieNaam'] ?? null);
-		$declared = $this->stringOrNull(value: $categoryRaw);
-		$category = $this->declaredOrDefaultCategory(publication: $publication, declared: $declared);
-
-		if ($category === null) {
-			return null;
-		}
-
-		return [
-			'diwoo:informatiecategorieen' => [
-				'diwoo:informatiecategorie' => [
-					'#text' => $category['label'],
-					'@resource' => $category['uri'],
-				],
-			],
-		];
-	}//end category()
 
 	/**
 	 * The documenthandeling element, resolved through the DiWoo value list
@@ -123,6 +93,8 @@ class SitemapClassificationElements {
 	 *
 	 * @spec openspec/specs/woo-compliance/spec.md
 	 * @spec openspec/changes/woo-value-lists-on-the-concept-register/specs/woo-compliance/spec.md#requirement-the-tooi-lists-are-read-from-openregisters-vocabulary-register-req-wvc-001
+	 *
+	 * @spec openspec/changes/publications-name-their-responsible-organisation/specs/woo-compliance/spec.md#requirement-a-publication-names-its-responsible-organisation-apart-from-its-publisher-req-pro-001
 	 */
 	public function handling(array $publication, string $handlingTime): ?array {
 		$handling = $this->vocabularyMember(axis: 'handling', value: $this->stringOrNull(value: $publication['soortHandeling'] ?? null));
@@ -142,24 +114,6 @@ class SitemapClassificationElements {
 	}//end handling()
 
 	/**
-	 * The publication's own category, resolved or not (WOO-CAT-003), or else the default of its type.
-	 *
-	 * @param array       $publication The publication as returned from ObjectService.
-	 * @param string|null $declared    The category the publication or the mapping names.
-	 *
-	 * @return array|null The category, or null when none resolves.
-	 *
-	 * @spec openspec/changes/archive/2026-11-20-woo-category-mapping-intake/specs/woo-compliance/spec.md
-	 */
-	private function declaredOrDefaultCategory(array $publication, ?string $declared): ?array {
-		if ($declared !== null && trim($declared) !== '') {
-			return $this->categories->resolveForDocument($declared);
-		}
-
-		return $this->typeDefaultCategory(publication: $publication);
-	}//end declaredOrDefaultCategory()
-
-	/**
 	 * The type-level default category of a publication that declares none.
 	 *
 	 * Reads the active `wooCategoryMapping` row keyed by
@@ -174,8 +128,9 @@ class SitemapClassificationElements {
 	 * @return array{uri: string, label: string}|null The default, or null.
 	 *
 	 * @spec openspec/changes/archive/2026-11-20-woo-category-mapping-intake/specs/woo-compliance/spec.md
+	 * @spec openspec/changes/publications-name-their-responsible-organisation/specs/woo-compliance/spec.md#requirement-a-publication-names-its-responsible-organisation-apart-from-its-publisher-req-pro-001
 	 */
-	private function typeDefaultCategory(array $publication): ?array {
+	public function typeDefault(array $publication): ?array {
 		$schema = ($publication['@self']['schema'] ?? null);
 		if ((is_string($schema) === false && is_int($schema) === false) || (string)$schema === '') {
 			return null;
@@ -188,7 +143,7 @@ class SitemapClassificationElements {
 		}
 
 		return $this->typeDefaultCache[$schemaId];
-	}//end typeDefaultCategory()
+	}//end typeDefault()
 
 	/**
 	 * Look up the default of one publication schema, resolved against the value list.
@@ -220,7 +175,7 @@ class SitemapClassificationElements {
 		}
 
 		foreach (($result['results'] ?? []) as $row) {
-			$category = $this->activeMappingCategory(row: self::rowArray(row: $row), slug: (string)$slug);
+			$category = $this->activeMappingCategory(row: $this->asArray(object: $row), slug: (string)$slug);
 			if ($category !== null) {
 				return $category;
 			}
@@ -276,41 +231,4 @@ class SitemapClassificationElements {
 		}
 	}//end vocabularyMember()
 
-	/**
-	 * An OpenRegister result row as an array.
-	 *
-	 * @param mixed $row The row, an object or an array.
-	 *
-	 * @return array<string, mixed> The row's properties; empty when it is neither.
-	 *
-	 * @spec exclude Type-narrowing plumbing.
-	 */
-	private static function rowArray(mixed $row): array {
-		if (is_object($row) === true && method_exists($row, 'jsonSerialize') === true) {
-			$row = $row->jsonSerialize();
-		}
-
-		if (is_array($row) === false) {
-			return [];
-		}
-
-		return $row;
-	}//end rowArray()
-
-	/**
-	 * Return the value as a string, or null when it is not a non-empty string.
-	 *
-	 * @param mixed $value The candidate value.
-	 *
-	 * @return string|null The string, or null.
-	 *
-	 * @spec exclude Type-narrowing plumbing.
-	 */
-	private function stringOrNull(mixed $value): ?string {
-		if (is_string($value) === true && trim($value) !== '') {
-			return $value;
-		}
-
-		return null;
-	}//end stringOrNull()
 }//end class

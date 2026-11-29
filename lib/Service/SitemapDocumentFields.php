@@ -39,6 +39,7 @@ use Exception;
  * @spec openspec/changes/archive/2026-11-25-diwoo-metadata-on-the-publication/specs/woo-compliance/spec.md#requirement-the-sitemap-emits-the-stored-diwoo-values-req-dwp-004
  */
 class SitemapDocumentFields {
+	use ReadsNonEmptyStrings;
 
 	/**
 	 * The two-letter codes the publication schema stores, as the DiWoo language list's three-letter codes.
@@ -191,6 +192,8 @@ class SitemapDocumentFields {
 	 * @param array $publication The publication.
 	 *
 	 * @return array|null The element.
+	 *
+	 * @spec openspec/changes/publications-name-their-responsible-organisation/specs/woo-compliance/spec.md#requirement-a-publication-names-its-responsible-organisation-apart-from-its-publisher-req-pro-001
 	 */
 	private function validityElement(array $publication): ?array {
 		$validity = [];
@@ -297,6 +300,8 @@ class SitemapDocumentFields {
 	 * @return string The moment in DATE_ATOM form, such as 2024-02-02T08:00:00+00:00.
 	 *
 	 * @spec openspec/changes/diwoo-sitemap-structure/specs/woo-compliance/spec.md
+	 *
+	 * @spec openspec/changes/publications-name-their-responsible-organisation/specs/woo-compliance/spec.md#requirement-a-publication-names-its-responsible-organisation-apart-from-its-publisher-req-pro-001
 	 */
 	public function utcDateTime(mixed $value): string {
 		$utc = new DateTimeZone('UTC');
@@ -312,19 +317,4 @@ class SitemapDocumentFields {
 
 		return $moment->setTimezone($utc)->format(DATE_ATOM);
 	}//end utcDateTime()
-
-	/**
-	 * Return the value as a string, or null when it is not a non-empty string.
-	 *
-	 * @param mixed $value The value.
-	 *
-	 * @return string|null The string.
-	 */
-	private function stringOrNull(mixed $value): ?string {
-		if (is_string($value) === true && trim($value) !== '') {
-			return $value;
-		}
-
-		return null;
-	}//end stringOrNull()
 }//end class

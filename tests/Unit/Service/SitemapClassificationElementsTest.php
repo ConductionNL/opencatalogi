@@ -1,7 +1,7 @@
 <?php
 
 /**
- * Unit tests for the informatiecategorie and documenthandeling elements of a DiWoo document.
+ * Unit tests for the type-level category default and the documenthandeling element of a DiWoo document.
  *
  * SPDX-License-Identifier: EUPL-1.2
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
@@ -14,15 +14,11 @@ declare(strict_types=1);
 namespace Unit\Service;
 
 use OCA\OpenCatalogi\Service\OpenRegisterLookup;
-use OCA\OpenCatalogi\Service\SettingsService;
 use OCA\OpenCatalogi\Service\SitemapClassificationElements;
 use OCA\OpenCatalogi\Service\TooiVocabularyService;
-use OCA\OpenCatalogi\Service\Woo\LocalCategoryAdmission;
-use OCA\OpenCatalogi\Service\Woo\WooCategoryRegistry;
 use OCP\App\IAppManager;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
-use Psr\Log\LoggerInterface;
 
 /**
  * Tests for {@see SitemapClassificationElements}.
@@ -30,9 +26,6 @@ use Psr\Log\LoggerInterface;
  * @covers \OCA\OpenCatalogi\Service\SitemapClassificationElements
  * @uses \OCA\OpenCatalogi\Service\OpenRegisterLookup
  * @uses \OCA\OpenCatalogi\Service\TooiVocabularyService
- * @uses \OCA\OpenCatalogi\Service\Woo\WooCategoryRegistry
- * @uses \OCA\OpenCatalogi\Service\Woo\LocalCategoryAdmission
- * @uses \OCA\OpenCatalogi\Service\WooCategory
  */
 class SitemapClassificationElementsTest extends TestCase {
 
@@ -68,7 +61,9 @@ class SitemapClassificationElementsTest extends TestCase {
 			}
 
 			/**
-			 * @param array<string, mixed> $query The query.
+			 * @param array<string, mixed> $query         The query.
+			 * @param bool                 $_rbac         Whether RBAC applies.
+			 * @param bool                 $_multitenancy Whether multitenancy applies.
 			 * @return array<string, mixed>
 			 */
 			public function searchObjectsPaginated(array $query, bool $_rbac = true, bool $_multitenancy = true): array {
@@ -90,36 +85,22 @@ class SitemapClassificationElementsTest extends TestCase {
 				};
 			}
 		};
-		$container = $this->createMock(ContainerInterface::class);
+		$container = $this->createMock(originalClassName: ContainerInterface::class);
 		$container->method('get')->willReturnCallback(
-			static fn (string $id): object => ($id === 'OCA\OpenRegister\Db\SchemaMapper' ? $schemas : $objects)
-		);
-		$apps = $this->createMock(IAppManager::class);
-		$apps->method('getInstalledApps')->willReturn(['openregister']);
-		$recorded = \Unit\Support\RecordedTooiRegister::service();
-		$categories = new WooCategoryRegistry(
-			tooiVocabulary: $recorded,
-			settingsService: $this->createMock(SettingsService::class),
-			logger: $this->createMock(LoggerInterface::class),
-			admission: new LocalCategoryAdmission(tooiVocabulary: $recorded)
-		);
+			callback: static function (string $id) use ($schemas, $objects): object {
+				if ($id === 'OCA\OpenRegister\Db\SchemaMapper') {
+					return $schemas;
+				}
 
+				return $objects;
+			}
+		);
+		$apps = $this->createMock(originalClassName: IAppManager::class);
+		$apps->method('getInstalledApps')->willReturn(value: ['openregister']);
 		return new SitemapClassificationElements(
-			tooiVocabulary: ($tooi ?? $recorded),
-			categories: $categories,
-			openRegister: new OpenRegisterLookup($container, $apps)
+			tooiVocabulary: ($tooi ?? \Unit\Support\RecordedTooiRegister::service()),
+			openRegister: new OpenRegisterLookup(container: $container, appManager: $apps)
 		);
-	}
-
-	/**
-	 * The member a category element names.
-	 *
-	 * @param array|null $element The classificatiecollectie element.
-	 *
-	 * @return string|null The member's uri.
-	 */
-	private static function categoryUri(?array $element): ?string {
-		return ($element['diwoo:informatiecategorieen']['diwoo:informatiecategorie']['@resource'] ?? null);
 	}
 
 	/**
@@ -130,38 +111,32 @@ class SitemapClassificationElementsTest extends TestCase {
 	 * @return array<string, mixed>
 	 */
 	private static function row(array $fields = []): array {
-		return array_merge(['app' => 'opencatalogi', 'objectType' => 'publication', 'informatiecategorie' => self::KERN . 'c_db4862c3', 'active' => true], $fields);
+		$row = [
+			'app' => 'opencatalogi',
+			'objectType' => 'publication',
+			'informatiecategorie' => self::KERN . 'c_db4862c3',
+			'active' => true,
+		];
+
+		return array_merge($row, $fields);
 	}
 
 	/**
-	 * The publication's own category resolves to a value-list member; one that names none gives no element.
-	 *
-	 * @return void
-	 */
-	public function testTheDeclaredCategoryResolvesOrIsOmitted(): void {
-		$elements = $this->elements();
-
-		$this->assertStringStartsWith(self::KERN, (string)self::categoryUri($elements->category(publication: ['category' => 'infocat014'])));
-		$this->assertNull($elements->category(publication: ['category' => 'no such category']));
-		$this->assertSame([], $this->queries, 'a declared category needs no type default');
-	}
-
-	/**
-	 * Without a category of its own, the active mapping row of the schema gives it, read once per schema.
+	 * The active mapping row of the publication's schema gives its default, read once per schema.
 	 *
 	 * @return void
 	 *
 	 * @spec openspec/changes/archive/2026-11-20-woo-category-mapping-intake/specs/woo-compliance/spec.md
 	 */
 	public function testTheTypeDefaultIsReadOncePerSchema(): void {
-		$elements = $this->elements([self::row(['active' => false]), new \ArrayObject(), self::row()]);
+		$elements = $this->elements(rows: [self::row(fields: ['active' => false]), new \ArrayObject(), self::row()]);
 		$publication = ['@self' => ['schema' => 7]];
 
-		$this->assertSame(self::KERN . 'c_db4862c3', self::categoryUri($elements->category(publication: $publication)));
-		$this->assertSame(self::KERN . 'c_db4862c3', self::categoryUri($elements->category(publication: $publication)));
-		$this->assertCount(1, $this->queries);
-		$this->assertSame('publication', $this->queries[0]['objectType']);
-		$this->assertNull($elements->category(publication: ['@self' => ['schema' => '']]), 'no schema, no default');
+		$this->assertSame(expected: self::KERN . 'c_db4862c3', actual: $elements->typeDefault(publication: $publication)['uri'] ?? null);
+		$this->assertSame(expected: self::KERN . 'c_db4862c3', actual: $elements->typeDefault(publication: $publication)['uri'] ?? null);
+		$this->assertCount(expectedCount: 1, haystack: $this->queries);
+		$this->assertSame(expected: 'publication', actual: $this->queries[0]['objectType']);
+		$this->assertNull(actual: $elements->typeDefault(publication: ['@self' => ['schema' => '']]), message: 'no schema, no default');
 	}
 
 	/**
@@ -172,9 +147,9 @@ class SitemapClassificationElementsTest extends TestCase {
 	public function testARowThatDoesNotMatchGivesNoDefault(): void {
 		$publication = ['@self' => ['schema' => '7']];
 
-		$this->assertNull($this->elements([self::row(['app' => 'other'])])->category(publication: $publication));
-		$this->assertNull($this->elements([self::row(['objectType' => 'other'])])->category(publication: $publication));
-		$this->assertNull($this->elements([self::row(['informatiecategorie' => 'nothing'])])->category(publication: $publication));
+		$this->assertNull(actual: $this->elements(rows: [self::row(fields: ['app' => 'other'])])->typeDefault(publication: $publication));
+		$this->assertNull(actual: $this->elements(rows: [self::row(fields: ['objectType' => 'other'])])->typeDefault(publication: $publication));
+		$this->assertNull(actual: $this->elements(rows: [self::row(fields: ['informatiecategorie' => 'nothing'])])->typeDefault(publication: $publication));
 	}
 
 	/**
@@ -185,9 +160,9 @@ class SitemapClassificationElementsTest extends TestCase {
 	public function testTheHandlingElementCarriesItsMoment(): void {
 		$element = $this->elements()->handling(publication: ['soortHandeling' => 'vaststelling'], handlingTime: '2026-01-01T00:00:00+00:00');
 
-		$this->assertSame('2026-01-01T00:00:00+00:00', $element['diwoo:documenthandeling']['diwoo:atTime']);
-		$this->assertArrayHasKey('@resource', $element['diwoo:documenthandeling']['diwoo:soortHandeling']);
-		$this->assertNull($this->elements()->handling(publication: ['soortHandeling' => 'no such handling'], handlingTime: ''));
+		$this->assertSame(expected: '2026-01-01T00:00:00+00:00', actual: $element['diwoo:documenthandeling']['diwoo:atTime']);
+		$this->assertArrayHasKey(key: '@resource', array: $element['diwoo:documenthandeling']['diwoo:soortHandeling']);
+		$this->assertNull(actual: $this->elements()->handling(publication: ['soortHandeling' => 'no such handling'], handlingTime: ''));
 	}
 
 	/**
@@ -196,12 +171,12 @@ class SitemapClassificationElementsTest extends TestCase {
 	 * @return void
 	 */
 	public function testAnUnreadableVocabularyResolvesNothing(): void {
-		$tooi = $this->createMock(TooiVocabularyService::class);
-		$tooi->method('resolveSoortHandeling')->willThrowException(new \RuntimeException('register unreadable'));
-		$tooi->method('resolveInformatiecategorie')->willThrowException(new \RuntimeException('register unreadable'));
-		$elements = $this->elements([self::row()], $tooi);
+		$tooi = $this->createMock(originalClassName: TooiVocabularyService::class);
+		$tooi->method('resolveSoortHandeling')->willThrowException(exception: new \RuntimeException('register unreadable'));
+		$tooi->method('resolveInformatiecategorie')->willThrowException(exception: new \RuntimeException('register unreadable'));
+		$elements = $this->elements(rows: [self::row()], tooi: $tooi);
 
-		$this->assertNull($elements->handling(publication: ['soortHandeling' => 'vaststelling'], handlingTime: ''));
-		$this->assertNull($elements->category(publication: ['@self' => ['schema' => 7]]));
+		$this->assertNull(actual: $elements->handling(publication: ['soortHandeling' => 'vaststelling'], handlingTime: ''));
+		$this->assertNull(actual: $elements->typeDefault(publication: ['@self' => ['schema' => 7]]));
 	}
 }

@@ -15,7 +15,6 @@ namespace Unit\Service;
 
 use OCA\OpenCatalogi\Contract\OrganisationActivationInterface;
 use OCA\OpenCatalogi\Service\OpenRegisterLookup;
-use OCA\OpenCatalogi\Service\SitemapDocumentFields;
 use OCA\OpenCatalogi\Service\SitemapOrganisationElements;
 use OCP\App\IAppManager;
 use PHPUnit\Framework\TestCase;
@@ -25,7 +24,6 @@ use Psr\Container\ContainerInterface;
  * Tests for {@see SitemapOrganisationElements}.
  *
  * @covers \OCA\OpenCatalogi\Service\SitemapOrganisationElements
- * @uses \OCA\OpenCatalogi\Service\SitemapDocumentFields
  * @uses \OCA\OpenCatalogi\Service\OpenRegisterLookup
  * @uses \OCA\OpenCatalogi\Service\TooiVocabularyService
  */
@@ -100,23 +98,25 @@ class SitemapOrganisationElementsTest extends TestCase {
 				};
 			}
 		};
-		$container = $this->createMock(ContainerInterface::class);
-		$container->method('get')->willReturn($mapper);
-		$apps = $this->createMock(IAppManager::class);
-		$apps->method('getInstalledApps')->willReturn($installed === true ? ['openregister'] : []);
+		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container->method('get')->willReturn(value: $mapper);
+		$apps = $this->createMock(originalClassName: IAppManager::class);
+		$installedApps = [];
+		if ($installed === true) {
+			$installedApps = ['openregister'];
+		}
+
+		$apps->method('getInstalledApps')->willReturn(value: $installedApps);
 
 		$activation = null;
 		if ($activated !== null) {
-			$activation = $this->createMock(OrganisationActivationInterface::class);
-			$activation->method('activeEntries')->willReturn($activated);
+			$activation = $this->createMock(originalClassName: OrganisationActivationInterface::class);
+			$activation->method('activeEntries')->willReturn(value: $activated);
 		}
 
-		$tooi = \Unit\Support\RecordedTooiRegister::service(activation: $activation);
-
 		return new SitemapOrganisationElements(
-			tooiVocabulary: $tooi,
-			openRegister: new OpenRegisterLookup($container, $apps),
-			fields: new SitemapDocumentFields(tooiVocabulary: $tooi)
+			tooiVocabulary: \Unit\Support\RecordedTooiRegister::service(activation: $activation),
+			openRegister: new OpenRegisterLookup(container: $container, appManager: $apps)
 		);
 	}
 
@@ -126,15 +126,15 @@ class SitemapOrganisationElementsTest extends TestCase {
 	 * @return void
 	 */
 	public function testThePublisherIsTheOwningOrganisationReadOncePerRequest(): void {
-		$elements = $this->elements(['org-1' => ['Gemeente Utrecht', self::UTRECHT]]);
+		$elements = $this->elements(organisations: ['org-1' => ['Gemeente Utrecht', self::UTRECHT]]);
 		$publication = ['@self' => ['organisation' => 'org-1']];
 
 		$first = $elements->publisher(publication: $publication);
 		$second = $elements->publisher(publication: $publication);
 
-		$this->assertSame(['#text' => 'Gemeente Utrecht', '@resource' => self::UTRECHT], $first);
-		$this->assertSame($first, $second);
-		$this->assertSame(['org-1'], $this->lookups, 'one lookup for two documents');
+		$this->assertSame(expected: ['#text' => 'Gemeente Utrecht', '@resource' => self::UTRECHT], actual: $first);
+		$this->assertSame(expected: $first, actual: $second);
+		$this->assertSame(expected: ['org-1'], actual: $this->lookups, message: 'one lookup for two documents');
 	}
 
 	/**
@@ -143,13 +143,13 @@ class SitemapOrganisationElementsTest extends TestCase {
 	 * @return void
 	 */
 	public function testAMappedOrDirectIdentifierReplacesTheOrganisations(): void {
-		$elements = $this->elements(['org-1' => ['Gemeente Utrecht', self::UTRECHT]]);
+		$elements = $this->elements(organisations: ['org-1' => ['Gemeente Utrecht', self::UTRECHT]]);
 		$publication = ['tooiIdentifier' => self::DORDRECHT, '@self' => ['organisation' => 'org-1']];
 
-		$this->assertSame(self::DORDRECHT, $elements->publisher(publication: $publication)['@resource']);
+		$this->assertSame(expected: self::DORDRECHT, actual: $elements->publisher(publication: $publication)['@resource']);
 		$this->assertSame(
-			self::UTRECHT,
-			$elements->publisher(publication: $publication, mappedPublisher: self::UTRECHT)['@resource']
+			expected: self::UTRECHT,
+			actual: $elements->publisher(publication: $publication, mappedPublisher: self::UTRECHT)['@resource']
 		);
 	}
 
@@ -159,12 +159,12 @@ class SitemapOrganisationElementsTest extends TestCase {
 	 * @return void
 	 */
 	public function testAnEnvelopeHoldingATooiUriIsNotLookedUp(): void {
-		$elements = $this->elements([]);
+		$elements = $this->elements(organisations: []);
 		$publication = ['@self' => ['organisation' => self::UTRECHT]];
 
-		$this->assertSame([], $elements->row(publication: $publication));
-		$this->assertSame(['#text' => '', '@resource' => self::UTRECHT], $elements->publisher(publication: $publication));
-		$this->assertSame([], $this->lookups);
+		$this->assertSame(expected: [], actual: $elements->row(publication: $publication));
+		$this->assertSame(expected: ['#text' => '', '@resource' => self::UTRECHT], actual: $elements->publisher(publication: $publication));
+		$this->assertSame(expected: [], actual: $this->lookups);
 	}
 
 	/**
@@ -175,8 +175,8 @@ class SitemapOrganisationElementsTest extends TestCase {
 	public function testAnUnreadableOrganisationGivesAnEmptyPublisher(): void {
 		$publication = ['@self' => ['organisation' => 'org-1']];
 
-		$this->assertSame(['#text' => ''], $this->elements([], installed: false)->publisher(publication: $publication));
-		$this->assertSame(['#text' => ''], $this->elements([])->publisher(publication: $publication));
+		$this->assertSame(expected: ['#text' => ''], actual: $this->elements(organisations: [], installed: false)->publisher(publication: $publication));
+		$this->assertSame(expected: ['#text' => ''], actual: $this->elements(organisations: [])->publisher(publication: $publication));
 	}
 
 	/**
@@ -185,42 +185,55 @@ class SitemapOrganisationElementsTest extends TestCase {
 	 * @return void
 	 */
 	public function testTheResponsibleOrganisationIsTheNamedOneOrThePublisher(): void {
-		$elements = $this->elements([
+		$elements = $this->elements(organisations: [
 			'org-1' => ['Gemeente Utrecht', self::UTRECHT],
 			'org-2' => ['Gemeente Dordrecht', self::DORDRECHT],
 		]);
 		$publisher = ['#text' => 'Gemeente Utrecht', '@resource' => self::UTRECHT];
 
-		$this->assertSame($publisher, $elements->responsible(publication: [], publisher: $publisher));
+		$this->assertSame(expected: $publisher, actual: $elements->responsible(publication: [], publisher: $publisher));
 		$this->assertSame(
-			['#text' => 'Gemeente Dordrecht', '@resource' => self::DORDRECHT],
-			$elements->responsible(publication: ['responsibleOrganization' => 'org-2'], publisher: $publisher)
+			expected: ['#text' => 'Gemeente Dordrecht', '@resource' => self::DORDRECHT],
+			actual: $elements->responsible(publication: ['responsibleOrganization' => 'org-2'], publisher: $publisher)
 		);
-		$this->assertSame([], $elements->responsibleGaps(publication: [], diwoo: []));
+		$this->assertSame(expected: [], actual: $elements->responsibleGaps(publication: [], diwoo: []));
 	}
 
 	/**
-	 * A named responsible organisation that is not emitted reports why: no TOOI identifier, or no name.
+	 * A named responsible organisation without a TOOI identifier or a name is read as it is, and its gap says why.
 	 *
 	 * @return void
 	 */
 	public function testAMissingResponsibleOrganisationReportsWhy(): void {
-		$elements = $this->elements([
+		$elements = $this->elements(organisations: [
 			'no-tooi' => ['Gemeente Zonder', null],
 			'no-name' => ['', self::DORDRECHT],
 		]);
 		$publisher = ['#text' => 'Gemeente Utrecht', '@resource' => self::UTRECHT];
 
-		foreach (['no-tooi' => 'responsible organisation has no TOOI identifier', 'no-name' => 'responsible organisation has no name'] as $uuid => $reason) {
-			$publication = ['responsibleOrganization' => $uuid];
-			$this->assertNull($elements->responsible(publication: $publication, publisher: $publisher));
-			$this->assertSame([['verantwoordelijke', $reason]], $elements->responsibleGaps(publication: $publication, diwoo: []));
+		$this->assertSame(
+			expected: ['#text' => 'Gemeente Zonder'],
+			actual: $elements->responsible(publication: ['responsibleOrganization' => 'no-tooi'], publisher: $publisher)
+		);
+		$this->assertSame(
+			expected: ['#text' => '', '@resource' => self::DORDRECHT],
+			actual: $elements->responsible(publication: ['responsibleOrganization' => 'no-name'], publisher: $publisher)
+		);
+		$reasons = [
+			'no-tooi' => 'responsible organisation has no TOOI identifier',
+			'no-name' => 'responsible organisation has no name',
+		];
+		foreach ($reasons as $uuid => $reason) {
+			$this->assertSame(
+				expected: [['verantwoordelijke', $reason]],
+				actual: $elements->responsibleGaps(publication: ['responsibleOrganization' => $uuid], diwoo: [])
+			);
 		}
 
 		$this->assertSame(
-			[],
-			$elements->responsibleGaps(publication: ['responsibleOrganization' => 'no-tooi'], diwoo: ['diwoo:verantwoordelijke' => $publisher]),
-			'an emitted element has no gap'
+			expected: [],
+			actual: $elements->responsibleGaps(publication: ['responsibleOrganization' => 'no-tooi'], diwoo: ['diwoo:verantwoordelijke' => $publisher]),
+			message: 'an emitted element has no gap'
 		);
 	}
 
@@ -233,19 +246,25 @@ class SitemapOrganisationElementsTest extends TestCase {
 	 */
 	public function testANotActivatedOrganisationIsReportedUntilReset(): void {
 		$elements = $this->elements(
-			['org-1' => ['Gemeente Utrecht', self::UTRECHT], 'org-2' => ['Gemeente Dordrecht', self::DORDRECHT]],
+			organisations: ['org-1' => ['Gemeente Utrecht', self::UTRECHT], 'org-2' => ['Gemeente Dordrecht', self::DORDRECHT]],
 			activated: [self::UTRECHT]
 		);
 
-		$this->assertArrayNotHasKey('@resource', $elements->publisher(publication: ['@self' => ['organisation' => 'org-2']]));
-		$this->assertSame('organisation is not activated', $elements->missingIdentifierReason(role: 'publisher', reason: 'other'));
+		$this->assertArrayNotHasKey(key: '@resource', array: $elements->publisher(publication: ['@self' => ['organisation' => 'org-2']]));
+		$this->assertSame(expected: 'organisation is not activated', actual: $elements->missingIdentifierReason(role: 'publisher', reason: 'other'));
 
 		$publication = ['responsibleOrganization' => 'org-2'];
-		$this->assertNull($elements->responsible(publication: $publication, publisher: ['#text' => 'x']));
-		$this->assertSame([['verantwoordelijke', 'responsible organisation is not activated']], $elements->responsibleGaps(publication: $publication, diwoo: []));
+		$this->assertSame(
+			expected: ['#text' => 'Gemeente Dordrecht'],
+			actual: $elements->responsible(publication: $publication, publisher: ['#text' => 'x'])
+		);
+		$this->assertSame(
+			expected: [['verantwoordelijke', 'responsible organisation is not activated']],
+			actual: $elements->responsibleGaps(publication: $publication, diwoo: [])
+		);
 
 		$elements->reset();
-		$this->assertSame('other', $elements->missingIdentifierReason(role: 'publisher', reason: 'other'));
-		$this->assertSame(self::UTRECHT, $elements->publisher(publication: ['@self' => ['organisation' => 'org-1']])['@resource']);
+		$this->assertSame(expected: 'other', actual: $elements->missingIdentifierReason(role: 'publisher', reason: 'other'));
+		$this->assertSame(expected: self::UTRECHT, actual: $elements->publisher(publication: ['@self' => ['organisation' => 'org-1']])['@resource']);
 	}
 }
