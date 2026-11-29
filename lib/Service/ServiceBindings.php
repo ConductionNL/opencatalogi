@@ -26,6 +26,7 @@ use OCA\OpenCatalogi\Contract\InstanceModeSwitchInterface;
 use OCA\OpenCatalogi\Contract\ChangesServiceInterface;
 use OCA\OpenCatalogi\Contract\AtomFeedServiceInterface;
 use OCA\OpenCatalogi\Contract\DiwooCompletenessInterface;
+use OCA\OpenCatalogi\Contract\CuratedDocumentTypesInterface;
 use OCA\OpenCatalogi\Contract\DocumentTypeVocabularyInterface;
 use OCA\OpenCatalogi\Contract\PlainSummaryDrafterInterface;
 use OCA\OpenCatalogi\Contract\PlainSummaryProvenanceInterface;
@@ -170,6 +171,7 @@ use OCA\OpenCatalogi\Service\Publication\PublicationVersionService;
 use OCA\OpenCatalogi\Service\Withheld\WithheldFromPublication;
 use OCA\OpenCatalogi\Service\Woo\StatutoryTerm;
 use OCA\OpenCatalogi\Service\ValueList\CuratedCategoryRegistry;
+use OCA\OpenCatalogi\Service\ValueList\CuratedDocumentTypes;
 use OCA\OpenCatalogi\Service\Woo\WooRequestIntake;
 use OCA\OpenCatalogi\Service\Woo\WooRequestService;
 use OCA\OpenCatalogi\Service\Woo\WooRequestStore;
@@ -253,6 +255,7 @@ final class ServiceBindings {
 		ServiceCatalogueServiceInterface::class => ServiceCatalogueService::class,
 		InformationCategoryRegistryInterface::class => CuratedCategoryRegistry::class,
 		DocumentTypeVocabularyInterface::class => TooiVocabularyService::class,
+		CuratedDocumentTypesInterface::class => CuratedDocumentTypes::class,
 		DiwooCompletenessInterface::class => SitemapDocumentMapper::class,
 		CmsMigrationServiceInterface::class => CmsMigrationService::class,
 		InformationRequestServiceInterface::class => WooRequestService::class,

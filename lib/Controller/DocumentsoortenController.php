@@ -27,7 +27,7 @@ declare(strict_types=1);
 
 namespace OCA\OpenCatalogi\Controller;
 
-use OCA\OpenCatalogi\Service\ValueList\CuratedDocumentTypes;
+use OCA\OpenCatalogi\Contract\CuratedDocumentTypesInterface;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\JSONResponse;
@@ -48,14 +48,14 @@ class DocumentsoortenController extends Controller {
 	 * @param IRequest $request The request.
 	 * @param IL10N $l10n The localization service.
 	 * @param IUserSession $userSession The current user session.
-	 * @param CuratedDocumentTypes $documentTypes The national document types as the organisation curated them.
+	 * @param CuratedDocumentTypesInterface $documentTypes The national document types as the organisation curated them.
 	 */
 	public function __construct(
 		$appName,
 		IRequest $request,
 		private readonly IL10N $l10n,
 		private readonly IUserSession $userSession,
-		private readonly CuratedDocumentTypes $documentTypes,
+		private readonly CuratedDocumentTypesInterface $documentTypes,
 	) {
 		parent::__construct(appName: $appName, request: $request);
 

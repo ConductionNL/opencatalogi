@@ -27,6 +27,7 @@ declare(strict_types=1);
 
 namespace OCA\OpenCatalogi\Service\ValueList;
 
+use OCA\OpenCatalogi\Contract\CuratedDocumentTypesInterface;
 use OCA\OpenCatalogi\Contract\DocumentTypeVocabularyInterface;
 use RuntimeException;
 use Throwable;
@@ -36,7 +37,7 @@ use Throwable;
  *
  * @spec openspec/changes/woo-value-list-curation/specs/woo-compliance/spec.md#requirement-the-administrators-order-drives-every-pick-list-req-wvl-002
  */
-class CuratedDocumentTypes {
+class CuratedDocumentTypes implements CuratedDocumentTypesInterface {
 
 	/**
 	 * The list's name in the organisation's value list choices.
