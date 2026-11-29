@@ -1,0 +1,95 @@
+<?php
+
+/**
+ * Tests that every Woo category picker reads the administrator's order.
+ *
+ * @category Test
+ * @package  OCA\OpenCatalogi\Tests\Unit\Settings
+ *
+ * @author    Conduction Development Team <dev@conduction.nl>
+ * @copyright 2026 Conduction B.V.
+ * @license   EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
+ *
+ * @link https://www.OpenCatalogi.nl
+ *
+ * SPDX-License-Identifier: EUPL-1.2
+ * SPDX-FileCopyrightText: 2026 Conduction B.V.
+ *
+ * @spec openspec/changes/woo-value-list-curation/specs/woo-compliance/spec.md#requirement-the-administrators-order-drives-every-pick-list-req-wvl-002
+ */
+
+declare(strict_types=1);
+
+namespace OCA\OpenCatalogi\Tests\Unit\Settings;
+
+use OCA\OpenCatalogi\Service\SettingsService;
+use PHPUnit\Framework\TestCase;
+use ReflectionMethod;
+
+/**
+ * The merged publication schema's `wooCategory` names GET /api/woo/categories as its option source.
+ *
+ * The data widget, the edit dialog and the create dialog all read a property's
+ * `x-options-from` (nextcloud-vue `fieldsFromSchema`), and that route answers
+ * the categories in the administrator's order without the hidden ones.
+ */
+final class CategoryPickerSourceTest extends TestCase {
+
+	/**
+	 * The publication schema with every fragment merged in.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function publication(): array {
+		$root = dirname(__DIR__, 3).'/lib/Settings';
+		$base = json_decode(
+			json: (string)file_get_contents($root.'/publication_register.json'),
+			associative: true,
+			flags: JSON_THROW_ON_ERROR
+		);
+
+		$merge  = new ReflectionMethod(objectOrMethod: SettingsService::class, method: 'mergeRegisterFragments');
+		$merged = $merge->invoke(null, $base, $root.'/register.d');
+
+		return $merged['components']['schemas']['publication'];
+	}//end publication()
+
+	/**
+	 * The category picker reads the curated list, by code and label, and the enum stays as the fallback.
+	 *
+	 * @return void
+	 */
+	public function testTheCategoryPickerReadsTheCuratedList(): void {
+		$property = $this->publication()['properties']['wooCategory'];
+
+		self::assertSame(
+			expected: [
+				'url'          => '/apps/opencatalogi/api/woo/categories',
+				'responsePath' => 'results',
+				'valueField'   => 'code',
+				'labelField'   => 'label',
+			],
+			actual: $property['x-options-from']
+		);
+		self::assertContains(needle: 'infocat001', haystack: $property['enum']);
+		self::assertContains(needle: 'infocat018', haystack: $property['enum']);
+	}//end testTheCategoryPickerReadsTheCuratedList()
+
+	/**
+	 * The source is a route the app serves, and the schema change moved the version.
+	 *
+	 * @return void
+	 */
+	public function testTheSourceIsServedAndTheVersionMoved(): void {
+		$routes = (string)file_get_contents(dirname(__DIR__, 3).'/appinfo/routes.php');
+
+		self::assertStringContainsString(
+			needle: "['name' => 'woo#categories', 'url' => '/api/woo/categories', 'verb' => 'GET']",
+			haystack: $routes
+		);
+		self::assertTrue(
+			condition: version_compare((string)$this->publication()['version'], '0.0.22', '>='),
+			message: (string)$this->publication()['version']
+		);
+	}//end testTheSourceIsServedAndTheVersionMoved()
+}//end class
