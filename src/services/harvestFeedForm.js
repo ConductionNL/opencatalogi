@@ -32,7 +32,7 @@ const BASE_CONFIG_KEYS = ['sourceUrl', 'sourceSlug', 'targetCatalog']
  *
  * @param {object|null} feed The feed, with `conflictOverrides` as the service describes it.
  * @return {object} Reason => choice id, or SAME_AS_DEFAULT.
- * @spec openspec/changes/harvest-conflict-policies/tasks.md#task-1.2
+ * @spec openspec/changes/archive/2026-11-29-harvest-conflict-policies/tasks.md#task-1.2
  */
 export function conflictOverridesOf(feed) {
 	const stored = feed?.conflictOverrides && typeof feed.conflictOverrides === 'object' ? feed.conflictOverrides : {}
@@ -44,7 +44,7 @@ export function conflictOverridesOf(feed) {
  *
  * @param {object|null} feed The feed.
  * @return {string} The choice id.
- * @spec openspec/changes/harvest-conflict-policies/tasks.md#task-1.1
+ * @spec openspec/changes/archive/2026-11-29-harvest-conflict-policies/tasks.md#task-1.1
  */
 export function conflictPolicyOf(feed) {
 	return CONFLICT_CHOICES.includes(feed?.conflictPolicy) ? feed.conflictPolicy : DEFAULT_CONFLICT_CHOICE
@@ -87,7 +87,7 @@ function trimmed(value) {
  * @param {string} currentUser The uid of the administrator filling in the form.
  * @return {object} The form.
  * @spec openspec/changes/archive/2026-11-29-harvest-feed-intake/tasks.md#task-4.2
- * @spec openspec/changes/harvest-conflict-policies/tasks.md#task-1.1
+ * @spec openspec/changes/archive/2026-11-29-harvest-conflict-policies/tasks.md#task-1.1
  */
 export function feedForm(feed, currentUser) {
 	const config = configOf(feed)
@@ -150,7 +150,7 @@ function withoutKeys(source, keys) {
  * @param {Array<object>} fields The selected type's own config fields, from `typeConfigFields()`.
  * @return {object} The body for `POST` or `PUT /api/harvest/feeds`.
  * @spec openspec/changes/archive/2026-11-29-harvest-feed-intake/tasks.md#task-4.2
- * @spec openspec/changes/harvest-conflict-policies/tasks.md#task-1.1
+ * @spec openspec/changes/archive/2026-11-29-harvest-conflict-policies/tasks.md#task-1.1
  */
 export function feedPayload(form, feed = null, fields = []) {
 	return {
@@ -171,8 +171,8 @@ export function feedPayload(form, feed = null, fields = []) {
  *
  * @param {object} form The form.
  * @return {object} `conflictPolicy`, and `conflictOverrides` when the form owns the table.
- * @spec openspec/changes/harvest-conflict-policies/tasks.md#task-1.1
- * @spec openspec/changes/harvest-conflict-policies/tasks.md#task-1.2
+ * @spec openspec/changes/archive/2026-11-29-harvest-conflict-policies/tasks.md#task-1.1
+ * @spec openspec/changes/archive/2026-11-29-harvest-conflict-policies/tasks.md#task-1.2
  */
 export function conflictPayload(form) {
 	const fields = { conflictPolicy: form.conflictPolicy || DEFAULT_CONFLICT_CHOICE }
@@ -193,7 +193,7 @@ const ALIASES = { config: 'sourceUrl', conflictRules: 'conflictOverrides', confl
  * @param {string|null|undefined} field The field the refusal names.
  * @return {string|null} The form field, or null when the refusal names none the form has.
  * @spec openspec/changes/archive/2026-11-29-harvest-feed-intake/tasks.md#task-4.2
- * @spec openspec/changes/harvest-conflict-policies/tasks.md#task-1.2
+ * @spec openspec/changes/archive/2026-11-29-harvest-conflict-policies/tasks.md#task-1.2
  */
 export function refusedField(field) {
 	if (!field) {

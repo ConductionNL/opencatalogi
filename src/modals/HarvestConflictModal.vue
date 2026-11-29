@@ -114,7 +114,7 @@ import {
  * properties side by side with a keep choice each, and the four actions sent
  * to OpenRegister's resolve route. A refusal keeps the conflict and says why.
  *
- * @spec openspec/changes/harvest-conflict-policies/tasks.md#task-2.2
+ * @spec openspec/changes/archive/2026-11-29-harvest-conflict-policies/tasks.md#task-2.2
  */
 export default {
 	name: 'HarvestConflictModal',
@@ -140,22 +140,22 @@ export default {
 	},
 
 	computed: {
-		/** @spec openspec/changes/harvest-conflict-policies/tasks.md#task-2.2 */
+		/** @spec openspec/changes/archive/2026-11-29-harvest-conflict-policies/tasks.md#task-2.2 */
 		fields() {
 			return differingFields(this.row.record, this.row.local, this.row.source)
 		},
 
-		/** @spec openspec/changes/harvest-conflict-policies/tasks.md#task-2.2 */
+		/** @spec openspec/changes/archive/2026-11-29-harvest-conflict-policies/tasks.md#task-2.2 */
 		harvestable() {
 			return Boolean(this.row.record?.mappedData)
 		},
 
-		/** @spec openspec/changes/harvest-conflict-policies/tasks.md#task-2.2 */
+		/** @spec openspec/changes/archive/2026-11-29-harvest-conflict-policies/tasks.md#task-2.2 */
 		mappingError() {
 			return this.row.record?.mappingError ?? ''
 		},
 
-		/** @spec openspec/changes/harvest-conflict-policies/tasks.md#task-2.2 */
+		/** @spec openspec/changes/archive/2026-11-29-harvest-conflict-policies/tasks.md#task-2.2 */
 		reason() {
 			const labels = {
 				'local-edited': this.t('opencatalogi', 'Someone edited the publication here'),
@@ -164,7 +164,7 @@ export default {
 			return labels[this.row.reason] ?? (this.row.reason || '')
 		},
 
-		/** @spec openspec/changes/harvest-conflict-policies/tasks.md#task-2.2 */
+		/** @spec openspec/changes/archive/2026-11-29-harvest-conflict-policies/tasks.md#task-2.2 */
 		sideOptions() {
 			return [
 				{ id: SIDES.ours, label: this.t('opencatalogi', 'Ours') },
@@ -181,7 +181,7 @@ export default {
 		 *
 		 * @param {string} name The property.
 		 * @return {object} The option.
-		 * @spec openspec/changes/harvest-conflict-policies/tasks.md#task-2.2
+		 * @spec openspec/changes/archive/2026-11-29-harvest-conflict-policies/tasks.md#task-2.2
 		 */
 		sideOption(name) {
 			const side = this.picks[name] === SIDES.harvested ? SIDES.harvested : SIDES.ours
@@ -193,7 +193,7 @@ export default {
 		 *
 		 * @param {string} name The property.
 		 * @param {{id: string}|null} option The option picked.
-		 * @spec openspec/changes/harvest-conflict-policies/tasks.md#task-2.2
+		 * @spec openspec/changes/archive/2026-11-29-harvest-conflict-policies/tasks.md#task-2.2
 		 */
 		pick(name, option) {
 			this.picks = { ...this.picks, [name]: option?.id ?? SIDES.ours }
@@ -203,7 +203,7 @@ export default {
 		 * Send the decision. On success the conflict leaves the list; a refusal keeps it.
 		 *
 		 * @param {string} action The action.
-		 * @spec openspec/changes/harvest-conflict-policies/tasks.md#task-2.2
+		 * @spec openspec/changes/archive/2026-11-29-harvest-conflict-policies/tasks.md#task-2.2
 		 */
 		async decide(action) {
 			this.busy = true

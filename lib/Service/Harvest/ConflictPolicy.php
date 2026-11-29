@@ -17,7 +17,7 @@
  *
  * @link https://www.OpenCatalogi.nl
  *
- * @spec openspec/changes/harvest-conflict-policies/specs/harvest-conflict-policies/spec.md
+ * @spec openspec/changes/archive/2026-11-29-harvest-conflict-policies/specs/harvest-conflict-policies/spec.md
  */
 
 declare(strict_types=1);
@@ -34,7 +34,7 @@ use InvalidArgumentException;
  * the strategy. `newest-wins` is deliberately not offered: a DCAT `dct:modified`
  * and a local `updated` come from two clocks.
  *
- * @spec openspec/changes/harvest-conflict-policies/specs/harvest-conflict-policies/spec.md
+ * @spec openspec/changes/archive/2026-11-29-harvest-conflict-policies/specs/harvest-conflict-policies/spec.md
  */
 final class ConflictPolicy {
 
@@ -74,7 +74,7 @@ final class ConflictPolicy {
 	 *
 	 * @throws InvalidArgumentException When the choice is not one of the four.
 	 *
-	 * @spec openspec/changes/harvest-conflict-policies/specs/harvest-conflict-policies/spec.md
+	 * @spec openspec/changes/archive/2026-11-29-harvest-conflict-policies/specs/harvest-conflict-policies/spec.md
 	 */
 	public static function strategyFor(?string $choice): string {
 		if ($choice === null || $choice === '') {
@@ -98,7 +98,7 @@ final class ConflictPolicy {
 	 *
 	 * @return string The choice.
 	 *
-	 * @spec openspec/changes/harvest-conflict-policies/specs/harvest-conflict-policies/spec.md
+	 * @spec openspec/changes/archive/2026-11-29-harvest-conflict-policies/specs/harvest-conflict-policies/spec.md
 	 */
 	public static function choiceFor(?string $strategy): string {
 		$choice = array_search($strategy, self::STRATEGIES, true);

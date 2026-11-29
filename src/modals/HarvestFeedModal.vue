@@ -233,8 +233,8 @@ const FEEDS = '/apps/opencatalogi/api/harvest/feeds'
  * policy and its per-reason overrides are HarvestConflictPolicy.
  *
  * @spec openspec/changes/archive/2026-11-29-harvest-feed-intake/tasks.md#task-4.2
- * @spec openspec/changes/harvest-conflict-policies/tasks.md#task-1.1
- * @spec openspec/changes/harvest-conflict-policies/tasks.md#task-1.2
+ * @spec openspec/changes/archive/2026-11-29-harvest-conflict-policies/tasks.md#task-1.1
+ * @spec openspec/changes/archive/2026-11-29-harvest-conflict-policies/tasks.md#task-1.2
  */
 export default {
 	name: 'HarvestFeedModal',
