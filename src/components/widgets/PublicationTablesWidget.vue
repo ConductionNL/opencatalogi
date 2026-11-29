@@ -446,7 +446,7 @@ export default {
 		 *
 		 * @param {{id: string}} table The table.
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/dataset-views-on-the-public-page/specs/open-data-tables/spec.md#requirement-an-editor-adds-a-table-chart-or-map-view-to-a-published-table-req-dsv-001
+		 * @spec openspec/changes/archive/2026-11-29-dataset-views-on-the-public-page/specs/open-data-tables/spec.md#requirement-an-editor-adds-a-table-chart-or-map-view-to-a-published-table-req-dsv-001
 		 */
 		async loadViews(table) {
 			let results
@@ -464,7 +464,7 @@ export default {
 		 *
 		 * @param {string} kind The kind.
 		 * @return {string} The label.
-		 * @spec openspec/changes/dataset-views-on-the-public-page/specs/open-data-tables/spec.md#requirement-an-editor-adds-a-table-chart-or-map-view-to-a-published-table-req-dsv-001
+		 * @spec openspec/changes/archive/2026-11-29-dataset-views-on-the-public-page/specs/open-data-tables/spec.md#requirement-an-editor-adds-a-table-chart-or-map-view-to-a-published-table-req-dsv-001
 		 */
 		kindLabel(kind) {
 			const labels = {
@@ -482,7 +482,7 @@ export default {
 		 * @param {object} table The table.
 		 * @param {object|null} view The view to change, or null to add one.
 		 * @return {void}
-		 * @spec openspec/changes/dataset-views-on-the-public-page/specs/open-data-tables/spec.md#requirement-an-editor-adds-a-table-chart-or-map-view-to-a-published-table-req-dsv-001
+		 * @spec openspec/changes/archive/2026-11-29-dataset-views-on-the-public-page/specs/open-data-tables/spec.md#requirement-an-editor-adds-a-table-chart-or-map-view-to-a-published-table-req-dsv-001
 		 */
 		openDialog(table, view) {
 			this.dialog = { open: false, table, view }
@@ -497,7 +497,7 @@ export default {
 		 * @param {{id: string}} table The table.
 		 * @param {{index: number, delta: number}} move The view to move, and -1 for up or 1 for down.
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/dataset-views-on-the-public-page/specs/open-data-tables/spec.md#requirement-an-editor-adds-a-table-chart-or-map-view-to-a-published-table-req-dsv-001
+		 * @spec openspec/changes/archive/2026-11-29-dataset-views-on-the-public-page/specs/open-data-tables/spec.md#requirement-an-editor-adds-a-table-chart-or-map-view-to-a-published-table-req-dsv-001
 		 */
 		async moveView(table, move) {
 			const moved = movedViews(this.views[table.id] || [], move)
@@ -523,7 +523,7 @@ export default {
 		 * @param {{id: string}} table The table.
 		 * @param {{id: string, title: string}} view The view.
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/dataset-views-on-the-public-page/specs/open-data-tables/spec.md#requirement-an-editor-adds-a-table-chart-or-map-view-to-a-published-table-req-dsv-001
+		 * @spec openspec/changes/archive/2026-11-29-dataset-views-on-the-public-page/specs/open-data-tables/spec.md#requirement-an-editor-adds-a-table-chart-or-map-view-to-a-published-table-req-dsv-001
 		 */
 		async removeView(table, view) {
 			this.busy = true

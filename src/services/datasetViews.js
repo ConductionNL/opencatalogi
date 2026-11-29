@@ -29,7 +29,7 @@ const KIND_FIELDS = {
  *
  * @param {Array<{name: string}>} dictionary The table's dictionary.
  * @return {Array<string>} The names, in dictionary order.
- * @spec openspec/changes/dataset-views-on-the-public-page/specs/open-data-tables/spec.md#requirement-an-editor-adds-a-table-chart-or-map-view-to-a-published-table-req-dsv-001
+ * @spec openspec/changes/archive/2026-11-29-dataset-views-on-the-public-page/specs/open-data-tables/spec.md#requirement-an-editor-adds-a-table-chart-or-map-view-to-a-published-table-req-dsv-001
  */
 export function columnNames(dictionary) {
 	return (dictionary || []).map((column) => String(column.name))
@@ -40,7 +40,7 @@ export function columnNames(dictionary) {
  *
  * @param {Array<{name: string, type?: string}>} dictionary The table's dictionary.
  * @return {Array<string>} The names.
- * @spec openspec/changes/dataset-views-on-the-public-page/specs/open-data-tables/spec.md#requirement-an-editor-adds-a-table-chart-or-map-view-to-a-published-table-req-dsv-001
+ * @spec openspec/changes/archive/2026-11-29-dataset-views-on-the-public-page/specs/open-data-tables/spec.md#requirement-an-editor-adds-a-table-chart-or-map-view-to-a-published-table-req-dsv-001
  */
 export function numericColumns(dictionary) {
 	return (dictionary || [])
@@ -53,7 +53,7 @@ export function numericColumns(dictionary) {
  *
  * @param {object|null} view The saved view, or null for a new one.
  * @return {object} The form.
- * @spec openspec/changes/dataset-views-on-the-public-page/specs/open-data-tables/spec.md#requirement-an-editor-adds-a-table-chart-or-map-view-to-a-published-table-req-dsv-001
+ * @spec openspec/changes/archive/2026-11-29-dataset-views-on-the-public-page/specs/open-data-tables/spec.md#requirement-an-editor-adds-a-table-chart-or-map-view-to-a-published-table-req-dsv-001
  */
 export function viewForm(view) {
 	const saved = view || {}
@@ -77,7 +77,7 @@ export function viewForm(view) {
  * @param {object} form The form.
  * @param {{viewId?: string, position?: number|null}} [saved] The saved view's id and its place on the page.
  * @return {object} The record.
- * @spec openspec/changes/dataset-views-on-the-public-page/specs/open-data-tables/spec.md#requirement-an-editor-adds-a-table-chart-or-map-view-to-a-published-table-req-dsv-001
+ * @spec openspec/changes/archive/2026-11-29-dataset-views-on-the-public-page/specs/open-data-tables/spec.md#requirement-an-editor-adds-a-table-chart-or-map-view-to-a-published-table-req-dsv-001
  */
 export function viewPayload(form, saved = {}) {
 	const kind = VIEW_KINDS.includes(form.kind) ? form.kind : 'table'
@@ -117,7 +117,7 @@ function filledFields(form, fields) {
  *
  * @param {object} form The form.
  * @return {string|null} `title`, `columns`, `x`, `y` or `coordinates`.
- * @spec openspec/changes/dataset-views-on-the-public-page/specs/open-data-tables/spec.md#requirement-an-editor-adds-a-table-chart-or-map-view-to-a-published-table-req-dsv-001
+ * @spec openspec/changes/archive/2026-11-29-dataset-views-on-the-public-page/specs/open-data-tables/spec.md#requirement-an-editor-adds-a-table-chart-or-map-view-to-a-published-table-req-dsv-001
  */
 export function missingField(form) {
 	if (!String(form.title || '').trim()) {
@@ -145,7 +145,7 @@ export function missingField(form) {
  * @param {Array<object>} views The views in page order.
  * @param {{index: number, delta: number}} move The view to move, and -1 for up or 1 for down.
  * @return {Array<{view: object, position: number}>|null} The two views that change place.
- * @spec openspec/changes/dataset-views-on-the-public-page/specs/open-data-tables/spec.md#requirement-an-editor-adds-a-table-chart-or-map-view-to-a-published-table-req-dsv-001
+ * @spec openspec/changes/archive/2026-11-29-dataset-views-on-the-public-page/specs/open-data-tables/spec.md#requirement-an-editor-adds-a-table-chart-or-map-view-to-a-published-table-req-dsv-001
  */
 export function movedViews(views, { index, delta }) {
 	const other = index + delta
@@ -164,7 +164,7 @@ export function movedViews(views, { index, delta }) {
  * @param {string} kind The view's kind.
  * @param {object} data The data endpoint's answer.
  * @return {{count: number, total: number, truncated: boolean, skipped: number}} The figures.
- * @spec openspec/changes/dataset-views-on-the-public-page/specs/open-data-tables/spec.md#requirement-an-editor-adds-a-table-chart-or-map-view-to-a-published-table-req-dsv-001
+ * @spec openspec/changes/archive/2026-11-29-dataset-views-on-the-public-page/specs/open-data-tables/spec.md#requirement-an-editor-adds-a-table-chart-or-map-view-to-a-published-table-req-dsv-001
  */
 export function previewFigures(kind, data) {
 	const answer = data || {}
