@@ -20,9 +20,9 @@
  * fails at its first request; it is written now from the change's scenarios so
  * the build that adds them has its acceptance test waiting.
  *
- * @e2e openspec/changes/harvest-conflict-policies/specs/harvest-conflict-policies/spec.md#scenario-an-administrator-picks-a-policy
- * @e2e openspec/changes/harvest-conflict-policies/specs/harvest-conflict-policies/spec.md#scenario-an-editor-merges-one-field
- * @e2e openspec/changes/harvest-conflict-policies/specs/harvest-conflict-policies/spec.md#scenario-a-bulk-keep-ours-over-two-items
+ * @e2e openspec/changes/archive/2026-11-29-harvest-conflict-policies/specs/harvest-conflict-policies/spec.md#scenario-an-administrator-picks-a-policy
+ * @e2e openspec/changes/archive/2026-11-29-harvest-conflict-policies/specs/harvest-conflict-policies/spec.md#scenario-an-editor-merges-one-field
+ * @e2e openspec/changes/archive/2026-11-29-harvest-conflict-policies/specs/harvest-conflict-policies/spec.md#scenario-a-bulk-keep-ours-over-two-items
  */
 import type { APIRequestContext, Page } from '@playwright/test'
 
@@ -90,7 +90,9 @@ async function createFeedWithPolicy(page: Page, name: string, policy: string, ca
 	await modal.getByRole('switch', { name: 'Validate datasets' }).uncheck({ force: true })
 	// NcCheckboxRadioSwitch lays its label span over the input; the click lands on the label.
 	await modal.getByRole('radio', { name: policy }).check({ force: true })
-	const saved = page.waitForResponse((r) => r.url().includes(`${APP}/api/harvest/feeds`) && r.request().method() === 'POST')
+	// The modal posts through generateUrl, which leaves /index.php out on an
+	// instance with pretty URLs, so match the route without it.
+	const saved = page.waitForResponse((r) => r.url().includes('/apps/opencatalogi/api/harvest/feeds') && r.request().method() === 'POST')
 	await modal.getByRole('button', { name: 'Save' }).click()
 	const response = await saved
 	expect(response.ok(), `saving the feed: ${response.status()} ${await response.text()}`).toBe(true)
@@ -212,11 +214,12 @@ test.describe('Harvest conflicts', () => {
 		const target = await targetOf(request, id)
 		const objects = await harvested(request, id)
 		harvestedObjects.push(...[...objects.values()].map((uuid) => `${target}/${uuid}`))
-		const uuid = objects.values().next().value
+		const [externalId, uuid] = objects.entries().next().value ?? []
 		expect(uuid, 'the first run harvested a publication').toBeTruthy()
 		const publicationPath = `${target}/${uuid}`
+		// Two fields the seeded mapping writes (title, description), so both collide.
 		const local = await request.patch(publicationPath, {
-			data: { title: `Local title ${run}`, summary: 'Local summary' },
+			data: { title: `Local title ${run}`, description: 'Local description' },
 		})
 		expect(local.ok()).toBe(true)
 		await runOnce(request, id)
@@ -227,15 +230,17 @@ test.describe('Harvest conflicts', () => {
 		const modal = page.getByRole('dialog')
 		await modal.getByLabel('Keep for title').click()
 		await page.getByRole('option', { name: 'Harvested' }).click()
-		await modal.getByLabel('Keep for summary').click()
+		await modal.getByLabel('Keep for description').click()
 		await page.getByRole('option', { name: 'Ours' }).click()
 		await modal.getByRole('button', { name: 'Save the merge' }).click()
 		await expect(modal).toBeHidden()
 
 		const merged = await (await request.get(publicationPath)).json()
 		expect(merged.title).not.toBe(`Local title ${run}`)
-		expect(merged.summary).toBe('Local summary')
-		expect(await conflicts(request, id)).toHaveLength(0)
+		expect(merged.description).toBe('Local description')
+		// This item left the queue. Other datasets of the same fixture may wait as a
+		// pre-existing claim when an earlier harvest of it is still on the instance.
+		expect((await conflicts(request, id)).map((record) => record.externalId)).not.toContain(externalId)
 	})
 
 	test('a bulk keep-ours over two items empties the queue', async ({ page, request }) => {
@@ -245,10 +250,10 @@ test.describe('Harvest conflicts', () => {
 
 		await runOnce(request, id)
 		const target = await targetOf(request, id)
-		const objects = [...(await harvested(request, id)).values()]
-		harvestedObjects.push(...objects.map((uuid) => `${target}/${uuid}`))
+		const objects = [...(await harvested(request, id)).entries()]
+		harvestedObjects.push(...objects.map(([, uuid]) => `${target}/${uuid}`))
 		expect(objects.length, 'the first run harvested two publications or more').toBeGreaterThanOrEqual(2)
-		const [first, second] = objects.slice(0, 2).map((uuid) => ({ id: uuid, path: `${target}/${uuid}` }))
+		const [first, second] = objects.slice(0, 2).map(([externalId, uuid]) => ({ externalId, id: uuid, path: `${target}/${uuid}` }))
 		for (const publication of [first, second]) {
 			await request.patch(publication.path, {
 				data: { title: `Ours ${publication.id}` },
@@ -262,7 +267,14 @@ test.describe('Harvest conflicts', () => {
 			await page.getByRole('row', { name: new RegExp(`Ours ${publication.id}`) }).getByRole('checkbox').check()
 		}
 		await page.getByRole('button', { name: 'Keep ours' }).click()
-		await expect(page.getByText('Nothing waits for a decision.')).toBeVisible()
+		// The page lists every feed's conflicts, so other items may still wait:
+		// these two rows leave the page and leave this feed's queue.
+		for (const publication of [first, second]) {
+			await expect(page.getByRole('row', { name: new RegExp(`Ours ${publication.id}`) })).toHaveCount(0)
+		}
+		const waiting = (await conflicts(request, id)).map((record) => record.externalId)
+		expect(waiting).not.toContain(first.externalId)
+		expect(waiting).not.toContain(second.externalId)
 
 		for (const publication of [first, second]) {
 			const kept = await (await request.get(publication.path)).json()

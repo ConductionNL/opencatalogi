@@ -66,8 +66,8 @@ import { CONFLICT_CHOICES, CONFLICT_REASONS, SAME_AS_DEFAULT } from '../../servi
  * collision reason. A table set in OpenRegister that this form did not
  * write is shown, not changed.
  *
- * @spec openspec/changes/harvest-conflict-policies/tasks.md#task-1.1
- * @spec openspec/changes/harvest-conflict-policies/tasks.md#task-1.2
+ * @spec openspec/changes/archive/2026-11-29-harvest-conflict-policies/tasks.md#task-1.1
+ * @spec openspec/changes/archive/2026-11-29-harvest-conflict-policies/tasks.md#task-1.2
  */
 export default {
 	name: 'HarvestConflictPolicy',
@@ -89,7 +89,7 @@ export default {
 	emits: ['update:policy', 'update:overrides'],
 
 	computed: {
-		/** @spec openspec/changes/harvest-conflict-policies/tasks.md#task-1.1 */
+		/** @spec openspec/changes/archive/2026-11-29-harvest-conflict-policies/tasks.md#task-1.1 */
 		choices() {
 			const labels = {
 				'manual-review': [this.t('opencatalogi', 'Ask a person'), this.t('opencatalogi', 'The harvested version waits on the review page until someone decides.')],
@@ -100,7 +100,7 @@ export default {
 			return CONFLICT_CHOICES.map((id) => ({ id, label: labels[id][0], line: labels[id][1] }))
 		},
 
-		/** @spec openspec/changes/harvest-conflict-policies/tasks.md#task-1.2 */
+		/** @spec openspec/changes/archive/2026-11-29-harvest-conflict-policies/tasks.md#task-1.2 */
 		reasons() {
 			const labels = {
 				'local-edited': this.t('opencatalogi', 'Someone edited the publication here'),
@@ -109,7 +109,7 @@ export default {
 			return CONFLICT_REASONS.map((id) => ({ id, label: labels[id] }))
 		},
 
-		/** @spec openspec/changes/harvest-conflict-policies/tasks.md#task-1.2 */
+		/** @spec openspec/changes/archive/2026-11-29-harvest-conflict-policies/tasks.md#task-1.2 */
 		overrideOptions() {
 			return [
 				{ id: SAME_AS_DEFAULT, label: this.t('opencatalogi', 'Same as the default') },
@@ -124,7 +124,7 @@ export default {
 		 *
 		 * @param {string} reason The collision reason.
 		 * @return {{id: string, label: string}} The option.
-		 * @spec openspec/changes/harvest-conflict-policies/tasks.md#task-1.2
+		 * @spec openspec/changes/archive/2026-11-29-harvest-conflict-policies/tasks.md#task-1.2
 		 */
 		overrideOption(reason) {
 			const chosen = this.overrides?.[reason] ?? SAME_AS_DEFAULT
@@ -137,7 +137,7 @@ export default {
 		 * @param {string} reason The collision reason.
 		 * @param {{id: string}|null} option The option picked.
 		 * @return {void}
-		 * @spec openspec/changes/harvest-conflict-policies/tasks.md#task-1.2
+		 * @spec openspec/changes/archive/2026-11-29-harvest-conflict-policies/tasks.md#task-1.2
 		 */
 		setOverride(reason, option) {
 			this.$emit('update:overrides', { ...this.overrides, [reason]: option ? option.id : SAME_AS_DEFAULT })

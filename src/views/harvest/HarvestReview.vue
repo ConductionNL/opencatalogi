@@ -136,8 +136,8 @@ import {
  * caller, a decision per conflict in HarvestConflictModal, and keep ours,
  * use the harvested version or drop it for a selection.
  *
- * @spec openspec/changes/harvest-conflict-policies/tasks.md#task-2.1
- * @spec openspec/changes/harvest-conflict-policies/tasks.md#task-2.3
+ * @spec openspec/changes/archive/2026-11-29-harvest-conflict-policies/tasks.md#task-2.1
+ * @spec openspec/changes/archive/2026-11-29-harvest-conflict-policies/tasks.md#task-2.3
  */
 export default {
 	name: 'HarvestReview',
@@ -156,7 +156,7 @@ export default {
 	},
 
 	computed: {
-		/** @spec openspec/changes/harvest-conflict-policies/tasks.md#task-2.3 */
+		/** @spec openspec/changes/archive/2026-11-29-harvest-conflict-policies/tasks.md#task-2.3 */
 		bulkActions() {
 			return [
 				{ id: ACTIONS.keep, label: this.t('opencatalogi', 'Keep ours') },
@@ -165,7 +165,7 @@ export default {
 			]
 		},
 
-		/** @spec openspec/changes/harvest-conflict-policies/tasks.md#task-2.3 */
+		/** @spec openspec/changes/archive/2026-11-29-harvest-conflict-policies/tasks.md#task-2.3 */
 		allSelected() {
 			return this.rows.length > 0 && this.selected.length === this.rows.length
 		},
@@ -179,7 +179,7 @@ export default {
 		/**
 		 * Read every source's conflicts and the publications they collide with.
 		 *
-		 * @spec openspec/changes/harvest-conflict-policies/tasks.md#task-2.1
+		 * @spec openspec/changes/archive/2026-11-29-harvest-conflict-policies/tasks.md#task-2.1
 		 */
 		async load() {
 			this.loading = true
@@ -215,7 +215,7 @@ export default {
 		 *
 		 * @param {string|null} reason The reason.
 		 * @return {string} The label.
-		 * @spec openspec/changes/harvest-conflict-policies/tasks.md#task-2.1
+		 * @spec openspec/changes/archive/2026-11-29-harvest-conflict-policies/tasks.md#task-2.1
 		 */
 		reasonLabel(reason) {
 			const labels = {
@@ -230,7 +230,7 @@ export default {
 		 *
 		 * @param {string|null} since The record's date.
 		 * @return {string} The text.
-		 * @spec openspec/changes/harvest-conflict-policies/tasks.md#task-2.1
+		 * @spec openspec/changes/archive/2026-11-29-harvest-conflict-policies/tasks.md#task-2.1
 		 */
 		sinceLabel(since) {
 			const date = since ? new Date(since) : null
@@ -244,7 +244,7 @@ export default {
 		 * Select or clear every row.
 		 *
 		 * @param {boolean} on Whether to select.
-		 * @spec openspec/changes/harvest-conflict-policies/tasks.md#task-2.3
+		 * @spec openspec/changes/archive/2026-11-29-harvest-conflict-policies/tasks.md#task-2.3
 		 */
 		toggleAll(on) {
 			this.selected = on ? this.rows.map((row) => row.key) : []
@@ -254,7 +254,7 @@ export default {
 		 * Remove settled conflicts from the list.
 		 *
 		 * @param {Array<string>} keys The rows' keys.
-		 * @spec openspec/changes/harvest-conflict-policies/tasks.md#task-2.2
+		 * @spec openspec/changes/archive/2026-11-29-harvest-conflict-policies/tasks.md#task-2.2
 		 */
 		dropRows(keys) {
 			const gone = new Set(keys)
@@ -269,7 +269,7 @@ export default {
 		 * Apply one action to the selection; what failed stays listed with its reason.
 		 *
 		 * @param {string} action The action.
-		 * @spec openspec/changes/harvest-conflict-policies/tasks.md#task-2.3
+		 * @spec openspec/changes/archive/2026-11-29-harvest-conflict-policies/tasks.md#task-2.3
 		 */
 		async applyToSelection(action) {
 			const chosen = this.rows.filter((row) => this.selected.includes(row.key))

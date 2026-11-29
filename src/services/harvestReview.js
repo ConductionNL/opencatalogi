@@ -48,7 +48,7 @@ function listOf(data) {
  *
  * @param {Array<object>} sources Every source the caller may read.
  * @return {Array<object>} The OpenCatalogi sources.
- * @spec openspec/changes/harvest-conflict-policies/tasks.md#task-2.1
+ * @spec openspec/changes/archive/2026-11-29-harvest-conflict-policies/tasks.md#task-2.1
  */
 export function reviewSources(sources) {
 	return (sources ?? []).filter((source) => source?.application === APPLICATION)
@@ -58,7 +58,7 @@ export function reviewSources(sources) {
  * Read this app's sources. OpenRegister scopes the list to the caller's organisation.
  *
  * @return {Promise<Array<object>>} The sources.
- * @spec openspec/changes/harvest-conflict-policies/tasks.md#task-2.1
+ * @spec openspec/changes/archive/2026-11-29-harvest-conflict-policies/tasks.md#task-2.1
  */
 export async function fetchReviewSources() {
 	const { data } = await axios.get(generateUrl(SOURCES), {
@@ -72,7 +72,7 @@ export async function fetchReviewSources() {
  *
  * @param {string|number} sourceId The source.
  * @return {Promise<Array<object>>} The conflict records, each with `mappedData`.
- * @spec openspec/changes/harvest-conflict-policies/tasks.md#task-2.1
+ * @spec openspec/changes/archive/2026-11-29-harvest-conflict-policies/tasks.md#task-2.1
  */
 export async function fetchConflicts(sourceId) {
 	const { data } = await axios.get(
@@ -88,7 +88,7 @@ export async function fetchConflicts(sourceId) {
  * @param {object} source The source, with `targetRegister` and `targetSchema`.
  * @param {string} uuid The object's uuid.
  * @return {Promise<object|null>} The object, or null when it cannot be read.
- * @spec openspec/changes/harvest-conflict-policies/tasks.md#task-2.1
+ * @spec openspec/changes/archive/2026-11-29-harvest-conflict-policies/tasks.md#task-2.1
  */
 export async function fetchLocalObject(source, uuid) {
 	if (!uuid || !source?.targetRegister || !source?.targetSchema) {
@@ -110,7 +110,7 @@ export async function fetchLocalObject(source, uuid) {
  * Read the catalogue slugs, so a row can link to its publication.
  *
  * @return {Promise<Map<string, string>>} Slug per catalogue id; empty when the list cannot be read.
- * @spec openspec/changes/harvest-conflict-policies/tasks.md#task-2.1
+ * @spec openspec/changes/archive/2026-11-29-harvest-conflict-policies/tasks.md#task-2.1
  */
 export async function fetchCatalogSlugs() {
 	try {
@@ -128,7 +128,7 @@ export async function fetchCatalogSlugs() {
  *
  * @param {object} record The sync record.
  * @return {string} The title, else the external id.
- * @spec openspec/changes/harvest-conflict-policies/tasks.md#task-2.1
+ * @spec openspec/changes/archive/2026-11-29-harvest-conflict-policies/tasks.md#task-2.1
  */
 export function datasetTitleOf(record) {
 	const mapped = record?.mappedData
@@ -155,7 +155,7 @@ export function datasetTitleOf(record) {
  * @param {string} uuid The publication.
  * @param {Map<string, string>} slugs Slug per catalogue id.
  * @return {object|null} The route, or null.
- * @spec openspec/changes/harvest-conflict-policies/tasks.md#task-2.1
+ * @spec openspec/changes/archive/2026-11-29-harvest-conflict-policies/tasks.md#task-2.1
  */
 export function publicationRoute(source, uuid, slugs) {
 	const catalog = source?.config?.targetCatalog
@@ -174,7 +174,7 @@ export function publicationRoute(source, uuid, slugs) {
  * @param {Map<string, object|null>} locals The local object per uuid.
  * @param {Map<string, string>} slugs Slug per catalogue id.
  * @return {Array<object>} The rows.
- * @spec openspec/changes/harvest-conflict-policies/tasks.md#task-2.1
+ * @spec openspec/changes/archive/2026-11-29-harvest-conflict-policies/tasks.md#task-2.1
  */
 export function reviewRows(sources, conflicts, locals, slugs) {
 	const rows = []
@@ -207,7 +207,7 @@ export function reviewRows(sources, conflicts, locals, slugs) {
  *
  * @param {object} source The source.
  * @return {Set<string>} The property names.
- * @spec openspec/changes/harvest-conflict-policies/tasks.md#task-2.2
+ * @spec openspec/changes/archive/2026-11-29-harvest-conflict-policies/tasks.md#task-2.2
  */
 export function hiddenFields(source) {
 	const hidden = new Set(['id', 'uuid'])
@@ -245,7 +245,7 @@ function same(a, b) {
  * @param {object|null} local The local object.
  * @param {object} source The source.
  * @return {Array<{name: string, ours: unknown, theirs: unknown}>} The differing properties.
- * @spec openspec/changes/harvest-conflict-policies/tasks.md#task-2.2
+ * @spec openspec/changes/archive/2026-11-29-harvest-conflict-policies/tasks.md#task-2.2
  */
 export function differingFields(record, local, source) {
 	const mapped = record?.mappedData
@@ -264,7 +264,7 @@ export function differingFields(record, local, source) {
  *
  * @param {unknown} value The value.
  * @return {string} The text.
- * @spec openspec/changes/harvest-conflict-policies/tasks.md#task-2.2
+ * @spec openspec/changes/archive/2026-11-29-harvest-conflict-policies/tasks.md#task-2.2
  */
 export function valueText(value) {
 	if (value === null || value === undefined || value === '') {
@@ -282,7 +282,7 @@ export function valueText(value) {
  * @param {Array<{name: string}>} fields The differing properties.
  * @param {object} picks The person's choice per property name.
  * @return {object} Property => local or harvested.
- * @spec openspec/changes/harvest-conflict-policies/tasks.md#task-2.2
+ * @spec openspec/changes/archive/2026-11-29-harvest-conflict-policies/tasks.md#task-2.2
  */
 export function mergeFields(fields, picks) {
 	const chosen = {}
@@ -298,7 +298,7 @@ export function mergeFields(fields, picks) {
  * @param {object} error The axios error.
  * @param {function(string, string): string} t The translate function.
  * @return {string} The message.
- * @spec openspec/changes/harvest-conflict-policies/tasks.md#task-2.2
+ * @spec openspec/changes/archive/2026-11-29-harvest-conflict-policies/tasks.md#task-2.2
  */
 export function refusalMessage(error, t) {
 	const status = error?.response?.status
@@ -320,7 +320,7 @@ export function refusalMessage(error, t) {
  * @param {string} action One of ACTIONS.
  * @param {object} [fields] A merge's field choices.
  * @return {Promise<object>} The settled record.
- * @spec openspec/changes/harvest-conflict-policies/tasks.md#task-2.2
+ * @spec openspec/changes/archive/2026-11-29-harvest-conflict-policies/tasks.md#task-2.2
  */
 export async function resolveConflict(sourceId, recordId, action, fields = undefined) {
 	const body = action === ACTIONS.merge ? { action, fields } : { action }
@@ -337,7 +337,7 @@ export async function resolveConflict(sourceId, recordId, action, fields = undef
  * @param {Array<object>} rows The selected rows.
  * @param {string} action One of BULK_ACTIONS.
  * @return {Map<string, Array<{recordId: (string|number), action: string}>>} Resolutions per source id.
- * @spec openspec/changes/harvest-conflict-policies/tasks.md#task-2.3
+ * @spec openspec/changes/archive/2026-11-29-harvest-conflict-policies/tasks.md#task-2.3
  */
 export function bulkResolutions(rows, action) {
 	if (!BULK_ACTIONS.includes(action)) {
@@ -359,7 +359,7 @@ export function bulkResolutions(rows, action) {
  * @param {string} sourceId The source the answer is for.
  * @param {Array<{recordId: (string|number), status: number, error?: string}>} results OpenRegister's per-item results.
  * @return {{settled: Array<string>, failed: Array<{key: string, error: string}>}} The outcome.
- * @spec openspec/changes/harvest-conflict-policies/tasks.md#task-2.3
+ * @spec openspec/changes/archive/2026-11-29-harvest-conflict-policies/tasks.md#task-2.3
  */
 export function bulkOutcome(sourceId, results) {
 	const settled = []
@@ -382,7 +382,7 @@ export function bulkOutcome(sourceId, results) {
  * @param {Array<object>} rows The selected rows.
  * @param {string} action One of BULK_ACTIONS.
  * @return {Promise<{settled: Array<string>, failed: Array<{key: string, error: string}>}>} The outcome.
- * @spec openspec/changes/harvest-conflict-policies/tasks.md#task-2.3
+ * @spec openspec/changes/archive/2026-11-29-harvest-conflict-policies/tasks.md#task-2.3
  */
 export async function resolveSelection(rows, action) {
 	const outcome = { settled: [], failed: [] }

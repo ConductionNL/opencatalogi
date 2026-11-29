@@ -26,7 +26,7 @@
  *
  * @link https://www.OpenCatalogi.nl
  *
- * @spec openspec/changes/harvest-conflict-policies/specs/harvest-conflict-policies/spec.md
+ * @spec openspec/changes/archive/2026-11-29-harvest-conflict-policies/specs/harvest-conflict-policies/spec.md
  */
 
 declare(strict_types=1);
@@ -39,7 +39,7 @@ use OCA\OpenCatalogi\Harvest\RegisterSourceFetchersListener;
 /**
  * Type, policy and overrides to source fields, and back.
  *
- * @spec openspec/changes/harvest-conflict-policies/tasks.md#task-1.1
+ * @spec openspec/changes/archive/2026-11-29-harvest-conflict-policies/tasks.md#task-1.1
  * @spec openspec/changes/harvest-protocol-plugins/tasks.md#task-2.1
  */
 final class HarvestFeedFields {
@@ -100,8 +100,8 @@ final class HarvestFeedFields {
 	 *
 	 * @throws HarvestFeedRefused When the policy or an override is not one of the four choices.
 	 *
-	 * @spec openspec/changes/harvest-conflict-policies/tasks.md#task-1.1
-	 * @spec openspec/changes/harvest-conflict-policies/tasks.md#task-1.2
+	 * @spec openspec/changes/archive/2026-11-29-harvest-conflict-policies/tasks.md#task-1.1
+	 * @spec openspec/changes/archive/2026-11-29-harvest-conflict-policies/tasks.md#task-1.2
 	 */
 	public function conflictFields(array $data, mixed $storedRules, bool $alwaysStrategy): array {
 		$fields = [];
@@ -125,7 +125,7 @@ final class HarvestFeedFields {
 	 *
 	 * @SuppressWarnings(PHPMD.StaticAccess) ConflictPolicy and ConflictRulesCompiler are pure static mappings.
 	 *
-	 * @spec openspec/changes/harvest-conflict-policies/tasks.md#task-1.2
+	 * @spec openspec/changes/archive/2026-11-29-harvest-conflict-policies/tasks.md#task-1.2
 	 */
 	public function describe(array $feed): array {
 		$strategy = $feed['conflictStrategy'] ?? null;

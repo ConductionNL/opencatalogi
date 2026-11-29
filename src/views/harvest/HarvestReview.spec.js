@@ -8,8 +8,8 @@
  * lists what failed with its reason. Only HTTP and the Nextcloud globals are
  * mocked; the @nextcloud/vue components are stubbed to render their slots.
  *
- * @spec openspec/changes/harvest-conflict-policies/tasks.md#task-2.1
- * @spec openspec/changes/harvest-conflict-policies/tasks.md#task-2.3
+ * @spec openspec/changes/archive/2026-11-29-harvest-conflict-policies/tasks.md#task-2.1
+ * @spec openspec/changes/archive/2026-11-29-harvest-conflict-policies/tasks.md#task-2.3
  */
 
 import axios from '@nextcloud/axios'

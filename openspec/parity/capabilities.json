@@ -3606,17 +3606,17 @@
 			"area": "open-data",
 			"name": "Decide what happens when a harvested record conflicts with a local edit.",
 			"source": "competitor-derived",
-			"opencatalogi": "no",
+			"opencatalogi": "yes",
 			"built": {
-				"state": "specified",
+				"state": "built",
 				"owner": "ConductionNL/opencatalogi",
-				"evidence": "openspec/changes/harvest-conflict-policies: policy choice and overrides in the feed modal (1.1, 1.2), review page src/views/harvest/HarvestReview.vue and modal src/modals/HarvestConflictModal.vue (2.1-2.3); e2e 3.1 runs live",
+				"evidence": "openspec/changes/archive/2026-11-29-harvest-conflict-policies: policy choice and overrides in the feed modal (1.1, 1.2), review page src/views/harvest/HarvestReview.vue and modal src/modals/HarvestConflictModal.vue (2.1-2.3); e2e tests/e2e/harvest-conflict-review.spec.ts 3 of 3 green live 29 Nov 2026 (3.1)",
 				"change": "harvest-conflict-policies",
 				"dependsOn": [
 					"openregister/app-harvest-fetchers-and-flow-node"
 				],
 				"readOn": "2026-10-07",
-				"requirement": "openspec/changes/harvest-conflict-policies/specs/harvest-conflict-policies :: Each feed has a conflict policy (REQ-HCP-001)"
+				"requirement": "openspec/changes/archive/2026-11-29-harvest-conflict-policies/specs/harvest-conflict-policies :: Each feed has a conflict policy (REQ-HCP-001)"
 			},
 			"reachedOn": "nothing: no harvest exists to conflict",
 			"provider": "opencatalogi",

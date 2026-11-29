@@ -128,7 +128,7 @@ class HarvestFeedService implements HarvestFeedServiceInterface {
 	 * @throws HarvestFeedRefused When the caller is not an administrator.
 	 *
 	 * @spec openspec/changes/archive/2026-11-29-harvest-feed-intake/tasks.md#task-2.1
-	 * @spec openspec/changes/harvest-conflict-policies/tasks.md#task-1.2
+	 * @spec openspec/changes/archive/2026-11-29-harvest-conflict-policies/tasks.md#task-1.2
 	 */
 	public function list(): array {
 		$this->assertAdmin();
@@ -156,7 +156,7 @@ class HarvestFeedService implements HarvestFeedServiceInterface {
 	 *
 	 * @spec openspec/changes/archive/2026-11-29-harvest-feed-intake/tasks.md#task-2.1
 	 * @spec openspec/changes/harvest-protocol-plugins/tasks.md#task-2.1
-	 * @spec openspec/changes/harvest-conflict-policies/tasks.md#task-1.1
+	 * @spec openspec/changes/archive/2026-11-29-harvest-conflict-policies/tasks.md#task-1.1
 	 */
 	public function create(array $data): array {
 		$this->assertAdmin();
@@ -186,7 +186,7 @@ class HarvestFeedService implements HarvestFeedServiceInterface {
 	 *
 	 * @spec openspec/changes/archive/2026-11-29-harvest-feed-intake/tasks.md#task-2.1
 	 * @spec openspec/changes/harvest-protocol-plugins/tasks.md#task-2.1
-	 * @spec openspec/changes/harvest-conflict-policies/tasks.md#task-1.1
+	 * @spec openspec/changes/archive/2026-11-29-harvest-conflict-policies/tasks.md#task-1.1
 	 */
 	public function update(int $id, array $data): array {
 		$this->assertAdmin();
