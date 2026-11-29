@@ -38,7 +38,7 @@ OC.L10N.register(
         "Close": "Stäng",
         "Concept": "Utkast",
         "Concept bijlage": "Concept bijlage",
-        "Concept publicaties": "Concept publicaties",
+        "Draft publications": "Concept publicaties",
         "Concept Publications": "Publikationsutkast",
         "concept": "utkast",
         "Config": "Konfiguration",

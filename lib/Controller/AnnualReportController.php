@@ -23,7 +23,7 @@
  *
  * @link https://www.OpenCatalogi.nl
  *
- * @spec openspec/changes/woo-annual-report/specs/woo-compliance/spec.md#requirement-an-officer-generates-the-annual-report-from-the-publications-report-req-war-002
+ * @spec openspec/changes/archive/2026-11-29-woo-annual-report/specs/woo-compliance/spec.md#requirement-an-officer-generates-the-annual-report-from-the-publications-report-req-war-002
  */
 
 declare(strict_types=1);
@@ -91,7 +91,7 @@ class AnnualReportController extends Controller {
 	 *
 	 * @return JSONResponse `{available, templateId, reason, formats}`.
 	 *
-	 * @spec openspec/changes/woo-annual-report/specs/woo-compliance/spec.md#requirement-an-officer-generates-the-annual-report-from-the-publications-report-req-war-002
+	 * @spec openspec/changes/archive/2026-11-29-woo-annual-report/specs/woo-compliance/spec.md#requirement-an-officer-generates-the-annual-report-from-the-publications-report-req-war-002
 	 */
 	#[NoAdminRequired]
 	public function availability(): JSONResponse {

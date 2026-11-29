@@ -18,7 +18,7 @@ import { expect, test } from './authenticated-request.ts'
 import { publicationScope } from './publication-catalog.ts'
 
 /** The admin settings page of the app. */
-const SETTINGS_PAGE = '/index.php/settings/admin/opencatalogi'
+const SETTINGS_PAGE = '/index.php/settings/admin/opencatalogi#harvest'
 
 /** The app's own API base path. */
 const API_BASE = '/index.php/apps/opencatalogi/api'

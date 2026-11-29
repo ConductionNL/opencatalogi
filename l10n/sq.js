@@ -38,7 +38,7 @@ OC.L10N.register(
         "Close": "Mbyll",
         "Concept": "Koncept",
         "Concept bijlage": "Concept bijlage",
-        "Concept publicaties": "Concept publicaties",
+        "Draft publications": "Concept publicaties",
         "Concept Publications": "Botime Koncept",
         "concept": "koncept",
         "Config": "Konfigurim",

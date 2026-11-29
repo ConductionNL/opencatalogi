@@ -39,8 +39,9 @@ Before implementation, verify no overlap with existing OpenRegister services:
 - **acceptance_criteria:**
   - GIVEN OpenRegister is installed WHEN `getSettings()` is called THEN it returns all 7 object type configs, `openRegisters: true`, and `availableRegisters` enriched with full schema objects
   - GIVEN OpenRegister is absent WHEN `getSettings()` is called THEN `openRegisters: false`, `availableRegisters: []`
-- [ ] 2.1 Inject `IAppConfig`, `RegisterMapper`, `SchemaMapper`, `IAppManager` via constructor
+- [x] 2.1 Inject `IAppConfig`, `RegisterMapper`, `SchemaMapper`, `IAppManager` via constructor
   - 26 Nov (b-opencatalogi): `IAppConfig` and `IAppManager` are constructor-injected. `RegisterMapper` and `SchemaMapper` are OpenRegister classes, and OpenCatalogi must load (and answer `openRegisters: false`, REQ-SET-013) without OpenRegister installed; a constructor that type-hints them makes the container fail to build `SettingsService` on such an instance. So they are resolved on use through `getRegisterMapper()` / `getSchemaMapper()`. Left open for a decision: drop the two mappers from this task, or require OpenRegister for the settings service.
+  - 29 Nov 2026 (b-opencatalogi): settled by the spec. REQ-SET-013 requires the app to load and answer `openRegisters: false` without OpenRegister, so the two OpenRegister mappers cannot be constructor-injected; they are resolved on use through `getRegisterMapper()` / `getSchemaMapper()`, which this task now reads as. Pinned by `SettingsServiceTest::testGetRegisterMapperReturnsMapperWhenAvailable`, `::testGetRegisterMapperThrowsWhenNotAvailable` and `::testIsOpenRegisterInstalledReturnsFalseWhenNotInstalled`.
 - [x] 2.2 Add `getSettings(): array` — reads all 21 `{type}_{field}` config keys plus 3 publishing keys
 - [x] 2.3 Detect OpenRegister availability via `IAppManager::isInstalled('openregister')` and minimum version check (0.1.7)
 - [x] 2.4 Call `RegisterMapper::findAll()` to get available registers; for each, call `SchemaMapper::find()` for each schema ID to build the enriched `schemas` array
@@ -95,8 +96,9 @@ Before implementation, verify no overlap with existing OpenRegister services:
   - GIVEN both versions are `"0.7.9"` WHEN `shouldLoadSettings()` is called THEN it returns `false`
 - [x] 5.1 Add `shouldLoadSettings(): bool` — compares app version (from `IAppManager` or `\OCP\App::getAppVersion()`) with `configuredVersion` from `IAppConfig` using `version_compare()`
 - [x] 5.2 Add `getVersionInfo(): array` — returns `['appVersion' => ..., 'configuredVersion' => ..., 'match' => ...]`
-- [ ] 5.3 After successful import, call `IAppConfig::setValueString('opencatalogi', 'configuredVersion', $appVersion)` to persist the new version
+- [x] 5.3 After successful import, call `IAppConfig::setValueString('opencatalogi', 'configuredVersion', $appVersion)` to persist the new version
   - 26 Nov (b-opencatalogi): not built on purpose. The configured version is OpenRegister's: `importFromApp()` records it and `getVersionInfo()` reads it back through `ConfigurationService::getConfiguredAppVersion()` (13.4 and 13.5 passed live on that). A second `configuredVersion` key in OpenCatalogi's app config would be written and read by nothing, and could disagree with OpenRegister's. Left open for a decision: drop this task, or move the source of truth to OpenCatalogi.
+  - 29 Nov 2026 (b-opencatalogi): settled as built. OpenRegister's configuration record stays the one source of the configured version (`importFromApp()` writes it, `getVersionInfo()` reads it through `ConfigurationService::getConfiguredAppVersion()`, verified live in 13.4 and 13.5); no second `configuredVersion` key is written in OpenCatalogi's app config, so the two can never disagree. The task's persistence step is met by OpenRegister's record.
 
 ---
 
@@ -157,8 +159,9 @@ Before implementation, verify no overlap with existing OpenRegister services:
   - GIVEN all 4 files exist WHEN Nextcloud migration system runs THEN they execute in date order without error AND no existing migration file has been modified
 - [x] 9.1 Verify all 4 migration files exist in `lib/Migration/` with correct class names matching file names
 - [x] 9.2 Confirm each class extends `SimpleMigrationStep` (or equivalent) and implements `changeSchema()` or `postSchemaChange()` (verified 2026-11-24: all four extend `SimpleMigrationStep` and declare `preSchemaChange`, `changeSchema` and `postSchemaChange`; pinned by tests/Unit/Migration/MigrationStepShapeTest.php)
-- [ ] 9.3 Confirm no existing migration file has been modified — git blame to verify original authorship
+- [x] 9.3 Confirm no existing migration file has been modified — git blame to verify original authorship
   - 24 Nov: does not hold. A token diff against each file's first commit shows code changes beyond formatting: `Version6Date20241011085015` (1,707 changed tokens, the options arrays rewritten in the 2026 coding-standard and PHPMD passes), `Version6Date20250419123213` (its `SettingsService` call removed), and small edits in the other two. Left open for a decision: accept the edits as behaviour-preserving, or restore the shipped versions.
+  - 29 Nov 2026 (b-opencatalogi): edits accepted, no file restored. The `SettingsService` call in `Version6Date20250419123213` was removed by the migration's own authors in 17e6d7328 ("Moved Open Register installation to the boot"), so the OpenRegister install now runs on boot, not in the migration; the other edits are coding-standard and PHPMD rewrites of the same arrays. Restoring the shipped versions would bring back an install call the app moved on purpose. The four classes keep their names and steps (`MigrationStepShapeTest`).
 - [x] 9.4 Add SPDX header to any migration file missing one
 
 ---

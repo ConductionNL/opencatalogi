@@ -26,7 +26,7 @@
 import { expect, test } from './authenticated-request.ts'
 
 const API_BASE = '/index.php/apps/opencatalogi/api'
-const SETTINGS_PAGE = '/index.php/settings/admin/opencatalogi'
+const SETTINGS_PAGE = '/index.php/settings/admin/opencatalogi#harvest'
 const SCHEME = 'informatiecategorieen'
 const SUBSIDIES = 'infocat013'
 const COVENANTS = 'infocat011'
@@ -221,6 +221,8 @@ test.describe('Activated organisations (REQ-WVL-005)', () => {
 	const DORDRECHT = 'https://identifier.overheid.nl/tooi/id/gemeente/gm0505'
 	const ZWIJNDRECHT = 'https://identifier.overheid.nl/tooi/id/gemeente/gm0642'
 	let before: string[] = []
+	/** The OpenRegister organisations this test activated, which admin leaves again. */
+	const activated: string[] = []
 
 	test.beforeAll(async ({ request: admin }) => {
 		const active = await (await admin.get(`${API_BASE}/woo/organisations`)).json()
@@ -242,6 +244,13 @@ test.describe('Activated organisations (REQ-WVL-005)', () => {
 			await admin.put(`${API_BASE}/woo/organisations/activation`, {
 				data: { entry: uri, active: true },
 			})
+		}
+		// Activating creates the OpenRegister organisation with admin as a member.
+		// Left a member, admin belongs to several organisations and the "member of
+		// one organisation" rule fills no organisation for the publications later
+		// in the run (422 "organization is required in state in_review").
+		for (const uuid of activated) {
+			await admin.post(`/index.php/apps/openregister/api/organisations/${uuid}/leave`, { data: {} })
 		}
 	})
 
@@ -268,7 +277,12 @@ test.describe('Activated organisations (REQ-WVL-005)', () => {
 			// nc-vue's switch label lies over the input and takes the pointer, so the switch is toggled by keyboard.
 			await row.getByRole('switch').focus()
 			await page.keyboard.press('Space')
-			expect((await saved).ok()).toBe(true)
+			const answer = await saved
+			expect(answer.ok()).toBe(true)
+			const organisation = (await answer.json()).organisation
+			if (typeof organisation === 'string' && organisation !== '') {
+				activated.push(organisation)
+			}
 		}
 
 		const offered = await (await admin.get(`${API_BASE}/woo/organisations/active`)).json()

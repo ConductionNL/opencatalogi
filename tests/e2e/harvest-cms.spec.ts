@@ -56,7 +56,7 @@ const OR_API = '/index.php/apps/openregister/api'
 const APP = '/index.php/apps/opencatalogi'
 
 /** The admin settings page that holds the "Harvest feeds" section. */
-const SETTINGS_PAGE = '/index.php/settings/admin/opencatalogi'
+const SETTINGS_PAGE = '/index.php/settings/admin/opencatalogi#harvest'
 
 /** The root of the recorded WordPress site. */
 const WORDPRESS_URL = process.env.HARVEST_WORDPRESS_FIXTURE_URL

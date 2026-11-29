@@ -38,7 +38,7 @@ OC.L10N.register(
         "Close": "Zamknij",
         "Concept": "Koncepcja",
         "Concept bijlage": "Załącznik koncepcyjny",
-        "Concept publicaties": "Publikacje koncepcyjne",
+        "Draft publications": "Publikacje koncepcyjne",
         "Concept Publications": "Publikacje koncepcyjne",
         "concept": "koncepcja",
         "Config": "Konfiguracja",

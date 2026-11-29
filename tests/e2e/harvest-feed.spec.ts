@@ -59,7 +59,7 @@ const APP = '/index.php/apps/opencatalogi'
 const APP_API = `${APP}/api`
 
 /** The admin settings page that holds the "Harvest feeds" section. */
-const SETTINGS_PAGE = '/index.php/settings/admin/opencatalogi'
+const SETTINGS_PAGE = '/index.php/settings/admin/opencatalogi#harvest'
 
 /** Headers for OCS calls. */
 const OCS = { 'OCS-APIRequest': 'true', Accept: 'application/json' }

@@ -38,7 +38,7 @@ OC.L10N.register(
         "Close": "Dún",
         "Concept": "Coincheap",
         "Concept bijlage": "Iatán coincheapa",
-        "Concept publicaties": "Foilseacháin choincheapa",
+        "Draft publications": "Foilseacháin choincheapa",
         "Concept Publications": "Foilseacháin Choincheapa",
         "concept": "coincheap",
         "Config": "Cumraíocht",
