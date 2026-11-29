@@ -30,13 +30,14 @@ Read `openspec/woo-build-rules.md` first. Start once `openregister/anonymisation
 
 - [x] 3.2 Order `EmbeddedTitleWriter` before the final verification when it exists (REQ-WRT-003). Verify: `tests/Unit/Service/Woo/BatchPublicationWriterTest.php::testTheTitleIsWrittenBeforeTheFinalVerdict`.
   - 28 Nov 2026 (b-opencatalogi): holds on today's code and is now pinned by the test. `BatchPublicationWriter::attach()` hands a redacted copy to `EmbeddedTitleWriter::write()`, which runs OpenRegister's verifier on the bytes with the title, writes them only on a `clean` verdict and keeps that verdict on the copy, and only then calls `publishFile()`. `testTheTitleIsWrittenBeforeTheFinalVerdict` asserts the order (addFile, verify, putContent, keepVerdict, publishFile), one verification on the bytes that carry the title, and that the published copy is exactly those bytes. When 3.1 adds the text layer, it goes before the title write, so the title writer's verification stays the final one.
-- [ ] 3.3 Show OCR, verdict and text state per document on the batch page (REQ-WRT-003). Verify: `tests/e2e/woo-redaction-scans.spec.ts` "the officer sees the state per document", carrying `@e2e` REQ-WRT-003.
+- [x] 3.3 Show OCR, verdict and text state per document on the batch page (REQ-WRT-003). Verify: `tests/e2e/woo-redaction-scans.spec.ts` "the officer sees the state per document", carrying `@e2e` REQ-WRT-003.
   - 29 Nov 2026 (b-opencatalogi): code in, e2e not run yet, so unticked. Each partly public card on `WooBatchDetail.vue` lists its facts (`data-testid="woo-redaction-facts"`), from `redactionFacts()` in `src/services/wooHelpers.js`:
     - "OCR ran (N% confidence)" or "OCR not needed".
     - "Verdict: clean", "Verdict: values still recoverable" or "Verdict: could not be verified".
     - "Text can be searched", "Text cannot be searched (on pages …)" or "Text not checked yet".
     - Unit tests: `tests/vitest/wooQueueHelpers.spec.js` (`redactionFacts`) and `src/views/woo/WooBatchDetailQueue.spec.js` ("shows per document whether OCR ran, the verdict and whether its text can be searched").
     - `tests/e2e/woo-redaction-scans.spec.ts` now seeds the stored names (`redactionOcr`, `redactionVerification`, `redactionText`) and is waiting for its first run.
+  - 29 Nov 2026 (b-opencatalogi): `tests/e2e/woo-redaction-scans.spec.ts` "the officer sees the state per document" passed (1 passed) on a sandbox Nextcloud 34.0.6 + PostgreSQL 16 with OpenRegister main, filinq development and this app's development, seeded with `tests/e2e/ci-seed.sh`. Its first run failed on the spec, not the page: `card()` matched the batch's summary list item for the file as well as its card (strict mode, two elements), so it now looks in `.woo-batch__cards` only.
 - [ ] 3.4 Live: redact the scanned letter fixture on the dev instance with filinq installed, and paste the verdicts, the OCR confidence and a text extraction of the output (name absent) in the PR body. Verify: the pasted output. (live pass, decision 139)
 
 ## 4. Verification
