@@ -77,6 +77,15 @@ class BroadcastWebhook {
 
 	private const WEBHOOK = 'OCA\OpenRegister\Db\Webhook';
 
+	private const WEBHOOK_LOG_MAPPER = 'OCA\OpenRegister\Db\WebhookLogMapper';
+
+	private const LIST_QUERY = 'OCA\OpenRegister\Kernel\Contracts\ListQuery';
+
+	/**
+	 * How many delivery log rows the status reads.
+	 */
+	public const STATUS_ROWS = 200;
+
 	/**
 	 * Constructor.
 	 *
@@ -181,6 +190,41 @@ class BroadcastWebhook {
 
 		return $webhook;
 	}//end template()
+
+	/**
+	 * Where each peer's latest broadcast stands, from OpenRegister's delivery log.
+	 *
+	 * One entry per peer URL, from its newest log row: `delivered`, `retrying`
+	 * (failed, a retry is scheduled) or `dead-letter` (failed, no retry left).
+	 * Dead letters come first, then the newest. Empty when OpenRegister has no
+	 * row or log to read.
+	 *
+	 * @return list<array{url: string, status: string, attempts: int, nextRetryAt: ?string, lastError: ?string, statusCode: ?int, at: ?string}>
+	 *
+	 * @spec openspec/changes/opencatalogi-delegate-broadcast-to-or-webhooks/specs/federation/spec.md#requirement-dead-letter-visibility-fed-or-002
+	 */
+	public function status(): array {
+		try {
+			$webhook = $this->find(mapper: $this->container->get(self::WEBHOOK_MAPPER));
+			if ($webhook === null) {
+				return [];
+			}
+
+			$class = self::LIST_QUERY;
+			$logs  = $this->container->get(self::WEBHOOK_LOG_MAPPER)->findByWebhook(
+				(int)$webhook->getId(),
+				new $class(limit: self::STATUS_ROWS)
+			);
+		} catch (Throwable $e) {
+			$this->logger->warning(
+				message: '[BroadcastWebhook] The broadcast delivery log could not be read',
+				context: ['error' => $e->getMessage()]
+			);
+			return [];
+		}
+
+		return (new BroadcastStatus())->latestPerPeer(logs: (array)$logs);
+	}//end status()
 
 	/**
 	 * The shared row, when it exists: enabled, per target, and subscribed to the broadcast event by name.
