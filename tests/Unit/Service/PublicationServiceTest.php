@@ -1850,10 +1850,12 @@ class PublicationServiceTest extends TestCase {
 	 * that feeds the merge also gives the local total (PERF-HANDOFF lever g).
 	 *
 	 * @spec openspec/specs/federation/spec.md
+	 *
+	 * @return void
 	 */
 	public function testAFederatedPageSearchesTheLocalPublicationsOnce(): void {
 		$objectService = $this->createObjectServiceMock();
-		$this->mockObjectServiceAvailable($objectService);
+		$this->mockObjectServiceAvailable(objectService: $objectService);
 
 		$this->config->method('getValueString')
 			->willReturnMap([
@@ -1862,11 +1864,11 @@ class PublicationServiceTest extends TestCase {
 			]);
 
 		$objectService->method('searchObjects')->willReturn([
-			$this->createSerializableObject(['registers' => ['reg-1'], 'schemas' => ['sch-1']]),
+			$this->createSerializableObject(data: ['registers' => ['reg-1'], 'schemas' => ['sch-1']]),
 		]);
 
 		$localSearches = [];
-		$localObj      = $this->createSerializableObject(['@self' => ['id' => 'pub-local'], 'id' => 'pub-local']);
+		$localObj      = $this->createSerializableObject(data: ['@self' => ['id' => 'pub-local'], 'id' => 'pub-local']);
 		$objectService->method('searchObjectsPaginated')
 			->willReturnCallback(static function (array $query) use (&$localSearches, $localObj): array {
 				$localSearches[] = $query;
@@ -1884,19 +1886,21 @@ class PublicationServiceTest extends TestCase {
 
 		$result = $this->service->getAggregatedPublications(['_page' => 2, '_limit' => 5], [], '');
 
-		$this->assertCount(1, $localSearches);
-		$this->assertSame(10, $result['total']);
-		$this->assertTrue($result['_performance']['federation']);
+		$this->assertCount(expectedCount: 1, haystack: $localSearches);
+		$this->assertSame(expected: 10, actual: $result['total']);
+		$this->assertTrue(condition: $result['_performance']['federation']);
 	}
 
 	/**
 	 * When the federated sources fail, the local page is searched for and served.
 	 *
 	 * @spec openspec/specs/federation/spec.md
+	 *
+	 * @return void
 	 */
 	public function testAFailedFederationServesTheLocalPageWithItsTotal(): void {
 		$objectService = $this->createObjectServiceMock();
-		$this->mockObjectServiceAvailable($objectService);
+		$this->mockObjectServiceAvailable(objectService: $objectService);
 
 		$this->config->method('getValueString')
 			->willReturnMap([
@@ -1905,10 +1909,10 @@ class PublicationServiceTest extends TestCase {
 			]);
 
 		$objectService->method('searchObjects')->willReturn([
-			$this->createSerializableObject(['registers' => ['reg-1'], 'schemas' => ['sch-1']]),
+			$this->createSerializableObject(data: ['registers' => ['reg-1'], 'schemas' => ['sch-1']]),
 		]);
 		$objectService->method('searchObjectsPaginated')->willReturn([
-			'results' => [$this->createSerializableObject(['@self' => ['id' => 'pub-local'], 'id' => 'pub-local'])],
+			'results' => [$this->createSerializableObject(data: ['@self' => ['id' => 'pub-local'], 'id' => 'pub-local'])],
 			'total' => 4,
 		]);
 
@@ -1920,9 +1924,9 @@ class PublicationServiceTest extends TestCase {
 
 		$result = $this->service->getAggregatedPublications([], [], '');
 
-		$this->assertSame(4, $result['total']);
-		$this->assertCount(1, $result['results']);
-		$this->assertFalse($result['_performance']['federation']);
+		$this->assertSame(expected: 4, actual: $result['total']);
+		$this->assertCount(expectedCount: 1, haystack: $result['results']);
+		$this->assertFalse(condition: $result['_performance']['federation']);
 	}
 
 	public function testGetAggregatedPublicationsDeduplicatesResults(): void {
