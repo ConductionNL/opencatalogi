@@ -47,6 +47,7 @@ import DashboardView from './views/dashboard/Dashboard.vue'
 import FederationDirectory from './views/directory/FederationDirectory.vue'
 import FederatedPublicationView from './views/federation/FederatedPublicationView.vue'
 import FlowDetailSidebar from './views/flows/FlowDetailSidebar.vue'
+import HarvestReviewView from './views/harvest/HarvestReview.vue'
 import CatalogPublicationsIndex from './views/publications/CatalogPublicationsIndex.vue'
 import FederationSearch from './views/search/FederationSearch.vue'
 import HarvestFeedDetailView from './views/settings/HarvestFeedDetail.vue'
@@ -106,6 +107,7 @@ export default {
 	WooBatchDetailView,
 	WooRedactionView,
 	HarvestFeedDetailView,
+	HarvestReviewView,
 	CnFederationStatus,
 	FederationDirectory,
 	FederationSearch,

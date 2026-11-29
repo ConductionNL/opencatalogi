@@ -1,0 +1,22 @@
+{
+	"$schema": "https://raw.githubusercontent.com/ConductionNL/nextcloud-vue/main/src/schemas/app-manifest-v2.schema.json",
+	"_note": "harvest-conflict-policies 2.1-2.3 (REQ-HCP-003..005; boards OcOogstBeoordelen and OcOogstConflict, design-system#1249). The harvest review queue: the conflict sync records of every OpenCatalogi source as OpenRegister lists them for the caller (it filters to objects the caller may update), a decision per conflict in HarvestConflictModal and keep ours / use the harvested version / drop it for a selection through OpenRegister's resolve routes. Custom because it reads one OpenRegister route per source plus the publications the conflicts collide with, which no manifest page type combines. Open to every user: the filter is OpenRegister's.",
+	"menu": [
+		{
+			"id": "HarvestReviewMenu",
+			"label": "Harvest review",
+			"icon": "CallMerge",
+			"route": "HarvestReview",
+			"order": 41
+		}
+	],
+	"pages": [
+		{
+			"id": "HarvestReview",
+			"route": "/harvest/review",
+			"type": "custom",
+			"title": "Harvest review",
+			"component": "HarvestReviewView"
+		}
+	]
+}
