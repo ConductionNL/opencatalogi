@@ -1,0 +1,223 @@
+<?php
+
+/**
+ * OpenCatalogi federation broadcast through OpenRegister's webhook delivery.
+ *
+ * @category Service
+ * @package  OCA\OpenCatalogi\Service\Broadcast
+ *
+ * @author    Conduction Development Team <dev@conduction.nl>
+ * @copyright 2026 Conduction B.V.
+ * @license   EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
+ *
+ * @version GIT: <git-id>
+ *
+ * @link https://www.OpenCatalogi.nl
+ *
+ * SPDX-License-Identifier: EUPL-1.2
+ * SPDX-FileCopyrightText: 2026 Conduction B.V.
+ */
+
+declare(strict_types=1);
+
+namespace OCA\OpenCatalogi\Service\Broadcast;
+
+use Psr\Container\ContainerInterface;
+use Psr\Log\LoggerInterface;
+use Throwable;
+
+/**
+ * Queues one broadcast to one peer through OpenRegister's per-target webhook delivery.
+ *
+ * One shared webhook row, created on first use, carries the retry policy, the
+ * timeout and the User-Agent; each broadcast names its peer URL
+ * (`WebhookService::dispatchTo()`, openregister change
+ * `webhook-delivers-to-a-named-target`). OpenRegister then owns the background
+ * job, the delivery log, the retries and the outbound address guard. The row is
+ * flagged `payloadAsIs`, so a peer receives the same `{directory, timestamp,
+ * source}` body it always read.
+ *
+ * OpenRegister may be absent or older than that change: {@see self::available()}
+ * says so and the caller keeps its own delivery.
+ *
+ * @spec openspec/changes/opencatalogi-delegate-broadcast-to-or-webhooks/specs/federation/spec.md#requirement-broadcast-delegates-to-or-webhooks-fed-or-001
+ */
+class BroadcastWebhook {
+
+	/**
+	 * The event name every broadcast is logged under in OpenRegister.
+	 */
+	public const EVENT = 'opencatalogi.federation.broadcast';
+
+	/**
+	 * The name of the shared webhook row, as an administrator sees it in OpenRegister.
+	 */
+	public const NAME = 'OpenCatalogi federation broadcast';
+
+	/**
+	 * Attempts before a delivery is left as failed (OpenRegister's retry job runs every five minutes).
+	 */
+	public const MAX_RETRIES = 3;
+
+	/**
+	 * Seconds one delivery may take.
+	 */
+	public const TIMEOUT = 30;
+
+	/**
+	 * The row's own URL. Never called: a per-target webhook sends only to the URL a broadcast names.
+	 */
+	private const TEMPLATE_URL = 'https://opencatalogi.invalid/federation-broadcast';
+
+	private const WEBHOOK_SERVICE = 'OCA\OpenRegister\Service\WebhookService';
+
+	private const WEBHOOK_MAPPER = 'OCA\OpenRegister\Db\WebhookMapper';
+
+	private const WEBHOOK_EVENT = 'OCA\OpenRegister\Service\WebhookEvent';
+
+	private const WEBHOOK = 'OCA\OpenRegister\Db\Webhook';
+
+	/**
+	 * Constructor.
+	 *
+	 * @param ContainerInterface $container DI container (OpenRegister's webhook service and mapper, lazily).
+	 * @param LoggerInterface    $logger    Logger.
+	 *
+	 * @spec openspec/changes/opencatalogi-delegate-broadcast-to-or-webhooks/specs/federation/spec.md#requirement-broadcast-delegates-to-or-webhooks-fed-or-001
+	 */
+	public function __construct(
+		private readonly ContainerInterface $container,
+		private readonly LoggerInterface $logger,
+	) {
+	}//end __construct()
+
+	/**
+	 * Whether the installed OpenRegister delivers a webhook to a URL each delivery names.
+	 *
+	 * @return bool False when OpenRegister is absent or older than per-target delivery.
+	 *
+	 * @spec openspec/changes/opencatalogi-delegate-broadcast-to-or-webhooks/specs/federation/spec.md#requirement-broadcast-delegates-to-or-webhooks-fed-or-001
+	 */
+	public function available(): bool {
+		return class_exists(self::WEBHOOK_SERVICE) === true
+			&& method_exists(self::WEBHOOK_SERVICE, 'dispatchTo') === true
+			&& class_exists(self::WEBHOOK) === true
+			&& method_exists(self::WEBHOOK, 'deliversPerTarget') === true
+			&& class_exists(self::WEBHOOK_EVENT) === true;
+	}//end available()
+
+	/**
+	 * Queue one broadcast to one peer.
+	 *
+	 * @param string               $url       The peer's directory URL.
+	 * @param array<string, mixed> $payload   The body the peer receives: `{directory, timestamp, source}`.
+	 * @param string               $userAgent The User-Agent the delivery carries.
+	 *
+	 * @return bool True when OpenRegister queued the delivery; false when it could not (logged).
+	 *
+	 * @spec openspec/changes/opencatalogi-delegate-broadcast-to-or-webhooks/specs/federation/spec.md#requirement-broadcast-delegates-to-or-webhooks-fed-or-001
+	 */
+	public function enqueue(string $url, array $payload, string $userAgent): bool {
+		try {
+			$webhook = $this->template(userAgent: $userAgent);
+			$class   = self::WEBHOOK_EVENT;
+			$event   = new $class(name: self::EVENT, payload: $payload);
+
+			return $this->container->get(self::WEBHOOK_SERVICE)->dispatchTo(webhook: $webhook, event: $event, url: $url) === true;
+		} catch (Throwable $e) {
+			$this->logger->warning(
+				message: '[BroadcastWebhook] OpenRegister did not queue the broadcast',
+				context: ['url' => $url, 'error' => $e->getMessage()]
+			);
+			return false;
+		}
+	}//end enqueue()
+
+	/**
+	 * The shared webhook row, created on first use and kept on the current User-Agent.
+	 *
+	 * Two broadcasts that both find no row may both create one; the loser's
+	 * failure (a unique constraint, or any other) is answered by reading again,
+	 * so the next broadcast finds the row the winner wrote.
+	 *
+	 * @param string $userAgent The User-Agent the row's deliveries carry.
+	 *
+	 * @return object The OpenRegister webhook.
+	 *
+	 * @throws Throwable When no row exists and none can be created.
+	 *
+	 * @spec openspec/changes/opencatalogi-delegate-broadcast-to-or-webhooks/specs/federation/spec.md#requirement-broadcast-delegates-to-or-webhooks-fed-or-001
+	 */
+	public function template(string $userAgent): object {
+		$mapper  = $this->container->get(self::WEBHOOK_MAPPER);
+		$webhook = $this->find(mapper: $mapper);
+		if ($webhook === null) {
+			try {
+				return $mapper->createFromArray($this->definition(userAgent: $userAgent));
+			} catch (Throwable $e) {
+				$webhook = $this->find(mapper: $mapper);
+				if ($webhook === null) {
+					throw $e;
+				}
+			}
+		}
+
+		if (($webhook->getHeadersArray()['User-Agent'] ?? null) !== $userAgent) {
+			$webhook = $mapper->updateFromArray((int)$webhook->getId(), ['headers' => $this->headers(userAgent: $userAgent)]);
+		}
+
+		return $webhook;
+	}//end template()
+
+	/**
+	 * The shared row, when it exists: enabled, per target, and subscribed to the broadcast event by name.
+	 *
+	 * @param object $mapper OpenRegister's webhook mapper.
+	 *
+	 * @return object|null The row, or null.
+	 */
+	private function find(object $mapper): ?object {
+		foreach ((array)$mapper->findForEvent(self::EVENT) as $webhook) {
+			if ($webhook->deliversPerTarget() === true
+				&& in_array(self::EVENT, (array)$webhook->getEventsArray(), true) === true
+			) {
+				return $webhook;
+			}
+		}
+
+		return null;
+	}//end find()
+
+	/**
+	 * The shared row as it is created.
+	 *
+	 * @param string $userAgent The User-Agent the row's deliveries carry.
+	 *
+	 * @return array<string, mixed> The webhook fields.
+	 */
+	private function definition(string $userAgent): array {
+		return [
+			'name'          => self::NAME,
+			'url'           => self::TEMPLATE_URL,
+			'method'        => 'POST',
+			'events'        => [self::EVENT],
+			'headers'       => $this->headers(userAgent: $userAgent),
+			'enabled'       => true,
+			'retryPolicy'   => 'exponential',
+			'maxRetries'    => self::MAX_RETRIES,
+			'timeout'       => self::TIMEOUT,
+			'configuration' => ['perTargetDelivery' => true, 'payloadAsIs' => true],
+		];
+	}//end definition()
+
+	/**
+	 * The headers every broadcast carries.
+	 *
+	 * @param string $userAgent The User-Agent.
+	 *
+	 * @return array<string, string> The headers.
+	 */
+	private function headers(string $userAgent): array {
+		return ['User-Agent' => $userAgent, 'Content-Type' => 'application/json'];
+	}//end headers()
+}//end class
