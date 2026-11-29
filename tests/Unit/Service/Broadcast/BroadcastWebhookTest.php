@@ -54,6 +54,8 @@ class BroadcastWebhookTest extends TestCase {
 			 * @param bool                 $perTarget Whether the row is per target.
 			 * @param array<string>        $events    The events.
 			 * @param array<string,string> $headers   The headers.
+			 *
+			 * @return void
 			 */
 			public function __construct(
 				private int $id,
@@ -63,18 +65,38 @@ class BroadcastWebhookTest extends TestCase {
 			) {
 			}
 
+			/**
+			 * The row id.
+			 *
+			 * @return int
+			 */
 			public function getId(): int {
 				return $this->id;
 			}
 
+			/**
+			 * Whether the row is per target.
+			 *
+			 * @return bool
+			 */
 			public function deliversPerTarget(): bool {
 				return $this->perTarget;
 			}
 
+			/**
+			 * The events.
+			 *
+			 * @return array
+			 */
 			public function getEventsArray(): array {
 				return $this->events;
 			}
 
+			/**
+			 * The headers.
+			 *
+			 * @return array
+			 */
 			public function getHeadersArray(): array {
 				return $this->headers;
 			}
@@ -100,23 +122,47 @@ class BroadcastWebhookTest extends TestCase {
 			/**
 			 * @param array<int, array<object>> $finds   The answers.
 			 * @param bool                      $refuses Whether a create throws.
+			 *
+			 * @return void
 			 */
 			public function __construct(private array $finds, private bool $refuses) {
 			}
 
+			/**
+			 * The next answer.
+			 *
+			 * @param string $event The event.
+			 *
+			 * @return array
+			 */
 			public function findForEvent(string $event): array {
 				return array_shift($this->finds) ?? [];
 			}
 
+			/**
+			 * Record a create, or refuse it.
+			 *
+			 * @param array $data The fields.
+			 *
+			 * @return object
+			 */
 			public function createFromArray(array $data): object {
 				if ($this->refuses === true) {
-					throw new RuntimeException('duplicate');
+					throw new RuntimeException(message: 'duplicate');
 				}
 
 				$this->created[] = $data;
 				return (object)['created' => true];
 			}
 
+			/**
+			 * Record an update.
+			 *
+			 * @param int $id The row id.
+			 * @param array $data The fields.
+			 *
+			 * @return object
+			 */
 			public function updateFromArray(int $id, array $data): object {
 				$this->updated[] = [$id, $data];
 				return (object)['updated' => $id];
@@ -133,7 +179,7 @@ class BroadcastWebhookTest extends TestCase {
 	 * @return BroadcastWebhook
 	 */
 	private function adapter(object $mapper, ?object $service = null): BroadcastWebhook {
-		$container = $this->createMock(ContainerInterface::class);
+		$container = $this->createMock(originalClassName: ContainerInterface::class);
 		$container->method('get')->willReturnCallback(
 			static fn (string $id): object => match ($id) {
 				'OCA\OpenRegister\Db\WebhookMapper' => $mapper,
@@ -141,7 +187,7 @@ class BroadcastWebhookTest extends TestCase {
 			}
 		);
 
-		return new BroadcastWebhook($container, $this->createMock(LoggerInterface::class));
+		return new BroadcastWebhook(container: $container, logger: $this->createMock(originalClassName: LoggerInterface::class));
 	}//end adapter()
 
 	/**
@@ -154,14 +200,14 @@ class BroadcastWebhookTest extends TestCase {
 
 		$this->adapter(mapper: $mapper)->template(userAgent: self::AGENT);
 
-		$this->assertCount(1, $mapper->created);
+		$this->assertCount(expectedCount: 1, haystack: $mapper->created);
 		$row = $mapper->created[0];
-		$this->assertSame([BroadcastWebhook::EVENT], $row['events']);
-		$this->assertSame(['perTargetDelivery' => true, 'payloadAsIs' => true], $row['configuration']);
-		$this->assertSame(self::AGENT, $row['headers']['User-Agent']);
-		$this->assertSame('POST', $row['method']);
-		$this->assertSame(BroadcastWebhook::MAX_RETRIES, $row['maxRetries']);
-		$this->assertTrue($row['enabled']);
+		$this->assertSame(expected: [BroadcastWebhook::EVENT], actual: $row['events']);
+		$this->assertSame(expected: ['perTargetDelivery' => true, 'payloadAsIs' => true], actual: $row['configuration']);
+		$this->assertSame(expected: self::AGENT, actual: $row['headers']['User-Agent']);
+		$this->assertSame(expected: 'POST', actual: $row['method']);
+		$this->assertSame(expected: BroadcastWebhook::MAX_RETRIES, actual: $row['maxRetries']);
+		$this->assertTrue(condition: $row['enabled']);
 	}//end testTheFirstBroadcastCreatesTheSharedRow()
 
 	/**
@@ -179,9 +225,9 @@ class BroadcastWebhookTest extends TestCase {
 			]]
 		);
 
-		$this->assertSame($shared, $this->adapter(mapper: $mapper)->template(userAgent: self::AGENT));
-		$this->assertSame([], $mapper->created);
-		$this->assertSame([], $mapper->updated);
+		$this->assertSame(expected: $shared, actual: $this->adapter(mapper: $mapper)->template(userAgent: self::AGENT));
+		$this->assertSame(expected: [], actual: $mapper->created);
+		$this->assertSame(expected: [], actual: $mapper->updated);
 	}//end testAnExistingRowIsReusedAndNoDuplicateIsCreated()
 
 	/**
@@ -193,7 +239,7 @@ class BroadcastWebhookTest extends TestCase {
 		$winner = $this->row(id: 4, perTarget: true, events: [BroadcastWebhook::EVENT]);
 		$mapper = $this->mapper(finds: [[], [$winner]], refuses: true);
 
-		$this->assertSame($winner, $this->adapter(mapper: $mapper)->template(userAgent: self::AGENT));
+		$this->assertSame(expected: $winner, actual: $this->adapter(mapper: $mapper)->template(userAgent: self::AGENT));
 	}//end testAConcurrentFirstCreateReadsTheWinnersRow()
 
 	/**
@@ -204,7 +250,7 @@ class BroadcastWebhookTest extends TestCase {
 	public function testAFailedCreateWithNoRowThrows(): void {
 		$mapper = $this->mapper(finds: [[], []], refuses: true);
 
-		$this->expectException(RuntimeException::class);
+		$this->expectException(exception: RuntimeException::class);
 		$this->adapter(mapper: $mapper)->template(userAgent: self::AGENT);
 	}//end testAFailedCreateWithNoRowThrows()
 
@@ -220,9 +266,9 @@ class BroadcastWebhookTest extends TestCase {
 
 		$this->adapter(mapper: $mapper)->template(userAgent: self::AGENT);
 
-		$this->assertCount(1, $mapper->updated);
-		$this->assertSame(9, $mapper->updated[0][0]);
-		$this->assertSame(self::AGENT, $mapper->updated[0][1]['headers']['User-Agent']);
+		$this->assertCount(expectedCount: 1, haystack: $mapper->updated);
+		$this->assertSame(expected: 9, actual: $mapper->updated[0][0]);
+		$this->assertSame(expected: self::AGENT, actual: $mapper->updated[0][1]['headers']['User-Agent']);
 	}//end testAnOlderUserAgentIsUpdated()
 
 	/**
@@ -232,7 +278,7 @@ class BroadcastWebhookTest extends TestCase {
 	 */
 	public function testEnqueueDispatchesOnceToThePeer(): void {
 		if (class_exists('OCA\OpenRegister\Service\WebhookEvent') === false) {
-			$this->markTestSkipped('OpenRegister is not next to the app, so its WebhookEvent cannot be built.');
+			$this->markTestSkipped(message: 'OpenRegister is not next to the app, so its WebhookEvent cannot be built.');
 		}
 
 		$shared  = $this->row(id: 9, perTarget: true, events: [BroadcastWebhook::EVENT]);
@@ -240,22 +286,35 @@ class BroadcastWebhookTest extends TestCase {
 			/** @var list<array{webhook: object, event: object, url: string}> */
 			public array $calls = [];
 
+			/**
+			 * Record the call.
+			 *
+			 * @param object $webhook The row.
+			 * @param object $event The event.
+			 * @param string $url The peer.
+			 *
+			 * @return bool
+			 */
 			public function dispatchTo(object $webhook, object $event, string $url): bool {
 				$this->calls[] = ['webhook' => $webhook, 'event' => $event, 'url' => $url];
 				return true;
 			}
 		};
-		$body = ['directory' => 'https://me.example.org/apps/opencatalogi/api/directory', 'timestamp' => '2026-11-29T01:00:00+00:00', 'source' => 'opencatalogi'];
+		$body = [
+			'directory' => 'https://me.example.org/apps/opencatalogi/api/directory',
+			'timestamp' => '2026-11-29T01:00:00+00:00',
+			'source'    => 'opencatalogi',
+		];
 
 		$queued = $this->adapter(mapper: $this->mapper(finds: [[$shared]]), service: $service)
 			->enqueue(url: self::PEER, payload: $body, userAgent: self::AGENT);
 
-		$this->assertTrue($queued);
-		$this->assertCount(1, $service->calls);
-		$this->assertSame($shared, $service->calls[0]['webhook']);
-		$this->assertSame(self::PEER, $service->calls[0]['url']);
-		$this->assertSame(BroadcastWebhook::EVENT, $service->calls[0]['event']->name);
-		$this->assertSame($body, $service->calls[0]['event']->payload);
+		$this->assertTrue(condition: $queued);
+		$this->assertCount(expectedCount: 1, haystack: $service->calls);
+		$this->assertSame(expected: $shared, actual: $service->calls[0]['webhook']);
+		$this->assertSame(expected: self::PEER, actual: $service->calls[0]['url']);
+		$this->assertSame(expected: BroadcastWebhook::EVENT, actual: $service->calls[0]['event']->name);
+		$this->assertSame(expected: $body, actual: $service->calls[0]['event']->payload);
 	}//end testEnqueueDispatchesOnceToThePeer()
 
 	/**
@@ -266,6 +325,6 @@ class BroadcastWebhookTest extends TestCase {
 	public function testARefusalAnswersFalse(): void {
 		$mapper = $this->mapper(finds: [[], []], refuses: true);
 
-		$this->assertFalse($this->adapter(mapper: $mapper)->enqueue(url: self::PEER, payload: [], userAgent: self::AGENT));
+		$this->assertFalse(condition: $this->adapter(mapper: $mapper)->enqueue(url: self::PEER, payload: [], userAgent: self::AGENT));
 	}//end testARefusalAnswersFalse()
 }//end class

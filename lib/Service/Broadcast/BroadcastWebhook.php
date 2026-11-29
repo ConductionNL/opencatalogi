@@ -99,12 +99,25 @@ class BroadcastWebhook {
 	 * @spec openspec/changes/opencatalogi-delegate-broadcast-to-or-webhooks/specs/federation/spec.md#requirement-broadcast-delegates-to-or-webhooks-fed-or-001
 	 */
 	public function available(): bool {
-		return class_exists(self::WEBHOOK_SERVICE) === true
-			&& method_exists(self::WEBHOOK_SERVICE, 'dispatchTo') === true
-			&& class_exists(self::WEBHOOK) === true
-			&& method_exists(self::WEBHOOK, 'deliversPerTarget') === true
+		return $this->offers(class: self::WEBHOOK_SERVICE, method: 'dispatchTo')
+			&& $this->offers(class: self::WEBHOOK, method: 'deliversPerTarget')
 			&& class_exists(self::WEBHOOK_EVENT) === true;
 	}//end available()
+
+	/**
+	 * Whether a class is loaded and has a method.
+	 *
+	 * Read at run time: the installed OpenRegister decides, not the version the
+	 * analysers were given.
+	 *
+	 * @param string $class  The class name.
+	 * @param string $method The method name.
+	 *
+	 * @return bool True when both exist.
+	 */
+	private function offers(string $class, string $method): bool {
+		return class_exists($class) === true && method_exists($class, $method) === true;
+	}//end offers()
 
 	/**
 	 * Queue one broadcast to one peer.

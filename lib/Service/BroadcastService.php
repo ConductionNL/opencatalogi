@@ -141,7 +141,6 @@ class BroadcastService implements BroadcastServiceInterface {
 	 * @param FederationHostPolicy $hostPolicy Decides whether a federation URL is reachable by a peer
 	 * @param ConnectionReporter|null $connectionReporter Tells integriq what a broadcast met, or nothing when absent.
 	 * @param DryRunRecorder|null     $dryRuns            Holds the broadcast as a dry run in staging (REQ-STG-002).
-	 * @param BroadcastWebhook|null   $webhook            Queues a broadcast on OpenRegister's webhook delivery; null delivers directly.
 	 *
 	 * @spec openspec/changes/adopt-connection-registry/specs/app-connections/spec.md#requirement-req-oc-conn-003-opencatalogi-reports-what-a-sync-a-broadcast-and-a-readiness-check-met
 	 */
@@ -157,9 +156,6 @@ class BroadcastService implements BroadcastServiceInterface {
 		private readonly ?ConnectionReporter $connectionReporter = null,
 		// Holds the broadcast in staging (instance-staging-mode REQ-STG-002).
 		private readonly ?DryRunRecorder $dryRuns = null,
-		// OpenRegister's per-target webhook delivery (FED-OR-001). Nullable and
-		// last; without it every broadcast is delivered directly, as before.
-		private readonly ?BroadcastWebhook $webhook = null,
 	) {
 
 		// Initialize HTTP client; the per-request timeout is operator-tunable.
@@ -727,7 +723,8 @@ class BroadcastService implements BroadcastServiceInterface {
 			return false;
 		}
 
-		if ($this->webhook === null || $this->webhook->available() === false) {
+		$webhook = $this->broadcastWebhook();
+		if ($webhook === null || $webhook->available() === false) {
 			$this->logger->warning(
 				'Broadcast to ' . $url . ' is delivered by OpenCatalogi itself: OpenRegister does not offer '
 				. 'per-target webhook delivery. This path is deprecated and goes once OpenRegister ships it.'
@@ -735,12 +732,31 @@ class BroadcastService implements BroadcastServiceInterface {
 			return false;
 		}
 
-		return $this->webhook->enqueue(
+		return $webhook->enqueue(
 			url: $url,
 			payload: $this->broadcastBody(directoryUrl: $directoryUrl),
 			userAgent: $this->userAgent()
 		);
 	}//end queuedOnOpenRegister()
+
+	/**
+	 * The adapter onto OpenRegister's webhook delivery, from the container; null when it cannot be had.
+	 *
+	 * @return BroadcastWebhook|null The adapter.
+	 */
+	private function broadcastWebhook(): ?BroadcastWebhook {
+		try {
+			$webhook = $this->container->get(BroadcastWebhook::class);
+		} catch (ContainerExceptionInterface | NotFoundExceptionInterface) {
+			return null;
+		}
+
+		if ($webhook instanceof BroadcastWebhook) {
+			return $webhook;
+		}
+
+		return null;
+	}//end broadcastWebhook()
 
 	/**
 	 * Check whether a host is on the dev-only local-federation allowlist.

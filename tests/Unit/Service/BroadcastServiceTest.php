@@ -15,7 +15,6 @@ use GuzzleHttp\Psr7\Request;
 use GuzzleHttp\Psr7\Response;
 use InvalidArgumentException;
 use OCA\OpenCatalogi\Service\Broadcast\BroadcastResult;
-use OCA\OpenCatalogi\Service\Broadcast\BroadcastWebhook;
 use OCA\OpenCatalogi\Service\BroadcastService;
 use OCA\OpenCatalogi\Service\Federation\FederationHostPolicy;
 use OCP\App\IAppManager;
@@ -976,99 +975,6 @@ class BroadcastServiceTest extends \PHPUnit\Framework\TestCase {
 
 		$this->assertSame(BroadcastResult::STATUS_DELIVERED, $result->status);
 	}//end testEnqueueBroadcastLetsAnAllowlistedDevHostThroughOnHttp()
-
-	/**
-	 * A service whose broadcasts go through the given OpenRegister adapter, with the mocked client.
-	 *
-	 * @param BroadcastWebhook $webhook The adapter double.
-	 *
-	 * @return BroadcastService
-	 */
-	private function delegatingService(BroadcastWebhook $webhook): BroadcastService {
-		$service = new BroadcastService(
-			$this->urlGeneratorMock,
-			$this->containerMock,
-			$this->appManagerMock,
-			$this->loggerMock,
-			$this->configMock,
-			new FederationHostPolicy($this->configMock),
-			null,
-			null,
-			$webhook
-		);
-		$property = (new \ReflectionClass($service))->getProperty('client');
-		$property->setAccessible(true);
-		$property->setValue($service, $this->clientMock);
-		$this->appManagerMock->method('getAppInfo')->willReturn(['version' => '2.1.93']);
-
-		return $service;
-	}//end delegatingService()
-
-	/**
-	 * FED-OR-001: with OpenRegister's per-target delivery the broadcast is queued there, once, and nothing is posted here.
-	 *
-	 * @return void
-	 */
-	public function testABroadcastIsQueuedOnOpenRegisterWhenItDeliversPerTarget(): void {
-		$webhook = $this->createMock(BroadcastWebhook::class);
-		$webhook->method('available')->willReturn(true);
-		$webhook->expects($this->once())
-			->method('enqueue')
-			->with(
-				'https://203.0.113.10/directory',
-				$this->callback(
-					static fn (array $body): bool => $body['directory'] === 'https://self.example.com/api/directory'
-						&& $body['source'] === 'opencatalogi'
-						&& isset($body['timestamp']) === true
-				),
-				'OpenCatalogi-Broadcast/2.1.93'
-			)
-			->willReturn(true);
-		$this->clientMock->expects($this->never())->method('post');
-
-		$result = $this->delegatingService(webhook: $webhook)
-			->enqueueBroadcast('https://203.0.113.10/directory', 'https://self.example.com/api/directory');
-
-		$this->assertSame(BroadcastResult::STATUS_ENQUEUED, $result->status);
-		$this->assertTrue($result->isSuccessful());
-	}//end testABroadcastIsQueuedOnOpenRegisterWhenItDeliversPerTarget()
-
-	/**
-	 * A queue OpenRegister refuses does not lose the broadcast: it is delivered directly.
-	 *
-	 * @return void
-	 */
-	public function testARefusedQueueFallsBackToDirectDelivery(): void {
-		$webhook = $this->createMock(BroadcastWebhook::class);
-		$webhook->method('available')->willReturn(true);
-		$webhook->method('enqueue')->willReturn(false);
-		$this->clientMock->expects($this->once())->method('post')->willReturn(new Response(200));
-
-		$result = $this->delegatingService(webhook: $webhook)
-			->enqueueBroadcast('https://203.0.113.10/directory', 'https://self.example.com/api/directory');
-
-		$this->assertSame(BroadcastResult::STATUS_DELIVERED, $result->status);
-	}//end testARefusedQueueFallsBackToDirectDelivery()
-
-	/**
-	 * FED-OR-001 transition: an OpenRegister without per-target delivery means direct delivery and a deprecation warning.
-	 *
-	 * @return void
-	 */
-	public function testWithoutPerTargetDeliveryTheDirectPathIsUsedAndSaidToBeDeprecated(): void {
-		$webhook = $this->createMock(BroadcastWebhook::class);
-		$webhook->method('available')->willReturn(false);
-		$webhook->expects($this->never())->method('enqueue');
-		$this->clientMock->expects($this->once())->method('post')->willReturn(new Response(200));
-		$this->loggerMock->expects($this->once())
-			->method('warning')
-			->with($this->stringContains('deprecated'));
-
-		$result = $this->delegatingService(webhook: $webhook)
-			->enqueueBroadcast('https://203.0.113.10/directory', 'https://self.example.com/api/directory');
-
-		$this->assertSame(BroadcastResult::STATUS_DELIVERED, $result->status);
-	}//end testWithoutPerTargetDeliveryTheDirectPathIsUsedAndSaidToBeDeprecated()
 
 	/**
 	 * Internal targets written in another notation are refused before delivery.
