@@ -4357,7 +4357,7 @@
 					"scanned-attachments-become-searchable",
 					"woo-redaction-scans-and-text-layer"
 				],
-				"requirement": "openspec/changes/scanned-attachments-become-searchable/specs/search :: A published scan is read by OCR so search finds its words (REQ-SOCR-001)"
+				"requirement": "openspec/changes/archive/2026-11-29-scanned-attachments-become-searchable/specs/search :: A published scan is read by OCR so search finds its words (REQ-SOCR-001)"
 			},
 			"reachedOn": "Publications, row menu File list: the Text column and Read again (src/modals/object/ViewObject.vue); public search GET /apps/opencatalogi/api/search?_content=true",
 			"provider": "openregister",

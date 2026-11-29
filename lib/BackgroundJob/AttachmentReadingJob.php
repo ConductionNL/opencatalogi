@@ -22,7 +22,7 @@
  *
  * @link https://www.OpenCatalogi.nl
  *
- * @spec openspec/changes/scanned-attachments-become-searchable/specs/search/spec.md#requirement-a-published-scan-is-read-by-ocr-so-search-finds-its-words-req-socr-001
+ * @spec openspec/changes/archive/2026-11-29-scanned-attachments-become-searchable/specs/search/spec.md#requirement-a-published-scan-is-read-by-ocr-so-search-finds-its-words-req-socr-001
  */
 
 declare(strict_types=1);
@@ -43,7 +43,7 @@ use Throwable;
 /**
  * Reads one published attachment and records its reading state.
  *
- * @spec openspec/changes/scanned-attachments-become-searchable/specs/search/spec.md#requirement-a-published-scan-is-read-by-ocr-so-search-finds-its-words-req-socr-001
+ * @spec openspec/changes/archive/2026-11-29-scanned-attachments-become-searchable/specs/search/spec.md#requirement-a-published-scan-is-read-by-ocr-so-search-finds-its-words-req-socr-001
  */
 class AttachmentReadingJob extends QueuedJob {
 
@@ -136,7 +136,7 @@ class AttachmentReadingJob extends QueuedJob {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/scanned-attachments-become-searchable/specs/search/spec.md#requirement-a-published-scan-is-read-by-ocr-so-search-finds-its-words-req-socr-001
+	 * @spec openspec/changes/archive/2026-11-29-scanned-attachments-become-searchable/specs/search/spec.md#requirement-a-published-scan-is-read-by-ocr-so-search-finds-its-words-req-socr-001
 	 */
 	protected function run($argument): void {
 		$subject = $this->subject(argument: $argument);
@@ -166,7 +166,7 @@ class AttachmentReadingJob extends QueuedJob {
 	 *
 	 * @return array{0: int, 1: string, 2: bool}|null
 	 *
-	 * @spec openspec/changes/scanned-attachments-become-searchable/specs/search/spec.md#requirement-a-published-scan-is-read-by-ocr-so-search-finds-its-words-req-socr-001
+	 * @spec openspec/changes/archive/2026-11-29-scanned-attachments-become-searchable/specs/search/spec.md#requirement-a-published-scan-is-read-by-ocr-so-search-finds-its-words-req-socr-001
 	 */
 	private function subject(mixed $argument): ?array {
 		if (is_array($argument) === false) {
@@ -191,7 +191,7 @@ class AttachmentReadingJob extends QueuedJob {
 	 *
 	 * @return array{0: string, 1: string} The state and the reason.
 	 *
-	 * @spec openspec/changes/scanned-attachments-become-searchable/specs/search/spec.md#requirement-without-filinq-the-state-says-so-and-nothing-breaks-req-socr-002
+	 * @spec openspec/changes/archive/2026-11-29-scanned-attachments-become-searchable/specs/search/spec.md#requirement-without-filinq-the-state-says-so-and-nothing-breaks-req-socr-002
 	 */
 	public function read(int $fileId, bool $force): array {
 		// Only the published bytes are read (design D3): the original of a
@@ -228,7 +228,7 @@ class AttachmentReadingJob extends QueuedJob {
 	 *
 	 * @return array{0: string, 1: string}|null
 	 *
-	 * @spec openspec/changes/scanned-attachments-become-searchable/specs/search/spec.md#requirement-a-published-scan-is-read-by-ocr-so-search-finds-its-words-req-socr-001
+	 * @spec openspec/changes/archive/2026-11-29-scanned-attachments-become-searchable/specs/search/spec.md#requirement-a-published-scan-is-read-by-ocr-so-search-finds-its-words-req-socr-001
 	 */
 	private function redactionRefusal(int $fileId): ?array {
 		$redacted = false;
@@ -259,7 +259,7 @@ class AttachmentReadingJob extends QueuedJob {
 	 *
 	 * @return array{0: string, 1: string} The state and the reason.
 	 *
-	 * @spec openspec/changes/scanned-attachments-become-searchable/specs/search/spec.md#requirement-without-filinq-the-state-says-so-and-nothing-breaks-req-socr-002
+	 * @spec openspec/changes/archive/2026-11-29-scanned-attachments-become-searchable/specs/search/spec.md#requirement-without-filinq-the-state-says-so-and-nothing-breaks-req-socr-002
 	 */
 	public function fromOcrAnswer(mixed $answer): array {
 		if (is_array($answer) === false || $answer === []) {
@@ -372,7 +372,7 @@ class AttachmentReadingJob extends QueuedJob {
 	 *
 	 * @return array{0: string, 1: string}|null
 	 *
-	 * @spec openspec/changes/scanned-attachments-become-searchable/specs/search/spec.md#requirement-a-published-scan-is-read-by-ocr-so-search-finds-its-words-req-socr-001
+	 * @spec openspec/changes/archive/2026-11-29-scanned-attachments-become-searchable/specs/search/spec.md#requirement-a-published-scan-is-read-by-ocr-so-search-finds-its-words-req-socr-001
 	 */
 	private function typeRefusal(int $fileId): ?array {
 		$mimeType = $this->mimeType(fileId: $fileId);
@@ -440,7 +440,7 @@ class AttachmentReadingJob extends QueuedJob {
 	 *
 	 * @throws \Psr\Container\ContainerExceptionInterface When the app manager cannot be resolved.
 	 *
-	 * @spec openspec/changes/scanned-attachments-become-searchable/specs/search/spec.md#requirement-a-published-scan-is-read-by-ocr-so-search-finds-its-words-req-socr-001
+	 * @spec openspec/changes/archive/2026-11-29-scanned-attachments-become-searchable/specs/search/spec.md#requirement-a-published-scan-is-read-by-ocr-so-search-finds-its-words-req-socr-001
 	 */
 	private function ocrInstalled(): bool {
 		$apps = $this->container->get(IAppManager::class);

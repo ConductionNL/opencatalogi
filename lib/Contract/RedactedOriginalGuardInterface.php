@@ -17,7 +17,7 @@
  *
  * @link https://www.OpenCatalogi.nl
  *
- * @spec openspec/changes/scanned-attachments-become-searchable/specs/search/spec.md#requirement-a-published-scan-is-read-by-ocr-so-search-finds-its-words-req-socr-001
+ * @spec openspec/changes/archive/2026-11-29-scanned-attachments-become-searchable/specs/search/spec.md#requirement-a-published-scan-is-read-by-ocr-so-search-finds-its-words-req-socr-001
  */
 
 declare(strict_types=1);
@@ -29,7 +29,7 @@ namespace OCA\OpenCatalogi\Contract;
  *
  * Callers outside Service/ depend on this interface instead of on the class.
  *
- * @spec openspec/changes/scanned-attachments-become-searchable/specs/search/spec.md#requirement-a-published-scan-is-read-by-ocr-so-search-finds-its-words-req-socr-001
+ * @spec openspec/changes/archive/2026-11-29-scanned-attachments-become-searchable/specs/search/spec.md#requirement-a-published-scan-is-read-by-ocr-so-search-finds-its-words-req-socr-001
  */
 interface RedactedOriginalGuardInterface {
 	/**
@@ -41,7 +41,7 @@ interface RedactedOriginalGuardInterface {
 	 *                   one (or no Woo register is configured), null when it
 	 *                   could not be checked.
 	 *
-	 * @spec openspec/changes/scanned-attachments-become-searchable/tasks.md#1.4
+	 * @spec openspec/changes/archive/2026-11-29-scanned-attachments-become-searchable/tasks.md#1.4
 	 */
 	public function isRedactedOriginal(int $fileId): ?bool;
 }//end interface

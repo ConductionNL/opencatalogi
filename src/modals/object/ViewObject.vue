@@ -2516,7 +2516,7 @@ export default {
 		 * @param {object} [params] The page and limit
 		 * @return {Promise<void>}
 		 * @spec openspec/changes/retrofit-2026-05-26-object-modals/tasks.md#task-1
-		 * @spec openspec/changes/scanned-attachments-become-searchable/specs/search/spec.md#requirement-the-file-list-shows-whether-search-can-read-each-attachment-req-socr-004
+		 * @spec openspec/changes/archive/2026-11-29-scanned-attachments-become-searchable/specs/search/spec.md#requirement-the-file-list-shows-whether-search-can-read-each-attachment-req-socr-004
 		 */
 		async refreshFiles(params = {}) {
 			const { registerId, schemaId } = this.getRegisterSchemaIds(
@@ -2543,7 +2543,7 @@ export default {
 		 * new object has no attachments, so nothing is read.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/scanned-attachments-become-searchable/specs/search/spec.md#requirement-the-file-list-shows-whether-search-can-read-each-attachment-req-socr-004
+		 * @spec openspec/changes/archive/2026-11-29-scanned-attachments-become-searchable/specs/search/spec.md#requirement-the-file-list-shows-whether-search-can-read-each-attachment-req-socr-004
 		 */
 		async loadAttachmentReadings() {
 			const id = this.isNewObject ? '' : this.currentObject?.id
@@ -2557,7 +2557,7 @@ export default {
 		 *
 		 * @param {object} attachment - The attachment
 		 * @return {string} The label
-		 * @spec openspec/changes/scanned-attachments-become-searchable/specs/search/spec.md#requirement-the-file-list-shows-whether-search-can-read-each-attachment-req-socr-004
+		 * @spec openspec/changes/archive/2026-11-29-scanned-attachments-become-searchable/specs/search/spec.md#requirement-the-file-list-shows-whether-search-can-read-each-attachment-req-socr-004
 		 */
 		attachmentText(attachment) {
 			return readingLabel(this.attachmentReadings[String(attachment?.id)])
@@ -2568,7 +2568,7 @@ export default {
 		 *
 		 * @param {object} attachment - The attachment
 		 * @return {string} The reason
-		 * @spec openspec/changes/scanned-attachments-become-searchable/specs/search/spec.md#requirement-the-file-list-shows-whether-search-can-read-each-attachment-req-socr-004
+		 * @spec openspec/changes/archive/2026-11-29-scanned-attachments-become-searchable/specs/search/spec.md#requirement-the-file-list-shows-whether-search-can-read-each-attachment-req-socr-004
 		 */
 		attachmentTextReason(attachment) {
 			return readingReason(this.attachmentReadings[String(attachment?.id)])
@@ -2580,7 +2580,7 @@ export default {
 		 *
 		 * @param {object} attachment - The attachment
 		 * @return {boolean} Whether it is offered
-		 * @spec openspec/changes/scanned-attachments-become-searchable/specs/search/spec.md#requirement-the-file-list-shows-whether-search-can-read-each-attachment-req-socr-004
+		 * @spec openspec/changes/archive/2026-11-29-scanned-attachments-become-searchable/specs/search/spec.md#requirement-the-file-list-shows-whether-search-can-read-each-attachment-req-socr-004
 		 */
 		canReadAttachmentAgain(attachment) {
 			return this.canReadAgain === true
@@ -2593,7 +2593,7 @@ export default {
 		 *
 		 * @param {object} attachment - The attachment
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/scanned-attachments-become-searchable/specs/search/spec.md#requirement-the-file-list-shows-whether-search-can-read-each-attachment-req-socr-004
+		 * @spec openspec/changes/archive/2026-11-29-scanned-attachments-become-searchable/specs/search/spec.md#requirement-the-file-list-shows-whether-search-can-read-each-attachment-req-socr-004
 		 */
 		async readAttachmentAgain(attachment) {
 			const key = String(attachment?.id)
