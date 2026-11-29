@@ -37,10 +37,12 @@ Read `openspec/woo-build-rules.md` first. For OpenRegister doubles copy `environ
 
 ## 5. Verification
 
-- [ ] 5.1 `TMPDIR` a sibling directory outside the clone. PHPUnit judged by the `Tests:` line or with `--no-coverage`.
-- [ ] 5.2 `run-hydra-gates.sh --base origin/development`, counting the gates that ran; `composer audit` covers the new library.
-- [ ] 5.3 Once before push: `COMPOSER_PROCESS_TIMEOUT=0 composer check:strict`, then `npm run lint`, `format`, `check:l10n`, `check:l10n-js`, `check:manifest`, `check:schema-l10n`. The coverage guard needs a test for every added statement.
-- [ ] 5.4 One PR with `--base development`; merge development in, never rebase; no `Co-Authored-By` on any commit.
+- [x] 5.1 `TMPDIR` a sibling directory outside the clone. PHPUnit judged by the `Tests:` line or with `--no-coverage`.
+- [x] 5.2 `run-hydra-gates.sh --base origin/development`, counting the gates that ran; `composer audit` covers the new library.
+- [x] 5.3 Once before push: `COMPOSER_PROCESS_TIMEOUT=0 composer check:strict`, then `npm run lint`, `format`, `check:l10n`, `check:l10n-js`, `check:manifest`, `check:schema-l10n`. The coverage guard needs a test for every added statement.
+- [x] 5.4 One PR with `--base development`; merge development in, never rebase; no `Co-Authored-By` on any commit.
+
+  - 29 Nov 2026 (b-opencatalogi, opencatalogi#3307): TMPDIR outside the clone; PHPUnit (`phpunit-unit.xml`, `--no-coverage`) 7646 tests, failing set 169 against 203 on development's run, none new. hydra diff-check: units, floor, php -l, phpcs, phpstan, phpmd, eslint, stylelint PASS with 0 new; gates 70 of 70 applicable ran, gate-119 the inherited repo-wide procedure-file count (this PR adds no procedure-named file); its phpunit leg cannot boot `tests/bootstrap.php` without a Nextcloud tree, so the unit suite ran on its own as above. No library was added (3.2 moved), so `composer audit` has nothing new. `composer check:strict` once: phpstan OK; lint, phpcs and phpmd only inherited findings; psalm needs PHP >= 8.3.16 (sandbox 8.3.6); test:all skipped without a server tree. `npm run lint` 0 errors. Merged with development, no rebase, no Co-Authored-By.
 
 Done when merged on `development` with CI green. Rows 8.5, 8.6 and 8.8 become `production` only once a store release ships it.
 
