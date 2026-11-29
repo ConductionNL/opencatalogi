@@ -2614,7 +2614,13 @@ OC.L10N.register(
         "The decision could not be saved": "De beslissing kon niet worden opgeslagen",
         "The harvested version could not be mapped: {error}": "De geoogste versie kon niet worden omgezet: {error}",
         "This conflict was already decided": "Over dit conflict is al beslist",
-        "You may not change this publication": "Je mag deze publicatie niet wijzigen"
+        "You may not change this publication": "Je mag deze publicatie niet wijzigen",
+        "Value lists": "Waardelijsten",
+        "All lists": "Alle lijsten",
+        "Show": "Tonen",
+        "Deprecated": "Vervallen",
+        "Last refreshed {moment}": "Laatst ververst {moment}",
+        "This list cannot be read right now.": "Deze lijst kan nu niet worden gelezen."
     },
     "nplurals=2; plural=(n != 1);"
 )

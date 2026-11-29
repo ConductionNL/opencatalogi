@@ -316,7 +316,7 @@ class WooCategoryRegistry implements InformationCategoryRegistryInterface {
 	 * @return array{uri: string, label: string}|null The waardelijst member, or null.
 	 *
 	 * @spec openspec/specs/woo-compliance/spec.md#requirement-a-locally-added-category-publishes-under-a-waardelijst-member-req-wic-002
-	 * @spec openspec/changes/woo-value-lists-on-the-concept-register/specs/woo-compliance/spec.md#requirement-the-tooi-lists-are-read-from-openregisters-vocabulary-register-req-wvc-001
+	 * @spec openspec/changes/archive/2026-11-29-woo-value-lists-on-the-concept-register/specs/woo-compliance/spec.md#requirement-the-tooi-lists-are-read-from-openregisters-vocabulary-register-req-wvc-001
 	 */
 	public function resolveForDocument(?string $value): ?array {
 		$member = $this->valueListMember(value: $value);
@@ -353,7 +353,7 @@ class WooCategoryRegistry implements InformationCategoryRegistryInterface {
 	 *
 	 * @return array{uri: string, label: string}|null The member.
 	 *
-	 * @spec openspec/changes/woo-value-lists-on-the-concept-register/specs/woo-compliance/spec.md#requirement-the-tooi-lists-are-read-from-openregisters-vocabulary-register-req-wvc-001
+	 * @spec openspec/changes/archive/2026-11-29-woo-value-lists-on-the-concept-register/specs/woo-compliance/spec.md#requirement-the-tooi-lists-are-read-from-openregisters-vocabulary-register-req-wvc-001
 	 */
 	private function valueListMember(?string $value): ?array {
 		try {
@@ -392,8 +392,8 @@ class WooCategoryRegistry implements InformationCategoryRegistryInterface {
 	 *
 	 * @return array<string, array<string, mixed>> The records, keyed by code; none when the register cannot be read.
 	 *
-	 * @spec openspec/changes/woo-value-lists-on-the-concept-register/specs/woo-compliance/spec.md#requirement-the-tooi-lists-are-read-from-openregisters-vocabulary-register-req-wvc-001
-	 * @spec openspec/changes/woo-value-lists-on-the-concept-register/tasks.md#task-2.3
+	 * @spec openspec/changes/archive/2026-11-29-woo-value-lists-on-the-concept-register/specs/woo-compliance/spec.md#requirement-the-tooi-lists-are-read-from-openregisters-vocabulary-register-req-wvc-001
+	 * @spec openspec/changes/archive/2026-11-29-woo-value-lists-on-the-concept-register/tasks.md#task-2.3
 	 */
 	private function bundled(): array {
 		$records = [];
@@ -439,7 +439,7 @@ class WooCategoryRegistry implements InformationCategoryRegistryInterface {
 	 * in the register's own table, and a schema-only search reaches no table, so
 	 * it answered no category however many an operator had added.
 	 *
-	 * @spec openspec/changes/woo-value-lists-on-the-concept-register/specs/woo-compliance/spec.md#requirement-the-woo-information-categories-are-audited-data-not-a-constant-req-wvc-005
+	 * @spec openspec/changes/archive/2026-11-29-woo-value-lists-on-the-concept-register/specs/woo-compliance/spec.md#requirement-the-woo-information-categories-are-audited-data-not-a-constant-req-wvc-005
 	 */
 	private function storedCategories(): array {
 		try {

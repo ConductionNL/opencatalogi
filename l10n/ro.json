@@ -917,7 +917,13 @@
         "Dead letter: gave up on {moment}": "Nelivrabil: abandonat la {moment}",
         "Retrying, next attempt on {moment}": "Se reîncearcă, următoarea încercare la {moment}",
         "Delivered on {moment}": "Livrat la {moment}",
-        "The broadcast status could not be loaded.": "Starea difuzărilor nu a putut fi încărcată."
+        "The broadcast status could not be loaded.": "Starea difuzărilor nu a putut fi încărcată.",
+        "Value lists": "Liste de valori",
+        "All lists": "Toate listele",
+        "Show": "Afișează",
+        "Deprecated": "Învechit",
+        "Last refreshed {moment}": "Ultima reîmprospătare {moment}",
+        "This list cannot be read right now.": "Această listă nu poate fi citită acum."
     },
     "pluralForm": "nplurals=3; plural=(n==1 ? 0 : (n==0 || (n%100>0 && n%100<20)) ? 1 : 2);"
 }

@@ -30,7 +30,7 @@ use PHPUnit\Framework\TestCase;
 /**
  * The rewrite on the four recorded TOOI downloads.
  *
- * @spec openspec/changes/woo-value-lists-on-the-concept-register/specs/woo-compliance/spec.md#requirement-each-scheme-is-refreshed-from-its-national-source-daily-req-wvc-002
+ * @spec openspec/changes/archive/2026-11-29-woo-value-lists-on-the-concept-register/specs/woo-compliance/spec.md#requirement-each-scheme-is-refreshed-from-its-national-source-daily-req-wvc-002
  */
 #[CoversClass(TooiValueListGraph::class)]
 class TooiValueListGraphTest extends TestCase {

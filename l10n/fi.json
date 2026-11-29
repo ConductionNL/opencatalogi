@@ -917,7 +917,13 @@
         "Dead letter: gave up on {moment}": "Toimittamaton: luovuttiin {moment}",
         "Retrying, next attempt on {moment}": "Yritetään uudelleen, seuraava yritys {moment}",
         "Delivered on {moment}": "Toimitettu {moment}",
-        "The broadcast status could not be loaded.": "Lähetysten tilaa ei voitu ladata."
+        "The broadcast status could not be loaded.": "Lähetysten tilaa ei voitu ladata.",
+        "Value lists": "Arvoluettelot",
+        "All lists": "Kaikki luettelot",
+        "Show": "Näytä",
+        "Deprecated": "Vanhentunut",
+        "Last refreshed {moment}": "Päivitetty viimeksi {moment}",
+        "This list cannot be read right now.": "Tätä luetteloa ei voi lukea juuri nyt."
     },
     "plurals": {}
 }

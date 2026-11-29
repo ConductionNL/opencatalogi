@@ -98,7 +98,9 @@ async function saveFeed(page: Page, name: string, catalogue: string): Promise<st
 	// "Runs" are that flow's runs: a feed without one runs inline and lists none.
 	await modal.getByLabel('Schedule').fill('15 3 * * *')
 
-	const saved = page.waitForResponse((r) => r.url().includes(`${APP}/api/harvest/feeds`) && r.request().method() === 'POST')
+	// The modal posts through generateUrl, which leaves /index.php out on an
+	// instance with pretty URLs, so match the route without it.
+	const saved = page.waitForResponse((r) => r.url().includes(`${APP.replace('/index.php', '')}/api/harvest/feeds`) && r.request().method() === 'POST')
 	await modal.getByRole('button', { name: 'Save' }).click()
 	const response = await saved
 	expect(response.ok(), `saving the feed: ${response.status()} ${await response.text()}`).toBe(true)

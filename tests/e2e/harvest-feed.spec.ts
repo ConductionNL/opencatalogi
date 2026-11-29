@@ -162,7 +162,9 @@ async function saveFeed(page: Page, form: FeedForm): Promise<string> {
 		await modal.getByRole('switch', { name: 'Validate datasets' }).uncheck({ force: true })
 	}
 
-	const saved = page.waitForResponse((r) => r.url().includes(`${APP_API}/harvest/feeds`) && r.request().method() === 'POST')
+	// The modal posts through generateUrl, which leaves /index.php out on an
+	// instance with pretty URLs, so match the route without it.
+	const saved = page.waitForResponse((r) => r.url().includes('/apps/opencatalogi/api/harvest/feeds') && r.request().method() === 'POST')
 	await modal.getByRole('button', { name: 'Save' }).click()
 	const response = await saved
 	expect(response.ok(), `saving the feed: ${response.status()} ${await response.text()}`).toBe(true)

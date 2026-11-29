@@ -918,7 +918,13 @@ OC.L10N.register(
         "Dead letter: gave up on {moment}": "Αδύνατη παράδοση: εγκατάλειψη στις {moment}",
         "Retrying, next attempt on {moment}": "Επανάληψη, επόμενη προσπάθεια στις {moment}",
         "Delivered on {moment}": "Παραδόθηκε στις {moment}",
-        "The broadcast status could not be loaded.": "Δεν ήταν δυνατή η φόρτωση της κατάστασης των εκπομπών."
+        "The broadcast status could not be loaded.": "Δεν ήταν δυνατή η φόρτωση της κατάστασης των εκπομπών.",
+        "Value lists": "Λίστες τιμών",
+        "All lists": "Όλες οι λίστες",
+        "Show": "Εμφάνιση",
+        "Deprecated": "Καταργημένο",
+        "Last refreshed {moment}": "Τελευταία ανανέωση {moment}",
+        "This list cannot be read right now.": "Αυτή η λίστα δεν μπορεί να διαβαστεί αυτή τη στιγμή."
     },
     "nplurals=2; plural=(n != 1);"
 )

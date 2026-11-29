@@ -918,7 +918,13 @@ OC.L10N.register(
         "Dead letter: gave up on {moment}": "Nepristatoma: atsisakyta {moment}",
         "Retrying, next attempt on {moment}": "Kartojama, kitas bandymas {moment}",
         "Delivered on {moment}": "Pristatyta {moment}",
-        "The broadcast status could not be loaded.": "Nepavyko įkelti transliacijų būsenos."
+        "The broadcast status could not be loaded.": "Nepavyko įkelti transliacijų būsenos.",
+        "Value lists": "Reikšmių sąrašai",
+        "All lists": "Visi sąrašai",
+        "Show": "Rodyti",
+        "Deprecated": "Pasenęs",
+        "Last refreshed {moment}": "Paskutinį kartą atnaujinta {moment}",
+        "This list cannot be read right now.": "Šio sąrašo šiuo metu perskaityti negalima."
     },
     "nplurals=2; plural=(n != 1);"
 )

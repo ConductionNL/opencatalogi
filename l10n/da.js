@@ -918,7 +918,13 @@ OC.L10N.register(
         "Dead letter: gave up on {moment}": "Kan ikke leveres: opgivet {moment}",
         "Retrying, next attempt on {moment}": "Prøver igen, næste forsøg {moment}",
         "Delivered on {moment}": "Leveret {moment}",
-        "The broadcast status could not be loaded.": "Status for udsendelserne kunne ikke indlæses."
+        "The broadcast status could not be loaded.": "Status for udsendelserne kunne ikke indlæses.",
+        "Value lists": "Værdilister",
+        "All lists": "Alle lister",
+        "Show": "Vis",
+        "Deprecated": "Udfaset",
+        "Last refreshed {moment}": "Senest opdateret {moment}",
+        "This list cannot be read right now.": "Listen kan ikke læses lige nu."
     },
     "nplurals=2; plural=(n != 1);"
 )

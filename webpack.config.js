@@ -33,7 +33,7 @@ webpackConfig.stats = {
 //
 // `publicPath: 'auto'` lets webpack derive the path from the script's own URL
 // at runtime, which is correct under BOTH /apps and /custom_apps. It also
-// covers all SEVEN entry points; the previous `__webpack_public_path__`
+// covers every entry point; the previous `__webpack_public_path__`
 // assignment lived in `src/main.js` only, so `settings.js` and the five
 // dashboard-widget entries were never covered.
 webpackConfig.output = { ...webpackConfig.output, publicPath: 'auto' }
@@ -67,6 +67,11 @@ webpackConfig.entry = {
 	retentionWidget: {
 		import: path.join(__dirname, 'src', 'retentionWidget.js'),
 		filename: appId + '-retentionWidget.js',
+	},
+	// The public value-lists page: plain DOM, no framework, so it needs none of the shared chunks.
+	valueListsPage: {
+		import: path.join(__dirname, 'src', 'valueListsPage.js'),
+		filename: appId + '-valueListsPage.js',
 	},
 }
 

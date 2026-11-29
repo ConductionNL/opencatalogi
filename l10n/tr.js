@@ -918,7 +918,13 @@ OC.L10N.register(
         "Dead letter: gave up on {moment}": "Teslim edilemedi: {moment} tarihinde vazgeçildi",
         "Retrying, next attempt on {moment}": "Yeniden deneniyor, sonraki deneme {moment}",
         "Delivered on {moment}": "{moment} tarihinde teslim edildi",
-        "The broadcast status could not be loaded.": "Yayınların durumu yüklenemedi."
+        "The broadcast status could not be loaded.": "Yayınların durumu yüklenemedi.",
+        "Value lists": "Değer listeleri",
+        "All lists": "Tüm listeler",
+        "Show": "Göster",
+        "Deprecated": "Kullanımdan kaldırıldı",
+        "Last refreshed {moment}": "Son yenileme {moment}",
+        "This list cannot be read right now.": "Bu liste şu anda okunamıyor."
     },
     "nplurals=2; plural=(n != 1);"
 )

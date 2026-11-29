@@ -918,7 +918,13 @@ OC.L10N.register(
         "Dead letter: gave up on {moment}": "Не дастаўлена: спынена {moment}",
         "Retrying, next attempt on {moment}": "Паўтор, наступная спроба {moment}",
         "Delivered on {moment}": "Дастаўлена {moment}",
-        "The broadcast status could not be loaded.": "Не ўдалося загрузіць стан рассылак."
+        "The broadcast status could not be loaded.": "Не ўдалося загрузіць стан рассылак.",
+        "Value lists": "Спісы значэнняў",
+        "All lists": "Усе спісы",
+        "Show": "Паказаць",
+        "Deprecated": "Састарэлы",
+        "Last refreshed {moment}": "Апошняе абнаўленне {moment}",
+        "This list cannot be read right now.": "Гэты спіс зараз немагчыма прачытаць."
     },
     "nplurals=2; plural=(n != 1);"
 )

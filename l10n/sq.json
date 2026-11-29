@@ -917,7 +917,13 @@
         "Dead letter: gave up on {moment}": "I padorëzueshëm: u hoq dorë më {moment}",
         "Retrying, next attempt on {moment}": "Po riprovohet, përpjekja tjetër më {moment}",
         "Delivered on {moment}": "U dorëzua më {moment}",
-        "The broadcast status could not be loaded.": "Gjendja e transmetimeve nuk u ngarkua dot."
+        "The broadcast status could not be loaded.": "Gjendja e transmetimeve nuk u ngarkua dot.",
+        "Value lists": "Listat e vlerave",
+        "All lists": "Të gjitha listat",
+        "Show": "Shfaq",
+        "Deprecated": "I vjetëruar",
+        "Last refreshed {moment}": "Rifreskuar së fundi {moment}",
+        "This list cannot be read right now.": "Kjo listë nuk mund të lexohet tani."
     },
     "plurals": {}
 }

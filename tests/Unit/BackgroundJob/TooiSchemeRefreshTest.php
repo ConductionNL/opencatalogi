@@ -45,7 +45,7 @@ use Unit\Support\InstalledOpenRegister;
 /**
  * The refresh against the recorded TOOI downloads of the informatiecategorieën.
  *
- * @spec openspec/changes/woo-value-lists-on-the-concept-register/specs/woo-compliance/spec.md#requirement-each-scheme-is-refreshed-from-its-national-source-daily-req-wvc-002
+ * @spec openspec/changes/archive/2026-11-29-woo-value-lists-on-the-concept-register/specs/woo-compliance/spec.md#requirement-each-scheme-is-refreshed-from-its-national-source-daily-req-wvc-002
  */
 #[CoversClass(TooiSchemeRefresh::class)]
 #[CoversClass(ValueListRefresh::class)]
@@ -328,7 +328,7 @@ class TooiSchemeRefreshTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/woo-value-lists-on-the-concept-register/specs/woo-compliance/spec.md#requirement-the-woo-information-categories-are-audited-data-not-a-constant-req-wvc-005
+	 * @spec openspec/changes/archive/2026-11-29-woo-value-lists-on-the-concept-register/specs/woo-compliance/spec.md#requirement-the-woo-information-categories-are-audited-data-not-a-constant-req-wvc-005
 	 */
 	public function testWithoutAuditTrailsTheCategoriesAreNotRefreshed(): void {
 		$state = $this->refresh(active: self::seventeen(), download: self::recorded(), auditTrails: false)->refreshAll();
@@ -350,7 +350,7 @@ class TooiSchemeRefreshTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/woo-value-lists-on-the-concept-register/specs/woo-compliance/spec.md#requirement-the-woo-information-categories-are-audited-data-not-a-constant-req-wvc-005
+	 * @spec openspec/changes/archive/2026-11-29-woo-value-lists-on-the-concept-register/specs/woo-compliance/spec.md#requirement-the-woo-information-categories-are-audited-data-not-a-constant-req-wvc-005
 	 */
 	public function testTheAuditTrailSwitchIsReadFromOpenRegister(): void {
 		$config = $this->createMock(originalClassName: IAppConfig::class);
@@ -375,7 +375,7 @@ class TooiSchemeRefreshTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/woo-value-lists-on-the-concept-register/specs/woo-compliance/spec.md#requirement-the-woo-information-categories-are-audited-data-not-a-constant-req-wvc-005
+	 * @spec openspec/changes/archive/2026-11-29-woo-value-lists-on-the-concept-register/specs/woo-compliance/spec.md#requirement-the-woo-information-categories-are-audited-data-not-a-constant-req-wvc-005
 	 */
 	public function testACategoryChangeIsOnTheAuditTrailWithBeforeAndAfter(): void {
 		$server = InstalledOpenRegister::container(test: $this);

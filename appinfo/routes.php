@@ -509,6 +509,8 @@ return \OCA\OpenCatalogi\Middleware\Support\ApiPathAliases::withVersionedAliases
 		['name' => 'ui#themes', 'url' => '/themes', 'verb' => 'GET'],
 		['name' => 'ui#glossary', 'url' => '/glossary', 'verb' => 'GET'],
 		['name' => 'ui#directory', 'url' => '/directory', 'verb' => 'GET'],
+		// Every controlled-list entry as a public page, the JSON twin is valueLists#index (REQ-WVC-004).
+		['name' => 'valueLists#page', 'url' => '/value-lists', 'verb' => 'GET'],
 		// SPA catch-all — serves the Vue app for any frontend route (history mode routing).
 		// GenericDashboard#catchAll delegates to page() on the AppHost GenericDashboardController
 		// (aliased in Application::register); a distinct name keeps it from shadowing the / index route.
