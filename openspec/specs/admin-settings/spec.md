@@ -262,12 +262,16 @@ required keys before first use.
 | `use_old_style_publishing_view` | string (bool) | `"false"` | No | Use legacy publishing view layout. |
 | `publication_languages` | string (JSON list) | `["nl","en"]` | No | The languages editors can write a publication or catalogue in, as BCP 47 tags. Dutch is the source language and is always kept first. See [publication-translations](../../changes/archive/2026-11-24-publication-translations/design.md) (D6). |
 
-### Broadcast Configuration (Phase 8 — promoted from class constants)
+### Broadcast Configuration (removed)
 
-| Key | Type | Default | Required | Description |
-|-----|------|---------|----------|-------------|
-| `broadcast_max_retries` | int | `3` | No | Maximum retry attempts for outbound broadcast HTTP calls. Previously `BroadcastService::MAX_RETRIES = 3`. |
-| `broadcast_request_timeout` | int | `30` | No | Timeout in seconds for outbound broadcast HTTP calls. Previously `BroadcastService::REQUEST_TIMEOUT = 30`. |
+The two keys Phase 8 promoted from class constants, `broadcast_max_retries` and
+`broadcast_request_timeout`, are removed by
+[opencatalogi-delegate-broadcast-to-or-webhooks](../../changes/opencatalogi-delegate-broadcast-to-or-webhooks/):
+broadcasts are retried by the retry policy of OpenRegister's
+`opencatalogi.federation.broadcast` webhook (3 attempts, exponential, 30 s
+timeout), and direct delivery makes one attempt with a fixed 30 s timeout. The
+app reads neither key; `occ config:app:delete opencatalogi <key>` clears a
+stored value. See [federation/spec.md](../federation/spec.md) FED-OR-001.
 
 ### Sitemap Configuration (Phase 8 — promoted from class constants)
 
