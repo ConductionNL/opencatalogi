@@ -38,7 +38,7 @@ OC.L10N.register(
         "Close": "Bezárás",
         "Concept": "Vázlat",
         "Concept bijlage": "Concept bijlage",
-        "Concept publicaties": "Concept publicaties",
+        "Draft publications": "Concept publicaties",
         "Concept Publications": "Vázlat közzétételek",
         "concept": "vázlat",
         "Config": "Konfiguráció",

@@ -38,7 +38,7 @@ OC.L10N.register(
         "Close": "Tanca",
         "Concept": "Concepte",
         "Concept bijlage": "Adjunt en concepte",
-        "Concept publicaties": "Publicacions en concepte",
+        "Draft publications": "Publicacions en concepte",
         "Concept Publications": "Publicacions en concepte",
         "concept": "concepte",
         "Config": "Configuració",

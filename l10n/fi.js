@@ -38,7 +38,7 @@ OC.L10N.register(
         "Close": "Sulje",
         "Concept": "Luonnos",
         "Concept bijlage": "Concept bijlage",
-        "Concept publicaties": "Concept publicaties",
+        "Draft publications": "Concept publicaties",
         "Concept Publications": "Luonnosjulkaisut",
         "concept": "luonnos",
         "Config": "Asetukset",

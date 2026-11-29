@@ -71,7 +71,7 @@ OC.L10N.register(
         "Close": "Sluiten",
         "Concept": "Concept",
         "Archived": "Gearchiveerd",
-        "Concept publicaties": "Concept publicaties",
+        "Draft publications": "Concept publicaties",
         "Expiring soon": "Verloopt binnenkort",
         "Nothing requires retention review": "Niets vereist een bewaartermijnbeoordeling",
         "Restart tutorial": "Rondleiding opnieuw starten",

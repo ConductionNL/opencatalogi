@@ -57,7 +57,7 @@ class UnpublishedPublicationsWidget implements IWidget {
 	 * @return string
 	 */
 	public function getTitle(): string {
-		return $this->l10n->t('Concept publicaties');
+		return $this->l10n->t('Draft publications');
 	}//end getTitle()
 
 	/**

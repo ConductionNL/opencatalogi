@@ -38,7 +38,7 @@ OC.L10N.register(
         "Close": "Kapat",
         "Concept": "Taslak",
         "Concept bijlage": "Concept bijlage",
-        "Concept publicaties": "Concept publicaties",
+        "Draft publications": "Concept publicaties",
         "Concept Publications": "Taslak Yayınlar",
         "concept": "taslak",
         "Config": "Yapılandırma",

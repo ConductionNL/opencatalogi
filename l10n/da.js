@@ -38,7 +38,7 @@ OC.L10N.register(
         "Close": "Luk",
         "Concept": "Koncept",
         "Concept bijlage": "Concept bijlage",
-        "Concept publicaties": "Concept publicaties",
+        "Draft publications": "Concept publicaties",
         "Concept Publications": "Koncept-Publikationer",
         "concept": "koncept",
         "Config": "Konfig",

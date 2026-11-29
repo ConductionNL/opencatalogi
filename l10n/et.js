@@ -38,7 +38,7 @@ OC.L10N.register(
         "Close": "Sulge",
         "Concept": "Mustand",
         "Concept bijlage": "Mustandmanus",
-        "Concept publicaties": "Mustandväljaanded",
+        "Draft publications": "Mustandväljaanded",
         "Concept Publications": "Mustandväljaanded",
         "concept": "mustand",
         "Config": "Seadistus",

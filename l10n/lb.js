@@ -38,7 +38,7 @@ OC.L10N.register(
         "Close": "Zoumaachen",
         "Concept": "Konzept",
         "Concept bijlage": "Concept bijlage",
-        "Concept publicaties": "Concept publicaties",
+        "Draft publications": "Concept publicaties",
         "Concept Publications": "Konzept-Verëffentlechungen",
         "concept": "konzept",
         "Config": "Konfiguratioun",

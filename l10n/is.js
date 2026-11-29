@@ -38,7 +38,7 @@ OC.L10N.register(
         "Close": "Loka",
         "Concept": "Drög",
         "Concept bijlage": "Concept bijlage",
-        "Concept publicaties": "Concept publicaties",
+        "Draft publications": "Concept publicaties",
         "Concept Publications": "Drög að Útgáfum",
         "concept": "drög",
         "Config": "Stilling",

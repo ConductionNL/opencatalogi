@@ -38,7 +38,7 @@ OC.L10N.register(
         "Close": "Zavrieť",
         "Concept": "Koncept",
         "Concept bijlage": "Concept bijlage",
-        "Concept publicaties": "Concept publicaties",
+        "Draft publications": "Concept publicaties",
         "Concept Publications": "Koncepty publikácií",
         "concept": "koncept",
         "Config": "Konfigurácia",

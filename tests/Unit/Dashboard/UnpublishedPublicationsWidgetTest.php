@@ -34,7 +34,7 @@ class UnpublishedPublicationsWidgetTest extends TestCase {
 	}
 
 	public function testGetTitle(): void {
-		$this->assertSame('Concept publicaties', $this->widget->getTitle());
+		$this->assertSame('Draft publications', $this->widget->getTitle());
 	}
 
 	public function testGetOrder(): void {

@@ -38,7 +38,7 @@ OC.L10N.register(
         "Close": "Zapri",
         "Concept": "Osnutek",
         "Concept bijlage": "Priponka osnutka",
-        "Concept publicaties": "Objave osnutka",
+        "Draft publications": "Objave osnutka",
         "Concept Publications": "Objave osnutka",
         "concept": "osnutek",
         "Config": "Konfiguracija",

@@ -38,7 +38,7 @@ OC.L10N.register(
         "Close": "Закрити",
         "Concept": "Чернетка",
         "Concept bijlage": "Concept bijlage",
-        "Concept publicaties": "Concept publicaties",
+        "Draft publications": "Concept publicaties",
         "Concept Publications": "Публікації-чернетки",
         "concept": "чернетка",
         "Config": "Конфігурація",
