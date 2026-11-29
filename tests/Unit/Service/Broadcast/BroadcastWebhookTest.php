@@ -175,15 +175,17 @@ class BroadcastWebhookTest extends TestCase {
 	 *
 	 * @param object      $mapper  The webhook mapper double.
 	 * @param object|null $service The webhook service double.
+	 * @param object|null $logs    The webhook log mapper double.
 	 *
 	 * @return BroadcastWebhook
 	 */
-	private function adapter(object $mapper, ?object $service = null): BroadcastWebhook {
+	private function adapter(object $mapper, ?object $service = null, ?object $logs = null): BroadcastWebhook {
 		$container = $this->createMock(originalClassName: ContainerInterface::class);
 		$container->method('get')->willReturnCallback(
 			static fn (string $id): object => match ($id) {
 				'OCA\OpenRegister\Db\WebhookMapper' => $mapper,
 				'OCA\OpenRegister\Service\WebhookService' => $service ?? new \stdClass(),
+				'OCA\OpenRegister\Db\WebhookLogMapper' => $logs ?? new \stdClass(),
 			}
 		);
 
@@ -327,4 +329,129 @@ class BroadcastWebhookTest extends TestCase {
 
 		$this->assertFalse(condition: $this->adapter(mapper: $mapper)->enqueue(url: self::PEER, payload: [], userAgent: self::AGENT));
 	}//end testARefusalAnswersFalse()
+
+	/**
+	 * Without the shared row there is nothing to report, and no row is created to report on.
+	 *
+	 * @return void
+	 */
+	public function testTheStatusWithoutARowIsEmpty(): void {
+		$mapper = $this->mapper(finds: [[]]);
+
+		$this->assertSame(expected: [], actual: $this->adapter(mapper: $mapper)->status());
+		$this->assertSame(expected: [], actual: $mapper->created);
+	}//end testTheStatusWithoutARowIsEmpty()
+
+	/**
+	 * The status reads the shared row's newest log rows, bounded, into one line per peer.
+	 *
+	 * @return void
+	 */
+	public function testTheStatusReadsTheRowsLog(): void {
+		if (class_exists('OCA\OpenRegister\Kernel\Contracts\ListQuery') === false) {
+			$this->markTestSkipped(message: 'OpenRegister is not next to the app, so its ListQuery cannot be built.');
+		}
+
+		$logs = new class {
+			/** @var list<array{0:int,1:int}> */
+			public array $reads = [];
+
+			/**
+			 * Record the read and answer one failed attempt.
+			 *
+			 * @param int    $webhookId The row id.
+			 * @param object $page      The page.
+			 *
+			 * @return array
+			 */
+			public function findByWebhook(int $webhookId, object $page): array {
+				$this->reads[] = [$webhookId, $page->limit];
+				return [
+					new class {
+						/**
+						 * The URL.
+						 *
+						 * @return string
+						 */
+						public function getUrl(): string {
+							return 'https://peer.example.org/apps/opencatalogi/api/directory';
+						}
+
+						/**
+						 * Not delivered.
+						 *
+						 * @return bool
+						 */
+						public function getSuccess(): bool {
+							return false;
+						}
+
+						/**
+						 * The attempt.
+						 *
+						 * @return int
+						 */
+						public function getAttempt(): int {
+							return 3;
+						}
+
+						/**
+						 * No retry left.
+						 *
+						 * @return null
+						 */
+						public function getNextRetryAt(): mixed {
+							return null;
+						}
+
+						/**
+						 * The error.
+						 *
+						 * @return string
+						 */
+						public function getErrorMessage(): string {
+							return 'HTTP 503';
+						}
+
+						/**
+						 * The status code.
+						 *
+						 * @return int
+						 */
+						public function getStatusCode(): int {
+							return 503;
+						}
+
+						/**
+						 * When.
+						 *
+						 * @return null
+						 */
+						public function getCreated(): mixed {
+							return null;
+						}
+					},
+				];
+			}
+		};
+		$mapper = $this->mapper(finds: [[$this->row(id: 9, perTarget: true, events: [BroadcastWebhook::EVENT])]]);
+
+		$lines = $this->adapter(mapper: $mapper, logs: $logs)->status();
+
+		$this->assertSame(expected: [[9, BroadcastWebhook::STATUS_ROWS]], actual: $logs->reads);
+		$this->assertCount(expectedCount: 1, haystack: $lines);
+		$this->assertSame(expected: 'dead-letter', actual: $lines[0]['status']);
+		$this->assertSame(expected: 'HTTP 503', actual: $lines[0]['lastError']);
+	}//end testTheStatusReadsTheRowsLog()
+
+	/**
+	 * A log that cannot be read is no lines, not an error.
+	 *
+	 * @return void
+	 */
+	public function testAnUnreadableLogIsEmpty(): void {
+		$mapper = $this->mapper(finds: [[$this->row(id: 9, perTarget: true, events: [BroadcastWebhook::EVENT])]]);
+
+		$this->assertSame(expected: [], actual: $this->adapter(mapper: $mapper)->status());
+	}//end testAnUnreadableLogIsEmpty()
 }//end class
