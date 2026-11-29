@@ -90,7 +90,9 @@ async function createFeedWithPolicy(page: Page, name: string, policy: string, ca
 	await modal.getByRole('switch', { name: 'Validate datasets' }).uncheck({ force: true })
 	// NcCheckboxRadioSwitch lays its label span over the input; the click lands on the label.
 	await modal.getByRole('radio', { name: policy }).check({ force: true })
-	const saved = page.waitForResponse((r) => r.url().includes(`${APP}/api/harvest/feeds`) && r.request().method() === 'POST')
+	// The modal posts through generateUrl, which leaves /index.php out on an
+	// instance with pretty URLs, so match the route without it.
+	const saved = page.waitForResponse((r) => r.url().includes('/apps/opencatalogi/api/harvest/feeds') && r.request().method() === 'POST')
 	await modal.getByRole('button', { name: 'Save' }).click()
 	const response = await saved
 	expect(response.ok(), `saving the feed: ${response.status()} ${await response.text()}`).toBe(true)
