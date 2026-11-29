@@ -51,7 +51,7 @@ export default {
 		 * The Harvesting tab of the admin page, which holds the harvest feeds.
 		 *
 		 * @spec openspec/changes/harvest-feed-intake/tasks.md#task-4.3
-		 * @spec openspec/changes/admin-settings-tabs/specs/admin-settings/spec.md#requirement-the-admin-page-splits-into-tabs
+		 * @spec openspec/specs/admin-settings/spec.md#requirement-the-admin-page-splits-into-tabs
 		 */
 		feedsUrl() {
 			return adminTabUrl(generateUrl('/settings/admin/opencatalogi'), 'harvest')
