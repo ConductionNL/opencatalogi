@@ -17,7 +17,7 @@
  *
  * @link https://www.OpenCatalogi.nl
  *
- * @spec openspec/changes/scanned-attachments-become-searchable/tasks.md#1.4
+ * @spec openspec/changes/archive/2026-11-29-scanned-attachments-become-searchable/tasks.md#1.4
  */
 
 declare(strict_types=1);
@@ -37,7 +37,7 @@ use Throwable;
  * the separate redacted file as its `anonymizedDocument`. Such an original is
  * never read into the text index: its withheld text would become findable.
  *
- * @spec openspec/changes/scanned-attachments-become-searchable/tasks.md#1.4
+ * @spec openspec/changes/archive/2026-11-29-scanned-attachments-become-searchable/tasks.md#1.4
  */
 class RedactedOriginalGuard implements RedactedOriginalGuardInterface {
 	use ReadsObjectProperties;
@@ -69,7 +69,7 @@ class RedactedOriginalGuard implements RedactedOriginalGuardInterface {
 	 *                   one (or no Woo register is configured), null when it
 	 *                   could not be checked.
 	 *
-	 * @spec openspec/changes/scanned-attachments-become-searchable/tasks.md#1.4
+	 * @spec openspec/changes/archive/2026-11-29-scanned-attachments-become-searchable/tasks.md#1.4
 	 */
 	public function isRedactedOriginal(int $fileId): ?bool {
 		$target = $this->assessmentTarget();
