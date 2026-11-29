@@ -917,7 +917,13 @@
         "Dead letter: gave up on {moment}": "Unzustellbar: aufgegeben am {moment}",
         "Retrying, next attempt on {moment}": "Wird wiederholt, nächster Versuch am {moment}",
         "Delivered on {moment}": "Zugestellt am {moment}",
-        "The broadcast status could not be loaded.": "Der Status der Übertragungen konnte nicht geladen werden."
+        "The broadcast status could not be loaded.": "Der Status der Übertragungen konnte nicht geladen werden.",
+        "Value lists": "Wertelisten",
+        "All lists": "Alle Listen",
+        "Show": "Anzeigen",
+        "Deprecated": "Veraltet",
+        "Last refreshed {moment}": "Zuletzt aktualisiert {moment}",
+        "This list cannot be read right now.": "Diese Liste kann gerade nicht gelesen werden."
     },
     "plurals": {}
 }

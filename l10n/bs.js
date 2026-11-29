@@ -918,7 +918,13 @@ OC.L10N.register(
         "Dead letter: gave up on {moment}": "Nedostavljivo: odustalo {moment}",
         "Retrying, next attempt on {moment}": "Ponovni pokušaj, sljedeći {moment}",
         "Delivered on {moment}": "Dostavljeno {moment}",
-        "The broadcast status could not be loaded.": "Stanje emitovanja nije moguće učitati."
+        "The broadcast status could not be loaded.": "Stanje emitovanja nije moguće učitati.",
+        "Value lists": "Liste vrijednosti",
+        "All lists": "Sve liste",
+        "Show": "Prikaži",
+        "Deprecated": "Zastarjelo",
+        "Last refreshed {moment}": "Posljednje osvježavanje {moment}",
+        "This list cannot be read right now.": "Ova lista se trenutno ne može pročitati."
     },
     "nplurals=2; plural=(n != 1);"
 )

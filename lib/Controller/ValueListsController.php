@@ -35,7 +35,6 @@ use OCP\AppFramework\Http\TemplateResponse;
 use OCP\IL10N;
 use OCP\IRequest;
 use OCP\IURLGenerator;
-use OCP\Util;
 use Psr\Log\LoggerInterface;
 use Throwable;
 
@@ -139,9 +138,6 @@ class ValueListsController extends Controller {
 				$groups[] = ['scheme' => $name, 'schemeUri' => '', 'lastRefreshAt' => null, 'unavailable' => true, 'entries' => []];
 			}
 		}
-
-		Util::addStyle($this->appName, 'value-lists');
-		Util::addScript($this->appName, $this->appName . '-valueListsPage');
 
 		$response = new PublicTemplateResponse(
 			$this->appName,

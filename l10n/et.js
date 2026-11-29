@@ -918,7 +918,13 @@ OC.L10N.register(
         "Dead letter: gave up on {moment}": "Kättetoimetamatu: loobuti {moment}",
         "Retrying, next attempt on {moment}": "Proovitakse uuesti, järgmine katse {moment}",
         "Delivered on {moment}": "Kohale toimetatud {moment}",
-        "The broadcast status could not be loaded.": "Edastuste olekut ei õnnestunud laadida."
+        "The broadcast status could not be loaded.": "Edastuste olekut ei õnnestunud laadida.",
+        "Value lists": "Väärtusloendid",
+        "All lists": "Kõik loendid",
+        "Show": "Näita",
+        "Deprecated": "Aegunud",
+        "Last refreshed {moment}": "Viimati värskendatud {moment}",
+        "This list cannot be read right now.": "Seda loendit ei saa praegu lugeda."
     },
     "nplurals=2; plural=(n != 1);"
 )

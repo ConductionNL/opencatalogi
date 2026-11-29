@@ -917,7 +917,13 @@
         "Dead letter: gave up on {moment}": "Nedostavljivo: odustalo {moment}",
         "Retrying, next attempt on {moment}": "Ponovni pokušaj, sljedeći {moment}",
         "Delivered on {moment}": "Dostavljeno {moment}",
-        "The broadcast status could not be loaded.": "Stanje emitiranja nije moguće učitati."
+        "The broadcast status could not be loaded.": "Stanje emitiranja nije moguće učitati.",
+        "Value lists": "Popisi vrijednosti",
+        "All lists": "Svi popisi",
+        "Show": "Prikaži",
+        "Deprecated": "Zastarjelo",
+        "Last refreshed {moment}": "Posljednje osvježavanje {moment}",
+        "This list cannot be read right now.": "Ovaj se popis trenutno ne može pročitati."
     },
     "plurals": {}
 }

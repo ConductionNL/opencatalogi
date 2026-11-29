@@ -918,7 +918,13 @@ OC.L10N.register(
         "Dead letter: gave up on {moment}": "Non recapitabile: abbandonato il {moment}",
         "Retrying, next attempt on {moment}": "Nuovo tentativo il {moment}",
         "Delivered on {moment}": "Consegnato il {moment}",
-        "The broadcast status could not be loaded.": "Impossibile caricare lo stato delle trasmissioni."
+        "The broadcast status could not be loaded.": "Impossibile caricare lo stato delle trasmissioni.",
+        "Value lists": "Elenchi di valori",
+        "All lists": "Tutti gli elenchi",
+        "Show": "Mostra",
+        "Deprecated": "Deprecato",
+        "Last refreshed {moment}": "Ultimo aggiornamento {moment}",
+        "This list cannot be read right now.": "Questo elenco non può essere letto al momento."
     },
     "nplurals=2; plural=(n != 1);"
 )

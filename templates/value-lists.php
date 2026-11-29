@@ -15,6 +15,10 @@
  * @var \OCP\IL10N $l
  */
 
+// The page's stylesheet and its picker and copy script (no framework, no shared chunks).
+\OCP\Util::addStyle('opencatalogi', 'value-lists');
+\OCP\Util::addScript('opencatalogi', 'opencatalogi-valueListsPage');
+
 $statusLabels = [
 	'active' => $l->t('Active'),
 	'deprecated' => $l->t('Deprecated'),

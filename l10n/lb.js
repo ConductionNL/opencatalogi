@@ -918,7 +918,13 @@ OC.L10N.register(
         "Dead letter: gave up on {moment}": "Net zoustellbar: opginn um {moment}",
         "Retrying, next attempt on {moment}": "Gëtt widderholl, nächste Versuch um {moment}",
         "Delivered on {moment}": "Zougestallt um {moment}",
-        "The broadcast status could not be loaded.": "De Status vun den Iwwerdroungen konnt net geluede ginn."
+        "The broadcast status could not be loaded.": "De Status vun den Iwwerdroungen konnt net geluede ginn.",
+        "Value lists": "Wäertlëschten",
+        "All lists": "All Lëschten",
+        "Show": "Weisen",
+        "Deprecated": "Vereelst",
+        "Last refreshed {moment}": "Lescht aktualiséiert {moment}",
+        "This list cannot be read right now.": "Dës Lëscht kann de Moment net gelies ginn."
     },
     "nplurals=2; plural=(n != 1);"
 )

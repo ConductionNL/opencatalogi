@@ -2626,7 +2626,13 @@
         "clean, leaking or unverifiable.": "clean, leaking or unverifiable.",
         "Publishing": "Publishing",
         "Harvesting": "Harvesting",
-        "Federation": "Federation"
+        "Federation": "Federation",
+        "Value lists": "Value lists",
+        "All lists": "All lists",
+        "Show": "Show",
+        "Deprecated": "Deprecated",
+        "Last refreshed {moment}": "Last refreshed {moment}",
+        "This list cannot be read right now.": "This list cannot be read right now."
     },
     "plurals": {}
 }

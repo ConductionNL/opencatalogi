@@ -72,12 +72,23 @@ test.describe('Value lists for integrators', () => {
 		await anonymous.dispose()
 	})
 
-	test.fixme('the public value-lists page shows a copy button per URI', async ({ page }) => {
-		// The page /apps/opencatalogi/value-lists is not built yet; the JSON
-		// twin above is. Unfix once the page ships.
+	test('the public value-lists page shows a copy button per URI', async ({ browser }) => {
+		// Anonymous, as an integrator opens it.
+		const context = await browser.newContext({ storageState: { cookies: [], origins: [] } })
+		const page = await context.newPage()
 		await page.goto('/index.php/apps/opencatalogi/value-lists')
 		await page.getByRole('combobox').selectOption('documentsoorten')
-		await expect(page.getByRole('button', { name: /copy/i }).first()).toBeVisible()
+		await page.waitForURL(/scheme=documentsoorten/)
+
+		const section = page.locator('section[data-scheme="documentsoorten"]')
+		await expect(section).toBeVisible()
+		await expect(page.locator('section.oc-value-lists__scheme')).toHaveCount(1)
+		const rows = section.locator('tbody tr')
+		expect(await rows.count()).toBeGreaterThan(0)
+		await expect(section.getByRole('button', { name: /copy/i })).toHaveCount(await rows.count())
+		await expect(section.getByRole('button', { name: /copy/i }).first()).toHaveAttribute('data-uri', /^https?:\/\//)
+
+		await context.close()
 	})
 })
 

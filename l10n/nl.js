@@ -2590,7 +2590,13 @@ OC.L10N.register(
         "clean, leaking or unverifiable.": "clean, leaking of unverifiable.",
         "Publishing": "Publiceren",
         "Harvesting": "Oogsten",
-        "Federation": "Federatie"
+        "Federation": "Federatie",
+        "Value lists": "Waardelijsten",
+        "All lists": "Alle lijsten",
+        "Show": "Tonen",
+        "Deprecated": "Vervallen",
+        "Last refreshed {moment}": "Laatst ververst {moment}",
+        "This list cannot be read right now.": "Deze lijst kan nu niet worden gelezen."
     },
     "nplurals=2; plural=(n != 1);"
 )

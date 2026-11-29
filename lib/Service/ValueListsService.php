@@ -138,7 +138,8 @@ class ValueListsService {
 	 *
 	 * @param string|null $scheme One of {@see self::SCHEMES}, or null for all.
 	 *
-	 * @return array<int, array{scheme: string, schemeUri: string, lastRefreshAt: string|null, unavailable: bool, entries: array<int, array<string, mixed>>}>
+	 * @return array<int, array<string, mixed>> Per scheme: `scheme`, `schemeUri`, `lastRefreshAt` (string or null),
+	 *                                           `unavailable` (bool) and `entries` (the rows of {@see self::entries()}).
 	 *
 	 * @spec openspec/changes/woo-value-lists-on-the-concept-register/specs/woo-compliance/spec.md#requirement-every-list-entry-is-on-one-page-for-integrators-req-wvc-004
 	 */
