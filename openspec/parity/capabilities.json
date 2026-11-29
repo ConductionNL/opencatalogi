@@ -3610,7 +3610,7 @@
 			"built": {
 				"state": "specified",
 				"owner": "ConductionNL/opencatalogi",
-				"evidence": "openspec/changes/harvest-conflict-policies/tasks.md 0/8 open; no harvest code in lib (see od-harvest)",
+				"evidence": "openspec/changes/harvest-conflict-policies: policy choice and overrides in the feed modal (1.1, 1.2), review page src/views/harvest/HarvestReview.vue and modal src/modals/HarvestConflictModal.vue (2.1-2.3); e2e 3.1 runs live",
 				"change": "harvest-conflict-policies",
 				"dependsOn": [
 					"openregister/app-harvest-fetchers-and-flow-node"
@@ -3638,7 +3638,7 @@
 			"note": "corrections round 9 (2026-09-28): carried by openspec/changes/harvest-conflict-policies (open, 0 of 8 tasks), which specifies the per-feed policies shadow-local, overlay, reject-on-conflict and manual-review with a review screen; it depends on harvest-feed-intake. Spec round part 2 (2026-10-07, decision 80): depends on openregister/app-harvest-fetchers-and-flow-node (collision reasons, strategies, states, resolve API and resolution log are OpenRegister's) and on harvest-feed-intake. harvest-conflict-policies was revised to keep only the policy choice in the feed modal (manual-review to manual, overlay to source-wins, shadow-local to local-wins, reject-on-conflict to reject, plus per-reason overrides as conflictRules) and the review queue screen; its own fields, state machine and migration are dropped. Neither change has code yet.",
 			"screen": {
 				"canvas": "design-system",
-				"board": "OcCatalogusBeheer"
+				"board": "OcOogstBeoordelen"
 			}
 		},
 		{
