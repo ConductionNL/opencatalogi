@@ -36,10 +36,10 @@
 			<table v-else class="harvest-conflict-modal__table" data-testid="harvest-conflict-modal-fields">
 				<thead>
 					<tr>
-						<th>{{ t('opencatalogi', 'Property') }}</th>
-						<th>{{ t('opencatalogi', 'Ours') }}</th>
-						<th>{{ t('opencatalogi', 'Harvested') }}</th>
-						<th>{{ t('opencatalogi', 'Keep') }}</th>
+						<th scope="col">{{ t('opencatalogi', 'Property') }}</th>
+						<th scope="col">{{ t('opencatalogi', 'Ours') }}</th>
+						<th scope="col">{{ t('opencatalogi', 'Harvested') }}</th>
+						<th scope="col">{{ t('opencatalogi', 'Keep') }}</th>
 					</tr>
 				</thead>
 				<tbody>

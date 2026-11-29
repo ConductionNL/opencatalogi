@@ -16,7 +16,8 @@
 			"route": "/harvest/review",
 			"type": "custom",
 			"title": "Harvest review",
-			"component": "HarvestReviewView"
+			"component": "HarvestReviewView",
+			"_note": "The harvest review queue (REQ-HCP-003..005, boards OcOogstBeoordelen and OcOogstConflict). Custom, not index: one table over the conflict sync records of EVERY OpenCatalogi source, read from OpenRegister's per-source route GET /api/sources/{id}/sync-records?status=conflict (not an object collection, so no register/schema an index page could list), joined with the local publications they collide with; rows open HarvestConflictModal and the selection posts to the per-source bulk resolve route."
 		}
 	]
 }

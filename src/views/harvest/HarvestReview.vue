@@ -61,18 +61,18 @@
 				<table class="harvest-review__table" data-testid="harvest-review-table">
 					<thead>
 						<tr>
-							<th class="harvest-review__check">
+							<th scope="col" class="harvest-review__check">
 								<input
 									type="checkbox"
 									:checked="allSelected"
 									:aria-label="t('opencatalogi', 'Select all conflicts')"
 									@change="toggleAll($event.target.checked)">
 							</th>
-							<th>{{ t('opencatalogi', 'Publication') }}</th>
-							<th>{{ t('opencatalogi', 'Feed') }}</th>
-							<th>{{ t('opencatalogi', 'Reason') }}</th>
-							<th>{{ t('opencatalogi', 'Since') }}</th>
-							<th><span class="hidden-visually">{{ t('opencatalogi', 'Actions') }}</span></th>
+							<th scope="col">{{ t('opencatalogi', 'Publication') }}</th>
+							<th scope="col">{{ t('opencatalogi', 'Feed') }}</th>
+							<th scope="col">{{ t('opencatalogi', 'Reason') }}</th>
+							<th scope="col">{{ t('opencatalogi', 'Since') }}</th>
+							<th scope="col"><span class="hidden-visually">{{ t('opencatalogi', 'Actions') }}</span></th>
 						</tr>
 					</thead>
 					<tbody>
