@@ -1,0 +1,19 @@
+{
+	"_note": "Register fragment for woo-value-lists-on-the-concept-register 1.2 (REQ-WVC-001), as decided on 28 Nov 2026 (option b): a publication property that stores the resource address (URI) of a list member declares `x-openregister-concepts` with its scheme and `store: uri`, so OpenRegister refuses a value outside the scheme on every write, through any route. Today that is `documentsoort` (the DiWoo documentsoorten). `wooCategory`, `soortHandeling` and `language` store a code, not a URI: they keep their membership check in the app (`ValueListMembership`) and declare nothing until they store the concept URI. OpenRegister judges nothing while the scheme is not in its vocabulary register, and a record that already holds a retired value reads back unchanged. The version is the publication schema's merged version, so the last fragment in name order (woo-x-access-boundary-hardening.json) carries the same bump.",
+	"components": {
+		"schemas": {
+			"publication": {
+				"slug": "publication",
+				"version": "0.0.27",
+				"properties": {
+					"documentsoort": {
+						"x-openregister-concepts": {
+							"scheme": "https://identifier.overheid.nl/tooi/set/ccw_plooi_documentsoorten",
+							"store": "uri"
+						}
+					}
+				}
+			}
+		}
+	}
+}
