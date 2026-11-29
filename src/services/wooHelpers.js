@@ -135,6 +135,45 @@ export function redactionState(item) {
 }
 
 /**
+ * What the redaction of a partly public card did, per document: whether OCR
+ * read it (a scan) and how sure it was, OpenRegister's verdict, and whether
+ * the redacted file's text can be searched. Null for any other card, or one
+ * that was never redacted.
+ *
+ * @param {object} item The assessment.
+ * @spec openspec/changes/woo-redaction-scans-and-text-layer/specs/woo-transparency/spec.md#requirement-a-redacted-file-keeps-a-searchable-text-layer-or-it-is-not-released-req-wrt-003
+ * @return {{ocr: string|null, confidence: number|null, verdict: string, text: string|null, missingPages: Array<number>}|null} The facts.
+ */
+export function redactionFacts(item) {
+	if (item?.assessment !== 'deels_openbaar') {
+		return null
+	}
+	const ocrRecord = item.redactionOcr
+	const textRecord = item.redactionText
+	const verdict = String(textRecord?.layerVerdict || item.redactionVerification?.verdict || '')
+	const hasOcr = Boolean(ocrRecord) && Object.keys(ocrRecord).length > 0
+	const hasText = Boolean(textRecord) && Object.keys(textRecord).length > 0
+	if (!hasOcr && !hasText && verdict === '') {
+		return null
+	}
+	let ocr = null
+	if (hasOcr) {
+		ocr = ocrRecord.ran ? 'read' : 'none'
+	}
+	let text = 'unchecked'
+	if (hasText) {
+		text = textRecord.searchable === true ? 'searchable' : 'missing'
+	}
+	return {
+		ocr,
+		confidence: ocr === 'read' ? Number(ocrRecord.confidence) || 0 : null,
+		verdict,
+		text,
+		missingPages: hasText ? (textRecord.missingPages || []).map(Number) : [],
+	}
+}
+
+/**
  * Format a byte count for a card's meta line.
  *
  * @param {number|string|null|undefined} bytes The size in bytes.

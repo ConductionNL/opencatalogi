@@ -2565,7 +2565,16 @@ OC.L10N.register(
         "Text layer verification": "Controle van de tekstlaag",
         "The second verdict: the routes and counts, never a value.": "Het tweede oordeel: de routes en aantallen, nooit een waarde.",
         "OCR pages": "OCR-pagina's",
-        "The pages OCR found words on.": "De pagina's waarop OCR woorden vond."
+        "The pages OCR found words on.": "De pagina's waarop OCR woorden vond.",
+        "Verdict: clean": "Oordeel: schoon",
+        "Verdict: values still recoverable": "Oordeel: waarden nog terug te halen",
+        "Verdict: could not be verified": "Oordeel: kon niet worden gecontroleerd",
+        "Text can be searched": "Tekst is doorzoekbaar",
+        "Text not checked yet": "Tekst nog niet gecontroleerd",
+        "OCR ran ({confidence}% confidence)": "OCR gedraaid ({confidence}% betrouwbaarheid)",
+        "OCR not needed": "OCR niet nodig",
+        "Text cannot be searched on pages {pages}": "Tekst niet doorzoekbaar op pagina's {pages}",
+        "Text cannot be searched": "Tekst niet doorzoekbaar"
     },
     "nplurals=2; plural=(n != 1);"
 )
