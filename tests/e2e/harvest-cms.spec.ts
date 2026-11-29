@@ -47,7 +47,7 @@ import type { APIRequestContext, Locator, Page } from '@playwright/test'
 
 import { expect, test } from './authenticated-request.ts'
 import { dismissOverlays } from './spec-coverage/_nav.ts'
-import { BASE, Fixtures, newRunId, REG_PUBLICATION, SCHEMA_PUBLICATION } from './workflows/_fixtures.ts'
+import { Fixtures, newRunId, REG_PUBLICATION, SCHEMA_PUBLICATION } from './workflows/_fixtures.ts'
 
 /** OpenRegister's API base path. */
 const OR_API = '/index.php/apps/openregister/api'
