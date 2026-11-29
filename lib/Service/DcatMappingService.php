@@ -218,7 +218,7 @@ class DcatMappingService {
 	 *
 	 * @spec openspec/specs/dcat-ap-harvest/spec.md#requirement-schema-driven-dcat-mapping-via-x-dcat-annotation-dcat-004
 	 * @spec openspec/changes/archive/2026-11-29-dcat-catalogue-completion/specs/dcat-ap-harvest/spec.md#requirement-the-licence-comes-from-a-controlled-list-bind-or-omit-req-dcc-001
-	 * @spec openspec/changes/harvest-feed-intake/tasks.md#task-2.3
+	 * @spec openspec/changes/archive/2026-11-29-harvest-feed-intake/tasks.md#task-2.3
 	 */
 	private function mapProperties(DcatDatasetSource $source, array $mapping): array {
 		$values = $this->mappedValues(publication: $source->publication, mapping: $mapping);

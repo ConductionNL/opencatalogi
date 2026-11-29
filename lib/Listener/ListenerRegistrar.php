@@ -298,7 +298,7 @@ class ListenerRegistrar {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/harvest-feed-intake/tasks.md#task-1.2
+	 * @spec openspec/changes/archive/2026-11-29-harvest-feed-intake/tasks.md#task-1.2
 	 * @spec openspec/changes/archive/2026-11-28-woo-obligation-overview/tasks.md#task-1.2
 	 */
 	private function registerContributions(IRegistrationContext $context): void {

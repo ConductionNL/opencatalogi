@@ -17,7 +17,7 @@
  *
  * @link https://www.OpenCatalogi.nl
  *
- * @spec openspec/changes/harvest-feed-intake/tasks.md#task-2.4
+ * @spec openspec/changes/archive/2026-11-29-harvest-feed-intake/tasks.md#task-2.4
  */
 
 declare(strict_types=1);
@@ -114,7 +114,7 @@ class DcatDatasetMappingTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/harvest-feed-intake/tasks.md#task-2.4
+	 * @spec openspec/changes/archive/2026-11-29-harvest-feed-intake/tasks.md#task-2.4
 	 */
 	public function testTheDatasetsBecomeDraftsWithTheirTitleAndDescription(): void {
 		$mapped = [];
@@ -167,7 +167,7 @@ class DcatDatasetMappingTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/harvest-feed-intake/tasks.md#task-5.3
+	 * @spec openspec/changes/archive/2026-11-29-harvest-feed-intake/tasks.md#task-5.3
 	 */
 	public function testAnExpandedDatasetMapsToItsTitle(): void {
 		$document = $this->json(path: '/tests/fixtures/harvest/dcat-catalog-expanded.jsonld');
@@ -192,7 +192,7 @@ class DcatDatasetMappingTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/harvest-feed-intake/tasks.md#task-2.4
+	 * @spec openspec/changes/archive/2026-11-29-harvest-feed-intake/tasks.md#task-2.4
 	 */
 	public function testOneKeywordIsAListAndTheDateIsInUtc(): void {
 		$publication = $this->mappingService->executeMapping(
@@ -217,7 +217,7 @@ class DcatDatasetMappingTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/harvest-feed-intake/tasks.md#task-2.4
+	 * @spec openspec/changes/archive/2026-11-29-harvest-feed-intake/tasks.md#task-2.4
 	 */
 	public function testAModifiedValueThatIsNotADateIsLeftOut(): void {
 		foreach (['unknown', '2026', '01-09-2026', ['2026-09-01', '2026-09-02']] as $modified) {

@@ -17,7 +17,7 @@
  *
  * @link https://www.OpenCatalogi.nl
  *
- * @spec openspec/changes/harvest-feed-intake/specs/harvest-feed-intake/spec.md#requirement-a-harvest-feed-is-an-openregister-source-owned-by-opencatalogi-req-hfi-002
+ * @spec openspec/changes/archive/2026-11-29-harvest-feed-intake/specs/harvest-feed-intake/spec.md#requirement-a-harvest-feed-is-an-openregister-source-owned-by-opencatalogi-req-hfi-002
  */
 
 declare(strict_types=1);
@@ -31,7 +31,7 @@ use RuntimeException;
  * The refusal: 403 for a non-administrator, 404 for a feed that is not this
  * app's, 422 naming the field a save broke. The status is also the code.
  *
- * @spec openspec/changes/harvest-feed-intake/specs/harvest-feed-intake/spec.md#requirement-a-harvest-feed-is-an-openregister-source-owned-by-opencatalogi-req-hfi-002
+ * @spec openspec/changes/archive/2026-11-29-harvest-feed-intake/specs/harvest-feed-intake/spec.md#requirement-a-harvest-feed-is-an-openregister-source-owned-by-opencatalogi-req-hfi-002
  */
 final class HarvestFeedRefused extends RuntimeException implements JsonSerializable {
 
@@ -55,7 +55,7 @@ final class HarvestFeedRefused extends RuntimeException implements JsonSerializa
 	 *
 	 * @return array{error: string, field?: string} The error and the field it is shown on.
 	 *
-	 * @spec openspec/changes/harvest-feed-intake/tasks.md#task-2.2
+	 * @spec openspec/changes/archive/2026-11-29-harvest-feed-intake/tasks.md#task-2.2
 	 */
 	public function jsonSerialize(): array {
 		$body = ['error' => $this->getMessage()];

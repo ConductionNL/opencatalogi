@@ -91,7 +91,7 @@ function skippedAsRunning(latestRun) {
  * @param {object} feed The feed, as OpenRegister serialises its source.
  * @param {object|null} latestRun The latest run of the feed's flow, from the feed status.
  * @return {string} The translated line.
- * @spec openspec/changes/harvest-feed-intake/tasks.md#task-4.1
+ * @spec openspec/changes/archive/2026-11-29-harvest-feed-intake/tasks.md#task-4.1
  */
 export function feedLastRunLabel(feed, latestRun) {
 	const at = lastRunAt(feed, latestRun)
@@ -117,7 +117,7 @@ export function feedLastRunLabel(feed, latestRun) {
  *
  * @param {object|null|undefined} body The refusal's response body.
  * @return {string} The translated refusal.
- * @spec openspec/changes/harvest-feed-intake/tasks.md#task-4.1
+ * @spec openspec/changes/archive/2026-11-29-harvest-feed-intake/tasks.md#task-4.1
  */
 export function runRefusal(body) {
 	const message = String(body?.message ?? body?.reason ?? '')

@@ -17,7 +17,7 @@
  *
  * @link https://www.OpenCatalogi.nl
  *
- * @spec openspec/changes/harvest-feed-intake/specs/harvest-feed-intake/spec.md#requirement-opencatalogi-registers-a-dcat-json-ld-fetcher-req-hfi-001
+ * @spec openspec/changes/archive/2026-11-29-harvest-feed-intake/specs/harvest-feed-intake/spec.md#requirement-opencatalogi-registers-a-dcat-json-ld-fetcher-req-hfi-001
  */
 
 declare(strict_types=1);
@@ -34,7 +34,7 @@ use Psr\Container\ContainerInterface;
  *
  * @template-implements IEventListener<Event>
  *
- * @spec openspec/changes/harvest-feed-intake/specs/harvest-feed-intake/spec.md#requirement-opencatalogi-registers-a-dcat-json-ld-fetcher-req-hfi-001
+ * @spec openspec/changes/archive/2026-11-29-harvest-feed-intake/specs/harvest-feed-intake/spec.md#requirement-opencatalogi-registers-a-dcat-json-ld-fetcher-req-hfi-001
  * @spec openspec/changes/harvest-protocol-plugins/specs/harvest-feed-intake/spec.md#requirement-opencatalogi-registers-one-fetcher-per-protocol-req-hpp-001
  */
 class RegisterSourceFetchersListener implements IEventListener {
@@ -71,7 +71,7 @@ class RegisterSourceFetchersListener implements IEventListener {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/harvest-feed-intake/tasks.md#task-1.2
+	 * @spec openspec/changes/archive/2026-11-29-harvest-feed-intake/tasks.md#task-1.2
 	 * @spec openspec/changes/harvest-protocol-plugins/tasks.md#task-1.1
 	 */
 	public function handle(Event $event): void {

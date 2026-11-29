@@ -21,7 +21,7 @@ import { adminTabUrl } from '../../views/settings/settingsTabs.js'
  * publication without `derivedFrom`. A reader who may not list the feeds
  * (they are admin-only) sees that it was harvested, without the name.
  *
- * @spec openspec/changes/harvest-feed-intake/tasks.md#task-4.3
+ * @spec openspec/changes/archive/2026-11-29-harvest-feed-intake/tasks.md#task-4.3
  */
 export default {
 	name: 'HarvestedFromLine',
@@ -41,7 +41,7 @@ export default {
 	},
 
 	computed: {
-		/** @spec openspec/changes/harvest-feed-intake/tasks.md#task-4.3 */
+		/** @spec openspec/changes/archive/2026-11-29-harvest-feed-intake/tasks.md#task-4.3 */
 		derivedFrom() {
 			const value = this.object?.derivedFrom
 			return typeof value === 'string' ? value.trim() : ''
@@ -50,7 +50,7 @@ export default {
 		/**
 		 * The Harvesting tab of the admin page, which holds the harvest feeds.
 		 *
-		 * @spec openspec/changes/harvest-feed-intake/tasks.md#task-4.3
+		 * @spec openspec/changes/archive/2026-11-29-harvest-feed-intake/tasks.md#task-4.3
 		 * @spec openspec/specs/admin-settings/spec.md#requirement-the-admin-page-splits-into-tabs
 		 */
 		feedsUrl() {
@@ -65,7 +65,7 @@ export default {
 			 * Read the feed's name again when the page shows another publication.
 			 *
 			 * @return {void}
-			 * @spec openspec/changes/harvest-feed-intake/tasks.md#task-4.3
+			 * @spec openspec/changes/archive/2026-11-29-harvest-feed-intake/tasks.md#task-4.3
 			 */
 			handler() {
 				this.loadFeedName()
@@ -78,7 +78,7 @@ export default {
 		 * Find the name of the feed whose source uuid the publication carries.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/harvest-feed-intake/tasks.md#task-4.3
+		 * @spec openspec/changes/archive/2026-11-29-harvest-feed-intake/tasks.md#task-4.3
 		 */
 		async loadFeedName() {
 			this.feedName = ''

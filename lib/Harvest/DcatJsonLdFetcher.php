@@ -25,7 +25,7 @@
  *
  * @link https://www.OpenCatalogi.nl
  *
- * @spec openspec/changes/harvest-feed-intake/specs/harvest-feed-intake/spec.md#requirement-opencatalogi-registers-a-dcat-json-ld-fetcher-req-hfi-001
+ * @spec openspec/changes/archive/2026-11-29-harvest-feed-intake/specs/harvest-feed-intake/spec.md#requirement-opencatalogi-registers-a-dcat-json-ld-fetcher-req-hfi-001
  */
 
 declare(strict_types=1);
@@ -39,7 +39,7 @@ use RuntimeException;
 /**
  * The `opencatalogi.dcat-jsonld` source fetcher.
  *
- * @spec openspec/changes/harvest-feed-intake/specs/harvest-feed-intake/spec.md#requirement-opencatalogi-registers-a-dcat-json-ld-fetcher-req-hfi-001
+ * @spec openspec/changes/archive/2026-11-29-harvest-feed-intake/specs/harvest-feed-intake/spec.md#requirement-opencatalogi-registers-a-dcat-json-ld-fetcher-req-hfi-001
  */
 class DcatJsonLdFetcher extends PagedBatchFetcher {
 
@@ -104,7 +104,7 @@ class DcatJsonLdFetcher extends PagedBatchFetcher {
 	 *
 	 * @return array<string, mixed> The JSON schema.
 	 *
-	 * @spec openspec/changes/harvest-feed-intake/tasks.md#task-1.1
+	 * @spec openspec/changes/archive/2026-11-29-harvest-feed-intake/tasks.md#task-1.1
 	 * @spec openspec/changes/archive/2026-11-28-woo-obligation-overview/tasks.md#task-1.2
 	 * @spec openspec/changes/archive/2026-11-29-harvest-observability/tasks.md#task-1.2
 	 */
@@ -158,9 +158,9 @@ class DcatJsonLdFetcher extends PagedBatchFetcher {
 	 *
 	 * @throws RuntimeException When the document cannot be read or parsed.
 	 *
-	 * @spec openspec/changes/harvest-feed-intake/tasks.md#task-1.1
+	 * @spec openspec/changes/archive/2026-11-29-harvest-feed-intake/tasks.md#task-1.1
 	 * @spec openspec/changes/archive/2026-11-29-harvest-observability/tasks.md#task-1.2
-	 * @spec openspec/changes/harvest-feed-intake/tasks.md#task-5.3
+	 * @spec openspec/changes/archive/2026-11-29-harvest-feed-intake/tasks.md#task-5.3
 	 */
 	protected function readSource(HarvestRead $read): bool {
 		$document = $this->readDocument(read: $read);

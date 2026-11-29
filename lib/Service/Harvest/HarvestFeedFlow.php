@@ -219,7 +219,7 @@ class HarvestFeedFlow {
 	 * @return array<string, mixed>|null The run.
 	 *
 	 * @spec openspec/changes/archive/2026-11-29-harvest-observability/tasks.md#task-2.1
-	 * @spec openspec/changes/harvest-feed-intake/tasks.md#task-4.1
+	 * @spec openspec/changes/archive/2026-11-29-harvest-feed-intake/tasks.md#task-4.1
 	 */
 	private function latestRun(string $flowId): ?array {
 		$viewerClass = self::FLOW_RUN_VIEWER;
@@ -267,7 +267,7 @@ class HarvestFeedFlow {
 	 *
 	 * @return array<int, mixed> The items.
 	 *
-	 * @spec openspec/changes/harvest-feed-intake/tasks.md#task-4.1
+	 * @spec openspec/changes/archive/2026-11-29-harvest-feed-intake/tasks.md#task-4.1
 	 * @spec openspec/changes/archive/2026-11-29-harvest-observability/tasks.md#task-2.1
 	 */
 	private function itemsOf(object $mapper, object $viewer, array $json): array {

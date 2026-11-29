@@ -168,7 +168,7 @@ class GatewayCaseTypeSourceReader implements CaseTypeSourceReader {
 	 *
 	 * @throws ExternalCatalogueUnreachableException When the call fails.
 	 *
-	 * @spec openspec/changes/harvest-feed-intake/tasks.md#task-1.3
+	 * @spec openspec/changes/archive/2026-11-29-harvest-feed-intake/tasks.md#task-1.3
 	 */
 	private function call(string $sourceId, string $endpoint): array {
 		$gateway = $this->gateway();
@@ -196,7 +196,7 @@ class GatewayCaseTypeSourceReader implements CaseTypeSourceReader {
 	 *
 	 * @throws RuntimeException When no store is installed or it has no such source.
 	 *
-	 * @spec openspec/changes/harvest-feed-intake/tasks.md#task-1.3
+	 * @spec openspec/changes/archive/2026-11-29-harvest-feed-intake/tasks.md#task-1.3
 	 */
 	private function sourceObject(string $sourceId): object {
 		$store = null;
@@ -234,7 +234,7 @@ class GatewayCaseTypeSourceReader implements CaseTypeSourceReader {
 	 *
 	 * @throws ExternalCatalogueUnreachableException When the source answered an error status.
 	 *
-	 * @spec openspec/changes/harvest-feed-intake/tasks.md#task-1.3
+	 * @spec openspec/changes/archive/2026-11-29-harvest-feed-intake/tasks.md#task-1.3
 	 */
 	private function answerOf(mixed $response): mixed {
 		if (is_object($response) === true && method_exists($response, 'getObject') === true) {
