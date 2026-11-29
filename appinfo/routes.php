@@ -90,6 +90,8 @@ return \OCA\OpenCatalogi\Middleware\Support\ApiPathAliases::withVersionedAliases
 		// The organisations this installation publishes for, activated out of the TOOI registers (REQ-WVL-005).
 		['name' => 'organisationActivation#index', 'url' => '/api/woo/organisations', 'verb' => 'GET'],
 		['name' => 'organisationActivation#active', 'url' => '/api/woo/organisations/active', 'verb' => 'GET'],
+		// The organisations the publisher and responsible-organisation pickers offer, as OpenRegister organisations (REQ-WVL-005).
+		['name' => 'organisationActivation#publishers', 'url' => '/api/woo/organisations/publishers', 'verb' => 'GET'],
 		['name' => 'organisationActivation#update', 'url' => '/api/woo/organisations/activation', 'verb' => 'PUT'],
 		// The annual report's availability (woo-annual-report, REQ-WAR-002).
 		['name' => 'annualReport#availability', 'url' => '/api/reports/annual', 'verb' => 'GET'],

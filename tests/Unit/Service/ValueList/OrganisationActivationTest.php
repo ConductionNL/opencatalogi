@@ -75,6 +75,13 @@ class OrganisationActivationTest extends TestCase {
 	private array $created = [];
 
 	/**
+	 * Every organisation OpenRegister answers when asked for all of them.
+	 *
+	 * @var list<array{uuid: string, name: string}>
+	 */
+	private array $every = [];
+
+	/**
 	 * An activation over two registers: three municipalities (one ended) and a water board.
 	 *
 	 * @return OrganisationActivation
@@ -126,6 +133,7 @@ class OrganisationActivationTest extends TestCase {
 
 		$organisations = $this->createMock(originalClassName: OpenRegisterOrganisations::class);
 		$organisations->method('findByTooi')->willReturnCallback(fn (string $tooi): ?array => ($this->existing[$tooi] ?? null));
+		$organisations->method('all')->willReturnCallback(fn (int $limit): array => array_slice($this->every, 0, $limit));
 		$organisations->method('create')->willReturnCallback(
 			function (string $name, string $tooi): array {
 				$this->created[] = ['name' => $name, 'tooi' => $tooi];
@@ -234,4 +242,47 @@ class OrganisationActivationTest extends TestCase {
 			message: 'an ended organisation that is still activated stays visible, so it can be deactivated'
 		);
 	}//end testASearchMatchesNameOrCodeActivatedFirst()
+	/**
+	 * The publisher picker offers the activated organisations OpenRegister holds, by name, and nothing else.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/woo-value-list-curation/specs/woo-compliance/spec.md#requirement-the-administrator-activates-the-organisations-the-installation-publishes-for-req-wvl-005
+	 */
+	public function testThePublisherPickerOffersOnlyTheActivatedOrganisations(): void {
+		$this->existing[self::ZWIJNDRECHT] = ['uuid' => 'z', 'name' => 'Gemeente Zwijndrecht'];
+		$this->existing[self::DORDRECHT] = ['uuid' => 'd', 'name' => 'Gemeente Dordrecht'];
+		$this->existing[self::ALBLASSERDAM] = ['uuid' => 'a', 'name' => 'Gemeente Alblasserdam'];
+		$this->every = [['uuid' => 'x', 'name' => 'Not activated']];
+		$this->stored[self::ZWIJNDRECHT] = ['active' => true];
+		$this->stored[self::DORDRECHT] = ['active' => true];
+		$this->stored[self::ALBLASSERDAM] = ['active' => false];
+		$this->stored[self::RIVIERENLAND] = ['active' => true];
+
+		$answer = $this->activation()->publishers();
+
+		$this->assertSame(
+			expected: [['uuid' => 'd', 'name' => 'Gemeente Dordrecht'], ['uuid' => 'z', 'name' => 'Gemeente Zwijndrecht']],
+			actual: $answer['results'],
+			message: 'activated ones by name; a deactivated one and an activated one OpenRegister no longer holds are left out'
+		);
+		$this->assertSame(expected: 2, actual: $answer['total']);
+	}//end testThePublisherPickerOffersOnlyTheActivatedOrganisations()
+
+	/**
+	 * While nothing is activated, the publisher picker offers every organisation OpenRegister holds.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/woo-value-list-curation/specs/woo-compliance/spec.md#requirement-the-administrator-activates-the-organisations-the-installation-publishes-for-req-wvl-005
+	 */
+	public function testWithNothingActivatedThePickerOffersEveryOrganisation(): void {
+		$this->every = [['uuid' => 'a', 'name' => 'Agency'], ['uuid' => 'm', 'name' => 'Municipality']];
+		$this->stored[self::DORDRECHT] = ['active' => false];
+
+		$answer = $this->activation()->publishers();
+
+		$this->assertSame(expected: $this->every, actual: $answer['results']);
+		$this->assertSame(expected: 2, actual: $answer['total']);
+	}//end testWithNothingActivatedThePickerOffersEveryOrganisation()
 }//end class

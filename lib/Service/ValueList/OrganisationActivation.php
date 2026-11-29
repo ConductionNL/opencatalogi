@@ -57,6 +57,13 @@ class OrganisationActivation implements OrganisationActivationInterface {
 	public const SEARCH_LIMIT = 50;
 
 	/**
+	 * The most organisations a publisher picker is offered while nothing is activated.
+	 *
+	 * @var int
+	 */
+	public const PUBLISHER_LIMIT = 500;
+
+	/**
 	 * Constructor.
 	 *
 	 * @param VocabularyRegisterInterface $vocabulary    OpenRegister's vocabulary register, which holds the TOOI registers.
@@ -162,6 +169,41 @@ class OrganisationActivation implements OrganisationActivationInterface {
 	public function deactivate(string $uri): void {
 		$this->choices->save(choice: ['scheme' => self::SCHEME, 'entry' => $uri, 'active' => false]);
 	}//end deactivate()
+
+	/**
+	 * The OpenRegister organisations a publisher or responsible-organisation picker offers.
+	 *
+	 * Once an organisation is activated, only the activated ones that OpenRegister
+	 * holds, by name. While nothing is activated, every organisation OpenRegister
+	 * holds: activation binds from the first one, so an installation that never
+	 * curated keeps the choice it had.
+	 *
+	 * @return array{results: list<array{uuid: string, name: string}>, total: int} The organisations.
+	 *
+	 * @throws RuntimeException When the choices or OpenRegister's organisations cannot be read.
+	 *
+	 * @spec openspec/changes/woo-value-list-curation/specs/woo-compliance/spec.md#requirement-the-administrator-activates-the-organisations-the-installation-publishes-for-req-wvl-005
+	 */
+	public function publishers(): array {
+		$active = $this->activeEntries();
+		if ($active === []) {
+			$every = $this->organisations->all(limit: self::PUBLISHER_LIMIT);
+			return ['results' => $every, 'total' => count($every)];
+		}
+
+		$found = [];
+		foreach ($active as $uri) {
+			$organisation = $this->organisations->findByTooi(tooi: $uri);
+			if ($organisation !== null) {
+				$found[$organisation['uuid']] = $organisation;
+			}
+		}
+
+		$found = array_values($found);
+		usort($found, static fn (array $a, array $b): int => mb_strtolower($a['name']) <=> mb_strtolower($b['name']));
+
+		return ['results' => $found, 'total' => count($found)];
+	}//end publishers()
 
 	/**
 	 * The TOOI identifiers of the activated organisations.

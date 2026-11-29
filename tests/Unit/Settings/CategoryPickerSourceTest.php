@@ -148,4 +148,37 @@ final class CategoryPickerSourceTest extends TestCase {
 			message: (string)$publication['version']
 		);
 	}//end testTheHandlingPickerReadsTheCuratedList()
+
+	/**
+	 * The publisher and responsible-organisation pickers read the activated organisations, storing the uuid (REQ-WVL-005).
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/woo-value-list-curation/specs/woo-compliance/spec.md#requirement-the-administrator-activates-the-organisations-the-installation-publishes-for-req-wvl-005
+	 */
+	public function testTheOrganisationPickersReadTheActivatedOrganisations(): void {
+		$publication = $this->publication();
+		$routes = (string)file_get_contents(dirname(__DIR__, 3).'/appinfo/routes.php');
+		$source = [
+			'url'          => '/apps/opencatalogi/api/woo/organisations/publishers',
+			'responsePath' => 'results',
+			'valueField'   => 'uuid',
+			'labelField'   => 'name',
+		];
+
+		foreach (['organization', 'responsibleOrganization'] as $key) {
+			$property = $publication['properties'][$key];
+			self::assertSame(expected: $source, actual: $property['x-options-from'], message: $key);
+			self::assertSame(expected: 'nc-organisation', actual: $property['$ref'], message: $key.' still references the shared organisation');
+		}
+
+		self::assertStringContainsString(
+			needle: "['name' => 'organisationActivation#publishers', 'url' => '/api/woo/organisations/publishers', 'verb' => 'GET']",
+			haystack: $routes
+		);
+		self::assertTrue(
+			condition: version_compare((string)$publication['version'], '0.0.25', '>='),
+			message: (string)$publication['version']
+		);
+	}//end testTheOrganisationPickersReadTheActivatedOrganisations()
 }//end class

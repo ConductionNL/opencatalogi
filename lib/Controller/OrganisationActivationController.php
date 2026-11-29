@@ -132,6 +132,21 @@ class OrganisationActivationController extends Controller {
 	}//end active()
 
 	/**
+	 * The OpenRegister organisations the publication form's publisher and responsible-organisation pickers offer.
+	 *
+	 * @no-admin-idor-exempt Takes no object id: it answers the same installation-wide list of organisation
+	 *                       names and ids to every signed-in user choosing a publisher.
+	 *
+	 * @return JSONResponse 200 with `{results: [{uuid, name}], total}`; 503 when they cannot be read.
+	 *
+	 * @spec openspec/changes/woo-value-list-curation/specs/woo-compliance/spec.md#requirement-the-administrator-activates-the-organisations-the-installation-publishes-for-req-wvl-005
+	 */
+	#[NoAdminRequired]
+	public function publishers(): JSONResponse {
+		return $this->answer(read: fn (): array => $this->activation->publishers());
+	}//end publishers()
+
+	/**
 	 * Run a read and answer it, or a 503 naming why it failed.
 	 *
 	 * @param callable(): array<string, mixed> $read The read.
