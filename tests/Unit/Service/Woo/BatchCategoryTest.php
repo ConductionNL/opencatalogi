@@ -32,6 +32,8 @@ use Psr\Container\ContainerInterface;
 use RuntimeException;
 use Unit\Support\ServedCategories;
 
+require_once __DIR__ . '/Support/BatchWriters.php';
+
 /**
  * Tests for BatchPublicationWriter::category().
  */
@@ -56,7 +58,7 @@ class BatchCategoryTest extends TestCase {
 			}
 		);
 
-		return new BatchPublicationWriter(
+		return \OCA\OpenCatalogi\Tests\Unit\Service\Woo\Support\BatchWriters::make(
 			$this->createMock(originalClassName: IRootFolder::class),
 			$container,
 			$this->createMock(originalClassName: PublicationLinker::class),

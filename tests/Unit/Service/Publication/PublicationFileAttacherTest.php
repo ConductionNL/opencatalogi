@@ -1,0 +1,196 @@
+<?php
+
+/**
+ * Unit tests for attaching documents to a publication as its published files.
+ *
+ * SPDX-License-Identifier: EUPL-1.2
+ * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
+ *
+ * @spec openspec/changes/woo-batch-creates-publications/specs/woo-transparency/spec.md#requirement-publishing-a-woo-batch-creates-a-public-publication-with-its-documents-attached-req-wbp-001
+ */
+
+declare(strict_types=1);
+
+namespace Unit\Service\Publication;
+
+use OCA\OpenCatalogi\Service\Publication\PublicationFileAttacher;
+use OCP\App\IAppManager;
+use OCP\Files\File;
+use OCP\IL10N;
+use PHPUnit\Framework\TestCase;
+use Psr\Container\ContainerInterface;
+use RuntimeException;
+
+/**
+ * Tests for {@see PublicationFileAttacher}.
+ *
+ * @covers \OCA\OpenCatalogi\Service\Publication\PublicationFileAttacher
+ * @uses \OCA\OpenCatalogi\Service\Publication\FrozenRecord
+ */
+class PublicationFileAttacherTest extends TestCase {
+
+	/**
+	 * The file names OpenRegister was asked to add, in order.
+	 *
+	 * @var array<int, string>
+	 */
+	private array $added = [];
+
+	/**
+	 * An attacher over a file service that fails on the named file.
+	 *
+	 * @param string $failOn    The file name whose add throws; empty for none.
+	 * @param bool   $installed Whether OpenRegister is installed.
+	 *
+	 * @return PublicationFileAttacher
+	 */
+	private function attacher(string $failOn = '', bool $installed = true): PublicationFileAttacher {
+		$files = new class($failOn, $this->added) {
+			/**
+			 * @param string             $failOn The failing name.
+			 * @param array<int, string> $added  Collects the names added.
+			 */
+			public function __construct(private string $failOn, private array &$added) {
+			}
+
+			/**
+			 * @param mixed  $objectEntity The publication.
+			 * @param string $fileName     The name.
+			 * @param mixed  $content      The stream.
+			 * @param bool   $share        Whether to share.
+			 * @param string $_register    The register.
+			 * @param string $_schema      The schema.
+			 * @return object
+			 */
+			public function addFile(mixed $objectEntity, string $fileName, mixed $content, bool $share, string $_register, string $_schema): object {
+				if ($fileName === $this->failOn) {
+					throw new RuntimeException(message: 'storage full');
+				}
+
+				$this->added[] = $fileName;
+				return new class(count(value: $this->added)) {
+					/** @param int $id The id. */
+					public function __construct(private int $id) {
+					}
+
+					/** @return int */
+					public function getId(): int {
+						return $this->id;
+					}
+				};
+			}
+
+			/**
+			 * @param mixed $object The publication.
+			 * @param mixed $file   The file id.
+			 * @return void
+			 */
+			public function publishFile(mixed $object, mixed $file): void {
+			}
+		};
+		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container->method('get')->willReturnCallback(
+			callback: static function (string $id) use ($files): mixed {
+				if ($id === 'OCA\OpenRegister\Service\FileService') {
+					return $files;
+				}
+
+				throw new RuntimeException(message: 'not registered: ' . $id);
+			}
+		);
+		$l10n = $this->createMock(originalClassName: IL10N::class);
+		$l10n->method('t')->willReturnCallback(
+			callback: static fn (string $text, array $parameters = []): string => vsprintf(format: $text, values: $parameters)
+		);
+		$apps = $this->createMock(originalClassName: IAppManager::class);
+		$apps->method('isInstalled')->willReturn(value: $installed);
+
+		return new PublicationFileAttacher(container: $container, l10n: $l10n, appManager: $apps);
+	}//end attacher()
+
+	/**
+	 * A document file with a name.
+	 *
+	 * @param string $name The name.
+	 *
+	 * @return File
+	 */
+	private function file(string $name): File {
+		$file = $this->createMock(originalClassName: File::class);
+		$file->method('getName')->willReturn(value: $name);
+		$file->method('fopen')->willReturn(value: fopen(filename: 'php://memory', mode: 'r'));
+
+		return $file;
+	}//end file()
+
+	/**
+	 * Files an earlier attempt attached are skipped; the rest are attached in order and added to the progress.
+	 *
+	 * @return void
+	 */
+	public function testAttachAllContinuesWhereAnEarlierAttemptStopped(): void {
+		$progress = $this->attacher()->attachAll(
+			publication: ['id' => 'pub-1', 'entity' => ['title' => 'Besluit']],
+			files: [$this->file(name: 'a.pdf'), $this->file(name: 'b.pdf'), $this->file(name: 'c.pdf')],
+			listings: [[], ['redaction' => 'not redacted values'], []],
+			progress: ['attached' => ['a.pdf'], 'embeddedTitles' => []],
+			onFailure: static function (): void {
+				throw new \LogicException(message: 'no failure expected');
+			}
+		);
+
+		$this->assertSame(expected: ['b.pdf', 'c.pdf'], actual: $this->added);
+		$this->assertSame(expected: ['a.pdf', 'b.pdf', 'c.pdf'], actual: $progress['attached']);
+		$this->assertSame(expected: [], actual: $progress['embeddedTitles'], message: 'no title writer, no titles');
+	}//end testAttachAllContinuesWhereAnEarlierAttemptStopped()
+
+	/**
+	 * A failing attachment hands the progress so far to the caller and names the file it stopped at.
+	 *
+	 * @return void
+	 */
+	public function testAFailingAttachmentKeepsTheProgressAndNamesTheFile(): void {
+		$kept = null;
+		try {
+			$this->attacher(failOn: 'b.pdf')->attachAll(
+				publication: ['id' => 'pub-1', 'entity' => ['title' => 'Besluit']],
+				files: [$this->file(name: 'a.pdf'), $this->file(name: 'b.pdf')],
+				listings: [[], []],
+				progress: ['attached' => [], 'embeddedTitles' => []],
+				onFailure: static function (array $progress) use (&$kept): void {
+					$kept = $progress;
+				}
+			);
+			$this->fail(message: 'the run should stop');
+		} catch (RuntimeException $e) {
+			$this->assertSame(expected: 'Publishing stopped at b.pdf. Publish again to continue.', actual: $e->getMessage());
+			$this->assertSame(expected: 'storage full', actual: $e->getPrevious()?->getMessage());
+		}
+
+		$this->assertSame(expected: ['attached' => ['a.pdf'], 'embeddedTitles' => []], actual: $kept);
+	}//end testAFailingAttachmentKeepsTheProgressAndNamesTheFile()
+
+	/**
+	 * Without OpenRegister, or on a frozen publication, nothing is attached.
+	 *
+	 * @return void
+	 */
+	public function testAnAttachmentIsRefusedWithoutOpenRegisterOrOnAFrozenPublication(): void {
+		try {
+			$this->attacher(installed: false)->attach(publication: ['id' => 'pub-1', 'entity' => []], file: $this->file(name: 'a.pdf'));
+			$this->fail(message: 'refused without OpenRegister');
+		} catch (RuntimeException $e) {
+			$this->assertSame(expected: 'OpenRegister is not installed', actual: $e->getMessage());
+		}
+
+		$frozen = ['id' => 'pub-1', 'entity' => ['@self' => ['frozen' => ['by' => 'admin', 'at' => '2026-11-01']]]];
+		try {
+			$this->attacher()->attach(publication: $frozen, file: $this->file(name: 'a.pdf'));
+			$this->fail(message: 'refused on a frozen publication');
+		} catch (RuntimeException $e) {
+			$this->assertStringStartsWith(prefix: 'Cannot write to this object: it was frozen by admin', string: $e->getMessage());
+		}
+
+		$this->assertSame(expected: [], actual: $this->added);
+	}//end testAnAttachmentIsRefusedWithoutOpenRegisterOrOnAFrozenPublication()
+}//end class

@@ -41,6 +41,8 @@ use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
 
+require_once __DIR__ . '/Support/BatchWriters.php';
+
 /**
  * Double of OpenRegister's ObjectService: saving a publication answers its uuid.
  */
@@ -336,7 +338,7 @@ class BatchPublicationWriterTest extends TestCase {
 			$titles = new EmbeddedTitleWriter(new PdfTitleUpdate(), new OfficeTitleUpdate(), $this->createMock(LoggerInterface::class));
 		}
 
-		return new BatchPublicationWriter($root, $container, $this->createMock(PublicationLinker::class), $l10n, $apps, $titles);
+		return \OCA\OpenCatalogi\Tests\Unit\Service\Woo\Support\BatchWriters::make($root, $container, $this->createMock(PublicationLinker::class), $l10n, $apps, $titles);
 	}//end writer()
 
 	/**

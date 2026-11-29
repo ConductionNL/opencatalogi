@@ -37,6 +37,8 @@ use Psr\Container\ContainerInterface;
 use Psr\Log\NullLogger;
 use RuntimeException;
 
+require_once __DIR__ . '/../Woo/Support/BatchWriters.php';
+
 /**
  * The publisher's RSIN is resolved from the shared organisation and checked with the 11-proef (REQ-PRO-002).
  *
@@ -520,7 +522,7 @@ final class PublisherIdentityTest extends TestCase {
 		$apps = $this->createMock(originalClassName: IAppManager::class);
 		$apps->method('isInstalled')->willReturn(true);
 
-		return new BatchPublicationWriter(
+		return \OCA\OpenCatalogi\Tests\Unit\Service\Woo\Support\BatchWriters::make(
 			rootFolder: $this->createMock(originalClassName: IRootFolder::class),
 			container: $container,
 			linker: $this->createMock(originalClassName: PublicationLinker::class),

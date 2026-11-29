@@ -35,6 +35,8 @@ use RuntimeException;
 use OCA\OpenCatalogi\Tests\Support\LegacyObjectArgs;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 
+require_once __DIR__ . '/Support/BatchWriters.php';
+
 /**
  * Double of OpenRegister's ObjectService for the publication lookup.
  */
@@ -136,7 +138,7 @@ class BatchPublicationWriterEdgesTest extends TestCase {
 		$apps = $this->createMock(IAppManager::class);
 		$apps->method('isInstalled')->willReturnCallback(fn (string $app): bool => $app === 'openregister' && $this->installed);
 
-		return new BatchPublicationWriter(
+		return \OCA\OpenCatalogi\Tests\Unit\Service\Woo\Support\BatchWriters::make(
 			($root ?? $this->createMock(IRootFolder::class)),
 			$container,
 			$this->createMock(PublicationLinker::class),
