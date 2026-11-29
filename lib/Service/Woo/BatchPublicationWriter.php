@@ -91,31 +91,31 @@ class BatchPublicationWriter {
 		$publishable = array_values(
 			array_filter(
 				$assessments,
-				static fn (array $a): bool => in_array((string)($a['assessment'] ?? ''), ['openbaar', 'deels_openbaar'], true)
+				static fn (array $a): bool => in_array(self::text(row: $a, key: 'assessment'), ['openbaar', 'deels_openbaar'], true)
 			)
 		);
 
 		$listings = [];
 		foreach ($publishable as $assessment) {
-			$isPartial = ((string)($assessment['assessment'] ?? '') === 'deels_openbaar');
+			$isPartial = (self::text(row: $assessment, key: 'assessment') === 'deels_openbaar');
 
-			$document = (string)($assessment['documentReference'] ?? '');
+			$document = self::text(row: $assessment, key: 'documentReference');
 			$listing = [
-				'title' => (string)($assessment['fileName'] ?? ''),
-				'assessment' => (string)($assessment['assessment'] ?? ''),
+				'title' => self::text(row: $assessment, key: 'fileName'),
+				'assessment' => self::text(row: $assessment, key: 'assessment'),
 				'document' => $document,
 			];
 			if ($isPartial === true) {
 				// Only the verified redacted version, never the original.
-				$listing['document'] = (string)($assessment['anonymizedDocument'] ?? '');
+				$listing['document'] = self::text(row: $assessment, key: 'anonymizedDocument');
 				$listing['original'] = $document;
-				$listing['redactionStatus'] = (string)($assessment['redactionStatus'] ?? '');
-				$listing['redactionHash'] = (string)($assessment['anonymizedDocumentHash'] ?? '');
+				$listing['redactionStatus'] = self::text(row: $assessment, key: 'redactionStatus');
+				$listing['redactionHash'] = self::text(row: $assessment, key: 'anonymizedDocumentHash');
 				// Only the verdict, so the publish gate can require it clean (REQ-WRT-002).
 				$listing['redactionVerdict'] = (new RedactionVerdict(verification: ($assessment['redactionVerification'] ?? null)))->verdict();
 				// Only whether the log may carry a publish; its values stay on the assessment.
 				$listing['redactionLogState'] = DocumentRedactor::redactionLogState(log: ($assessment['redactionLog'] ?? null));
-				$listing['redactionVerifiedBy'] = (string)($assessment['redactionVerifiedBy'] ?? '');
+				$listing['redactionVerifiedBy'] = self::text(row: $assessment, key: 'redactionVerifiedBy');
 				// In memory only, so the published copy can be verified again; it serialises without its values.
 				$listing['redaction'] = new RedactedValues(
 					redactionLog: ($assessment['redactionLog'] ?? null),
@@ -184,7 +184,7 @@ class BatchPublicationWriter {
 	 * @spec openspec/changes/publications-name-their-responsible-organisation/tasks.md#task-4.3
 	 */
 	public function publishDocuments(array $batch, array $listings, string $now, callable $keepProgress): array {
-		$files = $this->resolveAll(listings: $listings, owner: (string)($batch['createdBy'] ?? ''));
+		$files = $this->resolveAll(listings: $listings, owner: self::text(row: $batch, key: 'createdBy'));
 		$publication = $this->publication(batch: $batch, now: $now);
 		// One file per listing, in order, or resolveAll() threw.
 		$listings = array_values($listings);
@@ -267,8 +267,8 @@ class BatchPublicationWriter {
 	 * @spec openspec/changes/archive/2026-11-25-publication-required-at-publish/tasks.md#task-1.1
 	 */
 	public function payload(array $batch, string $now): array {
-		$caseReference = (string)($batch['caseReference'] ?? '');
-		$title = trim((string)($batch['title'] ?? ''));
+		$caseReference = self::text(row: $batch, key: 'caseReference');
+		$title = trim(self::text(row: $batch, key: 'title'));
 		if ($title === '') {
 			$title = trim('Woo-publicatie ' . $caseReference);
 		}
@@ -306,7 +306,7 @@ class BatchPublicationWriter {
 	 * @spec openspec/changes/archive/2026-11-25-publication-required-at-publish/tasks.md#task-1.1
 	 */
 	private static function summaryOf(array $batch, string $title): string {
-		$summary = trim((string)($batch['summary'] ?? ''));
+		$summary = trim(self::text(row: $batch, key: 'summary'));
 		if ($summary === '') {
 			$summary = $title;
 		}
@@ -328,7 +328,7 @@ class BatchPublicationWriter {
 	 * @spec openspec/changes/archive/2026-11-25-publication-required-at-publish/tasks.md#task-1.1
 	 */
 	private static function descriptionOf(array $batch, string $title, string $caseReference): string {
-		$description = trim((string)($batch['description'] ?? ''));
+		$description = trim(self::text(row: $batch, key: 'description'));
 		if ($description !== '') {
 			return mb_substr($description, 0, 2555);
 		}
@@ -378,7 +378,7 @@ class BatchPublicationWriter {
 	 * @spec openspec/changes/publications-name-their-responsible-organisation/tasks.md#task-4.3
 	 */
 	public function category(array $batch): string {
-		return $this->store->servedCategory(code: (string)($batch['wooCategory'] ?? ''), fallback: WooCategory::WOO_REQUEST);
+		return $this->store->servedCategory(code: self::text(row: $batch, key: 'wooCategory'), fallback: WooCategory::WOO_REQUEST);
 	}//end category()
 
 	/**
@@ -423,5 +423,19 @@ class BatchPublicationWriter {
 	public function url(string $id): string {
 		return $this->linker->url(id: $id);
 	}//end url()
+
+	/**
+	 * A field of a row as text, empty when it is missing.
+	 *
+	 * @param array<string, mixed> $row The batch or assessment.
+	 * @param string               $key The field.
+	 *
+	 * @return string
+	 *
+	 * @spec openspec/changes/publications-name-their-responsible-organisation/tasks.md#task-4.3
+	 */
+	private static function text(array $row, string $key): string {
+		return (string)($row[$key] ?? '');
+	}//end text()
 
 }//end class
