@@ -159,6 +159,16 @@ class DirectoryService implements DirectoryServiceInterface {
 	private int $cacheTimestamp = 0;
 
 	/**
+	 * The filters the cached unique directories were read with ("available|default").
+	 *
+	 * A cached list answers only a call with the same filters: a call for the
+	 * default listings must not get the list of every available listing.
+	 *
+	 * @var string|null
+	 */
+	private ?string $cachedUniqueDirsFlags = null;
+
+	/**
 	 * Constructor for DirectoryService
 	 *
 	 * Initializes the DirectoryService with required dependencies for managing
@@ -334,11 +344,16 @@ class DirectoryService implements DirectoryServiceInterface {
 	 * @SuppressWarnings(PHPMD.BooleanArgumentFlag)
 	 *
 	 * @spec openspec/specs/dashboard/spec.md
+	 * @spec openspec/specs/federation/spec.md
 	 */
 	public function getUniqueDirectories(bool $availableOnly = false, bool $defaultOnly = false): array {
-		// Check cache validity (5 minute TTL).
+		// Check cache validity (5 minute TTL, same filters only).
 		$currentTime = time();
-		if ($this->cachedUniqueDirs !== null && ($currentTime - $this->cacheTimestamp) < 300) {
+		$flagsKey    = (int) $availableOnly.'|'.(int) $defaultOnly;
+		if ($this->cachedUniqueDirs !== null
+			&& $this->cachedUniqueDirsFlags === $flagsKey
+			&& ($currentTime - $this->cacheTimestamp) < 300
+		) {
 			return $this->cachedUniqueDirs;
 		}
 
@@ -356,8 +371,9 @@ class DirectoryService implements DirectoryServiceInterface {
 		);
 
 		// Cache the result with current timestamp.
-		$this->cachedUniqueDirs = $result;
-		$this->cacheTimestamp = $currentTime;
+		$this->cachedUniqueDirs      = $result;
+		$this->cachedUniqueDirsFlags = $flagsKey;
+		$this->cacheTimestamp        = $currentTime;
 
 		return $result;
 	}//end getUniqueDirectories()
