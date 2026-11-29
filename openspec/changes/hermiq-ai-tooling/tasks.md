@@ -126,8 +126,8 @@
   - GIVEN the e2e suite WHEN it runs THEN the batch-publish flow passes: drafts staged → approval → publicly readable + present in sitemap; and a rejected batch publishes nothing
   - GIVEN `docs/` WHEN read THEN it records the tool table (scope × reach × gate), the batch-approval model, the irreversibility warning, and the refusal of write tools on other schemas
   - GIVEN `CHANGELOG.md` WHEN read THEN it records the governed write surface
-- [ ] Implement
-- [ ] Test
+- [x] Implement
+- [x] Test
   - 25 Nov 2026 (b-opencatalogi, partly): `tests/e2e/spec-coverage/hermiq-ai-tooling.spec.ts` calls the tools the
     way an agent does, JSON-RPC on OpenRegister's `/api/mcp` after `initialize`: the four write tools are served; a
     draft from `createDraftPublication` is refused `not_approved` and stays a draft; a publication a person approved
@@ -138,6 +138,7 @@
     records the tool table (scope, reach, human step), the approval model, the irreversibility of external reach, the
     absence of write tools on other schemas and the audit; `CHANGELOG.md` records the governed write surface.
     Left: the classification check against a live Hermiq (not installed in this sandbox).
+  - 29 Nov 2026 (b-opencatalogi, live: Nextcloud 34.0.6 + PostgreSQL 16 with APCu, OpenRegister main, Hermiq development 0.2.42-unstable, opencatalogi development 130f2157): the classification check against a live Hermiq. Hermiq's `GET /apps/hermiq/api/agents/tools` enumerates all 12 `opencatalogi_*` tools; the four writes come with `right` `create` (`createDraftPublication`) and `special` (`publishPublication`, `depublishPublication`, `archivePublication`), the eight reads with `read`. Over OpenRegister's MCP descriptors, Hermiq's `ToolClassificationService::isSideEffecting()` and the `ToolGrantResolver` it delegates to answer, for the four writes: `isWriteOrDestructive` true, `requiresGrant` true (default-denied: an agent gets them only by an explicit grant), side-effecting true; reach `external` for `publishPublication` and `depublishPublication`, `instance` for `createDraftPublication` and `archivePublication`. The eight reads: false on all three, reach `user` or none. Ticked with the e2e spec and docs above.
 
 ## Verification
 - [ ] All tasks checked off
@@ -147,12 +148,14 @@
 
 ## Tests (company-wide ADR-009)
 - [ ] PHPUnit: metadata, allow-lists, gate parity, two-phase state machine, token binding, attribution (Tasks 1–4); zero new failures vs a self-measured baseline
-- [ ] Browser tests (Playwright MCP): `tests/e2e/spec-coverage/hermiq-ai-tooling.spec.ts` (Task 5)
+- [x] Browser tests (Playwright MCP): `tests/e2e/spec-coverage/hermiq-ai-tooling.spec.ts` (Task 5)
+  - 29 Nov 2026 (b-opencatalogi, live: Nextcloud 34.0.6 + PostgreSQL 16 with APCu, OpenRegister main, opencatalogi development 130f2157, Hermiq installed): `npx playwright test tests/e2e/spec-coverage/hermiq-ai-tooling.spec.ts`: 4 passed (13.1s).
 - [ ] All tests pass (CI-way, in the container)
 - Newman/Postman: N/A — no HTTP endpoint is added; the MCP surface is served by OpenRegister's `/api/mcp`.
 
 ## Documentation (company-wide ADR-010)
-- [ ] `docs/` records the governed write surface and the approval model (Task 5)
+- [x] `docs/` records the governed write surface and the approval model (Task 5)
+  - `docs/features/agent-tools.md`: the tool table (scope, reach, human step), publishing only what was approved, withdraw and archive through a publisher task, the irreversibility of reach `external`, no write tool on other schemas, the audit.
 - Screenshots: N/A for OpenCatalogi UI — the approval flow lives in Hermiq; published results use existing UI.
 
 ## i18n (company-wide ADR-005)
