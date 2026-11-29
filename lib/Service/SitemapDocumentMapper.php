@@ -474,10 +474,7 @@ class SitemapDocumentMapper implements DiwooCompletenessInterface {
 		$categoryRaw = ($mappedCategory ?? $publication['wooCategory'] ?? $publication['category'] ?? $publication['tooiCategorieUri']
 			?? $publication['tooiCategorieNaam'] ?? null);
 		$declared = $this->stringOrNull(value: $categoryRaw);
-		// The publication's own category, resolved or not (WOO-CAT-003), or else the default of its type.
-		$category = ($declared !== null)
-			? $this->categories->resolveForDocument($declared)
-			: $this->classification->typeDefault(publication: $publication);
+		$category = $this->declaredOrDefaultCategory(publication: $publication, declared: $declared);
 
 		if ($category === null) {
 			return null;
@@ -492,6 +489,25 @@ class SitemapDocumentMapper implements DiwooCompletenessInterface {
 			],
 		];
 	}//end categoryElement()
+
+	/**
+	 * The publication's own category, resolved or not (WOO-CAT-003), or else the default of its type.
+	 *
+	 * @param array       $publication The publication as returned from ObjectService.
+	 * @param string|null $declared    The category the publication or the mapping names.
+	 *
+	 * @return array|null The category, or null when none resolves.
+	 *
+	 * @spec openspec/changes/archive/2026-11-20-woo-category-mapping-intake/specs/woo-compliance/spec.md
+	 * @spec openspec/changes/publications-name-their-responsible-organisation/specs/woo-compliance/spec.md#requirement-a-publication-names-its-responsible-organisation-apart-from-its-publisher-req-pro-001
+	 */
+	private function declaredOrDefaultCategory(array $publication, ?string $declared): ?array {
+		if ($declared !== null) {
+			return $this->categories->resolveForDocument($declared);
+		}
+
+		return $this->classification->typeDefault(publication: $publication);
+	}//end declaredOrDefaultCategory()
 
 	/**
 	 * The titelcollectie element with the publication's title as officieleTitel, or null without a title.
