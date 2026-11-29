@@ -2493,7 +2493,7 @@
 				"readOn": "2026-10-07",
 				"requirement": [
 					"openspec/specs/woo-transparency :: A partly public document is published only as a verified redacted version (REQ-WRP-001)",
-					"openspec/changes/woo-document-assessment-screen/specs/woo-transparency :: A partly public document has a redaction page (REQ-WDA-003)"
+					"openspec/changes/archive/2026-11-29-woo-document-assessment-screen/specs/woo-transparency :: A partly public document has a redaction page (REQ-WDA-003)"
 				]
 			},
 			"reachedOn": "nothing: the redaction runs only from PUT /api/woo/batches/{batchId}/documents/{docId}, which no page calls",
@@ -2617,8 +2617,8 @@
 				"owner": "ConductionNL/opencatalogi",
 				"evidence": "appinfo/routes.php:62 PUT woo#updateAssessment -> WooService.php:508 stores assessment + grounds + assessedBy; WooBatchDetail.vue:37 activeDocument is never set so WooRedactionView never mounts; WooRedactionView.vue:146 sends POST to the PUT-only route Missing (spec-coverage pass 2026-11-12, development bba37fc7): src/views/woo/WooBatchDetail.vue has no per-document assessment, only the PUT /api/woo/batches/{id}/documents/{docId} API records one; open tasks 2.1 to 2.3 of woo-document-assessment-screen.",
 				"change": "woo-transparency",
-				"requirement": "openspec/changes/woo-document-assessment-screen/specs/woo-transparency :: The batch page shows the document queue and saves an assessment (REQ-WDA-002)",
-				"plan": "openspec/changes/woo-document-assessment-screen"
+				"requirement": "openspec/changes/archive/2026-11-29-woo-document-assessment-screen/specs/woo-transparency :: The batch page shows the document queue and saves an assessment (REQ-WDA-002)",
+				"plan": "openspec/changes/archive/2026-11-29-woo-document-assessment-screen"
 			},
 			"reachedOn": "nothing: no page can set a document's assessment",
 			"provider": "opencatalogi",
@@ -2660,7 +2660,7 @@
 					"woo-decision-shows-what-was-withheld"
 				],
 				"requirement": "openspec/specs/woo-transparency :: Weigeringsgronden (refusal grounds)",
-				"plan": "openspec/changes/woo-document-assessment-screen"
+				"plan": "openspec/changes/archive/2026-11-29-woo-document-assessment-screen"
 			},
 			"reachedOn": "nothing reachable: the selector lives in an unmounted component",
 			"provider": "opencatalogi",

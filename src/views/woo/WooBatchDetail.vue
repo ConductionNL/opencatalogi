@@ -106,7 +106,7 @@ export default {
 			return this.$route?.params?.id || ''
 		},
 
-		/** @spec openspec/changes/woo-document-assessment-screen/specs/woo-transparency/spec.md#requirement-the-batch-page-shows-the-document-queue-and-saves-an-assessment-req-wda-002 */
+		/** @spec openspec/changes/archive/2026-11-29-woo-document-assessment-screen/specs/woo-transparency/spec.md#requirement-the-batch-page-shows-the-document-queue-and-saves-an-assessment-req-wda-002 */
 		columns() {
 			const groups = groupByAssessment(this.assessments)
 			const labels = {
@@ -215,7 +215,7 @@ export default {
 		 * Load the batch's assessments through OpenRegister's object store,
 		 * filtered on its case reference.
 		 *
-		 * @spec openspec/changes/woo-document-assessment-screen/specs/woo-transparency/spec.md#requirement-the-batch-page-shows-the-document-queue-and-saves-an-assessment-req-wda-002
+		 * @spec openspec/changes/archive/2026-11-29-woo-document-assessment-screen/specs/woo-transparency/spec.md#requirement-the-batch-page-shows-the-document-queue-and-saves-an-assessment-req-wda-002
 		 * @return {Promise<void>}
 		 */
 		async loadAssessments() {
@@ -252,7 +252,7 @@ export default {
 		 *
 		 * @param {object} item The assessment.
 		 * @param {string} target The target assessment.
-		 * @spec openspec/changes/woo-document-assessment-screen/specs/woo-transparency/spec.md#requirement-the-batch-page-shows-the-document-queue-and-saves-an-assessment-req-wda-002
+		 * @spec openspec/changes/archive/2026-11-29-woo-document-assessment-screen/specs/woo-transparency/spec.md#requirement-the-batch-page-shows-the-document-queue-and-saves-an-assessment-req-wda-002
 		 * @return {Promise<void>|void}
 		 */
 		requestMove(item, target) {
@@ -270,7 +270,7 @@ export default {
 		 * The grounds were chosen: save the move the dialog was opened for.
 		 *
 		 * @param {Array<string>} grounds The ground codes.
-		 * @spec openspec/changes/woo-document-assessment-screen/specs/woo-transparency/spec.md#requirement-the-batch-page-shows-the-document-queue-and-saves-an-assessment-req-wda-002
+		 * @spec openspec/changes/archive/2026-11-29-woo-document-assessment-screen/specs/woo-transparency/spec.md#requirement-the-batch-page-shows-the-document-queue-and-saves-an-assessment-req-wda-002
 		 * @return {Promise<void>}
 		 */
 		async confirmGrounds(grounds) {
@@ -285,7 +285,7 @@ export default {
 		 * @param {object} item The assessment.
 		 * @param {string} target The new assessment.
 		 * @param {Array<string>} grounds The refusal grounds.
-		 * @spec openspec/changes/woo-document-assessment-screen/specs/woo-transparency/spec.md#requirement-the-batch-page-shows-the-document-queue-and-saves-an-assessment-req-wda-002
+		 * @spec openspec/changes/archive/2026-11-29-woo-document-assessment-screen/specs/woo-transparency/spec.md#requirement-the-batch-page-shows-the-document-queue-and-saves-an-assessment-req-wda-002
 		 * @return {Promise<void>}
 		 */
 		async saveMove(item, target, grounds) {
@@ -321,7 +321,7 @@ export default {
 		 * Remember the dragged card.
 		 *
 		 * @param {object} item The assessment.
-		 * @spec openspec/changes/woo-document-assessment-screen/specs/woo-transparency/spec.md#requirement-the-batch-page-shows-the-document-queue-and-saves-an-assessment-req-wda-002
+		 * @spec openspec/changes/archive/2026-11-29-woo-document-assessment-screen/specs/woo-transparency/spec.md#requirement-the-batch-page-shows-the-document-queue-and-saves-an-assessment-req-wda-002
 		 * @return {void}
 		 */
 		onDragStart(item) {
@@ -332,7 +332,7 @@ export default {
 		 * A card was dropped on a column.
 		 *
 		 * @param {string} target The column's assessment.
-		 * @spec openspec/changes/woo-document-assessment-screen/specs/woo-transparency/spec.md#requirement-the-batch-page-shows-the-document-queue-and-saves-an-assessment-req-wda-002
+		 * @spec openspec/changes/archive/2026-11-29-woo-document-assessment-screen/specs/woo-transparency/spec.md#requirement-the-batch-page-shows-the-document-queue-and-saves-an-assessment-req-wda-002
 		 * @return {Promise<void>|void}
 		 */
 		onDrop(target) {
@@ -345,7 +345,7 @@ export default {
 		 * The redaction state of a partly public card, in words.
 		 *
 		 * @param {object} item The assessment.
-		 * @spec openspec/changes/woo-document-assessment-screen/specs/woo-transparency/spec.md#requirement-the-batch-page-shows-the-document-queue-and-saves-an-assessment-req-wda-002
+		 * @spec openspec/changes/archive/2026-11-29-woo-document-assessment-screen/specs/woo-transparency/spec.md#requirement-the-batch-page-shows-the-document-queue-and-saves-an-assessment-req-wda-002
 		 * @return {string} The label, or an empty string.
 		 */
 		redactionLabel(item) {
@@ -412,7 +412,7 @@ export default {
 		 * The original file of a card in Nextcloud Files, when its reference is a file id.
 		 *
 		 * @param {object} item The assessment.
-		 * @spec openspec/changes/woo-document-assessment-screen/specs/woo-transparency/spec.md#requirement-the-batch-page-shows-the-document-queue-and-saves-an-assessment-req-wda-002
+		 * @spec openspec/changes/archive/2026-11-29-woo-document-assessment-screen/specs/woo-transparency/spec.md#requirement-the-batch-page-shows-the-document-queue-and-saves-an-assessment-req-wda-002
 		 * @return {string} The URL, or an empty string.
 		 */
 		previewUrl(item) {
@@ -424,7 +424,7 @@ export default {
 		 * Open the redaction page of a partly public card.
 		 *
 		 * @param {object} item The assessment.
-		 * @spec openspec/changes/woo-document-assessment-screen/specs/woo-transparency/spec.md#requirement-a-partly-public-document-has-a-redaction-page-req-wda-003
+		 * @spec openspec/changes/archive/2026-11-29-woo-document-assessment-screen/specs/woo-transparency/spec.md#requirement-a-partly-public-document-has-a-redaction-page-req-wda-003
 		 * @return {void}
 		 */
 		openRedaction(item) {

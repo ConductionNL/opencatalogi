@@ -1673,7 +1673,7 @@ class WooServiceTest extends TestCase {
 	 * REQ-WDA-004: a new assessment that changes the redaction clears the
 	 * person's verification, and the batch cannot go out until it is given again.
 	 *
-	 * @spec openspec/changes/woo-document-assessment-screen/specs/woo-transparency/spec.md#requirement-a-person-marks-a-redaction-verified-before-it-can-be-published-req-wda-004
+	 * @spec openspec/changes/archive/2026-11-29-woo-document-assessment-screen/specs/woo-transparency/spec.md#requirement-a-person-marks-a-redaction-verified-before-it-can-be-published-req-wda-004
 	 */
 	public function testVerifyRedactionIsClearedByANewAssessment(): void {
 		$this->approvedBatch();
@@ -1708,7 +1708,7 @@ class WooServiceTest extends TestCase {
 	/**
 	 * REQ-WDA-004: an assessment save that leaves the redaction as it was keeps the verification.
 	 *
-	 * @spec openspec/changes/woo-document-assessment-screen/specs/woo-transparency/spec.md#requirement-a-person-marks-a-redaction-verified-before-it-can-be-published-req-wda-004
+	 * @spec openspec/changes/archive/2026-11-29-woo-document-assessment-screen/specs/woo-transparency/spec.md#requirement-a-person-marks-a-redaction-verified-before-it-can-be-published-req-wda-004
 	 */
 	public function testAnUnchangedRedactionKeepsItsVerification(): void {
 		$this->seedBatchWithAssessments(false);
@@ -1725,7 +1725,7 @@ class WooServiceTest extends TestCase {
 	/**
 	 * REQ-WDA-004: a failed redaction, or a document of another batch, cannot be marked verified.
 	 *
-	 * @spec openspec/changes/woo-document-assessment-screen/specs/woo-transparency/spec.md#requirement-a-person-marks-a-redaction-verified-before-it-can-be-published-req-wda-004
+	 * @spec openspec/changes/archive/2026-11-29-woo-document-assessment-screen/specs/woo-transparency/spec.md#requirement-a-person-marks-a-redaction-verified-before-it-can-be-published-req-wda-004
 	 */
 	public function testVerifyRedactionRefusesAFailedRedactionAndAForeignDocument(): void {
 		$this->seedBatchWithAssessments(false);
