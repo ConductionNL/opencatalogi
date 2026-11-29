@@ -68,7 +68,7 @@ describe('a harvested publication on its page', () => {
 		const line = wrapper.find('[data-testid="publication-harvested-from"]')
 		expect(line.text()).toBe('Harvested from Buurgemeente')
 		const link = wrapper.find('[data-testid="publication-harvested-from-link"]')
-		expect(link.attributes('href')).toBe('/index.php/settings/admin/opencatalogi#section-harvest-feeds')
+		expect(link.attributes('href')).toBe('/index.php/settings/admin/opencatalogi#harvest')
 		expect(link.text()).toBe('Buurgemeente')
 	})
 
