@@ -911,7 +911,18 @@ OC.L10N.register(
         "The organisation could not be saved: %s": "Organisatsiooni ei saanud salvestada: %s",
         "The organisation registers could not be read: %s": "Organisatsioonide registreid ei saanud lugeda: %s",
         "Failed to save settings": "Seadeid ei õnnestunud salvestada",
-        "Title not written: the redaction check did not pass": "Pealkirja ei kirjutatud: varjamise kontroll ei läbinud"
+        "Title not written: the redaction check did not pass": "Pealkirja ei kirjutatud: varjamise kontroll ei läbinud",
+        "Broadcasts": "Edastused",
+        "The latest broadcast to each peer directory. OpenRegister delivers them and retries one that failed.": "Viimane edastus igasse partnerkataloogi. OpenRegister toimetab need kohale ja proovib ebaõnnestunut uuesti.",
+        "This OpenRegister cannot deliver to a named peer, so broadcasts go out directly, once, without retries.": "See OpenRegister ei saa toimetada nimetatud partnerile, seega lähevad edastused otse, üks kord, ilma kordusteta.",
+        "No broadcast has been sent yet.": "Ühtegi edastust pole veel saadetud.",
+        "Peer directory": "Partnerkataloog",
+        "Attempts": "Katsed",
+        "Last error": "Viimane viga",
+        "Dead letter: gave up on {moment}": "Kättetoimetamatu: loobuti {moment}",
+        "Retrying, next attempt on {moment}": "Proovitakse uuesti, järgmine katse {moment}",
+        "Delivered on {moment}": "Kohale toimetatud {moment}",
+        "The broadcast status could not be loaded.": "Edastuste olekut ei õnnestunud laadida."
     },
     "nplurals=2; plural=(n != 1);"
 )

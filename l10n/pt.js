@@ -911,7 +911,18 @@ OC.L10N.register(
         "The organisation could not be saved: %s": "Não foi possível guardar a organização: %s",
         "The organisation registers could not be read: %s": "Não foi possível ler os registos de organizações: %s",
         "Failed to save settings": "Não foi possível guardar as definições",
-        "Title not written: the redaction check did not pass": "Título não escrito: a verificação da ocultação não foi aprovada"
+        "Title not written: the redaction check did not pass": "Título não escrito: a verificação da ocultação não foi aprovada",
+        "Broadcasts": "Difusões",
+        "The latest broadcast to each peer directory. OpenRegister delivers them and retries one that failed.": "A última difusão para cada diretório parceiro. O OpenRegister entrega-as e repete a que falhou.",
+        "This OpenRegister cannot deliver to a named peer, so broadcasts go out directly, once, without retries.": "Este OpenRegister não consegue entregar a um parceiro específico, por isso as difusões saem diretamente, uma vez, sem novas tentativas.",
+        "No broadcast has been sent yet.": "Ainda não foi enviada nenhuma difusão.",
+        "Peer directory": "Diretório parceiro",
+        "Attempts": "Tentativas",
+        "Last error": "Último erro",
+        "Dead letter: gave up on {moment}": "Não entregue: abandonado em {moment}",
+        "Retrying, next attempt on {moment}": "A repetir, próxima tentativa em {moment}",
+        "Delivered on {moment}": "Entregue em {moment}",
+        "The broadcast status could not be loaded.": "Não foi possível carregar o estado das difusões."
     },
     "nplurals=2; plural=(n != 1);"
 )

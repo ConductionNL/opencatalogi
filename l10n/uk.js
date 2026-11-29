@@ -911,7 +911,18 @@ OC.L10N.register(
         "The organisation could not be saved: %s": "Не вдалося зберегти організацію: %s",
         "The organisation registers could not be read: %s": "Не вдалося прочитати реєстри організацій: %s",
         "Failed to save settings": "Не вдалося зберегти налаштування",
-        "Title not written: the redaction check did not pass": "Назву не записано: перевірку затемнення не пройдено"
+        "Title not written: the redaction check did not pass": "Назву не записано: перевірку затемнення не пройдено",
+        "Broadcasts": "Розсилки",
+        "The latest broadcast to each peer directory. OpenRegister delivers them and retries one that failed.": "Остання розсилка до кожного партнерського каталогу. OpenRegister доставляє їх і повторює невдалу.",
+        "This OpenRegister cannot deliver to a named peer, so broadcasts go out directly, once, without retries.": "Цей OpenRegister не може доставляти вказаному партнеру, тому розсилки йдуть напряму, один раз, без повторів.",
+        "No broadcast has been sent yet.": "Ще не надіслано жодної розсилки.",
+        "Peer directory": "Партнерський каталог",
+        "Attempts": "Спроби",
+        "Last error": "Остання помилка",
+        "Dead letter: gave up on {moment}": "Не доставлено: припинено {moment}",
+        "Retrying, next attempt on {moment}": "Повтор, наступна спроба {moment}",
+        "Delivered on {moment}": "Доставлено {moment}",
+        "The broadcast status could not be loaded.": "Не вдалося завантажити стан розсилок."
     },
     "nplurals=2; plural=(n != 1);"
 )

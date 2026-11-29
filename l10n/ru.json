@@ -910,7 +910,18 @@
         "The organisation could not be saved: %s": "Не удалось сохранить организацию: %s",
         "The organisation registers could not be read: %s": "Не удалось прочитать реестры организаций: %s",
         "Failed to save settings": "Не удалось сохранить настройки",
-        "Title not written: the redaction check did not pass": "Название не записано: проверка затемнения не пройдена"
+        "Title not written: the redaction check did not pass": "Название не записано: проверка затемнения не пройдена",
+        "Broadcasts": "Рассылки",
+        "The latest broadcast to each peer directory. OpenRegister delivers them and retries one that failed.": "Последняя рассылка в каждый партнёрский каталог. OpenRegister доставляет их и повторяет неудачную.",
+        "This OpenRegister cannot deliver to a named peer, so broadcasts go out directly, once, without retries.": "Этот OpenRegister не может доставлять указанному партнёру, поэтому рассылки уходят напрямую, один раз, без повторов.",
+        "No broadcast has been sent yet.": "Ещё не отправлено ни одной рассылки.",
+        "Peer directory": "Партнёрский каталог",
+        "Attempts": "Попытки",
+        "Last error": "Последняя ошибка",
+        "Dead letter: gave up on {moment}": "Не доставлено: прекращено {moment}",
+        "Retrying, next attempt on {moment}": "Повтор, следующая попытка {moment}",
+        "Delivered on {moment}": "Доставлено {moment}",
+        "The broadcast status could not be loaded.": "Не удалось загрузить состояние рассылок."
     },
     "plurals": {}
 }

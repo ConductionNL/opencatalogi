@@ -736,6 +736,8 @@
 				class="loading-icon"
 				:size="64"
 				appearance="dark" />
+
+			<FederationBroadcastsView />
 		</NcSettingsSection>
 	</CnAdminSettingsShell>
 </template>
@@ -779,6 +781,7 @@ import CouncilHarvest from './CouncilHarvest.vue'
 import DcatDefaultLicence from './DcatDefaultLicence.vue'
 import DcatFeedValidation from './DcatFeedValidation.vue'
 import DonlHarvestStatus from './DonlHarvestStatus.vue'
+import FederationBroadcastsView from './FederationBroadcastsView.vue'
 import HarvestFeeds from './HarvestFeeds.vue'
 import InstanceModeSection from './InstanceModeSection.vue'
 import OrganisationTypeProposal from './OrganisationTypeProposal.vue'
@@ -925,6 +928,7 @@ export default defineComponent({
 		DcatDefaultLicence,
 		DcatFeedValidation,
 		DonlHarvestStatus,
+		FederationBroadcastsView,
 		PubliccodeHarvest,
 		HarvestFeeds,
 		CouncilHarvest,

@@ -910,7 +910,18 @@
         "The organisation could not be saved: %s": "A szervezetet nem sikerült menteni: %s",
         "The organisation registers could not be read: %s": "A szervezeti nyilvántartásokat nem sikerült beolvasni: %s",
         "Failed to save settings": "Nem sikerült menteni a beállításokat",
-        "Title not written: the redaction check did not pass": "A cím nincs beírva: a kitakarás ellenőrzése nem sikerült"
+        "Title not written: the redaction check did not pass": "A cím nincs beírva: a kitakarás ellenőrzése nem sikerült",
+        "Broadcasts": "Szórások",
+        "The latest broadcast to each peer directory. OpenRegister delivers them and retries one that failed.": "A legutóbbi szórás minden partnerkönyvtárba. Az OpenRegister kézbesíti őket, és a sikertelent újrapróbálja.",
+        "This OpenRegister cannot deliver to a named peer, so broadcasts go out directly, once, without retries.": "Ez az OpenRegister nem tud megnevezett partnernek kézbesíteni, ezért a szórások közvetlenül, egyszer, újrapróbálás nélkül mennek ki.",
+        "No broadcast has been sent yet.": "Még nem küldtek szórást.",
+        "Peer directory": "Partnerkönyvtár",
+        "Attempts": "Kísérletek",
+        "Last error": "Utolsó hiba",
+        "Dead letter: gave up on {moment}": "Kézbesíthetetlen: feladva ekkor: {moment}",
+        "Retrying, next attempt on {moment}": "Újrapróbálás, következő kísérlet: {moment}",
+        "Delivered on {moment}": "Kézbesítve: {moment}",
+        "The broadcast status could not be loaded.": "A szórások állapota nem tölthető be."
     },
     "plurals": {}
 }

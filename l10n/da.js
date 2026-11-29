@@ -911,7 +911,18 @@ OC.L10N.register(
         "The organisation could not be saved: %s": "Organisationen kunne ikke gemmes: %s",
         "The organisation registers could not be read: %s": "Organisationsregistrene kunne ikke læses: %s",
         "Failed to save settings": "Indstillingerne kunne ikke gemmes",
-        "Title not written: the redaction check did not pass": "Titel ikke skrevet: kontrollen af overstregningen bestod ikke"
+        "Title not written: the redaction check did not pass": "Titel ikke skrevet: kontrollen af overstregningen bestod ikke",
+        "Broadcasts": "Udsendelser",
+        "The latest broadcast to each peer directory. OpenRegister delivers them and retries one that failed.": "Den seneste udsendelse til hver partnermappe. OpenRegister leverer dem og prøver en mislykket igen.",
+        "This OpenRegister cannot deliver to a named peer, so broadcasts go out directly, once, without retries.": "Dette OpenRegister kan ikke levere til en navngiven partner, så udsendelser sendes direkte, én gang, uden nye forsøg.",
+        "No broadcast has been sent yet.": "Der er endnu ikke sendt nogen udsendelse.",
+        "Peer directory": "Partnermappe",
+        "Attempts": "Forsøg",
+        "Last error": "Seneste fejl",
+        "Dead letter: gave up on {moment}": "Kan ikke leveres: opgivet {moment}",
+        "Retrying, next attempt on {moment}": "Prøver igen, næste forsøg {moment}",
+        "Delivered on {moment}": "Leveret {moment}",
+        "The broadcast status could not be loaded.": "Status for udsendelserne kunne ikke indlæses."
     },
     "nplurals=2; plural=(n != 1);"
 )

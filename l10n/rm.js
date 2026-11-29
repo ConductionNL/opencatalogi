@@ -911,7 +911,18 @@ OC.L10N.register(
         "The organisation could not be saved: %s": "L’organisaziun n’ha betg pudì vegnir memorisada: %s",
         "The organisation registers could not be read: %s": "Ils registers da las organisaziuns n’han betg pudì vegnir legids: %s",
         "Failed to save settings": "Betg reussì da memorisar las configuraziuns",
-        "Title not written: the redaction check did not pass": "Titel betg scrit: la controlla da l’annullaziun n’è betg reussida"
+        "Title not written: the redaction check did not pass": "Titel betg scrit: la controlla da l’annullaziun n’è betg reussida",
+        "Broadcasts": "Emissiuns",
+        "The latest broadcast to each peer directory. OpenRegister delivers them and retries one that failed.": "L’ultima emissiun a mintga register partenari. OpenRegister las furnescha e emprova anc ina giada quella che n’ha betg reussì.",
+        "This OpenRegister cannot deliver to a named peer, so broadcasts go out directly, once, without retries.": "Quest OpenRegister na po betg furnir ad in partenari numnà, uschia van las emissiuns directamain, ina giada, senza ulteriuras emprovas.",
+        "No broadcast has been sent yet.": "Anc nagina emissiun n’è vegnida tramessa.",
+        "Peer directory": "Register partenari",
+        "Attempts": "Emprovas",
+        "Last error": "Ultima errur",
+        "Dead letter: gave up on {moment}": "Betg furnibel: renunzià ils {moment}",
+        "Retrying, next attempt on {moment}": "Emprova danovamain, proxima emprova ils {moment}",
+        "Delivered on {moment}": "Furnì ils {moment}",
+        "The broadcast status could not be loaded.": "Il status da las emissiuns n’ha betg pudì vegnir chargià."
     },
     "nplurals=2; plural=(n != 1);"
 )

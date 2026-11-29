@@ -911,7 +911,18 @@ OC.L10N.register(
         "The organisation could not be saved: %s": "Organisaatiota ei voitu tallentaa: %s",
         "The organisation registers could not be read: %s": "Organisaatiorekistereitä ei voitu lukea: %s",
         "Failed to save settings": "Asetusten tallentaminen epäonnistui",
-        "Title not written: the redaction check did not pass": "Otsikkoa ei kirjoitettu: peittämisen tarkistus ei mennyt läpi"
+        "Title not written: the redaction check did not pass": "Otsikkoa ei kirjoitettu: peittämisen tarkistus ei mennyt läpi",
+        "Broadcasts": "Lähetykset",
+        "The latest broadcast to each peer directory. OpenRegister delivers them and retries one that failed.": "Viimeisin lähetys kuhunkin kumppanihakemistoon. OpenRegister toimittaa ne ja yrittää epäonnistunutta uudelleen.",
+        "This OpenRegister cannot deliver to a named peer, so broadcasts go out directly, once, without retries.": "Tämä OpenRegister ei voi toimittaa nimetylle kumppanille, joten lähetykset lähtevät suoraan, kerran, ilman uusintayrityksiä.",
+        "No broadcast has been sent yet.": "Yhtään lähetystä ei ole vielä lähetetty.",
+        "Peer directory": "Kumppanihakemisto",
+        "Attempts": "Yritykset",
+        "Last error": "Viimeisin virhe",
+        "Dead letter: gave up on {moment}": "Toimittamaton: luovuttiin {moment}",
+        "Retrying, next attempt on {moment}": "Yritetään uudelleen, seuraava yritys {moment}",
+        "Delivered on {moment}": "Toimitettu {moment}",
+        "The broadcast status could not be loaded.": "Lähetysten tilaa ei voitu ladata."
     },
     "nplurals=2; plural=(n != 1);"
 )

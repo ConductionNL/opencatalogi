@@ -910,7 +910,18 @@
         "The organisation could not be saved: %s": "Níorbh fhéidir an eagraíocht a shábháil: %s",
         "The organisation registers could not be read: %s": "Níorbh fhéidir cláir na n-eagraíochtaí a léamh: %s",
         "Failed to save settings": "Theip ar na socruithe a shábháil",
-        "Title not written: the redaction check did not pass": "Níor scríobhadh an teideal: níor éirigh leis an seiceáil ar an dubhú"
+        "Title not written: the redaction check did not pass": "Níor scríobhadh an teideal: níor éirigh leis an seiceáil ar an dubhú",
+        "Broadcasts": "Craoltaí",
+        "The latest broadcast to each peer directory. OpenRegister delivers them and retries one that failed.": "An craoladh is déanaí chuig gach eolaire comhpháirtí. Seachadann OpenRegister iad agus déanann sé iarracht arís ar cheann a theip.",
+        "This OpenRegister cannot deliver to a named peer, so broadcasts go out directly, once, without retries.": "Ní féidir leis an OpenRegister seo seachadadh chuig comhpháirtí ainmnithe, mar sin téann craoltaí amach go díreach, uair amháin, gan athiarrachtaí.",
+        "No broadcast has been sent yet.": "Níor seoladh aon chraoladh fós.",
+        "Peer directory": "Eolaire comhpháirtí",
+        "Attempts": "Iarrachtaí",
+        "Last error": "An earráid is déanaí",
+        "Dead letter: gave up on {moment}": "Doseachadta: éiríodh as ar {moment}",
+        "Retrying, next attempt on {moment}": "Ag athiarraidh, an chéad iarracht eile ar {moment}",
+        "Delivered on {moment}": "Seachadta ar {moment}",
+        "The broadcast status could not be loaded.": "Níorbh fhéidir stádas na gcraoltaí a lódáil."
     },
     "plurals": {}
 }

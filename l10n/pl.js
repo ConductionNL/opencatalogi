@@ -911,7 +911,18 @@ OC.L10N.register(
         "The organisation could not be saved: %s": "Nie udało się zapisać organizacji: %s",
         "The organisation registers could not be read: %s": "Nie udało się odczytać rejestrów organizacji: %s",
         "Failed to save settings": "Nie udało się zapisać ustawień",
-        "Title not written: the redaction check did not pass": "Tytuł nie został zapisany: kontrola zaczernienia nie powiodła się"
+        "Title not written: the redaction check did not pass": "Tytuł nie został zapisany: kontrola zaczernienia nie powiodła się",
+        "Broadcasts": "Rozgłoszenia",
+        "The latest broadcast to each peer directory. OpenRegister delivers them and retries one that failed.": "Ostatnie rozgłoszenie do każdego katalogu partnerskiego. OpenRegister je dostarcza i ponawia to, które się nie powiodło.",
+        "This OpenRegister cannot deliver to a named peer, so broadcasts go out directly, once, without retries.": "Ten OpenRegister nie może dostarczyć do wskazanego partnera, więc rozgłoszenia wychodzą bezpośrednio, jeden raz, bez ponowień.",
+        "No broadcast has been sent yet.": "Nie wysłano jeszcze żadnego rozgłoszenia.",
+        "Peer directory": "Katalog partnerski",
+        "Attempts": "Próby",
+        "Last error": "Ostatni błąd",
+        "Dead letter: gave up on {moment}": "Niedostarczalne: porzucono {moment}",
+        "Retrying, next attempt on {moment}": "Ponawianie, następna próba {moment}",
+        "Delivered on {moment}": "Dostarczono {moment}",
+        "The broadcast status could not be loaded.": "Nie udało się wczytać stanu rozgłoszeń."
     },
     "nplurals=2; plural=(n != 1);"
 )

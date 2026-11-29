@@ -910,7 +910,18 @@
         "The organisation could not be saved: %s": "Organisasjonen kunne ikke lagres: %s",
         "The organisation registers could not be read: %s": "Organisasjonsregistrene kunne ikke leses: %s",
         "Failed to save settings": "Kunne ikke lagre innstillingene",
-        "Title not written: the redaction check did not pass": "Tittel ikke skrevet: kontrollen av sladdingen besto ikke"
+        "Title not written: the redaction check did not pass": "Tittel ikke skrevet: kontrollen av sladdingen besto ikke",
+        "Broadcasts": "Utsendelser",
+        "The latest broadcast to each peer directory. OpenRegister delivers them and retries one that failed.": "Den siste utsendelsen til hver partnerkatalog. OpenRegister leverer dem og prøver en mislykket på nytt.",
+        "This OpenRegister cannot deliver to a named peer, so broadcasts go out directly, once, without retries.": "Dette OpenRegister kan ikke levere til en navngitt partner, så utsendelser går ut direkte, én gang, uten nye forsøk.",
+        "No broadcast has been sent yet.": "Ingen utsendelse er sendt ennå.",
+        "Peer directory": "Partnerkatalog",
+        "Attempts": "Forsøk",
+        "Last error": "Siste feil",
+        "Dead letter: gave up on {moment}": "Kan ikke leveres: ga opp {moment}",
+        "Retrying, next attempt on {moment}": "Prøver igjen, neste forsøk {moment}",
+        "Delivered on {moment}": "Levert {moment}",
+        "The broadcast status could not be loaded.": "Statusen for utsendelsene kunne ikke lastes inn."
     },
     "plurals": {}
 }

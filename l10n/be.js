@@ -911,7 +911,18 @@ OC.L10N.register(
         "The organisation could not be saved: %s": "Не ўдалося захаваць арганізацыю: %s",
         "The organisation registers could not be read: %s": "Не ўдалося прачытаць рэестры арганізацый: %s",
         "Failed to save settings": "Не ўдалося захаваць налады",
-        "Title not written: the redaction check did not pass": "Назва не запісана: праверка пакрыцця не пройдзена"
+        "Title not written: the redaction check did not pass": "Назва не запісана: праверка пакрыцця не пройдзена",
+        "Broadcasts": "Рассылкі",
+        "The latest broadcast to each peer directory. OpenRegister delivers them and retries one that failed.": "Апошняя рассылка ў кожны партнёрскі каталог. OpenRegister дастаўляе іх і паўтарае няўдалую.",
+        "This OpenRegister cannot deliver to a named peer, so broadcasts go out directly, once, without retries.": "Гэты OpenRegister не можа дастаўляць названаму партнёру, таму рассылкі ідуць напрамую, адзін раз, без паўтораў.",
+        "No broadcast has been sent yet.": "Яшчэ не адпраўлена ніводнай рассылкі.",
+        "Peer directory": "Партнёрскі каталог",
+        "Attempts": "Спробы",
+        "Last error": "Апошняя памылка",
+        "Dead letter: gave up on {moment}": "Не дастаўлена: спынена {moment}",
+        "Retrying, next attempt on {moment}": "Паўтор, наступная спроба {moment}",
+        "Delivered on {moment}": "Дастаўлена {moment}",
+        "The broadcast status could not be loaded.": "Не ўдалося загрузіць стан рассылак."
     },
     "nplurals=2; plural=(n != 1);"
 )
