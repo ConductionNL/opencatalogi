@@ -151,17 +151,20 @@ class RedactionSetup {
 		}
 
 		$outcome = $this->textLayer->finish(
-			original: $run->original,
-			redacted: $run->redacted,
-			ocr: $run->ocr,
+			run: $run,
 			redaction: new RedactedValues(redactionLog: ($result['redactionLog'] ?? null), verification: ($result['redactionVerification'] ?? null))
 		);
 		$result['redactionText'] = $outcome['text'];
-		if ($outcome['refusal'] !== '' || $outcome['hash'] === '') {
+		$refusal = $outcome['refusal'];
+		if ($refusal === '' && $outcome['hash'] === '') {
+			$refusal = $this->l10n->t('The redacted file cannot be verified.');
+		}
+
+		if ($refusal !== '') {
 			$result['anonymizedDocument'] = '';
 			$result['anonymizedDocumentHash'] = '';
 			$result['redactionStatus'] = DocumentRedactor::FAILED;
-			$result['redactionMessage'] = ($outcome['refusal'] !== '' ? $outcome['refusal'] : $this->l10n->t('The redacted file cannot be verified.'));
+			$result['redactionMessage'] = $refusal;
 			return $result;
 		}
 

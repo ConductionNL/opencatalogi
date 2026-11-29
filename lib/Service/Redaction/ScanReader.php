@@ -318,7 +318,11 @@ class ScanReader {
 	public static function wordPages(array $words): array {
 		$pages = [];
 		foreach ($words as $word) {
-			$page = (int)(is_array($word) === true ? ($word['page'] ?? 0) : 0);
+			$page = 0;
+			if (is_array($word) === true) {
+				$page = (int)($word['page'] ?? 0);
+			}
+
 			if ($page > 0) {
 				$pages[$page] = $page;
 			}

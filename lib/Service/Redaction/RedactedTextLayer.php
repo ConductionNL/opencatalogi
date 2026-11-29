@@ -31,6 +31,7 @@ namespace OCA\OpenCatalogi\Service\Redaction;
 
 use OCA\OpenCatalogi\Service\Publication\RedactedValues;
 use OCA\OpenCatalogi\Service\Publication\RedactionVerdict;
+use OCA\OpenCatalogi\Service\Woo\RedactionRun;
 use OCP\Files\File;
 use OCP\IL10N;
 use Psr\Container\ContainerInterface;
@@ -91,58 +92,64 @@ class RedactedTextLayer {
 	 * Finish a verified redaction: the text layer and second verdict for a
 	 * scan, then the text check.
 	 *
-	 * @param File $original The original document.
-	 * @param File $redacted The verified redacted file.
-	 * @param array<string, mixed> $ocr What OCR did before detection (`ran`, `pages`).
+	 * @param RedactionRun $run The run: the original, the verified redacted file, and what OCR did.
 	 * @param RedactedValues $redaction The redacted values, for the second verdict.
 	 *
 	 * @return LayerOutcome The text record, the hash of the final bytes, and the refusal ('' when none).
 	 *
 	 * @spec openspec/changes/woo-redaction-scans-and-text-layer/specs/woo-transparency/spec.md#requirement-a-redacted-file-keeps-a-searchable-text-layer-or-it-is-not-released-req-wrt-003
 	 */
-	public function finish(File $original, File $redacted, array $ocr, RedactedValues $redaction): array {
-		$text = self::record(layerRequired: (($ocr['ran'] ?? false) === true));
+	public function finish(RedactionRun $run, RedactedValues $redaction): array {
+		$text = self::record(layerRequired: (($run->ocr['ran'] ?? false) === true));
+		$redacted = $run->redacted;
+		if ($redacted === null) {
+			return ['text' => $text, 'hash' => '', 'refusal' => $this->l10n->t('The redacted file cannot be verified.')];
+		}
+
 		if ($text['layerRequired'] === true) {
-			$refusal = $this->addLayer(redacted: $redacted, redaction: $redaction, text: $text);
-			if ($refusal !== '') {
+			$text['layerVerdict'] = RedactionVerdict::UNVERIFIABLE;
+			$verdict = $this->addLayer(redacted: $redacted, redaction: $redaction);
+			if ($verdict === null) {
+				return ['text' => $text, 'hash' => '', 'refusal' => $this->l10n->t('The searchable text layer could not be added to the redacted scan.')];
+			}
+
+			$text['layerVerdict'] = $verdict->verdict();
+			$text['layerVerification'] = $verdict->summary();
+			if ($verdict->isClean() === false) {
+				$refusal = $this->l10n->t('OpenRegister has not confirmed that the redacted values are gone from the scan with its text layer.');
 				return ['text' => $text, 'hash' => '', 'refusal' => $refusal];
 			}
 		}
 
-		$refusal = $this->checkText(original: $original, redacted: $redacted, ocr: $ocr, text: $text);
+		$refusal = $this->checkText(run: $run, text: $text);
 
 		return ['text' => $text, 'hash' => $this->hashOf(file: $redacted), 'refusal' => $refusal];
 	}//end finish()
 
 	/**
 	 * Have filinq write the layer onto the redacted scan, then verify the
-	 * final bytes again and keep that verdict where OpenRegister's publish reads it.
+	 * final bytes again and keep a clean verdict where OpenRegister's publish reads it.
 	 *
 	 * @param File $redacted The redacted scan.
 	 * @param RedactedValues $redaction The redacted values.
-	 * @param TextRecord $text The record, given its second verdict.
 	 *
-	 * @return string The refusal, or '' when the layer is in and verified clean.
+	 * @return RedactionVerdict|null The second verdict, or null when no layer could be written.
 	 */
-	private function addLayer(File $redacted, RedactedValues $redaction, array &$text): string {
+	private function addLayer(File $redacted, RedactedValues $redaction): ?RedactionVerdict {
 		$fileId = (int)$redacted->getId();
 		try {
 			$this->container->get(ScanReader::OCR_SERVICE)->{self::TEXT_LAYER_METHOD}($fileId);
 		} catch (\Throwable $e) {
 			$this->logger->warning('[RedactedTextLayer] no text layer on file ' . $fileId . ': ' . get_class($e));
-			return $this->l10n->t('The searchable text layer could not be added to the redacted scan.');
+			return null;
 		}
 
 		$verdict = new RedactionVerdict(verification: $this->verifyAgain(file: $redacted, redaction: $redaction));
-		$text['layerVerdict'] = $verdict->verdict();
-		$text['layerVerification'] = $verdict->summary();
-		if ($verdict->isClean() === false) {
-			return $this->l10n->t('OpenRegister has not confirmed that the redacted values are gone from the scan with its text layer.');
+		if ($verdict->isClean() === true) {
+			$this->keep(fileId: $fileId, verification: $verdict->summary());
 		}
 
-		$this->keep(fileId: $fileId, verification: $verdict->summary());
-
-		return '';
+		return $verdict;
 	}//end addLayer()
 
 	/**
@@ -156,20 +163,25 @@ class RedactedTextLayer {
 	 */
 	private function verifyAgain(File $file, RedactedValues $redaction): ?array {
 		$mode = $redaction->outputMode();
+		if ($mode === '') {
+			// A scan's layer is only written onto a PDF.
+			$mode = 'pdf';
+		}
+
 		try {
 			$bytes = (string)$file->getContent();
-			$answer = $this->container->get(self::VERIFIER)->verify(
-				bytes: $bytes,
-				redactedValues: $redaction->values(),
-				outputMode: ($mode === '' ? 'pdf' : $mode)
-			);
+			$answer = $this->container->get(self::VERIFIER)->verify(bytes: $bytes, redactedValues: $redaction->values(), outputMode: $mode);
 		} catch (\Throwable $e) {
 			// The class only: a message could quote a redacted value.
 			$this->logger->warning('[RedactedTextLayer] the second verification failed: ' . get_class($e));
 			return null;
 		}
 
-		return is_array($answer) === true ? $answer : null;
+		if (is_array($answer) === false) {
+			return null;
+		}
+
+		return $answer;
 	}//end verifyAgain()
 
 	/**
@@ -198,21 +210,20 @@ class RedactedTextLayer {
 	 * The text check: a redacted PDF has text on every page that had text,
 	 * or OCR words, before. Another type keeps its own text.
 	 *
-	 * @param File $original The original document.
-	 * @param File $redacted The redacted file, with its layer.
-	 * @param array<string, mixed> $ocr What OCR did before detection.
+	 * @param RedactionRun $run The run, with the redacted file and its layer.
 	 * @param TextRecord $text The record, given the pages and the result.
 	 *
 	 * @return string The refusal, or '' when the text is searchable.
 	 */
-	private function checkText(File $original, File $redacted, array $ocr, array &$text): string {
-		if (strtolower((string)$redacted->getMimeType()) !== 'application/pdf') {
-			$text['searchable'] = true;
+	private function checkText(RedactionRun $run, array &$text): string {
+		$redacted = $run->redacted;
+		if ($redacted === null || strtolower((string)$redacted->getMimeType()) !== 'application/pdf') {
+			$text['searchable'] = ($redacted !== null);
 			return '';
 		}
 
 		$after = $this->pages->pdfPageTexts(file: $redacted);
-		$expected = $this->expectedPages(original: $original, ocr: $ocr, layerRequired: $text['layerRequired']);
+		$expected = $this->expectedPages(run: $run);
 		if ($after === null || $expected === null) {
 			return $this->l10n->t('The text of the redacted file cannot be checked page by page.');
 		}
@@ -236,18 +247,16 @@ class RedactedTextLayer {
 	 * a scan, those with text in the original otherwise; null when the
 	 * original's pages cannot be read.
 	 *
-	 * @param File $original The original document.
-	 * @param array<string, mixed> $ocr What OCR did before detection.
-	 * @param bool $layerRequired Whether the document was a scan.
+	 * @param RedactionRun $run The run, with the original and what OCR did.
 	 *
 	 * @return list<int>|null
 	 */
-	private function expectedPages(File $original, array $ocr, bool $layerRequired): ?array {
-		if ($layerRequired === true) {
-			return array_values(array_map('intval', (array)($ocr['pages'] ?? [])));
+	private function expectedPages(RedactionRun $run): ?array {
+		if (($run->ocr['ran'] ?? false) === true) {
+			return array_values(array_map('intval', (array)($run->ocr['pages'] ?? [])));
 		}
 
-		$before = $this->pages->pdfPageTexts(file: $original);
+		$before = $this->pages->pdfPageTexts(file: $run->original);
 		if ($before === null) {
 			return null;
 		}

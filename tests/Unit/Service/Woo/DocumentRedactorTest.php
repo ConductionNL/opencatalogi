@@ -698,10 +698,18 @@ class DocumentRedactorTest extends TestCase {
 	 * @return void
 	 */
 	public function testARedactedFileWithoutTextIsNotPublishable(): void {
-		$text = ['searchable' => false, 'pages' => 3, 'missingPages' => [2, 3], 'layerRequired' => true, 'layerVerdict' => 'clean', 'layerVerification' => []];
+		$text = [
+			'searchable' => false,
+			'pages' => 3,
+			'missingPages' => [2, 3],
+			'layerRequired' => true,
+			'layerVerdict' => 'clean',
+			'layerVerification' => [],
+		];
 
 		$this->assertSame(
-			expected: 'Publishing is blocked: the redacted file of these partly public documents cannot be released: Scanned letter (no searchable text on pages 2, 3)',
+			expected: 'Publishing is blocked: the redacted file of these partly public documents cannot be released: '
+				. 'Scanned letter (no searchable text on pages 2, 3)',
 			actual: $this->publishRefusal(listing: $this->scanListing(text: $text))
 		);
 	}//end testARedactedFileWithoutTextIsNotPublishable()
@@ -712,7 +720,14 @@ class DocumentRedactorTest extends TestCase {
 	 * @return void
 	 */
 	public function testAMissingSecondVerdictBlocks(): void {
-		$text = ['searchable' => true, 'pages' => 1, 'missingPages' => [], 'layerRequired' => true, 'layerVerdict' => '', 'layerVerification' => []];
+		$text = [
+			'searchable' => true,
+			'pages' => 1,
+			'missingPages' => [],
+			'layerRequired' => true,
+			'layerVerdict' => '',
+			'layerVerification' => [],
+		];
 
 		$this->assertStringContainsString(
 			needle: 'Scanned letter (no clean verdict on the scan with its text layer)',
@@ -737,7 +752,14 @@ class DocumentRedactorTest extends TestCase {
 			haystack: (string)$this->publishRefusal(listing: $this->scanListing(text: []))
 		);
 
-		$text = ['searchable' => false, 'pages' => 0, 'missingPages' => [], 'layerRequired' => false, 'layerVerdict' => '', 'layerVerification' => []];
+		$text = [
+			'searchable' => false,
+			'pages' => 0,
+			'missingPages' => [],
+			'layerRequired' => false,
+			'layerVerdict' => '',
+			'layerVerification' => [],
+		];
 		$this->assertStringContainsString(
 			needle: 'Scanned letter (no searchable text)',
 			haystack: (string)$this->publishRefusal(listing: $this->scanListing(text: $text))
@@ -756,7 +778,14 @@ class DocumentRedactorTest extends TestCase {
 			'redactionVerdict' => 'clean',
 			'redactionVerifiedBy' => '',
 			'redactionLogState' => DocumentRedactor::LOG_GROUNDED,
-			'redactionText' => ['searchable' => true, 'pages' => 1, 'missingPages' => [], 'layerRequired' => false, 'layerVerdict' => '', 'layerVerification' => []],
+			'redactionText' => [
+				'searchable' => true,
+				'pages' => 1,
+				'missingPages' => [],
+				'layerRequired' => false,
+				'layerVerdict' => '',
+				'layerVerification' => [],
+			],
 		];
 
 		$refusal = null;

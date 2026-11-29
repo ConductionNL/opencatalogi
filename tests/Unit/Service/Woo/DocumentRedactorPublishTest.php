@@ -150,7 +150,14 @@ class DocumentRedactorPublishTest extends TestCase {
 			'redactionVerdict' => 'clean',
 			'redactionLogState' => DocumentRedactor::LOG_GROUNDED,
 			'redactionVerifiedBy' => 'bob',
-			'redactionText' => ['searchable' => true, 'pages' => 1, 'missingPages' => [], 'layerRequired' => false, 'layerVerdict' => '', 'layerVerification' => []],
+			'redactionText' => [
+				'searchable' => true,
+				'pages' => 1,
+				'missingPages' => [],
+				'layerRequired' => false,
+				'layerVerdict' => '',
+				'layerVerification' => [],
+			],
 		];
 	}//end listing()
 

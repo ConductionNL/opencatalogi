@@ -31,6 +31,7 @@ namespace Unit\Service\Redaction;
 use OCA\OpenCatalogi\Service\Publication\RedactedValues;
 use OCA\OpenCatalogi\Service\Redaction\RedactedTextLayer;
 use OCA\OpenCatalogi\Service\Redaction\ScanReader;
+use OCA\OpenCatalogi\Service\Woo\RedactionRun;
 use OCP\Files\File;
 use OCP\IL10N;
 use PHPUnit\Framework\TestCase;
@@ -61,7 +62,13 @@ class LayerFakeServices {
 	 *
 	 * @var mixed
 	 */
-	public mixed $verdict = ['verdict' => 'clean', 'mayBePublished' => true, 'outputMode' => 'pdf', 'routesChecked' => ['text', 'ocr'], 'findings' => []];
+	public mixed $verdict = [
+		'verdict' => 'clean',
+		'mayBePublished' => true,
+		'outputMode' => 'pdf',
+		'routesChecked' => ['text', 'ocr'],
+		'findings' => [],
+	];
 
 	/**
 	 * The verify() calls: bytes, values, mode.
@@ -242,6 +249,23 @@ class RedactedTextLayerTest extends TestCase {
 	}//end file()
 
 	/**
+	 * A run of a verified redaction.
+	 *
+	 * @param File $original The original.
+	 * @param File $redacted The redacted file.
+	 * @param array<string, mixed> $ocr What OCR did.
+	 *
+	 * @return RedactionRun
+	 */
+	private function redactionRun(File $original, File $redacted, array $ocr): RedactionRun {
+		$run = new RedactionRun();
+		$run->original = $original;
+		$run->redacted = $redacted;
+		$run->ocr = $ocr;
+		return $run;
+	}//end redactionRun()
+
+	/**
 	 * The redacted values: one name, in a PDF.
 	 *
 	 * @return RedactedValues
@@ -271,9 +295,11 @@ class RedactedTextLayerTest extends TestCase {
 		$this->pages->pagesByFile[12] = ['Geachte heer', 'Uw verzoek van [X]', 'Met vriendelijke groet'];
 
 		$outcome = $this->layer()->finish(
-			original: $this->file(id: 11, content: 'scan'),
-			redacted: $this->file(id: 12, content: 'burned with layer'),
-			ocr: self::scanOcr(),
+			run: $this->redactionRun(
+				original: $this->file(id: 11, content: 'scan'),
+				redacted: $this->file(id: 12, content: 'burned with layer'),
+				ocr: self::scanOcr()
+			),
 			redaction: $this->redaction()
 		);
 
@@ -304,9 +330,11 @@ class RedactedTextLayerTest extends TestCase {
 		];
 
 		$outcome = $this->layer()->finish(
-			original: $this->file(id: 11, content: 'scan'),
-			redacted: $this->file(id: 12, content: 'layer'),
-			ocr: self::scanOcr(),
+			run: $this->redactionRun(
+				original: $this->file(id: 11, content: 'scan'),
+				redacted: $this->file(id: 12, content: 'layer'),
+				ocr: self::scanOcr()
+			),
 			redaction: $this->redaction()
 		);
 
@@ -326,9 +354,11 @@ class RedactedTextLayerTest extends TestCase {
 		$this->services->verdict = null;
 
 		$outcome = $this->layer()->finish(
-			original: $this->file(id: 11, content: 'scan'),
-			redacted: $this->file(id: 12, content: 'layer'),
-			ocr: self::scanOcr(),
+			run: $this->redactionRun(
+				original: $this->file(id: 11, content: 'scan'),
+				redacted: $this->file(id: 12, content: 'layer'),
+				ocr: self::scanOcr()
+			),
 			redaction: $this->redaction()
 		);
 
@@ -345,9 +375,11 @@ class RedactedTextLayerTest extends TestCase {
 		$this->services->layerThrow = new \RuntimeException(message: 'Tesseract is not installed.');
 
 		$outcome = $this->layer()->finish(
-			original: $this->file(id: 11, content: 'scan'),
-			redacted: $this->file(id: 12, content: 'burned'),
-			ocr: self::scanOcr(),
+			run: $this->redactionRun(
+				original: $this->file(id: 11, content: 'scan'),
+				redacted: $this->file(id: 12, content: 'burned'),
+				ocr: self::scanOcr()
+			),
 			redaction: $this->redaction()
 		);
 
@@ -364,9 +396,11 @@ class RedactedTextLayerTest extends TestCase {
 		$this->pages->pagesByFile[12] = ['Geachte heer', '', ' '];
 
 		$outcome = $this->layer()->finish(
-			original: $this->file(id: 11, content: 'scan'),
-			redacted: $this->file(id: 12, content: 'layer'),
-			ocr: self::scanOcr(),
+			run: $this->redactionRun(
+				original: $this->file(id: 11, content: 'scan'),
+				redacted: $this->file(id: 12, content: 'layer'),
+				ocr: self::scanOcr()
+			),
 			redaction: $this->redaction()
 		);
 
@@ -385,9 +419,11 @@ class RedactedTextLayerTest extends TestCase {
 		$this->pages->pagesByFile[12] = ['Geachte heer [X]', '', 'Groet'];
 
 		$outcome = $this->layer()->finish(
-			original: $this->file(id: 11, content: 'origineel'),
-			redacted: $this->file(id: 12, content: 'gelakt'),
-			ocr: ScanReader::noOcr(),
+			run: $this->redactionRun(
+				original: $this->file(id: 11, content: 'origineel'),
+				redacted: $this->file(id: 12, content: 'gelakt'),
+				ocr: ScanReader::noOcr()
+			),
 			redaction: $this->redaction()
 		);
 
@@ -408,9 +444,11 @@ class RedactedTextLayerTest extends TestCase {
 		$this->pages->pagesByFile[12] = ['Geachte heer', ''];
 
 		$outcome = $this->layer()->finish(
-			original: $this->file(id: 11, content: 'origineel'),
-			redacted: $this->file(id: 12, content: 'gelakt'),
-			ocr: ScanReader::noOcr(),
+			run: $this->redactionRun(
+				original: $this->file(id: 11, content: 'origineel'),
+				redacted: $this->file(id: 12, content: 'gelakt'),
+				ocr: ScanReader::noOcr()
+			),
 			redaction: $this->redaction()
 		);
 
@@ -427,9 +465,11 @@ class RedactedTextLayerTest extends TestCase {
 		$this->pages->pagesByFile[12] = [];
 
 		$outcome = $this->layer()->finish(
-			original: $this->file(id: 11, content: 'origineel'),
-			redacted: $this->file(id: 12, content: 'gelakt'),
-			ocr: ScanReader::noOcr(),
+			run: $this->redactionRun(
+				original: $this->file(id: 11, content: 'origineel'),
+				redacted: $this->file(id: 12, content: 'gelakt'),
+				ocr: ScanReader::noOcr()
+			),
 			redaction: $this->redaction()
 		);
 
@@ -443,9 +483,11 @@ class RedactedTextLayerTest extends TestCase {
 	 */
 	public function testTextThatCannotBeCheckedRefuses(): void {
 		$outcome = $this->layer()->finish(
-			original: $this->file(id: 11, content: 'origineel'),
-			redacted: $this->file(id: 12, content: 'gelakt'),
-			ocr: ScanReader::noOcr(),
+			run: $this->redactionRun(
+				original: $this->file(id: 11, content: 'origineel'),
+				redacted: $this->file(id: 12, content: 'gelakt'),
+				ocr: ScanReader::noOcr()
+			),
 			redaction: $this->redaction()
 		);
 
@@ -462,9 +504,11 @@ class RedactedTextLayerTest extends TestCase {
 		$docx = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
 
 		$outcome = $this->layer()->finish(
-			original: $this->file(id: 11, content: 'origineel', mimeType: $docx),
-			redacted: $this->file(id: 12, content: 'gelakt', mimeType: $docx),
-			ocr: ScanReader::noOcr(),
+			run: $this->redactionRun(
+				original: $this->file(id: 11, content: 'origineel', mimeType: $docx),
+				redacted: $this->file(id: 12, content: 'gelakt', mimeType: $docx),
+				ocr: ScanReader::noOcr()
+			),
 			redaction: $this->redaction()
 		);
 
@@ -482,9 +526,11 @@ class RedactedTextLayerTest extends TestCase {
 		$this->pages->pagesByFile[12] = ['a', 'b', 'c'];
 
 		$outcome = $this->layer()->finish(
-			original: $this->file(id: 11, content: 'scan'),
-			redacted: $this->file(id: 12, content: 'layer'),
-			ocr: self::scanOcr(),
+			run: $this->redactionRun(
+				original: $this->file(id: 11, content: 'scan'),
+				redacted: $this->file(id: 12, content: 'layer'),
+				ocr: self::scanOcr()
+			),
 			redaction: $this->redaction()
 		);
 
@@ -506,14 +552,30 @@ class RedactedTextLayerTest extends TestCase {
 		$this->pages->pagesByFile[42] = ['a', 'b', 'c'];
 
 		$this->layer()->finish(
-			original: $this->file(id: 41, content: 'scan'),
-			redacted: $this->file(id: 42, content: 'layer'),
-			ocr: self::scanOcr(),
+			run: $this->redactionRun(
+				original: $this->file(id: 41, content: 'scan'),
+				redacted: $this->file(id: 42, content: 'layer'),
+				ocr: self::scanOcr()
+			),
 			redaction: $this->redaction()
 		);
 
 		$this->assertSame(expected: [42], actual: $this->services->layered);
 	}//end testTheFilinqTextLayerContract()
+
+	/**
+	 * A run without its redacted file is refused.
+	 *
+	 * @return void
+	 */
+	public function testARunWithoutTheRedactedFileIsRefused(): void {
+		$run = $this->redactionRun(original: $this->file(id: 11, content: 'scan'), redacted: $this->file(id: 12, content: 'x'), ocr: self::scanOcr());
+		$run->redacted = null;
+
+		$outcome = $this->layer()->finish(run: $run, redaction: $this->redaction());
+
+		$this->assertSame(expected: 'The redacted file cannot be verified.', actual: $outcome['refusal']);
+	}//end testARunWithoutTheRedactedFileIsRefused()
 
 	/**
 	 * The missing pages are the expected ones without text.
