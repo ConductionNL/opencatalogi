@@ -34,6 +34,12 @@ use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Db\Schema;
 use OCA\OpenRegister\Db\SchemaMapper;
 use OCA\OpenRegister\Service\ObjectService;
+use OCA\OpenRegister\Kernel\Contracts\Value\ObjectDeletion;
+use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
+use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
+use OCP\IUserManager;
+use OCP\IUserSession;
+use Unit\Support\InstalledOpenRegister;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -504,6 +510,34 @@ class WooCategoryRegistryTest extends TestCase {
 		$this->assertArrayHasKey('sitemapindex-diwoo-infocat001.xml', $registry->sitemapFiles());
 	}
 
+	/**
+	 * The stored categories are searched in their register as well as their
+	 * schema: the rows live in the register's own table, and a schema-only
+	 * search answered none of them.
+	 *
+	 * @spec openspec/changes/woo-value-lists-on-the-concept-register/specs/woo-compliance/spec.md#requirement-the-woo-information-categories-are-audited-data-not-a-constant-req-wvc-005
+	 */
+	public function testTheStoredCategoriesAreSearchedInTheirRegister(): void {
+		$objectService = $this->createMock(ObjectService::class);
+		$objectService->expects($this->once())
+			->method('searchObjectsPaginated')
+			->with($this->callback(
+				static fn (array $query): bool => ($query['@self'] ?? null) === ['register' => 'publication', 'schema' => 42]
+			))
+			->willReturn(['results' => []]);
+
+		$schema = $this->environmentAwareDouble(Schema::class, ['getId']);
+		$schema->method('getId')->willReturn(42);
+		$schemaMapper = $this->createMock(SchemaMapper::class);
+		$schemaMapper->method('find')->willReturn($schema);
+
+		$settings = $this->createMock(SettingsService::class);
+		$settings->method('getObjectService')->willReturn($objectService);
+		$settings->method('getSchemaMapper')->willReturn($schemaMapper);
+
+		$this->assertCount(18, $this->registryOver(settings: $settings)->all());
+	}
+
 	public function testTheMergedSetIsReadOncePerRequest(): void {
 		$objectService = $this->createMock(ObjectService::class);
 		$objectService->expects($this->once())->method('searchObjectsPaginated')->willReturn(['results' => []]);
@@ -555,5 +589,76 @@ class WooCategoryRegistryTest extends TestCase {
 		$this->assertNull(WooCategoryRegistry::codeOf(sitemapFile: 'sitemapindex-diwoo-infocat001.xml.bak'));
 		$this->assertNull(WooCategoryRegistry::codeOf(sitemapFile: 'sitemapindex-diwoo-Infocat001.xml'));
 		$this->assertSame('infocat001', WooCategoryRegistry::codeOf(sitemapFile: 'sitemapindex-diwoo-infocat001.xml'));
+	}
+
+	/**
+	 * An administrator who adds, edits and removes a local information category
+	 * leaves one audit trail row per change, naming the administrator, the time,
+	 * and the values before and after (REQ-WVC-005). The rows are read back
+	 * through OpenRegister's own AuditTrailMapper on an installed instance, and
+	 * the registry serves the category while it exists.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/woo-value-lists-on-the-concept-register/specs/woo-compliance/spec.md#requirement-the-woo-information-categories-are-audited-data-not-a-constant-req-wvc-005
+	 */
+	public function testAnOperatorCategoryEditIsAudited(): void {
+		$server = InstalledOpenRegister::container(test: $this);
+		$audit = $server->get(InstalledOpenRegister::AUDIT_MAPPER);
+		$objects = $server->get(ObjectService::class);
+		$schema = $server->get(SchemaMapper::class)->find(WooCategoryRegistry::SCHEMA_SLUG, _rbac: false, _multitenancy: false);
+		$target = new ObjectFindTarget(register: 'publication', schema: $schema->getId());
+
+		$session = $server->get(IUserSession::class);
+		$admin = $server->get(IUserManager::class)->get('admin');
+		$this->assertNotNull(actual: $admin, message: 'The instance has its admin user.');
+		$previous = $session->getUser();
+		$session->setUser($admin);
+
+		$code = 'audit-' . bin2hex(random_bytes(4));
+		$started = new \DateTimeImmutable('-1 second');
+		$uuid = null;
+		try {
+			$created = $objects->saveObject(
+				object: ['code' => $code, 'title' => 'Auditproef', 'titleEn' => 'Audit probe', 'mapsTo' => 'infocat013', 'schemas' => []],
+				options: new ObjectSaveOptions(target: $target),
+			);
+			$uuid = (string)$created->getUuid();
+
+			// A fresh registry: the shared one keeps the set it read earlier in this request.
+			$served = $server->getRegisteredAppContainer('opencatalogi')->resolve(WooCategoryRegistry::class)->find(code: $code);
+			$this->assertNotNull(actual: $served, message: 'The registry serves the category the administrator added.');
+
+			$objects->saveObject(
+				object: array_merge((array)$created->getObject(), ['title' => 'Auditproef hernoemd']),
+				options: new ObjectSaveOptions(target: $target, uuid: $uuid),
+			);
+			$objects->deleteObject(new ObjectDeletion(uuid: $uuid, target: $target));
+			$rows = $audit->findAll(filters: ['object_uuid' => $uuid], sort: ['id' => 'ASC']);
+		} finally {
+			$session->setUser($previous);
+		}
+
+		$writes = array_values(
+			array_filter($rows, static fn (object $row): bool => in_array($row->getAction(), ['create', 'update', 'delete'], true))
+		);
+		$this->assertSame(
+			expected: ['create', 'update', 'delete'],
+			actual: array_map(static fn (object $row): string => $row->getAction(), $writes),
+			message: 'Each change leaves one row.'
+		);
+
+		foreach ($writes as $row) {
+			$this->assertSame(expected: 'admin', actual: $row->getUser(), message: 'The ' . $row->getAction() . ' row names the administrator.');
+			$this->assertGreaterThanOrEqual(expected: $started->getTimestamp(), actual: $row->getCreated()->getTimestamp());
+		}
+
+		$this->assertSame(expected: ['old' => null, 'new' => 'Auditproef'], actual: ($writes[0]->getChanged()['title'] ?? null));
+		$this->assertSame(expected: ['old' => 'Auditproef', 'new' => 'Auditproef hernoemd'], actual: ($writes[1]->getChanged()['title'] ?? null));
+		// OpenRegister keeps no diff on a delete row (its object-lifecycle spec): the
+		// values deleted are the state the rows before it end in, which is what its
+		// revert reads. That state is the edited title.
+		$this->assertSame(expected: [], actual: $writes[2]->getChanged());
+		$this->assertSame(expected: 'Auditproef hernoemd', actual: ($writes[1]->getChanged()['title']['new'] ?? null));
 	}
 }

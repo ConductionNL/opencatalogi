@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace Unit\Support;
 
+use OCP\App\IAppManager;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Throwable;
@@ -53,9 +54,15 @@ final class InstalledOpenRegister {
 		}
 
 		try {
+			$apps = $server->get(IAppManager::class);
+			$enabled = $apps->isEnabledForAnyone('openregister') === true && $apps->isEnabledForAnyone('opencatalogi') === true;
 			$server->get(self::AUDIT_MAPPER);
 		} catch (Throwable $e) {
 			$test->markTestSkipped('OpenRegister\'s AuditTrailMapper cannot be resolved: ' . $e->getMessage());
+		}
+
+		if ($enabled === false) {
+			$test->markTestSkipped('Needs OpenRegister and OpenCatalogi enabled on the installed Nextcloud: the test writes through their registers.');
 		}
 
 		return $server;
