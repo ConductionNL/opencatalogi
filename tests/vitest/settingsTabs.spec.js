@@ -23,12 +23,14 @@ const t = (app, text) => `${app}:${text}`
 
 /**
  * The section names (`:name="t('opencatalogi', '...')"`) in a piece of template.
+ * Data storage is nextcloud-vue's `CnRegisterMapping`, which draws its own
+ * settings section (admin-settings 11.3), so it counts as one.
  *
  * @param {string} source - a piece of the template
  * @return {string[]} the names, in order
  */
 function sectionNames(source) {
-	return [...source.matchAll(/<NcSettingsSection[^>]*?:name="t\('opencatalogi', '([^']+)'\)"/gs)].map((match) => match[1])
+	return [...source.matchAll(/<(?:NcSettingsSection|CnRegisterMapping)\s(?:[^>"]|"[^"]*")*?:name="t\('opencatalogi', '([^']+)'\)"/gs)].map((match) => match[1])
 }
 
 /**
