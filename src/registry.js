@@ -35,30 +35,38 @@ import {
 	CnFileManager,
 	CnRelationshipGraph,
 	CnTreeView,
+	lazyComponent,
 } from '@conduction/nextcloud-vue'
 import axios from '@nextcloud/axios'
 import { showError } from '@nextcloud/dialogs'
 import { translate as t } from '@nextcloud/l10n'
 import { generateUrl } from '@nextcloud/router'
 import ThemePreviewWidget from './components/widgets/ThemePreviewWidget.vue'
-import CatalogDetailPageView from './views/catalogi/CatalogDetailPage.vue'
-import CatalogsIndexView from './views/catalogi/CatalogiIndex.vue'
-import DashboardView from './views/dashboard/Dashboard.vue'
-import FederationDirectory from './views/directory/FederationDirectory.vue'
-import FederatedPublicationView from './views/federation/FederatedPublicationView.vue'
 import FlowDetailSidebar from './views/flows/FlowDetailSidebar.vue'
-import HarvestReviewView from './views/harvest/HarvestReview.vue'
-import CatalogPublicationsIndex from './views/publications/CatalogPublicationsIndex.vue'
-import FederationSearch from './views/search/FederationSearch.vue'
-import HarvestFeedDetailView from './views/settings/HarvestFeedDetail.vue'
-import WooBatchDetailView from './views/woo/WooBatchDetail.vue'
-import WooRedactionView from './views/woo/WooRedaction.vue'
 import { createCaseTypeActionHandlers } from './services/caseTypeActions.js'
 import { createConnectionHandlers } from './services/connectionRegistry.js'
 import { createPublicationActionHandlers } from './services/publicationActions.js'
 import { createRetentionActionHandlers } from './services/retentionActions.js'
 import { createWooBatchHandlers } from './services/wooBatches.js'
 import { navigationStore, objectStore } from './store/store.js'
+
+// Page components load on first render (PERF-HANDOFF lever 2): each view is
+// its own chunk, so the eager entry no longer carries every page (and the
+// library modules only they use, such as CnIndexPage through CatalogiIndex).
+// `lazyComponent` keeps the loaded definition in a ref, so CnPageRenderer
+// reads the props a page declares once it has arrived (resolveLazyComponent)
+// and forwards its title, icon and other lifted props as before.
+const DashboardView = lazyComponent(() => import('./views/dashboard/Dashboard.vue'), 'DashboardView')
+const CatalogsIndexView = lazyComponent(() => import('./views/catalogi/CatalogiIndex.vue'), 'CatalogsIndexView')
+const CatalogDetailPageView = lazyComponent(() => import('./views/catalogi/CatalogDetailPage.vue'), 'CatalogDetailPageView')
+const CatalogPublicationsIndex = lazyComponent(() => import('./views/publications/CatalogPublicationsIndex.vue'), 'CatalogPublicationsIndex')
+const WooBatchDetailView = lazyComponent(() => import('./views/woo/WooBatchDetail.vue'), 'WooBatchDetailView')
+const WooRedactionView = lazyComponent(() => import('./views/woo/WooRedaction.vue'), 'WooRedactionView')
+const HarvestFeedDetailView = lazyComponent(() => import('./views/settings/HarvestFeedDetail.vue'), 'HarvestFeedDetailView')
+const HarvestReviewView = lazyComponent(() => import('./views/harvest/HarvestReview.vue'), 'HarvestReviewView')
+const FederationDirectory = lazyComponent(() => import('./views/directory/FederationDirectory.vue'), 'FederationDirectory')
+const FederationSearch = lazyComponent(() => import('./views/search/FederationSearch.vue'), 'FederationSearch')
+const FederatedPublicationView = lazyComponent(() => import('./views/federation/FederatedPublicationView.vue'), 'FederatedPublicationView')
 
 export default {
 	// Header-action handler: the Integrations page's Add integration
