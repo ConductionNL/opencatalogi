@@ -1,5 +1,5 @@
 ---
-status: proposed
+status: archived
 ---
 
 # Harvest feed intake
