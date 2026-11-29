@@ -25,8 +25,11 @@ use OCA\OpenCatalogi\Service\ValueListsService;
 use OCA\OpenCatalogi\Service\Woo\RefusalGrounds;
 use OCP\AppFramework\Http\Attribute\CORS;
 use OCP\AppFramework\Http\Attribute\PublicPage;
+use OCP\AppFramework\Http\Template\PublicTemplateResponse;
 use OCP\IAppConfig;
+use OCP\IL10N;
 use OCP\IRequest;
+use OCP\IURLGenerator;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use ReflectionMethod;
@@ -76,8 +79,32 @@ class ValueListsControllerTest extends TestCase {
 			appConfig: $config
 		);
 
-		return new ValueListsController('opencatalogi', $request, $service, $this->createMock(LoggerInterface::class));
+		$l10n = $this->createMock(IL10N::class);
+		$l10n->method('t')->willReturnCallback(static fn (string $text) => $text);
+		$urls = $this->createMock(IURLGenerator::class);
+		$urls->method('linkToRoute')->willReturn('/index.php/apps/opencatalogi/api/value-lists');
+
+		return new ValueListsController('opencatalogi', $request, $service, $this->createMock(LoggerInterface::class), $l10n, $urls);
 	}//end controller()
+
+	/**
+	 * PublicTemplateResponse reads the initial state service from the server container.
+	 *
+	 * @return void
+	 */
+	protected function setUp(): void {
+		parent::setUp();
+		if (method_exists(\OC::$server, 'registerService') === true) {
+			\OC::$server->registerService(
+				'OCP\\IInitialStateService',
+				static fn () => new class {
+					public function __call(string $name, array $arguments) {
+						return null;
+					}
+				}
+			);
+		}
+	}//end setUp()
 
 	/**
 	 * Every scheme OpenCatalogi uses is answered, each entry with a code, label and URI.
@@ -190,4 +217,87 @@ class ValueListsControllerTest extends TestCase {
 		$this->assertCount(1, $method->getAttributes(PublicPage::class));
 		$this->assertCount(1, $method->getAttributes(CORS::class));
 	}//end testTheRouteIsPublicAndCrossOrigin()
+	/**
+	 * The page lists each scheme in its own section, every entry with a URI to copy.
+	 *
+	 * @return void
+	 */
+	public function testThePageGroupsEveryEntryPerScheme(): void {
+		$response = $this->controller()->page();
+
+		$this->assertInstanceOf(PublicTemplateResponse::class, $response);
+		$this->assertSame('value-lists', $response->getTemplateName());
+		$this->assertSame('Value lists', $response->getHeaderTitle());
+
+		$params = $response->getParams();
+		$this->assertSame(ValueListsService::SCHEMES, array_column($params['groups'], 'scheme'));
+		$this->assertSame('', $params['selected']);
+		$this->assertSame('/index.php/apps/opencatalogi/api/value-lists', $params['jsonUrl']);
+		foreach ($params['groups'] as $group) {
+			if ($group['unavailable'] === true) {
+				continue;
+			}
+
+			$this->assertNotEmpty($group['entries'], $group['scheme'] . ' has no entries');
+			foreach ($group['entries'] as $entry) {
+				$this->assertSame($group['scheme'], $entry['scheme']);
+				$this->assertMatchesRegularExpression('#^https?://#', $entry['uri']);
+			}
+		}
+	}//end testThePageGroupsEveryEntryPerScheme()
+
+	/**
+	 * Filtering on documentsoorten shows that list only; an unknown scheme shows every list.
+	 *
+	 * @return void
+	 */
+	public function testThePageFiltersOnAKnownSchemeAndIgnoresAnUnknownOne(): void {
+		$groups = $this->controller(params: ['scheme' => 'documentsoorten'])->page()->getParams()['groups'];
+		$this->assertSame(['documentsoorten'], array_column($groups, 'scheme'));
+		$this->assertNotEmpty($groups[0]['entries']);
+		$this->assertNotSame('', $groups[0]['schemeUri']);
+
+		$params = $this->controller(params: ['scheme' => 'nope'])->page()->getParams();
+		$this->assertSame('', $params['selected']);
+		$this->assertSame(ValueListsService::SCHEMES, array_column($params['groups'], 'scheme'));
+	}//end testThePageFiltersOnAKnownSchemeAndIgnoresAnUnknownOne()
+
+	/**
+	 * A list the register cannot answer keeps its section and says it is unavailable.
+	 *
+	 * @return void
+	 */
+	public function testThePageSaysWhichListCannotBeRead(): void {
+		$groups = $this->controller(snapshotPath: '/nonexistent/snapshot.json')->page()->getParams()['groups'];
+		$byScheme = array_column($groups, null, 'scheme');
+
+		$this->assertTrue($byScheme['weigeringsgronden']['unavailable']);
+		$this->assertSame([], $byScheme['weigeringsgronden']['entries']);
+		$this->assertFalse($byScheme['documentsoorten']['unavailable']);
+	}//end testThePageSaysWhichListCannotBeRead()
+
+	/**
+	 * The page carries the refresh moment of its scheme.
+	 *
+	 * @return void
+	 */
+	public function testThePageShowsTheRefreshMoment(): void {
+		$groups = $this->controller(
+			params: ['scheme' => 'documentsoorten'],
+			refreshState: '{"documentsoorten":{"lastRefreshAt":"2026-11-29T03:00:00+00:00"}}'
+		)->page()->getParams()['groups'];
+
+		$this->assertSame('2026-11-29T03:00:00+00:00', $groups[0]['lastRefreshAt']);
+	}//end testThePageShowsTheRefreshMoment()
+
+	/**
+	 * The page is public, like its JSON twin.
+	 *
+	 * @return void
+	 */
+	public function testThePageIsPublic(): void {
+		$method = new ReflectionMethod(ValueListsController::class, 'page');
+
+		$this->assertCount(1, $method->getAttributes(PublicPage::class));
+	}//end testThePageIsPublic()
 }//end class

@@ -131,6 +131,48 @@ class ValueListsService {
 	}//end entries()
 
 	/**
+	 * The entries of {@see self::entries()} grouped per scheme, in the order the page lists them.
+	 *
+	 * A scheme that could not be read is kept, with no entries and `unavailable` true, so the page
+	 * says so rather than leaving the list out silently.
+	 *
+	 * @param string|null $scheme One of {@see self::SCHEMES}, or null for all.
+	 *
+	 * @return array<int, array{scheme: string, schemeUri: string, lastRefreshAt: string|null, unavailable: bool, entries: array<int, array<string, mixed>>}>
+	 *
+	 * @spec openspec/changes/woo-value-lists-on-the-concept-register/specs/woo-compliance/spec.md#requirement-every-list-entry-is-on-one-page-for-integrators-req-wvc-004
+	 */
+	public function grouped(?string $scheme = null): array {
+		$answer = $this->entries(scheme: $scheme);
+		$groups = [];
+		foreach ($answer['schemes'] as $name) {
+			$groups[$name] = [
+				'scheme' => $name,
+				'schemeUri' => '',
+				'lastRefreshAt' => null,
+				'unavailable' => in_array($name, $answer['unavailable'], true),
+				'entries' => [],
+			];
+		}
+
+		foreach ($answer['results'] as $row) {
+			$name = (string)$row['scheme'];
+			if (isset($groups[$name]) === false) {
+				continue;
+			}
+
+			if ($groups[$name]['schemeUri'] === '') {
+				$groups[$name]['schemeUri'] = (string)$row['schemeUri'];
+			}
+
+			$groups[$name]['lastRefreshAt'] = ($row['lastRefreshAt'] ?? null);
+			$groups[$name]['entries'][] = $row;
+		}
+
+		return array_values($groups);
+	}//end grouped()
+
+	/**
 	 * The entries of one scheme, without their refresh moment.
 	 *
 	 * @param string $scheme The scheme.
