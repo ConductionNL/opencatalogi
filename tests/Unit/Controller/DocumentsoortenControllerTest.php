@@ -22,6 +22,7 @@ namespace Unit\Controller;
 
 use OCA\OpenCatalogi\Controller\DocumentsoortenController;
 use OCA\OpenCatalogi\Service\TooiVocabularyService;
+use OCA\OpenCatalogi\Service\ValueList\ValueListChoiceStore;
 use OCP\IL10N;
 use OCP\IRequest;
 use OCP\IUser;
@@ -36,9 +37,12 @@ class DocumentsoortenControllerTest extends TestCase {
 
 	private IUserSession|MockObject $userSession;
 	private DocumentsoortenController $controller;
+	private ValueListChoiceStore|MockObject $choices;
 
 	protected function setUp(): void {
 		$this->userSession = $this->createMock(IUserSession::class);
+		$this->choices = $this->createMock(ValueListChoiceStore::class);
+		$this->choices->method('forScheme')->willReturn([]);
 
 		$l10n = $this->createMock(IL10N::class);
 		$l10n->method('t')->willReturnArgument(0);
@@ -48,7 +52,8 @@ class DocumentsoortenControllerTest extends TestCase {
 			$this->createMock(IRequest::class),
 			$l10n,
 			$this->userSession,
-			\Unit\Support\RecordedTooiRegister::service()
+			\Unit\Support\RecordedTooiRegister::service(),
+			$this->choices
 		);
 
 	}//end setUp()
@@ -104,7 +109,8 @@ class DocumentsoortenControllerTest extends TestCase {
 			$this->createMock(originalClassName: IRequest::class),
 			$l10n,
 			$this->userSession,
-			\Unit\Support\RecordedTooiRegister::unreadableService()
+			\Unit\Support\RecordedTooiRegister::unreadableService(),
+			$this->choices
 		);
 
 		$response = $controller->index();
@@ -141,4 +147,71 @@ class DocumentsoortenControllerTest extends TestCase {
 		$this->assertSame(['GET', 'GET'], array_column($found, 'verb'));
 
 	}//end testTheDocumentsoortenRouteIsAGet()
+	/**
+	 * The picker gets the administrator's order and own labels, without the hidden members (REQ-WVL-002).
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/woo-value-list-curation/specs/woo-compliance/spec.md#requirement-the-administrators-order-drives-every-pick-list-req-wvl-002
+	 */
+	public function testThePickerReadsTheAdministratorsOrder(): void {
+		$this->authenticate();
+		$source = $this->controller->index()->getData()['results'];
+		[$first, $second, $third] = $source;
+
+		$choices = $this->createMock(ValueListChoiceStore::class);
+		$choices->expects($this->once())->method('forScheme')->with('documentsoorten')->willReturn(
+			[
+				$third['uri'] => ['order' => 1, 'localLabel' => 'Our own name', 'explanation' => '', 'hidden' => false, 'active' => false],
+				$second['uri'] => ['order' => 2, 'localLabel' => '', 'explanation' => '', 'hidden' => false, 'active' => false],
+				$first['uri'] => ['order' => null, 'localLabel' => '', 'explanation' => '', 'hidden' => true, 'active' => false],
+			]
+		);
+		$controller = new DocumentsoortenController(
+			'opencatalogi',
+			$this->createMock(IRequest::class),
+			$this->createMock(IL10N::class),
+			$this->userSession,
+			\Unit\Support\RecordedTooiRegister::service(),
+			$choices
+		);
+
+		$results = $controller->index()->getData()['results'];
+
+		$this->assertSame(
+			['code' => $third['code'], 'label' => 'Our own name', 'uri' => $third['uri']],
+			$results[0]
+		);
+		$this->assertSame($second, $results[1]);
+		$this->assertSame($source[3], $results[2]);
+		$this->assertCount(count($source) - 1, $results);
+		$this->assertNotContains($first['uri'], array_column($results, 'uri'));
+
+	}//end testThePickerReadsTheAdministratorsOrder()
+
+	/**
+	 * Unreadable choices leave the national list in its own order, so the picker never empties.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/woo-value-list-curation/specs/woo-compliance/spec.md#requirement-the-administrators-order-drives-every-pick-list-req-wvl-002
+	 */
+	public function testUnreadableChoicesKeepTheNationalOrder(): void {
+		$this->authenticate();
+		$expected = $this->controller->index()->getData()['results'];
+
+		$choices = $this->createMock(ValueListChoiceStore::class);
+		$choices->method('forScheme')->willThrowException(new \RuntimeException('OpenRegister is not there'));
+		$controller = new DocumentsoortenController(
+			'opencatalogi',
+			$this->createMock(IRequest::class),
+			$this->createMock(IL10N::class),
+			$this->userSession,
+			\Unit\Support\RecordedTooiRegister::service(),
+			$choices
+		);
+
+		$this->assertSame($expected, $controller->index()->getData()['results']);
+
+	}//end testUnreadableChoicesKeepTheNationalOrder()
 }//end class
