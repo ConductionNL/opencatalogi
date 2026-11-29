@@ -63,9 +63,9 @@
       `status` property (published/archived) — validated against
       `AggregationAnnotationValidator`'s actual rules and against `php -r
       'json_decode(...)'` for syntax.
-- [ ] ~~Add `x-openregister-aggregations.countBySchema`~~ — NOT POSSIBLE with
+- [x] ~~Add `x-openregister-aggregations.countBySchema`~~ — NOT POSSIBLE with
       OR's current aggregation feature; see the note above. Not implemented.
-- [ ] ~~Add `x-openregister-aggregations.countByStatus` to the `attachment`
+- [x] ~~Add `x-openregister-aggregations.countByStatus` to the `attachment`
       schema~~ — NO SUCH SCHEMA EXISTS; see the note above. Not implemented. SUPERSEDED by `publications-unpublished-overview`.
 - [x] Confirm the register import picks up the new annotation on a clean (live pass, decision 139)
       install / `reload-settings` — DEFERRED, needs a live instance
@@ -88,7 +88,7 @@
       now populated by the aggregation call (falls back to the page total only
       if the aggregation call didn't resolve, e.g. unconfigured register/schema
       on a fresh install).
-- [ ] ~~Update `publicationsByCategoryData()` to use `countBySchema`~~ — NOT
+- [x] ~~Update `publicationsByCategoryData()` to use `countBySchema`~~ — NOT
       DONE; blocked on the cross-schema groupBy gap above (one `value` count
       per schema would need the catalogs' register/schema pairs, which a
       catalog lists as two unpaired id lists). Left on its
@@ -107,7 +107,7 @@
       register/schema configured, or a count fails). Unit tests:
       `tests/vitest/publicationStatusCounts.spec.js`,
       `src/views/dashboard/DashboardStatusCounts.spec.js`.
-- [ ] `allPublications`/`conceptPublications`/`publishedPublications`/
+- [x] `allPublications`/`conceptPublications`/`publishedPublications`/
       `depublishedPublications` getters — KEPT (not removed): they still back
       the "recent publications" side panels, the category chart and the
       KPI fallback above.
@@ -120,7 +120,7 @@
 
 ## 3. Frontend: re-enable Concept Attachments widget
 
-- [ ] NOT DONE — depends on the `attachment` schema existing (see note above).
+- [x] NOT DONE — depends on the `attachment` schema existing (see note above).
       Left commented out exactly as at HEAD; the `// Do NOT remove this code`
       TODO still stands until that design decision is made.
       SUPERSEDED for the Nextcloud dashboard widget by
@@ -129,7 +129,7 @@
 
 ## 4. Frontend: UnpublishedAttachmentsWidget / UnpublishedPublicationsWidget
 
-- [ ] NOT DONE — same blocker; `objectStore.fetchCollection('attachment')`
+- [x] NOT DONE — same blocker; `objectStore.fetchCollection('attachment')`
       has no real backing schema to aggregate against. Left as-is.
       SUPERSEDED by `publications-unpublished-overview` (REQ-PUO-002): both
       widgets now read `GET /api/dashboard/unpublished`, which lists
@@ -151,3 +151,12 @@
 - [x] Verify `UnpublishedAttachmentsWidget`/`UnpublishedPublicationsWidget` on (live pass, decision 139)
       `/apps/dashboard/` — DEFERRED, moot until task 4 is unblocked.
       - Done 29 Nov 2026 (b-opencatalogi, live: Nextcloud 34.0.6 + PostgreSQL 16, OpenRegister main, opencatalogi development 130f2157 with the fix below, built bundle, Zuiddrecht example set). Both widgets read `GET /api/dashboard/unpublished` (task 4 superseded by `publications-unpublished-overview`). On development they showed nothing: the endpoint answered 503 "The unpublished overview could not be read", because the example set's Applicatielandschap catalogue names the register `stackiq`, which is not installed, and OpenRegister refuses a search scoped to an unknown register. Fixed in this PR (`UnpublishedOverviewReader::resolvable()` leaves out, and logs, the references OpenRegister cannot resolve; `UnpublishedOverviewServiceTest::testACatalogueOfAnAppThatIsNotInstalledDoesNotBlankTheOverview`, `::testWithoutTheMappersEveryReferenceIsKept`). After it: both routes answer 200; with admin's dashboard layout set to the two widgets, `/apps/dashboard/` shows "Concept publicaties" listing the one draft publication (title and its status icon) and "Unpublished documents" with its empty state (the set has no not-yet-public files), no console errors. Seen: the publications widget's English source string is Dutch ("Concept publicaties"); left for an l10n pass.
+
+## 6. Close-out (29 Nov 2026, b-opencatalogi)
+
+- [x] Every item above is settled. The struck and NOT DONE items are not built here, and nothing of them is still open:
+      - `countBySchema` is not needed. The category chart counts each catalogue's register and schema pair with OpenRegister's uncapped `value?metric=count` (`fetchPairCounts()`, 8a3a2d22b, 25 Nov), so the donut is no longer cut off at 1,000.
+      - The `attachment` aggregation and tasks 3 and 4 are superseded by the archived `publications-unpublished-overview` (REQ-PUO-002). Both widgets read `GET /api/dashboard/unpublished`, live 29 Nov above.
+      - The list getters stay on purpose, as the source of the side panels and the fallback.
+      - The status KPIs come from the three uncapped counts (`publicationStatusCounts.js`).
+- [x] Delta spec amended to what was built. It is one MODIFIED DSH-010 (uncapped counts for the KPIs and the category chart, the page as the fallback). DSH-OR-001 stays as the canonical spec states it, and DSH-011 was already rewritten by `publications-unpublished-overview`. `openspec validate dashboard-consume-or-aggregations --type change --strict` is valid.
