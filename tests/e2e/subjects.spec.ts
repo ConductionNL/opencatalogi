@@ -212,11 +212,14 @@ test.describe('Subjects', () => {
 		}
 
 		// The officer's theme page lists all four, the draft included.
+		// Read the titles in the page's list: a notification about one of these
+		// publications can carry the same title in the header.
 		await page.goto(`${APP_BASE}/themes/${subject}`)
-		await expect(page.getByText(`E2E Sporthal concept ${RUN}`)).toBeVisible()
+		const list = page.getByTestId('cn-object-list-table')
+		await expect(list.getByText(`E2E Sporthal concept ${RUN}`)).toBeVisible()
 		for (const index of dates.keys()) {
 			await expect(
-				page.getByText(`E2E Sporthal besluit ${index + 1} ${RUN}`),
+				list.getByText(`E2E Sporthal besluit ${index + 1} ${RUN}`),
 			).toBeVisible()
 		}
 	})
