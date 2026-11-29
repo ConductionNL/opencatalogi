@@ -34,6 +34,7 @@ use InvalidArgumentException;
 use OCA\OpenCatalogi\Contract\BroadcastServiceInterface;
 use OCA\OpenCatalogi\Service\Broadcast\BroadcastAttempt;
 use OCA\OpenCatalogi\Service\Broadcast\BroadcastResult;
+use OCA\OpenCatalogi\Service\Broadcast\BroadcastWebhook;
 use OCA\OpenCatalogi\Service\Connection\ConnectionReporter;
 use OCA\OpenCatalogi\Service\Federation\FederationHostPolicy;
 use OCA\OpenCatalogi\Service\Federation\OutboundUrlGuard;
@@ -465,19 +466,41 @@ class BroadcastService implements BroadcastServiceInterface {
 		return $this->client->post(
 			uri: $url,
 			options: [
-				'json' => [
-					'directory' => $directoryUrl,
-					'timestamp' => (new DateTime())->format('c'),
-					'source' => $this->appName,
-				],
+				'json' => $this->broadcastBody(directoryUrl: $directoryUrl),
 				'headers' => [
-					'User-Agent' => 'OpenCatalogi-Broadcast/' . $this->getAppVersion(),
+					'User-Agent' => $this->userAgent(),
 					'Content-Type' => 'application/json',
 				],
 				RequestOptions::ALLOW_REDIRECTS => false,
 			]
 		);
 	}//end postDirectory()
+
+	/**
+	 * The body a peer receives: this directory's URL, when, and from which app.
+	 *
+	 * @param string $directoryUrl The URL of this directory.
+	 *
+	 * @return array{directory: string, timestamp: string, source: string}
+	 *
+	 * @spec openspec/changes/opencatalogi-delegate-broadcast-to-or-webhooks/specs/federation/spec.md#requirement-broadcast-delegates-to-or-webhooks-fed-or-001
+	 */
+	private function broadcastBody(string $directoryUrl): array {
+		return [
+			'directory' => $directoryUrl,
+			'timestamp' => (new DateTime())->format('c'),
+			'source' => $this->appName,
+		];
+	}//end broadcastBody()
+
+	/**
+	 * The User-Agent every broadcast carries.
+	 *
+	 * @return string `OpenCatalogi-Broadcast/<version>`.
+	 */
+	private function userAgent(): string {
+		return 'OpenCatalogi-Broadcast/' . $this->getAppVersion();
+	}//end userAgent()
 
 	/**
 	 * Broadcast this OpenCatalogi directory to one or more instances.
@@ -642,10 +665,10 @@ class BroadcastService implements BroadcastServiceInterface {
 	 * (assertSafeOutboundUrl) already runs before anything is dispatched, but
 	 * delivery itself still goes through the synchronous sendBroadcastRequest()
 	 * retry loop. {@see BroadcastService::broadcast()} delegates each target to
-	 * this method. Wiring this to OR's WebhookService (design.md Phase 2) is
-	 * deliberately not done here — it depends on confirming
-	 * WebhookService::triggerWebhookForEvent's signature against
-	 * OpenRegister's development HEAD, which this change could not verify.
+	 * this method. When OpenRegister delivers per target (openregister change
+	 * `webhook-delivers-to-a-named-target`), the broadcast is queued there and
+	 * answers `enqueued`; OpenRegister then owns the job, the log and the
+	 * retries. Without it, or when the queue refuses, it is delivered directly.
 	 *
 	 * @param string $url The target URL to broadcast to.
 	 * @param string $directoryUrl The URL of this directory to include in the broadcast.
@@ -655,11 +678,16 @@ class BroadcastService implements BroadcastServiceInterface {
 	 * @throws InvalidArgumentException When the target URL fails the SSRF pre-flight guard.
 	 *
 	 * @spec openspec/changes/opencatalogi-delegate-broadcast-to-or-webhooks/specs/federation/spec.md#requirement-broadcast-pre-flight-ssrf-guard-fed-or-001
+	 * @spec openspec/changes/opencatalogi-delegate-broadcast-to-or-webhooks/specs/federation/spec.md#requirement-broadcast-delegates-to-or-webhooks-fed-or-001
 	 */
 	public function enqueueBroadcast(string $url, string $directoryUrl): BroadcastResult {
 		// Pre-flight SSRF guard runs before any delivery attempt — see spec scenario
 		// "pre-flight SSRF guard short-circuits before delegation".
 		$this->assertSafeOutboundUrl(url: $url);
+
+		if ($this->queuedOnOpenRegister(url: $url, directoryUrl: $directoryUrl) === true) {
+			return new BroadcastResult(url: $url, status: BroadcastResult::STATUS_ENQUEUED);
+		}
 
 		$delivered = $this->sendBroadcastRequest(url: $url, directoryUrl: $directoryUrl);
 
@@ -673,6 +701,62 @@ class BroadcastService implements BroadcastServiceInterface {
 			status: $status,
 		);
 	}//end enqueueBroadcast()
+
+	/**
+	 * Queue the broadcast on OpenRegister's webhook delivery, when that path is open.
+	 *
+	 * A host on the dev federation allowlist is delivered directly: OpenRegister's
+	 * outbound guard refuses the private address such a host has. Without
+	 * per-target delivery in OpenRegister the direct delivery is deprecated, and
+	 * the warning says so.
+	 *
+	 * @param string $url          The peer's directory URL (already through the SSRF pre-flight).
+	 * @param string $directoryUrl The URL of this directory.
+	 *
+	 * @return bool True when OpenRegister queued it; false to deliver directly.
+	 *
+	 * @spec openspec/changes/opencatalogi-delegate-broadcast-to-or-webhooks/specs/federation/spec.md#requirement-broadcast-delegates-to-or-webhooks-fed-or-001
+	 */
+	private function queuedOnOpenRegister(string $url, string $directoryUrl): bool {
+		$host = strtolower((string)parse_url($url, PHP_URL_HOST));
+		if ($this->isAllowlistedFederationHost(host: $host) === true) {
+			return false;
+		}
+
+		$webhook = $this->broadcastWebhook();
+		if ($webhook === null || $webhook->available() === false) {
+			$this->logger->warning(
+				'Broadcast to ' . $url . ' is delivered by OpenCatalogi itself: OpenRegister does not offer '
+				. 'per-target webhook delivery. This path is deprecated and goes once OpenRegister ships it.'
+			);
+			return false;
+		}
+
+		return $webhook->enqueue(
+			url: $url,
+			payload: $this->broadcastBody(directoryUrl: $directoryUrl),
+			userAgent: $this->userAgent()
+		);
+	}//end queuedOnOpenRegister()
+
+	/**
+	 * The adapter onto OpenRegister's webhook delivery, from the container; null when it cannot be had.
+	 *
+	 * @return BroadcastWebhook|null The adapter.
+	 */
+	private function broadcastWebhook(): ?BroadcastWebhook {
+		try {
+			$webhook = $this->container->get(BroadcastWebhook::class);
+		} catch (ContainerExceptionInterface | NotFoundExceptionInterface) {
+			return null;
+		}
+
+		if ($webhook instanceof BroadcastWebhook) {
+			return $webhook;
+		}
+
+		return null;
+	}//end broadcastWebhook()
 
 	/**
 	 * Check whether a host is on the dev-only local-federation allowlist.

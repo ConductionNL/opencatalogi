@@ -42,7 +42,7 @@ use Throwable;
  * @spec openspec/specs/woo-compliance/spec.md
  * @spec openspec/changes/woo-value-lists-on-the-concept-register/specs/woo-compliance/spec.md#requirement-the-tooi-lists-are-read-from-openregisters-vocabulary-register-req-wvc-001
  */
-class TooiVocabularyService implements DocumentTypeVocabularyInterface {
+class TooiVocabularyService implements DocumentTypeVocabularyInterface, DiwooValueListsInterface {
 
 	/**
 	 * Base URI of the TOOI kern thesaurus.
@@ -50,13 +50,6 @@ class TooiVocabularyService implements DocumentTypeVocabularyInterface {
 	 * @var string
 	 */
 	public const KERN_BASE = 'https://identifier.overheid.nl/tooi/def/thes/kern/';
-
-	/**
-	 * Required prefix of a valid TOOI organisatie identifier.
-	 *
-	 * @var string
-	 */
-	public const ORG_ID_BASE = 'https://identifier.overheid.nl/tooi/id/';
 
 	/**
 	 * The activated TOOI organisations, once read in this request: null while activation is not in use.
