@@ -342,7 +342,7 @@ class WooService implements TransparencyWorkflowServiceInterface {
 	 * @throws RefusalGroundsUnavailableException When the grounds cannot be read.
 	 *
 	 * @spec openspec/specs/woo-transparency/spec.md#requirement-weigeringsgronden-refusal-grounds
-	 * @spec openspec/changes/woo-value-lists-on-the-concept-register/specs/woo-compliance/spec.md#requirement-refusal-grounds-come-from-dossiq-with-a-read-only-snapshot-for-redaction-only-req-wvc-003
+	 * @spec openspec/changes/archive/2026-11-29-woo-value-lists-on-the-concept-register/specs/woo-compliance/spec.md#requirement-refusal-grounds-come-from-dossiq-with-a-read-only-snapshot-for-redaction-only-req-wvc-003
 	 */
 	public function getWeigeringsgronden(?string $search = null): array {
 		$needle = '';

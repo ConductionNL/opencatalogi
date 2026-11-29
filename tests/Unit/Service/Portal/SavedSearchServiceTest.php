@@ -153,7 +153,7 @@ class SavedSearchServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/woo-value-lists-on-the-concept-register/tasks.md#task-2.3
+	 * @spec openspec/changes/archive/2026-11-29-woo-value-lists-on-the-concept-register/tasks.md#task-2.3
 	 */
 	public function testAnOperatorAddedCategoryIsAKnownFilter(): void {
 		$service = new SavedSearchService(store: $this->store, categories: new \Unit\Support\ServedCategories(added: ['aanbestedingen']));
@@ -173,7 +173,7 @@ class SavedSearchServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/woo-value-lists-on-the-concept-register/tasks.md#task-2.3
+	 * @spec openspec/changes/archive/2026-11-29-woo-value-lists-on-the-concept-register/tasks.md#task-2.3
 	 */
 	public function testWithoutTheRegisterACategoryFilterIsRefused(): void {
 		$service = new SavedSearchService(store: $this->store, categories: new \Unit\Support\ServedCategories(unreadable: true));

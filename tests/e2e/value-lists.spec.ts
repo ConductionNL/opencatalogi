@@ -10,8 +10,8 @@
  * say the grounds are a fixed copy maintained in dossiq, and the officer's
  * grounds list still offers 5.1.2.e for a redacted passage.
  *
- * @e2e openspec/changes/woo-value-lists-on-the-concept-register/specs/woo-compliance/spec.md#scenario-an-integrator-copies-a-uri
- * @e2e openspec/changes/woo-value-lists-on-the-concept-register/specs/woo-compliance/spec.md#scenario-without-dossiq-grounds-can-be-picked-for-redaction-and-not-edited
+ * @e2e openspec/changes/archive/2026-11-29-woo-value-lists-on-the-concept-register/specs/woo-compliance/spec.md#scenario-an-integrator-copies-a-uri
+ * @e2e openspec/changes/archive/2026-11-29-woo-value-lists-on-the-concept-register/specs/woo-compliance/spec.md#scenario-without-dossiq-grounds-can-be-picked-for-redaction-and-not-edited
  */
 import { request as playwrightRequest } from '@playwright/test'
 import { expect, test } from './authenticated-request.ts'

@@ -40,7 +40,7 @@ use Throwable;
  * Resolves the DiWoo metadata axes to official TOOI/DiWoo value-list URIs, from the vocabulary register.
  *
  * @spec openspec/specs/woo-compliance/spec.md
- * @spec openspec/changes/woo-value-lists-on-the-concept-register/specs/woo-compliance/spec.md#requirement-the-tooi-lists-are-read-from-openregisters-vocabulary-register-req-wvc-001
+ * @spec openspec/changes/archive/2026-11-29-woo-value-lists-on-the-concept-register/specs/woo-compliance/spec.md#requirement-the-tooi-lists-are-read-from-openregisters-vocabulary-register-req-wvc-001
  */
 class TooiVocabularyService implements DocumentTypeVocabularyInterface, DiwooValueListsInterface {
 
@@ -236,7 +236,7 @@ class TooiVocabularyService implements DocumentTypeVocabularyInterface, DiwooVal
 	 * @throws RuntimeException When the vocabulary register cannot be read.
 	 *
 	 * @spec openspec/specs/woo-compliance/spec.md
-	 * @spec openspec/changes/woo-value-lists-on-the-concept-register/specs/woo-compliance/spec.md#requirement-the-tooi-lists-are-read-from-openregisters-vocabulary-register-req-wvc-001
+	 * @spec openspec/changes/archive/2026-11-29-woo-value-lists-on-the-concept-register/specs/woo-compliance/spec.md#requirement-the-tooi-lists-are-read-from-openregisters-vocabulary-register-req-wvc-001
 	 */
 	public function resolveInformatiecategorie(?string $value): ?array {
 		if ($value === null || trim($value) === '') {
@@ -263,7 +263,7 @@ class TooiVocabularyService implements DocumentTypeVocabularyInterface, DiwooVal
 	 *
 	 * @return array<int, string> The names.
 	 *
-	 * @spec openspec/changes/woo-value-lists-on-the-concept-register/specs/woo-compliance/spec.md#requirement-the-tooi-lists-are-read-from-openregisters-vocabulary-register-req-wvc-001
+	 * @spec openspec/changes/archive/2026-11-29-woo-value-lists-on-the-concept-register/specs/woo-compliance/spec.md#requirement-the-tooi-lists-are-read-from-openregisters-vocabulary-register-req-wvc-001
 	 */
 	private static function categoryNames(string $code, array $concept): array {
 		$entry = self::INFORMATIECATEGORIEEN[$code];
@@ -285,7 +285,7 @@ class TooiVocabularyService implements DocumentTypeVocabularyInterface, DiwooVal
 	 * @throws RuntimeException When the vocabulary register cannot be read.
 	 *
 	 * @spec openspec/specs/woo-compliance/spec.md
-	 * @spec openspec/changes/woo-value-lists-on-the-concept-register/specs/woo-compliance/spec.md#requirement-the-tooi-lists-are-read-from-openregisters-vocabulary-register-req-wvc-001
+	 * @spec openspec/changes/archive/2026-11-29-woo-value-lists-on-the-concept-register/specs/woo-compliance/spec.md#requirement-the-tooi-lists-are-read-from-openregisters-vocabulary-register-req-wvc-001
 	 */
 	public function resolveSoortHandeling(?string $value): ?array {
 		$needle = $this->soortHandelingNeedle(value: $value);
@@ -306,7 +306,7 @@ class TooiVocabularyService implements DocumentTypeVocabularyInterface, DiwooVal
 	 * @param string|null $value The declared handling type, or null for the default.
 	 *
 	 * @return string The needle.
-	 * @spec openspec/changes/woo-value-lists-on-the-concept-register/specs/woo-compliance/spec.md#requirement-the-tooi-lists-are-read-from-openregisters-vocabulary-register-req-wvc-001
+	 * @spec openspec/changes/archive/2026-11-29-woo-value-lists-on-the-concept-register/specs/woo-compliance/spec.md#requirement-the-tooi-lists-are-read-from-openregisters-vocabulary-register-req-wvc-001
 	 */
 	private function soortHandelingNeedle(?string $value): string {
 		$needle = mb_strtolower(trim((string)($value ?? self::DEFAULT_SOORTHANDELING)));
@@ -398,8 +398,8 @@ class TooiVocabularyService implements DocumentTypeVocabularyInterface, DiwooVal
 	 * @throws RuntimeException When the vocabulary register cannot be read.
 	 *
 	 * @spec openspec/specs/woo-compliance/spec.md
-	 * @spec openspec/changes/woo-value-lists-on-the-concept-register/specs/woo-compliance/spec.md#requirement-the-tooi-lists-are-read-from-openregisters-vocabulary-register-req-wvc-001
-	 * @spec openspec/changes/woo-value-lists-on-the-concept-register/tasks.md#task-2.3
+	 * @spec openspec/changes/archive/2026-11-29-woo-value-lists-on-the-concept-register/specs/woo-compliance/spec.md#requirement-the-tooi-lists-are-read-from-openregisters-vocabulary-register-req-wvc-001
+	 * @spec openspec/changes/archive/2026-11-29-woo-value-lists-on-the-concept-register/tasks.md#task-2.3
 	 */
 	public function informatiecategorieList(): array {
 		$concepts = $this->conceptsOf(scheme: self::CATEGORIES_SCHEME);
@@ -428,7 +428,7 @@ class TooiVocabularyService implements DocumentTypeVocabularyInterface, DiwooVal
 	 * @throws RuntimeException When the vocabulary register cannot be read.
 	 *
 	 * @spec openspec/changes/archive/2026-11-25-diwoo-metadata-on-the-publication/specs/woo-compliance/spec.md#requirement-a-document-type-comes-from-the-national-documentsoorten-list-req-dwp-002
-	 * @spec openspec/changes/woo-value-lists-on-the-concept-register/specs/woo-compliance/spec.md#requirement-the-tooi-lists-are-read-from-openregisters-vocabulary-register-req-wvc-001
+	 * @spec openspec/changes/archive/2026-11-29-woo-value-lists-on-the-concept-register/specs/woo-compliance/spec.md#requirement-the-tooi-lists-are-read-from-openregisters-vocabulary-register-req-wvc-001
 	 */
 	public function resolveDocumentsoort(?string $value): ?array {
 		return $this->resolveMember(list: $this->documentsoortList(), value: $value);
@@ -442,7 +442,7 @@ class TooiVocabularyService implements DocumentTypeVocabularyInterface, DiwooVal
 	 * @throws RuntimeException When the vocabulary register cannot be read.
 	 *
 	 * @spec openspec/changes/archive/2026-11-25-diwoo-metadata-on-the-publication/specs/woo-compliance/spec.md#requirement-a-document-type-comes-from-the-national-documentsoorten-list-req-dwp-002
-	 * @spec openspec/changes/woo-value-lists-on-the-concept-register/specs/woo-compliance/spec.md#requirement-the-tooi-lists-are-read-from-openregisters-vocabulary-register-req-wvc-001
+	 * @spec openspec/changes/archive/2026-11-29-woo-value-lists-on-the-concept-register/specs/woo-compliance/spec.md#requirement-the-tooi-lists-are-read-from-openregisters-vocabulary-register-req-wvc-001
 	 */
 	public function documentsoortList(): array {
 		return $this->membersOf(scheme: self::DOCUMENT_TYPE_SCHEME);
@@ -461,7 +461,7 @@ class TooiVocabularyService implements DocumentTypeVocabularyInterface, DiwooVal
 	 * @throws RuntimeException When the vocabulary register cannot be read.
 	 *
 	 * @spec openspec/changes/archive/2026-11-25-diwoo-metadata-on-the-publication/specs/woo-compliance/spec.md#requirement-a-document-type-comes-from-the-national-documentsoorten-list-req-dwp-002
-	 * @spec openspec/changes/woo-value-lists-on-the-concept-register/specs/woo-compliance/spec.md#requirement-the-tooi-lists-are-read-from-openregisters-vocabulary-register-req-wvc-001
+	 * @spec openspec/changes/archive/2026-11-29-woo-value-lists-on-the-concept-register/specs/woo-compliance/spec.md#requirement-the-tooi-lists-are-read-from-openregisters-vocabulary-register-req-wvc-001
 	 */
 	public function resolveLanguage(?string $value): ?array {
 		return $this->resolveMember(list: $this->languageList(), value: $value);
@@ -475,7 +475,7 @@ class TooiVocabularyService implements DocumentTypeVocabularyInterface, DiwooVal
 	 * @throws RuntimeException When the vocabulary register cannot be read.
 	 *
 	 * @spec openspec/changes/archive/2026-11-25-diwoo-metadata-on-the-publication/specs/woo-compliance/spec.md#requirement-a-document-type-comes-from-the-national-documentsoorten-list-req-dwp-002
-	 * @spec openspec/changes/woo-value-lists-on-the-concept-register/specs/woo-compliance/spec.md#requirement-the-tooi-lists-are-read-from-openregisters-vocabulary-register-req-wvc-001
+	 * @spec openspec/changes/archive/2026-11-29-woo-value-lists-on-the-concept-register/specs/woo-compliance/spec.md#requirement-the-tooi-lists-are-read-from-openregisters-vocabulary-register-req-wvc-001
 	 */
 	public function languageList(): array {
 		return $this->membersOf(scheme: self::LANGUAGE_SCHEME);
@@ -489,7 +489,7 @@ class TooiVocabularyService implements DocumentTypeVocabularyInterface, DiwooVal
 	 * @throws RuntimeException When the vocabulary register cannot be read.
 	 *
 	 * @spec openspec/specs/woo-compliance/spec.md
-	 * @spec openspec/changes/woo-value-lists-on-the-concept-register/specs/woo-compliance/spec.md#requirement-the-tooi-lists-are-read-from-openregisters-vocabulary-register-req-wvc-001
+	 * @spec openspec/changes/archive/2026-11-29-woo-value-lists-on-the-concept-register/specs/woo-compliance/spec.md#requirement-the-tooi-lists-are-read-from-openregisters-vocabulary-register-req-wvc-001
 	 */
 	public function soortHandelingList(): array {
 		$out = [];
@@ -507,7 +507,7 @@ class TooiVocabularyService implements DocumentTypeVocabularyInterface, DiwooVal
 	 * @param string|null $value The value as given.
 	 *
 	 * @return array{code: string, label: string, uri: string}|null The member, or null.
-	 * @spec openspec/changes/woo-value-lists-on-the-concept-register/specs/woo-compliance/spec.md#requirement-the-tooi-lists-are-read-from-openregisters-vocabulary-register-req-wvc-001
+	 * @spec openspec/changes/archive/2026-11-29-woo-value-lists-on-the-concept-register/specs/woo-compliance/spec.md#requirement-the-tooi-lists-are-read-from-openregisters-vocabulary-register-req-wvc-001
 	 */
 	private function resolveMember(array $list, ?string $value): ?array {
 		$needle = mb_strtolower(trim((string)$value));
@@ -533,7 +533,7 @@ class TooiVocabularyService implements DocumentTypeVocabularyInterface, DiwooVal
 	 * @return array<int, array{code: string, label: string, uri: string}> The members.
 	 *
 	 * @throws RuntimeException When the vocabulary register cannot be read.
-	 * @spec openspec/changes/woo-value-lists-on-the-concept-register/specs/woo-compliance/spec.md#requirement-the-tooi-lists-are-read-from-openregisters-vocabulary-register-req-wvc-001
+	 * @spec openspec/changes/archive/2026-11-29-woo-value-lists-on-the-concept-register/specs/woo-compliance/spec.md#requirement-the-tooi-lists-are-read-from-openregisters-vocabulary-register-req-wvc-001
 	 */
 	private function membersOf(string $scheme): array {
 		$members = [];
@@ -551,7 +551,7 @@ class TooiVocabularyService implements DocumentTypeVocabularyInterface, DiwooVal
 	 * @param string $uri The URI.
 	 *
 	 * @return string The code.
-	 * @spec openspec/changes/woo-value-lists-on-the-concept-register/specs/woo-compliance/spec.md#requirement-the-tooi-lists-are-read-from-openregisters-vocabulary-register-req-wvc-001
+	 * @spec openspec/changes/archive/2026-11-29-woo-value-lists-on-the-concept-register/specs/woo-compliance/spec.md#requirement-the-tooi-lists-are-read-from-openregisters-vocabulary-register-req-wvc-001
 	 */
 	private static function codeOf(string $uri): string {
 		$slash = strrpos($uri, '/');
@@ -570,7 +570,7 @@ class TooiVocabularyService implements DocumentTypeVocabularyInterface, DiwooVal
 	 * @return array<string, array{label: string, notation: string, deprecated: bool}> Keyed by concept URI.
 	 *
 	 * @throws RuntimeException When the vocabulary register cannot be read; no bundled copy stands in.
-	 * @spec openspec/changes/woo-value-lists-on-the-concept-register/specs/woo-compliance/spec.md#requirement-the-tooi-lists-are-read-from-openregisters-vocabulary-register-req-wvc-001
+	 * @spec openspec/changes/archive/2026-11-29-woo-value-lists-on-the-concept-register/specs/woo-compliance/spec.md#requirement-the-tooi-lists-are-read-from-openregisters-vocabulary-register-req-wvc-001
 	 */
 	private function conceptsOf(string $scheme): array {
 		if (isset($this->schemes[$scheme]) === true) {

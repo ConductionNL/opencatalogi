@@ -67,10 +67,11 @@ Read `openspec/woo-build-rules.md` first. Start once `dossiq/woo-refusal-grounds
 
 ## 4. One page
 
-- [ ] 4.1 Add `GET /api/value-lists` with CORS and the public page `/value-lists` (REQ-WVC-004). Verify: `tests/Unit/Controller/ValueListsControllerTest.php::testEveryUsedSchemeIsListedWithUris` (fails today) and `tests/e2e/value-lists.spec.ts` "an integrator copies a URI", carrying `@e2e` REQ-WVC-004; `OpenApiParityTest` stays green.
+- [x] 4.1 Add `GET /api/value-lists` with CORS and the public page `/value-lists` (REQ-WVC-004). Verify: `tests/Unit/Controller/ValueListsControllerTest.php::testEveryUsedSchemeIsListedWithUris` (fails today) and `tests/e2e/value-lists.spec.ts` "an integrator copies a URI", carrying `@e2e` REQ-WVC-004; `OpenApiParityTest` stays green.
       The JSON route is built (`ValueListsController`, `ValueListsService`, documented in `openapi.json`) with its unit
       test and the e2e API tests. The public page is not: the app has no public page bundle yet, so the page test is a
       `test.fixme` until it ships. Left unticked for the page.
+  - 29 Nov 2026 (help-opencatalogi): the page is built. `ValueListsController::page()` (`#[PublicPage]`, `GET /value-lists`) renders `templates/value-lists.php` as a `PublicTemplateResponse` from `ValueListsService::grouped()`: one section per scheme with its scheme URI and last refresh, a table of code, label, URI and status, and a Copy button per URI; a list that cannot be read keeps its section and says so (`unavailableGroups()`). The picker filters on `scheme` (submits on change; Show without script), and the JSON link carries the chosen scheme. The script is `src/valueListsPage.js` over `src/services/valueListsPage.js`, its own 736-byte webpack entry with no shared chunk. No board draws the page (`screens.md`: no screen), so it follows Nextcloud's public layout on a surface card. The route is in `tests/Unit/Boundary/public-routes.txt` (REQ-WAB-002); `OpenApiParityTest` skips actions that answer an HTML `TemplateResponse`. Six new strings in all 37 catalogues. Tests: `ValueListsControllerTest` (page grouping, scheme filter, unknown scheme, unavailable list, failing service, refresh moment, public), `ValueListsTemplateTest` (a copy button per URI, escaping, the unavailable line), `tests/vitest/valueListsPage.spec.js`. Live 29 Nov 2026 on a sandbox Nextcloud 34.0.6 + PostgreSQL 16, OpenRegister main, this branch, after the first cron's TOOI refresh: anonymous `GET /index.php/apps/opencatalogi/value-lists?scheme=documentsoorten` answers 200 with 91 rows and 91 Copy buttons; `tests/e2e/value-lists.spec.ts` 4 of 4 passed, "the public value-lists page shows a copy button per URI" unfixed; no horizontal scroll at 390 px.
 
 ## 5. Docs
 
@@ -79,9 +80,13 @@ Read `openspec/woo-build-rules.md` first. Start once `dossiq/woo-refusal-grounds
 
 ## 6. Verification
 
-- [ ] 6.1 `TMPDIR` a sibling directory outside the clone. PHPUnit judged by the `Tests:` line or with `--no-coverage`. The vocabulary feeds the sitemap: run the full unit suite once.
-- [ ] 6.2 `run-hydra-gates.sh --base origin/development`, counting the gates that ran.
-- [ ] 6.3 Once before push: `COMPOSER_PROCESS_TIMEOUT=0 composer check:strict`, then `npm run lint`, `format`, `check:l10n`, `check:l10n-js`, `check:manifest`, `check:schema-l10n`. The coverage guard needs a test for every added statement.
-- [ ] 6.4 One PR with `--base development`; merge development in, never rebase; no `Co-Authored-By` on any commit.
+- [x] 6.1 `TMPDIR` a sibling directory outside the clone. PHPUnit judged by the `Tests:` line or with `--no-coverage`. The vocabulary feeds the sitemap: run the full unit suite once.
+  - Full unit suite on the branch: 7742 tests, the 4 inherited `DirectoryServiceTest::testDoCronSync*` errors and nothing else (the one failure the first run showed, `PublicBoundaryTest`, was this change's new public route, now recorded).
+- [x] 6.2 `run-hydra-gates.sh --base origin/development`, counting the gates that ran.
+  - hydra `scripts/diff-check.sh --base origin/development`: units, floor, php -l, phpcs, phpstan, phpmd, eslint, stylelint pass. Gates: gate-119 (52 procedure-named files vs baseline 34) is the same on development; gate-123's lost check is php component_independence, unmet at the base too; the phpunit leg needs a Nextcloud server tree. gate-16 passes after the JS functions got `@spec`.
+- [x] 6.3 Once before push: `COMPOSER_PROCESS_TIMEOUT=0 composer check:strict`, then `npm run lint`, `format`, `check:l10n`, `check:l10n-js`, `check:manifest`, `check:schema-l10n`. The coverage guard needs a test for every added statement.
+  - `composer check:strict`: phpstan clean; psalm's one error is the inherited `OpenRegisterOrganisations` `NewOrganisation` class; phpcs and phpmd have no finding in the touched files. `npm run lint` 0 errors; `check:l10n` clean; `check:l10n-js` up to date; `check:manifest` pass; `check:schema-l10n` 140 uncovered against baseline 137, identical on development; `npm run build` exit 0; vitest 1405 passed.
+- [x] 6.4 One PR with `--base development`; merge development in, never rebase; no `Co-Authored-By` on any commit.
+  - ConductionNL/opencatalogi#3399, merged development in, no rebase, no `Co-Authored-By`.
 
 Done when merged on `development` with CI green. Rows 13.16 and 13.17 become `production` only once a store release ships it.

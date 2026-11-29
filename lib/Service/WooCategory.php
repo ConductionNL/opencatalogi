@@ -31,7 +31,7 @@ namespace OCA\OpenCatalogi\Service;
  * {@see Woo\WooCategoryRegistry}. Ask the registry whether a code exists.
  *
  * @spec openspec/specs/woo-compliance/spec.md#requirement-a-publication-stores-the-woo-information-category-it-belongs-to-req-wpc-001
- * @spec openspec/changes/woo-value-lists-on-the-concept-register/tasks.md#task-2.3
+ * @spec openspec/changes/archive/2026-11-29-woo-value-lists-on-the-concept-register/tasks.md#task-2.3
  */
 final class WooCategory {
 

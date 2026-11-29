@@ -183,7 +183,7 @@ class WooCategoryRegistryTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/woo-value-lists-on-the-concept-register/tasks.md#task-2.3
+	 * @spec openspec/changes/archive/2026-11-29-woo-value-lists-on-the-concept-register/tasks.md#task-2.3
 	 */
 	public function testTheCategoriesComeFromTheRegisterNotTheConstant(): void {
 		$register = new class implements \OCA\OpenCatalogi\Contract\VocabularyRegisterInterface {
@@ -267,7 +267,7 @@ class WooCategoryRegistryTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/woo-value-lists-on-the-concept-register/specs/woo-compliance/spec.md#requirement-the-tooi-lists-are-read-from-openregisters-vocabulary-register-req-wvc-001
+	 * @spec openspec/changes/archive/2026-11-29-woo-value-lists-on-the-concept-register/specs/woo-compliance/spec.md#requirement-the-tooi-lists-are-read-from-openregisters-vocabulary-register-req-wvc-001
 	 */
 	public function testAnUnreadableRegisterServesNoCategory(): void {
 		$row = $this->createMock(originalClassName: ObjectEntity::class);
@@ -517,7 +517,7 @@ class WooCategoryRegistryTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/woo-value-lists-on-the-concept-register/specs/woo-compliance/spec.md#requirement-the-woo-information-categories-are-audited-data-not-a-constant-req-wvc-005
+	 * @spec openspec/changes/archive/2026-11-29-woo-value-lists-on-the-concept-register/specs/woo-compliance/spec.md#requirement-the-woo-information-categories-are-audited-data-not-a-constant-req-wvc-005
 	 */
 	public function testTheStoredCategoriesAreSearchedInTheirRegister(): void {
 		$objectService = $this->createMock(originalClassName: ObjectService::class);
@@ -604,7 +604,7 @@ class WooCategoryRegistryTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/woo-value-lists-on-the-concept-register/specs/woo-compliance/spec.md#requirement-the-woo-information-categories-are-audited-data-not-a-constant-req-wvc-005
+	 * @spec openspec/changes/archive/2026-11-29-woo-value-lists-on-the-concept-register/specs/woo-compliance/spec.md#requirement-the-woo-information-categories-are-audited-data-not-a-constant-req-wvc-005
 	 */
 	public function testAnOperatorCategoryEditIsAudited(): void {
 		$server = InstalledOpenRegister::container(test: $this);

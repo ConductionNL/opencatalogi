@@ -26,7 +26,7 @@ use PHPUnit\Framework\TestCase;
 require_once __DIR__ . '/../Support/TemplateFunctions.php';
 
 /**
- * @spec openspec/changes/woo-value-lists-on-the-concept-register/specs/woo-compliance/spec.md#requirement-every-list-entry-is-on-one-page-for-integrators-req-wvc-004
+ * @spec openspec/changes/archive/2026-11-29-woo-value-lists-on-the-concept-register/specs/woo-compliance/spec.md#requirement-every-list-entry-is-on-one-page-for-integrators-req-wvc-004
  */
 class ValueListsTemplateTest extends TestCase {
 

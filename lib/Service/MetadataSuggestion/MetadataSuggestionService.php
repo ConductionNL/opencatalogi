@@ -150,7 +150,7 @@ class MetadataSuggestionService implements MetadataRuleSuggesterInterface {
 	 * @return array<int, array{key: string, label: string, type: string, options: array<int, string>}> The fields.
 	 *
 	 * @spec openspec/changes/woo-metadata-suggestions/specs/woo-metadata-suggestions/spec.md#requirement-hermiq-may-add-suggestions-never-replace-them-req-wms-002
-	 * @spec openspec/changes/woo-value-lists-on-the-concept-register/specs/woo-compliance/spec.md#requirement-the-tooi-lists-are-read-from-openregisters-vocabulary-register-req-wvc-001
+	 * @spec openspec/changes/archive/2026-11-29-woo-value-lists-on-the-concept-register/specs/woo-compliance/spec.md#requirement-the-tooi-lists-are-read-from-openregisters-vocabulary-register-req-wvc-001
 	 */
 	public function hermiqFields(array $publication): array {
 		$fields = [];
@@ -256,7 +256,7 @@ class MetadataSuggestionService implements MetadataRuleSuggesterInterface {
 	 * @return array{field: string, value: string, valueLabel: string, source: string, reason: string}|null The proposal.
 	 *
 	 * @spec openspec/changes/woo-metadata-suggestions/specs/woo-metadata-suggestions/spec.md#requirement-hermiq-may-add-suggestions-never-replace-them-req-wms-002
-	 * @spec openspec/changes/woo-value-lists-on-the-concept-register/specs/woo-compliance/spec.md#requirement-the-tooi-lists-are-read-from-openregisters-vocabulary-register-req-wvc-001
+	 * @spec openspec/changes/archive/2026-11-29-woo-value-lists-on-the-concept-register/specs/woo-compliance/spec.md#requirement-the-tooi-lists-are-read-from-openregisters-vocabulary-register-req-wvc-001
 	 */
 	private function hermiqHandlingProposal(string $field, string $value): ?array {
 		$member = $this->handlingMember(value: trim($value));
@@ -277,7 +277,7 @@ class MetadataSuggestionService implements MetadataRuleSuggesterInterface {
 	 * @return array<string, mixed>|null The TOOI member.
 	 *
 	 * @spec openspec/changes/woo-metadata-suggestions/specs/woo-metadata-suggestions/spec.md#requirement-missing-woo-metadata-is-proposed-from-data-the-instance-holds-req-wms-001
-	 * @spec openspec/changes/woo-value-lists-on-the-concept-register/specs/woo-compliance/spec.md#requirement-the-tooi-lists-are-read-from-openregisters-vocabulary-register-req-wvc-001
+	 * @spec openspec/changes/archive/2026-11-29-woo-value-lists-on-the-concept-register/specs/woo-compliance/spec.md#requirement-the-tooi-lists-are-read-from-openregisters-vocabulary-register-req-wvc-001
 	 */
 	private function resolvedCategory(?array $record): ?array {
 		if ($record === null) {
@@ -299,7 +299,7 @@ class MetadataSuggestionService implements MetadataRuleSuggesterInterface {
 	 *
 	 * @return array{uri: string, label: string}|null The member.
 	 *
-	 * @spec openspec/changes/woo-value-lists-on-the-concept-register/specs/woo-compliance/spec.md#requirement-the-tooi-lists-are-read-from-openregisters-vocabulary-register-req-wvc-001
+	 * @spec openspec/changes/archive/2026-11-29-woo-value-lists-on-the-concept-register/specs/woo-compliance/spec.md#requirement-the-tooi-lists-are-read-from-openregisters-vocabulary-register-req-wvc-001
 	 */
 	private function handlingMember(string $value): ?array {
 		try {
@@ -314,7 +314,7 @@ class MetadataSuggestionService implements MetadataRuleSuggesterInterface {
 	 *
 	 * @return array<int, string> The labels.
 	 *
-	 * @spec openspec/changes/woo-value-lists-on-the-concept-register/specs/woo-compliance/spec.md#requirement-the-tooi-lists-are-read-from-openregisters-vocabulary-register-req-wvc-001
+	 * @spec openspec/changes/archive/2026-11-29-woo-value-lists-on-the-concept-register/specs/woo-compliance/spec.md#requirement-the-tooi-lists-are-read-from-openregisters-vocabulary-register-req-wvc-001
 	 */
 	private function handlingLabels(): array {
 		try {
@@ -447,7 +447,7 @@ class MetadataSuggestionService implements MetadataRuleSuggesterInterface {
 	 * @return array{field: string, value: string, valueLabel: string, source: string, reason: string}|null The proposal.
 	 *
 	 * @spec openspec/changes/woo-metadata-suggestions/specs/woo-metadata-suggestions/spec.md#requirement-missing-woo-metadata-is-proposed-from-data-the-instance-holds-req-wms-001
-	 * @spec openspec/changes/woo-value-lists-on-the-concept-register/specs/woo-compliance/spec.md#requirement-the-tooi-lists-are-read-from-openregisters-vocabulary-register-req-wvc-001
+	 * @spec openspec/changes/archive/2026-11-29-woo-value-lists-on-the-concept-register/specs/woo-compliance/spec.md#requirement-the-tooi-lists-are-read-from-openregisters-vocabulary-register-req-wvc-001
 	 */
 	private function handlingProposal(array $publication, ?string $origin): ?array {
 		if ($this->isSet(value: ($publication['soortHandeling'] ?? null)) === true || isset(self::HANDLING_BY_ORIGIN[$origin ?? '']) === false) {

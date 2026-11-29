@@ -5,7 +5,7 @@
  * The public value-lists page's picker and copy buttons, on plain stand-ins
  * for the DOM (this suite runs in node).
  *
- * @spec openspec/changes/woo-value-lists-on-the-concept-register/specs/woo-compliance/spec.md#requirement-every-list-entry-is-on-one-page-for-integrators-req-wvc-004
+ * @spec openspec/changes/archive/2026-11-29-woo-value-lists-on-the-concept-register/specs/woo-compliance/spec.md#requirement-every-list-entry-is-on-one-page-for-integrators-req-wvc-004
  */
 import { describe, expect, it, vi } from 'vitest'
 import { bindValueListsPage, copyUri } from '../../src/services/valueListsPage.js'
