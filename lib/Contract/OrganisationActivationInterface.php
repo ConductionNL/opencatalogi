@@ -75,6 +75,9 @@ interface OrganisationActivationInterface {
 	 *
 	 * @throws \RuntimeException When the choices or OpenRegister's organisations cannot be read.
 	 *
+	 * @contract-shift internal-only — OrganisationActivation, in this app, is the only implementer; the doubles
+	 *                 of this interface in this app are createMock() doubles, which follow the declared surface.
+	 *
 	 * @spec openspec/changes/woo-value-list-curation/specs/woo-compliance/spec.md#requirement-the-administrator-activates-the-organisations-the-installation-publishes-for-req-wvl-005
 	 */
 	public function publishers(): array;
