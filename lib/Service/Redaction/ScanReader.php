@@ -1,9 +1,9 @@
 <?php
 
 /**
- * OpenCatalogi Woo Scan Reader.
+ * OpenCatalogi Scan Reader.
  *
- * Before OpenRegister detects what to redact in a partly public Woo document,
+ * Before OpenRegister detects what to redact in a document,
  * a document without a text layer (a scanned letter, a fax, a photo of a memo)
  * is read by filinq's OCR, and its words with their positions are handed to
  * OpenRegister as the file's text, so detection sees the scan's words and
@@ -14,7 +14,7 @@
  * the reason; it is never redacted blind.
  *
  * @category Service
- * @package  OCA\OpenCatalogi\Service\Woo
+ * @package  OCA\OpenCatalogi\Service\Redaction
  * @author    Conduction Development Team <info@conduction.nl>
  * @copyright 2026 Conduction B.V.
  * @license   EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
@@ -27,7 +27,7 @@
 
 declare(strict_types=1);
 
-namespace OCA\OpenCatalogi\Service\Woo;
+namespace OCA\OpenCatalogi\Service\Redaction;
 
 use OCP\App\IAppManager;
 use OCP\Files\File;
@@ -90,16 +90,14 @@ class ScanReader {
 	/**
 	 * Constructor.
 	 *
-	 * @param ContainerInterface $container Resolves filinq's OCR and OpenRegister's extraction.
+	 * @param ContainerInterface $container Resolves filinq's OCR, OpenRegister's extraction and the app manager.
 	 * @param IL10N $l10n The officer-facing reasons.
 	 * @param LoggerInterface $logger Failure diagnostics (never the document text).
-	 * @param IAppManager|null $appManager Whether filinq is installed.
 	 */
 	public function __construct(
 		private readonly ContainerInterface $container,
 		private readonly IL10N $l10n,
 		private readonly LoggerInterface $logger,
-		private readonly ?IAppManager $appManager = null,
 	) {
 
 	}//end __construct()
@@ -187,6 +185,8 @@ class ScanReader {
 	 * @param File $file The PDF.
 	 *
 	 * @return array<int, string>|null
+	 *
+	 * @spec openspec/changes/woo-redaction-scans-and-text-layer/specs/woo-transparency/spec.md#requirement-a-scan-is-read-before-it-is-redacted-req-wrt-001
 	 */
 	protected function pdfPageTexts(File $file): ?array {
 		$parserClass = self::PDF_PARSER;
@@ -228,12 +228,28 @@ class ScanReader {
 	}//end hasExtractedText()
 
 	/**
+	 * Whether the app manager says filinq is not installed. Without an app
+	 * manager the OCR service lookup decides.
+	 *
+	 * @return bool
+	 */
+	private function filinqMissing(): bool {
+		try {
+			$apps = $this->container->get(IAppManager::class);
+		} catch (Throwable) {
+			return false;
+		}
+
+		return ($apps instanceof IAppManager) === true && $apps->isInstalled(self::OCR_APP) === false;
+	}//end filinqMissing()
+
+	/**
 	 * filinq's OCR service, or null when filinq is not installed or does not provide it.
 	 *
 	 * @return object|null
 	 */
 	private function ocrService(): ?object {
-		if ($this->appManager !== null && $this->appManager->isInstalled(self::OCR_APP) === false) {
+		if ($this->filinqMissing() === true) {
 			return null;
 		}
 

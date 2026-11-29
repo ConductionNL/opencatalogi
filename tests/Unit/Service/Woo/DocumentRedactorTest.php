@@ -35,8 +35,8 @@ namespace Unit\Service\Woo;
 
 use OCA\OpenCatalogi\Service\Woo\BatchPublicationWriter;
 use OCA\OpenCatalogi\Service\Woo\DocumentRedactor;
-use OCA\OpenCatalogi\Service\Woo\RedactionSetup;
-use OCA\OpenCatalogi\Service\Woo\ScanReader;
+use OCA\OpenCatalogi\Service\Redaction\RedactionSetup;
+use OCA\OpenCatalogi\Service\Redaction\ScanReader;
 use OCP\App\IAppManager;
 use OCP\Files\File;
 use OCP\Files\Node;
@@ -179,6 +179,7 @@ class DocumentRedactorTest extends TestCase {
 				return match ($id) {
 					'OCA\OpenRegister\Service\FileService' => $this->files,
 					'OCA\OpenRegister\Db\EntityRelationMapper' => $this->relations,
+					IAppManager::class => $this->appManager(),
 				};
 			}
 		);
@@ -206,15 +207,23 @@ class DocumentRedactorTest extends TestCase {
 	}//end file()
 
 	/**
+	 * The app manager the container serves, answering whether OpenRegister is installed.
+	 *
+	 * @return IAppManager
+	 */
+	private function appManager(): IAppManager {
+		$apps = $this->createMock(originalClassName: IAppManager::class);
+		$apps->method('isInstalled')->willReturnCallback(fn (string $app): bool => $this->installed);
+		return $apps;
+	}//end appManager()
+
+	/**
 	 * The redactor under test.
 	 *
 	 * @return DocumentRedactor
 	 */
 	private function redactor(): DocumentRedactor {
-		$apps = $this->createMock(IAppManager::class);
-		$apps->method('isInstalled')->willReturnCallback(fn (string $app): bool => $this->installed);
-		$logger = $this->createMock(LoggerInterface::class);
-		return new DocumentRedactor($this->writer, $this->container, $this->l10n, $logger, new RedactionSetup($this->container, $this->l10n, $logger, $apps));
+		return new DocumentRedactor($this->writer, $this->container, $this->l10n, $this->createMock(LoggerInterface::class));
 	}//end redactor()
 
 	/**
@@ -265,10 +274,8 @@ class DocumentRedactorTest extends TestCase {
 				return ['state' => ScanReader::READ, 'reason' => '', 'ocr' => ['ran' => true, 'confidence' => 88.0, 'words' => 12]];
 			}
 		);
-		$apps = $this->createMock(originalClassName: IAppManager::class);
-		$apps->method('isInstalled')->willReturn(true);
 		$logger = $this->createMock(originalClassName: LoggerInterface::class);
-		$setup = new RedactionSetup(container: $this->container, l10n: $this->l10n, logger: $logger, appManager: $apps, scanReader: $scans);
+		$setup = new RedactionSetup(container: $this->container, l10n: $this->l10n, logger: $logger, scanReader: $scans);
 		$redactor = new DocumentRedactor(writer: $this->writer, container: $this->container, l10n: $this->l10n, logger: $logger, setup: $setup);
 		$this->relations->rows = [['entity_value' => 'Jan de Vries', 'entity_type' => 'PERSON']];
 		$this->files->result = $this->file(id: 12, content: 'burned');
@@ -412,9 +419,7 @@ class DocumentRedactorTest extends TestCase {
 				$logged[] = $message;
 			}
 		);
-		$apps = $this->createMock(IAppManager::class);
-		$apps->method('isInstalled')->willReturn(true);
-		$redactor = new DocumentRedactor($this->writer, $this->container, $this->l10n, $logger, new RedactionSetup($this->container, $this->l10n, $logger, $apps));
+		$redactor = new DocumentRedactor($this->writer, $this->container, $this->l10n, $logger);
 
 		$this->files->throw = new \RuntimeException('Jan Jansen could not be removed');
 		$redactor->redact(['documentReference' => 'doc-c'], 'alice');

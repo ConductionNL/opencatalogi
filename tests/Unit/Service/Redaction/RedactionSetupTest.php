@@ -20,10 +20,10 @@
 
 declare(strict_types=1);
 
-namespace Unit\Service\Woo;
+namespace Unit\Service\Redaction;
 
-use OCA\OpenCatalogi\Service\Woo\RedactionSetup;
-use OCA\OpenCatalogi\Service\Woo\ScanReader;
+use OCA\OpenCatalogi\Service\Redaction\RedactionSetup;
+use OCA\OpenCatalogi\Service\Redaction\ScanReader;
 use OCP\App\IAppManager;
 use OCP\Files\File;
 use OCP\IL10N;
@@ -34,7 +34,7 @@ use Psr\Log\LoggerInterface;
 /**
  * Tests for RedactionSetup.
  *
- * @covers \OCA\OpenCatalogi\Service\Woo\RedactionSetup
+ * @covers \OCA\OpenCatalogi\Service\Redaction\RedactionSetup
  */
 class RedactionSetupTest extends TestCase {
 
@@ -66,25 +66,32 @@ class RedactionSetupTest extends TestCase {
 	 * @return RedactionSetup
 	 */
 	private function redactionSetup(?ScanReader $scans = null, ?bool $installed = true): RedactionSetup {
+		$services = $this->services;
+		if ($installed !== null) {
+			$apps = $this->createMock(originalClassName: IAppManager::class);
+			$apps->method('isInstalled')->willReturn($installed);
+			$services[IAppManager::class] = $apps;
+		}
+
 		$container = $this->createMock(originalClassName: ContainerInterface::class);
 		$container->method('get')->willReturnCallback(
-			function (string $id): object {
-				if (isset($this->services[$id]) === false) {
-					throw new \RuntimeException('not registered');
+			static function (string $id) use ($services): object {
+				if (isset($services[$id]) === false) {
+					throw new \RuntimeException(message: 'not registered');
 				}
 
-				return $this->services[$id];
+				return $services[$id];
 			}
 		);
 		$l10n = $this->createMock(originalClassName: IL10N::class);
 		$l10n->method('t')->willReturnArgument(argumentIndex: 0);
-		$apps = null;
-		if ($installed !== null) {
-			$apps = $this->createMock(originalClassName: IAppManager::class);
-			$apps->method('isInstalled')->willReturn($installed);
-		}
 
-		return new RedactionSetup($container, $l10n, $this->createMock(originalClassName: LoggerInterface::class), $apps, $scans);
+		return new RedactionSetup(
+			container: $container,
+			l10n: $l10n,
+			logger: $this->createMock(originalClassName: LoggerInterface::class),
+			scanReader: $scans
+		);
 	}//end redactionSetup()
 
 	/**

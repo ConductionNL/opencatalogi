@@ -26,9 +26,9 @@
 
 declare(strict_types=1);
 
-namespace Unit\Service\Woo;
+namespace Unit\Service\Redaction;
 
-use OCA\OpenCatalogi\Service\Woo\ScanReader;
+use OCA\OpenCatalogi\Service\Redaction\ScanReader;
 use OCA\OpenRegister\Files\Service\ProvidedTextRequest;
 use OCP\App\IAppManager;
 use OCP\Files\File;
@@ -166,7 +166,7 @@ class PagedScanReader extends ScanReader {
 /**
  * Tests for ScanReader.
  *
- * @covers \OCA\OpenCatalogi\Service\Woo\ScanReader
+ * @covers \OCA\OpenCatalogi\Service\Redaction\ScanReader
  */
 class ScanReaderTest extends TestCase {
 
@@ -236,11 +236,25 @@ class ScanReaderTest extends TestCase {
 				return match ($id) {
 					ScanReader::OCR_SERVICE => $this->ocr,
 					ScanReader::TEXT_EXTRACTION => $this->extraction,
+					IAppManager::class => $this->appManager(),
 				};
 			}
 		);
 		return $container;
 	}//end container()
+
+	/**
+	 * The app manager the container serves, answering whether filinq is installed.
+	 *
+	 * @return IAppManager
+	 */
+	private function appManager(): IAppManager {
+		$apps = $this->createMock(originalClassName: IAppManager::class);
+		$apps->method('isInstalled')->willReturnCallback(
+			fn (string $app): bool => $app !== ScanReader::OCR_APP || $this->filinqInstalled
+		);
+		return $apps;
+	}//end appManager()
 
 	/**
 	 * An IL10N that fills in the parameters.
@@ -263,16 +277,10 @@ class ScanReaderTest extends TestCase {
 	 * @return PagedScanReader
 	 */
 	private function reader(?array $pages = null): PagedScanReader {
-		$apps = $this->createMock(originalClassName: IAppManager::class);
-		$apps->method('isInstalled')->willReturnCallback(
-			fn (string $app): bool => $app !== ScanReader::OCR_APP || $this->filinqInstalled
-		);
-
 		$reader = new PagedScanReader(
 			container: $this->container(),
 			l10n: $this->l10n(),
-			logger: $this->createMock(originalClassName: LoggerInterface::class),
-			appManager: $apps
+			logger: $this->createMock(originalClassName: LoggerInterface::class)
 		);
 		$reader->pages = $pages;
 		return $reader;

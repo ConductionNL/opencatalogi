@@ -32,6 +32,7 @@ declare(strict_types=1);
 namespace OCA\OpenCatalogi\Service\Woo;
 
 use OCA\OpenCatalogi\Service\Publication\RedactionVerdict;
+use OCA\OpenCatalogi\Service\Redaction\RedactionSetup;
 use OCP\Files\File;
 use OCP\IL10N;
 use Psr\Container\ContainerInterface;
