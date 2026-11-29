@@ -60,8 +60,8 @@
   - GIVEN an admin WHEN `GET /api/federation/broadcasts` THEN recent WebhookLog rows filtered by event `opencatalogi.federation.broadcast` are returned with `status, attempts, next_retry_at, last_error`
   - GIVEN a non-admin THEN the endpoint is rejected
   - GIVEN a dead-letter row THEN it appears with `status: "dead-letter"` and is sorted first
-- [ ] Implement
-- [ ] Test
+- [x] Implement (29 Nov 2026, b-opencatalogi: `FederationBroadcastsController::index()` at `GET /api/federation/broadcasts`, `#[AuthorizedAdminSetting]`, over `BroadcastStatusInterface` (bound to `BroadcastWebhook`). One line per peer from the newest log row of the shared broadcast webhook (`BroadcastStatus`): `delivered`, `retrying` (failed, retry scheduled) or `dead-letter` (failed, no retry left), with `attempts`, `nextRetryAt`, `lastError`, `statusCode`, `at`; dead letters first. `{delegated: false, results: []}` until OpenRegister delivers per target.)
+- [x] Test (`tests/Unit/Service/Broadcast/BroadcastStatusTest.php`, `BroadcastWebhookTest::testTheStatusWithoutARowIsEmpty`, `::testTheStatusReadsTheRowsLog`, `::testAnUnreadableLogIsEmpty`, `tests/Unit/Controller/FederationBroadcastsControllerTest.php` incl. `::testANonAdministratorIsRefused`)
 
 ### Task 7: Vue admin panel — federation broadcast status surface
 - **spec_ref**: `openspec/changes/opencatalogi-delegate-broadcast-to-or-webhooks/specs/federation/spec.md#requirement-dead-letter-visibility-fed-or-002`

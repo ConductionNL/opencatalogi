@@ -34,6 +34,8 @@ interface BroadcastStatusInterface {
 	 * Whether broadcasts go through OpenRegister's webhook delivery.
 	 *
 	 * @return bool False when OpenRegister is absent or older than per-target delivery.
+	 *
+	 * @spec openspec/changes/opencatalogi-delegate-broadcast-to-or-webhooks/specs/federation/spec.md#requirement-dead-letter-visibility-fed-or-002
 	 */
 	public function available(): bool;
 
@@ -41,6 +43,8 @@ interface BroadcastStatusInterface {
 	 * One line per peer from the newest delivery log row, dead letters first.
 	 *
 	 * @return list<array{url: string, status: string, attempts: int, nextRetryAt: ?string, lastError: ?string, statusCode: ?int, at: ?string}>
+	 *
+	 * @spec openspec/changes/opencatalogi-delegate-broadcast-to-or-webhooks/specs/federation/spec.md#requirement-dead-letter-visibility-fed-or-002
 	 */
 	public function status(): array;
 }//end interface
