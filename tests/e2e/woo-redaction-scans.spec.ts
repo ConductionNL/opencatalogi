@@ -34,8 +34,8 @@
  * WHAT IT CREATES AND REMOVES. The batch, its assessments and the two files,
  * removed in afterAll.
  *
- * @e2e openspec/changes/woo-redaction-scans-and-text-layer/specs/woo-transparency/spec.md#scenario-the-officer-sees-the-state-per-document REQ-WRT-003
- * @spec openspec/changes/woo-redaction-scans-and-text-layer/tasks.md#task-3.3
+ * @e2e openspec/changes/archive/2026-11-29-woo-redaction-scans-and-text-layer/specs/woo-transparency/spec.md#scenario-the-officer-sees-the-state-per-document REQ-WRT-003
+ * @spec openspec/changes/archive/2026-11-29-woo-redaction-scans-and-text-layer/tasks.md#task-3.3
  */
 
 import type { APIRequestContext, Page } from '@playwright/test'

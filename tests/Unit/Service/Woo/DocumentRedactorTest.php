@@ -860,7 +860,7 @@ class DocumentRedactorTest extends TestCase {
 	 * REQ-WRT-002: changed bytes are not enough. An answer whose bytes changed
 	 * but whose verdict is unverifiable is not verified, and the publish is blocked.
 	 *
-	 * @spec openspec/changes/woo-redaction-scans-and-text-layer/specs/woo-transparency/spec.md#requirement-the-woo-pipeline-trusts-only-the-engines-verdict-and-its-human-gate-req-wrt-002
+	 * @spec openspec/changes/archive/2026-11-29-woo-redaction-scans-and-text-layer/specs/woo-transparency/spec.md#requirement-the-woo-pipeline-trusts-only-the-engines-verdict-and-its-human-gate-req-wrt-002
 	 *
 	 * @return void
 	 */
@@ -908,7 +908,7 @@ class DocumentRedactorTest extends TestCase {
 	 * REQ-WRT-002: a leaking verdict is stored as failed with the routes and
 	 * counts, never with a value, whatever else the engine's answer carries.
 	 *
-	 * @spec openspec/changes/woo-redaction-scans-and-text-layer/specs/woo-transparency/spec.md#requirement-the-woo-pipeline-trusts-only-the-engines-verdict-and-its-human-gate-req-wrt-002
+	 * @spec openspec/changes/archive/2026-11-29-woo-redaction-scans-and-text-layer/specs/woo-transparency/spec.md#requirement-the-woo-pipeline-trusts-only-the-engines-verdict-and-its-human-gate-req-wrt-002
 	 *
 	 * @return void
 	 */
@@ -947,7 +947,7 @@ class DocumentRedactorTest extends TestCase {
 	 * REQ-WRT-002: a clean verdict without the engine's own release flag, and
 	 * an OpenRegister that reports no verdict at all, are never verified.
 	 *
-	 * @spec openspec/changes/woo-redaction-scans-and-text-layer/specs/woo-transparency/spec.md#requirement-the-woo-pipeline-trusts-only-the-engines-verdict-and-its-human-gate-req-wrt-002
+	 * @spec openspec/changes/archive/2026-11-29-woo-redaction-scans-and-text-layer/specs/woo-transparency/spec.md#requirement-the-woo-pipeline-trusts-only-the-engines-verdict-and-its-human-gate-req-wrt-002
 	 *
 	 * @return void
 	 */
@@ -1005,7 +1005,7 @@ class DocumentRedactorTest extends TestCase {
 	/**
 	 * REQ-WRT-002: a verified redaction keeps the clean verdict on the assessment.
 	 *
-	 * @spec openspec/changes/woo-redaction-scans-and-text-layer/specs/woo-transparency/spec.md#requirement-the-woo-pipeline-trusts-only-the-engines-verdict-and-its-human-gate-req-wrt-002
+	 * @spec openspec/changes/archive/2026-11-29-woo-redaction-scans-and-text-layer/specs/woo-transparency/spec.md#requirement-the-woo-pipeline-trusts-only-the-engines-verdict-and-its-human-gate-req-wrt-002
 	 *
 	 * @return void
 	 */
@@ -1023,7 +1023,7 @@ class DocumentRedactorTest extends TestCase {
 	 * REQ-WRT-002: OpenRegister's review gate refusal is stored as
 	 * awaiting-review with its message; nothing was written and nothing is publishable.
 	 *
-	 * @spec openspec/changes/woo-redaction-scans-and-text-layer/specs/woo-transparency/spec.md#requirement-the-woo-pipeline-trusts-only-the-engines-verdict-and-its-human-gate-req-wrt-002
+	 * @spec openspec/changes/archive/2026-11-29-woo-redaction-scans-and-text-layer/specs/woo-transparency/spec.md#requirement-the-woo-pipeline-trusts-only-the-engines-verdict-and-its-human-gate-req-wrt-002
 	 *
 	 * @return void
 	 */
@@ -1052,7 +1052,7 @@ class DocumentRedactorTest extends TestCase {
 	 * REQ-WRT-002: a person cannot mark a redaction verified whose stored
 	 * verdict is not clean, such as one verified before the verdict was kept.
 	 *
-	 * @spec openspec/changes/woo-redaction-scans-and-text-layer/specs/woo-transparency/spec.md#requirement-the-woo-pipeline-trusts-only-the-engines-verdict-and-its-human-gate-req-wrt-002
+	 * @spec openspec/changes/archive/2026-11-29-woo-redaction-scans-and-text-layer/specs/woo-transparency/spec.md#requirement-the-woo-pipeline-trusts-only-the-engines-verdict-and-its-human-gate-req-wrt-002
 	 *
 	 * @return void
 	 */
