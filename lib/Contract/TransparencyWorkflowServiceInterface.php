@@ -190,7 +190,7 @@ interface TransparencyWorkflowServiceInterface {
 	 * @throws \OCA\OpenCatalogi\Service\Woo\RedactionNotVerifiableException When the redaction is not mechanically verified or its file changed.
 	 * @throws RuntimeException When the batch or assessment is missing or OpenRegister is unavailable.
 	 *
-	 * @spec openspec/changes/woo-document-assessment-screen/specs/woo-transparency/spec.md#requirement-a-person-marks-a-redaction-verified-before-it-can-be-published-req-wda-004
+	 * @spec openspec/changes/archive/2026-11-29-woo-document-assessment-screen/specs/woo-transparency/spec.md#requirement-a-person-marks-a-redaction-verified-before-it-can-be-published-req-wda-004
 	 */
 	public function verifyRedaction(string $batchId, string $assessmentId): array;
 

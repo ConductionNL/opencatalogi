@@ -67,7 +67,7 @@ export const NEEDS_GROUNDS = ['deels_openbaar', 'niet_openbaar']
  * Whether moving a document into this assessment first asks for refusal grounds.
  *
  * @param {string} assessment The target assessment.
- * @spec openspec/changes/woo-document-assessment-screen/specs/woo-transparency/spec.md#requirement-the-batch-page-shows-the-document-queue-and-saves-an-assessment-req-wda-002
+ * @spec openspec/changes/archive/2026-11-29-woo-document-assessment-screen/specs/woo-transparency/spec.md#requirement-the-batch-page-shows-the-document-queue-and-saves-an-assessment-req-wda-002
  * @return {boolean} True for partly public and not public.
  */
 export function needsGrounds(assessment) {
@@ -80,7 +80,7 @@ export function needsGrounds(assessment) {
  * An unknown or missing assessment counts as still to assess.
  *
  * @param {Array<object>} assessments The assessment objects.
- * @spec openspec/changes/woo-document-assessment-screen/specs/woo-transparency/spec.md#requirement-the-batch-page-shows-the-document-queue-and-saves-an-assessment-req-wda-002
+ * @spec openspec/changes/archive/2026-11-29-woo-document-assessment-screen/specs/woo-transparency/spec.md#requirement-the-batch-page-shows-the-document-queue-and-saves-an-assessment-req-wda-002
  * @return {object} One array per assessment key.
  */
 export function groupByAssessment(assessments) {
@@ -99,7 +99,7 @@ export function groupByAssessment(assessments) {
  *
  * @param {Array<object>} assessments The assessments.
  * @param {object} updated The saved assessment.
- * @spec openspec/changes/woo-document-assessment-screen/specs/woo-transparency/spec.md#requirement-the-batch-page-shows-the-document-queue-and-saves-an-assessment-req-wda-002
+ * @spec openspec/changes/archive/2026-11-29-woo-document-assessment-screen/specs/woo-transparency/spec.md#requirement-the-batch-page-shows-the-document-queue-and-saves-an-assessment-req-wda-002
  * @return {Array<object>} The new list.
  */
 export function replaceAssessment(assessments, updated) {
@@ -114,7 +114,7 @@ export function replaceAssessment(assessments, updated) {
  * findings first), `unchecked`, `checked` or `pending`. Null for any other card.
  *
  * @param {object} item The assessment.
- * @spec openspec/changes/woo-document-assessment-screen/specs/woo-transparency/spec.md#requirement-a-person-marks-a-redaction-verified-before-it-can-be-published-req-wda-004
+ * @spec openspec/changes/archive/2026-11-29-woo-document-assessment-screen/specs/woo-transparency/spec.md#requirement-a-person-marks-a-redaction-verified-before-it-can-be-published-req-wda-004
  * @spec openspec/changes/woo-redaction-scans-and-text-layer/specs/woo-transparency/spec.md#requirement-the-woo-pipeline-trusts-only-the-engines-verdict-and-its-human-gate-req-wrt-002
  * @return {string|null} The state key.
  */
@@ -211,7 +211,7 @@ function verdictOf(item) {
  * Format a byte count for a card's meta line.
  *
  * @param {number|string|null|undefined} bytes The size in bytes.
- * @spec openspec/changes/woo-document-assessment-screen/specs/woo-transparency/spec.md#requirement-the-batch-page-shows-the-document-queue-and-saves-an-assessment-req-wda-002
+ * @spec openspec/changes/archive/2026-11-29-woo-document-assessment-screen/specs/woo-transparency/spec.md#requirement-the-batch-page-shows-the-document-queue-and-saves-an-assessment-req-wda-002
  * @return {string} The size, or an empty string when unknown.
  */
 export function formatSize(bytes) {
@@ -238,7 +238,7 @@ export function formatSize(bytes) {
  * `null`) is listed but counted as neither.
  *
  * @param {Array<object>} relations The entity relations OpenRegister answers for the file.
- * @spec openspec/changes/woo-document-assessment-screen/specs/woo-transparency/spec.md#requirement-a-partly-public-document-has-a-redaction-page-req-wda-003
+ * @spec openspec/changes/archive/2026-11-29-woo-document-assessment-screen/specs/woo-transparency/spec.md#requirement-a-partly-public-document-has-a-redaction-page-req-wda-003
  * @return {{rows: Array<object>, kept: number, rejected: number}} The rows and counts.
  */
 export function redactionRows(relations) {
@@ -273,7 +273,7 @@ export function redactionRows(relations) {
  * the original kept, the redacted version generated, and verified by a person.
  *
  * @param {object} item The assessment.
- * @spec openspec/changes/woo-document-assessment-screen/specs/woo-transparency/spec.md#requirement-a-partly-public-document-has-a-redaction-page-req-wda-003
+ * @spec openspec/changes/archive/2026-11-29-woo-document-assessment-screen/specs/woo-transparency/spec.md#requirement-a-partly-public-document-has-a-redaction-page-req-wda-003
  * @return {Array<{key: string, done: boolean, by: string, at: string}>} The steps, in order.
  */
 export function redactionSteps(item) {

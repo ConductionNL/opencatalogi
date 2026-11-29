@@ -650,7 +650,7 @@ class DocumentRedactorTest extends TestCase {
 	 * REQ-WDA-004: a mechanically verified redaction nobody checked blocks the
 	 * publish and names the document; once a person checked it, it passes.
 	 *
-	 * @spec openspec/changes/woo-document-assessment-screen/specs/woo-transparency/spec.md#requirement-a-person-marks-a-redaction-verified-before-it-can-be-published-req-wda-004
+	 * @spec openspec/changes/archive/2026-11-29-woo-document-assessment-screen/specs/woo-transparency/spec.md#requirement-a-person-marks-a-redaction-verified-before-it-can-be-published-req-wda-004
 	 */
 	/**
 	 * A checked, verified listing of a redacted scan, as the publish reads it.
@@ -806,7 +806,7 @@ class DocumentRedactorTest extends TestCase {
 	 * REQ-WDA-004: the batch lists an unchecked redaction with its reason, and
 	 * drops it once a person checked it.
 	 *
-	 * @spec openspec/changes/woo-document-assessment-screen/specs/woo-transparency/spec.md#requirement-a-person-marks-a-redaction-verified-before-it-can-be-published-req-wda-004
+	 * @spec openspec/changes/archive/2026-11-29-woo-document-assessment-screen/specs/woo-transparency/spec.md#requirement-a-person-marks-a-redaction-verified-before-it-can-be-published-req-wda-004
 	 */
 	public function testAnUncheckedRedactionIsListedAsUnpublishable(): void {
 		$assessment = ['assessment' => 'deels_openbaar', 'fileName' => 'c.pdf', 'redactionStatus' => DocumentRedactor::VERIFIED];
@@ -824,7 +824,7 @@ class DocumentRedactorTest extends TestCase {
 	 * REQ-WDA-004: only a mechanically verified redaction whose file still
 	 * carries its hash can be marked verified by a person.
 	 *
-	 * @spec openspec/changes/woo-document-assessment-screen/specs/woo-transparency/spec.md#requirement-a-person-marks-a-redaction-verified-before-it-can-be-published-req-wda-004
+	 * @spec openspec/changes/archive/2026-11-29-woo-document-assessment-screen/specs/woo-transparency/spec.md#requirement-a-person-marks-a-redaction-verified-before-it-can-be-published-req-wda-004
 	 */
 	public function testOnlyAnIntactVerifiedRedactionCanBeMarkedVerified(): void {
 		$this->withRedactedFile(redactedContent: 'gelakt');
