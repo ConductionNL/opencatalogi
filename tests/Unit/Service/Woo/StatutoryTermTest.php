@@ -714,10 +714,10 @@ class StatutoryTermTest extends TestCase {
 
 		$rows = $this->terms->forRequest(requestUuid: 'req-1');
 
-		$this->assertSame('timer-9', $rows[0]['timer'], 'The uuid is read through the magic getter.');
-		$this->assertSame(1, $rows[0]['extensionCount']);
-		$this->assertSame(1, $rows[0]['extensionMax']);
-		$this->assertFalse($rows[0]['extendable'], 'A term extended once may not be extended again.');
+		$this->assertSame(expected: 'timer-9', actual: $rows[0]['timer'], message: 'The uuid is read through the magic getter.');
+		$this->assertSame(expected: 1, actual: $rows[0]['extensionCount']);
+		$this->assertSame(expected: 1, actual: $rows[0]['extensionMax']);
+		$this->assertFalse(condition: $rows[0]['extendable'], message: 'A term extended once may not be extended again.');
 
 	}//end testATermWithOnlyMagicGettersReportsItsUuidAndExtensions()
 
