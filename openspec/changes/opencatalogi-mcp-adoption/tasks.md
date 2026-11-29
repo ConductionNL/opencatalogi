@@ -55,7 +55,8 @@
 - [ ] All tasks checked off
 - [ ] `openspec validate opencatalogi-mcp-adoption --type change --strict` passes
   - Not run: no openspec CLI in the build session.
-- [ ] Manual testing against acceptance criteria (catalog-scoped search returns rows; no write tool exists)
+- [x] Manual testing against acceptance criteria (catalog-scoped search returns rows; no write tool exists)
+  - 29 Nov 2026 (b-opencatalogi, live: Nextcloud 34.0.6 + PostgreSQL 16 with APCu as the distributed cache (the MCP session lives there), OpenRegister main, opencatalogi development 130f2157, Zuiddrecht example set), over OpenRegister's `POST /apps/openregister/api/mcp` (initialize, then `tools/list` and `tools/call` with the `Mcp-Session-Id`): the catalogue lists 12 `opencatalogi.*` tools. The 8 read tools carry `readOnlyHint: true` and `scope: read`: `theme.search`, `theme.get`, `catalog.search`, `catalog.get`, `publication.search`, `publication.get`, `searchCatalogPublications`, `listPublicationFiles`; `opencatalogi.searchCatalog` and `opencatalogi.getPublication` are absent. `searchCatalogPublications` with `{catalog: "publications", query: "verlichting", limit: 3}` answers `success: true` with the publication "Inspectierapport openbare verlichting wijk Lindelaan 2026"; `publication.search` with `pageSize: 2` answers rows. No read tool takes `publicationDate` or `published`. The other 4 tools are the governed writes of `hermiq-ai-tooling` (`createDraftPublication`, `publishPublication`, `depublishPublication`, `archivePublication`, `readOnlyHint: false`), which that change adds behind its approval flow; "no write tool exists" holds for the surface this change declares, as `DerivedToolSurfaceTest` asserts.
 - [ ] Code review against spec requirements
 
 ## Tests (company-wide ADR-009)
