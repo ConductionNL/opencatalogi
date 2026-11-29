@@ -25,9 +25,10 @@ Start after `open-data-table-query-and-dictionary` is merged: every task here re
 - [x] 4.1 Read `views` in `src/site/components/PublicationDetailBlock.vue` and render a paged table per `table` view (REQ-DSV-003).
 - [x] 4.2 Render `bar` and `line` as SVG with NL Design System tokens and a "Show as table" toggle; render `map` with the portal's map component when present, else the table of points (REQ-DSV-003).
   - Built in ConductionNL/portaliq#2560 (branch `quality/build-dataset-views-on-the-public-page`): `PublicationDetailBlock.vue` loads `PublicationDatasetViews.vue` on demand when a table carries views; `PublicationDatasetView.vue` draws the paged table (later pages through the table's `rowsUrl`), the SVG bar and line charts and the map on the portal's `NlLocationMap`, each chart and map with "Show as table". Logic in `src/site/lib/datasetViews.js`, covered by `tests/dataset-views.spec.mjs`.
-- [ ] 4.3 Add `tests/e2e/publication-dataset-views.spec.ts` "a reader switches a chart to a table" (REQ-DSV-003).
+- [x] 4.3 Add `tests/e2e/publication-dataset-views.spec.ts` "a reader switches a chart to a table" (REQ-DSV-003).
   - Lives in ConductionNL/portaliq, not here: the spec's scenario names portaliq's `tests/e2e/publication-dataset-views.spec.ts` (cross-repo).
   - 28 Nov: written in ConductionNL/portaliq#2927 (merged): opens `/publicatie/<id>` with opencatalogi's public reads stubbed, switches the bar view to a table (one row per group with its value) and back, and checks the table view has no toggle. Listed by Playwright, not run here; left unticked until a live run passes.
+  - 29 Nov: LIVE, 5 of 5 passed (`--repeat-each 5 --retries 0`) against a served portal: own sandbox NC 34.0.6 + PostgreSQL 16 (php -S), OpenRegister main, portaliq development 270b2a2 seeded with `tests/e2e/fixtures/seed-cms.sh`, portal `open-tilburg`. The bar view switches to a table of three rows (Noord 4 .. Oost 7) and back; the table view has no toggle; the chart read its view's data address.
 
 ## 5. Docs and strings
 

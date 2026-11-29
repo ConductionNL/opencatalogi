@@ -239,6 +239,7 @@ import {
 	lifecycleKeyOf,
 	listActions,
 	mayLiftEmbargo,
+	outsideMoveOutcome,
 	publishRefusalMessage,
 	visibilityActions,
 	withdrawnDocuments,
@@ -608,14 +609,20 @@ export default {
 		 * Read the state again when the record's lifecycle state or dates
 		 * change under the card, as a move from the page's Actions menu does;
 		 * otherwise the card keeps offering the moves of the state before.
+		 * When that move made the publication public or scheduled, the card
+		 * announces it in its live region (REQ-OFA-003).
 		 *
 		 * @param {string|null} key The new lifecycle key.
 		 * @param {string|null} previous The key before.
+		 * @return {Promise<void>}
 		 * @spec openspec/changes/officer-flow-accessibility/specs/officer-accessibility/spec.md#requirement-the-officer-flow-works-from-the-keyboard-alone-req-ofa-002
+		 * @spec openspec/changes/officer-flow-accessibility/tasks.md#task-3.2
 		 */
-		lifecycleKey(key, previous) {
+		async lifecycleKey(key, previous) {
 			if (key && previous && key !== previous && this.resolvedObjectId) {
-				this.load()
+				const before = this.state
+				await this.load()
+				this.announceOutsideMove(before)
 			}
 		},
 
@@ -636,6 +643,24 @@ export default {
 	},
 
 	methods: {
+		/**
+		 * Say in the live region what a move made outside the card did, when
+		 * it made the publication public or scheduled (REQ-OFA-003).
+		 *
+		 * @param {string} before The state the card held before it read again.
+		 * @spec openspec/changes/officer-flow-accessibility/tasks.md#task-3.2
+		 */
+		announceOutsideMove(before) {
+			const outcome = outsideMoveOutcome(before, this.state)
+			if (outcome === '') {
+				return
+			}
+			this.messageType = 'success'
+			this.message = outcome === 'public'
+				? this.t('opencatalogi', 'The publication is public.')
+				: this.t('opencatalogi', 'Scheduled: it becomes public on its publication date.')
+		},
+
 		/**
 		 * The endpoint for one move on this publication.
 		 *
