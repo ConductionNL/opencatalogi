@@ -918,7 +918,13 @@ OC.L10N.register(
         "Dead letter: gave up on {moment}": "Doseachadta: éiríodh as ar {moment}",
         "Retrying, next attempt on {moment}": "Ag athiarraidh, an chéad iarracht eile ar {moment}",
         "Delivered on {moment}": "Seachadta ar {moment}",
-        "The broadcast status could not be loaded.": "Níorbh fhéidir stádas na gcraoltaí a lódáil."
+        "The broadcast status could not be loaded.": "Níorbh fhéidir stádas na gcraoltaí a lódáil.",
+        "Value lists": "Liostaí luachanna",
+        "All lists": "Gach liosta",
+        "Show": "Taispeáin",
+        "Deprecated": "Imithe i léig",
+        "Last refreshed {moment}": "Athnuachan is déanaí {moment}",
+        "This list cannot be read right now.": "Ní féidir an liosta seo a léamh faoi láthair."
     },
     "nplurals=2; plural=(n != 1);"
 )

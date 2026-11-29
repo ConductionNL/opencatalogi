@@ -918,7 +918,13 @@ OC.L10N.register(
         "Dead letter: gave up on {moment}": "No lliurable: abandonat el {moment}",
         "Retrying, next attempt on {moment}": "Reintentant, proper intent el {moment}",
         "Delivered on {moment}": "Lliurat el {moment}",
-        "The broadcast status could not be loaded.": "No s’ha pogut carregar l’estat de les difusions."
+        "The broadcast status could not be loaded.": "No s’ha pogut carregar l’estat de les difusions.",
+        "Value lists": "Llistes de valors",
+        "All lists": "Totes les llistes",
+        "Show": "Mostra",
+        "Deprecated": "Obsolet",
+        "Last refreshed {moment}": "Darrera actualització {moment}",
+        "This list cannot be read right now.": "Ara mateix no es pot llegir aquesta llista."
     },
     "nplurals=2; plural=(n != 1);"
 )

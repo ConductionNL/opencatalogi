@@ -918,7 +918,13 @@ OC.L10N.register(
         "Dead letter: gave up on {moment}": "Nedoručiteľné: vzdané {moment}",
         "Retrying, next attempt on {moment}": "Opakuje sa, ďalší pokus {moment}",
         "Delivered on {moment}": "Doručené {moment}",
-        "The broadcast status could not be loaded.": "Stav vysielaní sa nepodarilo načítať."
+        "The broadcast status could not be loaded.": "Stav vysielaní sa nepodarilo načítať.",
+        "Value lists": "Číselníky",
+        "All lists": "Všetky zoznamy",
+        "Show": "Zobraziť",
+        "Deprecated": "Zastarané",
+        "Last refreshed {moment}": "Naposledy obnovené {moment}",
+        "This list cannot be read right now.": "Tento zoznam teraz nemožno načítať."
     },
     "nplurals=2; plural=(n != 1);"
 )

@@ -17,7 +17,7 @@
  *
  * @link https://www.OpenCatalogi.nl
  *
- * @spec openspec/changes/woo-value-lists-on-the-concept-register/specs/woo-compliance/spec.md#requirement-each-scheme-is-refreshed-from-its-national-source-daily-req-wvc-002
+ * @spec openspec/changes/archive/2026-11-29-woo-value-lists-on-the-concept-register/specs/woo-compliance/spec.md#requirement-each-scheme-is-refreshed-from-its-national-source-daily-req-wvc-002
  */
 
 declare(strict_types=1);
@@ -39,7 +39,7 @@ use Throwable;
  * must not empty a list that publications point at. Both keep the scheme as it is,
  * store the reason and raise a pipeline incident.
  *
- * @spec openspec/changes/woo-value-lists-on-the-concept-register/specs/woo-compliance/spec.md#requirement-each-scheme-is-refreshed-from-its-national-source-daily-req-wvc-002
+ * @spec openspec/changes/archive/2026-11-29-woo-value-lists-on-the-concept-register/specs/woo-compliance/spec.md#requirement-each-scheme-is-refreshed-from-its-national-source-daily-req-wvc-002
  */
 class ValueListRefresh implements ValueListRefreshInterface {
 
@@ -160,7 +160,7 @@ class ValueListRefresh implements ValueListRefreshInterface {
 	 *
 	 * @return array<string, array{lastRefreshAt: string, created: int, updated: int, deprecated: int, error: string|null}> The results.
 	 *
-	 * @spec openspec/changes/woo-value-lists-on-the-concept-register/specs/woo-compliance/spec.md#requirement-each-scheme-is-refreshed-from-its-national-source-daily-req-wvc-002
+	 * @spec openspec/changes/archive/2026-11-29-woo-value-lists-on-the-concept-register/specs/woo-compliance/spec.md#requirement-each-scheme-is-refreshed-from-its-national-source-daily-req-wvc-002
 	 */
 	public function refreshAll(): array {
 		$results = $this->state->results();
@@ -178,7 +178,7 @@ class ValueListRefresh implements ValueListRefreshInterface {
 	 *
 	 * @return array<int, array{key: string, scheme: string, url: string}> The sources.
 	 *
-	 * @spec openspec/changes/woo-value-lists-on-the-concept-register/specs/woo-compliance/spec.md#requirement-each-scheme-is-refreshed-from-its-national-source-daily-req-wvc-002
+	 * @spec openspec/changes/archive/2026-11-29-woo-value-lists-on-the-concept-register/specs/woo-compliance/spec.md#requirement-each-scheme-is-refreshed-from-its-national-source-daily-req-wvc-002
 	 */
 	public function sources(): array {
 		$configured = $this->state->configuredSources();
@@ -229,7 +229,7 @@ class ValueListRefresh implements ValueListRefreshInterface {
 	 *
 	 * @return array{lastRefreshAt: string, created: int, updated: int, deprecated: int, error: string|null} The result.
 	 *
-	 * @spec openspec/changes/woo-value-lists-on-the-concept-register/specs/woo-compliance/spec.md#requirement-the-woo-information-categories-are-audited-data-not-a-constant-req-wvc-005
+	 * @spec openspec/changes/archive/2026-11-29-woo-value-lists-on-the-concept-register/specs/woo-compliance/spec.md#requirement-the-woo-information-categories-are-audited-data-not-a-constant-req-wvc-005
 	 */
 	private function refresh(array $source): array {
 		$result = ['lastRefreshAt' => $this->state->now(), 'created' => 0, 'updated' => 0, 'deprecated' => 0, 'error' => null];
@@ -269,7 +269,7 @@ class ValueListRefresh implements ValueListRefreshInterface {
 	 *
 	 * @throws RuntimeException When it is the categories scheme and audit trails are off.
 	 *
-	 * @spec openspec/changes/woo-value-lists-on-the-concept-register/specs/woo-compliance/spec.md#requirement-the-woo-information-categories-are-audited-data-not-a-constant-req-wvc-005
+	 * @spec openspec/changes/archive/2026-11-29-woo-value-lists-on-the-concept-register/specs/woo-compliance/spec.md#requirement-the-woo-information-categories-are-audited-data-not-a-constant-req-wvc-005
 	 */
 	private function guardAuditTrails(string $schemeUri): void {
 		if ($schemeUri === self::CATEGORIES_SCHEME && $this->state->auditTrailsOn() === false) {

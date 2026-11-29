@@ -917,7 +917,13 @@
         "Dead letter: gave up on {moment}": "Не доставлено: припинено {moment}",
         "Retrying, next attempt on {moment}": "Повтор, наступна спроба {moment}",
         "Delivered on {moment}": "Доставлено {moment}",
-        "The broadcast status could not be loaded.": "Не вдалося завантажити стан розсилок."
+        "The broadcast status could not be loaded.": "Не вдалося завантажити стан розсилок.",
+        "Value lists": "Списки значень",
+        "All lists": "Усі списки",
+        "Show": "Показати",
+        "Deprecated": "Застарілий",
+        "Last refreshed {moment}": "Останнє оновлення {moment}",
+        "This list cannot be read right now.": "Цей список зараз неможливо прочитати."
     },
     "plurals": {}
 }

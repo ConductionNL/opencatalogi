@@ -918,7 +918,13 @@ OC.L10N.register(
         "Dead letter: gave up on {moment}": "Betg furnibel: renunzià ils {moment}",
         "Retrying, next attempt on {moment}": "Emprova danovamain, proxima emprova ils {moment}",
         "Delivered on {moment}": "Furnì ils {moment}",
-        "The broadcast status could not be loaded.": "Il status da las emissiuns n’ha betg pudì vegnir chargià."
+        "The broadcast status could not be loaded.": "Il status da las emissiuns n’ha betg pudì vegnir chargià.",
+        "Value lists": "Glistas da valurs",
+        "All lists": "Tut las glistas",
+        "Show": "Mussar",
+        "Deprecated": "Antiquà",
+        "Last refreshed {moment}": "Actualisà la davosa giada {moment}",
+        "This list cannot be read right now.": "Questa glista na po betg vegnir legida ussa."
     },
     "nplurals=2; plural=(n != 1);"
 )

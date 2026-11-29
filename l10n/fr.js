@@ -918,7 +918,13 @@ OC.L10N.register(
         "Dead letter: gave up on {moment}": "Non distribuable : abandon le {moment}",
         "Retrying, next attempt on {moment}": "Nouvelle tentative le {moment}",
         "Delivered on {moment}": "Livré le {moment}",
-        "The broadcast status could not be loaded.": "Le statut des diffusions n’a pas pu être chargé."
+        "The broadcast status could not be loaded.": "Le statut des diffusions n’a pas pu être chargé.",
+        "Value lists": "Listes de valeurs",
+        "All lists": "Toutes les listes",
+        "Show": "Afficher",
+        "Deprecated": "Obsolète",
+        "Last refreshed {moment}": "Dernière mise à jour {moment}",
+        "This list cannot be read right now.": "Cette liste ne peut pas être lue pour le moment."
     },
     "nplurals=2; plural=(n != 1);"
 )

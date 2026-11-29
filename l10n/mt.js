@@ -918,7 +918,13 @@ OC.L10N.register(
         "Dead letter: gave up on {moment}": "Ma setax jitwassal: ċeda fi {moment}",
         "Retrying, next attempt on {moment}": "Qed jerġa’ jipprova, it-tentattiv li jmiss fi {moment}",
         "Delivered on {moment}": "Imwassal fi {moment}",
-        "The broadcast status could not be loaded.": "L-istatus tax-xandiriet ma setax jitgħabba."
+        "The broadcast status could not be loaded.": "L-istatus tax-xandiriet ma setax jitgħabba.",
+        "Value lists": "Listi ta' valuri",
+        "All lists": "Il-listi kollha",
+        "Show": "Uri",
+        "Deprecated": "Skadut",
+        "Last refreshed {moment}": "L-aħħar aġġornament {moment}",
+        "This list cannot be read right now.": "Din il-lista ma tistax tinqara bħalissa."
     },
     "nplurals=2; plural=(n != 1);"
 )

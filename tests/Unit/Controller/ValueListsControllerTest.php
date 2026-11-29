@@ -25,6 +25,7 @@ use OCA\OpenCatalogi\Service\ValueListsService;
 use OCA\OpenCatalogi\Service\Woo\RefusalGrounds;
 use OCP\AppFramework\Http\Attribute\CORS;
 use OCP\AppFramework\Http\Attribute\PublicPage;
+use OCP\AppFramework\Http\Template\PublicTemplateResponse;
 use OCP\IAppConfig;
 use OCP\IRequest;
 use PHPUnit\Framework\TestCase;
@@ -76,8 +77,40 @@ class ValueListsControllerTest extends TestCase {
 			appConfig: $config
 		);
 
-		return new ValueListsController('opencatalogi', $request, $service, $this->createMock(LoggerInterface::class));
+		return new ValueListsController(
+			appName: 'opencatalogi',
+			request: $request,
+			valueLists: $service,
+			logger: $this->createMock(originalClassName: LoggerInterface::class)
+		);
 	}//end controller()
+
+	/**
+	 * PublicTemplateResponse reads the initial state service from the server container.
+	 *
+	 * @return void
+	 */
+	protected function setUp(): void {
+		parent::setUp();
+		if (method_exists(object_or_class: \OC::$server, method: 'registerService') === true) {
+			\OC::$server->registerService(
+				'OCP\\IInitialStateService',
+				static fn () => new class {
+					/**
+					 * Every call answers nothing: the page provides no initial state.
+					 *
+					 * @param string            $name      The method.
+					 * @param array<int, mixed> $arguments Its arguments.
+					 *
+					 * @return null
+					 */
+					public function __call(string $name, array $arguments) {
+						return null;
+					}
+				}
+			);
+		}
+	}//end setUp()
 
 	/**
 	 * Every scheme OpenCatalogi uses is answered, each entry with a code, label and URI.
@@ -122,7 +155,7 @@ class ValueListsControllerTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/woo-value-lists-on-the-concept-register/specs/woo-compliance/spec.md#requirement-the-tooi-lists-are-read-from-openregisters-vocabulary-register-req-wvc-001
+	 * @spec openspec/changes/archive/2026-11-29-woo-value-lists-on-the-concept-register/specs/woo-compliance/spec.md#requirement-the-tooi-lists-are-read-from-openregisters-vocabulary-register-req-wvc-001
 	 */
 	public function testListsTheRegisterCannotAnswerAreUnavailable(): void {
 		$data = $this->controller(tooi: \Unit\Support\RecordedTooiRegister::unreadableService())->index()->getData();
@@ -190,4 +223,114 @@ class ValueListsControllerTest extends TestCase {
 		$this->assertCount(1, $method->getAttributes(PublicPage::class));
 		$this->assertCount(1, $method->getAttributes(CORS::class));
 	}//end testTheRouteIsPublicAndCrossOrigin()
+	/**
+	 * The page lists each scheme in its own section, every entry with a URI to copy.
+	 *
+	 * @return void
+	 */
+	public function testThePageGroupsEveryEntryPerScheme(): void {
+		$response = $this->controller()->page();
+
+		$this->assertInstanceOf(expected: PublicTemplateResponse::class, actual: $response);
+		$this->assertSame(expected: 'value-lists', actual: $response->getTemplateName());
+
+		$params = $response->getParams();
+		$this->assertSame(expected: ValueListsService::SCHEMES, actual: array_column(array: $params['groups'], column_key: 'scheme'));
+		$this->assertSame(expected: '', actual: $params['selected']);
+		foreach ($params['groups'] as $group) {
+			if ($group['unavailable'] === true) {
+				continue;
+			}
+
+			$this->assertNotEmpty(actual: $group['entries'], message: $group['scheme'] . ' has no entries');
+			foreach ($group['entries'] as $entry) {
+				$this->assertSame(expected: $group['scheme'], actual: $entry['scheme']);
+				$this->assertMatchesRegularExpression(pattern: '#^https?://#', string: $entry['uri']);
+			}
+		}
+	}//end testThePageGroupsEveryEntryPerScheme()
+
+	/**
+	 * Filtering on documentsoorten shows that list only; an unknown scheme shows every list.
+	 *
+	 * @return void
+	 */
+	public function testThePageFiltersOnAKnownSchemeAndIgnoresAnUnknownOne(): void {
+		$groups = $this->controller(params: ['scheme' => 'documentsoorten'])->page()->getParams()['groups'];
+		$this->assertSame(expected: ['documentsoorten'], actual: array_column(array: $groups, column_key: 'scheme'));
+		$this->assertNotEmpty(actual: $groups[0]['entries']);
+		$this->assertNotSame(expected: '', actual: $groups[0]['schemeUri']);
+
+		$params = $this->controller(params: ['scheme' => 'nope'])->page()->getParams();
+		$this->assertSame(expected: '', actual: $params['selected']);
+		$this->assertSame(expected: ValueListsService::SCHEMES, actual: array_column(array: $params['groups'], column_key: 'scheme'));
+	}//end testThePageFiltersOnAKnownSchemeAndIgnoresAnUnknownOne()
+
+	/**
+	 * A list the register cannot answer keeps its section and says it is unavailable.
+	 *
+	 * @return void
+	 */
+	public function testThePageSaysWhichListCannotBeRead(): void {
+		$groups = $this->controller(snapshotPath: '/nonexistent/snapshot.json')->page()->getParams()['groups'];
+		$byScheme = array_column(array: $groups, column_key: null, index_key: 'scheme');
+
+		$this->assertTrue(condition: $byScheme['weigeringsgronden']['unavailable']);
+		$this->assertSame(expected: [], actual: $byScheme['weigeringsgronden']['entries']);
+		$this->assertFalse(condition: $byScheme['documentsoorten']['unavailable']);
+	}//end testThePageSaysWhichListCannotBeRead()
+
+	/**
+	 * When nothing can be read, every asked list is shown as unavailable rather than the page failing.
+	 *
+	 * @return void
+	 */
+	public function testThePageShowsEveryListUnavailableWhenTheServiceFails(): void {
+		$service = $this->createMock(originalClassName: ValueListsService::class);
+		$service->method('grouped')->willThrowException(new \RuntimeException('register down'));
+		$service->method('unavailableGroups')->willReturnCallback(
+			static fn (?string $scheme = null) => (new \ReflectionClass(objectOrClass: ValueListsService::class))
+				->newInstanceWithoutConstructor()
+				->unavailableGroups(scheme: $scheme)
+		);
+		$request = $this->createMock(originalClassName: IRequest::class);
+		$request->method('getParam')->willReturn('talen');
+
+		$controller = new ValueListsController(
+			appName: 'opencatalogi',
+			request: $request,
+			valueLists: $service,
+			logger: $this->createMock(originalClassName: LoggerInterface::class)
+		);
+		$groups = $controller->page()->getParams()['groups'];
+
+		$this->assertSame(expected: ['talen'], actual: array_column(array: $groups, column_key: 'scheme'));
+		$this->assertTrue(condition: $groups[0]['unavailable']);
+		$this->assertSame(expected: [], actual: $groups[0]['entries']);
+	}//end testThePageShowsEveryListUnavailableWhenTheServiceFails()
+
+	/**
+	 * The page carries the refresh moment of its scheme.
+	 *
+	 * @return void
+	 */
+	public function testThePageShowsTheRefreshMoment(): void {
+		$groups = $this->controller(
+			params: ['scheme' => 'documentsoorten'],
+			refreshState: '{"documentsoorten":{"lastRefreshAt":"2026-11-29T03:00:00+00:00"}}'
+		)->page()->getParams()['groups'];
+
+		$this->assertSame(expected: '2026-11-29T03:00:00+00:00', actual: $groups[0]['lastRefreshAt']);
+	}//end testThePageShowsTheRefreshMoment()
+
+	/**
+	 * The page is public, like its JSON twin.
+	 *
+	 * @return void
+	 */
+	public function testThePageIsPublic(): void {
+		$method = new ReflectionMethod(objectOrMethod: ValueListsController::class, method: 'page');
+
+		$this->assertCount(expectedCount: 1, haystack: $method->getAttributes(name: PublicPage::class));
+	}//end testThePageIsPublic()
 }//end class

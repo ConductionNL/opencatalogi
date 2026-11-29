@@ -918,7 +918,13 @@ OC.L10N.register(
         "Dead letter: gave up on {moment}": "Kézbesíthetetlen: feladva ekkor: {moment}",
         "Retrying, next attempt on {moment}": "Újrapróbálás, következő kísérlet: {moment}",
         "Delivered on {moment}": "Kézbesítve: {moment}",
-        "The broadcast status could not be loaded.": "A szórások állapota nem tölthető be."
+        "The broadcast status could not be loaded.": "A szórások állapota nem tölthető be.",
+        "Value lists": "Értéklisták",
+        "All lists": "Minden lista",
+        "Show": "Megjelenítés",
+        "Deprecated": "Elavult",
+        "Last refreshed {moment}": "Utoljára frissítve: {moment}",
+        "This list cannot be read right now.": "Ez a lista most nem olvasható."
     },
     "nplurals=2; plural=(n != 1);"
 )

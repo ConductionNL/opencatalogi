@@ -917,7 +917,13 @@
         "Dead letter: gave up on {moment}": "Недоставимо: отказано на {moment}",
         "Retrying, next attempt on {moment}": "Повторен опит, следващ на {moment}",
         "Delivered on {moment}": "Доставено на {moment}",
-        "The broadcast status could not be loaded.": "Състоянието на излъчванията не можа да се зареди."
+        "The broadcast status could not be loaded.": "Състоянието на излъчванията не можа да се зареди.",
+        "Value lists": "Списъци със стойности",
+        "All lists": "Всички списъци",
+        "Show": "Покажи",
+        "Deprecated": "Остарял",
+        "Last refreshed {moment}": "Последно обновяване {moment}",
+        "This list cannot be read right now.": "Този списък не може да бъде прочетен в момента."
     },
     "plurals": {}
 }

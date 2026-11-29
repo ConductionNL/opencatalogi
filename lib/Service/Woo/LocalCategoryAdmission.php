@@ -70,7 +70,7 @@ class LocalCategoryAdmission {
 	 * Returns: The code, the record when admitted, and the reason when refused.
 	 *
 	 * @spec openspec/specs/woo-compliance/spec.md#requirement-a-locally-added-category-publishes-under-a-waardelijst-member-req-wic-002
-	 * @spec openspec/changes/woo-value-lists-on-the-concept-register/specs/woo-compliance/spec.md#requirement-the-tooi-lists-are-read-from-openregisters-vocabulary-register-req-wvc-001
+	 * @spec openspec/changes/archive/2026-11-29-woo-value-lists-on-the-concept-register/specs/woo-compliance/spec.md#requirement-the-tooi-lists-are-read-from-openregisters-vocabulary-register-req-wvc-001
 	 */
 	public function admit(array $stored, array $bundled): array {
 		$code = strtolower(trim((string)($stored['code'] ?? '')));
@@ -106,7 +106,7 @@ class LocalCategoryAdmission {
 	 *
 	 * @return array<string, mixed> The member (`uri`, `label`), or a refusal (`code`, `reason`, `record`).
 	 *
-	 * @spec openspec/changes/woo-value-lists-on-the-concept-register/specs/woo-compliance/spec.md#requirement-the-tooi-lists-are-read-from-openregisters-vocabulary-register-req-wvc-001
+	 * @spec openspec/changes/archive/2026-11-29-woo-value-lists-on-the-concept-register/specs/woo-compliance/spec.md#requirement-the-tooi-lists-are-read-from-openregisters-vocabulary-register-req-wvc-001
 	 */
 	private function mapsToMember(string $code, array $stored): array {
 		try {

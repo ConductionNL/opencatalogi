@@ -2650,7 +2650,13 @@
         "The decision could not be saved": "The decision could not be saved",
         "The harvested version could not be mapped: {error}": "The harvested version could not be mapped: {error}",
         "This conflict was already decided": "This conflict was already decided",
-        "You may not change this publication": "You may not change this publication"
+        "You may not change this publication": "You may not change this publication",
+        "Value lists": "Value lists",
+        "All lists": "All lists",
+        "Show": "Show",
+        "Deprecated": "Deprecated",
+        "Last refreshed {moment}": "Last refreshed {moment}",
+        "This list cannot be read right now.": "This list cannot be read right now."
     },
     "plurals": {}
 }

@@ -917,7 +917,13 @@
         "Dead letter: gave up on {moment}": "Óafhendanlegt: gefist upp {moment}",
         "Retrying, next attempt on {moment}": "Reynt aftur, næsta tilraun {moment}",
         "Delivered on {moment}": "Afhent {moment}",
-        "The broadcast status could not be loaded.": "Ekki tókst að hlaða stöðu útsendinga."
+        "The broadcast status could not be loaded.": "Ekki tókst að hlaða stöðu útsendinga.",
+        "Value lists": "Gildalistar",
+        "All lists": "Allir listar",
+        "Show": "Sýna",
+        "Deprecated": "Úrelt",
+        "Last refreshed {moment}": "Síðast uppfært {moment}",
+        "This list cannot be read right now.": "Ekki er hægt að lesa þennan lista núna."
     },
     "plurals": {}
 }

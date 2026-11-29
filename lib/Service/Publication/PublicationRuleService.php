@@ -113,7 +113,7 @@ class PublicationRuleService implements PublicationRuleServiceInterface {
 	 * @return string|null The category code, such as `infocat004`.
 	 *
 	 * @spec openspec/changes/archive/2026-11-24-capability-rows-verify-scenarios/specs/woo-compliance/spec.md#requirement-a-publication-rule-names-the-information-category-its-records-are-filed-under-req-cvs-003
-	 * @spec openspec/changes/woo-value-lists-on-the-concept-register/tasks.md#task-2.3
+	 * @spec openspec/changes/archive/2026-11-29-woo-value-lists-on-the-concept-register/tasks.md#task-2.3
 	 */
 	public static function categoryOf(array $rule): ?string {
 		$code = ($rule['wooCategory'] ?? null);
@@ -132,7 +132,7 @@ class PublicationRuleService implements PublicationRuleServiceInterface {
 	 * @return string The label.
 	 *
 	 * @spec openspec/changes/archive/2026-11-24-capability-rows-verify-scenarios/specs/woo-compliance/spec.md#requirement-a-publication-rule-names-the-information-category-its-records-are-filed-under-req-cvs-003
-	 * @spec openspec/changes/woo-value-lists-on-the-concept-register/tasks.md#task-2.3
+	 * @spec openspec/changes/archive/2026-11-29-woo-value-lists-on-the-concept-register/tasks.md#task-2.3
 	 */
 	public static function categoryLabel(string $code): string {
 		return TooiVocabularyService::INFORMATIECATEGORIEEN[$code]['label'] . ' (' . $code . ')';

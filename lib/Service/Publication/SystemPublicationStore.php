@@ -130,7 +130,7 @@ class SystemPublicationStore {
 	 *
 	 * @return string
 	 *
-	 * @spec openspec/changes/woo-value-lists-on-the-concept-register/tasks.md#task-2.3
+	 * @spec openspec/changes/archive/2026-11-29-woo-value-lists-on-the-concept-register/tasks.md#task-2.3
 	 * @spec openspec/changes/archive/2026-11-29-publications-name-their-responsible-organisation/tasks.md#task-4.3
 	 */
 	public function servedCategory(string $code, string $fallback): string {
@@ -149,7 +149,7 @@ class SystemPublicationStore {
 	 *
 	 * @return InformationCategoryRegistryInterface|null
 	 *
-	 * @spec openspec/changes/woo-value-lists-on-the-concept-register/tasks.md#task-2.3
+	 * @spec openspec/changes/archive/2026-11-29-woo-value-lists-on-the-concept-register/tasks.md#task-2.3
 	 */
 	private function categoryRegistry(): ?InformationCategoryRegistryInterface {
 		$registry = null;
