@@ -395,6 +395,38 @@ else
 	esac
 fi
 
+# One harvest feed, so officer-accessibility.spec.ts can open the HarvestFeed
+# page (/settings/harvest/:sourceId) on a real source. It is never run: sync is
+# off and it has no schedule, so no flow fires. It targets the first catalogue
+# and that catalogue's first schema. Re-runs find it by its title and skip.
+FEED_TITLE='Accessibility fixture: harvest feed'
+FEEDS_URL="${BASE}/index.php/apps/opencatalogi/api/harvest/feeds"
+if curl -sS -u "${USER_NAME}:${USER_PASS}" -H 'OCS-APIRequest: true' "$FEEDS_URL" | grep -q "$FEED_TITLE"; then
+	echo "[ci-seed] accessibility fixture '${FEED_TITLE}' (already there)"
+else
+	FEED_BODY="$(curl -sS -u "${USER_NAME}:${USER_PASS}" -H 'OCS-APIRequest: true' \
+		"${BASE}/index.php/apps/openregister/api/objects/publication/catalog?_limit=1" \
+		| TITLE="$FEED_TITLE" python3 -c 'import json,os,sys
+try:
+    row=json.load(sys.stdin)["results"][0]
+    schemas=row.get("schemas") or []
+    print(json.dumps({"title":os.environ["TITLE"],"syncEnabled":False,"targetSchema":str(schemas[0]),"config":{"sourceUrl":"https://raw.githubusercontent.com/ConductionNL/opencatalogi/development/tests/fixtures/harvest/dcat-catalog.jsonld","targetCatalog":str(row["id"])}}) if schemas else "")
+except Exception:
+    print("")' 2>/dev/null || true)"
+	if [ -z "$FEED_BODY" ]; then
+		echo "::error::No catalogue with a schema to point the harvest feed fixture at; officer-accessibility.spec.ts needs one."
+		exit 1
+	fi
+	FEED_CODE="$(curl -sS -o /dev/null -w '%{http_code}' -X POST -u "${USER_NAME}:${USER_PASS}" \
+		-H 'OCS-APIRequest: true' -H 'Content-Type: application/json' \
+		--data "$FEED_BODY" "$FEEDS_URL" || echo 000)"
+	echo "[ci-seed] accessibility fixture '${FEED_TITLE}' -> HTTP ${FEED_CODE}"
+	case "$FEED_CODE" in
+		2??) ;;
+		*) echo "::error::Could not add the harvest feed fixture; officer-accessibility.spec.ts needs it."; exit 1 ;;
+	esac
+fi
+
 # ── 3. Warm the SPA so the first spec doesn't pay the cold start ─────────────
 # The shared workflow serves Nextcloud with `php -S 0.0.0.0:8080` and does not
 # set PHP_CLI_SERVER_WORKERS, so the built-in server runs ONE worker: every
