@@ -4,6 +4,10 @@
 
 Adopt OpenRegister's app-agnostic integration leaves beyond the three OpenCatalogi uses today. Current verified state (`src/manifest.json`): **files** (PublicationDetail "Attachments"), **photos** (PublicationDetail "Images", OrganizationDetail "Logo & images"), **bookmarks** (PublicationDetail "Links") — and no schema declares `linkedTypes` or any mail configuration. This change adds four leaves where they genuinely serve the publishing workflow: **mail** (publication requests arriving by email become draft publications — `configuration.linkedTypes: ["mail"]` makes `publication` a Mail-sidebar link target, and `configuration.mailObjectTemplate` puts a create-publication-from-email button in the NC Mail sidebar), **calendar** (planned publication/depublication dates as linked events on PublicationDetail), **forms** (a publication-submission intake form linked at the organization level), and **contacts** (an organization's contact persons as linked NC Contacts cards). Everything is declarative: schema `configuration` keys in `lib/Settings/publication_register.json` plus manifest integration widgets — no new PHP, no new Vue.
 
+## Scope change (29 Nov 2026)
+
+The organization half (forms and contacts on `organization`, the `org-intake-form` and `org-contacts` widgets, REQ-004) is dropped from this change by the coordinator's decision of 29 Nov 2026 (option (c), delegated by Ruben): the organization schema is now OpenRegister's shared one, not part of OpenCatalogi's register, so organization leaves belong to an OpenRegister change, opened only if organization forms and contacts are wanted fleet-wide. This change ships the publication half: mail intake and the calendar planning leaf.
+
 ## Motivation
 
 - **Publication requests arrive by email today and are retyped by hand.** A WOO/transparency desk receives requests and source material in a shared mailbox; the `mailObjectTemplate` mechanism (verified in openregister `lib/Db/Schema.php`: a flat property→template map with `{{subject}}`/`{{sender}}`/`{{preview}}`/`{{date}}` placeholders; only schemas declaring the template get the button) exists precisely for this and no schema in the fleet's publishing app uses it yet.
@@ -25,7 +29,7 @@ Adopt OpenRegister's app-agnostic integration leaves beyond the three OpenCatalo
 
 - `configuration.linkedTypes: ["mail"]` + `configuration.mailObjectTemplate` on the `publication` schema (mail intake; the template maps `title`/`summary`/`description` from `{{subject}}`/`{{preview}}`/sender-and-date prose and deliberately never sets `publicationDate`, so an emailed request can never arrive published)
 - `calendar` in `publication`'s linked types + one calendar widget on PublicationDetail (planning events; the authoritative gate stays the `publicationDate` property)
-- `forms` + `contacts` in `organization`'s linked types + one widget each on OrganizationDetail (submission-intake form; contact persons)
+- ~~`forms` + `contacts` in `organization`'s linked types + one widget each on OrganizationDetail~~ (dropped 29 Nov 2026, see Scope change)
 - A Playwright spec-coverage test for the new widgets
 - Documentation of the OFF list with reasons
 
