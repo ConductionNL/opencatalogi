@@ -92,4 +92,33 @@ final class CategoryPickerSourceTest extends TestCase {
 			message: (string)$this->publication()['version']
 		);
 	}//end testTheSourceIsServedAndTheVersionMoved()
+	/**
+	 * The document type picker reads the curated documentsoorten, storing the resource address (REQ-WVL-002).
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/woo-value-list-curation/specs/woo-compliance/spec.md#requirement-the-administrators-order-drives-every-pick-list-req-wvl-002
+	 */
+	public function testTheDocumentTypePickerReadsTheCuratedList(): void {
+		$publication = $this->publication();
+		$routes = (string)file_get_contents(dirname(__DIR__, 3).'/appinfo/routes.php');
+
+		self::assertSame(
+			expected: [
+				'url'          => '/apps/opencatalogi/api/woo/documentsoorten',
+				'responsePath' => 'results',
+				'valueField'   => 'uri',
+				'labelField'   => 'label',
+			],
+			actual: $publication['properties']['documentsoort']['x-options-from']
+		);
+		self::assertStringContainsString(
+			needle: "['name' => 'documentsoorten#index', 'url' => '/api/woo/documentsoorten', 'verb' => 'GET']",
+			haystack: $routes
+		);
+		self::assertTrue(
+			condition: version_compare((string)$publication['version'], '0.0.23', '>='),
+			message: (string)$publication['version']
+		);
+	}//end testTheDocumentTypePickerReadsTheCuratedList()
 }//end class

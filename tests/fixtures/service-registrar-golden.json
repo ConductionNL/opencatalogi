@@ -256,6 +256,11 @@
     ],
     [
         "alias",
+        "OCA\\OpenCatalogi\\Contract\\CuratedDocumentTypesInterface",
+        "OCA\\OpenCatalogi\\Service\\ValueList\\CuratedDocumentTypes"
+    ],
+    [
+        "alias",
         "OCA\\OpenCatalogi\\Contract\\DiwooCompletenessInterface",
         "OCA\\OpenCatalogi\\Service\\SitemapDocumentMapper"
     ],
