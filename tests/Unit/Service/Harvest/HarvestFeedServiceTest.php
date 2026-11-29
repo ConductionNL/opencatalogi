@@ -202,7 +202,11 @@ class HarvestFeedServiceTest extends TestCase {
 					 * @return mixed
 					 */
 					public function __call(string $name, array $arguments): mixed {
-						return ($name === 'getFlowId') ? $this->flowId : null;
+						if ($name === 'getFlowId') {
+							return $this->flowId;
+						}
+
+						return null;
 					}//end __call()
 
 					/**
