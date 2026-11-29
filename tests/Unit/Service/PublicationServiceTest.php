@@ -1845,6 +1845,86 @@ class PublicationServiceTest extends TestCase {
 		$this->assertSame(2, $result['total']);
 	}
 
+	/**
+	 * A federated page searches the local publications once: the first-page search
+	 * that feeds the merge also gives the local total (PERF-HANDOFF lever g).
+	 *
+	 * @spec openspec/specs/federation/spec.md
+	 */
+	public function testAFederatedPageSearchesTheLocalPublicationsOnce(): void {
+		$objectService = $this->createObjectServiceMock();
+		$this->mockObjectServiceAvailable($objectService);
+
+		$this->config->method('getValueString')
+			->willReturnMap([
+				['opencatalogi', 'catalog_schema', '', 'schema-1'],
+				['opencatalogi', 'catalog_register', '', 'register-1'],
+			]);
+
+		$objectService->method('searchObjects')->willReturn([
+			$this->createSerializableObject(['registers' => ['reg-1'], 'schemas' => ['sch-1']]),
+		]);
+
+		$localSearches = [];
+		$localObj      = $this->createSerializableObject(['@self' => ['id' => 'pub-local'], 'id' => 'pub-local']);
+		$objectService->method('searchObjectsPaginated')
+			->willReturnCallback(static function (array $query) use (&$localSearches, $localObj): array {
+				$localSearches[] = $query;
+
+				return ['results' => [$localObj], 'total' => 7];
+			});
+
+		$this->request->method('getParams')->willReturn([]);
+		$this->directoryService->method('getUniqueDirectories')
+			->willReturn(['https://external.example.com']);
+		$this->directoryService->method('getPublications')->willReturn([
+			'results' => [['id' => 'pub-federated', 'title' => 'Federated Pub']],
+			'total' => 3,
+		]);
+
+		$result = $this->service->getAggregatedPublications(['_page' => 2, '_limit' => 5], [], '');
+
+		$this->assertCount(1, $localSearches);
+		$this->assertSame(10, $result['total']);
+		$this->assertTrue($result['_performance']['federation']);
+	}
+
+	/**
+	 * When the federated sources fail, the local page is searched for and served.
+	 *
+	 * @spec openspec/specs/federation/spec.md
+	 */
+	public function testAFailedFederationServesTheLocalPageWithItsTotal(): void {
+		$objectService = $this->createObjectServiceMock();
+		$this->mockObjectServiceAvailable($objectService);
+
+		$this->config->method('getValueString')
+			->willReturnMap([
+				['opencatalogi', 'catalog_schema', '', 'schema-1'],
+				['opencatalogi', 'catalog_register', '', 'register-1'],
+			]);
+
+		$objectService->method('searchObjects')->willReturn([
+			$this->createSerializableObject(['registers' => ['reg-1'], 'schemas' => ['sch-1']]),
+		]);
+		$objectService->method('searchObjectsPaginated')->willReturn([
+			'results' => [$this->createSerializableObject(['@self' => ['id' => 'pub-local'], 'id' => 'pub-local'])],
+			'total' => 4,
+		]);
+
+		$this->request->method('getParams')->willReturn([]);
+		$this->directoryService->method('getUniqueDirectories')
+			->willReturn(['https://external.example.com']);
+		$this->directoryService->method('getPublications')
+			->willThrowException(new \Exception('Network error'));
+
+		$result = $this->service->getAggregatedPublications([], [], '');
+
+		$this->assertSame(4, $result['total']);
+		$this->assertCount(1, $result['results']);
+		$this->assertFalse($result['_performance']['federation']);
+	}
+
 	public function testGetAggregatedPublicationsDeduplicatesResults(): void {
 		$objectService = $this->createObjectServiceMock();
 		$this->mockObjectServiceAvailable($objectService);

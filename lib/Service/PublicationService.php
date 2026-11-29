@@ -1906,14 +1906,14 @@ class PublicationService implements PublicationServiceInterface {
 			return $this->getLocalPublications(queryParams: $queryParams, context: $context);
 		}
 
-		// The local-only page is the answer when the federated sources fail.
-		$localData = $this->fetchLocalPublicationData(queryParams: $queryParams);
-		$responseData = $this->buildLocalAggregateListing(localData: $localData, context: $context);
-
 		try {
-			$responseData = $this->buildFederatedListing(queryParams: $queryParams, localTotal: ($localData['total'] ?? 0), context: $context);
+			$responseData = $this->buildFederatedListing(queryParams: $queryParams, context: $context);
 			$responseData['_performance'] = $this->aggregationPerformance(startTime: $startTime, federated: true);
 		} catch (\Exception $e) {
+			// The local-only page is the answer when the federated sources fail; it is
+			// only searched for then, so a federated request runs one local search.
+			$localData = $this->fetchLocalPublicationData(queryParams: $queryParams);
+			$responseData = $this->buildLocalAggregateListing(localData: $localData, context: $context);
 			$responseData['_performance'] = $this->aggregationPerformance(startTime: $startTime, federated: false);
 		}
 
@@ -2291,8 +2291,10 @@ class PublicationService implements PublicationServiceInterface {
 	 * de-duplicated and re-ordered, and then the requested page is sliced out. Asking
 	 * each source for the same page would give totals and pages that do not add up.
 	 *
+	 * The local total is the total of that first-page local search: a total does not
+	 * depend on the page or the limit, so no second local search is needed for it.
+	 *
 	 * @param array $queryParams The paginated request query.
-	 * @param int|float $localTotal The local total from the first local query.
 	 * @param array $context Pagination, listing switches, request params and base URL.
 	 *
 	 * @return array The listing response.
@@ -2301,7 +2303,7 @@ class PublicationService implements PublicationServiceInterface {
 	 *
 	 * @spec openspec/specs/federation/spec.md
 	 */
-	private function buildFederatedListing(array $queryParams, $localTotal, array $context): array {
+	private function buildFederatedListing(array $queryParams, array $context): array {
 		$sourceParams = $queryParams;
 		$sourceParams['_page'] = 1;
 		$sourceParams['_limit'] = ($context['page'] * $context['limit']);
@@ -2320,7 +2322,7 @@ class PublicationService implements PublicationServiceInterface {
 		$startIndex = (($context['page'] - 1) * $context['limit']);
 		$responseData = $this->buildListingPage(
 			results: array_slice($merged, $startIndex, $context['limit']),
-			total: ((int)($federationResult['total'] ?? 0) + (int)$localTotal),
+			total: ((int)($federationResult['total'] ?? 0) + (int)($allLocalData['total'] ?? 0)),
 			offset: $startIndex,
 			context: $context
 		);
