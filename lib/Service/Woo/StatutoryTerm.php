@@ -588,20 +588,24 @@ class StatutoryTerm implements StatutoryTermInterface {
 
 	/**
 	 * How often a term was extended and how often it may be: zero and this
-	 * app's bound when the term does not say.
+	 * app's bound when the term does not say. OpenRegister's FlowTimer answers
+	 * through magic getters, so they are asked with is_callable(), which sees
+	 * them, never method_exists(), which does not.
 	 *
 	 * @param object $timer The engine's term.
 	 *
 	 * @return array{count: int, max: int} The extension count and its bound.
+	 *
+	 * @spec openspec/changes/woo-request-intake-hands-over-to-dossiq/specs/woo-request-intake/spec.md#requirement-every-stored-request-is-migrated-with-its-term-and-opencatalogis-timer-is-stopped-after-req-whd-003
 	 */
 	private function extensionsOf(object $timer): array {
 		$extensionCount = 0;
-		if (method_exists($timer, 'getExtensionCount') === true) {
+		if (is_callable([$timer, 'getExtensionCount']) === true) {
 			$extensionCount = (int)$timer->getExtensionCount();
 		}
 
 		$extensionMax = self::EXTENSION_MAX;
-		if (method_exists($timer, 'getExtensionMax') === true) {
+		if (is_callable([$timer, 'getExtensionMax']) === true) {
 			$extensionMax = (int)$timer->getExtensionMax();
 		}
 
@@ -615,9 +619,11 @@ class StatutoryTerm implements StatutoryTermInterface {
 	 * @param object $timer The engine's term.
 	 *
 	 * @return string The uuid.
+	 *
+	 * @spec openspec/changes/woo-request-intake-hands-over-to-dossiq/specs/woo-request-intake/spec.md#requirement-every-stored-request-is-migrated-with-its-term-and-opencatalogis-timer-is-stopped-after-req-whd-003
 	 */
 	private function uuidOf(object $timer): string {
-		if (method_exists($timer, 'getUuid') === true) {
+		if (is_callable([$timer, 'getUuid']) === true) {
 			return (string)$timer->getUuid();
 		}
 
