@@ -8,7 +8,15 @@ status: proposed
 
 ### Requirement: The TOOI lists are read from OpenRegister's vocabulary register (REQ-WVC-001)
 
-`TooiVocabularyService` SHALL resolve informatiecategorieën, soort handeling, organisaties, documentsoorten and talen through OpenRegister's vocabulary register (the concept repository behind `vocabulary#resolveByUri`, `resolveByNotation` and `listConcepts`), keeping its public method names and return shapes. `lib/Settings/tooi_waardelijsten.json` SHALL be removed. When the register cannot be read, a resolve SHALL throw; callers SHALL treat it as unresolved (omit and report in DiWoo, refuse on save), never fall back to a bundled copy. A deprecated concept SHALL resolve for existing records and SHALL be refused for a new value. Publication properties that hold a list value (`wooCategory`, `soortHandeling`, `documentsoort`, `language`) SHALL declare `x-openregister-concepts` with their scheme and `store: uri`.
+`TooiVocabularyService` SHALL resolve informatiecategorieën, soort handeling, organisaties, documentsoorten and talen through OpenRegister's vocabulary register (the concept repository behind `vocabulary#resolveByUri`, `resolveByNotation` and `listConcepts`), keeping its public method names and return shapes. `lib/Settings/tooi_waardelijsten.json` SHALL be removed. When the register cannot be read, a resolve SHALL throw; callers SHALL treat it as unresolved (omit and report in DiWoo, refuse on save), never fall back to a bundled copy. A deprecated concept SHALL resolve for existing records and SHALL be refused for a new value. A publication property that holds a list value (`wooCategory`, `soortHandeling`, `documentsoort`, `language`) SHALL declare `x-openregister-concepts` with its scheme and `store: uri` once every writer of that property sends the member's URI. Until then the app SHALL check membership itself on every write path (`DiwooCompletenessListener` refuses a documentsoort outside the list, `ValueListMembership` refuses a deprecated member as a new value), because OpenRegister refuses a code or a label under `store: uri`.
+
+#### Scenario: A list property keeps its check in the app until its writers send URIs
+<!-- @e2e exclude Schema declaration; proven by ConceptPropertyDeclarationTest::testAListPropertyKeepsItsCheckInTheAppUntilItsWritersSendUris. -->
+
+- **GIVEN** the publication schema as the app imports it
+- **WHEN** `wooCategory`, `soortHandeling`, `documentsoort` and `language` are read
+- **THEN** none declares `x-openregister-concepts`
+- **AND** a documentsoort outside the national list is refused on save by the app
 
 #### Scenario: The category comes from the register
 <!-- @e2e exclude Service source; proven by TooiVocabularyServiceTest::testTheCategoryResolvesFromTheVocabularyRegister, which fails on today's code because the service reads the bundled JSON. -->
