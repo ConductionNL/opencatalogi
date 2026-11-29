@@ -17,7 +17,7 @@
  *
  * @link https://www.OpenCatalogi.nl
  *
- * @spec openspec/changes/harvest-observability/tasks.md#task-1.1
+ * @spec openspec/changes/archive/2026-11-29-harvest-observability/tasks.md#task-1.1
  */
 
 declare(strict_types=1);
@@ -232,7 +232,7 @@ class ShaclValidatorTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/harvest-observability/tasks.md#task-1.2
+	 * @spec openspec/changes/archive/2026-11-29-harvest-observability/tasks.md#task-1.2
 	 */
 	public function testTheJsonLdIndexExpandsWhatItCan(): void {
 		$node = [

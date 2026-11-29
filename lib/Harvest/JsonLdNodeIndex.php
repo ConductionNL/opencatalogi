@@ -24,7 +24,7 @@
  *
  * @link https://www.OpenCatalogi.nl
  *
- * @spec openspec/changes/harvest-observability/specs/harvest-observability/spec.md#requirement-dcat-datasets-are-validated-before-they-are-harvested-req-hob-001
+ * @spec openspec/changes/archive/2026-11-29-harvest-observability/specs/harvest-observability/spec.md#requirement-dcat-datasets-are-validated-before-they-are-harvested-req-hob-001
  */
 
 declare(strict_types=1);
@@ -34,7 +34,7 @@ namespace OCA\OpenCatalogi\Harvest;
 /**
  * A JSON-LD node and the nodes it holds inline, as subject => predicate => objects.
  *
- * @spec openspec/changes/harvest-observability/tasks.md#task-1.2
+ * @spec openspec/changes/archive/2026-11-29-harvest-observability/tasks.md#task-1.2
  */
 final class JsonLdNodeIndex {
 
@@ -100,7 +100,7 @@ final class JsonLdNodeIndex {
 	 *
 	 * @return array{0: array<string, array<string, array<int, array<string, mixed>>>>, 1: string} The index and the node's id in it.
 	 *
-	 * @spec openspec/changes/harvest-observability/tasks.md#task-1.2
+	 * @spec openspec/changes/archive/2026-11-29-harvest-observability/tasks.md#task-1.2
 	 */
 	public function indexOf(array $node, mixed $context): array {
 		$this->index = [];

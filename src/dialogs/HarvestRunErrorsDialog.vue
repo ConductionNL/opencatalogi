@@ -26,7 +26,7 @@ import { NcDialog } from '@nextcloud/vue'
  * The errors one harvest run reported: each refused dataset by its id with
  * OpenRegister's reason, at most 100 as the run summary carries them.
  *
- * @spec openspec/changes/harvest-observability/tasks.md#task-2.2
+ * @spec openspec/changes/archive/2026-11-29-harvest-observability/tasks.md#task-2.2
  */
 export default {
 	name: 'HarvestRunErrorsDialog',
@@ -40,7 +40,7 @@ export default {
 	emits: ['close'],
 
 	computed: {
-		/** @spec openspec/changes/harvest-observability/tasks.md#task-2.2 */
+		/** @spec openspec/changes/archive/2026-11-29-harvest-observability/tasks.md#task-2.2 */
 		started() {
 			return this.run.started ? new Date(this.run.started).toLocaleString() : ''
 		},

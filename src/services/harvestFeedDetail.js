@@ -29,7 +29,7 @@ function count(value) {
  *
  * @param {Array<object>} records OpenRegister's sync records of the source.
  * @return {{byStatus: Array<{status: string, count: number}>, tombstoned: number, total: number}} The counts.
- * @spec openspec/changes/harvest-observability/tasks.md#task-2.2
+ * @spec openspec/changes/archive/2026-11-29-harvest-observability/tasks.md#task-2.2
  */
 export function recordCounts(records) {
 	const list = Array.isArray(records) ? records : []
@@ -56,7 +56,7 @@ export function recordCounts(records) {
  *
  * @param {object} run The flow run.
  * @return {object} The summary, or an empty one.
- * @spec openspec/changes/harvest-observability/tasks.md#task-2.2
+ * @spec openspec/changes/archive/2026-11-29-harvest-observability/tasks.md#task-2.2
  */
 export function summaryOf(run) {
 	const first = Array.isArray(run?.items) ? run.items[0] : null
@@ -86,7 +86,7 @@ function durationOf(run) {
  *
  * @param {object} run The flow run.
  * @return {{id: string, started: string|null, seconds: number|null, status: string, counters: object, errorList: Array<{externalId: string, message: string}>}} The row.
- * @spec openspec/changes/harvest-observability/tasks.md#task-2.2
+ * @spec openspec/changes/archive/2026-11-29-harvest-observability/tasks.md#task-2.2
  */
 export function runRow(run) {
 	const summary = summaryOf(run)
@@ -107,7 +107,7 @@ export function runRow(run) {
  *
  * @param {Array<object>} rows The run rows, newest first.
  * @return {Array<{id: string, started: string|null, errors: number, share: number}>} The trend.
- * @spec openspec/changes/harvest-observability/tasks.md#task-2.2
+ * @spec openspec/changes/archive/2026-11-29-harvest-observability/tasks.md#task-2.2
  */
 export function errorTrend(rows) {
 	const recent = (Array.isArray(rows) ? rows : []).slice(0, TREND_RUNS).reverse()

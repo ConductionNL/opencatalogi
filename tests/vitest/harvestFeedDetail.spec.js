@@ -5,7 +5,7 @@
  * What the harvest feed page reads from OpenRegister's records and runs
  * (harvest-observability, REQ-HOB-002).
  *
- * @spec openspec/changes/harvest-observability/tasks.md#task-2.2
+ * @spec openspec/changes/archive/2026-11-29-harvest-observability/tasks.md#task-2.2
  */
 import { describe, expect, it } from 'vitest'
 import { errorTrend, recordCounts, runRow, summaryOf, TREND_RUNS } from '../../src/services/harvestFeedDetail.js'

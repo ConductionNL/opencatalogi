@@ -22,7 +22,7 @@
  *
  * @link https://www.OpenCatalogi.nl
  *
- * @spec openspec/changes/harvest-observability/specs/harvest-observability/spec.md#requirement-dcat-datasets-are-validated-before-they-are-harvested-req-hob-001
+ * @spec openspec/changes/archive/2026-11-29-harvest-observability/specs/harvest-observability/spec.md#requirement-dcat-datasets-are-validated-before-they-are-harvested-req-hob-001
  */
 
 declare(strict_types=1);
@@ -34,7 +34,7 @@ use Throwable;
 /**
  * Picks the validator for a run and sorts its datasets into items and errors.
  *
- * @spec openspec/changes/harvest-observability/tasks.md#task-1.2
+ * @spec openspec/changes/archive/2026-11-29-harvest-observability/tasks.md#task-1.2
  */
 final class DatasetShapeCheck {
 
@@ -62,7 +62,7 @@ final class DatasetShapeCheck {
 	 *
 	 * @return array<string, array<string, mixed>> The JSON schema properties.
 	 *
-	 * @spec openspec/changes/harvest-observability/tasks.md#task-1.2
+	 * @spec openspec/changes/archive/2026-11-29-harvest-observability/tasks.md#task-1.2
 	 */
 	public function configProperties(): array {
 		return [
@@ -89,7 +89,7 @@ final class DatasetShapeCheck {
 	 *
 	 * @return self The check, bound to the run.
 	 *
-	 * @spec openspec/changes/harvest-observability/tasks.md#task-1.2
+	 * @spec openspec/changes/archive/2026-11-29-harvest-observability/tasks.md#task-1.2
 	 */
 	public function forRead(HarvestRead $read): self {
 		$validate = (($read->source->getConfig() ?? [])['validate'] ?? true);
@@ -135,7 +135,7 @@ final class DatasetShapeCheck {
 	 *
 	 * @return array<int, string> One "<path>: <message>" per violation.
 	 *
-	 * @spec openspec/changes/harvest-observability/tasks.md#task-1.2
+	 * @spec openspec/changes/archive/2026-11-29-harvest-observability/tasks.md#task-1.2
 	 */
 	public function violationsOf(array $index, string $focus): array {
 		if ($this->validator === null) {
@@ -153,7 +153,7 @@ final class DatasetShapeCheck {
 	 *
 	 * @return bool True when it is refused (it has violations), false when it may be harvested.
 	 *
-	 * @spec openspec/changes/harvest-observability/tasks.md#task-1.2
+	 * @spec openspec/changes/archive/2026-11-29-harvest-observability/tasks.md#task-1.2
 	 */
 	public function refuses(string $externalId, array $violations): bool {
 		foreach ($violations as $violation) {

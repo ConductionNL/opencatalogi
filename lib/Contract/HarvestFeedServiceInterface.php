@@ -95,7 +95,7 @@ interface HarvestFeedServiceInterface {
 	 *
 	 * @throws RuntimeException When the caller is not an administrator, or the feed is not this app's.
 	 *
-	 * @spec openspec/changes/harvest-observability/tasks.md#task-2.1
+	 * @spec openspec/changes/archive/2026-11-29-harvest-observability/tasks.md#task-2.1
 	 *
 	 * @contract-shift internal-only — HarvestFeedService, in this app, is the only implementer, and the one double (HarvestFeedControllerTest) is a createMock of the interface.
 	 */

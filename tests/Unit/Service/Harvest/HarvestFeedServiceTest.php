@@ -916,7 +916,7 @@ class HarvestFeedServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/harvest-observability/tasks.md#task-3.1
+	 * @spec openspec/changes/archive/2026-11-29-harvest-observability/tasks.md#task-3.1
 	 */
 	public function testTheFlowKeepsRunsThirtyDays(): void {
 		$this->service()->create(data: self::feed(extra: ['schedule' => '']));
@@ -944,7 +944,7 @@ class HarvestFeedServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/harvest-observability/tasks.md#task-2.1
+	 * @spec openspec/changes/archive/2026-11-29-harvest-observability/tasks.md#task-2.1
 	 */
 	public function testTheStatusCombinesFeedFlowNextRunAndLatestSummary(): void {
 		$this->mapper->stored[4]            = self::storedSource(application: 'opencatalogi', flowId: 'flow-7');
@@ -1029,8 +1029,8 @@ class HarvestFeedServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/harvest-observability/tasks.md#task-2.2
-	 * @spec openspec/changes/harvest-observability/tasks.md#task-3.1
+	 * @spec openspec/changes/archive/2026-11-29-harvest-observability/tasks.md#task-2.2
+	 * @spec openspec/changes/archive/2026-11-29-harvest-observability/tasks.md#task-3.1
 	 */
 	public function testAnEntitySourceShowsItsFlow(): void {
 		$this->mapper->stored[4]            = self::entitySource(flowId: 'flow-7');
@@ -1054,7 +1054,7 @@ class HarvestFeedServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/harvest-observability/tasks.md#task-2.1
+	 * @spec openspec/changes/archive/2026-11-29-harvest-observability/tasks.md#task-2.1
 	 */
 	public function testTheLatestSummaryIsReadFromTheItemEnvelope(): void {
 		$summary                            = ['status' => 'partial', 'created' => 2, 'errors' => 1, 'complete' => false];
@@ -1075,7 +1075,7 @@ class HarvestFeedServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/harvest-observability/tasks.md#task-2.1
+	 * @spec openspec/changes/archive/2026-11-29-harvest-observability/tasks.md#task-2.1
 	 */
 	public function testTheStatusOfAFeedWithoutRunsOrFlow(): void {
 		$this->mapper->stored[3]            = self::storedSource(application: 'opencatalogi');
@@ -1122,7 +1122,7 @@ class HarvestFeedServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/harvest-observability/tasks.md#task-2.1
+	 * @spec openspec/changes/archive/2026-11-29-harvest-observability/tasks.md#task-2.1
 	 */
 	public function testTheStatusIsRefusedOutsideTheAdminsOwnFeeds(): void {
 		$this->mapper->stored[2] = self::storedSource(application: 'pipelinq');

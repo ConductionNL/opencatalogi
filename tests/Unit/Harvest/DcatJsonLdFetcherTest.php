@@ -586,7 +586,7 @@ class DcatJsonLdFetcherTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/harvest-observability/tasks.md#task-1.2
+	 * @spec openspec/changes/archive/2026-11-29-harvest-observability/tasks.md#task-1.2
 	 */
 	public function testAViolatingDatasetIsAnErrorAndTheRunIsIncomplete(): void {
 		$batch = $this->validatedBatch();
@@ -608,7 +608,7 @@ class DcatJsonLdFetcherTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/harvest-observability/tasks.md#task-1.2
+	 * @spec openspec/changes/archive/2026-11-29-harvest-observability/tasks.md#task-1.2
 	 */
 	public function testValidateFalseSkipsTheShape(): void {
 		$batch = $this->validatedBatch(config: ['validate' => false]);
@@ -624,7 +624,7 @@ class DcatJsonLdFetcherTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/harvest-observability/tasks.md#task-1.2
+	 * @spec openspec/changes/archive/2026-11-29-harvest-observability/tasks.md#task-1.2
 	 */
 	public function testAShapeUrlAddsItsShapes(): void {
 		$shape = '@prefix sh: <http://www.w3.org/ns/shacl#> . @prefix dcat: <http://www.w3.org/ns/dcat#> .'
@@ -652,7 +652,7 @@ class DcatJsonLdFetcherTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/harvest-observability/tasks.md#task-1.2
+	 * @spec openspec/changes/archive/2026-11-29-harvest-observability/tasks.md#task-1.2
 	 */
 	public function testAShapeUrlThatCannotBeReadIsAnErrorNotACrash(): void {
 		$batch = $this->validatedBatch(config: ['shapeUrl' => 'https://shapes.example.nl/gone.ttl']);
@@ -675,7 +675,7 @@ class DcatJsonLdFetcherTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/harvest-observability/tasks.md#task-1.2
+	 * @spec openspec/changes/archive/2026-11-29-harvest-observability/tasks.md#task-1.2
 	 */
 	public function testTheConfigOffersTheShapeAndTheSwitch(): void {
 		$properties = $this->fetcher()->getConfigSchema()['properties'];

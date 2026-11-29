@@ -176,7 +176,7 @@ class DcatRdfFetcherTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/harvest-observability/tasks.md#task-1.2
+	 * @spec openspec/changes/archive/2026-11-29-harvest-observability/tasks.md#task-1.2
 	 */
 	public function testAViolatingDatasetIsRefusedByIri(): void {
 		$batch = $this->batch(fixture: 'dcat-catalog.ttl', contentType: 'text/turtle', config: ['validate' => true]);

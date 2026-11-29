@@ -23,7 +23,7 @@
  *
  * @link https://www.OpenCatalogi.nl
  *
- * @spec openspec/changes/harvest-observability/specs/harvest-observability/spec.md
+ * @spec openspec/changes/archive/2026-11-29-harvest-observability/specs/harvest-observability/spec.md
  */
 
 declare(strict_types=1);
@@ -38,7 +38,7 @@ use Throwable;
 /**
  * Reads and writes a feed's flow in OpenRegister.
  *
- * @spec openspec/changes/harvest-observability/tasks.md#task-2.1
+ * @spec openspec/changes/archive/2026-11-29-harvest-observability/tasks.md#task-2.1
  */
 class HarvestFeedFlow {
 
@@ -89,7 +89,7 @@ class HarvestFeedFlow {
 	 *
 	 * @return array{flow: array<string, mixed>|null, nextRun: string|null, latestRun: array<string, mixed>|null} The flow part of the status.
 	 *
-	 * @spec openspec/changes/harvest-observability/tasks.md#task-2.1
+	 * @spec openspec/changes/archive/2026-11-29-harvest-observability/tasks.md#task-2.1
 	 */
 	public function statusOf(object $source): array {
 		$status = ['flow' => null, 'nextRun' => null, 'latestRun' => null];
@@ -125,7 +125,7 @@ class HarvestFeedFlow {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/harvest-observability/tasks.md#task-3.1
+	 * @spec openspec/changes/archive/2026-11-29-harvest-observability/tasks.md#task-3.1
 	 */
 	public function keepRuns(object $source): void {
 		$flowId = $this->flowIdOf(source: $source);
@@ -148,7 +148,7 @@ class HarvestFeedFlow {
 	 *
 	 * @return object|null The flow.
 	 *
-	 * @spec openspec/changes/harvest-observability/tasks.md#task-2.1
+	 * @spec openspec/changes/archive/2026-11-29-harvest-observability/tasks.md#task-2.1
 	 */
 	private function flowOf(object $source): ?object {
 		$flowId = $this->flowIdOf(source: $source);
@@ -173,8 +173,8 @@ class HarvestFeedFlow {
 	 *
 	 * @return string|null The flow uuid.
 	 *
-	 * @spec openspec/changes/harvest-observability/tasks.md#task-3.1
-	 * @spec openspec/changes/harvest-observability/tasks.md#task-2.2
+	 * @spec openspec/changes/archive/2026-11-29-harvest-observability/tasks.md#task-3.1
+	 * @spec openspec/changes/archive/2026-11-29-harvest-observability/tasks.md#task-2.2
 	 */
 	private function flowIdOf(object $source): ?string {
 		if (is_callable([$source, 'getFlowId']) === false) {
@@ -196,7 +196,7 @@ class HarvestFeedFlow {
 	 *
 	 * @return string|null The next run.
 	 *
-	 * @spec openspec/changes/harvest-observability/tasks.md#task-2.1
+	 * @spec openspec/changes/archive/2026-11-29-harvest-observability/tasks.md#task-2.1
 	 */
 	private function nextRun(string $cron): ?string {
 		$reader = self::CRON_EXPRESSION;
@@ -218,7 +218,7 @@ class HarvestFeedFlow {
 	 *
 	 * @return array<string, mixed>|null The run.
 	 *
-	 * @spec openspec/changes/harvest-observability/tasks.md#task-2.1
+	 * @spec openspec/changes/archive/2026-11-29-harvest-observability/tasks.md#task-2.1
 	 * @spec openspec/changes/harvest-feed-intake/tasks.md#task-4.1
 	 */
 	private function latestRun(string $flowId): ?array {
