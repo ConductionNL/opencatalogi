@@ -15,7 +15,7 @@ export const ADMIN_TAB_IDS = Object.freeze(['general', 'publishing', 'harvest', 
  *
  * The labels are literal catalogue keys so the l10n scanners find them.
  *
- * @param {Function} t - the Nextcloud translate function
+ * @param {function(string, string): string} t - the Nextcloud translate function
  * @return {Array<{id: string, label: string}>} the tabs, General first
  * @spec openspec/changes/admin-settings-tabs/specs/admin-settings/spec.md#requirement-the-admin-page-splits-into-tabs
  */
