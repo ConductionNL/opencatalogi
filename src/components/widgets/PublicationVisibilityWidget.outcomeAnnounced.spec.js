@@ -100,4 +100,24 @@ describe('the publish and withdraw outcome is announced', () => {
 
 		expect(region(wrapper).text()).toContain('That did not work. Try again.')
 	})
+	it('announces a publish made from the page\'s Actions menu', async () => {
+		const wrapper = await mountWidget('approved')
+		axios.get.mockImplementation((url) => Promise.resolve(url === VISIBILITY_URL
+			? { data: { state: 'public', canPublish: true } }
+			: { data: { results: [] } }))
+
+		await wrapper.vm.$options.watch.lifecycleKey.call(wrapper.vm, 'pub-1|public|2026-11-29T10:00:00Z|', 'pub-1|approved||')
+		await flushPromises()
+
+		expect(region(wrapper).text()).toContain('The publication is public.')
+	})
+
+	it('announces nothing when the record changed but its state did not', async () => {
+		const wrapper = await mountWidget('approved')
+
+		await wrapper.vm.$options.watch.lifecycleKey.call(wrapper.vm, 'pub-1|approved|2026-12-01T10:00:00Z|', 'pub-1|approved||')
+		await flushPromises()
+
+		expect(region(wrapper).text()).toBe('')
+	})
 })
