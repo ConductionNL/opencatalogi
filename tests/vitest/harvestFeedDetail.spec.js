@@ -40,6 +40,15 @@ describe('the harvest feed page', () => {
 		expect(summaryOf({ items: ['not a summary'] })).toEqual({})
 	})
 
+	it('reads the summary from an OpenRegister run item, which wraps it in json', () => {
+		const summary = { status: 'partial', created: 2, errors: 1, errorList: [{ externalId: 'https://data.example.nl/dataset/speelplaatsen', message: 'dct:title: Less than 1 values' }] }
+		const run = { uuid: 'run-1', status: 'stopped', items: [{ json: summary, binary: [], pairedItem: { item: 0 } }] }
+		expect(summaryOf(run)).toEqual(summary)
+		const row = runRow(run)
+		expect(row.status).toBe('partial')
+		expect(row.errorList).toEqual(summary.errorList)
+	})
+
 	it('keeps at most 100 errors of a run', () => {
 		const errorList = Array.from({ length: 150 }, (_, i) => ({ externalId: String(i), message: 'refused' }))
 		expect(runRow({ items: [{ errorList }] }).errorList).toHaveLength(100)
