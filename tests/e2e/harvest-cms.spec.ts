@@ -229,7 +229,9 @@ test.describe('Harvest protocols', () => {
 		await pick(page, modal, 'Catalogue', catalogue.title)
 		await pick(page, modal, 'Schema', 'publication')
 		await pick(page, modal, 'Mapping', 'WordPress post or page to publication')
-		const saved = page.waitForResponse((r) => r.url().includes(`${APP}/api/harvest/feeds`) && r.request().method() === 'POST')
+		// The modal posts through generateUrl, which leaves /index.php out on an
+		// instance with pretty URLs, so match the route without it.
+		const saved = page.waitForResponse((r) => r.url().includes(`${APP.replace('/index.php', '')}/api/harvest/feeds`) && r.request().method() === 'POST')
 		await modal.getByRole('button', { name: 'Save' }).click()
 		const response = await saved
 		expect(response.ok(), `saving the feed: ${response.status()} ${await response.text()}`).toBe(true)
