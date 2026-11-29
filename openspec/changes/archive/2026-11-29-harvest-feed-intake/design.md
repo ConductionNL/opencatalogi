@@ -56,7 +56,7 @@ The publication schema gets two properties in a register fragment `lib/Settings/
 
 ## D6. Mapping
 
-A feed names an OpenRegister mapping (`mappingId`). The app seeds one, `dcat-dataset-to-publication`, that maps `dct:title`, `dct:description`, `dcat:keyword`, `dct:modified` and `dcat:theme` onto the publication. It writes none of the protected fields. Administrators edit or replace it with OpenRegister's mapping editor.
+A feed names an OpenRegister mapping (`mappingId`). The app seeds one, `dcat-dataset-to-publication`, that maps `dct:title` to `title`, `dct:description` to `description`, `dcat:keyword` to `keywords` (a list of strings; one keyword becomes a list of one) and `dct:modified` to `sourceModified` (an ISO 8601 date-time in UTC; a value without an offset is read as UTC, and a value that is not a date is left out so the dataset still lands). `keywords` and `sourceModified` are publication properties added for this by the `harvest-provenance` register fragment. It writes none of the protected fields. `dcat:theme` is not mapped: the publication's themes are theme objects, not DCAT theme addresses, and it stays unmapped until a theme-address lookup exists (decision of 29 Nov 2026, option (a) of the b-opencatalogi question of 16:43). Administrators edit or replace the mapping with OpenRegister's mapping editor.
 
 ## D7. Screen
 

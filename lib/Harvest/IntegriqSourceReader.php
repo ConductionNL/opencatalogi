@@ -23,7 +23,7 @@
  *
  * @link https://www.OpenCatalogi.nl
  *
- * @spec openspec/changes/harvest-feed-intake/specs/harvest-feed-intake/spec.md#requirement-opencatalogi-registers-a-dcat-json-ld-fetcher-req-hfi-001
+ * @spec openspec/changes/archive/2026-11-29-harvest-feed-intake/specs/harvest-feed-intake/spec.md#requirement-opencatalogi-registers-a-dcat-json-ld-fetcher-req-hfi-001
  */
 
 declare(strict_types=1);
@@ -37,7 +37,7 @@ use Throwable;
 /**
  * Slug to integriq source, called, to the body it answered.
  *
- * @spec openspec/changes/harvest-feed-intake/tasks.md#task-1.3
+ * @spec openspec/changes/archive/2026-11-29-harvest-feed-intake/tasks.md#task-1.3
  */
 final class IntegriqSourceReader {
 
@@ -85,7 +85,7 @@ final class IntegriqSourceReader {
 	 *
 	 * @throws RuntimeException When integriq is not installed, has no such source, or the source answers an error.
 	 *
-	 * @spec openspec/changes/harvest-feed-intake/tasks.md#task-1.3
+	 * @spec openspec/changes/archive/2026-11-29-harvest-feed-intake/tasks.md#task-1.3
 	 */
 	public function read(string $slug): string|array {
 		$source = $this->service(candidates: self::SOURCE_STORES)->findSourceBySlug(slug: $slug);
