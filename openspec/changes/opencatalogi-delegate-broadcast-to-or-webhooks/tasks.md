@@ -50,8 +50,8 @@
   - GIVEN the new code THEN `sendBroadcastRequest`, `getMaxRetries`, `getRequestTimeout`, `DEFAULT_MAX_RETRIES`, `MAX_RETRY_WALL_SECONDS`, `CONFIG_MAX_RETRIES`, `CONFIG_REQUEST_TIMEOUT` are removed
   - GIVEN a fresh install THEN no `occ config:app:get opencatalogi broadcast_max_retries` reference appears in active code
   - GIVEN the upgrade THEN release notes list the removed keys and point operators to OR's webhook retry policy
-- [ ] Implement
-- [ ] Test
+- [x] Implement (29 Nov 2026, b-opencatalogi: `sendBroadcastRequest()`, its wall-time cap and backoff (`wallTimeSpent()`, `mayRetry()`, `sleep()`), `getMaxRetries()`, `getRequestTimeout()`, `DEFAULT_MAX_RETRIES`, `MAX_RETRY_WALL_SECONDS`, `CONFIG_MAX_RETRIES`, `CONFIG_REQUEST_TIMEOUT` and `Broadcast\BroadcastAttempt` are removed. The direct delivery that stays for a dev-allowlisted host and for an OpenRegister without per-target delivery is `deliverDirectly()`: one POST, a fixed 30 s timeout, no retry. CHANGELOG `Removed` lists both keys with the `occ config:app:delete` lines and points to the `opencatalogi.federation.broadcast` webhook's retry policy; `docs/Administrator/directory.md` says the same for administrators)
+- [x] Test (`BroadcastServiceTest::testNoAppLocalRetrySettingsRemain` (no constant, getter, key or `sleep(` left, no integer setting read), `::testDeliverDirectlyMakesOneAttemptAndDoesNotRetry`, `::testDeliverDirectlyFailsOnANon2xxAnswer`, `::testDeliverDirectlySucceedsOnA200`, `::testDeliverDirectlySucceedsOnA201`; `OutboundGateWiringTest` holds the staging dry run on the new method)
 
 ### Task 6: Expose admin status endpoint `GET /api/federation/broadcasts`
 - **spec_ref**: `openspec/changes/opencatalogi-delegate-broadcast-to-or-webhooks/specs/federation/spec.md#requirement-dead-letter-visibility-fed-or-002`

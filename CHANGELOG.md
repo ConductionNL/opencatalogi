@@ -21,6 +21,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Removed
 
+- **Broadcast retry settings** (opencatalogi-delegate-broadcast-to-or-webhooks, FED-OR-001). The app config keys `broadcast_max_retries` and `broadcast_request_timeout` are no longer read, and OpenCatalogi no longer retries a directory broadcast itself. A broadcast is queued on OpenRegister's webhook delivery, which retries it under the retry policy of the `opencatalogi.federation.broadcast` webhook (3 attempts with exponential backoff, 30 s timeout by default); tune that policy in OpenRegister instead. Without OpenRegister's per-target delivery, or for a host on `local_federation_hosts`, OpenCatalogi delivers directly in one attempt. Remove the old keys with `occ config:app:delete opencatalogi broadcast_max_retries` and `occ config:app:delete opencatalogi broadcast_request_timeout`. See `docs/Administrator/directory.md`.
 - **Breaking: pages and menus are Portaliq's now.** OpenCatalogi no longer seeds `page` or `menu` objects, no longer configures their tables, and serves no `/pages` or `/menus` screen. The `/api/pages` and `/api/menus` endpoints were already gone. Before you upgrade, move your content with `occ opencatalogi:cms:migrate-to-portaliq --portal=<portal-slug>` (a dry run), then again with `--apply`. Websites read the same content from Portaliq's `/api/content/pages` and `/api/content/menus` (cms-moves-to-portaliq, decision 138).
 
 ## [0.7.54] - 2026-07-16

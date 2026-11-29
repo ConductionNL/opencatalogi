@@ -22,13 +22,6 @@ declare(strict_types=1);
 
 namespace OCA\OpenCatalogi\Contract;
 
-use GuzzleHttp\Exception\GuzzleException;
-use InvalidArgumentException;
-use OCP\AppFramework\Db\DoesNotExistException;
-use OCP\AppFramework\Db\MultipleObjectsReturnedException;
-use Psr\Container\ContainerExceptionInterface;
-use Psr\Container\NotFoundExceptionInterface;
-
 /**
  * Contract of DirectoryService, for callers in other components.
  *
@@ -56,9 +49,9 @@ interface DirectoryServiceInterface {
 	 * asynchronously using React PHP promises for better performance.
 	 *
 	 * @return array<string, mixed> Array containing synchronization results
-	 * @throws DoesNotExistException|MultipleObjectsReturnedException
-	 * @throws ContainerExceptionInterface|NotFoundExceptionInterface
-	 * @throws GuzzleException
+	 * @throws \OCP\AppFramework\Db\DoesNotExistException|\OCP\AppFramework\Db\MultipleObjectsReturnedException
+	 * @throws \Psr\Container\ContainerExceptionInterface|\Psr\Container\NotFoundExceptionInterface
+	 * @throws \GuzzleHttp\Exception\GuzzleException
 	 *
 	 * The outcome is also reported to integriq's connection registry, from the
 	 * cron job and the Sync directories now button alike
@@ -79,8 +72,8 @@ interface DirectoryServiceInterface {
 	 * @param boolean $defaultOnly Whether to include only default listings
 	 *
 	 * @return array<string> Array of unique directory URLs
-	 * @throws ContainerExceptionInterface|NotFoundExceptionInterface
-	 * @throws DoesNotExistException|MultipleObjectsReturnedException
+	 * @throws \Psr\Container\ContainerExceptionInterface|\Psr\Container\NotFoundExceptionInterface
+	 * @throws \OCP\AppFramework\Db\DoesNotExistException|\OCP\AppFramework\Db\MultipleObjectsReturnedException
 	 *
 	 * @spec openspec/specs/dashboard/spec.md
 	 *
@@ -127,9 +120,9 @@ interface DirectoryServiceInterface {
 	 * @param string $directoryUrl The URL of the directory to synchronize
 	 *
 	 * @return array<string, mixed> Array containing sync results and statistics
-	 * @throws GuzzleException
-	 * @throws ContainerExceptionInterface|NotFoundExceptionInterface
-	 * @throws DoesNotExistException|MultipleObjectsReturnedException
+	 * @throws \GuzzleHttp\Exception\GuzzleException
+	 * @throws \Psr\Container\ContainerExceptionInterface|\Psr\Container\NotFoundExceptionInterface
+	 * @throws \OCP\AppFramework\Db\DoesNotExistException|\OCP\AppFramework\Db\MultipleObjectsReturnedException
 	 * @throws \InvalidArgumentException If directory URL is invalid
 	 *
 	 * @spec openspec/specs/dashboard/spec.md
@@ -149,8 +142,8 @@ interface DirectoryServiceInterface {
 	 * @param string $sourceDirectoryUrl The source directory URL for reference
 	 *
 	 * @return array<string, mixed> Array containing sync results for this listing
-	 * @throws ContainerExceptionInterface|NotFoundExceptionInterface
-	 * @throws DoesNotExistException|MultipleObjectsReturnedException
+	 * @throws \Psr\Container\ContainerExceptionInterface|\Psr\Container\NotFoundExceptionInterface
+	 * @throws \OCP\AppFramework\Db\DoesNotExistException|\OCP\AppFramework\Db\MultipleObjectsReturnedException
 	 *
 	 * @spec openspec/specs/dashboard/spec.md
 	 */
@@ -166,8 +159,8 @@ interface DirectoryServiceInterface {
 	 * @param boolean $includeDefault Whether to include only default listings or all available listings
 	 *
 	 * @return array Array containing combined publications
-	 * @throws ContainerExceptionInterface|NotFoundExceptionInterface
-	 * @throws DoesNotExistException|MultipleObjectsReturnedException
+	 * @throws \Psr\Container\ContainerExceptionInterface|\Psr\Container\NotFoundExceptionInterface
+	 * @throws \OCP\AppFramework\Db\DoesNotExistException|\OCP\AppFramework\Db\MultipleObjectsReturnedException
 	 *
 	 * @spec openspec/specs/federation/spec.md
 	 *
@@ -187,7 +180,7 @@ interface DirectoryServiceInterface {
 	 *
 	 * @return void
 	 *
-	 * @throws InvalidArgumentException When the URL or its resolved host is not safe.
+	 * @throws \InvalidArgumentException When the URL or its resolved host is not safe.
 	 *
 	 * @spec openspec/changes/harden-listings-admin-write-surface/tasks.md#task-1
 	 */
@@ -203,8 +196,8 @@ interface DirectoryServiceInterface {
 	 * @param array $guzzleConfig Optional Guzzle configuration for HTTP requests
 	 *
 	 * @return array Array with 'results' and 'sources' keys
-	 * @throws ContainerExceptionInterface|NotFoundExceptionInterface
-	 * @throws DoesNotExistException|MultipleObjectsReturnedException
+	 * @throws \Psr\Container\ContainerExceptionInterface|\Psr\Container\NotFoundExceptionInterface
+	 * @throws \OCP\AppFramework\Db\DoesNotExistException|\OCP\AppFramework\Db\MultipleObjectsReturnedException
 	 *
 	 * @spec openspec/specs/federation/spec.md
 	 */
@@ -220,8 +213,8 @@ interface DirectoryServiceInterface {
 	 * @param array $guzzleConfig Optional Guzzle configuration for HTTP requests
 	 *
 	 * @return array|null Array containing publication data and source, or null if not found
-	 * @throws ContainerExceptionInterface|NotFoundExceptionInterface
-	 * @throws DoesNotExistException|MultipleObjectsReturnedException
+	 * @throws \Psr\Container\ContainerExceptionInterface|\Psr\Container\NotFoundExceptionInterface
+	 * @throws \OCP\AppFramework\Db\DoesNotExistException|\OCP\AppFramework\Db\MultipleObjectsReturnedException
 	 *
 	 * @spec openspec/specs/federation/spec.md
 	 */
@@ -250,8 +243,8 @@ interface DirectoryServiceInterface {
 	 * @param array $requestParams Request parameters for filtering, pagination, etc.
 	 *
 	 * @return array<string, mixed> Array containing results and total count
-	 * @throws ContainerExceptionInterface|NotFoundExceptionInterface
-	 * @throws DoesNotExistException|MultipleObjectsReturnedException
+	 * @throws \Psr\Container\ContainerExceptionInterface|\Psr\Container\NotFoundExceptionInterface
+	 * @throws \OCP\AppFramework\Db\DoesNotExistException|\OCP\AppFramework\Db\MultipleObjectsReturnedException
 	 *
 	 * @spec openspec/specs/dashboard/spec.md
 	 */
