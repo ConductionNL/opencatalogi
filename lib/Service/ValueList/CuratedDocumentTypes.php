@@ -30,7 +30,6 @@ namespace OCA\OpenCatalogi\Service\ValueList;
 use OCA\OpenCatalogi\Contract\CuratedDocumentTypesInterface;
 use OCA\OpenCatalogi\Contract\DocumentTypeVocabularyInterface;
 use RuntimeException;
-use Throwable;
 
 /**
  * Orders the national document types by the administrator's choices.
@@ -69,21 +68,7 @@ class CuratedDocumentTypes implements CuratedDocumentTypesInterface {
 	public function visible(): array {
 		$members = array_values($this->vocabulary->documentsoortList());
 
-		try {
-			$choices = $this->choices->forScheme(scheme: self::SCHEME);
-		} catch (Throwable) {
-			// Without the choices the national list still answers, in its own order.
-			return $members;
-		}
-
-		$curated = [];
-		foreach ((new ValueListMerge())->merge(source: $members, choices: $choices) as $entry) {
-			if ($entry['hidden'] !== true) {
-				$curated[] = ['code' => $entry['code'], 'label' => $entry['label'], 'uri' => $entry['uri']];
-			}
-		}
-
-		return $curated;
+		return (new ValueListMerge())->visible(members: $members, store: $this->choices, scheme: self::SCHEME);
 
 	}//end visible()
 }//end class

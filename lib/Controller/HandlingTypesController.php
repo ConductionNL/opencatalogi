@@ -31,9 +31,7 @@ use OCA\OpenCatalogi\Contract\CuratedHandlingTypesInterface;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\JSONResponse;
-use OCP\IL10N;
 use OCP\IRequest;
-use OCP\IUserSession;
 
 /**
  * The DiWoo kinds of handling, curated.
@@ -46,15 +44,11 @@ class HandlingTypesController extends Controller {
 	 *
 	 * @param string                        $appName       The app name.
 	 * @param IRequest                      $request       The request.
-	 * @param IL10N                         $l10n          The localization service.
-	 * @param IUserSession                  $userSession   The current user session.
 	 * @param CuratedHandlingTypesInterface $handlingTypes The kinds of handling as the organisation curated them.
 	 */
 	public function __construct(
 		$appName,
 		IRequest $request,
-		private readonly IL10N $l10n,
-		private readonly IUserSession $userSession,
 		private readonly CuratedHandlingTypesInterface $handlingTypes,
 	) {
 		parent::__construct(appName: $appName, request: $request);
@@ -64,7 +58,7 @@ class HandlingTypesController extends Controller {
 	/**
 	 * Return the kinds of handling a publication's soortHandeling is chosen from.
 	 *
-	 * Read-only; authenticated, with the same posture as the document types. Each
+	 * Read-only; not a public page, so Nextcloud refuses an anonymous caller before it gets here. Each
 	 * row carries the code the publication stores, the label and the resource
 	 * URI, in the administrator's order, under the organisation's own label where
 	 * it set one, without the kinds it hid, so the publication form's picker
@@ -84,10 +78,6 @@ class HandlingTypesController extends Controller {
 	 *   parameter, so there is no object id to scope.
 	 */
 	public function index(): JSONResponse {
-		if ($this->userSession->getUser() === null) {
-			return new JSONResponse(data: ['error' => $this->l10n->t('Not logged in')], statusCode: Http::STATUS_UNAUTHORIZED);
-		}
-
 		try {
 			$rows = $this->handlingTypes->visible();
 		} catch (\RuntimeException) {

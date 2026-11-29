@@ -25,24 +25,13 @@ namespace Unit\Controller;
 use OCA\OpenCatalogi\Controller\HandlingTypesController;
 use OCA\OpenCatalogi\Service\ValueList\CuratedHandlingTypes;
 use OCA\OpenCatalogi\Service\ValueList\ValueListChoiceStore;
-use OCP\IL10N;
 use OCP\IRequest;
-use OCP\IUser;
-use OCP\IUserSession;
-use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 
 /**
  * The publication form's soortHandeling picker reads the curated kinds of handling (REQ-WVL-002).
  */
 class HandlingTypesControllerTest extends TestCase {
-
-	private IUserSession|MockObject $userSession;
-
-	protected function setUp(): void {
-		$this->userSession = $this->createMock(originalClassName: IUserSession::class);
-
-	}//end setUp()
 
 	/**
 	 * The controller over the recorded register and the given choices.
@@ -65,30 +54,13 @@ class HandlingTypesControllerTest extends TestCase {
 			$vocabulary = \Unit\Support\RecordedTooiRegister::unreadableService();
 		}
 
-		$l10n = $this->createMock(originalClassName: IL10N::class);
-		$l10n->method('t')->willReturnArgument(0);
-
 		return new HandlingTypesController(
 			'opencatalogi',
 			$this->createMock(originalClassName: IRequest::class),
-			$l10n,
-			$this->userSession,
 			new CuratedHandlingTypes(vocabulary: $vocabulary, choices: $store)
 		);
 
 	}//end controller()
-
-	/**
-	 * Authenticate the session.
-	 *
-	 * @return void
-	 */
-	private function authenticate(): void {
-		$user = $this->createMock(originalClassName: IUser::class);
-		$user->method('getUID')->willReturn('officer');
-		$this->userSession->method('getUser')->willReturn($user);
-
-	}//end authenticate()
 
 	/**
 	 * The three kinds of handling the national index accepts, each named by the code the publication stores.
@@ -96,7 +68,6 @@ class HandlingTypesControllerTest extends TestCase {
 	 * @return void
 	 */
 	public function testTheListAnswersTheThreeCodesTheSchemaAccepts(): void {
-		$this->authenticate();
 
 		$response = $this->controller()->index();
 		$data = $response->getData();
@@ -118,7 +89,6 @@ class HandlingTypesControllerTest extends TestCase {
 	 * @return void
 	 */
 	public function testThePickerReadsTheAdministratorsOrder(): void {
-		$this->authenticate();
 		$source = $this->controller()->index()->getData()['results'];
 		[$first, $second, $third] = $source;
 
@@ -146,7 +116,6 @@ class HandlingTypesControllerTest extends TestCase {
 	 * @return void
 	 */
 	public function testUnreadableChoicesKeepTheNationalOrder(): void {
-		$this->authenticate();
 
 		$this->assertSame(
 			expected: $this->controller()->index()->getData()['results'],
@@ -161,7 +130,6 @@ class HandlingTypesControllerTest extends TestCase {
 	 * @return void
 	 */
 	public function testAnUnreadableRegisterIsA503(): void {
-		$this->authenticate();
 
 		$response = $this->controller(unreadable: true)->index();
 
@@ -171,16 +139,17 @@ class HandlingTypesControllerTest extends TestCase {
 	}//end testAnUnreadableRegisterIsA503()
 
 	/**
-	 * An anonymous caller is refused, like the document types.
+	 * The route is not a public page, so Nextcloud refuses an anonymous caller before the controller runs.
 	 *
 	 * @return void
 	 */
-	public function testAnAnonymousCallerIsRefused(): void {
-		$this->userSession->method('getUser')->willReturn(null);
+	public function testTheRouteIsNotPublic(): void {
+		$method = new \ReflectionMethod(objectOrMethod: HandlingTypesController::class, method: 'index');
 
-		$this->assertSame(expected: 401, actual: $this->controller()->index()->getStatus());
+		$this->assertStringNotContainsString(needle: '@PublicPage', haystack: (string)$method->getDocComment());
+		$this->assertSame(expected: [], actual: $method->getAttributes(name: \OCP\AppFramework\Http\Attribute\PublicPage::class));
 
-	}//end testAnAnonymousCallerIsRefused()
+	}//end testTheRouteIsNotPublic()
 
 	/**
 	 * The codes the service offers are exactly the publication schema's soortHandeling enum.
