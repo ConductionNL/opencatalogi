@@ -1247,7 +1247,7 @@ class HarvestFeedServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/harvest-conflict-policies/tasks.md#task-1.1
+	 * @spec openspec/changes/archive/2026-11-29-harvest-conflict-policies/tasks.md#task-1.1
 	 */
 	public function testTheFeedsPolicyAndOverridesAreStored(): void {
 		$plain = $this->service()->create(data: self::feed());
@@ -1272,7 +1272,7 @@ class HarvestFeedServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/harvest-conflict-policies/tasks.md#task-1.2
+	 * @spec openspec/changes/archive/2026-11-29-harvest-conflict-policies/tasks.md#task-1.2
 	 */
 	public function testAChangeWritesOnlyThePolicyPartsItNames(): void {
 		$this->mapper->stored[4] = self::storedSource(application: 'opencatalogi');
@@ -1296,7 +1296,7 @@ class HarvestFeedServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/harvest-conflict-policies/tasks.md#task-1.1
+	 * @spec openspec/changes/archive/2026-11-29-harvest-conflict-policies/tasks.md#task-1.1
 	 */
 	public function testAnUnknownPolicyOrOverrideIsRefusedOnItsField(): void {
 		$cases = [

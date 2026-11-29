@@ -515,6 +515,34 @@ if [ "${GITHUB_ACTIONS:-}" = "true" ] || [ "${CI:-}" = "true" ]; then
 	esac
 fi
 
+# ── Fill the TOOI value lists once, as the first cron run would ─────────────
+# The 18 Woo information categories, the documenthandelingen, documentsoorten and
+# talen are read from OpenRegister's vocabulary register, and the daily
+# TooiSchemeRefresh job is what downloads them into it. On a fresh instance that
+# job has not run yet: the category list then holds one member instead of 18 and
+# woo-category, value-lists and value-list-curation fail on an empty list, not on
+# what they test. Measured live 29 Nov 2026 (NC 34 + MariaDB): 1 member before the
+# job ran, 18 after, and those specs green once it had.
+#
+# Runs the job through occ (this script's cwd is the server root). Tolerant: a rig
+# without a local occ, or a source host the network refuses, only warns.
+TOOI_JOB_CLASS='OCA\OpenCatalogi\BackgroundJob\TooiSchemeRefresh'
+if [ -f ./occ ]; then
+	TOOI_JOB_ID="$(php occ background-job:list --class="$TOOI_JOB_CLASS" --output=json 2>/dev/null \
+		| php -r '$j = json_decode(stream_get_contents(STDIN), true); echo is_array($j) && isset($j[0]["id"]) ? $j[0]["id"] : "";')"
+	if [ -n "$TOOI_JOB_ID" ]; then
+		if php occ background-job:execute --force-execute "$TOOI_JOB_ID" >/dev/null 2>&1; then
+			echo "[ci-seed] TooiSchemeRefresh ran (job ${TOOI_JOB_ID})."
+		else
+			echo "::warning::TooiSchemeRefresh (job ${TOOI_JOB_ID}) failed; the Woo category specs will read an empty value list."
+		fi
+	else
+		echo "::warning::No TooiSchemeRefresh job is registered; the Woo category specs will read an empty value list."
+	fi
+else
+	echo "::warning::No ./occ in $(pwd); TooiSchemeRefresh not run, so the Woo category specs depend on cron having run it."
+fi
+
 # ── Settle the demo-data decision ────────────────────────────────────────────
 # 🔴 OR THE SETUP WIZARD MASKS EVERY CLICK. ADR-111 added an OPTIONAL
 # `demo-data` step, and CnAppRoot opens the non-gating wizard as a full modal
