@@ -27,7 +27,7 @@ import type { APIRequestContext } from '@playwright/test'
 import { expect, test } from '@playwright/test'
 
 /** The admin settings page of OpenCatalogi. */
-const SETTINGS_PAGE = '/index.php/settings/admin/opencatalogi'
+const SETTINGS_PAGE = '/index.php/settings/admin/opencatalogi#publishing'
 
 /** The council harvest status endpoint, admin only. */
 const STATUS_API = '/index.php/apps/opencatalogi/api/settings/council-harvest'
