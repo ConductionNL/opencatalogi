@@ -2591,7 +2591,10 @@ OC.L10N.register(
         "Verdict": "Oordeel",
         "What the channel answered. Empty while it has not answered.": "Wat het kanaal geantwoord heeft. Leeg zolang het niet geantwoord heeft.",
         "Whether a verified redacted version exists: verified, failed, awaiting-review (a person must check the findings first), or empty when the document is not partly public": "Of er een geverifieerde gelakte versie bestaat: verified, failed, awaiting-review (eerst moet iemand de bevindingen controleren), of leeg wanneer het document niet deels openbaar is",
-        "clean, leaking or unverifiable.": "clean, leaking of unverifiable."
+        "clean, leaking or unverifiable.": "clean, leaking of unverifiable.",
+        "Publishing": "Publiceren",
+        "Harvesting": "Oogsten",
+        "Federation": "Federatie"
     },
     "nplurals=2; plural=(n != 1);"
 )

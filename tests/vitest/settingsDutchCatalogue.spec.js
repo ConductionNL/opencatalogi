@@ -20,7 +20,7 @@ const require = createRequire(import.meta.url)
 const { loadJsTranslations } = require('../../scripts/lib/l10n.js')
 
 const ROOT = path.resolve(__dirname, '../..')
-const PAGES = ['src/views/settings/Settings.vue', 'src/views/settings/AdminRoot.vue']
+const PAGES = ['src/views/settings/Settings.vue', 'src/views/settings/AdminRoot.vue', 'src/views/settings/settingsTabs.js']
 
 /**
  * The literal keys of every `t('opencatalogi', '...')` call in a file.

@@ -13,6 +13,7 @@
 <script>
 import axios from '@nextcloud/axios'
 import { generateUrl } from '@nextcloud/router'
+import { adminTabUrl } from '../../views/settings/settingsTabs.js'
 
 /**
  * The "Harvested from" line of a publication a harvest feed brought in: the
@@ -46,9 +47,14 @@ export default {
 			return typeof value === 'string' ? value.trim() : ''
 		},
 
-		/** @spec openspec/changes/harvest-feed-intake/tasks.md#task-4.3 */
+		/**
+		 * The Harvesting tab of the admin page, which holds the harvest feeds.
+		 *
+		 * @spec openspec/changes/harvest-feed-intake/tasks.md#task-4.3
+		 * @spec openspec/changes/admin-settings-tabs/specs/admin-settings/spec.md#requirement-the-admin-page-splits-into-tabs
+		 */
 		feedsUrl() {
-			return generateUrl('/settings/admin/opencatalogi') + '#section-harvest-feeds'
+			return adminTabUrl(generateUrl('/settings/admin/opencatalogi'), 'harvest')
 		},
 	},
 
