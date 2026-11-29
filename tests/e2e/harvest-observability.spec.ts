@@ -19,9 +19,9 @@
  * through `GET /apps/openregister/api/flow-runs`. The fixture catalogue with
  * one untitled dataset is not named by the tasks; this spec reads it from
  * `HARVEST_INVALID_FIXTURE_URL`, by default
- * `tests/fixtures/harvest/dcat-catalog-shacl.jsonld` served from the app
- * directory on the instance under test, which the Nextcloud container must be
- * able to reach and OpenRegister's outbound guard must allow. The page shows the
+ * `tests/fixtures/harvest/dcat-catalog-shacl.jsonld` on development, read from
+ * raw.githubusercontent.com, because OpenRegister's outbound guard refuses a
+ * fixture served from loopback or a private address. The page shows the
  * runs in a region headed "Runs", one row per run, and a run's errors open in a
  * dialog. Until all of this is on the instance this spec fails at its first
  * request; it is written now from the change's scenarios so the build that adds
@@ -37,7 +37,7 @@ import type { APIRequestContext, Locator, Page } from '@playwright/test'
 
 import { expect, test } from './authenticated-request.ts'
 import { dismissOverlays } from './spec-coverage/_nav.ts'
-import { BASE, Fixtures, newRunId, REG_PUBLICATION, SCHEMA_PUBLICATION } from './workflows/_fixtures.ts'
+import { Fixtures, newRunId, REG_PUBLICATION, SCHEMA_PUBLICATION } from './workflows/_fixtures.ts'
 
 /** OpenRegister's API base path. */
 const OR_API = '/index.php/apps/openregister/api'
@@ -49,8 +49,11 @@ const APP = '/index.php/apps/opencatalogi'
 const SETTINGS_PAGE = '/index.php/settings/admin/opencatalogi'
 
 /** A catalogue of three datasets, one without `dct:title`. */
+// OpenRegister's outbound guard refuses loopback and private addresses with no
+// opt-in, so the instance cannot read a fixture it serves itself: the default is
+// this repository's copy on development, read from raw.githubusercontent.com.
 const FIXTURE_URL = process.env.HARVEST_INVALID_FIXTURE_URL
-	?? `${BASE}/apps/opencatalogi/tests/fixtures/harvest/dcat-catalog-shacl.jsonld`
+	?? 'https://raw.githubusercontent.com/ConductionNL/opencatalogi/development/tests/fixtures/harvest/dcat-catalog-shacl.jsonld'
 
 /** The reason REQ-HOB-001 names for a dataset without a title. */
 const REASON = 'dct:title: Less than 1 values'
