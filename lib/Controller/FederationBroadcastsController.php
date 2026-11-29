@@ -22,7 +22,7 @@ declare(strict_types=1);
 
 namespace OCA\OpenCatalogi\Controller;
 
-use OCA\OpenCatalogi\Service\Broadcast\BroadcastWebhook;
+use OCA\OpenCatalogi\Contract\BroadcastStatusInterface;
 use OCA\OpenCatalogi\Settings\OpenCatalogiAdmin;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Http\Attribute\AuthorizedAdminSetting;
@@ -39,14 +39,14 @@ class FederationBroadcastsController extends Controller {
 	/**
 	 * Constructor.
 	 *
-	 * @param string           $appName The app name.
-	 * @param IRequest         $request The request.
-	 * @param BroadcastWebhook $webhook Reads the broadcast delivery log from OpenRegister.
+	 * @param string                   $appName The app name.
+	 * @param IRequest                 $request The request.
+	 * @param BroadcastStatusInterface $webhook Reads the broadcast delivery log from OpenRegister.
 	 */
 	public function __construct(
 		$appName,
 		IRequest $request,
-		private readonly BroadcastWebhook $webhook,
+		private readonly BroadcastStatusInterface $webhook,
 	) {
 		parent::__construct(appName: $appName, request: $request);
 	}//end __construct()

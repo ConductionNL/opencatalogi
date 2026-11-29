@@ -23,7 +23,7 @@ declare(strict_types=1);
 namespace OCA\OpenCatalogi\Tests\Unit\Controller;
 
 use OCA\OpenCatalogi\Controller\FederationBroadcastsController;
-use OCA\OpenCatalogi\Service\Broadcast\BroadcastWebhook;
+use OCA\OpenCatalogi\Contract\BroadcastStatusInterface;
 use OCP\AppFramework\Http\Attribute\AuthorizedAdminSetting;
 use OCP\AppFramework\Http\Attribute\NoAdminRequired;
 use OCP\IRequest;
@@ -43,7 +43,7 @@ class FederationBroadcastsControllerTest extends TestCase {
 	 * @return FederationBroadcastsController
 	 */
 	private function controller(bool $available, array $lines): FederationBroadcastsController {
-		$webhook = $this->createMock(originalClassName: BroadcastWebhook::class);
+		$webhook = $this->createMock(originalClassName: BroadcastStatusInterface::class);
 		$webhook->method('available')->willReturn($available);
 		$webhook->method('status')->willReturn($lines);
 

@@ -22,6 +22,7 @@ declare(strict_types=1);
 
 namespace OCA\OpenCatalogi\Service\Broadcast;
 
+use OCA\OpenCatalogi\Contract\BroadcastStatusInterface;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 use Throwable;
@@ -42,7 +43,7 @@ use Throwable;
  *
  * @spec openspec/changes/opencatalogi-delegate-broadcast-to-or-webhooks/specs/federation/spec.md#requirement-broadcast-delegates-to-or-webhooks-fed-or-001
  */
-class BroadcastWebhook {
+class BroadcastWebhook implements BroadcastStatusInterface {
 
 	/**
 	 * The event name every broadcast is logged under in OpenRegister.
