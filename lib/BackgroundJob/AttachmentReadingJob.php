@@ -98,6 +98,13 @@ class AttachmentReadingJob extends QueuedJob {
 	public const OCR_FALLBACK_METHOD = 'afterExtraction';
 
 	/**
+	 * OpenRegister's scope for app-initiated work without a user session.
+	 *
+	 * @var string
+	 */
+	public const SYSTEM_SCOPE = 'OCA\\OpenRegister\\Service\\SystemOperationContext';
+
+	/**
 	 * The reason recorded for the original of a redacted document (design D3).
 	 */
 	public const REDACTED_ORIGINAL = 'Original of a redacted document is not indexed';
@@ -336,8 +343,13 @@ class AttachmentReadingJob extends QueuedJob {
 			return [self::STATE_UNAVAILABLE, 'OCR is not installed'];
 		}
 
+		// The job runs from cron, where there is no user: OpenRegister's RBAC refused
+		// the OCR result filinq stores ("User 'Anonymous' does not have permission"),
+		// so every scan ended as failed. The call runs in OpenRegister's system scope,
+		// entered from code only and ended with the call.
+		$read = static fn (): mixed => $fallback->{self::OCR_FALLBACK_METHOD}($fileId, $extractor, $force);
 		try {
-			$answer = $fallback->{self::OCR_FALLBACK_METHOD}($fileId, $extractor, $force);
+			$answer = class_exists(self::SYSTEM_SCOPE) === true ? (self::SYSTEM_SCOPE)::run($read) : $read();
 		} catch (Throwable $e) {
 			$this->logger->warning('[AttachmentReadingJob] the OCR fallback failed', ['fileId' => $fileId, 'exception' => $e->getMessage()]);
 			return [self::STATE_FAILED, 'OCR failed'];
