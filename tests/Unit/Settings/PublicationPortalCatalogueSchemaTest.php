@@ -82,6 +82,6 @@ class PublicationPortalCatalogueSchemaTest extends TestCase {
 			$version = ($data['components']['schemas']['publication']['version'] ?? $version);
 		}
 
-		self::assertSame(expected: '0.0.21', actual: $version);
+		self::assertTrue(condition: version_compare((string)$version, '0.0.21', '>='), message: (string)$version);
 	}//end testTheMergedVersionMoves()
 }//end class

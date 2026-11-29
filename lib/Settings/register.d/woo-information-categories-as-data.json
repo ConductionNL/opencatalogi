@@ -96,6 +96,12 @@
 						],
 						"x-enum-labels": {
 							"infocat018": "Best-efforts obligation under art. 3.1 Woo"
+						},
+						"x-options-from": {
+							"url": "/apps/opencatalogi/api/woo/categories",
+							"responsePath": "results",
+							"valueField": "code",
+							"labelField": "label"
 						}
 					},
 					"soortHandeling": {
