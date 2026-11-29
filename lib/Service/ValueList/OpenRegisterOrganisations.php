@@ -21,7 +21,7 @@
  *
  * @link https://www.OpenCatalogi.nl
  *
- * @spec openspec/changes/woo-value-list-curation/specs/woo-compliance/spec.md#requirement-the-administrator-activates-the-organisations-the-installation-publishes-for-req-wvl-005
+ * @spec openspec/changes/archive/2026-11-29-woo-value-list-curation/specs/woo-compliance/spec.md#requirement-the-administrator-activates-the-organisations-the-installation-publishes-for-req-wvl-005
  */
 
 declare(strict_types=1);
@@ -36,7 +36,7 @@ use Throwable;
  * Resolves OpenRegister's organisation mapper and service by name, so the app
  * loads without OpenRegister and an absent register is a refusal, not a crash.
  *
- * @spec openspec/changes/woo-value-list-curation/specs/woo-compliance/spec.md#requirement-the-administrator-activates-the-organisations-the-installation-publishes-for-req-wvl-005
+ * @spec openspec/changes/archive/2026-11-29-woo-value-list-curation/specs/woo-compliance/spec.md#requirement-the-administrator-activates-the-organisations-the-installation-publishes-for-req-wvl-005
  */
 class OpenRegisterOrganisations {
 
@@ -82,7 +82,7 @@ class OpenRegisterOrganisations {
 	 *
 	 * @throws RuntimeException When OpenRegister's organisations cannot be read.
 	 *
-	 * @spec openspec/changes/woo-value-list-curation/specs/woo-compliance/spec.md#requirement-the-administrator-activates-the-organisations-the-installation-publishes-for-req-wvl-005
+	 * @spec openspec/changes/archive/2026-11-29-woo-value-list-curation/specs/woo-compliance/spec.md#requirement-the-administrator-activates-the-organisations-the-installation-publishes-for-req-wvl-005
 	 */
 	public function findByTooi(string $tooi): ?array {
 		$mapper = $this->service(name: self::MAPPER);
@@ -113,7 +113,7 @@ class OpenRegisterOrganisations {
 	 *
 	 * @throws RuntimeException When OpenRegister's organisations cannot be read.
 	 *
-	 * @spec openspec/changes/woo-value-list-curation/specs/woo-compliance/spec.md#requirement-the-administrator-activates-the-organisations-the-installation-publishes-for-req-wvl-005
+	 * @spec openspec/changes/archive/2026-11-29-woo-value-list-curation/specs/woo-compliance/spec.md#requirement-the-administrator-activates-the-organisations-the-installation-publishes-for-req-wvl-005
 	 */
 	public function all(int $limit): array {
 		$mapper = $this->service(name: self::MAPPER);
@@ -147,7 +147,7 @@ class OpenRegisterOrganisations {
 	 *
 	 * @throws RuntimeException When OpenRegister refuses or cannot create it.
 	 *
-	 * @spec openspec/changes/woo-value-list-curation/specs/woo-compliance/spec.md#requirement-the-administrator-activates-the-organisations-the-installation-publishes-for-req-wvl-005
+	 * @spec openspec/changes/archive/2026-11-29-woo-value-list-curation/specs/woo-compliance/spec.md#requirement-the-administrator-activates-the-organisations-the-installation-publishes-for-req-wvl-005
 	 */
 	public function create(string $name, string $tooi): array {
 		$service = $this->service(name: self::SERVICE);

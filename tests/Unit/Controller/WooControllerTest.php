@@ -399,7 +399,7 @@ class WooControllerTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/woo-value-list-curation/tasks.md#task-4.2
+	 * @spec openspec/changes/archive/2026-11-29-woo-value-list-curation/tasks.md#task-4.2
 	 */
 	public function testAHiddenCategoryIsNotOffered(): void {
 		$this->authenticate();

@@ -19,7 +19,7 @@
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * @version GIT: <git_id>
  * @link https://www.OpenCatalogi.nl
- * @spec openspec/changes/woo-value-list-curation/tasks.md#task-1.1
+ * @spec openspec/changes/archive/2026-11-29-woo-value-list-curation/tasks.md#task-1.1
  */
 
 declare(strict_types=1);
@@ -37,7 +37,7 @@ use OCA\OpenRegister\Db\ObjectEntity;
 /**
  * Refuses a value-list choice that sets a property it does not own.
  *
- * @spec openspec/changes/woo-value-list-curation/specs/woo-compliance/spec.md#requirement-the-organisations-own-text-sits-beside-the-normative-entry-req-wvl-001
+ * @spec openspec/changes/archive/2026-11-29-woo-value-list-curation/specs/woo-compliance/spec.md#requirement-the-organisations-own-text-sits-beside-the-normative-entry-req-wvl-001
  * @template-implements IEventListener<Event>
  */
 class ValueListChoiceListener implements IEventListener {
@@ -96,7 +96,7 @@ class ValueListChoiceListener implements IEventListener {
 	 *
 	 * @psalm-suppress InvalidArgument OpenRegister events extend OCP Event.
 	 *
-	 * @spec openspec/changes/woo-value-list-curation/specs/woo-compliance/spec.md#requirement-the-organisations-own-text-sits-beside-the-normative-entry-req-wvl-001
+	 * @spec openspec/changes/archive/2026-11-29-woo-value-list-curation/specs/woo-compliance/spec.md#requirement-the-organisations-own-text-sits-beside-the-normative-entry-req-wvl-001
 	 */
 	public function handle(Event $event): void {
 		if ($event instanceof ObjectUpdatingEvent === true) {
@@ -118,7 +118,7 @@ class ValueListChoiceListener implements IEventListener {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/woo-value-list-curation/specs/woo-compliance/spec.md#requirement-the-organisations-own-text-sits-beside-the-normative-entry-req-wvl-001
+	 * @spec openspec/changes/archive/2026-11-29-woo-value-list-curation/specs/woo-compliance/spec.md#requirement-the-organisations-own-text-sits-beside-the-normative-entry-req-wvl-001
 	 */
 	private function guard(ObjectCreatingEvent|ObjectUpdatingEvent $event, ObjectEntity $written): void {
 		if ($this->isChoice(entity: $written) === false) {
@@ -196,7 +196,7 @@ class ValueListChoiceListener implements IEventListener {
 	 *
 	 * @return array{message: string, property: string}|null The refusal.
 	 *
-	 * @spec openspec/changes/woo-value-list-curation/specs/woo-compliance/spec.md#requirement-categories-that-do-not-apply-are-hidden-and-their-sitemap-stays-valid-req-wvl-004
+	 * @spec openspec/changes/archive/2026-11-29-woo-value-list-curation/specs/woo-compliance/spec.md#requirement-categories-that-do-not-apply-are-hidden-and-their-sitemap-stays-valid-req-wvl-004
 	 */
 	private function hidingRefusal(array $data): ?array {
 		if (($data['hidden'] ?? false) !== true || ($data['scheme'] ?? '') !== HiddenCategoryCheck::SCHEME) {

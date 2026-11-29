@@ -400,7 +400,7 @@ class TooiSchemeRefreshTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/woo-value-list-curation/specs/woo-compliance/spec.md#requirement-the-administrator-activates-the-organisations-the-installation-publishes-for-req-wvl-005
+	 * @spec openspec/changes/archive/2026-11-29-woo-value-list-curation/specs/woo-compliance/spec.md#requirement-the-administrator-activates-the-organisations-the-installation-publishes-for-req-wvl-005
 	 */
 	public function testTheOrganisationRegistersAreSeededAndEachBuildsConcepts(): void {
 		$refresh = $this->refresh(active: [], download: self::recorded());
@@ -441,7 +441,7 @@ class TooiSchemeRefreshTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/woo-value-list-curation/specs/woo-compliance/spec.md#requirement-the-organisations-own-text-sits-beside-the-normative-entry-req-wvl-001
+	 * @spec openspec/changes/archive/2026-11-29-woo-value-list-curation/specs/woo-compliance/spec.md#requirement-the-organisations-own-text-sits-beside-the-normative-entry-req-wvl-001
 	 */
 	public function testTheRefreshWritesNoChoice(): void {
 		$this->refresh(active: self::seventeen(), download: self::recorded())->refreshAll();
