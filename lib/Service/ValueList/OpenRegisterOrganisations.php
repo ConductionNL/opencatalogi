@@ -124,7 +124,11 @@ class OpenRegisterOrganisations {
 		}
 
 		$organisations = [];
-		foreach ((is_array($found) === true ? $found : []) as $row) {
+		if (is_array($found) === false) {
+			return $organisations;
+		}
+
+		foreach ($found as $row) {
 			if (is_object($row) === true) {
 				$organisations[] = ['uuid' => (string)$row->getUuid(), 'name' => (string)$row->getName()];
 			}
