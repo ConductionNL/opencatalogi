@@ -652,6 +652,98 @@ class DocumentRedactorTest extends TestCase {
 	 *
 	 * @spec openspec/changes/woo-document-assessment-screen/specs/woo-transparency/spec.md#requirement-a-person-marks-a-redaction-verified-before-it-can-be-published-req-wda-004
 	 */
+	/**
+	 * A checked, verified listing of a redacted scan, as the publish reads it.
+	 *
+	 * @param array<string, mixed> $text The listing's `redactionText`.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function scanListing(array $text): array {
+		$this->withRedactedFile(redactedContent: 'gelakt');
+		return [
+			'assessment' => 'deels_openbaar',
+			'title' => 'Scanned letter',
+			'original' => 'doc-c',
+			'document' => '12',
+			'redactionStatus' => DocumentRedactor::VERIFIED,
+			'redactionHash' => hash('sha256', 'gelakt'),
+			'redactionVerdict' => 'clean',
+			'redactionVerifiedBy' => 'bob',
+			'redactionLogState' => DocumentRedactor::LOG_GROUNDED,
+			'redactionText' => $text,
+		];
+	}//end scanListing()
+
+	/**
+	 * The refusal assertPublishable() gives one listing, or null when it passes.
+	 *
+	 * @param array<string, mixed> $listing The listing.
+	 *
+	 * @return string|null
+	 */
+	private function publishRefusal(array $listing): ?string {
+		try {
+			$this->redactor()->assertPublishable(listings: [$listing], owner: 'alice');
+		} catch (\RuntimeException $e) {
+			return $e->getMessage();
+		}
+
+		return null;
+	}//end publishRefusal()
+
+	/**
+	 * A redacted file with text on one of three pages is not published, naming the pages.
+	 *
+	 * @return void
+	 */
+	public function testARedactedFileWithoutTextIsNotPublishable(): void {
+		$text = ['searchable' => false, 'pages' => 3, 'missingPages' => [2, 3], 'layerRequired' => true, 'layerVerdict' => 'clean', 'layerVerification' => []];
+
+		$this->assertSame(
+			expected: 'Publishing is blocked: the redacted file of these partly public documents cannot be released: Scanned letter (no searchable text on pages 2, 3)',
+			actual: $this->publishRefusal(listing: $this->scanListing(text: $text))
+		);
+	}//end testARedactedFileWithoutTextIsNotPublishable()
+
+	/**
+	 * A scan without a second clean verdict on its text layer is not published.
+	 *
+	 * @return void
+	 */
+	public function testAMissingSecondVerdictBlocks(): void {
+		$text = ['searchable' => true, 'pages' => 1, 'missingPages' => [], 'layerRequired' => true, 'layerVerdict' => '', 'layerVerification' => []];
+
+		$this->assertStringContainsString(
+			needle: 'Scanned letter (no clean verdict on the scan with its text layer)',
+			haystack: (string)$this->publishRefusal(listing: $this->scanListing(text: $text))
+		);
+
+		$text['layerVerdict'] = 'leaking';
+		$this->assertNotNull(actual: $this->publishRefusal(listing: $this->scanListing(text: $text)));
+
+		$text['layerVerdict'] = 'clean';
+		$this->assertNull(actual: $this->publishRefusal(listing: $this->scanListing(text: $text)));
+	}//end testAMissingSecondVerdictBlocks()
+
+	/**
+	 * A redaction whose text was never checked, from before this check, must be assessed again.
+	 *
+	 * @return void
+	 */
+	public function testAnUncheckedTextBlocks(): void {
+		$this->assertStringContainsString(
+			needle: 'Scanned letter (its searchable text was not checked; assess it again)',
+			haystack: (string)$this->publishRefusal(listing: $this->scanListing(text: []))
+		);
+
+		$text = ['searchable' => false, 'pages' => 0, 'missingPages' => [], 'layerRequired' => false, 'layerVerdict' => '', 'layerVerification' => []];
+		$this->assertStringContainsString(
+			needle: 'Scanned letter (no searchable text)',
+			haystack: (string)$this->publishRefusal(listing: $this->scanListing(text: $text))
+		);
+	}//end testAnUncheckedTextBlocks()
+
 	public function testAnUncheckedRedactionBlocksThePublish(): void {
 		$this->withRedactedFile(redactedContent: 'gelakt');
 		$listing = [
