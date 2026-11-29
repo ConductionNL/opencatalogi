@@ -115,7 +115,8 @@ function routeTable(): Route[] {
 		// Pairs of quoted strings, since a requirement regex may itself hold `[` and `]`.
 		const block = /'requirements'\s*=>\s*\[((?:\s*'[^']*'\s*=>\s*'[^']*'\s*,?)*)\s*\]/.exec(entry)?.[1] ?? ''
 		for (const [, name, pattern] of block.matchAll(/'([A-Za-z]+)'\s*=>\s*'([^']+)'/g)) {
-			requirements[name] = pattern
+			// The file holds a PHP single-quoted string: `'\\d+'` is the regex `\d+`.
+			requirements[name] = pattern.replace(/\\\\/g, '\\')
 		}
 		return { name: match[1], url, verb: verb.toUpperCase(), isPublic: isPublicMethod(controller, method), requirements }
 	})
