@@ -1,0 +1,118 @@
+<?php
+
+/**
+ * OpenCatalogi Redaction Setup.
+ *
+ * Sets up one redaction of a partly public Woo document: whether OpenRegister
+ * can redact at all, OpenRegister's services for the run, and, before
+ * detection, a scan read by OCR so detection has its words and their
+ * positions (REQ-WRT-001).
+ *
+ * @category Service
+ * @package  OCA\OpenCatalogi\Service\Woo
+ * @author    Conduction Development Team <info@conduction.nl>
+ * @copyright 2026 Conduction B.V.
+ * @license   EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
+ * SPDX-License-Identifier: EUPL-1.2
+ * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
+ * @version GIT: <git_id>
+ * @link https://www.OpenCatalogi.nl
+ * @spec openspec/changes/woo-redaction-scans-and-text-layer/specs/woo-transparency/spec.md#requirement-a-scan-is-read-before-it-is-redacted-req-wrt-001
+ */
+
+declare(strict_types=1);
+
+namespace OCA\OpenCatalogi\Service\Woo;
+
+use OCP\App\IAppManager;
+use OCP\Files\File;
+use OCP\IL10N;
+use Psr\Container\ContainerInterface;
+use Psr\Log\LoggerInterface;
+use Throwable;
+
+/**
+ * Sets up one redaction: OpenRegister's services and the scan read.
+ *
+ * @spec openspec/changes/woo-redaction-scans-and-text-layer/specs/woo-transparency/spec.md#requirement-a-scan-is-read-before-it-is-redacted-req-wrt-001
+ */
+class RedactionSetup {
+
+	/**
+	 * Reads a scan before detection.
+	 *
+	 * @var ScanReader
+	 */
+	private ScanReader $scanReader;
+
+	/**
+	 * Constructor.
+	 *
+	 * @param ContainerInterface $container Resolves OpenRegister's redaction services.
+	 * @param IL10N $l10n The officer-facing reasons.
+	 * @param LoggerInterface $logger Failure diagnostics (never the document text).
+	 * @param IAppManager|null $appManager Whether OpenRegister is installed.
+	 * @param ScanReader|null $scanReader Reads a scan through OCR; built from the same services when not given.
+	 *
+	 * @spec openspec/changes/woo-redaction-scans-and-text-layer/specs/woo-transparency/spec.md#requirement-a-scan-is-read-before-it-is-redacted-req-wrt-001
+	 */
+	public function __construct(
+		private readonly ContainerInterface $container,
+		private readonly IL10N $l10n,
+		private readonly LoggerInterface $logger,
+		private readonly ?IAppManager $appManager = null,
+		?ScanReader $scanReader = null,
+	) {
+		$this->scanReader = ($scanReader ?? new ScanReader(container: $container, l10n: $l10n, logger: $logger, appManager: $appManager));
+
+	}//end __construct()
+
+	/**
+	 * Why no redaction can run, or null when OpenRegister is installed.
+	 *
+	 * @return string|null
+	 *
+	 * @spec openspec/changes/woo-redaction-pipeline/specs/woo-transparency/spec.md#requirement-a-partly-public-document-is-published-only-as-a-verified-redacted-version-req-wrp-001
+	 */
+	public function unavailable(): ?string {
+		if ($this->appManager !== null && $this->appManager->isInstalled('openregister') === false) {
+			return $this->l10n->t('Redaction is unavailable because OpenRegister is not installed.');
+		}
+
+		return null;
+	}//end unavailable()
+
+	/**
+	 * The redaction of a document with OpenRegister's services, its scan read
+	 * first, or null when OpenRegister cannot provide the services. A scan
+	 * that cannot be read leaves the run's refusal set.
+	 *
+	 * @param File $original The original document.
+	 *
+	 * @return RedactionRun|null The run.
+	 *
+	 * @spec openspec/changes/woo-redaction-scans-and-text-layer/specs/woo-transparency/spec.md#requirement-a-scan-is-read-before-it-is-redacted-req-wrt-001
+	 */
+	public function run(File $original): ?RedactionRun {
+		try {
+			$files = $this->container->get('OCA\OpenRegister\Service\FileService');
+			$relations = $this->container->get('OCA\OpenRegister\Db\EntityRelationMapper');
+		} catch (Throwable $e) {
+			$this->logger->warning('[RedactionSetup] OpenRegister redaction unavailable: ' . get_class($e));
+			return null;
+		}
+
+		$run = new RedactionRun();
+		$run->original = $original;
+		$run->files = $files;
+		$run->relations = $relations;
+
+		$scan = $this->scanReader->read(file: $original);
+		$run->ocr = $scan['ocr'];
+		if ($scan['state'] === ScanReader::BLOCKED) {
+			$run->refusal = $scan['reason'];
+		}
+
+		return $run;
+	}//end run()
+}//end class

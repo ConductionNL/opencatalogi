@@ -1,0 +1,175 @@
+<?php
+
+/**
+ * Unit tests for RedactionSetup.
+ *
+ * @category Test
+ * @package  OCA\OpenCatalogi\Tests
+ *
+ * @author    Conduction Development Team <info@conduction.nl>
+ * @copyright 2026 Conduction B.V.
+ * @license   EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
+ *
+ * SPDX-License-Identifier: EUPL-1.2
+ * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
+ *
+ * @link https://www.OpenCatalogi.nl
+ *
+ * @spec openspec/changes/woo-redaction-scans-and-text-layer/specs/woo-transparency/spec.md#requirement-a-scan-is-read-before-it-is-redacted-req-wrt-001
+ */
+
+declare(strict_types=1);
+
+namespace Unit\Service\Woo;
+
+use OCA\OpenCatalogi\Service\Woo\RedactionSetup;
+use OCA\OpenCatalogi\Service\Woo\ScanReader;
+use OCP\App\IAppManager;
+use OCP\Files\File;
+use OCP\IL10N;
+use PHPUnit\Framework\TestCase;
+use Psr\Container\ContainerInterface;
+use Psr\Log\LoggerInterface;
+
+/**
+ * Tests for RedactionSetup.
+ *
+ * @covers \OCA\OpenCatalogi\Service\Woo\RedactionSetup
+ */
+class RedactionSetupTest extends TestCase {
+
+	/**
+	 * The services the container serves, by id.
+	 *
+	 * @var array<string, object>
+	 */
+	private array $services = [];
+
+	/**
+	 * Set up OpenRegister's two redaction services.
+	 *
+	 * @return void
+	 */
+	protected function setUp(): void {
+		$this->services = [
+			'OCA\OpenRegister\Service\FileService' => new \stdClass(),
+			'OCA\OpenRegister\Db\EntityRelationMapper' => new \stdClass(),
+		];
+	}//end setUp()
+
+	/**
+	 * The setup under test.
+	 *
+	 * @param ScanReader|null $scans The scan reader.
+	 * @param bool|null $installed Whether OpenRegister is installed; null for no app manager.
+	 *
+	 * @return RedactionSetup
+	 */
+	private function redactionSetup(?ScanReader $scans = null, ?bool $installed = true): RedactionSetup {
+		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container->method('get')->willReturnCallback(
+			function (string $id): object {
+				if (isset($this->services[$id]) === false) {
+					throw new \RuntimeException('not registered');
+				}
+
+				return $this->services[$id];
+			}
+		);
+		$l10n = $this->createMock(originalClassName: IL10N::class);
+		$l10n->method('t')->willReturnArgument(argumentIndex: 0);
+		$apps = null;
+		if ($installed !== null) {
+			$apps = $this->createMock(originalClassName: IAppManager::class);
+			$apps->method('isInstalled')->willReturn($installed);
+		}
+
+		return new RedactionSetup($container, $l10n, $this->createMock(originalClassName: LoggerInterface::class), $apps, $scans);
+	}//end redactionSetup()
+
+	/**
+	 * A scan reader answering one read.
+	 *
+	 * @param array<string, mixed> $answer The read.
+	 *
+	 * @return ScanReader
+	 */
+	private function scans(array $answer): ScanReader {
+		$scans = $this->createMock(originalClassName: ScanReader::class);
+		$scans->method('read')->willReturn($answer);
+		return $scans;
+	}//end scans()
+
+	/**
+	 * Without OpenRegister nothing can be redacted.
+	 *
+	 * @return void
+	 */
+	public function testWithoutOpenRegisterNoRedactionRuns(): void {
+		$this->assertSame(
+			expected: 'Redaction is unavailable because OpenRegister is not installed.',
+			actual: $this->redactionSetup(installed: false)->unavailable()
+		);
+		$this->assertNull(actual: $this->redactionSetup()->unavailable());
+		$this->assertNull(actual: $this->redactionSetup(installed: null)->unavailable());
+	}//end testWithoutOpenRegisterNoRedactionRuns()
+
+	/**
+	 * A run carries the original, the two services and what OCR did.
+	 *
+	 * @return void
+	 */
+	public function testARunCarriesTheServicesAndTheScanRead(): void {
+		$ocr = ['ran' => true, 'confidence' => 90.0, 'words' => 4];
+		$original = $this->createMock(originalClassName: File::class);
+
+		$run = $this->redactionSetup(scans: $this->scans(answer: ['state' => ScanReader::READ, 'reason' => '', 'ocr' => $ocr]))->run(original: $original);
+
+		$this->assertSame(expected: $original, actual: $run->original);
+		$this->assertSame(expected: $this->services['OCA\OpenRegister\Service\FileService'], actual: $run->files);
+		$this->assertSame(expected: $this->services['OCA\OpenRegister\Db\EntityRelationMapper'], actual: $run->relations);
+		$this->assertSame(expected: $ocr, actual: $run->ocr);
+		$this->assertSame(expected: '', actual: $run->refusal);
+	}//end testARunCarriesTheServicesAndTheScanRead()
+
+	/**
+	 * A scan that cannot be read leaves the refusal on the run.
+	 *
+	 * @return void
+	 */
+	public function testABlockedScanLeavesTheRefusal(): void {
+		$read = ['state' => ScanReader::BLOCKED, 'reason' => 'no OCR', 'ocr' => ScanReader::noOcr()];
+
+		$run = $this->redactionSetup(scans: $this->scans(answer: $read))->run(original: $this->createMock(originalClassName: File::class));
+
+		$this->assertSame(expected: 'no OCR', actual: $run->refusal);
+	}//end testABlockedScanLeavesTheRefusal()
+
+	/**
+	 * Without OpenRegister's services there is no run.
+	 *
+	 * @return void
+	 */
+	public function testWithoutTheServicesThereIsNoRun(): void {
+		$this->services = [];
+		$scans = $this->createMock(originalClassName: ScanReader::class);
+		$scans->expects($this->never())->method('read');
+
+		$this->assertNull(actual: $this->redactionSetup(scans: $scans)->run(original: $this->createMock(originalClassName: File::class)));
+	}//end testWithoutTheServicesThereIsNoRun()
+
+	/**
+	 * Without a scan reader given, one is built that leaves a typed document as it is.
+	 *
+	 * @return void
+	 */
+	public function testTheDefaultScanReaderLeavesATypedDocument(): void {
+		$original = $this->createMock(originalClassName: File::class);
+		$original->method('getMimeType')->willReturn('text/plain');
+
+		$run = $this->redactionSetup()->run(original: $original);
+
+		$this->assertSame(expected: ScanReader::noOcr(), actual: $run->ocr);
+		$this->assertSame(expected: '', actual: $run->refusal);
+	}//end testTheDefaultScanReaderLeavesATypedDocument()
+}//end class

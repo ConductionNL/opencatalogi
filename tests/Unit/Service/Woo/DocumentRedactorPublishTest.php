@@ -27,6 +27,7 @@ namespace Unit\Service\Woo;
 
 use OCA\OpenCatalogi\Service\Woo\BatchPublicationWriter;
 use OCA\OpenCatalogi\Service\Woo\DocumentRedactor;
+use OCA\OpenCatalogi\Service\Woo\RedactionSetup;
 use OCP\App\IAppManager;
 use OCP\Files\File;
 use OCP\IL10N;
@@ -127,12 +128,15 @@ class DocumentRedactorPublishTest extends TestCase {
 		$apps = $this->createMock(IAppManager::class);
 		$apps->method('isInstalled')->willReturn(true);
 
+		$container = ($container ?? $this->createMock(ContainerInterface::class));
+		$logger = $this->createMock(LoggerInterface::class);
+
 		return new DocumentRedactor(
 			$this->writer,
-			($container ?? $this->createMock(ContainerInterface::class)),
+			$container,
 			$l10n,
-			$this->createMock(LoggerInterface::class),
-			$apps
+			$logger,
+			new RedactionSetup($container, $l10n, $logger, $apps)
 		);
 	}//end redactor()
 

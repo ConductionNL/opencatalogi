@@ -162,6 +162,8 @@ class ScanReader {
 	 * @param array<int, string> $pages The text per page.
 	 *
 	 * @return bool
+	 *
+	 * @spec openspec/changes/woo-redaction-scans-and-text-layer/specs/woo-transparency/spec.md#requirement-a-scan-is-read-before-it-is-redacted-req-wrt-001
 	 */
 	public static function everyPageHasText(array $pages): bool {
 		if ($pages === []) {
@@ -329,6 +331,8 @@ class ScanReader {
 	 * The record of an OCR that did not run.
 	 *
 	 * @return OcrRecord
+	 *
+	 * @spec openspec/changes/woo-redaction-scans-and-text-layer/specs/woo-transparency/spec.md#requirement-a-scan-is-read-before-it-is-redacted-req-wrt-001
 	 */
 	public static function noOcr(): array {
 		return ['ran' => false, 'confidence' => 0.0, 'words' => 0];

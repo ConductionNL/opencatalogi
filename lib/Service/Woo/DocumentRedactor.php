@@ -32,7 +32,6 @@ declare(strict_types=1);
 namespace OCA\OpenCatalogi\Service\Woo;
 
 use OCA\OpenCatalogi\Service\Publication\RedactionVerdict;
-use OCP\App\IAppManager;
 use OCP\Files\File;
 use OCP\IL10N;
 use Psr\Container\ContainerInterface;
@@ -106,8 +105,7 @@ class DocumentRedactor {
 	 * @param ContainerInterface $container Resolves OpenRegister's redaction services.
 	 * @param IL10N $l10n The officer-facing reasons.
 	 * @param LoggerInterface $logger Failure diagnostics (never the document text).
-	 * @param IAppManager|null $appManager Whether OpenRegister is installed.
-	 * @param ScanReader|null $scanReader Reads a scan through OCR before detection; built from the same services when not given.
+	 * @param RedactionSetup|null $setup Whether OpenRegister can redact, its services, and the scan read; built from the container when not given.
 	 *
 	 * @spec openspec/changes/woo-redaction-scans-and-text-layer/specs/woo-transparency/spec.md#requirement-a-scan-is-read-before-it-is-redacted-req-wrt-001
 	 */
@@ -116,10 +114,9 @@ class DocumentRedactor {
 		private readonly ContainerInterface $container,
 		private readonly IL10N $l10n,
 		private readonly LoggerInterface $logger,
-		private readonly ?IAppManager $appManager = null,
-		private ?ScanReader $scanReader = null,
+		private ?RedactionSetup $setup = null,
 	) {
-		$this->scanReader ??= new ScanReader(container: $container, l10n: $l10n, logger: $logger, appManager: $appManager);
+		$this->setup ??= new RedactionSetup(container: $container, l10n: $l10n, logger: $logger);
 
 	}//end __construct()
 
@@ -304,20 +301,17 @@ class DocumentRedactor {
 			return $original;
 		}
 
-		$run = $this->redactionRun(original: $original);
+		$run = $this->setup->run(original: $original);
 		if ($run === null) {
 			return $this->failed(reason: $this->l10n->t('Redaction is unavailable in OpenRegister.'));
 		}
 
-		$scan = $this->scanReader->read(file: $original);
-		if ($scan['state'] === ScanReader::BLOCKED) {
-			$result = $this->failed(reason: $scan['reason']);
-			$result['redactionOcr'] = $scan['ocr'];
-			return $result;
+		$result = $this->failed(reason: $run->refusal);
+		if ($run->refusal === '') {
+			$result = $this->redactFindings(run: $run);
 		}
 
-		$result = $this->redactFindings(run: $run);
-		$result['redactionOcr'] = $scan['ocr'];
+		$result['redactionOcr'] = $run->ocr;
 
 		return $result;
 	}//end redact()
@@ -332,8 +326,9 @@ class DocumentRedactor {
 	 * @return File|RedactionFields
 	 */
 	private function originalOrRefusal(array $assessment, string $owner): File|array {
-		if ($this->appManager !== null && $this->appManager->isInstalled('openregister') === false) {
-			return $this->failed(reason: $this->l10n->t('Redaction is unavailable because OpenRegister is not installed.'));
+		$unavailable = $this->setup->unavailable();
+		if ($unavailable !== null) {
+			return $this->failed(reason: $unavailable);
 		}
 
 		$original = $this->writer->resolve(reference: (string)($assessment['documentReference'] ?? ''), owner: $owner);
@@ -343,31 +338,6 @@ class DocumentRedactor {
 
 		return $original;
 	}//end originalOrRefusal()
-
-	/**
-	 * The redaction of a document with OpenRegister's services, or null when
-	 * OpenRegister cannot provide them.
-	 *
-	 * @param File $original The original document.
-	 *
-	 * @return RedactionRun|null The run.
-	 */
-	private function redactionRun(File $original): ?RedactionRun {
-		try {
-			$files = $this->container->get('OCA\OpenRegister\Service\FileService');
-			$relations = $this->container->get('OCA\OpenRegister\Db\EntityRelationMapper');
-		} catch (Throwable $e) {
-			$this->logger->warning('[DocumentRedactor] OpenRegister redaction unavailable: ' . get_class($e));
-			return null;
-		}
-
-		$run = new RedactionRun();
-		$run->original = $original;
-		$run->files = $files;
-		$run->relations = $relations;
-
-		return $run;
-	}//end redactionRun()
 
 	/**
 	 * Redact the document's findings, refusing when they cannot be read or
