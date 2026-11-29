@@ -212,6 +212,7 @@ class DocumentRedactorPublishTest extends TestCase {
 				'redactionMessage' => '',
 				'redactionLog' => [],
 				'redactionVerification' => [],
+				'redactionOcr' => [],
 			],
 			$this->redactor($container)->forAssessment(assessment: ['assessment' => 'openbaar'], batchId: 'b1', fallbackOwner: 'bob')
 		);

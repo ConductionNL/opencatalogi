@@ -49,7 +49,8 @@ use Throwable;
  *     redactionStatus: string,
  *     redactionMessage: string,
  *     redactionLog: array<int, array<string, mixed>>,
- *     redactionVerification: array<string, mixed>
+ *     redactionVerification: array<string, mixed>,
+ *     redactionOcr: array<string, mixed>
  * }
  *
  * @spec openspec/changes/woo-redaction-pipeline/specs/woo-transparency/spec.md#requirement-a-partly-public-document-is-published-only-as-a-verified-redacted-version-req-wrp-001
@@ -106,6 +107,9 @@ class DocumentRedactor {
 	 * @param IL10N $l10n The officer-facing reasons.
 	 * @param LoggerInterface $logger Failure diagnostics (never the document text).
 	 * @param IAppManager|null $appManager Whether OpenRegister is installed.
+	 * @param ScanReader|null $scanReader Reads a scan through OCR before detection; built from the same services when not given.
+	 *
+	 * @spec openspec/changes/woo-redaction-scans-and-text-layer/specs/woo-transparency/spec.md#requirement-a-scan-is-read-before-it-is-redacted-req-wrt-001
 	 */
 	public function __construct(
 		private readonly BatchPublicationWriter $writer,
@@ -113,7 +117,9 @@ class DocumentRedactor {
 		private readonly IL10N $l10n,
 		private readonly LoggerInterface $logger,
 		private readonly ?IAppManager $appManager = null,
+		private ?ScanReader $scanReader = null,
 	) {
+		$this->scanReader ??= new ScanReader(container: $container, l10n: $l10n, logger: $logger, appManager: $appManager);
 
 	}//end __construct()
 
@@ -140,6 +146,7 @@ class DocumentRedactor {
 				'redactionMessage' => '',
 				'redactionLog' => [],
 				'redactionVerification' => [],
+				'redactionOcr' => [],
 			];
 		}
 
@@ -275,6 +282,8 @@ class DocumentRedactor {
 	/**
 	 * Redact one assessed document and verify the result.
 	 *
+	 * A scan is read by OCR first, so detection has its words and their
+	 * positions; a scan that cannot be read is not redacted (REQ-WRT-001).
 	 * The findings are OpenRegister's: every detected entity on the file
 	 * except the ones the officer rejected (`skip_anonymization`, set through
 	 * `PATCH /api/entity-relations/{id}`). This is the selection the
@@ -287,6 +296,7 @@ class DocumentRedactor {
 	 * @return RedactionFields
 	 *
 	 * @spec openspec/changes/woo-redaction-pipeline/specs/woo-transparency/spec.md#requirement-a-partly-public-document-is-published-only-as-a-verified-redacted-version-req-wrp-001
+	 * @spec openspec/changes/woo-redaction-scans-and-text-layer/specs/woo-transparency/spec.md#requirement-a-scan-is-read-before-it-is-redacted-req-wrt-001
 	 */
 	public function redact(array $assessment, string $owner): array {
 		$original = $this->originalOrRefusal(assessment: $assessment, owner: $owner);
@@ -299,7 +309,17 @@ class DocumentRedactor {
 			return $this->failed(reason: $this->l10n->t('Redaction is unavailable in OpenRegister.'));
 		}
 
-		return $this->redactFindings(run: $run);
+		$scan = $this->scanReader->read(file: $original);
+		if ($scan['state'] === ScanReader::BLOCKED) {
+			$result = $this->failed(reason: $scan['reason']);
+			$result['redactionOcr'] = $scan['ocr'];
+			return $result;
+		}
+
+		$result = $this->redactFindings(run: $run);
+		$result['redactionOcr'] = $scan['ocr'];
+
+		return $result;
 	}//end redact()
 
 	/**
@@ -559,6 +579,7 @@ class DocumentRedactor {
 			'redactionMessage' => '',
 			'redactionLog' => [],
 			'redactionVerification' => $verdict->summary(),
+			'redactionOcr' => [],
 		];
 
 	}//end verify()
@@ -834,6 +855,7 @@ class DocumentRedactor {
 			'redactionMessage' => $reason,
 			'redactionLog' => [],
 			'redactionVerification' => [],
+			'redactionOcr' => [],
 		];
 
 	}//end failed()
