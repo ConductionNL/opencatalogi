@@ -21,6 +21,6 @@ if (function_exists('p') === false) {
 	 * @return void
 	 */
 	function p($string): void {
-		print(htmlspecialchars((string)$string, ENT_QUOTES, 'UTF-8'));
+		echo htmlspecialchars(string: (string)$string, flags: ENT_QUOTES, encoding: 'UTF-8');
 	}
 }

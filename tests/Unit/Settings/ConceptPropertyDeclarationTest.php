@@ -58,8 +58,8 @@ class ConceptPropertyDeclarationTest extends TestCase {
 	 * @return array<string, array<string, mixed>> The merged schemas by key.
 	 */
 	private function mergedSchemas(): array {
-		$merge = new ReflectionMethod(SettingsService::class, 'mergeRegisterFragments');
-		$base = json_decode((string)file_get_contents(self::SETTINGS . '/publication_register.json'), true);
+		$merge = new ReflectionMethod(objectOrMethod: SettingsService::class, method: 'mergeRegisterFragments');
+		$base = json_decode(json: (string)file_get_contents(filename: self::SETTINGS . '/publication_register.json'), associative: true);
 		$merged = $merge->invoke(null, $base, self::SETTINGS . '/register.d');
 
 		return $merged['components']['schemas'];
@@ -76,9 +76,9 @@ class ConceptPropertyDeclarationTest extends TestCase {
 		foreach (self::LIST_PROPERTIES as $property => $why) {
 			$declaration = $publication['properties'][$property] ?? [];
 			self::assertArrayNotHasKey(
-				'x-openregister-concepts',
-				$declaration,
-				"publication.$property $why; declaring x-openregister-concepts now refuses every save that sends one"
+				key: 'x-openregister-concepts',
+				array: $declaration,
+				message: "publication.$property $why; declaring x-openregister-concepts now refuses every save that sends one"
 			);
 		}
 	}

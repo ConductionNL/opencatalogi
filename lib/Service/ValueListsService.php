@@ -145,33 +145,52 @@ class ValueListsService {
 	 */
 	public function grouped(?string $scheme = null): array {
 		$answer = $this->entries(scheme: $scheme);
+		$entries = array_fill_keys(keys: $answer['schemes'], value: []);
+		foreach ($answer['results'] as $row) {
+			$entries[$row['scheme']][] = $row;
+		}
+
 		$groups = [];
-		foreach ($answer['schemes'] as $name) {
-			$groups[$name] = [
-				'scheme' => $name,
-				'schemeUri' => '',
-				'lastRefreshAt' => null,
-				'unavailable' => in_array($name, $answer['unavailable'], true),
-				'entries' => [],
+		foreach ($entries as $name => $rows) {
+			$first = ($rows[0] ?? []);
+			$groups[] = [
+				'scheme' => (string)$name,
+				'schemeUri' => (string)($first['schemeUri'] ?? ''),
+				'lastRefreshAt' => ($first['lastRefreshAt'] ?? null),
+				'unavailable' => in_array(needle: $name, haystack: $answer['unavailable'], strict: true),
+				'entries' => $rows,
 			];
 		}
 
-		foreach ($answer['results'] as $row) {
-			$name = (string)$row['scheme'];
-			if (isset($groups[$name]) === false) {
-				continue;
-			}
+		return $groups;
+	}//end grouped()
 
-			if ($groups[$name]['schemeUri'] === '') {
-				$groups[$name]['schemeUri'] = (string)$row['schemeUri'];
-			}
-
-			$groups[$name]['lastRefreshAt'] = ($row['lastRefreshAt'] ?? null);
-			$groups[$name]['entries'][] = $row;
+	/**
+	 * The groups of {@see self::grouped()} when nothing could be read: every asked scheme, unavailable.
+	 *
+	 * @param string|null $scheme One of {@see self::SCHEMES}, or null for all.
+	 *
+	 * @return array<int, array<string, mixed>> The groups, each without entries.
+	 *
+	 * @spec openspec/changes/woo-value-lists-on-the-concept-register/specs/woo-compliance/spec.md#requirement-every-list-entry-is-on-one-page-for-integrators-req-wvc-004
+	 */
+	public function unavailableGroups(?string $scheme = null): array {
+		$names = self::SCHEMES;
+		if ($scheme !== null) {
+			$names = [$scheme];
 		}
 
-		return array_values($groups);
-	}//end grouped()
+		return array_map(
+			callback: static fn (string $name): array => [
+				'scheme' => $name,
+				'schemeUri' => '',
+				'lastRefreshAt' => null,
+				'unavailable' => true,
+				'entries' => [],
+			],
+			array: $names
+		);
+	}//end unavailableGroups()
 
 	/**
 	 * The entries of one scheme, without their refresh moment.

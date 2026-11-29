@@ -16,6 +16,8 @@
 
 declare(strict_types=1);
 
+// phpcs:disable Squiz.NamingConventions.ValidVariableName.NotCamelCaps -- the template reads Nextcloud's `$_` parameter array.
+
 namespace Unit\Template;
 
 use OCP\IL10N;
@@ -39,19 +41,18 @@ class ValueListsTemplateTest extends TestCase {
 	 * @return string The HTML.
 	 */
 	private function render(array $groups, string $selected = ''): string {
-		$l = $this->createMock(IL10N::class);
+		$l = $this->createMock(originalClassName: IL10N::class);
 		$l->method('t')->willReturnCallback(
 			static fn (string $text, array $parameters = []) => str_replace(
-				array_map(static fn ($key) => '{' . $key . '}', array_keys($parameters)),
-				array_values($parameters),
-				$text
+				search: array_map(callback: static fn ($key) => '{' . $key . '}', array: array_keys(array: $parameters)),
+				replace: array_values(array: $parameters),
+				subject: $text
 			)
 		);
 		$_ = [
 			'groups' => $groups,
 			'schemes' => ['documentsoorten', 'weigeringsgronden'],
 			'selected' => $selected,
-			'jsonUrl' => '/index.php/apps/opencatalogi/api/value-lists',
 		];
 
 		ob_start();
@@ -73,11 +74,32 @@ class ValueListsTemplateTest extends TestCase {
 			'lastRefreshAt' => '2026-11-29T03:00:00+00:00',
 			'unavailable' => false,
 			'entries' => [
-				['scheme' => 'documentsoorten', 'schemeUri' => $set, 'code' => 'c_a', 'label' => 'advies', 'uri' => 'https://identifier.overheid.nl/tooi/def/thes/kern/c_a', 'status' => 'active'],
-				['scheme' => 'documentsoorten', 'schemeUri' => $set, 'code' => 'c_b', 'label' => 'brief <oud>', 'uri' => 'https://identifier.overheid.nl/tooi/def/thes/kern/c_b', 'status' => 'deprecated'],
+				$this->entry(set: $set, code: 'c_a', label: 'advies', status: 'active'),
+				$this->entry(set: $set, code: 'c_b', label: 'brief <oud>', status: 'deprecated'),
 			],
 		]];
 	}//end documentsoorten()
+
+	/**
+	 * One documentsoorten entry.
+	 *
+	 * @param string $set    The scheme URI.
+	 * @param string $code   The code.
+	 * @param string $label  The label.
+	 * @param string $status active or deprecated.
+	 *
+	 * @return array<string, string> The entry.
+	 */
+	private function entry(string $set, string $code, string $label, string $status): array {
+		return [
+			'scheme' => 'documentsoorten',
+			'schemeUri' => $set,
+			'code' => $code,
+			'label' => $label,
+			'uri' => 'https://identifier.overheid.nl/tooi/def/thes/kern/' . $code,
+			'status' => $status,
+		];
+	}//end entry()
 
 	/**
 	 * Each entry shows its code, label, URI and status, with one copy button carrying the URI.
@@ -87,14 +109,14 @@ class ValueListsTemplateTest extends TestCase {
 	public function testEachEntryHasACopyButtonForItsUri(): void {
 		$html = $this->render(groups: $this->documentsoorten(), selected: 'documentsoorten');
 
-		$this->assertSame(2, substr_count($html, 'class="oc-value-lists__copy"'));
-		$this->assertStringContainsString('data-uri="https://identifier.overheid.nl/tooi/def/thes/kern/c_a"', $html);
-		$this->assertStringContainsString('<code>c_b</code>', $html);
-		$this->assertStringContainsString('>Deprecated<', $html);
-		$this->assertStringContainsString('>Active<', $html);
-		$this->assertStringContainsString('Last refreshed 2026-11-29T03:00:00+00:00', $html);
-		$this->assertStringContainsString('<option value="documentsoorten" selected>', $html);
-		$this->assertStringContainsString('href="/index.php/apps/opencatalogi/api/value-lists"', $html);
+		$this->assertSame(expected: 2, actual: substr_count(haystack: $html, needle: 'class="oc-value-lists__copy"'));
+		$this->assertStringContainsString(needle: 'data-uri="https://identifier.overheid.nl/tooi/def/thes/kern/c_a"', haystack: $html);
+		$this->assertStringContainsString(needle: '<code>c_b</code>', haystack: $html);
+		$this->assertStringContainsString(needle: '>Deprecated<', haystack: $html);
+		$this->assertStringContainsString(needle: '>Active<', haystack: $html);
+		$this->assertStringContainsString(needle: 'Last refreshed 2026-11-29T03:00:00+00:00', haystack: $html);
+		$this->assertStringContainsString(needle: '<option value="documentsoorten" selected>', haystack: $html);
+		$this->assertStringContainsString(needle: 'href="api/value-lists?scheme=documentsoorten"', haystack: $html);
 	}//end testEachEntryHasACopyButtonForItsUri()
 
 	/**
@@ -105,8 +127,8 @@ class ValueListsTemplateTest extends TestCase {
 	public function testALabelIsEscaped(): void {
 		$html = $this->render(groups: $this->documentsoorten());
 
-		$this->assertStringContainsString('brief &lt;oud&gt;', $html);
-		$this->assertStringNotContainsString('<oud>', $html);
+		$this->assertStringContainsString(needle: 'brief &lt;oud&gt;', haystack: $html);
+		$this->assertStringNotContainsString(needle: '<oud>', haystack: $html);
 	}//end testALabelIsEscaped()
 
 	/**
@@ -123,7 +145,7 @@ class ValueListsTemplateTest extends TestCase {
 			'entries' => [],
 		]]);
 
-		$this->assertStringContainsString('This list cannot be read right now.', $html);
-		$this->assertStringNotContainsString('<table', $html);
+		$this->assertStringContainsString(needle: 'This list cannot be read right now.', haystack: $html);
+		$this->assertStringNotContainsString(needle: '<table', haystack: $html);
 	}//end testAnUnavailableListSaysSo()
 }//end class

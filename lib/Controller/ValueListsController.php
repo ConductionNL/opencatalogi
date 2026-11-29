@@ -32,9 +32,7 @@ use OCP\AppFramework\Http\Attribute\PublicPage;
 use OCP\AppFramework\Http\JSONResponse;
 use OCP\AppFramework\Http\Template\PublicTemplateResponse;
 use OCP\AppFramework\Http\TemplateResponse;
-use OCP\IL10N;
 use OCP\IRequest;
-use OCP\IURLGenerator;
 use Psr\Log\LoggerInterface;
 use Throwable;
 
@@ -52,16 +50,12 @@ class ValueListsController extends Controller {
 	 * @param IRequest $request The request.
 	 * @param ValueListsService $valueLists The lists.
 	 * @param LoggerInterface $logger The logger.
-	 * @param IL10N $l10n The page's strings.
-	 * @param IURLGenerator $urls Where the JSON twin of the page lives.
 	 */
 	public function __construct(
 		string $appName,
 		IRequest $request,
 		private readonly ValueListsService $valueLists,
 		private readonly LoggerInterface $logger,
-		private readonly IL10N $l10n,
-		private readonly IURLGenerator $urls,
 	) {
 		parent::__construct(appName: $appName, request: $request);
 
@@ -114,43 +108,39 @@ class ValueListsController extends Controller {
 	#[NoCSRFRequired]
 	#[AnonRateLimit(limit: 60, period: 60)]
 	public function page(): TemplateResponse {
-		$scheme = (string)$this->request->getParam('scheme', '');
-		if (in_array($scheme, ValueListsService::SCHEMES, true) === false) {
-			$scheme = '';
-		}
-
-		$selected = null;
-		if ($scheme !== '') {
-			$selected = $scheme;
-		}
+		$selected = $this->selectedScheme();
 
 		try {
 			$groups = $this->valueLists->grouped(scheme: $selected);
 		} catch (Throwable $e) {
 			$this->logger->error('OpenCatalogi: value lists page failed', ['reason' => $e->getMessage()]);
-			$names = ValueListsService::SCHEMES;
-			if ($selected !== null) {
-				$names = [$selected];
-			}
-
-			$groups = [];
-			foreach ($names as $name) {
-				$groups[] = ['scheme' => $name, 'schemeUri' => '', 'lastRefreshAt' => null, 'unavailable' => true, 'entries' => []];
-			}
+			$groups = $this->valueLists->unavailableGroups(scheme: $selected);
 		}
 
-		$response = new PublicTemplateResponse(
-			$this->appName,
-			'value-lists',
-			[
+		return new PublicTemplateResponse(
+			appName: $this->appName,
+			templateName: 'value-lists',
+			params: [
 				'groups' => $groups,
 				'schemes' => ValueListsService::SCHEMES,
-				'selected' => $scheme,
-				'jsonUrl' => $this->urls->linkToRoute('opencatalogi.valueLists.index'),
+				'selected' => (string)$selected,
 			]
 		);
-		$response->setHeaderTitle($this->l10n->t('Value lists'));
-
-		return $response;
 	}//end page()
+
+	/**
+	 * The scheme the page is asked for, or null for every list (also for an unknown one).
+	 *
+	 * @return string|null One of {@see ValueListsService::SCHEMES}, or null.
+	 *
+	 * @spec openspec/changes/woo-value-lists-on-the-concept-register/specs/woo-compliance/spec.md#requirement-every-list-entry-is-on-one-page-for-integrators-req-wvc-004
+	 */
+	private function selectedScheme(): ?string {
+		$scheme = (string)$this->request->getParam('scheme', '');
+		if (in_array(needle: $scheme, haystack: ValueListsService::SCHEMES, strict: true) === false) {
+			return null;
+		}
+
+		return $scheme;
+	}//end selectedScheme()
 }//end class

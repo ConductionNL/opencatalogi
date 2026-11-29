@@ -1,5 +1,7 @@
 <?php
 
+// phpcs:disable Squiz.NamingConventions.ValidVariableName.NotCamelCaps -- `$_` is the parameter array Nextcloud's template engine hands every template.
+
 /**
  * The public value-lists page: every controlled-list entry OpenCatalogi uses,
  * grouped per scheme, with a copy button per resource URI.
@@ -11,7 +13,7 @@
  *
  * @spec openspec/changes/woo-value-lists-on-the-concept-register/specs/woo-compliance/spec.md#requirement-every-list-entry-is-on-one-page-for-integrators-req-wvc-004
  *
- * @var array{groups: array<int, array<string, mixed>>, schemes: array<int, string>, selected: string, jsonUrl: string} $_
+ * @var array{groups: array<int, array<string, mixed>>, schemes: array<int, string>, selected: string} $_
  * @var \OCP\IL10N $l
  */
 
@@ -37,7 +39,7 @@ $statusLabels = [
 			<?php } ?>
 		</select>
 		<button type="submit"><?php p($l->t('Show')); ?></button>
-		<a class="oc-value-lists__json" href="<?php p($_['jsonUrl']); ?>">JSON</a>
+		<a class="oc-value-lists__json" href="api/value-lists<?php if ($_['selected'] !== '') { ?>?scheme=<?php p($_['selected']); ?><?php } ?>">JSON</a>
 	</form>
 
 	<?php foreach ($_['groups'] as $group) { ?>
