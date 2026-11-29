@@ -500,7 +500,7 @@ export default {
 		 *
 		 * @param {object} field The type's config field.
 		 * @return {boolean} Whether it is on.
-		 * @spec openspec/changes/harvest-observability/tasks.md#task-1.2
+		 * @spec openspec/changes/archive/2026-11-29-harvest-observability/tasks.md#task-1.2
 		 */
 		switchValue(field) {
 			const value = this.form.extraConfig[field.key]

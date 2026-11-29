@@ -28,7 +28,7 @@
  *
  * @link https://www.OpenCatalogi.nl
  *
- * @spec openspec/changes/harvest-observability/specs/harvest-observability/spec.md#requirement-dcat-datasets-are-validated-before-they-are-harvested-req-hob-001
+ * @spec openspec/changes/archive/2026-11-29-harvest-observability/specs/harvest-observability/spec.md#requirement-dcat-datasets-are-validated-before-they-are-harvested-req-hob-001
  */
 
 declare(strict_types=1);
@@ -40,7 +40,7 @@ use RuntimeException;
 /**
  * SHACL Core over an RDF index, for one focus node at a time.
  *
- * @spec openspec/changes/harvest-observability/tasks.md#task-1.1
+ * @spec openspec/changes/archive/2026-11-29-harvest-observability/tasks.md#task-1.1
  */
 final class ShaclValidator {
 
@@ -96,7 +96,7 @@ final class ShaclValidator {
 	 *
 	 * @throws RuntimeException When the shapes cannot be read.
 	 *
-	 * @spec openspec/changes/harvest-observability/tasks.md#task-1.1
+	 * @spec openspec/changes/archive/2026-11-29-harvest-observability/tasks.md#task-1.1
 	 */
 	public function withShapes(string $turtle, string $name): self {
 		return new self(shapes: $this->shapes->with(turtle: $turtle, name: $name));
@@ -110,7 +110,7 @@ final class ShaclValidator {
 	 *
 	 * @return array<int, string> One "<path>: <message>" per violation; empty when it conforms.
 	 *
-	 * @spec openspec/changes/harvest-observability/tasks.md#task-1.1
+	 * @spec openspec/changes/archive/2026-11-29-harvest-observability/tasks.md#task-1.1
 	 */
 	public function violations(array $index, string $focus): array {
 		$term = ['type' => 'uri', 'value' => $focus];

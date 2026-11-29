@@ -15,7 +15,7 @@ const FEEDS = '/apps/opencatalogi/api/harvest/feeds'
  * The OpenRegister sources page, where a feed is a source.
  *
  * @return {string} The URL.
- * @spec openspec/changes/harvest-observability/tasks.md#task-2.2
+ * @spec openspec/changes/archive/2026-11-29-harvest-observability/tasks.md#task-2.2
  */
 export function sourcesUrl() {
 	return generateUrl('/apps/openregister/sources')
@@ -26,7 +26,7 @@ export function sourcesUrl() {
  *
  * @param {string|number} id The feed's source id.
  * @return {Promise<object>} The status document.
- * @spec openspec/changes/harvest-observability/tasks.md#task-2.2
+ * @spec openspec/changes/archive/2026-11-29-harvest-observability/tasks.md#task-2.2
  */
 export async function fetchFeedStatus(id) {
 	const { data } = await axios.get(generateUrl(FEEDS + '/{id}/status', { id }))
@@ -38,7 +38,7 @@ export async function fetchFeedStatus(id) {
  *
  * @param {string|number} id The feed's source id.
  * @return {Promise<Array>} The records, empty when the answer has none.
- * @spec openspec/changes/harvest-observability/tasks.md#task-2.2
+ * @spec openspec/changes/archive/2026-11-29-harvest-observability/tasks.md#task-2.2
  */
 export async function fetchSyncRecords(id) {
 	const { data } = await axios.get(generateUrl('/apps/openregister/api/sources/{id}/sync-records', { id }))
@@ -52,7 +52,7 @@ export async function fetchSyncRecords(id) {
  * @param {number} limit The page size.
  * @param {number} offset The first run to read.
  * @return {Promise<Array>} The runs, empty when the answer has none.
- * @spec openspec/changes/harvest-observability/tasks.md#task-2.2
+ * @spec openspec/changes/archive/2026-11-29-harvest-observability/tasks.md#task-2.2
  */
 export async function fetchFlowRuns(flowId, limit, offset) {
 	const { data } = await axios.get(generateUrl('/apps/openregister/api/flow-runs'), {
@@ -66,7 +66,7 @@ export async function fetchFlowRuns(flowId, limit, offset) {
  *
  * @param {string|number} id The feed's source id.
  * @return {Promise<void>}
- * @spec openspec/changes/harvest-observability/tasks.md#task-2.2
+ * @spec openspec/changes/archive/2026-11-29-harvest-observability/tasks.md#task-2.2
  */
 export async function startSync(id) {
 	await axios.post(generateUrl('/apps/openregister/api/sources/{id}/sync', { id }))
@@ -78,7 +78,7 @@ export async function startSync(id) {
  * @param {string|number} id The feed's source id.
  * @param {boolean} syncEnabled Whether the feed runs.
  * @return {Promise<void>}
- * @spec openspec/changes/harvest-observability/tasks.md#task-2.2
+ * @spec openspec/changes/archive/2026-11-29-harvest-observability/tasks.md#task-2.2
  */
 export async function setFeedEnabled(id, syncEnabled) {
 	await axios.put(generateUrl(FEEDS + '/{id}', { id }), { syncEnabled })

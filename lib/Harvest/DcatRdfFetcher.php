@@ -74,7 +74,7 @@ class DcatRdfFetcher extends PagedBatchFetcher {
 	 *
 	 * @return array<string, array<string, mixed>> The JSON schema properties.
 	 *
-	 * @spec openspec/changes/harvest-observability/tasks.md#task-1.2
+	 * @spec openspec/changes/archive/2026-11-29-harvest-observability/tasks.md#task-1.2
 	 */
 	protected function extraConfigProperties(): array {
 		return [
@@ -101,7 +101,7 @@ class DcatRdfFetcher extends PagedBatchFetcher {
 	 * @throws RuntimeException When the document cannot be read or parsed.
 	 *
 	 * @spec openspec/changes/harvest-protocol-plugins/tasks.md#task-1.2
-	 * @spec openspec/changes/harvest-observability/tasks.md#task-1.2
+	 * @spec openspec/changes/archive/2026-11-29-harvest-observability/tasks.md#task-1.2
 	 */
 	protected function readSource(HarvestRead $read): bool {
 		$url      = $read->sourceUrl();

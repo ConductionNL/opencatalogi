@@ -22,7 +22,7 @@
  *
  * @link https://www.OpenCatalogi.nl
  *
- * @spec openspec/changes/harvest-observability/specs/harvest-observability/spec.md#requirement-dcat-datasets-are-validated-before-they-are-harvested-req-hob-001
+ * @spec openspec/changes/archive/2026-11-29-harvest-observability/specs/harvest-observability/spec.md#requirement-dcat-datasets-are-validated-before-they-are-harvested-req-hob-001
  */
 
 declare(strict_types=1);
@@ -32,7 +32,7 @@ namespace OCA\OpenCatalogi\Harvest;
 /**
  * Expands JSON-LD keys and types to IRIs.
  *
- * @spec openspec/changes/harvest-observability/tasks.md#task-1.2
+ * @spec openspec/changes/archive/2026-11-29-harvest-observability/tasks.md#task-1.2
  */
 final class JsonLdTerms {
 
@@ -137,7 +137,7 @@ final class JsonLdTerms {
 	 *
 	 * @return array{0: string, 1: bool}|null As expand(), or null for a keyword.
 	 *
-	 * @spec openspec/changes/harvest-observability/tasks.md#task-1.2
+	 * @spec openspec/changes/archive/2026-11-29-harvest-observability/tasks.md#task-1.2
 	 */
 	public function expandKey(string $key): ?array {
 		if (str_starts_with($key, '@') === true) {
@@ -155,7 +155,7 @@ final class JsonLdTerms {
 	 *
 	 * @return array{0: string, 1: bool}|null The IRI and whether its string values are IRIs; null when it cannot be expanded.
 	 *
-	 * @spec openspec/changes/harvest-observability/tasks.md#task-1.2
+	 * @spec openspec/changes/archive/2026-11-29-harvest-observability/tasks.md#task-1.2
 	 */
 	public function expand(string $name): ?array {
 		return ($this->fromContext(name: $name) ?? $this->fromIri(name: $name) ?? $this->fromPrefix(name: $name) ?? $this->fromTerms(name: $name));

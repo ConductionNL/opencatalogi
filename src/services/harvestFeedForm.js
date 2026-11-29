@@ -251,7 +251,7 @@ export function schemaOptions(catalog, schemas) {
  * @param {object} config The stored config.
  * @return {object} Key => text or boolean.
  * @spec openspec/changes/harvest-protocol-plugins/tasks.md#task-2.3
- * @spec openspec/changes/harvest-observability/tasks.md#task-1.2
+ * @spec openspec/changes/archive/2026-11-29-harvest-observability/tasks.md#task-1.2
  */
 export function extraConfigOf(config) {
 	const extra = {}
@@ -268,7 +268,7 @@ export function extraConfigOf(config) {
  *
  * @param {object} property The JSON schema property.
  * @return {'enum'|'list'|'integer'|'boolean'|'text'} The kind.
- * @spec openspec/changes/harvest-observability/tasks.md#task-1.2
+ * @spec openspec/changes/archive/2026-11-29-harvest-observability/tasks.md#task-1.2
  */
 function kindOf(property) {
 	if (Array.isArray(property?.enum)) {
@@ -285,7 +285,7 @@ function kindOf(property) {
  * @param {object|null} type The type, as `GET /api/sources/types` lists it.
  * @return {Array<{key: string, kind: string, title: string, description: string, options: Array<string>, default: (boolean|string|number|undefined)}>} The fields.
  * @spec openspec/changes/harvest-protocol-plugins/tasks.md#task-2.3
- * @spec openspec/changes/harvest-observability/tasks.md#task-1.2
+ * @spec openspec/changes/archive/2026-11-29-harvest-observability/tasks.md#task-1.2
  */
 export function typeConfigFields(type) {
 	const properties = type?.configSchema?.properties ?? {}
@@ -320,7 +320,7 @@ export function typeTakesSlug(type) {
  * @param {Array<object>} fields The type's own config fields.
  * @return {object} Key => value.
  * @spec openspec/changes/harvest-protocol-plugins/tasks.md#task-2.3
- * @spec openspec/changes/harvest-observability/tasks.md#task-1.2
+ * @spec openspec/changes/archive/2026-11-29-harvest-observability/tasks.md#task-1.2
  */
 export function typeConfig(extra, fields) {
 	const config = {}
