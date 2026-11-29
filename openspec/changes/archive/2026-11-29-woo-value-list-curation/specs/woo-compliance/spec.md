@@ -70,7 +70,7 @@ The Woo settings SHALL let an administrator set `woo_organisation_type` (gemeent
 
 ### Requirement: The administrator activates the organisations the installation publishes for (REQ-WVL-005)
 
-The Woo settings SHALL let an administrator search the TOOI organisation scheme in OpenRegister's vocabulary register and activate entries, writing `active` on their choice. Activating SHALL link the OpenRegister organisation that carries that TOOI identifier, or create one with the TOOI identifier and the source name. The publisher and responsible-organisation pickers SHALL offer only organisations whose TOOI identifier is activated, to non-administrators and administrators alike. `SitemapService` SHALL emit a publisher or responsible organisation only when its TOOI identifier is activated, and report the rest through the DiWoo validator.
+The Woo settings SHALL let an administrator search the TOOI organisation scheme in OpenRegister's vocabulary register and activate entries, writing `active` on their choice. Activating SHALL link the OpenRegister organisation that carries that TOOI identifier, or create one with the TOOI identifier and the source name. Once an organisation is activated, the publisher and responsible-organisation pickers SHALL offer only organisations whose TOOI identifier is activated, to non-administrators and administrators alike; while none is activated they SHALL offer every organisation, so an installation that never curated keeps its choice. `SitemapService` SHALL emit a publisher or responsible organisation only when its TOOI identifier is activated, and report the rest through the DiWoo validator.
 
 #### Scenario: Only activated organisations are offered
 

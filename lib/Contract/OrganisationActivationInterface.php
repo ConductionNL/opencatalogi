@@ -25,7 +25,7 @@ namespace OCA\OpenCatalogi\Contract;
 /**
  * The organisations an installation publishes for, activated out of the TOOI registers.
  *
- * @spec openspec/changes/woo-value-list-curation/specs/woo-compliance/spec.md#requirement-the-administrator-activates-the-organisations-the-installation-publishes-for-req-wvl-005
+ * @spec openspec/changes/archive/2026-11-29-woo-value-list-curation/specs/woo-compliance/spec.md#requirement-the-administrator-activates-the-organisations-the-installation-publishes-for-req-wvl-005
  */
 interface OrganisationActivationInterface {
 	/**
@@ -37,7 +37,7 @@ interface OrganisationActivationInterface {
 	 *
 	 * @throws \RuntimeException When the registers or the choices cannot be read.
 	 *
-	 * @spec openspec/changes/woo-value-list-curation/specs/woo-compliance/spec.md#requirement-the-administrator-activates-the-organisations-the-installation-publishes-for-req-wvl-005
+	 * @spec openspec/changes/archive/2026-11-29-woo-value-list-curation/specs/woo-compliance/spec.md#requirement-the-administrator-activates-the-organisations-the-installation-publishes-for-req-wvl-005
 	 */
 	public function search(string $query): array;
 
@@ -51,7 +51,7 @@ interface OrganisationActivationInterface {
 	 * @throws \InvalidArgumentException When it is not a current organisation of the registers.
 	 * @throws \RuntimeException         When OpenRegister cannot be read or written.
 	 *
-	 * @spec openspec/changes/woo-value-list-curation/specs/woo-compliance/spec.md#requirement-the-administrator-activates-the-organisations-the-installation-publishes-for-req-wvl-005
+	 * @spec openspec/changes/archive/2026-11-29-woo-value-list-curation/specs/woo-compliance/spec.md#requirement-the-administrator-activates-the-organisations-the-installation-publishes-for-req-wvl-005
 	 */
 	public function activate(string $uri): array;
 
@@ -64,7 +64,7 @@ interface OrganisationActivationInterface {
 	 *
 	 * @throws \RuntimeException When the choices cannot be written.
 	 *
-	 * @spec openspec/changes/woo-value-list-curation/specs/woo-compliance/spec.md#requirement-the-administrator-activates-the-organisations-the-installation-publishes-for-req-wvl-005
+	 * @spec openspec/changes/archive/2026-11-29-woo-value-list-curation/specs/woo-compliance/spec.md#requirement-the-administrator-activates-the-organisations-the-installation-publishes-for-req-wvl-005
 	 */
 	public function deactivate(string $uri): void;
 
@@ -78,7 +78,7 @@ interface OrganisationActivationInterface {
 	 * @contract-shift internal-only — OrganisationActivation, in this app, is the only implementer; the doubles
 	 *                 of this interface in this app are createMock() doubles, which follow the declared surface.
 	 *
-	 * @spec openspec/changes/woo-value-list-curation/specs/woo-compliance/spec.md#requirement-the-administrator-activates-the-organisations-the-installation-publishes-for-req-wvl-005
+	 * @spec openspec/changes/archive/2026-11-29-woo-value-list-curation/specs/woo-compliance/spec.md#requirement-the-administrator-activates-the-organisations-the-installation-publishes-for-req-wvl-005
 	 */
 	public function publishers(): array;
 
@@ -89,7 +89,7 @@ interface OrganisationActivationInterface {
 	 *
 	 * @throws \RuntimeException When the choices cannot be read.
 	 *
-	 * @spec openspec/changes/woo-value-list-curation/specs/woo-compliance/spec.md#requirement-the-administrator-activates-the-organisations-the-installation-publishes-for-req-wvl-005
+	 * @spec openspec/changes/archive/2026-11-29-woo-value-list-curation/specs/woo-compliance/spec.md#requirement-the-administrator-activates-the-organisations-the-installation-publishes-for-req-wvl-005
 	 */
 	public function activeEntries(): array;
 }//end interface

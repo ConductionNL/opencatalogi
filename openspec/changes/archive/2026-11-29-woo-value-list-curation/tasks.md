@@ -40,9 +40,13 @@ Read `openspec/woo-build-rules.md` first. Start once `woo-value-lists-on-the-con
 
 ## 7. Verification
 
-- [ ] 7.1 `TMPDIR` a sibling directory outside the clone. PHPUnit judged by the `Tests:` line or with `--no-coverage`. The sitemap is central: run the full unit suite once.
-- [ ] 7.2 `run-hydra-gates.sh --base origin/development`, counting the gates that ran.
-- [ ] 7.3 Once before push: `COMPOSER_PROCESS_TIMEOUT=0 composer check:strict`, then `npm run lint`, `format`, `check:l10n`, `check:l10n-js`, `check:manifest`, `check:schema-l10n`. The coverage guard needs a test for every added statement.
-- [ ] 7.4 One PR with `--base development`; merge development in, never rebase; no `Co-Authored-By` on any commit.
+- [x] 7.1 `TMPDIR` a sibling directory outside the clone. PHPUnit judged by the `Tests:` line or with `--no-coverage`. The sitemap is central: run the full unit suite once.
+  - 29 Nov 2026 (b-opencatalogi), on development with #3326: the full unit suite (`phpunit-unit.xml`, `--no-coverage`, TMPDIR outside the clone): 7719 tests; the failing set is the one development already had (4 `DirectoryServiceTest` doCronSync errors, `WooRegisterSchemasTest::testWooSchemasMatchTheWooServiceFieldInventory`).
+- [x] 7.2 `run-hydra-gates.sh --base origin/development`, counting the gates that ran.
+  - 29 Nov 2026: hydra gates through the diff check against `origin/development`: 61 of 61 applicable gates ran. Gate 119 (procedure-code count 52 against baseline 34) fails the same way on development, so it's inherited; gate 83 passes with the `@contract-shift internal-only` on `OrganisationActivationInterface::publishers()`.
+- [x] 7.3 Once before push: `COMPOSER_PROCESS_TIMEOUT=0 composer check:strict`, then `npm run lint`, `format`, `check:l10n`, `check:l10n-js`, `check:manifest`, `check:schema-l10n`. The coverage guard needs a test for every added statement.
+  - 29 Nov 2026: `composer check:strict` once: lint, phpstan clean; phpcs findings only in `appinfo/routes.php` (inherited); phpmd no new finding; psalm's one error (`NewOrganisation` in `OpenRegisterOrganisations::create()`) is on development too. `npm run lint` 0 errors; `check:l10n-js` and `check:manifest` pass; `format` (383 files), `check:l10n` (1 UNUSED key) and `check:schema-l10n` (155 uncovered against baseline 138) give the same result on the commit before #3326, so they're inherited. Every added statement has a test.
+- [x] 7.4 One PR with `--base development`; merge development in, never rebase; no `Co-Authored-By` on any commit.
+  - The change was built over several PRs on `development` (#3038, #3101, #3106, the picker PRs up to #3320, and #3326), each with development merged in, none rebased, no `Co-Authored-By`.
 
 Done when merged on `development` with CI green. Rows 13.12, 13.13, 13.14 and 13.32 become `production` only once a store release ships it; 13.15 once the portal also shows the explanation.

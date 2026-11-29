@@ -18,7 +18,7 @@
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * @version GIT: <git_id>
  * @link https://www.OpenCatalogi.nl
- * @spec openspec/changes/woo-value-list-curation/tasks.md#task-1.1
+ * @spec openspec/changes/archive/2026-11-29-woo-value-list-curation/tasks.md#task-1.1
  */
 
 declare(strict_types=1);
@@ -28,7 +28,7 @@ namespace OCA\OpenCatalogi\Service\ValueList;
 /**
  * Merges list entries with choices and orders them.
  *
- * @spec openspec/changes/woo-value-list-curation/specs/woo-compliance/spec.md#requirement-the-organisations-own-text-sits-beside-the-normative-entry-req-wvl-001
+ * @spec openspec/changes/archive/2026-11-29-woo-value-list-curation/specs/woo-compliance/spec.md#requirement-the-organisations-own-text-sits-beside-the-normative-entry-req-wvl-001
  */
 class ValueListMerge {
 
@@ -40,7 +40,7 @@ class ValueListMerge {
 	 *
 	 * @return list<array<string, mixed>> Each `{code, uri, sourceLabel, label, explanation, order, hidden, active, status}`.
 	 *
-	 * @spec openspec/changes/woo-value-list-curation/specs/woo-compliance/spec.md#requirement-the-organisations-own-text-sits-beside-the-normative-entry-req-wvl-001
+	 * @spec openspec/changes/archive/2026-11-29-woo-value-list-curation/specs/woo-compliance/spec.md#requirement-the-organisations-own-text-sits-beside-the-normative-entry-req-wvl-001
 	 */
 	public function merge(array $source, array $choices): array {
 		$entries = [];
@@ -65,7 +65,7 @@ class ValueListMerge {
 	 *
 	 * @return list<array{code: string, label: string, uri: string}> The visible members, first first.
 	 *
-	 * @spec openspec/changes/woo-value-list-curation/specs/woo-compliance/spec.md#requirement-the-administrators-order-drives-every-pick-list-req-wvl-002
+	 * @spec openspec/changes/archive/2026-11-29-woo-value-list-curation/specs/woo-compliance/spec.md#requirement-the-administrators-order-drives-every-pick-list-req-wvl-002
 	 */
 	public function visible(array $members, ValueListChoiceStore $store, string $scheme): array {
 		try {

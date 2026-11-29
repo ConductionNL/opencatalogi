@@ -84,7 +84,7 @@ interface DiwooValueListsInterface {
 	 *
 	 * @return bool True when it may be named.
 	 *
-	 * @spec openspec/changes/woo-value-list-curation/specs/woo-compliance/spec.md#requirement-the-administrator-activates-the-organisations-the-installation-publishes-for-req-wvl-005
+	 * @spec openspec/changes/archive/2026-11-29-woo-value-list-curation/specs/woo-compliance/spec.md#requirement-the-administrator-activates-the-organisations-the-installation-publishes-for-req-wvl-005
 	 */
 	public function isActivatedOrganisatie(string $uri): bool;
 }//end interface

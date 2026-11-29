@@ -153,7 +153,7 @@ class TooiValueListGraph {
 	 *
 	 * @return bool True for an organisation with a code and a name, not ended and not a historical version.
 	 *
-	 * @spec openspec/changes/woo-value-list-curation/specs/woo-compliance/spec.md#requirement-the-administrator-activates-the-organisations-the-installation-publishes-for-req-wvl-005
+	 * @spec openspec/changes/archive/2026-11-29-woo-value-list-curation/specs/woo-compliance/spec.md#requirement-the-administrator-activates-the-organisations-the-installation-publishes-for-req-wvl-005
 	 */
 	private function isOrganisation(array $node): bool {
 		return self::literal(node: $node, predicate: self::TOOI_ONT . 'organisatiecode') !== ''
@@ -169,7 +169,7 @@ class TooiValueListGraph {
 	 *
 	 * @return array<string, mixed> The node typed as a concept.
 	 *
-	 * @spec openspec/changes/woo-value-list-curation/specs/woo-compliance/spec.md#requirement-the-administrator-activates-the-organisations-the-installation-publishes-for-req-wvl-005
+	 * @spec openspec/changes/archive/2026-11-29-woo-value-list-curation/specs/woo-compliance/spec.md#requirement-the-administrator-activates-the-organisations-the-installation-publishes-for-req-wvl-005
 	 */
 	private function organisationConcept(array $node): array {
 		$node['@type'] = [self::SKOS . 'Concept'];

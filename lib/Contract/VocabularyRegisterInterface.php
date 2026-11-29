@@ -64,7 +64,7 @@ interface VocabularyRegisterInterface {
 	 *
 	 * @throws \RuntimeException When OpenRegister's vocabulary cannot be read.
 	 *
-	 * @spec openspec/changes/woo-value-list-curation/specs/woo-compliance/spec.md#requirement-the-administrator-activates-the-organisations-the-installation-publishes-for-req-wvl-005
+	 * @spec openspec/changes/archive/2026-11-29-woo-value-list-curation/specs/woo-compliance/spec.md#requirement-the-administrator-activates-the-organisations-the-installation-publishes-for-req-wvl-005
 	 *
 	 * @contract-shift internal-only — OpenRegisterVocabulary, in this app, is the only implementer; its only double is a createMock() in this app.
 	 */

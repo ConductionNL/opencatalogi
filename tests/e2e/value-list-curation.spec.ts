@@ -15,13 +15,13 @@
  * proposal takes them out of the officer's category list. The type and the
  * hidden flag are restored afterwards.
  *
- * @e2e openspec/changes/woo-value-list-curation/specs/woo-compliance/spec.md#scenario-an-administrator-puts-the-most-used-category-first
+ * @e2e openspec/changes/archive/2026-11-29-woo-value-list-curation/specs/woo-compliance/spec.md#scenario-an-administrator-puts-the-most-used-category-first
  * An administrator activates gemeente Dordrecht and gemeente Zwijndrecht out of
  * the TOOI register in the settings; the activated set officers are offered is
  * exactly those two. The activations before the test are restored afterwards.
  *
- * @e2e openspec/changes/woo-value-list-curation/specs/woo-compliance/spec.md#scenario-a-water-board-hides-the-categories-it-never-publishes
- * @e2e openspec/changes/woo-value-list-curation/specs/woo-compliance/spec.md#scenario-only-activated-organisations-are-offered
+ * @e2e openspec/changes/archive/2026-11-29-woo-value-list-curation/specs/woo-compliance/spec.md#scenario-a-water-board-hides-the-categories-it-never-publishes
+ * @e2e openspec/changes/archive/2026-11-29-woo-value-list-curation/specs/woo-compliance/spec.md#scenario-only-activated-organisations-are-offered
  */
 import { expect, test } from './authenticated-request.ts'
 

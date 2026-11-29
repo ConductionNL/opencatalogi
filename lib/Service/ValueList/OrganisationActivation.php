@@ -22,7 +22,7 @@
  *
  * @link https://www.OpenCatalogi.nl
  *
- * @spec openspec/changes/woo-value-list-curation/specs/woo-compliance/spec.md#requirement-the-administrator-activates-the-organisations-the-installation-publishes-for-req-wvl-005
+ * @spec openspec/changes/archive/2026-11-29-woo-value-list-curation/specs/woo-compliance/spec.md#requirement-the-administrator-activates-the-organisations-the-installation-publishes-for-req-wvl-005
  */
 
 declare(strict_types=1);
@@ -38,7 +38,7 @@ use RuntimeException;
 /**
  * Searches the TOOI organisation registers, and activates or deactivates an organisation.
  *
- * @spec openspec/changes/woo-value-list-curation/specs/woo-compliance/spec.md#requirement-the-administrator-activates-the-organisations-the-installation-publishes-for-req-wvl-005
+ * @spec openspec/changes/archive/2026-11-29-woo-value-list-curation/specs/woo-compliance/spec.md#requirement-the-administrator-activates-the-organisations-the-installation-publishes-for-req-wvl-005
  */
 class OrganisationActivation implements OrganisationActivationInterface {
 
@@ -93,7 +93,7 @@ class OrganisationActivation implements OrganisationActivationInterface {
 	 *
 	 * @throws RuntimeException When the vocabulary or the choices cannot be read.
 	 *
-	 * @spec openspec/changes/woo-value-list-curation/specs/woo-compliance/spec.md#requirement-the-administrator-activates-the-organisations-the-installation-publishes-for-req-wvl-005
+	 * @spec openspec/changes/archive/2026-11-29-woo-value-list-curation/specs/woo-compliance/spec.md#requirement-the-administrator-activates-the-organisations-the-installation-publishes-for-req-wvl-005
 	 */
 	public function search(string $query): array {
 		$needle = mb_strtolower(trim($query));
@@ -131,7 +131,7 @@ class OrganisationActivation implements OrganisationActivationInterface {
 	 * @throws InvalidArgumentException When the uri is not an organisation of the registers, or it is deprecated.
 	 * @throws RuntimeException         When OpenRegister cannot be read or written.
 	 *
-	 * @spec openspec/changes/woo-value-list-curation/specs/woo-compliance/spec.md#requirement-the-administrator-activates-the-organisations-the-installation-publishes-for-req-wvl-005
+	 * @spec openspec/changes/archive/2026-11-29-woo-value-list-curation/specs/woo-compliance/spec.md#requirement-the-administrator-activates-the-organisations-the-installation-publishes-for-req-wvl-005
 	 */
 	public function activate(string $uri): array {
 		$concept = ($this->concepts()[$uri] ?? null);
@@ -164,7 +164,7 @@ class OrganisationActivation implements OrganisationActivationInterface {
 	 *
 	 * @throws RuntimeException When the choices cannot be written.
 	 *
-	 * @spec openspec/changes/woo-value-list-curation/specs/woo-compliance/spec.md#requirement-the-administrator-activates-the-organisations-the-installation-publishes-for-req-wvl-005
+	 * @spec openspec/changes/archive/2026-11-29-woo-value-list-curation/specs/woo-compliance/spec.md#requirement-the-administrator-activates-the-organisations-the-installation-publishes-for-req-wvl-005
 	 */
 	public function deactivate(string $uri): void {
 		$this->choices->save(choice: ['scheme' => self::SCHEME, 'entry' => $uri, 'active' => false]);
@@ -182,7 +182,7 @@ class OrganisationActivation implements OrganisationActivationInterface {
 	 *
 	 * @throws RuntimeException When the choices or OpenRegister's organisations cannot be read.
 	 *
-	 * @spec openspec/changes/woo-value-list-curation/specs/woo-compliance/spec.md#requirement-the-administrator-activates-the-organisations-the-installation-publishes-for-req-wvl-005
+	 * @spec openspec/changes/archive/2026-11-29-woo-value-list-curation/specs/woo-compliance/spec.md#requirement-the-administrator-activates-the-organisations-the-installation-publishes-for-req-wvl-005
 	 */
 	public function publishers(): array {
 		$active = $this->activeEntries();
@@ -212,7 +212,7 @@ class OrganisationActivation implements OrganisationActivationInterface {
 	 *
 	 * @throws RuntimeException When the choices cannot be read.
 	 *
-	 * @spec openspec/changes/woo-value-list-curation/specs/woo-compliance/spec.md#requirement-the-administrator-activates-the-organisations-the-installation-publishes-for-req-wvl-005
+	 * @spec openspec/changes/archive/2026-11-29-woo-value-list-curation/specs/woo-compliance/spec.md#requirement-the-administrator-activates-the-organisations-the-installation-publishes-for-req-wvl-005
 	 */
 	public function activeEntries(): array {
 		$active = [];

@@ -446,7 +446,7 @@ class ApplicationRegisterInvariantTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/woo-value-list-curation/tasks.md#task-1.1
+	 * @spec openspec/changes/archive/2026-11-29-woo-value-list-curation/tasks.md#task-1.1
 	 */
 	public function testTheValueListChoiceGuardListensOnBothPreSaveEvents(): void {
 		$listeners = [];
