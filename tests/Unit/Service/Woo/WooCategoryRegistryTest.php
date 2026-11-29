@@ -515,27 +515,31 @@ class WooCategoryRegistryTest extends TestCase {
 	 * schema: the rows live in the register's own table, and a schema-only
 	 * search answered none of them.
 	 *
+	 * @return void
+	 *
 	 * @spec openspec/changes/woo-value-lists-on-the-concept-register/specs/woo-compliance/spec.md#requirement-the-woo-information-categories-are-audited-data-not-a-constant-req-wvc-005
 	 */
 	public function testTheStoredCategoriesAreSearchedInTheirRegister(): void {
-		$objectService = $this->createMock(ObjectService::class);
+		$objectService = $this->createMock(originalClassName: ObjectService::class);
 		$objectService->expects($this->once())
 			->method('searchObjectsPaginated')
-			->with($this->callback(
-				static fn (array $query): bool => ($query['@self'] ?? null) === ['register' => 'publication', 'schema' => 42]
-			))
+			->with(
+				$this->callback(
+					callback: static fn (array $query): bool => ($query['@self'] ?? null) === ['register' => 'publication', 'schema' => 42]
+				)
+			)
 			->willReturn(['results' => []]);
 
-		$schema = $this->environmentAwareDouble(Schema::class, ['getId']);
+		$schema = $this->environmentAwareDouble(class: Schema::class, methods: ['getId']);
 		$schema->method('getId')->willReturn(42);
-		$schemaMapper = $this->createMock(SchemaMapper::class);
+		$schemaMapper = $this->createMock(originalClassName: SchemaMapper::class);
 		$schemaMapper->method('find')->willReturn($schema);
 
-		$settings = $this->createMock(SettingsService::class);
+		$settings = $this->createMock(originalClassName: SettingsService::class);
 		$settings->method('getObjectService')->willReturn($objectService);
 		$settings->method('getSchemaMapper')->willReturn($schemaMapper);
 
-		$this->assertCount(18, $this->registryOver(settings: $settings)->all());
+		$this->assertCount(expectedCount: 18, haystack: $this->registryOver(settings: $settings)->all());
 	}
 
 	public function testTheMergedSetIsReadOncePerRequest(): void {

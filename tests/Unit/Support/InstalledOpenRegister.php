@@ -50,7 +50,9 @@ final class InstalledOpenRegister {
 		}
 
 		if ($server instanceof ContainerInterface === false || class_exists(self::AUDIT_MAPPER) === false) {
-			$test->markTestSkipped('Needs an installed Nextcloud with OpenRegister enabled: this test reads the audit trail back through OpenRegister\'s AuditTrailMapper.');
+			$test->markTestSkipped(
+				'Needs an installed Nextcloud with OpenRegister enabled: this test reads the audit trail back through OpenRegister\'s AuditTrailMapper.'
+			);
 		}
 
 		try {
