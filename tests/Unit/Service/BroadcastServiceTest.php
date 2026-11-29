@@ -465,7 +465,7 @@ class BroadcastServiceTest extends \PHPUnit\Framework\TestCase {
 
 		$this->loggerMock->expects($this->once())
 			->method('error')
-			->with($this->stringContains('Connection refused'));
+			->with($this->stringContains(string: 'Connection refused'));
 
 		$result = $this->invokePrivateMethod(
 			$this->broadcastService,
@@ -491,7 +491,7 @@ class BroadcastServiceTest extends \PHPUnit\Framework\TestCase {
 
 		$this->loggerMock->expects($this->once())
 			->method('warning')
-			->with($this->stringContains('returned status 500'));
+			->with($this->stringContains(string: 'returned status 500'));
 
 		$result = $this->invokePrivateMethod(
 			$this->broadcastService,
@@ -513,19 +513,19 @@ class BroadcastServiceTest extends \PHPUnit\Framework\TestCase {
 	public function testNoAppLocalRetrySettingsRemain(): void {
 		$reflection = new \ReflectionClass(BroadcastService::class);
 		foreach (['DEFAULT_MAX_RETRIES', 'MAX_RETRY_WALL_SECONDS', 'CONFIG_MAX_RETRIES', 'CONFIG_REQUEST_TIMEOUT'] as $constant) {
-			$this->assertFalse($reflection->hasConstant($constant), $constant . ' is still defined');
+			$this->assertFalse(condition: $reflection->hasConstant($constant), message: $constant . ' is still defined');
 		}
 
 		foreach (['sendBroadcastRequest', 'getMaxRetries', 'getRequestTimeout', 'wallTimeSpent', 'mayRetry'] as $method) {
-			$this->assertFalse($reflection->hasMethod($method), $method . '() is still defined');
+			$this->assertFalse(condition: $reflection->hasMethod($method), message: $method . '() is still defined');
 		}
 
 		$source = (string) file_get_contents((string) $reflection->getFileName());
-		$this->assertStringNotContainsString('broadcast_max_retries', $source);
-		$this->assertStringNotContainsString('broadcast_request_timeout', $source);
-		$this->assertDoesNotMatchRegularExpression('/\bsleep\s*\(/', $source);
+		$this->assertStringNotContainsString(needle: 'broadcast_max_retries', haystack: $source);
+		$this->assertStringNotContainsString(needle: 'broadcast_request_timeout', haystack: $source);
+		$this->assertDoesNotMatchRegularExpression(pattern: '/\bsleep\s*\(/', string: $source);
 
-		$config = $this->createMock(IAppConfig::class);
+		$config = $this->createMock(originalClassName: IAppConfig::class);
 		$config->method('getValueString')->willReturnArgument(2);
 		$config->expects($this->never())->method('getValueInt');
 		new BroadcastService(
