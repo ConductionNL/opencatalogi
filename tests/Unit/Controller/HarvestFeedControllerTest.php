@@ -181,7 +181,7 @@ class HarvestFeedControllerTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/harvest-observability/tasks.md#task-2.1
+	 * @spec openspec/changes/archive/2026-11-29-harvest-observability/tasks.md#task-2.1
 	 */
 	public function testStatusIsAdminOnly(): void {
 		$method = new ReflectionMethod(objectOrMethod: HarvestFeedController::class, method: 'status');

@@ -244,7 +244,7 @@ class HarvestFeedService implements HarvestFeedServiceInterface {
 	 *
 	 * @throws HarvestFeedRefused When the caller is not an administrator, or the feed is not this app's.
 	 *
-	 * @spec openspec/changes/harvest-observability/tasks.md#task-2.1
+	 * @spec openspec/changes/archive/2026-11-29-harvest-observability/tasks.md#task-2.1
 	 */
 	public function status(int $id): array {
 		$this->assertAdmin();
@@ -321,7 +321,7 @@ class HarvestFeedService implements HarvestFeedServiceInterface {
 	 *
 	 * @throws HarvestFeedRefused When OpenRegister refuses a field.
 	 *
-	 * @spec openspec/changes/harvest-observability/tasks.md#task-3.1
+	 * @spec openspec/changes/archive/2026-11-29-harvest-observability/tasks.md#task-3.1
 	 */
 	private function write(callable $write): array {
 		try {

@@ -126,7 +126,7 @@ class HarvestFeedController extends Controller {
 	 *
 	 * @return JSONResponse The status, or `{error}`.
 	 *
-	 * @spec openspec/changes/harvest-observability/tasks.md#task-2.1
+	 * @spec openspec/changes/archive/2026-11-29-harvest-observability/tasks.md#task-2.1
 	 */
 	#[AuthorizedAdminSetting(settings: OpenCatalogiAdmin::class)]
 	public function status(int $id): JSONResponse {

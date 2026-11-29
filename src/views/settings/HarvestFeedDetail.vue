@@ -143,7 +143,7 @@ import { feedLastRunLabel, runRefusal } from '../../services/harvestFeedLabels.j
  * numbers as text, its runs paged, and a run's errors. Everything is read
  * from OpenRegister; Run now starts the source's flow there.
  *
- * @spec openspec/changes/harvest-observability/tasks.md#task-2.2
+ * @spec openspec/changes/archive/2026-11-29-harvest-observability/tasks.md#task-2.2
  */
 export default {
 	name: 'HarvestFeedDetail',
@@ -165,27 +165,27 @@ export default {
 	},
 
 	computed: {
-		/** @spec openspec/changes/harvest-observability/tasks.md#task-2.2 */
+		/** @spec openspec/changes/archive/2026-11-29-harvest-observability/tasks.md#task-2.2 */
 		sourceId() {
 			return String(this.$route?.params?.sourceId ?? '')
 		},
 
-		/** @spec openspec/changes/harvest-observability/tasks.md#task-2.2 */
+		/** @spec openspec/changes/archive/2026-11-29-harvest-observability/tasks.md#task-2.2 */
 		feed() {
 			return this.status?.feed ?? null
 		},
 
-		/** @spec openspec/changes/harvest-observability/tasks.md#task-2.2 */
+		/** @spec openspec/changes/archive/2026-11-29-harvest-observability/tasks.md#task-2.2 */
 		sourcesUrl() {
 			return sourcesUrl()
 		},
 
-		/** @spec openspec/changes/harvest-observability/tasks.md#task-2.2 */
+		/** @spec openspec/changes/archive/2026-11-29-harvest-observability/tasks.md#task-2.2 */
 		lastRunLine() {
 			return feedLastRunLabel(this.feed, this.status?.latestRun ?? null)
 		},
 
-		/** @spec openspec/changes/harvest-observability/tasks.md#task-2.2 */
+		/** @spec openspec/changes/archive/2026-11-29-harvest-observability/tasks.md#task-2.2 */
 		nextRunLine() {
 			if (!this.status?.nextRun) {
 				return this.t('opencatalogi', 'Next run: not scheduled')
@@ -193,12 +193,12 @@ export default {
 			return this.t('opencatalogi', 'Next run: {when}', { when: this.moment(this.status.nextRun) })
 		},
 
-		/** @spec openspec/changes/harvest-observability/tasks.md#task-2.2 */
+		/** @spec openspec/changes/archive/2026-11-29-harvest-observability/tasks.md#task-2.2 */
 		trend() {
 			return this.offset === 0 ? errorTrend(this.rows) : []
 		},
 
-		/** @spec openspec/changes/harvest-observability/tasks.md#task-2.2 */
+		/** @spec openspec/changes/archive/2026-11-29-harvest-observability/tasks.md#task-2.2 */
 		counterColumns() {
 			return [
 				{ key: 'created', label: this.t('opencatalogi', 'Created') },
@@ -222,7 +222,7 @@ export default {
 		 *
 		 * @param {string|null} value An ISO 8601 moment.
 		 * @return {string} The moment, or '' when there is none.
-		 * @spec openspec/changes/harvest-observability/tasks.md#task-2.2
+		 * @spec openspec/changes/archive/2026-11-29-harvest-observability/tasks.md#task-2.2
 		 */
 		moment(value) {
 			return value ? new Date(value).toLocaleString() : ''
@@ -233,7 +233,7 @@ export default {
 		 *
 		 * @param {object} feed The feed.
 		 * @return {string} The source.
-		 * @spec openspec/changes/harvest-observability/tasks.md#task-2.2
+		 * @spec openspec/changes/archive/2026-11-29-harvest-observability/tasks.md#task-2.2
 		 */
 		sourceOf(feed) {
 			return feed?.config?.sourceUrl || feed?.config?.sourceSlug || this.t('opencatalogi', 'none')
@@ -243,7 +243,7 @@ export default {
 		 * Read the feed's status, then its records and runs.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/harvest-observability/tasks.md#task-2.2
+		 * @spec openspec/changes/archive/2026-11-29-harvest-observability/tasks.md#task-2.2
 		 */
 		async load() {
 			this.loading = true
@@ -264,7 +264,7 @@ export default {
 		 * Count the source's sync records.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/harvest-observability/tasks.md#task-2.2
+		 * @spec openspec/changes/archive/2026-11-29-harvest-observability/tasks.md#task-2.2
 		 */
 		async loadRecords() {
 			try {
@@ -278,7 +278,7 @@ export default {
 		 * Read one page of the flow's runs, newest first.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/harvest-observability/tasks.md#task-2.2
+		 * @spec openspec/changes/archive/2026-11-29-harvest-observability/tasks.md#task-2.2
 		 */
 		async loadRuns() {
 			const flowId = this.status?.flow?.id
@@ -302,7 +302,7 @@ export default {
 		 *
 		 * @param {number} step -1 for newer runs, 1 for older ones.
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/harvest-observability/tasks.md#task-2.2
+		 * @spec openspec/changes/archive/2026-11-29-harvest-observability/tasks.md#task-2.2
 		 */
 		page(step) {
 			this.offset = Math.max(0, this.offset + step * TREND_RUNS)
@@ -314,7 +314,7 @@ export default {
 		 *
 		 * @param {object} row The run row.
 		 * @return {void}
-		 * @spec openspec/changes/harvest-observability/tasks.md#task-2.2
+		 * @spec openspec/changes/archive/2026-11-29-harvest-observability/tasks.md#task-2.2
 		 */
 		openRun(row) {
 			this.openedRun = row
@@ -324,7 +324,7 @@ export default {
 		 * Start a run through OpenRegister's sync route, then read the page again.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/harvest-observability/tasks.md#task-2.2
+		 * @spec openspec/changes/archive/2026-11-29-harvest-observability/tasks.md#task-2.2
 		 */
 		async runNow() {
 			this.busy = true
@@ -344,7 +344,7 @@ export default {
 		 * Switch the feed off, or on again.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/harvest-observability/tasks.md#task-2.2
+		 * @spec openspec/changes/archive/2026-11-29-harvest-observability/tasks.md#task-2.2
 		 */
 		async toggle() {
 			this.busy = true

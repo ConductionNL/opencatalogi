@@ -206,7 +206,7 @@ export default {
 		 *
 		 * @param {object} feed The feed.
 		 * @return {string} The address.
-		 * @spec openspec/changes/harvest-observability/tasks.md#task-2.2
+		 * @spec openspec/changes/archive/2026-11-29-harvest-observability/tasks.md#task-2.2
 		 */
 		feedPageUrl(feed) {
 			return generateUrl('/apps/opencatalogi/settings/harvest/{id}', { id: feed.id })

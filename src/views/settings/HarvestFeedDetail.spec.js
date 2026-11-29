@@ -8,7 +8,7 @@
  * paging, and Run now posting to OpenRegister's source sync and to nothing
  * else. Only HTTP, the route and the Nextcloud globals are mocked.
  *
- * @spec openspec/changes/harvest-observability/tasks.md#task-2.2
+ * @spec openspec/changes/archive/2026-11-29-harvest-observability/tasks.md#task-2.2
  */
 
 import axios from '@nextcloud/axios'

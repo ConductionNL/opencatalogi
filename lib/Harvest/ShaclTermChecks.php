@@ -18,7 +18,7 @@
  *
  * @link https://www.OpenCatalogi.nl
  *
- * @spec openspec/changes/harvest-observability/specs/harvest-observability/spec.md#requirement-dcat-datasets-are-validated-before-they-are-harvested-req-hob-001
+ * @spec openspec/changes/archive/2026-11-29-harvest-observability/specs/harvest-observability/spec.md#requirement-dcat-datasets-are-validated-before-they-are-harvested-req-hob-001
  */
 
 declare(strict_types=1);
@@ -28,7 +28,7 @@ namespace OCA\OpenCatalogi\Harvest;
 /**
  * Checks a value (an RDF term) against one shape's value constraints.
  *
- * @spec openspec/changes/harvest-observability/tasks.md#task-1.1
+ * @spec openspec/changes/archive/2026-11-29-harvest-observability/tasks.md#task-1.1
  */
 final class ShaclTermChecks {
 
@@ -64,7 +64,7 @@ final class ShaclTermChecks {
 	 *
 	 * @return array<int, string> One default message per failed constraint.
 	 *
-	 * @spec openspec/changes/harvest-observability/tasks.md#task-1.1
+	 * @spec openspec/changes/archive/2026-11-29-harvest-observability/tasks.md#task-1.1
 	 */
 	public function failures(string $shape, array $term): array {
 		return array_merge(
