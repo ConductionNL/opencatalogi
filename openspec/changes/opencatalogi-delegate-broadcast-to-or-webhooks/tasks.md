@@ -9,19 +9,19 @@
   - GIVEN a call to `enqueueBroadcast($url, $directoryUrl)` WHEN OR is installed THEN `BroadcastResult` with status `enqueued` is returned
   - GIVEN a call to `enqueueBroadcast($url, $directoryUrl)` WHEN OR is absent THEN a deprecation warning is logged and the legacy sync path is used (transition only)
   - GIVEN the new adapter THEN the existing `broadcast()` public method's `array<string,bool>` return remains usable for legacy callers
-- [ ] Implement (partial: enqueueBroadcast adapter and BroadcastResult exist but return delivered/failed through the legacy sync path, never enqueued; OR WebhookService not wired)
-- [ ] Test
+- [x] Implement (29 Nov 2026, b-opencatalogi: `enqueueBroadcast()` answers `enqueued` when OpenRegister queued the delivery; when OpenRegister offers no per-target delivery the broadcast is delivered directly and a warning says that path is deprecated; `broadcast()` still answers `array<string,bool>`)
+- [x] Test (`tests/Unit/Service/Broadcast/BroadcastDelegationTest.php`: queued once and nothing posted, a refused queue falls back to direct delivery, the deprecation warning without per-target delivery, no adapter; `BroadcastServiceTest` unchanged and green)
 
 ### Task 2: Wire enqueueBroadcast to OR's WebhookService::triggerWebhookForEvent
-> 27 Nov 2026 (b-opencatalogi), not built, needs a decision. OpenRegister `development` has no `WebhookService::triggerWebhookForEvent($event, $payload, $url)`. Its `dispatchEvent()` fans an event out to every stored `Webhook` row subscribed to it, each with its own fixed URL. A broadcast goes to one peer URL at a time. Options: (a) one `Webhook` row per peer directory URL, created and pruned as listings change, then `dispatchEvent()` with a filter on the peer; (b) ask OpenRegister for a per-target enqueue (`WebhookDeliveryJob` with an ad-hoc URL and the event's retry policy); (c) keep the app's own delivery, and move only the retry onto a Nextcloud queued job. Recommendation: (b), because (a) turns every federation peer into a stored webhook an administrator sees and can edit. Tasks 2, 3, 5 and 6 wait for that choice.
+> 27 Nov 2026 (b-opencatalogi), needed a decision; 29 Nov 2026: option (b) built, see the ticks below. OpenRegister `development` has no `WebhookService::triggerWebhookForEvent($event, $payload, $url)`. Its `dispatchEvent()` fans an event out to every stored `Webhook` row subscribed to it, each with its own fixed URL. A broadcast goes to one peer URL at a time. Options: (a) one `Webhook` row per peer directory URL, created and pruned as listings change, then `dispatchEvent()` with a filter on the peer; (b) ask OpenRegister for a per-target enqueue (`WebhookDeliveryJob` with an ad-hoc URL and the event's retry policy); (c) keep the app's own delivery, and move only the retry onto a Nextcloud queued job. Recommendation: (b), because (a) turns every federation peer into a stored webhook an administrator sees and can edit. Tasks 2, 3, 5 and 6 wait for that choice.
 - **spec_ref**: `openspec/changes/opencatalogi-delegate-broadcast-to-or-webhooks/specs/federation/spec.md#requirement-broadcast-delegates-to-or-webhooks-fed-or-001`
 - **files**: `lib/Service/BroadcastService.php`, `lib/AppInfo/Application.php`
 - **acceptance_criteria**:
   - GIVEN `enqueueBroadcast($url, $directoryUrl)` is called WHEN OR is installed THEN `WebhookService::triggerWebhookForEvent('opencatalogi.federation.broadcast', payload, $url)` is called exactly once
   - GIVEN the call THEN payload contains `{directory, timestamp, source}` matching today's POST body
   - GIVEN the call THEN the `User-Agent` is forwarded as `OpenCatalogi-Broadcast/<version>` (preserved from legacy path)
-- [ ] Implement
-- [ ] Test
+- [x] Implement (29 Nov 2026, b-opencatalogi: option (b) taken, it was the lane's recommendation and a technical choice. OpenRegister gains per-target delivery in openregister#11418 (`WebhookService::dispatchTo(Webhook, WebhookEvent, string $url)`, change `webhook-delivers-to-a-named-target`), the name used here instead of `triggerWebhookForEvent`. `lib/Service/Broadcast/BroadcastWebhook.php` calls it once per peer with event `opencatalogi.federation.broadcast`; the payload is today's `{directory, timestamp, source}`, sent unwrapped (`payloadAsIs`) so peers keep reading `directory`; the row carries `User-Agent: OpenCatalogi-Broadcast/<version>`. A dev-allowlisted host stays on direct delivery, because OpenRegister's outbound guard refuses its private address. Until #11418 is on OpenRegister main, `available()` is false and nothing changes on a live instance.)
+- [x] Test (`tests/Unit/Service/Broadcast/BroadcastWebhookTest.php::testEnqueueDispatchesOnceToThePeer`, `::testARefusalAnswersFalse`; `BroadcastDelegationTest::testABroadcastIsQueuedOnOpenRegisterWhenItDeliversPerTarget` asserts the body and the User-Agent)
 
 ### Task 3: Lazy-create the shared "opencatalogi.federation.broadcast" Webhook row
 - **spec_ref**: `openspec/changes/opencatalogi-delegate-broadcast-to-or-webhooks/specs/federation/spec.md#requirement-broadcast-delegates-to-or-webhooks-fed-or-001`
@@ -30,8 +30,8 @@
   - GIVEN no Webhook row exists for event `opencatalogi.federation.broadcast` WHEN `enqueueBroadcast` is first called THEN one is created with the configured retry policy and persisted
   - GIVEN the row already exists THEN no duplicate is created
   - GIVEN concurrent first-calls THEN row creation is idempotent (catch unique constraint, re-query)
-- [ ] Implement
-- [ ] Test
+- [x] Implement (`BroadcastWebhook::template()`: the row is found by the broadcast event and `perTargetDelivery`, created on first use with exponential retries, 3 attempts and a 30 s timeout, its User-Agent kept current; a failed create reads again, so concurrent first calls end on one row)
+- [x] Test (`BroadcastWebhookTest::testTheFirstBroadcastCreatesTheSharedRow`, `::testAnExistingRowIsReusedAndNoDuplicateIsCreated`, `::testAConcurrentFirstCreateReadsTheWinnersRow`, `::testAFailedCreateWithNoRowThrows`, `::testAnOlderUserAgentIsUpdated`)
 
 ### Task 4: Retain pre-flight SSRF guard + allowlist before delegation
 - **spec_ref**: `openspec/changes/opencatalogi-delegate-broadcast-to-or-webhooks/specs/federation/spec.md#requirement-broadcast-pre-flight-ssrf-guard-fed-or-001`
@@ -60,8 +60,8 @@
   - GIVEN an admin WHEN `GET /api/federation/broadcasts` THEN recent WebhookLog rows filtered by event `opencatalogi.federation.broadcast` are returned with `status, attempts, next_retry_at, last_error`
   - GIVEN a non-admin THEN the endpoint is rejected
   - GIVEN a dead-letter row THEN it appears with `status: "dead-letter"` and is sorted first
-- [ ] Implement
-- [ ] Test
+- [x] Implement (29 Nov 2026, b-opencatalogi: `FederationBroadcastsController::index()` at `GET /api/federation/broadcasts`, `#[AuthorizedAdminSetting]`, over `BroadcastStatusInterface` (bound to `BroadcastWebhook`). One line per peer from the newest log row of the shared broadcast webhook (`BroadcastStatus`): `delivered`, `retrying` (failed, retry scheduled) or `dead-letter` (failed, no retry left), with `attempts`, `nextRetryAt`, `lastError`, `statusCode`, `at`; dead letters first. `{delegated: false, results: []}` until OpenRegister delivers per target.)
+- [x] Test (`tests/Unit/Service/Broadcast/BroadcastStatusTest.php`, `BroadcastWebhookTest::testTheStatusWithoutARowIsEmpty`, `::testTheStatusReadsTheRowsLog`, `::testAnUnreadableLogIsEmpty`, `tests/Unit/Controller/FederationBroadcastsControllerTest.php` incl. `::testANonAdministratorIsRefused`)
 
 ### Task 7: Vue admin panel — federation broadcast status surface
 - **spec_ref**: `openspec/changes/opencatalogi-delegate-broadcast-to-or-webhooks/specs/federation/spec.md#requirement-dead-letter-visibility-fed-or-002`

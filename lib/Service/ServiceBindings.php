@@ -57,6 +57,8 @@ use OCA\OpenCatalogi\Service\AttachmentReading\AttachmentReadingStore;
 use OCA\OpenCatalogi\Service\AttachmentReading\RedactedOriginalGuard;
 use OCA\OpenCatalogi\Contract\BannerServiceInterface;
 use OCA\OpenCatalogi\Contract\BroadcastServiceInterface;
+use OCA\OpenCatalogi\Contract\BroadcastStatusInterface;
+use OCA\OpenCatalogi\Service\Broadcast\BroadcastWebhook;
 use OCA\OpenCatalogi\Contract\CaseTypeCatalogueServiceInterface;
 use OCA\OpenCatalogi\Contract\CatalogAccessServiceInterface;
 use OCA\OpenCatalogi\Contract\CatalogiServiceInterface;
@@ -226,6 +228,7 @@ final class ServiceBindings {
 		UnpublishedOverviewServiceInterface::class => UnpublishedOverviewService::class,
 		HarvesterReadinessServiceInterface::class => WooReadinessService::class,
 		BroadcastServiceInterface::class => BroadcastService::class,
+		BroadcastStatusInterface::class => BroadcastWebhook::class,
 		SchemaOrgServiceInterface::class => SchemaOrgService::class,
 		NationalIndexServiceInterface::class => NationalIndexService::class,
 		EventServiceInterface::class => EventService::class,

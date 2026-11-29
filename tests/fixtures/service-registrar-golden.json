@@ -131,6 +131,11 @@
     ],
     [
         "alias",
+        "OCA\\OpenCatalogi\\Contract\\BroadcastStatusInterface",
+        "OCA\\OpenCatalogi\\Service\\Broadcast\\BroadcastWebhook"
+    ],
+    [
+        "alias",
         "OCA\\OpenCatalogi\\Contract\\SchemaOrgServiceInterface",
         "OCA\\OpenCatalogi\\Service\\SchemaOrgService"
     ],
