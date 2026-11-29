@@ -166,7 +166,7 @@ class DirectoryService implements DirectoryServiceInterface {
 	 *
 	 * @var string|null
 	 */
-	private ?string $cachedUniqueDirsFlags = null;
+	private ?string $cachedDirsFlags = null;
 
 	/**
 	 * Constructor for DirectoryService
@@ -351,7 +351,7 @@ class DirectoryService implements DirectoryServiceInterface {
 		$currentTime = time();
 		$flagsKey    = (int) $availableOnly.'|'.(int) $defaultOnly;
 		if ($this->cachedUniqueDirs !== null
-			&& $this->cachedUniqueDirsFlags === $flagsKey
+			&& $this->cachedDirsFlags === $flagsKey
 			&& ($currentTime - $this->cacheTimestamp) < 300
 		) {
 			return $this->cachedUniqueDirs;
@@ -371,9 +371,9 @@ class DirectoryService implements DirectoryServiceInterface {
 		);
 
 		// Cache the result with current timestamp.
-		$this->cachedUniqueDirs      = $result;
-		$this->cachedUniqueDirsFlags = $flagsKey;
-		$this->cacheTimestamp        = $currentTime;
+		$this->cachedUniqueDirs = $result;
+		$this->cachedDirsFlags  = $flagsKey;
+		$this->cacheTimestamp   = $currentTime;
 
 		return $result;
 	}//end getUniqueDirectories()

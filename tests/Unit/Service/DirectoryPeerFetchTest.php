@@ -71,7 +71,7 @@ class DirectoryPeerFetchTest extends TestCase {
 			'config' => $config,
 			'appManager' => $this->createMock(IAppManager::class),
 			'cachedUniqueDirs' => [self::OWN, self::LAN, self::PEER, self::DOWN, self::OTHER],
-			'cachedUniqueDirsFlags' => '1|0',
+			'cachedDirsFlags' => '1|0',
 			'cacheTimestamp' => time(),
 		];
 		foreach ($props as $name => $value) {
