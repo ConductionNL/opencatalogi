@@ -67,7 +67,12 @@ class ReadingFakeFallback {
 	public function afterExtraction(int $fileId, object $textExtractor, bool $force): array {
 		$this->calls[] = [$fileId, $textExtractor, $force];
 		$scope = AttachmentReadingJob::SYSTEM_SCOPE;
-		$this->inSystemScope[] = class_exists($scope) === true ? $scope::isActive() : null;
+		$active = null;
+		if (class_exists($scope) === true) {
+			$active = $scope::isActive();
+		}
+
+		$this->inSystemScope[] = $active;
 		if ($this->throws !== null) {
 			throw $this->throws;
 		}
@@ -279,11 +284,11 @@ class AttachmentReadingJobTest extends TestCase {
 
 		$this->fallback = new ReadingFakeFallback(['ocr' => ['ran' => true, 'ingested' => true]]);
 
-		$this->runJob(['fileId' => 7, 'publication' => 'pub-2']);
+		$this->runJob(argument: ['fileId' => 7, 'publication' => 'pub-2']);
 
-		$this->assertSame([true], $this->fallback->inSystemScope);
-		$this->assertFalse((AttachmentReadingJob::SYSTEM_SCOPE)::isActive(), 'the scope ends with the call');
-		$this->assertSame('ocr', $this->recorded[0]['state']);
+		$this->assertSame(expected: [true], actual: $this->fallback->inSystemScope);
+		$this->assertFalse(condition: (AttachmentReadingJob::SYSTEM_SCOPE)::isActive(), message: 'the scope ends with the call');
+		$this->assertSame(expected: 'ocr', actual: $this->recorded[0]['state']);
 	}//end testTheOcrFallbackRunsInOpenRegistersSystemScope()
 
 	public function testReadAgainPassesForceToTheFallback(): void {

@@ -62,7 +62,13 @@ final class EventServiceAutoPublishingTest extends TestCase {
 	 *
 	 * @return EventService
 	 */
-	private function service(array $files, array $options, ?ObjectService $objects = null, ?CompletenessSweepService $sweeps = null, ?IRootFolder $root = null): EventService {
+	private function service(
+		array $files,
+		array $options,
+		?ObjectService $objects = null,
+		?CompletenessSweepService $sweeps = null,
+		?IRootFolder $root = null
+	): EventService {
 		$fileService = $this->createMock(FileService::class);
 		$fileService->method('createShareLink')->willReturnCallback(
 			function (string $path): string {
@@ -142,10 +148,10 @@ final class EventServiceAutoPublishingTest extends TestCase {
 	 * @spec openspec/specs/auto-publishing/spec.md#requirement-auto-publish-file-attachments-when-auto_publish_attachments-is-enabled-apb-004
 	 */
 	public function testTheShareLinkIsMadeForThePathTheFileIdResolvesTo(): void {
-		$node = $this->createMock(Node::class);
+		$node = $this->createMock(originalClassName: Node::class);
 		$node->method('getPath')->willReturn('/openregister/files/Open Registers/Publication Register/obj-uuid/scan.pdf');
-		$root = $this->createMock(IRootFolder::class);
-		$root->method('getFirstNodeById')->willReturnCallback(static fn (int $id): ?Node => ($id === 110 ? $node : null));
+		$root = $this->createMock(originalClassName: IRootFolder::class);
+		$root->method('getFirstNodeById')->willReturnMap([[110, $node], [111, null]]);
 
 		$service = $this->service(
 			files: [
@@ -159,9 +165,9 @@ final class EventServiceAutoPublishingTest extends TestCase {
 		$service->handleObjectUpdateEvents([self::publishedObject()]);
 
 		$this->assertSame(
-			['/openregister/files/Open Registers/Publication Register/obj-uuid/scan.pdf', '/OpenRegister/files/obj-uuid/gone.pdf'],
-			$this->sharedPaths,
-			'A file the id names is shared at its real path; one it names nothing for keeps the historical prefix.'
+			expected: ['/openregister/files/Open Registers/Publication Register/obj-uuid/scan.pdf', '/OpenRegister/files/obj-uuid/gone.pdf'],
+			actual: $this->sharedPaths,
+			message: 'A file the id names is shared at its real path; one it names nothing for keeps the historical prefix.'
 		);
 	}//end testTheShareLinkIsMadeForThePathTheFileIdResolvesTo()
 

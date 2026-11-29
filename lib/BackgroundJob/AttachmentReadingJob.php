@@ -348,8 +348,13 @@ class AttachmentReadingJob extends QueuedJob {
 		// so every scan ended as failed. The call runs in OpenRegister's system scope,
 		// entered from code only and ended with the call.
 		$read = static fn (): mixed => $fallback->{self::OCR_FALLBACK_METHOD}($fileId, $extractor, $force);
+		$scoped = $read;
+		if (class_exists(self::SYSTEM_SCOPE) === true) {
+			$scoped = static fn (): mixed => (self::SYSTEM_SCOPE)::run($read);
+		}
+
 		try {
-			$answer = class_exists(self::SYSTEM_SCOPE) === true ? (self::SYSTEM_SCOPE)::run($read) : $read();
+			$answer = $scoped();
 		} catch (Throwable $e) {
 			$this->logger->warning('[AttachmentReadingJob] the OCR fallback failed', ['fileId' => $fileId, 'exception' => $e->getMessage()]);
 			return [self::STATE_FAILED, 'OCR failed'];
