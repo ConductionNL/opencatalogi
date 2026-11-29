@@ -91,7 +91,7 @@ class SitemapDocumentMapper implements DiwooCompletenessInterface {
 	 * @param WooIndexFieldMapper|null $fieldMapper Reads the four Woo-index fields from integriq's
 	 *                                              mapping; without it every field is the built-in read.
 	 *
-	 * @spec openspec/changes/publications-name-their-responsible-organisation/specs/woo-compliance/spec.md#requirement-a-publication-names-its-responsible-organisation-apart-from-its-publisher-req-pro-001
+	 * @spec openspec/changes/archive/2026-11-29-publications-name-their-responsible-organisation/specs/woo-compliance/spec.md#requirement-a-publication-names-its-responsible-organisation-apart-from-its-publisher-req-pro-001
 	 */
 	public function __construct(
 		TooiVocabularyService $tooiVocabulary,
@@ -184,7 +184,7 @@ class SitemapDocumentMapper implements DiwooCompletenessInterface {
 	 *
 	 * @return array{entry: array, complete: bool, violations: array<int, array<string, string>>} The entry, its completeness and its violations.
 	 *
-	 * @spec openspec/changes/publications-name-their-responsible-organisation/specs/woo-compliance/spec.md#requirement-a-publication-names-its-responsible-organisation-apart-from-its-publisher-req-pro-001
+	 * @spec openspec/changes/archive/2026-11-29-publications-name-their-responsible-organisation/specs/woo-compliance/spec.md#requirement-a-publication-names-its-responsible-organisation-apart-from-its-publisher-req-pro-001
 	 */
 	private function document(array $publication, array $file): array {
 		$violations = [];
@@ -237,7 +237,7 @@ class SitemapDocumentMapper implements DiwooCompletenessInterface {
 	 *
 	 * @spec openspec/changes/archive/2026-11-25-diwoo-metadata-on-the-publication
 	 *
-	 * @spec openspec/changes/publications-name-their-responsible-organisation/specs/woo-compliance/spec.md#requirement-a-publication-names-its-responsible-organisation-apart-from-its-publisher-req-pro-001
+	 * @spec openspec/changes/archive/2026-11-29-publications-name-their-responsible-organisation/specs/woo-compliance/spec.md#requirement-a-publication-names-its-responsible-organisation-apart-from-its-publisher-req-pro-001
 	 */
 	public function mandatoryGaps(array $publication): array {
 		$gaps = [];
@@ -277,7 +277,7 @@ class SitemapDocumentMapper implements DiwooCompletenessInterface {
 	 *
 	 * @spec openspec/changes/archive/2026-11-25-woo-index-fields-from-the-mapping/specs/woo-compliance/spec.md#requirement-woo-index-fields-come-from-the-editable-mapping-when-integriq-answers-req-wim-001
 	 *
-	 * @spec openspec/changes/publications-name-their-responsible-organisation/specs/woo-compliance/spec.md#requirement-a-publication-names-its-responsible-organisation-apart-from-its-publisher-req-pro-001
+	 * @spec openspec/changes/archive/2026-11-29-publications-name-their-responsible-organisation/specs/woo-compliance/spec.md#requirement-a-publication-names-its-responsible-organisation-apart-from-its-publisher-req-pro-001
 	 */
 	private function mappedFields(array $publication): array {
 		if ($this->fieldMapper === null) {
@@ -300,7 +300,7 @@ class SitemapDocumentMapper implements DiwooCompletenessInterface {
 	 *
 	 * @spec openspec/changes/archive/2026-11-25-woo-sitemap-document-signals/specs/woo-compliance/spec.md#requirement-a-documents-lastmod-follows-its-metadata-as-well-as-its-file-req-wsd-001
 	 *
-	 * @spec openspec/changes/publications-name-their-responsible-organisation/specs/woo-compliance/spec.md#requirement-a-publication-names-its-responsible-organisation-apart-from-its-publisher-req-pro-001
+	 * @spec openspec/changes/archive/2026-11-29-publications-name-their-responsible-organisation/specs/woo-compliance/spec.md#requirement-a-publication-names-its-responsible-organisation-apart-from-its-publisher-req-pro-001
 	 */
 	private function lastModified(array $publication, array $file): string {
 		$moments = [];
@@ -328,7 +328,7 @@ class SitemapDocumentMapper implements DiwooCompletenessInterface {
 	 *
 	 * @return array<int, array{0: string, 1: string}> The gaps.
 	 *
-	 * @spec openspec/changes/publications-name-their-responsible-organisation/specs/woo-compliance/spec.md#requirement-a-publication-names-its-responsible-organisation-apart-from-its-publisher-req-pro-001
+	 * @spec openspec/changes/archive/2026-11-29-publications-name-their-responsible-organisation/specs/woo-compliance/spec.md#requirement-a-publication-names-its-responsible-organisation-apart-from-its-publisher-req-pro-001
 	 */
 	private function axisGaps(array $diwoo, array $elements): array {
 		$gaps = [];
@@ -360,7 +360,7 @@ class SitemapDocumentMapper implements DiwooCompletenessInterface {
 	 *
 	 * @spec openspec/specs/woo-compliance/spec.md
 	 *
-	 * @spec openspec/changes/publications-name-their-responsible-organisation/specs/woo-compliance/spec.md#requirement-a-publication-names-its-responsible-organisation-apart-from-its-publisher-req-pro-001
+	 * @spec openspec/changes/archive/2026-11-29-publications-name-their-responsible-organisation/specs/woo-compliance/spec.md#requirement-a-publication-names-its-responsible-organisation-apart-from-its-publisher-req-pro-001
 	 */
 	private function diwooCore(array $publication, ?array $format, array $mapped = []): array {
 		$stored = $this->fields->storedElements(publication: $publication);
@@ -433,7 +433,7 @@ class SitemapDocumentMapper implements DiwooCompletenessInterface {
 	 *
 	 * @spec openspec/specs/woo-compliance/spec.md
 	 *
-	 * @spec openspec/changes/publications-name-their-responsible-organisation/specs/woo-compliance/spec.md#requirement-a-publication-names-its-responsible-organisation-apart-from-its-publisher-req-pro-001
+	 * @spec openspec/changes/archive/2026-11-29-publications-name-their-responsible-organisation/specs/woo-compliance/spec.md#requirement-a-publication-names-its-responsible-organisation-apart-from-its-publisher-req-pro-001
 	 */
 	private function optionalAxes(array $publication, array $file, array $mapped = []): array {
 		$handlingTime = $this->fields->utcDateTime(value: ($file['published'] ?? $publication['publicationDate'] ?? 'now'));
@@ -499,7 +499,7 @@ class SitemapDocumentMapper implements DiwooCompletenessInterface {
 	 * @return array|null The category, or null when none resolves.
 	 *
 	 * @spec openspec/changes/archive/2026-11-20-woo-category-mapping-intake/specs/woo-compliance/spec.md
-	 * @spec openspec/changes/publications-name-their-responsible-organisation/specs/woo-compliance/spec.md#requirement-a-publication-names-its-responsible-organisation-apart-from-its-publisher-req-pro-001
+	 * @spec openspec/changes/archive/2026-11-29-publications-name-their-responsible-organisation/specs/woo-compliance/spec.md#requirement-a-publication-names-its-responsible-organisation-apart-from-its-publisher-req-pro-001
 	 */
 	private function declaredOrDefaultCategory(array $publication, ?string $declared): ?array {
 		if ($declared !== null) {

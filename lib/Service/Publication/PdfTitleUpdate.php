@@ -367,7 +367,7 @@ class PdfTitleUpdate {
 	 *
 	 * @return string
 	 *
-	 * @spec openspec/changes/publications-name-their-responsible-organisation/tasks.md#task-2.2c
+	 * @spec openspec/changes/archive/2026-11-29-publications-name-their-responsible-organisation/tasks.md#task-2.2c
 	 */
 	private static function xmp(EmbeddedTitle $facts): string {
 		$escape = static fn (string $text): string => htmlspecialchars($text, (ENT_XML1 | ENT_QUOTES), 'UTF-8');

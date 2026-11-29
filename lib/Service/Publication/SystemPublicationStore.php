@@ -49,7 +49,7 @@ class SystemPublicationStore {
 	 * @param ContainerInterface $container  Resolves OpenRegister, the lifecycle transition and the category registry.
 	 * @param IAppManager|null   $appManager Whether OpenRegister is installed.
 	 *
-	 * @spec openspec/changes/publications-name-their-responsible-organisation/tasks.md#task-4.3
+	 * @spec openspec/changes/archive/2026-11-29-publications-name-their-responsible-organisation/tasks.md#task-4.3
 	 */
 	public function __construct(
 		private readonly ContainerInterface $container,
@@ -67,7 +67,7 @@ class SystemPublicationStore {
 	 * @throws RuntimeException When OpenRegister is not installed.
 	 *
 	 * @spec openspec/changes/woo-batch-creates-publications/specs/woo-transparency/spec.md#requirement-publishing-a-woo-batch-creates-a-public-publication-with-its-documents-attached-req-wbp-001
-	 * @spec openspec/changes/publications-name-their-responsible-organisation/tasks.md#task-4.3
+	 * @spec openspec/changes/archive/2026-11-29-publications-name-their-responsible-organisation/tasks.md#task-4.3
 	 */
 	public function find(string $id): ?array {
 		$this->requireOpenRegister();
@@ -103,7 +103,7 @@ class SystemPublicationStore {
 	 * @throws RuntimeException When OpenRegister is not installed.
 	 *
 	 * @spec openspec/changes/woo-batch-creates-publications/specs/woo-transparency/spec.md#requirement-publishing-a-woo-batch-creates-a-public-publication-with-its-documents-attached-req-wbp-001
-	 * @spec openspec/changes/publications-name-their-responsible-organisation/tasks.md#task-4.3
+	 * @spec openspec/changes/archive/2026-11-29-publications-name-their-responsible-organisation/tasks.md#task-4.3
 	 */
 	public function create(array $properties): array {
 		$this->requireOpenRegister();
@@ -131,7 +131,7 @@ class SystemPublicationStore {
 	 * @return string
 	 *
 	 * @spec openspec/changes/woo-value-lists-on-the-concept-register/tasks.md#task-2.3
-	 * @spec openspec/changes/publications-name-their-responsible-organisation/tasks.md#task-4.3
+	 * @spec openspec/changes/archive/2026-11-29-publications-name-their-responsible-organisation/tasks.md#task-4.3
 	 */
 	public function servedCategory(string $code, string $fallback): string {
 		if ($code !== '' && $this->categoryRegistry()?->find(code: $code) !== null) {
@@ -177,7 +177,7 @@ class SystemPublicationStore {
 	 * @return array{id: string, entity: mixed, title: string} The same record: files attach to it by id, which the move does not change.
 	 *
 	 * @spec openspec/changes/publication-lifecycle-on-or/specs/publications/spec.md#requirement-a-publication-is-public-only-in-the-published-state-and-every-publish-path-moves-the-lifecycle-req-plc-003
-	 * @spec openspec/changes/publications-name-their-responsible-organisation/tasks.md#task-4.3
+	 * @spec openspec/changes/archive/2026-11-29-publications-name-their-responsible-organisation/tasks.md#task-4.3
 	 * @SuppressWarnings(PHPMD.StaticAccess) PublishTransition::storedState() is a pure state helper.
 	 */
 	public function publish(array $record, string $now): array {

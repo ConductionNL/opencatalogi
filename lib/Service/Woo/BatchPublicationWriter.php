@@ -63,7 +63,7 @@ class BatchPublicationWriter {
 	 * @param PublicationFileAttacher   $attacher  Attaches each document as a published file.
 	 * @param PublicationLinker         $linker    The public link to the publication.
 	 *
-	 * @spec openspec/changes/publications-name-their-responsible-organisation/tasks.md#task-4.3
+	 * @spec openspec/changes/archive/2026-11-29-publications-name-their-responsible-organisation/tasks.md#task-4.3
 	 */
 	public function __construct(
 		private readonly DocumentReferenceResolver $documents,
@@ -85,7 +85,7 @@ class BatchPublicationWriter {
 	 * @spec openspec/changes/woo-batch-creates-publications/specs/woo-transparency/spec.md#requirement-publishing-a-woo-batch-creates-a-public-publication-with-its-documents-attached-req-wbp-001
 	 * @spec openspec/changes/woo-redaction-scans-and-text-layer/specs/woo-transparency/spec.md#requirement-the-woo-pipeline-trusts-only-the-engines-verdict-and-its-human-gate-req-wrt-002
 	 * @spec openspec/changes/archive/2026-11-29-published-file-carries-its-facts/tasks.md#task-2.2b
-	 * @spec openspec/changes/publications-name-their-responsible-organisation/tasks.md#task-4.3
+	 * @spec openspec/changes/archive/2026-11-29-publications-name-their-responsible-organisation/tasks.md#task-4.3
 	 */
 	public function listings(array $assessments): array {
 		$publishable = array_values(
@@ -140,7 +140,7 @@ class BatchPublicationWriter {
 	 * @throws RuntimeException Naming every document that cannot be found.
 	 *
 	 * @spec openspec/changes/woo-batch-creates-publications/specs/woo-transparency/spec.md#requirement-the-approval-gate-stays-and-a-missing-document-stops-the-publish-req-wbp-002
-	 * @spec openspec/changes/publications-name-their-responsible-organisation/tasks.md#task-4.3
+	 * @spec openspec/changes/archive/2026-11-29-publications-name-their-responsible-organisation/tasks.md#task-4.3
 	 */
 	public function resolveAll(array $listings, string $owner): array {
 		return $this->documents->resolveAll(listings: $listings, owner: $owner);
@@ -155,7 +155,7 @@ class BatchPublicationWriter {
 	 * @return File|null
 	 *
 	 * @spec openspec/changes/woo-batch-creates-publications/specs/woo-transparency/spec.md#requirement-the-approval-gate-stays-and-a-missing-document-stops-the-publish-req-wbp-002
-	 * @spec openspec/changes/publications-name-their-responsible-organisation/tasks.md#task-4.3
+	 * @spec openspec/changes/archive/2026-11-29-publications-name-their-responsible-organisation/tasks.md#task-4.3
 	 */
 	public function resolve(string $reference, string $owner): ?File {
 		return $this->documents->resolve(reference: $reference, owner: $owner);
@@ -181,7 +181,7 @@ class BatchPublicationWriter {
 	 *
 	 * @spec openspec/changes/woo-batch-creates-publications/specs/woo-transparency/spec.md#requirement-the-approval-gate-stays-and-a-missing-document-stops-the-publish-req-wbp-002
 	 * @spec openspec/changes/archive/2026-11-29-published-file-carries-its-facts/tasks.md#task-2.2b
-	 * @spec openspec/changes/publications-name-their-responsible-organisation/tasks.md#task-4.3
+	 * @spec openspec/changes/archive/2026-11-29-publications-name-their-responsible-organisation/tasks.md#task-4.3
 	 */
 	public function publishDocuments(array $batch, array $listings, string $now, callable $keepProgress): array {
 		$files = $this->resolveAll(listings: $listings, owner: self::text(row: $batch, key: 'createdBy'));
@@ -240,7 +240,7 @@ class BatchPublicationWriter {
 	 * @return array{id: string, entity: mixed, title: string}
 	 *
 	 * @spec openspec/changes/woo-batch-creates-publications/specs/woo-transparency/spec.md#requirement-publishing-a-woo-batch-creates-a-public-publication-with-its-documents-attached-req-wbp-001
-	 * @spec openspec/changes/publications-name-their-responsible-organisation/tasks.md#task-4.3
+	 * @spec openspec/changes/archive/2026-11-29-publications-name-their-responsible-organisation/tasks.md#task-4.3
 	 */
 	public function publication(array $batch, string $now): array {
 		$earlier = $this->store->find(id: (string)($batch['wooPublication']['publication'] ?? ''));
@@ -375,7 +375,7 @@ class BatchPublicationWriter {
 	 *
 	 * @spec openspec/changes/woo-batch-creates-publications/specs/woo-transparency/spec.md#requirement-publishing-a-woo-batch-creates-a-public-publication-with-its-documents-attached-req-wbp-001
 	 * @spec openspec/changes/woo-value-lists-on-the-concept-register/tasks.md#task-2.3
-	 * @spec openspec/changes/publications-name-their-responsible-organisation/tasks.md#task-4.3
+	 * @spec openspec/changes/archive/2026-11-29-publications-name-their-responsible-organisation/tasks.md#task-4.3
 	 */
 	public function category(array $batch): string {
 		return $this->store->servedCategory(code: self::text(row: $batch, key: 'wooCategory'), fallback: WooCategory::WOO_REQUEST);
@@ -401,11 +401,11 @@ class BatchPublicationWriter {
 	 * @spec openspec/changes/woo-batch-creates-publications/specs/woo-transparency/spec.md#requirement-publishing-a-woo-batch-creates-a-public-publication-with-its-documents-attached-req-wbp-001
 	 * @spec openspec/changes/archive/2026-11-29-published-file-carries-its-facts/specs/woo-compliance/spec.md#requirement-the-published-file-carries-its-official-title-req-pff-002
 	 * @spec openspec/changes/archive/2026-11-25-publication-withdrawal-aftercare/tasks.md#task-3.3
-	 * @spec openspec/changes/publications-name-their-responsible-organisation/specs/woo-compliance/spec.md#requirement-the-publishers-rsin-travels-with-every-stored-document-req-pro-002
-	 * @spec openspec/changes/publications-name-their-responsible-organisation/tasks.md#task-2.2b
-	 * @spec openspec/changes/publications-name-their-responsible-organisation/tasks.md#task-2.2c
+	 * @spec openspec/changes/archive/2026-11-29-publications-name-their-responsible-organisation/specs/woo-compliance/spec.md#requirement-the-publishers-rsin-travels-with-every-stored-document-req-pro-002
+	 * @spec openspec/changes/archive/2026-11-29-publications-name-their-responsible-organisation/tasks.md#task-2.2b
+	 * @spec openspec/changes/archive/2026-11-29-publications-name-their-responsible-organisation/tasks.md#task-2.2c
 	 * @spec openspec/changes/archive/2026-11-29-published-file-carries-its-facts/tasks.md#task-2.2b
-	 * @spec openspec/changes/publications-name-their-responsible-organisation/tasks.md#task-4.3
+	 * @spec openspec/changes/archive/2026-11-29-publications-name-their-responsible-organisation/tasks.md#task-4.3
 	 */
 	public function attach(array $publication, File $file, ?RedactedValues $redaction = null): ?array {
 		return $this->attacher->attach(publication: $publication, file: $file, redaction: $redaction);
@@ -432,7 +432,7 @@ class BatchPublicationWriter {
 	 *
 	 * @return string
 	 *
-	 * @spec openspec/changes/publications-name-their-responsible-organisation/tasks.md#task-4.3
+	 * @spec openspec/changes/archive/2026-11-29-publications-name-their-responsible-organisation/tasks.md#task-4.3
 	 */
 	private static function text(array $row, string $key): string {
 		return (string)($row[$key] ?? '');

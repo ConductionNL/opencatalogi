@@ -52,7 +52,7 @@ class PublicationFileAttacher {
 	 * @param IAppManager|null         $appManager Whether OpenRegister is installed.
 	 * @param EmbeddedTitleWriter|null $titles     Writes the official title into each attached copy (REQ-PFF-002).
 	 *
-	 * @spec openspec/changes/publications-name-their-responsible-organisation/tasks.md#task-4.3
+	 * @spec openspec/changes/archive/2026-11-29-publications-name-their-responsible-organisation/tasks.md#task-4.3
 	 */
 	public function __construct(
 		private readonly ContainerInterface $container,
@@ -78,7 +78,7 @@ class PublicationFileAttacher {
 	 *
 	 * @spec openspec/changes/woo-batch-creates-publications/specs/woo-transparency/spec.md#requirement-the-approval-gate-stays-and-a-missing-document-stops-the-publish-req-wbp-002
 	 * @spec openspec/changes/archive/2026-11-29-published-file-carries-its-facts/tasks.md#task-2.2b
-	 * @spec openspec/changes/publications-name-their-responsible-organisation/tasks.md#task-4.3
+	 * @spec openspec/changes/archive/2026-11-29-publications-name-their-responsible-organisation/tasks.md#task-4.3
 	 */
 	public function attachAll(array $publication, array $documents, array $progress, callable $onFailure): array {
 		foreach ($documents as $document) {
@@ -128,8 +128,8 @@ class PublicationFileAttacher {
 	 * @spec openspec/changes/woo-batch-creates-publications/specs/woo-transparency/spec.md#requirement-publishing-a-woo-batch-creates-a-public-publication-with-its-documents-attached-req-wbp-001
 	 * @spec openspec/changes/archive/2026-11-29-published-file-carries-its-facts/specs/woo-compliance/spec.md#requirement-the-published-file-carries-its-official-title-req-pff-002
 	 * @spec openspec/changes/archive/2026-11-25-publication-withdrawal-aftercare/tasks.md#task-3.3
-	 * @spec openspec/changes/publications-name-their-responsible-organisation/specs/woo-compliance/spec.md#requirement-the-publishers-rsin-travels-with-every-stored-document-req-pro-002
-	 * @spec openspec/changes/publications-name-their-responsible-organisation/tasks.md#task-4.3
+	 * @spec openspec/changes/archive/2026-11-29-publications-name-their-responsible-organisation/specs/woo-compliance/spec.md#requirement-the-publishers-rsin-travels-with-every-stored-document-req-pro-002
+	 * @spec openspec/changes/archive/2026-11-29-publications-name-their-responsible-organisation/tasks.md#task-4.3
 	 * @SuppressWarnings(PHPMD.StaticAccess) PublisherFileStamp::rsinOf() and ::publisherOf() read labels.
 	 */
 	public function attach(array $publication, File $file, ?RedactedValues $redaction = null): ?array {
@@ -197,7 +197,7 @@ class PublicationFileAttacher {
 	 * @throws RuntimeException When OpenRegister is not installed or the publication is frozen.
 	 *
 	 * @spec openspec/changes/archive/2026-11-25-publication-withdrawal-aftercare/tasks.md#task-3.3
-	 * @spec openspec/changes/publications-name-their-responsible-organisation/tasks.md#task-4.3
+	 * @spec openspec/changes/archive/2026-11-29-publications-name-their-responsible-organisation/tasks.md#task-4.3
 	 */
 	private function assertAttachable(array $publication): void {
 		if ($this->appManager !== null && $this->appManager->isInstalled('openregister') === false) {
@@ -217,7 +217,7 @@ class PublicationFileAttacher {
 	 *
 	 * @return PublisherFileStamp|null
 	 *
-	 * @spec openspec/changes/publications-name-their-responsible-organisation/specs/woo-compliance/spec.md#requirement-the-publishers-rsin-travels-with-every-stored-document-req-pro-002
+	 * @spec openspec/changes/archive/2026-11-29-publications-name-their-responsible-organisation/specs/woo-compliance/spec.md#requirement-the-publishers-rsin-travels-with-every-stored-document-req-pro-002
 	 */
 	private function publisherStamp(): ?PublisherFileStamp {
 		try {

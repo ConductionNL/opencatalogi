@@ -277,7 +277,7 @@ class ListenerRegistrar {
 	 * @return void
 	 *
 	 * @spec openspec/changes/data-file-import-failure-alert/tasks.md#1.4
-	 * @spec openspec/changes/publications-name-their-responsible-organisation/tasks.md#task-2.2d
+	 * @spec openspec/changes/archive/2026-11-29-publications-name-their-responsible-organisation/tasks.md#task-2.2d
 	 */
 	private function registerFileListeners(IRegistrationContext $context): void {
 		$context->registerEventListener(event: NodeWrittenEvent::class, listener: PublishedTableReimportListener::class);

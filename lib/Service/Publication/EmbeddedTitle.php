@@ -40,7 +40,7 @@ final class EmbeddedTitle {
 	 * @param string|null $publisher  The publishing organisation's name.
 	 * @param string|null $rsin       The publisher's RSIN, only one that passed the 11-proef.
 	 *
-	 * @spec openspec/changes/publications-name-their-responsible-organisation/tasks.md#task-2.2c
+	 * @spec openspec/changes/archive/2026-11-29-publications-name-their-responsible-organisation/tasks.md#task-2.2c
 	 */
 	public function __construct(
 		public readonly string $title,
