@@ -160,12 +160,21 @@
 			</ul>
 		</section>
 
-		<NcNoteCard
-			v-if="message"
-			:type="messageType"
-			data-testid="publication-visibility-message">
-			{{ message }}
-		</NcNoteCard>
+		<!-- The region is always in the page, so a screen reader announces the
+			outcome of a publish or withdraw when the message appears in it
+			(REQ-OFA-003). A region inserted together with its text is often not read. -->
+		<div
+			role="status"
+			aria-live="polite"
+			aria-atomic="true"
+			data-testid="publication-visibility-outcome">
+			<NcNoteCard
+				v-if="message"
+				:type="messageType"
+				data-testid="publication-visibility-message">
+				{{ message }}
+			</NcNoteCard>
+		</div>
 
 		<WithdrawPublicationDialog
 			:open="dialogOpen"
@@ -291,6 +300,11 @@ function withdrawBody(answer) {
  * published predicate reads, so the page never works it out from dates in the
  * browser. Each button shows only when its move applies, and only to a caller
  * the server says may publish (REQ-OPR-002).
+ *
+ * The outcome message sits in a polite live region that is always rendered,
+ * so a screen reader hears that the publication is public or withdrawn.
+ *
+ * @spec openspec/changes/officer-flow-accessibility/tasks.md#task-3.2
  */
 export default {
 	name: 'PublicationVisibilityWidget',
