@@ -109,9 +109,12 @@ class DcatDatasetMappingTest extends TestCase {
 	}//end datasets()
 
 	/**
-	 * Every fixture dataset maps to its title and description, and to no protected field.
+	 * Every fixture dataset maps to its title, description, keywords and source
+	 * date, and to no protected field.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/changes/harvest-feed-intake/tasks.md#task-2.4
 	 */
 	public function testTheDatasetsBecomeDraftsWithTheirTitleAndDescription(): void {
 		$mapped = [];
@@ -121,7 +124,12 @@ class DcatDatasetMappingTest extends TestCase {
 
 		$this->assertCount(expectedCount: 3, haystack: $mapped);
 		$this->assertSame(
-			expected: ['title' => 'Afvalinzameling', 'description' => 'Ophaaldagen per wijk.'],
+			expected: [
+				'title'          => 'Afvalinzameling',
+				'description'    => 'Ophaaldagen per wijk.',
+				'keywords'       => ['afval', 'wijken'],
+				'sourceModified' => '2026-09-01T00:00:00+00:00',
+			],
 			actual: $mapped['https://data.example.nl/dataset/afvalinzameling']
 		);
 		foreach ($mapped as $externalId => $publication) {
@@ -129,7 +137,11 @@ class DcatDatasetMappingTest extends TestCase {
 				$this->assertArrayNotHasKey(key: $protected, array: $publication, message: $externalId);
 			}
 
-			$this->assertSame(expected: ['title', 'description'], actual: array_keys($publication), message: $externalId);
+			$this->assertSame(
+				expected: ['title', 'description', 'keywords', 'sourceModified'],
+				actual: array_keys($publication),
+				message: $externalId
+			);
 		}
 
 	}//end testTheDatasetsBecomeDraftsWithTheirTitleAndDescription()
@@ -164,9 +176,58 @@ class DcatDatasetMappingTest extends TestCase {
 		$item            = array_merge((new RdfDatasetNodes())->compactNode(index: $index, subject: $focus), $dataset);
 
 		$this->assertSame(
-			expected: ['title' => 'Main Office Areas', 'description' => 'Areas served by each main office.'],
+			expected: [
+				'title'          => 'Main Office Areas',
+				'description'    => 'Areas served by each main office.',
+				'keywords'       => ['offices', 'areas'],
+				'sourceModified' => '2026-11-28T15:11:20+00:00',
+			],
 			actual: $this->mappingService->executeMapping(mapping: $this->mapping, input: $item)
 		);
 
 	}//end testAnExpandedDatasetMapsToItsTitle()
+
+	/**
+	 * One keyword becomes a list of one, and a date with an offset is the same instant in UTC.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/harvest-feed-intake/tasks.md#task-2.4
+	 */
+	public function testOneKeywordIsAListAndTheDateIsInUtc(): void {
+		$publication = $this->mappingService->executeMapping(
+			mapping: $this->mapping,
+			input: [
+				'@id'           => 'https://data.example.nl/dataset/bomen',
+				'dct:title'     => 'Bomen',
+				'dcat:keyword'  => 'groen',
+				'dct:modified'  => '2026-10-05T08:30:00+02:00',
+			]
+		);
+
+		$this->assertSame(
+			expected: ['title' => 'Bomen', 'keywords' => ['groen'], 'sourceModified' => '2026-10-05T06:30:00+00:00'],
+			actual: $publication
+		);
+
+	}//end testOneKeywordIsAListAndTheDateIsInUtc()
+
+	/**
+	 * A modified value that is not a date is left out; the dataset still maps.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/harvest-feed-intake/tasks.md#task-2.4
+	 */
+	public function testAModifiedValueThatIsNotADateIsLeftOut(): void {
+		foreach (['unknown', '2026', '01-09-2026', ['2026-09-01', '2026-09-02']] as $modified) {
+			$publication = $this->mappingService->executeMapping(
+				mapping: $this->mapping,
+				input: ['@id' => 'https://data.example.nl/dataset/bomen', 'dct:title' => 'Bomen', 'dct:modified' => $modified]
+			);
+
+			$this->assertSame(expected: ['title' => 'Bomen'], actual: $publication, message: json_encode($modified));
+		}
+
+	}//end testAModifiedValueThatIsNotADateIsLeftOut()
 }//end class

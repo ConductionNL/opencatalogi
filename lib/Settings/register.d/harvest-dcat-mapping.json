@@ -1,20 +1,33 @@
 {
-	"$comment": "openspec/changes/harvest-feed-intake, design D6. The OpenRegister mapping a DCAT harvest feed names: one harvested dataset node (as the DCAT JSON-LD fetcher hands it over) onto a publication. A value that is a key of the node is copied as it is; a key the node lacks would render its own name, so the cast drops it. It writes no protected field (publicationDate, depublicationDate, status): a harvested dataset stays a draft. dcat:keyword, dct:modified and dcat:theme are not mapped yet: the publication has no field for the first two, and its themes are theme objects, not DCAT theme addresses.",
+	"$comment": "openspec/changes/harvest-feed-intake, design D6 (amended 29 Nov 2026). The OpenRegister mapping a DCAT harvest feed names: one harvested dataset node (as the DCAT JSON-LD fetcher hands it over) onto a publication. A value that is a key of the node is copied as it is; a key the node lacks would render its own name, so the cast drops it. dcat:keyword becomes keywords (a single keyword becomes a list of one); dct:modified becomes sourceModified as an ISO 8601 date-time in UTC (a value without an offset is read as UTC), and a value that is not a date is left out rather than failing the dataset. It writes no protected field (publicationDate, depublicationDate, status): a harvested dataset stays a draft. dcat:theme is not mapped: the publication's themes are theme objects, not DCAT theme addresses, until a theme-address lookup exists.",
 	"components": {
 		"mappings": {
 			"dcat-dataset-to-publication": {
 				"slug": "dcat-dataset-to-publication",
 				"name": "DCAT dataset to publication (draft)",
-				"description": "Turns one harvested DCAT dataset into a draft publication: dct:title becomes the title and dct:description the description. It sets no publication date or status, so a person publishes it; OpenRegister also keeps those fields out of every harvest write.",
-				"version": "1.0.0",
+				"description": "Turns one harvested DCAT dataset into a draft publication: dct:title becomes the title, dct:description the description, dcat:keyword the keywords and dct:modified the date the source last changed it. It sets no publication date or status, so a person publishes it; OpenRegister also keeps those fields out of every harvest write.",
+				"version": "1.1.0",
 				"passThrough": false,
 				"mapping": {
 					"title": "dct:title",
-					"description": "dct:description"
+					"description": "dct:description",
+					"keywords": "dcat:keyword",
+					"sourceModified": "{% set modified = _context['dct:modified']|default('') %}{% if modified is not iterable and modified matches '/^[0-9]{4}-[0-9]{2}-[0-9]{2}([T ][0-9]{2}:[0-9]{2}(:[0-9]{2}([.][0-9]+)?)?)?(Z|[+-][0-9]{2}:?[0-9]{2})?$/' %}{{ modified|date('c', 'UTC') }}{% endif %}"
 				},
 				"cast": {
-					"title": ["unsetIfValue==dct:title"],
-					"description": ["unsetIfValue==dct:description"]
+					"title": [
+						"unsetIfValue==dct:title"
+					],
+					"description": [
+						"unsetIfValue==dct:description"
+					],
+					"keywords": [
+						"unsetIfValue==dcat:keyword",
+						"array"
+					],
+					"sourceModified": [
+						"unsetIfValue=="
+					]
 				},
 				"unset": []
 			}
