@@ -108,6 +108,25 @@ function cardTitled(page: Page, title: string | RegExp): Locator {
 }
 
 /**
+ * Scroll the detail grid until a card has mounted. The grid mounts a widget
+ * only when it scrolls into view, and the leaves sit below the fold.
+ *
+ * @param page The page.
+ * @param title The card's title.
+ * @return The mounted card.
+ */
+async function scrolledToCard(page: Page, title: string | RegExp): Promise<Locator> {
+	const card = cardTitled(page, title)
+	await expect(page.locator('[gs-id]').first()).toBeAttached({ timeout: 30_000 })
+	await page.mouse.move(800, 400)
+	await expect(async () => {
+		await page.mouse.wheel(0, 400)
+		await expect(card).toBeVisible({ timeout: 500 })
+	}).toPass({ timeout: 30_000 })
+	return card
+}
+
+/**
  * Assert a leaf whose app is disabled is absent rather than broken: either no
  * card at all, or the card holds the absent placeholder.
  *
@@ -273,12 +292,18 @@ test.describe('integration-leaves', () => {
 			headers: { 'Content-Type': 'text/calendar; charset=utf-8' },
 		})
 		expect(put.status(), `writing the event -> ${put.status()}`).toBeLessThan(300)
-		await link(request, publication.id, 'calendar', eventUid)
+		// The card's own Link action: the calendar leaf keeps its links in
+		// OpenRegister's calendar link table, which is what the card reads.
+		// The generic `_linked/calendar` route writes a column it never reads.
+		const linked = await request.post(
+			`${OR_API}/objects/${REG_PUBLICATION}/${SCHEMA_PUBLICATION}/${publication.id}/events/link`,
+			{ data: { calendarUri: calendar, eventUid } },
+		)
+		expect(linked.ok(), `linking the event: ${linked.status()} ${await linked.text()}`).toBe(true)
 
 		await page.reload({ waitUntil: 'domcontentloaded' })
 		await dismissOverlays(page)
-		const planning = cardTitled(page, PLANNING)
-		await expect(planning).toBeVisible({ timeout: 30_000 })
+		const planning = await scrolledToCard(page, PLANNING)
 		await expect(planning).toContainText('Publish Friday')
 
 		const after = await fx.fetch(REG_PUBLICATION, SCHEMA_PUBLICATION, publication.id)

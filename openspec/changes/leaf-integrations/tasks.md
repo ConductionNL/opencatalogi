@@ -47,17 +47,19 @@
 - [ ] All tasks checked off
 - [ ] `openspec validate leaf-integrations --type change --strict` passes
 - [ ] Manual testing against acceptance criteria (create a publication from a real email; link an event, a form, a contact)
+  - Live 29 Nov 2026 (NC 34 + MariaDB, Mail 5.9.3 on a local IMAP mailbox): an email's "New publication from this mail" created a `draft` with the subject as title, the body start as summary and "Received by email from <name> <address> on <date>" as description, `publicationDate` null; the anonymous publication route answered 404 in every catalogue and neither the catalogue lists nor the DCAT feed named it. An event linked on the Planning card showed there and left `publicationDate` unset (e2e REQ-003 green). A form and a contact cannot be linked yet: the organization half of Task 1 is open (the organization is OpenRegister's shared entity; `_linked/forms` answers 400 "not found in any magic table"), so this stays unticked.
 - [ ] Code review against spec requirements
 
 ## Tests (company-wide ADR-009)
 - [ ] Browser tests (Playwright MCP): `tests/e2e/spec-coverage/integration-leaves.spec.ts` (Task 3)
+  - Live 29 Nov 2026 (NC 34 + MariaDB, Calendar 6.7.0, Contacts 8.9.5, Forms 5.4.5): REQ-002 mail intake and REQ-003 planning green; REQ-004 red as the file's header expects until the organization half of Task 1 lands.
 - [ ] All tests pass; zero new failures vs a self-measured baseline
 - PHPUnit: N/A — this change ships no PHP.
 - Newman/Postman: N/A — no HTTP endpoint is added; the mail-intake write goes through OpenRegister's existing object API.
 
 ## Documentation (company-wide ADR-010)
 - [x] `docs/` records the intake flow and the leaf matrix (Task 4)
-- [ ] Screenshot of the Mail-sidebar create-publication button and the PublicationDetail planning widget committed to `docs/images/`
+- [x] Screenshot of the Mail-sidebar create-publication button and the PublicationDetail planning widget committed to `docs/images/` (live 29 Nov 2026, NC 34 + MariaDB, Mail 5.9.3 on a local IMAP mailbox, Calendar 6.7.0: `mail-sidebar-create-publication.png`, `mail-new-publication-dialog.png`, `publication-planning-widget.png`, linked from `docs/features/integration-leaves.md`)
 
 ## i18n (company-wide ADR-005)
 - [ ] Widget titles ("Planning (does not publish)", "Intake form", "Contacts") are new user-facing strings: `nl_NL` and `en_US` entries added via the mechanism the existing widget titles use. The `mailObjectTemplate` provenance string is stored object data, not UI copy — it ships in English per the all-code-is-English rule.

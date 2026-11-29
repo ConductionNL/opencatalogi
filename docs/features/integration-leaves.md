@@ -13,6 +13,10 @@ Publication requests and source material often arrive in a shared mailbox. With 
 Nextcloud Mail app enabled, a desk employee opens the email, uses **create
 publication** in the Mail sidebar, and gets a new publication filled in from the email:
 
+![The Mail sidebar of an open email, with New publication from this mail under Publication](../images/mail-sidebar-create-publication.png)
+
+![The New publication dialog filled from the email: title, summary and a description naming the sender](../images/mail-new-publication-dialog.png)
+
 | Publication property | Filled with |
 |---|---|
 | `title` | the subject |
@@ -35,6 +39,8 @@ email; nothing turns mail into publications automatically.
 The publication page carries a **Planning (does not publish)** panel. Editors link
 calendar events to the publication there — "publish the council decisions on Friday",
 "depublish the draft after recess" — so the plan sits next to the record.
+
+![The Planning (does not publish) panel on a publication, listing the linked event Publish Friday](../images/publication-planning-widget.png)
 
 The plan and the fact are kept apart on purpose. The panel never reads or writes
 `publicationDate`, `depublicationDate` or `status`: moving, linking or deleting an
