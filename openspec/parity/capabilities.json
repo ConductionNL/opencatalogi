@@ -661,8 +661,8 @@
 			"area": "integration",
 			"overlay": "ai-agent-access-mcp",
 			"specs": [
-				"ai-assistant-tools",
-				"cms-tool"
+				"cms-tool",
+				"mcp-tool-surface"
 			]
 		},
 		{
@@ -5546,16 +5546,16 @@
 			"built": {
 				"state": "built",
 				"owner": "ConductionNL/opencatalogi",
-				"evidence": "lib/Mcp/OpenCatalogiToolProvider.php:92 'Search catalog' and :121 'Get publication' tools; lib/AppInfo/Application.php:171 registers the alias IMcpToolProvider::opencatalogi, which openregister@lib/AppHost/Bootstrap.php:240 resolves",
-				"spec": "openspec/specs/ai-assistant-tools",
-				"requirement": "openspec/specs/ai-assistant-tools :: The app offers two read-only assistant tools (AIT-001)",
+				"evidence": "lib/Settings/register.d/mcp-tool-surface.json declares x-openregister-mcp (search, get; read-only) on publication, catalog and theme, from which OpenRegister derives the tools; lib/Service/PublicationService.php #[McpTool] searchCatalogPublications and listPublicationFiles; lib/Mcp/OpenCatalogiScannableServices.php registered by lib/Mcp/McpRegistrar.php; tests/Unit/Mcp/DerivedToolSurfaceTest.php asserts the 8 read tools; live 29 Nov 2026 over OpenRegister /api/mcp (archive/2026-11-29-opencatalogi-mcp-adoption tasks.md)",
+				"spec": "openspec/specs/mcp-tool-surface",
+				"requirement": "openspec/specs/mcp-tool-surface :: Exactly three curated schemas declare the MCP dialect (REQ-001)",
 				"change": [
 					"hermiq-ai-tooling",
 					"opencatalogi-mcp-adoption"
 				]
 			},
-			"reachedOn": "OpenRegister AI Chat Companion / MCP host via the IMcpToolProvider::opencatalogi alias",
-			"note": "Two read-only tools. Per-object access is delegated to OpenRegister RBAC.",
+			"reachedOn": "OpenRegister AI Chat Companion / MCP host (/api/mcp): tools derived from the register declaration and the IMcpScannableServices::opencatalogi alias",
+			"note": "Eight read-only tools (search and get on publication, catalog and theme, catalog-scoped search, a publication's files) plus the four governed writes of hermiq-ai-tooling. Per-object access is delegated to OpenRegister RBAC.",
 			"provider": "opencatalogi",
 			"providerHow": "read-from-code",
 			"feature": "ai-agent-access-mcp",
