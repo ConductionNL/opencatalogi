@@ -1,0 +1,13 @@
+[
+ {
+  "id": 9,
+  "link": "https://site.example.nl/contact/",
+  "modified_gmt": "2026-11-01T10:00:00",
+  "title": {
+   "rendered": "Contact"
+  },
+  "excerpt": {
+   "rendered": ""
+  }
+ }
+]

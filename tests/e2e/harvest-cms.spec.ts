@@ -20,12 +20,14 @@
  * list in the form (task 2.3); OpenRegister's
  * `openregister/app-harvest-fetchers-and-flow-node` (source types, source
  * routes, `POST /api/sources/{id}/sync`). The WordPress fixture must be served
- * by a test web server the Nextcloud container can reach and OpenRegister's
+ * by a web server the Nextcloud container can reach and OpenRegister's
  * outbound guard allows, answering `/wp-json/wp/v2/posts` and
- * `/wp-json/wp/v2/pages` with an `X-WP-TotalPages` header;
- * `HARVEST_WORDPRESS_FIXTURE_URL` names its root, and the default is
- * `tests/fixtures/harvest/wordpress` in the app directory on the instance under
- * test. The modal's type select is labelled "Type". Until all of this is on the
+ * `/wp-json/wp/v2/pages`. The guard refuses loopback and private addresses with
+ * no opt-in, so a fixture served by the instance itself or by a container on its
+ * network is refused; the default is therefore this repository's
+ * `tests/fixtures/harvest/wordpress` tree on development, read from
+ * raw.githubusercontent.com. It sends no `X-WP-TotalPages`, which the fetcher
+ * reads as a single page. `HARVEST_WORDPRESS_FIXTURE_URL` names another root. The modal's type select is labelled "Type". Until all of this is on the
  * instance this spec fails at its first request; it is written now from the
  * change's scenarios so the build that adds them has its acceptance test
  * waiting.
@@ -58,7 +60,7 @@ const SETTINGS_PAGE = '/index.php/settings/admin/opencatalogi'
 
 /** The root of the recorded WordPress site. */
 const WORDPRESS_URL = process.env.HARVEST_WORDPRESS_FIXTURE_URL
-	?? `${BASE}/apps/opencatalogi/tests/fixtures/harvest/wordpress`
+	?? 'https://raw.githubusercontent.com/ConductionNL/opencatalogi/development/tests/fixtures/harvest/wordpress'
 
 /** Every OpenCatalogi source type after this change. */
 const OPENCATALOGI_TYPES = [
@@ -122,7 +124,9 @@ async function openFeedModal(page: Page): Promise<Locator> {
  */
 async function pick(page: Page, modal: Locator, label: string, option: string | RegExp): Promise<void> {
 	await modal.getByLabel(label).click()
-	await page.getByRole('option', { name: option }).first().click()
+	// Filter on the text: NcSelect's ellipsised option renders its label as two
+	// block spans, so its accessible name reads "Public ations", not "Publications".
+	await page.getByRole('option').filter({ hasText: option }).first().click()
 }
 
 /**
@@ -224,7 +228,7 @@ test.describe('Harvest protocols', () => {
 		await modal.getByLabel('Source URL').fill(WORDPRESS_URL)
 		await pick(page, modal, 'Catalogue', catalogue.title)
 		await pick(page, modal, 'Schema', 'publication')
-		await pick(page, modal, 'Mapping', 'wordpress-post-to-publication')
+		await pick(page, modal, 'Mapping', 'WordPress post or page to publication')
 		const saved = page.waitForResponse((r) => r.url().includes(`${APP}/api/harvest/feeds`) && r.request().method() === 'POST')
 		await modal.getByRole('button', { name: 'Save' }).click()
 		const response = await saved
@@ -242,7 +246,7 @@ test.describe('Harvest protocols', () => {
 		const started = page.waitForResponse((r) => r.url().includes(`${OR_API}/sources/${id}/sync`) && r.request().method() === 'POST')
 		await card.getByRole('button', { name: 'Run now' }).click()
 		expect((await started).ok()).toBe(true)
-		await expect.poll(async () => (await source(request, id)).lastSync ?? null, { timeout: 120_000 }).not.toBeNull()
+		await expect.poll(async () => (await source(request, id)).lastSyncDate ?? null, { timeout: 120_000 }).not.toBeNull()
 
 		const drafts = await harvested(request, String(stored.uuid))
 		expect(drafts.map((draft) => String(draft.source)).sort()).toEqual([...links].sort())
