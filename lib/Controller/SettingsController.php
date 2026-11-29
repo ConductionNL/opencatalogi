@@ -83,6 +83,10 @@ class SettingsController extends Controller {
 	 * (710 KB on the reference stack). Without the parameter the answer is
 	 * unchanged, so existing callers keep the full schemas.
 	 *
+	 * @no-admin-idor-exempt Reads the instance-wide app settings, the same answer for every
+	 *       logged-in user; the only request read (`schemas`) picks the shape of that answer
+	 *       and names no object, so there is no object reference to substitute.
+	 *
 	 * @return JSONResponse JSON response containing the current settings.
 	 *
 	 * @NoAdminRequired
