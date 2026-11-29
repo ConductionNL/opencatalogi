@@ -18,6 +18,10 @@ import { describe, expect, it } from 'vitest'
 const ROOT = path.resolve(__dirname, '../..')
 const REGISTRY = fs.readFileSync(path.join(ROOT, 'src/registry.js'), 'utf8')
 const MANIFEST = JSON.parse(fs.readFileSync(path.join(ROOT, 'src/manifest.json'), 'utf8'))
+// The fragments main.js merges into the manifest (src/manifest.d/*.json).
+const FRAGMENTS = fs.readdirSync(path.join(ROOT, 'src/manifest.d'))
+	.filter((file) => file.endsWith('.json'))
+	.map((file) => JSON.parse(fs.readFileSync(path.join(ROOT, 'src/manifest.d', file), 'utf8')))
 
 // `const Name = lazyComponent(() => import('./views/…'), 'Name')`
 const LAZY = [...REGISTRY.matchAll(/const (\w+) = lazyComponent\(\(\) => import\('(\.\/[^']+)'\), '(\w+)'\)/g)]
@@ -38,7 +42,7 @@ function pageComponents(manifest) {
 describe('registry page views load lazily', () => {
 	it('declares every manifest custom page as a lazy entry', () => {
 		const lazyNames = LAZY.map((entry) => entry.binding)
-		const pages = pageComponents(MANIFEST)
+		const pages = [MANIFEST, ...FRAGMENTS].flatMap(pageComponents)
 		expect(pages.length).toBeGreaterThan(0)
 		for (const name of pages) {
 			if (name === 'CnFederationStatus') {
@@ -56,7 +60,7 @@ describe('registry page views load lazily', () => {
 	})
 
 	it('points every lazy entry at an existing file, named after its binding', () => {
-		expect(LAZY.length).toBe(10)
+		expect(LAZY.length).toBe(11)
 		for (const entry of LAZY) {
 			expect(fs.existsSync(path.join(ROOT, 'src', entry.file)), entry.file).toBe(true)
 			expect(entry.name).toBe(entry.binding)

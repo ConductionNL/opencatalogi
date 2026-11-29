@@ -63,6 +63,7 @@ const CatalogPublicationsIndex = lazyComponent(() => import('./views/publication
 const WooBatchDetailView = lazyComponent(() => import('./views/woo/WooBatchDetail.vue'), 'WooBatchDetailView')
 const WooRedactionView = lazyComponent(() => import('./views/woo/WooRedaction.vue'), 'WooRedactionView')
 const HarvestFeedDetailView = lazyComponent(() => import('./views/settings/HarvestFeedDetail.vue'), 'HarvestFeedDetailView')
+const HarvestReviewView = lazyComponent(() => import('./views/harvest/HarvestReview.vue'), 'HarvestReviewView')
 const FederationDirectory = lazyComponent(() => import('./views/directory/FederationDirectory.vue'), 'FederationDirectory')
 const FederationSearch = lazyComponent(() => import('./views/search/FederationSearch.vue'), 'FederationSearch')
 const FederatedPublicationView = lazyComponent(() => import('./views/federation/FederatedPublicationView.vue'), 'FederatedPublicationView')
@@ -114,6 +115,7 @@ export default {
 	WooBatchDetailView,
 	WooRedactionView,
 	HarvestFeedDetailView,
+	HarvestReviewView,
 	CnFederationStatus,
 	FederationDirectory,
 	FederationSearch,
