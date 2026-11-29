@@ -63,4 +63,4 @@ None of D1 to D13 is implemented here.
 |---|---|---|---|
 | 8.5 | A dataset licence comes from a controlled list | partial | REQ-DCC-001, scenarios "A licence from the list" and "A free-text licence is not emitted" |
 | 8.6 | The catalogue is harvested into the national open data portal | partial | REQ-DCC-002, scenario "The admin sees whether data.overheid.nl harvests us" |
-| 8.8 | A linked data or SPARQL endpoint serves the catalogue | no | REQ-DCC-003, scenarios "A dataset IRI dereferences" and "A SPARQL query over the catalogue" |
+| 8.8 | A linked data or SPARQL endpoint serves the catalogue | no | linked data: REQ-DCC-003, scenario "A dataset IRI dereferences"; the SPARQL half moved to `dcat-sparql-endpoint` (REQ-DSE-001, decision 28 Nov 2026 option (c)) |
