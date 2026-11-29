@@ -966,7 +966,7 @@ class SettingsService implements SettingsServiceInterface {
 	 *
 	 * @spec openspec/specs/admin-settings/spec.md
 	 * @spec openspec/changes/search-cors-on-every-public-endpoint/specs/cross-origin-api-access/spec.md#requirement-the-administrator-edits-the-list-of-allowed-websites-req-sco-003
-	 * @spec openspec/changes/dcat-catalogue-completion/tasks.md#task-1.4
+	 * @spec openspec/changes/archive/2026-11-29-dcat-catalogue-completion/tasks.md#task-1.4
 	 */
 	public function updateSettings(array $data): array {
 		$this->assertSingleValues(data: $data, keys: $this->writableSettingKeys());

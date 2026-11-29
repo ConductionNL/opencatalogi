@@ -138,7 +138,7 @@ describe('CatalogModal form', () => {
 		expect([navigationStore.setModal.mock.calls, objectStore.setState.mock.calls, formState(vm)]).toMatchSnapshot()
 	})
 
-	// @spec openspec/changes/dcat-catalogue-completion/tasks.md#task-6.2
+	// @spec openspec/changes/archive/2026-11-29-dcat-catalogue-completion/tasks.md#task-6.2
 	it('saves the DCAT switch on the catalog, so the per-catalogue feed is enabled (DCAT-010)', async () => {
 		const wrapper = mountModal()
 		const vm = wrapper.vm

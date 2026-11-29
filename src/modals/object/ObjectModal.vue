@@ -669,7 +669,7 @@ export default {
 		 *
 		 * @param {object} prop The property definition.
 		 * @return {boolean} True for a licence field.
-		 * @spec openspec/changes/dcat-catalogue-completion/specs/dcat-ap-harvest/spec.md#requirement-the-licence-comes-from-a-controlled-list-bind-or-omit-req-dcc-001
+		 * @spec openspec/changes/archive/2026-11-29-dcat-catalogue-completion/specs/dcat-ap-harvest/spec.md#requirement-the-licence-comes-from-a-controlled-list-bind-or-omit-req-dcc-001
 		 */
 		isLicenceField(prop) {
 			return prop?.['x-value-list'] === 'licence'
