@@ -81,6 +81,9 @@ let menuCatalogsSequence = 0
 let menuCatalogsWalk = null
 // The settings read in flight, so concurrent callers at boot share one request.
 let settingsRequest = null
+let fullSchemasRequest = null
+
+const SETTINGS_URL = '/index.php/apps/opencatalogi/api/settings'
 
 /**
  * The query for a related-data request: the caller's params, and for `uses`
@@ -1164,6 +1167,9 @@ export const useObjectStore = defineStore('object', {
 	state: () => ({
 		/** @type {{objectTypes: Array<string>, configuration: {[key: string]: any}}|null} */
 		settings: null,
+		// Whether settings.availableRegisters carries full schemas (properties, required, ...)
+		// rather than the {id, uuid, slug, title} summaries the page boot reads.
+		fullSchemasLoaded: false,
 		/** @type {{[key: string]: {[key: string]: any}}} */
 		objects: {},
 		/** @type {{[key: string]: {results: Array<any>}}} */
@@ -2159,8 +2165,11 @@ export const useObjectStore = defineStore('object', {
 		 */
 		async _loadSettings() {
 			try {
+				// Every page reads the settings; it asks for schema summaries so the
+				// answer does not carry every schema of every register. A store that
+				// already holds the full schemas keeps reading them in full.
 				const response = await fetch(
-					'/index.php/apps/opencatalogi/api/settings',
+					this.fullSchemasLoaded ? SETTINGS_URL : `${SETTINGS_URL}?schemas=summary`,
 				)
 				if (!response.ok) throw new Error('Failed to fetch settings')
 				this.settings = await response.json()
@@ -2169,6 +2178,45 @@ export const useObjectStore = defineStore('object', {
 			} catch (error) {
 				console.error('Error fetching settings:', error)
 				throw error
+			}
+		},
+
+		/**
+		 * Read the settings with the full schemas (properties, required, lifecycle),
+		 * once per store. Forms and checks that read a schema's properties from
+		 * `availableSchemas` call this first; the page boot reads summaries only.
+		 * A failed read keeps the summaries and is not thrown.
+		 *
+		 * @return {Promise<void>}
+		 * @spec openspec/specs/generic-object-modals/spec.md
+		 */
+		ensureFullSchemas() {
+			if (this.fullSchemasLoaded) return Promise.resolve()
+			if (!fullSchemasRequest) {
+				fullSchemasRequest = this._loadFullSchemas().finally(() => {
+					fullSchemasRequest = null
+				})
+			}
+			return fullSchemasRequest
+		},
+
+		/**
+		 * One full-schema settings read; callers go through ensureFullSchemas.
+		 *
+		 * @return {Promise<void>}
+		 * @private
+		 * @spec openspec/specs/generic-object-modals/spec.md
+		 */
+		async _loadFullSchemas() {
+			try {
+				const response = await fetch(SETTINGS_URL)
+				if (!response.ok) throw new Error('Failed to fetch settings')
+				this.settings = await response.json()
+				this.fullSchemasLoaded = true
+				this._registerTypesFromSettings()
+			} catch {
+				// Keep the summaries: the forms then show what they show without a
+				// schema's properties, and the next ensureFullSchemas() asks again.
 			}
 		},
 

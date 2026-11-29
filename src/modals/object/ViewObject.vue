@@ -1859,6 +1859,8 @@ export default {
 
 	/** @spec openspec/changes/retrofit-2026-05-26-object-modals/tasks.md#task-1 */
 	mounted() {
+		// The form reads the schema's properties: load the full schemas (the page boot reads summaries).
+		objectStore.ensureFullSchemas?.()
 		this.initializeData()
 		this.applyInitialTabFromTransferData()
 		// Fetch themes for the theme options dropdown

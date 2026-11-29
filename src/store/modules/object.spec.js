@@ -106,8 +106,34 @@ describe('ObjectStore', () => {
 			expect(store.settings).toEqual(mockSettings)
 			expect(store.objectTypes).toEqual(['character', 'item', 'skill'])
 			expect(fetch).toHaveBeenCalledWith(
-				'/index.php/apps/opencatalogi/api/settings',
+				'/index.php/apps/opencatalogi/api/settings?schemas=summary',
 			)
+		})
+
+		it('reads the full schemas once on ensureFullSchemas and keeps reading them in full', async () => {
+			const full = {
+				...mockSettings,
+				availableRegisters: [{ id: 1, title: 'R', schemas: [{ id: 7, title: 'Doc', properties: { title: { type: 'string' } } }] }],
+			}
+			fetch.mockResolvedValue({ ok: true, json: () => Promise.resolve(full) })
+
+			await Promise.all([store.ensureFullSchemas(), store.ensureFullSchemas()])
+			await store.ensureFullSchemas()
+
+			expect(fetch).toHaveBeenCalledTimes(1)
+			expect(fetch).toHaveBeenCalledWith('/index.php/apps/opencatalogi/api/settings')
+			expect(store.fullSchemasLoaded).toBe(true)
+			expect(store.availableSchemas[0].properties).toEqual({ title: { type: 'string' } })
+
+			await store.fetchSettings()
+			expect(fetch).toHaveBeenLastCalledWith('/index.php/apps/opencatalogi/api/settings')
+		})
+
+		it('keeps the summaries when the full schema read fails', async () => {
+			fetch.mockResolvedValueOnce({ ok: false })
+
+			await expect(store.ensureFullSchemas()).resolves.toBeUndefined()
+			expect(store.fullSchemasLoaded).toBe(false)
 		})
 
 		it('handles settings fetch error', async () => {
