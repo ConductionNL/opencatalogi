@@ -15,7 +15,7 @@
  *
  * @link https://www.conduction.nl
  *
- * @spec openspec/changes/woo-annual-report/specs/woo-compliance/spec.md#requirement-opencatalogi-declares-the-woo-annual-report-template-req-war-001
+ * @spec openspec/changes/archive/2026-11-29-woo-annual-report/specs/woo-compliance/spec.md#requirement-opencatalogi-declares-the-woo-annual-report-template-req-war-001
  */
 
 declare(strict_types=1);
