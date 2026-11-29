@@ -70,7 +70,18 @@ class SettingsController extends Controller {
 	}//end __construct()
 
 	/**
+	 * The schema fields a summary keeps: enough to name, list and match a schema.
+	 */
+	private const SCHEMA_SUMMARY_FIELDS = ['id', 'uuid', 'slug', 'title'];
+
+	/**
 	 * Retrieve the current settings.
+	 *
+	 * With `?schemas=summary` every register's schemas are answered as
+	 * {id, uuid, slug, title} instead of the full schema: the app reads this on
+	 * every page, and the full form carried every schema of every register
+	 * (710 KB on the reference stack). Without the parameter the answer is
+	 * unchanged, so existing callers keep the full schemas.
 	 *
 	 * @return JSONResponse JSON response containing the current settings.
 	 *
@@ -86,12 +97,46 @@ class SettingsController extends Controller {
 
 		try {
 			$data = $this->settingsService->getSettings();
+			if ($this->request->getParam('schemas') === 'summary') {
+				$data = self::withSchemaSummaries(settings: $data);
+			}
+
 			return new JSONResponse($data);
 		} catch (\Exception $e) {
 			return $this->serverError(exception: $e, context: 'reading the settings');
 		}
 
 	}//end index()
+
+	/**
+	 * The settings with every register's schemas reduced to their summary fields.
+	 *
+	 * A schema that is not an array (an unresolved id) stays as it is.
+	 *
+	 * @param array $settings The settings as getSettings() answers them.
+	 *
+	 * @return array The settings with summarised schemas.
+	 *
+	 * @spec openspec/specs/admin-settings/spec.md
+	 */
+	private static function withSchemaSummaries(array $settings): array {
+		if (is_array($settings['availableRegisters'] ?? null) === false) {
+			return $settings;
+		}
+
+		foreach ($settings['availableRegisters'] as $index => $register) {
+			if (is_array($register) === false || is_array($register['schemas'] ?? null) === false) {
+				continue;
+			}
+
+			$settings['availableRegisters'][$index]['schemas'] = array_map(
+				fn ($schema) => is_array($schema) === true ? array_intersect_key($schema, array_flip(self::SCHEMA_SUMMARY_FIELDS)) : $schema,
+				$register['schemas']
+			);
+		}
+
+		return $settings;
+	}//end withSchemaSummaries()
 
 	/**
 	 * Write the app-configuration settings and return the persisted values.

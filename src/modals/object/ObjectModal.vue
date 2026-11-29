@@ -656,6 +656,8 @@ export default {
 	},
 
 	mounted() {
+		// The form reads the schema's properties: load the full schemas (the page boot reads summaries).
+		objectStore.ensureFullSchemas?.()
 		this.initializeData()
 	},
 

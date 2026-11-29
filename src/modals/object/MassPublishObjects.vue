@@ -408,6 +408,8 @@ export default {
 
 	/** @spec openspec/changes/retrofit-2026-05-26-mass-object-actions/tasks.md#task-1 */
 	mounted() {
+		// The publication-date check reads the schema's properties: load the full schemas (the page boot reads summaries).
+		objectStore.ensureFullSchemas?.()
 		this.selectedMode = this.modeOptions[0]
 	},
 

@@ -73,6 +73,46 @@ class SettingsControllerTest extends TestCase {
 		$this->assertEquals(200, $response->getStatus());
 	}
 
+	public function testIndexWithSchemaSummaryAnswersSchemaSummaries(): void {
+		$this->settingsService->method('getSettings')->willReturn([
+			'availableRegisters' => [
+				[
+					'id'      => 1,
+					'title'   => 'Publicaties',
+					'schemas' => [
+						['id' => 7, 'uuid' => 'u-7', 'slug' => 'document', 'title' => 'Document', 'properties' => ['title' => ['type' => 'string']], 'required' => ['title']],
+						12,
+					],
+				],
+				['id' => 2, 'title' => 'Leeg'],
+			],
+			'configuration'      => ['catalog_register' => '1'],
+		]);
+		$this->request->method('getParam')->willReturnCallback(fn (string $key) => $key === 'schemas' ? 'summary' : null);
+
+		$data = $this->controller->index()->getData();
+
+		$this->assertSame(
+			[['id' => 7, 'uuid' => 'u-7', 'slug' => 'document', 'title' => 'Document'], 12],
+			$data['availableRegisters'][0]['schemas']
+		);
+		$this->assertSame('Publicaties', $data['availableRegisters'][0]['title']);
+		$this->assertSame(['id' => 2, 'title' => 'Leeg'], $data['availableRegisters'][1]);
+		$this->assertSame(['catalog_register' => '1'], $data['configuration']);
+	}
+
+	public function testIndexWithoutSchemaSummaryKeepsFullSchemas(): void {
+		$schema = ['id' => 7, 'title' => 'Document', 'properties' => ['title' => ['type' => 'string']]];
+		$this->settingsService->method('getSettings')->willReturn([
+			'availableRegisters' => [['id' => 1, 'schemas' => [$schema]]],
+		]);
+		$this->request->method('getParam')->willReturn(null);
+
+		$data = $this->controller->index()->getData();
+
+		$this->assertSame([$schema], $data['availableRegisters'][0]['schemas']);
+	}
+
 	public function testIndexReturns500OnException(): void {
 		$this->settingsService->method('getSettings')
 			->willThrowException(new \Exception('Settings error'));
