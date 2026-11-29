@@ -17,7 +17,7 @@ export const ADMIN_TAB_IDS = Object.freeze(['general', 'publishing', 'harvest', 
  *
  * @param {function(string, string): string} t - the Nextcloud translate function
  * @return {Array<{id: string, label: string}>} the tabs, General first
- * @spec openspec/changes/admin-settings-tabs/specs/admin-settings/spec.md#requirement-the-admin-page-splits-into-tabs
+ * @spec openspec/specs/admin-settings/spec.md#requirement-the-admin-page-splits-into-tabs
  */
 export function adminTabs(t) {
 	return [
@@ -34,7 +34,7 @@ export function adminTabs(t) {
  * @param {string} base - the page address, e.g. generateUrl('/settings/admin/opencatalogi')
  * @param {string} id - one of ADMIN_TAB_IDS
  * @return {string} the address with the tab in the fragment
- * @spec openspec/changes/admin-settings-tabs/specs/admin-settings/spec.md#requirement-the-admin-page-splits-into-tabs
+ * @spec openspec/specs/admin-settings/spec.md#requirement-the-admin-page-splits-into-tabs
  */
 export function adminTabUrl(base, id) {
 	if (!ADMIN_TAB_IDS.includes(id)) {

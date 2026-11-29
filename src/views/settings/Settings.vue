@@ -1032,7 +1032,7 @@ export default defineComponent({
 		 * The tab strip of the page: General, Publishing, Harvesting, Federation.
 		 *
 		 * @return {Array<{id: string, label: string}>} The tabs
-		 * @spec openspec/changes/admin-settings-tabs/specs/admin-settings/spec.md#requirement-the-admin-page-splits-into-tabs
+		 * @spec openspec/specs/admin-settings/spec.md#requirement-the-admin-page-splits-into-tabs
 		 */
 		adminTabs() {
 			return adminTabs(this.t)
