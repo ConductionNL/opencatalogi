@@ -222,10 +222,11 @@ class HarvestFeedFlow {
 	 * @spec openspec/changes/harvest-feed-intake/tasks.md#task-4.1
 	 */
 	private function latestRun(string $flowId): ?array {
-		$viewer = self::FLOW_RUN_VIEWER;
+		$viewerClass = self::FLOW_RUN_VIEWER;
 		try {
-			$runs = $this->openRegister->installedService(serviceId: self::FLOW_RUN_MAPPER, unavailable: 'OpenRegister is not installed.')
-				->latestRunsByFlow([$flowId], new $viewer(null, []));
+			$mapper = $this->openRegister->installedService(serviceId: self::FLOW_RUN_MAPPER, unavailable: 'OpenRegister is not installed.');
+			$viewer = new $viewerClass(null, []);
+			$runs   = $mapper->latestRunsByFlow([$flowId], $viewer);
 		} catch (Throwable) {
 			return null;
 		}
@@ -236,7 +237,7 @@ class HarvestFeedFlow {
 		}
 
 		$json    = $run->jsonSerialize();
-		$summary = (($json['items'] ?? [])[0] ?? null);
+		$summary = ($this->itemsOf(mapper: $mapper, viewer: $viewer, json: $json)[0] ?? null);
 		// OpenRegister carries a run's items as {json, binary, pairedItem}.
 		if (is_array($summary) === true && is_array($summary['json'] ?? null) === true) {
 			$summary = $summary['json'];
@@ -255,4 +256,46 @@ class HarvestFeedFlow {
 			'summary' => $summary,
 		];
 	}//end latestRun()
+
+	/**
+	 * The items of a run. latestRunsByFlow() answers summary rows without
+	 * them, so the run itself is read when its row carries none.
+	 *
+	 * @param object               $mapper The flow run mapper.
+	 * @param object               $viewer Who reads.
+	 * @param array<string, mixed> $json   The run's summary row.
+	 *
+	 * @return array<int, mixed> The items.
+	 *
+	 * @spec openspec/changes/harvest-feed-intake/tasks.md#task-4.1
+	 * @spec openspec/changes/harvest-observability/tasks.md#task-2.1
+	 */
+	private function itemsOf(object $mapper, object $viewer, array $json): array {
+		$items = ($json['items'] ?? []);
+		if (is_array($items) === true && $items !== []) {
+			return array_values($items);
+		}
+
+		$uuid = trim((string) ($json['uuid'] ?? ''));
+		if ($uuid === '') {
+			return [];
+		}
+
+		try {
+			$full = $mapper->findByUuidVisibleTo($uuid, $viewer);
+		} catch (Throwable) {
+			return [];
+		}
+
+		if (is_object($full) === false) {
+			return [];
+		}
+
+		$items = ($full->jsonSerialize()['items'] ?? []);
+		if (is_array($items) === false) {
+			return [];
+		}
+
+		return array_values($items);
+	}//end itemsOf()
 }//end class

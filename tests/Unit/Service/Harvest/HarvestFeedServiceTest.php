@@ -389,7 +389,10 @@ class HarvestFeedServiceTest extends TestCase {
 				$runs = [];
 				foreach ($flowIds as $flowId) {
 					if (isset($this->latest[$flowId]) === true) {
-						$runs[] = new class($this->latest[$flowId]) {
+						// Like OpenRegister's mapper: summary rows, without items.
+						$row = $this->latest[$flowId];
+						unset($row['items']);
+						$runs[] = new class($row) {
 							/**
 							 * Constructor.
 							 *
@@ -412,6 +415,42 @@ class HarvestFeedServiceTest extends TestCase {
 
 				return $runs;
 			}//end latestRunsByFlow()
+
+			/**
+			 * One run, with its items.
+			 *
+			 * @param string $uuid   The run.
+			 * @param object $viewer Who reads.
+			 *
+			 * @return object|null
+			 */
+			public function findByUuidVisibleTo(string $uuid, object $viewer): ?object {
+				$this->viewers[] = $viewer;
+				foreach ($this->latest as $json) {
+					if (($json['uuid'] ?? null) === $uuid) {
+						return new class($json) {
+							/**
+							 * Constructor.
+							 *
+							 * @param array<string, mixed> $json The run.
+							 */
+							public function __construct(private array $json) {
+							}//end __construct()
+
+							/**
+							 * The run.
+							 *
+							 * @return array<string, mixed>
+							 */
+							public function jsonSerialize(): array {
+								return $this->json;
+							}//end jsonSerialize()
+						};
+					}
+				}
+
+				return null;
+			}//end findByUuidVisibleTo()
 		};
 
 	}//end setUp()
