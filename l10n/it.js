@@ -38,7 +38,7 @@ OC.L10N.register(
         "Close": "Chiudi",
         "Concept": "Bozza",
         "Concept bijlage": "Allegato in bozza",
-        "Concept publicaties": "Pubblicazioni in bozza",
+        "Draft publications": "Pubblicazioni in bozza",
         "Concept Publications": "Pubblicazioni in bozza",
         "concept": "bozza",
         "Config": "Configurazione",

@@ -38,7 +38,7 @@ OC.L10N.register(
         "Close": "Закрыть",
         "Concept": "Черновик",
         "Concept bijlage": "Черновое вложение",
-        "Concept publicaties": "Черновые публикации",
+        "Draft publications": "Черновые публикации",
         "Concept Publications": "Черновые публикации",
         "concept": "черновик",
         "Config": "Конфигурация",

@@ -38,7 +38,7 @@ OC.L10N.register(
         "Close": "Затвори",
         "Concept": "Концепт",
         "Concept bijlage": "Концепт прилог",
-        "Concept publicaties": "Концепт објаве",
+        "Draft publications": "Концепт објаве",
         "Concept Publications": "Концепт Објаве",
         "concept": "концепт",
         "Config": "Конфигурација",

@@ -38,7 +38,7 @@ OC.L10N.register(
         "Close": "Κλείσιμο",
         "Concept": "Πρόχειρο",
         "Concept bijlage": "Concept bijlage",
-        "Concept publicaties": "Concept publicaties",
+        "Draft publications": "Concept publicaties",
         "Concept Publications": "Πρόχειρες Δημοσιεύσεις",
         "concept": "πρόχειρο",
         "Config": "Διαμόρφωση",

@@ -38,7 +38,7 @@ OC.L10N.register(
         "Close": "Aizvērt",
         "Concept": "Melnraksts",
         "Concept bijlage": "Concept bijlage",
-        "Concept publicaties": "Concept publicaties",
+        "Draft publications": "Concept publicaties",
         "Concept Publications": "Melnraksta publikācijas",
         "concept": "melnraksts",
         "Config": "Konfigurācija",

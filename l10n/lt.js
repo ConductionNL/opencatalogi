@@ -38,7 +38,7 @@ OC.L10N.register(
         "Close": "Užverti",
         "Concept": "Juodraštis",
         "Concept bijlage": "Concept bijlage",
-        "Concept publicaties": "Concept publicaties",
+        "Draft publications": "Concept publicaties",
         "Concept Publications": "Juodraštinės publikacijos",
         "concept": "juodraštis",
         "Config": "Konfigūracija",

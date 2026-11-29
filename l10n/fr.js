@@ -38,7 +38,7 @@ OC.L10N.register(
         "Close": "Fermer",
         "Concept": "Brouillon",
         "Concept bijlage": "Pièce jointe en brouillon",
-        "Concept publicaties": "Publications en brouillon",
+        "Draft publications": "Publications en brouillon",
         "Concept Publications": "Publications en brouillon",
         "concept": "brouillon",
         "Config": "Configuration",

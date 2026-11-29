@@ -38,7 +38,7 @@ OC.L10N.register(
         "Close": "Agħlaq",
         "Concept": "Kunċett",
         "Concept bijlage": "Mehmuż ta' kunċett",
-        "Concept publicaties": "Pubblikazzjonijiet ta' kunċett",
+        "Draft publications": "Pubblikazzjonijiet ta' kunċett",
         "Concept Publications": "Pubblikazzjonijiet ta' Kunċett",
         "concept": "kunċett",
         "Config": "Konfigurazzjoni",

@@ -38,7 +38,7 @@ OC.L10N.register(
         "Close": "Закрыць",
         "Concept": "Канцэпт",
         "Concept bijlage": "Канцэпт-дадатак",
-        "Concept publicaties": "Канцэпт-публікацыі",
+        "Draft publications": "Канцэпт-публікацыі",
         "Concept Publications": "Канцэпт-публікацыі",
         "concept": "канцэпт",
         "Config": "Канфігурацыя",
