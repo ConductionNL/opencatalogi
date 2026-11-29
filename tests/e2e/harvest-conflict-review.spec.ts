@@ -36,7 +36,7 @@ const OR_API = '/index.php/apps/openregister/api'
 const APP = '/index.php/apps/opencatalogi'
 
 /** The admin settings page that holds the "Harvest feeds" section. */
-const SETTINGS_PAGE = '/index.php/settings/admin/opencatalogi'
+const SETTINGS_PAGE = '/index.php/settings/admin/opencatalogi#harvest'
 
 /** The mapping the app seeds (harvest-feed-intake design D6). */
 const SEEDED_MAPPING = 'dcat-dataset-to-publication'

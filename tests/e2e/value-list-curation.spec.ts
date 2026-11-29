@@ -26,7 +26,7 @@
 import { expect, test } from './authenticated-request.ts'
 
 const API_BASE = '/index.php/apps/opencatalogi/api'
-const SETTINGS_PAGE = '/index.php/settings/admin/opencatalogi'
+const SETTINGS_PAGE = '/index.php/settings/admin/opencatalogi#harvest'
 const SCHEME = 'informatiecategorieen'
 const SUBSIDIES = 'infocat013'
 const COVENANTS = 'infocat011'

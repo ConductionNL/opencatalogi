@@ -46,7 +46,7 @@ const OR_API = '/index.php/apps/openregister/api'
 const APP = '/index.php/apps/opencatalogi'
 
 /** The admin settings page that holds the "Harvest feeds" section. */
-const SETTINGS_PAGE = '/index.php/settings/admin/opencatalogi'
+const SETTINGS_PAGE = '/index.php/settings/admin/opencatalogi#harvest'
 
 /** A catalogue of three datasets, one without `dct:title`. */
 // OpenRegister's outbound guard refuses loopback and private addresses with no
