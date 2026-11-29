@@ -1,5 +1,5 @@
 ---
-status: proposed
+status: archived
 ---
 
 # Dataset views on the public page
