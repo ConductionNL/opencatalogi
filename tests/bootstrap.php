@@ -200,3 +200,4 @@ require_once __DIR__ . '/Unit/Support/ServerAwareRequest.php';
 require_once __DIR__ . '/Unit/Support/AllowingCapabilityRights.php';
 require_once __DIR__ . '/Unit/Support/RecordedTooiRegister.php';
 require_once __DIR__ . '/Unit/Support/ServedCategories.php';
+require_once __DIR__ . '/Unit/Support/InstalledOpenRegister.php';

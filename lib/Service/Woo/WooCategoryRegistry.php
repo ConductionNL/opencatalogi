@@ -62,6 +62,13 @@ class WooCategoryRegistry implements InformationCategoryRegistryInterface {
 	public const SCHEMA_SLUG = 'informationCategory';
 
 	/**
+	 * The register the information category schema belongs to.
+	 *
+	 * @var string
+	 */
+	public const REGISTER_SLUG = 'publication';
+
+	/**
 	 * The origin of a category that is a waardelijst member.
 	 *
 	 * @var string
@@ -428,7 +435,11 @@ class WooCategoryRegistry implements InformationCategoryRegistryInterface {
 	 *
 	 * @return array<int, array<string, mixed>> The stored objects as arrays.
 	 *
-	 * @spec exclude Storage read; the admission rules that carry the behavior are in admit().
+	 * The search names the register as well as the schema: the schema's rows live
+	 * in the register's own table, and a schema-only search reaches no table, so
+	 * it answered no category however many an operator had added.
+	 *
+	 * @spec openspec/changes/woo-value-lists-on-the-concept-register/specs/woo-compliance/spec.md#requirement-the-woo-information-categories-are-audited-data-not-a-constant-req-wvc-005
 	 */
 	private function storedCategories(): array {
 		try {
@@ -445,7 +456,7 @@ class WooCategoryRegistry implements InformationCategoryRegistryInterface {
 			$schema = $schemaMapper->find(self::SCHEMA_SLUG, _rbac: false, _multitenancy: false);
 
 			$found = $objectService->searchObjectsPaginated(
-				query: ['@self' => ['schema' => $schema->getId()], '_limit' => 500],
+				query: ['@self' => ['register' => self::REGISTER_SLUG, 'schema' => $schema->getId()], '_limit' => 500],
 				_rbac: false,
 				_multitenancy: false
 			);
