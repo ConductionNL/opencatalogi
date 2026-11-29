@@ -118,7 +118,13 @@
 							"vaststelling": "Adopted",
 							"ondertekening": "Signed"
 						},
-						"facetable": true
+						"facetable": true,
+						"x-options-from": {
+							"url": "/apps/opencatalogi/api/woo/documenthandelingen",
+							"responsePath": "results",
+							"valueField": "code",
+							"labelField": "label"
+						}
 					}
 				}
 			}

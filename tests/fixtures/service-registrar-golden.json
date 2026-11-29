@@ -261,6 +261,11 @@
     ],
     [
         "alias",
+        "OCA\\OpenCatalogi\\Contract\\CuratedHandlingTypesInterface",
+        "OCA\\OpenCatalogi\\Service\\ValueList\\CuratedHandlingTypes"
+    ],
+    [
+        "alias",
         "OCA\\OpenCatalogi\\Contract\\DiwooCompletenessInterface",
         "OCA\\OpenCatalogi\\Service\\SitemapDocumentMapper"
     ],

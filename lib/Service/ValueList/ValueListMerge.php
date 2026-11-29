@@ -54,6 +54,38 @@ class ValueListMerge {
 	}//end merge()
 
 	/**
+	 * The members an officer is offered: the organisation's order and own labels, without the hidden members.
+	 *
+	 * When the choices cannot be read the members answer in the list's own
+	 * order, so a picker never empties.
+	 *
+	 * @param list<array{code: string, label: string, uri: string}> $members The list's members, in source order.
+	 * @param ValueListChoiceStore                                  $store   The organisation's choices.
+	 * @param string                                                $scheme  The list's name in the choices.
+	 *
+	 * @return list<array{code: string, label: string, uri: string}> The visible members, first first.
+	 *
+	 * @spec openspec/changes/woo-value-list-curation/specs/woo-compliance/spec.md#requirement-the-administrators-order-drives-every-pick-list-req-wvl-002
+	 */
+	public function visible(array $members, ValueListChoiceStore $store, string $scheme): array {
+		try {
+			$choices = $store->forScheme(scheme: $scheme);
+		} catch (\Throwable) {
+			return $members;
+		}
+
+		$visible = [];
+		foreach ($this->merge(source: $members, choices: $choices) as $entry) {
+			if ($entry['hidden'] !== true) {
+				$visible[] = ['code' => $entry['code'], 'label' => $entry['label'], 'uri' => $entry['uri']];
+			}
+		}
+
+		return $visible;
+
+	}//end visible()
+
+	/**
 	 * One source entry with its choice applied.
 	 *
 	 * @param array<string, mixed>      $row    The source entry.
