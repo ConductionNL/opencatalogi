@@ -4287,6 +4287,28 @@ class PublicationServiceTest extends TestCase {
 		$this->assertSame(1, $ordered[2]['score']);
 	}
 
+	/**
+	 * A tie on the first term is broken by the next one, whatever the case of its direction.
+	 *
+	 * @return void
+	 */
+	public function testApplyCumulativeOrderingBreaksATieOnTheNextTerm(): void {
+		$method  = new \ReflectionMethod(objectOrMethod: PublicationService::class, method: 'applyCumulativeOrdering');
+		$results = [
+			['group' => 'Banana', 'score' => 1],
+			['group' => 'Apple', 'score' => 1],
+			['group' => 'Apple', 'score' => 3],
+		];
+
+		$ordered = $method->invoke($this->service, $results, ['_order' => [0 => ['group' => 'asc'], 1 => ['score' => 'desc']]]);
+
+		$this->assertSame(
+			expected: [['Apple', 3], ['Apple', 1], ['Banana', 1]],
+			actual: array_map(static fn (array $row): array => [$row['group'], $row['score']], $ordered)
+		);
+
+	}//end testApplyCumulativeOrderingBreaksATieOnTheNextTerm()
+
 	public function testApplyCumulativeOrderingNonArrayDirection(): void {
 		$method = new \ReflectionMethod(PublicationService::class, 'applyCumulativeOrdering');
 		$method->setAccessible(true);

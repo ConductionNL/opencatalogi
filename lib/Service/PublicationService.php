@@ -2975,64 +2975,90 @@ class PublicationService implements PublicationServiceInterface {
 	 * @spec openspec/specs/federation/spec.md
 	 */
 	private function applyCumulativeOrdering(array $results, array $queryParams): array {
-		// Extract ordering parameters.
-		$orderParams = ($queryParams['_order'] ?? $queryParams['order'] ?? []);
-
-		if (empty($orderParams) === true || is_array($orderParams) === false) {
+		$ordering = self::orderingOf(queryParams: $queryParams);
+		if ($ordering === []) {
 			return $results;
 		}
 
-		// Convert single field ordering to array format for consistency.
-		if (isset($orderParams[0]) === false) {
-			$orderParams = [$orderParams];
-		}
-
-		// Apply multiple field ordering (PHP's usort is stable for equal values).
+		// PHP's usort is stable, so rows equal on every field keep their order.
 		usort(
 			$results,
-			function ($a, $b) use ($orderParams) {
-				foreach ($orderParams as $field => $direction) {
-					// Handle both associative array format: ['field' => 'direction']
-					// and indexed array format: [0 => ['field' => 'direction']]
-					// Format: ['@self.created' => 'DESC'].
-					$fieldName = $field;
-					$sortDirection = 'ASC';
-					if (is_string($direction) === true) {
-						$sortDirection = strtoupper($direction);
+			function ($a, $b) use ($ordering) {
+				foreach ($ordering as [$fieldName, $sortDirection]) {
+					$comparison = $this->compareValues(
+						a: $this->extractFieldValue(result: $a, fieldPath: $fieldName),
+						b: $this->extractFieldValue(result: $b, fieldPath: $fieldName)
+					);
+					if ($comparison !== 0 && $sortDirection === 'DESC') {
+						return -$comparison;
 					}
-
-					if (is_numeric($field) === true && is_array($direction) === true) {
-						// Format: [0 => ['@self.created' => 'DESC']].
-						$fieldName = array_key_first($direction);
-						$sortDirection = strtoupper(($direction[$fieldName] ?? 'ASC'));
-					}
-
-					// Extract values for comparison.
-					$valueA = $this->extractFieldValue(result: $a, fieldPath: $fieldName);
-					$valueB = $this->extractFieldValue(result: $b, fieldPath: $fieldName);
-
-					// Compare values.
-					$comparison = $this->compareValues(a: $valueA, b: $valueB);
 
 					if ($comparison !== 0) {
-						// Return result based on sort direction.
-						if ($sortDirection === 'DESC') {
-							return -$comparison;
-						}
-
 						return $comparison;
 					}
-
-					// If values are equal, continue to next sort field.
-				}//end foreach
+				}
 
 				return 0;
-				// All compared fields are equal.
 			}
 		);
 
 		return $results;
 	}//end applyCumulativeOrdering()
+
+	/**
+	 * The fields and directions a query orders by, in order; none when it names no ordering.
+	 *
+	 * Takes `_order` (or `order`) as `['field' => 'DESC']` or as `[0 => ['field' => 'DESC']]`.
+	 *
+	 * @param array<string, mixed> $queryParams The query parameters.
+	 *
+	 * @return array<int, array{0: mixed, 1: mixed}> The field names with their upper-cased directions.
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#3-unit-size-450---468
+	 */
+	private static function orderingOf(array $queryParams): array {
+		$orderParams = ($queryParams['_order'] ?? $queryParams['order'] ?? []);
+		if (empty($orderParams) === true || is_array($orderParams) === false) {
+			return [];
+		}
+
+		// A single field ordering becomes a one-term list.
+		if (isset($orderParams[0]) === false) {
+			$orderParams = [$orderParams];
+		}
+
+		$ordering = [];
+		foreach ($orderParams as $field => $direction) {
+			$ordering[] = self::orderTerm(field: $field, direction: $direction);
+		}
+
+		return $ordering;
+
+	}//end orderingOf()
+
+	/**
+	 * One ordering term: `[0 => ['@self.created' => 'DESC']]` names its field inside, otherwise the key is the field.
+	 *
+	 * @param int|string $field The key in the ordering.
+	 * @param mixed $direction The direction, or the inner `field => direction` pair.
+	 *
+	 * @return array{0: mixed, 1: mixed} The field name and its upper-cased direction (ASC unless named).
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#3-unit-size-450---468
+	 */
+	private static function orderTerm(int|string $field, mixed $direction): array {
+		if (is_numeric($field) === true && is_array($direction) === true) {
+			$fieldName = array_key_first($direction);
+			return [$fieldName, strtoupper(($direction[$fieldName] ?? 'ASC'))];
+		}
+
+		if (is_string($direction) === true) {
+			return [$field, strtoupper($direction)];
+		}
+
+		return [$field, 'ASC'];
+
+	}//end orderTerm()
 
 	/**
 	 * Extract field value from a result object using dot notation
