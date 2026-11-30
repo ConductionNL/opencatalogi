@@ -37,7 +37,7 @@ use Psr\Container\ContainerInterface;
 use Psr\Log\NullLogger;
 use RuntimeException;
 
-require_once __DIR__ . '/../Woo/Support/BatchWriters.php';
+require_once __DIR__ . '/../Disclosure/Support/BatchWriters.php';
 
 /**
  * The publisher's RSIN is resolved from the shared organisation and checked with the 11-proef (REQ-PRO-002).

@@ -36,7 +36,7 @@ use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use RuntimeException;
 
-require_once __DIR__ . '/../Woo/Support/BatchWriters.php';
+require_once __DIR__ . '/../Disclosure/Support/BatchWriters.php';
 
 /**
  * A document write on a frozen publication is refused in OpenRegister's words.

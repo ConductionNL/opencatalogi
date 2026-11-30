@@ -44,7 +44,7 @@ use Psr\Log\LoggerInterface;
 use OCA\OpenCatalogi\Tests\Support\LegacyObjectArgs;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 
-require_once __DIR__ . '/Woo/Support/BatchWriters.php';
+require_once __DIR__ . '/Disclosure/Support/BatchWriters.php';
 
 /**
  * Duck-typed fake of the consumed OpenRegister ObjectService.

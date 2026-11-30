@@ -41,7 +41,7 @@ use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
 
-require_once __DIR__ . '/../Woo/Support/BatchWriters.php';
+require_once __DIR__ . '/../Disclosure/Support/BatchWriters.php';
 
 /**
  * The reviewer sees each document as the public will, and approves only after opening every one.
