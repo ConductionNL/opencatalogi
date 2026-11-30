@@ -142,7 +142,11 @@ class SitemapIndexPaginationTest extends TestCase {
 				return ['id' => $this->id, '@self' => ['updated' => $this->updated]];
 			}
 		};
-		$search = new class(['s1' => [$row(id: 'a', updated: '2026-01-01 10:00:00'), $row(id: 'b', updated: null)], 's2' => [$row(id: 'a', updated: '2026-01-01 10:00:00'), $row(id: 'c', updated: '2026-03-01 10:00:00')]]) {
+		$rows   = [
+			's1' => [$row(id: 'a', updated: '2026-01-01 10:00:00'), $row(id: 'b', updated: null)],
+			's2' => [$row(id: 'a', updated: '2026-01-01 10:00:00'), $row(id: 'c', updated: '2026-03-01 10:00:00')],
+		];
+		$search = new class($rows) {
 			/**
 			 * The queries asked, in order.
 			 *
