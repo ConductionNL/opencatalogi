@@ -40,7 +40,12 @@
 						{{ formatDate(object.publicationDate) }}
 					</template>
 					<template v-else-if="status === 'invalid'">
-						{{ t('opencatalogi', 'Never goes live: the depublication date is on or before the publication date') }}
+						{{
+							t(
+								'opencatalogi',
+								'Never goes live: the depublication date is on or before the publication date',
+							)
+						}}
 					</template>
 					<template v-else-if="status === 'published'">
 						{{ t('opencatalogi', 'Published on') }}

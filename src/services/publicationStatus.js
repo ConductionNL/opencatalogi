@@ -135,12 +135,27 @@ function isCount(n) {
  * @return {boolean} True when the counts must be refused.
  */
 function countsContradict(counts) {
-	const { live, ended, withdrawn, undated, undatedWithdrawn, upcoming, upcomingWithdrawn, invalid } = counts
-	const missing = !Object.keys(statusCountFilters('')).every((name) => isCount(counts[name]))
+	const {
+		live,
+		ended,
+		withdrawn,
+		undated,
+		undatedWithdrawn,
+		upcoming,
+		upcomingWithdrawn,
+		invalid,
+	} = counts
+	const missing =
+		!Object.keys(statusCountFilters('')).every((name) => isCount(counts[name]))
 		|| (invalid !== null && !isCount(invalid))
-	return missing || ended > live || undatedWithdrawn > undated || upcomingWithdrawn > upcoming
+	return (
+		missing
+		|| ended > live
+		|| undatedWithdrawn > undated
+		|| upcomingWithdrawn > upcoming
 		|| ended + undatedWithdrawn + upcomingWithdrawn > withdrawn
 		|| invalid > upcoming - upcomingWithdrawn
+	)
 }
 
 /**
@@ -160,7 +175,17 @@ export function deriveStatusCounts(counts) {
 	if (countsContradict(counts)) {
 		return null
 	}
-	const { total, live, ended, withdrawn, undated, undatedWithdrawn, upcoming, upcomingWithdrawn, invalid } = counts
+	const {
+		total,
+		live,
+		ended,
+		withdrawn,
+		undated,
+		undatedWithdrawn,
+		upcoming,
+		upcomingWithdrawn,
+		invalid,
+	} = counts
 	const published = live - ended
 	const concept = undated - undatedWithdrawn
 	const notYetLive = upcoming - upcomingWithdrawn

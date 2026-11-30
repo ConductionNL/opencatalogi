@@ -13,7 +13,12 @@
 			v-if="invalidWindow"
 			type="error"
 			data-testid="publication-visibility-invalid-window">
-			{{ t('opencatalogi', 'This publication never goes live: its depublication date is on or before its publication date. Change one of the dates.') }}
+			{{
+				t(
+					'opencatalogi',
+					'This publication never goes live: its depublication date is on or before its publication date. Change one of the dates.',
+				)
+			}}
 		</NcNoteCard>
 
 		<div class="publication-visibility__actions">
@@ -148,7 +153,9 @@ export default {
 		 * @spec openspec/specs/publications/spec.md
 		 */
 		invalidWindow() {
-			return hasInvalidWindow(this.objectData || this.ctx.objectData || this.ctx.object || null)
+			return hasInvalidWindow(
+				this.objectData || this.ctx.objectData || this.ctx.object || null,
+			)
 		},
 	},
 

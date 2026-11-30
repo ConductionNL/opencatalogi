@@ -208,7 +208,10 @@ describe('publication status counts', () => {
 			upcomingWithdrawn: 1,
 		}
 
-		expect(deriveStatusCounts(counts)).toMatchObject({ scheduled: 2, depublished: 3 })
+		expect(deriveStatusCounts(counts)).toMatchObject({
+			scheduled: 2,
+			depublished: 3,
+		})
 	})
 
 	it('leaves only scheduled and invalid open without the invalid-window count', () => {

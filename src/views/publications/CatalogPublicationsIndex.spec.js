@@ -399,14 +399,23 @@ describe('CatalogPublicationsIndex', () => {
 
 		const { rowClass } = indexPage(wrapper).vm.$attrs
 		const self = { register: 19, schema: 173 }
-		const neverOpens = { publicationDate: '2999-01-02', depublicationDate: '2999-01-01' }
+		const neverOpens = {
+			publicationDate: '2999-01-02',
+			depublicationDate: '2999-01-01',
+		}
 		expect(rowClass({ '@self': self, ...neverOpens })).toBe(
 			'publication-row--never-live',
 		)
 		expect(
-			rowClass({ '@self': self, publicationDate: '2999-01-01', depublicationDate: '2999-01-02' }),
+			rowClass({
+				'@self': self,
+				publicationDate: '2999-01-01',
+				depublicationDate: '2999-01-02',
+			}),
 		).toBe('')
-		expect(rowClass({ '@self': { register: 19, schema: 184 }, ...neverOpens })).toBe('')
+		expect(
+			rowClass({ '@self': { register: 19, schema: 184 }, ...neverOpens }),
+		).toBe('')
 	})
 
 	it('uses the first pair, with the other-pair config, for a catalog without the publication pair', async () => {

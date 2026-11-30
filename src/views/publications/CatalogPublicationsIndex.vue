@@ -530,7 +530,10 @@ export default {
 					return {
 						variant: 'error',
 						icon: 'AlertCircleOutline',
-						label: t('opencatalogi', 'Never goes live: the depublication date is on or before the publication date'),
+						label: t(
+							'opencatalogi',
+							'Never goes live: the depublication date is on or before the publication date',
+						),
 					}
 				default:
 					return {
@@ -661,7 +664,11 @@ export default {
 }
 
 :deep(tr.publication-row--never-live > td) {
-	background: color-mix(in srgb, var(--color-error) 8%, var(--color-main-background));
+	background: color-mix(
+		in srgb,
+		var(--color-error) 8%,
+		var(--color-main-background)
+	);
 }
 
 :deep(tr.publication-row--never-live > td:first-child) {

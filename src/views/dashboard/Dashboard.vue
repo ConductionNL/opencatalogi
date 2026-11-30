@@ -868,7 +868,8 @@ export default {
 
 				invalidPublicationCount:
 					counts?.invalid
-					?? this.allPublications.filter((p) => hasInvalidWindow(p)).length,
+					?? this.allPublications.filter((p) => hasInvalidWindow(p))
+						.length,
 				// TODO: Re-add when concept attachments widget is restored. Do NOT remove.
 				// conceptAttachmentCount: this.conceptAttachments.length,
 			}
@@ -883,7 +884,9 @@ export default {
 		 */
 		publicationBreakdown() {
 			const invalid = this.kpis.invalidPublicationCount
-			return invalid > 0 ? { [t('opencatalogi', 'Never go live')]: invalid } : null
+			return invalid > 0
+				? { [t('opencatalogi', 'Never go live')]: invalid }
+				: null
 		},
 
 		/** @spec openspec/changes/retrofit-2026-05-26-dashboard-widgets/tasks.md#task-1 */
@@ -1085,7 +1088,9 @@ export default {
 							filters[name],
 							new URLSearchParams({ metric: 'count' }),
 						)
-						return readCount(`${base}/aggregations/${pair}/value?${query}`)
+						return readCount(
+							`${base}/aggregations/${pair}/value?${query}`,
+						)
 					}),
 				)
 				const counts = Object.fromEntries(

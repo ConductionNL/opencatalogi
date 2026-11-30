@@ -17,7 +17,9 @@ const FUTURE = '2999-01-01T00:00:00Z'
  * @return {object} The rendered icon stub.
  */
 function icon(props) {
-	return mount(PublishedIcon, { props }).findComponent({ name: 'MaterialDesignIconStub' })
+	return mount(PublishedIcon, { props }).findComponent({
+		name: 'MaterialDesignIconStub',
+	})
 }
 
 describe('PublishedIcon', () => {
@@ -25,42 +27,63 @@ describe('PublishedIcon', () => {
 		const rendered = icon({ object: { publicationDate: PAST } })
 
 		expect(rendered.classes()).toContain('published-icon')
-		expect(rendered.props('title')).toBe('Published: This publication is live and publicly available')
+		expect(rendered.props('title')).toBe(
+			'Published: This publication is live and publicly available',
+		)
 		expect(rendered.props('size')).toBe(20)
 	})
 
 	it('shows the depublished icon once depublished', () => {
-		const rendered = icon({ object: { publicationDate: PAST, depublicationDate: PAST } })
+		const rendered = icon({
+			object: { publicationDate: PAST, depublicationDate: PAST },
+		})
 
 		expect(rendered.classes()).toContain('depublished-icon')
-		expect(rendered.props('title')).toBe('Depublished: This publication has been withdrawn from public access')
+		expect(rendered.props('title')).toBe(
+			'Depublished: This publication has been withdrawn from public access',
+		)
 	})
 
 	it('shows the draft icon without a publication date', () => {
 		expect(icon({ object: {} }).classes()).toContain('unpublished-icon')
-		expect(icon({ object: {} }).props('title')).toBe('Draft: This publication is not yet published')
+		expect(icon({ object: {} }).props('title')).toBe(
+			'Draft: This publication is not yet published',
+		)
 	})
 
 	it('shows the scheduled icon for a future publication date', () => {
 		const rendered = icon({ object: { publicationDate: FUTURE } })
 
 		expect(rendered.classes()).toContain('scheduled-icon')
-		expect(rendered.props('title')).toBe('Scheduled: This publication goes live on its publication date')
+		expect(rendered.props('title')).toBe(
+			'Scheduled: This publication goes live on its publication date',
+		)
 	})
 
 	it('shows an error for a window that closes before it opens', () => {
 		const closesEarly = new Date(new Date(FUTURE).getTime() - 1000).toISOString()
-		const rendered = icon({ object: { publicationDate: FUTURE, depublicationDate: closesEarly } })
+		const rendered = icon({
+			object: { publicationDate: FUTURE, depublicationDate: closesEarly },
+		})
 
 		expect(rendered.classes()).toContain('depublished-icon')
-		expect(rendered.props('title')).toBe('Never goes live: the depublication date is on or before the publication date')
+		expect(rendered.props('title')).toBe(
+			'Never goes live: the depublication date is on or before the publication date',
+		)
 	})
 
 	it('passes its size, extra class and own tooltips through', () => {
-		const rendered = icon({ object: {}, size: 32, iconClass: 'extra', draftTooltip: 'Concept' })
+		const rendered = icon({
+			object: {},
+			size: 32,
+			iconClass: 'extra',
+			draftTooltip: 'Concept',
+		})
 
 		expect(rendered.props('size')).toBe(32)
-		expect(rendered.classes()).toEqual(expect.arrayContaining(['unpublished-icon', 'extra']))
+		expect(rendered.classes()).toEqual(
+			expect.arrayContaining(['unpublished-icon', 'extra']),
+		)
 		expect(rendered.props('title')).toBe('Concept')
 	})
 })

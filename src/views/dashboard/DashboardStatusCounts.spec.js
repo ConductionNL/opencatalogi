@@ -12,9 +12,14 @@
 import Dashboard from './Dashboard.vue'
 
 jest.mock('@nextcloud/initial-state', () => ({
-	loadState: (app, key, fallback) => ({ publication_register: 'reg-1', publication_schema: 'sch-1' })[key] ?? fallback,
+	loadState: (app, key, fallback) =>
+		({ publication_register: 'reg-1', publication_schema: 'sch-1' })[key]
+		?? fallback,
 }))
-jest.mock('../../services/usageStats.js', () => ({ countingStartNote: () => null, fetchInstanceSeries: async () => ({}) }))
+jest.mock('../../services/usageStats.js', () => ({
+	countingStartNote: () => null,
+	fetchInstanceSeries: async () => ({}),
+}))
 jest.mock('../../store/store.js', () => ({ navigationStore: {}, objectStore: {} }))
 
 global.t = (app, text) => text
@@ -54,7 +59,10 @@ function mockOpenRegister(counts, upcomingWindows) {
 		if (typeof upcomingWindows === 'number') {
 			return { ok: false, status: upcomingWindows }
 		}
-		return { ok: true, json: async () => ({ results: upcomingWindows, pages: 1 }) }
+		return {
+			ok: true,
+			json: async () => ({ results: upcomingWindows, pages: 1 }),
+		}
 	})
 }
 
@@ -65,9 +73,13 @@ function mockOpenRegister(counts, upcomingWindows) {
  * @return {string} The count name.
  */
 function countName(query) {
-	const pub = query.get('filter[publicationDate][lte]') ? 'live'
-		: query.get('filter[publicationDate][gt]') ? 'upcoming'
-			: query.get('filter[publicationDate][isnull]') ? 'undated' : ''
+	const pub = query.get('filter[publicationDate][lte]')
+		? 'live'
+		: query.get('filter[publicationDate][gt]')
+			? 'upcoming'
+			: query.get('filter[publicationDate][isnull]')
+				? 'undated'
+				: ''
 	const withdrawn = query.get('filter[depublicationDate][lte]') !== null
 	const names = {
 		'': withdrawn ? 'withdrawn' : 'total',
@@ -78,8 +90,14 @@ function countName(query) {
 	return names[pub]
 }
 
-const INVALID_WINDOW = { publicationDate: '2999-12-02T00:00:00Z', depublicationDate: '2999-12-01T00:00:00Z' }
-const OPEN_WINDOW = { publicationDate: '2999-12-01T00:00:00Z', depublicationDate: '2999-12-02T00:00:00Z' }
+const INVALID_WINDOW = {
+	publicationDate: '2999-12-02T00:00:00Z',
+	depublicationDate: '2999-12-01T00:00:00Z',
+}
+const OPEN_WINDOW = {
+	publicationDate: '2999-12-01T00:00:00Z',
+	depublicationDate: '2999-12-02T00:00:00Z',
+}
 
 /**
  * Run the aggregation fetch on a fresh state.
@@ -128,7 +146,14 @@ describe('Dashboard publication counts', () => {
 		const state = await fetchCounts()
 
 		expect(state.publicationTotal).toBe(9)
-		expect(state.statusCounts).toEqual({ total: 9, concept: 2, scheduled: 2, published: 2, depublished: 2, invalid: 1 })
+		expect(state.statusCounts).toEqual({
+			total: 9,
+			concept: 2,
+			scheduled: 2,
+			published: 2,
+			depublished: 2,
+			invalid: 1,
+		})
 	})
 
 	it('asks the configured register and schema, measured at one moment', async () => {
@@ -137,13 +162,25 @@ describe('Dashboard publication counts', () => {
 		await fetchCounts()
 
 		const urls = global.fetch.mock.calls.map(([url]) => url)
-		const counts = urls.filter((url) => url.startsWith('/apps/openregister/api/objects/aggregations/reg-1/sch-1/value?metric=count'))
+		const counts = urls.filter((url) =>
+			url.startsWith(
+				'/apps/openregister/api/objects/aggregations/reg-1/sch-1/value?metric=count',
+			),
+		)
 		expect(counts).toHaveLength(8)
-		const moments = new Set(urls.flatMap((url) => [...new URL(url, 'http://nc').searchParams]
-			.filter(([key]) => key.endsWith('[lte]') || key.endsWith('[gt]'))
-			.map(([, value]) => value)))
+		const moments = new Set(
+			urls.flatMap((url) =>
+				[...new URL(url, 'http://nc').searchParams]
+					.filter(([key]) => key.endsWith('[lte]') || key.endsWith('[gt]'))
+					.map(([, value]) => value),
+			),
+		)
 		expect(moments.size).toBe(1)
-		expect(urls).toContainEqual(expect.stringMatching(/^\/apps\/openregister\/api\/objects\/reg-1\/sch-1\?.*_fields=publicationDate%2CdepublicationDate/))
+		expect(urls).toContainEqual(
+			expect.stringMatching(
+				/^\/apps\/openregister\/api\/objects\/reg-1\/sch-1\?.*_fields=publicationDate%2CdepublicationDate/,
+			),
+		)
 	})
 
 	it('keeps the other statuses when only the invalid windows cannot be read', async () => {
@@ -151,7 +188,14 @@ describe('Dashboard publication counts', () => {
 
 		const state = await fetchCounts()
 
-		expect(state.statusCounts).toEqual({ total: 9, concept: 2, scheduled: null, published: 2, depublished: 2, invalid: null })
+		expect(state.statusCounts).toEqual({
+			total: 9,
+			concept: 2,
+			scheduled: null,
+			published: 2,
+			depublished: 2,
+			invalid: null,
+		})
 	})
 
 	it('drops the status counts when a count is refused', async () => {
@@ -174,7 +218,19 @@ describe('Dashboard publication counts', () => {
 
 describe('Dashboard publication KPIs', () => {
 	it('reads every KPI from the status counts', () => {
-		expect(kpis({ publicationTotal: 1500, statusCounts: { total: 1500, concept: 250, scheduled: 40, published: 1000, depublished: 200, invalid: 10 } })).toEqual({
+		expect(
+			kpis({
+				publicationTotal: 1500,
+				statusCounts: {
+					total: 1500,
+					concept: 250,
+					scheduled: 40,
+					published: 1000,
+					depublished: 200,
+					invalid: 10,
+				},
+			}),
+		).toEqual({
 			catalogCount: 0,
 			publicationCount: 1500,
 			conceptPublicationCount: 250,
@@ -186,18 +242,42 @@ describe('Dashboard publication KPIs', () => {
 	})
 
 	it('keeps a zero count instead of the page count', () => {
-		const result = kpis({ statusCounts: { total: 2, concept: 0, scheduled: 0, published: 2, depublished: 0, invalid: 0 } })
+		const result = kpis({
+			statusCounts: {
+				total: 2,
+				concept: 0,
+				scheduled: 0,
+				published: 2,
+				depublished: 0,
+				invalid: 0,
+			},
+		})
 
-		expect(result).toMatchObject({ conceptPublicationCount: 0, scheduledPublicationCount: 0, depublishedPublicationCount: 0 })
+		expect(result).toMatchObject({
+			conceptPublicationCount: 0,
+			scheduledPublicationCount: 0,
+			depublishedPublicationCount: 0,
+		})
 	})
 
 	it('takes Scheduled and the invalid windows from the page when only their split is unknown', () => {
 		const result = kpis({
 			allPublications: [{}, INVALID_WINDOW],
-			statusCounts: { total: 1500, concept: 250, scheduled: null, published: 1000, depublished: 200, invalid: null },
+			statusCounts: {
+				total: 1500,
+				concept: 250,
+				scheduled: null,
+				published: 1000,
+				depublished: 200,
+				invalid: null,
+			},
 		})
 
-		expect(result).toMatchObject({ conceptPublicationCount: 250, scheduledPublicationCount: 1, invalidPublicationCount: 1 })
+		expect(result).toMatchObject({
+			conceptPublicationCount: 250,
+			scheduledPublicationCount: 1,
+			invalidPublicationCount: 1,
+		})
 	})
 
 	it('counts the fetched page without status counts', () => {
@@ -212,7 +292,10 @@ describe('Dashboard publication KPIs', () => {
 	})
 
 	it('names the publications that never go live on the total tile, and only when there are any', () => {
-		const breakdown = (invalidPublicationCount) => Dashboard.computed.publicationBreakdown.call({ kpis: { invalidPublicationCount } })
+		const breakdown = (invalidPublicationCount) =>
+			Dashboard.computed.publicationBreakdown.call({
+				kpis: { invalidPublicationCount },
+			})
 
 		expect(breakdown(3)).toEqual({ 'Never go live': 3 })
 		expect(breakdown(0)).toBeNull()
@@ -221,6 +304,11 @@ describe('Dashboard publication KPIs', () => {
 	it('has a Scheduled tile and a Scheduled list', () => {
 		const ids = Dashboard.computed.widgetDefs.call({}).map((widget) => widget.id)
 
-		expect(ids).toEqual(expect.arrayContaining(['count-scheduled-publications', 'scheduled-publications']))
+		expect(ids).toEqual(
+			expect.arrayContaining([
+				'count-scheduled-publications',
+				'scheduled-publications',
+			]),
+		)
 	})
 })

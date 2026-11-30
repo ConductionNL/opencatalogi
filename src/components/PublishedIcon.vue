@@ -16,13 +16,23 @@
 		:class="[iconClass]" />
 	<CalendarClock
 		v-else-if="status === 'scheduled'"
-		:title="t('opencatalogi', 'Scheduled: This publication goes live on its publication date')"
+		:title="
+			t(
+				'opencatalogi',
+				'Scheduled: This publication goes live on its publication date',
+			)
+		"
 		:size="size"
 		class="scheduled-icon"
 		:class="[iconClass]" />
 	<AlertCircleOutline
 		v-else-if="status === 'invalid'"
-		:title="t('opencatalogi', 'Never goes live: the depublication date is on or before the publication date')"
+		:title="
+			t(
+				'opencatalogi',
+				'Never goes live: the depublication date is on or before the publication date',
+			)
+		"
 		:size="size"
 		class="depublished-icon"
 		:class="[iconClass]" />
