@@ -43,7 +43,8 @@ class DirectorySyncTest extends TestCase {
 
 	public function testRunCallsDoCronSync(): void {
 		$this->directoryService->expects($this->once())
-			->method('doCronSync');
+			->method('doCronSync')
+			->with(true);
 
 		$method = new \ReflectionMethod(DirectorySync::class, 'run');
 		$method->setAccessible(true);
