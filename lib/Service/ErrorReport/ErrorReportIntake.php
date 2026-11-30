@@ -100,18 +100,12 @@ class ErrorReportIntake implements ErrorReportIntakeInterface {
 	 * @spec openspec/changes/archive/2026-11-24-publication-detail-for-the-portal/tasks.md#5.1
 	 */
 	public function submit(string $publicationId, mixed $message, mixed $contact): array {
-		try {
-			$objects = $this->openRegister->installedObjectService();
-			$target = $this->acceptingCatalog(objects: $objects, publicationId: $publicationId);
-		} catch (Throwable $e) {
-			// Fail closed: a publication that cannot be read takes no report.
-			$this->logger->warning('OpenCatalogi: no error report taken', ['publication' => $publicationId, 'error' => $e->getMessage()]);
+		$accepting = $this->accepting(publicationId: $publicationId);
+		if ($accepting === null) {
 			return ['status' => 404, 'error' => 'unknown-publication'];
 		}
 
-		if ($target === null) {
-			return ['status' => 404, 'error' => 'unknown-publication'];
-		}
+		[$objects, $target] = $accepting;
 
 		$refusal = self::refusal(message: $message, contact: $contact);
 		if ($refusal !== null) {
@@ -145,6 +139,33 @@ class ErrorReportIntake implements ErrorReportIntakeInterface {
 		return ['status' => 201, 'reference' => self::referenceOf(saved: $saved)];
 
 	}//end submit()
+
+	/**
+	 * OpenRegister's object service and the catalogue that takes reports on this publication, or null.
+	 *
+	 * Fails closed: a publication that cannot be read takes no report.
+	 *
+	 * @param string $publicationId The publication.
+	 *
+	 * @return array{0: object, 1: array{catalog: string, moderators: list<string>}}|null The service and the catalogue, or null.
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#3-unit-size-450---468
+	 */
+	private function accepting(string $publicationId): ?array {
+		try {
+			$objects = $this->openRegister->installedObjectService();
+			$target  = $this->acceptingCatalog(objects: $objects, publicationId: $publicationId);
+		} catch (Throwable $e) {
+			$this->logger->warning('OpenCatalogi: no error report taken', ['publication' => $publicationId, 'error' => $e->getMessage()]);
+			return null;
+		}
+
+		if ($target === null) {
+			return null;
+		}
+
+		return [$objects, $target];
+	}//end accepting()
 
 	/**
 	 * Where reports are stored: the publication register and the error report schema, or null when either is unset.

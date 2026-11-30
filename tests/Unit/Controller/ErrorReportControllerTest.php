@@ -405,6 +405,23 @@ class ErrorReportControllerTest extends TestCase {
 	}//end testALongMessageIsRefused()
 
 	/**
+	 * A catalogue read that fails takes no report: the route answers 404 and nothing is stored.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#3-unit-size-450---468
+	 */
+	public function testAFailingCatalogueReadTakesNoReport(): void {
+		$this->catalogs->method('getCatalogBySlug')->willThrowException(new \RuntimeException('OpenRegister is unavailable'));
+		$this->posted = ['message' => 'Fout'];
+
+		$response = $this->controller->create(id: 'pub-1');
+
+		$this->assertSame(404, $response->getStatus());
+		$this->assertSame([], $this->saved);
+	}//end testAFailingCatalogueReadTakesNoReport()
+
+	/**
 	 * Without an error report schema the report is refused as not configured, and nothing is stored.
 	 *
 	 * @return void
