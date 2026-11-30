@@ -906,6 +906,7 @@ OC.L10N.register(
         "This organisation cannot be activated: %s": "Kjo organizatë nuk mund të aktivizohet: %s",
         "The organisation could not be saved: %s": "Organizata nuk mund të ruhej: %s",
         "The organisation registers could not be read: %s": "Regjistrat e organizatave nuk mund të lexoheshin: %s",
+        "Too many uploads in a short time: the server allows a limited number per minute. Wait a minute, then retry the files that failed.": "Shumë ngarkime në një kohë të shkurtër: serveri lejon një numër të kufizuar në minutë. Prisni një minutë, pastaj provoni përsëri skedarët që dështuan.",
         "Failed to save settings": "Ruajtja e cilësimeve dështoi",
         "Title not written: the redaction check did not pass": "Titulli nuk u shkrua: kontrolli i errësimit nuk kaloi",
         "Broadcasts": "Transmetimet",

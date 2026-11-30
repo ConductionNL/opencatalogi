@@ -906,6 +906,7 @@ OC.L10N.register(
         "This organisation cannot be activated: %s": "Seda organisatsiooni ei saa aktiveerida: %s",
         "The organisation could not be saved: %s": "Organisatsiooni ei saanud salvestada: %s",
         "The organisation registers could not be read: %s": "Organisatsioonide registreid ei saanud lugeda: %s",
+        "Too many uploads in a short time: the server allows a limited number per minute. Wait a minute, then retry the files that failed.": "Liiga palju üleslaadimisi lühikese aja jooksul: server lubab minutis piiratud arvu. Oodake minut ja proovige ebaõnnestunud faile uuesti.",
         "Failed to save settings": "Seadeid ei õnnestunud salvestada",
         "Title not written: the redaction check did not pass": "Pealkirja ei kirjutatud: varjamise kontroll ei läbinud",
         "Broadcasts": "Edastused",
