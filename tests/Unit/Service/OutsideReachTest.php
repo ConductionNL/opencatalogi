@@ -166,6 +166,54 @@ final class OutsideReachTest extends TestCase {
 	}//end testEnabledWebhooksAndSynchronisationsAreNamed()
 
 	/**
+	 * A webhook whose getName() is answered by __call, as on OpenRegister's Webhook Entity, is named too.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/archive/2026-11-25-instance-staging-mode/specs/admin-settings/spec.md#requirement-an-administrator-puts-the-instance-in-staging-req-stg-001
+	 */
+	public function testAWebhookEntityWithMagicGettersIsNamed(): void {
+		$entity = new class {
+			/**
+			 * The magic getters of an Entity.
+			 *
+			 * @param string       $name      The method.
+			 * @param array<mixed> $arguments Its arguments.
+			 *
+			 * @return mixed
+			 */
+			public function __call(string $name, array $arguments): mixed {
+				return match ($name) {
+					'getName' => 'Zaaksysteem',
+					default => null,
+				};
+			}//end __call()
+		};
+		$webhooks = new class([$entity]) {
+			/**
+			 * Hold the webhooks.
+			 *
+			 * @param list<object> $webhooks The webhooks.
+			 */
+			public function __construct(private readonly array $webhooks) {
+			}//end __construct()
+
+			/**
+			 * The enabled webhooks.
+			 *
+			 * @return list<object>
+			 */
+			public function findEnabled(): array {
+				return $this->webhooks;
+			}//end findEnabled()
+		};
+
+		$reach = $this->reach(services: ['OCA\OpenRegister\Db\WebhookMapper' => $webhooks]);
+
+		self::assertSame(['Zaaksysteem'], $reach->list()['webhooks']);
+	}//end testAWebhookEntityWithMagicGettersIsNamed()
+
+	/**
 	 * Without OpenRegister's mapper or object service both lists are empty, not an error.
 	 *
 	 * @return void

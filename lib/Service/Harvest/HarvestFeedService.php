@@ -206,7 +206,8 @@ class HarvestFeedService implements HarvestFeedServiceInterface {
 		$fields = array_merge($fields, $this->fields->typeFields(data: $data, default: null));
 
 		$storedRules = null;
-		if (method_exists($current, 'getConflictRules') === true) {
+		// OpenRegister's Source answers getConflictRules() through Entity::__call, which method_exists() does not see.
+		if (is_callable([$current, 'getConflictRules']) === true) {
 			$storedRules = $current->getConflictRules();
 		}
 
