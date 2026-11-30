@@ -446,7 +446,9 @@ export default {
 					if (this.isRowDialogAction(action)) {
 						return this.bindRowDialogAction(action)
 					}
-					return publicationPair ? this.publicationRowAction(action) : action
+					return publicationPair
+						? this.publicationRowAction(action)
+						: action
 				})
 			}
 			if (Array.isArray(config.bulkActions)) {

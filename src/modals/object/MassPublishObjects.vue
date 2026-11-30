@@ -236,8 +236,9 @@ export default {
 
 		/** @spec openspec/changes/retrofit-2026-05-26-mass-object-actions/tasks.md#task-1 */
 		unsupportedCount() {
-			return this.selectedObjects.filter((obj) => this.isObjectUnsupported(obj))
-				.length
+			return this.selectedObjects.filter((obj) =>
+				this.isObjectUnsupported(obj),
+			).length
 		},
 
 		/** @spec openspec/changes/retrofit-2026-05-26-mass-object-actions/tasks.md#task-1 */
@@ -517,7 +518,10 @@ export default {
 						obj,
 						this.mode === 'retroactive' ? null : targetDate,
 					)
-					const clone = Object.assign(JSON.parse(JSON.stringify(obj)), patch)
+					const clone = Object.assign(
+						JSON.parse(JSON.stringify(obj)),
+						patch,
+					)
 
 					const register = clone['@self']?.register ?? clone.register
 					const schema = clone['@self']?.schema ?? clone.schema

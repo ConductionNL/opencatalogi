@@ -678,7 +678,10 @@ describe('CatalogPublicationsIndex', () => {
 			await flushPromises()
 
 			const page = indexPage(wrapper)
-			const other = { id: 'a', '@self': { id: 'a', register: 19, schema: 184 } }
+			const other = {
+				id: 'a',
+				'@self': { id: 'a', register: 19, schema: 184 },
+			}
 			page.vm.selectedObjects = [other]
 			page.vm.$attrs.bulkActions[0].handler({ selectedIds: ['a'], count: 1 })
 
@@ -699,7 +702,9 @@ describe('CatalogPublicationsIndex', () => {
 						(action) =>
 							typeof action === 'object'
 							&& action.handler === 'openSelectionDialog'
-							&& /^mass(De)?publishObjects$/i.test(action.props?.dialog),
+							&& /^mass(De)?publishObjects$/i.test(
+								action.props?.dialog,
+							),
 					)
 					.map((action) => action.id)
 
@@ -752,7 +757,10 @@ describe('CatalogPublicationsIndex', () => {
 						schemas: [
 							{
 								id: 184,
-								properties: { publicatiedatum: {}, depublicatiedatum: {} },
+								properties: {
+									publicatiedatum: {},
+									depublicatiedatum: {},
+								},
 							},
 						],
 					},
@@ -819,9 +827,9 @@ describe('CatalogPublicationsIndex', () => {
 			expect(await offered([woo({ publicatiedatum: '2020-01-01' })])).toEqual([
 				'depublish',
 			])
-			expect(await offered([noEnd({ publicatiedatum: '2020-01-01' })])).toEqual(
-				[],
-			)
+			expect(
+				await offered([noEnd({ publicatiedatum: '2020-01-01' })]),
+			).toEqual([])
 			expect(
 				await offered([
 					noEnd(),
