@@ -534,4 +534,58 @@ class CommunityControllerTest extends TestCase {
 
 	}//end testAnUnknownCatalogueHasNoFeed()
 
+	/**
+	 * A feed this app cannot assemble answers 503 with CORS, not an empty catalogue.
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#3-unit-size-450---468
+	 */
+	public function testAnUnassembledFeedAnswers503RatherThanAnEmptyCatalogue(): void {
+		$this->catalogi->method('getCatalogBySlug')->willReturn(
+			['id' => 'cat-woo', 'title' => 'woo', 'registers' => [1], 'schemas' => [1]]
+		);
+		$this->objects->method('getObjectService')
+			->willThrowException(new CatalogueUnreadableException('OpenRegister is unavailable'));
+
+		$response = $this->controller->feed(catalogSlug: 'woo');
+
+		$this->assertInstanceOf(JSONResponse::class, $response);
+		$this->assertSame(Http::STATUS_SERVICE_UNAVAILABLE, $response->getStatus());
+		$this->assertSame('feed-unreadable', $response->getData()['error']);
+		$this->assertSame('*', $response->getHeaders()['Access-Control-Allow-Origin']);
+
+	}//end testAnUnassembledFeedAnswers503RatherThanAnEmptyCatalogue()
+
+	/**
+	 * A state the status page does not know is refused before anything is saved.
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#3-unit-size-450---468
+	 */
+	public function testAnUnknownStateIsRefusedAndNothingIsSaved(): void {
+		$this->objects->expects($this->never())->method('getObjectService');
+		$this->withParams(['component' => 'zoeken', 'state' => 'prima', 'message' => '']);
+
+		$response = $this->controller->setStatus();
+
+		$this->assertSame(Http::STATUS_BAD_REQUEST, $response->getStatus());
+		$this->assertSame('status-refused', $response->getData()['error']);
+
+	}//end testAnUnknownStateIsRefusedAndNothingIsSaved()
+
+	/**
+	 * A status register this app cannot read answers 503 on a save.
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#3-unit-size-450---468
+	 */
+	public function testAStatusSaveOnAnUnreadableRegisterAnswers503(): void {
+		$this->objects->method('getObjectService')
+			->willThrowException(new CatalogueUnreadableException('OpenRegister is unavailable'));
+		$this->withParams(['component' => 'zoeken', 'state' => 'degraded', 'message' => '']);
+
+		$response = $this->controller->setStatus();
+
+		$this->assertSame(Http::STATUS_SERVICE_UNAVAILABLE, $response->getStatus());
+		$this->assertSame('status-unreadable', $response->getData()['error']);
+
+	}//end testAStatusSaveOnAnUnreadableRegisterAnswers503()
+
 }//end class
