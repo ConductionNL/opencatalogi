@@ -32,19 +32,21 @@ trait ChecksPublicationWindow {
 	 * Check if an object data array represents a published object.
 	 *
 	 * Visibility is governed by the live OpenRegister RBAC model (APB-006): an
-	 * object is public when its own `publicationDate` field is set and is at or
-	 * before "now", and either carries no `depublicationDate` or one that is
-	 * still in the future.
+	 * object is public when its own publication date is set and is at or
+	 * before "now", and it either carries no depublication date or one that is
+	 * still in the future. Both dates are read under the English or the Dutch
+	 * name (PSA-006).
 	 *
 	 * @param array $objectData The object data to check.
 	 *
 	 * @return boolean True if the object is published, false otherwise.
 	 *
 	 * @spec openspec/specs/auto-publishing/spec.md#APB-006
+	 * @spec openspec/changes/publications-selection-actions/specs/publication-selection-actions/spec.md#requirement-the-server-reads-the-publication-dates-under-either-name-psa-006
 	 */
 	private function isObjectPublished(array $objectData): bool {
-		$publicationDate = ($objectData['publicationDate'] ?? null);
-		$depublicationDate = ($objectData['depublicationDate'] ?? null);
+		$publicationDate = PublicationDates::publication(data: $objectData);
+		$depublicationDate = PublicationDates::depublication(data: $objectData);
 
 		if ($publicationDate === null || $publicationDate === '') {
 			return false;

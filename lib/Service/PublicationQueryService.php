@@ -1399,20 +1399,23 @@ class PublicationQueryService implements PublicationQueryServiceInterface
      *
      * Mirrors the live OpenRegister RBAC visibility model (APB-006), the same rule
      * the public publications API and the frontend `publicationStatus` helpers use:
-     * an object is public when its own `publicationDate` field is set and is at or
-     * before "now", and either carries no `depublicationDate` or one still in the
-     * future. The removed object-level `@self.published` predicate is not consulted.
+     * an object is public when its own publication date is set and is at or
+     * before "now", and it either carries no depublication date or one still in
+     * the future. Both dates are read under the English or the Dutch name
+     * (PSA-006). The removed object-level `@self.published` predicate is not
+     * consulted.
      *
      * @param array $objectData The serialized object data (own fields + `@self` envelope).
      *
      * @return boolean True when the object is currently published.
      *
      * @spec openspec/specs/auto-publishing/spec.md#APB-006
+     * @spec openspec/changes/publications-selection-actions/specs/publication-selection-actions/spec.md#requirement-the-server-reads-the-publication-dates-under-either-name-psa-006
      */
     public function isObjectPublic(array $objectData): bool
     {
-        $publicationDate   = ($objectData['publicationDate'] ?? null);
-        $depublicationDate = ($objectData['depublicationDate'] ?? null);
+        $publicationDate   = PublicationDates::publication(data: $objectData);
+        $depublicationDate = PublicationDates::depublication(data: $objectData);
 
         if ($publicationDate === null || $publicationDate === '') {
             return false;

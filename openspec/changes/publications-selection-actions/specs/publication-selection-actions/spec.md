@@ -116,3 +116,21 @@ Every row of a schema with publication date fields SHALL offer Publish while it 
 - **GIVEN** a row without a publication date
 - **WHEN** an editor opens its row actions
 - **THEN** they show Publish and not Depublish
+
+### Requirement: The server reads the publication dates under either name (PSA-006)
+
+Where the server decides whether a publication is public (the publication-window check behind auto-publishing and the public check on the publications API), it SHALL read the publication date from `publicationDate`, else `publicatiedatum`, and the depublication date from `depublicationDate`, else `depublicatiedatum`. The WOO-573 repair step MUST leave the read rules of a schema that declares a date only under its Dutch name untouched, because a rule translated to the English name would never match its objects.
+
+@e2e exclude no Dutch-named schema ships in the e2e seed; covered by PublicationDatesTest and WOO536RepairReadRulesTest
+
+#### Scenario: A Woo document published under the Dutch name is public
+
+- **GIVEN** a document of "Vergaderstukken decentrale overheden" with `publicatiedatum` 2026-01-10 and no depublication date
+- **WHEN** the public publications API is asked on 2026-06-15
+- **THEN** the document is public
+
+#### Scenario: The repair step leaves a Dutch-only schema's read rule alone
+
+- **GIVEN** a schema that declares `publicatiedatum` and not `publicationDate`, with a read rule on `publicatiedatum`
+- **WHEN** the WOO-573 repair step runs
+- **THEN** the read rule still matches on `publicatiedatum`
