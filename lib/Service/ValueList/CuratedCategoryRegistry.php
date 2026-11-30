@@ -4,7 +4,7 @@
  * OpenCatalogi Curated Category Registry.
  *
  * The information categories in the order the administrator set. Wraps
- * {@see \OCA\OpenCatalogi\Service\Woo\WooCategoryRegistry}, which keeps the
+ * {@see \OCA\OpenCatalogi\Service\Disclosure\WooCategoryRegistry}, which keeps the
  * set itself (the waardelijst members and the local categories), and orders
  * what {@see all()} answers by the `order` of each member's value-list choice:
  * ordered members first, lowest first, then the rest in the set's own order.
@@ -25,7 +25,7 @@
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * @version GIT: <git_id>
  * @link https://www.OpenCatalogi.nl
- * @spec openspec/changes/woo-value-list-curation/tasks.md#task-2.1
+ * @spec openspec/changes/archive/2026-11-29-woo-value-list-curation/tasks.md#task-2.1
  */
 
 declare(strict_types=1);
@@ -33,13 +33,13 @@ declare(strict_types=1);
 namespace OCA\OpenCatalogi\Service\ValueList;
 
 use OCA\OpenCatalogi\Contract\InformationCategoryRegistryInterface;
-use OCA\OpenCatalogi\Service\Woo\WooCategoryRegistry;
+use OCA\OpenCatalogi\Service\Disclosure\WooCategoryRegistry;
 use Throwable;
 
 /**
  * Orders the information categories by the administrator's choices.
  *
- * @spec openspec/changes/woo-value-list-curation/specs/woo-compliance/spec.md#requirement-the-administrators-order-drives-every-pick-list-req-wvl-002
+ * @spec openspec/changes/archive/2026-11-29-woo-value-list-curation/specs/woo-compliance/spec.md#requirement-the-administrators-order-drives-every-pick-list-req-wvl-002
  */
 class CuratedCategoryRegistry implements InformationCategoryRegistryInterface {
 
@@ -83,7 +83,7 @@ class CuratedCategoryRegistry implements InformationCategoryRegistryInterface {
 	 *
 	 * @return array<string, array<string, mixed>>
 	 *
-	 * @spec openspec/changes/woo-value-list-curation/specs/woo-compliance/spec.md#requirement-the-administrators-order-drives-every-pick-list-req-wvl-002
+	 * @spec openspec/changes/archive/2026-11-29-woo-value-list-curation/specs/woo-compliance/spec.md#requirement-the-administrators-order-drives-every-pick-list-req-wvl-002
 	 */
 	public function all(): array {
 		if ($this->ordered !== null) {

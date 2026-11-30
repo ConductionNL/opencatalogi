@@ -20,7 +20,7 @@ declare(strict_types=1);
 
 namespace Unit\Settings;
 
-use OCA\OpenCatalogi\Repair\SeedWooProcessingActivity;
+use OCA\OpenCatalogi\Repair\SeedProcessingActivity;
 use OCA\OpenCatalogi\Service\SettingsService;
 use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\TestCase;
@@ -69,8 +69,8 @@ class WooReadLoggingDeclarationTest extends TestCase {
 			$processing = ($schemas[$slug]['configuration']['x-openregister-processing'] ?? null);
 			$this->assertIsArray($processing, $slug.' does not declare x-openregister-processing');
 			$this->assertTrue($processing['logReads'], $slug);
-			$this->assertSame(SeedWooProcessingActivity::CODE, $processing['activity'], $slug);
-			$this->assertSame(SeedWooProcessingActivity::CODE, $processing['attribution']['default'], $slug);
+			$this->assertSame(expected: SeedProcessingActivity::CODE, actual: $processing['activity'], message: $slug);
+			$this->assertSame(expected: SeedProcessingActivity::CODE, actual: $processing['attribution']['default'], message: $slug);
 			$this->assertTrue(version_compare($schemas[$slug]['version'], $before, '>'), $slug.' version was not bumped past '.$before);
 		}
 
@@ -79,15 +79,27 @@ class WooReadLoggingDeclarationTest extends TestCase {
 	}//end testTheFiveSchemasOptIn()
 
 	/**
-	 * The fragment sorts last, so no later fragment's version overwrites the bump.
+	 * No later fragment's version overwrites the bump with a lower one: a fragment
+	 * that sorts after this one may only raise a schema's version further.
 	 *
 	 * @return void
 	 */
 	public function testTheFragmentIsMergedLast(): void {
-		$files = glob(dirname(__DIR__, 3).'/lib/Settings/register.d/*.json');
-		sort($files);
+		$directory = dirname(__DIR__, 3).'/lib/Settings/register.d/';
+		$fragment  = json_decode((string) file_get_contents($directory.'woo-x-access-boundary-hardening.json'), true, 512, JSON_THROW_ON_ERROR);
+		$schemas   = self::mergedRegister()['components']['schemas'];
 
-		$this->assertStringEndsWith('/woo-x-access-boundary-hardening.json', (string) end($files));
+		foreach ($fragment['components']['schemas'] as $slug => $schema) {
+			$this->assertTrue(
+				condition: version_compare($schemas[$slug]['version'], $schema['version'], '>='),
+				message: $slug.' merged at '.$schemas[$slug]['version'].', below this fragment\'s '.$schema['version']
+			);
+			$this->assertSame(
+				expected: $schema['configuration']['x-openregister-processing'],
+				actual: $schemas[$slug]['configuration']['x-openregister-processing'],
+				message: $slug
+			);
+		}
 
 	}//end testTheFragmentIsMergedLast()
 }//end class

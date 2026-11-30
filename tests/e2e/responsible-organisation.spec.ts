@@ -20,11 +20,11 @@
  * catalogue and one draft publication of the service centre. All are removed
  * in afterAll. Texts are matched in English and Dutch.
  *
- * Written to run in the nightly against a live instance; not run in the
- * cloud sandbox.
+ * Run live 28 Nov 2026 in a cloud sandbox (Nextcloud 34, PostgreSQL 16,
+ * OpenRegister main): both tests pass.
  *
- * @e2e openspec/changes/publications-name-their-responsible-organisation/specs/woo-compliance/spec.md#scenario-an-editor-sets-the-responsible-organisation REQ-PRO-001
- * @spec openspec/changes/publications-name-their-responsible-organisation/tasks.md#task-1.3
+ * @e2e openspec/changes/archive/2026-11-29-publications-name-their-responsible-organisation/specs/woo-compliance/spec.md#scenario-an-editor-sets-the-responsible-organisation REQ-PRO-001
+ * @spec openspec/changes/archive/2026-11-29-publications-name-their-responsible-organisation/tasks.md#task-1.3
  */
 import type { APIRequestContext } from '@playwright/test'
 
@@ -94,10 +94,14 @@ test.describe('Responsible organisation', () => {
 				.delete(`${PUBLICATIONS}/${publicationId}`)
 				.catch(() => undefined)
 		}
+		// OpenRegister offers no organisation delete (405), so the admin leaves
+		// the two it made. Left a member, the admin belongs to several
+		// organisations, the "member of one organisation" rule fills no
+		// organisation any more, and later publications in the run are refused.
 		for (const uuid of [responsibleId, publisherId]) {
 			if (uuid !== '') {
 				await request
-					.delete(`${OR_API}/organisations/${uuid}`)
+					.post(`${OR_API}/organisations/${uuid}/leave`, { data: {} })
 					.catch(() => undefined)
 			}
 		}
@@ -141,6 +145,14 @@ test.describe('Responsible organisation', () => {
 			`${APP}/publications/${encodeURIComponent(catalogSlug)}/${publicationId}`,
 		)
 		await dismissOverlays(page)
+		// The Publication card shows the fields that fit its cell; the two
+		// organisations sort after them, behind "Show all N fields".
+		const showAll = page
+			.getByRole('button', { name: /Show all \d+ fields|Alle \d+ velden tonen/ })
+			.first()
+		if (await showAll.isVisible({ timeout: 20000 }).catch(() => false)) {
+			await showAll.click()
+		}
 		await expect(page.getByText(PUBLISHER).first()).toBeVisible({
 			timeout: 20000,
 		})

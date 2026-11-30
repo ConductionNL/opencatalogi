@@ -75,16 +75,13 @@ class AgentPublishing implements AgentPublishingInterface {
 	 * @param list<string> $ids The publication ids, at most MAX_ITEMS.
 	 *
 	 * @return array{published: list<string>, refused: list<array{id: string, code: string}>}|array{error: string}
-	 *         Per item; `error` when the caller may not publish at all, or the register is not configured.
+	 *         Per item; `error` only when the register is not configured. A caller who may not publish
+	 *         is refused per item, in the publish button's order, so the same user gets the same refusal.
 	 *
 	 * @spec openspec/changes/hermiq-ai-tooling/specs/mcp-tool-surface/spec.md#requirement-publish-depublish-and-archive-execute-only-after-a-server-verified-human-approval-req-009
 	 * @spec openspec/changes/hermiq-ai-tooling/specs/mcp-tool-surface/spec.md#requirement-every-write-runs-the-existing-rbacd-path-as-the-granting-user-req-008
 	 */
 	public function publishApproved(array $ids): array {
-		if ($this->rights->mayPublish() === false) {
-			return ['error' => 'not_a_publisher'];
-		}
-
 		try {
 			$target = $this->openRegister->registerConfiguration(registerKey: 'publication_register', schemaKey: 'publication_schema');
 		} catch (Throwable) {
@@ -117,8 +114,12 @@ class AgentPublishing implements AgentPublishingInterface {
 	 * @param string            $id      The publication id.
 	 * @param ObjectFindOptions $options The publication register and schema.
 	 *
-	 * @return string|null Null when published; else `not_found`, `forbidden`, `not_approved`,
-	 *                     `embargo_holds`, `no_documents` or `not_published`.
+	 * @return string|null Null when published; else `not_found`, `forbidden`, `not_a_publisher`,
+	 *                     `not_approved`, `embargo_holds`, `no_documents` or `not_published`.
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) ObjectProperties::fromObject() is a pure read of the answer.
+	 *
+	 * @spec openspec/changes/hermiq-ai-tooling/specs/mcp-tool-surface/spec.md#requirement-every-write-runs-the-existing-rbacd-path-as-the-granting-user-req-008
 	 */
 	private function publishOne(string $id, ObjectFindOptions $options): ?string {
 		try {
@@ -137,7 +138,7 @@ class AgentPublishing implements AgentPublishingInterface {
 		}
 
 		try {
-			$record = $this->states->publishedRecord(publication: self::propertiesOf(publication: $publication));
+			$record = $this->states->publishedRecord(publication: ObjectProperties::fromObject(object: $publication));
 			$this->publisher->publish(id: $id, stored: 'approved', publicationDate: (string)$record['publicationDate']);
 		} catch (Throwable) {
 			return 'not_published';
@@ -149,17 +150,29 @@ class AgentPublishing implements AgentPublishingInterface {
 	/**
 	 * Why the publish button would refuse this publication for the caller, or null.
 	 *
+	 * The order is the button's (`PublicationStateController::guardPublish()`): the
+	 * update right on the item before the publish right, so a write the screen
+	 * refuses for this user fails here with the same domain error.
+	 *
 	 * @param string $id          The publication id.
 	 * @param object $publication The publication as read with RBAC.
 	 *
 	 * @return string|null The refusal code, or null.
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) ObjectProperties::fromObject() is a pure read of the answer.
+	 *
+	 * @spec openspec/changes/hermiq-ai-tooling/specs/mcp-tool-surface/spec.md#requirement-every-write-runs-the-existing-rbacd-path-as-the-granting-user-req-008
 	 */
 	private function refusal(string $id, object $publication): ?string {
 		if ($this->rights->mayUpdate(publication: $publication) === false) {
 			return 'forbidden';
 		}
 
-		$properties = self::propertiesOf(publication: $publication);
+		if ($this->rights->mayPublish() === false) {
+			return 'not_a_publisher';
+		}
+
+		$properties = ObjectProperties::fromObject(object: $publication);
 		if (trim((string)($properties['status'] ?? '')) !== 'approved') {
 			return 'not_approved';
 		}
@@ -179,22 +192,4 @@ class AgentPublishing implements AgentPublishingInterface {
 
 		return null;
 	}//end refusal()
-
-	/**
-	 * The properties of a publication as OpenRegister answers it.
-	 *
-	 * @param object $publication The publication.
-	 *
-	 * @return array<string, mixed> Its properties.
-	 */
-	private static function propertiesOf(object $publication): array {
-		if (method_exists($publication, 'jsonSerialize') === true) {
-			$data = $publication->jsonSerialize();
-			if (is_array($data) === true) {
-				return $data;
-			}
-		}
-
-		return get_object_vars($publication);
-	}//end propertiesOf()
 }//end class

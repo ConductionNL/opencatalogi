@@ -22,7 +22,7 @@
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * @version GIT: <git_id>
  * @link https://www.OpenCatalogi.nl
- * @spec openspec/changes/woo-value-list-curation/tasks.md#task-3.1
+ * @spec openspec/changes/archive/2026-11-29-woo-value-list-curation/tasks.md#task-3.1
  */
 
 declare(strict_types=1);
@@ -48,7 +48,7 @@ use Throwable;
 /**
  * Reads a value list with the organisation's choices, saves one choice, and serves the public categories.
  *
- * @spec openspec/changes/woo-value-list-curation/specs/woo-compliance/spec.md#requirement-a-category-explanation-is-served-publicly-req-wvl-003
+ * @spec openspec/changes/archive/2026-11-29-woo-value-list-curation/specs/woo-compliance/spec.md#requirement-a-category-explanation-is-served-publicly-req-wvl-003
  */
 class ValueListChoicesController extends Controller {
 
@@ -98,7 +98,7 @@ class ValueListChoicesController extends Controller {
 	 *
 	 * @return JSONResponse 200 with `{entries, choicesUnavailable}`; 400 for an unknown list.
 	 *
-	 * @spec openspec/changes/woo-value-list-curation/specs/woo-compliance/spec.md#requirement-a-category-explanation-is-served-publicly-req-wvl-003
+	 * @spec openspec/changes/archive/2026-11-29-woo-value-list-curation/specs/woo-compliance/spec.md#requirement-a-category-explanation-is-served-publicly-req-wvl-003
 	 */
 	#[AuthorizedAdminSetting(settings: OpenCatalogiAdmin::class)]
 	public function index(): JSONResponse {
@@ -116,7 +116,7 @@ class ValueListChoicesController extends Controller {
 	 *
 	 * @return JSONResponse 200 with the list after the save; 400 for a bad request; 422 when the save is refused.
 	 *
-	 * @spec openspec/changes/woo-value-list-curation/specs/woo-compliance/spec.md#requirement-a-category-explanation-is-served-publicly-req-wvl-003
+	 * @spec openspec/changes/archive/2026-11-29-woo-value-list-curation/specs/woo-compliance/spec.md#requirement-a-category-explanation-is-served-publicly-req-wvl-003
 	 */
 	#[AuthorizedAdminSetting(settings: OpenCatalogiAdmin::class)]
 	public function update(): JSONResponse {
@@ -138,7 +138,7 @@ class ValueListChoicesController extends Controller {
 	 *
 	 * @return JSONResponse 200 with the list after the save; 400 for a bad request; 422 when the save is refused.
 	 *
-	 * @spec openspec/changes/woo-value-list-curation/specs/woo-compliance/spec.md#requirement-the-administrators-order-drives-every-pick-list-req-wvl-002
+	 * @spec openspec/changes/archive/2026-11-29-woo-value-list-curation/specs/woo-compliance/spec.md#requirement-the-administrators-order-drives-every-pick-list-req-wvl-002
 	 */
 	#[AuthorizedAdminSetting(settings: OpenCatalogiAdmin::class)]
 	public function reorder(): JSONResponse {
@@ -163,7 +163,7 @@ class ValueListChoicesController extends Controller {
 	 *
 	 * @return JSONResponse 200 with `{type, types, proposal}`.
 	 *
-	 * @spec openspec/changes/woo-value-list-curation/specs/woo-compliance/spec.md#requirement-categories-that-do-not-apply-are-hidden-and-their-sitemap-stays-valid-req-wvl-004
+	 * @spec openspec/changes/archive/2026-11-29-woo-value-list-curation/specs/woo-compliance/spec.md#requirement-categories-that-do-not-apply-are-hidden-and-their-sitemap-stays-valid-req-wvl-004
 	 */
 	#[AuthorizedAdminSetting(settings: OpenCatalogiAdmin::class)]
 	public function organisationType(): JSONResponse {
@@ -176,7 +176,7 @@ class ValueListChoicesController extends Controller {
 	 *
 	 * @return JSONResponse 200 with `{type, types, proposal}`; 400 for an unknown type.
 	 *
-	 * @spec openspec/changes/woo-value-list-curation/specs/woo-compliance/spec.md#requirement-categories-that-do-not-apply-are-hidden-and-their-sitemap-stays-valid-req-wvl-004
+	 * @spec openspec/changes/archive/2026-11-29-woo-value-list-curation/specs/woo-compliance/spec.md#requirement-categories-that-do-not-apply-are-hidden-and-their-sitemap-stays-valid-req-wvl-004
 	 */
 	#[AuthorizedAdminSetting(settings: OpenCatalogiAdmin::class)]
 	public function setOrganisationType(): JSONResponse {
@@ -217,7 +217,7 @@ class ValueListChoicesController extends Controller {
 	 *
 	 * @return JSONResponse 200 with `{results, total, choicesUnavailable}`.
 	 *
-	 * @spec openspec/changes/woo-value-list-curation/specs/woo-compliance/spec.md#requirement-a-category-explanation-is-served-publicly-req-wvl-003
+	 * @spec openspec/changes/archive/2026-11-29-woo-value-list-curation/specs/woo-compliance/spec.md#requirement-a-category-explanation-is-served-publicly-req-wvl-003
 	 */
 	#[CORS]
 	#[PublicPage]

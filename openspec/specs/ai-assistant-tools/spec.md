@@ -7,7 +7,7 @@ status: done
 ## Purpose
 Let an AI assistant that runs on OpenRegister's MCP host search the catalogues and look up a publication, with the same read rights the person asking already has. OpenCatalogi offers two read-only tools through `lib/Mcp/OpenCatalogiToolProvider.php`, registered under the alias `OCA\OpenRegister\Mcp\IMcpToolProvider::opencatalogi` in `lib/AppInfo/Application.php:199-206`. Every read goes through `PublicationService`, which reads through OpenRegister with RBAC on, so the tools add no access path of their own.
 
-This spec describes the code as it is on development (7 October 2026). The open change `opencatalogi-mcp-adoption` replaces the hand-written provider with OpenRegister's declarative MCP surface; when it lands, this spec moves with it.
+**Superseded (29 November 2026).** The change `opencatalogi-mcp-adoption` (archived as `openspec/changes/archive/2026-11-29-opencatalogi-mcp-adoption`) replaced the hand-written provider with OpenRegister's declarative MCP surface; `lib/Mcp/OpenCatalogiToolProvider.php`, `opencatalogi.searchCatalog` and `opencatalogi.getPublication` no longer exist. The current surface is `openspec/specs/mcp-tool-surface/spec.md`. The text below describes the code as it was on development on 7 October 2026 and is kept for history only.
 
 Capability row: `int-mcp`.
 

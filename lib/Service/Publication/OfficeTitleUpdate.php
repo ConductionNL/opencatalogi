@@ -17,7 +17,7 @@
  *
  * @link https://www.OpenCatalogi.nl
  *
- * @spec openspec/changes/published-file-carries-its-facts/specs/woo-compliance/spec.md#requirement-the-published-file-carries-its-official-title-req-pff-002
+ * @spec openspec/changes/archive/2026-11-29-published-file-carries-its-facts/specs/woo-compliance/spec.md#requirement-the-published-file-carries-its-official-title-req-pff-002
  */
 
 declare(strict_types=1);
@@ -41,7 +41,7 @@ use ZipArchive;
  * OOXML, which is added with its relationship and content type when the
  * package has none (REQ-PRO-002).
  *
- * @spec openspec/changes/published-file-carries-its-facts/specs/woo-compliance/spec.md#requirement-the-published-file-carries-its-official-title-req-pff-002
+ * @spec openspec/changes/archive/2026-11-29-published-file-carries-its-facts/specs/woo-compliance/spec.md#requirement-the-published-file-carries-its-official-title-req-pff-002
  */
 class OfficeTitleUpdate {
 
@@ -86,7 +86,7 @@ class OfficeTitleUpdate {
 	 *
 	 * @return bool
 	 *
-	 * @spec openspec/changes/published-file-carries-its-facts/specs/woo-compliance/spec.md#requirement-the-published-file-carries-its-official-title-req-pff-002
+	 * @spec openspec/changes/archive/2026-11-29-published-file-carries-its-facts/specs/woo-compliance/spec.md#requirement-the-published-file-carries-its-official-title-req-pff-002
 	 */
 	public function handles(string $bytes): bool {
 		return str_starts_with($bytes, "PK\x03\x04");
@@ -102,7 +102,7 @@ class OfficeTitleUpdate {
 	 *
 	 * @throws TitleNotWritten When it is not an office package or its metadata part cannot be read.
 	 *
-	 * @spec openspec/changes/published-file-carries-its-facts/specs/woo-compliance/spec.md#requirement-the-published-file-carries-its-official-title-req-pff-002
+	 * @spec openspec/changes/archive/2026-11-29-published-file-carries-its-facts/specs/woo-compliance/spec.md#requirement-the-published-file-carries-its-official-title-req-pff-002
 	 */
 	public function apply(string $bytes, EmbeddedTitle $facts): string {
 		$path = self::tempFile(bytes: $bytes);
@@ -154,7 +154,7 @@ class OfficeTitleUpdate {
 	 *
 	 * @return array<string, string> Property name to value.
 	 *
-	 * @spec openspec/changes/publications-name-their-responsible-organisation/tasks.md#task-2.2c
+	 * @spec openspec/changes/archive/2026-11-29-publications-name-their-responsible-organisation/tasks.md#task-2.2c
 	 */
 	private static function publisherProperties(EmbeddedTitle $facts): array {
 		return array_filter(
@@ -174,7 +174,7 @@ class OfficeTitleUpdate {
 	 *
 	 * @throws TitleNotWritten When an existing part is not readable XML.
 	 *
-	 * @spec openspec/changes/publications-name-their-responsible-organisation/tasks.md#task-2.2c
+	 * @spec openspec/changes/archive/2026-11-29-publications-name-their-responsible-organisation/tasks.md#task-2.2c
 	 */
 	private function setOoxmlPublisher(ZipArchive $zip, EmbeddedTitle $facts): void {
 		$properties = self::publisherProperties(facts: $facts);
@@ -206,7 +206,7 @@ class OfficeTitleUpdate {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/publications-name-their-responsible-organisation/tasks.md#task-2.2c
+	 * @spec openspec/changes/archive/2026-11-29-publications-name-their-responsible-organisation/tasks.md#task-2.2c
 	 */
 	private static function setCustomProperty(DOMDocument $doc, string $name, string $value): void {
 		$root = $doc->documentElement;
@@ -244,7 +244,7 @@ class OfficeTitleUpdate {
 	 *
 	 * @throws TitleNotWritten When the content types or the relationships cannot be read.
 	 *
-	 * @spec openspec/changes/publications-name-their-responsible-organisation/tasks.md#task-2.2c
+	 * @spec openspec/changes/archive/2026-11-29-publications-name-their-responsible-organisation/tasks.md#task-2.2c
 	 */
 	private function registerCustomPart(ZipArchive $zip): void {
 		$types = $zip->getFromName('[Content_Types].xml');
@@ -373,7 +373,7 @@ class OfficeTitleUpdate {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/publications-name-their-responsible-organisation/tasks.md#task-2.2c
+	 * @spec openspec/changes/archive/2026-11-29-publications-name-their-responsible-organisation/tasks.md#task-2.2c
 	 */
 	private static function setOdfField(DOMElement $meta, string $name, string $value): void {
 		foreach ($meta->getElementsByTagNameNS(self::ODF_META, 'user-defined') as $field) {

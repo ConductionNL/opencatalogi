@@ -17,7 +17,7 @@
  *
  * @link https://www.OpenCatalogi.nl
  *
- * @spec openspec/changes/scanned-attachments-become-searchable/specs/search/spec.md#requirement-a-published-scan-is-read-by-ocr-so-search-finds-its-words-req-socr-001
+ * @spec openspec/changes/archive/2026-11-29-scanned-attachments-become-searchable/specs/search/spec.md#requirement-a-published-scan-is-read-by-ocr-so-search-finds-its-words-req-socr-001
  */
 
 declare(strict_types=1);
@@ -32,7 +32,7 @@ use Throwable;
 /**
  * Adds an AttachmentReadingJob, so a publish never waits on reading.
  *
- * @spec openspec/changes/scanned-attachments-become-searchable/specs/search/spec.md#requirement-a-published-scan-is-read-by-ocr-so-search-finds-its-words-req-socr-001
+ * @spec openspec/changes/archive/2026-11-29-scanned-attachments-become-searchable/specs/search/spec.md#requirement-a-published-scan-is-read-by-ocr-so-search-finds-its-words-req-socr-001
  */
 class AttachmentReadingQueue implements AttachmentReadingQueueInterface {
 
@@ -59,7 +59,7 @@ class AttachmentReadingQueue implements AttachmentReadingQueueInterface {
 	 *
 	 * @return bool Whether the job was queued.
 	 *
-	 * @spec openspec/changes/scanned-attachments-become-searchable/specs/search/spec.md#requirement-a-published-scan-is-read-by-ocr-so-search-finds-its-words-req-socr-001
+	 * @spec openspec/changes/archive/2026-11-29-scanned-attachments-become-searchable/specs/search/spec.md#requirement-a-published-scan-is-read-by-ocr-so-search-finds-its-words-req-socr-001
 	 */
 	public function queue(int $fileId, string $publicationId): bool {
 		return $this->add(fileId: $fileId, publicationId: $publicationId, force: false);
@@ -74,7 +74,7 @@ class AttachmentReadingQueue implements AttachmentReadingQueueInterface {
 	 *
 	 * @return bool Whether the job was queued.
 	 *
-	 * @spec openspec/changes/scanned-attachments-become-searchable/specs/search/spec.md#requirement-the-file-list-shows-whether-search-can-read-each-attachment-req-socr-004
+	 * @spec openspec/changes/archive/2026-11-29-scanned-attachments-become-searchable/specs/search/spec.md#requirement-the-file-list-shows-whether-search-can-read-each-attachment-req-socr-004
 	 */
 	public function queueAgain(int $fileId, string $publicationId): bool {
 		return $this->add(fileId: $fileId, publicationId: $publicationId, force: true);

@@ -28,12 +28,12 @@ use OCA\OpenCatalogi\Controller\RequestRecords;
 use OCA\OpenCatalogi\Controller\WooRequestController;
 use OCA\OpenCatalogi\Middleware\HandoverMiddleware;
 use OCA\OpenCatalogi\Service\Handover\HandoverState;
-use OCA\OpenCatalogi\Service\Woo\DossiqWooForward;
-use OCA\OpenCatalogi\Service\Woo\StatutoryTerm;
-use OCA\OpenCatalogi\Service\Woo\TermEngineUnavailableException;
-use OCA\OpenCatalogi\Service\Woo\TermRefusedException;
-use OCA\OpenCatalogi\Service\Woo\WooRequestService;
-use OCA\OpenCatalogi\Service\Woo\WooRequestStore;
+use OCA\OpenCatalogi\Service\Disclosure\DossiqRequestForward;
+use OCA\OpenCatalogi\Service\Disclosure\StatutoryTerm;
+use OCA\OpenCatalogi\Service\Disclosure\TermEngineUnavailableException;
+use OCA\OpenCatalogi\Service\Disclosure\TermRefusedException;
+use OCA\OpenCatalogi\Service\Disclosure\WooRequestService;
+use OCA\OpenCatalogi\Service\Disclosure\WooRequestStore;
 use OCP\App\IAppManager;
 use OCP\AppFramework\Http;
 use OCP\IAppConfig;
@@ -918,7 +918,11 @@ class WooRequestControllerTest extends TestCase {
 			$apps->method('isEnabledForAnyone')->willReturn(true);
 			$container = $this->createMock(ContainerInterface::class);
 			$container->method('get')->willReturn($intake);
-			$forward = new DossiqWooForward(appManager: $apps, container: $container, logger: $this->createMock(LoggerInterface::class));
+			$forward = new DossiqRequestForward(
+				appManager: $apps,
+				container: $container,
+				logger: $this->createMock(originalClassName: LoggerInterface::class)
+			);
 
 			$controller = new WooRequestController(
 				'opencatalogi',

@@ -16,6 +16,14 @@ Een organisatie legt in haar jaarverslag verantwoording af over de Woo: hoeveel 
 
 Staat er dat het Woo-jaarverslag een nieuwere OpenRegister vraagt, dan kan deze installatie het verslag nog niet maken. OpenRegister maakt het verslag, en de functie zit in een nieuwere versie. Er wordt dan ook geen half verslag gemaakt.
 
+## Een voorbeeld
+
+Zo ziet de eerste pagina van een PDF-verslag eruit, gemaakt van de voorbeeldgegevens van Zuiddrecht. Die publicaties hebben geen informatiecategorie, dus elke categorie staat op 0 en de 13 publicaties van 2026 staan op de regel zonder categorie.
+
+![De eerste pagina van het Woo-jaarverslag 2026 als PDF](../assets/woo-jaarverslag-voorbeeld.png)
+
+Een PDF maakt OpenRegister via de kantoorserver van de installatie (Collabora Online of Euro-Office). Is er geen kantoorserver gekoppeld, dan kunt u alleen ODS en CSV kiezen.
+
 ## Wat er in staat
 
 Elk onderdeel staat er twee keer in: voor het gekozen jaar en voor het jaar ervoor.

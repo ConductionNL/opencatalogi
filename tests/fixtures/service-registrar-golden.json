@@ -96,6 +96,11 @@
     ],
     [
         "alias",
+        "OCA\\OpenCatalogi\\Contract\\AgentWithdrawalInterface",
+        "OCA\\OpenCatalogi\\Service\\Publication\\AgentWithdrawal"
+    ],
+    [
+        "alias",
         "OCA\\OpenCatalogi\\Contract\\DocumentReferenceUrlPolicyInterface",
         "OCA\\OpenCatalogi\\Service\\DocumentReferenceUrlPolicy"
     ],
@@ -126,6 +131,11 @@
     ],
     [
         "alias",
+        "OCA\\OpenCatalogi\\Contract\\BroadcastStatusInterface",
+        "OCA\\OpenCatalogi\\Service\\Broadcast\\BroadcastWebhook"
+    ],
+    [
+        "alias",
         "OCA\\OpenCatalogi\\Contract\\SchemaOrgServiceInterface",
         "OCA\\OpenCatalogi\\Service\\SchemaOrgService"
     ],
@@ -151,6 +161,11 @@
     ],
     [
         "alias",
+        "OCA\\OpenCatalogi\\Contract\\HarvestFeedServiceInterface",
+        "OCA\\OpenCatalogi\\Service\\Harvest\\HarvestFeedService"
+    ],
+    [
+        "alias",
         "OCA\\OpenCatalogi\\Contract\\OoapiServiceInterface",
         "OCA\\OpenCatalogi\\Service\\OoapiService"
     ],
@@ -167,7 +182,7 @@
     [
         "alias",
         "OCA\\OpenCatalogi\\Contract\\StatutoryTermInterface",
-        "OCA\\OpenCatalogi\\Service\\Woo\\StatutoryTerm"
+        "OCA\\OpenCatalogi\\Service\\Disclosure\\StatutoryTerm"
     ],
     [
         "alias",
@@ -241,6 +256,16 @@
     ],
     [
         "alias",
+        "OCA\\OpenCatalogi\\Contract\\CuratedDocumentTypesInterface",
+        "OCA\\OpenCatalogi\\Service\\ValueList\\CuratedDocumentTypes"
+    ],
+    [
+        "alias",
+        "OCA\\OpenCatalogi\\Contract\\CuratedHandlingTypesInterface",
+        "OCA\\OpenCatalogi\\Service\\ValueList\\CuratedHandlingTypes"
+    ],
+    [
+        "alias",
         "OCA\\OpenCatalogi\\Contract\\DiwooCompletenessInterface",
         "OCA\\OpenCatalogi\\Service\\SitemapDocumentMapper"
     ],
@@ -252,7 +277,7 @@
     [
         "alias",
         "OCA\\OpenCatalogi\\Contract\\InformationRequestServiceInterface",
-        "OCA\\OpenCatalogi\\Service\\Woo\\WooRequestService"
+        "OCA\\OpenCatalogi\\Service\\Disclosure\\WooRequestService"
     ],
     [
         "alias",
@@ -312,7 +337,7 @@
     [
         "alias",
         "OCA\\OpenCatalogi\\Contract\\InformationRequestStoreInterface",
-        "OCA\\OpenCatalogi\\Service\\Woo\\WooRequestStore"
+        "OCA\\OpenCatalogi\\Service\\Disclosure\\WooRequestStore"
     ],
     [
         "alias",
@@ -322,7 +347,7 @@
     [
         "alias",
         "OCA\\OpenCatalogi\\Contract\\IntakeForwardInterface",
-        "OCA\\OpenCatalogi\\Service\\Woo\\DossiqWooForward"
+        "OCA\\OpenCatalogi\\Service\\Disclosure\\DossiqRequestForward"
     ],
     [
         "alias",
@@ -362,7 +387,7 @@
     [
         "alias",
         "OCA\\OpenCatalogi\\Contract\\InformationRequestIntakeInterface",
-        "OCA\\OpenCatalogi\\Service\\Woo\\WooRequestIntake"
+        "OCA\\OpenCatalogi\\Service\\Disclosure\\WooRequestIntake"
     ],
     [
         "alias",
@@ -408,6 +433,11 @@
         "alias",
         "OCA\\OpenCatalogi\\Contract\\PublicationVersionServiceInterface",
         "OCA\\OpenCatalogi\\Service\\Publication\\PublicationVersionService"
+    ],
+    [
+        "alias",
+        "OCA\\OpenCatalogi\\Contract\\PublisherFileStampInterface",
+        "OCA\\OpenCatalogi\\Service\\Publication\\PublisherFileStamp"
     ],
     [
         "alias",

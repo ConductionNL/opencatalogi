@@ -29,7 +29,7 @@ use PHPUnit\Framework\TestCase;
 /**
  * Every entry of `lib/Settings/category-applicability.json` cites the Woo and quotes the scope it rests on.
  *
- * @spec openspec/changes/woo-value-list-curation/specs/woo-compliance/spec.md#requirement-categories-that-do-not-apply-are-hidden-and-their-sitemap-stays-valid-req-wvl-004
+ * @spec openspec/changes/archive/2026-11-29-woo-value-list-curation/specs/woo-compliance/spec.md#requirement-categories-that-do-not-apply-are-hidden-and-their-sitemap-stays-valid-req-wvl-004
  */
 class CategoryApplicabilityTableTest extends TestCase {
 
@@ -71,7 +71,7 @@ class CategoryApplicabilityTableTest extends TestCase {
 	public function testEveryEntryCitesItsLegalBasis(): void {
 		$table = self::table();
 		$definitions = self::definitions();
-		$tooi = new TooiVocabularyService();
+		$tooi = \Unit\Support\RecordedTooiRegister::service();
 
 		$this->assertNotEmpty(actual: $table['entries']);
 		foreach ($table['entries'] as $entry) {

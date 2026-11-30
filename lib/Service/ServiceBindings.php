@@ -26,6 +26,8 @@ use OCA\OpenCatalogi\Contract\InstanceModeSwitchInterface;
 use OCA\OpenCatalogi\Contract\ChangesServiceInterface;
 use OCA\OpenCatalogi\Contract\AtomFeedServiceInterface;
 use OCA\OpenCatalogi\Contract\DiwooCompletenessInterface;
+use OCA\OpenCatalogi\Contract\CuratedDocumentTypesInterface;
+use OCA\OpenCatalogi\Contract\CuratedHandlingTypesInterface;
 use OCA\OpenCatalogi\Contract\DocumentTypeVocabularyInterface;
 use OCA\OpenCatalogi\Contract\PlainSummaryDrafterInterface;
 use OCA\OpenCatalogi\Contract\PlainSummaryProvenanceInterface;
@@ -49,12 +51,16 @@ use OCA\OpenCatalogi\Service\MetadataSuggestion\MetadataSuggestionStore;
 use OCA\OpenCatalogi\Service\MetadataSuggestion\SingleLawfulValue;
 use OCA\OpenCatalogi\Contract\RedactedOriginalGuardInterface;
 use OCA\OpenCatalogi\Contract\DraftPurgeServiceInterface;
+use OCA\OpenCatalogi\Service\Harvest\HarvestFeedService;
 use OCA\OpenCatalogi\Service\Publication\DraftPurgeService;
+use OCA\OpenCatalogi\Service\Publication\PublisherFileStamp;
 use OCA\OpenCatalogi\Service\AttachmentReading\AttachmentReadingOverview;
 use OCA\OpenCatalogi\Service\AttachmentReading\AttachmentReadingStore;
 use OCA\OpenCatalogi\Service\AttachmentReading\RedactedOriginalGuard;
 use OCA\OpenCatalogi\Contract\BannerServiceInterface;
 use OCA\OpenCatalogi\Contract\BroadcastServiceInterface;
+use OCA\OpenCatalogi\Contract\BroadcastStatusInterface;
+use OCA\OpenCatalogi\Service\Broadcast\BroadcastWebhook;
 use OCA\OpenCatalogi\Contract\CaseTypeCatalogueServiceInterface;
 use OCA\OpenCatalogi\Contract\CatalogAccessServiceInterface;
 use OCA\OpenCatalogi\Contract\CatalogiServiceInterface;
@@ -63,6 +69,7 @@ use OCA\OpenCatalogi\Contract\CmsMigrationServiceInterface;
 use OCA\OpenCatalogi\Contract\CollectionShareServiceInterface;
 use OCA\OpenCatalogi\Contract\CommentPeriodServiceInterface;
 use OCA\OpenCatalogi\Contract\CouncilHarvestServiceInterface;
+use OCA\OpenCatalogi\Contract\HarvestFeedServiceInterface;
 use OCA\OpenCatalogi\Contract\CommentPeriodWithdrawalServiceInterface;
 use OCA\OpenCatalogi\Contract\ConnectionReporterInterface;
 use OCA\OpenCatalogi\Contract\DcatSerializerInterface;
@@ -87,7 +94,7 @@ use OCA\OpenCatalogi\Contract\InformationRequestStoreInterface;
 use OCA\OpenCatalogi\Contract\HandoverStateInterface;
 use OCA\OpenCatalogi\Contract\IntakeForwardInterface;
 use OCA\OpenCatalogi\Service\Handover\HandoverState;
-use OCA\OpenCatalogi\Service\Woo\DossiqWooForward;
+use OCA\OpenCatalogi\Service\Disclosure\DossiqRequestForward;
 use OCA\OpenCatalogi\Contract\InspectionServiceInterface;
 use OCA\OpenCatalogi\Contract\MarkupRenderServiceInterface;
 use OCA\OpenCatalogi\Contract\NationalIndexServiceInterface;
@@ -105,6 +112,7 @@ use OCA\OpenCatalogi\Contract\PubliccodeHarvestServiceInterface;
 use OCA\OpenCatalogi\Contract\PublishedCollectionsServiceInterface;
 use OCA\OpenCatalogi\Contract\PublishedRecordViewInterface;
 use OCA\OpenCatalogi\Contract\PublicationVersionServiceInterface;
+use OCA\OpenCatalogi\Contract\PublisherFileStampInterface;
 use OCA\OpenCatalogi\Contract\QualityServiceInterface;
 use OCA\OpenCatalogi\Contract\RetentionServiceInterface;
 use OCA\OpenCatalogi\Contract\SavedSearchMatcherInterface;
@@ -162,11 +170,13 @@ use OCA\OpenCatalogi\Service\Publication\PublishedCollectionsService;
 use OCA\OpenCatalogi\Service\Publication\PublishedRecordView;
 use OCA\OpenCatalogi\Service\Publication\PublicationVersionService;
 use OCA\OpenCatalogi\Service\Withheld\WithheldFromPublication;
-use OCA\OpenCatalogi\Service\Woo\StatutoryTerm;
+use OCA\OpenCatalogi\Service\Disclosure\StatutoryTerm;
 use OCA\OpenCatalogi\Service\ValueList\CuratedCategoryRegistry;
-use OCA\OpenCatalogi\Service\Woo\WooRequestIntake;
-use OCA\OpenCatalogi\Service\Woo\WooRequestService;
-use OCA\OpenCatalogi\Service\Woo\WooRequestStore;
+use OCA\OpenCatalogi\Service\ValueList\CuratedDocumentTypes;
+use OCA\OpenCatalogi\Service\ValueList\CuratedHandlingTypes;
+use OCA\OpenCatalogi\Service\Disclosure\WooRequestIntake;
+use OCA\OpenCatalogi\Service\Disclosure\WooRequestService;
+use OCA\OpenCatalogi\Service\Disclosure\WooRequestStore;
 use OCA\OpenCatalogi\Service\Publication\PlainLanguageDrafter;
 use OCA\OpenCatalogi\Service\Publication\PlainSummaryProvenance;
 use OCA\OpenCatalogi\Contract\ValueListRefreshInterface;
@@ -175,6 +185,8 @@ use OCA\OpenCatalogi\Contract\OrganisationActivationInterface;
 use OCA\OpenCatalogi\Service\ValueList\OrganisationActivation;
 use OCA\OpenCatalogi\Contract\AgentPublishingInterface;
 use OCA\OpenCatalogi\Service\Publication\AgentPublishing;
+use OCA\OpenCatalogi\Contract\AgentWithdrawalInterface;
+use OCA\OpenCatalogi\Service\Publication\AgentWithdrawal;
 use OCA\OpenCatalogi\Service\Vocabulary\ValueListRefresh;
 use OCA\OpenCatalogi\Service\Vocabulary\OpenRegisterVocabulary;
 
@@ -213,17 +225,20 @@ final class ServiceBindings {
 		ValueListRefreshInterface::class => ValueListRefresh::class,
 		OrganisationActivationInterface::class => OrganisationActivation::class,
 		AgentPublishingInterface::class => AgentPublishing::class,
+		AgentWithdrawalInterface::class => AgentWithdrawal::class,
 		DocumentReferenceUrlPolicyInterface::class => DocumentReferenceUrlPolicy::class,
 		DonlRegistrationServiceInterface::class => DonlRegistrationService::class,
 		UsageCounterServiceInterface::class => UsageCounterService::class,
 		UnpublishedOverviewServiceInterface::class => UnpublishedOverviewService::class,
 		HarvesterReadinessServiceInterface::class => WooReadinessService::class,
 		BroadcastServiceInterface::class => BroadcastService::class,
+		BroadcastStatusInterface::class => BroadcastWebhook::class,
 		SchemaOrgServiceInterface::class => SchemaOrgService::class,
 		NationalIndexServiceInterface::class => NationalIndexService::class,
 		EventServiceInterface::class => EventService::class,
 		PubliccodeHarvestServiceInterface::class => PubliccodeHarvestService::class,
 		CouncilHarvestServiceInterface::class => CouncilHarvestService::class,
+		HarvestFeedServiceInterface::class => HarvestFeedService::class,
 		OoapiServiceInterface::class => OoapiService::class,
 		QualityServiceInterface::class => QualityService::class,
 		DcatSerializerInterface::class => DcatSerializer::class,
@@ -242,6 +257,8 @@ final class ServiceBindings {
 		ServiceCatalogueServiceInterface::class => ServiceCatalogueService::class,
 		InformationCategoryRegistryInterface::class => CuratedCategoryRegistry::class,
 		DocumentTypeVocabularyInterface::class => TooiVocabularyService::class,
+		CuratedDocumentTypesInterface::class => CuratedDocumentTypes::class,
+		CuratedHandlingTypesInterface::class => CuratedHandlingTypes::class,
 		DiwooCompletenessInterface::class => SitemapDocumentMapper::class,
 		CmsMigrationServiceInterface::class => CmsMigrationService::class,
 		InformationRequestServiceInterface::class => WooRequestService::class,
@@ -258,7 +275,7 @@ final class ServiceBindings {
 		ErrorReportIntakeInterface::class => ErrorReportIntake::class,
 		InformationRequestStoreInterface::class => WooRequestStore::class,
 		HandoverStateInterface::class => HandoverState::class,
-		IntakeForwardInterface::class => DossiqWooForward::class,
+		IntakeForwardInterface::class => DossiqRequestForward::class,
 		PlooiDeliveryServiceInterface::class => PlooiDeliveryService::class,
 		MarkupRenderServiceInterface::class => MarkupRenderService::class,
 		DepublicationServiceInterface::class => DepublicationService::class,
@@ -276,6 +293,7 @@ final class ServiceBindings {
 		PublishedCollectionsServiceInterface::class => PublishedCollectionsService::class,
 		PublishedRecordViewInterface::class => PublishedRecordView::class,
 		PublicationVersionServiceInterface::class => PublicationVersionService::class,
+		PublisherFileStampInterface::class => PublisherFileStamp::class,
 		SitemapServiceInterface::class => SitemapService::class,
 		OpenRegisterLookupInterface::class => OpenRegisterLookup::class,
 		OpenRegisterServicesInterface::class => OpenRegisterLookup::class,

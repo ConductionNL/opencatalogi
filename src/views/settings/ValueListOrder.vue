@@ -53,7 +53,7 @@ import { fetchList, moveInList } from './valueListOrder.js'
  * soort handeling and documentsoorten, through the same value-list choices:
  * the order is the organisation's own choice beside the national entry.
  *
- * @spec openspec/changes/woo-value-list-curation/specs/woo-compliance/spec.md#requirement-the-administrators-order-drives-every-pick-list-req-wvl-002
+ * @spec openspec/changes/archive/2026-11-29-woo-value-list-curation/specs/woo-compliance/spec.md#requirement-the-administrators-order-drives-every-pick-list-req-wvl-002
  */
 export default {
 	name: 'ValueListOrder',
@@ -85,7 +85,7 @@ export default {
 		/**
 		 * Read the list in the organisation's order.
 		 *
-		 * @spec openspec/changes/woo-value-list-curation/specs/woo-compliance/spec.md#requirement-the-administrators-order-drives-every-pick-list-req-wvl-002
+		 * @spec openspec/changes/archive/2026-11-29-woo-value-list-curation/specs/woo-compliance/spec.md#requirement-the-administrators-order-drives-every-pick-list-req-wvl-002
 		 * @return {Promise<void>}
 		 */
 		async load() {
@@ -101,7 +101,7 @@ export default {
 		/**
 		 * Move an entry one place up (-1) or down (1), save, and announce its new place.
 		 *
-		 * @spec openspec/changes/woo-value-list-curation/specs/woo-compliance/spec.md#requirement-the-administrators-order-drives-every-pick-list-req-wvl-002
+		 * @spec openspec/changes/archive/2026-11-29-woo-value-list-curation/specs/woo-compliance/spec.md#requirement-the-administrators-order-drives-every-pick-list-req-wvl-002
 		 * @param {number} index The entry's place.
 		 * @param {number} delta -1 for up, 1 for down.
 		 * @return {Promise<void>}
@@ -113,7 +113,7 @@ export default {
 		/**
 		 * Keep the list the server answered.
 		 *
-		 * @spec openspec/changes/woo-value-list-curation/specs/woo-compliance/spec.md#requirement-the-administrators-order-drives-every-pick-list-req-wvl-002
+		 * @spec openspec/changes/archive/2026-11-29-woo-value-list-curation/specs/woo-compliance/spec.md#requirement-the-administrators-order-drives-every-pick-list-req-wvl-002
 		 * @param {object} data The answer: `{entries, choicesUnavailable}`.
 		 * @return {void}
 		 */

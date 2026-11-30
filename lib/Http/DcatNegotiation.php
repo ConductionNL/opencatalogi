@@ -29,7 +29,7 @@ namespace OCA\OpenCatalogi\Http;
  * redirects to the publication page, anything else leaves the publication
  * answer as it is.
  *
- * @spec openspec/changes/dcat-catalogue-completion/specs/dcat-ap-harvest/spec.md#requirement-the-catalogue-is-served-as-linked-data-and-through-sparql-req-dcc-003
+ * @spec openspec/changes/archive/2026-11-29-dcat-catalogue-completion/specs/dcat-ap-harvest/spec.md#requirement-the-catalogue-and-dataset-iris-dereference-as-linked-data-req-dcc-003
  */
 class DcatNegotiation {
 
@@ -53,7 +53,7 @@ class DcatNegotiation {
 	 *
 	 * @return string|null `turtle`, `rdfxml` or `html`; null for anything else, the publication JSON answers that.
 	 *
-	 * @spec openspec/changes/dcat-catalogue-completion/specs/dcat-ap-harvest/spec.md#requirement-the-catalogue-is-served-as-linked-data-and-through-sparql-req-dcc-003
+	 * @spec openspec/changes/archive/2026-11-29-dcat-catalogue-completion/specs/dcat-ap-harvest/spec.md#requirement-the-catalogue-and-dataset-iris-dereference-as-linked-data-req-dcc-003
 	 */
 	public static function preferred(?string $accept): ?string {
 		$best = null;
@@ -76,7 +76,7 @@ class DcatNegotiation {
 	 *
 	 * @return array{0: string, 1: float} The lower-case type and its quality.
 	 *
-	 * @spec openspec/changes/dcat-catalogue-completion/specs/dcat-ap-harvest/spec.md#requirement-the-catalogue-is-served-as-linked-data-and-through-sparql-req-dcc-003
+	 * @spec openspec/changes/archive/2026-11-29-dcat-catalogue-completion/specs/dcat-ap-harvest/spec.md#requirement-the-catalogue-and-dataset-iris-dereference-as-linked-data-req-dcc-003
 	 */
 	private static function mediaRange(string $range): array {
 		$parts = array_map('trim', explode(';', $range));
@@ -97,7 +97,7 @@ class DcatNegotiation {
 	 *
 	 * @return string|null `turtle`, `rdfxml`, `html` or null.
 	 *
-	 * @spec openspec/changes/dcat-catalogue-completion/specs/dcat-ap-harvest/spec.md#requirement-the-catalogue-is-served-as-linked-data-and-through-sparql-req-dcc-003
+	 * @spec openspec/changes/archive/2026-11-29-dcat-catalogue-completion/specs/dcat-ap-harvest/spec.md#requirement-the-catalogue-and-dataset-iris-dereference-as-linked-data-req-dcc-003
 	 */
 	private static function kindOf(?string $type): ?string {
 		if (in_array($type, self::HTML_TYPES, true) === true) {

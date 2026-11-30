@@ -61,6 +61,8 @@
 			{{ sourceAbsenceNote }}
 		</NcNoteCard>
 
+		<HarvestedFromLine :object="ctx.object || null" />
+
 		<p
 			v-if="documentsLine"
 			class="publication-visibility__state"
@@ -158,12 +160,21 @@
 			</ul>
 		</section>
 
-		<NcNoteCard
-			v-if="message"
-			:type="messageType"
-			data-testid="publication-visibility-message">
-			{{ message }}
-		</NcNoteCard>
+		<!-- The region is always in the page, so a screen reader announces the
+			outcome of a publish or withdraw when the message appears in it
+			(REQ-OFA-003). A region inserted together with its text is often not read. -->
+		<div
+			role="status"
+			aria-live="polite"
+			aria-atomic="true"
+			data-testid="publication-visibility-outcome">
+			<NcNoteCard
+				v-if="message"
+				:type="messageType"
+				data-testid="publication-visibility-message">
+				{{ message }}
+			</NcNoteCard>
+		</div>
 
 		<WithdrawPublicationDialog
 			:open="dialogOpen"
@@ -212,6 +223,7 @@ import PublishWithoutDocumentsDialog from '../../dialogs/publication/PublishWith
 import ReasonDialog from '../../dialogs/publication/ReasonDialog.vue'
 import RepublishDocumentDialog from '../../dialogs/publication/RepublishDocumentDialog.vue'
 import WithdrawPublicationDialog from '../../dialogs/publication/WithdrawPublicationDialog.vue'
+import HarvestedFromLine from './HarvestedFromLine.vue'
 import { frozenMarker } from '../../services/frozenMarker.js'
 import {
 	archiveHotspotOf,
@@ -224,8 +236,10 @@ import {
 	draftPurgeMessage,
 	filesRouteParams,
 	isNoDocumentsRefusal,
+	lifecycleKeyOf,
 	listActions,
 	mayLiftEmbargo,
+	outsideMoveOutcome,
 	publishRefusalMessage,
 	visibilityActions,
 	withdrawnDocuments,
@@ -287,10 +301,15 @@ function withdrawBody(answer) {
  * published predicate reads, so the page never works it out from dates in the
  * browser. Each button shows only when its move applies, and only to a caller
  * the server says may publish (REQ-OPR-002).
+ *
+ * The outcome message sits in a polite live region that is always rendered,
+ * so a screen reader hears that the publication is public or withdrawn.
+ *
+ * @spec openspec/changes/officer-flow-accessibility/tasks.md#task-3.2
  */
 export default {
 	name: 'PublicationVisibilityWidget',
-	components: { DeleteDraftPermanentlyDialog, NcButton, NcNoteCard, PublishWithoutDocumentsDialog, ReasonDialog, RepublishDocumentDialog, WithdrawPublicationDialog },
+	components: { DeleteDraftPermanentlyDialog, HarvestedFromLine, NcButton, NcNoteCard, PublishWithoutDocumentsDialog, ReasonDialog, RepublishDocumentDialog, WithdrawPublicationDialog },
 	inject: {
 		cnObjectContext: { default: null },
 		cnDetailObjectContext: { default: null },
@@ -445,6 +464,11 @@ export default {
 			return depublicationKeyOf(this.ctx.object || this.content || null)
 		},
 
+		/** @spec openspec/changes/officer-flow-accessibility/specs/officer-accessibility/spec.md#requirement-the-officer-flow-works-from-the-keyboard-alone-req-ofa-002 */
+		lifecycleKey() {
+			return lifecycleKeyOf(this.ctx.object || this.content || null)
+		},
+
 		/**
 		 * How many documents a publish would carry, shown beside the publish
 		 * buttons (REQ-PSG-004); empty when no publish move shows.
@@ -581,6 +605,27 @@ export default {
 			},
 		},
 
+		/**
+		 * Read the state again when the record's lifecycle state or dates
+		 * change under the card, as a move from the page's Actions menu does;
+		 * otherwise the card keeps offering the moves of the state before.
+		 * When that move made the publication public or scheduled, the card
+		 * announces it in its live region (REQ-OFA-003).
+		 *
+		 * @param {string|null} key The new lifecycle key.
+		 * @param {string|null} previous The key before.
+		 * @return {Promise<void>}
+		 * @spec openspec/changes/officer-flow-accessibility/specs/officer-accessibility/spec.md#requirement-the-officer-flow-works-from-the-keyboard-alone-req-ofa-002
+		 * @spec openspec/changes/officer-flow-accessibility/tasks.md#task-3.2
+		 */
+		async lifecycleKey(key, previous) {
+			if (key && previous && key !== previous && this.resolvedObjectId) {
+				const before = this.state
+				await this.load()
+				this.announceOutsideMove(before)
+			}
+		},
+
 		resolvedObjectId: {
 			immediate: true,
 			/**
@@ -598,6 +643,24 @@ export default {
 	},
 
 	methods: {
+		/**
+		 * Say in the live region what a move made outside the card did, when
+		 * it made the publication public or scheduled (REQ-OFA-003).
+		 *
+		 * @param {string} before The state the card held before it read again.
+		 * @spec openspec/changes/officer-flow-accessibility/tasks.md#task-3.2
+		 */
+		announceOutsideMove(before) {
+			const outcome = outsideMoveOutcome(before, this.state)
+			if (outcome === '') {
+				return
+			}
+			this.messageType = 'success'
+			this.message = outcome === 'public'
+				? this.t('opencatalogi', 'The publication is public.')
+				: this.t('opencatalogi', 'Scheduled: it becomes public on its publication date.')
+		},
+
 		/**
 		 * The endpoint for one move on this publication.
 		 *

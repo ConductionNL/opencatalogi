@@ -61,6 +61,34 @@ describe('datasetViews', () => {
 		expect(missingField({ ...base, kind: 'map', title: 'Kaart', latitude: 'lat', longitude: 'lon' })).toBeNull()
 	})
 
+	it('copies a saved view\'s columns and makes text of its absent and non-text values', () => {
+		const columns = ['wijk', 'toestellen']
+		const form = viewForm({ kind: 'map', columns, latitude: 52, longitude: 4, label: null })
+
+		expect(form).toEqual({
+			kind: 'map', title: '', columns: ['wijk', 'toestellen'], x: '', y: '', aggregate: 'count', latitude: '52', longitude: '4', label: '',
+		})
+		expect(form.columns).not.toBe(columns)
+		expect(viewForm({ columns: 'wijk' }).columns).toEqual([])
+		expect(viewForm({ kind: 'line', aggregate: 'avg' })).toMatchObject({ kind: 'line', aggregate: 'avg' })
+	})
+
+	it('asks every kind for its own fields, and nothing more of a kind it does not know', () => {
+		const titled = { ...viewForm(null), title: 'Rijen' }
+
+		expect(missingField({ title: undefined, kind: 'table', columns: ['wijk'] })).toBe('title')
+		expect(missingField({ title: 'Rijen', kind: 'table' })).toBe('columns')
+		expect(missingField({ ...titled, kind: 'line' })).toBe('x')
+		expect(missingField({ ...titled, kind: 'line', x: 'wijk', aggregate: 'sum' })).toBe('y')
+		expect(missingField({ ...titled, kind: 'line', x: 'wijk', aggregate: 'sum', y: 'toestellen' })).toBeNull()
+		expect(missingField({ ...titled, kind: 'line', x: 'wijk' })).toBeNull()
+		expect(missingField({ ...titled, kind: 'map', longitude: 'lon' })).toBe('coordinates')
+		expect(missingField({ ...titled, kind: 'map' })).toBe('coordinates')
+		expect(missingField({ ...titled, kind: 'pie' })).toBeNull()
+		expect(missingField({ ...titled, kind: 'constructor' })).toBeNull()
+		expect(missingField({ ...titled, kind: undefined })).toBeNull()
+	})
+
 	it('swaps a view with its neighbour, and refuses a move off the list', () => {
 		const views = [{ id: 'a' }, { id: 'b' }, { id: 'c' }]
 

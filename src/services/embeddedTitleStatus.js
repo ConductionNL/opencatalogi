@@ -7,7 +7,7 @@
  * (`embeddedTitles`), as the sentence the officer reads
  * (published-file-carries-its-facts REQ-PFF-002).
  *
- * @spec openspec/changes/published-file-carries-its-facts/tasks.md#task-2.3
+ * @spec openspec/changes/archive/2026-11-29-published-file-carries-its-facts/tasks.md#task-2.3
  */
 
 import { translate as t } from '@nextcloud/l10n'
@@ -17,7 +17,7 @@ import { translate as t } from '@nextcloud/l10n'
  *
  * @param {object|null} outcome `{status, reason?}` as the writer answered it.
  * @return {string} The sentence.
- * @spec openspec/changes/published-file-carries-its-facts/tasks.md#task-2.3
+ * @spec openspec/changes/archive/2026-11-29-published-file-carries-its-facts/tasks.md#task-2.3
  */
 export function embeddedTitleLabel(outcome) {
 	const status = outcome && typeof outcome === 'object' ? String(outcome.status || '') : ''
@@ -29,6 +29,7 @@ export function embeddedTitleLabel(outcome) {
 		encrypted: t('opencatalogi', 'Title not written: the file is encrypted'),
 		unparseable: t('opencatalogi', 'Title not written: the file could not be read'),
 		'unsupported-type': t('opencatalogi', 'Title not written: this file type has no title'),
+		verifier: t('opencatalogi', 'Title not written: the redaction check did not pass'),
 	}
 	const reason = outcome && typeof outcome === 'object' ? String(outcome.reason || '') : ''
 
@@ -41,7 +42,7 @@ export function embeddedTitleLabel(outcome) {
  *
  * @param {object|null} wooPublication The batch's `wooPublication`.
  * @return {Array<{name: string, label: string, written: boolean}>} The rows, by name.
- * @spec openspec/changes/published-file-carries-its-facts/tasks.md#task-2.3
+ * @spec openspec/changes/archive/2026-11-29-published-file-carries-its-facts/tasks.md#task-2.3
  */
 export function embeddedTitleRows(wooPublication) {
 	const outcomes = wooPublication && typeof wooPublication.embeddedTitles === 'object' && !Array.isArray(wooPublication.embeddedTitles)

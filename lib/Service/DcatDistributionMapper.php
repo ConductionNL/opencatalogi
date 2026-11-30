@@ -58,7 +58,7 @@ final class DcatDistributionMapper {
 	 *
 	 * @param FileFacts|null $fileFacts Reads a stored file's type from its bytes.
 	 *
-	 * @spec openspec/changes/published-file-carries-its-facts/specs/woo-compliance/spec.md#requirement-a-files-type-comes-from-its-bytes-req-pff-001
+	 * @spec openspec/changes/archive/2026-11-29-published-file-carries-its-facts/specs/woo-compliance/spec.md#requirement-a-files-type-comes-from-its-bytes-req-pff-001
 	 */
 	public function __construct(
 		private readonly ?FileFacts $fileFacts = null,
@@ -211,7 +211,7 @@ final class DcatDistributionMapper {
 	 *
 	 * @return array<string, mixed> The nodes, or none.
 	 *
-	 * @spec openspec/changes/published-file-carries-its-facts/specs/woo-compliance/spec.md#requirement-a-files-type-comes-from-its-bytes-req-pff-001
+	 * @spec openspec/changes/archive/2026-11-29-published-file-carries-its-facts/specs/woo-compliance/spec.md#requirement-a-files-type-comes-from-its-bytes-req-pff-001
 	 */
 	private function detectedMediaTypeNodes(array $file, FileFacts $fileFacts): array {
 		$mediaType = $fileFacts->mimeTypeOfListedFile(file: $file);

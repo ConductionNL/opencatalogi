@@ -38,7 +38,7 @@ const KEY = 'dcat_default_license'
  * settings endpoint, which stores the member's authority IRI and refuses a
  * value outside the list.
  *
- * @spec openspec/changes/dcat-catalogue-completion/tasks.md#task-1.4
+ * @spec openspec/changes/archive/2026-11-29-dcat-catalogue-completion/tasks.md#task-1.4
  */
 export default {
 	name: 'DcatDefaultLicence',
@@ -58,7 +58,7 @@ export default {
 	 * Read the stored default licence.
 	 *
 	 * @return {Promise<void>}
-	 * @spec openspec/changes/dcat-catalogue-completion/tasks.md#task-1.4
+	 * @spec openspec/changes/archive/2026-11-29-dcat-catalogue-completion/tasks.md#task-1.4
 	 */
 	async mounted() {
 		try {
@@ -79,7 +79,7 @@ export default {
 		 *
 		 * @param {string} iri The chosen licence's IRI, or empty for none.
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/dcat-catalogue-completion/tasks.md#task-1.4
+		 * @spec openspec/changes/archive/2026-11-29-dcat-catalogue-completion/tasks.md#task-1.4
 		 */
 		async save(iri) {
 			const previous = this.licence
@@ -106,7 +106,7 @@ export default {
 		 * @param {string} text The message.
 		 * @param {string} type The note type.
 		 * @return {void}
-		 * @spec openspec/changes/dcat-catalogue-completion/tasks.md#task-1.4
+		 * @spec openspec/changes/archive/2026-11-29-dcat-catalogue-completion/tasks.md#task-1.4
 		 */
 		show(text, type) {
 			this.message = text

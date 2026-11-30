@@ -56,11 +56,11 @@ class WooControllerTest extends TestCase {
 		$l10n = $this->createMock(IL10N::class);
 		$l10n->method('t')->willReturnArgument(0);
 
-		$categories = new \OCA\OpenCatalogi\Service\Woo\WooCategoryRegistry(
-			new \OCA\OpenCatalogi\Service\TooiVocabularyService(),
+		$categories = new \OCA\OpenCatalogi\Service\Disclosure\WooCategoryRegistry(
+			\Unit\Support\RecordedTooiRegister::service(),
 			$this->createMock(\OCA\OpenCatalogi\Service\SettingsService::class),
 			$this->createMock(\Psr\Log\LoggerInterface::class),
-			new \OCA\OpenCatalogi\Service\Woo\LocalCategoryAdmission(new \OCA\OpenCatalogi\Service\TooiVocabularyService()),
+			new \OCA\OpenCatalogi\Service\Disclosure\LocalCategoryAdmission(\Unit\Support\RecordedTooiRegister::service()),
 		);
 
 		$this->controller = new WooController(
@@ -354,14 +354,18 @@ class WooControllerTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/woo-document-assessment-screen/specs/woo-transparency/spec.md#requirement-a-person-marks-a-redaction-verified-before-it-can-be-published-req-wda-004
+	 * @spec openspec/changes/archive/2026-11-29-woo-document-assessment-screen/specs/woo-transparency/spec.md#requirement-a-person-marks-a-redaction-verified-before-it-can-be-published-req-wda-004
 	 */
 	public function testVerifyRedactionNeedsAVerifiedFile(): void {
 		$this->wooService->expects($this->exactly(2))
 			->method('verifyRedaction')
 			->with('batch-1', 'a3')
 			->willReturnOnConsecutiveCalls(
-				$this->throwException(new \OCA\OpenCatalogi\Service\Woo\RedactionNotVerifiableException('The redaction status is failed, not verified.')),
+				$this->throwException(
+					exception: new \OCA\OpenCatalogi\Service\Disclosure\RedactionNotVerifiableException(
+						message: 'The redaction status is failed, not verified.'
+					)
+				),
 				['id' => 'a3', 'redactionVerifiedBy' => 'alice']
 			);
 
@@ -399,7 +403,7 @@ class WooControllerTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/woo-value-list-curation/tasks.md#task-4.2
+	 * @spec openspec/changes/archive/2026-11-29-woo-value-list-curation/tasks.md#task-4.2
 	 */
 	public function testAHiddenCategoryIsNotOffered(): void {
 		$this->authenticate();

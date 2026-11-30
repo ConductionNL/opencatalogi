@@ -4,7 +4,7 @@
  *
  * The licence list the pickers offer (REQ-DCC-001).
  *
- * @spec openspec/changes/dcat-catalogue-completion/tasks.md#task-1.4
+ * @spec openspec/changes/archive/2026-11-29-dcat-catalogue-completion/tasks.md#task-1.4
  */
 
 import axios from '@nextcloud/axios'

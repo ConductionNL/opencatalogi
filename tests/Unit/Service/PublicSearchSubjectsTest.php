@@ -59,6 +59,9 @@ class SubjectSearchObjectService {
 	 */
 	public bool $themeReadFails = false;
 
+	/** @var array<string, mixed>|null Facets the publication read answers with, as OpenRegister does when they are asked for. */
+	public ?array $facets = null;
+
 	/**
 	 * @param array<int, array<string, mixed>> $rows The stored rows.
 	 */
@@ -114,7 +117,12 @@ class SubjectSearchObjectService {
 			)
 		);
 
-		return ['results' => $hits, 'total' => count($hits)];
+		$answer = ['results' => $hits, 'total' => count($hits)];
+		if ($this->facets !== null && in_array(PublicSearchSubjectsTest::THEME_SCHEMA, $schemas, true) === false) {
+			$answer['facets'] = $this->facets;
+		}
+
+		return $answer;
 	}
 }
 
@@ -265,6 +273,23 @@ class PublicSearchSubjectsTest extends TestCase {
 		);
 		$this->assertSame(2, $envelope['total']);
 		$this->assertSame(['publication' => 1, 'document' => 0, 'subject' => 1], $envelope['facets']['resultType']);
+	}
+
+	/**
+	 * A caller that asks `_facets[resultType]` gets this answer's counts, not the
+	 * empty facet OpenRegister answers for a field no object stores; its other
+	 * facets are kept.
+	 *
+	 * @return void
+	 */
+	public function testTheResultTypeCountsReplaceTheEmptyFacetOpenRegisterAnswers(): void {
+		$store = new SubjectSearchObjectService($this->rows());
+		$store->facets = ['resultType' => [], 'themes' => ['sporthal' => 3]];
+
+		$envelope = $this->search(params: ['_search' => 'sporthal', '_facets' => ['resultType' => ['type' => 'terms']]], store: $store);
+
+		$this->assertSame(expected: ['publication' => 1, 'document' => 0, 'subject' => 1], actual: $envelope['facets']['resultType']);
+		$this->assertSame(expected: ['sporthal' => 3], actual: $envelope['facets']['themes']);
 	}
 
 	/** REQ-SUB-004 scenario "Existing results keep their shape". */

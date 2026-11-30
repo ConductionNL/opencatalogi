@@ -26,7 +26,7 @@ import {
 	NcNoteCard,
 } from '@nextcloud/vue'
 import BatchReviewPanel from '../../components/review/BatchReviewPanel.vue'
-import WooAssessmentDialog from '../../dialogs/woo/WooAssessmentDialog.vue'
+import WooAssessmentDialog from '../../dialogs/assessment/AssessmentDialog.vue'
 import { embeddedTitleRows } from '../../services/embeddedTitleStatus.js'
 import {
 	ASSESSMENTS,
@@ -34,6 +34,7 @@ import {
 	formatSize,
 	groupByAssessment,
 	needsGrounds,
+	redactionFacts,
 	redactionState,
 	replaceAssessment,
 } from '../../services/wooHelpers.js'
@@ -94,7 +95,7 @@ export default {
 		 * What the publish wrote into each published file (REQ-PFF-002).
 		 *
 		 * @return {Array<{name: string, label: string, written: boolean}>}
-		 * @spec openspec/changes/published-file-carries-its-facts/tasks.md#task-2.3
+		 * @spec openspec/changes/archive/2026-11-29-published-file-carries-its-facts/tasks.md#task-2.3
 		 */
 		embeddedTitles() {
 			return embeddedTitleRows(this.batch ? this.batch.wooPublication : null)
@@ -105,7 +106,7 @@ export default {
 			return this.$route?.params?.id || ''
 		},
 
-		/** @spec openspec/changes/woo-document-assessment-screen/specs/woo-transparency/spec.md#requirement-the-batch-page-shows-the-document-queue-and-saves-an-assessment-req-wda-002 */
+		/** @spec openspec/changes/archive/2026-11-29-woo-document-assessment-screen/specs/woo-transparency/spec.md#requirement-the-batch-page-shows-the-document-queue-and-saves-an-assessment-req-wda-002 */
 		columns() {
 			const groups = groupByAssessment(this.assessments)
 			const labels = {
@@ -146,17 +147,17 @@ export default {
 			)
 		},
 
-		/** @spec openspec/changes/woo-review-surface/specs/woo-transparency/spec.md#requirement-a-rejected-batch-or-document-goes-back-to-its-author-with-the-reason-req-wrv-002 */
+		/** @spec openspec/changes/archive/2026-11-29-woo-review-surface/specs/woo-transparency/spec.md#requirement-a-rejected-batch-or-document-goes-back-to-its-author-with-the-reason-req-wrv-002 */
 		canPublish() {
 			return this.batch?.status === 'approved'
 		},
 
-		/** @spec openspec/changes/woo-review-surface/specs/woo-transparency/spec.md#requirement-the-reviewer-sees-each-document-as-the-public-will-req-wrv-001 */
+		/** @spec openspec/changes/archive/2026-11-29-woo-review-surface/specs/woo-transparency/spec.md#requirement-the-reviewer-sees-each-document-as-the-public-will-req-wrv-001 */
 		inReview() {
 			return this.batch?.status === 'ready_for_review'
 		},
 
-		/** @spec openspec/changes/woo-review-surface/specs/woo-transparency/spec.md#requirement-a-rejected-batch-or-document-goes-back-to-its-author-with-the-reason-req-wrv-002 */
+		/** @spec openspec/changes/archive/2026-11-29-woo-review-surface/specs/woo-transparency/spec.md#requirement-a-rejected-batch-or-document-goes-back-to-its-author-with-the-reason-req-wrv-002 */
 		lastRejection() {
 			const rejections = Array.isArray(this.batch?.rejections)
 				? this.batch.rejections
@@ -214,7 +215,7 @@ export default {
 		 * Load the batch's assessments through OpenRegister's object store,
 		 * filtered on its case reference.
 		 *
-		 * @spec openspec/changes/woo-document-assessment-screen/specs/woo-transparency/spec.md#requirement-the-batch-page-shows-the-document-queue-and-saves-an-assessment-req-wda-002
+		 * @spec openspec/changes/archive/2026-11-29-woo-document-assessment-screen/specs/woo-transparency/spec.md#requirement-the-batch-page-shows-the-document-queue-and-saves-an-assessment-req-wda-002
 		 * @return {Promise<void>}
 		 */
 		async loadAssessments() {
@@ -251,7 +252,7 @@ export default {
 		 *
 		 * @param {object} item The assessment.
 		 * @param {string} target The target assessment.
-		 * @spec openspec/changes/woo-document-assessment-screen/specs/woo-transparency/spec.md#requirement-the-batch-page-shows-the-document-queue-and-saves-an-assessment-req-wda-002
+		 * @spec openspec/changes/archive/2026-11-29-woo-document-assessment-screen/specs/woo-transparency/spec.md#requirement-the-batch-page-shows-the-document-queue-and-saves-an-assessment-req-wda-002
 		 * @return {Promise<void>|void}
 		 */
 		requestMove(item, target) {
@@ -269,7 +270,7 @@ export default {
 		 * The grounds were chosen: save the move the dialog was opened for.
 		 *
 		 * @param {Array<string>} grounds The ground codes.
-		 * @spec openspec/changes/woo-document-assessment-screen/specs/woo-transparency/spec.md#requirement-the-batch-page-shows-the-document-queue-and-saves-an-assessment-req-wda-002
+		 * @spec openspec/changes/archive/2026-11-29-woo-document-assessment-screen/specs/woo-transparency/spec.md#requirement-the-batch-page-shows-the-document-queue-and-saves-an-assessment-req-wda-002
 		 * @return {Promise<void>}
 		 */
 		async confirmGrounds(grounds) {
@@ -284,7 +285,7 @@ export default {
 		 * @param {object} item The assessment.
 		 * @param {string} target The new assessment.
 		 * @param {Array<string>} grounds The refusal grounds.
-		 * @spec openspec/changes/woo-document-assessment-screen/specs/woo-transparency/spec.md#requirement-the-batch-page-shows-the-document-queue-and-saves-an-assessment-req-wda-002
+		 * @spec openspec/changes/archive/2026-11-29-woo-document-assessment-screen/specs/woo-transparency/spec.md#requirement-the-batch-page-shows-the-document-queue-and-saves-an-assessment-req-wda-002
 		 * @return {Promise<void>}
 		 */
 		async saveMove(item, target, grounds) {
@@ -320,7 +321,7 @@ export default {
 		 * Remember the dragged card.
 		 *
 		 * @param {object} item The assessment.
-		 * @spec openspec/changes/woo-document-assessment-screen/specs/woo-transparency/spec.md#requirement-the-batch-page-shows-the-document-queue-and-saves-an-assessment-req-wda-002
+		 * @spec openspec/changes/archive/2026-11-29-woo-document-assessment-screen/specs/woo-transparency/spec.md#requirement-the-batch-page-shows-the-document-queue-and-saves-an-assessment-req-wda-002
 		 * @return {void}
 		 */
 		onDragStart(item) {
@@ -331,7 +332,7 @@ export default {
 		 * A card was dropped on a column.
 		 *
 		 * @param {string} target The column's assessment.
-		 * @spec openspec/changes/woo-document-assessment-screen/specs/woo-transparency/spec.md#requirement-the-batch-page-shows-the-document-queue-and-saves-an-assessment-req-wda-002
+		 * @spec openspec/changes/archive/2026-11-29-woo-document-assessment-screen/specs/woo-transparency/spec.md#requirement-the-batch-page-shows-the-document-queue-and-saves-an-assessment-req-wda-002
 		 * @return {Promise<void>|void}
 		 */
 		onDrop(target) {
@@ -344,7 +345,7 @@ export default {
 		 * The redaction state of a partly public card, in words.
 		 *
 		 * @param {object} item The assessment.
-		 * @spec openspec/changes/woo-document-assessment-screen/specs/woo-transparency/spec.md#requirement-the-batch-page-shows-the-document-queue-and-saves-an-assessment-req-wda-002
+		 * @spec openspec/changes/archive/2026-11-29-woo-document-assessment-screen/specs/woo-transparency/spec.md#requirement-the-batch-page-shows-the-document-queue-and-saves-an-assessment-req-wda-002
 		 * @return {string} The label, or an empty string.
 		 */
 		redactionLabel(item) {
@@ -354,6 +355,8 @@ export default {
 						item.redactionMessage
 						|| t('opencatalogi', 'Redaction failed')
 					)
+				case 'review':
+					return t('opencatalogi', 'Findings must be checked first')
 				case 'pending':
 					return t('opencatalogi', 'Redacting')
 				case 'unchecked':
@@ -366,10 +369,50 @@ export default {
 		},
 
 		/**
+		 * What the redaction of a partly public card did, in words: whether
+		 * OCR read it, OpenRegister's verdict, and whether its text can be
+		 * searched.
+		 *
+		 * @param {object} item The assessment.
+		 * @spec openspec/changes/archive/2026-11-29-woo-redaction-scans-and-text-layer/specs/woo-transparency/spec.md#requirement-a-redacted-file-keeps-a-searchable-text-layer-or-it-is-not-released-req-wrt-003
+		 * @return {Array<string>} The facts, empty when there are none.
+		 */
+		redactionFactLabels(item) {
+			const facts = redactionFacts(item)
+			if (facts === null) {
+				return []
+			}
+			const labels = []
+			if (facts.ocr === 'read') {
+				labels.push(t('opencatalogi', 'OCR ran ({confidence}% confidence)', { confidence: Math.round(facts.confidence) }))
+			} else if (facts.ocr === 'none') {
+				labels.push(t('opencatalogi', 'OCR not needed'))
+			}
+			const verdicts = {
+				clean: t('opencatalogi', 'Verdict: clean'),
+				leaking: t('opencatalogi', 'Verdict: values still recoverable'),
+				unverifiable: t('opencatalogi', 'Verdict: could not be verified'),
+			}
+			if (verdicts[facts.verdict]) {
+				labels.push(verdicts[facts.verdict])
+			}
+			if (facts.text === 'searchable') {
+				labels.push(t('opencatalogi', 'Text can be searched'))
+			} else if (facts.missingPages.length > 0) {
+				labels.push(t('opencatalogi', 'Text cannot be searched on pages {pages}', { pages: facts.missingPages.join(', ') }))
+			} else if (facts.text === 'missing') {
+				labels.push(t('opencatalogi', 'Text cannot be searched'))
+			} else {
+				labels.push(t('opencatalogi', 'Text not checked yet'))
+			}
+			return labels
+		},
+
+		/**
 		 * The original file of a card in Nextcloud Files, when its reference is a file id.
 		 *
 		 * @param {object} item The assessment.
-		 * @spec openspec/changes/woo-document-assessment-screen/specs/woo-transparency/spec.md#requirement-the-batch-page-shows-the-document-queue-and-saves-an-assessment-req-wda-002
+		 * @spec openspec/changes/archive/2026-11-29-woo-document-assessment-screen/specs/woo-transparency/spec.md#requirement-the-batch-page-shows-the-document-queue-and-saves-an-assessment-req-wda-002
 		 * @return {string} The URL, or an empty string.
 		 */
 		previewUrl(item) {
@@ -381,7 +424,7 @@ export default {
 		 * Open the redaction page of a partly public card.
 		 *
 		 * @param {object} item The assessment.
-		 * @spec openspec/changes/woo-document-assessment-screen/specs/woo-transparency/spec.md#requirement-a-partly-public-document-has-a-redaction-page-req-wda-003
+		 * @spec openspec/changes/archive/2026-11-29-woo-document-assessment-screen/specs/woo-transparency/spec.md#requirement-a-partly-public-document-has-a-redaction-page-req-wda-003
 		 * @return {void}
 		 */
 		openRedaction(item) {
@@ -394,7 +437,7 @@ export default {
 		/**
 		 * A review move changed the batch: read it and its queue again.
 		 *
-		 * @spec openspec/changes/woo-review-surface/specs/woo-transparency/spec.md#requirement-a-rejected-batch-or-document-goes-back-to-its-author-with-the-reason-req-wrv-002
+		 * @spec openspec/changes/archive/2026-11-29-woo-review-surface/specs/woo-transparency/spec.md#requirement-a-rejected-batch-or-document-goes-back-to-its-author-with-the-reason-req-wrv-002
 		 * @return {Promise<void>}
 		 */
 		async onReviewChanged() {
@@ -563,6 +606,7 @@ export default {
 												(c) => c.key !== column.key,
 											)"
 											:key="other.key"
+											closeAfterClick
 											:disabled="saving[item.id] === true"
 											@click="requestMove(item, other.key)">
 											{{
@@ -581,6 +625,7 @@ export default {
 										</NcActionLink>
 										<NcActionButton
 											v-if="column.key === 'deels_openbaar'"
+											closeAfterClick
 											@click="openRedaction(item)">
 											{{ t('opencatalogi', 'Redact') }}
 										</NcActionButton>
@@ -608,6 +653,16 @@ export default {
 									class="woo-batch__redaction">
 									{{ redactionLabel(item) }}
 								</p>
+								<ul
+									v-if="redactionFactLabels(item).length > 0"
+									class="woo-batch__redaction woo-batch__facts"
+									data-testid="woo-redaction-facts">
+									<li
+										v-for="fact in redactionFactLabels(item)"
+										:key="fact">
+										{{ fact }}
+									</li>
+								</ul>
 								<p
 									v-if="cardErrors[item.id]"
 									class="woo-batch__card-error"
@@ -751,6 +806,11 @@ export default {
 .woo-batch__redaction {
 	color: var(--color-text-maxcontrast);
 	margin: 4px 0 0;
+}
+
+.woo-batch__facts {
+	list-style: none;
+	padding: 0;
 }
 
 .woo-batch__chips {

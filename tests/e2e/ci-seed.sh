@@ -354,7 +354,10 @@ seed_boundary_fixture publication '{"title":"Boundary fixture: draft publication
 seed_boundary_fixture publication "{\"title\":\"Boundary fixture: scheduled publication\",\"publicationDate\":\"${FUTURE}\"}" title
 seed_boundary_fixture publication "{\"title\":\"Boundary fixture: withdrawn publication\",\"publicationDate\":\"${LONG_PAST}\",\"depublicationDate\":\"${PAST}\"}" title
 WITHDRAWN_ID="$BOUNDARY_LAST_ID"
-seed_boundary_fixture publication '{"title":"Boundary fixture: archived publication","audience":"public"}' title
+# The archived fixture is walked through review, so it carries what the publication schema
+# requires from in_review on (publication-required-at-publish: summary and description;
+# OpenRegister fills organization from the admin's active organisation).
+seed_boundary_fixture publication '{"title":"Boundary fixture: archived publication","summary":"Archived boundary fixture.","description":"Walked to archived by the CI seed so public-boundary.spec.ts can prove an archived publication is never public.","audience":"public"}' title
 if [ "$BOUNDARY_CREATED" = 1 ]; then
 	boundary_publish "$BOUNDARY_LAST_ID" "$LONG_PAST"
 	boundary_transition "$BOUNDARY_LAST_ID" archive
@@ -362,7 +365,12 @@ fi
 seed_boundary_fixture wooAssessment '{"documentReference":"Boundary fixture: woo assessment","assessment":"niet_openbaar"}' documentReference
 seed_boundary_fixture wooBatch '{"caseReference":"Boundary fixture: woo batch","status":"in_progress"}' caseReference
 seed_boundary_fixture wooRequest "{\"reference\":\"Boundary fixture: woo request\",\"receivedAt\":\"${PAST}\",\"requestedInformation\":\"Boundary fixture: what was asked\",\"status\":\"received\"}" reference
-seed_boundary_fixture publication '{"title":"Boundary fixture: public publication with a withdrawn file","audience":"public"}' title
+# officer-accessibility.spec.ts opens every manifest detail page on an object
+# the instance holds; nothing else seeds a glossary term. A glossary term is
+# public, so its title stays clear of the `Boundary fixture:` prefix the
+# public-boundary check looks for.
+seed_boundary_fixture glossary '{"title":"Accessibility fixture: glossary term","summary":"A term the accessibility check opens."}' title
+seed_boundary_fixture publication '{"title":"Boundary fixture: public publication with a withdrawn file","summary":"Public boundary fixture with a withdrawn file.","description":"Published by the CI seed so public-boundary.spec.ts can prove a withdrawn file stays private on a public publication.","audience":"public"}' title
 PUBLIC_WITH_FILE="$BOUNDARY_LAST_ID"
 if [ "$BOUNDARY_CREATED" = 1 ]; then
 	boundary_publish "$PUBLIC_WITH_FILE" "$LONG_PAST"
@@ -384,6 +392,38 @@ else
 	case "$FILE_CODE" in
 		2??) ;;
 		*) echo "::error::Could not add the withdrawn file fixture; public-boundary.spec.ts needs it."; exit 1 ;;
+	esac
+fi
+
+# One harvest feed, so officer-accessibility.spec.ts can open the HarvestFeed
+# page (/settings/harvest/:sourceId) on a real source. It is never run: sync is
+# off and it has no schedule, so no flow fires. It targets the first catalogue
+# and that catalogue's first schema. Re-runs find it by its title and skip.
+FEED_TITLE='Accessibility fixture: harvest feed'
+FEEDS_URL="${BASE}/index.php/apps/opencatalogi/api/harvest/feeds"
+if curl -sS -u "${USER_NAME}:${USER_PASS}" -H 'OCS-APIRequest: true' "$FEEDS_URL" | grep -q "$FEED_TITLE"; then
+	echo "[ci-seed] accessibility fixture '${FEED_TITLE}' (already there)"
+else
+	FEED_BODY="$(curl -sS -u "${USER_NAME}:${USER_PASS}" -H 'OCS-APIRequest: true' \
+		"${BASE}/index.php/apps/openregister/api/objects/publication/catalog?_limit=1" \
+		| TITLE="$FEED_TITLE" python3 -c 'import json,os,sys
+try:
+    row=json.load(sys.stdin)["results"][0]
+    schemas=row.get("schemas") or []
+    print(json.dumps({"title":os.environ["TITLE"],"syncEnabled":False,"targetSchema":str(schemas[0]),"config":{"sourceUrl":"https://raw.githubusercontent.com/ConductionNL/opencatalogi/development/tests/fixtures/harvest/dcat-catalog.jsonld","targetCatalog":str(row["id"])}}) if schemas else "")
+except Exception:
+    print("")' 2>/dev/null || true)"
+	if [ -z "$FEED_BODY" ]; then
+		echo "::error::No catalogue with a schema to point the harvest feed fixture at; officer-accessibility.spec.ts needs one."
+		exit 1
+	fi
+	FEED_CODE="$(curl -sS -o /dev/null -w '%{http_code}' -X POST -u "${USER_NAME}:${USER_PASS}" \
+		-H 'OCS-APIRequest: true' -H 'Content-Type: application/json' \
+		--data "$FEED_BODY" "$FEEDS_URL" || echo 000)"
+	echo "[ci-seed] accessibility fixture '${FEED_TITLE}' -> HTTP ${FEED_CODE}"
+	case "$FEED_CODE" in
+		2??) ;;
+		*) echo "::error::Could not add the harvest feed fixture; officer-accessibility.spec.ts needs it."; exit 1 ;;
 	esac
 fi
 
@@ -473,6 +513,65 @@ if [ "${GITHUB_ACTIONS:-}" = "true" ] || [ "${CI:-}" = "true" ]; then
 			exit 1
 			;;
 	esac
+fi
+
+# ── Fill the TOOI value lists once, as the first cron run would ─────────────
+# The 18 Woo information categories, the documenthandelingen, documentsoorten and
+# talen are read from OpenRegister's vocabulary register, and the daily
+# TooiSchemeRefresh job is what downloads them into it. On a fresh instance that
+# job has not run yet: the category list then holds one member instead of 18 and
+# woo-category, value-lists and value-list-curation fail on an empty list, not on
+# what they test. Measured live 29 Nov 2026 (NC 34 + MariaDB): 1 member before the
+# job ran, 18 after, and those specs green once it had.
+#
+# Runs the job through occ (this script's cwd is the server root). Tolerant: a rig
+# without a local occ, or a source host the network refuses, only warns.
+TOOI_JOB_CLASS='OCA\OpenCatalogi\BackgroundJob\TooiSchemeRefresh'
+if [ -f ./occ ]; then
+	TOOI_JOB_ID="$(php occ background-job:list --class="$TOOI_JOB_CLASS" --output=json 2>/dev/null \
+		| php -r '$j = json_decode(stream_get_contents(STDIN), true); echo is_array($j) && isset($j[0]["id"]) ? $j[0]["id"] : "";')"
+	if [ -n "$TOOI_JOB_ID" ]; then
+		if php occ background-job:execute --force-execute "$TOOI_JOB_ID" >/dev/null 2>&1; then
+			echo "[ci-seed] TooiSchemeRefresh ran (job ${TOOI_JOB_ID})."
+		else
+			echo "::warning::TooiSchemeRefresh (job ${TOOI_JOB_ID}) failed; the Woo category specs will read an empty value list."
+		fi
+	else
+		echo "::warning::No TooiSchemeRefresh job is registered; the Woo category specs will read an empty value list."
+	fi
+else
+	echo "::warning::No ./occ in $(pwd); TooiSchemeRefresh not run, so the Woo category specs depend on cron having run it."
+fi
+
+# ── Give the suite's one admin room for its notifications ───────────────────
+# OpenRegister limits notifications to 10 per recipient per minute (a shared
+# per-recipient token bucket, refilled one per 60 s), and the limiter only
+# runs where Nextcloud has a distributed cache. The suite signs in as ONE
+# admin who imports, publishes and is named on almost everything, so on a rig
+# with Redis the admin's budget runs out within minutes and the notifications
+# that data-file-import-failure-alert and woo-national-output-assurance wait
+# for are dropped ("[NotificationRateLimiter] dropped rule=table-import-failed
+# recipient=admin by the shared per-recipient budget bucket=10"). Measured
+# live 30 Nov 2026 (NC 34 + MariaDB + Redis): green twice, then red on every
+# repeat; green again with the limiter off and nothing else changed. Without a
+# distributed cache the limiter fails open, which is why the php -S CI job never
+# saw it. This raises the default bucket on the test rig only; the limiter
+# itself stays on. Tolerant: a rig without a local occ only warns.
+# The refill goes to one token per second as well: a bucket the admin already
+# drained (an earlier run, the seed's own imports) keeps its empty state in the
+# distributed cache, and a bigger size alone does not fill it, so at one token
+# per 60 s the next table-import-failed notification was still held
+# ('rate-limited' in openregister_notification_history; live 30 Nov 2026,
+# NC 34 + MariaDB + Redis, red 2/2 alone, green 2/2 with the faster refill).
+if [ -f ./occ ]; then
+	if php occ config:app:set openregister notification_rate_limit_default_bucket_size --value=10000 --type=integer >/dev/null 2>&1 \
+		&& php occ config:app:set openregister notification_rate_limit_default_refill_seconds --value=1 --type=integer >/dev/null 2>&1; then
+		echo "[ci-seed] OpenRegister notification budget per recipient raised to 10000 for the suite, refilled one per second."
+	else
+		echo "::warning::Could not raise OpenRegister's notification budget; notification specs may lose messages on a rig with a distributed cache."
+	fi
+else
+	echo "::warning::No ./occ in $(pwd); OpenRegister's notification budget left at its default."
 fi
 
 # ── Settle the demo-data decision ────────────────────────────────────────────
