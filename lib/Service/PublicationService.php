@@ -3021,47 +3021,56 @@ class PublicationService implements PublicationServiceInterface {
 	/**
 	 * Compare two values for sorting
 	 *
-	 * Handles different data types appropriately for sorting
+	 * A null sorts first; two strings that both read as dates compare as dates,
+	 * two numbers as numbers, anything else as strings.
 	 *
 	 * @param mixed $a First value
 	 * @param mixed $b Second value
 	 *
 	 * @return integer -1, 0, or 1 for less than, equal, or greater than
 	 *
-	 * @SuppressWarnings(PHPMD.CyclomaticComplexity)
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md
 	 */
 	private function compareValues($a, $b): int {
-		// Handle null values.
-		if ($a === null && $b === null) {
-			return 0;
+		if ($a === null || $b === null) {
+			return ((int)($a !== null) - (int)($b !== null));
 		}
 
-		if ($a === null) {
-			return -1;
+		$byDate = $this->compareAsDates(a: $a, b: $b);
+		if ($byDate !== null) {
+			return $byDate;
 		}
 
-		if ($b === null) {
-			return 1;
-		}
-
-		// Handle date strings.
-		if (is_string($a) === true && is_string($b) === true) {
-			$dateA = strtotime($a);
-			$dateB = strtotime($b);
-
-			if ($dateA !== false && $dateB !== false) {
-				return ($dateA <=> $dateB);
-			}
-		}
-
-		// Handle numeric values.
 		if (is_numeric($a) === true && is_numeric($b) === true) {
 			return ($a <=> $b);
 		}
 
-		// Handle string comparison.
 		return strcmp((string)$a, (string)$b);
 	}//end compareValues()
+
+	/**
+	 * Compare two values as dates, when both are strings that read as one.
+	 *
+	 * @param mixed $a First value
+	 * @param mixed $b Second value
+	 *
+	 * @return integer|null -1, 0 or 1, or null when either is no date string
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md
+	 */
+	private function compareAsDates($a, $b): ?int {
+		if (is_string($a) === false || is_string($b) === false) {
+			return null;
+		}
+
+		$dateA = strtotime($a);
+		$dateB = strtotime($b);
+		if ($dateA === false || $dateB === false) {
+			return null;
+		}
+
+		return ($dateA <=> $dateB);
+	}//end compareAsDates()
 
 	/**
 	 * Get a single publication with optional federation support

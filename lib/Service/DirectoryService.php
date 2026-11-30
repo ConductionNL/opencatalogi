@@ -2055,15 +2055,31 @@ class DirectoryService implements DirectoryServiceInterface {
 			return false;
 		}
 
-		[$targetHost, $targetPort] = $targetPair;
-
 		// 1. Canonical NC base.
 		$basePair = self::hostAndPortFromUrl(url: strtolower($this->urlGenerator->getBaseUrl()));
-		if ($basePair !== null && $basePair[0] === $targetHost && $basePair[1] === $targetPort) {
+		if ($basePair !== null && $basePair === $targetPair) {
 			return true;
 		}
 
 		// 2. Operator-declared aliases (CSV of host or host:port).
+		return $this->matchesAnAlias(target: $targetPair);
+	}//end isSelfInstance()
+
+	/**
+	 * Whether one of the operator-declared instance aliases names the target.
+	 *
+	 * An alias without a port matches ANY port on that host (the operator asked
+	 * for it); an alias with a port must match the target's normalised port.
+	 *
+	 * @param array{0: string, 1: int|null} $target The target's host and normalised port.
+	 *
+	 * @return boolean True when an alias names the target.
+	 *
+	 * @spec exclude URL-canonicalisation helper for self-detection, split out of
+	 *       isSelfInstance() (maintainability-back-to-4.82). Enforced by
+	 *       DirectoryServiceTest::testIsSelfInstance*.
+	 */
+	private function matchesAnAlias(array $target): bool {
 		$aliases = $this->config->getValueString($this->appName, 'instance_aliases', '');
 		if ($aliases === '') {
 			return false;
@@ -2071,19 +2087,13 @@ class DirectoryService implements DirectoryServiceInterface {
 
 		foreach (array_filter(array_map('trim', explode(',', strtolower($aliases)))) as $alias) {
 			$aliasPair = self::hostAndPortFromAlias(alias: $alias);
-			if ($aliasPair === null || $aliasPair[0] !== $targetHost) {
-				continue;
-			}
-
-			// Alias without a port matches ANY port on that host (operator asked for it).
-			// Alias with a port must match the target's normalised port exactly.
-			if ($aliasPair[1] === null || $aliasPair[1] === $targetPort) {
+			if ($aliasPair !== null && $aliasPair[0] === $target[0] && in_array($aliasPair[1], [null, $target[1]], true) === true) {
 				return true;
 			}
 		}
 
 		return false;
-	}//end isSelfInstance()
+	}//end matchesAnAlias()
 
 	/**
 	 * Extract (host, normalised-port) from a URL. Returns null when the URL
