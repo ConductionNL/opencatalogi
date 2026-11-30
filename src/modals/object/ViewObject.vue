@@ -1000,6 +1000,7 @@ import {
 import { fileSizeLabel } from '../../services/fileSizeLabel.js'
 import { focusFirstTab } from '../../services/focusAfterCreate.js'
 import { formValue } from '../../services/formValue.js'
+import { fetchPublicationOrganisations } from '../../services/publicationOrganisations.js'
 import {
 	hasTranslatableFields,
 	outdatedFields,
@@ -1323,6 +1324,11 @@ export default {
 			},
 
 			tagsLoading: false,
+
+			// The Organisation picker: the user's own organisations, or all of
+			// them for an administrator (REQ-SHO-102). Null until loaded, so the
+			// picker keeps its default options rather than offering none.
+			organisationOptions: null,
 		}
 	},
 
@@ -1391,7 +1397,7 @@ export default {
 			const register = this.isNewObject
 				? (this.selectedRegister?.id ?? null)
 				: (this.currentObject?.['@self']?.register ?? null)
-			return {
+			const overrides = {
 				...relationFieldOverrides(this.resolvedSchema, register),
 				themes: {
 					widget: 'select',
@@ -1399,6 +1405,17 @@ export default {
 					selectMultiple: true,
 				},
 			}
+			// The Organisation picker offers the user's own organisations, all
+			// of them for an administrator (REQ-SHO-102); until they are read
+			// the field keeps its default options.
+			if (Array.isArray(this.organisationOptions)) {
+				overrides.organization = {
+					widget: 'select',
+					selectOptions: this.organisationOptions,
+					selectMultiple: false,
+				}
+			}
+			return overrides
 		},
 
 		/**
@@ -1886,6 +1903,8 @@ export default {
 			.catch(() => {
 				/* keep null — no filtering on error */
 			})
+			// The Organisation picker offers the user's own organisations, all of them for an administrator
+			.finally(() => this.loadOrganisationOptions())
 	},
 
 	/** @spec openspec/changes/retrofit-2026-05-26-object-modals/tasks.md#task-1 */
@@ -1900,6 +1919,19 @@ export default {
 	},
 
 	methods: {
+		/**
+		 * Load the Organisation picker's options: the organisations the user
+		 * is a member of, or every organisation for an administrator (read
+		 * from the groups the mount fetched into `currentUserGroups`).
+		 *
+		 * @return {Promise<void>}
+		 * @spec openspec/changes/publications-reference-the-shared-organisation/tasks.md#task-6.2
+		 */
+		async loadOrganisationOptions() {
+			const isAdmin = Array.isArray(this.currentUserGroups) && this.currentUserGroups.includes('admin')
+			this.organisationOptions = await fetchPublicationOrganisations(isAdmin)
+		},
+
 		/**
 		 * @param payload
 		 * @spec openspec/changes/retrofit-2026-05-26-object-modals/tasks.md#task-1
