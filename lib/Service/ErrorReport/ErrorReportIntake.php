@@ -118,27 +118,26 @@ class ErrorReportIntake implements ErrorReportIntakeInterface {
 			return ['status' => 400, 'error' => $refusal];
 		}
 
-		$register = trim($this->config->getValueString('opencatalogi', 'publication_register', ''));
-		$schema = trim($this->config->getValueString('opencatalogi', 'error_report_schema', ''));
-		if ($register === '' || $schema === '') {
+		$into = $this->reportTarget();
+		if ($into === null) {
 			return ['status' => 503, 'error' => 'not-configured'];
 		}
 
-		$report = [
-			'publication' => $publicationId,
-			'catalog' => $target['catalog'],
-			'message' => trim((string) $message),
-			'status' => 'new',
-			'createdAt' => (new DateTimeImmutable())->format(DateTimeInterface::ATOM),
-			'moderators' => $target['moderators'],
-		];
-		if (is_string($contact) === true && trim($contact) !== '') {
-			$report['contact'] = trim($contact);
-		}
+		$report = self::withContact(
+			report: [
+				'publication' => $publicationId,
+				'catalog' => $target['catalog'],
+				'message' => trim((string) $message),
+				'status' => 'new',
+				'createdAt' => (new DateTimeImmutable())->format(DateTimeInterface::ATOM),
+				'moderators' => $target['moderators'],
+			],
+			contact: $contact
+		);
 
 		$saved = $objects->saveObject(
 			object: $report,
-			options: new ObjectSaveOptions(target: new ObjectFindTarget(register: $register, schema: $schema)),
+			options: new ObjectSaveOptions(target: $into),
 			_rbac: false,
 			_multitenancy: false
 		);
@@ -146,6 +145,41 @@ class ErrorReportIntake implements ErrorReportIntakeInterface {
 		return ['status' => 201, 'reference' => self::referenceOf(saved: $saved)];
 
 	}//end submit()
+
+	/**
+	 * Where reports are stored: the publication register and the error report schema, or null when either is unset.
+	 *
+	 * @return ObjectFindTarget|null The target, or null.
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#3-unit-size-450---468
+	 */
+	private function reportTarget(): ?ObjectFindTarget {
+		$register = trim($this->config->getValueString('opencatalogi', 'publication_register', ''));
+		$schema   = trim($this->config->getValueString('opencatalogi', 'error_report_schema', ''));
+		if ($register === '' || $schema === '') {
+			return null;
+		}
+
+		return new ObjectFindTarget(register: $register, schema: $schema);
+	}//end reportTarget()
+
+	/**
+	 * A report with the reader's contact address, when they left one.
+	 *
+	 * @param array<string, mixed> $report  The report.
+	 * @param mixed                $contact The contact the request carried.
+	 *
+	 * @return array<string, mixed> The report.
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#3-unit-size-450---468
+	 */
+	private static function withContact(array $report, mixed $contact): array {
+		if (is_string($contact) === true && trim($contact) !== '') {
+			$report['contact'] = trim($contact);
+		}
+
+		return $report;
+	}//end withContact()
 
 	/**
 	 * Why a posted report is refused, or null when it is taken.

@@ -147,6 +147,13 @@ class ErrorReportControllerTest extends TestCase {
 	}//end entity()
 
 	/**
+	 * The error report schema the app configuration answers.
+	 *
+	 * @var string
+	 */
+	private string $errorReportSchema = '31';
+
+	/**
 	 * Wire the controller to the real intake over doubled boundaries.
 	 *
 	 * @return void
@@ -199,9 +206,9 @@ class ErrorReportControllerTest extends TestCase {
 		$lookup->method('installedService')->willReturnCallback(fn (): object => $this->reveal);
 		$config = $this->createMock(IAppConfig::class);
 		$config->method('getValueString')->willReturnCallback(
-			static fn (string $app, string $key, string $default = ''): string => match ($key) {
+			fn (string $app, string $key, string $default = ''): string => match ($key) {
 				'publication_register' => '5',
-				'error_report_schema' => '31',
+				'error_report_schema' => $this->errorReportSchema,
 				'catalog_register' => '5',
 				'catalog_schema' => '1',
 				default => $default,
@@ -396,6 +403,24 @@ class ErrorReportControllerTest extends TestCase {
 		$this->posted = ['message' => str_repeat('é', 2000)];
 		$this->assertSame(201, $this->controller->create(id: 'pub-1')->getStatus());
 	}//end testALongMessageIsRefused()
+
+	/**
+	 * Without an error report schema the report is refused as not configured, and nothing is stored.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#3-unit-size-450---468
+	 */
+	public function testWithoutAReportSchemaNothingIsStored(): void {
+		$this->errorReportSchema = '';
+		$this->catalogue(['acceptErrorReports' => true]);
+		$this->posted = ['message' => 'Fout'];
+
+		$response = $this->controller->create(id: 'pub-1');
+
+		$this->assertSame(503, $response->getStatus());
+		$this->assertSame([], $this->saved);
+	}//end testWithoutAReportSchemaNothingIsStored()
 
 	/**
 	 * The stored report holds exactly the report fields: no address of the sender.
