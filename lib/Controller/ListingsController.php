@@ -424,13 +424,7 @@ class ListingsController extends Controller {
 		try {
 			$this->directoryService->validateOutboundUrl($directoryUrl);
 		} catch (\InvalidArgumentException $exception) {
-			return new JSONResponse(
-				data: [
-					'message' => $this->l10n->t('Invalid directory URL'),
-					'error' => $exception->getMessage(),
-				],
-				statusCode: 400
-			);
+			return $this->invalidDirectoryResponse(exception: $exception);
 		}
 
 		return null;
@@ -772,13 +766,7 @@ class ListingsController extends Controller {
 	private function addFailureResponse(\Throwable $exception): JSONResponse {
 		if ($exception instanceof \InvalidArgumentException) {
 			// Validation errors: echo the caller's own input back as a safe message.
-			return new JSONResponse(
-				data: [
-					'message' => $this->l10n->t('Invalid directory URL'),
-					'error' => $exception->getMessage(),
-				],
-				statusCode: 400
-			);
+			return $this->invalidDirectoryResponse(exception: $exception);
 		}
 
 		if ($exception instanceof GuzzleException) {
@@ -795,16 +783,27 @@ class ListingsController extends Controller {
 		}
 
 		// Unexpected error: log server-side with trace, return generic 500.
-		$this->logger?->error(
-			'[ListingsController::add] Directory sync failed',
-			[
-				'error' => $exception->getMessage(),
-				'trace' => $exception->getTraceAsString(),
-			]
-		);
-		return new JSONResponse(
-			data: ['message' => $this->l10n->t('Internal server error')],
-			statusCode: 500
-		);
+		$context = ['error' => $exception->getMessage(), 'trace' => $exception->getTraceAsString()];
+		$this->logger?->error('[ListingsController::add] Directory sync failed', $context);
+		return new JSONResponse(data: ['message' => $this->l10n->t('Internal server error')], statusCode: 500);
 	}//end addFailureResponse()
+
+	/**
+	 * The 400 answer for a directory URL the outbound guard refused, echoing the caller's own input.
+	 *
+	 * @param \InvalidArgumentException $exception The guard's refusal.
+	 *
+	 * @return JSONResponse The 400 answer.
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#2-unit-complexity
+	 */
+	private function invalidDirectoryResponse(\InvalidArgumentException $exception): JSONResponse {
+		return new JSONResponse(
+			data: [
+				'message' => $this->l10n->t('Invalid directory URL'),
+				'error' => $exception->getMessage(),
+			],
+			statusCode: 400
+		);
+	}//end invalidDirectoryResponse()
 }//end class
