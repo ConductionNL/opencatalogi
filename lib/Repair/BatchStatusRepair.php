@@ -23,7 +23,7 @@
  *
  * @link https://www.OpenCatalogi.nl
  *
- * @spec openspec/changes/woo-review-surface/tasks.md#task-1.1
+ * @spec openspec/changes/archive/2026-11-29-woo-review-surface/tasks.md#task-1.1
  */
 
 declare(strict_types=1);
@@ -45,7 +45,7 @@ use Throwable;
  * run writes nothing. Without OpenRegister or the configured batch schema
  * there is nothing to map and the step says so.
  *
- * @spec openspec/changes/woo-review-surface/tasks.md#task-1.1
+ * @spec openspec/changes/archive/2026-11-29-woo-review-surface/tasks.md#task-1.1
  */
 class BatchStatusRepair implements IRepairStep {
 
@@ -80,7 +80,7 @@ class BatchStatusRepair implements IRepairStep {
 	 *
 	 * @return string
 	 *
-	 * @spec openspec/changes/woo-review-surface/tasks.md#task-1.1
+	 * @spec openspec/changes/archive/2026-11-29-woo-review-surface/tasks.md#task-1.1
 	 */
 	public function getName(): string {
 		return 'Map stored Woo batch statuses onto the batch lifecycle';
@@ -93,7 +93,7 @@ class BatchStatusRepair implements IRepairStep {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/woo-review-surface/tasks.md#task-1.1
+	 * @spec openspec/changes/archive/2026-11-29-woo-review-surface/tasks.md#task-1.1
 	 */
 	public function run(IOutput $output): void {
 		$objectService = $this->woo->getObjectService();

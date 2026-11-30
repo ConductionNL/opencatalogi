@@ -16,7 +16,7 @@ import { request as playwrightRequest } from '@playwright/test'
 import { expect, test } from './authenticated-request.ts'
 
 const API_BASE = '/index.php/apps/opencatalogi/api'
-const SETTINGS_PAGE = '/index.php/settings/admin/opencatalogi'
+const SETTINGS_PAGE = '/index.php/settings/admin/opencatalogi#publishing'
 const FIRST = 'https://www.voorbeeldgemeente.nl'
 const SECOND = 'https://data.voorbeeldgemeente.nl:8443'
 

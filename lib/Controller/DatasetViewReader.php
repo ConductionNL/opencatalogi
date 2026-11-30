@@ -15,7 +15,7 @@
  *
  * @link https://www.OpenCatalogi.nl
  *
- * @spec openspec/changes/dataset-views-on-the-public-page/specs/open-data-tables/spec.md#requirement-anyone-reads-a-view-s-data-while-the-publication-is-public-req-dsv-002
+ * @spec openspec/changes/archive/2026-11-29-dataset-views-on-the-public-page/specs/open-data-tables/spec.md#requirement-anyone-reads-a-view-s-data-while-the-publication-is-public-req-dsv-002
  */
 
 declare(strict_types=1);
@@ -35,7 +35,7 @@ use Throwable;
  * publication in the URL and is ready, and the caller may read that
  * publication at this moment. A view is readable only when it shows that table.
  *
- * @spec openspec/changes/dataset-views-on-the-public-page/specs/open-data-tables/spec.md#requirement-anyone-reads-a-view-s-data-while-the-publication-is-public-req-dsv-002
+ * @spec openspec/changes/archive/2026-11-29-dataset-views-on-the-public-page/specs/open-data-tables/spec.md#requirement-anyone-reads-a-view-s-data-while-the-publication-is-public-req-dsv-002
  */
 final class DatasetViewReader {
 
@@ -64,7 +64,7 @@ final class DatasetViewReader {
 	 *
 	 * @return array<string, mixed>|null The table record, or null.
 	 *
-	 * @spec openspec/changes/dataset-views-on-the-public-page/specs/open-data-tables/spec.md#requirement-anyone-reads-a-view-s-data-while-the-publication-is-public-req-dsv-002
+	 * @spec openspec/changes/archive/2026-11-29-dataset-views-on-the-public-page/specs/open-data-tables/spec.md#requirement-anyone-reads-a-view-s-data-while-the-publication-is-public-req-dsv-002
 	 */
 	public function readableTable(array $where): ?array {
 		if ($this->catalogs->getCatalogBySlug($where['catalogSlug']) === null) {
@@ -91,7 +91,7 @@ final class DatasetViewReader {
 	 *
 	 * @return array<string, mixed>|null The view.
 	 *
-	 * @spec openspec/changes/dataset-views-on-the-public-page/specs/open-data-tables/spec.md#requirement-anyone-reads-a-view-s-data-while-the-publication-is-public-req-dsv-002
+	 * @spec openspec/changes/archive/2026-11-29-dataset-views-on-the-public-page/specs/open-data-tables/spec.md#requirement-anyone-reads-a-view-s-data-while-the-publication-is-public-req-dsv-002
 	 */
 	public function viewOf(string $viewId, string $tableId): ?array {
 		$view = $this->views->findView(viewId: $viewId);
@@ -110,7 +110,7 @@ final class DatasetViewReader {
 	 *
 	 * @return array<string, mixed>|null The data.
 	 *
-	 * @spec openspec/changes/dataset-views-on-the-public-page/specs/open-data-tables/spec.md#requirement-anyone-reads-a-view-s-data-while-the-publication-is-public-req-dsv-002
+	 * @spec openspec/changes/archive/2026-11-29-dataset-views-on-the-public-page/specs/open-data-tables/spec.md#requirement-anyone-reads-a-view-s-data-while-the-publication-is-public-req-dsv-002
 	 */
 	public function dataOf(array $view, array $table): ?array {
 		try {

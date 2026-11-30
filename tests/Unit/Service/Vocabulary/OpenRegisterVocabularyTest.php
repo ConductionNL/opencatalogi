@@ -31,7 +31,7 @@ use RuntimeException;
 /**
  * The adapter over stand-ins with OpenRegister's method names.
  *
- * @spec openspec/changes/woo-value-lists-on-the-concept-register/specs/woo-compliance/spec.md#requirement-each-scheme-is-refreshed-from-its-national-source-daily-req-wvc-002
+ * @spec openspec/changes/archive/2026-11-29-woo-value-lists-on-the-concept-register/specs/woo-compliance/spec.md#requirement-each-scheme-is-refreshed-from-its-national-source-daily-req-wvc-002
  */
 #[CoversClass(OpenRegisterVocabulary::class)]
 class OpenRegisterVocabularyTest extends TestCase {
@@ -137,7 +137,7 @@ class OpenRegisterVocabularyTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/woo-value-list-curation/specs/woo-compliance/spec.md#requirement-the-administrator-activates-the-organisations-the-installation-publishes-for-req-wvl-005
+	 * @spec openspec/changes/archive/2026-11-29-woo-value-list-curation/specs/woo-compliance/spec.md#requirement-the-administrator-activates-the-organisations-the-installation-publishes-for-req-wvl-005
 	 */
 	public function testConceptsAreNamedByTheirDutchLabel(): void {
 		$repository = new class {

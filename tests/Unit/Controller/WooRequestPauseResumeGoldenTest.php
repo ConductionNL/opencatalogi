@@ -28,11 +28,11 @@ require_once __DIR__ . '/WooRequestControllerTest.php';
 use OCA\OpenCatalogi\Controller\RequestRecords;
 use OCA\OpenCatalogi\Controller\WooRequestController;
 use OCA\OpenCatalogi\Service\OpenRegisterLookup;
-use OCA\OpenCatalogi\Service\Woo\StatutoryTerm;
-use OCA\OpenCatalogi\Service\Woo\TermEngineUnavailableException;
-use OCA\OpenCatalogi\Service\Woo\TermRefusedException;
-use OCA\OpenCatalogi\Service\Woo\WooRequestService;
-use OCA\OpenCatalogi\Service\Woo\WooRequestStore;
+use OCA\OpenCatalogi\Service\Disclosure\StatutoryTerm;
+use OCA\OpenCatalogi\Service\Disclosure\TermEngineUnavailableException;
+use OCA\OpenCatalogi\Service\Disclosure\TermRefusedException;
+use OCA\OpenCatalogi\Service\Disclosure\WooRequestService;
+use OCA\OpenCatalogi\Service\Disclosure\WooRequestStore;
 use OCP\App\IAppManager;
 use OCP\IAppConfig;
 use OCP\IL10N;
@@ -48,8 +48,8 @@ use Psr\Container\ContainerInterface;
  *
  * @covers \OCA\OpenCatalogi\Controller\WooRequestController
  * @covers \OCA\OpenCatalogi\Controller\RequestRecords
- * @uses \OCA\OpenCatalogi\Service\Woo\WooRequestService
- * @uses \OCA\OpenCatalogi\Service\Woo\WooRequestStore
+ * @uses \OCA\OpenCatalogi\Service\Disclosure\WooRequestService
+ * @uses \OCA\OpenCatalogi\Service\Disclosure\WooRequestStore
  * @uses \OCA\OpenCatalogi\Service\OpenRegisterLookup
  */
 class WooRequestPauseResumeGoldenTest extends TestCase {

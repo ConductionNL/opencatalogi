@@ -96,6 +96,12 @@
 						],
 						"x-enum-labels": {
 							"infocat018": "Best-efforts obligation under art. 3.1 Woo"
+						},
+						"x-options-from": {
+							"url": "/apps/opencatalogi/api/woo/categories",
+							"responsePath": "results",
+							"valueField": "code",
+							"labelField": "label"
 						}
 					},
 					"soortHandeling": {
@@ -112,7 +118,13 @@
 							"vaststelling": "Adopted",
 							"ondertekening": "Signed"
 						},
-						"facetable": true
+						"facetable": true,
+						"x-options-from": {
+							"url": "/apps/opencatalogi/api/woo/documenthandelingen",
+							"responsePath": "results",
+							"valueField": "code",
+							"labelField": "label"
+						}
 					}
 				}
 			}

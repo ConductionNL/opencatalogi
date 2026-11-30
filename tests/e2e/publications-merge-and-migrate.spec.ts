@@ -254,11 +254,14 @@ test.describe('Publications merge and migrate', () => {
 		for (const label of [/Target Register|Doelregister/i, /Target Schema|Doelschema/i]) {
 			await dialog.getByLabel(label).click()
 			await page.keyboard.type('Publication')
-			// The exact match sorts first; Enter picks the highlighted option.
-			await expect(page.getByRole('option').first()).toHaveText(
-				/^\s*Publication\s*$/,
-			)
-			await page.keyboard.press('Enter')
+			// The filtered list is alphabetical, so "Publication Register (Magic
+			// Mapper)" can come first: click the option whose whole text is
+			// "Publication" (text, not accessible name: the ellipsised label splits).
+			await page
+				.getByRole('option')
+				.filter({ hasText: /^\s*Publication\s*$/ })
+				.first()
+				.click()
 		}
 		await dialog.getByRole('button', { name: /next|volgende/i }).click()
 
@@ -281,7 +284,8 @@ test.describe('Publications merge and migrate', () => {
 		await expect(dialog).toContainText(/discarded|verwijderd/i)
 
 		const migrate = page.waitForRequest(
-			(req) => req.method() === 'POST' && /\/api\/migrate$/.test(req.url()),
+			// OpenRegister's migrate route, versioned or not (the dialog posts to /api/v1/migrate).
+			(req) => req.method() === 'POST' && /\/api\/(v1\/)?migrate$/.test(req.url()),
 		)
 		await dialog
 			.getByRole('button', { name: /Migrate Objects|Objecten migreren/i })

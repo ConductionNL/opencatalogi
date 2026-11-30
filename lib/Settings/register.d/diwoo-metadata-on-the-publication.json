@@ -9,7 +9,13 @@
 						"type": "string",
 						"title": "Document type",
 						"description": "The kind of document, from the national list of document types. The national Woo index reads it. Stored as the resource address of the list member.",
-						"facetable": true
+						"facetable": true,
+						"x-options-from": {
+							"url": "/apps/opencatalogi/api/woo/documentsoorten",
+							"responsePath": "results",
+							"valueField": "uri",
+							"labelField": "label"
+						}
 					},
 					"fileDocumentsoorten": {
 						"type": "object",

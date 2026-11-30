@@ -40,7 +40,7 @@ interface DcatDereferenceInterface {
 	 *
 	 * @return Response The graph, the redirect, or a 404.
 	 *
-	 * @spec openspec/changes/dcat-catalogue-completion/specs/dcat-ap-harvest/spec.md#requirement-the-catalogue-is-served-as-linked-data-and-through-sparql-req-dcc-003
+	 * @spec openspec/changes/archive/2026-11-29-dcat-catalogue-completion/specs/dcat-ap-harvest/spec.md#requirement-the-catalogue-and-dataset-iris-dereference-as-linked-data-req-dcc-003
 	 */
 	public function answer(array $catalog, string $catalogSlug, string $id, string $kind): Response;
 }//end interface

@@ -24,7 +24,7 @@ use OCA\OpenCatalogi\BackgroundJob\DiwooSitemapReconciliation;
 use OCA\OpenCatalogi\Http\XMLResponse;
 use OCA\OpenCatalogi\Service\SitemapService;
 use OCA\OpenCatalogi\Service\StandardsVersionService;
-use OCA\OpenCatalogi\Service\Woo\PipelineIncidents;
+use OCA\OpenCatalogi\Service\Disclosure\PipelineIncidents;
 use OCA\OpenCatalogi\Service\WooReadinessService;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\IAppConfig;

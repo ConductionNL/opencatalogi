@@ -12,7 +12,7 @@
  * @copyright 2026 Conduction B.V.
  * @license   EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
  * @link https://www.OpenCatalogi.nl
- * @spec openspec/changes/woo-value-list-curation/specs/woo-compliance/spec.md#requirement-the-administrator-activates-the-organisations-the-installation-publishes-for-req-wvl-005
+ * @spec openspec/changes/archive/2026-11-29-woo-value-list-curation/specs/woo-compliance/spec.md#requirement-the-administrator-activates-the-organisations-the-installation-publishes-for-req-wvl-005
  */
 
 declare(strict_types=1);
@@ -28,7 +28,7 @@ use RuntimeException;
 /**
  * The adapter over stand-ins with OpenRegister's method names.
  *
- * @spec openspec/changes/woo-value-list-curation/specs/woo-compliance/spec.md#requirement-the-administrator-activates-the-organisations-the-installation-publishes-for-req-wvl-005
+ * @spec openspec/changes/archive/2026-11-29-woo-value-list-curation/specs/woo-compliance/spec.md#requirement-the-administrator-activates-the-organisations-the-installation-publishes-for-req-wvl-005
  */
 #[CoversClass(OpenRegisterOrganisations::class)]
 class OpenRegisterOrganisationsTest extends TestCase {
@@ -251,4 +251,66 @@ class OpenRegisterOrganisationsTest extends TestCase {
 		$this->expectExceptionMessage(message: 'database gone');
 		$this->adapter(services: [OpenRegisterOrganisations::MAPPER => $failing])->findByTooi(tooi: 'https://t/x');
 	}//end testWithoutOpenRegisterTheAnswerIsARefusal()
+
+	/**
+	 * Every organisation is read up to the limit, without a filter; a failing read is a refusal naming why.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/archive/2026-11-29-woo-value-list-curation/specs/woo-compliance/spec.md#requirement-the-administrator-activates-the-organisations-the-installation-publishes-for-req-wvl-005
+	 */
+	public function testEveryOrganisationIsReadUpToTheLimit(): void {
+		$mapper = new class(self::organisation(uuid: 'u1', name: 'Agency'), self::organisation(uuid: 'u2', name: 'Municipality')) {
+			/**
+			 * What findAll was asked.
+			 *
+			 * @var array{limit: int, offset: int, filters: array<string, mixed>}|null
+			 */
+			public ?array $asked = null;
+
+			/**
+			 * Whether the read fails.
+			 *
+			 * @var bool
+			 */
+			public bool $fails = false;
+
+			/**
+			 * Constructor.
+			 *
+			 * @param object $first  The first organisation.
+			 * @param object $second The second organisation.
+			 */
+			public function __construct(private object $first, private object $second) {
+			}
+
+			/**
+			 * @param int                  $limit   The limit.
+			 * @param int                  $offset  The offset.
+			 * @param array<string, mixed> $filters The filters.
+			 *
+			 * @return list<mixed>
+			 */
+			public function findAll(int $limit, int $offset, array $filters): array {
+				if ($this->fails === true) {
+					throw new \Exception('database gone');
+				}
+
+				$this->asked = ['limit' => $limit, 'offset' => $offset, 'filters' => $filters];
+				return [$this->first, 'not an entity', $this->second];
+			}
+		};
+		$adapter = $this->adapter(services: [OpenRegisterOrganisations::MAPPER => $mapper]);
+
+		$this->assertSame(
+			expected: [['uuid' => 'u1', 'name' => 'Agency'], ['uuid' => 'u2', 'name' => 'Municipality']],
+			actual: $adapter->all(limit: 500)
+		);
+		$this->assertSame(expected: ['limit' => 500, 'offset' => 0, 'filters' => []], actual: $mapper->asked);
+
+		$mapper->fails = true;
+		$this->expectException(exception: RuntimeException::class);
+		$this->expectExceptionMessage(message: 'database gone');
+		$adapter->all(limit: 500);
+	}//end testEveryOrganisationIsReadUpToTheLimit()
 }//end class

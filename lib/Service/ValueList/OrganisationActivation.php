@@ -22,7 +22,7 @@
  *
  * @link https://www.OpenCatalogi.nl
  *
- * @spec openspec/changes/woo-value-list-curation/specs/woo-compliance/spec.md#requirement-the-administrator-activates-the-organisations-the-installation-publishes-for-req-wvl-005
+ * @spec openspec/changes/archive/2026-11-29-woo-value-list-curation/specs/woo-compliance/spec.md#requirement-the-administrator-activates-the-organisations-the-installation-publishes-for-req-wvl-005
  */
 
 declare(strict_types=1);
@@ -38,7 +38,7 @@ use RuntimeException;
 /**
  * Searches the TOOI organisation registers, and activates or deactivates an organisation.
  *
- * @spec openspec/changes/woo-value-list-curation/specs/woo-compliance/spec.md#requirement-the-administrator-activates-the-organisations-the-installation-publishes-for-req-wvl-005
+ * @spec openspec/changes/archive/2026-11-29-woo-value-list-curation/specs/woo-compliance/spec.md#requirement-the-administrator-activates-the-organisations-the-installation-publishes-for-req-wvl-005
  */
 class OrganisationActivation implements OrganisationActivationInterface {
 
@@ -55,6 +55,13 @@ class OrganisationActivation implements OrganisationActivationInterface {
 	 * @var int
 	 */
 	public const SEARCH_LIMIT = 50;
+
+	/**
+	 * The most organisations a publisher picker is offered while nothing is activated.
+	 *
+	 * @var int
+	 */
+	public const PUBLISHER_LIMIT = 500;
 
 	/**
 	 * Constructor.
@@ -86,7 +93,7 @@ class OrganisationActivation implements OrganisationActivationInterface {
 	 *
 	 * @throws RuntimeException When the vocabulary or the choices cannot be read.
 	 *
-	 * @spec openspec/changes/woo-value-list-curation/specs/woo-compliance/spec.md#requirement-the-administrator-activates-the-organisations-the-installation-publishes-for-req-wvl-005
+	 * @spec openspec/changes/archive/2026-11-29-woo-value-list-curation/specs/woo-compliance/spec.md#requirement-the-administrator-activates-the-organisations-the-installation-publishes-for-req-wvl-005
 	 */
 	public function search(string $query): array {
 		$needle = mb_strtolower(trim($query));
@@ -124,7 +131,7 @@ class OrganisationActivation implements OrganisationActivationInterface {
 	 * @throws InvalidArgumentException When the uri is not an organisation of the registers, or it is deprecated.
 	 * @throws RuntimeException         When OpenRegister cannot be read or written.
 	 *
-	 * @spec openspec/changes/woo-value-list-curation/specs/woo-compliance/spec.md#requirement-the-administrator-activates-the-organisations-the-installation-publishes-for-req-wvl-005
+	 * @spec openspec/changes/archive/2026-11-29-woo-value-list-curation/specs/woo-compliance/spec.md#requirement-the-administrator-activates-the-organisations-the-installation-publishes-for-req-wvl-005
 	 */
 	public function activate(string $uri): array {
 		$concept = ($this->concepts()[$uri] ?? null);
@@ -157,11 +164,46 @@ class OrganisationActivation implements OrganisationActivationInterface {
 	 *
 	 * @throws RuntimeException When the choices cannot be written.
 	 *
-	 * @spec openspec/changes/woo-value-list-curation/specs/woo-compliance/spec.md#requirement-the-administrator-activates-the-organisations-the-installation-publishes-for-req-wvl-005
+	 * @spec openspec/changes/archive/2026-11-29-woo-value-list-curation/specs/woo-compliance/spec.md#requirement-the-administrator-activates-the-organisations-the-installation-publishes-for-req-wvl-005
 	 */
 	public function deactivate(string $uri): void {
 		$this->choices->save(choice: ['scheme' => self::SCHEME, 'entry' => $uri, 'active' => false]);
 	}//end deactivate()
+
+	/**
+	 * The OpenRegister organisations a publisher or responsible-organisation picker offers.
+	 *
+	 * Once an organisation is activated, only the activated ones that OpenRegister
+	 * holds, by name. While nothing is activated, every organisation OpenRegister
+	 * holds: activation binds from the first one, so an installation that never
+	 * curated keeps the choice it had.
+	 *
+	 * @return array{results: list<array{uuid: string, name: string}>, total: int} The organisations.
+	 *
+	 * @throws RuntimeException When the choices or OpenRegister's organisations cannot be read.
+	 *
+	 * @spec openspec/changes/archive/2026-11-29-woo-value-list-curation/specs/woo-compliance/spec.md#requirement-the-administrator-activates-the-organisations-the-installation-publishes-for-req-wvl-005
+	 */
+	public function publishers(): array {
+		$active = $this->activeEntries();
+		if ($active === []) {
+			$every = $this->organisations->all(limit: self::PUBLISHER_LIMIT);
+			return ['results' => $every, 'total' => count($every)];
+		}
+
+		$found = [];
+		foreach ($active as $uri) {
+			$organisation = $this->organisations->findByTooi(tooi: $uri);
+			if ($organisation !== null) {
+				$found[$organisation['uuid']] = $organisation;
+			}
+		}
+
+		$found = array_values($found);
+		usort($found, static fn (array $a, array $b): int => mb_strtolower($a['name']) <=> mb_strtolower($b['name']));
+
+		return ['results' => $found, 'total' => count($found)];
+	}//end publishers()
 
 	/**
 	 * The TOOI identifiers of the activated organisations.
@@ -170,7 +212,7 @@ class OrganisationActivation implements OrganisationActivationInterface {
 	 *
 	 * @throws RuntimeException When the choices cannot be read.
 	 *
-	 * @spec openspec/changes/woo-value-list-curation/specs/woo-compliance/spec.md#requirement-the-administrator-activates-the-organisations-the-installation-publishes-for-req-wvl-005
+	 * @spec openspec/changes/archive/2026-11-29-woo-value-list-curation/specs/woo-compliance/spec.md#requirement-the-administrator-activates-the-organisations-the-installation-publishes-for-req-wvl-005
 	 */
 	public function activeEntries(): array {
 		$active = [];

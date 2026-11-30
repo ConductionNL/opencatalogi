@@ -13,7 +13,7 @@
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
  *
- * @spec openspec/changes/dcat-catalogue-completion/tasks.md#task-1.4
+ * @spec openspec/changes/archive/2026-11-29-dcat-catalogue-completion/tasks.md#task-1.4
  */
 
 declare(strict_types=1);
@@ -29,7 +29,7 @@ use PHPUnit\Framework\TestCase;
  *
  * @coversNothing
  *
- * @spec openspec/changes/dcat-catalogue-completion/tasks.md#task-1.4
+ * @spec openspec/changes/archive/2026-11-29-dcat-catalogue-completion/tasks.md#task-1.4
  */
 class CatalogLicenceSchemaTest extends TestCase {
 
@@ -54,7 +54,7 @@ class CatalogLicenceSchemaTest extends TestCase {
 	/**
 	 * `dcatLicense` is a string with a title, on a schema whose hard validation would strip it otherwise.
 	 *
-	 * @spec openspec/changes/dcat-catalogue-completion/tasks.md#task-1.4
+	 * @spec openspec/changes/archive/2026-11-29-dcat-catalogue-completion/tasks.md#task-1.4
 	 *
 	 * @return void
 	 */
@@ -76,7 +76,7 @@ class CatalogLicenceSchemaTest extends TestCase {
 	/**
 	 * The base and the last catalogue fragment carry the same bumped version, so the merged schema moves.
 	 *
-	 * @spec openspec/changes/dcat-catalogue-completion/tasks.md#task-1.4
+	 * @spec openspec/changes/archive/2026-11-29-dcat-catalogue-completion/tasks.md#task-1.4
 	 *
 	 * @return void
 	 */
@@ -88,7 +88,7 @@ class CatalogLicenceSchemaTest extends TestCase {
 	/**
 	 * The catalogue modal offers the picker once the DCAT feed is on, and sends an empty licence by default.
 	 *
-	 * @spec openspec/changes/dcat-catalogue-completion/tasks.md#task-1.4
+	 * @spec openspec/changes/archive/2026-11-29-dcat-catalogue-completion/tasks.md#task-1.4
 	 *
 	 * @return void
 	 */

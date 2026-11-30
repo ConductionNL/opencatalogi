@@ -5,7 +5,7 @@
  * The licence picker offers the list only, stores the IRI and names a stored
  * value that is not on the list (REQ-DCC-001).
  *
- * @spec openspec/changes/dcat-catalogue-completion/tasks.md#task-1.4
+ * @spec openspec/changes/archive/2026-11-29-dcat-catalogue-completion/tasks.md#task-1.4
  */
 
 import { flushPromises, mount } from '@vue/test-utils'

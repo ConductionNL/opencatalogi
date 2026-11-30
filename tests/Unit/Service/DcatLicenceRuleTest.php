@@ -16,7 +16,7 @@
  *
  * @link https://www.OpenCatalogi.nl
  *
- * @spec openspec/changes/dcat-catalogue-completion/tasks.md#task-1.4
+ * @spec openspec/changes/archive/2026-11-29-dcat-catalogue-completion/tasks.md#task-1.4
  */
 
 declare(strict_types=1);

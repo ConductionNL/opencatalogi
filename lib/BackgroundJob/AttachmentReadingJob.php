@@ -22,7 +22,7 @@
  *
  * @link https://www.OpenCatalogi.nl
  *
- * @spec openspec/changes/scanned-attachments-become-searchable/specs/search/spec.md#requirement-a-published-scan-is-read-by-ocr-so-search-finds-its-words-req-socr-001
+ * @spec openspec/changes/archive/2026-11-29-scanned-attachments-become-searchable/specs/search/spec.md#requirement-a-published-scan-is-read-by-ocr-so-search-finds-its-words-req-socr-001
  */
 
 declare(strict_types=1);
@@ -43,7 +43,7 @@ use Throwable;
 /**
  * Reads one published attachment and records its reading state.
  *
- * @spec openspec/changes/scanned-attachments-become-searchable/specs/search/spec.md#requirement-a-published-scan-is-read-by-ocr-so-search-finds-its-words-req-socr-001
+ * @spec openspec/changes/archive/2026-11-29-scanned-attachments-become-searchable/specs/search/spec.md#requirement-a-published-scan-is-read-by-ocr-so-search-finds-its-words-req-socr-001
  */
 class AttachmentReadingJob extends QueuedJob {
 
@@ -98,6 +98,13 @@ class AttachmentReadingJob extends QueuedJob {
 	public const OCR_FALLBACK_METHOD = 'afterExtraction';
 
 	/**
+	 * OpenRegister's scope for app-initiated work without a user session.
+	 *
+	 * @var string
+	 */
+	public const SYSTEM_SCOPE = 'OCA\\OpenRegister\\Service\\SystemOperationContext';
+
+	/**
 	 * The reason recorded for the original of a redacted document (design D3).
 	 */
 	public const REDACTED_ORIGINAL = 'Original of a redacted document is not indexed';
@@ -129,7 +136,7 @@ class AttachmentReadingJob extends QueuedJob {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/scanned-attachments-become-searchable/specs/search/spec.md#requirement-a-published-scan-is-read-by-ocr-so-search-finds-its-words-req-socr-001
+	 * @spec openspec/changes/archive/2026-11-29-scanned-attachments-become-searchable/specs/search/spec.md#requirement-a-published-scan-is-read-by-ocr-so-search-finds-its-words-req-socr-001
 	 */
 	protected function run($argument): void {
 		$subject = $this->subject(argument: $argument);
@@ -159,7 +166,7 @@ class AttachmentReadingJob extends QueuedJob {
 	 *
 	 * @return array{0: int, 1: string, 2: bool}|null
 	 *
-	 * @spec openspec/changes/scanned-attachments-become-searchable/specs/search/spec.md#requirement-a-published-scan-is-read-by-ocr-so-search-finds-its-words-req-socr-001
+	 * @spec openspec/changes/archive/2026-11-29-scanned-attachments-become-searchable/specs/search/spec.md#requirement-a-published-scan-is-read-by-ocr-so-search-finds-its-words-req-socr-001
 	 */
 	private function subject(mixed $argument): ?array {
 		if (is_array($argument) === false) {
@@ -184,7 +191,7 @@ class AttachmentReadingJob extends QueuedJob {
 	 *
 	 * @return array{0: string, 1: string} The state and the reason.
 	 *
-	 * @spec openspec/changes/scanned-attachments-become-searchable/specs/search/spec.md#requirement-without-filinq-the-state-says-so-and-nothing-breaks-req-socr-002
+	 * @spec openspec/changes/archive/2026-11-29-scanned-attachments-become-searchable/specs/search/spec.md#requirement-without-filinq-the-state-says-so-and-nothing-breaks-req-socr-002
 	 */
 	public function read(int $fileId, bool $force): array {
 		// Only the published bytes are read (design D3): the original of a
@@ -221,7 +228,7 @@ class AttachmentReadingJob extends QueuedJob {
 	 *
 	 * @return array{0: string, 1: string}|null
 	 *
-	 * @spec openspec/changes/scanned-attachments-become-searchable/specs/search/spec.md#requirement-a-published-scan-is-read-by-ocr-so-search-finds-its-words-req-socr-001
+	 * @spec openspec/changes/archive/2026-11-29-scanned-attachments-become-searchable/specs/search/spec.md#requirement-a-published-scan-is-read-by-ocr-so-search-finds-its-words-req-socr-001
 	 */
 	private function redactionRefusal(int $fileId): ?array {
 		$redacted = false;
@@ -252,7 +259,7 @@ class AttachmentReadingJob extends QueuedJob {
 	 *
 	 * @return array{0: string, 1: string} The state and the reason.
 	 *
-	 * @spec openspec/changes/scanned-attachments-become-searchable/specs/search/spec.md#requirement-without-filinq-the-state-says-so-and-nothing-breaks-req-socr-002
+	 * @spec openspec/changes/archive/2026-11-29-scanned-attachments-become-searchable/specs/search/spec.md#requirement-without-filinq-the-state-says-so-and-nothing-breaks-req-socr-002
 	 */
 	public function fromOcrAnswer(mixed $answer): array {
 		if (is_array($answer) === false || $answer === []) {
@@ -336,8 +343,18 @@ class AttachmentReadingJob extends QueuedJob {
 			return [self::STATE_UNAVAILABLE, 'OCR is not installed'];
 		}
 
+		// The job runs from cron, where there is no user: OpenRegister's RBAC refused
+		// the OCR result filinq stores ("User 'Anonymous' does not have permission"),
+		// so every scan ended as failed. The call runs in OpenRegister's system scope,
+		// entered from code only and ended with the call.
+		$read = static fn (): mixed => $fallback->{self::OCR_FALLBACK_METHOD}($fileId, $extractor, $force);
+		$scoped = $read;
+		if (class_exists(self::SYSTEM_SCOPE) === true) {
+			$scoped = static fn (): mixed => (self::SYSTEM_SCOPE)::run($read);
+		}
+
 		try {
-			$answer = $fallback->{self::OCR_FALLBACK_METHOD}($fileId, $extractor, $force);
+			$answer = $scoped();
 		} catch (Throwable $e) {
 			$this->logger->warning('[AttachmentReadingJob] the OCR fallback failed', ['fileId' => $fileId, 'exception' => $e->getMessage()]);
 			return [self::STATE_FAILED, 'OCR failed'];
@@ -355,7 +372,7 @@ class AttachmentReadingJob extends QueuedJob {
 	 *
 	 * @return array{0: string, 1: string}|null
 	 *
-	 * @spec openspec/changes/scanned-attachments-become-searchable/specs/search/spec.md#requirement-a-published-scan-is-read-by-ocr-so-search-finds-its-words-req-socr-001
+	 * @spec openspec/changes/archive/2026-11-29-scanned-attachments-become-searchable/specs/search/spec.md#requirement-a-published-scan-is-read-by-ocr-so-search-finds-its-words-req-socr-001
 	 */
 	private function typeRefusal(int $fileId): ?array {
 		$mimeType = $this->mimeType(fileId: $fileId);
@@ -423,7 +440,7 @@ class AttachmentReadingJob extends QueuedJob {
 	 *
 	 * @throws \Psr\Container\ContainerExceptionInterface When the app manager cannot be resolved.
 	 *
-	 * @spec openspec/changes/scanned-attachments-become-searchable/specs/search/spec.md#requirement-a-published-scan-is-read-by-ocr-so-search-finds-its-words-req-socr-001
+	 * @spec openspec/changes/archive/2026-11-29-scanned-attachments-become-searchable/specs/search/spec.md#requirement-a-published-scan-is-read-by-ocr-so-search-finds-its-words-req-socr-001
 	 */
 	private function ocrInstalled(): bool {
 		$apps = $this->container->get(IAppManager::class);

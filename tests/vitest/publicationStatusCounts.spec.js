@@ -8,8 +8,10 @@
  */
 import { describe, expect, it, vi } from 'vitest'
 import {
+	catalogPairs,
 	countQuery,
 	deriveStatusCounts,
+	fetchPairCounts,
 	fetchPublicationStatusCounts,
 	statusCountFilters,
 } from '../../src/services/publicationStatusCounts.js'
@@ -153,5 +155,79 @@ describe('fetchPublicationStatusCounts', () => {
 		})
 
 		expect(await fetchPublicationStatusCounts({ register: 'r1', schema: 's1', now: NOW, fetchFn })).toBeNull()
+	})
+})
+
+describe('catalogPairs', () => {
+	it('lists every register and schema pair of the catalogues once', () => {
+		expect(catalogPairs([
+			{ registers: ['26'], schemas: ['40', '41'] },
+			{ registers: [26], schemas: [40] },
+			{ registers: [], schemas: ['42'] },
+		])).toEqual([
+			{ register: '26', schema: '40' },
+			{ register: '26', schema: '41' },
+		])
+	})
+
+	it('answers no pairs for no catalogues', () => {
+		expect(catalogPairs(undefined)).toEqual([])
+	})
+
+	it('keeps only pairs of installed registers that hold the schema, by id, uuid or slug', () => {
+		const registers = [
+			{ id: 27, uuid: 'reg-uuid', slug: 'publication', schemas: [{ id: 42, slug: 'publication' }, { id: 67, uuid: 'sch-uuid', slug: 'page' }] },
+		]
+		expect(catalogPairs([
+			{ registers: ['27'], schemas: ['42', 'sch-uuid', '99'] },
+			{ registers: ['publication'], schemas: ['page'] },
+			{ registers: ['stackiq'], schemas: ['module', 'usage'] },
+			{ registers: ['Voorbeeld Registers 1'], schemas: ['Voorbeeld Schemas 1'] },
+		], registers)).toEqual([
+			{ register: '27', schema: '42' },
+			{ register: '27', schema: 'sch-uuid' },
+			{ register: 'publication', schema: 'page' },
+		])
+	})
+
+	it('keeps every pair while the installed registers are not known', () => {
+		expect(catalogPairs([{ registers: ['stackiq'], schemas: ['module'] }], [])).toEqual([
+			{ register: 'stackiq', schema: 'module' },
+		])
+	})
+})
+
+describe('fetchPairCounts', () => {
+	it('reads each pair from the uncapped count endpoint', async () => {
+		const fetchFn = vi.fn(async (url) => ({ ok: true, json: async () => ({ value: url.includes('/40/') ? 1178 : 3 }) }))
+
+		const counts = await fetchPairCounts({
+			pairs: [{ register: '26', schema: '40' }, { register: '26', schema: '41' }],
+			prefix: '/index.php',
+			fetchFn,
+		})
+
+		expect(fetchFn).toHaveBeenCalledWith('/index.php/apps/openregister/api/objects/aggregations/26/40/value?metric=count', { method: 'GET', headers: {} })
+		expect(counts).toEqual([
+			{ register: '26', schema: '40', count: 1178 },
+			{ register: '26', schema: '41', count: 3 },
+		])
+	})
+
+	it('leaves out a pair whose count fails and answers null when none can be read', async () => {
+		const failing = vi.fn(async (url) => (url.includes('/41/') ? { ok: false, json: async () => ({}) } : { ok: true, json: async () => ({ value: 7 }) }))
+		expect(await fetchPairCounts({ pairs: [{ register: '26', schema: '40' }, { register: '26', schema: '41' }], fetchFn: failing }))
+			.toEqual([{ register: '26', schema: '40', count: 7 }])
+
+		const down = vi.fn(async () => { throw new Error('offline') })
+		expect(await fetchPairCounts({ pairs: [{ register: '26', schema: '40' }], fetchFn: down })).toBeNull()
+		expect(await fetchPairCounts({ pairs: [] })).toBeNull()
+	})
+
+	it('reads the body of a refused count, so the browser closes the request', async () => {
+		const text = vi.fn(async () => '{"status":404}')
+		const refused = vi.fn(async () => ({ ok: false, status: 404, text, json: async () => ({}) }))
+		expect(await fetchPairCounts({ pairs: [{ register: 'stackiq', schema: 'module' }], fetchFn: refused })).toBeNull()
+		expect(text).toHaveBeenCalledTimes(1)
 	})
 })

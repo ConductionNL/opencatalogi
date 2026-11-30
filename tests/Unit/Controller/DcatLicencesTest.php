@@ -13,7 +13,7 @@
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
  *
- * @spec openspec/changes/dcat-catalogue-completion/tasks.md#task-1.4
+ * @spec openspec/changes/archive/2026-11-29-dcat-catalogue-completion/tasks.md#task-1.4
  */
 
 declare(strict_types=1);
@@ -41,14 +41,14 @@ use ReflectionMethod;
 /**
  * The licence pickers read the same list a save is held to.
  *
- * @spec openspec/changes/dcat-catalogue-completion/tasks.md#task-1.4
+ * @spec openspec/changes/archive/2026-11-29-dcat-catalogue-completion/tasks.md#task-1.4
  */
 class DcatLicencesTest extends TestCase {
 
 	/**
 	 * The service's answer: every bundled member, with its code, IRI and both labels, and the list's provenance.
 	 *
-	 * @spec openspec/changes/dcat-catalogue-completion/tasks.md#task-1.4
+	 * @spec openspec/changes/archive/2026-11-29-dcat-catalogue-completion/tasks.md#task-1.4
 	 *
 	 * @return void
 	 */
@@ -68,7 +68,7 @@ class DcatLicencesTest extends TestCase {
 	/**
 	 * Every IRI the picker offers is one the save rule accepts.
 	 *
-	 * @spec openspec/changes/dcat-catalogue-completion/tasks.md#task-1.4
+	 * @spec openspec/changes/archive/2026-11-29-dcat-catalogue-completion/tasks.md#task-1.4
 	 *
 	 * @return void
 	 */
@@ -83,7 +83,7 @@ class DcatLicencesTest extends TestCase {
 	/**
 	 * The route answers the service's list for a signed-in caller who is not an administrator.
 	 *
-	 * @spec openspec/changes/dcat-catalogue-completion/tasks.md#task-1.4
+	 * @spec openspec/changes/archive/2026-11-29-dcat-catalogue-completion/tasks.md#task-1.4
 	 *
 	 * @return void
 	 */

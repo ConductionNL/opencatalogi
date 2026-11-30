@@ -87,7 +87,7 @@ import { NcButton, NcNoteCard } from '@nextcloud/vue'
  * mandatory property it checks, each dataset that misses one, and what
  * data.overheid.nl would reject. Advisory only: it never changes the feed.
  *
- * @spec openspec/changes/dcat-catalogue-completion/tasks.md
+ * @spec openspec/changes/archive/2026-11-29-dcat-catalogue-completion/tasks.md
  */
 export default {
 	name: 'DcatFeedValidation',

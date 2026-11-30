@@ -350,19 +350,25 @@ availability; neither placement MUST block the maps (PUB-MAP-001) or contacts
 
 ### Requirement: The server tells the page whether a publication is public (REQ-PPW-001)
 
-`GET /api/publications/{id}/visibility` SHALL answer the publication's state as one of draft, scheduled, public, withdrawn or archived, computed from its publication date, depublication date and lifecycle status. It SHALL refuse a user who cannot read the publication.
+`GET /api/publications/{id}/visibility` SHALL answer the publication's state as one of draft, in_review, approved, scheduled, public, withdrawn or archived, computed by `PublicationStateService::stateOf()` from its stored lifecycle state and, while that state is `published`, its publication date and depublication date (REQ-PLC-002). It SHALL refuse a user who cannot read the publication.
 
 #### Scenario: A publication with a past publication date
 
-- **GIVEN** a publication with a publication date last week and no depublication date
+- **GIVEN** a publication in stored state `published` with a publication date last week and no depublication date
 - **WHEN** an editor's page calls `GET /api/publications/{id}/visibility`
 - **THEN** the answer is public
 
 #### Scenario: A withdrawn publication
 
-- **GIVEN** a publication whose depublication date has passed
+- **GIVEN** a publication in stored state `published` whose depublication date has passed
 - **WHEN** the page asks for its visibility
 - **THEN** the answer is withdrawn
+
+#### Scenario: A publication in review
+
+- **GIVEN** a publication in stored state `in_review` with a publication date last week
+- **WHEN** the page asks for its visibility
+- **THEN** the answer is in_review
 
 ### Requirement: An editor publishes or withdraws a publication in one action (REQ-PPW-002)
 
@@ -1032,135 +1038,42 @@ The publication schema SHALL carry `plainSummary` (string, at most 1,500 charact
 - **WHEN** the officer polls it
 - **THEN** the answer carries the error and the publication is unchanged
 
-## Data Model
+### Requirement: A draft needs only a title (REQ-PRP-001)
 
-The publication schema is defined in `publication_register.json`.
+The publication schema SHALL declare, in its `x-openregister-lifecycle` states, no required fields beyond `title` for state `draft`, and `summary`, `description` and `organization` required for states `in_review`, `approved` and `published`.
 
-| Field | Type | Required | Description |
-|-------|------|----------|-------------|
-| title | string | Yes | The title of the publication |
-| summary | string | No | Brief description of the publication |
-| description | string | No | Detailed description of the publication |
-| organization | string | No | Reference to the owning organization (facetable) |
-| themes | array(string) | No | List of theme references (facetable) |
+#### Scenario: An editor saves an incomplete draft
+<!-- @e2e exclude Server-side rule; proven by PublicationRequiredAtPublishTest::testADraftWithOnlyATitleIsSaved. -->
+- **GIVEN** a new publication with only the title "Council papers for 15 October"
+- **WHEN** the editor saves it
+- **THEN** it is stored in state `draft`
 
-Note: Publications also inherit OpenRegister system fields (`@self.uuid`, `@self.created`, `@self.updated`, `@self.schema`, `@self.register`, `@self.files`, etc.). Publication visibility is NOT an OR system field: it is governed by the object's own `publicatiedatum`/`depublicatiedatum` fields under OR's RBAC predicate `{group:public, match:{publicatiedatum:{$lte:$now}}}`. The former object-level `@self.published`/`@self.depublished` predicate has been removed from OpenRegister core.
+### Requirement: Publishing refuses a publication missing a required field (REQ-PRP-002)
 
-## User Interface
+Every transition into `in_review`, `approved` or `published` SHALL be refused by OpenRegister while `summary`, `description` or `organization` is empty, and the refusal SHALL name each missing field. OpenCatalogi SHALL NOT publish through any path that bypasses the transition.
 
-The Nextcloud admin UI provides:
-- **PublicationIndex.vue** (`/publications/{catalogSlug}`) - Publications list filtered by catalog
-- **PublicationDetail.vue** (`/publications/{catalogSlug}/{id}`) - Single publication detail view
-- **PublicationList.vue** - Publication list component
-- **PublicationTable.vue** - Tabular publication display
-- **PublishPublicationDialog.vue** - Dialog for publishing/depublishing
-- **Various object modals** - ViewObject, DeleteObject, MergeObject, LockObject, etc.
+#### Scenario: Publish now names the missing fields
+<!-- @e2e exclude Server-side rule; proven by PublicationRequiredAtPublishTest::testPublishingWithoutSummaryIsRefusedByName. -->
+- **GIVEN** a draft with a title and an organisation but no summary and no description
+- **WHEN** an editor publishes it
+- **THEN** the publish is refused naming `summary` and `description`
+- **AND** the publication stays a draft
 
-## API Endpoints
+#### Scenario: A Woo batch publish follows the same rule
+<!-- @e2e exclude Server-side path; proven by BatchPublicationWriterTest::testABatchPublicationGoesThroughTheTransition. -->
+- **GIVEN** a Woo batch whose decision publication has no organisation
+- **WHEN** the batch is published
+- **THEN** the publish is refused naming `organization`
 
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| GET | `/api/{catalogSlug}` | List publications in a catalog (public, paginated, with facets) |
-| GET | `/api/{catalogSlug}/{id}` | Get single publication detail |
-| GET | `/api/{catalogSlug}/{id}/attachments` | Get publication attachments/files |
-| GET | `/api/{catalogSlug}/{id}/download` | Download publication files |
-| GET | `/api/{catalogSlug}/{id}/uses` | Get outgoing relations (this publication references) |
-| GET | `/api/{catalogSlug}/{id}/used` | Get incoming relations (other objects reference this) |
-| OPTIONS | `/api/{catalogSlug}` | CORS preflight |
-| OPTIONS | `/api/{catalogSlug}/{id}` | CORS preflight |
-| OPTIONS | `/api/{catalogSlug}/{id}/uses` | CORS preflight |
-| OPTIONS | `/api/{catalogSlug}/{id}/used` | CORS preflight |
-| OPTIONS | `/api/{catalogSlug}/{id}/attachments` | CORS preflight |
-| OPTIONS | `/api/{catalogSlug}/{id}/download` | CORS preflight |
+### Requirement: The forms say what is needed to publish (REQ-PRP-003)
 
-All `{catalogSlug}` routes have the requirement `[a-z0-9-]+` and must be placed LAST in `routes.php` to avoid matching specific named routes like `/api/themes`, `/api/glossary`, etc.
+The new and edit publication forms SHALL mark summary, description and organisation "Required to publish". The publish dialog SHALL list, before the editor confirms, each selected publication that misses a field with the names of those fields, and SHALL publish only the others.
 
-## PublicationsController Helper Methods (Gap 22)
-
-### findObjectLocation() - Magic Table Scanning
-
-The `PublicationsController` contains a private `findObjectLocation(string $uuid)` method that scans all OpenRegister magic tables to find which register/schema combination an object belongs to:
-
-1. **Discovery**: Queries `information_schema.tables` for all tables matching `oc_openregister_table_%`
-2. **UNION ALL**: Builds a single SQL query that searches all magic tables simultaneously:
-   ```sql
-   (SELECT 1 AS register_id, 2 AS schema_id FROM oc_openregister_table_1_2 WHERE _uuid = 'abc-123')
-   UNION ALL
-   (SELECT 1 AS register_id, 3 AS schema_id FROM oc_openregister_table_1_3 WHERE _uuid = 'abc-123')
-   ...
-   LIMIT 1
-   ```
-3. **Table name parsing**: Register and schema IDs are extracted from table names via regex: `oc_openregister_table_(\d+)_(\d+)`
-4. **Returns**: `{ register: int, schema: int }` or null if not found
-
-This is used as a fallback when the catalog's register/schema combinations don't contain the requested object (e.g., object was moved or catalog config is stale).
-
-### extractFilterValues() - Filter Syntax with [or] Support
-
-The `extractFilterValues(mixed $filter)` method normalizes various filter formats into an array of integer values:
-
-| Input Format | Example | Result |
-|-------------|---------|--------|
-| Single numeric | `1` | `[1]` |
-| Simple array | `[1, 2, 3]` | `[1, 2, 3]` |
-| OR operator (array) | `{ "or": [1, 2, 3] }` | `[1, 2, 3]` |
-| OR operator (string) | `{ "or": "1,2,3" }` | `[1, 2, 3]` |
-| AND operator (array) | `{ "and": [1, 2] }` | `[1, 2]` |
-| AND operator (string) | `{ "and": "1,2" }` | `[1, 2]` |
-| Comma-separated string | `"1,2,3"` | `[1, 2, 3]` |
-
-This supports the `[or]` query parameter syntax used by frontends: `?schemas[or]=1,2,3`.
-
-## Scenarios
-
-### Scenario: List publications in a catalog
-- GIVEN a catalog with slug "publications" exists with schemas [1, 2] and registers [1]
-- WHEN a GET request is made to `/api/publications`
-- THEN the catalog is resolved by slug (from cache or DB)
-- AND ObjectService.searchObjectsPaginated is called with `_schemas: [1, 2]`, `_register: 1`
-- AND results include pagination (results, total, page, pages, limit, offset)
-- AND `@catalog` metadata is added to the response (slug, title, schemas, registers)
-- AND CORS headers are included
-
-### Scenario: Multi-schema catalog strips non-universal ordering
-- GIVEN a catalog spanning schemas with different property names (e.g., "name" vs "naam")
-- WHEN ordering by a non-universal field is requested
-- THEN only universal order fields (uuid, created, updated, published, depublished) are allowed
-- AND non-universal order fields are stripped from the query
-
-### Scenario: Get single publication with fallback location
-- GIVEN a publication with UUID "xyz-789" exists
-- WHEN a GET request is made to `/api/publications/xyz-789`
-- THEN the controller first tries the catalog's register/schema combinations (fast path)
-- AND if not found, findObjectLocation() searches all magic tables via UNION ALL query (fallback)
-- AND if found, renders the entity with `_extend` parameters
-- AND returns 404 if not found in any location
-
-### Scenario: Get publication attachments
-- GIVEN a published publication with UUID "abc-123" and attached files
-- WHEN a GET request is made to `/api/publications/abc-123/attachments`
-- THEN the publication is verified to exist in the catalog
-- AND PublicationService.attachments() returns the file metadata
-
-### Scenario: Traverse publication relations
-- GIVEN a publication "abc" that references objects "def" and "ghi"
-- WHEN a GET request is made to `/api/publications/abc/uses`
-- THEN ObjectService.getObjectUses() returns "def" and "ghi" with RBAC enabled
-- AND register/schema context is set via findObjectLocation for magic table routing
-
-### Scenario: Filter extraction with OR syntax
-- GIVEN a request with `?schemas[or]=1,2,3`
-- WHEN extractFilterValues() processes the filter
-- THEN it returns `[1, 2, 3]` as integer values
-- AND these can be used to filter across multiple schemas
-
-## Dependencies
-
-- **OpenRegister ObjectService** - searchObjectsPaginated, searchObjects, find, renderEntity, getObjectUses, getObjectUsedBy, buildSearchQuery
-- **CatalogiService** - getCatalogBySlug for catalog resolution and caching
-- **PublicationService** - attachments(), download() for file operations
-- **IDBConnection** - Direct SQL for findObjectLocation across all magic tables
-- **Nextcloud IAppConfig** - Configuration for schema/register mappings
+#### Scenario: Two selected, one incomplete
+- **GIVEN** two selected publications, one without a summary
+- **WHEN** the editor opens Publish publications
+- **THEN** the dialog names the incomplete one with "summary"
+- **AND** the button reads "Publish 1 of 2 publications"
 
 ### Requirement: A publication keeps one identifier for life (REQ-CVS-006)
 
@@ -1339,3 +1252,294 @@ The publication schema SHALL carry `sourceIdentifiers`: an array of `{system (st
 - **GIVEN** dossiq's handoff payload with `caseReference` set to a case uuid
 - **WHEN** it is saved as a publication
 - **THEN** `sourceIdentifiers` holds `{system: "case", identifier: <that uuid>, public: false}`
+
+### Requirement: The publication declares one lifecycle with named transitions (REQ-PLC-001)
+
+The publication schema in `lib/Settings/publication_register.json` SHALL declare its `x-openregister-lifecycle` on the field `status` with the stored states `draft`, `in_review`, `approved`, `published` and `archived`, initial `draft` and final `archived`. It SHALL declare these named transitions and no other:
+
+| action | from | to | note |
+|---|---|---|---|
+| `submit` | draft | in_review | |
+| `approve` | in_review | approved | |
+| `reject` | in_review | draft | declares a required input `reason` |
+| `retract` | approved | draft | |
+| `publish` | approved | published | sets `firstReleasedAt` to `@now` when empty |
+| `publishWithoutReview` | draft | published | allowed only while the app config `publication_review_required` is `false`; sets `firstReleasedAt` when empty |
+| `archive` | published | archived | the existing transition, unchanged |
+
+The `status` enum SHALL list the five stored states. `firstReleasedAt` SHALL be a `date-time` property marked `immutable` (OpenRegister REQ-OAS-005), so it is set once and never changed. A list-form edit of `status` that no transition allows SHALL be refused by OpenRegister's `LifecycleValidationListener` with code `lifecycle-invalid-transition`. A named transition not allowed from the current state SHALL be refused by `TransitionEngine::transition()` with a message that names the action and the current state. `GET /apps/openregister/api/objects/{id}/available-actions` SHALL answer the moves allowed from the publication's current state, and `GET /api/publications/lifecycle` SHALL answer the whole transition table above as JSON for a caller that wants it without an object.
+
+#### Scenario: An illegal move is refused by name
+<!-- @e2e exclude API contract on OpenRegister's transition route; proven by PublicationLifecycleTest::testAnIllegalMoveIsRefusedByName, which fails on today's code because the schema declares only archive. -->
+
+- **GIVEN** a publication in state `draft`
+- **WHEN** a caller posts `{"action": "approve"}` to `/apps/openregister/api/objects/{id}/transition`
+- **THEN** the answer is 422 and its message names `approve` and the state `draft`
+- **AND** the publication is still `draft`
+
+#### Scenario: A list-form edit that skips review is refused
+<!-- @e2e exclude Pre-save refusal by OpenRegister's lifecycle listener; proven by PublicationLifecycleTest::testAListFormEditThatSkipsReviewIsRefused. -->
+
+- **GIVEN** a publication in state `in_review`
+- **WHEN** a caller saves it with `status` `published`
+- **THEN** the save is refused with code `lifecycle-invalid-transition` naming `status`, `in_review` and `published`
+
+#### Scenario: The allowed moves are published
+<!-- @e2e exclude API contract; proven by PublicationLifecycleControllerTest::testTheTransitionTableIsPublished and PublicationLifecycleTest::testAvailableActionsFollowTheState. -->
+
+- **GIVEN** a publication in state `in_review`
+- **WHEN** a caller asks its available actions
+- **THEN** the answer lists exactly `approve` and `reject`
+- **AND** `GET /api/publications/lifecycle` lists all seven transitions with their from and to states
+
+#### Scenario: Publishing without review is closed when review is required
+<!-- @e2e exclude Guard on the transition; proven by PublicationLifecycleTest::testPublishWithoutReviewIsRefusedWhenReviewIsRequired. -->
+
+- **GIVEN** `publication_review_required` is `true` and a publication in state `draft`
+- **WHEN** a caller runs `publishWithoutReview`
+- **THEN** the transition is refused and the publication stays `draft`
+
+### Requirement: The state of a publication is one value the server computes (REQ-PLC-002)
+
+`PublicationStateService::stateOf()` SHALL answer one of `draft`, `in_review`, `approved`, `scheduled`, `public`, `withdrawn` and `archived`. The stored states `draft`, `in_review`, `approved` and `archived` SHALL be answered as stored. For the stored state `published` it SHALL derive `scheduled`, `public` or `withdrawn` from `publicationDate` and `depublicationDate` exactly as it does today. An empty stored `status` SHALL answer `draft`. The publications list (`src/views/publications/`) SHALL show this value as a column and as a facet, and the publication detail page SHALL show it in its header. Both SHALL take it from the server (`GET /api/publications/{id}/visibility` and a `state` key the list endpoint adds per row), never compute it in the browser.
+
+#### Scenario: One state on the list and the page
+
+- **GIVEN** five publications: one `draft`, one `in_review`, one `published` with a publication date next week, one `published` with a publication date last week, and one `published` whose depublication date has passed
+- **WHEN** an editor opens the publications list and then each detail page
+- **THEN** the list shows Draft, In review, Scheduled, Public and Withdrawn
+- **AND** each detail page shows the same state as its row
+
+#### Scenario: A stored draft with a past date is still a draft
+<!-- @e2e exclude Server-side derivation; proven by PublicationStateServiceTest::testAStoredDraftWithAPastPublicationDateIsADraft, which fails on today's code because stateOf reads only the dates. -->
+
+- **GIVEN** a publication with stored state `draft` and a publication date last week
+- **WHEN** its state is computed
+- **THEN** the state is `draft`
+
+### Requirement: A publication is public only in the published state, and every publish path moves the lifecycle (REQ-PLC-003)
+
+The public read rule of the publication schema SHALL require the stored `status` to be `published` in addition to the date conditions (RET-001 as modified). Every path that makes a publication public SHALL run a named transition through `TransitionEngine` instead of writing `publicationDate` alone: `PublicationStateController::publish()`, `EventService::publishObject()`, `BatchPublicationWriter` and `src/modals/object/MassPublishObjects.vue`. Each SHALL run `publish` from `approved`, or `publishWithoutReview` from `draft` while review is not required, and SHALL set `publicationDate` in the same call through the transition's `data`. When the transition is refused, the path SHALL report the refusal and SHALL NOT write `publicationDate`. A batch publish from a Woo batch (`BatchPublicationWriter`) SHALL create the publication in state `approved` and run `publish`, because the batch review is its approval.
+
+#### Scenario: A draft with a past date is not public
+<!-- @e2e exclude Read rule on a public endpoint; proven by PublicationLifecycleReadRuleTest::testADraftWithAPastPublicationDateIsNotPublic, which reads the shipped read rule and fails on today's code because the rule matches dates only. -->
+
+- **GIVEN** a publication with stored state `draft` and a publication date last week
+- **WHEN** an anonymous reader fetches it on the public API, in search or in a sitemap
+- **THEN** it is absent and the direct fetch answers 404
+
+#### Scenario: Publish now moves the lifecycle
+
+- **GIVEN** a publication in state `approved`
+- **WHEN** an editor chooses Publish now on its page
+- **THEN** its state is `published`, its publication date is now and `firstReleasedAt` is set
+- **AND** the page shows Public
+
+#### Scenario: Publish now on an unreviewed draft when review is required
+<!-- @e2e exclude Controller refusal; proven by PublicationStateControllerTest::testPublishRefusesAnUnreviewedDraftWhenReviewIsRequired. -->
+
+- **GIVEN** `publication_review_required` is `true` and a publication in state `draft`
+- **WHEN** `POST /api/publications/{id}/publish` is called
+- **THEN** the answer is 422 naming `publish` and `draft`
+- **AND** no `publicationDate` is written
+
+### Requirement: A caller lists exactly the publications ready to publish (REQ-PLC-005)
+
+`GET /api/publications/ready` SHALL answer, for an authenticated caller, the publications whose stored state is `approved`, that the caller may read, as `{results: [{id, title, catalog, caseReference, approvedAt, updated}], total, since}`. It SHALL accept `since` (an ISO 8601 moment; only publications that entered `approved` at or after it) and `caseReference` (exact match, where the schema carries it). It SHALL answer nothing else: no draft, no publication in review, no published one. An anonymous caller SHALL get 401. The route SHALL be declared before any `/api/publications/{id}` route in `appinfo/routes.php`.
+
+#### Scenario: A source system reconciles
+<!-- @e2e exclude API contract for a calling system; proven by ReadyPublicationsControllerTest::testOnlyApprovedPublicationsAreListed, which fails on today's code because the route does not exist. -->
+
+- **GIVEN** four publications: one `draft`, one `in_review`, two `approved` of which one entered `approved` yesterday, and one `published`
+- **WHEN** an authenticated caller asks `GET /api/publications/ready?since=<today 00:00>`
+- **THEN** the answer lists exactly the one approved today, with `total` 1
+
+#### Scenario: An anonymous caller
+<!-- @e2e exclude Auth posture; proven by ReadyPublicationsControllerTest::testAnAnonymousCallerIsRefused. -->
+
+- **WHEN** an anonymous caller asks `GET /api/publications/ready`
+- **THEN** the answer is 401
+
+### Requirement: A public publication can be unlisted and put back (REQ-PLC-006)
+
+The publication schema SHALL carry a boolean `unlisted`, default `false`. While `unlisted` is `true` the publication SHALL stay readable at its own public link (the public API by id, its attachments and downloads) and SHALL be absent from: `POST /api/publications/search` and every listing endpoint of `PublicationsController`, the DiWoo sitemaps (`SitemapService`), the DCAT feed (`DcatService`), the federation list (`GET /api/federation/publications`) and the OAI-PMH list verbs when that endpoint ships. `PlooiDeliveryService::deliver()` SHALL refuse an unlisted publication and record the reason `unlisted`. The filter SHALL sit in the one place each surface builds its query, not as a post-filter in a view. Unlisting SHALL NOT write a depublication and SHALL NOT send a withdrawal. Clearing `unlisted` SHALL put the publication back on every surface at the next request, and the detail page SHALL offer Unlist and List again to a user with the update right.
+
+#### Scenario: Unlisted, still reachable
+
+- **GIVEN** a public publication that an editor has unlisted
+- **WHEN** an anonymous reader searches for its title, and opens its public link
+- **THEN** search does not find it
+- **AND** its public link still shows it with its files
+
+#### Scenario: Unlisted publications stay off the machine surfaces
+<!-- @e2e exclude Public XML and JSON feeds; proven by UnlistedPublicationTest::testAnUnlistedPublicationIsAbsentFromSitemapDcatAndFederation and PlooiDeliveryServiceTest::testAnUnlistedPublicationIsNotDelivered, which fail on today's code because no surface reads the flag. -->
+
+- **GIVEN** a public, unlisted Woo publication
+- **WHEN** its category sitemap page, the DCAT feed and the federation list are requested, and PLOOI delivery runs for it
+- **THEN** none of them carries it and PLOOI delivery records `unlisted`
+
+#### Scenario: Put back
+
+- **GIVEN** an unlisted public publication
+- **WHEN** an editor chooses List again
+- **THEN** search finds it and its category sitemap page carries it
+
+### Requirement: Existing publications get a stored state on upgrade (REQ-PLC-007)
+
+A repair step `OCA\OpenCatalogi\Repair\BackfillPublicationLifecycleState`, registered post-migration in `appinfo/info.xml` after `InitializeSettings`, SHALL set the stored state of every publication whose `status` is empty: `published` with `firstReleasedAt` set to its `publicationDate` when a `publicationDate` is set, else `draft`. It SHALL leave `archived` as it is, and it SHALL report the counts. It SHALL be idempotent. It SHALL also rewrite the public read rule on an install where the schema import is skipped because the version did not move, as `WOO536RepairReadRules` does.
+
+#### Scenario: A legacy public publication stays public
+<!-- @e2e exclude Repair step; proven by BackfillPublicationLifecycleStateTest::testALegacyPublicationWithADateBecomesPublished. -->
+
+- **GIVEN** a publication with an empty `status` and a publication date last year
+- **WHEN** the repair step runs
+- **THEN** its stored state is `published`, `firstReleasedAt` is that date, and it is still public
+
+#### Scenario: A legacy publication without a date becomes a draft
+<!-- @e2e exclude Repair step; proven by BackfillPublicationLifecycleStateTest::testALegacyPublicationWithoutADateBecomesADraft. -->
+
+- **GIVEN** a publication with an empty `status` and no publication date
+- **WHEN** the repair step runs
+- **THEN** its stored state is `draft`
+
+## Data Model
+
+The publication schema is defined in `publication_register.json`.
+
+| Field | Type | Required | Description |
+|-------|------|----------|-------------|
+| title | string | Yes | The title of the publication |
+| summary | string | No | Brief description of the publication |
+| description | string | No | Detailed description of the publication |
+| organization | string | No | Reference to the owning organization (facetable) |
+| themes | array(string) | No | List of theme references (facetable) |
+
+Note: Publications also inherit OpenRegister system fields (`@self.uuid`, `@self.created`, `@self.updated`, `@self.schema`, `@self.register`, `@self.files`, etc.). Publication visibility is NOT an OR system field: it is governed by the object's own `publicatiedatum`/`depublicatiedatum` fields under OR's RBAC predicate `{group:public, match:{publicatiedatum:{$lte:$now}}}`. The former object-level `@self.published`/`@self.depublished` predicate has been removed from OpenRegister core.
+
+## User Interface
+
+The Nextcloud admin UI provides:
+- **PublicationIndex.vue** (`/publications/{catalogSlug}`) - Publications list filtered by catalog
+- **PublicationDetail.vue** (`/publications/{catalogSlug}/{id}`) - Single publication detail view
+- **PublicationList.vue** - Publication list component
+- **PublicationTable.vue** - Tabular publication display
+- **PublishPublicationDialog.vue** - Dialog for publishing/depublishing
+- **Various object modals** - ViewObject, DeleteObject, MergeObject, LockObject, etc.
+
+## API Endpoints
+
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| GET | `/api/{catalogSlug}` | List publications in a catalog (public, paginated, with facets) |
+| GET | `/api/{catalogSlug}/{id}` | Get single publication detail |
+| GET | `/api/{catalogSlug}/{id}/attachments` | Get publication attachments/files |
+| GET | `/api/{catalogSlug}/{id}/download` | Download publication files |
+| GET | `/api/{catalogSlug}/{id}/uses` | Get outgoing relations (this publication references) |
+| GET | `/api/{catalogSlug}/{id}/used` | Get incoming relations (other objects reference this) |
+| OPTIONS | `/api/{catalogSlug}` | CORS preflight |
+| OPTIONS | `/api/{catalogSlug}/{id}` | CORS preflight |
+| OPTIONS | `/api/{catalogSlug}/{id}/uses` | CORS preflight |
+| OPTIONS | `/api/{catalogSlug}/{id}/used` | CORS preflight |
+| OPTIONS | `/api/{catalogSlug}/{id}/attachments` | CORS preflight |
+| OPTIONS | `/api/{catalogSlug}/{id}/download` | CORS preflight |
+
+All `{catalogSlug}` routes have the requirement `[a-z0-9-]+` and must be placed LAST in `routes.php` to avoid matching specific named routes like `/api/themes`, `/api/glossary`, etc.
+
+## PublicationsController Helper Methods (Gap 22)
+
+### findObjectLocation() - Magic Table Scanning
+
+The `PublicationsController` contains a private `findObjectLocation(string $uuid)` method that scans all OpenRegister magic tables to find which register/schema combination an object belongs to:
+
+1. **Discovery**: Queries `information_schema.tables` for all tables matching `oc_openregister_table_%`
+2. **UNION ALL**: Builds a single SQL query that searches all magic tables simultaneously:
+   ```sql
+   (SELECT 1 AS register_id, 2 AS schema_id FROM oc_openregister_table_1_2 WHERE _uuid = 'abc-123')
+   UNION ALL
+   (SELECT 1 AS register_id, 3 AS schema_id FROM oc_openregister_table_1_3 WHERE _uuid = 'abc-123')
+   ...
+   LIMIT 1
+   ```
+3. **Table name parsing**: Register and schema IDs are extracted from table names via regex: `oc_openregister_table_(\d+)_(\d+)`
+4. **Returns**: `{ register: int, schema: int }` or null if not found
+
+This is used as a fallback when the catalog's register/schema combinations don't contain the requested object (e.g., object was moved or catalog config is stale).
+
+### extractFilterValues() - Filter Syntax with [or] Support
+
+The `extractFilterValues(mixed $filter)` method normalizes various filter formats into an array of integer values:
+
+| Input Format | Example | Result |
+|-------------|---------|--------|
+| Single numeric | `1` | `[1]` |
+| Simple array | `[1, 2, 3]` | `[1, 2, 3]` |
+| OR operator (array) | `{ "or": [1, 2, 3] }` | `[1, 2, 3]` |
+| OR operator (string) | `{ "or": "1,2,3" }` | `[1, 2, 3]` |
+| AND operator (array) | `{ "and": [1, 2] }` | `[1, 2]` |
+| AND operator (string) | `{ "and": "1,2" }` | `[1, 2]` |
+| Comma-separated string | `"1,2,3"` | `[1, 2, 3]` |
+
+This supports the `[or]` query parameter syntax used by frontends: `?schemas[or]=1,2,3`.
+
+## Scenarios
+
+### Scenario: List publications in a catalog
+- GIVEN a catalog with slug "publications" exists with schemas [1, 2] and registers [1]
+- WHEN a GET request is made to `/api/publications`
+- THEN the catalog is resolved by slug (from cache or DB)
+- AND ObjectService.searchObjectsPaginated is called with `_schemas: [1, 2]`, `_register: 1`
+- AND results include pagination (results, total, page, pages, limit, offset)
+- AND `@catalog` metadata is added to the response (slug, title, schemas, registers)
+- AND CORS headers are included
+
+### Scenario: Multi-schema catalog strips non-universal ordering
+- GIVEN a catalog spanning schemas with different property names (e.g., "name" vs "naam")
+- WHEN ordering by a non-universal field is requested
+- THEN only universal order fields (uuid, created, updated, published, depublished) are allowed
+- AND non-universal order fields are stripped from the query
+
+### Scenario: Get single publication with fallback location
+- GIVEN a publication with UUID "xyz-789" exists
+- WHEN a GET request is made to `/api/publications/xyz-789`
+- THEN the controller first tries the catalog's register/schema combinations (fast path)
+- AND if not found, findObjectLocation() searches all magic tables via UNION ALL query (fallback)
+- AND if found, renders the entity with `_extend` parameters
+- AND returns 404 if not found in any location
+
+### Scenario: Get publication attachments
+- GIVEN a published publication with UUID "abc-123" and attached files
+- WHEN a GET request is made to `/api/publications/abc-123/attachments`
+- THEN the publication is verified to exist in the catalog
+- AND PublicationService.attachments() returns the file metadata
+
+### Scenario: Traverse publication relations
+- GIVEN a publication "abc" that references objects "def" and "ghi"
+- WHEN a GET request is made to `/api/publications/abc/uses`
+- THEN ObjectService.getObjectUses() returns "def" and "ghi" with RBAC enabled
+- AND register/schema context is set via findObjectLocation for magic table routing
+
+### Scenario: Filter extraction with OR syntax
+- GIVEN a request with `?schemas[or]=1,2,3`
+- WHEN extractFilterValues() processes the filter
+- THEN it returns `[1, 2, 3]` as integer values
+- AND these can be used to filter across multiple schemas
+
+## Dependencies
+
+- **OpenRegister ObjectService** - searchObjectsPaginated, searchObjects, find, renderEntity, getObjectUses, getObjectUsedBy, buildSearchQuery
+- **CatalogiService** - getCatalogBySlug for catalog resolution and caching
+- **PublicationService** - attachments(), download() for file operations
+- **IDBConnection** - Direct SQL for findObjectLocation across all magic tables
+- **Nextcloud IAppConfig** - Configuration for schema/register mappings
+
+### Requirement: A publication says which portal catalogue lists it (REQ-PPC-001)
+
+The `publication` schema SHALL declare three optional string properties a portal's request catalogue reads: `portal` (the slug of the portal whose catalogue lists the publication, facetable), `topic` (the heading it is listed under, facetable) and `route` (the in-portal route of the form that starts the request). A publication saved with them SHALL keep them, and a read filtered on `portal` SHALL find it. A publication without them SHALL be valid and SHALL be listed by no portal catalogue.
+
+#### Scenario: A publication saved for a portal keeps its catalogue fields
+<!-- @e2e exclude Schema declaration; pinned by PublicationPortalCatalogueSchemaTest, live check in portaliq intake-catalogue-and-address-without-sign-in T3. -->
+
+- **GIVEN** the publication schema as it ships
+- **WHEN** a publication is saved with `portal` "zuiddrecht", `topic` "Verhuizen" and `route` "aanvragen/verhuizing"
+- **THEN** it reads back with the three values
+- **AND** a read of publications filtered on `portal` "zuiddrecht" returns it

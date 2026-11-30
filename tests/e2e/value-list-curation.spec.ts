@@ -15,18 +15,18 @@
  * proposal takes them out of the officer's category list. The type and the
  * hidden flag are restored afterwards.
  *
- * @e2e openspec/changes/woo-value-list-curation/specs/woo-compliance/spec.md#scenario-an-administrator-puts-the-most-used-category-first
+ * @e2e openspec/changes/archive/2026-11-29-woo-value-list-curation/specs/woo-compliance/spec.md#scenario-an-administrator-puts-the-most-used-category-first
  * An administrator activates gemeente Dordrecht and gemeente Zwijndrecht out of
  * the TOOI register in the settings; the activated set officers are offered is
  * exactly those two. The activations before the test are restored afterwards.
  *
- * @e2e openspec/changes/woo-value-list-curation/specs/woo-compliance/spec.md#scenario-a-water-board-hides-the-categories-it-never-publishes
- * @e2e openspec/changes/woo-value-list-curation/specs/woo-compliance/spec.md#scenario-only-activated-organisations-are-offered
+ * @e2e openspec/changes/archive/2026-11-29-woo-value-list-curation/specs/woo-compliance/spec.md#scenario-a-water-board-hides-the-categories-it-never-publishes
+ * @e2e openspec/changes/archive/2026-11-29-woo-value-list-curation/specs/woo-compliance/spec.md#scenario-only-activated-organisations-are-offered
  */
 import { expect, test } from './authenticated-request.ts'
 
 const API_BASE = '/index.php/apps/opencatalogi/api'
-const SETTINGS_PAGE = '/index.php/settings/admin/opencatalogi'
+const SETTINGS_PAGE = '/index.php/settings/admin/opencatalogi#harvest'
 const SCHEME = 'informatiecategorieen'
 const SUBSIDIES = 'infocat013'
 const COVENANTS = 'infocat011'
@@ -69,6 +69,25 @@ test.describe('Value list curation (REQ-WVL-002)', () => {
 		page,
 		request: admin,
 	}) => {
+		// Start from a known order with the category last, so the moves are made
+		// whatever order the instance had (afterAll puts the original back).
+		const list = await (
+			await admin.get(`${API_BASE}/woo/value-list-choices?scheme=${SCHEME}`)
+		).json()
+		const entries: Array<{ uri: string, code: string }> = list.entries ?? []
+		const subsidies = entries.find((entry) => entry.code === SUBSIDIES)
+		expect(subsidies, `${SUBSIDIES} is in the list`).toBeTruthy()
+		const start = await admin.put(`${API_BASE}/woo/value-list-choices/order`, {
+			data: {
+				scheme: SCHEME,
+				entries: [
+					...entries.filter((entry) => entry.code !== SUBSIDIES).map((entry) => entry.uri),
+					subsidies!.uri,
+				],
+			},
+		})
+		expect(start.ok(), 'the starting order is saved').toBe(true)
+
 		await page.goto(SETTINGS_PAGE)
 		const section = page.getByTestId('category-explanations')
 		await expect(section).toBeVisible()
@@ -202,6 +221,8 @@ test.describe('Activated organisations (REQ-WVL-005)', () => {
 	const DORDRECHT = 'https://identifier.overheid.nl/tooi/id/gemeente/gm0505'
 	const ZWIJNDRECHT = 'https://identifier.overheid.nl/tooi/id/gemeente/gm0642'
 	let before: string[] = []
+	/** The OpenRegister organisations this test activated, which admin leaves again. */
+	const activated: string[] = []
 
 	test.beforeAll(async ({ request: admin }) => {
 		const active = await (await admin.get(`${API_BASE}/woo/organisations`)).json()
@@ -224,6 +245,13 @@ test.describe('Activated organisations (REQ-WVL-005)', () => {
 				data: { entry: uri, active: true },
 			})
 		}
+		// Activating creates the OpenRegister organisation with admin as a member.
+		// Left a member, admin belongs to several organisations and the "member of
+		// one organisation" rule fills no organisation for the publications later
+		// in the run (422 "organization is required in state in_review").
+		for (const uuid of activated) {
+			await admin.post(`/index.php/apps/openregister/api/organisations/${uuid}/leave`, { data: {} })
+		}
 	})
 
 	test('only activated organisations are offered', async ({
@@ -236,7 +264,8 @@ test.describe('Activated organisations (REQ-WVL-005)', () => {
 		await expect(section.getByTestId('activated-organisations-empty')).toBeVisible()
 
 		for (const [name, code] of [['Dordrecht', 'gm0505'], ['Zwijndrecht', 'gm0642']]) {
-			await section.getByTestId('activated-organisations-query').getByRole('textbox').fill(name)
+			// NcTextField puts the testid on the input itself, so the field is found by its label.
+			await section.getByRole('textbox', { name: 'Search by name or code' }).fill(name)
 			await section.getByTestId('activated-organisations-search').click()
 			const row = section.getByTestId(`activated-organisation-${code}`)
 			await expect(row).toBeVisible()
@@ -245,8 +274,15 @@ test.describe('Activated organisations (REQ-WVL-005)', () => {
 					response.url().endsWith('/woo/organisations/activation')
 					&& response.request().method() === 'PUT',
 			)
-			await row.getByRole('switch').click()
-			expect((await saved).ok()).toBe(true)
+			// nc-vue's switch label lies over the input and takes the pointer, so the switch is toggled by keyboard.
+			await row.getByRole('switch').focus()
+			await page.keyboard.press('Space')
+			const answer = await saved
+			expect(answer.ok()).toBe(true)
+			const organisation = (await answer.json()).organisation
+			if (typeof organisation === 'string' && organisation !== '') {
+				activated.push(organisation)
+			}
 		}
 
 		const offered = await (await admin.get(`${API_BASE}/woo/organisations/active`)).json()

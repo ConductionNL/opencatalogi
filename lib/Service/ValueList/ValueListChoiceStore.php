@@ -17,7 +17,7 @@
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * @version GIT: <git_id>
  * @link https://www.OpenCatalogi.nl
- * @spec openspec/changes/woo-value-list-curation/tasks.md#task-1.1
+ * @spec openspec/changes/archive/2026-11-29-woo-value-list-curation/tasks.md#task-1.1
  */
 
 declare(strict_types=1);
@@ -33,7 +33,7 @@ use OCA\OpenCatalogi\Contract\OpenRegisterLookupInterface;
 /**
  * The stored choices of one value list, keyed by entry URI.
  *
- * @spec openspec/changes/woo-value-list-curation/specs/woo-compliance/spec.md#requirement-the-organisations-own-text-sits-beside-the-normative-entry-req-wvl-001
+ * @spec openspec/changes/archive/2026-11-29-woo-value-list-curation/specs/woo-compliance/spec.md#requirement-the-organisations-own-text-sits-beside-the-normative-entry-req-wvl-001
  */
 class ValueListChoiceStore {
 	use ReadsObjectProperties;
@@ -71,7 +71,7 @@ class ValueListChoiceStore {
 	 *
 	 * @throws RuntimeException When OpenRegister or the schema configuration is not there, or the read fails.
 	 *
-	 * @spec openspec/changes/woo-value-list-curation/specs/woo-compliance/spec.md#requirement-the-organisations-own-text-sits-beside-the-normative-entry-req-wvl-001
+	 * @spec openspec/changes/archive/2026-11-29-woo-value-list-curation/specs/woo-compliance/spec.md#requirement-the-organisations-own-text-sits-beside-the-normative-entry-req-wvl-001
 	 */
 	public function forScheme(string $scheme): array {
 		$choices = [];
@@ -95,7 +95,7 @@ class ValueListChoiceStore {
 	 *
 	 * @throws RuntimeException When OpenRegister or the schema configuration is not there.
 	 *
-	 * @spec openspec/changes/woo-value-list-curation/specs/woo-compliance/spec.md#requirement-a-category-explanation-is-served-publicly-req-wvl-003
+	 * @spec openspec/changes/archive/2026-11-29-woo-value-list-curation/specs/woo-compliance/spec.md#requirement-a-category-explanation-is-served-publicly-req-wvl-003
 	 */
 	public function save(array $choice): void {
 		$scheme = (string)($choice['scheme'] ?? '');
@@ -138,7 +138,7 @@ class ValueListChoiceStore {
 	 *
 	 * @throws RuntimeException When OpenRegister or the schema configuration is not there.
 	 *
-	 * @spec openspec/changes/woo-value-list-curation/specs/woo-compliance/spec.md#requirement-the-administrators-order-drives-every-pick-list-req-wvl-002
+	 * @spec openspec/changes/archive/2026-11-29-woo-value-list-curation/specs/woo-compliance/spec.md#requirement-the-administrators-order-drives-every-pick-list-req-wvl-002
 	 */
 	public function saveOrder(string $scheme, array $entries): int {
 		$current = $this->forScheme(scheme: $scheme);

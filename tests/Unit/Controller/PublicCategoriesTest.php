@@ -12,7 +12,7 @@
  * @copyright 2026 Conduction B.V.
  * @license   EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
  * @link https://www.OpenCatalogi.nl
- * @spec openspec/changes/woo-value-list-curation/tasks.md#task-3.1
+ * @spec openspec/changes/archive/2026-11-29-woo-value-list-curation/tasks.md#task-3.1
  */
 
 declare(strict_types=1);
@@ -23,7 +23,7 @@ use OCA\OpenCatalogi\Controller\ValueListChoicesController;
 use OCA\OpenCatalogi\Service\DcatVocabularyService;
 use OCA\OpenCatalogi\Service\TooiVocabularyService;
 use OCA\OpenCatalogi\Service\ValueListsService;
-use OCA\OpenCatalogi\Service\Woo\RefusalGrounds;
+use OCA\OpenCatalogi\Service\Disclosure\RefusalGrounds;
 use OCA\OpenCatalogi\Service\ValueList\ValueListChoiceStore;
 use OCA\OpenCatalogi\Service\ValueList\ValueListView;
 use OCP\AppFramework\Http\Attribute\CORS;
@@ -45,7 +45,7 @@ use RuntimeException;
  * @uses   \OCA\OpenCatalogi\Service\ValueListsService
  * @uses   \OCA\OpenCatalogi\Service\TooiVocabularyService
  * @uses   \OCA\OpenCatalogi\Service\DcatVocabularyService
- * @uses   \OCA\OpenCatalogi\Service\Woo\RefusalGrounds
+ * @uses   \OCA\OpenCatalogi\Service\Disclosure\RefusalGrounds
  */
 class PublicCategoriesTest extends TestCase {
 
@@ -70,7 +70,7 @@ class PublicCategoriesTest extends TestCase {
 		$config = $this->createMock(originalClassName: IAppConfig::class);
 		$config->method('getValueString')->willReturn('{}');
 		$lists = new ValueListsService(
-			tooi: new TooiVocabularyService(),
+			tooi: \Unit\Support\RecordedTooiRegister::service(),
 			dcat: new DcatVocabularyService(),
 			grounds: new RefusalGrounds(),
 			appConfig: $config

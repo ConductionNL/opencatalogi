@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+         xmlns:dcat="http://www.w3.org/ns/dcat#"
+         xmlns:dct="http://purl.org/dc/terms/"
+         xmlns:foaf="http://xmlns.com/foaf/0.1/">
+  <dcat:Catalog rdf:about="https://data.example.nl/catalog">
+    <dct:title xml:lang="nl">Open data Zuiddrecht</dct:title>
+    <dcat:dataset>
+      <dcat:Dataset rdf:about="https://data.example.nl/dataset/afvalinzameling">
+        <dct:title>Afvalinzameling</dct:title>
+        <dct:description>Ophaaldagen per wijk.</dct:description>
+        <dcat:keyword>afval</dcat:keyword>
+        <dcat:keyword>wijken</dcat:keyword>
+        <dct:modified rdf:datatype="http://www.w3.org/2001/XMLSchema#date">2026-09-01</dct:modified>
+        <dct:publisher>
+          <foaf:Organization>
+            <foaf:name>Gemeente Zuiddrecht</foaf:name>
+          </foaf:Organization>
+        </dct:publisher>
+      </dcat:Dataset>
+    </dcat:dataset>
+    <dcat:dataset rdf:resource="https://data.example.nl/dataset/speelplaatsen"/>
+  </dcat:Catalog>
+  <dcat:Dataset rdf:about="https://data.example.nl/dataset/speelplaatsen">
+    <dct:title>Speelplaatsen</dct:title>
+    <dct:description>Locaties van openbare speelplaatsen.</dct:description>
+    <dcat:keyword>spelen</dcat:keyword>
+    <dct:modified rdf:datatype="http://www.w3.org/2001/XMLSchema#date">2026-08-15</dct:modified>
+  </dcat:Dataset>
+  <rdf:Description rdf:about="https://data.example.nl/dataset/parkeerzones">
+    <rdf:type rdf:resource="http://www.w3.org/ns/dcat#Dataset"/>
+    <dct:title>Parkeerzones</dct:title>
+    <dct:description>Betaald parkeren per zone.</dct:description>
+    <dcat:keyword>parkeren</dcat:keyword>
+    <dct:modified rdf:datatype="http://www.w3.org/2001/XMLSchema#date">2026-07-30</dct:modified>
+  </rdf:Description>
+  <dcat:Dataset>
+    <dct:title>Bomenregister</dct:title>
+  </dcat:Dataset>
+</rdf:RDF>

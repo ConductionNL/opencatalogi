@@ -15,7 +15,7 @@
  *
  * @link https://www.OpenCatalogi.nl
  *
- * @spec openspec/changes/dataset-views-on-the-public-page/specs/open-data-tables/spec.md#requirement-anyone-reads-a-view-s-data-while-the-publication-is-public-req-dsv-002
+ * @spec openspec/changes/archive/2026-11-29-dataset-views-on-the-public-page/specs/open-data-tables/spec.md#requirement-anyone-reads-a-view-s-data-while-the-publication-is-public-req-dsv-002
  */
 
 declare(strict_types=1);
@@ -33,7 +33,7 @@ use OCA\OpenRegister\Service\Aggregation\AggregationRunnerInterface;
  *
  * Every read runs as the system: the caller has checked that the publication is readable.
  *
- * @spec openspec/changes/dataset-views-on-the-public-page/specs/open-data-tables/spec.md#requirement-anyone-reads-a-view-s-data-while-the-publication-is-public-req-dsv-002
+ * @spec openspec/changes/archive/2026-11-29-dataset-views-on-the-public-page/specs/open-data-tables/spec.md#requirement-anyone-reads-a-view-s-data-while-the-publication-is-public-req-dsv-002
  */
 class DatasetViewData {
 
@@ -78,7 +78,7 @@ class DatasetViewData {
 	 *
 	 * @return array<string, mixed> `kind`, `columns`, `results`, `total`, `page` and `pages`.
 	 *
-	 * @spec openspec/changes/dataset-views-on-the-public-page/specs/open-data-tables/spec.md#requirement-anyone-reads-a-view-s-data-while-the-publication-is-public-req-dsv-002
+	 * @spec openspec/changes/archive/2026-11-29-dataset-views-on-the-public-page/specs/open-data-tables/spec.md#requirement-anyone-reads-a-view-s-data-while-the-publication-is-public-req-dsv-002
 	 */
 	public function table(array $view, array $table): array {
 		$columns = array_values(array_map('strval', (array)($view['columns'] ?? [])));
@@ -101,7 +101,7 @@ class DatasetViewData {
 	 *
 	 * @return array<string, mixed> `kind`, `x`, `y`, `aggregate`, `points` and `truncated`.
 	 *
-	 * @spec openspec/changes/dataset-views-on-the-public-page/specs/open-data-tables/spec.md#requirement-anyone-reads-a-view-s-data-while-the-publication-is-public-req-dsv-002
+	 * @spec openspec/changes/archive/2026-11-29-dataset-views-on-the-public-page/specs/open-data-tables/spec.md#requirement-anyone-reads-a-view-s-data-while-the-publication-is-public-req-dsv-002
 	 * @SuppressWarnings(PHPMD.StaticAccess) AggregationQuery::grouped() and ::create() are OpenRegister's value factories.
 	 */
 	public function chart(array $view, array $table): array {
@@ -158,7 +158,7 @@ class DatasetViewData {
 	 *
 	 * @return array<string, mixed> The FeatureCollection with `skipped` and `truncated`.
 	 *
-	 * @spec openspec/changes/dataset-views-on-the-public-page/specs/open-data-tables/spec.md#requirement-anyone-reads-a-view-s-data-while-the-publication-is-public-req-dsv-002
+	 * @spec openspec/changes/archive/2026-11-29-dataset-views-on-the-public-page/specs/open-data-tables/spec.md#requirement-anyone-reads-a-view-s-data-while-the-publication-is-public-req-dsv-002
 	 */
 	public function map(array $view, array $table): array {
 		$map = new MapPoints(view: $view, limit: self::MAX_POINTS);

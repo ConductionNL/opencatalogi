@@ -1,0 +1,29 @@
+{
+	"_note": "Register fragment for woo-value-list-curation 5.1 (REQ-WVL-005). The publication form's publisher (`organization`) and responsible-organisation (`responsibleOrganization`) pickers read GET /api/woo/organisations/publishers: the activated organisations once one is activated, every OpenRegister organisation before that. nextcloud-vue's form reads `x-options-from` ahead of the `nc-organisation` reference lookup; the stored value stays the organisation's uuid. The version is the publication schema's merged version, so the last fragment in name order (woo-x-access-boundary-hardening.json) carries the same bump.",
+	"components": {
+		"schemas": {
+			"publication": {
+				"slug": "publication",
+				"version": "0.0.25",
+				"properties": {
+					"organization": {
+						"x-options-from": {
+							"url": "/apps/opencatalogi/api/woo/organisations/publishers",
+							"responsePath": "results",
+							"valueField": "uuid",
+							"labelField": "name"
+						}
+					},
+					"responsibleOrganization": {
+						"x-options-from": {
+							"url": "/apps/opencatalogi/api/woo/organisations/publishers",
+							"responsePath": "results",
+							"valueField": "uuid",
+							"labelField": "name"
+						}
+					}
+				}
+			}
+		}
+	}
+}

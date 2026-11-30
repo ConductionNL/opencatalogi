@@ -39,8 +39,8 @@ namespace OCA\OpenCatalogi\Controller;
 use OCA\OpenCatalogi\Contract\InformationCategoryRegistryInterface;
 use OCA\OpenCatalogi\Contract\TransparencyWorkflowServiceInterface;
 use OCA\OpenCatalogi\Service\CapabilityRights;
-use OCA\OpenCatalogi\Service\Woo\CaseDocuments;
-use OCA\OpenCatalogi\Service\Woo\RedactionNotVerifiableException;
+use OCA\OpenCatalogi\Service\Disclosure\CaseDocuments;
+use OCA\OpenCatalogi\Service\Disclosure\RedactionNotVerifiableException;
 use OCA\OpenCatalogi\Settings\OpenCatalogiAdmin;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Http;
@@ -101,7 +101,7 @@ class WooController extends Controller {
 	 * @spec openspec/specs/woo-transparency/spec.md#requirement-weigeringsgronden-refusal-grounds
 	 *
 	 * @no-admin-idor-exempt Returns the WOO Art. 5.1/5.2 refusal-grounds catalogue: dossiq's
-	 *   list, or the vendored snapshot of it (`Service\Woo\RefusalGrounds`) — published
+	 *   list, or the vendored snapshot of it (`Service\Disclosure\RefusalGrounds`) — published
 	 *   Dutch statute, the same rows for every caller. The only parameter is a `search`
 	 *   substring filter over that list, so there is no caller-supplied object id and
 	 *   nothing to scope. Verifiable by reading `WooService::getWeigeringsgronden()`.
@@ -134,7 +134,7 @@ class WooController extends Controller {
 	 * @NoCSRFRequired
 	 *
 	 * @spec openspec/specs/woo-compliance/spec.md#requirement-the-editor-is-offered-the-17-categories-req-wpc-003
-	 * @spec openspec/changes/woo-value-list-curation/specs/woo-compliance/spec.md#requirement-categories-that-do-not-apply-are-hidden-and-their-sitemap-stays-valid-req-wvl-004
+	 * @spec openspec/changes/archive/2026-11-29-woo-value-list-curation/specs/woo-compliance/spec.md#requirement-categories-that-do-not-apply-are-hidden-and-their-sitemap-stays-valid-req-wvl-004
 	 *
 	 * @no-admin-idor-exempt Returns the information categories, the same rows for
 	 *   every caller: a controlled vocabulary plus this instance's own additions,
@@ -324,7 +324,7 @@ class WooController extends Controller {
 	 *
 	 * @NoCSRFRequired
 	 *
-	 * @spec openspec/changes/woo-document-assessment-screen/specs/woo-transparency/spec.md#requirement-a-person-marks-a-redaction-verified-before-it-can-be-published-req-wda-004
+	 * @spec openspec/changes/archive/2026-11-29-woo-document-assessment-screen/specs/woo-transparency/spec.md#requirement-a-person-marks-a-redaction-verified-before-it-can-be-published-req-wda-004
 	 */
 	#[AuthorizedAdminSetting(settings: OpenCatalogiAdmin::class)]
 	public function verifyRedaction(string $batchId, string $docId): JSONResponse {

@@ -1,0 +1,6 @@
+# Tasks: publication-lists-in-a-portal-catalogue
+
+- [x] 1.1 `lib/Settings/register.d/publication-lists-in-a-portal-catalogue.json`: `portal`, `topic`, `route` on `publication`; merged version 0.0.21 in `woo-x-access-boundary-hardening.json` (REQ-PPC-001). Verify: `tests/Unit/Settings/PublicationPortalCatalogueSchemaTest.php`.
+- [x] 1.2 Titles and descriptions in `l10n/en.json` and `l10n/nl.json`. Verify: `node scripts/check-schema-l10n.js` adds no uncovered string.
+- [x] 2.1 Live: a publication saved with the three fields keeps them and is found by a `portal` filter; portaliq's catalogue lists it under its topic (portaliq `intake-catalogue-and-address-without-sign-in` T3).
+  - Run 28 Nov 2026 on a sandbox reference stack (Nextcloud 34, MariaDB, Redis, OpenRegister main, opencatalogi with this branch, portaliq development, Zuiddrecht example site): after the upgrade the publication schema is 0.0.21 with `portal`, `topic` and `route`; a publication saved with portal `zuiddrecht`, topic "Verhuizen en adres" and route `aanvragen/verhuizing` keeps all three through draft, in review, approved and published; `?portal=zuiddrecht` returns it (1 of 1); portaliq's signed-out `GET /portal/api/intake/catalogue?portal=zuiddrecht` lists it under its topic, and a Zuiddrecht page with the catalogue block shows it in Chromium.
