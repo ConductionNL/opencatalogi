@@ -108,7 +108,7 @@ class SetupStatusStateListenerTest extends TestCase
 
         $this->listener->handle(event: self::render(app: 'opencatalogi', template: 'index'));
 
-        $this->assertNull(($this->provided['setup_status'])());
+        $this->assertNull(actual: ($this->provided['setup_status'])());
 
     }//end testGivesNullWhenTheReportFails()
 
