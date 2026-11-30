@@ -671,7 +671,7 @@ describe('ObjectStore', () => {
 				Promise.resolve(
 					respond({
 						results: [{ id: '1', slug: 'woo', title: 'Woo' }],
-						total: 1,
+						total: 30,
 						pages: 1,
 					}),
 				),
@@ -680,10 +680,98 @@ describe('ObjectStore', () => {
 			await store.fetchCollection('catalog')
 			await flush()
 
-			// One call for the collection, one for the menu walk.
-			expect(fetch).toHaveBeenCalledTimes(2)
+			// One call for the collection, then the menu walk: the collection
+			// holds 1 of 30 catalogs, so it is not the menu's source.
 			expect(fetch.mock.calls[1][0]).toContain('_limit=100')
 			expect(store.menuCatalogs).toEqual([entry('1', 'woo', 'Woo')])
+		})
+
+		it('takes its entries from a catalog collection fetch that holds every catalog, without a walk', async () => {
+			fetch.mockImplementation(() =>
+				Promise.resolve(
+					respond({
+						results: [
+							{ id: '1', slug: 'woo', title: 'Woo', registers: [19] },
+							{ id: '2', title: 'No slug' },
+						],
+						total: 2,
+						pages: 1,
+					}),
+				),
+			)
+
+			await store.fetchCollection('catalog')
+			await flush()
+
+			expect(fetch).toHaveBeenCalledTimes(1)
+			expect(
+				fetch.mock.calls.some(([url]) => url.includes('_limit=100')),
+			).toBe(false)
+			expect(store.menuCatalogs).toEqual([entry('1', 'woo', 'Woo', [19], [])])
+		})
+
+		it('walks when the catalog collection fetch does not say how many catalogs exist', async () => {
+			fetch.mockImplementation(() =>
+				Promise.resolve(
+					respond({
+						results: [{ id: '1', slug: 'woo', title: 'Woo' }],
+					}),
+				),
+			)
+
+			await store.fetchCollection('catalog')
+			await flush()
+
+			expect(
+				fetch.mock.calls.filter(([url]) => url.includes('_limit=100')),
+			).toHaveLength(1)
+			expect(store.menuCatalogs).toEqual([entry('1', 'woo', 'Woo')])
+		})
+
+		it('empties the entries when a complete catalog fetch holds no catalogs', async () => {
+			store.menuCatalogs = [entry('9', 'gone', 'Gone')]
+			fetch.mockImplementation(() =>
+				Promise.resolve(respond({ results: [], total: 0, pages: 1 })),
+			)
+
+			await store.fetchCollection('catalog')
+			await flush()
+
+			expect(fetch).toHaveBeenCalledTimes(1)
+			expect(store.menuCatalogs).toEqual([])
+		})
+
+		it('a complete catalog fetch overtakes a walk that started before it', async () => {
+			let releaseWalk
+			fetch.mockImplementationOnce(
+				() =>
+					new Promise((resolve) => {
+						releaseWalk = () =>
+							resolve(
+								respond({
+									results: [{ id: '1', slug: 'old', title: 'Old' }],
+									pages: 1,
+								}),
+							)
+					}),
+			)
+			fetch.mockImplementation(() =>
+				Promise.resolve(
+					respond({
+						results: [{ id: '2', slug: 'new', title: 'New' }],
+						total: 1,
+						pages: 1,
+					}),
+				),
+			)
+
+			const walk = store.fetchMenuCatalogs()
+			await store.fetchCollection('catalog')
+			await flush()
+			releaseWalk()
+			await walk
+
+			expect(store.menuCatalogs).toEqual([entry('2', 'new', 'New')])
 		})
 
 		it('derives the page count from total when the response has no pages', async () => {
@@ -773,7 +861,7 @@ describe('ObjectStore', () => {
 							)
 					})
 				}
-				return Promise.resolve(respond({ results: [], total: 0, pages: 1 }))
+				return Promise.resolve(respond({ results: [], total: 5, pages: 1 }))
 			})
 
 			await Promise.all([
@@ -838,7 +926,7 @@ describe('ObjectStore', () => {
 		})
 
 		it('does not fail the collection fetch when the menu walk fails', async () => {
-			fetch.mockResolvedValueOnce(respond({ results: [], total: 0, pages: 1 }))
+			fetch.mockResolvedValueOnce(respond({ results: [], total: 5, pages: 1 }))
 			fetch.mockResolvedValueOnce({ ok: false })
 			const warn = jest.spyOn(console, 'warn').mockImplementation(() => {})
 
