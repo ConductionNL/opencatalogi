@@ -827,6 +827,22 @@ class WooServiceTest extends TestCase {
 
 	}//end testGroundsAreStoredOnceAsSettledCodes()
 
+	/**
+	 * Publishing needs the register and the batch schema, and names them when missing.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing
+	 */
+	public function testPublishNeedsTheRegisterAndBatchSchema(): void {
+		unset($this->store['woo_batch_schema']);
+
+		$this->expectException(exception: \RuntimeException::class);
+		$this->expectExceptionMessage(message: 'OpenRegister WOO register/schema unavailable');
+		$this->service->publishBatch(batchId: 'batch-1');
+
+	}//end testPublishNeedsTheRegisterAndBatchSchema()
+
 	public function testGetBatchProducesDocumentSummary(): void {
 		$this->seedBatchWithAssessments();
 		$batch = $this->service->getBatch('batch-1');
