@@ -439,27 +439,43 @@ components, page types, a per-app translate closure, and a computed
 - THEN it MUST render through `CnAppRoot` passing the manifest, custom components, page types, translate closure, and computed permissions
 
 ### Requirement: Dashboard overview view (DSH-010)
-The system SHALL provide a `Dashboard.vue` overview. The total publication
-count MUST be sourced from OR's generic ad-hoc aggregation endpoint
-(`GET /api/objects/aggregations/{register}/{schema}/value?metric=count`), NOT
-from a bespoke, page-capped count query — landed via
-`dashboard-consume-or-aggregations`.
+The system SHALL provide a `Dashboard.vue` overview whose counts are uncapped. The total and the status KPIs MUST come from OpenRegister's ad-hoc count (`GET /api/objects/aggregations/{register}/{schema}/value?metric=count`), not from a page-capped query.
 
-The three status-breakdown KPIs (concept/published/depublished) remain
-list-derived from a bounded publication fetch: that status is COMPUTED from a
-date comparison against "now" (`publicatiedatum`/`depublicatiedatum`), not a
-stored field, so it cannot be grouped by via OR's field-based aggregation
-without either a materialized status field or confirmed null-safe date-range
-filter support (unconfirmed — see the implementation note in
-`openspec/changes/dashboard-consume-or-aggregations/tasks.md`). This is a
-known, tracked gap, not an oversight.
+The status KPIs count each publication under one status. The status is COMPUTED from `publicationDate` (P) and `depublicationDate` (D) against "now" (`services/publicationStatus.js`), not stored:
 
-**Priority:** Should **Status:** Partially implemented — total count fixed via ad-hoc aggregation; status-breakdown KPIs remain list-derived (tracked gap)
+- **Concept**: P not set, and D not set or after now
+- **Scheduled**: P after now, and D not set or after P
+- **Published**: P on or before now, and D not set or after now
+- **Depublished**: D on or before now, whatever P is
+- **Invalid window**: P after now and D on or before P, while D is after now. It never goes live. The dashboard counts it in no status KPI and names how many there are on the total tile ("Never go live"); the publication's Visibility card shows it as an error, and the Publications list marks its row as an error.
+
+The stored `status` field plays no part in these statuses.
+
+The KPIs are differences of ad-hoc counts with `lte` / `gt` / `isnull` date filters, so they have no row cap. An invalid window compares two fields, which no filter can, so the publications with both dates ahead are read and checked in the browser; that read stops after 20 pages of 500. When a count fails, or the statuses do not add up to the total (a date the filters cannot place, such as an empty one), the KPIs fall back to the bounded publication fetch. When only the invalid-window read fails, only Scheduled and the invalid windows fall back to it.
+
+**Priority:** Should **Status:** Implemented
 
 #### Scenario: dashboard overview shows the publication count
-- GIVEN `Dashboard.vue` renders the overview
-- WHEN it displays the total publication count
-- THEN the count MUST be sourced from OR's ad-hoc aggregation `value` endpoint, not a bespoke `_limit`-capped count query
+<!-- @e2e exclude Count source; proven by src/views/dashboard/DashboardStatusCounts.spec.js "counts every status with OpenRegister, the invalid window in none". -->
+
+- **GIVEN** `Dashboard.vue` renders the overview with the publication register and schema configured
+- **WHEN** it displays the total and the per-status KPI tiles (Concept, Scheduled, Published, Depublished)
+- **THEN** each count is read from OpenRegister's ad-hoc `value?metric=count` endpoint
+- **AND** a zero count stays zero rather than falling back to the page
+
+#### Scenario: a publication whose window never opens
+<!-- @e2e exclude Status rule; proven by tests/vitest/services.spec.js "row 6" and src/views/dashboard/DashboardStatusCounts.spec.js "names the publications that never go live on the total tile". -->
+
+- **GIVEN** a publication whose publication date lies ahead and whose depublication date lies ahead but on or before it
+- **WHEN** the dashboard loads
+- **THEN** it is in no status KPI and the total tile shows "Never go live: 1"
+
+#### Scenario: a count cannot be read
+<!-- @e2e exclude Failure path; proven by DashboardStatusCounts.spec.js "drops the status counts when a count is refused" and "counts the fetched page without status counts". -->
+
+- **GIVEN** no register and schema are configured, or OpenRegister refuses a count
+- **WHEN** the dashboard loads
+- **THEN** the KPI tiles count the bounded page instead
 
 ### Requirement: Unpublished-content dashboard widgets (DSH-011)
 The system SHALL provide two Nextcloud dashboard widgets —
