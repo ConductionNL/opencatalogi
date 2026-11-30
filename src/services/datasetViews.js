@@ -58,16 +58,50 @@ export function numericColumns(dictionary) {
 export function viewForm(view) {
 	const saved = view || {}
 	return {
-		kind: VIEW_KINDS.includes(saved.kind) ? saved.kind : 'table',
-		title: String(saved.title || ''),
-		columns: Array.isArray(saved.columns) ? [...saved.columns] : [],
-		x: String(saved.x || ''),
-		y: String(saved.y || ''),
-		aggregate: AGGREGATES.includes(saved.aggregate) ? saved.aggregate : 'count',
-		latitude: String(saved.latitude || ''),
-		longitude: String(saved.longitude || ''),
-		label: String(saved.label || ''),
+		kind: oneOf(saved.kind, VIEW_KINDS),
+		title: text(saved.title),
+		columns: listOf(saved.columns),
+		x: text(saved.x),
+		y: text(saved.y),
+		aggregate: oneOf(saved.aggregate, AGGREGATES),
+		latitude: text(saved.latitude),
+		longitude: text(saved.longitude),
+		label: text(saved.label),
 	}
+}
+
+/**
+ * A value when it is one of the allowed ones, else the first allowed one (the default).
+ *
+ * @param {unknown} value The value.
+ * @param {Array<string>} allowed The allowed values, the default first.
+ * @return {string} The value or the default.
+ * @spec openspec/changes/maintainability-back-to-4.82/tasks.md
+ */
+function oneOf(value, allowed) {
+	return allowed.includes(value) ? value : allowed[0]
+}
+
+/**
+ * A value as text, an absent value as the empty string.
+ *
+ * @param {unknown} value The value.
+ * @return {string} The text.
+ * @spec openspec/changes/maintainability-back-to-4.82/tasks.md
+ */
+function text(value) {
+	return String(value || '')
+}
+
+/**
+ * A copy of a list, anything else as an empty list.
+ *
+ * @param {unknown} value The value.
+ * @return {Array} The copied list.
+ * @spec openspec/changes/maintainability-back-to-4.82/tasks.md
+ */
+function listOf(value) {
+	return Array.isArray(value) ? [...value] : []
 }
 
 /**
@@ -113,6 +147,50 @@ function filledFields(form, fields) {
 }
 
 /**
+ * What a bar or line chart still lacks: its x column, and its y column unless it counts.
+ *
+ * @param {object} form The form.
+ * @return {string|null} `x`, `y`, or null.
+ * @spec openspec/changes/maintainability-back-to-4.82/tasks.md
+ */
+function chartLacks(form) {
+	if (!form.x) {
+		return 'x'
+	}
+	return form.aggregate !== 'count' && !form.y ? 'y' : null
+}
+
+/**
+ * What a table still lacks: at least one column.
+ *
+ * @param {object} form The form.
+ * @return {string|null} `columns`, or null.
+ * @spec openspec/changes/maintainability-back-to-4.82/tasks.md
+ */
+function tableLacks(form) {
+	return (form.columns || []).length ? null : 'columns'
+}
+
+/**
+ * What a map still lacks: both coordinate columns.
+ *
+ * @param {object} form The form.
+ * @return {string|null} `coordinates`, or null.
+ * @spec openspec/changes/maintainability-back-to-4.82/tasks.md
+ */
+function mapLacks(form) {
+	return form.latitude && form.longitude ? null : 'coordinates'
+}
+
+/** Per kind, what a form of that kind still lacks beside its title. */
+const KIND_LACKS = new Map([
+	['table', tableLacks],
+	['bar', chartLacks],
+	['line', chartLacks],
+	['map', mapLacks],
+])
+
+/**
  * What a form still lacks before it can be saved, as a code, or null when it is complete.
  *
  * @param {object} form The form.
@@ -120,22 +198,11 @@ function filledFields(form, fields) {
  * @spec openspec/changes/archive/2026-11-29-dataset-views-on-the-public-page/specs/open-data-tables/spec.md#requirement-an-editor-adds-a-table-chart-or-map-view-to-a-published-table-req-dsv-001
  */
 export function missingField(form) {
-	if (!String(form.title || '').trim()) {
+	if (!text(form.title).trim()) {
 		return 'title'
 	}
-	if (form.kind === 'table' && !(form.columns || []).length) {
-		return 'columns'
-	}
-	if ((form.kind === 'bar' || form.kind === 'line') && !form.x) {
-		return 'x'
-	}
-	if ((form.kind === 'bar' || form.kind === 'line') && form.aggregate !== 'count' && !form.y) {
-		return 'y'
-	}
-	if (form.kind === 'map' && (!form.latitude || !form.longitude)) {
-		return 'coordinates'
-	}
-	return null
+	const lacks = KIND_LACKS.get(form.kind)
+	return lacks ? lacks(form) : null
 }
 
 /**
