@@ -122,17 +122,30 @@ class PlooiDeliveryListener implements IEventListener {
 	 */
 	private function followUp(?ObjectEntity $old, ObjectEntity $new): ?string {
 		$newPublic = $this->isPublic(entity: $new);
-		$oldPublic = ($old !== null && $this->isPublic(entity: $old) === true);
-
-		if ($newPublic === true && $oldPublic === false) {
-			return self::MODE_FIRST;
+		if ($old === null || $this->isPublic(entity: $old) === false) {
+			return $newPublic === true ? self::MODE_FIRST : null;
 		}
 
-		if ($old === null || $oldPublic === false || $this->isDelivered(entity: $new) === false) {
+		if ($this->isDelivered(entity: $new) === false) {
 			return null;
 		}
 
-		if ($newPublic === false) {
+		return $this->followUpOfADelivered(old: $old, new: $new);
+	}//end followUp()
+
+	/**
+	 * Which PLOOI job a save of a delivered, public publication asks for: a
+	 * withdrawal when it is no longer public, an update when it carries a change, or none.
+	 *
+	 * @param ObjectEntity $old The publication before the save.
+	 * @param ObjectEntity $new The publication after it.
+	 *
+	 * @return string|null PlooiDelivery::MODE_WITHDRAW or PlooiDelivery::MODE_UPDATE; null for none.
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md
+	 */
+	private function followUpOfADelivered(ObjectEntity $old, ObjectEntity $new): ?string {
+		if ($this->isPublic(entity: $new) === false) {
 			return PlooiDelivery::MODE_WITHDRAW;
 		}
 
@@ -141,7 +154,7 @@ class PlooiDeliveryListener implements IEventListener {
 		}
 
 		return null;
-	}//end followUp()
+	}//end followUpOfADelivered()
 
 	/**
 	 * Queue one PLOOI delivery job for a publication.
