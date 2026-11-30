@@ -513,7 +513,7 @@ XML;
 		$this->client->method('get')->willReturn($this->mockResponse(200, "Sitemap: /sitemaps/x\n"));
 		$versions = $this->createMock(StandardsVersionService::class);
 		$versions->method('diwooVersion')->willReturn(['declared' => '0.9.8', 'published' => '0.9.8', 'status' => StandardsVersionService::STATUS_CURRENT]);
-		$attribution = $this->createMock(\OCA\OpenCatalogi\Service\ReadAttribution::class);
+		$attribution = $this->createMock(originalClassName: \OCA\OpenCatalogi\Service\ReadAttribution::class);
 		$attribution->method('report')->willReturn(['fallbackAttributedReads' => 3, 'days' => 30]);
 		$service = new WooReadinessService(
 			$this->clientService,

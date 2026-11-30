@@ -74,7 +74,13 @@ class WooReadLoggingTest extends TestCase {
 		$activity->setCode(SeedProcessingActivity::CODE);
 		$activities = $this->createMock(VerwerkingsactiviteitMapperInterface::class);
 		$activities->method('resolveReference')->willReturnCallback(
-			static fn (string $reference): ?Verwerkingsactiviteit => ($reference === SeedProcessingActivity::CODE ? $activity : null)
+			static function (string $reference) use ($activity): ?Verwerkingsactiviteit {
+				if ($reference === SeedProcessingActivity::CODE) {
+					return $activity;
+				}
+
+				return null;
+			}
 		);
 		$activities->expects($this->never())->method('insert');
 

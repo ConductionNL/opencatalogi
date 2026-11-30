@@ -110,7 +110,7 @@ class PublicationIndexFieldMapperTest extends TestCase {
 
 		self::assertSame('Besluit windpark Oostpolder', $answer['fields']['officieleTitel']);
 		self::assertSame(['publisher', 'officieleTitel', 'informatiecategorie', 'soortHandeling'], array_keys($answer['fields']));
-		self::assertSame(array_fill_keys(PublicationIndexFieldMapper::FIELDS, 'mapping'), $answer['origin']);
+		self::assertSame(expected: array_fill_keys(PublicationIndexFieldMapper::FIELDS, 'mapping'), actual: $answer['origin']);
 		self::assertNull($answer['refusal']);
 
 		$event = $this->seen[0];
@@ -158,7 +158,7 @@ class PublicationIndexFieldMapperTest extends TestCase {
 		})->map(publication: self::publication());
 
 		self::assertSame([], $answer['fields']);
-		self::assertSame(array_fill_keys(PublicationIndexFieldMapper::FIELDS, 'built-in'), $answer['origin']);
+		self::assertSame(expected: array_fill_keys(PublicationIndexFieldMapper::FIELDS, 'built-in'), actual: $answer['origin']);
 		self::assertSame(['code' => 'not-allowed', 'reason' => 'opencatalogi may not run woo-index-publication'], $answer['refusal']);
 	}//end testANotAllowedRefusalFallsBackAndIsKept()
 
@@ -184,7 +184,10 @@ class PublicationIndexFieldMapperTest extends TestCase {
 	public function testWithoutAnAnswerOrWithoutIntegriqEverythingIsBuiltIn(): void {
 		$unanswered = $this->mapper(static function (): void {
 		})->map(publication: self::publication());
-		self::assertSame(['fields' => [], 'origin' => array_fill_keys(PublicationIndexFieldMapper::FIELDS, 'built-in'), 'refusal' => null], $unanswered);
+		self::assertSame(
+			expected: ['fields' => [], 'origin' => array_fill_keys(PublicationIndexFieldMapper::FIELDS, 'built-in'), 'refusal' => null],
+			actual: $unanswered
+		);
 
 		$dispatcher = $this->createMock(IEventDispatcher::class);
 		$dispatcher->expects(self::never())->method('dispatchTyped');

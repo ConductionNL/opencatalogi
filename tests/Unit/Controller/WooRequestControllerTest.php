@@ -918,7 +918,11 @@ class WooRequestControllerTest extends TestCase {
 			$apps->method('isEnabledForAnyone')->willReturn(true);
 			$container = $this->createMock(ContainerInterface::class);
 			$container->method('get')->willReturn($intake);
-			$forward = new DossiqRequestForward(appManager: $apps, container: $container, logger: $this->createMock(LoggerInterface::class));
+			$forward = new DossiqRequestForward(
+				appManager: $apps,
+				container: $container,
+				logger: $this->createMock(originalClassName: LoggerInterface::class)
+			);
 
 			$controller = new WooRequestController(
 				'opencatalogi',

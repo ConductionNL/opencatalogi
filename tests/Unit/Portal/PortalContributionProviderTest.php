@@ -346,6 +346,6 @@ class PortalContributionProviderTest extends TestCase {
 		$container = $this->createMock(ContainerInterface::class);
 		$container->method('get')->willReturn($intake);
 
-		return new DossiqRequestForward(appManager: $apps, container: $container, logger: $this->createMock(LoggerInterface::class));
+		return new DossiqRequestForward(appManager: $apps, container: $container, logger: $this->createMock(originalClassName: LoggerInterface::class));
 	}//end dossiqForward()
 }

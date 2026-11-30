@@ -40,7 +40,11 @@ class PipelineIncidentsControllerTest extends TestCase {
 	 * @return PipelineIncidentsController
 	 */
 	private function controller(PipelineIncidentSettings $settings): PipelineIncidentsController {
-		return new PipelineIncidentsController('opencatalogi', $this->createMock(IRequest::class), $settings);
+		return new PipelineIncidentsController(
+			appName: 'opencatalogi',
+			request: $this->createMock(originalClassName: IRequest::class),
+			settings: $settings
+		);
 	}
 
 	public function testTheGroupAndTheOpenIncidentsAreAnswered(): void {
@@ -97,7 +101,13 @@ class PipelineIncidentsControllerTest extends TestCase {
 		$routes = require __DIR__ . '/../../../appinfo/routes.php';
 		$declared = array_column($routes['routes'], null, 'name');
 
-		$this->assertSame(['name' => 'pipelineIncidents#index', 'url' => '/api/woo/incidents', 'verb' => 'GET'], $declared['pipelineIncidents#index']);
-		$this->assertSame(['name' => 'pipelineIncidents#setGroup', 'url' => '/api/woo/incidents/group', 'verb' => 'PUT'], $declared['pipelineIncidents#setGroup']);
+		$this->assertSame(
+			expected: ['name' => 'pipelineIncidents#index', 'url' => '/api/woo/incidents', 'verb' => 'GET'],
+			actual: $declared['pipelineIncidents#index']
+		);
+		$this->assertSame(
+			expected: ['name' => 'pipelineIncidents#setGroup', 'url' => '/api/woo/incidents/group', 'verb' => 'PUT'],
+			actual: $declared['pipelineIncidents#setGroup']
+		);
 	}
 }

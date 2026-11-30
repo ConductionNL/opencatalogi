@@ -69,8 +69,8 @@ class WooReadLoggingDeclarationTest extends TestCase {
 			$processing = ($schemas[$slug]['configuration']['x-openregister-processing'] ?? null);
 			$this->assertIsArray($processing, $slug.' does not declare x-openregister-processing');
 			$this->assertTrue($processing['logReads'], $slug);
-			$this->assertSame(SeedProcessingActivity::CODE, $processing['activity'], $slug);
-			$this->assertSame(SeedProcessingActivity::CODE, $processing['attribution']['default'], $slug);
+			$this->assertSame(expected: SeedProcessingActivity::CODE, actual: $processing['activity'], message: $slug);
+			$this->assertSame(expected: SeedProcessingActivity::CODE, actual: $processing['attribution']['default'], message: $slug);
 			$this->assertTrue(version_compare($schemas[$slug]['version'], $before, '>'), $slug.' version was not bumped past '.$before);
 		}
 

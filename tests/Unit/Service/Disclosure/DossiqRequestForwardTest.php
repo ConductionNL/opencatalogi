@@ -159,17 +159,20 @@ class DossiqRequestForwardTest extends TestCase {
 	 */
 	public function testTheFiveKeysMatchDossiqsContract(): void {
 		$ours = self::docblockReturnKeys(class: PortalContributionProviderInterface::class, method: 'receiveWooRequest');
-		$this->assertSame(DossiqRequestForward::ANSWER_KEYS, $ours);
+		$this->assertSame(expected: DossiqRequestForward::ANSWER_KEYS, actual: $ours);
 
 		// dossiq REQ-WTO-001: the five keys plus caseUrl.
 		$dossiq = ['outcome', 'requestId', 'reference', 'dueAt', 'message', 'caseUrl'];
 		if (class_exists(DossiqRequestForward::INTAKE_CLASS) === true) {
 			$dossiq = self::docblockReturnKeys(class: DossiqRequestForward::INTAKE_CLASS, method: 'receive');
-			$parameters = array_map(static fn ($p): string => $p->getName(), (new ReflectionMethod(DossiqRequestForward::INTAKE_CLASS, 'receive'))->getParameters());
+			$parameters = array_map(
+				static fn ($p): string => $p->getName(),
+				(new ReflectionMethod(DossiqRequestForward::INTAKE_CLASS, 'receive'))->getParameters()
+			);
 			$this->assertSame(['answers', 'receivedAt', 'origin'], $parameters);
 		}
 
-		$this->assertSame(DossiqRequestForward::ANSWER_KEYS, array_slice($dossiq, 0, 5));
+		$this->assertSame(expected: DossiqRequestForward::ANSWER_KEYS, actual: array_slice($dossiq, 0, 5));
 	}//end testTheFiveKeysMatchDossiqsContract()
 
 	/**
@@ -181,7 +184,11 @@ class DossiqRequestForwardTest extends TestCase {
 		foreach ([true, false] as $enabled) {
 			$apps = $this->createMock(IAppManager::class);
 			$apps->expects(self::once())->method('isEnabledForAnyone')->with('dossiq')->willReturn($enabled);
-			$forward = new DossiqRequestForward(appManager: $apps, container: $this->createMock(ContainerInterface::class), logger: $this->createMock(LoggerInterface::class));
+			$forward = new DossiqRequestForward(
+				appManager: $apps,
+				container: $this->createMock(originalClassName: ContainerInterface::class),
+				logger: $this->createMock(originalClassName: LoggerInterface::class)
+			);
 			$this->assertSame($enabled, $forward->isAvailable());
 		}
 	}//end testAvailabilityFollowsDossiq()
