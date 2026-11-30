@@ -21,5 +21,5 @@ Decision (coordinator, delegated by Ruben, 30 Nov 2026 02:45Z, federated listing
 
 ## Impact
 
-- `lib/Service/DirectoryService.php`: optional `ICacheFactory` constructor argument (last, nullable), `cachedPeerAnswer()`.
+- `lib/Service/DirectoryService.php`: `cachedPeerAnswer()` and `peerAnswerCache()`, which reads `ICacheFactory` from the container once (no constructor change).
 - Remote rows on Search may be up to a minute old.

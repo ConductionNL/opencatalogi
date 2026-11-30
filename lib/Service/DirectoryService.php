@@ -181,14 +181,12 @@ class DirectoryService implements DirectoryServiceInterface {
 	public const PEER_ANSWER_TTL = 60;
 
 	/**
-	 * The distributed cache that holds peer answers, or null when none was given.
+	 * The distributed cache that holds peer answers: null until first asked for,
+	 * false when this instance has none.
 	 *
-	 * A plain property with a default (not a promoted one), so a service built
-	 * without its constructor (the unit tests) simply has no cache.
-	 *
-	 * @var ICache|null
+	 * @var ICache|false|null
 	 */
-	private ?ICache $peerAnswerCache = null;
+	private ICache|false|null $peerAnswerCache = null;
 
 	/**
 	 * Constructor for DirectoryService
@@ -205,10 +203,8 @@ class DirectoryService implements DirectoryServiceInterface {
 	 * @param LoggerInterface|null $logger PSR-3 logger for the SSRF-allowance warning
 	 * @param ConnectionReporter|null $connectionReporter Tells integriq what a sync met, or nothing when absent.
 	 * @param DryRunRecorder|null $dryRuns Holds the announcement to a peer as a dry run in staging (REQ-STG-002).
-	 * @param ICacheFactory|null $cacheFactory Gives the distributed cache peer answers are kept in for a minute.
 	 *
 	 * @spec openspec/changes/adopt-connection-registry/specs/app-connections/spec.md#requirement-req-oc-conn-003-opencatalogi-reports-what-a-sync-a-broadcast-and-a-readiness-check-met
-	 * @spec openspec/changes/federated-peer-answers-cached/specs/federation/spec.md#requirement-a-peer-s-answer-is-reused-for-the-same-query-for-a-minute-req-fpc-001
 	 */
 	public function __construct(
 		private readonly IURLGenerator $urlGenerator,
@@ -228,13 +224,9 @@ class DirectoryService implements DirectoryServiceInterface {
 		private readonly ?ConnectionReporter $connectionReporter = null,
 		// Holds the announcement to a peer in staging (instance-staging-mode REQ-STG-002).
 		private readonly ?DryRunRecorder $dryRuns = null,
-		// The peer-answer cache (federated-peer-answers-cached). Nullable and last
-		// for the same reason as the logger above.
-		?ICacheFactory $cacheFactory = null,
 	) {
 		$this->appName = 'opencatalogi';
 		$this->client = new Client([]);
-		$this->peerAnswerCache = $cacheFactory?->createDistributed('opencatalogi_peer_answers');
 
 	}//end __construct()
 
@@ -2699,24 +2691,55 @@ class DirectoryService implements DirectoryServiceInterface {
 	 */
 	private function cachedPeerAnswer(string $url, array $headers, array $lookup): ?array {
 		$ttl = (int)($lookup['cacheTtl'] ?? 0);
-		if ($ttl <= 0 || $this->peerAnswerCache === null) {
+		$cache = $this->peerAnswerCache();
+		if ($ttl <= 0 || $cache === null) {
 			return $this->fetchFromPeer(url: $url, lookup: $lookup);
 		}
 
 		ksort($headers);
 		$key = 'peer_' . hash('sha256', $url . "\n" . (string)json_encode($headers));
-		$cached = $this->peerAnswerCache->get($key);
+		$cached = $cache->get($key);
 		if (is_array($cached) === true) {
 			return $cached;
 		}
 
 		$answer = $this->fetchFromPeer(url: $url, lookup: $lookup);
 		if ($answer !== null) {
-			$this->peerAnswerCache->set($key, $answer, $ttl);
+			$cache->set($key, $answer, $ttl);
 		}
 
 		return $answer;
 	}//end cachedPeerAnswer()
+
+	/**
+	 * The distributed cache peer answers are kept in, read from the container once.
+	 *
+	 * Resolved lazily so the constructor keeps its arguments and a service built
+	 * without a cache factory (or without its constructor) simply asks the peers.
+	 *
+	 * @return ICache|null The cache, or null when this instance has none
+	 *
+	 * @spec openspec/changes/federated-peer-answers-cached/specs/federation/spec.md#requirement-a-peer-s-answer-is-reused-for-the-same-query-for-a-minute-req-fpc-001
+	 */
+	private function peerAnswerCache(): ?ICache {
+		if ($this->peerAnswerCache === null) {
+			$this->peerAnswerCache = false;
+			try {
+				$factory = $this->container->get(ICacheFactory::class);
+				if ($factory instanceof ICacheFactory) {
+					$this->peerAnswerCache = $factory->createDistributed('opencatalogi_peer_answers');
+				}
+			} catch (\Throwable) {
+				// No container or no cache factory: every request asks the peers.
+			}
+		}
+
+		if ($this->peerAnswerCache === false) {
+			return null;
+		}
+
+		return $this->peerAnswerCache;
+	}//end peerAnswerCache()
 
 	/**
 	 * The language header a peer read forwards: the language the visitor asked
