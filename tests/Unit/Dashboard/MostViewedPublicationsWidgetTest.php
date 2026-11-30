@@ -59,7 +59,7 @@ class MostViewedPublicationsWidgetTest extends TestCase {
 		self::assertSame('vertaald', $this->widget(l10n: $l10n)->getTitle());
 	}
 
-	public function testLoadQueuesTheSharedChunksBeforeItsOwnBundle(): void {
+	public function testLoadQueuesOnlyTheRegistrarNotTheSharedChunks(): void {
 		$before = count($this->queuedScripts());
 
 		$this->widget()->load();
@@ -70,9 +70,7 @@ class MostViewedPublicationsWidgetTest extends TestCase {
 		));
 		self::assertSame(
 			[
-				'opencatalogi/js/opencatalogi-shared-vendor',
-				'opencatalogi/js/opencatalogi-shared-nc-vue',
-				'opencatalogi/js/opencatalogi-mostViewedPublicationsWidget',
+				'opencatalogi/js/opencatalogi-dashboardWidgets',
 			],
 			$added
 		);

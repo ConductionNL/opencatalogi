@@ -93,14 +93,15 @@ class MostViewedPublicationsWidget implements IWidget {
 	 * @SuppressWarnings(PHPMD.StaticAccess) — Nextcloud Util API is static by design
 	 *
 	 * @spec openspec/specs/publication-usage-analytics/spec.md
+	 * @spec openspec/changes/dashboard-widgets-on-demand/specs/dashboard-widgets-on-demand/spec.md
 	 */
 	public function load(): void {
-		// Shared vendor chunks emitted by webpack splitChunks (see webpack.config.js).
-		Util::addScript(application: AppIdentity::APP_ID, file: AppIdentity::APP_ID . '-shared-vendor');
-		Util::addScript(application: AppIdentity::APP_ID, file: AppIdentity::APP_ID . '-shared-nc-vue');
-		// nextcloud-vue's stylesheet, copied to css/ by the build (webpack.config.js).
-		Util::addStyle(application: AppIdentity::APP_ID, file: 'nextcloud-vue');
-		Util::addScript(application: AppIdentity::APP_ID, file: AppIdentity::APP_ID . '-mostViewedPublicationsWidget');
+		// Only the registrar: Nextcloud runs load() for every enabled widget on every
+		// Dashboard, shown or not. The widget components, Vue, the nextcloud-vue code
+		// and its stylesheet load on the first OpenCatalogi widget the Dashboard draws
+		// (src/dashboardWidgets.js). All five widgets add the same script; Nextcloud
+		// queues it once.
+		Util::addScript(application: AppIdentity::APP_ID, file: AppIdentity::APP_ID . '-dashboardWidgets');
 		Util::addStyle(application: AppIdentity::APP_ID, file: 'dashboardWidgets');
 
 	}//end load()
