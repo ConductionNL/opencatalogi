@@ -31,6 +31,7 @@ namespace Unit\Controller;
 use OCA\OpenCatalogi\Controller\DepublicationController;
 use OCA\OpenCatalogi\Controller\PublicationTransitions;
 use OCA\OpenCatalogi\Controller\RegisterAccess;
+use OCA\OpenCatalogi\Service\Catalogue\CatalogueUnreadableException;
 use OCA\OpenCatalogi\Service\OpenRegisterLookup;
 use OCA\OpenCatalogi\Service\Publication\DepublicationService;
 use OCA\OpenCatalogi\Service\Publication\NationalIndexService;
@@ -456,4 +457,20 @@ class DepublicationControllerTest extends TestCase {
 
 	}//end testWithoutAReasonThePublicationIsNotTakenDown()
 
+	/**
+	 * A publication register that cannot be read answers 503, and no withdrawal is recorded.
+	 *
+	 * @return void
+	 */
+	public function testAnUnreadablePublicationRegisterAnswers503(): void {
+		$this->objects->method('getObjectService')
+			->willThrowException(new CatalogueUnreadableException(message: 'OpenRegister is unavailable'));
+		$this->withParams(params: ['publication' => ['id' => 'p1'], 'reason' => 'Publicatiefout.']);
+
+		$response = $this->controller->depublish();
+
+		$this->assertSame(expected: Http::STATUS_SERVICE_UNAVAILABLE, actual: $response->getStatus());
+		$this->assertSame(expected: 'publication-unreadable', actual: $response->getData()['error']);
+
+	}//end testAnUnreadablePublicationRegisterAnswers503()
 }//end class
