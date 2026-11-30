@@ -104,8 +104,9 @@ class BatchStatusRepair implements IRepairStep {
 			return;
 		}
 
+		$target = new ObjectFindTarget(register: $register, schema: $schema);
 		$mapped = 0;
-		foreach ($this->batches(objectService: $objectService, register: $register, schema: $schema) as $batch) {
+		foreach ($this->batches(objectService: $objectService, target: $target) as $batch) {
 			if (in_array((string)($batch['status'] ?? ''), self::STATUSES, true) === true) {
 				continue;
 			}
@@ -115,7 +116,7 @@ class BatchStatusRepair implements IRepairStep {
 				$objectService->saveObject(
 					object: $batch,
 					options: new ObjectSaveOptions(
-						target: new ObjectFindTarget(register: $register, schema: $schema),
+						target: $target,
 						uuid: (string)($batch['id'] ?? '')
 					),
 					_rbac: false,
@@ -133,15 +134,16 @@ class BatchStatusRepair implements IRepairStep {
 	/**
 	 * Every batch in the register, as plain arrays with their id.
 	 *
-	 * @param object $objectService OpenRegister's ObjectService.
-	 * @param string $register      The register id.
-	 * @param string $schema        The batch schema id.
+	 * @param object           $objectService OpenRegister's ObjectService.
+	 * @param ObjectFindTarget $target        The register and the batch schema.
 	 *
 	 * @return array<int, array<string, mixed>>
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing
 	 */
-	private function batches(object $objectService, string $register, string $schema): array {
+	private function batches(object $objectService, ObjectFindTarget $target): array {
 		try {
-			$found = $objectService->setRegister($register)->setSchema($schema)->findAll(
+			$found = $objectService->setRegister($target->register)->setSchema($target->schema)->findAll(
 				config: ['limit' => self::LIMIT],
 				_rbac: false,
 				_multitenancy: false

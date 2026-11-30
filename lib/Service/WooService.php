@@ -1378,12 +1378,7 @@ class WooService implements TransparencyWorkflowServiceInterface {
 	 * @spec openspec/changes/woo-batch-creates-publications/specs/woo-transparency/spec.md#requirement-publishing-a-woo-batch-creates-a-public-publication-with-its-documents-attached-req-wbp-001
 	 */
 	public function publishBatch(string $batchId): array {
-		$objectService = $this->getObjectService();
-		$register = $this->getRegister();
-		$batchSchema = $this->getBatchSchema();
-		if ($objectService === null || $register === null || $batchSchema === null) {
-			throw new RuntimeException('OpenRegister WOO register/schema unavailable');
-		}
+		$this->publishStore();
 
 		$batch = $this->getBatch(batchId: $batchId);
 		$this->assertMayPublish(batch: $batch, batchId: $batchId);
@@ -1393,14 +1388,7 @@ class WooService implements TransparencyWorkflowServiceInterface {
 		$this->redactor->assertPublishable(listings: $listings, owner: (string)($batch['createdBy'] ?? ''));
 
 		try {
-			return $this->publishApprovedBatch(
-				batchId: $batchId,
-				batch: $batch,
-				listings: $listings,
-				objectService: $objectService,
-				register: $register,
-				batchSchema: $batchSchema
-			);
+			return $this->publishApprovedBatch(batchId: $batchId, batch: $batch, listings: $listings);
 		} catch (\Throwable $e) {
 			// The gates above refuse an editor; a failure past them is the pipeline's (REQ-WNO-004).
 			$message = 'Publishing Woo batch ' . $batchId . ' failed: ' . $e->getMessage();
@@ -1410,27 +1398,39 @@ class WooService implements TransparencyWorkflowServiceInterface {
 	}//end publishBatch()
 
 	/**
+	 * The object service, register and batch schema a batch is published with.
+	 *
+	 * @return array{0: object, 1: string, 2: string} Object service, register, batch schema.
+	 *
+	 * @throws RuntimeException When OpenRegister or one of them is unavailable.
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing
+	 */
+	private function publishStore(): array {
+		$objectService = $this->getObjectService();
+		$register = $this->getRegister();
+		$batchSchema = $this->getBatchSchema();
+		if ($objectService === null || $register === null || $batchSchema === null) {
+			throw new RuntimeException('OpenRegister WOO register/schema unavailable');
+		}
+
+		return [$objectService, $register, $batchSchema];
+	}//end publishStore()
+
+	/**
 	 * Publish a batch that passed the approval and redaction gates.
 	 *
 	 * @param string $batchId The batch.
 	 * @param array<string, mixed> $batch The batch record.
 	 * @param array<int, array<string, mixed>> $listings The documents to publish.
-	 * @param object $objectService The OpenRegister object service.
-	 * @param string $register The Woo register.
-	 * @param string $batchSchema The batch schema.
 	 *
 	 * @return array<string, mixed> The published batch.
 	 *
 	 * @spec openspec/changes/archive/2026-11-25-woo-national-output-assurance/specs/woo-compliance/spec.md#requirement-a-pipeline-failure-reaches-a-named-group-req-wno-004
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing
 	 */
-	private function publishApprovedBatch(
-		string $batchId,
-		array $batch,
-		array $listings,
-		object $objectService,
-		string $register,
-		string $batchSchema
-	): array {
+	private function publishApprovedBatch(string $batchId, array $batch, array $listings): array {
+		[$objectService, $register, $batchSchema] = $this->publishStore();
 		$now = (new DateTimeImmutable('now', new DateTimeZone('UTC')))->format(DateTimeInterface::ATOM);
 
 		// The batch becomes a real publication with its documents attached (woo-batch-creates-publications).
