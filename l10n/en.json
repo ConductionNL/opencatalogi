@@ -2657,7 +2657,10 @@
         "Show": "Show",
         "Deprecated": "Deprecated",
         "Last refreshed {moment}": "Last refreshed {moment}",
-        "This list cannot be read right now.": "This list cannot be read right now."
+        "This list cannot be read right now.": "This list cannot be read right now.",
+        "Modified at the source": "Modified at the source",
+        "The keywords of the dataset this publication was harvested from (dcat:keyword).": "The keywords of the dataset this publication was harvested from (dcat:keyword).",
+        "When the source catalogue last changed the dataset this publication was harvested from (dct:modified).": "When the source catalogue last changed the dataset this publication was harvested from (dct:modified)."
     },
     "plurals": {}
 }

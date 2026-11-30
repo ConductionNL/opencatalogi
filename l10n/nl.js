@@ -2621,7 +2621,10 @@ OC.L10N.register(
         "Show": "Tonen",
         "Deprecated": "Vervallen",
         "Last refreshed {moment}": "Laatst ververst {moment}",
-        "This list cannot be read right now.": "Deze lijst kan nu niet worden gelezen."
+        "This list cannot be read right now.": "Deze lijst kan nu niet worden gelezen.",
+        "Modified at the source": "Gewijzigd bij de bron",
+        "The keywords of the dataset this publication was harvested from (dcat:keyword).": "De trefwoorden van de dataset waaruit deze publicatie geoogst is (dcat:keyword).",
+        "When the source catalogue last changed the dataset this publication was harvested from (dct:modified).": "Wanneer de broncatalogus de dataset waaruit deze publicatie geoogst is voor het laatst wijzigde (dct:modified)."
     },
     "nplurals=2; plural=(n != 1);"
 )
