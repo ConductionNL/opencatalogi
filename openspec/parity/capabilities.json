@@ -6844,7 +6844,7 @@
 			"built": {
 				"state": "built",
 				"owner": "ConductionNL/integriq",
-				"evidence": "WooIndexFieldMapper asks integriq's woo-index-publication mapping (MappingExecutionRequestedEvent) for publisher, officieleTitel, informatiecategorie and soortHandeling, falls back per field to its own reads, and validates mapped values like built-in ones (REQ-WIM-001..004). Verified live 25 Nov 2026 on a sandbox instance: an edit of officieleTitel on the mapping reaches the anonymous sitemap once integriq#3934 (unscoped mapping lookup for app events) merged.",
+				"evidence": "PublicationIndexFieldMapper asks integriq's woo-index-publication mapping (MappingExecutionRequestedEvent) for publisher, officieleTitel, informatiecategorie and soortHandeling, falls back per field to its own reads, and validates mapped values like built-in ones (REQ-WIM-001..004). Verified live 25 Nov 2026 on a sandbox instance: an edit of officieleTitel on the mapping reaches the anonymous sitemap once integriq#3934 (unscoped mapping lookup for app events) merged.",
 				"change": "woo-index-fields-from-the-mapping",
 				"readOn": "2026-10-07",
 				"requirement": "openspec/specs/woo-compliance :: Woo-index fields come from the editable mapping when integriq answers (REQ-WIM-001)",

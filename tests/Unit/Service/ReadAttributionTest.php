@@ -1,7 +1,7 @@
 <?php
 
 /**
- * Unit tests for WooReadAttribution.
+ * Unit tests for ReadAttribution.
  *
  * @category Test
  * @package  Unit\Service
@@ -20,7 +20,7 @@ declare(strict_types=1);
 
 namespace Unit\Service;
 
-use OCA\OpenCatalogi\Service\WooReadAttribution;
+use OCA\OpenCatalogi\Service\ReadAttribution;
 use OCA\OpenRegister\Db\ProcessingLogEntry;
 use OCA\OpenRegister\Db\ProcessingLogMapper;
 use OCA\OpenRegister\Db\ProcessingLogReadScope;
@@ -36,8 +36,8 @@ use Psr\Container\ContainerInterface;
 /**
  * Fallback-attributed reads of the five Woo schemas in the last 30 days (REQ-WAB-001).
  */
-#[CoversClass(WooReadAttribution::class)]
-class WooReadAttributionTest extends TestCase {
+#[CoversClass(ReadAttribution::class)]
+class ReadAttributionTest extends TestCase {
 
 	/**
 	 * The service over the given doubles.
@@ -45,14 +45,14 @@ class WooReadAttributionTest extends TestCase {
 	 * @param VerwerkingsactiviteitMapper $activities The activity mapper.
 	 * @param ProcessingLogMapper|null    $log        The log mapper.
 	 *
-	 * @return WooReadAttribution The service.
+	 * @return ReadAttribution The service.
 	 */
-	private function attribution(VerwerkingsactiviteitMapper $activities, ?ProcessingLogMapper $log = null): WooReadAttribution {
+	private function attribution(VerwerkingsactiviteitMapper $activities, ?ProcessingLogMapper $log = null): ReadAttribution {
 		$schemas = $this->createMock(SchemaMapper::class);
 		$schemas->method('find')->willReturnCallback(
 			static function (string $slug): Schema {
 				$schema = new Schema();
-				$schema->setId(array_search($slug, WooReadAttribution::SCHEMAS, true) + 10);
+				$schema->setId(array_search($slug, ReadAttribution::SCHEMAS, true) + 10);
 				return $schema;
 			}
 		);
@@ -66,7 +66,7 @@ class WooReadAttributionTest extends TestCase {
 			}
 		);
 
-		return new WooReadAttribution($container);
+		return new ReadAttribution($container);
 
 	}//end attribution()
 

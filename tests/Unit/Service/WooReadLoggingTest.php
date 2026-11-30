@@ -20,7 +20,7 @@ declare(strict_types=1);
 
 namespace Unit\Service;
 
-use OCA\OpenCatalogi\Repair\SeedWooProcessingActivity;
+use OCA\OpenCatalogi\Repair\SeedProcessingActivity;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Db\ProcessingLogMapperInterface;
 use OCA\OpenRegister\Db\Register;
@@ -71,10 +71,16 @@ class WooReadLoggingTest extends TestCase {
 
 		$activity = new Verwerkingsactiviteit();
 		$activity->setUuid('act-woo');
-		$activity->setCode(SeedWooProcessingActivity::CODE);
+		$activity->setCode(SeedProcessingActivity::CODE);
 		$activities = $this->createMock(VerwerkingsactiviteitMapperInterface::class);
 		$activities->method('resolveReference')->willReturnCallback(
-			static fn (string $reference): ?Verwerkingsactiviteit => ($reference === SeedWooProcessingActivity::CODE ? $activity : null)
+			static function (string $reference) use ($activity): ?Verwerkingsactiviteit {
+				if ($reference === SeedProcessingActivity::CODE) {
+					return $activity;
+				}
+
+				return null;
+			}
 		);
 		$activities->expects($this->never())->method('insert');
 

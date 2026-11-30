@@ -128,10 +128,10 @@ return \OCA\OpenCatalogi\Middleware\Support\ApiPathAliases::withVersionedAliases
 		['name' => 'wooReadiness#report', 'url' => '/api/woo/readiness', 'verb' => 'GET'],
 		['name' => 'wooReadiness#run', 'url' => '/api/woo/readiness/run', 'verb' => 'POST'],
 		// Who receives the Woo pipeline incidents, and the open ones (woo-national-output-assurance REQ-WNO-004).
-		['name' => 'wooIncidents#index', 'url' => '/api/woo/incidents', 'verb' => 'GET'],
+		['name' => 'pipelineIncidents#index', 'url' => '/api/woo/incidents', 'verb' => 'GET'],
 		// Where the federation broadcasts stand, from OpenRegister's delivery log (FED-OR-002); admin only.
 		['name' => 'federationBroadcasts#index', 'url' => '/api/federation/broadcasts', 'verb' => 'GET'],
-		['name' => 'wooIncidents#setGroup', 'url' => '/api/woo/incidents/group', 'verb' => 'PUT'],
+		['name' => 'pipelineIncidents#setGroup', 'url' => '/api/woo/incidents/group', 'verb' => 'PUT'],
 		// Harvest feeds: OpenRegister sources of type opencatalogi.dcat-jsonld (harvest-feed-intake, REQ-HFI-002). Admin only.
 		['name' => 'harvestFeed#index', 'url' => '/api/harvest/feeds', 'verb' => 'GET'],
 		['name' => 'harvestFeed#create', 'url' => '/api/harvest/feeds', 'verb' => 'POST'],

@@ -892,7 +892,7 @@ When the event is not handled, is refused (`not-found`, `not-allowed`, `failed`)
 - **THEN** its XML is the same as before this change
 
 #### Scenario: A refused mapping falls back
-<!-- @e2e exclude Fallback path; proven by WooIndexFieldMapperTest::testANotAllowedRefusalFallsBackAndIsKept. -->
+<!-- @e2e exclude Fallback path; proven by PublicationIndexFieldMapperTest::testANotAllowedRefusalFallsBackAndIsKept. -->
 - **GIVEN** the mapping's `callableBy` no longer lists `opencatalogi`
 - **WHEN** a Woo sitemap is generated
 - **THEN** all four fields use the built-in reads and the refusal `not-allowed` is kept for the readiness report
@@ -902,7 +902,7 @@ When the event is not handled, is refused (`not-found`, `not-allowed`, `failed`)
 A mapped `informatiecategorie` SHALL resolve to a member of the TOOI informatiecategorieen list, a mapped `publisher` SHALL be a TOOI organisation URI and a mapped `soortHandeling` SHALL be a DiWoo value; a value that fails SHALL be recorded as a violation on the same axis as a built-in value.
 
 #### Scenario: A wrong edit shows up in the readiness check
-<!-- @e2e exclude Validation path; proven by WooIndexFieldMapperTest::testAMappedCategoryOutsideTheListIsAViolation. -->
+<!-- @e2e exclude Validation path; proven by PublicationIndexFieldMapperTest::testAMappedCategoryOutsideTheListIsAViolation. -->
 - **GIVEN** the mapping returns `informatiecategorie` "vergaderstukken" (not a URI)
 - **WHEN** the readiness self-check runs
 - **THEN** it reports an `informatiecategorie` violation for that publication
