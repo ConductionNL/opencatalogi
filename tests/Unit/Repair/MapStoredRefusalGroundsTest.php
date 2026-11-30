@@ -240,12 +240,12 @@ class MapStoredRefusalGroundsTest extends TestCase {
 				throw new \RuntimeException('database gone');
 			}
 		};
-		$woo = $this->createMock(TransparencyWorkflowServiceInterface::class);
+		$woo = $this->createMock(originalClassName: TransparencyWorkflowServiceInterface::class);
 		$woo->method('getObjectService')->willReturn($objects);
 		$woo->method('getRegister')->willReturn('reg-woo');
 		$woo->method('getAssessmentSchema')->willReturn('schema-assessment');
 		$lines = [];
-		$output = $this->createMock(IOutput::class);
+		$output = $this->createMock(originalClassName: IOutput::class);
 		$output->method('warning')->willReturnCallback(function (string $line) use (&$lines): void {
 			$lines[] = 'warning: ' . $line;
 		});
@@ -253,7 +253,7 @@ class MapStoredRefusalGroundsTest extends TestCase {
 			$lines[] = 'info: ' . $line;
 		});
 
-		(new MapStoredRefusalGrounds($woo, $this->createMock(LoggerInterface::class)))->run($output);
+		(new MapStoredRefusalGrounds($woo, $this->createMock(originalClassName: LoggerInterface::class)))->run($output);
 
 		$this->assertSame(
 			expected: [

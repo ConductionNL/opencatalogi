@@ -211,8 +211,7 @@ class BackfillPublicationLifecycleState implements IRepairStep {
 		$publication['status'] = $state;
 		$this->saveDeclaredState(
 			publication: $publication,
-			uuid: $uuid,
-			target: new ObjectFindTarget(register: $scope['register'], schema: $scope['schema'])
+			options: new ObjectSaveOptions(target: new ObjectFindTarget(register: $scope['register'], schema: $scope['schema']), uuid: $uuid)
 		);
 	}//end backfillOne()
 
@@ -244,14 +243,14 @@ class BackfillPublicationLifecycleState implements IRepairStep {
 	 * declared state entered for this object.
 	 *
 	 * @param array<string, mixed> $publication The publication, its `status` set.
-	 * @param string               $uuid        Its uuid.
-	 * @param ObjectFindTarget     $target      Its register and schema.
+	 * @param ObjectSaveOptions    $options     Its register, schema and uuid.
 	 *
 	 * @return void
 	 *
 	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#2-unit-complexity
 	 */
-	private function saveDeclaredState(array $publication, string $uuid, ObjectFindTarget $target): void {
+	private function saveDeclaredState(array $publication, ObjectSaveOptions $options): void {
+		$uuid = (string)$options->uuid;
 		$declared = $this->declaredStateContext();
 		$declared?->enterDeclaredState(uuid: $uuid);
 		try {
@@ -259,7 +258,7 @@ class BackfillPublicationLifecycleState implements IRepairStep {
 			$objects->runAsSystem(
 				static fn () => $objects->saveObject(
 					object: $publication,
-					options: new ObjectSaveOptions(target: $target, uuid: $uuid),
+					options: $options,
 					_rbac: false,
 					_multitenancy: false
 				)

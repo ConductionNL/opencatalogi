@@ -316,7 +316,10 @@ class BackfillPublicationLifecycleStateTest extends TestCase {
 		$this->runStep();
 
 		$this->assertSame(expected: '', actual: $this->store['pub-3']['status']);
-		$this->assertStringContainsString(needle: '0 publication(s) set to published, 0 set to draft, 0 kept their state, 1 could not be saved', haystack: $this->info[0]);
+		$this->assertStringContainsString(
+			needle: '0 publication(s) set to published, 0 set to draft, 0 kept their state, 1 could not be saved',
+			haystack: $this->info[0]
+		);
 		$this->assertSame(expected: ['enter pub-3', 'leave pub-3'], actual: $this->declared);
 	}//end testARefusedBackfillIsCountedAndTheDeclaredStateIsLeft()
 

@@ -130,25 +130,25 @@ class MapStoredRefusalGrounds implements IRepairStep {
 			return;
 		}
 
-		$tally = $this->mapAllPages(objects: $objects, target: new ObjectFindTarget(register: $register, schema: $schema), output: $output);
+		$tally = $this->mapAllPages(target: new ObjectFindTarget(register: $register, schema: $schema), output: $output);
 		self::report(output: $output, tally: $tally);
 	}//end run()
 
 	/**
 	 * Map the assessments page by page, up to the page cap; a failed read stops the run with a warning.
 	 *
-	 * @param object           $objects OpenRegister's object service.
-	 * @param ObjectFindTarget $target  The Woo register and assessment schema.
-	 * @param IOutput          $output  The repair output.
+	 * @param ObjectFindTarget $target The Woo register and assessment schema.
+	 * @param IOutput          $output The repair output.
 	 *
 	 * @return array{mapped: int, failed: int, unmapped: array<string, array<int, string>>} The tally.
 	 *
 	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#2-unit-complexity
 	 */
-	private function mapAllPages(object $objects, ObjectFindTarget $target, IOutput $output): array {
+	private function mapAllPages(ObjectFindTarget $target, IOutput $output): array {
+		$objects = $this->woo->getObjectService();
 		$tally = ['mapped' => 0, 'failed' => 0, 'unmapped' => []];
 		for ($page = 1; $page <= self::MAX_PAGES; $page++) {
-			$rows = $this->assessmentPage(objects: $objects, target: $target, page: $page);
+			$rows = $this->assessmentPage(target: $target, page: $page);
 			if ($rows === null) {
 				$output->warning('MapStoredRefusalGrounds: reading assessments failed; nothing more was mapped.');
 				break;
@@ -169,17 +169,16 @@ class MapStoredRefusalGrounds implements IRepairStep {
 	/**
 	 * One page of assessments, read as the system; null when the read failed (logged).
 	 *
-	 * @param object           $objects OpenRegister's object service.
-	 * @param ObjectFindTarget $target  The Woo register and assessment schema.
-	 * @param int              $page    The page, from 1.
+	 * @param ObjectFindTarget $target The Woo register and assessment schema.
+	 * @param int              $page   The page, from 1.
 	 *
 	 * @return array<int, mixed>|null The rows, or null.
 	 *
 	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#2-unit-complexity
 	 */
-	private function assessmentPage(object $objects, ObjectFindTarget $target, int $page): ?array {
+	private function assessmentPage(ObjectFindTarget $target, int $page): ?array {
 		try {
-			return (array)($objects->searchObjectsPaginated(
+			return (array)($this->woo->getObjectService()?->searchObjectsPaginated(
 				query: ['@self' => ['register' => $target->register, 'schema' => $target->schema], '_limit' => self::PAGE_SIZE, '_page' => $page],
 				_rbac: false,
 				_multitenancy: false
