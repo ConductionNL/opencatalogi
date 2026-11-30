@@ -505,6 +505,112 @@ class ServiceCatalogueControllerTest extends TestCase {
 	}//end testApplyingAResyncToADefinitionThatWasNeverImportedWritesNothing()
 
 	/**
+	 * The request parameters of an import that names its source.
+	 *
+	 * @return void
+	 */
+	private function importParameters(): void {
+		$this->request->method('getParam')->willReturnCallback(
+			static function (string $key, $default = null) {
+				return match ($key) {
+					'sourceId' => ' i-navigator ',
+					'externalId' => 'verhuizing',
+					default => $default,
+				};
+			}
+		);
+
+	}//end importParameters()
+
+	/**
+	 * An imported definition is stored once, with its source trimmed, and answered 201.
+	 *
+	 * @return void
+	 */
+	public function testAnImportedDefinitionIsStoredAndAnswered201(): void {
+		$this->importParameters();
+		$store = $this->objectStore();
+		$this->catalogueService->method('getObjectService')->willReturn($store);
+		$this->caseTypeService->expects($this->once())->method('importDefinition')
+			->with('i-navigator', 'verhuizing')
+			->willReturn(['identifier' => 'verhuizing', 'source' => ['sourceId' => 'i-navigator']]);
+
+		$response = $this->controller->importCaseType();
+
+		$this->assertSame(expected: Http::STATUS_CREATED, actual: $response->getStatus());
+		$this->assertSame(expected: 'verhuizing', actual: $response->getData()['identifier']);
+		$this->assertCount(expectedCount: 1, haystack: $store->saved);
+
+	}//end testAnImportedDefinitionIsStoredAndAnswered201()
+
+	/**
+	 * A definition read from its source but not stored answers 503, never 201.
+	 *
+	 * @return void
+	 */
+	public function testAnImportThatCannotBeStoredAnswers503(): void {
+		$this->importParameters();
+		$this->caseTypeService->method('importDefinition')->willReturn(['identifier' => 'verhuizing']);
+		$this->catalogueService->method('getObjectService')
+			->willThrowException(new CatalogueUnreadableException('OpenRegister is unavailable'));
+
+		$response = $this->controller->importCaseType();
+
+		$this->assertSame(expected: Http::STATUS_SERVICE_UNAVAILABLE, actual: $response->getStatus());
+		$this->assertSame(expected: 'catalogue-unreadable', actual: $response->getData()['error']);
+		$this->assertSame(expected: 'The definition was read but could not be stored.', actual: $response->getData()['message']);
+
+	}//end testAnImportThatCannotBeStoredAnswers503()
+
+	/**
+	 * An unknown case type answers 404 with the CORS headers a public read carries.
+	 *
+	 * @return void
+	 */
+	public function testAnUnknownCaseTypeAnswers404WithCors(): void {
+		$this->request->method('getHeader')->willReturn('https://portal.example.org');
+		$this->catalogueService->method('getObjectService')->willReturn($this->objectStore());
+
+		$response = $this->controller->caseType('unknown');
+
+		$this->assertSame(expected: Http::STATUS_NOT_FOUND, actual: $response->getStatus());
+		$this->assertSame(expected: 'not-found', actual: $response->getData()['error']);
+		$this->assertArrayHasKey(key: 'Access-Control-Allow-Origin', array: $response->getHeaders());
+
+	}//end testAnUnknownCaseTypeAnswers404WithCors()
+
+	/**
+	 * An `accepted` that is not a list accepts nothing, rather than failing.
+	 *
+	 * @return void
+	 */
+	public function testAnAcceptedThatIsNotAListAcceptsNothing(): void {
+		$store = $this->objectStore(
+			stored: ['identifier' => 'vergunning', 'source' => ['sourceId' => 'vng', 'externalId' => 'ext-1']]
+		);
+		$this->catalogueService->method('getObjectService')->willReturn($store);
+		$this->request->method('getParam')->willReturnCallback(
+			static function (string $key, $default = null) {
+				if ($key === 'accepted') {
+					return 'title';
+				}
+
+				return $default;
+			}
+		);
+		$this->caseTypeService->method('diffAgainstSource')->willReturn(['changed' => ['title']]);
+		$this->caseTypeService->expects($this->once())->method('applyResync')
+			->with($this->anything(), $this->anything(), [])
+			->willReturn(['identifier' => 'vergunning']);
+
+		$response = $this->controller->applyResync('vergunning');
+
+		$this->assertSame(expected: Http::STATUS_OK, actual: $response->getStatus());
+		$this->assertSame(expected: 'vergunning', actual: $store->saved[0]['id']);
+
+	}//end testAnAcceptedThatIsNotAListAcceptsNothing()
+
+	/**
 	 * The preflight answers the browser without touching the catalogue.
 	 */
 	public function testThePreflightAnswersWithoutReadingTheCatalogue(): void {
