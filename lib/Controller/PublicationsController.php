@@ -1545,9 +1545,7 @@ class PublicationsController extends Controller {
 		return $relations->forPublication(
 			objectService: $read->objectService,
 			publicationId: $found->publicationId,
-			registers: $read->query->registers,
-			schemas: $read->query->schemas,
-			catalogSlug: $read->query->catalogSlug
+			catalog: ['registers' => $read->query->registers, 'schemas' => $read->query->schemas, 'catalogSlug' => $read->query->catalogSlug]
 		);
 	}//end relationsOf()
 
