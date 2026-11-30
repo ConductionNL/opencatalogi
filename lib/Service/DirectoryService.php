@@ -191,6 +191,13 @@ class DirectoryService implements DirectoryServiceInterface {
 	public const PEER_ANSWER_TTL = 60;
 
 	/**
+	 * The host names and addresses that are always this machine.
+	 *
+	 * @var array<int, string>
+	 */
+	private const LOCAL_HOSTS = ['localhost', '127.0.0.1', '::1', '0.0.0.0'];
+
+	/**
 	 * The distributed cache that holds peer answers: null until first asked for,
 	 * false when this instance has none.
 	 *
@@ -2451,38 +2458,32 @@ class DirectoryService implements DirectoryServiceInterface {
 			return false;
 		}
 
-		// Check for localhost, local IPs, and local domains.
-		$localPatterns = [
-			'localhost',
-			'127.0.0.1',
-			'::1',
-			'0.0.0.0',
-		];
+		return self::isLocalHost(host: $host);
+	}//end isLocalUrl()
 
-		// Check exact matches.
-		if (in_array($host, $localPatterns) === true) {
+	/**
+	 * Whether a host is this machine, a private or reserved address, or a `.local` name.
+	 *
+	 * @param string $host The lower-cased host.
+	 *
+	 * @return boolean True when the host is local.
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#3-unit-size-450---468
+	 */
+	private static function isLocalHost(string $host): bool {
+		if (in_array($host, self::LOCAL_HOSTS, true) === true || str_ends_with($host, '.local') === true) {
 			return true;
 		}
 
-		// Check for private IP ranges (192.168.x.x, 10.x.x.x, 172.16-31.x.x).
-		if (filter_var(value: $host, filter: FILTER_VALIDATE_IP) !== false) {
-			$isPrivateIp = filter_var(
+		// A private (192.168/16, 10/8, 172.16/12) or reserved address.
+		return filter_var(value: $host, filter: FILTER_VALIDATE_IP) !== false
+			&& filter_var(
 				value: $host,
 				filter: FILTER_VALIDATE_IP,
 				options: (FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE)
-			);
-			if ($isPrivateIp === false) {
-				return true;
-			}
-		}
+			) === false;
 
-		// Check for .local domain.
-		if (str_ends_with($host, '.local') === true) {
-			return true;
-		}
-
-		return false;
-	}//end isLocalUrl()
+	}//end isLocalHost()
 
 	/**
 	 * Get objects from other catalogs that use/reference our local object
