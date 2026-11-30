@@ -22,6 +22,7 @@ Decision 30 Nov 2026 07:41Z (FINISH-ORDER.md DECISIONS, opencatalogi maintainabi
 ## 3. Unit size (4.50 -> 4.68)
 
 - [ ] 3.1 Split the longest non-migration methods by step, first `PublicationService::download`, `CatalogiService::getCatalogBySlug`, `ListenerRegistrar::register`, `Application::register` and `PlooiDeliveryService::send`. Verify: each below 40 lines of code; `unit_size` higher; floor raised.
+  - In so far (helper, branch cloud/b-opencatalogi-help-maintainability-back-to-4.82-unit-size), lizard NLOC before -> after: `PublicationService::download` 63 -> 27 (CCN 11 -> 5; + `buildDownloadZip` 31, `readAndRemoveZip` 9, `removeTemporaryFile` 6), `CatalogiService::getCatalogBySlug` 61 -> 30 (+ `queryCatalogBySlug` 25), `ListenerRegistrar::register` 77 -> 9 (+ `registerObjectSaveFollowUps` 29, `registerCatalogListeners` 20, `registerPublicationChecks` 23, `registerRegisterAndPageListeners` 8; listener order unchanged, `ComponentRegistrarsTest` pins it), `Application::register` 60 -> 15 (+ `registerAppHostObservability` 21, `registerAppHostPages` 30). `ApplicationRegisterInvariantTest` follows `register()` into the helpers; `PublicationServiceTest::testDownloadReturnsZipOnSuccess` now pins the temp ZIP's removal (mutated once, seen red). Floor 4.71 -> 4.72 (unit_size 4.51 -> 4.52, unit_complexity 4.60 -> 4.63, unit_interfacing 4.45 -> 4.46). Left: `PlooiDeliveryService::send`, which waits for the namespace move in opencatalogi#3449 (that PR touches the file).
 - [ ] 3.2 Repeat until `unit_size` >= 4.68.
 
 ## 4. Done

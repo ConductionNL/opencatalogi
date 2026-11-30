@@ -4402,6 +4402,8 @@ class PublicationServiceTest extends TestCase {
 		$this->assertContains('pub-1.pdf', $entries, 'The metadata PDF must be present in the download ZIP.');
 		$this->assertContains('Bijlagen/attachment1.txt', $entries);
 		$this->assertSame('%PDF-1.4 metadata', $pdfBytes);
+		// The temp ZIP is gone once read (readAndRemoveZip, maintainability-back-to-4.82 3.1).
+		$this->assertFileDoesNotExist(filename: $tmpFile, message: 'The ZIP temp file must be removed after it is read.');
 	}
 
 	public function testDownloadPropagatesMetadataPdfError(): void {
