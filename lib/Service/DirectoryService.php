@@ -2081,6 +2081,10 @@ class DirectoryService implements DirectoryServiceInterface {
 	 */
 	private function matchesAnAlias(array $target): bool {
 		$aliases = $this->config->getValueString($this->appName, 'instance_aliases', '');
+		if ($aliases === '') {
+			return false;
+		}
+
 		foreach (array_filter(array_map('trim', explode(',', strtolower($aliases)))) as $alias) {
 			$aliasPair = self::hostAndPortFromAlias(alias: $alias);
 			if ($aliasPair !== null && $aliasPair[0] === $target[0] && in_array($aliasPair[1], [null, $target[1]], true) === true) {
