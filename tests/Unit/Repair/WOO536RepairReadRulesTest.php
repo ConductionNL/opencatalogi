@@ -320,6 +320,35 @@ class WOO536RepairReadRulesTest extends TestCase
     }
 
     /**
+     * The two-rule upgrade writes English keys of its own. On a bundled schema
+     * whose depublication date is Dutch-only, those come out Dutch in the same
+     * run, so a second run changes nothing.
+     *
+     * @return void
+     */
+    public function testRestoresTheKeysTheTwoRuleUpgradeWritesInTheSameRun(): void
+    {
+        $properties = ['publicationDate' => ['type' => 'string'], 'depublicatiedatum' => ['type' => 'string']];
+        $captured   = $this->runStepOnSchema(
+            properties: $properties,
+            authorization: ['read' => [['group' => 'public', 'match' => ['publicationDate' => ['$lte' => '$now']]], 'authenticated']],
+            slug: 'publication'
+        );
+
+        $this->assertSame(
+            [
+                'read' => [
+                    ['group' => 'public', 'match' => ['publicationDate' => ['$lte' => '$now'], 'depublicatiedatum' => ['$gte' => '$now']]],
+                    ['group' => 'public', 'match' => ['publicationDate' => ['$lte' => '$now'], 'depublicatiedatum' => ['$exists' => false]]],
+                    'authenticated',
+                ],
+            ],
+            $captured
+        );
+        $this->assertNull($this->runStepOnSchema(properties: $properties, authorization: $captured, slug: 'publication'));
+    }
+
+    /**
      * A schema that declares the English names keeps its English rule.
      *
      * @return void
@@ -332,6 +361,37 @@ class WOO536RepairReadRulesTest extends TestCase
                 authorization: self::translatedWooRules()
             )
         );
+    }
+
+    /**
+     * A legacy 1.x Document schema, no longer shipped and so still declaring
+     * the Dutch names, had its data moved to the English columns by
+     * RenameDutchPublicationColumns. Its rule must still come out English and
+     * two-rule (WOO-573), and a second run must not restore the Dutch keys.
+     *
+     * @return void
+     */
+    public function testTranslatesTheRulesOfASchemaWhoseColumnsWereRenamed(): void
+    {
+        $properties = ['publicatiedatum' => ['type' => 'string'], 'depublicatiedatum' => ['type' => 'string']];
+        $captured   = $this->runStepOnSchema(
+            properties: $properties,
+            authorization: ['read' => [['group' => 'public', 'match' => ['publicatiedatum' => ['$lte' => '$now']]], 'authenticated']],
+            slug: 'document',
+            title: 'Document'
+        );
+
+        $this->assertSame(
+            [
+                'read' => [
+                    ['group' => 'public', 'match' => ['publicationDate' => ['$lte' => '$now'], 'depublicationDate' => ['$gte' => '$now']]],
+                    ['group' => 'public', 'match' => ['publicationDate' => ['$lte' => '$now'], 'depublicationDate' => ['$exists' => false]]],
+                    'authenticated',
+                ],
+            ],
+            $captured
+        );
+        $this->assertNull($this->runStepOnSchema(properties: $properties, authorization: $captured, slug: 'document', title: 'Document'));
     }
 
     /**
@@ -357,20 +417,27 @@ class WOO536RepairReadRulesTest extends TestCase
      * Run the step against one customer schema with these properties and
      * authorization, and return what it saved, or null when it saved nothing.
      *
-     * @param array $properties    The schema's properties.
-     * @param array $authorization The schema's authorization block.
+     * @param array  $properties    The schema's properties.
+     * @param array  $authorization The schema's authorization block.
+     * @param string $slug          The schema's slug.
+     * @param string $title         The schema's title.
      *
      * @return array|null The authorization passed to setAuthorization().
      */
-    private function runStepOnSchema(array $properties, array $authorization): ?array
-    {
+    private function runStepOnSchema(
+        array $properties,
+        array $authorization,
+        string $slug='vergaderstukken_decentrale_overheden',
+        string $title='Vergaderstukken decentrale overheden'
+    ): ?array {
         $this->appManager->method('isEnabledForAnyone')->willReturnCallback(
             fn (string $appId) => $appId === 'openregister'
         );
 
         $schema = $this->createMock(FakeSchema::class);
         $schema->method('getId')->willReturn(12);
-        $schema->method('getSlug')->willReturn('vergaderstukken_decentrale_overheden');
+        $schema->method('getSlug')->willReturn($slug);
+        $schema->method('getTitle')->willReturn($title);
         $schema->method('getProperties')->willReturn($properties);
         $schema->method('getAuthorization')->willReturn($authorization);
         $captured = null;
@@ -585,4 +652,5 @@ abstract class FakeSchema
     abstract public function getAuthorization(): ?array;
     abstract public function setAuthorization(?array $authorization): void;
     abstract public function getProperties(): ?array;
+    abstract public function getTitle(): ?string;
 }

@@ -186,7 +186,7 @@ class WOO536RepairReadRules implements IRepairStep
         $result = $this->computeAuthorizationChanges(
             authorization: $authorization,
             slug: $slug,
-            dutchOnly: self::dutchOnlyDates(properties: self::propertiesOf(schema: $repair->schema))
+            dutchOnly: self::dutchOnlyDates(schema: $repair->schema)
         );
         foreach ($result['dropped'] as $where) {
             $repair->output->warning(
@@ -251,11 +251,12 @@ class WOO536RepairReadRules implements IRepairStep
      *
      * Step 1 (WOO-573, every schema): translate the Dutch 1.x property names in
      * every action's match-clauses, except a date the schema declares only
-     * under its Dutch name. Step 1b (PSA-006): for exactly those dates, rename
-     * the English keys an earlier run of step 1 wrote back to the Dutch names.
-     * Step 2 (WOO-536, bundled slugs only): upgrade the single-rule read shape
-     * to the depublicationDate-aware two-rule shape, preserving
-     * non-conditional elements such as "authenticated".
+     * under its Dutch name. Step 2 (WOO-536, bundled slugs only): upgrade the
+     * single-rule read shape to the depublicationDate-aware two-rule shape,
+     * preserving non-conditional elements such as "authenticated". Step 3
+     * (PSA-006): for the dates the schema declares only under the Dutch name,
+     * rename the English keys an earlier run of step 1 or step 2 wrote back to
+     * the Dutch names.
      *
      * @param array                 $authorization The current authorization block.
      * @param string                $slug          The schema slug (decides whether step 2 applies).
@@ -282,13 +283,7 @@ class WOO536RepairReadRules implements IRepairStep
             $changes[] = 'Dutch keys translated (WOO-573)';
         }
 
-        $restored = $this->renameMatchKeys(authorization: $translated, map: $dutchOnly, dropped: $restoreDropped);
-        if ($restored !== $translated) {
-            $changes[] = 'English date keys restored to the Dutch names the schema declares (PSA-006)';
-        }
-
-        $translated = $restored;
-        $read       = ($translated['read'] ?? null);
+        $read = ($translated['read'] ?? null);
         if (in_array($slug, self::TWO_RULE_SLUGS, true) === true
             && is_array($read) === true
             && $this->isSingleRuleShape(read: $read) === true
@@ -297,8 +292,14 @@ class WOO536RepairReadRules implements IRepairStep
             $changes[]          = 'upgraded to two-rule shape';
         }
 
+        // After the upgrade, which writes English keys of its own.
+        $restored = $this->renameMatchKeys(authorization: $translated, map: $dutchOnly, dropped: $restoreDropped);
+        if ($restored !== $translated) {
+            $changes[] = 'English date keys restored to the Dutch names the schema declares (PSA-006)';
+        }
+
         return [
-            'authorization'  => $translated,
+            'authorization'  => $restored,
             'changes'        => $changes,
             'dropped'        => $dropped,
             'restoreDropped' => $restoreDropped,
@@ -348,17 +349,25 @@ class WOO536RepairReadRules implements IRepairStep
     /**
      * The dates a schema declares under the Dutch name without the English one.
      * Its objects carry the Dutch property, so a read rule keyed on the English
-     * name would never match them (PSA-006).
+     * name would never match them (PSA-006). None for a schema whose data
+     * RenameDutchPublicationColumns moved to the English columns, whatever
+     * names it still declares.
      *
-     * @param array|null $properties The schema's properties.
+     * @param object $schema The schema.
      *
      * @return array<string, string> English name => Dutch name, per such date.
      *
      * @spec openspec/changes/publications-selection-actions/specs/publication-selection-actions/spec.md#requirement-the-server-reads-the-publication-dates-under-either-name-psa-006
      */
-    private static function dutchOnlyDates(?array $properties): array
+    private static function dutchOnlyDates(object $schema): array
     {
-        $properties = ($properties ?? []);
+        if (method_exists($schema, 'getTitle') === true
+            && in_array($schema->getTitle(), RenameDutchPublicationColumns::SCHEMA_TITLES, true) === true
+        ) {
+            return [];
+        }
+
+        $properties = (self::propertiesOf(schema: $schema) ?? []);
         $dutchOnly  = [];
         foreach (self::dutchToEnglish() as $dutch => $english) {
             if (array_key_exists($dutch, $properties) === true && array_key_exists($english, $properties) === false) {

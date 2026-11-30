@@ -78,7 +78,7 @@ class RenameDutchPublicationColumns implements IRepairStep {
 	 *
 	 * @var array<int, string>
 	 */
-	private const SCHEMA_TITLES = [
+	public const SCHEMA_TITLES = [
 		'Publication',
 		'Document',
 		'WooBatch',
