@@ -905,6 +905,7 @@
         "This organisation cannot be activated: %s": "Ez a szervezet nem aktiválható: %s",
         "The organisation could not be saved: %s": "A szervezetet nem sikerült menteni: %s",
         "The organisation registers could not be read: %s": "A szervezeti nyilvántartásokat nem sikerült beolvasni: %s",
+        "Too many uploads in a short time: the server allows a limited number per minute. Wait a minute, then retry the files that failed.": "Túl sok feltöltés rövid idő alatt: a kiszolgáló percenként csak korlátozott számút enged. Várjon egy percet, majd próbálja újra a sikertelen fájlokat.",
         "Failed to save settings": "Nem sikerült menteni a beállításokat",
         "Title not written: the redaction check did not pass": "A cím nincs beírva: a kitakarás ellenőrzése nem sikerült",
         "Broadcasts": "Szórások",

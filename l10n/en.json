@@ -2460,6 +2460,7 @@
         "This organisation cannot be activated: %s": "This organisation cannot be activated: %s",
         "The organisation could not be saved: %s": "The organisation could not be saved: %s",
         "The organisation registers could not be read: %s": "The organisation registers could not be read: %s",
+        "Too many uploads in a short time: the server allows a limited number per minute. Wait a minute, then retry the files that failed.": "Too many uploads in a short time: the server allows a limited number per minute. Wait a minute, then retry the files that failed.",
         "The licence of this publication's data, from the EU licences list. Empty: the catalogue's or the instance's default licence applies.": "The licence of this publication's data, from the EU licences list. Empty: the catalogue's or the instance's default licence applies.",
         "Failed to save settings": "Failed to save settings",
         "Findings must be checked first": "Findings must be checked first",

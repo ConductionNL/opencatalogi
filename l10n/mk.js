@@ -906,6 +906,7 @@ OC.L10N.register(
         "This organisation cannot be activated: %s": "Оваа организација не може да се активира: %s",
         "The organisation could not be saved: %s": "Организацијата не можеше да се зачува: %s",
         "The organisation registers could not be read: %s": "Регистрите на организации не можеа да се прочитаат: %s",
+        "Too many uploads in a short time: the server allows a limited number per minute. Wait a minute, then retry the files that failed.": "Премногу прикачувања за кратко време: серверот дозволува ограничен број во минута. Почекајте една минута, а потоа обидете се повторно со датотеките што не успеаја.",
         "Failed to save settings": "Поставките не можеа да се зачуваат",
         "Title not written: the redaction check did not pass": "Насловот не е запишан: проверката на затемнувањето не помина",
         "Broadcasts": "Емитувања",

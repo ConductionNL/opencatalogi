@@ -906,6 +906,7 @@ OC.L10N.register(
         "This organisation cannot be activated: %s": "Tej organizacji nie można aktywować: %s",
         "The organisation could not be saved: %s": "Nie udało się zapisać organizacji: %s",
         "The organisation registers could not be read: %s": "Nie udało się odczytać rejestrów organizacji: %s",
+        "Too many uploads in a short time: the server allows a limited number per minute. Wait a minute, then retry the files that failed.": "Zbyt wiele przesłań w krótkim czasie: serwer pozwala na ograniczoną liczbę na minutę. Odczekaj minutę, a następnie ponów przesłanie plików, które się nie powiodły.",
         "Failed to save settings": "Nie udało się zapisać ustawień",
         "Title not written: the redaction check did not pass": "Tytuł nie został zapisany: kontrola zaczernienia nie powiodła się",
         "Broadcasts": "Rozgłoszenia",

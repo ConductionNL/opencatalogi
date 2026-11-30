@@ -906,6 +906,7 @@ OC.L10N.register(
         "This organisation cannot be activated: %s": "Эту организацию нельзя активировать: %s",
         "The organisation could not be saved: %s": "Не удалось сохранить организацию: %s",
         "The organisation registers could not be read: %s": "Не удалось прочитать реестры организаций: %s",
+        "Too many uploads in a short time: the server allows a limited number per minute. Wait a minute, then retry the files that failed.": "Слишком много загрузок за короткое время: сервер разрешает ограниченное количество в минуту. Подождите минуту и повторите загрузку файлов, которые не удалось загрузить.",
         "Failed to save settings": "Не удалось сохранить настройки",
         "Title not written: the redaction check did not pass": "Название не записано: проверка затемнения не пройдена",
         "Broadcasts": "Рассылки",
