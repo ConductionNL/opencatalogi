@@ -39,8 +39,6 @@ describe('Dashboard widgetDefs', () => {
 			{ id: 'count-attachments', title: 'Attachments', type: 'custom' },
 			{ id: 'publications-by-category', title: 'Publications by Category', type: 'custom' },
 			{ id: 'activity', title: 'Activity', type: 'custom' },
-			{ id: 'usage', title: 'Publication views', type: 'custom' },
-			{ id: 'popular-searches', title: 'Popular Search Terms', type: 'custom' },
 			{ id: 'concept-publications', title: 'Concept Publications', type: 'custom', titleIconPosition: 'left', titleIconColor: 'var(--color-warning)' },
 			{ id: 'published-publications', title: 'Published Publications', type: 'custom', titleIconPosition: 'left', titleIconColor: 'var(--color-success)' },
 			{ id: 'depublished-publications', title: 'Depublished Publications', type: 'custom', titleIconPosition: 'left', titleIconColor: 'var(--color-error)' },
@@ -50,7 +48,7 @@ describe('Dashboard widgetDefs', () => {
 	it('keeps the key order of each definition', () => {
 		const defs = Dashboard.computed.widgetDefs.call({})
 		expect(Object.keys(defs[0])).toEqual(['id', 'title', 'type'])
-		expect(Object.keys(defs[10])).toEqual(['id', 'title', 'type', 'titleIconPosition', 'titleIconColor'])
+		expect(Object.keys(defs[8])).toEqual(['id', 'title', 'type', 'titleIconPosition', 'titleIconColor'])
 	})
 })
 

@@ -65,11 +65,27 @@ describe('Dashboard widget loading', () => {
 			catalogs: true,
 			publications: true,
 			activity: true,
-			usage: true,
-			searches: true,
+			usage: false,
+			searches: false,
 			categories: true,
 		})
 		console.error.mockRestore()
+	})
+
+	it('does not fetch the usage and search data while those widgets are hidden', async () => {
+		const vm = dashboard({
+			fetchPublicationAggregations: jest.fn(async () => {}),
+			fetchAllPublications: jest.fn(async () => {}),
+			fetchActivityChart: jest.fn(async () => {}),
+			fetchUsageChart: jest.fn(async () => {}),
+			fetchPopularSearchTerms: jest.fn(async () => {}),
+			fetchCategoryCounts: jest.fn(async () => {}),
+		})
+
+		await vm.loadDashboardData()
+
+		expect(vm.fetchUsageChart).not.toHaveBeenCalled()
+		expect(vm.fetchPopularSearchTerms).not.toHaveBeenCalled()
 	})
 
 	it('shows the publication counts once the uncapped counts or the publication page have answered', () => {
