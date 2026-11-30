@@ -1,5 +1,5 @@
 # Screens
 
-- OcPubliceren https://identity.conduction.nl/screens/board?id=opencatalogi/OcPubliceren
-- OcPublicatie https://identity.conduction.nl/screens/board?id=opencatalogi/OcPublicatie
-- OcInstellingen https://identity.conduction.nl/screens/board?id=opencatalogi/OcInstellingen
+- OcPublish https://identity.conduction.nl/screens/board?id=opencatalogi/OcPublish
+- OcPublication https://identity.conduction.nl/screens/board?id=opencatalogi/OcPublication
+- OcSettings https://identity.conduction.nl/screens/board?id=opencatalogi/OcSettings

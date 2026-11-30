@@ -1,7 +1,7 @@
 # Screens
 
-- OcPublicatie https://identity.conduction.nl/screens/board?id=opencatalogi/OcPublicatie
-- OcPublicatieBewerken https://identity.conduction.nl/screens/board?id=opencatalogi/OcPublicatieBewerken
-- OcSamenvoegen https://identity.conduction.nl/screens/board?id=opencatalogi/OcSamenvoegen
-- OcMigreren https://identity.conduction.nl/screens/board?id=opencatalogi/OcMigreren
-- OcJsonUploaden https://identity.conduction.nl/screens/board?id=opencatalogi/OcJsonUploaden
+- OcPublication https://identity.conduction.nl/screens/board?id=opencatalogi/OcPublication
+- OcEditPublication https://identity.conduction.nl/screens/board?id=opencatalogi/OcEditPublication
+- OcMerge https://identity.conduction.nl/screens/board?id=opencatalogi/OcMerge
+- OcMigrate https://identity.conduction.nl/screens/board?id=opencatalogi/OcMigrate
+- OcUploadJson https://identity.conduction.nl/screens/board?id=opencatalogi/OcUploadJson

@@ -1,6 +1,6 @@
 # Screens
 
-- OcNieuwePublicatie https://identity.conduction.nl/screens/board?id=opencatalogi/OcNieuwePublicatie
-- OcPublicatie https://identity.conduction.nl/screens/board?id=opencatalogi/OcPublicatie
-- OcInstellingen https://identity.conduction.nl/screens/board?id=opencatalogi/OcInstellingen
-- OcCatalogus https://identity.conduction.nl/screens/board?id=opencatalogi/OcCatalogus
+- OcNewPublication https://identity.conduction.nl/screens/board?id=opencatalogi/OcNewPublication
+- OcPublication https://identity.conduction.nl/screens/board?id=opencatalogi/OcPublication
+- OcSettings https://identity.conduction.nl/screens/board?id=opencatalogi/OcSettings
+- OcCatalogue https://identity.conduction.nl/screens/board?id=opencatalogi/OcCatalogue

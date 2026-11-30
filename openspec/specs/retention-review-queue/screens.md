@@ -1,4 +1,4 @@
 # Screens
 
-- OcBewaartermijnen https://identity.conduction.nl/screens/board?id=opencatalogi/OcBewaartermijnen
-- OcTermijnVerlengen https://identity.conduction.nl/screens/board?id=opencatalogi/OcTermijnVerlengen
+- OcRetentionPeriods https://identity.conduction.nl/screens/board?id=opencatalogi/OcRetentionPeriods
+- OcExtendRetention https://identity.conduction.nl/screens/board?id=opencatalogi/OcExtendRetention

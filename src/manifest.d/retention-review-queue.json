@@ -1,6 +1,6 @@
 {
 	"$schema": "https://raw.githubusercontent.com/ConductionNL/nextcloud-vue/main/src/schemas/app-manifest-v2.schema.json",
-	"_note": "retention-review-queue (RET-007; boards OcBewaartermijnen and OcTermijnVerlengen). The publications whose retention term ends within 30 days or has ended, with the per-item and bulk decisions extend term, depublish now and archive. Each opens RetentionDecisionDialog, which posts to /api/retention/publications/{id}/decision; the decision is the action id. The report downloads /api/retention/report. A row opens RetentionPublication, the publication's retention fields and decision log.",
+	"_note": "retention-review-queue (RET-007; boards OcRetentionPeriods and OcExtendRetention). The publications whose retention term ends within 30 days or has ended, with the per-item and bulk decisions extend term, depublish now and archive. Each opens RetentionDecisionDialog, which posts to /api/retention/publications/{id}/decision; the decision is the action id. The report downloads /api/retention/report. A row opens RetentionPublication, the publication's retention fields and decision log.",
 	"menu": [
 		{
 			"id": "RetentionReviewMenu",

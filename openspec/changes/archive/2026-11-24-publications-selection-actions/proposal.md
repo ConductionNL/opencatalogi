@@ -11,12 +11,12 @@ The Publications list can select rows, and its selection bar offers only the
 library's own copy and delete. The mass dialogs the boards draw already exist
 and nobody can reach them:
 
-- **OcPubliceren** draws "Publish" and "Withdraw publication" in the selection
+- **OcPublish** draws "Publish" and "Withdraw publication" in the selection
   bar, opening the publish dialog with its three modes (now, later,
   retroactively) for the selected publications. `MassPublishObjects` and
   `MassDepublishObjects` are mounted in `src/modals/Modals.vue` on
   `navigationStore.dialog`, and nothing sets either value.
-- **OcMassaActies** draws "Lock" for three selected publications, with the
+- **OcBulkActions** draws "Lock" for three selected publications, with the
   note that Unlock and Validate open the same dialog from More.
   `MassLockObjects` and `MassUnlockObjects` exist in `src/modals/object/` and
   are not mounted at all; `MassValidateObjects` is mounted and unreachable.

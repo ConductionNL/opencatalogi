@@ -1,6 +1,6 @@
 # Design: publications-for-signed-in-readers
 
-Read at opencatalogi development `0d89f9dd5`. Boards on the Zuiddrecht canvas (5NkFW28vZUUij43xzxHg5a): `OcPublicatie` and `OcPublicatieBewerken`. Both carry a Visibility card: state ("Scheduled"), "Publication date", "Depublication date", and on the detail "Publish now" and "Archive". The new field sits in that card, under the dates, labelled "Who can read it". The boards do not show it yet; the label and place follow the card.
+Read at opencatalogi development `0d89f9dd5`. Boards on the Zuiddrecht canvas (5NkFW28vZUUij43xzxHg5a): `OcPublication` and `OcEditPublication`. Both carry a Visibility card: state ("Scheduled"), "Publication date", "Depublication date", and on the detail "Publish now" and "Archive". The new field sits in that card, under the dates, labelled "Who can read it". The boards do not show it yet; the label and place follow the card.
 
 ## Where it lands
 
@@ -29,7 +29,7 @@ A consumer key gets a flag `actForSignedInReaders`, set by an administrator. A r
 
 ## D5. The editor
 
-The Visibility card on `OcPublicatie` shows "Who can read it: Everyone" or "Readers who log in with DigiD or eHerkenning, level Substantial". In `OcPublicatieBewerken` it is a radio pair with the level as an `NcSelect` that has `inputLabel`. The public link line reads "The link works for readers who log in" for a sign-in publication.
+The Visibility card on `OcPublication` shows "Who can read it: Everyone" or "Readers who log in with DigiD or eHerkenning, level Substantial". In `OcEditPublication` it is a radio pair with the level as an `NcSelect` that has `inputLabel`. The public link line reads "The link works for readers who log in" for a sign-in publication.
 
 ## D6. portaliq
 
