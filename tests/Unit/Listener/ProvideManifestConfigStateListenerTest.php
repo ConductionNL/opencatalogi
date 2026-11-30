@@ -78,6 +78,11 @@ class ProvideManifestConfigStateListenerTest extends TestCase {
 		);
 	}
 
+	/**
+	 * The Features and roadmap list comes from the features file.
+	 *
+	 * @spec openspec/specs/features-roadmap/spec.md#requirement-the-features-and-roadmap-page-lists-the-shipped-features-frm-001
+	 */
 	public function testProvidesTheFeaturesFromTheFeaturesFile(): void {
 		$this->renderIndex($this->listenerWithFeaturesFile(__DIR__ . '/fixtures/features-roadmap-features.json'));
 
@@ -89,6 +94,8 @@ class ProvideManifestConfigStateListenerTest extends TestCase {
 
 	/**
 	 * The default path must point at the docs/features.json the release package ships.
+	 *
+	 * @spec openspec/specs/features-roadmap/spec.md#requirement-the-features-and-roadmap-page-lists-the-shipped-features-frm-001
 	 */
 	public function testProvidesTheShippedFeaturesByDefault(): void {
 		$this->renderIndex(new ProvideManifestConfigStateListener($this->appConfig, $this->initialState));
@@ -97,12 +104,22 @@ class ProvideManifestConfigStateListenerTest extends TestCase {
 		$this->assertArrayHasKey('title', $this->provided['features_roadmap_features'][0]);
 	}
 
+	/**
+	 * A missing features file provides no list, so the page keeps its empty state.
+	 *
+	 * @spec openspec/specs/features-roadmap/spec.md#requirement-the-features-and-roadmap-page-lists-the-shipped-features-frm-001
+	 */
 	public function testSkipsTheFeaturesWhenTheFileIsMissing(): void {
 		$this->renderIndex($this->listener);
 
 		$this->assertArrayNotHasKey('features_roadmap_features', $this->provided);
 	}
 
+	/**
+	 * A features file that is not a list provides no list.
+	 *
+	 * @spec openspec/specs/features-roadmap/spec.md#requirement-the-features-and-roadmap-page-lists-the-shipped-features-frm-001
+	 */
 	public function testSkipsTheFeaturesWhenTheFileIsNotAList(): void {
 		$this->renderIndex($this->listenerWithFeaturesFile(__DIR__ . '/fixtures/features-roadmap-invalid.json'));
 
