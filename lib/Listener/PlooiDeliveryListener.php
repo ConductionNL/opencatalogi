@@ -123,7 +123,7 @@ class PlooiDeliveryListener implements IEventListener {
 	private function followUp(?ObjectEntity $old, ObjectEntity $new): ?string {
 		$newPublic = $this->isPublic(entity: $new);
 		if ($old === null || $this->isPublic(entity: $old) === false) {
-			return $newPublic === true ? self::MODE_FIRST : null;
+			return $this->firstDeliveryOf(newPublic: $newPublic);
 		}
 
 		if ($this->isDelivered(entity: $new) === false) {
@@ -132,6 +132,23 @@ class PlooiDeliveryListener implements IEventListener {
 
 		return $this->followUpOfADelivered(old: $old, new: $new);
 	}//end followUp()
+
+	/**
+	 * A first delivery for a publication that became public; none for one that did not.
+	 *
+	 * @param boolean $newPublic Whether the publication is public after the save.
+	 *
+	 * @return string|null MODE_FIRST, or null.
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md
+	 */
+	private function firstDeliveryOf(bool $newPublic): ?string {
+		if ($newPublic === true) {
+			return self::MODE_FIRST;
+		}
+
+		return null;
+	}//end firstDeliveryOf()
 
 	/**
 	 * Which PLOOI job a save of a delivered, public publication asks for: a
