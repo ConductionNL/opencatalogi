@@ -4,7 +4,7 @@ title: Screen reader report
 
 # Screen reader report
 
-Report date: 2026-11-29
+Report date: 2026-11-30
 
 This report says which screen reader passes have been run over OpenCatalogi,
 by whom, when, and with what result. A pass that nobody has run says
@@ -22,8 +22,8 @@ Two flows are covered:
 
 Status: run
 Run by: the OpenCatalogi build lane (automated, Playwright)
-Date: 2026-11-29
-Versions: `@guidepup/virtual-screen-reader` 0.33.0, Chromium (Playwright), Nextcloud 34.0.6, OpenRegister main ac28fe08
+Date: 2026-11-30
+Versions: `@guidepup/virtual-screen-reader` 0.33.0, `@conduction/nextcloud-vue` 2.266.0, Chromium (Playwright), Nextcloud 34, MariaDB, OpenRegister main 12774b4c
 What worked: the virtual pass walks the officer flow with `@guidepup/virtual-screen-reader`
 in Playwright (`tests/e2e/officer-screen-reader.spec.ts`) and stores the spoken
 transcript as the `screen-reader-transcript` artefact of the run. Every control
@@ -34,11 +34,14 @@ the Publication Date box, Publish, Withdraw, Reason and the withdraw dialog's
 button. Both outcomes are announced in the status card's polite live region:
 "The publication is public." after the publish from the Actions menu, and
 "Withdrawn." with the channels still to confirm after the withdraw. The
-transcript holds 231 phrases, 11 of them live-region announcements.
-What failed: the Title, Summary and Description boxes of the create dialog are
-read as "textbox, placeholder Title": a placeholder, no name. They are drawn by
-nextcloud-vue's `CnPropertyValueCell`, which is being fixed there. Before the
-fix in this app, a publish from the Actions menu was not announced at all.
+transcript holds 235 phrases.
+What failed: nothing in this pass. The Title, Summary and Description boxes of
+the create dialog are read with their names ("textbox, Title, placeholder
+Title"). On 2026-11-29 they were read as "textbox, placeholder Title": a
+placeholder, no name. nextcloud-vue 2.265.1 gave `CnPropertyValueCell` an
+`aria-label` of the property's name, and the app is on 2.266.0. Before an
+earlier fix in this app, a publish from the Actions menu was not announced at
+all.
 
 ## NVDA with Firefox on Windows
 
