@@ -9,7 +9,7 @@
  */
 
 import axios from '@nextcloud/axios'
-import WooRedaction from './WooRedaction.vue'
+import WooRedaction from './Redaction.vue'
 import { objectStore } from '../../store/store.js'
 
 jest.mock('@nextcloud/axios', () => ({
