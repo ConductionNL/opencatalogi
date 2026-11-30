@@ -15,7 +15,7 @@
  *
  * @link https://www.OpenCatalogi.nl
  *
- * @spec openspec/changes/publication-lifecycle-on-or/tasks.md#task-3.1
+ * @spec openspec/specs/publications/spec.md#requirement-the-state-of-a-publication-is-one-value-the-server-computes-req-plc-002
  */
 
 declare(strict_types=1);
@@ -71,31 +71,37 @@ final class PublicationLifecycleReadRuleTest extends TestCase {
 	}//end isPublic()
 
 	/**
-	 * REQ-PLC-003: a stored draft with a past publication date stays private.
+	 * REQ-PLC-002: a public publication whose publication date has passed is public, whatever its stored status.
+	 *
+	 * Archived is not decided here: the query layer drops it from every public surface (RET-006).
 	 *
 	 * @return void
-	 */
-	public function testADraftWithAPastPublicationDateIsNotPublic(): void {
-		self::assertFalse($this->isPublic(['status' => 'draft', 'publicationDate' => '2020-01-01T00:00:00+00:00']));
-	}//end testADraftWithAPastPublicationDateIsNotPublic()
-
-	/**
-	 * Only `published` with a past date is public; review, approval, archive and an empty status are not.
 	 *
-	 * @return void
+	 * @spec openspec/specs/publications/spec.md#requirement-the-state-of-a-publication-is-one-value-the-server-computes-req-plc-002
 	 */
-	public function testOnlyThePublishedStateWithItsDatesIsPublic(): void {
+	public function testAPastPublicationDateIsPublicWhateverTheStoredStatus(): void {
 		$past = '2020-01-01T00:00:00+00:00';
-
-		self::assertTrue($this->isPublic(['status' => 'published', 'audience' => 'public', 'publicationDate' => $past]), 'published, past date');
-		self::assertTrue($this->isPublic(['status' => 'published', 'audience' => 'public', 'publicationDate' => $past, 'depublicationDate' => '2099-01-01T00:00:00+00:00']), 'published, withdrawal ahead');
-		self::assertFalse($this->isPublic(['status' => 'published', 'audience' => 'signedIn', 'publicationDate' => $past]), 'published for signed-in readers');
-		self::assertFalse($this->isPublic(['status' => 'published', 'publicationDate' => $past, 'depublicationDate' => '2021-01-01T00:00:00+00:00']), 'withdrawn');
-		self::assertFalse($this->isPublic(['status' => 'published', 'publicationDate' => '2099-01-01T00:00:00+00:00']), 'scheduled');
-		foreach (['in_review', 'approved', 'archived', ''] as $status) {
-			self::assertFalse($this->isPublic(['status' => $status, 'publicationDate' => $past]), 'status ' . $status);
+		foreach (['draft', 'in_review', 'approved', 'published', ''] as $status) {
+			self::assertTrue($this->isPublic(['status' => $status, 'audience' => 'public', 'publicationDate' => $past]), 'status ' . $status);
 		}
 
-		self::assertFalse($this->isPublic(['publicationDate' => $past]), 'no stored status');
-	}//end testOnlyThePublishedStateWithItsDatesIsPublic()
+		self::assertTrue($this->isPublic(['audience' => 'public', 'publicationDate' => $past]), 'no stored status');
+	}//end testAPastPublicationDateIsPublicWhateverTheStoredStatus()
+
+	/**
+	 * REQ-PLC-002: the dates and the audience decide; a coming publication date, a passed depublication date or a signed-in audience is not public.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/publications/spec.md#requirement-the-state-of-a-publication-is-one-value-the-server-computes-req-plc-002
+	 */
+	public function testOnlyThePublicWindowIsPublic(): void {
+		$past = '2020-01-01T00:00:00+00:00';
+
+		self::assertTrue($this->isPublic(['audience' => 'public', 'publicationDate' => $past, 'depublicationDate' => '2099-01-01T00:00:00+00:00']), 'withdrawal ahead');
+		self::assertFalse($this->isPublic(['audience' => 'signedIn', 'publicationDate' => $past]), 'for signed-in readers');
+		self::assertFalse($this->isPublic(['audience' => 'public', 'publicationDate' => $past, 'depublicationDate' => '2021-01-01T00:00:00+00:00']), 'withdrawn');
+		self::assertFalse($this->isPublic(['audience' => 'public', 'publicationDate' => '2099-01-01T00:00:00+00:00']), 'scheduled');
+		self::assertFalse($this->isPublic(['audience' => 'public']), 'no publication date');
+	}//end testOnlyThePublicWindowIsPublic()
 }//end class

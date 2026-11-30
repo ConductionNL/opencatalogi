@@ -819,17 +819,18 @@ class PublicationsController extends Controller {
 	}//end anonymousView()
 
 	/**
-	 * Add the one server-computed `state` to every row for a signed-in caller (REQ-PLC-002).
+	 * Add the server-computed `state` and `neverGoesLive` to every row for a signed-in caller (REQ-PLC-002).
 	 *
-	 * The editor list shows draft, in review, approved, scheduled, public, withdrawn or
-	 * archived from this value and never computes it in the browser. An anonymous caller
-	 * only ever sees public rows, so its page is left exactly as it was.
+	 * The editor list shows draft, scheduled, public, withdrawn or archived from `state`,
+	 * and marks a window that never opens from `neverGoesLive`; it never computes either
+	 * in the browser. An anonymous caller only ever sees public rows, so its page is left
+	 * exactly as it was.
 	 *
 	 * @param array<string, mixed> $result The page.
 	 *
-	 * @return array<string, mixed> The page, each row with its `state`.
+	 * @return array<string, mixed> The page, each row with its `state` and `neverGoesLive`.
 	 *
-	 * @spec openspec/changes/publication-lifecycle-on-or/specs/publications/spec.md#requirement-the-state-of-a-publication-is-one-value-the-server-computes-req-plc-002
+	 * @spec openspec/specs/publications/spec.md#requirement-the-state-of-a-publication-is-one-value-the-server-computes-req-plc-002
 	 */
 	private function withStates(array $result): array {
 		if (is_array($result['results'] ?? null) === false || $this->queryService->isAnonymous() === true) {
@@ -848,7 +849,8 @@ class PublicationsController extends Controller {
 
 		foreach ($result['results'] as $index => $row) {
 			if (is_array($row) === true) {
-				$result['results'][$index]['state'] = $states->stateOf(publication: $row);
+				$result['results'][$index]['state']         = $states->stateOf(publication: $row);
+				$result['results'][$index]['neverGoesLive'] = $states->neverGoesLive(publication: $row);
 			}
 		}
 

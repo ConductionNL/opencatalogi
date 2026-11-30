@@ -419,6 +419,26 @@ describe('CatalogPublicationsIndex', () => {
 		).toMatchObject({ icon: 'ArchiveOutline' })
 	})
 
+	it('marks a row whose window never opens with the error accent the server flags', async () => {
+		objectStore.menuCatalogs = [catalog('woo', [19], [173])]
+		const { wrapper } = mountPage()
+		await flushPromises()
+
+		const { cardAccent, rowIcon, rowClass } = indexPage(wrapper).vm.$attrs
+		const self = { register: 19, schema: 173 }
+		const neverLive = { '@self': self, state: 'scheduled', neverGoesLive: true }
+		expect(cardAccent(neverLive)).toMatchObject({
+			variant: 'error',
+			icon: 'AlertCircleOutline',
+			label: 'Never goes live: the depublication date is on or before the publication date',
+		})
+		expect(rowIcon(neverLive)).toBe('AlertCircleOutline')
+		expect(rowClass(neverLive)).toBe('publication-row--error')
+		expect(
+			cardAccent({ '@self': self, state: 'scheduled', neverGoesLive: false }),
+		).toMatchObject({ variant: 'warning', icon: 'ClockOutline' })
+	})
+
 	it('starts each publication row with its status icon, colored by status, and leaves other rows plain', async () => {
 		objectStore.menuCatalogs = [catalog('woo', [19], [173, 184])]
 		const { wrapper } = mountPage()

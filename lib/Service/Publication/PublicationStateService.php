@@ -58,19 +58,13 @@ class PublicationStateService implements PublicationStateServiceInterface {
 	public const STATE_APPROVED = 'approved';
 
 	/**
-	 * The stored states answered as they are stored.
+	 * The state of a publication at a moment, from its two dates (REQ-PLC-002).
 	 *
-	 * @var list<string>
-	 */
-	private const STORED_AS_IS = [self::STATE_DRAFT, self::STATE_IN_REVIEW, self::STATE_APPROVED];
-
-	/**
-	 * The state of a publication at a moment.
-	 *
-	 * Archived wins, because the archived lifecycle state removes a publication
-	 * from every public surface whatever its dates say. A depublication date
-	 * that has passed wins over a publication date, because that is how
-	 * OpenRegister's published predicate reads the pair.
+	 * Archived wins, because retention's archived status removes a publication
+	 * from every public surface whatever its dates say (RET-006). Any other
+	 * stored status is ignored. A depublication date that has passed wins over
+	 * a publication date, because that is how OpenRegister's published
+	 * predicate reads the pair.
 	 *
 	 * @param array<string, mixed> $publication The publication's properties.
 	 * @param DateTimeInterface|null $now The moment, now when omitted.
@@ -78,22 +72,11 @@ class PublicationStateService implements PublicationStateServiceInterface {
 	 * @return string One of the STATE_ constants.
 	 *
 	 * @spec openspec/specs/publications/spec.md#requirement-the-server-tells-the-page-whether-a-publication-is-public-req-ppw-001
+	 * @spec openspec/specs/publications/spec.md#requirement-the-state-of-a-publication-is-one-value-the-server-computes-req-plc-002
 	 */
 	public function stateOf(array $publication, ?DateTimeInterface $now = null): string {
-		$stored = (string)($publication['status'] ?? '');
-		if ($stored === 'archived') {
+		if ((string)($publication['status'] ?? '') === 'archived') {
 			return self::STATE_ARCHIVED;
-		}
-
-		// Publication-lifecycle-on-or REQ-PLC-002: only a stored `published` reads its
-		// dates. Draft, in review and approved are answered as stored, an empty status
-		// is a draft, and a value the lifecycle does not know is a draft too (fail closed).
-		if (in_array($stored, self::STORED_AS_IS, true) === true) {
-			return $stored;
-		}
-
-		if ($stored !== 'published') {
-			return self::STATE_DRAFT;
 		}
 
 		$moment = $this->moment(now: $now);
@@ -103,6 +86,29 @@ class PublicationStateService implements PublicationStateServiceInterface {
 
 		return $this->releaseState(publication: $publication, moment: $moment);
 	}//end stateOf()
+
+	/**
+	 * Whether the publication's window never opens: both dates lie ahead and the depublication date is on or before the publication date.
+	 *
+	 * Such a publication reads as scheduled, but it is withdrawn before it would go live.
+	 *
+	 * @param array<string, mixed> $publication The publication's properties.
+	 * @param DateTimeInterface|null $now The moment, now when omitted.
+	 *
+	 * @return bool
+	 *
+	 * @spec openspec/specs/publications/spec.md#requirement-the-state-of-a-publication-is-one-value-the-server-computes-req-plc-002
+	 */
+	public function neverGoesLive(array $publication, ?DateTimeInterface $now = null): bool {
+		$moment    = $this->moment(now: $now);
+		$published = $this->parse(value: ($publication['publicationDate'] ?? null));
+		$withdrawn = $this->parse(value: ($publication['depublicationDate'] ?? null));
+		if ($published === null || $withdrawn === null) {
+			return false;
+		}
+
+		return $published > $moment && $withdrawn > $moment && $withdrawn <= $published;
+	}//end neverGoesLive()
 
 	/**
 	 * Whether the publication's withdrawal date has come.

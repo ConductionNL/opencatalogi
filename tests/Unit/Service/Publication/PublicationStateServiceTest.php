@@ -154,39 +154,47 @@ class PublicationStateServiceTest extends TestCase {
 	}
 
 	/**
-	 * Publication-lifecycle-on-or REQ-PLC-002: a stored draft stays a draft whatever its dates say.
+	 * REQ-PLC-002: the two dates decide the state; a stored status other than archived does not.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/publications/spec.md#requirement-the-state-of-a-publication-is-one-value-the-server-computes-req-plc-002
 	 */
-	public function testAStoredDraftWithAPastPublicationDateIsADraft(): void {
-		$this->assertSame('draft', $this->states->stateOf(['status' => 'draft', 'publicationDate' => '2026-09-23T09:00:00+00:00'], $this->now));
-		// No stored state at all is a draft too, even with a past date (fail closed).
-		$this->assertSame('draft', $this->states->stateOf(['publicationDate' => '2026-09-23T09:00:00+00:00'], $this->now));
+	public function testTheDatesDecideTheStateWhateverTheStoredStatus(): void {
+		$past = '2026-09-01T09:00:00+00:00';
+		$future = '2026-10-10T09:00:00+00:00';
+		foreach (['draft', 'in_review', 'approved', 'published', '', 'concept'] as $status) {
+			$this->assertSame('public', $this->states->stateOf(['status' => $status, 'publicationDate' => $past], $this->now), 'past date, status ' . $status);
+			$this->assertSame('scheduled', $this->states->stateOf(['status' => $status, 'publicationDate' => $future], $this->now), 'future date, status ' . $status);
+			$this->assertSame('withdrawn', $this->states->stateOf(['status' => $status, 'publicationDate' => $past, 'depublicationDate' => $past], $this->now), 'withdrawn, status ' . $status);
+			$this->assertSame('draft', $this->states->stateOf(['status' => $status], $this->now), 'no date, status ' . $status);
+		}
+
+		$this->assertSame('public', $this->states->stateOf(['publicationDate' => $past], $this->now), 'no stored status');
+		$this->assertSame('withdrawn', $this->states->stateOf(['depublicationDate' => $past], $this->now), 'only a passed depublication date');
+		$this->assertSame('archived', $this->states->stateOf(['status' => 'archived', 'publicationDate' => $past], $this->now), 'archived');
 	}
 
 	/**
-	 * Every stored state maps to exactly one visible state; only `published` reads the dates.
+	 * REQ-PLC-002: a window never goes live when both dates lie ahead and the depublication date is on or before the publication date.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/publications/spec.md#requirement-the-state-of-a-publication-is-one-value-the-server-computes-req-plc-002
 	 */
-	public function testEveryStoredStateMapsToOneVisibleState(): void {
-		$past = '2026-09-01T09:00:00+00:00';
-		$future = '2026-10-10T09:00:00+00:00';
+	public function testAWindowThatNeverOpensNeverGoesLive(): void {
 		$cases = [
-			'draft' => [['status' => 'draft', 'publicationDate' => $past], 'draft'],
-			'in review' => [['status' => 'in_review', 'publicationDate' => $past], 'in_review'],
-			'approved' => [['status' => 'approved', 'publicationDate' => $past], 'approved'],
-			'published, past date' => [['status' => 'published', 'publicationDate' => $past], 'public'],
-			'published, future date' => [['status' => 'published', 'publicationDate' => $future], 'scheduled'],
-			'published, withdrawn' => [['status' => 'published', 'publicationDate' => $past, 'depublicationDate' => $past], 'withdrawn'],
-			'published, no date' => [['status' => 'published'], 'draft'],
-			'archived' => [['status' => 'archived', 'publicationDate' => $past], 'archived'],
-			'empty' => [['status' => '', 'publicationDate' => $past], 'draft'],
-			'unknown' => [['status' => 'concept', 'publicationDate' => $past], 'draft'],
+			'depublication before publication' => [['publicationDate' => '2026-10-10T09:00:00+00:00', 'depublicationDate' => '2026-10-05T09:00:00+00:00'], true],
+			'depublication on publication' => [['publicationDate' => '2026-10-10T09:00:00+00:00', 'depublicationDate' => '2026-10-10T09:00:00+00:00'], true],
+			'depublication after publication' => [['publicationDate' => '2026-10-10T09:00:00+00:00', 'depublicationDate' => '2026-10-20T09:00:00+00:00'], false],
+			'only a publication date ahead' => [['publicationDate' => '2026-10-10T09:00:00+00:00'], false],
+			'depublication passed' => [['publicationDate' => '2026-10-10T09:00:00+00:00', 'depublicationDate' => '2026-09-20T09:00:00+00:00'], false],
+			'already public' => [['publicationDate' => '2026-09-01T09:00:00+00:00', 'depublicationDate' => '2026-08-01T09:00:00+00:00'], false],
+			'no dates' => [[], false],
 		];
 
 		foreach ($cases as $name => [$publication, $expected]) {
-			$this->assertSame($expected, $this->states->stateOf($publication, $this->now), $name);
+			$this->assertSame($expected, $this->states->neverGoesLive($publication, $this->now), $name);
 		}
 	}
 

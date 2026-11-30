@@ -316,7 +316,7 @@ class ErrorReportControllerTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/publication-lifecycle-on-or/specs/publications/spec.md#requirement-a-publication-is-public-only-in-the-published-state-and-every-publish-path-moves-the-lifecycle-req-plc-003
+	 * @spec openspec/changes/publication-lifecycle-on-or/specs/publications/spec.md#requirement-every-publish-path-moves-the-lifecycle-req-plc-003
 	 */
 	public function testAPublicationOnTheLifecycleTakesAReport(): void {
 		$this->catalogue(

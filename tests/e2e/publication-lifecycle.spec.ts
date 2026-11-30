@@ -15,7 +15,7 @@
  * The base URL comes from NEXTCLOUD_URL (base-url.ts); anonymous calls run in a
  * context with an empty storage state.
  *
- * @e2e openspec/changes/publication-lifecycle-on-or/specs/publications/spec.md#scenario-one-state-on-the-list-and-the-page REQ-PLC-002
+ * @e2e openspec/specs/publications/spec.md#scenario-one-state-on-the-list-and-the-page REQ-PLC-002
  * @e2e openspec/changes/publication-lifecycle-on-or/specs/publications/spec.md#scenario-publish-now-moves-the-lifecycle REQ-PLC-003
  * @e2e openspec/changes/publication-lifecycle-on-or/specs/publications/spec.md#scenario-unlisted-still-reachable REQ-PLC-006
  * @e2e openspec/changes/publication-lifecycle-on-or/specs/publications/spec.md#scenario-put-back REQ-PLC-006
@@ -66,11 +66,11 @@ test.describe('Publication lifecycle', () => {
 
 	test('one state on the list and the page', async ({ request: admin, page }) => {
 		const catalog = await publicationCatalog(admin, 'e2e-lifecycle')
+		// REQ-PLC-002: the two dates decide the state; a stored draft with a past date is public.
 		const seeded = {
 			draft: await fx.createPublication('state-draft', { status: 'draft' }, REG_PUBLICATION),
-			in_review: await fx.createPublication('state-review', { status: 'in_review' }, REG_PUBLICATION),
 			scheduled: await fx.createPublication('state-scheduled', { status: 'published', publicationDate: daysFromNow(7) }, REG_PUBLICATION),
-			public: await fx.createPublication('state-public', { status: 'published', publicationDate: daysFromNow(-7) }, REG_PUBLICATION),
+			public: await fx.createPublication('state-public', { status: 'draft', publicationDate: daysFromNow(-7) }, REG_PUBLICATION),
 			withdrawn: await fx.createPublication(
 				'state-withdrawn',
 				{ status: 'published', publicationDate: daysFromNow(-30), depublicationDate: daysFromNow(-1) },
@@ -92,7 +92,7 @@ test.describe('Publication lifecycle', () => {
 		}
 
 		await page.goto(`${BASE}/index.php/apps/opencatalogi${catalog.path}`)
-		for (const label of ['Draft', 'In review', 'Scheduled', 'Public', 'Withdrawn']) {
+		for (const label of ['Draft', 'Scheduled', 'Public', 'Withdrawn']) {
 			await expect(page.getByText(label, { exact: true }).first()).toBeVisible()
 		}
 	})

@@ -413,6 +413,8 @@ The status KPIs count each publication under one status. The status is COMPUTED 
 - **Depublished**: D on or before now, whatever P is
 - **Invalid window**: P after now and D on or before P, while D is after now. It never goes live. The dashboard counts it in no status KPI; the total tile names how many there are ("Never go live"), and the publication page shows it as an error.
 
+These are the statuses the server computes (publications REQ-PLC-002): Concept is the server's `draft`, Depublished its `withdrawn`, and an invalid window its `scheduled` with `neverGoesLive`, which the publications list marks as an error. The stored `status` plays no part, except that the server answers `archived` for a publication retention archived; the dashboard counts an archived publication by its dates.
+
 The KPIs are differences of ad-hoc counts with `lte` / `gt` / `isnull` date filters, so they have no row cap. An invalid window compares two fields, which no filter can, so the publications with both dates ahead are read and checked in the browser (`services/publicationStatusCounts.js`); that read stops after 20 pages of 500. When a count fails, or the statuses do not add up to the total (a date the filters cannot place, such as an empty one), the KPIs fall back to the bounded publication fetch. When only the invalid-window read fails, only Scheduled and the invalid windows fall back to it.
 
 The "Publications by Category" chart MUST count each catalogue's register and schema pair with the same ad-hoc count. When no pair count can be read, the chart counts the bounded page.

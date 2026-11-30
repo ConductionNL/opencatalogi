@@ -8,7 +8,7 @@
  * the move, the caller's rights and the review setting, so a refused move
  * writes no date (publication-lifecycle-on-or REQ-PLC-003).
  *
- * @spec openspec/changes/publication-lifecycle-on-or/specs/publications/spec.md#requirement-a-publication-is-public-only-in-the-published-state-and-every-publish-path-moves-the-lifecycle-req-plc-003
+ * @spec openspec/changes/publication-lifecycle-on-or/specs/publications/spec.md#requirement-every-publish-path-moves-the-lifecycle-req-plc-003
  */
 
 import axios from '@nextcloud/axios'
@@ -26,7 +26,7 @@ const UNPUBLISHED_STATES = ['', 'draft', 'in_review', 'approved']
  * @param {object} obj The selected object.
  * @return {boolean} True when the publish runs a transition.
  *
- * @spec openspec/changes/publication-lifecycle-on-or/specs/publications/spec.md#requirement-a-publication-is-public-only-in-the-published-state-and-every-publish-path-moves-the-lifecycle-req-plc-003
+ * @spec openspec/changes/publication-lifecycle-on-or/specs/publications/spec.md#requirement-every-publish-path-moves-the-lifecycle-req-plc-003
  */
 export function publishesThroughLifecycle(obj) {
 	if (!obj || typeof obj !== 'object' || !Object.hasOwn(obj, 'status')) {
@@ -42,7 +42,7 @@ export function publishesThroughLifecycle(obj) {
  * @param {object} obj The selected object.
  * @return {string} `publish` from approved, else `publishWithoutReview`.
  *
- * @spec openspec/changes/publication-lifecycle-on-or/specs/publications/spec.md#requirement-a-publication-is-public-only-in-the-published-state-and-every-publish-path-moves-the-lifecycle-req-plc-003
+ * @spec openspec/changes/publication-lifecycle-on-or/specs/publications/spec.md#requirement-every-publish-path-moves-the-lifecycle-req-plc-003
  */
 export function publishActionFor(obj) {
 	return String(obj?.status ?? '').trim() === 'approved' ? 'publish' : 'publishWithoutReview'
@@ -55,7 +55,7 @@ export function publishActionFor(obj) {
  * @param {string} publicationDate The publication date to write.
  * @return {Promise<object>} The object as OpenRegister answers it; rejects when the move is refused.
  *
- * @spec openspec/changes/publication-lifecycle-on-or/specs/publications/spec.md#requirement-a-publication-is-public-only-in-the-published-state-and-every-publish-path-moves-the-lifecycle-req-plc-003
+ * @spec openspec/changes/publication-lifecycle-on-or/specs/publications/spec.md#requirement-every-publish-path-moves-the-lifecycle-req-plc-003
  */
 export async function publishThroughLifecycle(obj, publicationDate) {
 	const id = obj?.['@self']?.id ?? obj?.id

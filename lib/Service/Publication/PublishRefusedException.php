@@ -17,7 +17,7 @@
  *
  * @link https://www.OpenCatalogi.nl
  *
- * @spec openspec/changes/publication-lifecycle-on-or/specs/publications/spec.md#requirement-a-publication-is-public-only-in-the-published-state-and-every-publish-path-moves-the-lifecycle-req-plc-003
+ * @spec openspec/changes/publication-lifecycle-on-or/specs/publications/spec.md#requirement-every-publish-path-moves-the-lifecycle-req-plc-003
  */
 
 declare(strict_types=1);
@@ -29,7 +29,7 @@ use RuntimeException;
 /**
  * Names the refused transition and the state it was refused from.
  *
- * @spec openspec/changes/publication-lifecycle-on-or/specs/publications/spec.md#requirement-a-publication-is-public-only-in-the-published-state-and-every-publish-path-moves-the-lifecycle-req-plc-003
+ * @spec openspec/changes/publication-lifecycle-on-or/specs/publications/spec.md#requirement-every-publish-path-moves-the-lifecycle-req-plc-003
  */
 class PublishRefusedException extends RuntimeException {
 

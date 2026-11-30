@@ -188,11 +188,13 @@
             "results": [
                 {
                     "id": "a",
-                    "state": "draft"
+                    "state": "draft",
+                    "neverGoesLive": false
                 },
                 {
                     "id": "e",
-                    "state": "draft"
+                    "state": "draft",
+                    "neverGoesLive": false
                 },
                 "raw"
             ],
@@ -230,7 +232,7 @@
             "Access-Control-Allow-Origin": "*",
             "Access-Control-Allow-Methods": "PUT, POST, GET, DELETE, PATCH",
             "Access-Control-Allow-Headers": "Authorization, Content-Type, Accept",
-            "ETag": "W/\"99994a4f99a9a619570099f800c9f3d2039d63f5\"",
+            "ETag": "W/\"7b029b8b4f5e2ca11dd19da5fd8758787f622f6d\"",
             "Vary": "Origin, Accept, Accept-Language"
         },
         "log": [
@@ -323,7 +325,8 @@
                 {
                     "id": "a",
                     "empty": "",
-                    "state": "draft"
+                    "state": "draft",
+                    "neverGoesLive": false
                 },
                 [],
                 "raw"
@@ -362,7 +365,7 @@
             "Access-Control-Allow-Origin": "*",
             "Access-Control-Allow-Methods": "PUT, POST, GET, DELETE, PATCH",
             "Access-Control-Allow-Headers": "Authorization, Content-Type, Accept",
-            "ETag": "W/\"6c6f147412ba0bdca1082dbfa8477e3c8aea14ab\"",
+            "ETag": "W/\"efc8ea445cf78408208826b04d43b61fbe486f2c\"",
             "Vary": "Origin, Accept, Accept-Language"
         },
         "log": [
@@ -662,11 +665,13 @@
             "results": [
                 {
                     "id": "a",
-                    "state": "draft"
+                    "state": "draft",
+                    "neverGoesLive": false
                 },
                 {
                     "id": "e",
-                    "state": "draft"
+                    "state": "draft",
+                    "neverGoesLive": false
                 },
                 "raw"
             ],
@@ -704,7 +709,7 @@
             "Access-Control-Allow-Origin": "*",
             "Access-Control-Allow-Methods": "PUT, POST, GET, DELETE, PATCH",
             "Access-Control-Allow-Headers": "Authorization, Content-Type, Accept",
-            "ETag": "W/\"99994a4f99a9a619570099f800c9f3d2039d63f5\"",
+            "ETag": "W/\"7b029b8b4f5e2ca11dd19da5fd8758787f622f6d\"",
             "Vary": "Origin, Accept, Accept-Language"
         },
         "log": [
@@ -806,11 +811,13 @@
             "results": [
                 {
                     "id": "a",
-                    "state": "draft"
+                    "state": "draft",
+                    "neverGoesLive": false
                 },
                 {
                     "id": "e",
-                    "state": "draft"
+                    "state": "draft",
+                    "neverGoesLive": false
                 },
                 "raw"
             ],
@@ -848,7 +855,7 @@
             "Access-Control-Allow-Origin": "*",
             "Access-Control-Allow-Methods": "PUT, POST, GET, DELETE, PATCH",
             "Access-Control-Allow-Headers": "Authorization, Content-Type, Accept",
-            "ETag": "W/\"99994a4f99a9a619570099f800c9f3d2039d63f5\"",
+            "ETag": "W/\"7b029b8b4f5e2ca11dd19da5fd8758787f622f6d\"",
             "Vary": "Origin, Accept, Accept-Language"
         },
         "log": [
@@ -950,11 +957,13 @@
             "results": [
                 {
                     "id": "a",
-                    "state": "draft"
+                    "state": "draft",
+                    "neverGoesLive": false
                 },
                 {
                     "id": "e",
-                    "state": "draft"
+                    "state": "draft",
+                    "neverGoesLive": false
                 },
                 "raw"
             ],
@@ -992,7 +1001,7 @@
             "Access-Control-Allow-Origin": "*",
             "Access-Control-Allow-Methods": "PUT, POST, GET, DELETE, PATCH",
             "Access-Control-Allow-Headers": "Authorization, Content-Type, Accept",
-            "ETag": "W/\"99994a4f99a9a619570099f800c9f3d2039d63f5\"",
+            "ETag": "W/\"7b029b8b4f5e2ca11dd19da5fd8758787f622f6d\"",
             "Vary": "Origin, Accept, Accept-Language"
         },
         "log": [
@@ -1092,11 +1101,13 @@
             "results": [
                 {
                     "id": "a",
-                    "state": "draft"
+                    "state": "draft",
+                    "neverGoesLive": false
                 },
                 {
                     "id": "e",
-                    "state": "draft"
+                    "state": "draft",
+                    "neverGoesLive": false
                 },
                 "raw"
             ],
@@ -1134,7 +1145,7 @@
             "Access-Control-Allow-Origin": "*",
             "Access-Control-Allow-Methods": "PUT, POST, GET, DELETE, PATCH",
             "Access-Control-Allow-Headers": "Authorization, Content-Type, Accept",
-            "ETag": "W/\"99994a4f99a9a619570099f800c9f3d2039d63f5\"",
+            "ETag": "W/\"7b029b8b4f5e2ca11dd19da5fd8758787f622f6d\"",
             "Vary": "Origin, Accept, Accept-Language"
         },
         "log": [
@@ -1230,11 +1241,13 @@
             "results": [
                 {
                     "id": "a",
-                    "state": "draft"
+                    "state": "draft",
+                    "neverGoesLive": false
                 },
                 {
                     "id": "e",
-                    "state": "draft"
+                    "state": "draft",
+                    "neverGoesLive": false
                 },
                 "raw"
             ],
@@ -1272,7 +1285,7 @@
             "Access-Control-Allow-Origin": "*",
             "Access-Control-Allow-Methods": "PUT, POST, GET, DELETE, PATCH",
             "Access-Control-Allow-Headers": "Authorization, Content-Type, Accept",
-            "ETag": "W/\"99994a4f99a9a619570099f800c9f3d2039d63f5\"",
+            "ETag": "W/\"7b029b8b4f5e2ca11dd19da5fd8758787f622f6d\"",
             "Vary": "Origin, Accept, Accept-Language"
         },
         "log": [
@@ -1370,11 +1383,13 @@
             "results": [
                 {
                     "id": "a",
-                    "state": "draft"
+                    "state": "draft",
+                    "neverGoesLive": false
                 },
                 {
                     "id": "e",
-                    "state": "draft"
+                    "state": "draft",
+                    "neverGoesLive": false
                 },
                 "raw"
             ],
@@ -1505,7 +1520,7 @@
             "Access-Control-Allow-Origin": "*",
             "Access-Control-Allow-Methods": "PUT, POST, GET, DELETE, PATCH",
             "Access-Control-Allow-Headers": "Authorization, Content-Type, Accept",
-            "ETag": "W/\"99994a4f99a9a619570099f800c9f3d2039d63f5\"",
+            "ETag": "W/\"7b029b8b4f5e2ca11dd19da5fd8758787f622f6d\"",
             "Vary": "Origin, Accept, Accept-Language"
         },
         "log": [
@@ -1699,11 +1714,13 @@
             "results": [
                 {
                     "id": "a",
-                    "state": "draft"
+                    "state": "draft",
+                    "neverGoesLive": false
                 },
                 {
                     "id": "e",
-                    "state": "draft"
+                    "state": "draft",
+                    "neverGoesLive": false
                 },
                 "raw"
             ],
@@ -1740,7 +1757,7 @@
             "Access-Control-Allow-Origin": "*",
             "Access-Control-Allow-Methods": "PUT, POST, GET, DELETE, PATCH",
             "Access-Control-Allow-Headers": "Authorization, Content-Type, Accept",
-            "ETag": "W/\"65fcd1309912aab6580be41957bd14cfa290e72a\"",
+            "ETag": "W/\"264bc722ed314b4f355f95d714137159f1d76660\"",
             "Vary": "Origin, Accept, Accept-Language"
         },
         "log": [
@@ -1829,11 +1846,13 @@
             "results": [
                 {
                     "id": "a",
-                    "state": "draft"
+                    "state": "draft",
+                    "neverGoesLive": false
                 },
                 {
                     "id": "e",
-                    "state": "draft"
+                    "state": "draft",
+                    "neverGoesLive": false
                 },
                 "raw"
             ],
@@ -1871,7 +1890,7 @@
             "Access-Control-Allow-Origin": "*",
             "Access-Control-Allow-Methods": "PUT, POST, GET, DELETE, PATCH",
             "Access-Control-Allow-Headers": "Authorization, Content-Type, Accept",
-            "ETag": "W/\"99994a4f99a9a619570099f800c9f3d2039d63f5\"",
+            "ETag": "W/\"7b029b8b4f5e2ca11dd19da5fd8758787f622f6d\"",
             "Vary": "Origin, Accept, Accept-Language"
         },
         "log": [

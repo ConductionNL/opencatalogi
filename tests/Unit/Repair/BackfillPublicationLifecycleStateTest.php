@@ -378,33 +378,29 @@ class BackfillPublicationLifecycleStateTest extends TestCase {
 	}//end testASecondRunChangesNothing()
 
 	/**
-	 * REQ-PLC-007: a date-only public read rule of the publication schema gets the published condition; other rules stay.
+	 * REQ-PLC-002: the `status: published` condition comes off every public date rule of the publication schema; other rules stay.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/publications/spec.md#requirement-the-state-of-a-publication-is-one-value-the-server-computes-req-plc-002
 	 */
-	public function testADateOnlyReadRuleGetsThePublishedCondition(): void {
+	public function testThePublishedConditionComesOffThePublicDateRules(): void {
 		$dateOnly = ['group' => 'public', 'match' => ['publicationDate' => ['$lte' => '$now'], 'depublicationDate' => ['$exists' => false]], 'crossOrganisation' => true];
-		$custom   = ['group' => 'public', 'match' => ['status' => 'published', 'publicationDate' => ['$lte' => '$now']]];
+		$withStatus = ['group' => 'public', 'match' => ['status' => 'published'] + $dateOnly['match'], 'crossOrganisation' => true];
+		$noDate = ['group' => 'public', 'match' => ['status' => 'published', 'audience' => 'public']];
 		$this->schemas = [
-			$this->schema(slug: 'publication', authorization: ['read' => [$dateOnly, $custom, 'authenticated'], 'update' => ['editors']]),
-			$this->schema(slug: 'catalog', authorization: ['read' => [$dateOnly]]),
+			$this->schema(slug: 'publication', authorization: ['read' => [$withStatus, $dateOnly, $noDate, 'authenticated'], 'update' => ['editors']]),
+			$this->schema(slug: 'catalog', authorization: ['read' => [$withStatus]]),
 		];
 		$this->runStep();
 
 		$this->assertCount(1, $this->updated);
 		$this->assertSame(
-			[
-				'read' => [
-					['group' => 'public', 'match' => ['status' => 'published', 'publicationDate' => ['$lte' => '$now'], 'depublicationDate' => ['$exists' => false]], 'crossOrganisation' => true],
-					$custom,
-					'authenticated',
-				],
-				'update' => ['editors'],
-			],
+			['read' => [$dateOnly, $dateOnly, $noDate, 'authenticated'], 'update' => ['editors']],
 			$this->schemas[0]->getAuthorization()
 		);
-		$this->assertSame(['read' => [$dateOnly]], $this->schemas[1]->getAuthorization());
-	}//end testADateOnlyReadRuleGetsThePublishedCondition()
+		$this->assertSame(['read' => [$withStatus]], $this->schemas[1]->getAuthorization());
+	}//end testThePublishedConditionComesOffThePublicDateRules()
 
 	/**
 	 * REQ-PLC-007: without OpenRegister the step reports it and writes nothing.

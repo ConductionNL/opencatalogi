@@ -299,9 +299,11 @@ class PublicationsControllerTest extends TestCase {
 	}
 
 	/**
-	 * Publication-lifecycle-on-or REQ-PLC-002: a signed-in caller gets the server-computed state on every row.
+	 * REQ-PLC-002: a signed-in caller gets the state the dates give on every row, and whether its window never opens.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/publications/spec.md#requirement-the-state-of-a-publication-is-one-value-the-server-computes-req-plc-002
 	 */
 	public function testIndexAddsTheStateToEveryRowForASignedInCaller(): void {
 		$mockObjService = $this->createMock(\OCA\OpenRegister\Service\ObjectService::class);
@@ -319,15 +321,17 @@ class PublicationsControllerTest extends TestCase {
 				['id' => 'b', 'status' => 'in_review'],
 				['id' => 'c', 'status' => 'published', 'publicationDate' => '2020-01-01T00:00:00+00:00'],
 				['id' => 'd', 'status' => 'published', 'publicationDate' => '2099-01-01T00:00:00+00:00'],
+				['id' => 'e', 'publicationDate' => '2099-02-01T00:00:00+00:00', 'depublicationDate' => '2099-01-01T00:00:00+00:00'],
 			],
-			'total' => 4,
+			'total' => 5,
 		]);
 		$this->request->method('getParams')->willReturn([]);
 		$this->request->server = [];
 
 		$rows = $this->controller->index('test-catalog')->getData()['results'];
 
-		$this->assertSame(['draft', 'in_review', 'public', 'scheduled'], array_column($rows, 'state'));
+		$this->assertSame(['public', 'draft', 'public', 'scheduled', 'scheduled'], array_column($rows, 'state'));
+		$this->assertSame([false, false, false, false, true], array_column($rows, 'neverGoesLive'));
 	}
 
 	/**
