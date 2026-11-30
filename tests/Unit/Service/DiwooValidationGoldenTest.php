@@ -36,7 +36,7 @@
  * @uses \OCA\OpenCatalogi\Http\XMLResponse
  * @uses \OCA\OpenCatalogi\Service\SitemapRequest
  * @uses \OCA\OpenCatalogi\Service\CallerScope
- * @uses \OCA\OpenCatalogi\Service\Woo\WooCategoryRegistry
+ * @uses \OCA\OpenCatalogi\Service\Disclosure\WooCategoryRegistry
  * @uses \OCA\OpenCatalogi\Service\TooiVocabularyService
  */
 
@@ -52,7 +52,7 @@ use OCA\OpenCatalogi\Service\PublicationQueryService;
 use OCA\OpenCatalogi\Service\SettingsService;
 use OCA\OpenCatalogi\Service\SitemapService;
 use OCA\OpenCatalogi\Service\TooiVocabularyService;
-use OCA\OpenCatalogi\Service\Woo\WooCategoryRegistry;
+use OCA\OpenCatalogi\Service\Disclosure\WooCategoryRegistry;
 use OCA\OpenRegister\Service\FileService;
 use OCA\OpenRegister\Service\ObjectService;
 use OCP\App\IAppManager;

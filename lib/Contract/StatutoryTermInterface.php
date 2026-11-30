@@ -57,8 +57,8 @@ interface StatutoryTermInterface {
 	 *
 	 * @return array<string, mixed> The armed term, as {@see describe()} reports it.
 	 *
-	 * @throws \OCA\OpenCatalogi\Service\Woo\TermEngineUnavailableException When the engine is unavailable.
-	 * @throws \OCA\OpenCatalogi\Service\Woo\TermRefusedException When the engine refuses the configuration.
+	 * @throws \OCA\OpenCatalogi\Service\Disclosure\TermEngineUnavailableException When the engine is unavailable.
+	 * @throws \OCA\OpenCatalogi\Service\Disclosure\TermRefusedException When the engine refuses the configuration.
 	 *
 	 * @spec openspec/specs/woo-request-intake/spec.md#requirement-a-statutory-term-is-armed-when-a-request-is-received-req-wri-002
 	 */
@@ -77,8 +77,8 @@ interface StatutoryTermInterface {
 	 *
 	 * @return array<string, mixed> The extended term.
 	 *
-	 * @throws \OCA\OpenCatalogi\Service\Woo\TermEngineUnavailableException When the engine is unavailable.
-	 * @throws \OCA\OpenCatalogi\Service\Woo\TermRefusedException When the bound is reached, or the term already closed.
+	 * @throws \OCA\OpenCatalogi\Service\Disclosure\TermEngineUnavailableException When the engine is unavailable.
+	 * @throws \OCA\OpenCatalogi\Service\Disclosure\TermRefusedException When the bound is reached, or the term already closed.
 	 *
 	 * @spec openspec/specs/woo-request-intake/spec.md#requirement-the-term-is-extended-once-and-a-second-extension-is-refused-req-wri-003
 	 */
@@ -93,8 +93,8 @@ interface StatutoryTermInterface {
 	 *
 	 * @return array<string, mixed> The suspended term.
 	 *
-	 * @throws \OCA\OpenCatalogi\Service\Woo\TermEngineUnavailableException When the engine is unavailable.
-	 * @throws \OCA\OpenCatalogi\Service\Woo\TermRefusedException When the term is not running.
+	 * @throws \OCA\OpenCatalogi\Service\Disclosure\TermEngineUnavailableException When the engine is unavailable.
+	 * @throws \OCA\OpenCatalogi\Service\Disclosure\TermRefusedException When the term is not running.
 	 *
 	 * @spec openspec/specs/woo-request-intake/spec.md#requirement-the-term-pauses-while-clarification-is-awaited-req-wri-004
 	 */
@@ -109,8 +109,8 @@ interface StatutoryTermInterface {
 	 *
 	 * @return array<string, mixed> The running term.
 	 *
-	 * @throws \OCA\OpenCatalogi\Service\Woo\TermEngineUnavailableException When the engine is unavailable.
-	 * @throws \OCA\OpenCatalogi\Service\Woo\TermRefusedException When the term is not suspended.
+	 * @throws \OCA\OpenCatalogi\Service\Disclosure\TermEngineUnavailableException When the engine is unavailable.
+	 * @throws \OCA\OpenCatalogi\Service\Disclosure\TermRefusedException When the term is not suspended.
 	 *
 	 * @spec openspec/specs/woo-request-intake/spec.md#requirement-the-term-pauses-while-clarification-is-awaited-req-wri-004
 	 */
@@ -123,8 +123,8 @@ interface StatutoryTermInterface {
 	 *
 	 * @return array<string, mixed> The term.
 	 *
-	 * @throws \OCA\OpenCatalogi\Service\Woo\TermEngineUnavailableException When the engine is unavailable.
-	 * @throws \OCA\OpenCatalogi\Service\Woo\TermRefusedException When there is no such term.
+	 * @throws \OCA\OpenCatalogi\Service\Disclosure\TermEngineUnavailableException When the engine is unavailable.
+	 * @throws \OCA\OpenCatalogi\Service\Disclosure\TermRefusedException When there is no such term.
 	 *
 	 * @spec openspec/specs/woo-request-intake/spec.md#requirement-terms-met-and-missed-are-reported-req-wri-006
 	 */
@@ -139,7 +139,7 @@ interface StatutoryTermInterface {
 	 *
 	 * @return array<int, array<string, mixed>> The terms.
 	 *
-	 * @throws \OCA\OpenCatalogi\Service\Woo\TermEngineUnavailableException When the engine is unavailable.
+	 * @throws \OCA\OpenCatalogi\Service\Disclosure\TermEngineUnavailableException When the engine is unavailable.
 	 *
 	 * @spec openspec/specs/woo-request-intake/spec.md#requirement-terms-met-and-missed-are-reported-req-wri-006
 	 */

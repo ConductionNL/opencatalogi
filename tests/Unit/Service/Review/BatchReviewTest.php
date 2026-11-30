@@ -7,7 +7,7 @@
  * SPDX-License-Identifier: EUPL-1.2
  *
  * @category Test
- * @package  OCA\OpenCatalogi\Tests\Unit\Service\Woo
+ * @package  OCA\OpenCatalogi\Tests\Unit\Service\Disclosure
  *
  * @author    Conduction Development Team <info@conduction.nl>
  * @copyright 2026 Conduction B.V.
@@ -25,7 +25,7 @@ namespace OCA\OpenCatalogi\Tests\Unit\Service\Review;
 use OCA\OpenCatalogi\Contract\TransparencyWorkflowServiceInterface;
 use OCA\OpenCatalogi\Service\Portal\PublicationLinker;
 use OCA\OpenCatalogi\Service\Review\BatchNotInReviewException;
-use OCA\OpenCatalogi\Service\Woo\BatchPublicationWriter;
+use OCA\OpenCatalogi\Service\Disclosure\BatchPublicationWriter;
 use OCA\OpenCatalogi\Service\Review\BatchReview;
 use OCA\OpenCatalogi\Service\Review\PublicView;
 use OCA\OpenRegister\Db\TaskSequence;
@@ -41,14 +41,14 @@ use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
 
-require_once __DIR__ . '/../Woo/Support/BatchWriters.php';
+require_once __DIR__ . '/../Disclosure/Support/BatchWriters.php';
 
 /**
  * The reviewer sees each document as the public will, and approves only after opening every one.
  *
  * @covers \OCA\OpenCatalogi\Service\Review\BatchReview
  * @covers \OCA\OpenCatalogi\Service\Review\PublicView
- * @uses   \OCA\OpenCatalogi\Service\Woo\BatchPublicationWriter
+ * @uses   \OCA\OpenCatalogi\Service\Disclosure\BatchPublicationWriter
  * @uses   \OCA\OpenCatalogi\Service\ReadsObjectProperties
  */
 final class BatchReviewTest extends TestCase {
@@ -169,7 +169,7 @@ final class BatchReviewTest extends TestCase {
 				return $file;
 			}
 		);
-		$writer = \OCA\OpenCatalogi\Tests\Unit\Service\Woo\Support\BatchWriters::make(
+		$writer = \OCA\OpenCatalogi\Tests\Unit\Service\Disclosure\Support\BatchWriters::make(
 			$root,
 			$this->createMock(ContainerInterface::class),
 			$this->createMock(PublicationLinker::class),
