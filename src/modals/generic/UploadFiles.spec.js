@@ -401,4 +401,33 @@ describe('UploadFiles label selection', () => {
 			expect(dropZoneDisabled(wrapper)).toBe(true)
 		})
 	})
+
+	describe('a failed upload', () => {
+		/**
+		 * Upload one file that the server refuses with the given response, and return the error the dialog shows under its generic failure note.
+		 *
+		 * @param {string} name File name.
+		 * @param {object} response The refusal's response.
+		 * @return {Promise<string>}
+		 */
+		async function refusedUploadError(name, response) {
+			axios.post.mockRejectedValue(Object.assign(new Error(`Request failed with status code ${response.status}`), { response }))
+			await openDialog()
+			await selectLabels(wrapper, [NO_LABEL])
+			await uploadOneFile(name)
+			return wrapper.findAll('.nc-note-card-stub--error').at(-1).text()
+		}
+
+		it('says a rate limit (429) in words instead of the status code', async () => {
+			const error = await refusedUploadError('rate-limited.pdf', { status: 429, data: {} })
+
+			expect(error).toBe('Too many uploads in a short time: the server allows a limited number per minute. Wait a minute, then retry the files that failed.')
+		})
+
+		it('keeps the server\'s own error for any other refusal', async () => {
+			const error = await refusedUploadError('refused.pdf', { status: 400, data: { error: 'File type not allowed' } })
+
+			expect(error).toBe('File type not allowed')
+		})
+	})
 })
