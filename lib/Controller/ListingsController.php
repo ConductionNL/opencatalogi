@@ -783,7 +783,10 @@ class ListingsController extends Controller {
 		}
 
 		// Unexpected error: log server-side with trace, return generic 500.
-		$context = ['error' => $exception->getMessage(), 'trace' => $exception->getTraceAsString()];
+		$context = [
+			'error' => $exception->getMessage(),
+			'trace' => $exception->getTraceAsString(),
+		];
 		$this->logger?->error('[ListingsController::add] Directory sync failed', $context);
 		return new JSONResponse(data: ['message' => $this->l10n->t('Internal server error')], statusCode: 500);
 	}//end addFailureResponse()
