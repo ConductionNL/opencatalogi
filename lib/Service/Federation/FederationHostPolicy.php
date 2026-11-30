@@ -57,6 +57,11 @@ class FederationHostPolicy {
 	private const CONFIG_ALLOWLIST = 'local_federation_hosts';
 
 	/**
+	 * The app-config key that hands broadcasts to allowlisted hosts to OpenRegister too (dev rig only).
+	 */
+	private const CONFIG_DELEGATE = 'local_federation_delegate';
+
+	/**
 	 * Constructor.
 	 *
 	 * @param IAppConfig $config App configuration, for the local-federation allowlist.
@@ -90,6 +95,31 @@ class FederationHostPolicy {
 
 		return in_array($host, $allowedHosts, true);
 	}//end isAllowlistedFederationHost()
+
+	/**
+	 * Whether a broadcast to an allowlisted host goes through OpenRegister's delivery as well.
+	 *
+	 * By default an allowlisted host is delivered directly, because OpenRegister's
+	 * outbound guard refuses the private address such a host has. A local rig that
+	 * wants to see OpenRegister deliver, retry and log those broadcasts (the
+	 * federation suite's dead-letter phase) sets `local_federation_delegate` to
+	 * `true`; the shared broadcast webhook then allows private targets. The flag
+	 * counts only while the allowlist itself is set, so a production instance,
+	 * whose allowlist is empty, never opens private targets through it.
+	 *
+	 * @return boolean True when allowlisted hosts are delegated too.
+	 *
+	 * @spec openspec/changes/opencatalogi-delegate-broadcast-to-or-webhooks/specs/federation/spec.md#requirement-dead-letter-visibility-fed-or-002
+	 */
+	public function delegatesAllowlistedHosts(): bool {
+		if (trim($this->config->getValueString(AppIdentity::APP_ID, self::CONFIG_ALLOWLIST, '')) === '') {
+			return false;
+		}
+
+		$flag = strtolower(trim($this->config->getValueString(AppIdentity::APP_ID, self::CONFIG_DELEGATE, '')));
+
+		return in_array($flag, ['1', 'true', 'yes', 'on'], true);
+	}//end delegatesAllowlistedHosts()
 
 	/**
 	 * Whether a URL names an address no other instance could reach.

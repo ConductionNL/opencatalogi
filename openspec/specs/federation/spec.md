@@ -120,9 +120,14 @@ admins via `GET /api/federation/broadcasts` and a settings UI surface: the
 **Priority:** Must **Status:** Implemented (`FederationBroadcastsController`,
 `Broadcast\BroadcastStatus`, `src/views/settings/FederationBroadcastsView.vue`;
 tests `FederationBroadcastsControllerTest`, `BroadcastStatusTest`,
-`FederationBroadcastsView.spec.js`. The Newman dead-letter phase is not
-written: the federation compose's peers are dev-allowlisted http hosts, which
-stay on direct delivery, so OpenRegister logs no broadcast row for them.)
+`FederationBroadcastsView.spec.js`. The Newman dead-letter phase is
+`tests/federation/broadcast-delivery.postman_collection.json`, run by
+`run-federation-tests.sh` as Phase 11: the rig sets `local_federation_delegate`,
+which counts only while the dev allowlist is set and hands the allowlisted
+peers to OpenRegister on a broadcast row that allows private targets
+(`FederationHostPolicy::delegatesAllowlistedHosts()`, `FederationHostPolicyTest`,
+`BroadcastDelegationTest`, `BroadcastWebhookTest`). Its first live run on the
+docker rig is still to come.)
 
 #### Scenario: dead-letter row is admin-visible
 - **GIVEN** an unreachable peer URL has been broadcast to and OR's retry

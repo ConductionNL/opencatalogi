@@ -581,9 +581,10 @@ class BroadcastService implements BroadcastServiceInterface {
 	 * Queue the broadcast on OpenRegister's webhook delivery, when that path is open.
 	 *
 	 * A host on the dev federation allowlist is delivered directly: OpenRegister's
-	 * outbound guard refuses the private address such a host has. Without
-	 * per-target delivery in OpenRegister the direct delivery is deprecated, and
-	 * the warning says so.
+	 * outbound guard refuses the private address such a host has. A local rig
+	 * that sets `local_federation_delegate` hands those to OpenRegister too, on a
+	 * shared row that allows private targets. Without per-target delivery in
+	 * OpenRegister the direct delivery is deprecated, and the warning says so.
 	 *
 	 * @param string $url          The peer's directory URL (already through the SSRF pre-flight).
 	 * @param string $directoryUrl The URL of this directory.
@@ -591,10 +592,12 @@ class BroadcastService implements BroadcastServiceInterface {
 	 * @return bool True when OpenRegister queued it; false to deliver directly.
 	 *
 	 * @spec openspec/changes/opencatalogi-delegate-broadcast-to-or-webhooks/specs/federation/spec.md#requirement-broadcast-delegates-to-or-webhooks-fed-or-001
+	 * @spec openspec/changes/opencatalogi-delegate-broadcast-to-or-webhooks/specs/federation/spec.md#requirement-dead-letter-visibility-fed-or-002
 	 */
 	private function queuedOnOpenRegister(string $url, string $directoryUrl): bool {
-		$host = strtolower((string)parse_url($url, PHP_URL_HOST));
-		if ($this->isAllowlistedFederationHost(host: $host) === true) {
+		$host         = strtolower((string)parse_url($url, PHP_URL_HOST));
+		$allowPrivate = $this->hostPolicy->delegatesAllowlistedHosts();
+		if ($this->isAllowlistedFederationHost(host: $host) === true && $allowPrivate === false) {
 			return false;
 		}
 
@@ -610,7 +613,8 @@ class BroadcastService implements BroadcastServiceInterface {
 		return $webhook->enqueue(
 			url: $url,
 			payload: $this->broadcastBody(directoryUrl: $directoryUrl),
-			userAgent: $this->userAgent()
+			userAgent: $this->userAgent(),
+			allowPrivateTargets: $allowPrivate
 		);
 	}//end queuedOnOpenRegister()
 
