@@ -83,41 +83,96 @@ class PublicationLinksRewriteService {
 	 * @spec openspec/changes/archive/2026-11-25-publication-tells-its-source/specs/publications/spec.md#requirement-a-publication-carries-its-public-page-and-its-officer-page-req-pts-001
 	 */
 	public function rewrite(): array {
-		$counts   = ['checked' => 0, 'changed' => 0, 'failed' => 0];
-		$register = $this->config->getValueString('opencatalogi', 'publication_register', '');
-		$schema   = $this->config->getValueString('opencatalogi', 'publication_schema', '');
-		if ($register === '' || $schema === '' || $this->openRegisterAvailable() === false) {
+		$counts = ['checked' => 0, 'changed' => 0, 'failed' => 0];
+		$scope  = $this->rewriteScope();
+		if ($scope === null) {
 			return $counts;
 		}
 
-		$objects = $this->container->get('OCA\OpenRegister\Service\ObjectService');
 		for ($page = 1; $page <= self::MAX_PAGES; $page++) {
-			$rows = array_values(
-				(array)($objects->searchObjectsPaginated(
-					query: ['@self' => ['register' => $register, 'schema' => $schema], '_limit' => self::PAGE, '_page' => $page],
-					_rbac: false,
-					_multitenancy: false
-				)['results'] ?? [])
-			);
-			foreach ($rows as $row) {
-				if (is_array($row) === false) {
-					continue;
-				}
-
-				$counts['checked']++;
-				$outcome = $this->rewriteOne(objects: $objects, row: $row, scope: ['register' => $register, 'schema' => $schema]);
-				if ($outcome !== 'unchanged') {
-					$counts[$outcome]++;
-				}
+			$rows = $this->pageOf(scope: $scope, page: $page);
+			foreach ($this->rewriteRows(scope: $scope, rows: $rows) as $outcome => $count) {
+				$counts[$outcome] += $count;
 			}
 
 			if (count($rows) < self::PAGE) {
 				break;
 			}
-		}//end for
+		}
 
 		return $counts;
 	}//end rewrite()
+
+	/**
+	 * The publication pair and the object store a pass reads; null when there is nothing to read.
+	 *
+	 * @return array{objects: object, register: string, schema: string}|null The scope.
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#3-unit-size-450---468
+	 */
+	private function rewriteScope(): ?array {
+		$register = $this->config->getValueString('opencatalogi', 'publication_register', '');
+		$schema   = $this->config->getValueString('opencatalogi', 'publication_schema', '');
+		if ($register === '' || $schema === '' || $this->openRegisterAvailable() === false) {
+			return null;
+		}
+
+		return [
+			'objects'  => $this->container->get('OCA\OpenRegister\Service\ObjectService'),
+			'register' => $register,
+			'schema'   => $schema,
+		];
+
+	}//end rewriteScope()
+
+	/**
+	 * One page of publications, read past RBAC and multitenancy.
+	 *
+	 * @param array{objects: object, register: string, schema: string} $scope The pass scope.
+	 * @param int $page The 1-based page.
+	 *
+	 * @return array<int, mixed> The rows.
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#3-unit-size-450---468
+	 */
+	private function pageOf(array $scope, int $page): array {
+		return array_values(
+			(array)($scope['objects']->searchObjectsPaginated(
+				query: ['@self' => ['register' => $scope['register'], 'schema' => $scope['schema']], '_limit' => self::PAGE, '_page' => $page],
+				_rbac: false,
+				_multitenancy: false
+			)['results'] ?? [])
+		);
+
+	}//end pageOf()
+
+	/**
+	 * Rewrite the pages of one page's publications, and count what happened.
+	 *
+	 * @param array{objects: object, register: string, schema: string} $scope The pass scope.
+	 * @param array<int, mixed> $rows The page's rows.
+	 *
+	 * @return array{checked: int, changed: int, failed: int} The page's counts.
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#3-unit-size-450---468
+	 */
+	private function rewriteRows(array $scope, array $rows): array {
+		$counts = ['checked' => 0, 'changed' => 0, 'failed' => 0];
+		foreach ($rows as $row) {
+			if (is_array($row) === false) {
+				continue;
+			}
+
+			$counts['checked']++;
+			$outcome = $this->rewriteOne(objects: $scope['objects'], row: $row, scope: $scope);
+			if ($outcome !== 'unchanged') {
+				$counts[$outcome]++;
+			}
+		}
+
+		return $counts;
+
+	}//end rewriteRows()
 
 	/**
 	 * Save one publication when its pages changed.

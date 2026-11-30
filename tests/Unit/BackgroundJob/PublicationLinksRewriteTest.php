@@ -78,6 +78,23 @@ final class PublicationLinksRewriteTest extends TestCase {
 	}//end testOnlyPublicationsWithChangedPagesAreSaved()
 
 	/**
+	 * A full page is followed by the next one; a short page ends the pass.
+	 *
+	 * @return void
+	 */
+	public function testAFullPageIsFollowedByTheNext(): void {
+		$current = [];
+		for ($i = 0; $i < PublicationLinksRewriteService::PAGE; $i++) {
+			$current[] = ['publicUrl' => 'https://new.example/p' . $i, 'officerUrl' => 'https://oc/woo/p' . $i, '@self' => ['id' => 'p' . $i]];
+		}
+
+		$counts = $this->service(rows: $current, secondPage: [['title' => 'Old', '@self' => ['id' => 'last']]])->rewrite();
+
+		self::assertSame(expected: ['checked' => 101, 'changed' => 1, 'failed' => 0], actual: $counts);
+		self::assertSame(expected: 'last', actual: $this->saved[0][1]);
+	}//end testAFullPageIsFollowedByTheNext()
+
+	/**
 	 * Without a configured publication register or schema nothing is read.
 	 *
 	 * @return void
@@ -126,15 +143,17 @@ final class PublicationLinksRewriteTest extends TestCase {
 	 * The pass over an object store listing these rows on one page; uuid `boom` fails to compute.
 	 *
 	 * @param array<int, mixed> $rows The listed publications.
+	 * @param array<int, mixed> $secondPage The publications on page 2.
 	 *
 	 * @return PublicationLinksRewriteService The service.
 	 */
-	private function service(array $rows): PublicationLinksRewriteService {
+	private function service(array $rows, array $secondPage = []): PublicationLinksRewriteService {
 		$objects = $this->createMock(ObjectService::class);
 		$objects->method('searchObjectsPaginated')->willReturnCallback(
-			static function (array $query) use ($rows): array {
+			static function (array $query) use ($rows, $secondPage): array {
 				self::assertSame(['register' => 'pubs', 'schema' => '12'], $query['@self']);
-				return ['results' => ($query['_page'] === 1 ? $rows : [])];
+				$pages = [1 => $rows, 2 => $secondPage];
+				return ['results' => ($pages[$query['_page']] ?? [])];
 			}
 		);
 		$objects->method('saveObject')->willReturnCallback(

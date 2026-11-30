@@ -109,6 +109,24 @@ final class CompletenessSweepTest extends TestCase {
 	}//end testOnlyChangedPublicationsInTheWindowAreSaved()
 
 	/**
+	 * A full page is followed by the next, and the counts of every page add up.
+	 *
+	 * @return void
+	 */
+	public function testTheCountsOfAFullPageCarryOverTheNextPage(): void {
+		$rows = [];
+		for ($i = 0; $i < CompletenessSweepService::PAGE; $i++) {
+			$rows['p' . $i] = ['status' => 'published', 'publicationDate' => '2026-11-14T09:50:00+00:00', 'completeness' => 'complete', 'completeAt' => '2026-11-14T09:50:00+00:00'];
+		}
+
+		$counts = $this->service(rows: $rows, files: [['share_token' => 'a']])
+			->sweep(since: new DateTimeImmutable('2026-11-14T09:45:00+00:00'), now: new DateTimeImmutable(self::NOW));
+
+		self::assertSame(expected: ['checked' => 100, 'changed' => 0, 'failed' => 0], actual: $counts);
+		self::assertSame(expected: [], actual: $this->saved);
+	}//end testTheCountsOfAFullPageCarryOverTheNextPage()
+
+	/**
 	 * Without a configured publication schema nothing is read.
 	 *
 	 * @return void

@@ -106,41 +106,80 @@ class CompletenessSweepService {
 	 * @spec openspec/changes/archive/2026-11-25-publication-tells-its-source/specs/publications/spec.md#requirement-a-publication-records-whether-it-is-complete-and-public-req-pts-002
 	 */
 	public function sweep(DateTimeInterface $since, DateTimeInterface $now): array {
-		$counts   = ['checked' => 0, 'changed' => 0, 'failed' => 0];
-		$register = $this->config->getValueString('opencatalogi', 'publication_register', '');
-		$schema   = $this->config->getValueString('opencatalogi', 'publication_schema', '');
-		if ($register === '' || $schema === '' || $this->openRegisterAvailable() === false) {
+		$counts = ['checked' => 0, 'changed' => 0, 'failed' => 0];
+		$scope  = $this->sweepScope(since: $since, now: $now);
+		if ($scope === null) {
 			return $counts;
 		}
 
-		$scope = [
+		for ($page = 1; $page <= self::MAX_PAGES; $page++) {
+			$rows = $this->page(scope: $scope, page: $page);
+			foreach ($this->sweepRows(scope: $scope, rows: $rows) as $outcome => $count) {
+				$counts[$outcome] += $count;
+			}
+
+			if (count($rows) < self::PAGE) {
+				break;
+			}
+		}
+
+		return $counts;
+	}//end sweep()
+
+	/**
+	 * The publication pair, the object store and the window a sweep reads; null when there is nothing to read.
+	 *
+	 * @param DateTimeInterface $since The start of the window.
+	 * @param DateTimeInterface $now The end of the window.
+	 *
+	 * @return array<string, mixed>|null The scope, or null without a configured pair or OpenRegister.
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#3-unit-size-450---468
+	 */
+	private function sweepScope(DateTimeInterface $since, DateTimeInterface $now): ?array {
+		$register = $this->config->getValueString('opencatalogi', 'publication_register', '');
+		$schema   = $this->config->getValueString('opencatalogi', 'publication_schema', '');
+		if ($register === '' || $schema === '' || $this->openRegisterAvailable() === false) {
+			return null;
+		}
+
+		return [
 			'objects'  => $this->container->get('OCA\OpenRegister\Service\ObjectService'),
 			'register' => $register,
 			'schema'   => $schema,
 			'since'    => $since,
 			'now'      => $now,
 		];
-		for ($page = 1; $page <= self::MAX_PAGES; $page++) {
-			$rows = $this->page(scope: $scope, page: $page);
-			foreach ($rows as $row) {
-				if (is_array($row) === false || $this->datePassed(publication: $row, scope: $scope) === false) {
-					continue;
-				}
 
-				$counts['checked']++;
-				$outcome = $this->refresh(scope: $scope, id: $this->idOf(row: $row));
-				if ($outcome !== 'unchanged') {
-					$counts[$outcome]++;
-				}
+	}//end sweepScope()
+
+	/**
+	 * Refresh the rows of one page whose date passed in the window, and count what happened.
+	 *
+	 * @param array<string, mixed> $scope The sweep scope.
+	 * @param array<int, mixed> $rows The page's rows.
+	 *
+	 * @return array{checked: int, changed: int, failed: int} The page's counts.
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#3-unit-size-450---468
+	 */
+	private function sweepRows(array $scope, array $rows): array {
+		$counts = ['checked' => 0, 'changed' => 0, 'failed' => 0];
+		foreach ($rows as $row) {
+			if (is_array($row) === false || $this->datePassed(publication: $row, scope: $scope) === false) {
+				continue;
 			}
 
-			if (count($rows) < self::PAGE) {
-				break;
+			$counts['checked']++;
+			$outcome = $this->refresh(scope: $scope, id: $this->idOf(row: $row));
+			if ($outcome !== 'unchanged') {
+				$counts[$outcome]++;
 			}
-		}//end for
+		}
 
 		return $counts;
-	}//end sweep()
+
+	}//end sweepRows()
 
 	/**
 	 * Re-evaluate one publication after its files changed, and save it when its completeness changed.
