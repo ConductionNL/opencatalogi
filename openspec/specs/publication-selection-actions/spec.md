@@ -69,13 +69,14 @@ or it is published or scheduled (Depublish). Each selected object
 MUST be handled by its own schema's date properties: `publicationDate`, else
 `publicatiedatum`, for the publication date (P) and `depublicationDate`, else
 `depublicatiedatum`, for the depublication date (D). Its status MUST follow
-the publication window: Depublished when D is set and on or before today,
-else Concept when P is not set, Scheduled when P is after today, and
-Published otherwise.
+the publication window: Depublished when D is set and on or before now,
+else Concept when P is not set, Scheduled when P is after now, and
+Published otherwise. The dates MUST be compared as moments, as the server
+compares them, so a P later today is still Scheduled.
 
 Depublish MUST set D on a published object. On a scheduled object it MUST set
-D when D falls after P, and otherwise clear P, so the object goes back to
-Concept rather than keep a window that never opens. It MUST skip concepts,
+D when D falls after P, and otherwise clear P and D, so the object goes back
+to Concept rather than keep a window that never opens. It MUST skip concepts,
 depublished objects and objects whose schema has no depublication date.
 Publish MUST set P and clear D (when the schema has one), and skip published
 objects and objects whose schema has no publication date.
@@ -107,9 +108,9 @@ objects and objects whose schema has no publication date.
 
 #### Scenario: Depublishing a scheduled publication
 
-- **GIVEN** a selected publication with `publicationDate` 2026-12-01
+- **GIVEN** a selected publication with `publicationDate` 2026-12-01 and `depublicationDate` 2027-01-01
 - **WHEN** an editor depublishes it now on 2026-06-15
-- **THEN** its `publicationDate` is cleared and it is a concept again
+- **THEN** its `publicationDate` and `depublicationDate` are cleared and it is a concept again
 
 #### Scenario: A concept is not depublished
 

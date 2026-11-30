@@ -7,11 +7,13 @@
  * them, and what publishing or depublishing it writes.
  *
  *   Concept     P not set and D not in the past
- *   Scheduled   P > today
- *   Published   P ≤ today and (D not set or D > today)
- *   Depublished D set and D ≤ today, whatever P is
+ *   Scheduled   P > now
+ *   Published   P ≤ now and (D not set or D > now)
+ *   Depublished D set and D ≤ now, whatever P is
  *
- * Dates compare as YYYY-MM-DD, so "today" counts as reached.
+ * Dates compare as moments, as the server and the read rules do: a date
+ * without a time is its first moment, UTC. A date that cannot be read counts
+ * as not set.
  *
  * @spec openspec/specs/publication-selection-actions/spec.md#requirement-publish-and-depublish-work-on-any-schema-with-publication-date-fields-psa-004
  */
@@ -25,14 +27,16 @@ const FIELD_NAMES = {
 }
 
 /**
- * A date value as YYYY-MM-DD, or null when it is empty.
+ * A date value as a timestamp, or null when it is empty or cannot be read.
  *
- * @param {unknown} value The stored value.
- * @return {string|null} The day.
+ * @param {string|null|undefined} value The stored value.
+ * @return {number|null} The moment, in milliseconds.
+ * @spec openspec/specs/publication-selection-actions/spec.md#requirement-publish-and-depublish-work-on-any-schema-with-publication-date-fields-psa-004
  */
-function day(value) {
+function moment(value) {
 	if (value === null || value === undefined || value === '') return null
-	return String(value).slice(0, 10)
+	const time = Date.parse(String(value))
+	return Number.isNaN(time) ? null : time
 }
 
 /**
@@ -61,19 +65,25 @@ export function publicationDateFields(obj) {
  * Where an object stands in its publication window.
  *
  * @param {object} obj The object.
- * @param {string} today Today as YYYY-MM-DD.
+ * @param {number} now The moment to measure at, in milliseconds.
  * @param {{publication: string|null, depublication: string|null}} [fields] Its date properties.
  * @return {'concept'|'scheduled'|'published'|'depublished'} The status.
  *
  * @spec openspec/specs/publication-selection-actions/spec.md#requirement-publish-and-depublish-work-on-any-schema-with-publication-date-fields-psa-004
  */
-export function publicationWindowStatus(obj, today, fields = publicationDateFields(obj)) {
-	const published = fields.publication ? day(obj?.[fields.publication]) : null
-	const depublished = fields.depublication ? day(obj?.[fields.depublication]) : null
+export function publicationWindowStatus(
+	obj,
+	now,
+	fields = publicationDateFields(obj),
+) {
+	const published = fields.publication ? moment(obj?.[fields.publication]) : null
+	const depublished = fields.depublication
+		? moment(obj?.[fields.depublication])
+		: null
 
-	if (depublished !== null && depublished <= today) return 'depublished'
+	if (depublished !== null && depublished <= now) return 'depublished'
 	if (published === null) return 'concept'
-	if (published > today) return 'scheduled'
+	if (published > now) return 'scheduled'
 	return 'published'
 }
 
@@ -82,29 +92,29 @@ export function publicationWindowStatus(obj, today, fields = publicationDateFiel
  * schema has no depublication date, or it is a concept or already depublished.
  * A published object gets the date as its depublication date. A scheduled one
  * gets it too when it falls after its publication date; one on or before it
- * would leave a window that never opens, so the publication date is cleared
- * instead and the object goes back to concept.
+ * would leave a window that never opens, so both dates are cleared instead
+ * and the object goes back to concept.
  *
  * @param {object} obj The object.
  * @param {string} date The depublication date, YYYY-MM-DD.
- * @param {string} today Today as YYYY-MM-DD.
+ * @param {number} now The moment to measure at, in milliseconds.
  * @return {object|null} The properties to write.
  *
  * @spec openspec/specs/publication-selection-actions/spec.md#requirement-publish-and-depublish-work-on-any-schema-with-publication-date-fields-psa-004
  */
-export function depublishPatch(obj, date, today) {
+export function depublishPatch(obj, date, now) {
 	const fields = publicationDateFields(obj)
 	if (!fields.depublication) return null
 
-	const status = publicationWindowStatus(obj, today, fields)
+	const status = publicationWindowStatus(obj, now, fields)
 	if (status === 'published') {
 		return { [fields.depublication]: date }
 	}
 	if (status !== 'scheduled') return null
 
-	return date > day(obj[fields.publication])
+	return moment(date) > moment(obj[fields.publication])
 		? { [fields.depublication]: date }
-		: { [fields.publication]: null }
+		: { [fields.publication]: null, [fields.depublication]: null }
 }
 
 /**
@@ -134,15 +144,17 @@ export function publishPatch(obj, date) {
  * not published yet.
  *
  * @param {object} obj The row.
- * @param {string} today Today as YYYY-MM-DD.
+ * @param {number} now The moment to measure at, in milliseconds.
  * @return {boolean} True when it does.
  *
  * @spec openspec/specs/publication-selection-actions/spec.md#requirement-a-row-can-be-published-or-depublished-on-its-own-psa-005
  */
-export function canPublish(obj, today) {
+export function canPublish(obj, now) {
 	const fields = publicationDateFields(obj)
-	return Boolean(fields.publication)
-		&& publicationWindowStatus(obj, today, fields) !== 'published'
+	return (
+		Boolean(fields.publication)
+		&& publicationWindowStatus(obj, now, fields) !== 'published'
+	)
 }
 
 /**
@@ -150,19 +162,26 @@ export function canPublish(obj, today) {
  * is published or scheduled.
  *
  * @param {object} obj The row.
- * @param {string} today Today as YYYY-MM-DD.
+ * @param {number} now The moment to measure at, in milliseconds.
  * @return {boolean} True when it does.
  *
  * @spec openspec/specs/publication-selection-actions/spec.md#requirement-a-row-can-be-published-or-depublished-on-its-own-psa-005
  */
-export function canDepublish(obj, today) {
-	return depublishPatch(obj, today, today) !== null
+export function canDepublish(obj, now) {
+	const fields = publicationDateFields(obj)
+	return (
+		Boolean(fields.depublication)
+		&& ['published', 'scheduled'].includes(
+			publicationWindowStatus(obj, now, fields),
+		)
+	)
 }
 
 /**
  * Today as YYYY-MM-DD, the way the mass dialogs write it.
  *
  * @return {string} Today.
+ * @spec openspec/specs/publication-selection-actions/spec.md#requirement-publish-and-depublish-work-on-any-schema-with-publication-date-fields-psa-004
  */
 export function todayDate() {
 	return new Date().toISOString().slice(0, 10)

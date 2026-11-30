@@ -139,7 +139,22 @@ export default {
 			return todayDate()
 		},
 
-		/** The date this depublish writes. @spec openspec/specs/publication-selection-actions/spec.md#requirement-publish-and-depublish-work-on-any-schema-with-publication-date-fields-psa-004 */
+		/**
+		 * The moment the dialog measures each publication's window at.
+		 *
+		 * @return {number} Now, in milliseconds.
+		 * @spec openspec/specs/publication-selection-actions/spec.md#requirement-publish-and-depublish-work-on-any-schema-with-publication-date-fields-psa-004
+		 */
+		now() {
+			return Date.now()
+		},
+
+		/**
+		 * The date this depublish writes.
+		 *
+		 * @return {string} The date, YYYY-MM-DD.
+		 * @spec openspec/specs/publication-selection-actions/spec.md#requirement-publish-and-depublish-work-on-any-schema-with-publication-date-fields-psa-004
+		 */
 		targetDate() {
 			return this.mode === 'later' ? this.depublishDate : this.today
 		},
@@ -198,7 +213,7 @@ export default {
 		unscheduledCount() {
 			if (!this.targetDate) return 0
 			return this.selectedObjects.filter((obj) => {
-				const patch = depublishPatch(obj, this.targetDate, this.today)
+				const patch = depublishPatch(obj, this.targetDate, this.now)
 				const fields = publicationDateFields(obj)
 				return patch !== null && Object.hasOwn(patch, fields.publication)
 			}).length
@@ -227,7 +242,7 @@ export default {
 		 */
 		depublishableCount() {
 			return this.selectedObjects.filter(
-				(obj) => depublishPatch(obj, this.today, this.today) !== null,
+				(obj) => depublishPatch(obj, this.today, this.now) !== null,
 			).length
 		},
 
@@ -338,7 +353,7 @@ export default {
 			return this.selectedObjects.filter(
 				(obj) =>
 					!this.isObjectUnsupported(obj)
-					&& publicationWindowStatus(obj, this.today) === status,
+					&& publicationWindowStatus(obj, this.now) === status,
 			).length
 		},
 
@@ -427,7 +442,7 @@ export default {
 			for (const obj of objectsToProcess) {
 				try {
 					// Unsupported, concept and depublished items are left alone.
-					const patch = depublishPatch(obj, this.targetDate, this.today)
+					const patch = depublishPatch(obj, this.targetDate, this.now)
 					if (patch === null) {
 						continue
 					}

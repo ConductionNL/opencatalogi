@@ -788,6 +788,47 @@ describe('CatalogPublicationsIndex', () => {
 			expect(await offered([noEnd(), woo({ id: 'w3', publicatiedatum: '2020-01-01' })])).toEqual(['publish', 'depublish'])
 		})
 
+		it('opens a dialog on its row only for openSelectionDialog, so another handler with a modal stays a publication action', async () => {
+			objectStore.menuCatalogs = [catalog('woo', [19], [173, 184])]
+			const openPublicationModal = jest.fn()
+			const { wrapper } = mountPage({
+				publicationPairConfig: {
+					actions: [{ id: 'other', label: 'Other', handler: 'openPublicationModal', props: { modal: 'somePublicationModal' } }],
+				},
+				handlers: { openPublicationModal, openSelectionDialog: jest.fn() },
+			})
+			await flushPromises()
+
+			const [other] = indexPage(wrapper).vm.$attrs.actions
+			expect(other.handler).toBe('openPublicationModal')
+			expect(other.visible(woo())).toBe(false)
+			expect(other.visible({ id: 'p1', '@self': { register: 19, schema: 173 } })).toBe(true)
+		})
+
+		it('follows the selected rows as the list reloads them, without a new selection', async () => {
+			objectStore.menuCatalogs = [catalog('woo', [19], [184])]
+			const { wrapper } = mountPage({
+				otherPairConfig: { bulkActions: actions.slice(1) },
+				handlers: { openSelectionDialog: jest.fn() },
+			})
+			await flushPromises()
+
+			const page = indexPage(wrapper)
+			const live = woo({ publicatiedatum: '2020-01-01' })
+			page.vm.selectedObjects = [live]
+			page.vm.$emit('select', [live.id])
+			await flushPromises()
+			expect(page.vm.$attrs.bulkActions.map((action) => action.id)).toEqual(['depublish'])
+
+			page.vm.selectedObjects = [{ ...live, depublicatiedatum: '2020-02-01' }]
+			await flushPromises()
+			expect(page.vm.$attrs.bulkActions.map((action) => action.id)).toEqual(['publish'])
+
+			page.vm.selectedObjects = []
+			await flushPromises()
+			expect(page.vm.$attrs.bulkActions.map((action) => action.id)).toEqual([])
+		})
+
 		it('opens the dialog on its own row and reloads the list when it closes, keeping the selection', async () => {
 			objectStore.menuCatalogs = [catalog('woo', [19], [184])]
 			const openSelectionDialog = jest.fn(() => {

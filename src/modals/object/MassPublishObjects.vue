@@ -158,6 +158,16 @@ export default {
 			return todayDate()
 		},
 
+		/**
+		 * The moment the dialog measures each publication's window at.
+		 *
+		 * @return {number} Now, in milliseconds.
+		 * @spec openspec/specs/publication-selection-actions/spec.md#requirement-publish-and-depublish-work-on-any-schema-with-publication-date-fields-psa-004
+		 */
+		now() {
+			return Date.now()
+		},
+
 		/** @spec openspec/changes/retrofit-2026-05-26-mass-object-actions/tasks.md#task-1 */
 		minPublishDate() {
 			const start = new Date()
@@ -427,7 +437,7 @@ export default {
 		 * @spec openspec/specs/publication-selection-actions/spec.md#requirement-publish-and-depublish-work-on-any-schema-with-publication-date-fields-psa-004
 		 */
 		isAlreadyPublished(obj) {
-			return publicationWindowStatus(obj, this.today) === 'published'
+			return publicationWindowStatus(obj, this.now) === 'published'
 		},
 
 		/**
@@ -439,7 +449,7 @@ export default {
 		 * @spec openspec/specs/publication-selection-actions/spec.md#requirement-publish-and-depublish-work-on-any-schema-with-publication-date-fields-psa-004
 		 */
 		isDepublished(obj) {
-			return publicationWindowStatus(obj, this.today) === 'depublished'
+			return publicationWindowStatus(obj, this.now) === 'depublished'
 		},
 
 		/**

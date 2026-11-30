@@ -176,7 +176,7 @@ test.describe('Publish and depublish on a row', () => {
 	const runId = `psr-${Date.now()}`
 	const fixtures = {
 		published: { title: `${runId} Raadsstukken voor de vergadering van 15 oktober`, publicationDate: '2020-01-01' },
-		scheduled: { title: `${runId} Besluit windpark Oostpolder`, publicationDate: '2099-01-01' },
+		scheduled: { title: `${runId} Besluit windpark Oostpolder`, publicationDate: '2099-01-01', depublicationDate: '2099-02-01' },
 		concept: { title: `${runId} Concept jaarverslag` },
 	}
 	const ids: Record<string, string> = {}
@@ -257,7 +257,8 @@ test.describe('Publish and depublish on a row', () => {
 
 		await expect.poll(async () => {
 			const res = await request.get(`${OR_API}/objects/${scope.register}/${scope.schema}/${ids.scheduled}`)
-			return (await res.json()).publicationDate ?? null
-		}, { timeout: 15_000 }).toBeNull()
+			const body = await res.json()
+			return [body.publicationDate ?? null, body.depublicationDate ?? null]
+		}, { timeout: 15_000 }).toEqual([null, null])
 	})
 })

@@ -84,11 +84,7 @@ import DatabaseCogOutline from 'vue-material-design-icons/DatabaseCogOutline.vue
 import DatabaseOffOutline from 'vue-material-design-icons/DatabaseOffOutline.vue'
 import { catalogScopePairs, normaliseIdList } from '../../services/catalogScope.js'
 import { getPublicationStatus } from '../../services/publicationStatus.js'
-import {
-	canDepublish,
-	canPublish,
-	todayDate,
-} from '../../services/publicationWindow.js'
+import { canDepublish, canPublish } from '../../services/publicationWindow.js'
 import { navigationStore, objectStore } from '../../store/store.js'
 
 /** Listeners CnPageRenderer binds for its own row opening, which only works on `type:"index"` pages. */
@@ -115,8 +111,8 @@ function isActionVisible(action, row) {
 
 /** Whether a row offers the dialog a row action opens; a dialog not listed always applies. */
 const ROW_DIALOG_APPLIES = {
-	massPublishObjects: (row) => canPublish(row, todayDate()),
-	massDepublishObjects: (row) => canDepublish(row, todayDate()),
+	massPublishObjects: (row) => canPublish(row, Date.now()),
+	massDepublishObjects: (row) => canDepublish(row, Date.now()),
 }
 
 /**
@@ -191,8 +187,8 @@ export default {
 			 * clears the selection) or 'row', or null.
 			 */
 			selectionActionOpen: null,
-			/** The selected rows, which decide the bulk actions that apply. */
-			selectedRows: [],
+			/** The ids CnIndexPage last reported selected; their rows are read from it. */
+			selectedIds: [],
 			/** The row CnIndexPage's single-delete dialog is for, or null. */
 			deleteTarget: null,
 			/** Stops following the delete target of an index page that was replaced. */
@@ -356,7 +352,7 @@ export default {
 		 * @spec openspec/specs/publication-selection-actions/spec.md#requirement-publish-and-depublish-work-on-any-schema-with-publication-date-fields-psa-004
 		 */
 		indexKey() {
-			this.selectedRows = []
+			this.selectedIds = []
 		},
 
 		catalogSlug: {
@@ -422,8 +418,8 @@ export default {
 		},
 
 		/**
-		 * Whether a row action opens a dialog on its row: its handler is in the
-		 * app's handler map and its `props` name a dialog or modal.
+		 * Whether a row action opens a mass dialog on its own row: its handler
+		 * is `openSelectionDialog` and its `props` name the dialog.
 		 *
 		 * @param {object|string} action - The row action, or a built-in placeholder
 		 * @return {boolean} True when it does
@@ -433,8 +429,8 @@ export default {
 			return Boolean(
 				action
 				&& typeof action === 'object'
-				&& typeof action.handler === 'string'
-				&& typeof this.cnCustomComponents?.[action.handler] === 'function'
+				&& action.handler === 'openSelectionDialog'
+				&& typeof this.cnCustomComponents?.openSelectionDialog === 'function'
 				&& (action.props?.dialog || action.props?.modal),
 			)
 		},
@@ -531,16 +527,32 @@ export default {
 		 */
 		appliesToSelection(action) {
 			const applies = ROW_DIALOG_APPLIES[action?.props?.dialog || action?.props?.modal]
-			return !applies || this.selectedRows.some((row) => applies(row))
+			return !applies || this.selectedRowsNow().some((row) => applies(row))
 		},
 
 		/**
-		 * Keep the selected rows when the selection changes.
+		 * The selected rows as CnIndexPage holds them now, so the bar follows a
+		 * reload or a page change. Read inside a computed, CnIndexPage's
+		 * `selectedObjects` is tracked from the first selection on.
 		 *
+		 * @return {Array<object>} The selected rows on the current page
 		 * @spec openspec/specs/publication-selection-actions/spec.md#requirement-publish-and-depublish-work-on-any-schema-with-publication-date-fields-psa-004
 		 */
-		onSelectionChange() {
-			this.selectedRows = [...(this.$refs.index?.selectedObjects || [])]
+		selectedRowsNow() {
+			if (this.selectedIds.length === 0) {
+				return []
+			}
+			return this.$refs.index?.selectedObjects || []
+		},
+
+		/**
+		 * Note the selection, so the bulk actions are worked out again.
+		 *
+		 * @param {Array<string>} ids - The selected ids
+		 * @spec openspec/specs/publication-selection-actions/spec.md#requirement-publish-and-depublish-work-on-any-schema-with-publication-date-fields-psa-004
+		 */
+		onSelectionChange(ids) {
+			this.selectedIds = Array.isArray(ids) ? [...ids] : []
 		},
 
 		/**
