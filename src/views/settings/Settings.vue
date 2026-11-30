@@ -1008,7 +1008,7 @@ export default defineComponent({
 		 * object type, a schema per type.
 		 *
 		 * @return {Array<object>} The groups
-		 * @spec openspec/changes/admin-settings/tasks.md#task-11-implement-the-admin-settings-vue-components
+		 * @spec openspec/changes/archive/2026-11-30-admin-settings/tasks.md#task-11-implement-the-admin-settings-vue-components
 		 */
 		registerMappingGroups() {
 			return registerMappingGroups(
@@ -1022,7 +1022,7 @@ export default defineComponent({
 		 * reads them.
 		 *
 		 * @return {object} The mapping configuration
-		 * @spec openspec/changes/admin-settings/tasks.md#task-11-implement-the-admin-settings-vue-components
+		 * @spec openspec/changes/archive/2026-11-30-admin-settings/tasks.md#task-11-implement-the-admin-settings-vue-components
 		 */
 		registerMappingConfiguration() {
 			return registerMappingConfiguration(
@@ -1364,7 +1364,7 @@ export default defineComponent({
 		 * @param {object} mapping - What `CnRegisterMapping` emitted on save
 		 * @return {Promise<void>}
 		 * @spec openspec/changes/retrofit-2026-05-26-app-shell-settings/tasks.md#task-1
-		 * @spec openspec/changes/admin-settings/tasks.md#11-frontend--adminrootvue-and-settingsvue
+		 * @spec openspec/changes/archive/2026-11-30-admin-settings/tasks.md#11-frontend--adminrootvue-and-settingsvue
 		 */
 		async saveAll(mapping) {
 			const configToSave = registerMappingPayload(
@@ -1399,7 +1399,7 @@ export default defineComponent({
 		 *
 		 * @param {object} mapping - The saved mapping
 		 * @return {void}
-		 * @spec openspec/changes/admin-settings/tasks.md#task-11-implement-the-admin-settings-vue-components
+		 * @spec openspec/changes/archive/2026-11-30-admin-settings/tasks.md#task-11-implement-the-admin-settings-vue-components
 		 */
 		applySavedMapping(mapping) {
 			this.selectedRegister = { label: '', value: String(mapping.register) }
@@ -1462,7 +1462,7 @@ export default defineComponent({
 		 */
 		/**
 		 * @spec openspec/changes/retrofit-2026-05-26-app-shell-settings/tasks.md#task-1
-		 * @spec openspec/changes/admin-settings/tasks.md#11-frontend--adminrootvue-and-settingsvue
+		 * @spec openspec/changes/archive/2026-11-30-admin-settings/tasks.md#11-frontend--adminrootvue-and-settingsvue
 		 */
 		async savePublishingOptions() {
 			this.saving = true

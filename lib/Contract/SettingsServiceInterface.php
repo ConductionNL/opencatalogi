@@ -238,7 +238,7 @@ interface SettingsServiceInterface {
 	 * @contract-shift internal-only — SettingsService is its only implementation and SettingsController its only caller;
 	 *                 a GitHub code search of ConductionNL finds no other implementer.
 	 *
-	 * @spec openspec/changes/admin-settings/tasks.md#task-1.5
+	 * @spec openspec/changes/archive/2026-11-30-admin-settings/tasks.md#task-1.5
 	 */
 	public function saveSettings(array $data): array;
 
@@ -378,7 +378,7 @@ interface SettingsServiceInterface {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/admin-settings/specs/admin-settings.md#security
+	 * @spec openspec/changes/archive/2026-11-30-admin-settings/specs/admin-settings.md#security
 	 *
 	 * @contract-shift internal-only — only SettingsService in this app implements this interface; no other app binds or doubles it.
 	 */

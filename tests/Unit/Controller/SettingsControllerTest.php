@@ -602,7 +602,7 @@ class SettingsControllerTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/admin-settings/specs/admin-settings.md#security
+	 * @spec openspec/changes/archive/2026-11-30-admin-settings/specs/admin-settings.md#security
 	 */
 	public function testAServerFailureIsLoggedAndAnsweredGenerically(string $endpoint, string $serviceMethod): void {
 		$exception = new \Exception('SQLSTATE[42S02]: oc_openregister_objects missing');

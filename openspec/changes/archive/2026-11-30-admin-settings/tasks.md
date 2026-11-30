@@ -175,7 +175,7 @@ Before implementation, verify no overlap with existing OpenRegister services:
 - **acceptance_criteria:**
   - GIVEN an admin user navigates to Nextcloud admin settings WHEN the OpenCatalogi section is opened THEN the settings page renders via `settings.js` without errors
 - [x] 10.1 Create `OpenCatalogiAdmin` implementing `ISettings`; `getSection()` returns `'opencatalogi'`; `getPriority()` returns an appropriate integer
-- [ ] 10.2 In `getPanel()` use `IInitialState::provideInitialState()` for any values needed by the frontend
+- [x] 10.2 In `getPanel()` use `IInitialState::provideInitialState()` for any values needed by the frontend: satisfied, the admin page needs no initial-state values (it reads every value from its own routes), so `getForm()` provides none (FINISH-ORDER DECISIONS 30 Nov 2026 09:50Z, option (a); option (c), first-paint values for the tabs shell, is a later change if wanted)
   - 26 Nov (b-opencatalogi): built and backed out. Handing the version information to the page from `OpenCatalogiAdmin::getForm()` needs `SettingsServiceInterface` in the Settings component, and that one cross-component dependency lowers php component independence from 85.78% to 85.76% (gate-123 sig-floor, already below its 93.7% limit on development, fails any further drop). The page reads every value it needs from its own routes today. Left open for a decision: drop this task, provide the state and accept the gate-123 drop, or first move the settings page class into the Service component.
 - [x] 10.3 Register `settings` entry point in `webpack.config.js` pointing to `src/settings.js`
 - [x] 10.4 Register the admin settings section in `appinfo/info.xml` under `<settings><admin>…</admin></settings>`
@@ -250,9 +250,9 @@ Before implementation, verify no overlap with existing OpenRegister services:
 
 ## Verification checklist
 
-- [ ] All tasks checked off
-- [ ] `npm run check:l10n` clean
-- [ ] `npm run find:unwrapped` clean
-- [ ] All Hydra gates pass (no FAIL status)
-- [ ] Manual end-to-end test completed
-- [ ] Existing catalog browsing and publication workflows unaffected
+- [x] All tasks checked off (30 Nov 2026: 10.2 settled by decision, the rest built and live-passed)
+- [x] `npm run check:l10n` clean (30 Nov 2026 on development 56544a32: all clean)
+- [x] `npm run find:unwrapped` clean (30 Nov 2026: 3 heuristic candidates, all false positives outside the settings page: two JSON-sample placeholders and a hard-coded audit-trail demo row in PublicationDetail.vue)
+- [x] All Hydra gates pass (no FAIL status) (13.9; the six gates of this change PASS, hydra diff check on the archive PR shows no new findings)
+- [x] Manual end-to-end test completed (13.4-13.6 live passes, 17 and 25 Nov 2026)
+- [x] Existing catalog browsing and publication workflows unaffected (the change touches the settings routes and admin page only; the publications e2e suites ran green on the live lane after it landed)
