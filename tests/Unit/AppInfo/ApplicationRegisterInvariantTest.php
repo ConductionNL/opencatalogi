@@ -170,14 +170,14 @@ class ApplicationRegisterInvariantTest extends TestCase {
 	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#3-unit-size
 	 */
 	private function listenerRegistrarHelperBody(string $helper): string {
-		$src = $this->source($this->registrars()['ListenerRegistrar']);
+		$src = $this->source(file: $this->registrars()['ListenerRegistrar']);
 		$this->assertStringContainsString(
-			'$this->' . $helper . '(context: $context);',
-			$this->methodBody($src, 'public function register('),
-			'ListenerRegistrar::register() must call ' . $helper . '()'
+			needle: '$this->' . $helper . '(context: $context);',
+			haystack: $this->methodBody(src: $src, signature: 'public function register('),
+			message: 'ListenerRegistrar::register() must call ' . $helper . '()'
 		);
 
-		return $this->methodBody($src, 'private function ' . $helper . '(');
+		return $this->methodBody(src: $src, signature: 'private function ' . $helper . '(');
 	}//end listenerRegistrarHelperBody()
 
 	/**
@@ -233,12 +233,16 @@ class ApplicationRegisterInvariantTest extends TestCase {
 	 */
 	public function testOpenRegisterClassesAreOnlyConstructedInsideClosures(): void {
 		$src      = $this->source();
-		$register = $this->methodBody($src, 'public function register(');
+		$register = $this->methodBody(src: $src, signature: 'public function register(');
 		$body     = $register;
-		// register() binds the generics through two helpers; watch their bodies too.
+		// The generics are bound through two helpers of register(); watch their bodies too.
 		foreach (['registerAppHostObservability', 'registerAppHostPages'] as $helper) {
-			$this->assertStringContainsString('$this->' . $helper . '(context: $context);', $register, 'register() must call ' . $helper . '()');
-			$body .= $this->methodBody($src, 'private function ' . $helper . '(');
+			$this->assertStringContainsString(
+				needle: '$this->' . $helper . '(context: $context);',
+				haystack: $register,
+				message: 'register() must call ' . $helper . '()'
+			);
+			$body .= $this->methodBody(src: $src, signature: 'private function ' . $helper . '(');
 		}
 
 		$matches = [];

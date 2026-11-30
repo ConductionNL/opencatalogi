@@ -88,45 +88,27 @@ class ListenerRegistrar {
 	 * @spec exclude Component wiring; subscribes existing listeners, no behaviour of its own.
 	 */
 	private function registerObjectSaveFollowUps(IRegistrationContext $context): void {
-		$context->registerEventListener(
-			event: ObjectCreatedEvent::class,
-			listener: ObjectCreatedEventListener::class
-		);
+		$context->registerEventListener(event: ObjectCreatedEvent::class, listener: ObjectCreatedEventListener::class);
 
 		// Woo metadata suggestions (REQ-WMS-001): queue the rules floor for a new
 		// publication, so missing Woo metadata is proposed after the save.
-		$context->registerEventListener(
-			event: ObjectCreatedEvent::class,
-			listener: MetadataSuggestionListener::class
-		);
+		$context->registerEventListener(event: ObjectCreatedEvent::class, listener: MetadataSuggestionListener::class);
 		// The listener queues through this contract; bound here, beside its only
 		// caller, so the service bindings take no further dependency on BackgroundJob/.
 		$context->registerServiceAlias(MetadataSuggestionQueueInterface::class, MetadataSuggestionQueue::class);
-		$context->registerEventListener(
-			event: ObjectUpdatedEvent::class,
-			listener: ObjectUpdatedEventListener::class
-		);
+		$context->registerEventListener(event: ObjectUpdatedEvent::class, listener: ObjectUpdatedEventListener::class);
 
 		// Woo citizen journey (citizen-collections, REQ-CCOL-007): when portaliq
 		// marks a portal account removed, delete that resident's dossiers and
 		// saved searches. portaliq has no removal event; the account update is it.
-		$context->registerEventListener(
-			event: ObjectUpdatedEvent::class,
-			listener: PortalAccountRemovedListener::class
-		);
+		$context->registerEventListener(event: ObjectUpdatedEvent::class, listener: PortalAccountRemovedListener::class);
 
 		// PLOOI delivery (woo-national-delivery-repair, REQ-WND-003): queue a
 		// delivery when a publication has just become public.
-		$context->registerEventListener(
-			event: ObjectUpdatedEvent::class,
-			listener: PlooiDeliveryListener::class
-		);
+		$context->registerEventListener(event: ObjectUpdatedEvent::class, listener: PlooiDeliveryListener::class);
 
 		// A harvested publication its source ended is taken down (capability-rows-close-gaps 2.8).
-		$context->registerEventListener(
-			event: ObjectUpdatedEvent::class,
-			listener: SourceAbsenceListener::class
-		);
+		$context->registerEventListener(event: ObjectUpdatedEvent::class, listener: SourceAbsenceListener::class);
 
 		// Queue a readiness check when a catalogue is switched on for Woo (REQ-WIH-004).
 		$context->registerEventListener(event: ObjectCreatedEvent::class, listener: WooReadinessTriggerListener::class);
@@ -274,10 +256,7 @@ class ListenerRegistrar {
 		// register/schema config, so a clean install then rendered no SPA. Hooking
 		// the provision to BeforeTemplateRenderedEvent restores it for both the
 		// AppHost `/` page and the UiController-served deep-link routes.
-		$context->registerEventListener(
-			event: BeforeTemplateRenderedEvent::class,
-			listener: ProvideManifestConfigStateListener::class
-		);
+		$context->registerEventListener(event: BeforeTemplateRenderedEvent::class, listener: ProvideManifestConfigStateListener::class);
 
 	}//end registerRegisterAndPageListeners()
 
