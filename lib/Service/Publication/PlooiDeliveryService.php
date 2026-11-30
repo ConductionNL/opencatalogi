@@ -40,7 +40,6 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 use OCA\OpenRegister\Kernel\Contracts\Value\SavePolicy;
-use OCA\OpenRegister\Service\ObjectService;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -149,10 +148,9 @@ class PlooiDeliveryService implements PlooiDeliveryServiceInterface {
 			return null;
 		}
 
-		$objectService = $this->settingsService->getObjectService();
 		$target = new ObjectFindTarget(register: $register, schema: $schema);
-		$publication = $this->findPublication(objectService: $objectService, uuid: $uuid, target: $target);
-		if ($objectService === null || $publication === null) {
+		$publication = $this->findPublication(uuid: $uuid, target: $target);
+		if ($publication === null) {
 			return null;
 		}
 
@@ -170,7 +168,7 @@ class PlooiDeliveryService implements PlooiDeliveryServiceInterface {
 		}
 
 		$fields = $this->attemptDelivery(publication: $publication, document: $document, uuid: $uuid, action: $action);
-		$this->storeFields(objectService: $objectService, record: array_merge($publication, $fields), target: $target, uuid: $uuid);
+		$this->storeFields(record: array_merge($publication, $fields), target: $target, uuid: $uuid);
 
 		return $fields;
 	}//end send()
@@ -178,16 +176,15 @@ class PlooiDeliveryService implements PlooiDeliveryServiceInterface {
 	/**
 	 * Read a publication without RBAC or multitenancy, as the delivery job sees it.
 	 *
-	 * @param ObjectService|null $objectService OpenRegister's object service, or null when OpenRegister is absent.
-	 * @param string             $uuid          The publication.
-	 * @param ObjectFindTarget   $target        Its register and schema.
+	 * @param string           $uuid   The publication.
+	 * @param ObjectFindTarget $target Its register and schema.
 	 *
-	 * @return array<string, mixed>|null The publication, or null when it cannot be found.
+	 * @return array<string, mixed>|null The publication, or null when OpenRegister is absent or it cannot be found.
 	 *
 	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#3-unit-size
 	 */
-	private function findPublication(?ObjectService $objectService, string $uuid, ObjectFindTarget $target): ?array {
-		$entity = $objectService?->find(
+	private function findPublication(string $uuid, ObjectFindTarget $target): ?array {
+		$entity = $this->settingsService->getObjectService()?->find(
 			id: $uuid,
 			options: new ObjectFindOptions(register: $target->register, schema: $target->schema),
 			_rbac: false,
@@ -243,18 +240,17 @@ class PlooiDeliveryService implements PlooiDeliveryServiceInterface {
 	/**
 	 * Store the PLOOI fields on the publication, silently and without RBAC or multitenancy.
 	 *
-	 * @param ObjectService        $objectService OpenRegister's object service.
-	 * @param array<string, mixed> $record        The publication as read, with the PLOOI fields merged in.
-	 * @param ObjectFindTarget     $target        Its register and schema.
-	 * @param string               $uuid          The publication.
+	 * @param array<string, mixed> $record The publication as read, with the PLOOI fields merged in.
+	 * @param ObjectFindTarget     $target Its register and schema.
+	 * @param string               $uuid   The publication.
 	 *
 	 * @return void
 	 *
 	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#3-unit-size
 	 */
-	private function storeFields(ObjectService $objectService, array $record, ObjectFindTarget $target, string $uuid): void {
+	private function storeFields(array $record, ObjectFindTarget $target, string $uuid): void {
 		unset($record['@self']);
-		$objectService->saveObject(
+		$this->settingsService->getObjectService()?->saveObject(
 			object: $record,
 			options: new ObjectSaveOptions(
 				target: $target,
