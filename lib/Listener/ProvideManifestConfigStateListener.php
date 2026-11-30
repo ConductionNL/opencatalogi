@@ -118,6 +118,7 @@ class ProvideManifestConfigStateListener implements IEventListener {
 	 *
 	 * @spec exclude ADR-040 AppHost gap fix; relocates UiController's specced initial-state provision, controller-independent.
 	 * @spec openspec/changes/fix-woo-capability-provisioning/specs/woo-transparency/spec.md#requirement-every-manifest-resolve-sentinel-is-backed-by-provided-initial-state-woo-prov-003
+	 * @spec openspec/specs/features-roadmap/spec.md#requirement-the-features-and-roadmap-page-lists-the-shipped-features-frm-001
 	 */
 	public function handle(Event $event): void {
 		if (($event instanceof BeforeTemplateRenderedEvent) === false) {
@@ -161,6 +162,8 @@ class ProvideManifestConfigStateListener implements IEventListener {
 	 * The features the Features and roadmap page lists, or null when the file is missing or not a list.
 	 *
 	 * @return array<int, array<string, mixed>>|null
+	 *
+	 * @spec openspec/specs/features-roadmap/spec.md#requirement-the-features-and-roadmap-page-lists-the-shipped-features-frm-001
 	 */
 	private function roadmapFeatures(): ?array {
 		if (is_file($this->featuresFile) === false) {
