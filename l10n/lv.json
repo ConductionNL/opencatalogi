@@ -1,5 +1,13 @@
 {
     "translations": {
+        "Scheduled: This publication goes live on its publication date": "Ieplānots: šī publikācija tiks publicēta tās publicēšanas datumā",
+        "Never goes live: the depublication date is on or before the publication date": "Nekad netiks publicēts: publicēšanas atsaukšanas datums ir tajā pašā dienā vai pirms publicēšanas datuma",
+        "This publication never goes live: its depublication date is on or before its publication date. Change one of the dates.": "Šī publikācija nekad netiks publicēta: tās publicēšanas atsaukšanas datums ir tajā pašā dienā vai pirms publicēšanas datuma. Mainiet vienu no datumiem.",
+        "Scheduled": "Ieplānots",
+        "scheduled": "ieplānots",
+        "Scheduled Publications": "Ieplānotās publikācijas",
+        "No scheduled publications": "Nav ieplānotu publikāciju",
+        "Never go live": "Nekad netiks publicētas",
         "Action": "Darbība",
         "Add": "Pievienot",
         "Back": "Atpakaļ",

@@ -1,6 +1,14 @@
 OC.L10N.register(
     "opencatalogi",
     {
+        "Scheduled: This publication goes live on its publication date": "Gepland: deze publicatie gaat live op de publicatiedatum",
+        "Never goes live: the depublication date is on or before the publication date": "Gaat nooit live: de depublicatiedatum valt op of vóór de publicatiedatum",
+        "This publication never goes live: its depublication date is on or before its publication date. Change one of the dates.": "Deze publicatie gaat nooit live: de depublicatiedatum valt op of vóór de publicatiedatum. Pas een van de datums aan.",
+        "Scheduled": "Gepland",
+        "scheduled": "gepland",
+        "Scheduled Publications": "Geplande publicaties",
+        "No scheduled publications": "Geen geplande publicaties",
+        "Never go live": "Gaan nooit live",
         "Show which documents of a publication were withheld, and on which grounds": "Toon welke documenten van een publicatie zijn geweigerd, en op welke gronden",
         "Show withheld documents": "Geweigerde documenten tonen",
         "Show on a public Woo decision which documents were withheld and on which refusal grounds, without their content.": "Toon bij een openbaar Woo-besluit welke documenten zijn geweigerd en op welke weigeringsgronden, zonder hun inhoud.",

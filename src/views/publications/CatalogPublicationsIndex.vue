@@ -60,6 +60,7 @@
 		:rowClickToView="true"
 		:viewTo="rowTarget"
 		:cardAccent="cardAccent"
+		:rowClass="rowClass"
 		:editOpensDetail="true"
 		@rowClick="onRowOpen"
 		@rowAuxClick="onRowOpen"
@@ -81,7 +82,10 @@ import DatabaseAlertOutline from 'vue-material-design-icons/DatabaseAlertOutline
 import DatabaseCogOutline from 'vue-material-design-icons/DatabaseCogOutline.vue'
 import DatabaseOffOutline from 'vue-material-design-icons/DatabaseOffOutline.vue'
 import { catalogScopePairs, normaliseIdList } from '../../services/catalogScope.js'
-import { getPublicationStatus } from '../../services/publicationStatus.js'
+import {
+	getPublicationStatus,
+	hasInvalidWindow,
+} from '../../services/publicationStatus.js'
 import { navigationStore, objectStore } from '../../store/store.js'
 
 /** Listeners CnPageRenderer binds for its own row opening, which only works on `type:"index"` pages. */
@@ -479,6 +483,20 @@ export default {
 		},
 
 		/**
+		 * The table row class: a publication whose window closes before it
+		 * opens is marked as an error, since it never goes live.
+		 *
+		 * @param {object} row The row.
+		 * @return {string} The class, or none.
+		 * @spec openspec/specs/dashboard/spec.md#requirement-dashboard-overview-view-dsh-010
+		 */
+		rowClass(row) {
+			return this.isPublicationRow(row) && hasInvalidWindow(row)
+				? 'publication-row--never-live'
+				: ''
+		},
+
+		/**
 		 * A publication card's status color and icon; other rows get none.
 		 *
 		 * @param {object} row The card's object.
@@ -501,6 +519,18 @@ export default {
 						variant: 'error',
 						icon: 'AlertOutline',
 						label: t('opencatalogi', 'Depublished'),
+					}
+				case 'scheduled':
+					return {
+						variant: 'info',
+						icon: 'CalendarClock',
+						label: t('opencatalogi', 'Scheduled'),
+					}
+				case 'invalid':
+					return {
+						variant: 'error',
+						icon: 'AlertCircleOutline',
+						label: t('opencatalogi', 'Never goes live: the depublication date is on or before the publication date'),
 					}
 				default:
 					return {
@@ -628,5 +658,13 @@ export default {
 	display: flex;
 	justify-content: center;
 	padding: calc(var(--default-grid-baseline) * 10);
+}
+
+:deep(tr.publication-row--never-live > td) {
+	background: color-mix(in srgb, var(--color-error) 8%, var(--color-main-background));
+}
+
+:deep(tr.publication-row--never-live > td:first-child) {
+	border-inline-start: 3px solid var(--color-error);
 }
 </style>

@@ -1,5 +1,13 @@
 {
     "translations": {
+        "Scheduled: This publication goes live on its publication date": "Suplanuota: ši publikacija bus paskelbta jos paskelbimo dieną",
+        "Never goes live: the depublication date is on or before the publication date": "Niekada nebus paskelbta: paskelbimo atšaukimo data sutampa su paskelbimo data arba yra ankstesnė",
+        "This publication never goes live: its depublication date is on or before its publication date. Change one of the dates.": "Ši publikacija niekada nebus paskelbta: jos paskelbimo atšaukimo data sutampa su paskelbimo data arba yra ankstesnė. Pakeiskite vieną iš datų.",
+        "Scheduled": "Suplanuota",
+        "scheduled": "suplanuota",
+        "Scheduled Publications": "Suplanuotos publikacijos",
+        "No scheduled publications": "Nėra suplanuotų publikacijų",
+        "Never go live": "Niekada nebus paskelbti",
         "Action": "Veiksmas",
         "Add": "Pridėti",
         "Back": "Atgal",

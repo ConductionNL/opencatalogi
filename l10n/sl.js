@@ -1,6 +1,14 @@
 OC.L10N.register(
     "opencatalogi",
     {
+        "Scheduled: This publication goes live on its publication date": "Načrtovano: ta objava bo objavljena na datum objave",
+        "Never goes live: the depublication date is on or before the publication date": "Nikoli ne bo objavljeno: datum umika je na dan objave ali pred njim",
+        "This publication never goes live: its depublication date is on or before its publication date. Change one of the dates.": "Ta objava ne bo nikoli objavljena: njen datum umika je na dan objave ali pred njim. Spremenite enega od datumov.",
+        "Scheduled": "Načrtovano",
+        "scheduled": "načrtovano",
+        "Scheduled Publications": "Načrtovane objave",
+        "No scheduled publications": "Ni načrtovanih objav",
+        "Never go live": "Nikoli ne bodo objavljene",
         "Action": "Dejanje",
         "Add": "Dodaj",
         "Back": "Nazaj",

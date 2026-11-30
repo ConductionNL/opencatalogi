@@ -1,6 +1,14 @@
 OC.L10N.register(
     "opencatalogi",
     {
+        "Scheduled: This publication goes live on its publication date": "Sceidealta: foilseofar an foilseachán seo ar a dháta foilsithe",
+        "Never goes live: the depublication date is on or before the publication date": "Ní fhoilseofar riamh é: tá an dáta dífhoilsithe ar an dáta foilsithe nó roimhe",
+        "This publication never goes live: its depublication date is on or before its publication date. Change one of the dates.": "Ní fhoilseofar an foilseachán seo riamh: tá a dháta dífhoilsithe ar a dháta foilsithe nó roimhe. Athraigh ceann de na dátaí.",
+        "Scheduled": "Sceidealta",
+        "scheduled": "sceidealta",
+        "Scheduled Publications": "Foilseacháin Sceidealta",
+        "No scheduled publications": "Níl aon fhoilseachán sceidealta ann",
+        "Never go live": "Ní fhoilsítear riamh",
         "Action": "Gníomh",
         "Add": "Cuir leis",
         "Back": "Ar ais",

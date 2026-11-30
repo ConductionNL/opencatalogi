@@ -1,6 +1,14 @@
 OC.L10N.register(
     "opencatalogi",
     {
+        "Scheduled: This publication goes live on its publication date": "Naplánované: táto publikácia bude zverejnená v deň zverejnenia",
+        "Never goes live: the depublication date is on or before the publication date": "Nikdy nebude zverejnené: dátum stiahnutia je rovnaký alebo skorší ako dátum zverejnenia",
+        "This publication never goes live: its depublication date is on or before its publication date. Change one of the dates.": "Táto publikácia nebude nikdy zverejnená: jej dátum stiahnutia je rovnaký alebo skorší ako dátum zverejnenia. Zmeňte jeden z dátumov.",
+        "Scheduled": "Naplánované",
+        "scheduled": "naplánované",
+        "Scheduled Publications": "Naplánované publikácie",
+        "No scheduled publications": "Žiadne naplánované publikácie",
+        "Never go live": "Nikdy nebudú zverejnené",
         "Action": "Akcia",
         "Add": "Pridať",
         "Back": "Späť",
