@@ -254,25 +254,6 @@ class DepublicationController extends Controller {
 			return $this->registerConfigErrorResponse(e: $e);
 		}
 
-		$publication = $this->readPublication(id: $id, config: $config);
-		if ($publication instanceof JSONResponse) {
-			return $publication;
-		}
-
-		return ['id' => $id, 'config' => $config, 'publication' => $publication];
-	}//end findPublication()
-
-	/**
-	 * One stored publication in its pair, read past RBAC; a missing or empty one is a 404.
-	 *
-	 * @param string $id The publication's id.
-	 * @param array<string, mixed> $config The publication register and schema.
-	 *
-	 * @return array<string, mixed>|JSONResponse The publication, or the 503 or 404 answer.
-	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#3-unit-size-450---468
-	 */
-	private function readPublication(string $id, array $config): array|JSONResponse {
 		try {
 			$publication = $this->asArray(
 				object: ObjectInPair::require(
@@ -297,9 +278,8 @@ class DepublicationController extends Controller {
 			return new JSONResponse(data: ['error' => 'publication-not-found'], statusCode: Http::STATUS_NOT_FOUND);
 		}
 
-		return $publication;
-
-	}//end readPublication()
+		return ['id' => $id, 'config' => $config, 'publication' => $publication];
+	}//end findPublication()
 
 	/**
 	 * Save the withdrawn record of a publication under its own id.
