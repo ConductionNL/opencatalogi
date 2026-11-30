@@ -86,6 +86,7 @@ class Application extends App implements IBootstrap {
 	 *
 	 * @spec openspec/specs/dashboard/spec.md
 	 * @spec openspec/changes/archive/2026-11-25-robust-first-run-setup/specs/first-time-onboarding/spec.md#requirement-openregister-apphost-compatibility-guard-onb-009
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#3-unit-size
 	 */
 	public function register(IRegistrationContext $context): void {
 		include_once __DIR__ . '/../../vendor/autoload.php';
@@ -118,6 +119,22 @@ class Application extends App implements IBootstrap {
 		// controller is built for a request, never here: at register() time
 		// OpenRegister is not on the autoloader yet (see OpenRegisterCompatibility).
 
+		$this->registerAppHostObservability(context: $context);
+		$this->registerAppHostPages(context: $context);
+
+	}//end register()
+
+	/**
+	 * Bind the AppHost health and metrics controller names to OpenRegister's generics.
+	 *
+	 * @param IRegistrationContext $context The registration context.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/archive/2026-11-25-robust-first-run-setup/specs/first-time-onboarding/spec.md#requirement-openregister-apphost-compatibility-guard-onb-009
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#3-unit-size
+	 */
+	private function registerAppHostObservability(IRegistrationContext $context): void {
 		// AppHost observability adoption (ADR-040). The /api/health and
 		// /api/metrics routes resolve to leaf-namespaced controller class names
 		// (OCA\OpenCatalogi\AppHost\Controller\Generic{Health,Metrics}Controller)
@@ -153,6 +170,19 @@ class Application extends App implements IBootstrap {
 			static fn ($c) => self::metricsController(container: $c)
 		);
 
+	}//end registerAppHostObservability()
+
+	/**
+	 * Bind the AppHost dashboard and preferences controller names to OpenRegister's generics.
+	 *
+	 * @param IRegistrationContext $context The registration context.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/archive/2026-11-25-robust-first-run-setup/specs/first-time-onboarding/spec.md#requirement-openregister-apphost-compatibility-guard-onb-009
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#3-unit-size
+	 */
+	private function registerAppHostPages(IRegistrationContext $context): void {
 		// AppHost boilerplate adoption (ADR-040). The Dashboard (SPA page +
 		// catch-all) and per-user Preferences controllers were byte-for-byte
 		// copies of OpenRegister's shared AppHost generics, so bind this app's
@@ -211,7 +241,7 @@ class Application extends App implements IBootstrap {
 			}
 		);
 
-	}//end register()
+	}//end registerAppHostPages()
 
 	/**
 	 * Boot the application.
