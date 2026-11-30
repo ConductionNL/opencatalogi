@@ -418,6 +418,17 @@ describe('CatalogPublicationsIndex', () => {
 		).toBe('')
 	})
 
+	it('hands the table the never-goes-live label as text for such a row', async () => {
+		objectStore.menuCatalogs = [catalog('woo', [19], [173, 184])]
+		const { wrapper } = mountPage()
+		await flushPromises()
+
+		expect(indexPage(wrapper).vm.$attrs.style).toEqual({
+			'--publication-never-live-label':
+				'"Never goes live: the depublication date is on or before the publication date"',
+		})
+	})
+
 	it('uses the first pair, with the other-pair config, for a catalog without the publication pair', async () => {
 		objectStore.menuCatalogs = [catalog('code', [19], [184])]
 		const otherPairConfig = { columns: ['@self.name', '@self.summary'] }
