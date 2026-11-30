@@ -140,7 +140,8 @@ class PublicationFileAttacher {
 
 		$stamp = $this->publisherStamp();
 		$labels = $stamp?->stamp(files: $files, publication: $target, fileId: (int)$created->getId());
-		$embedded = $this->embedTitle(created: $created, facts: self::titleFacts(publication: $publication, labels: ($labels ?? [])), redaction: $redaction);
+		$facts = self::titleFacts(publication: $publication, labels: ($labels ?? []));
+		$embedded = $this->embedTitle(created: $created, facts: $facts, redaction: $redaction);
 
 		if ($stamp !== null && $labels !== null) {
 			$stamp->record(
@@ -167,7 +168,7 @@ class PublicationFileAttacher {
 	 *
 	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#2-unit-complexity
 	 */
-	private static function attachTarget(array $publication): mixed {
+	private static function attachTarget(array $publication) {
 		if (is_object($publication['entity']) === false) {
 			return $publication['id'];
 		}
@@ -185,7 +186,7 @@ class PublicationFileAttacher {
 	 *
 	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#2-unit-complexity
 	 */
-	private function addCopy(mixed $target, File $file): mixed {
+	private function addCopy($target, File $file) {
 		$stream = $file->fopen('r');
 		try {
 			return $this->container->get('OCA\OpenRegister\Service\FileService')->addFile(
@@ -235,7 +236,7 @@ class PublicationFileAttacher {
 	 *
 	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#2-unit-complexity
 	 */
-	private function embedTitle(mixed $created, EmbeddedTitle $facts, ?RedactedValues $redaction): ?array {
+	private function embedTitle($created, EmbeddedTitle $facts, ?RedactedValues $redaction): ?array {
 		if ($this->titles === null || ($created instanceof File) === false) {
 			return null;
 		}
