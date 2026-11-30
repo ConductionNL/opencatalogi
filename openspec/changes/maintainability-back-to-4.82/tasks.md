@@ -20,6 +20,7 @@ Decision 30 Nov 2026 07:41Z (FINISH-ORDER.md DECISIONS, opencatalogi maintainabi
 - [x] 2.2 The same for `src/services/datasetViews.js` `missingField` and `viewForm`, with vitest/jest cases for every branch. Verify: lizard CCN at or below 8; floor raised.
   - opencatalogi#3450: `viewForm` 11 -> 2 (+ `oneOf`, `text`, `listOf`), `missingField` 16 -> 3 (+ a per-kind `Map` of `tableLacks`, `chartLacks`, `mapLacks`), every unit CCN <= 4; `src/services/datasetViews.spec.js` gains cases for every branch and is green on the old and new code. With 2.1's five methods the floor rose 4.70 -> 4.71 (unit_complexity 4.58 -> 4.60, unit_size 4.50 -> 4.51).
 - [ ] 2.3 Repeat with the estimator's next worst units until `unit_complexity` >= 4.87.
+  - In so far (cloud/b-opencatalogi-maintainability-listings), the line-heaviest units above CCN 5 first: `ListingsController::create` CCN 9 -> 4 / 48 -> 24 NLOC (+ `allowedFields`, `directoryRefusal`, `invalidDirectoryResponse`), `update` 6 -> 3 / 35 -> 24 (+ `objectData`), `synchronise` 9 -> 5 / 39 -> 16 (+ `synchroniseListing`), `destroy` 6 -> 5 / 37 -> 28 (+ `deletionResponse`), `add` 6 -> 4 / 45 -> 18 (+ `addFailureResponse`). `ListingsControllerTest` gains the single-listing sync, its 400 and add's 502. unit_complexity 4.64 -> 4.66, unit_size 4.53 -> 4.54, floor raised.
 
 ## 3. Unit size (4.50 -> 4.68)
 
