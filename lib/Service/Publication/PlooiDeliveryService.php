@@ -40,6 +40,7 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 use OCA\OpenRegister\Kernel\Contracts\Value\SavePolicy;
+use OCA\OpenRegister\Service\ObjectService;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -149,20 +150,15 @@ class PlooiDeliveryService implements PlooiDeliveryServiceInterface {
 		}
 
 		$objectService = $this->settingsService->getObjectService();
-		$entity = $objectService?->find(
-			id: $uuid,
-			options: new ObjectFindOptions(register: $register, schema: $schema),
-			_rbac: false,
-			_multitenancy: false
-		);
-		if ($entity === null) {
+		$target = new ObjectFindTarget(register: $register, schema: $schema);
+		$publication = $this->findPublication(objectService: $objectService, uuid: $uuid, target: $target);
+		if ($objectService === null || $publication === null) {
 			return null;
 		}
 
-		$publication = $entity->jsonSerialize();
 		// REQ-PLC-006: an unlisted publication is not delivered; the refusal is recorded as `unlisted`.
 		if ($action === self::ACTION_DELIVERY && UnlistedPublications::isUnlisted(row: $publication) === true) {
-			return $this->recordUnlisted(publication: $publication, uuid: $uuid, target: new ObjectFindTarget(register: $register, schema: $schema));
+			return $this->recordUnlisted(publication: $publication, uuid: $uuid, target: $target);
 		}
 
 		$document = $this->document(publication: $publication, uuid: $uuid);
@@ -173,6 +169,52 @@ class PlooiDeliveryService implements PlooiDeliveryServiceInterface {
 			return $held;
 		}
 
+		$fields = $this->attemptDelivery(publication: $publication, document: $document, uuid: $uuid, action: $action);
+		$this->storeFields(objectService: $objectService, record: array_merge($publication, $fields), target: $target, uuid: $uuid);
+
+		return $fields;
+	}//end send()
+
+	/**
+	 * Read a publication without RBAC or multitenancy, as the delivery job sees it.
+	 *
+	 * @param ObjectService|null $objectService OpenRegister's object service, or null when OpenRegister is absent.
+	 * @param string             $uuid          The publication.
+	 * @param ObjectFindTarget   $target        Its register and schema.
+	 *
+	 * @return array<string, mixed>|null The publication, or null when it cannot be found.
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#3-unit-size
+	 */
+	private function findPublication(?ObjectService $objectService, string $uuid, ObjectFindTarget $target): ?array {
+		$entity = $objectService?->find(
+			id: $uuid,
+			options: new ObjectFindOptions(register: $target->register, schema: $target->schema),
+			_rbac: false,
+			_multitenancy: false
+		);
+		if ($entity === null) {
+			return null;
+		}
+
+		return $entity->jsonSerialize();
+	}//end findPublication()
+
+	/**
+	 * Call PLOOI and return the PLOOI fields to store: the outcome, or `failed` with the reason and an incident.
+	 *
+	 * @param array<string, mixed> $publication The publication.
+	 * @param array<string, mixed> $document    The DiWoo document.
+	 * @param string               $uuid        The publication's uuid.
+	 * @param string               $action      ACTION_DELIVERY or ACTION_WITHDRAWAL.
+	 *
+	 * @return array<string, mixed> The PLOOI fields to store.
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) PipelineIncidents::plooiFailure() is a pure message helper.
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#3-unit-size
+	 */
+	private function attemptDelivery(array $publication, array $document, string $uuid, string $action): array {
 		$now = (new DateTimeImmutable('now', new DateTimeZone('UTC')))->format(DateTimeInterface::ATOM);
 		$fields = ['plooiDeliveredAt' => $now];
 
@@ -195,21 +237,34 @@ class PlooiDeliveryService implements PlooiDeliveryServiceInterface {
 			);
 		}
 
-		$record = $publication;
+		return $fields;
+	}//end attemptDelivery()
+
+	/**
+	 * Store the PLOOI fields on the publication, silently and without RBAC or multitenancy.
+	 *
+	 * @param ObjectService        $objectService OpenRegister's object service.
+	 * @param array<string, mixed> $record        The publication as read, with the PLOOI fields merged in.
+	 * @param ObjectFindTarget     $target        Its register and schema.
+	 * @param string               $uuid          The publication.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#3-unit-size
+	 */
+	private function storeFields(ObjectService $objectService, array $record, ObjectFindTarget $target, string $uuid): void {
 		unset($record['@self']);
 		$objectService->saveObject(
-			object: array_merge($record, $fields),
+			object: $record,
 			options: new ObjectSaveOptions(
-				target: new ObjectFindTarget(register: $register, schema: $schema),
+				target: $target,
 				uuid: $uuid,
 				policy: new SavePolicy(silent: true)
 			),
 			_rbac: false,
 			_multitenancy: false
 		);
-
-		return $fields;
-	}//end send()
+	}//end storeFields()
 
 	/**
 	 * Call the PLOOI channel: withdraw the record, or deliver the document.

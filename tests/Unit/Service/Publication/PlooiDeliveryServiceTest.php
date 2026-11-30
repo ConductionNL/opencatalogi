@@ -174,6 +174,44 @@ class PlooiDeliveryServiceTest extends TestCase {
 	}
 
 	/** A publication in no catalogue with PLOOI delivery on is left alone. */
+	/**
+	 * Without OpenRegister nothing is read, delivered or stored.
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#3-unit-size
+	 */
+	public function testWithoutOpenRegisterNothingIsDelivered(): void {
+		$settings = $this->createMock(SettingsService::class);
+		$settings->method('getObjectService')->willReturn(null);
+		$settings->method('getSettings')->willReturn(
+			['configuration' => ['catalog_register' => '7', 'catalog_schema' => '3']]
+		);
+		$this->index->expects($this->never())->method('deliverToPlooi');
+		$service = new PlooiDeliveryService(
+			settingsService: $settings,
+			indexService: $this->index,
+			logger: $this->createMock(LoggerInterface::class)
+		);
+
+		$this->assertNull($service->deliver(uuid: 'pub-1', register: '7', schema: '12'));
+	}
+
+	/**
+	 * The stored publication carries the PLOOI fields and never its `@self` metadata.
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#3-unit-size
+	 */
+	public function testTheStoredPublicationCarriesNoSelfMetadata(): void {
+		$this->catalogs([['id' => 'c1', 'plooiDelivery' => true, 'registers' => ['7'], 'schemas' => ['12']]]);
+		$this->index->method('deliverToPlooi')->willReturn(['identifier' => 'plooi-9']);
+
+		$this->service()->deliver(uuid: 'pub-1', register: '7', schema: '12');
+
+		$this->assertIsArray($this->saved);
+		$this->assertArrayNotHasKey('@self', $this->saved);
+		$this->assertSame('plooi-9', $this->saved['plooiIdentifier']);
+		$this->assertSame('Besluit', $this->saved['title']);
+	}
+
 	public function testAPublicationOutsideAPlooiCatalogueIsNotDelivered(): void {
 		$this->catalogs([['registers' => ['7'], 'schemas' => ['99'], 'plooiDelivery' => true]]);
 		$this->index->expects($this->never())->method('deliverToPlooi');

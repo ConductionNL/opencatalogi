@@ -779,6 +779,48 @@ class WooServiceTest extends TestCase {
 
 	}//end testChangingToOpenbaarClearsGrounds()
 
+	/**
+	 * An unknown assessment value is refused before anything is read.
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#2-unit-complexity
+	 */
+	public function testAnUnknownAssessmentIsRefused(): void {
+		$this->expectException(\RuntimeException::class);
+		$this->expectExceptionMessage('Unknown assessment: misschien');
+		$this->service->updateAssessment('a1', 'misschien', []);
+
+	}//end testAnUnknownAssessmentIsRefused()
+
+	/**
+	 * Assessing needs the register and the assessment schema.
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#2-unit-complexity
+	 */
+	public function testUpdateAssessmentNeedsTheRegisterAndSchema(): void {
+		unset($this->store['woo_assessment_schema']);
+
+		$this->expectException(\RuntimeException::class);
+		$this->expectExceptionMessage('OpenRegister WOO register/schema unavailable');
+		$this->service->updateAssessment('a1', 'openbaar', []);
+
+	}//end testUpdateAssessmentNeedsTheRegisterAndSchema()
+
+	/**
+	 * Repeated grounds are stored once, marked as settled codes, with who assessed it when.
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#2-unit-complexity
+	 */
+	public function testGroundsAreStoredOnceAsSettledCodes(): void {
+		$this->objects->objects[] = ['id' => 'a1', 'assessment' => 'te_beoordelen', 'unmappedGrounds' => ['x']];
+		$result = $this->service->updateAssessment('a1', 'niet_openbaar', ['5.1.2.e', '5.1.2.e', '5.2.1']);
+
+		$this->assertSame(['5.1.2.e', '5.2.1'], $result['weigeringsgronden']);
+		$this->assertSame(\OCA\OpenCatalogi\Service\Disclosure\RefusalGrounds::SETTLED_LIST_VERSION, $result['groundsListVersion']);
+		$this->assertSame([], $result['unmappedGrounds']);
+		$this->assertNotSame('', (string)$result['assessedAt']);
+
+	}//end testGroundsAreStoredOnceAsSettledCodes()
+
 	public function testGetBatchProducesDocumentSummary(): void {
 		$this->seedBatchWithAssessments();
 		$batch = $this->service->getBatch('batch-1');
