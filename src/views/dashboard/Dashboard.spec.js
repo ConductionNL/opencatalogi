@@ -9,7 +9,9 @@
 
 import Dashboard from './Dashboard.vue'
 
-jest.mock('@nextcloud/initial-state', () => ({ loadState: (app, key, fallback) => fallback }))
+jest.mock('@nextcloud/initial-state', () => ({
+	loadState: (app, key, fallback) => fallback,
+}))
 
 jest.mock('../../services/usageStats.js', () => ({
 	countingStartNote: () => null,
@@ -32,14 +34,20 @@ const HIDDEN = ['usage', 'popular-searches']
 describe('Dashboard hides the usage and search widgets', () => {
 	it('defines neither widget', () => {
 		const ids = Dashboard.computed.widgetDefs.call({}).map((def) => def.id)
-		expect(ids).toEqual(expect.arrayContaining(['activity', 'concept-publications']))
+		expect(ids).toEqual(
+			expect.arrayContaining(['activity', 'concept-publications']),
+		)
 		expect(ids).toEqual(expect.not.arrayContaining(HIDDEN))
 	})
 
 	it('lays out neither widget and moves the status lists into the freed row', () => {
 		const layout = Dashboard.data.call({}).dashboardLayout
-		expect(layout.map((item) => item.widgetId)).toEqual(expect.not.arrayContaining(HIDDEN))
-		const lists = layout.filter((item) => /^(concept|published|depublished)-publications$/.test(item.widgetId))
+		expect(layout.map((item) => item.widgetId)).toEqual(
+			expect.not.arrayContaining(HIDDEN),
+		)
+		const lists = layout.filter((item) =>
+			/^(concept|published|depublished)-publications$/.test(item.widgetId),
+		)
 		expect(lists.map((item) => [item.widgetId, item.gridY])).toEqual([
 			['concept-publications', 11],
 			['published-publications', 11],
@@ -47,7 +55,7 @@ describe('Dashboard hides the usage and search widgets', () => {
 		])
 	})
 
-	it('fetches neither widget\'s data', async () => {
+	it("fetches neither widget's data", async () => {
 		const vm = {
 			fetchPublicationAggregations: jest.fn(async () => {}),
 			fetchAllPublications: jest.fn(async () => {}),
