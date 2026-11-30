@@ -76,7 +76,12 @@ class PublicationFileAttacherTest extends TestCase {
 				}
 
 				$this->added[] = $fileName;
-				$this->targets[] = is_object(value: $objectEntity) === true ? 'entity' : $objectEntity;
+				$target = $objectEntity;
+				if (is_object(value: $objectEntity) === true) {
+					$target = 'entity';
+				}
+
+				$this->targets[] = $target;
 				return new class(count(value: $this->added)) {
 					/** @param int $id The id. */
 					public function __construct(private int $id) {
