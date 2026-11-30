@@ -127,7 +127,7 @@ class NoWooRequestScreenTest extends TestCase {
 			$screen = ($rows[$id]['screen'] ?? []);
 			$this->assertArrayHasKey('board', $screen, $id . ' has no screen.board');
 			$this->assertNull($screen['board'], $id . ' still names a board');
-			$this->assertMatchesRegularExpression('/DqWooVerzoeken|DqCase/', (string)($screen['reason'] ?? ''), $id);
+			$this->assertMatchesRegularExpression(pattern: '/DqWooVerzoeken|DqCase/', string: (string)($screen['reason'] ?? ''), message: $id);
 			$found[] = $id;
 		}
 
