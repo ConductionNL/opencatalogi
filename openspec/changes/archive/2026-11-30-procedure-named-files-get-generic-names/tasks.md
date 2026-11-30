@@ -22,4 +22,4 @@ Decision 30 Nov 2026 07:41Z (FINISH-ORDER.md DECISIONS, gate-119 procedure-code 
 
 ## 4. Verification
 
-- [ ] 4.1 Per group PR: `TMPDIR` a sibling directory outside the clone; hydra `scripts/diff-check.sh` (no new findings); once before push `COMPOSER_PROCESS_TIMEOUT=0 composer check:strict` and `npm run lint`, `check:l10n`, `check:l10n-js`, `check:manifest`. One PR with `--base development`; merge development in, never rebase.
+- [x] 4.1 Per group PR: `TMPDIR` a sibling directory outside the clone; hydra `scripts/diff-check.sh` (no new findings); once before push `COMPOSER_PROCESS_TIMEOUT=0 composer check:strict` and `npm run lint`, `check:l10n`, `check:l10n-js`, `check:manifest`. One PR with `--base development`; merge development in, never rebase.
