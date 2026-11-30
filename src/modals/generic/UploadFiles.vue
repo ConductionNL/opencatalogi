@@ -996,6 +996,7 @@ export default {
 		 * @param {Array<string>} editedTags - The labels
 		 * @return {Promise<void>}
 		 * @throws {Error} When the labels are refused
+		 * @spec openspec/specs/file-management/spec.md
 		 */
 		async saveFileTags(file, editedTags) {
 			const publication = objectStore.getActiveObject('publication')
@@ -1157,6 +1158,7 @@ export default {
 		 *
 		 * @param {Array} results - The settled uploads
 		 * @return {Promise<void>}
+		 * @spec openspec/specs/file-management/spec.md
 		 */
 		async afterUpload(results) {
 			const publication = objectStore.getActiveObject('publication')
@@ -1341,6 +1343,7 @@ export default {
 		 *
 		 * @param {object} publication - The publication
 		 * @return {Promise<void>}
+		 * @spec openspec/specs/file-management/spec.md
 		 */
 		async refreshAfterRetry(publication) {
 			try {
