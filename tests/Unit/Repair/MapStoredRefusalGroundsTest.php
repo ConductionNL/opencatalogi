@@ -217,4 +217,50 @@ class MapStoredRefusalGroundsTest extends TestCase {
 
 		(new MapStoredRefusalGrounds($woo, $this->createMock(LoggerInterface::class)))->run($output);
 	}//end testWithoutTheSchemaNothingIsDone()
+
+	/**
+	 * A page that cannot be read stops the run with a warning, and the tally says nothing was mapped.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#2-unit-complexity
+	 */
+	public function testAFailedReadStopsTheRunWithAWarning(): void {
+		$objects = new class {
+			/**
+			 * Refuse every read.
+			 *
+			 * @param array<string, mixed> $query         The query.
+			 * @param bool                 $_rbac         Ignored.
+			 * @param bool                 $_multitenancy Ignored.
+			 *
+			 * @return array<string, mixed>
+			 */
+			public function searchObjectsPaginated(array $query = [], bool $_rbac = true, bool $_multitenancy = true): array {
+				throw new \RuntimeException('database gone');
+			}
+		};
+		$woo = $this->createMock(originalClassName: TransparencyWorkflowServiceInterface::class);
+		$woo->method('getObjectService')->willReturn($objects);
+		$woo->method('getRegister')->willReturn('reg-woo');
+		$woo->method('getAssessmentSchema')->willReturn('schema-assessment');
+		$lines = [];
+		$output = $this->createMock(originalClassName: IOutput::class);
+		$output->method('warning')->willReturnCallback(function (string $line) use (&$lines): void {
+			$lines[] = 'warning: ' . $line;
+		});
+		$output->method('info')->willReturnCallback(function (string $line) use (&$lines): void {
+			$lines[] = 'info: ' . $line;
+		});
+
+		(new MapStoredRefusalGrounds($woo, $this->createMock(originalClassName: LoggerInterface::class)))->run($output);
+
+		$this->assertSame(
+			expected: [
+				'warning: MapStoredRefusalGrounds: reading assessments failed; nothing more was mapped.',
+				'info: MapStoredRefusalGrounds: 0 assessment(s) mapped, 0 with a code that could not be mapped, 0 could not be saved.',
+			],
+			actual: $lines
+		);
+	}//end testAFailedReadStopsTheRunWithAWarning()
 }//end class
