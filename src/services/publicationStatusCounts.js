@@ -72,6 +72,33 @@ export function statusCountFilters(nowIso) {
 }
 
 /**
+ * Whether a value is a count: a whole number, zero or more.
+ *
+ * @param {number|null|undefined} n The value.
+ * @return {boolean} True for a count.
+ */
+function isCount(n) {
+	return Number.isInteger(n) && n >= 0
+}
+
+/**
+ * Whether the counts cannot be split into statuses: a count is missing or not a
+ * count, or a part is larger than the whole it is part of.
+ *
+ * @param {Object<string, ?number>} counts The counts of `statusCountFilters`, plus `invalid`.
+ * @return {boolean} True when the counts must be refused.
+ * @spec openspec/specs/dashboard/spec.md#requirement-dashboard-overview-view-dsh-010
+ */
+function countsContradict(counts) {
+	const { live, ended, withdrawn, undated, undatedWithdrawn, upcoming, upcomingWithdrawn, invalid } = counts
+	const missing = !Object.keys(statusCountFilters('')).every((name) => isCount(counts[name]))
+		|| (invalid !== null && !isCount(invalid))
+	return missing || ended > live || undatedWithdrawn > undated || upcomingWithdrawn > upcoming
+		|| ended + undatedWithdrawn + upcomingWithdrawn > withdrawn
+		|| invalid > upcoming - upcomingWithdrawn
+}
+
+/**
  * Derive the per-status totals from the counts.
  *
  * Without the invalid-window count (`invalid: null`) the other statuses still
@@ -83,18 +110,14 @@ export function statusCountFilters(nowIso) {
  * @spec openspec/specs/dashboard/spec.md#requirement-dashboard-overview-view-dsh-010
  */
 export function deriveStatusCounts(counts) {
-	const { total, live, ended, withdrawn, undated, undatedWithdrawn, upcoming, upcomingWithdrawn, invalid } = counts
-	const isCount = (n) => Number.isInteger(n) && n >= 0
-	const valid = [total, live, ended, withdrawn, undated, undatedWithdrawn, upcoming, upcomingWithdrawn].every(isCount)
-		&& (invalid === null || isCount(invalid))
-	if (!valid || ended > live || undatedWithdrawn > undated || upcomingWithdrawn > upcoming
-		|| ended + undatedWithdrawn + upcomingWithdrawn > withdrawn) {
+	if (countsContradict(counts)) {
 		return null
 	}
+	const { total, live, ended, withdrawn, undated, undatedWithdrawn, upcoming, upcomingWithdrawn, invalid } = counts
 	const published = live - ended
 	const concept = undated - undatedWithdrawn
 	const notYetLive = upcoming - upcomingWithdrawn
-	if (concept + notYetLive + published + withdrawn !== total || invalid > notYetLive) {
+	if (concept + notYetLive + published + withdrawn !== total) {
 		return null
 	}
 	const scheduled = invalid === null ? null : notYetLive - invalid
