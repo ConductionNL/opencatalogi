@@ -21,7 +21,7 @@ declare(strict_types=1);
 namespace Unit\Controller;
 
 use OCA\OpenCatalogi\Controller\WooIncidentsController;
-use OCA\OpenCatalogi\Service\Woo\PipelineIncidentSettings;
+use OCA\OpenCatalogi\Service\Disclosure\PipelineIncidentSettings;
 use OCA\OpenCatalogi\Settings\OpenCatalogiAdmin;
 use OCP\AppFramework\Http\Attribute\AuthorizedAdminSetting;
 use OCP\IRequest;

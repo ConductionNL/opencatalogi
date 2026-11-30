@@ -28,8 +28,8 @@ use OCA\OpenCatalogi\Service\PublicationQueryService;
 use OCA\OpenCatalogi\Service\SettingsService;
 use OCA\OpenCatalogi\Service\SitemapService;
 use OCA\OpenCatalogi\Service\TooiVocabularyService;
-use OCA\OpenCatalogi\Service\Woo\LocalCategoryAdmission;
-use OCA\OpenCatalogi\Service\Woo\WooCategoryRegistry;
+use OCA\OpenCatalogi\Service\Disclosure\LocalCategoryAdmission;
+use OCA\OpenCatalogi\Service\Disclosure\WooCategoryRegistry;
 use OCP\App\IAppManager;
 use OCP\IAppConfig;
 use OCP\IURLGenerator;
@@ -46,8 +46,8 @@ use Psr\Log\LoggerInterface;
  * @uses \OCA\OpenCatalogi\Service\OpenRegisterLookup
  * @uses \OCA\OpenCatalogi\Service\FileFacts
  * @uses \OCA\OpenCatalogi\Service\TooiVocabularyService
- * @uses \OCA\OpenCatalogi\Service\Woo\WooCategoryRegistry
- * @uses \OCA\OpenCatalogi\Service\Woo\LocalCategoryAdmission
+ * @uses \OCA\OpenCatalogi\Service\Disclosure\WooCategoryRegistry
+ * @uses \OCA\OpenCatalogi\Service\Disclosure\LocalCategoryAdmission
  * @uses \OCA\OpenCatalogi\Service\InstanceSettings
  */
 class SitemapPublisherGoldenTest extends TestCase {

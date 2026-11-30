@@ -127,11 +127,11 @@ class WooCreateBatchTest extends TestCase {
 		$l10n = $this->createMock(IL10N::class);
 		$l10n->method('t')->willReturnArgument(0);
 
-		$categories = new \OCA\OpenCatalogi\Service\Woo\WooCategoryRegistry(
+		$categories = new \OCA\OpenCatalogi\Service\Disclosure\WooCategoryRegistry(
 			\Unit\Support\RecordedTooiRegister::service(),
 			$this->createMock(\OCA\OpenCatalogi\Service\SettingsService::class),
 			$this->createMock(\Psr\Log\LoggerInterface::class),
-			new \OCA\OpenCatalogi\Service\Woo\LocalCategoryAdmission(\Unit\Support\RecordedTooiRegister::service()),
+			new \OCA\OpenCatalogi\Service\Disclosure\LocalCategoryAdmission(\Unit\Support\RecordedTooiRegister::service()),
 		);
 
 		return new WooController('opencatalogi', $request, $service, $l10n, $this->createMock(IUserSession::class), $categories, capabilities: new \Unit\Support\AllowingCapabilityRights());

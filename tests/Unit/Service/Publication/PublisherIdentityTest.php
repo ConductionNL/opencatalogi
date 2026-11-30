@@ -27,7 +27,7 @@ use OCA\OpenCatalogi\Service\Publication\EmbeddedTitle;
 use OCA\OpenCatalogi\Service\Publication\EmbeddedTitleWriter;
 use OCA\OpenCatalogi\Service\Publication\PublisherFileStamp;
 use OCA\OpenCatalogi\Service\Publication\PublisherIdentity;
-use OCA\OpenCatalogi\Service\Woo\BatchPublicationWriter;
+use OCA\OpenCatalogi\Service\Disclosure\BatchPublicationWriter;
 use OCP\App\IAppManager;
 use OCP\Files\File;
 use OCP\Files\IRootFolder;
@@ -44,7 +44,7 @@ require_once __DIR__ . '/../Woo/Support/BatchWriters.php';
  *
  * @covers \OCA\OpenCatalogi\Service\Publication\PublisherIdentity
  * @covers \OCA\OpenCatalogi\Service\Publication\PublisherFileStamp
- * @covers \OCA\OpenCatalogi\Service\Woo\BatchPublicationWriter
+ * @covers \OCA\OpenCatalogi\Service\Disclosure\BatchPublicationWriter
  *
  * @spec openspec/changes/archive/2026-11-29-publications-name-their-responsible-organisation/tasks.md#task-2.2
  * @spec openspec/changes/archive/2026-11-29-publications-name-their-responsible-organisation/tasks.md#task-2.2b
@@ -522,7 +522,7 @@ final class PublisherIdentityTest extends TestCase {
 		$apps = $this->createMock(originalClassName: IAppManager::class);
 		$apps->method('isInstalled')->willReturn(true);
 
-		return \OCA\OpenCatalogi\Tests\Unit\Service\Woo\Support\BatchWriters::make(
+		return \OCA\OpenCatalogi\Tests\Unit\Service\Disclosure\Support\BatchWriters::make(
 			rootFolder: $this->createMock(originalClassName: IRootFolder::class),
 			container: $container,
 			linker: $this->createMock(originalClassName: PublicationLinker::class),

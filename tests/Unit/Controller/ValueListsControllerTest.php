@@ -22,7 +22,7 @@ use OCA\OpenCatalogi\Controller\ValueListsController;
 use OCA\OpenCatalogi\Service\DcatVocabularyService;
 use OCA\OpenCatalogi\Service\TooiVocabularyService;
 use OCA\OpenCatalogi\Service\ValueListsService;
-use OCA\OpenCatalogi\Service\Woo\RefusalGrounds;
+use OCA\OpenCatalogi\Service\Disclosure\RefusalGrounds;
 use OCP\AppFramework\Http\Attribute\CORS;
 use OCP\AppFramework\Http\Attribute\PublicPage;
 use OCP\AppFramework\Http\Template\PublicTemplateResponse;
@@ -41,7 +41,7 @@ use ReflectionMethod;
  * @covers \OCA\OpenCatalogi\Service\ValueListsService
  * @uses   \OCA\OpenCatalogi\Service\TooiVocabularyService
  * @uses   \OCA\OpenCatalogi\Service\DcatVocabularyService
- * @uses   \OCA\OpenCatalogi\Service\Woo\RefusalGrounds
+ * @uses   \OCA\OpenCatalogi\Service\Disclosure\RefusalGrounds
  */
 class ValueListsControllerTest extends TestCase {
 

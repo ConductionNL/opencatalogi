@@ -56,11 +56,11 @@ class WooControllerTest extends TestCase {
 		$l10n = $this->createMock(IL10N::class);
 		$l10n->method('t')->willReturnArgument(0);
 
-		$categories = new \OCA\OpenCatalogi\Service\Woo\WooCategoryRegistry(
+		$categories = new \OCA\OpenCatalogi\Service\Disclosure\WooCategoryRegistry(
 			\Unit\Support\RecordedTooiRegister::service(),
 			$this->createMock(\OCA\OpenCatalogi\Service\SettingsService::class),
 			$this->createMock(\Psr\Log\LoggerInterface::class),
-			new \OCA\OpenCatalogi\Service\Woo\LocalCategoryAdmission(\Unit\Support\RecordedTooiRegister::service()),
+			new \OCA\OpenCatalogi\Service\Disclosure\LocalCategoryAdmission(\Unit\Support\RecordedTooiRegister::service()),
 		);
 
 		$this->controller = new WooController(
@@ -361,7 +361,7 @@ class WooControllerTest extends TestCase {
 			->method('verifyRedaction')
 			->with('batch-1', 'a3')
 			->willReturnOnConsecutiveCalls(
-				$this->throwException(new \OCA\OpenCatalogi\Service\Woo\RedactionNotVerifiableException('The redaction status is failed, not verified.')),
+				$this->throwException(new \OCA\OpenCatalogi\Service\Disclosure\RedactionNotVerifiableException('The redaction status is failed, not verified.')),
 				['id' => 'a3', 'redactionVerifiedBy' => 'alice']
 			);
 

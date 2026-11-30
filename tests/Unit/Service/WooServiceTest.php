@@ -350,10 +350,10 @@ class WooFakeTransitionEngine {
  * @covers \OCA\OpenCatalogi\Service\WooService
  * @covers \OCA\OpenCatalogi\Service\RegisterBindings
  * @uses \OCA\OpenCatalogi\Service\ReadsObjectProperties
- * @uses \OCA\OpenCatalogi\Service\Woo\PipelineIncidents
+ * @uses \OCA\OpenCatalogi\Service\Disclosure\PipelineIncidents
  * @uses \OCA\OpenCatalogi\Service\BomCsv
- * @covers \OCA\OpenCatalogi\Service\Woo\BatchPublicationWriter
- * @covers \OCA\OpenCatalogi\Service\Woo\DocumentRedactor
+ * @covers \OCA\OpenCatalogi\Service\Disclosure\BatchPublicationWriter
+ * @covers \OCA\OpenCatalogi\Service\Disclosure\DocumentRedactor
  * @uses \OCA\OpenCatalogi\Service\Publication\EmbeddedTitleWriter
  * @uses \OCA\OpenCatalogi\Service\Publication\TitleNotWritten
  * @uses \OCA\OpenCatalogi\Service\Publication\OfficeTitleUpdate
@@ -389,9 +389,9 @@ class WooServiceTest extends TestCase {
 	/**
 	 * The batch publication writer the service resolves documents through.
 	 *
-	 * @var \OCA\OpenCatalogi\Service\Woo\BatchPublicationWriter
+	 * @var \OCA\OpenCatalogi\Service\Disclosure\BatchPublicationWriter
 	 */
-	private \OCA\OpenCatalogi\Service\Woo\BatchPublicationWriter $writer;
+	private \OCA\OpenCatalogi\Service\Disclosure\BatchPublicationWriter $writer;
 
 	/**
 	 * The root folder the stored documents live in.
@@ -503,7 +503,7 @@ class WooServiceTest extends TestCase {
 		$linker = $this->createMock(\OCA\OpenCatalogi\Service\Portal\PublicationLinker::class);
 		$linker->method('url')->willReturnCallback(static fn (string $id): string => 'https://example.org/p/' . $id);
 
-		$writer = \OCA\OpenCatalogi\Tests\Unit\Service\Woo\Support\BatchWriters::make($root, $this->container, $linker, $this->l10n);
+		$writer = \OCA\OpenCatalogi\Tests\Unit\Service\Disclosure\Support\BatchWriters::make($root, $this->container, $linker, $this->l10n);
 		$this->writer = $writer;
 		$this->rootFolder = $root;
 		$this->service = new WooService(
@@ -512,7 +512,7 @@ class WooServiceTest extends TestCase {
 			$this->logger,
 			$this->l10n,
 			$writer,
-			new \OCA\OpenCatalogi\Service\Woo\DocumentRedactor($writer, $this->container, $this->l10n, $this->logger)
+			new \OCA\OpenCatalogi\Service\Disclosure\DocumentRedactor($writer, $this->container, $this->l10n, $this->logger)
 		);
 
 	}//end setUp()
@@ -582,7 +582,7 @@ class WooServiceTest extends TestCase {
 			$this->logger,
 			$this->l10n,
 			$this->writer,
-			new \OCA\OpenCatalogi\Service\Woo\DocumentRedactor($this->writer, $this->container, $this->l10n, $this->logger),
+			new \OCA\OpenCatalogi\Service\Disclosure\DocumentRedactor($this->writer, $this->container, $this->l10n, $this->logger),
 			new \OCA\OpenCatalogi\Service\FileFacts($detector, $this->rootFolder)
 		);
 
@@ -914,7 +914,7 @@ class WooServiceTest extends TestCase {
 			$this->logger,
 			$this->l10n,
 			$this->writer,
-			new \OCA\OpenCatalogi\Service\Woo\DocumentRedactor($this->writer, $this->container, $this->l10n, $this->logger)
+			new \OCA\OpenCatalogi\Service\Disclosure\DocumentRedactor($this->writer, $this->container, $this->l10n, $this->logger)
 		);
 		try {
 			$service->publishBatch('batch-1');
@@ -937,7 +937,7 @@ class WooServiceTest extends TestCase {
 	 */
 	public function testAFailedPublishRaisesAPipelineIncident(): void {
 		$raised = [];
-		$incidents = $this->createMock(\OCA\OpenCatalogi\Service\Woo\PipelineIncidents::class);
+		$incidents = $this->createMock(\OCA\OpenCatalogi\Service\Disclosure\PipelineIncidents::class);
 		$incidents->method('raise')->willReturnCallback(
 			static function (string $kind, string $subject, string $message) use (&$raised): void {
 				$raised[] = [$kind, $subject, $message];
@@ -949,7 +949,7 @@ class WooServiceTest extends TestCase {
 			$this->logger,
 			$this->l10n,
 			$this->writer,
-			new \OCA\OpenCatalogi\Service\Woo\DocumentRedactor($this->writer, $this->container, $this->l10n, $this->logger),
+			new \OCA\OpenCatalogi\Service\Disclosure\DocumentRedactor($this->writer, $this->container, $this->l10n, $this->logger),
 			incidents: $incidents
 		);
 
@@ -1315,7 +1315,7 @@ class WooServiceTest extends TestCase {
 			new \OCA\OpenCatalogi\Service\Publication\OfficeTitleUpdate(),
 			$this->logger
 		);
-		$writer = \OCA\OpenCatalogi\Tests\Unit\Service\Woo\Support\BatchWriters::make(
+		$writer = \OCA\OpenCatalogi\Tests\Unit\Service\Disclosure\Support\BatchWriters::make(
 			$this->rootFolder,
 			$this->container,
 			$this->createMock(\OCA\OpenCatalogi\Service\Portal\PublicationLinker::class),
@@ -1329,7 +1329,7 @@ class WooServiceTest extends TestCase {
 			$this->logger,
 			$this->l10n,
 			$writer,
-			new \OCA\OpenCatalogi\Service\Woo\DocumentRedactor($writer, $this->container, $this->l10n, $this->logger)
+			new \OCA\OpenCatalogi\Service\Disclosure\DocumentRedactor($writer, $this->container, $this->l10n, $this->logger)
 		);
 
 		$result = $service->publishBatch('batch-1');
@@ -1423,7 +1423,7 @@ class WooServiceTest extends TestCase {
 		$userFolder = $this->createMock(\OCP\Files\Folder::class);
 		$userFolder->method('get')->willReturnCallback(fn (string $path) => ($this->documents['/alice/files/' . $path] ?? throw new \OCP\Files\NotFoundException($path)));
 		$root->method('getUserFolder')->willReturn($userFolder);
-		$writer = \OCA\OpenCatalogi\Tests\Unit\Service\Woo\Support\BatchWriters::make(
+		$writer = \OCA\OpenCatalogi\Tests\Unit\Service\Disclosure\Support\BatchWriters::make(
 			rootFolder: $root,
 			container: $this->container,
 			linker: $this->createMock(originalClassName: \OCA\OpenCatalogi\Service\Portal\PublicationLinker::class),
@@ -1532,12 +1532,12 @@ class WooServiceTest extends TestCase {
 	 */
 	public function testThePublishHandsEachRedactedDocumentsValuesToTheAttach(): void {
 		$this->approvedBatch();
-		$writer = new class (...\OCA\OpenCatalogi\Tests\Unit\Service\Woo\Support\BatchWriters::parts(
+		$writer = new class (...\OCA\OpenCatalogi\Tests\Unit\Service\Disclosure\Support\BatchWriters::parts(
 			$this->rootFolder,
 			$this->container,
 			$this->createMock(originalClassName: \OCA\OpenCatalogi\Service\Portal\PublicationLinker::class),
 			$this->l10n
-		)) extends \OCA\OpenCatalogi\Service\Woo\BatchPublicationWriter {
+		)) extends \OCA\OpenCatalogi\Service\Disclosure\BatchPublicationWriter {
 
 			/**
 			 * The redacted values each listing carried into publishDocuments(), by its document.
@@ -1572,7 +1572,7 @@ class WooServiceTest extends TestCase {
 			$this->logger,
 			$this->l10n,
 			$writer,
-			new \OCA\OpenCatalogi\Service\Woo\DocumentRedactor($writer, $this->container, $this->l10n, $this->logger)
+			new \OCA\OpenCatalogi\Service\Disclosure\DocumentRedactor($writer, $this->container, $this->l10n, $this->logger)
 		);
 
 		$service->publishBatch('batch-1');
@@ -1736,7 +1736,7 @@ class WooServiceTest extends TestCase {
 		$refusal = null;
 		try {
 			$this->service->verifyRedaction('batch-1', 'a3');
-		} catch (\OCA\OpenCatalogi\Service\Woo\RedactionNotVerifiableException $e) {
+		} catch (\OCA\OpenCatalogi\Service\Disclosure\RedactionNotVerifiableException $e) {
 			$refusal = $e->getMessage();
 		}
 

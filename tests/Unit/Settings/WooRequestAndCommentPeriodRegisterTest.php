@@ -33,7 +33,7 @@ namespace Unit\Settings;
 
 use DateTimeImmutable;
 use OCA\OpenCatalogi\Contract\CommentPeriodRequest;
-use OCA\OpenCatalogi\Service\Woo\WooRequestService;
+use OCA\OpenCatalogi\Service\Disclosure\WooRequestService;
 use PHPUnit\Framework\TestCase;
 
 /**

@@ -20,7 +20,7 @@ namespace Unit\Portal;
 
 use OCA\OpenCatalogi\Contract\InformationRequestIntakeInterface;
 use OCA\OpenCatalogi\Portal\PortalContributionProvider;
-use OCA\OpenCatalogi\Service\Woo\DossiqWooForward;
+use OCA\OpenCatalogi\Service\Disclosure\DossiqWooForward;
 use OCP\App\IAppManager;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;

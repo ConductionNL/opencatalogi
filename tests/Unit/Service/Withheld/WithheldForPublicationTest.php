@@ -162,7 +162,7 @@ class WithheldForPublicationTest extends TestCase {
 			[]
 		);
 		$store->method('storedEntries')->willReturn(self::STORED);
-		$grounds = $this->createMock(originalClassName: \OCA\OpenCatalogi\Service\Woo\RefusalGrounds::class);
+		$grounds = $this->createMock(originalClassName: \OCA\OpenCatalogi\Service\Disclosure\RefusalGrounds::class);
 		$grounds->expects($this->never())->method('list');
 
 		$service = new WithheldFromPublication(
@@ -186,7 +186,7 @@ class WithheldForPublicationTest extends TestCase {
 			[['assessment' => 'niet_openbaar', 'weigeringsgronden' => ['5.1', '5.2', '5.1.2.e']]]
 		);
 		$store->method('storedEntries')->willReturn([]);
-		$grounds = $this->createMock(originalClassName: \OCA\OpenCatalogi\Service\Woo\RefusalGrounds::class);
+		$grounds = $this->createMock(originalClassName: \OCA\OpenCatalogi\Service\Disclosure\RefusalGrounds::class);
 		$grounds->expects($this->once())->method('list')->willReturn(
 			[
 				['code' => '5.1', 'article' => '5.1', 'label' => ''],
