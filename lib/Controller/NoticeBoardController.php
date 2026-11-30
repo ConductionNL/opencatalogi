@@ -150,43 +150,24 @@ class NoticeBoardController extends Controller {
 	 */
 	#[AuthorizedAdminSetting(settings: OpenCatalogiAdmin::class)]
 	public function saveNoticeBoard(): JSONResponse {
-		$board = $this->request->getParam('board', []);
-		if (is_array($board) === false || $board === []) {
+		$board = $this->requestedObject(param: 'board');
+		if ($board === []) {
 			return new JSONResponse(data: ['error' => 'missing-board'], statusCode: Http::STATUS_BAD_REQUEST);
 		}
 
 		try {
 			$checked = $this->noticeService->validateBoard(board: $board);
 		} catch (\DomainException $e) {
-			return new JSONResponse(
-				data: ['error' => 'board-refused', 'message' => $e->getMessage()],
-				statusCode: Http::STATUS_BAD_REQUEST
-			);
+			return $this->refusal(error: 'board-refused', e: $e);
 		}
 
-		try {
-			$config = $this->configurationFor(schemaKey: 'notice_board_schema');
-			$saved = $this->registers->getObjectService()->saveObject(
-				object: $checked,
-				options: new ObjectSaveOptions(
-					target: new ObjectFindTarget(register: $config['register'], schema: $config['schema']),
-					uuid: (string)($board['id'] ?? '')
-				),
-				_rbac: false
-			);
-		} catch (CatalogueUnreadableException $e) {
-			return new JSONResponse(data: ['error' => 'board-unreadable'], statusCode: Http::STATUS_SERVICE_UNAVAILABLE);
-		} catch (\Throwable $e) {
-			return $this->registerConfigErrorResponse(e: $e);
+		$stored = $this->storeAsSystem(schemaKey: 'notice_board_schema', object: $checked, unreadable: 'board-unreadable');
+		if ($stored instanceof JSONResponse) {
+			return $stored;
 		}
-
-		$storedBoard = $this->asArray(object: $saved);
 
 		return new JSONResponse(
-			array_merge(
-				$storedBoard,
-				['commentsOffered' => $this->noticeService->commentsOffered(board: $storedBoard)]
-			),
+			array_merge($stored, ['commentsOffered' => $this->noticeService->commentsOffered(board: $stored)]),
 			Http::STATUS_CREATED
 		);
 
@@ -205,37 +186,21 @@ class NoticeBoardController extends Controller {
 	 */
 	#[AuthorizedAdminSetting(settings: OpenCatalogiAdmin::class)]
 	public function saveNotice(): JSONResponse {
-		$notice = $this->request->getParam('notice', []);
-		if (is_array($notice) === false || $notice === []) {
+		$notice = $this->requestedObject(param: 'notice');
+		if ($notice === []) {
 			return new JSONResponse(data: ['error' => 'missing-notice'], statusCode: Http::STATUS_BAD_REQUEST);
 		}
 
 		try {
 			$checked = $this->noticeService->validateNotice(notice: $notice);
 		} catch (\DomainException $e) {
-			return new JSONResponse(
-				data: ['error' => 'notice-refused', 'message' => $e->getMessage()],
-				statusCode: Http::STATUS_BAD_REQUEST
-			);
+			return $this->refusal(error: 'notice-refused', e: $e);
 		}
 
-		try {
-			$config = $this->configurationFor(schemaKey: 'notice_schema');
-			$saved = $this->registers->getObjectService()->saveObject(
-				object: $checked,
-				options: new ObjectSaveOptions(
-					target: new ObjectFindTarget(register: $config['register'], schema: $config['schema']),
-					uuid: (string)($notice['id'] ?? '')
-				),
-				_rbac: false
-			);
-		} catch (CatalogueUnreadableException $e) {
-			return new JSONResponse(data: ['error' => 'notice-unreadable'], statusCode: Http::STATUS_SERVICE_UNAVAILABLE);
-		} catch (\Throwable $e) {
-			return $this->registerConfigErrorResponse(e: $e);
+		$stored = $this->storeAsSystem(schemaKey: 'notice_schema', object: $checked, unreadable: 'notice-unreadable');
+		if ($stored instanceof JSONResponse) {
+			return $stored;
 		}
-
-		$stored = $this->asArray(object: $saved);
 
 		return new JSONResponse(
 			array_merge($stored, ['current' => $this->noticeService->isCurrent(notice: $stored)]),
@@ -243,4 +208,73 @@ class NoticeBoardController extends Controller {
 		);
 
 	}//end saveNotice()
+
+	/**
+	 * The object a save request carries under one parameter; anything but a non-empty array is none.
+	 *
+	 * @param string $param The request parameter.
+	 *
+	 * @return array<string, mixed> The object, or an empty array.
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#3-unit-size-450---468
+	 */
+	private function requestedObject(string $param): array {
+		$object = $this->request->getParam($param, []);
+		if (is_array($object) === false) {
+			return [];
+		}
+
+		return $object;
+
+	}//end requestedObject()
+
+	/**
+	 * The 400 for an object its checks refused, with their reason.
+	 *
+	 * @param string $error The error code.
+	 * @param \DomainException $e The refusal.
+	 *
+	 * @return JSONResponse The refusal.
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#3-unit-size-450---468
+	 */
+	private function refusal(string $error, \DomainException $e): JSONResponse {
+		return new JSONResponse(
+			data: ['error' => $error, 'message' => $e->getMessage()],
+			statusCode: Http::STATUS_BAD_REQUEST
+		);
+
+	}//end refusal()
+
+	/**
+	 * Store a checked object past RBAC (the admin-setting check is the gate), keeping its own id.
+	 *
+	 * @param string $schemaKey The `<thing>_schema` config key.
+	 * @param array<string, mixed> $object The checked object.
+	 * @param string $unreadable The error code when the register cannot be reached.
+	 *
+	 * @return array<string, mixed>|JSONResponse The stored object, or the 503 or configuration refusal.
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#3-unit-size-450---468
+	 */
+	private function storeAsSystem(string $schemaKey, array $object, string $unreadable): array|JSONResponse {
+		try {
+			$config = $this->configurationFor(schemaKey: $schemaKey);
+			$saved  = $this->registers->getObjectService()->saveObject(
+				object: $object,
+				options: new ObjectSaveOptions(
+					target: new ObjectFindTarget(register: $config['register'], schema: $config['schema']),
+					uuid: (string)($object['id'] ?? '')
+				),
+				_rbac: false
+			);
+		} catch (CatalogueUnreadableException $e) {
+			return new JSONResponse(data: ['error' => $unreadable], statusCode: Http::STATUS_SERVICE_UNAVAILABLE);
+		} catch (\Throwable $e) {
+			return $this->registerConfigErrorResponse(e: $e);
+		}
+
+		return $this->asArray(object: $saved);
+
+	}//end storeAsSystem()
 }//end class
