@@ -124,6 +124,20 @@ class PublicationStateController extends Controller {
 			return $this->notFound();
 		}
 
+		return new JSONResponse($this->visibilityAnswer(id: $id, publication: $publication));
+	}//end visibility()
+
+	/**
+	 * The visibility answer of a publication the caller can read.
+	 *
+	 * @param string $id          The publication id.
+	 * @param mixed  $publication The publication.
+	 *
+	 * @return array<string, mixed> The state and rights, the readers, and the facts that apply.
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#2-unit-complexity
+	 */
+	private function visibilityAnswer(string $id, mixed $publication): array {
 		$properties = $this->asArray(object: $publication);
 
 		$answer = array_merge(
@@ -156,8 +170,8 @@ class PublicationStateController extends Controller {
 			$answer['archiveHotspot'] = $hotspot;
 		}
 
-		return new JSONResponse($answer);
-	}//end visibility()
+		return $answer;
+	}//end visibilityAnswer()
 
 	/**
 	 * The number of documents a publish would carry, for a publisher looking at a
@@ -560,29 +574,15 @@ class PublicationStateController extends Controller {
 			return $refusal;
 		}
 
-		$frozen = $this->registers->documentWriteRefusal(publication: $publication);
-		if ($frozen !== null) {
-			return new JSONResponse(data: ['error' => 'frozen', 'message' => $frozen], statusCode: Http::STATUS_CONFLICT);
-		}
-
 		$reason = $this->reason();
-		if ($reason === '') {
-			return $this->reasonMissing();
+		$refusal = $this->fileWithdrawalRefusal(publication: $publication, reason: $reason);
+		if ($refusal !== null) {
+			return $refusal;
 		}
 
-		// The share removal resolves the file on THIS publication, so it runs
-		// first: only a file it found has its window ended.
-		$notWithdrawn = $this->registers->unpublishFile(publication: $publication, fileId: (int)$fileId);
-		if ($notWithdrawn !== null) {
-			return new JSONResponse(
-				data: ['error' => 'file-not-withdrawn', 'message' => $notWithdrawn],
-				statusCode: Http::STATUS_NOT_FOUND
-			);
-		}
-
-		$notKept = $this->keepWithdrawalOnFile(fileId: (int)$fileId, reason: $reason);
-		if ($notKept !== null) {
-			return $notKept;
+		$notTakenDown = $this->takeFileDown(publication: $publication, fileId: (int)$fileId, reason: $reason);
+		if ($notTakenDown !== null) {
+			return $notTakenDown;
 		}
 
 		// One document comes down; the publication stays open (REQ-PWA-003).
@@ -600,6 +600,53 @@ class PublicationStateController extends Controller {
 
 		return $this->record(depublication: $depublication);
 	}//end withdrawFile()
+
+	/**
+	 * Why a document of this publication may not be withdrawn now: 409 while its documents are frozen, 400 without a reason.
+	 *
+	 * @param mixed  $publication The publication.
+	 * @param string $reason      The reason given.
+	 *
+	 * @return JSONResponse|null The refusal, or null.
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#2-unit-complexity
+	 */
+	private function fileWithdrawalRefusal(mixed $publication, string $reason): ?JSONResponse {
+		$frozen = $this->registers->documentWriteRefusal(publication: $publication);
+		if ($frozen !== null) {
+			return new JSONResponse(data: ['error' => 'frozen', 'message' => $frozen], statusCode: Http::STATUS_CONFLICT);
+		}
+
+		if ($reason === '') {
+			return $this->reasonMissing();
+		}
+
+		return null;
+	}//end fileWithdrawalRefusal()
+
+	/**
+	 * Take one file down: remove its share (which resolves the file on THIS publication, so it runs
+	 * first: only a file it found has its window ended), then keep the withdrawal on the file.
+	 *
+	 * @param mixed  $publication The publication.
+	 * @param int    $fileId      The file id.
+	 * @param string $reason      Why the file is withdrawn.
+	 *
+	 * @return JSONResponse|null Null when the file is down, else the 404 or 500 that says which step failed.
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#2-unit-complexity
+	 */
+	private function takeFileDown(mixed $publication, int $fileId, string $reason): ?JSONResponse {
+		$notWithdrawn = $this->registers->unpublishFile(publication: $publication, fileId: $fileId);
+		if ($notWithdrawn !== null) {
+			return new JSONResponse(
+				data: ['error' => 'file-not-withdrawn', 'message' => $notWithdrawn],
+				statusCode: Http::STATUS_NOT_FOUND
+			);
+		}
+
+		return $this->keepWithdrawalOnFile(fileId: $fileId, reason: $reason);
+	}//end takeFileDown()
 
 	/**
 	 * Keep a withdrawal on the file itself: its own window ends now, so no
@@ -672,22 +719,9 @@ class PublicationStateController extends Controller {
 			);
 		}
 
-		$notShared = $this->registers->publishFile(publication: $publication, fileId: (int)$fileId);
-		if ($notShared !== null) {
-			return new JSONResponse(
-				data: ['error' => 'file-not-republished', 'message' => $notShared],
-				statusCode: Http::STATUS_NOT_FOUND
-			);
-		}
-
-		$windowNotOpen = $this->registers->reopenFileWindow(fileId: (int)$fileId);
-		if ($windowNotOpen !== null) {
-			return $this->fileStepFailed(error: 'file-window-not-reopened', message: $windowNotOpen);
-		}
-
-		$notCleared = $this->registers->clearFileWithdrawal(fileId: (int)$fileId);
-		if ($notCleared !== null) {
-			return $this->fileStepFailed(error: 'file-withdrawal-not-cleared', message: $notCleared);
+		$notPutBack = $this->putFileBack(publication: $publication, fileId: (int)$fileId);
+		if ($notPutBack !== null) {
+			return $notPutBack;
 		}
 
 		return $this->recordRepublication(
@@ -704,6 +738,38 @@ class PublicationStateController extends Controller {
 			]
 		);
 	}//end republishFile()
+
+	/**
+	 * Put one file back: share it again on THIS publication, reopen its window and clear its withdrawal.
+	 *
+	 * @param mixed $publication The publication.
+	 * @param int   $fileId      The file id.
+	 *
+	 * @return JSONResponse|null Null when the file is back, else the 404 or 500 that says which step failed.
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#2-unit-complexity
+	 */
+	private function putFileBack(mixed $publication, int $fileId): ?JSONResponse {
+		$notShared = $this->registers->publishFile(publication: $publication, fileId: $fileId);
+		if ($notShared !== null) {
+			return new JSONResponse(
+				data: ['error' => 'file-not-republished', 'message' => $notShared],
+				statusCode: Http::STATUS_NOT_FOUND
+			);
+		}
+
+		$windowNotOpen = $this->registers->reopenFileWindow(fileId: $fileId);
+		if ($windowNotOpen !== null) {
+			return $this->fileStepFailed(error: 'file-window-not-reopened', message: $windowNotOpen);
+		}
+
+		$notCleared = $this->registers->clearFileWithdrawal(fileId: $fileId);
+		if ($notCleared !== null) {
+			return $this->fileStepFailed(error: 'file-withdrawal-not-cleared', message: $notCleared);
+		}
+
+		return null;
+	}//end putFileBack()
 
 	/**
 	 * Store a republication, past RBAC after guardWrite(), owned by the system.
