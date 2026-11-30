@@ -596,6 +596,33 @@ async function countInvalidWindows(listUrl, nowIso) {
 }
 
 /**
+ * Say why the status KPIs count the loaded page instead of OpenRegister's counts.
+ *
+ * @param {object} counts The counts that were read, `null` where one was refused.
+ * @param {?object} statusCounts What `deriveStatusCounts` made of them.
+ */
+function warnStatusCountFallback(counts, statusCounts) {
+	const prefix = 'Publication status counts use the loaded page:'
+	if (statusCounts === null) {
+		const refused = Object.keys(counts).filter(
+			(name) => name !== 'invalid' && counts[name] === null,
+		)
+		// eslint-disable-next-line no-console
+		console.warn(
+			refused.length > 0
+				? `${prefix} OpenRegister refused the count of ${refused.join(', ')}`
+				: `${prefix} the counts contradict each other or do not add up to the total`,
+			counts,
+		)
+	} else if (statusCounts.invalid === null) {
+		// eslint-disable-next-line no-console
+		console.warn(
+			`${prefix} the publications with both dates ahead could not be read, so Scheduled and the invalid windows are counted from the page`,
+		)
+	}
+}
+
+/**
  * Default dashboard layout:
  * - KPI grid (left half, rows 0-5): the total, then the four statuses 2×2
  * - Publications by category donut (right half, rows 0-5)
@@ -1059,11 +1086,13 @@ export default {
 
 		/**
 		 * Count the publications, in total and per status, with OpenRegister's
-		 * ad-hoc count (`GET /api/objects/aggregations/{register}/{schema}/value`),
-		 * which has no row cap. The statuses are derived from the dates, so each
-		 * is a difference of counts with date filters (`statusCountFilters`).
-		 * When the statuses cannot be derived, `statusCounts` stays null and the
-		 * KPIs count the fetched page.
+		 * ad-hoc count (`GET /api/objects/aggregations/{register}/{schema}/value`).
+		 * The statuses are derived from the dates, so each is a difference of
+		 * counts with date filters (`statusCountFilters`), all measured at the
+		 * start of the current minute: the requests share one moment, and
+		 * OpenRegister's 60-second count cache can answer a reload. When the
+		 * statuses cannot be derived, `statusCounts` stays null and the KPIs
+		 * count the fetched page.
 		 *
 		 * @return {Promise<void>}
 		 * @spec openspec/specs/dashboard/spec.md#requirement-dashboard-overview-view-dsh-010
@@ -1079,7 +1108,9 @@ export default {
 					: ''
 				const pair = `${encodeURIComponent(PUBLICATION_REGISTER)}/${encodeURIComponent(PUBLICATION_SCHEMA)}`
 				const base = `${prefix}/apps/openregister/api/objects`
-				const nowIso = new Date().toISOString()
+				const now = new Date()
+				now.setUTCSeconds(0, 0)
+				const nowIso = now.toISOString()
 				const filters = statusCountFilters(nowIso)
 				const names = Object.keys(filters)
 				const values = await Promise.all(
@@ -1104,6 +1135,7 @@ export default {
 					nowIso,
 				).catch(() => null)
 				this.statusCounts = deriveStatusCounts(counts)
+				warnStatusCountFallback(counts, this.statusCounts)
 			} catch (err) {
 				this.statusCounts = null
 				console.warn('Failed to load publication count aggregation:', err)

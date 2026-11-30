@@ -214,6 +214,65 @@ describe('Dashboard publication counts', () => {
 
 		expect(state.statusCounts).toBeNull()
 	})
+
+	it('measures every count at the start of the current minute', async () => {
+		jest.useFakeTimers({ now: new Date('2026-11-30T14:23:45.678Z') })
+		global.fetch = mockOpenRegister(ROW_COUNTS, [])
+
+		try {
+			await fetchCounts()
+		} finally {
+			jest.useRealTimers()
+		}
+
+		const moments = global.fetch.mock.calls.flatMap(([url]) =>
+			[...new URL(url, 'http://nc').searchParams]
+				.filter(([key]) => key.endsWith('[lte]') || key.endsWith('[gt]'))
+				.map(([, value]) => value),
+		)
+		expect(moments.length).toBeGreaterThan(0)
+		expect(new Set(moments)).toEqual(new Set(['2026-11-30T14:23:00.000Z']))
+	})
+
+	it('says which count was refused when it falls back to the page', async () => {
+		global.fetch = mockOpenRegister({ ...ROW_COUNTS, upcoming: '500' }, [])
+
+		await fetchCounts()
+
+		expect(console.warn).toHaveBeenCalledWith(
+			expect.stringContaining('OpenRegister refused the count of upcoming'),
+			expect.anything(),
+		)
+	})
+
+	it('says the counts do not add up when it falls back to the page', async () => {
+		global.fetch = mockOpenRegister({ ...ROW_COUNTS, total: 10 }, [])
+
+		await fetchCounts()
+
+		expect(console.warn).toHaveBeenCalledWith(
+			expect.stringContaining('do not add up to the total'),
+			expect.anything(),
+		)
+	})
+
+	it('says when only the invalid windows could not be read', async () => {
+		global.fetch = mockOpenRegister(ROW_COUNTS, 500)
+
+		await fetchCounts()
+
+		expect(console.warn).toHaveBeenCalledWith(
+			expect.stringContaining('both dates ahead could not be read'),
+		)
+	})
+
+	it('stays quiet when every count is read', async () => {
+		global.fetch = mockOpenRegister(ROW_COUNTS, [])
+
+		await fetchCounts()
+
+		expect(console.warn).not.toHaveBeenCalled()
+	})
 })
 
 describe('Dashboard publication KPIs', () => {

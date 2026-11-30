@@ -439,7 +439,7 @@ components, page types, a per-app translate closure, and a computed
 - THEN it MUST render through `CnAppRoot` passing the manifest, custom components, page types, translate closure, and computed permissions
 
 ### Requirement: Dashboard overview view (DSH-010)
-The system SHALL provide a `Dashboard.vue` overview whose counts are uncapped. The total and the status KPIs MUST come from OpenRegister's ad-hoc count (`GET /api/objects/aggregations/{register}/{schema}/value?metric=count`), not from a page-capped query.
+The system SHALL provide a `Dashboard.vue` overview whose counts do not stop at the page it loads. The total and the status KPIs MUST come from OpenRegister's ad-hoc count (`GET /api/objects/aggregations/{register}/{schema}/value?metric=count`), not from a page-capped query.
 
 The status KPIs count each publication under one status. The status is COMPUTED from `publicationDate` (P) and `depublicationDate` (D) against "now" (`services/publicationStatus.js`), not stored:
 
@@ -451,7 +451,7 @@ The status KPIs count each publication under one status. The status is COMPUTED 
 
 The stored `status` field plays no part in these statuses.
 
-The KPIs are differences of ad-hoc counts with `lte` / `gt` / `isnull` date filters, so they have no row cap. An invalid window compares two fields, which no filter can, so the publications with both dates ahead are read and checked in the browser; that read stops after 20 pages of 500. When a count fails, or the statuses do not add up to the total (a date the filters cannot place, such as an empty one), the KPIs fall back to the bounded publication fetch. When only the invalid-window read fails, only Scheduled and the invalid windows fall back to it.
+The KPIs are differences of ad-hoc counts with `lte` / `gt` / `isnull` date filters, all taken at the start of the current minute, so the counts share one moment and OpenRegister's 60-second count cache can answer a reload within that minute. On PostgreSQL OpenRegister counts in SQL, without a row cap; on MySQL and SQLite it counts in PHP over at most 10,000 rows per count. An invalid window compares two fields, which no filter can, so the publications with both dates ahead are read and checked in the browser; that read stops after 20 pages of 500. When a count fails, or the statuses do not add up to the total (a date the filters cannot place, such as an empty one), the KPIs fall back to the bounded publication fetch. When only the invalid-window read fails, only Scheduled and the invalid windows fall back to it.
 
 **Priority:** Should **Status:** Implemented
 
