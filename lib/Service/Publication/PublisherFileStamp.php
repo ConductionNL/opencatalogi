@@ -140,7 +140,12 @@ class PublisherFileStamp implements PublisherFileStampInterface {
 			);
 			$labels = $this->stamp(files: $files, publication: $publication, fileId: $fileId);
 			if ($labels !== null) {
-				$this->record(objects: $objects, publicationId: $publicationId, labels: $labels, register: $register, schema: $schema);
+				$this->record(
+					objects: $objects,
+					publicationId: $publicationId,
+					labels: $labels,
+					target: new ObjectFindTarget(register: $register, schema: $schema)
+				);
 			}
 		} catch (Throwable $e) {
 			$this->logger?->warning(
@@ -253,14 +258,14 @@ class PublisherFileStamp implements PublisherFileStampInterface {
 	 * @param object             $objects       OpenRegister's ObjectService.
 	 * @param string             $publicationId The publication's uuid.
 	 * @param array<int, string> $labels        The labels written onto the file.
-	 * @param string             $register      The publication register.
-	 * @param string             $schema        The publication schema.
+	 * @param ObjectFindTarget   $target        The publication register and schema.
 	 *
 	 * @return string|null The RSIN the publication holds after the call, or null when none was stored.
 	 *
 	 * @spec openspec/changes/archive/2026-11-29-publications-name-their-responsible-organisation/tasks.md#task-2.2b
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
-	public function record(object $objects, string $publicationId, array $labels, string $register, string $schema): ?string {
+	public function record(object $objects, string $publicationId, array $labels, ObjectFindTarget $target): ?string {
 		$rsin = self::rsinOf(labels: $labels);
 		if ($rsin === null || $publicationId === '') {
 			return null;
@@ -270,27 +275,18 @@ class PublisherFileStamp implements PublisherFileStampInterface {
 			$properties = $this->asArray(
 				object: $objects->find(
 					id: $publicationId,
-					options: new ObjectFindOptions(register: $register, schema: $schema),
+					options: new ObjectFindOptions(register: $target->register, schema: $target->schema),
 					_rbac: false,
 					_multitenancy: false
 				)
 			);
-			if ($properties === []) {
-				return null;
+			if ($properties === [] || ($properties[self::PROPERTY] ?? null) === $rsin) {
+				return self::heldRsin(properties: $properties, rsin: $rsin);
 			}
 
-			if (($properties[self::PROPERTY] ?? null) === $rsin) {
-				return $rsin;
-			}
-
-			unset($properties['id'], $properties['@self']);
-			$properties[self::PROPERTY] = $rsin;
 			$objects->saveObject(
-				object: $properties,
-				options: new ObjectSaveOptions(
-					target: new ObjectFindTarget(register: $register, schema: $schema),
-					uuid: $publicationId
-				),
+				object: self::withRsin(properties: $properties, rsin: $rsin),
+				options: new ObjectSaveOptions(target: $target, uuid: $publicationId),
 				_rbac: false,
 				_multitenancy: false
 			);
@@ -305,4 +301,53 @@ class PublisherFileStamp implements PublisherFileStampInterface {
 
 		return $rsin;
 	}//end record()
+
+	/**
+	 * The register and schema a publication is stored in, as the one value record() takes.
+	 *
+	 * @param string $register The publication register.
+	 * @param string $schema   The publication schema.
+	 *
+	 * @return ObjectFindTarget The target.
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
+	 */
+	public static function publicationTarget(string $register, string $schema): ObjectFindTarget {
+		return new ObjectFindTarget(register: $register, schema: $schema);
+	}//end publicationTarget()
+
+	/**
+	 * The RSIN a publication that needs no save holds: null when it was not found.
+	 *
+	 * @param array<string, mixed> $properties The publication's properties, empty when not found.
+	 * @param string               $rsin       The RSIN from the labels.
+	 *
+	 * @return string|null The RSIN, or null.
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#3-unit-size-450---468
+	 */
+	private static function heldRsin(array $properties, string $rsin): ?string {
+		if ($properties === []) {
+			return null;
+		}
+
+		return $rsin;
+	}//end heldRsin()
+
+	/**
+	 * A publication's properties to save with the RSIN, without its id and metadata.
+	 *
+	 * @param array<string, mixed> $properties The publication's properties.
+	 * @param string               $rsin       The RSIN to store.
+	 *
+	 * @return array<string, mixed> The properties to save.
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#3-unit-size-450---468
+	 */
+	private static function withRsin(array $properties, string $rsin): array {
+		unset($properties['id'], $properties['@self']);
+		$properties[self::PROPERTY] = $rsin;
+
+		return $properties;
+	}//end withRsin()
 }//end class
