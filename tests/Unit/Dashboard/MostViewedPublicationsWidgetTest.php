@@ -59,6 +59,13 @@ class MostViewedPublicationsWidgetTest extends TestCase {
 		self::assertSame('vertaald', $this->widget(l10n: $l10n)->getTitle());
 	}
 
+	/**
+	 * load() queues only the dashboardWidgets registrar, not the shared chunks.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/dashboard-widgets-on-demand/specs/dashboard-widgets-on-demand/spec.md
+	 */
 	public function testLoadQueuesOnlyTheRegistrarNotTheSharedChunks(): void {
 		$before = count($this->queuedScripts());
 
