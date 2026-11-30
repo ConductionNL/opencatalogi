@@ -54,6 +54,7 @@ use OCP\ICache;
 use OCP\ICacheFactory;
 use OCP\IRequest;
 use OCP\IURLGenerator;
+use OCP\IUserSession;
 use Psr\Container\ContainerExceptionInterface;
 use Psr\Container\ContainerInterface;
 use Psr\Container\NotFoundExceptionInterface;
@@ -997,12 +998,13 @@ class DirectoryService implements DirectoryServiceInterface {
 	/**
 	 * The ObjectService and the listing register/schema that synced listings are stored in.
 	 *
-	 * @return array{objectService: object, register: string, schema: string}
+	 * @return array{objectService: object, register: string, schema: string, system: bool}
 	 *
 	 * @throws RuntimeException When OpenRegister is not installed or the listing register/schema is not configured.
 	 * @throws ContainerExceptionInterface|NotFoundExceptionInterface
 	 *
 	 * @spec openspec/specs/dashboard/spec.md
+	 * @spec openspec/specs/retrofit-2026-05-26-directory-federation/spec.md#REQ-DIR-005
 	 */
 	private function resolveListingTarget(): array {
 		if (in_array('openregister', $this->appManager->getInstalledApps()) === false) {
@@ -1020,8 +1022,31 @@ class DirectoryService implements DirectoryServiceInterface {
 			'objectService' => $objectService,
 			'register' => $listingRegister,
 			'schema' => $listingSchema,
+			'system' => $this->isSystemSync(),
 		];
 	}//end resolveListingTarget()
+
+	/**
+	 * Whether no user is acting, as in the background job and the occ command.
+	 *
+	 * The scheduled sync stores peer listings as the system: OpenRegister's RBAC
+	 * refuses every listing write by the anonymous user, so a sync without a user
+	 * stored nothing. A signed-in caller (an administrator's Sync now) keeps RBAC.
+	 * A session that cannot be resolved counts as a user acting, so RBAC stays on.
+	 *
+	 * @return bool
+	 *
+	 * @spec openspec/specs/retrofit-2026-05-26-directory-federation/spec.md#REQ-DIR-005
+	 */
+	private function isSystemSync(): bool {
+		try {
+			$session = $this->container->get(IUserSession::class);
+		} catch (\Throwable $e) {
+			return false;
+		}
+
+		return $session instanceof IUserSession && $session->getUser() === null;
+	}//end isSystemSync()
 
 	/**
 	 * Normalise an incoming listing to the local listing schema.
@@ -1200,6 +1225,7 @@ class DirectoryService implements DirectoryServiceInterface {
 	 * @return mixed The matching listings.
 	 *
 	 * @spec openspec/specs/dashboard/spec.md
+	 * @spec openspec/specs/retrofit-2026-05-26-directory-federation/spec.md#REQ-DIR-005
 	 */
 	private function findExistingListings(array $target, array $listingData) {
 		return $target['objectService']->searchObjects(
@@ -1210,7 +1236,9 @@ class DirectoryService implements DirectoryServiceInterface {
 				],
 				'catalogusId' => $listingData['catalogusId'],
 				'directory' => $listingData['directory'],
-			]
+			],
+			_rbac: !($target['system'] ?? false),
+			_multitenancy: !($target['system'] ?? false)
 		);
 	}//end findExistingListings()
 
@@ -1260,6 +1288,7 @@ class DirectoryService implements DirectoryServiceInterface {
 	 * @return void
 	 *
 	 * @spec openspec/specs/dashboard/spec.md
+	 * @spec openspec/specs/retrofit-2026-05-26-directory-federation/spec.md#REQ-DIR-005
 	 */
 	private function saveListing(array $target, array $listingData, $uuid): void {
 		$target['objectService']->saveObject(
@@ -1267,7 +1296,9 @@ class DirectoryService implements DirectoryServiceInterface {
 			options: new ObjectSaveOptions(
 				target: new ObjectFindTarget(register: $target['register'], schema: $target['schema']),
 				uuid: $uuid
-			)
+			),
+			_rbac: !($target['system'] ?? false),
+			_multitenancy: !($target['system'] ?? false)
 		);
 	}//end saveListing()
 
@@ -1781,6 +1812,7 @@ class DirectoryService implements DirectoryServiceInterface {
 	 * @throws ContainerExceptionInterface|NotFoundExceptionInterface
 	 *
 	 * @spec openspec/changes/archive/2026-11-24-federation-connection-last-success/specs/federation/spec.md#REQ-FLS-001
+	 * @spec openspec/specs/retrofit-2026-05-26-directory-federation/spec.md#REQ-DIR-005
 	 */
 	private function updateDirectoryStatusOnError(string $directoryUrl, int $statusCode, string $errorMessage = ''): void {
 		try {
@@ -1802,7 +1834,8 @@ class DirectoryService implements DirectoryServiceInterface {
 				// Can't update without schema/register configuration.
 			}
 
-			// Find all listings from this directory.
+			// Find all listings from this directory; without a user they are read and written as the system.
+			$system = $this->isSystemSync();
 			$existingListings = $objectService->searchObjects(
 				query: [
 					'@self' => [
@@ -1810,7 +1843,9 @@ class DirectoryService implements DirectoryServiceInterface {
 						'schema' => $listingSchema,
 					],
 					'directory' => $directoryUrl,
-				]
+				],
+				_rbac: !$system,
+				_multitenancy: !$system
 			);
 
 			// Update each listing with error status.
@@ -1829,7 +1864,9 @@ class DirectoryService implements DirectoryServiceInterface {
 					options: new ObjectSaveOptions(
 						target: new ObjectFindTarget(register: $listingRegister, schema: $listingSchema),
 						uuid: $listingData['id']
-					)
+					),
+					_rbac: !$system,
+					_multitenancy: !$system
 				);
 			}
 		} catch (\Exception $e) {
