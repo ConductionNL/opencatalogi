@@ -10,7 +10,7 @@ import { translatePlural as n, translate as t } from '@nextcloud/l10n'
  * (components/markdownEditorSetup.js).
  *
  * @spec openspec/specs/admin-settings/spec.md
- * @spec openspec/changes/admin-settings/tasks.md#task-11
+ * @spec openspec/changes/archive/2026-11-30-admin-settings/tasks.md#task-11
  */
 import { createApp } from 'vue'
 import AdminRoot from './views/settings/AdminRoot.vue'

@@ -1022,7 +1022,7 @@ class SettingsService implements SettingsServiceInterface {
 	 * @throws InvalidArgumentException If a value is refused; nothing is written.
 	 * @throws RuntimeException If the write fails.
 	 *
-	 * @spec openspec/changes/admin-settings/tasks.md#task-1.5
+	 * @spec openspec/changes/archive/2026-11-30-admin-settings/tasks.md#task-1.5
 	 * @spec openspec/changes/adopt-connection-registry/specs/app-connections/spec.md#requirement-req-oc-conn-002-a-save-asks-integriq-to-look-again
 	 * @spec openspec/changes/archive/2026-11-25-publication-tells-its-source/specs/publications/spec.md#requirement-a-publication-carries-its-public-page-and-its-officer-page-req-pts-001
 	 */
@@ -1077,7 +1077,7 @@ class SettingsService implements SettingsServiceInterface {
 	 *
 	 * @return ConnectionReporterInterface|null
 	 *
-	 * @spec openspec/changes/admin-settings/tasks.md#task-1.5
+	 * @spec openspec/changes/archive/2026-11-30-admin-settings/tasks.md#task-1.5
 	 */
 	private function connectionReporter(): ?ConnectionReporterInterface {
 		try {
@@ -1098,7 +1098,7 @@ class SettingsService implements SettingsServiceInterface {
 	 *
 	 * @return IJobList|null
 	 *
-	 * @spec openspec/changes/admin-settings/tasks.md#task-1.5
+	 * @spec openspec/changes/archive/2026-11-30-admin-settings/tasks.md#task-1.5
 	 */
 	private function jobList(): ?IJobList {
 		try {
@@ -1500,7 +1500,7 @@ class SettingsService implements SettingsServiceInterface {
 	 * @SuppressWarnings(PHPMD.BooleanArgumentFlag)
 	 *
 	 * @spec openspec/specs/admin-settings/spec.md
-	 * @spec openspec/changes/admin-settings/tasks.md#task-4
+	 * @spec openspec/changes/archive/2026-11-30-admin-settings/tasks.md#task-4
 	 */
 	public function loadSettings(bool $force = false): array {
 		try {
@@ -2757,7 +2757,7 @@ class SettingsService implements SettingsServiceInterface {
 	 * @SuppressWarnings(PHPMD.BooleanArgumentFlag)
 	 *
 	 * @spec openspec/specs/admin-settings/spec.md
-	 * @spec openspec/changes/admin-settings/tasks.md#task-4
+	 * @spec openspec/changes/archive/2026-11-30-admin-settings/tasks.md#task-4
 	 */
 	public function manualImport(bool $forceImport = false): array {
 		try {
@@ -2810,7 +2810,7 @@ class SettingsService implements SettingsServiceInterface {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/admin-settings/specs/admin-settings.md#security
+	 * @spec openspec/changes/archive/2026-11-30-admin-settings/specs/admin-settings.md#security
 	 */
 	public function recordFailure(string $context, \Exception $exception): void {
 		$this->logger->error('OpenCatalogi settings: ' . $context . ' failed', ['exception' => $exception]);
