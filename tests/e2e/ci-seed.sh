@@ -543,6 +543,30 @@ else
 	echo "::warning::No ./occ in $(pwd); TooiSchemeRefresh not run, so the Woo category specs depend on cron having run it."
 fi
 
+# ── Give the suite's one admin room for its notifications ───────────────────
+# OpenRegister limits notifications to 10 per recipient per minute (a shared
+# per-recipient token bucket, refilled one per 60 s), and the limiter only
+# runs where Nextcloud has a distributed cache. The suite signs in as ONE
+# admin who imports, publishes and is named on almost everything, so on a rig
+# with Redis the admin's budget runs out within minutes and the notifications
+# that data-file-import-failure-alert and woo-national-output-assurance wait
+# for are dropped ("[NotificationRateLimiter] dropped rule=table-import-failed
+# recipient=admin by the shared per-recipient budget bucket=10"). Measured
+# live 30 Nov 2026 (NC 34 + MariaDB + Redis): green twice, then red on every
+# repeat; green again with the limiter off and nothing else changed. Without a
+# distributed cache the limiter fails open, which is why the php -S CI job never
+# saw it. This raises the default bucket on the test rig only; the limiter
+# itself stays on. Tolerant: a rig without a local occ only warns.
+if [ -f ./occ ]; then
+	if php occ config:app:set openregister notification_rate_limit_default_bucket_size --value=10000 --type=integer >/dev/null 2>&1; then
+		echo "[ci-seed] OpenRegister notification budget per recipient raised to 10000 for the suite."
+	else
+		echo "::warning::Could not raise OpenRegister's notification budget; notification specs may lose messages on a rig with a distributed cache."
+	fi
+else
+	echo "::warning::No ./occ in $(pwd); OpenRegister's notification budget left at its default."
+fi
+
 # ── Settle the demo-data decision ────────────────────────────────────────────
 # 🔴 OR THE SETUP WIZARD MASKS EVERY CLICK. ADR-111 added an OPTIONAL
 # `demo-data` step, and CnAppRoot opens the non-gating wizard as a full modal
