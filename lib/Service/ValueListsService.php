@@ -27,8 +27,8 @@ declare(strict_types=1);
 namespace OCA\OpenCatalogi\Service;
 
 use OCA\OpenCatalogi\Contract\AppIdentity;
-use OCA\OpenCatalogi\Service\Woo\RefusalGrounds;
-use OCA\OpenCatalogi\Service\Woo\RefusalGroundsUnavailableException;
+use OCA\OpenCatalogi\Service\Disclosure\RefusalGrounds;
+use OCA\OpenCatalogi\Service\Disclosure\RefusalGroundsUnavailableException;
 use OCP\IAppConfig;
 use RuntimeException;
 

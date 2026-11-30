@@ -69,6 +69,16 @@ class CatalogAccessListener implements IEventListener {
 	public const REFUSAL = 'Only an administrator may change who can see and edit the publications of a catalogue.';
 
 	/**
+	 * A save that changes the catalogue's staff access.
+	 */
+	private const CHANGE_ACCESS = 'access';
+
+	/**
+	 * A save that changes the catalogue's schemas or filters, not its staff access.
+	 */
+	private const CHANGE_SCOPE = 'scope';
+
+	/**
 	 * Constructor.
 	 *
 	 * @param CatalogAccessServiceInterface $access Writes the rules.
@@ -162,8 +172,7 @@ class CatalogAccessListener implements IEventListener {
 	 * @return void
 	 */
 	private function guard(ObjectCreatingEvent|ObjectUpdatingEvent|ObjectDeletingEvent $event, ?ObjectEntity $new, ?ObjectEntity $old): void {
-		$subject = ($new ?? $old);
-		if ($subject === null || $this->isCatalog(object: $subject) === false) {
+		if ($this->isCatalogSave(new: $new, old: $old) === false) {
 			return;
 		}
 
@@ -171,18 +180,12 @@ class CatalogAccessListener implements IEventListener {
 		// it out), so soft-deleting is guarded as a delete and restoring as a create.
 		$before = $this->liveData(object: $old);
 		$after = $this->liveData(object: $new);
-		$accessChanged = $this->normalise(access: ($before['staffAccess'] ?? null)) !== $this->normalise(access: ($after['staffAccess'] ?? null));
-		$scopeChanged = $this->scope(catalog: $before) !== $this->scope(catalog: $after);
-		if ($accessChanged === false && $scopeChanged === false) {
+		$change = $this->changeOf(before: $before, after: $after);
+		if ($change === null || $this->actsAsAdministratorOrSystem() === true) {
 			return;
 		}
 
-		$user = $this->userSession->getUser();
-		if ($user === null || $this->groupManager->isAdmin($user->getUID()) === true) {
-			return;
-		}
-
-		if ($accessChanged === false && $this->touchesARestrictedSchema(before: $before, after: $after) === false) {
+		if ($change === self::CHANGE_SCOPE && $this->touchesARestrictedSchema(before: $before, after: $after) === false) {
 			return;
 		}
 
@@ -190,6 +193,56 @@ class CatalogAccessListener implements IEventListener {
 		$event->stopPropagation();
 
 	}//end guard()
+
+	/**
+	 * Whether the save is one of a catalogue (the object as written, else as stored).
+	 *
+	 * @param ObjectEntity|null $new The object as it would be written; null on delete.
+	 * @param ObjectEntity|null $old The object as stored; null on create.
+	 *
+	 * @return bool True for a catalogue.
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md
+	 */
+	private function isCatalogSave(?ObjectEntity $new, ?ObjectEntity $old): bool {
+		$subject = ($new ?? $old);
+		return ($subject !== null && $this->isCatalog(object: $subject) === true);
+	}//end isCatalogSave()
+
+	/**
+	 * What a catalogue save changes that the guard cares about: its staff access,
+	 * else its scope (schemas or filters), else nothing.
+	 *
+	 * @param array<string, mixed> $before The catalogue as stored.
+	 * @param array<string, mixed> $after  The catalogue as it would be written.
+	 *
+	 * @return string|null CHANGE_ACCESS, CHANGE_SCOPE, or null.
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md
+	 */
+	private function changeOf(array $before, array $after): ?string {
+		if ($this->normalise(access: ($before['staffAccess'] ?? null)) !== $this->normalise(access: ($after['staffAccess'] ?? null))) {
+			return self::CHANGE_ACCESS;
+		}
+
+		if ($this->scope(catalog: $before) !== $this->scope(catalog: $after)) {
+			return self::CHANGE_SCOPE;
+		}
+
+		return null;
+	}//end changeOf()
+
+	/**
+	 * Whether the write is an administrator's, or the system's own (no session).
+	 *
+	 * @return bool True for an administrator or a write without a session.
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md
+	 */
+	private function actsAsAdministratorOrSystem(): bool {
+		$user = $this->userSession->getUser();
+		return ($user === null || $this->groupManager->isAdmin($user->getUID()) === true);
+	}//end actsAsAdministratorOrSystem()
 
 	/**
 	 * Whether the old or new schemas of a catalogue include one a restricted catalogue covers.

@@ -24,8 +24,8 @@ namespace Unit\Service\Redaction;
 
 use OCA\OpenCatalogi\Service\Redaction\RedactionSetup;
 use OCA\OpenCatalogi\Service\Redaction\ScanReader;
-use OCA\OpenCatalogi\Service\Woo\DocumentRedactor;
-use OCA\OpenCatalogi\Service\Woo\RedactionRun;
+use OCA\OpenCatalogi\Service\Disclosure\DocumentRedactor;
+use OCA\OpenCatalogi\Service\Disclosure\RedactionRun;
 use OCP\App\IAppManager;
 use OCP\Files\File;
 use OCP\IL10N;

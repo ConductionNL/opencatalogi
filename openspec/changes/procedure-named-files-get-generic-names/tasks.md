@@ -8,7 +8,7 @@ Decision 30 Nov 2026 07:41Z (FINISH-ORDER.md DECISIONS, gate-119 procedure-code 
 
 ## 1. lib/Service/Woo becomes lib/Service/Disclosure
 
-- [ ] 1.1 `git mv lib/Service/Woo lib/Service/Disclosure`, change the namespace to `OCA\OpenCatalogi\Service\Disclosure` in every file, and update every `use`, DI registration in `lib/AppInfo/Application.php`, `@covers`/`@uses` and test path under `tests/Unit/Service/Woo/`. Verify: the full unit suite's failing set equals `development`'s; `grep -rn 'Service\\Woo\\' lib tests` is empty; gate-119 counts 16 fewer files (52 -> 36, measured by moving the folder in a scratch copy), baseline lowered to match.
+- [x] 1.1 `git mv lib/Service/Woo lib/Service/Disclosure`, change the namespace to `OCA\OpenCatalogi\Service\Disclosure` in every file, and update every `use`, DI registration in `lib/AppInfo/Application.php`, `@covers`/`@uses` and test path under `tests/Unit/Service/Woo/`. Verify: the full unit suite's failing set equals `development`'s; `grep -rn 'Service\\Woo\\' lib tests` is empty; gate-119 counts 16 fewer files (52 -> 36, measured by moving the folder in a scratch copy), baseline lowered to match.
 
 ## 2. PHP classes get generic names
 

@@ -31,7 +31,7 @@ namespace Unit\Service\Redaction;
 use OCA\OpenCatalogi\Service\Publication\RedactedValues;
 use OCA\OpenCatalogi\Service\Redaction\RedactedTextLayer;
 use OCA\OpenCatalogi\Service\Redaction\ScanReader;
-use OCA\OpenCatalogi\Service\Woo\RedactionRun;
+use OCA\OpenCatalogi\Service\Disclosure\RedactionRun;
 use OCP\Files\File;
 use OCP\IL10N;
 use PHPUnit\Framework\TestCase;

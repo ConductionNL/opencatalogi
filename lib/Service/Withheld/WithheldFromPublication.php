@@ -37,7 +37,7 @@ declare(strict_types=1);
 namespace OCA\OpenCatalogi\Service\Withheld;
 
 use OCA\OpenCatalogi\Contract\WithheldFromPublicationInterface;
-use OCA\OpenCatalogi\Service\Woo\RefusalGrounds;
+use OCA\OpenCatalogi\Service\Disclosure\RefusalGrounds;
 use Psr\Log\LoggerInterface;
 use Throwable;
 

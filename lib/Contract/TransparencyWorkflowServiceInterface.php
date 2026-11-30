@@ -36,7 +36,7 @@ interface TransparencyWorkflowServiceInterface {
 	 * description. Absolute grounds (5.1) and relative grounds (5.2).
 	 *
 	 * @deprecated No longer the source of the grounds: they are dossiq's list,
-	 *   read through `Service\Woo\RefusalGrounds` (REQ-WVC-003). Kept only so a
+	 *   read through `Service\Disclosure\RefusalGrounds` (REQ-WVC-003). Kept only so a
 	 *   caller of this published contract keeps resolving the constant.
 	 *
 	 * @var array<string, string>
@@ -187,7 +187,7 @@ interface TransparencyWorkflowServiceInterface {
 	 *
 	 * @return array<string, mixed> The updated assessment object.
 	 *
-	 * @throws \OCA\OpenCatalogi\Service\Woo\RedactionNotVerifiableException When the redaction is not mechanically verified or its file changed.
+	 * @throws \OCA\OpenCatalogi\Service\Disclosure\RedactionNotVerifiableException When the redaction is not mechanically verified or its file changed.
 	 * @throws RuntimeException When the batch or assessment is missing or OpenRegister is unavailable.
 	 *
 	 * @spec openspec/changes/archive/2026-11-29-woo-document-assessment-screen/specs/woo-transparency/spec.md#requirement-a-person-marks-a-redaction-verified-before-it-can-be-published-req-wda-004

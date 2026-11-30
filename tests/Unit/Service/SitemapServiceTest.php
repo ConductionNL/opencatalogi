@@ -78,7 +78,12 @@ class SitemapServiceTest extends TestCase {
 	private IURLGenerator|MockObject $urlGenerator;
 	private IAppConfig|MockObject $config;
 	private PublicationQueryService|MockObject $queryService;
-	private \OCA\OpenCatalogi\Service\Woo\WooCategoryRegistry $wooCategories;
+	/**
+	 * The category registry the service maps categories through.
+	 *
+	 * @var \OCA\OpenCatalogi\Service\Disclosure\WooCategoryRegistry
+	 */
+	private \OCA\OpenCatalogi\Service\Disclosure\WooCategoryRegistry $wooCategories;
 
 	/** @var \Closure(array): array What the read-rule guard returns; pass-through by default. */
 	private \Closure $guard;
@@ -110,11 +115,11 @@ class SitemapServiceTest extends TestCase {
 		// A real registry over a mocked SettingsService: getObjectService() returns
 		// null on the mock, so no local category is read and the registry serves the
 		// 18 waardelijst members, which is what the two constants used to hold.
-		$this->wooCategories = new \OCA\OpenCatalogi\Service\Woo\WooCategoryRegistry(
+		$this->wooCategories = new \OCA\OpenCatalogi\Service\Disclosure\WooCategoryRegistry(
 			\Unit\Support\RecordedTooiRegister::service(),
 			$this->settingsService,
 			$this->createMock(\Psr\Log\LoggerInterface::class),
-			new \OCA\OpenCatalogi\Service\Woo\LocalCategoryAdmission(\Unit\Support\RecordedTooiRegister::service()),
+			new \OCA\OpenCatalogi\Service\Disclosure\LocalCategoryAdmission(\Unit\Support\RecordedTooiRegister::service()),
 		);
 
 		$instance = new InstanceSettings($this->urlGenerator, $this->config);
@@ -526,7 +531,10 @@ class SitemapServiceTest extends TestCase {
 	 *
 	 * @return SitemapService
 	 */
-	private function mappedService(callable $answer, string $eventClass = \OCA\OpenCatalogi\Service\Woo\WooIndexFieldMapper::EVENT_CLASS): SitemapService {
+	private function mappedService(
+		callable $answer,
+		string $eventClass = \OCA\OpenCatalogi\Service\Disclosure\WooIndexFieldMapper::EVENT_CLASS
+	): SitemapService {
 		$dispatcher = $this->createMock(\OCP\EventDispatcher\IEventDispatcher::class);
 		$dispatcher->method('dispatchTyped')->willReturnCallback(static function (object $event) use ($answer): void {
 			$answer($event);
@@ -544,7 +552,7 @@ class SitemapServiceTest extends TestCase {
 				openRegister: new OpenRegisterLookup($this->container, $this->appManager),
 				fileFacts: \OCA\OpenCatalogi\Tests\Unit\Service\Support\FileFactsByExtension::make($this),
 				instance: $instance,
-				fieldMapper: new \OCA\OpenCatalogi\Service\Woo\WooIndexFieldMapper($dispatcher, $eventClass)
+				fieldMapper: new \OCA\OpenCatalogi\Service\Disclosure\WooIndexFieldMapper($dispatcher, $eventClass)
 			),
 			$this->queryService,
 			$this->wooCategories
@@ -1738,11 +1746,11 @@ class SitemapServiceTest extends TestCase {
 	/**
 	 * The service as setUp() builds it, with an incident double.
 	 *
-	 * @param \OCA\OpenCatalogi\Service\Woo\PipelineIncidents $incidents The incidents.
+	 * @param \OCA\OpenCatalogi\Service\Disclosure\PipelineIncidents $incidents The incidents.
 	 *
 	 * @return SitemapService
 	 */
-	private function serviceRaisingInto(\OCA\OpenCatalogi\Service\Woo\PipelineIncidents $incidents): SitemapService {
+	private function serviceRaisingInto(\OCA\OpenCatalogi\Service\Disclosure\PipelineIncidents $incidents): SitemapService {
 		$instance = new InstanceSettings($this->urlGenerator, $this->config);
 
 		return new SitemapService(
@@ -1768,7 +1776,7 @@ class SitemapServiceTest extends TestCase {
 	 * @spec openspec/changes/archive/2026-11-25-woo-national-output-assurance/specs/woo-compliance/spec.md#requirement-a-pipeline-failure-reaches-a-named-group-req-wno-004
 	 */
 	public function testADocumentHeldBackByTheXsdRaisesAnIncident(): void {
-		$incidents = $this->createMock(\OCA\OpenCatalogi\Service\Woo\PipelineIncidents::class);
+		$incidents = $this->createMock(originalClassName: \OCA\OpenCatalogi\Service\Disclosure\PipelineIncidents::class);
 		$incidents->expects($this->once())->method('raise')->with(
 			SitemapService::XSD_INVALID,
 			'https://example.com/fout.pdf',
@@ -1791,7 +1799,7 @@ class SitemapServiceTest extends TestCase {
 	 */
 	public function testARefusedSitemapRaisesAndAnUnknownNameDoesNot(): void {
 		$raised = [];
-		$incidents = $this->createMock(\OCA\OpenCatalogi\Service\Woo\PipelineIncidents::class);
+		$incidents = $this->createMock(originalClassName: \OCA\OpenCatalogi\Service\Disclosure\PipelineIncidents::class);
 		$incidents->method('raise')->willReturnCallback(
 			static function (string $kind, string $subject, string $message) use (&$raised): void {
 				$raised[] = [$kind, $subject, $message];
@@ -2720,18 +2728,18 @@ class SitemapServiceTest extends TestCase {
 			new OpenRegisterLookup($this->container, $this->appManager),
 			$this->settingsService,
 			new InstanceSettings($this->urlGenerator, $this->config),
-			new \OCA\OpenCatalogi\Service\SitemapDocumentMapper($tooi, new \OCA\OpenCatalogi\Service\Woo\WooCategoryRegistry(
+			new \OCA\OpenCatalogi\Service\SitemapDocumentMapper($tooi, new \OCA\OpenCatalogi\Service\Disclosure\WooCategoryRegistry(
 				$tooi,
 				$registrySettings,
 				$this->createMock(\Psr\Log\LoggerInterface::class),
-				new \OCA\OpenCatalogi\Service\Woo\LocalCategoryAdmission($tooi),
+				new \OCA\OpenCatalogi\Service\Disclosure\LocalCategoryAdmission($tooi),
 			), new OpenRegisterLookup($this->container, $this->appManager), \OCA\OpenCatalogi\Tests\Unit\Service\Support\FileFactsByExtension::make($this)),
 			$this->queryService,
-			new \OCA\OpenCatalogi\Service\Woo\WooCategoryRegistry(
+			new \OCA\OpenCatalogi\Service\Disclosure\WooCategoryRegistry(
 				$tooi,
 				$registrySettings,
 				$this->createMock(\Psr\Log\LoggerInterface::class),
-				new \OCA\OpenCatalogi\Service\Woo\LocalCategoryAdmission($tooi),
+				new \OCA\OpenCatalogi\Service\Disclosure\LocalCategoryAdmission($tooi),
 			)
 		);
 	}
