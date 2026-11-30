@@ -174,6 +174,48 @@ class PlooiDeliveryServiceTest extends TestCase {
 	}
 
 	/** A publication in no catalogue with PLOOI delivery on is left alone. */
+	/**
+	 * Without OpenRegister nothing is read, delivered or stored.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#3-unit-size
+	 */
+	public function testWithoutOpenRegisterNothingIsDelivered(): void {
+		$settings = $this->createMock(originalClassName: SettingsService::class);
+		$settings->method('getObjectService')->willReturn(value: null);
+		$settings->method('getSettings')->willReturn(
+			value: ['configuration' => ['catalog_register' => '7', 'catalog_schema' => '3']]
+		);
+		$this->index->expects($this->never())->method('deliverToPlooi');
+		$service = new PlooiDeliveryService(
+			settingsService: $settings,
+			indexService: $this->index,
+			logger: $this->createMock(originalClassName: LoggerInterface::class)
+		);
+
+		$this->assertNull(actual: $service->deliver(uuid: 'pub-1', register: '7', schema: '12'));
+	}
+
+	/**
+	 * The stored publication carries the PLOOI fields and never its `@self` metadata.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#3-unit-size
+	 */
+	public function testTheStoredPublicationCarriesNoSelfMetadata(): void {
+		$this->catalogs(catalogs: [['id' => 'c1', 'plooiDelivery' => true, 'registers' => ['7'], 'schemas' => ['12']]]);
+		$this->index->method('deliverToPlooi')->willReturn(value: ['identifier' => 'plooi-9']);
+
+		$this->service()->deliver(uuid: 'pub-1', register: '7', schema: '12');
+
+		$this->assertIsArray(actual: $this->saved);
+		$this->assertArrayNotHasKey(key: '@self', array: $this->saved);
+		$this->assertSame(expected: 'plooi-9', actual: $this->saved['plooiIdentifier']);
+		$this->assertSame(expected: 'Besluit', actual: $this->saved['title']);
+	}
+
 	public function testAPublicationOutsideAPlooiCatalogueIsNotDelivered(): void {
 		$this->catalogs([['registers' => ['7'], 'schemas' => ['99'], 'plooiDelivery' => true]]);
 		$this->index->expects($this->never())->method('deliverToPlooi');
