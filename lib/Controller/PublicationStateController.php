@@ -133,8 +133,7 @@ class PublicationStateController extends Controller {
 	 * @param string $id          The publication id.
 	 * @param mixed  $publication The publication.
 	 *
-	 * @return array<string, mixed> `{state, canPublish, unlisted, canUpdate, canLiftEmbargo}` and the readers, plus
-	 *                              `sourceAbsence`, `documents` and `archiveHotspot` where they apply.
+	 * @return array<string, mixed> The state and rights, the readers, and the facts that apply.
 	 *
 	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#2-unit-complexity
 	 */
@@ -608,7 +607,7 @@ class PublicationStateController extends Controller {
 	 * @param mixed  $publication The publication.
 	 * @param string $reason      The reason given.
 	 *
-	 * @return JSONResponse|null The refusal, or null when the withdrawal may go ahead.
+	 * @return JSONResponse|null The refusal, or null.
 	 *
 	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#2-unit-complexity
 	 */
@@ -626,10 +625,8 @@ class PublicationStateController extends Controller {
 	}//end fileWithdrawalRefusal()
 
 	/**
-	 * Take one file down: remove its share, then keep the withdrawal on the file.
-	 *
-	 * The share removal resolves the file on THIS publication, so it runs
-	 * first: only a file it found has its window ended.
+	 * Take one file down: remove its share (which resolves the file on THIS publication, so it runs
+	 * first: only a file it found has its window ended), then keep the withdrawal on the file.
 	 *
 	 * @param mixed  $publication The publication.
 	 * @param int    $fileId      The file id.
