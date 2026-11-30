@@ -16,6 +16,7 @@
  * context with an empty storage state.
  *
  * @e2e openspec/specs/publications/spec.md#scenario-one-state-on-the-list-and-the-page REQ-PLC-002
+ * @e2e openspec/specs/publications/spec.md#scenario-a-window-that-never-opens-is-marked-in-the-list REQ-PLC-002
  * @e2e openspec/changes/publication-lifecycle-on-or/specs/publications/spec.md#scenario-publish-now-moves-the-lifecycle REQ-PLC-003
  * @e2e openspec/changes/publication-lifecycle-on-or/specs/publications/spec.md#scenario-unlisted-still-reachable REQ-PLC-006
  * @e2e openspec/changes/publication-lifecycle-on-or/specs/publications/spec.md#scenario-put-back REQ-PLC-006
@@ -95,6 +96,25 @@ test.describe('Publication lifecycle', () => {
 		for (const label of ['Draft', 'Scheduled', 'Public', 'Withdrawn']) {
 			await expect(page.getByText(label, { exact: true }).first()).toBeVisible()
 		}
+	})
+
+	test('a window that never opens is marked in the list', async ({ request: admin }) => {
+		const catalog = await publicationCatalog(admin, 'e2e-lifecycle')
+		const neverLive = await fx.createPublication(
+			'state-never-live',
+			{ publicationDate: daysFromNow(30), depublicationDate: daysFromNow(7) },
+			REG_PUBLICATION,
+		)
+		const scheduled = await fx.createPublication('state-opens', { publicationDate: daysFromNow(7), depublicationDate: daysFromNow(30) }, REG_PUBLICATION)
+
+		const list = await admin.get(`${API_BASE}/${encodeURIComponent(catalog.slug)}`, { params: { _limit: '200' } })
+		expect(list.ok()).toBe(true)
+		const rows: Array<Record<string, unknown>> = (await list.json()).results ?? []
+		const rowOf = (id: string) => rows.find((candidate) => String(candidate.id ?? '') === id)
+
+		expect(rowOf(neverLive.id)?.state).toBe('scheduled')
+		expect(rowOf(neverLive.id)?.neverGoesLive, 'the window that never opens is flagged').toBe(true)
+		expect(rowOf(scheduled.id)?.neverGoesLive, 'a window that opens is not').toBe(false)
 	})
 
 	test('publish now moves the lifecycle', async ({ request: admin }) => {

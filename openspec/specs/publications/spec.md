@@ -1307,22 +1307,14 @@ The `status` enum SHALL list the five stored states. `firstReleasedAt` SHALL be 
 
 - **GIVEN** four publications: one without a publication date, one with a publication date next week, one stored as `draft` with a publication date last week, and one whose depublication date has passed
 - **WHEN** an editor opens the publications list and then each detail page
-- **THEN** the list shows Draft, Scheduled, Public and Withdrawn
+- **THEN** the list shows Draft, Scheduled, Public and Withdrawn, so the stored `draft` with a past date shows as Public
 - **AND** each detail page shows the same state as its row
 
-#### Scenario: A stored status does not change the state
-<!-- @e2e exclude Server-side derivation; proven by PublicationStateServiceTest::testTheDatesDecideTheStateWhateverTheStoredStatus and PublicationLifecycleReadRuleTest::testAPastPublicationDateIsPublicWhateverTheStoredStatus. -->
-
-- **GIVEN** a publication with stored status `draft`, `in_review` or `approved` and a publication date last week
-- **WHEN** its state is computed, and an anonymous reader fetches it on the public API
-- **THEN** the state is `public` and the publication is returned
-
 #### Scenario: A window that never opens is marked in the list
-<!-- @e2e exclude Flag and accent; proven by PublicationStateServiceTest::testAWindowThatNeverOpensNeverGoesLive, PublicationsControllerTest::testIndexAddsTheStateToEveryRowForASignedInCaller and the list's "marks a row whose window never opens" Jest test. -->
 
 - **GIVEN** a publication with a publication date next month and a depublication date next week
 - **WHEN** an editor opens the publications list
-- **THEN** its row carries `neverGoesLive: true` and shows the error accent labelled "Never goes live"
+- **THEN** its row has state `scheduled` and carries `neverGoesLive: true`, which the list shows as the error accent labelled "Never goes live"
 
 ### Requirement: Every publish path moves the lifecycle (REQ-PLC-003)
 
