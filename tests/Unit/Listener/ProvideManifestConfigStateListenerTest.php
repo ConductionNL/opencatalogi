@@ -42,10 +42,66 @@ class ProvideManifestConfigStateListenerTest extends TestCase {
 				$this->provided[$key] = $data;
 			}
 		);
-		$this->listener = new ProvideManifestConfigStateListener(
-			$this->appConfig,
-			$this->initialState
+		$this->listener = $this->listenerWithFeaturesFile(__DIR__ . '/fixtures/does-not-exist.json');
+	}
+
+	/**
+	 * A listener reading the Features and roadmap list from the given file.
+	 *
+	 * @param string $featuresFile Path to a features.json file.
+	 *
+	 * @return ProvideManifestConfigStateListener
+	 */
+	private function listenerWithFeaturesFile(string $featuresFile): ProvideManifestConfigStateListener {
+		return new ProvideManifestConfigStateListener(
+			appConfig: $this->appConfig,
+			initialState: $this->initialState,
+			featuresFile: $featuresFile
 		);
+	}
+
+	/**
+	 * Render the OpenCatalogi SPA index through the given listener.
+	 *
+	 * @param ProvideManifestConfigStateListener $listener The listener under test.
+	 *
+	 * @return void
+	 */
+	private function renderIndex(ProvideManifestConfigStateListener $listener): void {
+		$listener->handle(
+			new BeforeTemplateRenderedEvent(true, new TemplateResponse('opencatalogi', 'index'))
+		);
+	}
+
+	public function testProvidesTheFeaturesFromTheFeaturesFile(): void {
+		$this->renderIndex($this->listenerWithFeaturesFile(__DIR__ . '/fixtures/features-roadmap-features.json'));
+
+		$features = $this->provided['features_roadmap_features'];
+		$this->assertCount(1, $features);
+		$this->assertSame('woo-disclosure-workflow', $features[0]['slug']);
+		$this->assertSame('WOO disclosure workflow', $features[0]['title']);
+	}
+
+	/**
+	 * The default path must point at the docs/features.json the release package ships.
+	 */
+	public function testProvidesTheShippedFeaturesByDefault(): void {
+		$this->renderIndex(new ProvideManifestConfigStateListener($this->appConfig, $this->initialState));
+
+		$this->assertNotEmpty($this->provided['features_roadmap_features']);
+		$this->assertArrayHasKey('title', $this->provided['features_roadmap_features'][0]);
+	}
+
+	public function testSkipsTheFeaturesWhenTheFileIsMissing(): void {
+		$this->renderIndex($this->listener);
+
+		$this->assertArrayNotHasKey('features_roadmap_features', $this->provided);
+	}
+
+	public function testSkipsTheFeaturesWhenTheFileIsNotAList(): void {
+		$this->renderIndex($this->listenerWithFeaturesFile(__DIR__ . '/fixtures/features-roadmap-invalid.json'));
+
+		$this->assertArrayNotHasKey('features_roadmap_features', $this->provided);
 	}
 
 	public function testProvidesConfigStateForOpencatalogiIndex(): void {
