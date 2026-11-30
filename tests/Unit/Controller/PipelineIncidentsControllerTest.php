@@ -20,7 +20,7 @@ declare(strict_types=1);
 
 namespace Unit\Controller;
 
-use OCA\OpenCatalogi\Controller\WooIncidentsController;
+use OCA\OpenCatalogi\Controller\PipelineIncidentsController;
 use OCA\OpenCatalogi\Service\Disclosure\PipelineIncidentSettings;
 use OCA\OpenCatalogi\Settings\OpenCatalogiAdmin;
 use OCP\AppFramework\Http\Attribute\AuthorizedAdminSetting;
@@ -31,16 +31,16 @@ use PHPUnit\Framework\TestCase;
 /**
  * @spec openspec/changes/archive/2026-11-25-woo-national-output-assurance/specs/woo-compliance/spec.md#requirement-a-pipeline-failure-reaches-a-named-group-req-wno-004
  */
-#[CoversClass(WooIncidentsController::class)]
-class WooIncidentsControllerTest extends TestCase {
+#[CoversClass(PipelineIncidentsController::class)]
+class PipelineIncidentsControllerTest extends TestCase {
 
 	/**
 	 * @param PipelineIncidentSettings $settings The settings double.
 	 *
-	 * @return WooIncidentsController
+	 * @return PipelineIncidentsController
 	 */
-	private function controller(PipelineIncidentSettings $settings): WooIncidentsController {
-		return new WooIncidentsController('opencatalogi', $this->createMock(IRequest::class), $settings);
+	private function controller(PipelineIncidentSettings $settings): PipelineIncidentsController {
+		return new PipelineIncidentsController('opencatalogi', $this->createMock(IRequest::class), $settings);
 	}
 
 	public function testTheGroupAndTheOpenIncidentsAreAnswered(): void {
@@ -87,7 +87,7 @@ class WooIncidentsControllerTest extends TestCase {
 
 	public function testBothEndpointsAreAdminSettings(): void {
 		foreach (['index', 'setGroup'] as $method) {
-			$attributes = (new \ReflectionMethod(WooIncidentsController::class, $method))->getAttributes(AuthorizedAdminSetting::class);
+			$attributes = (new \ReflectionMethod(PipelineIncidentsController::class, $method))->getAttributes(AuthorizedAdminSetting::class);
 			$this->assertCount(1, $attributes, $method);
 			$this->assertSame(['settings' => OpenCatalogiAdmin::class], $attributes[0]->getArguments(), $method);
 		}
@@ -97,7 +97,7 @@ class WooIncidentsControllerTest extends TestCase {
 		$routes = require __DIR__ . '/../../../appinfo/routes.php';
 		$declared = array_column($routes['routes'], null, 'name');
 
-		$this->assertSame(['name' => 'wooIncidents#index', 'url' => '/api/woo/incidents', 'verb' => 'GET'], $declared['wooIncidents#index']);
-		$this->assertSame(['name' => 'wooIncidents#setGroup', 'url' => '/api/woo/incidents/group', 'verb' => 'PUT'], $declared['wooIncidents#setGroup']);
+		$this->assertSame(['name' => 'pipelineIncidents#index', 'url' => '/api/woo/incidents', 'verb' => 'GET'], $declared['pipelineIncidents#index']);
+		$this->assertSame(['name' => 'pipelineIncidents#setGroup', 'url' => '/api/woo/incidents/group', 'verb' => 'PUT'], $declared['pipelineIncidents#setGroup']);
 	}
 }

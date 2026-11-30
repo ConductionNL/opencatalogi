@@ -37,7 +37,7 @@ use Psr\Container\ContainerInterface;
  * but under its unclassified fallback activity. An existing activity with the
  * code is left as it is, so an administrator's edits survive upgrades.
  */
-class SeedWooProcessingActivity implements IRepairStep {
+class SeedProcessingActivity implements IRepairStep {
 
 	/**
 	 * The activity's code, as the schemas name it.

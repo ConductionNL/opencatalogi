@@ -28,7 +28,7 @@ use OCA\OpenCatalogi\Controller\RequestRecords;
 use OCA\OpenCatalogi\Controller\WooRequestController;
 use OCA\OpenCatalogi\Middleware\HandoverMiddleware;
 use OCA\OpenCatalogi\Service\Handover\HandoverState;
-use OCA\OpenCatalogi\Service\Disclosure\DossiqWooForward;
+use OCA\OpenCatalogi\Service\Disclosure\DossiqRequestForward;
 use OCA\OpenCatalogi\Service\Disclosure\StatutoryTerm;
 use OCA\OpenCatalogi\Service\Disclosure\TermEngineUnavailableException;
 use OCA\OpenCatalogi\Service\Disclosure\TermRefusedException;
@@ -918,7 +918,7 @@ class WooRequestControllerTest extends TestCase {
 			$apps->method('isEnabledForAnyone')->willReturn(true);
 			$container = $this->createMock(ContainerInterface::class);
 			$container->method('get')->willReturn($intake);
-			$forward = new DossiqWooForward(appManager: $apps, container: $container, logger: $this->createMock(LoggerInterface::class));
+			$forward = new DossiqRequestForward(appManager: $apps, container: $container, logger: $this->createMock(LoggerInterface::class));
 
 			$controller = new WooRequestController(
 				'opencatalogi',

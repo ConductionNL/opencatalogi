@@ -12,9 +12,9 @@ Decision 30 Nov 2026 07:41Z (FINISH-ORDER.md DECISIONS, gate-119 procedure-code 
 
 ## 2. PHP classes get generic names
 
-- [ ] 2.1 Rename `WooIndexFieldMapper` -> `PublicationIndexFieldMapper`, `WooReadAttribution` -> `ReadAttribution`, `DossiqWooForward` -> `DossiqRequestForward`, with their tests and every reference. Verify: unit suite as in 1.1; baseline lowered.
-- [ ] 2.2 Rename `Command\WooReadinessCommand` -> `Command\IndexReadinessCommand` and `Repair\SeedWooProcessingActivity` -> `Repair\SeedProcessingActivity`, updating `appinfo/info.xml`; the occ command name and the repair step's effect stay the same. Verify: `occ list` on a booted instance shows the same command name; unit suite as in 1.1; baseline lowered.
-- [ ] 2.3 Rename `Controller\WooIncidentsController` -> `Controller\PipelineIncidentsController` and its route names in `appinfo/routes.php`; the URLs stay. Verify: `tests/Unit/OpenApiParityTest.php` green with unchanged paths; the route-reachability gate; baseline lowered.
+- [x] 2.1 Rename `WooIndexFieldMapper` -> `PublicationIndexFieldMapper`, `WooReadAttribution` -> `ReadAttribution`, `DossiqWooForward` -> `DossiqRequestForward`, with their tests and every reference. Verify: unit suite as in 1.1; baseline lowered.
+- [x] 2.2 Rename `Command\WooReadinessCommand` -> `Command\IndexReadinessCommand` and `Repair\SeedWooProcessingActivity` -> `Repair\SeedProcessingActivity`, updating `appinfo/info.xml`; the occ command name and the repair step's effect stay the same. Verify: `occ list` on a booted instance shows the same command name; unit suite as in 1.1; baseline lowered.
+- [x] 2.3 Rename `Controller\WooIncidentsController` -> `Controller\PipelineIncidentsController` and its route names in `appinfo/routes.php`; the URLs stay. Verify: `tests/Unit/OpenApiParityTest.php` green with unchanged paths; the route-reachability gate; baseline lowered.
 
 ## 3. Frontend files get generic names
 

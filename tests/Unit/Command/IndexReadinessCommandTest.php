@@ -9,7 +9,7 @@ declare(strict_types=1);
 
 namespace Unit\Command;
 
-use OCA\OpenCatalogi\Command\WooReadinessCommand;
+use OCA\OpenCatalogi\Command\IndexReadinessCommand;
 use OCA\OpenCatalogi\Contract\HarvesterReadinessServiceInterface;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
@@ -18,12 +18,12 @@ use Symfony\Component\Console\Tester\CommandTester;
 /**
  * `occ opencatalogi:woo:readiness` prints each check and gates a script on the verdict (REQ-IMC-003).
  *
- * @covers \OCA\OpenCatalogi\Command\WooReadinessCommand
+ * @covers \OCA\OpenCatalogi\Command\IndexReadinessCommand
  * @covers \OCA\OpenCatalogi\Command\MaintenanceCommand
  *
  * @spec openspec/changes/archive/2026-11-20-integration-maintenance-commands/specs/maintenance-commands/spec.md
  */
-class WooReadinessCommandTest extends TestCase {
+class IndexReadinessCommandTest extends TestCase {
 
 	/**
 	 * A ready report prints each check and exits 0.
@@ -31,7 +31,7 @@ class WooReadinessCommandTest extends TestCase {
 	 * @return void
 	 */
 	public function testAPassingReportExitsZero(): void {
-		$tester = new CommandTester(new WooReadinessCommand($this->readiness(report: [
+		$tester = new CommandTester(new IndexReadinessCommand($this->readiness(report: [
 			'verdict' => 'ready',
 			'checks' => [
 				['id' => 'diwoo-version', 'status' => 'pass'],
@@ -56,7 +56,7 @@ class WooReadinessCommandTest extends TestCase {
 				['id' => 'sitemap', 'status' => 'skipped', 'reason' => 'robots-txt-failed', 'catalogSlug' => 'woo'],
 			],
 		];
-		$tester = new CommandTester(new WooReadinessCommand($this->readiness(report: $report)));
+		$tester = new CommandTester(new IndexReadinessCommand($this->readiness(report: $report)));
 
 		$this->assertSame(1, $tester->execute([]));
 		$this->assertSame(
@@ -78,7 +78,7 @@ class WooReadinessCommandTest extends TestCase {
 		$service->method('hasWooEnabledCatalogs')->willReturn(false);
 		$service->expects($this->never())->method('runCheck');
 
-		$tester = new CommandTester(new WooReadinessCommand($service));
+		$tester = new CommandTester(new IndexReadinessCommand($service));
 
 		$this->assertSame(1, $tester->execute([]));
 		$this->assertSame("No catalogue is enabled for the Woo index, so there is nothing to check.\n", $tester->getDisplay());
@@ -94,7 +94,7 @@ class WooReadinessCommandTest extends TestCase {
 		$service->method('hasWooEnabledCatalogs')->willReturn(true);
 		$service->method('runCheck')->willThrowException(new RuntimeException('no base URL'));
 
-		$tester = new CommandTester(new WooReadinessCommand($service));
+		$tester = new CommandTester(new IndexReadinessCommand($service));
 
 		$this->assertSame(1, $tester->execute([]));
 		$this->assertSame("The check stopped: no base URL\n", $tester->getDisplay());

@@ -36,7 +36,7 @@ use Throwable;
  * and `caseUrl` unchanged. A throwing call, or an answer missing one of the
  * five keys or carrying a non-string in one, answers `unavailable`.
  */
-class DossiqWooForward implements IntakeForwardInterface {
+class DossiqRequestForward implements IntakeForwardInterface {
 
 	/**
 	 * The dossiq class that receives a Woo request.

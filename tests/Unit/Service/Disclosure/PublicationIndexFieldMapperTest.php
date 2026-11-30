@@ -1,7 +1,7 @@
 <?php
 
 /**
- * WooIndexFieldMapper unit tests.
+ * PublicationIndexFieldMapper unit tests.
  *
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
@@ -33,7 +33,7 @@ use OCA\OpenCatalogi\Service\SitemapDocumentMapper;
 use OCA\OpenCatalogi\Service\TooiVocabularyService;
 use OCA\OpenCatalogi\Service\Disclosure\LocalCategoryAdmission;
 use OCA\OpenCatalogi\Service\Disclosure\WooCategoryRegistry;
-use OCA\OpenCatalogi\Service\Disclosure\WooIndexFieldMapper;
+use OCA\OpenCatalogi\Service\Disclosure\PublicationIndexFieldMapper;
 use OCA\OpenCatalogi\Service\SettingsService;
 use OCP\App\IAppManager;
 use OCP\EventDispatcher\IEventDispatcher;
@@ -45,7 +45,7 @@ use RuntimeException;
 /**
  * The mapper over a dispatcher whose listener answers as integriq would.
  */
-class WooIndexFieldMapperTest extends TestCase {
+class PublicationIndexFieldMapperTest extends TestCase {
 
 	/**
 	 * The events the listener saw.
@@ -59,9 +59,9 @@ class WooIndexFieldMapperTest extends TestCase {
 	 *
 	 * @param callable(MappingExecutionRequestedEvent): void $answer How integriq answers.
 	 *
-	 * @return WooIndexFieldMapper
+	 * @return PublicationIndexFieldMapper
 	 */
-	private function mapper(callable $answer): WooIndexFieldMapper {
+	private function mapper(callable $answer): PublicationIndexFieldMapper {
 		$dispatcher = $this->createMock(IEventDispatcher::class);
 		$dispatcher->method('dispatchTyped')->willReturnCallback(
 			function (object $event) use ($answer): void {
@@ -70,7 +70,7 @@ class WooIndexFieldMapperTest extends TestCase {
 			}
 		);
 
-		return new WooIndexFieldMapper(dispatcher: $dispatcher);
+		return new PublicationIndexFieldMapper(dispatcher: $dispatcher);
 	}//end mapper()
 
 	/**
@@ -110,7 +110,7 @@ class WooIndexFieldMapperTest extends TestCase {
 
 		self::assertSame('Besluit windpark Oostpolder', $answer['fields']['officieleTitel']);
 		self::assertSame(['publisher', 'officieleTitel', 'informatiecategorie', 'soortHandeling'], array_keys($answer['fields']));
-		self::assertSame(array_fill_keys(WooIndexFieldMapper::FIELDS, 'mapping'), $answer['origin']);
+		self::assertSame(array_fill_keys(PublicationIndexFieldMapper::FIELDS, 'mapping'), $answer['origin']);
 		self::assertNull($answer['refusal']);
 
 		$event = $this->seen[0];
@@ -158,7 +158,7 @@ class WooIndexFieldMapperTest extends TestCase {
 		})->map(publication: self::publication());
 
 		self::assertSame([], $answer['fields']);
-		self::assertSame(array_fill_keys(WooIndexFieldMapper::FIELDS, 'built-in'), $answer['origin']);
+		self::assertSame(array_fill_keys(PublicationIndexFieldMapper::FIELDS, 'built-in'), $answer['origin']);
 		self::assertSame(['code' => 'not-allowed', 'reason' => 'opencatalogi may not run woo-index-publication'], $answer['refusal']);
 	}//end testANotAllowedRefusalFallsBackAndIsKept()
 
@@ -184,11 +184,11 @@ class WooIndexFieldMapperTest extends TestCase {
 	public function testWithoutAnAnswerOrWithoutIntegriqEverythingIsBuiltIn(): void {
 		$unanswered = $this->mapper(static function (): void {
 		})->map(publication: self::publication());
-		self::assertSame(['fields' => [], 'origin' => array_fill_keys(WooIndexFieldMapper::FIELDS, 'built-in'), 'refusal' => null], $unanswered);
+		self::assertSame(['fields' => [], 'origin' => array_fill_keys(PublicationIndexFieldMapper::FIELDS, 'built-in'), 'refusal' => null], $unanswered);
 
 		$dispatcher = $this->createMock(IEventDispatcher::class);
 		$dispatcher->expects(self::never())->method('dispatchTyped');
-		$absent = new WooIndexFieldMapper(dispatcher: $dispatcher, eventClass: 'OCA\\Missing\\Event');
+		$absent = new PublicationIndexFieldMapper(dispatcher: $dispatcher, eventClass: 'OCA\\Missing\\Event');
 		self::assertFalse($absent->isAvailable());
 		self::assertSame([], $absent->map(publication: self::publication())['fields']);
 	}//end testWithoutAnAnswerOrWithoutIntegriqEverythingIsBuiltIn()
@@ -240,11 +240,11 @@ class WooIndexFieldMapperTest extends TestCase {
 	/**
 	 * A document mapper over the real vocabulary and category registry.
 	 *
-	 * @param WooIndexFieldMapper|null $fieldMapper The field mapper.
+	 * @param PublicationIndexFieldMapper|null $fieldMapper The field mapper.
 	 *
 	 * @return SitemapDocumentMapper
 	 */
-	private function documentMapper(?WooIndexFieldMapper $fieldMapper): SitemapDocumentMapper {
+	private function documentMapper(?PublicationIndexFieldMapper $fieldMapper): SitemapDocumentMapper {
 		$tooi = \Unit\Support\RecordedTooiRegister::service();
 
 		return new SitemapDocumentMapper(

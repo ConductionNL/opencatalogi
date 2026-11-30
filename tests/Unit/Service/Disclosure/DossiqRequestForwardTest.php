@@ -1,7 +1,7 @@
 <?php
 
 /**
- * Tests for DossiqWooForward: the hand-over of a new Woo request to dossiq.
+ * Tests for DossiqRequestForward: the hand-over of a new Woo request to dossiq.
  *
  * @category Test
  * @package  Unit\Service\Disclosure
@@ -19,7 +19,7 @@ declare(strict_types=1);
 namespace Unit\Service\Disclosure;
 
 use OCA\OpenCatalogi\Contract\PortalContributionProviderInterface;
-use OCA\OpenCatalogi\Service\Disclosure\DossiqWooForward;
+use OCA\OpenCatalogi\Service\Disclosure\DossiqRequestForward;
 use OCP\App\IAppManager;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
@@ -36,9 +36,9 @@ use RuntimeException;
  * `receive(array $answers, string $receivedAt = '', string $origin = 'portal-form'): array`
  * (REQ-WTO-001); when dossiq's class is autoloadable its real signature is checked too.
  *
- * @covers \OCA\OpenCatalogi\Service\Disclosure\DossiqWooForward
+ * @covers \OCA\OpenCatalogi\Service\Disclosure\DossiqRequestForward
  */
-class DossiqWooForwardTest extends TestCase {
+class DossiqRequestForwardTest extends TestCase {
 
 	private const ARMED = [
 		'outcome' => 'armed',
@@ -65,7 +65,7 @@ class DossiqWooForwardTest extends TestCase {
 		$answers = ['requestedInformation' => 'Alle adviezen over de Stationsweg 2025', 'requesterName' => 'J. de Vries', 'requesterEmail' => 'j@example.nl'];
 
 		$answer = $this->forward(intake: $this->intake(answer: self::ARMED))
-			->forward(answers: $answers, receivedAt: '2026-11-27T10:15:00+01:00', origin: DossiqWooForward::ORIGIN_PORTAL_FORM);
+			->forward(answers: $answers, receivedAt: '2026-11-27T10:15:00+01:00', origin: DossiqRequestForward::ORIGIN_PORTAL_FORM);
 
 		$this->assertSame([['answers' => $answers, 'receivedAt' => '2026-11-27T10:15:00+01:00', 'origin' => 'portal-form']], $this->calls);
 		$this->assertSame(self::ARMED, $answer);
@@ -78,7 +78,7 @@ class DossiqWooForwardTest extends TestCase {
 	 */
 	public function testAnOfficerRequestIsForwardedWithOpencatalogiOrigin(): void {
 		$this->forward(intake: $this->intake(answer: self::ARMED))
-			->forward(answers: ['requestedInformation' => 'x'], receivedAt: '', origin: DossiqWooForward::ORIGIN_OPENCATALOGI);
+			->forward(answers: ['requestedInformation' => 'x'], receivedAt: '', origin: DossiqRequestForward::ORIGIN_OPENCATALOGI);
 
 		$this->assertSame('opencatalogi', $this->calls[0]['origin']);
 		$this->assertSame('', $this->calls[0]['receivedAt']);
@@ -125,7 +125,7 @@ class DossiqWooForwardTest extends TestCase {
 	 */
 	public function testAnAnswerMissingAKeyIsUnavailable(): void {
 		$cases = [];
-		foreach (DossiqWooForward::ANSWER_KEYS as $key) {
+		foreach (DossiqRequestForward::ANSWER_KEYS as $key) {
 			$missing = self::ARMED;
 			unset($missing[$key]);
 			$cases['without ' . $key] = $missing;
@@ -159,17 +159,17 @@ class DossiqWooForwardTest extends TestCase {
 	 */
 	public function testTheFiveKeysMatchDossiqsContract(): void {
 		$ours = self::docblockReturnKeys(class: PortalContributionProviderInterface::class, method: 'receiveWooRequest');
-		$this->assertSame(DossiqWooForward::ANSWER_KEYS, $ours);
+		$this->assertSame(DossiqRequestForward::ANSWER_KEYS, $ours);
 
 		// dossiq REQ-WTO-001: the five keys plus caseUrl.
 		$dossiq = ['outcome', 'requestId', 'reference', 'dueAt', 'message', 'caseUrl'];
-		if (class_exists(DossiqWooForward::INTAKE_CLASS) === true) {
-			$dossiq = self::docblockReturnKeys(class: DossiqWooForward::INTAKE_CLASS, method: 'receive');
-			$parameters = array_map(static fn ($p): string => $p->getName(), (new ReflectionMethod(DossiqWooForward::INTAKE_CLASS, 'receive'))->getParameters());
+		if (class_exists(DossiqRequestForward::INTAKE_CLASS) === true) {
+			$dossiq = self::docblockReturnKeys(class: DossiqRequestForward::INTAKE_CLASS, method: 'receive');
+			$parameters = array_map(static fn ($p): string => $p->getName(), (new ReflectionMethod(DossiqRequestForward::INTAKE_CLASS, 'receive'))->getParameters());
 			$this->assertSame(['answers', 'receivedAt', 'origin'], $parameters);
 		}
 
-		$this->assertSame(DossiqWooForward::ANSWER_KEYS, array_slice($dossiq, 0, 5));
+		$this->assertSame(DossiqRequestForward::ANSWER_KEYS, array_slice($dossiq, 0, 5));
 	}//end testTheFiveKeysMatchDossiqsContract()
 
 	/**
@@ -181,7 +181,7 @@ class DossiqWooForwardTest extends TestCase {
 		foreach ([true, false] as $enabled) {
 			$apps = $this->createMock(IAppManager::class);
 			$apps->expects(self::once())->method('isEnabledForAnyone')->with('dossiq')->willReturn($enabled);
-			$forward = new DossiqWooForward(appManager: $apps, container: $this->createMock(ContainerInterface::class), logger: $this->createMock(LoggerInterface::class));
+			$forward = new DossiqRequestForward(appManager: $apps, container: $this->createMock(ContainerInterface::class), logger: $this->createMock(LoggerInterface::class));
 			$this->assertSame($enabled, $forward->isAvailable());
 		}
 	}//end testAvailabilityFollowsDossiq()
@@ -215,9 +215,9 @@ class DossiqWooForwardTest extends TestCase {
 			 * Constructor.
 			 *
 			 * @param mixed                  $answer The answer.
-			 * @param DossiqWooForwardTest   $test   The recording test.
+			 * @param DossiqRequestForwardTest   $test   The recording test.
 			 */
-			public function __construct(private mixed $answer, private DossiqWooForwardTest $test) {
+			public function __construct(private mixed $answer, private DossiqRequestForwardTest $test) {
 			}
 
 			/**
@@ -253,13 +253,13 @@ class DossiqWooForwardTest extends TestCase {
 	 * @param object|null          $intake The intake.
 	 * @param LoggerInterface|null $logger The logger.
 	 *
-	 * @return DossiqWooForward
+	 * @return DossiqRequestForward
 	 */
-	private function forward(?object $intake, ?LoggerInterface $logger = null): DossiqWooForward {
+	private function forward(?object $intake, ?LoggerInterface $logger = null): DossiqRequestForward {
 		$container = $this->createMock(ContainerInterface::class);
 		$container->method('get')->willReturnCallback(
 			static function (string $id) use ($intake): object {
-				if ($id !== DossiqWooForward::INTAKE_CLASS || $intake === null) {
+				if ($id !== DossiqRequestForward::INTAKE_CLASS || $intake === null) {
 					throw new RuntimeException('not bound: ' . $id);
 				}
 
@@ -267,7 +267,7 @@ class DossiqWooForwardTest extends TestCase {
 			}
 		);
 
-		return new DossiqWooForward(
+		return new DossiqRequestForward(
 			appManager: $this->createMock(IAppManager::class),
 			container: $container,
 			logger: ($logger ?? $this->createMock(LoggerInterface::class))

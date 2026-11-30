@@ -283,7 +283,7 @@ Doe een [featureverzoek](https://github.com/OpenCatalogi/.github/issues/new/choo
 				schemas attribute their logged reads to (woo-access-boundary-hardening
 				REQ-WAB-001). Idempotent: an activity with the code is left as it is.
 			-->
-			<step>OCA\OpenCatalogi\Repair\SeedWooProcessingActivity</step>
+			<step>OCA\OpenCatalogi\Repair\SeedProcessingActivity</step>
 			<!-- Hands depublication, inspection, comment-period, community and Woo-request records an
 			     editor came to own to the system. Needs OpenRegister's release-to-system call; idempotent. -->
 			<step>OCA\OpenCatalogi\Repair\HandRecordsToSystem</step>
@@ -346,7 +346,7 @@ Doe een [featureverzoek](https://github.com/OpenCatalogi/.github/issues/new/choo
 		<command>OCA\OpenCatalogi\Command\DirectorySyncCommand</command>
 		<command>OCA\OpenCatalogi\Command\DirectoryBroadcastCommand</command>
 		<command>OCA\OpenCatalogi\Command\RetentionEvaluateCommand</command>
-		<command>OCA\OpenCatalogi\Command\WooReadinessCommand</command>
+		<command>OCA\OpenCatalogi\Command\IndexReadinessCommand</command>
 		<command>OCA\OpenCatalogi\Command\CatalogCacheCommand</command>
 	</commands>
 

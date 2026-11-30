@@ -23,7 +23,7 @@ namespace Unit\Controller;
 use OCA\OpenCatalogi\Contract\InformationRequestServiceInterface;
 use OCA\OpenCatalogi\Contract\InformationRequestStoreInterface;
 use OCA\OpenCatalogi\Controller\RequestRecords;
-use OCA\OpenCatalogi\Service\Disclosure\DossiqWooForward;
+use OCA\OpenCatalogi\Service\Disclosure\DossiqRequestForward;
 use OCP\App\IAppManager;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\UsesClass;
@@ -37,7 +37,7 @@ use Psr\Log\LoggerInterface;
  * @spec openspec/changes/woo-request-intake-hands-over-to-dossiq/specs/woo-request-intake/spec.md#requirement-a-new-request-is-forwarded-to-dossiq-and-minted-only-there-req-whd-002
  */
 #[CoversClass(RequestRecords::class)]
-#[UsesClass(DossiqWooForward::class)]
+#[UsesClass(DossiqRequestForward::class)]
 class RequestRecordsDossiqForwardTest extends TestCase {
 
 	/**
@@ -71,11 +71,11 @@ class RequestRecordsDossiqForwardTest extends TestCase {
 	/**
 	 * Records over doubles of the service and the store.
 	 *
-	 * @param DossiqWooForward|null $forward The hand-over.
+	 * @param DossiqRequestForward|null $forward The hand-over.
 	 *
 	 * @return RequestRecords
 	 */
-	private function records(?DossiqWooForward $forward): RequestRecords {
+	private function records(?DossiqRequestForward $forward): RequestRecords {
 		return new RequestRecords(
 			$this->createMock(InformationRequestServiceInterface::class),
 			$this->createMock(InformationRequestStoreInterface::class),
@@ -88,13 +88,13 @@ class RequestRecordsDossiqForwardTest extends TestCase {
 	 *
 	 * @param bool $enabled What the app manager answers.
 	 *
-	 * @return DossiqWooForward
+	 * @return DossiqRequestForward
 	 */
-	private function forward(bool $enabled): DossiqWooForward {
+	private function forward(bool $enabled): DossiqRequestForward {
 		$apps = $this->createMock(IAppManager::class);
 		$apps->expects(self::once())->method('isEnabledForAnyone')->with('dossiq')->willReturn($enabled);
 
-		return new DossiqWooForward(
+		return new DossiqRequestForward(
 			appManager: $apps,
 			container: $this->createMock(ContainerInterface::class),
 			logger: $this->createMock(LoggerInterface::class)

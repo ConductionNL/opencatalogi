@@ -20,7 +20,7 @@ declare(strict_types=1);
 
 namespace Unit\Settings;
 
-use OCA\OpenCatalogi\Repair\SeedWooProcessingActivity;
+use OCA\OpenCatalogi\Repair\SeedProcessingActivity;
 use OCA\OpenCatalogi\Service\SettingsService;
 use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\TestCase;
@@ -69,8 +69,8 @@ class WooReadLoggingDeclarationTest extends TestCase {
 			$processing = ($schemas[$slug]['configuration']['x-openregister-processing'] ?? null);
 			$this->assertIsArray($processing, $slug.' does not declare x-openregister-processing');
 			$this->assertTrue($processing['logReads'], $slug);
-			$this->assertSame(SeedWooProcessingActivity::CODE, $processing['activity'], $slug);
-			$this->assertSame(SeedWooProcessingActivity::CODE, $processing['attribution']['default'], $slug);
+			$this->assertSame(SeedProcessingActivity::CODE, $processing['activity'], $slug);
+			$this->assertSame(SeedProcessingActivity::CODE, $processing['attribution']['default'], $slug);
 			$this->assertTrue(version_compare($schemas[$slug]['version'], $before, '>'), $slug.' version was not bumped past '.$before);
 		}
 

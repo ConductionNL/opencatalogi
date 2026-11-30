@@ -36,7 +36,7 @@ use OCP\IRequest;
  *
  * @spec openspec/changes/archive/2026-11-25-woo-national-output-assurance/specs/woo-compliance/spec.md#requirement-a-pipeline-failure-reaches-a-named-group-req-wno-004
  */
-class WooIncidentsController extends Controller {
+class PipelineIncidentsController extends Controller {
 
 	/**
 	 * Constructor.

@@ -1,7 +1,7 @@
 <?php
 
 /**
- * Unit tests for SeedWooProcessingActivity.
+ * Unit tests for SeedProcessingActivity.
  *
  * @category Test
  * @package  Unit\Repair
@@ -20,7 +20,7 @@ declare(strict_types=1);
 
 namespace Unit\Repair;
 
-use OCA\OpenCatalogi\Repair\SeedWooProcessingActivity;
+use OCA\OpenCatalogi\Repair\SeedProcessingActivity;
 use OCA\OpenRegister\Db\Verwerkingsactiviteit;
 use OCA\OpenRegister\Db\VerwerkingsactiviteitMapper;
 use OCP\App\IAppManager;
@@ -32,8 +32,8 @@ use Psr\Container\ContainerInterface;
 /**
  * The Woo processing activity is seeded once and never overwritten (REQ-WAB-001).
  */
-#[CoversClass(SeedWooProcessingActivity::class)]
-class SeedWooProcessingActivityTest extends TestCase {
+#[CoversClass(SeedProcessingActivity::class)]
+class SeedProcessingActivityTest extends TestCase {
 
 	/**
 	 * The step over the given mapper.
@@ -41,15 +41,15 @@ class SeedWooProcessingActivityTest extends TestCase {
 	 * @param VerwerkingsactiviteitMapper $mapper  The mapper.
 	 * @param bool                        $enabled Whether OpenRegister is enabled.
 	 *
-	 * @return SeedWooProcessingActivity The step.
+	 * @return SeedProcessingActivity The step.
 	 */
-	private function step(VerwerkingsactiviteitMapper $mapper, bool $enabled = true): SeedWooProcessingActivity {
+	private function step(VerwerkingsactiviteitMapper $mapper, bool $enabled = true): SeedProcessingActivity {
 		$apps = $this->createMock(IAppManager::class);
 		$apps->method('isEnabledForAnyone')->with('openregister')->willReturn($enabled);
 		$container = $this->createMock(ContainerInterface::class);
 		$container->method('get')->with('OCA\OpenRegister\Db\VerwerkingsactiviteitMapper')->willReturn($mapper);
 
-		return new SeedWooProcessingActivity($apps, $container);
+		return new SeedProcessingActivity($apps, $container);
 
 	}//end step()
 
@@ -61,7 +61,7 @@ class SeedWooProcessingActivityTest extends TestCase {
 	public function testTheActivityIsSeededWhenAbsent(): void {
 		$inserted = null;
 		$mapper   = $this->createMock(VerwerkingsactiviteitMapper::class);
-		$mapper->method('findByCode')->with(SeedWooProcessingActivity::CODE)->willReturn(null);
+		$mapper->method('findByCode')->with(SeedProcessingActivity::CODE)->willReturn(null);
 		$mapper->expects($this->once())->method('insert')->willReturnCallback(
 			static function (Verwerkingsactiviteit $entity) use (&$inserted): Verwerkingsactiviteit {
 				$inserted = $entity;
