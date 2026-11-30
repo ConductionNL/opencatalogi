@@ -60,7 +60,7 @@
 		:rowClickToView="true"
 		:viewTo="rowTarget"
 		:cardAccent="cardAccent"
-		:rowIcon="rowStatusIcon"
+		:rowIcon="isPublicationPagePair ? rowStatusIcon : null"
 		:rowClass="rowStatusClass"
 		:editOpensDetail="true"
 		@rowClick="onRowOpen"
@@ -75,6 +75,7 @@ import {
 	CnIndexPage,
 	isNewTabHandled,
 	openRowTarget,
+	registerIcons,
 } from '@conduction/nextcloud-vue'
 import { translate as t } from '@nextcloud/l10n'
 import { generateUrl } from '@nextcloud/router'
@@ -85,6 +86,14 @@ import DatabaseOffOutline from 'vue-material-design-icons/DatabaseOffOutline.vue
 import { catalogScopePairs, normaliseIdList } from '../../services/catalogScope.js'
 import { getPublicationStatus } from '../../services/publicationStatus.js'
 import { navigationStore, objectStore } from '../../store/store.js'
+
+/**
+ * The row icon of a row without a status. The table draws an icon for every row and falls back to a question mark for an empty name, so this one draws nothing.
+ */
+const NO_STATUS_ICON = 'PublicationRowNoStatus'
+registerIcons({
+	[NO_STATUS_ICON]: { name: NO_STATUS_ICON, render: () => null },
+})
 
 /** Listeners CnPageRenderer binds for its own row opening, which only works on `type:"index"` pages. */
 const RENDERER_ROW_LISTENERS = [
@@ -481,15 +490,14 @@ export default {
 		},
 
 		/**
-		 * The status icon a publication row starts with, the one its card shows;
-		 * other rows get none.
+		 * The status icon a publication row starts with, the one its card shows; other rows get an icon that draws nothing.
 		 *
 		 * @param {object} row The table row.
-		 * @return {string} The icon name, or '' for none.
+		 * @return {string} The icon name.
 		 * @spec openspec/changes/publication-list-status-icons/specs/publications/spec.md#requirement-a-publication-row-starts-with-its-status-icon-req-psi-001
 		 */
 		rowStatusIcon(row) {
-			return this.cardAccent(row)?.icon ?? ''
+			return this.cardAccent(row)?.icon ?? NO_STATUS_ICON
 		},
 
 		/**
