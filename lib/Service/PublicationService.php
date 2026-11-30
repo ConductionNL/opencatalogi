@@ -1416,9 +1416,8 @@ class PublicationService implements PublicationServiceInterface {
 	 * @NoAdminRequired
 	 * @NoCSRFRequired
 	 *
-	 * @SuppressWarnings(PHPMD.CyclomaticComplexity)
-	 *
 	 * @spec openspec/specs/publications/spec.md
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#3-unit-size
 	 */
 	public function download(
 		string $id,
@@ -1443,61 +1442,14 @@ class PublicationService implements PublicationServiceInterface {
 				return new JSONResponse(['error' => 'Not Found'], 404);
 			}
 
-			$sharedNames = $this->sharedFileNamesForAnonymousCaller(id: $id);
-
-			// Create the ZIP archive.
-			$fileService = $this->getFileService();
-			$zipInfo = $fileService->createObjectFilesZip($id);
-			if ($sharedNames !== null) {
-				$this->removeZipEntriesNotIn(zipPath: $zipInfo['path'], keepNames: $sharedNames);
-			}
-
-			$this->moveZipEntriesIntoAttachmentsFolder(zipPath: $zipInfo['path']);
-
-			// Render the publication metadata PDF and pipe it into the ZIP alongside the
-			// attachments streamed from OR's file service (DWN-OR-001 / DWN-OR-003).
-			$metadataPdf = $this->downloadService->createPublicationFile(
-				objectService: $objectService,
-				id: $id,
-				options: [
-					'download' => true,
-					'publication' => $object->jsonSerialize(),
-				]
-			);
-
-			if ($metadataPdf instanceof JSONResponse) {
-				if (file_exists($zipInfo['path']) === true) {
-					unlink($zipInfo['path']);
-				}
-
-				return $metadataPdf;
-			}
-
-			$this->addFileToZip(
-				zipPath: $zipInfo['path'],
-				entryName: $metadataPdf['filename'],
-				content: $metadataPdf['content']
-			);
-
-			// Read the ZIP file content.
-			$zipContent = file_get_contents($zipInfo['path']);
-			if ($zipContent === false) {
-				// Clean up temporary file.
-				if (file_exists($zipInfo['path']) === true) {
-					unlink($zipInfo['path']);
-				}
-
-				throw new Exception('Failed to read ZIP file content');
-			}
-
-			// Clean up temporary file after reading.
-			if (file_exists($zipInfo['path']) === true) {
-				unlink($zipInfo['path']);
+			$zipInfo = $this->buildDownloadZip(objectService: $objectService, object: $object, id: $id);
+			if ($zipInfo instanceof JSONResponse) {
+				return $zipInfo;
 			}
 
 			// Return the ZIP file as a download response.
 			return new DataDownloadResponse(
-				$zipContent,
+				$this->readAndRemoveZip(zipPath: $zipInfo['path']),
 				$zipInfo['filename'],
 				$zipInfo['mimeType']
 			);
@@ -1513,6 +1465,94 @@ class PublicationService implements PublicationServiceInterface {
 		}//end try
 
 	}//end download()
+
+	/**
+	 * Build the download ZIP of an object: its files (shared ones only for an anonymous
+	 * caller) in the attachments folder, plus the rendered publication metadata PDF.
+	 *
+	 * @param mixed  $objectService The OpenRegister object service, context already set
+	 * @param mixed  $object        The object found for the caller
+	 * @param string $id            The object identifier
+	 *
+	 * @return array|JSONResponse The ZIP info (path, filename, mimeType), or the error the
+	 *                            metadata renderer answered (the ZIP is then removed)
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#3-unit-size
+	 */
+	private function buildDownloadZip(mixed $objectService, mixed $object, string $id): array|JSONResponse
+	{
+		$sharedNames = $this->sharedFileNamesForAnonymousCaller(id: $id);
+
+		// Create the ZIP archive.
+		$zipInfo = $this->getFileService()->createObjectFilesZip($id);
+		if ($sharedNames !== null) {
+			$this->removeZipEntriesNotIn(zipPath: $zipInfo['path'], keepNames: $sharedNames);
+		}
+
+		$this->moveZipEntriesIntoAttachmentsFolder(zipPath: $zipInfo['path']);
+
+		// Render the publication metadata PDF and pipe it into the ZIP alongside the
+		// attachments streamed from OR's file service (DWN-OR-001 / DWN-OR-003).
+		$metadataPdf = $this->downloadService->createPublicationFile(
+			objectService: $objectService,
+			id: $id,
+			options: [
+				'download' => true,
+				'publication' => $object->jsonSerialize(),
+			]
+		);
+
+		if ($metadataPdf instanceof JSONResponse) {
+			$this->removeTemporaryFile(path: $zipInfo['path']);
+			return $metadataPdf;
+		}
+
+		$this->addFileToZip(
+			zipPath: $zipInfo['path'],
+			entryName: $metadataPdf['filename'],
+			content: $metadataPdf['content']
+		);
+
+		return $zipInfo;
+	}//end buildDownloadZip()
+
+	/**
+	 * Read a temporary ZIP file and remove it, whether the read worked or not.
+	 *
+	 * @param string $zipPath The temporary ZIP path
+	 *
+	 * @return string The ZIP content
+	 *
+	 * @throws Exception When the file cannot be read
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#3-unit-size
+	 */
+	private function readAndRemoveZip(string $zipPath): string
+	{
+		$zipContent = file_get_contents($zipPath);
+		$this->removeTemporaryFile(path: $zipPath);
+		if ($zipContent === false) {
+			throw new Exception('Failed to read ZIP file content');
+		}
+
+		return $zipContent;
+	}//end readAndRemoveZip()
+
+	/**
+	 * Remove a temporary file when it exists.
+	 *
+	 * @param string $path The file path
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#3-unit-size
+	 */
+	private function removeTemporaryFile(string $path): void
+	{
+		if (file_exists($path) === true) {
+			unlink($path);
+		}
+	}//end removeTemporaryFile()
 
 	/**
 	 * Add an in-memory artefact to an existing ZIP archive.

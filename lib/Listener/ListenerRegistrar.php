@@ -65,6 +65,28 @@ class ListenerRegistrar {
 	 * @spec exclude Component wiring; subscribes existing listeners, no behaviour of its own.
 	 */
 	public function register(IRegistrationContext $context): void {
+		$this->registerObjectSaveFollowUps(context: $context);
+		$this->registerCatalogListeners(context: $context);
+		$this->registerWriteGuards(context: $context);
+		$this->registerFileListeners(context: $context);
+		$this->registerContributions(context: $context);
+		$this->registerPublicationChecks(context: $context);
+		$this->registerTaskRegisterAndPageListeners(context: $context);
+
+	}//end register()
+
+	/**
+	 * The listeners that follow up a saved object: metadata suggestions, portal account removal, PLOOI delivery, source absence and readiness checks.
+	 *
+	 * @param IRegistrationContext $context The registration context
+	 *
+	 * @return void
+	 *
+	 * @psalm-suppress InvalidArgument OpenRegister events extend OCP Event.
+	 *
+	 * @spec exclude Component wiring; subscribes existing listeners, no behaviour of its own.
+	 */
+	private function registerObjectSaveFollowUps(IRegistrationContext $context): void {
 		$context->registerEventListener(
 			event: ObjectCreatedEvent::class,
 			listener: ObjectCreatedEventListener::class
@@ -109,6 +131,20 @@ class ListenerRegistrar {
 		$context->registerEventListener(event: ObjectCreatedEvent::class, listener: WooReadinessTriggerListener::class);
 		$context->registerEventListener(event: ObjectUpdatedEvent::class, listener: WooReadinessTriggerListener::class);
 
+	}//end registerObjectSaveFollowUps()
+
+	/**
+	 * The catalog listeners: cache invalidation, schema rewrite, staff access and capability rights.
+	 *
+	 * @param IRegistrationContext $context The registration context
+	 *
+	 * @return void
+	 *
+	 * @psalm-suppress InvalidArgument OpenRegister events extend OCP Event.
+	 *
+	 * @spec exclude Component wiring; subscribes existing listeners, no behaviour of its own.
+	 */
+	private function registerCatalogListeners(IRegistrationContext $context): void {
 		// Register catalog cache event listeners.
 		foreach ([ObjectCreatedEvent::class, ObjectUpdatedEvent::class, ObjectDeletedEvent::class] as $cacheEvent) {
 			$context->registerEventListener($cacheEvent, CatalogCacheEventListener::class);
@@ -141,10 +177,20 @@ class ListenerRegistrar {
 		$context->registerEventListener(PermissionsDeclaringEvent::class, CapabilityDeclarationListener::class);
 		$context->registerEventListener(CustomScopeEvaluatingEvent::class, CapabilityScopeListener::class);
 
-		$this->registerWriteGuards(context: $context);
-		$this->registerFileListeners(context: $context);
-		$this->registerContributions(context: $context);
+	}//end registerCatalogListeners()
 
+	/**
+	 * The listeners that check or complete a publication before OpenRegister writes it.
+	 *
+	 * @param IRegistrationContext $context The registration context
+	 *
+	 * @return void
+	 *
+	 * @psalm-suppress InvalidArgument OpenRegister events extend OCP Event.
+	 *
+	 * @spec exclude Component wiring; subscribes existing listeners, no behaviour of its own.
+	 */
+	private function registerPublicationChecks(IRegistrationContext $context): void {
 		// Refuse a self-relation and mirror caseReference into sourceIdentifiers (REQ-PRS-001, REQ-PRS-003).
 		$context->registerEventListener(ObjectCreatingEvent::class, PublicationRelationsListener::class);
 		$context->registerEventListener(ObjectUpdatingEvent::class, PublicationRelationsListener::class);
@@ -176,12 +222,6 @@ class ListenerRegistrar {
 		$context->registerEventListener(ObjectCreatingEvent::class, PublicationAudienceCheck::class);
 		$context->registerEventListener(ObjectUpdatingEvent::class, PublicationAudienceCheck::class);
 
-		// A Woo batch whose review task is rejected in OpenRegister goes back to its
-		// author with the task's comment (woo-review-surface, REQ-WRV-002).
-		$context->registerEventListener(TaskTerminalEvent::class, BatchReviewTaskListener::class);
-		// An agent's withdrawal or archive request is taken when a publisher completes its task (hermiq-ai-tooling REQ-009).
-		$context->registerEventListener(TaskTerminalEvent::class, AgentTaskCompletionListener::class);
-
 		// A publication records whether it is complete and public; a source
 		// system subscribes to the move to complete (publication-tells-its-source, REQ-PTS-002).
 		$context->registerEventListener(ObjectCreatingEvent::class, CompletenessListener::class);
@@ -196,6 +236,27 @@ class ListenerRegistrar {
 		// (capability-rows-verify-scenarios, REQ-CVS-003).
 		$context->registerEventListener(ObjectCreatingEvent::class, RuleCategoryListener::class);
 		$context->registerEventListener(ObjectUpdatingEvent::class, RuleCategoryListener::class);
+
+	}//end registerPublicationChecks()
+
+	/**
+	 * The listeners on OpenRegister tasks and registers, and the page render that provides the manifest config.
+	 *
+	 * @param IRegistrationContext $context The registration context
+	 *
+	 * @return void
+	 *
+	 * @psalm-suppress InvalidArgument OpenRegister events extend OCP Event.
+	 *
+	 * @spec exclude Component wiring; subscribes existing listeners, no behaviour of its own.
+	 */
+	private function registerTaskRegisterAndPageListeners(IRegistrationContext $context): void {
+		// A Woo batch whose review task is rejected in OpenRegister goes back to its
+		// author with the task's comment (woo-review-surface, REQ-WRV-002).
+		$context->registerEventListener(TaskTerminalEvent::class, BatchReviewTaskListener::class);
+		// An agent's withdrawal or archive request is taken when a publisher completes its task (hermiq-ai-tooling REQ-009).
+		$context->registerEventListener(TaskTerminalEvent::class, AgentTaskCompletionListener::class);
+
 
 		// A seeded catalogue can name another app's register by slug (the
 		// applicatielandschap catalogue names stackiq's). When that app is
@@ -216,7 +277,7 @@ class ListenerRegistrar {
 			listener: ProvideManifestConfigStateListener::class
 		);
 
-	}//end register()
+	}//end registerTaskRegisterAndPageListeners()
 
 	/**
 	 * The listeners that check an object before OpenRegister writes it.

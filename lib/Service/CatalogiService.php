@@ -799,6 +799,7 @@ class CatalogiService implements CatalogiServiceInterface {
 	 * @throws ContainerExceptionInterface|NotFoundExceptionInterface
 	 *
 	 * @spec openspec/specs/catalogs/spec.md
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#3-unit-size
 	 */
 	public function getCatalogBySlug(string $slug): ?array {
 		$cacheKey = $this->publicCatalogCacheKey(slug: $slug);
@@ -816,48 +817,8 @@ class CatalogiService implements CatalogiServiceInterface {
 		$this->logger->debug('Catalog not in cache, querying database', ['slug' => $slug]);
 
 		try {
-			// Get catalog schema and register from config.
-			$schema = $this->config->getValueString($this->appName, 'catalog_schema', '');
-			$register = $this->config->getValueString($this->appName, 'catalog_register', '');
-
-			if (empty($schema) === true || empty($register) === true) {
-				$this->logger->error(
-					'Catalog schema or register not found in config',
-					[
-						'slug' => $slug,
-						'schema' => $schema,
-						'register' => $register,
-					]
-				);
-				return null;
-			}
-
-			$query = [
-				'_register' => $register,
-				'_schema' => $schema,
-				'slug' => $slug,
-				'_limit' => 1,
-			];
-
-			$catalogs = $this->getObjectService()->searchObjects(query: $query, _rbac: true, _multitenancy: false);
-
-			if (empty($catalogs) === true) {
-				$this->logger->error(
-					'Catalog not found',
-					[
-						'slug' => $slug,
-						'schema' => $schema,
-						'register' => $register,
-					]
-				);
-				return null;
-			}
-
-			// RBAC already filtered unpublished catalogs for anonymous callers above
-			// (catalog schema grants public read only when published <= $now).
-			$catalog = $catalogs[0]->jsonSerialize();
-
-			if ($useCache === true) {
+			$catalog = $this->queryCatalogBySlug(slug: $slug);
+			if ($catalog !== null && $useCache === true) {
 				$this->cache->set($cacheKey, $catalog, 3600);
 				$this->logger->debug('Catalog stored in cache', ['slug' => $slug]);
 			}
@@ -875,6 +836,53 @@ class CatalogiService implements CatalogiServiceInterface {
 		}//end try
 
 	}//end getCatalogBySlug()
+
+	/**
+	 * Query the catalog with this slug in the configured catalog register and schema,
+	 * with RBAC, so an anonymous caller only finds a published catalog.
+	 *
+	 * @param string $slug The slug of the catalog
+	 *
+	 * @return array|null The catalog data, or null when the config is incomplete or no
+	 *                    catalog matches (both logged)
+	 * @throws ContainerExceptionInterface|NotFoundExceptionInterface
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#3-unit-size
+	 */
+	private function queryCatalogBySlug(string $slug): ?array {
+		// Get catalog schema and register from config.
+		$schema = $this->config->getValueString($this->appName, 'catalog_schema', '');
+		$register = $this->config->getValueString($this->appName, 'catalog_register', '');
+		$context = [
+			'slug' => $slug,
+			'schema' => $schema,
+			'register' => $register,
+		];
+
+		if (empty($schema) === true || empty($register) === true) {
+			$this->logger->error('Catalog schema or register not found in config', $context);
+			return null;
+		}
+
+		$query = [
+			'_register' => $register,
+			'_schema' => $schema,
+			'slug' => $slug,
+			'_limit' => 1,
+		];
+
+		$catalogs = $this->getObjectService()->searchObjects(query: $query, _rbac: true, _multitenancy: false);
+
+		if (empty($catalogs) === true) {
+			$this->logger->error('Catalog not found', $context);
+			return null;
+		}
+
+		// RBAC already filtered unpublished catalogs for anonymous callers above
+		// (catalog schema grants public read only when published <= $now).
+		return $catalogs[0]->jsonSerialize();
+
+	}//end queryCatalogBySlug()
 
 	/**
 	 * Invalidate the cache for a specific catalog.
