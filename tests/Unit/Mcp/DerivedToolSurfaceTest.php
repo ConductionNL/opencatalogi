@@ -22,7 +22,7 @@
  *
  * @link https://www.OpenCatalogi.nl
  *
- * @spec openspec/changes/opencatalogi-mcp-adoption/specs/mcp-tool-surface/spec.md#requirement-the-mcp-surface-is-read-only-no-write-verb-is-declared-req-002
+ * @spec openspec/specs/mcp-tool-surface/spec.md#requirement-the-derived-mcp-surface-is-read-only-req-002
  */
 
 declare(strict_types=1);
@@ -116,7 +116,7 @@ class DerivedToolSurfaceTest extends TestCase {
 	/**
 	 * The read service derives exactly the two curated tools, both read-only.
 	 *
-	 * @spec openspec/changes/opencatalogi-mcp-adoption/specs/mcp-tool-surface/spec.md#requirement-catalog-scoped-search-survives-as-a-curated-service-tool-req-004
+	 * @spec openspec/specs/mcp-tool-surface/spec.md#requirement-catalog-scoped-search-survives-as-a-curated-service-tool-req-004
 	 *
 	 * @return void
 	 */
@@ -161,7 +161,7 @@ class DerivedToolSurfaceTest extends TestCase {
 	/**
 	 * No retired provider id comes back, and no id is served twice.
 	 *
-	 * @spec openspec/changes/opencatalogi-mcp-adoption/specs/mcp-tool-surface/spec.md#requirement-no-hand-written-mcp-tool-provider-remains-in-opencatalogi-req-006
+	 * @spec openspec/specs/mcp-tool-surface/spec.md#requirement-no-hand-written-mcp-tool-provider-remains-in-opencatalogi-req-006
 	 *
 	 * @return void
 	 */
