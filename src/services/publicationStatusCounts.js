@@ -140,7 +140,7 @@ export async function fetchPublicationStatusCounts({
  */
 function named(entries, reference) {
 	const wanted = String(reference)
-	return entries.find((entry) => [entry?.id, entry?.uuid, entry?.slug].some((key) => key !== undefined && key !== null && String(key) === wanted))
+	return entries.find((entry) => [entry?.id, entry?.uuid, entry?.slug].filter((key) => key !== undefined && key !== null).some((key) => String(key) === wanted))
 }
 
 /**
@@ -159,26 +159,51 @@ function named(entries, reference) {
  * @spec openspec/specs/dashboard/spec.md#requirement-dashboard-overview-view-dsh-010
  */
 export function catalogPairs(catalogs, registers = []) {
-	const installed = Array.isArray(registers) ? registers : []
+	const installed = listOf(registers)
 	const pairs = new Map()
-	for (const catalog of Array.isArray(catalogs) ? catalogs : []) {
-		for (const register of Array.isArray(catalog?.registers) ? catalog.registers : []) {
-			const known = installed.length > 0 ? named(installed, register) : null
-			if (installed.length > 0 && !known) {
-				continue
-			}
-			for (const schema of Array.isArray(catalog?.schemas) ? catalog.schemas : []) {
+	for (const catalog of listOf(catalogs)) {
+		for (const register of listOf(catalog?.registers)) {
+			for (const schema of listOf(catalog?.schemas)) {
 				const key = `${register}-${schema}`
-				if (known && !named(Array.isArray(known.schemas) ? known.schemas : [], schema)) {
-					continue
-				}
-				if (String(register) !== '' && String(schema) !== '' && !pairs.has(key)) {
+				if (!pairs.has(key) && countable(installed, register, schema)) {
 					pairs.set(key, { register: String(register), schema: String(schema) })
 				}
 			}
 		}
 	}
 	return [...pairs.values()]
+}
+
+/**
+ * The value when it is an array, else none.
+ *
+ * @param {Array|undefined|null|object} value - Anything
+ * @return {Array} The array, or an empty one
+ * @spec openspec/specs/dashboard/spec.md#requirement-dashboard-overview-view-dsh-010
+ */
+function listOf(value) {
+	return Array.isArray(value) ? value : []
+}
+
+/**
+ * Whether a catalogue pair can be counted: both references set and, when the
+ * installed registers are known, the register installed and holding the schema.
+ *
+ * @param {Array<object>} installed - The installed registers, or none when unknown
+ * @param {string|number} register - The catalogue's register reference
+ * @param {string|number} schema - The catalogue's schema reference
+ * @return {boolean} Whether to ask its count
+ * @spec openspec/specs/dashboard/spec.md#requirement-dashboard-overview-view-dsh-010
+ */
+function countable(installed, register, schema) {
+	if (String(register) === '' || String(schema) === '') {
+		return false
+	}
+	if (installed.length === 0) {
+		return true
+	}
+	const known = named(installed, register)
+	return known !== undefined && named(listOf(known.schemas), schema) !== undefined
 }
 
 /**
