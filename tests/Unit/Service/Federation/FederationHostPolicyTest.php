@@ -43,12 +43,16 @@ class FederationHostPolicyTest extends TestCase {
 	 *
 	 * @return FederationHostPolicy The policy under test.
 	 */
-	private function policy(string $allowlist = ''): FederationHostPolicy {
+	private function policy(string $allowlist = '', string $delegate = ''): FederationHostPolicy {
 		$config = $this->createMock(IAppConfig::class);
 		$config->method('getValueString')
 			->willReturnCallback(
-				static function (string $app, string $key, string $default = '') use ($allowlist) {
-					return ($key === 'local_federation_hosts') ? $allowlist : $default;
+				static function (string $app, string $key, string $default = '') use ($allowlist, $delegate) {
+					return match ($key) {
+						'local_federation_hosts' => $allowlist,
+						'local_federation_delegate' => $delegate,
+						default => $default,
+					};
 				}
 			);
 
@@ -173,4 +177,39 @@ class FederationHostPolicyTest extends TestCase {
 		$this->assertFalse($policy->isAllowlistedFederationHost('localhost'));
 		$this->assertFalse($policy->isAllowlistedFederationHost('nc-fed-1'));
 	}//end testEmptyAllowlistPermitsNothing()
+
+	/**
+	 * Allowlisted hosts are delegated to OpenRegister only on a rig that asks for it.
+	 *
+	 * @spec openspec/changes/opencatalogi-delegate-broadcast-to-or-webhooks/specs/federation/spec.md#requirement-dead-letter-visibility-fed-or-002
+	 *
+	 * @return array<string, array{0: string, 1: string, 2: bool}>
+	 */
+	public static function delegateProvider(): array {
+		return [
+			'production default' => ['', '', false],
+			'flag without an allowlist' => ['', 'true', false],
+			'allowlist without the flag' => ['nc-fed-1,nc-fed-2', '', false],
+			'allowlist, flag off' => ['nc-fed-1,nc-fed-2', 'false', false],
+			'allowlist, flag true' => ['nc-fed-1,nc-fed-2', 'true', true],
+			'allowlist, flag 1' => ['nc-fed-1', '1', true],
+			'allowlist, flag in capitals with spaces' => ['nc-fed-1', ' TRUE ', true],
+			'allowlist of spaces, flag true' => ['  ', 'true', false],
+		];
+	}//end delegateProvider()
+
+	/**
+	 * The delegate flag counts only while the allowlist is set, so production never opens private targets.
+	 *
+	 * @dataProvider delegateProvider
+	 *
+	 * @param string $allowlist The allowlist value.
+	 * @param string $delegate  The delegate flag value.
+	 * @param bool   $expected  Whether allowlisted hosts are delegated.
+	 *
+	 * @return void
+	 */
+	public function testAllowlistedHostsAreDelegatedOnlyOnARigThatAsks(string $allowlist, string $delegate, bool $expected): void {
+		$this->assertSame($expected, $this->policy($allowlist, $delegate)->delegatesAllowlistedHosts());
+	}//end testAllowlistedHostsAreDelegatedOnlyOnARigThatAsks()
 }//end class
