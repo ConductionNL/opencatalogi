@@ -20,7 +20,7 @@ namespace Unit\Portal;
 
 use OCA\OpenCatalogi\Contract\InformationRequestIntakeInterface;
 use OCA\OpenCatalogi\Portal\PortalContributionProvider;
-use OCA\OpenCatalogi\Service\Woo\DossiqWooForward;
+use OCA\OpenCatalogi\Service\Disclosure\DossiqRequestForward;
 use OCP\App\IAppManager;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
@@ -338,14 +338,14 @@ class PortalContributionProviderTest extends TestCase {
 	 * @param bool        $enabled Whether dossiq is enabled.
 	 * @param object|null $intake  The dossiq intake double.
 	 *
-	 * @return DossiqWooForward
+	 * @return DossiqRequestForward
 	 */
-	private function dossiqForward(bool $enabled, ?object $intake): DossiqWooForward {
+	private function dossiqForward(bool $enabled, ?object $intake): DossiqRequestForward {
 		$apps = $this->createMock(IAppManager::class);
 		$apps->method('isEnabledForAnyone')->willReturn($enabled);
 		$container = $this->createMock(ContainerInterface::class);
 		$container->method('get')->willReturn($intake);
 
-		return new DossiqWooForward(appManager: $apps, container: $container, logger: $this->createMock(LoggerInterface::class));
+		return new DossiqRequestForward(appManager: $apps, container: $container, logger: $this->createMock(originalClassName: LoggerInterface::class));
 	}//end dossiqForward()
 }

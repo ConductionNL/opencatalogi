@@ -23,7 +23,7 @@ use OCA\OpenCatalogi\Controller\ValueListChoicesController;
 use OCA\OpenCatalogi\Service\DcatVocabularyService;
 use OCA\OpenCatalogi\Service\TooiVocabularyService;
 use OCA\OpenCatalogi\Service\ValueListsService;
-use OCA\OpenCatalogi\Service\Woo\RefusalGrounds;
+use OCA\OpenCatalogi\Service\Disclosure\RefusalGrounds;
 use OCA\OpenCatalogi\Service\ValueList\ValueListChoiceStore;
 use OCA\OpenCatalogi\Service\ValueList\ValueListView;
 use OCP\AppFramework\Http\Attribute\CORS;
@@ -45,7 +45,7 @@ use RuntimeException;
  * @uses   \OCA\OpenCatalogi\Service\ValueListsService
  * @uses   \OCA\OpenCatalogi\Service\TooiVocabularyService
  * @uses   \OCA\OpenCatalogi\Service\DcatVocabularyService
- * @uses   \OCA\OpenCatalogi\Service\Woo\RefusalGrounds
+ * @uses   \OCA\OpenCatalogi\Service\Disclosure\RefusalGrounds
  */
 class PublicCategoriesTest extends TestCase {
 

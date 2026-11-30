@@ -26,7 +26,7 @@ namespace OCA\OpenCatalogi\Service\Vocabulary;
 
 use OCA\OpenCatalogi\Contract\ValueListRefreshInterface;
 use OCA\OpenCatalogi\Contract\VocabularyRegisterInterface;
-use OCA\OpenCatalogi\Service\Woo\PipelineIncidents;
+use OCA\OpenCatalogi\Service\Disclosure\PipelineIncidents;
 use RuntimeException;
 use Throwable;
 

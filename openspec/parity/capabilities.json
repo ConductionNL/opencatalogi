@@ -2485,7 +2485,7 @@
 			"built": {
 				"state": "building",
 				"owner": "ConductionNL/opencatalogi",
-				"evidence": "source read at opencatalogi development 7a5a8a492: opencatalogi now redacts a partly public (deels_openbaar) document through OpenRegister: lib/Service/Woo/DocumentRedactor.php:92-104 (forAssessment) runs OpenRegister detection and FileService::anonymizeDocument (:175-186) when an assessment is saved through WooService::updateAssessment (lib/Service/WooService.php:567), and publishBatch refuses a batch with an unverified redaction (WooService.php:960, DocumentRedactor.php:267 assertPublishable); WooBatchDetail.vue:186-196 lists the documents that cannot be published yet. Change woo-redaction-pipeline (open, 4 of 4 tasks ticked, not archived). The filinq change filinq/woo-publicatie-pipeline is archived (2026-09-29) and hands its own redacted derivative to opencatalogi, which is filinq's path. Missing: no page saves an assessment, so the redaction never runs from the app: nothing under src/ calls PUT /api/woo/batches/{batchId}/documents/{docId} (appinfo/routes.php:63) and /woo has no rowRoute to the batch page (src/manifest.json:437-455), opencatalogi#1604. Scans without a text layer are not covered (open change woo-redaction-scans-and-text-layer, 0 of 12 tasks).",
+				"evidence": "source read at opencatalogi development 7a5a8a492: opencatalogi now redacts a partly public (deels_openbaar) document through OpenRegister: lib/Service/Disclosure/DocumentRedactor.php:92-104 (forAssessment) runs OpenRegister detection and FileService::anonymizeDocument (:175-186) when an assessment is saved through WooService::updateAssessment (lib/Service/WooService.php:567), and publishBatch refuses a batch with an unverified redaction (WooService.php:960, DocumentRedactor.php:267 assertPublishable); WooBatchDetail.vue:186-196 lists the documents that cannot be published yet. Change woo-redaction-pipeline (open, 4 of 4 tasks ticked, not archived). The filinq change filinq/woo-publicatie-pipeline is archived (2026-09-29) and hands its own redacted derivative to opencatalogi, which is filinq's path. Missing: no page saves an assessment, so the redaction never runs from the app: nothing under src/ calls PUT /api/woo/batches/{batchId}/documents/{docId} (appinfo/routes.php:63) and /woo has no rowRoute to the batch page (src/manifest.json:437-455), opencatalogi#1604. Scans without a text layer are not covered (open change woo-redaction-scans-and-text-layer, 0 of 12 tasks).",
 				"change": [
 					"woo-document-assessment-screen",
 					"woo-redaction-scans-and-text-layer"
@@ -6844,7 +6844,7 @@
 			"built": {
 				"state": "built",
 				"owner": "ConductionNL/integriq",
-				"evidence": "WooIndexFieldMapper asks integriq's woo-index-publication mapping (MappingExecutionRequestedEvent) for publisher, officieleTitel, informatiecategorie and soortHandeling, falls back per field to its own reads, and validates mapped values like built-in ones (REQ-WIM-001..004). Verified live 25 Nov 2026 on a sandbox instance: an edit of officieleTitel on the mapping reaches the anonymous sitemap once integriq#3934 (unscoped mapping lookup for app events) merged.",
+				"evidence": "PublicationIndexFieldMapper asks integriq's woo-index-publication mapping (MappingExecutionRequestedEvent) for publisher, officieleTitel, informatiecategorie and soortHandeling, falls back per field to its own reads, and validates mapped values like built-in ones (REQ-WIM-001..004). Verified live 25 Nov 2026 on a sandbox instance: an edit of officieleTitel on the mapping reaches the anonymous sitemap once integriq#3934 (unscoped mapping lookup for app events) merged.",
 				"change": "woo-index-fields-from-the-mapping",
 				"readOn": "2026-10-07",
 				"requirement": "openspec/specs/woo-compliance :: Woo-index fields come from the editable mapping when integriq answers (REQ-WIM-001)",
@@ -7465,7 +7465,7 @@
 			"built": {
 				"state": "built",
 				"owner": "ConductionNL/opencatalogi",
-				"evidence": "lib/Service/Woo/WooRequestService.php receive(), mintReference(), withTerm(), receipt(), termsReport(); lib/Controller/WooRequestController.php; lib/Service/Woo/WooRequestIntake.php. Main spec status in-progress; open change woo-request-intake-hands-over-to-dossiq moves intake to dossiq.",
+				"evidence": "lib/Service/Disclosure/WooRequestService.php receive(), mintReference(), withTerm(), receipt(), termsReport(); lib/Controller/WooRequestController.php; lib/Service/Disclosure/WooRequestIntake.php. Main spec status in-progress; open change woo-request-intake-hands-over-to-dossiq moves intake to dossiq.",
 				"spec": "openspec/specs/woo-request-intake",
 				"requirement": [
 					"openspec/specs/woo-request-intake :: A Woo request is a record of its own (REQ-WRI-001)",

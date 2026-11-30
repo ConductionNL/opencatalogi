@@ -19,7 +19,7 @@ jest.mock('@nextcloud/axios', () => ({
 jest.mock('@nextcloud/router', () => ({ generateUrl: (path) => path }))
 jest.mock('@nextcloud/initial-state', () => ({ loadState: () => '' }))
 jest.mock('@nextcloud/vue', () => ({}))
-jest.mock('../dialogs/woo/WooAssessmentDialog.vue', () => ({}))
+jest.mock('../dialogs/assessment/AssessmentDialog.vue', () => ({}))
 jest.mock('../store/store.js', () => ({
 	objectStore: { registerObjectType: jest.fn() },
 }))

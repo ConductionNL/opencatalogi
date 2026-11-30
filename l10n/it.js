@@ -906,6 +906,7 @@ OC.L10N.register(
         "This organisation cannot be activated: %s": "Questa organizzazione non può essere attivata: %s",
         "The organisation could not be saved: %s": "Impossibile salvare l’organizzazione: %s",
         "The organisation registers could not be read: %s": "Impossibile leggere i registri delle organizzazioni: %s",
+        "Too many uploads in a short time: the server allows a limited number per minute. Wait a minute, then retry the files that failed.": "Troppi caricamenti in poco tempo: il server consente solo un numero limitato al minuto. Attendi un minuto, poi riprova i file non riusciti.",
         "Failed to save settings": "Impossibile salvare le impostazioni",
         "Title not written: the redaction check did not pass": "Titolo non scritto: il controllo dell’oscuramento non è stato superato",
         "Broadcasts": "Trasmissioni",

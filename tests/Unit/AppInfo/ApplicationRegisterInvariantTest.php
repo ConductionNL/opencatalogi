@@ -161,6 +161,26 @@ class ApplicationRegisterInvariantTest extends TestCase {
 	}//end methodBody()
 
 	/**
+	 * The body of a ListenerRegistrar helper, after asserting register() calls it.
+	 *
+	 * @param string $helper The private helper's name.
+	 *
+	 * @return string The helper's body.
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#3-unit-size
+	 */
+	private function listenerRegistrarHelperBody(string $helper): string {
+		$src = $this->source(file: $this->registrars()['ListenerRegistrar']);
+		$this->assertStringContainsString(
+			needle: '$this->' . $helper . '(context: $context);',
+			haystack: $this->methodBody(src: $src, signature: 'public function register('),
+			message: 'ListenerRegistrar::register() must call ' . $helper . '()'
+		);
+
+		return $this->methodBody(src: $src, signature: 'private function ' . $helper . '(');
+	}//end listenerRegistrarHelperBody()
+
+	/**
 	 * register() must not probe for a class.
 	 *
 	 * This is the nldesign defect in one line. A class_exists() /
@@ -212,7 +232,18 @@ class ApplicationRegisterInvariantTest extends TestCase {
 	 * @return void
 	 */
 	public function testOpenRegisterClassesAreOnlyConstructedInsideClosures(): void {
-		$body = $this->methodBody($this->source(), 'public function register(');
+		$src      = $this->source();
+		$register = $this->methodBody(src: $src, signature: 'public function register(');
+		$body     = $register;
+		// The generics are bound through two helpers of register(); watch their bodies too.
+		foreach (['registerAppHostObservability', 'registerAppHostPages'] as $helper) {
+			$this->assertStringContainsString(
+				needle: '$this->' . $helper . '(context: $context);',
+				haystack: $register,
+				message: 'register() must call ' . $helper . '()'
+			);
+			$body .= $this->methodBody(src: $src, signature: 'private function ' . $helper . '(');
+		}
 
 		$matches = [];
 		preg_match_all('/\bnew\s+(Generic[A-Za-z]*Controller)\s*\(/', $body, $matches, PREG_OFFSET_CAPTURE);
@@ -295,19 +326,11 @@ class ApplicationRegisterInvariantTest extends TestCase {
 	public function testTheSingleLawfulValueFillIsSubscribedToThePreSaveCreate(): void {
 		$registrars = $this->registrars();
 		$this->assertArrayHasKey('ListenerRegistrar', $registrars);
+		$body = $this->listenerRegistrarHelperBody(helper: 'registerPublicationChecks');
 
-		$pairs   = [];
-		$context = $this->createMock(\OCP\AppFramework\Bootstrap\IRegistrationContext::class);
-		$context->method('registerEventListener')->willReturnCallback(
-			static function (string $event, string $listener) use (&$pairs): void {
-				$pairs[] = [$event, $listener];
-			}
-		);
-		(new \OCA\OpenCatalogi\Listener\ListenerRegistrar())->register($context);
-
-		$this->assertContains(
-			['OCA\\OpenRegister\\Event\\ObjectCreatingEvent', \OCA\OpenCatalogi\Listener\SingleLawfulValueListener::class],
-			$pairs,
+		$this->assertStringContainsString(
+			'registerEventListener(ObjectCreatingEvent::class, SingleLawfulValueListener::class);',
+			$body,
 			'ListenerRegistrar::register() does not subscribe SingleLawfulValueListener to ObjectCreatingEvent, so nothing fills itself'
 		);
 		$this->assertMatchesRegularExpression(
@@ -529,18 +552,11 @@ class ApplicationRegisterInvariantTest extends TestCase {
 	 * @return void
 	 */
 	public function testRegisterSubscribesTheBatchReviewListener(): void {
-		$pairs   = [];
-		$context = $this->createMock(\OCP\AppFramework\Bootstrap\IRegistrationContext::class);
-		$context->method('registerEventListener')->willReturnCallback(
-			static function (string $event, string $listener) use (&$pairs): void {
-				$pairs[] = [$event, $listener];
-			}
-		);
-		(new \OCA\OpenCatalogi\Listener\ListenerRegistrar())->register($context);
+		$body = $this->listenerRegistrarHelperBody(helper: 'registerPublicationChecks');
 
-		$this->assertContains(
-			['OCA\\OpenRegister\\Event\\TaskTerminalEvent', \OCA\OpenCatalogi\Listener\BatchReviewTaskListener::class],
-			$pairs,
+		$this->assertStringContainsString(
+			'registerEventListener(TaskTerminalEvent::class, BatchReviewTaskListener::class)',
+			$body,
 			'ListenerRegistrar::register() does not subscribe BatchReviewTaskListener to TaskTerminalEvent'
 		);
 

@@ -26,7 +26,7 @@ import {
 	NcNoteCard,
 } from '@nextcloud/vue'
 import BatchReviewPanel from '../../components/review/BatchReviewPanel.vue'
-import WooAssessmentDialog from '../../dialogs/woo/WooAssessmentDialog.vue'
+import WooAssessmentDialog from '../../dialogs/assessment/AssessmentDialog.vue'
 import { embeddedTitleRows } from '../../services/embeddedTitleStatus.js'
 import {
 	ASSESSMENTS,

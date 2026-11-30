@@ -1178,35 +1178,81 @@ class PublicationQueryService implements PublicationQueryServiceInterface {
 		// A signed-in caller keeps every row; only the page is cut (when asked).
 		$keptRows = array_values($rows);
 		if ($this->isAnonymous() === true) {
-			$rowSchemas = array_map(fn (mixed $row): ?int => $this->rowSchemaId(row: $row), $keptRows);
-			$kept = array_flip(
-				$this->applySchemaScopeReadRuleGuard(schemaIds: array_values(array_unique(array_filter($rowSchemas, 'is_int'))))
-			);
-			$keptRows = array_values(
-				array_filter(
-					$keptRows,
-					static fn (int $index): bool => $rowSchemas[$index] !== null && isset($kept[$rowSchemas[$index]]) === true,
-					ARRAY_FILTER_USE_KEY
-				)
-			);
+			$keptRows = $this->rowsWithReadRules(rows: $keptRows);
 		}
 
 		$result['results'] = $keptRows;
 		if ($page !== null) {
-			$result['total'] = count($keptRows);
-			$result['results'] = array_slice($keptRows, $page['offset'], $page['limit']);
-			$result['limit'] = $page['limit'];
-			$result['offset'] = $page['offset'];
-			return $result;
+			return $this->pagedEnvelope(result: $result, page: $page);
 		}
 
-		$dropped = (count($rows) - count($keptRows));
+		return $this->withPageLocalTotal(result: $result, dropped: (count($rows) - count($keptRows)));
+	}//end applyReadRuleGuardToRows()
+
+	/**
+	 * An envelope whose `total` is page-local, lowered by the rows the guard dropped from the page.
+	 *
+	 * @param array   $result  The envelope, `results` holding the rows kept.
+	 * @param integer $dropped The number of rows dropped from the page.
+	 *
+	 * @return array The envelope with its `total` lowered, never below the rows kept.
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md
+	 */
+	private function withPageLocalTotal(array $result, int $dropped): array {
 		if ($dropped > 0 && is_numeric($result['total'] ?? null) === true) {
-			$result['total'] = max(count($keptRows), ((int)$result['total'] - $dropped));
+			$result['total'] = max(count($result['results']), ((int)$result['total'] - $dropped));
 		}
 
 		return $result;
-	}//end applyReadRuleGuardToRows()
+	}//end withPageLocalTotal()
+
+	/**
+	 * The rows an anonymous reader may see: those whose schema carries read rules.
+	 *
+	 * A row without a numeric schema id is dropped, as is a row whose schema the
+	 * read-rule guard leaves out.
+	 *
+	 * @param array<int, mixed> $rows The relation rows, as a list.
+	 *
+	 * @return array<int, mixed> The rows kept, as a list.
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md
+	 */
+	private function rowsWithReadRules(array $rows): array {
+		$rowSchemas = array_map(fn (mixed $row): ?int => $this->rowSchemaId(row: $row), $rows);
+		$kept = array_flip(
+			$this->applySchemaScopeReadRuleGuard(schemaIds: array_values(array_unique(array_filter($rowSchemas, 'is_int'))))
+		);
+
+		return array_values(
+			array_filter(
+				$rows,
+				static fn (int $index): bool => $rowSchemas[$index] !== null && isset($kept[$rowSchemas[$index]]) === true,
+				ARRAY_FILTER_USE_KEY
+			)
+		);
+	}//end rowsWithReadRules()
+
+	/**
+	 * The caller's page of an envelope whose `results` hold the whole guarded list.
+	 *
+	 * `total` becomes the number of rows kept, and the page is cut here.
+	 *
+	 * @param array                       $result The envelope, `results` holding every row kept.
+	 * @param array{limit: int, offset: int} $page   The caller's page.
+	 *
+	 * @return array The envelope with the page's rows, `total`, `limit` and `offset`.
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md
+	 */
+	private function pagedEnvelope(array $result, array $page): array {
+		$result['total'] = count($result['results']);
+		$result['results'] = array_slice($result['results'], $page['offset'], $page['limit']);
+		$result['limit'] = $page['limit'];
+		$result['offset'] = $page['offset'];
+		return $result;
+	}//end pagedEnvelope()
 
 	/**
 	 * The numeric schema id of a result row (array or serialisable entity).
@@ -1571,7 +1617,7 @@ class PublicationQueryService implements PublicationQueryServiceInterface {
 	 *
 	 * @return array<int, int> The document schema ids not already in scope.
 	 *
-	 * @spec openspec/changes/add-document-content-search/tasks.md#task-3
+	 * @spec openspec/changes/archive/2026-11-30-add-document-content-search/tasks.md#task-3
 	 */
 	private function resolveDocumentSchemaIds(array $registerIds, array $schemas): array {
 		if ($registerIds === []) {
@@ -1623,7 +1669,7 @@ class PublicationQueryService implements PublicationQueryServiceInterface {
 	 *
 	 * @return array<int, int> The document schema ids this register carries.
 	 *
-	 * @spec openspec/changes/add-document-content-search/tasks.md#task-3
+	 * @spec openspec/changes/archive/2026-11-30-add-document-content-search/tasks.md#task-3
 	 */
 	private function documentSchemaIdsOfRegister(object $registerMapper, object $schemaMapper, int $registerId): array {
 		try {

@@ -514,7 +514,7 @@ XML;
 		$this->client->method('get')->willReturn($this->mockResponse(200, "Sitemap: /sitemaps/x\n"));
 		$versions = $this->createMock(StandardsVersionService::class);
 		$versions->method('diwooVersion')->willReturn(['declared' => '0.9.8', 'published' => '0.9.8', 'status' => StandardsVersionService::STATUS_CURRENT]);
-		$attribution = $this->createMock(\OCA\OpenCatalogi\Service\WooReadAttribution::class);
+		$attribution = $this->createMock(originalClassName: \OCA\OpenCatalogi\Service\ReadAttribution::class);
 		$attribution->method('report')->willReturn(['fallbackAttributedReads' => 3, 'days' => 30]);
 		$service = new WooReadinessService(
 			$this->clientService,
@@ -579,7 +579,7 @@ XML;
 			$this->settingsService,
 			$this->config,
 			$this->urlGenerator,
-			new ReadinessSections(incidents: $this->createMock(\OCA\OpenCatalogi\Service\Woo\PipelineIncidents::class))
+			new ReadinessSections(incidents: $this->createMock(originalClassName: \OCA\OpenCatalogi\Service\Disclosure\PipelineIncidents::class))
 		);
 
 		$report = $service->runCheck();
@@ -746,7 +746,7 @@ XML;
 			$this->settingsService,
 			$this->config,
 			$this->urlGenerator,
-			new \OCA\OpenCatalogi\Service\Woo\WooIndexFieldMapper($dispatcher)
+			new \OCA\OpenCatalogi\Service\Disclosure\PublicationIndexFieldMapper($dispatcher)
 		);
 	}
 }

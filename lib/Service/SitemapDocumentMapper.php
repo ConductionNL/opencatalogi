@@ -23,8 +23,8 @@
 namespace OCA\OpenCatalogi\Service;
 
 use OCA\OpenCatalogi\Contract\DiwooCompletenessInterface;
-use OCA\OpenCatalogi\Service\Woo\WooCategoryRegistry;
-use OCA\OpenCatalogi\Service\Woo\WooIndexFieldMapper;
+use OCA\OpenCatalogi\Service\Disclosure\WooCategoryRegistry;
+use OCA\OpenCatalogi\Service\Disclosure\PublicationIndexFieldMapper;
 
 /**
  * The DiWoo document of one downloadable file: location, dates, publisher, format
@@ -88,7 +88,7 @@ class SitemapDocumentMapper implements DiwooCompletenessInterface {
 	 * @param OpenRegisterLookup $openRegister Reaches OpenRegister for the organisation lookup.
 	 * @param FileFacts|null $fileFacts Reads each file's type from its bytes (REQ-PFF-001); without it no format is emitted.
 	 * @param InstanceSettings|null $instance Holds the moment the DiWoo fields were introduced; without it every record is legacy.
-	 * @param WooIndexFieldMapper|null $fieldMapper Reads the four Woo-index fields from integriq's
+	 * @param PublicationIndexFieldMapper|null $fieldMapper Reads the four Woo-index fields from integriq's
 	 *                                              mapping; without it every field is the built-in read.
 	 *
 	 * @spec openspec/changes/archive/2026-11-29-publications-name-their-responsible-organisation/specs/woo-compliance/spec.md#requirement-a-publication-names-its-responsible-organisation-apart-from-its-publisher-req-pro-001
@@ -99,7 +99,7 @@ class SitemapDocumentMapper implements DiwooCompletenessInterface {
 		OpenRegisterLookup $openRegister,
 		private readonly ?FileFacts $fileFacts = null,
 		?InstanceSettings $instance = null,
-		private readonly ?WooIndexFieldMapper $fieldMapper = null,
+		private readonly ?PublicationIndexFieldMapper $fieldMapper = null,
 	) {
 		$this->fields = new SitemapDocumentFields(tooiVocabulary: $tooiVocabulary, instance: $instance);
 		$this->organisations = new SitemapOrganisationElements(tooiVocabulary: $tooiVocabulary, openRegister: $openRegister);

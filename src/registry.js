@@ -46,8 +46,8 @@ import FlowDetailSidebar from './views/flows/FlowDetailSidebar.vue'
 import { createCaseTypeActionHandlers } from './services/caseTypeActions.js'
 import { createConnectionHandlers } from './services/connectionRegistry.js'
 import { createPublicationActionHandlers } from './services/publicationActions.js'
+import { createWooBatchHandlers } from './services/publicationBatches.js'
 import { createRetentionActionHandlers } from './services/retentionActions.js'
-import { createWooBatchHandlers } from './services/wooBatches.js'
 import { navigationStore, objectStore } from './store/store.js'
 
 // Page components load on first render (PERF-HANDOFF lever 2): each view is
@@ -77,7 +77,7 @@ const WooBatchDetailView = lazyComponent(
 	'WooBatchDetailView',
 )
 const WooRedactionView = lazyComponent(
-	() => import('./views/woo/WooRedaction.vue'),
+	() => import('./views/disclosure/Redaction.vue'),
 	'WooRedactionView',
 )
 const HarvestFeedDetailView = lazyComponent(

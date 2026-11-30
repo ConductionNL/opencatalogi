@@ -34,8 +34,8 @@ use DateTime;
 use DOMDocument;
 use OCA\OpenCatalogi\BackgroundJob\DiwooSitemapReconciliation;
 use OCA\OpenCatalogi\Contract\HarvesterReadinessServiceInterface;
-use OCA\OpenCatalogi\Service\Woo\PipelineIncidentSettings;
-use OCA\OpenCatalogi\Service\Woo\WooIndexFieldMapper;
+use OCA\OpenCatalogi\Service\Disclosure\PipelineIncidentSettings;
+use OCA\OpenCatalogi\Service\Disclosure\PublicationIndexFieldMapper;
 use OCP\Http\Client\IClientService;
 use OCP\Http\Client\IResponse;
 use OCP\IAppConfig;
@@ -212,7 +212,7 @@ class WooReadinessService implements HarvesterReadinessServiceInterface {
 			'checks' => $checks,
 			'registration' => $registration,
 			// REQ-WIM-004: where the Woo-index fields come from.
-			'mapping' => ($this->sections->fieldMapper?->source() ?? WooIndexFieldMapper::BUILT_IN_SOURCE),
+			'mapping' => ($this->sections->fieldMapper?->source() ?? PublicationIndexFieldMapper::BUILT_IN_SOURCE),
 		];
 		// The Woo requests not yet handed to dossiq (REQ-WHD-003). Reported, not
 		// a check: they say nothing about whether the index can harvest.

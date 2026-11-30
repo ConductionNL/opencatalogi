@@ -1418,9 +1418,8 @@ class PublicationService implements PublicationServiceInterface {
 	 * @NoAdminRequired
 	 * @NoCSRFRequired
 	 *
-	 * @SuppressWarnings(PHPMD.CyclomaticComplexity)
-	 *
 	 * @spec openspec/specs/publications/spec.md
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#3-unit-size
 	 */
 	public function download(
 		string $id,
@@ -1438,68 +1437,14 @@ class PublicationService implements PublicationServiceInterface {
 			$objectService = $this->getObjectService();
 			$this->setObjectServiceContext(objectService: $objectService, objectId: $id);
 
-			// Validate existence and enforce RBAC before serving any file content: find()
-			// denies objects the caller may not read (anonymous → public-group reads only).
-			$object = $objectService->find(id: $id);
-			if ($object === null) {
-				return new JSONResponse(['error' => 'Not Found'], 404);
-			}
-
-			$sharedNames = $this->sharedFileNamesForAnonymousCaller(id: $id);
-
-			// Create the ZIP archive.
-			$fileService = $this->getFileService();
-			$zipInfo = $fileService->createObjectFilesZip($id);
-			if ($sharedNames !== null) {
-				$this->removeZipEntriesNotIn(zipPath: $zipInfo['path'], keepNames: $sharedNames);
-			}
-
-			$this->moveZipEntriesIntoAttachmentsFolder(zipPath: $zipInfo['path']);
-
-			// Render the publication metadata PDF and pipe it into the ZIP alongside the
-			// attachments streamed from OR's file service (DWN-OR-001 / DWN-OR-003).
-			$metadataPdf = $this->downloadService->createPublicationFile(
-				objectService: $objectService,
-				id: $id,
-				options: [
-					'download' => true,
-					'publication' => $object->jsonSerialize(),
-				]
-			);
-
-			if ($metadataPdf instanceof JSONResponse) {
-				if (file_exists($zipInfo['path']) === true) {
-					unlink($zipInfo['path']);
-				}
-
-				return $metadataPdf;
-			}
-
-			$this->addFileToZip(
-				zipPath: $zipInfo['path'],
-				entryName: $metadataPdf['filename'],
-				content: $metadataPdf['content']
-			);
-
-			// Read the ZIP file content.
-			$zipContent = file_get_contents($zipInfo['path']);
-			if ($zipContent === false) {
-				// Clean up temporary file.
-				if (file_exists($zipInfo['path']) === true) {
-					unlink($zipInfo['path']);
-				}
-
-				throw new Exception('Failed to read ZIP file content');
-			}
-
-			// Clean up temporary file after reading.
-			if (file_exists($zipInfo['path']) === true) {
-				unlink($zipInfo['path']);
+			$zipInfo = $this->buildDownloadZip(objectService: $objectService, id: $id);
+			if ($zipInfo instanceof JSONResponse) {
+				return $zipInfo;
 			}
 
 			// Return the ZIP file as a download response.
 			return new DataDownloadResponse(
-				$zipContent,
+				$this->readAndRemoveZip(zipPath: $zipInfo['path']),
 				$zipInfo['filename'],
 				$zipInfo['mimeType']
 			);
@@ -1515,6 +1460,102 @@ class PublicationService implements PublicationServiceInterface {
 		}//end try
 
 	}//end download()
+
+	/**
+	 * Build the download ZIP of an object the caller may read: its files (shared ones
+	 * only for an anonymous caller) in the attachments folder, plus the rendered
+	 * publication metadata PDF.
+	 *
+	 * @param mixed  $objectService The OpenRegister object service, context already set
+	 * @param string $id            The object identifier
+	 *
+	 * @return array|JSONResponse The ZIP info (path, filename, mimeType); a 404 when the
+	 *                            caller may not read the object; or the error the metadata
+	 *                            renderer answered (the ZIP is then removed)
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#3-unit-size
+	 */
+	private function buildDownloadZip(mixed $objectService, string $id): array|JSONResponse
+	{
+		// Validate existence and enforce RBAC before serving any file content: find()
+		// denies objects the caller may not read (anonymous → public-group reads only).
+		$object = $objectService->find(id: $id);
+		if ($object === null) {
+			return new JSONResponse(['error' => 'Not Found'], 404);
+		}
+
+		$sharedNames = $this->sharedFileNamesForAnonymousCaller(id: $id);
+
+		// Create the ZIP archive.
+		$zipInfo = $this->getFileService()->createObjectFilesZip($id);
+		if ($sharedNames !== null) {
+			$this->removeZipEntriesNotIn(zipPath: $zipInfo['path'], keepNames: $sharedNames);
+		}
+
+		$this->moveZipEntriesIntoAttachmentsFolder(zipPath: $zipInfo['path']);
+
+		// Render the publication metadata PDF and pipe it into the ZIP alongside the
+		// attachments streamed from OR's file service (DWN-OR-001 / DWN-OR-003).
+		$metadataPdf = $this->downloadService->createPublicationFile(
+			objectService: $objectService,
+			id: $id,
+			options: [
+				'download' => true,
+				'publication' => $object->jsonSerialize(),
+			]
+		);
+
+		if ($metadataPdf instanceof JSONResponse) {
+			$this->removeTemporaryFile(path: $zipInfo['path']);
+			return $metadataPdf;
+		}
+
+		$this->addFileToZip(
+			zipPath: $zipInfo['path'],
+			entryName: $metadataPdf['filename'],
+			content: $metadataPdf['content']
+		);
+
+		return $zipInfo;
+	}//end buildDownloadZip()
+
+	/**
+	 * Read a temporary ZIP file and remove it, whether the read worked or not.
+	 *
+	 * @param string $zipPath The temporary ZIP path
+	 *
+	 * @return string The ZIP content
+	 *
+	 * @throws Exception When the file cannot be read
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#3-unit-size
+	 */
+	private function readAndRemoveZip(string $zipPath): string
+	{
+		$zipContent = file_get_contents($zipPath);
+		$this->removeTemporaryFile(path: $zipPath);
+		if ($zipContent === false) {
+			throw new Exception('Failed to read ZIP file content');
+		}
+
+		return $zipContent;
+	}//end readAndRemoveZip()
+
+	/**
+	 * Remove a temporary file when it exists.
+	 *
+	 * @param string $path The file path
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#3-unit-size
+	 */
+	private function removeTemporaryFile(string $path): void
+	{
+		if (file_exists($path) === true) {
+			unlink($path);
+		}
+	}//end removeTemporaryFile()
 
 	/**
 	 * Add an in-memory artefact to an existing ZIP archive.
@@ -3023,47 +3064,56 @@ class PublicationService implements PublicationServiceInterface {
 	/**
 	 * Compare two values for sorting
 	 *
-	 * Handles different data types appropriately for sorting
+	 * A null sorts first; two strings that both read as dates compare as dates,
+	 * two numbers as numbers, anything else as strings.
 	 *
 	 * @param mixed $a First value
 	 * @param mixed $b Second value
 	 *
 	 * @return integer -1, 0, or 1 for less than, equal, or greater than
 	 *
-	 * @SuppressWarnings(PHPMD.CyclomaticComplexity)
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md
 	 */
 	private function compareValues($a, $b): int {
-		// Handle null values.
-		if ($a === null && $b === null) {
-			return 0;
+		if ($a === null || $b === null) {
+			return ((int)($a !== null) - (int)($b !== null));
 		}
 
-		if ($a === null) {
-			return -1;
+		$byDate = $this->compareAsDates(a: $a, b: $b);
+		if ($byDate !== null) {
+			return $byDate;
 		}
 
-		if ($b === null) {
-			return 1;
-		}
-
-		// Handle date strings.
-		if (is_string($a) === true && is_string($b) === true) {
-			$dateA = strtotime($a);
-			$dateB = strtotime($b);
-
-			if ($dateA !== false && $dateB !== false) {
-				return ($dateA <=> $dateB);
-			}
-		}
-
-		// Handle numeric values.
 		if (is_numeric($a) === true && is_numeric($b) === true) {
 			return ($a <=> $b);
 		}
 
-		// Handle string comparison.
 		return strcmp((string)$a, (string)$b);
 	}//end compareValues()
+
+	/**
+	 * Compare two values as dates, when both are strings that read as one.
+	 *
+	 * @param mixed $a First value
+	 * @param mixed $b Second value
+	 *
+	 * @return integer|null -1, 0 or 1, or null when either is no date string
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md
+	 */
+	private function compareAsDates($a, $b): ?int {
+		if (is_string($a) === false || is_string($b) === false) {
+			return null;
+		}
+
+		$dateA = strtotime($a);
+		$dateB = strtotime($b);
+		if ($dateA === false || $dateB === false) {
+			return null;
+		}
+
+		return ($dateA <=> $dateB);
+	}//end compareAsDates()
 
 	/**
 	 * Get a single publication with optional federation support

@@ -23,8 +23,8 @@ use OCA\OpenCatalogi\Service\SettingsService;
 use OCA\OpenCatalogi\Service\SitemapDocumentMapper;
 use OCA\OpenCatalogi\Service\SitemapService;
 use OCA\OpenCatalogi\Service\TooiVocabularyService;
-use OCA\OpenCatalogi\Service\Woo\LocalCategoryAdmission;
-use OCA\OpenCatalogi\Service\Woo\WooCategoryRegistry;
+use OCA\OpenCatalogi\Service\Disclosure\LocalCategoryAdmission;
+use OCA\OpenCatalogi\Service\Disclosure\WooCategoryRegistry;
 use OCA\OpenCatalogi\Tests\Unit\Service\Support\FileFactsByExtension;
 use OCP\App\IAppManager;
 use OCP\IAppConfig;
@@ -43,8 +43,8 @@ require_once __DIR__ . '/Support/FileFactsByExtension.php';
  * @uses \OCA\OpenCatalogi\Service\OpenRegisterLookup
  * @uses \OCA\OpenCatalogi\Service\InstanceSettings
  * @uses \OCA\OpenCatalogi\Service\TooiVocabularyService
- * @uses \OCA\OpenCatalogi\Service\Woo\WooCategoryRegistry
- * @uses \OCA\OpenCatalogi\Service\Woo\LocalCategoryAdmission
+ * @uses \OCA\OpenCatalogi\Service\Disclosure\WooCategoryRegistry
+ * @uses \OCA\OpenCatalogi\Service\Disclosure\LocalCategoryAdmission
  * @uses \OCA\OpenCatalogi\Service\WooCategory
  * @uses \OCA\OpenCatalogi\Service\FileFacts
  * @uses \OCA\OpenCatalogi\Service\SitemapDocumentFields

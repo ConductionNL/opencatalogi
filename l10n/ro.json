@@ -905,6 +905,7 @@
         "This organisation cannot be activated: %s": "Această organizație nu poate fi activată: %s",
         "The organisation could not be saved: %s": "Organizația nu a putut fi salvată: %s",
         "The organisation registers could not be read: %s": "Registrele de organizații nu au putut fi citite: %s",
+        "Too many uploads in a short time: the server allows a limited number per minute. Wait a minute, then retry the files that failed.": "Prea multe încărcări într-un timp scurt: serverul permite doar un număr limitat pe minut. Așteptați un minut, apoi reîncercați fișierele care au eșuat.",
         "Failed to save settings": "Setările nu au putut fi salvate",
         "Title not written: the redaction check did not pass": "Titlul nu a fost scris: verificarea anonimizării nu a trecut",
         "Broadcasts": "Difuzări",

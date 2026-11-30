@@ -39,7 +39,8 @@ namespace OCA\OpenCatalogi\Controller;
 use OCA\OpenCatalogi\Contract\InformationCategoryRegistryInterface;
 use OCA\OpenCatalogi\Contract\TransparencyWorkflowServiceInterface;
 use OCA\OpenCatalogi\Service\CapabilityRights;
-use OCA\OpenCatalogi\Service\Woo\CaseDocuments;
+use OCA\OpenCatalogi\Service\Disclosure\CaseDocuments;
+use OCA\OpenCatalogi\Service\Disclosure\RedactionNotVerifiableException;
 use OCA\OpenCatalogi\Settings\OpenCatalogiAdmin;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Http;
@@ -100,7 +101,7 @@ class WooController extends Controller {
 	 * @spec openspec/specs/woo-transparency/spec.md#requirement-weigeringsgronden-refusal-grounds
 	 *
 	 * @no-admin-idor-exempt Returns the WOO Art. 5.1/5.2 refusal-grounds catalogue: dossiq's
-	 *   list, or the vendored snapshot of it (`Service\Woo\RefusalGrounds`) — published
+	 *   list, or the vendored snapshot of it (`Service\Disclosure\RefusalGrounds`) — published
 	 *   Dutch statute, the same rows for every caller. The only parameter is a `search`
 	 *   substring filter over that list, so there is no caller-supplied object id and
 	 *   nothing to scope. Verifiable by reading `WooService::getWeigeringsgronden()`.
