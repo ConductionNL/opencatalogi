@@ -418,14 +418,76 @@ describe('CatalogPublicationsIndex', () => {
 		).toBe('')
 	})
 
-	it('hands the table the never-goes-live label as text for such a row', async () => {
-		objectStore.menuCatalogs = [catalog('woo', [19], [173, 184])]
-		const { wrapper } = mountPage()
-		await flushPromises()
+	describe('the never-goes-live line in the title cell', () => {
+		const LABEL =
+			'Never goes live: the depublication date is on or before the publication date'
+		const self = { register: 19, schema: 173 }
+		const neverOpens = {
+			'@self': self,
+			publicationDate: '2999-01-02',
+			depublicationDate: '2999-01-01',
+		}
+		const opens = {
+			'@self': self,
+			publicationDate: '2999-01-01',
+			depublicationDate: '2999-01-02',
+		}
 
-		expect(indexPage(wrapper).vm.$attrs.style).toEqual({
-			'--publication-never-live-label':
-				'"Never goes live: the depublication date is on or before the publication date"',
+		/**
+		 * The attrs CnIndexPage gets for a publication column config.
+		 *
+		 * @param {object} publicationPairConfig The config.
+		 * @return {Promise<object>} The attrs.
+		 */
+		async function attrsFor(publicationPairConfig) {
+			objectStore.menuCatalogs = [catalog('woo', [19], [173, 184])]
+			const { wrapper } = mountPage({ publicationPairConfig })
+			await flushPromises()
+			return indexPage(wrapper).vm.$attrs
+		}
+
+		it('is the second line of an object title column', async () => {
+			const updated = { key: '@self.updated', label: 'Updated' }
+			const { columns } = await attrsFor({
+				columns: [{ key: '@self.name', label: 'Name' }, updated],
+			})
+
+			expect(columns[0]).toMatchObject({ key: '@self.name', label: 'Name' })
+			expect(columns[0].secondary(neverOpens)).toBe(LABEL)
+			expect(columns[0].secondary(opens)).toBe('')
+			expect(columns[1]).toEqual(updated)
+		})
+
+		it('goes on the link column when one is marked', async () => {
+			const { columns } = await attrsFor({
+				columns: ['status', { key: '@self.name', link: true }],
+			})
+
+			expect(columns[0]).toBe('status')
+			expect(columns[1].secondary(neverOpens)).toBe(LABEL)
+		})
+
+		it('reaches a schema-key title column through columnOverrides', async () => {
+			const { columns, columnOverrides } = await attrsFor({
+				columns: ['title', 'status'],
+				columnOverrides: { title: { width: '200px' } },
+			})
+
+			expect(columns).toEqual(['title', 'status'])
+			expect(columnOverrides.title.width).toBe('200px')
+			expect(columnOverrides.title.secondary(neverOpens)).toBe(LABEL)
+			expect(columnOverrides.title.secondary(opens)).toBe('')
+		})
+
+		it('keeps the second line a column has of its own for other rows', async () => {
+			const { columns } = await attrsFor({
+				columns: [{ key: '@self.name', secondary: (row) => row.summary }],
+			})
+
+			expect(columns[0].secondary(neverOpens)).toBe(LABEL)
+			expect(columns[0].secondary({ ...opens, summary: 'Notes' })).toBe(
+				'Notes',
+			)
 		})
 	})
 

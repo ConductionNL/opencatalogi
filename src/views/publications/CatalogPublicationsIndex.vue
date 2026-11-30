@@ -61,7 +61,6 @@
 		:viewTo="rowTarget"
 		:cardAccent="cardAccent"
 		:rowClass="rowClass"
-		:style="neverLiveLabelStyle"
 		:editOpensDetail="true"
 		@rowClick="onRowOpen"
 		@rowAuxClick="onRowOpen"
@@ -303,7 +302,12 @@ export default {
 								this.bindBulkAction(action),
 							)
 			}
-			return { ...this.actionToggles, ...attrs, ...config }
+			return {
+				...this.actionToggles,
+				...attrs,
+				...config,
+				...this.withNeverLiveLine(config),
+			}
 		},
 
 		/**
@@ -313,25 +317,6 @@ export default {
 		 */
 		overlayOpen() {
 			return Boolean(navigationStore.modal || navigationStore.dialog)
-		},
-
-		/**
-		 * The never-goes-live label as a CSS string, which the stylesheet writes
-		 * into the title cell of such a row, so the table names it in text and
-		 * not by colour alone.
-		 *
-		 * @return {object} The custom property.
-		 * @spec openspec/specs/dashboard/spec.md#requirement-dashboard-overview-view-dsh-010
-		 */
-		neverLiveLabelStyle() {
-			return {
-				'--publication-never-live-label': JSON.stringify(
-					t(
-						'opencatalogi',
-						'Never goes live: the depublication date is on or before the publication date',
-					),
-				),
-			}
 		},
 
 		/** @spec openspec/specs/publications/spec.md#requirement-publication-list-endpoint-must-filter-by-the-catalogs-configured-registers-and-schemas-pub-003 */
@@ -517,6 +502,72 @@ export default {
 		},
 
 		/**
+		 * The second line of a publication's title cell: the never-goes-live
+		 * label for a window that closes before it opens, so the table names it
+		 * in text and not by colour alone.
+		 *
+		 * @param {object} row The row.
+		 * @return {string} The label, or none.
+		 * @spec openspec/specs/dashboard/spec.md#requirement-dashboard-overview-view-dsh-010
+		 */
+		neverLiveLine(row) {
+			return this.isPublicationRow(row) && hasInvalidWindow(row)
+				? t(
+						'opencatalogi',
+						'Never goes live: the depublication date is on or before the publication date',
+					)
+				: ''
+		},
+
+		/**
+		 * The column config with `neverLiveLine` as the second line of the title
+		 * column, the one the table treats as the title: the first `link`
+		 * column, else the first. An object column takes it directly; a schema
+		 * key takes it through `columnOverrides`, which the table applies only
+		 * to string columns. A column with a template line of its own keeps it.
+		 *
+		 * @param {object} config The page config.
+		 * @return {object} The `columns` and `columnOverrides` to use, or none.
+		 * @spec openspec/specs/dashboard/spec.md#requirement-dashboard-overview-view-dsh-010
+		 */
+		withNeverLiveLine(config) {
+			const columns = config.columns
+			if (!Array.isArray(columns) || columns.length === 0) {
+				return {}
+			}
+			const linked = columns.findIndex((c) => c?.link === true)
+			const index = linked === -1 ? 0 : linked
+			const column = columns[index]
+			if (typeof column === 'string') {
+				const overrides = config.columnOverrides || {}
+				const own = overrides[column]?.secondary
+				if (own !== undefined && typeof own !== 'function') {
+					return {}
+				}
+				return {
+					columnOverrides: {
+						...overrides,
+						[column]: {
+							...overrides[column],
+							secondary: (row) =>
+								this.neverLiveLine(row) || (own ? own(row) : ''),
+						},
+					},
+				}
+			}
+			const own = column?.secondary
+			if (!column || (own !== undefined && typeof own !== 'function')) {
+				return {}
+			}
+			const titled = [...columns]
+			titled[index] = {
+				...column,
+				secondary: (row) => this.neverLiveLine(row) || (own ? own(row) : ''),
+			}
+			return { columns: titled }
+		},
+
+		/**
 		 * A publication card's status color and icon; other rows get none.
 		 *
 		 * @param {object} row The card's object.
@@ -695,12 +746,8 @@ export default {
 	border-inline-start: 3px solid var(--color-error);
 }
 
-:deep(tr.publication-row--never-live > td.cn-table-col--title::after) {
-	content: var(--publication-never-live-label);
-	display: block;
-	white-space: normal;
-	font-size: 12px;
-	font-weight: 600;
+:deep(tr.publication-row--never-live .cn-table-cell__secondary) {
 	color: var(--color-error-text);
+	font-weight: 600;
 }
 </style>
