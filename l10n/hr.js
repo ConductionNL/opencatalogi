@@ -906,6 +906,7 @@ OC.L10N.register(
         "This organisation cannot be activated: %s": "Ova se organizacija ne može aktivirati: %s",
         "The organisation could not be saved: %s": "Organizaciju nije bilo moguće spremiti: %s",
         "The organisation registers could not be read: %s": "Registre organizacija nije bilo moguće pročitati: %s",
+        "Too many uploads in a short time: the server allows a limited number per minute. Wait a minute, then retry the files that failed.": "Previše prijenosa u kratkom vremenu: poslužitelj dopušta ograničen broj u minuti. Pričekajte minutu, a zatim ponovno pokušajte s datotekama koje nisu uspjele.",
         "Failed to save settings": "Spremanje postavki nije uspjelo",
         "Title not written: the redaction check did not pass": "Naslov nije upisan: provjera zacrnjenja nije prošla",
         "Broadcasts": "Emitiranja",

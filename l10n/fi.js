@@ -906,6 +906,7 @@ OC.L10N.register(
         "This organisation cannot be activated: %s": "Tätä organisaatiota ei voi aktivoida: %s",
         "The organisation could not be saved: %s": "Organisaatiota ei voitu tallentaa: %s",
         "The organisation registers could not be read: %s": "Organisaatiorekistereitä ei voitu lukea: %s",
+        "Too many uploads in a short time: the server allows a limited number per minute. Wait a minute, then retry the files that failed.": "Liian monta latausta lyhyessä ajassa: palvelin sallii vain rajallisen määrän minuutissa. Odota minuutti ja yritä sitten epäonnistuneita tiedostoja uudelleen.",
         "Failed to save settings": "Asetusten tallentaminen epäonnistui",
         "Title not written: the redaction check did not pass": "Otsikkoa ei kirjoitettu: peittämisen tarkistus ei mennyt läpi",
         "Broadcasts": "Lähetykset",

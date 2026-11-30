@@ -27,7 +27,7 @@ namespace OCA\OpenCatalogi\Service\Review;
 use DateTimeImmutable;
 use DateTimeInterface;
 use DateTimeZone;
-use OCA\OpenCatalogi\Service\Woo\BatchPublicationWriter;
+use OCA\OpenCatalogi\Service\Disclosure\BatchPublicationWriter;
 use OCP\IURLGenerator;
 
 /**

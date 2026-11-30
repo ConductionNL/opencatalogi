@@ -21,7 +21,7 @@ namespace OCA\OpenCatalogi\Tests\Unit\Service\ValueList;
 
 use OCA\OpenCatalogi\Service\ValueList\CuratedCategoryRegistry;
 use OCA\OpenCatalogi\Service\ValueList\ValueListChoiceStore;
-use OCA\OpenCatalogi\Service\Woo\WooCategoryRegistry;
+use OCA\OpenCatalogi\Service\Disclosure\WooCategoryRegistry;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
 

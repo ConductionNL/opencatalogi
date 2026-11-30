@@ -23,8 +23,8 @@
 namespace OCA\OpenCatalogi\Service;
 
 use OCA\OpenCatalogi\Contract\DiwooCompletenessInterface;
-use OCA\OpenCatalogi\Service\Woo\WooCategoryRegistry;
-use OCA\OpenCatalogi\Service\Woo\WooIndexFieldMapper;
+use OCA\OpenCatalogi\Service\Disclosure\WooCategoryRegistry;
+use OCA\OpenCatalogi\Service\Disclosure\WooIndexFieldMapper;
 
 /**
  * The DiWoo document of one downloadable file: location, dates, publisher, format
