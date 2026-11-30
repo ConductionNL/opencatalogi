@@ -247,7 +247,10 @@ describe('the queue', () => {
 
 	it('closes a card menu once a move or Redact is chosen, so the dialog it opens is not covered', () => {
 		// A menu left open sits over the grounds dialog and takes its clicks (live, 25 Nov 2026).
-		const source = readFileSync(join(__dirname, '..', 'woo', 'WooBatchDetail.vue'), 'utf8')
+		const source = readFileSync(
+			join(__dirname, '..', 'woo', 'WooBatchDetail.vue'),
+			'utf8',
+		)
 		const card = source.indexOf("'Actions for {name}'")
 		const menu = source.slice(
 			source.lastIndexOf('<NcActions', card),

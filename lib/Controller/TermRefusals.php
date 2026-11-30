@@ -27,8 +27,8 @@ declare(strict_types=1);
 
 namespace OCA\OpenCatalogi\Controller;
 
-use OCA\OpenCatalogi\Service\Woo\TermEngineUnavailableException;
-use OCA\OpenCatalogi\Service\Woo\TermRefusedException;
+use OCA\OpenCatalogi\Service\Disclosure\TermEngineUnavailableException;
+use OCA\OpenCatalogi\Service\Disclosure\TermRefusedException;
 use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\JSONResponse;
 use OCP\IL10N;

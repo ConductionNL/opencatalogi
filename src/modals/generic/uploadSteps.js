@@ -44,7 +44,8 @@ export function failedUploadsMessage(results) {
 	if (rejected.length === 0) {
 		return null
 	}
-	const shown = rejected.find((r) => r.reason?.response?.status === 429) ?? rejected[0]
+	const shown =
+		rejected.find((r) => r.reason?.response?.status === 429) ?? rejected[0]
 	return uploadErrorMessage(shown.reason)
 }
 

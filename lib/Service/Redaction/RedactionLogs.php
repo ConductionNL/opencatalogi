@@ -27,7 +27,7 @@ declare(strict_types=1);
 
 namespace OCA\OpenCatalogi\Service\Redaction;
 
-use OCA\OpenCatalogi\Service\Woo\DocumentRedactor;
+use OCA\OpenCatalogi\Service\Disclosure\DocumentRedactor;
 
 /**
  * Reads redaction logs: what was removed, and on which ground.

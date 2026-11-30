@@ -30,8 +30,8 @@ declare(strict_types=1);
 namespace OCA\OpenCatalogi\Service\Redaction;
 
 use OCA\OpenCatalogi\Service\Publication\RedactionVerdict;
-use OCA\OpenCatalogi\Service\Woo\BatchPublicationWriter;
-use OCA\OpenCatalogi\Service\Woo\DocumentRedactor;
+use OCA\OpenCatalogi\Service\Disclosure\BatchPublicationWriter;
+use OCA\OpenCatalogi\Service\Disclosure\DocumentRedactor;
 use OCP\IL10N;
 use Psr\Container\ContainerInterface;
 use RuntimeException;

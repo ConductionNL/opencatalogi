@@ -30,8 +30,8 @@ declare(strict_types=1);
 namespace OCA\OpenCatalogi\Service;
 
 use OCA\OpenCatalogi\Service\Handover\HandoverState;
-use OCA\OpenCatalogi\Service\Woo\PipelineIncidents;
-use OCA\OpenCatalogi\Service\Woo\WooIndexFieldMapper;
+use OCA\OpenCatalogi\Service\Disclosure\PipelineIncidents;
+use OCA\OpenCatalogi\Service\Disclosure\PublicationIndexFieldMapper;
 
 /**
  * The optional sections of the readiness report.
@@ -43,15 +43,15 @@ final class ReadinessSections {
 	/**
 	 * Constructor.
 	 *
-	 * @param WooIndexFieldMapper|null $fieldMapper Where the Woo-index fields come from (REQ-WIM-004).
+	 * @param PublicationIndexFieldMapper|null $fieldMapper Where the Woo-index fields come from (REQ-WIM-004).
 	 * @param HandoverState|null $handover What the hand-over of the Woo requests to dossiq left; null reports nothing.
-	 * @param WooReadAttribution|null $readAttribution Counts the reads logged under the fallback activity.
+	 * @param ReadAttribution|null $readAttribution Counts the reads logged under the fallback activity.
 	 * @param PipelineIncidents|null $incidents Tells the incident group about a failure (REQ-WNO-004).
 	 */
 	public function __construct(
-		public readonly ?WooIndexFieldMapper $fieldMapper = null,
+		public readonly ?PublicationIndexFieldMapper $fieldMapper = null,
 		public readonly ?HandoverState $handover = null,
-		public readonly ?WooReadAttribution $readAttribution = null,
+		public readonly ?ReadAttribution $readAttribution = null,
 		public readonly ?PipelineIncidents $incidents = null,
 	) {
 	}//end __construct()
