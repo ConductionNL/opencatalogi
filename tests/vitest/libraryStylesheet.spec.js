@@ -25,10 +25,16 @@ const loaders = [
 
 describe('nextcloud-vue stylesheet', () => {
 	it('is linked by every page that loads the shared nextcloud-vue chunk', () => {
-		expect(loaders.length).toBeGreaterThanOrEqual(7)
+		// The two page templates; the Dashboard widgets link it themselves when
+		// one is drawn (see the next test).
+		expect(loaders.length).toBeGreaterThanOrEqual(2)
 		for (const file of loaders) {
 			expect(read(file), file).toMatch(/addStyle\([^)]*'nextcloud-vue'\)/)
 		}
+	})
+
+	it('is linked by the Dashboard widgets module when a widget is drawn, not by every Dashboard', () => {
+		expect(read('src/dashboardWidgetsApp.js')).toMatch(/generateFilePath\('opencatalogi', 'css', 'nextcloud-vue\.css'\)/)
 	})
 
 	it('is no longer inserted from the main bundle', () => {
