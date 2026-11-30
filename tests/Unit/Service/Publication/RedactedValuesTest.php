@@ -15,7 +15,7 @@
  *
  * @link https://www.OpenCatalogi.nl
  *
- * @spec openspec/changes/published-file-carries-its-facts/tasks.md#task-2.2b
+ * @spec openspec/changes/archive/2026-11-29-published-file-carries-its-facts/tasks.md#task-2.2b
  */
 
 declare(strict_types=1);

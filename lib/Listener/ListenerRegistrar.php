@@ -34,6 +34,10 @@ use OCA\OpenRegister\Event\RegisterCreatedEvent;
 use OCA\OpenRegister\Event\RegisterUpdatedEvent;
 use OCA\OpenRegister\Event\TaskTerminalEvent;
 use OCA\OpenRegister\Event\ToolRegistrationEvent;
+use OCA\OpenCatalogi\Event\ObligationsRequestedEvent;
+use OCA\OpenCatalogi\Harvest\HarvestObligationsListener;
+use OCA\OpenCatalogi\Harvest\RegisterSourceFetchersListener;
+use OCA\OpenRegister\Service\Sync\RegisterSourceFetchersEvent;
 use OCA\OpenCatalogi\BackgroundJob\MetadataSuggestionQueue;
 use OCA\OpenCatalogi\Contract\MetadataSuggestionQueueInterface;
 use OCP\AppFramework\Bootstrap\IRegistrationContext;
@@ -61,50 +65,69 @@ class ListenerRegistrar {
 	 * @spec exclude Component wiring; subscribes existing listeners, no behaviour of its own.
 	 */
 	public function register(IRegistrationContext $context): void {
-		$context->registerEventListener(
-			event: ObjectCreatedEvent::class,
-			listener: ObjectCreatedEventListener::class
-		);
+		$this->registerObjectSaveFollowUps(context: $context);
+		$this->registerCatalogListeners(context: $context);
+		$this->registerWriteGuards(context: $context);
+		$this->registerFileListeners(context: $context);
+		$this->registerContributions(context: $context);
+		$this->registerPublicationChecks(context: $context);
+		$this->registerRegisterAndPageListeners(context: $context);
+
+	}//end register()
+
+	/**
+	 * The listeners that follow up a saved object: metadata suggestions, portal
+	 * account removal, PLOOI delivery, source absence and readiness checks.
+	 *
+	 * @param IRegistrationContext $context The registration context
+	 *
+	 * @return void
+	 *
+	 * @psalm-suppress InvalidArgument OpenRegister events extend OCP Event.
+	 *
+	 * @spec exclude Component wiring; subscribes existing listeners, no behaviour of its own.
+	 */
+	private function registerObjectSaveFollowUps(IRegistrationContext $context): void {
+		$context->registerEventListener(event: ObjectCreatedEvent::class, listener: ObjectCreatedEventListener::class);
 
 		// Woo metadata suggestions (REQ-WMS-001): queue the rules floor for a new
 		// publication, so missing Woo metadata is proposed after the save.
-		$context->registerEventListener(
-			event: ObjectCreatedEvent::class,
-			listener: MetadataSuggestionListener::class
-		);
+		$context->registerEventListener(event: ObjectCreatedEvent::class, listener: MetadataSuggestionListener::class);
 		// The listener queues through this contract; bound here, beside its only
 		// caller, so the service bindings take no further dependency on BackgroundJob/.
 		$context->registerServiceAlias(MetadataSuggestionQueueInterface::class, MetadataSuggestionQueue::class);
-		$context->registerEventListener(
-			event: ObjectUpdatedEvent::class,
-			listener: ObjectUpdatedEventListener::class
-		);
+		$context->registerEventListener(event: ObjectUpdatedEvent::class, listener: ObjectUpdatedEventListener::class);
 
 		// Woo citizen journey (citizen-collections, REQ-CCOL-007): when portaliq
 		// marks a portal account removed, delete that resident's dossiers and
 		// saved searches. portaliq has no removal event; the account update is it.
-		$context->registerEventListener(
-			event: ObjectUpdatedEvent::class,
-			listener: PortalAccountRemovedListener::class
-		);
+		$context->registerEventListener(event: ObjectUpdatedEvent::class, listener: PortalAccountRemovedListener::class);
 
 		// PLOOI delivery (woo-national-delivery-repair, REQ-WND-003): queue a
 		// delivery when a publication has just become public.
-		$context->registerEventListener(
-			event: ObjectUpdatedEvent::class,
-			listener: PlooiDeliveryListener::class
-		);
+		$context->registerEventListener(event: ObjectUpdatedEvent::class, listener: PlooiDeliveryListener::class);
 
 		// A harvested publication its source ended is taken down (capability-rows-close-gaps 2.8).
-		$context->registerEventListener(
-			event: ObjectUpdatedEvent::class,
-			listener: SourceAbsenceListener::class
-		);
+		$context->registerEventListener(event: ObjectUpdatedEvent::class, listener: SourceAbsenceListener::class);
 
 		// Queue a readiness check when a catalogue is switched on for Woo (REQ-WIH-004).
 		$context->registerEventListener(event: ObjectCreatedEvent::class, listener: WooReadinessTriggerListener::class);
 		$context->registerEventListener(event: ObjectUpdatedEvent::class, listener: WooReadinessTriggerListener::class);
 
+	}//end registerObjectSaveFollowUps()
+
+	/**
+	 * The catalog listeners: cache invalidation, schema rewrite, staff access and capability rights.
+	 *
+	 * @param IRegistrationContext $context The registration context
+	 *
+	 * @return void
+	 *
+	 * @psalm-suppress InvalidArgument OpenRegister events extend OCP Event.
+	 *
+	 * @spec exclude Component wiring; subscribes existing listeners, no behaviour of its own.
+	 */
+	private function registerCatalogListeners(IRegistrationContext $context): void {
 		// Register catalog cache event listeners.
 		foreach ([ObjectCreatedEvent::class, ObjectUpdatedEvent::class, ObjectDeletedEvent::class] as $cacheEvent) {
 			$context->registerEventListener($cacheEvent, CatalogCacheEventListener::class);
@@ -137,9 +160,21 @@ class ListenerRegistrar {
 		$context->registerEventListener(PermissionsDeclaringEvent::class, CapabilityDeclarationListener::class);
 		$context->registerEventListener(CustomScopeEvaluatingEvent::class, CapabilityScopeListener::class);
 
-		$this->registerWriteGuards(context: $context);
-		$this->registerFileListeners(context: $context);
+	}//end registerCatalogListeners()
 
+	/**
+	 * The listeners that check or complete a publication before OpenRegister writes
+	 * it, and those that act on a completed OpenRegister task.
+	 *
+	 * @param IRegistrationContext $context The registration context
+	 *
+	 * @return void
+	 *
+	 * @psalm-suppress InvalidArgument OpenRegister events extend OCP Event.
+	 *
+	 * @spec exclude Component wiring; subscribes existing listeners, no behaviour of its own.
+	 */
+	private function registerPublicationChecks(IRegistrationContext $context): void {
 		// Refuse a self-relation and mirror caseReference into sourceIdentifiers (REQ-PRS-001, REQ-PRS-003).
 		$context->registerEventListener(ObjectCreatingEvent::class, PublicationRelationsListener::class);
 		$context->registerEventListener(ObjectUpdatingEvent::class, PublicationRelationsListener::class);
@@ -192,18 +227,27 @@ class ListenerRegistrar {
 		$context->registerEventListener(ObjectCreatingEvent::class, RuleCategoryListener::class);
 		$context->registerEventListener(ObjectUpdatingEvent::class, RuleCategoryListener::class);
 
+	}//end registerPublicationChecks()
+
+	/**
+	 * The listeners on OpenRegister register events, and the page render that
+	 * provides the manifest config.
+	 *
+	 * @param IRegistrationContext $context The registration context
+	 *
+	 * @return void
+	 *
+	 * @psalm-suppress InvalidArgument OpenRegister events extend OCP Event.
+	 *
+	 * @spec exclude Component wiring; subscribes existing listeners, no behaviour of its own.
+	 */
+	private function registerRegisterAndPageListeners(IRegistrationContext $context): void {
 		// A seeded catalogue can name another app's register by slug (the
 		// applicatielandschap catalogue names stackiq's). When that app is
 		// installed after OpenCatalogi, its register event completes the scope
 		// (publish-from-stackiq, REQ-PFS-004).
 		$context->registerEventListener(RegisterCreatedEvent::class, CatalogScopePendingListener::class);
 		$context->registerEventListener(RegisterUpdatedEvent::class, CatalogScopePendingListener::class);
-
-		// Register tool registration listener for OpenRegister agents.
-		$context->registerEventListener(
-			event: ToolRegistrationEvent::class,
-			listener: ToolRegistrationListener::class
-		);
 
 		// Provide the manifest-config initial state on every SPA `index` render,
 		// controller-independent. After the AppHost adoption (ADR-040) the `/`
@@ -212,12 +256,9 @@ class ListenerRegistrar {
 		// register/schema config, so a clean install then rendered no SPA. Hooking
 		// the provision to BeforeTemplateRenderedEvent restores it for both the
 		// AppHost `/` page and the UiController-served deep-link routes.
-		$context->registerEventListener(
-			event: BeforeTemplateRenderedEvent::class,
-			listener: ProvideManifestConfigStateListener::class
-		);
+		$context->registerEventListener(event: BeforeTemplateRenderedEvent::class, listener: ProvideManifestConfigStateListener::class);
 
-	}//end register()
+	}//end registerRegisterAndPageListeners()
 
 	/**
 	 * The listeners that check an object before OpenRegister writes it.
@@ -242,10 +283,10 @@ class ListenerRegistrar {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/woo-value-list-curation/tasks.md#task-1.1
+	 * @spec openspec/changes/archive/2026-11-29-woo-value-list-curation/tasks.md#task-1.1
 	 * @spec openspec/changes/woo-request-intake-hands-over-to-dossiq/specs/woo-request-intake/spec.md#requirement-with-nothing-left-to-migrate-the-request-schema-is-read-only-req-whd-004
 	 * @spec openspec/changes/publication-schedule-guards/tasks.md#task-1.1
-	 * @spec openspec/changes/dcat-catalogue-completion/tasks.md#task-1.4
+	 * @spec openspec/changes/archive/2026-11-29-dcat-catalogue-completion/tasks.md#task-1.4
 	 * @spec openspec/changes/archive/2026-11-25-theme-archive-hotspot/tasks.md#task-1.2
 	 * @spec openspec/changes/archive/2026-11-25-publication-withdrawal-aftercare/tasks.md#task-1.2
 	 */
@@ -278,7 +319,7 @@ class ListenerRegistrar {
 	 * @return void
 	 *
 	 * @spec openspec/changes/data-file-import-failure-alert/tasks.md#1.4
-	 * @spec openspec/changes/publications-name-their-responsible-organisation/tasks.md#task-2.2d
+	 * @spec openspec/changes/archive/2026-11-29-publications-name-their-responsible-organisation/tasks.md#task-2.2d
 	 */
 	private function registerFileListeners(IRegistrationContext $context): void {
 		$context->registerEventListener(event: NodeWrittenEvent::class, listener: PublishedTableReimportListener::class);
@@ -288,4 +329,23 @@ class ListenerRegistrar {
 		);
 		$context->registerEventListener(event: PublisherStampListener::FILE_ADDED_EVENT, listener: PublisherStampListener::class);
 	}//end registerFileListeners()
+
+	/**
+	 * The listeners that answer when they are asked for their contributions:
+	 * this app's agent tools and its harvest source fetchers to OpenRegister
+	 * (harvest-feed-intake, REQ-HFI-001), and the harvest source's obligations
+	 * to the obligation overview (woo-obligation-overview, REQ-WOO-002).
+	 *
+	 * @param IRegistrationContext $context The registration context.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/archive/2026-11-29-harvest-feed-intake/tasks.md#task-1.2
+	 * @spec openspec/changes/archive/2026-11-28-woo-obligation-overview/tasks.md#task-1.2
+	 */
+	private function registerContributions(IRegistrationContext $context): void {
+		$context->registerEventListener(event: ToolRegistrationEvent::class, listener: ToolRegistrationListener::class);
+		$context->registerEventListener(event: RegisterSourceFetchersEvent::class, listener: RegisterSourceFetchersListener::class);
+		$context->registerEventListener(event: ObligationsRequestedEvent::class, listener: HarvestObligationsListener::class);
+	}//end registerContributions()
 }//end class

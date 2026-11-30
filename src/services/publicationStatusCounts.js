@@ -75,10 +75,15 @@ export function deriveStatusCounts({ total, live, ended }) {
  * @param {string} url The aggregation URL, query included.
  * @param {object} headers The request headers.
  * @return {Promise<number|null>} The count, or null when the request or its answer fails.
+ * @spec openspec/changes/dashboard-consume-or-aggregations/tasks.md
  */
 async function readCount(fetchFn, url, headers) {
 	const response = await fetchFn(url, { method: 'GET', headers })
 	if (!response.ok) {
+		// Read the refusal's body: left unread, the browser keeps the request
+		// open until the page is collected (a 404 for a missing register stayed
+		// "in flight" for the whole visit).
+		await response.text?.().catch(() => {})
 		return null
 	}
 	const data = await response.json()
@@ -125,25 +130,80 @@ export async function fetchPublicationStatusCounts({
 }
 
 /**
+ * Whether a catalogue's register or schema reference names one of the given
+ * entries, by id, uuid or slug (a catalogue may store any of the three).
+ *
+ * @param {Array<object>} entries - Registers, or one register's schemas
+ * @param {string|number} reference - The catalogue's reference
+ * @return {object|undefined} The entry it names
+ * @spec openspec/specs/dashboard/spec.md#requirement-dashboard-overview-view-dsh-010
+ */
+function named(entries, reference) {
+	const wanted = String(reference)
+	return entries.find((entry) => [entry?.id, entry?.uuid, entry?.slug].filter((key) => key !== undefined && key !== null).some((key) => String(key) === wanted))
+}
+
+/**
  * The distinct (register, schema) pairs the catalogues show publications from.
  *
+ * With the installed registers (`settings.availableRegisters`, each with its
+ * schemas) a pair is kept only when its register is installed and holds that
+ * schema: a catalogue that names an app's register which is not installed here
+ * (a shipped catalogue for stackiq, an example catalogue) would only be asked
+ * for a count OpenRegister answers 404, on every Dashboard load. Without the
+ * registers every pair is kept, as before.
+ *
  * @param {Array<object>} catalogs - The catalogues, each with `registers` and `schemas`
+ * @param {Array<object>} [registers] - The installed registers, each with `schemas`
  * @return {Array<{register: string, schema: string}>} The pairs, each once
  * @spec openspec/specs/dashboard/spec.md#requirement-dashboard-overview-view-dsh-010
  */
-export function catalogPairs(catalogs) {
+export function catalogPairs(catalogs, registers = []) {
+	const installed = listOf(registers)
 	const pairs = new Map()
-	for (const catalog of Array.isArray(catalogs) ? catalogs : []) {
-		for (const register of Array.isArray(catalog?.registers) ? catalog.registers : []) {
-			for (const schema of Array.isArray(catalog?.schemas) ? catalog.schemas : []) {
+	for (const catalog of listOf(catalogs)) {
+		for (const register of listOf(catalog?.registers)) {
+			for (const schema of listOf(catalog?.schemas)) {
 				const key = `${register}-${schema}`
-				if (String(register) !== '' && String(schema) !== '' && !pairs.has(key)) {
+				if (!pairs.has(key) && countable(installed, register, schema)) {
 					pairs.set(key, { register: String(register), schema: String(schema) })
 				}
 			}
 		}
 	}
 	return [...pairs.values()]
+}
+
+/**
+ * The value when it is an array, else none.
+ *
+ * @param {Array|undefined|null|object} value - Anything
+ * @return {Array} The array, or an empty one
+ * @spec openspec/specs/dashboard/spec.md#requirement-dashboard-overview-view-dsh-010
+ */
+function listOf(value) {
+	return Array.isArray(value) ? value : []
+}
+
+/**
+ * Whether a catalogue pair can be counted: both references set and, when the
+ * installed registers are known, the register installed and holding the schema.
+ *
+ * @param {Array<object>} installed - The installed registers, or none when unknown
+ * @param {string|number} register - The catalogue's register reference
+ * @param {string|number} schema - The catalogue's schema reference
+ * @return {boolean} Whether to ask its count
+ * @spec openspec/specs/dashboard/spec.md#requirement-dashboard-overview-view-dsh-010
+ */
+function countable(installed, register, schema) {
+	if (String(register) === '' || String(schema) === '') {
+		return false
+	}
+	if (installed.length === 0) {
+		return true
+	}
+	const known = named(installed, register)
+	return known !== undefined && named(listOf(known.schemas), schema) !== undefined
 }
 
 /**

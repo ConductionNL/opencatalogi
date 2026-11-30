@@ -15,7 +15,7 @@ let pending = null
  * kept, so the next picker tries again.
  *
  * @return {Promise<Array<{code: string, iri: string, label: string, labelNl: string}>>} The members.
- * @spec openspec/changes/dcat-catalogue-completion/tasks.md#task-1.4
+ * @spec openspec/changes/archive/2026-11-29-dcat-catalogue-completion/tasks.md#task-1.4
  */
 export function fetchLicences() {
 	if (pending === null) {
@@ -34,7 +34,7 @@ export function fetchLicences() {
  * Forget the read list, so the next picker reads it again. For tests.
  *
  * @return {void}
- * @spec openspec/changes/dcat-catalogue-completion/tasks.md#task-1.4
+ * @spec openspec/changes/archive/2026-11-29-dcat-catalogue-completion/tasks.md#task-1.4
  */
 export function forgetLicences() {
 	pending = null
@@ -47,7 +47,7 @@ export function forgetLicences() {
  * @param {Array<object>} rows The members.
  * @param {string} language The reader's language, such as `nl` or `en`.
  * @return {Array<{id: string, label: string, code: string}>} The options.
- * @spec openspec/changes/dcat-catalogue-completion/tasks.md#task-1.4
+ * @spec openspec/changes/archive/2026-11-29-dcat-catalogue-completion/tasks.md#task-1.4
  */
 export function licenceOptions(rows, language) {
 	const dutch = String(language || '').toLowerCase().startsWith('nl')
@@ -68,7 +68,7 @@ export function licenceOptions(rows, language) {
  * @param {Array<{id: string, label: string, code: string}>} options The options.
  * @param {string|null|undefined} value The stored licence.
  * @return {{id: string, label: string, code: string}|null} The option, or null.
- * @spec openspec/changes/dcat-catalogue-completion/tasks.md#task-1.4
+ * @spec openspec/changes/archive/2026-11-29-dcat-catalogue-completion/tasks.md#task-1.4
  */
 export function licenceOptionFor(options, value) {
 	const wanted = String(value ?? '').trim().toLowerCase()

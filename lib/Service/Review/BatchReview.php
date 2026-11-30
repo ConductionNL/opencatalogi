@@ -23,7 +23,7 @@
  *
  * @link https://www.OpenCatalogi.nl
  *
- * @spec openspec/changes/woo-review-surface/specs/woo-transparency/spec.md
+ * @spec openspec/changes/archive/2026-11-29-woo-review-surface/specs/woo-transparency/spec.md
  */
 
 declare(strict_types=1);
@@ -43,7 +43,7 @@ use Throwable;
 /**
  * What the reviewer of a Woo batch sees and does.
  *
- * @spec openspec/changes/woo-review-surface/specs/woo-transparency/spec.md
+ * @spec openspec/changes/archive/2026-11-29-woo-review-surface/specs/woo-transparency/spec.md
  */
 class BatchReview implements BatchReviewInterface {
 	use ReadsObjectProperties;
@@ -85,7 +85,7 @@ class BatchReview implements BatchReviewInterface {
 	 *
 	 * @return boolean False when the sequence cannot be read.
 	 *
-	 * @spec openspec/changes/woo-review-surface/specs/woo-transparency/spec.md#requirement-a-rejected-batch-or-document-goes-back-to-its-author-with-the-reason-req-wrv-002
+	 * @spec openspec/changes/archive/2026-11-29-woo-review-surface/specs/woo-transparency/spec.md#requirement-a-rejected-batch-or-document-goes-back-to-its-author-with-the-reason-req-wrv-002
 	 */
 	public function isBatchReviewSequence(string $sequenceUuid): bool {
 		$mapper = $this->woo->getTaskSequenceMapper();
@@ -113,7 +113,7 @@ class BatchReview implements BatchReviewInterface {
 	 *
 	 * @throws RuntimeException When the reason is empty or the engine refuses.
 	 *
-	 * @spec openspec/changes/woo-review-surface/specs/woo-transparency/spec.md#requirement-a-rejected-batch-or-document-goes-back-to-its-author-with-the-reason-req-wrv-002
+	 * @spec openspec/changes/archive/2026-11-29-woo-review-surface/specs/woo-transparency/spec.md#requirement-a-rejected-batch-or-document-goes-back-to-its-author-with-the-reason-req-wrv-002
 	 */
 	public function rejectBatch(string $batchId, string $reason): array {
 		$reason = trim($reason);
@@ -136,7 +136,7 @@ class BatchReview implements BatchReviewInterface {
 	 *
 	 * @throws RuntimeException Naming the documents whose public view was not opened, or what the engine refused.
 	 *
-	 * @spec openspec/changes/woo-review-surface/specs/woo-transparency/spec.md#requirement-the-reviewer-sees-each-document-as-the-public-will-req-wrv-001
+	 * @spec openspec/changes/archive/2026-11-29-woo-review-surface/specs/woo-transparency/spec.md#requirement-the-reviewer-sees-each-document-as-the-public-will-req-wrv-001
 	 */
 	public function approveBatch(string $batchId): array {
 		$batch = $this->batchInReview(batchId: $batchId);
@@ -161,8 +161,8 @@ class BatchReview implements BatchReviewInterface {
 	 *
 	 * @return array<string, mixed> The batch id and status, the documents and what the reviewer has not opened yet.
 	 *
-	 * @spec openspec/changes/woo-review-surface/specs/woo-transparency/spec.md#requirement-the-reviewer-sees-each-document-as-the-public-will-req-wrv-001
-	 * @spec openspec/changes/woo-review-surface/specs/woo-transparency/spec.md#requirement-the-redaction-log-records-what-was-removed-and-on-which-ground-req-wrv-003
+	 * @spec openspec/changes/archive/2026-11-29-woo-review-surface/specs/woo-transparency/spec.md#requirement-the-reviewer-sees-each-document-as-the-public-will-req-wrv-001
+	 * @spec openspec/changes/archive/2026-11-29-woo-review-surface/specs/woo-transparency/spec.md#requirement-the-redaction-log-records-what-was-removed-and-on-which-ground-req-wrv-003
 	 */
 	public function publicPreview(string $batchId): array {
 		$batch = $this->woo->getBatch(batchId: $batchId);
@@ -195,7 +195,7 @@ class BatchReview implements BatchReviewInterface {
 	 * @throws RuntimeException When the document is not the batch's or OpenRegister is unavailable.
 	 * @throws BatchNotInReviewException When the batch is not in review.
 	 *
-	 * @spec openspec/changes/woo-review-surface/specs/woo-transparency/spec.md#requirement-the-reviewer-sees-each-document-as-the-public-will-req-wrv-001
+	 * @spec openspec/changes/archive/2026-11-29-woo-review-surface/specs/woo-transparency/spec.md#requirement-the-reviewer-sees-each-document-as-the-public-will-req-wrv-001
 	 */
 	public function markPreviewSeen(string $batchId, string $documentId): array {
 		$uid = $this->signedInUid();
@@ -234,7 +234,7 @@ class BatchReview implements BatchReviewInterface {
 	 *
 	 * @return array<int, array{documentId: string, title: string}> Empty when every one was opened.
 	 *
-	 * @spec openspec/changes/woo-review-surface/specs/woo-transparency/spec.md#requirement-the-reviewer-sees-each-document-as-the-public-will-req-wrv-001
+	 * @spec openspec/changes/archive/2026-11-29-woo-review-surface/specs/woo-transparency/spec.md#requirement-the-reviewer-sees-each-document-as-the-public-will-req-wrv-001
 	 */
 	public function unseenPreviews(array $batch, string $userId): array {
 		$seen = $this->seenBy(batch: $batch, userId: $userId);
@@ -272,7 +272,7 @@ class BatchReview implements BatchReviewInterface {
 	 * @throws RuntimeException When the reason is empty or the document is not the batch's.
 	 * @throws BatchNotInReviewException When the batch is not in review.
 	 *
-	 * @spec openspec/changes/woo-review-surface/specs/woo-transparency/spec.md#requirement-a-rejected-batch-or-document-goes-back-to-its-author-with-the-reason-req-wrv-002
+	 * @spec openspec/changes/archive/2026-11-29-woo-review-surface/specs/woo-transparency/spec.md#requirement-a-rejected-batch-or-document-goes-back-to-its-author-with-the-reason-req-wrv-002
 	 */
 	public function sendBack(string $batchId, string $assessmentId, string $reason): array {
 		$reason = trim($reason);
@@ -442,7 +442,7 @@ class BatchReview implements BatchReviewInterface {
 	 *
 	 * @return string
 	 *
-	 * @spec openspec/changes/woo-review-surface/specs/woo-transparency/spec.md#requirement-the-reviewer-sees-each-document-as-the-public-will-req-wrv-001
+	 * @spec openspec/changes/archive/2026-11-29-woo-review-surface/specs/woo-transparency/spec.md#requirement-the-reviewer-sees-each-document-as-the-public-will-req-wrv-001
 	 */
 	public static function unseenMessage(array $unseen): string {
 		$names = [];

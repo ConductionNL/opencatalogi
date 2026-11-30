@@ -107,7 +107,7 @@ export const SCHEME = 'informatiecategorieen'
  * it is saved as a value-list choice, and `GET /api/woo/categories/public`
  * serves it to the portal's category filter.
  *
- * @spec openspec/changes/woo-value-list-curation/specs/woo-compliance/spec.md#requirement-a-category-explanation-is-served-publicly-req-wvl-003
+ * @spec openspec/changes/archive/2026-11-29-woo-value-list-curation/specs/woo-compliance/spec.md#requirement-a-category-explanation-is-served-publicly-req-wvl-003
  */
 export default {
 	name: 'CategoryExplanations',
@@ -141,7 +141,7 @@ export default {
 		/**
 		 * Read the categories with the organisation's choices.
 		 *
-		 * @spec openspec/changes/woo-value-list-curation/specs/woo-compliance/spec.md#requirement-a-category-explanation-is-served-publicly-req-wvl-003
+		 * @spec openspec/changes/archive/2026-11-29-woo-value-list-curation/specs/woo-compliance/spec.md#requirement-a-category-explanation-is-served-publicly-req-wvl-003
 		 * @return {Promise<void>}
 		 */
 		async load() {
@@ -160,7 +160,7 @@ export default {
 		/**
 		 * Save the explanation of one category.
 		 *
-		 * @spec openspec/changes/woo-value-list-curation/specs/woo-compliance/spec.md#requirement-a-category-explanation-is-served-publicly-req-wvl-003
+		 * @spec openspec/changes/archive/2026-11-29-woo-value-list-curation/specs/woo-compliance/spec.md#requirement-a-category-explanation-is-served-publicly-req-wvl-003
 		 * @param {object} entry The category.
 		 * @return {Promise<void>}
 		 */
@@ -188,7 +188,7 @@ export default {
 		 * The server refuses to hide a category with publications filed under
 		 * it, and says how many; the refusal is shown and the switch stays off.
 		 *
-		 * @spec openspec/changes/woo-value-list-curation/specs/woo-compliance/spec.md#requirement-categories-that-do-not-apply-are-hidden-and-their-sitemap-stays-valid-req-wvl-004
+		 * @spec openspec/changes/archive/2026-11-29-woo-value-list-curation/specs/woo-compliance/spec.md#requirement-categories-that-do-not-apply-are-hidden-and-their-sitemap-stays-valid-req-wvl-004
 		 * @param {object} entry The category.
 		 * @param {boolean} hidden Whether to hide it.
 		 * @return {Promise<void>}
@@ -216,7 +216,7 @@ export default {
 		 * The order drives the officer pick lists and the public category list
 		 * (REQ-WVL-002); the live region says where the category is now.
 		 *
-		 * @spec openspec/changes/woo-value-list-curation/specs/woo-compliance/spec.md#requirement-the-administrators-order-drives-every-pick-list-req-wvl-002
+		 * @spec openspec/changes/archive/2026-11-29-woo-value-list-curation/specs/woo-compliance/spec.md#requirement-the-administrators-order-drives-every-pick-list-req-wvl-002
 		 * @param {number} index The category's place.
 		 * @param {number} delta -1 for up, 1 for down.
 		 * @return {Promise<void>}
@@ -228,7 +228,7 @@ export default {
 		/**
 		 * Keep the list the server answered and drop the drafts it now holds.
 		 *
-		 * @spec openspec/changes/woo-value-list-curation/specs/woo-compliance/spec.md#requirement-a-category-explanation-is-served-publicly-req-wvl-003
+		 * @spec openspec/changes/archive/2026-11-29-woo-value-list-curation/specs/woo-compliance/spec.md#requirement-a-category-explanation-is-served-publicly-req-wvl-003
 		 * @param {object} data The answer: `{entries, choicesUnavailable}`.
 		 * @return {void}
 		 */
@@ -241,7 +241,7 @@ export default {
 		/**
 		 * The explanation being edited for a category.
 		 *
-		 * @spec openspec/changes/woo-value-list-curation/specs/woo-compliance/spec.md#requirement-a-category-explanation-is-served-publicly-req-wvl-003
+		 * @spec openspec/changes/archive/2026-11-29-woo-value-list-curation/specs/woo-compliance/spec.md#requirement-a-category-explanation-is-served-publicly-req-wvl-003
 		 * @param {object} entry The category.
 		 * @return {string} The draft, or the saved explanation.
 		 */
@@ -252,7 +252,7 @@ export default {
 		/**
 		 * Change the draft of a category.
 		 *
-		 * @spec openspec/changes/woo-value-list-curation/specs/woo-compliance/spec.md#requirement-a-category-explanation-is-served-publicly-req-wvl-003
+		 * @spec openspec/changes/archive/2026-11-29-woo-value-list-curation/specs/woo-compliance/spec.md#requirement-a-category-explanation-is-served-publicly-req-wvl-003
 		 * @param {object} entry The category.
 		 * @param {string} value The new text.
 		 * @return {void}
@@ -266,7 +266,7 @@ export default {
 /**
  * The draft explanation of an entry, or its saved one when it has no draft.
  *
- * @spec openspec/changes/woo-value-list-curation/specs/woo-compliance/spec.md#requirement-a-category-explanation-is-served-publicly-req-wvl-003
+ * @spec openspec/changes/archive/2026-11-29-woo-value-list-curation/specs/woo-compliance/spec.md#requirement-a-category-explanation-is-served-publicly-req-wvl-003
  * @param {object} drafts The drafts by entry URI.
  * @param {object} entry The entry.
  * @return {string} The text.

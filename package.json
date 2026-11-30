@@ -34,7 +34,8 @@
     "format:fix": "prettier --write \"**/*.{js,ts,vue,css,scss}\"",
     "prepare": "git config core.hooksPath .githooks || true",
     "l10n:build": "node scripts/build-l10n-js.js",
-    "check:l10n-js": "node scripts/build-l10n-js.js --check"
+    "check:l10n-js": "node scripts/build-l10n-js.js --check",
+    "check:backend-l10n": "node scripts/backend-l10n-keys.js --check"
   },
   "browserslist": [
     "extends @nextcloud/browserslist-config"
@@ -42,7 +43,7 @@
   "dependencies": {
     "@codemirror/lang-json": "^6.0.2",
     "@codemirror/lang-xml": "^6.1.0",
-    "@conduction/nextcloud-vue": "^2.234.0",
+    "@conduction/nextcloud-vue": "^2.270.0",
     "@kangc/v-md-editor": "^2.3.18",
     "@mdi/js": "^7.4.47",
     "@nextcloud/auth": "^2.6.0",
@@ -77,7 +78,7 @@
     "@babel/preset-typescript": "^7.28.5",
     "@codemirror/lang-html": "^6.4.11",
     "@cyclonedx/cyclonedx-npm": "^6.0.0",
-    "@guidepup/virtual-screen-reader": "^0.31.0",
+    "@guidepup/virtual-screen-reader": "^0.33.0",
     "@nextcloud/browserslist-config": "^3.0.1",
     "@nextcloud/eslint-config": "^9.0.1",
     "@nextcloud/prettier-config": "^1.2.0",

@@ -111,3 +111,71 @@ export function schemaOptionsOf(schemas) {
 		value: schema.id.toString(),
 	}))
 }
+
+/**
+ * The single register group `CnRegisterMapping` draws for the object types:
+ * one register shared by every type, a schema per type.
+ *
+ * @param {Array<string>} objectTypes - The object types the settings list
+ * @param {string} name - The group's heading
+ * @return {Array<object>} The groups, empty when there are no object types
+ * @spec openspec/changes/archive/2026-11-30-admin-settings/tasks.md#task-11-implement-the-admin-settings-vue-components
+ */
+export function registerMappingGroups(objectTypes, name) {
+	if (!Array.isArray(objectTypes) || objectTypes.length === 0) {
+		return []
+	}
+	return [{
+		name,
+		registerConfigKey: 'register',
+		types: objectTypes.map((type) => ({
+			slug: type,
+			label: type.charAt(0).toUpperCase() + type.slice(1),
+			configKey: `${type}_schema`,
+		})),
+	}]
+}
+
+/**
+ * The page's selection in the shape `CnRegisterMapping` reads:
+ * `{ register, <type>_schema }`, every id a string ('' when unset).
+ *
+ * @param {Array<string>} objectTypes - The object types
+ * @param {object} configuration - The per-type configuration (`{ type: { schema: { value } } }`)
+ * @param {{value: string}|null} selectedRegister - The selected register
+ * @return {object} The mapping configuration
+ * @spec openspec/changes/archive/2026-11-30-admin-settings/tasks.md#task-11-implement-the-admin-settings-vue-components
+ */
+export function registerMappingConfiguration(objectTypes, configuration, selectedRegister) {
+	const mapping = { register: selectedRegister ? String(selectedRegister.value) : '' }
+	;(objectTypes || []).forEach((type) => {
+		const schema = configuration && configuration[type] ? configuration[type].schema : null
+		mapping[`${type}_schema`] = schema ? String(schema.value) : ''
+	})
+	return mapping
+}
+
+/**
+ * The settings to store from a saved mapping: per object type the
+ * openregister source, the mapping's register and the type's schema ('' when
+ * none is chosen). Null when the mapping names no register.
+ *
+ * @param {Array<string>} objectTypes - The object types
+ * @param {object} mapping - What `CnRegisterMapping` emitted on save
+ * @return {object|null} The settings payload
+ * @spec openspec/changes/archive/2026-11-30-admin-settings/tasks.md#task-11-implement-the-admin-settings-vue-components
+ */
+export function registerMappingPayload(objectTypes, mapping) {
+	const registerId = mapping && mapping.register ? String(mapping.register) : ''
+	if (registerId === '') {
+		return null
+	}
+	const payload = {}
+	;(objectTypes || []).forEach((type) => {
+		const schemaId = mapping[`${type}_schema`]
+		payload[`${type}_source`] = 'openregister'
+		payload[`${type}_register`] = registerId
+		payload[`${type}_schema`] = schemaId ? String(schemaId) : ''
+	})
+	return payload
+}

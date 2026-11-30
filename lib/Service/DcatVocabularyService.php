@@ -240,7 +240,7 @@ class DcatVocabularyService {
 	 *
 	 * @return string|null The authority IRI, or null when the value is not on the list.
 	 *
-	 * @spec openspec/changes/dcat-catalogue-completion/specs/dcat-ap-harvest/spec.md#requirement-the-licence-comes-from-a-controlled-list-bind-or-omit-req-dcc-001
+	 * @spec openspec/changes/archive/2026-11-29-dcat-catalogue-completion/specs/dcat-ap-harvest/spec.md#requirement-the-licence-comes-from-a-controlled-list-bind-or-omit-req-dcc-001
 	 */
 	public function resolveLicence(?string $value): ?string {
 		$needle = self::needleOf(value: $value);
@@ -263,7 +263,7 @@ class DcatVocabularyService {
 	 *
 	 * @return array<string, array{iri: string, label: string, labelNl: string}> The value list.
 	 *
-	 * @spec openspec/changes/dcat-catalogue-completion/specs/dcat-ap-harvest/spec.md#requirement-the-licence-comes-from-a-controlled-list-bind-or-omit-req-dcc-001
+	 * @spec openspec/changes/archive/2026-11-29-dcat-catalogue-completion/specs/dcat-ap-harvest/spec.md#requirement-the-licence-comes-from-a-controlled-list-bind-or-omit-req-dcc-001
 	 */
 	public function licenceList(): array {
 		$out = [];
@@ -283,7 +283,7 @@ class DcatVocabularyService {
 	 *
 	 * @return array{results: array<int, array{code: string, iri: string, label: string, labelNl: string}>, total: int, source: string, version: string}
 	 *
-	 * @spec openspec/changes/dcat-catalogue-completion/tasks.md#task-1.4
+	 * @spec openspec/changes/archive/2026-11-29-dcat-catalogue-completion/tasks.md#task-1.4
 	 */
 	public function licencePickerList(): array {
 		$rows = [];
@@ -299,7 +299,7 @@ class DcatVocabularyService {
 	 *
 	 * @return array{source: string, version: string} The provenance.
 	 *
-	 * @spec openspec/changes/dcat-catalogue-completion/specs/dcat-ap-harvest/spec.md#requirement-the-licence-comes-from-a-controlled-list-bind-or-omit-req-dcc-001
+	 * @spec openspec/changes/archive/2026-11-29-dcat-catalogue-completion/specs/dcat-ap-harvest/spec.md#requirement-the-licence-comes-from-a-controlled-list-bind-or-omit-req-dcc-001
 	 */
 	public function licenceListSource(): array {
 		$list = self::bundledLists()['licences'];
@@ -315,7 +315,7 @@ class DcatVocabularyService {
 	 *
 	 * @return array<int, string>
 	 *
-	 * @spec openspec/changes/dcat-catalogue-completion/specs/dcat-ap-harvest/spec.md#requirement-the-licence-comes-from-a-controlled-list-bind-or-omit-req-dcc-001
+	 * @spec openspec/changes/archive/2026-11-29-dcat-catalogue-completion/specs/dcat-ap-harvest/spec.md#requirement-the-licence-comes-from-a-controlled-list-bind-or-omit-req-dcc-001
 	 */
 	private static function licenceCandidates(string $code, array $member): array {
 		$names = [$code, $member['iri'], $member['label'], $member['labelNl'], ($member['spdx'] ?? ''), ($member['donlLabel'] ?? '')];
@@ -339,7 +339,7 @@ class DcatVocabularyService {
 	 *
 	 * @return string
 	 *
-	 * @spec openspec/changes/dcat-catalogue-completion/specs/dcat-ap-harvest/spec.md#requirement-the-licence-comes-from-a-controlled-list-bind-or-omit-req-dcc-001
+	 * @spec openspec/changes/archive/2026-11-29-dcat-catalogue-completion/specs/dcat-ap-harvest/spec.md#requirement-the-licence-comes-from-a-controlled-list-bind-or-omit-req-dcc-001
 	 */
 	private static function withoutIriNoise(string $value): string {
 		$value = (string)preg_replace('#^https?://#', '', $value);
@@ -353,7 +353,7 @@ class DcatVocabularyService {
 	 *
 	 * @return array<string, array<string, mixed>>
 	 *
-	 * @spec openspec/changes/dcat-catalogue-completion/specs/dcat-ap-harvest/spec.md#requirement-the-licence-comes-from-a-controlled-list-bind-or-omit-req-dcc-001
+	 * @spec openspec/changes/archive/2026-11-29-dcat-catalogue-completion/specs/dcat-ap-harvest/spec.md#requirement-the-licence-comes-from-a-controlled-list-bind-or-omit-req-dcc-001
 	 */
 	private static function licenceMembers(): array {
 		return self::bundledLists()['licences']['members'];
@@ -364,7 +364,7 @@ class DcatVocabularyService {
 	 *
 	 * @return array<string, mixed>
 	 *
-	 * @spec openspec/changes/dcat-catalogue-completion/specs/dcat-ap-harvest/spec.md#requirement-the-licence-comes-from-a-controlled-list-bind-or-omit-req-dcc-001
+	 * @spec openspec/changes/archive/2026-11-29-dcat-catalogue-completion/specs/dcat-ap-harvest/spec.md#requirement-the-licence-comes-from-a-controlled-list-bind-or-omit-req-dcc-001
 	 */
 	private static function bundledLists(): array {
 		static $lists = null;

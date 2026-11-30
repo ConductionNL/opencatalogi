@@ -116,7 +116,7 @@ interface PublishedTableServiceInterface {
 	 *                  a ConductionNL code search finds the interface nowhere else, and the
 	 *                  app's own doubles are createMock() stubs.
 	 *
-	 * @spec openspec/changes/dataset-views-on-the-public-page/specs/open-data-tables/spec.md#requirement-anyone-reads-a-view-s-data-while-the-publication-is-public-req-dsv-002
+	 * @spec openspec/changes/archive/2026-11-29-dataset-views-on-the-public-page/specs/open-data-tables/spec.md#requirement-anyone-reads-a-view-s-data-while-the-publication-is-public-req-dsv-002
 	 */
 	public function overAllRows(callable $read): mixed;
 

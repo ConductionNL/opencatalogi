@@ -31,10 +31,10 @@ jest.mock('../../store/store.js', () => ({
 			{ id: 2, title: 'Register B', schemas: [{ id: 11 }, { id: 12 }] },
 		],
 		availableSchemas: [
-			{ id: 10, title: 'Ten', registerTitle: 'Register A' },
-			{ id: 11, title: 'Eleven', registerTitle: 'Register A' },
-			{ id: 11, title: 'Eleven', registerTitle: 'Register B' },
-			{ id: 12, title: 'Twelve', registerTitle: 'Register B' },
+			{ id: 10, title: 'Ten', registerId: 1, registerTitle: 'Register A' },
+			{ id: 11, title: 'Eleven', registerId: 1, registerTitle: 'Register A' },
+			{ id: 11, title: 'Eleven', registerId: 2, registerTitle: 'Register B' },
+			{ id: 12, title: 'Twelve', registerId: 2, registerTitle: 'Register B' },
 		],
 		active: null,
 		getActiveObject() {
@@ -138,7 +138,7 @@ describe('CatalogModal form', () => {
 		expect([navigationStore.setModal.mock.calls, objectStore.setState.mock.calls, formState(vm)]).toMatchSnapshot()
 	})
 
-	// @spec openspec/changes/dcat-catalogue-completion/tasks.md#task-6.2
+	// @spec openspec/changes/archive/2026-11-29-dcat-catalogue-completion/tasks.md#task-6.2
 	it('saves the DCAT switch on the catalog, so the per-catalogue feed is enabled (DCAT-010)', async () => {
 		const wrapper = mountModal()
 		const vm = wrapper.vm
@@ -190,6 +190,17 @@ describe('CatalogModal form', () => {
 		navigationStore.modal = 'catalog'
 		CatalogModal.updated.call(vm.$.proxy)
 		expect([closed, formState(vm)]).toMatchSnapshot()
+	})
+
+	it('labels a shared schema with the register the user selected', async () => {
+		const vm = mountModal().vm
+		// Register A lists Eleven first, but only Register B is selected.
+		vm.$data.selectedRegisters = [{ id: 2, label: 'Register B' }]
+		await vm.$nextTick()
+		expect(vm.schemaOptions).toEqual([
+			{ id: 11, label: 'Eleven (Register B)' },
+			{ id: 12, label: 'Twelve (Register B)' },
+		])
 	})
 
 	it('lists a schema two selected registers share once', async () => {

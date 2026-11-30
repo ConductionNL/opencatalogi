@@ -92,6 +92,7 @@ GET /api/{catalogSlug}/{publicationId}/tables/{tableId}/dictionary publishedTabl
 GET /api/{catalogSlug}/{publicationId}/tables/{tableId}/rows publishedTable#rows
 GET /api/{catalogSlug}/{publicationId}/tables/{tableId}/views datasetView#index
 GET /api/{catalogSlug}/{publicationId}/tables/{tableId}/views/{viewId}/data datasetView#data
+GET /value-lists valueLists#page
 OPTIONS /api/case-types/{id} serviceCatalogue#preflightedCors
 OPTIONS /api/catalogi catalogi#preflightedCors
 OPTIONS /api/catalogi/{id} catalogi#preflightedCors

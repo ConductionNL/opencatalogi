@@ -2,8 +2,8 @@
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
  *
- * Integration leaves: mail intake makes a draft, the calendar leaf plans
- * without publishing, and the organization leaves link without copying.
+ * Integration leaves: mail intake makes a draft and the calendar leaf plans
+ * without publishing.
  *
  * WHAT THIS SPEC IS LOOKING FOR.
  *
@@ -22,11 +22,12 @@
  *    through the calendar leaf shows on PublicationDetail in the card
  *    "Planning (does not publish)", and the publication still has no
  *    `publicationDate` and is still not public.
- * 3. Organization leaves. OrganizationDetail carries a forms widget and a
- *    contacts widget; a form and a contact card linked through them show in
- *    their widgets, and the organization's own properties are unchanged.
  *
- * A DISABLED LEAF APP. When Calendar, Forms or Contacts is not enabled, the
+ * The organization leaves (forms, contacts) are not part of this change: the
+ * organization schema is OpenRegister's shared one (decision 29 Nov 2026,
+ * option (c)), so they belong to an OpenRegister change.
+ *
+ * A DISABLED LEAF APP. When Calendar is not enabled, the
  * provider's `isEnabled()` is false and the widget renders as absent (the
  * `cn-integration-widget-absent` placeholder) or not at all. The test then
  * asserts the page still renders without that widget and skips the linking
@@ -34,22 +35,15 @@
  *
  * DEPENDS ON. `leaf-integrations` tasks 1 and 2: `linkedTypes` and
  * `mailObjectTemplate` on `publication` (built), the `pub-calendar` widget
- * (built), and `linkedTypes: ["forms", "contacts"]` with the `org-intake-form`
- * and `org-contacts` widgets on the organization (still open: the organization
- * schema is now OpenRegister's shared one). OpenRegister's linked-entity route
- * `POST /api/objects/{uuid}/_linked/{type}` and its calendar, forms and contacts
- * providers. Until the organization half is on the instance the third test
- * fails at its widget assertion; it is written now from the change's scenarios
- * so the build that adds it has its acceptance test waiting.
+ * (built). OpenRegister's linked-entity route
+ * `POST /api/objects/{uuid}/_linked/{type}` and its calendar provider.
  *
  * WHAT IT LEAVES BEHIND. Nothing: the publications, the catalogue, the
- * calendar, the contact card, the form and the organisation membership are
- * removed in afterAll.
+ * calendar are removed in afterAll.
  *
- * @e2e openspec/changes/leaf-integrations/specs/integration-leaves/spec.md#scenario-an-emailed-publication-request-becomes-a-draft-not-a-publication
- * @e2e openspec/changes/leaf-integrations/specs/integration-leaves/spec.md#scenario-an-editor-plans-a-publish-date-without-publishing
- * @e2e openspec/changes/leaf-integrations/specs/integration-leaves/spec.md#scenario-a-desk-links-the-intake-form-and-a-contact-person
- * @spec openspec/changes/leaf-integrations/tasks.md#task-3
+ * @e2e openspec/specs/integration-leaves/spec.md#scenario-an-emailed-publication-request-becomes-a-draft-not-a-publication
+ * @e2e openspec/specs/integration-leaves/spec.md#scenario-an-editor-plans-a-publish-date-without-publishing
+ * @spec openspec/changes/archive/2026-11-29-leaf-integrations/tasks.md#task-3
  */
 import type { APIRequestContext, Locator, Page } from '@playwright/test'
 
@@ -108,6 +102,25 @@ function cardTitled(page: Page, title: string | RegExp): Locator {
 }
 
 /**
+ * Scroll the detail grid until a card has mounted. The grid mounts a widget
+ * only when it scrolls into view, and the leaves sit below the fold.
+ *
+ * @param page The page.
+ * @param title The card's title.
+ * @return The mounted card.
+ */
+async function scrolledToCard(page: Page, title: string | RegExp): Promise<Locator> {
+	const card = cardTitled(page, title)
+	await expect(page.locator('[gs-id]').first()).toBeAttached({ timeout: 30_000 })
+	await page.mouse.move(800, 400)
+	await expect(async () => {
+		await page.mouse.wheel(0, 400)
+		await expect(card).toBeVisible({ timeout: 500 })
+	}).toPass({ timeout: 30_000 })
+	return card
+}
+
+/**
  * Assert a leaf whose app is disabled is absent rather than broken: either no
  * card at all, or the card holds the absent placeholder.
  *
@@ -119,19 +132,6 @@ async function expectAbsentLeaf(page: Page, title: string | RegExp): Promise<voi
 	if (await card.count() > 0) {
 		await expect(card.getByTestId('cn-integration-widget-absent').first()).toBeVisible()
 	}
-}
-
-/**
- * Link an entity of a leaf to an object through OpenRegister.
- *
- * @param request The signed-in request context.
- * @param uuid The object's uuid.
- * @param type The linked type.
- * @param entityId The entity's id as the provider names it.
- */
-async function link(request: APIRequestContext, uuid: string, type: string, entityId: string): Promise<void> {
-	const res = await request.post(`${OR_API}/objects/${uuid}/_linked/${type}`, { data: { id: entityId } })
-	expect(res.ok(), `linking ${type} ${entityId}: ${res.status()} ${await res.text()}`).toBe(true)
 }
 
 /**
@@ -166,9 +166,6 @@ test.describe('integration-leaves', () => {
 	let uid = ''
 	let slug = ''
 	const calendar = `e2e-leaves-${run}`
-	const contactUid = `e2e-leaves-${run}`
-	let formId = ''
-	let organisation = ''
 	const mailDrafts: string[] = []
 
 	test.beforeAll(async ({ request }) => {
@@ -183,13 +180,6 @@ test.describe('integration-leaves', () => {
 			await request.delete(`${OR_API}/objects/${REG_PUBLICATION}/${SCHEMA_PUBLICATION}/${id}`).catch(() => undefined)
 		}
 		await request.fetch(`/remote.php/dav/calendars/${uid}/${calendar}`, { method: 'DELETE' }).catch(() => undefined)
-		await request.fetch(`/remote.php/dav/addressbooks/users/${uid}/contacts/${contactUid}.vcf`, { method: 'DELETE' }).catch(() => undefined)
-		if (formId !== '') {
-			await request.delete(`/ocs/v2.php/apps/forms/api/v3/forms/${formId}`, { headers: OCS }).catch(() => undefined)
-		}
-		if (organisation !== '') {
-			await request.post(`${OR_API}/organisations/${organisation}/leave`, { data: {} }).catch(() => undefined)
-		}
 		await fx.cleanupAll()
 		await fx.dispose()
 	})
@@ -273,12 +263,18 @@ test.describe('integration-leaves', () => {
 			headers: { 'Content-Type': 'text/calendar; charset=utf-8' },
 		})
 		expect(put.status(), `writing the event -> ${put.status()}`).toBeLessThan(300)
-		await link(request, publication.id, 'calendar', eventUid)
+		// The card's own Link action: the calendar leaf keeps its links in
+		// OpenRegister's calendar link table, which is what the card reads.
+		// The generic `_linked/calendar` route writes a column it never reads.
+		const linked = await request.post(
+			`${OR_API}/objects/${REG_PUBLICATION}/${SCHEMA_PUBLICATION}/${publication.id}/events/link`,
+			{ data: { calendarUri: calendar, eventUid } },
+		)
+		expect(linked.ok(), `linking the event: ${linked.status()} ${await linked.text()}`).toBe(true)
 
 		await page.reload({ waitUntil: 'domcontentloaded' })
 		await dismissOverlays(page)
-		const planning = cardTitled(page, PLANNING)
-		await expect(planning).toBeVisible({ timeout: 30_000 })
+		const planning = await scrolledToCard(page, PLANNING)
 		await expect(planning).toContainText('Publish Friday')
 
 		const after = await fx.fetch(REG_PUBLICATION, SCHEMA_PUBLICATION, publication.id)
@@ -294,79 +290,6 @@ test.describe('integration-leaves', () => {
 			await expectNotPublic(anonymous, slug, publication.id)
 		} finally {
 			await anonymous.dispose()
-		}
-	})
-
-	test('REQ-004: a desk links the intake form and a contact person', async ({ page, request }) => {
-		const apps = await enabledApps(request)
-		const created = await request.post(`${OR_API}/organisations`, {
-			data: { name: `${fx.prefix} Gemeente Zuiddrecht`, description: 'E2E organisation for the leaves' },
-		})
-		expect(created.ok(), await created.text()).toBe(true)
-		const body = await created.json()
-		organisation = String((body.organisation ?? body).uuid ?? (body.organisation ?? body).id)
-		const before = await (await request.get(`${OR_API}/organisations/${organisation}`)).json()
-
-		await page.goto(`${APP}/organizations/${organisation}`, { waitUntil: 'domcontentloaded' })
-		await dismissOverlays(page)
-		await expect(page.getByText(`${fx.prefix} Gemeente Zuiddrecht`).first()).toBeVisible({ timeout: 30_000 })
-
-		const forms = /intake form/i
-		const contacts = /contact/i
-		const linked: string[] = []
-
-		if (apps.includes('forms')) {
-			const form = await request.post('/ocs/v2.php/apps/forms/api/v3/forms', { headers: OCS, data: {} })
-			expect(form.ok(), `making the form -> ${form.status()}`).toBe(true)
-			formId = String((await form.json())?.ocs?.data?.id ?? '')
-			const title = `${fx.prefix} Publicatieverzoek`
-			await request.patch(`/ocs/v2.php/apps/forms/api/v3/forms/${formId}`, {
-				headers: OCS,
-				data: { keyValuePairs: { title } },
-			})
-			await link(request, organisation, 'forms', formId)
-			linked.push('forms')
-		} else {
-			await expectAbsentLeaf(page, forms)
-		}
-
-		if (apps.includes('contacts')) {
-			const vcard = [
-				'BEGIN:VCARD',
-				'VERSION:3.0',
-				`UID:${contactUid}`,
-				'FN:Petra Jansen',
-				'N:Jansen;Petra;;;',
-				'EMAIL:petra.jansen@example.nl',
-				'END:VCARD',
-				'',
-			].join('\r\n')
-			const put = await request.put(`/remote.php/dav/addressbooks/users/${uid}/contacts/${contactUid}.vcf`, {
-				data: vcard,
-				headers: { 'Content-Type': 'text/vcard; charset=utf-8' },
-			})
-			expect(put.status(), `writing the contact card -> ${put.status()}`).toBeLessThan(300)
-			await link(request, organisation, 'contacts', contactUid)
-			linked.push('contacts')
-		} else {
-			await expectAbsentLeaf(page, contacts)
-		}
-
-		test.skip(linked.length === 0, 'neither Forms nor Contacts is enabled, so both organization leaves are absent')
-
-		await page.reload({ waitUntil: 'domcontentloaded' })
-		await dismissOverlays(page)
-		if (linked.includes('forms')) {
-			await expect(cardTitled(page, forms)).toContainText(`${fx.prefix} Publicatieverzoek`, { timeout: 30_000 })
-		}
-		if (linked.includes('contacts')) {
-			await expect(cardTitled(page, contacts)).toContainText('Petra Jansen', { timeout: 30_000 })
-		}
-
-		// Neither linking act wrote to the organization's own properties.
-		const after = await (await request.get(`${OR_API}/organisations/${organisation}`)).json()
-		for (const key of ['name', 'description', 'oin', 'tooi', 'rsin']) {
-			expect((after.organisation ?? after)[key] ?? null, `${key} is unchanged`).toEqual((before.organisation ?? before)[key] ?? null)
 		}
 	})
 })

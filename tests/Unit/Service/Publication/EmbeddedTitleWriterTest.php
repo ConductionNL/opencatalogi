@@ -15,7 +15,7 @@
  *
  * @link https://www.OpenCatalogi.nl
  *
- * @spec openspec/changes/published-file-carries-its-facts/specs/woo-compliance/spec.md#requirement-the-published-file-carries-its-official-title-req-pff-002
+ * @spec openspec/changes/archive/2026-11-29-published-file-carries-its-facts/specs/woo-compliance/spec.md#requirement-the-published-file-carries-its-official-title-req-pff-002
  */
 
 declare(strict_types=1);
@@ -136,7 +136,7 @@ class EmbeddedTitleWriterTest extends TestCase {
 	/**
 	 * The publisher's name and RSIN go into the XMP beside the title: `dc:publisher` and `oc:rsin` (REQ-PRO-002).
 	 *
-	 * @spec openspec/changes/publications-name-their-responsible-organisation/tasks.md#task-2.2c
+	 * @spec openspec/changes/archive/2026-11-29-publications-name-their-responsible-organisation/tasks.md#task-2.2c
 	 */
 	public function testTheRsinIsEmbeddedBesideTheTitle(): void {
 		$plain = self::fixture('plain');
@@ -155,7 +155,7 @@ class EmbeddedTitleWriterTest extends TestCase {
 	 * A docx gets the publisher in `docProps/custom.xml`, declared with its content type and relationship;
 	 * a second write updates the values and adds nothing twice (REQ-PRO-002).
 	 *
-	 * @spec openspec/changes/publications-name-their-responsible-organisation/tasks.md#task-2.2c
+	 * @spec openspec/changes/archive/2026-11-29-publications-name-their-responsible-organisation/tasks.md#task-2.2c
 	 */
 	public function testADocxCarriesThePublisherInCustomProperties(): void {
 		$docx = self::package([
@@ -188,7 +188,7 @@ class EmbeddedTitleWriterTest extends TestCase {
 	/**
 	 * A docx that has custom properties keeps them and gets the publisher's after the highest `pid`.
 	 *
-	 * @spec openspec/changes/publications-name-their-responsible-organisation/tasks.md#task-2.2c
+	 * @spec openspec/changes/archive/2026-11-29-publications-name-their-responsible-organisation/tasks.md#task-2.2c
 	 */
 	public function testExistingCustomPropertiesAreKept(): void {
 		$docx = self::package([
@@ -209,7 +209,7 @@ class EmbeddedTitleWriterTest extends TestCase {
 	 * A docx without its package relationships cannot declare a new custom part, so it is skipped
 	 * when there is a publisher to write; without one it still gets its title.
 	 *
-	 * @spec openspec/changes/publications-name-their-responsible-organisation/tasks.md#task-2.2c
+	 * @spec openspec/changes/archive/2026-11-29-publications-name-their-responsible-organisation/tasks.md#task-2.2c
 	 */
 	public function testADocxThatCannotDeclareTheCustomPartIsSkipped(): void {
 		$docx = self::package([
@@ -224,7 +224,7 @@ class EmbeddedTitleWriterTest extends TestCase {
 	/**
 	 * An odt gets the publisher and RSIN as user-defined fields beside the identifier.
 	 *
-	 * @spec openspec/changes/publications-name-their-responsible-organisation/tasks.md#task-2.2c
+	 * @spec openspec/changes/archive/2026-11-29-publications-name-their-responsible-organisation/tasks.md#task-2.2c
 	 */
 	public function testAnOdtCarriesThePublisherInUserDefinedFields(): void {
 		$meta = '<?xml version="1.0" encoding="UTF-8"?><office:document-meta xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0" '
@@ -577,7 +577,7 @@ class EmbeddedTitleWriterTest extends TestCase {
 	 * title, against the redacted values; a clean verdict writes them and is
 	 * kept on the copy.
 	 *
-	 * @spec openspec/changes/published-file-carries-its-facts/tasks.md#task-2.2b
+	 * @spec openspec/changes/archive/2026-11-29-published-file-carries-its-facts/tasks.md#task-2.2b
 	 *
 	 * @return void
 	 */
@@ -603,7 +603,7 @@ class EmbeddedTitleWriterTest extends TestCase {
 	 * Task 2.2b: a title that brings a redacted value back is found by the
 	 * verifier, and the verified bytes are left as they were.
 	 *
-	 * @spec openspec/changes/published-file-carries-its-facts/tasks.md#task-2.2b
+	 * @spec openspec/changes/archive/2026-11-29-published-file-carries-its-facts/tasks.md#task-2.2b
 	 *
 	 * @return void
 	 */
@@ -629,7 +629,7 @@ class EmbeddedTitleWriterTest extends TestCase {
 	 * Task 2.2b: without the verifier, or with an output mode it cannot read,
 	 * a redacted copy is not written to; a document that was not redacted is.
 	 *
-	 * @spec openspec/changes/published-file-carries-its-facts/tasks.md#task-2.2b
+	 * @spec openspec/changes/archive/2026-11-29-published-file-carries-its-facts/tasks.md#task-2.2b
 	 *
 	 * @return void
 	 */
@@ -669,7 +669,7 @@ class EmbeddedTitleWriterTest extends TestCase {
 	/**
 	 * Task 2.2b: a clean verdict the store cannot keep is logged; the title is written.
 	 *
-	 * @spec openspec/changes/published-file-carries-its-facts/tasks.md#task-2.2b
+	 * @spec openspec/changes/archive/2026-11-29-published-file-carries-its-facts/tasks.md#task-2.2b
 	 *
 	 * @return void
 	 */

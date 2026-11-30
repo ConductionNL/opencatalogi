@@ -12,7 +12,7 @@
  * @copyright 2026 Conduction B.V.
  * @license   EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
  * @link https://www.OpenCatalogi.nl
- * @spec openspec/changes/woo-value-list-curation/tasks.md#task-3.1
+ * @spec openspec/changes/archive/2026-11-29-woo-value-list-curation/tasks.md#task-3.1
  */
 
 declare(strict_types=1);
@@ -212,7 +212,7 @@ class ValueListChoicesControllerTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/woo-value-list-curation/specs/woo-compliance/spec.md#requirement-categories-that-do-not-apply-are-hidden-and-their-sitemap-stays-valid-req-wvl-004
+	 * @spec openspec/changes/archive/2026-11-29-woo-value-list-curation/specs/woo-compliance/spec.md#requirement-categories-that-do-not-apply-are-hidden-and-their-sitemap-stays-valid-req-wvl-004
 	 */
 	public function testTheOrganisationTypeIsReadAndSet(): void {
 		$this->assertNull(actual: $this->controller(params: [])->organisationType()->getData()['type']);

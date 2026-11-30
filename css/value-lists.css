@@ -1,0 +1,54 @@
+/**
+ * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
+ * SPDX-License-Identifier: EUPL-1.2
+ *
+ * The public value-lists page (templates/value-lists.php).
+ */
+.oc-value-lists {
+	background-color: var(--color-main-background);
+	border-radius: var(--border-radius-large);
+	box-sizing: border-box;
+	color: var(--color-main-text);
+	margin: 16px auto;
+	max-width: 1200px;
+	padding: 16px;
+}
+
+.oc-value-lists__filter {
+	align-items: center;
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+	margin-block: 16px;
+}
+
+.oc-value-lists__scheme {
+	margin-block-end: 32px;
+}
+
+.oc-value-lists__scheme-uri,
+.oc-value-lists__refreshed {
+	color: var(--color-text-maxcontrast);
+	overflow-wrap: anywhere;
+}
+
+.oc-value-lists__unavailable {
+	color: var(--color-error-text);
+}
+
+.oc-value-lists__table {
+	border-collapse: collapse;
+	width: 100%;
+}
+
+.oc-value-lists__table th,
+.oc-value-lists__table td {
+	border-block-end: 1px solid var(--color-border);
+	padding: 8px;
+	text-align: start;
+	vertical-align: top;
+}
+
+.oc-value-lists__uri {
+	overflow-wrap: anywhere;
+}

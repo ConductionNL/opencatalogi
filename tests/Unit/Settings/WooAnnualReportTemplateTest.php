@@ -15,7 +15,7 @@
  *
  * @link https://www.conduction.nl
  *
- * @spec openspec/changes/woo-annual-report/specs/woo-compliance/spec.md#requirement-opencatalogi-declares-the-woo-annual-report-template-req-war-001
+ * @spec openspec/changes/archive/2026-11-29-woo-annual-report/specs/woo-compliance/spec.md#requirement-opencatalogi-declares-the-woo-annual-report-template-req-war-001
  */
 
 declare(strict_types=1);
@@ -26,8 +26,8 @@ namespace OCA\OpenCatalogi\Tests\Unit\Settings;
 
 use OCA\OpenCatalogi\Service\SettingsService;
 use OCA\OpenCatalogi\Service\TooiVocabularyService;
-use OCA\OpenCatalogi\Service\Woo\LocalCategoryAdmission;
-use OCA\OpenCatalogi\Service\Woo\WooCategoryRegistry;
+use OCA\OpenCatalogi\Service\Disclosure\LocalCategoryAdmission;
+use OCA\OpenCatalogi\Service\Disclosure\WooCategoryRegistry;
 use Opis\JsonSchema\Validator;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;

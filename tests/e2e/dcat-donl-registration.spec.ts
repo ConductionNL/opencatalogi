@@ -4,12 +4,12 @@
  *
  * data.overheid.nl registration and harvest status (dcat-catalogue-completion task 2.3, REQ-DCC-002).
  *
- * @e2e openspec/changes/dcat-catalogue-completion/specs/dcat-ap-harvest/spec.md#requirement-the-data-overheid-nl-registration-and-its-harvest-are-tracked-req-dcc-002 REQ-DCC-002
+ * @e2e openspec/changes/archive/2026-11-29-dcat-catalogue-completion/specs/dcat-ap-harvest/spec.md#requirement-the-data-overheid-nl-registration-and-its-harvest-are-tracked-req-dcc-002 REQ-DCC-002
  */
 import { expect, test } from './authenticated-request.ts'
 
 /** The admin settings page of the app. */
-const SETTINGS_PAGE = '/index.php/settings/admin/opencatalogi'
+const SETTINGS_PAGE = '/index.php/settings/admin/opencatalogi#harvest'
 
 /** The app's own API base path. */
 const API_BASE = '/index.php/apps/opencatalogi/api'
@@ -23,7 +23,7 @@ test.describe('DCAT catalogue completion: data.overheid.nl', () => {
 	 * matches the pattern. The test instance keeps the recorded visit afterwards; the
 	 * status and the pattern are restored.
 	 *
-	 * @e2e openspec/changes/dcat-catalogue-completion/specs/dcat-ap-harvest/spec.md#requirement-the-data-overheid-nl-registration-and-its-harvest-are-tracked-req-dcc-002 REQ-DCC-002
+	 * @e2e openspec/changes/archive/2026-11-29-dcat-catalogue-completion/specs/dcat-ap-harvest/spec.md#requirement-the-data-overheid-nl-registration-and-its-harvest-are-tracked-req-dcc-002 REQ-DCC-002
 	 */
 	test('the admin sees whether data.overheid.nl harvests us', async ({ request: admin, page }) => {
 		const registration = `${API_BASE}/dcat/donl-registration`

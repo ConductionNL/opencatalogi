@@ -29,8 +29,8 @@
 
 import type { APIRequestContext } from '@playwright/test'
 
-import { expect, test } from '@playwright/test'
 import { randomBytes } from 'node:crypto'
+import { expect, test } from './authenticated-request.ts'
 import { publicationCatalog } from './publication-catalog.ts'
 
 const APP_API = '/index.php/apps/opencatalogi/api'

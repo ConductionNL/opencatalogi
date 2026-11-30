@@ -19,9 +19,9 @@
  * through `GET /apps/openregister/api/flow-runs`. The fixture catalogue with
  * one untitled dataset is not named by the tasks; this spec reads it from
  * `HARVEST_INVALID_FIXTURE_URL`, by default
- * `tests/fixtures/harvest/dcat-catalog-one-untitled.jsonld` served from the app
- * directory on the instance under test, which the Nextcloud container must be
- * able to reach and OpenRegister's outbound guard must allow. The page shows the
+ * `tests/fixtures/harvest/dcat-catalog-shacl.jsonld` on development, read from
+ * raw.githubusercontent.com, because OpenRegister's outbound guard refuses a
+ * fixture served from loopback or a private address. The page shows the
  * runs in a region headed "Runs", one row per run, and a run's errors open in a
  * dialog. Until all of this is on the instance this spec fails at its first
  * request; it is written now from the change's scenarios so the build that adds
@@ -30,14 +30,14 @@
  * WHAT IT LEAVES BEHIND. Nothing: the source, the two harvested publications
  * and the fixture catalogue are removed in afterAll.
  *
- * @e2e openspec/changes/harvest-observability/specs/harvest-observability/spec.md#scenario-an-administrator-reads-why-a-run-was-partial
- * @spec openspec/changes/harvest-observability/tasks.md#task-2.2
+ * @e2e openspec/changes/archive/2026-11-29-harvest-observability/specs/harvest-observability/spec.md#scenario-an-administrator-reads-why-a-run-was-partial
+ * @spec openspec/changes/archive/2026-11-29-harvest-observability/tasks.md#task-2.2
  */
 import type { APIRequestContext, Locator, Page } from '@playwright/test'
 
 import { expect, test } from './authenticated-request.ts'
 import { dismissOverlays } from './spec-coverage/_nav.ts'
-import { BASE, Fixtures, newRunId, REG_PUBLICATION, SCHEMA_PUBLICATION } from './workflows/_fixtures.ts'
+import { Fixtures, newRunId, REG_PUBLICATION, SCHEMA_PUBLICATION } from './workflows/_fixtures.ts'
 
 /** OpenRegister's API base path. */
 const OR_API = '/index.php/apps/openregister/api'
@@ -46,11 +46,14 @@ const OR_API = '/index.php/apps/openregister/api'
 const APP = '/index.php/apps/opencatalogi'
 
 /** The admin settings page that holds the "Harvest feeds" section. */
-const SETTINGS_PAGE = '/index.php/settings/admin/opencatalogi'
+const SETTINGS_PAGE = '/index.php/settings/admin/opencatalogi#harvest'
 
 /** A catalogue of three datasets, one without `dct:title`. */
+// OpenRegister's outbound guard refuses loopback and private addresses with no
+// opt-in, so the instance cannot read a fixture it serves itself: the default is
+// this repository's copy on development, read from raw.githubusercontent.com.
 const FIXTURE_URL = process.env.HARVEST_INVALID_FIXTURE_URL
-	?? `${BASE}/apps/opencatalogi/tests/fixtures/harvest/dcat-catalog-one-untitled.jsonld`
+	?? 'https://raw.githubusercontent.com/ConductionNL/opencatalogi/development/tests/fixtures/harvest/dcat-catalog-shacl.jsonld'
 
 /** The reason REQ-HOB-001 names for a dataset without a title. */
 const REASON = 'dct:title: Less than 1 values'
@@ -65,7 +68,9 @@ const REASON = 'dct:title: Less than 1 values'
  */
 async function pick(page: Page, modal: Locator, label: string, option: string | RegExp): Promise<void> {
 	await modal.getByLabel(label).click()
-	await page.getByRole('option', { name: option }).first().click()
+	// Filter on the text: NcSelect's ellipsised option renders its label as two
+	// block spans, so its accessible name reads "Public ations", not "Publications".
+	await page.getByRole('option').filter({ hasText: option }).first().click()
 }
 
 /**
@@ -88,9 +93,14 @@ async function saveFeed(page: Page, name: string, catalogue: string): Promise<st
 	await modal.getByLabel('Source URL').fill(FIXTURE_URL)
 	await pick(page, modal, 'Catalogue', catalogue)
 	await pick(page, modal, 'Schema', 'publication')
-	await pick(page, modal, 'Mapping', 'dcat-dataset-to-publication')
+	await pick(page, modal, 'Mapping', 'DCAT dataset to publication')
+	// A schedule gives the source its flow in OpenRegister, and the page's
+	// "Runs" are that flow's runs: a feed without one runs inline and lists none.
+	await modal.getByLabel('Schedule').fill('15 3 * * *')
 
-	const saved = page.waitForResponse((r) => r.url().includes(`${APP}/api/harvest/feeds`) && r.request().method() === 'POST')
+	// The modal posts through generateUrl, which leaves /index.php out on an
+	// instance with pretty URLs, so match the route without it.
+	const saved = page.waitForResponse((r) => r.url().includes(`${APP.replace('/index.php', '')}/api/harvest/feeds`) && r.request().method() === 'POST')
 	await modal.getByRole('button', { name: 'Save' }).click()
 	const response = await saved
 	expect(response.ok(), `saving the feed: ${response.status()} ${await response.text()}`).toBe(true)
@@ -141,7 +151,7 @@ function untitledDatasetId(doc: Record<string, any>): string {
 	return found[0]
 }
 
-test.describe('Harvest feed page', () => {
+test.describe('Harvest feed page (HarvestFeedDetail)', () => {
 	test.setTimeout(180_000)
 
 	const fx = new Fixtures()
@@ -190,13 +200,16 @@ test.describe('Harvest feed page', () => {
 		// GIVEN a feed whose last run refused one dataset.
 		const started = await request.post(`${OR_API}/sources/${id}/sync`)
 		expect(started.ok(), `starting the run: ${started.status()}`).toBe(true)
-		await expect.poll(async () => (await source(request, id)).lastSync ?? null, { timeout: 120_000 }).not.toBeNull()
+		await expect.poll(async () => (await source(request, id)).lastSyncDate ?? null, { timeout: 120_000 }).not.toBeNull()
 
 		// WHEN the administrator opens the feed's page from its card's name.
 		await page.goto(SETTINGS_PAGE, { waitUntil: 'domcontentloaded' })
 		await dismissOverlays(page)
 		await page.locator('#section-harvest-feeds').getByRole('link', { name }).click()
 		await expect(page).toHaveURL(new RegExp(`/settings/harvest/${id}(\\?|$)`), { timeout: 15_000 })
+		// The link leaves the admin settings for the app, whose setup wizard and
+		// walkthrough can open over the page on a fresh instance.
+		await dismissOverlays(page)
 		await expect(page.getByRole('heading', { name }).first()).toBeVisible({ timeout: 30_000 })
 
 		// ... and the last run.

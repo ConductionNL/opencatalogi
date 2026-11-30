@@ -14,7 +14,8 @@ Read `openspec/woo-build-rules.md` first. One PR, `--base development`.
 
 ## 3. Boards (design-system)
 
-- [ ] 3.1 Retire `OcWooVerzoek` and `OcWooVerzoeken`, and drop "Gekoppeld Woo-verzoek" from `OcWooBatchAanmaken` (design-system PR). Verify: the gallery lists neither board, and `OcWooBatchAanmaken` has no request picker.
+- [x] 3.1 Retire `OcWooVerzoek` and `OcWooVerzoeken`, and drop "Gekoppeld Woo-verzoek" from `OcWooBatchAanmaken` (design-system PR). Verify: the gallery lists neither board, and `OcWooBatchAanmaken` has no request picker.
+  - 29 Nov 2026 (b-opencatalogi): checked on design-system main c764ee7: neither board is in `preview/screens/screens.json` (no rows file, canvas or `apps/opencatalogi.json` registers them), so the gallery lists neither; `OcWooBatchAanmaken` asks for the Woo-zaak in dossiq ("Woo-zaak in dossiq waar deze batch bij hoort."), not a linked Woo request. design-system#1250 removes the orphan sources, built pages, thumbnails and heights that were left.
 
 ## 4. Later, with the removal
 

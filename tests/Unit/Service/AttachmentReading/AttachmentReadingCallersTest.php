@@ -11,7 +11,7 @@
  * SPDX-License-Identifier: EUPL-1.2
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * @link https://www.OpenCatalogi.nl
- * @spec openspec/changes/scanned-attachments-become-searchable/specs/search/spec.md#requirement-a-published-scan-is-read-by-ocr-so-search-finds-its-words-req-socr-001
+ * @spec openspec/changes/archive/2026-11-29-scanned-attachments-become-searchable/specs/search/spec.md#requirement-a-published-scan-is-read-by-ocr-so-search-finds-its-words-req-socr-001
  */
 
 declare(strict_types=1);
@@ -23,7 +23,7 @@ use OCA\OpenCatalogi\Contract\AttachmentReadingQueueInterface;
 use OCA\OpenCatalogi\Service\EventService;
 use OCA\OpenCatalogi\Service\Portal\PublicationLinker;
 use OCA\OpenCatalogi\Service\SettingsService;
-use OCA\OpenCatalogi\Service\Woo\BatchPublicationWriter;
+use OCA\OpenCatalogi\Service\Disclosure\BatchPublicationWriter;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Files\Db\FileMapper;
 use OCA\OpenRegister\Service\FileService;
@@ -36,6 +36,8 @@ use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\NullLogger;
 use ReflectionMethod;
+
+require_once __DIR__ . '/../Disclosure/Support/BatchWriters.php';
 
 /**
  * Double of OpenRegister's FileService for the Woo batch attach.
@@ -62,7 +64,7 @@ class CallersFakeFileService {
  * Tests that each publish path has the reading job as its consequence.
  *
  * @covers \OCA\OpenCatalogi\Service\EventService
- * @covers \OCA\OpenCatalogi\Service\Woo\BatchPublicationWriter
+ * @covers \OCA\OpenCatalogi\Service\Disclosure\BatchPublicationWriter
  */
 class AttachmentReadingCallersTest extends TestCase {
 
@@ -140,7 +142,7 @@ class AttachmentReadingCallersTest extends TestCase {
 		$apps = $this->createMock(IAppManager::class);
 		$apps->method('isInstalled')->willReturn(true);
 
-		$writer = new BatchPublicationWriter(
+		$writer = \OCA\OpenCatalogi\Tests\Unit\Service\Disclosure\Support\BatchWriters::make(
 			$this->createMock(IRootFolder::class),
 			$container,
 			$this->createMock(PublicationLinker::class),
@@ -163,7 +165,7 @@ class AttachmentReadingCallersTest extends TestCase {
 		$container = $this->createMock(ContainerInterface::class);
 		$container->method('get')->willReturn($fileService);
 
-		$writer = new BatchPublicationWriter(
+		$writer = \OCA\OpenCatalogi\Tests\Unit\Service\Disclosure\Support\BatchWriters::make(
 			$this->createMock(IRootFolder::class),
 			$container,
 			$this->createMock(PublicationLinker::class),

@@ -31,7 +31,7 @@ use PHPUnit\Framework\TestCase;
 /**
  * The proposal per organisation type, and the stored type.
  *
- * @spec openspec/changes/woo-value-list-curation/specs/woo-compliance/spec.md#requirement-categories-that-do-not-apply-are-hidden-and-their-sitemap-stays-valid-req-wvl-004
+ * @spec openspec/changes/archive/2026-11-29-woo-value-list-curation/specs/woo-compliance/spec.md#requirement-categories-that-do-not-apply-are-hidden-and-their-sitemap-stays-valid-req-wvl-004
  */
 #[CoversClass(CategoryApplicability::class)]
 class CategoryApplicabilityTest extends TestCase {

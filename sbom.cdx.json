@@ -163,6 +163,69 @@
       ]
     },
     {
+      "bom-ref": "easyrdf/easyrdf-1.1.1.0",
+      "type": "library",
+      "name": "easyrdf",
+      "version": "1.1.1",
+      "group": "easyrdf",
+      "description": "EasyRdf is a PHP library designed to make it easy to consume and produce RDF.",
+      "author": "Nicholas Humfrey, Alexey Zakhlestin",
+      "licenses": [
+        {
+          "license": {
+            "id": "BSD-3-Clause"
+          }
+        }
+      ],
+      "purl": "pkg:composer/easyrdf/easyrdf@1.1.1",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://api.github.com/repos/easyrdf/easyrdf/zipball/c7b0a9dbcb211eb7de03ee99ff5b52d17f2a8e64",
+          "comment": "dist reference: c7b0a9dbcb211eb7de03ee99ff5b52d17f2a8e64"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/easyrdf/easyrdf.git",
+          "comment": "source reference: c7b0a9dbcb211eb7de03ee99ff5b52d17f2a8e64"
+        },
+        {
+          "type": "website",
+          "url": "http://www.easyrdf.org/",
+          "comment": "as detected from Composer manifest 'homepage'"
+        },
+        {
+          "type": "other",
+          "url": "http://groups.google.com/group/easyrdf/",
+          "comment": "as detected from Composer manifest 'support.forum'"
+        },
+        {
+          "type": "issue-tracker",
+          "url": "http://github.com/easyrdf/easyrdf/issues",
+          "comment": "as detected from Composer manifest 'support.issues'"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/easyrdf/easyrdf/tree/1.1.1",
+          "comment": "as detected from Composer manifest 'support.source'"
+        }
+      ],
+      "properties": [
+        {
+          "name": "cdx:composer:package:distReference",
+          "value": "c7b0a9dbcb211eb7de03ee99ff5b52d17f2a8e64"
+        },
+        {
+          "name": "cdx:composer:package:sourceReference",
+          "value": "c7b0a9dbcb211eb7de03ee99ff5b52d17f2a8e64"
+        },
+        {
+          "name": "cdx:composer:package:type",
+          "value": "library"
+        }
+      ]
+    },
+    {
       "bom-ref": "guzzlehttp/guzzle-7.15.2.0",
       "type": "library",
       "name": "guzzle",
@@ -1734,10 +1797,10 @@
       ]
     },
     {
-      "bom-ref": "symfony/http-foundation-7.4.23.0",
+      "bom-ref": "symfony/http-foundation-7.4.25.0",
       "type": "library",
       "name": "http-foundation",
-      "version": "v7.4.23",
+      "version": "v7.4.25",
       "group": "symfony",
       "description": "Defines an object-oriented layer for the HTTP specification",
       "author": "Fabien Potencier, Symfony Community",
@@ -1748,17 +1811,17 @@
           }
         }
       ],
-      "purl": "pkg:composer/symfony/http-foundation@v7.4.23",
+      "purl": "pkg:composer/symfony/http-foundation@v7.4.25",
       "externalReferences": [
         {
           "type": "distribution",
-          "url": "https://api.github.com/repos/symfony/http-foundation/zipball/7fb73cffa06e2bcc2cb523fcccb1e8174106b206",
-          "comment": "dist reference: 7fb73cffa06e2bcc2cb523fcccb1e8174106b206"
+          "url": "https://api.github.com/repos/symfony/http-foundation/zipball/1ebfef402856383ce114ff009d4fc961bf290743",
+          "comment": "dist reference: 1ebfef402856383ce114ff009d4fc961bf290743"
         },
         {
           "type": "vcs",
           "url": "https://github.com/symfony/http-foundation.git",
-          "comment": "source reference: 7fb73cffa06e2bcc2cb523fcccb1e8174106b206"
+          "comment": "source reference: 1ebfef402856383ce114ff009d4fc961bf290743"
         },
         {
           "type": "website",
@@ -1767,18 +1830,18 @@
         },
         {
           "type": "vcs",
-          "url": "https://github.com/symfony/http-foundation/tree/v7.4.23",
+          "url": "https://github.com/symfony/http-foundation/tree/v7.4.25",
           "comment": "as detected from Composer manifest 'support.source'"
         }
       ],
       "properties": [
         {
           "name": "cdx:composer:package:distReference",
-          "value": "7fb73cffa06e2bcc2cb523fcccb1e8174106b206"
+          "value": "1ebfef402856383ce114ff009d4fc961bf290743"
         },
         {
           "name": "cdx:composer:package:sourceReference",
-          "value": "7fb73cffa06e2bcc2cb523fcccb1e8174106b206"
+          "value": "1ebfef402856383ce114ff009d4fc961bf290743"
         },
         {
           "name": "cdx:composer:package:type",
@@ -1787,10 +1850,10 @@
       ]
     },
     {
-      "bom-ref": "symfony/http-kernel-6.4.50.0",
+      "bom-ref": "symfony/http-kernel-6.4.52.0",
       "type": "library",
       "name": "http-kernel",
-      "version": "v6.4.50",
+      "version": "v6.4.52",
       "group": "symfony",
       "description": "Provides a structured process for converting a Request into a Response",
       "author": "Fabien Potencier, Symfony Community",
@@ -1801,17 +1864,17 @@
           }
         }
       ],
-      "purl": "pkg:composer/symfony/http-kernel@v6.4.50",
+      "purl": "pkg:composer/symfony/http-kernel@v6.4.52",
       "externalReferences": [
         {
           "type": "distribution",
-          "url": "https://api.github.com/repos/symfony/http-kernel/zipball/e094931cc6c7cd24537494e5494dbe6daf2f0ebb",
-          "comment": "dist reference: e094931cc6c7cd24537494e5494dbe6daf2f0ebb"
+          "url": "https://api.github.com/repos/symfony/http-kernel/zipball/06fde509bce78400c0a9ba21e04457e29c240342",
+          "comment": "dist reference: 06fde509bce78400c0a9ba21e04457e29c240342"
         },
         {
           "type": "vcs",
           "url": "https://github.com/symfony/http-kernel.git",
-          "comment": "source reference: e094931cc6c7cd24537494e5494dbe6daf2f0ebb"
+          "comment": "source reference: 06fde509bce78400c0a9ba21e04457e29c240342"
         },
         {
           "type": "website",
@@ -1820,18 +1883,18 @@
         },
         {
           "type": "vcs",
-          "url": "https://github.com/symfony/http-kernel/tree/v6.4.50",
+          "url": "https://github.com/symfony/http-kernel/tree/v6.4.52",
           "comment": "as detected from Composer manifest 'support.source'"
         }
       ],
       "properties": [
         {
           "name": "cdx:composer:package:distReference",
-          "value": "e094931cc6c7cd24537494e5494dbe6daf2f0ebb"
+          "value": "06fde509bce78400c0a9ba21e04457e29c240342"
         },
         {
           "name": "cdx:composer:package:sourceReference",
-          "value": "e094931cc6c7cd24537494e5494dbe6daf2f0ebb"
+          "value": "06fde509bce78400c0a9ba21e04457e29c240342"
         },
         {
           "name": "cdx:composer:package:type",
@@ -2423,10 +2486,10 @@
       ]
     },
     {
-      "bom-ref": "symfony/var-dumper-7.4.22.0",
+      "bom-ref": "symfony/var-dumper-7.4.24.0",
       "type": "library",
       "name": "var-dumper",
-      "version": "v7.4.22",
+      "version": "v7.4.24",
       "group": "symfony",
       "description": "Provides mechanisms for walking through any arbitrary PHP variable",
       "author": "Nicolas Grekas, Symfony Community",
@@ -2437,17 +2500,17 @@
           }
         }
       ],
-      "purl": "pkg:composer/symfony/var-dumper@v7.4.22",
+      "purl": "pkg:composer/symfony/var-dumper@v7.4.24",
       "externalReferences": [
         {
           "type": "distribution",
-          "url": "https://api.github.com/repos/symfony/var-dumper/zipball/6e6ff33ea8cf5df27f00a5561ebd5ee9bd7f1618",
-          "comment": "dist reference: 6e6ff33ea8cf5df27f00a5561ebd5ee9bd7f1618"
+          "url": "https://api.github.com/repos/symfony/var-dumper/zipball/04112d9b77043f1ffb2d70d78aaf09c067c80079",
+          "comment": "dist reference: 04112d9b77043f1ffb2d70d78aaf09c067c80079"
         },
         {
           "type": "vcs",
           "url": "https://github.com/symfony/var-dumper.git",
-          "comment": "source reference: 6e6ff33ea8cf5df27f00a5561ebd5ee9bd7f1618"
+          "comment": "source reference: 04112d9b77043f1ffb2d70d78aaf09c067c80079"
         },
         {
           "type": "website",
@@ -2456,18 +2519,18 @@
         },
         {
           "type": "vcs",
-          "url": "https://github.com/symfony/var-dumper/tree/v7.4.22",
+          "url": "https://github.com/symfony/var-dumper/tree/v7.4.24",
           "comment": "as detected from Composer manifest 'support.source'"
         }
       ],
       "properties": [
         {
           "name": "cdx:composer:package:distReference",
-          "value": "6e6ff33ea8cf5df27f00a5561ebd5ee9bd7f1618"
+          "value": "04112d9b77043f1ffb2d70d78aaf09c067c80079"
         },
         {
           "name": "cdx:composer:package:sourceReference",
-          "value": "6e6ff33ea8cf5df27f00a5561ebd5ee9bd7f1618"
+          "value": "04112d9b77043f1ffb2d70d78aaf09c067c80079"
         },
         {
           "name": "cdx:composer:package:type",
@@ -3534,8 +3597,8 @@
       "type": "library",
       "name": "nextcloud-vue",
       "group": "@conduction",
-      "version": "2.234.0",
-      "bom-ref": "opencatalogi@1.0.0|@conduction/nextcloud-vue@2.234.0",
+      "version": "2.270.0",
+      "bom-ref": "opencatalogi@1.0.0|@conduction/nextcloud-vue@2.270.0",
       "licenses": [
         {
           "license": {
@@ -3543,15 +3606,15 @@
           }
         }
       ],
-      "purl": "pkg:npm/%40conduction/nextcloud-vue@2.234.0",
+      "purl": "pkg:npm/%40conduction/nextcloud-vue@2.270.0",
       "externalReferences": [
         {
-          "url": "https://registry.npmjs.org/@conduction/nextcloud-vue/-/nextcloud-vue-2.234.0.tgz",
+          "url": "https://registry.npmjs.org/@conduction/nextcloud-vue/-/nextcloud-vue-2.270.0.tgz",
           "type": "distribution",
           "hashes": [
             {
               "alg": "SHA-512",
-              "content": "b4dea208841e2c00de04e09a8a4804d57c572c66612185018a3db2f7fbf18c6071b712390bc2aadae589f176d635c9aa9e89a147ebb193b0aa157f10852e6646"
+              "content": "b95215be95dcda89ba20ad1b76a7f2d09c5977a188d2d532fee632aaec1511f95c32a444106d101a986004e8f4b6286db86720919ab17abe31e6d49aff31979e"
             }
           ],
           "comment": "as detected from npm-ls property \"resolved\" and property \"integrity\""
@@ -33374,6 +33437,9 @@
       "ref": "adbario/php-dot-notation-3.3.0.0"
     },
     {
+      "ref": "easyrdf/easyrdf-1.1.1.0"
+    },
+    {
       "ref": "guzzlehttp/guzzle-7.15.2.0",
       "dependsOn": [
         "guzzlehttp/promises-2.5.1.0",
@@ -33513,7 +33579,7 @@
       "dependsOn": [
         "psr/log-3.0.2.0",
         "symfony/polyfill-php85-1.44.0.0",
-        "symfony/var-dumper-7.4.22.0"
+        "symfony/var-dumper-7.4.24.0"
       ]
     },
     {
@@ -33536,20 +33602,20 @@
       ]
     },
     {
-      "ref": "symfony/http-foundation-7.4.23.0",
+      "ref": "symfony/http-foundation-7.4.25.0",
       "dependsOn": [
         "symfony/deprecation-contracts-3.8.1.0",
         "symfony/polyfill-mbstring-1.43.3.0"
       ]
     },
     {
-      "ref": "symfony/http-kernel-6.4.50.0",
+      "ref": "symfony/http-kernel-6.4.52.0",
       "dependsOn": [
         "psr/log-3.0.2.0",
         "symfony/deprecation-contracts-3.8.1.0",
         "symfony/error-handler-7.4.22.0",
         "symfony/event-dispatcher-6.4.44.0",
-        "symfony/http-foundation-7.4.23.0",
+        "symfony/http-foundation-7.4.25.0",
         "symfony/polyfill-ctype-1.37.0.0"
       ]
     },
@@ -33594,8 +33660,8 @@
       "dependsOn": [
         "symfony/config-6.4.50.0",
         "symfony/dependency-injection-6.4.36.0",
-        "symfony/http-foundation-7.4.23.0",
-        "symfony/http-kernel-6.4.50.0",
+        "symfony/http-foundation-7.4.25.0",
+        "symfony/http-kernel-6.4.52.0",
         "symfony/twig-bridge-6.4.40.0",
         "twig/twig-3.31.1.0"
       ]
@@ -33607,7 +33673,7 @@
       ]
     },
     {
-      "ref": "symfony/var-dumper-7.4.22.0",
+      "ref": "symfony/var-dumper-7.4.24.0",
       "dependsOn": [
         "symfony/deprecation-contracts-3.8.1.0",
         "symfony/polyfill-mbstring-1.43.3.0"
@@ -33631,6 +33697,7 @@
       "ref": "conductionnl/opencatalogi-1.0.0.0",
       "dependsOn": [
         "adbario/php-dot-notation-3.3.0.0",
+        "easyrdf/easyrdf-1.1.1.0",
         "guzzlehttp/guzzle-7.15.2.0",
         "mpdf/mpdf-8.3.1.0",
         "opis/json-schema-2.6.0.0",

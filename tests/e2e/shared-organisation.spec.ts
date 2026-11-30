@@ -52,6 +52,8 @@ const UNRELATED = `Waterschap Elders ${RUN}`
 const OFFICER = { id: `${RUN}-officer`, password: 'Sho102-officer-2026-e2e!' }
 const COLLEAGUE = { id: `${RUN}-colleague`, password: 'Sho102-colleague-2026-e2e!' }
 const TITLE = `E2E draft of the agency ${RUN}`
+/** The group the publication schema lets create and update publications. */
+const EDITORS = 'opencatalogi-editors'
 const ORGANISATION_LABEL = /^(Organisation|Organization|Organisatie)$/
 
 /**
@@ -123,7 +125,10 @@ test.describe('Shared organisation: naming the unit scopes the rights', () => {
 		for (const account of [OFFICER, COLLEAGUE]) {
 			const user = await admin.post('/ocs/v2.php/cloud/users', {
 				headers: OCS,
-				data: { userid: account.id, password: account.password },
+				// Writing a publication takes opencatalogi-editors (or -publishers) since
+				// the publication schema's create/update rule (decision 25 Nov 2026), so
+				// both accounts are editors and only the organisation tells them apart.
+				data: { userid: account.id, password: account.password, groups: [EDITORS] },
 			})
 			expect(user.ok(), await user.text()).toBe(true)
 		}

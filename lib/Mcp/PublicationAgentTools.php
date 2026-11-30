@@ -175,7 +175,8 @@ class PublicationAgentTools {
 			. 'uuids (at most 50). Only a publication in the state "approved" is published; a draft or a publication '
 			. 'in review is refused with "not_approved" and must be approved by a reviewer first. Publishing makes '
 			. 'the publication public and sends it to the national index and other harvesters: that distribution '
-			. 'cannot be undone by withdrawing it later. Each id is answered as published or refused with a reason.',
+			. 'cannot be undone by withdrawing it later. Each id is answered as published or refused with a reason; '
+			. 'an account that may not publish gets "not_a_publisher" for each id it may edit.',
 		readOnlyHint: false,
 		destructiveHint: false,
 		idempotentHint: true,
@@ -402,18 +403,16 @@ class PublicationAgentTools {
 	/**
 	 * The error envelope of a publish call refused as a whole.
 	 *
-	 * @param string $code `not_a_publisher` or `not_configured`.
+	 * A caller who may not publish is refused per item (`not_a_publisher`), in the
+	 * publish button's order; only an unconfigured register refuses the whole call.
+	 *
+	 * @param string $code `not_configured`.
 	 *
 	 * @return array{error: array{code: string, message: string}} The envelope.
+	 *
+	 * @spec openspec/changes/hermiq-ai-tooling/specs/mcp-tool-surface/spec.md#requirement-every-write-runs-the-existing-rbacd-path-as-the-granting-user-req-008
 	 */
 	private static function publishError(string $code): array {
-		if ($code === 'not_a_publisher') {
-			return self::error(
-				code: $code,
-				message: 'The account this agent acts for may not publish. Ask a member of the publishers group.'
-			);
-		}
-
 		return self::error(code: $code, message: 'The publication register is not configured on this instance.');
 	}//end publishError()
 

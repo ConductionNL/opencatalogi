@@ -1,7 +1,7 @@
 <?php
 
 /**
- * Contract of DossiqWooForward, for callers in other components.
+ * Contract of DossiqRequestForward, for callers in other components.
  *
  * @category Contract
  * @package  OCA\OpenCatalogi\Contract
@@ -19,7 +19,7 @@ declare(strict_types=1);
 namespace OCA\OpenCatalogi\Contract;
 
 /**
- * Contract of DossiqWooForward, for callers in other components.
+ * Contract of DossiqRequestForward, for callers in other components.
  *
  * Callers outside Service/ depend on this interface instead of on the class.
  *

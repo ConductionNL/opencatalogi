@@ -14,7 +14,7 @@
  *
  * @link https://www.OpenCatalogi.nl
  *
- * @spec openspec/changes/publications-name-their-responsible-organisation/tasks.md#task-2.1
+ * @spec openspec/changes/archive/2026-11-29-publications-name-their-responsible-organisation/tasks.md#task-2.1
  */
 
 declare(strict_types=1);
@@ -27,7 +27,7 @@ use OCA\OpenCatalogi\Service\Publication\EmbeddedTitle;
 use OCA\OpenCatalogi\Service\Publication\EmbeddedTitleWriter;
 use OCA\OpenCatalogi\Service\Publication\PublisherFileStamp;
 use OCA\OpenCatalogi\Service\Publication\PublisherIdentity;
-use OCA\OpenCatalogi\Service\Woo\BatchPublicationWriter;
+use OCA\OpenCatalogi\Service\Disclosure\BatchPublicationWriter;
 use OCP\App\IAppManager;
 use OCP\Files\File;
 use OCP\Files\IRootFolder;
@@ -37,16 +37,18 @@ use Psr\Container\ContainerInterface;
 use Psr\Log\NullLogger;
 use RuntimeException;
 
+require_once __DIR__ . '/../Disclosure/Support/BatchWriters.php';
+
 /**
  * The publisher's RSIN is resolved from the shared organisation and checked with the 11-proef (REQ-PRO-002).
  *
  * @covers \OCA\OpenCatalogi\Service\Publication\PublisherIdentity
  * @covers \OCA\OpenCatalogi\Service\Publication\PublisherFileStamp
- * @covers \OCA\OpenCatalogi\Service\Woo\BatchPublicationWriter
+ * @covers \OCA\OpenCatalogi\Service\Disclosure\BatchPublicationWriter
  *
- * @spec openspec/changes/publications-name-their-responsible-organisation/tasks.md#task-2.2
- * @spec openspec/changes/publications-name-their-responsible-organisation/tasks.md#task-2.2b
- * @spec openspec/changes/publications-name-their-responsible-organisation/tasks.md#task-2.2c
+ * @spec openspec/changes/archive/2026-11-29-publications-name-their-responsible-organisation/tasks.md#task-2.2
+ * @spec openspec/changes/archive/2026-11-29-publications-name-their-responsible-organisation/tasks.md#task-2.2b
+ * @spec openspec/changes/archive/2026-11-29-publications-name-their-responsible-organisation/tasks.md#task-2.2c
  */
 final class PublisherIdentityTest extends TestCase {
 
@@ -409,7 +411,7 @@ final class PublisherIdentityTest extends TestCase {
 	 * batch document, and the publication stores the RSIN; the publication is
 	 * read past RBAC in its own register and schema.
 	 *
-	 * @spec openspec/changes/publications-name-their-responsible-organisation/tasks.md#task-2.2d
+	 * @spec openspec/changes/archive/2026-11-29-publications-name-their-responsible-organisation/tasks.md#task-2.2d
 	 *
 	 * @return void
 	 */
@@ -434,7 +436,7 @@ final class PublisherIdentityTest extends TestCase {
 	 * Task 2.2d: without OpenRegister's services nothing happens, and a
 	 * failure is logged without undoing the upload.
 	 *
-	 * @spec openspec/changes/publications-name-their-responsible-organisation/tasks.md#task-2.2d
+	 * @spec openspec/changes/archive/2026-11-29-publications-name-their-responsible-organisation/tasks.md#task-2.2d
 	 *
 	 * @return void
 	 */
@@ -520,7 +522,7 @@ final class PublisherIdentityTest extends TestCase {
 		$apps = $this->createMock(originalClassName: IAppManager::class);
 		$apps->method('isInstalled')->willReturn(true);
 
-		return new BatchPublicationWriter(
+		return \OCA\OpenCatalogi\Tests\Unit\Service\Disclosure\Support\BatchWriters::make(
 			rootFolder: $this->createMock(originalClassName: IRootFolder::class),
 			container: $container,
 			linker: $this->createMock(originalClassName: PublicationLinker::class),

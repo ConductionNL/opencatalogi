@@ -18,7 +18,7 @@
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
  *
- * @spec openspec/changes/published-file-carries-its-facts/tasks.md#task-2.2b
+ * @spec openspec/changes/archive/2026-11-29-published-file-carries-its-facts/tasks.md#task-2.2b
  */
 
 declare(strict_types=1);
@@ -33,7 +33,7 @@ use JsonSerializable;
  * output mode the redaction wrote. The values never leave this object by
  * accident: serialised or dumped it shows how many there are, not which.
  *
- * @spec openspec/changes/published-file-carries-its-facts/tasks.md#task-2.2b
+ * @spec openspec/changes/archive/2026-11-29-published-file-carries-its-facts/tasks.md#task-2.2b
  */
 final class RedactedValues implements JsonSerializable {
 
@@ -57,7 +57,7 @@ final class RedactedValues implements JsonSerializable {
 	 * @param mixed $redactionLog The assessment's `redactionLog`: entries with a `value`.
 	 * @param mixed $verification The assessment's `redactionVerification`, for its `outputMode`.
 	 *
-	 * @spec openspec/changes/published-file-carries-its-facts/tasks.md#task-2.2b
+	 * @spec openspec/changes/archive/2026-11-29-published-file-carries-its-facts/tasks.md#task-2.2b
 	 */
 	public function __construct(mixed $redactionLog, mixed $verification) {
 		$values = [];
@@ -88,7 +88,7 @@ final class RedactedValues implements JsonSerializable {
 	 *
 	 * @return array<int, string>
 	 *
-	 * @spec openspec/changes/published-file-carries-its-facts/tasks.md#task-2.2b
+	 * @spec openspec/changes/archive/2026-11-29-published-file-carries-its-facts/tasks.md#task-2.2b
 	 */
 	public function values(): array {
 		return $this->values;
@@ -99,7 +99,7 @@ final class RedactedValues implements JsonSerializable {
 	 *
 	 * @return string
 	 *
-	 * @spec openspec/changes/published-file-carries-its-facts/tasks.md#task-2.2b
+	 * @spec openspec/changes/archive/2026-11-29-published-file-carries-its-facts/tasks.md#task-2.2b
 	 */
 	public function outputMode(): string {
 		return $this->outputMode;
@@ -110,7 +110,7 @@ final class RedactedValues implements JsonSerializable {
 	 *
 	 * @return array{values: int, outputMode: string}
 	 *
-	 * @spec openspec/changes/published-file-carries-its-facts/tasks.md#task-2.2b
+	 * @spec openspec/changes/archive/2026-11-29-published-file-carries-its-facts/tasks.md#task-2.2b
 	 */
 	public function jsonSerialize(): array {
 		return ['values' => count($this->values), 'outputMode' => $this->outputMode];
@@ -121,7 +121,7 @@ final class RedactedValues implements JsonSerializable {
 	 *
 	 * @return array{values: int, outputMode: string}
 	 *
-	 * @spec openspec/changes/published-file-carries-its-facts/tasks.md#task-2.2b
+	 * @spec openspec/changes/archive/2026-11-29-published-file-carries-its-facts/tasks.md#task-2.2b
 	 */
 	public function __debugInfo(): array {
 		return $this->jsonSerialize();
