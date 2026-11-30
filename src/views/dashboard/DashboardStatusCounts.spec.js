@@ -2,9 +2,7 @@
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
  *
- * The publication KPI counts of `Dashboard.vue`: per status from
- * OpenRegister's ad-hoc counts when they can be read, from the fetched page of
- * publications when they cannot.
+ * The publication KPI counts of `Dashboard.vue`: per status from OpenRegister's ad-hoc counts when they can be read, from the fetched page of publications when they cannot.
  *
  * @spec openspec/specs/dashboard/spec.md#requirement-dashboard-overview-view-dsh-010
  */
@@ -24,8 +22,7 @@ jest.mock('../../store/store.js', () => ({ navigationStore: {}, objectStore: {} 
 
 global.t = (app, text) => text
 
-// One publication per row of the status table (rows 1-9), as OpenRegister
-// counts them with the date filters.
+// One publication per row of the status table (rows 1-9), as OpenRegister counts them with the date filters.
 const ROW_COUNTS = {
 	total: 9,
 	live: 3,
@@ -38,8 +35,7 @@ const ROW_COUNTS = {
 }
 
 /**
- * Answer the aggregation counts by the name of their filter set, and the list
- * of publications with both dates ahead with `upcomingWindows`.
+ * Answer the aggregation counts by the name of their filter set, and the list of publications with both dates ahead with `upcomingWindows`.
  *
  * @param {object} counts Count name → value, or a status code to refuse with.
  * @param {Array<object>|number} upcomingWindows The publications, or a status code.

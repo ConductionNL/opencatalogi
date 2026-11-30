@@ -9,8 +9,7 @@
  *   depublished → depublicationDate ≤ now, whatever publicationDate is
  *   concept     → no publicationDate (and no depublicationDate ≤ now)
  *   published   → publicationDate ≤ now (and no depublicationDate ≤ now)
- *   invalid     → publicationDate > now and depublicationDate ≤ publicationDate:
- *                 the window closes before it opens, so it never goes live
+ *   invalid     → publicationDate > now and depublicationDate ≤ publicationDate: the window closes before it opens, so it never goes live
  *   scheduled   → any other publicationDate > now
  */
 
@@ -76,9 +75,7 @@ export function isScheduled(obj) {
 }
 
 /**
- * Whether the publication window closes on or before it opens while both
- * dates lie ahead, so the publication never goes live. Once the depublication
- * date has passed the publication is depublished instead.
+ * Whether the publication window closes on or before it opens while both dates lie ahead, so the publication never goes live. Once the depublication date has passed the publication is depublished instead.
  *
  * @param {object} obj Publication object
  * @return {boolean} True for an invalid window.
@@ -128,8 +125,7 @@ function isCount(n) {
 }
 
 /**
- * Whether the counts cannot be split into statuses: a count is missing, or a
- * part is larger than the whole it is part of.
+ * Whether the counts cannot be split into statuses: a count is missing, or a part is larger than the whole it is part of.
  *
  * @param {Object<string, ?number>} counts The counts of `statusCountFilters`, plus `invalid`.
  * @return {boolean} True when the counts must be refused.
@@ -159,16 +155,12 @@ function countsContradict(counts) {
 }
 
 /**
- * The publications per status, from the counts of `statusCountFilters` and the
- * number of invalid windows (null when that could not be read, which leaves
- * `scheduled` and `invalid` null).
+ * The publications per status, from the counts of `statusCountFilters` and the number of invalid windows (null when that could not be read, which leaves `scheduled` and `invalid` null).
  *
- * A date the filters cannot place, such as an empty string, is in none of the
- * counts, so the statuses then do not add up to the total and are refused.
+ * A date the filters cannot place, such as an empty string, is in none of the counts, so the statuses then do not add up to the total and are refused.
  *
  * @param {Object<string, ?number>} counts The counts, plus `invalid`.
- * @return {{total: number, concept: number, scheduled: ?number, published: number, depublished: number, invalid: ?number}|null}
- *   The totals, or null when the counts are missing or contradict each other.
+ * @return {{total: number, concept: number, scheduled: ?number, published: number, depublished: number, invalid: ?number}|null} The totals, or null when the counts are missing or contradict each other.
  * @spec openspec/specs/dashboard/spec.md#requirement-dashboard-overview-view-dsh-010
  */
 export function deriveStatusCounts(counts) {

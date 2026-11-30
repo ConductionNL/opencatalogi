@@ -146,10 +146,7 @@ export default {
 		},
 
 		/**
-		 * Whether the publication's depublication date falls on or before its
-		 * coming publication date, so it never goes live. The detail page hands
-		 * the loaded record in as `objectData`, which a move made here does not
-		 * update, so this holds only while the server still says scheduled.
+		 * Whether the publication's depublication date falls on or before its coming publication date, so it never goes live. The detail page hands the loaded record in as `objectData`, which a move made here does not update, so this holds only while the server still says scheduled.
 		 *
 		 * @return {boolean}
 		 * @spec openspec/specs/publications/spec.md

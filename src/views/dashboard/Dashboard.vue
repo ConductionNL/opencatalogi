@@ -557,9 +557,7 @@ async function readCount(url) {
 }
 
 /**
- * Count the invalid windows among the publications whose two dates both lie
- * ahead. An invalid window compares two fields, which no count filter can, so
- * these publications are read and checked here.
+ * Count the invalid windows among the publications whose two dates both lie ahead. An invalid window compares two fields, which no count filter can, so these publications are read and checked here.
  *
  * @param {string} listUrl The objects list URL, without query.
  * @param {string} nowIso The moment to measure at.
@@ -869,8 +867,7 @@ export default {
 		//   return this.allAttachments.filter((attachment) => attachment.status === 'Concept')
 		// },
 		/**
-		 * The KPI counts: OpenRegister's counts per status when they could be
-		 * read, else the counts of the fetched page.
+		 * The KPI counts: OpenRegister's counts per status when they could be read, else the counts of the fetched page.
 		 *
 		 * @spec openspec/specs/dashboard/spec.md#requirement-dashboard-overview-view-dsh-010
 		 */
@@ -903,8 +900,7 @@ export default {
 		},
 
 		/**
-		 * The publications in no status tile, because their window closes
-		 * before it opens, named on the total tile so the tiles add up to it.
+		 * The publications in no status tile, because their window closes before it opens, named on the total tile so the tiles add up to it.
 		 *
 		 * @return {object|null} Label → count, or null when there are none.
 		 * @spec openspec/specs/dashboard/spec.md#requirement-dashboard-overview-view-dsh-010
@@ -1085,14 +1081,7 @@ export default {
 		},
 
 		/**
-		 * Count the publications, in total and per status, with OpenRegister's
-		 * ad-hoc count (`GET /api/objects/aggregations/{register}/{schema}/value`).
-		 * The statuses are derived from the dates, so each is a difference of
-		 * counts with date filters (`statusCountFilters`), all measured at the
-		 * start of the current minute: the requests share one moment, and
-		 * OpenRegister's 60-second count cache can answer a reload. When the
-		 * statuses cannot be derived, `statusCounts` stays null and the KPIs
-		 * count the fetched page.
+		 * Count the publications, in total and per status, with OpenRegister's ad-hoc count (`GET /api/objects/aggregations/{register}/{schema}/value`). The statuses are derived from the dates, so each is a difference of counts with date filters (`statusCountFilters`), all measured at the start of the current minute: the requests share one moment, and OpenRegister's 60-second count cache can answer a reload. When the statuses cannot be derived, `statusCounts` stays null and the KPIs count the fetched page.
 		 *
 		 * @return {Promise<void>}
 		 * @spec openspec/specs/dashboard/spec.md#requirement-dashboard-overview-view-dsh-010
@@ -1143,10 +1132,7 @@ export default {
 		},
 
 		/**
-		 * Fetch a bounded page of publication objects to power the per-status
-		 * side-panel lists and the category chart. The KPI counts come from
-		 * `fetchPublicationAggregations()`; this page only stands in for them
-		 * when those counts cannot be read.
+		 * Fetch a bounded page of publication objects to power the per-status side-panel lists and the category chart. The KPI counts come from `fetchPublicationAggregations()`; this page only stands in for them when those counts cannot be read.
 		 *
 		 * @spec openspec/changes/retrofit-2026-05-26-dashboard-widgets/tasks.md#task-1
 		 */

@@ -488,8 +488,7 @@ export default {
 		},
 
 		/**
-		 * The table row class: a publication whose window closes before it
-		 * opens is marked as an error, since it never goes live.
+		 * The table row class: a publication whose window closes before it opens is marked as an error, since it never goes live.
 		 *
 		 * @param {object} row The row.
 		 * @return {string} The class, or none.
@@ -502,9 +501,7 @@ export default {
 		},
 
 		/**
-		 * The second line of a publication's title cell: the never-goes-live
-		 * label for a window that closes before it opens, so the table names it
-		 * in text and not by colour alone.
+		 * The second line of a publication's title cell: the never-goes-live label for a window that closes before it opens, so the table names it in text and not by colour alone.
 		 *
 		 * @param {object} row The row.
 		 * @return {string} The label, or none.
@@ -520,11 +517,7 @@ export default {
 		},
 
 		/**
-		 * The column config with `neverLiveLine` as the second line of the title
-		 * column, the one the table treats as the title: the first `link`
-		 * column, else the first. An object column takes it directly; a schema
-		 * key takes it through `columnOverrides`, which the table applies only
-		 * to string columns. A column with a template line of its own keeps it.
+		 * The column config with `neverLiveLine` as the second line of the title column, the one the table treats as the title: the first `link` column, else the first. An object column takes it directly; a schema key takes it through `columnOverrides`, which the table applies only to string columns. A column with a template line of its own keeps it.
 		 *
 		 * @param {object} config The page config.
 		 * @return {object} The `columns` and `columnOverrides` to use, or none.

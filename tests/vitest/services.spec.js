@@ -152,8 +152,7 @@ describe('publicationStatus', () => {
 describe('publication status counts', () => {
 	const NOW = '2026-06-11T12:00:00.000Z'
 
-	// One publication per row of the status table: rows 1-2 concept, 3 and 9
-	// depublished, 4-5 scheduled, 6 an invalid window, 7-8 published.
+	// One publication per row of the status table: rows 1-2 concept, 3 and 9 depublished, 4-5 scheduled, 6 an invalid window, 7-8 published.
 	const oneOfEachRow = {
 		total: 9,
 		live: 3,

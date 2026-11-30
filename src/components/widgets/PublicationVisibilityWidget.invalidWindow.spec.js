@@ -2,9 +2,7 @@
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
  *
- * The Visibility card shows an error while the publication's depublication
- * date falls on or before its coming publication date, because it then never
- * goes live.
+ * The Visibility card shows an error while the publication's depublication date falls on or before its coming publication date, because it then never goes live.
  *
  * @spec openspec/specs/publications/spec.md
  */

@@ -2,8 +2,7 @@
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
  *
- * Component test for `PublishedIcon.vue`: which status icon a publication
- * gets, with which tooltip, size and extra class.
+ * Component test for `PublishedIcon.vue`: which status icon a publication gets, with which tooltip, size and extra class.
  */
 
 import { mount } from '@vue/test-utils'
