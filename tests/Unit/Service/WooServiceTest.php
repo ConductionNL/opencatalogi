@@ -782,42 +782,48 @@ class WooServiceTest extends TestCase {
 	/**
 	 * An unknown assessment value is refused before anything is read.
 	 *
+	 * @return void
+	 *
 	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#2-unit-complexity
 	 */
 	public function testAnUnknownAssessmentIsRefused(): void {
-		$this->expectException(\RuntimeException::class);
-		$this->expectExceptionMessage('Unknown assessment: misschien');
-		$this->service->updateAssessment('a1', 'misschien', []);
+		$this->expectException(exception: \RuntimeException::class);
+		$this->expectExceptionMessage(message: 'Unknown assessment: misschien');
+		$this->service->updateAssessment(assessmentId: 'a1', assessment: 'misschien', weigeringsgronden: []);
 
 	}//end testAnUnknownAssessmentIsRefused()
 
 	/**
 	 * Assessing needs the register and the assessment schema.
 	 *
+	 * @return void
+	 *
 	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#2-unit-complexity
 	 */
 	public function testUpdateAssessmentNeedsTheRegisterAndSchema(): void {
 		unset($this->store['woo_assessment_schema']);
 
-		$this->expectException(\RuntimeException::class);
-		$this->expectExceptionMessage('OpenRegister WOO register/schema unavailable');
-		$this->service->updateAssessment('a1', 'openbaar', []);
+		$this->expectException(exception: \RuntimeException::class);
+		$this->expectExceptionMessage(message: 'OpenRegister WOO register/schema unavailable');
+		$this->service->updateAssessment(assessmentId: 'a1', assessment: 'openbaar', weigeringsgronden: []);
 
 	}//end testUpdateAssessmentNeedsTheRegisterAndSchema()
 
 	/**
 	 * Repeated grounds are stored once, marked as settled codes, with who assessed it when.
 	 *
+	 * @return void
+	 *
 	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#2-unit-complexity
 	 */
 	public function testGroundsAreStoredOnceAsSettledCodes(): void {
 		$this->objects->objects[] = ['id' => 'a1', 'assessment' => 'te_beoordelen', 'unmappedGrounds' => ['x']];
-		$result = $this->service->updateAssessment('a1', 'niet_openbaar', ['5.1.2.e', '5.1.2.e', '5.2.1']);
+		$result = $this->service->updateAssessment(assessmentId: 'a1', assessment: 'niet_openbaar', weigeringsgronden: ['5.1.2.e', '5.1.2.e', '5.2.1']);
 
-		$this->assertSame(['5.1.2.e', '5.2.1'], $result['weigeringsgronden']);
-		$this->assertSame(\OCA\OpenCatalogi\Service\Disclosure\RefusalGrounds::SETTLED_LIST_VERSION, $result['groundsListVersion']);
-		$this->assertSame([], $result['unmappedGrounds']);
-		$this->assertNotSame('', (string)$result['assessedAt']);
+		$this->assertSame(expected: ['5.1.2.e', '5.2.1'], actual: $result['weigeringsgronden']);
+		$this->assertSame(expected: \OCA\OpenCatalogi\Service\Disclosure\RefusalGrounds::SETTLED_LIST_VERSION, actual: $result['groundsListVersion']);
+		$this->assertSame(expected: [], actual: $result['unmappedGrounds']);
+		$this->assertNotSame(expected: '', actual: (string)$result['assessedAt']);
 
 	}//end testGroundsAreStoredOnceAsSettledCodes()
 
