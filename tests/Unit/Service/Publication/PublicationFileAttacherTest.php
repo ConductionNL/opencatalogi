@@ -37,6 +37,13 @@ class PublicationFileAttacherTest extends TestCase {
 	private array $added = [];
 
 	/**
+	 * What each copy was attached to: `entity`, or the id passed.
+	 *
+	 * @var list<mixed>
+	 */
+	private array $targets = [];
+
+	/**
 	 * An attacher over a file service that fails on the named file.
 	 *
 	 * @param string $failOn    The file name whose add throws; empty for none.
@@ -45,12 +52,13 @@ class PublicationFileAttacherTest extends TestCase {
 	 * @return PublicationFileAttacher
 	 */
 	private function attacher(string $failOn = '', bool $installed = true): PublicationFileAttacher {
-		$files = new class($failOn, $this->added) {
+		$files = new class($failOn, $this->added, $this->targets) {
 			/**
 			 * @param string             $failOn The failing name.
-			 * @param array<int, string> $added  Collects the names added.
+			 * @param array<int, string> $added   Collects the names added.
+			 * @param list<mixed>        $targets Collects what each copy was attached to.
 			 */
-			public function __construct(private string $failOn, private array &$added) {
+			public function __construct(private string $failOn, private array &$added, private array &$targets) {
 			}
 
 			/**
@@ -68,6 +76,7 @@ class PublicationFileAttacherTest extends TestCase {
 				}
 
 				$this->added[] = $fileName;
+				$this->targets[] = is_object(value: $objectEntity) === true ? 'entity' : $objectEntity;
 				return new class(count(value: $this->added)) {
 					/** @param int $id The id. */
 					public function __construct(private int $id) {
@@ -195,4 +204,27 @@ class PublicationFileAttacherTest extends TestCase {
 
 		$this->assertSame(expected: [], actual: $this->added);
 	}//end testAnAttachmentIsRefusedWithoutOpenRegisterOrOnAFrozenPublication()
+
+	/**
+	 * A copy goes to the publication's entity, or to its id when there is no entity object, and the
+	 * document's stream is closed afterwards; without a title writer nothing is written into it.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#2-unit-complexity
+	 */
+	public function testACopyGoesToTheEntityOrTheIdAndTheStreamIsClosed(): void {
+		$stream = fopen(filename: 'php://memory', mode: 'r');
+		$file = $this->createMock(originalClassName: File::class);
+		$file->method('getName')->willReturn(value: 'a.pdf');
+		$file->method('fopen')->willReturn(value: $stream);
+
+		$attacher = $this->attacher();
+		$embedded = $attacher->attach(publication: ['id' => 'pub-1', 'entity' => []], file: $file);
+		$attacher->attach(publication: ['id' => 'pub-2', 'entity' => new \stdClass()], file: $this->file(name: 'b.pdf'));
+
+		$this->assertSame(expected: ['pub-1', 'entity'], actual: $this->targets);
+		$this->assertFalse(condition: is_resource(value: $stream), message: 'the document stream is closed');
+		$this->assertNull(actual: $embedded, message: 'no title writer, nothing written');
+	}//end testACopyGoesToTheEntityOrTheIdAndTheStreamIsClosed()
 }//end class
