@@ -66,7 +66,8 @@ final class PublicationRelations {
 	 *
 	 * @param object $objectService OpenRegister's ObjectService, pinned to the publication's register and schema.
 	 * @param string $publicationId The publication's uuid.
-	 * @param array{registers: array<int, mixed>, schemas: array<int, mixed>, catalogSlug: string} $catalog The catalogue: its registers and schemas, and the slug the links point into.
+	 * @param array{registers: array<int, mixed>, schemas: array<int, mixed>, catalogSlug: string} $catalog The catalogue: its registers
+	 *        and schemas, and the slug the links point into.
 	 *
 	 * @return array<int, array{type: string, label: mixed, direction: string, id: string, title: string, url: string}> The relations.
 	 *
@@ -125,7 +126,8 @@ final class PublicationRelations {
 	 * One row as a relation, or null when the reader may not see it or it is not a publication relation.
 	 *
 	 * @param mixed $row The related object with its `relation` block.
-	 * @param array{registers: array<int, string>, schemas: array<int, string>, catalogSlug: string, anonymous: bool} $scope The catalogue scope, the catalogue the link points into, and whether the caller has no session.
+	 * @param array{registers: array<int, string>, schemas: array<int, string>, catalogSlug: string, anonymous: bool} $scope The catalogue
+	 *        scope, the catalogue the link points into, and whether the caller has no session.
 	 *
 	 * @return array{type: string, label: mixed, direction: string, id: string, title: string, url: string}|null The relation.
 	 *
@@ -184,7 +186,8 @@ final class PublicationRelations {
 	 *
 	 * @param array<string, mixed> $row The related object.
 	 * @param string $id The related object's id.
-	 * @param array{registers: array<int, string>, schemas: array<int, string>, anonymous: bool} $scope The catalogue scope, and whether the caller has no session.
+	 * @param array{registers: array<int, string>, schemas: array<int, string>, anonymous: bool} $scope The catalogue scope, and whether
+	 *        the caller has no session.
 	 *
 	 * @return bool True when the relation may be shown.
 	 *
