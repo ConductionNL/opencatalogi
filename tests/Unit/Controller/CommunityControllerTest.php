@@ -537,6 +537,8 @@ class CommunityControllerTest extends TestCase {
 	/**
 	 * A feed this app cannot assemble answers 503 with CORS, not an empty catalogue.
 	 *
+	 * @return void
+	 *
 	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#3-unit-size-450---468
 	 */
 	public function testAnUnassembledFeedAnswers503RatherThanAnEmptyCatalogue(): void {
@@ -548,43 +550,47 @@ class CommunityControllerTest extends TestCase {
 
 		$response = $this->controller->feed(catalogSlug: 'woo');
 
-		$this->assertInstanceOf(JSONResponse::class, $response);
-		$this->assertSame(Http::STATUS_SERVICE_UNAVAILABLE, $response->getStatus());
-		$this->assertSame('feed-unreadable', $response->getData()['error']);
-		$this->assertSame('*', $response->getHeaders()['Access-Control-Allow-Origin']);
+		$this->assertInstanceOf(expected: JSONResponse::class, actual: $response);
+		$this->assertSame(expected: Http::STATUS_SERVICE_UNAVAILABLE, actual: $response->getStatus());
+		$this->assertSame(expected: 'feed-unreadable', actual: $response->getData()['error']);
+		$this->assertSame(expected: '*', actual: $response->getHeaders()['Access-Control-Allow-Origin']);
 
 	}//end testAnUnassembledFeedAnswers503RatherThanAnEmptyCatalogue()
 
 	/**
 	 * A state the status page does not know is refused before anything is saved.
 	 *
+	 * @return void
+	 *
 	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#3-unit-size-450---468
 	 */
 	public function testAnUnknownStateIsRefusedAndNothingIsSaved(): void {
 		$this->objects->expects($this->never())->method('getObjectService');
-		$this->withParams(['component' => 'zoeken', 'state' => 'prima', 'message' => '']);
+		$this->withParams(params: ['component' => 'zoeken', 'state' => 'prima', 'message' => '']);
 
 		$response = $this->controller->setStatus();
 
-		$this->assertSame(Http::STATUS_BAD_REQUEST, $response->getStatus());
-		$this->assertSame('status-refused', $response->getData()['error']);
+		$this->assertSame(expected: Http::STATUS_BAD_REQUEST, actual: $response->getStatus());
+		$this->assertSame(expected: 'status-refused', actual: $response->getData()['error']);
 
 	}//end testAnUnknownStateIsRefusedAndNothingIsSaved()
 
 	/**
 	 * A status register this app cannot read answers 503 on a save.
 	 *
+	 * @return void
+	 *
 	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#3-unit-size-450---468
 	 */
 	public function testAStatusSaveOnAnUnreadableRegisterAnswers503(): void {
 		$this->objects->method('getObjectService')
 			->willThrowException(new CatalogueUnreadableException('OpenRegister is unavailable'));
-		$this->withParams(['component' => 'zoeken', 'state' => 'degraded', 'message' => '']);
+		$this->withParams(params: ['component' => 'zoeken', 'state' => 'degraded', 'message' => '']);
 
 		$response = $this->controller->setStatus();
 
-		$this->assertSame(Http::STATUS_SERVICE_UNAVAILABLE, $response->getStatus());
-		$this->assertSame('status-unreadable', $response->getData()['error']);
+		$this->assertSame(expected: Http::STATUS_SERVICE_UNAVAILABLE, actual: $response->getStatus());
+		$this->assertSame(expected: 'status-unreadable', actual: $response->getData()['error']);
 
 	}//end testAStatusSaveOnAnUnreadableRegisterAnswers503()
 

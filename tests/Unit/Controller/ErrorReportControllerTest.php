@@ -417,8 +417,8 @@ class ErrorReportControllerTest extends TestCase {
 
 		$response = $this->controller->create(id: 'pub-1');
 
-		$this->assertSame(404, $response->getStatus());
-		$this->assertSame([], $this->saved);
+		$this->assertSame(expected: 404, actual: $response->getStatus());
+		$this->assertSame(expected: [], actual: $this->saved);
 	}//end testAFailingCatalogueReadTakesNoReport()
 
 	/**
@@ -430,13 +430,13 @@ class ErrorReportControllerTest extends TestCase {
 	 */
 	public function testWithoutAReportSchemaNothingIsStored(): void {
 		$this->errorReportSchema = '';
-		$this->catalogue(['acceptErrorReports' => true]);
+		$this->catalogue(catalog: ['acceptErrorReports' => true]);
 		$this->posted = ['message' => 'Fout'];
 
 		$response = $this->controller->create(id: 'pub-1');
 
-		$this->assertSame(503, $response->getStatus());
-		$this->assertSame([], $this->saved);
+		$this->assertSame(expected: 503, actual: $response->getStatus());
+		$this->assertSame(expected: [], actual: $this->saved);
 	}//end testWithoutAReportSchemaNothingIsStored()
 
 	/**

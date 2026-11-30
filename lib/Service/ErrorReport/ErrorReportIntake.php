@@ -187,7 +187,7 @@ class ErrorReportIntake implements ErrorReportIntakeInterface {
 	/**
 	 * A report with the reader's contact address, when they left one.
 	 *
-	 * refusal() has already turned away any contact that is neither empty nor an address.
+	 * The refusal() check has already turned away any contact that is neither empty nor an address.
 	 *
 	 * @param array<string, mixed> $report  The report.
 	 * @param mixed                $contact The contact the request carried.
@@ -360,7 +360,7 @@ class ErrorReportIntake implements ErrorReportIntakeInterface {
 			}
 		}
 
-		return array_values(array_unique(array_filter($groups, 'strlen')));
+		return array_values(array_unique(array_filter($groups, static fn (string $group): bool => $group !== '')));
 
 	}//end moderatorsIn()
 

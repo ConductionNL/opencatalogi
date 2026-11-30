@@ -241,16 +241,13 @@ class CommunityController extends Controller {
 	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#3-unit-size-450---468
 	 */
 	private function saveStatus(array $status): mixed {
-		$config = $this->configurationFor(schemaKey: 'service_status_schema');
-
-		return $this->registers->getObjectService()->saveObject(
-			object: $status,
-			options: new ObjectSaveOptions(
-				target: new ObjectFindTarget(register: $config['register'], schema: $config['schema']),
-				actor: new SaveActor(unowned: true)
-			),
-			_rbac: false
+		$config  = $this->configurationFor(schemaKey: 'service_status_schema');
+		$options = new ObjectSaveOptions(
+			target: new ObjectFindTarget(register: $config['register'], schema: $config['schema']),
+			actor: new SaveActor(unowned: true)
 		);
+
+		return $this->registers->getObjectService()->saveObject(object: $status, options: $options, _rbac: false);
 	}//end saveStatus()
 
 	/**
