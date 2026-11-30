@@ -743,6 +743,37 @@ class PublicationQueryServiceTest extends TestCase {
 	}//end testRowGuardDropsRowsOfSchemasWithoutReadRulesForAnAnonymousCaller()
 
 	/**
+	 * One hidden row lowers a page-local `total` by one; a page the guard leaves
+	 * whole keeps OR's `total`, and a `total` that is no number is left alone.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md
+	 */
+	public function testRowGuardLowersAPageLocalTotalByEachHiddenRow(): void {
+		$this->wireHappyPath(authorizationById: [56 => null]);
+
+		$one = $this->service->applyReadRuleGuardToRows(result: [
+			'results' => [['id' => 'a', '@self' => ['schema' => 3]], ['id' => 'secret', '@self' => ['schema' => 56]]],
+			'total'   => 7,
+		]);
+		$none = $this->service->applyReadRuleGuardToRows(result: [
+			'results' => [['id' => 'a', '@self' => ['schema' => 3]]],
+			'total'   => 7,
+		]);
+		$unknown = $this->service->applyReadRuleGuardToRows(result: [
+			'results' => [['id' => 'secret', '@self' => ['schema' => 56]]],
+			'total'   => 'many',
+		]);
+
+		$this->assertSame(['a'], array_column($one['results'], 'id'));
+		$this->assertSame(6, $one['total']);
+		$this->assertSame(7, $none['total']);
+		$this->assertSame([], $unknown['results']);
+		$this->assertSame('many', $unknown['total']);
+	}//end testRowGuardLowersAPageLocalTotalByEachHiddenRow()
+
+	/**
 	 * Anonymous-only: a signed-in caller gets OR's relation result untouched.
 	 *
 	 * @return void
