@@ -130,18 +130,48 @@ export async function fetchPublicationStatusCounts({
 }
 
 /**
+ * Whether a catalogue's register or schema reference names one of the given
+ * entries, by id, uuid or slug (a catalogue may store any of the three).
+ *
+ * @param {Array<object>} entries - Registers, or one register's schemas
+ * @param {string|number} reference - The catalogue's reference
+ * @return {object|undefined} The entry it names
+ * @spec openspec/specs/dashboard/spec.md#requirement-dashboard-overview-view-dsh-010
+ */
+function named(entries, reference) {
+	const wanted = String(reference)
+	return entries.find((entry) => [entry?.id, entry?.uuid, entry?.slug].some((key) => key !== undefined && key !== null && String(key) === wanted))
+}
+
+/**
  * The distinct (register, schema) pairs the catalogues show publications from.
  *
+ * With the installed registers (`settings.availableRegisters`, each with its
+ * schemas) a pair is kept only when its register is installed and holds that
+ * schema: a catalogue that names an app's register which is not installed here
+ * (a shipped catalogue for stackiq, an example catalogue) would only be asked
+ * for a count OpenRegister answers 404, on every Dashboard load. Without the
+ * registers every pair is kept, as before.
+ *
  * @param {Array<object>} catalogs - The catalogues, each with `registers` and `schemas`
+ * @param {Array<object>} [registers] - The installed registers, each with `schemas`
  * @return {Array<{register: string, schema: string}>} The pairs, each once
  * @spec openspec/specs/dashboard/spec.md#requirement-dashboard-overview-view-dsh-010
  */
-export function catalogPairs(catalogs) {
+export function catalogPairs(catalogs, registers = []) {
+	const installed = Array.isArray(registers) ? registers : []
 	const pairs = new Map()
 	for (const catalog of Array.isArray(catalogs) ? catalogs : []) {
 		for (const register of Array.isArray(catalog?.registers) ? catalog.registers : []) {
+			const known = installed.length > 0 ? named(installed, register) : null
+			if (installed.length > 0 && !known) {
+				continue
+			}
 			for (const schema of Array.isArray(catalog?.schemas) ? catalog.schemas : []) {
 				const key = `${register}-${schema}`
+				if (known && !named(Array.isArray(known.schemas) ? known.schemas : [], schema)) {
+					continue
+				}
 				if (String(register) !== '' && String(schema) !== '' && !pairs.has(key)) {
 					pairs.set(key, { register: String(register), schema: String(schema) })
 				}
