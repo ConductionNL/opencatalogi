@@ -972,6 +972,49 @@ class ListingsControllerTest extends TestCase {
 	}//end testSynchroniseReturns500OnException()
 
 	/**
+	 * Synchronise() with an id syncs that listing's directory, looked up in the listing scope.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#2-unit-complexity
+	 */
+	public function testSynchroniseOneListingSyncsItsDirectory(): void {
+		$objects = $this->mockObjectService();
+		$listing = new \OCA\OpenRegister\Db\ObjectEntity();
+		$listing->setObject(['directory' => 'https://peer.example/apps/opencatalogi/api/directory']);
+		$objects->method('find')->willReturn($listing);
+		$this->configureListingScope();
+		$this->directoryService->expects($this->once())->method('syncDirectory')
+			->with('https://peer.example/apps/opencatalogi/api/directory')
+			->willReturn(['synced' => 1]);
+
+		$response = $this->controller->synchronise(id: 'listing-1');
+
+		$this->assertSame(expected: 200, actual: $response->getStatus());
+		$this->assertSame(expected: ['synced' => 1], actual: $response->getData());
+	}//end testSynchroniseOneListingSyncsItsDirectory()
+
+	/**
+	 * Synchronise() with an id answers 400 when the listing has no directory URL.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#2-unit-complexity
+	 */
+	public function testSynchroniseOneListingWithoutADirectoryAnswers400(): void {
+		$objects = $this->mockObjectService();
+		$listing = new \OCA\OpenRegister\Db\ObjectEntity();
+		$listing->setObject(['title' => 'No directory']);
+		$objects->method('find')->willReturn($listing);
+		$this->configureListingScope();
+		$this->directoryService->expects($this->never())->method('syncDirectory');
+
+		$response = $this->controller->synchronise(id: 'listing-1');
+
+		$this->assertSame(expected: 400, actual: $response->getStatus());
+	}//end testSynchroniseOneListingWithoutADirectoryAnswers400()
+
+	/**
 	 * Add() carries the `#[AuthorizedAdminSetting]` admin gate (DIR-005).
 	 *
 	 * @return void
@@ -1093,6 +1136,27 @@ class ListingsControllerTest extends TestCase {
 		$this->assertInstanceOf(JSONResponse::class, $response);
 		$this->assertEquals(500, $response->getStatus());
 	}//end testAddReturns500OnGenericException()
+
+	/**
+	 * Add() answers a generic 502 when the upstream directory cannot be fetched, never its body.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#2-unit-complexity
+	 */
+	public function testAddReturns502OnUpstreamFailure(): void {
+		$this->request->method('getParam')
+			->with('url')
+			->willReturn('https://example.com/dir');
+
+		$this->directoryService->method('syncDirectory')
+			->willThrowException(new \GuzzleHttp\Exception\TransferException('upstream said: secret body'));
+
+		$response = $this->controller->add();
+
+		$this->assertSame(expected: 502, actual: $response->getStatus());
+		$this->assertStringNotContainsString(needle: 'secret body', haystack: (string)json_encode($response->getData()));
+	}//end testAddReturns502OnUpstreamFailure()
 
 	/**
 	 * DIR-005 defence-in-depth: the session guard inside add() must still reject an
