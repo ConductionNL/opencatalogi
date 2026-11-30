@@ -188,7 +188,7 @@ class PublicationRelationsResponseTest extends TestCase {
 		$urls->method('getAbsoluteURL')->willReturnCallback(static fn (string $path): string => 'https://example.nl' . $path);
 
 		return (new PublicationRelations(queryService: ($queryService ?? $this->queryService), urlGenerator: $urls))
-			->forPublication(objectService: $this->objectService, publicationId: $id, registers: [1], schemas: [3], catalogSlug: 'woo');
+			->forPublication(objectService: $this->objectService, publicationId: $id, catalog: ['registers' => [1], 'schemas' => [3], 'catalogSlug' => 'woo']);
 	}//end relationsOf()
 
 	/**
