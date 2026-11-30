@@ -925,7 +925,11 @@ OC.L10N.register(
         "Show": "Shfaq",
         "Deprecated": "I vjetëruar",
         "Last refreshed {moment}": "Rifreskuar së fundi {moment}",
-        "This list cannot be read right now.": "Kjo listë nuk mund të lexohet tani."
+        "This list cannot be read right now.": "Kjo listë nuk mund të lexohet tani.",
+        "1 of the selected publications is a concept and will be skipped.": "1 nga botimet e zgjedhura është koncept dhe do të anashkalohet.",
+        "{count} of the selected publications are concepts and will be skipped.": "{count} nga botimet e zgjedhura janë koncepte dhe do të anashkalohen.",
+        "1 of the selected publications is scheduled and goes back to concept: its publication date is cleared.": "1 nga botimet e zgjedhura është e planifikuar dhe kthehet në koncept: data e saj e botimit fshihet.",
+        "{count} of the selected publications are scheduled and go back to concept: their publication dates are cleared.": "{count} nga botimet e zgjedhura janë të planifikuara dhe kthehen në koncepte: datat e tyre të botimit fshihen."
     },
     "nplurals=2; plural=(n != 1);"
 )

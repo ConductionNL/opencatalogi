@@ -924,7 +924,11 @@
         "Show": "Taispeáin",
         "Deprecated": "Imithe i léig",
         "Last refreshed {moment}": "Athnuachan is déanaí {moment}",
-        "This list cannot be read right now.": "Ní féidir an liosta seo a léamh faoi láthair."
+        "This list cannot be read right now.": "Ní féidir an liosta seo a léamh faoi láthair.",
+        "1 of the selected publications is a concept and will be skipped.": "Is coincheap é 1 de na foilseacháin roghnaithe agus scipeálfar é.",
+        "{count} of the selected publications are concepts and will be skipped.": "Is coincheapa iad {count} de na foilseacháin roghnaithe agus scipeálfar iad.",
+        "1 of the selected publications is scheduled and goes back to concept: its publication date is cleared.": "Tá 1 de na foilseacháin roghnaithe sceidealaithe agus filleann sé ar choincheap: glantar a dháta foilsithe.",
+        "{count} of the selected publications are scheduled and go back to concept: their publication dates are cleared.": "Tá {count} de na foilseacháin roghnaithe sceidealaithe agus filleann siad ar choincheapa: glantar a ndátaí foilsithe."
     },
     "plurals": {}
 }

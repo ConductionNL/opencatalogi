@@ -478,9 +478,9 @@ class EventService implements EventServiceInterface {
 				$this->container->get(PublishTransition::class)->publish(
 					id: (string)$target['id'],
 					stored: (string)($objectData['status'] ?? ''),
-					publicationDate: $data['publicationDate']
+					publicationDate: (string)PublicationDates::publication(data: $data)
 				);
-				return ['success' => true, 'objectId' => $target['id'], 'publishedAt' => $data['publicationDate']];
+				return ['success' => true, 'objectId' => $target['id'], 'publishedAt' => PublicationDates::publication(data: $data)];
 			}
 
 			$objectService->saveObject(
@@ -491,7 +491,7 @@ class EventService implements EventServiceInterface {
 				)
 			);
 
-			return ['success' => true, 'objectId' => $target['id'], 'publishedAt' => $data['publicationDate']];
+			return ['success' => true, 'objectId' => $target['id'], 'publishedAt' => PublicationDates::publication(data: $data)];
 		} catch (\Exception $e) {
 			return ['success' => false, 'objectId' => ($objectData['@self']['id'] ?? 'unknown'), 'error' => $e->getMessage()];
 		}//end try
@@ -550,8 +550,8 @@ class EventService implements EventServiceInterface {
 	private static function publishedPayload(array $objectData): array {
 		$data = $objectData;
 		unset($data['@self']);
-		$data['publicationDate'] = (new DateTime())->format(\DateTimeInterface::ATOM);
-		$data['depublicationDate'] = null;
+		$data = PublicationDates::withPublication(data: $data, value: (new DateTime())->format(\DateTimeInterface::ATOM));
+		$data = PublicationDates::withDepublication(data: $data, value: null);
 
 		return $data;
 	}//end publishedPayload()

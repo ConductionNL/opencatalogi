@@ -925,7 +925,11 @@ OC.L10N.register(
         "Show": "Zobraziť",
         "Deprecated": "Zastarané",
         "Last refreshed {moment}": "Naposledy obnovené {moment}",
-        "This list cannot be read right now.": "Tento zoznam teraz nemožno načítať."
+        "This list cannot be read right now.": "Tento zoznam teraz nemožno načítať.",
+        "1 of the selected publications is a concept and will be skipped.": "1 z vybraných publikácií je koncept a bude preskočená.",
+        "{count} of the selected publications are concepts and will be skipped.": "{count} z vybraných publikácií sú koncepty a budú preskočené.",
+        "1 of the selected publications is scheduled and goes back to concept: its publication date is cleared.": "1 z vybraných publikácií je naplánovaná a vracia sa do konceptu: jej dátum publikovania sa vymaže.",
+        "{count} of the selected publications are scheduled and go back to concept: their publication dates are cleared.": "{count} z vybraných publikácií sú naplánované a vracajú sa do konceptu: ich dátumy publikovania sa vymažú."
     },
     "nplurals=2; plural=(n != 1);"
 )

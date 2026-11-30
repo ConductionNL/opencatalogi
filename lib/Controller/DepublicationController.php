@@ -46,6 +46,7 @@ use OCA\OpenCatalogi\Contract\PublicationStateServiceInterface;
 use OCA\OpenCatalogi\Service\CapabilityRights;
 use OCA\OpenCatalogi\Service\Catalogue\CatalogueUnreadableException;
 use OCA\OpenCatalogi\Service\ObjectInPair;
+use OCA\OpenCatalogi\Service\PublicationDates;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
@@ -217,7 +218,7 @@ class DepublicationController extends Controller {
 
 		$record['id'] = $id;
 
-		return ['record' => $record, 'state' => $state, 'depublicationDate' => ($record['depublicationDate'] ?? null)];
+		return ['record' => $record, 'state' => $state, 'depublicationDate' => PublicationDates::depublication(data: $record)];
 	}//end takeDown()
 
 	/**

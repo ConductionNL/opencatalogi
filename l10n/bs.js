@@ -925,7 +925,11 @@ OC.L10N.register(
         "Show": "Prikaži",
         "Deprecated": "Zastarjelo",
         "Last refreshed {moment}": "Posljednje osvježavanje {moment}",
-        "This list cannot be read right now.": "Ova lista se trenutno ne može pročitati."
+        "This list cannot be read right now.": "Ova lista se trenutno ne može pročitati.",
+        "1 of the selected publications is a concept and will be skipped.": "1 od odabranih objava je koncept i bit će preskočena.",
+        "{count} of the selected publications are concepts and will be skipped.": "{count} odabranih objava su koncepti i bit će preskočene.",
+        "1 of the selected publications is scheduled and goes back to concept: its publication date is cleared.": "1 od odabranih objava je zakazana i ponovo postaje koncept: njen datum objave se briše.",
+        "{count} of the selected publications are scheduled and go back to concept: their publication dates are cleared.": "{count} odabranih objava je zakazano i ponovo postaju koncepti: njihovi datumi objave se brišu."
     },
     "nplurals=2; plural=(n != 1);"
 )

@@ -925,7 +925,11 @@ OC.L10N.register(
         "Show": "Показать",
         "Deprecated": "Устаревший",
         "Last refreshed {moment}": "Последнее обновление {moment}",
-        "This list cannot be read right now.": "Этот список сейчас невозможно прочитать."
+        "This list cannot be read right now.": "Этот список сейчас невозможно прочитать.",
+        "1 of the selected publications is a concept and will be skipped.": "1 из выбранных публикаций является черновиком и будет пропущена.",
+        "{count} of the selected publications are concepts and will be skipped.": "{count} из выбранных публикаций являются черновиками и будут пропущены.",
+        "1 of the selected publications is scheduled and goes back to concept: its publication date is cleared.": "1 из выбранных публикаций запланирована и снова становится черновиком: её дата публикации очищается.",
+        "{count} of the selected publications are scheduled and go back to concept: their publication dates are cleared.": "{count} из выбранных публикаций запланированы и снова становятся черновиками: их даты публикации очищаются."
     },
     "nplurals=2; plural=(n != 1);"
 )

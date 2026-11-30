@@ -925,7 +925,11 @@ OC.L10N.register(
         "Show": "Näita",
         "Deprecated": "Aegunud",
         "Last refreshed {moment}": "Viimati värskendatud {moment}",
-        "This list cannot be read right now.": "Seda loendit ei saa praegu lugeda."
+        "This list cannot be read right now.": "Seda loendit ei saa praegu lugeda.",
+        "1 of the selected publications is a concept and will be skipped.": "1 valitud väljaanne on mustand ja see jäetakse vahele.",
+        "{count} of the selected publications are concepts and will be skipped.": "{count} valitud väljaannet on mustandid ja need jäetakse vahele.",
+        "1 of the selected publications is scheduled and goes back to concept: its publication date is cleared.": "1 valitud väljaanne on ajastatud ja muutub uuesti mustandiks: selle avaldamise kuupäev kustutatakse.",
+        "{count} of the selected publications are scheduled and go back to concept: their publication dates are cleared.": "{count} valitud väljaannet on ajastatud ja muutuvad uuesti mustanditeks: nende avaldamise kuupäevad kustutatakse."
     },
     "nplurals=2; plural=(n != 1);"
 )

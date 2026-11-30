@@ -22,6 +22,7 @@ declare(strict_types=1);
 
 namespace OCA\OpenCatalogi\Service\Publication;
 
+use OCA\OpenCatalogi\Service\PublicationDates;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
@@ -130,7 +131,8 @@ class PublicationFreezer {
 		}
 
 		$publicationId = (string)($publication['@self']['id'] ?? ($publication['id'] ?? ''));
-		if ($publicationId === '' || self::isWithdrawalFreeze(frozen: $frozen, depublicationDate: $publication['depublicationDate'] ?? null) === false) {
+		$depublicationDate = PublicationDates::depublication(data: $publication);
+		if ($publicationId === '' || self::isWithdrawalFreeze(frozen: $frozen, depublicationDate: $depublicationDate) === false) {
 			return [
 				'unfrozen' => false,
 				'unfrozenError' => 'The publication is frozen for another reason than its withdrawal; only that freeze is lifted by publishing again.',

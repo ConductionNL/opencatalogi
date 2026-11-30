@@ -63,11 +63,13 @@ describe('Publications row menu order', () => {
 		prepare: (a) => dispatchAction(a, { rowKey: 'id', customComponents: {} }),
 	})
 
-	it('renders View, Edit, File list, Copy, Delete', () => {
+	it('renders View, Edit, File list, Publish, Depublish, Copy, Delete', () => {
 		expect(actions.map((a) => a.label)).toEqual([
 			'View',
 			'Edit',
 			'File list',
+			'Publish',
+			'Depublish',
 			'Copy',
 			'Delete',
 		])
@@ -79,6 +81,8 @@ describe('Publications row menu order', () => {
 			'cn-action-item-view',
 			'cn-action-item-edit',
 			'cn-action-item-file-list',
+			'cn-action-item-publish',
+			'cn-action-item-depublish',
 			'cn-action-item-copy',
 			'cn-action-item-delete',
 		])

@@ -925,7 +925,11 @@ OC.L10N.register(
         "Show": "Vis",
         "Deprecated": "Utfaset",
         "Last refreshed {moment}": "Sist oppdatert {moment}",
-        "This list cannot be read right now.": "Denne listen kan ikke leses akkurat nå."
+        "This list cannot be read right now.": "Denne listen kan ikke leses akkurat nå.",
+        "1 of the selected publications is a concept and will be skipped.": "1 av de valgte publikasjonene er et utkast og vil bli hoppet over.",
+        "{count} of the selected publications are concepts and will be skipped.": "{count} av de valgte publikasjonene er utkast og vil bli hoppet over.",
+        "1 of the selected publications is scheduled and goes back to concept: its publication date is cleared.": "1 av de valgte publikasjonene er planlagt og blir et utkast igjen: publiseringsdatoen fjernes.",
+        "{count} of the selected publications are scheduled and go back to concept: their publication dates are cleared.": "{count} av de valgte publikasjonene er planlagt og blir utkast igjen: publiseringsdatoene deres fjernes."
     },
     "nplurals=2; plural=(n != 1);"
 )

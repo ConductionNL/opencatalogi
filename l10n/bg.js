@@ -925,7 +925,11 @@ OC.L10N.register(
         "Show": "Покажи",
         "Deprecated": "Остарял",
         "Last refreshed {moment}": "Последно обновяване {moment}",
-        "This list cannot be read right now.": "Този списък не може да бъде прочетен в момента."
+        "This list cannot be read right now.": "Този списък не може да бъде прочетен в момента.",
+        "1 of the selected publications is a concept and will be skipped.": "1 от избраните публикации е концепция и ще бъде пропусната.",
+        "{count} of the selected publications are concepts and will be skipped.": "{count} от избраните публикации са концепции и ще бъдат пропуснати.",
+        "1 of the selected publications is scheduled and goes back to concept: its publication date is cleared.": "1 от избраните публикации е насрочена и отново става концепция: датата ѝ на публикуване се изчиства.",
+        "{count} of the selected publications are scheduled and go back to concept: their publication dates are cleared.": "{count} от избраните публикации са насрочени и отново стават концепции: датите им на публикуване се изчистват."
     },
     "nplurals=2; plural=(n != 1);"
 )

@@ -255,7 +255,10 @@ final class RetentionRules {
 			throw new RuntimeException('Unknown retention decision: ' . $decision);
 		}
 
-		return array_replace($data, self::WITHDRAWALS[$decision], ['depublicationDate' => $this->now->format(DateTimeInterface::ATOM)]);
+		return PublicationDates::withDepublication(
+			data: array_replace($data, self::WITHDRAWALS[$decision]),
+			value: $this->now->format(DateTimeInterface::ATOM)
+		);
 	}//end withdrawn()
 
 	/**

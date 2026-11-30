@@ -485,7 +485,7 @@ class DcatService implements DcatServiceInterface {
 	 * @spec openspec/specs/dcat-ap-harvest/spec.md#requirement-harvester-grade-pagination-and-caching-dcat-008
 	 */
 	private static function modifiedAt(array $publication): int {
-		$modified = strtotime((string)($publication['@self']['updated'] ?? $publication['publicationDate'] ?? ''));
+		$modified = strtotime((string)($publication['@self']['updated'] ?? PublicationDates::publication(data: $publication) ?? ''));
 		return max(0, (int)$modified);
 	}//end modifiedAt()
 

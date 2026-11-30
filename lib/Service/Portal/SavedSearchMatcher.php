@@ -40,6 +40,7 @@ namespace OCA\OpenCatalogi\Service\Portal;
 use DateTimeImmutable;
 use DateTimeZone;
 use OCA\OpenCatalogi\Contract\SavedSearchMatcherInterface;
+use OCA\OpenCatalogi\Service\PublicationDates;
 use OCA\OpenCatalogi\Service\PublicationQueryService;
 use Psr\Log\LoggerInterface;
 use Throwable;
@@ -266,7 +267,7 @@ class SavedSearchMatcher implements SavedSearchMatcherInterface {
 			return false;
 		}
 
-		return $window->contains(date: $this->moment(value: ($row['publicationDate'] ?? null))) === true
+		return $window->contains(date: $this->moment(value: PublicationDates::publication(data: $row))) === true
 			&& $this->publications->isObjectPublic(objectData: $row) === true;
 	}//end isNewPublicMatch()
 
@@ -295,7 +296,7 @@ class SavedSearchMatcher implements SavedSearchMatcherInterface {
 			'publication' => $id,
 			'title' => mb_substr((string)($row['title'] ?? ''), 0, 500),
 			'url' => $this->linker->url(id: $id),
-			'publicationDate' => $this->utc(moment: $this->moment(value: ($row['publicationDate'] ?? null))),
+			'publicationDate' => $this->utc(moment: $this->moment(value: PublicationDates::publication(data: $row))),
 		];
 	}//end noticeEntry()
 

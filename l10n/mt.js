@@ -925,7 +925,11 @@ OC.L10N.register(
         "Show": "Uri",
         "Deprecated": "Skadut",
         "Last refreshed {moment}": "L-aħħar aġġornament {moment}",
-        "This list cannot be read right now.": "Din il-lista ma tistax tinqara bħalissa."
+        "This list cannot be read right now.": "Din il-lista ma tistax tinqara bħalissa.",
+        "1 of the selected publications is a concept and will be skipped.": "1 mill-pubblikazzjonijiet magħżula hija kunċett u tinqabeż.",
+        "{count} of the selected publications are concepts and will be skipped.": "{count} mill-pubblikazzjonijiet magħżula huma kunċetti u jinqabżu.",
+        "1 of the selected publications is scheduled and goes back to concept: its publication date is cleared.": "1 mill-pubblikazzjonijiet magħżula hija skedata u terġa' ssir kunċett: id-data tal-pubblikazzjoni tagħha titħassar.",
+        "{count} of the selected publications are scheduled and go back to concept: their publication dates are cleared.": "{count} mill-pubblikazzjonijiet magħżula huma skedati u jerġgħu jsiru kunċetti: id-dati tal-pubblikazzjoni tagħhom jitħassru."
     },
     "nplurals=2; plural=(n != 1);"
 )

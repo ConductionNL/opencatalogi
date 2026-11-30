@@ -752,7 +752,7 @@ class HarvestFeedServiceTest extends TestCase {
 		$this->assertSame(expected: 'opencatalogi.dcat-jsonld', actual: $created['type']);
 		foreach ([$created, $updated] as $stored) {
 			$this->assertSame(expected: 'opencatalogi', actual: $stored['application']);
-			$this->assertSame(expected: ['publicationDate', 'depublicationDate', 'status'], actual: $stored['protectedFields']);
+			$this->assertSame(expected: ['publicationDate', 'depublicationDate', 'publicatiedatum', 'depublicatiedatum', 'status'], actual: $stored['protectedFields']);
 			$this->assertSame(expected: ['externalIdProperty' => 'source', 'sourceProperty' => 'derivedFrom'], actual: $stored['provenance']);
 			$this->assertSame(expected: 'source', actual: $stored['identityProperty']);
 			$this->assertSame(expected: 'flag', actual: $stored['deleteStrategy']);
@@ -1193,7 +1193,7 @@ class HarvestFeedServiceTest extends TestCase {
 
 			foreach ([$created, $updated] as $stored) {
 				$this->assertSame(expected: $type, actual: $stored['type']);
-				$this->assertSame(expected: ['publicationDate', 'depublicationDate', 'status'], actual: $stored['protectedFields'], message: $type);
+				$this->assertSame(expected: ['publicationDate', 'depublicationDate', 'publicatiedatum', 'depublicatiedatum', 'status'], actual: $stored['protectedFields'], message: $type);
 				$this->assertSame(expected: ['externalIdProperty' => 'source', 'sourceProperty' => 'derivedFrom'], actual: $stored['provenance'], message: $type);
 				$this->assertSame(expected: 'source', actual: $stored['identityProperty'], message: $type);
 				$this->assertSame(expected: 'flag', actual: $stored['deleteStrategy'], message: $type);

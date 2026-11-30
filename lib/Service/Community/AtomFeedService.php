@@ -37,6 +37,7 @@ use DateTimeImmutable;
 use DateTimeInterface;
 use DateTimeZone;
 use OCA\OpenCatalogi\Contract\AtomFeedServiceInterface;
+use OCA\OpenCatalogi\Service\PublicationDates;
 
 /**
  * Builds a catalogue's Atom feed from what an anonymous reader may read.
@@ -90,7 +91,7 @@ class AtomFeedService implements AtomFeedServiceInterface {
 				'kind' => 'record',
 				'id' => (string)($record['id'] ?? ($self['id'] ?? '')),
 				'title' => (string)($record['title'] ?? ($self['name'] ?? '')),
-				'updated' => (string)($self['updated'] ?? ($record['publicationDate'] ?? '')),
+				'updated' => (string)($self['updated'] ?? (PublicationDates::publication(data: $record) ?? '')),
 				'summary' => (string)($record['summary'] ?? ($record['description'] ?? '')),
 			];
 		}

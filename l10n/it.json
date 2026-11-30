@@ -924,7 +924,11 @@
         "Show": "Mostra",
         "Deprecated": "Deprecato",
         "Last refreshed {moment}": "Ultimo aggiornamento {moment}",
-        "This list cannot be read right now.": "Questo elenco non può essere letto al momento."
+        "This list cannot be read right now.": "Questo elenco non può essere letto al momento.",
+        "1 of the selected publications is a concept and will be skipped.": "1 delle pubblicazioni selezionate è una bozza e verrà ignorata.",
+        "{count} of the selected publications are concepts and will be skipped.": "{count} delle pubblicazioni selezionate sono bozze e verranno ignorate.",
+        "1 of the selected publications is scheduled and goes back to concept: its publication date is cleared.": "1 delle pubblicazioni selezionate è pianificata e torna a essere una bozza: la relativa data di pubblicazione viene cancellata.",
+        "{count} of the selected publications are scheduled and go back to concept: their publication dates are cleared.": "{count} delle pubblicazioni selezionate sono pianificate e tornano a essere bozze: le relative date di pubblicazione vengono cancellate."
     },
     "plurals": {}
 }

@@ -55,7 +55,7 @@ class McpArgumentValidator {
 	 *
 	 * @var list<string>
 	 */
-	public const PUBLISH_FIELDS = ['publicationDate', 'depublicationDate', 'status'];
+	public const PUBLISH_FIELDS = ['publicationDate', 'depublicationDate', 'publicatiedatum', 'depublicatiedatum', 'status'];
 
 	/**
 	 * The longest reason a withdrawal or archive request carries.

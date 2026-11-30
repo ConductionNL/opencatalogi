@@ -518,7 +518,7 @@ class DcatMappingService {
 		$publication = $source->publication;
 		$properties = [];
 
-		$modified = ($publication['@self']['updated'] ?? $publication['publicationDate'] ?? null);
+		$modified = ($publication['@self']['updated'] ?? PublicationDates::publication(data: $publication));
 		if ($modified !== null) {
 			$properties['dct:modified'] = $this->isoDate(value: (string)$modified);
 		}

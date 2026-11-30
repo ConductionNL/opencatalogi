@@ -925,7 +925,11 @@ OC.L10N.register(
         "Show": "Afișează",
         "Deprecated": "Învechit",
         "Last refreshed {moment}": "Ultima reîmprospătare {moment}",
-        "This list cannot be read right now.": "Această listă nu poate fi citită acum."
+        "This list cannot be read right now.": "Această listă nu poate fi citită acum.",
+        "1 of the selected publications is a concept and will be skipped.": "1 dintre publicațiile selectate este un concept și va fi omisă.",
+        "{count} of the selected publications are concepts and will be skipped.": "{count} dintre publicațiile selectate sunt concepte și vor fi omise.",
+        "1 of the selected publications is scheduled and goes back to concept: its publication date is cleared.": "1 dintre publicațiile selectate este programată și redevine concept: data sa de publicare este ștearsă.",
+        "{count} of the selected publications are scheduled and go back to concept: their publication dates are cleared.": "{count} dintre publicațiile selectate sunt programate și redevin concepte: datele lor de publicare sunt șterse."
     },
     "nplurals=3; plural=(n==1 ? 0 : (n==0 || (n%100>0 && n%100<20)) ? 1 : 2);"
 )

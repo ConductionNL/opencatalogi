@@ -925,7 +925,11 @@ OC.L10N.register(
         "Show": "Εμφάνιση",
         "Deprecated": "Καταργημένο",
         "Last refreshed {moment}": "Τελευταία ανανέωση {moment}",
-        "This list cannot be read right now.": "Αυτή η λίστα δεν μπορεί να διαβαστεί αυτή τη στιγμή."
+        "This list cannot be read right now.": "Αυτή η λίστα δεν μπορεί να διαβαστεί αυτή τη στιγμή.",
+        "1 of the selected publications is a concept and will be skipped.": "1 από τις επιλεγμένες δημοσιεύσεις είναι πρόχειρο και θα παραλειφθεί.",
+        "{count} of the selected publications are concepts and will be skipped.": "{count} από τις επιλεγμένες δημοσιεύσεις είναι πρόχειρα και θα παραλειφθούν.",
+        "1 of the selected publications is scheduled and goes back to concept: its publication date is cleared.": "1 από τις επιλεγμένες δημοσιεύσεις είναι προγραμματισμένη και γίνεται ξανά πρόχειρο: η ημερομηνία δημοσίευσής της διαγράφεται.",
+        "{count} of the selected publications are scheduled and go back to concept: their publication dates are cleared.": "{count} από τις επιλεγμένες δημοσιεύσεις είναι προγραμματισμένες και γίνονται ξανά πρόχειρα: οι ημερομηνίες δημοσίευσής τους διαγράφονται."
     },
     "nplurals=2; plural=(n != 1);"
 )

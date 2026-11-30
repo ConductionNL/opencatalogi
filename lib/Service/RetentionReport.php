@@ -60,7 +60,7 @@ final class RetentionReport {
 			return false;
 		}
 
-		$pubDate = (string)($data['publicationDate'] ?? '');
+		$pubDate = (string)(PublicationDates::publication(data: $data) ?? '');
 		if ($pubDate === '') {
 			return true;
 		}
@@ -117,7 +117,7 @@ final class RetentionReport {
 		return [
 			'id' => (string)($data['id'] ?? $data['uuid'] ?? ''),
 			'title' => (string)($data['title'] ?? ''),
-			'publicationDate' => (string)($data['publicationDate'] ?? ''),
+			'publicationDate' => (string)(PublicationDates::publication(data: $data) ?? ''),
 			'retentionCategory' => (string)($data['retentionCategory'] ?? ''),
 			'retentionTermMonths' => (string)($data['retentionTermMonths'] ?? ''),
 			'retentionExpiresAt' => (string)($data['retentionExpiresAt'] ?? ''),

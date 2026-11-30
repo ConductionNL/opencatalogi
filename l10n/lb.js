@@ -925,7 +925,11 @@ OC.L10N.register(
         "Show": "Weisen",
         "Deprecated": "Vereelst",
         "Last refreshed {moment}": "Lescht aktualiséiert {moment}",
-        "This list cannot be read right now.": "Dës Lëscht kann de Moment net gelies ginn."
+        "This list cannot be read right now.": "Dës Lëscht kann de Moment net gelies ginn.",
+        "1 of the selected publications is a concept and will be skipped.": "1 vun den ausgewielte Verëffentlechungen ass e Konzept a gëtt iwwersprongen.",
+        "{count} of the selected publications are concepts and will be skipped.": "{count} vun den ausgewielte Verëffentlechunge sinn Konzepter a ginn iwwersprongen.",
+        "1 of the selected publications is scheduled and goes back to concept: its publication date is cleared.": "1 vun den ausgewielte Verëffentlechungen ass geplangt a gëtt erëm e Konzept: säin Verëffentlechungsdatum gëtt geläscht.",
+        "{count} of the selected publications are scheduled and go back to concept: their publication dates are cleared.": "{count} vun den ausgewielte Verëffentlechunge sinn geplangt a ginn erëm Konzepter: hir Verëffentlechungsdate ginn geläscht."
     },
     "nplurals=2; plural=(n != 1);"
 )

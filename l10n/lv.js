@@ -925,7 +925,11 @@ OC.L10N.register(
         "Show": "Rādīt",
         "Deprecated": "Novecojis",
         "Last refreshed {moment}": "Pēdējoreiz atjaunināts {moment}",
-        "This list cannot be read right now.": "Šo sarakstu pašlaik nevar nolasīt."
+        "This list cannot be read right now.": "Šo sarakstu pašlaik nevar nolasīt.",
+        "1 of the selected publications is a concept and will be skipped.": "1 no atlasītajām publikācijām ir melnraksts un tiks izlaista.",
+        "{count} of the selected publications are concepts and will be skipped.": "{count} no atlasītajām publikācijām ir melnraksti un tiks izlaistas.",
+        "1 of the selected publications is scheduled and goes back to concept: its publication date is cleared.": "1 no atlasītajām publikācijām ir ieplānota un atkal kļūst par melnrakstu: tās publicēšanas datums tiek notīrīts.",
+        "{count} of the selected publications are scheduled and go back to concept: their publication dates are cleared.": "{count} no atlasītajām publikācijām ir ieplānotas un atkal kļūst par melnrakstiem: to publicēšanas datumi tiek notīrīti."
     },
     "nplurals=2; plural=(n != 1);"
 )

@@ -35,6 +35,7 @@ use OCA\OpenCatalogi\Contract\CatalogiServiceInterface;
 use OCA\OpenCatalogi\Contract\DiwooCompletenessInterface;
 use OCA\OpenCatalogi\Contract\DocumentTypeVocabularyInterface;
 use OCA\OpenCatalogi\Contract\InformationCategoryRegistryInterface;
+use OCA\OpenCatalogi\Service\PublicationDates;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Event\ObjectCreatingEvent;
 use OCA\OpenRegister\Event\ObjectUpdatingEvent;
@@ -383,7 +384,7 @@ class DiwooCompletenessListener implements IEventListener {
 	 * @return bool True when the mandatory fields must be present.
 	 */
 	private function mustBeComplete(array $data, bool $declared): bool {
-		$publicationDate = $data['publicationDate'] ?? null;
+		$publicationDate = PublicationDates::publication(data: $data);
 		if (is_string($publicationDate) === false || trim($publicationDate) === '') {
 			return false;
 		}

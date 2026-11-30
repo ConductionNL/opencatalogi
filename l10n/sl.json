@@ -924,7 +924,11 @@
         "Show": "Prikaži",
         "Deprecated": "Zastarelo",
         "Last refreshed {moment}": "Nazadnje osveženo {moment}",
-        "This list cannot be read right now.": "Tega seznama trenutno ni mogoče prebrati."
+        "This list cannot be read right now.": "Tega seznama trenutno ni mogoče prebrati.",
+        "1 of the selected publications is a concept and will be skipped.": "1 izbrana objava je osnutek in bo preskočena.",
+        "{count} of the selected publications are concepts and will be skipped.": "{count} izbranih objav je osnutkov in bodo preskočene.",
+        "1 of the selected publications is scheduled and goes back to concept: its publication date is cleared.": "1 izbrana objava je načrtovana in postane spet osnutek: njen datum objave se izbriše.",
+        "{count} of the selected publications are scheduled and go back to concept: their publication dates are cleared.": "{count} izbranih objav je načrtovanih in postanejo spet osnutki: njihovi datumi objave se izbrišejo."
     },
     "plurals": {}
 }

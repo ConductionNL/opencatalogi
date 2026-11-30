@@ -925,7 +925,11 @@ OC.L10N.register(
         "Show": "Megjelenítés",
         "Deprecated": "Elavult",
         "Last refreshed {moment}": "Utoljára frissítve: {moment}",
-        "This list cannot be read right now.": "Ez a lista most nem olvasható."
+        "This list cannot be read right now.": "Ez a lista most nem olvasható.",
+        "1 of the selected publications is a concept and will be skipped.": "A kiválasztott közzétételek közül 1 vázlat, ezért kihagyásra kerül.",
+        "{count} of the selected publications are concepts and will be skipped.": "A kiválasztott közzétételek közül {count} vázlat, ezért kihagyásra kerül.",
+        "1 of the selected publications is scheduled and goes back to concept: its publication date is cleared.": "A kiválasztott közzétételek közül 1 ütemezett, és újra vázlat lesz: a közzétételi dátuma törlődik.",
+        "{count} of the selected publications are scheduled and go back to concept: their publication dates are cleared.": "A kiválasztott közzétételek közül {count} ütemezett, és újra vázlat lesz: a közzétételi dátumuk törlődik."
     },
     "nplurals=2; plural=(n != 1);"
 )
