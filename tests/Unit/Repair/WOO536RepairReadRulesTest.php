@@ -395,6 +395,23 @@ class WOO536RepairReadRulesTest extends TestCase
     }
 
     /**
+     * RenameDutchPublicationColumns matches titles in SQL, which ignores
+     * trailing spaces and case; the restore skips the same schemas.
+     *
+     * @return void
+     */
+    public function testMatchesARenamedSchemaTitleLikeTheDatabaseDoes(): void
+    {
+        $this->assertNull(
+            $this->runStepOnSchema(
+                properties: ['publicatiedatum' => ['type' => 'string']],
+                authorization: ['read' => [['group' => 'public', 'match' => ['publicationDate' => ['$lte' => '$now'], 'depublicationDate' => ['$exists' => false]]]]],
+                title: 'woobatch '
+            )
+        );
+    }
+
+    /**
      * The read rules WOO-573 leaves on a customer schema whose rules were
      * keyed on the Dutch names: the keys renamed in place, everything else kept.
      *
@@ -434,27 +451,25 @@ class WOO536RepairReadRulesTest extends TestCase
             fn (string $appId) => $appId === 'openregister'
         );
 
-        $schema = $this->createMock(FakeSchema::class);
-        $schema->method('getId')->willReturn(12);
-        $schema->method('getSlug')->willReturn($slug);
-        $schema->method('getTitle')->willReturn($title);
-        $schema->method('getProperties')->willReturn($properties);
-        $schema->method('getAuthorization')->willReturn($authorization);
-        $captured = null;
-        $schema->method('setAuthorization')->willReturnCallback(function ($auth) use (&$captured) {
-            $captured = $auth;
-        });
+        $schema = EntitySchema::fromParams(
+            ['id' => 12, 'slug' => $slug, 'title' => $title, 'properties' => $properties, 'authorization' => $authorization]
+        );
+        $schema->resetUpdatedFields();
 
-        $mapper = $this->createMock(FakeSchemaMapper::class);
+        $updated = false;
+        $mapper  = $this->createMock(FakeSchemaMapper::class);
         $mapper->method('findAll')->willReturn([$schema]);
-        $mapper->method('update')->willReturn($schema);
+        $mapper->method('update')->willReturnCallback(function (object $saved) use (&$updated) {
+            $updated = true;
+            return $saved;
+        });
 
         $container = $this->createMock(ContainerInterface::class);
         $container->method('get')->willReturn($mapper);
         $step = new WOO536RepairReadRules($this->appManager, $container, $this->logger);
         $step->run($this->createMock(IOutput::class));
 
-        return $captured;
+        return $updated === true ? $schema->getAuthorization() : null;
     }
 
     /**
@@ -652,5 +667,22 @@ abstract class FakeSchema
     abstract public function getAuthorization(): ?array;
     abstract public function setAuthorization(?array $authorization): void;
     abstract public function getProperties(): ?array;
-    abstract public function getTitle(): ?string;
+}
+
+/**
+ * A schema shaped like OpenRegister's: `getProperties()` is a real method,
+ * every other getter and setter goes through Entity::__call, so
+ * method_exists() does not see them.
+ */
+class EntitySchema extends \OCP\AppFramework\Db\Entity
+{
+    protected ?string $slug = null;
+    protected ?string $title = null;
+    protected ?array $properties = null;
+    protected ?array $authorization = null;
+
+    public function getProperties(): array
+    {
+        return ($this->properties ?? []);
+    }
 }

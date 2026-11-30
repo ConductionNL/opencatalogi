@@ -317,11 +317,7 @@ class WOO536RepairReadRules implements IRepairStep
      */
     private static function propertiesOf(object $schema): ?array
     {
-        if (method_exists($schema, 'getProperties') === false) {
-            return null;
-        }
-
-        $properties = $schema->getProperties();
+        $properties = self::attributeOf(schema: $schema, getter: 'getProperties');
         if (is_array($properties) === false) {
             return null;
         }
@@ -329,6 +325,54 @@ class WOO536RepairReadRules implements IRepairStep
         return $properties;
 
     }//end propertiesOf()
+
+
+    /**
+     * One attribute of a schema through its getter, or null when it has none.
+     * OpenRegister's Schema serves most getters through Entity::__call, which
+     * method_exists() does not see.
+     *
+     * @param object $schema The schema.
+     * @param string $getter The getter, e.g. `getTitle`.
+     *
+     * @return mixed The value.
+     */
+    private static function attributeOf(object $schema, string $getter): mixed
+    {
+        if (is_callable([$schema, $getter]) === false) {
+            return null;
+        }
+
+        try {
+            return $schema->$getter();
+        } catch (\BadFunctionCallException) {
+            return null;
+        }
+
+    }//end attributeOf()
+
+
+    /**
+     * Whether RenameDutchPublicationColumns moved this schema's data to the
+     * English columns. It selects schemas by title with SQL `IN`, so the title
+     * is compared trimmed and without regard to case, as the database does.
+     *
+     * @param object $schema The schema.
+     *
+     * @return bool
+     */
+    private static function hasRenamedColumns(object $schema): bool
+    {
+        $title = self::attributeOf(schema: $schema, getter: 'getTitle');
+        if (is_string($title) === false) {
+            return false;
+        }
+
+        $titles = array_map('mb_strtolower', RenameDutchPublicationColumns::SCHEMA_TITLES);
+
+        return in_array(mb_strtolower(trim($title)), $titles, true);
+
+    }//end hasRenamedColumns()
 
 
     /**
@@ -361,9 +405,7 @@ class WOO536RepairReadRules implements IRepairStep
      */
     private static function dutchOnlyDates(object $schema): array
     {
-        if (method_exists($schema, 'getTitle') === true
-            && in_array($schema->getTitle(), RenameDutchPublicationColumns::SCHEMA_TITLES, true) === true
-        ) {
+        if (self::hasRenamedColumns(schema: $schema) === true) {
             return [];
         }
 
