@@ -14,7 +14,7 @@ An administrator registers an external DCAT feed (JSON-LD) on the settings page.
 ## What OpenCatalogi builds
 
 - The DCAT JSON-LD fetcher, registered through OpenRegister's `RegisterSourceFetchersEvent` as a whole-document fetcher (`IBatchSourceFetcher`).
-- The feed settings: a "Harvest feeds" section on the settings page (board `OcInstellingen`), one card per feed with Run now and Switch off, and a modal to add or edit a feed.
+- The feed settings: a "Harvest feeds" section on the settings page (board `OcSettings`), one card per feed with Run now and Switch off, and a modal to add or edit a feed.
 - The source settings that keep harvested datasets drafts: `protectedFields` and `provenance` on every OpenCatalogi source, and two provenance properties on the publication schema.
 
 ## What OpenRegister does (not built here)

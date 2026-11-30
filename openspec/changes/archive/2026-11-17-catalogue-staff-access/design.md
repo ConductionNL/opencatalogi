@@ -34,7 +34,7 @@ While no covering catalogue is restricted the schema keeps the rules it has; the
 
 ## D4. Screen
 
-No board draws staff access. Board `OcCatalogusBewerken` is the edit page; the section goes after its "Configuration" block with: a switch "Only these groups can see and edit this catalogue's publications", two `NcSelect` group pickers with `inputLabel` "Who can see unpublished publications" and "Who can edit", and a note listing other catalogues over the same schemas ("Also covers these publications: Woo requests (no restriction)"). The catalogue page `OcCatalogus` shows a line "Staff access: restricted to Griffie, Woo-team" in its metadata.
+No board draws staff access. Board `OcEditCatalogue` is the edit page; the section goes after its "Configuration" block with: a switch "Only these groups can see and edit this catalogue's publications", two `NcSelect` group pickers with `inputLabel` "Who can see unpublished publications" and "Who can edit", and a note listing other catalogues over the same schemas ("Also covers these publications: Woo requests (no restriction)"). The catalogue page `OcCatalogue` shows a line "Staff access: restricted to Griffie, Woo-team" in its metadata.
 
 ## D5. Tests
 

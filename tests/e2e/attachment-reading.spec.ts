@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: EUPL-1.2
  *
  * The file list of a publication says, per attachment, whether search can
- * read it (board OcPublicatieBestanden, Text column), and offers "Read again"
+ * read it (board OcPublicationFiles, Text column), and offers "Read again"
  * to an editor.
  *
  * WHAT THIS SPEC IS LOOKING FOR. The words of the Text column for a typed PDF

@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: EUPL-1.2
  *
  * An officer generates the Woo annual report from the publications report
- * (board OcRapportGebruik). The report is OpenRegister's to render: the
+ * (board OcReportUsage). The report is OpenRegister's to render: the
  * woo-jaarverslag template is a seed of its report-templates schema, and
  * POST /api/reports/generate renders it. On an OpenRegister without report
  * templates the page says the report needs a newer OpenRegister, and this spec

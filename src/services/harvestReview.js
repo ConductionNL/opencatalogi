@@ -2,7 +2,7 @@
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
  *
- * The harvest review queue (boards OcOogstBeoordelen and OcOogstConflict).
+ * The harvest review queue (boards OcReviewHarvest and OcHarvestConflict).
  * Every list and every decision is OpenRegister's: this module reads the
  * conflict sync records of this app's sources and sends the resolutions to
  * OpenRegister's resolve routes. It stores nothing itself (REQ-HCP-003).
