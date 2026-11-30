@@ -160,8 +160,9 @@ class WOO536RepairReadRules implements IRepairStep
 
 
     /**
-     * Repair one schema: translate Dutch match-keys, then (bundled slugs only)
-     * upgrade the single-rule read shape, and persist when anything changed.
+     * Repair one schema: translate Dutch match-keys (or, for a date the schema
+     * declares only under its Dutch name, restore them), then (bundled slugs
+     * only) upgrade the single-rule read shape, and persist when anything changed.
      *
      * @param SchemaRepair $repair The schema, its mapper and the output.
      *
@@ -185,11 +186,17 @@ class WOO536RepairReadRules implements IRepairStep
         $result = $this->computeAuthorizationChanges(
             authorization: $authorization,
             slug: $slug,
-            translate: self::declaresOnlyDutchDates(properties: self::propertiesOf(schema: $repair->schema)) === false
+            dutchOnly: self::dutchOnlyDates(properties: self::propertiesOf(schema: $repair->schema))
         );
         foreach ($result['dropped'] as $where) {
             $repair->output->warning(
                 "WOO-573: {$label} — Dutch key dropped at {$where} because the English key already exists; verify the two conditions agreed"
+            );
+        }
+
+        foreach ($result['restoreDropped'] as $where) {
+            $repair->output->warning(
+                "PSA-006: {$label} — English key dropped at {$where} because the Dutch key already exists; verify the two conditions agreed"
             );
         }
 
@@ -242,38 +249,46 @@ class WOO536RepairReadRules implements IRepairStep
     /**
      * Pure computation of the repaired authorization block.
      *
-     * Step 1 (WOO-573, every schema whose dates are not Dutch-only): translate
-     * the Dutch 1.x property names in every action's match-clauses. Step 2
-     * (WOO-536, bundled slugs only): upgrade the single-rule read shape to the
-     * depublicationDate-aware two-rule shape, preserving non-conditional
-     * elements such as "authenticated".
+     * Step 1 (WOO-573, every schema): translate the Dutch 1.x property names in
+     * every action's match-clauses, except a date the schema declares only
+     * under its Dutch name. Step 1b (PSA-006): for exactly those dates, rename
+     * the English keys an earlier run of step 1 wrote back to the Dutch names.
+     * Step 2 (WOO-536, bundled slugs only): upgrade the single-rule read shape
+     * to the depublicationDate-aware two-rule shape, preserving
+     * non-conditional elements such as "authenticated".
      *
-     * @param array  $authorization The current authorization block.
-     * @param string $slug          The schema slug (decides whether step 2 applies).
-     * @param bool   $translate     Whether step 1 applies: false for a schema that
-     *                              declares its dates under the Dutch names only.
+     * @param array                 $authorization The current authorization block.
+     * @param string                $slug          The schema slug (decides whether step 2 applies).
+     * @param array<string, string> $dutchOnly     English name => Dutch name of each date the
+     *                                             schema declares under its Dutch name only.
      *
-     * @return array{authorization: array, changes: string[], dropped: string[]} The new block, a human-readable change list
-     *                                                                          (empty = nothing to write) and the
-     *                                                                          "action[index].key" of Dutch keys dropped in
-     *                                                                          favour of an existing English key.
+     * @return array{authorization: array, changes: string[], dropped: string[], restoreDropped: string[]} The new
+     *     block, a human-readable change list (empty = nothing to write), the "action[index].key" of Dutch keys
+     *     dropped in favour of an existing English key, and of English keys dropped in favour of an existing
+     *     Dutch key.
      *
      * @spec openspec/specs/search/spec.md
+     * @spec openspec/changes/publications-selection-actions/specs/publication-selection-actions/spec.md#requirement-the-server-reads-the-publication-dates-under-either-name-psa-006
      */
-    private function computeAuthorizationChanges(array $authorization, string $slug, bool $translate=true): array
+    private function computeAuthorizationChanges(array $authorization, string $slug, array $dutchOnly=[]): array
     {
-        $dropped    = [];
-        $changes    = [];
-        $translated = $authorization;
-        if ($translate === true) {
-            $translated = $this->translateDutchKeys(authorization: $authorization, dropped: $dropped);
-        }
+        $dropped        = [];
+        $restoreDropped = [];
+        $changes        = [];
 
+        $toEnglish  = array_diff_key(self::dutchToEnglish(), array_flip($dutchOnly));
+        $translated = $this->renameMatchKeys(authorization: $authorization, map: $toEnglish, dropped: $dropped);
         if ($translated !== $authorization) {
             $changes[] = 'Dutch keys translated (WOO-573)';
         }
 
-        $read = ($translated['read'] ?? null);
+        $restored = $this->renameMatchKeys(authorization: $translated, map: $dutchOnly, dropped: $restoreDropped);
+        if ($restored !== $translated) {
+            $changes[] = 'English date keys restored to the Dutch names the schema declares (PSA-006)';
+        }
+
+        $translated = $restored;
+        $read       = ($translated['read'] ?? null);
         if (in_array($slug, self::TWO_RULE_SLUGS, true) === true
             && is_array($read) === true
             && $this->isSingleRuleShape(read: $read) === true
@@ -283,9 +298,10 @@ class WOO536RepairReadRules implements IRepairStep
         }
 
         return [
-            'authorization' => $translated,
-            'changes'       => $changes,
-            'dropped'       => $dropped,
+            'authorization'  => $translated,
+            'changes'        => $changes,
+            'dropped'        => $dropped,
+            'restoreDropped' => $restoreDropped,
         ];
 
     }//end computeAuthorizationChanges()
@@ -315,57 +331,74 @@ class WOO536RepairReadRules implements IRepairStep
 
 
     /**
-     * Whether a schema declares a date under its Dutch name without the English
-     * one. Its objects carry the Dutch property, so a read rule keyed on the
-     * English name would never match them (PSA-006).
+     * The Dutch 1.x date names and the English names WOO-573 renames them to.
      *
-     * @param array|null $properties The schema's properties.
-     *
-     * @return bool
-     *
-     * @spec openspec/changes/publications-selection-actions/specs/publication-selection-actions/spec.md#requirement-the-server-reads-the-publication-dates-under-either-name-psa-006
+     * @return array<string, string> Dutch name => English name.
      */
-    private static function declaresOnlyDutchDates(?array $properties): bool
+    private static function dutchToEnglish(): array
     {
-        $properties = ($properties ?? []);
-        foreach ([PublicationDates::PUBLICATION, PublicationDates::DEPUBLICATION] as [$english, $dutch]) {
-            if (array_key_exists($dutch, $properties) === true && array_key_exists($english, $properties) === false) {
-                return true;
-            }
-        }
+        return [
+            PublicationDates::PUBLICATION[1]   => PublicationDates::PUBLICATION[0],
+            PublicationDates::DEPUBLICATION[1] => PublicationDates::DEPUBLICATION[0],
+        ];
 
-        return false;
-
-    }//end declaresOnlyDutchDates()
+    }//end dutchToEnglish()
 
 
     /**
-     * Rename the Dutch 1.x property names inside every action's conditional
-     * rules to the English names used since #850 / RenameDutchPublicationColumns.
+     * The dates a schema declares under the Dutch name without the English one.
+     * Its objects carry the Dutch property, so a read rule keyed on the English
+     * name would never match them (PSA-006).
+     *
+     * @param array|null $properties The schema's properties.
+     *
+     * @return array<string, string> English name => Dutch name, per such date.
+     *
+     * @spec openspec/changes/publications-selection-actions/specs/publication-selection-actions/spec.md#requirement-the-server-reads-the-publication-dates-under-either-name-psa-006
+     */
+    private static function dutchOnlyDates(?array $properties): array
+    {
+        $properties = ($properties ?? []);
+        $dutchOnly  = [];
+        foreach (self::dutchToEnglish() as $dutch => $english) {
+            if (array_key_exists($dutch, $properties) === true && array_key_exists($english, $properties) === false) {
+                $dutchOnly[$english] = $dutch;
+            }
+        }
+
+        return $dutchOnly;
+
+    }//end dutchOnlyDates()
+
+
+    /**
+     * Rename keys inside every action's conditional rules: the Dutch 1.x date
+     * names to the English ones used since #850 / RenameDutchPublicationColumns
+     * (WOO-573), or back for a schema that declares only the Dutch names.
      *
      * Applies to `read`, `create`, `update` and `delete` alike (any action whose
      * value is a rule list; non-list siblings such as `inheritFromPublic` are
-     * left untouched). Only `publicatiedatum` and `depublicatiedatum` are
-     * renamed; all other keys, operators and rules are returned untouched, so
-     * the caller can compare the result with the input to learn whether anything
-     * changed. When the English key already exists in the same match, the Dutch
-     * duplicate is dropped and reported through `$dropped` so the operator can
-     * verify the two conditions agreed. Pure function apart from that by-ref
-     * report.
+     * left untouched). Only the top-level keys of each rule's `match` that the
+     * map names are renamed, in place; their conditions, all other keys,
+     * operators and rules are returned untouched, so the caller can compare the
+     * result with the input to learn whether anything changed. When the target
+     * key already exists in the same match, the source key is dropped and
+     * reported through `$dropped` so the operator can verify the two conditions
+     * agreed. Pure function apart from that by-ref report.
      *
-     * @param array    $authorization The schema's authorization block.
-     * @param string[] $dropped       By-ref: "action[index].key" of every dropped Dutch duplicate.
+     * @param array                 $authorization The schema's authorization block.
+     * @param array<string, string> $map           Source key => target key.
+     * @param string[]              $dropped       By-ref: "action[index].key" of every dropped duplicate.
      *
-     * @return array The authorization block with English match-keys.
+     * @return array The authorization block with the keys renamed.
      *
      * @spec openspec/specs/search/spec.md
      */
-    private function translateDutchKeys(array $authorization, array &$dropped): array
+    private function renameMatchKeys(array $authorization, array $map, array &$dropped): array
     {
-        $map = [
-            'publicatiedatum'   => 'publicationDate',
-            'depublicatiedatum' => 'depublicationDate',
-        ];
+        if ($map === []) {
+            return $authorization;
+        }
 
         foreach ($authorization as $action => $rules) {
             if (is_array($rules) === false) {
@@ -380,7 +413,7 @@ class WOO536RepairReadRules implements IRepairStep
                 $match = [];
                 foreach ($rule['match'] as $key => $condition) {
                     $newKey = ($map[$key] ?? $key);
-                    // An English key that already exists wins over the Dutch
+                    // A target key that already exists wins over the source
                     // duplicate — never clobber a rule the admin already fixed.
                     if ($newKey !== $key && array_key_exists($newKey, $rule['match']) === true) {
                         $dropped[] = "{$action}[{$index}].{$key}";
@@ -396,7 +429,7 @@ class WOO536RepairReadRules implements IRepairStep
 
         return $authorization;
 
-    }//end translateDutchKeys()
+    }//end renameMatchKeys()
 
     /**
      * Detect the old single-rule shape.

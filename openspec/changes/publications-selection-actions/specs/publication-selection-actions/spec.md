@@ -119,7 +119,7 @@ Every row of a schema with publication date fields SHALL offer Publish while it 
 
 ### Requirement: The server reads the publication dates under either name (PSA-006)
 
-Where the server decides whether a publication is public (the publication-window check behind auto-publishing and the public check on the publications API), it SHALL read the publication date from `publicationDate`, else `publicatiedatum`, and the depublication date from `depublicationDate`, else `depublicatiedatum`. The WOO-573 repair step MUST leave the read rules of a schema that declares a date only under its Dutch name untouched, because a rule translated to the English name would never match its objects.
+Where the server decides whether a publication is public (the publication-window check behind auto-publishing and the public check on the publications API), it SHALL read the publication date from `publicationDate`, else `publicatiedatum`, and the depublication date from `depublicationDate`, else `depublicatiedatum`. For a date that a schema declares only under its Dutch name, the WOO-573 repair step MUST NOT translate the Dutch key in its rules to the English one, because a rule on the English name would never match its objects. Where an earlier run already translated it, the step MUST rename the English key back to the Dutch one, in place, keeping every other key, condition, rule and action. A schema that declares the English name keeps the English key. A second run MUST change nothing.
 
 @e2e exclude no Dutch-named schema ships in the e2e seed; covered by PublicationDatesTest and WOO536RepairReadRulesTest
 
@@ -134,3 +134,10 @@ Where the server decides whether a publication is public (the publication-window
 - **GIVEN** a schema that declares `publicatiedatum` and not `publicationDate`, with a read rule on `publicatiedatum`
 - **WHEN** the WOO-573 repair step runs
 - **THEN** the read rule still matches on `publicatiedatum`
+
+#### Scenario: The repair step restores a Dutch-only schema's translated read rule
+
+- **GIVEN** an upgraded install where WOO-573 renamed the read rule of a schema that declares only `publicatiedatum` and `depublicatiedatum` to `publicationDate` and `depublicationDate`
+- **WHEN** the repair step runs
+- **THEN** the read rule matches on `publicatiedatum` and `depublicatiedatum` again, with its other conditions unchanged
+- **AND** running the step again changes nothing
