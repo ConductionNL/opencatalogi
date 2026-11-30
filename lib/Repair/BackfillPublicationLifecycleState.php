@@ -190,11 +190,7 @@ class BackfillPublicationLifecycleState implements IRepairStep {
 	 */
 	private function backfillOne(array $publication, array $scope): void {
 		$stored = trim((string)($publication['status'] ?? ''));
-		$public = $stored === 'published' || ($stored === '' && trim((string)($publication['publicationDate'] ?? '')) !== '');
-		if ($public === true && RequiredToPublish::missing(publication: $publication) !== []) {
-			$this->counts['incomplete']++;
-		}
-
+		$this->countIfIncomplete(publication: $publication, stored: $stored);
 		if ($stored !== '') {
 			$this->counts['kept']++;
 			return;
@@ -213,10 +209,49 @@ class BackfillPublicationLifecycleState implements IRepairStep {
 		$publication = RequiredToPublish::recordGaps(publication: ['status' => $state] + $publication);
 
 		$publication['status'] = $state;
-		// An empty state has no transition out of it, so the lifecycle would refuse
-		// this write from a user. It is the system writing the state the declaration
-		// names, the way OpenRegister's own example sets do: as the system, with the
-		// declared state entered for this object.
+		$this->saveDeclaredState(
+			publication: $publication,
+			uuid: $uuid,
+			target: new ObjectFindTarget(register: $scope['register'], schema: $scope['schema'])
+		);
+	}//end backfillOne()
+
+	/**
+	 * Count a public publication that misses a field the required-to-publish rule asks.
+	 *
+	 * @param array<string, mixed> $publication The publication.
+	 * @param string               $stored      Its stored state, trimmed; empty when it has none.
+	 *
+	 * @return void
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) RequiredToPublish::missing() is a pure field check.
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#2-unit-complexity
+	 */
+	private function countIfIncomplete(array $publication, string $stored): void {
+		$public = $stored === 'published' || ($stored === '' && trim((string)($publication['publicationDate'] ?? '')) !== '');
+		if ($public === true && RequiredToPublish::missing(publication: $publication) !== []) {
+			$this->counts['incomplete']++;
+		}
+	}//end countIfIncomplete()
+
+	/**
+	 * Save the publication with its declared state, as the system, and count the outcome.
+	 *
+	 * An empty state has no transition out of it, so the lifecycle would refuse
+	 * this write from a user. It is the system writing the state the declaration
+	 * names, the way OpenRegister's own example sets do: as the system, with the
+	 * declared state entered for this object.
+	 *
+	 * @param array<string, mixed> $publication The publication, its `status` set.
+	 * @param string               $uuid        Its uuid.
+	 * @param ObjectFindTarget     $target      Its register and schema.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#2-unit-complexity
+	 */
+	private function saveDeclaredState(array $publication, string $uuid, ObjectFindTarget $target): void {
 		$declared = $this->declaredStateContext();
 		$declared?->enterDeclaredState(uuid: $uuid);
 		try {
@@ -224,23 +259,19 @@ class BackfillPublicationLifecycleState implements IRepairStep {
 			$objects->runAsSystem(
 				static fn () => $objects->saveObject(
 					object: $publication,
-					options: new ObjectSaveOptions(
-						target: new ObjectFindTarget(register: $scope['register'], schema: $scope['schema']),
-						uuid: $uuid
-					),
+					options: new ObjectSaveOptions(target: $target, uuid: $uuid),
 					_rbac: false,
 					_multitenancy: false
 				)
 			);
-			$this->counts[$state]++;
+			$this->counts[$publication['status']]++;
 		} catch (\Throwable $e) {
 			$this->counts['failed']++;
 			$this->logger->warning('BackfillPublicationLifecycleState: publication ' . $uuid . ' could not be saved: ' . $e->getMessage());
 		} finally {
 			$declared?->leaveDeclaredState(uuid: $uuid);
 		}
-
-	}//end backfillOne()
+	}//end saveDeclaredState()
 
 	/**
 	 * OpenRegister's lifecycle action context, through which a system write of a declared state passes; null when absent.

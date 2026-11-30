@@ -130,34 +130,77 @@ class MapStoredRefusalGrounds implements IRepairStep {
 			return;
 		}
 
+		$tally = $this->mapAllPages(objects: $objects, target: new ObjectFindTarget(register: $register, schema: $schema), output: $output);
+		self::report(output: $output, tally: $tally);
+	}//end run()
+
+	/**
+	 * Map the assessments page by page, up to the page cap; a failed read stops the run with a warning.
+	 *
+	 * @param object           $objects OpenRegister's object service.
+	 * @param ObjectFindTarget $target  The Woo register and assessment schema.
+	 * @param IOutput          $output  The repair output.
+	 *
+	 * @return array{mapped: int, failed: int, unmapped: array<string, array<int, string>>} The tally.
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#2-unit-complexity
+	 */
+	private function mapAllPages(object $objects, ObjectFindTarget $target, IOutput $output): array {
 		$tally = ['mapped' => 0, 'failed' => 0, 'unmapped' => []];
 		for ($page = 1; $page <= self::MAX_PAGES; $page++) {
-			try {
-				$rows = (array)($objects->searchObjectsPaginated(
-					query: ['@self' => ['register' => $register, 'schema' => $schema], '_limit' => self::PAGE_SIZE, '_page' => $page],
-					_rbac: false,
-					_multitenancy: false
-				)['results'] ?? []);
-			} catch (Throwable $e) {
-				$this->logger->error('MapStoredRefusalGrounds: reading assessments failed', ['exception' => $e->getMessage()]);
+			$rows = $this->assessmentPage(objects: $objects, target: $target, page: $page);
+			if ($rows === null) {
 				$output->warning('MapStoredRefusalGrounds: reading assessments failed; nothing more was mapped.');
 				break;
 			}
 
 			foreach ($rows as $row) {
-				$tally = $this->mapOne(
-					objects: $objects,
-					target: new ObjectFindTarget(register: $register, schema: $schema),
-					assessment: self::asArray(row: $row),
-					tally: $tally
-				);
+				$tally = $this->mapOne(objects: $objects, target: $target, assessment: self::asArray(row: $row), tally: $tally);
 			}
 
 			if (count($rows) < self::PAGE_SIZE) {
 				break;
 			}
-		}//end for
+		}
 
+		return $tally;
+	}//end mapAllPages()
+
+	/**
+	 * One page of assessments, read as the system; null when the read failed (logged).
+	 *
+	 * @param object           $objects OpenRegister's object service.
+	 * @param ObjectFindTarget $target  The Woo register and assessment schema.
+	 * @param int              $page    The page, from 1.
+	 *
+	 * @return array<int, mixed>|null The rows, or null.
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#2-unit-complexity
+	 */
+	private function assessmentPage(object $objects, ObjectFindTarget $target, int $page): ?array {
+		try {
+			return (array)($objects->searchObjectsPaginated(
+				query: ['@self' => ['register' => $target->register, 'schema' => $target->schema], '_limit' => self::PAGE_SIZE, '_page' => $page],
+				_rbac: false,
+				_multitenancy: false
+			)['results'] ?? []);
+		} catch (Throwable $e) {
+			$this->logger->error('MapStoredRefusalGrounds: reading assessments failed', ['exception' => $e->getMessage()]);
+			return null;
+		}
+	}//end assessmentPage()
+
+	/**
+	 * Say what was mapped, and name each assessment that keeps a code that could not be mapped.
+	 *
+	 * @param IOutput                                                                       $output The repair output.
+	 * @param array{mapped: int, failed: int, unmapped: array<string, array<int, string>>} $tally  The tally.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#2-unit-complexity
+	 */
+	private static function report(IOutput $output, array $tally): void {
 		$output->info(
 			'MapStoredRefusalGrounds: ' . $tally['mapped'] . ' assessment(s) mapped, '
 			. count($tally['unmapped']) . ' with a code that could not be mapped, '
@@ -166,7 +209,7 @@ class MapStoredRefusalGrounds implements IRepairStep {
 		foreach ($tally['unmapped'] as $uuid => $codes) {
 			$output->warning('MapStoredRefusalGrounds: assessment ' . $uuid . ' keeps unmapped code(s) ' . implode(', ', $codes));
 		}
-	}//end run()
+	}//end report()
 
 	/**
 	 * The settled codes for a list of earlier codes, and the codes that do not map.
