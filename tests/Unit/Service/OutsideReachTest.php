@@ -210,7 +210,7 @@ final class OutsideReachTest extends TestCase {
 
 		$reach = $this->reach(services: ['OCA\OpenRegister\Db\WebhookMapper' => $webhooks]);
 
-		self::assertSame(['Zaaksysteem'], $reach->list()['webhooks']);
+		self::assertSame(expected: ['Zaaksysteem'], actual: $reach->list()['webhooks']);
 	}//end testAWebhookEntityWithMagicGettersIsNamed()
 
 	/**
