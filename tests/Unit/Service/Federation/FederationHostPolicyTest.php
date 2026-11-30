@@ -201,15 +201,15 @@ class FederationHostPolicyTest extends TestCase {
 	/**
 	 * The delegate flag counts only while the allowlist is set, so production never opens private targets.
 	 *
-	 * @dataProvider delegateProvider
-	 *
 	 * @param string $allowlist The allowlist value.
 	 * @param string $delegate  The delegate flag value.
 	 * @param bool   $expected  Whether allowlisted hosts are delegated.
 	 *
 	 * @return void
+	 *
+	 * @dataProvider delegateProvider
 	 */
 	public function testAllowlistedHostsAreDelegatedOnlyOnARigThatAsks(string $allowlist, string $delegate, bool $expected): void {
-		$this->assertSame($expected, $this->policy($allowlist, $delegate)->delegatesAllowlistedHosts());
+		$this->assertSame(expected: $expected, actual: $this->policy(allowlist: $allowlist, delegate: $delegate)->delegatesAllowlistedHosts());
 	}//end testAllowlistedHostsAreDelegatedOnlyOnARigThatAsks()
 }//end class

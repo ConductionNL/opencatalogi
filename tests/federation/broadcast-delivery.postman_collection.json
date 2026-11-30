@@ -1,0 +1,303 @@
+{
+	"info": {
+		"_postman_id": "opencatalogi-federation-broadcast-delivery",
+		"name": "OpenCatalogi - Federation broadcast delivery (FED-OR-002)",
+		"description": "Phase 11 of the federation suite, run by run-federation-tests.sh in three folders with rig steps between them (the Broadcast job, cron, and pulling the retry window forward). Instance 1 hands its broadcasts to OpenRegister's per-target webhook delivery (local_federation_delegate on the dev allowlist), so GET /api/federation/broadcasts shows a delivered row for Instance 2 and a dead-letter row for a peer that refuses the connection.\n\n@spec openspec/changes/opencatalogi-delegate-broadcast-to-or-webhooks/specs/federation/spec.md#requirement-dead-letter-visibility-fed-or-002",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"auth": {
+		"type": "basic",
+		"basic": [
+			{
+				"key": "username",
+				"value": "admin",
+				"type": "string"
+			},
+			{
+				"key": "password",
+				"value": "admin",
+				"type": "string"
+			}
+		]
+	},
+	"variable": [
+		{
+			"key": "nc1Url",
+			"value": "http://localhost:9081",
+			"type": "string"
+		},
+		{
+			"key": "nc2Internal",
+			"value": "http://nc-fed-2",
+			"type": "string"
+		},
+		{
+			"key": "nonAdminUsername",
+			"value": "",
+			"type": "string"
+		},
+		{
+			"key": "nonAdminPassword",
+			"value": "",
+			"type": "string"
+		},
+		{
+			"key": "reachablePeer",
+			"value": "",
+			"type": "string"
+		},
+		{
+			"key": "unreachablePeer",
+			"value": "",
+			"type": "string"
+		}
+	],
+	"event": [
+		{
+			"listen": "prerequest",
+			"script": {
+				"type": "text/javascript",
+				"exec": [
+					"// Both peer URLs derive from nc2Internal: the reachable one is Instance 2's directory, the",
+					"// unreachable one the same host on a closed port (allowlisted by host, refused at connect).",
+					"var nc2 = pm.collectionVariables.get('nc2Internal') || pm.environment.get('nc2Internal');",
+					"pm.collectionVariables.set('reachablePeer', nc2 + '/index.php/apps/opencatalogi/api/directory');",
+					"pm.collectionVariables.set('unreachablePeer', nc2 + ':9/index.php/apps/opencatalogi/api/directory');"
+				]
+			}
+		}
+	],
+	"item": [
+		{
+			"name": "Phase 11a: Broadcasts are handed to OpenRegister",
+			"item": [
+				{
+					"name": "11.1 Listing for a peer that refuses the connection",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Listing for the unreachable peer created', function () {",
+									"    pm.expect(pm.response.code).to.be.oneOf([200, 201]);",
+									"    var json = pm.response.json();",
+									"    pm.expect(json.uuid || json.id).to.not.be.undefined;",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							}
+						],
+						"url": {
+							"raw": "{{nc1Url}}/index.php/apps/opencatalogi/api/listings"
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"catalogusId\": \"federation-unreachable-peer\",\n    \"title\": \"Federation unreachable peer\",\n    \"summary\": \"A peer on a closed port, so its broadcast fails and dead-letters\",\n    \"directory\": \"{{unreachablePeer}}\",\n    \"integrationLevel\": \"none\",\n    \"default\": false,\n    \"published\": \"2025-01-01T00:00:00+00:00\"\n}"
+						}
+					}
+				},
+				{
+					"name": "11.2 Broadcast status says OpenRegister delivers per peer",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Admin reads the broadcast status', function () {",
+									"    pm.expect(pm.response.code).to.equal(200);",
+									"    var json = pm.response.json();",
+									"    pm.expect(json.delegated, 'OpenRegister must offer per-target delivery').to.equal(true);",
+									"    pm.expect(json.results).to.be.an('array');",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							}
+						],
+						"url": {
+							"raw": "{{nc1Url}}/index.php/apps/opencatalogi/api/federation/broadcasts"
+						}
+					}
+				},
+				{
+					"name": "11.3 A non-admin cannot read the broadcast status",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Non-admin is refused', function () {",
+									"    pm.expect(pm.response.code).to.be.oneOf([401, 403]);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							}
+						],
+						"url": {
+							"raw": "{{nc1Url}}/index.php/apps/opencatalogi/api/federation/broadcasts"
+						},
+						"auth": {
+							"type": "basic",
+							"basic": [
+								{
+									"key": "username",
+									"value": "{{nonAdminUsername}}",
+									"type": "string"
+								},
+								{
+									"key": "password",
+									"value": "{{nonAdminPassword}}",
+									"type": "string"
+								}
+							]
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "Phase 11b: First delivery",
+			"item": [
+				{
+					"name": "11.4 Instance 2 is delivered, the closed port is retrying",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"var json = pm.response.json();",
+									"var rows = json.results || [];",
+									"function rowFor(url) { return rows.find(function (r) { return r.url === url; }); }",
+									"var reachable = pm.collectionVariables.get('reachablePeer');",
+									"var unreachable = pm.collectionVariables.get('unreachablePeer');",
+									"pm.test('Instance 2 received the broadcast through OpenRegister', function () {",
+									"    var row = rowFor(reachable);",
+									"    pm.expect(row, 'a row for ' + reachable).to.not.be.undefined;",
+									"    pm.expect(row.status).to.equal('delivered');",
+									"    pm.expect(row.at).to.be.a('string');",
+									"});",
+									"pm.test('The closed port failed once and has a retry scheduled', function () {",
+									"    var row = rowFor(unreachable);",
+									"    pm.expect(row, 'a row for ' + unreachable).to.not.be.undefined;",
+									"    pm.expect(row.status).to.equal('retrying');",
+									"    pm.expect(row.attempts).to.equal(1);",
+									"    pm.expect(row.nextRetryAt).to.be.a('string');",
+									"    pm.expect(row.lastError).to.be.a('string').and.not.empty;",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							}
+						],
+						"url": {
+							"raw": "{{nc1Url}}/index.php/apps/opencatalogi/api/federation/broadcasts"
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "Phase 11c: Dead letter",
+			"item": [
+				{
+					"name": "11.5 The closed port is a dead letter, listed first",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"var json = pm.response.json();",
+									"var rows = json.results || [];",
+									"function rowFor(url) { return rows.find(function (r) { return r.url === url; }); }",
+									"var reachable = pm.collectionVariables.get('reachablePeer');",
+									"var unreachable = pm.collectionVariables.get('unreachablePeer');",
+									"pm.test('The closed port ran out of retries and is a dead letter', function () {",
+									"    var row = rowFor(unreachable);",
+									"    pm.expect(row, 'a row for ' + unreachable).to.not.be.undefined;",
+									"    pm.expect(row.status).to.equal('dead-letter');",
+									"    pm.expect(row.attempts).to.be.at.least(3);",
+									"    pm.expect(row.nextRetryAt).to.equal(null);",
+									"    pm.expect(row.lastError).to.be.a('string').and.not.empty;",
+									"});",
+									"pm.test('Dead letters come first', function () {",
+									"    pm.expect(rows[0].status).to.equal('dead-letter');",
+									"});",
+									"pm.test('Instance 2 stays delivered', function () {",
+									"    pm.expect(rowFor(reachable).status).to.equal('delivered');",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "OCS-APIRequest",
+								"value": "true"
+							}
+						],
+						"url": {
+							"raw": "{{nc1Url}}/index.php/apps/opencatalogi/api/federation/broadcasts"
+						}
+					}
+				}
+			]
+		}
+	]
+}

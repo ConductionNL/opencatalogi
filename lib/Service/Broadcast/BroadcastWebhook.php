@@ -143,7 +143,7 @@ class BroadcastWebhook implements BroadcastStatusInterface {
 	 * @spec openspec/changes/opencatalogi-delegate-broadcast-to-or-webhooks/specs/federation/spec.md#requirement-broadcast-delegates-to-or-webhooks-fed-or-001
 	 * @spec openspec/changes/opencatalogi-delegate-broadcast-to-or-webhooks/specs/federation/spec.md#requirement-dead-letter-visibility-fed-or-002
 	 */
-	public function enqueue(string $url, array $payload, string $userAgent, bool $allowPrivateTargets = false): bool {
+	public function enqueue(string $url, array $payload, string $userAgent, bool $allowPrivateTargets): bool {
 		try {
 			$webhook = $this->template(userAgent: $userAgent, allowPrivateTargets: $allowPrivateTargets);
 			$class   = self::WEBHOOK_EVENT;
@@ -177,7 +177,7 @@ class BroadcastWebhook implements BroadcastStatusInterface {
 	 * @spec openspec/changes/opencatalogi-delegate-broadcast-to-or-webhooks/specs/federation/spec.md#requirement-broadcast-delegates-to-or-webhooks-fed-or-001
 	 * @spec openspec/changes/opencatalogi-delegate-broadcast-to-or-webhooks/specs/federation/spec.md#requirement-dead-letter-visibility-fed-or-002
 	 */
-	public function template(string $userAgent, bool $allowPrivateTargets = false): object {
+	public function template(string $userAgent, bool $allowPrivateTargets): object {
 		$mapper  = $this->container->get(self::WEBHOOK_MAPPER);
 		$webhook = $this->find(mapper: $mapper);
 		if ($webhook === null) {

@@ -177,7 +177,7 @@ class BroadcastDelegationTest extends TestCase {
 		$webhook->expects($this->once())
 			->method('enqueue')
 			->willReturnCallback(
-				static function (string $url, array $payload, string $userAgent, bool $allowPrivateTargets = false) use (&$calls): bool {
+				static function (string $url, array $payload, string $userAgent, bool $allowPrivateTargets) use (&$calls): bool {
 					$calls[] = [$url, $allowPrivateTargets];
 					return true;
 				}
@@ -203,7 +203,7 @@ class BroadcastDelegationTest extends TestCase {
 		$calls   = [];
 		$webhook = $this->webhook(available: true);
 		$webhook->method('enqueue')->willReturnCallback(
-			static function (string $url, array $payload, string $userAgent, bool $allowPrivateTargets = false) use (&$calls): bool {
+			static function (string $url, array $payload, string $userAgent, bool $allowPrivateTargets) use (&$calls): bool {
 				$calls[] = $allowPrivateTargets;
 				return true;
 			}

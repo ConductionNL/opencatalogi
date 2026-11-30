@@ -218,7 +218,7 @@ class BroadcastWebhookTest extends TestCase {
 	public function testTheFirstBroadcastCreatesTheSharedRow(): void {
 		$mapper = $this->mapper(finds: [[]]);
 
-		$this->adapter(mapper: $mapper)->template(userAgent: self::AGENT);
+		$this->adapter(mapper: $mapper)->template(userAgent: self::AGENT, allowPrivateTargets: false);
 
 		$this->assertCount(expectedCount: 1, haystack: $mapper->created);
 		$row = $mapper->created[0];
@@ -248,7 +248,7 @@ class BroadcastWebhookTest extends TestCase {
 			]]
 		);
 
-		$this->assertSame(expected: $shared, actual: $this->adapter(mapper: $mapper)->template(userAgent: self::AGENT));
+		$this->assertSame(expected: $shared, actual: $this->adapter(mapper: $mapper)->template(userAgent: self::AGENT, allowPrivateTargets: false));
 		$this->assertSame(expected: [], actual: $mapper->created);
 		$this->assertSame(expected: [], actual: $mapper->updated);
 	}//end testAnExistingRowIsReusedAndNoDuplicateIsCreated()
@@ -262,7 +262,7 @@ class BroadcastWebhookTest extends TestCase {
 		$winner = $this->row(id: 4, perTarget: true, events: [BroadcastWebhook::EVENT]);
 		$mapper = $this->mapper(finds: [[], [$winner]], refuses: true);
 
-		$this->assertSame(expected: $winner, actual: $this->adapter(mapper: $mapper)->template(userAgent: self::AGENT));
+		$this->assertSame(expected: $winner, actual: $this->adapter(mapper: $mapper)->template(userAgent: self::AGENT, allowPrivateTargets: false));
 	}//end testAConcurrentFirstCreateReadsTheWinnersRow()
 
 	/**
@@ -274,7 +274,7 @@ class BroadcastWebhookTest extends TestCase {
 		$mapper = $this->mapper(finds: [[], []], refuses: true);
 
 		$this->expectException(exception: RuntimeException::class);
-		$this->adapter(mapper: $mapper)->template(userAgent: self::AGENT);
+		$this->adapter(mapper: $mapper)->template(userAgent: self::AGENT, allowPrivateTargets: false);
 	}//end testAFailedCreateWithNoRowThrows()
 
 	/**
@@ -287,7 +287,7 @@ class BroadcastWebhookTest extends TestCase {
 			finds: [[$this->row(id: 9, perTarget: true, events: [BroadcastWebhook::EVENT], headers: ['User-Agent' => 'OpenCatalogi-Broadcast/2.0.0'])]]
 		);
 
-		$this->adapter(mapper: $mapper)->template(userAgent: self::AGENT);
+		$this->adapter(mapper: $mapper)->template(userAgent: self::AGENT, allowPrivateTargets: false);
 
 		$this->assertCount(expectedCount: 1, haystack: $mapper->updated);
 		$this->assertSame(expected: 9, actual: $mapper->updated[0][0]);
@@ -339,7 +339,7 @@ class BroadcastWebhookTest extends TestCase {
 			configuration: ['perTargetDelivery' => true, 'payloadAsIs' => true, 'allowPrivateTargets' => true]
 		);
 		$closes = $this->mapper(finds: [[$open]]);
-		$this->adapter(mapper: $closes)->template(userAgent: self::AGENT);
+		$this->adapter(mapper: $closes)->template(userAgent: self::AGENT, allowPrivateTargets: false);
 
 		$this->assertFalse(condition: $closes->updated[0][1]['configuration']['allowPrivateTargets']);
 		$this->assertArrayNotHasKey(key: 'headers', array: $closes->updated[0][1]);
@@ -381,7 +381,7 @@ class BroadcastWebhookTest extends TestCase {
 		];
 
 		$queued = $this->adapter(mapper: $this->mapper(finds: [[$shared]]), service: $service)
-			->enqueue(url: self::PEER, payload: $body, userAgent: self::AGENT);
+			->enqueue(url: self::PEER, payload: $body, userAgent: self::AGENT, allowPrivateTargets: false);
 
 		$this->assertTrue(condition: $queued);
 		$this->assertCount(expectedCount: 1, haystack: $service->calls);
@@ -399,7 +399,9 @@ class BroadcastWebhookTest extends TestCase {
 	public function testARefusalAnswersFalse(): void {
 		$mapper = $this->mapper(finds: [[], []], refuses: true);
 
-		$this->assertFalse(condition: $this->adapter(mapper: $mapper)->enqueue(url: self::PEER, payload: [], userAgent: self::AGENT));
+		$queued = $this->adapter(mapper: $mapper)->enqueue(url: self::PEER, payload: [], userAgent: self::AGENT, allowPrivateTargets: false);
+
+		$this->assertFalse(condition: $queued);
 	}//end testARefusalAnswersFalse()
 
 	/**
