@@ -912,7 +912,8 @@ export default {
 			const publication = objectStore.getActiveObject('publication')
 			if (!publication?.id) return
 			try {
-				const { registerId, schemaId } = this.getRegisterSchemaIds(publication)
+				const { registerId, schemaId } =
+					this.getRegisterSchemaIds(publication)
 				const response = await fetch(
 					generateUrl(
 						'/apps/openregister/api/objects/{registerId}/{schemaId}/{objectId}/files',
