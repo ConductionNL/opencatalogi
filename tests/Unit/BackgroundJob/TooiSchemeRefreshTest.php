@@ -25,6 +25,7 @@ namespace Unit\BackgroundJob;
 use OCA\OpenCatalogi\BackgroundJob\TooiSchemeRefresh;
 use OCA\OpenCatalogi\Contract\ValueListRefreshInterface;
 use OCA\OpenCatalogi\Contract\VocabularyRegisterInterface;
+use OCA\OpenCatalogi\Service\Vocabulary\OpenRegisterVocabulary;
 use OCA\OpenCatalogi\Service\Vocabulary\TooiValueListGraph;
 use OCA\OpenCatalogi\Service\Vocabulary\ValueListDownload;
 use OCA\OpenCatalogi\Service\Vocabulary\ValueListRefresh;
@@ -37,12 +38,14 @@ use OCP\Http\Client\IResponse;
 use OCP\IAppConfig;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
+use Psr\Container\ContainerInterface;
 use RuntimeException;
+use Unit\Support\InstalledOpenRegister;
 
 /**
  * The refresh against the recorded TOOI downloads of the informatiecategorieën.
  *
- * @spec openspec/changes/woo-value-lists-on-the-concept-register/specs/woo-compliance/spec.md#requirement-each-scheme-is-refreshed-from-its-national-source-daily-req-wvc-002
+ * @spec openspec/changes/archive/2026-11-29-woo-value-lists-on-the-concept-register/specs/woo-compliance/spec.md#requirement-each-scheme-is-refreshed-from-its-national-source-daily-req-wvc-002
  */
 #[CoversClass(TooiSchemeRefresh::class)]
 #[CoversClass(ValueListRefresh::class)]
@@ -59,6 +62,11 @@ class TooiSchemeRefreshTest extends TestCase {
 	 * The infocat018 concept version 4 of the list added.
 	 */
 	private const NEW_CONCEPT = 'https://identifier.overheid.nl/tooi/def/thes/kern/c_816e508d';
+
+	/**
+	 * The infocat012 concept, "jaarplan of jaarverslag".
+	 */
+	private const INFOCAT012 = 'https://identifier.overheid.nl/tooi/def/thes/kern/c_c6cd1213';
 
 	/**
 	 * The stored app config.
@@ -95,10 +103,11 @@ class TooiSchemeRefreshTest extends TestCase {
 	 *
 	 * @param array<int, string>    $active   The scheme's active concept uris in the register.
 	 * @param string|RuntimeException $download The download body, or the transport failure.
+	 * @param bool                    $auditTrails Whether OpenRegister keeps audit trails.
 	 *
 	 * @return ValueListRefresh
 	 */
-	private function refresh(array $active, string|RuntimeException $download): ValueListRefresh {
+	private function refresh(array $active, string|RuntimeException $download, bool $auditTrails = true): ValueListRefresh {
 		$this->stored = [
 			ValueListRefresh::SOURCES_KEY => (string)json_encode(
 				[['key' => 'informatiecategorieen', 'scheme' => self::SCHEME, 'url' => 'https://example.test/ic.json']]
@@ -150,10 +159,68 @@ class TooiSchemeRefreshTest extends TestCase {
 		return new ValueListRefresh(
 			download: new ValueListDownload(clients: $clients, graph: new TooiValueListGraph()),
 			vocabulary: $vocabulary,
-			state: new ValueListRefreshState(config: $config, time: $time),
+			state: new ValueListRefreshState(config: $config, time: $time, container: self::openRegister(auditTrails: $auditTrails)),
 			incidents: $incidents,
 		);
 	}//end refresh()
+
+	/**
+	 * A container holding OpenRegister's settings service with the given audit trail switch.
+	 *
+	 * @param bool $auditTrails Whether audit trails are on.
+	 *
+	 * @return ContainerInterface The container.
+	 */
+	private static function openRegister(bool $auditTrails): ContainerInterface {
+		$settings = new class($auditTrails) {
+			/**
+			 * Constructor.
+			 *
+			 * @param bool $on Whether audit trails are on.
+			 */
+			public function __construct(private bool $on) {
+			}
+
+			/**
+			 * @return array<string, mixed>
+			 */
+			public function getRetentionSettingsOnly(): array {
+				return ['auditTrailsEnabled' => $this->on];
+			}
+		};
+
+		return new class($settings) implements ContainerInterface {
+			/**
+			 * Constructor.
+			 *
+			 * @param object $settings The settings service double.
+			 */
+			public function __construct(private object $settings) {
+			}
+
+			/**
+			 * @param string $id The service id.
+			 *
+			 * @return mixed
+			 */
+			public function get(string $id): mixed {
+				if ($id !== ValueListRefreshState::OPENREGISTER_SETTINGS) {
+					throw new RuntimeException(message: 'Unexpected service ' . $id);
+				}
+
+				return $this->settings;
+			}
+
+			/**
+			 * @param string $id The service id.
+			 *
+			 * @return bool
+			 */
+			public function has(string $id): bool {
+				return $id === ValueListRefreshState::OPENREGISTER_SETTINGS;
+			}
+		};
+	}//end openRegister()
 
 	/**
 	 * The 17 concepts the register holds before the source added infocat018.
@@ -256,6 +323,207 @@ class TooiSchemeRefreshTest extends TestCase {
 	}//end testAFailedDownloadKeepsTheScheme()
 
 	/**
+	 * REQ-WVC-005: with OpenRegister's audit trails switched off the categories are not imported, the scheme stays as
+	 * it is and the refusal is raised; switched on, the same refresh imports.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/archive/2026-11-29-woo-value-lists-on-the-concept-register/specs/woo-compliance/spec.md#requirement-the-woo-information-categories-are-audited-data-not-a-constant-req-wvc-005
+	 */
+	public function testWithoutAuditTrailsTheCategoriesAreNotRefreshed(): void {
+		$state = $this->refresh(active: self::seventeen(), download: self::recorded(), auditTrails: false)->refreshAll();
+
+		$this->assertSame(expected: [], actual: $this->imported);
+		$this->assertStringContainsString(needle: 'no audit trails', haystack: (string)$state['informatiecategorieen']['error']);
+		$this->assertCount(expectedCount: 1, haystack: $this->raised);
+		$this->assertSame(expected: 'informatiecategorieen', actual: $this->raised[0]['subject']);
+
+		$this->raised = [];
+		$state = $this->refresh(active: self::seventeen(), download: self::recorded(), auditTrails: true)->refreshAll();
+		$this->assertCount(expectedCount: 1, haystack: $this->imported);
+		$this->assertNull(actual: $state['informatiecategorieen']['error']);
+	}//end testWithoutAuditTrailsTheCategoriesAreNotRefreshed()
+
+	/**
+	 * The switch is OpenRegister's `auditTrailsEnabled`; without OpenRegister's settings, or when they cannot be read,
+	 * the answer is OpenRegister's own default (on), as OpenRegister's save assumes in the same case.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/archive/2026-11-29-woo-value-lists-on-the-concept-register/specs/woo-compliance/spec.md#requirement-the-woo-information-categories-are-audited-data-not-a-constant-req-wvc-005
+	 */
+	public function testTheAuditTrailSwitchIsReadFromOpenRegister(): void {
+		$config = $this->createMock(originalClassName: IAppConfig::class);
+		$time = $this->createMock(originalClassName: ITimeFactory::class);
+		$unreadable = $this->createMock(originalClassName: ContainerInterface::class);
+		$unreadable->method('get')->willThrowException(new RuntimeException(message: 'not installed'));
+
+		$off = new ValueListRefreshState(config: $config, time: $time, container: self::openRegister(auditTrails: false));
+		$on  = new ValueListRefreshState(config: $config, time: $time, container: self::openRegister(auditTrails: true));
+
+		$this->assertFalse(condition: $off->auditTrailsOn());
+		$this->assertTrue(condition: $on->auditTrailsOn());
+		$this->assertTrue(condition: (new ValueListRefreshState(config: $config, time: $time, container: $unreadable))->auditTrailsOn());
+		$this->assertTrue(condition: (new ValueListRefreshState(config: $config, time: $time))->auditTrailsOn());
+	}//end testTheAuditTrailSwitchIsReadFromOpenRegister()
+
+	/**
+	 * A category renamed at the source is renamed in the register, and the
+	 * concept's audit trail gains one row naming the system as actor, the time,
+	 * and the label before and after. The rows are read back through
+	 * OpenRegister's own AuditTrailMapper on an installed instance.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/archive/2026-11-29-woo-value-lists-on-the-concept-register/specs/woo-compliance/spec.md#requirement-the-woo-information-categories-are-audited-data-not-a-constant-req-wvc-005
+	 */
+	public function testACategoryChangeIsOnTheAuditTrailWithBeforeAndAfter(): void {
+		$server = InstalledOpenRegister::container(test: $this);
+		$audit = $server->get(InstalledOpenRegister::AUDIT_MAPPER);
+		$renamed = self::withLabel(uri: self::INFOCAT012, label: 'jaarplan of jaarverslag (hernoemd)');
+
+		// The register first holds the recorded list as the source publishes it.
+		$this->realRefresh(server: $server, download: self::recorded())->refreshAll();
+		$uuid = self::conceptUuid(server: $server, uri: self::INFOCAT012);
+		$before = count(self::writes(rows: $audit->findAll(filters: ['object_uuid' => $uuid])));
+
+		$started = new \DateTimeImmutable('-1 second');
+		try {
+			$state = $this->realRefresh(server: $server, download: $renamed)->refreshAll();
+			$label = self::dutchLabelOf(server: $server, uri: self::INFOCAT012);
+			$rows = self::writes(rows: $audit->findAll(filters: ['object_uuid' => $uuid], sort: ['id' => 'ASC']));
+		} finally {
+			// Leave the shared register as the source publishes it.
+			$this->realRefresh(server: $server, download: self::recorded())->refreshAll();
+		}
+
+		$this->assertNull(actual: $state['informatiecategorieen']['error']);
+		$this->assertSame(expected: 'jaarplan of jaarverslag (hernoemd)', actual: $label);
+		$this->assertCount(expectedCount: ($before + 1), haystack: $rows, message: 'The rename leaves exactly one new audit row on the concept.');
+
+		$row = end($rows);
+		$this->assertSame(expected: $uuid, actual: $row->getObjectUuid());
+		$this->assertSame(expected: 'update', actual: $row->getAction());
+		$this->assertSame(expected: 'System', actual: $row->getUser(), message: 'The refresh job writes as the system, not as a user.');
+		$this->assertGreaterThanOrEqual(expected: $started->getTimestamp(), actual: $row->getCreated()->getTimestamp());
+
+		$changed = (string)json_encode($row->getChanged(), JSON_UNESCAPED_UNICODE);
+		$this->assertStringContainsString(needle: '"jaarplan of jaarverslag"', haystack: $changed, message: 'The row holds the label before.');
+		$this->assertStringContainsString(needle: '"jaarplan of jaarverslag (hernoemd)"', haystack: $changed, message: 'The row holds the label after.');
+	}//end testACategoryChangeIsOnTheAuditTrailWithBeforeAndAfter()
+
+	/**
+	 * The rows that record a change, without the read rows OpenRegister keeps of every lookup.
+	 *
+	 * @param array<int, object> $rows Audit trail rows.
+	 *
+	 * @return array<int, object> The create, update and delete rows, in order.
+	 */
+	private static function writes(array $rows): array {
+		return array_values(
+			array_filter(
+				$rows,
+				static fn (object $row): bool => in_array($row->getAction(), ['create', 'update', 'delete'], true)
+			)
+		);
+	}//end writes()
+
+	/**
+	 * The recorded list with one concept's Dutch label replaced.
+	 *
+	 * @param string $uri   The concept.
+	 * @param string $label The new Dutch label.
+	 *
+	 * @return string The download body.
+	 */
+	private static function withLabel(string $uri, string $label): string {
+		$nodes = json_decode(self::recorded(), true);
+		foreach ($nodes as $index => $node) {
+			if (($node['@id'] ?? null) === $uri) {
+				$nodes[$index]['http://www.w3.org/2004/02/skos/core#prefLabel'] = [['@language' => 'nl', '@value' => $label]];
+			}
+		}
+
+		return (string)json_encode($nodes);
+	}//end withLabel()
+
+	/**
+	 * A refresh of the informatiecategorieën source over the instance's real
+	 * vocabulary register and OpenRegister's real audit trail switch; only the
+	 * download is the recorded body.
+	 *
+	 * @param ContainerInterface $server   The installed instance's container.
+	 * @param string             $download The download body.
+	 *
+	 * @return ValueListRefresh
+	 */
+	private function realRefresh(ContainerInterface $server, string $download): ValueListRefresh {
+		$recorded = $this->refresh(active: [], download: $download);
+		$time = $this->createMock(originalClassName: ITimeFactory::class);
+		$time->method('getDateTime')->willReturn(new \DateTime());
+		$config = $this->createMock(originalClassName: IAppConfig::class);
+		$config->method('getValueString')->willReturnCallback(
+			fn (string $app, string $key, string $default = ''): string => ($this->stored[$key] ?? $default)
+		);
+
+		return new ValueListRefresh(
+			download: (new \ReflectionProperty($recorded, 'download'))->getValue($recorded),
+			vocabulary: new OpenRegisterVocabulary(container: $server),
+			state: new ValueListRefreshState(config: $config, time: $time, container: $server),
+			incidents: (new \ReflectionProperty($recorded, 'incidents'))->getValue($recorded),
+		);
+	}//end realRefresh()
+
+	/**
+	 * The uuid of a concept in the instance's vocabulary register.
+	 *
+	 * @param ContainerInterface $server The installed instance's container.
+	 * @param string             $uri    The concept.
+	 *
+	 * @return string The uuid.
+	 */
+	private static function conceptUuid(ContainerInterface $server, string $uri): string {
+		$uuid = (self::conceptOf(server: $server, uri: $uri)['@uuid'] ?? null);
+		self::assertIsString(actual: $uuid, message: 'The register holds the concept ' . $uri);
+		return $uuid;
+	}//end conceptUuid()
+
+	/**
+	 * The Dutch label the instance's register holds for a concept.
+	 *
+	 * @param ContainerInterface $server The installed instance's container.
+	 * @param string             $uri    The concept.
+	 *
+	 * @return string|null The label.
+	 */
+	private static function dutchLabelOf(ContainerInterface $server, string $uri): ?string {
+		$labels = (self::conceptOf(server: $server, uri: $uri)['prefLabel'] ?? null);
+		if (is_array($labels) === true) {
+			return ($labels['nl'] ?? null);
+		}
+
+		return $labels;
+	}//end dutchLabelOf()
+
+	/**
+	 * A concept as the instance's register holds it.
+	 *
+	 * @param ContainerInterface $server The installed instance's container.
+	 * @param string             $uri    The concept.
+	 *
+	 * @return array<string, mixed> The concept, empty when absent.
+	 */
+	private static function conceptOf(ContainerInterface $server, string $uri): array {
+		$repository = $server->get(OpenRegisterVocabulary::CONCEPTS);
+		$repository->clearCache();
+		$concepts = (OpenRegisterVocabulary::SYSTEM_SCOPE)::run(
+			static fn (): array => $repository->conceptsOf(schemeUri: self::SCHEME)
+		);
+
+		return ($concepts[$uri] ?? []);
+	}//end conceptOf()
+
+	/**
 	 * Without configured sources the seeded TOOI downloads are used.
 	 *
 	 * @return void
@@ -295,7 +563,7 @@ class TooiSchemeRefreshTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/woo-value-list-curation/specs/woo-compliance/spec.md#requirement-the-administrator-activates-the-organisations-the-installation-publishes-for-req-wvl-005
+	 * @spec openspec/changes/archive/2026-11-29-woo-value-list-curation/specs/woo-compliance/spec.md#requirement-the-administrator-activates-the-organisations-the-installation-publishes-for-req-wvl-005
 	 */
 	public function testTheOrganisationRegistersAreSeededAndEachBuildsConcepts(): void {
 		$refresh = $this->refresh(active: [], download: self::recorded());
@@ -336,7 +604,7 @@ class TooiSchemeRefreshTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/woo-value-list-curation/specs/woo-compliance/spec.md#requirement-the-organisations-own-text-sits-beside-the-normative-entry-req-wvl-001
+	 * @spec openspec/changes/archive/2026-11-29-woo-value-list-curation/specs/woo-compliance/spec.md#requirement-the-organisations-own-text-sits-beside-the-normative-entry-req-wvl-001
 	 */
 	public function testTheRefreshWritesNoChoice(): void {
 		$this->refresh(active: self::seventeen(), download: self::recorded())->refreshAll();

@@ -3,9 +3,9 @@
 /**
  * OpenCatalogi Redaction Run.
  *
- * One document's redaction: the original file and the two OpenRegister
+ * One document's redaction: the original file, the two OpenRegister
  * services the redaction reads the findings from and writes the redacted
- * file with.
+ * file with, and what reading a scan before detection did.
  *
  * @category Service
  * @package  OCA\OpenCatalogi\Service\Woo
@@ -53,4 +53,26 @@ final class RedactionRun {
 	 * @var object
 	 */
 	public object $relations;
+
+	/**
+	 * Why the document cannot be redacted before detection (a scan that
+	 * cannot be read), or empty when it can.
+	 *
+	 * @var string
+	 */
+	public string $refusal = '';
+
+	/**
+	 * What OCR did before detection: ran, confidence and the word count.
+	 *
+	 * @var array{ran: bool, confidence: float, words: int, pages: list<int>}
+	 */
+	public array $ocr = ['ran' => false, 'confidence' => 0.0, 'words' => 0, 'pages' => []];
+
+	/**
+	 * The redacted file OpenRegister wrote, once it did.
+	 *
+	 * @var File|null
+	 */
+	public ?File $redacted = null;
 }//end class

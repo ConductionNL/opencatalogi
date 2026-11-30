@@ -34,6 +34,12 @@ use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Db\Schema;
 use OCA\OpenRegister\Db\SchemaMapper;
 use OCA\OpenRegister\Service\ObjectService;
+use OCA\OpenRegister\Kernel\Contracts\Value\ObjectDeletion;
+use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
+use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
+use OCP\IUserManager;
+use OCP\IUserSession;
+use Unit\Support\InstalledOpenRegister;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -128,7 +134,7 @@ class WooCategoryRegistryTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/woo-value-list-curation/specs/woo-compliance/spec.md#requirement-categories-that-do-not-apply-are-hidden-and-their-sitemap-stays-valid-req-wvl-004
+	 * @spec openspec/changes/archive/2026-11-29-woo-value-list-curation/specs/woo-compliance/spec.md#requirement-categories-that-do-not-apply-are-hidden-and-their-sitemap-stays-valid-req-wvl-004
 	 */
 	public function testAHiddenCategoryKeepsItsSitemapIndexAndRobotsLine(): void {
 		$store = $this->createMock(originalClassName: \OCA\OpenCatalogi\Service\ValueList\ValueListChoiceStore::class);
@@ -172,6 +178,72 @@ class WooCategoryRegistryTest extends TestCase {
 	}//end testAHiddenCategoryKeepsItsSitemapIndexAndRobotsLine()
 
 	/**
+	 * REQ-WVC-005: the categories are the register's concepts, not a constant. A register
+	 * holding two of the eighteen serves exactly those two, each with its English name.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/archive/2026-11-29-woo-value-lists-on-the-concept-register/tasks.md#task-2.3
+	 */
+	public function testTheCategoriesComeFromTheRegisterNotTheConstant(): void {
+		$register = new class implements \OCA\OpenCatalogi\Contract\VocabularyRegisterInterface {
+			/**
+			 * Two categories only: Adviezen and Convenanten.
+			 *
+			 * @param string $schemeUri The scheme.
+			 *
+			 * @return array<string, array{label: string, notation: string, deprecated: bool}>
+			 */
+			public function concepts(string $schemeUri): array {
+				if ($schemeUri !== TooiVocabularyService::CATEGORIES_SCHEME) {
+					return [];
+				}
+
+				return [
+					TooiVocabularyService::KERN_BASE . 'c_99a836c7' => ['label' => 'advies', 'notation' => '', 'deprecated' => false],
+					TooiVocabularyService::KERN_BASE . 'c_8fc2335c' => ['label' => 'convenant', 'notation' => '', 'deprecated' => false],
+				];
+			}
+
+			/**
+			 * Every concept is active.
+			 *
+			 * @param string $schemeUri The scheme.
+			 *
+			 * @return array<int, string>
+			 */
+			public function activeConceptUris(string $schemeUri): array {
+				return array_keys($this->concepts(schemeUri: $schemeUri));
+			}
+
+			/**
+			 * Not used.
+			 *
+			 * @param array<string, mixed> $jsonLd The document.
+			 *
+			 * @return array{scheme: string, created: int, updated: int, unchanged: int, deprecated: int}
+			 */
+			public function import(array $jsonLd): array {
+				return ['scheme' => '', 'created' => 0, 'updated' => 0, 'unchanged' => 0, 'deprecated' => 0];
+			}
+		};
+		$tooi = new TooiVocabularyService(register: $register);
+		$settings = $this->createMock(originalClassName: SettingsService::class);
+		$registry = new WooCategoryRegistry(
+			tooiVocabulary: $tooi,
+			settingsService: $settings,
+			logger: $this->createMock(originalClassName: LoggerInterface::class),
+			admission: new LocalCategoryAdmission(tooiVocabulary: $tooi)
+		);
+
+		$this->assertSame(expected: ['infocat010', 'infocat011'], actual: array_keys($registry->all()));
+		$this->assertSame(expected: 'Advice', actual: $registry->find(code: 'infocat010')['labelEn']);
+		$this->assertSame(expected: 'Convenanten', actual: $registry->find(code: 'infocat011')['label']);
+		$this->assertNull(actual: $registry->find(code: 'infocat001'));
+		$this->assertFalse(condition: (new \ReflectionClass(\OCA\OpenCatalogi\Service\WooCategory::class))->hasConstant('ALL'));
+	}//end testTheCategoriesComeFromTheRegisterNotTheConstant()
+
+	/**
 	 * A registry over a given settings service.
 	 *
 	 * @param SettingsService $settings The settings service.
@@ -179,7 +251,7 @@ class WooCategoryRegistryTest extends TestCase {
 	 * @return WooCategoryRegistry The registry.
 	 */
 	private function registryOver(SettingsService $settings): WooCategoryRegistry {
-		$tooi = new TooiVocabularyService();
+		$tooi = \Unit\Support\RecordedTooiRegister::service();
 
 		return new WooCategoryRegistry(
 			$tooi,
@@ -187,6 +259,37 @@ class WooCategoryRegistryTest extends TestCase {
 			$this->createMock(LoggerInterface::class),
 			new LocalCategoryAdmission($tooi),
 		);
+	}
+
+	/**
+	 * REQ-WVC-001: without a readable vocabulary register no category is served from a copy:
+	 * the waardelijst members are gone, a local category is refused, a document resolves to nothing.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/archive/2026-11-29-woo-value-lists-on-the-concept-register/specs/woo-compliance/spec.md#requirement-the-tooi-lists-are-read-from-openregisters-vocabulary-register-req-wvc-001
+	 */
+	public function testAnUnreadableRegisterServesNoCategory(): void {
+		$row = $this->createMock(originalClassName: ObjectEntity::class);
+		$row->method('jsonSerialize')->willReturn(['code' => 'aanbestedingen', 'title' => 'Aanbestedingen', 'mapsTo' => 'infocat018']);
+		$schema = $this->environmentAwareDouble(class: Schema::class, methods: ['getId']);
+		$schema->method('getId')->willReturn(42);
+		$schemaMapper = $this->createMock(originalClassName: SchemaMapper::class);
+		$schemaMapper->method('find')->willReturn($schema);
+		$objectService = $this->createMock(originalClassName: ObjectService::class);
+		$objectService->method('searchObjectsPaginated')->willReturn(['results' => [$row], 'total' => 1]);
+		$settings = $this->createMock(originalClassName: SettingsService::class);
+		$settings->method('getObjectService')->willReturn($objectService);
+		$settings->method('getSchemaMapper')->willReturn($schemaMapper);
+		$logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$logger->expects($this->atLeastOnce())->method('warning');
+		$tooi = \Unit\Support\RecordedTooiRegister::unreadableService();
+		$registry = new WooCategoryRegistry($tooi, $settings, $logger, new LocalCategoryAdmission($tooi));
+
+		$this->assertSame(expected: [], actual: $registry->all());
+		$this->assertStringContainsString(needle: 'cannot be read', haystack: $registry->rejected()['aanbestedingen']);
+		$this->assertNull(actual: $registry->resolveForDocument('infocat012'));
+		$this->assertNull(actual: $registry->resolveForDocument('aanbestedingen'));
 	}
 
 	public function testTheEighteenWaardelijstMembersNeedNoStoredRow(): void {
@@ -407,6 +510,38 @@ class WooCategoryRegistryTest extends TestCase {
 		$this->assertArrayHasKey('sitemapindex-diwoo-infocat001.xml', $registry->sitemapFiles());
 	}
 
+	/**
+	 * The stored categories are searched in their register as well as their
+	 * schema: the rows live in the register's own table, and a schema-only
+	 * search answered none of them.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/archive/2026-11-29-woo-value-lists-on-the-concept-register/specs/woo-compliance/spec.md#requirement-the-woo-information-categories-are-audited-data-not-a-constant-req-wvc-005
+	 */
+	public function testTheStoredCategoriesAreSearchedInTheirRegister(): void {
+		$objectService = $this->createMock(originalClassName: ObjectService::class);
+		$objectService->expects($this->once())
+			->method('searchObjectsPaginated')
+			->with(
+				$this->callback(
+					callback: static fn (array $query): bool => ($query['@self'] ?? null) === ['register' => 'publication', 'schema' => 42]
+				)
+			)
+			->willReturn(['results' => []]);
+
+		$schema = $this->environmentAwareDouble(class: Schema::class, methods: ['getId']);
+		$schema->method('getId')->willReturn(42);
+		$schemaMapper = $this->createMock(originalClassName: SchemaMapper::class);
+		$schemaMapper->method('find')->willReturn($schema);
+
+		$settings = $this->createMock(originalClassName: SettingsService::class);
+		$settings->method('getObjectService')->willReturn($objectService);
+		$settings->method('getSchemaMapper')->willReturn($schemaMapper);
+
+		$this->assertCount(expectedCount: 18, haystack: $this->registryOver(settings: $settings)->all());
+	}
+
 	public function testTheMergedSetIsReadOncePerRequest(): void {
 		$objectService = $this->createMock(ObjectService::class);
 		$objectService->expects($this->once())->method('searchObjectsPaginated')->willReturn(['results' => []]);
@@ -458,5 +593,76 @@ class WooCategoryRegistryTest extends TestCase {
 		$this->assertNull(WooCategoryRegistry::codeOf(sitemapFile: 'sitemapindex-diwoo-infocat001.xml.bak'));
 		$this->assertNull(WooCategoryRegistry::codeOf(sitemapFile: 'sitemapindex-diwoo-Infocat001.xml'));
 		$this->assertSame('infocat001', WooCategoryRegistry::codeOf(sitemapFile: 'sitemapindex-diwoo-infocat001.xml'));
+	}
+
+	/**
+	 * An administrator who adds, edits and removes a local information category
+	 * leaves one audit trail row per change, naming the administrator, the time,
+	 * and the values before and after (REQ-WVC-005). The rows are read back
+	 * through OpenRegister's own AuditTrailMapper on an installed instance, and
+	 * the registry serves the category while it exists.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/archive/2026-11-29-woo-value-lists-on-the-concept-register/specs/woo-compliance/spec.md#requirement-the-woo-information-categories-are-audited-data-not-a-constant-req-wvc-005
+	 */
+	public function testAnOperatorCategoryEditIsAudited(): void {
+		$server = InstalledOpenRegister::container(test: $this);
+		$audit = $server->get(InstalledOpenRegister::AUDIT_MAPPER);
+		$objects = $server->get(ObjectService::class);
+		$schema = $server->get(SchemaMapper::class)->find(WooCategoryRegistry::SCHEMA_SLUG, _rbac: false, _multitenancy: false);
+		$target = new ObjectFindTarget(register: 'publication', schema: $schema->getId());
+
+		$session = $server->get(IUserSession::class);
+		$admin = $server->get(IUserManager::class)->get('admin');
+		$this->assertNotNull(actual: $admin, message: 'The instance has its admin user.');
+		$previous = $session->getUser();
+		$session->setUser($admin);
+
+		$code = 'audit-' . bin2hex(random_bytes(4));
+		$started = new \DateTimeImmutable('-1 second');
+		$uuid = null;
+		try {
+			$created = $objects->saveObject(
+				object: ['code' => $code, 'title' => 'Auditproef', 'titleEn' => 'Audit probe', 'mapsTo' => 'infocat013', 'schemas' => []],
+				options: new ObjectSaveOptions(target: $target),
+			);
+			$uuid = (string)$created->getUuid();
+
+			// A fresh registry: the shared one keeps the set it read earlier in this request.
+			$served = $server->getRegisteredAppContainer('opencatalogi')->resolve(WooCategoryRegistry::class)->find(code: $code);
+			$this->assertNotNull(actual: $served, message: 'The registry serves the category the administrator added.');
+
+			$objects->saveObject(
+				object: array_merge((array)$created->getObject(), ['title' => 'Auditproef hernoemd']),
+				options: new ObjectSaveOptions(target: $target, uuid: $uuid),
+			);
+			$objects->deleteObject(new ObjectDeletion(uuid: $uuid, target: $target));
+			$rows = $audit->findAll(filters: ['object_uuid' => $uuid], sort: ['id' => 'ASC']);
+		} finally {
+			$session->setUser($previous);
+		}
+
+		$writes = array_values(
+			array_filter($rows, static fn (object $row): bool => in_array($row->getAction(), ['create', 'update', 'delete'], true))
+		);
+		$this->assertSame(
+			expected: ['create', 'update', 'delete'],
+			actual: array_map(static fn (object $row): string => $row->getAction(), $writes),
+			message: 'Each change leaves one row.'
+		);
+
+		foreach ($writes as $row) {
+			$this->assertSame(expected: 'admin', actual: $row->getUser(), message: 'The ' . $row->getAction() . ' row names the administrator.');
+			$this->assertGreaterThanOrEqual(expected: $started->getTimestamp(), actual: $row->getCreated()->getTimestamp());
+		}
+
+		$this->assertSame(expected: ['old' => null, 'new' => 'Auditproef'], actual: ($writes[0]->getChanged()['title'] ?? null));
+		$this->assertSame(expected: ['old' => 'Auditproef', 'new' => 'Auditproef hernoemd'], actual: ($writes[1]->getChanged()['title'] ?? null));
+		// OpenRegister keeps no diff on a delete row (its object-lifecycle spec): the
+		// values deleted are the state the rows before it end in, which is what its
+		// revert reads. That state is the edited title.
+		$this->assertSame(expected: [], actual: $writes[2]->getChanged());
+		$this->assertSame(expected: 'Auditproef hernoemd', actual: ($writes[1]->getChanged()['title']['new'] ?? null));
 	}
 }

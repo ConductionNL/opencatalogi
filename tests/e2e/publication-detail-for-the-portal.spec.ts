@@ -239,20 +239,29 @@ test.describe('Publication detail for the portal', () => {
 			await expect(row).toBeVisible()
 			await expect(row).toContainText('new')
 
-			// The moderator is notified of it.
-			const notifications = await context.request.get(
-				'/ocs/v2.php/apps/notifications/api/v2/notifications',
-				{ headers: ocs, params: { format: 'json' } },
-			)
-			expect(notifications.ok()).toBe(true)
-			const items: Array<Record<string, string>> =
-				(await notifications.json()).ocs?.data ?? []
-			expect(
-				items.some(
-					(item) =>
-						item.app === 'openregister' || item.app === 'opencatalogi',
-				),
-			).toBe(true)
+			// The moderator is notified of it. OpenRegister runs listener work as a
+			// background job unless its listenerDeferral is `inline`, so the
+			// notification arrives with the next cron run: poll for it.
+			await expect
+				.poll(
+					async () => {
+						const notifications = await context.request.get(
+							'/ocs/v2.php/apps/notifications/api/v2/notifications',
+							{ headers: ocs, params: { format: 'json' } },
+						)
+						if (!notifications.ok()) {
+							return false
+						}
+						const items: Array<Record<string, string>> =
+							(await notifications.json()).ocs?.data ?? []
+						return items.some(
+							(item) =>
+								item.app === 'openregister' || item.app === 'opencatalogi',
+						)
+					},
+					{ timeout: 60_000, message: 'the moderator is notified of the report' },
+				)
+				.toBe(true)
 			await context.close()
 		} finally {
 			if (reportId !== '') {

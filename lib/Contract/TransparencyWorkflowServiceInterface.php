@@ -192,7 +192,7 @@ interface TransparencyWorkflowServiceInterface {
 	 * @throws \OCA\OpenCatalogi\Service\Woo\RedactionNotVerifiableException When the redaction is not mechanically verified or its file changed.
 	 * @throws RuntimeException When the batch or assessment is missing or OpenRegister is unavailable.
 	 *
-	 * @spec openspec/changes/woo-document-assessment-screen/specs/woo-transparency/spec.md#requirement-a-person-marks-a-redaction-verified-before-it-can-be-published-req-wda-004
+	 * @spec openspec/changes/archive/2026-11-29-woo-document-assessment-screen/specs/woo-transparency/spec.md#requirement-a-person-marks-a-redaction-verified-before-it-can-be-published-req-wda-004
 	 */
 	public function verifyRedaction(string $batchId, string $assessmentId): array;
 
@@ -294,7 +294,7 @@ interface TransparencyWorkflowServiceInterface {
 	 *
 	 * @throws RuntimeException When the engine is unavailable; whatever the engine refuses propagates.
 	 *
-	 * @spec openspec/changes/woo-review-surface/tasks.md#task-1.2
+	 * @spec openspec/changes/archive/2026-11-29-woo-review-surface/tasks.md#task-1.2
 	 *
 	 * @contract-shift internal-only — WooService, in this app, is the only implementer and already
 	 *   declared the method; no other app implements or doubles this interface.

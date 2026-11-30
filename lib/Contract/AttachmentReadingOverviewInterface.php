@@ -17,7 +17,7 @@
  *
  * @link https://www.OpenCatalogi.nl
  *
- * @spec openspec/changes/scanned-attachments-become-searchable/specs/search/spec.md#requirement-the-file-list-shows-whether-search-can-read-each-attachment-req-socr-004
+ * @spec openspec/changes/archive/2026-11-29-scanned-attachments-become-searchable/specs/search/spec.md#requirement-the-file-list-shows-whether-search-can-read-each-attachment-req-socr-004
  */
 
 declare(strict_types=1);
@@ -29,7 +29,7 @@ namespace OCA\OpenCatalogi\Contract;
  *
  * Callers outside Service/ depend on this interface instead of on the class.
  *
- * @spec openspec/changes/scanned-attachments-become-searchable/specs/search/spec.md#requirement-the-file-list-shows-whether-search-can-read-each-attachment-req-socr-004
+ * @spec openspec/changes/archive/2026-11-29-scanned-attachments-become-searchable/specs/search/spec.md#requirement-the-file-list-shows-whether-search-can-read-each-attachment-req-socr-004
  */
 interface AttachmentReadingOverviewInterface {
 	/**
@@ -42,7 +42,7 @@ interface AttachmentReadingOverviewInterface {
 	 * @throws \OCA\OpenCatalogi\Exception\AttachmentReadingRefusedException 404 when the caller cannot read it,
 	 *                                                                     503 when reading states are not set up.
 	 *
-	 * @spec openspec/changes/scanned-attachments-become-searchable/specs/search/spec.md#requirement-the-file-list-shows-whether-search-can-read-each-attachment-req-socr-004
+	 * @spec openspec/changes/archive/2026-11-29-scanned-attachments-become-searchable/specs/search/spec.md#requirement-the-file-list-shows-whether-search-can-read-each-attachment-req-socr-004
 	 */
 	public function requireReadable(string $publicationId): object;
 
@@ -55,7 +55,7 @@ interface AttachmentReadingOverviewInterface {
 	 *
 	 * @throws \OCA\OpenCatalogi\Exception\AttachmentReadingRefusedException 404, 403 without the update right, or 503.
 	 *
-	 * @spec openspec/changes/scanned-attachments-become-searchable/specs/search/spec.md#requirement-the-file-list-shows-whether-search-can-read-each-attachment-req-socr-004
+	 * @spec openspec/changes/archive/2026-11-29-scanned-attachments-become-searchable/specs/search/spec.md#requirement-the-file-list-shows-whether-search-can-read-each-attachment-req-socr-004
 	 */
 	public function requireUpdatable(string $publicationId): object;
 
@@ -69,7 +69,7 @@ interface AttachmentReadingOverviewInterface {
 	 *
 	 * @throws \OCA\OpenCatalogi\Exception\AttachmentReadingRefusedException 503 when the states cannot be read.
 	 *
-	 * @spec openspec/changes/scanned-attachments-become-searchable/specs/search/spec.md#requirement-the-file-list-shows-whether-search-can-read-each-attachment-req-socr-004
+	 * @spec openspec/changes/archive/2026-11-29-scanned-attachments-become-searchable/specs/search/spec.md#requirement-the-file-list-shows-whether-search-can-read-each-attachment-req-socr-004
 	 */
 	public function readings(object $publication, string $publicationId): array;
 
@@ -84,7 +84,7 @@ interface AttachmentReadingOverviewInterface {
 	 *
 	 * @throws \OCA\OpenCatalogi\Exception\AttachmentReadingRefusedException 404 without a reading of that file, or 503.
 	 *
-	 * @spec openspec/changes/scanned-attachments-become-searchable/specs/search/spec.md#requirement-the-file-list-shows-whether-search-can-read-each-attachment-req-socr-004
+	 * @spec openspec/changes/archive/2026-11-29-scanned-attachments-become-searchable/specs/search/spec.md#requirement-the-file-list-shows-whether-search-can-read-each-attachment-req-socr-004
 	 */
 	public function readAgain(object $publication, string $publicationId, int $fileId): array;
 }//end interface

@@ -12,7 +12,7 @@
  * @copyright 2026 Conduction B.V.
  * @license   EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
  * @link https://www.OpenCatalogi.nl
- * @spec openspec/changes/woo-value-list-curation/specs/woo-compliance/spec.md#requirement-the-administrator-activates-the-organisations-the-installation-publishes-for-req-wvl-005
+ * @spec openspec/changes/archive/2026-11-29-woo-value-list-curation/specs/woo-compliance/spec.md#requirement-the-administrator-activates-the-organisations-the-installation-publishes-for-req-wvl-005
  */
 
 declare(strict_types=1);
@@ -34,7 +34,7 @@ use RuntimeException;
 /**
  * The activation is a double; the request checks and the answers are real.
  *
- * @spec openspec/changes/woo-value-list-curation/specs/woo-compliance/spec.md#requirement-the-administrator-activates-the-organisations-the-installation-publishes-for-req-wvl-005
+ * @spec openspec/changes/archive/2026-11-29-woo-value-list-curation/specs/woo-compliance/spec.md#requirement-the-administrator-activates-the-organisations-the-installation-publishes-for-req-wvl-005
  */
 #[CoversClass(OrganisationActivationController::class)]
 class OrganisationActivationControllerTest extends TestCase {
@@ -84,6 +84,16 @@ class OrganisationActivationControllerTest extends TestCase {
 				return ['uri' => $uri, 'label' => 'gemeente Dordrecht', 'organisation' => 'org-uuid', 'created' => true];
 			}
 		);
+		$activation->method('publishers')->willReturnCallback(
+			function () use ($failure): array {
+				$this->calls[] = 'publishers';
+				if ($failure !== null) {
+					throw $failure;
+				}
+
+				return ['results' => [['uuid' => 'org-uuid', 'name' => 'Gemeente Dordrecht']], 'total' => 1];
+			}
+		);
 		$activation->method('deactivate')->willReturnCallback(
 			function (string $uri): void {
 				$this->calls[] = 'deactivate:' . $uri;
@@ -111,6 +121,8 @@ class OrganisationActivationControllerTest extends TestCase {
 		}
 
 		$this->assertCount(expectedCount: 1, haystack: $attributes('active', NoAdminRequired::class));
+		$this->assertCount(expectedCount: 1, haystack: $attributes('publishers', NoAdminRequired::class));
+		$this->assertCount(expectedCount: 0, haystack: $attributes('publishers', AuthorizedAdminSetting::class));
 	}//end testOnlyAdministratorsSearchAndActivate()
 
 	/**
@@ -175,4 +187,21 @@ class OrganisationActivationControllerTest extends TestCase {
 		$this->assertSame(expected: 503, actual: $unreadable->getStatus());
 		$this->assertStringContainsString(needle: 'vocabulary gone', haystack: $unreadable->getData()['error']);
 	}//end testRefusalsAndFailuresAreAnswered()
+	/**
+	 * The publisher picker's source answers the organisations by uuid and name, or a 503 naming why.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/archive/2026-11-29-woo-value-list-curation/specs/woo-compliance/spec.md#requirement-the-administrator-activates-the-organisations-the-installation-publishes-for-req-wvl-005
+	 */
+	public function testThePublisherPickerSourceIsAnswered(): void {
+		$answer = $this->controller(params: [])->publishers();
+		$this->assertSame(expected: 200, actual: $answer->getStatus());
+		$this->assertSame(expected: ['results' => [['uuid' => 'org-uuid', 'name' => 'Gemeente Dordrecht']], 'total' => 1], actual: $answer->getData());
+
+		$down = $this->controller(params: [], failure: new RuntimeException('OpenRegister down'))->publishers();
+		$this->assertSame(expected: 503, actual: $down->getStatus());
+		$this->assertStringContainsString(needle: 'OpenRegister down', haystack: $down->getData()['error']);
+		$this->assertSame(expected: ['publishers', 'publishers'], actual: $this->calls);
+	}//end testThePublisherPickerSourceIsAnswered()
 }//end class

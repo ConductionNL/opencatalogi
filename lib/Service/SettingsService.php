@@ -38,12 +38,15 @@ namespace OCA\OpenCatalogi\Service;
 use DateTimeImmutable;
 use DateTimeZone;
 use InvalidArgumentException;
+use OCA\OpenCatalogi\BackgroundJob\PublicationLinksRewrite;
 use OCA\OpenCatalogi\Contract\AppIdentity;
+use OCA\OpenCatalogi\Contract\ConnectionReporterInterface;
 use OCA\OpenCatalogi\Contract\SettingsServiceInterface;
 use OCA\OpenCatalogi\Service\Publication\NationalIndexService;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 use OCP\App\IAppManager;
+use OCP\BackgroundJob\IJobList;
 use OCP\IAppConfig;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
@@ -965,7 +968,7 @@ class SettingsService implements SettingsServiceInterface {
 	 *
 	 * @spec openspec/specs/admin-settings/spec.md
 	 * @spec openspec/changes/search-cors-on-every-public-endpoint/specs/cross-origin-api-access/spec.md#requirement-the-administrator-edits-the-list-of-allowed-websites-req-sco-003
-	 * @spec openspec/changes/dcat-catalogue-completion/tasks.md#task-1.4
+	 * @spec openspec/changes/archive/2026-11-29-dcat-catalogue-completion/tasks.md#task-1.4
 	 */
 	public function updateSettings(array $data): array {
 		$this->assertSingleValues(data: $data, keys: $this->writableSettingKeys());
@@ -997,6 +1000,121 @@ class SettingsService implements SettingsServiceInterface {
 		}
 
 	}//end updateSettings()
+
+	/**
+	 * The settings whose change rewrites every publication's pages (REQ-PTS-001).
+	 *
+	 * @var array<int, string>
+	 */
+	private const LINK_SETTINGS = ['publication_url_template', 'publication_url_catalog'];
+
+	/**
+	 * Save the settings an administrator submitted, with everything a save sets off.
+	 *
+	 * After the write it asks integriq to resolve every connection whose keys
+	 * the save wrote, such as the Woo-index registration status
+	 * (adopt-connection-registry). That never throws, does nothing without
+	 * integriq, and never changes the answer. A changed link setting queues one
+	 * rewrite of every publication's pages (REQ-PTS-001). A refused value
+	 * throws before anything is written, so nothing is asked or queued.
+	 *
+	 * @param array $data The settings data to save.
+	 *
+	 * @return array The persisted values by key.
+	 * @throws InvalidArgumentException If a value is refused; nothing is written.
+	 * @throws RuntimeException If the write fails.
+	 *
+	 * @spec openspec/changes/admin-settings/tasks.md#task-1.5
+	 * @spec openspec/changes/adopt-connection-registry/specs/app-connections/spec.md#requirement-req-oc-conn-002-a-save-asks-integriq-to-look-again
+	 * @spec openspec/changes/archive/2026-11-25-publication-tells-its-source/specs/publications/spec.md#requirement-a-publication-carries-its-public-page-and-its-officer-page-req-pts-001
+	 */
+	public function saveSettings(array $data): array {
+		$before = $this->linkSettings();
+		$saved = $this->updateSettings(data: $data);
+		$this->connectionReporter()?->refreshFromSave(savedKeys: array_keys($saved));
+		$this->queueLinkRewrite(before: $before, saved: $saved);
+
+		return $saved;
+	}//end saveSettings()
+
+	/**
+	 * The stored settings that shape a publication's public and officer pages.
+	 *
+	 * @return array<string, string> The values by key.
+	 *
+	 * @spec openspec/changes/archive/2026-11-25-publication-tells-its-source/specs/publications/spec.md#requirement-a-publication-carries-its-public-page-and-its-officer-page-req-pts-001
+	 */
+	private function linkSettings(): array {
+		$values = [];
+		foreach (self::LINK_SETTINGS as $key) {
+			$values[$key] = $this->config->getValueString($this->appName, $key, '');
+		}
+
+		return $values;
+	}//end linkSettings()
+
+	/**
+	 * Queue the rewrite of every publication's pages when a link setting changed.
+	 *
+	 * @param array<string, string> $before The link settings before the save.
+	 * @param array<string, mixed>  $saved  The persisted values by key.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/archive/2026-11-25-publication-tells-its-source/specs/publications/spec.md#requirement-a-publication-carries-its-public-page-and-its-officer-page-req-pts-001
+	 */
+	private function queueLinkRewrite(array $before, array $saved): void {
+		foreach (self::LINK_SETTINGS as $key) {
+			if (array_key_exists($key, $saved) === true && (string)$saved[$key] !== $before[$key]) {
+				$this->jobList()?->add(PublicationLinksRewrite::class);
+				return;
+			}
+		}
+	}//end queueLinkRewrite()
+
+	/**
+	 * The connection reporter, or null when it cannot be resolved (no integriq binding).
+	 *
+	 * Resolved on use, so this service's constructor keeps its collaborators.
+	 *
+	 * @return ConnectionReporterInterface|null
+	 *
+	 * @spec openspec/changes/admin-settings/tasks.md#task-1.5
+	 */
+	private function connectionReporter(): ?ConnectionReporterInterface {
+		try {
+			$reporter = $this->container->get(ConnectionReporterInterface::class);
+		} catch (\Throwable) {
+			return null;
+		}
+
+		if ($reporter instanceof ConnectionReporterInterface === false) {
+			return null;
+		}
+
+		return $reporter;
+	}//end connectionReporter()
+
+	/**
+	 * The background job list, or null when it cannot be resolved.
+	 *
+	 * @return IJobList|null
+	 *
+	 * @spec openspec/changes/admin-settings/tasks.md#task-1.5
+	 */
+	private function jobList(): ?IJobList {
+		try {
+			$jobs = $this->container->get(IJobList::class);
+		} catch (\Throwable) {
+			return null;
+		}
+
+		if ($jobs instanceof IJobList === false) {
+			return null;
+		}
+
+		return $jobs;
+	}//end jobList()
 
 	/**
 	 * Write the OOAPI read rule again when the consumer list or an OOAPI schema changed.
@@ -1374,12 +1492,17 @@ class SettingsService implements SettingsServiceInterface {
 	 *
 	 * @param boolean $force Whether to force the import regardless of version checks.
 	 *
+	 * A failure is logged here with the full exception, and the caller gets a
+	 * RuntimeException whose message names no path or OpenRegister internal: the
+	 * original is its previous exception, for a caller that logs it.
+	 *
 	 * @return array The loaded settings configuration.
-	 * @throws \RuntimeException If settings loading fails.
+	 * @throws SettingsLoadFailedException If settings loading fails, with a generic message.
 	 *
 	 * @SuppressWarnings(PHPMD.BooleanArgumentFlag)
 	 *
 	 * @spec openspec/specs/admin-settings/spec.md
+	 * @spec openspec/changes/admin-settings/tasks.md#task-4
 	 */
 	public function loadSettings(bool $force = false): array {
 		try {
@@ -1404,7 +1527,8 @@ class SettingsService implements SettingsServiceInterface {
 
 			return $result;
 		} catch (\Exception $e) {
-			throw new RuntimeException('Failed to load settings: ' . $e->getMessage());
+			$this->recordFailure(context: 'loading the configuration', exception: $e);
+			throw new SettingsLoadFailedException(previous: $e);
 		}//end try
 
 	}//end loadSettings()
@@ -2635,6 +2759,7 @@ class SettingsService implements SettingsServiceInterface {
 	 * @SuppressWarnings(PHPMD.BooleanArgumentFlag)
 	 *
 	 * @spec openspec/specs/admin-settings/spec.md
+	 * @spec openspec/changes/admin-settings/tasks.md#task-4
 	 */
 	public function manualImport(bool $forceImport = false): array {
 		try {
@@ -2665,7 +2790,11 @@ class SettingsService implements SettingsServiceInterface {
 		} catch (\Exception $e) {
 			// The exception's text can name paths or OpenRegister internals:
 			// the log gets it, the caller gets a generic failure (admin-settings, Security).
-			$this->recordFailure(context: 'importing the configuration', exception: $e);
+			// A failed load was logged by loadSettings() already.
+			if (($e instanceof SettingsLoadFailedException) === false) {
+				$this->recordFailure(context: 'importing the configuration', exception: $e);
+			}
+
 			return [
 				'success' => false,
 				'message' => 'Import failed. The details are in the Nextcloud log.',

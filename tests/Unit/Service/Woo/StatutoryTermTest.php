@@ -97,6 +97,37 @@ class FakeFlowTimer {
 }//end class
 
 /**
+ * A term that answers only through magic getters, as OpenRegister's FlowTimer
+ * entity does: method_exists() is false for every one of them.
+ */
+class MagicFlowTimer {
+
+	/**
+	 * @param array<string, mixed> $fields The term's fields by name.
+	 */
+	public function __construct(
+		private array $fields,
+	) {
+	}//end __construct()
+
+	/**
+	 * Answer getX() from the field x, as an OCP entity does.
+	 *
+	 * @param string $name The method.
+	 * @param array<int, mixed> $arguments Unused.
+	 *
+	 * @return mixed
+	 */
+	public function __call(string $name, array $arguments): mixed {
+		if (str_starts_with($name, 'get') === false) {
+			throw new \BadFunctionCallException($name);
+		}
+
+		return ($this->fields[lcfirst(substr($name, 3))] ?? null);
+	}//end __call()
+}//end class
+
+/**
  * A duck-typed stand-in for the engine, reproducing its extension bound and its
  * suspension semantics.
  */
@@ -664,6 +695,31 @@ class StatutoryTermTest extends TestCase {
 		$this->assertSame(expected: 'req-1', actual: $this->store->subjects[0]->uuid);
 
 	}//end testEveryTermOfOneRequestIsReported()
+
+	/**
+	 * OpenRegister's term answers through magic getters; its uuid and its
+	 * extensions are still reported, so an extended term is stored as extended
+	 * and its timer can be found again.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/woo-request-intake-hands-over-to-dossiq/specs/woo-request-intake/spec.md#requirement-every-stored-request-is-migrated-with-its-term-and-opencatalogis-timer-is-stopped-after-req-whd-003
+	 */
+	public function testATermWithOnlyMagicGettersReportsItsUuidAndExtensions(): void {
+		$this->engine->terms = [
+			'timer-9' => new MagicFlowTimer(
+				fields: ['uuid' => 'timer-9', 'fireAt' => '2026-12-22T09:00:00+00:00', 'state' => 'armed', 'extensionCount' => 1, 'extensionMax' => 1]
+			),
+		];
+
+		$rows = $this->terms->forRequest(requestUuid: 'req-1');
+
+		$this->assertSame(expected: 'timer-9', actual: $rows[0]['timer'], message: 'The uuid is read through the magic getter.');
+		$this->assertSame(expected: 1, actual: $rows[0]['extensionCount']);
+		$this->assertSame(expected: 1, actual: $rows[0]['extensionMax']);
+		$this->assertFalse(condition: $rows[0]['extendable'], message: 'A term extended once may not be extended again.');
+
+	}//end testATermWithOnlyMagicGettersReportsItsUuidAndExtensions()
 
 	/**
 	 * A request with no term reports no rows rather than a row of zeroes.

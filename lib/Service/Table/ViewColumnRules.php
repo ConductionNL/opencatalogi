@@ -15,7 +15,7 @@
  *
  * @link https://www.OpenCatalogi.nl
  *
- * @spec openspec/changes/dataset-views-on-the-public-page/specs/open-data-tables/spec.md#requirement-an-editor-adds-a-table-chart-or-map-view-to-a-published-table-req-dsv-001
+ * @spec openspec/changes/archive/2026-11-29-dataset-views-on-the-public-page/specs/open-data-tables/spec.md#requirement-an-editor-adds-a-table-chart-or-map-view-to-a-published-table-req-dsv-001
  */
 
 declare(strict_types=1);
@@ -29,7 +29,7 @@ use InvalidArgumentException;
  * over a column that is not numeric, or map coordinates that are not numeric.
  * Each refusal names the column, so a renamed column never leaves an empty chart.
  *
- * @spec openspec/changes/dataset-views-on-the-public-page/specs/open-data-tables/spec.md#requirement-an-editor-adds-a-table-chart-or-map-view-to-a-published-table-req-dsv-001
+ * @spec openspec/changes/archive/2026-11-29-dataset-views-on-the-public-page/specs/open-data-tables/spec.md#requirement-an-editor-adds-a-table-chart-or-map-view-to-a-published-table-req-dsv-001
  */
 final class ViewColumnRules {
 
@@ -43,7 +43,7 @@ final class ViewColumnRules {
 	 *
 	 * @throws InvalidArgumentException When a column is unknown or none is chosen.
 	 *
-	 * @spec openspec/changes/dataset-views-on-the-public-page/specs/open-data-tables/spec.md#requirement-an-editor-adds-a-table-chart-or-map-view-to-a-published-table-req-dsv-001
+	 * @spec openspec/changes/archive/2026-11-29-dataset-views-on-the-public-page/specs/open-data-tables/spec.md#requirement-an-editor-adds-a-table-chart-or-map-view-to-a-published-table-req-dsv-001
 	 */
 	public static function table(array $record, array $columns): array {
 		$chosen = array_values(array_map('strval', (array)($record['columns'] ?? [])));
@@ -70,7 +70,7 @@ final class ViewColumnRules {
 	 *
 	 * @throws InvalidArgumentException When a column is unknown or not numeric where it must be.
 	 *
-	 * @spec openspec/changes/dataset-views-on-the-public-page/specs/open-data-tables/spec.md#requirement-an-editor-adds-a-table-chart-or-map-view-to-a-published-table-req-dsv-001
+	 * @spec openspec/changes/archive/2026-11-29-dataset-views-on-the-public-page/specs/open-data-tables/spec.md#requirement-an-editor-adds-a-table-chart-or-map-view-to-a-published-table-req-dsv-001
 	 */
 	public static function chart(array $record, array $columns): array {
 		self::known(column: (string)($record['x'] ?? ''), columns: $columns);
@@ -101,7 +101,7 @@ final class ViewColumnRules {
 	 *
 	 * @throws InvalidArgumentException When a coordinate column is unknown or not numeric, or the label column is unknown.
 	 *
-	 * @spec openspec/changes/dataset-views-on-the-public-page/specs/open-data-tables/spec.md#requirement-an-editor-adds-a-table-chart-or-map-view-to-a-published-table-req-dsv-001
+	 * @spec openspec/changes/archive/2026-11-29-dataset-views-on-the-public-page/specs/open-data-tables/spec.md#requirement-an-editor-adds-a-table-chart-or-map-view-to-a-published-table-req-dsv-001
 	 */
 	public static function map(array $record, array $columns): array {
 		self::numeric(column: (string)($record['latitude'] ?? ''), columns: $columns);

@@ -15,7 +15,7 @@
  *
  * @link https://www.OpenCatalogi.nl
  *
- * @spec openspec/changes/woo-review-surface/tasks.md#task-2.1
+ * @spec openspec/changes/archive/2026-11-29-woo-review-surface/tasks.md#task-2.1
  */
 
 declare(strict_types=1);
@@ -40,6 +40,8 @@ use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
+
+require_once __DIR__ . '/../Woo/Support/BatchWriters.php';
 
 /**
  * The reviewer sees each document as the public will, and approves only after opening every one.
@@ -167,7 +169,7 @@ final class BatchReviewTest extends TestCase {
 				return $file;
 			}
 		);
-		$writer = new BatchPublicationWriter(
+		$writer = \OCA\OpenCatalogi\Tests\Unit\Service\Woo\Support\BatchWriters::make(
 			$root,
 			$this->createMock(ContainerInterface::class),
 			$this->createMock(PublicationLinker::class),

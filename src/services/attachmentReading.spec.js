@@ -13,6 +13,7 @@ import {
 	requestReadAgain,
 } from './attachmentReading.js'
 
+jest.mock('@nextcloud/auth', () => ({ getRequestToken: () => 'session-token' }))
 jest.mock('@nextcloud/l10n', () => ({ translate: (app, text) => text }))
 jest.mock('@nextcloud/router', () => ({
 	generateUrl: (path, params = {}) =>
@@ -80,7 +81,10 @@ describe('attachmentReading', () => {
 		expect(fetchFn).toHaveBeenCalledWith(
 			'/nc/apps/opencatalogi/api/publications/pub-1/attachment-readings',
 			{
-				headers: { Accept: 'application/json' },
+				headers: {
+					Accept: 'application/json',
+					requesttoken: 'session-token',
+				},
 			},
 		)
 		expect(result).toEqual({

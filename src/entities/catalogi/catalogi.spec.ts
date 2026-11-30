@@ -60,7 +60,7 @@ describe('Catalogi Store', () => {
 		expect(catalogi.validate().success).toBe(false)
 	})
 
-	// @spec openspec/changes/dcat-catalogue-completion/tasks.md#task-6.2
+	// @spec openspec/changes/archive/2026-11-29-dcat-catalogue-completion/tasks.md#task-6.2
 	it('keeps the DCAT switch and its licence, so the catalogue form saves them (DCAT-010)', () => {
 		const catalogi = new Catalogi({
 			...mockCatalogi,

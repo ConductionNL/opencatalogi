@@ -62,7 +62,7 @@ import { translate as t } from '@nextcloud/l10n'
  *
  * @param {object} entry The log entry.
  * @return {string} The grounds, comma separated, or an empty string.
- * @spec openspec/changes/woo-review-surface/specs/woo-transparency/spec.md#requirement-the-redaction-log-records-what-was-removed-and-on-which-ground-req-wrv-003
+ * @spec openspec/changes/archive/2026-11-29-woo-review-surface/specs/woo-transparency/spec.md#requirement-the-redaction-log-records-what-was-removed-and-on-which-ground-req-wrv-003
  */
 export function groundsText(entry) {
 	const grounds = Array.isArray(entry?.grounds) ? entry.grounds : []
@@ -96,7 +96,7 @@ export default {
 	},
 
 	computed: {
-		/** @spec openspec/changes/woo-review-surface/specs/woo-transparency/spec.md#requirement-the-redaction-log-records-what-was-removed-and-on-which-ground-req-wrv-003 */
+		/** @spec openspec/changes/archive/2026-11-29-woo-review-surface/specs/woo-transparency/spec.md#requirement-the-redaction-log-records-what-was-removed-and-on-which-ground-req-wrv-003 */
 		entries() {
 			return Array.isArray(this.log) ? this.log : []
 		},
@@ -107,7 +107,7 @@ export default {
 		 * The grounds of one entry.
 		 *
 		 * @param {object} entry The log entry.
-		 * @spec openspec/changes/woo-review-surface/specs/woo-transparency/spec.md#requirement-the-redaction-log-records-what-was-removed-and-on-which-ground-req-wrv-003
+		 * @spec openspec/changes/archive/2026-11-29-woo-review-surface/specs/woo-transparency/spec.md#requirement-the-redaction-log-records-what-was-removed-and-on-which-ground-req-wrv-003
 		 * @return {string} The grounds.
 		 */
 		grounds(entry) {
@@ -118,7 +118,7 @@ export default {
 		 * Where the passage sits in the text.
 		 *
 		 * @param {object} entry The log entry.
-		 * @spec openspec/changes/woo-review-surface/specs/woo-transparency/spec.md#requirement-the-redaction-log-records-what-was-removed-and-on-which-ground-req-wrv-003
+		 * @spec openspec/changes/archive/2026-11-29-woo-review-surface/specs/woo-transparency/spec.md#requirement-the-redaction-log-records-what-was-removed-and-on-which-ground-req-wrv-003
 		 * @return {string} The character range.
 		 */
 		position(entry) {

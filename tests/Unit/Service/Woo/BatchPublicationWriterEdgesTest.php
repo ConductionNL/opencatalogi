@@ -35,6 +35,8 @@ use RuntimeException;
 use OCA\OpenCatalogi\Tests\Support\LegacyObjectArgs;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 
+require_once __DIR__ . '/Support/BatchWriters.php';
+
 /**
  * Double of OpenRegister's ObjectService for the publication lookup.
  */
@@ -136,7 +138,7 @@ class BatchPublicationWriterEdgesTest extends TestCase {
 		$apps = $this->createMock(IAppManager::class);
 		$apps->method('isInstalled')->willReturnCallback(fn (string $app): bool => $app === 'openregister' && $this->installed);
 
-		return new BatchPublicationWriter(
+		return \OCA\OpenCatalogi\Tests\Unit\Service\Woo\Support\BatchWriters::make(
 			($root ?? $this->createMock(IRootFolder::class)),
 			$container,
 			$this->createMock(PublicationLinker::class),
@@ -265,6 +267,36 @@ class BatchPublicationWriterEdgesTest extends TestCase {
 		$this->assertSame([], $this->publishes);
 	}//end testAnEarlierPublicationThatStillExistsIsTakenAsItIs()
 
+	/**
+	 * An earlier publication that cannot be published any more is replaced by a new one, which is published.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/archive/2026-11-29-publications-name-their-responsible-organisation/tasks.md#task-4.3
+	 */
+	public function testAnEarlierPublicationThatCannotBePublishedIsReplacedByANewOne(): void {
+		$this->objects->found = ['id' => 'pub-old', 'status' => 'withdrawn'];
+		$this->objects->saved = ['@self' => ['id' => 'pub-new'], 'status' => 'draft'];
+		$this->publisher = $this->createMock(originalClassName: PublishTransition::class);
+		$this->publisher->method('approveAsSystem')->willReturnArgument(1);
+		$this->publisher->method('publishAsSystem')->willReturnCallback(
+			callback: function (string $id, string $stored, string $publicationDate): object {
+				if ($id === 'pub-old') {
+					throw new RuntimeException(message: 'transition not allowed');
+				}
+
+				$this->publishes[] = [$id, $stored, $publicationDate, true];
+				return new \stdClass();
+			}
+		);
+
+		$result = $this->writer()->publication(batch: ['title' => 'Besluit', 'wooPublication' => ['publication' => 'pub-old']], now: '2026-11-13');
+
+		$this->assertSame(expected: 'pub-new', actual: $result['id']);
+		$this->assertCount(expectedCount: 1, haystack: $this->objects->saves);
+		$this->assertSame(expected: [['pub-new', 'draft', '2026-11-13', true]], actual: $this->publishes);
+	}//end testAnEarlierPublicationThatCannotBePublishedIsReplacedByANewOne()
+
 	/** REQ-PLC-003: an earlier attempt's publication still approved is published now, as the system. */
 	public function testAnEarlierApprovedPublicationIsPublishedNow(): void {
 		$this->objects->found = ['id' => 'pub-old', 'status' => 'approved'];
@@ -294,7 +326,7 @@ class BatchPublicationWriterEdgesTest extends TestCase {
 	/**
 	 * The listings carry only the log's state, never its values, from the assessment (REQ-WRV-003).
 	 *
-	 * @spec openspec/changes/woo-review-surface/specs/woo-transparency/spec.md#requirement-the-redaction-log-records-what-was-removed-and-on-which-ground-req-wrv-003
+	 * @spec openspec/changes/archive/2026-11-29-woo-review-surface/specs/woo-transparency/spec.md#requirement-the-redaction-log-records-what-was-removed-and-on-which-ground-req-wrv-003
 	 *
 	 * @return void
 	 */
@@ -313,4 +345,27 @@ class BatchPublicationWriterEdgesTest extends TestCase {
 		$this->assertArrayNotHasKey('redactionLogState', $listings[2]);
 		$this->assertStringNotContainsString('Jan Jansen', json_encode($listings));
 	}//end testTheListingCarriesTheLogStateNotItsValues()
+	/**
+	 * A partly public listing carries the engine's verdict and nothing else of it,
+	 * so the publish gate can require it clean (REQ-WRT-002).
+	 *
+	 * @spec openspec/changes/archive/2026-11-29-woo-redaction-scans-and-text-layer/specs/woo-transparency/spec.md#requirement-the-woo-pipeline-trusts-only-the-engines-verdict-and-its-human-gate-req-wrt-002
+	 *
+	 * @return void
+	 */
+	public function testTheListingCarriesTheVerdict(): void {
+		$listings = $this->writer()->listings([
+			[
+				'assessment' => 'deels_openbaar',
+				'documentReference' => 'a.pdf',
+				'redactionVerification' => ['verdict' => 'clean', 'mayBePublished' => true, 'findings' => []],
+			],
+			['assessment' => 'deels_openbaar', 'documentReference' => 'b.pdf'],
+			['assessment' => 'openbaar', 'documentReference' => 'c.pdf', 'redactionVerification' => ['verdict' => 'clean']],
+		]);
+
+		$this->assertSame(expected: 'clean', actual: $listings[0]['redactionVerdict']);
+		$this->assertSame(expected: 'unverifiable', actual: $listings[1]['redactionVerdict']);
+		$this->assertArrayNotHasKey(key: 'redactionVerdict', array: $listings[2]);
+	}//end testTheListingCarriesTheVerdict()
 }//end class

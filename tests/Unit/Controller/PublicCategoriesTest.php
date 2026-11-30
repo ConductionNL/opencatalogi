@@ -12,7 +12,7 @@
  * @copyright 2026 Conduction B.V.
  * @license   EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
  * @link https://www.OpenCatalogi.nl
- * @spec openspec/changes/woo-value-list-curation/tasks.md#task-3.1
+ * @spec openspec/changes/archive/2026-11-29-woo-value-list-curation/tasks.md#task-3.1
  */
 
 declare(strict_types=1);
@@ -70,7 +70,7 @@ class PublicCategoriesTest extends TestCase {
 		$config = $this->createMock(originalClassName: IAppConfig::class);
 		$config->method('getValueString')->willReturn('{}');
 		$lists = new ValueListsService(
-			tooi: new TooiVocabularyService(),
+			tooi: \Unit\Support\RecordedTooiRegister::service(),
 			dcat: new DcatVocabularyService(),
 			grounds: new RefusalGrounds(),
 			appConfig: $config

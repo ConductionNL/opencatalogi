@@ -19,7 +19,7 @@
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * @version GIT: <git_id>
  * @link https://www.OpenCatalogi.nl
- * @spec openspec/changes/woo-value-lists-on-the-concept-register/specs/woo-compliance/spec.md#requirement-every-list-entry-is-on-one-page-for-integrators-req-wvc-004
+ * @spec openspec/changes/archive/2026-11-29-woo-value-lists-on-the-concept-register/specs/woo-compliance/spec.md#requirement-every-list-entry-is-on-one-page-for-integrators-req-wvc-004
  */
 
 declare(strict_types=1);
@@ -30,6 +30,7 @@ use OCA\OpenCatalogi\Contract\AppIdentity;
 use OCA\OpenCatalogi\Service\Woo\RefusalGrounds;
 use OCA\OpenCatalogi\Service\Woo\RefusalGroundsUnavailableException;
 use OCP\IAppConfig;
+use RuntimeException;
 
 /**
  * Lists every controlled-list entry as `{scheme, schemeUri, code, label, uri, status, lastRefreshAt}`.
@@ -60,11 +61,6 @@ class ValueListsService {
 	 * The TOOI set of the Woo information categories.
 	 */
 	private const INFORMATIECATEGORIEEN_SET = 'https://identifier.overheid.nl/tooi/set/scw_woo_informatiecategorieen';
-
-	/**
-	 * The bundled TOOI/DiWoo lists, for the scheme URIs of documentsoorten and talen.
-	 */
-	private const TOOI_BUNDLE = __DIR__ . '/../Settings/tooi_waardelijsten.json';
 
 	/**
 	 * The EU data-theme authority table.
@@ -99,7 +95,8 @@ class ValueListsService {
 	 *
 	 * @return array{results: array<int, array<string, mixed>>, total: int, schemes: array<int, string>, unavailable: array<int, string>}
 	 *
-	 * @spec openspec/changes/woo-value-lists-on-the-concept-register/specs/woo-compliance/spec.md#requirement-every-list-entry-is-on-one-page-for-integrators-req-wvc-004
+	 * @spec openspec/changes/archive/2026-11-29-woo-value-lists-on-the-concept-register/specs/woo-compliance/spec.md#requirement-every-list-entry-is-on-one-page-for-integrators-req-wvc-004
+	 * @spec openspec/changes/archive/2026-11-29-woo-value-lists-on-the-concept-register/specs/woo-compliance/spec.md#requirement-the-tooi-lists-are-read-from-openregisters-vocabulary-register-req-wvc-001
 	 */
 	public function entries(?string $scheme = null): array {
 		$schemes = self::SCHEMES;
@@ -113,7 +110,8 @@ class ValueListsService {
 		foreach ($schemes as $name) {
 			try {
 				$rows = $this->rowsOf(scheme: $name);
-			} catch (RefusalGroundsUnavailableException $e) {
+			} catch (RefusalGroundsUnavailableException | RuntimeException $e) {
+				// The refusal grounds, or a list the vocabulary register cannot answer.
 				$unavailable[] = $name;
 				continue;
 			}
@@ -133,6 +131,68 @@ class ValueListsService {
 	}//end entries()
 
 	/**
+	 * The entries of {@see self::entries()} grouped per scheme, in the order the page lists them.
+	 *
+	 * A scheme that could not be read is kept, with no entries and `unavailable` true, so the page
+	 * says so rather than leaving the list out silently.
+	 *
+	 * @param string|null $scheme One of {@see self::SCHEMES}, or null for all.
+	 *
+	 * @return array<int, array<string, mixed>> Per scheme: `scheme`, `schemeUri`, `lastRefreshAt` (string or null),
+	 *                                           `unavailable` (bool) and `entries` (the rows of {@see self::entries()}).
+	 *
+	 * @spec openspec/changes/archive/2026-11-29-woo-value-lists-on-the-concept-register/specs/woo-compliance/spec.md#requirement-every-list-entry-is-on-one-page-for-integrators-req-wvc-004
+	 */
+	public function grouped(?string $scheme = null): array {
+		$answer = $this->entries(scheme: $scheme);
+		$entries = array_fill_keys(keys: $answer['schemes'], value: []);
+		foreach ($answer['results'] as $row) {
+			$entries[$row['scheme']][] = $row;
+		}
+
+		$groups = [];
+		foreach ($entries as $name => $rows) {
+			$first = ($rows[0] ?? []);
+			$groups[] = [
+				'scheme' => (string)$name,
+				'schemeUri' => (string)($first['schemeUri'] ?? ''),
+				'lastRefreshAt' => ($first['lastRefreshAt'] ?? null),
+				'unavailable' => in_array(needle: $name, haystack: $answer['unavailable'], strict: true),
+				'entries' => $rows,
+			];
+		}
+
+		return $groups;
+	}//end grouped()
+
+	/**
+	 * The groups of {@see self::grouped()} when nothing could be read: every asked scheme, unavailable.
+	 *
+	 * @param string|null $scheme One of {@see self::SCHEMES}, or null for all.
+	 *
+	 * @return array<int, array<string, mixed>> The groups, each without entries.
+	 *
+	 * @spec openspec/changes/archive/2026-11-29-woo-value-lists-on-the-concept-register/specs/woo-compliance/spec.md#requirement-every-list-entry-is-on-one-page-for-integrators-req-wvc-004
+	 */
+	public function unavailableGroups(?string $scheme = null): array {
+		$names = self::SCHEMES;
+		if ($scheme !== null) {
+			$names = [$scheme];
+		}
+
+		return array_map(
+			callback: static fn (string $name): array => [
+				'scheme' => $name,
+				'schemeUri' => '',
+				'lastRefreshAt' => null,
+				'unavailable' => true,
+				'entries' => [],
+			],
+			array: $names
+		);
+	}//end unavailableGroups()
+
+	/**
 	 * The entries of one scheme, without their refresh moment.
 	 *
 	 * @param string $scheme The scheme.
@@ -140,6 +200,7 @@ class ValueListsService {
 	 * @return array<int, array<string, mixed>> The entries.
 	 *
 	 * @throws RefusalGroundsUnavailableException When the refusal grounds cannot be read.
+	 * @throws RuntimeException When the vocabulary register cannot be read.
 	 */
 	private function rowsOf(string $scheme): array {
 		return match ($scheme) {
@@ -148,15 +209,19 @@ class ValueListsService {
 				schemeUri: self::INFORMATIECATEGORIEEN_SET,
 				list: $this->tooi->informatiecategorieList()
 			),
-			'soortHandeling' => $this->uriRows(scheme: $scheme, schemeUri: '', list: $this->tooi->soortHandelingList()),
+			'soortHandeling' => $this->uriRows(
+				scheme: $scheme,
+				schemeUri: TooiVocabularyService::HANDLING_SCHEME,
+				list: $this->tooi->soortHandelingList()
+			),
 			'documentsoorten' => $this->memberRows(
 				scheme: $scheme,
-				schemeUri: $this->bundledSetUri(key: 'documentsoorten'),
+				schemeUri: TooiVocabularyService::DOCUMENT_TYPE_SCHEME,
 				list: $this->tooi->documentsoortList()
 			),
 			'talen' => $this->memberRows(
 				scheme: $scheme,
-				schemeUri: $this->bundledSetUri(key: 'talen'),
+				schemeUri: TooiVocabularyService::LANGUAGE_SCHEME,
 				list: $this->tooi->languageList()
 			),
 			'hvdCategories' => $this->keyedRows(
@@ -284,22 +349,6 @@ class ValueListsService {
 		];
 	}//end row()
 
-	/**
-	 * The set URI the bundled TOOI file records for a list, or empty.
-	 *
-	 * @param string $key The list's key in the bundle.
-	 *
-	 * @return string The set URI.
-	 */
-	private function bundledSetUri(string $key): string {
-		if (is_readable(self::TOOI_BUNDLE) === false) {
-			return '';
-		}
-
-		$bundle = json_decode((string)file_get_contents(self::TOOI_BUNDLE), true);
-
-		return (string)($bundle[$key]['list'] ?? '');
-	}//end bundledSetUri()
 
 	/**
 	 * The moment of the last refresh per scheme, as a refresh records it.

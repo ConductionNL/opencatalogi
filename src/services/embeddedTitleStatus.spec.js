@@ -5,7 +5,7 @@
  * "The officer sees what was written" (REQ-PFF-002): each published file's
  * stored outcome reads as a sentence, written or not written with the reason.
  *
- * @spec openspec/changes/published-file-carries-its-facts/tasks.md#task-2.3
+ * @spec openspec/changes/archive/2026-11-29-published-file-carries-its-facts/tasks.md#task-2.3
  */
 
 import WooBatchDetail from '../views/woo/WooBatchDetail.vue'
@@ -39,6 +39,13 @@ describe('embeddedTitleLabel', () => {
 		expect(embeddedTitleLabel({ status: 'skipped', reason: 'signed' })).toBe(
 			'Title not written: the file is signed',
 		)
+		expect(
+			embeddedTitleLabel({
+				status: 'skipped',
+				reason: 'verifier',
+				verdict: 'leaking',
+			}),
+		).toBe('Title not written: the redaction check did not pass')
 		expect(embeddedTitleLabel({ status: 'skipped', reason: 'encrypted' })).toBe(
 			'Title not written: the file is encrypted',
 		)

@@ -7,6 +7,7 @@
  */
 
 import axios from '@nextcloud/axios'
+import { translate } from '@nextcloud/l10n'
 import { flushPromises, mount } from '@vue/test-utils'
 import PublicationTablesWidget from './PublicationTablesWidget.vue'
 
@@ -68,7 +69,7 @@ function answerReads(tables, files) {
  *
  * @return {Promise<object>} The wrapper.
  */
-async function mountWidget() {
+async function mountWidget(t = T) {
 	const wrapper = mount(PublicationTablesWidget, {
 		props: {
 			objectId: 'pub-1',
@@ -77,7 +78,7 @@ async function mountWidget() {
 			content: { catalogSlug: 'speeltuinen' },
 		},
 		global: {
-			mocks: { t: T, n: N },
+			mocks: { t, n: N },
 			stubs: {
 				NcTextField: {
 					props: ['modelValue', 'label'],
@@ -157,6 +158,26 @@ describe('PublicationTablesWidget', () => {
 		expect(
 			wrapper.find('[data-testid="publication-tables-message"]').text(),
 		).toBe('Not published: Row 350: not a number')
+	})
+
+	it('shows the refused row in the server words, not HTML-escaped twice', async () => {
+		answerReads([], [{ id: 78, name: 'parkeren.csv' }])
+		axios.post.mockResolvedValue({
+			data: {
+				status: 'failed',
+				lastError: "Row 202: Property 'bedrag' should be type 'integer'",
+			},
+		})
+		const wrapper = await mountWidget(translate)
+
+		await wrapper
+			.find('[data-testid="publication-table-publish-78"]')
+			.trigger('click')
+		await flushPromises()
+
+		expect(
+			wrapper.find('[data-testid="publication-tables-message"]').text(),
+		).toBe("Not published: Row 202: Property 'bedrag' should be type 'integer'")
 	})
 
 	describe('a failed table (REQ-DFA-004)', () => {

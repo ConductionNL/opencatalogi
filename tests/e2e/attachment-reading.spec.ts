@@ -14,7 +14,7 @@
  *
  * Base URL and credentials come from the environment (playwright.config.ts).
  *
- * @e2e openspec/changes/scanned-attachments-become-searchable/specs/search/spec.md#scenario-an-editor-sees-which-scan-search-cannot-read
+ * @e2e openspec/changes/archive/2026-11-29-scanned-attachments-become-searchable/specs/search/spec.md#scenario-an-editor-sees-which-scan-search-cannot-read
  */
 import type { APIRequestContext, Page } from '@playwright/test'
 import type { SeededObject } from './workflows/_fixtures.ts'

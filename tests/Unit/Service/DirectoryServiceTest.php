@@ -97,9 +97,10 @@ class DirectoryServiceTest extends TestCase {
 			// No reporter (adopt-connection-registry): doCronSync() reads it, and an
 			// uninitialised readonly property throws even behind `?->`.
 			'connectionReporter' => null,
-			// No staging recorder: announcing reads it behind `?->`, which throws
-			// on an uninitialised readonly property just the same.
+			// No staging recorder (instance-staging-mode REQ-STG-002): announcing to a
+			// peer reads it behind `?->`, which throws on an uninitialised property too.
 			'dryRuns' => null,
+			'logger' => null,
 		];
 
 		foreach ($props as $name => $value) {
@@ -343,6 +344,7 @@ class DirectoryServiceTest extends TestCase {
 
 		// Set cache manually
 		$this->setPrivateProperty('cachedUniqueDirs', ['https://cached.example.com/api']);
+		$this->setPrivateProperty(name: 'cachedDirsFlags', value: '0|0');
 		$this->setPrivateProperty('cacheTimestamp', time());
 
 		// searchObjects should NOT be called when cache is valid
@@ -374,6 +376,47 @@ class DirectoryServiceTest extends TestCase {
 		$result = $this->service->getUniqueDirectories();
 
 		$this->assertEquals(['https://fresh.example.com/api/publications'], $result);
+	}
+
+	/**
+	 * A list cached for one set of filters does not answer a call with other filters:
+	 * after every available listing was read, a call for the default listings reads
+	 * again and gets only those.
+	 *
+	 * @spec openspec/specs/federation/spec.md
+	 *
+	 * @return void
+	 */
+	public function testACachedListAnswersOnlyACallWithTheSameFilters(): void {
+		$objectService = $this->createMockObjectService();
+		$this->setupOpenRegisterAvailable(objectService: $objectService);
+		$this->setupListingConfig();
+
+		$defaultListing = $this->createFakeEntity(data: [
+			'object' => [
+				'publications' => 'https://default.example.com/api/publications',
+				'integrationLevel' => 'search',
+				'default' => true,
+			],
+		]);
+		$otherListing   = $this->createFakeEntity(data: [
+			'object' => [
+				'publications' => 'https://other.example.com/api/publications',
+				'integrationLevel' => 'search',
+			],
+		]);
+		$objectService->expects($this->exactly(count: 2))->method('searchObjects')->willReturn([$defaultListing, $otherListing]);
+
+		$available = $this->service->getUniqueDirectories(availableOnly: true);
+		$defaults  = $this->service->getUniqueDirectories(availableOnly: true, defaultOnly: true);
+		$again     = $this->service->getUniqueDirectories(availableOnly: true, defaultOnly: true);
+
+		$this->assertSame(
+			expected: ['https://default.example.com/api/publications', 'https://other.example.com/api/publications'],
+			actual: $available
+		);
+		$this->assertSame(expected: ['https://default.example.com/api/publications'], actual: $defaults);
+		$this->assertSame(expected: $defaults, actual: $again);
 	}
 
 	public function testGetUniqueDirectoriesSkipsListingsWithoutPublications(): void {
@@ -4809,6 +4852,7 @@ class DirectoryServiceTest extends TestCase {
 			->willReturn('https://myserver.example.com/index.php/apps/opencatalogi/api/directory');
 		$this->urlGenerator->method('linkToRoute')->willReturn('/index.php/apps/opencatalogi/api/directory');
 		$this->setPrivateProperty('cachedUniqueDirs', [$publicationsUrl, 'https://127.0.0.1/index.php/apps/opencatalogi/api/federation/publications']);
+		$this->setPrivateProperty(name: 'cachedDirsFlags', value: '1|0');
 		$this->setPrivateProperty('cacheTimestamp', time());
 
 		$history = [];
@@ -4898,6 +4942,7 @@ class DirectoryServiceTest extends TestCase {
 			->willReturn('https://myserver.example.com/index.php/apps/opencatalogi/api/directory');
 		$this->urlGenerator->method('linkToRoute')->willReturn('/index.php/apps/opencatalogi/api/directory');
 		$this->setPrivateProperty('cachedUniqueDirs', [$publicationsUrl, 'https://127.0.0.1/index.php/apps/opencatalogi/api/federation/publications']);
+		$this->setPrivateProperty(name: 'cachedDirsFlags', value: '1|0');
 		$this->setPrivateProperty('cacheTimestamp', time());
 
 		$files = [
@@ -4940,6 +4985,7 @@ class DirectoryServiceTest extends TestCase {
 			->willReturn('https://myserver.example.com/index.php/apps/opencatalogi/api/directory');
 		$this->urlGenerator->method('linkToRoute')->willReturn('/index.php/apps/opencatalogi/api/directory');
 		$this->setPrivateProperty('cachedUniqueDirs', ['https://93.184.216.34/index.php/apps/opencatalogi/api/federation/publications']);
+		$this->setPrivateProperty(name: 'cachedDirsFlags', value: '1|0');
 		$this->setPrivateProperty('cacheTimestamp', time());
 
 		$stack = \GuzzleHttp\HandlerStack::create(new \GuzzleHttp\Handler\MockHandler([
@@ -4959,6 +5005,7 @@ class DirectoryServiceTest extends TestCase {
 			->willReturn('https://myserver.example.com/index.php/apps/opencatalogi/api/directory');
 		$this->urlGenerator->method('linkToRoute')->willReturn('/index.php/apps/opencatalogi/api/directory');
 		$this->setPrivateProperty('cachedUniqueDirs', ['https://10.0.0.5/index.php/apps/opencatalogi/api/federation/publications']);
+		$this->setPrivateProperty(name: 'cachedDirsFlags', value: '1|0');
 		$this->setPrivateProperty('cacheTimestamp', time());
 
 		$history = [];

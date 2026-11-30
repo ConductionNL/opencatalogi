@@ -92,7 +92,7 @@ export const ACTIVATION_URL = '/apps/opencatalogi/api/woo/organisations/activati
  * Activating links the OpenRegister organisation with that TOOI identifier,
  * or creates it; deactivating keeps the organisation and its publications.
  *
- * @spec openspec/changes/woo-value-list-curation/specs/woo-compliance/spec.md#requirement-the-administrator-activates-the-organisations-the-installation-publishes-for-req-wvl-005
+ * @spec openspec/changes/archive/2026-11-29-woo-value-list-curation/specs/woo-compliance/spec.md#requirement-the-administrator-activates-the-organisations-the-installation-publishes-for-req-wvl-005
  */
 export default {
 	name: 'ActivatedOrganisations',
@@ -118,7 +118,7 @@ export default {
 		/**
 		 * What an empty list says: nothing activated yet, or nothing found.
 		 *
-		 * @spec openspec/changes/woo-value-list-curation/specs/woo-compliance/spec.md#requirement-the-administrator-activates-the-organisations-the-installation-publishes-for-req-wvl-005
+		 * @spec openspec/changes/archive/2026-11-29-woo-value-list-curation/specs/woo-compliance/spec.md#requirement-the-administrator-activates-the-organisations-the-installation-publishes-for-req-wvl-005
 		 * @return {string} The text.
 		 */
 		emptyText() {
@@ -142,7 +142,7 @@ export default {
 		/**
 		 * Search the registers for the query; an empty query lists the activated organisations.
 		 *
-		 * @spec openspec/changes/woo-value-list-curation/specs/woo-compliance/spec.md#requirement-the-administrator-activates-the-organisations-the-installation-publishes-for-req-wvl-005
+		 * @spec openspec/changes/archive/2026-11-29-woo-value-list-curation/specs/woo-compliance/spec.md#requirement-the-administrator-activates-the-organisations-the-installation-publishes-for-req-wvl-005
 		 * @return {Promise<void>}
 		 */
 		async search() {
@@ -165,7 +165,7 @@ export default {
 		/**
 		 * Activate or deactivate one organisation; on a refusal its switch stays as it was.
 		 *
-		 * @spec openspec/changes/woo-value-list-curation/specs/woo-compliance/spec.md#requirement-the-administrator-activates-the-organisations-the-installation-publishes-for-req-wvl-005
+		 * @spec openspec/changes/archive/2026-11-29-woo-value-list-curation/specs/woo-compliance/spec.md#requirement-the-administrator-activates-the-organisations-the-installation-publishes-for-req-wvl-005
 		 * @param {object} organisation The organisation: `{uri, label}`.
 		 * @param {boolean} active Whether it is to be active.
 		 * @return {Promise<void>}

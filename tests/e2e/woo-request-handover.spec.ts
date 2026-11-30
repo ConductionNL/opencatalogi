@@ -14,7 +14,7 @@
 import { expect, test } from './authenticated-request.ts'
 
 const API_BASE = '/index.php/apps/opencatalogi/api'
-const SETTINGS_PAGE = '/index.php/settings/admin/opencatalogi'
+const SETTINGS_PAGE = '/index.php/settings/admin/opencatalogi#harvest'
 
 test.describe('Woo requests without dossiq @e2e REQ-WHD-005', () => {
 	test('an installation without dossiq', async ({ page, request }) => {

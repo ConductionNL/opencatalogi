@@ -10,14 +10,14 @@
  * say the grounds are a fixed copy maintained in dossiq, and the officer's
  * grounds list still offers 5.1.2.e for a redacted passage.
  *
- * @e2e openspec/changes/woo-value-lists-on-the-concept-register/specs/woo-compliance/spec.md#scenario-an-integrator-copies-a-uri
- * @e2e openspec/changes/woo-value-lists-on-the-concept-register/specs/woo-compliance/spec.md#scenario-without-dossiq-grounds-can-be-picked-for-redaction-and-not-edited
+ * @e2e openspec/changes/archive/2026-11-29-woo-value-lists-on-the-concept-register/specs/woo-compliance/spec.md#scenario-an-integrator-copies-a-uri
+ * @e2e openspec/changes/archive/2026-11-29-woo-value-lists-on-the-concept-register/specs/woo-compliance/spec.md#scenario-without-dossiq-grounds-can-be-picked-for-redaction-and-not-edited
  */
 import { request as playwrightRequest } from '@playwright/test'
 import { expect, test } from './authenticated-request.ts'
 
 const API_BASE = '/index.php/apps/opencatalogi/api'
-const SETTINGS_PAGE = '/index.php/settings/admin/opencatalogi'
+const SETTINGS_PAGE = '/index.php/settings/admin/opencatalogi#harvest'
 
 test.describe('Value lists for integrators', () => {
 	test('an integrator with no account filters on documentsoorten and gets each URI', async ({
@@ -79,16 +79,31 @@ test.describe('Value lists for integrators', () => {
 		await anonymous.dispose()
 	})
 
-	test.fixme('the public value-lists page shows a copy button per URI', async ({
-		page,
+	test('the public value-lists page shows a copy button per URI', async ({
+		browser,
 	}) => {
-		// The page /apps/opencatalogi/value-lists is not built yet; the JSON
-		// twin above is. Unfix once the page ships.
+		// Anonymous, as an integrator opens it.
+		const context = await browser.newContext({
+			storageState: { cookies: [], origins: [] },
+		})
+		const page = await context.newPage()
 		await page.goto('/index.php/apps/opencatalogi/value-lists')
 		await page.getByRole('combobox').selectOption('documentsoorten')
+		await page.waitForURL(/scheme=documentsoorten/)
+
+		const section = page.locator('section[data-scheme="documentsoorten"]')
+		await expect(section).toBeVisible()
+		await expect(page.locator('section.oc-value-lists__scheme')).toHaveCount(1)
+		const rows = section.locator('tbody tr')
+		expect(await rows.count()).toBeGreaterThan(0)
+		await expect(section.getByRole('button', { name: /copy/i })).toHaveCount(
+			await rows.count(),
+		)
 		await expect(
-			page.getByRole('button', { name: /copy/i }).first(),
-		).toBeVisible()
+			section.getByRole('button', { name: /copy/i }).first(),
+		).toHaveAttribute('data-uri', /^https?:\/\//)
+
+		await context.close()
 	})
 })
 

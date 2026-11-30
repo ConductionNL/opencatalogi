@@ -44,13 +44,31 @@
  * @spec openspec/changes/publication-schedule-guards/specs/publications/spec.md
  */
 
-import type { APIRequestContext } from '@playwright/test'
+import type { APIRequestContext, Page } from '@playwright/test'
 
 import { randomBytes } from 'node:crypto'
 import { expect, test } from './authenticated-request.ts'
 import { publicationCatalog } from './publication-catalog.ts'
 
 const APP_BASE = '/index.php/apps/opencatalogi'
+
+/**
+ * Open a publication's page and bring its Visibility card into view. The card sits
+ * below the fold and the detail grid mounts a widget only when it scrolls into view.
+ *
+ * @param page The page.
+ * @param path The publication page path.
+ */
+async function openVisibility(page: Page, path: string): Promise<void> {
+	await page.goto(path)
+	const card = page.getByTestId('publication-visibility')
+	await expect(page.locator('[gs-id]').first()).toBeAttached({ timeout: 30_000 })
+	await page.mouse.move(800, 400)
+	await expect(async () => {
+		await page.mouse.wheel(0, 400)
+		await expect(card).toBeVisible({ timeout: 500 })
+	}).toPass({ timeout: 30_000 })
+}
 const APP_API = `${APP_BASE}/api`
 const OBJECTS = '/index.php/apps/openregister/api/objects/publication/publication'
 const PUBLISHERS = 'opencatalogi-publishers'
@@ -73,7 +91,7 @@ test.describe('Publication schedule guards', () => {
 	test.setTimeout(120_000)
 
 	const created: string[] = []
-	let publisher: { uid: string; ctx: APIRequestContext }
+	let publisher: { uid: string; password: string; ctx: APIRequestContext }
 	let catalogSlug = ''
 
 	/**
@@ -93,6 +111,8 @@ test.describe('Publication schedule guards', () => {
 			data: {
 				title: `E2E schedule ${name} ${RUN}`,
 				summary: 'A publication for the schedule-guards check.',
+				description:
+					'Created by publication-schedule-guards.spec.ts; review requires a description.',
 				...extra,
 			},
 		})
@@ -111,6 +131,28 @@ test.describe('Publication schedule guards', () => {
 					`${name} to ${status}: ${await moved.text()}`,
 				).toBe(true)
 			}
+		}
+		return id
+	}
+
+	/**
+	 * Create a publication and take it through review to approved, so Publish is a
+	 * transition it may make (a draft is refused with transition-not-allowed).
+	 *
+	 * @param ctx The caller.
+	 * @param name A name suffix.
+	 * @return The publication id.
+	 */
+	async function approvedPublication(
+		ctx: APIRequestContext,
+		name: string,
+	): Promise<string> {
+		const id = await publication(ctx, name)
+		for (const status of ['in_review', 'approved']) {
+			const moved = await ctx.patch(`${OBJECTS}/${id}`, { data: { status } })
+			expect(moved.ok(), `${name} to ${status}: ${await moved.text()}`).toBe(
+				true,
+			)
 		}
 		return id
 	}
@@ -157,6 +199,7 @@ test.describe('Publication schedule guards', () => {
 		expect(made.ok(), `provisioning ${uid}: ${await made.text()}`).toBe(true)
 		publisher = {
 			uid,
+			password,
 			ctx: await playwright.request.newContext({
 				baseURL,
 				storageState: { cookies: [], origins: [] },
@@ -272,7 +315,8 @@ test.describe('Publication schedule guards', () => {
 		const id = await publication(request, 'page-lift', {
 			publicationDate: NEXT_WEEK,
 		})
-		await page.goto(
+		await openVisibility(
+			page,
 			`${APP_BASE}/publications/${encodeURIComponent(catalogSlug)}/${id}`,
 		)
 
@@ -312,14 +356,29 @@ test.describe('Publication schedule guards', () => {
 		expect(answer.state).toBe('scheduled')
 		expect(answer.canLiftEmbargo).toBe(false)
 
-		const credentials = await publisher.ctx.storageState()
+		// An API context's storage state holds no browser session (basic auth does not sign in on a page
+		// load), so the publisher signs in through the form, without the first-visit dialogs global-setup
+		// switches off for the administrator.
 		const context = await browser.newContext({
 			baseURL,
-			storageState: credentials,
+			storageState: { cookies: [], origins: [] },
+		})
+		await context.addInitScript(() => {
+			window.localStorage.setItem('cn-support-dialog-shown:opencatalogi', '1')
+			window.localStorage.setItem(
+				'cn-walkthrough-seen:opencatalogi',
+				'999.0.0',
+			)
 		})
 		try {
 			const page = await context.newPage()
-			await page.goto(
+			await page.goto('/index.php/login')
+			await page.locator('input[name="user"]').fill(publisher.uid)
+			await page.locator('input[name="password"]').fill(publisher.password)
+			await page.locator('button[type="submit"]').first().click()
+			await page.waitForSelector('#header, header.header', { timeout: 20_000 })
+			await openVisibility(
+				page,
 				`${APP_BASE}/publications/${encodeURIComponent(catalogSlug)}/${id}`,
 			)
 			await expect(
@@ -346,7 +405,8 @@ test.describe('Publication schedule guards', () => {
 		const row = page.getByRole('row').filter({ hasText: title })
 		await expect(row).toContainText('until')
 
-		await page.goto(
+		await openVisibility(
+			page,
 			`${APP_BASE}/publications/${encodeURIComponent(catalogSlug)}/${id}`,
 		)
 		await expect(
@@ -358,7 +418,8 @@ test.describe('Publication schedule guards', () => {
 		const id = await publication(request, 'warned-at-save', {
 			publicationDate: new Date(Date.now() - 24 * 3600 * 1000).toISOString(),
 		})
-		await page.goto(
+		await openVisibility(
+			page,
 			`${APP_BASE}/publications/${encodeURIComponent(catalogSlug)}/${id}`,
 		)
 		await expect(page.getByTestId('publication-visibility-state')).toBeVisible()
@@ -367,12 +428,18 @@ test.describe('Publication schedule guards', () => {
 		).toHaveCount(0)
 
 		// Set the date in the Publication card and save it there.
-		await page.getByText('Depublication date', { exact: true }).first().click()
+		// The Data card's editable value opens its inline editor (CnObjectDataWidget).
+		// The field reads its schema title, "Depublication Date", so the editor is
+		// found by that label, case aside, not as the first date input on the page
+		// (the Official notice card carries one too).
+		await page.locator('[id$="-depublicationDate-value"]').first().click()
+		const label = /^Depublication date$/i
+		await page.getByLabel(label).fill(NEXT_WEEK.slice(0, 16))
 		await page
-			.locator('input[type="datetime-local"], input[type="date"]')
-			.first()
-			.fill(NEXT_WEEK.slice(0, 16))
-		await page.getByRole('button', { name: 'Save' }).first().click()
+			.locator('.cn-object-data-widget__cell')
+			.filter({ has: page.getByLabel(label) })
+			.getByRole('button', { name: 'Save' })
+			.click()
 
 		await expect(
 			page.getByTestId('publication-visibility-depublication-notice'),
@@ -384,11 +451,15 @@ test.describe('Publication schedule guards', () => {
 		playwright,
 		baseURL,
 	}) => {
-		const id = await publication(request, 'no-documents')
+		const id = await approvedPublication(request, 'no-documents')
 
 		const first = await request.post(`${APP_API}/publications/${id}/publish`)
 		expect(first.status(), await first.text()).toBe(409)
-		expect(await first.json()).toEqual({ error: 'no-documents', documents: 0 })
+		// The refusal is a problem-details answer (type, title, status, detail) carrying these two fields.
+		expect(await first.json()).toMatchObject({
+			error: 'no-documents',
+			documents: 0,
+		})
 		expect(
 			await anonymousStatus(playwright, baseURL, id),
 			'refused, it is not public',
@@ -415,6 +486,7 @@ test.describe('Publication schedule guards', () => {
 				data: {
 					title: `E2E reference ${RUN}`,
 					url: 'https://example.org/besluit.pdf',
+					format: 'pdf',
 					publication: id,
 				},
 			},
@@ -428,7 +500,8 @@ test.describe('Publication schedule guards', () => {
 		expect(visibility.ok(), await visibility.text()).toBe(true)
 		expect((await visibility.json()).documents).toBe(1)
 
-		await page.goto(
+		await openVisibility(
+			page,
 			`${APP_BASE}/publications/${encodeURIComponent(catalogSlug)}/${id}`,
 		)
 		await expect(

@@ -96,6 +96,11 @@
     ],
     [
         "alias",
+        "OCA\\OpenCatalogi\\Contract\\AgentWithdrawalInterface",
+        "OCA\\OpenCatalogi\\Service\\Publication\\AgentWithdrawal"
+    ],
+    [
+        "alias",
         "OCA\\OpenCatalogi\\Contract\\DocumentReferenceUrlPolicyInterface",
         "OCA\\OpenCatalogi\\Service\\DocumentReferenceUrlPolicy"
     ],
@@ -126,6 +131,11 @@
     ],
     [
         "alias",
+        "OCA\\OpenCatalogi\\Contract\\BroadcastStatusInterface",
+        "OCA\\OpenCatalogi\\Service\\Broadcast\\BroadcastWebhook"
+    ],
+    [
+        "alias",
         "OCA\\OpenCatalogi\\Contract\\SchemaOrgServiceInterface",
         "OCA\\OpenCatalogi\\Service\\SchemaOrgService"
     ],
@@ -148,6 +158,11 @@
         "alias",
         "OCA\\OpenCatalogi\\Contract\\CouncilHarvestServiceInterface",
         "OCA\\OpenCatalogi\\Service\\CouncilHarvestService"
+    ],
+    [
+        "alias",
+        "OCA\\OpenCatalogi\\Contract\\HarvestFeedServiceInterface",
+        "OCA\\OpenCatalogi\\Service\\Harvest\\HarvestFeedService"
     ],
     [
         "alias",
@@ -238,6 +253,16 @@
         "alias",
         "OCA\\OpenCatalogi\\Contract\\DocumentTypeVocabularyInterface",
         "OCA\\OpenCatalogi\\Service\\TooiVocabularyService"
+    ],
+    [
+        "alias",
+        "OCA\\OpenCatalogi\\Contract\\CuratedDocumentTypesInterface",
+        "OCA\\OpenCatalogi\\Service\\ValueList\\CuratedDocumentTypes"
+    ],
+    [
+        "alias",
+        "OCA\\OpenCatalogi\\Contract\\CuratedHandlingTypesInterface",
+        "OCA\\OpenCatalogi\\Service\\ValueList\\CuratedHandlingTypes"
     ],
     [
         "alias",
@@ -408,6 +433,11 @@
         "alias",
         "OCA\\OpenCatalogi\\Contract\\PublicationVersionServiceInterface",
         "OCA\\OpenCatalogi\\Service\\Publication\\PublicationVersionService"
+    ],
+    [
+        "alias",
+        "OCA\\OpenCatalogi\\Contract\\PublisherFileStampInterface",
+        "OCA\\OpenCatalogi\\Service\\Publication\\PublisherFileStamp"
     ],
     [
         "alias",

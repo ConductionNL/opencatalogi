@@ -8,7 +8,7 @@
 			:title="t('opencatalogi', 'Dashboard')"
 			:widgets="widgetDefs"
 			:layout="dashboardLayout"
-			:loading="globalLoading && !hasData"
+			:loading="false"
 			:emptyLabel="t('opencatalogi', 'No widgets configured')"
 			:unavailableLabel="t('opencatalogi', 'Widget not available')"
 			:refreshing="globalLoading"
@@ -66,6 +66,9 @@
 							},
 						},
 					}" />
+				<div v-else-if="!loaded.categories" class="widget-empty">
+					<NcLoadingIcon :size="32" />
+				</div>
 				<div v-else class="widget-empty">
 					<DatabaseEyeOutline :size="40" class="widget-empty-icon" />
 					<p>{{ t('opencatalogi', 'No publications found') }}</p>
@@ -77,6 +80,7 @@
 				<CnStatsBlock
 					:title="t('opencatalogi', 'Publications')"
 					:count="kpis.publicationCount"
+					:loading="!countsReady"
 					:countLabel="t('opencatalogi', 'publications')"
 					:icon="DatabaseEyeOutline"
 					variant="primary"
@@ -90,6 +94,7 @@
 				<CnStatsBlock
 					:title="t('opencatalogi', 'Concept Publications')"
 					:count="kpis.conceptPublicationCount"
+					:loading="!countsReady"
 					:countLabel="t('opencatalogi', 'concept')"
 					:icon="FileDocumentEditOutline"
 					variant="warning"
@@ -103,6 +108,7 @@
 				<CnStatsBlock
 					:title="t('opencatalogi', 'Published')"
 					:count="kpis.publishedPublicationCount"
+					:loading="!countsReady"
 					:countLabel="t('opencatalogi', 'published')"
 					:icon="FileDocumentCheckOutline"
 					variant="success"
@@ -116,6 +122,7 @@
 				<CnStatsBlock
 					:title="t('opencatalogi', 'Depublished')"
 					:count="kpis.depublishedPublicationCount"
+					:loading="!countsReady"
 					:countLabel="t('opencatalogi', 'depublished')"
 					:icon="AlertOutline"
 					variant="error"
@@ -129,6 +136,7 @@
 				<CnStatsBlock
 					:title="t('opencatalogi', 'Catalogs')"
 					:count="kpis.catalogCount"
+					:loading="!loaded.catalogs"
 					:countLabel="t('opencatalogi', 'catalogs')"
 					:icon="Bookshelf"
 					variant="default"
@@ -140,6 +148,7 @@
 				<CnStatsBlock
 					:title="t('opencatalogi', 'Attachments')"
 					:count="kpis.attachmentCount"
+					:loading="!loaded.publications"
 					:countLabel="t('opencatalogi', 'attachments')"
 					:icon="Paperclip"
 					variant="default"
@@ -170,6 +179,9 @@
 					:categories="activityChartData.labels"
 					:height="280"
 					:options="areaChartOptions()" />
+				<div v-else-if="!loaded.activity" class="widget-empty">
+					<NcLoadingIcon :size="32" />
+				</div>
 				<div v-else class="widget-empty">
 					<ChartAreaspline :size="40" class="widget-empty-icon" />
 					<p>{{ t('opencatalogi', 'No activity recorded yet') }}</p>
@@ -192,6 +204,9 @@
 					:categories="usageChartData.labels"
 					:height="240"
 					:options="areaChartOptions(usageChartColors)" />
+				<div v-else-if="!loaded.usage" class="widget-empty">
+					<NcLoadingIcon :size="32" />
+				</div>
 				<div v-else class="widget-empty">
 					<ChartAreaspline :size="40" class="widget-empty-icon" />
 					<p>{{ t('opencatalogi', 'No usage data yet') }}</p>
@@ -210,7 +225,12 @@
 			<!-- Popular Search Terms widget -->
 			<template #widget-popular-searches>
 				<div class="search-terms-content">
-					<div v-if="popularSearchTerms.length === 0" class="widget-empty">
+					<div v-if="!loaded.searches" class="widget-empty">
+						<NcLoadingIcon :size="32" />
+					</div>
+					<div
+						v-else-if="popularSearchTerms.length === 0"
+						class="widget-empty">
 						{{ t('opencatalogi', 'No search data yet') }}
 					</div>
 					<div v-else class="search-terms-list">
@@ -235,7 +255,12 @@
 				:key="list.id"
 				#[`widget-${list.id}`]>
 				<div class="concept-widget-content" tabindex="0">
-					<div v-if="list.publications.length === 0" class="widget-empty">
+					<div v-if="!loaded.publications" class="widget-empty">
+						<NcLoadingIcon :size="32" />
+					</div>
+					<div
+						v-else-if="list.publications.length === 0"
+						class="widget-empty">
 						{{ list.emptyText }}
 					</div>
 					<div v-else class="concept-list">
@@ -344,7 +369,7 @@ import {
 // import Paperclip from 'vue-material-design-icons/Paperclip.vue'
 // import PaperclipOff from 'vue-material-design-icons/PaperclipOff.vue'
 import { loadState } from '@nextcloud/initial-state'
-import { NcButton } from '@nextcloud/vue'
+import { NcButton, NcLoadingIcon } from '@nextcloud/vue'
 import AlertOutline from 'vue-material-design-icons/AlertOutline.vue'
 import Bookshelf from 'vue-material-design-icons/Bookshelf.vue'
 import ChartAreaspline from 'vue-material-design-icons/ChartAreaspline.vue'
@@ -362,7 +387,11 @@ import {
 	isDepublished,
 	isPublished,
 } from '../../services/publicationStatus.js'
-import { fetchPublicationStatusCounts } from '../../services/publicationStatusCounts.js'
+import {
+	catalogPairs,
+	fetchPairCounts,
+	fetchPublicationStatusCounts,
+} from '../../services/publicationStatusCounts.js'
 import { countingStartNote, fetchInstanceSeries } from '../../services/usageStats.js'
 import { navigationStore, objectStore } from '../../store/store.js'
 
@@ -522,6 +551,33 @@ function listedSchemaName(schemaRef) {
 }
 
 /**
+ * The counted publications per category: each pair's count under the name of
+ * its schema, named as the listed publications name it, else as the listed
+ * schemas do. Pairs without publications are left out.
+ *
+ * @param {Array<{schema: string, count: number}>} pairCounts - The counted pairs
+ * @param {Array<object>} publications - The listed publications, for the schema names
+ * @return {object} The count per category name
+ */
+function countedCategories(pairCounts, publications) {
+	const names = {}
+	for (const pub of publications) {
+		const ref = pub['@self']?.schema
+		if (typeof ref === 'object' && ref && ref.id !== undefined) {
+			names[String(ref.id)] = embeddedSchemaName(ref)
+		}
+	}
+	const counts = {}
+	for (const { schema, count } of pairCounts) {
+		if (count > 0) {
+			const name = names[String(schema)] || listedSchemaName(schema)
+			counts[name] = (counts[name] || 0) + count
+		}
+	}
+	return counts
+}
+
+/**
  * The category a publication is counted under: the name of its schema.
  *
  * @param {object} pub - The publication
@@ -661,6 +717,7 @@ export default {
 	name: 'Dashboard',
 	components: {
 		NcButton,
+		NcLoadingIcon,
 		CnDashboardPage,
 		CnStatsBlock,
 		CnChartWidget,
@@ -686,6 +743,18 @@ export default {
 			// TODO: Re-add when concept attachments widget is restored. Do NOT remove.
 			// PaperclipOff,
 			globalLoading: false,
+			// Which reads have answered at least once. The grid shows at once and
+			// each widget shows its own loading state until its read answers, so
+			// the page's first content does not wait for its slowest read.
+			loaded: {
+				catalogs: false,
+				publications: false,
+				activity: false,
+				usage: false,
+				searches: false,
+				categories: false,
+			},
+
 			error: null,
 			refreshTimer: null,
 			dashboardLayout: [...DEFAULT_LAYOUT],
@@ -696,6 +765,7 @@ export default {
 			publicationTotal: 0,
 			// Per-status totals from OR's ad-hoc aggregation; null until they load.
 			statusCounts: null,
+			categoryCounts: null,
 			// TODO: Re-add when concept attachments widget is restored. Do NOT remove.
 			// attachmentsList: [],
 		}
@@ -796,10 +866,14 @@ export default {
 
 		/** @spec openspec/changes/retrofit-2026-05-26-dashboard-widgets/tasks.md#task-1 */
 		publicationsByCategoryData() {
-			const counts = {}
-			for (const pub of this.allPublications) {
-				const name = publicationCategory(pub)
-				counts[name] = (counts[name] || 0) + 1
+			const counts = this.categoryCounts
+				? countedCategories(this.categoryCounts, this.allPublications)
+				: {}
+			if (Object.keys(counts).length === 0) {
+				for (const pub of this.allPublications) {
+					const name = publicationCategory(pub)
+					counts[name] = (counts[name] || 0) + 1
+				}
 			}
 			return {
 				labels: Object.keys(counts),
@@ -810,6 +884,17 @@ export default {
 		/** @spec openspec/changes/retrofit-2026-05-26-dashboard-widgets/tasks.md#task-1 */
 		hasData() {
 			return this.catalogs.length > 0 || this.allPublications.length > 0
+		},
+
+		/**
+		 * Whether the publication counts can be shown: the uncapped counts have
+		 * answered, or the publication page they fall back to has.
+		 *
+		 * @return {boolean}
+		 * @spec openspec/specs/dashboard/spec.md#requirement-dashboard-overview-view-dsh-010
+		 */
+		countsReady() {
+			return this.statusCounts !== null || this.loaded.publications
 		},
 
 		/**
@@ -891,14 +976,19 @@ export default {
 			this.error = null
 
 			try {
+				const settle = (read, key) =>
+					Promise.resolve(read).finally(() => {
+						this.loaded[key] = true
+					})
 				await Promise.allSettled([
-					objectStore.fetchCollection('catalog'),
+					settle(objectStore.fetchCollection('catalog'), 'catalogs'),
 					this.fetchPublicationAggregations(),
-					this.fetchAllPublications(),
-					this.fetchActivityChart(),
-					this.fetchUsageChart(),
-					this.fetchPopularSearchTerms(),
+					settle(this.fetchAllPublications(), 'publications'),
+					settle(this.fetchActivityChart(), 'activity'),
+					settle(this.fetchUsageChart(), 'usage'),
+					settle(this.fetchPopularSearchTerms(), 'searches'),
 				])
+				await settle(this.fetchCategoryCounts(), 'categories')
 			} catch (err) {
 				this.error =
 					err.message || t('opencatalogi', 'Failed to load dashboard data')
@@ -941,6 +1031,24 @@ export default {
 			}
 			this.statusCounts = counts
 			this.publicationTotal = counts.total
+		},
+
+		/**
+		 * Count the publications of each catalogue pair with OpenRegister's uncapped
+		 * count, so the category chart is not cut off at the 1,000 publications the
+		 * list page holds. When no count can be read the chart counts that page.
+		 *
+		 * @return {Promise<void>}
+		 * @spec openspec/specs/dashboard/spec.md#requirement-dashboard-overview-view-dsh-010
+		 */
+		async fetchCategoryCounts() {
+			this.categoryCounts = await fetchPairCounts({
+				pairs: catalogPairs(this.catalogs, objectStore.availableRegisters),
+				prefix: window.location.pathname.includes('/index.php')
+					? '/index.php'
+					: '',
+				headers: buildHeaders(),
+			})
 		},
 
 		/**

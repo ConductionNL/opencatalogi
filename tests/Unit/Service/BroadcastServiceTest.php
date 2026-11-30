@@ -95,9 +95,7 @@ class BroadcastServiceTest extends \PHPUnit\Framework\TestCase {
 				}
 			);
 
-		// Retry count and request timeout are now operator-tunable app-config
-		// keys (`broadcast_max_retries` / `broadcast_request_timeout`); honour the
-		// production defaults the service passes (3 retries, 30s timeout).
+		// Any integer setting the service reads answers its default.
 		$this->configMock->method('getValueInt')
 			->willReturnCallback(
 				static fn (string $app, string $key, int $default = 0): int => $default
@@ -397,13 +395,18 @@ class BroadcastServiceTest extends \PHPUnit\Framework\TestCase {
 
 	}//end testGetDirectoryUrlsReadsTheNestedObjectAndKeepsPositions()
 
-	// ===== sendBroadcastRequest tests =====
+	// ===== deliverDirectly tests =====
+	//
+	// A direct delivery makes ONE attempt: retries belong to OpenRegister's
+	// webhook retry policy (FED-OR-001, requirement "no app-local retry maths").
 
 	/**
-	 * Test sendBroadcastRequest succeeds on first attempt.
+	 * A direct delivery accepted with a 200 is a success.
+	 *
+	 * @spec openspec/changes/opencatalogi-delegate-broadcast-to-or-webhooks/specs/federation/spec.md#requirement-no-app-local-retry-maths-fed-or-001
 	 */
-	public function testSendBroadcastRequestSuccessFirstAttempt(): void {
-		$this->clientMock->method('post')
+	public function testDeliverDirectlySucceedsOnA200(): void {
+		$this->clientMock->expects($this->once())->method('post')
 			->willReturn(new Response(200));
 
 		$this->appManagerMock->method('getAppInfo')
@@ -415,18 +418,20 @@ class BroadcastServiceTest extends \PHPUnit\Framework\TestCase {
 
 		$result = $this->invokePrivateMethod(
 			$this->broadcastService,
-			'sendBroadcastRequest',
+			'deliverDirectly',
 			['https://target.example.com/api/directory', 'https://self.example.com/api/directory']
 		);
 
 		$this->assertTrue($result);
 
-	}//end testSendBroadcastRequestSuccessFirstAttempt()
+	}//end testDeliverDirectlySucceedsOnA200()
 
 	/**
-	 * Test sendBroadcastRequest succeeds with 201 status code.
+	 * A direct delivery accepted with a 201 is a success.
+	 *
+	 * @spec openspec/changes/opencatalogi-delegate-broadcast-to-or-webhooks/specs/federation/spec.md#requirement-no-app-local-retry-maths-fed-or-001
 	 */
-	public function testSendBroadcastRequestSuccess201(): void {
+	public function testDeliverDirectlySucceedsOnA201(): void {
 		$this->clientMock->method('post')
 			->willReturn(new Response(201));
 
@@ -435,89 +440,104 @@ class BroadcastServiceTest extends \PHPUnit\Framework\TestCase {
 
 		$result = $this->invokePrivateMethod(
 			$this->broadcastService,
-			'sendBroadcastRequest',
+			'deliverDirectly',
 			['https://target.example.com/api', 'https://self.example.com/api']
 		);
 
 		$this->assertTrue($result);
 
-	}//end testSendBroadcastRequestSuccess201()
+	}//end testDeliverDirectlySucceedsOnA201()
 
 	/**
-	 * Test sendBroadcastRequest returns false after all retries fail.
+	 * A failed request is tried once, logged once, and not retried.
+	 *
+	 * @spec openspec/changes/opencatalogi-delegate-broadcast-to-or-webhooks/specs/federation/spec.md#requirement-no-app-local-retry-maths-fed-or-001
 	 */
-	public function testSendBroadcastRequestAllRetriesFail(): void {
+	public function testDeliverDirectlyMakesOneAttemptAndDoesNotRetry(): void {
 		$request = new Request('POST', 'https://target.example.com/api');
 		$exception = new RequestException('Connection refused', $request);
 
-		$this->clientMock->method('post')
+		$this->clientMock->expects($this->once())->method('post')
 			->willThrowException($exception);
 
 		$this->appManagerMock->method('getAppInfo')
 			->willReturn(['version' => '1.0.0']);
 
-		$this->loggerMock->expects($this->exactly(3))
-			->method('warning');
-
 		$this->loggerMock->expects($this->once())
 			->method('error')
-			->with($this->stringContains('All 3 broadcast attempts'));
+			->with($this->stringContains(string: 'Connection refused'));
 
 		$result = $this->invokePrivateMethod(
 			$this->broadcastService,
-			'sendBroadcastRequest',
+			'deliverDirectly',
 			['https://target.example.com/api', 'https://self.example.com/api']
 		);
 
 		$this->assertFalse($result);
 
-	}//end testSendBroadcastRequestAllRetriesFail()
+	}//end testDeliverDirectlyMakesOneAttemptAndDoesNotRetry()
 
 	/**
-	 * Test sendBroadcastRequest returns false on non-success status codes.
+	 * A non-2xx answer is a failure, after one attempt.
+	 *
+	 * @spec openspec/changes/opencatalogi-delegate-broadcast-to-or-webhooks/specs/federation/spec.md#requirement-no-app-local-retry-maths-fed-or-001
 	 */
-	public function testSendBroadcastRequestNonSuccessStatus(): void {
-		$this->clientMock->method('post')
+	public function testDeliverDirectlyFailsOnANon2xxAnswer(): void {
+		$this->clientMock->expects($this->once())->method('post')
 			->willReturn(new Response(500));
 
 		$this->appManagerMock->method('getAppInfo')
 			->willReturn(['version' => '1.0.0']);
 
+		$this->loggerMock->expects($this->once())
+			->method('warning')
+			->with($this->stringContains(string: 'returned status 500'));
+
 		$result = $this->invokePrivateMethod(
 			$this->broadcastService,
-			'sendBroadcastRequest',
+			'deliverDirectly',
 			['https://target.example.com/api', 'https://self.example.com/api']
 		);
 
 		$this->assertFalse($result);
 
-	}//end testSendBroadcastRequestNonSuccessStatus()
+	}//end testDeliverDirectlyFailsOnANon2xxAnswer()
 
 	/**
-	 * Test sendBroadcastRequest succeeds on retry after initial failure.
+	 * The legacy retry settings, constants and getters are gone, and no
+	 * integer setting is read for a broadcast (FED-OR-001 "legacy constants
+	 * are removed"; a fresh install reads no `broadcast_max_retries`).
+	 *
+	 * @spec openspec/changes/opencatalogi-delegate-broadcast-to-or-webhooks/specs/federation/spec.md#requirement-no-app-local-retry-maths-fed-or-001
 	 */
-	public function testSendBroadcastRequestSuccessOnRetry(): void {
-		$request = new Request('POST', 'https://target.example.com/api');
-		$exception = new RequestException('Timeout', $request);
+	public function testNoAppLocalRetrySettingsRemain(): void {
+		$reflection = new \ReflectionClass(BroadcastService::class);
+		foreach (['DEFAULT_MAX_RETRIES', 'MAX_RETRY_WALL_SECONDS', 'CONFIG_MAX_RETRIES', 'CONFIG_REQUEST_TIMEOUT'] as $constant) {
+			$this->assertFalse(condition: $reflection->hasConstant($constant), message: $constant . ' is still defined');
+		}
 
-		$this->clientMock->method('post')
-			->willReturnOnConsecutiveCalls(
-				$this->throwException($exception),
-				new Response(200)
-			);
+		foreach (['sendBroadcastRequest', 'getMaxRetries', 'getRequestTimeout', 'wallTimeSpent', 'mayRetry'] as $method) {
+			$this->assertFalse(condition: $reflection->hasMethod($method), message: $method . '() is still defined');
+		}
 
-		$this->appManagerMock->method('getAppInfo')
-			->willReturn(['version' => '1.0.0']);
+		$source = (string) file_get_contents((string) $reflection->getFileName());
+		$this->assertStringNotContainsString(needle: 'broadcast_max_retries', haystack: $source);
+		$this->assertStringNotContainsString(needle: 'broadcast_request_timeout', haystack: $source);
+		$this->assertDoesNotMatchRegularExpression(pattern: '/\bsleep\s*\(/', string: $source);
 
-		$result = $this->invokePrivateMethod(
-			$this->broadcastService,
-			'sendBroadcastRequest',
-			['https://target.example.com/api', 'https://self.example.com/api']
+		$config = $this->createMock(originalClassName: IAppConfig::class);
+		$config->method('getValueString')->willReturnArgument(2);
+		$config->expects($this->never())->method('getValueInt');
+		new BroadcastService(
+			$this->urlGeneratorMock,
+			$this->containerMock,
+			$this->appManagerMock,
+			$this->loggerMock,
+			$config,
+			new FederationHostPolicy($config)
 		);
 
-		$this->assertTrue($result);
-
-	}//end testSendBroadcastRequestSuccessOnRetry()
+	}//end testNoAppLocalRetrySettingsRemain()
 
 	// ===== broadcast tests =====
 
@@ -815,67 +835,12 @@ class BroadcastServiceTest extends \PHPUnit\Framework\TestCase {
 
 	}//end testBroadcastSpecificUrlEqualsSelf()
 
-	/**
-	 * getMaxRetries() / getRequestTimeout() honour the operator-configured
-	 * app-config keys and fall back to the shipped defaults otherwise.
-	 *
-	 * @return void
-	 */
-	public function testRetryAndTimeoutAreOperatorTunable(): void {
-		$config = $this->createMock(IAppConfig::class);
-		$config->method('getValueString')->willReturnArgument(2);
-		$config->method('getValueInt')->willReturnMap(
-			[
-				['opencatalogi', 'broadcast_max_retries', 3, 7],
-				['opencatalogi', 'broadcast_request_timeout', 30, 12],
-			]
-		);
-
-		$service = new BroadcastService(
-			$this->urlGeneratorMock,
-			$this->containerMock,
-			$this->appManagerMock,
-			$this->loggerMock,
-			$config,
-			new FederationHostPolicy($config)
-		);
-
-		$this->assertSame(7, $this->invokePrivateMethod($service, 'getMaxRetries'));
-		$this->assertSame(12, $this->invokePrivateMethod($service, 'getRequestTimeout'));
-
-	}//end testRetryAndTimeoutAreOperatorTunable()
-
-	/**
-	 * Out-of-range config values are clamped so the loop always runs at least
-	 * once and the timeout is never below one second.
-	 *
-	 * @return void
-	 */
-	public function testRetryAndTimeoutClampInvalidValues(): void {
-		$config = $this->createMock(IAppConfig::class);
-		$config->method('getValueString')->willReturnArgument(2);
-		$config->method('getValueInt')->willReturn(0);
-
-		$service = new BroadcastService(
-			$this->urlGeneratorMock,
-			$this->containerMock,
-			$this->appManagerMock,
-			$this->loggerMock,
-			$config,
-			new FederationHostPolicy($config)
-		);
-
-		$this->assertSame(1, $this->invokePrivateMethod($service, 'getMaxRetries'));
-		$this->assertSame(1, $this->invokePrivateMethod($service, 'getRequestTimeout'));
-
-	}//end testRetryAndTimeoutClampInvalidValues()
-
 	// ===== enqueueBroadcast tests =====
 	//
-	// enqueueBroadcast() is the Phase 1 adapter from
-	// openspec/changes/opencatalogi-delegate-broadcast-to-or-webhooks: it wraps
-	// the existing synchronous sendBroadcastRequest() in a BroadcastResult
-	// without changing dispatch behaviour, so these targets are literal IPs
+	// enqueueBroadcast() from
+	// openspec/changes/opencatalogi-delegate-broadcast-to-or-webhooks: without
+	// OpenRegister's per-target delivery it delivers directly, in one attempt,
+	// and answers a BroadcastResult, so these targets are literal IPs
 	// (no DNS lookup) rather than the `@group network`-tagged hostnames used
 	// by the broadcast() tests above.
 

@@ -10,9 +10,13 @@
 
 import Settings from './Settings.vue'
 
+const mockErrors = []
 jest.mock(
 	'@nextcloud/dialogs',
-	() => ({ showError: () => {}, showSuccess: () => {} }),
+	() => ({
+		showError: (message) => mockErrors.push(message),
+		showSuccess: () => {},
+	}),
 	{ virtual: true },
 )
 jest.mock('@nextcloud/dialogs/style.css', () => ({}), { virtual: true })
@@ -139,17 +143,16 @@ describe('Settings loadSyncOptions', () => {
 })
 
 describe('Settings saveAll', () => {
-	it('stores every object type with the register and its schema', async () => {
+	const objectTypes = ['catalog', 'theme']
+
+	it("stores every object type with the mapping's register and its schema", async () => {
 		axios.put.mockResolvedValue({})
 		const ctx = vm({
-			selectedRegister: { value: '5' },
-			hasSchemas: true,
-			configuration: {
-				catalog: { schema: { value: '12' } },
-				theme: { schema: null },
-			},
+			settings: { objectTypes },
+			configuration: {},
+			selectedRegister: null,
 		})
-		await ctx.saveAll()
+		await ctx.saveAll({ register: 5, catalog_schema: 12, theme_schema: '' })
 		expect(axios.put).toHaveBeenCalledWith(
 			'/nc/apps/opencatalogi/api/settings',
 			{
@@ -172,27 +175,89 @@ describe('Settings saveAll', () => {
 		expect(ctx.saving).toBe(false)
 	})
 
-	it.each([
-		[{ selectedRegister: null, hasSchemas: true }],
-		[{ selectedRegister: { value: '5' }, hasSchemas: false }],
-	])('saves nothing for %j', async (state) => {
-		const ctx = vm({ configuration: {}, ...state })
-		await ctx.saveAll()
-		expect(axios.put).not.toHaveBeenCalled()
+	it("keeps the saved mapping as the page's selection", async () => {
+		axios.put.mockResolvedValue({})
+		const ctx = vm({
+			settings: { objectTypes },
+			configuration: { catalog: { schema: { label: 'Old', value: '9' } } },
+			selectedRegister: null,
+		})
+		await ctx.saveAll({ register: '5', catalog_schema: '12', theme_schema: '' })
+		expect(ctx.selectedRegister).toEqual({ label: '', value: '5' })
+		expect(ctx.configuration).toEqual({
+			catalog: { schema: { label: '', value: '12' } },
+			theme: { schema: null },
+		})
 	})
 
-	it('logs a failed save', async () => {
+	it.each([[undefined], [{}], [{ register: '', catalog_schema: '12' }]])(
+		'saves nothing for a mapping without a register (%j)',
+		async (mapping) => {
+			const ctx = vm({ settings: { objectTypes }, configuration: {} })
+			await ctx.saveAll(mapping)
+			expect(axios.put).not.toHaveBeenCalled()
+		},
+	)
+
+	it('logs a failed save, tells the administrator and keeps the selection', async () => {
+		mockErrors.length = 0
 		axios.put.mockRejectedValue(new Error('denied'))
 		const ctx = vm({
-			selectedRegister: { value: '5' },
-			hasSchemas: true,
+			settings: { objectTypes },
 			configuration: {},
+			selectedRegister: null,
 		})
-		await ctx.saveAll()
+		await ctx.saveAll({ register: '5' })
 		expect(console.error).toHaveBeenCalledWith(
 			'Failed to save settings:',
 			expect.any(Error),
 		)
+		expect(mockErrors).toEqual(['[Failed to save settings]'])
+		expect(ctx.selectedRegister).toBe(null)
 		expect(ctx.saving).toBe(false)
+	})
+
+	it('shows no error after a save that succeeded', async () => {
+		mockErrors.length = 0
+		axios.put.mockResolvedValue({})
+		const ctx = vm({ settings: { objectTypes }, configuration: {} })
+		await ctx.saveAll({ register: '5' })
+		expect(mockErrors).toEqual([])
+	})
+})
+
+describe('Settings register mapping', () => {
+	it('draws one group with a schema per object type', () => {
+		const groups = Settings.computed.registerMappingGroups.call({
+			settings: { objectTypes: ['catalog', 'theme'] },
+			t: (app, text) => `[${text}]`,
+		})
+		expect(groups).toEqual([
+			{
+				name: '[Publications]',
+				registerConfigKey: 'register',
+				types: [
+					{
+						slug: 'catalog',
+						label: 'Catalog',
+						configKey: 'catalog_schema',
+					},
+					{ slug: 'theme', label: 'Theme', configKey: 'theme_schema' },
+				],
+			},
+		])
+	})
+
+	it('hands the mapping the selected register and schemas', () => {
+		const configuration = Settings.computed.registerMappingConfiguration.call({
+			settings: { objectTypes: ['catalog', 'theme'] },
+			configuration: { catalog: { schema: { value: 12 } } },
+			selectedRegister: { value: 5 },
+		})
+		expect(configuration).toEqual({
+			register: '5',
+			catalog_schema: '12',
+			theme_schema: '',
+		})
 	})
 })

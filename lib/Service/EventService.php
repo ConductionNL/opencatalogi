@@ -37,6 +37,7 @@ use OCA\OpenCatalogi\Contract\EventServiceInterface;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 use OCP\App\IAppManager;
+use OCP\Files\IRootFolder;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
@@ -697,7 +698,7 @@ class EventService implements EventServiceInterface {
 	 *
 	 * @return AttachmentReadingQueueInterface|null
 	 *
-	 * @spec openspec/changes/scanned-attachments-become-searchable/specs/search/spec.md#requirement-a-published-scan-is-read-by-ocr-so-search-finds-its-words-req-socr-001
+	 * @spec openspec/changes/archive/2026-11-29-scanned-attachments-become-searchable/specs/search/spec.md#requirement-a-published-scan-is-read-by-ocr-so-search-finds-its-words-req-socr-001
 	 */
 	private function readingQueue(): ?AttachmentReadingQueueInterface {
 		try {
@@ -716,7 +717,7 @@ class EventService implements EventServiceInterface {
 	/**
 	 * Create the share link of one file, and say why when that failed.
 	 *
-	 * The FileMapper path gets the `/OpenRegister/` prefix the file service expects.
+	 * The file service is handed the file's absolute path ({@see absolutePathOf()}).
 	 * An empty link, or one that says the file was not found, counts as a failure.
 	 *
 	 * @param mixed $fileService The OpenRegister file service.
@@ -727,7 +728,7 @@ class EventService implements EventServiceInterface {
 	private function shareFileError(mixed $fileService, array $file): ?string {
 		$fileName = ($file['name'] ?? 'unknown');
 		try {
-			$shareLink = $fileService->createShareLink('/OpenRegister/' . ($file['path'] ?? ''));
+			$shareLink = $fileService->createShareLink($this->absolutePathOf(file: $file));
 		} catch (\Exception $e) {
 			return "Failed to publish file {$fileName}: " . $e->getMessage();
 		}
@@ -738,6 +739,46 @@ class EventService implements EventServiceInterface {
 
 		return null;
 	}//end shareFileError()
+
+	/**
+	 * The absolute path of a listed file, read from Nextcloud's root folder by its id.
+	 *
+	 * The FileMapper path is relative to the home of OpenRegister's system user,
+	 * and that user's folder is not named the same on every instance
+	 * (`/openregister/` on a current install, where a hard-coded `/OpenRegister/`
+	 * prefix pointed at no file, so no attachment was ever shared). The node the
+	 * id names carries its real path. Only when the id resolves to nothing is the
+	 * historical prefix used.
+	 *
+	 * @param array $file The file, as FileMapper lists it.
+	 *
+	 * @return string The path from the root.
+	 *
+	 * @spec openspec/specs/auto-publishing/spec.md#requirement-auto-publish-file-attachments-when-auto_publish_attachments-is-enabled-apb-004
+	 */
+	private function absolutePathOf(array $file): string {
+		$fallback = '/OpenRegister/' . ($file['path'] ?? '');
+		$fileId = (int)($file['fileid'] ?? 0);
+		if ($fileId <= 0) {
+			return $fallback;
+		}
+
+		try {
+			$root = $this->container->get(IRootFolder::class);
+			$node = null;
+			if ($root instanceof IRootFolder) {
+				$node = $root->getFirstNodeById($fileId);
+			}
+		} catch (\Throwable) {
+			return $fallback;
+		}
+
+		if ($node === null) {
+			return $fallback;
+		}
+
+		return $node->getPath();
+	}//end absolutePathOf()
 
 	/**
 	 * Whether a share link answer is empty or says the file was not found.

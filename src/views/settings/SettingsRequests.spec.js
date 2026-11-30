@@ -281,49 +281,6 @@ describe('Settings savePublicCacheSeconds and saveChannelSources', () => {
 	})
 })
 
-describe('Settings hasSchemas', () => {
-	/**
-	 * hasSchemas for a register list and a selection.
-	 *
-	 * @param {Array<object>} availableRegisters The registers.
-	 * @param {object|null} selectedRegister The selection.
-	 * @return {boolean} The answer.
-	 */
-	function has(availableRegisters, selectedRegister) {
-		return Settings.computed.hasSchemas.call({
-			settings: { availableRegisters },
-			selectedRegister,
-		})
-	}
-
-	it.each([
-		['no selection', [{ id: 1, schemas: [1] }], null, false],
-		['an unknown register', [{ id: 1, schemas: [1] }], { value: '2' }, false],
-		[
-			'schemas that are not a list',
-			[{ id: 1, schemas: 'x' }],
-			{ value: '1' },
-			false,
-		],
-		['no schemas', [{ id: 1, schemas: [] }], { value: '1' }, false],
-		['schema ids', [{ id: 1, schemas: [5] }], { value: '1' }, true],
-		[
-			'schema objects with id',
-			[{ id: 1, schemas: [{ id: 5 }] }],
-			{ value: '1' },
-			true,
-		],
-		[
-			'schema objects without id',
-			[{ id: 1, schemas: [{}, null, 'x'] }],
-			{ value: '1' },
-			false,
-		],
-	])('is right for %s', (label, registers, selected, expected) => {
-		expect(has(registers, selected)).toBe(expected)
-	})
-})
-
 describe('Settings publication languages (publication-translations D6)', () => {
 	it.each([
 		['["nl","en","de"]', ['nl', 'en', 'de']],

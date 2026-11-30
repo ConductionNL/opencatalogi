@@ -18,8 +18,8 @@
  *
  * WHAT IT CREATES AND REMOVES. One batch, deleted in afterAll.
  *
- * @e2e openspec/changes/published-file-carries-its-facts/specs/woo-compliance/spec.md#scenario-the-officer-sees-what-was-written REQ-PFF-002
- * @spec openspec/changes/published-file-carries-its-facts/tasks.md#task-2.3
+ * @e2e openspec/changes/archive/2026-11-29-published-file-carries-its-facts/specs/woo-compliance/spec.md#scenario-the-officer-sees-what-was-written REQ-PFF-002
+ * @spec openspec/changes/archive/2026-11-29-published-file-carries-its-facts/tasks.md#task-2.3
  */
 
 import { expect, test } from './authenticated-request.ts'

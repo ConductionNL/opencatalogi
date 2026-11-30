@@ -215,7 +215,8 @@ final class OutboundGateWiringTest extends TestCase {
 	 * @return bool
 	 */
 	private static function send(BroadcastService $service): bool {
-		return (new ReflectionMethod($service, 'sendBroadcastRequest'))->invoke($service, 'https://directory.example/api', 'https://catalogus.example/api/directory');
+		return (new ReflectionMethod($service, 'deliverDirectly'))
+			->invoke($service, 'https://directory.example/api', 'https://catalogus.example/api/directory');
 	}//end send()
 
 	/**
@@ -375,10 +376,10 @@ final class OutboundGateWiringTest extends TestCase {
 		$urls = $this->createMock(IURLGenerator::class);
 		$urls->method('getBaseUrl')->willReturn('https://woo.example.nl');
 		$categories = new WooCategoryRegistry(
-			new TooiVocabularyService(),
+			\Unit\Support\RecordedTooiRegister::service(),
 			$this->createMock(SettingsService::class),
 			$this->createMock(LoggerInterface::class),
-			new LocalCategoryAdmission(new TooiVocabularyService()),
+			new LocalCategoryAdmission(tooiVocabulary: \Unit\Support\RecordedTooiRegister::service()),
 		);
 
 		return new WooRegistrationService($readiness, $index, $this->createMock(SettingsService::class), $config, $urls, $categories);

@@ -11,7 +11,7 @@
  * SPDX-License-Identifier: EUPL-1.2
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * @link https://www.OpenCatalogi.nl
- * @spec openspec/changes/scanned-attachments-become-searchable/specs/search/spec.md#requirement-a-published-scan-is-read-by-ocr-so-search-finds-its-words-req-socr-001
+ * @spec openspec/changes/archive/2026-11-29-scanned-attachments-become-searchable/specs/search/spec.md#requirement-a-published-scan-is-read-by-ocr-so-search-finds-its-words-req-socr-001
  */
 
 declare(strict_types=1);
@@ -36,6 +36,8 @@ use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\NullLogger;
 use ReflectionMethod;
+
+require_once __DIR__ . '/../Woo/Support/BatchWriters.php';
 
 /**
  * Double of OpenRegister's FileService for the Woo batch attach.
@@ -140,7 +142,7 @@ class AttachmentReadingCallersTest extends TestCase {
 		$apps = $this->createMock(IAppManager::class);
 		$apps->method('isInstalled')->willReturn(true);
 
-		$writer = new BatchPublicationWriter(
+		$writer = \OCA\OpenCatalogi\Tests\Unit\Service\Woo\Support\BatchWriters::make(
 			$this->createMock(IRootFolder::class),
 			$container,
 			$this->createMock(PublicationLinker::class),
@@ -163,7 +165,7 @@ class AttachmentReadingCallersTest extends TestCase {
 		$container = $this->createMock(ContainerInterface::class);
 		$container->method('get')->willReturn($fileService);
 
-		$writer = new BatchPublicationWriter(
+		$writer = \OCA\OpenCatalogi\Tests\Unit\Service\Woo\Support\BatchWriters::make(
 			$this->createMock(IRootFolder::class),
 			$container,
 			$this->createMock(PublicationLinker::class),

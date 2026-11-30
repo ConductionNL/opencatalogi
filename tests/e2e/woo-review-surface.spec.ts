@@ -15,11 +15,11 @@
  *
  * WHAT IT CREATES AND REMOVES. The batch and the two files, removed in afterAll.
  *
- * @e2e openspec/changes/woo-review-surface/specs/woo-transparency/spec.md#scenario-the-reviewer-sees-each-document-as-the-public-will REQ-WRV-001
- * @e2e openspec/changes/woo-review-surface/specs/woo-transparency/spec.md#scenario-a-rejected-batch-goes-back-to-its-author-with-the-reason REQ-WRV-002
- * @e2e openspec/changes/woo-review-surface/specs/woo-transparency/spec.md#scenario-the-reviewer-reads-the-log REQ-WRV-003
- * @spec openspec/changes/woo-review-surface/tasks.md#task-2.2
- * @spec openspec/changes/woo-review-surface/tasks.md#task-3.3
+ * @e2e openspec/changes/archive/2026-11-29-woo-review-surface/specs/woo-transparency/spec.md#scenario-the-reviewer-sees-each-document-as-the-public-will REQ-WRV-001
+ * @e2e openspec/changes/archive/2026-11-29-woo-review-surface/specs/woo-transparency/spec.md#scenario-a-rejected-batch-goes-back-to-its-author-with-the-reason REQ-WRV-002
+ * @e2e openspec/changes/archive/2026-11-29-woo-review-surface/specs/woo-transparency/spec.md#scenario-the-reviewer-reads-the-log REQ-WRV-003
+ * @spec openspec/changes/archive/2026-11-29-woo-review-surface/tasks.md#task-2.2
+ * @spec openspec/changes/archive/2026-11-29-woo-review-surface/tasks.md#task-3.3
  */
 
 import type { APIRequestContext } from '@playwright/test'

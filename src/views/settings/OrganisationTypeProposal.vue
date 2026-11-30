@@ -90,7 +90,7 @@ export const SCHEME = 'informatiecategorieen'
 /**
  * The label of each organisation type the server offers.
  *
- * @spec openspec/changes/woo-value-list-curation/specs/woo-compliance/spec.md#requirement-categories-that-do-not-apply-are-hidden-and-their-sitemap-stays-valid-req-wvl-004
+ * @spec openspec/changes/archive/2026-11-29-woo-value-list-curation/specs/woo-compliance/spec.md#requirement-categories-that-do-not-apply-are-hidden-and-their-sitemap-stays-valid-req-wvl-004
  * @return {object} Labels by type.
  */
 export function typeLabels() {
@@ -118,7 +118,7 @@ export function typeLabels() {
  * written as `hidden` on their value-list choice. The server refuses to hide
  * a category with publications filed under it and says how many.
  *
- * @spec openspec/changes/woo-value-list-curation/specs/woo-compliance/spec.md#requirement-categories-that-do-not-apply-are-hidden-and-their-sitemap-stays-valid-req-wvl-004
+ * @spec openspec/changes/archive/2026-11-29-woo-value-list-curation/specs/woo-compliance/spec.md#requirement-categories-that-do-not-apply-are-hidden-and-their-sitemap-stays-valid-req-wvl-004
  */
 export default {
 	name: 'OrganisationTypeProposal',
@@ -149,7 +149,7 @@ export default {
 		/**
 		 * The organisation types as select options.
 		 *
-		 * @spec openspec/changes/woo-value-list-curation/specs/woo-compliance/spec.md#requirement-categories-that-do-not-apply-are-hidden-and-their-sitemap-stays-valid-req-wvl-004
+		 * @spec openspec/changes/archive/2026-11-29-woo-value-list-curation/specs/woo-compliance/spec.md#requirement-categories-that-do-not-apply-are-hidden-and-their-sitemap-stays-valid-req-wvl-004
 		 * @return {Array<object>} The options.
 		 */
 		typeOptions() {
@@ -163,7 +163,7 @@ export default {
 		/**
 		 * The option of the type set, or null.
 		 *
-		 * @spec openspec/changes/woo-value-list-curation/specs/woo-compliance/spec.md#requirement-categories-that-do-not-apply-are-hidden-and-their-sitemap-stays-valid-req-wvl-004
+		 * @spec openspec/changes/archive/2026-11-29-woo-value-list-curation/specs/woo-compliance/spec.md#requirement-categories-that-do-not-apply-are-hidden-and-their-sitemap-stays-valid-req-wvl-004
 		 * @return {object|null} The option.
 		 */
 		selectedOption() {
@@ -179,7 +179,7 @@ export default {
 		/**
 		 * Read the type, its proposal and the category labels.
 		 *
-		 * @spec openspec/changes/woo-value-list-curation/specs/woo-compliance/spec.md#requirement-categories-that-do-not-apply-are-hidden-and-their-sitemap-stays-valid-req-wvl-004
+		 * @spec openspec/changes/archive/2026-11-29-woo-value-list-curation/specs/woo-compliance/spec.md#requirement-categories-that-do-not-apply-are-hidden-and-their-sitemap-stays-valid-req-wvl-004
 		 * @return {Promise<void>}
 		 */
 		async load() {
@@ -199,7 +199,7 @@ export default {
 		/**
 		 * Set the organisation type and show its proposal; nothing is hidden yet.
 		 *
-		 * @spec openspec/changes/woo-value-list-curation/specs/woo-compliance/spec.md#requirement-categories-that-do-not-apply-are-hidden-and-their-sitemap-stays-valid-req-wvl-004
+		 * @spec openspec/changes/archive/2026-11-29-woo-value-list-curation/specs/woo-compliance/spec.md#requirement-categories-that-do-not-apply-are-hidden-and-their-sitemap-stays-valid-req-wvl-004
 		 * @param {object|null} option The chosen option.
 		 * @return {Promise<void>}
 		 */
@@ -225,7 +225,7 @@ export default {
 		/**
 		 * Hide every checked category, one choice each; refusals are listed and the rest still hidden.
 		 *
-		 * @spec openspec/changes/woo-value-list-curation/specs/woo-compliance/spec.md#requirement-categories-that-do-not-apply-are-hidden-and-their-sitemap-stays-valid-req-wvl-004
+		 * @spec openspec/changes/archive/2026-11-29-woo-value-list-curation/specs/woo-compliance/spec.md#requirement-categories-that-do-not-apply-are-hidden-and-their-sitemap-stays-valid-req-wvl-004
 		 * @return {Promise<void>}
 		 */
 		async hideChecked() {
@@ -254,7 +254,7 @@ export default {
 		/**
 		 * Check or uncheck a proposed category.
 		 *
-		 * @spec openspec/changes/woo-value-list-curation/specs/woo-compliance/spec.md#requirement-categories-that-do-not-apply-are-hidden-and-their-sitemap-stays-valid-req-wvl-004
+		 * @spec openspec/changes/archive/2026-11-29-woo-value-list-curation/specs/woo-compliance/spec.md#requirement-categories-that-do-not-apply-are-hidden-and-their-sitemap-stays-valid-req-wvl-004
 		 * @param {string} uri The category's URI.
 		 * @param {boolean} on Whether it is checked.
 		 * @return {void}
@@ -269,7 +269,7 @@ export default {
 		/**
 		 * Keep the answer and check every proposed category.
 		 *
-		 * @spec openspec/changes/woo-value-list-curation/specs/woo-compliance/spec.md#requirement-categories-that-do-not-apply-are-hidden-and-their-sitemap-stays-valid-req-wvl-004
+		 * @spec openspec/changes/archive/2026-11-29-woo-value-list-curation/specs/woo-compliance/spec.md#requirement-categories-that-do-not-apply-are-hidden-and-their-sitemap-stays-valid-req-wvl-004
 		 * @param {object} data The answer: `{type, types, proposal}`.
 		 * @return {void}
 		 */
@@ -283,7 +283,7 @@ export default {
 		/**
 		 * The label of a proposed category, its code when the list is not loaded.
 		 *
-		 * @spec openspec/changes/woo-value-list-curation/specs/woo-compliance/spec.md#requirement-categories-that-do-not-apply-are-hidden-and-their-sitemap-stays-valid-req-wvl-004
+		 * @spec openspec/changes/archive/2026-11-29-woo-value-list-curation/specs/woo-compliance/spec.md#requirement-categories-that-do-not-apply-are-hidden-and-their-sitemap-stays-valid-req-wvl-004
 		 * @param {object} item The proposed category.
 		 * @return {string} The label.
 		 */
@@ -296,7 +296,7 @@ export default {
 /**
  * The label of each value-list entry by its URI.
  *
- * @spec openspec/changes/woo-value-list-curation/specs/woo-compliance/spec.md#requirement-categories-that-do-not-apply-are-hidden-and-their-sitemap-stays-valid-req-wvl-004
+ * @spec openspec/changes/archive/2026-11-29-woo-value-list-curation/specs/woo-compliance/spec.md#requirement-categories-that-do-not-apply-are-hidden-and-their-sitemap-stays-valid-req-wvl-004
  * @param {Array<object>} entries The entries: `{uri, label}`.
  * @return {object} Labels by URI.
  */

@@ -51,7 +51,7 @@ import {
  * value that is not on the list is named under the field, so a legacy
  * free-text licence is visible rather than silently shown as empty.
  *
- * @spec openspec/changes/dcat-catalogue-completion/tasks.md#task-1.4
+ * @spec openspec/changes/archive/2026-11-29-dcat-catalogue-completion/tasks.md#task-1.4
  */
 export default {
 	name: 'LicencePicker',
@@ -80,12 +80,12 @@ export default {
 	},
 
 	computed: {
-		/** @spec openspec/changes/dcat-catalogue-completion/tasks.md#task-1.4 */
+		/** @spec openspec/changes/archive/2026-11-29-dcat-catalogue-completion/tasks.md#task-1.4 */
 		options() {
 			return licenceOptions(this.rows, getLanguage())
 		},
 
-		/** @spec openspec/changes/dcat-catalogue-completion/tasks.md#task-1.4 */
+		/** @spec openspec/changes/archive/2026-11-29-dcat-catalogue-completion/tasks.md#task-1.4 */
 		selected() {
 			return licenceOptionFor(this.options, this.modelValue)
 		},
@@ -94,7 +94,7 @@ export default {
 		 * Whether a stored value is not on the list (only known once the list is read).
 		 *
 		 * @return {boolean}
-		 * @spec openspec/changes/dcat-catalogue-completion/tasks.md#task-1.4
+		 * @spec openspec/changes/archive/2026-11-29-dcat-catalogue-completion/tasks.md#task-1.4
 		 */
 		unlisted() {
 			return (
@@ -110,7 +110,7 @@ export default {
 	 * Read the licence list once the picker is on the page.
 	 *
 	 * @return {Promise<void>}
-	 * @spec openspec/changes/dcat-catalogue-completion/tasks.md#task-1.4
+	 * @spec openspec/changes/archive/2026-11-29-dcat-catalogue-completion/tasks.md#task-1.4
 	 */
 	async mounted() {
 		try {
@@ -130,7 +130,7 @@ export default {
 		 *
 		 * @param {{id: string}|null} option The chosen option.
 		 * @return {void}
-		 * @spec openspec/changes/dcat-catalogue-completion/tasks.md#task-1.4
+		 * @spec openspec/changes/archive/2026-11-29-dcat-catalogue-completion/tasks.md#task-1.4
 		 */
 		choose(option) {
 			this.$emit('update:modelValue', option?.id || '')

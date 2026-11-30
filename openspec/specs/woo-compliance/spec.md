@@ -233,34 +233,28 @@ store, so every document claims the default.
 
 ### Requirement: Bundled TOOI/DiWoo value lists and a DIWOO validator (WOO-TOOI-004)
 
-The OpenCatalogi register bundle MUST ship the TOOI/DiWoo value lists
-(informatiecategorieën, organisatie-identificatoren, soortHandeling) as
-reference data, and admin/publisher settings MUST provide a "Validate DIWOO
-output" action that runs the sitemap mapping in a dry-run mode and reports, per
-document, any axis that could not resolve to an official value-list URI, and
-every document whose publication has no title (axis `officieleTitel`). The
-validator MUST be advisory — it MUST NOT prevent the sitemap from being served.
+The TOOI/DiWoo value lists (informatiecategorieën, organisatie-identificatoren,
+soortHandeling, documentsoorten, talen) MUST be read from OpenRegister's
+vocabulary register and refreshed from their national source (REQ-WVC-001,
+REQ-WVC-002); OpenCatalogi MUST NOT ship a bundled copy. Admin/publisher
+settings MUST provide a "Validate DIWOO output" action that runs the sitemap
+mapping in a dry-run mode and reports, per document, any axis that could not
+resolve to an official value-list URI. The validator MUST be advisory: it MUST
+NOT prevent the sitemap from being served.
 
 #### Scenario: value lists resolvable at render time
-<!-- @e2e exclude Bundled reference data; proven by TooiVocabularyServiceTest and SitemapServiceTest resolving the lists at render time. -->
-- **GIVEN** the OpenCatalogi register bundle is installed
+
+- **GIVEN** OpenRegister's vocabulary register holds the TOOI schemes
 - **WHEN** a DIWOO sitemap is generated
 - **THEN** the informatiecategorie, organisatie, and soortHandeling value lists
   MUST be resolvable for binding
 
 #### Scenario: validator reports an unresolved axis
-<!-- @e2e exclude Dry-run report contract; proven by SitemapServiceTest::testMapDiwooDocumentOmitsUnresolvedAxesAndReports. -->
+
 - **GIVEN** a catalog with one publication whose organisation lacks a `tooiIdentifier`
 - **WHEN** the publisher runs "Validate DIWOO output"
 - **THEN** the report MUST list that document with the unresolved `publisher` axis
 - **AND** the sitemap endpoint MUST still serve XML for the catalog
-
-#### Scenario: validator reports a publication without a title
-<!-- @e2e exclude Dry-run report contract; proven by SitemapServiceTest::testAPublicationWithoutATitleIsReported. -->
-- **GIVEN** a publication with a downloadable file and no title
-- **WHEN** the publisher runs "Validate DIWOO output"
-- **THEN** the report MUST list that document with the axis `officieleTitel`
-- **AND** the sitemap page MUST still list the document
 
 ### Requirement: Harvester-readiness self-check validates the deployed public WOO surface (WOO-HR-001)
 
@@ -484,7 +478,7 @@ The publication schema SHALL carry an optional property `wooCategory` whose valu
 
 ### Requirement: The information categories are data, not code (REQ-WIC-001)
 
-Adding an information category SHALL need no code change. `WooCategoryRegistry` SHALL serve the 18 members of the `scw_woo_informatiecategorieen` waardelijst together with every category stored as an `informationCategory` object, and the sitemap routes, the `robots.txt` lines, the national-index registration request and `GET /api/woo/categories` SHALL all be built from that one set. The sitemap file name of a category SHALL be `sitemapindex-diwoo-{code}.xml`, because the national harvester matches that name.
+Adding an information category SHALL need no code change. `WooCategoryRegistry` SHALL serve the 18 members of the `scw_woo_informatiecategorieen` waardelijst together with every category stored as an `informationCategory` object, and the sitemap routes, the `robots.txt` lines, the national-index registration request and `GET /api/woo/categories` SHALL all be built from that one set. The sitemap file name of a category SHALL be `sitemapindex-diwoo-{code}.xml`, because the national harvester matches that name. Every category of the set, hidden or not, SHALL keep its sitemap index; a hidden category's index SHALL be well formed and empty (REQ-WVL-004, decision D5). Officer pick lists and `GET /api/woo/categories/public` SHALL leave hidden categories out and follow the administrator's order (REQ-WVL-002).
 
 #### Scenario: An operator adds a category of their own
 
@@ -502,6 +496,13 @@ Adding an information category SHALL need no code change. `WooCategoryRegistry` 
 - **THEN** the publication is listed with the TOOI URI `…/kern/c_816e508d`
 
 > @e2e exclude The emitted XML carries this; PHPUnit (SitemapServiceTest, WooCategoryRegistryTest) asserts the file name and the URI.
+
+#### Scenario: The set is stable for the harvester
+<!-- @e2e exclude Sitemap and robots contract; proven by WooCategoryRegistryTest::testAHiddenCategoryKeepsItsSitemapIndexAndRobotsLine. -->
+
+- **GIVEN** one hidden category
+- **WHEN** `robots.txt` and that category's sitemap index are requested
+- **THEN** `robots.txt` still names the index and the index is valid and empty
 
 ### Requirement: A locally added category publishes under a waardelijst member (REQ-WIC-002)
 
@@ -1068,6 +1069,305 @@ A listener on OpenRegister's `PermissionsDeclaringEvent` SHALL declare the verbs
 - **WHEN** the controller methods listed above are read
 - **THEN** none carries `#[AuthorizedAdminSetting]` and each calls `may()` with its verb before acting
 
+### Requirement: A file's type comes from its bytes (REQ-PFF-001)
+
+`OCA\OpenCatalogi\Service\FileFacts::mimeTypeOf(\OCP\Files\File $file): ?string` SHALL read at most the first 8 KB of the stored file and answer `IMimeTypeDetector::detectString()` on them, or `null` when the bytes cannot be read. `SitemapService::mapDiwooDocument()` SHALL take `diwoo:format` from that type (mapped to the DiWoo format list by MIME type), `DcatMappingService` SHALL take `dcat:mediaType` from it, and `WooService` SHALL store it as `wooAssessment.fileType`, overwriting a caller's value. When the caller's value differs, the assessment SHALL record `fileTypeClaimed` with the caller's value, and `collectDiwooViolations()` SHALL list the document with reason `type-mismatch`. When the type is `null`, `diwoo:format` SHALL be omitted and the document reported with reason `type-unreadable`; the extension SHALL NOT be used.
+
+#### Scenario: A PDF named .docx is listed as a PDF
+<!-- @e2e exclude Sitemap XML contract; proven by SitemapServiceTest::testTheFormatComesFromTheBytesNotTheName, which fails on today's code because the format is the extension. -->
+
+- **GIVEN** a public Woo publication with a file named `besluit.docx` whose bytes are a PDF
+- **WHEN** its DiWoo sitemap page is rendered
+- **THEN** its `diwoo:format` is the PDF format
+- **AND** the validator lists it with `type-mismatch`
+
+#### Scenario: A caller's type is overwritten
+<!-- @e2e exclude Service contract; proven by WooServiceTest::testTheAssessmentFileTypeIsTheDetectedTypeAndTheClaimIsKept. -->
+
+- **GIVEN** an assessment saved with `fileType` `text/plain` for a PDF
+- **WHEN** the document is assessed
+- **THEN** `fileType` is `application/pdf` and `fileTypeClaimed` is `text/plain`
+
+#### Scenario: Unreadable bytes give no format
+<!-- @e2e exclude Fail-closed path; proven by SitemapServiceTest::testUnreadableBytesOmitTheFormatAndReportIt. -->
+
+- **GIVEN** a file whose content read throws
+- **WHEN** the sitemap page is rendered
+- **THEN** the document has no `diwoo:format` and is reported `type-unreadable`
+
+### Requirement: The published file carries its official title (REQ-PFF-002)
+
+`OCA\OpenCatalogi\Service\Publication\EmbeddedTitleWriter::write(\OCP\Files\File $file, string $title, string $identifier): array` SHALL be called by `BatchPublicationWriter::attach()` and by the attachment upload path for a public publication, after `DocumentRedactor::assertPublishable()` has passed. For a PDF it SHALL append one incremental update holding a new Info dictionary with `/Title` and an XMP metadata stream with `dc:title` and `dc:identifier`, and a new trailer pointing at the previous cross-reference with `/Prev`; it SHALL NOT rewrite any earlier byte. For docx, xlsx, pptx, odt, ods and odp it SHALL set the core properties title and identifier through `ZipArchive`. It SHALL skip, with the reason, an encrypted PDF, a signed PDF and a PDF it cannot parse. It SHALL answer `{status: written|skipped|failed, hashBefore, hashAfter, reason?}`, which SHALL be stored on the attachment as `embeddedTitle`. For a redacted document `hashBefore` SHALL equal the verified `anonymizedDocumentHash`, and the first `size(before)` bytes of the published file SHALL equal the verified file.
+
+#### Scenario: The published PDF carries the official title
+<!-- @e2e exclude File bytes; proven by EmbeddedTitleWriterTest::testThePdfInfoAndXmpCarryTheTitle, which reads the result back with smalot/pdfparser and fails on today's code because nothing writes it. -->
+
+- **GIVEN** a public publication titled "Besluit parkeerregulering binnenstad 2027" and a PDF whose own title is "Microsoft Word - concept v3"
+- **WHEN** the PDF is attached
+- **THEN** the published PDF's Info title and XMP `dc:title` read "Besluit parkeerregulering binnenstad 2027"
+- **AND** its XMP `dc:identifier` is the publication's identifier
+
+#### Scenario: The approved redaction is untouched
+<!-- @e2e exclude Integrity contract with REQ-WRP-001; proven by EmbeddedTitleWriterTest::testTheVerifiedRedactedBytesAreAnExactPrefix. -->
+
+- **GIVEN** a verified redacted PDF with hash H
+- **WHEN** the title is written on publication
+- **THEN** the published file's first bytes, of the redacted file's length, hash to H
+- **AND** `embeddedTitle.hashBefore` is H
+
+#### Scenario: A signed PDF is skipped and said so
+<!-- @e2e exclude Fail-closed path; proven by EmbeddedTitleWriterTest::testASignedPdfIsSkippedWithTheReason. -->
+
+- **GIVEN** a PDF carrying a digital signature
+- **WHEN** it is attached
+- **THEN** its bytes are unchanged and `embeddedTitle` reads `skipped` with reason `signed`
+
+#### Scenario: The officer sees what was written
+
+- **GIVEN** a publication with one PDF written and one signed PDF skipped
+- **WHEN** an officer opens the attachments
+- **THEN** the first shows "Title written into the file" and the second "Title not written: the file is signed"
+
+### Requirement: A publication names its responsible organisation apart from its publisher (REQ-PRO-001)
+
+The publication schema SHALL carry `responsibleOrganization`, `{"format": "uuid", "$ref": "nc-organisation"}`, optional. `SitemapService::mapDiwooDocument()` SHALL emit `diwoo:verantwoordelijke` with the TOOI organisation URI of `responsibleOrganization`, or of `organization` when it is empty, and SHALL keep emitting `diwoo:publisher` from `organization`. When the responsible organisation has no TOOI identifier, the element SHALL be omitted and `collectDiwooViolations()` SHALL report `verantwoordelijke` with the reason. When the DiWoo XSD fixture marks the element mandatory, `DiwooCompletenessListener` SHALL treat a missing TOOI identifier on the responsible organisation as a missing mandatory field. The publication form SHALL offer Responsible organisation with the same organisation picker as Publisher.
+
+#### Scenario: A shared service centre publishes for a municipality
+<!-- @e2e exclude Sitemap XML contract; proven by SitemapServiceTest::testVerantwoordelijkeComesFromTheResponsibleOrganisation, which fails on today's code because verantwoordelijke is the publisher. -->
+
+- **GIVEN** a public Woo publication whose `organization` is "Servicecentrum Drechtsteden" and whose `responsibleOrganization` is "Gemeente Dordrecht", both with TOOI identifiers
+- **WHEN** its category sitemap page is rendered
+- **THEN** `diwoo:publisher` names the service centre's TOOI URI and `diwoo:verantwoordelijke` names the municipality's
+
+#### Scenario: Without a separate responsible organisation
+<!-- @e2e exclude Sitemap XML contract; proven by SitemapServiceTest::testWithoutAResponsibleOrganisationThePublisherIsResponsible. -->
+
+- **GIVEN** a publication with no `responsibleOrganization`
+- **WHEN** its DiWoo record is rendered
+- **THEN** `diwoo:verantwoordelijke` is the publisher's TOOI URI
+
+#### Scenario: A responsible organisation without a TOOI identifier
+<!-- @e2e exclude Fail-closed path; proven by SitemapServiceTest::testAResponsibleOrganisationWithoutTooiIsOmittedAndReported. -->
+
+- **GIVEN** a responsible organisation with no TOOI identifier
+- **WHEN** the record is rendered and validated
+- **THEN** no `diwoo:verantwoordelijke` literal is emitted and the validator reports it
+
+#### Scenario: An editor sets the responsible organisation
+
+- **GIVEN** a draft publication
+- **WHEN** an editor picks "Gemeente Dordrecht" as Responsible organisation and saves
+- **THEN** the publication page shows the publisher and the responsible organisation separately
+
+### Requirement: The publisher's RSIN travels with every stored document (REQ-PRO-002)
+
+`OCA\OpenCatalogi\Service\Publication\PublisherIdentity::of(array $publication): array` SHALL resolve `{rsin, name, tooi}` from the `nc-organisation` object `organization` refers to, and SHALL answer `rsin` only when it is nine digits that pass the 11-proef. When a document is attached to a public publication (`BatchPublicationWriter::attach()` and the attachment upload path), OpenCatalogi SHALL write `rsin`, `publisherName` and `publisherTooi` to the file's metadata through OpenRegister's file metadata service (route `files#updateMetadata`), and SHALL store `publisherRsin` on the publication. When `EmbeddedTitleWriter` (from `published-file-carries-its-facts`) exists, it SHALL also write the RSIN into the file's embedded metadata (XMP `dc:publisher` with the name and a property carrying the RSIN). When the RSIN is missing or invalid, nothing SHALL be stamped, the file metadata SHALL hold `rsinStatus: missing` with the reason, and the DiWoo validator SHALL list the document.
+
+#### Scenario: The RSIN travels with the file
+<!-- @e2e exclude File metadata contract; proven by PublisherIdentityTest::testTheRsinIsWrittenToTheFileMetadataOnAttach, which fails on today's code because nothing resolves or writes an RSIN. -->
+
+- **GIVEN** an organisation with RSIN 002220647 and a public publication of that organisation
+- **WHEN** a document is attached
+- **THEN** the file's metadata holds `rsin` 002220647, the organisation's name and its TOOI identifier
+- **AND** the publication holds `publisherRsin` 002220647
+
+#### Scenario: An RSIN that fails the 11-proef
+<!-- @e2e exclude Fail-closed path; proven by PublisherIdentityTest::testAnInvalidRsinIsNotStamped. -->
+
+- **GIVEN** an organisation whose RSIN is 123456789, which fails the 11-proef
+- **WHEN** a document is attached
+- **THEN** no RSIN is written, the file metadata holds `rsinStatus: missing` with the reason, and the validator lists it
+
+### Requirement: The organisation's own text sits beside the normative entry (REQ-WVL-001)
+
+A schema `valueListChoice` SHALL hold `scheme` (URI), `entry` (concept URI), `order` (integer), `localLabel`, `explanation` (at most 1,000 characters), `hidden` (boolean) and `active` (boolean), readable by authenticated users and writable by administrators. A save that sets a property not in this list SHALL be refused. `OCA\OpenCatalogi\Service\Woo\ValueListView::entries(string $scheme): array` SHALL answer each concept of the scheme from OpenRegister's vocabulary register merged with its choice, as `{code, uri, sourceLabel, label, explanation, order, hidden, active, status}`, where `label` is `localLabel` when set and `sourceLabel` otherwise. A refresh of the scheme (`TooiSchemeRefresh`) SHALL NOT read or write `valueListChoice`. When choices cannot be read, `entries()` SHALL answer the concepts in source order with no choice applied and a flag `choicesUnavailable`.
+
+#### Scenario: A refresh keeps the local label
+<!-- @e2e exclude Background refresh; proven by ValueListViewTest::testARefreshChangesTheSourceLabelAndKeepsTheLocalOne, which fails on today's code because no overlay exists. -->
+
+- **GIVEN** a category whose source label is "Bereikbaarheidsgegevens" and whose local label is "Contact en bereikbaarheid"
+- **WHEN** the source renames it and the refresh runs
+- **THEN** `sourceLabel` is the new name and `label` is still "Contact en bereikbaarheid"
+
+#### Scenario: A normative field cannot be edited
+<!-- @e2e exclude Pre-save refusal; proven by ValueListChoiceListenerTest::testANormativeFieldIsRefused, built on the real ObjectUpdatingEvent. -->
+
+- **WHEN** an administrator saves a choice that sets `code` or `uri`
+- **THEN** the save is refused naming the field
+
+### Requirement: The administrator's order drives every pick list (REQ-WVL-002)
+
+The Woo settings SHALL show each list (information categories, soort handeling, documentsoorten) with Move up and Move down buttons per entry, keyboard operable with a live-region announcement, writing `order`. `GET /api/woo/categories`, the publication form's category, handling and document type pickers, and `GET /api/woo/categories/public` SHALL list entries by `order`, then by source order.
+
+#### Scenario: An administrator puts the most used category first
+
+- **GIVEN** the 17 categories in source order
+- **WHEN** an administrator moves "Subsidieverplichtingen anders dan met beschikking" to the top with the keyboard and saves
+- **THEN** an officer creating a publication sees it first in the category picker
+
+### Requirement: A category explanation is served publicly (REQ-WVL-003)
+
+`GET /api/woo/categories/public` (public, CORS) SHALL answer the categories that are not hidden as `{code, uri, label, explanation, order}`. The Woo settings SHALL let an administrator write the explanation per category. This is the contract the portal's category filter reads.
+
+#### Scenario: The explanation is served publicly
+<!-- @e2e exclude Public API contract for the portal; proven by PublicCategoriesTest::testTheExplanationIsServedAndHiddenCategoriesAreNot, which fails on today's code because the route does not exist. -->
+
+- **GIVEN** an explanation for "Convenanten" and one hidden category
+- **WHEN** an anonymous client calls `GET /api/woo/categories/public`
+- **THEN** "Convenanten" carries the explanation and the hidden category is absent
+
+### Requirement: Categories that do not apply are hidden, and their sitemap stays valid (REQ-WVL-004)
+
+The Woo settings SHALL let an administrator set `woo_organisation_type` (gemeente, provincie, waterschap, gemeenschappelijke regeling, rijksoverheid, zelfstandig bestuursorgaan, overig). `lib/Settings/category-applicability.json` SHALL propose, per type, the categories that do not apply, each with its legal basis in the Woo; an entry without a cited basis SHALL NOT be proposed. On choosing a type the page SHALL show the proposal for the administrator to confirm or change per category, writing `hidden`. A hidden category SHALL be absent from officer pick lists and from `GET /api/woo/categories/public`. Its sitemap index SHALL still be served as a well-formed `sitemapindex` in the sitemaps.org namespace with no entries, the same document every category without publications answers. (The sitemaps.org `siteindex.xsd` requires at least one `sitemap` element, so no index without entries validates against it; the requirement is the well-formed empty index, not schema validity.) Hiding a category with publications filed under it SHALL be refused, naming the count.
+
+#### Scenario: A water board hides the categories it never publishes
+
+- **GIVEN** an administrator of a water board
+- **WHEN** they set the organisation type to waterschap and confirm the proposal
+- **THEN** the proposed categories are hidden from the officer picker
+
+#### Scenario: A hidden category's sitemap stays served and empty
+<!-- @e2e exclude Sitemap XML contract; proven by SitemapServiceTest::testAHiddenCategoryServesAnEmptyValidIndex, which fails on today's code because no category can be hidden. -->
+
+- **GIVEN** a hidden category with no publications
+- **WHEN** its sitemap index is requested
+- **THEN** it answers a well-formed sitemap index in the sitemaps.org namespace with no entries
+
+#### Scenario: A category in use cannot be hidden
+<!-- @e2e exclude Pre-save refusal; proven by ValueListChoiceListenerTest::testHidingACategoryInUseIsRefused. -->
+
+- **GIVEN** a category with three publications
+- **WHEN** an administrator hides it
+- **THEN** the save is refused naming three publications
+
+### Requirement: The administrator activates the organisations the installation publishes for (REQ-WVL-005)
+
+The Woo settings SHALL let an administrator search the TOOI organisation scheme in OpenRegister's vocabulary register and activate entries, writing `active` on their choice. Activating SHALL link the OpenRegister organisation that carries that TOOI identifier, or create one with the TOOI identifier and the source name. Once an organisation is activated, the publisher and responsible-organisation pickers SHALL offer only organisations whose TOOI identifier is activated, to non-administrators and administrators alike; while none is activated they SHALL offer every organisation, so an installation that never curated keeps its choice. `SitemapService` SHALL emit a publisher or responsible organisation only when its TOOI identifier is activated, and report the rest through the DiWoo validator.
+
+#### Scenario: Only activated organisations are offered
+
+- **GIVEN** an installation that activated "Gemeente Dordrecht" and "Gemeente Zwijndrecht" out of the TOOI register
+- **WHEN** an officer opens the publisher picker
+- **THEN** exactly those two are offered
+
+#### Scenario: A publication under an organisation that was not activated
+<!-- @e2e exclude Sitemap XML contract; proven by SitemapServiceTest::testAPublisherNotActivatedIsOmittedAndReported. -->
+
+- **GIVEN** a legacy publication whose organisation's TOOI identifier is not activated
+- **WHEN** its sitemap page is rendered
+- **THEN** no publisher is emitted for it and the validator reports it
+
+### Requirement: The TOOI lists are read from OpenRegister's vocabulary register (REQ-WVC-001)
+
+`TooiVocabularyService` SHALL resolve informatiecategorieën, soort handeling, organisaties, documentsoorten and talen through OpenRegister's vocabulary register (the concept repository behind `vocabulary#resolveByUri`, `resolveByNotation` and `listConcepts`), keeping its public method names and return shapes. `lib/Settings/tooi_waardelijsten.json` SHALL be removed. When the register cannot be read, a resolve SHALL throw; callers SHALL treat it as unresolved (omit and report in DiWoo, refuse on save), never fall back to a bundled copy. A deprecated concept SHALL resolve for existing records and SHALL be refused for a new value. A publication property that holds a list value (`wooCategory`, `soortHandeling`, `documentsoort`, `language`) SHALL declare `x-openregister-concepts` with its scheme and `store: uri` once every writer of that property sends the member's URI. Until then the app SHALL check membership itself on every write path (`DiwooCompletenessListener` refuses a documentsoort outside the list, `ValueListMembership` refuses a deprecated member as a new value), because OpenRegister refuses a code or a label under `store: uri`.
+
+#### Scenario: A list property keeps its check in the app until its writers send URIs
+<!-- @e2e exclude Schema declaration; proven by ConceptPropertyDeclarationTest::testAListPropertyKeepsItsCheckInTheAppUntilItsWritersSendUris. -->
+
+- **GIVEN** the publication schema as the app imports it
+- **WHEN** `wooCategory`, `soortHandeling`, `documentsoort` and `language` are read
+- **THEN** none declares `x-openregister-concepts`
+- **AND** a documentsoort outside the national list is refused on save by the app
+
+#### Scenario: The category comes from the register
+<!-- @e2e exclude Service source; proven by TooiVocabularyServiceTest::testTheCategoryResolvesFromTheVocabularyRegister, which fails on today's code because the service reads the bundled JSON. -->
+
+- **GIVEN** the vocabulary register seeded with the 17 informatiecategorieën
+- **WHEN** `resolveInformatiecategorie('infocat012')` is called
+- **THEN** it answers the URI and label from the register
+
+#### Scenario: An unreadable register is not a stale list
+<!-- @e2e exclude Fail-closed path; proven by TooiVocabularyServiceTest::testAnUnreadableRegisterThrows. -->
+
+- **GIVEN** a vocabulary read that throws
+- **WHEN** a category is resolved
+- **THEN** the call throws and no bundled value is used
+
+### Requirement: Each scheme is refreshed from its national source daily (REQ-WVC-002)
+
+A daily `TimedJob` `TooiSchemeRefresh` SHALL, for each scheme OpenCatalogi uses, download the JSON-LD from the source URL recorded in app config `tooi_scheme_sources` (seeded with the TOOI value-list download URLs) and call OpenRegister's `VocabularyImportService::importJsonLd()`, storing per scheme `{lastRefreshAt, created, updated, deprecated, error}`. It SHALL NOT import when the download fails or does not parse, or when the import would deprecate more than a third of the scheme's active concepts; it SHALL then keep the scheme as it is and raise a pipeline incident (`woo-national-output-assurance`, or a log error when that change is not merged).
+
+#### Scenario: A new TOOI entry is usable the next day without a release
+<!-- @e2e exclude Background job against a recorded source; proven by TooiSchemeRefreshTest::testANewConceptFromTheSourceIsImported, which fails on today's code because no job exists. -->
+
+- **GIVEN** the documentsoorten source gains an entry "Adviesaanvraag"
+- **WHEN** the job runs
+- **THEN** the register holds the new concept and a publication can be saved with it, with no new release
+
+#### Scenario: A broken download empties nothing
+<!-- @e2e exclude Fail-closed path; proven by TooiSchemeRefreshTest::testAMassDeprecationIsRefused and ::testAFailedDownloadKeepsTheScheme. -->
+
+- **GIVEN** a source answer holding 2 of 40 documentsoorten
+- **WHEN** the job runs
+- **THEN** nothing is imported, the 40 concepts stay active and a failure is raised
+
+### Requirement: Refusal grounds come from dossiq, with a read-only snapshot for redaction only (REQ-WVC-003)
+
+`WooService::WEIGERINGSGRONDEN` SHALL be removed. `OCA\OpenCatalogi\Service\Woo\RefusalGrounds::list(): array` SHALL, when dossiq is installed, answer `OCA\Dossiq\Woo\WooRefusalGrounds::list()` (keys `id, code, article, paragraph, letter, label, description, parent, status, legalSource`), and SHALL let `WooRefusalGroundsUnavailable` propagate. When dossiq is not installed, it SHALL answer the entries of `lib/Settings/woo-refusal-grounds.snapshot.json`, a vendored copy of dossiq's REQ-WRG-008 snapshot with its version, marked `source: snapshot`. `WooService::updateAssessment()` SHALL accept a ground only when its `code` is in that list, and the assessment form SHALL offer the list. The snapshot SHALL serve only the redaction assessment of publication batches (row 4.8); it SHALL NOT be offered to any Woo request path (D12). The Woo settings SHALL say, when the snapshot is in use, that the grounds come from a fixed copy, can be picked but not edited, and are maintained in dossiq. A repair step SHALL map stored `weigeringsgronden` codes on `wooAssessment` to dossiq's codes with the mapping dossiq's REQ-WRG-006 uses, leave an unmappable code as it is, flag it, and list it.
+
+#### Scenario: With dossiq, its list is the list
+<!-- @e2e exclude Cross-app call; proven by RefusalGroundsTest::testWithDossiqTheListIsDossiqs, built on a double of WooRefusalGrounds with REQ-WRG-007's exact keys, and its matching test on the dossiq side. -->
+
+- **GIVEN** dossiq installed with a ground 5.1.2.e and a retired ground
+- **WHEN** an officer cites grounds on an assessment
+- **THEN** 5.1.2.e is offered and accepted, and the retired one is not offered
+
+#### Scenario: dossiq is installed but unreadable
+<!-- @e2e exclude Fail-closed path; proven by RefusalGroundsTest::testAnUnreadableDossiqRefusesTheSaveAndDoesNotUseTheSnapshot. -->
+
+- **GIVEN** dossiq installed and `list()` throwing `WooRefusalGroundsUnavailable`
+- **WHEN** an officer saves an assessment with a ground
+- **THEN** the save is refused with the reason and the snapshot is not used
+
+#### Scenario: Without dossiq, grounds can be picked for redaction and not edited
+
+- **GIVEN** no dossiq
+- **WHEN** an administrator opens the Woo settings, and an officer redacts a document for publication
+- **THEN** the settings say the grounds are a fixed copy maintained in dossiq
+- **AND** the officer can cite 5.1.2.e from the snapshot on a redacted passage
+
+### Requirement: Every list entry is on one page for integrators (REQ-WVC-004)
+
+`GET /api/value-lists` (public, CORS) SHALL answer every entry of every list OpenCatalogi uses (the TOOI schemes of REQ-WVC-001, the DCAT lists in `dcat_waardelijsten.json`, and the refusal grounds of REQ-WVC-003) as `{scheme, schemeUri, code, label, uri, status, lastRefreshAt}`, filterable by `scheme`. A public page `/apps/opencatalogi/value-lists` SHALL render the same, grouped per scheme, with a copy button per URI.
+
+#### Scenario: An integrator copies a URI
+
+- **GIVEN** the published value-lists page
+- **WHEN** an integrator opens it and filters on documentsoorten
+- **THEN** each entry shows its code, label, URI and status, and the URI can be copied with one button
+
+#### Scenario: The JSON lists what the page shows
+<!-- @e2e exclude Public API contract; proven by ValueListsControllerTest::testEveryUsedSchemeIsListedWithUris, which fails on today's code because the route does not exist. -->
+
+- **WHEN** `GET /api/value-lists` is requested anonymously
+- **THEN** it answers entries for every scheme OpenCatalogi uses, each with a URI
+
+### Requirement: The Woo information categories are audited data, not a constant (REQ-WVC-005)
+
+`WooCategory::ALL` SHALL no longer be the source of the Woo information categories. `Woo\WooCategoryRegistry` SHALL read the categories (code, Dutch and English label, URI, status) from the informatiecategorieën scheme in OpenRegister's vocabulary register, and SHALL merge the categories an operator added as data as it does today. The English label SHALL come from the concept's English label when the scheme carries one, and otherwise from the app's translation of the Dutch label in `l10n/`; it SHALL NOT come from a PHP constant. `BatchPublicationWriter` and `SavedSearchService` SHALL test membership through `WooCategoryRegistry::find()` instead of `WooCategory::ALL`. `WooCategory::WOO_REQUEST` MAY stay as a code. Every create, update and deprecation of an informatiecategorie concept, whether written by `TooiSchemeRefresh` or by an administrator, and every create, update and delete of an operator-added category, SHALL leave an OpenRegister audit trail row with who (the administrator, or `system` for the refresh job), when, and the values before and after. When audit trails are switched off for the vocabulary register, `TooiSchemeRefresh` SHALL NOT import the informatiecategorieën scheme; it SHALL keep the scheme as it is and raise the failure, because a category change nobody can trace is what the row forbids. This is the OpenCatalogi half of row 12.30; the organisation half is `openregister/history-schema-and-settings-edits-audited`.
+
+#### Scenario: A category label changed at the source is on the audit trail
+<!-- @e2e exclude Background job against a recorded source; proven by TooiSchemeRefreshTest::testACategoryChangeIsOnTheAuditTrailWithBeforeAndAfter, which fails on today's code because the categories are a PHP constant and no job exists. -->
+
+- **GIVEN** the informatiecategorieën source renames infocat012
+- **WHEN** the refresh job runs
+- **THEN** the register holds the new label
+- **AND** the audit trail of that concept holds one row with actor `system`, the time, the old label and the new label
+
+#### Scenario: The categories no longer come from the constant
+<!-- @e2e exclude Source of a registry; proven by WooCategoryRegistryTest::testTheCategoriesComeFromTheRegisterNotTheConstant, which fails on today's code because the registry merges WooCategory::ALL. -->
+
+- **GIVEN** the vocabulary register holds 17 art. 3.3 categories and one deprecated category
+- **WHEN** the registry lists the categories for a new publication
+- **THEN** it answers the 17 from the register plus the operator's own, and not the deprecated one
+
+#### Scenario: No audit trail, no refresh of the categories
+<!-- @e2e exclude Fail-closed path; proven by TooiSchemeRefreshTest::testWithoutAuditTrailsTheCategoriesAreNotRefreshed. -->
+
+- **GIVEN** audit trails switched off for the vocabulary register
+- **WHEN** the refresh job runs with a changed category at the source
+- **THEN** the informatiecategorieën scheme is not imported and a failure is raised
+
 ## Data Model
 
 ### WOO information categories
@@ -1193,3 +1493,85 @@ The cross-app contract with filinq SHALL be: on handoff (filinq REQ-DDWPP-005), 
 - **GIVEN** filinq's handoff payload with `title`, `publicationDate` and `documentsoort` `besluit` and no `summary`
 - **WHEN** it is saved as a publication
 - **THEN** the publication's `documentsoort` holds the besluit URI and its `summary` is empty
+
+### Requirement: The overview reads every registered source and shows the ones it could not read (REQ-WOO-001)
+
+`GET /api/obligations` SHALL, for an admin, read every enabled `obligationSource` and return the assembled overview with totals for published, late and outstanding obligations. A source that fails or has no reader SHALL appear in `unreadSources` with its reason and SHALL NOT be counted as zero obligations. The endpoint SHALL refuse a caller who is not an admin.
+
+#### Scenario: One source answers and one fails
+
+- **GIVEN** two enabled sources, one answering with three obligations and one that throws
+- **WHEN** an admin requests `GET /api/obligations`
+- **THEN** the response lists the three obligations
+- **AND** `unreadSources` names the failing source with its reason
+
+#### Scenario: A non-admin asks
+
+- **GIVEN** a signed-in user who is not an admin
+- **WHEN** the user requests `GET /api/obligations`
+- **THEN** the response is 403
+
+### Requirement: Harvested items count as a source (REQ-WOO-002)
+
+The harvest intake SHALL be registered as the source `harvest`, and its obligations SHALL be listed beside those of the other sources. They SHALL be read from OpenRegister: every sync record, not tombstoned, of a source with `application: opencatalogi` whose publication is not public SHALL be an obligation, due `config.publishWithinDays` days after the record was first imported, or with an unknown due date when the source sets none. OpenCatalogi SHALL NOT keep a harvest store of its own for this.
+
+#### Scenario: A harvested obligation appears
+
+- **GIVEN** an OpenCatalogi harvest source with `publishWithinDays` 14 and one sync record first imported 20 days ago whose draft publication is not public
+- **WHEN** an admin opens the overview
+- **THEN** the item is listed with source `harvest` and state late
+
+### Requirement: An admin can open the overview as a page (REQ-WOO-003)
+
+The admin navigation SHALL offer an Obligations page that shows the totals, each obligation with its state, source and a link to its record, and the unread sources above the table. A late obligation SHALL be marked with the word Late as well as a colour.
+
+#### Scenario: An admin reads the page
+
+- **GIVEN** an overview with two published, one late and one unread source
+- **WHEN** an admin opens the Obligations page
+- **THEN** the page shows the totals 2 published and 1 late
+- **AND** the unread source is listed with its reason above the table
+
+### Requirement: OpenCatalogi declares the Woo annual report template (REQ-WAR-001)
+
+OpenCatalogi SHALL ship a seed object `woo-jaarverslag` for OpenRegister's `report-templates` schema in `lib/Settings/register.d/woo-annual-report.json`, imported only when that schema exists. It SHALL declare these sections, each naming its data source (register, schema, filters) and aggregation in the template format `rapportage-bi-export` defines:
+
+1. Publications per information category: the publication schemas each category's `WooCategoryRegistry::schemasFor()` lists, counted for public publications with `publicationDate` in the year, grouped by `wooCategory`, one row per category `WooCategoryRegistry::all()` returns (today the 18 waardelijst members, the 17 categories of art. 3.3 and the art. 3.1 member, plus any local category), zero rows included.
+2. Publications per month in the year.
+3. Timeliness: days from `creationDate` to `publicationDate`, median and the share within 14 days; publications without `creationDate` counted on a separate line.
+4. Withdrawals: `depublication` records in the year, counted per reason.
+5. Each of 1 to 4 for the previous year beside it.
+6. Woo requests: a line linking dossiq's Woo request report when dossiq is installed, else the sentence that requests are handled in dossiq, which is not installed.
+
+The template SHALL be generated per year and catalogue, with formats `pdf`, `ods` and `csv`. A test SHALL compare the categories in the template with `WooCategoryRegistry::all()` so a registry change cannot leave the report behind.
+
+#### Scenario: Every category is in the report, zero included
+<!-- @e2e exclude Template contract; proven by WooAnnualReportTemplateTest::testEveryRegistryCategoryHasARowIncludingZero, which fails on today's code because no template exists. -->
+
+- **GIVEN** the registry's 18 members and publications in only three of them in 2026
+- **WHEN** the template's category section is evaluated for 2026
+- **THEN** it has 18 rows, 15 of them 0
+
+#### Scenario: Timeliness never uses the save moment
+<!-- @e2e exclude Template contract; proven by WooAnnualReportTemplateTest::testAPublicationWithoutCreationDateIsCountedApart. -->
+
+- **GIVEN** a publication without `creationDate`
+- **WHEN** the timeliness section is evaluated
+- **THEN** it is counted on the "no creation date" line and not timed from `@self.created`
+
+### Requirement: An officer generates the annual report from the publications report (REQ-WAR-002)
+
+The publications report page (`PublicationsReport` in `src/manifest.json`) SHALL offer Generate annual report with a year and a catalogue, calling OpenRegister's `POST /api/reports/generate` with the `woo-jaarverslag` template. When OpenRegister has no report generation (the `report-templates` schema or the route is absent), the action SHALL be absent and the page SHALL say the annual report needs a newer OpenRegister.
+
+#### Scenario: An officer generates the 2026 Woo annual report
+
+- **GIVEN** a catalogue with publications in 2025 and 2026 and OpenRegister's report generation available
+- **WHEN** an officer chooses Generate annual report for 2026 and PDF
+- **THEN** a PDF downloads with every category, the months, the timeliness, the withdrawals and 2025 beside each
+
+#### Scenario: OpenRegister cannot generate reports
+<!-- @e2e exclude Absent-capability path; proven by WooAnnualReportCapabilityTest::testWithoutReportGenerationTheActionIsAbsent. -->
+
+- **GIVEN** an OpenRegister without report generation
+- **WHEN** the publications report page loads
+- **THEN** there is no Generate annual report action and the page says why

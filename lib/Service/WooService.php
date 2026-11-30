@@ -255,7 +255,7 @@ class WooService implements TransparencyWorkflowServiceInterface {
 	 *
 	 * @return object|null The engine, or null when OpenRegister is unavailable.
 	 *
-	 * @spec openspec/changes/woo-review-surface/tasks.md#task-1.2
+	 * @spec openspec/changes/archive/2026-11-29-woo-review-surface/tasks.md#task-1.2
 	 */
 	public function getTransitionEngine(): ?object {
 		if ($this->transitionEngine === null) {
@@ -282,7 +282,7 @@ class WooService implements TransparencyWorkflowServiceInterface {
 	 *
 	 * @throws RuntimeException When the engine is unavailable; whatever the engine refuses propagates.
 	 *
-	 * @spec openspec/changes/woo-review-surface/tasks.md#task-1.2
+	 * @spec openspec/changes/archive/2026-11-29-woo-review-surface/tasks.md#task-1.2
 	 */
 	public function runBatchTransition(string $batchId, string $action, array $data = []): array {
 		$engine = $this->getTransitionEngine();
@@ -340,7 +340,7 @@ class WooService implements TransparencyWorkflowServiceInterface {
 	 * @throws RefusalGroundsUnavailableException When the grounds cannot be read.
 	 *
 	 * @spec openspec/specs/woo-transparency/spec.md#requirement-weigeringsgronden-refusal-grounds
-	 * @spec openspec/changes/woo-value-lists-on-the-concept-register/specs/woo-compliance/spec.md#requirement-refusal-grounds-come-from-dossiq-with-a-read-only-snapshot-for-redaction-only-req-wvc-003
+	 * @spec openspec/changes/archive/2026-11-29-woo-value-lists-on-the-concept-register/specs/woo-compliance/spec.md#requirement-refusal-grounds-come-from-dossiq-with-a-read-only-snapshot-for-redaction-only-req-wvc-003
 	 */
 	public function getWeigeringsgronden(?string $search = null): array {
 		$needle = '';
@@ -531,7 +531,7 @@ class WooService implements TransparencyWorkflowServiceInterface {
 	 *
 	 * @return array{fileType: string, fileTypeClaimed?: string} The assessment fields.
 	 *
-	 * @spec openspec/changes/published-file-carries-its-facts/specs/woo-compliance/spec.md#requirement-a-files-type-comes-from-its-bytes-req-pff-001
+	 * @spec openspec/changes/archive/2026-11-29-published-file-carries-its-facts/specs/woo-compliance/spec.md#requirement-a-files-type-comes-from-its-bytes-req-pff-001
 	 */
 	private function assessedFileType(string $reference, string $claimed): array {
 		if ($this->fileFacts === null) {
@@ -804,7 +804,7 @@ class WooService implements TransparencyWorkflowServiceInterface {
 	 *
 	 * @return array<string, mixed> The assessment to store.
 	 *
-	 * @spec openspec/changes/woo-document-assessment-screen/specs/woo-transparency/spec.md#requirement-a-person-marks-a-redaction-verified-before-it-can-be-published-req-wda-004
+	 * @spec openspec/changes/archive/2026-11-29-woo-document-assessment-screen/specs/woo-transparency/spec.md#requirement-a-person-marks-a-redaction-verified-before-it-can-be-published-req-wda-004
 	 */
 	private static function withoutStaleVerification(array $before, array $after): array {
 		foreach (['anonymizedDocument', 'anonymizedDocumentHash', 'redactionStatus'] as $field) {
@@ -833,7 +833,7 @@ class WooService implements TransparencyWorkflowServiceInterface {
 	 * @throws RedactionNotVerifiableException When the redaction cannot be marked verified.
 	 * @throws RuntimeException When the batch or assessment is missing or OpenRegister is unavailable.
 	 *
-	 * @spec openspec/changes/woo-document-assessment-screen/specs/woo-transparency/spec.md#requirement-a-person-marks-a-redaction-verified-before-it-can-be-published-req-wda-004
+	 * @spec openspec/changes/archive/2026-11-29-woo-document-assessment-screen/specs/woo-transparency/spec.md#requirement-a-person-marks-a-redaction-verified-before-it-can-be-published-req-wda-004
 	 */
 	public function verifyRedaction(string $batchId, string $assessmentId): array {
 		$objectService = $this->getObjectService();
@@ -868,7 +868,7 @@ class WooService implements TransparencyWorkflowServiceInterface {
 	 *
 	 * @throws RuntimeException When either is missing, or the assessment is not the batch's.
 	 *
-	 * @spec openspec/changes/woo-document-assessment-screen/specs/woo-transparency/spec.md#requirement-a-person-marks-a-redaction-verified-before-it-can-be-published-req-wda-004
+	 * @spec openspec/changes/archive/2026-11-29-woo-document-assessment-screen/specs/woo-transparency/spec.md#requirement-a-person-marks-a-redaction-verified-before-it-can-be-published-req-wda-004
 	 */
 	private function batchAssessment(object $objectService, string $batchId, string $assessmentId): array {
 		try {
@@ -892,7 +892,7 @@ class WooService implements TransparencyWorkflowServiceInterface {
 	 *
 	 * @throws RuntimeException When nobody is signed in.
 	 *
-	 * @spec openspec/changes/woo-document-assessment-screen/specs/woo-transparency/spec.md#requirement-a-person-marks-a-redaction-verified-before-it-can-be-published-req-wda-004
+	 * @spec openspec/changes/archive/2026-11-29-woo-document-assessment-screen/specs/woo-transparency/spec.md#requirement-a-person-marks-a-redaction-verified-before-it-can-be-published-req-wda-004
 	 */
 	private function signedInUid(): string {
 		$user = $this->userSession->getUser();

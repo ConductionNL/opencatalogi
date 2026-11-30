@@ -36,6 +36,8 @@ use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use RuntimeException;
 
+require_once __DIR__ . '/../Woo/Support/BatchWriters.php';
+
 /**
  * A document write on a frozen publication is refused in OpenRegister's words.
  *
@@ -62,7 +64,7 @@ class FrozenPublicationDocumentWriteTest extends TestCase {
 		$container->expects($this->never())->method('get');
 		$apps = $this->createMock(originalClassName: IAppManager::class);
 		$apps->method('isInstalled')->willReturn(true);
-		$writer = new BatchPublicationWriter(
+		$writer = \OCA\OpenCatalogi\Tests\Unit\Service\Woo\Support\BatchWriters::make(
 			rootFolder: $this->createMock(originalClassName: IRootFolder::class),
 			container: $container,
 			linker: $this->createMock(originalClassName: PublicationLinker::class),

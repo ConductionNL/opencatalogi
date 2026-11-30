@@ -15,7 +15,7 @@
  *
  * @link https://www.conduction.nl
  *
- * @spec openspec/changes/woo-annual-report/specs/woo-compliance/spec.md#requirement-opencatalogi-declares-the-woo-annual-report-template-req-war-001
+ * @spec openspec/changes/archive/2026-11-29-woo-annual-report/specs/woo-compliance/spec.md#requirement-opencatalogi-declares-the-woo-annual-report-template-req-war-001
  */
 
 declare(strict_types=1);
@@ -91,10 +91,10 @@ class WooAnnualReportTemplateTest extends TestCase {
 	public function testEveryRegistryCategoryHasARowIncludingZero(): void {
 		$settings = $this->createMock(SettingsService::class);
 		$registry = new WooCategoryRegistry(
-			new TooiVocabularyService(),
+			\Unit\Support\RecordedTooiRegister::service(),
 			$settings,
 			$this->createMock(LoggerInterface::class),
-			new LocalCategoryAdmission(new TooiVocabularyService())
+			new LocalCategoryAdmission(\Unit\Support\RecordedTooiRegister::service())
 		);
 
 		$section = $this->section('per-category');

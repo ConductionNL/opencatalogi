@@ -8,6 +8,7 @@
  * only reads them, names them, and asks for a new reading.
  */
 
+import { getRequestToken } from '@nextcloud/auth'
 import { translate as t } from '@nextcloud/l10n'
 import { generateUrl } from '@nextcloud/router'
 
@@ -33,7 +34,7 @@ function stateLabels() {
  *
  * @param {{state?: string}|undefined|null} reading - The reading state
  * @return {string} The label
- * @spec openspec/changes/scanned-attachments-become-searchable/specs/search/spec.md#requirement-the-file-list-shows-whether-search-can-read-each-attachment-req-socr-004
+ * @spec openspec/changes/archive/2026-11-29-scanned-attachments-become-searchable/specs/search/spec.md#requirement-the-file-list-shows-whether-search-can-read-each-attachment-req-socr-004
  */
 export function readingLabel(reading) {
 	return stateLabels()[reading?.state] ?? ''
@@ -45,7 +46,7 @@ export function readingLabel(reading) {
  *
  * @param {{state?: string, reason?: string}|undefined|null} reading - The reading state
  * @return {string} The reason, or an empty string
- * @spec openspec/changes/scanned-attachments-become-searchable/specs/search/spec.md#requirement-the-file-list-shows-whether-search-can-read-each-attachment-req-socr-004
+ * @spec openspec/changes/archive/2026-11-29-scanned-attachments-become-searchable/specs/search/spec.md#requirement-the-file-list-shows-whether-search-can-read-each-attachment-req-socr-004
  */
 export function readingReason(reading) {
 	const reason = typeof reading?.reason === 'string' ? reading.reason : ''
@@ -59,7 +60,7 @@ export function readingReason(reading) {
  * @param {string} publicationId - The publication's uuid
  * @param {typeof fetch} [fetchFn] - The fetch to use
  * @return {Promise<{readings: Record<string, object>, canReadAgain: boolean}>} The states
- * @spec openspec/changes/scanned-attachments-become-searchable/specs/search/spec.md#requirement-the-file-list-shows-whether-search-can-read-each-attachment-req-socr-004
+ * @spec openspec/changes/archive/2026-11-29-scanned-attachments-become-searchable/specs/search/spec.md#requirement-the-file-list-shows-whether-search-can-read-each-attachment-req-socr-004
  */
 export async function fetchAttachmentReadings(
 	publicationId,
@@ -75,7 +76,14 @@ export async function fetchAttachmentReadings(
 				'/apps/opencatalogi/api/publications/{id}/attachment-readings',
 				{ id: publicationId },
 			),
-			{ headers: { Accept: 'application/json' } },
+			// The route checks the session's request token on a read too; without it
+			// the answer is 412 and the Text column stays empty (live, 25 Nov 2026).
+			{
+				headers: {
+					Accept: 'application/json',
+					requesttoken: getRequestToken() ?? '',
+				},
+			},
 		)
 		if (!response.ok) {
 			return empty
@@ -103,7 +111,7 @@ export async function fetchAttachmentReadings(
  * @param {string} requestToken - The CSRF token
  * @param {typeof fetch} [fetchFn] - The fetch to use
  * @return {Promise<{ok: boolean, message: string}>} Whether it was queued, and the server's message when not
- * @spec openspec/changes/scanned-attachments-become-searchable/specs/search/spec.md#requirement-the-file-list-shows-whether-search-can-read-each-attachment-req-socr-004
+ * @spec openspec/changes/archive/2026-11-29-scanned-attachments-become-searchable/specs/search/spec.md#requirement-the-file-list-shows-whether-search-can-read-each-attachment-req-socr-004
  */
 export async function requestReadAgain(
 	publicationId,

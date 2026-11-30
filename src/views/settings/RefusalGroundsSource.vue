@@ -54,7 +54,7 @@ import { NcNoteCard } from '@nextcloud/vue'
  * of dossiq's snapshot, which can be cited on a redacted passage and not
  * edited; this says so.
  *
- * @spec openspec/changes/woo-value-lists-on-the-concept-register/specs/woo-compliance/spec.md#requirement-refusal-grounds-come-from-dossiq-with-a-read-only-snapshot-for-redaction-only-req-wvc-003
+ * @spec openspec/changes/archive/2026-11-29-woo-value-lists-on-the-concept-register/specs/woo-compliance/spec.md#requirement-refusal-grounds-come-from-dossiq-with-a-read-only-snapshot-for-redaction-only-req-wvc-003
  */
 export default {
 	name: 'RefusalGroundsSource',
@@ -76,7 +76,7 @@ export default {
 		/**
 		 * Read the grounds and keep where they came from.
 		 *
-		 * @spec openspec/changes/woo-value-lists-on-the-concept-register/specs/woo-compliance/spec.md#requirement-refusal-grounds-come-from-dossiq-with-a-read-only-snapshot-for-redaction-only-req-wvc-003
+		 * @spec openspec/changes/archive/2026-11-29-woo-value-lists-on-the-concept-register/specs/woo-compliance/spec.md#requirement-refusal-grounds-come-from-dossiq-with-a-read-only-snapshot-for-redaction-only-req-wvc-003
 		 * @return {Promise<void>}
 		 */
 		async load() {

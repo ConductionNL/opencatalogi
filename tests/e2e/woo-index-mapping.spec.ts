@@ -64,7 +64,7 @@ test.describe('Woo-index fields: where they come from', () => {
 	})
 
 	test('the settings page names the source', async ({ page, request: admin }) => {
-		await page.goto('/index.php/settings/admin/opencatalogi', {
+		await page.goto('/index.php/settings/admin/opencatalogi#harvest', {
 			waitUntil: 'domcontentloaded',
 		})
 

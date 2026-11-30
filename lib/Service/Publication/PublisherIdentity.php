@@ -22,7 +22,7 @@
  *
  * @link https://www.OpenCatalogi.nl
  *
- * @spec openspec/changes/publications-name-their-responsible-organisation/specs/woo-compliance/spec.md#requirement-the-publishers-rsin-travels-with-every-stored-document-req-pro-002
+ * @spec openspec/changes/archive/2026-11-29-publications-name-their-responsible-organisation/specs/woo-compliance/spec.md#requirement-the-publishers-rsin-travels-with-every-stored-document-req-pro-002
  */
 
 declare(strict_types=1);
@@ -38,7 +38,7 @@ use Throwable;
 /**
  * Resolves the publisher's RSIN, name and TOOI identifier for a publication.
  *
- * @spec openspec/changes/publications-name-their-responsible-organisation/specs/woo-compliance/spec.md#requirement-the-publishers-rsin-travels-with-every-stored-document-req-pro-002
+ * @spec openspec/changes/archive/2026-11-29-publications-name-their-responsible-organisation/specs/woo-compliance/spec.md#requirement-the-publishers-rsin-travels-with-every-stored-document-req-pro-002
  */
 class PublisherIdentity {
 	use ReadsObjectProperties;
@@ -84,7 +84,7 @@ class PublisherIdentity {
 	 *
 	 * @SuppressWarnings(PHPMD.ShortMethodName) REQ-PRO-002 names this method `PublisherIdentity::of()`.
 	 *
-	 * @spec openspec/changes/publications-name-their-responsible-organisation/specs/woo-compliance/spec.md#requirement-the-publishers-rsin-travels-with-every-stored-document-req-pro-002
+	 * @spec openspec/changes/archive/2026-11-29-publications-name-their-responsible-organisation/specs/woo-compliance/spec.md#requirement-the-publishers-rsin-travels-with-every-stored-document-req-pro-002
 	 */
 	public function of(array $publication): array {
 		$organisationId = self::referenceOf(value: ($publication['organization'] ?? null));
@@ -129,7 +129,7 @@ class PublisherIdentity {
 	 *
 	 * @return bool True when it passes.
 	 *
-	 * @spec openspec/changes/publications-name-their-responsible-organisation/specs/woo-compliance/spec.md#requirement-the-publishers-rsin-travels-with-every-stored-document-req-pro-002
+	 * @spec openspec/changes/archive/2026-11-29-publications-name-their-responsible-organisation/specs/woo-compliance/spec.md#requirement-the-publishers-rsin-travels-with-every-stored-document-req-pro-002
 	 */
 	public static function passesElevenTest(string $rsin): bool {
 		if (preg_match('/^\d{9}$/', $rsin) !== 1 || $rsin === '000000000') {
@@ -154,7 +154,7 @@ class PublisherIdentity {
 	 *
 	 * @return array<string, mixed>|null The properties.
 	 *
-	 * @spec openspec/changes/publications-name-their-responsible-organisation/specs/woo-compliance/spec.md#requirement-the-publishers-rsin-travels-with-every-stored-document-req-pro-002
+	 * @spec openspec/changes/archive/2026-11-29-publications-name-their-responsible-organisation/specs/woo-compliance/spec.md#requirement-the-publishers-rsin-travels-with-every-stored-document-req-pro-002
 	 */
 	private function organisation(string $id): ?array {
 		try {
@@ -193,7 +193,7 @@ class PublisherIdentity {
 	 *
 	 * @return string The id, or an empty string.
 	 *
-	 * @spec openspec/changes/publications-name-their-responsible-organisation/specs/woo-compliance/spec.md#requirement-the-publishers-rsin-travels-with-every-stored-document-req-pro-002
+	 * @spec openspec/changes/archive/2026-11-29-publications-name-their-responsible-organisation/specs/woo-compliance/spec.md#requirement-the-publishers-rsin-travels-with-every-stored-document-req-pro-002
 	 */
 	private static function referenceOf(mixed $value): string {
 		if (is_array($value) === true) {
@@ -215,7 +215,7 @@ class PublisherIdentity {
 	 *
 	 * @return string|null The text.
 	 *
-	 * @spec openspec/changes/publications-name-their-responsible-organisation/specs/woo-compliance/spec.md#requirement-the-publishers-rsin-travels-with-every-stored-document-req-pro-002
+	 * @spec openspec/changes/archive/2026-11-29-publications-name-their-responsible-organisation/specs/woo-compliance/spec.md#requirement-the-publishers-rsin-travels-with-every-stored-document-req-pro-002
 	 */
 	private static function text(mixed $value): ?string {
 		if (is_string($value) === false && is_int($value) === false) {
@@ -240,7 +240,7 @@ class PublisherIdentity {
 	 *
 	 * @return array{rsin: null, name: ?string, tooi: ?string, rsinStatus: string, reason: string} The identity.
 	 *
-	 * @spec openspec/changes/publications-name-their-responsible-organisation/specs/woo-compliance/spec.md#requirement-the-publishers-rsin-travels-with-every-stored-document-req-pro-002
+	 * @spec openspec/changes/archive/2026-11-29-publications-name-their-responsible-organisation/specs/woo-compliance/spec.md#requirement-the-publishers-rsin-travels-with-every-stored-document-req-pro-002
 	 */
 	private static function missing(string $reason, ?string $name=null, ?string $tooi=null): array {
 		return [

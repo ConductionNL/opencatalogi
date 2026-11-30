@@ -41,7 +41,7 @@ use OCP\IURLGenerator;
  * cannot read is a 404. Asked for HTML it redirects to the publication page.
  * Any other Accept header leaves the publication answer as it is.
  *
- * @spec openspec/changes/dcat-catalogue-completion/specs/dcat-ap-harvest/spec.md#requirement-the-catalogue-is-served-as-linked-data-and-through-sparql-req-dcc-003
+ * @spec openspec/changes/archive/2026-11-29-dcat-catalogue-completion/specs/dcat-ap-harvest/spec.md#requirement-the-catalogue-and-dataset-iris-dereference-as-linked-data-req-dcc-003
  */
 class DcatDereference implements DcatDereferenceInterface {
 
@@ -71,7 +71,7 @@ class DcatDereference implements DcatDereferenceInterface {
 	 *
 	 * @SuppressWarnings(PHPMD.StaticAccess) DcatNegotiation::preferred() is a pure reading of the Accept header.
 	 *
-	 * @spec openspec/changes/dcat-catalogue-completion/specs/dcat-ap-harvest/spec.md#requirement-the-catalogue-is-served-as-linked-data-and-through-sparql-req-dcc-003
+	 * @spec openspec/changes/archive/2026-11-29-dcat-catalogue-completion/specs/dcat-ap-harvest/spec.md#requirement-the-catalogue-and-dataset-iris-dereference-as-linked-data-req-dcc-003
 	 */
 	public static function preferred(?string $accept): ?string {
 		return DcatNegotiation::preferred(accept: $accept);
@@ -89,7 +89,7 @@ class DcatDereference implements DcatDereferenceInterface {
 	 *
 	 * @return Response The graph, the redirect, or a 404.
 	 *
-	 * @spec openspec/changes/dcat-catalogue-completion/specs/dcat-ap-harvest/spec.md#requirement-the-catalogue-is-served-as-linked-data-and-through-sparql-req-dcc-003
+	 * @spec openspec/changes/archive/2026-11-29-dcat-catalogue-completion/specs/dcat-ap-harvest/spec.md#requirement-the-catalogue-and-dataset-iris-dereference-as-linked-data-req-dcc-003
 	 */
 	public function answer(array $catalog, string $catalogSlug, string $id, string $kind): Response {
 		if ($kind === 'html') {

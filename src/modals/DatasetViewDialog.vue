@@ -159,7 +159,7 @@ import {
  * after a save the dialog previews the view's public data answer, so the
  * editor sees how many rows, groups or points readers get.
  *
- * @spec openspec/changes/dataset-views-on-the-public-page/specs/open-data-tables/spec.md#requirement-an-editor-adds-a-table-chart-or-map-view-to-a-published-table-req-dsv-001
+ * @spec openspec/changes/archive/2026-11-29-dataset-views-on-the-public-page/specs/open-data-tables/spec.md#requirement-an-editor-adds-a-table-chart-or-map-view-to-a-published-table-req-dsv-001
  */
 export default {
 	name: 'DatasetViewDialog',
@@ -302,7 +302,7 @@ export default {
 		 * Start every opening from the view it edits.
 		 *
 		 * @param {boolean} shown Whether the dialog just opened.
-		 * @spec openspec/changes/dataset-views-on-the-public-page/specs/open-data-tables/spec.md#requirement-an-editor-adds-a-table-chart-or-map-view-to-a-published-table-req-dsv-001
+		 * @spec openspec/changes/archive/2026-11-29-dataset-views-on-the-public-page/specs/open-data-tables/spec.md#requirement-an-editor-adds-a-table-chart-or-map-view-to-a-published-table-req-dsv-001
 		 */
 		open(shown) {
 			if (shown) {
@@ -320,7 +320,7 @@ export default {
 		 *
 		 * @param {string} missing The missing field's code.
 		 * @return {string} The sentence.
-		 * @spec openspec/changes/dataset-views-on-the-public-page/specs/open-data-tables/spec.md#requirement-an-editor-adds-a-table-chart-or-map-view-to-a-published-table-req-dsv-001
+		 * @spec openspec/changes/archive/2026-11-29-dataset-views-on-the-public-page/specs/open-data-tables/spec.md#requirement-an-editor-adds-a-table-chart-or-map-view-to-a-published-table-req-dsv-001
 		 */
 		missingSentence(missing) {
 			const sentences = {
@@ -340,7 +340,7 @@ export default {
 		 * Save the view, then preview its public data.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/dataset-views-on-the-public-page/specs/open-data-tables/spec.md#requirement-an-editor-adds-a-table-chart-or-map-view-to-a-published-table-req-dsv-001
+		 * @spec openspec/changes/archive/2026-11-29-dataset-views-on-the-public-page/specs/open-data-tables/spec.md#requirement-an-editor-adds-a-table-chart-or-map-view-to-a-published-table-req-dsv-001
 		 */
 		async save() {
 			const missing = missingField(this.form)
@@ -377,7 +377,7 @@ export default {
 		 * or while the publication is not public.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/dataset-views-on-the-public-page/specs/open-data-tables/spec.md#requirement-anyone-reads-a-view-s-data-while-the-publication-is-public-req-dsv-002
+		 * @spec openspec/changes/archive/2026-11-29-dataset-views-on-the-public-page/specs/open-data-tables/spec.md#requirement-anyone-reads-a-view-s-data-while-the-publication-is-public-req-dsv-002
 		 */
 		async loadPreview() {
 			if (!this.catalogSlug || !this.savedId) {
@@ -406,7 +406,7 @@ export default {
 		 *
 		 * @param {object} error The axios error.
 		 * @return {string} The sentence.
-		 * @spec openspec/changes/dataset-views-on-the-public-page/specs/open-data-tables/spec.md#requirement-an-editor-adds-a-table-chart-or-map-view-to-a-published-table-req-dsv-001
+		 * @spec openspec/changes/archive/2026-11-29-dataset-views-on-the-public-page/specs/open-data-tables/spec.md#requirement-an-editor-adds-a-table-chart-or-map-view-to-a-published-table-req-dsv-001
 		 */
 		refusal(error) {
 			const response = error && error.response ? error.response : {}

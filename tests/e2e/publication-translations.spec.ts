@@ -110,7 +110,32 @@ test.describe('Publication translations', () => {
 
 	test('the Languages card names the missing English description', async ({
 		page,
+		request,
 	}) => {
+		// Up to a cron interval for the rows, then the scroll to the card.
+		test.setTimeout(180_000)
+		// OpenRegister writes the translation rows the card reads from a
+		// background job unless its listenerDeferral is `inline`, so they exist
+		// only after the next cron run: wait for them before opening the page.
+		await expect
+			.poll(
+				async () => {
+					const status = await request.get(
+						`${OR_API}/translations/object/${publicationId}`,
+					)
+					if (!status.ok()) {
+						return 0
+					}
+					const rows: Array<Record<string, string>> =
+						(await status.json()).translations ?? []
+					return rows.filter((row) => row.language === 'en').length
+				},
+				{
+					timeout: 90_000,
+					message: 'the English translation rows are written',
+				},
+			)
+			.toBeGreaterThanOrEqual(2)
 		await page.goto(`${BASE}${APP}/publications/${catalogSlug}/${publicationId}`)
 		const english = page.getByTestId('publication-language-en')
 		// The detail grid mounts a widget when it scrolls into view, and the

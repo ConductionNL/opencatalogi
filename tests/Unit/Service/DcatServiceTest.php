@@ -126,7 +126,7 @@ class DcatServiceTest extends TestCase {
 	/**
 	 * A catalogue whose licence picker was left empty takes the instance default.
 	 *
-	 * @spec openspec/changes/dcat-catalogue-completion/tasks.md#task-1.4
+	 * @spec openspec/changes/archive/2026-11-29-dcat-catalogue-completion/tasks.md#task-1.4
 	 *
 	 * @return void
 	 */

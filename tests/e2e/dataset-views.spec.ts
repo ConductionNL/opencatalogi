@@ -18,7 +18,7 @@
  *
  * Base URL and credentials come from the environment (playwright.config.ts).
  *
- * @e2e openspec/changes/dataset-views-on-the-public-page/specs/open-data-tables/spec.md#scenario-a-bar-chart-of-playgrounds-per-district
+ * @e2e openspec/changes/archive/2026-11-29-dataset-views-on-the-public-page/specs/open-data-tables/spec.md#scenario-a-bar-chart-of-playgrounds-per-district
  */
 import type { Page } from '@playwright/test'
 import type { SeededObject } from './workflows/_fixtures.ts'
@@ -78,9 +78,15 @@ async function openPublication(page: Page): Promise<void> {
 		page,
 		`/publications/${encodeURIComponent(slug)}/${publication.id}`,
 	)
-	await expect(
-		page.locator(`[data-testid="publication-table-${tableId}"]`),
-	).toBeVisible({ timeout: 15000 })
+	// The Tables section sits below the fold, and the detail grid mounts a
+	// widget when it scrolls into view.
+	const table = page.locator(`[data-testid="publication-table-${tableId}"]`)
+	await expect(page.locator('[gs-id]').first()).toBeAttached({ timeout: 30_000 })
+	await page.mouse.move(800, 400)
+	await expect(async () => {
+		await page.mouse.wheel(0, 400)
+		await expect(table).toBeVisible({ timeout: 500 })
+	}).toPass({ timeout: 30_000 })
 }
 
 test.beforeAll(async ({ request }) => {
