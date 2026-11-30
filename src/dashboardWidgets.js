@@ -11,7 +11,7 @@
  * Vue or the library on purpose: one such import would make this entry load
  * the shared chunks again.
  *
- * @spec openspec/changes/dashboard-widgets-on-demand/specs/dashboard-widgets-on-demand/spec.md
+ * @spec openspec/specs/dashboard/spec.md
  */
 
 import { DASHBOARD_WIDGET_IDS } from './dashboardWidgetIds.js'
@@ -31,7 +31,7 @@ let widgets = null
  * Load the widgets module once.
  *
  * @return {Promise<object>} The module.
- * @spec openspec/changes/dashboard-widgets-on-demand/specs/dashboard-widgets-on-demand/spec.md
+ * @spec openspec/specs/dashboard/spec.md
  */
 function loadWidgets() {
 	if (widgets === null) {

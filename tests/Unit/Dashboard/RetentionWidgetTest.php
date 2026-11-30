@@ -64,7 +64,7 @@ class RetentionWidgetTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/dashboard-widgets-on-demand/specs/dashboard-widgets-on-demand/spec.md
+	 * @spec openspec/specs/dashboard/spec.md
 	 */
 	public function testLoadQueuesOnlyTheRegistrarNotTheSharedChunks(): void {
 		$before = count($this->queuedScripts());

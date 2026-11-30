@@ -7,7 +7,7 @@
  * the library stylesheet) only when the Dashboard draws an OpenCatalogi
  * widget, not on every Dashboard load.
  *
- * @spec openspec/changes/dashboard-widgets-on-demand/specs/dashboard-widgets-on-demand/spec.md
+ * @spec openspec/specs/dashboard/spec.md
  */
 
 import { translatePlural as n, translate as t } from '@nextcloud/l10n'
@@ -34,7 +34,7 @@ const COMPONENTS = {
  *
  * @param {string} version The `v` cache key the entry script was served with.
  * @return {void}
- * @spec openspec/changes/dashboard-widgets-on-demand/specs/dashboard-widgets-on-demand/spec.md
+ * @spec openspec/specs/dashboard/spec.md
  */
 function linkLibraryStylesheet(version) {
 	if (document.querySelector('link[data-opencatalogi-library-css]') || document.querySelector('link[href*="/opencatalogi/css/nextcloud-vue.css"]')) {
@@ -56,7 +56,7 @@ function linkLibraryStylesheet(version) {
  * @param {object} [context] The Dashboard's callback context (`{ widget }`).
  * @param {string} [version] The `v` cache key, for the stylesheet link.
  * @return {boolean} Whether a widget with that id was mounted.
- * @spec openspec/changes/dashboard-widgets-on-demand/specs/dashboard-widgets-on-demand/spec.md
+ * @spec openspec/specs/dashboard/spec.md
  */
 export function mountDashboardWidget(id, el, context = {}, version = '') {
 	const component = COMPONENTS[id]

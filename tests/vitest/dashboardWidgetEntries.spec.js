@@ -8,7 +8,7 @@
  * module mounts the drawn widget's component with the Dashboard's title and
  * the l10n helpers, linking the library stylesheet once.
  *
- * @spec openspec/changes/dashboard-widgets-on-demand/specs/dashboard-widgets-on-demand/spec.md
+ * @spec openspec/specs/dashboard/spec.md
  */
 
 import fs from 'fs'

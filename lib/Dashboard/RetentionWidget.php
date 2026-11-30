@@ -95,7 +95,7 @@ class RetentionWidget implements IWidget {
 	 * @SuppressWarnings(PHPMD.StaticAccess) — Nextcloud Util API is static by design
 	 *
 	 * @spec openspec/specs/publication-retention-lifecycle/spec.md#requirement-retention-review-queue-and-dashboard-widget-ret-007
-	 * @spec openspec/changes/dashboard-widgets-on-demand/specs/dashboard-widgets-on-demand/spec.md
+	 * @spec openspec/specs/dashboard/spec.md
 	 */
 	public function load(): void {
 		// Only the registrar: Nextcloud runs load() for every enabled widget on every

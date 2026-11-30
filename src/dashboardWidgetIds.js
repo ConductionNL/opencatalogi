@@ -6,7 +6,7 @@
  * getId() returns them (lib/Dashboard). Kept apart so the dashboardWidgets
  * entry can register them without loading the widgets.
  *
- * @spec openspec/changes/dashboard-widgets-on-demand/specs/dashboard-widgets-on-demand/spec.md
+ * @spec openspec/specs/dashboard/spec.md
  */
 
 export const DASHBOARD_WIDGET_IDS = [

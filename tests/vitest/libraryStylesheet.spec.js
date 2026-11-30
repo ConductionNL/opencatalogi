@@ -8,7 +8,6 @@
  * components render unstyled.
  *
  * @spec openspec/specs/dashboard/spec.md
- * @spec openspec/changes/dashboard-widgets-on-demand/specs/dashboard-widgets-on-demand/spec.md
  */
 
 import { readdirSync, readFileSync } from 'node:fs'
