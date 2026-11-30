@@ -766,11 +766,11 @@ class PublicationQueryServiceTest extends TestCase {
 			'total'   => 'many',
 		]);
 
-		$this->assertSame(['a'], array_column($one['results'], 'id'));
-		$this->assertSame(6, $one['total']);
-		$this->assertSame(7, $none['total']);
-		$this->assertSame([], $unknown['results']);
-		$this->assertSame('many', $unknown['total']);
+		$this->assertSame(expected: ['a'], actual: array_column($one['results'], 'id'));
+		$this->assertSame(expected: 6, actual: $one['total']);
+		$this->assertSame(expected: 7, actual: $none['total']);
+		$this->assertSame(expected: [], actual: $unknown['results']);
+		$this->assertSame(expected: 'many', actual: $unknown['total']);
 	}//end testRowGuardLowersAPageLocalTotalByEachHiddenRow()
 
 	/**
