@@ -256,10 +256,14 @@ test.describe('Publication detail for the portal', () => {
 							(await notifications.json()).ocs?.data ?? []
 						return items.some(
 							(item) =>
-								item.app === 'openregister' || item.app === 'opencatalogi',
+								item.app === 'openregister'
+								|| item.app === 'opencatalogi',
 						)
 					},
-					{ timeout: 60_000, message: 'the moderator is notified of the report' },
+					{
+						timeout: 60_000,
+						message: 'the moderator is notified of the report',
+					},
 				)
 				.toBe(true)
 			await context.close()

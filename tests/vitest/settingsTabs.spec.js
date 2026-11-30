@@ -13,10 +13,17 @@
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { ADMIN_TAB_IDS, adminTabs, adminTabUrl } from '../../src/views/settings/settingsTabs.js'
+import {
+	ADMIN_TAB_IDS,
+	adminTabs,
+	adminTabUrl,
+} from '../../src/views/settings/settingsTabs.js'
 
 const ROOT = path.resolve(__dirname, '../..')
-const SETTINGS = readFileSync(path.join(ROOT, 'src/views/settings/Settings.vue'), 'utf8')
+const SETTINGS = readFileSync(
+	path.join(ROOT, 'src/views/settings/Settings.vue'),
+	'utf8',
+)
 const TEMPLATE = SETTINGS.slice(0, SETTINGS.indexOf('</CnAdminSettingsShell>'))
 
 const t = (app, text) => `${app}:${text}`
@@ -30,7 +37,11 @@ const t = (app, text) => `${app}:${text}`
  * @return {string[]} the names, in order
  */
 function sectionNames(source) {
-	return [...source.matchAll(/<(?:NcSettingsSection|CnRegisterMapping)\s(?:[^>"]|"[^"]*")*?:name="t\('opencatalogi', '([^']+)'\)"/gs)].map((match) => match[1])
+	return [
+		...source.matchAll(
+			/<(?:NcSettingsSection|CnRegisterMapping)\s(?:[^>"]|"[^"]*")*?:name="t\('opencatalogi', '([^']+)'\)"/gs,
+		),
+	].map((match) => match[1])
 }
 
 /**
@@ -43,7 +54,10 @@ function panel(id) {
 	const open = `<template #tab-${id}>`
 	const start = TEMPLATE.indexOf(open)
 	expect(start, `slot tab-${id}`).toBeGreaterThan(-1)
-	return TEMPLATE.slice(start + open.length, TEMPLATE.indexOf('\n\t\t</template>', start))
+	return TEMPLATE.slice(
+		start + open.length,
+		TEMPLATE.indexOf('\n\t\t</template>', start),
+	)
 }
 
 describe('the admin settings tabs', () => {
@@ -58,7 +72,10 @@ describe('the admin settings tabs', () => {
 	})
 
 	it('draws the strip in the board look, mounts only the open tab and keeps it in the fragment', () => {
-		const shell = TEMPLATE.slice(TEMPLATE.indexOf('<CnAdminSettingsShell'), TEMPLATE.indexOf('<template #actions>'))
+		const shell = TEMPLATE.slice(
+			TEMPLATE.indexOf('<CnAdminSettingsShell'),
+			TEMPLATE.indexOf('<template #actions>'),
+		)
 		expect(shell).toContain('look="board"')
 		expect(shell).toContain(':tabs="adminTabs"')
 		expect(shell).toContain('tabsVariant="underline"')
@@ -68,12 +85,23 @@ describe('the admin settings tabs', () => {
 
 	it('keeps data storage, instance mode and the rights per group on General', () => {
 		const general = TEMPLATE.slice(0, TEMPLATE.indexOf('<template #tab-'))
-		expect(sectionNames(general)).toEqual(['Data storage', 'Instance mode', 'Rights per group'])
+		expect(sectionNames(general)).toEqual([
+			'Data storage',
+			'Instance mode',
+			'Rights per group',
+		])
 	})
 
 	it('puts every other section in the panel of its tab', () => {
-		expect(sectionNames(panel('publishing'))).toEqual(['Publishing Options', 'Council documents'])
-		expect(sectionNames(panel('harvest'))).toEqual(['Woo-index harvester readiness', 'GitHub harvest', 'Harvest feeds'])
+		expect(sectionNames(panel('publishing'))).toEqual([
+			'Publishing Options',
+			'Council documents',
+		])
+		expect(sectionNames(panel('harvest'))).toEqual([
+			'Woo-index harvester readiness',
+			'GitHub harvest',
+			'Harvest feeds',
+		])
 		expect(sectionNames(panel('federation'))).toEqual(['Federation sync'])
 	})
 
@@ -82,17 +110,23 @@ describe('the admin settings tabs', () => {
 	})
 
 	it('has no slot for a tab the strip does not draw', () => {
-		const slots = [...TEMPLATE.matchAll(/<template #tab-([a-z-]+)>/g)].map((match) => match[1])
+		const slots = [...TEMPLATE.matchAll(/<template #tab-([a-z-]+)>/g)].map(
+			(match) => match[1],
+		)
 		expect(slots).toEqual(ADMIN_TAB_IDS.slice(1))
 	})
 })
 
 describe('the address of a tab', () => {
 	it('puts the tab in the fragment', () => {
-		expect(adminTabUrl('/index.php/settings/admin/opencatalogi', 'harvest')).toBe('/index.php/settings/admin/opencatalogi#harvest')
+		expect(
+			adminTabUrl('/index.php/settings/admin/opencatalogi', 'harvest'),
+		).toBe('/index.php/settings/admin/opencatalogi#harvest')
 	})
 
 	it('refuses a tab the page does not have', () => {
-		expect(() => adminTabUrl('/settings/admin/opencatalogi', 'section-harvest-feeds')).toThrow('Unknown admin tab')
+		expect(() =>
+			adminTabUrl('/settings/admin/opencatalogi', 'section-harvest-feeds'),
+		).toThrow('Unknown admin tab')
 	})
 })

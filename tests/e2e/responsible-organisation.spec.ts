@@ -148,7 +148,9 @@ test.describe('Responsible organisation', () => {
 		// The Publication card shows the fields that fit its cell; the two
 		// organisations sort after them, behind "Show all N fields".
 		const showAll = page
-			.getByRole('button', { name: /Show all \d+ fields|Alle \d+ velden tonen/ })
+			.getByRole('button', {
+				name: /Show all \d+ fields|Alle \d+ velden tonen/,
+			})
 			.first()
 		if (await showAll.isVisible({ timeout: 20000 }).catch(() => false)) {
 			await showAll.click()

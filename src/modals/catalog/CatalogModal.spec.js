@@ -29,9 +29,19 @@ jest.mock('../../store/store.js', () => ({
 			{ id: 2, title: 'Register B', schemas: [{ id: 12 }, { id: 13 }] },
 		],
 		availableSchemas: [
-			{ id: 12, title: 'Schema 10', registerId: 2, registerTitle: 'Register B' },
+			{
+				id: 12,
+				title: 'Schema 10',
+				registerId: 2,
+				registerTitle: 'Register B',
+			},
 			{ id: 10, title: 'beta', registerId: 1, registerTitle: 'Register A' },
-			{ id: 13, title: 'Schema 2', registerId: 2, registerTitle: 'Register B' },
+			{
+				id: 13,
+				title: 'Schema 2',
+				registerId: 2,
+				registerTitle: 'Register B',
+			},
 			{ id: 11, title: 'Alpha', registerId: 1, registerTitle: 'Register A' },
 		],
 		getActiveObject: () => null,

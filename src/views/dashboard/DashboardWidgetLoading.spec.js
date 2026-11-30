@@ -15,16 +15,24 @@ jest.mock('@conduction/nextcloud-vue', () => ({
 	buildHeaders: () => ({}),
 	registerIcons: () => {},
 }))
-jest.mock('@nextcloud/initial-state', () => ({ loadState: (app, key, fallback) => fallback }))
+jest.mock('@nextcloud/initial-state', () => ({
+	loadState: (app, key, fallback) => fallback,
+}))
 jest.mock('../../services/publicationStatusCounts.js', () => ({
 	fetchPublicationStatusCounts: jest.fn(),
 	fetchPairCounts: jest.fn(),
 	catalogPairs: () => [],
 }))
-jest.mock('../../services/usageStats.js', () => ({ countingStartNote: () => null, fetchInstanceSeries: async () => [] }))
+jest.mock('../../services/usageStats.js', () => ({
+	countingStartNote: () => null,
+	fetchInstanceSeries: async () => [],
+}))
 jest.mock('../../store/store.js', () => ({
 	navigationStore: {},
-	objectStore: { fetchCollection: jest.fn(async () => {}), availableRegisters: [] },
+	objectStore: {
+		fetchCollection: jest.fn(async () => {}),
+		availableRegisters: [],
+	},
 }))
 
 global.t = (app, text) => text
@@ -53,7 +61,9 @@ describe('Dashboard widget loading', () => {
 		const vm = dashboard({
 			fetchPublicationAggregations: jest.fn(async () => {}),
 			fetchAllPublications: jest.fn(async () => {}),
-			fetchActivityChart: jest.fn(async () => { throw new Error('down') }),
+			fetchActivityChart: jest.fn(async () => {
+				throw new Error('down')
+			}),
 			fetchUsageChart: jest.fn(async () => {}),
 			fetchPopularSearchTerms: jest.fn(async () => {}),
 			fetchCategoryCounts: jest.fn(async () => {}),
@@ -73,7 +83,12 @@ describe('Dashboard widget loading', () => {
 	})
 
 	it('shows the publication counts once the uncapped counts or the publication page have answered', () => {
-		const ready = (state) => Dashboard.computed.countsReady.call({ statusCounts: null, loaded: { publications: false }, ...state })
+		const ready = (state) =>
+			Dashboard.computed.countsReady.call({
+				statusCounts: null,
+				loaded: { publications: false },
+				...state,
+			})
 
 		expect(ready({})).toBe(false)
 		expect(ready({ statusCounts: { total: 3 } })).toBe(true)

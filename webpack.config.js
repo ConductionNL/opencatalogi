@@ -257,17 +257,19 @@ webpackConfig.optimization = {
 // bundle inserting ~1.1 MB of CSS text: a linked sheet stays parsed between
 // page loads. The file is what '@conduction/nextcloud-vue/css/index.css' @imports.
 class LibraryStylesheetCopy {
-
 	apply(compiler) {
 		compiler.hooks.afterEmit.tap('LibraryStylesheetCopy', () => {
 			const entry = require.resolve('@conduction/nextcloud-vue/css/index.css')
-			const imported = /@import\s+['"]([^'"]+)['"]/.exec(fs.readFileSync(entry, 'utf8'))
-			const source = imported ? path.resolve(path.dirname(entry), imported[1]) : entry
+			const imported = /@import\s+['"]([^'"]+)['"]/.exec(
+				fs.readFileSync(entry, 'utf8'),
+			)
+			const source = imported
+				? path.resolve(path.dirname(entry), imported[1])
+				: entry
 			fs.mkdirSync(path.join(__dirname, 'css'), { recursive: true })
 			fs.copyFileSync(source, path.join(__dirname, 'css', 'nextcloud-vue.css'))
 		})
 	}
-
 }
 webpackConfig.plugins.push(new LibraryStylesheetCopy())
 

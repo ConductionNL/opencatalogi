@@ -47,10 +47,20 @@ describe('the publication page names both organisations', () => {
 	})
 
 	it('names properties the schema declares as organisation references', () => {
-		const base = readJson(path.join(ROOT, 'lib/Settings/publication_register.json'))
-		const fragment = readJson(path.join(ROOT, 'lib/Settings/register.d/publications-name-their-responsible-organisation.json'))
-		const organization = base.components.schemas.publication.properties.organization
-		const responsible = fragment.components.schemas.publication.properties.responsibleOrganization
+		const base = readJson(
+			path.join(ROOT, 'lib/Settings/publication_register.json'),
+		)
+		const fragment = readJson(
+			path.join(
+				ROOT,
+				'lib/Settings/register.d/publications-name-their-responsible-organisation.json',
+			),
+		)
+		const organization =
+			base.components.schemas.publication.properties.organization
+		const responsible =
+			fragment.components.schemas.publication.properties
+				.responsibleOrganization
 
 		expect(organization.$ref).toBe('nc-organisation')
 		expect(responsible.$ref).toBe('nc-organisation')

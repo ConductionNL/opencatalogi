@@ -86,26 +86,39 @@ test.describe('DCAT catalogue completion', () => {
 	 */
 	test('a publication takes its licence from the list', async ({ request }) => {
 		const scope = await publicationScope(request)
-		const schema = await (await request.get(`${OR_API}/schemas/${scope.schema}`)).json()
+		const schema = await (
+			await request.get(`${OR_API}/schemas/${scope.schema}`)
+		).json()
 		expect(schema?.properties?.license?.['x-value-list']).toBe('licence')
 
-		const rows = ((await (await request.get(`${API_BASE}/dcat/licences`)).json())?.results ?? []) as Array<{ iri: string }>
+		const rows = ((await (await request.get(`${API_BASE}/dcat/licences`)).json())
+			?.results ?? []) as Array<{ iri: string }>
 		expect(rows.length).toBeGreaterThan(0)
 
 		const objects = `${OR_API}/objects/${scope.register}/${scope.schema}`
 		const listed = await request.post(objects, {
-			data: { title: `dcc-${Date.now()} licensed`, status: 'draft', license: rows[0].iri },
+			data: {
+				title: `dcc-${Date.now()} licensed`,
+				status: 'draft',
+				license: rows[0].iri,
+			},
 		})
 		expect(listed.ok(), `listed: ${await listed.text()}`).toBe(true)
 		const id = String((await listed.json()).id)
 
 		try {
 			const unlisted = await request.post(objects, {
-				data: { title: `dcc-${Date.now()} unlisted`, status: 'draft', license: 'vrij te gebruiken' },
+				data: {
+					title: `dcc-${Date.now()} unlisted`,
+					status: 'draft',
+					license: 'vrij te gebruiken',
+				},
 			})
 			expect(unlisted.ok()).toBe(false)
 			expect(await unlisted.text()).toMatch(/licen[cs]e/i)
-			expect((await (await request.get(`${objects}/${id}`)).json())?.license).toBe(rows[0].iri)
+			expect(
+				(await (await request.get(`${objects}/${id}`)).json())?.license,
+			).toBe(rows[0].iri)
 		} finally {
 			await request.delete(`${objects}/${id}`).catch(() => undefined)
 		}

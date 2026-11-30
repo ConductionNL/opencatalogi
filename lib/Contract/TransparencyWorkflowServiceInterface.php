@@ -3,7 +3,8 @@
 /**
  * Contract of WooService, for callers in other components.
  *
- * @contract-shift internal-only — the inventarislijst methods moved to InventarislijstInterface behind getInventarislijst(); only WooService implements this contract and every caller is in this repository.
+ * @contract-shift internal-only — the inventarislijst methods moved to InventarislijstInterface behind getInventarislijst();
+ *     only WooService implements this contract and every caller is in this repository.
  *
  * @category Contract
  * @package  OCA\OpenCatalogi\Contract

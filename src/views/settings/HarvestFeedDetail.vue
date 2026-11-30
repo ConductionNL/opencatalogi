@@ -4,7 +4,10 @@
 -->
 <template>
 	<div class="harvest-feed-detail" data-testid="harvest-feed-detail">
-		<NcNoteCard v-if="error" type="error" data-testid="harvest-feed-detail-error">
+		<NcNoteCard
+			v-if="error"
+			type="error"
+			data-testid="harvest-feed-detail-error">
 			{{ error }}
 		</NcNoteCard>
 		<NcLoadingIcon v-if="loading && !feed" :size="32" />
@@ -15,22 +18,43 @@
 					{{ feed.title || t('opencatalogi', 'Untitled feed') }}
 				</h2>
 				<p class="harvest-feed-detail__source">
-					{{ t('opencatalogi', 'Type: {type}', { type: feed.type || '' }) }}
+					{{
+						t('opencatalogi', 'Type: {type}', { type: feed.type || '' })
+					}}
 					·
-					{{ t('opencatalogi', 'Source: {source}', { source: sourceOf(feed) }) }}
+					{{
+						t('opencatalogi', 'Source: {source}', {
+							source: sourceOf(feed),
+						})
+					}}
 				</p>
 				<div class="harvest-feed-detail__actions">
-					<NcButton variant="primary" :disabled="busy" data-testid="harvest-feed-detail-run" @click="runNow">
+					<NcButton
+						variant="primary"
+						:disabled="busy"
+						data-testid="harvest-feed-detail-run"
+						@click="runNow">
 						{{ t('opencatalogi', 'Run now') }}
 					</NcButton>
-					<NcButton variant="secondary" :disabled="busy" data-testid="harvest-feed-detail-switch" @click="toggle">
-						{{ feed.syncEnabled === false ? t('opencatalogi', 'Switch on') : t('opencatalogi', 'Switch off') }}
+					<NcButton
+						variant="secondary"
+						:disabled="busy"
+						data-testid="harvest-feed-detail-switch"
+						@click="toggle">
+						{{
+							feed.syncEnabled === false
+								? t('opencatalogi', 'Switch on')
+								: t('opencatalogi', 'Switch off')
+						}}
 					</NcButton>
 					<a :href="sourcesUrl" data-testid="harvest-feed-detail-open">
 						{{ t('opencatalogi', 'Open the source in OpenRegister') }}
 					</a>
 				</div>
-				<NcNoteCard v-if="refusal" type="warning" data-testid="harvest-feed-detail-refusal">
+				<NcNoteCard
+					v-if="refusal"
+					type="warning"
+					data-testid="harvest-feed-detail-refusal">
 					{{ refusal }}
 				</NcNoteCard>
 			</header>
@@ -44,52 +68,99 @@
 				</li>
 			</ul>
 
-			<section class="harvest-feed-detail__section" aria-labelledby="harvest-feed-records">
+			<section
+				class="harvest-feed-detail__section"
+				aria-labelledby="harvest-feed-records">
 				<h3 id="harvest-feed-records">
 					{{ t('opencatalogi', 'Records') }}
 				</h3>
-				<p v-if="records.total === 0" data-testid="harvest-feed-detail-no-records">
+				<p
+					v-if="records.total === 0"
+					data-testid="harvest-feed-detail-no-records">
 					{{ t('opencatalogi', 'This feed has no records yet.') }}
 				</p>
-				<ul v-else class="harvest-feed-detail__counts" data-testid="harvest-feed-detail-records">
+				<ul
+					v-else
+					class="harvest-feed-detail__counts"
+					data-testid="harvest-feed-detail-records">
 					<li v-for="row in records.byStatus" :key="row.status">
-						{{ t('opencatalogi', '{status}: {count}', { status: row.status, count: row.count }) }}
+						{{
+							t('opencatalogi', '{status}: {count}', {
+								status: row.status,
+								count: row.count,
+							})
+						}}
 					</li>
-					<li>{{ t('opencatalogi', 'Tombstoned: {count}', { count: records.tombstoned }) }}</li>
+					<li>
+						{{
+							t('opencatalogi', 'Tombstoned: {count}', {
+								count: records.tombstoned,
+							})
+						}}
+					</li>
 				</ul>
 			</section>
 
-			<section class="harvest-feed-detail__section" aria-labelledby="harvest-feed-trend">
+			<section
+				class="harvest-feed-detail__section"
+				aria-labelledby="harvest-feed-trend">
 				<h3 id="harvest-feed-trend">
 					{{ t('opencatalogi', 'Errors over the last 20 runs') }}
 				</h3>
 				<p v-if="trend.length === 0">
 					{{ t('opencatalogi', 'No runs yet.') }}
 				</p>
-				<ol v-else class="harvest-feed-detail__trend" data-testid="harvest-feed-detail-trend">
-					<li v-for="bar in trend" :key="bar.id" class="harvest-feed-detail__bar">
-						<span class="harvest-feed-detail__bar-track" aria-hidden="true">
-							<span class="harvest-feed-detail__bar-fill" :style="{ width: Math.round(bar.share * 100) + '%' }" />
+				<ol
+					v-else
+					class="harvest-feed-detail__trend"
+					data-testid="harvest-feed-detail-trend">
+					<li
+						v-for="bar in trend"
+						:key="bar.id"
+						class="harvest-feed-detail__bar">
+						<span
+							class="harvest-feed-detail__bar-track"
+							aria-hidden="true">
+							<span
+								class="harvest-feed-detail__bar-fill"
+								:style="{
+									width: Math.round(bar.share * 100) + '%',
+								}" />
 						</span>
-						<span class="harvest-feed-detail__bar-text">{{ t('opencatalogi', '{when}: {count} errors', { when: moment(bar.started), count: bar.errors }) }}</span>
+						<span class="harvest-feed-detail__bar-text">{{
+							t('opencatalogi', '{when}: {count} errors', {
+								when: moment(bar.started),
+								count: bar.errors,
+							})
+						}}</span>
 					</li>
 				</ol>
 			</section>
 
-			<section class="harvest-feed-detail__section" aria-labelledby="harvest-feed-runs">
+			<section
+				class="harvest-feed-detail__section"
+				aria-labelledby="harvest-feed-runs">
 				<h3 id="harvest-feed-runs">
 					{{ t('opencatalogi', 'Runs') }}
 				</h3>
-				<p v-if="rows.length === 0" data-testid="harvest-feed-detail-no-runs">
+				<p
+					v-if="rows.length === 0"
+					data-testid="harvest-feed-detail-no-runs">
 					{{ t('opencatalogi', 'No runs yet.') }}
 				</p>
-				<table v-else class="harvest-feed-detail__runs" data-testid="harvest-feed-detail-runs">
+				<table
+					v-else
+					class="harvest-feed-detail__runs"
+					data-testid="harvest-feed-detail-runs">
 					<thead>
 						<tr>
 							<th scope="col">{{ t('opencatalogi', 'Started') }}</th>
 							<th scope="col">{{ t('opencatalogi', 'Duration') }}</th>
 							<th scope="col">{{ t('opencatalogi', 'Status') }}</th>
-							<th v-for="column in counterColumns" :key="column.key" scope="col">
+							<th
+								v-for="column in counterColumns"
+								:key="column.key"
+								scope="col">
 								{{ column.label }}
 							</th>
 						</tr>
@@ -104,7 +175,15 @@
 							@click="openRun(row)"
 							@keydown.enter="openRun(row)">
 							<td>{{ moment(row.started) }}</td>
-							<td>{{ row.seconds === null ? '' : t('opencatalogi', '{seconds} s', { seconds: row.seconds }) }}</td>
+							<td>
+								{{
+									row.seconds === null
+										? ''
+										: t('opencatalogi', '{seconds} s', {
+												seconds: row.seconds,
+											})
+								}}
+							</td>
 							<td>{{ row.status }}</td>
 							<td v-for="column in counterColumns" :key="column.key">
 								{{ row.counters[column.key] }}
@@ -113,10 +192,18 @@
 					</tbody>
 				</table>
 				<div class="harvest-feed-detail__paging">
-					<NcButton variant="tertiary" :disabled="offset === 0" data-testid="harvest-feed-detail-newer" @click="page(-1)">
+					<NcButton
+						variant="tertiary"
+						:disabled="offset === 0"
+						data-testid="harvest-feed-detail-newer"
+						@click="page(-1)">
 						{{ t('opencatalogi', 'Newer runs') }}
 					</NcButton>
-					<NcButton variant="tertiary" :disabled="!hasMore" data-testid="harvest-feed-detail-older" @click="page(1)">
+					<NcButton
+						variant="tertiary"
+						:disabled="!hasMore"
+						data-testid="harvest-feed-detail-older"
+						@click="page(1)">
 						{{ t('opencatalogi', 'Older runs') }}
 					</NcButton>
 				</div>
@@ -133,8 +220,20 @@
 <script>
 import { NcButton, NcLoadingIcon, NcNoteCard } from '@nextcloud/vue'
 import HarvestRunErrorsDialog from '../../dialogs/HarvestRunErrorsDialog.vue'
-import { fetchFeedStatus, fetchFlowRuns, fetchSyncRecords, setFeedEnabled, sourcesUrl, startSync } from '../../services/harvestFeedApi.js'
-import { errorTrend, recordCounts, runRow, TREND_RUNS } from '../../services/harvestFeedDetail.js'
+import {
+	fetchFeedStatus,
+	fetchFlowRuns,
+	fetchSyncRecords,
+	setFeedEnabled,
+	sourcesUrl,
+	startSync,
+} from '../../services/harvestFeedApi.js'
+import {
+	errorTrend,
+	recordCounts,
+	runRow,
+	TREND_RUNS,
+} from '../../services/harvestFeedDetail.js'
 import { feedLastRunLabel, runRefusal } from '../../services/harvestFeedLabels.js'
 
 /**
@@ -190,7 +289,9 @@ export default {
 			if (!this.status?.nextRun) {
 				return this.t('opencatalogi', 'Next run: not scheduled')
 			}
-			return this.t('opencatalogi', 'Next run: {when}', { when: this.moment(this.status.nextRun) })
+			return this.t('opencatalogi', 'Next run: {when}', {
+				when: this.moment(this.status.nextRun),
+			})
 		},
 
 		/** @spec openspec/changes/archive/2026-11-29-harvest-observability/tasks.md#task-2.2 */
@@ -236,7 +337,11 @@ export default {
 		 * @spec openspec/changes/archive/2026-11-29-harvest-observability/tasks.md#task-2.2
 		 */
 		sourceOf(feed) {
-			return feed?.config?.sourceUrl || feed?.config?.sourceSlug || this.t('opencatalogi', 'none')
+			return (
+				feed?.config?.sourceUrl
+				|| feed?.config?.sourceSlug
+				|| this.t('opencatalogi', 'none')
+			)
 		},
 
 		/**
@@ -251,7 +356,12 @@ export default {
 				this.status = await fetchFeedStatus(this.sourceId)
 				this.error = ''
 			} catch (e) {
-				this.error = e?.response?.data?.error ?? this.t('opencatalogi', 'The harvest feed could not be loaded.')
+				this.error =
+					e?.response?.data?.error
+					?? this.t(
+						'opencatalogi',
+						'The harvest feed could not be loaded.',
+					)
 			} finally {
 				this.loading = false
 			}
@@ -352,7 +462,9 @@ export default {
 			try {
 				await setFeedEnabled(this.sourceId, this.feed.syncEnabled === false)
 			} catch (e) {
-				this.refusal = e?.response?.data?.error ?? this.t('opencatalogi', 'That did not work. Try again.')
+				this.refusal =
+					e?.response?.data?.error
+					?? this.t('opencatalogi', 'That did not work. Try again.')
 			} finally {
 				this.busy = false
 			}

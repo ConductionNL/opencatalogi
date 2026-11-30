@@ -95,11 +95,13 @@ export async function fetchLocalObject(source, uuid) {
 		return null
 	}
 	try {
-		const { data } = await axios.get(generateUrl('/apps/openregister/api/objects/{register}/{schema}/{id}', {
-			register: source.targetRegister,
-			schema: source.targetSchema,
-			id: uuid,
-		}))
+		const { data } = await axios.get(
+			generateUrl('/apps/openregister/api/objects/{register}/{schema}/{id}', {
+				register: source.targetRegister,
+				schema: source.targetSchema,
+				id: uuid,
+			}),
+		)
 		return data ?? null
 	} catch {
 		return null
@@ -114,10 +116,15 @@ export async function fetchLocalObject(source, uuid) {
  */
 export async function fetchCatalogSlugs() {
 	try {
-		const { data } = await axios.get(generateUrl('/apps/opencatalogi/api/catalogi'), { params: { _limit: 100 } })
-		return new Map(listOf(data)
-			.filter((catalog) => catalog?.id !== undefined && catalog?.slug)
-			.map((catalog) => [String(catalog.id), String(catalog.slug)]))
+		const { data } = await axios.get(
+			generateUrl('/apps/opencatalogi/api/catalogi'),
+			{ params: { _limit: 100 } },
+		)
+		return new Map(
+			listOf(data)
+				.filter((catalog) => catalog?.id !== undefined && catalog?.slug)
+				.map((catalog) => [String(catalog.id), String(catalog.slug)]),
+		)
 	} catch {
 		return new Map()
 	}
@@ -159,11 +166,17 @@ export function datasetTitleOf(record) {
  */
 export function publicationRoute(source, uuid, slugs) {
 	const catalog = source?.config?.targetCatalog
-	const slug = catalog === undefined || catalog === null ? undefined : slugs?.get(String(catalog))
+	const slug =
+		catalog === undefined || catalog === null
+			? undefined
+			: slugs?.get(String(catalog))
 	if (!slug || !uuid) {
 		return null
 	}
-	return { name: 'PublicationDetail', params: { catalogSlug: slug, id: String(uuid) } }
+	return {
+		name: 'PublicationDetail',
+		params: { catalogSlug: slug, id: String(uuid) },
+	}
 }
 
 /**
@@ -180,14 +193,19 @@ export function reviewRows(sources, conflicts, locals, slugs) {
 	const rows = []
 	for (const source of sources) {
 		for (const record of conflicts.get(String(source.id)) ?? []) {
-			const local = record.objectUuid ? (locals.get(record.objectUuid) ?? null) : null
+			const local = record.objectUuid
+				? (locals.get(record.objectUuid) ?? null)
+				: null
 			const dataset = datasetTitleOf(record)
 			rows.push({
 				key: String(source.id) + ':' + String(record.id),
 				sourceId: String(source.id),
 				recordId: record.id,
 				feed: source.title || String(source.id),
-				title: (local && typeof local.title === 'string' && local.title !== '') ? local.title : dataset,
+				title:
+					local && typeof local.title === 'string' && local.title !== ''
+						? local.title
+						: dataset,
 				dataset,
 				reason: record.conflictReason ?? null,
 				since: record.updated ?? record.created ?? null,
@@ -254,7 +272,10 @@ export function differingFields(record, local, source) {
 	}
 	const hidden = hiddenFields(source)
 	return Object.keys(mapped)
-		.filter((name) => !hidden.has(name) && !name.startsWith('@') && !name.startsWith('_'))
+		.filter(
+			(name) =>
+				!hidden.has(name) && !name.startsWith('@') && !name.startsWith('_'),
+		)
 		.filter((name) => !same(local?.[name], mapped[name]))
 		.map((name) => ({ name, ours: local?.[name] ?? null, theirs: mapped[name] }))
 }
@@ -270,7 +291,10 @@ export function valueText(value) {
 	if (value === null || value === undefined || value === '') {
 		return ''
 	}
-	if (Array.isArray(value) && value.every((item) => typeof item !== 'object' || item === null)) {
+	if (
+		Array.isArray(value)
+		&& value.every((item) => typeof item !== 'object' || item === null)
+	) {
 		return value.join(', ')
 	}
 	return typeof value === 'object' ? JSON.stringify(value) : String(value)
@@ -287,7 +311,8 @@ export function valueText(value) {
 export function mergeFields(fields, picks) {
 	const chosen = {}
 	for (const field of fields) {
-		chosen[field.name] = picks?.[field.name] === SIDES.harvested ? SIDES.harvested : SIDES.ours
+		chosen[field.name] =
+			picks?.[field.name] === SIDES.harvested ? SIDES.harvested : SIDES.ours
 	}
 	return chosen
 }
@@ -309,7 +334,9 @@ export function refusalMessage(error, t) {
 		return t('opencatalogi', 'This conflict was already decided')
 	}
 	const said = error?.response?.data?.error
-	return typeof said === 'string' && said !== '' ? said : t('opencatalogi', 'The decision could not be saved')
+	return typeof said === 'string' && said !== ''
+		? said
+		: t('opencatalogi', 'The decision could not be saved')
 }
 
 /**
@@ -322,10 +349,18 @@ export function refusalMessage(error, t) {
  * @return {Promise<object>} The settled record.
  * @spec openspec/changes/archive/2026-11-29-harvest-conflict-policies/tasks.md#task-2.2
  */
-export async function resolveConflict(sourceId, recordId, action, fields = undefined) {
+export async function resolveConflict(
+	sourceId,
+	recordId,
+	action,
+	fields = undefined,
+) {
 	const body = action === ACTIONS.merge ? { action, fields } : { action }
 	const { data } = await axios.post(
-		generateUrl(SOURCES + '/{id}/sync-records/{recordId}/resolve', { id: sourceId, recordId }),
+		generateUrl(SOURCES + '/{id}/sync-records/{recordId}/resolve', {
+			id: sourceId,
+			recordId,
+		}),
 		body,
 	)
 	return data
@@ -389,7 +424,9 @@ export async function resolveSelection(rows, action) {
 	for (const [sourceId, resolutions] of bulkResolutions(rows, action)) {
 		try {
 			const { data } = await axios.post(
-				generateUrl(SOURCES + '/{id}/sync-records/resolve', { id: sourceId }),
+				generateUrl(SOURCES + '/{id}/sync-records/resolve', {
+					id: sourceId,
+				}),
 				{ resolutions },
 			)
 			const part = bulkOutcome(sourceId, listOf(data))
@@ -398,7 +435,10 @@ export async function resolveSelection(rows, action) {
 		} catch (error) {
 			const said = error?.response?.data?.error
 			for (const item of resolutions) {
-				outcome.failed.push({ key: sourceId + ':' + String(item.recordId), error: typeof said === 'string' ? said : '' })
+				outcome.failed.push({
+					key: sourceId + ':' + String(item.recordId),
+					error: typeof said === 'string' ? said : '',
+				})
 			}
 		}
 	}

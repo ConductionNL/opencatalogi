@@ -48,7 +48,13 @@
 import type { APIRequestContext, Locator, Page } from '@playwright/test'
 
 import { expect, test } from '../authenticated-request.ts'
-import { BASE, Fixtures, newRunId, REG_PUBLICATION, SCHEMA_PUBLICATION } from '../workflows/_fixtures.ts'
+import {
+	BASE,
+	Fixtures,
+	newRunId,
+	REG_PUBLICATION,
+	SCHEMA_PUBLICATION,
+} from '../workflows/_fixtures.ts'
 import { APP, dismissOverlays } from './_nav.ts'
 
 /** OpenRegister's API base path. */
@@ -73,7 +79,9 @@ const SITEMAP_CATEGORY = 'infocat014'
  * @return The uid.
  */
 async function whoami(request: APIRequestContext): Promise<string> {
-	const res = await request.get('/ocs/v2.php/cloud/user?format=json', { headers: OCS })
+	const res = await request.get('/ocs/v2.php/cloud/user?format=json', {
+		headers: OCS,
+	})
 	expect(res.ok(), await res.text()).toBe(true)
 	return String((await res.json())?.ocs?.data?.id ?? '')
 }
@@ -85,7 +93,10 @@ async function whoami(request: APIRequestContext): Promise<string> {
  * @return The enabled app ids.
  */
 async function enabledApps(request: APIRequestContext): Promise<string[]> {
-	const res = await request.get('/ocs/v2.php/cloud/apps?filter=enabled&format=json', { headers: OCS })
+	const res = await request.get(
+		'/ocs/v2.php/cloud/apps?filter=enabled&format=json',
+		{ headers: OCS },
+	)
 	expect(res.ok(), `listing enabled apps -> ${res.status()}`).toBe(true)
 	return ((await res.json())?.ocs?.data?.apps ?? []) as string[]
 }
@@ -98,7 +109,9 @@ async function enabledApps(request: APIRequestContext): Promise<string[]> {
  * @return The card.
  */
 function cardTitled(page: Page, title: string | RegExp): Locator {
-	return page.locator('.cn-detail-card').filter({ has: page.getByRole('heading', { name: title }) })
+	return page
+		.locator('.cn-detail-card')
+		.filter({ has: page.getByRole('heading', { name: title }) })
 }
 
 /**
@@ -129,8 +142,10 @@ async function scrolledToCard(page: Page, title: string | RegExp): Promise<Locat
  */
 async function expectAbsentLeaf(page: Page, title: string | RegExp): Promise<void> {
 	const card = cardTitled(page, title)
-	if (await card.count() > 0) {
-		await expect(card.getByTestId('cn-integration-widget-absent').first()).toBeVisible()
+	if ((await card.count()) > 0) {
+		await expect(
+			card.getByTestId('cn-integration-widget-absent').first(),
+		).toBeVisible()
 	}
 }
 
@@ -142,20 +157,36 @@ async function expectAbsentLeaf(page: Page, title: string | RegExp): Promise<voi
  * @param slug The catalogue's slug.
  * @param id The publication's id.
  */
-async function expectNotPublic(anonymous: APIRequestContext, slug: string, id: string): Promise<void> {
+async function expectNotPublic(
+	anonymous: APIRequestContext,
+	slug: string,
+	id: string,
+): Promise<void> {
 	const shown = await anonymous.get(`${APP_API}/${slug}/${id}`)
 	expect(shown.ok(), `the public API returns no ${id}`).toBe(false)
 
-	const listed = await anonymous.get(`${APP_API}/${slug}`, { params: { _limit: '100' } })
+	const listed = await anonymous.get(`${APP_API}/${slug}`, {
+		params: { _limit: '100' },
+	})
 	if (listed.ok()) {
-		expect(await listed.text(), 'the public list does not name the draft').not.toContain(id)
+		expect(
+			await listed.text(),
+			'the public list does not name the draft',
+		).not.toContain(id)
 	}
 
-	const sitemap = await anonymous.get(`${APP_API}/${slug}/sitemaps/${SITEMAP_CATEGORY}/publications`)
-	expect(await sitemap.text(), 'the sitemap does not name the draft').not.toContain(id)
+	const sitemap = await anonymous.get(
+		`${APP_API}/${slug}/sitemaps/${SITEMAP_CATEGORY}/publications`,
+	)
+	expect(
+		await sitemap.text(),
+		'the sitemap does not name the draft',
+	).not.toContain(id)
 
 	const dcat = await anonymous.get(`${APP_API}/catalogi/publications/dcat`)
-	expect(await dcat.text(), 'the DCAT feed does not name the draft').not.toContain(id)
+	expect(await dcat.text(), 'the DCAT feed does not name the draft').not.toContain(
+		id,
+	)
 }
 
 test.describe('integration-leaves', () => {
@@ -177,19 +208,40 @@ test.describe('integration-leaves', () => {
 
 	test.afterAll(async ({ request }) => {
 		for (const id of mailDrafts) {
-			await request.delete(`${OR_API}/objects/${REG_PUBLICATION}/${SCHEMA_PUBLICATION}/${id}`).catch(() => undefined)
+			await request
+				.delete(
+					`${OR_API}/objects/${REG_PUBLICATION}/${SCHEMA_PUBLICATION}/${id}`,
+				)
+				.catch(() => undefined)
 		}
-		await request.fetch(`/remote.php/dav/calendars/${uid}/${calendar}`, { method: 'DELETE' }).catch(() => undefined)
+		await request
+			.fetch(`/remote.php/dav/calendars/${uid}/${calendar}`, {
+				method: 'DELETE',
+			})
+			.catch(() => undefined)
 		await fx.cleanupAll()
 		await fx.dispose()
 	})
 
-	test('REQ-002: an emailed publication request becomes a draft, not a publication', async ({ playwright, request }) => {
+	test('REQ-002: an emailed publication request becomes a draft, not a publication', async ({
+		playwright,
+		request,
+	}) => {
 		const schema = await request.get(`${OR_API}/schemas/${SCHEMA_PUBLICATION}`)
-		expect(schema.ok(), `GET publication schema -> ${schema.status()}`).toBe(true)
-		const template = ((await schema.json()).configuration?.mailObjectTemplate ?? null) as Record<string, string> | null
-		expect(template, 'the publication schema declares a mailObjectTemplate').not.toBeNull()
-		expect(Object.keys(template ?? {}).sort()).toEqual(['description', 'summary', 'title'])
+		expect(schema.ok(), `GET publication schema -> ${schema.status()}`).toBe(
+			true,
+		)
+		const template = ((await schema.json()).configuration?.mailObjectTemplate
+			?? null) as Record<string, string> | null
+		expect(
+			template,
+			'the publication schema declares a mailObjectTemplate',
+		).not.toBeNull()
+		expect(Object.keys(template ?? {}).sort()).toEqual([
+			'description',
+			'summary',
+			'title',
+		])
 
 		// Expand the template as the Mail sidebar does for one message.
 		const mail: Record<string, string> = {
@@ -199,10 +251,22 @@ test.describe('integration-leaves', () => {
 			sender: 'jan.devries@example.nl',
 			date: '2026-11-27',
 		}
-		const expand = (value: string): string => value.replace(/\{\{\s*(\w+)\s*\}\}/g, (whole, key) => mail[key] ?? whole)
-		const data = Object.fromEntries(Object.entries(template ?? {}).map(([key, value]) => [key, expand(value)]))
-		const created = await request.post(`${OR_API}/objects/${REG_PUBLICATION}/${SCHEMA_PUBLICATION}`, { data })
-		expect(created.ok(), `creating from the template: ${created.status()} ${await created.text()}`).toBe(true)
+		const expand = (value: string): string =>
+			value.replace(/\{\{\s*(\w+)\s*\}\}/g, (whole, key) => mail[key] ?? whole)
+		const data = Object.fromEntries(
+			Object.entries(template ?? {}).map(([key, value]) => [
+				key,
+				expand(value),
+			]),
+		)
+		const created = await request.post(
+			`${OR_API}/objects/${REG_PUBLICATION}/${SCHEMA_PUBLICATION}`,
+			{ data },
+		)
+		expect(
+			created.ok(),
+			`creating from the template: ${created.status()} ${await created.text()}`,
+		).toBe(true)
 		const body = await created.json()
 		const id = String(body.id ?? body['@self']?.id)
 		mailDrafts.push(id)
@@ -226,23 +290,40 @@ test.describe('integration-leaves', () => {
 		}
 	})
 
-	test('REQ-003: an editor plans a publish date without publishing', async ({ page, playwright, request }) => {
+	test('REQ-003: an editor plans a publish date without publishing', async ({
+		page,
+		playwright,
+		request,
+	}) => {
 		const publication = await fx.createPublication('planned')
 		const calendarEnabled = (await enabledApps(request)).includes('calendar')
 
-		await page.goto(`${APP}/publications/${slug}/${publication.id}`, { waitUntil: 'domcontentloaded' })
+		await page.goto(`${APP}/publications/${slug}/${publication.id}`, {
+			waitUntil: 'domcontentloaded',
+		})
 		await dismissOverlays(page)
-		await expect(page.getByText(publication.title).first()).toBeVisible({ timeout: 30_000 })
+		await expect(page.getByText(publication.title).first()).toBeVisible({
+			timeout: 30_000,
+		})
 
 		if (!calendarEnabled) {
 			await expectAbsentLeaf(page, PLANNING)
-			test.skip(true, 'the Calendar app is not enabled, so the planning leaf is absent and nothing can be linked')
+			test.skip(
+				true,
+				'the Calendar app is not enabled, so the planning leaf is absent and nothing can be linked',
+			)
 			return
 		}
 
 		// A "Publish Friday" event in a calendar of this run.
-		const made = await request.fetch(`/remote.php/dav/calendars/${uid}/${calendar}`, { method: 'MKCALENDAR' })
-		expect(made.status(), `making the calendar -> ${made.status()}`).toBeLessThan(300)
+		const made = await request.fetch(
+			`/remote.php/dav/calendars/${uid}/${calendar}`,
+			{ method: 'MKCALENDAR' },
+		)
+		expect(
+			made.status(),
+			`making the calendar -> ${made.status()}`,
+		).toBeLessThan(300)
 		const eventUid = `e2e-publish-friday-${run}`
 		const ics = [
 			'BEGIN:VCALENDAR',
@@ -258,11 +339,16 @@ test.describe('integration-leaves', () => {
 			'END:VCALENDAR',
 			'',
 		].join('\r\n')
-		const put = await request.put(`/remote.php/dav/calendars/${uid}/${calendar}/${eventUid}.ics`, {
-			data: ics,
-			headers: { 'Content-Type': 'text/calendar; charset=utf-8' },
-		})
-		expect(put.status(), `writing the event -> ${put.status()}`).toBeLessThan(300)
+		const put = await request.put(
+			`/remote.php/dav/calendars/${uid}/${calendar}/${eventUid}.ics`,
+			{
+				data: ics,
+				headers: { 'Content-Type': 'text/calendar; charset=utf-8' },
+			},
+		)
+		expect(put.status(), `writing the event -> ${put.status()}`).toBeLessThan(
+			300,
+		)
 		// The card's own Link action: the calendar leaf keeps its links in
 		// OpenRegister's calendar link table, which is what the card reads.
 		// The generic `_linked/calendar` route writes a column it never reads.
@@ -270,15 +356,25 @@ test.describe('integration-leaves', () => {
 			`${OR_API}/objects/${REG_PUBLICATION}/${SCHEMA_PUBLICATION}/${publication.id}/events/link`,
 			{ data: { calendarUri: calendar, eventUid } },
 		)
-		expect(linked.ok(), `linking the event: ${linked.status()} ${await linked.text()}`).toBe(true)
+		expect(
+			linked.ok(),
+			`linking the event: ${linked.status()} ${await linked.text()}`,
+		).toBe(true)
 
 		await page.reload({ waitUntil: 'domcontentloaded' })
 		await dismissOverlays(page)
 		const planning = await scrolledToCard(page, PLANNING)
 		await expect(planning).toContainText('Publish Friday')
 
-		const after = await fx.fetch(REG_PUBLICATION, SCHEMA_PUBLICATION, publication.id)
-		expect(after?.publicationDate ?? null, 'linking an event set no publicationDate').toBeNull()
+		const after = await fx.fetch(
+			REG_PUBLICATION,
+			SCHEMA_PUBLICATION,
+			publication.id,
+		)
+		expect(
+			after?.publicationDate ?? null,
+			'linking an event set no publicationDate',
+		).toBeNull()
 		expect(after?.depublicationDate ?? null).toBeNull()
 
 		const anonymous = await playwright.request.newContext({

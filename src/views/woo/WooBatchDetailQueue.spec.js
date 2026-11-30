@@ -142,9 +142,18 @@ describe('the queue', () => {
 				redactionStatus: 'verified',
 				redactionOcr: { ran: true, confidence: 88.4, words: 12, pages: [1] },
 				redactionVerification: { verdict: 'clean' },
-				redactionText: { searchable: true, missingPages: [], layerRequired: true, layerVerdict: 'clean' },
+				redactionText: {
+					searchable: true,
+					missingPages: [],
+					layerRequired: true,
+					layerVerdict: 'clean',
+				},
 			}),
-		).toEqual(['OCR ran (88% confidence)', 'Verdict: clean', 'Text can be searched'])
+		).toEqual([
+			'OCR ran (88% confidence)',
+			'Verdict: clean',
+			'Text can be searched',
+		])
 		expect(
 			s.redactionFactLabels({
 				assessment: 'deels_openbaar',
@@ -153,12 +162,22 @@ describe('the queue', () => {
 				redactionVerification: { verdict: 'unverifiable' },
 				redactionText: { searchable: false, missingPages: [2, 3] },
 			}),
-		).toEqual(['OCR not needed', 'Verdict: could not be verified', 'Text cannot be searched on pages 2, 3'])
+		).toEqual([
+			'OCR not needed',
+			'Verdict: could not be verified',
+			'Text cannot be searched on pages 2, 3',
+		])
 		expect(
-			s.redactionFactLabels({ assessment: 'deels_openbaar', redactionVerification: { verdict: 'leaking' } }),
+			s.redactionFactLabels({
+				assessment: 'deels_openbaar',
+				redactionVerification: { verdict: 'leaking' },
+			}),
 		).toEqual(['Verdict: values still recoverable', 'Text not checked yet'])
 		expect(
-			s.redactionFactLabels({ assessment: 'deels_openbaar', redactionText: { searchable: false, missingPages: [] } }),
+			s.redactionFactLabels({
+				assessment: 'deels_openbaar',
+				redactionText: { searchable: false, missingPages: [] },
+			}),
 		).toEqual(['Text cannot be searched'])
 		expect(s.redactionFactLabels({ assessment: 'openbaar' })).toEqual([])
 	})
@@ -170,7 +189,8 @@ describe('the queue', () => {
 			s.redactionLabel({
 				assessment: 'deels_openbaar',
 				redactionStatus: 'awaiting-review',
-				redactionMessage: 'This document must be checked before it is anonymised.',
+				redactionMessage:
+					'This document must be checked before it is anonymised.',
 			}),
 		).toBe('Findings must be checked first')
 	})
@@ -229,12 +249,17 @@ describe('the queue', () => {
 		// A menu left open sits over the grounds dialog and takes its clicks (live, 25 Nov 2026).
 		const source = readFileSync(join(__dirname, 'WooBatchDetail.vue'), 'utf8')
 		const card = source.indexOf("'Actions for {name}'")
-		const menu = source.slice(source.lastIndexOf('<NcActions', card), source.indexOf('</NcActions>', card))
+		const menu = source.slice(
+			source.lastIndexOf('<NcActions', card),
+			source.indexOf('</NcActions>', card),
+		)
 		const buttons = menu.split('<NcActionButton').slice(1)
 
 		expect(buttons.length).toBeGreaterThan(0)
 		for (const button of buttons) {
-			expect(button.slice(0, button.indexOf('@click'))).toContain('closeAfterClick')
+			expect(button.slice(0, button.indexOf('@click'))).toContain(
+				'closeAfterClick',
+			)
 		}
 	})
 

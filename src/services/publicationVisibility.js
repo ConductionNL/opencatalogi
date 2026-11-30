@@ -206,7 +206,12 @@ export function lifecycleKeyOf(publication) {
 	}
 	const self = publication['@self'] || {}
 	const state = publication.status || self.state || self.status || ''
-	return [id, state, publication.publicationDate || '', publication.depublicationDate || ''].join('|')
+	return [
+		id,
+		state,
+		publication.publicationDate || '',
+		publication.depublicationDate || '',
+	].join('|')
 }
 
 /**

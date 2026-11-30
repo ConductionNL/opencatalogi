@@ -3,7 +3,8 @@
 /**
  * Contract of PublicationQueryService, for callers in other components.
  *
- * @contract-shift internal-only — applyVisitorLanguage(), languageHeaders() and stripEmptyValues() moved behind getVisitorLanguage() and getEmptyValuePruner(); only PublicationQueryService implements this contract and every caller is in this repository.
+ * @contract-shift internal-only — applyVisitorLanguage(), languageHeaders() and stripEmptyValues() moved behind getVisitorLanguage()
+ *     and getEmptyValuePruner(); only PublicationQueryService implements this contract and every caller is in this repository.
  *
  * @category Contract
  * @package  OCA\OpenCatalogi\Contract

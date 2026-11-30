@@ -185,11 +185,30 @@ describe('ViewObject propertyOverrides', () => {
 	})
 
 	it('offers the read organisations as a single-choice Organisation picker once they are loaded', () => {
-		const options = [{ id: 'u-1', label: 'Gemeente Voorbeeld' }, { id: 'u-2', label: 'Omgevingsdienst Voorbeeld' }]
-		const loaded = overrides({ isNewObject: true, resolvedSchema: publicationSchema, currentObject: null, selectedRegister: null, organisationOptions: options })
-		expect(loaded.organization).toEqual({ widget: 'select', selectOptions: options, selectMultiple: false })
+		const options = [
+			{ id: 'u-1', label: 'Gemeente Voorbeeld' },
+			{ id: 'u-2', label: 'Omgevingsdienst Voorbeeld' },
+		]
+		const loaded = overrides({
+			isNewObject: true,
+			resolvedSchema: publicationSchema,
+			currentObject: null,
+			selectedRegister: null,
+			organisationOptions: options,
+		})
+		expect(loaded.organization).toEqual({
+			widget: 'select',
+			selectOptions: options,
+			selectMultiple: false,
+		})
 
-		const pending = overrides({ isNewObject: true, resolvedSchema: publicationSchema, currentObject: null, selectedRegister: null, organisationOptions: null })
+		const pending = overrides({
+			isNewObject: true,
+			resolvedSchema: publicationSchema,
+			currentObject: null,
+			selectedRegister: null,
+			organisationOptions: null,
+		})
 		expect(pending.organization).toBeUndefined()
 	})
 })

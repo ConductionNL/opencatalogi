@@ -11,9 +11,14 @@
 
 import axios from '@nextcloud/axios'
 import { flushPromises, mount } from '@vue/test-utils'
-import FederationBroadcastsView, { shortMoment } from './FederationBroadcastsView.vue'
+import FederationBroadcastsView, {
+	shortMoment,
+} from './FederationBroadcastsView.vue'
 
-jest.mock('@nextcloud/axios', () => ({ __esModule: true, default: { get: jest.fn() } }))
+jest.mock('@nextcloud/axios', () => ({
+	__esModule: true,
+	default: { get: jest.fn() },
+}))
 jest.mock('@nextcloud/router', () => ({ generateUrl: (path) => path }))
 
 /**
@@ -24,7 +29,11 @@ jest.mock('@nextcloud/router', () => ({ generateUrl: (path) => path }))
  * @param {object} [vars] The placeholder values.
  * @return {string} The string.
  */
-const t = (app, text, vars) => text.replace(/\{(\w+)\}/g, (match, key) => (vars && key in vars ? vars[key] : match))
+function t(app, text, vars) {
+	return text.replace(/\{(\w+)\}/g, (match, key) =>
+		vars && key in vars ? vars[key] : match,
+	)
+}
 
 const DEAD = {
 	url: 'https://down.example.nl/index.php/apps/opencatalogi/api/directory',
@@ -73,10 +82,14 @@ beforeEach(() => {
 
 describe('FederationBroadcastsView', () => {
 	it('reads the broadcast lines from the federation endpoint', async () => {
-		axios.get.mockResolvedValue({ data: { delegated: true, results: [DEAD, DELIVERED] } })
+		axios.get.mockResolvedValue({
+			data: { delegated: true, results: [DEAD, DELIVERED] },
+		})
 		const wrapper = await mountPanel()
 
-		expect(axios.get).toHaveBeenCalledWith('/apps/opencatalogi/api/federation/broadcasts')
+		expect(axios.get).toHaveBeenCalledWith(
+			'/apps/opencatalogi/api/federation/broadcasts',
+		)
 		const rows = wrapper.findAll('[data-testid="federation-broadcast-row"]')
 		expect(rows).toHaveLength(2)
 		expect(rows[0].text()).toContain(DEAD.url)
@@ -84,59 +97,91 @@ describe('FederationBroadcastsView', () => {
 	})
 
 	it('sets a dead letter apart and shows its last error', async () => {
-		axios.get.mockResolvedValue({ data: { delegated: true, results: [DEAD, DELIVERED] } })
+		axios.get.mockResolvedValue({
+			data: { delegated: true, results: [DEAD, DELIVERED] },
+		})
 		const wrapper = await mountPanel()
 
-		const [dead, delivered] = wrapper.findAll('[data-testid="federation-broadcast-row"]')
+		const [dead, delivered] = wrapper.findAll(
+			'[data-testid="federation-broadcast-row"]',
+		)
 		expect(dead.classes()).toContain('federation-broadcasts__row--dead-letter')
 		expect(dead.text()).toContain('Dead letter: gave up on 2026-11-29 03:10')
-		expect(dead.find('[data-testid="federation-broadcast-error"]').text()).toBe('Connection refused')
-		expect(delivered.classes()).not.toContain('federation-broadcasts__row--dead-letter')
+		expect(dead.find('[data-testid="federation-broadcast-error"]').text()).toBe(
+			'Connection refused',
+		)
+		expect(delivered.classes()).not.toContain(
+			'federation-broadcasts__row--dead-letter',
+		)
 	})
 
 	it('shows when a delivered line was delivered', async () => {
-		axios.get.mockResolvedValue({ data: { delegated: true, results: [DELIVERED] } })
+		axios.get.mockResolvedValue({
+			data: { delegated: true, results: [DELIVERED] },
+		})
 		const wrapper = await mountPanel()
 
 		const row = wrapper.find('[data-testid="federation-broadcast-row"]')
 		expect(row.text()).toContain('Delivered on 2026-11-29 04:00')
-		expect(row.find('[data-testid="federation-broadcast-error"]').text()).toBe('')
+		expect(row.find('[data-testid="federation-broadcast-error"]').text()).toBe(
+			'',
+		)
 	})
 
 	it('shows when a retrying line is tried next', async () => {
-		axios.get.mockResolvedValue({ data: { delegated: true, results: [RETRYING] } })
+		axios.get.mockResolvedValue({
+			data: { delegated: true, results: [RETRYING] },
+		})
 		const wrapper = await mountPanel()
 
-		expect(wrapper.find('[data-testid="federation-broadcast-row"]').text()).toContain('Retrying, next attempt on 2026-11-29 04:05')
+		expect(
+			wrapper.find('[data-testid="federation-broadcast-row"]').text(),
+		).toContain('Retrying, next attempt on 2026-11-29 04:05')
 	})
 
 	it('says broadcasts go out directly when OpenRegister cannot deliver per peer', async () => {
 		axios.get.mockResolvedValue({ data: { delegated: false, results: [] } })
 		const wrapper = await mountPanel()
 
-		expect(wrapper.find('[data-testid="federation-broadcasts-direct"]').exists()).toBe(true)
-		expect(wrapper.findAll('[data-testid="federation-broadcast-row"]')).toHaveLength(0)
+		expect(
+			wrapper.find('[data-testid="federation-broadcasts-direct"]').exists(),
+		).toBe(true)
+		expect(
+			wrapper.findAll('[data-testid="federation-broadcast-row"]'),
+		).toHaveLength(0)
 	})
 
 	it('says so when no broadcast was sent yet', async () => {
 		axios.get.mockResolvedValue({ data: { delegated: true, results: [] } })
 		const wrapper = await mountPanel()
 
-		expect(wrapper.find('[data-testid="federation-broadcasts-empty"]').text()).toBe('No broadcast has been sent yet.')
+		expect(
+			wrapper.find('[data-testid="federation-broadcasts-empty"]').text(),
+		).toBe('No broadcast has been sent yet.')
 	})
 
 	it('shows an error when the lines cannot be read, and reads again on Refresh', async () => {
-		axios.get.mockRejectedValueOnce(new Error('403')).mockResolvedValue({ data: { delegated: true, results: [DELIVERED] } })
+		axios.get
+			.mockRejectedValueOnce(new Error('403'))
+			.mockResolvedValue({ data: { delegated: true, results: [DELIVERED] } })
 		const wrapper = await mountPanel()
 
-		expect(wrapper.find('[data-testid="federation-broadcasts-error"]').text()).toBe('The broadcast status could not be loaded.')
+		expect(
+			wrapper.find('[data-testid="federation-broadcasts-error"]').text(),
+		).toBe('The broadcast status could not be loaded.')
 
-		await wrapper.find('[data-testid="federation-broadcasts-refresh"]').trigger('click')
+		await wrapper
+			.find('[data-testid="federation-broadcasts-refresh"]')
+			.trigger('click')
 		await flushPromises()
 
 		expect(axios.get).toHaveBeenCalledTimes(2)
-		expect(wrapper.find('[data-testid="federation-broadcasts-error"]').exists()).toBe(false)
-		expect(wrapper.findAll('[data-testid="federation-broadcast-row"]')).toHaveLength(1)
+		expect(
+			wrapper.find('[data-testid="federation-broadcasts-error"]').exists(),
+		).toBe(false)
+		expect(
+			wrapper.findAll('[data-testid="federation-broadcast-row"]'),
+		).toHaveLength(1)
 	})
 
 	it('writes a moment to the minute, and a dash without one', () => {

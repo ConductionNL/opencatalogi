@@ -3,8 +3,8 @@
 /**
  * OpenCatalogi redaction logs.
  *
- * Reads what a redaction left: the entities its findings name, the log of what
- * was redacted on which ground, and whether that log may carry a publish.
+ * The redaction log of a partly public document: OpenRegister's anonymised
+ * relation rows as log entries, and whether a stored log may carry a publish.
  *
  * @category Service
  * @package  OCA\OpenCatalogi\Service\Redaction
@@ -20,7 +20,7 @@
  * SPDX-License-Identifier: EUPL-1.2
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  *
- * @spec openspec/changes/woo-document-assessment-screen/specs/woo-transparency/spec.md#requirement-a-person-marks-a-redaction-verified-before-it-can-be-published-req-wda-004
+ * @spec openspec/changes/archive/2026-11-29-woo-review-surface/specs/woo-transparency/spec.md#requirement-the-redaction-log-records-what-was-removed-and-on-which-ground-req-wrv-003
  */
 
 declare(strict_types=1);
@@ -30,9 +30,9 @@ namespace OCA\OpenCatalogi\Service\Redaction;
 use OCA\OpenCatalogi\Service\Woo\DocumentRedactor;
 
 /**
- * Reads redaction findings and logs, without state.
+ * Reads redaction logs: what was removed, and on which ground.
  *
- * @spec openspec/changes/woo-document-assessment-screen/specs/woo-transparency/spec.md#requirement-a-person-marks-a-redaction-verified-before-it-can-be-published-req-wda-004
+ * @spec openspec/changes/archive/2026-11-29-woo-review-surface/specs/woo-transparency/spec.md#requirement-the-redaction-log-records-what-was-removed-and-on-which-ground-req-wrv-003
  */
 final class RedactionLogs {
 
@@ -43,9 +43,9 @@ final class RedactionLogs {
 	 *
 	 * @return array<int, array{relationId: int, entityType: string, positionStart: int, positionEnd: int, value: string, grounds: array<int, mixed>}>
 	 *
-	 * @spec openspec/changes/woo-review-surface/specs/woo-transparency/spec.md#requirement-the-redaction-log-records-what-was-removed-and-on-which-ground-req-wrv-003
+	 * @spec openspec/changes/archive/2026-11-29-woo-review-surface/specs/woo-transparency/spec.md#requirement-the-redaction-log-records-what-was-removed-and-on-which-ground-req-wrv-003
 	 */
-	public function redactionLog(mixed $rows): array {
+	public function entries(mixed $rows): array {
 		$log = [];
 		foreach ((array)$rows as $row) {
 			if (is_array($row) === false) {
@@ -69,7 +69,7 @@ final class RedactionLogs {
 		}
 
 		return $log;
-	}//end redactionLog()
+	}//end entries()
 
 	/**
 	 * Whether a stored redaction log may carry a publish: it is a list, not
@@ -77,11 +77,11 @@ final class RedactionLogs {
 	 *
 	 * @param mixed $log The assessment's `redactionLog`.
 	 *
-	 * @return string One of the LOG_* states.
+	 * @return string One of DocumentRedactor's LOG_* states.
 	 *
-	 * @spec openspec/changes/woo-review-surface/specs/woo-transparency/spec.md#requirement-the-redaction-log-records-what-was-removed-and-on-which-ground-req-wrv-003
+	 * @spec openspec/changes/archive/2026-11-29-woo-review-surface/specs/woo-transparency/spec.md#requirement-the-redaction-log-records-what-was-removed-and-on-which-ground-req-wrv-003
 	 */
-	public function redactionLogState(mixed $log): string {
+	public function state(mixed $log): string {
 		if (is_array($log) === false || array_is_list($log) === false) {
 			return DocumentRedactor::LOG_UNREADABLE;
 		}
@@ -97,36 +97,5 @@ final class RedactionLogs {
 		}
 
 		return DocumentRedactor::LOG_GROUNDED;
-	}//end redactionLogState()
-
-	/**
-	 * OpenRegister's finding rows as the entity list `anonymizeDocument`
-	 * takes, one per distinct value, exactly as its own endpoint builds it.
-	 *
-	 * @param mixed $rows The rows of `findEntitiesForAnonymization`.
-	 *
-	 * @return array<int, array{text: string, entityType: string, key: string}>
-	 *
-	 * @spec openspec/changes/woo-redaction-pipeline/specs/woo-transparency/spec.md#requirement-a-partly-public-document-is-published-only-as-a-verified-redacted-version-req-wrp-001
-	 */
-	public function entities(mixed $rows): array {
-		$entities = [];
-		$seen = [];
-		foreach ((array)$rows as $row) {
-			$value = (string)($row['entity_value'] ?? '');
-			if ($value === '' || isset($seen[$value]) === true) {
-				continue;
-			}
-
-			$seen[$value] = true;
-			$type = (string)($row['entity_type'] ?? '');
-			$entities[] = [
-				'text' => $value,
-				'entityType' => $type,
-				'key' => substr(md5($value . $type), 0, 8),
-			];
-		}
-
-		return $entities;
-	}//end entities()
+	}//end state()
 }//end class

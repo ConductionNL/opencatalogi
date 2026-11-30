@@ -686,9 +686,7 @@ function holdsEveryCatalog(data) {
  * @spec openspec/specs/retrofit-2026-05-26-app-shell-settings/spec.md#requirement-catalog-driven-main-menu-req-shell-004
  */
 function toMenuCatalogs(catalogs) {
-	return catalogs
-		.filter((catalog) => catalog && catalog.slug)
-		.map(toMenuCatalog)
+	return catalogs.filter((catalog) => catalog && catalog.slug).map(toMenuCatalog)
 }
 
 /**
@@ -2202,7 +2200,9 @@ export const useObjectStore = defineStore('object', {
 				// answer does not carry every schema of every register. A store that
 				// already holds the full schemas keeps reading them in full.
 				const response = await fetch(
-					this.fullSchemasLoaded ? SETTINGS_URL : `${SETTINGS_URL}?schemas=summary`,
+					this.fullSchemasLoaded
+						? SETTINGS_URL
+						: `${SETTINGS_URL}?schemas=summary`,
 				)
 				if (!response.ok) throw new Error('Failed to fetch settings')
 				this.settings = await response.json()

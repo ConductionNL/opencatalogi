@@ -49,7 +49,8 @@ const RUN = Date.now().toString(36)
 const FOLDER = `E2E-scans-${RUN}`
 
 /** A minimal PDF; the bytes are not read, the stored state is. */
-const PDF = '%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[]/Count 0>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF\n'
+const PDF =
+	'%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[]/Count 0>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF\n'
 
 /** The scanned document of the scenario. */
 const SCAN = 'Brief bewoner (scan).pdf'
@@ -64,7 +65,9 @@ const BORN_DIGITAL = 'Raadsvoorstel.pdf'
  * @return The uid.
  */
 async function whoami(request: APIRequestContext): Promise<string> {
-	const res = await request.get('/ocs/v2.php/cloud/user?format=json', { headers: { 'OCS-APIRequest': 'true' } })
+	const res = await request.get('/ocs/v2.php/cloud/user?format=json', {
+		headers: { 'OCS-APIRequest': 'true' },
+	})
 	expect(res.ok(), await res.text()).toBe(true)
 	return String((await res.json())?.ocs?.data?.id ?? '')
 }
@@ -79,8 +82,16 @@ async function whoami(request: APIRequestContext): Promise<string> {
 async function seedBatch(request: APIRequestContext, uid: string): Promise<string> {
 	const dav = `/remote.php/dav/files/${uid}/${FOLDER}`
 	await request.fetch(dav, { method: 'MKCOL' })
-	for (const name of ['scan.pdf', 'scan-gelakt.pdf', 'voorstel.pdf', 'voorstel-gelakt.pdf']) {
-		const put = await request.put(`${dav}/${name}`, { data: PDF, headers: { 'Content-Type': 'application/pdf' } })
+	for (const name of [
+		'scan.pdf',
+		'scan-gelakt.pdf',
+		'voorstel.pdf',
+		'voorstel-gelakt.pdf',
+	]) {
+		const put = await request.put(`${dav}/${name}`, {
+			data: PDF,
+			headers: { 'Content-Type': 'application/pdf' },
+		})
 		expect(put.status(), `uploading ${name}`).toBeLessThan(300)
 	}
 
@@ -89,8 +100,16 @@ async function seedBatch(request: APIRequestContext, uid: string): Promise<strin
 		data: {
 			caseReference: reference,
 			documents: [
-				{ documentReference: `/${FOLDER}/scan.pdf`, fileName: SCAN, fileType: 'application/pdf' },
-				{ documentReference: `/${FOLDER}/voorstel.pdf`, fileName: BORN_DIGITAL, fileType: 'application/pdf' },
+				{
+					documentReference: `/${FOLDER}/scan.pdf`,
+					fileName: SCAN,
+					fileType: 'application/pdf',
+				},
+				{
+					documentReference: `/${FOLDER}/voorstel.pdf`,
+					fileName: BORN_DIGITAL,
+					fileType: 'application/pdf',
+				},
 			],
 		},
 	})
@@ -98,7 +117,9 @@ async function seedBatch(request: APIRequestContext, uid: string): Promise<strin
 	const batch = await created.json()
 	const id = String(batch.id ?? batch.uuid ?? batch['@self']?.id)
 
-	const listed = await request.get(`${OBJECTS}/wooAssessment`, { params: { caseReference: reference, _limit: '10' } })
+	const listed = await request.get(`${OBJECTS}/wooAssessment`, {
+		params: { caseReference: reference, _limit: '10' },
+	})
 	expect(listed.ok(), await listed.text()).toBe(true)
 	const rows = ((await listed.json())?.results ?? []) as Array<Record<string, any>>
 	expect(rows, 'the batch holds both documents').toHaveLength(2)
@@ -113,7 +134,13 @@ async function seedBatch(request: APIRequestContext, uid: string): Promise<strin
 			redactionOcr: scanned
 				? { ran: true, confidence: 91, words: 212, pages: [1] }
 				: { ran: false, confidence: 0, words: 0, pages: [] },
-			redactionVerification: { verdict: 'clean', mayBePublished: true, outputMode: 'pdf', routesChecked: ['text'], findings: [] },
+			redactionVerification: {
+				verdict: 'clean',
+				mayBePublished: true,
+				outputMode: 'pdf',
+				routesChecked: ['text'],
+				findings: [],
+			},
 			redactionText: {
 				searchable: true,
 				pages: 1,
@@ -123,7 +150,9 @@ async function seedBatch(request: APIRequestContext, uid: string): Promise<strin
 				layerVerification: {},
 			},
 		}
-		const saved = await request.patch(`${OBJECTS}/wooAssessment/${rowId}`, { data })
+		const saved = await request.patch(`${OBJECTS}/wooAssessment/${rowId}`, {
+			data,
+		})
 		expect(saved.ok(), await saved.text()).toBe(true)
 	}
 	return id
@@ -138,7 +167,10 @@ async function seedBatch(request: APIRequestContext, uid: string): Promise<strin
  */
 function card(page: Page, fileName: string) {
 	// The cards list only: the batch's summary list above it names each file too.
-	return page.locator('.woo-batch__cards').getByRole('listitem').filter({ hasText: fileName })
+	return page
+		.locator('.woo-batch__cards')
+		.getByRole('listitem')
+		.filter({ hasText: fileName })
 }
 
 test.describe('woo-redaction-scans', () => {
@@ -153,22 +185,38 @@ test.describe('woo-redaction-scans', () => {
 
 	test.afterAll(async ({ request }) => {
 		if (batchId !== '') {
-			const listed = await request.get(`${OBJECTS}/wooAssessment`, { params: { caseReference: `WOO-E2E-WRT-${RUN}`, _limit: '10' } })
-			const rows = listed.ok() ? (((await listed.json())?.results ?? []) as Array<Record<string, any>>) : []
+			const listed = await request.get(`${OBJECTS}/wooAssessment`, {
+				params: { caseReference: `WOO-E2E-WRT-${RUN}`, _limit: '10' },
+			})
+			const rows = listed.ok()
+				? (((await listed.json())?.results ?? []) as Array<
+						Record<string, any>
+					>)
+				: []
 			for (const row of rows) {
-				await request.delete(`${OBJECTS}/wooAssessment/${row.id ?? row['@self']?.id}`).catch(() => undefined)
+				await request
+					.delete(`${OBJECTS}/wooAssessment/${row.id ?? row['@self']?.id}`)
+					.catch(() => undefined)
 			}
-			await request.delete(`${OBJECTS}/wooBatch/${batchId}`).catch(() => undefined)
+			await request
+				.delete(`${OBJECTS}/wooBatch/${batchId}`)
+				.catch(() => undefined)
 		}
 		if (uid !== '') {
-			await request.fetch(`/remote.php/dav/files/${uid}/${FOLDER}`, { method: 'DELETE' }).catch(() => undefined)
+			await request
+				.fetch(`/remote.php/dav/files/${uid}/${FOLDER}`, {
+					method: 'DELETE',
+				})
+				.catch(() => undefined)
 		}
 	})
 
 	test('the officer sees the state per document', async ({ page, request }) => {
 		batchId = await seedBatch(request, uid)
 
-		await page.goto(`${APP_BASE}/woo/${batchId}`, { waitUntil: 'domcontentloaded' })
+		await page.goto(`${APP_BASE}/woo/${batchId}`, {
+			waitUntil: 'domcontentloaded',
+		})
 
 		const scan = card(page, SCAN)
 		await expect(scan).toBeVisible({ timeout: 15_000 })

@@ -140,7 +140,11 @@ export async function fetchPublicationStatusCounts({
  */
 function named(entries, reference) {
 	const wanted = String(reference)
-	return entries.find((entry) => [entry?.id, entry?.uuid, entry?.slug].filter((key) => key !== undefined && key !== null).some((key) => String(key) === wanted))
+	return entries.find((entry) =>
+		[entry?.id, entry?.uuid, entry?.slug]
+			.filter((key) => key !== undefined && key !== null)
+			.some((key) => String(key) === wanted),
+	)
 }
 
 /**
@@ -166,7 +170,10 @@ export function catalogPairs(catalogs, registers = []) {
 			for (const schema of listOf(catalog?.schemas)) {
 				const key = `${register}-${schema}`
 				if (!pairs.has(key) && countable(installed, register, schema)) {
-					pairs.set(key, { register: String(register), schema: String(schema) })
+					pairs.set(key, {
+						register: String(register),
+						schema: String(schema),
+					})
 				}
 			}
 		}

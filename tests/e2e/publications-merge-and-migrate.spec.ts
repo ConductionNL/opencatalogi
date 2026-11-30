@@ -293,7 +293,8 @@ test.describe('Publications merge and migrate', () => {
 
 		const migrate = page.waitForRequest(
 			// OpenRegister's migrate route, versioned or not (the dialog posts to /api/v1/migrate).
-			(req) => req.method() === 'POST' && /\/api\/(v1\/)?migrate$/.test(req.url()),
+			(req) =>
+				req.method() === 'POST' && /\/api\/(v1\/)?migrate$/.test(req.url()),
 		)
 		await dialog
 			.getByRole('button', { name: /Migrate Objects|Objecten migreren/i })

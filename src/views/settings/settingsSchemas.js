@@ -127,15 +127,17 @@ export function registerMappingGroups(objectTypes, name) {
 	if (!Array.isArray(objectTypes) || objectTypes.length === 0) {
 		return []
 	}
-	return [{
-		name,
-		registerConfigKey: 'register',
-		types: objectTypes.map((type) => ({
-			slug: type,
-			label: type.charAt(0).toUpperCase() + type.slice(1),
-			configKey: `${type}_schema`,
-		})),
-	}]
+	return [
+		{
+			name,
+			registerConfigKey: 'register',
+			types: objectTypes.map((type) => ({
+				slug: type,
+				label: type.charAt(0).toUpperCase() + type.slice(1),
+				configKey: `${type}_schema`,
+			})),
+		},
+	]
 }
 
 /**
@@ -148,10 +150,17 @@ export function registerMappingGroups(objectTypes, name) {
  * @return {object} The mapping configuration
  * @spec openspec/changes/admin-settings/tasks.md#task-11-implement-the-admin-settings-vue-components
  */
-export function registerMappingConfiguration(objectTypes, configuration, selectedRegister) {
-	const mapping = { register: selectedRegister ? String(selectedRegister.value) : '' }
+export function registerMappingConfiguration(
+	objectTypes,
+	configuration,
+	selectedRegister,
+) {
+	const mapping = {
+		register: selectedRegister ? String(selectedRegister.value) : '',
+	}
 	;(objectTypes || []).forEach((type) => {
-		const schema = configuration && configuration[type] ? configuration[type].schema : null
+		const schema =
+			configuration && configuration[type] ? configuration[type].schema : null
 		mapping[`${type}_schema`] = schema ? String(schema.value) : ''
 	})
 	return mapping

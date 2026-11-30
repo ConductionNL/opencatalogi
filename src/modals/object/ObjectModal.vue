@@ -398,7 +398,9 @@ function optionOf(entry) {
 }
 
 // Loaded when a licence field renders, so the form does not fetch the list for schemas without one.
-const LicencePicker = defineAsyncComponent(() => import('../../components/LicencePicker.vue'))
+const LicencePicker = defineAsyncComponent(
+	() => import('../../components/LicencePicker.vue'),
+)
 
 /**
  * Whether the navigation transfer data opens the modal to create an object.

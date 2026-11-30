@@ -22,6 +22,7 @@ declare(strict_types=1);
 
 namespace OCA\OpenCatalogi\Tests\Unit\Service\Publication;
 
+use OCA\OpenCatalogi\Contract\DepublicationServiceInterface;
 use OCA\OpenCatalogi\Contract\PublicationStateServiceInterface;
 use OCA\OpenCatalogi\Controller\PublicationTransitions;
 use OCA\OpenCatalogi\Service\Publication\PublicationTakeDown;
@@ -92,16 +93,24 @@ class PublicationTakeDownTest extends TestCase {
 			}
 		};
 
+		$states = $this->createMock(originalClassName: PublicationStateServiceInterface::class);
+		$states->method('stateOf')->willReturn($state);
+		$states->method('withdrawnRecord')->willReturnCallback(
+			static fn (array $publication): array => $publication + ['depublicationDate' => '2026-11-25T00:00:00+00:00']
+		);
+		$states->method('channelsReached')->willReturn(['woo-index']);
+		$states->method('storable')->willReturnArgument(0);
+
+		$depublisher = $this->createMock(originalClassName: DepublicationServiceInterface::class);
+		$depublisher->method('outstandingChannels')->willReturn([]);
+
 		$registers = $this->createMock(originalClassName: PublicationTransitions::class);
-		$registers->method('stateOf')->willReturn($state);
+		$registers->method('states')->willReturn($states);
+		$registers->method('depublisher')->willReturn($depublisher);
 		$registers->method('registerConfiguration')->willReturnCallback(
 			static fn (string $registerKey, string $schemaKey): array => ['register' => '7', 'schema' => $schemaKey]
 		);
 		$registers->method('getObjectService')->willReturn($objects);
-		$registers->method('withdrawnRecord')->willReturnCallback(
-			static fn (array $publication): array => $publication + ['depublicationDate' => '2026-11-25T00:00:00+00:00']
-		);
-		$registers->method('channelsReached')->willReturn(['woo-index']);
 		$registers->method('depublish')->willReturnCallback(
 			static fn (array $withdrawal): array => [
 				'publication' => $withdrawal['publication']['id'],
@@ -110,8 +119,6 @@ class PublicationTakeDownTest extends TestCase {
 				'channels' => $withdrawal['channels'],
 			]
 		);
-		$registers->method('storable')->willReturnArgument(0);
-		$registers->method('outstandingChannels')->willReturn([]);
 
 		return new PublicationTakeDown(registers: $registers);
 	}//end takeDown()

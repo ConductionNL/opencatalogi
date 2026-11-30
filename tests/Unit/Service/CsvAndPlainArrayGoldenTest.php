@@ -3,7 +3,7 @@
 /**
  * Golden test for the two CSV renderers and the plain-array readers of WooService and RetentionService.
  *
- * Pins the exact bytes of Inventarislijst::renderInventarislijstCsv() and
+ * Pins the exact bytes of WooService::renderInventarislijstCsv() and
  * RetentionService::renderReportCsv() (BOM, header row, column order,
  * missing keys, quoting of commas, quotes and newlines, numbers and null),
  * and what each service's normalise() makes of every result shape.
@@ -52,7 +52,7 @@ class CsvAndPlainArrayGoldenTest extends TestCase {
 	 */
 	public function testInventoryCsv(): void {
 		$woo = (new ReflectionClass(WooService::class))->newInstanceWithoutConstructor();
-		$csv = $woo->getInventarislijst()->renderInventarislijstCsv(
+		$csv = $woo->renderInventarislijstCsv(
 			[
 				['volgnummer' => '1', 'document' => 'Besluit, deel 1', 'datum' => '2026-01-02', 'beoordeling' => 'openbaar', 'weigeringsgronden' => ''],
 				['document' => 'Zegt "nee"', 'volgnummer' => 2, 'extra' => 'x'],
@@ -67,7 +67,7 @@ class CsvAndPlainArrayGoldenTest extends TestCase {
 			. ",,,\"regel 1\nregel 2\",\n",
 			$csv
 		);
-		$this->assertSame("\xEF\xBB\xBF" . "Volgnummer,Document,Datum,Beoordeling,Weigeringsgronden\n", $woo->getInventarislijst()->renderInventarislijstCsv([]));
+		$this->assertSame("\xEF\xBB\xBF" . "Volgnummer,Document,Datum,Beoordeling,Weigeringsgronden\n", $woo->renderInventarislijstCsv([]));
 
 	}//end testInventoryCsv()
 

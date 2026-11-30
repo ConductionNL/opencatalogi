@@ -295,11 +295,19 @@ class ApplicationRegisterInvariantTest extends TestCase {
 	public function testTheSingleLawfulValueFillIsSubscribedToThePreSaveCreate(): void {
 		$registrars = $this->registrars();
 		$this->assertArrayHasKey('ListenerRegistrar', $registrars);
-		$body = $this->methodBody($this->source($registrars['ListenerRegistrar']), 'public function register(');
 
-		$this->assertStringContainsString(
-			'registerEventListener(ObjectCreatingEvent::class, SingleLawfulValueListener::class);',
-			$body,
+		$pairs   = [];
+		$context = $this->createMock(\OCP\AppFramework\Bootstrap\IRegistrationContext::class);
+		$context->method('registerEventListener')->willReturnCallback(
+			static function (string $event, string $listener) use (&$pairs): void {
+				$pairs[] = [$event, $listener];
+			}
+		);
+		(new \OCA\OpenCatalogi\Listener\ListenerRegistrar())->register($context);
+
+		$this->assertContains(
+			['OCA\\OpenRegister\\Event\\ObjectCreatingEvent', \OCA\OpenCatalogi\Listener\SingleLawfulValueListener::class],
+			$pairs,
 			'ListenerRegistrar::register() does not subscribe SingleLawfulValueListener to ObjectCreatingEvent, so nothing fills itself'
 		);
 		$this->assertMatchesRegularExpression(
@@ -521,11 +529,18 @@ class ApplicationRegisterInvariantTest extends TestCase {
 	 * @return void
 	 */
 	public function testRegisterSubscribesTheBatchReviewListener(): void {
-		$body = $this->methodBody($this->source($this->registrars()['ListenerRegistrar']), 'public function register(');
+		$pairs   = [];
+		$context = $this->createMock(\OCP\AppFramework\Bootstrap\IRegistrationContext::class);
+		$context->method('registerEventListener')->willReturnCallback(
+			static function (string $event, string $listener) use (&$pairs): void {
+				$pairs[] = [$event, $listener];
+			}
+		);
+		(new \OCA\OpenCatalogi\Listener\ListenerRegistrar())->register($context);
 
-		$this->assertStringContainsString(
-			'registerEventListener(TaskTerminalEvent::class, BatchReviewTaskListener::class)',
-			$body,
+		$this->assertContains(
+			['OCA\\OpenRegister\\Event\\TaskTerminalEvent', \OCA\OpenCatalogi\Listener\BatchReviewTaskListener::class],
+			$pairs,
 			'ListenerRegistrar::register() does not subscribe BatchReviewTaskListener to TaskTerminalEvent'
 		);
 

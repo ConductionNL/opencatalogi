@@ -401,7 +401,9 @@ export default {
 			// registers can share a schema; only the pairs of a selected register
 			// count, so a schema is labelled with a register the user picked and not
 			// with whichever register happens to list it first.
-			const selectedRegisterIds = this.selectedRegisters.map((register) => register.id)
+			const selectedRegisterIds = this.selectedRegisters.map(
+				(register) => register.id,
+			)
 			const selectedSchemaIds = this.selectedSchemas.map((schema) => schema.id)
 
 			return sortOptionsByLabel(

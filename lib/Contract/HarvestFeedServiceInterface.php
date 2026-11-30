@@ -97,7 +97,8 @@ interface HarvestFeedServiceInterface {
 	 *
 	 * @spec openspec/changes/archive/2026-11-29-harvest-observability/tasks.md#task-2.1
 	 *
-	 * @contract-shift internal-only — HarvestFeedService, in this app, is the only implementer, and the one double (HarvestFeedControllerTest) is a createMock of the interface.
+	 * @contract-shift internal-only — HarvestFeedService, in this app, is the only implementer,
+	 *     and the one double (HarvestFeedControllerTest) is a createMock of the interface.
 	 */
 	public function status(int $id): array;
 }//end interface

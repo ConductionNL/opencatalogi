@@ -16,29 +16,46 @@ import {
 } from './settingsSchemas.js'
 
 describe('registerMappingGroups', () => {
-	it.each([[[]], [undefined], ['catalog']])('draws no group without object types (%j)', (types) => {
-		expect(registerMappingGroups(types, 'Publications')).toEqual([])
-	})
+	it.each([[[]], [undefined], ['catalog']])(
+		'draws no group without object types (%j)',
+		(types) => {
+			expect(registerMappingGroups(types, 'Publications')).toEqual([])
+		},
+	)
 
-	it('reads every type\'s schema from its own key and shares one register', () => {
-		const [group] = registerMappingGroups(['catalog', 'pageView'], 'Publications')
+	it("reads every type's schema from its own key and shares one register", () => {
+		const [group] = registerMappingGroups(
+			['catalog', 'pageView'],
+			'Publications',
+		)
 		expect(group.registerConfigKey).toBe('register')
-		expect(group.types.map((type) => type.configKey)).toEqual(['catalog_schema', 'pageView_schema'])
+		expect(group.types.map((type) => type.configKey)).toEqual([
+			'catalog_schema',
+			'pageView_schema',
+		])
 		expect(group.types[1].label).toBe('PageView')
 	})
 })
 
 describe('registerMappingConfiguration', () => {
 	it('is empty for a page with nothing selected', () => {
-		expect(registerMappingConfiguration(['catalog'], {}, null)).toEqual({ register: '', catalog_schema: '' })
-		expect(registerMappingConfiguration(undefined, undefined, null)).toEqual({ register: '' })
+		expect(registerMappingConfiguration(['catalog'], {}, null)).toEqual({
+			register: '',
+			catalog_schema: '',
+		})
+		expect(registerMappingConfiguration(undefined, undefined, null)).toEqual({
+			register: '',
+		})
 	})
 })
 
 describe('registerMappingPayload', () => {
-	it.each([[null], [{}], [{ register: '' }], [{ register: 0 }]])('stores nothing without a register (%j)', (mapping) => {
-		expect(registerMappingPayload(['catalog'], mapping)).toBe(null)
-	})
+	it.each([[null], [{}], [{ register: '' }], [{ register: 0 }]])(
+		'stores nothing without a register (%j)',
+		(mapping) => {
+			expect(registerMappingPayload(['catalog'], mapping)).toBe(null)
+		},
+	)
 
 	it('stores an empty schema for a type the mapping leaves out', () => {
 		expect(registerMappingPayload(['catalog'], { register: '3' })).toEqual({
@@ -50,7 +67,11 @@ describe('registerMappingPayload', () => {
 
 	it('round-trips what the page hands the mapping', () => {
 		const types = ['catalog', 'theme']
-		const mapping = registerMappingConfiguration(types, { catalog: { schema: { value: '12' } } }, { value: '5' })
+		const mapping = registerMappingConfiguration(
+			types,
+			{ catalog: { schema: { value: '12' } } },
+			{ value: '5' },
+		)
 		expect(registerMappingPayload(types, mapping)).toEqual({
 			catalog_source: 'openregister',
 			catalog_register: '5',

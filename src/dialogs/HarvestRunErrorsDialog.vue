@@ -13,7 +13,8 @@
 		</p>
 		<ul v-else data-testid="harvest-feed-detail-run-errors">
 			<li v-for="(entry, index) in run.errorList" :key="index">
-				<strong>{{ entry.externalId }}</strong>: {{ entry.message }}
+				<strong>{{ entry.externalId }}</strong
+				>: {{ entry.message }}
 			</li>
 		</ul>
 	</NcDialog>
@@ -42,7 +43,9 @@ export default {
 	computed: {
 		/** @spec openspec/changes/archive/2026-11-29-harvest-observability/tasks.md#task-2.2 */
 		started() {
-			return this.run.started ? new Date(this.run.started).toLocaleString() : ''
+			return this.run.started
+				? new Date(this.run.started).toLocaleString()
+				: ''
 		},
 	},
 }

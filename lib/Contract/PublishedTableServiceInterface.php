@@ -3,7 +3,8 @@
 /**
  * Contract of PublishedTableService, for callers in other components.
  *
- * @contract-shift internal-only — tablesFor(), updateDictionary(), tablesOf() and withDictionaryUrls() moved to PublishedTableListingInterface behind getListing(); only PublishedTableService implements this contract and every caller is in this repository.
+ * @contract-shift internal-only — tablesFor(), updateDictionary(), tablesOf() and withDictionaryUrls() moved to PublishedTableListingInterface
+ *     behind getListing(); only PublishedTableService implements this contract and every caller is in this repository.
  *
  * @category Contract
  * @package  OCA\OpenCatalogi\Contract

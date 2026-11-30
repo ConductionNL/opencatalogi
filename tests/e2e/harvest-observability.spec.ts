@@ -37,7 +37,12 @@ import type { APIRequestContext, Locator, Page } from '@playwright/test'
 
 import { expect, test } from './authenticated-request.ts'
 import { dismissOverlays } from './spec-coverage/_nav.ts'
-import { Fixtures, newRunId, REG_PUBLICATION, SCHEMA_PUBLICATION } from './workflows/_fixtures.ts'
+import {
+	Fixtures,
+	newRunId,
+	REG_PUBLICATION,
+	SCHEMA_PUBLICATION,
+} from './workflows/_fixtures.ts'
 
 /** OpenRegister's API base path. */
 const OR_API = '/index.php/apps/openregister/api'
@@ -52,7 +57,8 @@ const SETTINGS_PAGE = '/index.php/settings/admin/opencatalogi#harvest'
 // OpenRegister's outbound guard refuses loopback and private addresses with no
 // opt-in, so the instance cannot read a fixture it serves itself: the default is
 // this repository's copy on development, read from raw.githubusercontent.com.
-const FIXTURE_URL = process.env.HARVEST_INVALID_FIXTURE_URL
+const FIXTURE_URL =
+	process.env.HARVEST_INVALID_FIXTURE_URL
 	?? 'https://raw.githubusercontent.com/ConductionNL/opencatalogi/development/tests/fixtures/harvest/dcat-catalog-shacl.jsonld'
 
 /** The reason REQ-HOB-001 names for a dataset without a title. */
@@ -66,7 +72,12 @@ const REASON = 'dct:title: Less than 1 values'
  * @param label The select's label.
  * @param option The option to pick.
  */
-async function pick(page: Page, modal: Locator, label: string, option: string | RegExp): Promise<void> {
+async function pick(
+	page: Page,
+	modal: Locator,
+	label: string,
+	option: string | RegExp,
+): Promise<void> {
 	await modal.getByLabel(label).click()
 	// Filter on the text: NcSelect's ellipsised option renders its label as two
 	// block spans, so its accessible name reads "Public ations", not "Publications".
@@ -81,11 +92,17 @@ async function pick(page: Page, modal: Locator, label: string, option: string | 
  * @param catalogue The catalogue's title.
  * @return The OpenRegister source id.
  */
-async function saveFeed(page: Page, name: string, catalogue: string): Promise<string> {
+async function saveFeed(
+	page: Page,
+	name: string,
+	catalogue: string,
+): Promise<string> {
 	await page.goto(SETTINGS_PAGE, { waitUntil: 'domcontentloaded' })
 	await dismissOverlays(page)
 	const section = page.locator('#section-harvest-feeds')
-	await expect(section.getByRole('heading', { name: 'Harvest feeds' })).toBeVisible({ timeout: 30_000 })
+	await expect(
+		section.getByRole('heading', { name: 'Harvest feeds' }),
+	).toBeVisible({ timeout: 30_000 })
 	await section.getByRole('button', { name: 'New' }).click()
 
 	const modal = page.getByRole('dialog')
@@ -100,10 +117,17 @@ async function saveFeed(page: Page, name: string, catalogue: string): Promise<st
 
 	// The modal posts through generateUrl, which leaves /index.php out on an
 	// instance with pretty URLs, so match the route without it.
-	const saved = page.waitForResponse((r) => r.url().includes(`${APP.replace('/index.php', '')}/api/harvest/feeds`) && r.request().method() === 'POST')
+	const saved = page.waitForResponse(
+		(r) =>
+			r.url().includes(`${APP.replace('/index.php', '')}/api/harvest/feeds`)
+			&& r.request().method() === 'POST',
+	)
 	await modal.getByRole('button', { name: 'Save' }).click()
 	const response = await saved
-	expect(response.ok(), `saving the feed: ${response.status()} ${await response.text()}`).toBe(true)
+	expect(
+		response.ok(),
+		`saving the feed: ${response.status()} ${await response.text()}`,
+	).toBe(true)
 	await expect(modal).toBeHidden()
 	const body = await response.json()
 	return String(body.id ?? body.source?.id)
@@ -116,7 +140,10 @@ async function saveFeed(page: Page, name: string, catalogue: string): Promise<st
  * @param sourceId The source.
  * @return The source.
  */
-async function source(request: APIRequestContext, sourceId: string): Promise<Record<string, any>> {
+async function source(
+	request: APIRequestContext,
+	sourceId: string,
+): Promise<Record<string, any>> {
 	const answer = await request.get(`${OR_API}/sources/${sourceId}`)
 	expect(answer.ok(), `GET source ${sourceId} -> ${answer.status()}`).toBe(true)
 	return answer.json()
@@ -140,14 +167,20 @@ function untitledDatasetId(doc: Record<string, any>): string {
 		}
 		const record = node as Record<string, any>
 		const types = ([] as unknown[]).concat(record['@type'] ?? [])
-		if (types.some((t) => t === 'dcat:Dataset' || t === 'Dataset') && record['dct:title'] === undefined) {
+		if (
+			types.some((t) => t === 'dcat:Dataset' || t === 'Dataset')
+			&& record['dct:title'] === undefined
+		) {
 			found.push(String(record['@id']))
 		}
 		visit(record['@graph'])
 		visit(record['dcat:dataset'])
 	}
 	visit(doc)
-	expect(found, 'the fixture holds exactly one dataset without dct:title').toHaveLength(1)
+	expect(
+		found,
+		'the fixture holds exactly one dataset without dct:title',
+	).toHaveLength(1)
 	return found[0]
 }
 
@@ -164,12 +197,21 @@ test.describe('Harvest feed page (HarvestFeedDetail)', () => {
 
 	test.afterAll(async ({ request }) => {
 		if (sourceUuid !== '') {
-			const listed = await request.get(`${OR_API}/objects/${REG_PUBLICATION}/${SCHEMA_PUBLICATION}`, {
-				params: { derivedFrom: sourceUuid, _limit: '100' },
-			})
-			const rows = listed.ok() ? (((await listed.json()).results ?? []) as Array<Record<string, any>>) : []
+			const listed = await request.get(
+				`${OR_API}/objects/${REG_PUBLICATION}/${SCHEMA_PUBLICATION}`,
+				{
+					params: { derivedFrom: sourceUuid, _limit: '100' },
+				},
+			)
+			const rows = listed.ok()
+				? (((await listed.json()).results ?? []) as Array<
+						Record<string, any>
+					>)
+				: []
 			for (const row of rows.filter((r) => r.derivedFrom === sourceUuid)) {
-				await request.delete(`${OR_API}/objects/${REG_PUBLICATION}/${SCHEMA_PUBLICATION}/${row.id ?? row['@self']?.id}`)
+				await request.delete(
+					`${OR_API}/objects/${REG_PUBLICATION}/${SCHEMA_PUBLICATION}/${row.id ?? row['@self']?.id}`,
+				)
 			}
 		}
 		for (const id of sources) {
@@ -179,19 +221,28 @@ test.describe('Harvest feed page (HarvestFeedDetail)', () => {
 		await fx.dispose()
 	})
 
-	test('an administrator reads why a run was partial', async ({ page, playwright, request }) => {
+	test('an administrator reads why a run was partial', async ({
+		page,
+		playwright,
+		request,
+	}) => {
 		const reader = await playwright.request.newContext()
 		let refused: string
 		try {
 			const fixture = await reader.get(FIXTURE_URL)
-			expect(fixture.ok(), `reading the fixture ${FIXTURE_URL} -> ${fixture.status()}`).toBe(true)
+			expect(
+				fixture.ok(),
+				`reading the fixture ${FIXTURE_URL} -> ${fixture.status()}`,
+			).toBe(true)
 			refused = untitledDatasetId(await fixture.json())
 		} finally {
 			await reader.dispose()
 		}
 
 		const run = newRunId()
-		const catalogue = await fx.createCatalog('Observed feed', { slug: `${fx.prefix}-observed` })
+		const catalogue = await fx.createCatalog('Observed feed', {
+			slug: `${fx.prefix}-observed`,
+		})
 		const name = `observed-${run}`
 		const id = await saveFeed(page, name, catalogue.title)
 		sources.push(id)
@@ -200,21 +251,35 @@ test.describe('Harvest feed page (HarvestFeedDetail)', () => {
 		// GIVEN a feed whose last run refused one dataset.
 		const started = await request.post(`${OR_API}/sources/${id}/sync`)
 		expect(started.ok(), `starting the run: ${started.status()}`).toBe(true)
-		await expect.poll(async () => (await source(request, id)).lastSyncDate ?? null, { timeout: 120_000 }).not.toBeNull()
+		await expect
+			.poll(async () => (await source(request, id)).lastSyncDate ?? null, {
+				timeout: 120_000,
+			})
+			.not.toBeNull()
 
 		// WHEN the administrator opens the feed's page from its card's name.
 		await page.goto(SETTINGS_PAGE, { waitUntil: 'domcontentloaded' })
 		await dismissOverlays(page)
-		await page.locator('#section-harvest-feeds').getByRole('link', { name }).click()
-		await expect(page).toHaveURL(new RegExp(`/settings/harvest/${id}(\\?|$)`), { timeout: 15_000 })
+		await page
+			.locator('#section-harvest-feeds')
+			.getByRole('link', { name })
+			.click()
+		await expect(page).toHaveURL(new RegExp(`/settings/harvest/${id}(\\?|$)`), {
+			timeout: 15_000,
+		})
 		// The link leaves the admin settings for the app, whose setup wizard and
 		// walkthrough can open over the page on a fresh instance.
 		await dismissOverlays(page)
-		await expect(page.getByRole('heading', { name }).first()).toBeVisible({ timeout: 30_000 })
+		await expect(page.getByRole('heading', { name }).first()).toBeVisible({
+			timeout: 30_000,
+		})
 
 		// ... and the last run.
 		const runs = page.getByRole('region', { name: 'Runs' })
-		const lastRun = runs.getByRole('row').filter({ hasText: /partial/i }).first()
+		const lastRun = runs
+			.getByRole('row')
+			.filter({ hasText: /partial/i })
+			.first()
 		await expect(lastRun).toBeVisible({ timeout: 30_000 })
 		await lastRun.click()
 

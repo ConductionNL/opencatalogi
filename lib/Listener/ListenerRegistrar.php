@@ -109,6 +109,45 @@ class ListenerRegistrar {
 		$context->registerEventListener(event: ObjectCreatedEvent::class, listener: WooReadinessTriggerListener::class);
 		$context->registerEventListener(event: ObjectUpdatedEvent::class, listener: WooReadinessTriggerListener::class);
 
+		$this->registerCatalogListeners(context: $context);
+		$this->registerWriteGuards(context: $context);
+		$this->registerFileListeners(context: $context);
+		$this->registerContributions(context: $context);
+		$this->registerPublicationChecks(context: $context);
+
+		// A seeded catalogue can name another app's register by slug (the
+		// applicatielandschap catalogue names stackiq's). When that app is
+		// installed after OpenCatalogi, its register event completes the scope
+		// (publish-from-stackiq, REQ-PFS-004).
+		$context->registerEventListener(RegisterCreatedEvent::class, CatalogScopePendingListener::class);
+		$context->registerEventListener(RegisterUpdatedEvent::class, CatalogScopePendingListener::class);
+
+		// Provide the manifest-config initial state on every SPA `index` render,
+		// controller-independent. After the AppHost adoption (ADR-040) the `/`
+		// index route resolves to OpenRegister's shared AppHost dashboard
+		// controller, which serves templates/index.php without OpenCatalogi's
+		// register/schema config, so a clean install then rendered no SPA. Hooking
+		// the provision to BeforeTemplateRenderedEvent restores it for both the
+		// AppHost `/` page and the UiController-served deep-link routes.
+		$context->registerEventListener(
+			event: BeforeTemplateRenderedEvent::class,
+			listener: ProvideManifestConfigStateListener::class
+		);
+
+	}//end register()
+
+	/**
+	 * The listeners that keep the catalogue cache, the catalogue's schema
+	 * rewrite and its staff access in step with catalogue saves, and that declare
+	 * and decide the capability rights (REQ-WAB-004).
+	 *
+	 * @param IRegistrationContext $context The registration context.
+	 *
+	 * @return void
+	 *
+	 * @spec exclude Component wiring; subscribes existing listeners, no behaviour of its own.
+	 */
+	private function registerCatalogListeners(IRegistrationContext $context): void {
 		// Register catalog cache event listeners.
 		foreach ([ObjectCreatedEvent::class, ObjectUpdatedEvent::class, ObjectDeletedEvent::class] as $cacheEvent) {
 			$context->registerEventListener($cacheEvent, CatalogCacheEventListener::class);
@@ -140,11 +179,21 @@ class ListenerRegistrar {
 		// eight verbs to OpenRegister and decide them from the catalog schema's grants.
 		$context->registerEventListener(PermissionsDeclaringEvent::class, CapabilityDeclarationListener::class);
 		$context->registerEventListener(CustomScopeEvaluatingEvent::class, CapabilityScopeListener::class);
+	}//end registerCatalogListeners()
 
-		$this->registerWriteGuards(context: $context);
-		$this->registerFileListeners(context: $context);
-		$this->registerContributions(context: $context);
-
+	/**
+	 * The listeners that check or complete a publication before OpenRegister
+	 * writes it: relations, document references, lawful values, featured
+	 * subjects, DiWoo metadata, plain language, audience, review and agent
+	 * tasks, completeness, its links and its rule category.
+	 *
+	 * @param IRegistrationContext $context The registration context.
+	 *
+	 * @return void
+	 *
+	 * @spec exclude Component wiring; subscribes existing listeners, no behaviour of its own.
+	 */
+	private function registerPublicationChecks(IRegistrationContext $context): void {
 		// Refuse a self-relation and mirror caseReference into sourceIdentifiers (REQ-PRS-001, REQ-PRS-003).
 		$context->registerEventListener(ObjectCreatingEvent::class, PublicationRelationsListener::class);
 		$context->registerEventListener(ObjectUpdatingEvent::class, PublicationRelationsListener::class);
@@ -196,27 +245,7 @@ class ListenerRegistrar {
 		// (capability-rows-verify-scenarios, REQ-CVS-003).
 		$context->registerEventListener(ObjectCreatingEvent::class, RuleCategoryListener::class);
 		$context->registerEventListener(ObjectUpdatingEvent::class, RuleCategoryListener::class);
-
-		// A seeded catalogue can name another app's register by slug (the
-		// applicatielandschap catalogue names stackiq's). When that app is
-		// installed after OpenCatalogi, its register event completes the scope
-		// (publish-from-stackiq, REQ-PFS-004).
-		$context->registerEventListener(RegisterCreatedEvent::class, CatalogScopePendingListener::class);
-		$context->registerEventListener(RegisterUpdatedEvent::class, CatalogScopePendingListener::class);
-
-		// Provide the manifest-config initial state on every SPA `index` render,
-		// controller-independent. After the AppHost adoption (ADR-040) the `/`
-		// index route resolves to OpenRegister's shared AppHost dashboard
-		// controller, which serves templates/index.php without OpenCatalogi's
-		// register/schema config, so a clean install then rendered no SPA. Hooking
-		// the provision to BeforeTemplateRenderedEvent restores it for both the
-		// AppHost `/` page and the UiController-served deep-link routes.
-		$context->registerEventListener(
-			event: BeforeTemplateRenderedEvent::class,
-			listener: ProvideManifestConfigStateListener::class
-		);
-
-	}//end register()
+	}//end registerPublicationChecks()
 
 	/**
 	 * The listeners that check an object before OpenRegister writes it.

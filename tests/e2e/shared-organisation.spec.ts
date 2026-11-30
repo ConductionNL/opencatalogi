@@ -69,12 +69,16 @@ const ORGANISATION_LABEL = /^(Organisation|Organization|Organisatie)$/
 async function signedInAs(
 	playwright: Playwright,
 	baseURL: string,
-	account: { id: string, password: string },
+	account: { id: string; password: string },
 ): Promise<APIRequestContext> {
 	return await playwright.request.newContext({
 		baseURL,
 		storageState: { cookies: [], origins: [] },
-		httpCredentials: { username: account.id, password: account.password, send: 'always' },
+		httpCredentials: {
+			username: account.id,
+			password: account.password,
+			send: 'always',
+		},
 		extraHTTPHeaders: { 'OCS-APIRequest': 'true' },
 	})
 }
@@ -100,7 +104,11 @@ function ownerOf(publication: Record<string, unknown>): string {
 	const self = (publication['@self'] ?? {}) as Record<string, unknown>
 	const owner = self.organisation
 	if (owner !== null && typeof owner === 'object') {
-		return String((owner as Record<string, unknown>).uuid ?? (owner as Record<string, unknown>).id ?? '')
+		return String(
+			(owner as Record<string, unknown>).uuid
+				?? (owner as Record<string, unknown>).id
+				?? '',
+		)
 	}
 	return String(owner ?? '')
 }
@@ -128,7 +136,11 @@ test.describe('Shared organisation: naming the unit scopes the rights', () => {
 				// Writing a publication takes opencatalogi-editors (or -publishers) since
 				// the publication schema's create/update rule (decision 25 Nov 2026), so
 				// both accounts are editors and only the organisation tells them apart.
-				data: { userid: account.id, password: account.password, groups: [EDITORS] },
+				data: {
+					userid: account.id,
+					password: account.password,
+					groups: [EDITORS],
+				},
 			})
 			expect(user.ok(), await user.text()).toBe(true)
 		}
@@ -140,12 +152,22 @@ test.describe('Shared organisation: naming the unit scopes the rights', () => {
 		for (const [account, names] of memberships) {
 			const context = await signedInAs(playwright, baseURL as string, account)
 			for (const name of names) {
-				const joined = await context.post(`${OR_API}/organisations/${organisations[name]}/join`)
-				expect(joined.ok(), `${account.id} joins ${name}: ${await joined.text()}`).toBe(true)
+				const joined = await context.post(
+					`${OR_API}/organisations/${organisations[name]}/join`,
+				)
+				expect(
+					joined.ok(),
+					`${account.id} joins ${name}: ${await joined.text()}`,
+				).toBe(true)
 			}
 			// The municipality is the active organisation of both.
-			const active = await context.post(`${OR_API}/organisations/${organisations[MUNICIPALITY]}/set-active`)
-			expect(active.ok(), `${account.id} activates ${MUNICIPALITY}: ${await active.text()}`).toBe(true)
+			const active = await context.post(
+				`${OR_API}/organisations/${organisations[MUNICIPALITY]}/set-active`,
+			)
+			expect(
+				active.ok(),
+				`${account.id} activates ${MUNICIPALITY}: ${await active.text()}`,
+			).toBe(true)
 			await context.dispose()
 		}
 
@@ -154,78 +176,129 @@ test.describe('Shared organisation: naming the unit scopes the rights', () => {
 
 	test.afterAll(async ({ request: admin }) => {
 		if (publicationId !== '') {
-			await admin.delete(`${PUBLICATIONS}/${publicationId}`).catch(() => undefined)
+			await admin
+				.delete(`${PUBLICATIONS}/${publicationId}`)
+				.catch(() => undefined)
 		}
 		for (const account of [OFFICER, COLLEAGUE]) {
-			await admin.delete(`/ocs/v2.php/cloud/users/${account.id}`, { headers: OCS }).catch(() => undefined)
+			await admin
+				.delete(`/ocs/v2.php/cloud/users/${account.id}`, { headers: OCS })
+				.catch(() => undefined)
 		}
 		// Left a member of these, the suite's account belongs to several
 		// organisations and later publications in the run get no organisation.
 		for (const uuid of Object.values(organisations)) {
-			await admin.post(`${OR_API}/organisations/${uuid}/leave`, { data: {} }).catch(() => undefined)
+			await admin
+				.post(`${OR_API}/organisations/${uuid}/leave`, { data: {} })
+				.catch(() => undefined)
 		}
 	})
 
-	test('a draft that names the agency belongs to the agency', async ({ playwright, baseURL }) => {
+	test('a draft that names the agency belongs to the agency', async ({
+		playwright,
+		baseURL,
+	}) => {
 		const officer = await signedInAs(playwright, baseURL as string, OFFICER)
 		try {
 			const created = await officer.post(PUBLICATIONS, {
 				data: {
 					title: TITLE,
-					summary: 'A draft the agency publishes, made while the municipality is active.',
+					summary:
+						'A draft the agency publishes, made while the municipality is active.',
 					organization: organisations[AGENCY],
 				},
 			})
 			expect(created.ok(), await created.text()).toBe(true)
 			const body = await created.json()
-			publicationId = String(body?.id ?? body?.['@self']?.id ?? body?.uuid ?? '')
+			publicationId = String(
+				body?.id ?? body?.['@self']?.id ?? body?.uuid ?? '',
+			)
 			expect(publicationId, 'the draft has an id').not.toBe('')
 
-			const stored = await (await officer.get(`${PUBLICATIONS}/${publicationId}`)).json()
-			expect(stored.organization, 'the named organisation is stored').toBe(organisations[AGENCY])
-			expect(ownerOf(stored), 'the rights follow the named organisation, not the active one').toBe(organisations[AGENCY])
+			const stored = await (
+				await officer.get(`${PUBLICATIONS}/${publicationId}`)
+			).json()
+			expect(stored.organization, 'the named organisation is stored').toBe(
+				organisations[AGENCY],
+			)
+			expect(
+				ownerOf(stored),
+				'the rights follow the named organisation, not the active one',
+			).toBe(organisations[AGENCY])
 		} finally {
 			await officer.dispose()
 		}
 	})
 
-	test('the colleague of the municipality does not see the draft', async ({ playwright, baseURL }) => {
+	test('the colleague of the municipality does not see the draft', async ({
+		playwright,
+		baseURL,
+	}) => {
 		expect(publicationId, 'the previous test made the draft').not.toBe('')
 		const colleague = await signedInAs(playwright, baseURL as string, COLLEAGUE)
 		try {
-			const listed = await colleague.get(PUBLICATIONS, { params: { _search: RUN, _limit: 50 } })
+			const listed = await colleague.get(PUBLICATIONS, {
+				params: { _search: RUN, _limit: 50 },
+			})
 			expect(listed.ok(), await listed.text()).toBe(true)
-			const results = ((await listed.json()).results ?? []) as Array<Record<string, unknown>>
-			const ids = results.map((row) => String(row.id ?? (row['@self'] as Record<string, unknown> | undefined)?.id ?? ''))
-			expect(ids, 'the draft is not in the colleague\'s list').not.toContain(publicationId)
+			const results = ((await listed.json()).results ?? []) as Array<
+				Record<string, unknown>
+			>
+			const ids = results.map((row) =>
+				String(
+					row.id
+						?? (row['@self'] as Record<string, unknown> | undefined)?.id
+						?? '',
+				),
+			)
+			expect(ids, "the draft is not in the colleague's list").not.toContain(
+				publicationId,
+			)
 
 			const read = await colleague.get(`${PUBLICATIONS}/${publicationId}`)
-			expect(read.ok(), 'the colleague cannot read the draft by id').toBe(false)
+			expect(read.ok(), 'the colleague cannot read the draft by id').toBe(
+				false,
+			)
 		} finally {
 			await colleague.dispose()
 		}
 	})
 
-	test('the officer\'s organisation picker offers the officer\'s organisations only', async ({ baseURL, browser }) => {
-		const context = await browser.newContext({ baseURL, storageState: { cookies: [], origins: [] } })
+	test("the officer's organisation picker offers the officer's organisations only", async ({
+		baseURL,
+		browser,
+	}) => {
+		const context = await browser.newContext({
+			baseURL,
+			storageState: { cookies: [], origins: [] },
+		})
 		const page = await context.newPage()
 		try {
 			await page.goto('/index.php/login')
 			await page.fill('#user', OFFICER.id)
 			await page.fill('#password', OFFICER.password)
 			await page.press('#password', 'Enter')
-			await page.waitForURL((url) => !url.pathname.includes('/login'), { timeout: 30000 })
+			await page.waitForURL((url) => !url.pathname.includes('/login'), {
+				timeout: 30000,
+			})
 
 			await page.goto(`${APP}/publications/${encodeURIComponent(catalogSlug)}`)
 			await dismissOverlays(page)
-			await page.getByRole('button', { name: /New publication|Nieuwe publicatie|Add|Toevoegen/ }).first().click()
+			await page
+				.getByRole('button', {
+					name: /New publication|Nieuwe publicatie|Add|Toevoegen/,
+				})
+				.first()
+				.click()
 			const form = dialog(page)
 			await expect(form).toBeVisible({ timeout: 15000 })
 
 			const picker = form.getByLabel(ORGANISATION_LABEL).first()
 			await picker.click()
 			const options = page.locator('.vs__dropdown-option')
-			await expect(options.filter({ hasText: MUNICIPALITY }).first()).toBeVisible({ timeout: 10000 })
+			await expect(
+				options.filter({ hasText: MUNICIPALITY }).first(),
+			).toBeVisible({ timeout: 10000 })
 			await expect(options.filter({ hasText: AGENCY }).first()).toBeVisible()
 			await expect(options.filter({ hasText: UNRELATED })).toHaveCount(0)
 		} finally {

@@ -11,29 +11,47 @@
 		@close="$emit('close')">
 		<div class="harvest-conflict-modal">
 			<p class="harvest-conflict-modal__context">
-				{{ row.feed }}<template v-if="reason">
-					· {{ reason }}
-				</template>
+				{{ row.feed }}<template v-if="reason"> · {{ reason }} </template>
 			</p>
 			<h2 id="harvest-conflict-modal" class="harvest-conflict-modal__heading">
 				{{ row.title }}
 			</h2>
 
-			<NcNoteCard v-if="error" type="error" data-testid="harvest-conflict-modal-error">
+			<NcNoteCard
+				v-if="error"
+				type="error"
+				data-testid="harvest-conflict-modal-error">
 				{{ error }}
 			</NcNoteCard>
-			<NcNoteCard v-if="mappingError" type="warning" data-testid="harvest-conflict-modal-mapping">
-				{{ t('opencatalogi', 'The harvested version could not be mapped: {error}', { error: mappingError }) }}
+			<NcNoteCard
+				v-if="mappingError"
+				type="warning"
+				data-testid="harvest-conflict-modal-mapping">
+				{{
+					t(
+						'opencatalogi',
+						'The harvested version could not be mapped: {error}',
+						{ error: mappingError },
+					)
+				}}
 			</NcNoteCard>
 
 			<p class="harvest-conflict-modal__intro">
-				{{ t('opencatalogi', 'Only the properties that differ. Choose per property which version you keep. Protected fields and the harvest\'s provenance are not offered.') }}
+				{{
+					t(
+						'opencatalogi',
+						"Only the properties that differ. Choose per property which version you keep. Protected fields and the harvest's provenance are not offered.",
+					)
+				}}
 			</p>
 
 			<p v-if="fields.length === 0" data-testid="harvest-conflict-modal-same">
 				{{ t('opencatalogi', 'No property differs that you can choose.') }}
 			</p>
-			<table v-else class="harvest-conflict-modal__table" data-testid="harvest-conflict-modal-fields">
+			<table
+				v-else
+				class="harvest-conflict-modal__table"
+				data-testid="harvest-conflict-modal-fields">
 				<thead>
 					<tr>
 						<th scope="col">{{ t('opencatalogi', 'Property') }}</th>
@@ -43,7 +61,10 @@
 					</tr>
 				</thead>
 				<tbody>
-					<tr v-for="field in fields" :key="field.name" :data-testid="'harvest-conflict-field-' + field.name">
+					<tr
+						v-for="field in fields"
+						:key="field.name"
+						:data-testid="'harvest-conflict-field-' + field.name">
 						<th scope="row">
 							{{ field.name }}
 						</th>
@@ -55,7 +76,11 @@
 								:options="sideOptions"
 								label="label"
 								:clearable="false"
-								:inputLabel="t('opencatalogi', 'Keep for {property}', { property: field.name })"
+								:inputLabel="
+									t('opencatalogi', 'Keep for {property}', {
+										property: field.name,
+									})
+								"
 								@update:modelValue="pick(field.name, $event)" />
 						</td>
 					</tr>
@@ -158,8 +183,15 @@ export default {
 		/** @spec openspec/changes/archive/2026-11-29-harvest-conflict-policies/tasks.md#task-2.2 */
 		reason() {
 			const labels = {
-				'local-edited': this.t('opencatalogi', 'Someone edited the publication here'),
-				'pre-existing-claim': this.t('opencatalogi', 'A publication here already claims this dataset'),
+				'local-edited': this.t(
+					'opencatalogi',
+					'Someone edited the publication here',
+				),
+
+				'pre-existing-claim': this.t(
+					'opencatalogi',
+					'A publication here already claims this dataset',
+				),
 			}
 			return labels[this.row.reason] ?? (this.row.reason || '')
 		},
@@ -184,7 +216,8 @@ export default {
 		 * @spec openspec/changes/archive/2026-11-29-harvest-conflict-policies/tasks.md#task-2.2
 		 */
 		sideOption(name) {
-			const side = this.picks[name] === SIDES.harvested ? SIDES.harvested : SIDES.ours
+			const side =
+				this.picks[name] === SIDES.harvested ? SIDES.harvested : SIDES.ours
 			return this.sideOptions.find((option) => option.id === side)
 		},
 
@@ -209,8 +242,16 @@ export default {
 			this.busy = true
 			this.error = ''
 			try {
-				const fields = action === ACTIONS.merge ? mergeFields(this.fields, this.picks) : undefined
-				await resolveConflict(this.row.sourceId, this.row.recordId, action, fields)
+				const fields =
+					action === ACTIONS.merge
+						? mergeFields(this.fields, this.picks)
+						: undefined
+				await resolveConflict(
+					this.row.sourceId,
+					this.row.recordId,
+					action,
+					fields,
+				)
 				this.$emit('resolved', this.row.key)
 			} catch (error) {
 				this.error = refusalMessage(error, this.t)

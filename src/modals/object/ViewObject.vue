@@ -1947,7 +1947,9 @@ export default {
 		 * @spec openspec/changes/publications-reference-the-shared-organisation/tasks.md#task-6.2
 		 */
 		async loadOrganisationOptions() {
-			const isAdmin = Array.isArray(this.currentUserGroups) && this.currentUserGroups.includes('admin')
+			const isAdmin =
+				Array.isArray(this.currentUserGroups)
+				&& this.currentUserGroups.includes('admin')
 			this.organisationOptions = await fetchPublicationOrganisations(isAdmin)
 		},
 

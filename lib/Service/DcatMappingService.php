@@ -230,7 +230,7 @@ class DcatMappingService {
 		// A harvested publication names the dataset it came from (harvest-feed-intake, REQ-HFI-005).
 		if (isset($values['dct:source']) === true) {
 			$properties['dct:source'] = null;
-			if ($this->isHttpUri(value: $values['dct:source']) === true) {
+			if ($this->values()->isHttpUri(value: $values['dct:source']) === true) {
 				$properties['dct:source'] = ['@id' => $values['dct:source']];
 			}
 		}
