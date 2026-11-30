@@ -524,6 +524,8 @@ class ServiceCatalogueControllerTest extends TestCase {
 
 	/**
 	 * An imported definition is stored once, with its source trimmed, and answered 201.
+	 *
+	 * @return void
 	 */
 	public function testAnImportedDefinitionIsStoredAndAnswered201(): void {
 		$this->importParameters();
@@ -535,14 +537,16 @@ class ServiceCatalogueControllerTest extends TestCase {
 
 		$response = $this->controller->importCaseType();
 
-		$this->assertSame(Http::STATUS_CREATED, $response->getStatus());
-		$this->assertSame('verhuizing', $response->getData()['identifier']);
-		$this->assertCount(1, $store->saved);
+		$this->assertSame(expected: Http::STATUS_CREATED, actual: $response->getStatus());
+		$this->assertSame(expected: 'verhuizing', actual: $response->getData()['identifier']);
+		$this->assertCount(expectedCount: 1, haystack: $store->saved);
 
 	}//end testAnImportedDefinitionIsStoredAndAnswered201()
 
 	/**
 	 * A definition read from its source but not stored answers 503, never 201.
+	 *
+	 * @return void
 	 */
 	public function testAnImportThatCannotBeStoredAnswers503(): void {
 		$this->importParameters();
@@ -552,14 +556,16 @@ class ServiceCatalogueControllerTest extends TestCase {
 
 		$response = $this->controller->importCaseType();
 
-		$this->assertSame(Http::STATUS_SERVICE_UNAVAILABLE, $response->getStatus());
-		$this->assertSame('catalogue-unreadable', $response->getData()['error']);
-		$this->assertSame('The definition was read but could not be stored.', $response->getData()['message']);
+		$this->assertSame(expected: Http::STATUS_SERVICE_UNAVAILABLE, actual: $response->getStatus());
+		$this->assertSame(expected: 'catalogue-unreadable', actual: $response->getData()['error']);
+		$this->assertSame(expected: 'The definition was read but could not be stored.', actual: $response->getData()['message']);
 
 	}//end testAnImportThatCannotBeStoredAnswers503()
 
 	/**
 	 * An unknown case type answers 404 with the CORS headers a public read carries.
+	 *
+	 * @return void
 	 */
 	public function testAnUnknownCaseTypeAnswers404WithCors(): void {
 		$this->request->method('getHeader')->willReturn('https://portal.example.org');
@@ -567,22 +573,30 @@ class ServiceCatalogueControllerTest extends TestCase {
 
 		$response = $this->controller->caseType('unknown');
 
-		$this->assertSame(Http::STATUS_NOT_FOUND, $response->getStatus());
-		$this->assertSame('not-found', $response->getData()['error']);
-		$this->assertArrayHasKey('Access-Control-Allow-Origin', $response->getHeaders());
+		$this->assertSame(expected: Http::STATUS_NOT_FOUND, actual: $response->getStatus());
+		$this->assertSame(expected: 'not-found', actual: $response->getData()['error']);
+		$this->assertArrayHasKey(key: 'Access-Control-Allow-Origin', array: $response->getHeaders());
 
 	}//end testAnUnknownCaseTypeAnswers404WithCors()
 
 	/**
 	 * An `accepted` that is not a list accepts nothing, rather than failing.
+	 *
+	 * @return void
 	 */
 	public function testAnAcceptedThatIsNotAListAcceptsNothing(): void {
 		$store = $this->objectStore(
-			['identifier' => 'vergunning', 'source' => ['sourceId' => 'vng', 'externalId' => 'ext-1']]
+			stored: ['identifier' => 'vergunning', 'source' => ['sourceId' => 'vng', 'externalId' => 'ext-1']]
 		);
 		$this->catalogueService->method('getObjectService')->willReturn($store);
 		$this->request->method('getParam')->willReturnCallback(
-			static fn (string $key, $default = null) => $key === 'accepted' ? 'title' : $default
+			static function (string $key, $default = null) {
+				if ($key === 'accepted') {
+					return 'title';
+				}
+
+				return $default;
+			}
 		);
 		$this->caseTypeService->method('diffAgainstSource')->willReturn(['changed' => ['title']]);
 		$this->caseTypeService->expects($this->once())->method('applyResync')
@@ -591,8 +605,8 @@ class ServiceCatalogueControllerTest extends TestCase {
 
 		$response = $this->controller->applyResync('vergunning');
 
-		$this->assertSame(Http::STATUS_OK, $response->getStatus());
-		$this->assertSame('vergunning', $store->saved[0]['id']);
+		$this->assertSame(expected: Http::STATUS_OK, actual: $response->getStatus());
+		$this->assertSame(expected: 'vergunning', actual: $store->saved[0]['id']);
 
 	}//end testAnAcceptedThatIsNotAListAcceptsNothing()
 
