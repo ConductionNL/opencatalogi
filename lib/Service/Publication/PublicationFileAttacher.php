@@ -21,7 +21,6 @@ namespace OCA\OpenCatalogi\Service\Publication;
 
 use OCA\OpenCatalogi\Contract\AttachmentReadingQueueInterface;
 use OCP\App\IAppManager;
-use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
 use OCP\Files\File;
 use OCP\IL10N;
 use Psr\Container\ContainerInterface;
@@ -131,7 +130,7 @@ class PublicationFileAttacher {
 	 * @spec openspec/changes/archive/2026-11-25-publication-withdrawal-aftercare/tasks.md#task-3.3
 	 * @spec openspec/changes/archive/2026-11-29-publications-name-their-responsible-organisation/specs/woo-compliance/spec.md#requirement-the-publishers-rsin-travels-with-every-stored-document-req-pro-002
 	 * @spec openspec/changes/archive/2026-11-29-publications-name-their-responsible-organisation/tasks.md#task-4.3
-	 * @SuppressWarnings(PHPMD.StaticAccess) PublisherFileStamp::rsinOf() and ::publisherOf() read labels.
+	 * @SuppressWarnings(PHPMD.StaticAccess) PublisherFileStamp::rsinOf() and ::publisherOf() read labels; ::publicationTarget() names the publication pair.
 	 */
 	public function attach(array $publication, File $file, ?RedactedValues $redaction = null): ?array {
 		$this->assertAttachable(publication: $publication);
@@ -149,7 +148,7 @@ class PublicationFileAttacher {
 				objects: $this->container->get('OCA\OpenRegister\Service\ObjectService'),
 				publicationId: (string)$publication['id'],
 				labels: $labels,
-				target: new ObjectFindTarget(register: self::REGISTER, schema: self::SCHEMA)
+				target: PublisherFileStamp::publicationTarget(register: self::REGISTER, schema: self::SCHEMA)
 			);
 		}
 

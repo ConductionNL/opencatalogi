@@ -372,9 +372,23 @@ final class PublisherIdentityTest extends TestCase {
 		self::assertNull(actual: PublisherFileStamp::rsinOf(labels: ['rsin:']));
 
 		$stamp = $this->validStamp();
-		self::assertNull(actual: $stamp->record(objects: $this->publications, publicationId: '', labels: ['rsin:002220647'], target: new ObjectFindTarget(register: 'r', schema: 's')));
+		self::assertNull(
+			actual: $stamp->record(
+				objects: $this->publications,
+				publicationId: '',
+				labels: ['rsin:002220647'],
+				target: new ObjectFindTarget(register: 'r', schema: 's')
+			)
+		);
 		$this->publications->stored = [];
-		self::assertNull(actual: $stamp->record(objects: $this->publications, publicationId: 'pub-1', labels: ['rsin:002220647'], target: new ObjectFindTarget(register: 'r', schema: 's')));
+		self::assertNull(
+			actual: $stamp->record(
+				objects: $this->publications,
+				publicationId: 'pub-1',
+				labels: ['rsin:002220647'],
+				target: new ObjectFindTarget(register: 'r', schema: 's')
+			)
+		);
 		self::assertSame(expected: [], actual: $this->publications->saves);
 	}//end testOnlyAnRsinLabelIsStored()
 

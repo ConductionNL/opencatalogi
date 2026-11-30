@@ -303,6 +303,20 @@ class PublisherFileStamp implements PublisherFileStampInterface {
 	}//end record()
 
 	/**
+	 * The register and schema a publication is stored in, as the one value record() takes.
+	 *
+	 * @param string $register The publication register.
+	 * @param string $schema   The publication schema.
+	 *
+	 * @return ObjectFindTarget The target.
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
+	 */
+	public static function publicationTarget(string $register, string $schema): ObjectFindTarget {
+		return new ObjectFindTarget(register: $register, schema: $schema);
+	}//end publicationTarget()
+
+	/**
 	 * The RSIN a publication that needs no save holds: null when it was not found.
 	 *
 	 * @param array<string, mixed> $properties The publication's properties, empty when not found.

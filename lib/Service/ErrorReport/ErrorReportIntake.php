@@ -177,7 +177,7 @@ class ErrorReportIntake implements ErrorReportIntakeInterface {
 	private function reportTarget(): ?ObjectFindTarget {
 		$register = trim($this->config->getValueString('opencatalogi', 'publication_register', ''));
 		$schema   = trim($this->config->getValueString('opencatalogi', 'error_report_schema', ''));
-		if ($register === '' || $schema === '') {
+		if (in_array('', [$register, $schema], true) === true) {
 			return null;
 		}
 
@@ -187,6 +187,8 @@ class ErrorReportIntake implements ErrorReportIntakeInterface {
 	/**
 	 * A report with the reader's contact address, when they left one.
 	 *
+	 * refusal() has already turned away any contact that is neither empty nor an address.
+	 *
 	 * @param array<string, mixed> $report  The report.
 	 * @param mixed                $contact The contact the request carried.
 	 *
@@ -195,8 +197,8 @@ class ErrorReportIntake implements ErrorReportIntakeInterface {
 	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#3-unit-size-450---468
 	 */
 	private static function withContact(array $report, mixed $contact): array {
-		if (is_string($contact) === true && trim($contact) !== '') {
-			$report['contact'] = trim($contact);
+		if (in_array($contact, [null, ''], true) === false) {
+			$report['contact'] = trim((string) $contact);
 		}
 
 		return $report;
@@ -353,12 +355,12 @@ class ErrorReportIntake implements ErrorReportIntakeInterface {
 	private static function moderatorsIn(array $catalog): array {
 		$groups = [];
 		foreach ((array) ($catalog['errorReportModerators'] ?? []) as $group) {
-			if (is_string($group) === true && trim($group) !== '') {
+			if (is_string($group) === true) {
 				$groups[] = trim($group);
 			}
 		}
 
-		return array_values(array_unique($groups));
+		return array_values(array_unique(array_filter($groups, 'strlen')));
 
 	}//end moderatorsIn()
 
