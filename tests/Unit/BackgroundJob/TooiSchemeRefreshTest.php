@@ -30,7 +30,7 @@ use OCA\OpenCatalogi\Service\Vocabulary\TooiValueListGraph;
 use OCA\OpenCatalogi\Service\Vocabulary\ValueListDownload;
 use OCA\OpenCatalogi\Service\Vocabulary\ValueListRefresh;
 use OCA\OpenCatalogi\Service\Vocabulary\ValueListRefreshState;
-use OCA\OpenCatalogi\Service\Woo\PipelineIncidents;
+use OCA\OpenCatalogi\Service\Disclosure\PipelineIncidents;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\Http\Client\IClient;
 use OCP\Http\Client\IClientService;

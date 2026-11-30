@@ -23,7 +23,7 @@ declare(strict_types=1);
 namespace OCA\OpenCatalogi\Controller;
 
 use InvalidArgumentException;
-use OCA\OpenCatalogi\Service\Woo\PipelineIncidentSettings;
+use OCA\OpenCatalogi\Service\Disclosure\PipelineIncidentSettings;
 use OCA\OpenCatalogi\Settings\OpenCatalogiAdmin;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Http;

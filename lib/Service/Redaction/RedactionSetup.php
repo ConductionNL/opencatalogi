@@ -26,8 +26,8 @@ declare(strict_types=1);
 namespace OCA\OpenCatalogi\Service\Redaction;
 
 use OCA\OpenCatalogi\Service\Publication\RedactedValues;
-use OCA\OpenCatalogi\Service\Woo\DocumentRedactor;
-use OCA\OpenCatalogi\Service\Woo\RedactionRun;
+use OCA\OpenCatalogi\Service\Disclosure\DocumentRedactor;
+use OCA\OpenCatalogi\Service\Disclosure\RedactionRun;
 use OCP\App\IAppManager;
 use OCP\Files\File;
 use OCP\IL10N;

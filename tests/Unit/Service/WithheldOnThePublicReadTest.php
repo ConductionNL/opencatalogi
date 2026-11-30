@@ -91,7 +91,7 @@ class PublicReadObjectService {
  *
  * @covers \OCA\OpenCatalogi\Service\Withheld\WithheldFromPublication
  * @covers \OCA\OpenCatalogi\Service\Withheld\WithheldFromPublicationStore
- * @uses \OCA\OpenCatalogi\Service\Woo\RefusalGrounds
+ * @uses \OCA\OpenCatalogi\Service\Disclosure\RefusalGrounds
  * @uses \OCA\OpenCatalogi\Service\JsonList
  * @uses \OCA\OpenCatalogi\Service\ReadsObjectProperties
  * @covers \OCA\OpenCatalogi\Controller\PublicationsController
@@ -378,7 +378,7 @@ class WithheldOnThePublicReadTest extends TestCase {
 		$this->withheld = new WithheldFromPublication(
 			store: new WithheldFromPublicationStore(config: $config, openRegister: new \OCA\OpenCatalogi\Service\OpenRegisterLookup($container, $appManager)),
 			logger: new NullLogger(),
-			refusalGrounds: new \OCA\OpenCatalogi\Service\Woo\RefusalGrounds(snapshotPath: $snapshotPath),
+			refusalGrounds: new \OCA\OpenCatalogi\Service\Disclosure\RefusalGrounds(snapshotPath: $snapshotPath),
 		);
 	}//end resolvingThrough()
 

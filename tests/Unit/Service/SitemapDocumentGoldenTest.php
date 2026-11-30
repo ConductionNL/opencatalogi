@@ -33,8 +33,8 @@
  * @uses \OCA\OpenCatalogi\Service\InstanceSettings
  * @uses \OCA\OpenCatalogi\Service\SitemapIndexBuilder
  * @uses \OCA\OpenCatalogi\Service\TooiVocabularyService
- * @uses \OCA\OpenCatalogi\Service\Woo\WooCategoryRegistry
- * @uses \OCA\OpenCatalogi\Service\Woo\LocalCategoryAdmission
+ * @uses \OCA\OpenCatalogi\Service\Disclosure\WooCategoryRegistry
+ * @uses \OCA\OpenCatalogi\Service\Disclosure\LocalCategoryAdmission
  * @uses \OCA\OpenCatalogi\Service\WooCategory
  */
 
@@ -104,11 +104,11 @@ class SitemapDocumentGoldenTest extends TestCase {
 	#[DataProvider('cases')]
 	public function testTheMappedDocumentMatchesTheRecordedOutput(array $publication, array $file): void {
 		$settings = $this->createMock(SettingsService::class);
-		$categories = new \OCA\OpenCatalogi\Service\Woo\WooCategoryRegistry(
+		$categories = new \OCA\OpenCatalogi\Service\Disclosure\WooCategoryRegistry(
 			\Unit\Support\RecordedTooiRegister::service(),
 			$settings,
 			$this->createMock(LoggerInterface::class),
-			new \OCA\OpenCatalogi\Service\Woo\LocalCategoryAdmission(\Unit\Support\RecordedTooiRegister::service()),
+			new \OCA\OpenCatalogi\Service\Disclosure\LocalCategoryAdmission(\Unit\Support\RecordedTooiRegister::service()),
 		);
 		$service = new SitemapService(
 			new OpenRegisterLookup($this->createMock(ContainerInterface::class), $this->createMock(IAppManager::class)),

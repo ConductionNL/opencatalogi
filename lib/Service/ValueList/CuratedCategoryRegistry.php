@@ -4,7 +4,7 @@
  * OpenCatalogi Curated Category Registry.
  *
  * The information categories in the order the administrator set. Wraps
- * {@see \OCA\OpenCatalogi\Service\Woo\WooCategoryRegistry}, which keeps the
+ * {@see \OCA\OpenCatalogi\Service\Disclosure\WooCategoryRegistry}, which keeps the
  * set itself (the waardelijst members and the local categories), and orders
  * what {@see all()} answers by the `order` of each member's value-list choice:
  * ordered members first, lowest first, then the rest in the set's own order.
@@ -33,7 +33,7 @@ declare(strict_types=1);
 namespace OCA\OpenCatalogi\Service\ValueList;
 
 use OCA\OpenCatalogi\Contract\InformationCategoryRegistryInterface;
-use OCA\OpenCatalogi\Service\Woo\WooCategoryRegistry;
+use OCA\OpenCatalogi\Service\Disclosure\WooCategoryRegistry;
 use Throwable;
 
 /**
