@@ -222,6 +222,8 @@ class DirectoryControllerTest extends TestCase {
 	 * The public broadcast-receive endpoint never syncs as the system: an
 	 * anonymous caller keeps RBAC (REQ-DIR-005).
 	 *
+	 * @return void
+	 *
 	 * @spec openspec/specs/retrofit-2026-05-26-directory-federation/spec.md#REQ-DIR-005
 	 */
 	public function testUpdateNeverSyncsAsTheSystem(): void {
@@ -244,7 +246,7 @@ class DirectoryControllerTest extends TestCase {
 
 		$this->controller->update();
 
-		$this->assertFalse($asSystem);
+		$this->assertFalse(condition: $asSystem);
 	}
 
 	public function testUpdateReturns400OnInvalidArgumentException(): void {
