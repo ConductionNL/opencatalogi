@@ -34,6 +34,7 @@ use DateTimeImmutable;
 use DateTimeInterface;
 use DateTimeZone;
 use Exception;
+use OCA\OpenCatalogi\Service\PublicationDates;
 
 /**
  * Turns the source-absence markers on a publication into its depublication or its flag.
@@ -130,12 +131,12 @@ final class SourceAbsence {
 			$endedAt = $moment;
 		}
 
-		$current = $this->parse(value: ($publication['depublicationDate'] ?? null));
+		$current = $this->parse(value: PublicationDates::depublication(data: $publication));
 		if ($current !== null && $current <= $endedAt) {
 			return null;
 		}
 
-		$publication['depublicationDate'] = $endedAt->format(DateTimeInterface::ATOM);
+		$publication = PublicationDates::withDepublication(data: $publication, value: $endedAt->format(DateTimeInterface::ATOM));
 
 		return $publication;
 	}//end depublished()

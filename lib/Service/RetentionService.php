@@ -474,7 +474,7 @@ class RetentionService implements RetentionServiceInterface {
 			$termMonths = (int)$publication['retentionTermMonths'];
 		}
 
-		$computed = $this->computeExpiry(publicationDate: ($publication['publicationDate'] ?? null), termMonths: $termMonths);
+		$computed = $this->computeExpiry(publicationDate: PublicationDates::publication(data: $publication), termMonths: $termMonths);
 		if ($computed !== null) {
 			$publication['retentionExpiresAt'] = $computed;
 		}
@@ -538,7 +538,7 @@ class RetentionService implements RetentionServiceInterface {
 
 		$data = $objectData;
 		unset($data['@self']);
-		if (empty($data['publicationDate']) === true) {
+		if (empty(PublicationDates::publication(data: $data)) === true) {
 			return null;
 		}
 

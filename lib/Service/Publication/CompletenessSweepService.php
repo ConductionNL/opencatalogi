@@ -33,6 +33,7 @@ namespace OCA\OpenCatalogi\Service\Publication;
 
 use DateTimeImmutable;
 use DateTimeInterface;
+use OCA\OpenCatalogi\Service\PublicationDates;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
@@ -70,12 +71,6 @@ class CompletenessSweepService {
 	 */
 	public const MAX_PAGES = 100;
 
-	/**
-	 * The dates whose passing changes whether a publication is public.
-	 *
-	 * @var array<int, string>
-	 */
-	private const DATES = ['publicationDate', 'depublicationDate'];
 
 	/**
 	 * Constructor.
@@ -248,8 +243,7 @@ class CompletenessSweepService {
 	 * @return bool
 	 */
 	private function datePassed(array $publication, array $scope): bool {
-		foreach (self::DATES as $field) {
-			$value = $publication[$field] ?? null;
+		foreach ([PublicationDates::publication(data: $publication), PublicationDates::depublication(data: $publication)] as $value) {
 			if (is_string($value) === false || trim($value) === '') {
 				continue;
 			}

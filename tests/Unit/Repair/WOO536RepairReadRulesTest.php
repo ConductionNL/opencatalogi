@@ -227,6 +227,37 @@ class WOO536RepairReadRulesTest extends TestCase {
 	}
 
 	/**
+	 * A schema that declares its dates under the Dutch names only keeps its
+	 * Dutch read rule: translated to English, the rule would match a property
+	 * its objects do not have (PSA-006).
+	 *
+	 * @spec openspec/specs/publication-selection-actions/spec.md#requirement-the-server-reads-and-writes-the-publication-dates-under-either-name-psa-006
+	 *
+	 * @return void
+	 */
+	public function testLeavesTheRulesOfASchemaWithOnlyDutchDatesAlone(): void {
+		$this->appManager->method('isEnabledForAnyone')->willReturnCallback(
+			fn (string $appId) => $appId === 'openregister'
+		);
+
+		$woo = $this->createMock(FakeSchema::class);
+		$woo->method('getId')->willReturn(11);
+		$woo->method('getSlug')->willReturn('vergaderstukken_decentrale_overheden');
+		$woo->method('getProperties')->willReturn(['titel' => ['type' => 'string'], 'publicatiedatum' => ['type' => 'string', 'format' => 'date']]);
+		$woo->method('getAuthorization')->willReturn([
+			'read' => [['group' => 'public', 'match' => ['publicatiedatum' => ['$lte' => '$now']]], 'authenticated'],
+		]);
+		$woo->expects($this->never())->method('setAuthorization');
+
+		$fakeMapper = $this->createMock(FakeSchemaMapper::class);
+		$fakeMapper->method('findAll')->willReturn([$woo]);
+		$fakeMapper->expects($this->never())->method('update');
+		$this->container->method('get')->willReturn($fakeMapper);
+
+		$this->step->run($this->createMock(IOutput::class));
+	}
+
+	/**
 	 * WOO-573: dropping a Dutch duplicate in favour of an existing English key
 	 * must be visible to the operator.
 	 */
@@ -410,4 +441,5 @@ abstract class FakeSchema {
 	abstract public function getSlug(): ?string;
 	abstract public function getAuthorization(): ?array;
 	abstract public function setAuthorization(?array $authorization): void;
+	abstract public function getProperties(): ?array;
 }

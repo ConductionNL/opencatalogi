@@ -33,6 +33,7 @@ use DateTimeImmutable;
 use DateTimeInterface;
 use DateTimeZone;
 use OCA\OpenCatalogi\Contract\PlooiDeliveryServiceInterface;
+use OCA\OpenCatalogi\Service\PublicationDates;
 use OCA\OpenCatalogi\Service\SettingsService;
 use OCA\OpenCatalogi\Service\DryRunRecorder;
 use OCA\OpenCatalogi\Service\Disclosure\PipelineIncidents;
@@ -300,7 +301,7 @@ class PlooiDeliveryService implements PlooiDeliveryServiceInterface {
 			'identifier' => $uuid,
 			'title' => (string)($publication['title'] ?? ''),
 			'description' => (string)($publication['summary'] ?? ($publication['description'] ?? '')),
-			'publicationDate' => (string)($publication['publicationDate'] ?? ''),
+			'publicationDate' => (string)(PublicationDates::publication(data: $publication) ?? ''),
 			'organisation' => (string)($publication['organization'] ?? ''),
 			'documents' => $links,
 		];

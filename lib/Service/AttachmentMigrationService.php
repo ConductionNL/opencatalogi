@@ -171,8 +171,8 @@ class AttachmentMigrationService implements AttachmentMigrationServiceInterface 
 		return [
 			'description' => $description,
 			'labels' => $labels,
-			'published' => $this->readDate(value: ($document['publicationDate'] ?? null)),
-			'depublished' => $this->readDate(value: ($document['depublicationDate'] ?? null)),
+			'published' => $this->readDate(value: PublicationDates::publication(data: $document)),
+			'depublished' => $this->readDate(value: PublicationDates::depublication(data: $document)),
 		];
 	}//end fileMetadataFor()
 

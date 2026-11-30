@@ -105,7 +105,7 @@ class UnpublishedOverviewService implements UnpublishedOverviewServiceInterface 
 			// The overview asks about the publication window only: a live publication
 			// for signed-in readers is published, not waiting (REQ-PSR-002).
 			if ($this->publications->isObjectPublic(objectData: ['audience' => 'public'] + $publication) === true
-				|| $this->rows->isLive(moment: ($publication['depublicationDate'] ?? null)) === true
+				|| $this->rows->isLive(moment: PublicationDates::depublication(data: $publication)) === true
 			) {
 				continue;
 			}

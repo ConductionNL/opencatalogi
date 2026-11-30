@@ -33,6 +33,7 @@ use DateTimeImmutable;
 use DateTimeInterface;
 use DateTimeZone;
 use OCA\OpenCatalogi\Contract\PublicationStateServiceInterface;
+use OCA\OpenCatalogi\Service\PublicationDates;
 
 /**
  * The visibility state of a publication, and the record for each move.
@@ -113,7 +114,7 @@ class PublicationStateService implements PublicationStateServiceInterface {
 	 * @return bool
 	 */
 	private function isWithdrawnBy(array $publication, DateTimeImmutable $moment): bool {
-		$depublished = $this->parse(value: ($publication['depublicationDate'] ?? null));
+		$depublished = $this->parse(value: PublicationDates::depublication(data: $publication));
 
 		return $depublished !== null && $depublished <= $moment;
 	}//end isWithdrawnBy()
@@ -127,7 +128,7 @@ class PublicationStateService implements PublicationStateServiceInterface {
 	 * @return string The state.
 	 */
 	private function releaseState(array $publication, DateTimeImmutable $moment): string {
-		$published = $this->parse(value: ($publication['publicationDate'] ?? null));
+		$published = $this->parse(value: PublicationDates::publication(data: $publication));
 		if ($published === null) {
 			return self::STATE_DRAFT;
 		}
@@ -145,7 +146,8 @@ class PublicationStateService implements PublicationStateServiceInterface {
 	 * The publication date becomes now and the depublication date is left out
 	 * rather than set to null: the schema types it as a date-time string, so a
 	 * null would be refused, and OpenRegister's update replaces the record, so
-	 * leaving it out clears it.
+	 * leaving it out clears it. Each date is written under the name the record
+	 * uses, English or Dutch (PSA-006).
 	 *
 	 * @param array<string, mixed> $publication The stored properties.
 	 * @param DateTimeInterface|null $now The moment, now when omitted.
@@ -155,9 +157,13 @@ class PublicationStateService implements PublicationStateServiceInterface {
 	 * @spec openspec/specs/publications/spec.md#requirement-an-editor-publishes-or-withdraws-a-publication-in-one-action-req-ppw-002
 	 */
 	public function publishedRecord(array $publication, ?DateTimeInterface $now = null): array {
-		$record = $this->writable(publication: $publication);
-		unset($record['depublicationDate']);
-		$record['publicationDate'] = $this->moment(now: $now)->format(DateTimeInterface::ATOM);
+		$record = PublicationDates::withPublication(
+			data: $this->writable(publication: $publication),
+			value: $this->moment(now: $now)->format(DateTimeInterface::ATOM)
+		);
+		foreach (PublicationDates::DEPUBLICATION as $name) {
+			unset($record[$name]);
+		}
 
 		return $record;
 	}//end publishedRecord()
@@ -173,8 +179,10 @@ class PublicationStateService implements PublicationStateServiceInterface {
 	 * @spec openspec/specs/publications/spec.md#requirement-an-editor-publishes-or-withdraws-a-publication-in-one-action-req-ppw-002
 	 */
 	public function withdrawnRecord(array $publication, ?DateTimeInterface $now = null): array {
-		$record = $this->writable(publication: $publication);
-		$record['depublicationDate'] = $this->moment(now: $now)->format(DateTimeInterface::ATOM);
+		$record = PublicationDates::withDepublication(
+			data: $this->writable(publication: $publication),
+			value: $this->moment(now: $now)->format(DateTimeInterface::ATOM)
+		);
 
 		return $record;
 	}//end withdrawnRecord()

@@ -27,6 +27,7 @@ namespace OCA\OpenCatalogi\Controller;
 use DateTimeImmutable;
 use OCA\OpenCatalogi\Contract\OpenRegisterServicesInterface;
 use OCA\OpenCatalogi\Contract\PublicationRightsInterface;
+use OCA\OpenCatalogi\Service\PublicationDates;
 use OCA\OpenCatalogi\Service\Publication\PublishTransition;
 use OCA\OpenCatalogi\Service\ReadsObjectProperties;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
@@ -139,8 +140,7 @@ class EmbargoLifts {
 			return $this->publisher->publish(id: $id, stored: $stored, publicationDate: $moment);
 		}
 
-		$record = $this->registers->publishedRecord(publication: $properties);
-		$record['publicationDate'] = $moment;
+		$record = PublicationDates::withPublication(data: $this->registers->publishedRecord(publication: $properties), value: $moment);
 		unset($record['id']);
 		$pair = $this->registers->registerConfiguration(registerKey: 'publication_register', schemaKey: 'publication_schema');
 

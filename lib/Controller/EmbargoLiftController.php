@@ -28,6 +28,7 @@ declare(strict_types=1);
 namespace OCA\OpenCatalogi\Controller;
 
 use OCA\OpenCatalogi\Contract\AppIdentity;
+use OCA\OpenCatalogi\Service\PublicationDates;
 use OCA\OpenCatalogi\Service\Publication\PublishRefusedException;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Http;
@@ -128,7 +129,7 @@ class EmbargoLiftController extends Controller {
 			return self::error(error: 'not-saved', status: Http::STATUS_BAD_REQUEST);
 		}
 
-		$previous = ($this->lifts->properties(publication: $publication)['publicationDate'] ?? null);
+		$previous = PublicationDates::publication(data: $this->lifts->properties(publication: $publication));
 		$answer = ['publicationDate' => $moment, 'previousPublicationDate' => $previous];
 		try {
 			$this->lifts->log(

@@ -30,6 +30,7 @@ declare(strict_types=1);
 namespace OCA\OpenCatalogi\Controller;
 
 use OCA\OpenCatalogi\Contract\OpenRegisterLookupInterface;
+use OCA\OpenCatalogi\Service\PublicationDates;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
 use Throwable;
 
@@ -91,7 +92,7 @@ class PublicationTombstone {
 		}
 
 		if (($data['status'] ?? null) === 'archived' && trim((string)($data['firstReleasedAt'] ?? '')) !== '') {
-			return ['id' => $identity['id'], 'withdrawnAt' => self::textOrNull(value: ($data['depublicationDate'] ?? null)), 'publicReason' => null];
+			return ['id' => $identity['id'], 'withdrawnAt' => self::textOrNull(value: PublicationDates::depublication(data: $data)), 'publicReason' => null];
 		}
 
 		return null;

@@ -70,7 +70,7 @@ class DocumentReferenceMapper {
 			'downloadUrl' => $url,
 			'accessUrl' => $url,
 			'extension' => $format,
-			'published' => ($reference['publicationDate'] ?? null),
+			'published' => PublicationDates::publication(data: $reference),
 			'modified' => ($reference['@self']['updated'] ?? null),
 			'sourceSystem' => ($reference['sourceSystem'] ?? null),
 			'reachable' => ($reference['reachable'] ?? null),

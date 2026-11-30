@@ -32,6 +32,7 @@ use OCA\OpenCatalogi\Contract\AgentPublishingInterface;
 use OCA\OpenCatalogi\Contract\OpenRegisterLookupInterface;
 use OCA\OpenCatalogi\Contract\PublicationRightsInterface;
 use OCA\OpenCatalogi\Contract\PublicationStateServiceInterface;
+use OCA\OpenCatalogi\Service\PublicationDates;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
 use Throwable;
 
@@ -139,7 +140,7 @@ class AgentPublishing implements AgentPublishingInterface {
 
 		try {
 			$record = $this->states->publishedRecord(publication: ObjectProperties::fromObject(object: $publication));
-			$this->publisher->publish(id: $id, stored: 'approved', publicationDate: (string)$record['publicationDate']);
+			$this->publisher->publish(id: $id, stored: 'approved', publicationDate: (string)PublicationDates::publication(data: $record));
 		} catch (Throwable) {
 			return 'not_published';
 		}

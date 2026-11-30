@@ -35,6 +35,7 @@ namespace OCA\OpenCatalogi\Controller;
 
 use OCA\OpenCatalogi\Contract\PublicationStateServiceInterface;
 use OCA\OpenCatalogi\Contract\PublicationRightsInterface;
+use OCA\OpenCatalogi\Service\PublicationDates;
 use OCA\OpenCatalogi\Service\Publication\PublicationTakeDown;
 use OCA\OpenCatalogi\Service\Publication\PublicationTakeDownRefused;
 use OCA\OpenCatalogi\Service\Publication\PublicationTakeDownRequest;
@@ -374,7 +375,7 @@ class PublicationStateController extends Controller {
 			return;
 		}
 
-		$this->publisher->publish(id: $id, stored: $stored, publicationDate: (string)$record['publicationDate']);
+		$this->publisher->publish(id: $id, stored: $stored, publicationDate: (string)PublicationDates::publication(data: $record));
 	}//end publishNow()
 
 	/**

@@ -123,7 +123,7 @@ class UnpublishedOverviewRows {
 			'updated' => ($publication['@self']['updated'] ?? null),
 			'publicationId' => (string)($publication['@self']['uuid'] ?? ($publication['id'] ?? '')),
 			'catalogSlug' => $this->catalogSlugOf(publication: $publication, catalogs: $catalogs),
-			'publicationDate' => ($publication['publicationDate'] ?? null),
+			'publicationDate' => PublicationDates::publication(data: $publication),
 		];
 	}//end publicationRow()
 

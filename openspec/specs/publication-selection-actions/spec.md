@@ -139,3 +139,37 @@ stay as it was.
 - **GIVEN** a row without a publication date
 - **WHEN** an editor opens its row actions
 - **THEN** they show Publish and not Depublish
+
+### Requirement: The server reads and writes the publication dates under either name (PSA-006)
+
+The server SHALL read a publication's publication date from `publicationDate`,
+else `publicatiedatum`, and its depublication date from `depublicationDate`,
+else `depublicatiedatum`, wherever it decides whether the publication is
+public, scheduled or withdrawn, and wherever it reports or delivers those
+dates. A date the server writes (publish, withdraw, auto-publish, embargo
+lift, retention, source absence) MUST go under every name the record carries,
+and under the name its other date uses when it carries neither, so the two
+names cannot disagree. The WOO-573 repair step MUST leave the read rules of a
+schema that declares a date only under its Dutch name untouched, because a
+rule translated to the English name would never match its objects.
+
+@e2e exclude no Dutch-named schema ships in the e2e seed; covered by PublicationDatesTest, DutchPublicationDatesTest and WOO536RepairReadRulesTest
+
+#### Scenario: A Woo document published under the Dutch name is public
+
+- **GIVEN** a document of "Vergaderstukken decentrale overheden" with `publicatiedatum` 2026-01-10 and no depublication date
+- **WHEN** the public publications API is asked on 2026-06-15
+- **THEN** the document is public
+
+#### Scenario: Withdrawing a document with Dutch dates writes the Dutch name
+
+- **GIVEN** a published document whose record carries `publicatiedatum` only
+- **WHEN** it is withdrawn on 2026-06-15
+- **THEN** its `depublicatiedatum` is 2026-06-15 and it carries no `depublicationDate`
+
+#### Scenario: The repair step leaves a Dutch-only schema's read rule alone
+
+- **GIVEN** a schema that declares `publicatiedatum` and not `publicationDate`, with a read rule on `publicatiedatum`
+- **WHEN** the WOO-573 repair step runs
+- **THEN** the read rule still matches on `publicatiedatum`
+

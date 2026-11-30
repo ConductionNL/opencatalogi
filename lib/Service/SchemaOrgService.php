@@ -482,7 +482,7 @@ class SchemaOrgService implements SchemaOrgServiceInterface {
 			]
 		);
 
-		$modified = ($object['@self']['updated'] ?? $object['publicationDate'] ?? null);
+		$modified = ($object['@self']['updated'] ?? PublicationDates::publication(data: $object));
 		if ($modified !== null && $modified !== '') {
 			$fields['dateModified'] = $this->isoDate(value: (string)$modified);
 		}

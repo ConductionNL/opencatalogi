@@ -25,6 +25,7 @@ declare(strict_types=1);
 namespace OCA\OpenCatalogi\Service\Publication;
 
 use DateTimeImmutable;
+use OCA\OpenCatalogi\Service\PublicationDates;
 use Throwable;
 
 /**
@@ -189,12 +190,12 @@ final class DocumentFacts {
 			return false;
 		}
 
-		$published = self::moment(value: ($publication['publicationDate'] ?? null));
+		$published = self::moment(value: PublicationDates::publication(data: $publication));
 		if ($published === null || $published > $now) {
 			return false;
 		}
 
-		$depublished = self::moment(value: ($publication['depublicationDate'] ?? null));
+		$depublished = self::moment(value: PublicationDates::depublication(data: $publication));
 
 		return $depublished === null || $depublished > $now;
 

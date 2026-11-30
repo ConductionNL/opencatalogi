@@ -24,6 +24,7 @@ declare(strict_types=1);
 
 namespace OCA\OpenCatalogi\Repair;
 
+use OCA\OpenCatalogi\Service\PublicationDates;
 use OCP\App\IAppManager;
 use OCP\Migration\IOutput;
 use OCP\Migration\IRepairStep;
@@ -204,7 +205,11 @@ class WOO536RepairReadRules implements IRepairStep {
 			return false;
 		}
 
-		$result = $this->computeAuthorizationChanges(authorization: $authorization, slug: $slug);
+		$result = $this->computeAuthorizationChanges(
+			authorization: $authorization,
+			slug: $slug,
+			translate: self::declaresOnlyDutchDates(properties: self::propertiesOf(schema: $repair->schema)) === false
+		);
 		$this->reportDroppedKeys(repair: $repair, dropped: $result['dropped']);
 
 		if (empty($result['changes']) === true) {
@@ -291,13 +296,16 @@ class WOO536RepairReadRules implements IRepairStep {
 	/**
 	 * Pure computation of the repaired authorization block.
 	 *
-	 * Step 1 (WOO-573, every schema): translate the Dutch 1.x property names in
-	 * every action's match-clauses. Step 2 (WOO-536, bundled slugs only): upgrade
-	 * the single-rule read shape to the depublicationDate-aware two-rule shape,
-	 * preserving non-conditional elements such as "authenticated".
+	 * Step 1 (WOO-573, every schema whose dates are not Dutch-only): translate
+	 * the Dutch 1.x property names in every action's match-clauses. Step 2
+	 * (WOO-536, bundled slugs only): upgrade the single-rule read shape to the
+	 * depublicationDate-aware two-rule shape, preserving non-conditional
+	 * elements such as "authenticated".
 	 *
 	 * @param array $authorization The current authorization block.
 	 * @param string $slug The schema slug (decides whether step 2 applies).
+	 * @param bool $translate Whether step 1 applies: false for a schema that
+	 *                        declares its dates under the Dutch names only.
 	 *
 	 * @return array{authorization: array, changes: string[], dropped: string[]} The new block, a human-readable change list
 	 *                                                                           (empty = nothing to write) and the
@@ -306,10 +314,14 @@ class WOO536RepairReadRules implements IRepairStep {
 	 *
 	 * @spec openspec/specs/search/spec.md
 	 */
-	private function computeAuthorizationChanges(array $authorization, string $slug): array {
+	private function computeAuthorizationChanges(array $authorization, string $slug, bool $translate = true): array {
 		$dropped = [];
 		$changes = [];
-		$translated = $this->translateDutchKeys(authorization: $authorization, dropped: $dropped);
+		$translated = $authorization;
+		if ($translate === true) {
+			$translated = $this->translateDutchKeys(authorization: $authorization, dropped: $dropped);
+		}
+
 		if ($translated !== $authorization) {
 			$changes[] = 'Dutch keys translated (WOO-573)';
 		}
@@ -330,6 +342,48 @@ class WOO536RepairReadRules implements IRepairStep {
 		];
 
 	}//end computeAuthorizationChanges()
+
+	/**
+	 * A schema's properties, or null when the schema does not expose them.
+	 *
+	 * @param object $schema The schema.
+	 *
+	 * @return array|null The properties.
+	 */
+	private static function propertiesOf(object $schema): ?array {
+		if (method_exists($schema, 'getProperties') === false) {
+			return null;
+		}
+
+		$properties = $schema->getProperties();
+		if (is_array($properties) === false) {
+			return null;
+		}
+
+		return $properties;
+	}//end propertiesOf()
+
+	/**
+	 * Whether a schema declares a date under its Dutch name without the English
+	 * one. Its objects carry the Dutch property, so a read rule keyed on the
+	 * English name would never match them (PSA-006).
+	 *
+	 * @param array|null $properties The schema's properties.
+	 *
+	 * @return bool
+	 *
+	 * @spec openspec/specs/publication-selection-actions/spec.md#requirement-the-server-reads-and-writes-the-publication-dates-under-either-name-psa-006
+	 */
+	private static function declaresOnlyDutchDates(?array $properties): bool {
+		$properties = ($properties ?? []);
+		foreach ([PublicationDates::PUBLICATION, PublicationDates::DEPUBLICATION] as [$english, $dutch]) {
+			if (array_key_exists($dutch, $properties) === true && array_key_exists($english, $properties) === false) {
+				return true;
+			}
+		}
+
+		return false;
+	}//end declaresOnlyDutchDates()
 
 	/**
 	 * Rename the Dutch 1.x property names inside every action's conditional
