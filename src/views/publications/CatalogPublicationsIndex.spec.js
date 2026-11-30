@@ -87,7 +87,9 @@ function mountPage({
 const indexPage = (wrapper) => wrapper.findComponent({ name: 'CnIndexPage' })
 
 /** The question mark the library's CnIcon draws for a name it does not know. */
-const UnknownIcon = { render: () => h('span', { class: 'help-circle-outline-icon' }) }
+const UnknownIcon = {
+	render: () => h('span', { class: 'help-circle-outline-icon' }),
+}
 
 /**
  * A row's icon cell as CnDataTable 2.129.0 renders it: the icon the name resolves to, for every row.
@@ -98,7 +100,14 @@ const UnknownIcon = { render: () => h('span', { class: 'help-circle-outline-icon
 function iconCell(name) {
 	const icon = ICON_MAP[name] || UnknownIcon
 	return mount({
-		render: () => h('table', [h('tr', [h('td', { class: 'cn-table-col--icon' }, [h(icon, { size: 20 })])])]),
+		render: () =>
+			h('table', [
+				h('tr', [
+					h('td', { class: 'cn-table-col--icon' }, [
+						h(icon, { size: 20 }),
+					]),
+				]),
+			]),
 	})
 }
 
@@ -409,7 +418,10 @@ describe('CatalogPublicationsIndex', () => {
 		const published = { '@self': self, publicationDate: '2020-01-01' }
 		const depublished = { ...published, depublicationDate: '2021-01-01' }
 		const concept = { '@self': self }
-		const other = { '@self': { register: 19, schema: 184 }, publicationDate: '2020-01-01' }
+		const other = {
+			'@self': { register: 19, schema: 184 },
+			publicationDate: '2020-01-01',
+		}
 
 		expect(rowIcon(published)).toBe('ListBoxOutline')
 		expect(rowClass(published)).toBe('publication-row--success')
@@ -420,7 +432,7 @@ describe('CatalogPublicationsIndex', () => {
 		expect(rowClass(other)).toBe('')
 	})
 
-	it('draws no icon in the icon cell of another schema\'s row in a catalog with publications', async () => {
+	it("draws no icon in the icon cell of another schema's row in a catalog with publications", async () => {
 		objectStore.menuCatalogs = [catalog('woo', [19], [173, 184])]
 		const { wrapper } = mountPage()
 		await flushPromises()
@@ -428,7 +440,9 @@ describe('CatalogPublicationsIndex', () => {
 		const { rowIcon } = indexPage(wrapper).vm.$attrs
 		const other = { '@self': { register: 19, schema: 184 } }
 
-		expect(iconCell(rowIcon(other)).find('td.cn-table-col--icon').element.children).toHaveLength(0)
+		expect(
+			iconCell(rowIcon(other)).find('td.cn-table-col--icon').element.children,
+		).toHaveLength(0)
 	})
 
 	it('gives a catalog without publications no icon column', async () => {

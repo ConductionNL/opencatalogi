@@ -42,8 +42,13 @@ async function openTable(page: Page): Promise<void> {
 	await bootApp(page)
 	await navToRoute(page, `/publications/${encodeURIComponent(slug)}`)
 	await waitIndexBody(page)
-	await page.getByRole('button', { name: /^(Table|Tabel)$/ }).first().click()
-	await expect(page.locator('[data-testid="cn-object-row"]').first()).toBeVisible({ timeout: 20000 })
+	await page
+		.getByRole('button', { name: /^(Table|Tabel)$/ })
+		.first()
+		.click()
+	await expect(page.locator('[data-testid="cn-object-row"]').first()).toBeVisible({
+		timeout: 20000,
+	})
 }
 
 /**
@@ -54,8 +59,14 @@ async function openTable(page: Page): Promise<void> {
  * @param title The publication's title.
  * @param variable The theme color variable.
  */
-async function rowIcon(page: Page, title: string, variable: string): Promise<{ icon: string, colored: boolean }> {
-	const icon = rowByTitle(page, title).locator('td.cn-table-col--icon .material-design-icon').first()
+async function rowIcon(
+	page: Page,
+	title: string,
+	variable: string,
+): Promise<{ icon: string; colored: boolean }> {
+	const icon = rowByTitle(page, title)
+		.locator('td.cn-table-col--icon .material-design-icon')
+		.first()
 	await expect(icon).toBeVisible()
 	return icon.evaluate((element, name) => {
 		const probe = document.createElement('span')
@@ -64,7 +75,10 @@ async function rowIcon(page: Page, title: string, variable: string): Promise<{ i
 		const expected = getComputedStyle(probe).color
 		probe.remove()
 		return {
-			icon: [...element.classList].find((cls) => cls.endsWith('-icon') && cls !== 'material-design-icon') ?? '',
+			icon:
+				[...element.classList].find(
+					(cls) => cls.endsWith('-icon') && cls !== 'material-design-icon',
+				) ?? '',
 			colored: getComputedStyle(element).color === expected,
 		}
 	}, variable)
@@ -94,9 +108,13 @@ test.afterAll(async () => {
 })
 
 test.describe('the status icon a publication row starts with', () => {
-	test('a published publication starts with a green list icon', async ({ page }) => {
+	test('a published publication starts with a green list icon', async ({
+		page,
+	}) => {
 		await openTable(page)
-		expect(await rowIcon(page, published.title, '--color-element-success')).toEqual({
+		expect(
+			await rowIcon(page, published.title, '--color-element-success'),
+		).toEqual({
 			icon: 'list-box-outline-icon',
 			colored: true,
 		})
@@ -112,7 +130,9 @@ test.describe('the status icon a publication row starts with', () => {
 
 	test('a depublished publication starts with a red alert', async ({ page }) => {
 		await openTable(page)
-		expect(await rowIcon(page, depublished.title, '--color-element-error')).toEqual({
+		expect(
+			await rowIcon(page, depublished.title, '--color-element-error'),
+		).toEqual({
 			icon: 'alert-outline-icon',
 			colored: true,
 		})
