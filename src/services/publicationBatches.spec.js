@@ -6,7 +6,7 @@
  * (a second open batch, an unknown case) reaches the dialog as its message.
  */
 
-import { createWooBatchHandlers } from './wooBatches.js'
+import { createWooBatchHandlers } from './publicationBatches.js'
 
 const generateUrl = (path) => path
 

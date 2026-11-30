@@ -18,7 +18,7 @@ Decision 30 Nov 2026 07:41Z (FINISH-ORDER.md DECISIONS, gate-119 procedure-code 
 
 ## 3. Frontend files get generic names
 
-- [ ] 3.1 Move `src/dialogs/woo/WooAssessmentDialog(.spec)` to `src/dialogs/assessment/AssessmentDialog(.spec)`, `src/services/wooBatches(.spec).js` to `src/services/publicationBatches(.spec).js`, `src/views/settings/WooIncidents.vue` and `wooIncidents.js` to `PipelineIncidents.vue` and `pipelineIncidents.js`, `src/views/settings/WooIndexRegistration.spec.js` to `IndexRegistration.spec.js`, and `src/views/woo/WooRedaction(.spec)` and `WooBatchDetailQueue.spec.js` to `src/views/disclosure/Redaction(.spec)` and `BatchDetailQueue.spec.js`; update `src/registry.js`, `Settings.vue` and every import. Manifest page ids and component registry keys the manifest names stay. Verify: `npm run lint`, the vitest and jest suites and `npm run build` green; `check:manifest` green; baseline lowered.
+- [x] 3.1 Move `src/dialogs/woo/WooAssessmentDialog(.spec)` to `src/dialogs/assessment/AssessmentDialog(.spec)`, `src/services/wooBatches(.spec).js` to `src/services/publicationBatches(.spec).js`, `src/views/settings/WooIncidents.vue` and `wooIncidents.js` to `PipelineIncidents.vue` and `pipelineIncidents.js`, `src/views/settings/WooIndexRegistration.spec.js` to `IndexRegistration.spec.js`, and `src/views/woo/WooRedaction(.spec)` and `WooBatchDetailQueue.spec.js` to `src/views/disclosure/Redaction(.spec)` and `BatchDetailQueue.spec.js`; update `src/registry.js`, `Settings.vue` and every import. Manifest page ids and component registry keys the manifest names stay. Verify: `npm run lint`, the vitest and jest suites and `npm run build` green; `check:manifest` green; baseline lowered.
 
 ## 4. Verification
 

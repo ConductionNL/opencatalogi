@@ -47,7 +47,7 @@ import { createCaseTypeActionHandlers } from './services/caseTypeActions.js'
 import { createConnectionHandlers } from './services/connectionRegistry.js'
 import { createPublicationActionHandlers } from './services/publicationActions.js'
 import { createRetentionActionHandlers } from './services/retentionActions.js'
-import { createWooBatchHandlers } from './services/wooBatches.js'
+import { createWooBatchHandlers } from './services/publicationBatches.js'
 import { navigationStore, objectStore } from './store/store.js'
 
 // Page components load on first render (PERF-HANDOFF lever 2): each view is
@@ -61,7 +61,7 @@ const CatalogsIndexView = lazyComponent(() => import('./views/catalogi/CatalogiI
 const CatalogDetailPageView = lazyComponent(() => import('./views/catalogi/CatalogDetailPage.vue'), 'CatalogDetailPageView')
 const CatalogPublicationsIndex = lazyComponent(() => import('./views/publications/CatalogPublicationsIndex.vue'), 'CatalogPublicationsIndex')
 const WooBatchDetailView = lazyComponent(() => import('./views/woo/WooBatchDetail.vue'), 'WooBatchDetailView')
-const WooRedactionView = lazyComponent(() => import('./views/woo/WooRedaction.vue'), 'WooRedactionView')
+const WooRedactionView = lazyComponent(() => import('./views/disclosure/Redaction.vue'), 'WooRedactionView')
 const HarvestFeedDetailView = lazyComponent(() => import('./views/settings/HarvestFeedDetail.vue'), 'HarvestFeedDetailView')
 const HarvestReviewView = lazyComponent(() => import('./views/harvest/HarvestReview.vue'), 'HarvestReviewView')
 const FederationDirectory = lazyComponent(() => import('./views/directory/FederationDirectory.vue'), 'FederationDirectory')

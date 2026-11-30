@@ -8,7 +8,7 @@
  */
 
 import axios from '@nextcloud/axios'
-import WooAssessmentDialog, { groundOption } from './WooAssessmentDialog.vue'
+import WooAssessmentDialog, { groundOption } from './AssessmentDialog.vue'
 
 jest.mock('@nextcloud/axios', () => ({
 	__esModule: true,

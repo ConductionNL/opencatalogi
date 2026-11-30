@@ -737,7 +737,7 @@ import RecordHandover from './RecordHandover.vue'
 import RefusalGroundsSource from './RefusalGroundsSource.vue'
 import RequestIntakeNotice from './RequestIntakeNotice.vue'
 import ValueListOrder from './ValueListOrder.vue'
-import WooIncidents from './WooIncidents.vue'
+import WooIncidents from './PipelineIncidents.vue'
 import WooIndexConnection from './WooIndexConnection.vue'
 import { remediationHintFor } from './remediationHints.js'
 import {
