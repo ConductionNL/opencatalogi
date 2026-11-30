@@ -3,7 +3,7 @@
   - SPDX-License-Identifier: EUPL-1.2
 -->
 <template>
-	<!-- Board OcCatalogusBeheer (hydra admin-settings-tabs): the library
+	<!-- Board OcCatalogueSettings (hydra admin-settings-tabs): the library
 	     admin shell draws the title, the path and the Documentatie button,
 	     then a tab strip. General holds the version card, data storage,
 	     instance mode and the rights per group; each other tab holds one

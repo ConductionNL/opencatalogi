@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: EUPL-1.2
  *
  * The Publications list's selection bar opens the mass dialogs on the selected
- * publications (boards OcPubliceren, OcMassaActies, OcSamenvoegen, OcMigreren).
+ * publications (boards OcPublish, OcBulkActions, OcMerge, OcMigrate).
  *
  * WHAT THIS SPEC IS LOOKING FOR. Each action in the selection bar opens its
  * dialog with exactly the rows the user selected, and Merge refuses anything

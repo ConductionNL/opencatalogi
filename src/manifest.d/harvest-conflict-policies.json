@@ -1,6 +1,6 @@
 {
 	"$schema": "https://raw.githubusercontent.com/ConductionNL/nextcloud-vue/main/src/schemas/app-manifest-v2.schema.json",
-	"_note": "harvest-conflict-policies 2.1-2.3 (REQ-HCP-003..005; boards OcOogstBeoordelen and OcOogstConflict, design-system#1249). The harvest review queue: the conflict sync records of every OpenCatalogi source as OpenRegister lists them for the caller (it filters to objects the caller may update), a decision per conflict in HarvestConflictModal and keep ours / use the harvested version / drop it for a selection through OpenRegister's resolve routes. Custom because it reads one OpenRegister route per source plus the publications the conflicts collide with, which no manifest page type combines. Open to every user: the filter is OpenRegister's.",
+	"_note": "harvest-conflict-policies 2.1-2.3 (REQ-HCP-003..005; boards OcReviewHarvest and OcHarvestConflict, design-system#1249). The harvest review queue: the conflict sync records of every OpenCatalogi source as OpenRegister lists them for the caller (it filters to objects the caller may update), a decision per conflict in HarvestConflictModal and keep ours / use the harvested version / drop it for a selection through OpenRegister's resolve routes. Custom because it reads one OpenRegister route per source plus the publications the conflicts collide with, which no manifest page type combines. Open to every user: the filter is OpenRegister's.",
 	"menu": [
 		{
 			"id": "HarvestReviewMenu",
@@ -17,7 +17,7 @@
 			"type": "custom",
 			"title": "Harvest review",
 			"component": "HarvestReviewView",
-			"_note": "The harvest review queue (REQ-HCP-003..005, boards OcOogstBeoordelen and OcOogstConflict). Custom, not index: one table over the conflict sync records of EVERY OpenCatalogi source, read from OpenRegister's per-source route GET /api/sources/{id}/sync-records?status=conflict (not an object collection, so no register/schema an index page could list), joined with the local publications they collide with; rows open HarvestConflictModal and the selection posts to the per-source bulk resolve route."
+			"_note": "The harvest review queue (REQ-HCP-003..005, boards OcReviewHarvest and OcHarvestConflict). Custom, not index: one table over the conflict sync records of EVERY OpenCatalogi source, read from OpenRegister's per-source route GET /api/sources/{id}/sync-records?status=conflict (not an object collection, so no register/schema an index page could list), joined with the local publications they collide with; rows open HarvestConflictModal and the selection posts to the per-source bulk resolve route."
 		}
 	]
 }

@@ -14,7 +14,7 @@ Harvesting runs on OpenRegister (`openregister/app-harvest-fetchers-and-flow-nod
 
 ## Page
 
-`src/manifest.d/woo-obligation-overview.json` gets an `Obligations` page (type dashboard, admin only, board OcWooVerplichtingen): four stat tiles (to publish, due this week, late, published this month), the unread sources with their reason, the sources with their counts, and the obligations with a state pill. Late rows carry the word Late as well as the colour. Every widget reads the endpoint; the library dedups identical requests.
+`src/manifest.d/woo-obligation-overview.json` gets an `Obligations` page (type dashboard, admin only, board OcWooObligations): four stat tiles (to publish, due this week, late, published this month), the unread sources with their reason, the sources with their counts, and the obligations with a state pill. Late rows carry the word Late as well as the colour. Every widget reads the endpoint; the library dedups identical requests.
 
 ## Risks
 

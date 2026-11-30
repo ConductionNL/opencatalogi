@@ -1,3 +1,3 @@
 # Screens
 
-- OcRapportGebruik https://identity.conduction.nl/screens/board?id=opencatalogi/OcRapportGebruik
+- OcReportUsage https://identity.conduction.nl/screens/board?id=opencatalogi/OcReportUsage

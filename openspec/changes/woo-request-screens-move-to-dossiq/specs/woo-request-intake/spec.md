@@ -8,7 +8,7 @@ status: proposed
 
 ### Requirement: OpenCatalogi offers no officer screen for Woo requests (REQ-WRS-001)
 
-`src/manifest.json` SHALL contain no page, menu entry or dashboard widget whose register or schema resolves to the `wooRequest` schema, and no page whose route or id names a Woo request (`woo-request`, `wooRequest`, `requests` under `/woo`, or `verzoek`). The Woo request screens are dossiq's: `DqWooVerzoeken` for the list and `DqZaak` for one request. The parity rows `wr-request-record` and `wr-search-sources` in `openspec/parity/capabilities.json` SHALL carry `screen` `{board: null, reason: ...}` naming those dossiq boards, and SHALL name no OpenCatalogi board.
+`src/manifest.json` SHALL contain no page, menu entry or dashboard widget whose register or schema resolves to the `wooRequest` schema, and no page whose route or id names a Woo request (`woo-request`, `wooRequest`, `requests` under `/woo`, or `verzoek`). The Woo request screens are dossiq's: `DqWooVerzoeken` for the list and `DqCase` for one request. The parity rows `wr-request-record` and `wr-search-sources` in `openspec/parity/capabilities.json` SHALL carry `screen` `{board: null, reason: ...}` naming those dossiq boards, and SHALL name no OpenCatalogi board.
 
 #### Scenario: The manifest has no Woo request page
 <!-- @e2e exclude Manifest contract; proven by tests/Unit/AppInfo/NoWooRequestScreenTest.php::testTheManifestHasNoWooRequestPage, which reads src/manifest.json and fails when a page, menu item or widget points at the wooRequest schema or a request route. -->
@@ -21,14 +21,14 @@ status: proposed
 <!-- @e2e exclude Matrix data; proven by NoWooRequestScreenTest::testTheRequestRowsPointAtDossiq, which reads openspec/parity/capabilities.json. -->
 
 - **WHEN** the rows `wr-request-record` and `wr-search-sources` are read
-- **THEN** each has `screen.board` null and a reason naming `DqWooVerzoeken` or `DqZaak`
+- **THEN** each has `screen.board` null and a reason naming `DqWooVerzoeken` or `DqCase`
 
 ### Requirement: A disclosure batch names the dossiq Woo case it answers (REQ-WRS-002)
 
 A disclosure batch SHALL name the Woo request it answers through `caseReference`, the reference of the dossiq case. The batch form SHALL ask for that reference and SHALL offer no picker of OpenCatalogi `wooRequest` objects. A batch with a `caseReference` and no OpenCatalogi request SHALL work as before (REQ-WRI-007). The route `POST /api/woo/requests/{requestId}/batch` is removed with the other request routes by `woo-request-intake-hands-over-to-dossiq` (REQ-WHD-006), not here.
 
 #### Scenario: A batch is created for a dossiq case
-<!-- @e2e exclude Existing batch behaviour; proven by WooServiceTest, which creates a batch with caseReference WOO-2026-009 and no request. The board OcWooBatchAanmaken draws the form without a request picker. -->
+<!-- @e2e exclude Existing batch behaviour; proven by WooServiceTest, which creates a batch with caseReference WOO-2026-009 and no request. The board OcCreateWooBatch draws the form without a request picker. -->
 
 - **GIVEN** a dossiq Woo case with reference WOO-2026-037
 - **WHEN** an officer creates a batch with `caseReference` WOO-2026-037

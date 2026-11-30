@@ -110,7 +110,7 @@ import {
 } from '../services/harvestReview.js'
 
 /**
- * Decide one harvest conflict (board OcOogstConflict): the differing
+ * Decide one harvest conflict (board OcHarvestConflict): the differing
  * properties side by side with a keep choice each, and the four actions sent
  * to OpenRegister's resolve route. A refusal keeps the conflict and says why.
  *
