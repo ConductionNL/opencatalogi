@@ -48,6 +48,10 @@ interface DirectoryServiceInterface {
 	 * Performs scheduled synchronization of all configured directories
 	 * asynchronously using React PHP promises for better performance.
 	 *
+	 * @param boolean $asSystem Read and write listings as the system. Only the
+	 *                          background job and the occ command pass true; an
+	 *                          HTTP caller never does, so it keeps RBAC.
+	 *
 	 * @return array<string, mixed> Array containing synchronization results
 	 * @throws \OCP\AppFramework\Db\DoesNotExistException|\OCP\AppFramework\Db\MultipleObjectsReturnedException
 	 * @throws \Psr\Container\ContainerExceptionInterface|\Psr\Container\NotFoundExceptionInterface
@@ -59,8 +63,11 @@ interface DirectoryServiceInterface {
 	 *
 	 * @spec openspec/specs/dashboard/spec.md
 	 * @spec openspec/changes/adopt-connection-registry/specs/app-connections/spec.md#requirement-req-oc-conn-003-opencatalogi-reports-what-a-sync-a-broadcast-and-a-readiness-check-met
+	 * @spec openspec/specs/retrofit-2026-05-26-directory-federation/spec.md#REQ-DIR-005
+	 *
+	 * @SuppressWarnings(PHPMD.BooleanArgumentFlag)
 	 */
-	public function doCronSync(): array;
+	public function doCronSync(bool $asSystem = false): array;
 
 	/**
 	 * Get unique directory URLs from stored listings
@@ -117,7 +124,9 @@ interface DirectoryServiceInterface {
 	 * is from a system broadcast (identified by User-Agent header containing
 	 * 'OpenCatalogi-Broadcast'). If so, it will sync but not broadcast back.
 	 *
-	 * @param string $directoryUrl The URL of the directory to synchronize
+	 * @param string  $directoryUrl The URL of the directory to synchronize
+	 * @param boolean $asSystem     Read and write listings as the system (background
+	 *                              job and occ command only; HTTP callers keep RBAC).
 	 *
 	 * @return array<string, mixed> Array containing sync results and statistics
 	 * @throws \GuzzleHttp\Exception\GuzzleException
@@ -126,8 +135,11 @@ interface DirectoryServiceInterface {
 	 * @throws \InvalidArgumentException If directory URL is invalid
 	 *
 	 * @spec openspec/specs/dashboard/spec.md
+	 * @spec openspec/specs/retrofit-2026-05-26-directory-federation/spec.md#REQ-DIR-005
+	 *
+	 * @SuppressWarnings(PHPMD.BooleanArgumentFlag)
 	 */
-	public function syncDirectory(string $directoryUrl): array;
+	public function syncDirectory(string $directoryUrl, bool $asSystem = false): array;
 
 	/**
 	 * Synchronize a single listing from directory data

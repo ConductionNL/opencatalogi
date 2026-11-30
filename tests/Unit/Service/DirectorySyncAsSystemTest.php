@@ -1,12 +1,13 @@
 <?php
 
 /**
- * Tests that the scheduled directory sync stores listings without a user.
+ * Tests that the scheduled directory sync stores listings as the system.
  *
  * The background job and the occ command run with no user. OpenRegister's RBAC
  * refuses every listing write by the anonymous user, so before this fix a cron
- * sync reported success and stored nothing. Without a user the sync now reads
- * and writes listings as the system; a signed-in caller keeps RBAC.
+ * sync reported success and stored nothing. They now pass asSystem: true and
+ * read and write listings as the system. Having no user is not enough: the
+ * public directory endpoint also runs without one and keeps RBAC.
  *
  * @category Test
  * @package  OCA\OpenCatalogi\Tests
@@ -34,13 +35,11 @@ use OCP\App\IAppManager;
 use OCP\IAppConfig;
 use OCP\IRequest;
 use OCP\IURLGenerator;
-use OCP\IUser;
-use OCP\IUserSession;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use RuntimeException;
 
-class DirectorySyncWithoutUserTest extends TestCase {
+class DirectorySyncAsSystemTest extends TestCase {
 	/** @var array<int, array{rbac: bool, multitenancy: bool}> access flags of every searchObjects() call */
 	private array $searches = [];
 
@@ -48,13 +47,11 @@ class DirectorySyncWithoutUserTest extends TestCase {
 	private array $saves = [];
 
 	/**
-	 * A DirectoryService whose container answers IUserSession with the given session.
-	 *
-	 * @param mixed $session What the container returns for IUserSession, or a Throwable to throw.
+	 * A DirectoryService over a mocked ObjectService that records access flags.
 	 *
 	 * @return DirectoryService
 	 */
-	private function service(mixed $session): DirectoryService {
+	private function service(): DirectoryService {
 		$config = $this->createMock(originalClassName: IAppConfig::class);
 		$config->method('getValueString')->willReturnCallback(
 			static fn (string $app, string $key, string $default = ''): string => match ($key) {
@@ -82,17 +79,7 @@ class DirectorySyncWithoutUserTest extends TestCase {
 
 		$container = $this->createMock(originalClassName: ContainerInterface::class);
 		$container->method('get')->willReturnCallback(
-			static function (string $id) use ($objectService, $session) {
-				if ($id === IUserSession::class) {
-					if ($session instanceof \Throwable) {
-						throw $session;
-					}
-
-					return $session;
-				}
-
-				return $objectService;
-			}
+			static fn (string $id) => $objectService
 		);
 
 		return new DirectoryService(
@@ -132,16 +119,22 @@ class DirectorySyncWithoutUserTest extends TestCase {
 	}
 
 	/**
-	 * A user session with the given user (null: nobody signed in).
+	 * Run the sync of a listing the way syncDirectory() does while a sync with
+	 * the given system flag is running.
 	 *
-	 * @param IUser|null $user The acting user.
+	 * @param DirectoryService $service  The service.
+	 * @param bool             $asSystem The flag the entry point was called with.
 	 *
-	 * @return IUserSession
+	 * @return array The syncListing() result.
 	 */
-	private function session(?IUser $user): IUserSession {
-		$session = $this->createMock(originalClassName: IUserSession::class);
-		$session->method('getUser')->willReturn($user);
-		return $session;
+	private function syncListingDuring(DirectoryService $service, bool $asSystem): array {
+		$flag = new \ReflectionProperty(DirectoryService::class, 'syncAsSystem');
+		$flag->setValue($service, $asSystem);
+
+		return $service->syncListing(
+			listingData: $this->listing(),
+			sourceDirectoryUrl: 'https://peer.example/apps/opencatalogi/api/directory'
+		);
 	}
 
 	/**
@@ -160,15 +153,13 @@ class DirectorySyncWithoutUserTest extends TestCase {
 	}
 
 	/**
-	 * Without a user (cron, occ) the existing-listing read and the save run as the system.
+	 * During a sync started with asSystem: true (cron, occ) the existing-listing
+	 * read and the save run as the system.
 	 *
 	 * @return void
 	 */
-	public function testWithoutAUserTheListingIsReadAndStoredAsTheSystem(): void {
-		$result = $this->service(session: $this->session(user: null))->syncListing(
-			listingData: $this->listing(),
-			sourceDirectoryUrl: 'https://peer.example/apps/opencatalogi/api/directory'
-		);
+	public function testASystemSyncReadsAndStoresTheListingAsTheSystem(): void {
+		$result = $this->syncListingDuring(service: $this->service(), asSystem: true);
 
 		$this->assertTrue(condition: $result['success'], message: (string)$result['error']);
 		$this->assertSame(expected: 'created', actual: $result['action']);
@@ -177,16 +168,13 @@ class DirectorySyncWithoutUserTest extends TestCase {
 	}
 
 	/**
-	 * A signed-in caller (an administrator's Sync now) keeps RBAC and multitenancy.
+	 * Any other sync keeps RBAC and multitenancy, also without a signed-in user:
+	 * the public directory endpoint runs without one.
 	 *
 	 * @return void
 	 */
-	public function testASignedInCallerKeepsRbac(): void {
-		$user = $this->createMock(originalClassName: IUser::class);
-		$result = $this->service(session: $this->session(user: $user))->syncListing(
-			listingData: $this->listing(),
-			sourceDirectoryUrl: 'https://peer.example/apps/opencatalogi/api/directory'
-		);
+	public function testAnyOtherSyncKeepsRbac(): void {
+		$result = $this->syncListingDuring(service: $this->service(), asSystem: false);
 
 		$this->assertTrue(condition: $result['success'], message: (string)$result['error']);
 		$this->assertSame(expected: [['rbac' => true, 'multitenancy' => true]], actual: $this->searches);
@@ -194,12 +182,12 @@ class DirectorySyncWithoutUserTest extends TestCase {
 	}
 
 	/**
-	 * A session service that cannot be resolved counts as a user acting.
+	 * A listing synced outside any sync run (the default) keeps RBAC.
 	 *
 	 * @return void
 	 */
-	public function testAnUnresolvableSessionKeepsRbac(): void {
-		$this->service(session: new RuntimeException(message: 'no session service'))->syncListing(
+	public function testTheDefaultKeepsRbac(): void {
+		$this->service()->syncListing(
 			listingData: $this->listing(),
 			sourceDirectoryUrl: 'https://peer.example/apps/opencatalogi/api/directory'
 		);
@@ -208,12 +196,21 @@ class DirectorySyncWithoutUserTest extends TestCase {
 	}
 
 	/**
-	 * A container answer that is not a session counts as a user acting.
+	 * syncDirectory(asSystem: true) sets the flag only for its own run: after
+	 * it returns (here: throws on a refused URL), a following sync keeps RBAC.
 	 *
 	 * @return void
 	 */
-	public function testSomethingOtherThanASessionKeepsRbac(): void {
-		$this->service(session: new \stdClass())->syncListing(
+	public function testTheSystemFlagEndsWithItsSync(): void {
+		$service = $this->service();
+		try {
+			$service->syncDirectory(directoryUrl: 'not-a-url', asSystem: true);
+			$this->fail(message: 'a refused URL throws');
+		} catch (\InvalidArgumentException $e) {
+			// Expected: the URL is refused before any fetch.
+		}
+
+		$service->syncListing(
 			listingData: $this->listing(),
 			sourceDirectoryUrl: 'https://peer.example/apps/opencatalogi/api/directory'
 		);
