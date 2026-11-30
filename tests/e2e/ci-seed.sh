@@ -557,9 +557,16 @@ fi
 # distributed cache the limiter fails open, which is why the php -S CI job never
 # saw it. This raises the default bucket on the test rig only; the limiter
 # itself stays on. Tolerant: a rig without a local occ only warns.
+# The refill goes to one token per second as well: a bucket the admin already
+# drained (an earlier run, the seed's own imports) keeps its empty state in the
+# distributed cache, and a bigger size alone does not fill it, so at one token
+# per 60 s the next table-import-failed notification was still held
+# ('rate-limited' in openregister_notification_history; live 30 Nov 2026,
+# NC 34 + MariaDB + Redis, red 2/2 alone, green 2/2 with the faster refill).
 if [ -f ./occ ]; then
-	if php occ config:app:set openregister notification_rate_limit_default_bucket_size --value=10000 --type=integer >/dev/null 2>&1; then
-		echo "[ci-seed] OpenRegister notification budget per recipient raised to 10000 for the suite."
+	if php occ config:app:set openregister notification_rate_limit_default_bucket_size --value=10000 --type=integer >/dev/null 2>&1 \
+		&& php occ config:app:set openregister notification_rate_limit_default_refill_seconds --value=1 --type=integer >/dev/null 2>&1; then
+		echo "[ci-seed] OpenRegister notification budget per recipient raised to 10000 for the suite, refilled one per second."
 	else
 		echo "::warning::Could not raise OpenRegister's notification budget; notification specs may lose messages on a rig with a distributed cache."
 	fi
