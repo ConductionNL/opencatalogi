@@ -325,13 +325,22 @@ class DirectoryService implements DirectoryServiceInterface {
 	/**
 	 * Count the synced and failed directories, and collect the failures.
 	 *
+	 * A directory whose listings all failed to store counts as failed: the run
+	 * stored nothing from it, so it must not read as clean.
+	 *
 	 * @param array $results The cron sync results so far.
 	 * @param array $syncResults The outcome of each directory sync.
 	 *
 	 * @return array The results with the counts and errors added.
+	 *
+	 * @spec openspec/specs/retrofit-2026-05-26-directory-federation/spec.md#REQ-DIR-005
 	 */
 	private function tallyDirectorySyncs(array $results, array $syncResults): array {
 		foreach ($syncResults as $syncResult) {
+			if ($syncResult['success'] === true) {
+				$syncResult = $this->failedWhenNothingStored(syncResult: $syncResult);
+			}
+
 			if ($syncResult['success'] === true) {
 				$results['synced_directories']++;
 				continue;
@@ -346,6 +355,34 @@ class DirectoryService implements DirectoryServiceInterface {
 
 		return $results;
 	}//end tallyDirectorySyncs()
+
+	/**
+	 * Turn a directory sync whose every processed listing failed into a failure.
+	 *
+	 * A directory with no listings, or with at least one listing stored, skipped
+	 * or unchanged, stays a success.
+	 *
+	 * @param array $syncResult The outcome of one directory sync, `success` true.
+	 *
+	 * @return array The outcome, with `success` false and an `error` when nothing was stored.
+	 *
+	 * @spec openspec/specs/retrofit-2026-05-26-directory-federation/spec.md#REQ-DIR-005
+	 */
+	private function failedWhenNothingStored(array $syncResult): array {
+		$processed = (int) ($syncResult['result']['total_processed'] ?? 0);
+		$failed    = (int) ($syncResult['result']['listings_failed'] ?? 0);
+		if ($processed === 0 || $failed < $processed) {
+			return $syncResult;
+		}
+
+		$errors = array_slice((array) ($syncResult['result']['errors'] ?? []), 0, 3);
+		$error  = 'All '.$failed.' listings failed to store';
+		if ($errors !== []) {
+			$error .= ': '.implode('; ', array_map('strval', $errors));
+		}
+
+		return ['success' => false, 'directory' => $syncResult['directory'], 'error' => $error];
+	}//end failedWhenNothingStored()
 
 	/**
 	 * Get unique directory URLs from stored listings
