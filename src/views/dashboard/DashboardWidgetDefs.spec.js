@@ -48,7 +48,13 @@ describe('Dashboard widgetDefs', () => {
 	it('keeps the key order of each definition', () => {
 		const defs = Dashboard.computed.widgetDefs.call({})
 		expect(Object.keys(defs[0])).toEqual(['id', 'title', 'type'])
-		expect(Object.keys(defs[8])).toEqual(['id', 'title', 'type', 'titleIconPosition', 'titleIconColor'])
+		expect(Object.keys(defs[8])).toEqual([
+			'id',
+			'title',
+			'type',
+			'titleIconPosition',
+			'titleIconColor',
+		])
 	})
 })
 

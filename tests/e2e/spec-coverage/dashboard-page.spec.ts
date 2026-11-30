@@ -65,11 +65,14 @@ test.describe('dashboard-page', () => {
 		expect(fatalErrors(errors)).toHaveLength(0)
 	})
 
-	// Skipped while the usage card is hidden from the dashboard (#3221); un-skip when it is restored.
-	test.skip(// @e2e publication-usage-analytics::usage-card-draws-from-the-usage-counters
+	test(// @e2e publication-usage-analytics::usage-card-draws-from-the-usage-counters
 	'Dashboard — the usage card shows publication views from the usage counters, not audit-trail reads', async ({
 		page,
 	}) => {
+		test.skip(
+			true,
+			'The usage card is hidden from the dashboard until #3221 is resolved; remove this skip when it is restored',
+		)
 		const errors = trackPageErrors(page)
 
 		// Record what the dashboard asks the server for. The old "Traffic"
