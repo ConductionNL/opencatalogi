@@ -135,40 +135,13 @@ class PublicationFileAttacher {
 	public function attach(array $publication, File $file, ?RedactedValues $redaction = null): ?array {
 		$this->assertAttachable(publication: $publication);
 		$files = $this->container->get('OCA\OpenRegister\Service\FileService');
-		$target = $publication['entity'];
-		if (is_object($target) === false) {
-			$target = $publication['id'];
-		}
-
-		$stream = $file->fopen('r');
-		try {
-			$created = $files->addFile(
-				objectEntity: $target,
-				fileName: $file->getName(),
-				content: $stream,
-				share: false,
-				_register: self::REGISTER,
-				_schema: self::SCHEMA
-			);
-		} finally {
-			if (is_resource($stream) === true) {
-				fclose($stream);
-			}
-		}
+		$target = self::attachTarget(publication: $publication);
+		$created = $this->addCopy(target: $target, file: $file);
 
 		$stamp = $this->publisherStamp();
 		$labels = $stamp?->stamp(files: $files, publication: $target, fileId: (int)$created->getId());
-
-		$embedded = null;
-		if ($this->titles !== null && $created instanceof File) {
-			$facts = new EmbeddedTitle(
-				title: (string)($publication['title'] ?? ''),
-				identifier: $publication['id'],
-				publisher: PublisherFileStamp::publisherOf(labels: ($labels ?? [])),
-				rsin: PublisherFileStamp::rsinOf(labels: ($labels ?? []))
-			);
-			$embedded = $this->titles->write(file: $created, facts: $facts, redaction: $redaction);
-		}
+		$facts = self::titleFacts(publication: $publication, labels: ($labels ?? []));
+		$embedded = $this->embedTitle(created: $created, facts: $facts, redaction: $redaction);
 
 		if ($stamp !== null && $labels !== null) {
 			$stamp->record(
@@ -185,6 +158,91 @@ class PublicationFileAttacher {
 
 		return $embedded;
 	}//end attach()
+
+	/**
+	 * What OpenRegister attaches to: the publication's entity, or its id when there is none.
+	 *
+	 * @param array{id: string, entity: mixed, title?: string} $publication The publication.
+	 *
+	 * @return mixed The entity or the id.
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#2-unit-complexity
+	 */
+	private static function attachTarget(array $publication) {
+		if (is_object($publication['entity']) === false) {
+			return $publication['id'];
+		}
+
+		return $publication['entity'];
+	}//end attachTarget()
+
+	/**
+	 * Add an unshared copy of the document to the publication, closing the stream whatever happens.
+	 *
+	 * @param mixed $target The publication's entity or id.
+	 * @param File  $file   The document.
+	 *
+	 * @return mixed The created file.
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#2-unit-complexity
+	 */
+	private function addCopy($target, File $file) {
+		$stream = $file->fopen('r');
+		try {
+			return $this->container->get('OCA\OpenRegister\Service\FileService')->addFile(
+				objectEntity: $target,
+				fileName: $file->getName(),
+				content: $stream,
+				share: false,
+				_register: self::REGISTER,
+				_schema: self::SCHEMA
+			);
+		} finally {
+			if (is_resource($stream) === true) {
+				fclose($stream);
+			}
+		}
+	}//end addCopy()
+
+	/**
+	 * The facts the copy carries: its title, the publication's id and the publisher its labels name.
+	 *
+	 * @param array{id: string, entity: mixed, title?: string} $publication The publication.
+	 * @param array<int, string>                               $labels      The publisher labels the copy got.
+	 *
+	 * @return EmbeddedTitle The facts.
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) PublisherFileStamp::rsinOf() and ::publisherOf() read labels.
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#2-unit-complexity
+	 */
+	private static function titleFacts(array $publication, array $labels): EmbeddedTitle {
+		return new EmbeddedTitle(
+			title: (string)($publication['title'] ?? ''),
+			identifier: $publication['id'],
+			publisher: PublisherFileStamp::publisherOf(labels: $labels),
+			rsin: PublisherFileStamp::rsinOf(labels: $labels)
+		);
+	}//end titleFacts()
+
+	/**
+	 * Write the facts into the copy; null without a writer or when the copy is not a file.
+	 *
+	 * @param mixed               $created   The created copy.
+	 * @param EmbeddedTitle       $facts     The facts.
+	 * @param RedactedValues|null $redaction For a redacted document, what the verifier checks the copy against.
+	 *
+	 * @return array<string, mixed>|null What was written.
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#2-unit-complexity
+	 */
+	private function embedTitle($created, EmbeddedTitle $facts, ?RedactedValues $redaction): ?array {
+		if ($this->titles === null || ($created instanceof File) === false) {
+			return null;
+		}
+
+		return $this->titles->write(file: $created, facts: $facts, redaction: $redaction);
+	}//end embedTitle()
 
 	/**
 	 * Refuse an attachment before anything is written: OpenRegister must be
