@@ -1797,10 +1797,10 @@
       ]
     },
     {
-      "bom-ref": "symfony/http-foundation-7.4.23.0",
+      "bom-ref": "symfony/http-foundation-7.4.25.0",
       "type": "library",
       "name": "http-foundation",
-      "version": "v7.4.23",
+      "version": "v7.4.25",
       "group": "symfony",
       "description": "Defines an object-oriented layer for the HTTP specification",
       "author": "Fabien Potencier, Symfony Community",
@@ -1811,17 +1811,17 @@
           }
         }
       ],
-      "purl": "pkg:composer/symfony/http-foundation@v7.4.23",
+      "purl": "pkg:composer/symfony/http-foundation@v7.4.25",
       "externalReferences": [
         {
           "type": "distribution",
-          "url": "https://api.github.com/repos/symfony/http-foundation/zipball/7fb73cffa06e2bcc2cb523fcccb1e8174106b206",
-          "comment": "dist reference: 7fb73cffa06e2bcc2cb523fcccb1e8174106b206"
+          "url": "https://api.github.com/repos/symfony/http-foundation/zipball/1ebfef402856383ce114ff009d4fc961bf290743",
+          "comment": "dist reference: 1ebfef402856383ce114ff009d4fc961bf290743"
         },
         {
           "type": "vcs",
           "url": "https://github.com/symfony/http-foundation.git",
-          "comment": "source reference: 7fb73cffa06e2bcc2cb523fcccb1e8174106b206"
+          "comment": "source reference: 1ebfef402856383ce114ff009d4fc961bf290743"
         },
         {
           "type": "website",
@@ -1830,18 +1830,18 @@
         },
         {
           "type": "vcs",
-          "url": "https://github.com/symfony/http-foundation/tree/v7.4.23",
+          "url": "https://github.com/symfony/http-foundation/tree/v7.4.25",
           "comment": "as detected from Composer manifest 'support.source'"
         }
       ],
       "properties": [
         {
           "name": "cdx:composer:package:distReference",
-          "value": "7fb73cffa06e2bcc2cb523fcccb1e8174106b206"
+          "value": "1ebfef402856383ce114ff009d4fc961bf290743"
         },
         {
           "name": "cdx:composer:package:sourceReference",
-          "value": "7fb73cffa06e2bcc2cb523fcccb1e8174106b206"
+          "value": "1ebfef402856383ce114ff009d4fc961bf290743"
         },
         {
           "name": "cdx:composer:package:type",
@@ -1850,10 +1850,10 @@
       ]
     },
     {
-      "bom-ref": "symfony/http-kernel-6.4.50.0",
+      "bom-ref": "symfony/http-kernel-6.4.52.0",
       "type": "library",
       "name": "http-kernel",
-      "version": "v6.4.50",
+      "version": "v6.4.52",
       "group": "symfony",
       "description": "Provides a structured process for converting a Request into a Response",
       "author": "Fabien Potencier, Symfony Community",
@@ -1864,17 +1864,17 @@
           }
         }
       ],
-      "purl": "pkg:composer/symfony/http-kernel@v6.4.50",
+      "purl": "pkg:composer/symfony/http-kernel@v6.4.52",
       "externalReferences": [
         {
           "type": "distribution",
-          "url": "https://api.github.com/repos/symfony/http-kernel/zipball/e094931cc6c7cd24537494e5494dbe6daf2f0ebb",
-          "comment": "dist reference: e094931cc6c7cd24537494e5494dbe6daf2f0ebb"
+          "url": "https://api.github.com/repos/symfony/http-kernel/zipball/06fde509bce78400c0a9ba21e04457e29c240342",
+          "comment": "dist reference: 06fde509bce78400c0a9ba21e04457e29c240342"
         },
         {
           "type": "vcs",
           "url": "https://github.com/symfony/http-kernel.git",
-          "comment": "source reference: e094931cc6c7cd24537494e5494dbe6daf2f0ebb"
+          "comment": "source reference: 06fde509bce78400c0a9ba21e04457e29c240342"
         },
         {
           "type": "website",
@@ -1883,18 +1883,18 @@
         },
         {
           "type": "vcs",
-          "url": "https://github.com/symfony/http-kernel/tree/v6.4.50",
+          "url": "https://github.com/symfony/http-kernel/tree/v6.4.52",
           "comment": "as detected from Composer manifest 'support.source'"
         }
       ],
       "properties": [
         {
           "name": "cdx:composer:package:distReference",
-          "value": "e094931cc6c7cd24537494e5494dbe6daf2f0ebb"
+          "value": "06fde509bce78400c0a9ba21e04457e29c240342"
         },
         {
           "name": "cdx:composer:package:sourceReference",
-          "value": "e094931cc6c7cd24537494e5494dbe6daf2f0ebb"
+          "value": "06fde509bce78400c0a9ba21e04457e29c240342"
         },
         {
           "name": "cdx:composer:package:type",
@@ -2486,10 +2486,10 @@
       ]
     },
     {
-      "bom-ref": "symfony/var-dumper-7.4.22.0",
+      "bom-ref": "symfony/var-dumper-7.4.24.0",
       "type": "library",
       "name": "var-dumper",
-      "version": "v7.4.22",
+      "version": "v7.4.24",
       "group": "symfony",
       "description": "Provides mechanisms for walking through any arbitrary PHP variable",
       "author": "Nicolas Grekas, Symfony Community",
@@ -2500,17 +2500,17 @@
           }
         }
       ],
-      "purl": "pkg:composer/symfony/var-dumper@v7.4.22",
+      "purl": "pkg:composer/symfony/var-dumper@v7.4.24",
       "externalReferences": [
         {
           "type": "distribution",
-          "url": "https://api.github.com/repos/symfony/var-dumper/zipball/6e6ff33ea8cf5df27f00a5561ebd5ee9bd7f1618",
-          "comment": "dist reference: 6e6ff33ea8cf5df27f00a5561ebd5ee9bd7f1618"
+          "url": "https://api.github.com/repos/symfony/var-dumper/zipball/04112d9b77043f1ffb2d70d78aaf09c067c80079",
+          "comment": "dist reference: 04112d9b77043f1ffb2d70d78aaf09c067c80079"
         },
         {
           "type": "vcs",
           "url": "https://github.com/symfony/var-dumper.git",
-          "comment": "source reference: 6e6ff33ea8cf5df27f00a5561ebd5ee9bd7f1618"
+          "comment": "source reference: 04112d9b77043f1ffb2d70d78aaf09c067c80079"
         },
         {
           "type": "website",
@@ -2519,18 +2519,18 @@
         },
         {
           "type": "vcs",
-          "url": "https://github.com/symfony/var-dumper/tree/v7.4.22",
+          "url": "https://github.com/symfony/var-dumper/tree/v7.4.24",
           "comment": "as detected from Composer manifest 'support.source'"
         }
       ],
       "properties": [
         {
           "name": "cdx:composer:package:distReference",
-          "value": "6e6ff33ea8cf5df27f00a5561ebd5ee9bd7f1618"
+          "value": "04112d9b77043f1ffb2d70d78aaf09c067c80079"
         },
         {
           "name": "cdx:composer:package:sourceReference",
-          "value": "6e6ff33ea8cf5df27f00a5561ebd5ee9bd7f1618"
+          "value": "04112d9b77043f1ffb2d70d78aaf09c067c80079"
         },
         {
           "name": "cdx:composer:package:type",
@@ -33579,7 +33579,7 @@
       "dependsOn": [
         "psr/log-3.0.2.0",
         "symfony/polyfill-php85-1.44.0.0",
-        "symfony/var-dumper-7.4.22.0"
+        "symfony/var-dumper-7.4.24.0"
       ]
     },
     {
@@ -33602,20 +33602,20 @@
       ]
     },
     {
-      "ref": "symfony/http-foundation-7.4.23.0",
+      "ref": "symfony/http-foundation-7.4.25.0",
       "dependsOn": [
         "symfony/deprecation-contracts-3.8.1.0",
         "symfony/polyfill-mbstring-1.43.3.0"
       ]
     },
     {
-      "ref": "symfony/http-kernel-6.4.50.0",
+      "ref": "symfony/http-kernel-6.4.52.0",
       "dependsOn": [
         "psr/log-3.0.2.0",
         "symfony/deprecation-contracts-3.8.1.0",
         "symfony/error-handler-7.4.22.0",
         "symfony/event-dispatcher-6.4.44.0",
-        "symfony/http-foundation-7.4.23.0",
+        "symfony/http-foundation-7.4.25.0",
         "symfony/polyfill-ctype-1.37.0.0"
       ]
     },
@@ -33660,8 +33660,8 @@
       "dependsOn": [
         "symfony/config-6.4.50.0",
         "symfony/dependency-injection-6.4.36.0",
-        "symfony/http-foundation-7.4.23.0",
-        "symfony/http-kernel-6.4.50.0",
+        "symfony/http-foundation-7.4.25.0",
+        "symfony/http-kernel-6.4.52.0",
         "symfony/twig-bridge-6.4.40.0",
         "twig/twig-3.31.1.0"
       ]
@@ -33673,7 +33673,7 @@
       ]
     },
     {
-      "ref": "symfony/var-dumper-7.4.22.0",
+      "ref": "symfony/var-dumper-7.4.24.0",
       "dependsOn": [
         "symfony/deprecation-contracts-3.8.1.0",
         "symfony/polyfill-mbstring-1.43.3.0"
