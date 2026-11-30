@@ -1035,7 +1035,7 @@ export default {
 		 */
 		async fetchCategoryCounts() {
 			this.categoryCounts = await fetchPairCounts({
-				pairs: catalogPairs(this.catalogs),
+				pairs: catalogPairs(this.catalogs, objectStore.availableRegisters),
 				prefix: window.location.pathname.includes('/index.php')
 					? '/index.php'
 					: '',
