@@ -36,7 +36,7 @@ By the end you will have one catalogue ready for publication: schemas attached, 
 
    ![Members assigned to roles](/screenshots/tutorials/admin/01-configure-catalogue-04.png)
 
-5. Save. Log out and back in as a user assigned the *editor* role — they can read the catalogue, add publications, edit existing ones, but the **Settings** tab is hidden. As a *viewer* the **Add publication** button is greyed out.
+5. Save. Log out and back in as a user assigned the *editor* role — they can read the catalogue, add publications, edit existing ones, but the **Settings** tab is hidden. As a *viewer* the **New Publication** button is greyed out.
 
    ![Editor view of the catalogue](/screenshots/tutorials/admin/01-configure-catalogue-05.png)
 
