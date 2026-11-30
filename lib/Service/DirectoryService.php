@@ -1914,31 +1914,21 @@ class DirectoryService implements DirectoryServiceInterface {
 	 */
 	private function updateDirectoryStatusOnError(string $directoryUrl, int $statusCode, string $errorMessage = ''): void {
 		try {
-			// Check if OpenRegister service is available.
-			if (in_array('openregister', $this->appManager->getInstalledApps()) === false) {
+			// Can't update without OpenRegister or without the listing schema/register configuration.
+			$target = $this->listingTarget();
+			if ($target === null) {
 				return;
-				// Can't update if OpenRegister is not available.
 			}
 
-			// Get ObjectService from container..
 			$objectService = $this->container->get('OCA\OpenRegister\Service\ObjectService');
-
-			// Get listing configuration.
-			$listingSchema = $this->config->getValueString($this->appName, 'listing_schema', '');
-			$listingRegister = $this->config->getValueString($this->appName, 'listing_register', '');
-
-			if (empty($listingSchema) === true || empty($listingRegister) === true) {
-				return;
-				// Can't update without schema/register configuration.
-			}
 
 			// Find all listings from this directory; without a user they are read and written as the system.
 			$system = $this->isSystemSync();
 			$existingListings = $objectService->searchObjects(
 				query: [
 					'@self' => [
-						'register' => $listingRegister,
-						'schema' => $listingSchema,
+						'register' => $target->register,
+						'schema' => $target->schema,
 					],
 					'directory' => $directoryUrl,
 				],
@@ -1946,23 +1936,17 @@ class DirectoryService implements DirectoryServiceInterface {
 				_multitenancy: !$system
 			);
 
-			// Update each listing with error status.
+			// Update each listing with error status. lastSuccessAt is left as it was.
+			$failure = [
+				'statusCode' => $statusCode,
+				'lastSync' => (new DateTime())->format('c'),
+				'lastError' => self::sanitizeSyncError(message: $errorMessage),
+			];
 			foreach ($existingListings as $listing) {
 				$listingData = $listing->jsonSerialize();
-				$errorData = ($listingData['object'] ?? $listingData);
-
-				// Update with error status. lastSuccessAt is left as it was.
-				$errorData['statusCode'] = $statusCode;
-				$errorData['lastSync'] = (new DateTime())->format('c');
-				$errorData['lastError'] = self::sanitizeSyncError(message: $errorMessage);
-
-				// Use positional parameters for compatibility with different ObjectService versions.
 				$objectService->saveObject(
-					object: $errorData,
-					options: new ObjectSaveOptions(
-						target: new ObjectFindTarget(register: $listingRegister, schema: $listingSchema),
-						uuid: $listingData['id']
-					),
+					object: array_merge(($listingData['object'] ?? $listingData), $failure),
+					options: new ObjectSaveOptions(target: $target, uuid: $listingData['id']),
 					_rbac: !$system,
 					_multitenancy: !$system
 				);
@@ -1970,8 +1954,28 @@ class DirectoryService implements DirectoryServiceInterface {
 		} catch (\Exception $e) {
 			// Removed redundant logging.
 		}//end try
-
 	}//end updateDirectoryStatusOnError()
+
+	/**
+	 * The listing register and schema, or null when OpenRegister is not installed or either is not configured.
+	 *
+	 * @return ObjectFindTarget|null The listing target.
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#2-unit-complexity
+	 */
+	private function listingTarget(): ?ObjectFindTarget {
+		if (in_array('openregister', $this->appManager->getInstalledApps()) === false) {
+			return null;
+		}
+
+		$listingSchema = $this->config->getValueString($this->appName, 'listing_schema', '');
+		$listingRegister = $this->config->getValueString($this->appName, 'listing_register', '');
+		if (empty($listingSchema) === true || empty($listingRegister) === true) {
+			return null;
+		}
+
+		return new ObjectFindTarget(register: $listingRegister, schema: $listingSchema);
+	}//end listingTarget()
 
 	/**
 	 * Strip credentials and query strings from a sync error before it is stored.
@@ -2382,29 +2386,42 @@ class DirectoryService implements DirectoryServiceInterface {
 				return $response;
 			}
 
-			// Resolve relative redirects against the current URL.
-			if (parse_url($location, PHP_URL_HOST) === null) {
-				$base = parse_url($current);
-				$scheme = ($base['scheme'] ?? 'https');
-				$hostPart = ($base['host'] ?? '');
-				if (isset($base['port']) === true) {
-					$hostPart .= ':' . $base['port'];
-				}
-
-				$path = $location;
-				if (str_starts_with($location, '/') === false) {
-					$path = '/' . $location;
-				}
-
-				$location = $scheme . '://' . $hostPart . $path;
-			}
-
+			$location = self::absoluteLocation(location: $location, current: $current);
 			$this->assertSafeOutboundUrl(url: $location);
 			$current = $location;
 		}//end for
 
 		throw new InvalidArgumentException('Too many redirects while fetching directory');
 	}//end safeGet()
+
+	/**
+	 * A redirect's target as an absolute URL: a relative one is resolved against the URL that answered it.
+	 *
+	 * @param string $location The Location header.
+	 * @param string $current  The URL that answered with it.
+	 *
+	 * @return string The absolute URL.
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#2-unit-complexity
+	 */
+	private static function absoluteLocation(string $location, string $current): string {
+		if (parse_url($location, PHP_URL_HOST) !== null) {
+			return $location;
+		}
+
+		$base = parse_url($current);
+		$hostPart = ($base['host'] ?? '');
+		if (isset($base['port']) === true) {
+			$hostPart .= ':' . $base['port'];
+		}
+
+		$path = $location;
+		if (str_starts_with($location, '/') === false) {
+			$path = '/' . $location;
+		}
+
+		return ($base['scheme'] ?? 'https') . '://' . $hostPart . $path;
+	}//end absoluteLocation()
 
 	/**
 	 * Check if a URL is considered local
