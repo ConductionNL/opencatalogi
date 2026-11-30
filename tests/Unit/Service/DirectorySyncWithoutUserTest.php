@@ -55,7 +55,7 @@ class DirectorySyncWithoutUserTest extends TestCase {
 	 * @return DirectoryService
 	 */
 	private function service(mixed $session): DirectoryService {
-		$config = $this->createMock(IAppConfig::class);
+		$config = $this->createMock(originalClassName: IAppConfig::class);
 		$config->method('getValueString')->willReturnCallback(
 			static fn (string $app, string $key, string $default = ''): string => match ($key) {
 				'listing_schema' => 'ls',
@@ -63,10 +63,10 @@ class DirectorySyncWithoutUserTest extends TestCase {
 				default => $default,
 			}
 		);
-		$appManager = $this->createMock(IAppManager::class);
+		$appManager = $this->createMock(originalClassName: IAppManager::class);
 		$appManager->method('getInstalledApps')->willReturn(['openregister']);
 
-		$objectService = $this->createMock(ObjectService::class);
+		$objectService = $this->createMock(originalClassName: ObjectService::class);
 		$objectService->method('searchObjects')->willReturnCallback(
 			function (...$args): array {
 				$this->searches[] = $this->flags(method: 'searchObjects', args: $args);
@@ -80,7 +80,7 @@ class DirectorySyncWithoutUserTest extends TestCase {
 			}
 		);
 
-		$container = $this->createMock(ContainerInterface::class);
+		$container = $this->createMock(originalClassName: ContainerInterface::class);
 		$container->method('get')->willReturnCallback(
 			static function (string $id) use ($objectService, $session) {
 				if ($id === IUserSession::class) {
@@ -96,12 +96,12 @@ class DirectorySyncWithoutUserTest extends TestCase {
 		);
 
 		return new DirectoryService(
-			$this->createMock(IURLGenerator::class),
-			$config,
-			$container,
-			$appManager,
-			$this->createMock(BroadcastService::class),
-			$this->createMock(IRequest::class)
+			urlGenerator: $this->createMock(originalClassName: IURLGenerator::class),
+			config: $config,
+			container: $container,
+			appManager: $appManager,
+			broadcastService: $this->createMock(originalClassName: BroadcastService::class),
+			request: $this->createMock(originalClassName: IRequest::class)
 		);
 	}
 
@@ -116,11 +116,16 @@ class DirectorySyncWithoutUserTest extends TestCase {
 	private function flags(string $method, array $args): array {
 		$names = array_map(
 			static fn (\ReflectionParameter $param): string => $param->getName(),
-			(new \ReflectionMethod(ObjectService::class, $method))->getParameters()
+			(new \ReflectionMethod(objectOrMethod: ObjectService::class, method: $method))->getParameters()
 		);
 		$named = [];
 		foreach ($args as $key => $value) {
-			$named[is_int($key) === true ? $names[$key] : $key] = $value;
+			$name = $key;
+			if (is_int($key) === true) {
+				$name = $names[$key];
+			}
+
+			$named[$name] = $value;
 		}
 
 		return ['rbac' => $named['_rbac'] ?? true, 'multitenancy' => $named['_multitenancy'] ?? true];
@@ -134,7 +139,7 @@ class DirectorySyncWithoutUserTest extends TestCase {
 	 * @return IUserSession
 	 */
 	private function session(?IUser $user): IUserSession {
-		$session = $this->createMock(IUserSession::class);
+		$session = $this->createMock(originalClassName: IUserSession::class);
 		$session->method('getUser')->willReturn($user);
 		return $session;
 	}
@@ -154,44 +159,65 @@ class DirectorySyncWithoutUserTest extends TestCase {
 		];
 	}
 
+	/**
+	 * Without a user (cron, occ) the existing-listing read and the save run as the system.
+	 *
+	 * @return void
+	 */
 	public function testWithoutAUserTheListingIsReadAndStoredAsTheSystem(): void {
-		$result = $this->service($this->session(null))->syncListing(
+		$result = $this->service(session: $this->session(user: null))->syncListing(
 			listingData: $this->listing(),
 			sourceDirectoryUrl: 'https://peer.example/apps/opencatalogi/api/directory'
 		);
 
-		$this->assertTrue($result['success'], (string)$result['error']);
-		$this->assertSame('created', $result['action']);
-		$this->assertSame([['rbac' => false, 'multitenancy' => false]], $this->searches);
-		$this->assertSame([['rbac' => false, 'multitenancy' => false]], $this->saves);
+		$this->assertTrue(condition: $result['success'], message: (string)$result['error']);
+		$this->assertSame(expected: 'created', actual: $result['action']);
+		$this->assertSame(expected: [['rbac' => false, 'multitenancy' => false]], actual: $this->searches);
+		$this->assertSame(expected: [['rbac' => false, 'multitenancy' => false]], actual: $this->saves);
 	}
 
+	/**
+	 * A signed-in caller (an administrator's Sync now) keeps RBAC and multitenancy.
+	 *
+	 * @return void
+	 */
 	public function testASignedInCallerKeepsRbac(): void {
-		$result = $this->service($this->session($this->createMock(IUser::class)))->syncListing(
+		$user = $this->createMock(originalClassName: IUser::class);
+		$result = $this->service(session: $this->session(user: $user))->syncListing(
 			listingData: $this->listing(),
 			sourceDirectoryUrl: 'https://peer.example/apps/opencatalogi/api/directory'
 		);
 
-		$this->assertTrue($result['success'], (string)$result['error']);
-		$this->assertSame([['rbac' => true, 'multitenancy' => true]], $this->searches);
-		$this->assertSame([['rbac' => true, 'multitenancy' => true]], $this->saves);
+		$this->assertTrue(condition: $result['success'], message: (string)$result['error']);
+		$this->assertSame(expected: [['rbac' => true, 'multitenancy' => true]], actual: $this->searches);
+		$this->assertSame(expected: [['rbac' => true, 'multitenancy' => true]], actual: $this->saves);
 	}
 
+	/**
+	 * A session service that cannot be resolved counts as a user acting.
+	 *
+	 * @return void
+	 */
 	public function testAnUnresolvableSessionKeepsRbac(): void {
-		$this->service(new RuntimeException('no session service'))->syncListing(
+		$this->service(session: new RuntimeException(message: 'no session service'))->syncListing(
 			listingData: $this->listing(),
 			sourceDirectoryUrl: 'https://peer.example/apps/opencatalogi/api/directory'
 		);
 
-		$this->assertSame([['rbac' => true, 'multitenancy' => true]], $this->saves);
+		$this->assertSame(expected: [['rbac' => true, 'multitenancy' => true]], actual: $this->saves);
 	}
 
+	/**
+	 * A container answer that is not a session counts as a user acting.
+	 *
+	 * @return void
+	 */
 	public function testSomethingOtherThanASessionKeepsRbac(): void {
-		$this->service(new \stdClass())->syncListing(
+		$this->service(session: new \stdClass())->syncListing(
 			listingData: $this->listing(),
 			sourceDirectoryUrl: 'https://peer.example/apps/opencatalogi/api/directory'
 		);
 
-		$this->assertSame([['rbac' => true, 'multitenancy' => true]], $this->saves);
+		$this->assertSame(expected: [['rbac' => true, 'multitenancy' => true]], actual: $this->saves);
 	}
 }//end class
