@@ -1435,14 +1435,7 @@ class PublicationService implements PublicationServiceInterface {
 			$objectService = $this->getObjectService();
 			$this->setObjectServiceContext(objectService: $objectService, objectId: $id);
 
-			// Validate existence and enforce RBAC before serving any file content: find()
-			// denies objects the caller may not read (anonymous → public-group reads only).
-			$object = $objectService->find(id: $id);
-			if ($object === null) {
-				return new JSONResponse(['error' => 'Not Found'], 404);
-			}
-
-			$zipInfo = $this->buildDownloadZip(objectService: $objectService, object: $object, id: $id);
+			$zipInfo = $this->buildDownloadZip(objectService: $objectService, id: $id);
 			if ($zipInfo instanceof JSONResponse) {
 				return $zipInfo;
 			}
@@ -1467,20 +1460,28 @@ class PublicationService implements PublicationServiceInterface {
 	}//end download()
 
 	/**
-	 * Build the download ZIP of an object: its files (shared ones only for an anonymous
-	 * caller) in the attachments folder, plus the rendered publication metadata PDF.
+	 * Build the download ZIP of an object the caller may read: its files (shared ones
+	 * only for an anonymous caller) in the attachments folder, plus the rendered
+	 * publication metadata PDF.
 	 *
 	 * @param mixed  $objectService The OpenRegister object service, context already set
-	 * @param mixed  $object        The object found for the caller
 	 * @param string $id            The object identifier
 	 *
-	 * @return array|JSONResponse The ZIP info (path, filename, mimeType), or the error the
-	 *                            metadata renderer answered (the ZIP is then removed)
+	 * @return array|JSONResponse The ZIP info (path, filename, mimeType); a 404 when the
+	 *                            caller may not read the object; or the error the metadata
+	 *                            renderer answered (the ZIP is then removed)
 	 *
 	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#3-unit-size
 	 */
-	private function buildDownloadZip(mixed $objectService, mixed $object, string $id): array|JSONResponse
+	private function buildDownloadZip(mixed $objectService, string $id): array|JSONResponse
 	{
+		// Validate existence and enforce RBAC before serving any file content: find()
+		// denies objects the caller may not read (anonymous → public-group reads only).
+		$object = $objectService->find(id: $id);
+		if ($object === null) {
+			return new JSONResponse(['error' => 'Not Found'], 404);
+		}
+
 		$sharedNames = $this->sharedFileNamesForAnonymousCaller(id: $id);
 
 		// Create the ZIP archive.
