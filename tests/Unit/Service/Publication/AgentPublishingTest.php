@@ -215,19 +215,37 @@ class AgentPublishingTest extends TestCase {
 	}//end testThePublishButtonsChecksRefuseItemByItem()
 
 	/**
-	 * A caller who may not publish is refused as a whole before anything is read; so is an unconfigured register.
+	 * A caller who may not publish is refused per item in the button's order; an unconfigured register as a whole.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/changes/hermiq-ai-tooling/specs/mcp-tool-surface/spec.md#requirement-every-write-runs-the-existing-rbacd-path-as-the-granting-user-req-008
 	 */
-	public function testACallerWhoMayNotPublishIsRefusedAsAWhole(): void {
-		$this->stored = ['approved' => ['status' => 'approved']];
+	public function testACallerWhoMayNotPublishIsRefusedPerItem(): void {
+		$this->stored = [
+			'approved' => ['status' => 'approved'],
+			'not-editable' => ['status' => 'approved', '_mayUpdate' => false],
+		];
 
-		$this->assertSame(expected: ['error' => 'not_a_publisher'], actual: $this->service(mayPublish: false)->publishApproved(ids: ['approved']));
+		$this->assertSame(
+			expected: [
+				'published' => [],
+				'refused' => [
+					['id' => 'approved', 'code' => 'not_a_publisher'],
+					['id' => 'not-editable', 'code' => 'forbidden'],
+					['id' => 'missing', 'code' => 'not_found'],
+				],
+			],
+			actual: $this->service(mayPublish: false)->publishApproved(ids: ['approved', 'not-editable', 'missing'])
+		);
+		$this->assertSame(expected: [], actual: $this->published);
+
+		$this->finds = [];
 		$this->assertSame(expected: ['error' => 'not_configured'], actual: $this->service(configured: '')->publishApproved(ids: ['approved']));
 		$this->assertSame(expected: ['error' => 'not_configured'], actual: $this->service(configured: 'throws')->publishApproved(ids: ['approved']));
 		$this->assertSame(expected: [], actual: $this->finds);
 		$this->assertSame(expected: [], actual: $this->published);
-	}//end testACallerWhoMayNotPublishIsRefusedAsAWhole()
+	}//end testACallerWhoMayNotPublishIsRefusedPerItem()
 
 	/**
 	 * A move the lifecycle engine refuses is answered for that item; the next item still goes.

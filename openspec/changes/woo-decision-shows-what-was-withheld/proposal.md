@@ -24,7 +24,7 @@ REQ-PDP-004 reads OpenCatalogi's own `wooAssessment` objects of the `wooBatch` t
 ## What changes
 
 - A schema `withheldDocument` in OpenCatalogi's register holds, per withheld document of a publication: `publication` (uuid), `position` (the document's number in the decision's inventory, from 1), `grounds` (list of `{code, article, label}`), `source` and `recordedAt`. It has no `title`. It is readable and writable only by administrators and the system, like `wooAssessment`.
-- `OCA\OpenCatalogi\Service\Woo\WithheldDocuments::record(string $publicationId, array $entries, string $source): array` replaces the withheld list of a publication. Each entry is `{position: int, grounds: list<string>}`; any other key, `title` included, is ignored and not stored. Each ground code is resolved through dossiq's `WooRefusalGrounds::byCode()`, and its code, article and label are stored as dossiq answered them at that moment. It answers `{recorded: int, refused: list<{position, code, reason}>}`.
+- `OCA\OpenCatalogi\Service\Disclosure\WithheldDocuments::record(string $publicationId, array $entries, string $source): array` replaces the withheld list of a publication. Each entry is `{position: int, grounds: list<string>}`; any other key, `title` included, is ignored and not stored. Each ground code is resolved through dossiq's `WooRefusalGrounds::byCode()`, and its code, article and label are stored as dossiq answered them at that moment. It answers `{recorded: int, refused: list<{position, code, reason}>}`.
 - Where the publication's catalogue has `showWithheld` true (REQ-PDP-004), the public publication response (`publications#show`) and its federation twin (`federation#publication`) carry the stored entries in `withheld`, merged with the batch entries REQ-PDP-004 derives, ordered by position. A stored entry carries `position`, `grounds` as codes and `groundDetails: [{code, article, label}]`, and never a title. A batch entry keeps REQ-PDP-004's keys and gains `groundDetails` too.
 - dossiq calls `record()` after it creates or updates the publication, with its `niet_openbaar` assessments. That call is `dossiq/woo-decision-records-what-was-withheld` (dossiq issue #3303); both sides name the entry keys `position` and `grounds` and nothing else.
 
@@ -45,7 +45,7 @@ REQ-PDP-004 reads OpenCatalogi's own `wooAssessment` objects of the `wooBatch` t
 ## Dependencies
 
 - `publication-detail-for-the-portal` (opencatalogi, wave 1): `showWithheld` on the catalogue and the `withheld` key of REQ-PDP-004.
-- `woo-value-lists-on-the-concept-register` (opencatalogi, wave 2): `OCA\OpenCatalogi\Service\Woo\RefusalGrounds`, the one reader of dossiq's list, used here to resolve batch entries' `groundDetails`.
+- `woo-value-lists-on-the-concept-register` (opencatalogi, wave 2): `OCA\OpenCatalogi\Service\Disclosure\RefusalGrounds`, the one reader of dossiq's list, used here to resolve batch entries' `groundDetails`.
 - `dossiq/woo-refusal-grounds-list` (dossiq, wave 1; dossiq PR #3285): `OCA\Dossiq\Woo\WooRefusalGrounds::byCode(string $code): ?array` with the keys `id, code, article, paragraph, letter, label, description, parent, status, legalSource`, throwing `WooRefusalGroundsUnavailable` (REQ-WRG-007). A retired ground stays readable through `byCode()`, so a decision citing it can still be recorded.
 - dossiq absent: nothing calls `record()`, so nothing new is recorded. Entries already stored keep showing, because they carry their own labels.
 

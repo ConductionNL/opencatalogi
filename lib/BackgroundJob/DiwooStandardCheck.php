@@ -24,7 +24,7 @@ namespace OCA\OpenCatalogi\BackgroundJob;
 
 use OCA\OpenCatalogi\Contract\AppIdentity;
 use OCA\OpenCatalogi\Service\StandardsVersionService;
-use OCA\OpenCatalogi\Service\Woo\PipelineIncidents;
+use OCA\OpenCatalogi\Service\Disclosure\PipelineIncidents;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\BackgroundJob\IJob;
 use OCP\BackgroundJob\TimedJob;

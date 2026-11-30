@@ -81,22 +81,22 @@ export default {
 	},
 
 	computed: {
-		/** @spec openspec/changes/woo-document-assessment-screen/specs/woo-transparency/spec.md#requirement-a-partly-public-document-has-a-redaction-page-req-wda-003 */
+		/** @spec openspec/changes/archive/2026-11-29-woo-document-assessment-screen/specs/woo-transparency/spec.md#requirement-a-partly-public-document-has-a-redaction-page-req-wda-003 */
 		batchId() {
 			return this.$route?.params?.id || ''
 		},
 
-		/** @spec openspec/changes/woo-document-assessment-screen/specs/woo-transparency/spec.md#requirement-a-partly-public-document-has-a-redaction-page-req-wda-003 */
+		/** @spec openspec/changes/archive/2026-11-29-woo-document-assessment-screen/specs/woo-transparency/spec.md#requirement-a-partly-public-document-has-a-redaction-page-req-wda-003 */
 		docId() {
 			return this.$route?.params?.docId || ''
 		},
 
-		/** @spec openspec/changes/woo-document-assessment-screen/specs/woo-transparency/spec.md#requirement-a-partly-public-document-has-a-redaction-page-req-wda-003 */
+		/** @spec openspec/changes/archive/2026-11-29-woo-document-assessment-screen/specs/woo-transparency/spec.md#requirement-a-partly-public-document-has-a-redaction-page-req-wda-003 */
 		findings() {
 			return redactionRows(this.relations)
 		},
 
-		/** @spec openspec/changes/woo-document-assessment-screen/specs/woo-transparency/spec.md#requirement-a-partly-public-document-has-a-redaction-page-req-wda-003 */
+		/** @spec openspec/changes/archive/2026-11-29-woo-document-assessment-screen/specs/woo-transparency/spec.md#requirement-a-partly-public-document-has-a-redaction-page-req-wda-003 */
 		steps() {
 			const labels = {
 				original: t('opencatalogi', 'Original kept, never published'),
@@ -109,17 +109,17 @@ export default {
 			}))
 		},
 
-		/** @spec openspec/changes/woo-document-assessment-screen/specs/woo-transparency/spec.md#requirement-a-person-marks-a-redaction-verified-before-it-can-be-published-req-wda-004 */
+		/** @spec openspec/changes/archive/2026-11-29-woo-document-assessment-screen/specs/woo-transparency/spec.md#requirement-a-person-marks-a-redaction-verified-before-it-can-be-published-req-wda-004 */
 		state() {
 			return redactionState(this.assessment)
 		},
 
-		/** @spec openspec/changes/woo-document-assessment-screen/specs/woo-transparency/spec.md#requirement-a-person-marks-a-redaction-verified-before-it-can-be-published-req-wda-004 */
+		/** @spec openspec/changes/archive/2026-11-29-woo-document-assessment-screen/specs/woo-transparency/spec.md#requirement-a-person-marks-a-redaction-verified-before-it-can-be-published-req-wda-004 */
 		canVerify() {
 			return this.state === 'unchecked'
 		},
 
-		/** @spec openspec/changes/woo-document-assessment-screen/specs/woo-transparency/spec.md#requirement-a-partly-public-document-has-a-redaction-page-req-wda-003 */
+		/** @spec openspec/changes/archive/2026-11-29-woo-document-assessment-screen/specs/woo-transparency/spec.md#requirement-a-partly-public-document-has-a-redaction-page-req-wda-003 */
 		shownFileId() {
 			const reference =
 				this.version === 'original'
@@ -132,7 +132,7 @@ export default {
 	watch: {
 		docId: {
 			immediate: true,
-			/** @spec openspec/changes/woo-document-assessment-screen/specs/woo-transparency/spec.md#requirement-a-partly-public-document-has-a-redaction-page-req-wda-003 */
+			/** @spec openspec/changes/archive/2026-11-29-woo-document-assessment-screen/specs/woo-transparency/spec.md#requirement-a-partly-public-document-has-a-redaction-page-req-wda-003 */
 			handler() {
 				if (this.docId) {
 					this.load()
@@ -145,7 +145,7 @@ export default {
 		/**
 		 * Load the assessment through the object store, then the findings of its redacted file.
 		 *
-		 * @spec openspec/changes/woo-document-assessment-screen/specs/woo-transparency/spec.md#requirement-a-partly-public-document-has-a-redaction-page-req-wda-003
+		 * @spec openspec/changes/archive/2026-11-29-woo-document-assessment-screen/specs/woo-transparency/spec.md#requirement-a-partly-public-document-has-a-redaction-page-req-wda-003
 		 * @return {Promise<void>}
 		 */
 		async load() {
@@ -174,7 +174,7 @@ export default {
 		/**
 		 * Read the redacted file's findings from OpenRegister.
 		 *
-		 * @spec openspec/changes/woo-document-assessment-screen/specs/woo-transparency/spec.md#requirement-a-partly-public-document-has-a-redaction-page-req-wda-003
+		 * @spec openspec/changes/archive/2026-11-29-woo-document-assessment-screen/specs/woo-transparency/spec.md#requirement-a-partly-public-document-has-a-redaction-page-req-wda-003
 		 * @return {Promise<void>}
 		 */
 		async loadRelations() {
@@ -198,7 +198,7 @@ export default {
 		/**
 		 * Mark the redaction verified by the signed-in officer.
 		 *
-		 * @spec openspec/changes/woo-document-assessment-screen/specs/woo-transparency/spec.md#requirement-a-person-marks-a-redaction-verified-before-it-can-be-published-req-wda-004
+		 * @spec openspec/changes/archive/2026-11-29-woo-document-assessment-screen/specs/woo-transparency/spec.md#requirement-a-person-marks-a-redaction-verified-before-it-can-be-published-req-wda-004
 		 * @return {Promise<void>}
 		 */
 		async verify() {
@@ -222,7 +222,7 @@ export default {
 		 * A file's preview image.
 		 *
 		 * @param {string} fileId The Nextcloud file id.
-		 * @spec openspec/changes/woo-document-assessment-screen/specs/woo-transparency/spec.md#requirement-a-partly-public-document-has-a-redaction-page-req-wda-003
+		 * @spec openspec/changes/archive/2026-11-29-woo-document-assessment-screen/specs/woo-transparency/spec.md#requirement-a-partly-public-document-has-a-redaction-page-req-wda-003
 		 * @return {string} The URL.
 		 */
 		previewUrl(fileId) {
@@ -233,7 +233,7 @@ export default {
 		 * A file in Nextcloud Files, where the viewer opens it.
 		 *
 		 * @param {string} fileId The Nextcloud file id.
-		 * @spec openspec/changes/woo-document-assessment-screen/specs/woo-transparency/spec.md#requirement-a-partly-public-document-has-a-redaction-page-req-wda-003
+		 * @spec openspec/changes/archive/2026-11-29-woo-document-assessment-screen/specs/woo-transparency/spec.md#requirement-a-partly-public-document-has-a-redaction-page-req-wda-003
 		 * @return {string} The URL.
 		 */
 		fileUrl(fileId) {
@@ -244,7 +244,7 @@ export default {
 		 * A finding in OpenRegister, where it is decided.
 		 *
 		 * @param {object} row The finding row.
-		 * @spec openspec/changes/woo-document-assessment-screen/specs/woo-transparency/spec.md#requirement-a-partly-public-document-has-a-redaction-page-req-wda-003
+		 * @spec openspec/changes/archive/2026-11-29-woo-document-assessment-screen/specs/woo-transparency/spec.md#requirement-a-partly-public-document-has-a-redaction-page-req-wda-003
 		 * @return {string} The URL, or an empty string without an entity.
 		 */
 		findingUrl(row) {
@@ -257,7 +257,7 @@ export default {
 		 * A finding's state in words.
 		 *
 		 * @param {object} row The finding row.
-		 * @spec openspec/changes/woo-document-assessment-screen/specs/woo-transparency/spec.md#requirement-a-partly-public-document-has-a-redaction-page-req-wda-003
+		 * @spec openspec/changes/archive/2026-11-29-woo-document-assessment-screen/specs/woo-transparency/spec.md#requirement-a-partly-public-document-has-a-redaction-page-req-wda-003
 		 * @return {string} The label.
 		 */
 		findingState(row) {
@@ -274,7 +274,7 @@ export default {
 		/**
 		 * Back to the batch page.
 		 *
-		 * @spec openspec/changes/woo-document-assessment-screen/specs/woo-transparency/spec.md#requirement-a-partly-public-document-has-a-redaction-page-req-wda-003
+		 * @spec openspec/changes/archive/2026-11-29-woo-document-assessment-screen/specs/woo-transparency/spec.md#requirement-a-partly-public-document-has-a-redaction-page-req-wda-003
 		 * @return {object} The route.
 		 */
 		batchRoute() {
@@ -371,6 +371,19 @@ export default {
 					assessment.redactionMessage
 					|| t('opencatalogi', 'Redaction failed')
 				}}
+			</NcNoteCard>
+			<NcNoteCard v-else-if="state === 'review'" type="warning">
+				<p>
+					{{
+						t(
+							'opencatalogi',
+							'A person must check the findings before this document can be redacted.',
+						)
+					}}
+				</p>
+				<p v-if="assessment.redactionMessage">
+					{{ assessment.redactionMessage }}
+				</p>
 			</NcNoteCard>
 			<NcNoteCard v-else-if="state !== 'checked'" type="warning">
 				{{

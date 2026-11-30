@@ -190,7 +190,7 @@ describe('object store settings and preload', () => {
 
 		await store.fetchSettings()
 
-		expect(fetchMock).toHaveBeenCalledWith('/index.php/apps/opencatalogi/api/settings')
+		expect(fetchMock).toHaveBeenCalledWith('/index.php/apps/opencatalogi/api/settings?schemas=summary')
 		expect(store.settings.objectTypes).toEqual(['theme'])
 		expect(store.objectTypeRegistry.theme).toEqual({ schema: '2', register: '1' })
 	})

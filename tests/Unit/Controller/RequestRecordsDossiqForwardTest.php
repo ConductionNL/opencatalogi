@@ -23,7 +23,7 @@ namespace Unit\Controller;
 use OCA\OpenCatalogi\Contract\InformationRequestServiceInterface;
 use OCA\OpenCatalogi\Contract\InformationRequestStoreInterface;
 use OCA\OpenCatalogi\Controller\RequestRecords;
-use OCA\OpenCatalogi\Service\Woo\DossiqWooForward;
+use OCA\OpenCatalogi\Service\Disclosure\DossiqWooForward;
 use OCP\App\IAppManager;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\UsesClass;

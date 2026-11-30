@@ -17,7 +17,7 @@
  *
  * @link https://www.OpenCatalogi.nl
  *
- * @spec openspec/changes/woo-value-lists-on-the-concept-register/specs/woo-compliance/spec.md#requirement-each-scheme-is-refreshed-from-its-national-source-daily-req-wvc-002
+ * @spec openspec/changes/archive/2026-11-29-woo-value-lists-on-the-concept-register/specs/woo-compliance/spec.md#requirement-each-scheme-is-refreshed-from-its-national-source-daily-req-wvc-002
  */
 
 declare(strict_types=1);
@@ -33,7 +33,7 @@ use Throwable;
  * Resolves OpenRegister's importer and concept repository by name, so the app
  * loads without OpenRegister and an absent register is a refusal, not a crash.
  *
- * @spec openspec/changes/woo-value-lists-on-the-concept-register/specs/woo-compliance/spec.md#requirement-each-scheme-is-refreshed-from-its-national-source-daily-req-wvc-002
+ * @spec openspec/changes/archive/2026-11-29-woo-value-lists-on-the-concept-register/specs/woo-compliance/spec.md#requirement-each-scheme-is-refreshed-from-its-national-source-daily-req-wvc-002
  */
 class OpenRegisterVocabulary implements VocabularyRegisterInterface {
 
@@ -77,7 +77,7 @@ class OpenRegisterVocabulary implements VocabularyRegisterInterface {
 	 *
 	 * @throws RuntimeException When OpenRegister's vocabulary cannot be read.
 	 *
-	 * @spec openspec/changes/woo-value-lists-on-the-concept-register/specs/woo-compliance/spec.md#requirement-each-scheme-is-refreshed-from-its-national-source-daily-req-wvc-002
+	 * @spec openspec/changes/archive/2026-11-29-woo-value-lists-on-the-concept-register/specs/woo-compliance/spec.md#requirement-each-scheme-is-refreshed-from-its-national-source-daily-req-wvc-002
 	 */
 	public function activeConceptUris(string $schemeUri): array {
 		$repository = $this->service(name: self::CONCEPTS);
@@ -105,7 +105,7 @@ class OpenRegisterVocabulary implements VocabularyRegisterInterface {
 	 *
 	 * @throws RuntimeException When OpenRegister's vocabulary cannot be read.
 	 *
-	 * @spec openspec/changes/woo-value-list-curation/specs/woo-compliance/spec.md#requirement-the-administrator-activates-the-organisations-the-installation-publishes-for-req-wvl-005
+	 * @spec openspec/changes/archive/2026-11-29-woo-value-list-curation/specs/woo-compliance/spec.md#requirement-the-administrator-activates-the-organisations-the-installation-publishes-for-req-wvl-005
 	 */
 	public function concepts(string $schemeUri): array {
 		$repository = $this->service(name: self::CONCEPTS);
@@ -169,7 +169,7 @@ class OpenRegisterVocabulary implements VocabularyRegisterInterface {
 	 *
 	 * @throws RuntimeException When OpenRegister's vocabulary cannot be written.
 	 *
-	 * @spec openspec/changes/woo-value-lists-on-the-concept-register/specs/woo-compliance/spec.md#requirement-each-scheme-is-refreshed-from-its-national-source-daily-req-wvc-002
+	 * @spec openspec/changes/archive/2026-11-29-woo-value-lists-on-the-concept-register/specs/woo-compliance/spec.md#requirement-each-scheme-is-refreshed-from-its-national-source-daily-req-wvc-002
 	 */
 	public function import(array $jsonLd): array {
 		try {

@@ -50,8 +50,8 @@ use Psr\Log\LoggerInterface;
  * @uses   \OCA\OpenCatalogi\Service\OpenRegisterLookup
  * @uses   \OCA\OpenCatalogi\Http\TextResponse
  * @uses   \OCA\OpenCatalogi\Service\SearchQueryTranslator
- * @uses   \OCA\OpenCatalogi\Service\Woo\WooCategoryRegistry
- * @uses   \OCA\OpenCatalogi\Service\Woo\LocalCategoryAdmission
+ * @uses   \OCA\OpenCatalogi\Service\Disclosure\WooCategoryRegistry
+ * @uses   \OCA\OpenCatalogi\Service\Disclosure\LocalCategoryAdmission
  * @uses   \OCA\OpenCatalogi\Service\TooiVocabularyService
  */
 class OpenRegisterAvailabilityControllerGoldenTest extends TestCase {
@@ -223,11 +223,11 @@ class OpenRegisterAvailabilityControllerGoldenTest extends TestCase {
 
 		$settings = $this->createMock(SettingsService::class);
 		$settings->method('getSettings')->willReturn(['configuration' => ['catalog_register' => '1', 'catalog_schema' => '2']]);
-		$categories = new \OCA\OpenCatalogi\Service\Woo\WooCategoryRegistry(
-			new \OCA\OpenCatalogi\Service\TooiVocabularyService(),
+		$categories = new \OCA\OpenCatalogi\Service\Disclosure\WooCategoryRegistry(
+			\Unit\Support\RecordedTooiRegister::service(),
 			$this->createMock(SettingsService::class),
 			$this->createMock(LoggerInterface::class),
-			new \OCA\OpenCatalogi\Service\Woo\LocalCategoryAdmission(new \OCA\OpenCatalogi\Service\TooiVocabularyService()),
+			new \OCA\OpenCatalogi\Service\Disclosure\LocalCategoryAdmission(\Unit\Support\RecordedTooiRegister::service()),
 		);
 		$sitemaps = new \OCA\OpenCatalogi\Controller\SitemapDirectives(new OpenRegisterLookup($container, $appManager), $categories);
 		$robots = new RobotsController('opencatalogi', $request, $settings, $urls, $l10n, $sitemaps);

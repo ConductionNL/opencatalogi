@@ -23,7 +23,7 @@
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * @version GIT: <git_id>
  * @link https://www.OpenCatalogi.nl
- * @spec openspec/changes/woo-value-list-curation/tasks.md#task-1.1
+ * @spec openspec/changes/archive/2026-11-29-woo-value-list-curation/tasks.md#task-1.1
  */
 
 declare(strict_types=1);
@@ -37,7 +37,7 @@ use Throwable;
 /**
  * Merges a value list with the organisation's choices about its entries.
  *
- * @spec openspec/changes/woo-value-list-curation/specs/woo-compliance/spec.md#requirement-the-organisations-own-text-sits-beside-the-normative-entry-req-wvl-001
+ * @spec openspec/changes/archive/2026-11-29-woo-value-list-curation/specs/woo-compliance/spec.md#requirement-the-organisations-own-text-sits-beside-the-normative-entry-req-wvl-001
  */
 class ValueListView {
 
@@ -81,7 +81,7 @@ class ValueListView {
 	 * @return array{entries: list<array<string, mixed>>, choicesUnavailable: bool} Each entry is
 	 *         `{code, uri, sourceLabel, label, explanation, order, hidden, active, status}`.
 	 *
-	 * @spec openspec/changes/woo-value-list-curation/specs/woo-compliance/spec.md#requirement-the-organisations-own-text-sits-beside-the-normative-entry-req-wvl-001
+	 * @spec openspec/changes/archive/2026-11-29-woo-value-list-curation/specs/woo-compliance/spec.md#requirement-the-organisations-own-text-sits-beside-the-normative-entry-req-wvl-001
 	 */
 	public function entries(string $scheme): array {
 		$source = (array)($this->lists->entries(scheme: $scheme)['results'] ?? []);
@@ -111,7 +111,7 @@ class ValueListView {
 	 *
 	 * @throws \RuntimeException When the choice cannot be saved; the pre-save guard's refusal included.
 	 *
-	 * @spec openspec/changes/woo-value-list-curation/specs/woo-compliance/spec.md#requirement-a-category-explanation-is-served-publicly-req-wvl-003
+	 * @spec openspec/changes/archive/2026-11-29-woo-value-list-curation/specs/woo-compliance/spec.md#requirement-a-category-explanation-is-served-publicly-req-wvl-003
 	 */
 	public function save(array $choice): void {
 		$this->choices->save(choice: $choice);
@@ -128,7 +128,7 @@ class ValueListView {
 	 *
 	 * @throws \RuntimeException When the order cannot be saved.
 	 *
-	 * @spec openspec/changes/woo-value-list-curation/specs/woo-compliance/spec.md#requirement-the-administrators-order-drives-every-pick-list-req-wvl-002
+	 * @spec openspec/changes/archive/2026-11-29-woo-value-list-curation/specs/woo-compliance/spec.md#requirement-the-administrators-order-drives-every-pick-list-req-wvl-002
 	 */
 	public function saveOrder(string $scheme, array $entries): int {
 		return $this->choices->saveOrder(scheme: $scheme, entries: $entries);
@@ -144,7 +144,7 @@ class ValueListView {
 	 *
 	 * @return array{type: string|null, types: list<string>, proposal: list<array<string, string>>}
 	 *
-	 * @spec openspec/changes/woo-value-list-curation/specs/woo-compliance/spec.md#requirement-categories-that-do-not-apply-are-hidden-and-their-sitemap-stays-valid-req-wvl-004
+	 * @spec openspec/changes/archive/2026-11-29-woo-value-list-curation/specs/woo-compliance/spec.md#requirement-categories-that-do-not-apply-are-hidden-and-their-sitemap-stays-valid-req-wvl-004
 	 */
 	public function organisationType(): array {
 		$type = $this->applicability->organisationType();
@@ -166,7 +166,7 @@ class ValueListView {
 	 *
 	 * @throws \InvalidArgumentException For an unknown type.
 	 *
-	 * @spec openspec/changes/woo-value-list-curation/specs/woo-compliance/spec.md#requirement-categories-that-do-not-apply-are-hidden-and-their-sitemap-stays-valid-req-wvl-004
+	 * @spec openspec/changes/archive/2026-11-29-woo-value-list-curation/specs/woo-compliance/spec.md#requirement-categories-that-do-not-apply-are-hidden-and-their-sitemap-stays-valid-req-wvl-004
 	 */
 	public function setOrganisationType(string $type): array {
 		$this->applicability->setOrganisationType(type: $type);

@@ -37,7 +37,7 @@
  * @uses \OCA\OpenCatalogi\Http\XMLResponse
  * @uses \OCA\OpenCatalogi\Service\SitemapRequest
  * @uses \OCA\OpenCatalogi\Service\CallerScope
- * @uses \OCA\OpenCatalogi\Service\Woo\WooCategoryRegistry
+ * @uses \OCA\OpenCatalogi\Service\Disclosure\WooCategoryRegistry
  */
 
 declare(strict_types=1);
@@ -52,7 +52,7 @@ use OCA\OpenCatalogi\Service\PublicationQueryService;
 use OCA\OpenCatalogi\Service\SettingsService;
 use OCA\OpenCatalogi\Service\SitemapService;
 use OCA\OpenCatalogi\Service\TooiVocabularyService;
-use OCA\OpenCatalogi\Service\Woo\WooCategoryRegistry;
+use OCA\OpenCatalogi\Service\Disclosure\WooCategoryRegistry;
 use OCA\OpenRegister\Service\ObjectService;
 use OCP\App\IAppManager;
 use OCP\IAppConfig;
@@ -288,7 +288,12 @@ class SitemapIndexGoldenTest extends TestCase {
 			new OpenRegisterLookup($container, $apps),
 			$settings,
 			new InstanceSettings($urls, $config),
-			new \OCA\OpenCatalogi\Service\SitemapDocumentMapper(new TooiVocabularyService(), $categories, new OpenRegisterLookup($container, $apps), \OCA\OpenCatalogi\Tests\Unit\Service\Support\FileFactsByExtension::make($this)),
+			new \OCA\OpenCatalogi\Service\SitemapDocumentMapper(
+				tooiVocabulary: \Unit\Support\RecordedTooiRegister::service(),
+				categories: $categories,
+				openRegister: new OpenRegisterLookup(container: $container, appManager: $apps),
+				fileFacts: \OCA\OpenCatalogi\Tests\Unit\Service\Support\FileFactsByExtension::make(test: $this)
+			),
 			$queryService,
 			$categories
 		);

@@ -7,7 +7,7 @@
  * the new order for that list and announces the entry's place, and a
  * refused read or save shows the reason.
  *
- * @spec openspec/changes/woo-value-list-curation/specs/woo-compliance/spec.md#requirement-the-administrators-order-drives-every-pick-list-req-wvl-002
+ * @spec openspec/changes/archive/2026-11-29-woo-value-list-curation/specs/woo-compliance/spec.md#requirement-the-administrators-order-drives-every-pick-list-req-wvl-002
  */
 
 import axios from '@nextcloud/axios'

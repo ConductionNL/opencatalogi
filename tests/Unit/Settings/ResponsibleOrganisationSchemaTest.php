@@ -14,8 +14,8 @@
  *
  * @link https://www.OpenCatalogi.nl
  *
- * @spec openspec/changes/publications-name-their-responsible-organisation/tasks.md#task-1.1
- * @spec openspec/changes/publications-name-their-responsible-organisation/tasks.md#task-2.2b
+ * @spec openspec/changes/archive/2026-11-29-publications-name-their-responsible-organisation/tasks.md#task-1.1
+ * @spec openspec/changes/archive/2026-11-29-publications-name-their-responsible-organisation/tasks.md#task-2.2b
  */
 
 declare(strict_types=1);

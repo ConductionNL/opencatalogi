@@ -108,10 +108,15 @@ export function deriveStatusCounts(counts) {
  * @param {string} url The aggregation URL, query included.
  * @param {object} headers The request headers.
  * @return {Promise<number|null>} The count, or null when the request or its answer fails.
+ * @spec openspec/changes/dashboard-consume-or-aggregations/tasks.md
  */
 async function readCount(fetchFn, url, headers) {
 	const response = await fetchFn(url, { method: 'GET', headers })
 	if (!response.ok) {
+		// Read the refusal's body: left unread, the browser keeps the request
+		// open until the page is collected (a 404 for a missing register stayed
+		// "in flight" for the whole visit).
+		await response.text?.().catch(() => {})
 		return null
 	}
 	const data = await response.json()
@@ -205,4 +210,119 @@ export async function fetchPublicationStatusCounts({
 	} catch {
 		return null
 	}
+}
+
+/**
+ * Whether a catalogue's register or schema reference names one of the given
+ * entries, by id, uuid or slug (a catalogue may store any of the three).
+ *
+ * @param {Array<object>} entries - Registers, or one register's schemas
+ * @param {string|number} reference - The catalogue's reference
+ * @return {object|undefined} The entry it names
+ * @spec openspec/specs/dashboard/spec.md#requirement-dashboard-overview-view-dsh-010
+ */
+function named(entries, reference) {
+	const wanted = String(reference)
+	return entries.find((entry) => [entry?.id, entry?.uuid, entry?.slug].filter((key) => key !== undefined && key !== null).some((key) => String(key) === wanted))
+}
+
+/**
+ * The distinct (register, schema) pairs the catalogues show publications from.
+ *
+ * With the installed registers (`settings.availableRegisters`, each with its
+ * schemas) a pair is kept only when its register is installed and holds that
+ * schema: a catalogue that names an app's register which is not installed here
+ * (a shipped catalogue for stackiq, an example catalogue) would only be asked
+ * for a count OpenRegister answers 404, on every Dashboard load. Without the
+ * registers every pair is kept, as before.
+ *
+ * @param {Array<object>} catalogs - The catalogues, each with `registers` and `schemas`
+ * @param {Array<object>} [registers] - The installed registers, each with `schemas`
+ * @return {Array<{register: string, schema: string}>} The pairs, each once
+ * @spec openspec/specs/dashboard/spec.md#requirement-dashboard-overview-view-dsh-010
+ */
+export function catalogPairs(catalogs, registers = []) {
+	const installed = listOf(registers)
+	const pairs = new Map()
+	for (const catalog of listOf(catalogs)) {
+		for (const register of listOf(catalog?.registers)) {
+			for (const schema of listOf(catalog?.schemas)) {
+				const key = `${register}-${schema}`
+				if (!pairs.has(key) && countable(installed, register, schema)) {
+					pairs.set(key, { register: String(register), schema: String(schema) })
+				}
+			}
+		}
+	}
+	return [...pairs.values()]
+}
+
+/**
+ * The value when it is an array, else none.
+ *
+ * @param {Array|undefined|null|object} value - Anything
+ * @return {Array} The array, or an empty one
+ * @spec openspec/specs/dashboard/spec.md#requirement-dashboard-overview-view-dsh-010
+ */
+function listOf(value) {
+	return Array.isArray(value) ? value : []
+}
+
+/**
+ * Whether a catalogue pair can be counted: both references set and, when the
+ * installed registers are known, the register installed and holding the schema.
+ *
+ * @param {Array<object>} installed - The installed registers, or none when unknown
+ * @param {string|number} register - The catalogue's register reference
+ * @param {string|number} schema - The catalogue's schema reference
+ * @return {boolean} Whether to ask its count
+ * @spec openspec/specs/dashboard/spec.md#requirement-dashboard-overview-view-dsh-010
+ */
+function countable(installed, register, schema) {
+	if (String(register) === '' || String(schema) === '') {
+		return false
+	}
+	if (installed.length === 0) {
+		return true
+	}
+	const known = named(installed, register)
+	return known !== undefined && named(listOf(known.schemas), schema) !== undefined
+}
+
+/**
+ * The publication count of each pair from OpenRegister's uncapped count endpoint.
+ *
+ * A pair whose count cannot be read is left out; when none can be read the
+ * answer is null, so the caller keeps its own (possibly truncated) counts.
+ *
+ * @param {object} options - The options
+ * @param {Array<{register: string, schema: string}>} options.pairs - The pairs to count
+ * @param {string} [options.prefix] - `/index.php` when the app runs behind it
+ * @param {object} [options.headers] - The request headers
+ * @param {function(string, object): Promise<Response>} [options.fetchFn] - The fetch implementation
+ * @return {Promise<Array<{register: string, schema: string, count: number}>|null>} The counts
+ * @spec openspec/specs/dashboard/spec.md#requirement-dashboard-overview-view-dsh-010
+ */
+export async function fetchPairCounts({
+	pairs,
+	prefix = '',
+	headers = {},
+	fetchFn = (...args) => fetch(...args),
+}) {
+	if (!Array.isArray(pairs) || pairs.length === 0) {
+		return null
+	}
+	const counts = await Promise.all(
+		pairs.map(({ register, schema }) =>
+			readCount(
+				fetchFn,
+				`${prefix}/apps/openregister/api/objects/aggregations/${encodeURIComponent(register)}/${encodeURIComponent(schema)}/value?${countQuery()}`,
+				headers,
+			).catch(() => null),
+		),
+	)
+	const read = pairs
+		.map((pair, index) => ({ ...pair, count: counts[index] }))
+		.filter(({ count }) => Number.isInteger(count) && count >= 0)
+	return read.length > 0 ? read : null
 }

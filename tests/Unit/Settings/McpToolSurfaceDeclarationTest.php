@@ -19,7 +19,7 @@
  *
  * @link https://www.OpenCatalogi.nl
  *
- * @spec openspec/changes/opencatalogi-mcp-adoption/specs/mcp-tool-surface/spec.md
+ * @spec openspec/specs/mcp-tool-surface/spec.md
  */
 
 declare(strict_types=1);
@@ -75,7 +75,7 @@ class McpToolSurfaceDeclarationTest extends TestCase {
 	 * Exactly the curated schemas carry the dialect, each enabled; every other
 	 * schema (the admin-only usage counter included) derives no tool.
 	 *
-	 * @spec openspec/changes/opencatalogi-mcp-adoption/specs/mcp-tool-surface/spec.md#requirement-exactly-five-curated-schemas-declare-the-mcp-dialect-req-001
+	 * @spec openspec/specs/mcp-tool-surface/spec.md#requirement-exactly-three-curated-schemas-declare-the-mcp-dialect-req-001
 	 *
 	 * @return void
 	 */
@@ -96,7 +96,7 @@ class McpToolSurfaceDeclarationTest extends TestCase {
 	/**
 	 * Every declared verb is a read: search or get, scope read, readOnlyHint true.
 	 *
-	 * @spec openspec/changes/opencatalogi-mcp-adoption/specs/mcp-tool-surface/spec.md#requirement-the-mcp-surface-is-read-only-no-write-verb-is-declared-req-002
+	 * @spec openspec/specs/mcp-tool-surface/spec.md#requirement-the-derived-mcp-surface-is-read-only-req-002
 	 *
 	 * @return void
 	 */
@@ -119,7 +119,7 @@ class McpToolSurfaceDeclarationTest extends TestCase {
 	/**
 	 * Every search filter is a real property of its schema, as declared.
 	 *
-	 * @spec openspec/changes/opencatalogi-mcp-adoption/specs/mcp-tool-surface/spec.md#requirement-every-declared-search-filter-is-a-real-property-of-its-schema-req-003
+	 * @spec openspec/specs/mcp-tool-surface/spec.md#requirement-every-declared-search-filter-is-a-real-property-of-its-schema-req-003
 	 *
 	 * @return void
 	 */
@@ -138,7 +138,7 @@ class McpToolSurfaceDeclarationTest extends TestCase {
 	 * OpenRegister's own dialect validator accepts every block, so the import
 	 * does not fail on it.
 	 *
-	 * @spec openspec/changes/opencatalogi-mcp-adoption/specs/mcp-tool-surface/spec.md#requirement-every-declared-search-filter-is-a-real-property-of-its-schema-req-003
+	 * @spec openspec/specs/mcp-tool-surface/spec.md#requirement-every-declared-search-filter-is-a-real-property-of-its-schema-req-003
 	 *
 	 * @return void
 	 */

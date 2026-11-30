@@ -232,24 +232,6 @@ function emptyCatalogForm() {
 }
 
 /**
- * The ids of every schema the selected registers list, once each.
- *
- * @param {Array<object>} registers The available registers.
- * @param {Array<object>} selectedRegisters The selected register options.
- * @return {Array<number|string>} The schema ids.
- */
-function schemaIdsOfSelected(registers, selectedRegisters) {
-	const selectedRegisterIds = selectedRegisters.map((register) => register.id)
-	return [
-		...new Set(
-			registers
-				.filter((register) => selectedRegisterIds.includes(register.id))
-				.flatMap((register) => register.schemas.map((schema) => schema.id)),
-		),
-	]
-}
-
-/**
  * The first schema of each id, in order.
  *
  * availableSchemas holds one entry per (register, schema) pair, so a schema
@@ -409,17 +391,18 @@ export default {
 		/** @spec openspec/changes/retrofit-2026-05-26-catalog-management/tasks.md#task-1 */
 		schemaOptions() {
 			// The schemas of the selected registers, without the ones already selected.
-			const availableSchemaIds = schemaIdsOfSelected(
-				objectStore.availableRegisters,
-				this.selectedRegisters,
-			)
+			// availableSchemas holds one entry per (register, schema) pair, and two
+			// registers can share a schema; only the pairs of a selected register
+			// count, so a schema is labelled with a register the user picked and not
+			// with whichever register happens to list it first.
+			const selectedRegisterIds = this.selectedRegisters.map((register) => register.id)
 			const selectedSchemaIds = this.selectedSchemas.map((schema) => schema.id)
 
 			return sortOptionsByLabel(
 				firstOfEachId(
 					objectStore.availableSchemas.filter(
 						(schema) =>
-							availableSchemaIds.includes(schema.id)
+							selectedRegisterIds.includes(schema.registerId)
 							&& !selectedSchemaIds.includes(schema.id),
 					),
 				).map(schemaOption),

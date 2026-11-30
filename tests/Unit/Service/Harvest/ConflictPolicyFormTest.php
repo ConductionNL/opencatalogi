@@ -6,7 +6,7 @@
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
  *
- * @spec openspec/changes/harvest-conflict-policies/specs/harvest-conflict-policies/spec.md
+ * @spec openspec/changes/archive/2026-11-29-harvest-conflict-policies/specs/harvest-conflict-policies/spec.md
  */
 
 declare(strict_types=1);
@@ -30,7 +30,7 @@ class ConflictPolicyFormTest extends TestCase {
 	/**
 	 * Each of the four choices stores its strategy, and reads back as itself.
 	 *
-	 * @spec openspec/changes/harvest-conflict-policies/specs/harvest-conflict-policies/spec.md
+	 * @spec openspec/changes/archive/2026-11-29-harvest-conflict-policies/specs/harvest-conflict-policies/spec.md
 	 */
 	public function testEachChoiceStoresItsStrategy(): void {
 		$expected = [
@@ -52,7 +52,7 @@ class ConflictPolicyFormTest extends TestCase {
 	 * A feed saved without a choice, or with a strategy the modal does not offer,
 	 * reads and stores as "Ask a person".
 	 *
-	 * @spec openspec/changes/harvest-conflict-policies/specs/harvest-conflict-policies/spec.md
+	 * @spec openspec/changes/archive/2026-11-29-harvest-conflict-policies/specs/harvest-conflict-policies/spec.md
 	 */
 	public function testAFeedWithoutAChoiceReadsAskAPerson(): void {
 		$this->assertSame('manual', ConflictPolicy::strategyFor(choice: null));
@@ -65,7 +65,7 @@ class ConflictPolicyFormTest extends TestCase {
 	 * Two overrides compile to one FIRST-hit row per reason, which reads back
 	 * into the same selects.
 	 *
-	 * @spec openspec/changes/harvest-conflict-policies/specs/harvest-conflict-policies/spec.md
+	 * @spec openspec/changes/archive/2026-11-29-harvest-conflict-policies/specs/harvest-conflict-policies/spec.md
 	 */
 	public function testOverridesCompileToOneRowPerReason(): void {
 		$table = ConflictRulesCompiler::compile(overrides: ['local-edited' => 'overlay', 'pre-existing-claim' => 'reject-on-conflict']);
@@ -93,7 +93,7 @@ class ConflictPolicyFormTest extends TestCase {
 	 * OpenRegister accepts the compiled table and evaluates it: an overridden
 	 * reason picks its strategy, any other reason matches no row.
 	 *
-	 * @spec openspec/changes/harvest-conflict-policies/specs/harvest-conflict-policies/spec.md
+	 * @spec openspec/changes/archive/2026-11-29-harvest-conflict-policies/specs/harvest-conflict-policies/spec.md
 	 */
 	public function testOpenRegisterEvaluatesTheCompiledTable(): void {
 		$validatorClass = 'OCA\\OpenRegister\\Service\\Dmn\\DecisionTableValidator';
@@ -121,7 +121,7 @@ class ConflictPolicyFormTest extends TestCase {
 	/**
 	 * With every reason on "Same as the default" no table is written.
 	 *
-	 * @spec openspec/changes/harvest-conflict-policies/specs/harvest-conflict-policies/spec.md
+	 * @spec openspec/changes/archive/2026-11-29-harvest-conflict-policies/specs/harvest-conflict-policies/spec.md
 	 */
 	public function testNoOverrideWritesNoTable(): void {
 		$this->assertNull(ConflictRulesCompiler::compile(overrides: []));
@@ -136,7 +136,7 @@ class ConflictPolicyFormTest extends TestCase {
 	 * A table with more inputs than conflictReason is someone else's: it reads
 	 * as foreign and survives a save unchanged, whatever the selects say.
 	 *
-	 * @spec openspec/changes/harvest-conflict-policies/specs/harvest-conflict-policies/spec.md
+	 * @spec openspec/changes/archive/2026-11-29-harvest-conflict-policies/specs/harvest-conflict-policies/spec.md
 	 */
 	public function testAForeignTableIsLeftUntouched(): void {
 		$foreign = [

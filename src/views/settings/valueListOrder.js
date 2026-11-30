@@ -5,7 +5,7 @@
  * Reading a value list in the organisation's order and saving a move, shared
  * by the Woo settings sections that order a list (REQ-WVL-002).
  *
- * @spec openspec/changes/woo-value-list-curation/specs/woo-compliance/spec.md#requirement-the-administrators-order-drives-every-pick-list-req-wvl-002
+ * @spec openspec/changes/archive/2026-11-29-woo-value-list-curation/specs/woo-compliance/spec.md#requirement-the-administrators-order-drives-every-pick-list-req-wvl-002
  */
 
 import axios from '@nextcloud/axios'
@@ -25,7 +25,7 @@ export const ORDER_URL = '/apps/opencatalogi/api/woo/value-list-choices/order'
 /**
  * The entries with one moved a place up or down, or null when it cannot move.
  *
- * @spec openspec/changes/woo-value-list-curation/specs/woo-compliance/spec.md#requirement-the-administrators-order-drives-every-pick-list-req-wvl-002
+ * @spec openspec/changes/archive/2026-11-29-woo-value-list-curation/specs/woo-compliance/spec.md#requirement-the-administrators-order-drives-every-pick-list-req-wvl-002
  * @param {Array<object>} entries The entries in their current order.
  * @param {number} index The place of the entry to move.
  * @param {number} delta -1 for up, 1 for down.
@@ -50,7 +50,7 @@ export function moveEntry(entries, index, delta) {
 /**
  * Read one list with the organisation's choices applied.
  *
- * @spec openspec/changes/woo-value-list-curation/specs/woo-compliance/spec.md#requirement-the-administrators-order-drives-every-pick-list-req-wvl-002
+ * @spec openspec/changes/archive/2026-11-29-woo-value-list-curation/specs/woo-compliance/spec.md#requirement-the-administrators-order-drives-every-pick-list-req-wvl-002
  * @param {string} scheme The list, e.g. `soortHandeling`.
  * @return {Promise<object>} The answer: `{entries, choicesUnavailable}`.
  */
@@ -64,7 +64,7 @@ export async function fetchList(scheme) {
 /**
  * Move an entry one place and save the list's new order.
  *
- * @spec openspec/changes/woo-value-list-curation/specs/woo-compliance/spec.md#requirement-the-administrators-order-drives-every-pick-list-req-wvl-002
+ * @spec openspec/changes/archive/2026-11-29-woo-value-list-curation/specs/woo-compliance/spec.md#requirement-the-administrators-order-drives-every-pick-list-req-wvl-002
  * @param {string} scheme The list.
  * @param {Array<object>} entries The entries in their current order.
  * @param {number} index The place of the entry to move.
@@ -93,7 +93,7 @@ export async function saveMove(scheme, entries, index, delta) {
  * Move an entry of a component's list, keeping its `error`, `reordering`
  * and `announcement` state, and apply the server's answer with `apply()`.
  *
- * @spec openspec/changes/woo-value-list-curation/specs/woo-compliance/spec.md#requirement-the-administrators-order-drives-every-pick-list-req-wvl-002
+ * @spec openspec/changes/archive/2026-11-29-woo-value-list-curation/specs/woo-compliance/spec.md#requirement-the-administrators-order-drives-every-pick-list-req-wvl-002
  * @param {object} vm The component: `entries`, `apply()` and the state fields.
  * @param {string} scheme The list.
  * @param {number} index The place of the entry to move.

@@ -1906,14 +1906,14 @@ class PublicationService implements PublicationServiceInterface {
 			return $this->getLocalPublications(queryParams: $queryParams, context: $context);
 		}
 
-		// The local-only page is the answer when the federated sources fail.
-		$localData = $this->fetchLocalPublicationData(queryParams: $queryParams);
-		$responseData = $this->buildLocalAggregateListing(localData: $localData, context: $context);
-
 		try {
-			$responseData = $this->buildFederatedListing(queryParams: $queryParams, localTotal: ($localData['total'] ?? 0), context: $context);
+			$responseData = $this->buildFederatedListing(queryParams: $queryParams, context: $context);
 			$responseData['_performance'] = $this->aggregationPerformance(startTime: $startTime, federated: true);
 		} catch (\Exception $e) {
+			// The local-only page is the answer when the federated sources fail; it is
+			// only searched for then, so a federated request runs one local search.
+			$localData = $this->fetchLocalPublicationData(queryParams: $queryParams);
+			$responseData = $this->buildLocalAggregateListing(localData: $localData, context: $context);
 			$responseData['_performance'] = $this->aggregationPerformance(startTime: $startTime, federated: false);
 		}
 
@@ -2291,8 +2291,10 @@ class PublicationService implements PublicationServiceInterface {
 	 * de-duplicated and re-ordered, and then the requested page is sliced out. Asking
 	 * each source for the same page would give totals and pages that do not add up.
 	 *
+	 * The local total is the total of that first-page local search: a total does not
+	 * depend on the page or the limit, so no second local search is needed for it.
+	 *
 	 * @param array $queryParams The paginated request query.
-	 * @param int|float $localTotal The local total from the first local query.
 	 * @param array $context Pagination, listing switches, request params and base URL.
 	 *
 	 * @return array The listing response.
@@ -2301,7 +2303,7 @@ class PublicationService implements PublicationServiceInterface {
 	 *
 	 * @spec openspec/specs/federation/spec.md
 	 */
-	private function buildFederatedListing(array $queryParams, $localTotal, array $context): array {
+	private function buildFederatedListing(array $queryParams, array $context): array {
 		$sourceParams = $queryParams;
 		$sourceParams['_page'] = 1;
 		$sourceParams['_limit'] = ($context['page'] * $context['limit']);
@@ -2320,7 +2322,7 @@ class PublicationService implements PublicationServiceInterface {
 		$startIndex = (($context['page'] - 1) * $context['limit']);
 		$responseData = $this->buildListingPage(
 			results: array_slice($merged, $startIndex, $context['limit']),
-			total: ((int)($federationResult['total'] ?? 0) + (int)$localTotal),
+			total: ((int)($federationResult['total'] ?? 0) + (int)($allLocalData['total'] ?? 0)),
 			offset: $startIndex,
 			context: $context
 		);
@@ -3019,47 +3021,56 @@ class PublicationService implements PublicationServiceInterface {
 	/**
 	 * Compare two values for sorting
 	 *
-	 * Handles different data types appropriately for sorting
+	 * A null sorts first; two strings that both read as dates compare as dates,
+	 * two numbers as numbers, anything else as strings.
 	 *
 	 * @param mixed $a First value
 	 * @param mixed $b Second value
 	 *
 	 * @return integer -1, 0, or 1 for less than, equal, or greater than
 	 *
-	 * @SuppressWarnings(PHPMD.CyclomaticComplexity)
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md
 	 */
 	private function compareValues($a, $b): int {
-		// Handle null values.
-		if ($a === null && $b === null) {
-			return 0;
+		if ($a === null || $b === null) {
+			return ((int)($a !== null) - (int)($b !== null));
 		}
 
-		if ($a === null) {
-			return -1;
+		$byDate = $this->compareAsDates(a: $a, b: $b);
+		if ($byDate !== null) {
+			return $byDate;
 		}
 
-		if ($b === null) {
-			return 1;
-		}
-
-		// Handle date strings.
-		if (is_string($a) === true && is_string($b) === true) {
-			$dateA = strtotime($a);
-			$dateB = strtotime($b);
-
-			if ($dateA !== false && $dateB !== false) {
-				return ($dateA <=> $dateB);
-			}
-		}
-
-		// Handle numeric values.
 		if (is_numeric($a) === true && is_numeric($b) === true) {
 			return ($a <=> $b);
 		}
 
-		// Handle string comparison.
 		return strcmp((string)$a, (string)$b);
 	}//end compareValues()
+
+	/**
+	 * Compare two values as dates, when both are strings that read as one.
+	 *
+	 * @param mixed $a First value
+	 * @param mixed $b Second value
+	 *
+	 * @return integer|null -1, 0 or 1, or null when either is no date string
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md
+	 */
+	private function compareAsDates($a, $b): ?int {
+		if (is_string($a) === false || is_string($b) === false) {
+			return null;
+		}
+
+		$dateA = strtotime($a);
+		$dateB = strtotime($b);
+		if ($dateA === false || $dateB === false) {
+			return null;
+		}
+
+		return ($dateA <=> $dateB);
+	}//end compareAsDates()
 
 	/**
 	 * Get a single publication with optional federation support

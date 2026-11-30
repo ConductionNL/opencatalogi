@@ -403,40 +403,43 @@ components, page types, a per-app translate closure, and a computed
 - THEN it MUST render through `CnAppRoot` passing the manifest, custom components, page types, translate closure, and computed permissions
 
 ### Requirement: Dashboard overview view (DSH-010)
-The system SHALL provide a `Dashboard.vue` overview. The total publication
-count MUST be sourced from OR's generic ad-hoc aggregation endpoint
-(`GET /api/objects/aggregations/{register}/{schema}/value?metric=count`), NOT
-from a bespoke, page-capped count query — landed via
-`dashboard-consume-or-aggregations`.
+The system SHALL provide a `Dashboard.vue` overview whose counts are uncapped. The total and the status KPIs MUST come from OpenRegister's ad-hoc count (`GET /api/objects/aggregations/{register}/{schema}/value?metric=count`), not from a page-capped query.
 
-The status-breakdown KPIs count each publication under one status. The status is
-COMPUTED from `publicationDate` (P) and `depublicationDate` (D) against "now",
-not stored:
+The status KPIs count each publication under one status. The status is COMPUTED from `publicationDate` (P) and `depublicationDate` (D) against "now", not stored:
 
 - **Concept**: P not set, and D not set or after now
 - **Scheduled**: P after now, and D not set or after P
 - **Published**: P on or before now, and D not set or after now
 - **Depublished**: D on or before now, whatever P is
-- **Invalid window**: P after now and D on or before P, while D is after now.
-  It never goes live. The dashboard counts it in no status KPI; the total
-  tile names how many there are ("Never go live"), and the publication page
-  shows it as an error.
+- **Invalid window**: P after now and D on or before P, while D is after now. It never goes live. The dashboard counts it in no status KPI; the total tile names how many there are ("Never go live"), and the publication page shows it as an error.
 
-The KPIs are differences of ad-hoc counts with `lte` / `gt` / `isnull` date
-filters, so they have no row cap. An invalid window compares two fields, which
-no filter can, so the publications with both dates ahead are read and checked
-in the browser (`services/publicationStatusCounts.js`); that read stops after
-20 pages of 500. When a count fails, or the statuses do not add up to the
-total (a date the filters cannot place, such as an empty one), the KPIs fall
-back to the bounded publication fetch. When only the invalid-window read
-fails, only Scheduled and the invalid windows fall back to it.
+The KPIs are differences of ad-hoc counts with `lte` / `gt` / `isnull` date filters, so they have no row cap. An invalid window compares two fields, which no filter can, so the publications with both dates ahead are read and checked in the browser (`services/publicationStatusCounts.js`); that read stops after 20 pages of 500. When a count fails, or the statuses do not add up to the total (a date the filters cannot place, such as an empty one), the KPIs fall back to the bounded publication fetch. When only the invalid-window read fails, only Scheduled and the invalid windows fall back to it.
 
-**Priority:** Should **Status:** Implemented — total and status-breakdown KPIs come from the ad-hoc aggregation
+The "Publications by Category" chart MUST count each catalogue's register and schema pair with the same ad-hoc count. When no pair count can be read, the chart counts the bounded page.
+
+**Priority:** Should **Status:** Implemented
 
 #### Scenario: dashboard overview shows the publication count
-- GIVEN `Dashboard.vue` renders the overview
-- WHEN it displays the total publication count
-- THEN the count MUST be sourced from OR's ad-hoc aggregation `value` endpoint, not a bespoke `_limit`-capped count query
+<!-- @e2e exclude Count source; proven by tests/vitest/publicationStatusCounts.spec.js "counts total, live and ended at the same moment and derives the statuses" and src/views/dashboard/DashboardStatusCounts.spec.js "reads every count from the aggregation totals". -->
+
+- **GIVEN** `Dashboard.vue` renders the overview with the publication register and schema configured
+- **WHEN** it displays the total and the per-status KPI tiles
+- **THEN** each count is read from OpenRegister's ad-hoc `value?metric=count` endpoint
+- **AND** a zero count stays zero rather than falling back to the page
+
+#### Scenario: more than one page of publications is counted in full
+<!-- @e2e exclude Needs more than 1,000 seeded publications; proven live on 25 Nov 2026 (1,178 publications, KPI 1,178; archive tasks.md, Spec + verification) and by DashboardStatusCounts.spec.js "counts each category from the uncapped pair counts, not the fetched page". -->
+
+- **GIVEN** a catalogue with more publications than the 1,000-row page the dashboard fetches
+- **WHEN** `Dashboard.vue` renders its KPI tiles and category chart
+- **THEN** the KPI and the chart totals match the true totals, not the page size
+
+#### Scenario: a count cannot be read
+<!-- @e2e exclude Failure path; proven by DashboardStatusCounts.spec.js "falls back to the fetched page without aggregation totals" and "counts the fetched page when no pair count could be read". -->
+
+- **GIVEN** no register and schema are configured, or OpenRegister refuses a count
+- **WHEN** the dashboard loads
+- **THEN** the KPI tiles and the chart count the bounded page instead
 
 ### Requirement: Unpublished-content dashboard widgets (DSH-011)
 
@@ -495,6 +498,25 @@ a `DeleteListingDialog`.
 - GIVEN a user manages a listing
 - WHEN they edit or delete it
 - THEN the `EditListingModal` and `DeleteListingDialog` MUST be available to perform those actions
+
+### Requirement: A Dashboard without OpenCatalogi widgets loads none of their code
+
+OpenCatalogi's Nextcloud Dashboard widgets SHALL load their components, Vue,
+the shared nextcloud-vue chunk and the library stylesheet only when the
+Dashboard draws an OpenCatalogi widget. The script every Dashboard loads for
+them SHALL only register the widget ids with `OCA.Dashboard`.
+
+#### Scenario: No OpenCatalogi widget on the layout
+
+- **GIVEN** a user whose Dashboard layout holds no OpenCatalogi widget
+- **WHEN** the Dashboard loads
+- **THEN** opencatalogi-shared-nc-vue.js, opencatalogi-shared-vendor.js and css/nextcloud-vue.css of opencatalogi are not requested
+
+#### Scenario: An OpenCatalogi widget on the layout
+
+- **GIVEN** a user whose Dashboard layout holds the catalogs widget
+- **WHEN** the Dashboard draws it
+- **THEN** the widgets module loads, the library stylesheet is linked once, and the widget renders as before
 
 ## Change history
 

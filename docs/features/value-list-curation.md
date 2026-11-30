@@ -42,6 +42,8 @@ The register is OpenRegister's vocabulary register, filled by the daily value-li
 
 As long as no organisation is activated, every organisation is named in the sitemap as before. Once one is activated, the DiWoo sitemap names a publisher or responsible organisation only when its TOOI identifier is activated. A publication under another organisation keeps its record, the identifier is left out, and the DiWoo validator reports `organisation is not activated` (or `responsible organisation is not activated`). The publish check reports the same gap, so a new publication cannot be published under an organisation that is not activated. When the choices cannot be read, nothing is left out.
 
+The publication form's publisher and responsible-organisation pickers offer the same set: once an organisation is activated, only the activated organisations, by name; before that, every OpenRegister organisation. An activated organisation that OpenRegister no longer holds is not offered.
+
 ## Where the choices show
 
 - `GET /api/woo/categories` (signed-in users) lists the information categories that are not hidden, in the administrator's order. The pickers that read it, such as the catalogue's retention defaults, follow it.
@@ -61,10 +63,10 @@ As long as no organisation is activated, every organisation is named in the site
 | `GET /api/woo/organisations?search=<text>` | administrators | The TOOI organisations whose name or code holds the text, activated ones first, at most 50: `{results: [{uri, label, notation, active, deprecated}], total}`. Without `search`, the activated organisations. |
 | `PUT /api/woo/organisations/activation` | administrators | Activate or deactivate one: `{entry: <TOOI uri>, active: true\|false}`. Answers `{entry, active, organisation, created}`, where `organisation` is the OpenRegister organisation's uuid and `created` says whether it was created. An identifier outside the registers, or an organisation that ended, answers `400`. |
 | `GET /api/woo/organisations/active` | signed-in users | The activated organisations, as the search answers them. |
+| `GET /api/woo/organisations/publishers` | signed-in users | The OpenRegister organisations the publisher and responsible-organisation pickers offer: `{results: [{uuid, name}], total}`. The activated ones once one is activated, every organisation (at most 500) before that. |
 
 A refused save answers `422` with the reason; a request that names an unknown list, no entry, or a field a choice does not have answers `400`.
 
 ## Not yet
 
 - The publication form's category, handling and document type pickers render the schema's own list and do not follow the order yet.
-- The publication form's publisher and responsible-organisation pickers still offer every organisation; they do not read `GET /api/woo/organisations/active` yet. The sitemap and the publish check already follow the activated set.

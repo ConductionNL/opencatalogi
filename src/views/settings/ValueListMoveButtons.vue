@@ -29,7 +29,7 @@ import { NcButton } from '@nextcloud/vue'
  *
  * Emits `move` with -1 or 1; the parent saves the order and announces it.
  *
- * @spec openspec/changes/woo-value-list-curation/specs/woo-compliance/spec.md#requirement-the-administrators-order-drives-every-pick-list-req-wvl-002
+ * @spec openspec/changes/archive/2026-11-29-woo-value-list-curation/specs/woo-compliance/spec.md#requirement-the-administrators-order-drives-every-pick-list-req-wvl-002
  */
 export default {
 	name: 'ValueListMoveButtons',

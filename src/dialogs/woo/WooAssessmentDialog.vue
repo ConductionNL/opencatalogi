@@ -57,7 +57,7 @@ import {
  *
  * @param {object} row The ground from the catalogue.
  * @return {{code: string, label: string}} The option.
- * @spec openspec/changes/woo-document-assessment-screen/specs/woo-transparency/spec.md#requirement-the-batch-page-shows-the-document-queue-and-saves-an-assessment-req-wda-002
+ * @spec openspec/changes/archive/2026-11-29-woo-document-assessment-screen/specs/woo-transparency/spec.md#requirement-the-batch-page-shows-the-document-queue-and-saves-an-assessment-req-wda-002
  */
 export function groundOption(row) {
 	const code = String(row?.article ?? '')
@@ -108,7 +108,7 @@ export default {
 	},
 
 	computed: {
-		/** @spec openspec/changes/woo-document-assessment-screen/specs/woo-transparency/spec.md#requirement-the-batch-page-shows-the-document-queue-and-saves-an-assessment-req-wda-002 */
+		/** @spec openspec/changes/archive/2026-11-29-woo-document-assessment-screen/specs/woo-transparency/spec.md#requirement-the-batch-page-shows-the-document-queue-and-saves-an-assessment-req-wda-002 */
 		title() {
 			return this.target === 'niet_openbaar'
 				? t('opencatalogi', 'Assess as not public')
@@ -124,7 +124,7 @@ export default {
 		/**
 		 * Load the refusal grounds catalogue and preselect the current ones.
 		 *
-		 * @spec openspec/changes/woo-document-assessment-screen/specs/woo-transparency/spec.md#requirement-the-batch-page-shows-the-document-queue-and-saves-an-assessment-req-wda-002
+		 * @spec openspec/changes/archive/2026-11-29-woo-document-assessment-screen/specs/woo-transparency/spec.md#requirement-the-batch-page-shows-the-document-queue-and-saves-an-assessment-req-wda-002
 		 * @return {Promise<void>}
 		 */
 		async loadGrounds() {
@@ -148,7 +148,7 @@ export default {
 		/**
 		 * Hand the chosen ground codes to the page; nothing without one.
 		 *
-		 * @spec openspec/changes/woo-document-assessment-screen/specs/woo-transparency/spec.md#requirement-the-batch-page-shows-the-document-queue-and-saves-an-assessment-req-wda-002
+		 * @spec openspec/changes/archive/2026-11-29-woo-document-assessment-screen/specs/woo-transparency/spec.md#requirement-the-batch-page-shows-the-document-queue-and-saves-an-assessment-req-wda-002
 		 * @return {void}
 		 */
 		confirm() {
@@ -164,7 +164,7 @@ export default {
 		/**
 		 * Close without saving.
 		 *
-		 * @spec openspec/changes/woo-document-assessment-screen/specs/woo-transparency/spec.md#requirement-the-batch-page-shows-the-document-queue-and-saves-an-assessment-req-wda-002
+		 * @spec openspec/changes/archive/2026-11-29-woo-document-assessment-screen/specs/woo-transparency/spec.md#requirement-the-batch-page-shows-the-document-queue-and-saves-an-assessment-req-wda-002
 		 * @return {void}
 		 */
 		close() {
@@ -175,7 +175,7 @@ export default {
 		 * The dialog closed itself (Escape or the close button).
 		 *
 		 * @param {boolean} open Whether it is open.
-		 * @spec openspec/changes/woo-document-assessment-screen/specs/woo-transparency/spec.md#requirement-the-batch-page-shows-the-document-queue-and-saves-an-assessment-req-wda-002
+		 * @spec openspec/changes/archive/2026-11-29-woo-document-assessment-screen/specs/woo-transparency/spec.md#requirement-the-batch-page-shows-the-document-queue-and-saves-an-assessment-req-wda-002
 		 * @return {void}
 		 */
 		onOpenChange(open) {
