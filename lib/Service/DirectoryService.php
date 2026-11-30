@@ -50,6 +50,8 @@ use OCP\App\IAppManager;
 use OCP\AppFramework\Db\DoesNotExistException;
 use OCP\AppFramework\Db\MultipleObjectsReturnedException;
 use OCP\IAppConfig;
+use OCP\ICache;
+use OCP\ICacheFactory;
 use OCP\IRequest;
 use OCP\IURLGenerator;
 use Psr\Container\ContainerExceptionInterface;
@@ -167,6 +169,24 @@ class DirectoryService implements DirectoryServiceInterface {
 	 * @var string|null
 	 */
 	private ?string $cachedDirsFlags = null;
+
+	/**
+	 * How long a peer's publications answer answers the same query again, in seconds.
+	 *
+	 * Decision 30 Nov 2026 (federated listings freshness, option a): Search may show
+	 * remote rows up to a minute old; local rows are never cached.
+	 *
+	 * @var integer
+	 */
+	public const PEER_ANSWER_TTL = 60;
+
+	/**
+	 * The distributed cache that holds peer answers: null until first asked for,
+	 * false when this instance has none.
+	 *
+	 * @var ICache|false|null
+	 */
+	private ICache|false|null $peerAnswerCache = null;
 
 	/**
 	 * Constructor for DirectoryService
@@ -1299,6 +1319,7 @@ class DirectoryService implements DirectoryServiceInterface {
 	 * @SuppressWarnings(PHPMD.BooleanArgumentFlag)
 	 *
 	 * @spec openspec/specs/federation/spec.md
+	 * @spec openspec/changes/federated-peer-answers-cached/specs/federation/spec.md#requirement-a-peer-s-answer-is-reused-for-the-same-query-for-a-minute-req-fpc-001
 	 */
 	public function getPublications(array $guzzleConfig = [], bool $includeDefault = false): array {
 		$directories = $this->getUniqueDirectories(availableOnly: true, defaultOnly: $includeDefault);
@@ -1321,6 +1342,7 @@ class DirectoryService implements DirectoryServiceInterface {
 			'query' => $this->peerQuery(guzzleConfig: $guzzleConfig, extraQuery: ['_include_catalogs' => 'true']),
 			'endpointFor' => static fn (string $directoryUrl): string => $directoryUrl,
 			'parse' => $this->parsePeerPublications(...),
+			'cacheTtl' => self::PEER_ANSWER_TTL,
 		];
 		$targets = $this->peerTargets(directories: $directories, lookup: $lookup);
 		$answers = $this->fetchFromPeers(targets: $targets, lookup: $lookup);
@@ -2615,12 +2637,14 @@ class DirectoryService implements DirectoryServiceInterface {
 	 * Call each peer and parse its answer.
 	 *
 	 * @param array $targets The peer requests, as built by peerTargets()
-	 * @param array $lookup The lookup: the caller's `guzzleConfig`, merged over the defaults, and `parse`,
-	 *                      which turns a decoded answer into a result or null when unusable
+	 * @param array $lookup The lookup: the caller's `guzzleConfig`, merged over the defaults, `parse`,
+	 *                      which turns a decoded answer into a result or null when unusable, and
+	 *                      optionally `cacheTtl`, the seconds a usable answer answers the same request again
 	 *
 	 * @return array<int, array|null> The parsed answers, indexed like $targets; null for a failed peer
 	 *
 	 * @spec openspec/specs/federation/spec.md
+	 * @spec openspec/changes/federated-peer-answers-cached/specs/federation/spec.md#requirement-a-peer-s-answer-is-reused-for-the-same-query-for-a-minute-req-fpc-001
 	 */
 	private function fetchFromPeers(array $targets, array $lookup): array {
 		$defaultGuzzleConfig = [
@@ -2636,14 +2660,86 @@ class DirectoryService implements DirectoryServiceInterface {
 			RequestOptions::HTTP_ERRORS => false,
 		];
 		$lookup['client'] = new Client(array_merge($defaultGuzzleConfig, $lookup['guzzleConfig']));
+		$headers = array_merge(
+			$defaultGuzzleConfig[RequestOptions::HEADERS],
+			($lookup['guzzleConfig'][RequestOptions::HEADERS] ?? [])
+		);
 
 		$answers = [];
 		foreach ($targets as $target) {
-			$answers[] = $this->fetchFromPeer(url: $target['url'], lookup: $lookup);
+			$answers[] = $this->cachedPeerAnswer(url: $target['url'], headers: $headers, lookup: $lookup);
 		}
 
 		return $answers;
 	}//end fetchFromPeers()
+
+	/**
+	 * One peer's answer, from the peer-answer cache when the lookup asks for it.
+	 *
+	 * The key is the full request URL (endpoint and query) plus the headers sent,
+	 * so a different query, page or language is never answered from another one's
+	 * entry. Only a usable answer is kept; a failed peer is asked again next time.
+	 * Without a cache, or for a lookup without `cacheTtl`, the peer is always asked.
+	 *
+	 * @param string $url The URL to call
+	 * @param array $headers The request headers, which take part in the key
+	 * @param array $lookup The lookup, as for fetchFromPeer(), with an optional `cacheTtl` in seconds
+	 *
+	 * @return array|null The parsed answer, or null for a failed peer
+	 *
+	 * @spec openspec/changes/federated-peer-answers-cached/specs/federation/spec.md#requirement-a-peer-s-answer-is-reused-for-the-same-query-for-a-minute-req-fpc-001
+	 */
+	private function cachedPeerAnswer(string $url, array $headers, array $lookup): ?array {
+		$ttl = (int)($lookup['cacheTtl'] ?? 0);
+		$cache = $this->peerAnswerCache();
+		if ($ttl <= 0 || $cache === null) {
+			return $this->fetchFromPeer(url: $url, lookup: $lookup);
+		}
+
+		ksort($headers);
+		$key = 'peer_' . hash('sha256', $url . "\n" . (string)json_encode($headers));
+		$cached = $cache->get($key);
+		if (is_array($cached) === true) {
+			return $cached;
+		}
+
+		$answer = $this->fetchFromPeer(url: $url, lookup: $lookup);
+		if ($answer !== null) {
+			$cache->set($key, $answer, $ttl);
+		}
+
+		return $answer;
+	}//end cachedPeerAnswer()
+
+	/**
+	 * The distributed cache peer answers are kept in, read from the container once.
+	 *
+	 * Resolved lazily so the constructor keeps its arguments and a service built
+	 * without a cache factory (or without its constructor) simply asks the peers.
+	 *
+	 * @return ICache|null The cache, or null when this instance has none
+	 *
+	 * @spec openspec/changes/federated-peer-answers-cached/specs/federation/spec.md#requirement-a-peer-s-answer-is-reused-for-the-same-query-for-a-minute-req-fpc-001
+	 */
+	private function peerAnswerCache(): ?ICache {
+		if ($this->peerAnswerCache === null) {
+			$this->peerAnswerCache = false;
+			try {
+				$factory = $this->container->get(ICacheFactory::class);
+				if ($factory instanceof ICacheFactory) {
+					$this->peerAnswerCache = $factory->createDistributed('opencatalogi_peer_answers');
+				}
+			} catch (\Throwable) {
+				// No container or no cache factory: every request asks the peers.
+			}
+		}
+
+		if ($this->peerAnswerCache === false) {
+			return null;
+		}
+
+		return $this->peerAnswerCache;
+	}//end peerAnswerCache()
 
 	/**
 	 * The language header a peer read forwards: the language the visitor asked
