@@ -24,7 +24,7 @@
  *
  * @link https://www.OpenCatalogi.nl
  *
- * @spec openspec/changes/publications-name-their-responsible-organisation/specs/woo-compliance/spec.md#requirement-the-publishers-rsin-travels-with-every-stored-document-req-pro-002
+ * @spec openspec/changes/archive/2026-11-29-publications-name-their-responsible-organisation/specs/woo-compliance/spec.md#requirement-the-publishers-rsin-travels-with-every-stored-document-req-pro-002
  */
 
 declare(strict_types=1);
@@ -43,7 +43,7 @@ use Throwable;
 /**
  * Stamps the publisher's RSIN, name and TOOI identifier onto an attached file.
  *
- * @spec openspec/changes/publications-name-their-responsible-organisation/specs/woo-compliance/spec.md#requirement-the-publishers-rsin-travels-with-every-stored-document-req-pro-002
+ * @spec openspec/changes/archive/2026-11-29-publications-name-their-responsible-organisation/specs/woo-compliance/spec.md#requirement-the-publishers-rsin-travels-with-every-stored-document-req-pro-002
  */
 class PublisherFileStamp implements PublisherFileStampInterface {
 	use ReadsObjectProperties;
@@ -96,7 +96,7 @@ class PublisherFileStamp implements PublisherFileStampInterface {
 	 *
 	 * @return array<int, string>|null The labels written, or null when nothing could be written.
 	 *
-	 * @spec openspec/changes/publications-name-their-responsible-organisation/specs/woo-compliance/spec.md#requirement-the-publishers-rsin-travels-with-every-stored-document-req-pro-002
+	 * @spec openspec/changes/archive/2026-11-29-publications-name-their-responsible-organisation/specs/woo-compliance/spec.md#requirement-the-publishers-rsin-travels-with-every-stored-document-req-pro-002
 	 */
 	public function stamp(object $files, mixed $publication, int $fileId): ?array {
 		$change = self::METADATA_CHANGE;
@@ -122,7 +122,7 @@ class PublisherFileStamp implements PublisherFileStampInterface {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/publications-name-their-responsible-organisation/tasks.md#task-2.2d
+	 * @spec openspec/changes/archive/2026-11-29-publications-name-their-responsible-organisation/tasks.md#task-2.2d
 	 */
 	public function stampUploaded(string $publicationId, int $fileId, string $register, string $schema): void {
 		try {
@@ -161,7 +161,7 @@ class PublisherFileStamp implements PublisherFileStampInterface {
 	 *
 	 * @return array<int, string> The labels.
 	 *
-	 * @spec openspec/changes/publications-name-their-responsible-organisation/specs/woo-compliance/spec.md#requirement-the-publishers-rsin-travels-with-every-stored-document-req-pro-002
+	 * @spec openspec/changes/archive/2026-11-29-publications-name-their-responsible-organisation/specs/woo-compliance/spec.md#requirement-the-publishers-rsin-travels-with-every-stored-document-req-pro-002
 	 */
 	public static function labels(array $identity): array {
 		$rsin = ($identity['rsin'] ?? null);
@@ -191,7 +191,7 @@ class PublisherFileStamp implements PublisherFileStampInterface {
 	 *
 	 * @return string|null The RSIN.
 	 *
-	 * @spec openspec/changes/publications-name-their-responsible-organisation/tasks.md#task-2.2b
+	 * @spec openspec/changes/archive/2026-11-29-publications-name-their-responsible-organisation/tasks.md#task-2.2b
 	 */
 	public static function rsinOf(array $labels): ?string {
 		return self::valueOf(labels: $labels, prefix: self::RSIN_LABEL);
@@ -204,7 +204,7 @@ class PublisherFileStamp implements PublisherFileStampInterface {
 	 *
 	 * @return string|null The name.
 	 *
-	 * @spec openspec/changes/publications-name-their-responsible-organisation/tasks.md#task-2.2c
+	 * @spec openspec/changes/archive/2026-11-29-publications-name-their-responsible-organisation/tasks.md#task-2.2c
 	 */
 	public static function publisherOf(array $labels): ?string {
 		if (self::rsinOf(labels: $labels) === null) {
@@ -222,7 +222,7 @@ class PublisherFileStamp implements PublisherFileStampInterface {
 	 *
 	 * @return string|null The value.
 	 *
-	 * @spec openspec/changes/publications-name-their-responsible-organisation/tasks.md#task-2.2b
+	 * @spec openspec/changes/archive/2026-11-29-publications-name-their-responsible-organisation/tasks.md#task-2.2b
 	 */
 	private static function valueOf(array $labels, string $prefix): ?string {
 		foreach ($labels as $label) {
@@ -258,7 +258,7 @@ class PublisherFileStamp implements PublisherFileStampInterface {
 	 *
 	 * @return string|null The RSIN the publication holds after the call, or null when none was stored.
 	 *
-	 * @spec openspec/changes/publications-name-their-responsible-organisation/tasks.md#task-2.2b
+	 * @spec openspec/changes/archive/2026-11-29-publications-name-their-responsible-organisation/tasks.md#task-2.2b
 	 */
 	public function record(object $objects, string $publicationId, array $labels, string $register, string $schema): ?string {
 		$rsin = self::rsinOf(labels: $labels);

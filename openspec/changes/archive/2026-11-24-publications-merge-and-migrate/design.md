@@ -5,7 +5,7 @@
 Both boards sit on the Publications list with two rows selected and the
 selection bar showing "2 selected".
 
-**OcSamenvoegen** draws the dialog "Merge objects", "Step 2 of 3, Configure
+**OcMerge** draws the dialog "Merge objects", "Step 2 of 3, Configure
 merge", with the steps Select target object, Configure merge, Merge report.
 It shows the register and schema with the note "Objects can only be merged if
 they belong to the same register and schema", the line `Merging "<source>"
@@ -18,7 +18,7 @@ source object is deleted. The merge report then counts properties changed,
 files and relations transferred, and references updated." Buttons Cancel,
 Back, Merge objects.
 
-**OcMigreren** draws "Migrate 3 objects", "Step 3 of 4, property mapping",
+**OcMigrate** draws "Migrate 3 objects", "Step 3 of 4, property mapping",
 steps Confirm object selection, Select target register and schema, Property
 mapping, Migration report. Source and target register and schema, the note
 "Properties not mapped will be discarded", a two-column mapping, a warning

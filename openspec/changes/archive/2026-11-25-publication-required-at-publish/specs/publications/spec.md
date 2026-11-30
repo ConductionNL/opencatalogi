@@ -2,7 +2,7 @@
 
 ## Purpose
 
-A publication may be saved incomplete as a draft; the fields a public record needs are required from review on. Design: `../../design.md`. Boards `OcNieuwePublicatie`, `OcPublicatieBewerken` and `OcPubliceren` on canvas 5NkFW28vZUUij43xzxHg5a.
+A publication may be saved incomplete as a draft; the fields a public record needs are required from review on. Design: `../../design.md`. Boards `OcNewPublication`, `OcEditPublication` and `OcPublish` on canvas 5NkFW28vZUUij43xzxHg5a.
 
 ## ADDED Requirements
 

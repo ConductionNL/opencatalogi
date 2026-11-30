@@ -19,7 +19,7 @@
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * @version GIT: <git_id>
  * @link https://www.OpenCatalogi.nl
- * @spec openspec/changes/woo-value-list-curation/tasks.md#task-4.2
+ * @spec openspec/changes/archive/2026-11-29-woo-value-list-curation/tasks.md#task-4.2
  */
 
 declare(strict_types=1);
@@ -33,7 +33,7 @@ use Throwable;
 /**
  * How many publications are filed under one information category.
  *
- * @spec openspec/changes/woo-value-list-curation/specs/woo-compliance/spec.md#requirement-categories-that-do-not-apply-are-hidden-and-their-sitemap-stays-valid-req-wvl-004
+ * @spec openspec/changes/archive/2026-11-29-woo-value-list-curation/specs/woo-compliance/spec.md#requirement-categories-that-do-not-apply-are-hidden-and-their-sitemap-stays-valid-req-wvl-004
  */
 class HiddenCategoryCheck {
 
@@ -66,7 +66,7 @@ class HiddenCategoryCheck {
 	 *
 	 * @return int|null The count; null when OpenRegister or the publication schema cannot be read.
 	 *
-	 * @spec openspec/changes/woo-value-list-curation/specs/woo-compliance/spec.md#requirement-categories-that-do-not-apply-are-hidden-and-their-sitemap-stays-valid-req-wvl-004
+	 * @spec openspec/changes/archive/2026-11-29-woo-value-list-curation/specs/woo-compliance/spec.md#requirement-categories-that-do-not-apply-are-hidden-and-their-sitemap-stays-valid-req-wvl-004
 	 */
 	public function publicationsUnder(string $entry): ?int {
 		$values = $this->valuesOf(entry: $entry);

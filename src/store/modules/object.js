@@ -81,6 +81,9 @@ let menuCatalogsSequence = 0
 let menuCatalogsWalk = null
 // The settings read in flight, so concurrent callers at boot share one request.
 let settingsRequest = null
+let fullSchemasRequest = null
+
+const SETTINGS_URL = '/index.php/apps/opencatalogi/api/settings'
 
 /**
  * The query for a related-data request: the caller's params, and for `uses`
@@ -655,6 +658,39 @@ function isBareFetch(params) {
 }
 
 /**
+ * Whether a catalog list answer holds every catalog: its total is known and
+ * no larger than the rows it carries.
+ *
+ * @param {object} data The collection response.
+ * @return {boolean} True when no other page exists.
+ *
+ * @spec openspec/specs/retrofit-2026-05-26-app-shell-settings/spec.md#requirement-catalog-driven-main-menu-req-shell-004
+ */
+function holdsEveryCatalog(data) {
+	const total = Number(data?.total)
+	return (
+		Array.isArray(data?.results)
+		&& Number.isFinite(total)
+		&& data.results.length >= total
+	)
+}
+
+/**
+ * The navigation's catalog entries from catalog objects: only catalogs with
+ * a slug (the publications route needs one), in menu-entry shape.
+ *
+ * @param {Array<object>} catalogs The catalog objects.
+ * @return {Array<{id: string|null, slug: string, title: string, registers: Array<number>, schemas: Array<number>}>} The menu entries.
+ *
+ * @spec openspec/specs/retrofit-2026-05-26-app-shell-settings/spec.md#requirement-catalog-driven-main-menu-req-shell-004
+ */
+function toMenuCatalogs(catalogs) {
+	return catalogs
+		.filter((catalog) => catalog && catalog.slug)
+		.map(toMenuCatalog)
+}
+
+/**
  * Object types that are not indexed in Solr and are read from the database.
  */
 const NON_INDEXED_TYPES = [
@@ -1164,6 +1200,9 @@ export const useObjectStore = defineStore('object', {
 	state: () => ({
 		/** @type {{objectTypes: Array<string>, configuration: {[key: string]: any}}|null} */
 		settings: null,
+		// Whether settings.availableRegisters carries full schemas (properties, required, ...)
+		// rather than the {id, uuid, slug, title} summaries the page boot reads.
+		fullSchemasLoaded: false,
 		/** @type {{[key: string]: {[key: string]: any}}} */
 		objects: {},
 		/** @type {{[key: string]: {results: Array<any>}}} */
@@ -1924,8 +1963,11 @@ export const useObjectStore = defineStore('object', {
 				// Boot and every catalog write reload this collection without
 				// params, so a bare reload refreshes the navigation's catalog
 				// entries. Paged and searched list fetches leave them alone.
+				// When that read already holds every catalog, it is the menu's
+				// source too, so the menu walk is not sent (PERF-HANDOFF lever e).
 				if (type === 'catalog' && !append && isBareFetch(params)) {
-					this.fetchMenuCatalogs(fetchStarted).catch((error) => {
+					const known = holdsEveryCatalog(data) ? data.results : null
+					this.fetchMenuCatalogs(fetchStarted, known).catch((error) => {
 						// eslint-disable-next-line no-console
 						console.warn(
 							'Failed to refresh the catalog menu entries:',
@@ -1955,19 +1997,26 @@ export const useObjectStore = defineStore('object', {
 		 * `freshAfter`, so concurrent reloads share one walk. Otherwise it starts
 		 * a new walk, and a walk that a newer one has overtaken is discarded.
 		 *
+		 * With `known`, the catalogs a read already holds in full, no request is
+		 * sent: those catalogs are the entries, taking the same turn as a walk.
+		 *
 		 * @param {number} [freshAfter] Sequence number the joined walk must have started after; by default the call always starts a new walk.
+		 * @param {Array<object>|null} [known] Every catalog, as a complete catalog read answered them; null walks the list.
 		 * @return {Promise<void>}
 		 *
 		 * @spec openspec/specs/retrofit-2026-05-26-app-shell-settings/spec.md#requirement-catalog-driven-main-menu-req-shell-004
 		 */
-		fetchMenuCatalogs(freshAfter = ++menuCatalogsSequence) {
+		fetchMenuCatalogs(freshAfter = ++menuCatalogsSequence, known = null) {
 			if (menuCatalogsWalk && menuCatalogsWalk.started > freshAfter) {
 				return menuCatalogsWalk.promise
 			}
 
 			const started = ++menuCatalogsSequence
 			const isCurrent = () => menuCatalogsWalk?.started === started
-			const promise = this._walkMenuCatalogs()
+			const source = Array.isArray(known)
+				? Promise.resolve(toMenuCatalogs(known))
+				: this._walkMenuCatalogs()
+			const promise = source
 				.then((catalogs) => {
 					if (isCurrent()) {
 						this.menuCatalogs = catalogs
@@ -2019,9 +2068,7 @@ export const useObjectStore = defineStore('object', {
 				page++
 			} while (page <= pages && page <= MENU_CATALOGS_MAX_PAGES)
 
-			return results
-				.filter((catalog) => catalog && catalog.slug)
-				.map(toMenuCatalog)
+			return toMenuCatalogs(results)
 		},
 
 		/**
@@ -2159,8 +2206,11 @@ export const useObjectStore = defineStore('object', {
 		 */
 		async _loadSettings() {
 			try {
+				// Every page reads the settings; it asks for schema summaries so the
+				// answer does not carry every schema of every register. A store that
+				// already holds the full schemas keeps reading them in full.
 				const response = await fetch(
-					'/index.php/apps/opencatalogi/api/settings',
+					this.fullSchemasLoaded ? SETTINGS_URL : `${SETTINGS_URL}?schemas=summary`,
 				)
 				if (!response.ok) throw new Error('Failed to fetch settings')
 				this.settings = await response.json()
@@ -2169,6 +2219,45 @@ export const useObjectStore = defineStore('object', {
 			} catch (error) {
 				console.error('Error fetching settings:', error)
 				throw error
+			}
+		},
+
+		/**
+		 * Read the settings with the full schemas (properties, required, lifecycle),
+		 * once per store. Forms and checks that read a schema's properties from
+		 * `availableSchemas` call this first; the page boot reads summaries only.
+		 * A failed read keeps the summaries and is not thrown.
+		 *
+		 * @return {Promise<void>}
+		 * @spec openspec/specs/generic-object-modals/spec.md
+		 */
+		ensureFullSchemas() {
+			if (this.fullSchemasLoaded) return Promise.resolve()
+			if (!fullSchemasRequest) {
+				fullSchemasRequest = this._loadFullSchemas().finally(() => {
+					fullSchemasRequest = null
+				})
+			}
+			return fullSchemasRequest
+		},
+
+		/**
+		 * One full-schema settings read; callers go through ensureFullSchemas.
+		 *
+		 * @return {Promise<void>}
+		 * @private
+		 * @spec openspec/specs/generic-object-modals/spec.md
+		 */
+		async _loadFullSchemas() {
+			try {
+				const response = await fetch(SETTINGS_URL)
+				if (!response.ok) throw new Error('Failed to fetch settings')
+				this.settings = await response.json()
+				this.fullSchemasLoaded = true
+				this._registerTypesFromSettings()
+			} catch {
+				// Keep the summaries: the forms then show what they show without a
+				// schema's properties, and the next ensureFullSchemas() asks again.
 			}
 		},
 

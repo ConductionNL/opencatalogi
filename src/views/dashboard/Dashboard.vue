@@ -8,7 +8,7 @@
 			:title="t('opencatalogi', 'Dashboard')"
 			:widgets="widgetDefs"
 			:layout="dashboardLayout"
-			:loading="globalLoading && !hasData"
+			:loading="false"
 			:emptyLabel="t('opencatalogi', 'No widgets configured')"
 			:unavailableLabel="t('opencatalogi', 'Widget not available')"
 			:refreshing="globalLoading"
@@ -66,6 +66,9 @@
 							},
 						},
 					}" />
+				<div v-else-if="!loaded.categories" class="widget-empty">
+					<NcLoadingIcon :size="32" />
+				</div>
 				<div v-else class="widget-empty">
 					<DatabaseEyeOutline :size="40" class="widget-empty-icon" />
 					<p>{{ t('opencatalogi', 'No publications found') }}</p>
@@ -77,6 +80,7 @@
 				<CnStatsBlock
 					:title="t('opencatalogi', 'Publications')"
 					:count="kpis.publicationCount"
+					:loading="!countsReady"
 					:countLabel="t('opencatalogi', 'publications')"
 					:icon="DatabaseEyeOutline"
 					variant="primary"
@@ -90,6 +94,7 @@
 				<CnStatsBlock
 					:title="t('opencatalogi', 'Concept Publications')"
 					:count="kpis.conceptPublicationCount"
+					:loading="!countsReady"
 					:countLabel="t('opencatalogi', 'concept')"
 					:icon="FileDocumentEditOutline"
 					variant="warning"
@@ -103,6 +108,7 @@
 				<CnStatsBlock
 					:title="t('opencatalogi', 'Published')"
 					:count="kpis.publishedPublicationCount"
+					:loading="!countsReady"
 					:countLabel="t('opencatalogi', 'published')"
 					:icon="FileDocumentCheckOutline"
 					variant="success"
@@ -116,6 +122,7 @@
 				<CnStatsBlock
 					:title="t('opencatalogi', 'Depublished')"
 					:count="kpis.depublishedPublicationCount"
+					:loading="!countsReady"
 					:countLabel="t('opencatalogi', 'depublished')"
 					:icon="AlertOutline"
 					variant="error"
@@ -129,6 +136,7 @@
 				<CnStatsBlock
 					:title="t('opencatalogi', 'Catalogs')"
 					:count="kpis.catalogCount"
+					:loading="!loaded.catalogs"
 					:countLabel="t('opencatalogi', 'catalogs')"
 					:icon="Bookshelf"
 					variant="default"
@@ -140,6 +148,7 @@
 				<CnStatsBlock
 					:title="t('opencatalogi', 'Attachments')"
 					:count="kpis.attachmentCount"
+					:loading="!loaded.publications"
 					:countLabel="t('opencatalogi', 'attachments')"
 					:icon="Paperclip"
 					variant="default"
@@ -170,6 +179,9 @@
 					:categories="activityChartData.labels"
 					:height="280"
 					:options="areaChartOptions()" />
+				<div v-else-if="!loaded.activity" class="widget-empty">
+					<NcLoadingIcon :size="32" />
+				</div>
 				<div v-else class="widget-empty">
 					<ChartAreaspline :size="40" class="widget-empty-icon" />
 					<p>{{ t('opencatalogi', 'No activity recorded yet') }}</p>
@@ -192,6 +204,9 @@
 					:categories="usageChartData.labels"
 					:height="240"
 					:options="areaChartOptions(usageChartColors)" />
+				<div v-else-if="!loaded.usage" class="widget-empty">
+					<NcLoadingIcon :size="32" />
+				</div>
 				<div v-else class="widget-empty">
 					<ChartAreaspline :size="40" class="widget-empty-icon" />
 					<p>{{ t('opencatalogi', 'No usage data yet') }}</p>
@@ -210,7 +225,10 @@
 			<!-- Popular Search Terms widget -->
 			<template #widget-popular-searches>
 				<div class="search-terms-content">
-					<div v-if="popularSearchTerms.length === 0" class="widget-empty">
+					<div v-if="!loaded.searches" class="widget-empty">
+						<NcLoadingIcon :size="32" />
+					</div>
+					<div v-else-if="popularSearchTerms.length === 0" class="widget-empty">
 						{{ t('opencatalogi', 'No search data yet') }}
 					</div>
 					<div v-else class="search-terms-list">
@@ -235,8 +253,11 @@
 				:key="list.id"
 				#[`widget-${list.id}`]>
 				<div class="concept-widget-content" tabindex="0">
+					<div v-if="!loaded.publications" class="widget-empty">
+						<NcLoadingIcon :size="32" />
+					</div>
 					<div
-						v-if="list.publications.length === 0"
+						v-else-if="list.publications.length === 0"
 						class="widget-empty">
 						{{ list.emptyText }}
 					</div>
@@ -344,7 +365,7 @@ import {
 // import Paperclip from 'vue-material-design-icons/Paperclip.vue'
 // import PaperclipOff from 'vue-material-design-icons/PaperclipOff.vue'
 import { loadState } from '@nextcloud/initial-state'
-import { NcButton } from '@nextcloud/vue'
+import { NcButton, NcLoadingIcon } from '@nextcloud/vue'
 import AlertOutline from 'vue-material-design-icons/AlertOutline.vue'
 import Bookshelf from 'vue-material-design-icons/Bookshelf.vue'
 import ChartAreaspline from 'vue-material-design-icons/ChartAreaspline.vue'
@@ -691,6 +712,7 @@ export default {
 	name: 'Dashboard',
 	components: {
 		NcButton,
+		NcLoadingIcon,
 		CnDashboardPage,
 		CnStatsBlock,
 		CnChartWidget,
@@ -716,6 +738,18 @@ export default {
 			// TODO: Re-add when concept attachments widget is restored. Do NOT remove.
 			// PaperclipOff,
 			globalLoading: false,
+			// Which reads have answered at least once. The grid shows at once and
+			// each widget shows its own loading state until its read answers, so
+			// the page's first content does not wait for its slowest read.
+			loaded: {
+				catalogs: false,
+				publications: false,
+				activity: false,
+				usage: false,
+				searches: false,
+				categories: false,
+			},
+
 			error: null,
 			refreshTimer: null,
 			dashboardLayout: [...DEFAULT_LAYOUT],
@@ -846,6 +880,17 @@ export default {
 		},
 
 		/**
+		 * Whether the publication counts can be shown: the uncapped counts have
+		 * answered, or the publication page they fall back to has.
+		 *
+		 * @return {boolean}
+		 * @spec openspec/specs/dashboard/spec.md#requirement-dashboard-overview-view-dsh-010
+		 */
+		countsReady() {
+			return this.statusCounts !== null || this.loaded.publications
+		},
+
+		/**
 		 * First catalog slug available in the store, used for Publications route navigation.
 		 *
 		 * @spec openspec/specs/retrofit-2026-05-26-dashboard-widgets/spec.md#requirement-dashboard-actions-and-layout-req-dash-002
@@ -924,15 +969,18 @@ export default {
 			this.error = null
 
 			try {
+				const settle = (read, key) => Promise.resolve(read).finally(() => {
+					this.loaded[key] = true
+				})
 				await Promise.allSettled([
-					objectStore.fetchCollection('catalog'),
+					settle(objectStore.fetchCollection('catalog'), 'catalogs'),
 					this.fetchPublicationAggregations(),
-					this.fetchAllPublications(),
-					this.fetchActivityChart(),
-					this.fetchUsageChart(),
-					this.fetchPopularSearchTerms(),
+					settle(this.fetchAllPublications(), 'publications'),
+					settle(this.fetchActivityChart(), 'activity'),
+					settle(this.fetchUsageChart(), 'usage'),
+					settle(this.fetchPopularSearchTerms(), 'searches'),
 				])
-				await this.fetchCategoryCounts()
+				await settle(this.fetchCategoryCounts(), 'categories')
 			} catch (err) {
 				this.error =
 					err.message || t('opencatalogi', 'Failed to load dashboard data')
@@ -987,7 +1035,7 @@ export default {
 		 */
 		async fetchCategoryCounts() {
 			this.categoryCounts = await fetchPairCounts({
-				pairs: catalogPairs(this.catalogs),
+				pairs: catalogPairs(this.catalogs, objectStore.availableRegisters),
 				prefix: window.location.pathname.includes('/index.php')
 					? '/index.php'
 					: '',

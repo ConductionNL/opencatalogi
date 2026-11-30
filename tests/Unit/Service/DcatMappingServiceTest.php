@@ -551,7 +551,7 @@ class DcatMappingServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/published-file-carries-its-facts/specs/woo-compliance/spec.md#requirement-a-files-type-comes-from-its-bytes-req-pff-001
+	 * @spec openspec/changes/archive/2026-11-29-published-file-carries-its-facts/specs/woo-compliance/spec.md#requirement-a-files-type-comes-from-its-bytes-req-pff-001
 	 */
 	public function testTheMediaTypeComesFromTheBytes(): void {
 		$pdf = $this->createMock(File::class);
@@ -583,7 +583,7 @@ class DcatMappingServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/harvest-feed-intake/tasks.md#task-2.3
+	 * @spec openspec/changes/archive/2026-11-29-harvest-feed-intake/tasks.md#task-2.3
 	 */
 	public function testAHarvestedPublicationWritesItsSourceAsDctSource(): void {
 		$publication = [
@@ -611,7 +611,7 @@ class DcatMappingServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/harvest-feed-intake/tasks.md#task-2.3
+	 * @spec openspec/changes/archive/2026-11-29-harvest-feed-intake/tasks.md#task-2.3
 	 */
 	public function testASourceThatIsNotAnAddressIsLeftOut(): void {
 		$publication = ['id' => 'uuid-10', 'title' => 'Local', 'source' => 'not an address'];

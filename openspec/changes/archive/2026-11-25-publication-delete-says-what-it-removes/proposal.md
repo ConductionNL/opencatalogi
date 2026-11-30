@@ -10,7 +10,7 @@ depends_on: []
 **opencatalogi matrix, row `pub-delete`**, "Delete one publication after a
 confirmation that says what disappears from the public side.", rated
 `partial`, `built.state` `specified`. Drawn on board
-**OcPublicatieVerwijderen** (canvas part 2, `QAAxpcsFKBCvDUGbQbwtCa`).
+**OcDeletePublication** (canvas part 2, `QAAxpcsFKBCvDUGbQbwtCa`).
 
 Until now the board rode on row `pub-bulk` ("Publish, withdraw or delete many
 publications in one action"). That row is about the selection bar and is

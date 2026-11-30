@@ -275,6 +275,15 @@ class OpenApiParityTest extends TestCase {
 				continue;
 			}
 
+			// An HTML page (the public value-lists page) is not part of the JSON API this
+			// document describes; its JSON twin is documented on its own route.
+			$returns = $method->getReturnType();
+			if ($returns instanceof \ReflectionNamedType === true
+				&& is_a($returns->getName(), \OCP\AppFramework\Http\TemplateResponse::class, true) === true
+			) {
+				continue;
+			}
+
 			$verb = strtoupper((string)$route['verb']);
 			$path = $this->ncPathToOpenApiPath((string)$route['url']);
 			$key = $verb . ' ' . $path;

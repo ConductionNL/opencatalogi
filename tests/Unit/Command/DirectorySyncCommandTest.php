@@ -34,7 +34,7 @@ class DirectorySyncCommandTest extends TestCase {
 	 */
 	public function testSyncsEveryDirectoryAndExitsOneOnAFailure(): void {
 		$service = $this->createMock(DirectoryServiceInterface::class);
-		$service->expects($this->once())->method('doCronSync')->willReturn([
+		$service->expects($this->once())->method('doCronSync')->with(true)->willReturn([
 			'total_directories' => 2,
 			'synced_directories' => 1,
 			'failed_directories' => 1,
@@ -61,7 +61,7 @@ class DirectorySyncCommandTest extends TestCase {
 		$url = 'https://catalogus.voorbeeldgemeente.nl/index.php/apps/opencatalogi/api/directory';
 		$service = $this->createMock(DirectoryServiceInterface::class);
 		$service->expects($this->never())->method('doCronSync');
-		$service->expects($this->once())->method('syncDirectory')->with($url)->willReturn($this->oneResult());
+		$service->expects($this->once())->method('syncDirectory')->with($url, true)->willReturn($this->oneResult());
 
 		$tester = new CommandTester(new DirectorySyncCommand($service));
 		$exit = $tester->execute(['--url' => $url]);

@@ -1,6 +1,6 @@
 # Design: council-documents-from-notubiz-and-ibabs
 
-Read at opencatalogi development `0d89f9dd5` and integriq `development` on 7 October 2026. Board: `OcInstellingen` on the Zuiddrecht canvas (5NkFW28vZUUij43xzxHg5a). Its "GitHub harvest" section reads "Reads publiccode.yml files from a GitHub organisation into the software catalog. Runs through integriq." with Source, Last run, and the actions Run now, Switch off and Open the source in integriq. The new "Council documents" section uses the same fields and actions, placed after it. The board does not show the section yet.
+Read at opencatalogi development `0d89f9dd5` and integriq `development` on 7 October 2026. Board: `OcSettings` on the Zuiddrecht canvas (5NkFW28vZUUij43xzxHg5a). Its "GitHub harvest" section reads "Reads publiccode.yml files from a GitHub organisation into the software catalog. Runs through integriq." with Source, Last run, and the actions Run now, Switch off and Open the source in integriq. The new "Council documents" section uses the same fields and actions, placed after it. The board does not show the section yet.
 
 ## Where it lands
 
@@ -46,7 +46,7 @@ A harvested publication arrives as a concept, so a person checks it before it is
 
 ## D5. The settings section
 
-Section "Council documents" on `OcInstellingen`: Source (an `NcSelect` with `inputLabel` listing integriq sources of type Notubiz or iBabs), Publish on arrival (switch), Last run with counts new, updated and failed, and the actions Set up, Run now, Switch off and Open the source in integriq. When decidiq's `PublicationPayload` already writes into the Raadsinformatie catalogue, the section shows "decidiq already publishes council papers here. Running both creates duplicates."
+Section "Council documents" on `OcSettings`: Source (an `NcSelect` with `inputLabel` listing integriq sources of type Notubiz or iBabs), Publish on arrival (switch), Last run with counts new, updated and failed, and the actions Set up, Run now, Switch off and Open the source in integriq. When decidiq's `PublicationPayload` already writes into the Raadsinformatie catalogue, the section shows "decidiq already publishes council papers here. Running both creates duplicates."
 
 ## Risks
 

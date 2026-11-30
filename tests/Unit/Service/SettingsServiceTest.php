@@ -1171,7 +1171,7 @@ class SettingsServiceTest extends \PHPUnit\Framework\TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/admin-settings/tasks.md#task-4
+	 * @spec openspec/changes/archive/2026-11-30-admin-settings/tasks.md#task-4
 	 */
 	public function testAFailedLoadIsLoggedAndTheCallerGetsNoDetails(): void {
 		$this->appManager->method('getAppPath')
@@ -2740,7 +2740,7 @@ https://andere.example"]);
 	/**
 	 * A default licence named by its code is stored as its EU authority IRI (REQ-DCC-001).
 	 *
-	 * @spec openspec/changes/dcat-catalogue-completion/tasks.md#task-1.4
+	 * @spec openspec/changes/archive/2026-11-29-dcat-catalogue-completion/tasks.md#task-1.4
 	 *
 	 * @return void
 	 */
@@ -2770,7 +2770,7 @@ https://andere.example"]);
 	/**
 	 * A default licence outside the list refuses the whole save before anything is written (REQ-DCC-001).
 	 *
-	 * @spec openspec/changes/dcat-catalogue-completion/tasks.md#task-1.4
+	 * @spec openspec/changes/archive/2026-11-29-dcat-catalogue-completion/tasks.md#task-1.4
 	 *
 	 * @return void
 	 */

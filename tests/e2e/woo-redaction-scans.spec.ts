@@ -14,12 +14,11 @@
  * WHAT IT SETS UP. Two small PDFs are uploaded over WebDAV into the signed-in
  * user's files and a batch is created with them through
  * `POST /api/woo/batches`. Both assessments are then written through
- * OpenRegister's object API as the redaction step stores them: `ocr`
- * (`{ran, confidence, words}`, REQ-WRT-001) and `verification` (the engine's
- * verdict, REQ-WRT-002) are the names the spec gives; `finalVerification` (the
- * second verdict on the final bytes) and `textLayer` (`{pages, pagesWithText}`,
- * the keys filinq's `OcrService::addTextLayer()` returns) are this spec's names
- * for what REQ-WRT-003 stores, and the build must use them or change them here.
+ * OpenRegister's object API as the redaction step stores them (the names in
+ * `lib/Settings/register.d/x-redaction-verdict.json`): `redactionOcr`
+ * (`{ran, confidence, words, pages}`, REQ-WRT-001), `redactionVerification`
+ * (the engine's verdict, REQ-WRT-002) and `redactionText` (the text check and,
+ * for a scan, the second verdict on the bytes with its text layer, REQ-WRT-003).
  * Running the real pipeline needs filinq, Tesseract and OpenRegister's image
  * seam, and is covered by the PHPUnit tests and the live check of task 3.4;
  * this spec covers what the officer reads.
@@ -29,14 +28,14 @@
  * verdicts and the text check. The card shows three lines: "OCR ran" or "OCR
  * not needed", "Verdict: clean" (or the verdict it holds), and "Text can be
  * searched" or "Text cannot be searched". Until task 3.3 is on the instance
- * this spec fails at its first card assertion; it is written now from the
- * change's scenario so the build that adds it has its acceptance test waiting.
+ * this spec fails at its first card assertion. The scan's line reads "OCR ran
+ * (91% confidence)", which contains "OCR ran".
  *
  * WHAT IT CREATES AND REMOVES. The batch, its assessments and the two files,
  * removed in afterAll.
  *
- * @e2e openspec/changes/woo-redaction-scans-and-text-layer/specs/woo-transparency/spec.md#scenario-the-officer-sees-the-state-per-document REQ-WRT-003
- * @spec openspec/changes/woo-redaction-scans-and-text-layer/tasks.md#task-3.3
+ * @e2e openspec/changes/archive/2026-11-29-woo-redaction-scans-and-text-layer/specs/woo-transparency/spec.md#scenario-the-officer-sees-the-state-per-document REQ-WRT-003
+ * @spec openspec/changes/archive/2026-11-29-woo-redaction-scans-and-text-layer/tasks.md#task-3.3
  */
 
 import type { APIRequestContext, Page } from '@playwright/test'
@@ -111,10 +110,18 @@ async function seedBatch(request: APIRequestContext, uid: string): Promise<strin
 			weigeringsgronden: ['5.1.2.e'],
 			redactionStatus: 'verified',
 			anonymizedDocument: `/${FOLDER}/${scanned ? 'scan-gelakt.pdf' : 'voorstel-gelakt.pdf'}`,
-			ocr: scanned ? { ran: true, confidence: 91, words: 212 } : { ran: false },
-			verification: { verdict: 'clean' },
-			finalVerification: scanned ? { verdict: 'clean' } : null,
-			textLayer: { pages: 1, pagesWithText: 1 },
+			redactionOcr: scanned
+				? { ran: true, confidence: 91, words: 212, pages: [1] }
+				: { ran: false, confidence: 0, words: 0, pages: [] },
+			redactionVerification: { verdict: 'clean', mayBePublished: true, outputMode: 'pdf', routesChecked: ['text'], findings: [] },
+			redactionText: {
+				searchable: true,
+				pages: 1,
+				missingPages: [],
+				layerRequired: scanned,
+				layerVerdict: scanned ? 'clean' : '',
+				layerVerification: {},
+			},
 		}
 		const saved = await request.patch(`${OBJECTS}/wooAssessment/${rowId}`, { data })
 		expect(saved.ok(), await saved.text()).toBe(true)
@@ -130,7 +137,8 @@ async function seedBatch(request: APIRequestContext, uid: string): Promise<strin
  * @return The card.
  */
 function card(page: Page, fileName: string) {
-	return page.getByRole('listitem').filter({ hasText: fileName })
+	// The cards list only: the batch's summary list above it names each file too.
+	return page.locator('.woo-batch__cards').getByRole('listitem').filter({ hasText: fileName })
 }
 
 test.describe('woo-redaction-scans', () => {

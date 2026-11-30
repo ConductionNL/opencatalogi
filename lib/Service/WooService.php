@@ -47,12 +47,12 @@ use DomainException;
 use Mpdf\Mpdf;
 use Mpdf\Output\Destination;
 use OCA\OpenCatalogi\Contract\TransparencyWorkflowServiceInterface;
-use OCA\OpenCatalogi\Service\Woo\BatchPublicationWriter;
-use OCA\OpenCatalogi\Service\Woo\DocumentRedactor;
-use OCA\OpenCatalogi\Service\Woo\PipelineIncidents;
-use OCA\OpenCatalogi\Service\Woo\RedactionNotVerifiableException;
-use OCA\OpenCatalogi\Service\Woo\RefusalGrounds;
-use OCA\OpenCatalogi\Service\Woo\RefusalGroundsUnavailableException;
+use OCA\OpenCatalogi\Service\Disclosure\BatchPublicationWriter;
+use OCA\OpenCatalogi\Service\Disclosure\DocumentRedactor;
+use OCA\OpenCatalogi\Service\Disclosure\PipelineIncidents;
+use OCA\OpenCatalogi\Service\Disclosure\RedactionNotVerifiableException;
+use OCA\OpenCatalogi\Service\Disclosure\RefusalGrounds;
+use OCA\OpenCatalogi\Service\Disclosure\RefusalGroundsUnavailableException;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 use OCP\IL10N;
@@ -257,7 +257,7 @@ class WooService implements TransparencyWorkflowServiceInterface {
 	 *
 	 * @return object|null The engine, or null when OpenRegister is unavailable.
 	 *
-	 * @spec openspec/changes/woo-review-surface/tasks.md#task-1.2
+	 * @spec openspec/changes/archive/2026-11-29-woo-review-surface/tasks.md#task-1.2
 	 */
 	public function getTransitionEngine(): ?object {
 		if ($this->transitionEngine === null) {
@@ -284,7 +284,7 @@ class WooService implements TransparencyWorkflowServiceInterface {
 	 *
 	 * @throws RuntimeException When the engine is unavailable; whatever the engine refuses propagates.
 	 *
-	 * @spec openspec/changes/woo-review-surface/tasks.md#task-1.2
+	 * @spec openspec/changes/archive/2026-11-29-woo-review-surface/tasks.md#task-1.2
 	 */
 	public function runBatchTransition(string $batchId, string $action, array $data = []): array {
 		$engine = $this->getTransitionEngine();
@@ -342,7 +342,7 @@ class WooService implements TransparencyWorkflowServiceInterface {
 	 * @throws RefusalGroundsUnavailableException When the grounds cannot be read.
 	 *
 	 * @spec openspec/specs/woo-transparency/spec.md#requirement-weigeringsgronden-refusal-grounds
-	 * @spec openspec/changes/woo-value-lists-on-the-concept-register/specs/woo-compliance/spec.md#requirement-refusal-grounds-come-from-dossiq-with-a-read-only-snapshot-for-redaction-only-req-wvc-003
+	 * @spec openspec/changes/archive/2026-11-29-woo-value-lists-on-the-concept-register/specs/woo-compliance/spec.md#requirement-refusal-grounds-come-from-dossiq-with-a-read-only-snapshot-for-redaction-only-req-wvc-003
 	 */
 	public function getWeigeringsgronden(?string $search = null): array {
 		$needle = '';
@@ -393,25 +393,8 @@ class WooService implements TransparencyWorkflowServiceInterface {
 	 * @spec openspec/specs/woo-transparency/spec.md#requirement-woo-document-queue-consumes-the-openregister-deck-leaf
 	 */
 	public function createBatch(string $caseReference, array $documents, ?int $boardId = null): array {
-		$objectService = $this->getObjectService();
-		$register = $this->getRegister();
-		$batchSchema = $this->getBatchSchema();
-		$assessmentSchema = $this->getAssessmentSchema();
-		if ($objectService === null || $register === null || $batchSchema === null || $assessmentSchema === null) {
-			throw new RuntimeException('OpenRegister WOO register/schema unavailable or unconfigured');
-		}
-
-		// REQ-CVS-004: one Woo request has at most one open batch.
-		$open = $this->openBatchFor(caseReference: $caseReference);
-		if ($open !== null) {
-			throw new DomainException(
-				sprintf(
-					'Woo request %s already has an open batch (%s). Continue in that batch instead of adding another.',
-					$caseReference,
-					(string)($open['id'] ?? ($open['uuid'] ?? ''))
-				)
-			);
-		}
+		[$objectService, $register, $batchSchema, $assessmentSchema] = $this->requireBatchStore();
+		$this->assertNoOpenBatch(caseReference: $caseReference);
 
 		$now = (new DateTimeImmutable('now', new DateTimeZone('UTC')))->format(DateTimeInterface::ATOM);
 
@@ -453,6 +436,53 @@ class WooService implements TransparencyWorkflowServiceInterface {
 
 		return $savedBatch;
 	}//end createBatch()
+
+	/**
+	 * The object service, register and the batch and assessment schemas a batch is stored with.
+	 *
+	 * @return array{0: object, 1: string, 2: string, 3: string} Object service, register, batch schema, assessment schema.
+	 *
+	 * @throws RuntimeException When OpenRegister or one of them is unavailable or unconfigured.
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#2-unit-complexity
+	 */
+	private function requireBatchStore(): array {
+		$objectService = $this->getObjectService();
+		$register = $this->getRegister();
+		$batchSchema = $this->getBatchSchema();
+		$assessmentSchema = $this->getAssessmentSchema();
+		if ($objectService === null || $register === null || $batchSchema === null || $assessmentSchema === null) {
+			throw new RuntimeException('OpenRegister WOO register/schema unavailable or unconfigured');
+		}
+
+		return [$objectService, $register, $batchSchema, $assessmentSchema];
+	}//end requireBatchStore()
+
+	/**
+	 * Refuse a second open batch for one Woo request (REQ-CVS-004).
+	 *
+	 * @param string $caseReference The case reference of the Woo request.
+	 *
+	 * @return void
+	 *
+	 * @throws DomainException When the request already has an open batch.
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#2-unit-complexity
+	 */
+	private function assertNoOpenBatch(string $caseReference): void {
+		$open = $this->openBatchFor(caseReference: $caseReference);
+		if ($open === null) {
+			return;
+		}
+
+		throw new DomainException(
+			sprintf(
+				'Woo request %s already has an open batch (%s). Continue in that batch instead of adding another.',
+				$caseReference,
+				(string)($open['id'] ?? ($open['uuid'] ?? ''))
+			)
+		);
+	}//end assertNoOpenBatch()
 
 	/**
 	 * The open batch of a Woo request: one for the case reference that is not published yet.
@@ -533,7 +563,7 @@ class WooService implements TransparencyWorkflowServiceInterface {
 	 *
 	 * @return array{fileType: string, fileTypeClaimed?: string} The assessment fields.
 	 *
-	 * @spec openspec/changes/published-file-carries-its-facts/specs/woo-compliance/spec.md#requirement-a-files-type-comes-from-its-bytes-req-pff-001
+	 * @spec openspec/changes/archive/2026-11-29-published-file-carries-its-facts/specs/woo-compliance/spec.md#requirement-a-files-type-comes-from-its-bytes-req-pff-001
 	 */
 	private function assessedFileType(string $reference, string $claimed): array {
 		if ($this->fileFacts === null) {
@@ -720,37 +750,8 @@ class WooService implements TransparencyWorkflowServiceInterface {
 	 * @spec openspec/changes/woo-redaction-pipeline/specs/woo-transparency/spec.md#requirement-a-partly-public-document-is-published-only-as-a-verified-redacted-version-req-wrp-001
 	 */
 	public function updateAssessment(string $assessmentId, string $assessment, array $weigeringsgronden = [], ?string $batchId = null): array {
-		if (array_key_exists($assessment, self::ASSESSMENTS) === false) {
-			throw new RuntimeException('Unknown assessment: ' . $assessment);
-		}
-
-		if ($assessment === 'niet_openbaar' && count($weigeringsgronden) === 0) {
-			throw new RuntimeException('At least one weigeringsgrond is required for "Niet openbaar"');
-		}
-
-		// Reject grounds outside the refusal grounds list. With dossiq installed
-		// but unreadable the save is refused with the reason, and the snapshot
-		// is not used in its place (REQ-WVC-003).
-		if (count($weigeringsgronden) > 0) {
-			try {
-				$citable = $this->refusalGrounds->citableCodes();
-			} catch (RefusalGroundsUnavailableException $e) {
-				throw new RuntimeException('The refusal grounds cannot be read: ' . $e->getMessage(), 0, $e);
-			}
-
-			foreach ($weigeringsgronden as $ground) {
-				if (in_array((string)$ground, $citable, true) === false) {
-					throw new RuntimeException('Unknown weigeringsgrond: ' . $ground);
-				}
-			}
-		}
-
-		$objectService = $this->getObjectService();
-		$register = $this->getRegister();
-		$assessmentSchema = $this->getAssessmentSchema();
-		if ($objectService === null || $register === null || $assessmentSchema === null) {
-			throw new RuntimeException('OpenRegister WOO register/schema unavailable');
-		}
+		$this->assertValidAssessment(assessment: $assessment, weigeringsgronden: $weigeringsgronden);
+		[$objectService, $register, $assessmentSchema] = $this->requireAssessmentStore();
 
 		try {
 			$object = $objectService->find($assessmentId);
@@ -758,35 +759,11 @@ class WooService implements TransparencyWorkflowServiceInterface {
 			throw new RuntimeException('Assessment not found: ' . $assessmentId);
 		}
 
-		$data = $this->plainArray(object: $object);
-		$user = $this->userSession->getUser();
-		$now = (new DateTimeImmutable('now', new DateTimeZone('UTC')))->format(DateTimeInterface::ATOM);
-
-		$data['assessment'] = $assessment;
-		// Changing away from niet_openbaar clears grounds (and the redaction map);
-		// for niet_openbaar / deels_openbaar the selected grounds are stored.
-		if ($assessment === 'openbaar' || $assessment === 'te_beoordelen') {
-			$data['weigeringsgronden'] = [];
-		} else {
-			$data['weigeringsgronden'] = array_values(array_unique(array_map('strval', $weigeringsgronden)));
-		}
-
-		// The codes just saved are dossiq's settled codes: mark them so the
-		// repair step that maps earlier codes never shifts them (REQ-WVC-003).
-		$data['groundsListVersion'] = RefusalGrounds::SETTLED_LIST_VERSION;
-		$data['unmappedGrounds'] = [];
-
-		$assessedBy = 'system';
-		if ($user !== null) {
-			$assessedBy = $user->getUID();
-		}
-
-		$data['assessedBy'] = $assessedBy;
-		$data['assessedAt'] = $now;
+		$data = $this->stampAssessment(data: $this->plainArray(object: $object), assessment: $assessment, weigeringsgronden: $weigeringsgronden);
 
 		// A partly public document is published only as its verified redacted version (woo-redaction-pipeline).
 		$before = $data;
-		$data = array_merge($data, $this->redactor->forAssessment(assessment: $data, batchId: $batchId, fallbackOwner: $assessedBy));
+		$data = array_merge($data, $this->redactor->forAssessment(assessment: $data, batchId: $batchId, fallbackOwner: $data['assessedBy']));
 		$data = self::withoutStaleVerification(before: $before, after: $data);
 
 		$saved = $this->plainArray(object: $this->save(objectService: $objectService, register: $register, schema: $assessmentSchema, data: $data));
@@ -799,6 +776,118 @@ class WooService implements TransparencyWorkflowServiceInterface {
 	}//end updateAssessment()
 
 	/**
+	 * Refuse an unknown assessment, a "niet openbaar" without grounds, and grounds outside the refusal grounds list.
+	 *
+	 * @param string            $assessment        The assessment enum value.
+	 * @param array<int,string> $weigeringsgronden The selected grounds.
+	 *
+	 * @return void
+	 *
+	 * @throws RuntimeException When the assessment or a ground is not accepted.
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#2-unit-complexity
+	 */
+	private function assertValidAssessment(string $assessment, array $weigeringsgronden): void {
+		if (array_key_exists($assessment, self::ASSESSMENTS) === false) {
+			throw new RuntimeException('Unknown assessment: ' . $assessment);
+		}
+
+		if ($assessment === 'niet_openbaar' && count($weigeringsgronden) === 0) {
+			throw new RuntimeException('At least one weigeringsgrond is required for "Niet openbaar"');
+		}
+
+		$this->assertCitableGrounds(weigeringsgronden: $weigeringsgronden);
+	}//end assertValidAssessment()
+
+	/**
+	 * Reject grounds outside the refusal grounds list. With dossiq installed but
+	 * unreadable the save is refused with the reason, and the snapshot is not used
+	 * in its place (REQ-WVC-003).
+	 *
+	 * @param array<int,string> $weigeringsgronden The selected grounds.
+	 *
+	 * @return void
+	 *
+	 * @throws RuntimeException When the list cannot be read or a ground is not on it.
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#2-unit-complexity
+	 */
+	private function assertCitableGrounds(array $weigeringsgronden): void {
+		if (count($weigeringsgronden) === 0) {
+			return;
+		}
+
+		try {
+			$citable = $this->refusalGrounds->citableCodes();
+		} catch (RefusalGroundsUnavailableException $e) {
+			throw new RuntimeException('The refusal grounds cannot be read: ' . $e->getMessage(), 0, $e);
+		}
+
+		foreach ($weigeringsgronden as $ground) {
+			if (in_array((string)$ground, $citable, true) === false) {
+				throw new RuntimeException('Unknown weigeringsgrond: ' . $ground);
+			}
+		}
+	}//end assertCitableGrounds()
+
+	/**
+	 * The object service, register and assessment schema an assessment is stored with.
+	 *
+	 * @return array{0: object, 1: string, 2: string} Object service, register, assessment schema.
+	 *
+	 * @throws RuntimeException When OpenRegister or one of them is unavailable.
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#2-unit-complexity
+	 */
+	private function requireAssessmentStore(): array {
+		$objectService = $this->getObjectService();
+		$register = $this->getRegister();
+		$assessmentSchema = $this->getAssessmentSchema();
+		if ($objectService === null || $register === null || $assessmentSchema === null) {
+			throw new RuntimeException('OpenRegister WOO register/schema unavailable');
+		}
+
+		return [$objectService, $register, $assessmentSchema];
+	}//end requireAssessmentStore()
+
+	/**
+	 * Write the assessment, its grounds and who assessed it when onto the stored assessment object.
+	 *
+	 * Changing to "openbaar" or back to "te beoordelen" clears the grounds; otherwise
+	 * the selected grounds are stored, deduplicated. The codes just saved are dossiq's
+	 * settled codes, marked so the repair step that maps earlier codes never shifts
+	 * them (REQ-WVC-003).
+	 *
+	 * @param array<string,mixed> $data              The stored assessment object.
+	 * @param string              $assessment        The new assessment enum value.
+	 * @param array<int,string>   $weigeringsgronden The selected grounds.
+	 *
+	 * @return array<string,mixed> The object with the assessment applied.
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#2-unit-complexity
+	 */
+	private function stampAssessment(array $data, string $assessment, array $weigeringsgronden): array {
+		$data['assessment'] = $assessment;
+		$data['weigeringsgronden'] = [];
+		if ($assessment !== 'openbaar' && $assessment !== 'te_beoordelen') {
+			$data['weigeringsgronden'] = array_values(array_unique(array_map('strval', $weigeringsgronden)));
+		}
+
+		$data['groundsListVersion'] = RefusalGrounds::SETTLED_LIST_VERSION;
+		$data['unmappedGrounds'] = [];
+
+		$user = $this->userSession->getUser();
+		$data['assessedBy'] = 'system';
+		if ($user !== null) {
+			$data['assessedBy'] = $user->getUID();
+		}
+
+		$data['assessedAt'] = (new DateTimeImmutable('now', new DateTimeZone('UTC')))->format(DateTimeInterface::ATOM);
+
+		return $data;
+	}//end stampAssessment()
+
+	/**
 	 * Clear a person's verification when the redaction it was given to changed.
 	 *
 	 * @param array<string, mixed> $before The assessment before this save's redaction.
@@ -806,7 +895,7 @@ class WooService implements TransparencyWorkflowServiceInterface {
 	 *
 	 * @return array<string, mixed> The assessment to store.
 	 *
-	 * @spec openspec/changes/woo-document-assessment-screen/specs/woo-transparency/spec.md#requirement-a-person-marks-a-redaction-verified-before-it-can-be-published-req-wda-004
+	 * @spec openspec/changes/archive/2026-11-29-woo-document-assessment-screen/specs/woo-transparency/spec.md#requirement-a-person-marks-a-redaction-verified-before-it-can-be-published-req-wda-004
 	 */
 	private static function withoutStaleVerification(array $before, array $after): array {
 		foreach (['anonymizedDocument', 'anonymizedDocumentHash', 'redactionStatus'] as $field) {
@@ -835,7 +924,7 @@ class WooService implements TransparencyWorkflowServiceInterface {
 	 * @throws RedactionNotVerifiableException When the redaction cannot be marked verified.
 	 * @throws RuntimeException When the batch or assessment is missing or OpenRegister is unavailable.
 	 *
-	 * @spec openspec/changes/woo-document-assessment-screen/specs/woo-transparency/spec.md#requirement-a-person-marks-a-redaction-verified-before-it-can-be-published-req-wda-004
+	 * @spec openspec/changes/archive/2026-11-29-woo-document-assessment-screen/specs/woo-transparency/spec.md#requirement-a-person-marks-a-redaction-verified-before-it-can-be-published-req-wda-004
 	 */
 	public function verifyRedaction(string $batchId, string $assessmentId): array {
 		$objectService = $this->getObjectService();
@@ -870,7 +959,7 @@ class WooService implements TransparencyWorkflowServiceInterface {
 	 *
 	 * @throws RuntimeException When either is missing, or the assessment is not the batch's.
 	 *
-	 * @spec openspec/changes/woo-document-assessment-screen/specs/woo-transparency/spec.md#requirement-a-person-marks-a-redaction-verified-before-it-can-be-published-req-wda-004
+	 * @spec openspec/changes/archive/2026-11-29-woo-document-assessment-screen/specs/woo-transparency/spec.md#requirement-a-person-marks-a-redaction-verified-before-it-can-be-published-req-wda-004
 	 */
 	private function batchAssessment(object $objectService, string $batchId, string $assessmentId): array {
 		try {
@@ -894,7 +983,7 @@ class WooService implements TransparencyWorkflowServiceInterface {
 	 *
 	 * @throws RuntimeException When nobody is signed in.
 	 *
-	 * @spec openspec/changes/woo-document-assessment-screen/specs/woo-transparency/spec.md#requirement-a-person-marks-a-redaction-verified-before-it-can-be-published-req-wda-004
+	 * @spec openspec/changes/archive/2026-11-29-woo-document-assessment-screen/specs/woo-transparency/spec.md#requirement-a-person-marks-a-redaction-verified-before-it-can-be-published-req-wda-004
 	 */
 	private function signedInUid(): string {
 		$user = $this->userSession->getUser();
@@ -1289,12 +1378,7 @@ class WooService implements TransparencyWorkflowServiceInterface {
 	 * @spec openspec/changes/woo-batch-creates-publications/specs/woo-transparency/spec.md#requirement-publishing-a-woo-batch-creates-a-public-publication-with-its-documents-attached-req-wbp-001
 	 */
 	public function publishBatch(string $batchId): array {
-		$objectService = $this->getObjectService();
-		$register = $this->getRegister();
-		$batchSchema = $this->getBatchSchema();
-		if ($objectService === null || $register === null || $batchSchema === null) {
-			throw new RuntimeException('OpenRegister WOO register/schema unavailable');
-		}
+		$this->publishStore();
 
 		$batch = $this->getBatch(batchId: $batchId);
 		$this->assertMayPublish(batch: $batch, batchId: $batchId);
@@ -1304,14 +1388,7 @@ class WooService implements TransparencyWorkflowServiceInterface {
 		$this->redactor->assertPublishable(listings: $listings, owner: (string)($batch['createdBy'] ?? ''));
 
 		try {
-			return $this->publishApprovedBatch(
-				batchId: $batchId,
-				batch: $batch,
-				listings: $listings,
-				objectService: $objectService,
-				register: $register,
-				batchSchema: $batchSchema
-			);
+			return $this->publishApprovedBatch(batchId: $batchId, batch: $batch, listings: $listings);
 		} catch (\Throwable $e) {
 			// The gates above refuse an editor; a failure past them is the pipeline's (REQ-WNO-004).
 			$message = 'Publishing Woo batch ' . $batchId . ' failed: ' . $e->getMessage();
@@ -1321,27 +1398,39 @@ class WooService implements TransparencyWorkflowServiceInterface {
 	}//end publishBatch()
 
 	/**
+	 * The object service, register and batch schema a batch is published with.
+	 *
+	 * @return array{0: object, 1: string, 2: string} Object service, register, batch schema.
+	 *
+	 * @throws RuntimeException When OpenRegister or one of them is unavailable.
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing
+	 */
+	private function publishStore(): array {
+		$objectService = $this->getObjectService();
+		$register = $this->getRegister();
+		$batchSchema = $this->getBatchSchema();
+		if ($objectService === null || $register === null || $batchSchema === null) {
+			throw new RuntimeException('OpenRegister WOO register/schema unavailable');
+		}
+
+		return [$objectService, $register, $batchSchema];
+	}//end publishStore()
+
+	/**
 	 * Publish a batch that passed the approval and redaction gates.
 	 *
 	 * @param string $batchId The batch.
 	 * @param array<string, mixed> $batch The batch record.
 	 * @param array<int, array<string, mixed>> $listings The documents to publish.
-	 * @param object $objectService The OpenRegister object service.
-	 * @param string $register The Woo register.
-	 * @param string $batchSchema The batch schema.
 	 *
 	 * @return array<string, mixed> The published batch.
 	 *
 	 * @spec openspec/changes/archive/2026-11-25-woo-national-output-assurance/specs/woo-compliance/spec.md#requirement-a-pipeline-failure-reaches-a-named-group-req-wno-004
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing
 	 */
-	private function publishApprovedBatch(
-		string $batchId,
-		array $batch,
-		array $listings,
-		object $objectService,
-		string $register,
-		string $batchSchema
-	): array {
+	private function publishApprovedBatch(string $batchId, array $batch, array $listings): array {
+		[$objectService, $register, $batchSchema] = $this->publishStore();
 		$now = (new DateTimeImmutable('now', new DateTimeZone('UTC')))->format(DateTimeInterface::ATOM);
 
 		// The batch becomes a real publication with its documents attached (woo-batch-creates-publications).

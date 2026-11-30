@@ -21,7 +21,7 @@
  *
  * @link https://www.OpenCatalogi.nl
  *
- * @spec openspec/changes/woo-review-surface/tasks.md#task-1.1
+ * @spec openspec/changes/archive/2026-11-29-woo-review-surface/tasks.md#task-1.1
  */
 
 declare(strict_types=1);
@@ -43,7 +43,7 @@ use RuntimeException;
  * moves into `rejections` as `{reason, by, at}`, `lastRejectionReason` keeps
  * it for the author's notification, and `assignee` becomes `createdBy`.
  *
- * @spec openspec/changes/woo-review-surface/tasks.md#task-1.1
+ * @spec openspec/changes/archive/2026-11-29-woo-review-surface/tasks.md#task-1.1
  */
 class RecordBatchRejectionAction implements LifecycleActionInterface {
 
@@ -78,7 +78,7 @@ class RecordBatchRejectionAction implements LifecycleActionInterface {
 	 *
 	 * @SuppressWarnings(PHPMD.UnusedFormalParameter) The signature is OpenRegister's.
 	 *
-	 * @spec openspec/changes/woo-review-surface/tasks.md#task-1.1
+	 * @spec openspec/changes/archive/2026-11-29-woo-review-surface/tasks.md#task-1.1
 	 */
 	public function execute(array $objectData, array $previousData, array $parameters, string $actionName): array {
 		$reason = trim((string)($objectData['reason'] ?? ''));

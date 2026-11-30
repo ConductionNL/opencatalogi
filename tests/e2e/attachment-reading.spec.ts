@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: EUPL-1.2
  *
  * The file list of a publication says, per attachment, whether search can
- * read it (board OcPublicatieBestanden, Text column), and offers "Read again"
+ * read it (board OcPublicationFiles, Text column), and offers "Read again"
  * to an editor.
  *
  * WHAT THIS SPEC IS LOOKING FOR. The words of the Text column for a typed PDF
@@ -14,7 +14,7 @@
  *
  * Base URL and credentials come from the environment (playwright.config.ts).
  *
- * @e2e openspec/changes/scanned-attachments-become-searchable/specs/search/spec.md#scenario-an-editor-sees-which-scan-search-cannot-read
+ * @e2e openspec/changes/archive/2026-11-29-scanned-attachments-become-searchable/specs/search/spec.md#scenario-an-editor-sees-which-scan-search-cannot-read
  */
 import type { APIRequestContext, Page } from '@playwright/test'
 import type { SeededObject } from './workflows/_fixtures.ts'

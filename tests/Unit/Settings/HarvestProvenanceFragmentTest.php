@@ -17,7 +17,7 @@
  *
  * @link https://www.OpenCatalogi.nl
  *
- * @spec openspec/changes/harvest-feed-intake/specs/harvest-feed-intake/spec.md#requirement-a-harvested-publication-names-its-source-req-hfi-005
+ * @spec openspec/changes/archive/2026-11-29-harvest-feed-intake/specs/harvest-feed-intake/spec.md#requirement-a-harvested-publication-names-its-source-req-hfi-005
  */
 
 declare(strict_types=1);
@@ -49,10 +49,12 @@ final class HarvestProvenanceFragmentTest extends TestCase {
 		$publication = $fragment['components']['schemas']['publication'];
 
 		self::assertSame(expected: 'publication', actual: $publication['slug']);
-		self::assertSame(expected: ['source', 'derivedFrom'], actual: array_keys($publication['properties']));
+		self::assertSame(expected: ['source', 'derivedFrom', 'keywords', 'sourceModified'], actual: array_keys($publication['properties']));
 		self::assertSame(expected: 'uri', actual: $publication['properties']['source']['format']);
 		self::assertSame(expected: 'Source', actual: $publication['properties']['source']['title']);
 		self::assertSame(expected: 'Harvested from', actual: $publication['properties']['derivedFrom']['title']);
+		self::assertSame(expected: ['type' => 'string'], actual: $publication['properties']['keywords']['items']);
+		self::assertSame(expected: 'date-time', actual: $publication['properties']['sourceModified']['format']);
 
 	}//end testTheFragmentDeclaresSourceAndDerivedFrom()
 
@@ -86,9 +88,11 @@ final class HarvestProvenanceFragmentTest extends TestCase {
 		$merged      = $merge->invoke(null, $base, $root.'/register.d');
 		$publication = $merged['components']['schemas']['publication'];
 
-		self::assertTrue(condition: version_compare($publication['version'], '0.0.20', '>='), message: $publication['version']);
+		self::assertTrue(condition: version_compare($publication['version'], '0.0.26', '>='), message: $publication['version']);
 		self::assertArrayHasKey(key: 'source', array: $publication['properties']);
 		self::assertArrayHasKey(key: 'derivedFrom', array: $publication['properties']);
+		self::assertArrayHasKey(key: 'keywords', array: $publication['properties']);
+		self::assertArrayHasKey(key: 'sourceModified', array: $publication['properties']);
 
 	}//end testTheMergedSchemaCarriesBothAndTheBump()
 }//end class

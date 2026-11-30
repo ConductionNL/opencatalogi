@@ -8,7 +8,7 @@
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
- * @spec openspec/changes/admin-settings/tasks.md#task-12.2
+ * @spec openspec/changes/archive/2026-11-30-admin-settings/tasks.md#task-12.2
  */
 
 import { readFileSync } from 'node:fs'
@@ -20,7 +20,7 @@ const require = createRequire(import.meta.url)
 const { loadJsTranslations } = require('../../scripts/lib/l10n.js')
 
 const ROOT = path.resolve(__dirname, '../..')
-const PAGES = ['src/views/settings/Settings.vue', 'src/views/settings/AdminRoot.vue']
+const PAGES = ['src/views/settings/Settings.vue', 'src/views/settings/AdminRoot.vue', 'src/views/settings/settingsTabs.js']
 
 /**
  * The literal keys of every `t('opencatalogi', '...')` call in a file.

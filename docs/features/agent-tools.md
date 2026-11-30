@@ -48,7 +48,10 @@ organisation objects, not a schema of this app.
   agent cannot approve, so a draft or a publication in review is refused with `not_approved`,
   also where review is switched off. Every other check is the publish button's: the publish
   right, the update right on the item, an embargo (never lifted by an agent) and a publication
-  without documents. Each id is answered as published or refused with its reason.
+  without documents. Each id is answered as published or refused with its reason, checked in the
+  publish button's order: a publication the account cannot read is `not_found`, one it may not edit
+  is `forbidden`, and one it may edit but not publish is `not_a_publisher`, exactly as the screen
+  refuses that account.
 - **Withdrawing and archiving.** `depublishPublication` and `archivePublication` write nothing
   about the publication. Each publication gets an OpenRegister task for the group
   `opencatalogi-publishers`, on the publication, with the reason the agent's user gave. When a

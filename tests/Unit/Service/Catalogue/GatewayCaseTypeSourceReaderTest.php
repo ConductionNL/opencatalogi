@@ -54,7 +54,10 @@ final class GatewayCaseTypeSourceReaderTest extends TestCase {
 	/**
 	 * A gateway answering $answer (or throwing it) and recording each call.
 	 *
-	 * @param mixed $answer What call() returns, or a Throwable it throws.
+	 * It stands in for integriq's ConnectionStore (findSource, findSourceBySlug) and its
+	 * CallService (call on the source object, answering a call log), as both are shaped.
+	 *
+	 * @param mixed $answer The response body, an older gateway's getResponse() object, or a Throwable call() throws.
 	 *
 	 * @return object
 	 */
@@ -76,38 +79,87 @@ final class GatewayCaseTypeSourceReaderTest extends TestCase {
 			}
 
 			/**
-			 * Answer a call.
+			 * The source a uuid names.
 			 *
-			 * @param string $source   The source.
+			 * @param string $uuid The uuid.
+			 *
+			 * @return object
+			 */
+			public function findSource(string $uuid): object {
+				return (object) ['name' => 'uuid:'.$uuid];
+			}
+
+			/**
+			 * The source a slug names.
+			 *
+			 * @param string $slug The slug.
+			 *
+			 * @return object
+			 */
+			public function findSourceBySlug(string $slug): object {
+				return (object) ['name' => $slug];
+			}
+
+			/**
+			 * Answer a call on a source object with a call log.
+			 *
+			 * @param object $source   The source.
 			 * @param string $endpoint The endpoint.
 			 * @param string $method   The HTTP method.
 			 *
-			 * @return mixed
+			 * @return object
 			 */
-			public function call(string $source, string $endpoint, string $method): mixed {
-				$this->calls[] = [$source, $endpoint, $method];
+			public function call(object $source, string $endpoint='', string $method='GET'): object {
+				$this->calls[] = [(string) $source->name, $endpoint, $method];
 				if ($this->answer instanceof \Throwable) {
 					throw $this->answer;
 				}
 
-				return $this->answer;
+				if (is_object($this->answer) === true) {
+					return $this->answer;
+				}
+
+				return new class($this->answer) {
+					/**
+					 * Constructor.
+					 *
+					 * @param mixed $body The response body.
+					 */
+					public function __construct(private readonly mixed $body) {
+					}
+
+					/**
+					 * The call log record.
+					 *
+					 * @return array<string, mixed>
+					 */
+					public function getObject(): array {
+						return ['statusCode' => 200, 'response' => ['statusCode' => 200, 'body' => $this->body]];
+					}
+				};
 			}
 		};
 	}//end gateway()
 
 	/**
-	 * A reader whose container offers the gateway under the given service ids.
+	 * A reader whose container offers the gateway under the given call-service ids and their connection stores.
 	 *
 	 * @param object|null          $gateway  The gateway, or null for none.
-	 * @param array<int,string>    $services The ids it is offered under.
+	 * @param array<int,string>    $services The call-service ids it is offered under.
 	 *
 	 * @return GatewayCaseTypeSourceReader
 	 */
 	private function reader(?object $gateway, array $services = ['OCA\Integriq\Service\CallService']): GatewayCaseTypeSourceReader {
+		$offered = [];
+		foreach ($services as $service) {
+			$offered[] = $service;
+			$offered[] = str_replace('CallService', 'ConnectionStore', $service);
+		}
+
 		$container = $this->createMock(ContainerInterface::class);
 		$container->method('get')->willReturnCallback(
-			static function (string $id) use ($gateway, $services): object {
-				if ($gateway !== null && in_array($id, $services, true) === true) {
+			static function (string $id) use ($gateway, $offered): object {
+				if ($gateway !== null && in_array($id, $offered, true) === true) {
 					return $gateway;
 				}
 
@@ -117,6 +169,39 @@ final class GatewayCaseTypeSourceReaderTest extends TestCase {
 
 		return new GatewayCaseTypeSourceReader(container: $container, logger: $this->logger);
 	}//end reader()
+
+	/**
+	 * A source named by uuid is looked up by uuid, and an error status is refused.
+	 *
+	 * @return void
+	 */
+	public function testAUuidSourceIsCalledAndAnErrorStatusIsRefused(): void {
+		$gateway = $this->gateway(answer: '{"identificatie":"A"}');
+		$uuid    = '0b1e0000-0000-4000-8000-000000000001';
+
+		$definition = $this->reader(gateway: $gateway)->fetchDefinition(sourceId: $uuid, externalId: 'A');
+		self::assertSame(expected: ['identificatie' => 'A'], actual: $definition);
+		self::assertSame(expected: [['uuid:'.$uuid, 'zaaktypen/A', 'GET']], actual: $gateway->calls);
+
+		$failing = $this->gateway(
+			answer: new class() {
+				/**
+				 * A call log of a refused call.
+				 *
+				 * @return array<string, mixed>
+				 */
+				public function getObject(): array {
+					return ['statusCode' => 503, 'response' => ['body' => 'down']];
+				}
+			}
+		);
+		try {
+			$this->reader(gateway: $failing)->listDefinitions(sourceId: 's');
+			self::fail(message: 'An error status was accepted.');
+		} catch (ExternalCatalogueUnreachableException $e) {
+			self::assertStringContainsString(needle: 'answered with status 503', haystack: $e->getMessage());
+		}
+	}//end testAUuidSourceIsCalledAndAnErrorStatusIsRefused()
 
 	/**
 	 * A definition is read from its own endpoint, its external id URL-encoded.

@@ -361,7 +361,7 @@ describe('Settings save and sync actions', () => {
 	})
 })
 
-describe('Settings register change and schema options', () => {
+describe('Settings schema options', () => {
 	it.each([
 		[[3, 'x', 4], [{ label: 'Schema 3', value: '3' }, { label: 'Schema 4', value: '4' }]],
 		[[{ id: 1, title: 'A' }, null, { id: 2 }, 'x'], [{ label: 'A', value: '1' }]],
@@ -378,27 +378,6 @@ describe('Settings register change and schema options', () => {
 		expect(ctx.schemaOptions).toEqual([])
 	})
 
-	it.each([
-		[[{ id: 1, title: 'Catalog' }], { catalog: { schema: { label: 'Catalog', value: '1' } }, theme: { x: 1, schema: null } }],
-		[[1, 2], { catalog: { schema: null }, theme: { x: 1, schema: null } }],
-		[[], { catalog: { schema: null }, theme: { x: 1, schema: null } }],
-	])('resets and re-matches the schemas on a register change (%j)', (schemas, configuration) => {
-		const ctx = vm({
-			selectedRegister: { label: 'R', value: '5' },
-			configuration: { catalog: { schema: { label: 'old', value: '9' } }, theme: { x: 1 } },
-			settings: { objectTypes: ['catalog', 'theme'], availableRegisters: [{ id: 5, schemas }] },
-		})
-		ctx.handleRegisterChange()
-		expect(ctx.updateSchemaOptions).toHaveBeenCalledWith('5')
-		expect(ctx.configuration).toEqual(configuration)
-	})
-
-	it('does nothing on a register change without a selection', () => {
-		const ctx = vm({ configuration: { a: 1 } })
-		ctx.handleRegisterChange()
-		expect(ctx.updateSchemaOptions).not.toHaveBeenCalled()
-		expect(ctx.configuration).toEqual({ a: 1 })
-	})
 })
 
 /** @spec openspec/changes/archive/2026-11-25-woo-index-fields-from-the-mapping/specs/woo-compliance/spec.md#requirement-the-administrator-sees-where-the-fields-come-from-req-wim-004 */

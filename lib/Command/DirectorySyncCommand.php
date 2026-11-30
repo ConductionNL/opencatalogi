@@ -74,6 +74,7 @@ class DirectorySyncCommand extends MaintenanceCommand {
 	 * @return int 0 when every directory synced, 1 when one failed, 2 on wrong usage.
 	 *
 	 * @spec openspec/changes/archive/2026-11-20-integration-maintenance-commands/specs/maintenance-commands/spec.md
+	 * @spec openspec/specs/retrofit-2026-05-26-directory-federation/spec.md#REQ-DIR-005
 	 */
 	protected function execute(InputInterface $input, OutputInterface $output): int {
 		try {
@@ -87,7 +88,8 @@ class DirectorySyncCommand extends MaintenanceCommand {
 			return $this->syncOne(input: $input, output: $output, url: (string)$url);
 		}
 
-		$results = $this->directoryService->doCronSync();
+		// The command runs as the server operator, so it stores peer listings as the system.
+		$results = $this->directoryService->doCronSync(asSystem: true);
 		$this->writeResult(input: $input, output: $output, lines: self::allSyncedLines(results: $results), data: $results);
 
 		return self::exitCode(failed: ((int)($results['failed_directories'] ?? 0) > 0));
@@ -128,10 +130,11 @@ class DirectorySyncCommand extends MaintenanceCommand {
 	 * @return int 0 on success, 1 when the sync or a listing failed, 2 for a URL the service refuses.
 	 *
 	 * @spec openspec/changes/archive/2026-11-20-integration-maintenance-commands/specs/maintenance-commands/spec.md
+	 * @spec openspec/specs/retrofit-2026-05-26-directory-federation/spec.md#REQ-DIR-005
 	 */
 	private function syncOne(InputInterface $input, OutputInterface $output, string $url): int {
 		try {
-			$result = $this->directoryService->syncDirectory(directoryUrl: $url);
+			$result = $this->directoryService->syncDirectory(directoryUrl: $url, asSystem: true);
 		} catch (InvalidArgumentException $e) {
 			return $this->wrongUsage(output: $output, message: $e->getMessage());
 		} catch (Throwable $e) {

@@ -17,7 +17,7 @@
  *
  * @link https://www.OpenCatalogi.nl
  *
- * @spec openspec/changes/woo-value-lists-on-the-concept-register/specs/woo-compliance/spec.md#requirement-each-scheme-is-refreshed-from-its-national-source-daily-req-wvc-002
+ * @spec openspec/changes/archive/2026-11-29-woo-value-lists-on-the-concept-register/specs/woo-compliance/spec.md#requirement-each-scheme-is-refreshed-from-its-national-source-daily-req-wvc-002
  */
 
 declare(strict_types=1);
@@ -46,7 +46,7 @@ use InvalidArgumentException;
  * organisation with an end date, are left out, so the import deprecates an
  * organisation once it ends instead of offering it for activation.
  *
- * @spec openspec/changes/woo-value-lists-on-the-concept-register/specs/woo-compliance/spec.md#requirement-each-scheme-is-refreshed-from-its-national-source-daily-req-wvc-002
+ * @spec openspec/changes/archive/2026-11-29-woo-value-lists-on-the-concept-register/specs/woo-compliance/spec.md#requirement-each-scheme-is-refreshed-from-its-national-source-daily-req-wvc-002
  */
 class TooiValueListGraph {
 
@@ -116,7 +116,7 @@ class TooiValueListGraph {
 	 *
 	 * @throws InvalidArgumentException When the download holds no scheme or no concept.
 	 *
-	 * @spec openspec/changes/woo-value-lists-on-the-concept-register/specs/woo-compliance/spec.md#requirement-each-scheme-is-refreshed-from-its-national-source-daily-req-wvc-002
+	 * @spec openspec/changes/archive/2026-11-29-woo-value-lists-on-the-concept-register/specs/woo-compliance/spec.md#requirement-each-scheme-is-refreshed-from-its-national-source-daily-req-wvc-002
 	 */
 	public function build(mixed $decoded, string $schemeUri): array {
 		$nodes = $this->nodesOf(decoded: $decoded);
@@ -153,7 +153,7 @@ class TooiValueListGraph {
 	 *
 	 * @return bool True for an organisation with a code and a name, not ended and not a historical version.
 	 *
-	 * @spec openspec/changes/woo-value-list-curation/specs/woo-compliance/spec.md#requirement-the-administrator-activates-the-organisations-the-installation-publishes-for-req-wvl-005
+	 * @spec openspec/changes/archive/2026-11-29-woo-value-list-curation/specs/woo-compliance/spec.md#requirement-the-administrator-activates-the-organisations-the-installation-publishes-for-req-wvl-005
 	 */
 	private function isOrganisation(array $node): bool {
 		return self::literal(node: $node, predicate: self::TOOI_ONT . 'organisatiecode') !== ''
@@ -169,7 +169,7 @@ class TooiValueListGraph {
 	 *
 	 * @return array<string, mixed> The node typed as a concept.
 	 *
-	 * @spec openspec/changes/woo-value-list-curation/specs/woo-compliance/spec.md#requirement-the-administrator-activates-the-organisations-the-installation-publishes-for-req-wvl-005
+	 * @spec openspec/changes/archive/2026-11-29-woo-value-list-curation/specs/woo-compliance/spec.md#requirement-the-administrator-activates-the-organisations-the-installation-publishes-for-req-wvl-005
 	 */
 	private function organisationConcept(array $node): array {
 		$node['@type'] = [self::SKOS . 'Concept'];

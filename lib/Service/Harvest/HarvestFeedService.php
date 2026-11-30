@@ -3,7 +3,8 @@
 /**
  * Harvest feeds: OpenRegister sources owned by OpenCatalogi.
  *
- * A feed is an OpenRegister `Source` of type `opencatalogi.dcat-jsonld`,
+ * A feed is an OpenRegister `Source` of one of this app's fetcher types
+ * (`opencatalogi.dcat-jsonld` unless the feed names another),
  * written through OpenRegister's `SourceService` (never the mapper). This
  * service is not a pass-through: it is admin only, it lists only this app's
  * sources, it works out the register and schema from the catalogue (refusing a
@@ -24,7 +25,7 @@
  *
  * @link https://www.OpenCatalogi.nl
  *
- * @spec openspec/changes/harvest-feed-intake/specs/harvest-feed-intake/spec.md#requirement-a-harvest-feed-is-an-openregister-source-owned-by-opencatalogi-req-hfi-002
+ * @spec openspec/changes/archive/2026-11-29-harvest-feed-intake/specs/harvest-feed-intake/spec.md#requirement-a-harvest-feed-is-an-openregister-source-owned-by-opencatalogi-req-hfi-002
  */
 
 declare(strict_types=1);
@@ -41,7 +42,7 @@ use Throwable;
 /**
  * Lists, saves and deletes this app's harvest feeds.
  *
- * @spec openspec/changes/harvest-feed-intake/specs/harvest-feed-intake/spec.md#requirement-a-harvest-feed-is-an-openregister-source-owned-by-opencatalogi-req-hfi-002
+ * @spec openspec/changes/archive/2026-11-29-harvest-feed-intake/specs/harvest-feed-intake/spec.md#requirement-a-harvest-feed-is-an-openregister-source-owned-by-opencatalogi-req-hfi-002
  */
 class HarvestFeedService implements HarvestFeedServiceInterface {
 
@@ -51,7 +52,7 @@ class HarvestFeedService implements HarvestFeedServiceInterface {
 	public const APPLICATION = 'opencatalogi';
 
 	/**
-	 * The fetcher every feed runs.
+	 * The fetcher a feed runs when it names none.
 	 */
 	public const TYPE = 'opencatalogi.dcat-jsonld';
 
@@ -88,6 +89,20 @@ class HarvestFeedService implements HarvestFeedServiceInterface {
 	private const SOURCE_MAPPER = 'OCA\OpenRegister\Db\SourceMapper';
 
 	/**
+	 * The feed's flow: its retention and what its status shows.
+	 *
+	 * @var HarvestFeedFlow
+	 */
+	private readonly HarvestFeedFlow $flows;
+
+	/**
+	 * The type, policy and overrides fields a save writes.
+	 *
+	 * @var HarvestFeedFields
+	 */
+	private readonly HarvestFeedFields $fields;
+
+	/**
 	 * Constructor.
 	 *
 	 * @param OpenRegisterLookup    $openRegister OpenRegister's services.
@@ -101,6 +116,8 @@ class HarvestFeedService implements HarvestFeedServiceInterface {
 		private readonly IUserSession $session,
 		private readonly IGroupManager $groups,
 	) {
+		$this->flows     = new HarvestFeedFlow(openRegister: $openRegister);
+		$this->fields    = new HarvestFeedFields();
 	}//end __construct()
 
 	/**
@@ -110,7 +127,8 @@ class HarvestFeedService implements HarvestFeedServiceInterface {
 	 *
 	 * @throws HarvestFeedRefused When the caller is not an administrator.
 	 *
-	 * @spec openspec/changes/harvest-feed-intake/tasks.md#task-2.1
+	 * @spec openspec/changes/archive/2026-11-29-harvest-feed-intake/tasks.md#task-2.1
+	 * @spec openspec/changes/archive/2026-11-29-harvest-conflict-policies/tasks.md#task-1.2
 	 */
 	public function list(): array {
 		$this->assertAdmin();
@@ -120,7 +138,7 @@ class HarvestFeedService implements HarvestFeedServiceInterface {
 		$feeds = [];
 		foreach ($sources as $source) {
 			if ($source->getApplication() === self::APPLICATION) {
-				$feeds[] = $source->jsonSerialize();
+				$feeds[] = $this->fields->describe(feed: $source->jsonSerialize());
 			}
 		}
 
@@ -136,7 +154,9 @@ class HarvestFeedService implements HarvestFeedServiceInterface {
 	 *
 	 * @throws HarvestFeedRefused When the caller is not an administrator, or a field is refused.
 	 *
-	 * @spec openspec/changes/harvest-feed-intake/tasks.md#task-2.1
+	 * @spec openspec/changes/archive/2026-11-29-harvest-feed-intake/tasks.md#task-2.1
+	 * @spec openspec/changes/harvest-protocol-plugins/tasks.md#task-2.1
+	 * @spec openspec/changes/archive/2026-11-29-harvest-conflict-policies/tasks.md#task-1.1
 	 */
 	public function create(array $data): array {
 		$this->assertAdmin();
@@ -144,7 +164,9 @@ class HarvestFeedService implements HarvestFeedServiceInterface {
 		$fields = array_merge(
 			$this->editableFields(data: $data),
 			$this->target(config: ($data['config'] ?? null), schema: ($data['targetSchema'] ?? null)),
-			['conflictStrategy' => 'manual', 'syncEnabled' => (bool) ($data['syncEnabled'] ?? true)],
+			['syncEnabled' => (bool) ($data['syncEnabled'] ?? true)],
+			$this->fields->conflictFields(data: $data, storedRules: null, alwaysStrategy: true),
+			$this->fields->typeFields(data: $data, default: self::TYPE),
 			$this->fixedFields()
 		);
 
@@ -162,7 +184,9 @@ class HarvestFeedService implements HarvestFeedServiceInterface {
 	 *
 	 * @throws HarvestFeedRefused When the caller is not an administrator, the feed is not this app's, or a field is refused.
 	 *
-	 * @spec openspec/changes/harvest-feed-intake/tasks.md#task-2.1
+	 * @spec openspec/changes/archive/2026-11-29-harvest-feed-intake/tasks.md#task-2.1
+	 * @spec openspec/changes/harvest-protocol-plugins/tasks.md#task-2.1
+	 * @spec openspec/changes/archive/2026-11-29-harvest-conflict-policies/tasks.md#task-1.1
 	 */
 	public function update(int $id, array $data): array {
 		$this->assertAdmin();
@@ -179,6 +203,15 @@ class HarvestFeedService implements HarvestFeedServiceInterface {
 			);
 		}
 
+		$fields = array_merge($fields, $this->fields->typeFields(data: $data, default: null));
+
+		$storedRules = null;
+		if (method_exists($current, 'getConflictRules') === true) {
+			$storedRules = $current->getConflictRules();
+		}
+
+		$fields = array_merge($fields, $this->fields->conflictFields(data: $data, storedRules: $storedRules, alwaysStrategy: false));
+
 		$fields = array_merge($fields, $this->fixedFields());
 
 		return $this->write(write: static fn (object $sources): object => $sources->update(id: $id, data: $fields));
@@ -193,7 +226,7 @@ class HarvestFeedService implements HarvestFeedServiceInterface {
 	 *
 	 * @throws HarvestFeedRefused When the caller is not an administrator, or the feed is not this app's.
 	 *
-	 * @spec openspec/changes/harvest-feed-intake/tasks.md#task-2.1
+	 * @spec openspec/changes/archive/2026-11-29-harvest-feed-intake/tasks.md#task-2.1
 	 */
 	public function delete(int $id): void {
 		$this->assertAdmin();
@@ -203,16 +236,37 @@ class HarvestFeedService implements HarvestFeedServiceInterface {
 	}//end delete()
 
 	/**
+	 * One feed's status: the source, its flow, the flow's next firing and its latest run.
+	 *
+	 * @param int $id The feed's source id.
+	 *
+	 * @return array{feed: array<string, mixed>, flow: array<string, mixed>|null, nextRun: string|null, latestRun: array<string, mixed>|null} The status.
+	 *
+	 * @throws HarvestFeedRefused When the caller is not an administrator, or the feed is not this app's.
+	 *
+	 * @spec openspec/changes/archive/2026-11-29-harvest-observability/tasks.md#task-2.1
+	 */
+	public function status(int $id): array {
+		$this->assertAdmin();
+		$source = $this->ownSource(id: $id);
+
+		return array_merge(['feed' => $source->jsonSerialize()], $this->flows->statusOf(source: $source));
+	}//end status()
+
+	/**
 	 * The fields every feed carries on every save, whatever the request says.
+	 *
+	 * The type is not among them: it is set on create and kept on update
+	 * unless the request names another of this app's types.
 	 *
 	 * @return array<string, mixed> The fields.
 	 *
-	 * @spec openspec/changes/harvest-feed-intake/tasks.md#task-2.1
+	 * @spec openspec/changes/archive/2026-11-29-harvest-feed-intake/tasks.md#task-2.1
+	 * @spec openspec/changes/harvest-protocol-plugins/tasks.md#task-2.1
 	 */
 	public function fixedFields(): array {
 		return [
 			'application' => self::APPLICATION,
-			'type' => self::TYPE,
 			'protectedFields' => self::PROTECTED_FIELDS,
 			'provenance' => self::PROVENANCE,
 			'identityProperty' => 'source',
@@ -266,16 +320,22 @@ class HarvestFeedService implements HarvestFeedServiceInterface {
 	 * @return array<string, mixed> The stored feed.
 	 *
 	 * @throws HarvestFeedRefused When OpenRegister refuses a field.
+	 *
+	 * @spec openspec/changes/archive/2026-11-29-harvest-observability/tasks.md#task-3.1
 	 */
 	private function write(callable $write): array {
 		try {
-			return $write($this->sourceService())->jsonSerialize();
+			$stored = $write($this->sourceService());
 		} catch (InvalidArgumentException $e) {
 			// OpenRegister's SourceRefused names the refused field in its public `field`.
 			$field = (string) (get_object_vars($e)['field'] ?? 'config');
 
 			throw new HarvestFeedRefused(status: 422, field: $field, message: $e->getMessage());
 		}
+
+		$this->flows->keepRuns(source: $stored);
+
+		return $this->fields->describe(feed: $stored->jsonSerialize());
 	}//end write()
 
 	/**

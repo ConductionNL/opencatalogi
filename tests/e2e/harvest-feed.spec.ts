@@ -37,11 +37,11 @@
  * harvested publications, the fixture catalogue and the `harvest-bot` account
  * (when this spec created it) are removed in afterAll.
  *
- * @e2e openspec/changes/harvest-feed-intake/specs/harvest-feed-intake/spec.md#scenario-a-valid-feed-is-saved
- * @e2e openspec/changes/harvest-feed-intake/specs/harvest-feed-intake/spec.md#scenario-an-administrator-runs-a-feed-by-hand
- * @e2e openspec/changes/harvest-feed-intake/specs/harvest-feed-intake/spec.md#scenario-three-datasets-become-three-drafts
- * @e2e openspec/changes/harvest-feed-intake/specs/harvest-feed-intake/spec.md#scenario-the-source-is-on-the-publication
- * @spec openspec/changes/harvest-feed-intake/tasks.md#task-5.1
+ * @e2e openspec/changes/archive/2026-11-29-harvest-feed-intake/specs/harvest-feed-intake/spec.md#scenario-a-valid-feed-is-saved
+ * @e2e openspec/changes/archive/2026-11-29-harvest-feed-intake/specs/harvest-feed-intake/spec.md#scenario-an-administrator-runs-a-feed-by-hand
+ * @e2e openspec/changes/archive/2026-11-29-harvest-feed-intake/specs/harvest-feed-intake/spec.md#scenario-three-datasets-become-three-drafts
+ * @e2e openspec/changes/archive/2026-11-29-harvest-feed-intake/specs/harvest-feed-intake/spec.md#scenario-the-source-is-on-the-publication
+ * @spec openspec/changes/archive/2026-11-29-harvest-feed-intake/tasks.md#task-5.1
  */
 import type { APIRequestContext, Locator, Page } from '@playwright/test'
 
@@ -59,17 +59,23 @@ const APP = '/index.php/apps/opencatalogi'
 const APP_API = `${APP}/api`
 
 /** The admin settings page that holds the "Harvest feeds" section. */
-const SETTINGS_PAGE = '/index.php/settings/admin/opencatalogi'
+const SETTINGS_PAGE = '/index.php/settings/admin/opencatalogi#harvest'
 
 /** Headers for OCS calls. */
 const OCS = { 'OCS-APIRequest': 'true', Accept: 'application/json' }
 
 /** The fixture catalogue of task 3.1: three datasets, one of them under `@graph`. */
+// OpenRegister's outbound guard refuses loopback and private addresses with no
+// opt-in, so the instance cannot read a fixture it serves itself: the default is
+// this repository's copy on development, read from raw.githubusercontent.com.
 const FIXTURE_URL = process.env.HARVEST_FIXTURE_URL
-	?? `${BASE}/apps/opencatalogi/tests/fixtures/harvest/dcat-catalog.jsonld`
+	?? 'https://raw.githubusercontent.com/ConductionNL/opencatalogi/development/tests/fixtures/harvest/dcat-catalog.jsonld'
 
 /** The mapping the app seeds (design D6). */
 const SEEDED_MAPPING = 'dcat-dataset-to-publication'
+
+/** The seeded mapping's label in the feed form. */
+const SEEDED_MAPPING_LABEL = 'DCAT dataset to publication'
 
 /** The acting account the "A valid feed is saved" scenario names. */
 const HARVEST_BOT = 'harvest-bot'
@@ -82,6 +88,8 @@ interface FeedForm {
 	mapping: string
 	schedule?: string
 	runAs?: string
+	/** False switches "Validate datasets" off. */
+	validate?: boolean
 }
 
 /**
@@ -99,7 +107,9 @@ async function pick(page: Page, modal: Locator, label: string, option: string | 
 	if (search !== undefined) {
 		await input.fill(search)
 	}
-	await page.getByRole('option', { name: option }).first().click()
+	// Filter on the text: NcSelect's ellipsised option renders its label as two
+	// block spans, so its accessible name reads "Public ations", not "Publications".
+	await page.getByRole('option').filter({ hasText: option }).first().click()
 }
 
 /**
@@ -148,8 +158,13 @@ async function saveFeed(page: Page, form: FeedForm): Promise<string> {
 	if (form.runAs !== undefined) {
 		await pick(page, modal, 'Run as', form.runAs, form.runAs)
 	}
+	if (form.validate === false) {
+		await modal.getByRole('switch', { name: 'Validate datasets' }).uncheck({ force: true })
+	}
 
-	const saved = page.waitForResponse((r) => r.url().includes(`${APP_API}/harvest/feeds`) && r.request().method() === 'POST')
+	// The modal posts through generateUrl, which leaves /index.php out on an
+	// instance with pretty URLs, so match the route without it.
+	const saved = page.waitForResponse((r) => r.url().includes('/apps/opencatalogi/api/harvest/feeds') && r.request().method() === 'POST')
 	await modal.getByRole('button', { name: 'Save' }).click()
 	const response = await saved
 	expect(response.ok(), `saving the feed: ${response.status()} ${await response.text()}`).toBe(true)
@@ -238,18 +253,43 @@ test.describe('Harvest feeds', () => {
 	let feedId = ''
 	let feedUuid = ''
 
-	test.beforeAll(async ({ request }) => {
+	test.beforeAll(async ({ playwright, request }) => {
 		await fx.init()
 		catalogueSlug = `${fx.prefix}-open-data`
 		const created = await fx.createCatalog('Open data', { slug: catalogueSlug })
 		catalogue = created.title
 
 		// The acting account the first scenario names.
+		const botPassword = `Harvest-bot-${run}-e2e!`
 		const bot = await request.post('/ocs/v2.php/cloud/users', {
 			headers: OCS,
-			data: { userid: HARVEST_BOT, password: `Harvest-bot-${run}-e2e!` },
+			data: { userid: HARVEST_BOT, password: botPassword },
 		})
 		createdBot = bot.ok()
+
+		// OpenRegister saves a schedule that runs as another account only when
+		// the saver holds a delegation grant for it: the administrator asks, and
+		// the bot answers with its own credentials.
+		const asked = await request.post(`${OR_API}/delegations`, {
+			data: { actingAs: HARVEST_BOT, reason: 'e2e: harvest feeds run as the harvest account' },
+		})
+		expect(asked.ok(), `asking to act as ${HARVEST_BOT}: ${asked.status()} ${await asked.text()}`).toBe(true)
+		const botContext = await playwright.request.newContext({
+			baseURL: BASE,
+			storageState: { cookies: [], origins: [] },
+			// Sent up front: the route answers 401 without a Basic challenge.
+			extraHTTPHeaders: {
+				'OCS-APIRequest': 'true',
+				Accept: 'application/json',
+				Authorization: `Basic ${Buffer.from(`${HARVEST_BOT}:${botPassword}`).toString('base64')}`,
+			},
+		})
+		try {
+			const answered = await botContext.post(`${OR_API}/delegations/${(await asked.json()).uuid}/answer`, { data: { allow: true } })
+			expect(answered.ok(), `granting the delegation: ${answered.status()} ${await answered.text()}`).toBe(true)
+		} finally {
+			await botContext.dispose()
+		}
 
 		// A copy of the seeded mapping that also writes `source` from the
 		// dataset's title: the GIVEN of "The source is on the publication".
@@ -295,7 +335,7 @@ test.describe('Harvest feeds', () => {
 			name,
 			sourceUrl: 'https://data.example.nl/catalog.jsonld',
 			catalogue,
-			mapping: SEEDED_MAPPING,
+			mapping: SEEDED_MAPPING_LABEL,
 			schedule: '15 3 * * *',
 			runAs: HARVEST_BOT,
 		})
@@ -315,19 +355,31 @@ test.describe('Harvest feeds', () => {
 
 	test('an administrator runs a feed by hand and the card shows the run', async ({ page, request }) => {
 		feedName = `fixture-${run}`
-		feedId = await saveFeed(page, { name: feedName, sourceUrl: FIXTURE_URL, catalogue, mapping: hostileMapping })
+		// The task 3.1 fixture predates the DCAT-AP-NL shape (its datasets carry
+		// no dcat:theme and the like), so this hand run reads it unvalidated; a
+		// refused dataset is harvest-observability.spec.ts's scenario. The
+		// schedule gives the source the flow the scenario runs ("a run of the
+		// source's flow starts"); the card's count is that run's summary.
+		feedId = await saveFeed(page, {
+			name: feedName,
+			sourceUrl: FIXTURE_URL,
+			catalogue,
+			mapping: hostileMapping,
+			schedule: '15 3 * * *',
+			validate: false,
+		})
 		sources.push(feedId)
 		feedUuid = String((await source(request, feedId)).uuid)
 
 		const feed = card(page, feedName)
 		await expect(feed).toContainText('Never run')
 
-		const started = page.waitForResponse((r) => r.url().includes(`${OR_API}/sources/${feedId}/sync`) && r.request().method() === 'POST')
+		const started = page.waitForResponse((r) => new URL(r.url()).pathname.endsWith(`/sources/${feedId}/sync`) && r.request().method() === 'POST')
 		await feed.getByRole('button', { name: 'Run now' }).click()
 		const answer = await started
 		expect(answer.ok(), `Run now: ${answer.status()} ${await answer.text()}`).toBe(true)
 
-		await expect.poll(async () => (await source(request, feedId)).lastSync ?? null, { timeout: 120_000 }).not.toBeNull()
+		await expect.poll(async () => (await source(request, feedId)).lastSyncDate ?? null, { timeout: 120_000 }).not.toBeNull()
 
 		await page.reload({ waitUntil: 'domcontentloaded' })
 		await dismissOverlays(page)
@@ -392,7 +444,24 @@ test.describe('Harvest feeds', () => {
 		await page.goto(`${APP}/publications/${catalogueSlug}/${first.id ?? first['@self']?.id}`, { waitUntil: 'domcontentloaded' })
 		await dismissOverlays(page)
 		await expect(page.getByText(String(first.title)).first()).toBeVisible({ timeout: 30_000 })
-		await expect(page.getByText(new RegExp(`Harvested from\\s*${feedName}`)).first()).toBeVisible()
+
+		// The line sits in the "Publication status" widget low on the page, and
+		// the detail grid mounts a widget only once it scrolls into view: scroll
+		// the page's scroll containers until the line is there.
+		const line = page.getByText(new RegExp(`Harvested from\\s*${feedName}`)).first()
+		await expect.poll(async () => {
+			await page.evaluate(() => {
+				for (const element of Array.from(document.querySelectorAll<HTMLElement>('*'))) {
+					const overflow = getComputedStyle(element).overflowY
+					if (element.scrollHeight > element.clientHeight + 50 && (overflow === 'auto' || overflow === 'scroll')) {
+						element.scrollTop += 800
+					}
+				}
+			})
+			return line.count()
+		}, { timeout: 30_000 }).toBeGreaterThan(0)
+		await line.scrollIntoViewIfNeeded()
+		await expect(line).toBeVisible()
 		await expect(page.getByRole('link', { name: feedName })).toBeVisible()
 	})
 })

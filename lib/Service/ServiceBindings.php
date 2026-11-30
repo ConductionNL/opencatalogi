@@ -26,6 +26,8 @@ use OCA\OpenCatalogi\Contract\InstanceModeSwitchInterface;
 use OCA\OpenCatalogi\Contract\ChangesServiceInterface;
 use OCA\OpenCatalogi\Contract\AtomFeedServiceInterface;
 use OCA\OpenCatalogi\Contract\DiwooCompletenessInterface;
+use OCA\OpenCatalogi\Contract\CuratedDocumentTypesInterface;
+use OCA\OpenCatalogi\Contract\CuratedHandlingTypesInterface;
 use OCA\OpenCatalogi\Contract\DocumentTypeVocabularyInterface;
 use OCA\OpenCatalogi\Contract\PlainSummaryDrafterInterface;
 use OCA\OpenCatalogi\Contract\PlainSummaryProvenanceInterface;
@@ -57,6 +59,8 @@ use OCA\OpenCatalogi\Service\AttachmentReading\AttachmentReadingStore;
 use OCA\OpenCatalogi\Service\AttachmentReading\RedactedOriginalGuard;
 use OCA\OpenCatalogi\Contract\BannerServiceInterface;
 use OCA\OpenCatalogi\Contract\BroadcastServiceInterface;
+use OCA\OpenCatalogi\Contract\BroadcastStatusInterface;
+use OCA\OpenCatalogi\Service\Broadcast\BroadcastWebhook;
 use OCA\OpenCatalogi\Contract\CaseTypeCatalogueServiceInterface;
 use OCA\OpenCatalogi\Contract\CatalogAccessServiceInterface;
 use OCA\OpenCatalogi\Contract\CatalogiServiceInterface;
@@ -90,7 +94,7 @@ use OCA\OpenCatalogi\Contract\InformationRequestStoreInterface;
 use OCA\OpenCatalogi\Contract\HandoverStateInterface;
 use OCA\OpenCatalogi\Contract\IntakeForwardInterface;
 use OCA\OpenCatalogi\Service\Handover\HandoverState;
-use OCA\OpenCatalogi\Service\Woo\DossiqWooForward;
+use OCA\OpenCatalogi\Service\Disclosure\DossiqRequestForward;
 use OCA\OpenCatalogi\Contract\InspectionServiceInterface;
 use OCA\OpenCatalogi\Contract\MarkupRenderServiceInterface;
 use OCA\OpenCatalogi\Contract\NationalIndexServiceInterface;
@@ -166,11 +170,13 @@ use OCA\OpenCatalogi\Service\Publication\PublishedCollectionsService;
 use OCA\OpenCatalogi\Service\Publication\PublishedRecordView;
 use OCA\OpenCatalogi\Service\Publication\PublicationVersionService;
 use OCA\OpenCatalogi\Service\Withheld\WithheldFromPublication;
-use OCA\OpenCatalogi\Service\Woo\StatutoryTerm;
+use OCA\OpenCatalogi\Service\Disclosure\StatutoryTerm;
 use OCA\OpenCatalogi\Service\ValueList\CuratedCategoryRegistry;
-use OCA\OpenCatalogi\Service\Woo\WooRequestIntake;
-use OCA\OpenCatalogi\Service\Woo\WooRequestService;
-use OCA\OpenCatalogi\Service\Woo\WooRequestStore;
+use OCA\OpenCatalogi\Service\ValueList\CuratedDocumentTypes;
+use OCA\OpenCatalogi\Service\ValueList\CuratedHandlingTypes;
+use OCA\OpenCatalogi\Service\Disclosure\WooRequestIntake;
+use OCA\OpenCatalogi\Service\Disclosure\WooRequestService;
+use OCA\OpenCatalogi\Service\Disclosure\WooRequestStore;
 use OCA\OpenCatalogi\Service\Publication\PlainLanguageDrafter;
 use OCA\OpenCatalogi\Service\Publication\PlainSummaryProvenance;
 use OCA\OpenCatalogi\Contract\ValueListRefreshInterface;
@@ -226,6 +232,7 @@ final class ServiceBindings {
 		UnpublishedOverviewServiceInterface::class => UnpublishedOverviewService::class,
 		HarvesterReadinessServiceInterface::class => WooReadinessService::class,
 		BroadcastServiceInterface::class => BroadcastService::class,
+		BroadcastStatusInterface::class => BroadcastWebhook::class,
 		SchemaOrgServiceInterface::class => SchemaOrgService::class,
 		NationalIndexServiceInterface::class => NationalIndexService::class,
 		EventServiceInterface::class => EventService::class,
@@ -250,6 +257,8 @@ final class ServiceBindings {
 		ServiceCatalogueServiceInterface::class => ServiceCatalogueService::class,
 		InformationCategoryRegistryInterface::class => CuratedCategoryRegistry::class,
 		DocumentTypeVocabularyInterface::class => TooiVocabularyService::class,
+		CuratedDocumentTypesInterface::class => CuratedDocumentTypes::class,
+		CuratedHandlingTypesInterface::class => CuratedHandlingTypes::class,
 		DiwooCompletenessInterface::class => SitemapDocumentMapper::class,
 		CmsMigrationServiceInterface::class => CmsMigrationService::class,
 		InformationRequestServiceInterface::class => WooRequestService::class,
@@ -266,7 +275,7 @@ final class ServiceBindings {
 		ErrorReportIntakeInterface::class => ErrorReportIntake::class,
 		InformationRequestStoreInterface::class => WooRequestStore::class,
 		HandoverStateInterface::class => HandoverState::class,
-		IntakeForwardInterface::class => DossiqWooForward::class,
+		IntakeForwardInterface::class => DossiqRequestForward::class,
 		PlooiDeliveryServiceInterface::class => PlooiDeliveryService::class,
 		MarkupRenderServiceInterface::class => MarkupRenderService::class,
 		DepublicationServiceInterface::class => DepublicationService::class,

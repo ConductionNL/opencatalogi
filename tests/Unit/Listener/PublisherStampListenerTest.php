@@ -17,7 +17,7 @@
  *
  * @link https://www.OpenCatalogi.nl
  *
- * @spec openspec/changes/publications-name-their-responsible-organisation/tasks.md#task-2.2d
+ * @spec openspec/changes/archive/2026-11-29-publications-name-their-responsible-organisation/tasks.md#task-2.2d
  */
 
 declare(strict_types=1);
@@ -97,7 +97,7 @@ class PublisherStampListenerTest extends TestCase {
 	/**
 	 * A file added to a publication is handed to the stamp.
 	 *
-	 * @spec openspec/changes/publications-name-their-responsible-organisation/tasks.md#task-2.2d
+	 * @spec openspec/changes/archive/2026-11-29-publications-name-their-responsible-organisation/tasks.md#task-2.2d
 	 *
 	 * @return void
 	 */
@@ -111,7 +111,7 @@ class PublisherStampListenerTest extends TestCase {
 	/**
 	 * A file on another object, an event without object or file, or another event, is left alone.
 	 *
-	 * @spec openspec/changes/publications-name-their-responsible-organisation/tasks.md#task-2.2d
+	 * @spec openspec/changes/archive/2026-11-29-publications-name-their-responsible-organisation/tasks.md#task-2.2d
 	 *
 	 * @return void
 	 */

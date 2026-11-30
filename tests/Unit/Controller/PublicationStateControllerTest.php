@@ -25,6 +25,7 @@ use OCA\OpenCatalogi\Controller\PublicationTransitions;
 use OCA\OpenCatalogi\Controller\RegisterAccess;
 use OCA\OpenCatalogi\Service\OpenRegisterLookup;
 use OCA\OpenCatalogi\Service\RetentionHotspotHold;
+use OCA\OpenCatalogi\Service\Publication\AgentPublishing;
 use OCA\OpenCatalogi\Service\Publication\CompletenessSweepService;
 use OCA\OpenCatalogi\Service\Publication\DepublicationService;
 use OCA\OpenCatalogi\Service\Publication\EmbargoGuard;
@@ -130,6 +131,13 @@ class PublicationStateControllerTest extends TestCase {
 
 	/** A TransitionEngine double recording each transition. */
 	private object $engine;
+
+	/**
+	 * The publish button's transition, the one the agent path runs too.
+	 *
+	 * @var PublishTransition
+	 */
+	private PublishTransition $publishTransition;
 
 	/** @var list<string> The caller's groups, as the group manager answers them. */
 	private array $userGroups = [];
@@ -379,6 +387,19 @@ class PublicationStateControllerTest extends TestCase {
 		$groups = $this->createMock(originalClassName: IGroupManager::class);
 		$groups->method('getUserGroupIds')->willReturnCallback(fn (): array => $this->userGroups);
 
+		// The publish button's transition, shared with the agent path in the gate-parity test (REQ-008).
+		$this->publishTransition = new PublishTransition(
+			container: $container,
+			review: new PublicationReviewPolicy(appConfig: $config),
+			embargo: new EmbargoGuard(config: $config, groups: $groups, logger: $this->createMock(originalClassName: LoggerInterface::class)),
+			documents: new PublicationDocumentCount(
+				container: $this->documentContainer(),
+				openRegister: $this->createMock(originalClassName: OpenRegisterLookupInterface::class),
+				config: $config,
+				logger: $this->createMock(originalClassName: LoggerInterface::class)
+			)
+		);
+
 		// The controller with a freezer, or none as the recordings were made (REQ-PWA-003).
 		$this->build = fn (?PublicationFreezer $freezer): PublicationStateController => new PublicationStateController(
 			'opencatalogi',
@@ -396,17 +417,7 @@ class PublicationStateControllerTest extends TestCase {
 				$container,
 				new RegisterAccess(new OpenRegisterLookup($container, $this->createMock(originalClassName: IAppManager::class)), $objects)
 			),
-			new PublishTransition(
-				container: $container,
-				review: new PublicationReviewPolicy(appConfig: $config),
-				embargo: new EmbargoGuard(config: $config, groups: $groups, logger: $this->createMock(originalClassName: LoggerInterface::class)),
-				documents: new PublicationDocumentCount(
-					container: $this->documentContainer(),
-					openRegister: $this->createMock(originalClassName: OpenRegisterLookupInterface::class),
-					config: $config,
-					logger: $this->createMock(originalClassName: LoggerInterface::class)
-				)
-			)
+			$this->publishTransition
 		);
 		$this->controller = ($this->build)(null);
 		$this->container = $container;
@@ -1636,4 +1647,73 @@ class PublicationStateControllerTest extends TestCase {
 		$this->assertSame('publishWithoutReview', $this->transitions[0][1]);
 		$this->assertSame([], $this->saves);
 	}
+
+	/**
+	 * Gate parity (REQ-008): the agent's publish and the publish button refuse the same user with the same
+	 * domain error, write nothing then, and write the same transition when both may publish.
+	 *
+	 * Both paths run over the same OpenRegister object double, the same rights and the same PublishTransition;
+	 * the agent spells its codes with an underscore where the screen uses a hyphen.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/hermiq-ai-tooling/specs/mcp-tool-surface/spec.md#requirement-every-write-runs-the-existing-rbacd-path-as-the-granting-user-req-008
+	 */
+	public function testTheAgentAndThePublishButtonRefuseTheSameUserAlike(): void {
+		$mayUpdate = true;
+		$this->rights->method('mayUpdate')->willReturnCallback(static function () use (&$mayUpdate): bool {
+			return $mayUpdate;
+		});
+
+		$lookup = $this->createMock(originalClassName: OpenRegisterLookupInterface::class);
+		$lookup->method('objectService')->willReturn($this->objectService);
+		$lookup->method('registerConfiguration')->willReturn(['register' => 'publication_register', 'schema' => 'publication_schema']);
+		$agent = new AgentPublishing(
+			openRegister: $lookup,
+			rights: $this->rights,
+			states: new PublicationStateService(),
+			publisher: $this->publishTransition
+		);
+
+		$users = [
+			'a publication the user cannot read' => [[], true, true, 'not-found'],
+			'a publisher without the update right' => [['id' => 'p1', 'status' => 'approved'], false, true, 'forbidden'],
+			'a non-publisher without the update right' => [['id' => 'p1', 'status' => 'approved'], false, false, 'forbidden'],
+			'an editor outside the publishers group' => [['id' => 'p1', 'status' => 'approved'], true, false, 'not-a-publisher'],
+		];
+		foreach ($users as $user => [$publication, $update, $publish, $error]) {
+			$this->publication = $publication;
+			$mayUpdate = $update;
+			$this->mayPublish = $publish;
+
+			$screen = $this->controller->publish('p1')->getData()['error'] ?? null;
+			$tool = $agent->publishApproved(ids: ['p1']);
+
+			$this->assertSame(expected: $error, actual: $screen, message: $user . ': the publish button');
+			$this->assertSame(
+				expected: [['id' => 'p1', 'code' => str_replace('-', '_', $error)]],
+				actual: $tool['refused'],
+				message: $user . ': the agent'
+			);
+			$this->assertSame(expected: [], actual: $this->transitions, message: $user . ': nothing is written');
+			$this->assertSame(expected: [], actual: $this->saves, message: $user . ': nothing is saved');
+		}
+
+		$this->publication = ['id' => 'p1', 'status' => 'approved'];
+		$mayUpdate = true;
+		$this->mayPublish = true;
+		$this->assertSame(expected: Http::STATUS_OK, actual: $this->controller->publish('p1')->getStatus());
+		$this->assertSame(expected: ['p1'], actual: $agent->publishApproved(ids: ['p1'])['published']);
+		$this->assertCount(expectedCount: 2, haystack: $this->transitions);
+		[$screenWrite, $toolWrite] = $this->transitions;
+		$this->assertSame(expected: ['p1', 'publish'], actual: [$toolWrite[0], $toolWrite[1]]);
+		$this->assertSame(expected: [$screenWrite[0], $screenWrite[1]], actual: [$toolWrite[0], $toolWrite[1]]);
+		$this->assertSame(
+			expected: ['publicationDate', 'depublicationDate'],
+			actual: array_keys($toolWrite[2]),
+			message: 'the write is the publication date, and the withdrawal date cleared'
+		);
+		$this->assertNull(actual: $toolWrite[2]['depublicationDate']);
+		$this->assertSame(expected: [], actual: $this->saves, message: 'neither path saves the publication itself');
+	}//end testTheAgentAndThePublishButtonRefuseTheSameUserAlike()
 }

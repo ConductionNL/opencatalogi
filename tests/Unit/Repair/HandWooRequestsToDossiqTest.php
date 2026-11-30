@@ -22,7 +22,7 @@ namespace Unit\Repair;
 
 use OCA\OpenCatalogi\Contract\InformationRequestStoreInterface;
 use OCA\OpenCatalogi\Repair\HandWooRequestsToDossiq;
-use OCA\OpenCatalogi\Service\Woo\StatutoryTerm;
+use OCA\OpenCatalogi\Service\Disclosure\StatutoryTerm;
 use OCA\OpenCatalogi\Service\Handover\HandoverState;
 use OCA\OpenRegister\Kernel\Contracts\TimerChange;
 use OCA\OpenRegister\Kernel\Contracts\TimerSubjectRef;

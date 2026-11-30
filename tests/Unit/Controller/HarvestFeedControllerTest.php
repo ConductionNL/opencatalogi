@@ -17,7 +17,7 @@
  *
  * @link https://www.OpenCatalogi.nl
  *
- * @spec openspec/changes/harvest-feed-intake/specs/harvest-feed-intake/spec.md#requirement-a-harvest-feed-is-an-openregister-source-owned-by-opencatalogi-req-hfi-002
+ * @spec openspec/changes/archive/2026-11-29-harvest-feed-intake/specs/harvest-feed-intake/spec.md#requirement-a-harvest-feed-is-an-openregister-source-owned-by-opencatalogi-req-hfi-002
  */
 
 declare(strict_types=1);
@@ -87,7 +87,7 @@ class HarvestFeedControllerTest extends TestCase {
 		);
 
 		$this->assertSame(
-			expected: ['index', 'create', 'update', 'destroy'],
+			expected: ['index', 'create', 'update', 'destroy', 'status'],
 			actual: array_values(array_map(static fn (ReflectionMethod $method): string => $method->getName(), $actions))
 		);
 		foreach ($actions as $action) {
@@ -175,4 +175,40 @@ class HarvestFeedControllerTest extends TestCase {
 		$this->assertSame(expected: ['error' => 'OpenRegister is not installed.'], actual: $unavailable->getData());
 
 	}//end testDestroyAnswersNoContentOrTheRefusal()
+
+	/**
+	 * The status route is admin only and answers the service's status or its refusal.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/archive/2026-11-29-harvest-observability/tasks.md#task-2.1
+	 */
+	public function testStatusIsAdminOnly(): void {
+		$method = new ReflectionMethod(objectOrMethod: HarvestFeedController::class, method: 'status');
+		$this->assertCount(expectedCount: 1, haystack: $method->getAttributes(name: AuthorizedAdminSetting::class));
+		$this->assertSame(expected: [], actual: $method->getAttributes(name: 'OCP\AppFramework\Http\Attribute\NoAdminRequired'));
+
+		$routes = (require __DIR__.'/../../../appinfo/routes.php')['routes'];
+		$route  = array_values(array_filter($routes, static fn (array $route): bool => $route['name'] === 'harvestFeed#status'));
+		$urls   = array_map(static fn (array $route): string => $route['verb'].' '.$route['url'], $route);
+		$this->assertContains(needle: 'GET /api/harvest/feeds/{id}/status', haystack: $urls);
+
+		$this->feeds->method('status')->willReturnCallback(
+			static function (int $id): array {
+				if ($id === 9) {
+					throw new HarvestFeedRefused(status: 404, message: 'Harvest feed 9 does not exist.');
+				}
+
+				return ['feed' => ['id' => $id], 'flow' => null, 'nextRun' => null, 'latestRun' => null];
+			}
+		);
+
+		$found = $this->controller()->status(id: 4);
+		$this->assertSame(expected: 200, actual: $found->getStatus());
+		$this->assertSame(expected: ['id' => 4], actual: $found->getData()['feed']);
+
+		$missing = $this->controller()->status(id: 9);
+		$this->assertSame(expected: 404, actual: $missing->getStatus());
+
+	}//end testStatusIsAdminOnly()
 }//end class

@@ -90,12 +90,15 @@ return \OCA\OpenCatalogi\Middleware\Support\ApiPathAliases::withVersionedAliases
 		// The organisations this installation publishes for, activated out of the TOOI registers (REQ-WVL-005).
 		['name' => 'organisationActivation#index', 'url' => '/api/woo/organisations', 'verb' => 'GET'],
 		['name' => 'organisationActivation#active', 'url' => '/api/woo/organisations/active', 'verb' => 'GET'],
+		// The organisations the publisher and responsible-organisation pickers offer, as OpenRegister organisations (REQ-WVL-005).
+		['name' => 'organisationActivation#publishers', 'url' => '/api/woo/organisations/publishers', 'verb' => 'GET'],
 		['name' => 'organisationActivation#update', 'url' => '/api/woo/organisations/activation', 'verb' => 'PUT'],
 		// The annual report's availability (woo-annual-report, REQ-WAR-002).
 		['name' => 'annualReport#availability', 'url' => '/api/reports/annual', 'verb' => 'GET'],
 		// Every controlled-list entry, public: declared before `/api/{catalogSlug}`, which would match it.
 		['name' => 'valueLists#index', 'url' => '/api/value-lists', 'verb' => 'GET'],
 		['name' => 'documentsoorten#index', 'url' => '/api/woo/documentsoorten', 'verb' => 'GET'],
+		['name' => 'handlingTypes#index', 'url' => '/api/woo/documenthandelingen', 'verb' => 'GET'],
 		['name' => 'dcat#licences', 'url' => '/api/dcat/licences', 'verb' => 'GET'],
 		['name' => 'woo#createBatch', 'url' => '/api/woo/batches', 'verb' => 'POST'],
 		['name' => 'woo#getBatch', 'url' => '/api/woo/batches/{batchId}', 'verb' => 'GET'],
@@ -125,13 +128,17 @@ return \OCA\OpenCatalogi\Middleware\Support\ApiPathAliases::withVersionedAliases
 		['name' => 'wooReadiness#report', 'url' => '/api/woo/readiness', 'verb' => 'GET'],
 		['name' => 'wooReadiness#run', 'url' => '/api/woo/readiness/run', 'verb' => 'POST'],
 		// Who receives the Woo pipeline incidents, and the open ones (woo-national-output-assurance REQ-WNO-004).
-		['name' => 'wooIncidents#index', 'url' => '/api/woo/incidents', 'verb' => 'GET'],
-		['name' => 'wooIncidents#setGroup', 'url' => '/api/woo/incidents/group', 'verb' => 'PUT'],
+		['name' => 'pipelineIncidents#index', 'url' => '/api/woo/incidents', 'verb' => 'GET'],
+		// Where the federation broadcasts stand, from OpenRegister's delivery log (FED-OR-002); admin only.
+		['name' => 'federationBroadcasts#index', 'url' => '/api/federation/broadcasts', 'verb' => 'GET'],
+		['name' => 'pipelineIncidents#setGroup', 'url' => '/api/woo/incidents/group', 'verb' => 'PUT'],
 		// Harvest feeds: OpenRegister sources of type opencatalogi.dcat-jsonld (harvest-feed-intake, REQ-HFI-002). Admin only.
 		['name' => 'harvestFeed#index', 'url' => '/api/harvest/feeds', 'verb' => 'GET'],
 		['name' => 'harvestFeed#create', 'url' => '/api/harvest/feeds', 'verb' => 'POST'],
 		['name' => 'harvestFeed#update', 'url' => '/api/harvest/feeds/{id}', 'verb' => 'PUT', 'requirements' => ['id' => '\\d+']],
 		['name' => 'harvestFeed#destroy', 'url' => '/api/harvest/feeds/{id}', 'verb' => 'DELETE', 'requirements' => ['id' => '\\d+']],
+		// A feed's status: its flow's next firing and latest run (harvest-observability, REQ-HOB-002). Admin only.
+		['name' => 'harvestFeed#status', 'url' => '/api/harvest/feeds/{id}/status', 'verb' => 'GET', 'requirements' => ['id' => '\\d+']],
 		// GitHub publiccode harvest (publiccode-github-harvest). Admin only.
 		['name' => 'publiccodeHarvest#status', 'url' => '/api/settings/publiccode-harvest', 'verb' => 'GET'],
 		['name' => 'publiccodeHarvest#setup', 'url' => '/api/settings/publiccode-harvest/setup', 'verb' => 'POST'],
@@ -502,6 +509,8 @@ return \OCA\OpenCatalogi\Middleware\Support\ApiPathAliases::withVersionedAliases
 		['name' => 'ui#themes', 'url' => '/themes', 'verb' => 'GET'],
 		['name' => 'ui#glossary', 'url' => '/glossary', 'verb' => 'GET'],
 		['name' => 'ui#directory', 'url' => '/directory', 'verb' => 'GET'],
+		// Every controlled-list entry as a public page, the JSON twin is valueLists#index (REQ-WVC-004).
+		['name' => 'valueLists#page', 'url' => '/value-lists', 'verb' => 'GET'],
 		// SPA catch-all — serves the Vue app for any frontend route (history mode routing).
 		// GenericDashboard#catchAll delegates to page() on the AppHost GenericDashboardController
 		// (aliased in Application::register); a distinct name keeps it from shadowing the / index route.

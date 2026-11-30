@@ -58,7 +58,7 @@ class SavedSearchService implements SavedSearchServiceInterface {
 	 * @param PortalObjectStore                    $store      Reads and writes as the system.
 	 * @param InformationCategoryRegistryInterface $categories The categories a catalogue publishes under, operator-added ones included.
 	 *
-	 * @spec openspec/changes/woo-value-lists-on-the-concept-register/tasks.md#task-2.3
+	 * @spec openspec/changes/archive/2026-11-29-woo-value-lists-on-the-concept-register/tasks.md#task-2.3
 	 */
 	public function __construct(
 		private readonly PortalObjectStore $store,
@@ -297,7 +297,7 @@ class SavedSearchService implements SavedSearchServiceInterface {
 	 *
 	 * @throws PortalInputException When it is not a list of known categories.
 	 *
-	 * @spec openspec/changes/woo-value-lists-on-the-concept-register/tasks.md#task-2.3
+	 * @spec openspec/changes/archive/2026-11-29-woo-value-lists-on-the-concept-register/tasks.md#task-2.3
 	 */
 	private function categories(array $filters): array {
 		$categories = $this->list(value: ($filters['informatiecategorie'] ?? []), field: 'informatiecategorie');

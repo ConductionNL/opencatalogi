@@ -6,15 +6,14 @@ audit_ref: .claude/audit-2026-05-03/04-hardcoded.md
 
 # Federation
 
-> **OR webhook retry policy citation (Phase 8):** This spec is updated
-> as part of `opencatalogi-adopt-or-abstractions` (Phase 8). The
-> app-local retry constants (`BroadcastService::MAX_RETRIES = 3`,
-> `REQUEST_TIMEOUT = 30`) are promoted to admin-config keys (see
-> [admin-settings/spec.md](../admin-settings/spec.md)) and the retry/backoff
-> schedule is delegated to OR's outbound webhook policy. opencatalogi MUST
-> NOT re-derive backoff maths. See the REMOVED section and Breaking Changes.
+> **Broadcast delivery (29 Nov 2026):** federation broadcasts are delivered
+> through OpenRegister's webhooks (`WebhookService::dispatchTo()`, one shared
+> `opencatalogi.federation.broadcast` row) and retried by that row's retry
+> policy. The app-local retry loop and its config keys
+> (`broadcast_max_retries`, `broadcast_request_timeout`) are removed. Built by
+> [opencatalogi-delegate-broadcast-to-or-webhooks](../../changes/opencatalogi-delegate-broadcast-to-or-webhooks/); FED-OR-001 and FED-OR-002 below are that change's requirements.
 >
-> Upstream dependency: OR outbound webhook retry policy.
+> Upstream dependency: OR per-target webhook delivery (openregister#11418).
 
 ## Purpose
 
@@ -27,60 +26,122 @@ catalogs and external (federated) OpenCatalogi instances into a unified search
 interface. After Phase 8:
 
 - Retry attempts, timeout, and dead-letter behaviour for outbound federation
-  broadcasts MUST follow OR's outbound webhook retry policy. opencatalogi
-  MUST NOT hard-code retry counts, timeout values, jitter, or backoff
-  intervals. These are read from admin-config keys
-  (`broadcast_max_retries`, `broadcast_request_timeout`) per
-  [admin-settings/spec.md](../admin-settings/spec.md).
+  broadcasts follow the retry policy of OpenRegister's
+  `opencatalogi.federation.broadcast` webhook. opencatalogi does not hard-code
+  or configure retry counts, jitter or backoff intervals; administrators read
+  each peer's last delivery in the admin settings (FED-OR-002).
 - The search aggregation (fanning out `zoeken-filteren` calls per catalog
   context, merging results and facets) remains a legitimate in-app
   orchestration with no OR leaf equivalent.
 
 ## Requirements
 
-### Requirement: federation outbound retry follows OR webhook retry policy (FED-OR-001)
+### Requirement: broadcast delegates to OR webhooks (FED-OR-001)
 
-When an outbound federation broadcast (e.g. broadcasting this instance's
-directory to remote OpenCatalogi instances) fails transiently, the retry
-schedule — attempt count, initial delay, backoff multiplier, jitter, and
-dead-letter threshold — MUST conform to OR's outbound webhook retry policy.
+OpenCatalogi MUST deliver federation broadcasts via OpenRegister's
+`WebhookService` and MUST NOT implement an app-local retry schedule. Outbound
+delivery, retry timing, jitter and the dead-letter threshold come from the
+retry policy of the shared `opencatalogi.federation.broadcast` `Webhook` row,
+as enforced by OpenRegister. Where OpenRegister offers no per-target delivery,
+and for a host on the dev federation allowlist, the broadcast is delivered
+directly: one POST with a fixed 30 s timeout and no retry, with a warning that
+this path is deprecated.
 
-opencatalogi reads the operator-tunable parameters via admin-config:
-- `broadcast_max_retries` (default: 3) — maximum retry attempts
-- `broadcast_request_timeout` (default: 30 s) — HTTP request timeout per attempt
+**Priority:** Must **Status:** Implemented (`BroadcastService::enqueueBroadcast()`,
+`Broadcast\BroadcastWebhook`; tests `BroadcastDelegationTest`,
+`BroadcastWebhookTest`)
 
-These values MUST be read from `IAppConfig`, NOT from PHP class constants.
-See [admin-settings/spec.md](../admin-settings/spec.md) for the full inventory.
+#### Scenario: enqueue replaces synchronous dispatch
+- **GIVEN** an OC instance whose OpenRegister delivers per target
+- **AND** a target URL that passes the pre-flight SSRF guard
+- **WHEN** `BroadcastService::enqueueBroadcast($url, $directoryUrl)` is called
+- **THEN** `WebhookService::dispatchTo()` is called exactly once for that URL
+  with event `opencatalogi.federation.broadcast` and today's
+  `{directory, timestamp, source}` body
+- **AND** nothing is posted by the app itself
 
-#### Scenario: federation outbound calls follow OR's retry policy
+#### Scenario: pre-flight SSRF guard short-circuits before delegation
+- **GIVEN** a target URL pointing at a metadata IP or an unallowlisted private
+  IP
+- **WHEN** `enqueueBroadcast` is called
+- **THEN** `assertSafeOutboundUrl()` throws **before** any OR call
+- **AND** no `WebhookLog` row is created for the rejected URL
 
-- **GIVEN** a federation push fails transiently,
-- **WHEN** the retry behaviour fires,
-- **THEN** the attempt count is bounded by `broadcast_max_retries` (read
-  from `IAppConfig`),
-- **AND** opencatalogi does NOT carry app-local retry constants,
-- **AND** the retry schedule (delay, jitter, dead-letter) matches the OR
-  outbound webhook policy.
+### Requirement: broadcast pre-flight SSRF guard (FED-OR-001)
 
-#### Scenario: admin tunes retry parameters
+`BroadcastService` MUST validate every outbound URL through
+`assertSafeOutboundUrl()` **before** delegating to OR. OR's own SSRF validation
+at dispatch time is defence-in-depth, not the primary check. The OC-local
+allowlist (`local_federation_hosts` app-config key) MUST continue to govern
+dev/test exceptions.
 
-- **GIVEN** an admin sets `broadcast_max_retries = 5`,
-- **WHEN** a broadcast fails,
-- **THEN** the service attempts up to 5 retries,
-- **AND** does NOT rely on a PHP class constant for the attempt ceiling.
+**Priority:** Must **Status:** Implemented (tests
+`BroadcastServiceTest::testEnqueueBroadcastRejectsUnsafeUrlBeforeDelivery`,
+`::testEnqueueBroadcastRefusesPlainHttpToAPublicHost`,
+`::testEnqueueBroadcastLetsAnAllowlistedDevHostThroughOnHttp`)
 
-### Requirement: dead-letter behaviour for permanently failing federation pushes (FED-OR-002)
+#### Scenario: allowlist permits dev http hosts
+- **GIVEN** `local_federation_hosts` includes `nc-fed-1,nc-fed-2`
+- **WHEN** `enqueueBroadcast("http://nc-fed-2/...", ...)` is called
+- **THEN** pre-flight succeeds even though the scheme is http
 
-When a federation push exceeds `broadcast_max_retries` consecutive failures,
-the push MUST be moved to a dead-letter state per OR's outbound webhook policy.
-opencatalogi MUST NOT define its own dead-letter logic.
+#### Scenario: scheme/host rejection happens locally
+- **GIVEN** no allowlist override matches the URL
+- **WHEN** `enqueueBroadcast("http://example.org/...", ...)` is called
+- **THEN** pre-flight rejects with the existing SSRF error
+- **AND** no OR call is made
 
-#### Scenario: dead-letter threshold reached
+### Requirement: no app-local retry maths (FED-OR-001)
 
-- **GIVEN** a federation push has failed `broadcast_max_retries` times,
-- **WHEN** the next retry fires,
-- **THEN** the push is marked dead-letter per OR's policy,
-- **AND** opencatalogi does NOT apply a different or longer retry sequence.
+`lib/Service/BroadcastService.php` MUST NOT contain code that computes a retry
+delay, jitter window, max-attempt count, or wall-clock retry cap. All such
+values MUST be governed by the retry policy of the `Webhook` row used for
+`opencatalogi.federation.broadcast` events.
+
+**Priority:** Must **Status:** Implemented (test
+`BroadcastServiceTest::testNoAppLocalRetrySettingsRemain`)
+
+#### Scenario: legacy constants are removed
+- **GIVEN** the source after this change
+- **WHEN** `lib/Service/BroadcastService.php` is read
+- **THEN** none of `DEFAULT_MAX_RETRIES`, `MAX_RETRY_WALL_SECONDS`,
+  `CONFIG_MAX_RETRIES`, `CONFIG_REQUEST_TIMEOUT`, `getMaxRetries`,
+  `getRequestTimeout` are present
+- **AND** no `sleep(...)` call exists in any retry path
+
+### Requirement: dead-letter visibility (FED-OR-002)
+
+OpenCatalogi MUST NOT define its own dead-letter store. Dead-letter state for
+federation broadcasts MUST be the `WebhookLog` rows OR produces when the
+configured retry policy is exhausted. OpenCatalogi MUST expose those rows to
+admins via `GET /api/federation/broadcasts` and a settings UI surface: the
+"Broadcasts" block in the admin settings' Federation sync section.
+
+**Priority:** Must **Status:** Implemented (`FederationBroadcastsController`,
+`Broadcast\BroadcastStatus`, `src/views/settings/FederationBroadcastsView.vue`;
+tests `FederationBroadcastsControllerTest`, `BroadcastStatusTest`,
+`FederationBroadcastsView.spec.js`. The Newman dead-letter phase is
+`tests/federation/broadcast-delivery.postman_collection.json`, run by
+`run-federation-tests.sh` as Phase 11: the rig sets `local_federation_delegate`,
+which counts only while the dev allowlist is set and hands the allowlisted
+peers to OpenRegister on a broadcast row that allows private targets
+(`FederationHostPolicy::delegatesAllowlistedHosts()`, `FederationHostPolicyTest`,
+`BroadcastDelegationTest`, `BroadcastWebhookTest`). Its first live run on the
+docker rig is still to come.)
+
+#### Scenario: dead-letter row is admin-visible
+- **GIVEN** an unreachable peer URL has been broadcast to and OR's retry
+  policy has been exhausted
+- **WHEN** an admin requests `GET /api/federation/broadcasts`
+- **THEN** the response includes a row with `status: "dead-letter"`,
+  `attempts`, `lastError`, and the target URL
+- **AND** the row originated from `WebhookLog` in OR, not from a separate
+  OC-local table
+
+#### Scenario: non-admin is rejected
+- **GIVEN** a non-admin authenticated user
+- **WHEN** they request `GET /api/federation/broadcasts`
+- **THEN** the response is `403` and no broadcast data leaks
 
 ### Requirement: List all publications from local and federated sources (FED-001)
 
@@ -383,20 +444,50 @@ For administrators, each listing row SHALL offer Sync now, which runs the single
 - **THEN** no Sync now button is shown
 
 
+### Requirement: A peer's answer is reused for the same query for a minute (REQ-FPC-001)
+
+The federated publications listing SHALL keep each peer directory's usable answer in the distributed cache for 60 seconds, keyed on the full request (endpoint, query and request headers). A request with the same key within that time SHALL be answered from the cache without calling the peer. A failed peer answer SHALL NOT be cached. Local publications SHALL NOT be cached. Without a distributed cache every request SHALL call the peers.
+
+#### Scenario: The same query twice within a minute calls the peer once
+
+- GIVEN a peer directory that answers a federated publications query
+- WHEN the same query is made twice within 60 seconds
+- THEN the peer is called once
+- AND both answers hold the same remote publications
+
+#### Scenario: Another query, page or language calls the peer
+
+- GIVEN a peer answer is cached for one query
+- WHEN a query with other parameters, another page or another `Accept-Language` is made
+- THEN the peer is called for it
+
+#### Scenario: A failed peer is asked again
+
+- GIVEN a peer that answered the previous request with an error
+- WHEN the same query is made again
+- THEN the peer is called again and a usable answer is cached
+
+#### Scenario: Local rows stay fresh
+
+- GIVEN a publication was published locally a moment ago
+- WHEN the federated listing is requested within the minute of a cached peer answer
+- THEN the new local publication is in the answer
+
+
 ## Change history
 
 | ID | Title | Reason removed |
 |----|-------|----------------|
-| (BroadcastService class constants) | `BroadcastService::MAX_RETRIES = 3` and `REQUEST_TIMEOUT = 30` as hardcoded PHP constants | REMOVED — re-derives retry/timeout constants that the OR outbound webhook policy owns. Promoted to admin-config keys `broadcast_max_retries` / `broadcast_request_timeout` per ADR-022 and `.claude/audit-2026-05-03/04-hardcoded.md`. |
-| (app-local backoff maths) | Any PHP code in BroadcastService computing delay, jitter, or backoff interval | REMOVED — re-implements OR's outbound webhook retry schedule; consume OR per ADR-022. |
+| (BroadcastService class constants) | `BroadcastService::MAX_RETRIES = 3` and `REQUEST_TIMEOUT = 30` as hardcoded PHP constants | REMOVED. They became the admin-config keys `broadcast_max_retries` / `broadcast_request_timeout` (ADR-022), which [opencatalogi-delegate-broadcast-to-or-webhooks](../../changes/opencatalogi-delegate-broadcast-to-or-webhooks/) removed in turn: the retry count and timeout are the OpenRegister webhook's retry policy. |
+| (app-local backoff maths) | Any PHP code in BroadcastService computing delay, jitter, or backoff interval | REMOVED by [opencatalogi-delegate-broadcast-to-or-webhooks](../../changes/opencatalogi-delegate-broadcast-to-or-webhooks/) (`sendBroadcastRequest()`, its wall-time cap and backoff, `Broadcast\BroadcastAttempt`); consume OR per ADR-022. |
 
 ## Breaking Changes
 
 | Breaking change | Old behaviour | New behaviour |
 |---|---|---|
-| `BroadcastService::MAX_RETRIES` constant removed | PHP class constant `3` | Read from `IAppConfig::getValueInt('broadcast_max_retries', 3)`; code reading the constant directly will throw |
-| `BroadcastService::REQUEST_TIMEOUT` constant removed | PHP class constant `30` | Read from `IAppConfig::getValueInt('broadcast_request_timeout', 30)`; code reading the constant directly will throw |
-| Backoff maths removed | App-local retry delay computation | Delegated to OR outbound webhook policy; delay/jitter/dead-letter managed by OR |
+| `BroadcastService::MAX_RETRIES` constant and `broadcast_max_retries` key removed | PHP class constant `3`, later the app-config key | The `opencatalogi.federation.broadcast` webhook's retry policy (3 attempts, exponential); `occ config:app:delete opencatalogi broadcast_max_retries` clears a stored value |
+| `BroadcastService::REQUEST_TIMEOUT` constant and `broadcast_request_timeout` key removed | PHP class constant `30`, later the app-config key | The webhook row's 30 s timeout; direct delivery uses a fixed 30 s; `occ config:app:delete opencatalogi broadcast_request_timeout` clears a stored value |
+| Backoff maths removed | App-local retry delay computation in a synchronous loop | Removed by [opencatalogi-delegate-broadcast-to-or-webhooks](../../changes/opencatalogi-delegate-broadcast-to-or-webhooks/); delay, jitter and dead letter are OpenRegister's webhook retry policy, visible per peer in the admin settings |
 
 ## API Endpoints
 
@@ -411,11 +502,15 @@ For administrators, each listing row SHALL offer Sync now, which runs the single
 
 All six endpoints use `@PublicPage`, `@NoCSRFRequired`, `@NoAdminRequired` annotations.
 
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| GET | `/api/federation/broadcasts` | Administrators only (`#[AuthorizedAdminSetting]`): `{delegated, results}`, one line per peer from OpenRegister's delivery log (`url`, `status` delivered, retrying or dead-letter, `attempts`, `nextRetryAt`, `lastError`, `statusCode`, `at`), dead letters first (FED-OR-002) |
+
 ## References
 
 - OR outbound webhook retry policy (upstream dependency)
 - `.claude/audit-2026-05-03/04-hardcoded.md` (Stream 4 — hardcoded constants rationale)
 - `openspec/changes/opencatalogi-adopt-or-abstractions/` (Phase 8 implementation change)
-- `openspec/specs/admin-settings/spec.md` (broadcast_max_retries / broadcast_request_timeout inventory)
+- `openspec/specs/admin-settings/spec.md` (the removed broadcast keys)
 - `openspec/specs/search/spec.md` (zoeken-filteren delegation for federated search)
 - ADR-022 — Apps consume OR abstractions

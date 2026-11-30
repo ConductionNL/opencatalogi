@@ -1845,6 +1845,90 @@ class PublicationServiceTest extends TestCase {
 		$this->assertSame(2, $result['total']);
 	}
 
+	/**
+	 * A federated page searches the local publications once: the first-page search
+	 * that feeds the merge also gives the local total (PERF-HANDOFF lever g).
+	 *
+	 * @spec openspec/specs/federation/spec.md
+	 *
+	 * @return void
+	 */
+	public function testAFederatedPageSearchesTheLocalPublicationsOnce(): void {
+		$objectService = $this->createObjectServiceMock();
+		$this->mockObjectServiceAvailable(objectService: $objectService);
+
+		$this->config->method('getValueString')
+			->willReturnMap([
+				['opencatalogi', 'catalog_schema', '', 'schema-1'],
+				['opencatalogi', 'catalog_register', '', 'register-1'],
+			]);
+
+		$objectService->method('searchObjects')->willReturn([
+			$this->createSerializableObject(data: ['registers' => ['reg-1'], 'schemas' => ['sch-1']]),
+		]);
+
+		$localSearches = [];
+		$localObj      = $this->createSerializableObject(data: ['@self' => ['id' => 'pub-local'], 'id' => 'pub-local']);
+		$objectService->method('searchObjectsPaginated')
+			->willReturnCallback(static function (array $query) use (&$localSearches, $localObj): array {
+				$localSearches[] = $query;
+
+				return ['results' => [$localObj], 'total' => 7];
+			});
+
+		$this->request->method('getParams')->willReturn([]);
+		$this->directoryService->method('getUniqueDirectories')
+			->willReturn(['https://external.example.com']);
+		$this->directoryService->method('getPublications')->willReturn([
+			'results' => [['id' => 'pub-federated', 'title' => 'Federated Pub']],
+			'total' => 3,
+		]);
+
+		$result = $this->service->getAggregatedPublications(['_page' => 2, '_limit' => 5], [], '');
+
+		$this->assertCount(expectedCount: 1, haystack: $localSearches);
+		$this->assertSame(expected: 10, actual: $result['total']);
+		$this->assertTrue(condition: $result['_performance']['federation']);
+	}
+
+	/**
+	 * When the federated sources fail, the local page is searched for and served.
+	 *
+	 * @spec openspec/specs/federation/spec.md
+	 *
+	 * @return void
+	 */
+	public function testAFailedFederationServesTheLocalPageWithItsTotal(): void {
+		$objectService = $this->createObjectServiceMock();
+		$this->mockObjectServiceAvailable(objectService: $objectService);
+
+		$this->config->method('getValueString')
+			->willReturnMap([
+				['opencatalogi', 'catalog_schema', '', 'schema-1'],
+				['opencatalogi', 'catalog_register', '', 'register-1'],
+			]);
+
+		$objectService->method('searchObjects')->willReturn([
+			$this->createSerializableObject(data: ['registers' => ['reg-1'], 'schemas' => ['sch-1']]),
+		]);
+		$objectService->method('searchObjectsPaginated')->willReturn([
+			'results' => [$this->createSerializableObject(data: ['@self' => ['id' => 'pub-local'], 'id' => 'pub-local'])],
+			'total' => 4,
+		]);
+
+		$this->request->method('getParams')->willReturn([]);
+		$this->directoryService->method('getUniqueDirectories')
+			->willReturn(['https://external.example.com']);
+		$this->directoryService->method('getPublications')
+			->willThrowException(new \Exception('Network error'));
+
+		$result = $this->service->getAggregatedPublications([], [], '');
+
+		$this->assertSame(expected: 4, actual: $result['total']);
+		$this->assertCount(expectedCount: 1, haystack: $result['results']);
+		$this->assertFalse(condition: $result['_performance']['federation']);
+	}
+
 	public function testGetAggregatedPublicationsDeduplicatesResults(): void {
 		$objectService = $this->createObjectServiceMock();
 		$this->mockObjectServiceAvailable($objectService);
@@ -4318,6 +4402,8 @@ class PublicationServiceTest extends TestCase {
 		$this->assertContains('pub-1.pdf', $entries, 'The metadata PDF must be present in the download ZIP.');
 		$this->assertContains('Bijlagen/attachment1.txt', $entries);
 		$this->assertSame('%PDF-1.4 metadata', $pdfBytes);
+		// The temp ZIP is gone once read (readAndRemoveZip, maintainability-back-to-4.82 3.1).
+		$this->assertFileDoesNotExist(filename: $tmpFile, message: 'The ZIP temp file must be removed after it is read.');
 	}
 
 	public function testDownloadPropagatesMetadataPdfError(): void {

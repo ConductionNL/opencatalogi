@@ -161,6 +161,26 @@ class ApplicationRegisterInvariantTest extends TestCase {
 	}//end methodBody()
 
 	/**
+	 * The body of a ListenerRegistrar helper, after asserting register() calls it.
+	 *
+	 * @param string $helper The private helper's name.
+	 *
+	 * @return string The helper's body.
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#3-unit-size
+	 */
+	private function listenerRegistrarHelperBody(string $helper): string {
+		$src = $this->source(file: $this->registrars()['ListenerRegistrar']);
+		$this->assertStringContainsString(
+			needle: '$this->' . $helper . '(context: $context);',
+			haystack: $this->methodBody(src: $src, signature: 'public function register('),
+			message: 'ListenerRegistrar::register() must call ' . $helper . '()'
+		);
+
+		return $this->methodBody(src: $src, signature: 'private function ' . $helper . '(');
+	}//end listenerRegistrarHelperBody()
+
+	/**
 	 * register() must not probe for a class.
 	 *
 	 * This is the nldesign defect in one line. A class_exists() /
@@ -212,7 +232,18 @@ class ApplicationRegisterInvariantTest extends TestCase {
 	 * @return void
 	 */
 	public function testOpenRegisterClassesAreOnlyConstructedInsideClosures(): void {
-		$body = $this->methodBody($this->source(), 'public function register(');
+		$src      = $this->source();
+		$register = $this->methodBody(src: $src, signature: 'public function register(');
+		$body     = $register;
+		// The generics are bound through two helpers of register(); watch their bodies too.
+		foreach (['registerAppHostObservability', 'registerAppHostPages'] as $helper) {
+			$this->assertStringContainsString(
+				needle: '$this->' . $helper . '(context: $context);',
+				haystack: $register,
+				message: 'register() must call ' . $helper . '()'
+			);
+			$body .= $this->methodBody(src: $src, signature: 'private function ' . $helper . '(');
+		}
 
 		$matches = [];
 		preg_match_all('/\bnew\s+(Generic[A-Za-z]*Controller)\s*\(/', $body, $matches, PREG_OFFSET_CAPTURE);
@@ -295,7 +326,7 @@ class ApplicationRegisterInvariantTest extends TestCase {
 	public function testTheSingleLawfulValueFillIsSubscribedToThePreSaveCreate(): void {
 		$registrars = $this->registrars();
 		$this->assertArrayHasKey('ListenerRegistrar', $registrars);
-		$body = $this->methodBody($this->source($registrars['ListenerRegistrar']), 'public function register(');
+		$body = $this->listenerRegistrarHelperBody(helper: 'registerPublicationChecks');
 
 		$this->assertStringContainsString(
 			'registerEventListener(ObjectCreatingEvent::class, SingleLawfulValueListener::class);',
@@ -446,7 +477,7 @@ class ApplicationRegisterInvariantTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/woo-value-list-curation/tasks.md#task-1.1
+	 * @spec openspec/changes/archive/2026-11-29-woo-value-list-curation/tasks.md#task-1.1
 	 */
 	public function testTheValueListChoiceGuardListensOnBothPreSaveEvents(): void {
 		$listeners = [];
@@ -521,7 +552,7 @@ class ApplicationRegisterInvariantTest extends TestCase {
 	 * @return void
 	 */
 	public function testRegisterSubscribesTheBatchReviewListener(): void {
-		$body = $this->methodBody($this->source($this->registrars()['ListenerRegistrar']), 'public function register(');
+		$body = $this->listenerRegistrarHelperBody(helper: 'registerPublicationChecks');
 
 		$this->assertStringContainsString(
 			'registerEventListener(TaskTerminalEvent::class, BatchReviewTaskListener::class)',

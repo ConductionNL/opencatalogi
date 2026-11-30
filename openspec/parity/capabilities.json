@@ -661,8 +661,8 @@
 			"area": "integration",
 			"overlay": "ai-agent-access-mcp",
 			"specs": [
-				"ai-assistant-tools",
-				"cms-tool"
+				"cms-tool",
+				"mcp-tool-surface"
 			]
 		},
 		{
@@ -772,24 +772,24 @@
 		},
 		"first-time-setup": {
 			"board": [
-				"OcInstallatie"
+				"OcInstallation"
 			]
 		},
 		"citizen-collections": {
 			"board": [
-				"OcMijnDossiers",
-				"GedeeldDossier"
+				"OcMyDossiers",
+				"SharedDossier"
 			]
 		},
 		"saved-searches": {
 			"board": [
-				"OcMijnZoekopdrachten"
+				"OcMySearches"
 			]
 		},
 		"retrofit-2026-05-26-theme-glossary": {
 			"board": [
-				"OcThemas",
-				"OcBegrippen"
+				"OcThemes",
+				"OcGlossary"
 			]
 		},
 		"retrofit-2026-05-26-menu-page-management": {
@@ -895,8 +895,8 @@
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
 				"board": [
-					"OcCatalogi",
-					"OcNieuweCatalogus"
+					"OcCatalogues",
+					"OcNewCatalogue"
 				]
 			}
 		},
@@ -942,9 +942,9 @@
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
 				"board": [
-					"OcNieuweCatalogus",
-					"OcCatalogusBewerken",
-					"OcPublicatiesSchemas"
+					"OcNewCatalogue",
+					"OcEditCatalogue",
+					"OcPublicationsSchemas"
 				]
 			}
 		},
@@ -986,8 +986,8 @@
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
 				"board": [
-					"OcCatalogi",
-					"OcCatalogus"
+					"OcCatalogues",
+					"OcCatalogue"
 				]
 			}
 		},
@@ -1029,8 +1029,8 @@
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
 				"board": [
-					"OcOrganisatie",
-					"OcCatalogus"
+					"OcOrganisation",
+					"OcCatalogue"
 				]
 			}
 		},
@@ -1075,7 +1075,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "OcThemas"
+				"board": "OcThemes"
 			}
 		},
 		{
@@ -1117,7 +1117,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "OcBegrippen"
+				"board": "OcGlossary"
 			}
 		},
 		{
@@ -1156,7 +1156,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "OcCatalogusBeheer"
+				"board": "OcCatalogueSettings"
 			}
 		},
 		{
@@ -1192,7 +1192,7 @@
 			},
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
-				"board": "OcCatalogi"
+				"board": "OcCatalogues"
 			}
 		},
 		{
@@ -1234,7 +1234,7 @@
 			},
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
-				"board": "OcPublicatieBewerken"
+				"board": "OcEditPublication"
 			}
 		},
 		{
@@ -1271,7 +1271,7 @@
 			},
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
-				"board": "OcPublicatieKopieren"
+				"board": "OcCopyPublication"
 			}
 		},
 		{
@@ -1308,7 +1308,7 @@
 			},
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
-				"board": "OcNieuwePublicatie"
+				"board": "OcNewPublication"
 			}
 		},
 		{
@@ -1353,8 +1353,8 @@
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
 				"board": [
-					"OcBijlageToevoegen",
-					"OcPublicatieBestanden"
+					"OcAddAttachment",
+					"OcPublicationFiles"
 				]
 			}
 		},
@@ -1400,8 +1400,8 @@
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
 				"board": [
-					"OcPublicatieBestanden",
-					"OcMassaActies"
+					"OcPublicationFiles",
+					"OcBulkActions"
 				]
 			}
 		},
@@ -1443,8 +1443,8 @@
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
 				"board": [
-					"OcPublicatie",
-					"OcPubliceren"
+					"OcPublication",
+					"OcPublish"
 				]
 			}
 		},
@@ -1483,8 +1483,8 @@
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
 				"board": [
-					"OcPubliceren",
-					"OcPublicatie"
+					"OcPublish",
+					"OcPublication"
 				]
 			}
 		},
@@ -1528,9 +1528,9 @@
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
 				"board": [
-					"OcPublicaties",
-					"OcPubliceren",
-					"OcMassaActies"
+					"OcPublications",
+					"OcPublish",
+					"OcBulkActions"
 				]
 			}
 		},
@@ -1568,7 +1568,7 @@
 			},
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
-				"board": "OcMassaActies"
+				"board": "OcBulkActions"
 			}
 		},
 		{
@@ -1605,7 +1605,7 @@
 			},
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
-				"board": "OcPublicatie"
+				"board": "OcPublication"
 			}
 		},
 		{
@@ -1640,7 +1640,7 @@
 			},
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
-				"board": "OcPublicatie"
+				"board": "OcPublication"
 			}
 		},
 		{
@@ -1681,7 +1681,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "OcPublicatieInzage"
+				"board": "OcPublicationInspection"
 			}
 		},
 		{
@@ -1718,7 +1718,7 @@
 			},
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
-				"board": "OcInstellingen"
+				"board": "OcSettings"
 			}
 		},
 		{
@@ -1758,7 +1758,7 @@
 			},
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
-				"board": "OcCatalogus"
+				"board": "OcCatalogue"
 			}
 		},
 		{
@@ -1799,7 +1799,7 @@
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
 				"board": [
 					"OcDashboard",
-					"OcRapportPublicaties"
+					"OcReportPublications"
 				]
 			}
 		},
@@ -1836,7 +1836,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "OcPublicatieData"
+				"board": "OcPublicationData"
 			}
 		},
 		{
@@ -1908,7 +1908,7 @@
 			},
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
-				"board": "OcJsonUploaden"
+				"board": "OcUploadJson"
 			}
 		},
 		{
@@ -1950,8 +1950,8 @@
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
 				"board": [
-					"OcNieuwePublicatie",
-					"OcPublicatie"
+					"OcNewPublication",
+					"OcPublication"
 				]
 			}
 		},
@@ -2107,7 +2107,7 @@
 			},
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
-				"board": "OcInstellingen"
+				"board": "OcSettings"
 			}
 		},
 		{
@@ -2146,7 +2146,7 @@
 			},
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
-				"board": "OcInstellingen"
+				"board": "OcSettings"
 			}
 		},
 		{
@@ -2185,7 +2185,7 @@
 			},
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
-				"board": "OcInstellingen"
+				"board": "OcSettings"
 			}
 		},
 		{
@@ -2221,7 +2221,7 @@
 			},
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
-				"board": "OcInstellingen"
+				"board": "OcSettings"
 			}
 		},
 		{
@@ -2261,8 +2261,8 @@
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
 				"board": [
-					"OcPublicatie",
-					"OcInstellingen"
+					"OcPublication",
+					"OcSettings"
 				]
 			}
 		},
@@ -2306,7 +2306,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "OcPublicatiebeleid"
+				"board": "OcPublicationPolicy"
 			}
 		},
 		{
@@ -2320,7 +2320,7 @@
 				"owner": "ConductionNL/opencatalogi",
 				"evidence": "lib/Service/Publication/ObligationOverviewService.php:71 assemble has no caller; PublicationRulesController.php:17-22 docblock says there is no obligation overview until harvest-feed-intake lands (REQ-PIN-110 unmet)",
 				"change": "woo-obligation-overview",
-				"requirement": "openspec/changes/woo-obligation-overview/specs/woo-compliance :: The overview reads every registered source and shows the ones it could not read (REQ-WOO-001)"
+				"requirement": "openspec/changes/archive/2026-11-28-woo-obligation-overview/specs/woo-compliance :: The overview reads every registered source and shows the ones it could not read (REQ-WOO-001)"
 			},
 			"reachedOn": "nothing: no route, no page",
 			"provider": "opencatalogi",
@@ -2341,7 +2341,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "OcWooVerplichtingen"
+				"board": "OcWooObligations"
 			}
 		},
 		{
@@ -2376,7 +2376,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "OcPublicatiebeleid"
+				"board": "OcPublicationPolicy"
 			}
 		},
 		{
@@ -2471,9 +2471,9 @@
 			},
 			"note": "Built on dossiq: the case page publishes the decision and its disclosable documents into an OpenCatalogi catalogue (dossiq specs/woo-publication-via-opencatalogi; change woo-publish-decision-from-the-case archived 2026-10-10). Re-measured 2026-10-30 from specified. Earlier: Specified in ConductionNL/dossiq openspec/changes/woo-publish-decision-from-the-case (dossiq lane, OpenSpec pass 2026-09-27).",
 			"screen": {
-				"board": "OcPubliceren",
-				"linkOut": "dossiq/DqZaak",
-				"note": "Decision 256: the publish step is opencatalogi's screen (OcPubliceren); dossiq's case page (DqZaak) only links out to it."
+				"board": "OcPublish",
+				"linkOut": "dossiq/DqCase",
+				"note": "Decision 256: the publish step is opencatalogi's screen (OcPublish); dossiq's case page (DqCase) only links out to it."
 			}
 		},
 		{
@@ -2485,7 +2485,7 @@
 			"built": {
 				"state": "building",
 				"owner": "ConductionNL/opencatalogi",
-				"evidence": "source read at opencatalogi development 7a5a8a492: opencatalogi now redacts a partly public (deels_openbaar) document through OpenRegister: lib/Service/Woo/DocumentRedactor.php:92-104 (forAssessment) runs OpenRegister detection and FileService::anonymizeDocument (:175-186) when an assessment is saved through WooService::updateAssessment (lib/Service/WooService.php:567), and publishBatch refuses a batch with an unverified redaction (WooService.php:960, DocumentRedactor.php:267 assertPublishable); WooBatchDetail.vue:186-196 lists the documents that cannot be published yet. Change woo-redaction-pipeline (open, 4 of 4 tasks ticked, not archived). The filinq change filinq/woo-publicatie-pipeline is archived (2026-09-29) and hands its own redacted derivative to opencatalogi, which is filinq's path. Missing: no page saves an assessment, so the redaction never runs from the app: nothing under src/ calls PUT /api/woo/batches/{batchId}/documents/{docId} (appinfo/routes.php:63) and /woo has no rowRoute to the batch page (src/manifest.json:437-455), opencatalogi#1604. Scans without a text layer are not covered (open change woo-redaction-scans-and-text-layer, 0 of 12 tasks).",
+				"evidence": "source read at opencatalogi development 7a5a8a492: opencatalogi now redacts a partly public (deels_openbaar) document through OpenRegister: lib/Service/Disclosure/DocumentRedactor.php:92-104 (forAssessment) runs OpenRegister detection and FileService::anonymizeDocument (:175-186) when an assessment is saved through WooService::updateAssessment (lib/Service/WooService.php:567), and publishBatch refuses a batch with an unverified redaction (WooService.php:960, DocumentRedactor.php:267 assertPublishable); WooBatchDetail.vue:186-196 lists the documents that cannot be published yet. Change woo-redaction-pipeline (open, 4 of 4 tasks ticked, not archived). The filinq change filinq/woo-publicatie-pipeline is archived (2026-09-29) and hands its own redacted derivative to opencatalogi, which is filinq's path. Missing: no page saves an assessment, so the redaction never runs from the app: nothing under src/ calls PUT /api/woo/batches/{batchId}/documents/{docId} (appinfo/routes.php:63) and /woo has no rowRoute to the batch page (src/manifest.json:437-455), opencatalogi#1604. Scans without a text layer are not covered (open change woo-redaction-scans-and-text-layer, 0 of 12 tasks).",
 				"change": [
 					"woo-document-assessment-screen",
 					"woo-redaction-scans-and-text-layer"
@@ -2493,7 +2493,7 @@
 				"readOn": "2026-10-07",
 				"requirement": [
 					"openspec/specs/woo-transparency :: A partly public document is published only as a verified redacted version (REQ-WRP-001)",
-					"openspec/changes/woo-document-assessment-screen/specs/woo-transparency :: A partly public document has a redaction page (REQ-WDA-003)"
+					"openspec/changes/archive/2026-11-29-woo-document-assessment-screen/specs/woo-transparency :: A partly public document has a redaction page (REQ-WDA-003)"
 				]
 			},
 			"reachedOn": "nothing: the redaction runs only from PUT /api/woo/batches/{batchId}/documents/{docId}, which no page calls",
@@ -2518,7 +2518,7 @@
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
 				"board": [
 					"OcWooBatch",
-					"OcLakken"
+					"OcRedaction"
 				]
 			}
 		},
@@ -2557,7 +2557,7 @@
 			},
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
-				"board": "OcRapportGebruik"
+				"board": "OcReportUsage"
 			}
 		},
 		{
@@ -2602,7 +2602,7 @@
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
 				"board": [
 					"OcWooBatches",
-					"OcWooBatchAanmaken"
+					"OcCreateWooBatch"
 				]
 			}
 		},
@@ -2617,8 +2617,8 @@
 				"owner": "ConductionNL/opencatalogi",
 				"evidence": "appinfo/routes.php:62 PUT woo#updateAssessment -> WooService.php:508 stores assessment + grounds + assessedBy; WooBatchDetail.vue:37 activeDocument is never set so WooRedactionView never mounts; WooRedactionView.vue:146 sends POST to the PUT-only route Missing (spec-coverage pass 2026-11-12, development bba37fc7): src/views/woo/WooBatchDetail.vue has no per-document assessment, only the PUT /api/woo/batches/{id}/documents/{docId} API records one; open tasks 2.1 to 2.3 of woo-document-assessment-screen.",
 				"change": "woo-transparency",
-				"requirement": "openspec/changes/woo-document-assessment-screen/specs/woo-transparency :: The batch page shows the document queue and saves an assessment (REQ-WDA-002)",
-				"plan": "openspec/changes/woo-document-assessment-screen"
+				"requirement": "openspec/changes/archive/2026-11-29-woo-document-assessment-screen/specs/woo-transparency :: The batch page shows the document queue and saves an assessment (REQ-WDA-002)",
+				"plan": "openspec/changes/archive/2026-11-29-woo-document-assessment-screen"
 			},
 			"reachedOn": "nothing: no page can set a document's assessment",
 			"provider": "opencatalogi",
@@ -2641,7 +2641,7 @@
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
 				"board": [
 					"OcWooBatch",
-					"OcLakken"
+					"OcRedaction"
 				]
 			}
 		},
@@ -2660,7 +2660,7 @@
 					"woo-decision-shows-what-was-withheld"
 				],
 				"requirement": "openspec/specs/woo-transparency :: Weigeringsgronden (refusal grounds)",
-				"plan": "openspec/changes/woo-document-assessment-screen"
+				"plan": "openspec/changes/archive/2026-11-29-woo-document-assessment-screen"
 			},
 			"reachedOn": "nothing reachable: the selector lives in an unmounted component",
 			"provider": "opencatalogi",
@@ -2683,7 +2683,7 @@
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
 				"board": [
 					"OcWooBatch",
-					"OcLakken"
+					"OcRedaction"
 				]
 			}
 		},
@@ -3044,7 +3044,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "OcPublicatieInzage"
+				"board": "OcPublicationInspection"
 			}
 		},
 		{
@@ -3114,7 +3114,7 @@
 			},
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
-				"board": "OcPublicatie"
+				"board": "OcPublication"
 			}
 		},
 		{
@@ -3266,7 +3266,7 @@
 				"evidence": "appinfo/routes.php:159 GET /api/dcat -> DcatController.php:163 instance() -> DcatService.php:401 buildInstanceDocument() lists getDcatEnabledCatalogs(); DcatService.php:607 filters on 'hasDcat'=>true; hasDcat is not declared in the catalog schema (publication_register.json:319, hardValidation true :521) and no Vue sets it (grep hasDcat src: 0) Missing (spec-coverage pass 2026-11-12, development bba37fc7): the catalog schema (hardValidation true) does not declare hasDcat and CatalogModal.vue offers no toggle, so no catalogue can switch DCAT on and the feeds stay empty or answer 404.",
 				"change": "dcat-ap-harvest",
 				"requirement": "openspec/specs/dcat-ap-harvest :: Instance-level DCAT catalog document (DCAT-002)",
-				"plan": "openspec/changes/dcat-catalogue-completion"
+				"plan": "openspec/changes/archive/2026-11-29-dcat-catalogue-completion"
 			},
 			"reachedOn": "GET /apps/opencatalogi/api/dcat (public, harvester); no page or portaliq caller",
 			"note": "The endpoint and serializer work, but the only way into the list is a hasDcat flag the catalog schema does not declare and no UI sets, so the instance document most likely lists zero catalogues. Same shape as the hasOoapi bug #847 described at publication_register.json:504.",
@@ -3303,7 +3303,7 @@
 				"evidence": "routes.php:160 GET /api/catalogs/{slug}/dcat -> DcatController.php:202 catalog(): 404 unless DcatService.php:138 isDcatEnabled() (hasDcat) is true; buildCatalogDocument DcatService.php:248 with paging + ETag 304 (DcatController.php:220-232); hasDcat is not declared in the catalog schema (publication_register.json:319, hardValidation true :521) and no Vue sets it (grep hasDcat src: 0) Missing (spec-coverage pass 2026-11-12, development bba37fc7): the catalog schema (hardValidation true) does not declare hasDcat and CatalogModal.vue offers no toggle, so no catalogue can switch DCAT on and the feeds stay empty or answer 404.",
 				"change": "dcat-ap-harvest",
 				"requirement": "openspec/specs/dcat-ap-harvest :: Per-catalog DCAT-AP-NL document endpoint (DCAT-001)",
-				"plan": "openspec/changes/dcat-catalogue-completion"
+				"plan": "openspec/changes/archive/2026-11-29-dcat-catalogue-completion"
 			},
 			"reachedOn": "GET /apps/opencatalogi/api/catalogs/{slug}/dcat (public, harvester); no page or portaliq caller",
 			"note": "Every catalogue answers 404 'DCAT harvesting is not enabled' unless hasDcat is stored, and there is no toggle for it in CatalogModal.vue (it has hasOoapi at :136, no hasDcat).",
@@ -3325,7 +3325,7 @@
 			},
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
-				"board": "OcCatalogus"
+				"board": "OcCatalogue"
 			}
 		},
 		{
@@ -3340,7 +3340,7 @@
 				"evidence": "DcatSerializer.php:46-49 FORMATS jsonld/turtle/rdfxml; :66 negotiate() from ?format= or Accept; :118 serialize() -> toTurtle :154, toRdfXml :181; DcatController.php:165,204 call negotiate, 406 on unknown (:370) Missing (spec-coverage pass 2026-11-12, development bba37fc7): the catalog schema (hardValidation true) does not declare hasDcat and CatalogModal.vue offers no toggle, so no catalogue can switch DCAT on and the feeds stay empty or answer 404.",
 				"change": "dcat-ap-harvest",
 				"requirement": "openspec/specs/dcat-ap-harvest :: Content negotiation across RDF serializations (DCAT-007)",
-				"plan": "openspec/changes/dcat-catalogue-completion"
+				"plan": "openspec/changes/archive/2026-11-29-dcat-catalogue-completion"
 			},
 			"reachedOn": "GET /apps/opencatalogi/api/dcat?format=turtle|rdfxml|jsonld and /api/catalogs/{slug}/dcat (public)",
 			"note": "All three serialisations are real; the rating is capped by the same hasDcat gate that keeps the feeds empty or 404 (see od-dcat).",
@@ -3377,7 +3377,7 @@
 				"evidence": "routes.php:28 GET /api/catalogs/{slug}/dcat/validate -> DcatController.php:262 validate() (AuthorizedAdminSetting) -> DcatService.php:490 validateCatalog() + :579 mandatoryViolations (title, publisher, landingPage); grep 'dcat' in src/*.vue|js: no caller Missing (spec-coverage pass 2026-11-12, development bba37fc7): the catalog schema (hardValidation true) does not declare hasDcat and CatalogModal.vue offers no toggle, so no catalogue can switch DCAT on and the feeds stay empty or answer 404; the check also covers three properties only.",
 				"change": "dcat-ap-harvest",
 				"requirement": "openspec/specs/dcat-ap-harvest :: Admin configuration and feed validation (DCAT-010)",
-				"plan": "openspec/changes/dcat-catalogue-completion"
+				"plan": "openspec/changes/archive/2026-11-29-dcat-catalogue-completion"
 			},
 			"reachedOn": "nothing: admin-only API route, no page calls it",
 			"note": "Page-less backend. It also only checks three properties, not the full DCAT-AP-NL mandatory set.",
@@ -3399,7 +3399,7 @@
 			},
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
-				"board": "OcInstellingen"
+				"board": "OcSettings"
 			}
 		},
 		{
@@ -3414,7 +3414,7 @@
 				"evidence": "routes.php:29 GET /api/catalogs/{slug}/dcat/donl-validate -> DcatController.php:301 donlReport() -> DcatService.php:537 validateForDonl(): theme violations + mandatory gaps + harvestSourceUrl (:517); no src caller (grep donl src: 0) Missing (spec-coverage pass 2026-11-12, development bba37fc7): the catalog schema (hardValidation true) does not declare hasDcat and CatalogModal.vue offers no toggle, so no catalogue can switch DCAT on and the feeds stay empty or answer 404; no screen shows the report.",
 				"change": "dcat-national-portal-federation",
 				"requirement": "openspec/specs/dcat-ap-harvest :: National open-data portal harvest-source conformance and registration guidance (DCAT-NPF-001)",
-				"plan": "openspec/changes/dcat-catalogue-completion"
+				"plan": "openspec/changes/archive/2026-11-29-dcat-catalogue-completion"
 			},
 			"reachedOn": "nothing: admin-only API route, no page calls it",
 			"note": "An admin can see what DONL would reject only by calling the API by hand.",
@@ -3436,7 +3436,7 @@
 			},
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
-				"board": "OcInstellingen"
+				"board": "OcSettings"
 			}
 		},
 		{
@@ -3475,7 +3475,7 @@
 			},
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
-				"board": "OcCatalogus"
+				"board": "OcCatalogue"
 			}
 		},
 		{
@@ -3512,8 +3512,8 @@
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
 				"board": [
-					"OcCatalogus",
-					"OcInstellingen"
+					"OcCatalogue",
+					"OcSettings"
 				]
 			}
 		},
@@ -3553,7 +3553,7 @@
 			},
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
-				"board": "OcCatalogus"
+				"board": "OcCatalogue"
 			}
 		},
 		{
@@ -3576,10 +3576,10 @@
 					"openregister/app-harvest-fetchers-and-flow-node"
 				],
 				"readOn": "2026-10-07",
-				"requirement": "openspec/changes/harvest-feed-intake/specs/harvest-feed-intake :: A harvest feed is an OpenRegister source owned by OpenCatalogi (REQ-HFI-002)"
+				"requirement": "openspec/specs/harvest-feed-intake :: A harvest feed is an OpenRegister source owned by OpenCatalogi (REQ-HFI-002)"
 			},
 			"reachedOn": "nothing: not built",
-			"note": "Sibling building blocks exist (integriq SynchronizationService.php:225 pages CKAN; openregister Sync/HarvestPipelineService.php), but nothing connects them to harvesting a catalogue. corrections round 9 (2026-09-28): carried by openspec/changes/harvest-feed-intake (open, 0 of 9 tasks), the scheduled DCAT JSON-LD feed intake that replaces the superseded dcat-oai-pmh-harvesting umbrella; the CKAN walk follows in openspec/changes/harvest-protocol-plugins (open, 0 of 9 tasks, depends on harvest-feed-intake). The archived 2026-06-14-dcat-ap-harvest is the outbound DCAT feed, not a harvester. Spec round part 2 (2026-10-07, decision 80): depends on openregister/app-harvest-fetchers-and-flow-node (open change on openregister development, row x-harvest-apps there). harvest-feed-intake was revised to build on it: opencatalogi registers the DCAT JSON-LD fetcher opencatalogi.dcat-jsonld through RegisterSourceFetchersEvent, stores each feed as an OpenRegister Source (application opencatalogi), runs it through the openregister.harvest-source node on the source's flow, and keeps only the feed cards on OcInstellingen; its own harvest-feed, harvested-item and harvest-run schemas are dropped. Harvested datasets stay drafts through protectedFields publicationDate, depublicationDate and status. Neither change has code yet.",
+			"note": "Sibling building blocks exist (integriq SynchronizationService.php:225 pages CKAN; openregister Sync/HarvestPipelineService.php), but nothing connects them to harvesting a catalogue. corrections round 9 (2026-09-28): carried by openspec/changes/harvest-feed-intake (open, 0 of 9 tasks), the scheduled DCAT JSON-LD feed intake that replaces the superseded dcat-oai-pmh-harvesting umbrella; the CKAN walk follows in openspec/changes/harvest-protocol-plugins (open, 0 of 9 tasks, depends on harvest-feed-intake). The archived 2026-06-14-dcat-ap-harvest is the outbound DCAT feed, not a harvester. Spec round part 2 (2026-10-07, decision 80): depends on openregister/app-harvest-fetchers-and-flow-node (open change on openregister development, row x-harvest-apps there). harvest-feed-intake was revised to build on it: opencatalogi registers the DCAT JSON-LD fetcher opencatalogi.dcat-jsonld through RegisterSourceFetchersEvent, stores each feed as an OpenRegister Source (application opencatalogi), runs it through the openregister.harvest-source node on the source's flow, and keeps only the feed cards on OcSettings; its own harvest-feed, harvested-item and harvest-run schemas are dropped. Harvested datasets stay drafts through protectedFields publicationDate, depublicationDate and status. Neither change has code yet.",
 			"provider": "opencatalogi",
 			"providerHow": "read-from-code",
 			"feature": "dcat-ap-harvest",
@@ -3598,7 +3598,7 @@
 			},
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
-				"board": "OcInstellingen"
+				"board": "OcSettings"
 			}
 		},
 		{
@@ -3606,17 +3606,17 @@
 			"area": "open-data",
 			"name": "Decide what happens when a harvested record conflicts with a local edit.",
 			"source": "competitor-derived",
-			"opencatalogi": "no",
+			"opencatalogi": "yes",
 			"built": {
-				"state": "specified",
+				"state": "built",
 				"owner": "ConductionNL/opencatalogi",
-				"evidence": "openspec/changes/harvest-conflict-policies/tasks.md 0/8 open; no harvest code in lib (see od-harvest)",
+				"evidence": "openspec/changes/archive/2026-11-29-harvest-conflict-policies: policy choice and overrides in the feed modal (1.1, 1.2), review page src/views/harvest/HarvestReview.vue and modal src/modals/HarvestConflictModal.vue (2.1-2.3); e2e tests/e2e/harvest-conflict-review.spec.ts 3 of 3 green live 29 Nov 2026 (3.1)",
 				"change": "harvest-conflict-policies",
 				"dependsOn": [
 					"openregister/app-harvest-fetchers-and-flow-node"
 				],
 				"readOn": "2026-10-07",
-				"requirement": "openspec/changes/harvest-conflict-policies/specs/harvest-conflict-policies :: Each feed has a conflict policy (REQ-HCP-001)"
+				"requirement": "openspec/changes/archive/2026-11-29-harvest-conflict-policies/specs/harvest-conflict-policies :: Each feed has a conflict policy (REQ-HCP-001)"
 			},
 			"reachedOn": "nothing: no harvest exists to conflict",
 			"provider": "opencatalogi",
@@ -3638,7 +3638,7 @@
 			"note": "corrections round 9 (2026-09-28): carried by openspec/changes/harvest-conflict-policies (open, 0 of 8 tasks), which specifies the per-feed policies shadow-local, overlay, reject-on-conflict and manual-review with a review screen; it depends on harvest-feed-intake. Spec round part 2 (2026-10-07, decision 80): depends on openregister/app-harvest-fetchers-and-flow-node (collision reasons, strategies, states, resolve API and resolution log are OpenRegister's) and on harvest-feed-intake. harvest-conflict-policies was revised to keep only the policy choice in the feed modal (manual-review to manual, overlay to source-wins, shadow-local to local-wins, reject-on-conflict to reject, plus per-reason overrides as conflictRules) and the review queue screen; its own fields, state machine and migration are dropped. Neither change has code yet.",
 			"screen": {
 				"canvas": "design-system",
-				"board": "OcCatalogusBeheer"
+				"board": "OcReviewHarvest"
 			}
 		},
 		{
@@ -3710,7 +3710,7 @@
 			"note": "Specified in openspec/changes/open-data-table-query-and-dictionary (OpenSpec pass 2026-09-27).",
 			"screen": {
 				"canvas": "design-system",
-				"board": "OcPublicatieData"
+				"board": "OcPublicationData"
 			}
 		},
 		{
@@ -3720,13 +3720,13 @@
 			"source": "competitor-derived",
 			"opencatalogi": "no",
 			"built": {
-				"state": "building",
+				"state": "built",
 				"owner": "ConductionNL/portaliq",
-				"evidence": "grep chart/visuali/leaflet/maplibre: opencatalogi hits only dashboard widgets (src/composables/useChartColors.js); portaliq hits only traffic widgets (src/widgets/Traffic*.vue); PublicationDetailBlock.vue has no dataset preview",
+				"evidence": "opencatalogi: lib/Settings/register.d/dataset-views.json tableView schema, DatasetViewService save rules and the public view data routes (DatasetViewServiceTest), src/modals/DatasetViewDialog.vue from PublicationTablesWidget; portaliq: src/site/components/PublicationDetailBlock.vue loads PublicationDatasetViews.vue, PublicationDatasetView.vue draws the paged table, SVG bar/line and the map with Show as table (tests/dataset-views.spec.mjs); portaliq tests/e2e/publication-dataset-views.spec.ts passed live 29 Nov 2026",
 				"change": "dataset-views-on-the-public-page",
-				"requirement": "openspec/changes/dataset-views-on-the-public-page/specs/open-data-tables :: The public page draws each view and offers its data as a table (REQ-DSV-003)"
+				"requirement": "openspec/specs/open-data-tables :: The public page draws each view and offers its data as a table (REQ-DSV-003)"
 			},
-			"reachedOn": "nothing",
+			"reachedOn": "portaliq /publicatie/:id, the views under each published table (PublicationDatasetViews.vue)",
 			"provider": "portaliq",
 			"providerHow": "read-from-code",
 			"feature": "open-data-tables",
@@ -3745,7 +3745,7 @@
 			},
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
-				"board": "OcPublicatieBestanden"
+				"board": "OcPublicationFiles"
 			}
 		},
 		{
@@ -3811,7 +3811,7 @@
 			"note": "Specified in openspec/changes/open-data-table-query-and-dictionary (OpenSpec pass 2026-09-27).",
 			"screen": {
 				"canvas": "design-system",
-				"board": "OcPublicatieData"
+				"board": "OcPublicationData"
 			}
 		},
 		{
@@ -3919,7 +3919,7 @@
 			},
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
-				"board": "OcDirectoryToevoegen"
+				"board": "OcAddDirectory"
 			}
 		},
 		{
@@ -3957,7 +3957,7 @@
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
 				"board": [
-					"OcInstellingen",
+					"OcSettings",
 					"OcDirectory"
 				]
 			}
@@ -4036,8 +4036,8 @@
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
 				"board": [
-					"OcListingBewerken",
-					"OcListingVerwijderen"
+					"OcEditListing",
+					"OcRemoveListing"
 				]
 			}
 		},
@@ -4073,7 +4073,7 @@
 			},
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
-				"board": "OcZoeken"
+				"board": "OcSearch"
 			}
 		},
 		{
@@ -4109,7 +4109,7 @@
 			},
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
-				"board": "OcZoeken"
+				"board": "OcSearch"
 			}
 		},
 		{
@@ -4183,7 +4183,7 @@
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
 				"board": [
 					"OcDirectory",
-					"OcRapportCatalogi"
+					"OcReportCatalogues"
 				]
 			}
 		},
@@ -4348,18 +4348,18 @@
 			"area": "search",
 			"name": "Find words in scanned documents that were never typed.",
 			"source": "competitor-derived",
-			"opencatalogi": "no",
+			"opencatalogi": "yes",
 			"built": {
-				"state": "building",
+				"state": "built",
 				"owner": "ConductionNL/opencatalogi",
-				"evidence": "lib/BackgroundJob/AttachmentReadingJob.php reads every published attachment: OpenRegister TextExtractionService::getExtractedText() for typed text, and for a scan filinq OcrExtractionFallback::afterExtraction() (the fallback exists in filinq; OpenRegister's extractFromProvidedText() is the seam that indexes its text), recording the outcome as an attachmentReading object. The file list in src/modals/object/ViewObject.vue shows it in a Text column with Read again (GET/POST /api/publications/{id}/attachment-readings, AttachmentReadingControllerTest). tests/e2e/attachment-reading.spec.ts is written and not yet run, and the live OCR pass (task 4.2) is open, so the row stays building.",
+				"evidence": "lib/BackgroundJob/AttachmentReadingJob.php reads every published attachment: OpenRegister TextExtractionService::getExtractedText() for typed text, and for a scan filinq OcrExtractionFallback::afterExtraction() in OpenRegister's SystemOperationContext (the job runs from cron without a user), whose text OpenRegister's extractFromProvidedText() indexes; the outcome is an attachmentReading object. The job is queued when an attachment is shared: EventService (auto_publish_attachments, share path read by file id) and PublicationFileAttacher. The file list in src/modals/object/ViewObject.vue shows it in a Text column with Read again (GET/POST /api/publications/{id}/attachment-readings, AttachmentReadingControllerTest). Run live 29 Nov 2026 (Nextcloud 34 + PostgreSQL 16, OpenRegister main, filinq development with Tesseract 5.3.4): an image-only PDF was read with state ocr and anonymous GET /api/search?_search=Kerkweg&_content=true found its publication (1 result; 0 without _content); tests/e2e/attachment-reading.spec.ts passed on the same instance.",
 				"change": [
 					"scanned-attachments-become-searchable",
 					"woo-redaction-scans-and-text-layer"
 				],
-				"requirement": "openspec/changes/scanned-attachments-become-searchable/specs/search :: A published scan is read by OCR so search finds its words (REQ-SOCR-001)"
+				"requirement": "openspec/changes/archive/2026-11-29-scanned-attachments-become-searchable/specs/search :: A published scan is read by OCR so search finds its words (REQ-SOCR-001)"
 			},
-			"reachedOn": "nothing",
+			"reachedOn": "Publications, row menu File list: the Text column and Read again (src/modals/object/ViewObject.vue); public search GET /apps/opencatalogi/api/search?_content=true",
 			"provider": "openregister",
 			"providerHow": "read-from-code",
 			"feature": "faceted-search-api",
@@ -4378,7 +4378,7 @@
 			},
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
-				"board": "OcPublicatieBestanden"
+				"board": "OcPublicationFiles"
 			}
 		},
 		{
@@ -4810,7 +4810,7 @@
 				]
 			},
 			"reachedOn": "staff UI labels via Nextcloud l10n; publication content: nothing",
-			"note": "Labels are translated. Publications are stored and served in one language. Multilingual content is specified (register-i18n), not built. corrections round 9 (2026-09-28): carried by the open openspec/changes/register-i18n (spec only, Task 1 todo). The archived openspec/changes/archive/2026-03-21-register-i18n ticks 12 of 12 tasks, but at f8c2317120 none of it is in the code (git grep finds no translatable flag in lib/Settings, no lang parameter in lib and no language switcher in src), so that change shipped without the capability; the rating stays partial. Spec round part 3 (2026-10-07): register-i18n is a stub that nobody can build from; the publication and catalogue part is specified in publication-translations on OpenRegister's translation machinery (boards OcPublicatieBewerken, OcPublicatie).",
+			"note": "Labels are translated. Publications are stored and served in one language. Multilingual content is specified (register-i18n), not built. corrections round 9 (2026-09-28): carried by the open openspec/changes/register-i18n (spec only, Task 1 todo). The archived openspec/changes/archive/2026-03-21-register-i18n ticks 12 of 12 tasks, but at f8c2317120 none of it is in the code (git grep finds no translatable flag in lib/Settings, no lang parameter in lib and no language switcher in src), so that change shipped without the capability; the rating stays partial. Spec round part 3 (2026-10-07): register-i18n is a stub that nobody can build from; the publication and catalogue part is specified in publication-translations on OpenRegister's translation machinery (boards OcEditPublication, OcPublication).",
 			"provider": "opencatalogi",
 			"providerHow": "read-from-code",
 			"feature": "public-cms",
@@ -4830,8 +4830,8 @@
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
 				"board": [
-					"OcPublicatie",
-					"OcPublicatieBewerken"
+					"OcPublication",
+					"OcEditPublication"
 				]
 			}
 		},
@@ -4938,8 +4938,8 @@
 			"screen": {
 				"canvas": "design-system",
 				"board": [
-					"OcPublicatiebeleid",
-					"OcWooVerplichtingen"
+					"OcPublicationPolicy",
+					"OcWooObligations"
 				]
 			}
 		},
@@ -4976,7 +4976,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "OcCatalogusBeheer"
+				"board": "OcCatalogueSettings"
 			}
 		},
 		{
@@ -5146,8 +5146,8 @@
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
 				"board": [
-					"OcPublicatie",
-					"OcPublicatieBewerken"
+					"OcPublication",
+					"OcEditPublication"
 				]
 			}
 		},
@@ -5184,7 +5184,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "OcDienstencatalogus"
+				"board": "OcServiceCatalogue"
 			}
 		},
 		{
@@ -5295,7 +5295,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "OcZaaktypeSynchroniseren"
+				"board": "OcSyncCaseType"
 			}
 		},
 		{
@@ -5331,7 +5331,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "OcDienstencatalogus"
+				"board": "OcServiceCatalogue"
 			}
 		},
 		{
@@ -5429,7 +5429,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "OcKennisartikel"
+				"board": "OcKnowledgeArticle"
 			}
 		},
 		{
@@ -5546,16 +5546,16 @@
 			"built": {
 				"state": "built",
 				"owner": "ConductionNL/opencatalogi",
-				"evidence": "lib/Mcp/OpenCatalogiToolProvider.php:92 'Search catalog' and :121 'Get publication' tools; lib/AppInfo/Application.php:171 registers the alias IMcpToolProvider::opencatalogi, which openregister@lib/AppHost/Bootstrap.php:240 resolves",
-				"spec": "openspec/specs/ai-assistant-tools",
-				"requirement": "openspec/specs/ai-assistant-tools :: The app offers two read-only assistant tools (AIT-001)",
+				"evidence": "lib/Settings/register.d/mcp-tool-surface.json declares x-openregister-mcp (search, get; read-only) on publication, catalog and theme, from which OpenRegister derives the tools; lib/Service/PublicationService.php #[McpTool] searchCatalogPublications and listPublicationFiles; lib/Mcp/OpenCatalogiScannableServices.php registered by lib/Mcp/McpRegistrar.php; tests/Unit/Mcp/DerivedToolSurfaceTest.php asserts the 8 read tools; live 29 Nov 2026 over OpenRegister /api/mcp (archive/2026-11-29-opencatalogi-mcp-adoption tasks.md)",
+				"spec": "openspec/specs/mcp-tool-surface",
+				"requirement": "openspec/specs/mcp-tool-surface :: Exactly three curated schemas declare the MCP dialect (REQ-001)",
 				"change": [
 					"hermiq-ai-tooling",
 					"opencatalogi-mcp-adoption"
 				]
 			},
-			"reachedOn": "OpenRegister AI Chat Companion / MCP host via the IMcpToolProvider::opencatalogi alias",
-			"note": "Two read-only tools. Per-object access is delegated to OpenRegister RBAC.",
+			"reachedOn": "OpenRegister AI Chat Companion / MCP host (/api/mcp): tools derived from the register declaration and the IMcpScannableServices::opencatalogi alias",
+			"note": "Eight read-only tools (search and get on publication, catalog and theme, catalog-scoped search, a publication's files) plus the four governed writes of hermiq-ai-tooling. Per-object access is delegated to OpenRegister RBAC.",
 			"provider": "opencatalogi",
 			"providerHow": "read-from-code",
 			"feature": "ai-agent-access-mcp",
@@ -5718,7 +5718,7 @@
 			},
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
-				"board": "OcInstellingen"
+				"board": "OcSettings"
 			}
 		},
 		{
@@ -5859,7 +5859,7 @@
 			},
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
-				"board": "OcInstellingen"
+				"board": "OcSettings"
 			}
 		},
 		{
@@ -5974,7 +5974,7 @@
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
 				"board": [
-					"OcBewaartermijnen",
+					"OcRetentionPeriods",
 					"OcDashboard"
 				]
 			}
@@ -6013,7 +6013,7 @@
 			},
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
-				"board": "OcBewaartermijnen"
+				"board": "OcRetentionPeriods"
 			}
 		},
 		{
@@ -6054,8 +6054,8 @@
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
 				"board": [
-					"OcBewaartermijnen",
-					"OcTermijnVerlengen"
+					"OcRetentionPeriods",
+					"OcExtendRetention"
 				]
 			}
 		},
@@ -6096,7 +6096,7 @@
 			},
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
-				"board": "OcCatalogus"
+				"board": "OcCatalogue"
 			}
 		},
 		{
@@ -6132,7 +6132,7 @@
 			},
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
-				"board": "OcRapportPublicaties"
+				"board": "OcReportPublications"
 			}
 		},
 		{
@@ -6169,7 +6169,7 @@
 			},
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
-				"board": "OcPublicatie"
+				"board": "OcPublication"
 			}
 		},
 		{
@@ -6248,7 +6248,7 @@
 			},
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
-				"board": "OcInstallatie"
+				"board": "OcInstallation"
 			}
 		},
 		{
@@ -6288,7 +6288,7 @@
 			"note": "Reworded 2026-09-27 out of Nextcloud and OpenRegister terms into a capability any product can be rated on; the old wording was \"Point the app at the register and schemas it stores its data in.\". Ratings and evidence are unchanged, so a competitor search quoting the old wording refers to this row.",
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
-				"board": "OcInstellingen"
+				"board": "OcSettings"
 			}
 		},
 		{
@@ -6323,7 +6323,7 @@
 			},
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
-				"board": "OcInstellingen"
+				"board": "OcSettings"
 			}
 		},
 		{
@@ -6364,8 +6364,8 @@
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
 				"board": [
-					"OcPublicatie",
-					"OcRapportGebruik"
+					"OcPublication",
+					"OcReportUsage"
 				]
 			}
 		},
@@ -6442,7 +6442,7 @@
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
 				"board": [
 					"OcDashboard",
-					"OcRapportGebruik"
+					"OcReportUsage"
 				]
 			}
 		},
@@ -6522,10 +6522,10 @@
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
 				"board": [
-					"OcRapporten",
-					"OcRapportPublicaties",
-					"OcRapportGebruik",
-					"OcRapportCatalogi"
+					"OcReports",
+					"OcReportPublications",
+					"OcReportUsage",
+					"OcReportCatalogues"
 				]
 			}
 		},
@@ -6635,7 +6635,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "OcPublicatiebeleid"
+				"board": "OcPublicationPolicy"
 			}
 		},
 		{
@@ -6674,7 +6674,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "OcRondleiding"
+				"board": "OcTour"
 			}
 		},
 		{
@@ -6831,7 +6831,7 @@
 			"note": "Specified in openspec/changes/integration-publish-by-reference (OpenSpec pass 2026-09-27).",
 			"screen": {
 				"canvas": "design-system",
-				"board": "OcPublicatieData"
+				"board": "OcPublicationData"
 			}
 		},
 		{
@@ -6844,7 +6844,7 @@
 			"built": {
 				"state": "built",
 				"owner": "ConductionNL/integriq",
-				"evidence": "WooIndexFieldMapper asks integriq's woo-index-publication mapping (MappingExecutionRequestedEvent) for publisher, officieleTitel, informatiecategorie and soortHandeling, falls back per field to its own reads, and validates mapped values like built-in ones (REQ-WIM-001..004). Verified live 25 Nov 2026 on a sandbox instance: an edit of officieleTitel on the mapping reaches the anonymous sitemap once integriq#3934 (unscoped mapping lookup for app events) merged.",
+				"evidence": "PublicationIndexFieldMapper asks integriq's woo-index-publication mapping (MappingExecutionRequestedEvent) for publisher, officieleTitel, informatiecategorie and soortHandeling, falls back per field to its own reads, and validates mapped values like built-in ones (REQ-WIM-001..004). Verified live 25 Nov 2026 on a sandbox instance: an edit of officieleTitel on the mapping reaches the anonymous sitemap once integriq#3934 (unscoped mapping lookup for app events) merged.",
 				"change": "woo-index-fields-from-the-mapping",
 				"readOn": "2026-10-07",
 				"requirement": "openspec/specs/woo-compliance :: Woo-index fields come from the editable mapping when integriq answers (REQ-WIM-001)",
@@ -6914,7 +6914,7 @@
 			"note": "Specified in openspec/changes/woo-metadata-suggestions (OpenSpec pass 2026-09-27).",
 			"screen": {
 				"canvas": "design-system",
-				"board": "OcPublicatieInzage"
+				"board": "OcPublicationInspection"
 			}
 		},
 		{
@@ -7075,7 +7075,7 @@
 			"note": "Specified in ConductionNL/dossiq openspec/changes/woo-requests-gather-documents-from-sources (dossiq lane, OpenSpec pass 2026-09-27).",
 			"screen": {
 				"board": null,
-				"reason": "screen belongs to dossiq: DqZaak (Ruben 2026-10-09, woo-request-screens-move-to-dossiq)"
+				"reason": "screen belongs to dossiq: DqCase (Ruben 2026-10-09, woo-request-screens-move-to-dossiq)"
 			}
 		},
 		{
@@ -7112,7 +7112,7 @@
 			},
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
-				"board": "OcCatalogus"
+				"board": "OcCatalogue"
 			}
 		},
 		{
@@ -7192,9 +7192,9 @@
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
 				"board": [
-					"OcNieuwePublicatie",
-					"OcPublicatieBewerken",
-					"OcPubliceren"
+					"OcNewPublication",
+					"OcEditPublication",
+					"OcPublish"
 				]
 			}
 		},
@@ -7387,7 +7387,7 @@
 			},
 			"screen": {
 				"canvas": "design-system",
-				"board": "OcPublicatieData"
+				"board": "OcPublicationData"
 			}
 		},
 		{
@@ -7453,7 +7453,7 @@
 			"feature": "decisions-and-public-inspection",
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
-				"board": "OcPublicatie"
+				"board": "OcPublication"
 			}
 		},
 		{
@@ -7465,7 +7465,7 @@
 			"built": {
 				"state": "built",
 				"owner": "ConductionNL/opencatalogi",
-				"evidence": "lib/Service/Woo/WooRequestService.php receive(), mintReference(), withTerm(), receipt(), termsReport(); lib/Controller/WooRequestController.php; lib/Service/Woo/WooRequestIntake.php. Main spec status in-progress; open change woo-request-intake-hands-over-to-dossiq moves intake to dossiq.",
+				"evidence": "lib/Service/Disclosure/WooRequestService.php receive(), mintReference(), withTerm(), receipt(), termsReport(); lib/Controller/WooRequestController.php; lib/Service/Disclosure/WooRequestIntake.php. Main spec status in-progress; open change woo-request-intake-hands-over-to-dossiq moves intake to dossiq.",
 				"spec": "openspec/specs/woo-request-intake",
 				"requirement": [
 					"openspec/specs/woo-request-intake :: A Woo request is a record of its own (REQ-WRI-001)",
@@ -7485,7 +7485,7 @@
 			"feature": "woo-disclosure-workflow",
 			"screen": {
 				"board": null,
-				"reason": "screen belongs to dossiq: DqWooVerzoeken and DqZaak (Ruben 2026-10-09, woo-request-screens-move-to-dossiq)"
+				"reason": "screen belongs to dossiq: DqWooVerzoeken and DqCase (Ruben 2026-10-09, woo-request-screens-move-to-dossiq)"
 			}
 		},
 		{
@@ -7535,7 +7535,7 @@
 				"spec": "openspec/specs/admin-settings"
 			},
 			"screen": {
-				"board": "OcInstellingen"
+				"board": "OcSettings"
 			},
 			"provider": "opencatalogi",
 			"providerHow": "openspec-change"
@@ -7586,7 +7586,7 @@
 			"feature": "publications",
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
-				"board": "OcBijlageToevoegen"
+				"board": "OcAddAttachment"
 			}
 		},
 		{
@@ -7612,7 +7612,7 @@
 			"feature": "bulk-operations",
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
-				"board": "OcSamenvoegen"
+				"board": "OcMerge"
 			}
 		},
 		{
@@ -7638,7 +7638,7 @@
 			"feature": "bulk-operations",
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
-				"board": "OcMigreren"
+				"board": "OcMigrate"
 			}
 		},
 		{
@@ -7655,7 +7655,7 @@
 					"publication-delete-says-what-it-removes",
 					"publication-lifecycle-on-or-draft-purge"
 				],
-				"note": "Added by decision 99 (8 Oct). Board OcPublicatieVerwijderen moved here from pub-bulk: single delete is built and asks a different question than the bulk row, which stays specified for bulk publish and withdraw.",
+				"note": "Added by decision 99 (8 Oct). Board OcDeletePublication moved here from pub-bulk: single delete is built and asks a different question than the bulk row, which stays specified for bulk publish and withdraw.",
 				"readOn": "2026-10-08",
 				"requirement": "openspec/specs/publication-delete :: Deleting a publication says what disappears (REQ-PDEL-001)",
 				"plan": "openspec/changes/archive/2026-11-25-publication-delete-says-what-it-removes"
@@ -7668,7 +7668,7 @@
 			"feature": "publications",
 			"screen": {
 				"canvas": "QAAxpcsFKBCvDUGbQbwtCa",
-				"board": "OcPublicatieVerwijderen"
+				"board": "OcDeletePublication"
 			}
 		},
 		{

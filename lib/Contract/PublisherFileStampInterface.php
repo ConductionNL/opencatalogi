@@ -40,7 +40,7 @@ interface PublisherFileStampInterface {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/publications-name-their-responsible-organisation/tasks.md#task-2.2d
+	 * @spec openspec/changes/archive/2026-11-29-publications-name-their-responsible-organisation/tasks.md#task-2.2d
 	 * @contract-shift internal-only - added for the upload path; only this app implements and calls it.
 	 */
 	public function stampUploaded(string $publicationId, int $fileId, string $register, string $schema): void;

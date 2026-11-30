@@ -12,7 +12,7 @@
  * @copyright 2026 Conduction B.V.
  * @license   EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
  * @link https://www.OpenCatalogi.nl
- * @spec openspec/changes/woo-value-list-curation/tasks.md#task-2.1
+ * @spec openspec/changes/archive/2026-11-29-woo-value-list-curation/tasks.md#task-2.1
  */
 
 declare(strict_types=1);
@@ -21,7 +21,7 @@ namespace OCA\OpenCatalogi\Tests\Unit\Service\ValueList;
 
 use OCA\OpenCatalogi\Service\ValueList\CuratedCategoryRegistry;
 use OCA\OpenCatalogi\Service\ValueList\ValueListChoiceStore;
-use OCA\OpenCatalogi\Service\Woo\WooCategoryRegistry;
+use OCA\OpenCatalogi\Service\Disclosure\WooCategoryRegistry;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
 

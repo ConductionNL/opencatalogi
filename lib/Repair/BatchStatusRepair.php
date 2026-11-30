@@ -23,7 +23,7 @@
  *
  * @link https://www.OpenCatalogi.nl
  *
- * @spec openspec/changes/woo-review-surface/tasks.md#task-1.1
+ * @spec openspec/changes/archive/2026-11-29-woo-review-surface/tasks.md#task-1.1
  */
 
 declare(strict_types=1);
@@ -45,7 +45,7 @@ use Throwable;
  * run writes nothing. Without OpenRegister or the configured batch schema
  * there is nothing to map and the step says so.
  *
- * @spec openspec/changes/woo-review-surface/tasks.md#task-1.1
+ * @spec openspec/changes/archive/2026-11-29-woo-review-surface/tasks.md#task-1.1
  */
 class BatchStatusRepair implements IRepairStep {
 
@@ -80,7 +80,7 @@ class BatchStatusRepair implements IRepairStep {
 	 *
 	 * @return string
 	 *
-	 * @spec openspec/changes/woo-review-surface/tasks.md#task-1.1
+	 * @spec openspec/changes/archive/2026-11-29-woo-review-surface/tasks.md#task-1.1
 	 */
 	public function getName(): string {
 		return 'Map stored Woo batch statuses onto the batch lifecycle';
@@ -93,7 +93,7 @@ class BatchStatusRepair implements IRepairStep {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/woo-review-surface/tasks.md#task-1.1
+	 * @spec openspec/changes/archive/2026-11-29-woo-review-surface/tasks.md#task-1.1
 	 */
 	public function run(IOutput $output): void {
 		$objectService = $this->woo->getObjectService();
@@ -104,8 +104,9 @@ class BatchStatusRepair implements IRepairStep {
 			return;
 		}
 
+		$target = new ObjectFindTarget(register: $register, schema: $schema);
 		$mapped = 0;
-		foreach ($this->batches(objectService: $objectService, register: $register, schema: $schema) as $batch) {
+		foreach ($this->batches(objectService: $objectService, target: $target) as $batch) {
 			if (in_array((string)($batch['status'] ?? ''), self::STATUSES, true) === true) {
 				continue;
 			}
@@ -115,7 +116,7 @@ class BatchStatusRepair implements IRepairStep {
 				$objectService->saveObject(
 					object: $batch,
 					options: new ObjectSaveOptions(
-						target: new ObjectFindTarget(register: $register, schema: $schema),
+						target: $target,
 						uuid: (string)($batch['id'] ?? '')
 					),
 					_rbac: false,
@@ -133,15 +134,16 @@ class BatchStatusRepair implements IRepairStep {
 	/**
 	 * Every batch in the register, as plain arrays with their id.
 	 *
-	 * @param object $objectService OpenRegister's ObjectService.
-	 * @param string $register      The register id.
-	 * @param string $schema        The batch schema id.
+	 * @param object           $objectService OpenRegister's ObjectService.
+	 * @param ObjectFindTarget $target        The register and the batch schema.
 	 *
 	 * @return array<int, array<string, mixed>>
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing
 	 */
-	private function batches(object $objectService, string $register, string $schema): array {
+	private function batches(object $objectService, ObjectFindTarget $target): array {
 		try {
-			$found = $objectService->setRegister($register)->setSchema($schema)->findAll(
+			$found = $objectService->setRegister($target->register)->setSchema($target->schema)->findAll(
 				config: ['limit' => self::LIMIT],
 				_rbac: false,
 				_multitenancy: false

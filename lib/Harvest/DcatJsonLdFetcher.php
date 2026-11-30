@@ -25,28 +25,23 @@
  *
  * @link https://www.OpenCatalogi.nl
  *
- * @spec openspec/changes/harvest-feed-intake/specs/harvest-feed-intake/spec.md#requirement-opencatalogi-registers-a-dcat-json-ld-fetcher-req-hfi-001
+ * @spec openspec/changes/archive/2026-11-29-harvest-feed-intake/specs/harvest-feed-intake/spec.md#requirement-opencatalogi-registers-a-dcat-json-ld-fetcher-req-hfi-001
  */
 
 declare(strict_types=1);
 
 namespace OCA\OpenCatalogi\Harvest;
 
-use OCA\OpenRegister\Db\Source;
-use OCA\OpenRegister\Service\Sync\HarvestBatch;
-use OCA\OpenRegister\Service\Sync\HarvestHttpClient;
-use OCA\OpenRegister\Service\Sync\IBatchSourceFetcher;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
-use Throwable;
 
 /**
  * The `opencatalogi.dcat-jsonld` source fetcher.
  *
- * @spec openspec/changes/harvest-feed-intake/specs/harvest-feed-intake/spec.md#requirement-opencatalogi-registers-a-dcat-json-ld-fetcher-req-hfi-001
+ * @spec openspec/changes/archive/2026-11-29-harvest-feed-intake/specs/harvest-feed-intake/spec.md#requirement-opencatalogi-registers-a-dcat-json-ld-fetcher-req-hfi-001
  */
-class DcatJsonLdFetcher implements IBatchSourceFetcher {
+class DcatJsonLdFetcher extends PagedBatchFetcher {
 
 	/**
 	 * The source type this fetcher serves.
@@ -61,17 +56,21 @@ class DcatJsonLdFetcher implements IBatchSourceFetcher {
 	/**
 	 * The reason a source slug cannot be read without integriq.
 	 */
-	public const NO_INTEGRIQ = 'integriq is not installed, so a source slug cannot be read';
+	public const NO_INTEGRIQ = IntegriqSourceReader::NO_INTEGRIQ;
 
 	/**
-	 * The integriq services that can read a registered source, in order.
+	 * Reads a feed's integriq source by slug.
 	 *
-	 * @var array<int, string>
+	 * @var IntegriqSourceReader
 	 */
-	private const SOURCE_CALL_SERVICES = [
-		'OCA\Integriq\Service\CallService',
-		'OCA\OpenConnector\Service\CallService',
-	];
+	private readonly IntegriqSourceReader $integriq;
+
+	/**
+	 * Writes a dataset in the compact form the mapping reads.
+	 *
+	 * @var RdfDatasetNodes
+	 */
+	private readonly RdfDatasetNodes $compact;
 
 	/**
 	 * Constructor.
@@ -81,46 +80,23 @@ class DcatJsonLdFetcher implements IBatchSourceFetcher {
 	 * @param DcatDatasetReader  $reader    Finds the datasets in a parsed document.
 	 */
 	public function __construct(
-		private readonly ContainerInterface $container,
-		private readonly LoggerInterface $logger,
+		ContainerInterface $container,
+		LoggerInterface $logger,
 		private readonly DcatDatasetReader $reader = new DcatDatasetReader(),
 	) {
+		parent::__construct(logger: $logger);
+		$this->integriq = new IntegriqSourceReader(container: $container);
+		$this->compact  = new RdfDatasetNodes();
 	}//end __construct()
 
 	/**
-	 * Whether this fetcher serves the type.
+	 * What `sourceUrl` points at.
 	 *
-	 * @param string $type The source type.
-	 *
-	 * @return bool True for `opencatalogi.dcat-jsonld`.
-	 *
-	 * @spec openspec/changes/harvest-feed-intake/tasks.md#task-1.1
+	 * @return string The description.
 	 */
-	public function supports(string $type): bool {
-		return $type === self::TYPE;
-	}//end supports()
-
-	/**
-	 * The source type.
-	 *
-	 * @return string The type.
-	 *
-	 * @spec openspec/changes/harvest-feed-intake/tasks.md#task-1.1
-	 */
-	public function getType(): string {
-		return self::TYPE;
-	}//end getType()
-
-	/**
-	 * The name forms show for the type.
-	 *
-	 * @return string The display name.
-	 *
-	 * @spec openspec/changes/harvest-feed-intake/tasks.md#task-1.1
-	 */
-	public function getDisplayName(): string {
-		return self::DISPLAY_NAME;
-	}//end getDisplayName()
+	protected function sourceUrlDescription(): string {
+		return 'The address of the DCAT catalogue in JSON-LD.';
+	}//end sourceUrlDescription()
 
 	/**
 	 * The config a feed carries: exactly one of `sourceUrl` and `sourceSlug`,
@@ -128,7 +104,9 @@ class DcatJsonLdFetcher implements IBatchSourceFetcher {
 	 *
 	 * @return array<string, mixed> The JSON schema.
 	 *
-	 * @spec openspec/changes/harvest-feed-intake/tasks.md#task-1.1
+	 * @spec openspec/changes/archive/2026-11-29-harvest-feed-intake/tasks.md#task-1.1
+	 * @spec openspec/changes/archive/2026-11-28-woo-obligation-overview/tasks.md#task-1.2
+	 * @spec openspec/changes/archive/2026-11-29-harvest-observability/tasks.md#task-1.2
 	 */
 	public function getConfigSchema(): array {
 		return [
@@ -152,6 +130,8 @@ class DcatJsonLdFetcher implements IBatchSourceFetcher {
 					'title' => 'Catalogue',
 					'description' => 'The catalogue the harvested datasets land in.',
 				],
+				'publishWithinDays' => self::PUBLISH_WITHIN_DAYS,
+				...(new DatasetShapeCheck())->configProperties(),
 			],
 			'required' => ['targetCatalog'],
 			'oneOf' => [
@@ -162,77 +142,60 @@ class DcatJsonLdFetcher implements IBatchSourceFetcher {
 	}//end getConfigSchema()
 
 	/**
-	 * Never asked: a batch fetcher hands its items over whole.
+	 * Read the feed's document and collect its datasets keyed by `@id`.
 	 *
-	 * @param Source      $source The source.
-	 * @param string|null $since  The checkpoint.
+	 * The document is read in one request and always whole, so the run's
+	 * checkpoint is not used. Each dataset is checked against the SHACL
+	 * shapes first; a refused one is an error on the run, and the run is
+	 * then incomplete, so OpenRegister tombstones nothing it did not see.
+	 * A dataset is handed over with its compact form (`dct:title` as text)
+	 * under its own keys, so a document in expanded JSON-LD (full IRIs,
+	 * `@value` objects, as CKAN's DCAT plugin writes it) maps like a compact one.
 	 *
-	 * @return array<int, string> Nothing; it throws.
+	 * @param HarvestRead $read The run.
 	 *
-	 * @throws RuntimeException Always.
+	 * @return bool Whether the reader found the whole catalogue.
 	 *
-	 * @SuppressWarnings(PHPMD.UnusedFormalParameter) The interface's signature; a batch fetcher never reads them.
+	 * @throws RuntimeException When the document cannot be read or parsed.
 	 *
-	 * @spec openspec/changes/harvest-feed-intake/tasks.md#task-1.1
+	 * @spec openspec/changes/archive/2026-11-29-harvest-feed-intake/tasks.md#task-1.1
+	 * @spec openspec/changes/archive/2026-11-29-harvest-observability/tasks.md#task-1.2
+	 * @spec openspec/changes/archive/2026-11-29-harvest-feed-intake/tasks.md#task-5.3
 	 */
-	public function gather(Source $source, ?string $since = null): array {
-		throw new RuntimeException('The DCAT catalogue fetcher reads its datasets whole; ask gatherItems().');
-	}//end gather()
+	protected function readSource(HarvestRead $read): bool {
+		$document = $this->readDocument(read: $read);
+		$batch    = $this->reader->batchOf(document: $document);
+		$check    = (new DatasetShapeCheck())->forRead(read: $read);
+		$refused  = false;
+		foreach ($batch->items as $externalId => $dataset) {
+			[$index, $focus] = (new JsonLdNodeIndex())->indexOf(node: $dataset, context: ($document['@context'] ?? null));
+			if ($check->refuses(externalId: (string) $externalId, violations: $check->violationsOf(index: $index, focus: $focus)) === true) {
+				$refused = true;
+				continue;
+			}
 
-	/**
-	 * Never asked: a batch fetcher hands its items over whole.
-	 *
-	 * @param Source $source     The source.
-	 * @param string $externalId The dataset.
-	 *
-	 * @return array<string, mixed> Nothing; it throws.
-	 *
-	 * @throws RuntimeException Always.
-	 *
-	 * @SuppressWarnings(PHPMD.UnusedFormalParameter) The interface's signature; a batch fetcher never reads the source.
-	 *
-	 * @spec openspec/changes/harvest-feed-intake/tasks.md#task-1.1
-	 */
-	public function fetch(Source $source, string $externalId): array {
-		throw new RuntimeException('The DCAT catalogue fetcher reads its datasets whole, not ' . $externalId . ' alone.');
-	}//end fetch()
-
-	/**
-	 * Read the feed's document and return its datasets keyed by `@id`.
-	 *
-	 * @param Source            $source The feed.
-	 * @param string|null       $since  Unused: a catalogue is always read whole.
-	 * @param HarvestHttpClient $http   The guarded client for `sourceUrl`.
-	 *
-	 * @return HarvestBatch The datasets, the ones without `@id` as errors.
-	 *
-	 * @SuppressWarnings(PHPMD.UnusedFormalParameter) The interface hands a checkpoint a catalogue has no use for.
-	 *
-	 * @spec openspec/changes/harvest-feed-intake/tasks.md#task-1.1
-	 */
-	public function gatherItems(Source $source, ?string $since, HarvestHttpClient $http): HarvestBatch {
-		try {
-			$document = $this->readDocument(config: ($source->getConfig() ?? []), http: $http);
-		} catch (Throwable $e) {
-			$this->logger->warning('[DcatJsonLdFetcher] ' . $e->getMessage());
-			return new HarvestBatch(items: [], complete: false, errors: [['externalId' => null, 'message' => $e->getMessage()]]);
+			$item = array_merge($this->compact->compactNode(index: $index, subject: $focus), $dataset);
+			$read->collected->add(externalId: (string) $externalId, item: $item);
 		}
 
-		return $this->reader->batchOf(document: $document);
-	}//end gatherItems()
+		foreach ($batch->errors as $error) {
+			$read->collected->skip(externalId: $error['externalId'], message: $error['message']);
+		}
+
+		return ($batch->complete === true && $refused === false);
+	}//end readSource()
 
 	/**
 	 * Read and parse the document the feed names.
 	 *
-	 * @param array<string, mixed> $config The feed config.
-	 * @param HarvestHttpClient    $http   The guarded client.
+	 * @param HarvestRead $read The run.
 	 *
 	 * @return array<mixed> The parsed document.
 	 *
 	 * @throws RuntimeException When there is nothing to read, or it is not JSON.
 	 */
-	private function readDocument(array $config, HarvestHttpClient $http): array {
-		$body = $this->rawDocument(config: $config, http: $http);
+	private function readDocument(HarvestRead $read): array {
+		$body = $this->rawDocument(read: $read);
 		if (is_array($body) === true) {
 			return $body;
 		}
@@ -249,90 +212,22 @@ class DcatJsonLdFetcher implements IBatchSourceFetcher {
 	 * The document the feed names, as read: from its URL, else through
 	 * integriq from its slug.
 	 *
-	 * @param array<string, mixed> $config The feed config.
-	 * @param HarvestHttpClient    $http   The guarded client.
+	 * @param HarvestRead $read The run.
 	 *
 	 * @return string|array<mixed> The body, or the answer integriq already decoded.
 	 *
 	 * @throws RuntimeException When the feed names neither.
 	 */
-	private function rawDocument(array $config, HarvestHttpClient $http): string|array {
-		$url = $config['sourceUrl'] ?? null;
-		if (is_string($url) === true && $url !== '') {
-			return $this->readUrl(url: $url, http: $http);
+	private function rawDocument(HarvestRead $read): string|array {
+		if ($read->config(key: 'sourceUrl') !== '') {
+			return (string) $read->page(url: $read->config(key: 'sourceUrl'), accept: 'application/ld+json, application/json')->getBody();
 		}
 
-		$slug = $config['sourceSlug'] ?? null;
-		if (is_string($slug) === true && $slug !== '') {
-			return $this->readSlug(slug: $slug);
+		$slug = $read->config(key: 'sourceSlug');
+		if ($slug !== '') {
+			return $this->integriq->read(slug: $slug);
 		}
 
 		throw new RuntimeException('The feed names neither a source URL nor a source slug.');
 	}//end rawDocument()
-
-	/**
-	 * Read the document at a URL through OpenRegister's guarded client.
-	 *
-	 * @param string            $url  The address.
-	 * @param HarvestHttpClient $http The guarded client.
-	 *
-	 * @return string The body.
-	 *
-	 * @throws RuntimeException When the source answers with an error status.
-	 */
-	private function readUrl(string $url, HarvestHttpClient $http): string {
-		$response = $http->get(url: $url, headers: ['Accept' => 'application/ld+json, application/json']);
-		$status   = $response->getStatusCode();
-		if ($status >= 400) {
-			throw new RuntimeException('The source answered with status ' . $status . '.');
-		}
-
-		return (string) $response->getBody();
-	}//end readUrl()
-
-	/**
-	 * Read the document through integriq's registered source.
-	 *
-	 * @param string $slug The integriq source.
-	 *
-	 * @return string|array<mixed> The body, or the answer integriq already decoded.
-	 *
-	 * @throws RuntimeException When integriq is not installed or cannot read the source.
-	 */
-	private function readSlug(string $slug): string|array {
-		$answer = $this->sourceCall()->call(source: $slug, endpoint: '', method: 'GET');
-
-		if (is_object($answer) === true && method_exists($answer, 'getResponse') === true) {
-			$answer = $answer->getResponse();
-		}
-
-		if (is_array($answer) === true && isset($answer['body']) === true && is_string($answer['body']) === true) {
-			return $answer['body'];
-		}
-
-		if (is_string($answer) === true || is_array($answer) === true) {
-			return $answer;
-		}
-
-		throw new RuntimeException('integriq answered something the DCAT catalogue fetcher cannot read for source ' . $slug . '.');
-	}//end readSlug()
-
-	/**
-	 * Integriq's source call, or the reason there is none.
-	 *
-	 * @return object The call service.
-	 *
-	 * @throws RuntimeException When integriq is not installed.
-	 */
-	private function sourceCall(): object {
-		foreach (self::SOURCE_CALL_SERVICES as $service) {
-			try {
-				return $this->container->get($service);
-			} catch (Throwable) {
-				continue;
-			}
-		}
-
-		throw new RuntimeException(self::NO_INTEGRIQ);
-	}//end sourceCall()
 }//end class

@@ -5,7 +5,7 @@
  * "The officer sees what was written" (REQ-PFF-002): each published file's
  * stored outcome reads as a sentence, written or not written with the reason.
  *
- * @spec openspec/changes/published-file-carries-its-facts/tasks.md#task-2.3
+ * @spec openspec/changes/archive/2026-11-29-published-file-carries-its-facts/tasks.md#task-2.3
  */
 
 import WooBatchDetail from '../views/woo/WooBatchDetail.vue'
@@ -16,7 +16,7 @@ jest.mock('@nextcloud/axios', () => ({ __esModule: true, default: { get: jest.fn
 jest.mock('@nextcloud/router', () => ({ generateUrl: (path) => path }))
 jest.mock('@nextcloud/initial-state', () => ({ loadState: () => '' }))
 jest.mock('@nextcloud/vue', () => ({}))
-jest.mock('../dialogs/woo/WooAssessmentDialog.vue', () => ({}))
+jest.mock('../dialogs/assessment/AssessmentDialog.vue', () => ({}))
 jest.mock('../store/store.js', () => ({ objectStore: { registerObjectType: jest.fn() } }))
 
 describe('embeddedTitleLabel', () => {

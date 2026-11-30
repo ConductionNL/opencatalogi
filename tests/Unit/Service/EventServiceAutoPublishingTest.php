@@ -30,6 +30,8 @@ use OCA\OpenRegister\Files\Db\FileMapper;
 use OCA\OpenRegister\Service\FileService;
 use OCA\OpenRegister\Service\ObjectService;
 use OCP\App\IAppManager;
+use OCP\Files\IRootFolder;
+use OCP\Files\Node;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
@@ -60,7 +62,13 @@ final class EventServiceAutoPublishingTest extends TestCase {
 	 *
 	 * @return EventService
 	 */
-	private function service(array $files, array $options, ?ObjectService $objects = null, ?CompletenessSweepService $sweeps = null): EventService {
+	private function service(
+		array $files,
+		array $options,
+		?ObjectService $objects = null,
+		?CompletenessSweepService $sweeps = null,
+		?IRootFolder $root = null
+	): EventService {
 		$fileService = $this->createMock(FileService::class);
 		$fileService->method('createShareLink')->willReturnCallback(
 			function (string $path): string {
@@ -82,10 +90,11 @@ final class EventServiceAutoPublishingTest extends TestCase {
 			static fn (string $id): bool => $id === CompletenessSweepService::class && $sweeps !== null
 		);
 		$container->method('get')->willReturnCallback(
-			static fn (string $id): object => match ($id) {
+			static fn (string $id): ?object => match ($id) {
 				CompletenessSweepService::class => $sweeps,
 				'OCA\OpenRegister\Service\FileService' => $fileService,
 				'OCA\OpenRegister\Files\Db\FileMapper' => $fileMapper,
+				IRootFolder::class => ($root ?? $objects),
 				default => $objects,
 			}
 		);
@@ -127,6 +136,40 @@ final class EventServiceAutoPublishingTest extends TestCase {
 			'@self' => ['id' => 'obj-uuid', 'uuid' => 'obj-uuid', 'register' => 3, 'schema' => 7],
 		];
 	}//end publishedObject()
+
+	/**
+	 * The share link is made for the file's real path, read from the root folder
+	 * by its id: OpenRegister's system user folder is `/openregister/` on a
+	 * current install, where the hard-coded `/OpenRegister/` prefix named no
+	 * file and no attachment was ever shared.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/auto-publishing/spec.md#requirement-auto-publish-file-attachments-when-auto_publish_attachments-is-enabled-apb-004
+	 */
+	public function testTheShareLinkIsMadeForThePathTheFileIdResolvesTo(): void {
+		$node = $this->createMock(originalClassName: Node::class);
+		$node->method('getPath')->willReturn('/openregister/files/Open Registers/Publication Register/obj-uuid/scan.pdf');
+		$root = $this->createMock(originalClassName: IRootFolder::class);
+		$root->method('getFirstNodeById')->willReturnMap([[110, $node], [111, null]]);
+
+		$service = $this->service(
+			files: [
+				['fileid' => 110, 'name' => 'scan.pdf', 'path' => 'files/Open Registers/Publication Register/obj-uuid/scan.pdf', 'share_token' => null],
+				['fileid' => 111, 'name' => 'gone.pdf', 'path' => 'files/obj-uuid/gone.pdf', 'share_token' => null],
+			],
+			options: ['auto_publish_objects' => false, 'auto_publish_attachments' => true],
+			root: $root
+		);
+
+		$service->handleObjectUpdateEvents([self::publishedObject()]);
+
+		$this->assertSame(
+			expected: ['/openregister/files/Open Registers/Publication Register/obj-uuid/scan.pdf', '/OpenRegister/files/obj-uuid/gone.pdf'],
+			actual: $this->sharedPaths,
+			message: 'A file the id names is shared at its real path; one it names nothing for keeps the historical prefix.'
+		);
+	}//end testTheShareLinkIsMadeForThePathTheFileIdResolvesTo()
 
 	/**
 	 * APB-004: the FileMapper path is passed to the file service with the /OpenRegister/ prefix.

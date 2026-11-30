@@ -10,7 +10,7 @@ import { generateUrl } from '@nextcloud/router'
  *
  * @return {Promise<{available: boolean, templateId: string|null, reason: string|null, formats: Array<string>}>} The availability.
  *
- * @spec openspec/changes/woo-annual-report/specs/woo-compliance/spec.md#requirement-an-officer-generates-the-annual-report-from-the-publications-report-req-war-002
+ * @spec openspec/changes/archive/2026-11-29-woo-annual-report/specs/woo-compliance/spec.md#requirement-an-officer-generates-the-annual-report-from-the-publications-report-req-war-002
  */
 export async function fetchAnnualReportAvailability() {
 	const { data } = await axios.get(
@@ -30,7 +30,7 @@ export async function fetchAnnualReportAvailability() {
  * @param {Date} [now] Today.
  * @return {Array<number>} The years, newest first.
  *
- * @spec openspec/changes/woo-annual-report/specs/woo-compliance/spec.md#requirement-an-officer-generates-the-annual-report-from-the-publications-report-req-war-002
+ * @spec openspec/changes/archive/2026-11-29-woo-annual-report/specs/woo-compliance/spec.md#requirement-an-officer-generates-the-annual-report-from-the-publications-report-req-war-002
  */
 export function reportYears(now = new Date()) {
 	const year = now.getFullYear()
@@ -47,7 +47,7 @@ export function reportYears(now = new Date()) {
  * @param {(blob: Blob, filename: string) => void} [save] Saves the file; the browser download by default.
  * @return {Promise<string>} The file name.
  *
- * @spec openspec/changes/woo-annual-report/specs/woo-compliance/spec.md#requirement-an-officer-generates-the-annual-report-from-the-publications-report-req-war-002
+ * @spec openspec/changes/archive/2026-11-29-woo-annual-report/specs/woo-compliance/spec.md#requirement-an-officer-generates-the-annual-report-from-the-publications-report-req-war-002
  */
 export async function generateAnnualReport(
 	{ templateId, year, format },
@@ -71,7 +71,7 @@ export async function generateAnnualReport(
  * @param {string|undefined} header The header.
  * @return {string} The name, or '' when there is none.
  *
- * @spec openspec/changes/woo-annual-report/specs/woo-compliance/spec.md#requirement-an-officer-generates-the-annual-report-from-the-publications-report-req-war-002
+ * @spec openspec/changes/archive/2026-11-29-woo-annual-report/specs/woo-compliance/spec.md#requirement-an-officer-generates-the-annual-report-from-the-publications-report-req-war-002
  */
 export function filenameFrom(header) {
 	const match = /filename="?([^";]+)"?/.exec(header || '')

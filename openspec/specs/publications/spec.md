@@ -1402,6 +1402,30 @@ A repair step `OCA\OpenCatalogi\Repair\BackfillPublicationLifecycleState`, regis
 - **WHEN** the repair step runs
 - **THEN** its stored state is `draft`
 
+### Requirement: A publication row starts with its status icon (REQ-PSI-001)
+
+In the table view of the Publications page, each publication row MUST start with a status icon, and its card MUST show the same icon and color. The status SHALL be the `state` the server sends per row (publication-lifecycle-on-or REQ-PLC-002), the value the State column shows; the browser SHALL NOT derive it from the publication's dates. The icons are: a green list icon for `public`, an orange clock for `scheduled`, an orange pencil for `draft`, `in_review` and `approved`, a red alert for `withdrawn`, and a blue archive icon for `archived`. A row of another schema in the catalog, or a row without a known state, MUST NOT show a status icon.
+
+@e2e tests/e2e/publication-list-status-icons.spec.ts
+
+#### Scenario: A public publication starts with a green list icon
+
+- **GIVEN** a publication in stored state `published` whose publication date has passed and that has no depublication date
+- **WHEN** an editor opens the Publications page in the table view
+- **THEN** its row starts with the list icon in the success color
+
+#### Scenario: A draft starts with an orange pencil, whatever its dates
+
+- **GIVEN** a publication in stored state `draft` with a publication date that has passed
+- **WHEN** an editor opens the Publications page in the table view
+- **THEN** its row starts with the pencil icon in the warning color
+
+#### Scenario: A withdrawn publication starts with a red alert
+
+- **GIVEN** a publication in stored state `published` whose publication and depublication dates have both passed
+- **WHEN** an editor opens the Publications page in the table view
+- **THEN** its row starts with the alert icon in the error color
+
 ## Data Model
 
 The publication schema is defined in `publication_register.json`.
@@ -1531,3 +1555,15 @@ This supports the `[or]` query parameter syntax used by frontends: `?schemas[or]
 - **PublicationService** - attachments(), download() for file operations
 - **IDBConnection** - Direct SQL for findObjectLocation across all magic tables
 - **Nextcloud IAppConfig** - Configuration for schema/register mappings
+
+### Requirement: A publication says which portal catalogue lists it (REQ-PPC-001)
+
+The `publication` schema SHALL declare three optional string properties a portal's request catalogue reads: `portal` (the slug of the portal whose catalogue lists the publication, facetable), `topic` (the heading it is listed under, facetable) and `route` (the in-portal route of the form that starts the request). A publication saved with them SHALL keep them, and a read filtered on `portal` SHALL find it. A publication without them SHALL be valid and SHALL be listed by no portal catalogue.
+
+#### Scenario: A publication saved for a portal keeps its catalogue fields
+<!-- @e2e exclude Schema declaration; pinned by PublicationPortalCatalogueSchemaTest, live check in portaliq intake-catalogue-and-address-without-sign-in T3. -->
+
+- **GIVEN** the publication schema as it ships
+- **WHEN** a publication is saved with `portal` "zuiddrecht", `topic` "Verhuizen" and `route` "aanvragen/verhuizing"
+- **THEN** it reads back with the three values
+- **AND** a read of publications filtered on `portal` "zuiddrecht" returns it

@@ -17,7 +17,7 @@
  *
  * @link https://www.OpenCatalogi.nl
  *
- * @spec openspec/changes/harvest-conflict-policies/specs/harvest-conflict-policies/spec.md
+ * @spec openspec/changes/archive/2026-11-29-harvest-conflict-policies/specs/harvest-conflict-policies/spec.md
  */
 
 declare(strict_types=1);
@@ -34,7 +34,7 @@ namespace OCA\OpenCatalogi\Service\Harvest;
  * A table this compiler did not write (another input than `conflictReason`) is
  * foreign: it is shown as "Set in OpenRegister" and kept as it is.
  *
- * @spec openspec/changes/harvest-conflict-policies/specs/harvest-conflict-policies/spec.md
+ * @spec openspec/changes/archive/2026-11-29-harvest-conflict-policies/specs/harvest-conflict-policies/spec.md
  *
  * @SuppressWarnings(PHPMD.StaticAccess) ConflictPolicy is a constant mapping.
  */
@@ -55,7 +55,7 @@ final class ConflictRulesCompiler {
 	 *
 	 * @return array<string, mixed>|null The table, or null for none.
 	 *
-	 * @spec openspec/changes/harvest-conflict-policies/specs/harvest-conflict-policies/spec.md
+	 * @spec openspec/changes/archive/2026-11-29-harvest-conflict-policies/specs/harvest-conflict-policies/spec.md
 	 */
 	public static function compile(array $overrides, mixed $existing = null): ?array {
 		if (self::isForeign(table: $existing) === true) {
@@ -96,7 +96,7 @@ final class ConflictRulesCompiler {
 	 * @return array{foreign: bool, overrides: array<string, string>} Whether the
 	 *         table is someone else's, and each reason's choice.
 	 *
-	 * @spec openspec/changes/harvest-conflict-policies/specs/harvest-conflict-policies/spec.md
+	 * @spec openspec/changes/archive/2026-11-29-harvest-conflict-policies/specs/harvest-conflict-policies/spec.md
 	 */
 	public static function read(mixed $table): array {
 		$overrides = array_fill_keys(ConflictPolicy::OVERRIDABLE_REASONS, self::SAME_AS_DEFAULT);

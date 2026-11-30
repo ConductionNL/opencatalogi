@@ -56,7 +56,7 @@ class SettingsController extends Controller {
 	 * @param IL10N $l10n The localization service.
 	 * @param IUserSession $userSession The user session.
 	 *
-	 * @spec openspec/changes/admin-settings/tasks.md#task-1.5
+	 * @spec openspec/changes/archive/2026-11-30-admin-settings/tasks.md#task-1.5
 	 */
 	public function __construct(
 		$appName,
@@ -70,7 +70,22 @@ class SettingsController extends Controller {
 	}//end __construct()
 
 	/**
+	 * The schema fields a summary keeps: enough to name, list and match a schema.
+	 */
+	private const SCHEMA_SUMMARY_FIELDS = ['id', 'uuid', 'slug', 'title'];
+
+	/**
 	 * Retrieve the current settings.
+	 *
+	 * With `?schemas=summary` every register's schemas are answered as
+	 * {id, uuid, slug, title} instead of the full schema: the app reads this on
+	 * every page, and the full form carried every schema of every register
+	 * (710 KB on the reference stack). Without the parameter the answer is
+	 * unchanged, so existing callers keep the full schemas.
+	 *
+	 * @no-admin-idor-exempt Reads the instance-wide app settings, the same answer for every
+	 *       logged-in user; the only request read (`schemas`) picks the shape of that answer
+	 *       and names no object, so there is no object reference to substitute.
 	 *
 	 * @return JSONResponse JSON response containing the current settings.
 	 *
@@ -86,12 +101,63 @@ class SettingsController extends Controller {
 
 		try {
 			$data = $this->settingsService->getSettings();
+			if ($this->request->getParam('schemas') === 'summary') {
+				$data = self::withSchemaSummaries(settings: $data);
+			}
+
 			return new JSONResponse($data);
 		} catch (\Exception $e) {
 			return $this->serverError(exception: $e, context: 'reading the settings');
 		}
 
 	}//end index()
+
+	/**
+	 * The settings with every register's schemas reduced to their summary fields.
+	 *
+	 * A schema that is not an array (an unresolved id) stays as it is.
+	 *
+	 * @param array $settings The settings as getSettings() answers them.
+	 *
+	 * @return array The settings with summarised schemas.
+	 *
+	 * @spec openspec/specs/admin-settings/spec.md
+	 */
+	private static function withSchemaSummaries(array $settings): array {
+		if (is_array($settings['availableRegisters'] ?? null) === false) {
+			return $settings;
+		}
+
+		foreach ($settings['availableRegisters'] as $index => $register) {
+			if (is_array($register) === false || is_array($register['schemas'] ?? null) === false) {
+				continue;
+			}
+
+			$settings['availableRegisters'][$index]['schemas'] = array_map(
+				fn ($schema) => self::schemaSummary(schema: $schema),
+				$register['schemas']
+			);
+		}
+
+		return $settings;
+	}//end withSchemaSummaries()
+
+	/**
+	 * A schema reduced to its summary fields; anything but an array stays as it is.
+	 *
+	 * @param mixed $schema The schema, or an unresolved schema id.
+	 *
+	 * @return mixed The summary, or the value unchanged.
+	 *
+	 * @spec openspec/specs/admin-settings/spec.md
+	 */
+	private static function schemaSummary(mixed $schema): mixed {
+		if (is_array($schema) === false) {
+			return $schema;
+		}
+
+		return array_intersect_key($schema, array_flip(self::SCHEMA_SUMMARY_FIELDS));
+	}//end schemaSummary()
 
 	/**
 	 * Write the app-configuration settings and return the persisted values.
@@ -141,7 +207,7 @@ class SettingsController extends Controller {
 	 * @return JSONResponse JSON response containing the updated settings.
 	 *
 	 * @spec openspec/specs/admin-settings/spec.md#requirement-admin-settings-page-loads-and-saves-configuration-set-or-006
-	 * @spec openspec/changes/admin-settings/tasks.md#task-1.5
+	 * @spec openspec/changes/archive/2026-11-30-admin-settings/tasks.md#task-1.5
 	 */
 	#[AuthorizedAdminSetting(settings: OpenCatalogiAdmin::class)]
 	public function update(): JSONResponse {
@@ -362,7 +428,7 @@ class SettingsController extends Controller {
 	 * @return JSONResponse JSON response containing import results.
 	 *
 	 * @spec openspec/specs/admin-settings/spec.md
-	 * @spec openspec/changes/admin-settings/tasks.md#task-1.5
+	 * @spec openspec/changes/archive/2026-11-30-admin-settings/tasks.md#task-1.5
 	 */
 	#[AuthorizedAdminSetting(settings: OpenCatalogiAdmin::class)]
 	public function manualImport(): JSONResponse {
@@ -391,7 +457,7 @@ class SettingsController extends Controller {
 	 *
 	 * @return JSONResponse A 500 carrying the generic message.
 	 *
-	 * @spec openspec/changes/admin-settings/specs/admin-settings.md#security
+	 * @spec openspec/changes/archive/2026-11-30-admin-settings/specs/admin-settings.md#security
 	 */
 	private function serverError(\Exception $exception, string $context): JSONResponse {
 		$this->settingsService->recordFailure(context: $context, exception: $exception);
@@ -403,7 +469,7 @@ class SettingsController extends Controller {
 	 *
 	 * @return string The translated message.
 	 *
-	 * @spec openspec/changes/admin-settings/specs/admin-settings.md#security
+	 * @spec openspec/changes/archive/2026-11-30-admin-settings/specs/admin-settings.md#security
 	 */
 	private function genericError(): string {
 		return $this->l10n->t('The server could not complete this request. The details are in the Nextcloud log.');

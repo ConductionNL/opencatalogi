@@ -17,7 +17,7 @@
  *
  * @link https://www.OpenCatalogi.nl
  *
- * @spec openspec/changes/published-file-carries-its-facts/specs/woo-compliance/spec.md#requirement-the-published-file-carries-its-official-title-req-pff-002
+ * @spec openspec/changes/archive/2026-11-29-published-file-carries-its-facts/specs/woo-compliance/spec.md#requirement-the-published-file-carries-its-official-title-req-pff-002
  */
 
 declare(strict_types=1);
@@ -34,7 +34,7 @@ namespace OCA\OpenCatalogi\Service\Publication;
  * The update is written in the form of the file's last cross-reference: a
  * table after a table, a cross-reference stream after a stream.
  *
- * @spec openspec/changes/published-file-carries-its-facts/specs/woo-compliance/spec.md#requirement-the-published-file-carries-its-official-title-req-pff-002
+ * @spec openspec/changes/archive/2026-11-29-published-file-carries-its-facts/specs/woo-compliance/spec.md#requirement-the-published-file-carries-its-official-title-req-pff-002
  */
 class PdfTitleUpdate {
 
@@ -78,7 +78,7 @@ class PdfTitleUpdate {
 	 *
 	 * @throws TitleNotWritten With the reason when the PDF is encrypted, signed or cannot be followed.
 	 *
-	 * @spec openspec/changes/published-file-carries-its-facts/specs/woo-compliance/spec.md#requirement-the-published-file-carries-its-official-title-req-pff-002
+	 * @spec openspec/changes/archive/2026-11-29-published-file-carries-its-facts/specs/woo-compliance/spec.md#requirement-the-published-file-carries-its-official-title-req-pff-002
 	 */
 	public function append(string $bytes, EmbeddedTitle $facts): string {
 		$trailer = $this->lastTrailer(bytes: $bytes);
@@ -367,7 +367,7 @@ class PdfTitleUpdate {
 	 *
 	 * @return string
 	 *
-	 * @spec openspec/changes/publications-name-their-responsible-organisation/tasks.md#task-2.2c
+	 * @spec openspec/changes/archive/2026-11-29-publications-name-their-responsible-organisation/tasks.md#task-2.2c
 	 */
 	private static function xmp(EmbeddedTitle $facts): string {
 		$escape = static fn (string $text): string => htmlspecialchars($text, (ENT_XML1 | ENT_QUOTES), 'UTF-8');

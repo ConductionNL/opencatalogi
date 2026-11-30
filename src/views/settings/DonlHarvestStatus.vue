@@ -81,7 +81,7 @@ const URL = '/apps/opencatalogi/api/dcat/donl-registration'
  * evidence needs. "Harvested" is shown only on evidence: a recorded harvester
  * fetch or a dataset count above zero from the daily check.
  *
- * @spec openspec/changes/dcat-catalogue-completion/specs/dcat-ap-harvest/spec.md#requirement-the-data-overheid-nl-registration-and-its-harvest-are-tracked-req-dcc-002
+ * @spec openspec/changes/archive/2026-11-29-dcat-catalogue-completion/specs/dcat-ap-harvest/spec.md#requirement-the-data-overheid-nl-registration-and-its-harvest-are-tracked-req-dcc-002
  */
 export default {
 	name: 'DonlHarvestStatus',
@@ -109,7 +109,7 @@ export default {
 	},
 
 	computed: {
-		/** @spec openspec/changes/dcat-catalogue-completion/specs/dcat-ap-harvest/spec.md#requirement-the-data-overheid-nl-registration-and-its-harvest-are-tracked-req-dcc-002 */
+		/** @spec openspec/changes/archive/2026-11-29-dcat-catalogue-completion/specs/dcat-ap-harvest/spec.md#requirement-the-data-overheid-nl-registration-and-its-harvest-are-tracked-req-dcc-002 */
 		statusLabel() {
 			if (this.status.status === 'registered') {
 				return this.t('opencatalogi', 'Registered on {date}.', { date: this.day(this.status.registeredAt) })
@@ -120,7 +120,7 @@ export default {
 			return this.t('opencatalogi', 'Registration not requested yet.')
 		},
 
-		/** @spec openspec/changes/dcat-catalogue-completion/specs/dcat-ap-harvest/spec.md#requirement-the-data-overheid-nl-registration-and-its-harvest-are-tracked-req-dcc-002 */
+		/** @spec openspec/changes/archive/2026-11-29-dcat-catalogue-completion/specs/dcat-ap-harvest/spec.md#requirement-the-data-overheid-nl-registration-and-its-harvest-are-tracked-req-dcc-002 */
 		harvestLabel() {
 			if (this.status.harvested !== true) {
 				return this.t('opencatalogi', 'Not harvested yet: no harvester visit and no datasets on data.overheid.nl.')
@@ -131,7 +131,7 @@ export default {
 			return this.t('opencatalogi', 'Harvested.')
 		},
 
-		/** @spec openspec/changes/dcat-catalogue-completion/specs/dcat-ap-harvest/spec.md#requirement-the-data-overheid-nl-registration-and-its-harvest-are-tracked-req-dcc-002 */
+		/** @spec openspec/changes/archive/2026-11-29-dcat-catalogue-completion/specs/dcat-ap-harvest/spec.md#requirement-the-data-overheid-nl-registration-and-its-harvest-are-tracked-req-dcc-002 */
 		countLabel() {
 			if (this.status.donlDatasetCount === null) {
 				return ''

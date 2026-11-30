@@ -173,6 +173,28 @@ describe('catalogPairs', () => {
 	it('answers no pairs for no catalogues', () => {
 		expect(catalogPairs(undefined)).toEqual([])
 	})
+
+	it('keeps only pairs of installed registers that hold the schema, by id, uuid or slug', () => {
+		const registers = [
+			{ id: 27, uuid: 'reg-uuid', slug: 'publication', schemas: [{ id: 42, slug: 'publication' }, { id: 67, uuid: 'sch-uuid', slug: 'page' }] },
+		]
+		expect(catalogPairs([
+			{ registers: ['27'], schemas: ['42', 'sch-uuid', '99'] },
+			{ registers: ['publication'], schemas: ['page'] },
+			{ registers: ['stackiq'], schemas: ['module', 'usage'] },
+			{ registers: ['Voorbeeld Registers 1'], schemas: ['Voorbeeld Schemas 1'] },
+		], registers)).toEqual([
+			{ register: '27', schema: '42' },
+			{ register: '27', schema: 'sch-uuid' },
+			{ register: 'publication', schema: 'page' },
+		])
+	})
+
+	it('keeps every pair while the installed registers are not known', () => {
+		expect(catalogPairs([{ registers: ['stackiq'], schemas: ['module'] }], [])).toEqual([
+			{ register: 'stackiq', schema: 'module' },
+		])
+	})
 })
 
 describe('fetchPairCounts', () => {

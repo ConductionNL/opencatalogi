@@ -34,8 +34,20 @@
   - GIVEN any write tool WHEN its implementation is reviewed THEN every object write goes through the existing `PublicationService`/ObjectService path with `_rbac: true` as the granting user; no direct un-RBAC'd write exists
   - GIVEN a fixture user without write access to a publication WHEN the tool path and the UI path both attempt the write THEN both fail with the same domain error (gate-parity test)
   - GIVEN the phase-2 publish write WHEN executed THEN it writes `publicationDate` and no other property (assert the object diff key set)
-- [ ] Implement
-- [ ] Test
+- [x] Implement
+- [x] Test
+  - 28 Nov 2026 (b-opencatalogi): `AgentPublishing::refusal()` now refuses in the publish button's order
+    (`PublicationStateController::guardPublish()`): not readable `not_found`, no update right `forbidden`, then
+    no publish right `not_a_publisher`, per item. Before, a non-publisher was refused as a whole call before the
+    item was read, so a user lacking both rights got `not_a_publisher` from the agent and `forbidden` from the
+    screen. The whole-call error is left for an unconfigured register only. Gate parity:
+    `tests/Unit/Controller/PublicationStateControllerTest.php::testTheAgentAndThePublishButtonRefuseTheSameUserAlike`
+    runs the agent path and the publish button over the same object double, rights and `PublishTransition` for
+    four fixture users (unreadable, publisher without update right, neither right, editor outside the publishers
+    group): the same domain error each, no transition and no save; when both may publish, both run the same
+    `publish` transition whose data is `publicationDate` with `depublicationDate` cleared, and neither saves the
+    publication itself. Per-item refusal: `AgentPublishingTest::testACallerWhoMayNotPublishIsRefusedPerItem`.
+    The clearing of `depublicationDate` is the publish button's own write, kept so the two paths stay identical.
   - 25 Nov 2026: the draft write goes through OpenRegister's `saveObject` with `_rbac: true, _multitenancy: true`
     as the session user, and a refused save answers a fixed `not_saved` error (tested). The publish-side writes
     follow with Task 3.
@@ -114,8 +126,8 @@
   - GIVEN the e2e suite WHEN it runs THEN the batch-publish flow passes: drafts staged → approval → publicly readable + present in sitemap; and a rejected batch publishes nothing
   - GIVEN `docs/` WHEN read THEN it records the tool table (scope × reach × gate), the batch-approval model, the irreversibility warning, and the refusal of write tools on other schemas
   - GIVEN `CHANGELOG.md` WHEN read THEN it records the governed write surface
-- [ ] Implement
-- [ ] Test
+- [x] Implement
+- [x] Test
   - 25 Nov 2026 (b-opencatalogi, partly): `tests/e2e/spec-coverage/hermiq-ai-tooling.spec.ts` calls the tools the
     way an agent does, JSON-RPC on OpenRegister's `/api/mcp` after `initialize`: the four write tools are served; a
     draft from `createDraftPublication` is refused `not_approved` and stays a draft; a publication a person approved
@@ -126,6 +138,7 @@
     records the tool table (scope, reach, human step), the approval model, the irreversibility of external reach, the
     absence of write tools on other schemas and the audit; `CHANGELOG.md` records the governed write surface.
     Left: the classification check against a live Hermiq (not installed in this sandbox).
+  - 29 Nov 2026 (b-opencatalogi, live: Nextcloud 34.0.6 + PostgreSQL 16 with APCu, OpenRegister main, Hermiq development 0.2.42-unstable, opencatalogi development 130f2157): the classification check against a live Hermiq. Hermiq's `GET /apps/hermiq/api/agents/tools` enumerates all 12 `opencatalogi_*` tools; the four writes come with `right` `create` (`createDraftPublication`) and `special` (`publishPublication`, `depublishPublication`, `archivePublication`), the eight reads with `read`. Over OpenRegister's MCP descriptors, Hermiq's `ToolClassificationService::isSideEffecting()` and the `ToolGrantResolver` it delegates to answer, for the four writes: `isWriteOrDestructive` true, `requiresGrant` true (default-denied: an agent gets them only by an explicit grant), side-effecting true; reach `external` for `publishPublication` and `depublishPublication`, `instance` for `createDraftPublication` and `archivePublication`. The eight reads: false on all three, reach `user` or none. Ticked with the e2e spec and docs above.
 
 ## Verification
 - [ ] All tasks checked off
@@ -135,12 +148,14 @@
 
 ## Tests (company-wide ADR-009)
 - [ ] PHPUnit: metadata, allow-lists, gate parity, two-phase state machine, token binding, attribution (Tasks 1–4); zero new failures vs a self-measured baseline
-- [ ] Browser tests (Playwright MCP): `tests/e2e/spec-coverage/hermiq-ai-tooling.spec.ts` (Task 5)
+- [x] Browser tests (Playwright MCP): `tests/e2e/spec-coverage/hermiq-ai-tooling.spec.ts` (Task 5)
+  - 29 Nov 2026 (b-opencatalogi, live: Nextcloud 34.0.6 + PostgreSQL 16 with APCu, OpenRegister main, opencatalogi development 130f2157, Hermiq installed): `npx playwright test tests/e2e/spec-coverage/hermiq-ai-tooling.spec.ts`: 4 passed (13.1s).
 - [ ] All tests pass (CI-way, in the container)
 - Newman/Postman: N/A — no HTTP endpoint is added; the MCP surface is served by OpenRegister's `/api/mcp`.
 
 ## Documentation (company-wide ADR-010)
-- [ ] `docs/` records the governed write surface and the approval model (Task 5)
+- [x] `docs/` records the governed write surface and the approval model (Task 5)
+  - `docs/features/agent-tools.md`: the tool table (scope, reach, human step), publishing only what was approved, withdraw and archive through a publisher task, the irreversibility of reach `external`, no write tool on other schemas, the audit.
 - Screenshots: N/A for OpenCatalogi UI — the approval flow lives in Hermiq; published results use existing UI.
 
 ## i18n (company-wide ADR-005)

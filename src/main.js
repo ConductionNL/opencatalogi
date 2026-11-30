@@ -113,7 +113,7 @@ registerDashboardWidget('metadata-suggestions', {
 	surfaces: ['detail-page'],
 })
 // Per enabled language what is translated, with Translate in the editor
-// (publication-translations REQ-PTR-004, board OcPublicatie).
+// (publication-translations REQ-PTR-004, board OcPublication).
 registerDashboardWidget('publication-languages', {
 	renderer: PublicationLanguagesWidget,
 	form: null,
@@ -155,7 +155,7 @@ registerDashboardWidget('annual-report', {
 	surfaces: ['app-dashboard'],
 })
 // The publication's attachments with Add attachment, which opens the app's
-// upload dialog (publication-attachment-upload-dialog, board OcBijlageToevoegen).
+// upload dialog (publication-attachment-upload-dialog, board OcAddAttachment).
 registerDashboardWidget('publication-attachments', {
 	renderer: PublicationAttachmentsWidget,
 	form: null,

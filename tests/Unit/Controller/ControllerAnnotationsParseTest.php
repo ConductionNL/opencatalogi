@@ -6,7 +6,7 @@
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
  *
- * @spec openspec/changes/file-management/tasks.md#task-6.5
+ * @spec openspec/changes/archive/2026-11-28-file-management/tasks.md#task-6.5
  */
 
 declare(strict_types=1);
@@ -22,7 +22,7 @@ use PHPUnit\Framework\TestCase;
  * logs "Undefined array key 1 at ControllerMethodReflector.php#57". A reason after the closing
  * parenthesis keeps PHPMD reading the suppression and makes Nextcloud skip the line.
  *
- * @spec openspec/changes/file-management/tasks.md#task-6.5
+ * @spec openspec/changes/archive/2026-11-28-file-management/tasks.md#task-6.5
  */
 class ControllerAnnotationsParseTest extends TestCase {
 
@@ -36,7 +36,7 @@ class ControllerAnnotationsParseTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/file-management/tasks.md#task-6.5
+	 * @spec openspec/changes/archive/2026-11-28-file-management/tasks.md#task-6.5
 	 */
 	public function testNoActionDocblockMakesNextcloudWarn(): void {
 		$offending = [];
@@ -56,7 +56,7 @@ class ControllerAnnotationsParseTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/file-management/tasks.md#task-6.5
+	 * @spec openspec/changes/archive/2026-11-28-file-management/tasks.md#task-6.5
 	 */
 	public function testTheCheckFindsTheWarningShape(): void {
 		$source = "<?php\nclass A {\n"

@@ -15,7 +15,7 @@
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * @version GIT: <git_id>
  * @link https://www.OpenCatalogi.nl
- * @spec openspec/changes/woo-value-lists-on-the-concept-register/specs/woo-compliance/spec.md#requirement-every-list-entry-is-on-one-page-for-integrators-req-wvc-004
+ * @spec openspec/changes/archive/2026-11-29-woo-value-lists-on-the-concept-register/specs/woo-compliance/spec.md#requirement-every-list-entry-is-on-one-page-for-integrators-req-wvc-004
  */
 
 declare(strict_types=1);
@@ -30,6 +30,8 @@ use OCP\AppFramework\Http\Attribute\CORS;
 use OCP\AppFramework\Http\Attribute\NoCSRFRequired;
 use OCP\AppFramework\Http\Attribute\PublicPage;
 use OCP\AppFramework\Http\JSONResponse;
+use OCP\AppFramework\Http\Template\PublicTemplateResponse;
+use OCP\AppFramework\Http\TemplateResponse;
 use OCP\IRequest;
 use Psr\Log\LoggerInterface;
 use Throwable;
@@ -64,7 +66,7 @@ class ValueListsController extends Controller {
 	 *
 	 * @return JSONResponse 200 with `{results, total, schemes, unavailable}`; 400 for an unknown scheme.
 	 *
-	 * @spec openspec/changes/woo-value-lists-on-the-concept-register/specs/woo-compliance/spec.md#requirement-every-list-entry-is-on-one-page-for-integrators-req-wvc-004
+	 * @spec openspec/changes/archive/2026-11-29-woo-value-lists-on-the-concept-register/specs/woo-compliance/spec.md#requirement-every-list-entry-is-on-one-page-for-integrators-req-wvc-004
 	 */
 	#[PublicPage]
 	#[NoCSRFRequired]
@@ -92,4 +94,53 @@ class ValueListsController extends Controller {
 
 		return new JSONResponse($answer);
 	}//end index()
+
+	/**
+	 * The same entries as a public page, grouped per scheme, with a copy button per URI.
+	 *
+	 * An unknown `scheme` shows every list, as the page's own picker offers only known ones.
+	 *
+	 * @return TemplateResponse The page; a list that cannot be read says so in its section.
+	 *
+	 * @spec openspec/changes/archive/2026-11-29-woo-value-lists-on-the-concept-register/specs/woo-compliance/spec.md#requirement-every-list-entry-is-on-one-page-for-integrators-req-wvc-004
+	 */
+	#[PublicPage]
+	#[NoCSRFRequired]
+	#[AnonRateLimit(limit: 60, period: 60)]
+	public function page(): TemplateResponse {
+		$selected = $this->selectedScheme();
+
+		try {
+			$groups = $this->valueLists->grouped(scheme: $selected);
+		} catch (Throwable $e) {
+			$this->logger->error('OpenCatalogi: value lists page failed', ['reason' => $e->getMessage()]);
+			$groups = $this->valueLists->unavailableGroups(scheme: $selected);
+		}
+
+		return new PublicTemplateResponse(
+			appName: $this->appName,
+			templateName: 'value-lists',
+			params: [
+				'groups' => $groups,
+				'schemes' => ValueListsService::SCHEMES,
+				'selected' => (string)$selected,
+			]
+		);
+	}//end page()
+
+	/**
+	 * The scheme the page is asked for, or null for every list (also for an unknown one).
+	 *
+	 * @return string|null One of {@see ValueListsService::SCHEMES}, or null.
+	 *
+	 * @spec openspec/changes/archive/2026-11-29-woo-value-lists-on-the-concept-register/specs/woo-compliance/spec.md#requirement-every-list-entry-is-on-one-page-for-integrators-req-wvc-004
+	 */
+	private function selectedScheme(): ?string {
+		$scheme = (string)$this->request->getParam('scheme', '');
+		if (in_array(needle: $scheme, haystack: ValueListsService::SCHEMES, strict: true) === false) {
+			return null;
+		}
+
+		return $scheme;
+	}//end selectedScheme()
 }//end class

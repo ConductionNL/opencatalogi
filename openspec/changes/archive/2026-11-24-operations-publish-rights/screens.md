@@ -1,3 +1,3 @@
 # Screens
 
-- OcPublicatiebeleid https://identity.conduction.nl/screens/board?id=opencatalogi/OcPublicatiebeleid
+- OcPublicationPolicy https://identity.conduction.nl/screens/board?id=opencatalogi/OcPublicationPolicy

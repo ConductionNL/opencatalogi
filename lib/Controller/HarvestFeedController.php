@@ -17,7 +17,7 @@
  *
  * @link https://www.OpenCatalogi.nl
  *
- * @spec openspec/changes/harvest-feed-intake/specs/harvest-feed-intake/spec.md#requirement-a-harvest-feed-is-an-openregister-source-owned-by-opencatalogi-req-hfi-002
+ * @spec openspec/changes/archive/2026-11-29-harvest-feed-intake/specs/harvest-feed-intake/spec.md#requirement-a-harvest-feed-is-an-openregister-source-owned-by-opencatalogi-req-hfi-002
  */
 
 declare(strict_types=1);
@@ -39,7 +39,7 @@ use Throwable;
  * Admin only: list, create, update and delete feeds through HarvestFeedServiceInterface.
  * Run now is OpenRegister's `POST /api/sources/{id}/sync`; there is no run path here.
  *
- * @spec openspec/changes/harvest-feed-intake/specs/harvest-feed-intake/spec.md#requirement-a-harvest-feed-is-an-openregister-source-owned-by-opencatalogi-req-hfi-002
+ * @spec openspec/changes/archive/2026-11-29-harvest-feed-intake/specs/harvest-feed-intake/spec.md#requirement-a-harvest-feed-is-an-openregister-source-owned-by-opencatalogi-req-hfi-002
  */
 class HarvestFeedController extends Controller {
 
@@ -63,7 +63,7 @@ class HarvestFeedController extends Controller {
 	 *
 	 * @return JSONResponse `{results}`.
 	 *
-	 * @spec openspec/changes/harvest-feed-intake/tasks.md#task-2.2
+	 * @spec openspec/changes/archive/2026-11-29-harvest-feed-intake/tasks.md#task-2.2
 	 */
 	#[AuthorizedAdminSetting(settings: OpenCatalogiAdmin::class)]
 	public function index(): JSONResponse {
@@ -75,7 +75,7 @@ class HarvestFeedController extends Controller {
 	 *
 	 * @return JSONResponse The feed (201), or `{error, field}` on a refusal.
 	 *
-	 * @spec openspec/changes/harvest-feed-intake/tasks.md#task-2.2
+	 * @spec openspec/changes/archive/2026-11-29-harvest-feed-intake/tasks.md#task-2.2
 	 */
 	#[AuthorizedAdminSetting(settings: OpenCatalogiAdmin::class)]
 	public function create(): JSONResponse {
@@ -89,7 +89,7 @@ class HarvestFeedController extends Controller {
 	 *
 	 * @return JSONResponse The feed, or `{error, field}` on a refusal.
 	 *
-	 * @spec openspec/changes/harvest-feed-intake/tasks.md#task-2.2
+	 * @spec openspec/changes/archive/2026-11-29-harvest-feed-intake/tasks.md#task-2.2
 	 */
 	#[AuthorizedAdminSetting(settings: OpenCatalogiAdmin::class)]
 	public function update(int $id): JSONResponse {
@@ -106,7 +106,7 @@ class HarvestFeedController extends Controller {
 	 *
 	 * @return JSONResponse 204, or `{error}`.
 	 *
-	 * @spec openspec/changes/harvest-feed-intake/tasks.md#task-2.2
+	 * @spec openspec/changes/archive/2026-11-29-harvest-feed-intake/tasks.md#task-2.2
 	 */
 	#[AuthorizedAdminSetting(settings: OpenCatalogiAdmin::class)]
 	public function destroy(int $id): JSONResponse {
@@ -118,6 +118,20 @@ class HarvestFeedController extends Controller {
 			status: Http::STATUS_NO_CONTENT
 		);
 	}//end destroy()
+
+	/**
+	 * One feed's status: source, flow, next firing and latest run (REQ-HOB-002).
+	 *
+	 * @param int $id The feed's source id.
+	 *
+	 * @return JSONResponse The status, or `{error}`.
+	 *
+	 * @spec openspec/changes/archive/2026-11-29-harvest-observability/tasks.md#task-2.1
+	 */
+	#[AuthorizedAdminSetting(settings: OpenCatalogiAdmin::class)]
+	public function status(int $id): JSONResponse {
+		return $this->answer(call: fn (): array => $this->feeds->status(id: $id));
+	}//end status()
 
 	/**
 	 * Answer a call, mapping a refusal onto its status and field.

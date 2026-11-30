@@ -5,7 +5,7 @@ Read `openspec/woo-build-rules.md` first. One PR, `--base development`.
 ## 1. No officer screen (this PR)
 
 - [x] 1.1 Add `tests/Unit/AppInfo/NoWooRequestScreenTest.php` with `testTheManifestHasNoWooRequestPage` and `testTheRequestRowsPointAtDossiq` (REQ-WRS-001). Verify: the test passes on the manifest as shipped, and fails when a page with `"schema": "wooRequest"` is added.
-- [x] 1.2 Set `screen` on the parity rows `wr-request-record` and `wr-search-sources` to `{board: null, reason: ...}` naming `DqWooVerzoeken` and `DqZaak` (REQ-WRS-001). Verify: `testTheRequestRowsPointAtDossiq`.
+- [x] 1.2 Set `screen` on the parity rows `wr-request-record` and `wr-search-sources` to `{board: null, reason: ...}` naming `DqWooVerzoeken` and `DqCase` (REQ-WRS-001). Verify: `testTheRequestRowsPointAtDossiq`.
 
 ## 2. Batch and publication contract
 
@@ -14,7 +14,8 @@ Read `openspec/woo-build-rules.md` first. One PR, `--base development`.
 
 ## 3. Boards (design-system)
 
-- [ ] 3.1 Retire `OcWooVerzoek` and `OcWooVerzoeken`, and drop "Gekoppeld Woo-verzoek" from `OcWooBatchAanmaken` (design-system PR). Verify: the gallery lists neither board, and `OcWooBatchAanmaken` has no request picker.
+- [x] 3.1 Retire `OcWooVerzoek` and `OcWooVerzoeken`, and drop "Gekoppeld Woo-verzoek" from `OcCreateWooBatch` (design-system PR). Verify: the gallery lists neither board, and `OcCreateWooBatch` has no request picker.
+  - 29 Nov 2026 (b-opencatalogi): checked on design-system main c764ee7: neither board is in `preview/screens/screens.json` (no rows file, canvas or `apps/opencatalogi.json` registers them), so the gallery lists neither; `OcCreateWooBatch` asks for the Woo-zaak in dossiq ("Woo-zaak in dossiq waar deze batch bij hoort."), not a linked Woo request. design-system#1250 removes the orphan sources, built pages, thumbnails and heights that were left.
 
 ## 4. Later, with the removal
 

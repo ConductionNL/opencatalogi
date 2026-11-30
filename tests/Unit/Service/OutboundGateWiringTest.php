@@ -35,8 +35,8 @@ use OCA\OpenCatalogi\Service\Publication\NationalIndexService;
 use OCA\OpenCatalogi\Service\Publication\PlooiDeliveryService;
 use OCA\OpenCatalogi\Service\SettingsService;
 use OCA\OpenCatalogi\Service\TooiVocabularyService;
-use OCA\OpenCatalogi\Service\Woo\LocalCategoryAdmission;
-use OCA\OpenCatalogi\Service\Woo\WooCategoryRegistry;
+use OCA\OpenCatalogi\Service\Disclosure\LocalCategoryAdmission;
+use OCA\OpenCatalogi\Service\Disclosure\WooCategoryRegistry;
 use OCA\OpenCatalogi\Service\WooReadinessService;
 use OCA\OpenCatalogi\Service\WooRegistrationService;
 use OCA\OpenRegister\Db\ObjectEntity;
@@ -215,7 +215,8 @@ final class OutboundGateWiringTest extends TestCase {
 	 * @return bool
 	 */
 	private static function send(BroadcastService $service): bool {
-		return (new ReflectionMethod($service, 'sendBroadcastRequest'))->invoke($service, 'https://directory.example/api', 'https://catalogus.example/api/directory');
+		return (new ReflectionMethod($service, 'deliverDirectly'))
+			->invoke($service, 'https://directory.example/api', 'https://catalogus.example/api/directory');
 	}//end send()
 
 	/**

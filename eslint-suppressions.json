@@ -120,9 +120,6 @@
     "@nextcloud/no-deprecated-library-props": {
       "count": 1
     },
-    "@typescript-eslint/no-unused-vars": {
-      "count": 2
-    },
     "jsdoc/require-param-type": {
       "count": 2
     },
@@ -145,22 +142,6 @@
     "@nextcloud/l10n-enforce-ellipsis": {
       "count": 1
     },
-    "@nextcloud/no-deprecated-library-props": {
-      "count": 1
-    },
-    "vue/prefer-define-options": {
-      "count": 1
-    }
-  },
-  "src/dialogs/menu/CopyMenuDialog.vue": {
-    "no-console": {
-      "count": 1
-    },
-    "vue/prefer-define-options": {
-      "count": 1
-    }
-  },
-  "src/dialogs/page/DeletePageContentDialog.vue": {
     "@nextcloud/no-deprecated-library-props": {
       "count": 1
     },
@@ -239,27 +220,12 @@
       "count": 1
     }
   },
-  "src/entities/menu/menu.spec.ts": {
-    "import-extensions/extensions": {
-      "count": 1
-    }
-  },
   "src/entities/organization/organization.mock.ts": {
     "import-extensions/extensions": {
       "count": 1
     }
   },
   "src/entities/organization/organization.spec.ts": {
-    "import-extensions/extensions": {
-      "count": 1
-    }
-  },
-  "src/entities/page/page.mock.ts": {
-    "import-extensions/extensions": {
-      "count": 1
-    }
-  },
-  "src/entities/page/page.spec.ts": {
     "import-extensions/extensions": {
       "count": 1
     }
@@ -307,9 +273,6 @@
   "src/modals/Modals.vue": {
     "vue/multi-word-component-names": {
       "count": 1
-    },
-    "vue/prefer-define-options": {
-      "count": 1
     }
   },
   "src/modals/attachment/EditAttachmentModal.vue": {
@@ -318,12 +281,6 @@
     }
   },
   "src/modals/catalog/CatalogModal.vue": {
-    "@nextcloud/l10n-enforce-ellipsis": {
-      "count": 2
-    },
-    "@typescript-eslint/no-this-alias": {
-      "count": 1
-    },
     "vue/prefer-define-options": {
       "count": 1
     }
@@ -381,7 +338,7 @@
       "count": 1
     },
     "@typescript-eslint/no-unused-vars": {
-      "count": 9
+      "count": 8
     },
     "jsdoc/require-param-type": {
       "count": 15
@@ -390,7 +347,7 @@
       "count": 4
     },
     "no-empty": {
-      "count": 6
+      "count": 5
     },
     "vue/custom-event-name-casing": {
       "count": 6
@@ -409,48 +366,6 @@
   },
   "src/modals/listing/EditListingModal.vue": {
     "no-console": {
-      "count": 1
-    }
-  },
-  "src/modals/menu/ViewMenuModal.vue": {
-    "@nextcloud/l10n-enforce-ellipsis": {
-      "count": 3
-    },
-    "@nextcloud/no-deprecated-library-props": {
-      "count": 1
-    },
-    "@typescript-eslint/no-unused-expressions": {
-      "count": 1
-    },
-    "jsdoc/require-param-type": {
-      "count": 9
-    },
-    "no-console": {
-      "count": 2
-    },
-    "vue/prefer-define-options": {
-      "count": 1
-    }
-  },
-  "src/modals/menuItem/DeleteMenuItemModal.vue": {
-    "no-console": {
-      "count": 1
-    },
-    "vue/custom-event-name-casing": {
-      "count": 1
-    },
-    "vue/prefer-define-options": {
-      "count": 1
-    }
-  },
-  "src/modals/menuItem/MenuItemForm.vue": {
-    "no-console": {
-      "count": 1
-    },
-    "vue/custom-event-name-casing": {
-      "count": 1
-    },
-    "vue/prefer-define-options": {
       "count": 1
     }
   },
@@ -597,7 +512,7 @@
       "count": 2
     },
     "jsdoc/require-param-type": {
-      "count": 55
+      "count": 54
     },
     "no-console": {
       "count": 12
@@ -607,46 +522,6 @@
     },
     "vue/prefer-separate-static-class": {
       "count": 1
-    }
-  },
-  "src/modals/page/ViewPageModal.vue": {
-    "@nextcloud/l10n-enforce-ellipsis": {
-      "count": 1
-    },
-    "@nextcloud/no-deprecated-library-props": {
-      "count": 1
-    },
-    "jsdoc/require-param-type": {
-      "count": 5
-    },
-    "no-console": {
-      "count": 2
-    },
-    "vue/prefer-define-options": {
-      "count": 1
-    }
-  },
-  "src/modals/pageContents/PageContentForm.vue": {
-    "@nextcloud/l10n-enforce-ellipsis": {
-      "count": 4
-    },
-    "@nextcloud/no-deprecated-library-props": {
-      "count": 1
-    },
-    "jsdoc/require-param-type": {
-      "count": 4
-    },
-    "no-console": {
-      "count": 1
-    },
-    "vue/custom-event-name-casing": {
-      "count": 1
-    },
-    "vue/prefer-define-options": {
-      "count": 1
-    },
-    "vue/prefer-separate-static-class": {
-      "count": 2
     }
   },
   "src/modals/theme/AddPublicationThemeModal.vue": {
@@ -681,17 +556,11 @@
     "@typescript-eslint/no-this-alias": {
       "count": 1
     },
-    "@typescript-eslint/no-unused-vars": {
-      "count": 2
-    },
     "jsdoc/require-param-type": {
       "count": 2
     },
     "no-console": {
       "count": 2
-    },
-    "vue/prefer-define-options": {
-      "count": 1
     }
   },
   "src/sidebars/directory/DirectorySideBar.vue": {
@@ -861,9 +730,6 @@
     }
   },
   "src/views/widgets/UnpublishedPublicationsWidget.vue": {
-    "jsdoc/require-param-type": {
-      "count": 1
-    },
     "vue/prefer-define-options": {
       "count": 1
     }

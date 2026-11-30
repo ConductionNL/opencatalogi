@@ -11,16 +11,16 @@
  * publish it and withdraw it with a reason. The reviewer's step (submit,
  * approve) goes through the lifecycle API, as in the keyboard walk.
  *
- * Tab moves through the virtual screen reader, so every stop is spoken and
- * logged. Enter is a real key press, because a file chooser opens only on a
- * trusted event. For every control the walk uses, the spoken phrase must carry
+ * Every key is a real key press (a file chooser opens only on a trusted
+ * event, and the dialogs' focus traps act on real keys); the reader follows
+ * focus, so every stop is spoken and logged. For every control the walk uses, the spoken phrase must carry
  * a role and the control's name. After Publish and after Withdraw, something
  * must announce the outcome (a live region or an alert), not only the button.
  * The whole spoken log is attached to the run as `screen-reader-transcript`.
  *
- * Written from the change's scenario; not yet run against an instance. It is
- * expected to fail on today's code until task 3.2 adds the missing names and
- * the live regions for the publish and withdraw outcomes.
+ * Needs `@guidepup/virtual-screen-reader` 0.33 or later: on 0.31 each focus
+ * change took about four times as long as the one before, so the walk never
+ * left Nextcloud's header.
  *
  * @e2e openspec/changes/officer-flow-accessibility/specs/officer-accessibility/spec.md#requirement-a-screen-reader-pass-is-run-and-its-result-published-req-ofa-003 REQ-OFA-003
  */
@@ -67,9 +67,15 @@ async function reader<T>(page: Page, method: string, argument?: string): Promise
 	}, [method, argument] as const) as Promise<T>
 }
 
-/** Move with Tab (or Shift+Tab) through the reader and answer what it spoke. */
+/**
+ * Press Tab (or Shift+Tab) as a person does and answer what the reader spoke
+ * for the stop. The key is a real one, so focus traps and the browser's own
+ * tab order apply; the reader follows focus and speaks the focused control.
+ * (The reader's own `press('Tab')` moves its cursor and calls `focus()`, which
+ * skips the dialogs' focus handling.)
+ */
 async function speakNext(page: Page, back = false): Promise<string> {
-	await reader(page, 'press', back ? 'Shift+Tab' : 'Tab')
+	await page.keyboard.press(back ? 'Shift+Tab' : 'Tab')
 	await page.waitForTimeout(60)
 	return reader<string>(page, 'lastSpokenPhrase')
 }
@@ -102,6 +108,18 @@ async function tabTo(page: Page, name: string, back = false): Promise<void> {
 async function press(page: Page, key: string): Promise<void> {
 	await page.keyboard.press(key)
 	await page.waitForTimeout(120)
+}
+
+/** Arrow down through an open menu until the reader speaks `name`. */
+async function arrowTo(page: Page, name: string): Promise<void> {
+	const heard: string[] = []
+	for (let step = 0; step < 20; step++) {
+		await press(page, 'ArrowDown')
+		const phrase = await reader<string>(page, 'lastSpokenPhrase')
+		heard.push(phrase)
+		if (phrase.toLowerCase().includes(name.toLowerCase())) return
+	}
+	throw new Error(`the menu item "${name}" was never announced; heard: ${heard.join(' | ')}`)
 }
 
 /**
@@ -173,13 +191,19 @@ test.describe('A virtual screen reader walks the officer flow (REQ-OFA-003)', ()
 			await test.step('create with a title and a category', async () => {
 				await tabTo(page, 'Add Publication')
 				await press(page, 'Enter')
-				for (const [field, text] of [['Title', TITLE], ['Summary', 'Schermlezer.'], ['Description', 'Gemaakt met een schermlezer.']]) {
-					await tabTo(page, field)
+				// The dialog lists Description, Summary and Title in this order, so a
+				// forward walk meets them in this order (as in officer-keyboard.spec.ts).
+				// Each row's own button is spoken "button, <name>, <help>": match that
+				// start, so "Summary" does not stop on "Plain language summary".
+				for (const [field, text] of [['Description', 'Gemaakt met een schermlezer.'], ['Summary', 'Schermlezer.'], ['Title', TITLE]]) {
+					await tabTo(page, `button, ${field},`)
 					await press(page, 'Enter')
 					await page.keyboard.type(text)
 				}
 				await tabTo(page, 'Woo information category')
 				await press(page, 'Enter')
+				// Enter opens the row; its select is the next stop.
+				expect.soft(namesControl(await speakNext(page), 'Woo information category'), 'the category select is announced with a role and its name').toBe(true)
 				await press(page, 'ArrowDown')
 				await press(page, 'Enter')
 				await tabTo(page, 'Create')
@@ -190,6 +214,11 @@ test.describe('A virtual screen reader walks the officer flow (REQ-OFA-003)', ()
 			await test.step('attach a document', async () => {
 				page.once('filechooser', (chooser) => chooser.setFiles({ name: 'besluit.txt', mimeType: 'text/plain', buffer: Buffer.from('Besluit') }))
 				await tabTo(page, 'Add File', true)
+				await press(page, 'Enter')
+				// Opening the dialog puts focus on its Labels select; a file is
+				// offered once a label (or "No label") is chosen, as in officer-keyboard.spec.ts.
+				await expect.poll(() => reader<string>(page, 'lastSpokenPhrase'), { message: 'the attachment dialog announces its Labels select' }).toMatch(/combobox, Labels/)
+				await page.keyboard.type('No label')
 				await press(page, 'Enter')
 				await tabTo(page, 'Add a file')
 				await press(page, 'Enter')
@@ -213,24 +242,29 @@ test.describe('A virtual screen reader walks the officer flow (REQ-OFA-003)', ()
 				await press(page, 'Enter')
 				await page.waitForURL(new RegExp(String(publication?.id)))
 				await expect(page.getByRole('button', { name: 'Edit', exact: true })).toBeVisible({ timeout: 30_000 })
-				await tabTo(page, 'Actions')
+				// The page's Actions menu holds the lifecycle moves (as in officer-keyboard.spec.ts).
+				await tabTo(page, 'button, Edit')
+				await tabTo(page, 'button, Actions')
 				await press(page, 'Enter')
-				await press(page, 'ArrowDown')
-				await tabTo(page, 'Publication Date')
+				await arrowTo(page, 'menuitem, Publish,')
+				await press(page, 'Enter')
+				// ", Publication Date" so the Depublication Date field never matches.
+				if (!(await reader<string>(page, 'lastSpokenPhrase')).includes(', Publication Date')) await tabTo(page, ', Publication Date')
 				await page.keyboard.type(new Date(Date.now() - 60_000).toISOString())
-				await tabTo(page, 'Publish')
+				await tabTo(page, 'button, Publish')
 				await clearLog(page)
 				await press(page, 'Enter')
 				await expect.poll(() => visibility(request, publication?.id), { message: 'the publication is public', timeout: 20_000 }).toBe('public')
-				await expectAnnounced(page, /published|gepubliceerd/i, 'the publish outcome')
+				// The status card says "The publication is public." in its live region.
+				await expectAnnounced(page, /\bpublic\b|openbaar|published|gepubliceerd/i, 'the publish outcome')
 			})
 
 			await test.step('withdraw with a reason, and hear that it is withdrawn', async () => {
-				await tabTo(page, 'Withdraw')
+				await tabTo(page, 'button, Withdraw')
 				await press(page, 'Enter')
-				await tabTo(page, 'Reason')
+				await tabTo(page, ', Reason')
 				await page.keyboard.type('Met het verkeerde besluit gepubliceerd.')
-				await tabTo(page, 'Withdraw')
+				await tabTo(page, 'button, Withdraw')
 				await clearLog(page)
 				await press(page, 'Enter')
 				await expect.poll(() => visibility(request, publication?.id), { message: 'the publication ends withdrawn', timeout: 20_000 }).toBe('withdrawn')

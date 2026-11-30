@@ -17,7 +17,7 @@
  *
  * @link https://www.OpenCatalogi.nl
  *
- * @spec openspec/changes/harvest-feed-intake/specs/harvest-feed-intake/spec.md#requirement-opencatalogi-registers-a-dcat-json-ld-fetcher-req-hfi-001
+ * @spec openspec/changes/archive/2026-11-29-harvest-feed-intake/specs/harvest-feed-intake/spec.md#requirement-opencatalogi-registers-a-dcat-json-ld-fetcher-req-hfi-001
  */
 
 declare(strict_types=1);
@@ -27,6 +27,7 @@ namespace OCA\OpenCatalogi\Tests\Unit\Harvest;
 use GuzzleHttp\Psr7\Response;
 use OCA\OpenCatalogi\Harvest\DcatDatasetReader;
 use OCA\OpenCatalogi\Harvest\DcatJsonLdFetcher;
+use OCA\OpenCatalogi\Harvest\HarvestRead;
 use OCA\OpenRegister\Db\Source;
 use OCA\OpenRegister\Service\Sync\HarvestHttpClient;
 use OCA\OpenRegister\Service\Sync\SourceFetcherRegistry;
@@ -35,6 +36,9 @@ use Psr\Container\ContainerInterface;
 use Psr\Container\NotFoundExceptionInterface;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
+
+require_once __DIR__.'/IntegriqDoubles.php';
+require_once __DIR__.'/RecordedSourceHttp.php';
 
 /**
  * The fetcher reads the whole catalogue; the reader keys every dataset by its `@id`.
@@ -111,12 +115,13 @@ class DcatJsonLdFetcherTest extends TestCase {
 	}//end source()
 
 	/**
-	 * A feed with a source URL.
+	 * A feed with a source URL. Validation is off: these tests are about
+	 * reading the document; the SHACL check has its own tests below.
 	 *
 	 * @return Source
 	 */
 	private function urlSource(): Source {
-		return $this->source(config: ['sourceUrl' => self::URL, 'targetCatalog' => 'c0ffee00-0000-4000-8000-000000000001']);
+		return $this->source(config: ['sourceUrl' => self::URL, 'targetCatalog' => 'c0ffee00-0000-4000-8000-000000000001', 'validate' => false]);
 
 	}//end urlSource()
 
@@ -128,7 +133,7 @@ class DcatJsonLdFetcherTest extends TestCase {
 	 * @return Source
 	 */
 	private function slugSource(string $slug='data-overheid'): Source {
-		return $this->source(config: ['sourceSlug' => $slug, 'targetCatalog' => 'c0ffee00-0000-4000-8000-000000000001']);
+		return $this->source(config: ['sourceSlug' => $slug, 'targetCatalog' => 'c0ffee00-0000-4000-8000-000000000001', 'validate' => false]);
 
 	}//end slugSource()
 
@@ -174,19 +179,25 @@ class DcatJsonLdFetcherTest extends TestCase {
 	}//end fixture()
 
 	/**
-	 * A container that answers integriq's call service with the given double.
+	 * A container that answers integriq's connection store and call service with the given doubles.
 	 *
 	 * @param object $callService The call service double.
+	 * @param object|null $store  The connection store double; by default one that knows every slug.
 	 *
 	 * @return ContainerInterface
 	 */
-	private function integriq(object $callService): ContainerInterface {
+	private function integriq(object $callService, ?object $store=null): ContainerInterface {
+		$store     = ($store ?? new IntegriqStoreDouble());
 		$notFound  = self::notFound();
 		$container = $this->createMock(originalClassName: ContainerInterface::class);
 		$container->method('get')->willReturnCallback(
-			static function (string $id) use ($callService, $notFound): object {
+			static function (string $id) use ($callService, $store, $notFound): object {
 				if ($id === 'OCA\Integriq\Service\CallService') {
 					return $callService;
+				}
+
+				if ($id === 'OCA\Integriq\Service\ConnectionStore') {
+					return $store;
 				}
 
 				throw $notFound;
@@ -422,7 +433,7 @@ class DcatJsonLdFetcherTest extends TestCase {
 
 		$this->assertFalse(condition: $batch->complete);
 		$this->assertSame(expected: [], actual: $batch->items);
-		$this->assertSame(expected: 'The source answered with status 404.', actual: $batch->errors[0]['message']);
+		$this->assertStringContainsString(needle: 'with status 404.', haystack: $batch->errors[0]['message']);
 
 	}//end testAnErrorStatusIsIncomplete()
 
@@ -472,83 +483,35 @@ class DcatJsonLdFetcherTest extends TestCase {
 	}//end testASourceSlugWithoutIntegriqFailsWithAReason()
 
 	/**
-	 * A source slug is read through integriq's call service.
+	 * A source slug is resolved through integriq's connection store and read through its call service.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/changes/archive/2026-11-29-harvest-feed-intake/tasks.md#task-1.3
 	 */
 	public function testASourceSlugIsReadThroughIntegriq(): void {
-		$callService = new class($this->fixture(name: 'dcat-catalog.jsonld')) {
+		$store       = new IntegriqStoreDouble();
+		$body        = $this->fixture(name: 'dcat-catalog.jsonld');
+		$callService = new IntegriqCallDouble(record: ['statusCode' => 200, 'response' => ['statusCode' => 200, 'body' => $body]]);
 
-			/**
-			 * The calls asked.
-			 *
-			 * @var array<int, array<string, string>>
-			 */
-			public array $calls = [];
-
-			/**
-			 * Constructor.
-			 *
-			 * @param string $body The body to answer with.
-			 */
-			public function __construct(private string $body) {
-			}//end __construct()
-
-			/**
-			 * Integriq's call, recorded.
-			 *
-			 * @param string $source   The source.
-			 * @param string $endpoint The endpoint.
-			 * @param string $method   The method.
-			 *
-			 * @return array<string, string>
-			 */
-			public function call(string $source, string $endpoint, string $method): array {
-				$this->calls[] = ['source' => $source, 'endpoint' => $endpoint, 'method' => $method];
-				return ['body' => $this->body];
-			}//end call()
-		};
-
-		$fetcher = $this->fetcher(container: $this->integriq(callService: $callService));
+		$fetcher = $this->fetcher(container: $this->integriq(callService: $callService, store: $store));
 		$batch   = $fetcher->gatherItems(source: $this->slugSource(), since: null, http: $this->unusedHttp());
 
 		$this->assertTrue(condition: $batch->complete);
 		$this->assertCount(expectedCount: 3, haystack: $batch->items);
-		$this->assertSame(expected: [['source' => 'data-overheid', 'endpoint' => '', 'method' => 'GET']], actual: $callService->calls);
+		$this->assertSame(expected: ['data-overheid'], actual: $store->asked);
+		$this->assertSame(expected: [['source' => 'source:data-overheid', 'endpoint' => '', 'method' => 'GET']], actual: $callService->calls);
 
 	}//end testASourceSlugIsReadThroughIntegriq()
 
 	/**
-	 * Integriq's call log answer is read through its response.
+	 * A body integriq already decoded is read as the document.
 	 *
 	 * @return void
 	 */
 	public function testAnIntegriqCallLogResponseIsRead(): void {
-		$callService = new class {
-
-			/**
-			 * Integriq's call, answered with a call log.
-			 *
-			 * @param string $source   The source.
-			 * @param string $endpoint The endpoint.
-			 * @param string $method   The method.
-			 *
-			 * @return object
-			 */
-			public function call(string $source, string $endpoint, string $method): object {
-				return new class {
-
-					/**
-					 * The decoded response.
-					 *
-					 * @return array<string, mixed>
-					 */
-					public function getResponse(): array {
-						return ['@graph' => [['@id' => 'https://data.example.nl/a', '@type' => 'dcat:Dataset']]];
-					}//end getResponse()
-				};
-			}//end call()
-		};
+		$decoded     = ['@graph' => [['@id' => 'https://data.example.nl/a', '@type' => 'dcat:Dataset']]];
+		$callService = new IntegriqCallDouble(record: ['statusCode' => 200, 'response' => ['body' => $decoded]]);
 
 		$fetcher = $this->fetcher(container: $this->integriq(callService: $callService));
 		$batch   = $fetcher->gatherItems(source: $this->slugSource(slug: 's'), since: null, http: $this->unusedHttp());
@@ -559,32 +522,24 @@ class DcatJsonLdFetcherTest extends TestCase {
 	}//end testAnIntegriqCallLogResponseIsRead()
 
 	/**
-	 * An integriq answer the fetcher cannot read is incomplete.
+	 * An error status, an unknown slug, or a log without a body is an incomplete run that says why.
 	 *
 	 * @return void
 	 */
 	public function testAnUnreadableIntegriqAnswerIsIncomplete(): void {
-		$callService = new class {
+		$cases = [
+			'answered with status 502' => [new IntegriqCallDouble(record: ['statusCode' => 502, 'response' => ['body' => 'Bad gateway']]), null],
+			'cannot read for source s' => [new IntegriqCallDouble(record: ['statusCode' => 200]), null],
+			'integriq has no source "s"' => [new IntegriqCallDouble(record: []), new IntegriqStoreDouble(known: false)],
+		];
 
-			/**
-			 * Integriq's call, answered with something unreadable.
-			 *
-			 * @param string $source   The source.
-			 * @param string $endpoint The endpoint.
-			 * @param string $method   The method.
-			 *
-			 * @return integer
-			 */
-			public function call(string $source, string $endpoint, string $method): int {
-				return 500;
-			}//end call()
-		};
+		foreach ($cases as $reason => [$callService, $store]) {
+			$fetcher = $this->fetcher(container: $this->integriq(callService: $callService, store: $store));
+			$batch   = $fetcher->gatherItems(source: $this->slugSource(slug: 's'), since: null, http: $this->unusedHttp());
 
-		$fetcher = $this->fetcher(container: $this->integriq(callService: $callService));
-		$batch   = $fetcher->gatherItems(source: $this->slugSource(slug: 's'), since: null, http: $this->unusedHttp());
-
-		$this->assertFalse(condition: $batch->complete);
-		$this->assertStringContainsString(needle: 'cannot read for source s', haystack: $batch->errors[0]['message']);
+			$this->assertFalse(condition: $batch->complete, message: $reason);
+			$this->assertStringContainsString(needle: $reason, haystack: $batch->errors[0]['message']);
+		}
 
 	}//end testAnUnreadableIntegriqAnswerIsIncomplete()
 
@@ -607,4 +562,194 @@ class DcatJsonLdFetcherTest extends TestCase {
 		$fetcher->fetch(source: $this->urlSource(), externalId: 'https://data.example.nl/a');
 
 	}//end testItIsNeverAskedForAnIdListOrOneItem()
+
+	/**
+	 * A run over the SHACL fixture with validation on (the default), and an extra shape URL when given.
+	 *
+	 * @param array<string, mixed>                                              $config Extra feed config.
+	 * @param array<string, array{0: int, 1: array<string, string>, 2: string}> $pages  Extra recorded pages.
+	 *
+	 * @return \OCA\OpenRegister\Service\Sync\HarvestBatch
+	 */
+	private function validatedBatch(array $config=[], array $pages=[]): object {
+		$recorded = new RecordedSourceHttp(pages: array_merge([self::URL => [200, [], 'dcat-catalog-shacl.jsonld']], $pages));
+		$source   = $this->source(config: array_merge(['sourceUrl' => self::URL, 'targetCatalog' => 'c0ffee00-0000-4000-8000-000000000001'], $config));
+
+		return $this->fetcher()->gatherItems(source: $source, since: null, http: $recorded->client(test: $this));
+
+	}//end validatedBatch()
+
+	/**
+	 * Of three datasets one has no `dct:title`: two are items, the third is an
+	 * error by its `@id` with the path and the message, and the run is
+	 * incomplete so nothing is tombstoned.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/archive/2026-11-29-harvest-observability/tasks.md#task-1.2
+	 */
+	public function testAViolatingDatasetIsAnErrorAndTheRunIsIncomplete(): void {
+		$batch = $this->validatedBatch();
+
+		$this->assertSame(
+			expected: ['https://data.example.nl/dataset/afvalinzameling', 'https://data.example.nl/dataset/parkeerzones'],
+			actual: array_keys($batch->items)
+		);
+		$this->assertSame(
+			expected: [['externalId' => 'https://data.example.nl/dataset/speelplaatsen', 'message' => 'dct:title: Less than 1 values']],
+			actual: $batch->errors
+		);
+		$this->assertFalse(condition: $batch->complete);
+
+	}//end testAViolatingDatasetIsAnErrorAndTheRunIsIncomplete()
+
+	/**
+	 * `validate: false` harvests every dataset and keeps the run complete.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/archive/2026-11-29-harvest-observability/tasks.md#task-1.2
+	 */
+	public function testValidateFalseSkipsTheShape(): void {
+		$batch = $this->validatedBatch(config: ['validate' => false]);
+
+		$this->assertCount(expectedCount: 3, haystack: $batch->items);
+		$this->assertSame(expected: [], actual: $batch->errors);
+		$this->assertTrue(condition: $batch->complete);
+
+	}//end testValidateFalseSkipsTheShape()
+
+	/**
+	 * A shape at `shapeUrl` applies beside DCAT-AP-NL, with its own message.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/archive/2026-11-29-harvest-observability/tasks.md#task-1.2
+	 */
+	public function testAShapeUrlAddsItsShapes(): void {
+		$shape = '@prefix sh: <http://www.w3.org/ns/shacl#> . @prefix dcat: <http://www.w3.org/ns/dcat#> .'
+			.' <urn:shape:keywords> a sh:NodeShape ; sh:targetClass dcat:Dataset ;'
+			.' sh:property [ sh:path dcat:keyword ; sh:minCount 1 ; sh:message "Every dataset of this municipality has a keyword"@en ] .';
+		$batch = $this->validatedBatch(
+			config: ['shapeUrl' => 'https://shapes.example.nl/gemeente.ttl'],
+			pages: ['https://shapes.example.nl/gemeente.ttl' => [200, ['Content-Type' => 'text/turtle'], $shape]]
+		);
+
+		$this->assertSame(expected: [], actual: $batch->items);
+		$this->assertContains(
+			needle: [
+				'externalId' => 'https://data.example.nl/dataset/afvalinzameling',
+				'message' => 'dcat:keyword: Every dataset of this municipality has a keyword',
+			],
+			haystack: $batch->errors
+		);
+		$this->assertFalse(condition: $batch->complete);
+
+	}//end testAShapeUrlAddsItsShapes()
+
+	/**
+	 * A shape URL the guarded client cannot read is one error, and DCAT-AP-NL still applies.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/archive/2026-11-29-harvest-observability/tasks.md#task-1.2
+	 */
+	public function testAShapeUrlThatCannotBeReadIsAnErrorNotACrash(): void {
+		$batch = $this->validatedBatch(config: ['shapeUrl' => 'https://shapes.example.nl/gone.ttl']);
+
+		$this->assertSame(
+			expected: ['https://data.example.nl/dataset/afvalinzameling', 'https://data.example.nl/dataset/parkeerzones'],
+			actual: array_keys($batch->items)
+		);
+		$this->assertNull(actual: $batch->errors[0]['externalId']);
+		$this->assertStringContainsString(
+			needle: 'The shape at https://shapes.example.nl/gone.ttl could not be read',
+			haystack: $batch->errors[0]['message']
+		);
+		$this->assertCount(expectedCount: 2, haystack: $batch->errors);
+
+	}//end testAShapeUrlThatCannotBeReadIsAnErrorNotACrash()
+
+	/**
+	 * The config schema offers the extra shape and the switch.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/archive/2026-11-29-harvest-observability/tasks.md#task-1.2
+	 */
+	public function testTheConfigOffersTheShapeAndTheSwitch(): void {
+		$properties = $this->fetcher()->getConfigSchema()['properties'];
+
+		$this->assertSame(expected: 'uri', actual: $properties['shapeUrl']['format']);
+		$this->assertSame(
+			expected: ['type' => 'boolean', 'default' => true],
+			actual: array_intersect_key($properties['validate'], ['type' => 1, 'default' => 1])
+		);
+
+	}//end testTheConfigOffersTheShapeAndTheSwitch()
+
+	/**
+	 * A catalogue in expanded JSON-LD (full IRIs and `@value` objects, as
+	 * CKAN's DCAT plugin writes it) is handed over with its compact form
+	 * under its own keys, so the mapping reads `dct:title` as text.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/archive/2026-11-29-harvest-feed-intake/tasks.md#task-5.3
+	 */
+	public function testAnExpandedDocumentIsHandedOverInCompactForm(): void {
+		$http  = $this->http(body: $this->fixture(name: 'dcat-catalog-expanded.jsonld'));
+		$batch = $this->fetcher()->gatherItems(source: $this->urlSource(), since: null, http: $http);
+		$item  = $batch->items['https://data.example.ie/dataset/office-areas'];
+
+		$this->assertSame(expected: ['https://data.example.ie/dataset/office-areas'], actual: array_keys($batch->items));
+		$this->assertSame(expected: 'Main Office Areas', actual: $item['dct:title']);
+		$this->assertSame(expected: 'Areas served by each main office.', actual: $item['dct:description']);
+		$this->assertSame(expected: ['offices', 'areas'], actual: $item['dcat:keyword']);
+		$this->assertSame(expected: ['@id' => 'https://data.example.ie/organization/fisheries'], actual: $item['dct:publisher']);
+		$this->assertSame(expected: [['@language' => 'en', '@value' => 'Main Office Areas']], actual: $item['http://purl.org/dc/terms/title']);
+
+	}//end testAnExpandedDocumentIsHandedOverInCompactForm()
+
+	/**
+	 * A compact document keeps its own values; the compact form only adds
+	 * the keys it lacks.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/archive/2026-11-29-harvest-feed-intake/tasks.md#task-5.3
+	 */
+	public function testACompactDocumentKeepsItsOwnValues(): void {
+		$http  = $this->http(body: $this->fixture(name: 'dcat-catalog.jsonld'));
+		$batch = $this->fetcher()->gatherItems(source: $this->urlSource(), since: null, http: $http);
+		$item  = $batch->items['https://data.example.nl/dataset/afvalinzameling'];
+
+		$this->assertSame(expected: 'Afvalinzameling', actual: $item['dct:title']);
+		$this->assertSame(expected: ['afval', 'wijken'], actual: $item['dcat:keyword']);
+		$this->assertSame(expected: 'dcat:Dataset', actual: $item['@type']);
+
+	}//end testACompactDocumentKeepsItsOwnValues()
+
+	/**
+	 * Every page is asked for with the harvester's own User-Agent, not
+	 * Guzzle's bare default, which some sites refuse with a 403.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/harvest-protocol-plugins/tasks.md#task-3.1
+	 */
+	public function testThePageIsAskedForWithTheHarvestersUserAgent(): void {
+		$http = $this->createMock(originalClassName: HarvestHttpClient::class);
+		$http->expects($this->once())->method('get')
+			->with(
+				self::URL,
+				$this->callback(callback: static fn (array $headers): bool => ($headers['User-Agent'] ?? null) === HarvestRead::USER_AGENT)
+			)
+			->willReturn(new Response(status: 200, headers: [], body: $this->fixture(name: 'dcat-catalog.jsonld')));
+
+		$batch = $this->fetcher()->gatherItems(source: $this->urlSource(), since: null, http: $http);
+
+		$this->assertCount(expectedCount: 3, haystack: $batch->items);
+
+	}//end testThePageIsAskedForWithTheHarvestersUserAgent()
 }//end class

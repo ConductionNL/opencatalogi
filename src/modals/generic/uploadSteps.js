@@ -4,6 +4,7 @@
  */
 
 import { dispatchObjectsChanged } from '@conduction/nextcloud-vue'
+import { translate as t } from '@nextcloud/l10n'
 import { generateUrl } from '@nextcloud/router'
 
 /**
@@ -11,6 +12,41 @@ import { generateUrl } from '@nextcloud/router'
  * reading an upload answer, counting settled uploads, the publication's
  * files URL and change notice, and the schema's auto-share configuration.
  */
+
+/**
+ * What the dialog says about a failed upload: a rate limit (429) in words,
+ * else the server's own error, else the error itself.
+ *
+ * @param {object} error - The failed upload's error
+ * @return {string} The message
+ * @spec openspec/changes/retrofit-2026-05-26-object-modals/tasks.md#task-4
+ */
+export function uploadErrorMessage(error) {
+	if (error?.response?.status === 429) {
+		return t(
+			'opencatalogi',
+			'Too many uploads in a short time: the server allows a limited number per minute. Wait a minute, then retry the files that failed.',
+		)
+	}
+	return error?.response?.data?.error ?? String(error)
+}
+
+/**
+ * What the dialog says about the failed uploads of a batch: a rate limit when
+ * one of them hit it, else the first failure's message.
+ *
+ * @param {Array} results - The settled uploads
+ * @return {string|null} The message, or null when none failed
+ * @spec openspec/changes/retrofit-2026-05-26-object-modals/tasks.md#task-4
+ */
+export function failedUploadsMessage(results) {
+	const rejected = results.filter((r) => r.status === 'rejected')
+	if (rejected.length === 0) {
+		return null
+	}
+	const shown = rejected.find((r) => r.reason?.response?.status === 429) ?? rejected[0]
+	return uploadErrorMessage(shown.reason)
+}
 
 /**
  * The id of the first attachment an upload answer lists as created.
@@ -67,6 +103,37 @@ export function publicationFilesUrl({ registerId, schemaId }, publication) {
 		'/apps/openregister/api/objects/{registerId}/{schemaId}/{objectId}/files',
 		{ registerId, schemaId, objectId: publication.id },
 	)
+}
+
+/**
+ * The page size for reading a publication's files. OpenRegister formats every
+ * file for any page, so one large page costs no more than its default of 30.
+ */
+const FILES_PAGE_SIZE = 1000
+
+/**
+ * Every file of a publication, read page by page. A server that does not say
+ * how many pages there are is read once.
+ *
+ * @param {{registerId: string, schemaId: string}} ids - The register and schema ids
+ * @param {object} publication - The publication
+ * @return {Promise<{results: Array}|null>} The files, or null when a page cannot be read
+ * @spec openspec/specs/file-management/spec.md
+ */
+export async function fetchPublicationFiles(ids, publication) {
+	const url = publicationFilesUrl(ids, publication)
+	const results = []
+	for (let page = 1; ; page++) {
+		const response = await fetch(`${url}?_limit=${FILES_PAGE_SIZE}&_page=${page}`)
+		const data = response.ok === false ? null : await response.json().catch(() => null)
+		if (!Array.isArray(data?.results)) {
+			return null
+		}
+		results.push(...data.results)
+		if (data.results.length === 0 || !(page < Number(data.pages))) {
+			return { results }
+		}
+	}
 }
 
 /**

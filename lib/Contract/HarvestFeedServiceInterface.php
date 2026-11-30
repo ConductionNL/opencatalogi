@@ -15,7 +15,7 @@
  *
  * @link https://www.OpenCatalogi.nl
  *
- * @spec openspec/changes/harvest-feed-intake/specs/harvest-feed-intake/spec.md#requirement-a-harvest-feed-is-an-openregister-source-owned-by-opencatalogi-req-hfi-002
+ * @spec openspec/changes/archive/2026-11-29-harvest-feed-intake/specs/harvest-feed-intake/spec.md#requirement-a-harvest-feed-is-an-openregister-source-owned-by-opencatalogi-req-hfi-002
  */
 
 declare(strict_types=1);
@@ -32,7 +32,7 @@ use RuntimeException;
  *
  * Callers outside Service/ depend on this interface instead of on the class.
  *
- * @spec openspec/changes/harvest-feed-intake/specs/harvest-feed-intake/spec.md#requirement-a-harvest-feed-is-an-openregister-source-owned-by-opencatalogi-req-hfi-002
+ * @spec openspec/changes/archive/2026-11-29-harvest-feed-intake/specs/harvest-feed-intake/spec.md#requirement-a-harvest-feed-is-an-openregister-source-owned-by-opencatalogi-req-hfi-002
  */
 interface HarvestFeedServiceInterface {
 	/**
@@ -42,7 +42,7 @@ interface HarvestFeedServiceInterface {
 	 *
 	 * @throws RuntimeException When the caller is not an administrator.
 	 *
-	 * @spec openspec/changes/harvest-feed-intake/tasks.md#task-2.1
+	 * @spec openspec/changes/archive/2026-11-29-harvest-feed-intake/tasks.md#task-2.1
 	 */
 	public function list(): array;
 
@@ -55,7 +55,7 @@ interface HarvestFeedServiceInterface {
 	 *
 	 * @throws RuntimeException When the caller is not an administrator, or a field is refused.
 	 *
-	 * @spec openspec/changes/harvest-feed-intake/tasks.md#task-2.1
+	 * @spec openspec/changes/archive/2026-11-29-harvest-feed-intake/tasks.md#task-2.1
 	 */
 	public function create(array $data): array;
 
@@ -69,7 +69,7 @@ interface HarvestFeedServiceInterface {
 	 *
 	 * @throws RuntimeException When the caller is not an administrator, the feed is not this app's, or a field is refused.
 	 *
-	 * @spec openspec/changes/harvest-feed-intake/tasks.md#task-2.1
+	 * @spec openspec/changes/archive/2026-11-29-harvest-feed-intake/tasks.md#task-2.1
 	 */
 	public function update(int $id, array $data): array;
 
@@ -82,7 +82,22 @@ interface HarvestFeedServiceInterface {
 	 *
 	 * @throws RuntimeException When the caller is not an administrator, or the feed is not this app's.
 	 *
-	 * @spec openspec/changes/harvest-feed-intake/tasks.md#task-2.1
+	 * @spec openspec/changes/archive/2026-11-29-harvest-feed-intake/tasks.md#task-2.1
 	 */
 	public function delete(int $id): void;
+
+	/**
+	 * One feed's status: the source, its flow, the flow's next firing and its latest run.
+	 *
+	 * @param int $id The feed's source id.
+	 *
+	 * @return array{feed: array<string, mixed>, flow: array<string, mixed>|null, nextRun: string|null, latestRun: array<string, mixed>|null} The status.
+	 *
+	 * @throws RuntimeException When the caller is not an administrator, or the feed is not this app's.
+	 *
+	 * @spec openspec/changes/archive/2026-11-29-harvest-observability/tasks.md#task-2.1
+	 *
+	 * @contract-shift internal-only — HarvestFeedService, in this app, is the only implementer, and the one double (HarvestFeedControllerTest) is a createMock of the interface.
+	 */
+	public function status(int $id): array;
 }//end interface

@@ -11,6 +11,7 @@ import {
 	formatSize,
 	groupByAssessment,
 	needsGrounds,
+	redactionFacts,
 	redactionState,
 	replaceAssessment,
 } from '../../src/services/wooHelpers.js'
@@ -99,6 +100,45 @@ describe('redactionState', () => {
 				redactionVerifiedBy: 'alice',
 			}),
 		).toBe('checked')
+	})
+})
+
+describe('redactionFacts (REQ-WRT-003)', () => {
+	it('has none for a card that is not partly public, or was never redacted', () => {
+		expect(redactionFacts({ assessment: 'openbaar' })).toBeNull()
+		expect(redactionFacts({ assessment: 'deels_openbaar' })).toBeNull()
+		expect(redactionFacts({ assessment: 'deels_openbaar', redactionOcr: [], redactionText: [] })).toBeNull()
+	})
+
+	it('tells a read scan with its confidence, the second verdict and searchable text', () => {
+		expect(
+			redactionFacts({
+				assessment: 'deels_openbaar',
+				redactionOcr: { ran: true, confidence: 91.5, words: 40, pages: [1, 2] },
+				redactionVerification: { verdict: 'clean' },
+				redactionText: { searchable: true, missingPages: [], layerRequired: true, layerVerdict: 'clean' },
+			}),
+		).toEqual({ ocr: 'read', confidence: 91.5, verdict: 'clean', text: 'searchable', missingPages: [] })
+	})
+
+	it('tells a born-digital file whose pages lost their text', () => {
+		expect(
+			redactionFacts({
+				assessment: 'deels_openbaar',
+				redactionOcr: { ran: false, confidence: 0, words: 0, pages: [] },
+				redactionVerification: { verdict: 'clean' },
+				redactionText: { searchable: false, missingPages: ['2', 3] },
+			}),
+		).toEqual({ ocr: 'none', confidence: null, verdict: 'clean', text: 'missing', missingPages: [2, 3] })
+	})
+
+	it('tells a redaction from before the text check as unchecked', () => {
+		expect(
+			redactionFacts({
+				assessment: 'deels_openbaar',
+				redactionVerification: { verdict: 'leaking' },
+			}),
+		).toEqual({ ocr: null, confidence: null, verdict: 'leaking', text: 'unchecked', missingPages: [] })
 	})
 })
 

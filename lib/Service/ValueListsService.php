@@ -19,7 +19,7 @@
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * @version GIT: <git_id>
  * @link https://www.OpenCatalogi.nl
- * @spec openspec/changes/woo-value-lists-on-the-concept-register/specs/woo-compliance/spec.md#requirement-every-list-entry-is-on-one-page-for-integrators-req-wvc-004
+ * @spec openspec/changes/archive/2026-11-29-woo-value-lists-on-the-concept-register/specs/woo-compliance/spec.md#requirement-every-list-entry-is-on-one-page-for-integrators-req-wvc-004
  */
 
 declare(strict_types=1);
@@ -27,8 +27,8 @@ declare(strict_types=1);
 namespace OCA\OpenCatalogi\Service;
 
 use OCA\OpenCatalogi\Contract\AppIdentity;
-use OCA\OpenCatalogi\Service\Woo\RefusalGrounds;
-use OCA\OpenCatalogi\Service\Woo\RefusalGroundsUnavailableException;
+use OCA\OpenCatalogi\Service\Disclosure\RefusalGrounds;
+use OCA\OpenCatalogi\Service\Disclosure\RefusalGroundsUnavailableException;
 use OCP\IAppConfig;
 use RuntimeException;
 
@@ -95,8 +95,8 @@ class ValueListsService {
 	 *
 	 * @return array{results: array<int, array<string, mixed>>, total: int, schemes: array<int, string>, unavailable: array<int, string>}
 	 *
-	 * @spec openspec/changes/woo-value-lists-on-the-concept-register/specs/woo-compliance/spec.md#requirement-every-list-entry-is-on-one-page-for-integrators-req-wvc-004
-	 * @spec openspec/changes/woo-value-lists-on-the-concept-register/specs/woo-compliance/spec.md#requirement-the-tooi-lists-are-read-from-openregisters-vocabulary-register-req-wvc-001
+	 * @spec openspec/changes/archive/2026-11-29-woo-value-lists-on-the-concept-register/specs/woo-compliance/spec.md#requirement-every-list-entry-is-on-one-page-for-integrators-req-wvc-004
+	 * @spec openspec/changes/archive/2026-11-29-woo-value-lists-on-the-concept-register/specs/woo-compliance/spec.md#requirement-the-tooi-lists-are-read-from-openregisters-vocabulary-register-req-wvc-001
 	 */
 	public function entries(?string $scheme = null): array {
 		$schemes = self::SCHEMES;
@@ -129,6 +129,68 @@ class ValueListsService {
 			'unavailable' => $unavailable,
 		];
 	}//end entries()
+
+	/**
+	 * The entries of {@see self::entries()} grouped per scheme, in the order the page lists them.
+	 *
+	 * A scheme that could not be read is kept, with no entries and `unavailable` true, so the page
+	 * says so rather than leaving the list out silently.
+	 *
+	 * @param string|null $scheme One of {@see self::SCHEMES}, or null for all.
+	 *
+	 * @return array<int, array<string, mixed>> Per scheme: `scheme`, `schemeUri`, `lastRefreshAt` (string or null),
+	 *                                           `unavailable` (bool) and `entries` (the rows of {@see self::entries()}).
+	 *
+	 * @spec openspec/changes/archive/2026-11-29-woo-value-lists-on-the-concept-register/specs/woo-compliance/spec.md#requirement-every-list-entry-is-on-one-page-for-integrators-req-wvc-004
+	 */
+	public function grouped(?string $scheme = null): array {
+		$answer = $this->entries(scheme: $scheme);
+		$entries = array_fill_keys(keys: $answer['schemes'], value: []);
+		foreach ($answer['results'] as $row) {
+			$entries[$row['scheme']][] = $row;
+		}
+
+		$groups = [];
+		foreach ($entries as $name => $rows) {
+			$first = ($rows[0] ?? []);
+			$groups[] = [
+				'scheme' => (string)$name,
+				'schemeUri' => (string)($first['schemeUri'] ?? ''),
+				'lastRefreshAt' => ($first['lastRefreshAt'] ?? null),
+				'unavailable' => in_array(needle: $name, haystack: $answer['unavailable'], strict: true),
+				'entries' => $rows,
+			];
+		}
+
+		return $groups;
+	}//end grouped()
+
+	/**
+	 * The groups of {@see self::grouped()} when nothing could be read: every asked scheme, unavailable.
+	 *
+	 * @param string|null $scheme One of {@see self::SCHEMES}, or null for all.
+	 *
+	 * @return array<int, array<string, mixed>> The groups, each without entries.
+	 *
+	 * @spec openspec/changes/archive/2026-11-29-woo-value-lists-on-the-concept-register/specs/woo-compliance/spec.md#requirement-every-list-entry-is-on-one-page-for-integrators-req-wvc-004
+	 */
+	public function unavailableGroups(?string $scheme = null): array {
+		$names = self::SCHEMES;
+		if ($scheme !== null) {
+			$names = [$scheme];
+		}
+
+		return array_map(
+			callback: static fn (string $name): array => [
+				'scheme' => $name,
+				'schemeUri' => '',
+				'lastRefreshAt' => null,
+				'unavailable' => true,
+				'entries' => [],
+			],
+			array: $names
+		);
+	}//end unavailableGroups()
 
 	/**
 	 * The entries of one scheme, without their refresh moment.
