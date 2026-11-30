@@ -1,3 +1,3 @@
 # Screens
 
-- OcInstellingen https://identity.conduction.nl/screens/board?id=opencatalogi/OcInstellingen (the staging section)
+- OcSettings https://identity.conduction.nl/screens/board?id=opencatalogi/OcSettings (the staging section)

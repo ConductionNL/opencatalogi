@@ -43,7 +43,7 @@ use Throwable;
  *
  * @spec openspec/changes/archive/2026-11-25-woo-index-fields-from-the-mapping/specs/woo-compliance/spec.md#requirement-woo-index-fields-come-from-the-editable-mapping-when-integriq-answers-req-wim-001
  */
-class WooIndexFieldMapper {
+class PublicationIndexFieldMapper {
 
 	/**
 	 * integriq's event class. Named here, not imported: integriq is optional.

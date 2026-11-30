@@ -1171,7 +1171,7 @@ class SettingsServiceTest extends \PHPUnit\Framework\TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/admin-settings/tasks.md#task-4
+	 * @spec openspec/changes/archive/2026-11-30-admin-settings/tasks.md#task-4
 	 */
 	public function testAFailedLoadIsLoggedAndTheCallerGetsNoDetails(): void {
 		$this->appManager->method('getAppPath')

@@ -2416,13 +2416,7 @@ OC.L10N.register(
         "This organisation cannot be activated: %s": "Deze organisatie kan niet worden geactiveerd: %s",
         "The organisation could not be saved: %s": "De organisatie kon niet worden opgeslagen: %s",
         "The organisation registers could not be read: %s": "De organisatieregisters konden niet worden gelezen: %s",
-        "scheduled": "gepland",
-        "Scheduled Publications": "Geplande publicaties",
-        "No scheduled publications": "Geen geplande publicaties",
-        "Never goes live: the depublication date is on or before the publication date": "Gaat nooit live: de depublicatiedatum valt op of vóór de publicatiedatum",
-        "Scheduled: This publication goes live on its publication date": "Gepland: deze publicatie gaat live op de publicatiedatum",
-        "This publication never goes live: its depublication date is on or before its publication date. Change one of the dates.": "Deze publicatie gaat nooit live: de depublicatiedatum valt op of vóór de publicatiedatum. Pas een van de datums aan.",
-        "Never go live": "Gaan nooit live",
+        "Too many uploads in a short time: the server allows a limited number per minute. Wait a minute, then retry the files that failed.": "Te veel uploads in korte tijd: de server staat maar een beperkt aantal per minuut toe. Wacht een minuut en probeer de mislukte bestanden daarna opnieuw.",
         "The licence of this publication's data, from the EU licences list. Empty: the catalogue's or the instance's default licence applies.": "De licentie van de gegevens van deze publicatie, uit de lijst met EU-licenties. Leeg: de standaardlicentie van de catalogus of de installatie geldt.",
         "Failed to save settings": "Instellingen opslaan mislukt",
         "Findings must be checked first": "Bevindingen moeten eerst worden gecontroleerd",
@@ -2627,7 +2621,17 @@ OC.L10N.register(
         "Show": "Tonen",
         "Deprecated": "Vervallen",
         "Last refreshed {moment}": "Laatst ververst {moment}",
-        "This list cannot be read right now.": "Deze lijst kan nu niet worden gelezen."
+        "This list cannot be read right now.": "Deze lijst kan nu niet worden gelezen.",
+        "Modified at the source": "Gewijzigd bij de bron",
+        "The keywords of the dataset this publication was harvested from (dcat:keyword).": "De trefwoorden van de dataset waaruit deze publicatie geoogst is (dcat:keyword).",
+        "When the source catalogue last changed the dataset this publication was harvested from (dct:modified).": "Wanneer de broncatalogus de dataset waaruit deze publicatie geoogst is voor het laatst wijzigde (dct:modified).",
+        "scheduled": "gepland",
+        "Scheduled Publications": "Geplande publicaties",
+        "No scheduled publications": "Geen geplande publicaties",
+        "Never goes live: the depublication date is on or before the publication date": "Gaat nooit live: de depublicatiedatum valt op of vóór de publicatiedatum",
+        "Scheduled: This publication goes live on its publication date": "Gepland: deze publicatie gaat live op de publicatiedatum",
+        "This publication never goes live: its depublication date is on or before its publication date. Change one of the dates.": "Deze publicatie gaat nooit live: de depublicatiedatum valt op of vóór de publicatiedatum. Pas een van de datums aan.",
+        "Never go live": "Gaan nooit live"
     },
     "nplurals=2; plural=(n != 1);"
 )

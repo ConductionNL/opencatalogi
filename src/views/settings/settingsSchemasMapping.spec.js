@@ -6,7 +6,7 @@
  * the `{ register, <type>_schema }` shape `CnRegisterMapping` reads and saves
  * (admin-settings 11.3).
  *
- * @spec openspec/changes/admin-settings/tasks.md#task-11-implement-the-admin-settings-vue-components
+ * @spec openspec/changes/archive/2026-11-30-admin-settings/tasks.md#task-11-implement-the-admin-settings-vue-components
  */
 
 import {

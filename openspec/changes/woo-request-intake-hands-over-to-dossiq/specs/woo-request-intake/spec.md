@@ -19,10 +19,10 @@ The `wooRequest` schema SHALL declare `migratedTo` (string, `format: uuid`, the 
 
 ### Requirement: A new request is forwarded to dossiq and minted only there (REQ-WHD-002)
 
-`OCA\OpenCatalogi\Service\Disclosure\DossiqWooForward::forward(array $answers, string $receivedAt, string $origin): array` SHALL, when the app `dossiq` is enabled and `OCA\Dossiq\Woo\WooRequestIntake` resolves from the container, call `receive(answers: $answers, receivedAt: $receivedAt, origin: $origin)` and answer dossiq's `outcome`, `requestId`, `reference`, `dueAt`, `message` and `caseUrl` unchanged. `PortalContributionProvider::receiveWooRequest()` SHALL call it with origin `portal-form` and answer the first five keys; `WooRequestController::receive()` SHALL call it with origin `opencatalogi`. Neither SHALL call `WooRequestIntake::receive()` or `StatutoryTerm::arm()` of OpenCatalogi while dossiq is installed. When the call throws, or the answer lacks any of the five keys or one is not a string, the forward SHALL answer `outcome` `unavailable`, empty ids and a message that the request was not received and can be sent again, and SHALL log the cause. Nothing SHALL be stored in OpenCatalogi in any case.
+`OCA\OpenCatalogi\Service\Disclosure\DossiqRequestForward::forward(array $answers, string $receivedAt, string $origin): array` SHALL, when the app `dossiq` is enabled and `OCA\Dossiq\Woo\WooRequestIntake` resolves from the container, call `receive(answers: $answers, receivedAt: $receivedAt, origin: $origin)` and answer dossiq's `outcome`, `requestId`, `reference`, `dueAt`, `message` and `caseUrl` unchanged. `PortalContributionProvider::receiveWooRequest()` SHALL call it with origin `portal-form` and answer the first five keys; `WooRequestController::receive()` SHALL call it with origin `opencatalogi`. Neither SHALL call `WooRequestIntake::receive()` or `StatutoryTerm::arm()` of OpenCatalogi while dossiq is installed. When the call throws, or the answer lacks any of the five keys or one is not a string, the forward SHALL answer `outcome` `unavailable`, empty ids and a message that the request was not received and can be sent again, and SHALL log the cause. Nothing SHALL be stored in OpenCatalogi in any case.
 
 #### Scenario: A portal request is armed in dossiq
-<!-- @e2e exclude Cross-app call; proven by DossiqWooForwardTest::testAPortalRequestIsForwardedWithPortalFormOrigin, which asserts the exact method, named arguments and origin on a double of OCA\Dossiq\Woo\WooRequestIntake shaped from dossiq's REQ-WTO-001, and by the live check in tasks 2.4. -->
+<!-- @e2e exclude Cross-app call; proven by DossiqRequestForwardTest::testAPortalRequestIsForwardedWithPortalFormOrigin, which asserts the exact method, named arguments and origin on a double of OCA\Dossiq\Woo\WooRequestIntake shaped from dossiq's REQ-WTO-001, and by the live check in tasks 2.4. -->
 
 - **GIVEN** dossiq installed
 - **WHEN** portaliq calls `receiveWooRequest(['requestedInformation' => 'Alle adviezen over de Stationsweg 2025', 'requesterName' => 'J. de Vries', 'requesterEmail' => 'j@example.nl'], '2026-11-27T10:15:00+01:00')`
@@ -31,7 +31,7 @@ The `wooRequest` schema SHALL declare `migratedTo` (string, `format: uuid`, the 
 - **AND** no `wooRequest` object is created in OpenCatalogi
 
 #### Scenario: The forward fails
-<!-- @e2e exclude Fail-closed path; proven by DossiqWooForwardTest::testAThrowingForwardAnswersUnavailableAndStoresNothing and ::testAnAnswerMissingAKeyIsUnavailable. -->
+<!-- @e2e exclude Fail-closed path; proven by DossiqRequestForwardTest::testAThrowingForwardAnswersUnavailableAndStoresNothing and ::testAnAnswerMissingAKeyIsUnavailable. -->
 
 - **GIVEN** dossiq installed and a `receive()` that throws
 - **WHEN** a request is received

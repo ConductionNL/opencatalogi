@@ -35,7 +35,7 @@ use Psr\Container\ContainerInterface;
  * unclassified fallback activity (REQ-WAB-001). A non-zero count means the
  * Woo activity was missing or retired when those reads happened.
  */
-class WooReadAttribution {
+class ReadAttribution {
 
 	/**
 	 * The schemas whose reads are logged.

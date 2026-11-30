@@ -906,14 +906,7 @@ OC.L10N.register(
         "This organisation cannot be activated: %s": "Tätä organisaatiota ei voi aktivoida: %s",
         "The organisation could not be saved: %s": "Organisaatiota ei voitu tallentaa: %s",
         "The organisation registers could not be read: %s": "Organisaatiorekistereitä ei voitu lukea: %s",
-        "Scheduled": "Ajastettu",
-        "scheduled": "ajastettu",
-        "Scheduled Publications": "Ajastetut julkaisut",
-        "No scheduled publications": "Ei ajastettuja julkaisuja",
-        "Never goes live: the depublication date is on or before the publication date": "Ei koskaan julkaista: julkaisun poistopäivä on sama tai aiempi kuin julkaisupäivä",
-        "Scheduled: This publication goes live on its publication date": "Ajastettu: tämä julkaisu julkaistaan julkaisupäivänään",
-        "This publication never goes live: its depublication date is on or before its publication date. Change one of the dates.": "Tätä julkaisua ei koskaan julkaista: sen poistopäivä on sama tai aiempi kuin sen julkaisupäivä. Muuta jompaakumpaa päivämäärää.",
-        "Never go live": "Ei julkaista koskaan",
+        "Too many uploads in a short time: the server allows a limited number per minute. Wait a minute, then retry the files that failed.": "Liian monta latausta lyhyessä ajassa: palvelin sallii vain rajallisen määrän minuutissa. Odota minuutti ja yritä sitten epäonnistuneita tiedostoja uudelleen.",
         "Failed to save settings": "Asetusten tallentaminen epäonnistui",
         "Title not written: the redaction check did not pass": "Otsikkoa ei kirjoitettu: peittämisen tarkistus ei mennyt läpi",
         "Broadcasts": "Lähetykset",
@@ -932,7 +925,15 @@ OC.L10N.register(
         "Show": "Näytä",
         "Deprecated": "Vanhentunut",
         "Last refreshed {moment}": "Päivitetty viimeksi {moment}",
-        "This list cannot be read right now.": "Tätä luetteloa ei voi lukea juuri nyt."
+        "This list cannot be read right now.": "Tätä luetteloa ei voi lukea juuri nyt.",
+        "Scheduled": "Ajastettu",
+        "scheduled": "ajastettu",
+        "Scheduled Publications": "Ajastetut julkaisut",
+        "No scheduled publications": "Ei ajastettuja julkaisuja",
+        "Never goes live: the depublication date is on or before the publication date": "Ei koskaan julkaista: julkaisun poistopäivä on sama tai aiempi kuin julkaisupäivä",
+        "Scheduled: This publication goes live on its publication date": "Ajastettu: tämä julkaisu julkaistaan julkaisupäivänään",
+        "This publication never goes live: its depublication date is on or before its publication date. Change one of the dates.": "Tätä julkaisua ei koskaan julkaista: sen poistopäivä on sama tai aiempi kuin sen julkaisupäivä. Muuta jompaakumpaa päivämäärää.",
+        "Never go live": "Ei julkaista koskaan"
     },
     "nplurals=2; plural=(n != 1);"
 )

@@ -56,7 +56,7 @@ class SettingsController extends Controller {
 	 * @param IL10N $l10n The localization service.
 	 * @param IUserSession $userSession The user session.
 	 *
-	 * @spec openspec/changes/admin-settings/tasks.md#task-1.5
+	 * @spec openspec/changes/archive/2026-11-30-admin-settings/tasks.md#task-1.5
 	 */
 	public function __construct(
 		$appName,
@@ -207,7 +207,7 @@ class SettingsController extends Controller {
 	 * @return JSONResponse JSON response containing the updated settings.
 	 *
 	 * @spec openspec/specs/admin-settings/spec.md#requirement-admin-settings-page-loads-and-saves-configuration-set-or-006
-	 * @spec openspec/changes/admin-settings/tasks.md#task-1.5
+	 * @spec openspec/changes/archive/2026-11-30-admin-settings/tasks.md#task-1.5
 	 */
 	#[AuthorizedAdminSetting(settings: OpenCatalogiAdmin::class)]
 	public function update(): JSONResponse {
@@ -428,7 +428,7 @@ class SettingsController extends Controller {
 	 * @return JSONResponse JSON response containing import results.
 	 *
 	 * @spec openspec/specs/admin-settings/spec.md
-	 * @spec openspec/changes/admin-settings/tasks.md#task-1.5
+	 * @spec openspec/changes/archive/2026-11-30-admin-settings/tasks.md#task-1.5
 	 */
 	#[AuthorizedAdminSetting(settings: OpenCatalogiAdmin::class)]
 	public function manualImport(): JSONResponse {
@@ -457,7 +457,7 @@ class SettingsController extends Controller {
 	 *
 	 * @return JSONResponse A 500 carrying the generic message.
 	 *
-	 * @spec openspec/changes/admin-settings/specs/admin-settings.md#security
+	 * @spec openspec/changes/archive/2026-11-30-admin-settings/specs/admin-settings.md#security
 	 */
 	private function serverError(\Exception $exception, string $context): JSONResponse {
 		$this->settingsService->recordFailure(context: $context, exception: $exception);
@@ -469,7 +469,7 @@ class SettingsController extends Controller {
 	 *
 	 * @return string The translated message.
 	 *
-	 * @spec openspec/changes/admin-settings/specs/admin-settings.md#security
+	 * @spec openspec/changes/archive/2026-11-30-admin-settings/specs/admin-settings.md#security
 	 */
 	private function genericError(): string {
 		return $this->l10n->t('The server could not complete this request. The details are in the Nextcloud log.');

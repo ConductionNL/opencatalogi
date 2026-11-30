@@ -906,14 +906,7 @@ OC.L10N.register(
         "This organisation cannot be activated: %s": "Denne organisation kan ikke aktiveres: %s",
         "The organisation could not be saved: %s": "Organisationen kunne ikke gemmes: %s",
         "The organisation registers could not be read: %s": "Organisationsregistrene kunne ikke læses: %s",
-        "Scheduled": "Planlagt",
-        "scheduled": "planlagt",
-        "Scheduled Publications": "Planlagte Publikationer",
-        "No scheduled publications": "Ingen planlagte publikationer",
-        "Never goes live: the depublication date is on or before the publication date": "Bliver aldrig offentlig: afpubliceringsdatoen er på eller før publiceringsdatoen",
-        "Scheduled: This publication goes live on its publication date": "Planlagt: Denne publikation bliver offentlig på sin publiceringsdato",
-        "This publication never goes live: its depublication date is on or before its publication date. Change one of the dates.": "Denne publikation bliver aldrig offentlig: dens afpubliceringsdato er på eller før dens publiceringsdato. Ændr en af datoerne.",
-        "Never go live": "Udgives aldrig",
+        "Too many uploads in a short time: the server allows a limited number per minute. Wait a minute, then retry the files that failed.": "For mange uploads på kort tid: serveren tillader et begrænset antal pr. minut. Vent et minut, og prøv derefter de mislykkede filer igen.",
         "Failed to save settings": "Indstillingerne kunne ikke gemmes",
         "Title not written: the redaction check did not pass": "Titel ikke skrevet: kontrollen af overstregningen bestod ikke",
         "Broadcasts": "Udsendelser",
@@ -932,7 +925,15 @@ OC.L10N.register(
         "Show": "Vis",
         "Deprecated": "Udfaset",
         "Last refreshed {moment}": "Senest opdateret {moment}",
-        "This list cannot be read right now.": "Listen kan ikke læses lige nu."
+        "This list cannot be read right now.": "Listen kan ikke læses lige nu.",
+        "Scheduled": "Planlagt",
+        "scheduled": "planlagt",
+        "Scheduled Publications": "Planlagte Publikationer",
+        "No scheduled publications": "Ingen planlagte publikationer",
+        "Never goes live: the depublication date is on or before the publication date": "Bliver aldrig offentlig: afpubliceringsdatoen er på eller før publiceringsdatoen",
+        "Scheduled: This publication goes live on its publication date": "Planlagt: Denne publikation bliver offentlig på sin publiceringsdato",
+        "This publication never goes live: its depublication date is on or before its publication date. Change one of the dates.": "Denne publikation bliver aldrig offentlig: dens afpubliceringsdato er på eller før dens publiceringsdato. Ændr en af datoerne.",
+        "Never go live": "Udgives aldrig"
     },
     "nplurals=2; plural=(n != 1);"
 )

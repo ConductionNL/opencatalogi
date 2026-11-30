@@ -6,7 +6,7 @@
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
  *
- * WooIndexFieldMapper constructs integriq's event by position and calls its
+ * PublicationIndexFieldMapper constructs integriq's event by position and calls its
  * accessors by name, behind class_exists; a rename on integriq's side would
  * compile here and fail at runtime. This pins the constructor's argument order
  * and the accessors this side calls, against the real class when integriq is
@@ -29,7 +29,7 @@ declare(strict_types=1);
 
 namespace Unit\Service\Disclosure;
 
-use OCA\OpenCatalogi\Service\Disclosure\WooIndexFieldMapper;
+use OCA\OpenCatalogi\Service\Disclosure\PublicationIndexFieldMapper;
 use PHPUnit\Framework\TestCase;
 use ReflectionClass;
 
@@ -44,7 +44,7 @@ class WooIndexMappingContractTest extends TestCase {
 	 * @return void
 	 */
 	public function testTheConstructorTakesSlugInputAndSourceApp(): void {
-		$parameters = (new ReflectionClass(WooIndexFieldMapper::EVENT_CLASS))->getConstructor()->getParameters();
+		$parameters = (new ReflectionClass(PublicationIndexFieldMapper::EVENT_CLASS))->getConstructor()->getParameters();
 
 		self::assertSame(['mappingSlug', 'input', 'sourceApp'], array_slice(array_map(static fn ($p): string => $p->getName(), $parameters), 0, 3));
 		self::assertSame(['string', 'array', 'string'], array_map(static fn ($p): string => (string)$p->getType(), array_slice($parameters, 0, 3)));
@@ -59,7 +59,7 @@ class WooIndexMappingContractTest extends TestCase {
 	 * @return void
 	 */
 	public function testTheAccessorsTheMapperCallsExist(): void {
-		$class = new ReflectionClass(WooIndexFieldMapper::EVENT_CLASS);
+		$class = new ReflectionClass(PublicationIndexFieldMapper::EVENT_CLASS);
 
 		self::assertSame('?array', (string)$class->getMethod('getRefusal')->getReturnType());
 		self::assertSame('bool', (string)$class->getMethod('isHandled')->getReturnType());

@@ -94,7 +94,7 @@ use OCA\OpenCatalogi\Contract\InformationRequestStoreInterface;
 use OCA\OpenCatalogi\Contract\HandoverStateInterface;
 use OCA\OpenCatalogi\Contract\IntakeForwardInterface;
 use OCA\OpenCatalogi\Service\Handover\HandoverState;
-use OCA\OpenCatalogi\Service\Disclosure\DossiqWooForward;
+use OCA\OpenCatalogi\Service\Disclosure\DossiqRequestForward;
 use OCA\OpenCatalogi\Contract\InspectionServiceInterface;
 use OCA\OpenCatalogi\Contract\MarkupRenderServiceInterface;
 use OCA\OpenCatalogi\Contract\NationalIndexServiceInterface;
@@ -275,7 +275,7 @@ final class ServiceBindings {
 		ErrorReportIntakeInterface::class => ErrorReportIntake::class,
 		InformationRequestStoreInterface::class => WooRequestStore::class,
 		HandoverStateInterface::class => HandoverState::class,
-		IntakeForwardInterface::class => DossiqWooForward::class,
+		IntakeForwardInterface::class => DossiqRequestForward::class,
 		PlooiDeliveryServiceInterface::class => PlooiDeliveryService::class,
 		MarkupRenderServiceInterface::class => MarkupRenderService::class,
 		DepublicationServiceInterface::class => DepublicationService::class,

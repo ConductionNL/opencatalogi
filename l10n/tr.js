@@ -906,14 +906,7 @@ OC.L10N.register(
         "This organisation cannot be activated: %s": "Bu kuruluş etkinleştirilemez: %s",
         "The organisation could not be saved: %s": "Kuruluş kaydedilemedi: %s",
         "The organisation registers could not be read: %s": "Kuruluş sicilleri okunamadı: %s",
-        "Scheduled": "Zamanlandı",
-        "scheduled": "zamanlandı",
-        "Scheduled Publications": "Zamanlanmış Yayınlar",
-        "No scheduled publications": "Zamanlanmış yayın yok",
-        "Never goes live: the depublication date is on or before the publication date": "Hiçbir zaman yayımlanmayacak: yayından kaldırma tarihi yayım tarihiyle aynı ya da daha önce",
-        "Scheduled: This publication goes live on its publication date": "Zamanlandı: Bu yayın, yayım tarihinde yayımlanır",
-        "This publication never goes live: its depublication date is on or before its publication date. Change one of the dates.": "Bu yayın hiçbir zaman yayımlanmayacak: yayından kaldırma tarihi yayım tarihiyle aynı ya da daha önce. Tarihlerden birini değiştirin.",
-        "Never go live": "Hiç yayınlanmayacak",
+        "Too many uploads in a short time: the server allows a limited number per minute. Wait a minute, then retry the files that failed.": "Kısa sürede çok fazla yükleme: sunucu dakikada sınırlı sayıda yüklemeye izin veriyor. Bir dakika bekleyin, ardından başarısız olan dosyaları yeniden deneyin.",
         "Failed to save settings": "Ayarlar kaydedilemedi",
         "Title not written: the redaction check did not pass": "Başlık yazılmadı: karartma denetimi geçmedi",
         "Broadcasts": "Yayınlar",
@@ -932,7 +925,15 @@ OC.L10N.register(
         "Show": "Göster",
         "Deprecated": "Kullanımdan kaldırıldı",
         "Last refreshed {moment}": "Son yenileme {moment}",
-        "This list cannot be read right now.": "Bu liste şu anda okunamıyor."
+        "This list cannot be read right now.": "Bu liste şu anda okunamıyor.",
+        "Scheduled": "Zamanlandı",
+        "scheduled": "zamanlandı",
+        "Scheduled Publications": "Zamanlanmış Yayınlar",
+        "No scheduled publications": "Zamanlanmış yayın yok",
+        "Never goes live: the depublication date is on or before the publication date": "Hiçbir zaman yayımlanmayacak: yayından kaldırma tarihi yayım tarihiyle aynı ya da daha önce",
+        "Scheduled: This publication goes live on its publication date": "Zamanlandı: Bu yayın, yayım tarihinde yayımlanır",
+        "This publication never goes live: its depublication date is on or before its publication date. Change one of the dates.": "Bu yayın hiçbir zaman yayımlanmayacak: yayından kaldırma tarihi yayım tarihiyle aynı ya da daha önce. Tarihlerden birini değiştirin.",
+        "Never go live": "Hiç yayınlanmayacak"
     },
     "nplurals=2; plural=(n != 1);"
 )

@@ -906,14 +906,7 @@ OC.L10N.register(
         "This organisation cannot be activated: %s": "Te organizacije ni mogoče aktivirati: %s",
         "The organisation could not be saved: %s": "Organizacije ni bilo mogoče shraniti: %s",
         "The organisation registers could not be read: %s": "Registrov organizacij ni bilo mogoče prebrati: %s",
-        "Scheduled": "Načrtovano",
-        "scheduled": "načrtovano",
-        "Scheduled Publications": "Načrtovane objave",
-        "No scheduled publications": "Ni načrtovanih objav",
-        "Never goes live: the depublication date is on or before the publication date": "Nikoli ne bo objavljeno: datum umika je na dan objave ali pred njim",
-        "Scheduled: This publication goes live on its publication date": "Načrtovano: ta objava bo objavljena na datum objave",
-        "This publication never goes live: its depublication date is on or before its publication date. Change one of the dates.": "Ta objava ne bo nikoli objavljena: njen datum umika je na dan objave ali pred njim. Spremenite enega od datumov.",
-        "Never go live": "Nikoli ne bodo objavljene",
+        "Too many uploads in a short time: the server allows a limited number per minute. Wait a minute, then retry the files that failed.": "Preveč nalaganj v kratkem času: strežnik dovoli le omejeno število na minuto. Počakajte minuto, nato znova poskusite z datotekami, ki niso uspele.",
         "Failed to save settings": "Nastavitev ni bilo mogoče shraniti",
         "Title not written: the redaction check did not pass": "Naslov ni zapisan: preverjanje prekrivanja ni uspelo",
         "Broadcasts": "Oddaje",
@@ -932,7 +925,15 @@ OC.L10N.register(
         "Show": "Prikaži",
         "Deprecated": "Zastarelo",
         "Last refreshed {moment}": "Nazadnje osveženo {moment}",
-        "This list cannot be read right now.": "Tega seznama trenutno ni mogoče prebrati."
+        "This list cannot be read right now.": "Tega seznama trenutno ni mogoče prebrati.",
+        "Scheduled": "Načrtovano",
+        "scheduled": "načrtovano",
+        "Scheduled Publications": "Načrtovane objave",
+        "No scheduled publications": "Ni načrtovanih objav",
+        "Never goes live: the depublication date is on or before the publication date": "Nikoli ne bo objavljeno: datum umika je na dan objave ali pred njim",
+        "Scheduled: This publication goes live on its publication date": "Načrtovano: ta objava bo objavljena na datum objave",
+        "This publication never goes live: its depublication date is on or before its publication date. Change one of the dates.": "Ta objava ne bo nikoli objavljena: njen datum umika je na dan objave ali pred njim. Spremenite enega od datumov.",
+        "Never go live": "Nikoli ne bodo objavljene"
     },
     "nplurals=2; plural=(n != 1);"
 )

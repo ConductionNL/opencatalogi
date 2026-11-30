@@ -906,14 +906,7 @@ OC.L10N.register(
         "This organisation cannot be activated: %s": "Dës Organisatioun kann net aktivéiert ginn: %s",
         "The organisation could not be saved: %s": "D’Organisatioun konnt net gespäichert ginn: %s",
         "The organisation registers could not be read: %s": "D’Organisatiounsregisteren konnten net gelies ginn: %s",
-        "Scheduled": "Geplangt",
-        "scheduled": "geplangt",
-        "Scheduled Publications": "Geplangte Verëffentlechungen",
-        "No scheduled publications": "Keng geplangte Verëffentlechungen",
-        "Never goes live: the depublication date is on or before the publication date": "Gëtt ni verëffentlecht: den Depublikatiounsdatum ass um oder virum Verëffentlechungsdatum",
-        "Scheduled: This publication goes live on its publication date": "Geplangt: Dës Verëffentlechung geet un hirem Verëffentlechungsdatum online",
-        "This publication never goes live: its depublication date is on or before its publication date. Change one of the dates.": "Dës Verëffentlechung geet ni online: hiren Depublikatiounsdatum ass um oder virum Verëffentlechungsdatum. Ännert ee vun den Datumer.",
-        "Never go live": "Ginn ni publizéiert",
+        "Too many uploads in a short time: the server allows a limited number per minute. Wait a minute, then retry the files that failed.": "Ze vill Uploads a kuerzer Zäit: de Server erlaabt nëmmen eng limitéiert Zuel pro Minutt. Waart eng Minutt a probéiert dann déi Fichieren nach eng Kéier, déi net geklappt hunn.",
         "Failed to save settings": "D'Astellunge konnten net gespäichert ginn",
         "Title not written: the redaction check did not pass": "Titel net geschriwwen: d’Kontroll vun der Schwäerzung ass net bestanen",
         "Broadcasts": "Iwwerdroungen",
@@ -932,7 +925,15 @@ OC.L10N.register(
         "Show": "Weisen",
         "Deprecated": "Vereelst",
         "Last refreshed {moment}": "Lescht aktualiséiert {moment}",
-        "This list cannot be read right now.": "Dës Lëscht kann de Moment net gelies ginn."
+        "This list cannot be read right now.": "Dës Lëscht kann de Moment net gelies ginn.",
+        "Scheduled": "Geplangt",
+        "scheduled": "geplangt",
+        "Scheduled Publications": "Geplangte Verëffentlechungen",
+        "No scheduled publications": "Keng geplangte Verëffentlechungen",
+        "Never goes live: the depublication date is on or before the publication date": "Gëtt ni verëffentlecht: den Depublikatiounsdatum ass um oder virum Verëffentlechungsdatum",
+        "Scheduled: This publication goes live on its publication date": "Geplangt: Dës Verëffentlechung geet un hirem Verëffentlechungsdatum online",
+        "This publication never goes live: its depublication date is on or before its publication date. Change one of the dates.": "Dës Verëffentlechung geet ni online: hiren Depublikatiounsdatum ass um oder virum Verëffentlechungsdatum. Ännert ee vun den Datumer.",
+        "Never go live": "Ginn ni publizéiert"
     },
     "nplurals=2; plural=(n != 1);"
 )

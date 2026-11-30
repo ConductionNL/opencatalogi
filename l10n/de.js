@@ -906,14 +906,7 @@ OC.L10N.register(
         "This organisation cannot be activated: %s": "Diese Organisation kann nicht aktiviert werden: %s",
         "The organisation could not be saved: %s": "Die Organisation konnte nicht gespeichert werden: %s",
         "The organisation registers could not be read: %s": "Die Organisationsregister konnten nicht gelesen werden: %s",
-        "Scheduled": "Geplant",
-        "scheduled": "geplant",
-        "Scheduled Publications": "Geplante Veröffentlichungen",
-        "No scheduled publications": "Keine geplanten Veröffentlichungen",
-        "Never goes live: the depublication date is on or before the publication date": "Wird nie veröffentlicht: Das Depublikationsdatum liegt am oder vor dem Veröffentlichungsdatum",
-        "Scheduled: This publication goes live on its publication date": "Geplant: Diese Veröffentlichung geht an ihrem Veröffentlichungsdatum online",
-        "This publication never goes live: its depublication date is on or before its publication date. Change one of the dates.": "Diese Veröffentlichung geht nie online: Ihr Depublikationsdatum liegt am oder vor ihrem Veröffentlichungsdatum. Ändern Sie eines der Daten.",
-        "Never go live": "Gehen nie online",
+        "Too many uploads in a short time: the server allows a limited number per minute. Wait a minute, then retry the files that failed.": "Zu viele Uploads in kurzer Zeit: Der Server erlaubt nur eine begrenzte Anzahl pro Minute. Warten Sie eine Minute und versuchen Sie die fehlgeschlagenen Dateien dann erneut.",
         "Failed to save settings": "Einstellungen konnten nicht gespeichert werden",
         "Title not written: the redaction check did not pass": "Titel nicht geschrieben: die Schwärzungsprüfung ist nicht bestanden",
         "Broadcasts": "Übertragungen",
@@ -932,7 +925,15 @@ OC.L10N.register(
         "Show": "Anzeigen",
         "Deprecated": "Veraltet",
         "Last refreshed {moment}": "Zuletzt aktualisiert {moment}",
-        "This list cannot be read right now.": "Diese Liste kann gerade nicht gelesen werden."
+        "This list cannot be read right now.": "Diese Liste kann gerade nicht gelesen werden.",
+        "Scheduled": "Geplant",
+        "scheduled": "geplant",
+        "Scheduled Publications": "Geplante Veröffentlichungen",
+        "No scheduled publications": "Keine geplanten Veröffentlichungen",
+        "Never goes live: the depublication date is on or before the publication date": "Wird nie veröffentlicht: Das Depublikationsdatum liegt am oder vor dem Veröffentlichungsdatum",
+        "Scheduled: This publication goes live on its publication date": "Geplant: Diese Veröffentlichung geht an ihrem Veröffentlichungsdatum online",
+        "This publication never goes live: its depublication date is on or before its publication date. Change one of the dates.": "Diese Veröffentlichung geht nie online: Ihr Depublikationsdatum liegt am oder vor ihrem Veröffentlichungsdatum. Ändern Sie eines der Daten.",
+        "Never go live": "Gehen nie online"
     },
     "nplurals=2; plural=(n != 1);"
 )

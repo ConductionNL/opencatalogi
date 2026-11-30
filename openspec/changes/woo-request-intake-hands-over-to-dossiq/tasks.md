@@ -8,9 +8,9 @@ Read `openspec/woo-build-rules.md` first. Start only once `dossiq/woo-request-ta
 
 ## 2. Forward
 
-- [x] 2.1 Add `DossiqWooForward` (REQ-WHD-002). Verify: `tests/Unit/Service/Disclosure/DossiqWooForwardTest.php::testAPortalRequestIsForwardedWithPortalFormOrigin`, `::testAnOfficerRequestIsForwardedWithOpencatalogiOrigin`, `::testAThrowingForwardAnswersUnavailableAndStoresNothing`, `::testAnAnswerMissingAKeyIsUnavailable`, `::testTheAnswerIsPassedThroughUnchanged`; the double is built on the real dossiq class when it is autoloadable and on its documented signature otherwise.
+- [x] 2.1 Add `DossiqRequestForward` (REQ-WHD-002). Verify: `tests/Unit/Service/Disclosure/DossiqRequestForwardTest.php::testAPortalRequestIsForwardedWithPortalFormOrigin`, `::testAnOfficerRequestIsForwardedWithOpencatalogiOrigin`, `::testAThrowingForwardAnswersUnavailableAndStoresNothing`, `::testAnAnswerMissingAKeyIsUnavailable`, `::testTheAnswerIsPassedThroughUnchanged`; the double is built on the real dossiq class when it is autoloadable and on its documented signature otherwise.
 - [x] 2.2 Route `PortalContributionProvider::receiveWooRequest()` and `WooRequestController::receive()` through it while dossiq is installed, and assert OpenCatalogi's own intake and `StatutoryTerm::arm()` are not called (REQ-WHD-002). Verify: `tests/Unit/Portal/PortalContributionProviderTest.php::testReceiveWooRequestForwardsToDossiq` and `tests/Unit/Controller/WooRequestControllerTest.php::testReceiveForwardsToDossiqAndMintsNothing`.
-- [x] 2.3 Contract test on this side: a test that fails when the five keys of OpenCatalogi's `receiveWooRequest()` docblock and dossiq's REQ-WTO-001 answer differ (REQ-WHD-002). Verify: `DossiqWooForwardTest::testTheFiveKeysMatchDossiqsContract`.
+- [x] 2.3 Contract test on this side: a test that fails when the five keys of OpenCatalogi's `receiveWooRequest()` docblock and dossiq's REQ-WTO-001 answer differ (REQ-WHD-002). Verify: `DossiqRequestForwardTest::testTheFiveKeysMatchDossiqsContract`.
 - [x] 2.4 Live: with dossiq installed on the dev instance, send a portal-shaped request through `receiveWooRequest()` and paste the answer and the dossiq case in the PR body (REQ-WHD-002). Verify: the pasted answer and the case read back from dossiq.
   - Done 25 Nov 2026 (live lane, NC 34 + MariaDB, dossiq development): `receiveWooRequest(['requestedInformation' => 'Alle adviezen over de Stationsweg 2025', 'requesterName' => 'J. de Vries', 'requesterEmail' => 'j@example.nl'], '2026-11-25T10:15:00+01:00')` answered `{outcome: armed, requestId: 6bc76c04-…, reference: 2026-4833, dueAt: 2026-12-23, message: 'The request was received. A decision is due by 2026-12-23.'}`; dossiq's case `6bc76c04-…` reads back as case type `woo-verzoek`, identifier `2026-4833`, `deadline` and `statutoryDeadline` 2026-12-23 (P28D, extension P14D), requester name and e-mail as properties, intake channel `website`; OpenCatalogi stored no `wooRequest` of its own. The answer carries no `caseUrl`, which REQ-WHD-002 lists.
 
@@ -39,7 +39,7 @@ Read `openspec/woo-build-rules.md` first. Start only once `dossiq/woo-request-ta
 
 ## 6. Removal (second PR, the release after)
 
-- [ ] 6.1 Remove `WooRequestController`, its routes, `WooRequestIntake`, `StatutoryTerm`, `WooRequestService::receive()` and the term arming; keep the schema read-only; keep `DossiqWooForward` for `receiveWooRequest()` (REQ-WHD-006). Verify: `tests/Unit/AppInfo/RouteRemovalTest.php::testNoWooRequestRouteRemains`, the route-reachability gate, and the full unit suite.
+- [ ] 6.1 Remove `WooRequestController`, its routes, `WooRequestIntake`, `StatutoryTerm`, `WooRequestService::receive()` and the term arming; keep the schema read-only; keep `DossiqRequestForward` for `receiveWooRequest()` (REQ-WHD-006). Verify: `tests/Unit/AppInfo/RouteRemovalTest.php::testNoWooRequestRouteRemains`, the route-reachability gate, and the full unit suite.
 - [ ] 6.2 State in the PR body the `woo_requests_unmigrated` value read on the organisation's instances; do not open the PR while any is above zero (REQ-WHD-006). Verify: the stated values.
 - [ ] 6.3 Verification as in 5.4.
 

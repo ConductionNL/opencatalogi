@@ -37,7 +37,7 @@ use OCA\OpenCatalogi\Contract\HarvesterReadinessServiceInterface;
 use OCA\OpenCatalogi\Service\Handover\HandoverState;
 use OCA\OpenCatalogi\Service\Disclosure\PipelineIncidentSettings;
 use OCA\OpenCatalogi\Service\Disclosure\PipelineIncidents;
-use OCA\OpenCatalogi\Service\Disclosure\WooIndexFieldMapper;
+use OCA\OpenCatalogi\Service\Disclosure\PublicationIndexFieldMapper;
 use OCP\Http\Client\IClientService;
 use OCP\Http\Client\IResponse;
 use OCP\IAppConfig;
@@ -131,9 +131,9 @@ class WooReadinessService implements HarvesterReadinessServiceInterface {
 	 * @param SettingsService $settingsService The settings service, used to resolve WOO-enabled catalogs.
 	 * @param IAppConfig $config App configuration (report persistence + registration status).
 	 * @param IURLGenerator $urlGenerator The Nextcloud URL generator (public base URL).
-	 * @param WooIndexFieldMapper|null $fieldMapper Where the Woo-index fields come from (REQ-WIM-004).
+	 * @param PublicationIndexFieldMapper|null $fieldMapper Where the Woo-index fields come from (REQ-WIM-004).
 	 * @param HandoverState|null $handover What the hand-over of the Woo requests to dossiq left; null reports nothing.
-	 * @param WooReadAttribution|null $readAttribution Counts the reads logged under the fallback activity.
+	 * @param ReadAttribution|null $readAttribution Counts the reads logged under the fallback activity.
 	 * @param PipelineIncidents|null $incidents Tells the incident group about a failure (REQ-WNO-004).
 	 */
 	public function __construct(
@@ -143,9 +143,9 @@ class WooReadinessService implements HarvesterReadinessServiceInterface {
 		private readonly SettingsService $settingsService,
 		private readonly IAppConfig $config,
 		private readonly IURLGenerator $urlGenerator,
-		private readonly ?WooIndexFieldMapper $fieldMapper = null,
+		private readonly ?PublicationIndexFieldMapper $fieldMapper = null,
 		private readonly ?HandoverState $handover = null,
-		private readonly ?WooReadAttribution $readAttribution = null,
+		private readonly ?ReadAttribution $readAttribution = null,
 		// Tells the incident group about a failing check (REQ-WNO-004). Nullable and last.
 		private readonly ?PipelineIncidents $incidents = null,
 	) {
@@ -221,7 +221,7 @@ class WooReadinessService implements HarvesterReadinessServiceInterface {
 			'checks' => $checks,
 			'registration' => $registration,
 			// REQ-WIM-004: where the Woo-index fields come from.
-			'mapping' => ($this->fieldMapper?->source() ?? WooIndexFieldMapper::BUILT_IN_SOURCE),
+			'mapping' => ($this->fieldMapper?->source() ?? PublicationIndexFieldMapper::BUILT_IN_SOURCE),
 		];
 		// The Woo requests not yet handed to dossiq (REQ-WHD-003). Reported, not
 		// a check: they say nothing about whether the index can harvest.

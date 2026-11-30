@@ -2,7 +2,7 @@
 
 ## Purpose
 
-An administrator limits which staff see and edit the publications of a catalogue; OpenRegister enforces it through conditional rules OpenCatalogi writes. Design: `../../design.md`. Edit page board `OcCatalogusBewerken` on canvas 5NkFW28vZUUij43xzxHg5a (no board draws the section yet).
+An administrator limits which staff see and edit the publications of a catalogue; OpenRegister enforces it through conditional rules OpenCatalogi writes. Design: `../../design.md`. Edit page board `OcEditCatalogue` on canvas 5NkFW28vZUUij43xzxHg5a (no board draws the section yet).
 
 ## ADDED Requirements
 

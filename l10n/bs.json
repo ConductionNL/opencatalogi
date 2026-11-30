@@ -905,14 +905,7 @@
         "This organisation cannot be activated: %s": "Ova organizacija se ne može aktivirati: %s",
         "The organisation could not be saved: %s": "Organizaciju nije bilo moguće sačuvati: %s",
         "The organisation registers could not be read: %s": "Registre organizacija nije bilo moguće pročitati: %s",
-        "Scheduled": "Zakazano",
-        "scheduled": "zakazano",
-        "Scheduled Publications": "Zakazane objave",
-        "No scheduled publications": "Nema zakazanih objava",
-        "Never goes live: the depublication date is on or before the publication date": "Nikada neće biti objavljeno: datum povlačenja je na ili prije datuma objave",
-        "Scheduled: This publication goes live on its publication date": "Zakazano: ova objava postaje javna na datum objave",
-        "This publication never goes live: its depublication date is on or before its publication date. Change one of the dates.": "Ova objava nikada neće postati javna: njen datum povlačenja je na ili prije datuma objave. Promijenite jedan od datuma.",
-        "Never go live": "Nikada ne budu objavljene",
+        "Too many uploads in a short time: the server allows a limited number per minute. Wait a minute, then retry the files that failed.": "Previše otpremanja u kratkom vremenu: server dozvoljava ograničen broj po minuti. Sačekajte minutu, a zatim ponovo pokušajte s datotekama koje nisu uspjele.",
         "Failed to save settings": "Spremanje postavki nije uspjelo",
         "Title not written: the redaction check did not pass": "Naslov nije upisan: provjera zatamnjenja nije prošla",
         "Broadcasts": "Emitovanja",
@@ -931,7 +924,15 @@
         "Show": "Prikaži",
         "Deprecated": "Zastarjelo",
         "Last refreshed {moment}": "Posljednje osvježavanje {moment}",
-        "This list cannot be read right now.": "Ova lista se trenutno ne može pročitati."
+        "This list cannot be read right now.": "Ova lista se trenutno ne može pročitati.",
+        "Scheduled": "Zakazano",
+        "scheduled": "zakazano",
+        "Scheduled Publications": "Zakazane objave",
+        "No scheduled publications": "Nema zakazanih objava",
+        "Never goes live: the depublication date is on or before the publication date": "Nikada neće biti objavljeno: datum povlačenja je na ili prije datuma objave",
+        "Scheduled: This publication goes live on its publication date": "Zakazano: ova objava postaje javna na datum objave",
+        "This publication never goes live: its depublication date is on or before its publication date. Change one of the dates.": "Ova objava nikada neće postati javna: njen datum povlačenja je na ili prije datuma objave. Promijenite jedan od datuma.",
+        "Never go live": "Nikada ne budu objavljene"
     },
     "plurals": {}
 }

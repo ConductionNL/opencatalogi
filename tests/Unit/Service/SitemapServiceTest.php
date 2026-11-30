@@ -533,7 +533,7 @@ class SitemapServiceTest extends TestCase {
 	 */
 	private function mappedService(
 		callable $answer,
-		string $eventClass = \OCA\OpenCatalogi\Service\Disclosure\WooIndexFieldMapper::EVENT_CLASS
+		string $eventClass = \OCA\OpenCatalogi\Service\Disclosure\PublicationIndexFieldMapper::EVENT_CLASS
 	): SitemapService {
 		$dispatcher = $this->createMock(\OCP\EventDispatcher\IEventDispatcher::class);
 		$dispatcher->method('dispatchTyped')->willReturnCallback(static function (object $event) use ($answer): void {
@@ -552,7 +552,7 @@ class SitemapServiceTest extends TestCase {
 				openRegister: new OpenRegisterLookup($this->container, $this->appManager),
 				fileFacts: \OCA\OpenCatalogi\Tests\Unit\Service\Support\FileFactsByExtension::make($this),
 				instance: $instance,
-				fieldMapper: new \OCA\OpenCatalogi\Service\Disclosure\WooIndexFieldMapper($dispatcher, $eventClass)
+				fieldMapper: new \OCA\OpenCatalogi\Service\Disclosure\PublicationIndexFieldMapper($dispatcher, $eventClass)
 			),
 			$this->queryService,
 			$this->wooCategories

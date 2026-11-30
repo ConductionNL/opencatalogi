@@ -906,14 +906,7 @@ OC.L10N.register(
         "This organisation cannot be activated: %s": "Šios organizacijos negalima aktyvinti: %s",
         "The organisation could not be saved: %s": "Organizacijos išsaugoti nepavyko: %s",
         "The organisation registers could not be read: %s": "Organizacijų registrų perskaityti nepavyko: %s",
-        "Scheduled": "Suplanuota",
-        "scheduled": "suplanuota",
-        "Scheduled Publications": "Suplanuotos publikacijos",
-        "No scheduled publications": "Nėra suplanuotų publikacijų",
-        "Never goes live: the depublication date is on or before the publication date": "Niekada nebus paskelbta: paskelbimo atšaukimo data sutampa su paskelbimo data arba yra ankstesnė",
-        "Scheduled: This publication goes live on its publication date": "Suplanuota: ši publikacija bus paskelbta jos paskelbimo dieną",
-        "This publication never goes live: its depublication date is on or before its publication date. Change one of the dates.": "Ši publikacija niekada nebus paskelbta: jos paskelbimo atšaukimo data sutampa su paskelbimo data arba yra ankstesnė. Pakeiskite vieną iš datų.",
-        "Never go live": "Niekada nebus paskelbti",
+        "Too many uploads in a short time: the server allows a limited number per minute. Wait a minute, then retry the files that failed.": "Per daug įkėlimų per trumpą laiką: serveris leidžia tik ribotą skaičių per minutę. Palaukite minutę, tada pakartokite nepavykusių failų įkėlimą.",
         "Failed to save settings": "Nepavyko išsaugoti nustatymų",
         "Title not written: the redaction check did not pass": "Pavadinimas neįrašytas: užtamsinimo patikra nepavyko",
         "Broadcasts": "Transliacijos",
@@ -932,7 +925,15 @@ OC.L10N.register(
         "Show": "Rodyti",
         "Deprecated": "Pasenęs",
         "Last refreshed {moment}": "Paskutinį kartą atnaujinta {moment}",
-        "This list cannot be read right now.": "Šio sąrašo šiuo metu perskaityti negalima."
+        "This list cannot be read right now.": "Šio sąrašo šiuo metu perskaityti negalima.",
+        "Scheduled": "Suplanuota",
+        "scheduled": "suplanuota",
+        "Scheduled Publications": "Suplanuotos publikacijos",
+        "No scheduled publications": "Nėra suplanuotų publikacijų",
+        "Never goes live: the depublication date is on or before the publication date": "Niekada nebus paskelbta: paskelbimo atšaukimo data sutampa su paskelbimo data arba yra ankstesnė",
+        "Scheduled: This publication goes live on its publication date": "Suplanuota: ši publikacija bus paskelbta jos paskelbimo dieną",
+        "This publication never goes live: its depublication date is on or before its publication date. Change one of the dates.": "Ši publikacija niekada nebus paskelbta: jos paskelbimo atšaukimo data sutampa su paskelbimo data arba yra ankstesnė. Pakeiskite vieną iš datų.",
+        "Never go live": "Niekada nebus paskelbti"
     },
     "nplurals=2; plural=(n != 1);"
 )

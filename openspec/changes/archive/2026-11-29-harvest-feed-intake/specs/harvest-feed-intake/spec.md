@@ -6,7 +6,7 @@ status: proposed
 
 ## Purpose
 
-An administrator registers an external DCAT JSON-LD feed on the settings page. OpenCatalogi stores it as an OpenRegister source of type `opencatalogi.dcat-jsonld` and contributes the fetcher; OpenRegister's harvest node runs it on the source's flow (`openregister/app-harvest-fetchers-and-flow-node`). Each dataset lands as a draft publication that names its source. Design: `../../design.md`. Screen: board `OcInstellingen` on canvas 5NkFW28vZUUij43xzxHg5a (design D7).
+An administrator registers an external DCAT JSON-LD feed on the settings page. OpenCatalogi stores it as an OpenRegister source of type `opencatalogi.dcat-jsonld` and contributes the fetcher; OpenRegister's harvest node runs it on the source's flow (`openregister/app-harvest-fetchers-and-flow-node`). Each dataset lands as a draft publication that names its source. Design: `../../design.md`. Screen: board `OcSettings` on canvas 5NkFW28vZUUij43xzxHg5a (design D7).
 
 ## ADDED Requirements
 

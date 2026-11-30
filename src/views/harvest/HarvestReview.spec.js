@@ -2,7 +2,7 @@
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
  *
- * The harvest review page as rendered (board OcOogstBeoordelen): one row per
+ * The harvest review page as rendered (board OcReviewHarvest): one row per
  * conflict record OpenRegister returns, the empty state, the selection bar
  * only with a selection, and a bulk action that removes what settled and
  * lists what failed with its reason. Only HTTP and the Nextcloud globals are

@@ -35,7 +35,7 @@ use Throwable;
  *
  * @spec openspec/changes/archive/2026-11-20-integration-maintenance-commands/specs/maintenance-commands/spec.md
  */
-class WooReadinessCommand extends MaintenanceCommand {
+class IndexReadinessCommand extends MaintenanceCommand {
 
 	/**
 	 * Wire the readiness service the settings button uses.

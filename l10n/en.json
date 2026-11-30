@@ -2460,13 +2460,7 @@
         "This organisation cannot be activated: %s": "This organisation cannot be activated: %s",
         "The organisation could not be saved: %s": "The organisation could not be saved: %s",
         "The organisation registers could not be read: %s": "The organisation registers could not be read: %s",
-        "scheduled": "scheduled",
-        "Scheduled Publications": "Scheduled Publications",
-        "No scheduled publications": "No scheduled publications",
-        "Never goes live: the depublication date is on or before the publication date": "Never goes live: the depublication date is on or before the publication date",
-        "Scheduled: This publication goes live on its publication date": "Scheduled: This publication goes live on its publication date",
-        "This publication never goes live: its depublication date is on or before its publication date. Change one of the dates.": "This publication never goes live: its depublication date is on or before its publication date. Change one of the dates.",
-        "Never go live": "Never go live",
+        "Too many uploads in a short time: the server allows a limited number per minute. Wait a minute, then retry the files that failed.": "Too many uploads in a short time: the server allows a limited number per minute. Wait a minute, then retry the files that failed.",
         "The licence of this publication's data, from the EU licences list. Empty: the catalogue's or the instance's default licence applies.": "The licence of this publication's data, from the EU licences list. Empty: the catalogue's or the instance's default licence applies.",
         "Failed to save settings": "Failed to save settings",
         "Findings must be checked first": "Findings must be checked first",
@@ -2663,7 +2657,17 @@
         "Show": "Show",
         "Deprecated": "Deprecated",
         "Last refreshed {moment}": "Last refreshed {moment}",
-        "This list cannot be read right now.": "This list cannot be read right now."
+        "This list cannot be read right now.": "This list cannot be read right now.",
+        "Modified at the source": "Modified at the source",
+        "The keywords of the dataset this publication was harvested from (dcat:keyword).": "The keywords of the dataset this publication was harvested from (dcat:keyword).",
+        "When the source catalogue last changed the dataset this publication was harvested from (dct:modified).": "When the source catalogue last changed the dataset this publication was harvested from (dct:modified).",
+        "scheduled": "scheduled",
+        "Scheduled Publications": "Scheduled Publications",
+        "No scheduled publications": "No scheduled publications",
+        "Never goes live: the depublication date is on or before the publication date": "Never goes live: the depublication date is on or before the publication date",
+        "Scheduled: This publication goes live on its publication date": "Scheduled: This publication goes live on its publication date",
+        "This publication never goes live: its depublication date is on or before its publication date. Change one of the dates.": "This publication never goes live: its depublication date is on or before its publication date. Change one of the dates.",
+        "Never go live": "Never go live"
     },
     "plurals": {}
 }

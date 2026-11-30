@@ -905,14 +905,7 @@
         "This organisation cannot be activated: %s": "Ekki er hægt að virkja þessa stofnun: %s",
         "The organisation could not be saved: %s": "Ekki tókst að vista stofnunina: %s",
         "The organisation registers could not be read: %s": "Ekki tókst að lesa stofnanaskrárnar: %s",
-        "Scheduled": "Áætlað",
-        "scheduled": "áætlað",
-        "Scheduled Publications": "Áætlaðar Útgáfur",
-        "No scheduled publications": "Engar áætlaðar útgáfur",
-        "Never goes live: the depublication date is on or before the publication date": "Verður aldrei birt: afbirtingardagsetningin er á eða fyrir birtingardagsetninguna",
-        "Scheduled: This publication goes live on its publication date": "Áætlað: Þessi útgáfa verður birt á birtingardagsetningu sinni",
-        "This publication never goes live: its depublication date is on or before its publication date. Change one of the dates.": "Þessi útgáfa verður aldrei birt: afbirtingardagsetning hennar er á eða fyrir birtingardagsetningu hennar. Breyttu annarri dagsetningunni.",
-        "Never go live": "Birtast aldrei",
+        "Too many uploads in a short time: the server allows a limited number per minute. Wait a minute, then retry the files that failed.": "Of margar upphleðslur á stuttum tíma: þjónninn leyfir takmarkaðan fjölda á mínútu. Bíddu í mínútu og reyndu svo aftur við skrárnar sem mistókust.",
         "Failed to save settings": "Ekki tókst að vista stillingarnar",
         "Title not written: the redaction check did not pass": "Titill ekki skrifaður: athugun á yfirstrikun stóðst ekki",
         "Broadcasts": "Útsendingar",
@@ -931,7 +924,15 @@
         "Show": "Sýna",
         "Deprecated": "Úrelt",
         "Last refreshed {moment}": "Síðast uppfært {moment}",
-        "This list cannot be read right now.": "Ekki er hægt að lesa þennan lista núna."
+        "This list cannot be read right now.": "Ekki er hægt að lesa þennan lista núna.",
+        "Scheduled": "Áætlað",
+        "scheduled": "áætlað",
+        "Scheduled Publications": "Áætlaðar Útgáfur",
+        "No scheduled publications": "Engar áætlaðar útgáfur",
+        "Never goes live: the depublication date is on or before the publication date": "Verður aldrei birt: afbirtingardagsetningin er á eða fyrir birtingardagsetninguna",
+        "Scheduled: This publication goes live on its publication date": "Áætlað: Þessi útgáfa verður birt á birtingardagsetningu sinni",
+        "This publication never goes live: its depublication date is on or before its publication date. Change one of the dates.": "Þessi útgáfa verður aldrei birt: afbirtingardagsetning hennar er á eða fyrir birtingardagsetningu hennar. Breyttu annarri dagsetningunni.",
+        "Never go live": "Birtast aldrei"
     },
     "plurals": {}
 }

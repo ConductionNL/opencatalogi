@@ -905,14 +905,7 @@
         "This organisation cannot be activated: %s": "Αυτός ο οργανισμός δεν μπορεί να ενεργοποιηθεί: %s",
         "The organisation could not be saved: %s": "Ο οργανισμός δεν ήταν δυνατό να αποθηκευτεί: %s",
         "The organisation registers could not be read: %s": "Τα μητρώα οργανισμών δεν ήταν δυνατό να διαβαστούν: %s",
-        "Scheduled": "Προγραμματισμένο",
-        "scheduled": "προγραμματισμένο",
-        "Scheduled Publications": "Προγραμματισμένες Δημοσιεύσεις",
-        "No scheduled publications": "Δεν υπάρχουν προγραμματισμένες δημοσιεύσεις",
-        "Never goes live: the depublication date is on or before the publication date": "Δεν θα δημοσιευτεί ποτέ: η ημερομηνία αποδημοσίευσης είναι ίδια ή προγενέστερη της ημερομηνίας δημοσίευσης",
-        "Scheduled: This publication goes live on its publication date": "Προγραμματισμένο: Αυτή η δημοσίευση γίνεται διαθέσιμη την ημερομηνία δημοσίευσής της",
-        "This publication never goes live: its depublication date is on or before its publication date. Change one of the dates.": "Αυτή η δημοσίευση δεν θα γίνει ποτέ διαθέσιμη: η ημερομηνία αποδημοσίευσης είναι ίδια ή προγενέστερη της ημερομηνίας δημοσίευσης. Αλλάξτε μία από τις ημερομηνίες.",
-        "Never go live": "Δεν δημοσιεύονται ποτέ",
+        "Too many uploads in a short time: the server allows a limited number per minute. Wait a minute, then retry the files that failed.": "Πάρα πολλές μεταφορτώσεις σε σύντομο χρόνο: ο διακομιστής επιτρέπει περιορισμένο αριθμό ανά λεπτό. Περιμένετε ένα λεπτό και δοκιμάστε ξανά τα αρχεία που απέτυχαν.",
         "Failed to save settings": "Δεν ήταν δυνατή η αποθήκευση των ρυθμίσεων",
         "Title not written: the redaction check did not pass": "Ο τίτλος δεν γράφτηκε: ο έλεγχος της απόκρυψης δεν πέρασε",
         "Broadcasts": "Εκπομπές",
@@ -931,7 +924,15 @@
         "Show": "Εμφάνιση",
         "Deprecated": "Καταργημένο",
         "Last refreshed {moment}": "Τελευταία ανανέωση {moment}",
-        "This list cannot be read right now.": "Αυτή η λίστα δεν μπορεί να διαβαστεί αυτή τη στιγμή."
+        "This list cannot be read right now.": "Αυτή η λίστα δεν μπορεί να διαβαστεί αυτή τη στιγμή.",
+        "Scheduled": "Προγραμματισμένο",
+        "scheduled": "προγραμματισμένο",
+        "Scheduled Publications": "Προγραμματισμένες Δημοσιεύσεις",
+        "No scheduled publications": "Δεν υπάρχουν προγραμματισμένες δημοσιεύσεις",
+        "Never goes live: the depublication date is on or before the publication date": "Δεν θα δημοσιευτεί ποτέ: η ημερομηνία αποδημοσίευσης είναι ίδια ή προγενέστερη της ημερομηνίας δημοσίευσης",
+        "Scheduled: This publication goes live on its publication date": "Προγραμματισμένο: Αυτή η δημοσίευση γίνεται διαθέσιμη την ημερομηνία δημοσίευσής της",
+        "This publication never goes live: its depublication date is on or before its publication date. Change one of the dates.": "Αυτή η δημοσίευση δεν θα γίνει ποτέ διαθέσιμη: η ημερομηνία αποδημοσίευσης είναι ίδια ή προγενέστερη της ημερομηνίας δημοσίευσης. Αλλάξτε μία από τις ημερομηνίες.",
+        "Never go live": "Δεν δημοσιεύονται ποτέ"
     },
     "plurals": {}
 }

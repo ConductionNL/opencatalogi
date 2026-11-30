@@ -347,7 +347,7 @@
     [
         "alias",
         "OCA\\OpenCatalogi\\Contract\\IntakeForwardInterface",
-        "OCA\\OpenCatalogi\\Service\\Disclosure\\DossiqWooForward"
+        "OCA\\OpenCatalogi\\Service\\Disclosure\\DossiqRequestForward"
     ],
     [
         "alias",

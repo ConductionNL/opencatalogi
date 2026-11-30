@@ -905,14 +905,7 @@
         "This organisation cannot be activated: %s": "Această organizație nu poate fi activată: %s",
         "The organisation could not be saved: %s": "Organizația nu a putut fi salvată: %s",
         "The organisation registers could not be read: %s": "Registrele de organizații nu au putut fi citite: %s",
-        "Scheduled": "Programat",
-        "scheduled": "programat",
-        "Scheduled Publications": "Publicații Programate",
-        "No scheduled publications": "Nicio publicație programată",
-        "Never goes live: the depublication date is on or before the publication date": "Nu va fi publicată niciodată: data de depublicare este aceeași sau anterioară datei de publicare",
-        "Scheduled: This publication goes live on its publication date": "Programat: această publicație devine publică la data publicării",
-        "This publication never goes live: its depublication date is on or before its publication date. Change one of the dates.": "Această publicație nu va deveni niciodată publică: data de depublicare este aceeași sau anterioară datei de publicare. Modificați una dintre date.",
-        "Never go live": "Nu vor fi publicate niciodată",
+        "Too many uploads in a short time: the server allows a limited number per minute. Wait a minute, then retry the files that failed.": "Prea multe încărcări într-un timp scurt: serverul permite doar un număr limitat pe minut. Așteptați un minut, apoi reîncercați fișierele care au eșuat.",
         "Failed to save settings": "Setările nu au putut fi salvate",
         "Title not written: the redaction check did not pass": "Titlul nu a fost scris: verificarea anonimizării nu a trecut",
         "Broadcasts": "Difuzări",
@@ -931,7 +924,16 @@
         "Show": "Afișează",
         "Deprecated": "Învechit",
         "Last refreshed {moment}": "Ultima reîmprospătare {moment}",
-        "This list cannot be read right now.": "Această listă nu poate fi citită acum."
+        "This list cannot be read right now.": "Această listă nu poate fi citită acum.",
+        "Scheduled": "Programat",
+        "scheduled": "programat",
+        "Scheduled Publications": "Publicații Programate",
+        "No scheduled publications": "Nicio publicație programată",
+        "Never goes live: the depublication date is on or before the publication date": "Nu va fi publicată niciodată: data de depublicare este aceeași sau anterioară datei de publicare",
+        "Scheduled: This publication goes live on its publication date": "Programat: această publicație devine publică la data publicării",
+        "This publication never goes live: its depublication date is on or before its publication date. Change one of the dates.": "Această publicație nu va deveni niciodată publică: data de depublicare este aceeași sau anterioară datei de publicare. Modificați una dintre date.",
+        "Never go live": "Nu vor fi publicate niciodată"
     },
-    "pluralForm": "nplurals=3; plural=(n==1 ? 0 : (n==0 || (n%100>0 && n%100<20)) ? 1 : 2);"
+    "pluralForm": "nplurals=3; plural=(n==1 ? 0 : (n==0 || (n%100>0 && n%100<20)) ? 1 : 2);",
+    "plurals": {}
 }

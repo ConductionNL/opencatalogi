@@ -906,14 +906,7 @@ OC.L10N.register(
         "This organisation cannot be activated: %s": "Ní féidir an eagraíocht seo a ghníomhachtú: %s",
         "The organisation could not be saved: %s": "Níorbh fhéidir an eagraíocht a shábháil: %s",
         "The organisation registers could not be read: %s": "Níorbh fhéidir cláir na n-eagraíochtaí a léamh: %s",
-        "Scheduled": "Sceidealta",
-        "scheduled": "sceidealta",
-        "Scheduled Publications": "Foilseacháin Sceidealta",
-        "No scheduled publications": "Níl aon fhoilseachán sceidealta ann",
-        "Never goes live: the depublication date is on or before the publication date": "Ní fhoilseofar riamh é: tá an dáta dífhoilsithe ar an dáta foilsithe nó roimhe",
-        "Scheduled: This publication goes live on its publication date": "Sceidealta: foilseofar an foilseachán seo ar a dháta foilsithe",
-        "This publication never goes live: its depublication date is on or before its publication date. Change one of the dates.": "Ní fhoilseofar an foilseachán seo riamh: tá a dháta dífhoilsithe ar a dháta foilsithe nó roimhe. Athraigh ceann de na dátaí.",
-        "Never go live": "Ní fhoilsítear riamh",
+        "Too many uploads in a short time: the server allows a limited number per minute. Wait a minute, then retry the files that failed.": "An iomarca uaslódálacha in achar gearr: ní cheadaíonn an freastalaí ach líon teoranta in aghaidh an nóiméid. Fan nóiméad, ansin bain triail eile as na comhaid ar theip orthu.",
         "Failed to save settings": "Theip ar na socruithe a shábháil",
         "Title not written: the redaction check did not pass": "Níor scríobhadh an teideal: níor éirigh leis an seiceáil ar an dubhú",
         "Broadcasts": "Craoltaí",
@@ -932,7 +925,15 @@ OC.L10N.register(
         "Show": "Taispeáin",
         "Deprecated": "Imithe i léig",
         "Last refreshed {moment}": "Athnuachan is déanaí {moment}",
-        "This list cannot be read right now.": "Ní féidir an liosta seo a léamh faoi láthair."
+        "This list cannot be read right now.": "Ní féidir an liosta seo a léamh faoi láthair.",
+        "Scheduled": "Sceidealta",
+        "scheduled": "sceidealta",
+        "Scheduled Publications": "Foilseacháin Sceidealta",
+        "No scheduled publications": "Níl aon fhoilseachán sceidealta ann",
+        "Never goes live: the depublication date is on or before the publication date": "Ní fhoilseofar riamh é: tá an dáta dífhoilsithe ar an dáta foilsithe nó roimhe",
+        "Scheduled: This publication goes live on its publication date": "Sceidealta: foilseofar an foilseachán seo ar a dháta foilsithe",
+        "This publication never goes live: its depublication date is on or before its publication date. Change one of the dates.": "Ní fhoilseofar an foilseachán seo riamh: tá a dháta dífhoilsithe ar a dháta foilsithe nó roimhe. Athraigh ceann de na dátaí.",
+        "Never go live": "Ní fhoilsítear riamh"
     },
     "nplurals=2; plural=(n != 1);"
 )

@@ -906,14 +906,7 @@ OC.L10N.register(
         "This organisation cannot be activated: %s": "Гэтую арганізацыю нельга актываваць: %s",
         "The organisation could not be saved: %s": "Не ўдалося захаваць арганізацыю: %s",
         "The organisation registers could not be read: %s": "Не ўдалося прачытаць рэестры арганізацый: %s",
-        "Scheduled": "Запланавана",
-        "scheduled": "запланавана",
-        "Scheduled Publications": "Запланаваныя публікацыі",
-        "No scheduled publications": "Няма запланаваных публікацый",
-        "Never goes live: the depublication date is on or before the publication date": "Ніколі не стане даступнай: дата дэпублікацыі не пазней за дату публікацыі",
-        "Scheduled: This publication goes live on its publication date": "Запланавана: гэтая публікацыя стане даступнай у дзень публікацыі",
-        "This publication never goes live: its depublication date is on or before its publication date. Change one of the dates.": "Гэтая публікацыя ніколі не стане даступнай: яе дата дэпублікацыі не пазней за дату публікацыі. Змяніце адну з дат.",
-        "Never go live": "Ніколі не публікуюцца",
+        "Too many uploads in a short time: the server allows a limited number per minute. Wait a minute, then retry the files that failed.": "Занадта шмат загрузак за кароткі час: сервер дазваляе абмежаваную колькасць за хвіліну. Пачакайце хвіліну і паўтарыце загрузку файлаў, якія не ўдаліся.",
         "Failed to save settings": "Не ўдалося захаваць налады",
         "Title not written: the redaction check did not pass": "Назва не запісана: праверка пакрыцця не пройдзена",
         "Broadcasts": "Рассылкі",
@@ -932,7 +925,15 @@ OC.L10N.register(
         "Show": "Паказаць",
         "Deprecated": "Састарэлы",
         "Last refreshed {moment}": "Апошняе абнаўленне {moment}",
-        "This list cannot be read right now.": "Гэты спіс зараз немагчыма прачытаць."
+        "This list cannot be read right now.": "Гэты спіс зараз немагчыма прачытаць.",
+        "Scheduled": "Запланавана",
+        "scheduled": "запланавана",
+        "Scheduled Publications": "Запланаваныя публікацыі",
+        "No scheduled publications": "Няма запланаваных публікацый",
+        "Never goes live: the depublication date is on or before the publication date": "Ніколі не стане даступнай: дата дэпублікацыі не пазней за дату публікацыі",
+        "Scheduled: This publication goes live on its publication date": "Запланавана: гэтая публікацыя стане даступнай у дзень публікацыі",
+        "This publication never goes live: its depublication date is on or before its publication date. Change one of the dates.": "Гэтая публікацыя ніколі не стане даступнай: яе дата дэпублікацыі не пазней за дату публікацыі. Змяніце адну з дат.",
+        "Never go live": "Ніколі не публікуюцца"
     },
     "nplurals=2; plural=(n != 1);"
 )

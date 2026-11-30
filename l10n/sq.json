@@ -905,14 +905,7 @@
         "This organisation cannot be activated: %s": "Kjo organizatë nuk mund të aktivizohet: %s",
         "The organisation could not be saved: %s": "Organizata nuk mund të ruhej: %s",
         "The organisation registers could not be read: %s": "Regjistrat e organizatave nuk mund të lexoheshin: %s",
-        "Scheduled": "Planifikuar",
-        "scheduled": "planifikuar",
-        "Scheduled Publications": "Botime të Planifikuara",
-        "No scheduled publications": "Asnjë botim i planifikuar",
-        "Never goes live: the depublication date is on or before the publication date": "Nuk do të botohet kurrë: data e heqjes nga botimi është në të njëjtën ditë ose para datës së botimit",
-        "Scheduled: This publication goes live on its publication date": "Planifikuar: Ky botim bëhet publik në datën e botimit",
-        "This publication never goes live: its depublication date is on or before its publication date. Change one of the dates.": "Ky botim nuk do të bëhet kurrë publik: data e heqjes nga botimi është në të njëjtën ditë ose para datës së botimit. Ndryshoni njërën nga datat.",
-        "Never go live": "Nuk publikohen kurrë",
+        "Too many uploads in a short time: the server allows a limited number per minute. Wait a minute, then retry the files that failed.": "Shumë ngarkime në një kohë të shkurtër: serveri lejon një numër të kufizuar në minutë. Prisni një minutë, pastaj provoni përsëri skedarët që dështuan.",
         "Failed to save settings": "Ruajtja e cilësimeve dështoi",
         "Title not written: the redaction check did not pass": "Titulli nuk u shkrua: kontrolli i errësimit nuk kaloi",
         "Broadcasts": "Transmetimet",
@@ -931,7 +924,15 @@
         "Show": "Shfaq",
         "Deprecated": "I vjetëruar",
         "Last refreshed {moment}": "Rifreskuar së fundi {moment}",
-        "This list cannot be read right now.": "Kjo listë nuk mund të lexohet tani."
+        "This list cannot be read right now.": "Kjo listë nuk mund të lexohet tani.",
+        "Scheduled": "Planifikuar",
+        "scheduled": "planifikuar",
+        "Scheduled Publications": "Botime të Planifikuara",
+        "No scheduled publications": "Asnjë botim i planifikuar",
+        "Never goes live: the depublication date is on or before the publication date": "Nuk do të botohet kurrë: data e heqjes nga botimi është në të njëjtën ditë ose para datës së botimit",
+        "Scheduled: This publication goes live on its publication date": "Planifikuar: Ky botim bëhet publik në datën e botimit",
+        "This publication never goes live: its depublication date is on or before its publication date. Change one of the dates.": "Ky botim nuk do të bëhet kurrë publik: data e heqjes nga botimi është në të njëjtën ditë ose para datës së botimit. Ndryshoni njërën nga datat.",
+        "Never go live": "Nuk publikohen kurrë"
     },
     "plurals": {}
 }

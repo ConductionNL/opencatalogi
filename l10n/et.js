@@ -906,14 +906,7 @@ OC.L10N.register(
         "This organisation cannot be activated: %s": "Seda organisatsiooni ei saa aktiveerida: %s",
         "The organisation could not be saved: %s": "Organisatsiooni ei saanud salvestada: %s",
         "The organisation registers could not be read: %s": "Organisatsioonide registreid ei saanud lugeda: %s",
-        "Scheduled": "Kavandatud",
-        "scheduled": "kavandatud",
-        "Scheduled Publications": "Kavandatud väljaanded",
-        "No scheduled publications": "Kavandatud väljaandeid pole",
-        "Never goes live: the depublication date is on or before the publication date": "Ei avaldata kunagi: avaldamise lõpetamise kuupäev on avaldamise kuupäeval või varem",
-        "Scheduled: This publication goes live on its publication date": "Kavandatud: see väljaanne avaldatakse avaldamise kuupäeval",
-        "This publication never goes live: its depublication date is on or before its publication date. Change one of the dates.": "Seda väljaannet ei avaldata kunagi: avaldamise lõpetamise kuupäev on avaldamise kuupäeval või varem. Muutke üht kuupäevadest.",
-        "Never go live": "Ei avaldata kunagi",
+        "Too many uploads in a short time: the server allows a limited number per minute. Wait a minute, then retry the files that failed.": "Liiga palju üleslaadimisi lühikese aja jooksul: server lubab minutis piiratud arvu. Oodake minut ja proovige ebaõnnestunud faile uuesti.",
         "Failed to save settings": "Seadeid ei õnnestunud salvestada",
         "Title not written: the redaction check did not pass": "Pealkirja ei kirjutatud: varjamise kontroll ei läbinud",
         "Broadcasts": "Edastused",
@@ -932,7 +925,15 @@ OC.L10N.register(
         "Show": "Näita",
         "Deprecated": "Aegunud",
         "Last refreshed {moment}": "Viimati värskendatud {moment}",
-        "This list cannot be read right now.": "Seda loendit ei saa praegu lugeda."
+        "This list cannot be read right now.": "Seda loendit ei saa praegu lugeda.",
+        "Scheduled": "Kavandatud",
+        "scheduled": "kavandatud",
+        "Scheduled Publications": "Kavandatud väljaanded",
+        "No scheduled publications": "Kavandatud väljaandeid pole",
+        "Never goes live: the depublication date is on or before the publication date": "Ei avaldata kunagi: avaldamise lõpetamise kuupäev on avaldamise kuupäeval või varem",
+        "Scheduled: This publication goes live on its publication date": "Kavandatud: see väljaanne avaldatakse avaldamise kuupäeval",
+        "This publication never goes live: its depublication date is on or before its publication date. Change one of the dates.": "Seda väljaannet ei avaldata kunagi: avaldamise lõpetamise kuupäev on avaldamise kuupäeval või varem. Muutke üht kuupäevadest.",
+        "Never go live": "Ei avaldata kunagi"
     },
     "nplurals=2; plural=(n != 1);"
 )

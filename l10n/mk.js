@@ -906,14 +906,7 @@ OC.L10N.register(
         "This organisation cannot be activated: %s": "Оваа организација не може да се активира: %s",
         "The organisation could not be saved: %s": "Организацијата не можеше да се зачува: %s",
         "The organisation registers could not be read: %s": "Регистрите на организации не можеа да се прочитаат: %s",
-        "Scheduled": "Закажано",
-        "scheduled": "закажано",
-        "Scheduled Publications": "Закажани објави",
-        "No scheduled publications": "Нема закажани објави",
-        "Never goes live: the depublication date is on or before the publication date": "Никогаш нема да биде објавено: датумот на повлекување е на или пред датумот на објавување",
-        "Scheduled: This publication goes live on its publication date": "Закажано: оваа објава станува јавна на датумот на објавување",
-        "This publication never goes live: its depublication date is on or before its publication date. Change one of the dates.": "Оваа објава никогаш нема да стане јавна: нејзиниот датум на повлекување е на или пред датумот на објавување. Променете еден од датумите.",
-        "Never go live": "Никогаш не се објавуваат",
+        "Too many uploads in a short time: the server allows a limited number per minute. Wait a minute, then retry the files that failed.": "Премногу прикачувања за кратко време: серверот дозволува ограничен број во минута. Почекајте една минута, а потоа обидете се повторно со датотеките што не успеаја.",
         "Failed to save settings": "Поставките не можеа да се зачуваат",
         "Title not written: the redaction check did not pass": "Насловот не е запишан: проверката на затемнувањето не помина",
         "Broadcasts": "Емитувања",
@@ -932,7 +925,15 @@ OC.L10N.register(
         "Show": "Прикажи",
         "Deprecated": "Застарено",
         "Last refreshed {moment}": "Последно освежено {moment}",
-        "This list cannot be read right now.": "Оваа листа моментално не може да се прочита."
+        "This list cannot be read right now.": "Оваа листа моментално не може да се прочита.",
+        "Scheduled": "Закажано",
+        "scheduled": "закажано",
+        "Scheduled Publications": "Закажани објави",
+        "No scheduled publications": "Нема закажани објави",
+        "Never goes live: the depublication date is on or before the publication date": "Никогаш нема да биде објавено: датумот на повлекување е на или пред датумот на објавување",
+        "Scheduled: This publication goes live on its publication date": "Закажано: оваа објава станува јавна на датумот на објавување",
+        "This publication never goes live: its depublication date is on or before its publication date. Change one of the dates.": "Оваа објава никогаш нема да стане јавна: нејзиниот датум на повлекување е на или пред датумот на објавување. Променете еден од датумите.",
+        "Never go live": "Никогаш не се објавуваат"
     },
     "nplurals=2; plural=(n != 1);"
 )

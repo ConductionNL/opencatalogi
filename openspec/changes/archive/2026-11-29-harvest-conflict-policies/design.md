@@ -55,7 +55,7 @@ The modal compares the local publication with the harvested payload after mappin
 
 ## D7. Screen
 
-No board on the Zuiddrecht canvas (5NkFW28vZUUij43xzxHg5a) draws the review queue or the resolution modal; the row `od-harvest-conflict` records `screen.board: null`. The policy choice sits in the feed modal of `harvest-feed-intake`, which follows board `OcInstellingen`. A board for the queue and the modal is needed before tasks 2.1 and 2.2 start.
+No board on the Zuiddrecht canvas (5NkFW28vZUUij43xzxHg5a) draws the review queue or the resolution modal; the row `od-harvest-conflict` records `screen.board: null`. The policy choice sits in the feed modal of `harvest-feed-intake`, which follows board `OcSettings`. A board for the queue and the modal is needed before tasks 2.1 and 2.2 start.
 
 ## D8. Tests
 

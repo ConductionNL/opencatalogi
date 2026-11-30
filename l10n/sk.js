@@ -906,14 +906,7 @@ OC.L10N.register(
         "This organisation cannot be activated: %s": "Túto organizáciu nemožno aktivovať: %s",
         "The organisation could not be saved: %s": "Organizáciu sa nepodarilo uložiť: %s",
         "The organisation registers could not be read: %s": "Registre organizácií sa nepodarilo načítať: %s",
-        "Scheduled": "Naplánované",
-        "scheduled": "naplánované",
-        "Scheduled Publications": "Naplánované publikácie",
-        "No scheduled publications": "Žiadne naplánované publikácie",
-        "Never goes live: the depublication date is on or before the publication date": "Nikdy nebude zverejnené: dátum stiahnutia je rovnaký alebo skorší ako dátum zverejnenia",
-        "Scheduled: This publication goes live on its publication date": "Naplánované: táto publikácia bude zverejnená v deň zverejnenia",
-        "This publication never goes live: its depublication date is on or before its publication date. Change one of the dates.": "Táto publikácia nebude nikdy zverejnená: jej dátum stiahnutia je rovnaký alebo skorší ako dátum zverejnenia. Zmeňte jeden z dátumov.",
-        "Never go live": "Nikdy nebudú zverejnené",
+        "Too many uploads in a short time: the server allows a limited number per minute. Wait a minute, then retry the files that failed.": "Príliš veľa nahrávaní v krátkom čase: server povoľuje len obmedzený počet za minútu. Počkajte minútu a potom skúste znova nahrať súbory, ktoré zlyhali.",
         "Failed to save settings": "Nastavenia sa nepodarilo uložiť",
         "Title not written: the redaction check did not pass": "Názov nebol zapísaný: kontrola začiernenia neprešla",
         "Broadcasts": "Vysielania",
@@ -932,7 +925,15 @@ OC.L10N.register(
         "Show": "Zobraziť",
         "Deprecated": "Zastarané",
         "Last refreshed {moment}": "Naposledy obnovené {moment}",
-        "This list cannot be read right now.": "Tento zoznam teraz nemožno načítať."
+        "This list cannot be read right now.": "Tento zoznam teraz nemožno načítať.",
+        "Scheduled": "Naplánované",
+        "scheduled": "naplánované",
+        "Scheduled Publications": "Naplánované publikácie",
+        "No scheduled publications": "Žiadne naplánované publikácie",
+        "Never goes live: the depublication date is on or before the publication date": "Nikdy nebude zverejnené: dátum stiahnutia je rovnaký alebo skorší ako dátum zverejnenia",
+        "Scheduled: This publication goes live on its publication date": "Naplánované: táto publikácia bude zverejnená v deň zverejnenia",
+        "This publication never goes live: its depublication date is on or before its publication date. Change one of the dates.": "Táto publikácia nebude nikdy zverejnená: jej dátum stiahnutia je rovnaký alebo skorší ako dátum zverejnenia. Zmeňte jeden z dátumov.",
+        "Never go live": "Nikdy nebudú zverejnené"
     },
     "nplurals=2; plural=(n != 1);"
 )

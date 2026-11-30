@@ -81,7 +81,7 @@ class CommandRegistrationTest extends TestCase {
 			'DirectorySyncCommand',
 			'DirectoryBroadcastCommand',
 			'RetentionEvaluateCommand',
-			'WooReadinessCommand',
+			'IndexReadinessCommand',
 			'CatalogCacheCommand',
 		] as $short) {
 			$this->assertContains(

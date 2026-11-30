@@ -12,7 +12,7 @@
  * settings page and nothing else. It is mounted directly, never through a
  * router, so no app route can render it.
  *
- * @spec openspec/changes/admin-settings/tasks.md#task-11
+ * @spec openspec/changes/archive/2026-11-30-admin-settings/tasks.md#task-11
  */
 import { defineComponent } from 'vue'
 import Settings from './Settings.vue'

@@ -23,7 +23,7 @@ use SimpleXMLElement;
  * so the step must be in both, and first in each: the steps after it edit the
  * register and schemas it imports.
  *
- * @spec openspec/changes/admin-settings/specs/admin-settings.md#req-set-011-repair-step-for-installupgrade
+ * @spec openspec/changes/archive/2026-11-30-admin-settings/specs/admin-settings.md#req-set-011-repair-step-for-installupgrade
  */
 class InitializeSettingsRegistrationTest extends TestCase {
 	/**

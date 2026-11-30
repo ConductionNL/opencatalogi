@@ -80,7 +80,7 @@ import {
 	nobodyReceives,
 	WOO_INCIDENT_GROUP_PATH,
 	WOO_INCIDENTS_PATH,
-} from './wooIncidents.js'
+} from './pipelineIncidents.js'
 
 /**
  * The Woo pipeline failures in the Woo section of the admin settings: the group
