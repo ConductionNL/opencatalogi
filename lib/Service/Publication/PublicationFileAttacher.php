@@ -21,6 +21,7 @@ namespace OCA\OpenCatalogi\Service\Publication;
 
 use OCA\OpenCatalogi\Contract\AttachmentReadingQueueInterface;
 use OCP\App\IAppManager;
+use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
 use OCP\Files\File;
 use OCP\IL10N;
 use Psr\Container\ContainerInterface;
@@ -148,8 +149,7 @@ class PublicationFileAttacher {
 				objects: $this->container->get('OCA\OpenRegister\Service\ObjectService'),
 				publicationId: (string)$publication['id'],
 				labels: $labels,
-				register: self::REGISTER,
-				schema: self::SCHEMA
+				target: new ObjectFindTarget(register: self::REGISTER, schema: self::SCHEMA)
 			);
 		}
 
