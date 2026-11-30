@@ -69,6 +69,16 @@ class NoticeBoardController extends Controller {
 	use ReadsPublicationRegister;
 
 	/**
+	 * The error code a save answers when the register behind its schema cannot be reached.
+	 *
+	 * @var array<string, string>
+	 */
+	private const UNREADABLE = [
+		'notice_board_schema' => 'board-unreadable',
+		'notice_schema' => 'notice-unreadable',
+	];
+
+	/**
 	 * Constructor.
 	 *
 	 * @param string $appName The app name.
@@ -161,7 +171,7 @@ class NoticeBoardController extends Controller {
 			return $this->refusal(error: 'board-refused', e: $e);
 		}
 
-		$stored = $this->storeAsSystem(schemaKey: 'notice_board_schema', object: $checked, unreadable: 'board-unreadable');
+		$stored = $this->storeAsSystem(schemaKey: 'notice_board_schema', object: $checked);
 		if ($stored instanceof JSONResponse) {
 			return $stored;
 		}
@@ -197,7 +207,7 @@ class NoticeBoardController extends Controller {
 			return $this->refusal(error: 'notice-refused', e: $e);
 		}
 
-		$stored = $this->storeAsSystem(schemaKey: 'notice_schema', object: $checked, unreadable: 'notice-unreadable');
+		$stored = $this->storeAsSystem(schemaKey: 'notice_schema', object: $checked);
 		if ($stored instanceof JSONResponse) {
 			return $stored;
 		}
@@ -251,13 +261,12 @@ class NoticeBoardController extends Controller {
 	 *
 	 * @param string $schemaKey The `<thing>_schema` config key.
 	 * @param array<string, mixed> $object The checked object.
-	 * @param string $unreadable The error code when the register cannot be reached.
 	 *
 	 * @return array<string, mixed>|JSONResponse The stored object, or the 503 or configuration refusal.
 	 *
 	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#3-unit-size-450---468
 	 */
-	private function storeAsSystem(string $schemaKey, array $object, string $unreadable): array|JSONResponse {
+	private function storeAsSystem(string $schemaKey, array $object): array|JSONResponse {
 		try {
 			$config = $this->configurationFor(schemaKey: $schemaKey);
 			$saved  = $this->registers->getObjectService()->saveObject(
@@ -269,7 +278,7 @@ class NoticeBoardController extends Controller {
 				_rbac: false
 			);
 		} catch (CatalogueUnreadableException $e) {
-			return new JSONResponse(data: ['error' => $unreadable], statusCode: Http::STATUS_SERVICE_UNAVAILABLE);
+			return new JSONResponse(data: ['error' => self::UNREADABLE[$schemaKey]], statusCode: Http::STATUS_SERVICE_UNAVAILABLE);
 		} catch (\Throwable $e) {
 			return $this->registerConfigErrorResponse(e: $e);
 		}
