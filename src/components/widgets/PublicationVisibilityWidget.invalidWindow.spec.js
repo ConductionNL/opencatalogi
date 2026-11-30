@@ -21,17 +21,23 @@ jest.mock('@nextcloud/router', () => ({
 
 const T = (app, text, vars = {}) => text.replace(/{(\w+)}/g, (_, key) => vars[key])
 const ERROR = '[data-testid="publication-visibility-invalid-window"]'
+const STATE = '[data-testid="publication-visibility-state"]'
+const NEVER_OPENS = {
+	publicationDate: '2999-12-02T00:00:00Z',
+	depublicationDate: '2999-12-01T00:00:00Z',
+}
 
 /**
- * Mount the widget for a scheduled publication, as the detail page hands it in.
+ * Mount the widget for a publication, as the detail page hands it in.
  *
  * @param {object} objectData The loaded publication.
+ * @param {string} [state] The state the server answers.
  * @return {Promise<object>} The wrapper.
  */
-async function mountWidget(objectData) {
+async function mountWidget(objectData, state = 'scheduled') {
 	axios.get.mockImplementation((url) =>
 		Promise.resolve({
-			data: url.endsWith('/visibility') ? { state: 'scheduled' } : [],
+			data: url.endsWith('/visibility') ? { state } : [],
 		}),
 	)
 	const wrapper = mount(PublicationVisibilityWidget, {
@@ -71,6 +77,29 @@ describe('PublicationVisibilityWidget invalid window', () => {
 			publicationDate: '2999-12-01T00:00:00Z',
 			depublicationDate: '2020-01-01T00:00:00Z',
 		})
+
+		expect(wrapper.find(ERROR).exists()).toBe(false)
+	})
+
+	it('shows the error instead of the scheduled label', async () => {
+		const wrapper = await mountWidget(NEVER_OPENS)
+
+		expect(wrapper.find(STATE).exists()).toBe(false)
+	})
+
+	it('drops the error once the publication is published now', async () => {
+		axios.post.mockResolvedValue({ data: { state: 'public' } })
+		const wrapper = await mountWidget(NEVER_OPENS)
+
+		await wrapper.vm.publish()
+		await flushPromises()
+
+		expect(wrapper.find(ERROR).exists()).toBe(false)
+		expect(wrapper.find(STATE).text()).toBe('Public.')
+	})
+
+	it('says nothing while the server says the publication is not scheduled', async () => {
+		const wrapper = await mountWidget(NEVER_OPENS, 'withdrawn')
 
 		expect(wrapper.find(ERROR).exists()).toBe(false)
 	})
