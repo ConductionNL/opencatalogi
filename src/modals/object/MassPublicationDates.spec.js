@@ -2,11 +2,7 @@
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
  *
- * Component tests for the mass publish and depublish dialogs: which selected
- * publications they skip (already done, a concept, or a schema without the
- * date they write), the dates they save under each schema's own property
- * names, and how a scheduled publication is depublished. The clock is fixed
- * at 2026-06-15 12:00 UTC.
+ * Component tests for the mass publish and depublish dialogs: which selected publications they skip (already done, a concept, or a schema without the date they write), the dates they save under each schema's own property names, and how a scheduled publication is depublished. The clock is fixed at 2026-06-15 12:00 UTC.
  */
 
 import { flushPromises, shallowMount } from '@vue/test-utils'

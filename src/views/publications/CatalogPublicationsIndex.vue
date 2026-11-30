@@ -125,8 +125,8 @@ const ROW_DIALOG_APPLIES = {
  * for every row that has a detail page, else CnIndexPage's form. Takes the
  * page config and route params from CnPageRenderer, and passes the rest of the
  * config through to CnIndexPage, plus `publicationPairConfig` when the page's
- * pair is the publication pair and `otherPairConfig` when it is not. Publish
- * and Depublish, in the selection bar and on a row, show where they apply.
+ * pair is the publication pair and `otherPairConfig` when it is not.
+ * Publish and Depublish, in the selection bar and on a row, show where they apply.
  *
  * @spec openspec/specs/publications/spec.md#requirement-publication-list-endpoint-must-filter-by-the-catalogs-configured-registers-and-schemas-pub-003
  * @spec openspec/specs/publications/spec.md#requirement-an-object-of-another-schema-in-a-catalog-opens-on-its-own-detail-page-cos-001
@@ -182,8 +182,7 @@ export default {
 			failed: false,
 			resolveSequence: 0,
 			/**
-			 * What opened the dialog the list reloads after, 'bulk' (which also
-			 * clears the selection) or 'row', or null.
+			 * What opened the dialog the list reloads after, 'bulk' (which also clears the selection) or 'row', or null.
 			 */
 			selectionActionOpen: null,
 			/** The ids CnIndexPage last reported selected; their rows are read from it. */
@@ -319,9 +318,7 @@ export default {
 
 	watch: {
 		/**
-		 * After a dialog a bulk or row action opened has closed, the list
-		 * reloads, so the rows show what the dialog changed. A bulk action also
-		 * clears the selection; a row action keeps it.
+		 * After a dialog a bulk or row action opened has closed, the list reloads, so the rows show what the dialog changed. A bulk action also clears the selection; a row action keeps it.
 		 *
 		 * @param {boolean} open Whether a modal or dialog is open.
 		 * @spec openspec/changes/publications-selection-actions/specs/publication-selection-actions/spec.md#requirement-the-list-reloads-after-a-selection-action-psa-002
@@ -424,11 +421,7 @@ export default {
 		},
 
 		/**
-		 * The config of the page's pair for the index page: the publication
-		 * pair's or the other pair's. Row actions that open a mass dialog on
-		 * their row are bound and show on a row of any schema where they apply;
-		 * the publication pair's other row actions are kept to publication rows.
-		 * Bulk actions are bound (none without the delete action).
+		 * The config of the page's pair for the index page: the publication pair's or the other pair's. Row actions that open a mass dialog on their row are bound and show on a row of any schema where they apply; the publication pair's other row actions are kept to publication rows. Bulk actions are bound (none without the delete action).
 		 *
 		 * @return {object} The config.
 		 * @spec openspec/specs/retrofit-2026-05-26-object-table-listing/spec.md#requirement-table-actions-and-pagination-req-tbl-003
@@ -458,8 +451,7 @@ export default {
 		},
 
 		/**
-		 * Whether a row action opens a mass dialog on its own row: its handler
-		 * is `openSelectionDialog` and its `props` name the dialog.
+		 * Whether a row action opens a mass dialog on its own row: its handler is `openSelectionDialog` and its `props` name the dialog.
 		 *
 		 * @param {object|string} action The row action, or a built-in placeholder.
 		 * @return {boolean} True when it does.
@@ -476,8 +468,7 @@ export default {
 		},
 
 		/**
-		 * A row action that opens its dialog on its own row, shown where that
-		 * dialog applies to the row. The list reloads when the dialog closes.
+		 * A row action that opens its dialog on its own row, shown where that dialog applies to the row. The list reloads when the dialog closes.
 		 *
 		 * @param {object} action The row action.
 		 * @return {object} The bound action.
@@ -501,9 +492,7 @@ export default {
 		},
 
 		/**
-		 * A publication pair row action, shown on publication rows only: the
-		 * publication's own actions (e.g. its file list) do not fit a row of
-		 * another schema.
+		 * A publication pair row action, shown on publication rows only: the publication's own actions (e.g. its file list) do not fit a row of another schema.
 		 *
 		 * @param {object|string} action The row action, or a built-in placeholder.
 		 * @return {object|string} The action.
@@ -521,8 +510,7 @@ export default {
 		},
 
 		/**
-		 * Bind the bulk actions that apply to the selection, or none when the
-		 * page has no delete action.
+		 * Bind the bulk actions that apply to the selection, or none when the page has no delete action.
 		 *
 		 * @param {Array<object>} bulkActions The bulk actions.
 		 * @return {Array<object>} The bound actions.
@@ -539,9 +527,7 @@ export default {
 		},
 
 		/**
-		 * Whether a bulk action applies to the selection: a dialog with a row
-		 * rule (Publish, Depublish) needs a selected row it applies to, so the
-		 * bar never offers an action every selected row would skip.
+		 * Whether a bulk action applies to the selection: a dialog with a row rule (Publish, Depublish) needs a selected row it applies to, so the bar never offers an action every selected row would skip.
 		 *
 		 * @param {object} action The bulk action.
 		 * @return {boolean} True when it applies.
@@ -554,9 +540,7 @@ export default {
 		},
 
 		/**
-		 * The selected rows as CnIndexPage holds them now, so the bar follows a
-		 * reload or a page change. Read inside a computed, CnIndexPage's
-		 * `selectedObjects` is tracked from the first selection on.
+		 * The selected rows as CnIndexPage holds them now, so the bar follows a reload or a page change. Read inside a computed, CnIndexPage's `selectedObjects` is tracked from the first selection on.
 		 *
 		 * @return {Array<object>} The selected rows on the current page.
 		 * @spec openspec/changes/publications-selection-actions/specs/publication-selection-actions/spec.md#requirement-publish-and-depublish-work-on-any-schema-with-publication-date-fields-psa-004

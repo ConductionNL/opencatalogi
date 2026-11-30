@@ -1,8 +1,7 @@
 import { objectStore } from '../store/store.js'
 
 /**
- * The schema of an object, with its properties: inline on the object, else
- * looked up by id, uuid or slug among the known schemas.
+ * The schema of an object, with its properties: inline on the object, else looked up by id, uuid or slug among the known schemas.
  *
  * @param {object} publication The object.
  * @return {object|null} The schema, or null when it cannot be resolved.

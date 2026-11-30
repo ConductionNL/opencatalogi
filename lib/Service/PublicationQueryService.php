@@ -1397,13 +1397,12 @@ class PublicationQueryService implements PublicationQueryServiceInterface
     /**
      * Determine whether an object is publicly visible (published and not depublished).
      *
-     * Mirrors the live OpenRegister RBAC visibility model (APB-006), the same rule
-     * the public publications API and the frontend `publicationStatus` helpers use:
-     * an object is public when its own publication date is set and is at or
-     * before "now", and it either carries no depublication date or one still in
-     * the future. Both dates are read under the English or the Dutch name
-     * (PSA-006). The removed object-level `@self.published` predicate is not
-     * consulted.
+     * Mirrors the live OpenRegister RBAC visibility model (APB-006),
+     * the same rule the public publications API and the frontend `publicationStatus` helpers use:
+     * an object is public when its own publication date is set and is at or before "now",
+     * and it either carries no depublication date or one still in the future.
+     * Both dates are read under the English or the Dutch name (PSA-006).
+     * The removed object-level `@self.published` predicate is not consulted.
      *
      * @param array $objectData The serialized object data (own fields + `@self` envelope).
      *

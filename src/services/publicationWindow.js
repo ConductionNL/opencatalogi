@@ -2,18 +2,14 @@
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
  *
- * The publication window of an object of any schema: which of its properties
- * hold the publication (P) and depublication (D) date, where it stands between
- * them, and what publishing or depublishing it writes.
+ * The publication window of an object of any schema: which of its properties hold the publication (P) and depublication (D) date, where it stands between them, and what publishing or depublishing it writes.
  *
  *   Concept     P not set and D not in the past
  *   Scheduled   P > now
  *   Published   P ≤ now and (D not set or D > now)
  *   Depublished D set and D ≤ now, whatever P is
  *
- * Dates compare as moments, as the server and the read rules do: a date
- * without a time is its first moment, UTC. A date that cannot be read counts
- * as not set.
+ * Dates compare as moments, as the server and the read rules do: a date without a time is its first moment, UTC. A date that cannot be read counts as not set.
  *
  * @spec openspec/changes/publications-selection-actions/specs/publication-selection-actions/spec.md#requirement-publish-and-depublish-work-on-any-schema-with-publication-date-fields-psa-004
  */
@@ -40,8 +36,7 @@ function moment(value) {
 }
 
 /**
- * The properties of an object's schema that hold its publication and
- * depublication date, each null when the schema declares neither name.
+ * The properties of an object's schema that hold its publication and depublication date, each null when the schema declares neither name.
  *
  * @param {object} obj The object.
  * @return {{publication: string|null, depublication: string|null}} The property names.
@@ -88,12 +83,7 @@ export function publicationWindowStatus(
 }
 
 /**
- * What depublishing an object writes, or null when it is left alone: its
- * schema has no depublication date, or it is a concept or already depublished.
- * A published object gets the date as its depublication date. A scheduled one
- * gets it too when it falls after its publication date; one on or before it
- * would leave a window that never opens, so both dates are cleared instead
- * and the object goes back to concept.
+ * What depublishing an object writes, or null when it is left alone: its schema has no depublication date, or it is a concept or already depublished. A published object gets the date as its depublication date. A scheduled one gets it too when it falls after its publication date; one on or before it would leave a window that never opens, so both dates are cleared instead and the object goes back to concept.
  *
  * @param {object} obj The object.
  * @param {string} date The depublication date, YYYY-MM-DD.
@@ -118,9 +108,7 @@ export function depublishPatch(obj, date, now) {
 }
 
 /**
- * What publishing an object writes, or null when its schema has no
- * publication date: the date as its publication date (kept as it is when
- * `date` is null), and an empty depublication date when the schema has one.
+ * What publishing an object writes, or null when its schema has no publication date: the date as its publication date (kept as it is when `date` is null), and an empty depublication date when the schema has one.
  *
  * @param {object} obj The object.
  * @param {string|null} date The publication date, YYYY-MM-DD, or null to keep it.
@@ -140,8 +128,7 @@ export function publishPatch(obj, date) {
 }
 
 /**
- * Whether a row offers Publish: its schema has a publication date and it is
- * not published yet.
+ * Whether a row offers Publish: its schema has a publication date and it is not published yet.
  *
  * @param {object} obj The row.
  * @param {number} now The moment to measure at, in milliseconds.
@@ -158,8 +145,7 @@ export function canPublish(obj, now) {
 }
 
 /**
- * Whether a row offers Depublish: its schema has a depublication date and it
- * is published or scheduled.
+ * Whether a row offers Depublish: its schema has a depublication date and it is published or scheduled.
  *
  * @param {object} obj The row.
  * @param {number} now The moment to measure at, in milliseconds.

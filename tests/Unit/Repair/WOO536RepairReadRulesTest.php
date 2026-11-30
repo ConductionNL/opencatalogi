@@ -231,9 +231,7 @@ class WOO536RepairReadRulesTest extends TestCase
     }
 
     /**
-     * A schema that declares its dates under the Dutch names only keeps its
-     * Dutch read rule: translated to English, the rule would match a property
-     * its objects do not have (PSA-006).
+     * A schema that declares its dates under the Dutch names only keeps its Dutch read rule: translated to English, the rule would match a property its objects do not have (PSA-006).
      *
      * @spec openspec/changes/publications-selection-actions/specs/publication-selection-actions/spec.md#requirement-the-server-reads-the-publication-dates-under-either-name-psa-006
      *
@@ -263,9 +261,7 @@ class WOO536RepairReadRulesTest extends TestCase
     }
 
     /**
-     * On an upgraded install WOO-573 already renamed a Dutch-only schema's
-     * date keys to English. The step renames them back, in place, and keeps
-     * every other key, condition, rule and action (PSA-006).
+     * On an upgraded install WOO-573 already renamed a Dutch-only schema's date keys to English. The step renames them back, in place, and keeps every other key, condition, rule and action (PSA-006).
      *
      * @spec openspec/changes/publications-selection-actions/specs/publication-selection-actions/spec.md#requirement-the-server-reads-the-publication-dates-under-either-name-psa-006
      *
@@ -320,9 +316,7 @@ class WOO536RepairReadRulesTest extends TestCase
     }
 
     /**
-     * The two-rule upgrade writes English keys of its own. On a bundled schema
-     * whose depublication date is Dutch-only, those come out Dutch in the same
-     * run, so a second run changes nothing.
+     * The two-rule upgrade writes English keys of its own. On a bundled schema whose depublication date is Dutch-only, those come out Dutch in the same run, so a second run changes nothing.
      *
      * @return void
      */
@@ -364,10 +358,7 @@ class WOO536RepairReadRulesTest extends TestCase
     }
 
     /**
-     * A legacy 1.x Document schema, no longer shipped and so still declaring
-     * the Dutch names, had its data moved to the English columns by
-     * RenameDutchPublicationColumns. Its rule must still come out English and
-     * two-rule (WOO-573), and a second run must not restore the Dutch keys.
+     * A legacy 1.x Document schema, no longer shipped and so still declaring the Dutch names, had its data moved to the English columns by RenameDutchPublicationColumns. Its rule must still come out English and two-rule (WOO-573), and a second run must not restore the Dutch keys.
      *
      * @return void
      */
@@ -395,8 +386,7 @@ class WOO536RepairReadRulesTest extends TestCase
     }
 
     /**
-     * RenameDutchPublicationColumns matches titles in SQL, which ignores
-     * trailing spaces and case; the restore skips the same schemas.
+     * RenameDutchPublicationColumns matches titles with SQL `IN`, which on MySQL ignores trailing spaces and case; the restore skips the same schemas.
      *
      * @return void
      */
@@ -412,8 +402,7 @@ class WOO536RepairReadRulesTest extends TestCase
     }
 
     /**
-     * The read rules WOO-573 leaves on a customer schema whose rules were
-     * keyed on the Dutch names: the keys renamed in place, everything else kept.
+     * The read rules WOO-573 leaves on a customer schema whose rules were keyed on the Dutch names: the keys renamed in place, everything else kept.
      *
      * @return array The authorization block.
      */
@@ -431,8 +420,7 @@ class WOO536RepairReadRulesTest extends TestCase
     }
 
     /**
-     * Run the step against one customer schema with these properties and
-     * authorization, and return what it saved, or null when it saved nothing.
+     * Run the step against one customer schema with these properties and authorization, and return what it saved, or null when it saved nothing.
      *
      * @param array  $properties    The schema's properties.
      * @param array  $authorization The schema's authorization block.
@@ -670,9 +658,7 @@ abstract class FakeSchema
 }
 
 /**
- * A schema shaped like OpenRegister's: `getProperties()` is a real method,
- * every other getter and setter goes through Entity::__call, so
- * method_exists() does not see them.
+ * A schema shaped like OpenRegister's: `getProperties()` is a real method, every other getter and setter goes through Entity::__call, so method_exists() does not see them.
  */
 class EntitySchema extends \OCP\AppFramework\Db\Entity
 {

@@ -17,8 +17,7 @@ use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 
 /**
- * A publication's dates are read under the English or the Dutch property
- * name, and the server's visibility checks read them that way (PSA-006).
+ * A publication's dates are read under the English or the Dutch property name, and the server's visibility checks read them that way (PSA-006).
  *
  * @spec openspec/changes/publications-selection-actions/specs/publication-selection-actions/spec.md#requirement-the-server-reads-the-publication-dates-under-either-name-psa-006
  */
@@ -58,8 +57,7 @@ class PublicationDatesTest extends TestCase {
 	}//end testReadsTheDateUnderEitherName()
 
 	/**
-	 * A Woo document published under the Dutch name is published, and a
-	 * depublished or scheduled one is not, by the publication-window check.
+	 * A Woo document published under the Dutch name is published, and a depublished or scheduled one is not, by the publication-window check.
 	 *
 	 * @return void
 	 */
@@ -85,8 +83,7 @@ class PublicationDatesTest extends TestCase {
 	}//end testThePublicationWindowReadsTheDutchNames()
 
 	/**
-	 * The public check admits a document published under the Dutch name and
-	 * refuses one depublished under it.
+	 * The public check admits a document published under the Dutch name and refuses one depublished under it.
 	 *
 	 * @return void
 	 */

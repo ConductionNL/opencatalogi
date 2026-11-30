@@ -236,8 +236,7 @@ export default {
 		},
 
 		/**
-		 * How many scheduled publications this depublish takes back to concept,
-		 * because the date does not fall after their publication date.
+		 * How many scheduled publications this depublish takes back to concept, because the date does not fall after their publication date.
 		 *
 		 * @spec openspec/changes/publications-selection-actions/specs/publication-selection-actions/spec.md#requirement-publish-and-depublish-work-on-any-schema-with-publication-date-fields-psa-004
 		 */
@@ -373,8 +372,7 @@ export default {
 
 	methods: {
 		/**
-		 * How many selected publications whose schema has a depublication date
-		 * stand at this status.
+		 * How many selected publications whose schema has a depublication date stand at this status.
 		 *
 		 * @param {string} status The publication window status.
 		 * @return {number} The count.
@@ -389,9 +387,7 @@ export default {
 		},
 
 		/**
-		 * Predicate passed to SelectedObjectsList: items whose schema has no
-		 * depublication date (`depublicationDate` or `depublicatiedatum`) render
-		 * at reduced opacity and are skipped during the depublish loop.
+		 * Predicate passed to SelectedObjectsList: items whose schema has no depublication date (`depublicationDate` or `depublicatiedatum`) render at reduced opacity and are skipped during the depublish loop.
 		 *
 		 * @param {object} obj - The publication object.
 		 * @return {boolean} true when the object will be skipped.

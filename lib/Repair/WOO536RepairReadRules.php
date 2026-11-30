@@ -160,9 +160,8 @@ class WOO536RepairReadRules implements IRepairStep
 
 
     /**
-     * Repair one schema: translate Dutch match-keys (or, for a date the schema
-     * declares only under its Dutch name, restore them), then (bundled slugs
-     * only) upgrade the single-rule read shape, and persist when anything changed.
+     * Repair one schema: translate Dutch match-keys (or, for a date the schema declares only under its Dutch name, restore them),
+     * then (bundled slugs only) upgrade the single-rule read shape, and persist when anything changed.
      *
      * @param SchemaRepair $repair The schema, its mapper and the output.
      *
@@ -249,24 +248,21 @@ class WOO536RepairReadRules implements IRepairStep
     /**
      * Pure computation of the repaired authorization block.
      *
-     * Step 1 (WOO-573, every schema): translate the Dutch 1.x property names in
-     * every action's match-clauses, except a date the schema declares only
-     * under its Dutch name. Step 2 (WOO-536, bundled slugs only): upgrade the
-     * single-rule read shape to the depublicationDate-aware two-rule shape,
-     * preserving non-conditional elements such as "authenticated". Step 3
-     * (PSA-006): for the dates the schema declares only under the Dutch name,
-     * rename the English keys an earlier run of step 1 or step 2 wrote back to
-     * the Dutch names.
+     * Step 1 (WOO-573, every schema): translate the Dutch 1.x property names in every action's match-clauses,
+     * except a date the schema declares only under its Dutch name.
+     * Step 2 (WOO-536, bundled slugs only): upgrade the single-rule read shape to the depublicationDate-aware two-rule shape,
+     * preserving non-conditional elements such as "authenticated".
+     * Step 3 (PSA-006): for the dates the schema declares only under the Dutch name,
+     * rename the English keys an earlier run of step 1 or step 2 wrote back to the Dutch names.
      *
      * @param array                 $authorization The current authorization block.
      * @param string                $slug          The schema slug (decides whether step 2 applies).
-     * @param array<string, string> $dutchOnly     English name => Dutch name of each date the
-     *                                             schema declares under its Dutch name only.
+     * @param array<string, string> $dutchOnly     English name => Dutch name of each date the schema declares under its Dutch name only.
      *
-     * @return array{authorization: array, changes: string[], dropped: string[], restoreDropped: string[]} The new
-     *     block, a human-readable change list (empty = nothing to write), the "action[index].key" of Dutch keys
-     *     dropped in favour of an existing English key, and of English keys dropped in favour of an existing
-     *     Dutch key.
+     * @return array{authorization: array, changes: string[], dropped: string[], restoreDropped: string[]} The new block,
+     *     a human-readable change list (empty = nothing to write),
+     *     the "action[index].key" of Dutch keys dropped in favour of an existing English key,
+     *     and of English keys dropped in favour of an existing Dutch key.
      *
      * @spec openspec/specs/search/spec.md
      * @spec openspec/changes/publications-selection-actions/specs/publication-selection-actions/spec.md#requirement-the-server-reads-the-publication-dates-under-either-name-psa-006
@@ -329,8 +325,7 @@ class WOO536RepairReadRules implements IRepairStep
 
     /**
      * One attribute of a schema through its getter, or null when it has none.
-     * OpenRegister's Schema serves most getters through Entity::__call, which
-     * method_exists() does not see.
+     * OpenRegister's Schema serves most getters through Entity::__call, which method_exists() does not see.
      *
      * @param object $schema The schema.
      * @param string $getter The getter, e.g. `getTitle`.
@@ -353,9 +348,9 @@ class WOO536RepairReadRules implements IRepairStep
 
 
     /**
-     * Whether RenameDutchPublicationColumns moved this schema's data to the
-     * English columns. It selects schemas by title with SQL `IN`, so the title
-     * is compared trimmed and without regard to case, as the database does.
+     * Whether RenameDutchPublicationColumns moved this schema's data to the English columns.
+     * The title is compared trimmed and case-insensitively, so it agrees with that step's SQL `IN` on MySQL,
+     * whose default collation ignores trailing spaces and case.
      *
      * @param object $schema The schema.
      *
@@ -392,10 +387,8 @@ class WOO536RepairReadRules implements IRepairStep
 
     /**
      * The dates a schema declares under the Dutch name without the English one.
-     * Its objects carry the Dutch property, so a read rule keyed on the English
-     * name would never match them (PSA-006). None for a schema whose data
-     * RenameDutchPublicationColumns moved to the English columns, whatever
-     * names it still declares.
+     * Its objects carry the Dutch property, so a read rule keyed on the English name would never match them (PSA-006).
+     * None for a schema whose data RenameDutchPublicationColumns moved to the English columns, whatever names it still declares.
      *
      * @param object $schema The schema.
      *
@@ -423,19 +416,17 @@ class WOO536RepairReadRules implements IRepairStep
 
 
     /**
-     * Rename keys inside every action's conditional rules: the Dutch 1.x date
-     * names to the English ones used since #850 / RenameDutchPublicationColumns
-     * (WOO-573), or back for a schema that declares only the Dutch names.
+     * Rename keys inside every action's conditional rules:
+     * the Dutch 1.x date names to the English ones used since #850 / RenameDutchPublicationColumns (WOO-573),
+     * or back for a schema that declares only the Dutch names.
      *
-     * Applies to `read`, `create`, `update` and `delete` alike (any action whose
-     * value is a rule list; non-list siblings such as `inheritFromPublic` are
-     * left untouched). Only the top-level keys of each rule's `match` that the
-     * map names are renamed, in place; their conditions, all other keys,
-     * operators and rules are returned untouched, so the caller can compare the
-     * result with the input to learn whether anything changed. When the target
-     * key already exists in the same match, the source key is dropped and
-     * reported through `$dropped` so the operator can verify the two conditions
-     * agreed. Pure function apart from that by-ref report.
+     * Applies to `read`, `create`, `update` and `delete` alike (any action whose value is a rule list;
+     * non-list siblings such as `inheritFromPublic` are left untouched).
+     * Only the top-level keys of each rule's `match` that the map names are renamed, in place;
+     * their conditions, all other keys, operators and rules are returned untouched,
+     * so the caller can compare the result with the input to learn whether anything changed.
+     * When the target key already exists in the same match, the source key is dropped and reported through `$dropped`,
+     * so the operator can verify the two conditions agreed. Pure function apart from that by-ref report.
      *
      * @param array                 $authorization The schema's authorization block.
      * @param array<string, string> $map           Source key => target key.
@@ -464,8 +455,7 @@ class WOO536RepairReadRules implements IRepairStep
                 $match = [];
                 foreach ($rule['match'] as $key => $condition) {
                     $newKey = ($map[$key] ?? $key);
-                    // A target key that already exists wins over the source
-                    // duplicate — never clobber a rule the admin already fixed.
+                    // A target key that already exists wins over the source duplicate — never clobber a rule the admin already fixed.
                     if ($newKey !== $key && array_key_exists($newKey, $rule['match']) === true) {
                         $dropped[] = "{$action}[{$index}].{$key}";
                         continue;

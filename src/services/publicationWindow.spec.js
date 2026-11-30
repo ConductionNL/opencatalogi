@@ -2,10 +2,7 @@
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
  *
- * Unit tests for the publication window of an object of any schema: its date
- * properties (English, else Dutch), its status for each combination of P and
- * D, and what publishing or depublishing it writes. Now is 2026-06-15 at
- * noon UTC; a date without a time is its first moment, UTC.
+ * Unit tests for the publication window of an object of any schema: its date properties (English, else Dutch), its status for each combination of P and D, and what publishing or depublishing it writes. Now is 2026-06-15 at noon UTC; a date without a time is its first moment, UTC.
  */
 
 import {

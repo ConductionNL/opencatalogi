@@ -372,8 +372,7 @@ export default {
 
 	methods: {
 		/**
-		 * Whether an object is published (live) now, its depublication date
-		 * still ahead or not set. A scheduled one is not, so it can be moved to now.
+		 * Whether an object is published (live) now, its depublication date still ahead or not set. A scheduled one is not, so it can be moved to now.
 		 *
 		 * @param {object} obj - The publication object
 		 * @return {boolean} true if currently published
@@ -396,9 +395,7 @@ export default {
 		},
 
 		/**
-		 * Predicate passed to SelectedObjectsList: items whose schema has no
-		 * publication date (`publicationDate` or `publicatiedatum`) render at
-		 * reduced opacity and are skipped during the publish loop.
+		 * Predicate passed to SelectedObjectsList: items whose schema has no publication date (`publicationDate` or `publicatiedatum`) render at reduced opacity and are skipped during the publish loop.
 		 *
 		 * @param {object} obj - The publication object.
 		 * @return {boolean} true when the object will be skipped.

@@ -140,8 +140,7 @@ test.describe('Publications selection bar', () => {
 })
 
 /*
- * Publish and Depublish on a single row, and what Depublish does with a
- * scheduled publication and a concept (PSA-004, PSA-005).
+ * Publish and Depublish on a single row, and what Depublish does with a scheduled publication and a concept (PSA-004, PSA-005).
  *
  * @e2e openspec/changes/publications-selection-actions/specs/publication-selection-actions/spec.md#scenario-depublishing-one-published-row
  * @e2e openspec/changes/publications-selection-actions/specs/publication-selection-actions/spec.md#scenario-a-concept-row-offers-no-depublish

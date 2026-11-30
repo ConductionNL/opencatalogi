@@ -23,9 +23,8 @@ declare(strict_types=1);
 namespace OCA\OpenCatalogi\Service;
 
 /**
- * A publication's publication and depublication date, read under the English
- * name (`publicationDate`, `depublicationDate`) or else the Dutch one
- * (`publicatiedatum`, `depublicatiedatum`).
+ * A publication's publication and depublication date,
+ * read under the English name (`publicationDate`, `depublicationDate`) or else the Dutch one (`publicatiedatum`, `depublicatiedatum`).
  *
  * @spec openspec/changes/publications-selection-actions/specs/publication-selection-actions/spec.md#requirement-the-server-reads-the-publication-dates-under-either-name-psa-006
  */
