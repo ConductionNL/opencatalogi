@@ -74,13 +74,14 @@ class BroadcastDelegationTest extends TestCase {
 	 * A service whose container answers the given adapter, with the mocked client.
 	 *
 	 * @param BroadcastWebhook|null $webhook The adapter double, or null for none.
+	 * @param array<string, string> $values  App-config values by key; any other key answers its default.
 	 *
 	 * @return BroadcastService
 	 */
-	private function service(?BroadcastWebhook $webhook): BroadcastService {
+	private function service(?BroadcastWebhook $webhook, array $values = []): BroadcastService {
 		$config = $this->createMock(originalClassName: IAppConfig::class);
 		$config->method('getValueString')->willReturnCallback(
-			static fn (string $app, string $key, string $default = ''): string => $default
+			static fn (string $app, string $key, string $default = ''): string => $values[$key] ?? $default
 		);
 		$config->method('getValueInt')->willReturnCallback(
 			static fn (string $app, string $key, int $default = 0): int => $default
@@ -145,6 +146,74 @@ class BroadcastDelegationTest extends TestCase {
 			actual: $calls
 		);
 	}//end testABroadcastIsQueuedOnOpenRegisterWhenItDeliversPerTarget()
+
+	/**
+	 * An allowlisted rig peer is delivered directly by default: OpenRegister would refuse its private address.
+	 *
+	 * @return void
+	 */
+	public function testAnAllowlistedPeerIsDeliveredDirectlyByDefault(): void {
+		$webhook = $this->webhook(available: true);
+		$webhook->expects($this->never())->method('enqueue');
+		$this->client->expects($this->once())->method('post')->willReturn(new Response(status: 200));
+
+		$result = $this->service(webhook: $webhook, values: ['local_federation_hosts' => 'nc-fed-2'])
+			->enqueueBroadcast(url: 'http://nc-fed-2/index.php/apps/opencatalogi/api/directory', directoryUrl: self::SELF);
+
+		$this->assertSame(expected: BroadcastResult::STATUS_DELIVERED, actual: $result->status);
+	}//end testAnAllowlistedPeerIsDeliveredDirectlyByDefault()
+
+	/**
+	 * FED-OR-002 on a rig: with local_federation_delegate an allowlisted peer is queued on OpenRegister too,
+	 * on a row that allows private targets, so its delivery, retries and dead letter are logged.
+	 *
+	 * @spec openspec/changes/opencatalogi-delegate-broadcast-to-or-webhooks/specs/federation/spec.md#requirement-dead-letter-visibility-fed-or-002
+	 *
+	 * @return void
+	 */
+	public function testARigThatDelegatesQueuesItsAllowlistedPeerWithPrivateTargetsAllowed(): void {
+		$calls   = [];
+		$webhook = $this->webhook(available: true);
+		$webhook->expects($this->once())
+			->method('enqueue')
+			->willReturnCallback(
+				static function (string $url, array $payload, string $userAgent, bool $allowPrivateTargets) use (&$calls): bool {
+					$calls[] = [$url, $allowPrivateTargets];
+					return true;
+				}
+			);
+		$this->client->expects($this->never())->method('post');
+		$peer = 'http://nc-fed-2/index.php/apps/opencatalogi/api/directory';
+
+		$result = $this->service(
+			webhook: $webhook,
+			values: ['local_federation_hosts' => 'nc-fed-1,nc-fed-2', 'local_federation_delegate' => 'true']
+		)->enqueueBroadcast(url: $peer, directoryUrl: self::SELF);
+
+		$this->assertSame(expected: BroadcastResult::STATUS_ENQUEUED, actual: $result->status);
+		$this->assertSame(expected: [[$peer, true]], actual: $calls);
+	}//end testARigThatDelegatesQueuesItsAllowlistedPeerWithPrivateTargetsAllowed()
+
+	/**
+	 * A public peer on a production instance is queued without private targets.
+	 *
+	 * @return void
+	 */
+	public function testAPublicPeerIsQueuedWithoutPrivateTargets(): void {
+		$calls   = [];
+		$webhook = $this->webhook(available: true);
+		$webhook->method('enqueue')->willReturnCallback(
+			static function (string $url, array $payload, string $userAgent, bool $allowPrivateTargets) use (&$calls): bool {
+				$calls[] = $allowPrivateTargets;
+				return true;
+			}
+		);
+
+		$this->service(webhook: $webhook, values: ['local_federation_delegate' => 'true'])
+			->enqueueBroadcast(url: self::PEER, directoryUrl: self::SELF);
+
+		$this->assertSame(expected: [false], actual: $calls);
+	}//end testAPublicPeerIsQueuedWithoutPrivateTargets()
 
 	/**
 	 * A queue OpenRegister refuses does not lose the broadcast: it is delivered directly.

@@ -11,9 +11,9 @@
  * the server's state, so the draft has a past publication date: by its dates
  * alone it would look published.
  *
- * @e2e openspec/changes/publication-list-status-icons/specs/publications/spec.md#scenario-a-public-publication-starts-with-a-green-list-icon
- * @e2e openspec/changes/publication-list-status-icons/specs/publications/spec.md#scenario-a-draft-starts-with-an-orange-pencil-whatever-its-dates
- * @e2e openspec/changes/publication-list-status-icons/specs/publications/spec.md#scenario-a-withdrawn-publication-starts-with-a-red-alert
+ * @e2e openspec/changes/archive/2026-11-30-publication-list-status-icons/specs/publications/spec.md#scenario-a-public-publication-starts-with-a-green-list-icon
+ * @e2e openspec/changes/archive/2026-11-30-publication-list-status-icons/specs/publications/spec.md#scenario-a-draft-starts-with-an-orange-pencil-whatever-its-dates
+ * @e2e openspec/changes/archive/2026-11-30-publication-list-status-icons/specs/publications/spec.md#scenario-a-withdrawn-publication-starts-with-a-red-alert
  */
 import type { Page } from '@playwright/test'
 import type { SeededObject } from './workflows/_fixtures.ts'

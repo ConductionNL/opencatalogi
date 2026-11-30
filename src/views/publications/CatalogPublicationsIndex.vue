@@ -564,7 +564,7 @@ export default {
 		 *
 		 * @param {object} row The table row.
 		 * @return {string} The icon name, or '' for none.
-		 * @spec openspec/changes/publication-list-status-icons/specs/publications/spec.md#requirement-a-publication-row-starts-with-its-status-icon-req-psi-001
+		 * @spec openspec/changes/archive/2026-11-30-publication-list-status-icons/specs/publications/spec.md#requirement-a-publication-row-starts-with-its-status-icon-req-psi-001
 		 */
 		rowStatusIcon(row) {
 			return this.cardAccent(row)?.icon ?? ''
@@ -575,7 +575,7 @@ export default {
 		 *
 		 * @param {object} row The table row.
 		 * @return {string} The class, or '' for none.
-		 * @spec openspec/changes/publication-list-status-icons/specs/publications/spec.md#requirement-a-publication-row-starts-with-its-status-icon-req-psi-001
+		 * @spec openspec/changes/archive/2026-11-30-publication-list-status-icons/specs/publications/spec.md#requirement-a-publication-row-starts-with-its-status-icon-req-psi-001
 		 */
 		rowStatusClass(row) {
 			const variant = this.cardAccent(row)?.variant
@@ -590,7 +590,7 @@ export default {
 		 * @param {object} row The card's object.
 		 * @return {?{variant: string, icon: string, label: string}}
 		 * @spec openspec/specs/retrofit-2026-05-26-object-table-listing/spec.md#requirement-publication-card-req-tbl-005
-		 * @spec openspec/changes/publication-list-status-icons/specs/publications/spec.md#requirement-a-publication-row-starts-with-its-status-icon-req-psi-001
+		 * @spec openspec/changes/archive/2026-11-30-publication-list-status-icons/specs/publications/spec.md#requirement-a-publication-row-starts-with-its-status-icon-req-psi-001
 		 */
 		cardAccent(row) {
 			if (!this.isPublicationRow(row)) {
