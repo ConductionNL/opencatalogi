@@ -340,8 +340,8 @@ class BatchPublicationWriterEdgesTest extends TestCase {
 			['assessment' => 'openbaar', 'documentReference' => 'c.pdf', 'redactionLog' => $log],
 		]);
 
-		$this->assertSame(\OCA\OpenCatalogi\Service\Disclosure\DocumentRedactor::LOG_GROUNDED, $listings[0]['redactionLogState']);
-		$this->assertSame(\OCA\OpenCatalogi\Service\Disclosure\DocumentRedactor::LOG_UNREADABLE, $listings[1]['redactionLogState']);
+		$this->assertSame(expected: \OCA\OpenCatalogi\Service\Disclosure\DocumentRedactor::LOG_GROUNDED, actual: $listings[0]['redactionLogState']);
+		$this->assertSame(expected: \OCA\OpenCatalogi\Service\Disclosure\DocumentRedactor::LOG_UNREADABLE, actual: $listings[1]['redactionLogState']);
 		$this->assertArrayNotHasKey('redactionLogState', $listings[2]);
 		$this->assertStringNotContainsString('Jan Jansen', json_encode($listings));
 	}//end testTheListingCarriesTheLogStateNotItsValues()

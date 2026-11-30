@@ -73,11 +73,11 @@ class AvailabilityGoldenObjects {
  *
  * @covers \OCA\OpenCatalogi\Service\Disclosure\WooRequestStore
  * @covers \OCA\OpenCatalogi\Service\Withheld\WithheldFromPublicationStore
- * @uses \OCA\OpenCatalogi\Service\JsonList
  * @covers \OCA\OpenCatalogi\Service\Disclosure\WithheldDocumentStore
  * @covers \OCA\OpenCatalogi\Service\Portal\PortalObjectStore
  * @covers \OCA\OpenCatalogi\Service\Portal\PublicSearchRunner
  * @covers \OCA\OpenCatalogi\Service\ServiceCatalogueService
+ * @uses \OCA\OpenCatalogi\Service\JsonList
  * @uses   \OCA\OpenCatalogi\Service\ReadsObjectProperties
  * @uses   \OCA\OpenCatalogi\Service\OpenRegisterLookup
  */

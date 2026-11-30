@@ -361,7 +361,11 @@ class WooControllerTest extends TestCase {
 			->method('verifyRedaction')
 			->with('batch-1', 'a3')
 			->willReturnOnConsecutiveCalls(
-				$this->throwException(new \OCA\OpenCatalogi\Service\Disclosure\RedactionNotVerifiableException('The redaction status is failed, not verified.')),
+				$this->throwException(
+					exception: new \OCA\OpenCatalogi\Service\Disclosure\RedactionNotVerifiableException(
+						message: 'The redaction status is failed, not verified.'
+					)
+				),
 				['id' => 'a3', 'redactionVerifiedBy' => 'alice']
 			);
 

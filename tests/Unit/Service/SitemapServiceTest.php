@@ -78,6 +78,11 @@ class SitemapServiceTest extends TestCase {
 	private IURLGenerator|MockObject $urlGenerator;
 	private IAppConfig|MockObject $config;
 	private PublicationQueryService|MockObject $queryService;
+	/**
+	 * The category registry the service maps categories through.
+	 *
+	 * @var \OCA\OpenCatalogi\Service\Disclosure\WooCategoryRegistry
+	 */
 	private \OCA\OpenCatalogi\Service\Disclosure\WooCategoryRegistry $wooCategories;
 
 	/** @var \Closure(array): array What the read-rule guard returns; pass-through by default. */
@@ -526,7 +531,10 @@ class SitemapServiceTest extends TestCase {
 	 *
 	 * @return SitemapService
 	 */
-	private function mappedService(callable $answer, string $eventClass = \OCA\OpenCatalogi\Service\Disclosure\WooIndexFieldMapper::EVENT_CLASS): SitemapService {
+	private function mappedService(
+		callable $answer,
+		string $eventClass = \OCA\OpenCatalogi\Service\Disclosure\WooIndexFieldMapper::EVENT_CLASS
+	): SitemapService {
 		$dispatcher = $this->createMock(\OCP\EventDispatcher\IEventDispatcher::class);
 		$dispatcher->method('dispatchTyped')->willReturnCallback(static function (object $event) use ($answer): void {
 			$answer($event);
@@ -1768,7 +1776,7 @@ class SitemapServiceTest extends TestCase {
 	 * @spec openspec/changes/archive/2026-11-25-woo-national-output-assurance/specs/woo-compliance/spec.md#requirement-a-pipeline-failure-reaches-a-named-group-req-wno-004
 	 */
 	public function testADocumentHeldBackByTheXsdRaisesAnIncident(): void {
-		$incidents = $this->createMock(\OCA\OpenCatalogi\Service\Disclosure\PipelineIncidents::class);
+		$incidents = $this->createMock(originalClassName: \OCA\OpenCatalogi\Service\Disclosure\PipelineIncidents::class);
 		$incidents->expects($this->once())->method('raise')->with(
 			SitemapService::XSD_INVALID,
 			'https://example.com/fout.pdf',
@@ -1791,7 +1799,7 @@ class SitemapServiceTest extends TestCase {
 	 */
 	public function testARefusedSitemapRaisesAndAnUnknownNameDoesNot(): void {
 		$raised = [];
-		$incidents = $this->createMock(\OCA\OpenCatalogi\Service\Disclosure\PipelineIncidents::class);
+		$incidents = $this->createMock(originalClassName: \OCA\OpenCatalogi\Service\Disclosure\PipelineIncidents::class);
 		$incidents->method('raise')->willReturnCallback(
 			static function (string $kind, string $subject, string $message) use (&$raised): void {
 				$raised[] = [$kind, $subject, $message];

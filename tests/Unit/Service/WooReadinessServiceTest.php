@@ -578,7 +578,7 @@ XML;
 			$this->settingsService,
 			$this->config,
 			$this->urlGenerator,
-			incidents: $this->createMock(\OCA\OpenCatalogi\Service\Disclosure\PipelineIncidents::class)
+			incidents: $this->createMock(originalClassName: \OCA\OpenCatalogi\Service\Disclosure\PipelineIncidents::class)
 		);
 
 		$report = $service->runCheck();

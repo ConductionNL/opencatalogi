@@ -29,9 +29,9 @@
  * @covers \OCA\OpenCatalogi\Service\Publication\CommentPeriodWithdrawalService
  * @covers \OCA\OpenCatalogi\Service\Disclosure\WooRequestStore
  * @covers \OCA\OpenCatalogi\Service\Withheld\WithheldFromPublicationStore
- * @uses \OCA\OpenCatalogi\Service\JsonList
  * @covers \OCA\OpenCatalogi\Service\Disclosure\WithheldDocumentStore
  * @covers \OCA\OpenCatalogi\Service\ReadsObjectProperties
+ * @uses \OCA\OpenCatalogi\Service\JsonList
  */
 
 declare(strict_types=1);

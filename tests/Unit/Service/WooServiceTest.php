@@ -349,11 +349,11 @@ class WooFakeTransitionEngine {
 /**
  * @covers \OCA\OpenCatalogi\Service\WooService
  * @covers \OCA\OpenCatalogi\Service\RegisterBindings
+ * @covers \OCA\OpenCatalogi\Service\Disclosure\BatchPublicationWriter
+ * @covers \OCA\OpenCatalogi\Service\Disclosure\DocumentRedactor
  * @uses \OCA\OpenCatalogi\Service\ReadsObjectProperties
  * @uses \OCA\OpenCatalogi\Service\Disclosure\PipelineIncidents
  * @uses \OCA\OpenCatalogi\Service\BomCsv
- * @covers \OCA\OpenCatalogi\Service\Disclosure\BatchPublicationWriter
- * @covers \OCA\OpenCatalogi\Service\Disclosure\DocumentRedactor
  * @uses \OCA\OpenCatalogi\Service\Publication\EmbeddedTitleWriter
  * @uses \OCA\OpenCatalogi\Service\Publication\TitleNotWritten
  * @uses \OCA\OpenCatalogi\Service\Publication\OfficeTitleUpdate
@@ -937,7 +937,7 @@ class WooServiceTest extends TestCase {
 	 */
 	public function testAFailedPublishRaisesAPipelineIncident(): void {
 		$raised = [];
-		$incidents = $this->createMock(\OCA\OpenCatalogi\Service\Disclosure\PipelineIncidents::class);
+		$incidents = $this->createMock(originalClassName: \OCA\OpenCatalogi\Service\Disclosure\PipelineIncidents::class);
 		$incidents->method('raise')->willReturnCallback(
 			static function (string $kind, string $subject, string $message) use (&$raised): void {
 				$raised[] = [$kind, $subject, $message];
