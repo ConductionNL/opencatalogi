@@ -519,11 +519,8 @@
     "@nextcloud/no-deprecated-library-props": {
       "count": 1
     },
-    "eqeqeq": {
-      "count": 1
-    },
     "jsdoc/require-param-type": {
-      "count": 5
+      "count": 3
     },
     "no-console": {
       "count": 1
@@ -547,11 +544,8 @@
     "@nextcloud/no-deprecated-library-props": {
       "count": 1
     },
-    "eqeqeq": {
-      "count": 1
-    },
     "jsdoc/require-param-type": {
-      "count": 6
+      "count": 3
     },
     "no-console": {
       "count": 1
