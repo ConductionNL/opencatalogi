@@ -524,27 +524,15 @@ const DEFAULT_LAYOUT = [
 		gridWidth: 12,
 		gridHeight: 5,
 	},
-	{
-		id: 11,
-		widgetId: 'usage',
-		gridX: 0,
-		gridY: 11,
-		gridWidth: 8,
-		gridHeight: 5,
-	},
-	{
-		id: 12,
-		widgetId: 'popular-searches',
-		gridX: 8,
-		gridY: 11,
-		gridWidth: 4,
-		gridHeight: 5,
-	},
+	// TODO: Re-add when the usage and search widgets mean something to a Woo user (#3221). Do NOT remove.
+	// Restoring them puts the status lists below back at gridY 16.
+	// { id: 11, widgetId: 'usage', gridX: 0, gridY: 11, gridWidth: 8, gridHeight: 5 },
+	// { id: 12, widgetId: 'popular-searches', gridX: 8, gridY: 11, gridWidth: 4, gridHeight: 5 },
 	{
 		id: 6,
 		widgetId: 'concept-publications',
 		gridX: 0,
-		gridY: 16,
+		gridY: 11,
 		gridWidth: 4,
 		gridHeight: 5,
 	},
@@ -552,7 +540,7 @@ const DEFAULT_LAYOUT = [
 		id: 8,
 		widgetId: 'published-publications',
 		gridX: 4,
-		gridY: 16,
+		gridY: 11,
 		gridWidth: 4,
 		gridHeight: 5,
 	},
@@ -560,7 +548,7 @@ const DEFAULT_LAYOUT = [
 		id: 10,
 		widgetId: 'depublished-publications',
 		gridX: 8,
-		gridY: 16,
+		gridY: 11,
 		gridWidth: 4,
 		gridHeight: 5,
 	},
@@ -773,16 +761,9 @@ export default {
 					title: t('opencatalogi', 'Activity'),
 					type: 'custom',
 				},
-				{
-					id: 'usage',
-					title: t('opencatalogi', 'Publication views'),
-					type: 'custom',
-				},
-				{
-					id: 'popular-searches',
-					title: t('opencatalogi', 'Popular Search Terms'),
-					type: 'custom',
-				},
+				// TODO: Re-add with their layout entries (#3221). Do NOT remove.
+				// { id: 'usage', title: t('opencatalogi', 'Publication views'), type: 'custom' },
+				// { id: 'popular-searches', title: t('opencatalogi', 'Popular Search Terms'), type: 'custom' },
 				{
 					id: 'concept-publications',
 					title: t('opencatalogi', 'Concept Publications'),
@@ -841,8 +822,9 @@ export default {
 					this.fetchPublicationAggregations(),
 					this.fetchAllPublications(),
 					this.fetchActivityChart(),
-					this.fetchUsageChart(),
-					this.fetchPopularSearchTerms(),
+					// TODO: Re-add with the usage and search widgets (#3221). Do NOT remove.
+					// this.fetchUsageChart(),
+					// this.fetchPopularSearchTerms(),
 				])
 			} catch (err) {
 				this.error =
