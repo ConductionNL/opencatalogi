@@ -12,6 +12,7 @@ import {
 	selectionPlugin,
 } from '@conduction/nextcloud-vue'
 import { getRequestToken } from '@nextcloud/auth'
+import { loadState } from '@nextcloud/initial-state'
 import { defineStore } from 'pinia'
 import { normaliseIdList } from '../../services/catalogScope.js'
 import { translationSaveOptions } from '../../services/publicationTranslations.js'
@@ -82,6 +83,8 @@ let menuCatalogsWalk = null
 // The settings read in flight, so concurrent callers at boot share one request.
 let settingsRequest = null
 let fullSchemasRequest = null
+// Bare collection reads in flight, by type, so concurrent boot callers share one request.
+const bareCollectionReads = new Map()
 
 const SETTINGS_URL = '/index.php/apps/opencatalogi/api/settings'
 
@@ -640,6 +643,27 @@ async function applyToAttachments(store, { fileIds, act, onProgress }) {
 	dropFromAttachmentSelection(store, successful)
 
 	return { successful, failed }
+}
+
+/**
+ * A type's register and schema as the page's initial state carries them
+ * (ProvideManifestConfigStateListener), so a read can go out before the
+ * settings read answers. Null when either is missing.
+ *
+ * @param {string} type The object type.
+ * @return {{source: string, register: string, schema: string}|null} The pair, or null.
+ *
+ * @spec openspec/specs/generic-object-modals/spec.md
+ */
+export function initialStateSchemaConfig(type) {
+	try {
+		const register = loadState('opencatalogi', `${type}_register`, '')
+		const schema = loadState('opencatalogi', `${type}_schema`, '')
+		if (!register || !schema) return null
+		return { source: 'openregister', register: String(register), schema: String(schema) }
+	} catch {
+		return null
+	}
 }
 
 /**
@@ -1805,8 +1829,11 @@ export const useObjectStore = defineStore('object', {
 				}
 			}
 
-			// Fall back to settings configuration
+			// Fall back to settings configuration; before they answer, to the
+			// pair the page's initial state carries.
 			if (!this.settings) {
+				const fromPage = initialStateSchemaConfig(objectType)
+				if (fromPage) return fromPage
 				throw new Error('Settings not loaded')
 			}
 
@@ -1921,16 +1948,39 @@ export const useObjectStore = defineStore('object', {
 		 * @param append
 		 * @spec openspec/specs/generic-object-modals/spec.md
 		 */
-		async fetchCollection(type, params = {}, append = false) {
+		fetchCollection(type, params = {}, append = false) {
+			if (append || !isBareFetch(params)) {
+				return this._fetchCollection(type, params, append)
+			}
+			const shared = bareCollectionReads.get(type)
+			if (shared) return shared
+			const read = this._fetchCollection(type, params, append).finally(() => {
+				if (bareCollectionReads.get(type) === read) bareCollectionReads.delete(type)
+			})
+			bareCollectionReads.set(type, read)
+			return read
+		},
+
+		/**
+		 * One collection read; callers go through fetchCollection.
+		 *
+		 * @param {string} type - Object type
+		 * @param {object} params - Query parameters
+		 * @param {boolean} append - Whether to append results to existing collection
+		 * @return {Promise<void>}
+		 * @private
+		 * @spec openspec/specs/generic-object-modals/spec.md
+		 */
+		async _fetchCollection(type, params = {}, append = false) {
 			const fetchStarted = ++menuCatalogsSequence
 			this.setLoading(type, true)
 			this.setState(type, { success: null, error: null })
 
 			try {
-				// Ensure settings are loaded first
-				if (!this.settings) {
-					await this.fetchSettings()
-				}
+				// Ensure settings are loaded first, unless the page already
+				// carries this type's register and schema: then the read goes
+				// out beside the settings read instead of after it.
+				if (!this.settings) await this._settingsBefore(type)
 
 				const response = await fetch(
 					this._constructApiUrl(
@@ -2040,9 +2090,7 @@ export const useObjectStore = defineStore('object', {
 		 * @spec openspec/specs/retrofit-2026-05-26-app-shell-settings/spec.md#requirement-catalog-driven-main-menu-req-shell-004
 		 */
 		async _walkMenuCatalogs() {
-			if (!this.settings) {
-				await this.fetchSettings()
-			}
+			if (!this.settings) await this._settingsBefore('catalog')
 
 			const results = []
 			let page = 1
@@ -2083,9 +2131,7 @@ export const useObjectStore = defineStore('object', {
 		 * @spec openspec/specs/publications/spec.md#requirement-publication-list-endpoint-must-filter-by-the-catalogs-configured-registers-and-schemas-pub-003
 		 */
 		async fetchMenuCatalogBySlug(slug) {
-			if (!this.settings) {
-				await this.fetchSettings()
-			}
+			if (!this.settings) await this._settingsBefore('catalog')
 
 			const response = await fetch(
 				this._constructApiUrl('catalog', null, null, {
@@ -2180,6 +2226,25 @@ export const useObjectStore = defineStore('object', {
 			} finally {
 				this.setLoading(loadingKey, false)
 			}
+		},
+
+		/**
+		 * Wait for the settings before a read of `type`, unless the page's
+		 * initial state (or an earlier registration) already gives its
+		 * register and schema: then the settings read is only started.
+		 *
+		 * @param {string} type - Object type
+		 * @return {Promise<void>}
+		 * @private
+		 * @spec openspec/specs/generic-object-modals/spec.md
+		 */
+		_settingsBefore(type) {
+			if (this.settings) return Promise.resolve()
+			if (this.objectTypeRegistry[type] || initialStateSchemaConfig(type)) {
+				this.fetchSettings().catch(() => {})
+				return Promise.resolve()
+			}
+			return this.fetchSettings()
 		},
 
 		/**
@@ -2779,6 +2844,19 @@ export const useObjectStore = defineStore('object', {
 		 */
 		async preloadCollections(options = {}) {
 			try {
+				// The catalog read (the navigation's source) goes out beside the
+				// settings read when the page carries the catalog's register and
+				// schema, instead of after it.
+				const earlyCatalogs =
+					!this.settings
+					&& typeof options.later === 'function'
+					&& initialStateSchemaConfig('catalog')
+						? this.fetchCollection('catalog').catch((error) => {
+							// eslint-disable-next-line no-console
+							console.warn('Failed to preload collection for type catalog:', error)
+						})
+						: null
+
 				if (!this.settings) {
 					await this.fetchSettings()
 				}
@@ -2803,7 +2881,7 @@ export const useObjectStore = defineStore('object', {
 					await load(objectTypes)
 					return
 				}
-				await load(objectTypes.filter((type) => type === 'catalog'))
+				await (earlyCatalogs || load(objectTypes.filter((type) => type === 'catalog')))
 				await options.later()
 				await load(objectTypes.filter((type) => type !== 'catalog'))
 			} catch (error) {
