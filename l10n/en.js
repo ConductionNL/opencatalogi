@@ -1,6 +1,7 @@
 OC.L10N.register(
     "opencatalogi",
     {
+        "Too many uploads in a short time: the server allows a limited number per minute. Wait a minute, then retry the files that failed.": "Too many uploads in a short time: the server allows a limited number per minute. Wait a minute, then retry the files that failed.",
         "Show which documents of a publication were withheld, and on which grounds": "Show which documents of a publication were withheld, and on which grounds",
         "Show withheld documents": "Show withheld documents",
         "Show on a public Woo decision which documents were withheld and on which refusal grounds, without their content.": "Show on a public Woo decision which documents were withheld and on which refusal grounds, without their content.",

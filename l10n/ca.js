@@ -1,6 +1,7 @@
 OC.L10N.register(
     "opencatalogi",
     {
+        "Too many uploads in a short time: the server allows a limited number per minute. Wait a minute, then retry the files that failed.": "Massa pujades en poc temps: el servidor només permet un nombre limitat per minut. Espereu un minut i torneu a provar els fitxers que han fallat.",
         "Action": "Acció",
         "Add": "Afegeix",
         "Back": "Enrere",

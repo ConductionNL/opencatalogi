@@ -1263,9 +1263,7 @@ export default {
 
 				const rejected = results.filter((r) => r.status === 'rejected')
 				if (rejected.length > 0) {
-					const firstError = rejected[0].reason
-					this.error =
-						firstError?.response?.data?.error ?? String(firstError)
+					this.error = this.uploadErrorMessage(rejected[0].reason)
 				} else {
 					this.success = true
 				}
@@ -1280,11 +1278,28 @@ export default {
 				this.updateUploadCounts()
 				if (specificFile) return idMap
 			} catch (err) {
-				this.error = err.response?.data?.error ?? err
+				this.error = this.uploadErrorMessage(err)
 			} finally {
 				this.loading = false
 				this.tagsLoading = false
 			}
+		},
+
+		/**
+		 * What the dialog says about a failed upload: a rate limit (429) in words, else the server's own error, else the error itself.
+		 *
+		 * @param {object} error - The failed upload's error
+		 * @return {string} The message
+		 * @spec openspec/changes/archive/2026-05-31-retrofit-2026-05-26-object-modals/tasks.md#task-4
+		 */
+		uploadErrorMessage(error) {
+			if (error?.response?.status === 429) {
+				return t(
+					'opencatalogi',
+					'Too many uploads in a short time: the server allows a limited number per minute. Wait a minute, then retry the files that failed.',
+				)
+			}
+			return error?.response?.data?.error ?? String(error)
 		},
 
 		// Utility method to get register and schema IDs from publication object
