@@ -119,6 +119,21 @@ class PublicationQueryService implements PublicationQueryServiceInterface {
 	private const OR_LANGUAGE_SERVICE = 'OCA\OpenRegister\Service\LanguageService';
 
 	/**
+	 * Raw chunk-search fields a search row must never carry, as array keys.
+	 *
+	 * @var array<string, true>
+	 */
+	private const CHUNK_FIELDS = [
+		'_snippet' => true,
+		'snippet' => true,
+		'chunk' => true,
+		'chunk_id' => true,
+		'chunkId' => true,
+		'score' => true,
+		'_score' => true,
+	];
+
+	/**
 	 * Whether the missing-runAsAnonymous() warning has been logged this request.
 	 *
 	 * @var bool
@@ -728,38 +743,14 @@ class PublicationQueryService implements PublicationQueryServiceInterface {
 
 		$rowArray['@self']['schema'] = $schemaSlug;
 
-		// RET-006 belt-and-braces: `status: 'archived'` is a terminal-hidden state
-		// that MUST NOT appear on any public surface, regardless of publish/depublish
-		// dates. The schema-level SQL RBAC does not include a status-check (would need
-		// a `status: {$ne: archived}` clause on the read-rules; that clause interacts
-		// badly with legacy rows where `status` is NULL — SQL treats `NULL != x` as
-		// unknown, which would silently drop pre-status-migration rows). Enforcing here
-		// in PHP is deterministic and safe for legacy data.
-		if (($rowArray['status'] ?? null) === 'archived') {
-			$this->appliedFilters?->increment(
-				name: AppliedFilters::ARCHIVED_EXCLUDED,
-				reason: 'Archived publications are never shown on a public list.'
-			);
-			return null;
-		}
-
-		// REQ-PLC-006: an unlisted publication is reachable at its own link, never found by search.
-		if (UnlistedPublications::isUnlisted(row: $rowArray) === true) {
+		if ($this->isHiddenFromPublicLists(rowArray: $rowArray) === true) {
 			return null;
 		}
 
 		// Strip any raw chunk-search fields OR might have attached to the row.
 		// Defence-in-depth: OR already resolves each chunk hit to its owning
 		// ObjectEntity, so these fields should never be present.
-		unset(
-			$rowArray['_snippet'],
-			$rowArray['snippet'],
-			$rowArray['chunk'],
-			$rowArray['chunk_id'],
-			$rowArray['chunkId'],
-			$rowArray['score'],
-			$rowArray['_score']
-		);
+		$rowArray = array_diff_key($rowArray, self::CHUNK_FIELDS);
 
 		if ($schemaSlug === 'document') {
 			return $this->withLinkedPublication(rowArray: $rowArray, run: $run);
@@ -767,6 +758,37 @@ class PublicationQueryService implements PublicationQueryServiceInterface {
 
 		return $rowArray;
 	}//end shapeCandidateRow()
+
+	/**
+	 * Whether a row never shows on a public list: archived, or unlisted.
+	 *
+	 * RET-006 belt-and-braces: `status: 'archived'` is a terminal-hidden state
+	 * that MUST NOT appear on any public surface, regardless of publish/depublish
+	 * dates. The schema-level SQL RBAC does not include a status-check (would need
+	 * a `status: {$ne: archived}` clause on the read-rules; that clause interacts
+	 * badly with legacy rows where `status` is NULL — SQL treats `NULL != x` as
+	 * unknown, which would silently drop pre-status-migration rows). Enforcing here
+	 * in PHP is deterministic and safe for legacy data. REQ-PLC-006: an unlisted
+	 * publication is reachable at its own link, never found by search.
+	 *
+	 * @param array $rowArray The candidate row.
+	 *
+	 * @return bool True when the row is left out.
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md
+	 */
+	private function isHiddenFromPublicLists(array $rowArray): bool {
+		if (($rowArray['status'] ?? null) === 'archived') {
+			$this->appliedFilters?->increment(
+				name: AppliedFilters::ARCHIVED_EXCLUDED,
+				reason: 'Archived publications are never shown on a public list.'
+			);
+			return true;
+		}
+
+		return UnlistedPublications::isUnlisted(row: $rowArray);
+
+	}//end isHiddenFromPublicLists()
 
 	/**
 	 * The slug of a schema, looked up through the SchemaMapper once per request.
@@ -1010,31 +1032,49 @@ class PublicationQueryService implements PublicationQueryServiceInterface {
 
 		$kept = [];
 		foreach ($schemaIds as $schemaId) {
-			try {
-				$schema = $schemaMapper->find((int)$schemaId);
-				$authorization = $schema->getAuthorization();
-				$slug = (string)$schema->getSlug();
-			} catch (\Throwable $e) {
-				$this->logger?->warning(
-					'WOO-574: schema lookup failed in the read-rule guard — schema excluded from anonymous scope',
-					['schemaId' => $schemaId, 'error' => $e->getMessage()]
-				);
-				continue;
+			if ($this->schemaHasReadRules(schemaMapper: $schemaMapper, schemaId: $schemaId) === true) {
+				$kept[] = (int)$schemaId;
 			}
-
-			if (is_array($authorization) === false || empty($authorization['read']) === true) {
-				$this->logger?->warning(
-					'WOO-574: schema has no authorization.read rules — excluded from anonymous search (SCH-PFTS-CAT-002)',
-					['schemaId' => $schemaId, 'schema' => $slug]
-				);
-				continue;
-			}//end if
-
-			$kept[] = (int)$schemaId;
-		}//end foreach
+		}
 
 		return $kept;
 	}//end dropSchemasWithoutReadRules()
+
+	/**
+	 * Whether a schema carries non-empty `authorization.read` rules; a schema that
+	 * cannot be read, or has none, is logged and answers false.
+	 *
+	 * @param object     $schemaMapper OpenRegister's SchemaMapper.
+	 * @param int|string $schemaId     The schema id.
+	 *
+	 * @return bool True when the schema keeps its place in the anonymous scope.
+	 *
+	 * @spec openspec/changes/archive/2026-08-28-fix-fts-catalog-model-alignment/specs/search/spec.md
+	 */
+	private function schemaHasReadRules(object $schemaMapper, int|string $schemaId): bool {
+		try {
+			$schema = $schemaMapper->find((int)$schemaId);
+			$authorization = $schema->getAuthorization();
+			$slug = (string)$schema->getSlug();
+		} catch (\Throwable $e) {
+			$this->logger?->warning(
+				'WOO-574: schema lookup failed in the read-rule guard — schema excluded from anonymous scope',
+				['schemaId' => $schemaId, 'error' => $e->getMessage()]
+			);
+			return false;
+		}
+
+		if (is_array($authorization) === false || empty($authorization['read']) === true) {
+			$this->logger?->warning(
+				'WOO-574: schema has no authorization.read rules — excluded from anonymous search (SCH-PFTS-CAT-002)',
+				['schemaId' => $schemaId, 'schema' => $slug]
+			);
+			return false;
+		}
+
+		return true;
+
+	}//end schemaHasReadRules()
 
 	/**
 	 * Apply the SCH-PFTS-CAT-002 read-rule guard to a catalog's schema scope.
@@ -1820,37 +1860,47 @@ class PublicationQueryService implements PublicationQueryServiceInterface {
 			return [];
 		}
 
-		try {
-			$registerMapper = $this->container->get('OCA\\OpenRegister\\Db\\RegisterMapper');
-			$schemaMapper = $this->container->get('OCA\\OpenRegister\\Db\\SchemaMapper');
-		} catch (\Throwable $e) {
-			$this->logger?->warning(
-				'WOO-517: could not resolve OR mappers for document-schema widening',
-				['error' => $e->getMessage()]
-			);
+		$mappers = $this->registerAndSchemaMappers();
+		if ($mappers === null) {
 			return [];
-		}
-
-		$already = [];
-		foreach ($schemas as $sid) {
-			$already[(int)$sid] = true;
 		}
 
 		$found = [];
 		foreach ($registerIds as $registerId) {
 			foreach ($this->documentSchemaIdsOfRegister(
-				registerMapper: $registerMapper,
-				schemaMapper: $schemaMapper,
+				registerMapper: $mappers[0],
+				schemaMapper: $mappers[1],
 				registerId: (int)$registerId
 			) as $sid) {
-				if (isset($already[$sid]) === false) {
-					$found[$sid] = true;
-				}
+				$found[$sid] = true;
 			}
 		}
 
-		return array_keys($found);
+		return array_keys(array_diff_key($found, array_flip(array_map('intval', $schemas))));
 	}//end resolveDocumentSchemaIds()
+
+	/**
+	 * OpenRegister's RegisterMapper and SchemaMapper, or null (logged) when OpenRegister is not there.
+	 *
+	 * @return array{0: object, 1: object}|null
+	 *
+	 * @spec openspec/changes/archive/2026-11-30-add-document-content-search/tasks.md#task-3
+	 */
+	private function registerAndSchemaMappers(): ?array {
+		try {
+			return [
+				$this->container->get('OCA\\OpenRegister\\Db\\RegisterMapper'),
+				$this->container->get('OCA\\OpenRegister\\Db\\SchemaMapper'),
+			];
+		} catch (\Throwable $e) {
+			$this->logger?->warning(
+				'WOO-517: could not resolve OR mappers for document-schema widening',
+				['error' => $e->getMessage()]
+			);
+			return null;
+		}
+
+	}//end registerAndSchemaMappers()
 
 	/**
 	 * The schema ids one register carries that are slugged `document`.
