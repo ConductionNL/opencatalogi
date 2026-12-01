@@ -23,7 +23,6 @@ declare(strict_types=1);
 
 namespace OCA\OpenCatalogi\Repair;
 
-use OCA\OpenCatalogi\Service\PublicationDates;
 use OCP\Migration\IOutput;
 use OCP\Migration\IRepairStep;
 use OCP\App\IAppManager;
@@ -185,7 +184,7 @@ class WOO536RepairReadRules implements IRepairStep
         $result = $this->computeAuthorizationChanges(
             authorization: $authorization,
             slug: $slug,
-            dutchOnly: self::dutchOnlyDates(schema: $repair->schema)
+            dutchOnly: (new DutchOnlyDates())->forSchema(schema: $repair->schema)
         );
         foreach ($result['dropped'] as $where) {
             $repair->output->warning(
@@ -273,7 +272,7 @@ class WOO536RepairReadRules implements IRepairStep
         $restoreDropped = [];
         $changes        = [];
 
-        $toEnglish  = array_diff_key(self::dutchToEnglish(), array_flip($dutchOnly));
+        $toEnglish  = array_diff_key(DutchOnlyDates::DUTCH_TO_ENGLISH, array_flip($dutchOnly));
         $translated = $this->renameMatchKeys(authorization: $authorization, map: $toEnglish, dropped: $dropped);
         if ($translated !== $authorization) {
             $changes[] = 'Dutch keys translated (WOO-573)';
@@ -302,117 +301,6 @@ class WOO536RepairReadRules implements IRepairStep
         ];
 
     }//end computeAuthorizationChanges()
-
-
-    /**
-     * A schema's properties, or null when the schema does not expose them.
-     *
-     * @param object $schema The schema.
-     *
-     * @return array|null The properties.
-     */
-    private static function propertiesOf(object $schema): ?array
-    {
-        $properties = self::attributeOf(schema: $schema, getter: 'getProperties');
-        if (is_array($properties) === false) {
-            return null;
-        }
-
-        return $properties;
-
-    }//end propertiesOf()
-
-
-    /**
-     * One attribute of a schema through its getter, or null when it has none.
-     * OpenRegister's Schema serves most getters through Entity::__call, which method_exists() does not see.
-     *
-     * @param object $schema The schema.
-     * @param string $getter The getter, e.g. `getTitle`.
-     *
-     * @return mixed The value.
-     */
-    private static function attributeOf(object $schema, string $getter): mixed
-    {
-        if (is_callable([$schema, $getter]) === false) {
-            return null;
-        }
-
-        try {
-            return $schema->$getter();
-        } catch (\BadFunctionCallException) {
-            return null;
-        }
-
-    }//end attributeOf()
-
-
-    /**
-     * Whether RenameDutchPublicationColumns moved this schema's data to the English columns.
-     * The title is compared trimmed and case-insensitively, so it agrees with that step's SQL `IN` on MySQL,
-     * whose default collation ignores trailing spaces and case.
-     *
-     * @param object $schema The schema.
-     *
-     * @return bool
-     */
-    private static function hasRenamedColumns(object $schema): bool
-    {
-        $title = self::attributeOf(schema: $schema, getter: 'getTitle');
-        if (is_string($title) === false) {
-            return false;
-        }
-
-        $titles = array_map('mb_strtolower', RenameDutchPublicationColumns::SCHEMA_TITLES);
-
-        return in_array(mb_strtolower(trim($title)), $titles, true);
-
-    }//end hasRenamedColumns()
-
-
-    /**
-     * The Dutch 1.x date names and the English names WOO-573 renames them to.
-     *
-     * @return array<string, string> Dutch name => English name.
-     */
-    private static function dutchToEnglish(): array
-    {
-        return [
-            PublicationDates::PUBLICATION[1]   => PublicationDates::PUBLICATION[0],
-            PublicationDates::DEPUBLICATION[1] => PublicationDates::DEPUBLICATION[0],
-        ];
-
-    }//end dutchToEnglish()
-
-
-    /**
-     * The dates a schema declares under the Dutch name without the English one.
-     * Its objects carry the Dutch property, so a read rule keyed on the English name would never match them (PSA-006).
-     * None for a schema whose data RenameDutchPublicationColumns moved to the English columns, whatever names it still declares.
-     *
-     * @param object $schema The schema.
-     *
-     * @return array<string, string> English name => Dutch name, per such date.
-     *
-     * @spec openspec/changes/publications-selection-actions/specs/publication-selection-actions/spec.md#requirement-the-server-reads-the-publication-dates-under-either-name-psa-006
-     */
-    private static function dutchOnlyDates(object $schema): array
-    {
-        if (self::hasRenamedColumns(schema: $schema) === true) {
-            return [];
-        }
-
-        $properties = (self::propertiesOf(schema: $schema) ?? []);
-        $dutchOnly  = [];
-        foreach (self::dutchToEnglish() as $dutch => $english) {
-            if (array_key_exists($dutch, $properties) === true && array_key_exists($english, $properties) === false) {
-                $dutchOnly[$english] = $dutch;
-            }
-        }
-
-        return $dutchOnly;
-
-    }//end dutchOnlyDates()
 
 
     /**

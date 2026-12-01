@@ -40,6 +40,8 @@ trait ChecksPublicationWindow {
 	 *
 	 * @return boolean True if the object is published, false otherwise.
 	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) PublicationDates is a pure read over the record (PSA-006).
+	 *
 	 * @spec openspec/specs/auto-publishing/spec.md#APB-006
 	 * @spec openspec/changes/publications-selection-actions/specs/publication-selection-actions/spec.md#requirement-the-server-reads-the-publication-dates-under-either-name-psa-006
 	 */
