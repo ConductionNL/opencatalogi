@@ -7,8 +7,9 @@
  * of each schema opens.
  */
 
+import { ICON_MAP } from '@conduction/nextcloud-vue'
 import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
-import { reactive } from 'vue'
+import { h, reactive } from 'vue'
 import CatalogPublicationsIndex from './CatalogPublicationsIndex.vue'
 import { navigationStore, objectStore } from '../../store/store.js'
 
@@ -84,6 +85,31 @@ function mountPage({
 }
 
 const indexPage = (wrapper) => wrapper.findComponent({ name: 'CnIndexPage' })
+
+/** The question mark the library's CnIcon draws for a name it does not know. */
+const UnknownIcon = {
+	render: () => h('span', { class: 'help-circle-outline-icon' }),
+}
+
+/**
+ * A row's icon cell as CnDataTable 2.129.0 renders it: the icon the name resolves to, for every row.
+ *
+ * @param {string} name The icon name rowIcon gives the row.
+ * @return {object} The mounted cell.
+ */
+function iconCell(name) {
+	const icon = ICON_MAP[name] || UnknownIcon
+	return mount({
+		render: () =>
+			h('table', [
+				h('tr', [
+					h('td', { class: 'cn-table-col--icon' }, [
+						h(icon, { size: 20 }),
+					]),
+				]),
+			]),
+	})
+}
 
 // A page left mounted would react to the next test's menu list.
 enableAutoUnmount(afterEach)
@@ -380,6 +406,51 @@ describe('CatalogPublicationsIndex', () => {
 				publicationDate: '2020-01-01',
 			}),
 		).toBeNull()
+	})
+
+	it('starts each publication row with its status icon, colored by status, and leaves other rows plain', async () => {
+		objectStore.menuCatalogs = [catalog('woo', [19], [173, 184])]
+		const { wrapper } = mountPage()
+		await flushPromises()
+
+		const { rowIcon, rowClass } = indexPage(wrapper).vm.$attrs
+		const self = { register: 19, schema: 173 }
+		const published = { '@self': self, publicationDate: '2020-01-01' }
+		const depublished = { ...published, depublicationDate: '2021-01-01' }
+		const concept = { '@self': self }
+		const other = {
+			'@self': { register: 19, schema: 184 },
+			publicationDate: '2020-01-01',
+		}
+
+		expect(rowIcon(published)).toBe('ListBoxOutline')
+		expect(rowClass(published)).toBe('publication-row--success')
+		expect(rowIcon(depublished)).toBe('AlertOutline')
+		expect(rowClass(depublished)).toBe('publication-row--error')
+		expect(rowIcon(concept)).toBe('Pencil')
+		expect(rowClass(concept)).toBe('publication-row--warning')
+		expect(rowClass(other)).toBe('')
+	})
+
+	it("draws no icon in the icon cell of another schema's row in a catalog with publications", async () => {
+		objectStore.menuCatalogs = [catalog('woo', [19], [173, 184])]
+		const { wrapper } = mountPage()
+		await flushPromises()
+
+		const { rowIcon } = indexPage(wrapper).vm.$attrs
+		const other = { '@self': { register: 19, schema: 184 } }
+
+		expect(
+			iconCell(rowIcon(other)).find('td.cn-table-col--icon').element.children,
+		).toHaveLength(0)
+	})
+
+	it('gives a catalog without publications no icon column', async () => {
+		objectStore.menuCatalogs = [catalog('code', [19], [184, 185])]
+		const { wrapper } = mountPage({ slug: 'code' })
+		await flushPromises()
+
+		expect(indexPage(wrapper).vm.$attrs.rowIcon).toBeNull()
 	})
 
 	it('uses the first pair, with the other-pair config, for a catalog without the publication pair', async () => {

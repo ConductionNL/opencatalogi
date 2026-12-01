@@ -216,6 +216,13 @@ const CnIndexPage = {
 	},
 }
 
+// The library's icon registry, which CnIcon reads before falling back to a question mark.
+const ICON_MAP = {}
+
+function registerIcons(icons) {
+	Object.assign(ICON_MAP, icons)
+}
+
 // The library's objects-changed signal, reduced to a no-op.
 function dispatchObjectsChanged() {
 	return true
@@ -239,6 +246,8 @@ module.exports = {
 	useObjectStore: createObjectStore('conduction-objects'),
 	CnAppNav,
 	CnIndexPage,
+	ICON_MAP,
+	registerIcons,
 	dispatchObjectsChanged,
 	isNewTabHandled,
 	openRowTarget,
