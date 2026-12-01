@@ -743,7 +743,6 @@ class PublicationQueryService implements PublicationQueryServiceInterface {
 	 * @return array|null The shaped row, or null when it must be dropped.
 	 *
 	 * @spec openspec/specs/search/spec.md
-	 * @SuppressWarnings(PHPMD.StaticAccess) UnlistedPublications::isUnlisted() is a pure predicate.
 	 */
 	private function shapeCandidateRow(array $rowArray, PublicSearchAssembly $run): ?array {
 		$schemaId = $this->extractSchemaId(rowArray: $rowArray);
@@ -791,6 +790,7 @@ class PublicationQueryService implements PublicationQueryServiceInterface {
 	 * @return bool True when the row is left out.
 	 *
 	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md
+	 * @SuppressWarnings(PHPMD.StaticAccess) UnlistedPublications::isUnlisted() is a pure predicate.
 	 */
 	private function isHiddenFromPublicLists(array $rowArray): bool {
 		if (($rowArray['status'] ?? null) === 'archived') {
