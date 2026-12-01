@@ -251,6 +251,7 @@ class WOO536RepairReadRules implements IRepairStep
      * except a date the schema declares only under its Dutch name.
      * Step 2 (WOO-536, bundled slugs only): upgrade the single-rule read shape to the depublicationDate-aware two-rule shape,
      * preserving non-conditional elements such as "authenticated".
+     * The single rule is recognised under the Dutch key too, which step 1 leaves in place for a date the schema declares only in Dutch.
      * Step 3 (PSA-006): for the dates the schema declares only under the Dutch name,
      * rename the English keys an earlier run of step 1 or step 2 wrote back to the Dutch names.
      *
@@ -278,10 +279,17 @@ class WOO536RepairReadRules implements IRepairStep
             $changes[] = 'Dutch keys translated (WOO-573)';
         }
 
-        $read = ($translated['read'] ?? null);
+        $read           = ($translated['read'] ?? null);
+        $englishDropped = [];
+        $englishRead    = $this->renameMatchKeys(
+            authorization: ['read' => $read],
+            map: DutchOnlyDates::DUTCH_TO_ENGLISH,
+            dropped: $englishDropped
+        )['read'];
         if (in_array($slug, self::TWO_RULE_SLUGS, true) === true
             && is_array($read) === true
-            && $this->isSingleRuleShape(read: $read) === true
+            && $englishDropped === []
+            && $this->isSingleRuleShape(read: $englishRead) === true
         ) {
             $translated['read'] = $this->buildTwoRuleRead(existing: $read);
             $changes[]          = 'upgraded to two-rule shape';

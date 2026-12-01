@@ -343,6 +343,34 @@ class WOO536RepairReadRulesTest extends TestCase
     }
 
     /**
+     * A bundled schema that declares both dates only in Dutch, still on the old single rule keyed on `publicatiedatum`, gets the two-rule upgrade, written with the Dutch names.
+     *
+     * @return void
+     */
+    public function testUpgradesTheDutchSingleRuleOfADutchOnlyBundledSchema(): void
+    {
+        $properties = ['publicatiedatum' => ['type' => 'string'], 'depublicatiedatum' => ['type' => 'string']];
+        $captured   = $this->runStepOnSchema(
+            properties: $properties,
+            authorization: ['read' => [['group' => 'public', 'match' => ['publicatiedatum' => ['$lte' => '$now']]], 'authenticated']],
+            slug: 'publication',
+            title: 'Publicatie'
+        );
+
+        $this->assertSame(
+            [
+                'read' => [
+                    ['group' => 'public', 'match' => ['publicatiedatum' => ['$lte' => '$now'], 'depublicatiedatum' => ['$gte' => '$now']]],
+                    ['group' => 'public', 'match' => ['publicatiedatum' => ['$lte' => '$now'], 'depublicatiedatum' => ['$exists' => false]]],
+                    'authenticated',
+                ],
+            ],
+            $captured
+        );
+        $this->assertNull($this->runStepOnSchema(properties: $properties, authorization: $captured, slug: 'publication', title: 'Publicatie'));
+    }
+
+    /**
      * A schema that declares the English names keeps its English rule.
      *
      * @return void
