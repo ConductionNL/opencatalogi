@@ -278,7 +278,24 @@ class PublicationQueryService implements PublicationQueryServiceInterface {
 			return $this->withSubjects(envelope: ['results' => [], 'total' => 0], subjects: $subjects);
 		}
 
-		$run = new PublicSearchAssembly(objectService: $objectService, scope: $scope);
+		return $this->withSubjects(
+			envelope: $this->publicationSearchEnvelope(queryParams: $queryParams, run: new PublicSearchAssembly(objectService: $objectService, scope: $scope)),
+			subjects: $subjects
+		);
+	}//end assembleSearchResultsAsAnonymous()
+
+	/**
+	 * The publication and document half of the public search, as its envelope.
+	 *
+	 * @param array                $queryParams The caller's query parameters.
+	 * @param PublicSearchAssembly $run         The search being assembled over the guarded scope.
+	 *
+	 * @return array The search envelope (results, total, paging).
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md
+	 */
+	private function publicationSearchEnvelope(array $queryParams, PublicSearchAssembly $run): array {
+		$objectService = $run->objectService;
 		// Opt-in content-search (WOO-517): widen matching to include
 		// OR-extracted document body text. Default false — omitted/false is
 		// byte-identical to the WOO-506 baseline, so existing consumers see zero
@@ -316,11 +333,9 @@ class PublicationQueryService implements PublicationQueryServiceInterface {
 			$this->collectCandidateRow(candidate: $candidate, run: $run);
 		}
 
-		return $this->withSubjects(
-			envelope: $this->searchEnvelope(candidateResult: $candidateResult, run: $run),
-			subjects: $subjects
-		);
-	}//end assembleSearchResultsAsAnonymous()
+		return $this->searchEnvelope(candidateResult: $candidateResult, run: $run);
+
+	}//end publicationSearchEnvelope()
 
 	/**
 	 * The `resultType` the caller asked for, or null for every type.
@@ -2341,28 +2356,33 @@ class PublicationQueryService implements PublicationQueryServiceInterface {
 			return null;
 		}
 
-		if (is_array($publication) === true) {
-			$publicationArray = $publication;
-		} else {
-			$publicationArray = $publication->jsonSerialize();
+		return $this->publicSummaryOf(publication: $publication);
+
+	}//end tryFastPathPublicationLookup()
+
+	/**
+	 * The embeddable summary of a publication the anonymous read returned, or null when it is archived.
+	 *
+	 * @param array|object $publication The publication as an array or a serialisable entity.
+	 *
+	 * @return array{summary: array{id:string,slug:string,title:string}, public: bool}|null
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md
+	 */
+	private function publicSummaryOf(array|object $publication): ?array {
+		if (is_array($publication) === false) {
+			$publication = $publication->jsonSerialize();
 		}
 
 		// Guard: RET-006 archived rows must never surface even if RBAC lets them through
 		// (see B1 in the row loop above — same rule applies to the linked publication).
-		if (($publicationArray['status'] ?? null) === 'archived') {
+		if (($publication['status'] ?? null) === 'archived') {
 			return null;
 		}
 
-		return [
-			'summary' => [
-				'id' => (string)($publicationArray['@self']['id'] ?? ($publicationArray['id'] ?? '')),
-				'slug' => (string)($publicationArray['@self']['slug'] ?? ($publicationArray['slug'] ?? '')),
-				'title' => (string)($publicationArray['title'] ?? ''),
-			],
-			'public' => true,
-		];
+		return $this->refinedPublicationSummary(publication: $publication);
 
-	}//end tryFastPathPublicationLookup()
+	}//end publicSummaryOf()
 
 	/**
 	 * Slug-based fallback lookup for legacy document seeds that carry
