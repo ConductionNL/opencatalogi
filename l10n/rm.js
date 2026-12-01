@@ -9,6 +9,7 @@ OC.L10N.register(
         "Scheduled Publications": "Publicaziuns planisadas",
         "No scheduled publications": "Naginas publicaziuns planisadas",
         "Never go live": "Na vegnan mai publitgadas",
+        "Too many uploads in a short time: the server allows a limited number per minute. Wait a minute, then retry the files that failed.": "Memia blers upload en curt temp: il server permetta mo in dumber limità per minuta. Spetgai ina minuta e empruvai lura danovamain las datotecas che n'han betg funcziunà.",
         "Action": "Acziun",
         "Add": "Agiuntar",
         "Back": "Enavos",

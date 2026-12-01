@@ -9,6 +9,7 @@ OC.L10N.register(
         "Scheduled Publications": "Geplande publicaties",
         "No scheduled publications": "Geen geplande publicaties",
         "Never go live": "Gaan nooit live",
+        "Too many uploads in a short time: the server allows a limited number per minute. Wait a minute, then retry the files that failed.": "Te veel uploads in korte tijd: de server staat maar een beperkt aantal per minuut toe. Wacht een minuut en probeer de mislukte bestanden daarna opnieuw.",
         "Show which documents of a publication were withheld, and on which grounds": "Toon welke documenten van een publicatie zijn geweigerd, en op welke gronden",
         "Show withheld documents": "Geweigerde documenten tonen",
         "Show on a public Woo decision which documents were withheld and on which refusal grounds, without their content.": "Toon bij een openbaar Woo-besluit welke documenten zijn geweigerd en op welke weigeringsgronden, zonder hun inhoud.",

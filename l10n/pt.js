@@ -9,6 +9,7 @@ OC.L10N.register(
         "Scheduled Publications": "Publicações Agendadas",
         "No scheduled publications": "Nenhuma publicação agendada",
         "Never go live": "Nunca são publicadas",
+        "Too many uploads in a short time: the server allows a limited number per minute. Wait a minute, then retry the files that failed.": "Demasiados carregamentos em pouco tempo: o servidor só permite um número limitado por minuto. Aguarde um minuto e tente novamente os ficheiros que falharam.",
         "Action": "Ação",
         "Add": "Adicionar",
         "Back": "Voltar",

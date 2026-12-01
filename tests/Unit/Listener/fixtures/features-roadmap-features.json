@@ -1,0 +1,9 @@
+[
+  {
+    "slug": "woo-disclosure-workflow",
+    "title": "WOO disclosure workflow",
+    "summary": "Run disclosure batches, assess documents, record refusal grounds, and publish.",
+    "status": "stable",
+    "docsUrl": "openspec/specs/woo-transparency/spec.md"
+  }
+]

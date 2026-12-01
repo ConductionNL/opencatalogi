@@ -5,7 +5,8 @@
  *
  * Surfaces the configured register/schema ids (and the national-directory URL)
  * as frontend initial state whenever the OpenCatalogi SPA `index` template is
- * rendered — regardless of which controller served the page.
+ * rendered — regardless of which controller served the page. It also provides
+ * the Features and roadmap list from the shipped docs/features.json.
  *
  * Before this listener the manifest-config initial state was provided inline by
  * UiController::makeSpaResponse. After the AppHost adoption (ADR-040) the `/`
@@ -94,12 +95,14 @@ class ProvideManifestConfigStateListener implements IEventListener {
 	/**
 	 * Constructor.
 	 *
-	 * @param IAppConfig $appConfig App configuration interface.
+	 * @param IAppConfig    $appConfig    App configuration interface.
 	 * @param IInitialState $initialState Initial-state service.
+	 * @param string        $featuresFile The Features and roadmap list the release package ships.
 	 */
 	public function __construct(
 		private readonly IAppConfig $appConfig,
 		private readonly IInitialState $initialState,
+		private readonly string $featuresFile = __DIR__ . '/../../docs/features.json',
 	) {
 	}//end __construct()
 
@@ -115,6 +118,7 @@ class ProvideManifestConfigStateListener implements IEventListener {
 	 *
 	 * @spec exclude ADR-040 AppHost gap fix; relocates UiController's specced initial-state provision, controller-independent.
 	 * @spec openspec/changes/fix-woo-capability-provisioning/specs/woo-transparency/spec.md#requirement-every-manifest-resolve-sentinel-is-backed-by-provided-initial-state-woo-prov-003
+	 * @spec openspec/specs/features-roadmap/spec.md#requirement-the-features-and-roadmap-page-lists-the-shipped-features-frm-001
 	 */
 	public function handle(Event $event): void {
 		if (($event instanceof BeforeTemplateRenderedEvent) === false) {
@@ -147,5 +151,30 @@ class ProvideManifestConfigStateListener implements IEventListener {
 			)
 		);
 
+		$features = $this->roadmapFeatures();
+		if ($features !== null) {
+			$this->initialState->provideInitialState('features_roadmap_features', $features);
+		}
+
 	}//end handle()
+
+	/**
+	 * The features the Features and roadmap page lists, or null when the file is missing or not a list.
+	 *
+	 * @return array<int, array<string, mixed>>|null
+	 *
+	 * @spec openspec/specs/features-roadmap/spec.md#requirement-the-features-and-roadmap-page-lists-the-shipped-features-frm-001
+	 */
+	private function roadmapFeatures(): ?array {
+		if (is_file($this->featuresFile) === false) {
+			return null;
+		}
+
+		$features = json_decode((string) file_get_contents($this->featuresFile), associative: true);
+		if (is_array($features) === false || array_is_list($features) === false) {
+			return null;
+		}
+
+		return $features;
+	}//end roadmapFeatures()
 }//end class

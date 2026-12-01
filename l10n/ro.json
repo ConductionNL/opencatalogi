@@ -8,6 +8,7 @@
         "Scheduled Publications": "Publicații Programate",
         "No scheduled publications": "Nicio publicație programată",
         "Never go live": "Nu vor fi publicate niciodată",
+        "Too many uploads in a short time: the server allows a limited number per minute. Wait a minute, then retry the files that failed.": "Prea multe încărcări într-un timp scurt: serverul permite doar un număr limitat pe minut. Așteptați un minut, apoi reîncercați fișierele care au eșuat.",
         "Action": "Acțiune",
         "Add": "Adaugă",
         "Back": "Înapoi",

@@ -9,6 +9,7 @@ OC.L10N.register(
         "Scheduled Publications": "Naplánované publikace",
         "No scheduled publications": "Žádné naplánované publikace",
         "Never go live": "Nikdy nebudou zveřejněny",
+        "Too many uploads in a short time: the server allows a limited number per minute. Wait a minute, then retry the files that failed.": "Příliš mnoho nahrávání v krátké době: server povoluje jen omezený počet za minutu. Počkejte minutu a pak zkuste znovu nahrát soubory, které selhaly.",
         "Action": "Akce",
         "Add": "Přidat",
         "Back": "Zpět",

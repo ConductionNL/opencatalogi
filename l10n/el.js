@@ -9,6 +9,7 @@ OC.L10N.register(
         "Scheduled Publications": "Προγραμματισμένες Δημοσιεύσεις",
         "No scheduled publications": "Δεν υπάρχουν προγραμματισμένες δημοσιεύσεις",
         "Never go live": "Δεν δημοσιεύονται ποτέ",
+        "Too many uploads in a short time: the server allows a limited number per minute. Wait a minute, then retry the files that failed.": "Πάρα πολλές μεταφορτώσεις σε σύντομο χρόνο: ο διακομιστής επιτρέπει περιορισμένο αριθμό ανά λεπτό. Περιμένετε ένα λεπτό και δοκιμάστε ξανά τα αρχεία που απέτυχαν.",
         "Action": "Ενέργεια",
         "Add": "Προσθήκη",
         "Back": "Πίσω",
