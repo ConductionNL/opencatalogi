@@ -242,7 +242,7 @@ describe('counts in one batch request', () => {
 	 * @return {Function} The fetch mock.
 	 */
 	function fetchWithBatch(batchAnswer, counts = {}) {
-		return vi.fn(async (url, init) => {
+		return vi.fn(async (url) => {
 			if (url.endsWith('/aggregations/batch')) {
 				if (typeof batchAnswer === 'number') {
 					return { ok: false, status: batchAnswer, text: async () => '' }
