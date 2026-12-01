@@ -53,6 +53,7 @@
 		v-bind="indexProps"
 		:title="t('opencatalogi', 'Publications')"
 		:description="t('opencatalogi', 'Manage your publications and their status')"
+		:addLabel="t('opencatalogi', 'New Publication')"
 		:showTitle="true"
 		:register="String(primaryPair.register)"
 		:schema="String(primaryPair.schema)"
@@ -60,6 +61,7 @@
 		:rowClickToView="true"
 		:viewTo="rowTarget"
 		:cardAccent="cardAccent"
+		:rowIcon="isPublicationPagePair ? rowStatusIcon : null"
 		:rowClass="rowClass"
 		:editOpensDetail="true"
 		@rowClick="onRowOpen"
@@ -74,6 +76,7 @@ import {
 	CnIndexPage,
 	isNewTabHandled,
 	openRowTarget,
+	registerIcons,
 } from '@conduction/nextcloud-vue'
 import { translate as t } from '@nextcloud/l10n'
 import { generateUrl } from '@nextcloud/router'
@@ -87,6 +90,14 @@ import {
 	hasInvalidWindow,
 } from '../../services/publicationStatus.js'
 import { navigationStore, objectStore } from '../../store/store.js'
+
+/**
+ * The row icon of a row without a status. The table draws an icon for every row and falls back to a question mark for an empty name, so this one draws nothing.
+ */
+const NO_STATUS_ICON = 'PublicationRowNoStatus'
+registerIcons({
+	[NO_STATUS_ICON]: { name: NO_STATUS_ICON, render: () => null },
+})
 
 /** Listeners CnPageRenderer binds for its own row opening, which only works on `type:"index"` pages. */
 const RENDERER_ROW_LISTENERS = [
@@ -488,16 +499,19 @@ export default {
 		},
 
 		/**
-		 * The table row class: a publication whose window closes before it opens is marked as an error, since it never goes live.
+		 * The table row classes: the status class that colors the row's icon, and for a publication whose window closes before it opens the never-live marking, since it never goes live.
 		 *
 		 * @param {object} row The row.
-		 * @return {string} The class, or none.
+		 * @return {string} The classes, or none.
 		 * @spec openspec/specs/dashboard/spec.md#requirement-dashboard-overview-view-dsh-010
+		 * @spec openspec/changes/publication-list-status-icons/specs/publications/spec.md#requirement-a-publication-row-starts-with-its-status-icon-req-psi-001
 		 */
 		rowClass(row) {
-			return this.isPublicationRow(row) && hasInvalidWindow(row)
-				? 'publication-row--never-live'
-				: ''
+			const neverLive =
+				this.isPublicationRow(row) && hasInvalidWindow(row)
+					? 'publication-row--never-live'
+					: ''
+			return [this.rowStatusClass(row), neverLive].filter(Boolean).join(' ')
 		},
 
 		/**
@@ -558,6 +572,29 @@ export default {
 				secondary: (row) => this.neverLiveLine(row) || (own ? own(row) : ''),
 			}
 			return { columns: titled }
+		},
+
+		/**
+		 * The status icon a publication row starts with, the one its card shows; other rows get an icon that draws nothing.
+		 *
+		 * @param {object} row The table row.
+		 * @return {string} The icon name.
+		 * @spec openspec/changes/publication-list-status-icons/specs/publications/spec.md#requirement-a-publication-row-starts-with-its-status-icon-req-psi-001
+		 */
+		rowStatusIcon(row) {
+			return this.cardAccent(row)?.icon ?? NO_STATUS_ICON
+		},
+
+		/**
+		 * The class that colors a publication row's status icon by its status.
+		 *
+		 * @param {object} row The table row.
+		 * @return {string} The class, or '' for none.
+		 * @spec openspec/changes/publication-list-status-icons/specs/publications/spec.md#requirement-a-publication-row-starts-with-its-status-icon-req-psi-001
+		 */
+		rowStatusClass(row) {
+			const variant = this.cardAccent(row)?.variant
+			return variant ? `publication-row--${variant}` : ''
 		},
 
 		/**
@@ -742,5 +779,22 @@ export default {
 :deep(tr.publication-row--never-live .cn-table-cell__secondary) {
 	color: var(--color-error-text);
 	font-weight: 600;
+}
+
+/* A publication row's status icon, in the colors the card view uses. */
+:deep(.publication-row--success .cn-table-col--icon .material-design-icon) {
+	color: var(--color-element-success);
+}
+
+:deep(.publication-row--warning .cn-table-col--icon .material-design-icon) {
+	color: var(--color-element-warning);
+}
+
+:deep(.publication-row--error .cn-table-col--icon .material-design-icon) {
+	color: var(--color-element-error);
+}
+
+:deep(.publication-row--info .cn-table-col--icon .material-design-icon) {
+	color: var(--color-element-info);
 }
 </style>
