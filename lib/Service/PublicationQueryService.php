@@ -2850,58 +2850,75 @@ class PublicationQueryService implements PublicationQueryServiceInterface {
 	 *       schema/register labels via OR mappers for response enrichment, no domain behavior.
 	 */
 	public function resolveSchemaAndRegisterObjects(array $catalog): array {
-		$resolvedSchemas = [];
-		$resolvedRegisters = [];
-
 		try {
 			$schemaMapper = $this->container->get('OCA\OpenRegister\Db\SchemaMapper');
 			$registerMapper = $this->container->get('OCA\OpenRegister\Db\RegisterMapper');
-
-			$schemaIds = $catalog['schemas'] ?? [];
-			if (is_string($schemaIds) === true) {
-				$schemaIds = json_decode($schemaIds, true) ?? [];
-			}
-
-			foreach ($schemaIds as $schemaId) {
-				try {
-					$schema = $schemaMapper->find((int)$schemaId);
-					$resolvedSchemas[$schemaId] = [
-						'id' => $schema->getId(),
-						'slug' => $schema->getSlug(),
-						'title' => $schema->getTitle(),
-					];
-				} catch (\Exception $e) {
-					// Schema not found, skip.
-				}
-			}
-
-			$registerIds = $catalog['registers'] ?? [];
-			if (is_string($registerIds) === true) {
-				$registerIds = json_decode($registerIds, true) ?? [];
-			}
-
-			foreach ($registerIds as $registerId) {
-				try {
-					$register = $registerMapper->find((int)$registerId);
-					$resolvedRegisters[$registerId] = [
-						'id' => $register->getId(),
-						'slug' => $register->getSlug(),
-						'title' => $register->getTitle(),
-					];
-				} catch (\Exception $e) {
-					// Register not found, skip.
-				}
-			}
 		} catch (\Exception $e) {
 			// OpenRegister not available, return empty sets.
-		}//end try
+			return ['schemas' => [], 'registers' => []];
+		}
 
 		return [
-			'schemas' => $resolvedSchemas,
-			'registers' => $resolvedRegisters,
+			'schemas' => self::labelsOf(mapper: $schemaMapper, ids: self::catalogIdList(catalog: $catalog, key: 'schemas')),
+			'registers' => self::labelsOf(mapper: $registerMapper, ids: self::catalogIdList(catalog: $catalog, key: 'registers')),
 		];
 
 	}//end resolveSchemaAndRegisterObjects()
+
+	/**
+	 * The id list a catalogue stores under a key, decoded when it was stored as JSON.
+	 *
+	 * @param array  $catalog Catalog data array.
+	 * @param string $key     `schemas` or `registers`.
+	 *
+	 * @return array The ids as stored; empty when absent or unreadable.
+	 *
+	 * @spec exclude Metadata-resolution plumbing (maintainability-back-to-4.82 3.2); reads a catalogue field, no domain behavior.
+	 */
+	private static function catalogIdList(array $catalog, string $key): array {
+		$ids = ($catalog[$key] ?? []);
+		if (is_string($ids) === true) {
+			$ids = json_decode($ids, true);
+		}
+
+		if (is_array($ids) === false) {
+			return [];
+		}
+
+		return $ids;
+
+	}//end catalogIdList()
+
+	/**
+	 * Each id the mapper finds as {id, slug, title}, keyed by the id as given; unknown ids are left out.
+	 *
+	 * @param object $mapper OpenRegister's SchemaMapper or RegisterMapper.
+	 * @param array  $ids    The ids to look up.
+	 *
+	 * @return array<int|string, array> The found labels.
+	 *
+	 * @spec exclude Metadata-resolution plumbing (maintainability-back-to-4.82 3.2); label lookup, no domain behavior.
+	 */
+	private static function labelsOf(object $mapper, array $ids): array {
+		$labels = [];
+		foreach ($ids as $id) {
+			try {
+				$entity = $mapper->find((int)$id);
+			} catch (\Exception $e) {
+				// Not found, skip.
+				continue;
+			}
+
+			$labels[$id] = [
+				'id' => $entity->getId(),
+				'slug' => $entity->getSlug(),
+				'title' => $entity->getTitle(),
+			];
+		}
+
+		return $labels;
+
+	}//end labelsOf()
 
 	/**
 	 * Find an object within a catalog's registers/schemas using ObjectService.
@@ -2919,50 +2936,51 @@ class PublicationQueryService implements PublicationQueryServiceInterface {
 	 *       (register, schema) pairs and delegates the actual read to ObjectService::find().
 	 */
 	public function findObjectInCatalog(array $catalog, string $id, object $objectService): ?object {
-		$catalogRegisters = $catalog['registers'] ?? [];
-		$catalogSchemas = $catalog['schemas'] ?? [];
-
-		// Parse JSON string if needed (catalog fields may be JSON-encoded).
-		if (is_string($catalogRegisters) === true) {
-			$catalogRegisters = json_decode($catalogRegisters, true) ?? [];
-		}
-
-		if (is_string($catalogSchemas) === true) {
-			$catalogSchemas = json_decode($catalogSchemas, true) ?? [];
-		}
-
-		// WF4 / wave-12: iterate ALL (register × schema) pairs, not just $catalogRegisters[0].
+		// WF4 / wave-12: iterate ALL (register × schema) pairs, not just the first register.
 		// Previously the code only tried the first register in the list, so objects in
 		// register #2+ were unreachable via this path and returned spurious 404s.
-		if (empty($catalogRegisters) === false) {
-			$registersToTry = array_map('intval', $catalogRegisters);
-		} else {
+		$registersToTry = array_map('intval', self::catalogIdList(catalog: $catalog, key: 'registers'));
+		if (empty($registersToTry) === true) {
 			$registersToTry = [null];
 		}
 
-		$schemasToTry = array_map('intval', $catalogSchemas);
-
+		$schemasToTry = array_map('intval', self::catalogIdList(catalog: $catalog, key: 'schemas'));
 		foreach ($registersToTry as $register) {
 			foreach ($schemasToTry as $schemaId) {
-				try {
-					$object = $objectService->find(
-						id: $id,
-						options: new ObjectFindOptions(register: $register, schema: $schemaId),
-						_rbac: true,
-						_multitenancy: false
-					);
-					if ($object !== null) {
-						return $object;
-					}
-				} catch (DoesNotExistException $e) {
-					// Object not found in this (register, schema) pair — try next.
-					continue;
+				$object = self::findInPair(
+					objectService: $objectService,
+					id: $id,
+					options: new ObjectFindOptions(register: $register, schema: $schemaId)
+				);
+				if ($object !== null) {
+					return $object;
 				}
-			}//end foreach
-		}//end foreach
+			}
+		}
 
 		return null;
 	}//end findObjectInCatalog()
+
+	/**
+	 * The object in one (register, schema) pair, or null when it is not there.
+	 *
+	 * @param object            $objectService ObjectService instance.
+	 * @param string            $id            The UUID of the object to find.
+	 * @param ObjectFindOptions $options       The register and schema to look in.
+	 *
+	 * @return object|null The found object entity, or null.
+	 *
+	 * @spec exclude Lookup plumbing (maintainability-back-to-4.82 3.2); delegates the read to ObjectService::find().
+	 */
+	private static function findInPair(object $objectService, string $id, ObjectFindOptions $options): ?object {
+		try {
+			return $objectService->find(id: $id, options: $options, _rbac: true, _multitenancy: false);
+		} catch (DoesNotExistException $e) {
+			// Object not found in this (register, schema) pair — try the next.
+			return null;
+		}
+
+	}//end findInPair()
 
 	/**
 	 * Recursively strips empty values (null, empty string, empty array) from an array.
