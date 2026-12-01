@@ -66,6 +66,7 @@
 		:editOpensDetail="true"
 		@rowClick="onRowOpen"
 		@rowAuxClick="onRowOpen"
+		@select="onSelectionChange"
 		@view="onView"
 		@editOpen="onEdit"
 		@add="onAdd" />
@@ -89,6 +90,7 @@ import {
 	getPublicationStatus,
 	hasInvalidWindow,
 } from '../../services/publicationStatus.js'
+import { canDepublish, canPublish } from '../../services/publicationWindow.js'
 import { navigationStore, objectStore } from '../../store/store.js'
 
 /**
@@ -108,6 +110,25 @@ const RENDERER_ROW_LISTENERS = [
 ]
 
 /**
+ * Whether a row action's own `visible` rule shows it on a row.
+ *
+ * @param {object} action The row action.
+ * @param {object} row The row.
+ * @return {boolean} True when it shows.
+ */
+function isActionVisible(action, row) {
+	return typeof action.visible === 'function'
+		? action.visible(row)
+		: action.visible !== false
+}
+
+/** Whether a row offers the dialog a row action opens; a dialog not listed always applies. */
+const ROW_DIALOG_APPLIES = {
+	massPublishObjects: (row) => canPublish(row, Date.now()),
+	massDepublishObjects: (row) => canDepublish(row, Date.now()),
+}
+
+/**
  * CatalogPublicationsIndex: the publications of one catalog, scoped like the
  * backend's `/api/{catalogSlug}`, to the catalog's registers × schemas.
  *
@@ -120,6 +141,7 @@ const RENDERER_ROW_LISTENERS = [
  * page config and route params from CnPageRenderer, and passes the rest of the
  * config through to CnIndexPage, plus `publicationPairConfig` when the page's
  * pair is the publication pair and `otherPairConfig` when it is not.
+ * Publish and Depublish, in the selection bar and on a row, show where they apply.
  *
  * @spec openspec/specs/publications/spec.md#requirement-publication-list-endpoint-must-filter-by-the-catalogs-configured-registers-and-schemas-pub-003
  * @spec openspec/specs/publications/spec.md#requirement-an-object-of-another-schema-in-a-catalog-opens-on-its-own-detail-page-cos-001
@@ -174,8 +196,12 @@ export default {
 			resolving: false,
 			failed: false,
 			resolveSequence: 0,
-			/** A bulk action opened a dialog; when it closes the list reloads. */
-			selectionActionOpen: false,
+			/**
+			 * What opened the dialog the list reloads after, 'bulk' (which also clears the selection) or 'row', or null.
+			 */
+			selectionActionOpen: null,
+			/** The ids CnIndexPage last reported selected; their rows are read from it. */
+			selectedIds: [],
 		}
 	},
 
@@ -286,38 +312,14 @@ export default {
 			for (const listener of RENDERER_ROW_LISTENERS) {
 				delete attrs[listener]
 			}
-			if (!this.isPublicationPagePair) {
-				return { ...this.actionToggles, ...attrs, ...this.otherPairConfig }
-			}
-			const config = { ...this.publicationPairConfig }
-			if (Array.isArray(config.actions)) {
-				// The publication's own actions (e.g. its file list) do not fit a row of another schema.
-				config.actions = config.actions.map((action) =>
-					action && typeof action === 'object'
-						? {
-								...action,
-								visible: (row) =>
-									this.isPublicationRow(row)
-									&& (typeof action.visible === 'function'
-										? action.visible(row)
-										: action.visible !== false),
-							}
-						: action,
-				)
-			}
-			if (Array.isArray(config.bulkActions)) {
-				config.bulkActions =
-					this.actionToggles.showDeleteAction === false
-						? []
-						: config.bulkActions.map((action) =>
-								this.bindBulkAction(action),
-							)
-			}
+			const config = this.pairIndexConfig()
 			return {
 				...this.actionToggles,
 				...attrs,
 				...config,
-				...this.withNeverLiveLine(config),
+				...(this.isPublicationPagePair
+					? this.withNeverLiveLine(config)
+					: {}),
 			}
 		},
 
@@ -339,20 +341,31 @@ export default {
 
 	watch: {
 		/**
-		 * After a dialog a bulk action opened has closed, the list reloads and
-		 * the selection clears, so the rows show what the dialog changed.
+		 * After a dialog a bulk or row action opened has closed, the list reloads, so the rows show what the dialog changed. A bulk action also clears the selection; a row action keeps it.
 		 *
 		 * @param {boolean} open Whether a modal or dialog is open.
 		 * @spec openspec/changes/publications-selection-actions/specs/publication-selection-actions/spec.md#requirement-the-list-reloads-after-a-selection-action-psa-002
+		 * @spec openspec/changes/publications-selection-actions/specs/publication-selection-actions/spec.md#requirement-a-row-can-be-published-or-depublished-on-its-own-psa-005
 		 */
 		overlayOpen(open) {
 			if (open || !this.selectionActionOpen) {
 				return
 			}
-			this.selectionActionOpen = false
 			const index = this.$refs.index
-			index?.onSelect?.([])
+			if (this.selectionActionOpen === 'bulk') {
+				index?.onSelect?.([])
+			}
+			this.selectionActionOpen = null
 			index?.onRefreshEvent?.()
+		},
+
+		/**
+		 * A new index page (another catalog) starts without a selection.
+		 *
+		 * @spec openspec/changes/publications-selection-actions/specs/publication-selection-actions/spec.md#requirement-publish-and-depublish-work-on-any-schema-with-publication-date-fields-psa-004
+		 */
+		indexKey() {
+			this.selectedIds = []
 		},
 
 		catalogSlug: {
@@ -431,6 +444,148 @@ export default {
 		},
 
 		/**
+		 * The config of the page's pair for the index page: the publication pair's or the other pair's. Row actions that open a mass dialog on their row are bound and show on a row of any schema where they apply; the publication pair's other row actions are kept to publication rows. Bulk actions are bound (none without the delete action).
+		 *
+		 * @return {object} The config.
+		 * @spec openspec/specs/retrofit-2026-05-26-object-table-listing/spec.md#requirement-table-actions-and-pagination-req-tbl-003
+		 * @spec openspec/changes/publications-selection-actions/specs/publication-selection-actions/spec.md#requirement-a-row-can-be-published-or-depublished-on-its-own-psa-005
+		 */
+		pairIndexConfig() {
+			const publicationPair = this.isPublicationPagePair
+			const config = {
+				...(publicationPair
+					? this.publicationPairConfig
+					: this.otherPairConfig),
+			}
+			if (Array.isArray(config.actions)) {
+				config.actions = config.actions.map((action) => {
+					if (this.isRowDialogAction(action)) {
+						return this.bindRowDialogAction(action)
+					}
+					return publicationPair
+						? this.publicationRowAction(action)
+						: action
+				})
+			}
+			if (Array.isArray(config.bulkActions)) {
+				config.bulkActions = this.boundBulkActions(config.bulkActions)
+			}
+			return config
+		},
+
+		/**
+		 * Whether a row action opens a mass dialog on its own row: its handler is `openSelectionDialog` and its `props` name the dialog.
+		 *
+		 * @param {object|string} action The row action, or a built-in placeholder.
+		 * @return {boolean} True when it does.
+		 * @spec openspec/changes/publications-selection-actions/specs/publication-selection-actions/spec.md#requirement-a-row-can-be-published-or-depublished-on-its-own-psa-005
+		 */
+		isRowDialogAction(action) {
+			return Boolean(
+				action
+				&& typeof action === 'object'
+				&& action.handler === 'openSelectionDialog'
+				&& typeof this.cnCustomComponents?.openSelectionDialog === 'function'
+				&& (action.props?.dialog || action.props?.modal),
+			)
+		},
+
+		/**
+		 * A row action that opens its dialog on its own row, shown where that dialog applies to the row. The list reloads when the dialog closes.
+		 *
+		 * @param {object} action The row action.
+		 * @return {object} The bound action.
+		 * @spec openspec/changes/publications-selection-actions/specs/publication-selection-actions/spec.md#requirement-a-row-can-be-published-or-depublished-on-its-own-psa-005
+		 */
+		bindRowDialogAction(action) {
+			const handler = this.cnCustomComponents.openSelectionDialog
+			const props = action.props
+			const applies = ROW_DIALOG_APPLIES[props.dialog || props.modal]
+			return {
+				...action,
+				visible: (row) =>
+					isActionVisible(action, row) && (!applies || applies(row)),
+
+				handler: (row) => {
+					if (handler({ objects: [row], props })) {
+						this.selectionActionOpen = 'row'
+					}
+				},
+			}
+		},
+
+		/**
+		 * A publication pair row action, shown on publication rows only: the publication's own actions (e.g. its file list) do not fit a row of another schema.
+		 *
+		 * @param {object|string} action The row action, or a built-in placeholder.
+		 * @return {object|string} The action.
+		 * @spec openspec/specs/retrofit-2026-05-26-object-table-listing/spec.md#requirement-table-actions-and-pagination-req-tbl-003
+		 */
+		publicationRowAction(action) {
+			if (!action || typeof action !== 'object') {
+				return action
+			}
+			return {
+				...action,
+				visible: (row) =>
+					this.isPublicationRow(row) && isActionVisible(action, row),
+			}
+		},
+
+		/**
+		 * Bind the bulk actions that apply to the selection, or none when the page has no delete action.
+		 *
+		 * @param {Array<object>} bulkActions The bulk actions.
+		 * @return {Array<object>} The bound actions.
+		 * @spec openspec/changes/publications-selection-actions/specs/publication-selection-actions/spec.md#requirement-selection-actions-follow-the-delete-right-psa-003
+		 * @spec openspec/changes/publications-selection-actions/specs/publication-selection-actions/spec.md#requirement-publish-and-depublish-work-on-any-schema-with-publication-date-fields-psa-004
+		 */
+		boundBulkActions(bulkActions) {
+			if (this.actionToggles.showDeleteAction === false) {
+				return []
+			}
+			return bulkActions
+				.filter((action) => this.appliesToSelection(action))
+				.map((action) => this.bindBulkAction(action))
+		},
+
+		/**
+		 * Whether a bulk action applies to the selection: a dialog with a row rule (Publish, Depublish) needs a selected row it applies to, so the bar never offers an action every selected row would skip.
+		 *
+		 * @param {object} action The bulk action.
+		 * @return {boolean} True when it applies.
+		 * @spec openspec/changes/publications-selection-actions/specs/publication-selection-actions/spec.md#requirement-publish-and-depublish-work-on-any-schema-with-publication-date-fields-psa-004
+		 */
+		appliesToSelection(action) {
+			const applies =
+				ROW_DIALOG_APPLIES[action?.props?.dialog || action?.props?.modal]
+			return !applies || this.selectedRowsNow().some((row) => applies(row))
+		},
+
+		/**
+		 * The selected rows as CnIndexPage holds them now, so the bar follows a reload or a page change. Read inside a computed, CnIndexPage's `selectedObjects` is tracked from the first selection on.
+		 *
+		 * @return {Array<object>} The selected rows on the current page.
+		 * @spec openspec/changes/publications-selection-actions/specs/publication-selection-actions/spec.md#requirement-publish-and-depublish-work-on-any-schema-with-publication-date-fields-psa-004
+		 */
+		selectedRowsNow() {
+			if (this.selectedIds.length === 0) {
+				return []
+			}
+			return this.$refs.index?.selectedObjects || []
+		},
+
+		/**
+		 * Note the selection, so the bulk actions are worked out again.
+		 *
+		 * @param {Array<string>} ids The selected ids.
+		 * @spec openspec/changes/publications-selection-actions/specs/publication-selection-actions/spec.md#requirement-publish-and-depublish-work-on-any-schema-with-publication-date-fields-psa-004
+		 */
+		onSelectionChange(ids) {
+			this.selectedIds = Array.isArray(ids) ? [...ids] : []
+		},
+
+		/**
 		 * Bind a bulk action whose `handler` names a function in the app's
 		 * handler map, so it is called with the selected rows themselves and
 		 * the action's own `props`, not only their ids. Any other entry is
@@ -461,7 +616,7 @@ export default {
 						props: action.props || {},
 					})
 					if (opened) {
-						this.selectionActionOpen = true
+						this.selectionActionOpen = 'bulk'
 					}
 				},
 			}

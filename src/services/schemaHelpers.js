@@ -1,10 +1,13 @@
 import { objectStore } from '../store/store.js'
 
 /**
+ * The schema of an object, with its properties: inline on the object, else looked up by id, uuid or slug among the known schemas.
  *
- * @param publication
+ * @param {object} publication The object.
+ * @return {object|null} The schema, or null when it cannot be resolved.
+ * @spec openspec/changes/publications-selection-actions/specs/publication-selection-actions/spec.md#requirement-publish-and-depublish-work-on-any-schema-with-publication-date-fields-psa-004
  */
-function resolveSchema(publication) {
+export function resolveSchema(publication) {
 	const ref = publication?.['@self']?.schema ?? publication?.schema
 	if (!ref) return null
 
@@ -26,23 +29,4 @@ function resolveSchema(publication) {
 				|| String(s.slug) === String(id),
 		) || null
 	)
-}
-
-/**
- * Check if a publication's schema declares both `publicationDate` and
- * `depublicationDate` properties — the two fields the publish/depublish
- * flows write to. Returns false (fail closed) when the schema can't be
- * resolved, so UI gates disable the action rather than silently saving
- * to a schema that doesn't model these fields.
- *
- * @param {object} publication - The publication object.
- * @return {boolean} true when both fields are declared on the schema.
- *
- * @spec openspec/specs/publications/spec.md
- */
-export function schemaHasPublicationDateFields(publication) {
-	const schema = resolveSchema(publication)
-	const props = schema?.properties
-	if (!props || typeof props !== 'object') return false
-	return Boolean(props.publicationDate) && Boolean(props.depublicationDate)
 }
