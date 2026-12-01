@@ -1,6 +1,7 @@
 OC.L10N.register(
     "opencatalogi",
     {
+        "Too many uploads in a short time: the server allows a limited number per minute. Wait a minute, then retry the files that failed.": "Shumë ngarkime në një kohë të shkurtër: serveri lejon një numër të kufizuar në minutë. Prisni një minutë, pastaj provoni përsëri skedarët që dështuan.",
         "Action": "Veprim",
         "Add": "Shto",
         "Back": "Mbrapa",
