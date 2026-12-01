@@ -8,6 +8,7 @@
  */
 import { describe, expect, it, vi } from 'vitest'
 import {
+	aggregationBatchAvailable,
 	catalogPairs,
 	countQuery,
 	deriveStatusCounts,
@@ -15,6 +16,11 @@ import {
 	fetchPublicationStatusCounts,
 	statusCountFilters,
 } from '../../src/services/publicationStatusCounts.js'
+
+const pageState = vi.hoisted(() => ({ capabilities: undefined }))
+vi.mock('@nextcloud/initial-state', () => ({
+	loadState: (app, key, fallback) => (app === 'core' && key === 'capabilities' && pageState.capabilities !== undefined ? pageState.capabilities : fallback),
+}))
 
 const NOW = new Date('2026-11-13T12:00:00.000Z')
 const NOW_ISO = '2026-11-13T12:00:00.000Z'
@@ -317,5 +323,20 @@ describe('counts in one batch request', () => {
 
 		expect(fetchFn).toHaveBeenCalledTimes(3)
 		expect(fetchFn.mock.calls.every(([url]) => url.includes('/value?'))).toBe(true)
+	})
+})
+
+describe('aggregationBatchAvailable', () => {
+	it('reads the OpenRegister capability from the page', () => {
+		pageState.capabilities = { openregister: { platform: { aggregationBatch: true } } }
+		try {
+			expect(aggregationBatchAvailable()).toBe(true)
+		} finally {
+			pageState.capabilities = undefined
+		}
+	})
+
+	it('is off when the page carries no such capability', () => {
+		expect(aggregationBatchAvailable()).toBe(false)
 	})
 })

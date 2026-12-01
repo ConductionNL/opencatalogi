@@ -20,7 +20,7 @@
  * out as one `POST .../aggregations/batch` instead of one GET each (every
  * request pays Nextcloud's bootstrap and queues for the same php-fpm workers).
  */
-import { getCapabilities } from '@nextcloud/capabilities'
+import { loadState } from '@nextcloud/initial-state'
 
 /**
  * Whether OpenRegister answers several aggregation reads in one request.
@@ -30,7 +30,8 @@ import { getCapabilities } from '@nextcloud/capabilities'
  */
 export function aggregationBatchAvailable() {
 	try {
-		return getCapabilities()?.openregister?.platform?.aggregationBatch === true
+		// What @nextcloud/capabilities' getCapabilities() reads.
+		return loadState('core', 'capabilities', {})?.openregister?.platform?.aggregationBatch === true
 	} catch {
 		return false
 	}
