@@ -149,20 +149,38 @@ class DepublicationController extends Controller {
 			return new JSONResponse(data: ['error' => 'missing-publication'], statusCode: Http::STATUS_BAD_REQUEST);
 		}
 
-		$reason = trim((string)$this->request->getParam('reason', ''));
+		$reason    = trim((string)$this->request->getParam('reason', ''));
 		$takenDown = [];
 		if ($reason !== '') {
-			$down = $this->takeDown(publication: $publication);
-			if ($down instanceof JSONResponse) {
-				return $down;
+			$takenDown = $this->takeDown(publication: $publication);
+			if ($takenDown instanceof JSONResponse) {
+				return $takenDown;
 			}
 
-			$takenDown = $down;
-			$publication = $down['record'];
+			$publication = $takenDown['record'];
 		}
 
+		$depublication = $this->recordDepublication(publication: $publication, reason: $reason);
+		if ($depublication instanceof JSONResponse) {
+			return $depublication;
+		}
+
+		return $this->storeDepublication(depublication: $depublication, takenDown: $takenDown);
+	}//end depublish()
+
+	/**
+	 * The depublication the service records for a publication, or its refusal as a 400.
+	 *
+	 * @param array<string, mixed> $publication The publication, as taken down when there is a reason.
+	 * @param string $reason The reason; empty lets the service refuse.
+	 *
+	 * @return array<string, mixed>|JSONResponse The depublication, or the refusal.
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#3-unit-size-450---468
+	 */
+	private function recordDepublication(array $publication, string $reason): array|JSONResponse {
 		try {
-			$depublication = $this->depublicationService->depublish(
+			return $this->depublicationService->depublish(
 				publication: $publication,
 				reason: $reason,
 				depublishedBy: $this->actor(),
@@ -175,8 +193,7 @@ class DepublicationController extends Controller {
 			);
 		}
 
-		return $this->storeDepublication(depublication: $depublication, takenDown: $takenDown);
-	}//end depublish()
+	}//end recordDepublication()
 
 	/**
 	 * Take the stored publication off the public side by setting its depublication date.
