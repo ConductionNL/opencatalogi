@@ -258,6 +258,225 @@ class WOO536RepairReadRulesTest extends TestCase {
 	}
 
 	/**
+	 * On an upgraded install WOO-573 already renamed a Dutch-only schema's date keys to English. The step renames them back, in place, and keeps every other key, condition, rule and action (PSA-006).
+	 *
+	 * @spec openspec/specs/publication-selection-actions/spec.md#requirement-the-server-reads-and-writes-the-publication-dates-under-either-name-psa-006
+	 *
+	 * @return void
+	 */
+	public function testRestoresTheDutchKeysOfADutchOnlySchemaWooTranslated(): void {
+		$captured = $this->runStepOnSchema(
+			properties: ['titel' => ['type' => 'string'], 'publicatiedatum' => ['type' => 'string'], 'depublicatiedatum' => ['type' => 'string']],
+			authorization: self::translatedWooRules()
+		);
+
+		$this->assertSame(
+			[
+				'read' => [
+					['group' => 'public', 'match' => ['publicatiedatum' => ['$lte' => '$now'], 'categorie' => 'besluit', 'depublicatiedatum' => ['$gte' => '$now']]],
+					['group' => 'public', 'match' => ['publicatiedatum' => ['$lte' => '$now'], 'depublicatiedatum' => ['$exists' => false]]],
+					'authenticated',
+				],
+				'update' => [['group' => 'redacteuren', 'match' => ['depublicatiedatum' => ['$exists' => false]]]],
+				'inheritFromPublic' => true,
+			],
+			$captured
+		);
+
+		// A second run finds nothing left to change.
+		$this->assertNull(
+			$this->runStepOnSchema(
+				properties: ['publicatiedatum' => ['type' => 'string'], 'depublicatiedatum' => ['type' => 'string']],
+				authorization: $captured
+			)
+		);
+	}
+
+	/**
+	 * Only the date the schema declares under its Dutch name alone is restored; its other date, declared in English, keeps (or gets) the English key.
+	 *
+	 * @return void
+	 */
+	public function testRestoresOnlyTheDateTheSchemaDeclaresInDutchAlone(): void {
+		$captured = $this->runStepOnSchema(
+			properties: ['publicatiedatum' => ['type' => 'string'], 'depublicationDate' => ['type' => 'string']],
+			authorization: ['read' => [['group' => 'public', 'match' => ['publicationDate' => ['$lte' => '$now'], 'depublicatiedatum' => ['$gte' => '$now']]]]]
+		);
+
+		$this->assertSame(
+			['read' => [['group' => 'public', 'match' => ['publicatiedatum' => ['$lte' => '$now'], 'depublicationDate' => ['$gte' => '$now']]]]],
+			$captured
+		);
+	}
+
+	/**
+	 * The two-rule upgrade writes English keys of its own. On a bundled schema whose depublication date is Dutch-only, those come out Dutch in the same run, so a second run changes nothing.
+	 *
+	 * @return void
+	 */
+	public function testRestoresTheKeysTheTwoRuleUpgradeWritesInTheSameRun(): void {
+		$properties = ['publicationDate' => ['type' => 'string'], 'depublicatiedatum' => ['type' => 'string']];
+		$captured = $this->runStepOnSchema(
+			properties: $properties,
+			authorization: ['read' => [['group' => 'public', 'match' => ['publicationDate' => ['$lte' => '$now']]], 'authenticated']],
+			slug: 'publication'
+		);
+
+		$this->assertSame(
+			[
+				'read' => [
+					['group' => 'public', 'match' => ['publicationDate' => ['$lte' => '$now'], 'depublicatiedatum' => ['$gte' => '$now']], 'crossOrganisation' => true],
+					['group' => 'public', 'match' => ['publicationDate' => ['$lte' => '$now'], 'depublicatiedatum' => ['$exists' => false]], 'crossOrganisation' => true],
+					'authenticated',
+				],
+			],
+			$captured
+		);
+		$this->assertNull($this->runStepOnSchema(properties: $properties, authorization: $captured, slug: 'publication'));
+	}
+
+	/**
+	 * A bundled schema that declares both dates only in Dutch, still on the old single rule keyed on `publicatiedatum`, gets the two-rule upgrade, written with the Dutch names.
+	 *
+	 * @return void
+	 */
+	public function testUpgradesTheDutchSingleRuleOfADutchOnlyBundledSchema(): void {
+		$properties = ['publicatiedatum' => ['type' => 'string'], 'depublicatiedatum' => ['type' => 'string']];
+		$captured = $this->runStepOnSchema(
+			properties: $properties,
+			authorization: ['read' => [['group' => 'public', 'match' => ['publicatiedatum' => ['$lte' => '$now']]], 'authenticated']],
+			slug: 'publication',
+			title: 'Publicatie'
+		);
+
+		$this->assertSame(
+			[
+				'read' => [
+					['group' => 'public', 'match' => ['publicatiedatum' => ['$lte' => '$now'], 'depublicatiedatum' => ['$gte' => '$now']], 'crossOrganisation' => true],
+					['group' => 'public', 'match' => ['publicatiedatum' => ['$lte' => '$now'], 'depublicatiedatum' => ['$exists' => false]], 'crossOrganisation' => true],
+					'authenticated',
+				],
+			],
+			$captured
+		);
+		$this->assertNull($this->runStepOnSchema(properties: $properties, authorization: $captured, slug: 'publication', title: 'Publicatie'));
+	}
+
+	/**
+	 * A schema that declares the English names keeps its English rule.
+	 *
+	 * @return void
+	 */
+	public function testLeavesTheEnglishRulesOfAnEnglishSchemaAlone(): void {
+		$this->assertNull(
+			$this->runStepOnSchema(
+				properties: ['publicationDate' => ['type' => 'string'], 'depublicationDate' => ['type' => 'string'], 'publicatiedatum' => ['type' => 'string']],
+				authorization: self::translatedWooRules()
+			)
+		);
+	}
+
+	/**
+	 * A legacy 1.x Document schema, no longer shipped and so still declaring the Dutch names, had its data moved to the English columns by RenameDutchPublicationColumns. Its rule must still come out English and two-rule (WOO-573), and a second run must not restore the Dutch keys.
+	 *
+	 * @return void
+	 */
+	public function testTranslatesTheRulesOfASchemaWhoseColumnsWereRenamed(): void {
+		$properties = ['publicatiedatum' => ['type' => 'string'], 'depublicatiedatum' => ['type' => 'string']];
+		$captured = $this->runStepOnSchema(
+			properties: $properties,
+			authorization: ['read' => [['group' => 'public', 'match' => ['publicatiedatum' => ['$lte' => '$now']]], 'authenticated']],
+			slug: 'document',
+			title: 'Document'
+		);
+
+		$this->assertSame(
+			[
+				'read' => [
+					['group' => 'public', 'match' => ['publicationDate' => ['$lte' => '$now'], 'depublicationDate' => ['$gte' => '$now']], 'crossOrganisation' => true],
+					['group' => 'public', 'match' => ['publicationDate' => ['$lte' => '$now'], 'depublicationDate' => ['$exists' => false]], 'crossOrganisation' => true],
+					'authenticated',
+				],
+			],
+			$captured
+		);
+		$this->assertNull($this->runStepOnSchema(properties: $properties, authorization: $captured, slug: 'document', title: 'Document'));
+	}
+
+	/**
+	 * RenameDutchPublicationColumns matches titles with SQL `IN`, which on MySQL ignores trailing spaces and case; the restore skips the same schemas.
+	 *
+	 * @return void
+	 */
+	public function testMatchesARenamedSchemaTitleLikeTheDatabaseDoes(): void {
+		$this->assertNull(
+			$this->runStepOnSchema(
+				properties: ['publicatiedatum' => ['type' => 'string']],
+				authorization: ['read' => [['group' => 'public', 'match' => ['publicationDate' => ['$lte' => '$now'], 'depublicationDate' => ['$exists' => false]]]]],
+				title: 'woobatch '
+			)
+		);
+	}
+
+	/**
+	 * The read rules WOO-573 leaves on a customer schema whose rules were keyed on the Dutch names: the keys renamed in place, everything else kept.
+	 *
+	 * @return array The authorization block.
+	 */
+	private static function translatedWooRules(): array {
+		return [
+			'read' => [
+				['group' => 'public', 'match' => ['publicationDate' => ['$lte' => '$now'], 'categorie' => 'besluit', 'depublicationDate' => ['$gte' => '$now']]],
+				['group' => 'public', 'match' => ['publicationDate' => ['$lte' => '$now'], 'depublicationDate' => ['$exists' => false]]],
+				'authenticated',
+			],
+			'update' => [['group' => 'redacteuren', 'match' => ['depublicationDate' => ['$exists' => false]]]],
+			'inheritFromPublic' => true,
+		];
+	}
+
+	/**
+	 * Run the step against one customer schema with these properties and authorization, and return what it saved, or null when it saved nothing.
+	 *
+	 * @param array $properties The schema's properties.
+	 * @param array $authorization The schema's authorization block.
+	 * @param string $slug The schema's slug.
+	 * @param string $title The schema's title.
+	 *
+	 * @return array|null The authorization passed to setAuthorization().
+	 */
+	private function runStepOnSchema(
+		array $properties,
+		array $authorization,
+		string $slug = 'vergaderstukken_decentrale_overheden',
+		string $title = 'Vergaderstukken decentrale overheden',
+	): ?array {
+		$this->appManager->method('isEnabledForAnyone')->willReturnCallback(
+			fn (string $appId) => $appId === 'openregister'
+		);
+
+		$schema = EntitySchema::fromParams(
+			['id' => 12, 'slug' => $slug, 'title' => $title, 'properties' => $properties, 'authorization' => $authorization]
+		);
+		$schema->resetUpdatedFields();
+
+		$updated = false;
+		$mapper = $this->createMock(FakeSchemaMapper::class);
+		$mapper->method('findAll')->willReturn([$schema]);
+		$mapper->method('update')->willReturnCallback(function (object $saved) use (&$updated) {
+			$updated = true;
+			return $saved;
+		});
+
+		$container = $this->createMock(ContainerInterface::class);
+		$container->method('get')->willReturn($mapper);
+		$step = new WOO536RepairReadRules($this->appManager, $container, $this->logger);
+		$step->run($this->createMock(IOutput::class));
+
+		return $updated === true ? $schema->getAuthorization() : null;
+	}
+
+	/**
 	 * WOO-573: dropping a Dutch duplicate in favour of an existing English key
 	 * must be visible to the operator.
 	 */
@@ -442,4 +661,18 @@ abstract class FakeSchema {
 	abstract public function getAuthorization(): ?array;
 	abstract public function setAuthorization(?array $authorization): void;
 	abstract public function getProperties(): ?array;
+}
+
+/**
+ * A schema shaped like OpenRegister's: `getProperties()` is a real method, every other getter and setter goes through Entity::__call, so method_exists() does not see them.
+ */
+class EntitySchema extends \OCP\AppFramework\Db\Entity {
+	protected ?string $slug = null;
+	protected ?string $title = null;
+	protected ?array $properties = null;
+	protected ?array $authorization = null;
+
+	public function getProperties(): array {
+		return ($this->properties ?? []);
+	}
 }
