@@ -1,6 +1,14 @@
 OC.L10N.register(
     "opencatalogi",
     {
+        "Scheduled: This publication goes live on its publication date": "Planlagt: Denne publikasjonen publiseres på publiseringsdatoen sin",
+        "Never goes live: the depublication date is on or before the publication date": "Blir aldri publisert: avpubliseringsdatoen er på eller før publiseringsdatoen",
+        "This publication never goes live: its depublication date is on or before its publication date. Change one of the dates.": "Denne publikasjonen blir aldri publisert: avpubliseringsdatoen er på eller før publiseringsdatoen. Endre en av datoene.",
+        "Scheduled": "Planlagt",
+        "scheduled": "planlagt",
+        "Scheduled Publications": "Planlagte publikasjoner",
+        "No scheduled publications": "Ingen planlagte publikasjoner",
+        "Never go live": "Publiseres aldri",
         "Too many uploads in a short time: the server allows a limited number per minute. Wait a minute, then retry the files that failed.": "For mange opplastinger på kort tid: serveren tillater et begrenset antall per minutt. Vent et minutt, og prøv deretter filene som mislyktes på nytt.",
         "Action": "Handling",
         "Add": "Legg til",

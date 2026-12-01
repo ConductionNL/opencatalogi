@@ -1,6 +1,14 @@
 OC.L10N.register(
     "opencatalogi",
     {
+        "Scheduled: This publication goes live on its publication date": "Zakazano: ova objava postaje javna na datum objave",
+        "Never goes live: the depublication date is on or before the publication date": "Nikada neće biti objavljeno: datum povlačenja je na datum objave ili prije njega",
+        "This publication never goes live: its depublication date is on or before its publication date. Change one of the dates.": "Ova objava nikada neće postati javna: njezin datum povlačenja je na datum objave ili prije njega. Promijenite jedan od datuma.",
+        "Scheduled": "Zakazano",
+        "scheduled": "zakazano",
+        "Scheduled Publications": "Zakazane objave",
+        "No scheduled publications": "Nema zakazanih objava",
+        "Never go live": "Nikada neće biti objavljene",
         "Too many uploads in a short time: the server allows a limited number per minute. Wait a minute, then retry the files that failed.": "Previše prijenosa u kratkom vremenu: poslužitelj dopušta ograničen broj u minuti. Pričekajte minutu, a zatim ponovno pokušajte s datotekama koje nisu uspjele.",
         "Action": "Radnja",
         "Add": "Dodaj",

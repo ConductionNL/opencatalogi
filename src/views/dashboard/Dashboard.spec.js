@@ -46,13 +46,18 @@ describe('Dashboard hides the usage and search widgets', () => {
 			expect.not.arrayContaining(HIDDEN),
 		)
 		const lists = layout.filter((item) =>
-			/^(concept|published|depublished)-publications$/.test(item.widgetId),
+			/^(concept|scheduled|published|depublished)-publications$/.test(
+				item.widgetId,
+			),
 		)
-		expect(lists.map((item) => [item.widgetId, item.gridY])).toEqual([
-			['concept-publications', 11],
-			['published-publications', 11],
-			['depublished-publications', 11],
-		])
+		expect(lists.map((item) => [item.widgetId, item.gridX, item.gridY])).toEqual(
+			[
+				['concept-publications', 0, 11],
+				['scheduled-publications', 3, 11],
+				['published-publications', 6, 11],
+				['depublished-publications', 9, 11],
+			],
+		)
 	})
 
 	it("fetches neither widget's data", async () => {

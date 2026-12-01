@@ -1,5 +1,13 @@
 {
     "translations": {
+        "Scheduled: This publication goes live on its publication date": "Programmato: questa pubblicazione va online alla sua data di pubblicazione",
+        "Never goes live: the depublication date is on or before the publication date": "Non verrà mai pubblicata: la data di ritiro è uguale o precedente alla data di pubblicazione",
+        "This publication never goes live: its depublication date is on or before its publication date. Change one of the dates.": "Questa pubblicazione non andrà mai online: la sua data di ritiro è uguale o precedente alla data di pubblicazione. Modifica una delle date.",
+        "Scheduled": "Programmato",
+        "scheduled": "programmato",
+        "Scheduled Publications": "Pubblicazioni programmate",
+        "No scheduled publications": "Nessuna pubblicazione programmata",
+        "Never go live": "Non vengono mai pubblicate",
         "Too many uploads in a short time: the server allows a limited number per minute. Wait a minute, then retry the files that failed.": "Troppi caricamenti in poco tempo: il server consente solo un numero limitato al minuto. Attendi un minuto, poi riprova i file non riusciti.",
         "Action": "Azione",
         "Add": "Aggiungi",

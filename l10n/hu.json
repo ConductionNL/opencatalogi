@@ -1,5 +1,13 @@
 {
     "translations": {
+        "Scheduled: This publication goes live on its publication date": "Ütemezve: ez a közzététel a közzététel dátumán válik elérhetővé",
+        "Never goes live: the depublication date is on or before the publication date": "Soha nem lesz közzétéve: a visszavonás dátuma megegyezik a közzététel dátumával vagy korábbi annál",
+        "This publication never goes live: its depublication date is on or before its publication date. Change one of the dates.": "Ez a közzététel soha nem válik elérhetővé: a visszavonás dátuma megegyezik a közzététel dátumával vagy korábbi annál. Módosítsa az egyik dátumot.",
+        "Scheduled": "Ütemezve",
+        "scheduled": "ütemezve",
+        "Scheduled Publications": "Ütemezett közzétételek",
+        "No scheduled publications": "Nincsenek ütemezett közzétételek",
+        "Never go live": "Soha nem jelennek meg",
         "Too many uploads in a short time: the server allows a limited number per minute. Wait a minute, then retry the files that failed.": "Túl sok feltöltés rövid idő alatt: a kiszolgáló percenként csak korlátozott számút enged. Várjon egy percet, majd próbálja újra a sikertelen fájlokat.",
         "Action": "Művelet",
         "Add": "Hozzáadás",

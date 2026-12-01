@@ -1,5 +1,13 @@
 {
     "translations": {
+        "Scheduled: This publication goes live on its publication date": "Načrtovano: ta objava bo objavljena na datum objave",
+        "Never goes live: the depublication date is on or before the publication date": "Nikoli ne bo objavljeno: datum umika je na dan objave ali pred njim",
+        "This publication never goes live: its depublication date is on or before its publication date. Change one of the dates.": "Ta objava ne bo nikoli objavljena: njen datum umika je na dan objave ali pred njim. Spremenite enega od datumov.",
+        "Scheduled": "Načrtovano",
+        "scheduled": "načrtovano",
+        "Scheduled Publications": "Načrtovane objave",
+        "No scheduled publications": "Ni načrtovanih objav",
+        "Never go live": "Nikoli ne bodo objavljene",
         "Too many uploads in a short time: the server allows a limited number per minute. Wait a minute, then retry the files that failed.": "Preveč nalaganj v kratkem času: strežnik dovoli le omejeno število na minuto. Počakajte minuto, nato znova poskusite z datotekami, ki niso uspele.",
         "Action": "Dejanje",
         "Add": "Dodaj",

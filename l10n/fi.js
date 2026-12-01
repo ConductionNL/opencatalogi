@@ -1,6 +1,14 @@
 OC.L10N.register(
     "opencatalogi",
     {
+        "Scheduled: This publication goes live on its publication date": "Ajastettu: tämä julkaisu julkaistaan julkaisupäivänään",
+        "Never goes live: the depublication date is on or before the publication date": "Ei koskaan julkaista: julkaisun poistopäivä on sama tai aiempi kuin julkaisupäivä",
+        "This publication never goes live: its depublication date is on or before its publication date. Change one of the dates.": "Tätä julkaisua ei koskaan julkaista: sen poistopäivä on sama tai aiempi kuin sen julkaisupäivä. Muuta jompaakumpaa päivämäärää.",
+        "Scheduled": "Ajastettu",
+        "scheduled": "ajastettu",
+        "Scheduled Publications": "Ajastetut julkaisut",
+        "No scheduled publications": "Ei ajastettuja julkaisuja",
+        "Never go live": "Ei julkaista koskaan",
         "Too many uploads in a short time: the server allows a limited number per minute. Wait a minute, then retry the files that failed.": "Liian monta latausta lyhyessä ajassa: palvelin sallii vain rajallisen määrän minuutissa. Odota minuutti ja yritä sitten epäonnistuneita tiedostoja uudelleen.",
         "Action": "Toiminto",
         "Add": "Lisää",

@@ -401,11 +401,120 @@ describe('CatalogPublicationsIndex', () => {
 			icon: 'Pencil',
 		})
 		expect(
+			cardAccent({ '@self': self, publicationDate: '2999-01-01' }),
+		).toMatchObject({ variant: 'info', icon: 'CalendarClock' })
+		expect(
+			cardAccent({
+				'@self': self,
+				publicationDate: '2999-01-02',
+				depublicationDate: '2999-01-01',
+			}),
+		).toMatchObject({ variant: 'error', icon: 'AlertCircleOutline' })
+		expect(
 			cardAccent({
 				'@self': { register: 19, schema: 184 },
 				publicationDate: '2020-01-01',
 			}),
 		).toBeNull()
+	})
+
+	it('marks a publication row whose window never opens as an error', async () => {
+		objectStore.menuCatalogs = [catalog('woo', [19], [173, 184])]
+		const { wrapper } = mountPage()
+		await flushPromises()
+
+		const { rowClass } = indexPage(wrapper).vm.$attrs
+		const self = { register: 19, schema: 173 }
+		const neverOpens = {
+			publicationDate: '2999-01-02',
+			depublicationDate: '2999-01-01',
+		}
+		expect(rowClass({ '@self': self, ...neverOpens })).toBe(
+			'publication-row--error publication-row--never-live',
+		)
+		expect(
+			rowClass({
+				'@self': self,
+				publicationDate: '2999-01-01',
+				depublicationDate: '2999-01-02',
+			}),
+		).toBe('publication-row--info')
+		expect(
+			rowClass({ '@self': { register: 19, schema: 184 }, ...neverOpens }),
+		).toBe('')
+	})
+
+	describe('the never-goes-live line in the title cell', () => {
+		const LABEL =
+			'Never goes live: the depublication date is on or before the publication date'
+		const self = { register: 19, schema: 173 }
+		const neverOpens = {
+			'@self': self,
+			publicationDate: '2999-01-02',
+			depublicationDate: '2999-01-01',
+		}
+		const opens = {
+			'@self': self,
+			publicationDate: '2999-01-01',
+			depublicationDate: '2999-01-02',
+		}
+
+		/**
+		 * The attrs CnIndexPage gets for a publication column config.
+		 *
+		 * @param {object} publicationPairConfig The config.
+		 * @return {Promise<object>} The attrs.
+		 */
+		async function attrsFor(publicationPairConfig) {
+			objectStore.menuCatalogs = [catalog('woo', [19], [173, 184])]
+			const { wrapper } = mountPage({ publicationPairConfig })
+			await flushPromises()
+			return indexPage(wrapper).vm.$attrs
+		}
+
+		it('is the second line of an object title column', async () => {
+			const updated = { key: '@self.updated', label: 'Updated' }
+			const { columns } = await attrsFor({
+				columns: [{ key: '@self.name', label: 'Name' }, updated],
+			})
+
+			expect(columns[0]).toMatchObject({ key: '@self.name', label: 'Name' })
+			expect(columns[0].secondary(neverOpens)).toBe(LABEL)
+			expect(columns[0].secondary(opens)).toBe('')
+			expect(columns[1]).toEqual(updated)
+		})
+
+		it('goes on the link column when one is marked', async () => {
+			const { columns } = await attrsFor({
+				columns: ['status', { key: '@self.name', link: true }],
+			})
+
+			expect(columns[0]).toBe('status')
+			expect(columns[1].secondary(neverOpens)).toBe(LABEL)
+		})
+
+		it('reaches a schema-key title column through columnOverrides', async () => {
+			const { columns, columnOverrides } = await attrsFor({
+				columns: ['title', 'status'],
+				columnOverrides: { title: { width: '200px' } },
+			})
+
+			expect(columns).toEqual(['title', 'status'])
+			expect(columnOverrides.title.width).toBe('200px')
+			expect(columnOverrides.title.secondary(neverOpens)).toBe(LABEL)
+			expect(columnOverrides.title.secondary(opens)).toBe('')
+		})
+
+		it('keeps the second line a column has of its own for other rows', async () => {
+			const { columns } = await attrsFor({
+				columns: [{ key: '@self.name', secondary: (row) => row.summary }],
+			})
+
+			expect(columns[0].secondary(neverOpens)).toBe(LABEL)
+			expect(columns[0].secondary({ ...opens, summary: 'Notes' })).toBe(
+				'Notes',
+			)
+		})
 	})
 
 	it('starts each publication row with its status icon, colored by status, and leaves other rows plain', async () => {
@@ -417,6 +526,7 @@ describe('CatalogPublicationsIndex', () => {
 		const self = { register: 19, schema: 173 }
 		const published = { '@self': self, publicationDate: '2020-01-01' }
 		const depublished = { ...published, depublicationDate: '2021-01-01' }
+		const scheduled = { '@self': self, publicationDate: '2999-01-01' }
 		const concept = { '@self': self }
 		const other = {
 			'@self': { register: 19, schema: 184 },
@@ -427,6 +537,8 @@ describe('CatalogPublicationsIndex', () => {
 		expect(rowClass(published)).toBe('publication-row--success')
 		expect(rowIcon(depublished)).toBe('AlertOutline')
 		expect(rowClass(depublished)).toBe('publication-row--error')
+		expect(rowIcon(scheduled)).toBe('CalendarClock')
+		expect(rowClass(scheduled)).toBe('publication-row--info')
 		expect(rowIcon(concept)).toBe('Pencil')
 		expect(rowClass(concept)).toBe('publication-row--warning')
 		expect(rowClass(other)).toBe('')

@@ -1,6 +1,14 @@
 OC.L10N.register(
     "opencatalogi",
     {
+        "Scheduled: This publication goes live on its publication date": "Skedat: Din il-pubblikazzjoni tiġi ppubblikata fid-data tal-pubblikazzjoni tagħha",
+        "Never goes live: the depublication date is on or before the publication date": "Qatt mhu se tiġi ppubblikata: id-data tad-depubblikazzjoni hija fl-istess jum jew qabel id-data tal-pubblikazzjoni",
+        "This publication never goes live: its depublication date is on or before its publication date. Change one of the dates.": "Din il-pubblikazzjoni qatt mhu se tiġi ppubblikata: id-data tad-depubblikazzjoni tagħha hija fl-istess jum jew qabel id-data tal-pubblikazzjoni. Ibdel waħda mid-dati.",
+        "Scheduled": "Skedat",
+        "scheduled": "skedat",
+        "Scheduled Publications": "Pubblikazzjonijiet Skedati",
+        "No scheduled publications": "L-ebda pubblikazzjoni skedata",
+        "Never go live": "Qatt ma jiġu ppubblikati",
         "Too many uploads in a short time: the server allows a limited number per minute. Wait a minute, then retry the files that failed.": "Wisq uploads f'ħin qasir: is-server jippermetti numru limitat kull minuta. Stenna minuta, imbagħad erġa' pprova l-fajls li fallew.",
         "Action": "Azzjoni",
         "Add": "Żid",

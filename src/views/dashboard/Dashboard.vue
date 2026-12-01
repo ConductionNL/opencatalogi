@@ -74,6 +74,7 @@
 					:title="t('opencatalogi', 'Publications')"
 					:count="kpis.publicationCount"
 					:countLabel="t('opencatalogi', 'publications')"
+					:breakdown="publicationBreakdown"
 					:icon="DatabaseEyeOutline"
 					variant="primary"
 					horizontal
@@ -89,6 +90,19 @@
 					:countLabel="t('opencatalogi', 'concept')"
 					:icon="FileDocumentEditOutline"
 					variant="warning"
+					horizontal
+					:clickable="true"
+					@click="navigateToPublications()" />
+			</template>
+
+			<!-- Scheduled Publications count widget -->
+			<template #widget-count-scheduled-publications>
+				<CnStatsBlock
+					:title="t('opencatalogi', 'Scheduled')"
+					:count="kpis.scheduledPublicationCount"
+					:countLabel="t('opencatalogi', 'scheduled')"
+					:icon="CalendarClock"
+					variant="primary"
 					horizontal
 					:clickable="true"
 					@click="navigateToPublications()" />
@@ -314,6 +328,47 @@
 			</template>
 			-->
 
+			<!-- Scheduled Publications widget -->
+			<template #widget-scheduled-publications-title-icon>
+				<CalendarClock :size="20" />
+			</template>
+			<template #widget-scheduled-publications>
+				<div class="concept-widget-content" tabindex="0">
+					<div
+						v-if="scheduledPublications.length === 0"
+						class="widget-empty">
+						{{ t('opencatalogi', 'No scheduled publications') }}
+					</div>
+					<div v-else class="concept-list">
+						<div
+							v-for="publication in scheduledPublications"
+							:key="publication.id"
+							class="concept-item concept-item-clickable"
+							role="button"
+							tabindex="0"
+							@click="openPublication(publication)"
+							@keydown.enter="openPublication(publication)"
+							@keydown.space.prevent="openPublication(publication)">
+							<div class="concept-item-content">
+								<span class="concept-item-title">{{
+									publication.title
+									|| publication.name
+									|| publication.titel
+									|| publication.naam
+									|| publication.id
+								}}</span>
+								<span class="concept-item-schema">{{
+									resolveSchemaName(publication)
+								}}</span>
+							</div>
+							<span class="scheduled-item-status">{{
+								t('opencatalogi', 'Scheduled')
+							}}</span>
+						</div>
+					</div>
+				</div>
+			</template>
+
 			<!-- Published Publications widget -->
 			<template #widget-published-publications-title-icon>
 				<FileDocumentCheckOutline :size="20" />
@@ -438,6 +493,7 @@ import {
 import { loadState } from '@nextcloud/initial-state'
 import { NcButton } from '@nextcloud/vue'
 import AlertOutline from 'vue-material-design-icons/AlertOutline.vue'
+import CalendarClock from 'vue-material-design-icons/CalendarClock.vue'
 import ChartAreaspline from 'vue-material-design-icons/ChartAreaspline.vue'
 import DatabaseEyeOutline from 'vue-material-design-icons/DatabaseEyeOutline.vue'
 import FileDocumentCheckOutline from 'vue-material-design-icons/FileDocumentCheckOutline.vue'
@@ -448,9 +504,13 @@ import {
 	useCategoricalChartColors,
 } from '../../composables/useChartColors.js'
 import {
+	deriveStatusCounts,
+	hasInvalidWindow,
 	isConcept,
 	isDepublished,
 	isPublished,
+	isScheduled,
+	statusCountFilters,
 } from '../../services/publicationStatus.js'
 import { countingStartNote, fetchInstanceSeries } from '../../services/usageStats.js'
 import { navigationStore, objectStore } from '../../store/store.js'
@@ -462,12 +522,111 @@ import { navigationStore, objectStore } from '../../store/store.js'
 const PUBLICATION_REGISTER = loadState('opencatalogi', 'publication_register', '')
 const PUBLICATION_SCHEMA = loadState('opencatalogi', 'publication_schema', '')
 
+/** The most pages of upcoming windows read to find the invalid ones. */
+const MAX_WINDOW_PAGES = 20
+
+/**
+ * The query parameters of a filter map, as `filter[field][operator]=value`.
+ *
+ * @param {{[field: string]: {[operator: string]: string}}} filters Field → operator → value.
+ * @param {URLSearchParams} [params] The parameters to add them to.
+ * @return {URLSearchParams} The parameters.
+ */
+function withFilters(filters, params = new URLSearchParams()) {
+	for (const [field, operators] of Object.entries(filters)) {
+		for (const [operator, value] of Object.entries(operators)) {
+			params.append(`filter[${field}][${operator}]`, value)
+		}
+	}
+	return params
+}
+
+/**
+ * Read one OpenRegister ad-hoc count.
+ *
+ * @param {string} url The aggregation URL, query included.
+ * @return {Promise<number|null>} The count, or null when it cannot be read.
+ */
+async function readCount(url) {
+	const response = await fetch(url, { method: 'GET', headers: buildHeaders() })
+	if (!response.ok) {
+		return null
+	}
+	const data = await response.json()
+	return typeof data?.value === 'number' ? data.value : null
+}
+
+/**
+ * Count the invalid windows among the publications whose two dates both lie ahead. An invalid window compares two fields, which no count filter can, so these publications are read and checked here.
+ *
+ * @param {string} listUrl The objects list URL, without query.
+ * @param {string} nowIso The moment to measure at.
+ * @return {Promise<number|null>} The count, or null when a page cannot be read.
+ */
+async function countInvalidWindows(listUrl, nowIso) {
+	const filters = {
+		publicationDate: { gt: nowIso },
+		depublicationDate: { gt: nowIso },
+	}
+	let invalid = 0
+	for (let page = 1; page <= MAX_WINDOW_PAGES; page++) {
+		const params = withFilters(filters)
+		params.append('_fields', 'publicationDate,depublicationDate')
+		params.append('_limit', '500')
+		params.append('_page', String(page))
+		const response = await fetch(`${listUrl}?${params}`, {
+			method: 'GET',
+			headers: buildHeaders(),
+		})
+		if (!response.ok) {
+			return null
+		}
+		const data = await response.json()
+		if (!Array.isArray(data?.results)) {
+			return null
+		}
+		invalid += data.results.filter((p) => hasInvalidWindow(p)).length
+		if (!(page < Number(data.pages))) {
+			return invalid
+		}
+	}
+	return null
+}
+
+/**
+ * Say why the status KPIs count the loaded page instead of OpenRegister's counts.
+ *
+ * @param {object} counts The counts that were read, `null` where one was refused.
+ * @param {?object} statusCounts What `deriveStatusCounts` made of them.
+ */
+function warnStatusCountFallback(counts, statusCounts) {
+	const prefix = 'Publication status counts use the loaded page:'
+	if (statusCounts === null) {
+		const refused = Object.keys(counts).filter(
+			(name) => name !== 'invalid' && counts[name] === null,
+		)
+		// eslint-disable-next-line no-console
+		console.warn(
+			refused.length > 0
+				? `${prefix} OpenRegister refused the count of ${refused.join(', ')}`
+				: `${prefix} the counts contradict each other or do not add up to the total`,
+			counts,
+		)
+	} else if (statusCounts.invalid === null) {
+		// eslint-disable-next-line no-console
+		console.warn(
+			`${prefix} the publications with both dates ahead could not be read, so Scheduled and the invalid windows are counted from the page`,
+		)
+	}
+}
+
 /**
  * Default dashboard layout:
- * - 2×2 KPI grid (left half, rows 0-5)
+ * - KPI grid (left half, rows 0-5): the total, then the four statuses 2×2
  * - Publications by category donut (right half, rows 0-5)
  * - Activity chart (full width, rows 6-10)
- * - Three publication lists (each 4 cols, rows 11-15)
+ * - Usage and popular searches (rows 11-15)
+ * - Four publication lists (each 3 cols, rows 16-20)
  */
 const DEFAULT_LAYOUT = [
 	{
@@ -475,35 +634,44 @@ const DEFAULT_LAYOUT = [
 		widgetId: 'count-publications',
 		gridX: 0,
 		gridY: 0,
-		gridWidth: 3,
-		gridHeight: 3,
+		gridWidth: 6,
+		gridHeight: 2,
 		showTitle: false,
 	},
 	{
 		id: 2,
 		widgetId: 'count-concept-publications',
-		gridX: 3,
-		gridY: 0,
+		gridX: 0,
+		gridY: 2,
 		gridWidth: 3,
-		gridHeight: 3,
+		gridHeight: 2,
+		showTitle: false,
+	},
+	{
+		id: 13,
+		widgetId: 'count-scheduled-publications',
+		gridX: 3,
+		gridY: 2,
+		gridWidth: 3,
+		gridHeight: 2,
 		showTitle: false,
 	},
 	{
 		id: 3,
 		widgetId: 'count-published-publications',
 		gridX: 0,
-		gridY: 3,
+		gridY: 4,
 		gridWidth: 3,
-		gridHeight: 3,
+		gridHeight: 2,
 		showTitle: false,
 	},
 	{
 		id: 9,
 		widgetId: 'count-depublished-publications',
 		gridX: 3,
-		gridY: 3,
+		gridY: 4,
 		gridWidth: 3,
-		gridHeight: 3,
+		gridHeight: 2,
 		showTitle: false,
 	},
 	// TODO: Re-add when concept attachments widget is restored. Do NOT remove.
@@ -533,23 +701,31 @@ const DEFAULT_LAYOUT = [
 		widgetId: 'concept-publications',
 		gridX: 0,
 		gridY: 11,
-		gridWidth: 4,
+		gridWidth: 3,
+		gridHeight: 5,
+	},
+	{
+		id: 14,
+		widgetId: 'scheduled-publications',
+		gridX: 3,
+		gridY: 11,
+		gridWidth: 3,
 		gridHeight: 5,
 	},
 	{
 		id: 8,
 		widgetId: 'published-publications',
-		gridX: 4,
+		gridX: 6,
 		gridY: 11,
-		gridWidth: 4,
+		gridWidth: 3,
 		gridHeight: 5,
 	},
 	{
 		id: 10,
 		widgetId: 'depublished-publications',
-		gridX: 8,
+		gridX: 9,
 		gridY: 11,
-		gridWidth: 4,
+		gridWidth: 3,
 		gridHeight: 5,
 	},
 	// TODO: Re-add when concept attachments widget is restored. Do NOT remove.
@@ -571,6 +747,7 @@ export default {
 		Plus,
 		DatabaseEyeOutline,
 		FileDocumentEditOutline,
+		CalendarClock,
 		FileDocumentCheckOutline,
 		AlertOutline,
 		ChartAreaspline,
@@ -583,6 +760,7 @@ export default {
 			// Icon components for CnStatsBlock :icon prop
 			DatabaseEyeOutline,
 			FileDocumentEditOutline,
+			CalendarClock,
 			FileDocumentCheckOutline,
 			AlertOutline,
 			// TODO: Re-add when concept attachments widget is restored. Do NOT remove.
@@ -596,6 +774,7 @@ export default {
 			usageCountingStart: null,
 			popularSearchTerms: [],
 			publicationTotal: 0,
+			statusCounts: null,
 			// TODO: Re-add when concept attachments widget is restored. Do NOT remove.
 			// attachmentsList: [],
 		}
@@ -655,6 +834,11 @@ export default {
 			return this.allPublications.filter((p) => isConcept(p))
 		},
 
+		/** @spec openspec/specs/dashboard/spec.md#requirement-dashboard-overview-view-dsh-010 */
+		scheduledPublications() {
+			return this.allPublications.filter((p) => isScheduled(p))
+		},
+
 		/** @spec openspec/changes/retrofit-2026-05-26-dashboard-widgets/tasks.md#task-1 */
 		publishedPublications() {
 			return this.allPublications.filter((p) => isPublished(p))
@@ -670,19 +854,50 @@ export default {
 		// conceptAttachments() {
 		//   return this.allAttachments.filter((attachment) => attachment.status === 'Concept')
 		// },
-		/** @spec openspec/changes/retrofit-2026-05-26-dashboard-widgets/tasks.md#task-1 */
+		/**
+		 * The KPI counts: OpenRegister's counts per status when they could be read, else the counts of the fetched page.
+		 *
+		 * @spec openspec/specs/dashboard/spec.md#requirement-dashboard-overview-view-dsh-010
+		 */
 		kpis() {
+			const counts = this.statusCounts
 			return {
 				catalogCount: this.catalogs.length,
 				publicationCount:
 					this.publicationTotal || this.allPublications.length,
 
-				conceptPublicationCount: this.conceptPublications.length,
-				publishedPublicationCount: this.publishedPublications.length,
-				depublishedPublicationCount: this.depublishedPublications.length,
+				conceptPublicationCount:
+					counts?.concept ?? this.conceptPublications.length,
+
+				scheduledPublicationCount:
+					counts?.scheduled ?? this.scheduledPublications.length,
+
+				publishedPublicationCount:
+					counts?.published ?? this.publishedPublications.length,
+
+				depublishedPublicationCount:
+					counts?.depublished ?? this.depublishedPublications.length,
+
+				invalidPublicationCount:
+					counts?.invalid
+					?? this.allPublications.filter((p) => hasInvalidWindow(p))
+						.length,
 				// TODO: Re-add when concept attachments widget is restored. Do NOT remove.
 				// conceptAttachmentCount: this.conceptAttachments.length,
 			}
+		},
+
+		/**
+		 * The publications in no status tile, because their window closes before it opens, named on the total tile so the tiles add up to it.
+		 *
+		 * @return {object|null} Label → count, or null when there are none.
+		 * @spec openspec/specs/dashboard/spec.md#requirement-dashboard-overview-view-dsh-010
+		 */
+		publicationBreakdown() {
+			const invalid = this.kpis.invalidPublicationCount
+			return invalid > 0
+				? { [t('opencatalogi', 'Never go live')]: invalid }
+				: null
 		},
 
 		/** @spec openspec/changes/retrofit-2026-05-26-dashboard-widgets/tasks.md#task-1 */
@@ -740,6 +955,11 @@ export default {
 					type: 'custom',
 				},
 				{
+					id: 'count-scheduled-publications',
+					title: t('opencatalogi', 'Scheduled Publications'),
+					type: 'custom',
+				},
+				{
 					id: 'count-published-publications',
 					title: t('opencatalogi', 'Published Publications'),
 					type: 'custom',
@@ -770,6 +990,13 @@ export default {
 					type: 'custom',
 					titleIconPosition: 'left',
 					titleIconColor: 'var(--color-warning)',
+				},
+				{
+					id: 'scheduled-publications',
+					title: t('opencatalogi', 'Scheduled Publications'),
+					type: 'custom',
+					titleIconPosition: 'left',
+					titleIconColor: 'var(--color-primary-element)',
 				},
 				{
 					id: 'published-publications',
@@ -836,26 +1063,7 @@ export default {
 		},
 
 		/**
-		 * Source the total publication count from OR's generic ad-hoc aggregation
-		 * endpoint (`GET /api/objects/aggregations/{register}/{schema}/value`) instead
-		 * of the `_limit=1000`-capped `fetchAllPublications()` response (DSH-010 /
-		 * dashboard-consume-or-aggregations). This endpoint requires no schema-level
-		 * `x-openregister-aggregations` declaration — it is OR's always-available
-		 * ad-hoc count/sum/avg entry point — so it is correct for any catalog size,
-		 * unlike the previous truncated-at-1000 total.
-		 *
-		 * `conceptPublicationCount` / `publishedPublicationCount` /
-		 * `depublishedPublicationCount` remain client-computed from
-		 * `fetchAllPublications()`'s (bounded, not 1000-capped-as-a-total-source)
-		 * result: those three states are DERIVED from a date comparison against "now"
-		 * (`publicationDate` / `depublicationDate` — see `publicationStatus.js`), not a
-		 * stored field, so grouping by them via OR's field-based `groupBy` aggregation
-		 * is not possible without either (a) a materialized status field written on
-		 * save, or (b) confirmed null-safe date-range filter support in OR's ad-hoc
-		 * aggregation filter DSL (unconfirmed at authoring time — see
-		 * openspec/changes/dashboard-consume-or-aggregations/tasks.md). Tracked as a
-		 * follow-up; not silently guessed here to avoid shipping confidently-wrong
-		 * counts.
+		 * Count the publications, in total and per status, with OpenRegister's ad-hoc count (`GET /api/objects/aggregations/{register}/{schema}/value`). The statuses are derived from the dates, so each is a difference of counts with date filters (`statusCountFilters`), all measured at the start of the current minute: the requests share one moment, and OpenRegister's 60-second count cache can answer a reload. When the statuses cannot be derived, `statusCounts` stays null and the KPIs count the fetched page.
 		 *
 		 * @return {Promise<void>}
 		 * @spec openspec/specs/dashboard/spec.md#requirement-dashboard-overview-view-dsh-010
@@ -869,28 +1077,44 @@ export default {
 				const prefix = window.location.pathname.includes('/index.php')
 					? '/index.php'
 					: ''
-				const response = await fetch(
-					`${prefix}/apps/openregister/api/objects/aggregations/${PUBLICATION_REGISTER}/${PUBLICATION_SCHEMA}/value?metric=count`,
-					{ method: 'GET', headers: buildHeaders() },
+				const pair = `${encodeURIComponent(PUBLICATION_REGISTER)}/${encodeURIComponent(PUBLICATION_SCHEMA)}`
+				const base = `${prefix}/apps/openregister/api/objects`
+				const now = new Date()
+				now.setUTCSeconds(0, 0)
+				const nowIso = now.toISOString()
+				const filters = statusCountFilters(nowIso)
+				const names = Object.keys(filters)
+				const values = await Promise.all(
+					names.map((name) => {
+						const query = withFilters(
+							filters[name],
+							new URLSearchParams({ metric: 'count' }),
+						)
+						return readCount(
+							`${base}/aggregations/${pair}/value?${query}`,
+						)
+					}),
 				)
-				if (response.ok) {
-					const data = await response.json()
-					if (typeof data.value === 'number') {
-						this.publicationTotal = data.value
-					}
+				const counts = Object.fromEntries(
+					names.map((name, i) => [name, values[i]]),
+				)
+				if (typeof counts.total === 'number') {
+					this.publicationTotal = counts.total
 				}
+				counts.invalid = await countInvalidWindows(
+					`${base}/${pair}`,
+					nowIso,
+				).catch(() => null)
+				this.statusCounts = deriveStatusCounts(counts)
+				warnStatusCountFallback(counts, this.statusCounts)
 			} catch (err) {
+				this.statusCounts = null
 				console.warn('Failed to load publication count aggregation:', err)
 			}
 		},
 
 		/**
-		 * Fetch a bounded page of publication objects to power the concept /
-		 * published / depublished side-panel lists and their (client-computed)
-		 * counts. `publicationTotal` (the headline KPI) is sourced separately by
-		 * `fetchPublicationAggregations()`, so this fetch no longer needs to
-		 * masquerade as the count source — see that method's docblock for why the
-		 * three sub-status counts remain list-derived rather than aggregation-derived.
+		 * Fetch a bounded page of publication objects to power the per-status side-panel lists and the category chart. The KPI counts come from `fetchPublicationAggregations()`; this page only stands in for them when those counts cannot be read.
 		 *
 		 * @spec openspec/changes/retrofit-2026-05-26-dashboard-widgets/tasks.md#task-1
 		 */
@@ -1234,6 +1458,17 @@ export default {
 	background: var(--color-warning-hover, rgba(233, 163, 0, 0.1));
 	/* stylelint-disable-next-line color-no-hex -- var() fallback, see stylelint.config.js */
 	color: var(--color-warning-text, #7a5700);
+	flex-shrink: 0;
+}
+
+.scheduled-item-status {
+	display: inline-block;
+	padding: 2px 8px;
+	border-radius: 4px;
+	font-size: 11px;
+	font-weight: 600;
+	background: var(--color-primary-element-light);
+	color: var(--color-primary-element-light-text);
 	flex-shrink: 0;
 }
 

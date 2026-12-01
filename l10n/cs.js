@@ -1,6 +1,14 @@
 OC.L10N.register(
     "opencatalogi",
     {
+        "Scheduled: This publication goes live on its publication date": "Naplánováno: tato publikace bude zveřejněna v den zveřejnění",
+        "Never goes live: the depublication date is on or before the publication date": "Nikdy nebude zveřejněno: datum stažení je stejné nebo dřívější než datum zveřejnění",
+        "This publication never goes live: its depublication date is on or before its publication date. Change one of the dates.": "Tato publikace nebude nikdy zveřejněna: její datum stažení je stejné nebo dřívější než datum zveřejnění. Změňte jedno z dat.",
+        "Scheduled": "Naplánováno",
+        "scheduled": "naplánováno",
+        "Scheduled Publications": "Naplánované publikace",
+        "No scheduled publications": "Žádné naplánované publikace",
+        "Never go live": "Nikdy nebudou zveřejněny",
         "Too many uploads in a short time: the server allows a limited number per minute. Wait a minute, then retry the files that failed.": "Příliš mnoho nahrávání v krátké době: server povoluje jen omezený počet za minutu. Počkejte minutu a pak zkuste znovu nahrát soubory, které selhaly.",
         "Action": "Akce",
         "Add": "Přidat",

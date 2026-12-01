@@ -1,5 +1,13 @@
 {
     "translations": {
+        "Scheduled: This publication goes live on its publication date": "Sceidealta: foilseofar an foilseachán seo ar a dháta foilsithe",
+        "Never goes live: the depublication date is on or before the publication date": "Ní fhoilseofar riamh é: tá an dáta dífhoilsithe ar an dáta foilsithe nó roimhe",
+        "This publication never goes live: its depublication date is on or before its publication date. Change one of the dates.": "Ní fhoilseofar an foilseachán seo riamh: tá a dháta dífhoilsithe ar a dháta foilsithe nó roimhe. Athraigh ceann de na dátaí.",
+        "Scheduled": "Sceidealta",
+        "scheduled": "sceidealta",
+        "Scheduled Publications": "Foilseacháin Sceidealta",
+        "No scheduled publications": "Níl aon fhoilseachán sceidealta ann",
+        "Never go live": "Ní fhoilsítear riamh",
         "Too many uploads in a short time: the server allows a limited number per minute. Wait a minute, then retry the files that failed.": "An iomarca uaslódálacha in achar gearr: ní cheadaíonn an freastalaí ach líon teoranta in aghaidh an nóiméid. Fan nóiméad, ansin bain triail eile as na comhaid ar theip orthu.",
         "Action": "Gníomh",
         "Add": "Cuir leis",

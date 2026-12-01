@@ -1,6 +1,14 @@
 OC.L10N.register(
     "opencatalogi",
     {
+        "Scheduled: This publication goes live on its publication date": "Agendado: esta publicação fica disponível na sua data de publicação",
+        "Never goes live: the depublication date is on or before the publication date": "Nunca será publicada: a data de despublicação é igual ou anterior à data de publicação",
+        "This publication never goes live: its depublication date is on or before its publication date. Change one of the dates.": "Esta publicação nunca ficará disponível: a sua data de despublicação é igual ou anterior à data de publicação. Altere uma das datas.",
+        "Scheduled": "Agendado",
+        "scheduled": "agendado",
+        "Scheduled Publications": "Publicações Agendadas",
+        "No scheduled publications": "Nenhuma publicação agendada",
+        "Never go live": "Nunca são publicadas",
         "Too many uploads in a short time: the server allows a limited number per minute. Wait a minute, then retry the files that failed.": "Demasiados carregamentos em pouco tempo: o servidor só permite um número limitado por minuto. Aguarde um minuto e tente novamente os ficheiros que falharam.",
         "Action": "Ação",
         "Add": "Adicionar",

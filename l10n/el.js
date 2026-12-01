@@ -1,6 +1,14 @@
 OC.L10N.register(
     "opencatalogi",
     {
+        "Scheduled: This publication goes live on its publication date": "Προγραμματισμένο: Αυτή η δημοσίευση γίνεται διαθέσιμη την ημερομηνία δημοσίευσής της",
+        "Never goes live: the depublication date is on or before the publication date": "Δεν θα δημοσιευτεί ποτέ: η ημερομηνία αποδημοσίευσης είναι ίδια ή προγενέστερη της ημερομηνίας δημοσίευσης",
+        "This publication never goes live: its depublication date is on or before its publication date. Change one of the dates.": "Αυτή η δημοσίευση δεν θα γίνει ποτέ διαθέσιμη: η ημερομηνία αποδημοσίευσης είναι ίδια ή προγενέστερη της ημερομηνίας δημοσίευσης. Αλλάξτε μία από τις ημερομηνίες.",
+        "Scheduled": "Προγραμματισμένο",
+        "scheduled": "προγραμματισμένο",
+        "Scheduled Publications": "Προγραμματισμένες Δημοσιεύσεις",
+        "No scheduled publications": "Δεν υπάρχουν προγραμματισμένες δημοσιεύσεις",
+        "Never go live": "Δεν δημοσιεύονται ποτέ",
         "Too many uploads in a short time: the server allows a limited number per minute. Wait a minute, then retry the files that failed.": "Πάρα πολλές μεταφορτώσεις σε σύντομο χρόνο: ο διακομιστής επιτρέπει περιορισμένο αριθμό ανά λεπτό. Περιμένετε ένα λεπτό και δοκιμάστε ξανά τα αρχεία που απέτυχαν.",
         "Action": "Ενέργεια",
         "Add": "Προσθήκη",

@@ -1,6 +1,14 @@
 OC.L10N.register(
     "opencatalogi",
     {
+        "Scheduled: This publication goes live on its publication date": "Programat: aquesta publicació es publica en la seva data de publicació",
+        "Never goes live: the depublication date is on or before the publication date": "No es publicarà mai: la data de despublicació és igual o anterior a la data de publicació",
+        "This publication never goes live: its depublication date is on or before its publication date. Change one of the dates.": "Aquesta publicació no es publicarà mai: la seva data de despublicació és igual o anterior a la data de publicació. Canvieu una de les dates.",
+        "Scheduled": "Programat",
+        "scheduled": "programat",
+        "Scheduled Publications": "Publicacions programades",
+        "No scheduled publications": "No hi ha publicacions programades",
+        "Never go live": "No es publiquen mai",
         "Too many uploads in a short time: the server allows a limited number per minute. Wait a minute, then retry the files that failed.": "Massa pujades en poc temps: el servidor només permet un nombre limitat per minut. Espereu un minut i torneu a provar els fitxers que han fallat.",
         "Action": "Acció",
         "Add": "Afegeix",

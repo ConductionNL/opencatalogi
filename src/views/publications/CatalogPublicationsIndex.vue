@@ -62,7 +62,7 @@
 		:viewTo="rowTarget"
 		:cardAccent="cardAccent"
 		:rowIcon="isPublicationPagePair ? rowStatusIcon : null"
-		:rowClass="rowStatusClass"
+		:rowClass="rowClass"
 		:editOpensDetail="true"
 		@rowClick="onRowOpen"
 		@rowAuxClick="onRowOpen"
@@ -86,7 +86,10 @@ import DatabaseAlertOutline from 'vue-material-design-icons/DatabaseAlertOutline
 import DatabaseCogOutline from 'vue-material-design-icons/DatabaseCogOutline.vue'
 import DatabaseOffOutline from 'vue-material-design-icons/DatabaseOffOutline.vue'
 import { catalogScopePairs, normaliseIdList } from '../../services/catalogScope.js'
-import { getPublicationStatus } from '../../services/publicationStatus.js'
+import {
+	getPublicationStatus,
+	hasInvalidWindow,
+} from '../../services/publicationStatus.js'
 import { canDepublish, canPublish } from '../../services/publicationWindow.js'
 import { navigationStore, objectStore } from '../../store/store.js'
 
@@ -309,7 +312,15 @@ export default {
 			for (const listener of RENDERER_ROW_LISTENERS) {
 				delete attrs[listener]
 			}
-			return { ...this.actionToggles, ...attrs, ...this.pairIndexConfig() }
+			const config = this.pairIndexConfig()
+			return {
+				...this.actionToggles,
+				...attrs,
+				...config,
+				...(this.isPublicationPagePair
+					? this.withNeverLiveLine(config)
+					: {}),
+			}
 		},
 
 		/**
@@ -643,6 +654,82 @@ export default {
 		},
 
 		/**
+		 * The table row classes: the status class that colors the row's icon, and for a publication whose window closes before it opens the never-live marking, since it never goes live.
+		 *
+		 * @param {object} row The row.
+		 * @return {string} The classes, or none.
+		 * @spec openspec/specs/dashboard/spec.md#requirement-dashboard-overview-view-dsh-010
+		 * @spec openspec/changes/publication-list-status-icons/specs/publications/spec.md#requirement-a-publication-row-starts-with-its-status-icon-req-psi-001
+		 */
+		rowClass(row) {
+			const neverLive =
+				this.isPublicationRow(row) && hasInvalidWindow(row)
+					? 'publication-row--never-live'
+					: ''
+			return [this.rowStatusClass(row), neverLive].filter(Boolean).join(' ')
+		},
+
+		/**
+		 * The second line of a publication's title cell: the never-goes-live label for a window that closes before it opens, so the table names it in text and not by colour alone.
+		 *
+		 * @param {object} row The row.
+		 * @return {string} The label, or none.
+		 * @spec openspec/specs/dashboard/spec.md#requirement-dashboard-overview-view-dsh-010
+		 */
+		neverLiveLine(row) {
+			return this.isPublicationRow(row) && hasInvalidWindow(row)
+				? t(
+						'opencatalogi',
+						'Never goes live: the depublication date is on or before the publication date',
+					)
+				: ''
+		},
+
+		/**
+		 * The column config with `neverLiveLine` as the second line of the title column, the one the table treats as the title: the first `link` column, else the first. An object column takes it directly; a schema key takes it through `columnOverrides`, which the table applies only to string columns. A column with a template line of its own keeps it.
+		 *
+		 * @param {object} config The page config.
+		 * @return {object} The `columns` and `columnOverrides` to use, or none.
+		 * @spec openspec/specs/dashboard/spec.md#requirement-dashboard-overview-view-dsh-010
+		 */
+		withNeverLiveLine(config) {
+			const columns = config.columns
+			if (!Array.isArray(columns) || columns.length === 0) {
+				return {}
+			}
+			const linked = columns.findIndex((c) => c?.link === true)
+			const index = linked === -1 ? 0 : linked
+			const column = columns[index]
+			if (typeof column === 'string') {
+				const overrides = config.columnOverrides || {}
+				const own = overrides[column]?.secondary
+				if (own !== undefined && typeof own !== 'function') {
+					return {}
+				}
+				return {
+					columnOverrides: {
+						...overrides,
+						[column]: {
+							...overrides[column],
+							secondary: (row) =>
+								this.neverLiveLine(row) || (own ? own(row) : ''),
+						},
+					},
+				}
+			}
+			const own = column?.secondary
+			if (!column || (own !== undefined && typeof own !== 'function')) {
+				return {}
+			}
+			const titled = [...columns]
+			titled[index] = {
+				...column,
+				secondary: (row) => this.neverLiveLine(row) || (own ? own(row) : ''),
+			}
+			return { columns: titled }
+		},
+
+		/**
 		 * The status icon a publication row starts with, the one its card shows; other rows get an icon that draws nothing.
 		 *
 		 * @param {object} row The table row.
@@ -688,6 +775,21 @@ export default {
 						variant: 'error',
 						icon: 'AlertOutline',
 						label: t('opencatalogi', 'Depublished'),
+					}
+				case 'scheduled':
+					return {
+						variant: 'info',
+						icon: 'CalendarClock',
+						label: t('opencatalogi', 'Scheduled'),
+					}
+				case 'invalid':
+					return {
+						variant: 'error',
+						icon: 'AlertCircleOutline',
+						label: t(
+							'opencatalogi',
+							'Never goes live: the depublication date is on or before the publication date',
+						),
 					}
 				default:
 					return {
@@ -817,6 +919,23 @@ export default {
 	padding: calc(var(--default-grid-baseline) * 10);
 }
 
+:deep(tr.publication-row--never-live > td) {
+	background: color-mix(
+		in srgb,
+		var(--color-error) 8%,
+		var(--color-main-background)
+	);
+}
+
+:deep(tr.publication-row--never-live > td:first-child) {
+	border-inline-start: 3px solid var(--color-error);
+}
+
+:deep(tr.publication-row--never-live .cn-table-cell__secondary) {
+	color: var(--color-error-text);
+	font-weight: 600;
+}
+
 /* A publication row's status icon, in the colors the card view uses. */
 :deep(.publication-row--success .cn-table-col--icon .material-design-icon) {
 	color: var(--color-element-success);
@@ -828,5 +947,9 @@ export default {
 
 :deep(.publication-row--error .cn-table-col--icon .material-design-icon) {
 	color: var(--color-element-error);
+}
+
+:deep(.publication-row--info .cn-table-col--icon .material-design-icon) {
+	color: var(--color-element-info);
 }
 </style>

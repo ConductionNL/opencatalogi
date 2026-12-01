@@ -5,10 +5,12 @@
  *   publicationDate   – the date the publication goes (or went) live
  *   depublicationDate – the date the publication was (or will be) withdrawn
  *
- * Rules:
- *   published   → publicationDate ≤ now AND (no depublicationDate OR depublicationDate > now)
- *   depublished → publicationDate ≤ now AND depublicationDate ≤ now
- *   concept     → no publicationDate OR publicationDate > now
+ * Rules, checked in this order:
+ *   depublished → depublicationDate ≤ now, whatever publicationDate is
+ *   concept     → no publicationDate (and no depublicationDate ≤ now)
+ *   published   → publicationDate ≤ now (and no depublicationDate ≤ now)
+ *   invalid     → publicationDate > now and depublicationDate ≤ publicationDate: the window closes before it opens, so it never goes live
+ *   scheduled   → any other publicationDate > now
  */
 
 /**
@@ -22,16 +24,29 @@ function toDate(value) {
 }
 
 /**
+ * Returns 'concept', 'scheduled', 'published', 'depublished' or 'invalid'.
+ *
+ * @param {object} obj Publication object
+ * @return {string} The status.
+ * @spec openspec/specs/publications/spec.md
+ */
+export function getPublicationStatus(obj) {
+	const now = new Date()
+	const pub = toDate(obj?.publicationDate)
+	const depub = toDate(obj?.depublicationDate)
+	if (depub && depub <= now) return 'depublished'
+	if (!pub) return 'concept'
+	if (pub <= now) return 'published'
+	if (depub && depub <= pub) return 'invalid'
+	return 'scheduled'
+}
+
+/**
  * @param obj
  * @spec openspec/specs/publications/spec.md
  */
 export function isPublished(obj) {
-	const pub = toDate(obj?.publicationDate)
-	if (!pub) return false
-	const now = new Date()
-	if (pub > now) return false
-	const depub = toDate(obj?.depublicationDate)
-	return !depub || depub > now
+	return getPublicationStatus(obj) === 'published'
 }
 
 /**
@@ -39,12 +54,7 @@ export function isPublished(obj) {
  * @spec openspec/specs/publications/spec.md
  */
 export function isDepublished(obj) {
-	const pub = toDate(obj?.publicationDate)
-	if (!pub) return false
-	const now = new Date()
-	if (pub > now) return false
-	const depub = toDate(obj?.depublicationDate)
-	return !!(depub && depub <= now)
+	return getPublicationStatus(obj) === 'depublished'
 }
 
 /**
@@ -52,19 +62,128 @@ export function isDepublished(obj) {
  * @spec openspec/specs/publications/spec.md
  */
 export function isConcept(obj) {
-	const pub = toDate(obj?.publicationDate)
-	return !pub || pub > new Date()
+	return getPublicationStatus(obj) === 'concept'
 }
 
 /**
- * Returns 'published', 'depublished', or 'concept'.
- *
  * @param {object} obj Publication object
- *
+ * @return {boolean} True when it goes live on a coming publication date.
  * @spec openspec/specs/publications/spec.md
  */
-export function getPublicationStatus(obj) {
-	if (isDepublished(obj)) return 'depublished'
-	if (isPublished(obj)) return 'published'
-	return 'concept'
+export function isScheduled(obj) {
+	return getPublicationStatus(obj) === 'scheduled'
+}
+
+/**
+ * Whether the publication window closes on or before it opens while both dates lie ahead, so the publication never goes live. Once the depublication date has passed the publication is depublished instead.
+ *
+ * @param {object} obj Publication object
+ * @return {boolean} True for an invalid window.
+ * @spec openspec/specs/publications/spec.md
+ */
+export function hasInvalidWindow(obj) {
+	return getPublicationStatus(obj) === 'invalid'
+}
+
+/**
+ * The OpenRegister count filters the dashboard derives the statuses from.
+ *
+ * Each status is a difference of these counts:
+ *   depublished = withdrawn
+ *   published   = live − ended
+ *   concept     = undated − undatedWithdrawn
+ *   scheduled   = upcoming − upcomingWithdrawn − invalid windows
+ *
+ * @param {string} nowIso The moment to measure at, as an ISO 8601 string.
+ * @return {Object<string, Object>} Count name → field → operator → value.
+ * @spec openspec/specs/dashboard/spec.md#requirement-dashboard-overview-view-dsh-010
+ */
+export function statusCountFilters(nowIso) {
+	const passed = { lte: nowIso }
+	const absent = { isnull: 'true' }
+	const ahead = { gt: nowIso }
+	return {
+		total: {},
+		live: { publicationDate: passed },
+		ended: { publicationDate: passed, depublicationDate: passed },
+		withdrawn: { depublicationDate: passed },
+		undated: { publicationDate: absent },
+		undatedWithdrawn: { publicationDate: absent, depublicationDate: passed },
+		upcoming: { publicationDate: ahead },
+		upcomingWithdrawn: { publicationDate: ahead, depublicationDate: passed },
+	}
+}
+
+/**
+ * Whether a value is a count: a whole number, zero or more.
+ *
+ * @param {number|null|undefined} n The value.
+ * @return {boolean} True for a count.
+ */
+function isCount(n) {
+	return Number.isInteger(n) && n >= 0
+}
+
+/**
+ * Whether the counts cannot be split into statuses: a count is missing, or a part is larger than the whole it is part of.
+ *
+ * @param {Object<string, ?number>} counts The counts of `statusCountFilters`, plus `invalid`.
+ * @return {boolean} True when the counts must be refused.
+ */
+function countsContradict(counts) {
+	const {
+		live,
+		ended,
+		withdrawn,
+		undated,
+		undatedWithdrawn,
+		upcoming,
+		upcomingWithdrawn,
+		invalid,
+	} = counts
+	const missing =
+		!Object.keys(statusCountFilters('')).every((name) => isCount(counts[name]))
+		|| (invalid !== null && !isCount(invalid))
+	return (
+		missing
+		|| ended > live
+		|| undatedWithdrawn > undated
+		|| upcomingWithdrawn > upcoming
+		|| ended + undatedWithdrawn + upcomingWithdrawn > withdrawn
+		|| invalid > upcoming - upcomingWithdrawn
+	)
+}
+
+/**
+ * The publications per status, from the counts of `statusCountFilters` and the number of invalid windows (null when that could not be read, which leaves `scheduled` and `invalid` null).
+ *
+ * A date the filters cannot place, such as an empty string, is in none of the counts, so the statuses then do not add up to the total and are refused.
+ *
+ * @param {Object<string, ?number>} counts The counts, plus `invalid`.
+ * @return {{total: number, concept: number, scheduled: ?number, published: number, depublished: number, invalid: ?number}|null} The totals, or null when the counts are missing or contradict each other.
+ * @spec openspec/specs/dashboard/spec.md#requirement-dashboard-overview-view-dsh-010
+ */
+export function deriveStatusCounts(counts) {
+	if (countsContradict(counts)) {
+		return null
+	}
+	const {
+		total,
+		live,
+		ended,
+		withdrawn,
+		undated,
+		undatedWithdrawn,
+		upcoming,
+		upcomingWithdrawn,
+		invalid,
+	} = counts
+	const published = live - ended
+	const concept = undated - undatedWithdrawn
+	const notYetLive = upcoming - upcomingWithdrawn
+	if (concept + notYetLive + published + withdrawn !== total) {
+		return null
+	}
+	const scheduled = invalid === null ? null : notYetLive - invalid
+	return { total, concept, scheduled, published, depublished: withdrawn, invalid }
 }

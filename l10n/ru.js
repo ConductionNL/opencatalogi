@@ -1,6 +1,14 @@
 OC.L10N.register(
     "opencatalogi",
     {
+        "Scheduled: This publication goes live on its publication date": "Запланировано: эта публикация станет доступной в дату публикации",
+        "Never goes live: the depublication date is on or before the publication date": "Никогда не будет опубликовано: дата снятия с публикации совпадает с датой публикации или предшествует ей",
+        "This publication never goes live: its depublication date is on or before its publication date. Change one of the dates.": "Эта публикация никогда не станет доступной: дата снятия с публикации совпадает с датой публикации или предшествует ей. Измените одну из дат.",
+        "Scheduled": "Запланировано",
+        "scheduled": "запланировано",
+        "Scheduled Publications": "Запланированные публикации",
+        "No scheduled publications": "Нет запланированных публикаций",
+        "Never go live": "Никогда не будут опубликованы",
         "Too many uploads in a short time: the server allows a limited number per minute. Wait a minute, then retry the files that failed.": "Слишком много загрузок за короткое время: сервер разрешает ограниченное количество в минуту. Подождите минуту и повторите загрузку файлов, которые не удалось загрузить.",
         "Action": "Действие",
         "Add": "Добавить",

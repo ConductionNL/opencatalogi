@@ -1,6 +1,14 @@
 OC.L10N.register(
     "opencatalogi",
     {
+        "Scheduled: This publication goes live on its publication date": "Закажано: оваа објава станува јавна на датумот на објавување",
+        "Never goes live: the depublication date is on or before the publication date": "Никогаш нема да биде објавено: датумот на повлекување е на или пред датумот на објавување",
+        "This publication never goes live: its depublication date is on or before its publication date. Change one of the dates.": "Оваа објава никогаш нема да стане јавна: нејзиниот датум на повлекување е на или пред датумот на објавување. Променете еден од датумите.",
+        "Scheduled": "Закажано",
+        "scheduled": "закажано",
+        "Scheduled Publications": "Закажани објави",
+        "No scheduled publications": "Нема закажани објави",
+        "Never go live": "Никогаш не се објавуваат",
         "Too many uploads in a short time: the server allows a limited number per minute. Wait a minute, then retry the files that failed.": "Премногу прикачувања за кратко време: серверот дозволува ограничен број во минута. Почекајте една минута, а потоа обидете се повторно со датотеките што не успеаја.",
         "Action": "Дејство",
         "Add": "Додај",

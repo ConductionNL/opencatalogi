@@ -5,10 +5,22 @@
 <template>
 	<div class="publication-visibility" data-testid="publication-visibility">
 		<p
+			v-if="!invalidWindow"
 			class="publication-visibility__state"
 			data-testid="publication-visibility-state">
 			{{ stateLabel }}
 		</p>
+		<NcNoteCard
+			v-if="invalidWindow"
+			type="error"
+			data-testid="publication-visibility-invalid-window">
+			{{
+				t(
+					'opencatalogi',
+					'This publication never goes live: its depublication date is on or before its publication date. Change one of the dates.',
+				)
+			}}
+		</NcNoteCard>
 
 		<div class="publication-visibility__actions">
 			<NcButton
@@ -58,6 +70,7 @@ import axios from '@nextcloud/axios'
 import { generateUrl } from '@nextcloud/router'
 import { NcButton, NcNoteCard } from '@nextcloud/vue'
 import WithdrawPublicationDialog from '../../dialogs/publication/WithdrawPublicationDialog.vue'
+import { hasInvalidWindow } from '../../services/publicationStatus.js'
 
 /**
  * Publish now, withdraw with a reason, and publish again (REQ-PPW-002/003/004).
@@ -79,6 +92,7 @@ export default {
 		schema: { type: [String, Object], default: '' },
 		objectId: { type: String, default: '' },
 		content: { type: Object, default: () => ({}) },
+		objectData: { type: Object, default: null },
 	},
 
 	data() {
@@ -129,6 +143,24 @@ export default {
 				),
 			}
 			return labels[this.state] || ''
+		},
+
+		/**
+		 * Whether the publication's depublication date falls on or before its coming publication date, so it never goes live. The detail page hands the loaded record in as `objectData`, which a move made here does not update, so this holds only while the server still says scheduled.
+		 *
+		 * @return {boolean}
+		 * @spec openspec/specs/publications/spec.md
+		 */
+		invalidWindow() {
+			return (
+				this.state === 'scheduled'
+				&& hasInvalidWindow(
+					this.objectData
+						|| this.ctx.objectData
+						|| this.ctx.object
+						|| null,
+				)
+			)
 		},
 	},
 
