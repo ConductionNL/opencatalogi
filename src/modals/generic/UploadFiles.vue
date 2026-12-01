@@ -497,10 +497,15 @@ import { useFileSelection } from './../../composables/UseFileSelection.js'
 
 const dropZoneRef = ref()
 
+// The read of the attached files started when the dialog opened; a drop
+// waits for it, so it is not checked against the files of before.
+let attachmentsRead = null
+
 const { openFileUpload, files, reset, setTags, rejectedDuplicates } =
 	useFileSelection({
 		allowMultiple: true,
 		dropzone: dropZoneRef,
+		namesReady: () => attachmentsRead,
 	})
 
 /**
@@ -903,32 +908,40 @@ export default {
 		},
 
 		/**
-		 * Store the active publication's current files, so the duplicate-name check does not block a file that was deleted after an earlier upload. When they cannot be read, the stored files are kept.
+		 * Store the active publication's current files, so the duplicate-name check does not block a file that was deleted after an earlier upload. A drop waits for this read. When the files cannot be read, the stored files are kept.
 		 *
 		 * @return {Promise<void>}
 		 * @spec openspec/specs/file-management/spec.md
 		 */
-		async refreshAttachments() {
+		refreshAttachments() {
 			const publication = objectStore.getActiveObject('publication')
-			if (!publication?.id) return
-			try {
-				const { registerId, schemaId } =
-					this.getRegisterSchemaIds(publication)
-				const response = await fetch(
-					generateUrl(
-						'/apps/openregister/api/objects/{registerId}/{schemaId}/{objectId}/files',
-						{ registerId, schemaId, objectId: publication.id },
-					),
-				)
-				if (!response.ok) return
-				const attachments = await response.json()
-				objectStore.setCollection(
-					'publicationAttachments',
-					attachments?.results || [],
-				)
-			} catch {
-				// The stored files stay as they were.
-			}
+			attachmentsRead = publication?.id
+				? this.readAttachments(publication).catch(() => {})
+				: null
+			return attachmentsRead ?? Promise.resolve()
+		},
+
+		/**
+		 * Store the publication's files. When they cannot be read, the stored files are kept.
+		 *
+		 * @param {object} publication - The publication
+		 * @return {Promise<void>}
+		 * @spec openspec/specs/file-management/spec.md
+		 */
+		async readAttachments(publication) {
+			const { registerId, schemaId } = this.getRegisterSchemaIds(publication)
+			const response = await fetch(
+				generateUrl(
+					'/apps/openregister/api/objects/{registerId}/{schemaId}/{objectId}/files',
+					{ registerId, schemaId, objectId: publication.id },
+				),
+			)
+			if (!response.ok) return
+			const attachments = await response.json()
+			objectStore.setCollection(
+				'publicationAttachments',
+				attachments?.results || [],
+			)
 		},
 
 		/**

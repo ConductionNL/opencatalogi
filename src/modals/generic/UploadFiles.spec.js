@@ -487,5 +487,71 @@ describe('UploadFiles label selection', () => {
 			expect(axios.post).not.toHaveBeenCalled()
 			expect(wrapper.vm.$data.duplicateWarning).toContain('still-stored.pdf')
 		})
+
+		describe('a file dropped before the files are read', () => {
+			let answerFiles
+
+			beforeEach(() => {
+				const filesAnswer = new Promise((resolve) => {
+					answerFiles = (results) =>
+						resolve({
+							ok: true,
+							status: 200,
+							json: () => Promise.resolve({ results }),
+						})
+				})
+				global.fetch = jest.fn((url) =>
+					String(url).endsWith('/files')
+						? filesAnswer
+						: Promise.resolve({
+								ok: true,
+								status: 200,
+								json: () =>
+									Promise.resolve(
+										String(url).endsWith('/api/tags')
+											? AVAILABLE_TAGS
+											: { results: [] },
+									),
+							}),
+				)
+			})
+
+			it('waits for the current files before the duplicate check', async () => {
+				// What an earlier upload left: a file that has since been deleted.
+				objectStore.setCollection('publicationAttachments', [
+					{ name: 'deleted-then-added.pdf' },
+				])
+				await openDialog()
+				await selectLabels(wrapper, [NO_LABEL])
+				await dropFile('deleted-then-added.pdf')
+				expect(axios.post).not.toHaveBeenCalled()
+
+				answerFiles([])
+				await flushPromises()
+
+				expect(axios.post).toHaveBeenCalledTimes(1)
+				expect(
+					axios.post.mock.calls[0][1]
+						.getAll('files[]')
+						.map((file) => file.name),
+				).toEqual(['deleted-then-added.pdf'])
+				expect(wrapper.vm.$data.duplicateWarning).toBeNull()
+			})
+
+			it('still refuses a file that is attached', async () => {
+				objectStore.setCollection('publicationAttachments', [])
+				await openDialog()
+				await selectLabels(wrapper, [NO_LABEL])
+				await dropFile('still-attached.pdf')
+
+				answerFiles([{ name: 'still-attached.pdf' }])
+				await flushPromises()
+
+				expect(axios.post).not.toHaveBeenCalled()
+				expect(wrapper.vm.$data.duplicateWarning).toContain(
+					'still-attached.pdf',
+				)
+			})
+		})
 	})
 })
