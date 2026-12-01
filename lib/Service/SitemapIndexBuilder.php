@@ -68,15 +68,7 @@ final class SitemapIndexBuilder {
 		$lastMod = null;
 		$continuing = [];
 		foreach ($queries as $query) {
-			$query['_order']['updated'] = 'desc';
-			$query['_limit'] = $this->perPage;
-			$query['_page'] = $page;
-			$found = $this->objectService->searchObjectsPaginated(
-				query: $query,
-				_rbac: true,
-				_multitenancy: false
-			);
-
+			$found = $this->searchPage(query: $query, page: $page);
 			$rows = ($found['results'] ?? []);
 			if ($rows !== [] && ($found['next'] ?? null) !== null) {
 				$continuing[] = $query;
@@ -91,15 +83,58 @@ final class SitemapIndexBuilder {
 
 				$seen[$key] = true;
 				$results[] = $row;
-				$updated = ($data['@self']['updated'] ?? null);
-				if (is_string($updated) === true && ($lastMod === null || strcmp($updated, $lastMod) > 0)) {
-					$lastMod = $updated;
-				}
+				$lastMod = self::laterOf(lastMod: $lastMod, updated: ($data['@self']['updated'] ?? null));
 			}
 		}//end foreach
 
 		return ['results' => $results, 'lastMod' => $lastMod, 'continuing' => $continuing];
 	}//end page()
+
+	/**
+	 * One page of one query, newest first, as the anonymous reader may see it.
+	 *
+	 * @param array<string, mixed> $query The query.
+	 * @param int $page The 1-based page.
+	 *
+	 * @return array<string, mixed> The paginated answer.
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#3-unit-size-450---468
+	 */
+	private function searchPage(array $query, int $page): array {
+		$query['_order']['updated'] = 'desc';
+		$query['_limit'] = $this->perPage;
+		$query['_page']  = $page;
+
+		return $this->objectService->searchObjectsPaginated(
+			query: $query,
+			_rbac: true,
+			_multitenancy: false
+		);
+
+	}//end searchPage()
+
+	/**
+	 * The later of the last modification so far and a row's update moment; a non-string moment is ignored.
+	 *
+	 * @param string|null $lastMod The latest moment so far.
+	 * @param mixed $updated The row's `@self.updated`.
+	 *
+	 * @return string|null The later moment.
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#3-unit-size-450---468
+	 */
+	private static function laterOf(?string $lastMod, mixed $updated): ?string {
+		if (is_string($updated) === false) {
+			return $lastMod;
+		}
+
+		if ($lastMod === null || strcmp($updated, $lastMod) > 0) {
+			return $updated;
+		}
+
+		return $lastMod;
+
+	}//end laterOf()
 
 	/**
 	 * One index entry per sitemap page, with the newest update on that page.
