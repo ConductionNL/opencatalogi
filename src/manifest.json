@@ -360,13 +360,6 @@
 					"icon": "Folder",
 					"route": "Directory",
 					"order": 97
-				},
-				{
-					"id": "SettingsMenu",
-					"label": "Settings",
-					"icon": "CogOutline",
-					"action": "user-settings",
-					"order": 99
 				}
 			]
 		},

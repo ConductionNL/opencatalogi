@@ -53,18 +53,8 @@ test.describe('catalog-detail-page', () => {
 
 		await bootApp(page)
 
-		// CatalogsMenu used to be a child of the collapsible `CatalogueGroup`
-		// and this spec expanded that group first. The group is gone: its other
-		// five children (Glossary/Themes/Pages/Menus/WOO) are retired from the
-		// nav in `src/menu-layout.json#removals` and Catalogs is relocated to
-		// the top level, so `applyMenuRelocations` drops the empty shell. The
-		// entry is visible on a cold boot now, so a plain nav click is the whole
-		// interaction.
-		await expect(
-			page.locator('[data-testid="cn-nav-entry-CatalogsMenu"]').first(),
-		).toBeVisible({ timeout: 10000 })
-
-		await navTo(page, 'CatalogsMenu')
+		// Catalogs lives in the Advanced (settings) foldout, not the main menu.
+		await navTo(page, 'CatalogsMenu', true)
 		await expect(
 			page.locator('[data-testid="cn-index-page"]').first(),
 		).toBeVisible({ timeout: 15000 })
