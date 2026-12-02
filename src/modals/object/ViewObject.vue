@@ -2261,6 +2261,17 @@ export default {
 			const result = await this.sendSave(this.saveRequest(isCreating))
 			this.applySavedObject(result)
 			if (isCreating) {
+				// This save bypasses the library's object store, which is what
+				// normally tells the walkthrough an object was created.
+				window.dispatchEvent(
+					new CustomEvent('cn-walkthrough:object-created', {
+						detail: {
+							register: this.selectedRegister.slug,
+							schema: this.selectedSchema.slug,
+							object: result,
+						},
+					}),
+				)
 				// The create form gives way to the edit tabs; keep focus in the dialog.
 				this.$nextTick(() => focusFirstTab(document))
 			}
