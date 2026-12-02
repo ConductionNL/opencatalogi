@@ -19,7 +19,7 @@ By the end you will have opened a catalogue, narrowed its list with a filter, so
 
 ## Steps
 
-1. Open **Catalogi** in the navigation. The list shows the catalogues you can read — each one as a card with title, summary, the kind of items it carries (publications / components / services), the visibility badge, and last-updated time. Click a card.
+1. Open **Geavanceerd** at the bottom of the navigation and click **Catalogi**. The list shows the catalogues you can read — each one as a card with title, summary, the kind of items it carries (publications / components / services), the visibility badge, and last-updated time. Click a card.
 
    ![Catalogi list with cards](/screenshots/tutorials/user/02-browse-catalogue-01.png)
 
