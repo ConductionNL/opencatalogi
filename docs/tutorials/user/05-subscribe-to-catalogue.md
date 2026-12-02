@@ -19,7 +19,7 @@ By the end you will have subscribed to one remote catalogue, confirmed that its 
 
 ## Steps
 
-1. Open **Directory** in the navigation. The view lists every known peer with its **name**, **URL**, **number of catalogues**, **last seen** timestamp, and a **status** badge (*online / unreachable*). Use the search box at the top to find a specific peer.
+1. Open **Geavanceerd** at the bottom of the navigation and click **Directory**. The view lists every known peer with its **name**, **URL**, **number of catalogues**, **last seen** timestamp, and a **status** badge (*online / unreachable*). Use the search box at the top to find a specific peer.
 
    ![Directory of federation peers](/screenshots/tutorials/user/05-subscribe-to-catalogue-01.png)
 

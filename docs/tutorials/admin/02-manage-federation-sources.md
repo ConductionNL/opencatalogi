@@ -20,7 +20,7 @@ By the end you will have added one peer directory, verified the connection, tune
 
 ## Steps
 
-1. Open **Directory** in the app navigation. The page lists every peer this instance has subscribed to and shows three status counters — *available*, *degraded*, *unreachable* — along with each peer's directory URL and integration level. Click **Add directory** in the toolbar.
+1. Open **Geavanceerd** at the bottom of the app navigation and click **Directory**. The page lists every peer this instance has subscribed to and shows three status counters — *available*, *degraded*, *unreachable* — along with each peer's directory URL and integration level. Click **Add directory** in the toolbar.
 
    ![Directory list with three peers and the Add directory button](/screenshots/tutorials/admin/02-manage-federation-sources-01.png)
 
