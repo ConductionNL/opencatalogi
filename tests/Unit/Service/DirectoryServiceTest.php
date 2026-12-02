@@ -12,6 +12,7 @@ use GuzzleHttp\Psr7\Response;
 use InvalidArgumentException;
 use OCA\OpenCatalogi\Service\BroadcastService;
 use OCA\OpenCatalogi\Service\DirectoryService;
+use OCA\OpenCatalogi\Service\OutboundUrlGuard;
 use OCP\App\IAppManager;
 use OCP\IAppConfig;
 use OCP\IRequest;
@@ -19,6 +20,8 @@ use OCP\IURLGenerator;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
+use Psr\Http\Message\ResponseInterface;
+use Psr\Log\LoggerInterface;
 use ReflectionClass;
 use RuntimeException;
 
@@ -37,6 +40,41 @@ class DirectoryServiceTest extends TestCase
     private MockObject&BroadcastService $broadcastService;
     private MockObject&IRequest $request;
     private MockObject&Client $client;
+    private OutboundUrlGuard $urlGuard;
+
+    /**
+     * A real SSRF guard whose DNS lookup is replaced by a fixed table, so the
+     * tests never touch the network: *.example.com is public, *.internal.test
+     * resolves to a private address.
+     *
+     * @return OutboundUrlGuard
+     */
+    private function makeGuard(): OutboundUrlGuard
+    {
+        return new class($this->createMock(IAppConfig::class), $this->createMock(LoggerInterface::class)) extends OutboundUrlGuard {
+            /** @var string[] URLs handed to safeGet(). */
+            public array $fetched = [];
+
+            public function safeGet(Client $client, string $url, array $options=[]): ResponseInterface
+            {
+                $this->fetched[] = $url;
+                return parent::safeGet($client, $url, $options);
+            }
+
+            protected function resolve(string $host): array
+            {
+                if (filter_var($host, FILTER_VALIDATE_IP) !== false) {
+                    return [$host];
+                }
+
+                if (str_ends_with($host, '.internal.test') === true) {
+                    return ['10.0.0.5'];
+                }
+
+                return ['93.184.216.34'];
+            }
+        };
+    }
 
     protected function setUp(): void
     {
@@ -46,6 +84,7 @@ class DirectoryServiceTest extends TestCase
         $this->appManager = $this->createMock(IAppManager::class);
         $this->broadcastService = $this->createMock(BroadcastService::class);
         $this->request = $this->createMock(IRequest::class);
+        $this->urlGuard = $this->makeGuard();
 
         $this->service = new DirectoryService(
             $this->urlGenerator,
@@ -53,7 +92,8 @@ class DirectoryServiceTest extends TestCase
             $this->container,
             $this->appManager,
             $this->broadcastService,
-            $this->request
+            $this->request,
+            $this->urlGuard
         );
 
         $this->client = $this->createMock(Client::class);
@@ -84,6 +124,7 @@ class DirectoryServiceTest extends TestCase
             'appManager' => $this->appManager,
             'broadcastService' => $this->broadcastService,
             'request' => $this->request,
+            'urlGuard' => $this->urlGuard,
         ];
 
         foreach ($props as $name => $value) {
@@ -4256,5 +4297,133 @@ class DirectoryServiceTest extends TestCase
         $this->assertCount(1, $result);
         // schemas should have been expanded (though mapper returns empty, the expansion code executed)
         $this->assertIsArray($result[0]['schemas']);
+    }
+
+    // =========================================================================
+    // SSRF guard (1.0.9-woo-3 backport of the 1.0.11 fix)
+    // =========================================================================
+
+    /**
+     * @return array<string, array{string}>
+     */
+    public static function internalDirectoryUrlProvider(): array
+    {
+        return [
+            'loopback'              => ['http://127.0.0.1/'],
+            'loopback other'        => ['http://127.1.2.3:8080/api/directory'],
+            'cloud metadata'        => ['http://169.254.169.254/latest/meta-data/'],
+            'rfc1918 10/8'          => ['http://10.1.2.3/api/directory'],
+            'rfc1918 192.168/16'    => ['https://192.168.1.10/api/directory'],
+            'ipv6 loopback'         => ['http://[::1]/api/directory'],
+            'ipv4-mapped loopback'  => ['http://[::ffff:127.0.0.1]/api/directory'],
+            'ipv6 unique-local'     => ['http://[fd00::1]/api/directory'],
+            'localhost'             => ['http://localhost/api/directory'],
+            'dot local'             => ['http://nextcloud.local/api/directory'],
+            'resolves to private'   => ['https://dir.internal.test/api/directory'],
+            'non-http scheme'       => ['ftp://other.example.com/api/directory'],
+        ];
+    }
+
+    /**
+     * @dataProvider internalDirectoryUrlProvider
+     */
+    public function testSyncDirectoryRefusesInternalTargetsWithoutFetching(string $url): void
+    {
+        $this->urlGenerator->method('getBaseUrl')->willReturn('https://myserver.example.com');
+        $this->client->expects($this->never())->method('get');
+
+        $service = $this->createServiceWithMockClient();
+        $ref = new ReflectionClass($service);
+        $ref->getProperty('uniqueDirectories')->setValue($service, ['https://other.example.com/api/directory']);
+
+        $this->expectException(InvalidArgumentException::class);
+
+        $service->syncDirectory($url);
+    }
+
+    public function testSyncDirectoryRefusesRedirectToInternalAddress(): void
+    {
+        $this->urlGenerator->method('getBaseUrl')->willReturn('https://myserver.example.com');
+        // The error path updates listing status only when OpenRegister is installed.
+        $this->appManager->method('getInstalledApps')->willReturn([]);
+
+        $calls = [];
+        $this->client->method('get')
+            ->willReturnCallback(function (string $url, array $options) use (&$calls) {
+                $calls[] = [$url, $options];
+                return new Response(302, ['Location' => 'http://169.254.169.254/latest/meta-data/']);
+            });
+
+        $service = $this->createServiceWithMockClient();
+        $ref = new ReflectionClass($service);
+        $ref->getProperty('uniqueDirectories')->setValue($service, ['https://other.example.com/api/directory']);
+
+        try {
+            $service->syncDirectory('https://other.example.com/api/directory');
+            $this->fail('A redirect into the metadata address must be refused');
+        } catch (InvalidArgumentException $e) {
+            $this->assertStringContainsString('disallowed', $e->getMessage());
+        }
+
+        // Only the first, public hop was requested, with automatic redirects off.
+        $this->assertCount(1, $calls);
+        $this->assertSame('https://other.example.com/api/directory?_limit=10000', $calls[0][0]);
+        $this->assertFalse($calls[0][1]['allow_redirects']);
+    }
+
+    public function testSyncDirectoryFollowsRedirectToPublicAddress(): void
+    {
+        $this->urlGenerator->method('getBaseUrl')->willReturn('https://myserver.example.com');
+        $this->urlGenerator->method('getAbsoluteURL')->willReturn('https://myserver.example.com/api/directory');
+        $this->urlGenerator->method('linkToRoute')->willReturn('/api/directory');
+        $this->request->method('getHeader')->willReturn('');
+
+        $calls = [];
+        $this->client->method('get')
+            ->willReturnCallback(function (string $url) use (&$calls) {
+                $calls[] = $url;
+                if (count($calls) === 1) {
+                    return new Response(301, ['Location' => '/v2/api/directory']);
+                }
+
+                return new Response(200, [], json_encode(['results' => []]));
+            });
+
+        $service = $this->createServiceWithMockClient();
+        $ref = new ReflectionClass($service);
+        $ref->getProperty('uniqueDirectories')->setValue($service, ['https://other.example.com/api/directory']);
+
+        $result = $service->syncDirectory('https://other.example.com/api/directory');
+
+        $this->assertSame('https://other.example.com/v2/api/directory', $calls[1]);
+        $this->assertSame(0, $result['total_processed']);
+    }
+
+    public function testGetPublicationsSkipsListingThatResolvesToPrivateAddress(): void
+    {
+        $this->urlGenerator->method('getAbsoluteURL')->willReturn('https://myserver.example.com/api/directory');
+        $this->urlGenerator->method('linkToRoute')->willReturn('/api/directory');
+
+        $service = $this->getMockBuilder(DirectoryService::class)
+            ->setConstructorArgs([
+                $this->urlGenerator,
+                $this->config,
+                $this->container,
+                $this->appManager,
+                $this->broadcastService,
+                $this->request,
+                $this->urlGuard,
+            ])
+            ->onlyMethods(['getUniqueDirectories'])
+            ->getMock();
+        $service->method('getUniqueDirectories')
+            ->willReturn(['https://dir.internal.test/api/publications']);
+
+        $result = $service->getPublications();
+
+        $this->assertEmpty($result['sources']);
+        $this->assertEmpty($result['results']);
+        // The listing was dropped before any request was attempted.
+        $this->assertSame([], $this->urlGuard->fetched);
     }
 }

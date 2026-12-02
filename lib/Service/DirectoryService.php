@@ -100,6 +100,7 @@ class DirectoryService
      * @param IAppManager        $appManager       App manager for checking installed apps
      * @param BroadcastService   $broadcastService Broadcast service for notifying other directories
      * @param IRequest           $request          Request interface for accessing HTTP headers
+     * @param OutboundUrlGuard   $urlGuard         SSRF guard for every outbound federation request
      */
     public function __construct(
         private readonly IURLGenerator $urlGenerator,
@@ -107,7 +108,8 @@ class DirectoryService
         private readonly ContainerInterface $container,
         private readonly IAppManager $appManager,
         private readonly BroadcastService $broadcastService,
-        private readonly IRequest $request
+        private readonly IRequest $request,
+        private readonly OutboundUrlGuard $urlGuard
     ) {
         $this->appName = 'opencatalogi';
         $this->client  = new Client([]);
@@ -365,10 +367,23 @@ class DirectoryService
             'listing_details'    => [],
         ];
 
+        // SSRF guard: the directory URL comes from an unauthenticated request.
+        // Refuse it BEFORE fetching when it is not http(s) or its host is, or
+        // resolves to, an internal address. InvalidArgumentException maps to 400.
+        $this->urlGuard->assertSafe($directoryUrl);
+
         try {
-            // Fetch directory data with limit to get all listings.
+            // Fetch directory data with limit to get all listings. safeGet()
+            // validates every redirect hop, so a public URL cannot redirect inward.
             $dirUrlWithLimit = $directoryUrl.'?_limit=10000';
-            $response        = $this->client->get($dirUrlWithLimit);
+            $response        = $this->urlGuard->safeGet(
+                client: $this->client,
+                url: $dirUrlWithLimit,
+                options: [
+                    RequestOptions::TIMEOUT         => 10,
+                    RequestOptions::CONNECT_TIMEOUT => 5,
+                ]
+            );
             $directoryData   = json_decode($response->getBody()->getContents(), true);
 
             if (json_last_error() !== JSON_ERROR_NONE) {
@@ -908,6 +923,11 @@ class DirectoryService
                 continue;
             }
 
+            // SSRF guard: listing URLs come from other directories; resolve and check them.
+            if ($this->urlGuard->isSafe($directoryUrl) === false) {
+                continue;
+            }
+
             // The directoryUrl is now actually a publications URL from getUniqueDirectories().
             $publicationsUrl = $directoryUrl;
 
@@ -932,7 +952,7 @@ class DirectoryService
                 resolver: function ($resolve) use ($client, $publicationsUrl) {
                     $failResult = ['success' => false, 'results' => [], 'facets' => [], 'total' => 0];
                     try {
-                        $response   = $client->get($publicationsUrl);
+                        $response   = $this->urlGuard->safeGet(client: $client, url: $publicationsUrl);
                         $statusCode = $response->getStatusCode();
 
                         if ($statusCode < 200 || $statusCode >= 300) {
@@ -1495,6 +1515,11 @@ class DirectoryService
                 continue;
             }
 
+            // SSRF guard: listing URLs come from other directories; resolve and check them.
+            if ($this->urlGuard->isSafe($directoryUrl) === false) {
+                continue;
+            }
+
             // Build the /used endpoint URL.
             // Convert directory URL to publications URL by replacing /api/directory with /api/publications.
             $baseUrl = str_replace('/api/directory', '/api/publications', rtrim($directoryUrl, '/'));
@@ -1520,7 +1545,7 @@ class DirectoryService
                 function ($resolve) use ($client, $usedUrl) {
                     $failResult = ['success' => false, 'results' => []];
                     try {
-                        $response = $client->get($usedUrl);
+                        $response = $this->urlGuard->safeGet(client: $client, url: $usedUrl);
 
                         if ($response->getStatusCode() < 200 || $response->getStatusCode() >= 300) {
                             $resolve($failResult);
@@ -1648,6 +1673,11 @@ class DirectoryService
                 continue;
             }
 
+            // SSRF guard: listing URLs come from other directories; resolve and check them.
+            if ($this->urlGuard->isSafe($directoryUrl) === false) {
+                continue;
+            }
+
             // Build the publication endpoint URL.
             // Convert directory URL to publications URL by replacing /api/directory with /api/publications.
             $baseUrl        = str_replace('/api/directory', '/api/publications', rtrim($directoryUrl, '/'));
@@ -1672,7 +1702,7 @@ class DirectoryService
             $promises[] = new Promise(
                 function ($resolve) use ($client, $publicationUrl) {
                     try {
-                        $response = $client->get($publicationUrl);
+                        $response = $this->urlGuard->safeGet(client: $client, url: $publicationUrl);
 
                         if ($response->getStatusCode() >= 200 && $response->getStatusCode() < 300) {
                             $data = json_decode($response->getBody()->getContents(), true);

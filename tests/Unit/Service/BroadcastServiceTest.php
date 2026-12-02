@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Unit\Service;
 
 use OCA\OpenCatalogi\Service\BroadcastService;
+use OCA\OpenCatalogi\Service\OutboundUrlGuard;
+use OCP\IAppConfig;
 use OCP\IURLGenerator;
 use OCP\App\IAppManager;
 use Psr\Container\ContainerInterface;
@@ -68,7 +70,17 @@ class BroadcastServiceTest extends \PHPUnit\Framework\TestCase
             $this->urlGeneratorMock,
             $this->containerMock,
             $this->appManagerMock,
-            $this->loggerMock
+            $this->loggerMock,
+            new class($this->createMock(IAppConfig::class), $this->createMock(LoggerInterface::class)) extends OutboundUrlGuard {
+                protected function resolve(string $host): array
+                {
+                    if (filter_var($host, FILTER_VALIDATE_IP) !== false) {
+                        return [$host];
+                    }
+
+                    return ['93.184.216.34'];
+                }
+            }
         );
 
         // Replace the private $client with a mock via reflection.
@@ -750,4 +762,44 @@ class BroadcastServiceTest extends \PHPUnit\Framework\TestCase
     }//end testBroadcastSpecificUrlEqualsSelf()
 
 
+    /**
+     * A broadcast target on an internal address is refused without a request.
+     */
+    public function testSendBroadcastRequestRefusesInternalTarget(): void
+    {
+        $this->clientMock->expects($this->never())->method('post');
+
+        $result = $this->invokePrivateMethod(
+            $this->broadcastService,
+            'sendBroadcastRequest',
+            ['http://169.254.169.254/latest/meta-data/', 'https://myserver.example.com/api/directory']
+        );
+
+        $this->assertFalse($result);
+    }
+
+    /**
+     * Broadcasts never follow redirects automatically.
+     */
+    public function testSendBroadcastRequestDisablesRedirects(): void
+    {
+        $captured = [];
+        $this->clientMock->expects($this->once())
+            ->method('post')
+            ->willReturnCallback(function (...$args) use (&$captured) {
+                $captured = $args;
+                return new Response(200);
+            });
+
+        $result = $this->invokePrivateMethod(
+            $this->broadcastService,
+            'sendBroadcastRequest',
+            ['https://other.example.com/api/directory', 'https://myserver.example.com/api/directory']
+        );
+
+        $this->assertTrue($result);
+        $options = ($captured['options'] ?? $captured[1] ?? []);
+        $this->assertFalse($options['allow_redirects']);
+
+    }//end testSendBroadcastRequestDisablesRedirects()
 }//end class

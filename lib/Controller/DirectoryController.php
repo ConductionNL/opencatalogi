@@ -29,6 +29,7 @@ use OCP\IL10N;
 use OCP\IRequest;
 use Psr\Container\ContainerExceptionInterface;
 use Psr\Container\NotFoundExceptionInterface;
+use Psr\Log\LoggerInterface;
 
 /**
  * Controller for handling directory-related operations.
@@ -64,6 +65,7 @@ class DirectoryController extends Controller
      * @param IRequest         $request            The request object.
      * @param DirectoryService $directoryService   The directory service.
      * @param IL10N            $l10n               The localization service.
+     * @param LoggerInterface  $logger             PSR-3 logger.
      * @param string           $corsMethods        Allowed CORS methods.
      * @param string           $corsAllowedHeaders Allowed CORS headers.
      * @param integer          $corsMaxAge         CORS max age.
@@ -73,6 +75,7 @@ class DirectoryController extends Controller
         IRequest $request,
         private readonly DirectoryService $directoryService,
         private readonly IL10N $l10n,
+        private readonly LoggerInterface $logger,
         string $corsMethods='PUT, POST, GET, DELETE, PATCH',
         string $corsAllowedHeaders='Authorization, Content-Type, Accept',
         int $corsMaxAge=1728000
@@ -226,20 +229,30 @@ class DirectoryController extends Controller
                 statusCode: 400
             );
         } catch (GuzzleException $e) {
-            // Handle HTTP/network errors.
+            // Handle HTTP/network errors. Do NOT reflect the upstream error: Guzzle's
+            // message carries a summary of the response body, which would hand the
+            // caller content from whatever host was contacted. Log it instead.
+            $this->logger->warning(
+                '[DirectoryController::update] Upstream fetch failed',
+                ['error' => $e->getMessage()]
+            );
             $response = new JSONResponse(
                 data: [
                     'message' => $this->l10n->t('Failed to fetch directory data'),
-                    'error'   => $e->getMessage(),
+                    'error'   => $this->l10n->t('Unable to reach the requested directory'),
                 ],
                 statusCode: 502
             );
         } catch (\Exception $e) {
-            // Handle other unexpected errors.
+            // Handle other unexpected errors. Log the detail, return a generic error.
+            $this->logger->error(
+                '[DirectoryController::update] Directory synchronization failed',
+                ['exception' => $e]
+            );
             $response = new JSONResponse(
                 data: [
                     'message' => $this->l10n->t('Directory synchronization failed'),
-                    'error'   => $e->getMessage(),
+                    'error'   => $this->l10n->t('Directory synchronization failed'),
                 ],
                 statusCode: 500
             );
