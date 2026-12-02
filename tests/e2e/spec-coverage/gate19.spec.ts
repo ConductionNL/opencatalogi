@@ -43,23 +43,14 @@ import {
 const RUN_ID = `oc-${Date.now()}`
 
 /**
- * Click a top-level catalogue nav entry.
- *
- * This used to expand the collapsible "Catalogue" group first, because
- * Catalogs sat inside it alongside Glossary/Themes/Pages/Menus/WOO. Those
- * five are retired from the nav (`src/menu-layout.json#removals`) and
- * Catalogs is relocated to the top level, so the group has no children left
- * and `applyMenuRelocations` drops the empty shell. Waiting on
- * `cn-nav-entry-CatalogueGroup` now times out against an element that is
- * correctly absent, so the expand step is gone rather than made tolerant —
- * a helper that shrugs at a missing group would also shrug at a genuinely
- * broken one.
+ * Click a catalogue nav entry. These live in the Advanced (settings) foldout
+ * (`src/menu-layout.json#settingsSection`), so the foldout is opened first.
  *
  * @param page The Playwright page.
- * @param menuId The manifest menu id of the top-level entry.
+ * @param menuId The manifest menu id of the entry.
  */
 async function openCatalogueEntry(page: Page, menuId: string): Promise<void> {
-	await navTo(page, menuId)
+	await navTo(page, menuId, true)
 }
 
 /**
@@ -258,7 +249,7 @@ test.describe('dashboard', () => {
 		page,
 	}) => {
 		await bootApp(page)
-		await navTo(page, 'DirectoryMenu')
+		await navTo(page, 'DirectoryMenu', true)
 		// The Directory page's genuine surface (federation directory summary
 		// with available/degraded/unreachable counts).
 		await expect(
@@ -284,7 +275,7 @@ test.describe('dashboard', () => {
 	}) => {
 		const errors = trackPageErrors(page)
 		await bootApp(page)
-		await navTo(page, 'DirectoryMenu')
+		await navTo(page, 'DirectoryMenu', true)
 		await expect(
 			page.locator('[data-testid="federation-directory-summary"]').first(),
 		).toBeVisible({ timeout: 15000 })
@@ -309,7 +300,7 @@ test.describe('dashboard', () => {
 	}) => {
 		const errors = trackPageErrors(page)
 		await bootApp(page)
-		await navTo(page, 'DirectoryMenu')
+		await navTo(page, 'DirectoryMenu', true)
 		await expect(
 			page.locator('[data-testid="federation-directory-summary"]').first(),
 		).toBeVisible({ timeout: 15000 })
