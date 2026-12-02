@@ -6,11 +6,12 @@ name: WOO-572 Hotfix CI
 # This workflow runs the checks that are meaningful for the hotfix: lint,
 # phpcs on the touched files, and the unit tests that ship with WOO-572,
 # against OpenRegister v1.1.5 (what acato runs) for the OCA\OpenRegister types.
+# Triggers follow the hotfix-release.yaml branch convention (hotfix/v1.0.9-woo).
 on:
   push:
-    branches: [hotfix/woo-572-fts-stable-line]
+    branches: [hotfix/v1.0.9-woo]
   pull_request:
-    branches: [stable/1.0.9]
+    branches: [hotfix/v1.0.9-woo]
 
 permissions:
   contents: read
@@ -34,9 +35,9 @@ jobs:
       - name: PHP lint
         run: find lib appinfo -name '*.php' -print0 | xargs -0 -n1 -P4 php -l > /dev/null
       - name: phpcs on the WOO-572 files
-        run: vendor/bin/phpcs --standard=phpcs.xml lib/Service/PublicationQueryService.php lib/Repair/WOO572RepairReadRules.php lib/Controller/SearchController.php
+        run: vendor/bin/phpcs --standard=phpcs.xml lib/Service/PublicationQueryService.php lib/Repair/WOO572RepairReadRules.php lib/Controller/SearchController.php lib/Service/OutboundUrlGuard.php lib/Service/DirectoryService.php lib/Service/BroadcastService.php lib/Controller/DirectoryController.php
       - name: Unit tests shipped with WOO-572
         run: |
-          for t in tests/Unit/Service/PublicationQueryServiceTest.php tests/Unit/Repair/WOO572RepairReadRulesTest.php tests/Unit/Controller/SearchControllerTest.php; do
+          for t in tests/Unit/Service/PublicationQueryServiceTest.php tests/Unit/Repair/WOO572RepairReadRulesTest.php tests/Unit/Controller/SearchControllerTest.php tests/Unit/Service/DirectoryServiceTest.php tests/Unit/Service/BroadcastServiceTest.php tests/Unit/Controller/DirectoryControllerTest.php; do
             vendor/bin/phpunit --no-coverage --do-not-cache-result --bootstrap tests/bootstrap-hotfix-ci.php "$t"
           done

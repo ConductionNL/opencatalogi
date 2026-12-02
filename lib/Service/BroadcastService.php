@@ -22,6 +22,7 @@ namespace OCA\OpenCatalogi\Service;
 use DateTime;
 use GuzzleHttp\Client;
 use GuzzleHttp\Exception\GuzzleException;
+use GuzzleHttp\RequestOptions;
 use OCP\AppFramework\Db\DoesNotExistException;
 use OCP\AppFramework\Db\MultipleObjectsReturnedException;
 use OCP\IURLGenerator;
@@ -81,12 +82,14 @@ class BroadcastService
      * @param ContainerInterface $container    Server container for dependency injection
      * @param IAppManager        $appManager   App manager for checking installed apps
      * @param LoggerInterface    $logger       Logger for recording broadcast activities
+     * @param OutboundUrlGuard   $urlGuard     SSRF guard for every broadcast target
      */
     public function __construct(
         private readonly IURLGenerator $urlGenerator,
         private readonly ContainerInterface $container,
         private readonly IAppManager $appManager,
         private readonly LoggerInterface $logger,
+        private readonly OutboundUrlGuard $urlGuard,
     ) {
         // Initialize HTTP client with default configuration.
         $this->client = new Client(
@@ -222,6 +225,15 @@ class BroadcastService
      */
     private function sendBroadcastRequest(string $url, string $directoryUrl): bool
     {
+        // SSRF guard: targets come from listings synced from other directories.
+        // Never POST to a host that is, or resolves to, an internal address.
+        try {
+            $this->urlGuard->assertSafe($url);
+        } catch (InvalidArgumentException $e) {
+            $this->logger->warning("Broadcast to {$url} refused: ".$e->getMessage());
+            return false;
+        }
+
         $attempt = 0;
 
         // Retry logic for handling temporary failures.
@@ -233,12 +245,14 @@ class BroadcastService
                 $response = $this->client->post(
                     uri: $url,
                     options: [
-                        'json'    => [
+                        // Validated above; a redirect must not lead to an unvalidated host.
+                        RequestOptions::ALLOW_REDIRECTS => false,
+                        'json'                          => [
                             'directory' => $directoryUrl,
                             'timestamp' => (new DateTime())->format('c'),
                             'source'    => $this->appName,
                         ],
-                        'headers' => [
+                        'headers'                       => [
                             'User-Agent'   => 'OpenCatalogi-Broadcast/'.$this->getAppVersion(),
                             'Content-Type' => 'application/json',
                         ],

@@ -12,7 +12,11 @@ use OCP\IL10N;
 use OCP\IRequest;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
-use GuzzleHttp\Exception\TransferException;
+use GuzzleHttp\Exception\TransferException;use Psr\Log\LoggerInterface;
+use GuzzleHttp\Exception\RequestException;
+use GuzzleHttp\Psr7\Request;
+use GuzzleHttp\Psr7\Response as PsrResponse;
+
 
 /**
  * Unit tests for DirectoryController.
@@ -38,7 +42,8 @@ class DirectoryControllerTest extends TestCase
             'opencatalogi',
             $this->request,
             $this->directoryService,
-            $this->l10n
+            $this->l10n,
+            $this->createMock(LoggerInterface::class)
         );
     }
 
@@ -186,5 +191,49 @@ class DirectoryControllerTest extends TestCase
 
         $this->assertInstanceOf(JSONResponse::class, $response);
         $this->assertEquals(500, $response->getStatus());
+    }
+
+    public function testUpdateDoesNotReflectUpstreamErrorBody(): void
+    {
+        $this->request->method('getParam')
+            ->with('directory')
+            ->willReturn('https://example.com/dir');
+
+        $secret = 'ami-id instance-id SECRET-FROM-INTERNAL-HOST';
+        $this->directoryService->method('syncDirectory')
+            ->willThrowException(
+                RequestException::create(
+                    new Request('GET', 'https://example.com/dir'),
+                    new PsrResponse(500, [], $secret)
+                )
+            );
+
+        $this->request->method('getHeader')
+            ->with('Origin')
+            ->willReturn('');
+
+        $response = $this->controller->update();
+
+        $this->assertEquals(502, $response->getStatus());
+        $this->assertStringNotContainsString('SECRET-FROM-INTERNAL-HOST', json_encode($response->getData()));
+    }
+
+    public function testUpdateDoesNotReflectGenericExceptionMessage(): void
+    {
+        $this->request->method('getParam')
+            ->with('directory')
+            ->willReturn('https://example.com/dir');
+
+        $this->directoryService->method('syncDirectory')
+            ->willThrowException(new \Exception('Sync failed: internal detail'));
+
+        $this->request->method('getHeader')
+            ->with('Origin')
+            ->willReturn('');
+
+        $response = $this->controller->update();
+
+        $this->assertEquals(500, $response->getStatus());
+        $this->assertStringNotContainsString('internal detail', json_encode($response->getData()));
     }
 }
