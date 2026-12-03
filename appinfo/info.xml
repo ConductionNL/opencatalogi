@@ -348,6 +348,7 @@ Doe een [featureverzoek](https://github.com/OpenCatalogi/.github/issues/new/choo
 		<command>OCA\OpenCatalogi\Command\RetentionEvaluateCommand</command>
 		<command>OCA\OpenCatalogi\Command\IndexReadinessCommand</command>
 		<command>OCA\OpenCatalogi\Command\CatalogCacheCommand</command>
+		<command>OCA\OpenCatalogi\Command\ValueListRefreshCommand</command>
 	</commands>
 
 	<!-- The app-menu navigation entry is registered in PHP (lib/AppInfo/Application.php::boot),
