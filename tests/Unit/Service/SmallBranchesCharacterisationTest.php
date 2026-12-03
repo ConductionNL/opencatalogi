@@ -127,9 +127,9 @@ class SmallBranchesCharacterisationTest extends TestCase {
 			'withdrawn without a publication date' => [['status' => 'published', 'depublicationDate' => '2026-01-01'], 'withdrawn'],
 			'an unreadable publication date' => [['status' => 'published', 'publicationDate' => 'soon'], 'draft'],
 			'an unreadable withdrawal date' => [['status' => 'published', 'publicationDate' => '2026-01-01', 'depublicationDate' => 'never'], 'public'],
-			// Publication-lifecycle-on-or REQ-PLC-002: only a stored `published` reads its dates; an unknown status is a draft.
-			'another status' => [['status' => 'concept', 'publicationDate' => '2026-01-01'], 'draft'],
-			'no stored status' => [['publicationDate' => '2026-01-01T00:00:00+00:00'], 'draft'],
+			// REQ-PLC-002: the dates decide; a stored status other than archived does not.
+			'another status' => [['status' => 'concept', 'publicationDate' => '2026-01-01'], 'public'],
+			'no stored status' => [['publicationDate' => '2026-01-01T00:00:00+00:00'], 'public'],
 		];
 
 	}//end publications()

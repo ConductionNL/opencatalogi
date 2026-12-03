@@ -147,7 +147,7 @@ final class DocumentFacts {
 	 * @return bool False for a draft, a future publication or a depublished one.
 	 *
 	 * @spec openspec/changes/archive/2026-11-24-publication-detail-for-the-portal/tasks.md#2.1
-	 * @spec openspec/changes/publication-lifecycle-on-or/specs/publications/spec.md#requirement-a-publication-is-public-only-in-the-published-state-and-every-publish-path-moves-the-lifecycle-req-plc-003
+	 * @spec openspec/changes/publication-lifecycle-on-or/specs/publications/spec.md#requirement-every-publish-path-moves-the-lifecycle-req-plc-003
 	 */
 	public static function isLive(array $publication, DateTimeImmutable $now): bool {
 		if (array_key_exists('status', $publication) === true) {
@@ -182,7 +182,7 @@ final class DocumentFacts {
 	 *
 	 * @return bool
 	 *
-	 * @spec openspec/changes/publication-lifecycle-on-or/specs/publications/spec.md#requirement-a-publication-is-public-only-in-the-published-state-and-every-publish-path-moves-the-lifecycle-req-plc-003
+	 * @spec openspec/changes/publication-lifecycle-on-or/specs/publications/spec.md#requirement-every-publish-path-moves-the-lifecycle-req-plc-003
 	 */
 	private static function isLiveInLifecycle(array $publication, DateTimeImmutable $now): bool {
 		if (($publication['status'] ?? null) !== 'published') {

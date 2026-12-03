@@ -925,7 +925,15 @@ OC.L10N.register(
         "Show": "Uri",
         "Deprecated": "Skadut",
         "Last refreshed {moment}": "L-aħħar aġġornament {moment}",
-        "This list cannot be read right now.": "Din il-lista ma tistax tinqara bħalissa."
+        "This list cannot be read right now.": "Din il-lista ma tistax tinqara bħalissa.",
+        "Scheduled": "Skedat",
+        "scheduled": "skedat",
+        "Scheduled Publications": "Pubblikazzjonijiet Skedati",
+        "No scheduled publications": "L-ebda pubblikazzjoni skedata",
+        "Never goes live: the depublication date is on or before the publication date": "Qatt mhu se tiġi ppubblikata: id-data tad-depubblikazzjoni hija fl-istess jum jew qabel id-data tal-pubblikazzjoni",
+        "Scheduled: This publication goes live on its publication date": "Skedat: Din il-pubblikazzjoni tiġi ppubblikata fid-data tal-pubblikazzjoni tagħha",
+        "This publication never goes live: its depublication date is on or before its publication date. Change one of the dates.": "Din il-pubblikazzjoni qatt mhu se tiġi ppubblikata: id-data tad-depubblikazzjoni tagħha hija fl-istess jum jew qabel id-data tal-pubblikazzjoni. Ibdel waħda mid-dati.",
+        "Never go live": "Qatt ma jiġu ppubblikati"
     },
     "nplurals=2; plural=(n != 1);"
 )

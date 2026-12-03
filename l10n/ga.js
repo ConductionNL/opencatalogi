@@ -925,7 +925,15 @@ OC.L10N.register(
         "Show": "Taispeáin",
         "Deprecated": "Imithe i léig",
         "Last refreshed {moment}": "Athnuachan is déanaí {moment}",
-        "This list cannot be read right now.": "Ní féidir an liosta seo a léamh faoi láthair."
+        "This list cannot be read right now.": "Ní féidir an liosta seo a léamh faoi láthair.",
+        "Scheduled": "Sceidealta",
+        "scheduled": "sceidealta",
+        "Scheduled Publications": "Foilseacháin Sceidealta",
+        "No scheduled publications": "Níl aon fhoilseachán sceidealta ann",
+        "Never goes live: the depublication date is on or before the publication date": "Ní fhoilseofar riamh é: tá an dáta dífhoilsithe ar an dáta foilsithe nó roimhe",
+        "Scheduled: This publication goes live on its publication date": "Sceidealta: foilseofar an foilseachán seo ar a dháta foilsithe",
+        "This publication never goes live: its depublication date is on or before its publication date. Change one of the dates.": "Ní fhoilseofar an foilseachán seo riamh: tá a dháta dífhoilsithe ar a dháta foilsithe nó roimhe. Athraigh ceann de na dátaí.",
+        "Never go live": "Ní fhoilsítear riamh"
     },
     "nplurals=2; plural=(n != 1);"
 )

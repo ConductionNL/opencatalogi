@@ -584,17 +584,26 @@ export default {
 
 		/**
 		 * A publication card's status color and icon, from the state the server
-		 * sends per row (REQ-PLC-002), so they agree with the State column; other
+		 * sends per row (REQ-PLC-002), so they agree with the State column; a
+		 * window the server flags as never opening gets the error accent. Other
 		 * rows, and a row without a known state, get none.
 		 *
 		 * @param {object} row The card's object.
 		 * @return {?{variant: string, icon: string, label: string}}
 		 * @spec openspec/specs/retrofit-2026-05-26-object-table-listing/spec.md#requirement-publication-card-req-tbl-005
 		 * @spec openspec/changes/archive/2026-11-30-publication-list-status-icons/specs/publications/spec.md#requirement-a-publication-row-starts-with-its-status-icon-req-psi-001
+		 * @spec openspec/specs/publications/spec.md#requirement-the-state-of-a-publication-is-one-value-the-server-computes-req-plc-002
 		 */
 		cardAccent(row) {
 			if (!this.isPublicationRow(row)) {
 				return null
+			}
+			if (row.neverGoesLive === true) {
+				return {
+					variant: 'error',
+					icon: 'AlertCircleOutline',
+					label: t('opencatalogi', 'Never goes live: the depublication date is on or before the publication date'),
+				}
 			}
 			const accents = {
 				public: ['success', 'ListBoxOutline'],

@@ -925,7 +925,15 @@ OC.L10N.register(
         "Show": "Näita",
         "Deprecated": "Aegunud",
         "Last refreshed {moment}": "Viimati värskendatud {moment}",
-        "This list cannot be read right now.": "Seda loendit ei saa praegu lugeda."
+        "This list cannot be read right now.": "Seda loendit ei saa praegu lugeda.",
+        "Scheduled": "Kavandatud",
+        "scheduled": "kavandatud",
+        "Scheduled Publications": "Kavandatud väljaanded",
+        "No scheduled publications": "Kavandatud väljaandeid pole",
+        "Never goes live: the depublication date is on or before the publication date": "Ei avaldata kunagi: avaldamise lõpetamise kuupäev on avaldamise kuupäeval või varem",
+        "Scheduled: This publication goes live on its publication date": "Kavandatud: see väljaanne avaldatakse avaldamise kuupäeval",
+        "This publication never goes live: its depublication date is on or before its publication date. Change one of the dates.": "Seda väljaannet ei avaldata kunagi: avaldamise lõpetamise kuupäev on avaldamise kuupäeval või varem. Muutke üht kuupäevadest.",
+        "Never go live": "Ei avaldata kunagi"
     },
     "nplurals=2; plural=(n != 1);"
 )

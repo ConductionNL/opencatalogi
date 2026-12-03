@@ -925,7 +925,15 @@ OC.L10N.register(
         "Show": "Показати",
         "Deprecated": "Застарілий",
         "Last refreshed {moment}": "Останнє оновлення {moment}",
-        "This list cannot be read right now.": "Цей список зараз неможливо прочитати."
+        "This list cannot be read right now.": "Цей список зараз неможливо прочитати.",
+        "Scheduled": "Заплановано",
+        "scheduled": "заплановано",
+        "Scheduled Publications": "Заплановані публікації",
+        "No scheduled publications": "Немає запланованих публікацій",
+        "Never goes live: the depublication date is on or before the publication date": "Ніколи не буде опубліковано: дата зняття з публікації збігається з датою публікації або передує їй",
+        "Scheduled: This publication goes live on its publication date": "Заплановано: ця публікація стане доступною в дату публікації",
+        "This publication never goes live: its depublication date is on or before its publication date. Change one of the dates.": "Ця публікація ніколи не стане доступною: дата зняття з публікації збігається з датою публікації або передує їй. Змініть одну з дат.",
+        "Never go live": "Ніколи не будуть опубліковані"
     },
     "nplurals=2; plural=(n != 1);"
 )

@@ -12,7 +12,7 @@
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * @version GIT: <git_id>
  * @link https://www.OpenCatalogi.nl
- * @spec openspec/changes/publication-lifecycle-on-or/specs/publications/spec.md#requirement-a-publication-is-public-only-in-the-published-state-and-every-publish-path-moves-the-lifecycle-req-plc-003
+ * @spec openspec/changes/publication-lifecycle-on-or/specs/publications/spec.md#requirement-every-publish-path-moves-the-lifecycle-req-plc-003
  */
 
 declare(strict_types=1);
@@ -32,7 +32,7 @@ use Throwable;
  * Finds or saves a publication as the system and moves it to published: the
  * caller's own review is its approval.
  *
- * @spec openspec/changes/publication-lifecycle-on-or/specs/publications/spec.md#requirement-a-publication-is-public-only-in-the-published-state-and-every-publish-path-moves-the-lifecycle-req-plc-003
+ * @spec openspec/changes/publication-lifecycle-on-or/specs/publications/spec.md#requirement-every-publish-path-moves-the-lifecycle-req-plc-003
  */
 class SystemPublicationStore {
 
@@ -176,7 +176,7 @@ class SystemPublicationStore {
 	 *
 	 * @return array{id: string, entity: mixed, title: string} The same record: files attach to it by id, which the move does not change.
 	 *
-	 * @spec openspec/changes/publication-lifecycle-on-or/specs/publications/spec.md#requirement-a-publication-is-public-only-in-the-published-state-and-every-publish-path-moves-the-lifecycle-req-plc-003
+	 * @spec openspec/changes/publication-lifecycle-on-or/specs/publications/spec.md#requirement-every-publish-path-moves-the-lifecycle-req-plc-003
 	 * @spec openspec/changes/archive/2026-11-29-publications-name-their-responsible-organisation/tasks.md#task-4.3
 	 * @SuppressWarnings(PHPMD.StaticAccess) PublishTransition::storedState() is a pure state helper.
 	 */

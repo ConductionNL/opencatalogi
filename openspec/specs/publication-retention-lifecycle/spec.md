@@ -36,23 +36,21 @@ background job (`Cron\RetentionEvaluation`).
 ## Requirements
 ### Requirement: Scheduled publication (embargo) via future `publicatiedatum` (RET-001)
 The system MUST support scheduling a publication by setting its own
-`publicationDate` field (formerly `publicatiedatum`) to a future date-time while
-its stored lifecycle state is `published` (REQ-PLC-001). Until that moment the
-object MUST be invisible on every public surface: public publications API
-(PUB-001/002), search, sitemaps (WOO-001), DCAT feed, and federation, because all
-of them derive visibility from the one OR RBAC predicate
-`{group:public, match:{status:"published", publicationDate:{$lte:$now}, depublicationDate:{$gte:$now}}}`.
-A publication whose stored state is anything other than `published` MUST be
-invisible on every public surface whatever its dates say. OpenCatalogi MUST NOT
-implement a second embargo mechanism or visibility check (hydra ADR-022); the
-lifecycle clause is part of the same predicate, not a second check. The
+`publicationDate` field (formerly `publicatiedatum`) to a future date-time. Until
+that moment the object MUST be invisible on every public surface: public
+publications API (PUB-001/002), search, sitemaps (WOO-001), DCAT feed, and
+federation, because all of them derive visibility from the one OR RBAC predicate
+`{group:public, match:{audience:"public", publicationDate:{$lte:$now}, depublicationDate:{$gte:$now}}}`.
+The stored `status` is not part of that predicate: the two dates decide
+(REQ-PLC-002). OpenCatalogi MUST NOT implement a second embargo mechanism or
+visibility check (hydra ADR-022). The
 `unlisted` flag (REQ-PLC-006) is a listing filter, not a visibility check: an
 unlisted record stays readable at its own link. The removed object-level
 `@self.published` predicate is no longer available. From the scheduled moment
 the object MUST be publicly visible without any further user action.
 
 #### Scenario: Embargoed besluit invisible before its effective date
-- GIVEN a publication in state `published` with `publicationDate` set to tomorrow 09:00
+- GIVEN a publication with `publicationDate` set to tomorrow 09:00
 - WHEN the public publications API, search, and sitemap are requested today
 - THEN the publication MUST NOT appear on any of them
 - AND an anonymous direct fetch of the publication MUST return `404`

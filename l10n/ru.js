@@ -925,7 +925,15 @@ OC.L10N.register(
         "Show": "Показать",
         "Deprecated": "Устаревший",
         "Last refreshed {moment}": "Последнее обновление {moment}",
-        "This list cannot be read right now.": "Этот список сейчас невозможно прочитать."
+        "This list cannot be read right now.": "Этот список сейчас невозможно прочитать.",
+        "Scheduled": "Запланировано",
+        "scheduled": "запланировано",
+        "Scheduled Publications": "Запланированные публикации",
+        "No scheduled publications": "Нет запланированных публикаций",
+        "Never goes live: the depublication date is on or before the publication date": "Никогда не будет опубликовано: дата снятия с публикации совпадает с датой публикации или предшествует ей",
+        "Scheduled: This publication goes live on its publication date": "Запланировано: эта публикация станет доступной в дату публикации",
+        "This publication never goes live: its depublication date is on or before its publication date. Change one of the dates.": "Эта публикация никогда не станет доступной: дата снятия с публикации совпадает с датой публикации или предшествует ей. Измените одну из дат.",
+        "Never go live": "Никогда не будут опубликованы"
     },
     "nplurals=2; plural=(n != 1);"
 )

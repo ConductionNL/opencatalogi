@@ -925,7 +925,15 @@ OC.L10N.register(
         "Show": "Visa",
         "Deprecated": "Utfasad",
         "Last refreshed {moment}": "Senast uppdaterad {moment}",
-        "This list cannot be read right now.": "Listan kan inte läsas just nu."
+        "This list cannot be read right now.": "Listan kan inte läsas just nu.",
+        "Scheduled": "Schemalagd",
+        "scheduled": "schemalagd",
+        "Scheduled Publications": "Schemalagda publikationer",
+        "No scheduled publications": "Inga schemalagda publikationer",
+        "Never goes live: the depublication date is on or before the publication date": "Publiceras aldrig: avpubliceringsdatumet är samma dag som eller före publiceringsdatumet",
+        "Scheduled: This publication goes live on its publication date": "Schemalagd: Denna publikation publiceras på sitt publiceringsdatum",
+        "This publication never goes live: its depublication date is on or before its publication date. Change one of the dates.": "Denna publikation publiceras aldrig: dess avpubliceringsdatum är samma dag som eller före publiceringsdatumet. Ändra ett av datumen.",
+        "Never go live": "Publiceras aldrig"
     },
     "nplurals=2; plural=(n != 1);"
 )

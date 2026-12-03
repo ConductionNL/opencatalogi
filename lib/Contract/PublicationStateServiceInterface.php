@@ -41,8 +41,9 @@ interface PublicationStateServiceInterface {
 	/**
 	 * The state of a publication at a moment.
 	 *
-	 * Archived wins, because the archived lifecycle state removes a publication
-	 * from every public surface whatever its dates say. A depublication date
+	 * Archived wins, because retention's archived status removes a publication
+	 * from every public surface whatever its dates say; any other stored status
+	 * is ignored (REQ-PLC-002). A depublication date
 	 * that has passed wins over a publication date, because that is how
 	 * OpenRegister's published predicate reads the pair.
 	 *
@@ -54,6 +55,18 @@ interface PublicationStateServiceInterface {
 	 * @spec openspec/specs/publications/spec.md#requirement-the-server-tells-the-page-whether-a-publication-is-public-req-ppw-001
 	 */
 	public function stateOf(array $publication, ?DateTimeInterface $now = null): string;
+
+	/**
+	 * Whether the publication's window never opens: both dates lie ahead and the depublication date is on or before the publication date.
+	 *
+	 * @param array<string, mixed> $publication The publication's properties.
+	 * @param DateTimeInterface|null $now The moment, now when omitted.
+	 *
+	 * @return bool
+	 *
+	 * @spec openspec/specs/publications/spec.md#requirement-the-state-of-a-publication-is-one-value-the-server-computes-req-plc-002
+	 */
+	public function neverGoesLive(array $publication, ?DateTimeInterface $now = null): bool;
 
 	/**
 	 * The record once it is published now.

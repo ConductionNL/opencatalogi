@@ -925,7 +925,15 @@ OC.L10N.register(
         "Show": "Zobraziť",
         "Deprecated": "Zastarané",
         "Last refreshed {moment}": "Naposledy obnovené {moment}",
-        "This list cannot be read right now.": "Tento zoznam teraz nemožno načítať."
+        "This list cannot be read right now.": "Tento zoznam teraz nemožno načítať.",
+        "Scheduled": "Naplánované",
+        "scheduled": "naplánované",
+        "Scheduled Publications": "Naplánované publikácie",
+        "No scheduled publications": "Žiadne naplánované publikácie",
+        "Never goes live: the depublication date is on or before the publication date": "Nikdy nebude zverejnené: dátum stiahnutia je rovnaký alebo skorší ako dátum zverejnenia",
+        "Scheduled: This publication goes live on its publication date": "Naplánované: táto publikácia bude zverejnená v deň zverejnenia",
+        "This publication never goes live: its depublication date is on or before its publication date. Change one of the dates.": "Táto publikácia nebude nikdy zverejnená: jej dátum stiahnutia je rovnaký alebo skorší ako dátum zverejnenia. Zmeňte jeden z dátumov.",
+        "Never go live": "Nikdy nebudú zverejnené"
     },
     "nplurals=2; plural=(n != 1);"
 )

@@ -403,7 +403,21 @@ components, page types, a per-app translate closure, and a computed
 - THEN it MUST render through `CnAppRoot` passing the manifest, custom components, page types, translate closure, and computed permissions
 
 ### Requirement: Dashboard overview view (DSH-010)
-The system SHALL provide a `Dashboard.vue` overview whose counts are uncapped. The total and the concept, published and depublished KPIs MUST come from OpenRegister's ad-hoc count (`GET /api/objects/aggregations/{register}/{schema}/value?metric=count`): total, live (`publicationDate` on or before now) and ended (live and `depublicationDate` on or before now), giving concept = total - live, published = live - ended, depublished = ended. The "Publications by Category" chart MUST count each catalogue's register and schema pair the same way. A count that cannot be read MUST fall back to the bounded page.
+The system SHALL provide a `Dashboard.vue` overview whose counts are uncapped. The total and the status KPIs MUST come from OpenRegister's ad-hoc count (`GET /api/objects/aggregations/{register}/{schema}/value?metric=count`), not from a page-capped query.
+
+The status KPIs count each publication under one status. The status is COMPUTED from `publicationDate` (P) and `depublicationDate` (D) against "now", not stored:
+
+- **Concept**: P not set, and D not set or after now
+- **Scheduled**: P after now, and D not set or after P
+- **Published**: P on or before now, and D not set or after now
+- **Depublished**: D on or before now, whatever P is
+- **Invalid window**: P after now and D on or before P, while D is after now. It never goes live. The dashboard counts it in no status KPI; the total tile names how many there are ("Never go live"), and the publication page shows it as an error.
+
+These are the statuses the server computes (publications REQ-PLC-002): Concept is the server's `draft`, Depublished its `withdrawn`, and an invalid window its `scheduled` with `neverGoesLive`, which the publications list marks as an error. The stored `status` plays no part, except that the server answers `archived` for a publication retention archived; the dashboard counts an archived publication by its dates.
+
+The KPIs are differences of ad-hoc counts with `lte` / `gt` / `isnull` date filters, so they have no row cap. An invalid window compares two fields, which no filter can, so the publications with both dates ahead are read and checked in the browser (`services/publicationStatusCounts.js`); that read stops after 20 pages of 500. When a count fails, or the statuses do not add up to the total (a date the filters cannot place, such as an empty one), the KPIs fall back to the bounded publication fetch. When only the invalid-window read fails, only Scheduled and the invalid windows fall back to it.
+
+The "Publications by Category" chart MUST count each catalogue's register and schema pair with the same ad-hoc count. When no pair count can be read, the chart counts the bounded page.
 
 **Priority:** Should **Status:** Implemented
 

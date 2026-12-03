@@ -350,7 +350,7 @@ availability; neither placement MUST block the maps (PUB-MAP-001) or contacts
 
 ### Requirement: The server tells the page whether a publication is public (REQ-PPW-001)
 
-`GET /api/publications/{id}/visibility` SHALL answer the publication's state as one of draft, in_review, approved, scheduled, public, withdrawn or archived, computed by `PublicationStateService::stateOf()` from its stored lifecycle state and, while that state is `published`, its publication date and depublication date (REQ-PLC-002). It SHALL refuse a user who cannot read the publication.
+`GET /api/publications/{id}/visibility` SHALL answer the publication's state as one of draft, scheduled, public, withdrawn or archived, computed by `PublicationStateService::stateOf()` from its publication date and depublication date, with a stored `archived` status winning (REQ-PLC-002). It SHALL refuse a user who cannot read the publication.
 
 #### Scenario: A publication with a past publication date
 
@@ -368,7 +368,7 @@ availability; neither placement MUST block the maps (PUB-MAP-001) or contacts
 
 - **GIVEN** a publication in stored state `in_review` with a publication date last week
 - **WHEN** the page asks for its visibility
-- **THEN** the answer is in_review
+- **THEN** the answer is public, because the dates decide (REQ-PLC-002)
 
 ### Requirement: An editor publishes or withdraws a publication in one action (REQ-PPW-002)
 
@@ -1301,32 +1301,24 @@ The `status` enum SHALL list the five stored states. `firstReleasedAt` SHALL be 
 
 ### Requirement: The state of a publication is one value the server computes (REQ-PLC-002)
 
-`PublicationStateService::stateOf()` SHALL answer one of `draft`, `in_review`, `approved`, `scheduled`, `public`, `withdrawn` and `archived`. The stored states `draft`, `in_review`, `approved` and `archived` SHALL be answered as stored. For the stored state `published` it SHALL derive `scheduled`, `public` or `withdrawn` from `publicationDate` and `depublicationDate` exactly as it does today. An empty stored `status` SHALL answer `draft`. The publications list (`src/views/publications/`) SHALL show this value as a column and as a facet, and the publication detail page SHALL show it in its header. Both SHALL take it from the server (`GET /api/publications/{id}/visibility` and a `state` key the list endpoint adds per row), never compute it in the browser.
+`PublicationStateService::stateOf()` SHALL answer one of `draft`, `scheduled`, `public`, `withdrawn` and `archived`, from the two dates alone: `withdrawn` when `depublicationDate` has passed, else `draft` without a readable `publicationDate`, `scheduled` before it and `public` from it. The stored `status` SHALL NOT change the answer, except `archived`, which retention sets to remove a publication from every public surface (RET-006) and which SHALL be answered as `archived` whatever the dates say. The public read rule of the publication schema SHALL match on the audience and the two dates only, with no condition on `status`. `PublicationStateService::neverGoesLive()` SHALL answer whether a publication's window never opens: both dates lie ahead and `depublicationDate` is on or before `publicationDate`. The publications list (`src/views/publications/`) SHALL show the state as a column and the publication detail page SHALL show it in its header; both SHALL take it from the server (`GET /api/publications/{id}/visibility`, and the `state` and `neverGoesLive` keys the list endpoint adds per row), never compute it in the browser. A row whose window never opens SHALL carry the error accent and the label "Never goes live". The dashboard counts the same statuses from the two dates with OpenRegister's count filters (DSH-010); it counts an archived publication by its dates, because a `status` filter would drop publications without a stored status.
 
 #### Scenario: One state on the list and the page
 
-- **GIVEN** five publications: one `draft`, one `in_review`, one `published` with a publication date next week, one `published` with a publication date last week, and one `published` whose depublication date has passed
+- **GIVEN** four publications: one without a publication date, one with a publication date next week, one stored as `draft` with a publication date last week, and one whose depublication date has passed
 - **WHEN** an editor opens the publications list and then each detail page
-- **THEN** the list shows Draft, In review, Scheduled, Public and Withdrawn
+- **THEN** the list shows Draft, Scheduled, Public and Withdrawn, so the stored `draft` with a past date shows as Public
 - **AND** each detail page shows the same state as its row
 
-#### Scenario: A stored draft with a past date is still a draft
-<!-- @e2e exclude Server-side derivation; proven by PublicationStateServiceTest::testAStoredDraftWithAPastPublicationDateIsADraft, which fails on today's code because stateOf reads only the dates. -->
+#### Scenario: A window that never opens is marked in the list
 
-- **GIVEN** a publication with stored state `draft` and a publication date last week
-- **WHEN** its state is computed
-- **THEN** the state is `draft`
+- **GIVEN** a publication with a publication date next month and a depublication date next week
+- **WHEN** an editor opens the publications list
+- **THEN** its row has state `scheduled` and carries `neverGoesLive: true`, which the list shows as the error accent labelled "Never goes live"
 
-### Requirement: A publication is public only in the published state, and every publish path moves the lifecycle (REQ-PLC-003)
+### Requirement: Every publish path moves the lifecycle (REQ-PLC-003)
 
-The public read rule of the publication schema SHALL require the stored `status` to be `published` in addition to the date conditions (RET-001 as modified). Every path that makes a publication public SHALL run a named transition through `TransitionEngine` instead of writing `publicationDate` alone: `PublicationStateController::publish()`, `EventService::publishObject()`, `BatchPublicationWriter` and `src/modals/object/MassPublishObjects.vue`. Each SHALL run `publish` from `approved`, or `publishWithoutReview` from `draft` while review is not required, and SHALL set `publicationDate` in the same call through the transition's `data`. When the transition is refused, the path SHALL report the refusal and SHALL NOT write `publicationDate`. A batch publish from a Woo batch (`BatchPublicationWriter`) SHALL create the publication in state `approved` and run `publish`, because the batch review is its approval.
-
-#### Scenario: A draft with a past date is not public
-<!-- @e2e exclude Read rule on a public endpoint; proven by PublicationLifecycleReadRuleTest::testADraftWithAPastPublicationDateIsNotPublic, which reads the shipped read rule and fails on today's code because the rule matches dates only. -->
-
-- **GIVEN** a publication with stored state `draft` and a publication date last week
-- **WHEN** an anonymous reader fetches it on the public API, in search or in a sitemap
-- **THEN** it is absent and the direct fetch answers 404
+Every path that makes a publication public SHALL run a named transition through `TransitionEngine` instead of writing `publicationDate` alone: `PublicationStateController::publish()`, `EventService::publishObject()`, `BatchPublicationWriter` and `src/modals/object/MassPublishObjects.vue`. Each SHALL run `publish` from `approved`, or `publishWithoutReview` from `draft` while review is not required, and SHALL set `publicationDate` in the same call through the transition's `data`. When the transition is refused, the path SHALL report the refusal and SHALL NOT write `publicationDate`. A batch publish from a Woo batch (`BatchPublicationWriter`) SHALL create the publication in state `approved` and run `publish`, because the batch review is its approval. Whether a publication is public follows from its dates alone (REQ-PLC-002), not from the state a transition stores.
 
 #### Scenario: Publish now moves the lifecycle
 
@@ -1386,7 +1378,7 @@ The publication schema SHALL carry a boolean `unlisted`, default `false`. While 
 
 ### Requirement: Existing publications get a stored state on upgrade (REQ-PLC-007)
 
-A repair step `OCA\OpenCatalogi\Repair\BackfillPublicationLifecycleState`, registered post-migration in `appinfo/info.xml` after `InitializeSettings`, SHALL set the stored state of every publication whose `status` is empty: `published` with `firstReleasedAt` set to its `publicationDate` when a `publicationDate` is set, else `draft`. It SHALL leave `archived` as it is, and it SHALL report the counts. It SHALL be idempotent. It SHALL also rewrite the public read rule on an install where the schema import is skipped because the version did not move, as `WOO536RepairReadRules` does.
+A repair step `OCA\OpenCatalogi\Repair\BackfillPublicationLifecycleState`, registered post-migration in `appinfo/info.xml` after `InitializeSettings`, SHALL set the stored state of every publication whose `status` is empty: `published` with `firstReleasedAt` set to its `publicationDate` when a `publicationDate` is set, else `draft`. It SHALL leave `archived` as it is, and it SHALL report the counts. It SHALL be idempotent. It SHALL also take a `status: published` condition off the public date rules of the publication schema, which an earlier version added, so the rule matches the dates only on an install where the schema import is skipped because the version did not move (REQ-PLC-002).
 
 #### Scenario: A legacy public publication stays public
 <!-- @e2e exclude Repair step; proven by BackfillPublicationLifecycleStateTest::testALegacyPublicationWithADateBecomesPublished. -->

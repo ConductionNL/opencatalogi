@@ -34,12 +34,12 @@ use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 
 /**
- * Sets the stored state of every publication whose `status` is empty, then makes the public read rule require it.
+ * Sets the stored state of every publication whose `status` is empty, and keeps the public read rule on the dates only.
  *
- * A publication with a publication date becomes `published`, with `firstReleasedAt` set to that date, so a
- * publication that was public stays public; one without a date becomes `draft`. A stored state is never changed.
- * On an install where the schema import was skipped because the version did not move, the public read rule still
- * matches the dates only; it gets `status: published` added, after the states are written.
+ * A publication with a publication date becomes `published`, with `firstReleasedAt` set to that date; one without a
+ * date becomes `draft`. A stored state is never changed. The two dates alone decide whether a publication is public
+ * (REQ-PLC-002), so a public date rule that an earlier version gave a `status: published` condition loses it again;
+ * an install where the schema import was skipped because the version did not move still carries that condition.
  * It also counts the published publications that miss a field required to publish, so an administrator knows how
  * many need a fix on their next edit; nothing is moved back to draft.
  *
@@ -98,7 +98,7 @@ class BackfillPublicationLifecycleState implements IRepairStep {
 	}//end getName()
 
 	/**
-	 * Write the missing states, report the counts, then bring the public read rule in line.
+	 * Write the missing states, report the counts, then take the status condition off the public read rule.
 	 *
 	 * @param IOutput $output The repair output.
 	 *
@@ -129,8 +129,7 @@ class BackfillPublicationLifecycleState implements IRepairStep {
 			. ') and need it on their next edit.'
 		);
 
-		// After the states: a rule that requires `published` before they are written hides every legacy publication.
-		$this->requirePublishedInReadRules(output: $output);
+		$this->datesOnlyInReadRules(output: $output);
 
 	}//end run()
 
@@ -295,15 +294,17 @@ class BackfillPublicationLifecycleState implements IRepairStep {
 	}//end declaredStateContext()
 
 	/**
-	 * Add `status: published` to every public date rule of a publication schema that lacks a status condition.
+	 * Take `status: published` off every public date rule of a publication schema (REQ-PLC-002).
 	 *
-	 * Idempotent: a rule that already names a status, or names no publication date, is left as it is.
+	 * Idempotent: a rule without that condition, or naming no publication date, is left as it is.
 	 *
 	 * @param IOutput $output The repair output.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/publications/spec.md#requirement-the-state-of-a-publication-is-one-value-the-server-computes-req-plc-002
 	 */
-	private function requirePublishedInReadRules(IOutput $output): void {
+	private function datesOnlyInReadRules(IOutput $output): void {
 		try {
 			$mapper  = $this->container->get('OCA\\OpenRegister\\Db\\SchemaMapper');
 			$schemas = $mapper->findAll();
@@ -322,7 +323,7 @@ class BackfillPublicationLifecycleState implements IRepairStep {
 				continue;
 			}
 
-			$read = self::withPublishedRequired(read: $authorization['read']);
+			$read = self::withoutPublishedRequired(read: $authorization['read']);
 			if ($read === $authorization['read']) {
 				continue;
 			}
@@ -331,36 +332,34 @@ class BackfillPublicationLifecycleState implements IRepairStep {
 			$schema->setAuthorization($authorization);
 			try {
 				$mapper->update($schema);
-				$output->info('BackfillPublicationLifecycleState: the public read rule of schema ' . $schema->getId() . ' now requires published.');
+				$output->info('BackfillPublicationLifecycleState: the public read rule of schema ' . $schema->getId() . ' now reads the dates only.');
 			} catch (\Throwable $e) {
 				$output->warning('BackfillPublicationLifecycleState: read rule of schema ' . $schema->getId() . ' not saved: ' . $e->getMessage());
 			}
 		}
 
-	}//end requirePublishedInReadRules()
+	}//end datesOnlyInReadRules()
 
 	/**
-	 * The read rules with `status: published` added to each public rule that matches on the publication date.
+	 * The read rules with `status: published` taken off each public rule that matches on the publication date.
 	 *
 	 * @param array<int|string, mixed> $read The read rules.
 	 *
 	 * @return array<int|string, mixed> The rules.
 	 */
-	private static function withPublishedRequired(array $read): array {
+	private static function withoutPublishedRequired(array $read): array {
 		foreach ($read as $index => $rule) {
 			if (is_array($rule) === false || ($rule['group'] ?? null) !== 'public' || is_array($rule['match'] ?? null) === false) {
 				continue;
 			}
 
-			if (array_key_exists('publicationDate', $rule['match']) === false || array_key_exists('status', $rule['match']) === true) {
-				continue;
+			if (array_key_exists('publicationDate', $rule['match']) === true && ($rule['match']['status'] ?? null) === 'published') {
+				unset($read[$index]['match']['status']);
 			}
-
-			$read[$index]['match'] = ['status' => 'published'] + $rule['match'];
 		}
 
 		return $read;
-	}//end withPublishedRequired()
+	}//end withoutPublishedRequired()
 
 	/**
 	 * A search row as an array.

@@ -17,7 +17,7 @@
  *
  * @link https://www.OpenCatalogi.nl
  *
- * @spec openspec/changes/publication-lifecycle-on-or/specs/publications/spec.md#requirement-a-publication-is-public-only-in-the-published-state-and-every-publish-path-moves-the-lifecycle-req-plc-003
+ * @spec openspec/changes/publication-lifecycle-on-or/specs/publications/spec.md#requirement-every-publish-path-moves-the-lifecycle-req-plc-003
  */
 
 declare(strict_types=1);
@@ -34,7 +34,7 @@ use Psr\Container\ContainerInterface;
  * required. Any other state is refused before anything is written. OpenRegister's engine checks the move,
  * the caller's rights and the guard again, and whatever it refuses propagates unchanged.
  *
- * @spec openspec/changes/publication-lifecycle-on-or/specs/publications/spec.md#requirement-a-publication-is-public-only-in-the-published-state-and-every-publish-path-moves-the-lifecycle-req-plc-003
+ * @spec openspec/changes/publication-lifecycle-on-or/specs/publications/spec.md#requirement-every-publish-path-moves-the-lifecycle-req-plc-003
  */
 class PublishTransition {
 
@@ -118,7 +118,7 @@ class PublishTransition {
 	 *
 	 * @return string The state.
 	 *
-	 * @spec openspec/changes/publication-lifecycle-on-or/specs/publications/spec.md#requirement-a-publication-is-public-only-in-the-published-state-and-every-publish-path-moves-the-lifecycle-req-plc-003
+	 * @spec openspec/changes/publication-lifecycle-on-or/specs/publications/spec.md#requirement-every-publish-path-moves-the-lifecycle-req-plc-003
 	 */
 	public static function storedState(string $stored): string {
 		$stored = trim($stored);
@@ -136,7 +136,7 @@ class PublishTransition {
 	 *
 	 * @return string|null `publish`, `publishWithoutReview` or null.
 	 *
-	 * @spec openspec/changes/publication-lifecycle-on-or/specs/publications/spec.md#requirement-a-publication-is-public-only-in-the-published-state-and-every-publish-path-moves-the-lifecycle-req-plc-003
+	 * @spec openspec/changes/publication-lifecycle-on-or/specs/publications/spec.md#requirement-every-publish-path-moves-the-lifecycle-req-plc-003
 	 */
 	public function actionFor(string $stored): ?string {
 		$state = self::storedState(stored: $stored);
@@ -163,7 +163,7 @@ class PublishTransition {
 	 * @throws PublishRefusedException When no publish transition is allowed from the stored state.
 	 * @throws \Throwable              Whatever the engine refuses (move, rights, guard, inputs).
 	 *
-	 * @spec openspec/changes/publication-lifecycle-on-or/specs/publications/spec.md#requirement-a-publication-is-public-only-in-the-published-state-and-every-publish-path-moves-the-lifecycle-req-plc-003
+	 * @spec openspec/changes/publication-lifecycle-on-or/specs/publications/spec.md#requirement-every-publish-path-moves-the-lifecycle-req-plc-003
 	 */
 	public function publish(string $id, string $stored, string $publicationDate): object {
 		$action = $this->allowedAction(stored: $stored);
@@ -197,7 +197,7 @@ class PublishTransition {
 	 *
 	 * @return string The state the publication is in afterwards.
 	 *
-	 * @spec openspec/changes/publication-lifecycle-on-or/specs/publications/spec.md#requirement-a-publication-is-public-only-in-the-published-state-and-every-publish-path-moves-the-lifecycle-req-plc-003
+	 * @spec openspec/changes/publication-lifecycle-on-or/specs/publications/spec.md#requirement-every-publish-path-moves-the-lifecycle-req-plc-003
 	 */
 	public function approveAsSystem(string $id, string $stored): string {
 		$engine = $this->container->get(self::ENGINE);
@@ -227,7 +227,7 @@ class PublishTransition {
 	 * @throws PublishRefusedException When no publish transition is allowed from the stored state.
 	 * @throws \Throwable              Whatever the engine refuses (move, rights, guard, inputs).
 	 *
-	 * @spec openspec/changes/publication-lifecycle-on-or/specs/publications/spec.md#requirement-a-publication-is-public-only-in-the-published-state-and-every-publish-path-moves-the-lifecycle-req-plc-003
+	 * @spec openspec/changes/publication-lifecycle-on-or/specs/publications/spec.md#requirement-every-publish-path-moves-the-lifecycle-req-plc-003
 	 */
 	public function publishAsSystem(string $id, string $stored, string $publicationDate): object {
 		$action = $this->allowedAction(stored: $stored);
