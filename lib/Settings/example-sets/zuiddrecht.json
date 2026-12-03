@@ -1,6 +1,6 @@
 {
 	"set": "zuiddrecht",
-	"$comment": "OpenCatalogi's part of the Zuiddrecht example set, installed with `occ openregister:example-set:install zuiddrecht` (the loader lives in OpenRegister). A catalog for the municipality, themes that follow the subjects of the Zuiddrecht site, thirteen publications the dossier and saved search of the example resident Sanne de Vries (cast key sanne), and a service catalogue: three case types, five products and services (two of them need repair: one has no form name, one names a case type that does not exist) two knowledge articles, and five older publications whose retention term ends within 30 days or has ended, for the retention review, and the four source systems the Woo obligations overview reads. Every date is relative to the install day. The documents of each publication are in example-sets/zuiddrecht/<publication key>/, made by scripts/example-sets/make-zuiddrecht-documents.py, and the loader attaches them as shared files. Dossiq's fragment runs after this one and finds the Woo decision by its title, and the five services of the status page.",
+	"$comment": "OpenCatalogi's part of the Zuiddrecht example set, installed with `occ openregister:example-set:install zuiddrecht` (the loader lives in OpenRegister). A catalog for the municipality, themes that follow the subjects of the Zuiddrecht site, thirteen publications the dossier and saved search of the example resident Sanne de Vries (cast key sanne), and a service catalogue: three case types, five products and services (two of them need repair: one has no form name, one names a case type that does not exist) two knowledge articles, and five older publications whose retention term ends within 30 days or has ended, for the retention review, and the four source systems the Woo obligations overview reads. Every date is relative to the install day. The documents of each publication are in example-sets/zuiddrecht/<publication key>/, made by scripts/example-sets/make-zuiddrecht-documents.py, and the loader attaches them as shared files. Dossiq's fragment runs after this one and finds the Woo decision by its title, and the five services of the status page. Parkeren, Afval and Wonen en leven are featured for the home page of the Zuiddrecht site (featuredOrder, Parkeren first), every theme has the slug its subject page opens on, and every publication but the contract names its Woo information category, so the site's live counts per category have something to count.",
 	"objects": [
 		{
 			"key": "catalogus",
@@ -32,7 +32,8 @@
 			"data": {
 				"title": "Verkeer en vervoer",
 				"summary": "Fietspaden, wegen, verlichting en verkeersveiligheid.",
-				"sort": 1
+				"sort": 1,
+				"slug": "verkeer-en-vervoer"
 			}
 		},
 		{
@@ -42,7 +43,8 @@
 			"data": {
 				"title": "Openbare ruimte",
 				"summary": "Straten, groen, speelplekken en meldingen over de buitenruimte.",
-				"sort": 2
+				"sort": 2,
+				"slug": "openbare-ruimte"
 			}
 		},
 		{
@@ -52,7 +54,10 @@
 			"data": {
 				"title": "Parkeren",
 				"summary": "Parkeervergunningen, parkeerbelasting en parkeerzones.",
-				"sort": 3
+				"sort": 3,
+				"slug": "parkeren",
+				"featured": true,
+				"featuredOrder": 1
 			}
 		},
 		{
@@ -62,7 +67,10 @@
 			"data": {
 				"title": "Afval",
 				"summary": "Afval scheiden, ophalen en de afvalstoffenheffing.",
-				"sort": 4
+				"sort": 4,
+				"slug": "afval",
+				"featured": true,
+				"featuredOrder": 2
 			}
 		},
 		{
@@ -72,7 +80,10 @@
 			"data": {
 				"title": "Wonen en leven",
 				"summary": "Wonen in Zuiddrecht, uw buurt en evenementen.",
-				"sort": 5
+				"sort": 5,
+				"slug": "wonen-en-leven",
+				"featured": true,
+				"featuredOrder": 3
 			}
 		},
 		{
@@ -82,7 +93,8 @@
 			"data": {
 				"title": "Ondernemen",
 				"summary": "Vergunningen en regels voor ondernemers.",
-				"sort": 6
+				"sort": 6,
+				"slug": "ondernemen"
 			}
 		},
 		{
@@ -92,7 +104,8 @@
 			"data": {
 				"title": "Bestuur en organisatie",
 				"summary": "De gemeenteraad, het college en de organisatie van de gemeente.",
-				"sort": 7
+				"sort": 7,
+				"slug": "bestuur-en-organisatie"
 			}
 		},
 		{
@@ -102,7 +115,8 @@
 			"data": {
 				"title": "Inkoop en aanbesteding",
 				"summary": "Hoe de gemeente inkoopt, opdrachten en contracten.",
-				"sort": 8
+				"sort": 8,
+				"slug": "inkoop-en-aanbesteding"
 			}
 		},
 		{
@@ -117,6 +131,7 @@
 					"{{object:thema-verkeer.id}}",
 					"{{object:thema-openbare-ruimte.id}}"
 				],
+				"wooCategory": "infocat015",
 				"publicationKind": "actief",
 				"soortHandeling": "ontvangst",
 				"publicationDate": "{{datetime:-60 10:00}}",
@@ -142,6 +157,7 @@
 				"themes": [
 					"{{object:thema-verkeer.id}}"
 				],
+				"wooCategory": "infocat010",
 				"publicationKind": "actief",
 				"soortHandeling": "ontvangst",
 				"publicationDate": "{{datetime:-45 10:00}}",
@@ -168,6 +184,7 @@
 					"{{object:thema-verkeer.id}}",
 					"{{object:thema-bestuur.id}}"
 				],
+				"wooCategory": "infocat009",
 				"publicationKind": "actief",
 				"soortHandeling": "vaststelling",
 				"publicationDate": "{{datetime:-32 10:00}}",
@@ -199,6 +216,7 @@
 					"{{object:thema-verkeer.id}}",
 					"{{object:thema-bestuur.id}}"
 				],
+				"wooCategory": "infocat008",
 				"publicationKind": "actief",
 				"soortHandeling": "vaststelling",
 				"publicationDate": "{{datetime:-21 10:00}}",
@@ -230,6 +248,7 @@
 					"{{object:thema-verkeer.id}}",
 					"{{object:thema-bestuur.id}}"
 				],
+				"wooCategory": "infocat008",
 				"publicationKind": "actief",
 				"soortHandeling": "ondertekening",
 				"publicationDate": "{{datetime:-12 10:00}}",
@@ -287,6 +306,7 @@
 					"{{object:thema-inkoop.id}}",
 					"{{object:thema-bestuur.id}}"
 				],
+				"wooCategory": "infocat014",
 				"publicationKind": "woo-besluit",
 				"soortHandeling": "vaststelling",
 				"publicationDate": "{{datetime:-18 10:00}}",
@@ -337,6 +357,7 @@
 					"{{object:thema-afval.id}}",
 					"{{object:thema-wonen.id}}"
 				],
+				"wooCategory": "infocat002",
 				"publicationKind": "actief",
 				"soortHandeling": "vaststelling",
 				"publicationDate": "{{datetime:-16 10:00}}",
@@ -362,6 +383,7 @@
 				"themes": [
 					"{{object:thema-parkeren.id}}"
 				],
+				"wooCategory": "infocat001",
 				"publicationKind": "actief",
 				"soortHandeling": "vaststelling",
 				"publicationDate": "{{datetime:-8 10:00}}",
@@ -387,6 +409,7 @@
 				"themes": [
 					"{{object:thema-ondernemen.id}}"
 				],
+				"wooCategory": "infocat002",
 				"publicationKind": "actief",
 				"soortHandeling": "vaststelling",
 				"publicationDate": "{{datetime:-70 10:00}}",
@@ -413,6 +436,7 @@
 					"{{object:thema-wonen.id}}",
 					"{{object:thema-ondernemen.id}}"
 				],
+				"wooCategory": "infocat016",
 				"publicationKind": "actief",
 				"soortHandeling": "vaststelling",
 				"publicationDate": "{{datetime:-100 10:00}}",
@@ -438,6 +462,7 @@
 				"themes": [
 					"{{object:thema-bestuur.id}}"
 				],
+				"wooCategory": "infocat004",
 				"publicationKind": "actief",
 				"soortHandeling": "vaststelling",
 				"publicationDate": "{{datetime:-90 10:00}}",
@@ -463,6 +488,7 @@
 				"themes": [
 					"{{object:thema-bestuur.id}}"
 				],
+				"wooCategory": "infocat012",
 				"publicationKind": "actief",
 				"soortHandeling": "vaststelling",
 				"publicationDate": "{{datetime:-150 10:00}}",
@@ -778,6 +804,7 @@
 			"data": {
 				"title": "Woo-besluit over de parkeervergunningen van 2021",
 				"summary": "Besluit op een Woo-verzoek over de uitgifte van parkeervergunningen in 2021.",
+				"wooCategory": "infocat014",
 				"description": "Het besluit op het verzoek, met de lijst van verstrekte parkeervergunningen per wijk. De bewaartermijn is verstreken; het archief beoordeelt of het weg kan.",
 				"publicationDate": "{{datetime:-1845 10:00}}",
 				"status": "published",
@@ -795,6 +822,7 @@
 			"data": {
 				"title": "Convenant leerlingenvervoer 2016 tot 2026",
 				"summary": "Afspraken met de vervoerders over het leerlingenvervoer.",
+				"wooCategory": "infocat011",
 				"description": "Het convenant met de vervoerders over routes, tarieven en klachtafhandeling voor het leerlingenvervoer. Het loopt dit jaar af en wacht op de beoordeling van de bewaartermijn.",
 				"publicationDate": "{{datetime:-3735 10:00}}",
 				"status": "published",
@@ -812,6 +840,7 @@
 			"data": {
 				"title": "Evaluatie sportbeleid 2019",
 				"summary": "Wat het sportbeleid van 2015 tot 2019 opleverde.",
+				"wooCategory": "infocat015",
 				"description": "De evaluatie van het sportbeleid 2015 tot 2019: deelname, accommodaties en subsidies. De bewaartermijn is verstreken; het archief beoordeelt of het weg kan.",
 				"publicationDate": "{{datetime:-2537 10:00}}",
 				"status": "published",
@@ -829,6 +858,7 @@
 			"data": {
 				"title": "Raadsstukken voor de vergadering van 21 oktober 2021",
 				"summary": "De stukken voor de raadsvergadering van 21 oktober 2021.",
+				"wooCategory": "infocat008",
 				"description": "De agenda, de voorstellen en de besluitenlijst van de raadsvergadering van 21 oktober 2021. De bewaartermijn loopt binnen dertig dagen af.",
 				"publicationDate": "{{datetime:-1835 10:00}}",
 				"status": "published",
@@ -846,6 +876,7 @@
 			"data": {
 				"title": "Woo-besluit over de aanbesteding begraafplaats",
 				"summary": "Besluit op een Woo-verzoek over de aanbesteding van het onderhoud van de begraafplaats.",
+				"wooCategory": "infocat014",
 				"description": "Het besluit op het verzoek, met de openbaar gemaakte stukken over de aanbesteding van het onderhoud van de begraafplaats. De bewaartermijn loopt binnen dertig dagen af.",
 				"publicationDate": "{{datetime:-1819 10:00}}",
 				"status": "published",
