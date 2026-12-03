@@ -183,6 +183,20 @@ describe('UploadFiles label selection', () => {
 		jest.restoreAllMocks()
 	})
 
+	describe('the tags read', () => {
+		const tagReads = () => global.fetch.mock.calls.filter(([url]) => String(url).endsWith('/api/tags'))
+
+		it('is not sent when the dialog mounts closed (every page load)', () => {
+			expect(tagReads()).toHaveLength(0)
+		})
+
+		it('is sent when the dialog opens', async () => {
+			await openDialog()
+
+			expect(tagReads()).toHaveLength(1)
+		})
+	})
+
 	describe('the "No label" option', () => {
 		it('is offered translated and first, with nothing selected on open', async () => {
 			await openDialog()

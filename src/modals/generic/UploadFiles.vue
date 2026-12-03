@@ -613,10 +613,14 @@ export default {
 		},
 	},
 
-	/** @spec openspec/changes/retrofit-2026-05-26-object-modals/tasks.md#task-4 */
+	/**
+	 * The dialog stays mounted on every page (Dialogs.vue); the tags are read
+	 * when it opens (onOpenModal), not on mount, so a page load sends no tags read.
+	 *
+	 * @spec openspec/changes/retrofit-2026-05-26-object-modals/tasks.md#task-4
+	 */
 	mounted() {
 		objectStore.setActiveObject('attachment', [])
-		this.getAllTags()
 		this.updateUploadCounts()
 		// watch for dialog open/close toggles to fire every time
 		if (this._uploadFilesDialogUnwatch) this._uploadFilesDialogUnwatch()
