@@ -130,7 +130,7 @@ class PublicationFileAttacher {
 	 * @spec openspec/changes/archive/2026-11-25-publication-withdrawal-aftercare/tasks.md#task-3.3
 	 * @spec openspec/changes/archive/2026-11-29-publications-name-their-responsible-organisation/specs/woo-compliance/spec.md#requirement-the-publishers-rsin-travels-with-every-stored-document-req-pro-002
 	 * @spec openspec/changes/archive/2026-11-29-publications-name-their-responsible-organisation/tasks.md#task-4.3
-	 * @SuppressWarnings(PHPMD.StaticAccess) PublisherFileStamp::rsinOf() and ::publisherOf() read labels.
+	 * @SuppressWarnings(PHPMD.StaticAccess) PublisherFileStamp::rsinOf(), ::publisherOf() read labels, ::publicationTarget() the pair.
 	 */
 	public function attach(array $publication, File $file, ?RedactedValues $redaction = null): ?array {
 		$this->assertAttachable(publication: $publication);
@@ -148,8 +148,7 @@ class PublicationFileAttacher {
 				objects: $this->container->get('OCA\OpenRegister\Service\ObjectService'),
 				publicationId: (string)$publication['id'],
 				labels: $labels,
-				register: self::REGISTER,
-				schema: self::SCHEMA
+				target: PublisherFileStamp::publicationTarget(register: self::REGISTER, schema: self::SCHEMA)
 			);
 		}
 
