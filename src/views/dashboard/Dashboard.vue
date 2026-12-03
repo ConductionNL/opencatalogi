@@ -963,7 +963,10 @@ export default {
 	methods: {
 		areaChartOptions,
 
-		/** @spec openspec/changes/retrofit-2026-05-26-dashboard-widgets/tasks.md#task-1 */
+		/**
+		 * @spec openspec/changes/retrofit-2026-05-26-dashboard-widgets/tasks.md#task-1
+		 * @spec openspec/specs/dashboard/spec.md#requirement-dashboard-overview-view-dsh-010
+		 */
 		async loadDashboardData() {
 			this.globalLoading = true
 			this.error = null
@@ -972,15 +975,23 @@ export default {
 				const settle = (read, key) => Promise.resolve(read).finally(() => {
 					this.loaded[key] = true
 				})
+				// The per-catalog counts need only the catalogs and the settings'
+				// registers, so they start once those are in, not after every read.
+				const catalogs = settle(objectStore.fetchCollection('catalog'), 'catalogs')
+				const categories = catalogs
+					.catch(() => {})
+					.then(() => objectStore.settings || objectStore.fetchSettings())
+					.catch(() => {})
+					.then(() => settle(this.fetchCategoryCounts(), 'categories'))
 				await Promise.allSettled([
-					settle(objectStore.fetchCollection('catalog'), 'catalogs'),
+					catalogs,
 					this.fetchPublicationAggregations(),
 					settle(this.fetchAllPublications(), 'publications'),
 					settle(this.fetchActivityChart(), 'activity'),
 					settle(this.fetchUsageChart(), 'usage'),
 					settle(this.fetchPopularSearchTerms(), 'searches'),
 				])
-				await settle(this.fetchCategoryCounts(), 'categories')
+				await categories
 			} catch (err) {
 				this.error =
 					err.message || t('opencatalogi', 'Failed to load dashboard data')
