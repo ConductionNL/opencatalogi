@@ -7,14 +7,7 @@
 		v-if="!dossiqInstalled"
 		type="info"
 		data-testid="woo-requests-dossiq-missing">
-		<p>
-			{{
-				t(
-					'opencatalogi',
-					'Woo requests are handled by dossiq, which is not installed.',
-				)
-			}}
-		</p>
+		<p>{{ missingText }}</p>
 		<a :href="appStoreUrl" data-testid="woo-requests-dossiq-install">
 			{{ t('opencatalogi', 'Install dossiq from the app store') }}
 		</a>
@@ -22,6 +15,7 @@
 </template>
 
 <script>
+import { t } from '@nextcloud/l10n'
 import { generateUrl } from '@nextcloud/router'
 import { NcNoteCard } from '@nextcloud/vue'
 
@@ -40,6 +34,10 @@ export default {
 		return {
 			dossiqInstalled: dossiqEnabled(globalThis.OC),
 			appStoreUrl: generateUrl('/settings/apps'),
+			missingText: t(
+				'opencatalogi',
+				'Woo requests are handled by dossiq, which is not installed.',
+			),
 		}
 	},
 }

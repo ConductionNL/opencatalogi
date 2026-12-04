@@ -465,9 +465,8 @@ export default {
 				this.refusal =
 					e?.response?.data?.error
 					?? this.t('opencatalogi', 'That did not work. Try again.')
-			} finally {
-				this.busy = false
 			}
+			this.busy = false
 			await this.load()
 		},
 	},

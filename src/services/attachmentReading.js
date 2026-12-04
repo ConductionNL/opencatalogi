@@ -124,31 +124,43 @@ export async function requestReadAgain(
 		'The attachment could not be queued for reading.',
 	)
 	try {
-		const response = await fetchFn(
-			generateUrl(
-				'/apps/opencatalogi/api/publications/{id}/attachment-readings/{fileId}/read-again',
-				{
-					id: publicationId,
-					fileId,
-				},
-			),
-			{
-				method: 'POST',
-				headers: { Accept: 'application/json', requesttoken: requestToken },
-			},
-		)
+		const response = await fetchFn(readAgainUrl(publicationId, fileId), {
+			method: 'POST',
+			headers: { Accept: 'application/json', requesttoken: requestToken },
+		})
 		if (response.ok) {
 			return { ok: true, message: '' }
 		}
 		const answer = await response.json().catch(() => ({}))
-		return {
-			ok: false,
-			message:
-				typeof answer?.message === 'string' && answer.message !== ''
-					? answer.message
-					: failed,
-		}
+		return { ok: false, message: refusalMessage(answer, failed) }
 	} catch {
 		return { ok: false, message: failed }
 	}
+}
+
+/**
+ * The route that asks for a new reading of one attachment.
+ *
+ * @param {string} publicationId - The publication's uuid
+ * @param {string|number} fileId - The Nextcloud file id
+ * @return {string} The URL
+ */
+function readAgainUrl(publicationId, fileId) {
+	return generateUrl(
+		'/apps/opencatalogi/api/publications/{id}/attachment-readings/{fileId}/read-again',
+		{ id: publicationId, fileId },
+	)
+}
+
+/**
+ * The server's reason for a refused reading, or the general one when it gave none.
+ *
+ * @param {object} answer - The decoded refusal
+ * @param {string} failed - The general reason
+ * @return {string} The reason
+ */
+function refusalMessage(answer, failed) {
+	return typeof answer?.message === 'string' && answer.message !== ''
+		? answer.message
+		: failed
 }

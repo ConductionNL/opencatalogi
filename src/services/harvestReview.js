@@ -180,6 +180,19 @@ export function publicationRoute(source, uuid, slugs) {
 }
 
 /**
+ * A row's title: the local publication's title, else the harvested dataset's.
+ *
+ * @param {object|null} local The local object, or null.
+ * @param {string} dataset The dataset title.
+ * @return {string} The title.
+ */
+function rowTitle(local, dataset) {
+	return local && typeof local.title === 'string' && local.title !== ''
+		? local.title
+		: dataset
+}
+
+/**
  * One table row per conflict, over every source: the records exactly as the routes return them.
  *
  * @param {Array<object>} sources The sources.
@@ -202,10 +215,7 @@ export function reviewRows(sources, conflicts, locals, slugs) {
 				sourceId: String(source.id),
 				recordId: record.id,
 				feed: source.title || String(source.id),
-				title:
-					local && typeof local.title === 'string' && local.title !== ''
-						? local.title
-						: dataset,
+				title: rowTitle(local, dataset),
 				dataset,
 				reason: record.conflictReason ?? null,
 				since: record.updated ?? record.created ?? null,
@@ -349,21 +359,24 @@ export function refusalMessage(error, t) {
  * @return {Promise<object>} The settled record.
  * @spec openspec/changes/archive/2026-11-29-harvest-conflict-policies/tasks.md#task-2.2
  */
-export async function resolveConflict(
-	sourceId,
-	recordId,
-	action,
-	fields = undefined,
-) {
+export async function resolveConflict(sourceId, recordId, action, fields) {
 	const body = action === ACTIONS.merge ? { action, fields } : { action }
-	const { data } = await axios.post(
-		generateUrl(SOURCES + '/{id}/sync-records/{recordId}/resolve', {
-			id: sourceId,
-			recordId,
-		}),
-		body,
-	)
+	const { data } = await axios.post(resolveUrl(sourceId, recordId), body)
 	return data
+}
+
+/**
+ * OpenRegister's resolve route of one sync record.
+ *
+ * @param {string|number} sourceId The source.
+ * @param {string|number} recordId The sync record.
+ * @return {string} The URL.
+ */
+function resolveUrl(sourceId, recordId) {
+	return generateUrl(SOURCES + '/{id}/sync-records/{recordId}/resolve', {
+		id: sourceId,
+		recordId,
+	})
 }
 
 /**
