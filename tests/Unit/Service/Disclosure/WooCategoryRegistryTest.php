@@ -635,8 +635,14 @@ class WooCategoryRegistryTest extends TestCase {
 			$uuid = (string)$created->getUuid();
 
 			// A fresh registry: the shared one keeps the set it read earlier in this request.
-			$served = $server->getRegisteredAppContainer('opencatalogi')->resolve(WooCategoryRegistry::class)->find(code: $code);
-			$this->assertNotNull(actual: $served, message: 'The registry serves the category the administrator added.');
+			$registry = $server->getRegisteredAppContainer('opencatalogi')->resolve(WooCategoryRegistry::class);
+			$served = $registry->find(code: $code);
+			// Refused names why the admission said no; a category that is in neither list was never read back.
+			$this->assertNotNull(
+				actual: $served,
+				message: 'The registry serves the category the administrator added. Served: ' . implode(', ', array_keys($registry->all()))
+					. '. Refused: ' . (string)json_encode($registry->rejected())
+			);
 
 			$objects->saveObject(
 				object: array_merge((array)$created->getObject(), ['title' => 'Auditproef hernoemd']),
