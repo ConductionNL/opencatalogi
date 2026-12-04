@@ -206,12 +206,8 @@ final class PublicationGuard {
 	 * @spec openspec/specs/publications/spec.md#requirement-an-editor-publishes-or-withdraws-a-publication-in-one-action-req-ppw-002
 	 */
 	public function actor(): string {
-		$user = $this->userSession->getUser();
-		if ($user === null) {
-			return '';
-		}
-
-		return $user->getUID();
+		// No session user is an anonymous actor: the empty id.
+		return (string)$this->userSession->getUser()?->getUID();
 	}//end actor()
 
 	/**
