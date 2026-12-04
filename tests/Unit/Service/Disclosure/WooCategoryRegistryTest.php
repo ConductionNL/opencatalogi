@@ -612,7 +612,7 @@ class WooCategoryRegistryTest extends TestCase {
 	 */
 	public function testAnOperatorCategoryEditIsAudited(): void {
 		$server = InstalledOpenRegister::container(test: $this);
-		self::holdTheInformationCategories(server: $server);
+		$vocabulary = self::holdTheInformationCategories(server: $server);
 		$audit = $server->get(InstalledOpenRegister::AUDIT_MAPPER);
 		$objects = $server->get(ObjectService::class);
 		$schema = $server->get(SchemaMapper::class)->find(WooCategoryRegistry::SCHEMA_SLUG, _rbac: false, _multitenancy: false);
@@ -634,13 +634,13 @@ class WooCategoryRegistryTest extends TestCase {
 			);
 			$uuid = (string)$created->getUuid();
 
-			// A fresh registry: the shared one keeps the set it read earlier in this request.
-			$registry = $server->getRegisteredAppContainer('opencatalogi')->resolve(WooCategoryRegistry::class);
+			$registry = self::freshRegistry(server: $server);
 			$served = $registry->find(code: $code);
 			// Refused names why the admission said no; a category that is in neither list was never read back.
 			$this->assertNotNull(
 				actual: $served,
-				message: 'The registry serves the category the administrator added. Served: ' . implode(', ', array_keys($registry->all()))
+				message: 'The registry serves the category the administrator added. Vocabulary: ' . $vocabulary
+					. '. Served: ' . implode(', ', array_keys($registry->all()))
 					. '. Refused: ' . (string)json_encode($registry->rejected())
 			);
 
@@ -688,21 +688,55 @@ class WooCategoryRegistryTest extends TestCase {
 	 *
 	 * @param ContainerInterface $server The installed server.
 	 *
-	 * @return void
+	 * @return string What was done, for a failure message: "held" or the import's counts.
 	 */
-	private static function holdTheInformationCategories(ContainerInterface $server): void {
+	private static function holdTheInformationCategories(ContainerInterface $server): string {
 		$vocabulary = $server->getRegisteredAppContainer('opencatalogi')->get(VocabularyRegisterInterface::class);
 		$held = $vocabulary->concepts(schemeUri: TooiVocabularyService::CATEGORIES_SCHEME);
 		if (isset($held[TooiVocabularyService::KERN_BASE . 'c_cf268088']) === true) {
-			return;
+			return 'held';
 		}
 
 		$download = json_decode((string)file_get_contents(__DIR__ . '/../../../fixtures/tooi/scw_woo_informatiecategorieen_4.json'), true);
 		$built = (new TooiValueListGraph())->build(decoded: $download, schemeUri: TooiVocabularyService::CATEGORIES_SCHEME);
-		$vocabulary->import(jsonLd: $built['jsonLd']);
+		$report = $vocabulary->import(jsonLd: $built['jsonLd']);
 
 		// The check above left the empty scheme in OpenRegister's per-request concept cache, which the import does
 		// not clear: without this the registry would still read the scheme as empty.
+		self::forgetConcepts(server: $server);
+
+		return 'imported ' . (string)json_encode($report);
+	}
+
+	/**
+	 * Drop what OpenRegister's concept repository read this request, so the next read asks the register again.
+	 *
+	 * @param ContainerInterface $server The installed server.
+	 *
+	 * @return void
+	 */
+	private static function forgetConcepts(ContainerInterface $server): void {
 		$server->get(OpenRegisterVocabulary::CONCEPTS)->clearCache();
+	}
+
+	/**
+	 * A registry built fresh on the installed register: the shared services keep what they read earlier in this
+	 * request, the empty scheme of a fresh instance included.
+	 *
+	 * @param ContainerInterface $server The installed server.
+	 *
+	 * @return WooCategoryRegistry The registry.
+	 */
+	private static function freshRegistry(ContainerInterface $server): WooCategoryRegistry {
+		self::forgetConcepts(server: $server);
+		$app = $server->getRegisteredAppContainer('opencatalogi');
+		$tooi = new TooiVocabularyService(register: $app->get(VocabularyRegisterInterface::class));
+
+		return new WooCategoryRegistry(
+			tooiVocabulary: $tooi,
+			settingsService: $app->get(SettingsService::class),
+			logger: $app->get(LoggerInterface::class),
+			admission: new LocalCategoryAdmission(tooiVocabulary: $tooi)
+		);
 	}
 }
