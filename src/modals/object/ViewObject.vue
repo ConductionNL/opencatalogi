@@ -2088,6 +2088,20 @@ export default {
 					id: result['@self'].id,
 				})
 
+				// This save bypasses the library's object store, which is what
+				// normally tells the walkthrough an object was created.
+				if (isCreating) {
+					window.dispatchEvent(
+						new CustomEvent('cn-walkthrough:object-created', {
+							detail: {
+								register: this.selectedRegister.slug,
+								schema: this.selectedSchema.slug,
+								object: result,
+							},
+						}),
+					)
+				}
+
 				// Close modal for edit mode, keep open for create mode (which transitions to edit mode)
 				if (!isCreating) {
 					setTimeout(() => {
