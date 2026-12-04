@@ -84,6 +84,9 @@ class ImportJobObjects {
  *
  * @covers \OCA\OpenCatalogi\BackgroundJob\PublishedTableImportJob
  * @covers \OCA\OpenCatalogi\Service\Table\TableImportFollowUp
+ * @covers \OCA\OpenCatalogi\Service\Table\PublishedTableRecords
+ * @uses \OCA\OpenCatalogi\Service\SchemaObjects
+ * @uses \OCA\OpenCatalogi\Service\Table\PublishedTableService
  *
  * @spec openspec/changes/data-file-import-failure-alert/tasks.md#1.3
  */

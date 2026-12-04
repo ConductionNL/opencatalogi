@@ -114,6 +114,13 @@ class TitleFakeFileService {
  * @uses \OCA\OpenCatalogi\Service\Publication\TitleNotWritten
  * @uses \OCA\OpenCatalogi\Service\Publication\EmbeddedTitle
  * @uses \OCA\OpenCatalogi\Service\Publication\RequiredToPublish
+ * @uses \OCA\OpenCatalogi\Service\Publication\DocumentReferenceResolver
+ * @uses \OCA\OpenCatalogi\Service\Publication\FrozenRecord
+ * @uses \OCA\OpenCatalogi\Service\Publication\PublicationFileAttacher
+ * @uses \OCA\OpenCatalogi\Service\Publication\PublishTransition
+ * @uses \OCA\OpenCatalogi\Service\Publication\PublisherFileStamp
+ * @uses \OCA\OpenCatalogi\Service\Publication\RedactedValues
+ * @uses \OCA\OpenCatalogi\Service\Publication\SystemPublicationStore
  */
 class BatchPublicationWriterTest extends TestCase {
 

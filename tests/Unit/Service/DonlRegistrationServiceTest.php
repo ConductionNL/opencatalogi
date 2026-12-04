@@ -46,6 +46,7 @@ use Psr\Log\LoggerInterface;
  * @uses   \OCA\OpenCatalogi\Service\DcatSerializer
  * @uses   \OCA\OpenCatalogi\Http\DcatResponse
  * @uses   \OCA\OpenCatalogi\Controller\CorsSettings
+ * @uses \OCA\OpenCatalogi\Controller\CorsAllowlist
  */
 class DonlRegistrationServiceTest extends TestCase {
 

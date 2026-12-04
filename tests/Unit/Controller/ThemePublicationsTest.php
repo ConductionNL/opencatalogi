@@ -22,6 +22,7 @@ namespace Unit\Controller;
 
 require_once __DIR__ . '/SubjectControllerFixture.php';
 
+use OCA\OpenCatalogi\Controller\CorsAllowlist;
 use OCA\OpenCatalogi\Controller\CorsSettings;
 use OCA\OpenCatalogi\Controller\ThemesController;
 use OCA\OpenCatalogi\Service\CallerScope;
@@ -38,6 +39,7 @@ use Unit\Service\Subject\FakeSubjectRegister;
 #[UsesClass(SubjectPublications::class)]
 #[UsesClass(CorsSettings::class)]
 #[UsesClass(CallerScope::class)]
+#[UsesClass(CorsAllowlist::class)]
 class ThemePublicationsTest extends TestCase {
 	use SubjectControllerFixture;
 

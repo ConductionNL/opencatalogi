@@ -47,6 +47,7 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 /**
  * @covers \OCA\OpenCatalogi\Service\PubliccodeHarvestService
  * @uses \OCA\OpenCatalogi\Service\FlowReport
+ * @uses \OCA\OpenCatalogi\Service\LatestFlowRun
  */
 class PubliccodeHarvestServiceTest extends TestCase {
 

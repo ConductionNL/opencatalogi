@@ -29,6 +29,7 @@ use OCA\OpenRegister\Db\Task;
 use OCA\OpenRegister\Event\TaskTerminalEvent;
 use OCP\EventDispatcher\Event;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
@@ -38,6 +39,7 @@ use Psr\Log\LoggerInterface;
  * @spec openspec/changes/hermiq-ai-tooling/specs/mcp-tool-surface/spec.md#requirement-publish-depublish-and-archive-execute-only-after-a-server-verified-human-approval-req-009
  */
 #[CoversClass(AgentTaskCompletionListener::class)]
+#[UsesClass(AgentTaskCompleted::class)]
 class AgentTaskCompletionListenerTest extends TestCase {
 
 	/**

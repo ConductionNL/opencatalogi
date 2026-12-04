@@ -36,6 +36,7 @@ use Psr\Log\LoggerInterface;
 
 /**
  * @covers \OCA\OpenCatalogi\Service\Publication\NationalIndexService
+ * @covers \OCA\OpenCatalogi\Service\Publication\ChannelGateway
  * @uses   \OCA\OpenCatalogi\Service\Publication\ChannelHandOver
  * @uses   \OCA\OpenCatalogi\Service\Publication\IndexUnreachableException
  */

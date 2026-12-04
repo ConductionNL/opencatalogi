@@ -56,9 +56,21 @@ use OCA\OpenCatalogi\Tests\Support\LegacyObjectArgs;
  *
  * @covers \OCA\OpenCatalogi\Controller\PublicationStateController
  * @covers \OCA\OpenCatalogi\Controller\PublicationTransitions
+ * @covers \OCA\OpenCatalogi\Controller\FileWithdrawal
+ * @covers \OCA\OpenCatalogi\Controller\PublicationFiles
+ * @covers \OCA\OpenCatalogi\Controller\PublicationGuard
+ * @covers \OCA\OpenCatalogi\Controller\PublicationRefusals
+ * @covers \OCA\OpenCatalogi\Controller\WithdrawMove
  * @uses   \OCA\OpenCatalogi\Service\ReadsObjectProperties
  * @uses   \OCA\OpenCatalogi\Service\OpenRegisterLookup
  * @uses   \OCA\OpenCatalogi\Controller\RegisterAccess
+ * @uses \OCA\OpenCatalogi\Service\Publication\EmbargoGuard
+ * @uses \OCA\OpenCatalogi\Service\Publication\PublicationReviewPolicy
+ * @uses \OCA\OpenCatalogi\Service\Publication\PublicationTakeDown
+ * @uses \OCA\OpenCatalogi\Service\Publication\PublicationTakeDownRefused
+ * @uses \OCA\OpenCatalogi\Service\Publication\PublicationTakeDownRequest
+ * @uses \OCA\OpenCatalogi\Service\Publication\PublishTransition
+ * @uses \OCA\OpenCatalogi\Service\Publication\WithdrawalReason
  */
 class PublicationWithdrawGoldenTest extends TestCase {
 

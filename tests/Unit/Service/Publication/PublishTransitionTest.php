@@ -39,6 +39,7 @@ use Psr\Log\LoggerInterface;
  * @covers \OCA\OpenCatalogi\Service\Publication\PublishTransition
  * @covers \OCA\OpenCatalogi\Service\Publication\PublishRefusedException
  * @uses \OCA\OpenCatalogi\Service\Publication\PublicationReviewPolicy
+ * @uses \OCA\OpenCatalogi\Service\Publication\EmbargoGuard
  */
 class PublishTransitionTest extends TestCase {
 

@@ -49,6 +49,7 @@ use Psr\Log\LoggerInterface;
  * @uses   \OCA\OpenCatalogi\Service\Publication\AttachmentOrder
  * @uses   \OCA\OpenCatalogi\Controller\CorsAllowlist
  * @uses   \OCA\OpenCatalogi\Http\XMLResponse
+ * @uses \OCA\OpenCatalogi\Controller\AnswersCrossOriginSearchRequests
  */
 class PublicDocumentControllerTest extends TestCase {
 

@@ -43,6 +43,7 @@ use Psr\Log\LoggerInterface;
 /**
  * @covers \OCA\OpenCatalogi\Listener\DiwooCompletenessListener
  * @covers \OCA\OpenCatalogi\Service\SitemapDocumentMapper::mandatoryGaps
+ * @covers \OCA\OpenCatalogi\Listener\PublicationFieldRules
  * @uses \OCA\OpenCatalogi\Service\SitemapDocumentFields
  * @uses \OCA\OpenCatalogi\Service\InstanceSettings
  * @uses \OCA\OpenCatalogi\Service\SitemapDocumentMapper
@@ -50,6 +51,8 @@ use Psr\Log\LoggerInterface;
  * @uses \OCA\OpenCatalogi\Service\Disclosure\WooCategoryRegistry
  * @uses \OCA\OpenCatalogi\Service\Disclosure\LocalCategoryAdmission
  * @uses \OCA\OpenCatalogi\Service\OpenRegisterLookup
+ * @uses \OCA\OpenCatalogi\Service\SitemapClassificationElements
+ * @uses \OCA\OpenCatalogi\Service\SitemapOrganisationElements
  */
 class DiwooCompletenessListenerTest extends TestCase {
 

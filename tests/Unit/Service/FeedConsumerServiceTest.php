@@ -29,6 +29,7 @@ namespace Unit\Service;
 
 use InvalidArgumentException;
 use OCA\OpenCatalogi\Service\FeedConsumerAccounts;
+use OCA\OpenCatalogi\Service\FeedConsumerRecords;
 use OCA\OpenCatalogi\Service\FeedConsumerService;
 use OCA\OpenCatalogi\Service\Portal\PortalObjectStore;
 use OCP\AppFramework\Utility\ITimeFactory;
@@ -51,6 +52,7 @@ use RuntimeException;
  * Unit tests for FeedConsumerService.
  */
 #[CoversClass(FeedConsumerService::class)]
+#[CoversClass(FeedConsumerRecords::class)]
 #[UsesClass(FeedConsumerAccounts::class)]
 class FeedConsumerServiceTest extends TestCase {
 

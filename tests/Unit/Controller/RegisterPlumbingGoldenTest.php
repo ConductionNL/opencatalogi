@@ -86,12 +86,18 @@ use RuntimeException;
  * @covers \OCA\OpenCatalogi\Controller\PublicationTransitions
  * @covers \OCA\OpenCatalogi\Controller\BannerDismissals
  * @covers \OCA\OpenCatalogi\Controller\InspectionRecords
+ * @covers \OCA\OpenCatalogi\Controller\ListingDirectories
+ * @covers \OCA\OpenCatalogi\Controller\OoapiConsumerGate
+ * @covers \OCA\OpenCatalogi\Controller\PublicationGuard
+ * @covers \OCA\OpenCatalogi\Controller\PublicationRefusals
  * @uses   \OCA\OpenCatalogi\Contract\CommentPeriodRequest
  * @uses   \OCA\OpenCatalogi\Controller\CorsAllowlist
  * @uses   \OCA\OpenCatalogi\Controller\CorsSettings
  * @uses   \OCA\OpenCatalogi\Service\CallerScope
  * @uses   \OCA\OpenCatalogi\Service\ReadsObjectProperties
  * @uses   \OCA\OpenCatalogi\Service\ObjectInPair
+ * @uses \OCA\OpenCatalogi\Service\AppliedFilters
+ * @uses \OCA\OpenCatalogi\Service\Subject\SubjectPublications
  */
 class RegisterPlumbingGoldenTest extends TestCase {
 

@@ -52,6 +52,9 @@ use Unit\Support\ServerAwareRequest;
  * @uses   \OCA\OpenCatalogi\Controller\CorsSettings
  * @uses   \OCA\OpenCatalogi\Controller\FoundPublication
  * @uses   \OCA\OpenCatalogi\Controller\PublicationRead
+ * @uses \OCA\OpenCatalogi\Controller\CorsAllowlist
+ * @uses \OCA\OpenCatalogi\Http\DcatNegotiation
+ * @uses \OCA\OpenCatalogi\Service\Publication\PublicationLinkRules
  */
 class PublicationsPublishedCollectionsTest extends TestCase {
 

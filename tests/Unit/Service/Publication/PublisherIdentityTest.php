@@ -46,6 +46,11 @@ require_once __DIR__ . '/../Disclosure/Support/BatchWriters.php';
  * @covers \OCA\OpenCatalogi\Service\Publication\PublisherIdentity
  * @covers \OCA\OpenCatalogi\Service\Publication\PublisherFileStamp
  * @covers \OCA\OpenCatalogi\Service\Disclosure\BatchPublicationWriter
+ * @uses \OCA\OpenCatalogi\Service\Publication\DocumentReferenceResolver
+ * @uses \OCA\OpenCatalogi\Service\Publication\EmbeddedTitle
+ * @uses \OCA\OpenCatalogi\Service\Publication\FrozenRecord
+ * @uses \OCA\OpenCatalogi\Service\Publication\PublicationFileAttacher
+ * @uses \OCA\OpenCatalogi\Service\Publication\SystemPublicationStore
  *
  * @spec openspec/changes/archive/2026-11-29-publications-name-their-responsible-organisation/tasks.md#task-2.2
  * @spec openspec/changes/archive/2026-11-29-publications-name-their-responsible-organisation/tasks.md#task-2.2b

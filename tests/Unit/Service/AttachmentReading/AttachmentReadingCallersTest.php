@@ -65,6 +65,13 @@ class CallersFakeFileService {
  *
  * @covers \OCA\OpenCatalogi\Service\EventService
  * @covers \OCA\OpenCatalogi\Service\Disclosure\BatchPublicationWriter
+ * @covers \OCA\OpenCatalogi\Service\EventAttachmentSharing
+ * @uses \OCA\OpenCatalogi\Service\Publication\DocumentReferenceResolver
+ * @uses \OCA\OpenCatalogi\Service\Publication\EmbeddedTitle
+ * @uses \OCA\OpenCatalogi\Service\Publication\FrozenRecord
+ * @uses \OCA\OpenCatalogi\Service\Publication\PublicationFileAttacher
+ * @uses \OCA\OpenCatalogi\Service\Publication\PublisherFileStamp
+ * @uses \OCA\OpenCatalogi\Service\Publication\SystemPublicationStore
  */
 class AttachmentReadingCallersTest extends TestCase {
 

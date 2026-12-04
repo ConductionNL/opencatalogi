@@ -48,6 +48,7 @@ use Psr\Container\ContainerInterface;
  *
  * @covers \OCA\OpenCatalogi\Controller\WooRequestController
  * @covers \OCA\OpenCatalogi\Controller\RequestRecords
+ * @covers \OCA\OpenCatalogi\Controller\TermRefusals
  * @uses \OCA\OpenCatalogi\Service\Disclosure\WooRequestService
  * @uses \OCA\OpenCatalogi\Service\Disclosure\WooRequestStore
  * @uses \OCA\OpenCatalogi\Service\OpenRegisterLookup

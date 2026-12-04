@@ -48,6 +48,7 @@ use Psr\Log\LoggerInterface;
 /**
  * @covers \OCA\OpenCatalogi\Service\Publication\PlainLanguageDrafter
  * @covers \OCA\OpenCatalogi\Service\Publication\PlainSummaryRefusal
+ * @covers \OCA\OpenCatalogi\Service\Publication\PlainSummaryStore
  * @uses \OCA\OpenCatalogi\Service\Publication\PlainSummaryProvenance
  */
 class PlainLanguageDrafterTest extends TestCase {

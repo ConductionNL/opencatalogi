@@ -29,7 +29,14 @@ declare(strict_types=1);
 namespace Unit\Service;
 
 use OCA\OpenCatalogi\Contract\OpenRegisterLookupInterface;
+use OCA\OpenCatalogi\Service\CallerScope;
+use OCA\OpenCatalogi\Service\CatalogScopeIds;
+use OCA\OpenCatalogi\Service\CatalogScopeRecorder;
+use OCA\OpenCatalogi\Service\Publication\SourceIdentifierFilter;
+use OCA\OpenCatalogi\Service\Publication\UnlistedPublications;
 use OCA\OpenCatalogi\Service\PublicationQueryService;
+use OCA\OpenCatalogi\Service\PublicSearchAssembly;
+use OCA\OpenCatalogi\Service\SearchRangeGuard;
 use OCA\OpenCatalogi\Service\Subject\SubjectPublications;
 use OCA\OpenCatalogi\Service\Subject\SubjectSearch;
 use OCP\IAppConfig;
@@ -130,8 +137,15 @@ class SubjectSearchObjectService {
  * Public search with subjects (REQ-SUB-004).
  */
 #[CoversClass(PublicationQueryService::class)]
+#[CoversClass(CatalogScopeRecorder::class)]
 #[UsesClass(SubjectSearch::class)]
 #[UsesClass(SubjectPublications::class)]
+#[UsesClass(CallerScope::class)]
+#[UsesClass(CatalogScopeIds::class)]
+#[UsesClass(PublicSearchAssembly::class)]
+#[UsesClass(SourceIdentifierFilter::class)]
+#[UsesClass(UnlistedPublications::class)]
+#[UsesClass(SearchRangeGuard::class)]
 class PublicSearchSubjectsTest extends TestCase {
 
 	public const PUBLICATION_SCHEMA = 1;

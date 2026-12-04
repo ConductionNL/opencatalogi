@@ -48,6 +48,12 @@ use Psr\Log\LoggerInterface;
 /**
  * @covers \OCA\OpenCatalogi\Controller\PublicationsController
  * @covers \OCA\OpenCatalogi\Controller\PublicationTombstone
+ * @uses \OCA\OpenCatalogi\Controller\CatalogSlugQuery
+ * @uses \OCA\OpenCatalogi\Controller\CorsAllowlist
+ * @uses \OCA\OpenCatalogi\Controller\CorsSettings
+ * @uses \OCA\OpenCatalogi\Controller\PublicationRead
+ * @uses \OCA\OpenCatalogi\Http\DcatNegotiation
+ * @uses \OCA\OpenCatalogi\Http\TombstoneResponse
  */
 final class PublicationTombstoneTest extends TestCase {
 

@@ -50,6 +50,7 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
  * Golden test for the depublication actions.
  *
  * @covers \OCA\OpenCatalogi\Controller\DepublicationController
+ * @covers \OCA\OpenCatalogi\Controller\DepublicationStore
  * @uses   \OCA\OpenCatalogi\Service\ReadsObjectProperties
  * @uses   \OCA\OpenCatalogi\Service\OpenRegisterLookup
  * @uses   \OCA\OpenCatalogi\Controller\ForwardsRegisterAccess

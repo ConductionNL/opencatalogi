@@ -57,6 +57,8 @@ use RuntimeException;
  * @uses   \OCA\OpenCatalogi\Controller\FoundPublication
  * @uses   \OCA\OpenCatalogi\Controller\PublicationRead
  * @uses   \OCA\OpenCatalogi\Contract\PublicationUsage
+ * @uses \OCA\OpenCatalogi\Controller\CorsAllowlist
+ * @uses \OCA\OpenCatalogi\Http\DcatNegotiation
  */
 class PublicationShowGoldenTest extends TestCase {
 

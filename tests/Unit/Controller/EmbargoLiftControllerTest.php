@@ -57,6 +57,10 @@ use RuntimeException;
  * @covers \OCA\OpenCatalogi\Controller\EmbargoLifts
  * @uses   \OCA\OpenCatalogi\Service\Publication\EmbargoGuard
  * @uses   \OCA\OpenCatalogi\Service\Publication\PublishTransition
+ * @uses \OCA\OpenCatalogi\Middleware\Support\ApiPathAliases
+ * @uses \OCA\OpenCatalogi\Middleware\Support\StandardProtocolPaths
+ * @uses \OCA\OpenCatalogi\Service\Publication\PublicationReviewPolicy
+ * @uses \OCA\OpenCatalogi\Service\Publication\PublicationStateService
  */
 final class EmbargoLiftControllerTest extends TestCase {
 

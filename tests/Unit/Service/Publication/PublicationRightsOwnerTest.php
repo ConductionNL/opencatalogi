@@ -36,6 +36,7 @@ use Psr\Log\LoggerInterface;
  * A publication whose owner is not a string is asked about with no owner.
  *
  * @covers \OCA\OpenCatalogi\Service\Publication\PublicationRights
+ * @uses \OCA\OpenCatalogi\Service\PermissionQuestion
  */
 class PublicationRightsOwnerTest extends TestCase {
 

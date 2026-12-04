@@ -51,6 +51,7 @@ use Psr\Log\LoggerInterface;
  * @uses   \OCA\OpenCatalogi\Service\Table\DatasetViewService
  * @uses   \OCA\OpenCatalogi\Service\SchemaObjects
  * @uses   \OCA\OpenCatalogi\Controller\CorsAllowlist
+ * @uses \OCA\OpenCatalogi\Controller\AnswersCrossOriginSearchRequests
  */
 class DatasetViewControllerTest extends TestCase {
 

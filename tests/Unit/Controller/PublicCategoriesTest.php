@@ -46,6 +46,8 @@ use RuntimeException;
  * @uses   \OCA\OpenCatalogi\Service\TooiVocabularyService
  * @uses   \OCA\OpenCatalogi\Service\DcatVocabularyService
  * @uses   \OCA\OpenCatalogi\Service\Disclosure\RefusalGrounds
+ * @uses \OCA\OpenCatalogi\Middleware\Support\ApiPathAliases
+ * @uses \OCA\OpenCatalogi\Middleware\Support\StandardProtocolPaths
  */
 class PublicCategoriesTest extends TestCase {
 

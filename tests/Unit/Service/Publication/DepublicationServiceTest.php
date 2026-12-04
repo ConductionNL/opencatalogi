@@ -37,6 +37,7 @@ use RuntimeException;
 /**
  * @covers \OCA\OpenCatalogi\Service\Publication\DepublicationService
  * @covers \OCA\OpenCatalogi\Service\Publication\PublicationFreezer
+ * @uses \OCA\OpenCatalogi\Service\Publication\FrozenRecord
  */
 final class DepublicationServiceTest extends TestCase {
 

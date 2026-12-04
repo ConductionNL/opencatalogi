@@ -78,7 +78,14 @@ class WriterFakeObjectService {
  * Tests for BatchPublicationWriter.
  *
  * @covers \OCA\OpenCatalogi\Service\Disclosure\BatchPublicationWriter
+ * @covers \OCA\OpenCatalogi\Service\Redaction\RedactionLogs
  * @uses   \OCA\OpenCatalogi\Service\Disclosure\DocumentRedactor
+ * @uses \OCA\OpenCatalogi\Service\Publication\DocumentReferenceResolver
+ * @uses \OCA\OpenCatalogi\Service\Publication\PublicationFileAttacher
+ * @uses \OCA\OpenCatalogi\Service\Publication\PublishTransition
+ * @uses \OCA\OpenCatalogi\Service\Publication\RedactedValues
+ * @uses \OCA\OpenCatalogi\Service\Publication\RedactionVerdict
+ * @uses \OCA\OpenCatalogi\Service\Publication\SystemPublicationStore
  */
 class BatchPublicationWriterEdgesTest extends TestCase {
 

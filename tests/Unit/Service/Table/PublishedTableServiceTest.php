@@ -207,6 +207,9 @@ class TableFakeOpenRegister {
  *
  * @covers \OCA\OpenCatalogi\Service\Table\PublishedTableService
  * @covers \OCA\OpenCatalogi\Service\Table\TableImport
+ * @covers \OCA\OpenCatalogi\Service\Table\PublishedTableListing
+ * @covers \OCA\OpenCatalogi\Service\Table\PublishedTableRecords
+ * @covers \OCA\OpenCatalogi\Service\Table\TableImportMessages
  * @uses   \OCA\OpenCatalogi\Service\Table\ColumnTypes
  * @uses   \OCA\OpenCatalogi\Contract\TableFile
  * @uses   \OCA\OpenCatalogi\Service\Table\TableImportRun

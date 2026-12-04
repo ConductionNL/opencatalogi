@@ -22,6 +22,7 @@ use OCA\OpenRegister\Mcp\Attribute\McpTool;
 use OCP\IAppConfig;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use ReflectionClass;
@@ -35,6 +36,7 @@ use RuntimeException;
  */
 #[CoversClass(PublicationAgentTools::class)]
 #[CoversClass(McpArgumentValidator::class)]
+#[UsesClass(AgentWithdrawalCall::class)]
 class PublicationAgentToolsTest extends TestCase {
 
 	/**

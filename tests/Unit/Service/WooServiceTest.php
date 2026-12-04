@@ -351,12 +351,33 @@ class WooFakeTransitionEngine {
  * @covers \OCA\OpenCatalogi\Service\RegisterBindings
  * @covers \OCA\OpenCatalogi\Service\Disclosure\BatchPublicationWriter
  * @covers \OCA\OpenCatalogi\Service\Disclosure\DocumentRedactor
+ * @covers \OCA\OpenCatalogi\Service\Disclosure\AssessmentCards
+ * @covers \OCA\OpenCatalogi\Service\Disclosure\BatchPublishGate
+ * @covers \OCA\OpenCatalogi\Service\Inventarislijst
+ * @covers \OCA\OpenCatalogi\Service\Redaction\RedactedCopyCheck
+ * @covers \OCA\OpenCatalogi\Service\Redaction\RedactionLogs
+ * @covers \OCA\OpenCatalogi\Service\Redaction\RedactionPublishGate
  * @uses \OCA\OpenCatalogi\Service\ReadsObjectProperties
  * @uses \OCA\OpenCatalogi\Service\Disclosure\PipelineIncidents
  * @uses \OCA\OpenCatalogi\Service\BomCsv
  * @uses \OCA\OpenCatalogi\Service\Publication\EmbeddedTitleWriter
  * @uses \OCA\OpenCatalogi\Service\Publication\TitleNotWritten
  * @uses \OCA\OpenCatalogi\Service\Publication\OfficeTitleUpdate
+ * @uses \OCA\OpenCatalogi\Service\Disclosure\RefusalGrounds
+ * @uses \OCA\OpenCatalogi\Service\Disclosure\WooCategoryRegistry
+ * @uses \OCA\OpenCatalogi\Service\Publication\DocumentReferenceResolver
+ * @uses \OCA\OpenCatalogi\Service\Publication\EmbeddedTitle
+ * @uses \OCA\OpenCatalogi\Service\Publication\FrozenRecord
+ * @uses \OCA\OpenCatalogi\Service\Publication\PublicationFileAttacher
+ * @uses \OCA\OpenCatalogi\Service\Publication\PublishTransition
+ * @uses \OCA\OpenCatalogi\Service\Publication\PublisherFileStamp
+ * @uses \OCA\OpenCatalogi\Service\Publication\RedactedValues
+ * @uses \OCA\OpenCatalogi\Service\Publication\RedactionVerdict
+ * @uses \OCA\OpenCatalogi\Service\Publication\SystemPublicationStore
+ * @uses \OCA\OpenCatalogi\Service\Redaction\RedactedTextLayer
+ * @uses \OCA\OpenCatalogi\Service\Redaction\RedactionSetup
+ * @uses \OCA\OpenCatalogi\Service\Redaction\ScanReader
+ * @uses \OCA\OpenCatalogi\Service\TooiVocabularyService
  */
 class WooServiceTest extends TestCase {
 

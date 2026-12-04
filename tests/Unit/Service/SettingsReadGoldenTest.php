@@ -39,6 +39,7 @@ use Psr\Log\LoggerInterface;
  * Golden test for the settings read, auto-configuration and OpenRegister install paths.
  *
  * @covers \OCA\OpenCatalogi\Service\SettingsService
+ * @uses \OCA\OpenCatalogi\Service\SettingsLoadFailedException
  */
 class SettingsReadGoldenTest extends TestCase {
 

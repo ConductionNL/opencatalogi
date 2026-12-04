@@ -163,6 +163,9 @@ class LayerPagedScanReader extends ScanReader {
  * Tests for RedactedTextLayer.
  *
  * @covers \OCA\OpenCatalogi\Service\Redaction\RedactedTextLayer
+ * @uses \OCA\OpenCatalogi\Service\Publication\RedactedValues
+ * @uses \OCA\OpenCatalogi\Service\Publication\RedactionVerdict
+ * @uses \OCA\OpenCatalogi\Service\Redaction\ScanReader
  */
 class RedactedTextLayerTest extends TestCase {
 

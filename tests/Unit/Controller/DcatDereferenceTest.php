@@ -57,6 +57,8 @@ use Psr\Log\LoggerInterface;
  * @covers \OCA\OpenCatalogi\Service\DcatDereference
  * @covers \OCA\OpenCatalogi\Controller\PublicationsController
  * @covers \OCA\OpenCatalogi\Service\DcatService
+ * @covers \OCA\OpenCatalogi\Service\DcatSchemaScope
+ * @covers \OCA\OpenCatalogi\Service\DcatValues
  * @uses   \OCA\OpenCatalogi\Controller\CorsSettings
  * @uses   \OCA\OpenCatalogi\Http\DcatNegotiation
  * @uses   \OCA\OpenCatalogi\Http\DcatResponse
@@ -71,6 +73,10 @@ use Psr\Log\LoggerInterface;
  * @uses   \OCA\OpenCatalogi\Service\InstanceSettings
  * @uses   \OCA\OpenCatalogi\Service\OpenRegisterLookup
  * @uses   \OCA\OpenCatalogi\Service\StandardsVersionService
+ * @uses \OCA\OpenCatalogi\Controller\CatalogSlugQuery
+ * @uses \OCA\OpenCatalogi\Controller\CorsAllowlist
+ * @uses \OCA\OpenCatalogi\Controller\PublicationRead
+ * @uses \OCA\OpenCatalogi\Service\JsonList
  */
 class DcatDereferenceTest extends TestCase {
 

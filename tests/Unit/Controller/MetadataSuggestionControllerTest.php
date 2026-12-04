@@ -20,6 +20,7 @@ namespace Unit\Controller;
 use OCA\OpenCatalogi\Contract\InformationCategoryRegistryInterface;
 use OCA\OpenCatalogi\Controller\MetadataSuggestionController;
 use OCA\OpenCatalogi\Exception\MetadataSuggestionRefusedException;
+use OCA\OpenCatalogi\Exception\RequestRefusedException;
 use OCA\OpenCatalogi\Service\OpenRegisterLookup;
 use OCA\OpenCatalogi\Service\Publication\PublicationRights;
 use OCA\OpenCatalogi\Service\TooiVocabularyService;
@@ -56,6 +57,7 @@ class FakeNotAuthorizedException extends \Exception {
 #[UsesClass(MetadataSuggestionRefusedException::class)]
 #[UsesClass(MetadataSuggestionService::class)]
 #[UsesClass(TooiVocabularyService::class)]
+#[UsesClass(RequestRefusedException::class)]
 final class MetadataSuggestionControllerTest extends TestCase {
 
 	private const PUBLICATION = 'pub-1';

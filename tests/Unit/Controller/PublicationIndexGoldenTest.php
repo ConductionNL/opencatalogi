@@ -53,6 +53,9 @@ use RuntimeException;
  * @uses   \OCA\OpenCatalogi\Controller\PublicationRead
  * @uses   \OCA\OpenCatalogi\Contract\PublicationUsage
  * @uses   \OCA\OpenCatalogi\Service\CatalogScopeIds
+ * @uses \OCA\OpenCatalogi\Controller\CorsAllowlist
+ * @uses \OCA\OpenCatalogi\Service\AppliedFilters
+ * @uses \OCA\OpenCatalogi\Service\Publication\PublicationStateService
  */
 class PublicationIndexGoldenTest extends TestCase {
 

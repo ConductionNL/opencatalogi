@@ -26,6 +26,11 @@ declare(strict_types=1);
 namespace Unit\Controller;
 
 use OCA\OpenCatalogi\Contract\FeedConsumerServiceInterface;
+use OCA\OpenCatalogi\Contract\OoapiPage;
+use OCA\OpenCatalogi\Contract\OoapiScope;
+use OCA\OpenCatalogi\Controller\AnswersCrossOriginSearchRequests;
+use OCA\OpenCatalogi\Controller\CorsAllowlist;
+use OCA\OpenCatalogi\Controller\OoapiConsumerGate;
 use OCA\OpenCatalogi\Controller\OoapiController;
 use OCA\OpenCatalogi\Service\CatalogiService;
 use OCA\OpenCatalogi\Service\OoapiService;
@@ -46,7 +51,12 @@ use Psr\Log\LoggerInterface;
  * Unit tests for the feed consumer key path of the OOAPI gate.
  */
 #[CoversClass(OoapiController::class)]
+#[CoversClass(OoapiConsumerGate::class)]
 #[UsesClass(OpenRegisterLookup::class)]
+#[UsesClass(OoapiPage::class)]
+#[UsesClass(OoapiScope::class)]
+#[UsesClass(AnswersCrossOriginSearchRequests::class)]
+#[UsesClass(CorsAllowlist::class)]
 class OoapiControllerFeedKeyTest extends TestCase {
 
 	// A made-up presented credential: prefix, consumer id, key id and secret part.

@@ -31,9 +31,11 @@ use OCA\OpenCatalogi\Service\Publication\PublicationTakeDown;
 use OCA\OpenCatalogi\Service\Publication\PublicationTakeDownRefused;
 use OCA\OpenCatalogi\Service\Publication\PublicationTakeDownRequest;
 use OCA\OpenCatalogi\Service\Publication\PublishTransition;
+use OCA\OpenCatalogi\Service\Publication\WithdrawalReason;
 use OCP\IUser;
 use OCP\IUserSession;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
 
@@ -45,6 +47,9 @@ use RuntimeException;
 #[CoversClass(AgentTaskCompletion::class)]
 #[CoversClass(AgentTaskActions::class)]
 #[CoversClass(AgentTaskCompleted::class)]
+#[UsesClass(PublicationTakeDownRefused::class)]
+#[UsesClass(PublicationTakeDownRequest::class)]
+#[UsesClass(WithdrawalReason::class)]
 class AgentTaskCompletionTest extends TestCase {
 
 	/**
