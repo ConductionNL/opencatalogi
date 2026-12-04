@@ -7,7 +7,13 @@
 		:open="open"
 		:busy="busy"
 		:name="t('opencatalogi', 'Put a document back')"
-		:hint="t('opencatalogi', '{document} becomes public again on the public site and in the sitemap.', { document: document ? document.label : '' })"
+		:hint="
+			t(
+				'opencatalogi',
+				'{document} becomes public again on the public site and in the sitemap.',
+				{ document: document ? document.label : '' },
+			)
+		"
 		:confirmLabel="t('opencatalogi', 'Republish')"
 		testid="republish"
 		data-testid="republish-document-dialog"

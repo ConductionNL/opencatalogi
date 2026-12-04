@@ -81,7 +81,9 @@
 					:inputLabel="t('opencatalogi', field.title)"
 					:data-testid="'harvest-feed-config-' + field.key"
 					@update:modelValue="setExtra(field.key, $event)" />
-				<div v-else-if="field.kind === 'boolean'" :data-testid="'harvest-feed-config-' + field.key">
+				<div
+					v-else-if="field.kind === 'boolean'"
+					:data-testid="'harvest-feed-config-' + field.key">
 					<NcCheckboxRadioSwitch
 						type="switch"
 						:modelValue="switchValue(field)"
@@ -212,7 +214,14 @@
 import { getCurrentUser } from '@nextcloud/auth'
 import axios from '@nextcloud/axios'
 import { generateOcsUrl, generateUrl } from '@nextcloud/router'
-import { NcButton, NcCheckboxRadioSwitch, NcModal, NcNoteCard, NcSelect, NcTextField } from '@nextcloud/vue'
+import {
+	NcButton,
+	NcCheckboxRadioSwitch,
+	NcModal,
+	NcNoteCard,
+	NcSelect,
+	NcTextField,
+} from '@nextcloud/vue'
 import HarvestConflictPolicy from '../components/harvest/HarvestConflictPolicy.vue'
 import {
 	DEFAULT_TYPE,
@@ -238,7 +247,15 @@ const FEEDS = '/apps/opencatalogi/api/harvest/feeds'
  */
 export default {
 	name: 'HarvestFeedModal',
-	components: { HarvestConflictPolicy, NcButton, NcCheckboxRadioSwitch, NcModal, NcNoteCard, NcSelect, NcTextField },
+	components: {
+		HarvestConflictPolicy,
+		NcButton,
+		NcCheckboxRadioSwitch,
+		NcModal,
+		NcNoteCard,
+		NcSelect,
+		NcTextField,
+	},
 
 	props: {
 		/** The feed to edit; null for a new one. */
@@ -320,7 +337,9 @@ export default {
 		 * @spec openspec/changes/harvest-protocol-plugins/tasks.md#task-2.3
 		 */
 		takesSlug() {
-			return this.selectedType ? typeTakesSlug(this.selectedType) : this.form.type === DEFAULT_TYPE || this.form.sourceSlug !== ''
+			return this.selectedType
+				? typeTakesSlug(this.selectedType)
+				: this.form.type === DEFAULT_TYPE || this.form.sourceSlug !== ''
 		},
 
 		/** @spec openspec/changes/archive/2026-11-29-harvest-feed-intake/tasks.md#task-4.2 */
@@ -527,7 +546,10 @@ export default {
 		 * @spec openspec/changes/harvest-protocol-plugins/tasks.md#task-2.3
 		 */
 		configHelp(field) {
-			const list = field.kind === 'list' ? this.t('opencatalogi', 'Separate several with commas.') : ''
+			const list =
+				field.kind === 'list'
+					? this.t('opencatalogi', 'Separate several with commas.')
+					: ''
 			return [field.description, list].filter(Boolean).join(' ')
 		},
 
@@ -589,7 +611,8 @@ export default {
 						'opencatalogi',
 						'The feed could not be saved. Try again.',
 					)
-				const field = refusedField(refusal.field) || this.typeFieldNamed(refusal.field)
+				const field =
+					refusedField(refusal.field) || this.typeFieldNamed(refusal.field)
 				if (field) {
 					this.fieldErrors = { [field]: message }
 				} else {

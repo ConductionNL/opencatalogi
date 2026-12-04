@@ -59,22 +59,33 @@ class McpSession {
 		expect(this.sessionId, 'the server hands out a session id').not.toBe('')
 	}
 
-	async rpc(method: string, params: Record<string, unknown> = {}): Promise<Record<string, unknown>> {
+	async rpc(
+		method: string,
+		params: Record<string, unknown> = {},
+	): Promise<Record<string, unknown>> {
 		const res = await this.request.post(MCP, {
 			headers: this.headers(),
 			data: { jsonrpc: '2.0', id: this.nextId++, method, params },
 		})
 		const body = await res.json()
-		expect(body.error, `${method}: ${JSON.stringify(body.error)}`).toBeUndefined()
+		expect(
+			body.error,
+			`${method}: ${JSON.stringify(body.error)}`,
+		).toBeUndefined()
 		return body.result as Record<string, unknown>
 	}
 
 	/** Call a tool and answer its structured result (the JSON text of its first content block). */
-	async call(name: string, args: Record<string, unknown>): Promise<Record<string, any>> {
+	async call(
+		name: string,
+		args: Record<string, unknown>,
+	): Promise<Record<string, any>> {
 		const result = await this.rpc('tools/call', { name, arguments: args })
-		const structured = (result as { structuredContent?: Record<string, any> }).structuredContent
+		const structured = (result as { structuredContent?: Record<string, any> })
+			.structuredContent
 		if (structured !== undefined) return structured
-		const content = (result as { content?: Array<{ text?: string }> }).content ?? []
+		const content =
+			(result as { content?: Array<{ text?: string }> }).content ?? []
 		return JSON.parse(content[0]?.text ?? '{}')
 	}
 }
@@ -99,16 +110,26 @@ test.describe('Governed agent writes (hermiq-ai-tooling)', () => {
 	})
 
 	test('the four write tools are served, and depublish says it writes nothing', async () => {
-		const tools = ((await mcp.rpc('tools/list')).tools ?? []) as Array<{ name: string; description: string }>
+		const tools = ((await mcp.rpc('tools/list')).tools ?? []) as Array<{
+			name: string
+			description: string
+		}>
 		const names = tools.map((tool) => tool.name)
-		for (const name of ['createDraftPublication', 'publishPublication', 'depublishPublication', 'archivePublication']) {
+		for (const name of [
+			'createDraftPublication',
+			'publishPublication',
+			'depublishPublication',
+			'archivePublication',
+		]) {
 			expect(names, name).toContain(name)
 		}
 		const depublish = tools.find((tool) => tool.name === 'depublishPublication')
 		expect(depublish?.description).toContain('does not withdraw anything')
 	})
 
-	test('an agent drafts, publishes only what a person approved, and a draft stays private', async ({ request }) => {
+	test('an agent drafts, publishes only what a person approved, and a draft stays private', async ({
+		request,
+	}) => {
 		const draft = await mcp.call('createDraftPublication', {
 			publication: {
 				title: `${fx.label('agent draft')}`,
@@ -122,16 +143,32 @@ test.describe('Governed agent writes (hermiq-ai-tooling)', () => {
 
 		const refused = await mcp.call('publishPublication', { ids: [draftId] })
 		expect(refused.refused).toEqual([{ id: draftId, code: 'not_approved' }])
-		const draftState = await request.get(`${API_BASE}/publications/${draftId}/visibility`)
-		expect((await draftState.json()).state, 'the draft is not public').toBe('draft')
+		const draftState = await request.get(
+			`${API_BASE}/publications/${draftId}/visibility`,
+		)
+		expect((await draftState.json()).state, 'the draft is not public').toBe(
+			'draft',
+		)
 
 		// A person approved this one; it has a document, so the publish button's checks pass.
-		const approved = await fx.createPublication('agent approved', { status: 'approved' })
-		await fx.attachFile(REG_PUBLICATION, SCHEMA_PUBLICATION, approved.id, 'besluit.txt', 'Het besluit.')
-		const published = await mcp.call('publishPublication', { ids: [approved.id] })
+		const approved = await fx.createPublication('agent approved', {
+			status: 'approved',
+		})
+		await fx.attachFile(
+			REG_PUBLICATION,
+			SCHEMA_PUBLICATION,
+			approved.id,
+			'besluit.txt',
+			'Het besluit.',
+		)
+		const published = await mcp.call('publishPublication', {
+			ids: [approved.id],
+		})
 		expect(published.published, JSON.stringify(published)).toEqual([approved.id])
 
-		const visibility = await request.get(`${API_BASE}/publications/${approved.id}/visibility`)
+		const visibility = await request.get(
+			`${API_BASE}/publications/${approved.id}/visibility`,
+		)
 		expect((await visibility.json()).state).toBe('public')
 	})
 
@@ -148,27 +185,52 @@ test.describe('Governed agent writes (hermiq-ai-tooling)', () => {
 		expect(staged.staged?.[0]?.id, JSON.stringify(staged)).toBe(publication.id)
 		const taskId = String(staged.staged[0].task)
 
-		const before = await request.get(`${API_BASE}/publications/${publication.id}/visibility`)
-		expect((await before.json()).state, 'the publication stays public until a publisher acts').toBe('public')
+		const before = await request.get(
+			`${API_BASE}/publications/${publication.id}/visibility`,
+		)
+		expect(
+			(await before.json()).state,
+			'the publication stays public until a publisher acts',
+		).toBe('public')
 
 		const task = await (await request.get(`${TASKS}/${taskId}`)).json()
-		expect((task.task ?? task).candidateGroups).toEqual(['opencatalogi-publishers'])
+		expect((task.task ?? task).candidateGroups).toEqual([
+			'opencatalogi-publishers',
+		])
 
 		expect((await request.post(`${TASKS}/${taskId}/claim`)).ok()).toBe(true)
-		const completed = await request.post(`${TASKS}/${taskId}/complete`, { data: {} })
+		const completed = await request.post(`${TASKS}/${taskId}/complete`, {
+			data: {},
+		})
 		expect(completed.ok(), `complete: ${await completed.text()}`).toBe(true)
 
 		await expect
-			.poll(async () => (await (await request.get(`${API_BASE}/publications/${publication.id}/visibility`)).json()).state)
+			.poll(
+				async () =>
+					(
+						await (
+							await request.get(
+								`${API_BASE}/publications/${publication.id}/visibility`,
+							)
+						).json()
+					).state,
+			)
 			.toBe('withdrawn')
 	})
 
-	test('an archive request for a draft is refused and writes nothing', async ({ request }) => {
+	test('an archive request for a draft is refused and writes nothing', async ({
+		request,
+	}) => {
 		const draft = await fx.createPublication('agent archive draft')
-		const answer = await mcp.call('archivePublication', { ids: [draft.id], reason: 'Bewaartermijn' })
+		const answer = await mcp.call('archivePublication', {
+			ids: [draft.id],
+			reason: 'Bewaartermijn',
+		})
 		expect(answer.refused).toEqual([{ id: draft.id, code: 'not_published' }])
 
-		const visibility = await request.get(`${API_BASE}/publications/${draft.id}/visibility`)
+		const visibility = await request.get(
+			`${API_BASE}/publications/${draft.id}/visibility`,
+		)
 		expect((await visibility.json()).state).toBe('draft')
 	})
 })

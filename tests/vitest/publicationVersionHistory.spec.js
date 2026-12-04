@@ -13,7 +13,9 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 
-const manifest = JSON.parse(readFileSync(resolve(__dirname, '../../src/manifest.json'), 'utf8'))
+const manifest = JSON.parse(
+	readFileSync(resolve(__dirname, '../../src/manifest.json'), 'utf8'),
+)
 const page = manifest.pages.find((p) => p.id === 'PublicationDetail')
 
 /**
@@ -24,10 +26,12 @@ const page = manifest.pages.find((p) => p.id === 'PublicationDetail')
  * @return {boolean} True when they overlap.
  */
 function overlaps(a, b) {
-	return a.gridX < b.gridX + b.gridWidth
+	return (
+		a.gridX < b.gridX + b.gridWidth
 		&& b.gridX < a.gridX + a.gridWidth
 		&& a.gridY < b.gridY + b.gridHeight
 		&& b.gridY < a.gridY + a.gridHeight
+	)
 }
 
 describe('publication version history', () => {
@@ -59,7 +63,10 @@ describe('publication version history', () => {
 		expect(cell).toMatchObject({ gridX: 0, gridWidth: 12 })
 		expect(layout.filter((l) => l.id === cell.id)).toHaveLength(1)
 		for (const other of layout.filter((l) => l !== cell)) {
-			expect(overlaps(cell, other), `${other.widgetId} overlaps the version history`).toBe(false)
+			expect(
+				overlaps(cell, other),
+				`${other.widgetId} overlaps the version history`,
+			).toBe(false)
 		}
 	})
 

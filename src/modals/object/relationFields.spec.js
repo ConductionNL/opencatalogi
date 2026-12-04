@@ -8,7 +8,11 @@
  */
 
 import ViewObject from './ViewObject.vue'
-import { isSelfRelationProperty, refTarget, relationFieldOverrides } from './relationFields.js'
+import {
+	isSelfRelationProperty,
+	refTarget,
+	relationFieldOverrides,
+} from './relationFields.js'
 
 jest.mock('@toast-ui/editor/dist/toastui-editor.css', () => ({}))
 jest.mock('@nextcloud/auth', () => ({ getRequestToken: () => 'test-request-token' }))
@@ -33,7 +37,12 @@ jest.mock('../../store/store.js', () => ({
 function relation(type, ref = 'publication') {
 	return {
 		type: 'array',
-		items: { type: 'string', format: 'uuid', $ref: ref, 'x-openregister-relation': { type } },
+		items: {
+			type: 'string',
+			format: 'uuid',
+			$ref: ref,
+			'x-openregister-relation': { type },
+		},
 	}
 }
 
@@ -69,12 +78,37 @@ describe('refTarget', () => {
 
 describe('isSelfRelationProperty', () => {
 	it('accepts an array of relations to the own schema only', () => {
-		expect(isSelfRelationProperty(relation('replaces'), 'publication')).toBe(true)
-		expect(isSelfRelationProperty(relation('mentions', 'organization'), 'publication')).toBe(false)
-		expect(isSelfRelationProperty(publicationSchema.properties.themes, 'publication')).toBe(false)
-		expect(isSelfRelationProperty({ type: 'string', $ref: 'publication' }, 'publication')).toBe(false)
+		expect(isSelfRelationProperty(relation('replaces'), 'publication')).toBe(
+			true,
+		)
+		expect(
+			isSelfRelationProperty(
+				relation('mentions', 'organization'),
+				'publication',
+			),
+		).toBe(false)
+		expect(
+			isSelfRelationProperty(
+				publicationSchema.properties.themes,
+				'publication',
+			),
+		).toBe(false)
+		expect(
+			isSelfRelationProperty(
+				{ type: 'string', $ref: 'publication' },
+				'publication',
+			),
+		).toBe(false)
 		expect(isSelfRelationProperty(relation('replaces'), '')).toBe(false)
-		expect(isSelfRelationProperty({ type: 'array', items: { $ref: 'publication', 'x-openregister-relation': {} } }, 'publication')).toBe(false)
+		expect(
+			isSelfRelationProperty(
+				{
+					type: 'array',
+					items: { $ref: 'publication', 'x-openregister-relation': {} },
+				},
+				'publication',
+			),
+		).toBe(false)
 	})
 })
 
@@ -91,7 +125,9 @@ describe('relationFieldOverrides', () => {
 	it('offers nothing while the register or schema is unknown', () => {
 		expect(relationFieldOverrides(publicationSchema, null)).toEqual({})
 		expect(relationFieldOverrides(publicationSchema, '')).toEqual({})
-		expect(relationFieldOverrides({ ...publicationSchema, id: undefined }, 7)).toEqual({})
+		expect(
+			relationFieldOverrides({ ...publicationSchema, id: undefined }, 7),
+		).toEqual({})
 		expect(relationFieldOverrides(null, 7)).toEqual({})
 	})
 })
@@ -105,7 +141,9 @@ describe('ViewObject propertyOverrides', () => {
 	 */
 	function overrides(state) {
 		const ctx = { ...state }
-		Object.defineProperty(ctx, 'themeOptions', { get: () => ViewObject.computed.themeOptions.call(ctx) })
+		Object.defineProperty(ctx, 'themeOptions', {
+			get: () => ViewObject.computed.themeOptions.call(ctx),
+		})
 		return ViewObject.computed.propertyOverrides.call(ctx)
 	}
 
@@ -118,7 +156,11 @@ describe('ViewObject propertyOverrides', () => {
 		})
 		expect(result.replaces).toEqual(picker)
 		expect(result.relatedTo).toEqual(picker)
-		expect(result.themes).toEqual({ widget: 'select', selectOptions: [{ id: 't1', label: 'Theme one' }], selectMultiple: true })
+		expect(result.themes).toEqual({
+			widget: 'select',
+			selectOptions: [{ id: 't1', label: 'Theme one' }],
+			selectMultiple: true,
+		})
 		expect(result.mentions).toBeUndefined()
 	})
 
@@ -133,16 +175,40 @@ describe('ViewObject propertyOverrides', () => {
 	})
 
 	it('keeps only the themes override before a register is chosen', () => {
-		const result = overrides({ isNewObject: true, resolvedSchema: publicationSchema, currentObject: null, selectedRegister: null })
+		const result = overrides({
+			isNewObject: true,
+			resolvedSchema: publicationSchema,
+			currentObject: null,
+			selectedRegister: null,
+		})
 		expect(Object.keys(result)).toEqual(['themes'])
 	})
 
 	it('offers the read organisations as a single-choice Organisation picker once they are loaded', () => {
-		const options = [{ id: 'u-1', label: 'Gemeente Voorbeeld' }, { id: 'u-2', label: 'Omgevingsdienst Voorbeeld' }]
-		const loaded = overrides({ isNewObject: true, resolvedSchema: publicationSchema, currentObject: null, selectedRegister: null, organisationOptions: options })
-		expect(loaded.organization).toEqual({ widget: 'select', selectOptions: options, selectMultiple: false })
+		const options = [
+			{ id: 'u-1', label: 'Gemeente Voorbeeld' },
+			{ id: 'u-2', label: 'Omgevingsdienst Voorbeeld' },
+		]
+		const loaded = overrides({
+			isNewObject: true,
+			resolvedSchema: publicationSchema,
+			currentObject: null,
+			selectedRegister: null,
+			organisationOptions: options,
+		})
+		expect(loaded.organization).toEqual({
+			widget: 'select',
+			selectOptions: options,
+			selectMultiple: false,
+		})
 
-		const pending = overrides({ isNewObject: true, resolvedSchema: publicationSchema, currentObject: null, selectedRegister: null, organisationOptions: null })
+		const pending = overrides({
+			isNewObject: true,
+			resolvedSchema: publicationSchema,
+			currentObject: null,
+			selectedRegister: null,
+			organisationOptions: null,
+		})
 		expect(pending.organization).toBeUndefined()
 	})
 })

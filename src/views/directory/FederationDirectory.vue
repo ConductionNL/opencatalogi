@@ -229,7 +229,9 @@ export default {
 			try {
 				await requestListingSync(listing)
 				showSuccess(
-					t('opencatalogi', 'Synchronised {name}', { name: listingName(listing) }),
+					t('opencatalogi', 'Synchronised {name}', {
+						name: listingName(listing),
+					}),
 				)
 			} catch {
 				showError(

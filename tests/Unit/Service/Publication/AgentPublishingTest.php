@@ -23,8 +23,10 @@ use OCA\OpenCatalogi\Contract\OpenRegisterLookupInterface;
 use OCA\OpenCatalogi\Contract\PublicationRightsInterface;
 use OCA\OpenCatalogi\Contract\PublicationStateServiceInterface;
 use OCA\OpenCatalogi\Service\Publication\AgentPublishing;
+use OCA\OpenCatalogi\Service\Publication\ObjectProperties;
 use OCA\OpenCatalogi\Service\Publication\PublishTransition;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
 
@@ -34,6 +36,7 @@ use RuntimeException;
  * @spec openspec/changes/hermiq-ai-tooling/specs/mcp-tool-surface/spec.md#requirement-publish-depublish-and-archive-execute-only-after-a-server-verified-human-approval-req-009
  */
 #[CoversClass(AgentPublishing::class)]
+#[UsesClass(ObjectProperties::class)]
 class AgentPublishingTest extends TestCase {
 
 	/**

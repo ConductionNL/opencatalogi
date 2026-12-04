@@ -45,7 +45,9 @@ function fieldLabels(t) {
  */
 export function missingFieldNames(missing, t) {
 	const labels = fieldLabels(t)
-	const names = (Array.isArray(missing) ? missing : []).map((property) => labels[property] || property)
+	const names = (Array.isArray(missing) ? missing : []).map(
+		(property) => labels[property] || property,
+	)
 	return [...new Set(names)]
 }
 
@@ -58,7 +60,9 @@ export function missingFieldNames(missing, t) {
  * @spec openspec/changes/archive/2026-11-24-capability-rows-close-gaps/tasks.md#task-2.5
  */
 export async function fetchPublicationQuality(catalogSlug, id) {
-	const url = generateUrl(`/apps/opencatalogi/api/catalogs/${encodeURIComponent(catalogSlug)}/publications/${encodeURIComponent(id)}/quality`)
+	const url = generateUrl(
+		`/apps/opencatalogi/api/catalogs/${encodeURIComponent(catalogSlug)}/publications/${encodeURIComponent(id)}/quality`,
+	)
 	const response = await axios.get(url)
 	return {
 		total: Number.isFinite(response.data?.total) ? response.data.total : 0,

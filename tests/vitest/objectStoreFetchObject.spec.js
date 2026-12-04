@@ -35,11 +35,21 @@ import { useObjectStore } from '../../src/store/modules/object.js'
  */
 function recordingStore(calls, { answer, innerError }) {
 	const store = useObjectStore()
-	vi.spyOn(store, 'setLoading').mockImplementation((key, value) => calls.push(['setLoading', key, value]))
-	vi.spyOn(store, 'setState').mockImplementation((key, value) => calls.push(['setState', key, value]))
-	vi.spyOn(store, 'fetchSettings').mockImplementation(async () => calls.push(['fetchSettings']))
-	vi.spyOn(store, '_ensureInnerType').mockImplementation((type) => calls.push(['ensure', type]))
-	vi.spyOn(store, 'setActiveObject').mockImplementation(async (type, data) => calls.push(['setActiveObject', type, data]))
+	vi.spyOn(store, 'setLoading').mockImplementation((key, value) =>
+		calls.push(['setLoading', key, value]),
+	)
+	vi.spyOn(store, 'setState').mockImplementation((key, value) =>
+		calls.push(['setState', key, value]),
+	)
+	vi.spyOn(store, 'fetchSettings').mockImplementation(async () =>
+		calls.push(['fetchSettings']),
+	)
+	vi.spyOn(store, '_ensureInnerType').mockImplementation((type) =>
+		calls.push(['ensure', type]),
+	)
+	vi.spyOn(store, 'setActiveObject').mockImplementation(async (type, data) =>
+		calls.push(['setActiveObject', type, data]),
+	)
 	vi.spyOn(store, '_inner').mockReturnValue({
 		fetchObject: async (type, id) => {
 			calls.push(['inner.fetchObject', type, id])
@@ -97,17 +107,23 @@ describe('object store fetchObject (characterisation)', () => {
 		[{ message: 'inner says no' }, 'inner says no'],
 		[null, 'Failed to fetch theme object'],
 		[{}, 'Failed to fetch theme object'],
-	])('throws the inner error %j for a missing object', async (innerError, message) => {
-		const store = recordingStore(calls, { answer: null, innerError })
-		store.settings = {}
-		await expect(store.fetchObject('theme', '9')).rejects.toThrow(message)
-		expect(calls.slice(-3)).toEqual([
-			['inner.getError', 'theme'],
-			['setState', 'theme', { success: false, error: message }],
-			['setLoading', 'theme_9', false],
-		])
-		expect(console.error).toHaveBeenCalledWith('Error fetching theme object:', expect.any(Error))
-	})
+	])(
+		'throws the inner error %j for a missing object',
+		async (innerError, message) => {
+			const store = recordingStore(calls, { answer: null, innerError })
+			store.settings = {}
+			await expect(store.fetchObject('theme', '9')).rejects.toThrow(message)
+			expect(calls.slice(-3)).toEqual([
+				['inner.getError', 'theme'],
+				['setState', 'theme', { success: false, error: message }],
+				['setLoading', 'theme_9', false],
+			])
+			expect(console.error).toHaveBeenCalledWith(
+				'Error fetching theme object:',
+				expect.any(Error),
+			)
+		},
+	)
 
 	it('records a failing inner fetch and rethrows', async () => {
 		const store = recordingStore(calls, { answer: new Error('network') })

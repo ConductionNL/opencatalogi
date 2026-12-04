@@ -528,5 +528,25 @@
         "alias",
         "OCA\\OpenCatalogi\\Contract\\BatchReviewInterface",
         "OCA\\OpenCatalogi\\Service\\Review\\BatchReview"
+    ],
+    [
+        "alias",
+        "OCA\\OpenCatalogi\\Contract\\VisitorLanguageInterface",
+        "OCA\\OpenCatalogi\\Service\\VisitorLanguage"
+    ],
+    [
+        "alias",
+        "OCA\\OpenCatalogi\\Contract\\EmptyValuePrunerInterface",
+        "OCA\\OpenCatalogi\\Service\\EmptyValuePruner"
+    ],
+    [
+        "alias",
+        "OCA\\OpenCatalogi\\Contract\\InventarislijstInterface",
+        "OCA\\OpenCatalogi\\Service\\Inventarislijst"
+    ],
+    [
+        "alias",
+        "OCA\\OpenCatalogi\\Contract\\PublishedTableListingInterface",
+        "OCA\\OpenCatalogi\\Service\\Table\\PublishedTableListing"
     ]
 ]

@@ -34,7 +34,8 @@ import {
 const fx = new Fixtures()
 
 const TYPED = /^\s*(Typed text|Getypte tekst)\s*$/
-const NO_OCR = /^\s*(No text: OCR is not installed|Geen tekst: OCR is niet geïnstalleerd)\s*$/
+const NO_OCR =
+	/^\s*(No text: OCR is not installed|Geen tekst: OCR is niet geïnstalleerd)\s*$/
 const READ_AGAIN = /^\s*(Read again|Opnieuw lezen)\s*$/
 
 let api: APIRequestContext
@@ -49,7 +50,11 @@ const readingIds: string[] = []
  * @param state The reading state.
  * @param reason Why, when the state alone does not say it.
  */
-async function seedReading(fileId: number, state: string, reason = ''): Promise<void> {
+async function seedReading(
+	fileId: number,
+	state: string,
+	reason = '',
+): Promise<void> {
 	const res = await api.post(
 		`/index.php/apps/openregister/api/objects/${REG_PUBLICATION}/attachmentReading`,
 		{
@@ -115,7 +120,9 @@ test.beforeAll(async () => {
 test.afterAll(async () => {
 	for (const id of readingIds) {
 		await api
-			.delete(`/index.php/apps/openregister/api/objects/${REG_PUBLICATION}/attachmentReading/${id}`)
+			.delete(
+				`/index.php/apps/openregister/api/objects/${REG_PUBLICATION}/attachmentReading/${id}`,
+			)
 			.catch(() => {})
 	}
 	await api?.dispose()
@@ -127,7 +134,9 @@ test.describe('the Text column of the file list', () => {
 	test('an editor sees which scan search cannot read', async ({ page }) => {
 		const modal = await openFileList(page)
 
-		await expect(modal.getByRole('columnheader', { name: /^\s*(Text|Tekst)\s*$/ })).toBeVisible()
+		await expect(
+			modal.getByRole('columnheader', { name: /^\s*(Text|Tekst)\s*$/ }),
+		).toBeVisible()
 		const pdfRow = modal.getByRole('row').filter({ hasText: 'decision.txt' })
 		const scanRow = modal.getByRole('row').filter({ hasText: 'annex-scan.txt' })
 		await expect(pdfRow.locator('td.table-row-text')).toHaveText(TYPED)

@@ -79,6 +79,7 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
  * @covers \OCA\OpenCatalogi\Controller\InspectionRecords
  * @covers \OCA\OpenCatalogi\Controller\NoticeBoardController
  * @covers \OCA\OpenCatalogi\Controller\ServiceCatalogueController
+ * @covers \OCA\OpenCatalogi\Controller\DepublicationStore
  * @uses \OCA\OpenCatalogi\Controller\AnswersCrossOriginRequests
  * @uses \OCA\OpenCatalogi\Controller\BannerDismissals
  * @uses \OCA\OpenCatalogi\Controller\CommunityPages
@@ -100,6 +101,7 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
  * @uses \OCA\OpenCatalogi\Service\Publication\TermRoll
  * @uses \OCA\OpenCatalogi\Service\ReadsObjectProperties
  * @uses   \OCA\OpenCatalogi\Service\ObjectInPair
+ * @uses \OCA\OpenCatalogi\Service\Publication\PublicationStateService
  */
 class DelegatedAdminSavesTest extends TestCase {
 	use \Unit\Service\Publication\TermRollFixture;

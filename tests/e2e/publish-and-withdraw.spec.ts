@@ -198,7 +198,9 @@ test.describe('Publish and withdraw in one action', () => {
 		const rows = Array.isArray(list) ? list : list.results || []
 		const annexRow = rows.find((row: { id: number }) => row.id === annex)
 		expect(annexRow.depublished).toBeTruthy()
-		expect(new Date(annexRow.depublished).getTime()).toBeLessThanOrEqual(Date.now())
+		expect(new Date(annexRow.depublished).getTime()).toBeLessThanOrEqual(
+			Date.now(),
+		)
 		expect(annexRow['withdrawn-reason']).toBe('Bevat een woonadres')
 
 		const putBack = await admin.post(
@@ -210,8 +212,9 @@ test.describe('Publish and withdraw in one action', () => {
 			`/index.php/apps/openregister/api/objects/${REG_PUBLICATION}/${SCHEMA_PUBLICATION}/${publication.id}/files`,
 		)
 		const afterList = await after.json()
-		const afterRow = (Array.isArray(afterList) ? afterList : afterList.results || [])
-			.find((row: { id: number }) => row.id === annex)
+		const afterRow = (
+			Array.isArray(afterList) ? afterList : afterList.results || []
+		).find((row: { id: number }) => row.id === annex)
 		expect(afterRow.depublished ?? null).toBeNull()
 		expect(afterRow['withdrawn-reason'] ?? null).toBeNull()
 	})

@@ -173,7 +173,9 @@ test.describe('A plain language summary on a publication', () => {
 		await dismissOverlays(page)
 		const widget = page.getByTestId('plain-summary-draft')
 		// The card sits low on the page; the detail grid mounts a widget only when it scrolls into view.
-		await expect(page.locator('[gs-id]').first()).toBeAttached({ timeout: 30_000 })
+		await expect(page.locator('[gs-id]').first()).toBeAttached({
+			timeout: 30_000,
+		})
 		await page.mouse.move(800, 400)
 		await expect(async () => {
 			await page.mouse.wheel(0, 400)

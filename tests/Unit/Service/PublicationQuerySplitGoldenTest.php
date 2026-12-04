@@ -33,8 +33,10 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
  * Every world of the three steps gives the recorded answer, OpenRegister calls and log lines.
  *
  * @covers \OCA\OpenCatalogi\Service\PublicationQueryService
+ * @covers \OCA\OpenCatalogi\Service\CatalogScopeRecorder
  * @uses \OCA\OpenCatalogi\Service\CallerScope
  * @uses \OCA\OpenCatalogi\Service\CatalogScopeIds
+ * @uses \OCA\OpenCatalogi\Service\Publication\SourceIdentifierFilter
  */
 class PublicationQuerySplitGoldenTest extends TestCase {
 

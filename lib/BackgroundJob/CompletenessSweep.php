@@ -90,6 +90,9 @@ class CompletenessSweep extends TimedJob {
 	 *
 	 * @return void
 	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) DateTimeImmutable::createFromInterface() is PHP's own date factory.
+	 * @SuppressWarnings(PHPMD.UnusedFormalParameter) The job signature; the job takes no argument.
+	 *
 	 * @spec openspec/changes/archive/2026-11-25-publication-tells-its-source/specs/publications/spec.md#requirement-a-publication-records-whether-it-is-complete-and-public-req-pts-002
 	 */
 	protected function run($argument): void {

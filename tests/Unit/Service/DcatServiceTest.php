@@ -411,7 +411,9 @@ class DcatServiceTest extends TestCase {
 		);
 
 		$tables = $this->createMock(PublishedTableServiceInterface::class);
-		$tables->expects($this->once())
+		$listing = $this->createMock(\OCA\OpenCatalogi\Service\Table\PublishedTableListing::class);
+		$tables->method('getListing')->willReturn($listing);
+		$listing->expects($this->once())
 			->method('withDictionaryUrls')
 			->with([$csv], 'u1', 'woo')
 			->willReturn([$csv + ['dataDictionaryUrl' => 'https://host/apps/opencatalogi/api/woo/u1/tables/t1/dictionary']]);

@@ -64,6 +64,7 @@ class PreviewsSeenGuard implements LifecycleGuardInterface {
 	 * @return GuardResult
 	 *
 	 * @SuppressWarnings(PHPMD.StaticAccess) GuardResult, OpenRegister's guard answer, has only the named constructors allow() and deny().
+	 * @SuppressWarnings(PHPMD.UnusedFormalParameter) LifecycleGuardInterface fixes the signature; the guard holds for every action.
 	 *
 	 * @spec openspec/changes/archive/2026-11-29-woo-review-surface/specs/woo-transparency/spec.md#requirement-the-reviewer-sees-each-document-as-the-public-will-req-wrv-001
 	 */

@@ -228,7 +228,9 @@
 					<div v-if="!loaded.searches" class="widget-empty">
 						<NcLoadingIcon :size="32" />
 					</div>
-					<div v-else-if="popularSearchTerms.length === 0" class="widget-empty">
+					<div
+						v-else-if="popularSearchTerms.length === 0"
+						class="widget-empty">
 						{{ t('opencatalogi', 'No search data yet') }}
 					</div>
 					<div v-else class="search-terms-list">
@@ -283,7 +285,9 @@
 									resolveSchemaName(publication)
 								}}</span>
 							</div>
-							<span :class="list.statusClass">{{ list.statusLabel }}</span>
+							<span :class="list.statusClass">{{
+								list.statusLabel
+							}}</span>
 						</div>
 					</div>
 				</div>
@@ -383,7 +387,11 @@ import {
 	isDepublished,
 	isPublished,
 } from '../../services/publicationStatus.js'
-import { catalogPairs, fetchPairCounts, fetchPublicationStatusCounts } from '../../services/publicationStatusCounts.js'
+import {
+	catalogPairs,
+	fetchPairCounts,
+	fetchPublicationStatusCounts,
+} from '../../services/publicationStatusCounts.js'
 import { countingStartNote, fetchInstanceSeries } from '../../services/usageStats.js'
 import { navigationStore, objectStore } from '../../store/store.js'
 
@@ -672,10 +680,7 @@ function chartWidgetDefs() {
 		),
 		customWidget('activity', t('opencatalogi', 'Activity')),
 		customWidget('usage', t('opencatalogi', 'Publication views')),
-		customWidget(
-			'popular-searches',
-			t('opencatalogi', 'Popular Search Terms'),
-		),
+		customWidget('popular-searches', t('opencatalogi', 'Popular Search Terms')),
 	]
 }
 
@@ -846,10 +851,12 @@ export default {
 					this.statusCounts?.concept ?? this.conceptPublications.length,
 
 				publishedPublicationCount:
-					this.statusCounts?.published ?? this.publishedPublications.length,
+					this.statusCounts?.published
+					?? this.publishedPublications.length,
 
 				depublishedPublicationCount:
-					this.statusCounts?.depublished ?? this.depublishedPublications.length,
+					this.statusCounts?.depublished
+					?? this.depublishedPublications.length,
 
 				attachmentCount: attachmentCount(this.allPublications),
 				// TODO: Re-add when concept attachments widget is restored. Do NOT remove.
@@ -972,12 +979,16 @@ export default {
 			this.error = null
 
 			try {
-				const settle = (read, key) => Promise.resolve(read).finally(() => {
-					this.loaded[key] = true
-				})
+				const settle = (read, key) =>
+					Promise.resolve(read).finally(() => {
+						this.loaded[key] = true
+					})
 				// The per-catalog counts need only the catalogs and the settings'
 				// registers, so they start once those are in, not after every read.
-				const catalogs = settle(objectStore.fetchCollection('catalog'), 'catalogs')
+				const catalogs = settle(
+					objectStore.fetchCollection('catalog'),
+					'catalogs',
+				)
 				const categories = catalogs
 					.catch(() => {})
 					.then(() => objectStore.settings || objectStore.fetchSettings())

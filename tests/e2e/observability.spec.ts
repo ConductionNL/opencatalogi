@@ -34,7 +34,10 @@ const HEALTH = '/index.php/apps/opencatalogi/api/health'
  * @return The family names.
  */
 function typedFamilies(body: string): string[] {
-	return body.split('\n').filter((line) => line.startsWith('# TYPE ')).map((line) => line.split(' ')[2])
+	return body
+		.split('\n')
+		.filter((line) => line.startsWith('# TYPE '))
+		.map((line) => line.split(' ')[2])
 }
 
 /**
@@ -45,7 +48,9 @@ function typedFamilies(body: string): string[] {
  * @return The labels, empty when the family has no labelled sample.
  */
 function labelsOf(body: string, family: string): Record<string, string> {
-	const line = body.split('\n').find((candidate) => candidate.startsWith(`${family}{`))
+	const line = body
+		.split('\n')
+		.find((candidate) => candidate.startsWith(`${family}{`))
 	const labels: Record<string, string> = {}
 	for (const match of (line ?? '').matchAll(/(\w+)="([^"]*)"/g)) {
 		labels[match[1]] = match[2]
@@ -56,10 +61,14 @@ function labelsOf(body: string, family: string): Record<string, string> {
 test.describe('Observability endpoints', () => {
 	let body = ''
 
-	test('6.1 an administrator reads the metrics as Prometheus text', async ({ request }) => {
+	test('6.1 an administrator reads the metrics as Prometheus text', async ({
+		request,
+	}) => {
 		const res = await request.get(METRICS)
 		expect(res.status(), await res.text()).toBe(200)
-		expect(res.headers()['content-type'] ?? '').toContain('text/plain; version=0.0.4')
+		expect(res.headers()['content-type'] ?? '').toContain(
+			'text/plain; version=0.0.4',
+		)
 		body = await res.text()
 
 		const families = typedFamilies(body)
@@ -69,8 +78,14 @@ test.describe('Observability endpoints', () => {
 		}
 	})
 
-	test('6.2 an anonymous caller gets no metrics', async ({ playwright, baseURL }) => {
-		const anonymous = await playwright.request.newContext({ baseURL, storageState: { cookies: [], origins: [] } })
+	test('6.2 an anonymous caller gets no metrics', async ({
+		playwright,
+		baseURL,
+	}) => {
+		const anonymous = await playwright.request.newContext({
+			baseURL,
+			storageState: { cookies: [], origins: [] },
+		})
 		try {
 			const res = await anonymous.get(METRICS, { maxRedirects: 0 })
 			expect([302, 303, 401, 403]).toContain(res.status())
@@ -80,7 +95,9 @@ test.describe('Observability endpoints', () => {
 		}
 	})
 
-	test('6.3 the health answer carries status, version and the search backend check', async ({ request }) => {
+	test('6.3 the health answer carries status, version and the search backend check', async ({
+		request,
+	}) => {
 		const res = await request.get(HEALTH)
 		expect([200, 503]).toContain(res.status())
 		const health = await res.json()
@@ -91,7 +108,7 @@ test.describe('Observability endpoints', () => {
 	})
 
 	test('6.4 opencatalogi_info names the versions', async ({ request }) => {
-		const text = body || await (await request.get(METRICS)).text()
+		const text = body || (await (await request.get(METRICS)).text())
 		const labels = labelsOf(text, 'opencatalogi_info')
 		for (const key of ['nextcloud_version', 'php_version', 'version']) {
 			expect(labels[key] ?? '', key).not.toBe('')
@@ -99,12 +116,14 @@ test.describe('Observability endpoints', () => {
 	})
 
 	test('6.5 opencatalogi_up is 1', async ({ request }) => {
-		const text = body || await (await request.get(METRICS)).text()
+		const text = body || (await (await request.get(METRICS)).text())
 		expect(text.split('\n')).toContain('opencatalogi_up 1')
 	})
 
-	test('6.6 the directory and federation families are present', async ({ request }) => {
-		const text = body || await (await request.get(METRICS)).text()
+	test('6.6 the directory and federation families are present', async ({
+		request,
+	}) => {
+		const text = body || (await (await request.get(METRICS)).text())
 		const families = typedFamilies(text)
 		for (const family of [
 			'opencatalogi_directory_entries_total',

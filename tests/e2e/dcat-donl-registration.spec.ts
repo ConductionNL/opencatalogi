@@ -25,7 +25,10 @@ test.describe('DCAT catalogue completion: data.overheid.nl', () => {
 	 *
 	 * @e2e openspec/changes/archive/2026-11-29-dcat-catalogue-completion/specs/dcat-ap-harvest/spec.md#requirement-the-data-overheid-nl-registration-and-its-harvest-are-tracked-req-dcc-002 REQ-DCC-002
 	 */
-	test('the admin sees whether data.overheid.nl harvests us', async ({ request: admin, page }) => {
+	test('the admin sees whether data.overheid.nl harvests us', async ({
+		request: admin,
+		page,
+	}) => {
 		const registration = `${API_BASE}/dcat/donl-registration`
 		const original = await (await admin.get(registration)).json()
 		const agent = `e2e-donl-harvester-${Date.now()}`
@@ -48,8 +51,12 @@ test.describe('DCAT catalogue completion: data.overheid.nl', () => {
 			await page.goto(SETTINGS_PAGE)
 			const block = page.getByTestId('donl-harvest-status')
 			await block.scrollIntoViewIfNeeded()
-			await expect(block.getByTestId('donl-registration-status')).toContainText('Registered on')
-			await expect(block.getByTestId('donl-harvest-evidence')).toContainText('Harvested')
+			await expect(
+				block.getByTestId('donl-registration-status'),
+			).toContainText('Registered on')
+			await expect(block.getByTestId('donl-harvest-evidence')).toContainText(
+				'Harvested',
+			)
 		} finally {
 			await admin.post(registration, {
 				data: {

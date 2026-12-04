@@ -148,16 +148,14 @@ test.describe('views on a published table', () => {
 		// By its label, not `[data-testid] input`: nextcloud-vue 9's NcTextField
 		// passes its attributes to the <input> itself, so the testid is ON the
 		// input and a descendant `input` never matches.
-		await dialog
-			.getByLabel('Title readers see')
-			.fill('Playgrounds per district')
+		await dialog.getByLabel('Title readers see').fill('Playgrounds per district')
 		await choose(page, 'dataset-view-x', /^wijk$/)
 		await choose(page, 'dataset-view-aggregate', COUNT)
 
 		const saved = page.waitForResponse(
 			(response) =>
-				response.url().includes(`/tables/${tableId}/views`) &&
-				response.request().method() === 'POST',
+				response.url().includes(`/tables/${tableId}/views`)
+				&& response.request().method() === 'POST',
 		)
 		await dialog.locator('[data-testid="dataset-view-save"]').click()
 		const answer = await saved
@@ -188,7 +186,11 @@ test.describe('views on a published table', () => {
 	test('an editor reorders and removes a view', async ({ page, request }) => {
 		const route = `${API}/publications/${publication.id}/tables/${tableId}/views`
 		const second = await request.post(route, {
-			data: { kind: 'table', title: 'All playgrounds', columns: ['naam', 'wijk'] },
+			data: {
+				kind: 'table',
+				title: 'All playgrounds',
+				columns: ['naam', 'wijk'],
+			},
 		})
 		expect(second.ok()).toBe(true)
 		const secondId = String((await second.json()).id)
@@ -196,19 +198,23 @@ test.describe('views on a published table', () => {
 		const titles = async (): Promise<string[]> => {
 			const answer = await request.get(route)
 			const body = await answer.json()
-			const views = Array.isArray(body) ? body : (body.results ?? body.views ?? [])
+			const views = Array.isArray(body)
+				? body
+				: (body.results ?? body.views ?? [])
 			return views.map((view: Record<string, unknown>) => String(view.title))
 		}
-		expect(await titles()).toEqual(['Playgrounds per district', 'All playgrounds'])
+		expect(await titles()).toEqual([
+			'Playgrounds per district',
+			'All playgrounds',
+		])
 
 		await openPublication(page)
 		await page
 			.locator(`[data-testid="publication-table-view-up-${secondId}"]`)
 			.click()
-		await expect.poll(titles, { timeout: 15000 }).toEqual([
-			'All playgrounds',
-			'Playgrounds per district',
-		])
+		await expect
+			.poll(titles, { timeout: 15000 })
+			.toEqual(['All playgrounds', 'Playgrounds per district'])
 
 		await page
 			.locator(`[data-testid="publication-table-view-remove-${secondId}"]`)
@@ -216,9 +222,9 @@ test.describe('views on a published table', () => {
 		await expect(
 			page.locator('[data-testid="publication-tables-message"]'),
 		).toContainText('All playgrounds')
-		await expect.poll(titles, { timeout: 15000 }).toEqual([
-			'Playgrounds per district',
-		])
+		await expect
+			.poll(titles, { timeout: 15000 })
+			.toEqual(['Playgrounds per district'])
 		await expect(
 			page.locator(`[data-testid="publication-table-view-${secondId}"]`),
 		).toHaveCount(0)

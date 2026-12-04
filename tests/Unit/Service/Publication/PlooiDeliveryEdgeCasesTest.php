@@ -33,6 +33,7 @@ use OCA\OpenCatalogi\Tests\Support\LegacyObjectArgs;
 
 /**
  * @covers \OCA\OpenCatalogi\Service\Publication\PlooiDeliveryService
+ * @uses \OCA\OpenCatalogi\Service\Publication\UnlistedPublications
  */
 class PlooiDeliveryEdgeCasesTest extends TestCase {
 

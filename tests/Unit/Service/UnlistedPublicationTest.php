@@ -40,6 +40,7 @@ use ReflectionProperty;
  * @covers \OCA\OpenCatalogi\Service\SitemapService
  * @covers \OCA\OpenCatalogi\Service\DcatService
  * @covers \OCA\OpenCatalogi\Service\PublicationService
+ * @uses \OCA\OpenCatalogi\Service\CallerScope
  */
 final class UnlistedPublicationTest extends TestCase {
 

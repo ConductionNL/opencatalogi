@@ -130,7 +130,9 @@ class DocumentReferences implements DocumentReferencesInterface {
 	 */
 	public function inWindow(int $cap): array {
 		$found = [];
-		for ($page = 1; count($found) < $cap; $page++) {
+		$page = 1;
+		$room = $cap > 0;
+		while ($room === true) {
 			$rows = $this->search(filters: [], page: $page);
 			foreach ($rows as $reference) {
 				if ($this->isPublic(reference: $reference) === true && count($found) < $cap) {
@@ -141,6 +143,9 @@ class DocumentReferences implements DocumentReferencesInterface {
 			if (count($rows) < self::PAGE_SIZE) {
 				break;
 			}
+
+			$page++;
+			$room = count($found) < $cap;
 		}
 
 		return $found;

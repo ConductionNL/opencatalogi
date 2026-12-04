@@ -19,8 +19,8 @@ jest.mock('@nextcloud/axios', () => ({
 	default: { get: jest.fn(), post: jest.fn() },
 }))
 
-function t (app, text, vars = {}) {
-  return text.replace(/{(\w+)}/g, (match, key) => vars[key] ?? match)
+function t(app, text, vars = {}) {
+	return text.replace(/{(\w+)}/g, (match, key) => vars[key] ?? match)
 }
 
 /**
@@ -36,7 +36,9 @@ async function statistics(component, report) {
 		global: {
 			mocks: { t },
 			// NcDialog teleports its content; render it in place instead.
-			stubs: { NcDialog: { template: '<div><slot /><slot name="actions" /></div>' } },
+			stubs: {
+				NcDialog: { template: '<div><slot /><slot name="actions" /></div>' },
+			},
 		},
 	})
 	await flushPromises()
@@ -46,7 +48,9 @@ async function statistics(component, report) {
 	vm.step = report.step
 	vm[report.resultKey] = report.result
 	await flushPromises()
-	const section = wrapper.findAll('.report-section').find((s) => s.find('h4').text() === 'Statistics')
+	const section = wrapper
+		.findAll('.report-section')
+		.find((s) => s.find('h4').text() === 'Statistics')
 	return {
 		lines: section.findAll('li').map((li) => li.text()),
 		html: section.find('ul').html(),
@@ -114,7 +118,12 @@ describe('report statistics', () => {
 			resultKey: 'migrationResult',
 			result: {
 				success: true,
-				statistics: { objectsMigrated: 7, objectsFailed: 8, propertiesMapped: 9, propertiesDiscarded: 10 },
+				statistics: {
+					objectsMigrated: 7,
+					objectsFailed: 8,
+					propertiesMapped: 9,
+					propertiesDiscarded: 10,
+				},
 			},
 		})
 

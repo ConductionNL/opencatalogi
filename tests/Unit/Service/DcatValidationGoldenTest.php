@@ -44,6 +44,7 @@ use Psr\Log\LoggerInterface;
  * Golden test for the DCAT validation answers.
  *
  * @covers \OCA\OpenCatalogi\Service\DcatService
+ * @covers \OCA\OpenCatalogi\Service\DcatDatasetChecks
  * @uses \OCA\OpenCatalogi\Service\JsonList
  * @uses   \OCA\OpenCatalogi\Service\DcatAssurance
  * @uses   \OCA\OpenCatalogi\Service\DcatMappingService
@@ -51,6 +52,7 @@ use Psr\Log\LoggerInterface;
  * @uses   \OCA\OpenCatalogi\Service\DcatVocabularyService
  * @uses   \OCA\OpenCatalogi\Service\InstanceSettings
  * @uses   \OCA\OpenCatalogi\Service\OpenRegisterLookup
+ * @uses \OCA\OpenCatalogi\Service\DcatDistributionMapper
  */
 class DcatValidationGoldenTest extends TestCase {
 

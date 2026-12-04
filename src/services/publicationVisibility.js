@@ -124,7 +124,11 @@ export function visibilityActions(state, canPublish) {
  */
 export function publishRefusalMessage(error) {
 	const data = error && error.response ? error.response.data : null
-	if (data && data.error === 'not-a-publisher' && typeof data.message === 'string') {
+	if (
+		data
+		&& data.error === 'not-a-publisher'
+		&& typeof data.message === 'string'
+	) {
 		return data.message
 	}
 	return ''
@@ -141,7 +145,12 @@ export function publishRefusalMessage(error) {
  */
 export function isNoDocumentsRefusal(error) {
 	const response = error && error.response ? error.response : null
-	return Boolean(response && response.status === 409 && response.data && response.data.error === 'no-documents')
+	return Boolean(
+		response
+		&& response.status === 409
+		&& response.data
+		&& response.data.error === 'no-documents',
+	)
 }
 
 /**
@@ -197,7 +206,12 @@ export function lifecycleKeyOf(publication) {
 	}
 	const self = publication['@self'] || {}
 	const state = publication.status || self.state || self.status || ''
-	return [id, state, publication.publicationDate || '', publication.depublicationDate || ''].join('|')
+	return [
+		id,
+		state,
+		publication.publicationDate || '',
+		publication.depublicationDate || '',
+	].join('|')
 }
 
 /**
@@ -274,7 +288,10 @@ export function depublicationNoticeStep(baseline, key, now = new Date()) {
 	if (baseline.date === current.date) {
 		return { baseline, date: undefined }
 	}
-	return { baseline: current, date: comingDepublication({ depublicationDate: current.date }, now) }
+	return {
+		baseline: current,
+		date: comingDepublication({ depublicationDate: current.date }, now),
+	}
 }
 
 /**
@@ -304,7 +321,10 @@ export function documentCountOf(answer) {
 export function listActions(state, unlisted, canUpdate) {
 	const allowed = canUpdate === true
 	return {
-		unlist: allowed && unlisted !== true && (state === 'public' || state === 'scheduled'),
+		unlist:
+			allowed
+			&& unlisted !== true
+			&& (state === 'public' || state === 'scheduled'),
 		listAgain: allowed && unlisted === true,
 	}
 }
@@ -341,7 +361,9 @@ export function draftPurgeMessage(error) {
 	if (data.error !== 'purge-incomplete' || removed.length === 0) {
 		return data.message
 	}
-	const names = removed.map((item) => (item && (item.title || item.name || item.id)) || String(item))
+	const names = removed.map(
+		(item) => (item && (item.title || item.name || item.id)) || String(item),
+	)
 	return data.message + ' ' + names.join(', ')
 }
 

@@ -55,7 +55,9 @@ export function publicationStateCell(value, row = null, now = new Date()) {
 	if (date === null) {
 		return label
 	}
-	const marker = t('opencatalogi', 'until {date}', { date: date.toLocaleDateString() })
+	const marker = t('opencatalogi', 'until {date}', {
+		date: date.toLocaleDateString(),
+	})
 
 	return label === '' ? marker : label + ' · ' + marker
 }

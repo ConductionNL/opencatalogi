@@ -73,7 +73,11 @@
 
 		<!-- Register and schema per object type (admin-settings 11.3) -->
 		<CnRegisterMapping
-			v-if="!loading && settings.openRegisters && registerMappingGroups.length > 0"
+			v-if="
+				!loading
+				&& settings.openRegisters
+				&& registerMappingGroups.length > 0
+			"
 			:name="t('opencatalogi', 'Data storage')"
 			:description="
 				t('opencatalogi', 'Configure where to store your publication data')
@@ -165,7 +169,12 @@
 							v-model="publishingOptions.publicationReviewRequired"
 							:disabled="saving"
 							data-testid="publication-review-required">
-							{{ t('opencatalogi', 'Review publications before they are published') }}
+							{{
+								t(
+									'opencatalogi',
+									'Review publications before they are published',
+								)
+							}}
 						</NcCheckboxRadioSwitch>
 						<p class="option-description">
 							{{
@@ -214,7 +223,9 @@
 							v-model="publicationLanguageSelection"
 							:options="publicationLanguageChoices"
 							:multiple="true"
-							:inputLabel="t('opencatalogi', 'Languages offered to editors')"
+							:inputLabel="
+								t('opencatalogi', 'Languages offered to editors')
+							"
 							:disabled="savingPublicationLanguages" />
 						<p class="option-description">
 							{{
@@ -233,7 +244,9 @@
 								:disabled="savingPublicationLanguages"
 								@click="savePublicationLanguages">
 								<template #icon>
-									<NcLoadingIcon v-if="savingPublicationLanguages" :size="20" />
+									<NcLoadingIcon
+										v-if="savingPublicationLanguages"
+										:size="20" />
 									<Save v-else :size="20" />
 								</template>
 								{{ t('opencatalogi', 'Save languages') }}
@@ -245,7 +258,9 @@
 					<div class="option-section" data-testid="embargo-lift-groups">
 						<NcTextField
 							v-model="liftGroups.text"
-							:label="t('opencatalogi', 'Groups that may lift an embargo')"
+							:label="
+								t('opencatalogi', 'Groups that may lift an embargo')
+							"
 							:disabled="liftGroups.saving" />
 						<p class="option-description">
 							{{
@@ -264,7 +279,9 @@
 								:disabled="liftGroups.saving"
 								@click="saveLiftGroups">
 								<template #icon>
-									<NcLoadingIcon v-if="liftGroups.saving" :size="20" />
+									<NcLoadingIcon
+										v-if="liftGroups.saving"
+										:size="20" />
 									<Save v-else :size="20" />
 								</template>
 								{{ t('opencatalogi', 'Save') }}
@@ -298,7 +315,9 @@
 								:disabled="savingPublicCache"
 								@click="savePublicCacheSeconds">
 								<template #icon>
-									<NcLoadingIcon v-if="savingPublicCache" :size="20" />
+									<NcLoadingIcon
+										v-if="savingPublicCache"
+										:size="20" />
 									<Save v-else :size="20" />
 								</template>
 								{{ t('opencatalogi', 'Save cache time') }}
@@ -310,7 +329,12 @@
 					<div class="option-section" data-testid="cors-allowed-origins">
 						<NcTextArea
 							v-model="corsOrigins"
-							:label="t('opencatalogi', 'Websites that may call the public API')"
+							:label="
+								t(
+									'opencatalogi',
+									'Websites that may call the public API',
+								)
+							"
 							:disabled="savingCors"
 							rows="4" />
 						<p class="option-description">
@@ -343,7 +367,12 @@
 						<NcCheckboxRadioSwitch
 							v-model="searchIndexingBlocked"
 							:disabled="savingSearchIndexing">
-							{{ t('opencatalogi', 'Keep this install out of search engines') }}
+							{{
+								t(
+									'opencatalogi',
+									'Keep this install out of search engines',
+								)
+							}}
 						</NcCheckboxRadioSwitch>
 						<p class="option-description">
 							{{
@@ -362,7 +391,9 @@
 								:disabled="savingSearchIndexing"
 								@click="saveSearchIndexing">
 								<template #icon>
-									<NcLoadingIcon v-if="savingSearchIndexing" :size="20" />
+									<NcLoadingIcon
+										v-if="savingSearchIndexing"
+										:size="20" />
 									<Save v-else :size="20" />
 								</template>
 								{{ t('opencatalogi', 'Save search indexing') }}
@@ -481,7 +512,9 @@
 					</div>
 
 					<p v-else-if="!wooReadinessRunning" class="woo-readiness-empty">
-						{{ t('opencatalogi', 'No readiness check has been run yet.') }}
+						{{
+							t('opencatalogi', 'No readiness check has been run yet.')
+						}}
 					</p>
 
 					<div class="button-container">
@@ -490,7 +523,9 @@
 							:disabled="wooReadinessRunning"
 							@click="runWooReadinessCheck">
 							<template #icon>
-								<NcLoadingIcon v-if="wooReadinessRunning" :size="20" />
+								<NcLoadingIcon
+									v-if="wooReadinessRunning"
+									:size="20" />
 								<Refresh v-else :size="20" />
 							</template>
 							{{ t('opencatalogi', 'Run check') }}
@@ -503,7 +538,11 @@
 
 					<RequestIntakeNotice />
 
-					<OrganisationTypeProposal @hidden="$refs.categoryExplanations && $refs.categoryExplanations.load()" />
+					<OrganisationTypeProposal
+						@hidden="
+							$refs.categoryExplanations
+							&& $refs.categoryExplanations.load()
+						" />
 
 					<ActivatedOrganisations />
 
@@ -511,11 +550,15 @@
 
 					<ValueListOrder
 						scheme="soortHandeling"
-						:heading="t('opencatalogi', 'Order of the kinds of handling')" />
+						:heading="
+							t('opencatalogi', 'Order of the kinds of handling')
+						" />
 
 					<ValueListOrder
 						scheme="documentsoorten"
-						:heading="t('opencatalogi', 'Order of the document types')" />
+						:heading="
+							t('opencatalogi', 'Order of the document types')
+						" />
 
 					<DonlHarvestStatus />
 
@@ -541,7 +584,9 @@
 						}}
 					</p>
 
-					<div class="woo-registration-fields" data-testid="channel-sources">
+					<div
+						class="woo-registration-fields"
+						data-testid="channel-sources">
 						<NcTextField
 							v-for="channel in channelSourceFields"
 							:key="channel.value"
@@ -563,7 +608,9 @@
 							:disabled="savingChannelSources"
 							@click="saveChannelSources">
 							<template #icon>
-								<NcLoadingIcon v-if="savingChannelSources" :size="20" />
+								<NcLoadingIcon
+									v-if="savingChannelSources"
+									:size="20" />
 								<Save v-else :size="20" />
 							</template>
 							{{ t('opencatalogi', 'Save channel sources') }}
@@ -667,7 +714,9 @@
 							:disabled="syncingDirectories"
 							@click="syncDirectoriesNow">
 							<template #icon>
-								<NcLoadingIcon v-if="syncingDirectories" :size="20" />
+								<NcLoadingIcon
+									v-if="syncingDirectories"
+									:size="20" />
 								<Sync v-else :size="20" />
 							</template>
 							{{ t('opencatalogi', 'Sync directories now') }}
@@ -784,12 +833,9 @@ const DEFAULT_SYNC_OPTIONS = Object.freeze({
  * @return {Promise<object>} The parsed answer
  */
 async function fetchSyncOptions() {
-	const response = await fetch(
-		'/index.php/apps/opencatalogi/api/settings/sync',
-		{
-			headers: { 'OCS-APIRequest': 'true' },
-		},
-	)
+	const response = await fetch('/index.php/apps/opencatalogi/api/settings/sync', {
+		headers: { 'OCS-APIRequest': 'true' },
+	})
 	return response.json()
 }
 
@@ -957,7 +1003,10 @@ export default defineComponent({
 		 * @spec openspec/changes/archive/2026-11-24-publication-translations/design.md
 		 */
 		publicationLanguageChoices() {
-			return publicationLanguageOptions(this.publicationLanguages, document.documentElement.lang || 'en')
+			return publicationLanguageOptions(
+				this.publicationLanguages,
+				document.documentElement.lang || 'en',
+			)
 		},
 
 		/**
@@ -968,7 +1017,9 @@ export default defineComponent({
 		publicationLanguageSelection: {
 			/** @spec openspec/changes/archive/2026-11-24-publication-translations/design.md */
 			get() {
-				return this.publicationLanguageChoices.filter((option) => this.publicationLanguages.includes(option.id))
+				return this.publicationLanguageChoices.filter((option) =>
+					this.publicationLanguages.includes(option.id),
+				)
 			},
 
 			/**
@@ -1135,7 +1186,9 @@ export default defineComponent({
 			}
 
 			if (configuration && configuration.cors_allowed_origins !== undefined) {
-				this.corsOrigins = corsOriginLines(configuration.cors_allowed_origins)
+				this.corsOrigins = corsOriginLines(
+					configuration.cors_allowed_origins,
+				)
 			}
 			this.showStoredSearchIndexing(
 				configuration && configuration.search_indexing,
@@ -1238,7 +1291,10 @@ export default defineComponent({
 				(r) => r.id.toString() === this.selectedRegister.value,
 			)
 			if (register && Array.isArray(register.schemas)) {
-				this.setTypeSchema(type, configuredSchema(register.schemas, schemaId))
+				this.setTypeSchema(
+					type,
+					configuredSchema(register.schemas, schemaId),
+				)
 			}
 		},
 
@@ -1581,13 +1637,21 @@ export default defineComponent({
 		 * @spec openspec/changes/archive/2026-11-25-woo-index-fields-from-the-mapping/specs/woo-compliance/spec.md#requirement-the-administrator-sees-where-the-fields-come-from-req-wim-004
 		 */
 		wooIndexMappingLine(mapping) {
-			const line = mapping.source === 'integriq'
-				? t('opencatalogi', 'Woo-index fields from integriq mapping woo-index-publication')
-				: t('opencatalogi', 'Woo-index fields built in')
+			const line =
+				mapping.source === 'integriq'
+					? t(
+							'opencatalogi',
+							'Woo-index fields from integriq mapping woo-index-publication',
+						)
+					: t('opencatalogi', 'Woo-index fields built in')
 			if (!mapping.refusal) {
 				return line
 			}
-			return t('opencatalogi', '{line} (integriq refused: {code}, {reason})', { line, code: mapping.refusal.code, reason: mapping.refusal.reason })
+			return t('opencatalogi', '{line} (integriq refused: {code}, {reason})', {
+				line,
+				code: mapping.refusal.code,
+				reason: mapping.refusal.reason,
+			})
 		},
 
 		/**
@@ -1655,7 +1719,10 @@ export default defineComponent({
 
 			// eslint-disable-next-line no-console
 			console.error('Failed to run Woo readiness check:', error)
-			this.wooReadinessError = this.t('opencatalogi', 'Readiness check failed.')
+			this.wooReadinessError = this.t(
+				'opencatalogi',
+				'Readiness check failed.',
+			)
 		},
 
 		/**
@@ -1704,7 +1771,9 @@ export default defineComponent({
 			this.publicCacheError = ''
 
 			try {
-				const response = await putSettings({ public_api_cache_seconds: this.publicCacheSeconds })
+				const response = await putSettings({
+					public_api_cache_seconds: this.publicCacheSeconds,
+				})
 				this.showStoredCacheSeconds(response)
 			} catch {
 				this.publicCacheError = this.t(
@@ -1728,7 +1797,9 @@ export default defineComponent({
 			this.publicationLanguagesError = ''
 
 			try {
-				const response = await putSettings({ publication_languages: this.publicationLanguages })
+				const response = await putSettings({
+					publication_languages: this.publicationLanguages,
+				})
 				const stored = response.data && response.data.publication_languages
 				if (stored !== undefined) {
 					this.publicationLanguages = publicationLanguagesFrom(stored)
@@ -1789,14 +1860,21 @@ export default defineComponent({
 			this.corsError = ''
 
 			try {
-				const response = await putSettings({ cors_allowed_origins: this.corsOrigins })
-				const stored = response && response.data && response.data.cors_allowed_origins
+				const response = await putSettings({
+					cors_allowed_origins: this.corsOrigins,
+				})
+				const stored =
+					response && response.data && response.data.cors_allowed_origins
 				if (stored !== undefined) {
 					this.corsOrigins = corsOriginLines(stored)
 				}
 			} catch (error) {
-				this.corsError = corsSaveRefusal(error)
-					|| this.t('opencatalogi', 'The websites could not be saved. Try again.')
+				this.corsError =
+					corsSaveRefusal(error)
+					|| this.t(
+						'opencatalogi',
+						'The websites could not be saved. Try again.',
+					)
 			} finally {
 				this.savingCors = false
 			}
@@ -1828,7 +1906,9 @@ export default defineComponent({
 
 			try {
 				const response = await putSettings({
-					search_indexing: this.searchIndexingBlocked ? 'blocked' : 'allowed',
+					search_indexing: this.searchIndexingBlocked
+						? 'blocked'
+						: 'allowed',
 				})
 				this.showStoredSearchIndexing(
 					response.data && response.data.search_indexing,

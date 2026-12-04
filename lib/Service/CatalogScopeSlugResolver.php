@@ -243,8 +243,8 @@ class CatalogScopeSlugResolver {
 	 */
 	public function schemaSlugMap(array $registerIds, callable $schemaIdsOfRegister, callable $schemaSlugOf): array {
 		$index = new SchemaSlugIndex(
-			schemaIdsOfRegister: Closure::fromCallable($schemaIdsOfRegister),
-			schemaSlugOf: Closure::fromCallable($schemaSlugOf)
+			schemaIdsOfRegister: $schemaIdsOfRegister(...),
+			schemaSlugOf: $schemaSlugOf(...)
 		);
 		foreach ($registerIds as $registerId) {
 			$index->addRegister(registerId: $registerId);

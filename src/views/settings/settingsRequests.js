@@ -3,7 +3,10 @@
  * SPDX-License-Identifier: EUPL-1.2
  */
 
-import { languageName, publicationLanguagesFrom } from '../../services/publicationTranslations.js'
+import {
+	languageName,
+	publicationLanguagesFrom,
+} from '../../services/publicationTranslations.js'
 
 export { languageName, publicationLanguagesFrom }
 
@@ -53,9 +56,7 @@ export function publishingOptionsPayload(options) {
  */
 export function syncIntervalSeconds(syncOptions) {
 	const minutes = Number.parseInt(syncOptions.intervalMinutes, 10)
-	return Number.isFinite(minutes)
-		? minutes * 60
-		: syncOptions.defaultMinutes * 60
+	return Number.isFinite(minutes) ? minutes * 60 : syncOptions.defaultMinutes * 60
 }
 
 /**
@@ -80,13 +81,10 @@ function ocsJsonPost() {
  * @return {Promise<object>} The parsed answer
  */
 export async function postSyncInterval(seconds) {
-	const response = await fetch(
-		'/index.php/apps/opencatalogi/api/settings/sync',
-		{
-			...ocsJsonPost(),
-			body: JSON.stringify({ sync_interval_seconds: seconds }),
-		},
-	)
+	const response = await fetch('/index.php/apps/opencatalogi/api/settings/sync', {
+		...ocsJsonPost(),
+		body: JSON.stringify({ sync_interval_seconds: seconds }),
+	})
 	return response.json()
 }
 
@@ -145,7 +143,20 @@ export function directorySyncCounts(data) {
  * The languages an administrator can offer to editors, as BCP 47 tags.
  * Dutch is the source language of every publication and always offered.
  */
-export const PUBLICATION_LANGUAGE_TAGS = ['nl', 'en', 'de', 'fr', 'fy', 'es', 'it', 'pl', 'pt', 'tr', 'ar', 'uk']
+export const PUBLICATION_LANGUAGE_TAGS = [
+	'nl',
+	'en',
+	'de',
+	'fr',
+	'fy',
+	'es',
+	'it',
+	'pl',
+	'pt',
+	'tr',
+	'ar',
+	'uk',
+]
 
 /**
  * The select options of the publication languages: every offerable language
@@ -163,7 +174,11 @@ export function publicationLanguageOptions(selected, locale) {
 			tags.push(tag)
 		}
 	}
-	return tags.map((tag) => ({ id: tag, label: languageName(tag, locale), locked: tag === 'nl' }))
+	return tags.map((tag) => ({
+		id: tag,
+		label: languageName(tag, locale),
+		locked: tag === 'nl',
+	}))
 }
 
 /**
@@ -189,7 +204,11 @@ export function corsOriginLines(stored) {
 		return '*'
 	}
 
-	return stored.split(',').map((origin) => origin.trim()).filter((origin) => origin !== '').join('\n')
+	return stored
+		.split(',')
+		.map((origin) => origin.trim())
+		.filter((origin) => origin !== '')
+		.join('\n')
 }
 
 /**
@@ -201,7 +220,12 @@ export function corsOriginLines(stored) {
  */
 export function corsSaveRefusal(error) {
 	const answer = error && error.response
-	if (!answer || answer.status !== 400 || !answer.data || typeof answer.data.error !== 'string') {
+	if (
+		!answer
+		|| answer.status !== 400
+		|| !answer.data
+		|| typeof answer.data.error !== 'string'
+	) {
 		return ''
 	}
 

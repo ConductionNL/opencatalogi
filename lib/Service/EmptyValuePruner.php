@@ -1,0 +1,102 @@
+<?php
+
+/**
+ * OpenCatalogi empty value pruner.
+ *
+ * Removes null and empty-string values, recursively, from an API answer to slim
+ * its payload; 0, false and "0" are kept because they mean something.
+ *
+ * @category Service
+ * @package  OCA\OpenCatalogi\Service
+ *
+ * @author    Conduction Development Team <info@conduction.nl>
+ * @copyright 2026 Conduction B.V.
+ * @license   EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
+ *
+ * @version GIT: <git_id>
+ *
+ * @link https://www.OpenCatalogi.nl
+ *
+ * SPDX-License-Identifier: EUPL-1.2
+ * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
+ *
+ * @spec exclude Response-shaping plumbing; recursively prunes empty values to slim the payload, no domain behavior.
+ */
+
+declare(strict_types=1);
+
+namespace OCA\OpenCatalogi\Service;
+
+use OCA\OpenCatalogi\Contract\EmptyValuePrunerInterface;
+
+/**
+ * Prunes the empty values of an API answer.
+ *
+ * @spec exclude Response-shaping plumbing; recursively prunes empty values to slim the payload, no domain behavior.
+ */
+class EmptyValuePruner implements EmptyValuePrunerInterface {
+
+	/**
+	 * Recursively strips empty values (null, empty string, empty array) from an array.
+	 *
+	 * Used to reduce API response payload by omitting properties that have no value.
+	 * Values of 0, false, and "0" are preserved as they are meaningful.
+	 *
+	 * @param array $data The data array to strip empty values from.
+	 *
+	 * @return array The data with empty values removed.
+	 *
+	 * @spec exclude Response-shaping plumbing extracted from PublicationsController; recursively
+	 *       prunes empty values to slim the payload, no domain behavior.
+	 *
+	 * @SuppressWarnings(PHPMD.CyclomaticComplexity)
+	 */
+	public function stripEmptyValues(array $data): array {
+		$result = [];
+		foreach ($data as $key => $value) {
+			if (is_array($value) === true) {
+				$stripped = $this->prunedArray(value: $value);
+				if (empty($stripped) === false) {
+					$result[$key] = $stripped;
+				}
+
+				continue;
+			}//end if
+
+			if ($value === null || $value === '') {
+				continue;
+			}
+
+			$result[$key] = $value;
+		}//end foreach
+
+		return $result;
+	}//end stripEmptyValues()
+
+	/**
+	 * One array value with its empty values stripped; the caller drops it when nothing is left.
+	 *
+	 * Handles both sequential (list) and associative arrays, recursing into nested arrays.
+	 *
+	 * @param array $value The array value to process.
+	 *
+	 * @return array The stripped value.
+	 */
+	private function prunedArray(array $value): array {
+		if (array_is_list($value) === false) {
+			return $this->stripEmptyValues(data: $value);
+		}
+
+		$stripped = [];
+		foreach ($value as $item) {
+			if (is_array($item) === true) {
+				$item = $this->stripEmptyValues(data: $item);
+			}
+
+			$stripped[] = $item;
+		}
+
+		return $stripped;
+
+	}//end prunedArray()
+}//end class

@@ -11,7 +11,9 @@ import PublicationDetail from './PublicationDetail.vue'
 import { catalogStore, navigationStore, objectStore } from '../../store/store.js'
 
 jest.mock('@nextcloud/auth', () => ({ getRequestToken: () => 'token-1' }))
-jest.mock('../../services/usageStats.js', () => ({ fetchPublicationStats: jest.fn() }))
+jest.mock('../../services/usageStats.js', () => ({
+	fetchPublicationStats: jest.fn(),
+}))
 jest.mock('../../store/store.js', () => {
 	const state = { active: {}, collections: {}, objects: {} }
 	return {
@@ -26,7 +28,9 @@ jest.mock('../../store/store.js', () => {
 			setActiveObject: jest.fn((type, object) => {
 				state.active[type] = object
 			}),
-			getCollection: jest.fn((type) => state.collections[type] ?? { results: [] }),
+			getCollection: jest.fn(
+				(type) => state.collections[type] ?? { results: [] },
+			),
 			getObject: jest.fn((type, id) => state.objects[id] ?? null),
 			fetchObject: jest.fn(() => Promise.resolve()),
 		},
@@ -36,7 +40,12 @@ jest.mock('../../store/store.js', () => {
 const { __state: store } = jest.requireMock('../../store/store.js')
 const { computed, methods } = PublicationDetail
 
-const PUBLICATION = { id: 'pub-1', '@self': { register: 'r1', schema: 's1' }, themes: ['t1', 't9'], data: { a: 1, b: 2 } }
+const PUBLICATION = {
+	id: 'pub-1',
+	'@self': { register: 'r1', schema: 's1' },
+	themes: ['t1', 't9'],
+	data: { a: 1, b: 2 },
+}
 
 /**
  * Wait for queued promise callbacks to run.
@@ -58,7 +67,10 @@ function makeVm(overrides = {}) {
 	}
 	for (const [name, fn] of Object.entries(computed)) {
 		if (!(name in overrides)) {
-			Object.defineProperty(vm, name, { get: () => fn.call(vm), configurable: true })
+			Object.defineProperty(vm, name, {
+				get: () => fn.call(vm),
+				configurable: true,
+			})
 		}
 	}
 	return vm
@@ -79,7 +91,9 @@ beforeEach(() => {
 	store.active = { publication: PUBLICATION }
 	store.collections = {}
 	store.objects = {}
-	global.fetch = jest.fn(() => Promise.resolve({ json: () => Promise.resolve(['x']) }))
+	global.fetch = jest.fn(() =>
+		Promise.resolve({ json: () => Promise.resolve(['x']) }),
+	)
 	jest.spyOn(console, 'error').mockImplementation(() => {})
 })
 
@@ -94,7 +108,9 @@ describe('attachment paging', () => {
 		const vm = makeVm()
 
 		expect(vm.publicationAttachments).toEqual([{ id: 1 }, { id: 2 }])
-		expect(objectStore.getCollection).toHaveBeenCalledWith('publicationAttachments')
+		expect(objectStore.getCollection).toHaveBeenCalledWith(
+			'publicationAttachments',
+		)
 		expect(vm.attachmentsTotal).toBe(2)
 	})
 
@@ -156,7 +172,11 @@ describe('publication and themes', () => {
 		const vm = makeVm()
 
 		expect(vm.publication).toBe(PUBLICATION)
-		expect([vm.registerId, vm.schemaId, vm.publicationId]).toEqual(['r1', 's1', 'pub-1'])
+		expect([vm.registerId, vm.schemaId, vm.publicationId]).toEqual([
+			'r1',
+			's1',
+			'pub-1',
+		])
 	})
 
 	it('splits the publication themes into known and missing ones', () => {
@@ -211,7 +231,9 @@ describe('publication and themes', () => {
 
 		vm.selectedThemes = ['t1']
 		vm.bulkDeleteThemes()
-		expect(navigationStore.setDialog).toHaveBeenCalledWith('deleteMultipleThemes')
+		expect(navigationStore.setDialog).toHaveBeenCalledWith(
+			'deleteMultipleThemes',
+		)
 	})
 
 	it('closes the dialog and clears the selection when the theme delete is done', () => {
@@ -277,7 +299,9 @@ describe('publication data selection', () => {
 
 		vm.selectedPublicationData = ['a']
 		vm.bulkDeleteEigenschappen()
-		expect(navigationStore.setDialog).toHaveBeenCalledWith('deleteMultiplePublicationData')
+		expect(navigationStore.setDialog).toHaveBeenCalledWith(
+			'deleteMultiplePublicationData',
+		)
 	})
 })
 
@@ -311,14 +335,20 @@ describe('attachment selection', () => {
 		setAttachments(attachments)
 
 		expect(makeVm({ selectedAttachments: [1] }).allPublishedSelected).toBe(false)
-		expect(makeVm({ selectedAttachments: [1, 3] }).allPublishedSelected).toBe(true)
+		expect(makeVm({ selectedAttachments: [1, 3] }).allPublishedSelected).toBe(
+			true,
+		)
 	})
 
 	it('knows when every unpublished attachment is selected', () => {
 		setAttachments(attachments)
 
-		expect(makeVm({ selectedAttachments: [1] }).allUnpublishedSelected).toBe(false)
-		expect(makeVm({ selectedAttachments: [2] }).allUnpublishedSelected).toBe(true)
+		expect(makeVm({ selectedAttachments: [1] }).allUnpublishedSelected).toBe(
+			false,
+		)
+		expect(makeVm({ selectedAttachments: [2] }).allUnpublishedSelected).toBe(
+			true,
+		)
 	})
 
 	it('reports neither group as selected when it is empty', () => {
@@ -348,7 +378,11 @@ describe('small helpers', () => {
 		vm.openLink('https://b')
 		vm.openFolder('/folder')
 
-		expect(open.mock.calls).toEqual([['https://a', '_self'], ['https://b', ''], ['/folder', '_blank']])
+		expect(open.mock.calls).toEqual([
+			['https://a', '_self'],
+			['https://b', ''],
+			['/folder', '_blank'],
+		])
 		open.mockRestore()
 	})
 
@@ -361,7 +395,10 @@ describe('small helpers', () => {
 	it('marks an attachment for deletion and opens the dialog', () => {
 		makeVm().deleteFile({ id: 5 })
 
-		expect(objectStore.setActiveObject).toHaveBeenCalledWith('publicationAttachment', { id: 5 })
+		expect(objectStore.setActiveObject).toHaveBeenCalledWith(
+			'publicationAttachment',
+			{ id: 5 },
+		)
 		expect(navigationStore.setDialog).toHaveBeenCalledWith('deleteAttachment')
 	})
 
@@ -376,7 +413,7 @@ describe('small helpers', () => {
 })
 
 describe('tags', () => {
-	it('starts editing an attachment\'s tags', () => {
+	it("starts editing an attachment's tags", () => {
 		const vm = makeVm()
 
 		vm.editTags({ title: 'File', labels: ['x'] })
@@ -411,12 +448,20 @@ describe('tags', () => {
 	it('fetches the tag list', async () => {
 		const result = await makeVm().getTags()
 
-		expect(global.fetch).toHaveBeenCalledWith('/index.php/apps/openregister/api/tags', { method: 'get' })
+		expect(global.fetch).toHaveBeenCalledWith(
+			'/index.php/apps/openregister/api/tags',
+			{ method: 'get' },
+		)
 		expect(result.data).toEqual(['x'])
 	})
 
 	it('saves the edited tags, then resets editing and reloads', async () => {
-		const vm = makeVm({ editedTags: ['a', 'b'], editingTags: 'File', currentPage: 2, limit: 10 })
+		const vm = makeVm({
+			editedTags: ['a', 'b'],
+			editingTags: 'File',
+			currentPage: 2,
+			limit: 10,
+		})
 
 		await vm.saveTags({ id: 'f1' })
 		await flush()
@@ -426,21 +471,29 @@ describe('tags', () => {
 			{
 				method: 'PUT',
 				body: JSON.stringify({ tags: ['a', 'b'] }),
-				headers: { 'Content-Type': 'application/json', requesttoken: 'token-1' },
+				headers: {
+					'Content-Type': 'application/json',
+					requesttoken: 'token-1',
+				},
 			},
 		)
 		expect(vm.editingTags).toBeNull()
 		expect(vm.editedTags).toEqual([])
 		expect(vm.labelOptionsEdit.options).toEqual(['x'])
-		expect(catalogStore.getPublicationAttachments).toHaveBeenCalledWith({ page: 2, limit: 10 })
+		expect(catalogStore.getPublicationAttachments).toHaveBeenCalledWith({
+			page: 2,
+			limit: 10,
+		})
 		expect(vm.saveTagsLoading).toEqual([])
 		expect(vm.fileIdsLoading).toEqual([])
 	})
 
 	it('keeps editing when saving the tags fails', async () => {
-		global.fetch = jest.fn((url, options) => (options.method === 'PUT'
-			? Promise.reject(new Error('down'))
-			: Promise.resolve({ json: () => Promise.resolve([]) })))
+		global.fetch = jest.fn((url, options) =>
+			options.method === 'PUT'
+				? Promise.reject(new Error('down'))
+				: Promise.resolve({ json: () => Promise.resolve([]) }),
+		)
 		const vm = makeVm({ editedTags: ['a'], editingTags: 'File' })
 
 		await vm.saveTags({ id: 'f1' })
@@ -480,8 +533,14 @@ describe('route syncing', () => {
 
 		await vm.ensurePublicationLoadedFromRoute('pub-2')
 
-		expect(objectStore.fetchObject).toHaveBeenCalledWith('publication', 'pub-2', { _extend: '@self.schema,@self.register' })
-		expect(objectStore.setActiveObject).toHaveBeenCalledWith('publication', { id: 'pub-2' })
+		expect(objectStore.fetchObject).toHaveBeenCalledWith(
+			'publication',
+			'pub-2',
+			{ _extend: '@self.schema,@self.register' },
+		)
+		expect(objectStore.setActiveObject).toHaveBeenCalledWith('publication', {
+			id: 'pub-2',
+		})
 		expect(vm.previousPublicationId).toBe('pub-2')
 	})
 
@@ -499,7 +558,10 @@ describe('route syncing', () => {
 
 		await makeVm().ensurePublicationLoadedFromRoute('pub-3')
 
-		expect(console.error).toHaveBeenCalledWith('Failed to load publication from route:', expect.any(Error))
+		expect(console.error).toHaveBeenCalledWith(
+			'Failed to load publication from route:',
+			expect.any(Error),
+		)
 	})
 
 	it('resyncs only when the route id really changes', () => {
@@ -529,7 +591,12 @@ describe('route syncing', () => {
 
 describe('publishing', () => {
 	it('publishes the publication and makes the response active', async () => {
-		global.fetch = jest.fn(() => Promise.resolve({ json: () => Promise.resolve({ '@self': { id: 'pub-1' }, title: 'T' }) }))
+		global.fetch = jest.fn(() =>
+			Promise.resolve({
+				json: () =>
+					Promise.resolve({ '@self': { id: 'pub-1' }, title: 'T' }),
+			}),
+		)
 
 		makeVm().publishPublication('publish')
 		await flush()
@@ -539,7 +606,11 @@ describe('publishing', () => {
 			{ method: 'POST', headers: { requesttoken: 'token-1' } },
 		)
 		expect(catalogStore.fetchPublications).toHaveBeenCalled()
-		expect(store.active.publication).toEqual({ '@self': { id: 'pub-1' }, title: 'T', id: 'pub-1' })
+		expect(store.active.publication).toEqual({
+			'@self': { id: 'pub-1' },
+			title: 'T',
+			id: 'pub-1',
+		})
 	})
 
 	it('bulk publishes only the selected unpublished attachments', async () => {
@@ -556,7 +627,10 @@ describe('publishing', () => {
 
 		expect(vm.publishFile).toHaveBeenCalledTimes(1)
 		expect(vm.publishFile).toHaveBeenCalledWith({ id: 1, published: null })
-		expect(catalogStore.getPublicationAttachments).toHaveBeenCalledWith('pub-1', { page: 2, limit: 10 })
+		expect(catalogStore.getPublicationAttachments).toHaveBeenCalledWith(
+			'pub-1',
+			{ page: 2, limit: 10 },
+		)
 		expect(vm.selectedAttachments).toEqual([])
 	})
 
@@ -564,7 +638,10 @@ describe('publishing', () => {
 		const vm = makeVm({ selectedAttachments: [1], publishLoading: ['pub-1'] })
 		const act = jest.fn(() => Promise.resolve())
 
-		vm.runBulkFileAction([{ id: 1 }, { id: 2 }], { loadingList: 'publishLoading', act })
+		vm.runBulkFileAction([{ id: 1 }, { id: 2 }], {
+			loadingList: 'publishLoading',
+			act,
+		})
 		expect(vm.publishLoading).toEqual(['pub-1', 1, 2])
 		await flush()
 

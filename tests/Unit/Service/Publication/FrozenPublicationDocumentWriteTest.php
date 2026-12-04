@@ -23,8 +23,11 @@ declare(strict_types=1);
 namespace Unit\Service\Publication;
 
 use OCA\OpenCatalogi\Service\Portal\PublicationLinker;
+use OCA\OpenCatalogi\Service\Publication\DocumentReferenceResolver;
 use OCA\OpenCatalogi\Service\Publication\FrozenRecord;
 use OCA\OpenCatalogi\Service\Disclosure\BatchPublicationWriter;
+use OCA\OpenCatalogi\Service\Publication\PublicationFileAttacher;
+use OCA\OpenCatalogi\Service\Publication\SystemPublicationStore;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Exception\ObjectStateWriteException;
 use OCP\App\IAppManager;
@@ -32,6 +35,7 @@ use OCP\Files\File;
 use OCP\Files\IRootFolder;
 use OCP\IL10N;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use RuntimeException;
@@ -48,6 +52,10 @@ require_once __DIR__ . '/../Disclosure/Support/BatchWriters.php';
  * @spec openspec/changes/archive/2026-11-25-publication-withdrawal-aftercare/specs/publications/spec.md#requirement-a-withdrawn-publication-is-frozen-with-the-withdrawal-reason-req-pwa-003
  */
 #[CoversClass(FrozenRecord::class)]
+#[UsesClass(BatchPublicationWriter::class)]
+#[UsesClass(DocumentReferenceResolver::class)]
+#[UsesClass(PublicationFileAttacher::class)]
+#[UsesClass(SystemPublicationStore::class)]
 class FrozenPublicationDocumentWriteTest extends TestCase {
 
 	private const MARKER = ['by' => 'redacteur', 'at' => '2026-11-20T10:00:00+00:00', 'reason' => 'Verkeerde bijlage'];

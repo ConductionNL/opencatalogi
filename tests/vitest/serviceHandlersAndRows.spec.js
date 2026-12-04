@@ -6,13 +6,20 @@
  * count and feature rows (Vitest offline suite).
  */
 import { describe, expect, it, vi } from 'vitest'
-import { catalogCountRows, catalogFeatureRows } from '../../src/services/catalogMetadata.js'
+import {
+	catalogCountRows,
+	catalogFeatureRows,
+} from '../../src/services/catalogMetadata.js'
 import { createPublicationActionHandlers } from '../../src/services/publicationActions.js'
 
 function stores() {
 	return {
 		objectStore: { setSelectedObjects: vi.fn(), setActiveObject: vi.fn() },
-		navigationStore: { setModal: vi.fn(), setDialog: vi.fn(), setTransferData: vi.fn() },
+		navigationStore: {
+			setModal: vi.fn(),
+			setDialog: vi.fn(),
+			setTransferData: vi.fn(),
+		},
 	}
 }
 
@@ -22,8 +29,16 @@ describe('publication merge', () => {
 		const a = { id: 'a' }
 		const b = { id: 'b' }
 
-		expect(createPublicationActionHandlers(s).openPublicationMerge({ objects: [a, b] })).toBe(true)
-		expect(s.navigationStore.setTransferData).toHaveBeenCalledWith({ mergeSource: a, mergeTarget: b, startStep: 2 })
+		expect(
+			createPublicationActionHandlers(s).openPublicationMerge({
+				objects: [a, b],
+			}),
+		).toBe(true)
+		expect(s.navigationStore.setTransferData).toHaveBeenCalledWith({
+			mergeSource: a,
+			mergeTarget: b,
+			startStep: 2,
+		})
 		expect(s.navigationStore.setModal).toHaveBeenCalledWith('mergeObject')
 	})
 
@@ -35,14 +50,18 @@ describe('publication merge', () => {
 
 		expect(handlers.openPublicationMerge({ objects: [{ id: 'a' }] })).toBe(false)
 		expect(handlers.openPublicationMerge({})).toBe(false)
-		expect(showError).toHaveBeenCalledWith('[opencatalogi] Select exactly two publications to merge')
+		expect(showError).toHaveBeenCalledWith(
+			'[opencatalogi] Select exactly two publications to merge',
+		)
 		expect(showError).toHaveBeenCalledTimes(2)
 		expect(s.navigationStore.setModal).not.toHaveBeenCalled()
 	})
 
 	it('works with the default error reporter', () => {
 		const s = stores()
-		expect(createPublicationActionHandlers(s).openPublicationMerge({ objects: [] })).toBe(false)
+		expect(
+			createPublicationActionHandlers(s).openPublicationMerge({ objects: [] }),
+		).toBe(false)
 	})
 })
 
@@ -51,7 +70,9 @@ describe('publication migration', () => {
 		const s = stores()
 		const objects = [{ id: 1 }, { id: 2 }, { id: 3 }]
 
-		expect(createPublicationActionHandlers(s).openPublicationMigration({ objects })).toBe(true)
+		expect(
+			createPublicationActionHandlers(s).openPublicationMigration({ objects }),
+		).toBe(true)
 		expect(s.objectStore.setSelectedObjects).toHaveBeenCalledWith(objects)
 		expect(s.objectStore.setSelectedObjects.mock.calls[0][0]).not.toBe(objects)
 		expect(s.navigationStore.setModal).toHaveBeenCalledWith('migrationObject')
@@ -60,7 +81,9 @@ describe('publication migration', () => {
 	it('opens nothing without a selection', () => {
 		const s = stores()
 
-		expect(createPublicationActionHandlers(s).openPublicationMigration({})).toBe(false)
+		expect(createPublicationActionHandlers(s).openPublicationMigration({})).toBe(
+			false,
+		)
 		expect(s.objectStore.setSelectedObjects).not.toHaveBeenCalled()
 		expect(s.navigationStore.setModal).not.toHaveBeenCalled()
 	})
@@ -79,9 +102,11 @@ describe('catalog rows', () => {
 	})
 
 	it('says yes or no per feature', () => {
-		expect(catalogFeatureRows({ hasWooSitemap: true, hasOoapi: false })).toEqual([
-			{ label: 'WOO Sitemap', value: 'Yes' },
-			{ label: 'OOAPI 5.0 Publication', value: 'No' },
-		])
+		expect(catalogFeatureRows({ hasWooSitemap: true, hasOoapi: false })).toEqual(
+			[
+				{ label: 'WOO Sitemap', value: 'Yes' },
+				{ label: 'OOAPI 5.0 Publication', value: 'No' },
+			],
+		)
 	})
 })

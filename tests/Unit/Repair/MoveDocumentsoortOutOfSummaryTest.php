@@ -34,6 +34,7 @@ use Psr\Log\LoggerInterface;
 /**
  * @covers \OCA\OpenCatalogi\Repair\MoveDocumentsoortOutOfSummary
  * @uses \OCA\OpenCatalogi\Service\TooiVocabularyService
+ * @uses \OCA\OpenCatalogi\Service\Publication\RequiredToPublish
  */
 class MoveDocumentsoortOutOfSummaryTest extends TestCase {
 

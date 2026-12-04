@@ -675,7 +675,11 @@ import { catalogStore, navigationStore, objectStore } from '../../store/store.js
 												</td>
 												<td
 													class="tableColumnConstrained table-row-text"
-													:title="attachmentTextReason(attachment)">
+													:title="
+														attachmentTextReason(
+															attachment,
+														)
+													">
 													{{ attachmentText(attachment) }}
 												</td>
 												<td class="table-row-actions">
@@ -712,9 +716,15 @@ import { catalogStore, navigationStore, objectStore } from '../../store/store.js
 															}}
 														</NcActionButton>
 														<NcActionButton
-															v-if="canReadAttachmentAgain(attachment)"
+															v-if="
+																canReadAttachmentAgain(
+																	attachment,
+																)
+															"
 															@click="
-																readAttachmentAgain(attachment)
+																readAttachmentAgain(
+																	attachment,
+																)
 															">
 															<template #icon>
 																<TextRecognition
@@ -1672,8 +1682,17 @@ export default {
 		/** @spec openspec/changes/retrofit-2026-05-26-object-modals/tasks.md#task-1 */
 		propertiesPanelBindings() {
 			return {
-				resolvedSchema: translationSchema(this.resolvedSchema, this.editLanguage),
-				currentObject: translationItem(this.currentObject, this.allTranslations, this.editLanguage),
+				resolvedSchema: translationSchema(
+					this.resolvedSchema,
+					this.editLanguage,
+				),
+
+				currentObject: translationItem(
+					this.currentObject,
+					this.allTranslations,
+					this.editLanguage,
+				),
+
 				formData: this.formData,
 				selectedProperty: this.selectedProperty,
 				propertyOverrides: this.propertyOverrides,
@@ -1928,7 +1947,9 @@ export default {
 		 * @spec openspec/changes/publications-reference-the-shared-organisation/tasks.md#task-6.2
 		 */
 		async loadOrganisationOptions() {
-			const isAdmin = Array.isArray(this.currentUserGroups) && this.currentUserGroups.includes('admin')
+			const isAdmin =
+				Array.isArray(this.currentUserGroups)
+				&& this.currentUserGroups.includes('admin')
 			this.organisationOptions = await fetchPublicationOrganisations(isAdmin)
 		},
 
@@ -2141,20 +2162,32 @@ export default {
 				return
 			}
 			try {
-				const settings = await (await fetch(generateUrl('/apps/opencatalogi/api/settings'))).json()
-				this.editLanguages = publicationLanguagesFrom(settings?.configuration?.publication_languages)
+				const settings = await (
+					await fetch(generateUrl('/apps/opencatalogi/api/settings'))
+				).json()
+				this.editLanguages = publicationLanguagesFrom(
+					settings?.configuration?.publication_languages,
+				)
 			} catch {
 				this.editLanguages = [SOURCE_LANGUAGE]
 			}
 			try {
 				const { schemaId } = this.getRegisterSchemaIds(this.currentObject)
 				const id = this.currentObject['@self']?.id || this.currentObject.id
-				const url = generateUrl('/apps/openregister/api/translations/object/{id}', { id }) + '?schema=' + encodeURIComponent(schemaId)
+				const url =
+					generateUrl('/apps/openregister/api/translations/object/{id}', {
+						id,
+					})
+					+ '?schema='
+					+ encodeURIComponent(schemaId)
 				this.translationStatus = await (await fetch(url)).json()
 			} catch {
 				this.translationStatus = null
 			}
-			if (language !== SOURCE_LANGUAGE && this.editLanguages.includes(language)) {
+			if (
+				language !== SOURCE_LANGUAGE
+				&& this.editLanguages.includes(language)
+			) {
 				await this.setEditLanguage(language)
 			}
 		},
@@ -2176,9 +2209,13 @@ export default {
 			}
 			this.formData = {}
 			try {
-				const { registerId, schemaId } = this.getRegisterSchemaIds(this.currentObject)
+				const { registerId, schemaId } = this.getRegisterSchemaIds(
+					this.currentObject,
+				)
 				const id = this.currentObject['@self']?.id || this.currentObject.id
-				const response = await fetch(`/index.php/apps/openregister/api/objects/${registerId}/${schemaId}/${id}?_translations=all`)
+				const response = await fetch(
+					`/index.php/apps/openregister/api/objects/${registerId}/${schemaId}/${id}?_translations=all`,
+				)
 				this.allTranslations = await response.json()
 			} catch {
 				this.allTranslations = null
@@ -2329,7 +2366,10 @@ export default {
 		 * @spec openspec/changes/archive/2026-11-24-publication-translations/specs/publications/spec.md#requirement-an-editor-writes-a-translation-on-the-edit-page-req-ptr-003
 		 */
 		async sendSave({ isCreating, objectData, endpoint, method, language }) {
-			const response = await fetch(endpoint, saveOptions({ objectData, method, language }))
+			const response = await fetch(
+				endpoint,
+				saveOptions({ objectData, method, language }),
+			)
 
 			if (!response.ok) {
 				const errorText = await response.text()
@@ -2617,8 +2657,10 @@ export default {
 		 * @spec openspec/changes/archive/2026-11-29-scanned-attachments-become-searchable/specs/search/spec.md#requirement-the-file-list-shows-whether-search-can-read-each-attachment-req-socr-004
 		 */
 		canReadAttachmentAgain(attachment) {
-			return this.canReadAgain === true
+			return (
+				this.canReadAgain === true
 				&& this.attachmentReadings[String(attachment?.id)] !== undefined
+			)
 		},
 
 		/**
@@ -2642,7 +2684,11 @@ export default {
 			}
 			this.attachmentReadings = {
 				...this.attachmentReadings,
-				[key]: { ...this.attachmentReadings[key], state: 'waiting', reason: '' },
+				[key]: {
+					...this.attachmentReadings[key],
+					state: 'waiting',
+					reason: '',
+				},
 			}
 			showSuccess(t('opencatalogi', 'The attachment will be read again.'))
 		},
@@ -2713,7 +2759,10 @@ export default {
 			const ids = this.getRegisterSchemaIds(this.currentObject)
 
 			for (const file of selectedFiles) {
-				const response = await this.sendFileAction(file, { ids, action: 'delete' })
+				const response = await this.sendFileAction(file, {
+					ids,
+					action: 'delete',
+				})
 				if (!response.ok) {
 					throw new Error(
 						`Failed to delete file ${file.title || file.name}: ${response.statusText}`,
@@ -3005,7 +3054,10 @@ export default {
 				return fullSchema?.properties || {}
 			}
 			const schemaRef = this.currentObject?.['@self']?.schema
-			return referencedSchemaProperties(schemaRef, objectStore.availableSchemas)
+			return referencedSchemaProperties(
+				schemaRef,
+				objectStore.availableSchemas,
+			)
 		},
 
 		// Helper method to rebuild object with schema properties after API operations

@@ -490,7 +490,9 @@ import '../../css/json-highlight.css'
 				<div class="report-section">
 					<h4>{{ t('opencatalogi', 'Statistics') }}</h4>
 					<ul>
-						<li v-for="(line, index) in mergeStatisticLines" :key="index">
+						<li
+							v-for="(line, index) in mergeStatisticLines"
+							:key="index">
 							{{ line }}
 						</li>
 					</ul>
@@ -749,12 +751,24 @@ export default {
 		mergeStatisticLines() {
 			const count = (key) => this.mergeResult.statistics?.[key] || 0
 			return [
-				t('opencatalogi', 'Properties changed: {count}', { count: count('propertiesChanged') }),
-				t('opencatalogi', 'Files transferred: {count}', { count: count('filesTransferred') }),
-				t('opencatalogi', 'Files deleted: {count}', { count: count('filesDeleted') }),
-				t('opencatalogi', 'Relations transferred: {count}', { count: count('relationsTransferred') }),
-				t('opencatalogi', 'Relations dropped: {count}', { count: count('relationsDropped') }),
-				t('opencatalogi', 'References updated: {count}', { count: count('referencesUpdated') }),
+				t('opencatalogi', 'Properties changed: {count}', {
+					count: count('propertiesChanged'),
+				}),
+				t('opencatalogi', 'Files transferred: {count}', {
+					count: count('filesTransferred'),
+				}),
+				t('opencatalogi', 'Files deleted: {count}', {
+					count: count('filesDeleted'),
+				}),
+				t('opencatalogi', 'Relations transferred: {count}', {
+					count: count('relationsTransferred'),
+				}),
+				t('opencatalogi', 'Relations dropped: {count}', {
+					count: count('relationsDropped'),
+				}),
+				t('opencatalogi', 'References updated: {count}', {
+					count: count('referencesUpdated'),
+				}),
 			]
 		},
 
@@ -859,7 +873,10 @@ export default {
 
 			this.loading = true
 			try {
-				this.availableObjects = await this.fetchMergeCandidates({ register, schema })
+				this.availableObjects = await this.fetchMergeCandidates({
+					register,
+					schema,
+				})
 			} catch (error) {
 				console.error('Error searching objects:', error)
 				this.availableObjects = []
@@ -877,7 +894,10 @@ export default {
 		 */
 		async fetchMergeCandidates(pair) {
 			const { data } = await axios.get(
-				generateUrl('/apps/openregister/api/objects/{register}/{schema}', pair),
+				generateUrl(
+					'/apps/openregister/api/objects/{register}/{schema}',
+					pair,
+				),
 				{ params: { _search: this.searchTerm } },
 			)
 
@@ -1127,7 +1147,12 @@ export default {
 			const value = this.mergedData[property]
 			if (isOptionObject(value)) {
 				// eslint-disable-next-line no-console
-				console.log('Extracting value from object for', property, ':', value.value)
+				console.log(
+					'Extracting value from object for',
+					property,
+					':',
+					value.value,
+				)
 				return value.value
 			}
 			return value

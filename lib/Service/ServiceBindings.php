@@ -189,6 +189,11 @@ use OCA\OpenCatalogi\Contract\AgentWithdrawalInterface;
 use OCA\OpenCatalogi\Service\Publication\AgentWithdrawal;
 use OCA\OpenCatalogi\Service\Vocabulary\ValueListRefresh;
 use OCA\OpenCatalogi\Service\Vocabulary\OpenRegisterVocabulary;
+use OCA\OpenCatalogi\Contract\VisitorLanguageInterface;
+use OCA\OpenCatalogi\Contract\EmptyValuePrunerInterface;
+use OCA\OpenCatalogi\Contract\InventarislijstInterface;
+use OCA\OpenCatalogi\Contract\PublishedTableListingInterface;
+use OCA\OpenCatalogi\Service\Table\PublishedTableListing;
 
 /**
  * The interfaces callers in other components depend on, bound to their implementation.
@@ -312,5 +317,10 @@ final class ServiceBindings {
 		PublicationRightsInterface::class => PublicationRights::class,
 		InstanceModeInterface::class => InstanceMode::class,
 		BatchReviewInterface::class => BatchReview::class,
+		VisitorLanguageInterface::class => VisitorLanguage::class,
+		EmptyValuePrunerInterface::class => EmptyValuePruner::class,
+		// Built by their services and handed out by getInventarislijst() and getListing(), never injected.
+		InventarislijstInterface::class => Inventarislijst::class,
+		PublishedTableListingInterface::class => PublishedTableListing::class,
 	];
 }//end class

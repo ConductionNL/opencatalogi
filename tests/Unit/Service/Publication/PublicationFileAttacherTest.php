@@ -26,6 +26,8 @@ use RuntimeException;
  *
  * @covers \OCA\OpenCatalogi\Service\Publication\PublicationFileAttacher
  * @uses \OCA\OpenCatalogi\Service\Publication\FrozenRecord
+ * @uses \OCA\OpenCatalogi\Service\Publication\EmbeddedTitle
+ * @uses \OCA\OpenCatalogi\Service\Publication\PublisherFileStamp
  */
 class PublicationFileAttacherTest extends TestCase {
 

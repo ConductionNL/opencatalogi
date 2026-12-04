@@ -20,9 +20,16 @@ import {
 	publicationLanguagesPayload,
 } from './settingsRequests.js'
 
-jest.mock('@nextcloud/axios', () => ({ __esModule: true, default: { post: jest.fn(), put: jest.fn() } }))
+jest.mock('@nextcloud/axios', () => ({
+	__esModule: true,
+	default: { post: jest.fn(), put: jest.fn() },
+}))
 // @nextcloud/dialogs does not resolve under Jest in this tree.
-jest.mock('@nextcloud/dialogs', () => ({ showError: jest.fn(), showSuccess: jest.fn() }), { virtual: true })
+jest.mock(
+	'@nextcloud/dialogs',
+	() => ({ showError: jest.fn(), showSuccess: jest.fn() }),
+	{ virtual: true },
+)
 jest.mock('@nextcloud/dialogs/style.css', () => ({}), { virtual: true })
 jest.mock('@nextcloud/router', () => ({ generateUrl: (path) => path }))
 jest.mock('@nextcloud/vue', () => ({}))
@@ -64,7 +71,9 @@ describe('Settings loadConfiguration', () => {
 		const state = page()
 		await Settings.methods.loadConfiguration.call(state)
 
-		expect(fetch).toHaveBeenCalledWith('/index.php/apps/opencatalogi/api/settings/load')
+		expect(fetch).toHaveBeenCalledWith(
+			'/index.php/apps/opencatalogi/api/settings/load',
+		)
 		expect(state.configurationResults).toEqual({ success: true })
 		expect(state.loadSettings).toHaveBeenCalled()
 		expect(state.loadingConfiguration).toBe(false)
@@ -84,7 +93,9 @@ describe('Settings loadConfiguration', () => {
 		const state = page()
 		await Settings.methods.loadConfiguration.call(state)
 
-		expect(state.configurationResults).toEqual({ error: 'Failed to load configuration: down' })
+		expect(state.configurationResults).toEqual({
+			error: 'Failed to load configuration: down',
+		})
 		expect(state.loadingConfiguration).toBe(false)
 	})
 })
@@ -95,7 +106,9 @@ describe('Settings loadVersionInfo', () => {
 		const state = page({ loadingVersionInfo: true })
 		await Settings.methods.loadVersionInfo.call(state)
 
-		expect(fetch).toHaveBeenCalledWith('/index.php/apps/opencatalogi/api/settings/version')
+		expect(fetch).toHaveBeenCalledWith(
+			'/index.php/apps/opencatalogi/api/settings/version',
+		)
 		expect(state.versionInfo).toEqual({ version: '1' })
 		expect(state.loadingVersionInfo).toBe(false)
 	})
@@ -106,7 +119,10 @@ describe('Settings loadVersionInfo', () => {
 		await Settings.methods.loadVersionInfo.call(state)
 
 		expect(state.versionInfo).toBe('old')
-		expect(console.error).toHaveBeenCalledWith('Failed to load version info:', 'E')
+		expect(console.error).toHaveBeenCalledWith(
+			'Failed to load version info:',
+			'E',
+		)
 		expect(state.loadingVersionInfo).toBe(false)
 	})
 
@@ -116,30 +132,42 @@ describe('Settings loadVersionInfo', () => {
 		const state = page({ loadingVersionInfo: true })
 		await Settings.methods.loadVersionInfo.call(state)
 
-		expect(console.error).toHaveBeenCalledWith('Failed to load version info:', error)
+		expect(console.error).toHaveBeenCalledWith(
+			'Failed to load version info:',
+			error,
+		)
 		expect(state.loadingVersionInfo).toBe(false)
 	})
 })
 
 describe('Settings manualImport', () => {
-	it.each([false, true])('imports with force %s and reloads after a success', async (force) => {
-		axios.post.mockResolvedValue({ data: { success: true, message: 'ok' } })
-		const state = page()
-		await Settings.methods.manualImport.call(state, force)
+	it.each([false, true])(
+		'imports with force %s and reloads after a success',
+		async (force) => {
+			axios.post.mockResolvedValue({ data: { success: true, message: 'ok' } })
+			const state = page()
+			await Settings.methods.manualImport.call(state, force)
 
-		expect(axios.post).toHaveBeenCalledWith('/apps/opencatalogi/api/settings/import', { force })
-		expect(state.importResult).toEqual({ success: true, message: 'ok' })
-		expect(state.loadVersionInfo).toHaveBeenCalled()
-		expect(state.loadSettings).toHaveBeenCalled()
-		expect(state.importing).toBe(false)
-	})
+			expect(axios.post).toHaveBeenCalledWith(
+				'/apps/opencatalogi/api/settings/import',
+				{ force },
+			)
+			expect(state.importResult).toEqual({ success: true, message: 'ok' })
+			expect(state.loadVersionInfo).toHaveBeenCalled()
+			expect(state.loadSettings).toHaveBeenCalled()
+			expect(state.importing).toBe(false)
+		},
+	)
 
 	it('defaults force to false', async () => {
 		axios.post.mockResolvedValue({ data: { success: false } })
 		const state = page()
 		await Settings.methods.manualImport.call(state)
 
-		expect(axios.post).toHaveBeenCalledWith('/apps/opencatalogi/api/settings/import', { force: false })
+		expect(axios.post).toHaveBeenCalledWith(
+			'/apps/opencatalogi/api/settings/import',
+			{ force: false },
+		)
 		expect(state.loadSettings).not.toHaveBeenCalled()
 	})
 
@@ -148,7 +176,10 @@ describe('Settings manualImport', () => {
 		const state = page()
 		await Settings.methods.manualImport.call(state)
 
-		expect(state.importResult).toEqual({ success: false, message: 'Import failed: down' })
+		expect(state.importResult).toEqual({
+			success: false,
+			message: 'Import failed: down',
+		})
 		expect(state.importing).toBe(false)
 	})
 })
@@ -165,8 +196,14 @@ describe('Settings savePublicCacheSeconds and saveChannelSources', () => {
 		const state = page({ publicCacheSeconds: '30' })
 		await Settings.methods.savePublicCacheSeconds.call(state)
 
-		expect(axios.put).toHaveBeenCalledWith('/apps/opencatalogi/api/settings', { public_api_cache_seconds: '30' })
-		expect(state).toMatchObject({ publicCacheSeconds: shown, publicCacheError: '', savingPublicCache: false })
+		expect(axios.put).toHaveBeenCalledWith('/apps/opencatalogi/api/settings', {
+			public_api_cache_seconds: '30',
+		})
+		expect(state).toMatchObject({
+			publicCacheSeconds: shown,
+			publicCacheError: '',
+			savingPublicCache: false,
+		})
 	})
 
 	it('reports a failed cache time save', async () => {
@@ -174,28 +211,45 @@ describe('Settings savePublicCacheSeconds and saveChannelSources', () => {
 		const state = page({ publicCacheSeconds: '30' })
 		await Settings.methods.savePublicCacheSeconds.call(state)
 
-		expect(state).toMatchObject({ publicCacheError: 'The cache time could not be saved. Try again.', savingPublicCache: false })
+		expect(state).toMatchObject({
+			publicCacheError: 'The cache time could not be saved. Try again.',
+			savingPublicCache: false,
+		})
 	})
 
 	it.each([
 		[true, { data: { search_indexing: 'blocked' } }, 'blocked', true],
 		[false, { data: { search_indexing: 'allowed' } }, 'allowed', false],
 		[true, { data: { search_indexing: 'allowed' } }, 'blocked', false],
-	])('saves search indexing %s and shows what the server stored', async (blocked, response, sent, shown) => {
-		axios.put.mockResolvedValue(response)
-		const state = page({ searchIndexingBlocked: blocked })
-		await Settings.methods.saveSearchIndexing.call(state)
+	])(
+		'saves search indexing %s and shows what the server stored',
+		async (blocked, response, sent, shown) => {
+			axios.put.mockResolvedValue(response)
+			const state = page({ searchIndexingBlocked: blocked })
+			await Settings.methods.saveSearchIndexing.call(state)
 
-		expect(axios.put).toHaveBeenCalledWith('/apps/opencatalogi/api/settings', { search_indexing: sent })
-		expect(state).toMatchObject({ searchIndexingBlocked: shown, searchIndexingError: '', savingSearchIndexing: false })
-	})
+			expect(axios.put).toHaveBeenCalledWith(
+				'/apps/opencatalogi/api/settings',
+				{ search_indexing: sent },
+			)
+			expect(state).toMatchObject({
+				searchIndexingBlocked: shown,
+				searchIndexingError: '',
+				savingSearchIndexing: false,
+			})
+		},
+	)
 
 	it('reports a failed search indexing save', async () => {
 		axios.put.mockRejectedValue(new Error('down'))
 		const state = page({ searchIndexingBlocked: true })
 		await Settings.methods.saveSearchIndexing.call(state)
 
-		expect(state).toMatchObject({ searchIndexingError: 'The search indexing setting could not be saved. Try again.', savingSearchIndexing: false })
+		expect(state).toMatchObject({
+			searchIndexingError:
+				'The search indexing setting could not be saved. Try again.',
+			savingSearchIndexing: false,
+		})
 	})
 
 	it('saves a copy of the channel sources', async () => {
@@ -204,9 +258,14 @@ describe('Settings savePublicCacheSeconds and saveChannelSources', () => {
 		const state = page({ channelSources })
 		await Settings.methods.saveChannelSources.call(state)
 
-		expect(axios.put).toHaveBeenCalledWith('/apps/opencatalogi/api/settings', { channel_sources: { plooi: 'src' } })
+		expect(axios.put).toHaveBeenCalledWith('/apps/opencatalogi/api/settings', {
+			channel_sources: { plooi: 'src' },
+		})
 		expect(axios.put.mock.calls[0][1].channel_sources).not.toBe(channelSources)
-		expect(state).toMatchObject({ channelSourcesError: '', savingChannelSources: false })
+		expect(state).toMatchObject({
+			channelSourcesError: '',
+			savingChannelSources: false,
+		})
 	})
 
 	it('reports a failed channel sources save', async () => {
@@ -214,7 +273,11 @@ describe('Settings savePublicCacheSeconds and saveChannelSources', () => {
 		const state = page({ channelSources: {} })
 		await Settings.methods.saveChannelSources.call(state)
 
-		expect(state).toMatchObject({ channelSourcesError: 'The channel sources could not be saved. Try again.', savingChannelSources: false })
+		expect(state).toMatchObject({
+			channelSourcesError:
+				'The channel sources could not be saved. Try again.',
+			savingChannelSources: false,
+		})
 	})
 })
 
@@ -222,7 +285,10 @@ describe('Settings publication languages (publication-translations D6)', () => {
 	it.each([
 		['["nl","en","de"]', ['nl', 'en', 'de']],
 		['["de","nl"]', ['nl', 'de']],
-		[['fy', 'fy', ''], ['nl', 'fy']],
+		[
+			['fy', 'fy', ''],
+			['nl', 'fy'],
+		],
 		['not json', ['nl', 'en']],
 		['[]', ['nl', 'en']],
 		[undefined, ['nl', 'en']],
@@ -230,7 +296,7 @@ describe('Settings publication languages (publication-translations D6)', () => {
 		expect(publicationLanguagesFrom(stored)).toEqual(expected)
 	})
 
-	it('names a language in the reader\'s language and falls back to the tag', () => {
+	it("names a language in the reader's language and falls back to the tag", () => {
 		expect(languageName('de', 'en')).toBe('German')
 		expect(languageName('!!', 'en')).toBe('!!')
 	})
@@ -239,29 +305,47 @@ describe('Settings publication languages (publication-translations D6)', () => {
 		const options = publicationLanguageOptions(['nl', 'sv'], 'en')
 
 		expect(options[0]).toEqual({ id: 'nl', label: 'Dutch', locked: true })
-		expect(options.find((option) => option.id === 'en')).toEqual({ id: 'en', label: 'English', locked: false })
+		expect(options.find((option) => option.id === 'en')).toEqual({
+			id: 'en',
+			label: 'English',
+			locked: false,
+		})
 		expect(options[options.length - 1].id).toBe('sv')
 	})
 
 	it('saves the selected options with Dutch first', () => {
-		expect(publicationLanguagesPayload([{ id: 'en' }, { id: 'de' }])).toEqual(['nl', 'en', 'de'])
+		expect(publicationLanguagesPayload([{ id: 'en' }, { id: 'de' }])).toEqual([
+			'nl',
+			'en',
+			'de',
+		])
 		expect(publicationLanguagesPayload([])).toEqual(['nl', 'en'])
 	})
 
 	it('takes the languages from the stored configuration', () => {
 		const state = page({ channelSources: {}, parseChannelSources: () => ({}) })
-		Settings.methods.applyStoredConfiguration.call(state, { publication_languages: '["nl","fr"]' })
+		Settings.methods.applyStoredConfiguration.call(state, {
+			publication_languages: '["nl","fr"]',
+		})
 
 		expect(state.publicationLanguages).toEqual(['nl', 'fr'])
 	})
 
 	it('saves the languages and shows what the server stored', async () => {
-		axios.put.mockResolvedValue({ data: { publication_languages: '["nl","de"]' } })
+		axios.put.mockResolvedValue({
+			data: { publication_languages: '["nl","de"]' },
+		})
 		const state = page({ publicationLanguages: ['nl', 'de', 'xx'] })
 		await Settings.methods.savePublicationLanguages.call(state)
 
-		expect(axios.put).toHaveBeenCalledWith('/apps/opencatalogi/api/settings', { publication_languages: ['nl', 'de', 'xx'] })
-		expect(state).toMatchObject({ publicationLanguages: ['nl', 'de'], publicationLanguagesError: '', savingPublicationLanguages: false })
+		expect(axios.put).toHaveBeenCalledWith('/apps/opencatalogi/api/settings', {
+			publication_languages: ['nl', 'de', 'xx'],
+		})
+		expect(state).toMatchObject({
+			publicationLanguages: ['nl', 'de'],
+			publicationLanguagesError: '',
+			savingPublicationLanguages: false,
+		})
 	})
 
 	it('reports a failed languages save', async () => {
@@ -269,15 +353,23 @@ describe('Settings publication languages (publication-translations D6)', () => {
 		const state = page({ publicationLanguages: ['nl'] })
 		await Settings.methods.savePublicationLanguages.call(state)
 
-		expect(state).toMatchObject({ publicationLanguagesError: 'The languages could not be saved. Try again.', savingPublicationLanguages: false })
+		expect(state).toMatchObject({
+			publicationLanguagesError:
+				'The languages could not be saved. Try again.',
+			savingPublicationLanguages: false,
+		})
 	})
 
 	it('selects and writes the languages through the select', () => {
 		const state = { publicationLanguages: ['nl', 'en'] }
-		state.publicationLanguageChoices = Settings.computed.publicationLanguageChoices.call(state)
+		state.publicationLanguageChoices =
+			Settings.computed.publicationLanguageChoices.call(state)
 		const selection = Settings.computed.publicationLanguageSelection
 
-		expect(selection.get.call(state).map((option) => option.id)).toEqual(['nl', 'en'])
+		expect(selection.get.call(state).map((option) => option.id)).toEqual([
+			'nl',
+			'en',
+		])
 		selection.set.call(state, [{ id: 'de' }])
 		expect(state.publicationLanguages).toEqual(['nl', 'de'])
 	})
@@ -285,20 +377,39 @@ describe('Settings publication languages (publication-translations D6)', () => {
 
 describe('Settings saveCorsOrigins (REQ-SCO-003)', () => {
 	it('saves the lines and shows back what the server stored', async () => {
-		axios.put.mockResolvedValue({ data: { cors_allowed_origins: 'https://a.example,https://b.example' } })
+		axios.put.mockResolvedValue({
+			data: { cors_allowed_origins: 'https://a.example,https://b.example' },
+		})
 		const state = page({ corsOrigins: 'https://a.example\nhttps://b.example/' })
 		await Settings.methods.saveCorsOrigins.call(state)
 
-		expect(axios.put).toHaveBeenCalledWith('/apps/opencatalogi/api/settings', { cors_allowed_origins: 'https://a.example\nhttps://b.example/' })
-		expect(state).toMatchObject({ corsOrigins: 'https://a.example\nhttps://b.example', corsError: '', savingCors: false })
+		expect(axios.put).toHaveBeenCalledWith('/apps/opencatalogi/api/settings', {
+			cors_allowed_origins: 'https://a.example\nhttps://b.example/',
+		})
+		expect(state).toMatchObject({
+			corsOrigins: 'https://a.example\nhttps://b.example',
+			corsError: '',
+			savingCors: false,
+		})
 	})
 
 	it('shows the server naming a refused line', async () => {
-		axios.put.mockRejectedValue({ response: { status: 400, data: { error: '"https://a.example/zoeken" is not a website origin.' } } })
+		axios.put.mockRejectedValue({
+			response: {
+				status: 400,
+				data: {
+					error: '"https://a.example/zoeken" is not a website origin.',
+				},
+			},
+		})
 		const state = page({ corsOrigins: 'https://a.example/zoeken' })
 		await Settings.methods.saveCorsOrigins.call(state)
 
-		expect(state).toMatchObject({ corsOrigins: 'https://a.example/zoeken', corsError: '"https://a.example/zoeken" is not a website origin.', savingCors: false })
+		expect(state).toMatchObject({
+			corsOrigins: 'https://a.example/zoeken',
+			corsError: '"https://a.example/zoeken" is not a website origin.',
+			savingCors: false,
+		})
 	})
 
 	it('reports any other failed save', async () => {
@@ -306,11 +417,17 @@ describe('Settings saveCorsOrigins (REQ-SCO-003)', () => {
 		const state = page({ corsOrigins: '*' })
 		await Settings.methods.saveCorsOrigins.call(state)
 
-		expect(state).toMatchObject({ corsError: 'The websites could not be saved. Try again.', savingCors: false })
+		expect(state).toMatchObject({
+			corsError: 'The websites could not be saved. Try again.',
+			savingCors: false,
+		})
 	})
 
 	it.each([
-		['https://a.example,https://b.example', 'https://a.example\nhttps://b.example'],
+		[
+			'https://a.example,https://b.example',
+			'https://a.example\nhttps://b.example',
+		],
 		[' https://a.example , ', 'https://a.example'],
 		['*', '*'],
 		['', '*'],
@@ -330,7 +447,9 @@ describe('Settings saveCorsOrigins (REQ-SCO-003)', () => {
 
 	it('loads the stored allowlist into the field', () => {
 		const state = page({ channelSources: {}, parseChannelSources: () => ({}) })
-		Settings.methods.applyStoredConfiguration.call(state, { cors_allowed_origins: 'https://a.example,https://b.example' })
+		Settings.methods.applyStoredConfiguration.call(state, {
+			cors_allowed_origins: 'https://a.example,https://b.example',
+		})
 
 		expect(state.corsOrigins).toBe('https://a.example\nhttps://b.example')
 	})

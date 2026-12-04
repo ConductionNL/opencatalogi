@@ -57,31 +57,19 @@
                 ]
             },
             {
+                "get": "OCA\\OpenRegister\\Service\\RegisterResolverService"
+            },
+            {
+                "get": "OCP\\IAppConfig"
+            },
+            {
+                "config": "publication_register"
+            },
+            {
+                "config": "depublication_schema"
+            },
+            {
                 "objects": "getObjectService"
-            },
-            {
-                "get": "OCA\\OpenRegister\\Service\\RegisterResolverService"
-            },
-            {
-                "get": "OCP\\IAppConfig"
-            },
-            {
-                "config": "publication_register"
-            },
-            {
-                "config": "depublication_schema"
-            },
-            {
-                "get": "OCA\\OpenRegister\\Service\\RegisterResolverService"
-            },
-            {
-                "get": "OCP\\IAppConfig"
-            },
-            {
-                "config": "publication_register"
-            },
-            {
-                "config": "depublication_schema"
             },
             {
                 "save": [
@@ -139,31 +127,19 @@
                 ]
             },
             {
+                "get": "OCA\\OpenRegister\\Service\\RegisterResolverService"
+            },
+            {
+                "get": "OCP\\IAppConfig"
+            },
+            {
+                "config": "publication_register"
+            },
+            {
+                "config": "depublication_schema"
+            },
+            {
                 "objects": "getObjectService"
-            },
-            {
-                "get": "OCA\\OpenRegister\\Service\\RegisterResolverService"
-            },
-            {
-                "get": "OCP\\IAppConfig"
-            },
-            {
-                "config": "publication_register"
-            },
-            {
-                "config": "depublication_schema"
-            },
-            {
-                "get": "OCA\\OpenRegister\\Service\\RegisterResolverService"
-            },
-            {
-                "get": "OCP\\IAppConfig"
-            },
-            {
-                "config": "publication_register"
-            },
-            {
-                "config": "depublication_schema"
             },
             {
                 "save": [
@@ -215,31 +191,19 @@
                 ]
             },
             {
+                "get": "OCA\\OpenRegister\\Service\\RegisterResolverService"
+            },
+            {
+                "get": "OCP\\IAppConfig"
+            },
+            {
+                "config": "publication_register"
+            },
+            {
+                "config": "depublication_schema"
+            },
+            {
                 "objects": "getObjectService"
-            },
-            {
-                "get": "OCA\\OpenRegister\\Service\\RegisterResolverService"
-            },
-            {
-                "get": "OCP\\IAppConfig"
-            },
-            {
-                "config": "publication_register"
-            },
-            {
-                "config": "depublication_schema"
-            },
-            {
-                "get": "OCA\\OpenRegister\\Service\\RegisterResolverService"
-            },
-            {
-                "get": "OCP\\IAppConfig"
-            },
-            {
-                "config": "publication_register"
-            },
-            {
-                "config": "depublication_schema"
             },
             {
                 "save": [
@@ -291,31 +255,19 @@
                 ]
             },
             {
+                "get": "OCA\\OpenRegister\\Service\\RegisterResolverService"
+            },
+            {
+                "get": "OCP\\IAppConfig"
+            },
+            {
+                "config": "publication_register"
+            },
+            {
+                "config": "depublication_schema"
+            },
+            {
                 "objects": "getObjectService"
-            },
-            {
-                "get": "OCA\\OpenRegister\\Service\\RegisterResolverService"
-            },
-            {
-                "get": "OCP\\IAppConfig"
-            },
-            {
-                "config": "publication_register"
-            },
-            {
-                "config": "depublication_schema"
-            },
-            {
-                "get": "OCA\\OpenRegister\\Service\\RegisterResolverService"
-            },
-            {
-                "get": "OCP\\IAppConfig"
-            },
-            {
-                "config": "publication_register"
-            },
-            {
-                "config": "depublication_schema"
             },
             {
                 "save": [
@@ -395,6 +347,18 @@
                 ]
             },
             {
+                "get": "OCA\\OpenRegister\\Service\\RegisterResolverService"
+            },
+            {
+                "get": "OCP\\IAppConfig"
+            },
+            {
+                "config": "publication_register"
+            },
+            {
+                "config": "depublication_schema"
+            },
+            {
                 "objects": "getObjectService"
             }
         ]
@@ -418,31 +382,19 @@
                 ]
             },
             {
+                "get": "OCA\\OpenRegister\\Service\\RegisterResolverService"
+            },
+            {
+                "get": "OCP\\IAppConfig"
+            },
+            {
+                "config": "publication_register"
+            },
+            {
+                "config": "depublication_schema"
+            },
+            {
                 "objects": "getObjectService"
-            },
-            {
-                "get": "OCA\\OpenRegister\\Service\\RegisterResolverService"
-            },
-            {
-                "get": "OCP\\IAppConfig"
-            },
-            {
-                "config": "publication_register"
-            },
-            {
-                "config": "depublication_schema"
-            },
-            {
-                "get": "OCA\\OpenRegister\\Service\\RegisterResolverService"
-            },
-            {
-                "get": "OCP\\IAppConfig"
-            },
-            {
-                "config": "publication_register"
-            },
-            {
-                "config": "depublication_schema"
             },
             {
                 "save": [
@@ -478,9 +430,6 @@
                     "ambtenaar",
                     []
                 ]
-            },
-            {
-                "objects": "getObjectService"
             },
             {
                 "get": "OCA\\OpenRegister\\Service\\RegisterResolverService"
@@ -519,31 +468,19 @@
                 ]
             },
             {
+                "get": "OCA\\OpenRegister\\Service\\RegisterResolverService"
+            },
+            {
+                "get": "OCP\\IAppConfig"
+            },
+            {
+                "config": "publication_register"
+            },
+            {
+                "config": "depublication_schema"
+            },
+            {
                 "objects": "getObjectService"
-            },
-            {
-                "get": "OCA\\OpenRegister\\Service\\RegisterResolverService"
-            },
-            {
-                "get": "OCP\\IAppConfig"
-            },
-            {
-                "config": "publication_register"
-            },
-            {
-                "config": "depublication_schema"
-            },
-            {
-                "get": "OCA\\OpenRegister\\Service\\RegisterResolverService"
-            },
-            {
-                "get": "OCP\\IAppConfig"
-            },
-            {
-                "config": "publication_register"
-            },
-            {
-                "config": "depublication_schema"
             },
             {
                 "save": [
@@ -1011,31 +948,19 @@
                 ]
             },
             {
+                "get": "OCA\\OpenRegister\\Service\\RegisterResolverService"
+            },
+            {
+                "get": "OCP\\IAppConfig"
+            },
+            {
+                "config": "publication_register"
+            },
+            {
+                "config": "depublication_schema"
+            },
+            {
                 "objects": "getObjectService"
-            },
-            {
-                "get": "OCA\\OpenRegister\\Service\\RegisterResolverService"
-            },
-            {
-                "get": "OCP\\IAppConfig"
-            },
-            {
-                "config": "publication_register"
-            },
-            {
-                "config": "depublication_schema"
-            },
-            {
-                "get": "OCA\\OpenRegister\\Service\\RegisterResolverService"
-            },
-            {
-                "get": "OCP\\IAppConfig"
-            },
-            {
-                "config": "publication_register"
-            },
-            {
-                "config": "depublication_schema"
             },
             {
                 "save": [

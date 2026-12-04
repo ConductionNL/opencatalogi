@@ -20,7 +20,14 @@ import type { APIRequestContext, Page } from '@playwright/test'
 
 import { expect, test } from './authenticated-request.ts'
 import { dismissOverlays } from './spec-coverage/_nav.ts'
-import { createViaForm, dialog, fillField, rowAction, rowByTitle, waitIndexBody } from './workflows/_crud.ts'
+import {
+	createViaForm,
+	dialog,
+	fillField,
+	rowAction,
+	rowByTitle,
+	waitIndexBody,
+} from './workflows/_crud.ts'
 
 const APP = '/index.php/apps/opencatalogi'
 const API = `${APP}/api/glossary`
@@ -36,7 +43,9 @@ const CORRECTED = 'Een verzoek om publieke informatie bij een bestuursorgaan.'
  * @param request The request context.
  * @return The term.
  */
-async function publicTerm(request: APIRequestContext): Promise<Record<string, unknown> | undefined> {
+async function publicTerm(
+	request: APIRequestContext,
+): Promise<Record<string, unknown> | undefined> {
 	const response = await request.get(`${API}?_search=${encodeURIComponent(RUN)}`, {
 		headers: { Accept: 'application/json' },
 	})
@@ -55,17 +64,24 @@ async function publicTerm(request: APIRequestContext): Promise<Record<string, un
 async function openTerm(page: Page, request: APIRequestContext): Promise<void> {
 	const term = await publicTerm(request)
 	expect(term, 'the term exists').toBeDefined()
-	await page.goto(`${APP}/glossary/${String(term?.id ?? (term?.['@self'] as Record<string, unknown>)?.id)}`)
+	await page.goto(
+		`${APP}/glossary/${String(term?.id ?? (term?.['@self'] as Record<string, unknown>)?.id)}`,
+	)
 	await dismissOverlays(page)
-	await expect(page.getByRole('heading', { name: TERM })).toBeVisible({ timeout: 15000 })
+	await expect(page.getByRole('heading', { name: TERM })).toBeVisible({
+		timeout: 15000,
+	})
 }
 
 test.describe.serial('Glossary page', () => {
 	test.afterAll(async ({ request }) => {
 		const term = await publicTerm(request).catch(() => undefined)
-		const id = term?.id ?? (term?.['@self'] as Record<string, unknown> | undefined)?.id
+		const id =
+			term?.id ?? (term?.['@self'] as Record<string, unknown> | undefined)?.id
 		if (id) {
-			await request.delete(`/index.php/apps/openregister/api/objects/publication/glossary/${id}`)
+			await request.delete(
+				`/index.php/apps/openregister/api/objects/publication/glossary/${id}`,
+			)
 		}
 	})
 
@@ -77,7 +93,9 @@ test.describe.serial('Glossary page', () => {
 		await createViaForm(page, TERM, { Summary: SUMMARY }, 'Term')
 
 		await expect(rowByTitle(page, TERM)).toBeVisible({ timeout: 15000 })
-		await expect.poll(async () => (await publicTerm(request))?.title, { timeout: 15000 }).toBe(TERM)
+		await expect
+			.poll(async () => (await publicTerm(request))?.title, { timeout: 15000 })
+			.toBe(TERM)
 	})
 
 	test('an editor corrects a term', async ({ page, request }) => {
@@ -91,10 +109,17 @@ test.describe.serial('Glossary page', () => {
 		const form = dialog(page)
 		await expect(form).toBeVisible({ timeout: 10000 })
 		await fillField(form, 'Summary', CORRECTED)
-		await form.getByRole('button', { name: /^(save|opslaan)$/i }).first().click()
+		await form
+			.getByRole('button', { name: /^(save|opslaan)$/i })
+			.first()
+			.click()
 		await expect(form).toBeHidden({ timeout: 15000 })
 
-		await expect.poll(async () => (await publicTerm(request))?.summary, { timeout: 15000 }).toBe(CORRECTED)
+		await expect
+			.poll(async () => (await publicTerm(request))?.summary, {
+				timeout: 15000,
+			})
+			.toBe(CORRECTED)
 	})
 
 	test('an editor deletes a term', async ({ page, request }) => {
@@ -106,10 +131,15 @@ test.describe.serial('Glossary page', () => {
 		await rowAction(page, TERM, 'delete')
 		const confirm = dialog(page)
 		await expect(confirm).toBeVisible({ timeout: 10000 })
-		await confirm.getByRole('button', { name: /^(delete|verwijderen)$/i }).first().click()
+		await confirm
+			.getByRole('button', { name: /^(delete|verwijderen)$/i })
+			.first()
+			.click()
 		await expect(confirm).toBeHidden({ timeout: 15000 })
 
 		await expect(rowByTitle(page, TERM)).toBeHidden({ timeout: 15000 })
-		await expect.poll(async () => publicTerm(request), { timeout: 15000 }).toBeUndefined()
+		await expect
+			.poll(async () => publicTerm(request), { timeout: 15000 })
+			.toBeUndefined()
 	})
 })

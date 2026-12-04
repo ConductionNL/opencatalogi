@@ -53,7 +53,6 @@ class DcatService implements DcatServiceInterface {
 	 */
 	public const MAX_PER_PAGE = 1000;
 
-
 	/**
 	 * DcatService constructor.
 	 *
@@ -348,17 +347,17 @@ class DcatService implements DcatServiceInterface {
 	 * @spec openspec/specs/dcat-ap-harvest/spec.md#requirement-per-catalog-dcat-ap-nl-document-endpoint-dcat-001
 	 */
 	private function resolveCatalogScope(array $catalog, string $catalogSlug): array {
-		$schemas = $this->idList(raw: ($catalog['schemas'] ?? []));
+		$schemas = $this->schemaScope()->idList(raw: ($catalog['schemas'] ?? []));
 
 		return [
 			'catalogSlug' => $catalogSlug,
 			'catalogIri' => $this->catalogEndpointUrl(catalogSlug: $catalogSlug),
-			'registers' => $this->idList(raw: ($catalog['registers'] ?? [])),
+			'registers' => $this->schemaScope()->idList(raw: ($catalog['registers'] ?? [])),
 			'schemas' => $schemas,
 			'defaults' => $this->resolveDefaults(catalog: $catalog),
-			'schemaMappings' => $this->resolveSchemaMappings(schemaIds: $schemas),
-			'schemaHvds' => $this->resolveSchemaHvds(schemaIds: $schemas),
-			'catalogHvdDefault' => self::stringOrNull(value: ($catalog['dcatHvdCategory'] ?? null)),
+			'schemaMappings' => $this->schemaScope()->resolveSchemaMappings(schemaIds: $schemas),
+			'schemaHvds' => $this->schemaScope()->resolveSchemaHvds(schemaIds: $schemas),
+			'catalogHvdDefault' => $this->schemaScope()->stringOrNull(value: ($catalog['dcatHvdCategory'] ?? null)),
 			// PQM-002: attach W3C DQV quality measurements only when the catalog opts in.
 			'dqvExposure' => filter_var(($catalog['dqvExposure'] ?? false), FILTER_VALIDATE_BOOLEAN),
 		];
@@ -567,7 +566,7 @@ class DcatService implements DcatServiceInterface {
 			return $files;
 		}
 
-		return $this->tables->withDictionaryUrls(files: $files, publicationId: $publicationId, catalogSlug: $catalogSlug);
+		return $this->tables->getListing()->withDictionaryUrls(files: $files, publicationId: $publicationId, catalogSlug: $catalogSlug);
 	}//end withDictionaryUrls()
 
 	/**
@@ -887,7 +886,7 @@ class DcatService implements DcatServiceInterface {
 		$violations = $this->assurance->profileVersionViolations();
 		$licences = array_values(array_filter($collected, static fn (array $violation): bool => ($violation['axis'] ?? '') === 'dct:license'));
 
-		return array_merge($violations, $licences, $this->datasetViolations(document: $document, tag: []));
+		return array_merge($violations, $licences, $this->datasetChecks()->datasetViolations(document: $document, tag: []));
 	}//end validateCatalog()
 
 	/**
@@ -950,55 +949,9 @@ class DcatService implements DcatServiceInterface {
 		return array_merge(
 			$this->assurance->profileVersionViolations(),
 			$themeViolations,
-			$this->datasetViolations(document: $document, tag: ['axis' => 'mandatory'])
+			$this->datasetChecks()->datasetViolations(document: $document, tag: ['axis' => 'mandatory'])
 		);
 	}//end donlViolations()
-
-	/**
-	 * One violation per dataset in a document that lacks a mandatory property.
-	 *
-	 * @param array<string, mixed> $document The JSON-LD catalog document.
-	 * @param array<string, string> $tag Keys every violation carries between its iri and what is missing.
-	 *
-	 * @return array<int, array<string, mixed>> The violations.
-	 *
-	 * @spec openspec/specs/dcat-ap-harvest/spec.md#requirement-admin-configuration-and-feed-validation-dcat-010
-	 */
-	private function datasetViolations(array $document, array $tag): array {
-		$violations = [];
-		foreach ($this->serializer->graphNodes($document) as $node) {
-			$missing = [];
-			if (($node['@type'] ?? '') === 'dcat:Dataset') {
-				$missing = $this->mandatoryViolations(node: $node);
-			}
-
-			if ($missing !== []) {
-				$violations[] = ['iri' => ($node['@id'] ?? '')] + $tag + ['missing' => $missing];
-			}
-		}
-
-		return $violations;
-	}//end datasetViolations()
-
-	/**
-	 * Determine the DCAT-AP-NL mandatory properties missing from a dataset node.
-	 *
-	 * @param array<string, mixed> $node The dataset node.
-	 *
-	 * @return array<int, string> The missing mandatory property CURIEs.
-	 *
-	 * @spec openspec/specs/dcat-ap-harvest/spec.md#requirement-admin-configuration-and-feed-validation-dcat-010
-	 */
-	public function mandatoryViolations(array $node): array {
-		$missing = [];
-		foreach (self::MANDATORY_DATASET_PROPERTIES as $property) {
-			if (isset($node[$property]) === false || $node[$property] === '' || $node[$property] === []) {
-				$missing[] = $property;
-			}
-		}
-
-		return $missing;
-	}//end mandatoryViolations()
 
 	/**
 	 * The licences a licence picker offers, with the list's source and version.
@@ -1037,92 +990,6 @@ class DcatService implements DcatServiceInterface {
 	}//end getDcatEnabledCatalogs()
 
 	/**
-	 * Resolve per-schema DCAT mappings (or null for opted-out schemas).
-	 *
-	 * @param array<int, int> $schemaIds The catalog's configured schema IDs.
-	 *
-	 * @return array<int, array<string, string>|null> Map schemaId => mapping|null.
-	 *
-	 * @spec openspec/specs/dcat-ap-harvest/spec.md#requirement-schema-driven-dcat-mapping-via-x-dcat-annotation-dcat-004
-	 */
-	private function resolveSchemaMappings(array $schemaIds): array {
-		$mappings = [];
-		$schemaMapper = $this->getSchemaMapper();
-		foreach ($schemaIds as $schemaId) {
-			try {
-				$schema = $schemaMapper->find((int)$schemaId);
-				$schemaData = $schema->jsonSerialize();
-				$mappings[(int)$schemaId] = $this->mappingService->resolveMapping($schemaData);
-			} catch (\Throwable $e) {
-				$this->logger->debug('[DcatService] Could not resolve schema mapping', ['schema' => $schemaId, 'error' => $e->getMessage()]);
-				$mappings[(int)$schemaId] = DcatMappingService::DEFAULT_MAPPING;
-			}
-		}
-
-		return $mappings;
-	}//end resolveSchemaMappings()
-
-	/**
-	 * Resolve the optional `x-dcat.hvd` block for each schema.
-	 *
-	 * @param array<int, int> $schemaIds The catalog's schema IDs.
-	 *
-	 * @return array<int, array<string, mixed>|null> Schema ID → HVD config (or null).
-	 *
-	 * @spec openspec/specs/dcat-ap-harvest/spec.md
-	 */
-	private function resolveSchemaHvds(array $schemaIds): array {
-		$hvds = [];
-		$schemaMapper = $this->getSchemaMapper();
-		foreach ($schemaIds as $schemaId) {
-			try {
-				$schema = $schemaMapper->find((int)$schemaId);
-				$schemaData = $schema->jsonSerialize();
-				$hvds[(int)$schemaId] = $this->mappingService->resolveHvd($schemaData);
-			} catch (\Throwable $e) {
-				$hvds[(int)$schemaId] = null;
-			}
-		}
-
-		return $hvds;
-	}//end resolveSchemaHvds()
-
-	/**
-	 * Normalise a catalog register/schema list (array or JSON string) to integer IDs.
-	 *
-	 * @param array<mixed>|string|null $raw The catalog field value.
-	 *
-	 * @return array<int, int> The integer ID list.
-	 *
-	 * @SuppressWarnings(PHPMD.StaticAccess) JsonList::fromField() is a pure static function.
-	 */
-	private function idList(array|string|null $raw): array {
-		$ids = [];
-		foreach (JsonList::fromField(raw: $raw) as $value) {
-			if (is_numeric($value) === true) {
-				$ids[] = (int)$value;
-			}
-		}
-
-		return $ids;
-	}//end idList()
-
-	/**
-	 * The value when it is a string, otherwise null.
-	 *
-	 * @param mixed $value The value.
-	 *
-	 * @return string|null
-	 */
-	private static function stringOrNull(mixed $value): ?string {
-		if (is_string($value) === true) {
-			return $value;
-		}
-
-		return null;
-	}//end stringOrNull()
-
-	/**
 	 * Normalise an OpenRegister entity or array result to an array.
 	 *
 	 * @param mixed $item An ObjectEntity (jsonSerialize) or a plain array.
@@ -1140,4 +1007,35 @@ class DcatService implements DcatServiceInterface {
 
 		return [];
 	}//end toArray()
+
+	/**
+	 * The schema mappings and HVD blocks of a catalog's schemas.
+	 *
+	 * @return DcatSchemaScope The helper.
+	 */
+	private function schemaScope(): DcatSchemaScope {
+		return new DcatSchemaScope(schemaMapper: $this->getSchemaMapper(...), mappingService: $this->mappingService, logger: $this->logger);
+	}//end schemaScope()
+
+	/**
+	 * The mandatory-property checks of a document's datasets.
+	 *
+	 * @return DcatDatasetChecks The helper.
+	 */
+	private function datasetChecks(): DcatDatasetChecks {
+		return new DcatDatasetChecks(serializer: $this->serializer);
+	}//end datasetChecks()
+
+	/**
+	 * Determine the DCAT-AP-NL mandatory properties missing from a dataset node.
+	 *
+	 * @param array<string, mixed> $node The dataset node.
+	 *
+	 * @return array<int, string> The missing mandatory property CURIEs.
+	 *
+	 * @spec openspec/specs/dcat-ap-harvest/spec.md#requirement-admin-configuration-and-feed-validation-dcat-010
+	 */
+	public function mandatoryViolations(array $node): array {
+		return $this->datasetChecks()->mandatoryViolations(node: $node);
+	}//end mandatoryViolations()
 }//end class

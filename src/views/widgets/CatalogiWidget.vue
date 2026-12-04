@@ -26,7 +26,11 @@ import { objectStore } from '../../store/store.js'
 
 <script>
 // Components
-import { CnDataTable, CnWidgetEmptyState, registerIcons } from '@conduction/nextcloud-vue'
+import {
+	CnDataTable,
+	CnWidgetEmptyState,
+	registerIcons,
+} from '@conduction/nextcloud-vue'
 import { generateUrl } from '@nextcloud/router'
 import DatabaseOutline from 'vue-material-design-icons/DatabaseOutline.vue'
 // Icons

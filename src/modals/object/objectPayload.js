@@ -133,7 +133,8 @@ function applyEditedProperty(objectData, { key, schemaProperty, form }) {
 		delete objectData[key]
 		return
 	}
-	objectData[key] = schemaProperty.type === 'array' ? normalizeArrayValue(value) : value
+	objectData[key] =
+		schemaProperty.type === 'array' ? normalizeArrayValue(value) : value
 }
 
 /**
@@ -248,7 +249,9 @@ export function isEmptyValue(value) {
  * @return {boolean} True when it is validated
  */
 function isValidatedProperty(key, prop) {
-	return Boolean(prop) && prop.hideOnForm !== true && key !== '@self' && key !== 'id'
+	return (
+		Boolean(prop) && prop.hideOnForm !== true && key !== '@self' && key !== 'id'
+	)
 }
 
 /**

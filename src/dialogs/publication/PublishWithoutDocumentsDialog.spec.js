@@ -25,12 +25,14 @@ const stubs = {
 	NcCheckboxRadioSwitch: {
 		props: ['modelValue', 'disabled'],
 		emits: ['update:modelValue'],
-		template: '<label><input type="checkbox" :checked="modelValue" @change="$emit(\'update:modelValue\', $event.target.checked)"><slot /></label>',
+		template:
+			'<label><input type="checkbox" :checked="modelValue" @change="$emit(\'update:modelValue\', $event.target.checked)"><slot /></label>',
 	},
 	NcButton: {
 		props: ['disabled', 'variant'],
 		emits: ['click'],
-		template: '<button :disabled="disabled" @click="$emit(\'click\')"><slot /></button>',
+		template:
+			'<button :disabled="disabled" @click="$emit(\'click\')"><slot /></button>',
 	},
 	NcLoadingIcon: { template: '<span />' },
 }
@@ -52,7 +54,9 @@ const CONFIRM = '[data-testid="publish-without-documents-confirm"]'
 
 describe('PublishWithoutDocumentsDialog', () => {
 	it('warns that the named publication has no documents', () => {
-		const text = mountDialog().find('[data-testid="publish-without-documents-warning"]').text()
+		const text = mountDialog()
+			.find('[data-testid="publish-without-documents-warning"]')
+			.text()
 		expect(text).toContain('"Besluit parkeren" has no documents')
 		expect(text).toContain('no files and no document references')
 	})
@@ -84,7 +88,9 @@ describe('PublishWithoutDocumentsDialog', () => {
 
 	it('closes on Cancel and when the dialog is dismissed', async () => {
 		const wrapper = mountDialog()
-		await wrapper.find('[data-testid="publish-without-documents-cancel"]').trigger('click')
+		await wrapper
+			.find('[data-testid="publish-without-documents-cancel"]')
+			.trigger('click')
 		wrapper.findComponent({ name: 'NcDialog' }).vm.$emit('update:open', false)
 		expect(wrapper.emitted('close')).toHaveLength(2)
 		expect(wrapper.emitted('confirm')).toBeUndefined()

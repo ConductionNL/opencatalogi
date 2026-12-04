@@ -43,6 +43,8 @@ use RuntimeException;
  * @covers \OCA\OpenCatalogi\Middleware\StagingMiddleware
  * @uses   \OCA\OpenCatalogi\Service\InstanceMode
  * @uses   \OCA\OpenCatalogi\Http\TextResponse
+ * @uses \OCA\OpenCatalogi\Middleware\Support\ApiPathAliases
+ * @uses \OCA\OpenCatalogi\Middleware\Support\StandardProtocolPaths
  */
 class StagingMiddlewareTest extends TestCase {
 

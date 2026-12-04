@@ -2583,6 +2583,9 @@ OC.L10N.register(
         "The Woo information category the records this rule publishes are filed under, so they land in that category's sitemap (REQ-CVS-003).": "De Woo-informatiecategorie waaronder de records die deze regel publiceert vallen, zodat ze in de sitemap van die categorie terechtkomen (REQ-CVS-003).",
         "The dataset this publication was harvested from, as its @id in the source catalogue.": "De dataset waaruit deze publicatie geoogst is, als de @id in de broncatalogus.",
         "The harvest feed that brought this publication in, as its OpenRegister source uuid.": "De oogstfeed die deze publicatie binnenbracht, als de uuid van de OpenRegister-bron.",
+        "Modified at the source": "Gewijzigd bij de bron",
+        "The keywords of the dataset this publication was harvested from (dcat:keyword).": "De trefwoorden van de dataset waaruit deze publicatie geoogst is (dcat:keyword).",
+        "When the source catalogue last changed the dataset this publication was harvested from (dct:modified).": "Wanneer de broncatalogus de dataset waaruit deze publicatie geoogst is voor het laatst wijzigde (dct:modified).",
         "The route the value was found on.": "De route waarop de waarde gevonden werd.",
         "The routes through which a redacted value could be recovered that OpenRegister checked.": "De routes waarlangs een gelakte waarde te herleiden is en die OpenRegister gecontroleerd heeft.",
         "Verdict": "Oordeel",
@@ -2621,10 +2624,7 @@ OC.L10N.register(
         "Show": "Tonen",
         "Deprecated": "Vervallen",
         "Last refreshed {moment}": "Laatst ververst {moment}",
-        "This list cannot be read right now.": "Deze lijst kan nu niet worden gelezen.",
-        "Modified at the source": "Gewijzigd bij de bron",
-        "The keywords of the dataset this publication was harvested from (dcat:keyword).": "De trefwoorden van de dataset waaruit deze publicatie geoogst is (dcat:keyword).",
-        "When the source catalogue last changed the dataset this publication was harvested from (dct:modified).": "Wanneer de broncatalogus de dataset waaruit deze publicatie geoogst is voor het laatst wijzigde (dct:modified)."
+        "This list cannot be read right now.": "Deze lijst kan nu niet worden gelezen."
     },
     "nplurals=2; plural=(n != 1);"
 )

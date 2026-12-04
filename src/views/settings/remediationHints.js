@@ -27,11 +27,7 @@ const REMEDIATION_HINTS = {
 			'Could not connect — check that this instance is reachable from the public internet.',
 		),
 
-	'invalid-xml': (t) =>
-		t(
-			'opencatalogi',
-			'Response was not well-formed XML.',
-		),
+	'invalid-xml': (t) => t('opencatalogi', 'Response was not well-formed XML.'),
 
 	'no-diwoo-elements': (t) =>
 		t(
@@ -76,28 +72,16 @@ const REMEDIATION_HINTS = {
 		),
 
 	'no-publications-found': (t) =>
-		t(
-			'opencatalogi',
-			'Skipped — no publication URL was found to sample.',
-		),
+		t('opencatalogi', 'Skipped — no publication URL was found to sample.'),
 
 	'request-cap-reached': (t) =>
-		t(
-			'opencatalogi',
-			'Skipped — the per-run outbound request cap was reached.',
-		),
+		t('opencatalogi', 'Skipped — the per-run outbound request cap was reached.'),
 
 	'not-registered': (t) =>
-		t(
-			'opencatalogi',
-			'Not yet registered with the Woo-index.',
-		),
+		t('opencatalogi', 'Not yet registered with the Woo-index.'),
 
 	'registration-pending': (t) =>
-		t(
-			'opencatalogi',
-			'Registration requested but not yet confirmed.',
-		),
+		t('opencatalogi', 'Registration requested but not yet confirmed.'),
 
 	'url-mismatch': (t) =>
 		t(

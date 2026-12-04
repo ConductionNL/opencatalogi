@@ -20,7 +20,11 @@ const require = createRequire(import.meta.url)
 const { loadJsTranslations } = require('../../scripts/lib/l10n.js')
 
 const ROOT = path.resolve(__dirname, '../..')
-const PAGES = ['src/views/settings/Settings.vue', 'src/views/settings/AdminRoot.vue', 'src/views/settings/settingsTabs.js']
+const PAGES = [
+	'src/views/settings/Settings.vue',
+	'src/views/settings/AdminRoot.vue',
+	'src/views/settings/settingsTabs.js',
+]
 
 /**
  * The literal keys of every `t('opencatalogi', '...')` call in a file.
@@ -31,14 +35,18 @@ const PAGES = ['src/views/settings/Settings.vue', 'src/views/settings/AdminRoot.
 function keysIn(file) {
 	const source = readFileSync(path.join(ROOT, file), 'utf8')
 	const keys = []
-	for (const match of source.matchAll(/\bt\(\s*['"]opencatalogi['"]\s*,\s*(['"])((?:\\.|(?!\1).)*)\1/g)) {
+	for (const match of source.matchAll(
+		/\bt\(\s*['"]opencatalogi['"]\s*,\s*(['"])((?:\\.|(?!\1).)*)\1/g,
+	)) {
 		keys.push(match[2].replace(/\\(.)/g, '$1'))
 	}
 	return keys
 }
 
 describe('the admin settings page in Dutch', () => {
-	const json = JSON.parse(readFileSync(path.join(ROOT, 'l10n/nl.json'), 'utf8')).translations
+	const json = JSON.parse(
+		readFileSync(path.join(ROOT, 'l10n/nl.json'), 'utf8'),
+	).translations
 	const browser = loadJsTranslations(path.join(ROOT, 'l10n/nl.js')).translations
 	const keys = [...new Set(PAGES.flatMap(keysIn))]
 

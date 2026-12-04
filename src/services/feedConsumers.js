@@ -18,7 +18,11 @@ import { generateUrl } from '@nextcloud/router'
  * @spec openspec/changes/integration-feed-consumer-credentials/specs/ooapi-catalog-publication/spec.md#requirement-an-administrator-issues-a-key-to-a-consumer-for-one-catalogue-req-fcc-001
  */
 export function consumersUrl(catalogSlug, suffix = '') {
-	return generateUrl('/apps/opencatalogi/api/catalogs/{catalogSlug}/consumers', { catalogSlug }) + suffix
+	return (
+		generateUrl('/apps/opencatalogi/api/catalogs/{catalogSlug}/consumers', {
+			catalogSlug,
+		}) + suffix
+	)
 }
 
 /**
@@ -32,7 +36,9 @@ export async function listConsumers(catalogSlug) {
 	const { data } = await axios.get(consumersUrl(catalogSlug))
 	return {
 		consumers: Array.isArray(data?.results) ? data.results : [],
-		instanceAccounts: Array.isArray(data?.instanceAccounts) ? data.instanceAccounts.map(String) : [],
+		instanceAccounts: Array.isArray(data?.instanceAccounts)
+			? data.instanceAccounts.map(String)
+			: [],
 	}
 }
 
@@ -45,7 +51,10 @@ export async function listConsumers(catalogSlug) {
  * @spec openspec/changes/integration-feed-consumer-credentials/specs/ooapi-catalog-publication/spec.md#requirement-an-administrator-issues-a-key-to-a-consumer-for-one-catalogue-req-fcc-001
  */
 export async function addConsumer(catalogSlug, input) {
-	const { data } = await axios.post(consumersUrl(catalogSlug), { name: input.name, contact: input.contact })
+	const { data } = await axios.post(consumersUrl(catalogSlug), {
+		name: input.name,
+		contact: input.contact,
+	})
 	return data
 }
 
@@ -58,7 +67,10 @@ export async function addConsumer(catalogSlug, input) {
  * @spec openspec/changes/integration-feed-consumer-credentials/specs/ooapi-catalog-publication/spec.md#requirement-keys-rotate-without-an-outage-req-fcc-003
  */
 export async function generateKey(catalogSlug, consumerId) {
-	const { data } = await axios.post(consumersUrl(catalogSlug, `/${encodeURIComponent(consumerId)}/keys`), {})
+	const { data } = await axios.post(
+		consumersUrl(catalogSlug, `/${encodeURIComponent(consumerId)}/keys`),
+		{},
+	)
 	return data
 }
 
@@ -72,7 +84,13 @@ export async function generateKey(catalogSlug, consumerId) {
  * @spec openspec/changes/integration-feed-consumer-credentials/specs/ooapi-catalog-publication/spec.md#requirement-keys-rotate-without-an-outage-req-fcc-003
  */
 export async function revokeKey(catalogSlug, consumerId, keyId) {
-	const { data } = await axios.post(consumersUrl(catalogSlug, `/${encodeURIComponent(consumerId)}/keys/${encodeURIComponent(keyId)}/revoke`), {})
+	const { data } = await axios.post(
+		consumersUrl(
+			catalogSlug,
+			`/${encodeURIComponent(consumerId)}/keys/${encodeURIComponent(keyId)}/revoke`,
+		),
+		{},
+	)
 	return data
 }
 
@@ -85,7 +103,10 @@ export async function revokeKey(catalogSlug, consumerId, keyId) {
  * @spec openspec/changes/integration-feed-consumer-credentials/specs/ooapi-catalog-publication/spec.md#requirement-an-administrator-issues-a-key-to-a-consumer-for-one-catalogue-req-fcc-001
  */
 export async function disableConsumer(catalogSlug, consumerId) {
-	const { data } = await axios.post(consumersUrl(catalogSlug, `/${encodeURIComponent(consumerId)}/disable`), {})
+	const { data } = await axios.post(
+		consumersUrl(catalogSlug, `/${encodeURIComponent(consumerId)}/disable`),
+		{},
+	)
 	return data
 }
 
@@ -99,7 +120,13 @@ export async function disableConsumer(catalogSlug, consumerId) {
  * @spec openspec/changes/publications-for-signed-in-readers/specs/publications/spec.md#requirement-a-trusted-portal-reads-it-for-a-reader-at-the-required-level-req-psr-003
  */
 export async function setActForSignedInReaders(catalogSlug, consumerId, allowed) {
-	const { data } = await axios.put(consumersUrl(catalogSlug, `/${encodeURIComponent(consumerId)}/signed-in-readers`), { actForSignedInReaders: allowed === true })
+	const { data } = await axios.put(
+		consumersUrl(
+			catalogSlug,
+			`/${encodeURIComponent(consumerId)}/signed-in-readers`,
+		),
+		{ actForSignedInReaders: allowed === true },
+	)
 	return data
 }
 

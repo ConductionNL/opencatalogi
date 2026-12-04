@@ -82,7 +82,7 @@ describe('object store fetchCollection', () => {
 		vi.restoreAllMocks()
 	})
 
-	it('requests the type\'s register and schema with the default query and the database source for a non-indexed type', async () => {
+	it("requests the type's register and schema with the default query and the database source for a non-indexed type", async () => {
 		const { store } = preparedStore()
 		fetchMock.mockResolvedValue(answer({ results: [] }))
 
@@ -100,42 +100,90 @@ describe('object store fetchCollection', () => {
 		})
 	})
 
-	it('keeps the caller\'s source and takes register and schema ids out of objects', async () => {
+	it("keeps the caller's source and takes register and schema ids out of objects", async () => {
 		const { store } = preparedStore()
-		store.objectTypeRegistry.publication = { schema: { uuid: 's-uuid' }, register: { id: 4 } }
+		store.objectTypeRegistry.publication = {
+			schema: { uuid: 's-uuid' },
+			register: { id: 4 },
+		}
 		fetchMock.mockResolvedValue(answer({ results: [] }))
 
-		await store.fetchCollection('publication', { _source: 'index', _limit: 5, _schema: 1, _register: 2 })
+		await store.fetchCollection('publication', {
+			_source: 'index',
+			_limit: 5,
+			_schema: 1,
+			_register: 2,
+		})
 
 		const { path, query } = parsed(fetchMock.mock.calls[0][0])
 		expect(path).toBe('/index.php/apps/openregister/api/objects/4/s-uuid')
-		expect(query).toEqual({ _limit: '5', _page: '1', _extend: '@self.schema', _source: 'index' })
+		expect(query).toEqual({
+			_limit: '5',
+			_page: '1',
+			_extend: '@self.schema',
+			_source: 'index',
+		})
 	})
 
 	it('stores the results, pagination, objects cache and inner mirror, with facets that have buckets', async () => {
 		const { store, inner } = preparedStore()
-		fetchMock.mockResolvedValue(answer({
-			results: [{ id: 'a', title: 'A' }, { id: 'b', title: 'B' }],
-			total: 45,
-			page: 2,
-			limit: 10,
-			next: 'n',
-			facets: {
-				status: { buckets: [{ key: 'open', count: 3 }, { value: 'shut' }] },
-				kind: { data: { buckets: [{ key: 'k', count: 1 }] } },
-				empty: { other: true },
-			},
-		}))
+		fetchMock.mockResolvedValue(
+			answer({
+				results: [
+					{ id: 'a', title: 'A' },
+					{ id: 'b', title: 'B' },
+				],
+				total: 45,
+				page: 2,
+				limit: 10,
+				next: 'n',
+				facets: {
+					status: {
+						buckets: [{ key: 'open', count: 3 }, { value: 'shut' }],
+					},
+					kind: { data: { buckets: [{ key: 'k', count: 1 }] } },
+					empty: { other: true },
+				},
+			}),
+		)
 
 		await store.fetchCollection('theme')
 
-		expect(store.collections.theme).toEqual({ results: [{ id: 'a', title: 'A' }, { id: 'b', title: 'B' }] })
-		expect(store.pagination.theme).toEqual({ total: 45, page: 2, pages: 5, limit: 10, next: 'n', prev: null })
-		expect(store.objects.theme).toEqual({ a: { id: 'a', title: 'A' }, b: { id: 'b', title: 'B' } })
-		expect(inner.collections.theme).toEqual([{ id: 'a', title: 'A' }, { id: 'b', title: 'B' }])
-		expect(inner.pagination.theme).toEqual({ total: 45, page: 2, pages: 5, limit: 10 })
+		expect(store.collections.theme).toEqual({
+			results: [
+				{ id: 'a', title: 'A' },
+				{ id: 'b', title: 'B' },
+			],
+		})
+		expect(store.pagination.theme).toEqual({
+			total: 45,
+			page: 2,
+			pages: 5,
+			limit: 10,
+			next: 'n',
+			prev: null,
+		})
+		expect(store.objects.theme).toEqual({
+			a: { id: 'a', title: 'A' },
+			b: { id: 'b', title: 'B' },
+		})
+		expect(inner.collections.theme).toEqual([
+			{ id: 'a', title: 'A' },
+			{ id: 'b', title: 'B' },
+		])
+		expect(inner.pagination.theme).toEqual({
+			total: 45,
+			page: 2,
+			pages: 5,
+			limit: 10,
+		})
 		const facets = {
-			status: { values: [{ value: 'open', count: 3 }, { value: 'shut', count: 0 }] },
+			status: {
+				values: [
+					{ value: 'open', count: 3 },
+					{ value: 'shut', count: 0 },
+				],
+			},
 			kind: { values: [{ value: 'k', count: 1 }] },
 		}
 		expect(store.facets.theme).toEqual(facets)
@@ -150,7 +198,14 @@ describe('object store fetchCollection', () => {
 
 		await store.fetchCollection('theme')
 
-		expect(store.pagination.theme).toEqual({ total: 0, page: 1, pages: 1, limit: 20, next: null, prev: null })
+		expect(store.pagination.theme).toEqual({
+			total: 0,
+			page: 1,
+			pages: 1,
+			limit: 20,
+			next: null,
+			prev: null,
+		})
 	})
 
 	it('appends to the existing results when asked to', async () => {
@@ -173,14 +228,19 @@ describe('object store fetchCollection', () => {
 		await store.fetchCollection('theme')
 
 		expect(store.collections.theme.results).toEqual([{ id: 'a' }])
-		expect(console.warn).toHaveBeenCalledWith('Inner-store mirror skipped for theme:', 'no inner type')
+		expect(console.warn).toHaveBeenCalledWith(
+			'Inner-store mirror skipped for theme:',
+			'no inner type',
+		)
 	})
 
 	it('records the failure, clears loading and rethrows when the answer is not ok', async () => {
 		const { store } = preparedStore()
 		fetchMock.mockResolvedValue(answer({}, false))
 
-		await expect(store.fetchCollection('theme')).rejects.toThrow('Failed to fetch theme collection')
+		await expect(store.fetchCollection('theme')).rejects.toThrow(
+			'Failed to fetch theme collection',
+		)
 
 		expect(store.success.theme).toBe(false)
 		expect(store.errors.theme).toBe('Failed to fetch theme collection')
@@ -190,9 +250,11 @@ describe('object store fetchCollection', () => {
 	it('loads the settings first when they are missing', async () => {
 		const { store } = preparedStore()
 		store.settings = null
-		const fetchSettings = vi.spyOn(store, 'fetchSettings').mockImplementation(async () => {
-			store.settings = { objectTypes: [], configuration: {} }
-		})
+		const fetchSettings = vi
+			.spyOn(store, 'fetchSettings')
+			.mockImplementation(async () => {
+				store.settings = { objectTypes: [], configuration: {} }
+			})
 		fetchMock.mockResolvedValue(answer({ results: [] }))
 
 		await store.fetchCollection('theme')
@@ -203,7 +265,9 @@ describe('object store fetchCollection', () => {
 
 	it('refreshes the catalog menu entries after a bare catalog reload only', async () => {
 		const { store } = preparedStore()
-		const menu = vi.spyOn(store, 'fetchMenuCatalogs').mockResolvedValue(undefined)
+		const menu = vi
+			.spyOn(store, 'fetchMenuCatalogs')
+			.mockResolvedValue(undefined)
 		fetchMock.mockResolvedValue(answer({ results: [] }))
 
 		await store.fetchCollection('catalog', { _search: 'x' })
@@ -247,24 +311,42 @@ describe('object store menu catalogs', () => {
 	it('walks every page and keeps the catalogs with a slug as menu entries', async () => {
 		const { store } = preparedStore()
 		fetchMock
-			.mockResolvedValueOnce(answer({
-				results: [
-					{ id: 'c1', slug: 'one', title: 'One', registers: [3, '3', 0], schemas: '[7]' },
-					{ id: 'c2', title: 'No slug' },
-				],
-				pages: 2,
-			}))
-			.mockResolvedValueOnce(answer({
-				results: [{ '@self': { id: 'c3' }, slug: 42, title: { nl: 'x' } }],
-				pages: 2,
-			}))
+			.mockResolvedValueOnce(
+				answer({
+					results: [
+						{
+							id: 'c1',
+							slug: 'one',
+							title: 'One',
+							registers: [3, '3', 0],
+							schemas: '[7]',
+						},
+						{ id: 'c2', title: 'No slug' },
+					],
+					pages: 2,
+				}),
+			)
+			.mockResolvedValueOnce(
+				answer({
+					results: [
+						{ '@self': { id: 'c3' }, slug: 42, title: { nl: 'x' } },
+					],
+					pages: 2,
+				}),
+			)
 
 		await store.fetchMenuCatalogs()
 
 		expect(fetchMock).toHaveBeenCalledTimes(2)
 		const first = parsed(fetchMock.mock.calls[0][0])
-		expect(first.path).toBe('/index.php/apps/openregister/api/objects/reg-uuid/9')
-		expect(first.query).toMatchObject({ _limit: '100', _page: '1', _source: 'database' })
+		expect(first.path).toBe(
+			'/index.php/apps/openregister/api/objects/reg-uuid/9',
+		)
+		expect(first.query).toMatchObject({
+			_limit: '100',
+			_page: '1',
+			_source: 'database',
+		})
 		expect(parsed(fetchMock.mock.calls[1][0]).query._page).toBe('2')
 		expect(store.menuCatalogs).toEqual([
 			{ id: 'c1', slug: 'one', title: 'One', registers: [3], schemas: [7] },
@@ -275,7 +357,9 @@ describe('object store menu catalogs', () => {
 	it('stops at an empty page and derives the page count from the total', async () => {
 		const { store } = preparedStore()
 		fetchMock
-			.mockResolvedValueOnce(answer({ results: [{ id: 'c1', slug: 'one' }], total: 250 }))
+			.mockResolvedValueOnce(
+				answer({ results: [{ id: 'c1', slug: 'one' }], total: 250 }),
+			)
 			.mockResolvedValueOnce(answer({ results: 'none' }))
 
 		await store.fetchMenuCatalogs()
@@ -287,9 +371,18 @@ describe('object store menu catalogs', () => {
 	it('joins a walk that started after the given sequence instead of starting another', async () => {
 		const { store } = preparedStore()
 		let release
-		fetchMock.mockImplementation(() => new Promise((resolve) => {
-			release = () => resolve(answer({ results: [{ id: 'c1', slug: 'one' }], pages: 1 }))
-		}))
+		fetchMock.mockImplementation(
+			() =>
+				new Promise((resolve) => {
+					release = () =>
+						resolve(
+							answer({
+								results: [{ id: 'c1', slug: 'one' }],
+								pages: 1,
+							}),
+						)
+				}),
+		)
 
 		const first = store.fetchMenuCatalogs()
 		const joined = store.fetchMenuCatalogs(0)
@@ -304,9 +397,12 @@ describe('object store menu catalogs', () => {
 	it('discards a walk that a newer walk overtook', async () => {
 		const { store } = preparedStore()
 		const releases = []
-		fetchMock.mockImplementation(() => new Promise((resolve) => {
-			releases.push(resolve)
-		}))
+		fetchMock.mockImplementation(
+			() =>
+				new Promise((resolve) => {
+					releases.push(resolve)
+				}),
+		)
 
 		const older = store.fetchMenuCatalogs()
 		const newer = store.fetchMenuCatalogs()
@@ -323,20 +419,37 @@ describe('object store menu catalogs', () => {
 		const { store } = preparedStore()
 		fetchMock.mockResolvedValue(answer({}, false))
 
-		await expect(store.fetchMenuCatalogs()).rejects.toThrow('Failed to fetch menu catalogs')
+		await expect(store.fetchMenuCatalogs()).rejects.toThrow(
+			'Failed to fetch menu catalogs',
+		)
 		expect(store.menuCatalogs).toEqual([])
 	})
 
 	it('looks one catalog up by its exact slug', async () => {
 		const { store } = preparedStore()
-		fetchMock.mockResolvedValue(answer({
-			results: [{ id: 'x', slug: 'water-x' }, { id: 'w', slug: 'water', title: 'Water', schemas: [5] }],
-		}))
+		fetchMock.mockResolvedValue(
+			answer({
+				results: [
+					{ id: 'x', slug: 'water-x' },
+					{ id: 'w', slug: 'water', title: 'Water', schemas: [5] },
+				],
+			}),
+		)
 
 		const catalog = await store.fetchMenuCatalogBySlug('water')
 
-		expect(parsed(fetchMock.mock.calls[0][0]).query).toMatchObject({ slug: 'water', _limit: '2', _source: 'database' })
-		expect(catalog).toEqual({ id: 'w', slug: 'water', title: 'Water', registers: [], schemas: [5] })
+		expect(parsed(fetchMock.mock.calls[0][0]).query).toMatchObject({
+			slug: 'water',
+			_limit: '2',
+			_source: 'database',
+		})
+		expect(catalog).toEqual({
+			id: 'w',
+			slug: 'water',
+			title: 'Water',
+			registers: [],
+			schemas: [5],
+		})
 		expect(store.menuCatalogs).toEqual([])
 	})
 
@@ -346,6 +459,8 @@ describe('object store menu catalogs', () => {
 		expect(await store.fetchMenuCatalogBySlug('nope')).toBeNull()
 
 		fetchMock.mockResolvedValueOnce(answer({}, false))
-		await expect(store.fetchMenuCatalogBySlug('nope')).rejects.toThrow('Failed to fetch the catalog')
+		await expect(store.fetchMenuCatalogBySlug('nope')).rejects.toThrow(
+			'Failed to fetch the catalog',
+		)
 	})
 })

@@ -8,7 +8,10 @@
  */
 
 import axios from '@nextcloud/axios'
-import ActivatedOrganisations, { ACTIVATION_URL, SEARCH_URL } from './ActivatedOrganisations.vue'
+import ActivatedOrganisations, {
+	ACTIVATION_URL,
+	SEARCH_URL,
+} from './ActivatedOrganisations.vue'
 
 jest.mock('@nextcloud/axios', () => ({
 	__esModule: true,
@@ -23,8 +26,20 @@ jest.mock('@nextcloud/vue', () => ({
 	NcTextField: {},
 }))
 
-const DORDRECHT = { uri: 'https://identifier.overheid.nl/tooi/id/gemeente/gm0505', label: 'gemeente Dordrecht', notation: 'gm0505', active: true, deprecated: false }
-const ZWIJNDRECHT = { uri: 'https://identifier.overheid.nl/tooi/id/gemeente/gm0642', label: 'gemeente Zwijndrecht', notation: 'gm0642', active: false, deprecated: false }
+const DORDRECHT = {
+	uri: 'https://identifier.overheid.nl/tooi/id/gemeente/gm0505',
+	label: 'gemeente Dordrecht',
+	notation: 'gm0505',
+	active: true,
+	deprecated: false,
+}
+const ZWIJNDRECHT = {
+	uri: 'https://identifier.overheid.nl/tooi/id/gemeente/gm0642',
+	label: 'gemeente Zwijndrecht',
+	notation: 'gm0642',
+	active: false,
+	deprecated: false,
+}
 
 /**
  * A fresh component state with its computed properties.
@@ -32,7 +47,10 @@ const ZWIJNDRECHT = { uri: 'https://identifier.overheid.nl/tooi/id/gemeente/gm06
  * @return {object} The state.
  */
 function state() {
-	const fresh = { ...ActivatedOrganisations.methods, ...ActivatedOrganisations.data() }
+	const fresh = {
+		...ActivatedOrganisations.methods,
+		...ActivatedOrganisations.data(),
+	}
 	for (const [name, getter] of Object.entries(ActivatedOrganisations.computed)) {
 		Object.defineProperty(fresh, name, { get: getter.bind(fresh) })
 	}
@@ -50,24 +68,34 @@ describe('ActivatedOrganisations', () => {
 		axios.get.mockResolvedValueOnce({ data: { results: [], total: 0 } })
 		await vm.search()
 
-		expect(axios.get).toHaveBeenCalledWith(SEARCH_URL, { params: { search: '' } })
+		expect(axios.get).toHaveBeenCalledWith(SEARCH_URL, {
+			params: { search: '' },
+		})
 		expect(vm.results).toEqual([])
-		expect(vm.emptyText).toBe('No organisation is activated yet, so every organisation is named in the sitemap.')
+		expect(vm.emptyText).toBe(
+			'No organisation is activated yet, so every organisation is named in the sitemap.',
+		)
 	})
 
 	it('searches the registers by the trimmed query', async () => {
 		const vm = state()
 		vm.query = '  drecht '
-		axios.get.mockResolvedValueOnce({ data: { results: [DORDRECHT, ZWIJNDRECHT], total: 2 } })
+		axios.get.mockResolvedValueOnce({
+			data: { results: [DORDRECHT, ZWIJNDRECHT], total: 2 },
+		})
 		await vm.search()
 
-		expect(axios.get).toHaveBeenCalledWith(SEARCH_URL, { params: { search: 'drecht' } })
+		expect(axios.get).toHaveBeenCalledWith(SEARCH_URL, {
+			params: { search: 'drecht' },
+		})
 		expect(vm.results.map((row) => row.notation)).toEqual(['gm0505', 'gm0642'])
 
 		axios.get.mockResolvedValueOnce({ data: { results: [] } })
 		vm.query = 'nergens'
 		await vm.search()
-		expect(vm.emptyText).toBe('No organisation in the TOOI register matches this search.')
+		expect(vm.emptyText).toBe(
+			'No organisation in the TOOI register matches this search.',
+		)
 	})
 
 	it('activates and deactivates one organisation', async () => {
@@ -76,9 +104,15 @@ describe('ActivatedOrganisations', () => {
 		axios.put.mockResolvedValue({ data: {} })
 
 		await vm.setActive(ZWIJNDRECHT, true)
-		expect(axios.put).toHaveBeenCalledWith(ACTIVATION_URL, { entry: ZWIJNDRECHT.uri, active: true })
+		expect(axios.put).toHaveBeenCalledWith(ACTIVATION_URL, {
+			entry: ZWIJNDRECHT.uri,
+			active: true,
+		})
 		await vm.setActive(DORDRECHT, false)
-		expect(axios.put).toHaveBeenCalledWith(ACTIVATION_URL, { entry: DORDRECHT.uri, active: false })
+		expect(axios.put).toHaveBeenCalledWith(ACTIVATION_URL, {
+			entry: DORDRECHT.uri,
+			active: false,
+		})
 
 		expect(vm.results.map((row) => row.active)).toEqual([false, true])
 		expect(vm.busy).toBe(false)
@@ -87,11 +121,17 @@ describe('ActivatedOrganisations', () => {
 	it('names the organisation when the activation is refused, and keeps its switch', async () => {
 		const vm = state()
 		vm.results = [ZWIJNDRECHT]
-		axios.put.mockRejectedValueOnce({ response: { data: { error: 'This organisation cannot be activated: ended' } } })
+		axios.put.mockRejectedValueOnce({
+			response: {
+				data: { error: 'This organisation cannot be activated: ended' },
+			},
+		})
 
 		await vm.setActive(ZWIJNDRECHT, true)
 
-		expect(vm.error).toBe('gemeente Zwijndrecht: This organisation cannot be activated: ended')
+		expect(vm.error).toBe(
+			'gemeente Zwijndrecht: This organisation cannot be activated: ended',
+		)
 		expect(vm.results[0].active).toBe(false)
 	})
 

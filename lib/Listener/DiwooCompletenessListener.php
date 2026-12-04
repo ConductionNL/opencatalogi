@@ -111,9 +111,9 @@ class DiwooCompletenessListener implements IEventListener {
 		[$entity, $declared] = $scope;
 		$data = array_merge(($entity->getObject() ?? []), $event->getModifiedData());
 		$errors = [];
-		$modified = $this->normalisedTypes(data: $data, errors: $errors);
+		$modified = $this->fieldRules()->normalised(data: $data, errors: $errors);
 		$data = array_merge($data, $modified);
-		$errors = array_merge($errors, self::validityErrors(data: $data));
+		$errors = array_merge($errors, $this->fieldRules()->validityErrors(data: $data));
 		if ($this->mustBeComplete(data: $data, declared: $declared) === true) {
 			$errors = array_merge($errors, $this->mandatoryErrors(data: $data, entity: $entity));
 		}
@@ -210,7 +210,7 @@ class DiwooCompletenessListener implements IEventListener {
 	 */
 	private function declaredSlugs(): array {
 		$declared = [];
-		foreach ($this->categories->all() as $code => $record) {
+		foreach (array_keys($this->categories->all()) as $code) {
 			foreach ($this->categories->schemasFor(code: (string)$code) as $slug) {
 				$declared[] = strtolower((string)$slug);
 			}
@@ -220,156 +220,13 @@ class DiwooCompletenessListener implements IEventListener {
 	}//end declaredSlugs()
 
 	/**
-	 * The document types rewritten to their list member's URI; an unknown one is an error.
+	 * The field rules a save is held to.
 	 *
-	 * @param array<string, mixed> $data The publication.
-	 * @param array<string, string> $errors The errors, appended to.
-	 *
-	 * @return array<string, mixed> The rewritten fields.
+	 * @return PublicationFieldRules The rules.
 	 */
-	private function normalisedTypes(array $data, array &$errors): array {
-		return array_merge(
-			$this->normalisedType(data: $data, errors: $errors),
-			$this->normalisedPerFileTypes(data: $data, errors: $errors)
-		);
-	}//end normalisedTypes()
-
-	/**
-	 * The publication's document type rewritten to its list member's URI; an unknown one is an error.
-	 *
-	 * @param array<string, mixed>  $data   The publication.
-	 * @param array<string, string> $errors The errors, appended to.
-	 *
-	 * @return array<string, mixed> The rewritten field, or none.
-	 */
-	private function normalisedType(array $data, array &$errors): array {
-		$type = $data['documentsoort'] ?? null;
-		if ($type === null || $type === '') {
-			return [];
-		}
-
-		$uri = $this->documentsoortUri(type: $type);
-		if ($uri === null) {
-			$errors['documentsoort'] = 'is not a member of the national list of document types';
-			return [];
-		}
-
-		if ($uri !== $type) {
-			return ['documentsoort' => $uri];
-		}
-
-		return [];
-	}//end normalisedType()
-
-	/**
-	 * The per-file document types rewritten to their list members' URIs; an unknown one is an error.
-	 *
-	 * @param array<string, mixed>  $data   The publication.
-	 * @param array<string, string> $errors The errors, appended to.
-	 *
-	 * @return array<string, mixed> The rewritten field, or none.
-	 */
-	private function normalisedPerFileTypes(array $data, array &$errors): array {
-		$perFile = $data['fileDocumentsoorten'] ?? null;
-		if ($perFile === null || $perFile === []) {
-			return [];
-		}
-
-		$rewritten = $this->normalisedFileTypes(perFile: $perFile);
-		if ($rewritten === null) {
-			$errors['fileDocumentsoorten'] = 'names a document type that is not a member of the national list of document types';
-			return [];
-		}
-
-		if ($rewritten !== $perFile) {
-			return ['fileDocumentsoorten' => $rewritten];
-		}
-
-		return [];
-	}//end normalisedPerFileTypes()
-
-	/**
-	 * The per-file document types as URIs, or null when one does not resolve.
-	 *
-	 * @param mixed $perFile The stored value: file id to document type.
-	 *
-	 * @return array<string, string>|null The rewritten map, or null.
-	 */
-	private function normalisedFileTypes(mixed $perFile): ?array {
-		if (is_array($perFile) === false) {
-			return null;
-		}
-
-		$rewritten = [];
-		foreach ($perFile as $fileId => $type) {
-			$uri = $this->documentsoortUri(type: $type);
-			if ($uri === null) {
-				return null;
-			}
-
-			$rewritten[$fileId] = $uri;
-		}
-
-		return $rewritten;
-	}//end normalisedFileTypes()
-
-	/**
-	 * The URI of the list member a document type names, or null when it names none.
-	 *
-	 * @param mixed $type The value given: a URI, code or label.
-	 *
-	 * @return string|null The member's URI.
-	 * @spec openspec/changes/archive/2026-11-29-woo-value-lists-on-the-concept-register/specs/woo-compliance/spec.md#requirement-the-tooi-lists-are-read-from-openregisters-vocabulary-register-req-wvc-001
-	 */
-	private function documentsoortUri(mixed $type): ?string {
-		if (is_string($type) === false) {
-			return null;
-		}
-
-		try {
-			return ($this->vocabulary->resolveDocumentsoort($type)['uri'] ?? null);
-		} catch (\Throwable) {
-			// An unreadable vocabulary register names no member: the save is refused, never waved through.
-			return null;
-		}
-	}//end documentsoortUri()
-
-	/**
-	 * A validity that ends before it starts, as an error on validUntil.
-	 *
-	 * @param array<string, mixed> $data The publication.
-	 *
-	 * @return array<string, string> The error, or none.
-	 */
-	private static function validityErrors(array $data): array {
-		$from = self::dayOf(value: $data['validFrom'] ?? null);
-		$until = self::dayOf(value: $data['validUntil'] ?? null);
-		if ($from !== null && $until !== null && $until < $from) {
-			return ['validUntil' => 'ends before validFrom'];
-		}
-
-		return [];
-	}//end validityErrors()
-
-	/**
-	 * A date value as Y-m-d, or null when there is none or it does not parse.
-	 *
-	 * @param mixed $value The stored value.
-	 *
-	 * @return string|null The day.
-	 */
-	private static function dayOf(mixed $value): ?string {
-		if (is_string($value) === false || trim($value) === '') {
-			return null;
-		}
-
-		$time = strtotime($value);
-		if ($time === false) {
-			return null;
-		}
-
-		return gmdate('Y-m-d', $time);
-	}//end dayOf()
+	private function fieldRules(): PublicationFieldRules {
+		return new PublicationFieldRules(vocabulary: $this->vocabulary);
+	}//end fieldRules()
 
 	/**
 	 * Whether the save makes a Woo publication public, now or on a scheduled date.

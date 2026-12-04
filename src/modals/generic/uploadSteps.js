@@ -44,7 +44,8 @@ export function failedUploadsMessage(results) {
 	if (rejected.length === 0) {
 		return null
 	}
-	const shown = rejected.find((r) => r.reason?.response?.status === 429) ?? rejected[0]
+	const shown =
+		rejected.find((r) => r.reason?.response?.status === 429) ?? rejected[0]
 	return uploadErrorMessage(shown.reason)
 }
 
@@ -124,8 +125,11 @@ export async function fetchPublicationFiles(ids, publication) {
 	const url = publicationFilesUrl(ids, publication)
 	const results = []
 	for (let page = 1; ; page++) {
-		const response = await fetch(`${url}?_limit=${FILES_PAGE_SIZE}&_page=${page}`)
-		const data = response.ok === false ? null : await response.json().catch(() => null)
+		const response = await fetch(
+			`${url}?_limit=${FILES_PAGE_SIZE}&_page=${page}`,
+		)
+		const data =
+			response.ok === false ? null : await response.json().catch(() => null)
 		if (!Array.isArray(data?.results)) {
 			return null
 		}

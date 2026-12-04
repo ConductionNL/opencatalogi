@@ -52,8 +52,11 @@ describe('the theme editor features a subject', () => {
 	const detail = page(manifest, 'ThemeDetail')
 	const index = page(manifest, 'Themes')
 	const data = detail.config.widgets.find((widget) => widget.id === 'theme-data')
-	const list = detail.config.widgets.find((widget) => widget.id === 'theme-publications')
-	const theme = readJson(path.join(ROOT, 'lib/Settings/publication_register.json')).components.schemas.theme.properties
+	const list = detail.config.widgets.find(
+		(widget) => widget.id === 'theme-publications',
+	)
+	const theme = readJson(path.join(ROOT, 'lib/Settings/publication_register.json'))
+		.components.schemas.theme.properties
 
 	it('names properties the theme schema declares', () => {
 		expect(theme.featured.type).toBe('boolean')
@@ -71,7 +74,10 @@ describe('the theme editor features a subject', () => {
 	it('asks for the order in the create and edit forms only once featured', () => {
 		for (const config of [detail.config, index.config]) {
 			expect(config.excludeFields ?? []).not.toContain('featured')
-			expect(config.fieldOverrides.featuredOrder.condition).toEqual({ field: 'featured', truthy: true })
+			expect(config.fieldOverrides.featuredOrder.condition).toEqual({
+				field: 'featured',
+				truthy: true,
+			})
 		}
 	})
 

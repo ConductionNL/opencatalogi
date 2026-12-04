@@ -32,6 +32,7 @@ use RuntimeException;
  *
  * @covers \OCA\OpenCatalogi\Service\ValueList\ValueListView
  * @covers \OCA\OpenCatalogi\Service\ValueList\ValueListMerge
+ * @uses \OCA\OpenCatalogi\Service\ValueList\CategoryApplicability
  */
 class ValueListViewTest extends TestCase {
 

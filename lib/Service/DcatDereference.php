@@ -69,6 +69,8 @@ class DcatDereference implements DcatDereferenceInterface {
 	 *
 	 * @return string|null `turtle`, `rdfxml` or `html`; null for anything else, the publication JSON answers that.
 	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) DcatNegotiation::preferred() is a pure reading of the Accept header.
+	 *
 	 * @spec openspec/changes/archive/2026-11-29-dcat-catalogue-completion/specs/dcat-ap-harvest/spec.md#requirement-the-catalogue-and-dataset-iris-dereference-as-linked-data-req-dcc-003
 	 */
 	public static function preferred(?string $accept): ?string {

@@ -65,8 +65,14 @@ describe('Navigation Store', () => {
 	it('keeps dialog properties and hands transfer data over once', () => {
 		const store = useNavigationStore()
 
-		store.setDialog('deletePublication', { objectType: 'publication', isMultiple: true })
-		expect(store.dialogProperties).toEqual({ objectType: 'publication', isMultiple: true })
+		store.setDialog('deletePublication', {
+			objectType: 'publication',
+			isMultiple: true,
+		})
+		expect(store.dialogProperties).toEqual({
+			objectType: 'publication',
+			isMultiple: true,
+		})
 		store.setDialog('deleteCatalogi')
 		expect(store.dialogProperties).toBeNull()
 

@@ -11,7 +11,10 @@
 import DashboardSideBar from './DashboardSideBar.vue'
 import { objectStore } from '../../store/store.js'
 
-jest.mock('@nextcloud/axios', () => ({ __esModule: true, default: { post: jest.fn() } }))
+jest.mock('@nextcloud/axios', () => ({
+	__esModule: true,
+	default: { post: jest.fn() },
+}))
 jest.mock('@nextcloud/vue', () => ({}))
 jest.mock('../../composables/UseFileSelection.js', () => {
 	const mockFiles = { value: null }
@@ -78,7 +81,10 @@ describe('DashboardSideBar on mount', () => {
 
 		DashboardSideBar.mounted.call(ctx)
 
-		expect(objectStore.fetchCollection.mock.calls).toEqual([['publication'], ['attachment']])
+		expect(objectStore.fetchCollection.mock.calls).toEqual([
+			['publication'],
+			['attachment'],
+		])
 		expect(ctx.fetchCatalogi).toHaveBeenCalledTimes(1)
 		expect(ctx.fetchPublicationType).toHaveBeenCalledTimes(1)
 	})
@@ -100,7 +106,10 @@ describe('DashboardSideBar on mount', () => {
 
 describe('DashboardSideBar fetchCatalogi', () => {
 	it('offers every catalog by id and title, with none chosen', async () => {
-		const catalogs = [{ id: 'c1', title: 'Woo' }, { id: 'c2', title: 'Raad' }]
+		const catalogs = [
+			{ id: 'c1', title: 'Woo' },
+			{ id: 'c2', title: 'Raad' },
+		]
 		objectStore.fetchCollection.mockResolvedValue({ data: catalogs })
 		const ctx = vm({ catalogi: { options: [], value: { id: 'old' } } })
 
@@ -110,13 +119,21 @@ describe('DashboardSideBar fetchCatalogi', () => {
 
 		expect(objectStore.fetchCollection).toHaveBeenCalledWith('catalogus')
 		expect(ctx.catalogiList).toBe(catalogs)
-		expect(ctx.catalogi).toEqual({ options: [{ id: 'c1', label: 'Woo' }, { id: 'c2', label: 'Raad' }], value: null })
+		expect(ctx.catalogi).toEqual({
+			options: [
+				{ id: 'c1', label: 'Woo' },
+				{ id: 'c2', label: 'Raad' },
+			],
+			value: null,
+		})
 		expect(ctx.catalogiLoading).toBe(false)
 	})
 
 	it('stops loading and keeps the choices when the fetch fails', async () => {
 		objectStore.fetchCollection.mockRejectedValue(new Error('offline'))
-		const ctx = vm({ catalogi: { options: [{ id: 'c1', label: 'Woo' }], value: null } })
+		const ctx = vm({
+			catalogi: { options: [{ id: 'c1', label: 'Woo' }], value: null },
+		})
 
 		ctx.fetchCatalogi()
 		await flush()
@@ -162,7 +179,11 @@ describe('DashboardSideBar addPublication', () => {
 	 */
 	function filled() {
 		const ctx = vm({ addAttachment: jest.fn() })
-		ctx.publicationItem = { ...ctx.publicationItem, title: 'Besluit', summary: 'Kort' }
+		ctx.publicationItem = {
+			...ctx.publicationItem,
+			title: 'Besluit',
+			summary: 'Kort',
+		}
 		ctx.catalogi = { options: [], value: { id: 'c1' } }
 		ctx.publicationType = { value: { id: 't1' } }
 		return ctx
@@ -170,7 +191,10 @@ describe('DashboardSideBar addPublication', () => {
 
 	it('creates the publication in the chosen catalog and type, then refreshes and clears', async () => {
 		jest.useFakeTimers()
-		objectStore.createObject.mockResolvedValue({ ok: true, json: async () => ({ id: 42, title: 'Besluit' }) })
+		objectStore.createObject.mockResolvedValue({
+			ok: true,
+			json: async () => ({ id: 42, title: 'Besluit' }),
+		})
 		const ctx = filled()
 		ctx.success = true
 
@@ -201,19 +225,28 @@ describe('DashboardSideBar addPublication', () => {
 
 	it('uploads the selected file onto the new publication', async () => {
 		mockFiles.value = [{ name: 'besluit.pdf' }]
-		objectStore.createObject.mockResolvedValue({ ok: true, json: async () => ({ id: 42, title: 'Besluit' }) })
+		objectStore.createObject.mockResolvedValue({
+			ok: true,
+			json: async () => ({ id: 42, title: 'Besluit' }),
+		})
 		const ctx = filled()
 
 		ctx.addPublication()
 		await flush()
 
 		expect(ctx.addAttachment).toHaveBeenCalledTimes(1)
-		expect(ctx.addAttachment.mock.calls[0][0]).toMatchObject({ id: '42', title: 'Besluit' })
+		expect(ctx.addAttachment.mock.calls[0][0]).toMatchObject({
+			id: '42',
+			title: 'Besluit',
+		})
 	})
 
 	it('uploads nothing when the publication was refused', async () => {
 		mockFiles.value = [{ name: 'besluit.pdf' }]
-		objectStore.createObject.mockResolvedValue({ ok: false, json: async () => ({}) })
+		objectStore.createObject.mockResolvedValue({
+			ok: false,
+			json: async () => ({}),
+		})
 		const ctx = filled()
 
 		ctx.addPublication()
@@ -245,11 +278,16 @@ describe('DashboardSideBar handleViewPublication', () => {
 	 * @return {object} The context.
 	 */
 	function routed(routeSlug) {
-		return vm({ $router: { push: jest.fn() }, $route: { params: { catalogSlug: routeSlug } } })
+		return vm({
+			$router: { push: jest.fn() },
+			$route: { params: { catalogSlug: routeSlug } },
+		})
 	}
 
 	beforeEach(() => {
-		objectStore.getCollection.mockReturnValue({ results: [{ id: 'c1', slug: 'woo' }] })
+		objectStore.getCollection.mockReturnValue({
+			results: [{ id: 'c1', slug: 'woo' }],
+		})
 	})
 
 	it('opens the publication under the catalog it is listed in', () => {
@@ -258,7 +296,10 @@ describe('DashboardSideBar handleViewPublication', () => {
 
 		ctx.handleViewPublication(publication)
 
-		expect(objectStore.setActiveObject).toHaveBeenCalledWith('publication', publication)
+		expect(objectStore.setActiveObject).toHaveBeenCalledWith(
+			'publication',
+			publication,
+		)
 		expect(ctx.$router.push).toHaveBeenCalledWith('/publications/woo/p1')
 	})
 

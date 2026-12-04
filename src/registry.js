@@ -56,17 +56,50 @@ import { navigationStore, objectStore } from './store/store.js'
 // `lazyComponent` keeps the loaded definition in a ref, so CnPageRenderer
 // reads the props a page declares once it has arrived (resolveLazyComponent)
 // and forwards its title, icon and other lifted props as before.
-const DashboardView = lazyComponent(() => import('./views/dashboard/Dashboard.vue'), 'DashboardView')
-const CatalogsIndexView = lazyComponent(() => import('./views/catalogi/CatalogiIndex.vue'), 'CatalogsIndexView')
-const CatalogDetailPageView = lazyComponent(() => import('./views/catalogi/CatalogDetailPage.vue'), 'CatalogDetailPageView')
-const CatalogPublicationsIndex = lazyComponent(() => import('./views/publications/CatalogPublicationsIndex.vue'), 'CatalogPublicationsIndex')
-const WooBatchDetailView = lazyComponent(() => import('./views/woo/WooBatchDetail.vue'), 'WooBatchDetailView')
-const WooRedactionView = lazyComponent(() => import('./views/disclosure/Redaction.vue'), 'WooRedactionView')
-const HarvestFeedDetailView = lazyComponent(() => import('./views/settings/HarvestFeedDetail.vue'), 'HarvestFeedDetailView')
-const HarvestReviewView = lazyComponent(() => import('./views/harvest/HarvestReview.vue'), 'HarvestReviewView')
-const FederationDirectory = lazyComponent(() => import('./views/directory/FederationDirectory.vue'), 'FederationDirectory')
-const FederationSearch = lazyComponent(() => import('./views/search/FederationSearch.vue'), 'FederationSearch')
-const FederatedPublicationView = lazyComponent(() => import('./views/federation/FederatedPublicationView.vue'), 'FederatedPublicationView')
+const DashboardView = lazyComponent(
+	() => import('./views/dashboard/Dashboard.vue'),
+	'DashboardView',
+)
+const CatalogsIndexView = lazyComponent(
+	() => import('./views/catalogi/CatalogiIndex.vue'),
+	'CatalogsIndexView',
+)
+const CatalogDetailPageView = lazyComponent(
+	() => import('./views/catalogi/CatalogDetailPage.vue'),
+	'CatalogDetailPageView',
+)
+const CatalogPublicationsIndex = lazyComponent(
+	() => import('./views/publications/CatalogPublicationsIndex.vue'),
+	'CatalogPublicationsIndex',
+)
+const WooBatchDetailView = lazyComponent(
+	() => import('./views/woo/WooBatchDetail.vue'),
+	'WooBatchDetailView',
+)
+const WooRedactionView = lazyComponent(
+	() => import('./views/disclosure/Redaction.vue'),
+	'WooRedactionView',
+)
+const HarvestFeedDetailView = lazyComponent(
+	() => import('./views/settings/HarvestFeedDetail.vue'),
+	'HarvestFeedDetailView',
+)
+const HarvestReviewView = lazyComponent(
+	() => import('./views/harvest/HarvestReview.vue'),
+	'HarvestReviewView',
+)
+const FederationDirectory = lazyComponent(
+	() => import('./views/directory/FederationDirectory.vue'),
+	'FederationDirectory',
+)
+const FederationSearch = lazyComponent(
+	() => import('./views/search/FederationSearch.vue'),
+	'FederationSearch',
+)
+const FederatedPublicationView = lazyComponent(
+	() => import('./views/federation/FederatedPublicationView.vue'),
+	'FederatedPublicationView',
+)
 
 export default {
 	// Header-action handler: the Integrations page's Add integration

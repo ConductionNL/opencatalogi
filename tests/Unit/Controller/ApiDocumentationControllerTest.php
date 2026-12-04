@@ -28,6 +28,7 @@ use RuntimeException;
  * @covers \OCA\OpenCatalogi\Controller\ApiDocumentationController
  * @uses   \OCA\OpenCatalogi\Controller\AnswersCrossOriginReadRequests
  * @uses   \OCA\OpenCatalogi\Controller\CorsAllowlist
+ * @uses \OCA\OpenCatalogi\Controller\AnswersCrossOriginSearchRequests
  */
 class ApiDocumentationControllerTest extends TestCase {
 

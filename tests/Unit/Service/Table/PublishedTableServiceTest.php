@@ -206,6 +206,10 @@ class TableFakeOpenRegister {
  * Publishing a CSV as a table, and reading its rows and dictionary.
  *
  * @covers \OCA\OpenCatalogi\Service\Table\PublishedTableService
+ * @covers \OCA\OpenCatalogi\Service\Table\TableImport
+ * @covers \OCA\OpenCatalogi\Service\Table\PublishedTableListing
+ * @covers \OCA\OpenCatalogi\Service\Table\PublishedTableRecords
+ * @covers \OCA\OpenCatalogi\Service\Table\TableImportMessages
  * @uses   \OCA\OpenCatalogi\Service\Table\ColumnTypes
  * @uses   \OCA\OpenCatalogi\Contract\TableFile
  * @uses   \OCA\OpenCatalogi\Service\Table\TableImportRun
@@ -500,7 +504,7 @@ class PublishedTableServiceTest extends TestCase {
 			],
 		];
 
-		$tables = $this->serviceWithUrls()->tablesOf(publicationId: 'p1', catalogSlug: 'speeltuinen');
+		$tables = $this->serviceWithUrls()->getListing()->tablesOf(publicationId: 'p1', catalogSlug: 'speeltuinen');
 
 		$this->assertSame(
 			[
@@ -531,11 +535,11 @@ class PublishedTableServiceTest extends TestCase {
 	 * @return void
 	 */
 	public function testTablesOfWithoutAPublicationOrUrlGenerator(): void {
-		$this->assertSame([], $this->service->tablesOf(publicationId: '', catalogSlug: 'c'));
+		$this->assertSame([], $this->service->getListing()->tablesOf(publicationId: '', catalogSlug: 'c'));
 		$this->assertSame([], $this->openRegister->searches);
 
 		$this->openRegister->searchAnswer = ['results' => [['id' => 't1', 'file' => '77', 'status' => 'ready']]];
-		$tables = $this->service->tablesOf(publicationId: 'p1', catalogSlug: 'c');
+		$tables = $this->service->getListing()->tablesOf(publicationId: 'p1', catalogSlug: 'c');
 		$this->assertSame('', $tables[0]['rowsUrl']);
 		$this->assertSame('', $tables[0]['dictionaryUrl']);
 		$this->assertSame(0, $tables[0]['rowCount']);
@@ -555,7 +559,7 @@ class PublishedTableServiceTest extends TestCase {
 				['id' => 77, 'title' => 'speeltuinen.csv', 'dataDictionaryUrl' => 'https://example.org/opencatalogi.publishedTable.dictionary/c/p1/t1'],
 				['id' => 80, 'title' => 'toelichting.pdf'],
 			],
-			$this->serviceWithUrls()->withDictionaryUrls(files: $files, publicationId: 'p1', catalogSlug: 'c')
+			$this->serviceWithUrls()->getListing()->withDictionaryUrls(files: $files, publicationId: 'p1', catalogSlug: 'c')
 		);
 	}//end testWithDictionaryUrlsMarksTheTablesFile()
 
@@ -566,10 +570,10 @@ class PublishedTableServiceTest extends TestCase {
 	 */
 	public function testWithDictionaryUrlsLeavesFilesWithoutTablesAlone(): void {
 		$files = [['id' => 77]];
-		$this->assertSame($files, $this->serviceWithUrls()->withDictionaryUrls(files: $files, publicationId: 'p1', catalogSlug: 'c'));
+		$this->assertSame($files, $this->serviceWithUrls()->getListing()->withDictionaryUrls(files: $files, publicationId: 'p1', catalogSlug: 'c'));
 
 		$this->openRegister->searchAnswer = ['results' => [['id' => 't1', 'file' => '77', 'status' => 'ready']]];
-		$this->assertSame($files, $this->service->withDictionaryUrls(files: $files, publicationId: 'p1', catalogSlug: 'c'));
+		$this->assertSame($files, $this->service->getListing()->withDictionaryUrls(files: $files, publicationId: 'p1', catalogSlug: 'c'));
 	}//end testWithDictionaryUrlsLeavesFilesWithoutTablesAlone()
 
 	/**
@@ -633,12 +637,12 @@ class PublishedTableServiceTest extends TestCase {
 			],
 		];
 
-		$tables = $this->service->tablesFor(publicationId: 'p1');
+		$tables = $this->service->getListing()->tablesFor(publicationId: 'p1');
 
 		$this->assertSame([['name' => 'naam', 'title' => 'Naam', 'description' => '', 'type' => 'string']], $tables[0]['dictionary']);
 		$this->assertSame(['id' => 't2', 'status' => 'failed', 'lastError' => 'Row 350: not a number'], $tables[1]);
 		$this->assertSame(['@self' => ['register' => 'pub', 'schema' => 'tbl'], 'publication' => 'p1', '_limit' => 100], $this->openRegister->searches[0]['query']);
-		$this->assertSame([], $this->service->tablesFor(publicationId: ''));
+		$this->assertSame([], $this->service->getListing()->tablesFor(publicationId: ''));
 	}//end testTablesForListsEveryStatus()
 
 	/**
@@ -651,7 +655,7 @@ class PublishedTableServiceTest extends TestCase {
 			['properties' => ['naam' => ['type' => 'string', 'title' => 'naam'], 'toestellen' => ['type' => 'integer', 'title' => 'toestellen']]]
 		);
 
-		$dictionary = $this->service->updateDictionary(
+		$dictionary = $this->service->getListing()->updateDictionary(
 			table: ['schema' => '42'],
 			columns: [
 				['name' => 'toestellen', 'title' => '  Toestellen ', 'description' => 'Number of play devices on the site', 'type' => 'string'],
@@ -677,7 +681,7 @@ class PublishedTableServiceTest extends TestCase {
 		$this->expectException(InvalidArgumentException::class);
 		$this->expectExceptionMessage('This table has no column named kleur.');
 		try {
-			$this->service->updateDictionary(table: ['schema' => '42'], columns: [['name' => 'kleur', 'title' => 'Kleur']]);
+			$this->service->getListing()->updateDictionary(table: ['schema' => '42'], columns: [['name' => 'kleur', 'title' => 'Kleur']]);
 		} finally {
 			$this->assertSame([], $this->openRegister->updatedRegisters);
 		}
@@ -751,7 +755,9 @@ class PublishedTableServiceTest extends TestCase {
 	public function testAReimportOfAStoredTable(): void {
 		$this->openRegister->schema = new TableFakeEntity(['id' => 42]);
 
-		$table = $this->service->importTable(
+		// importer() is private; reimport() reaches it only through the file lookup this test bypasses.
+		$importer = \Closure::bind(fn () => $this->importer(), $this->service, PublishedTableService::class);
+		$table = $importer()->again(
 			table: [
 				'id' => 't9',
 				'publication' => 'p1',

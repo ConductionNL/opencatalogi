@@ -39,6 +39,7 @@ use RuntimeException;
 
 /**
  * @covers \OCA\OpenCatalogi\Service\Publication\NationalIndexService
+ * @covers \OCA\OpenCatalogi\Service\Publication\ChannelGateway
  */
 class NationalIndexHandOverGoldenTest extends TestCase {
 

@@ -29,6 +29,7 @@ use OCA\OpenCatalogi\Contract\OpenRegisterLookupInterface;
 use OCA\OpenCatalogi\Service\Publication\PlainLanguageDrafter;
 use OCA\OpenCatalogi\Service\Publication\PlainSummaryProvenance;
 use OCA\OpenCatalogi\Service\Publication\PlainSummaryRefusal;
+use OCA\OpenCatalogi\Service\Publication\PlainSummaryStore;
 use OCA\OpenCatalogi\Service\Publication\PublicationRights;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
@@ -47,6 +48,7 @@ use Psr\Log\LoggerInterface;
 /**
  * @covers \OCA\OpenCatalogi\Service\Publication\PlainLanguageDrafter
  * @covers \OCA\OpenCatalogi\Service\Publication\PlainSummaryRefusal
+ * @covers \OCA\OpenCatalogi\Service\Publication\PlainSummaryStore
  * @uses \OCA\OpenCatalogi\Service\Publication\PlainSummaryProvenance
  */
 class PlainLanguageDrafterTest extends TestCase {
@@ -139,14 +141,15 @@ class PlainLanguageDrafterTest extends TestCase {
 		$l10n = $this->createMock(IL10N::class);
 		$l10n->method('t')->willReturnArgument(0);
 
+		$logger = $this->createMock(LoggerInterface::class);
+
 		return new PlainLanguageDrafter(
 			$this->tasks,
-			$openRegister,
-			$this->rights,
+			new PlainSummaryStore($openRegister, $this->rights, $l10n, $logger),
 			$this->provenance,
 			$session,
 			$l10n,
-			$this->createMock(LoggerInterface::class)
+			$logger
 		);
 	}
 

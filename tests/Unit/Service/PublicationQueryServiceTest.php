@@ -265,12 +265,12 @@ class PublicationQueryServiceTest extends TestCase {
 
 	public function testStripEmptyValuesDropsEmptyStringsNullsEmptyArrays(): void {
 		$in = ['a' => 'x', 'b' => '', 'c' => null, 'd' => [], 'e' => 0];
-		$this->assertSame(['a' => 'x', 'e' => 0], $this->service->stripEmptyValues($in));
+		$this->assertSame(['a' => 'x', 'e' => 0], $this->service->getEmptyValuePruner()->stripEmptyValues($in));
 	}
 
 	public function testStripEmptyValuesRecursesIntoNestedArrays(): void {
 		$in = ['outer' => ['keep' => 'x', 'drop' => '']];
-		$this->assertSame(['outer' => ['keep' => 'x']], $this->service->stripEmptyValues($in));
+		$this->assertSame(['outer' => ['keep' => 'x']], $this->service->getEmptyValuePruner()->stripEmptyValues($in));
 	}
 
 	/**
@@ -2475,7 +2475,7 @@ class PublicationQueryServiceTest extends TestCase {
 	public function testTheVisitorsLanguageIsPassedToOpenRegister(): void {
 		$fake = $this->wireLanguageService();
 
-		$served = $this->service->applyVisitorLanguage(
+		$served = $this->service->getVisitorLanguage()->applyVisitorLanguage(
 			queryParams: ['_lang' => 'en'],
 			acceptLanguage: 'de;q=0.5, fr, *;q=0.1'
 		);
@@ -2485,12 +2485,12 @@ class PublicationQueryServiceTest extends TestCase {
 		$this->assertSame('query', $fake->source);
 		$this->assertSame(['fr', 'de'], $fake->accepted);
 
-		$headerOnly = $this->service->applyVisitorLanguage(queryParams: [], acceptLanguage: 'en-GB,en;q=0.8');
+		$headerOnly = $this->service->getVisitorLanguage()->applyVisitorLanguage(queryParams: [], acceptLanguage: 'en-GB,en;q=0.8');
 		$this->assertSame('en-GB', $headerOnly);
 		$this->assertSame('header', $fake->source);
 		$this->assertSame(['en-GB', 'en'], $fake->accepted);
 
-		$alias = $this->service->visitorLanguage(queryParams: ['language' => 'de'], acceptLanguage: 'en');
+		$alias = $this->service->getVisitorLanguage()->visitorLanguage(queryParams: ['language' => 'de'], acceptLanguage: 'en');
 		$this->assertSame(['language' => 'de', 'source' => 'query', 'accepted' => ['en']], $alias);
 	}
 
@@ -2503,7 +2503,7 @@ class PublicationQueryServiceTest extends TestCase {
 	public function testAnInvalidTagFallsBackToDutch(): void {
 		$fake = $this->wireLanguageService();
 
-		$served = $this->service->applyVisitorLanguage(queryParams: ['_lang' => 'xx-!!'], acceptLanguage: '');
+		$served = $this->service->getVisitorLanguage()->applyVisitorLanguage(queryParams: ['_lang' => 'xx-!!'], acceptLanguage: '');
 
 		$this->assertSame('nl', $served);
 		$this->assertSame('nl', $fake->preferred);
@@ -2512,11 +2512,11 @@ class PublicationQueryServiceTest extends TestCase {
 
 		$this->assertSame(
 			'en',
-			$this->service->visitorLanguage(queryParams: ['_lang' => '!!'], acceptLanguage: 'en, ??')['language']
+			$this->service->getVisitorLanguage()->visitorLanguage(queryParams: ['_lang' => '!!'], acceptLanguage: 'en, ??')['language']
 		);
 		$this->assertSame(
 			'nl',
-			$this->service->visitorLanguage(queryParams: [], acceptLanguage: '*, en;q=0')['language']
+			$this->service->getVisitorLanguage()->visitorLanguage(queryParams: [], acceptLanguage: '*, en;q=0')['language']
 		);
 	}
 
@@ -2528,15 +2528,15 @@ class PublicationQueryServiceTest extends TestCase {
 	 */
 	public function testTheLanguageHeadersComeFromOpenRegister(): void {
 		$fake = $this->wireLanguageService();
-		$this->service->applyVisitorLanguage(queryParams: [], acceptLanguage: 'en');
+		$this->service->getVisitorLanguage()->applyVisitorLanguage(queryParams: [], acceptLanguage: 'en');
 
 		$this->assertSame(
 			['Content-Language' => 'en', 'X-Source-Language' => 'nl'],
-			$this->service->languageHeaders()
+			$this->service->getVisitorLanguage()->languageHeaders()
 		);
 
 		$fake->fallback = true;
-		$this->assertSame('true', $this->service->languageHeaders()['X-Content-Language-Fallback']);
+		$this->assertSame('true', $this->service->getVisitorLanguage()->languageHeaders()['X-Content-Language-Fallback']);
 	}
 
 	/**
@@ -2547,10 +2547,10 @@ class PublicationQueryServiceTest extends TestCase {
 	public function testWithoutTheLanguageServiceTheReadStaysDutch(): void {
 		$this->container->method('get')->willThrowException(new \RuntimeException('no openregister'));
 
-		$this->assertSame('nl', $this->service->applyVisitorLanguage(queryParams: ['_lang' => 'en'], acceptLanguage: 'en'));
+		$this->assertSame('nl', $this->service->getVisitorLanguage()->applyVisitorLanguage(queryParams: ['_lang' => 'en'], acceptLanguage: 'en'));
 		$this->assertSame(
 			['Content-Language' => 'nl', 'X-Source-Language' => 'nl'],
-			$this->service->languageHeaders()
+			$this->service->getVisitorLanguage()->languageHeaders()
 		);
 	}
 	// -------------------------------------------------------------------------

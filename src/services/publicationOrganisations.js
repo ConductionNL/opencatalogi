@@ -44,7 +44,10 @@ export function organisationOptions(organisations) {
  */
 async function getJson(path) {
 	const response = await fetch(generateUrl(path), {
-		headers: { Accept: 'application/json', requesttoken: getRequestToken() || '' },
+		headers: {
+			Accept: 'application/json',
+			requesttoken: getRequestToken() || '',
+		},
 	})
 	if (!response.ok) {
 		throw new Error(`HTTP ${response.status}`)
@@ -60,7 +63,9 @@ async function getJson(path) {
 async function allOrganisations() {
 	const all = []
 	for (let offset = 0; ; offset += PAGE) {
-		const data = await getJson(`/apps/openregister/api/organisations/search?_limit=${PAGE}&_offset=${offset}`)
+		const data = await getJson(
+			`/apps/openregister/api/organisations/search?_limit=${PAGE}&_offset=${offset}`,
+		)
 		const page = Array.isArray(data?.organisations) ? data.organisations : []
 		all.push(...page)
 		if (page.length < PAGE) return all

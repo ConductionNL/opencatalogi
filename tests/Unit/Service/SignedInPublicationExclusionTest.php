@@ -40,6 +40,7 @@ use ReflectionMethod;
 
 /**
  * @covers \OCA\OpenCatalogi\Service\PublicationQueryService
+ * @uses \OCA\OpenCatalogi\Service\SettingsService
  */
 final class SignedInPublicationExclusionTest extends TestCase {
 

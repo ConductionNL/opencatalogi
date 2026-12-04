@@ -22,9 +22,12 @@ namespace Unit\Service\Disclosure;
 
 use OCA\OpenCatalogi\BackgroundJob\DiwooSitemapReconciliation;
 use OCA\OpenCatalogi\Service\DirectoryService;
+use OCA\OpenCatalogi\Service\Publication\ChannelGateway;
 use OCA\OpenCatalogi\Service\Publication\IndexUnreachableException;
 use OCA\OpenCatalogi\Service\Publication\NationalIndexService;
 use OCA\OpenCatalogi\Service\Publication\PlooiDeliveryService;
+use OCA\OpenCatalogi\Service\Publication\UnlistedPublications;
+use OCA\OpenCatalogi\Service\ReadinessSections;
 use OCA\OpenCatalogi\Service\SettingsService;
 use OCA\OpenCatalogi\Service\SitemapService;
 use OCA\OpenCatalogi\Service\SitemapStandards;
@@ -56,11 +59,13 @@ use Psr\Log\LoggerInterface;
 #[CoversClass(NationalIndexService::class)]
 #[CoversClass(PlooiDeliveryService::class)]
 #[CoversClass(WooReadinessService::class)]
+#[CoversClass(ChannelGateway::class)]
 #[UsesClass(PipelineIncidents::class)]
 #[UsesClass(IndexUnreachableException::class)]
 #[UsesClass(SitemapStandards::class)]
 #[UsesClass(DiwooSitemapReconciliation::class)]
 #[UsesClass(\OCA\OpenCatalogi\Service\CatalogReadinessChecks::class)]
+#[UsesClass(UnlistedPublications::class)]
 class PipelineIncidentsWiringTest extends TestCase {
 
 	/**
@@ -188,7 +193,7 @@ class PipelineIncidentsWiringTest extends TestCase {
 			$settings,
 			$config,
 			$urls,
-			incidents: $this->incidents()
+			new ReadinessSections(incidents: $this->incidents())
 		);
 		$report = $service->runCheck();
 

@@ -37,10 +37,15 @@ const NcButton = {
 		variant: { type: String, default: 'secondary' },
 	},
 	render() {
-		return h('button', { disabled: this.disabled, 'data-icon': this.icon, 'data-variant': this.variant }, [
-			this.$slots.icon?.(),
-			this.$slots.default?.(),
-		])
+		return h(
+			'button',
+			{
+				disabled: this.disabled,
+				'data-icon': this.icon,
+				'data-variant': this.variant,
+			},
+			[this.$slots.icon?.(), this.$slots.default?.()],
+		)
 	},
 }
 
@@ -199,7 +204,10 @@ describe('success', () => {
 	it('also shows an error the store kept beside the success', () => {
 		objectStore.setState('theme', { success: true, error: 'Partly failed' })
 		const cards = mountDialog().findAll('.nc-note-card-stub')
-		expect(cards.map((card) => card.text())).toEqual(['SUCCESS-SLOT', 'Partly failed'])
+		expect(cards.map((card) => card.text())).toEqual([
+			'SUCCESS-SLOT',
+			'Partly failed',
+		])
 	})
 })
 

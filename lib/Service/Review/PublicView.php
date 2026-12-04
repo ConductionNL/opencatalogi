@@ -118,7 +118,7 @@ class PublicView {
 		$now = (new DateTimeImmutable('now', new DateTimeZone('UTC')))->format(DateTimeInterface::ATOM);
 
 		// The publish transition writes the publication date (REQ-PLC-003); the payload no longer carries it.
-		$payload = $this->writer->payload(batch: $batch, now: $now) + ['publicationDate' => $now];
+		$payload = $this->writer->payload(batch: $batch) + ['publicationDate' => $now];
 		$public  = [];
 		foreach (self::PUBLIC_FIELDS as $field) {
 			if (array_key_exists($field, $payload) === true) {

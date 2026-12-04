@@ -53,7 +53,11 @@ function makeVm() {
 beforeEach(() => {
 	jest.clearAllMocks()
 	for (const key of Object.keys(active)) delete active[key]
-	global.fetch = jest.fn(() => Promise.resolve({ json: () => Promise.resolve({ '@self': { id: 'p1' }, title: 'New' }) }))
+	global.fetch = jest.fn(() =>
+		Promise.resolve({
+			json: () => Promise.resolve({ '@self': { id: 'p1' }, title: 'New' }),
+		}),
+	)
 })
 
 afterEach(() => {
@@ -62,7 +66,9 @@ afterEach(() => {
 
 describe('PublicationList', () => {
 	it('lists the publication collection', () => {
-		expect(PublicationList.computed.publicationsResults()).toEqual([{ id: 'p1' }])
+		expect(PublicationList.computed.publicationsResults()).toEqual([
+			{ id: 'p1' },
+		])
 		expect(objectStore.getCollection).toHaveBeenCalledWith('publication')
 	})
 
@@ -77,12 +83,20 @@ describe('PublicationList', () => {
 			{ method: 'POST', headers: { requesttoken: 'token-1' } },
 		)
 		expect(catalogStore.fetchPublications).toHaveBeenCalled()
-		expect(active.publication).toEqual({ '@self': { id: 'p1' }, title: 'New', id: 'p1' })
+		expect(active.publication).toEqual({
+			'@self': { id: 'p1' },
+			title: 'New',
+			id: 'p1',
+		})
 	})
 
 	it('keeps an id the response already carries', async () => {
 		active.publication = PUBLICATION
-		global.fetch = jest.fn(() => Promise.resolve({ json: () => Promise.resolve({ id: 'own', '@self': { id: 'self' } }) }))
+		global.fetch = jest.fn(() =>
+			Promise.resolve({
+				json: () => Promise.resolve({ id: 'own', '@self': { id: 'self' } }),
+			}),
+		)
 
 		makeVm().publishPublication('publish')
 		await flush()
@@ -96,7 +110,10 @@ describe('PublicationList', () => {
 
 		vm.activateAndPublish(PUBLICATION, 'publish')
 
-		expect(objectStore.setActiveObject).toHaveBeenCalledWith('publication', PUBLICATION)
+		expect(objectStore.setActiveObject).toHaveBeenCalledWith(
+			'publication',
+			PUBLICATION,
+		)
 		expect(vm.publishPublication).toHaveBeenCalledWith('publish')
 	})
 
@@ -104,7 +121,9 @@ describe('PublicationList', () => {
 		makeVm().openFileList(PUBLICATION)
 
 		expect(active.publication).toBe(PUBLICATION)
-		expect(navigationStore.setTransferData).toHaveBeenCalledWith({ initialTab: 'files' })
+		expect(navigationStore.setTransferData).toHaveBeenCalledWith({
+			initialTab: 'files',
+		})
 		expect(navigationStore.setModal).toHaveBeenCalledWith('viewObject')
 	})
 

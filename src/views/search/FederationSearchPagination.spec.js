@@ -19,7 +19,9 @@ jest.mock('../../store/store.js', () => ({ objectStore: {} }))
  * @return {object} The state CnPagination gets.
  */
 function state(pagination) {
-	return FederationSearch.computed.paginationState.call({ searchStore: { pagination } })
+	return FederationSearch.computed.paginationState.call({
+		searchStore: { pagination },
+	})
 }
 
 describe('FederationSearch paginationState', () => {
@@ -35,6 +37,11 @@ describe('FederationSearch paginationState', () => {
 	})
 
 	it('treats zero and empty values as missing', () => {
-		expect(state({ page: 0, pages: 0, total: 0, limit: '' })).toEqual({ page: 1, pages: 1, total: 0, limit: 20 })
+		expect(state({ page: 0, pages: 0, total: 0, limit: '' })).toEqual({
+			page: 1,
+			pages: 1,
+			total: 0,
+			limit: 20,
+		})
 	})
 })

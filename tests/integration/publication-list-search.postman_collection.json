@@ -40,6 +40,7 @@
 			"request": {
 				"method": "POST",
 				"header": [
+					{ "key": "OCS-APIRequest", "value": "true" },
 					{ "key": "Accept", "value": "application/json" },
 					{ "key": "Content-Type", "value": "application/json" },
 					{ "key": "Authorization", "value": "{{userAuth}}" }
@@ -65,6 +66,7 @@
 			"request": {
 				"method": "POST",
 				"header": [
+					{ "key": "OCS-APIRequest", "value": "true" },
 					{ "key": "Accept", "value": "application/json" },
 					{ "key": "Content-Type", "value": "application/json" },
 					{ "key": "Authorization", "value": "{{userAuth}}" }
@@ -90,6 +92,7 @@
 			"request": {
 				"method": "POST",
 				"header": [
+					{ "key": "OCS-APIRequest", "value": "true" },
 					{ "key": "Accept", "value": "application/json" },
 					{ "key": "Content-Type", "value": "application/json" },
 					{ "key": "Authorization", "value": "{{userAuth}}" }
@@ -117,6 +120,7 @@
 			"request": {
 				"method": "GET",
 				"header": [
+					{ "key": "OCS-APIRequest", "value": "true" },
 					{ "key": "Accept", "value": "application/json" },
 					{ "key": "Authorization", "value": "{{userAuth}}" }
 				],
@@ -150,6 +154,7 @@
 			"request": {
 				"method": "GET",
 				"header": [
+					{ "key": "OCS-APIRequest", "value": "true" },
 					{ "key": "Accept", "value": "application/json" },
 					{ "key": "Authorization", "value": "{{userAuth}}" }
 				],
@@ -183,6 +188,7 @@
 			"request": {
 				"method": "GET",
 				"header": [
+					{ "key": "OCS-APIRequest", "value": "true" },
 					{ "key": "Accept", "value": "application/json" },
 					{ "key": "Authorization", "value": "{{userAuth}}" }
 				],
@@ -223,6 +229,7 @@
 			"request": {
 				"method": "GET",
 				"header": [
+					{ "key": "OCS-APIRequest", "value": "true" },
 					{ "key": "Accept", "value": "application/json" },
 					{ "key": "Authorization", "value": "{{userAuth}}" }
 				],
@@ -257,6 +264,7 @@
 			"request": {
 				"method": "GET",
 				"header": [
+					{ "key": "OCS-APIRequest", "value": "true" },
 					{ "key": "Accept", "value": "application/json" },
 					{ "key": "Authorization", "value": "{{userAuth}}" }
 				],
@@ -291,6 +299,7 @@
 			"request": {
 				"method": "GET",
 				"header": [
+					{ "key": "OCS-APIRequest", "value": "true" },
 					{ "key": "Accept", "value": "application/json" },
 					{ "key": "Authorization", "value": "{{userAuth}}" }
 				],
@@ -327,6 +336,7 @@
 			"request": {
 				"method": "GET",
 				"header": [
+					{ "key": "OCS-APIRequest", "value": "true" },
 					{ "key": "Accept", "value": "application/json" },
 					{ "key": "Authorization", "value": "{{userAuth}}" }
 				],
@@ -362,6 +372,7 @@
 			"request": {
 				"method": "GET",
 				"header": [
+					{ "key": "OCS-APIRequest", "value": "true" },
 					{ "key": "Accept", "value": "application/json" },
 					{ "key": "Authorization", "value": "{{userAuth}}" }
 				],
@@ -400,6 +411,7 @@
 			"request": {
 				"method": "GET",
 				"header": [
+					{ "key": "OCS-APIRequest", "value": "true" },
 					{ "key": "Accept", "value": "application/json" },
 					{ "key": "Authorization", "value": "{{userAuth}}" }
 				],
@@ -439,6 +451,7 @@
 			"request": {
 				"method": "DELETE",
 				"header": [
+					{ "key": "OCS-APIRequest", "value": "true" },
 					{ "key": "Accept", "value": "application/json" },
 					{ "key": "Authorization", "value": "{{userAuth}}" }
 				],
@@ -470,6 +483,7 @@
 			"request": {
 				"method": "DELETE",
 				"header": [
+					{ "key": "OCS-APIRequest", "value": "true" },
 					{ "key": "Accept", "value": "application/json" },
 					{ "key": "Authorization", "value": "{{userAuth}}" }
 				],
@@ -501,6 +515,7 @@
 			"request": {
 				"method": "DELETE",
 				"header": [
+					{ "key": "OCS-APIRequest", "value": "true" },
 					{ "key": "Accept", "value": "application/json" },
 					{ "key": "Authorization", "value": "{{userAuth}}" }
 				],
@@ -524,6 +539,7 @@
 			"request": {
 				"method": "GET",
 				"header": [
+					{ "key": "OCS-APIRequest", "value": "true" },
 					{ "key": "Accept", "value": "application/json" },
 					{ "key": "Authorization", "value": "{{userAuth}}" }
 				],

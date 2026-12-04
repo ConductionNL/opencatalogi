@@ -85,6 +85,7 @@ class ReadingFakeFallback {
  * Tests for AttachmentReadingJob.
  *
  * @covers \OCA\OpenCatalogi\BackgroundJob\AttachmentReadingJob
+ * @covers \OCA\OpenCatalogi\BackgroundJob\OcrAnswerState
  */
 class AttachmentReadingJobTest extends TestCase {
 

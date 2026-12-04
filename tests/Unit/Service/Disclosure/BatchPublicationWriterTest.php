@@ -114,6 +114,13 @@ class TitleFakeFileService {
  * @uses \OCA\OpenCatalogi\Service\Publication\TitleNotWritten
  * @uses \OCA\OpenCatalogi\Service\Publication\EmbeddedTitle
  * @uses \OCA\OpenCatalogi\Service\Publication\RequiredToPublish
+ * @uses \OCA\OpenCatalogi\Service\Publication\DocumentReferenceResolver
+ * @uses \OCA\OpenCatalogi\Service\Publication\FrozenRecord
+ * @uses \OCA\OpenCatalogi\Service\Publication\PublicationFileAttacher
+ * @uses \OCA\OpenCatalogi\Service\Publication\PublishTransition
+ * @uses \OCA\OpenCatalogi\Service\Publication\PublisherFileStamp
+ * @uses \OCA\OpenCatalogi\Service\Publication\RedactedValues
+ * @uses \OCA\OpenCatalogi\Service\Publication\SystemPublicationStore
  */
 class BatchPublicationWriterTest extends TestCase {
 
@@ -231,8 +238,7 @@ class BatchPublicationWriterTest extends TestCase {
 	 */
 	public function testABatchPublicationPassesTheDeclaredRule(): void {
 		$payload = $this->writer()->payload(
-			batch: ['title' => 'Besluit parkeren.', 'caseReference' => 'Z-9', '@self' => ['organisation' => 'org-uuid']],
-			now: '2026-11-17T10:00:00+00:00'
+			batch: ['title' => 'Besluit parkeren.', 'caseReference' => 'Z-9', '@self' => ['organisation' => 'org-uuid']]
 		);
 
 		$this->assertArrayNotHasKey(key: 'status', array: $payload);
@@ -281,8 +287,7 @@ class BatchPublicationWriterTest extends TestCase {
 				'description' => ' Eigen beschrijving ',
 				'organization' => 'own-org',
 				'@self' => ['organisation' => 'tenant-org'],
-			],
-			now: '2026-11-17T10:00:00+00:00'
+			]
 		);
 
 		$this->assertSame(expected: 255, actual: mb_strlen($payload['summary']));
@@ -297,7 +302,7 @@ class BatchPublicationWriterTest extends TestCase {
 	 * @return void
 	 */
 	public function testWithoutAnOrganisationNoneIsInvented(): void {
-		$payload = $this->writer()->payload(batch: ['@self' => ['organisation' => '  ']], now: '2026-11-17T10:00:00+00:00');
+		$payload = $this->writer()->payload(batch: ['@self' => ['organisation' => '  ']]);
 
 		$this->assertSame(expected: 'Woo-publicatie', actual: $payload['summary']);
 		$this->assertSame(expected: 'Besluit en openbaar gemaakte documenten: Woo-publicatie.', actual: $payload['description']);

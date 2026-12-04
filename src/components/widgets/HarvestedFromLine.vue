@@ -3,10 +3,20 @@
   - SPDX-License-Identifier: EUPL-1.2
 -->
 <template>
-	<p v-if="derivedFrom" class="harvested-from" data-testid="publication-harvested-from">
+	<p
+		v-if="derivedFrom"
+		class="harvested-from"
+		data-testid="publication-harvested-from">
 		{{ t('opencatalogi', 'Harvested from') }}
-		<a v-if="feedName" :href="feedsUrl" data-testid="publication-harvested-from-link">{{ feedName }}</a>
-		<span v-else data-testid="publication-harvested-from-unknown">{{ t('opencatalogi', 'a harvest feed') }}</span>
+		<a
+			v-if="feedName"
+			:href="feedsUrl"
+			data-testid="publication-harvested-from-link"
+			>{{ feedName }}</a
+		>
+		<span v-else data-testid="publication-harvested-from-unknown">{{
+			t('opencatalogi', 'a harvest feed')
+		}}</span>
 	</p>
 </template>
 
@@ -54,7 +64,10 @@ export default {
 		 * @spec openspec/specs/admin-settings/spec.md#requirement-the-admin-page-splits-into-tabs
 		 */
 		feedsUrl() {
-			return adminTabUrl(generateUrl('/settings/admin/opencatalogi'), 'harvest')
+			return adminTabUrl(
+				generateUrl('/settings/admin/opencatalogi'),
+				'harvest',
+			)
 		},
 	},
 
@@ -87,7 +100,9 @@ export default {
 				return
 			}
 			try {
-				const { data } = await axios.get(generateUrl('/apps/opencatalogi/api/harvest/feeds'))
+				const { data } = await axios.get(
+					generateUrl('/apps/opencatalogi/api/harvest/feeds'),
+				)
 				const feeds = Array.isArray(data?.results) ? data.results : []
 				const feed = feeds.find((candidate) => candidate?.uuid === uuid)
 				if (uuid === this.derivedFrom) {

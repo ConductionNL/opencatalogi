@@ -25,6 +25,62 @@ namespace Unit\BackgroundJob;
 use OCA\OpenCatalogi\BackgroundJob\TooiSchemeRefresh;
 use OCA\OpenCatalogi\Contract\ValueListRefreshInterface;
 use OCA\OpenCatalogi\Contract\VocabularyRegisterInterface;
+use OCA\OpenCatalogi\Listener\CatalogAccessListener;
+use OCA\OpenCatalogi\Listener\CatalogSchemaEventListener;
+use OCA\OpenCatalogi\Listener\CompletenessListener;
+use OCA\OpenCatalogi\Listener\DiwooCompletenessListener;
+use OCA\OpenCatalogi\Listener\DocumentReferenceListener;
+use OCA\OpenCatalogi\Listener\EmbargoGuardListener;
+use OCA\OpenCatalogi\Listener\HandedOverRecordsListener;
+use OCA\OpenCatalogi\Listener\HiddenCategoryCheck;
+use OCA\OpenCatalogi\Listener\LicenceCheck;
+use OCA\OpenCatalogi\Listener\PlainSummaryCheck;
+use OCA\OpenCatalogi\Listener\PublicationAudienceCheck;
+use OCA\OpenCatalogi\Listener\PublicationLinksListener;
+use OCA\OpenCatalogi\Listener\PublicationRelationsListener;
+use OCA\OpenCatalogi\Listener\PublicationVersionListener;
+use OCA\OpenCatalogi\Listener\RuleCategoryListener;
+use OCA\OpenCatalogi\Listener\SingleLawfulValueListener;
+use OCA\OpenCatalogi\Listener\TermRollListener;
+use OCA\OpenCatalogi\Listener\ThemeFeaturedCheckListener;
+use OCA\OpenCatalogi\Listener\ThemeHotspotChange;
+use OCA\OpenCatalogi\Listener\ThemeHotspotGuard;
+use OCA\OpenCatalogi\Listener\ValueListChoiceListener;
+use OCA\OpenCatalogi\Service\CatalogAccessService;
+use OCA\OpenCatalogi\Service\CatalogiService;
+use OCA\OpenCatalogi\Service\DcatLicenceRule;
+use OCA\OpenCatalogi\Service\Disclosure\LocalCategoryAdmission;
+use OCA\OpenCatalogi\Service\Disclosure\PublicationIndexFieldMapper;
+use OCA\OpenCatalogi\Service\Disclosure\WooCategoryRegistry;
+use OCA\OpenCatalogi\Service\DocumentReferenceUrlPolicy;
+use OCA\OpenCatalogi\Service\FileFacts;
+use OCA\OpenCatalogi\Service\Handover\HandoverState;
+use OCA\OpenCatalogi\Service\InstanceSettings;
+use OCA\OpenCatalogi\Service\MetadataSuggestion\SingleLawfulValue;
+use OCA\OpenCatalogi\Service\OpenRegisterLookup;
+use OCA\OpenCatalogi\Service\Portal\PublicationLinker;
+use OCA\OpenCatalogi\Service\Publication\CompletenessService;
+use OCA\OpenCatalogi\Service\Publication\EmbargoGuard;
+use OCA\OpenCatalogi\Service\Publication\PlainSummaryProvenance;
+use OCA\OpenCatalogi\Service\Publication\PublicationLinks;
+use OCA\OpenCatalogi\Service\Publication\PublicationValidationService;
+use OCA\OpenCatalogi\Service\Publication\PublicationVersionService;
+use OCA\OpenCatalogi\Service\Publication\PublishedCollectionsService;
+use OCA\OpenCatalogi\Service\Publication\PublishedRecordView;
+use OCA\OpenCatalogi\Service\Publication\RuleCategoryStamp;
+use OCA\OpenCatalogi\Service\Publication\TermRoll;
+use OCA\OpenCatalogi\Service\RegisterSchemaLinkService;
+use OCA\OpenCatalogi\Service\ServiceRegistrar;
+use OCA\OpenCatalogi\Service\SettingsService;
+use OCA\OpenCatalogi\Service\SitemapClassificationElements;
+use OCA\OpenCatalogi\Service\SitemapDocumentFields;
+use OCA\OpenCatalogi\Service\SitemapDocumentMapper;
+use OCA\OpenCatalogi\Service\SitemapOrganisationElements;
+use OCA\OpenCatalogi\Service\TooiVocabularyService;
+use OCA\OpenCatalogi\Service\ValueList\CuratedCategoryRegistry;
+use OCA\OpenCatalogi\Service\ValueList\OpenRegisterOrganisations;
+use OCA\OpenCatalogi\Service\ValueList\OrganisationActivation;
+use OCA\OpenCatalogi\Service\ValueList\ValueListChoiceStore;
 use OCA\OpenCatalogi\Service\Vocabulary\OpenRegisterVocabulary;
 use OCA\OpenCatalogi\Service\Vocabulary\TooiValueListGraph;
 use OCA\OpenCatalogi\Service\Vocabulary\ValueListDownload;
@@ -37,6 +93,7 @@ use OCP\Http\Client\IClientService;
 use OCP\Http\Client\IResponse;
 use OCP\IAppConfig;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use RuntimeException;
@@ -51,6 +108,65 @@ use Unit\Support\InstalledOpenRegister;
 #[CoversClass(ValueListRefresh::class)]
 #[CoversClass(ValueListDownload::class)]
 #[CoversClass(ValueListRefreshState::class)]
+#[UsesClass(CatalogAccessListener::class)]
+#[UsesClass(CatalogSchemaEventListener::class)]
+#[UsesClass(CompletenessListener::class)]
+#[UsesClass(DiwooCompletenessListener::class)]
+#[UsesClass(DocumentReferenceListener::class)]
+#[UsesClass(EmbargoGuardListener::class)]
+#[UsesClass(HandedOverRecordsListener::class)]
+#[UsesClass(HiddenCategoryCheck::class)]
+#[UsesClass(LicenceCheck::class)]
+#[UsesClass(PlainSummaryCheck::class)]
+#[UsesClass(PublicationAudienceCheck::class)]
+#[UsesClass(PublicationLinksListener::class)]
+#[UsesClass(PublicationRelationsListener::class)]
+#[UsesClass(PublicationVersionListener::class)]
+#[UsesClass(RuleCategoryListener::class)]
+#[UsesClass(SingleLawfulValueListener::class)]
+#[UsesClass(TermRollListener::class)]
+#[UsesClass(ThemeFeaturedCheckListener::class)]
+#[UsesClass(ThemeHotspotChange::class)]
+#[UsesClass(ThemeHotspotGuard::class)]
+#[UsesClass(ValueListChoiceListener::class)]
+#[UsesClass(CatalogAccessService::class)]
+#[UsesClass(CatalogiService::class)]
+#[UsesClass(DcatLicenceRule::class)]
+#[UsesClass(LocalCategoryAdmission::class)]
+#[UsesClass(PipelineIncidents::class)]
+#[UsesClass(PublicationIndexFieldMapper::class)]
+#[UsesClass(WooCategoryRegistry::class)]
+#[UsesClass(DocumentReferenceUrlPolicy::class)]
+#[UsesClass(FileFacts::class)]
+#[UsesClass(HandoverState::class)]
+#[UsesClass(InstanceSettings::class)]
+#[UsesClass(SingleLawfulValue::class)]
+#[UsesClass(OpenRegisterLookup::class)]
+#[UsesClass(PublicationLinker::class)]
+#[UsesClass(CompletenessService::class)]
+#[UsesClass(EmbargoGuard::class)]
+#[UsesClass(PlainSummaryProvenance::class)]
+#[UsesClass(PublicationLinks::class)]
+#[UsesClass(PublicationValidationService::class)]
+#[UsesClass(PublicationVersionService::class)]
+#[UsesClass(PublishedCollectionsService::class)]
+#[UsesClass(PublishedRecordView::class)]
+#[UsesClass(RuleCategoryStamp::class)]
+#[UsesClass(TermRoll::class)]
+#[UsesClass(RegisterSchemaLinkService::class)]
+#[UsesClass(ServiceRegistrar::class)]
+#[UsesClass(SettingsService::class)]
+#[UsesClass(SitemapClassificationElements::class)]
+#[UsesClass(SitemapDocumentFields::class)]
+#[UsesClass(SitemapDocumentMapper::class)]
+#[UsesClass(SitemapOrganisationElements::class)]
+#[UsesClass(TooiVocabularyService::class)]
+#[UsesClass(CuratedCategoryRegistry::class)]
+#[UsesClass(OpenRegisterOrganisations::class)]
+#[UsesClass(OrganisationActivation::class)]
+#[UsesClass(ValueListChoiceStore::class)]
+#[UsesClass(OpenRegisterVocabulary::class)]
+#[UsesClass(TooiValueListGraph::class)]
 class TooiSchemeRefreshTest extends TestCase {
 
 	/**

@@ -70,7 +70,15 @@ describe('ViewObject isConstantOrImmutable', () => {
 		process.env.NODE_ENV = env
 		vm(properties).isConstantOrImmutable('r')
 		expect(log.mock.calls).toEqual([
-			['Property c detection:', { isConstant: true, isImmutable: false, isImmutableByName: false, schemaProperty: { const: 'x' } }],
+			[
+				'Property c detection:',
+				{
+					isConstant: true,
+					isImmutable: false,
+					isImmutableByName: false,
+					schemaProperty: { const: 'x' },
+				},
+			],
 		])
 	})
 })
@@ -97,7 +105,10 @@ describe('ViewObject getPropertyDisplayName', () => {
 	it.each([[null], [''], [7]])('warns about the invalid key %j', (key) => {
 		const warn = jest.spyOn(console, 'warn').mockImplementation(() => {})
 		expect(vm().getPropertyDisplayName(key)).toBe('Unknown Property')
-		expect(warn).toHaveBeenCalledWith('Invalid key passed to getPropertyDisplayName:', key)
+		expect(warn).toHaveBeenCalledWith(
+			'Invalid key passed to getPropertyDisplayName:',
+			key,
+		)
 	})
 })
 
@@ -121,7 +132,10 @@ describe('ViewObject getMarkdownContent', () => {
 			},
 		}
 		expect(vm().getMarkdownContent(editor)).toBe('')
-		expect(warn).toHaveBeenCalledWith('Error getting content from markdown editor:', expect.any(Error))
+		expect(warn).toHaveBeenCalledWith(
+			'Error getting content from markdown editor:',
+			expect.any(Error),
+		)
 	})
 })
 
@@ -137,7 +151,13 @@ describe('ViewObject shouldShowDepublishAction', () => {
 		[{ publicationDate: '2026-06-01T00:00:00Z' }, true],
 		[{ publicationDate: '2026-07-01' }, false],
 		[{ publicationDate: '2026-05-01', depublicationDate: '2026-07-01' }, true],
-		[{ publicationDate: '2026-05-01', depublicationDate: '2026-06-01T00:00:00Z' }, false],
+		[
+			{
+				publicationDate: '2026-05-01',
+				depublicationDate: '2026-06-01T00:00:00Z',
+			},
+			false,
+		],
 		[{ publicationDate: '2026-05-01', depublicationDate: '2026-05-15' }, false],
 		[{ depublicationDate: '2026-07-01' }, false],
 	])('for %j is %s', (object, expected) => {

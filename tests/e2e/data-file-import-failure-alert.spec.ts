@@ -173,8 +173,8 @@ test.describe('a table import that fails', () => {
 		await scrollTo(page, failure)
 		const retried = page.waitForResponse(
 			(response) =>
-				response.url().includes(`/tables/${failed.id}/retry`) &&
-				response.request().method() === 'POST',
+				response.url().includes(`/tables/${failed.id}/retry`)
+				&& response.request().method() === 'POST',
 		)
 		await failure.getByRole('button', { name: RETRY }).click()
 		expect((await retried).status()).toBe(200)

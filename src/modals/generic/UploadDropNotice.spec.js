@@ -30,14 +30,22 @@ describe('UploadDropNotice', () => {
 	})
 
 	it('shows the success and the duplicate warning', () => {
-		const text = mountNotice({ labelCount: 1, success: true, duplicateWarning: 'Already added' }).text()
+		const text = mountNotice({
+			labelCount: 1,
+			success: true,
+			duplicateWarning: 'Already added',
+		}).text()
 		expect(text).toContain('Files added successfully')
 		expect(text).toContain('Already added')
 		expect(text).not.toContain('Something went wrong when adding files')
 	})
 
 	it('shows the error without a success', () => {
-		const text = mountNotice({ labelCount: 1, success: false, error: 'Too big' }).text()
+		const text = mountNotice({
+			labelCount: 1,
+			success: false,
+			error: 'Too big',
+		}).text()
 		expect(text).toContain('Something went wrong when adding files')
 		expect(text).toContain('Too big')
 	})
@@ -50,7 +58,11 @@ describe('UploadDropNotice', () => {
 		[{ labelCount: 2 }, false],
 	])('disables the prompt for %j: %s', (props, disabled) => {
 		const wrapper = mountNotice(props)
-		expect(wrapper.find('.filesListDragDropNoticeWrapper').classes('filesListDragDropNoticeWrapper--disabled')).toBe(disabled)
+		expect(
+			wrapper
+				.find('.filesListDragDropNoticeWrapper')
+				.classes('filesListDragDropNoticeWrapper--disabled'),
+		).toBe(disabled)
 	})
 
 	it('asks to open the file picker', async () => {

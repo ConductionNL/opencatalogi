@@ -30,9 +30,12 @@ test.describe('Value lists for integrators', () => {
 			httpCredentials: undefined,
 		})
 
-		const response = await anonymous.get(`${API_BASE}/value-lists?scheme=documentsoorten`, {
-			headers: { Origin: 'https://integrator.example.org' },
-		})
+		const response = await anonymous.get(
+			`${API_BASE}/value-lists?scheme=documentsoorten`,
+			{
+				headers: { Origin: 'https://integrator.example.org' },
+			},
+		)
 		expect(response.status(), await response.text()).toBe(200)
 
 		const body = await response.json()
@@ -59,22 +62,30 @@ test.describe('Value lists for integrators', () => {
 		})
 
 		const body = await (await anonymous.get(`${API_BASE}/value-lists`)).json()
-		const schemes = new Set(body.results.map((entry: { scheme: string }) => entry.scheme))
+		const schemes = new Set(
+			body.results.map((entry: { scheme: string }) => entry.scheme),
+		)
 		for (const scheme of body.schemes) {
 			if (!body.unavailable.includes(scheme)) {
 				expect(schemes.has(scheme), `no entries for ${scheme}`).toBe(true)
 			}
 		}
 		for (const entry of body.results) {
-			expect(entry.uri, `${entry.scheme} ${entry.code}`).toMatch(/^https?:\/\//)
+			expect(entry.uri, `${entry.scheme} ${entry.code}`).toMatch(
+				/^https?:\/\//,
+			)
 		}
 
 		await anonymous.dispose()
 	})
 
-	test('the public value-lists page shows a copy button per URI', async ({ browser }) => {
+	test('the public value-lists page shows a copy button per URI', async ({
+		browser,
+	}) => {
 		// Anonymous, as an integrator opens it.
-		const context = await browser.newContext({ storageState: { cookies: [], origins: [] } })
+		const context = await browser.newContext({
+			storageState: { cookies: [], origins: [] },
+		})
 		const page = await context.newPage()
 		await page.goto('/index.php/apps/opencatalogi/value-lists')
 		await page.getByRole('combobox').selectOption('documentsoorten')
@@ -85,8 +96,12 @@ test.describe('Value lists for integrators', () => {
 		await expect(page.locator('section.oc-value-lists__scheme')).toHaveCount(1)
 		const rows = section.locator('tbody tr')
 		expect(await rows.count()).toBeGreaterThan(0)
-		await expect(section.getByRole('button', { name: /copy/i })).toHaveCount(await rows.count())
-		await expect(section.getByRole('button', { name: /copy/i }).first()).toHaveAttribute('data-uri', /^https?:\/\//)
+		await expect(section.getByRole('button', { name: /copy/i })).toHaveCount(
+			await rows.count(),
+		)
+		await expect(
+			section.getByRole('button', { name: /copy/i }).first(),
+		).toHaveAttribute('data-uri', /^https?:\/\//)
 
 		await context.close()
 	})
@@ -97,11 +112,16 @@ test.describe('Refusal grounds without dossiq', () => {
 		page,
 		request: admin,
 	}) => {
-		const grounds = await (await admin.get(`${API_BASE}/woo/weigeringsgronden`)).json()
-		const rows = (grounds.results ?? []) as Array<{ article: string, source: string }>
+		const grounds = await (
+			await admin.get(`${API_BASE}/woo/weigeringsgronden`)
+		).json()
+		const rows = (grounds.results ?? []) as Array<{
+			article: string
+			source: string
+		}>
 		test.skip(
 			rows.some((row) => row.source === 'dossiq'),
-			'dossiq is installed here, so the grounds are dossiq\'s and no snapshot is in use',
+			"dossiq is installed here, so the grounds are dossiq's and no snapshot is in use",
 		)
 
 		// The officer's list, which the assessment dialog reads, offers 5.1.2.e.

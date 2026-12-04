@@ -33,12 +33,14 @@ use OCA\OpenCatalogi\Contract\CatalogiServiceInterface;
 use OCA\OpenCatalogi\Contract\DcatServiceInterface;
 use OCA\OpenCatalogi\Contract\OpenRegisterLookupInterface;
 use OCA\OpenCatalogi\Contract\PublicationQueryServiceInterface;
+use OCA\OpenCatalogi\Controller\AnswersCrossOriginSearchRequests;
 use OCA\OpenCatalogi\Controller\ChangesController;
 use OCA\OpenCatalogi\Controller\CorsAllowlist;
 use OCA\OpenCatalogi\Exception\MalformedChangesParameterException;
 use OCA\OpenCatalogi\Service\CallerScope;
 use OCA\OpenCatalogi\Service\CatalogScopeIds;
 use OCA\OpenCatalogi\Service\ChangesService;
+use OCA\OpenCatalogi\Service\SearchSelection;
 use OCP\AppFramework\Http\JSONResponse;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\IL10N;
@@ -59,6 +61,8 @@ use Psr\Log\LoggerInterface;
 #[UsesClass(CallerScope::class)]
 #[UsesClass(CatalogScopeIds::class)]
 #[UsesClass(CorsAllowlist::class)]
+#[UsesClass(AnswersCrossOriginSearchRequests::class)]
+#[UsesClass(SearchSelection::class)]
 class ChangesEndpointTest extends TestCase {
 
 	/**

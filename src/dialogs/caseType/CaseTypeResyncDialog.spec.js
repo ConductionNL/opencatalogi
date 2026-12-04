@@ -75,11 +75,15 @@ function openWithActions(properties) {
 	return mount(CaseTypeResyncDialog, {
 		global: {
 			stubs: {
-				NcDialog: { template: '<div><slot /><footer><slot name="actions" /></footer></div>' },
+				NcDialog: {
+					template:
+						'<div><slot /><footer><slot name="actions" /></footer></div>',
+				},
 				NcButton: {
 					props: ['disabled'],
 					emits: ['click'],
-					template: '<button :disabled="disabled" @click="$emit(\'click\')"><slot name="icon" /><slot /></button>',
+					template:
+						'<button :disabled="disabled" @click="$emit(\'click\')"><slot name="icon" /><slot /></button>',
 				},
 				NcLoadingIcon: { template: '<span class="applying" />' },
 			},
@@ -141,12 +145,16 @@ describe('CaseTypeResyncDialog', () => {
 		const wrapper = open({ caseType: 'ZT-EVENEMENT' })
 		await flushPromises()
 
-		const radios = wrapper.find('tbody tr[data-property="duration"]').findAllComponents({ name: 'NcCheckboxRadioSwitch' })
+		const radios = wrapper
+			.find('tbody tr[data-property="duration"]')
+			.findAllComponents({ name: 'NcCheckboxRadioSwitch' })
 		expect(radios).toHaveLength(2)
 		await radios[0].vm.$emit('update:modelValue', 'keep')
 		expect(wrapper.vm.choices.duration).toBe('keep')
 
-		const description = wrapper.find('tbody tr[data-property="description"]').findAllComponents({ name: 'NcCheckboxRadioSwitch' })
+		const description = wrapper
+			.find('tbody tr[data-property="description"]')
+			.findAllComponents({ name: 'NcCheckboxRadioSwitch' })
 		await description[1].vm.$emit('update:modelValue', 'take')
 		expect(wrapper.vm.choices).toEqual({ duration: 'keep', description: 'take' })
 
@@ -156,16 +164,25 @@ describe('CaseTypeResyncDialog', () => {
 
 	it('resyncs from its button, shows the spinner meanwhile, then offers only Close', async () => {
 		let answer
-		axios.post.mockImplementation(() => new Promise((resolve) => { answer = resolve }))
+		axios.post.mockImplementation(
+			() =>
+				new Promise((resolve) => {
+					answer = resolve
+				}),
+		)
 		const setDialog = jest.spyOn(navigationStore, 'setDialog')
 		const wrapper = openWithActions({ caseType: 'ZT-EVENEMENT' })
 		await flushPromises()
 
-		expect(wrapper.findAll('footer button').map((button) => button.text())).toEqual(['Cancel', 'Resync'])
+		expect(
+			wrapper.findAll('footer button').map((button) => button.text()),
+		).toEqual(['Cancel', 'Resync'])
 		await wrapper.findAll('footer button')[1].trigger('click')
 		await wrapper.vm.$nextTick()
 		expect(wrapper.find('footer .applying').exists()).toBe(true)
-		expect(wrapper.findAll('footer button')[1].attributes('disabled')).toBeDefined()
+		expect(
+			wrapper.findAll('footer button')[1].attributes('disabled'),
+		).toBeDefined()
 
 		answer({ data: definition })
 		await flushPromises()

@@ -80,7 +80,9 @@ class PublicationsControllerTest extends TestCase {
 		// enforced by OpenRegister RBAC (not by the controller), so there is no
 		// published-predicate collaborator to stub here.
 		$this->queryService->method('buildCatalogSearchQuery')->willReturn([]);
-		$this->queryService->method('stripEmptyValues')
+		$pruner = $this->createMock(\OCA\OpenCatalogi\Service\EmptyValuePruner::class);
+		$this->queryService->method('getEmptyValuePruner')->willReturn($pruner);
+		$pruner->method('stripEmptyValues')
 			->willReturnCallback(fn (array $data) => $data);
 		$this->queryService->method('resolveSchemaAndRegisterObjects')
 			->willReturn(['schemas' => [], 'registers' => []]);
@@ -140,7 +142,9 @@ class PublicationsControllerTest extends TestCase {
 	private function stubFindObjectInCatalog(?\Throwable $throw = null): void {
 		$this->queryService = $this->newQueryServiceDouble();
 		$this->queryService->method('buildCatalogSearchQuery')->willReturn([]);
-		$this->queryService->method('stripEmptyValues')
+		$pruner = $this->createMock(\OCA\OpenCatalogi\Service\EmptyValuePruner::class);
+		$this->queryService->method('getEmptyValuePruner')->willReturn($pruner);
+		$pruner->method('stripEmptyValues')
 			->willReturnCallback(fn (array $data) => $data);
 		$this->queryService->method('resolveSchemaAndRegisterObjects')
 			->willReturn(['schemas' => [], 'registers' => []]);
@@ -173,7 +177,9 @@ class PublicationsControllerTest extends TestCase {
 
 		$this->queryService = $this->newQueryServiceDouble();
 		$this->queryService->method('buildCatalogSearchQuery')->willReturn([]);
-		$this->queryService->method('stripEmptyValues')
+		$pruner = $this->createMock(\OCA\OpenCatalogi\Service\EmptyValuePruner::class);
+		$this->queryService->method('getEmptyValuePruner')->willReturn($pruner);
+		$pruner->method('stripEmptyValues')
 			->willReturnCallback(fn (array $data) => $data);
 		$this->queryService->method('resolveSchemaAndRegisterObjects')
 			->willReturn(['schemas' => [], 'registers' => []]);
@@ -1196,7 +1202,9 @@ class PublicationsControllerTest extends TestCase {
 		$this->appManager->method('getInstalledApps')->willReturn(['openregister']);
 		$tables = $this->createMock(\OCA\OpenCatalogi\Contract\PublishedTableServiceInterface::class);
 		$entry = ['id' => 't1', 'title' => 'speeltuinen.csv', 'file' => '77', 'rowCount' => 2, 'rowsUrl' => 'https://h/rows', 'dictionaryUrl' => 'https://h/dictionary'];
-		$tables->expects($this->once())->method('tablesOf')->with('pub-123', 'test-catalog')->willReturn([$entry]);
+		$listing = $this->createMock(\OCA\OpenCatalogi\Service\Table\PublishedTableListing::class);
+		$tables->method('getListing')->willReturn($listing);
+		$listing->expects($this->once())->method('tablesOf')->with('pub-123', 'test-catalog')->willReturn([$entry]);
 		$this->container->method('get')->with('OCA\OpenRegister\Service\ObjectService')->willReturn($mockObjService);
 		$controller = $this->controllerWithTables(tables: $tables);
 
@@ -1221,7 +1229,9 @@ class PublicationsControllerTest extends TestCase {
 		$this->appManager->method('getInstalledApps')->willReturn(['openregister']);
 		$tables = $this->createMock(\OCA\OpenCatalogi\Contract\PublishedTableServiceInterface::class);
 		$entry = ['id' => 't1', 'title' => 'speeltuinen.csv'];
-		$tables->method('tablesOf')->willReturn([$entry]);
+		$listing = $this->createMock(\OCA\OpenCatalogi\Service\Table\PublishedTableListing::class);
+		$tables->method('getListing')->willReturn($listing);
+		$listing->method('tablesOf')->willReturn([$entry]);
 		$views = $this->createMock(\OCA\OpenCatalogi\Contract\DatasetViewServiceInterface::class);
 		$withViews = [$entry + ['views' => [['id' => 'v1', 'kind' => 'bar', 'title' => 'Per wijk', 'dataUrl' => 'https://h/data']]]];
 		$views->expects($this->once())->method('withViews')
@@ -1247,7 +1257,9 @@ class PublicationsControllerTest extends TestCase {
 		$mockObjService = $this->createMock(\OCA\OpenRegister\Service\ObjectService::class);
 		$this->appManager->method('getInstalledApps')->willReturn(['openregister']);
 		$tables = $this->createMock(\OCA\OpenCatalogi\Contract\PublishedTableServiceInterface::class);
-		$tables->method('tablesOf')->willReturnOnConsecutiveCalls([], $this->throwException(new \RuntimeException('down')));
+		$listing = $this->createMock(\OCA\OpenCatalogi\Service\Table\PublishedTableListing::class);
+		$tables->method('getListing')->willReturn($listing);
+		$listing->method('tablesOf')->willReturnOnConsecutiveCalls([], $this->throwException(new \RuntimeException('down')));
 		$this->container->method('get')->with('OCA\OpenRegister\Service\ObjectService')->willReturn($mockObjService);
 		$controller = $this->controllerWithTables(tables: $tables);
 
@@ -1474,7 +1486,9 @@ class PublicationsControllerTest extends TestCase {
 		// tables; the controller then re-queries ObjectService with that location.
 		$this->queryService = $this->newQueryServiceDouble();
 		$this->queryService->method('buildCatalogSearchQuery')->willReturn([]);
-		$this->queryService->method('stripEmptyValues')
+		$pruner = $this->createMock(\OCA\OpenCatalogi\Service\EmptyValuePruner::class);
+		$this->queryService->method('getEmptyValuePruner')->willReturn($pruner);
+		$pruner->method('stripEmptyValues')
 			->willReturnCallback(fn (array $data) => $data);
 		$this->queryService->method('resolveSchemaAndRegisterObjects')
 			->willReturn(['schemas' => [], 'registers' => []]);
@@ -1569,7 +1583,9 @@ class PublicationsControllerTest extends TestCase {
 
 		$this->queryService = $this->newQueryServiceDouble();
 		$this->queryService->method('buildCatalogSearchQuery')->willReturn([]);
-		$this->queryService->method('stripEmptyValues')
+		$pruner = $this->createMock(\OCA\OpenCatalogi\Service\EmptyValuePruner::class);
+		$this->queryService->method('getEmptyValuePruner')->willReturn($pruner);
+		$pruner->method('stripEmptyValues')
 			->willReturnCallback(fn (array $data) => $data);
 		$this->queryService->method('resolveSchemaAndRegisterObjects')
 			->willReturn(['schemas' => [], 'registers' => []]);
@@ -2190,7 +2206,9 @@ class PublicationsControllerTest extends TestCase {
 		// exercise the post-lookup membership check (not the upstream constraint).
 		$this->queryService = $this->newQueryServiceDouble();
 		$this->queryService->method('buildCatalogSearchQuery')->willReturn([]);
-		$this->queryService->method('stripEmptyValues')
+		$pruner = $this->createMock(\OCA\OpenCatalogi\Service\EmptyValuePruner::class);
+		$this->queryService->method('getEmptyValuePruner')->willReturn($pruner);
+		$pruner->method('stripEmptyValues')
 			->willReturnCallback(fn (array $d) => $d);
 		$this->queryService->method('resolveSchemaAndRegisterObjects')
 			->willReturn(['schemas' => [], 'registers' => []]);
@@ -2228,7 +2246,9 @@ class PublicationsControllerTest extends TestCase {
 
 		$this->queryService = $this->newQueryServiceDouble();
 		$this->queryService->method('buildCatalogSearchQuery')->willReturn([]);
-		$this->queryService->method('stripEmptyValues')
+		$pruner = $this->createMock(\OCA\OpenCatalogi\Service\EmptyValuePruner::class);
+		$this->queryService->method('getEmptyValuePruner')->willReturn($pruner);
+		$pruner->method('stripEmptyValues')
 			->willReturnCallback(fn (array $d) => $d);
 		$this->queryService->method('resolveSchemaAndRegisterObjects')
 			->willReturn(['schemas' => [], 'registers' => []]);
@@ -2274,7 +2294,9 @@ class PublicationsControllerTest extends TestCase {
 
 		$this->queryService = $this->newQueryServiceDouble();
 		$this->queryService->method('buildCatalogSearchQuery')->willReturn([]);
-		$this->queryService->method('stripEmptyValues')
+		$pruner = $this->createMock(\OCA\OpenCatalogi\Service\EmptyValuePruner::class);
+		$this->queryService->method('getEmptyValuePruner')->willReturn($pruner);
+		$pruner->method('stripEmptyValues')
 			->willReturnCallback(fn (array $d) => $d);
 		$this->queryService->method('resolveSchemaAndRegisterObjects')
 			->willReturn(['schemas' => [], 'registers' => []]);
@@ -2701,7 +2723,9 @@ class PublicationsControllerTest extends TestCase {
 		$this->request->server = ['HTTP_ACCEPT_LANGUAGE' => 'de, en;q=0.5'];
 
 		$order = [];
-		$this->queryService->expects($this->once())
+		$visitorLanguage = $this->createMock(\OCA\OpenCatalogi\Service\VisitorLanguage::class);
+		$this->queryService->method('getVisitorLanguage')->willReturn($visitorLanguage);
+		$visitorLanguage->expects($this->once())
 			->method('applyVisitorLanguage')
 			->with(['_lang' => 'en'], 'de, en;q=0.5')
 			->willReturnCallback(function () use (&$order): string {
@@ -2713,7 +2737,7 @@ class PublicationsControllerTest extends TestCase {
 				$order[] = 'search';
 				return ['results' => [], 'total' => 0];
 			});
-		$this->queryService->method('languageHeaders')->willReturn(
+		$visitorLanguage->method('languageHeaders')->willReturn(
 			['Content-Language' => 'en', 'X-Source-Language' => 'nl', 'X-Content-Language-Fallback' => 'true']
 		);
 

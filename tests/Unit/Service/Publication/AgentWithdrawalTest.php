@@ -35,6 +35,7 @@ use OCA\OpenCatalogi\Service\Publication\PublishRight;
 use OCP\IUser;
 use OCP\IUserSession;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use RuntimeException;
@@ -51,6 +52,7 @@ use RuntimeException;
 #[CoversClass(AgentWithdrawalRequest::class)]
 #[CoversClass(OpenRegisterTasks::class)]
 #[CoversClass(ObjectProperties::class)]
+#[UsesClass(AgentWithdrawalCall::class)]
 class AgentWithdrawalTest extends TestCase {
 
 	/**

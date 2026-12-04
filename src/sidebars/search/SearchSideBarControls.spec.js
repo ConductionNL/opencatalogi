@@ -12,26 +12,40 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { reactive } from 'vue'
 import SearchSideBar from './SearchSideBar.vue'
 
-jest.mock('@nextcloud/l10n', () => ({ t: (app, text) => text, translate: (app, text) => text }))
+jest.mock('@nextcloud/l10n', () => ({
+	t: (app, text) => text,
+	translate: (app, text) => text,
+}))
 
 jest.mock('@nextcloud/vue', () => ({
 	NcAppSidebar: {
 		props: { open: Boolean },
 		emits: ['update:open'],
-		template: '<div class="sidebar" :data-open="open"><button class="toggle" @click="$emit(\'update:open\', !open)" /><slot /></div>',
+		template:
+			'<div class="sidebar" :data-open="open"><button class="toggle" @click="$emit(\'update:open\', !open)" /><slot /></div>',
 	},
 	NcAppSidebarTab: { template: '<div><slot name="icon" /><slot /></div>' },
 	NcNoteCard: { template: '<div><slot /></div>' },
 	NcButton: {
-		props: { ariaLabel: { type: String, default: '' }, disabled: Boolean, variant: { type: String, default: '' } },
+		props: {
+			ariaLabel: { type: String, default: '' },
+			disabled: Boolean,
+			variant: { type: String, default: '' },
+		},
 		emits: ['click'],
-		template: '<button :aria-label="ariaLabel" :data-variant="variant" :disabled="disabled" @click="$emit(\'click\')"><slot name="icon" /><slot /></button>',
+		template:
+			'<button :aria-label="ariaLabel" :data-variant="variant" :disabled="disabled" @click="$emit(\'click\')"><slot name="icon" /><slot /></button>',
 	},
 	NcSelect: {
 		name: 'NcSelect',
-		props: { modelValue: { type: Object, default: null }, options: { type: Array, default: () => [] }, ariaLabelCombobox: { type: String, default: '' } },
+		props: {
+			modelValue: { type: Object, default: null },
+			options: { type: Array, default: () => [] },
+			ariaLabelCombobox: { type: String, default: '' },
+		},
 		emits: ['update:modelValue', 'option:selected', 'option:deselected'],
-		template: '<div class="select" :data-combobox="ariaLabelCombobox" :data-selected="modelValue ? modelValue.label : \'\'" :data-options="options.map((o) => o.label).join(\'|\')" />',
+		template:
+			'<div class="select" :data-combobox="ariaLabelCombobox" :data-selected="modelValue ? modelValue.label : \'\'" :data-options="options.map((o) => o.label).join(\'|\')" />',
 	},
 }))
 
@@ -39,7 +53,9 @@ jest.mock('../../components/FacetComponent.vue', () => ({ template: '<div />' })
 
 const mockStore = reactive({})
 
-jest.mock('../../store/modules/search.ts', () => ({ useSearchStore: () => mockStore }))
+jest.mock('../../store/modules/search.ts', () => ({
+	useSearchStore: () => mockStore,
+}))
 
 /**
  * Reset the fake store.
@@ -85,12 +101,18 @@ async function mountSidebar(props = {}, forget = true) {
 		props,
 		global: {
 			mocks: { t: (app, text) => text },
-			plugins: [{
-				install(app) {
-					app.config.globalProperties.$route = { path: '/elsewhere', query: {}, fullPath: '/elsewhere' }
-					app.config.globalProperties.$router = { replace: jest.fn() }
+			plugins: [
+				{
+					install(app) {
+						app.config.globalProperties.$route = {
+							path: '/elsewhere',
+							query: {},
+							fullPath: '/elsewhere',
+						}
+						app.config.globalProperties.$router = { replace: jest.fn() }
+					},
 				},
-			}],
+			],
 		},
 	})
 	await flushPromises()
@@ -163,20 +185,30 @@ describe('SearchSideBar sorting and view', () => {
 		resetStore({ getOrdering: { '@self.updated': 'DESC' } })
 		const wrapper = await mountSidebar()
 
-		expect(wrapper.find('.select[data-combobox="Sort by"]').attributes('data-selected')).toBe('Recently modified')
+		expect(
+			wrapper
+				.find('.select[data-combobox="Sort by"]')
+				.attributes('data-selected'),
+		).toBe('Recently modified')
 	})
 
 	it('offers relevance and the six field orderings', async () => {
 		const wrapper = await mountSidebar()
 
-		expect(wrapper.find('.select[data-combobox="Sort by"]').attributes('data-options')).toBe(
+		expect(
+			wrapper
+				.find('.select[data-combobox="Sort by"]')
+				.attributes('data-options'),
+		).toBe(
 			'Relevance|Title A-Z|Title Z-A|Recently modified|Oldest first|Recently created|Oldest created',
 		)
 	})
 
 	it('orders by the chosen field, or by relevance without one, and searches again', async () => {
 		const wrapper = await mountSidebar()
-		const sort = wrapper.findAllComponents({ name: 'NcSelect' }).find((c) => c.props('ariaLabelCombobox') === 'Sort by')
+		const sort = wrapper
+			.findAllComponents({ name: 'NcSelect' })
+			.find((c) => c.props('ariaLabelCombobox') === 'Sort by')
 
 		sort.vm.$emit('update:modelValue', { field: 'title', direction: 'DESC' })
 		expect(mockStore.clearOrdering).toHaveBeenCalledTimes(1)
@@ -193,8 +225,12 @@ describe('SearchSideBar sorting and view', () => {
 		resetStore({ getViewMode: 'table' })
 		const wrapper = await mountSidebar()
 
-		expect(button(wrapper, 'Table view').attributes('data-variant')).toBe('primary')
-		expect(button(wrapper, 'Card view').attributes('data-variant')).toBe('tertiary')
+		expect(button(wrapper, 'Table view').attributes('data-variant')).toBe(
+			'primary',
+		)
+		expect(button(wrapper, 'Card view').attributes('data-variant')).toBe(
+			'tertiary',
+		)
 
 		await button(wrapper, 'Card view').trigger('click')
 		await button(wrapper, 'Table view').trigger('click')
@@ -204,11 +240,20 @@ describe('SearchSideBar sorting and view', () => {
 
 describe('SearchSideBar active filters', () => {
 	it('lists each filter with a readable key and value', async () => {
-		resetStore({ getFilters: { '@self.organisation_id': ['a', 'b'], 'publication-type': 7 } })
+		resetStore({
+			getFilters: {
+				'@self.organisation_id': ['a', 'b'],
+				'publication-type': 7,
+			},
+		})
 		const wrapper = await mountSidebar()
 
-		const keys = wrapper.findAll('.active-filter-item .filter-key').map((item) => item.text())
-		const values = wrapper.findAll('.active-filter-item .filter-value').map((item) => item.text())
+		const keys = wrapper
+			.findAll('.active-filter-item .filter-key')
+			.map((item) => item.text())
+		const values = wrapper
+			.findAll('.active-filter-item .filter-value')
+			.map((item) => item.text())
 		expect(keys).toEqual(['Organisation Id:', 'Publication Type:'])
 		expect(values).toEqual(['a, b', '7'])
 	})
@@ -234,33 +279,59 @@ describe('SearchSideBar active filters', () => {
 
 describe('SearchSideBar facet filters', () => {
 	const facets = {
-		'@self.schema': { buckets: [{ _id: 's1', count: 3 }, { key: 's2', doc_count: 1 }] },
+		'@self.schema': {
+			buckets: [
+				{ _id: 's1', count: 3 },
+				{ key: 's2', doc_count: 1 },
+			],
+		},
 		type: [{ value: 'besluit', results: 2 }, { value: 'advies' }],
 		empty: null,
 	}
 
 	it('shows a dropdown per facet with its buckets and counts', async () => {
-		resetStore({ hasFacetResults: true, getActiveFacets: { type: true }, currentFacets: facets })
+		resetStore({
+			hasFacetResults: true,
+			getActiveFacets: { type: true },
+			currentFacets: facets,
+		})
 		const wrapper = await mountSidebar()
 
-		const labels = wrapper.findAll('.filter-result-item label').map((l) => l.text())
+		const labels = wrapper
+			.findAll('.filter-result-item label')
+			.map((l) => l.text())
 		expect(labels).toEqual(['Schema', 'Type', 'Empty'])
-		const options = wrapper.findAll('.filter-result-item .select').map((s) => s.attributes('data-options'))
+		const options = wrapper
+			.findAll('.filter-result-item .select')
+			.map((s) => s.attributes('data-options'))
 		expect(options).toEqual(['s1 (3)|s2 (1)', 'besluit (2)|advies (0)', ''])
 	})
 
 	it('marks the filtered value as chosen', async () => {
-		resetStore({ hasFacetResults: true, getActiveFacets: { type: true }, currentFacets: facets, getFilters: { type: 'besluit' } })
+		resetStore({
+			hasFacetResults: true,
+			getActiveFacets: { type: true },
+			currentFacets: facets,
+			getFilters: { type: 'besluit' },
+		})
 		const wrapper = await mountSidebar()
 
-		const chosen = wrapper.findAll('.filter-result-item .select').map((s) => s.attributes('data-selected'))
+		const chosen = wrapper
+			.findAll('.filter-result-item .select')
+			.map((s) => s.attributes('data-selected'))
 		expect(chosen).toEqual(['', 'besluit (2)', ''])
 	})
 
 	it('filters on a chosen bucket and clears on a deselect, searching each time', async () => {
-		resetStore({ hasFacetResults: true, getActiveFacets: { type: true }, currentFacets: facets })
+		resetStore({
+			hasFacetResults: true,
+			getActiveFacets: { type: true },
+			currentFacets: facets,
+		})
 		const wrapper = await mountSidebar()
-		const typeSelect = wrapper.findAllComponents({ name: 'NcSelect' }).filter((c) => c.props('ariaLabelCombobox') === 'Filter results')[1]
+		const typeSelect = wrapper
+			.findAllComponents({ name: 'NcSelect' })
+			.filter((c) => c.props('ariaLabelCombobox') === 'Filter results')[1]
 
 		typeSelect.vm.$emit('option:selected', { value: 'besluit' })
 		typeSelect.vm.$emit('option:deselected')
@@ -271,7 +342,11 @@ describe('SearchSideBar facet filters', () => {
 	})
 
 	it('hides the facet filters until there are facet results for active facets', async () => {
-		resetStore({ hasFacetResults: true, getActiveFacets: {}, currentFacets: facets })
+		resetStore({
+			hasFacetResults: true,
+			getActiveFacets: {},
+			currentFacets: facets,
+		})
 		const wrapper = await mountSidebar()
 
 		expect(wrapper.find('.filter-results-section').exists()).toBe(false)
@@ -285,7 +360,9 @@ describe('SearchSideBar facet filters', () => {
 
 		mockStore.isFacetsLoading = true
 		await flushPromises()
-		expect(button(wrapper, 'Refresh facets').attributes('disabled')).toBeDefined()
+		expect(
+			button(wrapper, 'Refresh facets').attributes('disabled'),
+		).toBeDefined()
 	})
 })
 
@@ -301,11 +378,16 @@ describe('SearchSideBar open state and start-up', () => {
 
 	it('logs a failed first load instead of throwing', async () => {
 		const error = jest.spyOn(console, 'error').mockImplementation(() => {})
-		resetStore({ loadInitialResults: jest.fn(() => Promise.reject(new Error('offline'))) })
+		resetStore({
+			loadInitialResults: jest.fn(() => Promise.reject(new Error('offline'))),
+		})
 
 		await mountSidebar({}, false)
 
-		expect(error).toHaveBeenCalledWith('SearchSideBar: Failed to load initial results:', new Error('offline'))
+		expect(error).toHaveBeenCalledWith(
+			'SearchSideBar: Failed to load initial results:',
+			new Error('offline'),
+		)
 		error.mockRestore()
 	})
 })

@@ -339,7 +339,9 @@ import '../../css/json-highlight.css'
 				<div class="report-section">
 					<h4>{{ t('opencatalogi', 'Statistics') }}</h4>
 					<ul>
-						<li v-for="(line, index) in migrationStatisticLines" :key="index">
+						<li
+							v-for="(line, index) in migrationStatisticLines"
+							:key="index">
 							{{ line }}
 						</li>
 					</ul>
@@ -538,10 +540,18 @@ export default {
 		migrationStatisticLines() {
 			const count = (key) => this.migrationResult.statistics?.[key] || 0
 			return [
-				t('opencatalogi', 'Objects migrated: {count}', { count: count('objectsMigrated') }),
-				t('opencatalogi', 'Objects failed: {count}', { count: count('objectsFailed') }),
-				t('opencatalogi', 'Properties mapped: {count}', { count: count('propertiesMapped') }),
-				t('opencatalogi', 'Properties discarded: {count}', { count: count('propertiesDiscarded') }),
+				t('opencatalogi', 'Objects migrated: {count}', {
+					count: count('objectsMigrated'),
+				}),
+				t('opencatalogi', 'Objects failed: {count}', {
+					count: count('objectsFailed'),
+				}),
+				t('opencatalogi', 'Properties mapped: {count}', {
+					count: count('propertiesMapped'),
+				}),
+				t('opencatalogi', 'Properties discarded: {count}', {
+					count: count('propertiesDiscarded'),
+				}),
 			]
 		},
 
@@ -557,8 +567,12 @@ export default {
 			// If it's just an ID, find it among the registers this dialog
 			// loaded (OpenRegister may answer the id as a number or a string).
 			return (
-				this.availableRegisters.find((r) => String(r.id) === String(register))
-				|| objectStore.availableRegisters?.find((r) => String(r.id) === String(register)) || {
+				this.availableRegisters.find(
+					(r) => String(r.id) === String(register),
+				)
+				|| objectStore.availableRegisters?.find(
+					(r) => String(r.id) === String(register),
+				) || {
 					id: register,
 					title: register,
 				}
@@ -577,7 +591,9 @@ export default {
 			}
 			// If it's just an ID, try to find it in available schemas
 			return (
-				objectStore.availableSchemas?.find((s) => String(s.id) === String(schema)) || {
+				objectStore.availableSchemas?.find(
+					(s) => String(s.id) === String(schema),
+				) || {
 					id: schema,
 					title: schema,
 				}
@@ -760,7 +776,11 @@ export default {
 			// fetch it (as for the target).
 			// @spec openspec/specs/publication-merge-and-migration/spec.md
 			let source = this.sourceSchema
-			if (!source?.properties && source?.id !== undefined && source?.id !== null) {
+			if (
+				!source?.properties
+				&& source?.id !== undefined
+				&& source?.id !== null
+			) {
 				const sourceResponse = await fetch(
 					`/index.php/apps/openregister/api/schemas/${source.id}`,
 				)

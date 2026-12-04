@@ -23,14 +23,25 @@ describe('search store facet steps', () => {
 	})
 
 	it('discovers facetable fields without a term, with filters and params', async () => {
-		globalThis.fetch = vi.fn(async () => ({ ok: true, json: async () => ({ facetable: { a: 1 } }) }))
+		globalThis.fetch = vi.fn(async () => ({
+			ok: true,
+			json: async () => ({ facetable: { a: 1 } }),
+		}))
 		const store = useSearchStore()
 		store.filters = { status: 'open' }
 		await store.discoverFacetableFields({ _extra: '1' })
 
-		const url = String((globalThis.fetch as ReturnType<typeof vi.fn>).mock.calls[0][0])
+		const url = String(
+			(globalThis.fetch as ReturnType<typeof vi.fn>).mock.calls[0][0],
+		)
 		const query = new URLSearchParams(url.split('?')[1])
-		expect([...query.keys()]).toEqual(['_facetable', '_aggregate', '_limit', 'status', '_extra'])
+		expect([...query.keys()]).toEqual([
+			'_facetable',
+			'_aggregate',
+			'_limit',
+			'status',
+			'_extra',
+		])
 		expect(store.facetable).toEqual({ a: 1 })
 		expect(store.facetsLoading).toBe(false)
 	})
@@ -41,9 +52,16 @@ describe('search store facet steps', () => {
 		store.searchTerm = 'park'
 		await store.discoverFacetableFields({ _limit: '5' })
 
-		const url = String((globalThis.fetch as ReturnType<typeof vi.fn>).mock.calls[0][0])
+		const url = String(
+			(globalThis.fetch as ReturnType<typeof vi.fn>).mock.calls[0][0],
+		)
 		const query = new URLSearchParams(url.split('?')[1])
-		expect([...query.entries()]).toEqual([['_search', 'park'], ['_facetable', 'true'], ['_aggregate', 'true'], ['_limit', '5']])
+		expect([...query.entries()]).toEqual([
+			['_search', 'park'],
+			['_facetable', 'true'],
+			['_aggregate', 'true'],
+			['_limit', '5'],
+		])
 		expect(store.facetable).toEqual({})
 	})
 
@@ -57,7 +75,10 @@ describe('search store facet steps', () => {
 
 		expect(store.facetable).toEqual({})
 		expect(store.facetsLoading).toBe(false)
-		expect(console.error).toHaveBeenCalledWith('Failed to discover facetable fields:', expect.any(Error))
+		expect(console.error).toHaveBeenCalledWith(
+			'Failed to discover facetable fields:',
+			expect.any(Error),
+		)
 	})
 
 	it('builds the facet query: metadata facets under @self, object fields by name', () => {
@@ -65,7 +86,10 @@ describe('search store facet steps', () => {
 		store.activeFacets = {
 			'@self.register': { type: 'terms', config: { size: 5 } },
 			theme: { type: 'terms', config: {}, extra: 'dropped' },
-			'@self.created': { type: 'date_histogram', config: { interval: 'month' } },
+			'@self.created': {
+				type: 'date_histogram',
+				config: { interval: 'month' },
+			},
 		} as never
 
 		const query = store.buildFacetQuery()

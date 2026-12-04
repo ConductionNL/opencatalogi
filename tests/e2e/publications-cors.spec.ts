@@ -67,18 +67,26 @@ test.describe('CORS on the public publication endpoints', () => {
 
 	test.afterAll(async ({ request }) => {
 		if (publicationId !== '') {
-			await request.delete(`${OBJECTS}/${publicationId}`).catch(() => undefined)
+			await request
+				.delete(`${OBJECTS}/${publicationId}`)
+				.catch(() => undefined)
 		}
 	})
 
-	test('all 12 responses (6 GET + 6 OPTIONS) carry the CORS headers', async ({ request, baseURL }) => {
+	test('all 12 responses (6 GET + 6 OPTIONS) carry the CORS headers', async ({
+		request,
+		baseURL,
+	}) => {
 		const catalog = await publicationCatalog(request, 'e2e-cors')
 		const created = await request.post(OBJECTS, {
 			data: {
 				title: `E2E CORS ${RUN}`,
 				summary: 'A public publication for the CORS check.',
-				description: 'Created by publications-cors.spec.ts; review requires a description.',
-				publicationDate: new Date(Date.now() - 24 * 3600 * 1000).toISOString(),
+				description:
+					'Created by publications-cors.spec.ts; review requires a description.',
+				publicationDate: new Date(
+					Date.now() - 24 * 3600 * 1000,
+				).toISOString(),
 			},
 		})
 		expect(created.ok(), await created.text()).toBe(true)
@@ -87,7 +95,9 @@ test.describe('CORS on the public publication endpoints', () => {
 		expect(publicationId, 'the publication has an id').not.toBe('')
 		// A new publication starts as a draft: take it through review to published.
 		for (const status of ['in_review', 'approved', 'published']) {
-			const moved = await request.patch(`${OBJECTS}/${publicationId}`, { data: { status } })
+			const moved = await request.patch(`${OBJECTS}/${publicationId}`, {
+				data: { status },
+			})
 			expect(moved.ok(), `to ${status}: ${await moved.text()}`).toBe(true)
 		}
 
@@ -97,7 +107,9 @@ test.describe('CORS on the public publication endpoints', () => {
 		})
 		const gaps: string[] = []
 		try {
-			for (const [name, url] of Object.entries(endpoints(catalog.slug, publicationId))) {
+			for (const [name, url] of Object.entries(
+				endpoints(catalog.slug, publicationId),
+			)) {
 				const get = await browser.get(url, { headers: { Origin: ORIGIN } })
 				for (const header of missingCors(get.headers(), false)) {
 					gaps.push(`GET ${name} (${get.status()}): ${header}`)
@@ -110,7 +122,9 @@ test.describe('CORS on the public publication endpoints', () => {
 						'Access-Control-Request-Method': 'GET',
 					},
 				})
-				expect(preflight.status(), `OPTIONS ${name} answers`).toBeLessThan(400)
+				expect(preflight.status(), `OPTIONS ${name} answers`).toBeLessThan(
+					400,
+				)
 				for (const header of missingCors(preflight.headers(), true)) {
 					gaps.push(`OPTIONS ${name}: ${header}`)
 				}

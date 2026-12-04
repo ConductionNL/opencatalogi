@@ -37,6 +37,7 @@ use Psr\Container\ContainerInterface;
  *
  * @covers \OCA\OpenCatalogi\Service\Disclosure\WithheldDocuments
  * @uses   \OCA\OpenCatalogi\Service\Disclosure\WithheldResolution
+ * @uses \OCA\OpenCatalogi\Service\Withheld\WithheldEntryReader
  */
 class WithheldGroundsResolveGoldenTest extends TestCase {
 

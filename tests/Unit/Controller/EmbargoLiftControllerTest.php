@@ -57,6 +57,10 @@ use RuntimeException;
  * @covers \OCA\OpenCatalogi\Controller\EmbargoLifts
  * @uses   \OCA\OpenCatalogi\Service\Publication\EmbargoGuard
  * @uses   \OCA\OpenCatalogi\Service\Publication\PublishTransition
+ * @uses \OCA\OpenCatalogi\Middleware\Support\ApiPathAliases
+ * @uses \OCA\OpenCatalogi\Middleware\Support\StandardProtocolPaths
+ * @uses \OCA\OpenCatalogi\Service\Publication\PublicationReviewPolicy
+ * @uses \OCA\OpenCatalogi\Service\Publication\PublicationStateService
  */
 final class EmbargoLiftControllerTest extends TestCase {
 
@@ -223,13 +227,11 @@ final class EmbargoLiftControllerTest extends TestCase {
 		$states = new PublicationStateService();
 		$registers = $this->getMockBuilder(className: PublicationTransitions::class)
 			->disableOriginalConstructor()
-			->onlyMethods(['registerConfiguration', 'getObjectService', 'publishedRecord'])
+			->onlyMethods(['registerConfiguration', 'getObjectService', 'states'])
 			->getMock();
 		$registers->method('registerConfiguration')->willReturn(['register' => '19', 'schema' => '173']);
 		$registers->method('getObjectService')->willReturn($this->objectService());
-		$registers->method('publishedRecord')->willReturnCallback(
-			static fn (array $publication): array => $states->publishedRecord(publication: $publication)
-		);
+		$registers->method('states')->willReturn($states);
 
 		$rights = $this->createMock(originalClassName: PublicationRightsInterface::class);
 		$rights->method('mayUpdate')->willReturnCallback(fn (): bool => $this->mayUpdate);

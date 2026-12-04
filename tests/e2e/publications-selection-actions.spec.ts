@@ -93,7 +93,9 @@ test.describe('Publications selection bar', () => {
 		const action = page.locator(`[data-testid="cn-bulk-action-${id}"]`).first()
 		if (!(await action.isVisible())) {
 			await page
-				.locator('[data-testid="cn-bulk-more"], [data-testid="cn-bulk-band-more"]')
+				.locator(
+					'[data-testid="cn-bulk-more"], [data-testid="cn-bulk-band-more"]',
+				)
 				.first()
 				.getByRole('button')
 				.first()

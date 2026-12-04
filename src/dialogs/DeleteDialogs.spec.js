@@ -25,26 +25,50 @@ jest.mock('@nextcloud/auth', () => ({
 }))
 
 jest.mock('@nextcloud/l10n', () => ({
-	translate: (app, text, vars = {}) => text.replace(/{(\w+)}/g, (_, key) => vars[key]),
+	translate: (app, text, vars = {}) =>
+		text.replace(/{(\w+)}/g, (_, key) => vars[key]),
 }))
 
 // Renders the dialog's name, its content and its actions, so the snapshot
 // shows every slot the dialog fills.
 const NcDialog = {
 	name: 'NcDialog',
-	props: { name: { type: String, default: '' }, canClose: { type: Boolean, default: true } },
+	props: {
+		name: { type: String, default: '' },
+		canClose: { type: Boolean, default: true },
+	},
 	render() {
-		return h('section', { class: 'nc-dialog-stub', 'data-name': this.name, 'data-can-close': String(this.canClose) }, [
-			this.$slots.default?.(),
-			h('footer', this.$slots.actions?.()),
-		])
+		return h(
+			'section',
+			{
+				class: 'nc-dialog-stub',
+				'data-name': this.name,
+				'data-can-close': String(this.canClose),
+			},
+			[this.$slots.default?.(), h('footer', this.$slots.actions?.())],
+		)
 	},
 }
 
 const DIALOGS = [
-	{ label: 'DeleteCategoryDialog', component: DeleteCategoryDialog, dialog: 'deleteCategory', type: 'category' },
-	{ label: 'DeleteMultipleCategoriesDialog', component: DeleteMultipleCategoriesDialog, dialog: 'deleteMultipleCategories', type: 'category' },
-	{ label: 'DeleteMultipleThemesDialog', component: DeleteMultipleThemesDialog, dialog: 'deleteMultipleThemes', type: 'theme' },
+	{
+		label: 'DeleteCategoryDialog',
+		component: DeleteCategoryDialog,
+		dialog: 'deleteCategory',
+		type: 'category',
+	},
+	{
+		label: 'DeleteMultipleCategoriesDialog',
+		component: DeleteMultipleCategoriesDialog,
+		dialog: 'deleteMultipleCategories',
+		type: 'category',
+	},
+	{
+		label: 'DeleteMultipleThemesDialog',
+		component: DeleteMultipleThemesDialog,
+		dialog: 'deleteMultipleThemes',
+		type: 'theme',
+	},
 ]
 
 /**
@@ -57,7 +81,10 @@ function mountDialog(component) {
 	return mount(component, {
 		global: {
 			stubs: { NcDialog },
-			mocks: { t: (app, text, vars = {}) => text.replace(/{(\w+)}/g, (_, key) => vars[key]) },
+			mocks: {
+				t: (app, text, vars = {}) =>
+					text.replace(/{(\w+)}/g, (_, key) => vars[key]),
+			},
 		},
 	})
 }
@@ -69,8 +96,14 @@ beforeEach(() => {
 	objectStore.setState('theme', { success: null, error: null })
 	objectStore.setLoading('category', false)
 	objectStore.setLoading('theme', false)
-	objectStore.activeObjects = { ...objectStore.activeObjects, category: { id: 'c-1', name: 'Wonen' } }
-	objectStore.getSelectedObjects = jest.fn((type) => [{ id: `${type}-1` }, { id: `${type}-2` }])
+	objectStore.activeObjects = {
+		...objectStore.activeObjects,
+		category: { id: 'c-1', name: 'Wonen' },
+	}
+	objectStore.getSelectedObjects = jest.fn((type) => [
+		{ id: `${type}-1` },
+		{ id: `${type}-2` },
+	])
 	objectStore.deleteObject = jest.fn(() => Promise.resolve())
 })
 
@@ -116,9 +149,15 @@ describe.each(DIALOGS)('$label', ({ component, dialog, type }) => {
 		expect(objectStore.deleteObject.mock.calls).toMatchSnapshot()
 		objectStore.setState(type, { success: true, error: 'kept' })
 		jest.advanceTimersByTime(1999)
-		expect([navigationStore.dialog, objectStore.getState(type)]).toMatchSnapshot()
+		expect([
+			navigationStore.dialog,
+			objectStore.getState(type),
+		]).toMatchSnapshot()
 		jest.advanceTimersByTime(1)
-		expect([navigationStore.dialog, objectStore.getState(type)]).toMatchSnapshot()
+		expect([
+			navigationStore.dialog,
+			objectStore.getState(type),
+		]).toMatchSnapshot()
 	})
 
 	it('does nothing without anything to delete', async () => {

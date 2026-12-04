@@ -35,12 +35,26 @@ use RuntimeException;
  * @covers \OCA\OpenCatalogi\Controller\PublicationsController
  * @covers \OCA\OpenCatalogi\Controller\SearchController
  * @covers \OCA\OpenCatalogi\Controller\FederationController
+ * @covers \OCA\OpenCatalogi\Controller\FederationReads
+ * @covers \OCA\OpenCatalogi\Controller\FederationUsage
+ * @covers \OCA\OpenCatalogi\Controller\OptionalServices
+ * @covers \OCA\OpenCatalogi\Service\CatalogScopeRecorder
+ * @covers \OCA\OpenCatalogi\Service\EmptyValuePruner
+ * @covers \OCA\OpenCatalogi\Service\VisitorLanguage
  * @uses \OCA\OpenCatalogi\Service\AppliedFilters
  * @uses \OCA\OpenCatalogi\Service\Publication\PublicationLinkRules
  * @uses \OCA\OpenCatalogi\Service\PublicationQueryService
  * @uses \OCA\OpenCatalogi\Service\CallerScope
  * @uses \OCA\OpenCatalogi\Service\CatalogScopeIds
  * @uses \OCA\OpenCatalogi\Controller\AnswersCacheably
+ * @uses \OCA\OpenCatalogi\Controller\AnswersCrossOriginSearchRequests
+ * @uses \OCA\OpenCatalogi\Controller\CorsAllowlist
+ * @uses \OCA\OpenCatalogi\Controller\CorsSettings
+ * @uses \OCA\OpenCatalogi\Middleware\Support\ApiPathAliases
+ * @uses \OCA\OpenCatalogi\Middleware\Support\StandardProtocolPaths
+ * @uses \OCA\OpenCatalogi\Service\Publication\SourceIdentifierFilter
+ * @uses \OCA\OpenCatalogi\Service\Publication\UnlistedPublications
+ * @uses \OCA\OpenCatalogi\Service\SearchQueryTranslator
  *
  * @spec openspec/changes/archive/2026-11-24-api-says-what-it-filtered/specs/search/spec.md
  */

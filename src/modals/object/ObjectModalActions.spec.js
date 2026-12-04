@@ -11,14 +11,21 @@ import DownloadObject from './DownloadObject.vue'
 import LockObject from './LockObject.vue'
 import { objectStore } from '../../store/store.js'
 
-jest.mock('@codemirror/lang-json', () => ({ json: () => ({}), jsonParseLinter: () => () => [] }))
+jest.mock('@codemirror/lang-json', () => ({
+	json: () => ({}),
+	jsonParseLinter: () => () => [],
+}))
 jest.mock('vue-codemirror6', () => ({ name: 'CodeMirror', render: () => null }))
 jest.mock('@nextcloud/axios', () => ({ __esModule: true, default: {} }))
 jest.mock('@nextcloud/router', () => ({ generateUrl: (path) => path }))
 jest.mock('@nextcloud/vue', () => ({}))
 jest.mock('../../store/store.js', () => ({
 	navigationStore: {},
-	objectStore: { objectItem: { id: 'o1' }, downloadObject: jest.fn(), lockObject: jest.fn() },
+	objectStore: {
+		objectItem: { id: 'o1' },
+		downloadObject: jest.fn(),
+		lockObject: jest.fn(),
+	},
 }))
 
 beforeEach(() => {
@@ -72,7 +79,11 @@ describe('DownloadObject downloadObject', () => {
 		const state = modal(DownloadObject)
 		await DownloadObject.methods.downloadObject.call(state)
 
-		expect(state).toMatchObject({ success: false, error: expected, loading: false })
+		expect(state).toMatchObject({
+			success: false,
+			error: expected,
+			loading: false,
+		})
 	})
 })
 
@@ -93,7 +104,11 @@ describe('LockObject lockObject', () => {
 		const state = modal(LockObject, { process: '', duration: 0 })
 		await LockObject.methods.lockObject.call(state)
 
-		expect(objectStore.lockObject).toHaveBeenCalledWith('o1', undefined, undefined)
+		expect(objectStore.lockObject).toHaveBeenCalledWith(
+			'o1',
+			undefined,
+			undefined,
+		)
 	})
 
 	it.each([
@@ -104,19 +119,35 @@ describe('LockObject lockObject', () => {
 		const state = modal(LockObject, { process: '', duration: 0, success: null })
 		await LockObject.methods.lockObject.call(state)
 
-		expect(state).toMatchObject({ success: null, error: expected, loading: false })
+		expect(state).toMatchObject({
+			success: null,
+			error: expected,
+			loading: false,
+		})
 		jest.advanceTimersByTime(2000)
 		expect(state.closeModal).not.toHaveBeenCalled()
 	})
 })
 
 describe('WooIndexConnection statusLabel', () => {
-	const t = (app, text, vars = {}) => text.replace(/{(\w+)}/g, (m, key) => String(vars[key]))
-	const label = (registration) => WooIndexConnection.computed.statusLabel.call({ ...WooIndexConnection.methods, t, registration })
+	const t = (app, text, vars = {}) =>
+		text.replace(/{(\w+)}/g, (m, key) => String(vars[key]))
+	const label = (registration) =>
+		WooIndexConnection.computed.statusLabel.call({
+			...WooIndexConnection.methods,
+			t,
+			registration,
+		})
 
 	it.each([
-		[{ status: 'requested', registeredAt: 'D' }, 'Requested on D. Waiting for the Woo-index to confirm.'],
-		[{ status: 'registered', registeredAt: 'D', registeredUrl: 'U' }, 'Registered on D for U.'],
+		[
+			{ status: 'requested', registeredAt: 'D' },
+			'Requested on D. Waiting for the Woo-index to confirm.',
+		],
+		[
+			{ status: 'registered', registeredAt: 'D', registeredUrl: 'U' },
+			'Registered on D for U.',
+		],
 		[{ status: 'none' }, 'Not registered yet.'],
 		[{}, 'Not registered yet.'],
 	])('describes %j', (registration, expected) => {

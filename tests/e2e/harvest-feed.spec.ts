@@ -47,7 +47,13 @@ import type { APIRequestContext, Locator, Page } from '@playwright/test'
 
 import { expect, test } from './authenticated-request.ts'
 import { dismissOverlays } from './spec-coverage/_nav.ts'
-import { BASE, Fixtures, newRunId, REG_PUBLICATION, SCHEMA_PUBLICATION } from './workflows/_fixtures.ts'
+import {
+	BASE,
+	Fixtures,
+	newRunId,
+	REG_PUBLICATION,
+	SCHEMA_PUBLICATION,
+} from './workflows/_fixtures.ts'
 
 /** OpenRegister's API base path. */
 const OR_API = '/index.php/apps/openregister/api'
@@ -68,7 +74,8 @@ const OCS = { 'OCS-APIRequest': 'true', Accept: 'application/json' }
 // OpenRegister's outbound guard refuses loopback and private addresses with no
 // opt-in, so the instance cannot read a fixture it serves itself: the default is
 // this repository's copy on development, read from raw.githubusercontent.com.
-const FIXTURE_URL = process.env.HARVEST_FIXTURE_URL
+const FIXTURE_URL =
+	process.env.HARVEST_FIXTURE_URL
 	?? 'https://raw.githubusercontent.com/ConductionNL/opencatalogi/development/tests/fixtures/harvest/dcat-catalog.jsonld'
 
 /** The mapping the app seeds (design D6). */
@@ -101,7 +108,13 @@ interface FeedForm {
  * @param option The option to pick.
  * @param search Text to type first, for a select that searches.
  */
-async function pick(page: Page, modal: Locator, label: string, option: string | RegExp, search?: string): Promise<void> {
+async function pick(
+	page: Page,
+	modal: Locator,
+	label: string,
+	option: string | RegExp,
+	search?: string,
+): Promise<void> {
 	const input = modal.getByLabel(label)
 	await input.click()
 	if (search !== undefined) {
@@ -130,7 +143,9 @@ function section(page: Page): Locator {
  * @return The card.
  */
 function card(page: Page, name: string): Locator {
-	return section(page).getByRole('listitem').filter({ has: page.getByRole('heading', { name }) })
+	return section(page)
+		.getByRole('listitem')
+		.filter({ has: page.getByRole('heading', { name }) })
 }
 
 /**
@@ -143,7 +158,9 @@ function card(page: Page, name: string): Locator {
 async function saveFeed(page: Page, form: FeedForm): Promise<string> {
 	await page.goto(SETTINGS_PAGE, { waitUntil: 'domcontentloaded' })
 	await dismissOverlays(page)
-	await expect(section(page).getByRole('heading', { name: 'Harvest feeds' })).toBeVisible({ timeout: 30_000 })
+	await expect(
+		section(page).getByRole('heading', { name: 'Harvest feeds' }),
+	).toBeVisible({ timeout: 30_000 })
 	await section(page).getByRole('button', { name: 'New' }).click()
 
 	const modal = page.getByRole('dialog')
@@ -159,15 +176,24 @@ async function saveFeed(page: Page, form: FeedForm): Promise<string> {
 		await pick(page, modal, 'Run as', form.runAs, form.runAs)
 	}
 	if (form.validate === false) {
-		await modal.getByRole('switch', { name: 'Validate datasets' }).uncheck({ force: true })
+		await modal
+			.getByRole('switch', { name: 'Validate datasets' })
+			.uncheck({ force: true })
 	}
 
 	// The modal posts through generateUrl, which leaves /index.php out on an
 	// instance with pretty URLs, so match the route without it.
-	const saved = page.waitForResponse((r) => r.url().includes('/apps/opencatalogi/api/harvest/feeds') && r.request().method() === 'POST')
+	const saved = page.waitForResponse(
+		(r) =>
+			r.url().includes('/apps/opencatalogi/api/harvest/feeds')
+			&& r.request().method() === 'POST',
+	)
 	await modal.getByRole('button', { name: 'Save' }).click()
 	const response = await saved
-	expect(response.ok(), `saving the feed: ${response.status()} ${await response.text()}`).toBe(true)
+	expect(
+		response.ok(),
+		`saving the feed: ${response.status()} ${await response.text()}`,
+	).toBe(true)
 	await expect(modal).toBeHidden()
 	const body = await response.json()
 	return String(body.id ?? body.source?.id)
@@ -180,7 +206,10 @@ async function saveFeed(page: Page, form: FeedForm): Promise<string> {
  * @param sourceId The source.
  * @return The source.
  */
-async function source(request: APIRequestContext, sourceId: string): Promise<Record<string, any>> {
+async function source(
+	request: APIRequestContext,
+	sourceId: string,
+): Promise<Record<string, any>> {
 	const answer = await request.get(`${OR_API}/sources/${sourceId}`)
 	expect(answer.ok(), `GET source ${sourceId} -> ${answer.status()}`).toBe(true)
 	return answer.json()
@@ -193,11 +222,19 @@ async function source(request: APIRequestContext, sourceId: string): Promise<Rec
  * @param sourceUuid The source's uuid, which the publications carry as `derivedFrom`.
  * @return The publications.
  */
-async function harvested(request: APIRequestContext, sourceUuid: string): Promise<Array<Record<string, any>>> {
-	const answer = await request.get(`${OR_API}/objects/${REG_PUBLICATION}/${SCHEMA_PUBLICATION}`, {
-		params: { derivedFrom: sourceUuid, _limit: '100' },
-	})
-	expect(answer.ok(), `listing harvested publications -> ${answer.status()}`).toBe(true)
+async function harvested(
+	request: APIRequestContext,
+	sourceUuid: string,
+): Promise<Array<Record<string, any>>> {
+	const answer = await request.get(
+		`${OR_API}/objects/${REG_PUBLICATION}/${SCHEMA_PUBLICATION}`,
+		{
+			params: { derivedFrom: sourceUuid, _limit: '100' },
+		},
+	)
+	expect(answer.ok(), `listing harvested publications -> ${answer.status()}`).toBe(
+		true,
+	)
 	const body = await answer.json()
 	const rows = (body.results ?? body) as Array<Record<string, any>>
 	// Filter here as well: a filter OpenRegister ignores must not let other
@@ -215,7 +252,12 @@ async function harvested(request: APIRequestContext, sourceUuid: string): Promis
 function datasetIds(doc: Record<string, any>): string[] {
 	const isDataset = (node: Record<string, any>): boolean => {
 		const types = ([] as unknown[]).concat(node['@type'] ?? [])
-		return types.some((t) => t === 'dcat:Dataset' || t === 'Dataset' || t === 'http://www.w3.org/ns/dcat#Dataset')
+		return types.some(
+			(t) =>
+				t === 'dcat:Dataset'
+				|| t === 'Dataset'
+				|| t === 'http://www.w3.org/ns/dcat#Dataset',
+		)
 	}
 	const nodes: Array<Record<string, any>> = []
 	const visit = (node: unknown): void => {
@@ -234,7 +276,13 @@ function datasetIds(doc: Record<string, any>): string[] {
 		visit(record['dcat:dataset'])
 	}
 	visit(doc)
-	return [...new Set(nodes.map((node) => String(node['@id'])).filter((id) => id !== 'undefined'))]
+	return [
+		...new Set(
+			nodes
+				.map((node) => String(node['@id']))
+				.filter((id) => id !== 'undefined'),
+		),
+	]
 }
 
 test.describe('Harvest feeds', () => {
@@ -271,9 +319,15 @@ test.describe('Harvest feeds', () => {
 		// the saver holds a delegation grant for it: the administrator asks, and
 		// the bot answers with its own credentials.
 		const asked = await request.post(`${OR_API}/delegations`, {
-			data: { actingAs: HARVEST_BOT, reason: 'e2e: harvest feeds run as the harvest account' },
+			data: {
+				actingAs: HARVEST_BOT,
+				reason: 'e2e: harvest feeds run as the harvest account',
+			},
 		})
-		expect(asked.ok(), `asking to act as ${HARVEST_BOT}: ${asked.status()} ${await asked.text()}`).toBe(true)
+		expect(
+			asked.ok(),
+			`asking to act as ${HARVEST_BOT}: ${asked.status()} ${await asked.text()}`,
+		).toBe(true)
 		const botContext = await playwright.request.newContext({
 			baseURL: BASE,
 			storageState: { cookies: [], origins: [] },
@@ -285,35 +339,62 @@ test.describe('Harvest feeds', () => {
 			},
 		})
 		try {
-			const answered = await botContext.post(`${OR_API}/delegations/${(await asked.json()).uuid}/answer`, { data: { allow: true } })
-			expect(answered.ok(), `granting the delegation: ${answered.status()} ${await answered.text()}`).toBe(true)
+			const answered = await botContext.post(
+				`${OR_API}/delegations/${(await asked.json()).uuid}/answer`,
+				{ data: { allow: true } },
+			)
+			expect(
+				answered.ok(),
+				`granting the delegation: ${answered.status()} ${await answered.text()}`,
+			).toBe(true)
 		} finally {
 			await botContext.dispose()
 		}
 
 		// A copy of the seeded mapping that also writes `source` from the
 		// dataset's title: the GIVEN of "The source is on the publication".
-		const list = await request.get(`${OR_API}/mappings`, { params: { _limit: '500' } })
+		const list = await request.get(`${OR_API}/mappings`, {
+			params: { _limit: '500' },
+		})
 		expect(list.ok(), `listing mappings -> ${list.status()}`).toBe(true)
 		const listed = await list.json()
-		const seeded = ((listed.results ?? listed) as Array<Record<string, any>>)
-			.find((m) => m.slug === SEEDED_MAPPING || m.name === SEEDED_MAPPING || m.reference === SEEDED_MAPPING)
-		expect(seeded, `OpenRegister holds the seeded mapping ${SEEDED_MAPPING}`).toBeTruthy()
+		const seeded = (
+			(listed.results ?? listed) as Array<Record<string, any>>
+		).find(
+			(m) =>
+				m.slug === SEEDED_MAPPING
+				|| m.name === SEEDED_MAPPING
+				|| m.reference === SEEDED_MAPPING,
+		)
+		expect(
+			seeded,
+			`OpenRegister holds the seeded mapping ${SEEDED_MAPPING}`,
+		).toBeTruthy()
 		hostileMapping = `${SEEDED_MAPPING}-e2e-${run}`
 		const copy = await request.post(`${OR_API}/mappings`, {
 			data: {
 				name: hostileMapping,
-				mapping: { ...(seeded?.mapping ?? {}), source: seeded?.mapping?.title ?? '{{ dct:title }}' },
+				mapping: {
+					...(seeded?.mapping ?? {}),
+					source: seeded?.mapping?.title ?? '{{ dct:title }}',
+				},
 			},
 		})
-		expect(copy.ok(), `copying the mapping: ${copy.status()} ${await copy.text()}`).toBe(true)
+		expect(
+			copy.ok(),
+			`copying the mapping: ${copy.status()} ${await copy.text()}`,
+		).toBe(true)
 		mappings.push(String((await copy.json()).id))
 	})
 
 	test.afterAll(async ({ request }) => {
 		if (feedUuid !== '') {
-			for (const publication of await harvested(request, feedUuid).catch(() => [])) {
-				await request.delete(`${OR_API}/objects/${REG_PUBLICATION}/${SCHEMA_PUBLICATION}/${publication.id ?? publication['@self']?.id}`)
+			for (const publication of await harvested(request, feedUuid).catch(
+				() => [],
+			)) {
+				await request.delete(
+					`${OR_API}/objects/${REG_PUBLICATION}/${SCHEMA_PUBLICATION}/${publication.id ?? publication['@self']?.id}`,
+				)
 			}
 		}
 		for (const id of sources) {
@@ -323,13 +404,18 @@ test.describe('Harvest feeds', () => {
 			await request.delete(`${OR_API}/mappings/${id}`)
 		}
 		if (createdBot) {
-			await request.delete(`/ocs/v2.php/cloud/users/${HARVEST_BOT}`, { headers: OCS })
+			await request.delete(`/ocs/v2.php/cloud/users/${HARVEST_BOT}`, {
+				headers: OCS,
+			})
 		}
 		await fx.cleanupAll()
 		await fx.dispose()
 	})
 
-	test('a valid feed is saved as an OpenCatalogi source and gets a card', async ({ page, request }) => {
+	test('a valid feed is saved as an OpenCatalogi source and gets a card', async ({
+		page,
+		request,
+	}) => {
 		const name = `valid-${run}`
 		const id = await saveFeed(page, {
 			name,
@@ -353,7 +439,10 @@ test.describe('Harvest feeds', () => {
 		await expect(feed).toContainText('Never run')
 	})
 
-	test('an administrator runs a feed by hand and the card shows the run', async ({ page, request }) => {
+	test('an administrator runs a feed by hand and the card shows the run', async ({
+		page,
+		request,
+	}) => {
 		feedName = `fixture-${run}`
 		// The task 3.1 fixture predates the DCAT-AP-NL shape (its datasets carry
 		// no dcat:theme and the like), so this hand run reads it unvalidated; a
@@ -374,12 +463,23 @@ test.describe('Harvest feeds', () => {
 		const feed = card(page, feedName)
 		await expect(feed).toContainText('Never run')
 
-		const started = page.waitForResponse((r) => new URL(r.url()).pathname.endsWith(`/sources/${feedId}/sync`) && r.request().method() === 'POST')
+		const started = page.waitForResponse(
+			(r) =>
+				new URL(r.url()).pathname.endsWith(`/sources/${feedId}/sync`)
+				&& r.request().method() === 'POST',
+		)
 		await feed.getByRole('button', { name: 'Run now' }).click()
 		const answer = await started
-		expect(answer.ok(), `Run now: ${answer.status()} ${await answer.text()}`).toBe(true)
+		expect(
+			answer.ok(),
+			`Run now: ${answer.status()} ${await answer.text()}`,
+		).toBe(true)
 
-		await expect.poll(async () => (await source(request, feedId)).lastSyncDate ?? null, { timeout: 120_000 }).not.toBeNull()
+		await expect
+			.poll(async () => (await source(request, feedId)).lastSyncDate ?? null, {
+				timeout: 120_000,
+			})
+			.not.toBeNull()
 
 		await page.reload({ waitUntil: 'domcontentloaded' })
 		await dismissOverlays(page)
@@ -390,12 +490,18 @@ test.describe('Harvest feeds', () => {
 		await expect(after).toContainText(/\b3\b/)
 	})
 
-	test('three datasets become three drafts the public API does not return', async ({ playwright, request }) => {
+	test('three datasets become three drafts the public API does not return', async ({
+		playwright,
+		request,
+	}) => {
 		expect(feedUuid, 'the previous test ran the fixture feed').not.toBe('')
 		const drafts = await harvested(request, feedUuid)
 		expect(drafts).toHaveLength(3)
 		for (const draft of drafts) {
-			expect(draft.publicationDate ?? null, `${draft.title} has no publicationDate`).toBeNull()
+			expect(
+				draft.publicationDate ?? null,
+				`${draft.title} has no publicationDate`,
+			).toBeNull()
 		}
 
 		const anonymous = await playwright.request.newContext({
@@ -404,14 +510,22 @@ test.describe('Harvest feeds', () => {
 			extraHTTPHeaders: { Accept: 'application/json' },
 		})
 		try {
-			const listed = await anonymous.get(`${APP_API}/${catalogueSlug}`, { params: { _limit: '100' } })
+			const listed = await anonymous.get(`${APP_API}/${catalogueSlug}`, {
+				params: { _limit: '100' },
+			})
 			const publicIds = listed.ok()
-				? (((await listed.json()).results ?? []) as Array<Record<string, any>>).map((row) => String(row.id ?? row['@self']?.id))
+				? (
+						((await listed.json()).results ?? []) as Array<
+							Record<string, any>
+						>
+					).map((row) => String(row.id ?? row['@self']?.id))
 				: []
 			for (const draft of drafts) {
 				const id = String(draft.id ?? draft['@self']?.id)
 				expect(publicIds, `the public list holds no ${id}`).not.toContain(id)
-				const shown = await anonymous.get(`${APP_API}/${catalogueSlug}/${id}`)
+				const shown = await anonymous.get(
+					`${APP_API}/${catalogueSlug}/${id}`,
+				)
 				expect(shown.ok(), `the public API returns no ${id}`).toBe(false)
 			}
 		} finally {
@@ -419,13 +533,20 @@ test.describe('Harvest feeds', () => {
 		}
 	})
 
-	test('the source is on the publication and its page says where it came from', async ({ page, playwright, request }) => {
+	test('the source is on the publication and its page says where it came from', async ({
+		page,
+		playwright,
+		request,
+	}) => {
 		expect(feedUuid, 'the previous tests ran the fixture feed').not.toBe('')
 		const reader = await playwright.request.newContext()
 		let expected: string[]
 		try {
 			const fixture = await reader.get(FIXTURE_URL)
-			expect(fixture.ok(), `reading the fixture ${FIXTURE_URL} -> ${fixture.status()}`).toBe(true)
+			expect(
+				fixture.ok(),
+				`reading the fixture ${FIXTURE_URL} -> ${fixture.status()}`,
+			).toBe(true)
 			expected = datasetIds(await fixture.json())
 		} finally {
 			await reader.dispose()
@@ -435,31 +556,50 @@ test.describe('Harvest feeds', () => {
 		// The mapping wrote `source` from the title; OpenRegister's provenance
 		// step must have replaced it with the dataset's `@id`.
 		const drafts = await harvested(request, feedUuid)
-		expect(drafts.map((draft) => String(draft.source)).sort()).toEqual([...expected].sort())
+		expect(drafts.map((draft) => String(draft.source)).sort()).toEqual(
+			[...expected].sort(),
+		)
 		for (const draft of drafts) {
 			expect(draft.derivedFrom).toBe(feedUuid)
 		}
 
 		const first = drafts[0]
-		await page.goto(`${APP}/publications/${catalogueSlug}/${first.id ?? first['@self']?.id}`, { waitUntil: 'domcontentloaded' })
+		await page.goto(
+			`${APP}/publications/${catalogueSlug}/${first.id ?? first['@self']?.id}`,
+			{ waitUntil: 'domcontentloaded' },
+		)
 		await dismissOverlays(page)
-		await expect(page.getByText(String(first.title)).first()).toBeVisible({ timeout: 30_000 })
+		await expect(page.getByText(String(first.title)).first()).toBeVisible({
+			timeout: 30_000,
+		})
 
 		// The line sits in the "Publication status" widget low on the page, and
 		// the detail grid mounts a widget only once it scrolls into view: scroll
 		// the page's scroll containers until the line is there.
-		const line = page.getByText(new RegExp(`Harvested from\\s*${feedName}`)).first()
-		await expect.poll(async () => {
-			await page.evaluate(() => {
-				for (const element of Array.from(document.querySelectorAll<HTMLElement>('*'))) {
-					const overflow = getComputedStyle(element).overflowY
-					if (element.scrollHeight > element.clientHeight + 50 && (overflow === 'auto' || overflow === 'scroll')) {
-						element.scrollTop += 800
-					}
-				}
-			})
-			return line.count()
-		}, { timeout: 30_000 }).toBeGreaterThan(0)
+		const line = page
+			.getByText(new RegExp(`Harvested from\\s*${feedName}`))
+			.first()
+		await expect
+			.poll(
+				async () => {
+					await page.evaluate(() => {
+						for (const element of Array.from(
+							document.querySelectorAll<HTMLElement>('*'),
+						)) {
+							const overflow = getComputedStyle(element).overflowY
+							if (
+								element.scrollHeight > element.clientHeight + 50
+								&& (overflow === 'auto' || overflow === 'scroll')
+							) {
+								element.scrollTop += 800
+							}
+						}
+					})
+					return line.count()
+				},
+				{ timeout: 30_000 },
+			)
+			.toBeGreaterThan(0)
 		await line.scrollIntoViewIfNeeded()
 		await expect(line).toBeVisible()
 		await expect(page.getByRole('link', { name: feedName })).toBeVisible()

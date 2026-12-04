@@ -315,8 +315,14 @@ function collectPhpTranslated() {
 			// 150-column limit forces it on long sentences) is joined back into
 			// the one string the server translates.
 			const patterns = [
-				[/->[tn]\(\s*('(?:\\.|[^'\\])*'(?:\s*\.\s*'(?:\\.|[^'\\])*')*)/g, /'((?:\\.|[^'\\])*)'/g],
-				[/->[tn]\(\s*("(?:\\.|[^"\\])*"(?:\s*\.\s*"(?:\\.|[^"\\])*")*)/g, /"((?:\\.|[^"\\])*)"/g],
+				[
+					/->[tn]\(\s*('(?:\\.|[^'\\])*'(?:\s*\.\s*'(?:\\.|[^'\\])*')*)/g,
+					/'((?:\\.|[^'\\])*)'/g,
+				],
+				[
+					/->[tn]\(\s*("(?:\\.|[^"\\])*"(?:\s*\.\s*"(?:\\.|[^"\\])*")*)/g,
+					/"((?:\\.|[^"\\])*)"/g,
+				],
 			]
 			for (const [re, part] of patterns) {
 				let m
@@ -465,7 +471,11 @@ function collectManifestStrings() {
 			) {
 				// A record-list or stat template: one string or a list of them.
 				;[value].flat().forEach(remember)
-			} else if (key === 'deleteDialog' && value && typeof value === 'object') {
+			} else if (
+				key === 'deleteDialog'
+				&& value
+				&& typeof value === 'object'
+			) {
 				// An index page's delete dialog: title, question and consequence line.
 				Object.values(value).forEach(remember)
 			} else if (key === 'meta' && value && Array.isArray(value.parts)) {

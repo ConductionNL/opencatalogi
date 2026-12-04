@@ -13,10 +13,5 @@
  * @return {string|number|undefined} The name to show.
  */
 export function objectDisplayName(item) {
-	return (
-		item?.['@self']?.name
-		|| item?.name
-		|| item?.['@self']?.title
-		|| item?.id
-	)
+	return item?.['@self']?.name || item?.name || item?.['@self']?.title || item?.id
 }

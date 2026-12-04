@@ -15,7 +15,8 @@ import PublicationVisibilityWidget from './PublicationVisibilityWidget.vue'
 
 jest.mock('@nextcloud/axios', () => ({ get: jest.fn(), post: jest.fn() }))
 jest.mock('@nextcloud/router', () => ({
-	generateUrl: (path, params = {}) => path.replace(/{(\w+)}/g, (_, key) => params[key]),
+	generateUrl: (path, params = {}) =>
+		path.replace(/{(\w+)}/g, (_, key) => params[key]),
 }))
 
 const T = (app, text, vars = {}) => text.replace(/{(\w+)}/g, (_, key) => vars[key])
@@ -39,7 +40,10 @@ async function mountWidget(state) {
 		props: { objectId: 'pub-1', register: 'reg-1', schema: 'pubs' },
 		global: {
 			mocks: { t: T },
-			stubs: { WithdrawPublicationDialog: true, RepublishDocumentDialog: true },
+			stubs: {
+				WithdrawPublicationDialog: true,
+				RepublishDocumentDialog: true,
+			},
 		},
 	})
 	await flushPromises()
@@ -88,7 +92,9 @@ describe('the publish and withdraw outcome is announced', () => {
 		wrapper.vm.showWithdrawn([])
 		await flushPromises()
 
-		expect(region(wrapper).text()).toContain('Withdrawn, and every channel confirmed.')
+		expect(region(wrapper).text()).toContain(
+			'Withdrawn, and every channel confirmed.',
+		)
 	})
 
 	it('puts a refusal inside the region too', async () => {
@@ -100,13 +106,21 @@ describe('the publish and withdraw outcome is announced', () => {
 
 		expect(region(wrapper).text()).toContain('That did not work. Try again.')
 	})
-	it('announces a publish made from the page\'s Actions menu', async () => {
+	it("announces a publish made from the page's Actions menu", async () => {
 		const wrapper = await mountWidget('approved')
-		axios.get.mockImplementation((url) => Promise.resolve(url === VISIBILITY_URL
-			? { data: { state: 'public', canPublish: true } }
-			: { data: { results: [] } }))
+		axios.get.mockImplementation((url) =>
+			Promise.resolve(
+				url === VISIBILITY_URL
+					? { data: { state: 'public', canPublish: true } }
+					: { data: { results: [] } },
+			),
+		)
 
-		await wrapper.vm.$options.watch.lifecycleKey.call(wrapper.vm, 'pub-1|public|2026-11-29T10:00:00Z|', 'pub-1|approved||')
+		await wrapper.vm.$options.watch.lifecycleKey.call(
+			wrapper.vm,
+			'pub-1|public|2026-11-29T10:00:00Z|',
+			'pub-1|approved||',
+		)
 		await flushPromises()
 
 		expect(region(wrapper).text()).toContain('The publication is public.')
@@ -115,7 +129,11 @@ describe('the publish and withdraw outcome is announced', () => {
 	it('announces nothing when the record changed but its state did not', async () => {
 		const wrapper = await mountWidget('approved')
 
-		await wrapper.vm.$options.watch.lifecycleKey.call(wrapper.vm, 'pub-1|approved|2026-12-01T10:00:00Z|', 'pub-1|approved||')
+		await wrapper.vm.$options.watch.lifecycleKey.call(
+			wrapper.vm,
+			'pub-1|approved|2026-12-01T10:00:00Z|',
+			'pub-1|approved||',
+		)
 		await flushPromises()
 
 		expect(region(wrapper).text()).toBe('')

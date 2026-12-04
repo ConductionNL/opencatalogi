@@ -17,7 +17,8 @@ import { navigationStore, objectStore } from '../../store/store.js'
 		:canClose="false">
 		<div class="formContainer viewCatalogiDialog">
 			<!-- Catalog Details -->
-			<CnDetailCard :title="activeCatalog?.title || t('opencatalogi', 'Unknown')">
+			<CnDetailCard
+				:title="activeCatalog?.title || t('opencatalogi', 'Unknown')">
 				<p v-if="activeCatalog?.summary" class="catalogSummary">
 					{{ activeCatalog.summary }}
 				</p>
@@ -255,9 +256,22 @@ export default {
 						? this.t('opencatalogi', 'Publicly findable')
 						: this.t('opencatalogi', 'Not publicly findable'),
 				},
-				...(catalog?.description ? [{ label: this.t('opencatalogi', 'Description'), value: catalog.description }] : []),
-				{ label: this.t('opencatalogi', 'Registers'), value: catalog?.registers?.length || 0 },
-				{ label: this.t('opencatalogi', 'Schemas'), value: catalog?.schemas?.length || 0 },
+				...(catalog?.description
+					? [
+							{
+								label: this.t('opencatalogi', 'Description'),
+								value: catalog.description,
+							},
+						]
+					: []),
+				{
+					label: this.t('opencatalogi', 'Registers'),
+					value: catalog?.registers?.length || 0,
+				},
+				{
+					label: this.t('opencatalogi', 'Schemas'),
+					value: catalog?.schemas?.length || 0,
+				},
 			]
 		},
 

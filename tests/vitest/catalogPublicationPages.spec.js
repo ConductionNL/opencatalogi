@@ -41,7 +41,14 @@ describe('catalog store publication pages', () => {
 		store.registeredTypes = new Set(['a', 'b'])
 		store.activeCatalog = { id: 1 }
 		store.activePublication = { id: 2 }
-		store.publications = { results: [{ id: 3 }], total: 1, page: 2, pages: 2, limit: 1, offset: 1 }
+		store.publications = {
+			results: [{ id: 3 }],
+			total: 1,
+			page: 2,
+			pages: 2,
+			limit: 1,
+			offset: 1,
+		}
 
 		store.clearActiveCatalog()
 
@@ -69,14 +76,39 @@ describe('catalog store publication pages', () => {
 		const store = useCatalogStore()
 		store.publications = { results: [], page: 0, pages: '', total: null }
 
-		expect(store.publicationPagination).toEqual({ page: 1, pages: 0, total: 0, limit: 20, offset: 0 })
-		expect(Object.keys(store.publicationPagination)).toEqual(['page', 'pages', 'total', 'limit', 'offset'])
+		expect(store.publicationPagination).toEqual({
+			page: 1,
+			pages: 0,
+			total: 0,
+			limit: 20,
+			offset: 0,
+		})
+		expect(Object.keys(store.publicationPagination)).toEqual([
+			'page',
+			'pages',
+			'total',
+			'limit',
+			'offset',
+		])
 	})
 
 	it('publicationPagination passes set fields through', () => {
 		const store = useCatalogStore()
-		store.publications = { results: [], page: 3, pages: 4, total: 70, limit: 25, offset: 50 }
+		store.publications = {
+			results: [],
+			page: 3,
+			pages: 4,
+			total: 70,
+			limit: 25,
+			offset: 50,
+		}
 
-		expect(store.publicationPagination).toEqual({ page: 3, pages: 4, total: 70, limit: 25, offset: 50 })
+		expect(store.publicationPagination).toEqual({
+			page: 3,
+			pages: 4,
+			total: 70,
+			limit: 25,
+			offset: 50,
+		})
 	})
 })

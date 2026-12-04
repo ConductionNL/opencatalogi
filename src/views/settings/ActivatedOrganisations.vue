@@ -15,7 +15,10 @@
 				)
 			}}
 		</p>
-		<form class="activated-organisations__search" role="search" @submit.prevent="search">
+		<form
+			class="activated-organisations__search"
+			role="search"
+			@submit.prevent="search">
 			<NcTextField
 				v-model="query"
 				:label="t('opencatalogi', 'Search by name or code')"
@@ -34,7 +37,10 @@
 			data-testid="activated-organisations-error">
 			{{ error }}
 		</NcNoteCard>
-		<p v-if="!error && results.length === 0" class="activated-organisations__empty" data-testid="activated-organisations-empty">
+		<p
+			v-if="!error && results.length === 0"
+			class="activated-organisations__empty"
+			data-testid="activated-organisations-empty">
 			{{ emptyText }}
 		</p>
 		<ul v-else class="activated-organisations__list" aria-live="polite">
@@ -48,7 +54,9 @@
 					:disabled="busy"
 					@update:modelValue="setActive(organisation, $event)">
 					{{ organisation.label }}
-					<span class="activated-organisations__code">{{ organisation.notation }}</span>
+					<span class="activated-organisations__code">{{
+						organisation.notation
+					}}</span>
 				</NcCheckboxRadioSwitch>
 			</li>
 		</ul>
@@ -59,7 +67,12 @@
 import axios from '@nextcloud/axios'
 import { t } from '@nextcloud/l10n'
 import { generateUrl } from '@nextcloud/router'
-import { NcButton, NcCheckboxRadioSwitch, NcNoteCard, NcTextField } from '@nextcloud/vue'
+import {
+	NcButton,
+	NcCheckboxRadioSwitch,
+	NcNoteCard,
+	NcTextField,
+} from '@nextcloud/vue'
 
 /**
  * The URL that searches the TOOI organisation registers.
@@ -110,8 +123,14 @@ export default {
 		 */
 		emptyText() {
 			return this.searched === ''
-				? t('opencatalogi', 'No organisation is activated yet, so every organisation is named in the sitemap.')
-				: t('opencatalogi', 'No organisation in the TOOI register matches this search.')
+				? t(
+						'opencatalogi',
+						'No organisation is activated yet, so every organisation is named in the sitemap.',
+					)
+				: t(
+						'opencatalogi',
+						'No organisation in the TOOI register matches this search.',
+					)
 		},
 	},
 
@@ -131,7 +150,9 @@ export default {
 			this.busy = true
 			const query = this.query.trim()
 			try {
-				const { data } = await axios.get(generateUrl(SEARCH_URL), { params: { search: query } })
+				const { data } = await axios.get(generateUrl(SEARCH_URL), {
+					params: { search: query },
+				})
 				this.results = data?.results || []
 				this.searched = query
 			} catch (err) {
@@ -153,10 +174,20 @@ export default {
 			this.error = ''
 			this.busy = true
 			try {
-				await axios.put(generateUrl(ACTIVATION_URL), { entry: organisation.uri, active: active === true })
-				this.results = this.results.map((row) => (row.uri === organisation.uri ? { ...row, active: active === true } : row))
+				await axios.put(generateUrl(ACTIVATION_URL), {
+					entry: organisation.uri,
+					active: active === true,
+				})
+				this.results = this.results.map((row) =>
+					row.uri === organisation.uri
+						? { ...row, active: active === true }
+						: row,
+				)
 			} catch (err) {
-				this.error = organisation.label + ': ' + (err.response?.data?.error || err.message)
+				this.error =
+					organisation.label
+					+ ': '
+					+ (err.response?.data?.error || err.message)
 			} finally {
 				this.busy = false
 			}

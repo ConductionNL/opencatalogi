@@ -10,7 +10,10 @@
 
 import CatalogDetailPage from './CatalogDetailPage.vue'
 
-jest.mock('@nextcloud/l10n', () => ({ translate: (app, text) => text, t: (app, text) => text }))
+jest.mock('@nextcloud/l10n', () => ({
+	translate: (app, text) => text,
+	t: (app, text) => text,
+}))
 jest.mock('@nextcloud/vue', () => ({}))
 jest.mock('../../composables/useIsAdmin.js', () => ({ useIsAdmin: () => ({}) }))
 jest.mock('../../store/store.js', () => ({
@@ -48,14 +51,19 @@ describe('CatalogDetailPage catalog', () => {
 	})
 
 	it('takes the id from the route', () => {
-		expect(computed.catalogId.call({ $route: { params: { id: '12' } } })).toBe('12')
+		expect(computed.catalogId.call({ $route: { params: { id: '12' } } })).toBe(
+			'12',
+		)
 	})
 
 	it('prefers the cached catalog of the route id', () => {
 		objectStore.getObject.mockReturnValue({ id: '12', title: 'Cached' })
 		objectStore.getActiveObject.mockReturnValue({ id: '12', title: 'Active' })
 
-		expect(computed.catalog.call({ catalogId: '12' })).toEqual({ id: '12', title: 'Cached' })
+		expect(computed.catalog.call({ catalogId: '12' })).toEqual({
+			id: '12',
+			title: 'Cached',
+		})
 		expect(objectStore.getObject).toHaveBeenCalledWith('catalog', '12')
 	})
 
@@ -63,15 +71,28 @@ describe('CatalogDetailPage catalog', () => {
 		objectStore.getObject.mockReturnValue(undefined)
 		objectStore.getActiveObject.mockReturnValue({ id: '12', title: 'Active' })
 
-		expect(computed.catalog.call({ catalogId: '12' })).toEqual({ id: '12', title: 'Active' })
+		expect(computed.catalog.call({ catalogId: '12' })).toEqual({
+			id: '12',
+			title: 'Active',
+		})
 		expect(objectStore.getActiveObject).toHaveBeenCalledWith('catalog')
 	})
 
 	it('starts with the five widgets laid out, not loading and with the sidebar open', () => {
 		const data = CatalogDetailPage.data()
 
-		expect(data.detailLayout.map((cell) => cell.widgetId)).toEqual(['metadata', 'configuration', 'description', 'raw-data', 'feed-consumers'])
-		expect(data).toMatchObject({ loading: false, error: null, sidebarOpen: true })
+		expect(data.detailLayout.map((cell) => cell.widgetId)).toEqual([
+			'metadata',
+			'configuration',
+			'description',
+			'raw-data',
+			'feed-consumers',
+		])
+		expect(data).toMatchObject({
+			loading: false,
+			error: null,
+			sidebarOpen: true,
+		})
 	})
 })
 
@@ -138,17 +159,23 @@ describe('CatalogDetailPage navigation', () => {
 		expect(navigationStore.setModal).toHaveBeenCalledWith('catalog')
 	})
 
-	it('opens the catalog\'s publications by slug', () => {
+	it("opens the catalog's publications by slug", () => {
 		const instance = vm({ catalog: { slug: 'woo' } })
 		instance.openPublications()
 
-		expect(instance.$router.push).toHaveBeenCalledWith({ name: 'Publications', params: { catalogSlug: 'woo' } })
+		expect(instance.$router.push).toHaveBeenCalledWith({
+			name: 'Publications',
+			params: { catalogSlug: 'woo' },
+		})
 	})
 
-	it.each([[{ id: '12' }], [null]])('stays put for a catalog without a slug (%j)', (catalog) => {
-		const instance = vm({ catalog })
-		instance.openPublications()
+	it.each([[{ id: '12' }], [null]])(
+		'stays put for a catalog without a slug (%j)',
+		(catalog) => {
+			const instance = vm({ catalog })
+			instance.openPublications()
 
-		expect(instance.$router.push).not.toHaveBeenCalled()
-	})
+			expect(instance.$router.push).not.toHaveBeenCalled()
+		},
+	)
 })

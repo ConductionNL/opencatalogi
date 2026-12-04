@@ -62,8 +62,9 @@ export function rightsRows(data, options, t) {
 	return rights.map((right) => ({
 		verb: right.verb,
 		label: labels[right.verb] || right.description || right.verb,
-		selected: (Array.isArray(right.groups) ? right.groups : [])
-			.map((id) => options.find((option) => option.id === id) || { id, label: id }),
+		selected: (Array.isArray(right.groups) ? right.groups : []).map(
+			(id) => options.find((option) => option.id === id) || { id, label: id },
+		),
 	}))
 }
 
@@ -87,10 +88,16 @@ export function grantPayload(selected) {
 export function rightsRefusal(error, t) {
 	const status = error?.response?.status
 	if (status === 401 || status === 403) {
-		return t('opencatalogi', 'Only an administrator can see and change these rights.')
+		return t(
+			'opencatalogi',
+			'Only an administrator can see and change these rights.',
+		)
 	}
 	if (status === 400 && typeof error.response.data?.error === 'string') {
 		return error.response.data.error
 	}
-	return t('opencatalogi', 'The rights could not be read or saved. Try again later.')
+	return t(
+		'opencatalogi',
+		'The rights could not be read or saved. Try again later.',
+	)
 }

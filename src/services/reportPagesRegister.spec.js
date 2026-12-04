@@ -14,7 +14,12 @@
 import shipped from '../../lib/Settings/publication_register.json'
 import manifest from '../manifest.json'
 
-const REPORT_PAGES = ['Reports', 'PublicationsReport', 'UsageReport', 'FederationReport']
+const REPORT_PAGES = [
+	'Reports',
+	'PublicationsReport',
+	'UsageReport',
+	'FederationReport',
+]
 
 /**
  * Every object in a tree that carries a `register` key.
@@ -44,23 +49,31 @@ describe('report pages read the shipped register (REP-001)', () => {
 		REPORT_PAGES.forEach((id) => expect(ids).toContain(id))
 	})
 
-	it.each(REPORT_PAGES.filter((id) => id !== 'Reports'))('%s names only the shipped register', (id) => {
-		const found = sources(manifest.pages.find((p) => p.id === id))
-		expect(found.length).toBeGreaterThan(0)
-		found.forEach((source) => {
-			expect(registerSlugs).toContain(source.register)
-			expect(source.register).not.toBe('opencatalogi')
-		})
-	})
+	it.each(REPORT_PAGES.filter((id) => id !== 'Reports'))(
+		'%s names only the shipped register',
+		(id) => {
+			const found = sources(manifest.pages.find((p) => p.id === id))
+			expect(found.length).toBeGreaterThan(0)
+			found.forEach((source) => {
+				expect(registerSlugs).toContain(source.register)
+				expect(source.register).not.toBe('opencatalogi')
+			})
+		},
+	)
 
-	it.each(REPORT_PAGES.filter((id) => id !== 'Reports'))('%s names only schemas of that register', (id) => {
-		sources(manifest.pages.find((p) => p.id === id))
-			.filter((source) => source.schema !== undefined)
-			.forEach((source) => expect(schemaSlugs).toContain(source.schema))
-	})
+	it.each(REPORT_PAGES.filter((id) => id !== 'Reports'))(
+		'%s names only schemas of that register',
+		(id) => {
+			sources(manifest.pages.find((p) => p.id === id))
+				.filter((source) => source.schema !== undefined)
+				.forEach((source) => expect(schemaSlugs).toContain(source.schema))
+		},
+	)
 
 	it('the Reports hub links to the three report pages', () => {
 		const hub = JSON.stringify(manifest.pages.find((p) => p.id === 'Reports'))
-		;['PublicationsReport', 'UsageReport', 'FederationReport'].forEach((id) => expect(hub).toContain(id))
+		;['PublicationsReport', 'UsageReport', 'FederationReport'].forEach((id) =>
+			expect(hub).toContain(id),
+		)
 	})
 })

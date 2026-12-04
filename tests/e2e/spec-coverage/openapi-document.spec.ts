@@ -61,7 +61,9 @@ test.describe('openapi-document', () => {
 		// maintained document and not a stale/foreign stub.
 		// API-DOC-001: the server ends in `/api/v1`, so the documented paths are
 		// the route URLs without the `/api` prefix.
-		expect(String(body.servers?.[0]?.url ?? '')).toMatch(/\/index\.php\/apps\/opencatalogi\/api\/v1$/)
+		expect(String(body.servers?.[0]?.url ?? '')).toMatch(
+			/\/index\.php\/apps\/opencatalogi\/api\/v1$/,
+		)
 		expect(body.paths).toHaveProperty(['/search'])
 		expect(body.paths?.['/search']?.get).toBeTruthy()
 

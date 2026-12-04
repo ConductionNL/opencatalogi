@@ -34,7 +34,8 @@ const FOLDER = `E2E-review-${RUN}`
 
 /** How many batches this file seeded, for a case reference of each its own. */
 let seeded = 0
-const PDF = '%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[]/Count 0>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF\n'
+const PDF =
+	'%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[]/Count 0>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF\n'
 const REASON = 'Bijlage 3 bevat nog een BSN'
 
 /**
@@ -44,7 +45,9 @@ const REASON = 'Bijlage 3 bevat nog een BSN'
  * @return The uid.
  */
 async function whoami(request: APIRequestContext): Promise<string> {
-	const res = await request.get('/ocs/v2.php/cloud/user?format=json', { headers: { 'OCS-APIRequest': 'true' } })
+	const res = await request.get('/ocs/v2.php/cloud/user?format=json', {
+		headers: { 'OCS-APIRequest': 'true' },
+	})
 	expect(res.ok(), await res.text()).toBe(true)
 	return String((await res.json())?.ocs?.data?.id ?? '')
 }
@@ -56,11 +59,17 @@ async function whoami(request: APIRequestContext): Promise<string> {
  * @param uid The signed-in user.
  * @return The batch id and its reference.
  */
-async function seedBatchInReview(request: APIRequestContext, uid: string): Promise<{ id: string, reference: string }> {
+async function seedBatchInReview(
+	request: APIRequestContext,
+	uid: string,
+): Promise<{ id: string; reference: string }> {
 	const dav = `/remote.php/dav/files/${uid}/${FOLDER}`
 	await request.fetch(dav, { method: 'MKCOL' })
 	for (const name of ['Raadsbesluit.pdf', 'Notitie-gelakt.pdf']) {
-		const put = await request.put(`${dav}/${name}`, { data: PDF, headers: { 'Content-Type': 'application/pdf' } })
+		const put = await request.put(`${dav}/${name}`, {
+			data: PDF,
+			headers: { 'Content-Type': 'application/pdf' },
+		})
 		expect(put.status(), `uploading ${name}`).toBeLessThan(300)
 	}
 
@@ -71,8 +80,16 @@ async function seedBatchInReview(request: APIRequestContext, uid: string): Promi
 		data: {
 			caseReference: reference,
 			documents: [
-				{ documentReference: `/${FOLDER}/Raadsbesluit.pdf`, fileName: 'Raadsbesluit.pdf', fileType: 'application/pdf' },
-				{ documentReference: `/${FOLDER}/Notitie-gelakt.pdf`, fileName: 'Notitie wethouder.pdf', fileType: 'application/pdf' },
+				{
+					documentReference: `/${FOLDER}/Raadsbesluit.pdf`,
+					fileName: 'Raadsbesluit.pdf',
+					fileType: 'application/pdf',
+				},
+				{
+					documentReference: `/${FOLDER}/Notitie-gelakt.pdf`,
+					fileName: 'Notitie wethouder.pdf',
+					fileType: 'application/pdf',
+				},
 			],
 		},
 	})
@@ -80,27 +97,47 @@ async function seedBatchInReview(request: APIRequestContext, uid: string): Promi
 	const batch = await created.json()
 	const id = String(batch.id ?? batch.uuid ?? batch['@self']?.id)
 
-	const listed = await request.get(`${OBJECTS}/wooAssessment`, { params: { caseReference: reference, _limit: '10' } })
+	const listed = await request.get(`${OBJECTS}/wooAssessment`, {
+		params: { caseReference: reference, _limit: '10' },
+	})
 	const rows = ((await listed.json())?.results ?? []) as Array<Record<string, any>>
 	for (const row of rows) {
 		const rowId = String(row.id ?? row['@self']?.id)
-		const data = row.fileName === 'Raadsbesluit.pdf'
-			? { assessment: 'openbaar' }
-			: {
-					assessment: 'deels_openbaar',
-					weigeringsgronden: ['5.1.2.e'],
-					redactionStatus: 'verified',
-					anonymizedDocument: `/${FOLDER}/Notitie-gelakt.pdf`,
-					redactionLog: [
-						{ relationId: 1, entityType: 'PERSON', positionStart: 10, positionEnd: 22, grounds: ['5.1.2.e'] },
-						{ relationId: 2, entityType: 'PHONE_NUMBER', positionStart: 40, positionEnd: 50, grounds: ['5.1.2.e'] },
-					],
-				}
-		const saved = await request.patch(`${OBJECTS}/wooAssessment/${rowId}`, { data })
+		const data =
+			row.fileName === 'Raadsbesluit.pdf'
+				? { assessment: 'openbaar' }
+				: {
+						assessment: 'deels_openbaar',
+						weigeringsgronden: ['5.1.2.e'],
+						redactionStatus: 'verified',
+						anonymizedDocument: `/${FOLDER}/Notitie-gelakt.pdf`,
+						redactionLog: [
+							{
+								relationId: 1,
+								entityType: 'PERSON',
+								positionStart: 10,
+								positionEnd: 22,
+								grounds: ['5.1.2.e'],
+							},
+							{
+								relationId: 2,
+								entityType: 'PHONE_NUMBER',
+								positionStart: 40,
+								positionEnd: 50,
+								grounds: ['5.1.2.e'],
+							},
+						],
+					}
+		const saved = await request.patch(`${OBJECTS}/wooAssessment/${rowId}`, {
+			data,
+		})
 		expect(saved.ok(), await saved.text()).toBe(true)
 	}
 
-	const ready = await request.post(`${API_BASE}/woo/batches/${id}/ready-for-review`, { data: {} })
+	const ready = await request.post(
+		`${API_BASE}/woo/batches/${id}/ready-for-review`,
+		{ data: {} },
+	)
 	expect(ready.ok(), await ready.text()).toBe(true)
 	return { id, reference }
 }
@@ -121,15 +158,25 @@ test.describe('woo-review-surface', () => {
 			await request.delete(`${OBJECTS}/wooBatch/${id}`).catch(() => undefined)
 		}
 		if (uid !== '') {
-			await request.fetch(`/remote.php/dav/files/${uid}/${FOLDER}`, { method: 'DELETE' }).catch(() => undefined)
+			await request
+				.fetch(`/remote.php/dav/files/${uid}/${FOLDER}`, {
+					method: 'DELETE',
+				})
+				.catch(() => undefined)
 		}
 	})
 
-	test('the reviewer sees each document as the public will', async ({ page, request, context }) => {
+	test('the reviewer sees each document as the public will', async ({
+		page,
+		request,
+		context,
+	}) => {
 		const batch = await seedBatchInReview(request, uid)
 		batches.push(batch.id)
 
-		await page.goto(`${APP_BASE}/woo/${batch.id}`, { waitUntil: 'domcontentloaded' })
+		await page.goto(`${APP_BASE}/woo/${batch.id}`, {
+			waitUntil: 'domcontentloaded',
+		})
 		const review = page.locator('.woo-review')
 		await expect(review).toBeVisible({ timeout: 15_000 })
 		await expect(review.locator('.woo-review__document')).toHaveCount(2)
@@ -149,11 +196,16 @@ test.describe('woo-review-surface', () => {
 		await expect(approve).toBeEnabled()
 	})
 
-	test('a rejected batch goes back to its author with the reason', async ({ page, request }) => {
+	test('a rejected batch goes back to its author with the reason', async ({
+		page,
+		request,
+	}) => {
 		const batch = await seedBatchInReview(request, uid)
 		batches.push(batch.id)
 
-		await page.goto(`${APP_BASE}/woo/${batch.id}`, { waitUntil: 'domcontentloaded' })
+		await page.goto(`${APP_BASE}/woo/${batch.id}`, {
+			waitUntil: 'domcontentloaded',
+		})
 		const review = page.locator('.woo-review')
 		await expect(review).toBeVisible({ timeout: 15_000 })
 		await review.getByRole('button', { name: 'Reject' }).click()
@@ -161,10 +213,17 @@ test.describe('woo-review-surface', () => {
 		const dialog = page.locator('.woo-reject-dialog')
 		await expect(dialog).toBeVisible()
 		await dialog.getByRole('textbox').fill(REASON)
-		await page.getByRole('dialog').getByRole('button', { name: 'Reject' }).click()
+		await page
+			.getByRole('dialog')
+			.getByRole('button', { name: 'Reject' })
+			.click()
 
-		await expect(page.locator('.woo-batch__rejection')).toContainText(REASON, { timeout: 15_000 })
-		const stored = await (await request.get(`${OBJECTS}/wooBatch/${batch.id}`)).json()
+		await expect(page.locator('.woo-batch__rejection')).toContainText(REASON, {
+			timeout: 15_000,
+		})
+		const stored = await (
+			await request.get(`${OBJECTS}/wooBatch/${batch.id}`)
+		).json()
 		expect(stored.status).toBe('in_progress')
 		expect(String(stored.assignee ?? '')).toBe(uid)
 	})
@@ -173,7 +232,9 @@ test.describe('woo-review-surface', () => {
 		const batch = await seedBatchInReview(request, uid)
 		batches.push(batch.id)
 
-		await page.goto(`${APP_BASE}/woo/${batch.id}`, { waitUntil: 'domcontentloaded' })
+		await page.goto(`${APP_BASE}/woo/${batch.id}`, {
+			waitUntil: 'domcontentloaded',
+		})
 		const log = page.locator('.woo-redaction-log')
 		await expect(log).toBeVisible({ timeout: 15_000 })
 		const rows = log.locator('tbody tr')

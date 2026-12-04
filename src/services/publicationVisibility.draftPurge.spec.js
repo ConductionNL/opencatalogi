@@ -17,7 +17,14 @@ describe('canDeletePermanently', () => {
 	})
 
 	it('does not offer it in any other state, or without the update right', () => {
-		for (const state of ['approved', 'scheduled', 'public', 'withdrawn', 'archived', '']) {
+		for (const state of [
+			'approved',
+			'scheduled',
+			'public',
+			'withdrawn',
+			'archived',
+			'',
+		]) {
 			expect(canDeletePermanently(state, true)).toBe(false)
 		}
 		expect(canDeletePermanently('draft', false)).toBe(false)
@@ -31,7 +38,8 @@ describe('draftPurgeMessage', () => {
 			response: {
 				data: {
 					error: 'released-before',
-					message: 'This publication was published before, so it cannot be deleted permanently.',
+					message:
+						'This publication was published before, so it cannot be deleted permanently.',
 				},
 			},
 		}
@@ -45,7 +53,8 @@ describe('draftPurgeMessage', () => {
 			response: {
 				data: {
 					error: 'purge-incomplete',
-					message: 'Deleting stopped part way. What was removed is listed.',
+					message:
+						'Deleting stopped part way. What was removed is listed.',
 					removed: [
 						{ kind: 'file', id: '11', name: 'Besluit.pdf' },
 						{ kind: 'documentReference', id: 'ref-1', name: '' },
@@ -60,7 +69,13 @@ describe('draftPurgeMessage', () => {
 
 	it('keeps the sentence alone when the stop removed nothing', () => {
 		const error = {
-			response: { data: { error: 'purge-incomplete', message: 'Stopped.', removed: [] } },
+			response: {
+				data: {
+					error: 'purge-incomplete',
+					message: 'Stopped.',
+					removed: [],
+				},
+			},
 		}
 		expect(draftPurgeMessage(error)).toBe('Stopped.')
 	})

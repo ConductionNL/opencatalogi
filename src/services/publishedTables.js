@@ -35,7 +35,10 @@ export function csvAttachments(data, tables) {
 	const published = new Set(tables.map((table) => String(table.file)))
 	return files
 		.filter((file) => isCsv(file) && !published.has(String(file.id)))
-		.map((file) => ({ id: String(file.id), label: file.title || file.name || String(file.id) }))
+		.map((file) => ({
+			id: String(file.id),
+			label: file.title || file.name || String(file.id),
+		}))
 }
 
 /**
@@ -51,7 +54,11 @@ export function dictionaryChanges(original, edited) {
 	return edited
 		.filter((column) => {
 			const was = before.get(column.name)
-			return was && (was.title !== column.title || was.description !== column.description)
+			return (
+				was
+				&& (was.title !== column.title
+					|| was.description !== column.description)
+			)
 		})
 		.map(({ name, title, description }) => ({ name, title, description }))
 }

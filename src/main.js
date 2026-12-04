@@ -220,7 +220,6 @@ registerDashboardWidget('file-manager', {
 	surfaces: ['detail-page'],
 })
 
-
 // Register library-side icon set + lib translations once at bootstrap.
 registerIcons(appIcons)
 try {

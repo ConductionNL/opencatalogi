@@ -31,13 +31,13 @@ declare(strict_types=1);
 
 namespace OCA\OpenCatalogi\Service\Disclosure;
 
-use OCA\OpenCatalogi\Service\Publication\RedactionVerdict;
+use OCA\OpenCatalogi\Service\Redaction\RedactionLogs;
+use OCA\OpenCatalogi\Service\Redaction\RedactionPublishGate;
 use OCA\OpenCatalogi\Service\Redaction\RedactionSetup;
 use OCP\Files\File;
 use OCP\IL10N;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
-use RuntimeException;
 use Throwable;
 
 /**
@@ -101,6 +101,13 @@ class DocumentRedactor {
 	public const LOG_UNREADABLE = 'unreadable';
 
 	/**
+	 * The publish gate for partly public documents, and the check it holds a redacted copy to.
+	 *
+	 * @var RedactionPublishGate
+	 */
+	private readonly RedactionPublishGate $gate;
+
+	/**
 	 * Constructor.
 	 *
 	 * @param BatchPublicationWriter $writer Resolves a document reference to a file.
@@ -119,6 +126,7 @@ class DocumentRedactor {
 		private ?RedactionSetup $setup = null,
 	) {
 		$this->setup ??= new RedactionSetup(container: $container, l10n: $l10n, logger: $logger);
+		$this->gate = new RedactionPublishGate(writer: $writer, container: $container, l10n: $l10n);
 
 	}//end __construct()
 
@@ -150,7 +158,7 @@ class DocumentRedactor {
 			];
 		}
 
-		return $this->redact(assessment: $assessment, owner: $this->ownerOf(batchId: $batchId, fallback: $fallbackOwner));
+		return $this->redact(assessment: $assessment, owner: $this->gate->copies()->ownerOf(batchId: $batchId, fallback: $fallbackOwner));
 	}//end forAssessment()
 
 	/**
@@ -165,54 +173,8 @@ class DocumentRedactor {
 	 * @spec openspec/changes/archive/2026-11-29-woo-document-assessment-screen/specs/woo-transparency/spec.md#requirement-a-person-marks-a-redaction-verified-before-it-can-be-published-req-wda-004
 	 */
 	public function unredacted(array $assessments): array {
-		$out = [];
-		foreach ($assessments as $assessment) {
-			if ((string)($assessment['assessment'] ?? '') !== 'deels_openbaar') {
-				continue;
-			}
-
-			$reason = $this->unpublishableReason(assessment: $assessment);
-			if ($reason === null) {
-				continue;
-			}
-
-			$out[] = [
-				'fileName' => (string)($assessment['fileName'] ?? ($assessment['documentReference'] ?? '')),
-				'reason' => $reason,
-			];
-		}
-
-		return $out;
+		return $this->gate->unredacted(assessments: $assessments);
 	}//end unredacted()
-
-	/**
-	 * Why a partly public assessment cannot be published yet, or null when it can.
-	 *
-	 * A mechanically verified redaction still waits for a person to check it
-	 * (woo-document-assessment-screen).
-	 *
-	 * @param array<string, mixed> $assessment The partly public assessment.
-	 *
-	 * @return string|null
-	 *
-	 * @spec openspec/changes/archive/2026-11-29-woo-document-assessment-screen/specs/woo-transparency/spec.md#requirement-a-person-marks-a-redaction-verified-before-it-can-be-published-req-wda-004
-	 */
-	private function unpublishableReason(array $assessment): ?string {
-		if ((string)($assessment['redactionStatus'] ?? '') !== self::VERIFIED) {
-			$reason = (string)($assessment['redactionMessage'] ?? '');
-			if ($reason === '') {
-				return $this->l10n->t('No verified redacted version exists yet.');
-			}
-
-			return $reason;
-		}
-
-		if ((string)($assessment['redactionVerifiedBy'] ?? '') === '') {
-			return $this->l10n->t('Redaction not checked by a person.');
-		}
-
-		return null;
-	}//end unpublishableReason()
 
 	/**
 	 * Why the redaction of an assessment cannot be marked verified by a person,
@@ -229,55 +191,10 @@ class DocumentRedactor {
 	 * @spec openspec/changes/archive/2026-11-29-woo-redaction-scans-and-text-layer/specs/woo-transparency/spec.md#requirement-the-woo-pipeline-trusts-only-the-engines-verdict-and-its-human-gate-req-wrt-002
 	 */
 	public function verificationRefusal(array $assessment, ?string $batchId, string $fallbackOwner): ?string {
-		$refusal = $this->statusRefusal(assessment: $assessment);
-		if ($refusal !== null) {
-			return $refusal;
-		}
+		$copies = $this->gate->copies();
 
-		$listing = [
-			'document' => (string)($assessment['anonymizedDocument'] ?? ''),
-			'original' => (string)($assessment['documentReference'] ?? ''),
-			'redactionStatus' => self::VERIFIED,
-			'redactionHash' => (string)($assessment['anonymizedDocumentHash'] ?? ''),
-			'redactionVerdict' => (new RedactionVerdict(verification: ($assessment['redactionVerification'] ?? null)))->verdict(),
-		];
-		if ($this->isVerified(listing: $listing, owner: $this->ownerOf(batchId: $batchId, fallback: $fallbackOwner)) === false) {
-			return $this->l10n->t('The redacted file no longer matches the version that was verified.');
-		}
-
-		return null;
+		return $copies->refusal(assessment: $assessment, owner: $copies->ownerOf(batchId: $batchId, fallback: $fallbackOwner));
 	}//end verificationRefusal()
-
-	/**
-	 * Why the assessment has no mechanically verified redaction, or null when it has.
-	 *
-	 * @param array<string, mixed> $assessment The assessment.
-	 *
-	 * @return string|null
-	 *
-	 * @spec openspec/changes/archive/2026-11-29-woo-document-assessment-screen/specs/woo-transparency/spec.md#requirement-a-person-marks-a-redaction-verified-before-it-can-be-published-req-wda-004
-	 * @spec openspec/changes/archive/2026-11-29-woo-redaction-scans-and-text-layer/specs/woo-transparency/spec.md#requirement-the-woo-pipeline-trusts-only-the-engines-verdict-and-its-human-gate-req-wrt-002
-	 */
-	private function statusRefusal(array $assessment): ?string {
-		if ((string)($assessment['assessment'] ?? '') !== 'deels_openbaar') {
-			return $this->l10n->t('Only a partly public document has a redaction to verify.');
-		}
-
-		$status = (string)($assessment['redactionStatus'] ?? '');
-		if ($status === self::VERIFIED && (new RedactionVerdict(verification: ($assessment['redactionVerification'] ?? null)))->isClean() === false) {
-			return $this->l10n->t('OpenRegister has not confirmed that the redacted values are gone from the redacted file.');
-		}
-
-		if ($status === self::VERIFIED) {
-			return null;
-		}
-
-		if ($status === '') {
-			$status = $this->l10n->t('none');
-		}
-
-		return $this->l10n->t('The redaction status is %s, not verified.', [$status]);
-	}//end statusRefusal()
 
 	/**
 	 * Redact one assessed document and verify the result.
@@ -459,29 +376,7 @@ class DocumentRedactor {
 	 * @spec openspec/changes/archive/2026-11-29-woo-review-surface/specs/woo-transparency/spec.md#requirement-the-redaction-log-records-what-was-removed-and-on-which-ground-req-wrv-003
 	 */
 	public function redactionLog(mixed $rows): array {
-		$log = [];
-		foreach ((array)$rows as $row) {
-			if (is_array($row) === false) {
-				continue;
-			}
-
-			$bases = ($row['bases'] ?? null);
-			$grounds = [];
-			if (is_array($bases) === true) {
-				$grounds = array_values(array_filter($bases, static fn (mixed $ground): bool => $ground !== null && $ground !== '' && $ground !== []));
-			}
-
-			$log[] = [
-				'relationId' => (int)($row['relation_id'] ?? 0),
-				'entityType' => (string)($row['entity_type'] ?? ''),
-				'positionStart' => (int)($row['position_start'] ?? 0),
-				'positionEnd' => (int)($row['position_end'] ?? 0),
-				'value' => (string)($row['entity_value'] ?? ''),
-				'grounds' => $grounds,
-			];
-		}
-
-		return $log;
+		return (new RedactionLogs())->entries(rows: $rows);
 	}//end redactionLog()
 
 	/**
@@ -495,21 +390,7 @@ class DocumentRedactor {
 	 * @spec openspec/changes/archive/2026-11-29-woo-review-surface/specs/woo-transparency/spec.md#requirement-the-redaction-log-records-what-was-removed-and-on-which-ground-req-wrv-003
 	 */
 	public static function redactionLogState(mixed $log): string {
-		if (is_array($log) === false || array_is_list($log) === false) {
-			return self::LOG_UNREADABLE;
-		}
-
-		if ($log === []) {
-			return self::LOG_EMPTY;
-		}
-
-		foreach ($log as $entry) {
-			if (is_array($entry) === false || is_array($entry['grounds'] ?? null) === false || $entry['grounds'] === []) {
-				return self::LOG_UNGROUNDED;
-			}
-		}
-
-		return self::LOG_GROUNDED;
+		return (new RedactionLogs())->state(log: $log);
 	}//end redactionLogState()
 
 	/**
@@ -528,87 +409,28 @@ class DocumentRedactor {
 	 * @spec openspec/changes/archive/2026-11-29-woo-redaction-scans-and-text-layer/specs/woo-transparency/spec.md#requirement-the-woo-pipeline-trusts-only-the-engines-verdict-and-its-human-gate-req-wrt-002
 	 */
 	public function verify(File $original, mixed $redacted, mixed $residuals, mixed $verification = null): array {
-		if (($redacted instanceof File) === false || $redacted->getId() === $original->getId()) {
-			return $this->failed(reason: $this->l10n->t('OpenRegister did not return a separate redacted file.'));
-		}
-
-		$refusal = $this->residualRefusal(residuals: $residuals);
-		if ($refusal !== null) {
-			return $this->failed(reason: $refusal);
-		}
-
-		$hash = $this->changedHash(original: $original, redacted: $redacted);
-		if ($hash === null) {
-			return $this->failed(reason: $this->l10n->t('The redacted file cannot be verified.'));
-		}
-
-		$verdict = new RedactionVerdict(verification: $verification);
-		$refusal = $verdict->refusal(l10n: $this->l10n);
-		if ($refusal !== null) {
-			$result = $this->failed(reason: $refusal);
-			$result['redactionVerification'] = $verdict->summary();
+		$accepted = $this->gate->copies()->acceptance(
+			original: $original,
+			redaction: ['file' => $redacted, 'residuals' => $residuals, 'verification' => $verification]
+		);
+		if ($accepted['refusal'] !== null || ($redacted instanceof File) === false) {
+			$result = $this->failed(reason: (string)$accepted['refusal']);
+			$result['redactionVerification'] = $accepted['verification'];
 			return $result;
 		}
 
 		return [
 			'anonymizedDocument' => (string)$redacted->getId(),
-			'anonymizedDocumentHash' => $hash,
+			'anonymizedDocumentHash' => $accepted['hash'],
 			'redactionStatus' => self::VERIFIED,
 			'redactionMessage' => '',
 			'redactionLog' => [],
-			'redactionVerification' => $verdict->summary(),
+			'redactionVerification' => $accepted['verification'],
 			'redactionOcr' => [],
 			'redactionText' => [],
 		];
 
 	}//end verify()
-
-	/**
-	 * Why the findings OpenRegister could not remove refuse the redaction:
-	 * unreadable, or some still readable.
-	 *
-	 * @param mixed $residuals Findings OpenRegister could not remove.
-	 *
-	 * @return string|null The officer's reason, or null when nothing is left.
-	 */
-	private function residualRefusal(mixed $residuals): ?string {
-		if (is_array($residuals) === false) {
-			return $this->l10n->t('The redacted file cannot be verified.');
-		}
-
-		if ($residuals !== []) {
-			return $this->l10n->t(
-				'%s findings are still readable in the redacted file. Review the findings and assess again.',
-				[(string)count($residuals)]
-			);
-		}
-
-		return null;
-	}//end residualRefusal()
-
-	/**
-	 * The redacted file's SHA-256, when it can be read and differs from the
-	 * original's.
-	 *
-	 * @param File $original The original document.
-	 * @param File $redacted The redacted file.
-	 *
-	 * @return string|null The hash, or null when it cannot vouch for a change.
-	 */
-	private function changedHash(File $original, File $redacted): ?string {
-		try {
-			$hash = (string)$redacted->hash('sha256');
-			$originalHash = (string)$original->hash('sha256');
-		} catch (Throwable) {
-			return null;
-		}
-
-		if ($hash === '' || $hash === $originalHash) {
-			return null;
-		}
-
-		return $hash;
-	}//end changedHash()
 
 	/**
 	 * Refuse the publish while a partly public document has no verified
@@ -619,190 +441,21 @@ class DocumentRedactor {
 	 * bytes that were verified, and a person marked it verified. A verified
 	 * one also needs a redaction log that lists what was removed with a ground
 	 * for each passage. Anything else names the document and stops the publish
-	 * before anything is written.
+	 * before anything is written: RedactionPublishGate::assertPublishable() throws a RuntimeException naming them.
 	 *
 	 * @param array<int, array<string, mixed>> $listings The publishable documents.
 	 * @param string $owner The batch's creator.
 	 *
 	 * @return void
 	 *
-	 * @throws RuntimeException Naming every partly public document without a verified redacted version,
-	 *                          or without a redaction log that names a ground for every passage.
-	 *
 	 * @spec openspec/changes/woo-redaction-pipeline/specs/woo-transparency/spec.md#requirement-a-partly-public-document-is-published-only-as-a-verified-redacted-version-req-wrp-001
 	 * @spec openspec/changes/archive/2026-11-29-woo-document-assessment-screen/specs/woo-transparency/spec.md#requirement-a-person-marks-a-redaction-verified-before-it-can-be-published-req-wda-004
 	 * @spec openspec/changes/archive/2026-11-29-woo-review-surface/specs/woo-transparency/spec.md#requirement-the-redaction-log-records-what-was-removed-and-on-which-ground-req-wrv-003
 	 */
 	public function assertPublishable(array $listings, string $owner): void {
-		[$unredacted, $unchecked, $unlogged, $unsearchable] = $this->publishBlocks(listings: $listings, owner: $owner);
-
-		if ($unredacted !== []) {
-			throw new RuntimeException(
-				$this->l10n->t('Publishing is blocked: these partly public documents have no verified redacted version: %s', [implode(', ', $unredacted)])
-			);
-		}
-
-		if ($unchecked !== []) {
-			throw new RuntimeException(
-				$this->l10n->t('Publishing is blocked, redaction not checked by a person: %s', [implode(', ', $unchecked)])
-			);
-		}
-
-		if ($unlogged !== []) {
-			throw new RuntimeException(
-				$this->l10n->t(
-					'Publishing is blocked: the redaction log of these partly public documents is missing, empty or has a passage without a ground: %s',
-					[implode(', ', $unlogged)]
-				)
-			);
-		}
-
-		if ($unsearchable !== []) {
-			throw new RuntimeException(
-				$this->l10n->t('Publishing is blocked: the redacted file of these partly public documents cannot be released: %s', [implode('; ', $unsearchable)])
-			);
-		}
+		$this->gate->assertPublishable(listings: $listings, owner: $owner);
 
 	}//end assertPublishable()
-
-	/**
-	 * The partly public documents that block a publish: without a verified
-	 * redacted version, verified mechanically but not checked by a person,
-	 * and verified with a redaction log that does not ground every passage.
-	 *
-	 * @param array<int, array<string, mixed>> $listings The publishable documents.
-	 * @param string $owner The batch's creator.
-	 *
-	 * @return array{0: array<int, string>, 1: array<int, string>, 2: array<int, string>, 3: array<int, string>} The names,
-	 *     unredacted, unchecked, unlogged, and unsearchable with the reason.
-	 *
-	 * @spec openspec/changes/archive/2026-11-29-woo-document-assessment-screen/specs/woo-transparency/spec.md#requirement-a-person-marks-a-redaction-verified-before-it-can-be-published-req-wda-004
-	 * @spec openspec/changes/archive/2026-11-29-woo-redaction-scans-and-text-layer/specs/woo-transparency/spec.md#requirement-a-redacted-file-keeps-a-searchable-text-layer-or-it-is-not-released-req-wrt-003
-	 */
-	private function publishBlocks(array $listings, string $owner): array {
-		$unredacted = [];
-		$unchecked = [];
-		$unlogged = [];
-		$unsearchable = [];
-		foreach ($listings as $listing) {
-			if ((string)($listing['assessment'] ?? '') !== 'deels_openbaar') {
-				continue;
-			}
-
-			if ($this->isVerified(listing: $listing, owner: $owner) === false) {
-				$unredacted[] = self::listingName(listing: $listing);
-				continue;
-			}
-
-			if ((string)($listing['redactionVerifiedBy'] ?? '') === '') {
-				$unchecked[] = self::listingName(listing: $listing);
-			}
-
-			if ((string)($listing['redactionLogState'] ?? self::LOG_UNREADABLE) !== self::LOG_GROUNDED) {
-				$unlogged[] = self::listingName(listing: $listing);
-			}
-
-			$textRefusal = $this->textRefusal(text: ($listing['redactionText'] ?? null));
-			if ($textRefusal !== null) {
-				$unsearchable[] = self::listingName(listing: $listing) . ' (' . $textRefusal . ')';
-			}
-		}//end foreach
-
-		return [$unredacted, $unchecked, $unlogged, $unsearchable];
-	}//end publishBlocks()
-
-	/**
-	 * Why a verified redacted file may not be released for its text, or null
-	 * when it may: its text must have been checked and be searchable on every
-	 * page that had text, and a scan needs a clean verdict on the bytes with
-	 * its text layer. A redaction from before this check has none, and must
-	 * be assessed again.
-	 *
-	 * @param mixed $text The assessment's `redactionText`.
-	 *
-	 * @return string|null
-	 *
-	 * @spec openspec/changes/archive/2026-11-29-woo-redaction-scans-and-text-layer/specs/woo-transparency/spec.md#requirement-a-redacted-file-keeps-a-searchable-text-layer-or-it-is-not-released-req-wrt-003
-	 */
-	private function textRefusal(mixed $text): ?string {
-		if (is_array($text) === false || $text === []) {
-			return $this->l10n->t('its searchable text was not checked; assess it again');
-		}
-
-		if (($text['layerRequired'] ?? false) === true && ($text['layerVerdict'] ?? '') !== RedactionVerdict::CLEAN) {
-			return $this->l10n->t('no clean verdict on the scan with its text layer');
-		}
-
-		if (($text['searchable'] ?? false) === true) {
-			return null;
-		}
-
-		$missing = array_map('intval', (array)($text['missingPages'] ?? []));
-		if ($missing === []) {
-			return $this->l10n->t('no searchable text');
-		}
-
-		return $this->l10n->t('no searchable text on pages %s', [implode(', ', $missing)]);
-	}//end textRefusal()
-
-	/**
-	 * The name a refusal gives a listing: its title, else its original reference.
-	 *
-	 * @param array<string, mixed> $listing The listing.
-	 *
-	 * @return string
-	 */
-	private static function listingName(array $listing): string {
-		$name = (string)($listing['title'] ?? '');
-		if ($name === '') {
-			$name = (string)($listing['original'] ?? '');
-		}
-
-		return $name;
-	}//end listingName()
-
-	/**
-	 * Whether a partly public listing points at its verified redacted file.
-	 *
-	 * @param array<string, mixed> $listing The listing.
-	 * @param string $owner The batch's creator.
-	 *
-	 * @return bool
-	 *
-	 * @spec openspec/changes/woo-redaction-pipeline/specs/woo-transparency/spec.md#requirement-a-partly-public-document-is-published-only-as-a-verified-redacted-version-req-wrp-001
-	 * @spec openspec/changes/archive/2026-11-29-woo-redaction-scans-and-text-layer/specs/woo-transparency/spec.md#requirement-the-woo-pipeline-trusts-only-the-engines-verdict-and-its-human-gate-req-wrt-002
-	 */
-	private function isVerified(array $listing, string $owner): bool {
-		$reference = (string)($listing['document'] ?? '');
-		$expected = (string)($listing['redactionHash'] ?? '');
-		// The original reached under its own reference, or under another
-		// one, is caught by the file id comparison below.
-		if ((string)($listing['redactionStatus'] ?? '') !== self::VERIFIED || $expected === '') {
-			return false;
-		}
-
-		// Changed bytes are not enough: the engine's verdict must be clean (REQ-WRT-002).
-		if ((string)($listing['redactionVerdict'] ?? '') !== RedactionVerdict::CLEAN) {
-			return false;
-		}
-
-		$redacted = $this->writer->resolve(reference: $reference, owner: $owner);
-		if ($redacted === null) {
-			return false;
-		}
-
-		$original = $this->writer->resolve(reference: (string)($listing['original'] ?? ''), owner: $owner);
-		if ($original !== null && $original->getId() === $redacted->getId()) {
-			return false;
-		}
-
-		try {
-			return hash_equals($expected, (string)$redacted->hash('sha256'));
-		} catch (Throwable) {
-			return false;
-		}
-
-	}//end isVerified()
 
 	/**
 	 * OpenRegister's finding rows as the entity list `anonymizeDocument`
@@ -834,38 +487,6 @@ class DocumentRedactor {
 
 		return $entities;
 	}//end entities()
-
-	/**
-	 * Whose files a relative document reference lives in: the batch's
-	 * creator, the same owner the publish resolves against.
-	 *
-	 * @param string|null $batchId The batch uuid, when known.
-	 * @param string $fallback The acting officer.
-	 *
-	 * @return string
-	 */
-	private function ownerOf(?string $batchId, string $fallback): string {
-		if ((string)$batchId === '') {
-			return $fallback;
-		}
-
-		try {
-			$batch = $this->container->get('OCA\OpenRegister\Service\ObjectService')->find($batchId);
-			if (is_object($batch) === true && method_exists($batch, 'jsonSerialize') === true) {
-				$batch = $batch->jsonSerialize();
-			}
-
-			$owner = (string)($batch['createdBy'] ?? '');
-		} catch (Throwable) {
-			$owner = '';
-		}
-
-		if ($owner === '') {
-			return $fallback;
-		}
-
-		return $owner;
-	}//end ownerOf()
 
 	/**
 	 * The fields a failed redaction leaves on the assessment.

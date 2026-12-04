@@ -13,20 +13,30 @@ import { objectStore } from '../../store/store.js'
 
 jest.mock('@nextcloud/auth', () => ({ getRequestToken: () => 'csrf-token' }))
 
-jest.mock('@codemirror/lang-json', () => ({ json: () => ({}), jsonParseLinter: () => () => [] }))
+jest.mock('@codemirror/lang-json', () => ({
+	json: () => ({}),
+	jsonParseLinter: () => () => [],
+}))
 jest.mock('vue-codemirror6', () => ({ name: 'CodeMirror', render: () => null }))
 jest.mock('@nextcloud/axios', () => ({ __esModule: true, default: {} }))
-jest.mock('@nextcloud/initial-state', () => ({ loadState: (app, key, fallback) => fallback }))
+jest.mock('@nextcloud/initial-state', () => ({
+	loadState: (app, key, fallback) => fallback,
+}))
 jest.mock('@nextcloud/router', () => ({ generateUrl: (path) => path }))
 jest.mock('@nextcloud/vue', () => ({}))
 jest.mock('../../store/store.js', () => ({
 	navigationStore: {},
 	catalogStore: {},
-	objectStore: { availableRegisters: [], availableSchemas: [], getCollection: jest.fn() },
+	objectStore: {
+		availableRegisters: [],
+		availableSchemas: [],
+		getCollection: jest.fn(),
+	},
 }))
 
 describe('MergeObject displayValue', () => {
-	const show = (...args) => MergeObject.methods.displayValue.call(MergeObject.methods, ...args)
+	const show = (...args) =>
+		MergeObject.methods.displayValue.call(MergeObject.methods, ...args)
 
 	it.each([
 		[null, 'N/A'],
@@ -54,14 +64,18 @@ describe('ObjectModal schemaOptions', () => {
 	const options = (state) => ObjectModal.computed.schemaOptions.call(state)
 
 	beforeEach(() => {
-		objectStore.availableRegisters = [{ id: 1, schemas: [{ id: 10 }, { id: 11 }, { id: 12 }] }]
+		objectStore.availableRegisters = [
+			{ id: 1, schemas: [{ id: 10 }, { id: 11 }, { id: 12 }] },
+		]
 		objectStore.availableSchemas = [
 			{ id: 12, title: 'beta' },
 			{ id: 10, title: 'Alpha' },
 			{ id: 11, title: 'Gamma' },
 			{ id: 13, title: 'Delta' },
 		]
-		objectStore.getCollection.mockReturnValue({ results: [{ id: 'c1', schemas: [10, 12, 13] }] })
+		objectStore.getCollection.mockReturnValue({
+			results: [{ id: 'c1', schemas: [10, 12, 13] }],
+		})
 	})
 
 	it.each([
@@ -72,7 +86,12 @@ describe('ObjectModal schemaOptions', () => {
 	})
 
 	it('offers the schemas in both the register and the catalog, sorted on label', () => {
-		expect(options({ selectedRegister: { id: 1 }, selectedCatalogus: { id: 'c1' } })).toEqual([
+		expect(
+			options({
+				selectedRegister: { id: 1 },
+				selectedCatalogus: { id: 'c1' },
+			}),
+		).toEqual([
 			{ id: 10, label: 'Alpha' },
 			{ id: 12, label: 'beta' },
 		])
@@ -80,7 +99,12 @@ describe('ObjectModal schemaOptions', () => {
 	})
 
 	it('throws for a register the store does not know', () => {
-		expect(() => options({ selectedRegister: { id: 9 }, selectedCatalogus: { id: 'c1' } })).toThrow(TypeError)
+		expect(() =>
+			options({
+				selectedRegister: { id: 9 },
+				selectedCatalogus: { id: 'c1' },
+			}),
+		).toThrow(TypeError)
 	})
 })
 
@@ -106,9 +130,11 @@ describe('AddDirectoryModal formatDateTime', () => {
 	})
 
 	it('says Unknown when formatting throws', () => {
-		const spy = jest.spyOn(Date.prototype, 'toLocaleString').mockImplementation(() => {
-			throw new RangeError('bad')
-		})
+		const spy = jest
+			.spyOn(Date.prototype, 'toLocaleString')
+			.mockImplementation(() => {
+				throw new RangeError('bad')
+			})
 		expect(format('2026-01-02T03:04:05Z')).toBe('Unknown')
 		spy.mockRestore()
 	})

@@ -418,10 +418,7 @@ const noLabelOption = () => t('opencatalogi', 'No label')
  * @return {void}
  */
 function storeAttachments(attachments) {
-	objectStore.setCollection(
-		'publicationAttachments',
-		attachments?.results || [],
-	)
+	objectStore.setCollection('publicationAttachments', attachments?.results || [])
 }
 
 /**
@@ -454,7 +451,10 @@ function markUploadAnswer(file, { response, idMap }) {
 async function putFileTags(endpoint, editedTags) {
 	const response = await fetch(endpoint, {
 		method: 'PUT',
-		headers: { requesttoken: getRequestToken(), 'Content-Type': 'application/json' },
+		headers: {
+			requesttoken: getRequestToken(),
+			'Content-Type': 'application/json',
+		},
 		body: JSON.stringify({ tags: editedTags }),
 	})
 
@@ -870,7 +870,10 @@ export default {
 		 * @spec openspec/specs/file-management/spec.md
 		 */
 		async readAttachments(publication) {
-			const files = await fetchPublicationFiles(this.getRegisterSchemaIds(publication), publication)
+			const files = await fetchPublicationFiles(
+				this.getRegisterSchemaIds(publication),
+				publication,
+			)
 			if (files) {
 				storeAttachments(files)
 			}
@@ -1351,7 +1354,10 @@ export default {
 		 */
 		async refreshAfterRetry(publication) {
 			try {
-				notifyPublicationChanged(this.getRegisterSchemaIds(publication), publication)
+				notifyPublicationChanged(
+					this.getRegisterSchemaIds(publication),
+					publication,
+				)
 				await this.readAttachments(publication)
 			} catch (_) {
 				/* ignore */

@@ -8,9 +8,15 @@
  */
 
 import { describe, expect, it } from 'vitest'
-import { mockGlossary, mockGlossaryData } from '../../src/entities/glossary/glossary.mock.ts'
+import {
+	mockGlossary,
+	mockGlossaryData,
+} from '../../src/entities/glossary/glossary.mock.ts'
 import { Glossary } from '../../src/entities/glossary/glossary.ts'
-import { mockOrganizationData, mockOrganizations } from '../../src/entities/organization/organization.mock.ts'
+import {
+	mockOrganizationData,
+	mockOrganizations,
+} from '../../src/entities/organization/organization.mock.ts'
 import { Organization } from '../../src/entities/organization/organization.ts'
 
 /**
@@ -21,7 +27,9 @@ import { Organization } from '../../src/entities/organization/organization.ts'
  */
 function issuePaths(glossary: Glossary): string[] {
 	const result = glossary.validate()
-	return result.success ? [] : result.error.issues.map((issue) => issue.path.join('.'))
+	return result.success
+		? []
+		: result.error.issues.map((issue) => issue.path.join('.'))
 }
 
 describe('Glossary hydration', () => {
@@ -48,7 +56,14 @@ describe('Glossary hydration', () => {
 	it('fills empty strings and an empty keyword list for what is missing', () => {
 		const glossary = new Glossary({} as never)
 
-		expect({ ...glossary }).toEqual({ id: '', title: '', summary: '', description: '', externalLink: '', keywords: [] })
+		expect({ ...glossary }).toEqual({
+			id: '',
+			title: '',
+			summary: '',
+			description: '',
+			externalLink: '',
+			keywords: [],
+		})
 	})
 
 	it('drops keywords that are not a list', () => {
@@ -57,11 +72,21 @@ describe('Glossary hydration', () => {
 })
 
 describe('Glossary validation', () => {
-	const valid = { id: '1', title: 'API', summary: '', description: '', externalLink: '', keywords: [] }
+	const valid = {
+		id: '1',
+		title: 'API',
+		summary: '',
+		description: '',
+		externalLink: '',
+		keywords: [],
+	}
 
 	it('accepts a titled entry with or without an http(s) link', () => {
 		expect(new Glossary(valid).validate().success).toBe(true)
-		expect(new Glossary({ ...valid, externalLink: 'http://x.nl/a' }).validate().success).toBe(true)
+		expect(
+			new Glossary({ ...valid, externalLink: 'http://x.nl/a' }).validate()
+				.success,
+		).toBe(true)
 	})
 
 	it('requires a title', () => {
@@ -73,10 +98,15 @@ describe('Glossary validation', () => {
 	})
 
 	it('refuses a link that is not http(s)', () => {
-		const result = new Glossary({ ...valid, externalLink: 'ftp://x.nl' }).validate()
+		const result = new Glossary({
+			...valid,
+			externalLink: 'ftp://x.nl',
+		}).validate()
 
 		expect(result.success).toBe(false)
-		expect(result.error?.issues[0].message).toBe('moet een geldige URL zijn (optioneel)')
+		expect(result.error?.issues[0].message).toBe(
+			'moet een geldige URL zijn (optioneel)',
+		)
 	})
 
 	it('caps the lengths of title, summary, description and link', () => {
@@ -88,7 +118,12 @@ describe('Glossary validation', () => {
 			externalLink: 'https://' + 'x'.repeat(250),
 		})
 
-		expect(issuePaths(glossary)).toEqual(['title', 'summary', 'description', 'externalLink'])
+		expect(issuePaths(glossary)).toEqual([
+			'title',
+			'summary',
+			'description',
+			'externalLink',
+		])
 	})
 
 	it('accepts the limits themselves', () => {
@@ -109,11 +144,24 @@ describe('mock factories', () => {
 
 		expect(glossaries).toHaveLength(mockGlossaryData().length)
 		glossaries.forEach((glossary) => expect(glossary).toBeInstanceOf(Glossary))
-		expect(glossaries.map((glossary) => glossary.validate().success)).toEqual([true, true, false])
+		expect(glossaries.map((glossary) => glossary.validate().success)).toEqual([
+			true,
+			true,
+			false,
+		])
 	})
 
 	it('build from given data', () => {
-		const [only] = mockGlossary([{ id: '9', title: 'X', summary: '', description: '', externalLink: '', keywords: [] }])
+		const [only] = mockGlossary([
+			{
+				id: '9',
+				title: 'X',
+				summary: '',
+				description: '',
+				externalLink: '',
+				keywords: [],
+			},
+		])
 
 		expect(only.title).toBe('X')
 	})
@@ -122,7 +170,11 @@ describe('mock factories', () => {
 		const organizations = mockOrganizations()
 
 		expect(organizations).toHaveLength(mockOrganizationData().length)
-		organizations.forEach((organization) => expect(organization).toBeInstanceOf(Organization))
-		expect(organizations.map((organization) => organization.title)).toEqual(mockOrganizationData().map((data) => data.title))
+		organizations.forEach((organization) =>
+			expect(organization).toBeInstanceOf(Organization),
+		)
+		expect(organizations.map((organization) => organization.title)).toEqual(
+			mockOrganizationData().map((data) => data.title),
+		)
 	})
 })

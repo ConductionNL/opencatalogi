@@ -8,17 +8,36 @@
 			{{ t('opencatalogi', 'Broadcasts') }}
 		</h3>
 		<p class="federation-broadcasts__hint">
-			{{ t('opencatalogi', 'The latest broadcast to each peer directory. OpenRegister delivers them and retries one that failed.') }}
+			{{
+				t(
+					'opencatalogi',
+					'The latest broadcast to each peer directory. OpenRegister delivers them and retries one that failed.',
+				)
+			}}
 		</p>
 
 		<NcLoadingIcon v-if="loading" :size="32" />
-		<NcNoteCard v-else-if="error" type="error" data-testid="federation-broadcasts-error">
+		<NcNoteCard
+			v-else-if="error"
+			type="error"
+			data-testid="federation-broadcasts-error">
 			{{ error }}
 		</NcNoteCard>
-		<NcNoteCard v-else-if="!delegated" type="info" data-testid="federation-broadcasts-direct">
-			{{ t('opencatalogi', 'This OpenRegister cannot deliver to a named peer, so broadcasts go out directly, once, without retries.') }}
+		<NcNoteCard
+			v-else-if="!delegated"
+			type="info"
+			data-testid="federation-broadcasts-direct">
+			{{
+				t(
+					'opencatalogi',
+					'This OpenRegister cannot deliver to a named peer, so broadcasts go out directly, once, without retries.',
+				)
+			}}
 		</NcNoteCard>
-		<p v-else-if="rows.length === 0" class="federation-broadcasts__hint" data-testid="federation-broadcasts-empty">
+		<p
+			v-else-if="rows.length === 0"
+			class="federation-broadcasts__hint"
+			data-testid="federation-broadcasts-empty">
 			{{ t('opencatalogi', 'No broadcast has been sent yet.') }}
 		</p>
 		<table v-else class="federation-broadcasts__table">
@@ -42,7 +61,10 @@
 				<tr
 					v-for="row in rows"
 					:key="row.url"
-					:class="{ 'federation-broadcasts__row--dead-letter': row.status === 'dead-letter' }"
+					:class="{
+						'federation-broadcasts__row--dead-letter':
+							row.status === 'dead-letter',
+					}"
 					:data-status="row.status"
 					data-testid="federation-broadcast-row">
 					<td class="federation-broadcasts__url">
@@ -52,7 +74,9 @@
 						{{ statusLabel(row) }}
 					</td>
 					<td>{{ row.attempts }}</td>
-					<td class="federation-broadcasts__error" data-testid="federation-broadcast-error">
+					<td
+						class="federation-broadcasts__error"
+						data-testid="federation-broadcast-error">
 						{{ row.lastError || '' }}
 					</td>
 				</tr>
@@ -128,12 +152,18 @@ export default {
 		 */
 		statusLabel(row) {
 			if (row.status === 'dead-letter') {
-				return this.t('opencatalogi', 'Dead letter: gave up on {moment}', { moment: shortMoment(row.at) })
+				return this.t('opencatalogi', 'Dead letter: gave up on {moment}', {
+					moment: shortMoment(row.at),
+				})
 			}
 			if (row.status === 'retrying') {
-				return this.t('opencatalogi', 'Retrying, next attempt on {moment}', { moment: shortMoment(row.nextRetryAt) })
+				return this.t('opencatalogi', 'Retrying, next attempt on {moment}', {
+					moment: shortMoment(row.nextRetryAt),
+				})
 			}
-			return this.t('opencatalogi', 'Delivered on {moment}', { moment: shortMoment(row.at) })
+			return this.t('opencatalogi', 'Delivered on {moment}', {
+				moment: shortMoment(row.at),
+			})
 		},
 
 		/**
@@ -150,7 +180,10 @@ export default {
 				this.delegated = data?.delegated === true
 				this.rows = Array.isArray(data?.results) ? data.results : []
 			} catch {
-				this.error = this.t('opencatalogi', 'The broadcast status could not be loaded.')
+				this.error = this.t(
+					'opencatalogi',
+					'The broadcast status could not be loaded.',
+				)
 			} finally {
 				this.loading = false
 			}

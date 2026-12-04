@@ -311,7 +311,10 @@ async function ensureSettings(store) {
 function sendObjectJson(url, { method, data }) {
 	return fetch(url, {
 		method,
-		headers: { requesttoken: getRequestToken(), 'Content-Type': 'application/json' },
+		headers: {
+			requesttoken: getRequestToken(),
+			'Content-Type': 'application/json',
+		},
 		body: JSON.stringify(data),
 	})
 }
@@ -523,9 +526,7 @@ function isCompletePublication(publication) {
 function activePublicationTarget(store) {
 	const activePublication = store.activeObjects?.publication
 	if (!isCompletePublication(activePublication)) {
-		throw new Error(
-			'Active publication is not set or missing register/schema',
-		)
+		throw new Error('Active publication is not set or missing register/schema')
 	}
 
 	return {
@@ -660,7 +661,11 @@ export function initialStateSchemaConfig(type) {
 		const register = loadState('opencatalogi', `${type}_register`, '')
 		const schema = loadState('opencatalogi', `${type}_schema`, '')
 		if (!register || !schema) return null
-		return { source: 'openregister', register: String(register), schema: String(schema) }
+		return {
+			source: 'openregister',
+			register: String(register),
+			schema: String(schema),
+		}
 	} catch {
 		return null
 	}
@@ -709,9 +714,7 @@ function holdsEveryCatalog(data) {
  * @spec openspec/specs/retrofit-2026-05-26-app-shell-settings/spec.md#requirement-catalog-driven-main-menu-req-shell-004
  */
 function toMenuCatalogs(catalogs) {
-	return catalogs
-		.filter((catalog) => catalog && catalog.slug)
-		.map(toMenuCatalog)
+	return catalogs.filter((catalog) => catalog && catalog.slug).map(toMenuCatalog)
 }
 
 /**
@@ -742,11 +745,7 @@ function collectionQueryParams(type, params) {
 		...params,
 		_extend: params?._extend || params?.extend || '@self.schema',
 	}
-	if (
-		NON_INDEXED_TYPES.includes(type)
-		&& !params?._source
-		&& !params?.source
-	) {
+	if (NON_INDEXED_TYPES.includes(type) && !params?._source && !params?.source) {
 		queryParams._source = 'database'
 	}
 	return queryParams
@@ -764,9 +763,7 @@ function collectionPagination(data) {
 		page: data.page || 1,
 		pages:
 			data.pages
-			|| (data.next
-				? Math.ceil((data.total || 0) / (data.limit || 20))
-				: 1),
+			|| (data.next ? Math.ceil((data.total || 0) / (data.limit || 20)) : 1),
 		limit: data.limit || 20,
 		next: data.next || null,
 		prev: data.prev || null,
@@ -829,10 +826,7 @@ function mirrorCollectionIntoInner(store, { type, data, pagination }) {
 			store.facets = { ...store.facets, [type]: transformed }
 		}
 	} catch (mirrorErr) {
-		console.warn(
-			`Inner-store mirror skipped for ${type}:`,
-			mirrorErr.message,
-		)
+		console.warn(`Inner-store mirror skipped for ${type}:`, mirrorErr.message)
 	}
 }
 
@@ -1955,7 +1949,8 @@ export const useObjectStore = defineStore('object', {
 			const shared = bareCollectionReads.get(type)
 			if (shared) return shared
 			const read = this._fetchCollection(type, params, append).finally(() => {
-				if (bareCollectionReads.get(type) === read) bareCollectionReads.delete(type)
+				if (bareCollectionReads.get(type) === read)
+					bareCollectionReads.delete(type)
 			})
 			bareCollectionReads.set(type, read)
 			return read
@@ -2275,7 +2270,9 @@ export const useObjectStore = defineStore('object', {
 				// answer does not carry every schema of every register. A store that
 				// already holds the full schemas keeps reading them in full.
 				const response = await fetch(
-					this.fullSchemasLoaded ? SETTINGS_URL : `${SETTINGS_URL}?schemas=summary`,
+					this.fullSchemasLoaded
+						? SETTINGS_URL
+						: `${SETTINGS_URL}?schemas=summary`,
 				)
 				if (!response.ok) throw new Error('Failed to fetch settings')
 				this.settings = await response.json()
@@ -2419,7 +2416,10 @@ export const useObjectStore = defineStore('object', {
 		 */
 		async saveObjectTranslation(url, { fields, language }) {
 			try {
-				const response = await fetch(url, translationSaveOptions(fields, language, getRequestToken()))
+				const response = await fetch(
+					url,
+					translationSaveOptions(fields, language, getRequestToken()),
+				)
 				return response.ok
 			} catch {
 				return false
@@ -2852,9 +2852,12 @@ export const useObjectStore = defineStore('object', {
 					&& typeof options.later === 'function'
 					&& initialStateSchemaConfig('catalog')
 						? this.fetchCollection('catalog').catch((error) => {
-							// eslint-disable-next-line no-console
-							console.warn('Failed to preload collection for type catalog:', error)
-						})
+								// eslint-disable-next-line no-console
+								console.warn(
+									'Failed to preload collection for type catalog:',
+									error,
+								)
+							})
 						: null
 
 				if (!this.settings) {
@@ -2864,24 +2867,26 @@ export const useObjectStore = defineStore('object', {
 				this._registerTypesFromSettings()
 
 				const objectTypes = this.objectTypes
-				const load = (types) => Promise.allSettled(
-					types.map(async (type) => {
-						try {
-							await this.fetchCollection(type)
-						} catch (error) {
-							console.warn(
-								`Failed to preload collection for type ${type}:`,
-								error,
-							)
-						}
-					}),
-				)
+				const load = (types) =>
+					Promise.allSettled(
+						types.map(async (type) => {
+							try {
+								await this.fetchCollection(type)
+							} catch (error) {
+								console.warn(
+									`Failed to preload collection for type ${type}:`,
+									error,
+								)
+							}
+						}),
+					)
 
 				if (typeof options.later !== 'function') {
 					await load(objectTypes)
 					return
 				}
-				await (earlyCatalogs || load(objectTypes.filter((type) => type === 'catalog')))
+				await (earlyCatalogs
+					|| load(objectTypes.filter((type) => type === 'catalog')))
 				await options.later()
 				await load(objectTypes.filter((type) => type !== 'catalog'))
 			} catch (error) {

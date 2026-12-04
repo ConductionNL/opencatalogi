@@ -41,6 +41,7 @@ use RuntimeException;
  *
  * @covers \OCA\OpenCatalogi\Service\SettingsService
  * @uses \OCA\OpenCatalogi\Service\CatalogScopeBackfill
+ * @uses \OCA\OpenCatalogi\Service\SettingsLoadFailedException
  */
 class SettingsLoadGoldenTest extends TestCase {
 

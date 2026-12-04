@@ -12,7 +12,9 @@ import { archiveHotspotOf } from './publicationVisibility.js'
 
 describe('archiveHotspotOf', () => {
 	it('answers the subject the server names, trimmed', () => {
-		expect(archiveHotspotOf({ archiveHotspot: ' Herindeling gemeente ' })).toBe('Herindeling gemeente')
+		expect(archiveHotspotOf({ archiveHotspot: ' Herindeling gemeente ' })).toBe(
+			'Herindeling gemeente',
+		)
 	})
 
 	it('answers an empty string without a subject, for another shape or no answer', () => {

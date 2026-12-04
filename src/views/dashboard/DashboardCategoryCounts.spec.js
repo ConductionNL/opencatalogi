@@ -16,13 +16,18 @@ jest.mock('@conduction/nextcloud-vue', () => ({
 	buildHeaders: () => ({}),
 	registerIcons: () => {},
 }))
-jest.mock('@nextcloud/initial-state', () => ({ loadState: (app, key, fallback) => fallback }))
+jest.mock('@nextcloud/initial-state', () => ({
+	loadState: (app, key, fallback) => fallback,
+}))
 jest.mock('../../services/publicationStatusCounts.js', () => ({
 	fetchPublicationStatusCounts: jest.fn(),
 	fetchPairCounts: jest.fn(),
 	catalogPairs: () => [],
 }))
-jest.mock('../../services/usageStats.js', () => ({ countingStartNote: () => null, fetchInstanceSeries: async () => [] }))
+jest.mock('../../services/usageStats.js', () => ({
+	countingStartNote: () => null,
+	fetchInstanceSeries: async () => [],
+}))
 jest.mock('../../store/store.js', () => ({
 	navigationStore: {},
 	objectStore: {
@@ -60,7 +65,12 @@ describe('Dashboard category counts', () => {
 		let releasePublications
 		const vm = dashboard({
 			fetchPublicationAggregations: jest.fn(async () => {}),
-			fetchAllPublications: jest.fn(() => new Promise((resolve) => { releasePublications = resolve })),
+			fetchAllPublications: jest.fn(
+				() =>
+					new Promise((resolve) => {
+						releasePublications = resolve
+					}),
+			),
 			fetchActivityChart: jest.fn(async () => {}),
 			fetchUsageChart: jest.fn(async () => {}),
 			fetchPopularSearchTerms: jest.fn(async () => {}),

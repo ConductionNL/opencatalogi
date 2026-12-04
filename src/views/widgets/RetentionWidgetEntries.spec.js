@@ -8,7 +8,10 @@
 
 import RetentionWidget from './RetentionWidget.vue'
 
-jest.mock('@nextcloud/l10n', () => ({ translate: (app, text) => text, t: (app, text) => text }))
+jest.mock('@nextcloud/l10n', () => ({
+	translate: (app, text) => text,
+	t: (app, text) => text,
+}))
 jest.mock('@nextcloud/axios', () => ({ __esModule: true, default: {} }))
 jest.mock('@nextcloud/router', () => ({ generateUrl: (path) => path }))
 jest.mock('@nextcloud/vue', () => ({}))
@@ -18,7 +21,9 @@ const entries = (summary) => RetentionWidget.computed.entries.call({ summary })
 
 describe('RetentionWidget entries', () => {
 	it('has no rows when nothing needs attention', () => {
-		expect(entries({ expiringSoon: 0, reviewRequired: 0, archived: 0 })).toEqual([])
+		expect(entries({ expiringSoon: 0, reviewRequired: 0, archived: 0 })).toEqual(
+			[],
+		)
 	})
 
 	it('lists every count above zero in order', () => {

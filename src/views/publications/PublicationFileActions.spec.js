@@ -19,7 +19,10 @@ jest.mock('@nextcloud/axios', () => ({
 }))
 
 jest.mock('../../store/store.js', () => ({
-	catalogStore: { getPublicationAttachments: jest.fn(), fetchPublications: jest.fn() },
+	catalogStore: {
+		getPublicationAttachments: jest.fn(),
+		fetchPublications: jest.fn(),
+	},
 	navigationStore: {},
 	objectStore: {},
 }))
@@ -58,10 +61,14 @@ const flush = () => new Promise((resolve) => setTimeout(resolve, 0))
 
 beforeEach(() => {
 	log = []
-	catalogStore.getPublicationAttachments.mockReset().mockImplementation(async (...args) => {
-		log.push(['getPublicationAttachments', ...args])
-	})
-	catalogStore.fetchPublications.mockReset().mockImplementation(() => log.push(['fetchPublications']))
+	catalogStore.getPublicationAttachments
+		.mockReset()
+		.mockImplementation(async (...args) => {
+			log.push(['getPublicationAttachments', ...args])
+		})
+	catalogStore.fetchPublications
+		.mockReset()
+		.mockImplementation(() => log.push(['fetchPublications']))
 	jest.spyOn(console, 'error').mockImplementation(() => {})
 })
 
@@ -83,7 +90,13 @@ describe.each([
 		await ctx[method]({ id: 3 })
 		await flush()
 		expect(log).toEqual([
-			['fetch', `/index.php/apps/openregister/api/objects/r/s/p/files/3/${action}`, { method: 'POST', headers: { requesttoken: 'token-1' } }, [7, 3], [7, 3]],
+			[
+				'fetch',
+				`/index.php/apps/openregister/api/objects/r/s/p/files/3/${action}`,
+				{ method: 'POST', headers: { requesttoken: 'token-1' } },
+				[7, 3],
+				[7, 3],
+			],
 			['getPublicationAttachments'],
 			['fetchPublications'],
 		])
@@ -112,7 +125,12 @@ describe('PublicationDetail bulk file actions', () => {
 		})
 		const ctx = vm({
 			selectedAttachments: [1, 2, 3],
-			publicationAttachments: [{ id: 1, published: false }, { id: 2, published: true }, { id: 3 }, { id: 4 }],
+			publicationAttachments: [
+				{ id: 1, published: false },
+				{ id: 2, published: true },
+				{ id: 3 },
+				{ id: 4 },
+			],
 			publishLoading: ['p', 9],
 		})
 		ctx.bulkPublish()
@@ -122,7 +140,11 @@ describe('PublicationDetail bulk file actions', () => {
 			'/index.php/apps/openregister/api/objects/r/s/p/files/1/publish',
 			'/index.php/apps/openregister/api/objects/r/s/p/files/3/publish',
 		])
-		expect(log).toContainEqual(['getPublicationAttachments', 'p', { page: 2, limit: 10 }])
+		expect(log).toContainEqual([
+			'getPublicationAttachments',
+			'p',
+			{ page: 2, limit: 10 },
+		])
 		expect(ctx.selectedAttachments).toEqual([])
 		// The bulk action and publishFile both mark an attachment as loading,
 		// and only publishFile clears its mark, so one mark per attachment stays.
@@ -136,7 +158,13 @@ describe('PublicationDetail bulk file actions', () => {
 		})
 		const ctx = vm({
 			selectedAttachments: [1, 2],
-			publicationAttachments: { results: [{ id: 1, published: true }, { id: 2, published: false }, { id: 5, published: true }] },
+			publicationAttachments: {
+				results: [
+					{ id: 1, published: true },
+					{ id: 2, published: false },
+					{ id: 5, published: true },
+				],
+			},
 			depublishLoading: ['p'],
 		})
 		ctx.bulkDepublish()
@@ -151,9 +179,15 @@ describe('PublicationDetail bulk file actions', () => {
 
 	it('reloads even with nothing to act on', async () => {
 		global.fetch = jest.fn()
-		const publish = vm({ publicationAttachments: undefined, selectedAttachments: [1] })
+		const publish = vm({
+			publicationAttachments: undefined,
+			selectedAttachments: [1],
+		})
 		publish.bulkPublish()
-		const depublish = vm({ publicationAttachments: [{ id: 1, published: true }], selectedAttachments: [1] })
+		const depublish = vm({
+			publicationAttachments: [{ id: 1, published: true }],
+			selectedAttachments: [1],
+		})
 		depublish.bulkDepublish()
 		await flush()
 		expect(global.fetch).not.toHaveBeenCalled()

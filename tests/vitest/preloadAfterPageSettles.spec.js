@@ -51,9 +51,16 @@ describe('preloadCollections with later', () => {
 
 	it('loads the catalog collection first and the others only after later() resolves', async () => {
 		const store = storeWithTypes(['theme', 'catalog', 'page'])
-		const fetchCollection = vi.spyOn(store, 'fetchCollection').mockResolvedValue()
+		const fetchCollection = vi
+			.spyOn(store, 'fetchCollection')
+			.mockResolvedValue()
 		let release
-		const later = vi.fn(() => new Promise((resolve) => { release = resolve }))
+		const later = vi.fn(
+			() =>
+				new Promise((resolve) => {
+					release = resolve
+				}),
+		)
 
 		const done = store.preloadCollections({ later })
 		await vi.waitFor(() => expect(later).toHaveBeenCalled())
@@ -61,21 +68,35 @@ describe('preloadCollections with later', () => {
 		expect(fetchCollection.mock.calls.map((c) => c[0])).toEqual(['catalog'])
 		release()
 		await done
-		expect(fetchCollection.mock.calls.map((c) => c[0])).toEqual(['catalog', 'theme', 'page'])
+		expect(fetchCollection.mock.calls.map((c) => c[0])).toEqual([
+			'catalog',
+			'theme',
+			'page',
+		])
 	})
 
 	it('without later, loads every type at once as before', async () => {
 		const store = storeWithTypes(['theme', 'catalog'])
-		const fetchCollection = vi.spyOn(store, 'fetchCollection').mockResolvedValue()
+		const fetchCollection = vi
+			.spyOn(store, 'fetchCollection')
+			.mockResolvedValue()
 
 		await store.preloadCollections()
 
-		expect(fetchCollection.mock.calls.map((c) => c[0])).toEqual(['theme', 'catalog'])
+		expect(fetchCollection.mock.calls.map((c) => c[0])).toEqual([
+			'theme',
+			'catalog',
+		])
 	})
 
 	it('App.vue boots with afterPageSettles', () => {
-		const source = readFileSync(path.resolve(__dirname, '../../src/App.vue'), 'utf8')
-		expect(source).toMatch(/objectStore\.preloadCollections\(\{ later: afterPageSettles \}\)/)
+		const source = readFileSync(
+			path.resolve(__dirname, '../../src/App.vue'),
+			'utf8',
+		)
+		expect(source).toMatch(
+			/objectStore\.preloadCollections\(\{ later: afterPageSettles \}\)/,
+		)
 	})
 })
 
@@ -90,7 +111,9 @@ describe('afterPageSettles', () => {
 		const idle = vi.fn((cb) => cb())
 		window.requestIdleCallback = idle
 		let settled = false
-		afterPageSettles(2000).then(() => { settled = true })
+		afterPageSettles(2000).then(() => {
+			settled = true
+		})
 
 		await vi.advanceTimersByTimeAsync(1999)
 		expect(settled).toBe(false)
@@ -104,7 +127,9 @@ describe('afterPageSettles', () => {
 		vi.useFakeTimers()
 		delete window.requestIdleCallback
 		let settled = false
-		afterPageSettles(10).then(() => { settled = true })
+		afterPageSettles(10).then(() => {
+			settled = true
+		})
 		await vi.advanceTimersByTimeAsync(10)
 		expect(settled).toBe(true)
 	})

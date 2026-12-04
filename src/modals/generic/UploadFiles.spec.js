@@ -184,7 +184,10 @@ describe('UploadFiles label selection', () => {
 	})
 
 	describe('the tags read', () => {
-		const tagReads = () => global.fetch.mock.calls.filter(([url]) => String(url).endsWith('/api/tags'))
+		const tagReads = () =>
+			global.fetch.mock.calls.filter(([url]) =>
+				String(url).endsWith('/api/tags'),
+			)
 
 		it('is not sent when the dialog mounts closed (every page load)', () => {
 			expect(tagReads()).toHaveLength(0)
@@ -426,16 +429,34 @@ describe('UploadFiles duplicate check on opening', () => {
 		global.t = t
 		// The publication's files answer only when the spec says so.
 		const filesAnswer = new Promise((resolve) => {
-			answerFiles = (results) => resolve({ ok: true, json: () => Promise.resolve({ results, pages: 1 }) })
+			answerFiles = (results) =>
+				resolve({
+					ok: true,
+					json: () => Promise.resolve({ results, pages: 1 }),
+				})
 		})
-		global.fetch = jest.fn((url) => (String(url).includes('/files?_limit=1000')
-			? filesAnswer
-			: Promise.resolve({ ok: true, json: () => Promise.resolve(String(url).endsWith('/api/tags') ? AVAILABLE_TAGS : { results: [] }) })))
-		axios.post.mockReset().mockResolvedValue({ status: 200, data: [{ id: 'file-1' }] })
+		global.fetch = jest.fn((url) =>
+			String(url).includes('/files?_limit=1000')
+				? filesAnswer
+				: Promise.resolve({
+						ok: true,
+						json: () =>
+							Promise.resolve(
+								String(url).endsWith('/api/tags')
+									? AVAILABLE_TAGS
+									: { results: [] },
+							),
+					}),
+		)
+		axios.post
+			.mockReset()
+			.mockResolvedValue({ status: 200, data: [{ id: 'file-1' }] })
 		navigationStore.setDialog(null)
 		await objectStore.setActiveObject('publication', publicationA)
 		// What an earlier upload left: a file that has since been deleted.
-		objectStore.setCollection('publicationAttachments', [{ name: 'deleted-then-added.pdf' }])
+		objectStore.setCollection('publicationAttachments', [
+			{ name: 'deleted-then-added.pdf' },
+		])
 		wrapper = mountUploadFiles()
 		await flushPromises()
 	})
@@ -461,7 +482,9 @@ describe('UploadFiles duplicate check on opening', () => {
 		await flushPromises()
 
 		expect(axios.post).toHaveBeenCalledTimes(1)
-		expect(axios.post.mock.calls[0][1].getAll('files[]').map((file) => file.name)).toEqual(['deleted-then-added.pdf'])
+		expect(
+			axios.post.mock.calls[0][1].getAll('files[]').map((file) => file.name),
+		).toEqual(['deleted-then-added.pdf'])
 		expect(wrapper.vm.$data.duplicateWarning).toBeNull()
 	})
 

@@ -21,7 +21,9 @@ export function fetchLicences() {
 	if (pending === null) {
 		pending = axios
 			.get(generateUrl('/apps/opencatalogi/api/dcat/licences'))
-			.then((response) => (Array.isArray(response.data?.results) ? response.data.results : []))
+			.then((response) =>
+				Array.isArray(response.data?.results) ? response.data.results : [],
+			)
 			.catch((error) => {
 				pending = null
 				throw error
@@ -50,13 +52,20 @@ export function forgetLicences() {
  * @spec openspec/changes/archive/2026-11-29-dcat-catalogue-completion/tasks.md#task-1.4
  */
 export function licenceOptions(rows, language) {
-	const dutch = String(language || '').toLowerCase().startsWith('nl')
+	const dutch = String(language || '')
+		.toLowerCase()
+		.startsWith('nl')
 	return (Array.isArray(rows) ? rows : [])
 		.filter((row) => row && typeof row.iri === 'string' && row.iri !== '')
 		.map((row) => ({
 			id: row.iri,
 			code: String(row.code || ''),
-			label: String((dutch ? row.labelNl : row.label) || row.label || row.code || row.iri),
+			label: String(
+				(dutch ? row.labelNl : row.label)
+					|| row.label
+					|| row.code
+					|| row.iri,
+			),
 		}))
 		.sort((a, b) => a.label.localeCompare(b.label))
 }
@@ -71,11 +80,17 @@ export function licenceOptions(rows, language) {
  * @spec openspec/changes/archive/2026-11-29-dcat-catalogue-completion/tasks.md#task-1.4
  */
 export function licenceOptionFor(options, value) {
-	const wanted = String(value ?? '').trim().toLowerCase()
+	const wanted = String(value ?? '')
+		.trim()
+		.toLowerCase()
 	if (wanted === '') {
 		return null
 	}
 	return (
-		options.find((option) => [option.id, option.code, option.label].some((name) => String(name).toLowerCase() === wanted)) || null
+		options.find((option) =>
+			[option.id, option.code, option.label].some(
+				(name) => String(name).toLowerCase() === wanted,
+			),
+		) || null
 	)
 }

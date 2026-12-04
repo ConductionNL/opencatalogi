@@ -28,6 +28,7 @@ use Psr\Log\LoggerInterface;
  * @covers \OCA\OpenCatalogi\Service\Publication\DepublicationService
  * @covers \OCA\OpenCatalogi\Service\Publication\NationalIndexService
  * @covers \OCA\OpenCatalogi\Service\Publication\ObligationOverviewService
+ * @covers \OCA\OpenCatalogi\Service\Publication\ChannelGateway
  */
 class DepublicationAndIndexTest extends TestCase {
 

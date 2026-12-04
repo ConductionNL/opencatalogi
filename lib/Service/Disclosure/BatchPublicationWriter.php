@@ -36,6 +36,7 @@ use OCA\OpenCatalogi\Service\Publication\PublicationFileAttacher;
 use OCA\OpenCatalogi\Service\Publication\RedactedValues;
 use OCA\OpenCatalogi\Service\Publication\RedactionVerdict;
 use OCA\OpenCatalogi\Service\Publication\SystemPublicationStore;
+use OCA\OpenCatalogi\Service\Redaction\RedactionLogs;
 use OCA\OpenCatalogi\Service\WooCategory;
 use OCP\Files\File;
 use RuntimeException;
@@ -114,7 +115,7 @@ class BatchPublicationWriter {
 				// Only the verdict, so the publish gate can require it clean (REQ-WRT-002).
 				$listing['redactionVerdict'] = (new RedactionVerdict(verification: ($assessment['redactionVerification'] ?? null)))->verdict();
 				// Only whether the log may carry a publish; its values stay on the assessment.
-				$listing['redactionLogState'] = DocumentRedactor::redactionLogState(log: ($assessment['redactionLog'] ?? null));
+				$listing['redactionLogState'] = (new RedactionLogs())->state(log: ($assessment['redactionLog'] ?? null));
 				$listing['redactionVerifiedBy'] = self::text(row: $assessment, key: 'redactionVerifiedBy');
 				// Whether the redacted file keeps searchable text, and a scan's second verdict (REQ-WRT-003).
 				$listing['redactionText'] = ($assessment['redactionText'] ?? null);
@@ -254,21 +255,20 @@ class BatchPublicationWriter {
 			}
 		}
 
-		return $this->store->publish(record: $this->store->create(properties: $this->payload(batch: $batch, now: $now)), now: $now);
+		return $this->store->publish(record: $this->store->create(properties: $this->payload(batch: $batch)), now: $now);
 	}//end publication()
 
 	/**
 	 * The publication a batch becomes.
 	 *
 	 * @param array<string, mixed> $batch The batch.
-	 * @param string $now The moment of publishing.
 	 *
 	 * @return array<string, mixed>
 	 *
 	 * @spec openspec/changes/woo-batch-creates-publications/specs/woo-transparency/spec.md#requirement-publishing-a-woo-batch-creates-a-public-publication-with-its-documents-attached-req-wbp-001
 	 * @spec openspec/changes/archive/2026-11-25-publication-required-at-publish/tasks.md#task-1.1
 	 */
-	public function payload(array $batch, string $now): array {
+	public function payload(array $batch): array {
 		$caseReference = self::text(row: $batch, key: 'caseReference');
 		$title = trim(self::text(row: $batch, key: 'title'));
 		if ($title === '') {

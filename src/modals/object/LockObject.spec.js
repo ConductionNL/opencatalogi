@@ -43,7 +43,13 @@ afterEach(() => {
 
 describe('LockObject', () => {
 	it('starts with no process and an hour', () => {
-		expect(LockObject.data()).toMatchObject({ process: '', duration: 3600, success: null, loading: false, error: null })
+		expect(LockObject.data()).toMatchObject({
+			process: '',
+			duration: 3600,
+			success: null,
+			loading: false,
+			error: null,
+		})
 	})
 
 	it('locks the active object with the process and duration, then closes after two seconds', async () => {
@@ -62,7 +68,11 @@ describe('LockObject', () => {
 
 	it('leaves out an empty process and duration', async () => {
 		await vm({ process: '', duration: '' }).lockObject()
-		expect(objectStore.lockObject).toHaveBeenCalledWith('obj-1', undefined, undefined)
+		expect(objectStore.lockObject).toHaveBeenCalledWith(
+			'obj-1',
+			undefined,
+			undefined,
+		)
 	})
 
 	it.each([
@@ -82,7 +92,13 @@ describe('LockObject', () => {
 		await ctx.lockObject()
 		ctx.closeModal()
 		expect(navigationStore.setModal).toHaveBeenCalledTimes(1)
-		expect(ctx).toMatchObject({ process: '', duration: 3600, success: null, loading: false, error: null })
+		expect(ctx).toMatchObject({
+			process: '',
+			duration: 3600,
+			success: null,
+			loading: false,
+			error: null,
+		})
 		jest.runAllTimers()
 		expect(navigationStore.setModal).toHaveBeenCalledTimes(1)
 	})

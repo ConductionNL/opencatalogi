@@ -381,7 +381,10 @@ import Plus from 'vue-material-design-icons/Plus.vue'
 import AppTab from '../../components/tabs/AppTab.vue'
 import AppTabs from '../../components/tabs/AppTabs.vue'
 import { getTheme } from '../../services/getTheme.js'
-import { clearAnsweredGaps, requiredToPublishFields } from '../../services/requiredToPublish.js'
+import {
+	clearAnsweredGaps,
+	requiredToPublishFields,
+} from '../../services/requiredToPublish.js'
 import { sortOptionsByLabel } from '../../services/sortOptionsByLabel.js'
 
 /**
@@ -395,7 +398,9 @@ function optionOf(entry) {
 }
 
 // Loaded when a licence field renders, so the form does not fetch the list for schemas without one.
-const LicencePicker = defineAsyncComponent(() => import('../../components/LicencePicker.vue'))
+const LicencePicker = defineAsyncComponent(
+	() => import('../../components/LicencePicker.vue'),
+)
 
 /**
  * Whether the navigation transfer data opens the modal to create an object.

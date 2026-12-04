@@ -39,6 +39,8 @@ use Psr\Log\NullLogger;
  * @covers \OCA\OpenCatalogi\Controller\ReadyPublicationsController
  * @covers \OCA\OpenCatalogi\Service\Publication\ReadyPublicationsService
  * @covers \OCA\OpenCatalogi\Service\Publication\SourceIdentifierFilter
+ * @uses \OCA\OpenCatalogi\Middleware\Support\ApiPathAliases
+ * @uses \OCA\OpenCatalogi\Middleware\Support\StandardProtocolPaths
  */
 final class ReadyPublicationsControllerTest extends TestCase {
 

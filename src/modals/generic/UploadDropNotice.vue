@@ -12,12 +12,7 @@
 		</NcNoteCard>
 		<NcNoteCard v-if="error && !success" type="error">
 			<p>
-				{{
-					t(
-						'opencatalogi',
-						'Something went wrong when adding files',
-					)
-				}}
+				{{ t('opencatalogi', 'Something went wrong when adding files') }}
 			</p>
 		</NcNoteCard>
 		<NcNoteCard v-if="error && !success" type="error">
@@ -30,10 +25,7 @@
 			<NcNoteCard type="error">
 				<p>
 					{{
-						t(
-							'opencatalogi',
-							'Select files with the correct extension',
-						)
+						t('opencatalogi', 'Select files with the correct extension')
 					}}
 				</p>
 			</NcNoteCard>
@@ -43,9 +35,7 @@
 		class="filesListDragDropNoticeWrapper"
 		:class="{
 			'filesListDragDropNoticeWrapper--disabled':
-				!labelCount
-				|| loading
-				|| retryLoading,
+				!labelCount || loading || retryLoading,
 		}">
 		<div class="filesListDragDropNoticeWrapperIcon">
 			<TrayArrowDown :size="48" />
@@ -60,11 +50,7 @@
 
 		<div class="filesListDragDropNoticeTitle">
 			<NcButton
-				:disabled="
-					loading
-					|| retryLoading
-					|| !labelCount
-				"
+				:disabled="loading || retryLoading || !labelCount"
 				variant="primary"
 				@click="$emit('openFileUpload')">
 				<template #icon>

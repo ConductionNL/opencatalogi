@@ -172,7 +172,7 @@
     "registers string, schemas list": {
         "outcome": {
             "exception": "TypeError",
-            "message": "OCA\\OpenCatalogi\\Service\\CatalogiService::schemaLookupFor(): Argument #1 ($registers) must be of type array, string given"
+            "message": "OCA\\OpenCatalogi\\Service\\CatalogScopeRewriter::schemaLookupFor(): Argument #1 ($registers) must be of type array, string given"
         },
         "lookups": []
     },

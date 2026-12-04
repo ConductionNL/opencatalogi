@@ -75,7 +75,9 @@ describe('DeleteDraftPermanentlyDialog', () => {
 		const wrapper = mountDialog({ busy: true })
 
 		expect(
-			wrapper.find('[data-testid="delete-draft-confirm"]').attributes('disabled'),
+			wrapper
+				.find('[data-testid="delete-draft-confirm"]')
+				.attributes('disabled'),
 		).toBeDefined()
 	})
 })

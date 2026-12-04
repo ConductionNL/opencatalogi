@@ -12,7 +12,11 @@ import ViewCatalogi from './ViewCatalogi.vue'
 import { navigationStore, objectStore } from '../../store/store.js'
 
 jest.mock('../../store/store.js', () => ({
-	navigationStore: { modal: 'viewCatalogi', setModal: jest.fn(), setDialog: jest.fn() },
+	navigationStore: {
+		modal: 'viewCatalogi',
+		setModal: jest.fn(),
+		setDialog: jest.fn(),
+	},
 	objectStore: {
 		catalog: null,
 		organization: null,
@@ -24,21 +28,48 @@ jest.mock('../../store/store.js', () => ({
 		},
 		setActiveObject: jest.fn(),
 		availableRegisters: [
-			{ id: 1, title: 'Publicaties', description: 'Het register van de publicaties' },
+			{
+				id: 1,
+				title: 'Publicaties',
+				description: 'Het register van de publicaties',
+			},
 			{ id: 2, title: 'Woo' },
 		],
-		availableSchemas: [{ id: 10, title: 'Besluit', description: 'Een besluit van het college' }],
+		availableSchemas: [
+			{ id: 10, title: 'Besluit', description: 'Een besluit van het college' },
+		],
 	},
 }))
 
 const stubs = {
-	CnDetailCard: { props: ['title'], template: '<section class="card"><h2>{{ title }}</h2><slot /></section>' },
-	CnDetailGrid: { props: ['items', 'layout'], template: '<dl :data-layout="layout"><div v-for="item in items" :key="item.label" class="propertyItem">{{ item.label }}:{{ item.value }}</div></dl>' },
-	NcDialog: { props: ['name'], template: '<div class="dialog" :data-name="name"><slot /><div class="footer"><slot name="actions" /></div></div>' },
-	NcEmptyContent: { props: ['name', 'description'], template: '<div class="empty">{{ name }}|{{ description }}<slot name="icon" /></div>' },
+	CnDetailCard: {
+		props: ['title'],
+		template: '<section class="card"><h2>{{ title }}</h2><slot /></section>',
+	},
+	CnDetailGrid: {
+		props: ['items', 'layout'],
+		template:
+			'<dl :data-layout="layout"><div v-for="item in items" :key="item.label" class="propertyItem">{{ item.label }}:{{ item.value }}</div></dl>',
+	},
+	NcDialog: {
+		props: ['name'],
+		template:
+			'<div class="dialog" :data-name="name"><slot /><div class="footer"><slot name="actions" /></div></div>',
+	},
+	NcEmptyContent: {
+		props: ['name', 'description'],
+		template:
+			'<div class="empty">{{ name }}|{{ description }}<slot name="icon" /></div>',
+	},
 	NcActions: { template: '<div class="actions"><slot /></div>' },
-	NcActionButton: { template: '<button class="action" @click="$emit(\'click\')"><slot name="icon" /><slot /></button>' },
-	NcButton: { template: '<button class="close" @click="$emit(\'click\')"><slot name="icon" /><slot /></button>' },
+	NcActionButton: {
+		template:
+			'<button class="action" @click="$emit(\'click\')"><slot name="icon" /><slot /></button>',
+	},
+	NcButton: {
+		template:
+			'<button class="close" @click="$emit(\'click\')"><slot name="icon" /><slot /></button>',
+	},
 }
 
 const router = { push: jest.fn() }
@@ -54,7 +85,11 @@ function mountDialog(catalog, organization = null) {
 	objectStore.catalog = catalog
 	objectStore.organization = organization
 	return mount(ViewCatalogi, {
-		global: { stubs, mixins: [{ methods: { t: (app, text) => text } }], config: { globalProperties: { $router: router } } },
+		global: {
+			stubs,
+			mixins: [{ methods: { t: (app, text) => text } }],
+			config: { globalProperties: { $router: router } },
+		},
 	})
 }
 
@@ -66,7 +101,10 @@ function mountDialog(catalog, organization = null) {
  * @return {Promise<void>}
  */
 async function openTab(wrapper, label) {
-	await wrapper.findAll('.tabHeader').find((tab) => tab.text() === label).trigger('click')
+	await wrapper
+		.findAll('.tabHeader')
+		.find((tab) => tab.text() === label)
+		.trigger('click')
 }
 
 beforeEach(() => {
@@ -90,9 +128,13 @@ describe('ViewCatalogi details', () => {
 	it('names the catalogue and shows its summary, status, description and counts', () => {
 		const wrapper = mountDialog(catalog)
 
-		expect(wrapper.find('.dialog').attributes('data-name')).toBe('View Catalog: Woo-catalogus')
+		expect(wrapper.find('.dialog').attributes('data-name')).toBe(
+			'View Catalog: Woo-catalogus',
+		)
 		expect(wrapper.find('h2').text()).toBe('Woo-catalogus')
-		expect(wrapper.find('.catalogSummary').text()).toBe('Alles wat de gemeente actief openbaar maakt')
+		expect(wrapper.find('.catalogSummary').text()).toBe(
+			'Alles wat de gemeente actief openbaar maakt',
+		)
 		expect(wrapper.findAll('.propertyItem').map((item) => item.text())).toEqual([
 			'Status:Publicly findable',
 			'Description:De catalogus van de Woo-publicaties',
@@ -115,7 +157,9 @@ describe('ViewCatalogi details', () => {
 	it('names an unknown catalogue when none is active', () => {
 		const wrapper = mountDialog(null)
 
-		expect(wrapper.find('.dialog').attributes('data-name')).toBe('View Catalog: Unknown')
+		expect(wrapper.find('.dialog').attributes('data-name')).toBe(
+			'View Catalog: Unknown',
+		)
 	})
 
 	it('renders nothing while another modal is open', () => {
@@ -130,8 +174,13 @@ describe('ViewCatalogi tabs', () => {
 	it('lists the registers, an unknown one by name, with the descriptions it has', () => {
 		const wrapper = mountDialog(catalog)
 
-		expect(wrapper.findAll('.itemCard h3').map((h) => h.text())).toEqual(['Publicaties', 'Unknown Register'])
-		expect(wrapper.findAll('.itemDescription').map((p) => p.text())).toEqual(['Het register van de publicaties'])
+		expect(wrapper.findAll('.itemCard h3').map((h) => h.text())).toEqual([
+			'Publicaties',
+			'Unknown Register',
+		])
+		expect(wrapper.findAll('.itemDescription').map((p) => p.text())).toEqual([
+			'Het register van de publicaties',
+		])
 		expect(wrapper.find('.tabHeader.active').text()).toBe('Registers')
 	})
 
@@ -141,30 +190,55 @@ describe('ViewCatalogi tabs', () => {
 		await openTab(wrapper, 'Schemas')
 
 		expect(wrapper.find('.tabHeader.active').text()).toBe('Schemas')
-		expect(wrapper.findAll('.itemCard h3').map((h) => h.text())).toEqual(['Besluit', 'Unknown Schema'])
-		expect(wrapper.findAll('.itemDescription').map((p) => p.text())).toEqual(['Een besluit van het college'])
+		expect(wrapper.findAll('.itemCard h3').map((h) => h.text())).toEqual([
+			'Besluit',
+			'Unknown Schema',
+		])
+		expect(wrapper.findAll('.itemDescription').map((p) => p.text())).toEqual([
+			'Een besluit van het college',
+		])
 	})
 
 	it('shows the empty state of each tab for a catalogue without them', async () => {
-		const wrapper = mountDialog({ id: 'c2', title: 'Leeg', registers: [], schemas: [] })
+		const wrapper = mountDialog({
+			id: 'c2',
+			title: 'Leeg',
+			registers: [],
+			schemas: [],
+		})
 
-		expect(wrapper.find('.empty').text()).toBe('No registers found|This catalog has no associated registers.')
+		expect(wrapper.find('.empty').text()).toBe(
+			'No registers found|This catalog has no associated registers.',
+		)
 		await openTab(wrapper, 'Schemas')
-		expect(wrapper.find('.empty').text()).toBe('No schemas found|This catalog has no associated schemas.')
+		expect(wrapper.find('.empty').text()).toBe(
+			'No schemas found|This catalog has no associated schemas.',
+		)
 		await openTab(wrapper, 'Organization')
-		expect(wrapper.find('.empty').text()).toBe('No organization|This catalog has no associated organization.')
+		expect(wrapper.find('.empty').text()).toBe(
+			'No organization|This catalog has no associated organization.',
+		)
 	})
 
 	it('shows the organisation and opens it on the organisations page', async () => {
-		const organization = { id: 'o1', name: 'Gemeente Zuiddrecht', description: 'De gemeente' }
+		const organization = {
+			id: 'o1',
+			name: 'Gemeente Zuiddrecht',
+			description: 'De gemeente',
+		}
 		const wrapper = mountDialog(catalog, organization)
 
 		await openTab(wrapper, 'Organization')
 
-		expect(wrapper.find('.organizationInfo h3').text()).toBe('Gemeente Zuiddrecht')
+		expect(wrapper.find('.organizationInfo h3').text()).toBe(
+			'Gemeente Zuiddrecht',
+		)
 		expect(wrapper.find('.organizationInfo p').text()).toBe('De gemeente')
 		await wrapper.find('.organizationActions .action').trigger('click')
-		expect(objectStore.setActiveObject).toHaveBeenCalledWith('organization', organization)
+		expect(objectStore.setActiveObject).toHaveBeenCalledWith(
+			'organization',
+			organization,
+		)
 		expect(navigationStore.setModal).toHaveBeenCalledWith(false)
 		expect(router.push).toHaveBeenCalledWith('/organizations')
 	})
@@ -175,13 +249,20 @@ describe('ViewCatalogi footer', () => {
 		const wrapper = mountDialog(catalog)
 		const actions = wrapper.findAll('.footer .action')
 
-		expect(actions.map((button) => button.text())).toEqual(['Edit Catalog', 'View Catalog', 'Delete Catalog'])
+		expect(actions.map((button) => button.text())).toEqual([
+			'Edit Catalog',
+			'View Catalog',
+			'Delete Catalog',
+		])
 		await actions[0].trigger('click')
 		expect(navigationStore.setModal).toHaveBeenLastCalledWith('catalog')
 		await actions[1].trigger('click')
 		expect(router.push).toHaveBeenCalledWith('/publications/woo')
 		await actions[2].trigger('click')
-		expect(navigationStore.setDialog).toHaveBeenCalledWith('deleteObject', { objectType: 'catalog', dialogTitle: 'Catalogus' })
+		expect(navigationStore.setDialog).toHaveBeenCalledWith('deleteObject', {
+			objectType: 'catalog',
+			dialogTitle: 'Catalogus',
+		})
 		await wrapper.find('.footer .close').trigger('click')
 		expect(navigationStore.setModal).toHaveBeenLastCalledWith(false)
 	})

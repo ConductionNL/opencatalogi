@@ -30,7 +30,13 @@
 					class="harvest-feeds__card"
 					:data-testid="'harvest-feed-' + feed.id">
 					<h3 class="harvest-feeds__name">
-						<a :href="feedPageUrl(feed)" :data-testid="'harvest-feed-page-' + feed.id">{{ feed.title || t('opencatalogi', 'Untitled feed') }}</a>
+						<a
+							:href="feedPageUrl(feed)"
+							:data-testid="'harvest-feed-page-' + feed.id"
+							>{{
+								feed.title || t('opencatalogi', 'Untitled feed')
+							}}</a
+						>
 					</h3>
 					<p class="harvest-feeds__source">
 						{{
@@ -209,7 +215,9 @@ export default {
 		 * @spec openspec/changes/archive/2026-11-29-harvest-observability/tasks.md#task-2.2
 		 */
 		feedPageUrl(feed) {
-			return generateUrl('/apps/opencatalogi/settings/harvest/{id}', { id: feed.id })
+			return generateUrl('/apps/opencatalogi/settings/harvest/{id}', {
+				id: feed.id,
+			})
 		},
 
 		/**

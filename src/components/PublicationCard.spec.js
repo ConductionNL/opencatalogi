@@ -18,12 +18,19 @@ const FUTURE = '2999-01-01T00:00:00.000Z'
  * @return {object} The wrapper.
  */
 function card(object, options = {}) {
-	return mount(PublicationCard, { props: { object, ...(options.props || {}) }, slots: options.slots })
+	return mount(PublicationCard, {
+		props: { object, ...(options.props || {}) },
+		slots: options.slots,
+	})
 }
 
 describe('PublicationCard', () => {
 	it('titles the card by @self.name, title, name, id or a dash', () => {
-		expect(card({ '@self': { name: 'A' }, title: 'B' }).find('h3').text()).toBe('A')
+		expect(
+			card({ '@self': { name: 'A' }, title: 'B' })
+				.find('h3')
+				.text(),
+		).toBe('A')
 		expect(card({ title: 'B', name: 'C' }).find('h3').text()).toBe('B')
 		expect(card({ name: 'C' }).find('h3').text()).toBe('C')
 		expect(card({ id: 'x1' }).find('h3').text()).toBe('x1')
@@ -31,26 +38,48 @@ describe('PublicationCard', () => {
 	})
 
 	it('shows a short summary as is and cuts a long one at 120 characters', () => {
-		expect(card({ summary: 'Kort' }).find('.publication-card__summary').text()).toBe('Kort')
-		expect(card({ summary: 'x'.repeat(130) }).find('.publication-card__summary').text()).toBe('x'.repeat(120) + '...')
+		expect(
+			card({ summary: 'Kort' }).find('.publication-card__summary').text(),
+		).toBe('Kort')
+		expect(
+			card({ summary: 'x'.repeat(130) })
+				.find('.publication-card__summary')
+				.text(),
+		).toBe('x'.repeat(120) + '...')
 		expect(card({}).find('.publication-card__summary').exists()).toBe(false)
 	})
 
 	it('says concept, scheduled, published or depublished', () => {
 		expect(card({}).find('.publication-card__status').text()).toBe('Concept')
-		expect(card({ publicationDate: FUTURE }).find('.publication-card__status').text()).toBe(`Scheduled for ${new Date(FUTURE).toLocaleString()}`)
-		expect(card({ publicationDate: PAST }).find('.publication-card__status').text()).toBe(`Published on ${new Date(PAST).toLocaleString()}`)
-		expect(card({ publicationDate: PAST, depublicationDate: PAST }).find('.publication-card__status').text()).toBe(`Depublished on ${new Date(PAST).toLocaleString()}`)
+		expect(
+			card({ publicationDate: FUTURE })
+				.find('.publication-card__status')
+				.text(),
+		).toBe(`Scheduled for ${new Date(FUTURE).toLocaleString()}`)
+		expect(
+			card({ publicationDate: PAST }).find('.publication-card__status').text(),
+		).toBe(`Published on ${new Date(PAST).toLocaleString()}`)
+		expect(
+			card({ publicationDate: PAST, depublicationDate: PAST })
+				.find('.publication-card__status')
+				.text(),
+		).toBe(`Depublished on ${new Date(PAST).toLocaleString()}`)
 		expect(card({}).classes()).toContain('publication-card--concept')
 	})
 
 	it('shows a date it cannot read as it is', () => {
-		expect(card({ publicationDate: PAST, depublicationDate: PAST }).vm.formatDate('soon')).toBe('soon')
+		expect(
+			card({ publicationDate: PAST, depublicationDate: PAST }).vm.formatDate(
+				'soon',
+			),
+		).toBe('soon')
 		expect(card({}).vm.formatDate(null)).toBe('N/A')
 	})
 
 	it('counts the files from the counters, the file list or a single file', () => {
-		const count = (self) => card({ '@self': self }).findComponent({ name: 'NcCounterBubble' }).vm.$attrs.count
+		const count = (self) =>
+			card({ '@self': self }).findComponent({ name: 'NcCounterBubble' }).vm
+				.$attrs.count
 
 		expect(count({ filesCount: 4 })).toBe(4)
 		expect(count({ attachmentsCount: 2 })).toBe(2)
@@ -73,7 +102,9 @@ describe('PublicationCard', () => {
 
 	it('offers a selection switch only when selectable, and emits select from it', () => {
 		const object = { id: 1, title: 'Besluit' }
-		expect(card(object).findComponent({ name: 'NcCheckboxRadioSwitch' }).exists()).toBe(false)
+		expect(
+			card(object).findComponent({ name: 'NcCheckboxRadioSwitch' }).exists(),
+		).toBe(false)
 
 		const wrapper = card(object, { props: { selectable: true, selected: true } })
 		const toggle = wrapper.findComponent({ name: 'NcCheckboxRadioSwitch' })
@@ -87,9 +118,19 @@ describe('PublicationCard', () => {
 	})
 
 	it('renders the actions slot with the publication', () => {
-		const wrapper = card({ id: 7 }, { slots: { actions: '<template #actions="{ object }"><i class="act">{{ object.id }}</i></template>' } })
+		const wrapper = card(
+			{ id: 7 },
+			{
+				slots: {
+					actions:
+						'<template #actions="{ object }"><i class="act">{{ object.id }}</i></template>',
+				},
+			},
+		)
 
 		expect(wrapper.find('.publication-card__actions .act').text()).toBe('7')
-		expect(card({ id: 7 }).find('.publication-card__actions').exists()).toBe(false)
+		expect(card({ id: 7 }).find('.publication-card__actions').exists()).toBe(
+			false,
+		)
 	})
 })

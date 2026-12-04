@@ -47,7 +47,12 @@ import type { APIRequestContext, Locator, Page } from '@playwright/test'
 
 import { expect, test } from './authenticated-request.ts'
 import { dismissOverlays } from './spec-coverage/_nav.ts'
-import { Fixtures, newRunId, REG_PUBLICATION, SCHEMA_PUBLICATION } from './workflows/_fixtures.ts'
+import {
+	Fixtures,
+	newRunId,
+	REG_PUBLICATION,
+	SCHEMA_PUBLICATION,
+} from './workflows/_fixtures.ts'
 
 /** OpenRegister's API base path. */
 const OR_API = '/index.php/apps/openregister/api'
@@ -59,7 +64,8 @@ const APP = '/index.php/apps/opencatalogi'
 const SETTINGS_PAGE = '/index.php/settings/admin/opencatalogi#harvest'
 
 /** The root of the recorded WordPress site. */
-const WORDPRESS_URL = process.env.HARVEST_WORDPRESS_FIXTURE_URL
+const WORDPRESS_URL =
+	process.env.HARVEST_WORDPRESS_FIXTURE_URL
 	?? 'https://raw.githubusercontent.com/ConductionNL/opencatalogi/development/tests/fixtures/harvest/wordpress'
 
 /** Every OpenCatalogi source type after this change. */
@@ -107,7 +113,9 @@ async function openFeedModal(page: Page): Promise<Locator> {
 	await page.goto(SETTINGS_PAGE, { waitUntil: 'domcontentloaded' })
 	await dismissOverlays(page)
 	const section = page.locator('#section-harvest-feeds')
-	await expect(section.getByRole('heading', { name: 'Harvest feeds' })).toBeVisible({ timeout: 30_000 })
+	await expect(
+		section.getByRole('heading', { name: 'Harvest feeds' }),
+	).toBeVisible({ timeout: 30_000 })
 	await section.getByRole('button', { name: 'New' }).click()
 	const modal = page.getByRole('dialog')
 	await expect(modal).toBeVisible()
@@ -122,7 +130,12 @@ async function openFeedModal(page: Page): Promise<Locator> {
  * @param label The select's label.
  * @param option The option to pick.
  */
-async function pick(page: Page, modal: Locator, label: string, option: string | RegExp): Promise<void> {
+async function pick(
+	page: Page,
+	modal: Locator,
+	label: string,
+	option: string | RegExp,
+): Promise<void> {
 	await modal.getByLabel(label).click()
 	// Filter on the text: NcSelect's ellipsised option renders its label as two
 	// block spans, so its accessible name reads "Public ations", not "Publications".
@@ -136,7 +149,10 @@ async function pick(page: Page, modal: Locator, label: string, option: string | 
  * @param sourceId The source.
  * @return The source.
  */
-async function source(request: APIRequestContext, sourceId: string): Promise<Record<string, any>> {
+async function source(
+	request: APIRequestContext,
+	sourceId: string,
+): Promise<Record<string, any>> {
 	const answer = await request.get(`${OR_API}/sources/${sourceId}`)
 	expect(answer.ok(), `GET source ${sourceId} -> ${answer.status()}`).toBe(true)
 	return answer.json()
@@ -149,11 +165,19 @@ async function source(request: APIRequestContext, sourceId: string): Promise<Rec
  * @param sourceUuid The source's uuid, carried as `derivedFrom`.
  * @return The publications.
  */
-async function harvested(request: APIRequestContext, sourceUuid: string): Promise<Array<Record<string, any>>> {
-	const answer = await request.get(`${OR_API}/objects/${REG_PUBLICATION}/${SCHEMA_PUBLICATION}`, {
-		params: { derivedFrom: sourceUuid, _limit: '100' },
-	})
-	expect(answer.ok(), `listing harvested publications -> ${answer.status()}`).toBe(true)
+async function harvested(
+	request: APIRequestContext,
+	sourceUuid: string,
+): Promise<Array<Record<string, any>>> {
+	const answer = await request.get(
+		`${OR_API}/objects/${REG_PUBLICATION}/${SCHEMA_PUBLICATION}`,
+		{
+			params: { derivedFrom: sourceUuid, _limit: '100' },
+		},
+	)
+	expect(answer.ok(), `listing harvested publications -> ${answer.status()}`).toBe(
+		true,
+	)
 	const rows = ((await answer.json()).results ?? []) as Array<Record<string, any>>
 	return rows.filter((row) => row.derivedFrom === sourceUuid)
 }
@@ -172,7 +196,9 @@ test.describe('Harvest protocols', () => {
 	test.afterAll(async ({ request }) => {
 		for (const uuid of uuids) {
 			for (const row of await harvested(request, uuid).catch(() => [])) {
-				await request.delete(`${OR_API}/objects/${REG_PUBLICATION}/${SCHEMA_PUBLICATION}/${row.id ?? row['@self']?.id}`)
+				await request.delete(
+					`${OR_API}/objects/${REG_PUBLICATION}/${SCHEMA_PUBLICATION}/${row.id ?? row['@self']?.id}`,
+				)
 			}
 		}
 		for (const id of sources) {
@@ -182,37 +208,67 @@ test.describe('Harvest protocols', () => {
 		await fx.dispose()
 	})
 
-	test('the six types are offered beside DCAT JSON-LD', async ({ page, request }) => {
-		const ours = (await sourceTypes(request)).filter((t) => t.type.startsWith('opencatalogi.'))
-		expect(ours.map((t) => t.type).sort()).toEqual([...OPENCATALOGI_TYPES].sort())
+	test('the six types are offered beside DCAT JSON-LD', async ({
+		page,
+		request,
+	}) => {
+		const ours = (await sourceTypes(request)).filter((t) =>
+			t.type.startsWith('opencatalogi.'),
+		)
+		expect(ours.map((t) => t.type).sort()).toEqual(
+			[...OPENCATALOGI_TYPES].sort(),
+		)
 		for (const t of ours) {
-			expect(t.application, `${t.type} is owned by opencatalogi`).toBe('opencatalogi')
+			expect(t.application, `${t.type} is owned by opencatalogi`).toBe(
+				'opencatalogi',
+			)
 		}
 
 		const modal = await openFeedModal(page)
 		await modal.getByLabel('Type').click()
 		const options = page.getByRole('option')
 		for (const t of ours) {
-			await expect(options.filter({ hasText: t.displayName }), `the form offers ${t.displayName}`).toHaveCount(1)
+			await expect(
+				options.filter({ hasText: t.displayName }),
+				`the form offers ${t.displayName}`,
+			).toHaveCount(1)
 		}
 		// Exactly OpenRegister's OpenCatalogi types: nothing of another app's, nothing extra.
 		await expect(options).toHaveCount(ours.length)
 	})
 
-	test('a wordpress-rest feed on the recorded site leaves draft publications keyed by the post link', async ({ page, playwright, request }) => {
-		const wordpress = (await sourceTypes(request)).find((t) => t.type === 'opencatalogi.wordpress-rest')
-		expect(wordpress, 'OpenRegister lists opencatalogi.wordpress-rest').toBeTruthy()
+	test('a wordpress-rest feed on the recorded site leaves draft publications keyed by the post link', async ({
+		page,
+		playwright,
+		request,
+	}) => {
+		const wordpress = (await sourceTypes(request)).find(
+			(t) => t.type === 'opencatalogi.wordpress-rest',
+		)
+		expect(
+			wordpress,
+			'OpenRegister lists opencatalogi.wordpress-rest',
+		).toBeTruthy()
 
 		// What the recorded site serves, read the way the fetcher reads it.
 		const reader = await playwright.request.newContext()
 		let links: string[]
 		try {
 			const posts = await reader.get(`${WORDPRESS_URL}/wp-json/wp/v2/posts`)
-			expect(posts.ok(), `reading the fixture posts -> ${posts.status()}`).toBe(true)
-			links = ((await posts.json()) as Array<Record<string, any>>).map((post) => String(post.link))
+			expect(
+				posts.ok(),
+				`reading the fixture posts -> ${posts.status()}`,
+			).toBe(true)
+			links = ((await posts.json()) as Array<Record<string, any>>).map(
+				(post) => String(post.link),
+			)
 			const pages = await reader.get(`${WORDPRESS_URL}/wp-json/wp/v2/pages`)
 			if (pages.ok()) {
-				links.push(...((await pages.json()) as Array<Record<string, any>>).map((item) => String(item.link)))
+				links.push(
+					...((await pages.json()) as Array<Record<string, any>>).map(
+						(item) => String(item.link),
+					),
+				)
 			}
 		} finally {
 			await reader.dispose()
@@ -220,7 +276,9 @@ test.describe('Harvest protocols', () => {
 		expect(links.length, 'the fixture serves posts').toBeGreaterThan(0)
 
 		const run = newRunId()
-		const catalogue = await fx.createCatalog('WordPress site', { slug: `${fx.prefix}-wordpress` })
+		const catalogue = await fx.createCatalog('WordPress site', {
+			slug: `${fx.prefix}-wordpress`,
+		})
 		const name = `wordpress-${run}`
 		const modal = await openFeedModal(page)
 		await pick(page, modal, 'Type', String(wordpress?.displayName))
@@ -231,10 +289,19 @@ test.describe('Harvest protocols', () => {
 		await pick(page, modal, 'Mapping', 'WordPress post or page to publication')
 		// The modal posts through generateUrl, which leaves /index.php out on an
 		// instance with pretty URLs, so match the route without it.
-		const saved = page.waitForResponse((r) => r.url().includes(`${APP.replace('/index.php', '')}/api/harvest/feeds`) && r.request().method() === 'POST')
+		const saved = page.waitForResponse(
+			(r) =>
+				r
+					.url()
+					.includes(`${APP.replace('/index.php', '')}/api/harvest/feeds`)
+				&& r.request().method() === 'POST',
+		)
 		await modal.getByRole('button', { name: 'Save' }).click()
 		const response = await saved
-		expect(response.ok(), `saving the feed: ${response.status()} ${await response.text()}`).toBe(true)
+		expect(
+			response.ok(),
+			`saving the feed: ${response.status()} ${await response.text()}`,
+		).toBe(true)
 		const body = await response.json()
 		const id = String(body.id ?? body.source?.id)
 		sources.push(id)
@@ -244,17 +311,33 @@ test.describe('Harvest protocols', () => {
 		expect(stored.application).toBe('opencatalogi')
 		uuids.push(String(stored.uuid))
 
-		const card = page.locator('#section-harvest-feeds').getByRole('listitem').filter({ has: page.getByRole('heading', { name }) })
+		const card = page
+			.locator('#section-harvest-feeds')
+			.getByRole('listitem')
+			.filter({ has: page.getByRole('heading', { name }) })
 		// Match the path's end: the request may carry /index.php and a versioned /api/v1/.
-		const started = page.waitForResponse((r) => new URL(r.url()).pathname.endsWith(`/sources/${id}/sync`) && r.request().method() === 'POST')
+		const started = page.waitForResponse(
+			(r) =>
+				new URL(r.url()).pathname.endsWith(`/sources/${id}/sync`)
+				&& r.request().method() === 'POST',
+		)
 		await card.getByRole('button', { name: 'Run now' }).click()
 		expect((await started).ok()).toBe(true)
-		await expect.poll(async () => (await source(request, id)).lastSyncDate ?? null, { timeout: 120_000 }).not.toBeNull()
+		await expect
+			.poll(async () => (await source(request, id)).lastSyncDate ?? null, {
+				timeout: 120_000,
+			})
+			.not.toBeNull()
 
 		const drafts = await harvested(request, String(stored.uuid))
-		expect(drafts.map((draft) => String(draft.source)).sort()).toEqual([...links].sort())
+		expect(drafts.map((draft) => String(draft.source)).sort()).toEqual(
+			[...links].sort(),
+		)
 		for (const draft of drafts) {
-			expect(draft.publicationDate ?? null, `${draft.title} has no publicationDate`).toBeNull()
+			expect(
+				draft.publicationDate ?? null,
+				`${draft.title} has no publicationDate`,
+			).toBeNull()
 		}
 	})
 })

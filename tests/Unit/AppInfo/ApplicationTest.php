@@ -320,8 +320,8 @@ class ApplicationTest extends TestCase {
 		$page = $controller->catchAll();
 		$this->assertSame(503, $page->getStatus());
 		$this->assertStringContainsString('OpenCatalogi requires OpenRegister 2.0 or newer.', $page->getData());
-		$this->assertSame(503, $controller->setPreference(key: 'theme', value: 'dark')->getStatus());
-		$this->assertSame('openregister_too_old', $controller->getPreference(key: 'theme')->getData()['error']);
+		$this->assertSame(503, $controller->setPreference()->getStatus());
+		$this->assertSame('openregister_too_old', $controller->getPreference()->getData()['error']);
 
 		$health = (new OpenRegisterRequiredHealthController('opencatalogi', $this->createMock(IRequest::class)))->index();
 		$this->assertSame(503, $health->getStatus());

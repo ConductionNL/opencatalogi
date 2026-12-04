@@ -53,7 +53,11 @@ describe('connection formatters', () => {
 		expect(pageFormatters().connectionStatus('disabled')).toBe('Switched off')
 		// App.vue passes only its own formatters (publication-lifecycle-on-or REQ-PLC-002), none under a built-in's name.
 		expect(read('src', 'App.vue')).not.toMatch(/createConnectionFormatters\(/)
-		expect(Object.keys(PUBLICATION_FORMATTERS).filter((name) => name in BUILT_IN_FORMATTERS)).toEqual([])
+		expect(
+			Object.keys(PUBLICATION_FORMATTERS).filter(
+				(name) => name in BUILT_IN_FORMATTERS,
+			),
+		).toEqual([])
 	})
 
 	it('ships an English and a Dutch catalogue entry for every label the page shows', () => {

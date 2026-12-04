@@ -45,6 +45,8 @@ describe('createZodErrorHandler shape', () => {
 	})
 
 	it('throws for an error without issues, like before', () => {
-		expect(() => createZodErrorHandler({ success: false, error: {} })).toThrow(TypeError)
+		expect(() => createZodErrorHandler({ success: false, error: {} })).toThrow(
+			TypeError,
+		)
 	})
 })

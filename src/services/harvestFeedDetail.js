@@ -8,7 +8,15 @@
  */
 
 /** The summary counters a run row shows, in order. */
-export const RUN_COUNTERS = ['created', 'updated', 'unchanged', 'conflicts', 'rejected', 'tombstoned', 'errors']
+export const RUN_COUNTERS = [
+	'created',
+	'updated',
+	'unchanged',
+	'conflicts',
+	'rejected',
+	'tombstoned',
+	'errors',
+]
 
 /** How many runs the error trend covers. */
 export const TREND_RUNS = 20
@@ -43,7 +51,9 @@ export function recordCounts(records) {
 		}
 	}
 	return {
-		byStatus: [...byStatus.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([status, n]) => ({ status, count: n })),
+		byStatus: [...byStatus.entries()]
+			.sort(([a], [b]) => a.localeCompare(b))
+			.map(([status, n]) => ({ status, count: n })),
 		tombstoned,
 		total: list.length,
 	}
@@ -63,7 +73,9 @@ export function summaryOf(run) {
 	if (!first || typeof first !== 'object') {
 		return {}
 	}
-	return first.json && typeof first.json === 'object' && !Array.isArray(first.json) ? first.json : first
+	return first.json && typeof first.json === 'object' && !Array.isArray(first.json)
+		? first.json
+		: first
 }
 
 /**
@@ -90,14 +102,18 @@ function durationOf(run) {
  */
 export function runRow(run) {
 	const summary = summaryOf(run)
-	const counters = Object.fromEntries(RUN_COUNTERS.map((key) => [key, count(summary[key])]))
+	const counters = Object.fromEntries(
+		RUN_COUNTERS.map((key) => [key, count(summary[key])]),
+	)
 	return {
 		id: String(run?.uuid ?? run?.id ?? ''),
 		started: run?.created ?? null,
 		seconds: durationOf(run),
 		status: String(summary.status || run?.status || 'unknown'),
 		counters,
-		errorList: Array.isArray(summary.errorList) ? summary.errorList.slice(0, 100) : [],
+		errorList: Array.isArray(summary.errorList)
+			? summary.errorList.slice(0, 100)
+			: [],
 	}
 }
 

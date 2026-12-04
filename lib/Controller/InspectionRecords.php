@@ -139,6 +139,8 @@ class InspectionRecords {
 	 *
 	 * @throws \Throwable When the register is unconfigured or unreadable, or the inspection is unknown.
 	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) ObjectInPair::require() is a pure check of the found object's register and schema.
+	 *
 	 * @spec openspec/specs/publication-inspection-and-the-national-indexes/spec.md#requirement-documents-go-on-public-inspection-for-exactly-the-statutory-period-req-pin-103
 	 */
 	public function find(string $id): array {

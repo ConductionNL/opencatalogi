@@ -135,7 +135,11 @@ describe('CatalogModal form', () => {
 		jest.advanceTimersByTime(1999)
 		expect(navigationStore.setModal).not.toHaveBeenCalled()
 		jest.advanceTimersByTime(1)
-		expect([navigationStore.setModal.mock.calls, objectStore.setState.mock.calls, formState(vm)]).toMatchSnapshot()
+		expect([
+			navigationStore.setModal.mock.calls,
+			objectStore.setState.mock.calls,
+			formState(vm),
+		]).toMatchSnapshot()
 	})
 
 	// @spec openspec/changes/archive/2026-11-29-dcat-catalogue-completion/tasks.md#task-6.2
@@ -144,10 +148,14 @@ describe('CatalogModal form', () => {
 		const vm = wrapper.vm
 		fill(vm, { id: 'beta', label: 'Beta' })
 		expect(vm.catalogi.hasDcat).toBe(false)
-		expect(wrapper.find('[data-testid="catalog-dcat-licence"]').exists()).toBe(false)
+		expect(wrapper.find('[data-testid="catalog-dcat-licence"]').exists()).toBe(
+			false,
+		)
 		vm.catalogi.hasDcat = true
 		await flushPromises()
-		expect(wrapper.find('[data-testid="catalog-dcat-licence"]').exists()).toBe(true)
+		expect(wrapper.find('[data-testid="catalog-dcat-licence"]').exists()).toBe(
+			true,
+		)
 		vm.saveCatalog()
 		await flushPromises()
 		const [schema, saved] = objectStore.createObject.mock.calls[0]
@@ -205,11 +213,19 @@ describe('CatalogModal form', () => {
 
 	it('lists a schema two selected registers share once', async () => {
 		const vm = mountModal().vm
-		vm.$data.selectedRegisters = [{ id: 1, label: 'Register A' }, { id: 2, label: 'Register B' }]
+		vm.$data.selectedRegisters = [
+			{ id: 1, label: 'Register A' },
+			{ id: 2, label: 'Register B' },
+		]
 		await vm.$nextTick()
 		const all = vm.schemaOptions
 		vm.$data.selectedSchemas = [{ id: 11, label: 'Eleven (Register A)' }]
 		await vm.$nextTick()
-		expect([all, vm.schemaOptions, vm.organizationOptions, vm.registerOptions]).toMatchSnapshot()
+		expect([
+			all,
+			vm.schemaOptions,
+			vm.organizationOptions,
+			vm.registerOptions,
+		]).toMatchSnapshot()
 	})
 })

@@ -60,9 +60,10 @@ async function openPublications(page: Page): Promise<void> {
 test.beforeAll(async () => {
 	await fx.init()
 	slug = `${fx.prefix}-delete`
-	const schemas = SCHEMA_PUBLICCODE === null
-		? [SCHEMA_PUBLICATION]
-		: [SCHEMA_PUBLICATION, SCHEMA_PUBLICCODE]
+	const schemas =
+		SCHEMA_PUBLICCODE === null
+			? [SCHEMA_PUBLICATION]
+			: [SCHEMA_PUBLICATION, SCHEMA_PUBLICCODE]
 	await fx.createCatalog('Delete dialog', {
 		slug,
 		registers: [REG_PUBLICATION],
@@ -129,9 +130,7 @@ test.describe('deleting one publication', () => {
 
 		const confirm = dialog(page)
 		await expect(confirm).toBeVisible({ timeout: 10000 })
-		await expect(confirm.getByRole('heading').first()).toHaveText(
-			GENERIC_TITLE,
-		)
+		await expect(confirm.getByRole('heading').first()).toHaveText(GENERIC_TITLE)
 		await expect(confirm).not.toContainText(CONSEQUENCE)
 		await confirm.getByRole('button', { name: CANCEL }).first().click()
 		await expect(rowByTitle(page, component!.title)).toBeVisible()

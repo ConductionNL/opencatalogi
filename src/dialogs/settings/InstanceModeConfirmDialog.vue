@@ -26,9 +26,17 @@ const props = defineProps({
 
 const emit = defineEmits(['confirm', 'cancel'])
 
-const question = computed(() => (props.mode === 'staging'
-	? t('opencatalogi', 'Put this instance in staging? Hand-overs are kept as dry runs and the public pages close to anonymous visitors until you switch back.')
-	: t('opencatalogi', 'Put this instance back in production? Hand-overs leave again from now on. Dry runs are kept and are not sent.')))
+const question = computed(() =>
+	props.mode === 'staging'
+		? t(
+				'opencatalogi',
+				'Put this instance in staging? Hand-overs are kept as dry runs and the public pages close to anonymous visitors until you switch back.',
+			)
+		: t(
+				'opencatalogi',
+				'Put this instance back in production? Hand-overs leave again from now on. Dry runs are kept and are not sent.',
+			),
+)
 </script>
 
 <template>

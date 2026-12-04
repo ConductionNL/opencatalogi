@@ -50,6 +50,9 @@ require_once __DIR__ . '/../Disclosure/Support/BatchWriters.php';
  * @covers \OCA\OpenCatalogi\Service\Review\PublicView
  * @uses   \OCA\OpenCatalogi\Service\Disclosure\BatchPublicationWriter
  * @uses   \OCA\OpenCatalogi\Service\ReadsObjectProperties
+ * @uses \OCA\OpenCatalogi\Service\Publication\DocumentReferenceResolver
+ * @uses \OCA\OpenCatalogi\Service\Publication\PublicationFileAttacher
+ * @uses \OCA\OpenCatalogi\Service\Publication\SystemPublicationStore
  */
 final class BatchReviewTest extends TestCase {
 

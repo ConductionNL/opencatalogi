@@ -28,10 +28,15 @@ export function createWooBatchHandlers({ axios, generateUrl }) {
 		async createWooBatch(formData) {
 			const caseReference = String(formData?.caseReference || '').trim()
 			try {
-				const { data } = await axios.post(generateUrl('/apps/opencatalogi/api/woo/batches'), { caseReference })
+				const { data } = await axios.post(
+					generateUrl('/apps/opencatalogi/api/woo/batches'),
+					{ caseReference },
+				)
 				return data
 			} catch (e) {
-				throw new Error(e?.response?.data?.error || e?.message || '', { cause: e })
+				throw new Error(e?.response?.data?.error || e?.message || '', {
+					cause: e,
+				})
 			}
 		},
 	}

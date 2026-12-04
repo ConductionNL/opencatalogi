@@ -36,7 +36,11 @@
 import { CnDataTable } from '@conduction/nextcloud-vue'
 import { NcEmptyContent, NcSelect } from '@nextcloud/vue'
 import ChartLine from 'vue-material-design-icons/ChartLine.vue'
-import { fetchMostViewed, mostViewedRows, publicationPageUrl } from '../../services/usageStats.js'
+import {
+	fetchMostViewed,
+	mostViewedRows,
+	publicationPageUrl,
+} from '../../services/usageStats.js'
 import { LIST_COLUMNS, navigateTo } from './widgetTable.js'
 
 /**
@@ -107,7 +111,10 @@ export default {
 		async load() {
 			this.loading = true
 			try {
-				this.topViewed = await fetchMostViewed({ from: this.rangeFrom(), top: 10 })
+				this.topViewed = await fetchMostViewed({
+					from: this.rangeFrom(),
+					top: 10,
+				})
 			} catch (e) {
 				this.topViewed = []
 			} finally {

@@ -41,6 +41,7 @@ import type { APIRequestContext } from '@playwright/test'
  * never call a non-existent `saveObject`/`publish` REST verb here.
  */
 import { request } from '@playwright/test'
+import { randomBytes } from 'node:crypto'
 import { BASE_URL } from '../base-url.ts'
 
 // ⚠️ This module CREATES AND DELETES catalogs and publications. Its previous
@@ -108,9 +109,16 @@ function OBJ(reg: number | string, schema: number | string, id?: string) {
 	return `/index.php/apps/openregister/api/objects/${reg}/${schema}${id ? `/${id}` : ''}`
 }
 
-/** A unique-per-run prefix so fixtures never collide and are easy to sweep. */
+/**
+ * A unique-per-run prefix so fixtures never collide and are easy to sweep.
+ *
+ * The random part comes from node:crypto: specs put the run id into the
+ * passwords of the accounts they create.
+ *
+ * @return {string} The run id.
+ */
 export function newRunId(): string {
-	return `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`
+	return `${Date.now().toString(36)}${randomBytes(2).toString('hex')}`
 }
 
 export interface SeededObject {
@@ -142,7 +150,11 @@ export class Fixtures {
 			baseURL: BASE,
 			// Always: Nextcloud's 401 carries no WWW-Authenticate challenge, so a
 			// challenge-only context reads anonymously and finds no admin-only schema.
-			httpCredentials: { username: ADMIN_USER, password: ADMIN_PASS, send: 'always' },
+			httpCredentials: {
+				username: ADMIN_USER,
+				password: ADMIN_PASS,
+				send: 'always',
+			},
 			extraHTTPHeaders: {
 				'OCS-APIRequest': 'true',
 				'Content-Type': 'application/json',
@@ -396,9 +408,10 @@ export class Fixtures {
 		if (target === 'draft') {
 			return seeded
 		}
-		const publicationDate = typeof fields.publicationDate === 'string'
-			? fields.publicationDate
-			: new Date().toISOString()
+		const publicationDate =
+			typeof fields.publicationDate === 'string'
+				? fields.publicationDate
+				: new Date().toISOString()
 		const path = LIFECYCLE_PATHS[target]
 		if (path === undefined) {
 			throw new Error(`createPublication(): no lifecycle path to "${target}"`)

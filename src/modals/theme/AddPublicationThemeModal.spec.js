@@ -34,7 +34,8 @@ const NcButton = {
 	name: 'NcButton',
 	props: ['disabled'],
 	emits: ['click'],
-	template: '<button class="nc-button" :disabled="disabled" @click="$emit(\'click\')"><slot name="icon" /><slot /></button>',
+	template:
+		'<button class="nc-button" :disabled="disabled" @click="$emit(\'click\')"><slot name="icon" /><slot /></button>',
 }
 
 const NcSelect = {
@@ -59,7 +60,9 @@ const NcNoteCard = {
  * @return {object} The wrapper
  */
 function mountModal({ themes, publication = null }) {
-	objectStore.getCollection.mockReturnValue(themes === undefined ? {} : { results: themes })
+	objectStore.getCollection.mockReturnValue(
+		themes === undefined ? {} : { results: themes },
+	)
 	objectStore.getActiveObject.mockReturnValue(publication)
 	return mount(AddPublicationThemeModal, {
 		global: {
@@ -69,8 +72,14 @@ function mountModal({ themes, publication = null }) {
 				NcButton,
 				NcSelect,
 				NcNoteCard,
-				NcLoadingIcon: { name: 'NcLoadingIcon', template: '<i class="loading" />' },
-				ContentSaveOutline: { name: 'ContentSaveOutline', template: '<i class="save-icon" />' },
+				NcLoadingIcon: {
+					name: 'NcLoadingIcon',
+					template: '<i class="loading" />',
+				},
+				ContentSaveOutline: {
+					name: 'ContentSaveOutline',
+					template: '<i class="save-icon" />',
+				},
 			},
 		},
 	})
@@ -144,13 +153,23 @@ describe('AddPublicationThemeModal', () => {
 	})
 
 	it('offers every theme when no publication is active', () => {
-		const wrapper = mountModal({ themes: [{ id: 't1', title: 'Blue' }], publication: null })
-		expect(select(wrapper).props('items')).toEqual([{ value: 't1', label: 'Blue' }])
+		const wrapper = mountModal({
+			themes: [{ id: 't1', title: 'Blue' }],
+			publication: null,
+		})
+		expect(select(wrapper).props('items')).toEqual([
+			{ value: 't1', label: 'Blue' },
+		])
 	})
 
 	it('offers every theme to a publication without themes', () => {
-		const wrapper = mountModal({ themes: [{ id: 't1', title: 'Blue' }], publication: { id: 'p1' } })
-		expect(select(wrapper).props('items')).toEqual([{ value: 't1', label: 'Blue' }])
+		const wrapper = mountModal({
+			themes: [{ id: 't1', title: 'Blue' }],
+			publication: { id: 'p1' },
+		})
+		expect(select(wrapper).props('items')).toEqual([
+			{ value: 't1', label: 'Blue' },
+		])
 	})
 
 	it('treats a collection without results as no themes and disables the select', () => {
@@ -171,7 +190,10 @@ describe('AddPublicationThemeModal', () => {
 
 	it('shows a spinner and disables the controls while saving', async () => {
 		objectStore.updateObject.mockReturnValue(new Promise(() => {}))
-		const wrapper = mountModal({ themes: [{ id: 't1', title: 'Blue' }], publication: { id: 'p1' } })
+		const wrapper = mountModal({
+			themes: [{ id: 't1', title: 'Blue' }],
+			publication: { id: 'p1' },
+		})
 		await choose(wrapper, 't1')
 		await saveButton(wrapper).trigger('click')
 		expect(wrapper.vm.isSaving).toBe(true)
@@ -182,11 +204,18 @@ describe('AddPublicationThemeModal', () => {
 	})
 
 	it('saves the chosen theme and replaces the form with a success note', async () => {
-		const wrapper = mountModal({ themes: [{ id: 't1', title: 'Blue' }], publication: { id: 'p1', title: 'P' } })
+		const wrapper = mountModal({
+			themes: [{ id: 't1', title: 'Blue' }],
+			publication: { id: 'p1', title: 'P' },
+		})
 		await choose(wrapper, 't1')
 		await saveButton(wrapper).trigger('click')
 		await flushPromises()
-		expect(objectStore.updateObject).toHaveBeenCalledWith('publication', 'p1', { id: 'p1', title: 'P', theme: 't1' })
+		expect(objectStore.updateObject).toHaveBeenCalledWith('publication', 'p1', {
+			id: 'p1',
+			title: 'P',
+			theme: 't1',
+		})
 		expect(objectStore.fetchCollection).toHaveBeenCalledWith('theme')
 		const notes = wrapper.findAll('.nc-note')
 		expect(notes).toHaveLength(1)
@@ -198,7 +227,10 @@ describe('AddPublicationThemeModal', () => {
 
 	it('shows a failed save as an error note without the form', async () => {
 		objectStore.updateObject.mockRejectedValue(new Error('denied'))
-		const wrapper = mountModal({ themes: [{ id: 't1', title: 'Blue' }], publication: { id: 'p1' } })
+		const wrapper = mountModal({
+			themes: [{ id: 't1', title: 'Blue' }],
+			publication: { id: 'p1' },
+		})
 		await choose(wrapper, 't1')
 		await saveButton(wrapper).trigger('click')
 		await flushPromises()
@@ -211,7 +243,10 @@ describe('AddPublicationThemeModal', () => {
 	})
 
 	it('shows a missing publication as an error note next to the form', async () => {
-		const wrapper = mountModal({ themes: [{ id: 't1', title: 'Blue' }], publication: null })
+		const wrapper = mountModal({
+			themes: [{ id: 't1', title: 'Blue' }],
+			publication: null,
+		})
 		await choose(wrapper, 't1')
 		await saveButton(wrapper).trigger('click')
 		await flushPromises()
@@ -225,7 +260,10 @@ describe('AddPublicationThemeModal', () => {
 
 	it('closes the modal and resets its state', async () => {
 		objectStore.updateObject.mockRejectedValue(new Error('denied'))
-		const wrapper = mountModal({ themes: [{ id: 't1', title: 'Blue' }], publication: { id: 'p1' } })
+		const wrapper = mountModal({
+			themes: [{ id: 't1', title: 'Blue' }],
+			publication: { id: 'p1' },
+		})
 		await choose(wrapper, 't1')
 		await saveButton(wrapper).trigger('click')
 		await flushPromises()

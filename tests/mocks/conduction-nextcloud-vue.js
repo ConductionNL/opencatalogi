@@ -261,9 +261,16 @@ function slotStub(name) {
  */
 const CnStatusBadge = {
 	name: 'CnStatusBadge',
-	props: { label: { type: String, default: '' }, variant: { type: String, default: 'default' } },
+	props: {
+		label: { type: String, default: '' },
+		variant: { type: String, default: 'default' },
+	},
 	render() {
-		return h('span', { class: 'CnStatusBadge-stub', 'data-variant': this.variant }, this.label)
+		return h(
+			'span',
+			{ class: 'CnStatusBadge-stub', 'data-variant': this.variant },
+			this.label,
+		)
 	},
 }
 
@@ -313,31 +320,59 @@ const CnFormDialog = {
 		const body = []
 		if (this.result !== null) {
 			if (this.result.success) {
-				body.push(h('div', { class: 'cn-form-dialog-result', 'data-type': 'success' }, this.successText))
+				body.push(
+					h(
+						'div',
+						{ class: 'cn-form-dialog-result', 'data-type': 'success' },
+						this.successText,
+					),
+				)
 			}
 			if (this.result.error) {
-				body.push(h('div', { class: 'cn-form-dialog-result', 'data-type': 'error' }, this.result.error))
+				body.push(
+					h(
+						'div',
+						{ class: 'cn-form-dialog-result', 'data-type': 'error' },
+						this.result.error,
+					),
+				)
 			}
 		} else {
 			if (this.formError) {
-				body.push(h('div', { class: 'cn-form-dialog-error' }, this.formError))
+				body.push(
+					h('div', { class: 'cn-form-dialog-error' }, this.formError),
+				)
 			}
 			body.push(this.$slots.form?.())
 		}
 		const actions = [
-			h('button', { class: 'cn-form-dialog-dismiss', onClick: () => this.$emit('close') }, this.result !== null ? this.closeLabel : this.cancelLabel),
+			h(
+				'button',
+				{
+					class: 'cn-form-dialog-dismiss',
+					onClick: () => this.$emit('close'),
+				},
+				this.result !== null ? this.closeLabel : this.cancelLabel,
+			),
 		]
 		if (this.result === null) {
-			actions.push(h('button', {
-				class: 'cn-form-dialog-confirm',
-				disabled: this.loading || this.confirmDisabled,
-				onClick: () => this.confirm(),
-			}, this.confirmLabel))
+			actions.push(
+				h(
+					'button',
+					{
+						class: 'cn-form-dialog-confirm',
+						disabled: this.loading || this.confirmDisabled,
+						onClick: () => this.confirm(),
+					},
+					this.confirmLabel,
+				),
+			)
 		}
-		return h('div', { class: 'cn-form-dialog-stub', 'data-name': this.dialogTitle }, [
-			...body,
-			h('div', { class: 'cn-form-dialog-actions' }, actions),
-		])
+		return h(
+			'div',
+			{ class: 'cn-form-dialog-stub', 'data-name': this.dialogTitle },
+			[...body, h('div', { class: 'cn-form-dialog-actions' }, actions)],
+		)
 	},
 }
 

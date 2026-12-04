@@ -31,25 +31,16 @@
 namespace OCA\OpenCatalogi\Controller;
 
 use OCA\OpenCatalogi\Contract\AppIdentity;
-use OCA\OpenCatalogi\Contract\PublicationQueryServiceInterface;
 use OCA\OpenCatalogi\Contract\LocalPublicationStateInterface;
 use OCA\OpenCatalogi\Contract\PublicationServiceInterface;
-use OCA\OpenCatalogi\Contract\PublicDocumentsInterface;
-use OCA\OpenCatalogi\Contract\PublicationUsage;
-use OCA\OpenCatalogi\Contract\UsageCounterServiceInterface;
-use OCA\OpenCatalogi\Http\TombstoneResponse;
-use OCA\OpenCatalogi\Service\AppliedFilters;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Http\Attribute\AnonRateLimit;
-use OCP\AppFramework\Http\DataDownloadResponse;
 use OCP\AppFramework\Http\JSONResponse;
 use OCP\AppFramework\Http\Response;
 use OCP\IAppConfig;
 use OCP\IL10N;
 use OCP\IRequest;
-use Psr\Container\ContainerExceptionInterface;
 use Psr\Container\ContainerInterface;
-use Psr\Container\NotFoundExceptionInterface;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -70,39 +61,18 @@ class FederationController extends Controller {
 	private readonly ?IAppConfig $appConfig;
 
 	/**
-	 * The request's collector of applied filters (REQ-ASF-001).
-	 *
-	 * @var AppliedFilters|null
-	 */
-	private readonly ?AppliedFilters $appliedFilters;
-
-	/**
-	 * Adds each document's id, metadata and links to a local attachment list (REQ-PDP-002); null leaves the list as is.
-	 *
-	 * @var PublicDocumentsInterface|null
-	 */
-	private readonly ?PublicDocumentsInterface $documents;
-
-	/**
-	 * Counts a served local publication and download (ANA-001); null counts nothing.
-	 *
-	 * @var UsageCounterServiceInterface|null
-	 */
-	private readonly ?UsageCounterServiceInterface $usageCounter;
-
-	/**
-	 * Negotiates the visitor's language (REQ-PTR-002); null leaves the response untranslated.
-	 *
-	 * @var PublicationQueryServiceInterface|null
-	 */
-	private readonly ?PublicationQueryServiceInterface $queryService;
-
-	/**
 	 * The container AnswersCacheably reads the session and app config from; null caches nothing.
 	 *
 	 * @var ContainerInterface|null
 	 */
 	private readonly ?ContainerInterface $container;
+
+	/**
+	 * The optional collaborators and the extras of a publication of this instance.
+	 *
+	 * @var FederationReads
+	 */
+	private readonly FederationReads $reads;
 
 	/**
 	 * FederationController constructor.
@@ -124,68 +94,25 @@ class FederationController extends Controller {
 		private readonly PublicationServiceInterface $publicationService,
 		private readonly IL10N $l10n,
 		private readonly ?LoggerInterface $logger = null,
-		private readonly ?LocalPublicationStateInterface $localState = null,
+		?LocalPublicationStateInterface $localState = null,
 		?ContainerInterface $container = null,
 	) {
 		parent::__construct(appName: AppIdentity::APP_ID, request: $request);
 		$this->container = $container;
-		$appConfig = self::optional(container: $container, class: IAppConfig::class);
-		$appliedFilters = self::optional(container: $container, class: AppliedFilters::class);
+		$this->reads = new FederationReads(
+			publicationService: $publicationService,
+			logger: $logger,
+			localState: $localState,
+			container: $container
+		);
+		$appConfig = $this->reads->optional(class: IAppConfig::class);
 		if ($appConfig instanceof IAppConfig === false) {
 			$appConfig = null;
 		}
 
-		if ($appliedFilters instanceof AppliedFilters === false) {
-			$appliedFilters = null;
-		}
-
 		$this->appConfig = $appConfig;
-		$this->appliedFilters = $appliedFilters;
-		$documents = self::optional(container: $container, class: PublicDocumentsInterface::class);
-		if ($documents instanceof PublicDocumentsInterface === false) {
-			$documents = null;
-		}
-
-		$this->documents = $documents;
-
-		$usageCounter = self::optional(container: $container, class: UsageCounterServiceInterface::class);
-		if ($usageCounter instanceof UsageCounterServiceInterface === false) {
-			$usageCounter = null;
-		}
-
-		$this->usageCounter = $usageCounter;
-
-		$queryService = self::optional(container: $container, class: PublicationQueryServiceInterface::class);
-		if ($queryService instanceof PublicationQueryServiceInterface === false) {
-			$queryService = null;
-		}
-
-		$this->queryService = $queryService;
 
 	}//end __construct()
-
-	/**
-	 * One optional collaborator from the container, or null when there is none.
-	 *
-	 * @param ContainerInterface|null $container The DI container.
-	 * @param string                  $class     The service to resolve.
-	 *
-	 * @return mixed The service, or null.
-	 *
-	 * @spec openspec/changes/search-cors-on-every-public-endpoint/specs/cross-origin-api-access/spec.md#requirement-the-search-and-federation-endpoints-answer-cross-origin-calls-req-sco-001
-	 */
-	private static function optional(?ContainerInterface $container, string $class): mixed {
-		if ($container === null) {
-			return null;
-		}
-
-		try {
-			return $container->get($class);
-		} catch (ContainerExceptionInterface | NotFoundExceptionInterface $e) {
-			return null;
-		}
-
-	}//end optional()
 
 	/**
 	 * Retrieve all publications from local and federated sources.
@@ -195,15 +122,14 @@ class FederationController extends Controller {
 	 * @NoCSRFRequired
 	 * @PublicPage
 	 *
-	 * @SuppressWarnings(PHPMD.StaticAccess) AppliedFilters::forResponse() is a pure fail-closed reader.
-	 *
 	 * @spec openspec/specs/federation/spec.md
 	 * @spec openspec/changes/archive/2026-11-24-api-says-what-it-filtered/specs/search/spec.md
 	 * @spec openspec/changes/archive/2026-11-24-publication-translations/specs/publications/spec.md#requirement-the-public-api-answers-in-the-visitor-s-language-req-ptr-002
 	 */
 	#[AnonRateLimit(limit: 120, period: 60)]
 	public function publications(): JSONResponse {
-		$this->negotiateVisitorLanguage(queryService: $this->queryService);
+		$queryService = $this->reads->queryService();
+		$this->negotiateVisitorLanguage(queryService: $queryService);
 
 		// Get all current query parameters.
 		$queryParams = $this->request->getParams();
@@ -216,11 +142,11 @@ class FederationController extends Controller {
 				requestParams: $this->request->getParams(),
 				baseUrl: $baseUrl
 			);
-			$responseData['appliedFilters'] = AppliedFilters::forResponse(appliedFilters: $this->appliedFilters);
+			$responseData['appliedFilters'] = $this->reads->appliedFilters();
 
 			return $this->withVisitorLanguageHeaders(
 				response: $this->withSearchCorsHeaders(response: new JSONResponse($responseData)),
-				queryService: $this->queryService
+				queryService: $queryService
 			);
 		} catch (\Exception $e) {
 			return $this->withSearchCorsHeaders(response: $this->publicationsFailed(exception: $e));
@@ -275,8 +201,6 @@ class FederationController extends Controller {
 	 *
 	 * @return JSONResponse JSON response containing the requested publication.
 	 *
-	 * @throws ContainerExceptionInterface|NotFoundExceptionInterface
-	 *
 	 * @NoCSRFRequired
 	 * @PublicPage
 	 *
@@ -286,7 +210,8 @@ class FederationController extends Controller {
 	 */
 	#[AnonRateLimit(limit: 120, period: 60)]
 	public function publication(string $id): JSONResponse {
-		$this->negotiateVisitorLanguage(queryService: $this->queryService);
+		$queryService = $this->reads->queryService();
+		$this->negotiateVisitorLanguage(queryService: $queryService);
 
 		try {
 			// Use the service method to get the publication with federation support.
@@ -295,24 +220,24 @@ class FederationController extends Controller {
 			$result['data'] = ($result['data'] ?? ['error' => ($result['error'] ?? 'Publication not found')]);
 
 			if (self::isServedHere(result: $result) === true) {
-				$result['data'] = $this->withLocalState(publication: $result['data']);
-				$this->countReach(publicationId: $id, kind: UsageCounterServiceInterface::KIND_VIEW);
+				$result['data'] = $this->reads->withLocalState(publication: $result['data']);
+				$this->reads->usage()->countView(publicationId: $id, request: $this->request);
 			}
 
 			$tombstone = null;
 			if ($result['status'] === 404) {
-				$tombstone = $this->tombstoneOf(id: $id);
+				$tombstone = $this->reads->tombstones()->tombstone(id: $id);
 			}
 
 			if ($tombstone !== null) {
-				return $this->withSearchCorsHeaders(response: new TombstoneResponse(tombstone: $tombstone));
+				return $this->withSearchCorsHeaders(response: $tombstone);
 			}
 
 			// The same cache headers publications#show sends: the portal reads a
 			// publication with its schema through this route on every page view,
 			// and an unchanged answer comes back as a 304 without a body.
 			$response = new JSONResponse($result['data'], $result['status']);
-			$this->withVisitorLanguageHeaders(response: $this->withSearchCorsHeaders(response: $response), queryService: $this->queryService);
+			$this->withVisitorLanguageHeaders(response: $this->withSearchCorsHeaders(response: $response), queryService: $queryService);
 			return $this->cacheableForCaller(response: $response);
 		} catch (\Exception $e) {
 			$this->logger?->error(
@@ -353,62 +278,6 @@ class FederationController extends Controller {
 	}//end isServedHere()
 
 	/**
-	 * A publication of this instance with the `withheld` list publications#show answers (REQ-WDW-003).
-	 *
-	 * @param array<string, mixed> $publication The publication.
-	 *
-	 * @return array<string, mixed> The publication, with its withheld list when its catalogue opted in.
-	 *
-	 * @spec openspec/specs/federation/spec.md
-	 */
-	private function withLocalState(array $publication): array {
-		if ($this->localState === null) {
-			return $publication;
-		}
-
-		return $this->localState->addTo(publication: $publication);
-
-	}//end withLocalState()
-
-	/**
-	 * The tombstone of a withdrawn publication of this instance, or null for the 404 (REQ-PWA-002).
-	 *
-	 * Asked only when neither this instance nor a peer serves the id. The portal
-	 * reads a publication through this route, so a withdrawn link must answer
-	 * the same 410 here as on `/api/{catalogSlug}/{id}`. The lookup covers the
-	 * registers and schemas of every catalogue of this instance, reads as the
-	 * system and answers only the withdrawal; any failure keeps the 404.
-	 *
-	 * @param string $id The publication id from the URL.
-	 *
-	 * @return array<string, mixed>|null The tombstone, or null.
-	 *
-	 * @spec openspec/changes/archive/2026-11-25-publication-withdrawal-aftercare/specs/publications/spec.md#requirement-a-withdrawn-publication-answers-with-a-tombstone-about-the-withdrawal-req-pwa-002
-	 */
-	private function tombstoneOf(string $id): ?array {
-		try {
-			$tombstones = self::optional(container: $this->container, class: PublicationTombstone::class);
-			if ($tombstones instanceof PublicationTombstone === false) {
-				return null;
-			}
-
-			$scope = $this->publicationService->getCatalogFilters();
-			return $tombstones->tombstone(
-				query: new CatalogSlugQuery(
-					slug: $id,
-					catalogSlug: '',
-					registers: (array)($scope['registers'] ?? []),
-					schemas: (array)($scope['schemas'] ?? [])
-				)
-			);
-		} catch (\Throwable $e) {
-			$this->logger?->warning('[FederationController::publication] The tombstone lookup failed: ' . $e->getMessage());
-			return null;
-		}
-
-	}//end tombstoneOf()
-
-	/**
 	 * Retrieve objects that this publication references.
 	 *
 	 * This method returns all objects that this publication uses/references.
@@ -417,8 +286,6 @@ class FederationController extends Controller {
 	 * @param string $id The ID of the publication to retrieve relations for.
 	 *
 	 * @return JSONResponse A JSON response containing the related objects.
-	 *
-	 * @throws ContainerExceptionInterface|NotFoundExceptionInterface
 	 *
 	 * @NoCSRFRequired
 	 * @PublicPage
@@ -459,8 +326,6 @@ class FederationController extends Controller {
 	 *
 	 * @return JSONResponse A JSON response containing the referenced objects.
 	 *
-	 * @throws ContainerExceptionInterface|NotFoundExceptionInterface
-	 *
 	 * @NoCSRFRequired
 	 * @PublicPage
 	 *
@@ -497,8 +362,6 @@ class FederationController extends Controller {
 	 *
 	 * @return JSONResponse JSON response containing the requested attachments/files.
 	 *
-	 * @throws ContainerExceptionInterface|NotFoundExceptionInterface
-	 *
 	 * @NoCSRFRequired
 	 * @PublicPage
 	 *
@@ -516,9 +379,7 @@ class FederationController extends Controller {
 	#[AnonRateLimit(limit: 120, period: 60)]
 	public function publicationAttachments(string $id): JSONResponse {
 		$response = $this->publicationService->getFederatedAttachments(id: $id, queryParams: $this->request->getParams());
-		if ($this->documents !== null) {
-			$response = $this->documents->describe(response: $response, catalogSlug: null, publicationId: $id);
-		}
+		$response = $this->reads->describedDocuments(response: $response, id: $id);
 
 		$this->withSearchCorsHeaders(response: $response);
 		return $this->cacheableForCaller(response: $response);
@@ -531,9 +392,7 @@ class FederationController extends Controller {
 	 *
 	 * @param string $id Id of publication.
 	 *
-	 * @return DataDownloadResponse|JSONResponse JSON response for download or error response.
-	 *
-	 * @throws ContainerExceptionInterface|NotFoundExceptionInterface
+	 * @return Response The ZIP download, or the JSON error response.
 	 *
 	 * @NoCSRFRequired
 	 * @PublicPage
@@ -546,43 +405,12 @@ class FederationController extends Controller {
 	 * @spec openspec/specs/federation/spec.md
 	 */
 	#[AnonRateLimit(limit: 60, period: 60)]
-	public function publicationDownload(string $id): DataDownloadResponse|JSONResponse {
+	public function publicationDownload(string $id): Response {
 		$response = $this->withSearchCorsHeaders(response: $this->publicationService->download(id: $id));
-		if ($response instanceof DataDownloadResponse) {
-			$this->countReach(publicationId: $id, kind: UsageCounterServiceInterface::KIND_DOWNLOAD);
-		}
+		$this->reads->usage()->countDownload(response: $response, publicationId: $id, request: $this->request);
 
 		return $response;
 	}//end publicationDownload()
-
-	/**
-	 * Count one public read of a publication of this instance, never failing the read.
-	 *
-	 * The federation endpoint is a public read path like publications#show, so a
-	 * successful detail answer is a view and a served file a download (ANA-001).
-	 * HEAD requests are not counted, and a counter failure is logged and swallowed.
-	 *
-	 * @param string $publicationId The publication id the caller asked for.
-	 * @param string $kind          UsageCounterServiceInterface::KIND_VIEW or KIND_DOWNLOAD.
-	 *
-	 * @return void
-	 *
-	 * @spec openspec/changes/archive/2026-11-24-capability-rows-close-gaps/tasks.md#task-2.1
-	 */
-	private function countReach(string $publicationId, string $kind): void {
-		if ($this->usageCounter === null || strtoupper((string)$this->request->getMethod()) === 'HEAD') {
-			return;
-		}
-
-		try {
-			$this->usageCounter->increment(
-				usage: new PublicationUsage(publicationId: $publicationId, kind: $kind),
-				userAgent: $this->request->getHeader('User-Agent')
-			);
-		} catch (\Throwable $e) {
-			$this->logger?->warning('[FederationController] usage count failed (swallowed)', ['error' => $e->getMessage()]);
-		}
-	}//end countReach()
 
 	/**
 	 * Answer a CORS preflight on the federation routes.

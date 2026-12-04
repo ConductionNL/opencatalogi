@@ -11,6 +11,7 @@ namespace Unit\Service;
 
 use InvalidArgumentException;
 use OCA\OpenCatalogi\Service\DirectoryService;
+use OCA\OpenCatalogi\Service\ReadinessSections;
 use OCA\OpenCatalogi\Service\SettingsService;
 use OCA\OpenCatalogi\Service\SitemapService;
 use OCA\OpenCatalogi\Service\SitemapStandards;
@@ -31,6 +32,7 @@ use PHPUnit\Framework\TestCase;
  *
  * @covers \OCA\OpenCatalogi\Service\WooReadinessService
  * @covers \OCA\OpenCatalogi\Service\SitemapStandards
+ * @covers \OCA\OpenCatalogi\Service\ReadinessSections
  * @uses \OCA\OpenCatalogi\Service\CatalogReadinessChecks
  * @uses \OCA\OpenCatalogi\BackgroundJob\DiwooSitemapReconciliation
  * @uses \OCA\OpenCatalogi\Service\Handover\HandoverState
@@ -490,7 +492,7 @@ XML;
 			$this->settingsService,
 			$this->config,
 			$this->urlGenerator,
-			handover: new HandoverState(config: $this->config, appManager: $apps)
+			new ReadinessSections(handover: new HandoverState(config: $this->config, appManager: $apps))
 		);
 
 		$report = $service->runCheck();
@@ -522,7 +524,7 @@ XML;
 			$this->settingsService,
 			$this->config,
 			$this->urlGenerator,
-			readAttribution: $attribution
+			new ReadinessSections(readAttribution: $attribution)
 		);
 
 		$report = $service->runCheck();
@@ -578,7 +580,7 @@ XML;
 			$this->settingsService,
 			$this->config,
 			$this->urlGenerator,
-			incidents: $this->createMock(originalClassName: \OCA\OpenCatalogi\Service\Disclosure\PipelineIncidents::class)
+			new ReadinessSections(incidents: $this->createMock(originalClassName: \OCA\OpenCatalogi\Service\Disclosure\PipelineIncidents::class))
 		);
 
 		$report = $service->runCheck();
@@ -745,7 +747,7 @@ XML;
 			$this->settingsService,
 			$this->config,
 			$this->urlGenerator,
-			new \OCA\OpenCatalogi\Service\Disclosure\PublicationIndexFieldMapper($dispatcher)
+			new ReadinessSections(fieldMapper: new \OCA\OpenCatalogi\Service\Disclosure\PublicationIndexFieldMapper($dispatcher))
 		);
 	}
 }

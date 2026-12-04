@@ -88,10 +88,10 @@ class FeedConsumerController extends Controller {
 	public function index(string $catalogSlug): JSONResponse {
 		return $this->inCatalog(
 			catalogSlug: $catalogSlug,
-			action: function (array $catalog, string $catalogId): JSONResponse {
+			action: function (array $catalog): JSONResponse {
 				return new JSONResponse(
 					[
-						'results' => $this->consumers->consumersOf($catalogId),
+						'results' => $this->consumers->consumersOf($this->idOf(catalog: $catalog)),
 						'instanceAccounts' => $this->consumers->instanceAccounts(),
 					]
 				);
@@ -141,8 +141,8 @@ class FeedConsumerController extends Controller {
 	public function generateKey(string $catalogSlug, string $id): JSONResponse {
 		return $this->inCatalog(
 			catalogSlug: $catalogSlug,
-			action: function (array $catalog, string $catalogId) use ($id): JSONResponse {
-				$this->consumers->consumerOf($catalogId, $id);
+			action: function (array $catalog) use ($id): JSONResponse {
+				$this->consumers->consumerOf($this->idOf(catalog: $catalog), $id);
 				$issued = $this->consumers->generateKey(
 					$id,
 					[
@@ -174,8 +174,8 @@ class FeedConsumerController extends Controller {
 	public function revokeKey(string $catalogSlug, string $id, string $keyId): JSONResponse {
 		return $this->inCatalog(
 			catalogSlug: $catalogSlug,
-			action: function (array $catalog, string $catalogId) use ($id, $keyId): JSONResponse {
-				$this->consumers->consumerOf($catalogId, $id);
+			action: function (array $catalog) use ($id, $keyId): JSONResponse {
+				$this->consumers->consumerOf($this->idOf(catalog: $catalog), $id);
 				return new JSONResponse($this->consumers->revokeKey($id, $keyId));
 			}
 		);
@@ -197,8 +197,8 @@ class FeedConsumerController extends Controller {
 	public function signedInReaders(string $catalogSlug, string $id): JSONResponse {
 		return $this->inCatalog(
 			catalogSlug: $catalogSlug,
-			action: function (array $catalog, string $catalogId) use ($id): JSONResponse {
-				$this->consumers->consumerOf($catalogId, $id);
+			action: function (array $catalog) use ($id): JSONResponse {
+				$this->consumers->consumerOf($this->idOf(catalog: $catalog), $id);
 				$allowed = $this->request->getParam('actForSignedInReaders');
 				if (is_bool($allowed) === false) {
 					throw new InvalidArgumentException($this->l10n->t('actForSignedInReaders must be true or false'));
@@ -224,8 +224,8 @@ class FeedConsumerController extends Controller {
 	public function disable(string $catalogSlug, string $id): JSONResponse {
 		return $this->inCatalog(
 			catalogSlug: $catalogSlug,
-			action: function (array $catalog, string $catalogId) use ($id): JSONResponse {
-				$this->consumers->consumerOf($catalogId, $id);
+			action: function (array $catalog) use ($id): JSONResponse {
+				$this->consumers->consumerOf($this->idOf(catalog: $catalog), $id);
 				return new JSONResponse($this->consumers->disableConsumer($id));
 			}
 		);
@@ -237,19 +237,18 @@ class FeedConsumerController extends Controller {
 	 * 400 for refused input, 500 for anything else.
 	 *
 	 * @param string   $catalogSlug The catalogue slug.
-	 * @param callable $action      Gets the catalogue and its id.
+	 * @param callable $action      Gets the catalogue.
 	 *
 	 * @return JSONResponse
 	 */
 	private function inCatalog(string $catalogSlug, callable $action): JSONResponse {
 		try {
 			$catalog = $this->catalogs->getCatalogBySlug($catalogSlug);
-			$catalogId = (string)($catalog['id'] ?? ($catalog['@self']['id'] ?? ''));
-			if ($catalog === null || $catalogId === '') {
+			if ($catalog === null || $this->idOf(catalog: $catalog) === '') {
 				return new JSONResponse(['error' => $this->l10n->t('Catalog not found')], Http::STATUS_NOT_FOUND);
 			}
 
-			return $action($catalog, $catalogId);
+			return $action($catalog);
 		} catch (OutOfBoundsException $e) {
 			return new JSONResponse(['error' => $this->l10n->t('Feed consumer or key not found')], Http::STATUS_NOT_FOUND);
 		} catch (InvalidArgumentException $e) {
@@ -260,4 +259,15 @@ class FeedConsumerController extends Controller {
 		}
 
 	}//end inCatalog()
+
+	/**
+	 * A catalogue's id, from its own field or its `@self` block.
+	 *
+	 * @param array<string, mixed> $catalog The catalogue.
+	 *
+	 * @return string The id, or '' when it has none.
+	 */
+	private function idOf(array $catalog): string {
+		return (string)($catalog['id'] ?? ($catalog['@self']['id'] ?? ''));
+	}//end idOf()
 }//end class

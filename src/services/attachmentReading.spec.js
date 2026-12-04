@@ -16,7 +16,8 @@ import {
 jest.mock('@nextcloud/auth', () => ({ getRequestToken: () => 'session-token' }))
 jest.mock('@nextcloud/l10n', () => ({ translate: (app, text) => text }))
 jest.mock('@nextcloud/router', () => ({
-	generateUrl: (path, params = {}) => '/nc' + path.replace(/{(\w+)}/g, (_, k) => params[k]),
+	generateUrl: (path, params = {}) =>
+		'/nc' + path.replace(/{(\w+)}/g, (_, k) => params[k]),
 }))
 
 /**
@@ -27,12 +28,20 @@ jest.mock('@nextcloud/router', () => ({
  * @return {Function} The fetch
  */
 function answering(status, body) {
-	return jest.fn(async () => ({ ok: status < 400, status, json: async () => body }))
+	return jest.fn(async () => ({
+		ok: status < 400,
+		status,
+		json: async () => body,
+	}))
 }
 
 describe('attachmentReading', () => {
 	it('names every reading state of design D4', () => {
-		expect(['typed', 'ocr', 'waiting', 'none', 'unavailable', 'failed'].map((state) => readingLabel({ state }))).toEqual([
+		expect(
+			['typed', 'ocr', 'waiting', 'none', 'unavailable', 'failed'].map(
+				(state) => readingLabel({ state }),
+			),
+		).toEqual([
 			'Typed text',
 			'Read by OCR',
 			'Reading',
@@ -49,7 +58,9 @@ describe('attachmentReading', () => {
 	})
 
 	it('gives the reason as the tooltip, unless it only repeats the label', () => {
-		expect(readingReason({ state: 'failed', reason: 'OCR did not complete' })).toBe('OCR did not complete')
+		expect(
+			readingReason({ state: 'failed', reason: 'OCR did not complete' }),
+		).toBe('OCR did not complete')
 		expect(readingReason({ state: 'none', reason: 'No text found' })).toBe('')
 		expect(readingReason({ state: 'typed' })).toBe('')
 		expect(readingReason(undefined)).toBe('')
@@ -67,13 +78,23 @@ describe('attachmentReading', () => {
 
 		const result = await fetchAttachmentReadings('pub-1', fetchFn)
 
-		expect(fetchFn).toHaveBeenCalledWith('/nc/apps/opencatalogi/api/publications/pub-1/attachment-readings', {
-			headers: { Accept: 'application/json', requesttoken: 'session-token' },
-		})
+		expect(fetchFn).toHaveBeenCalledWith(
+			'/nc/apps/opencatalogi/api/publications/pub-1/attachment-readings',
+			{
+				headers: {
+					Accept: 'application/json',
+					requesttoken: 'session-token',
+				},
+			},
+		)
 		expect(result).toEqual({
 			readings: {
 				11: { fileId: 11, state: 'typed' },
-				12: { fileId: 12, state: 'unavailable', reason: 'OCR is not installed' },
+				12: {
+					fileId: 12,
+					state: 'unavailable',
+					reason: 'OCR is not installed',
+				},
 			},
 			canReadAgain: true,
 		})
@@ -81,9 +102,26 @@ describe('attachmentReading', () => {
 
 	it('shows no states and no Read again when the read fails', async () => {
 		const empty = { readings: {}, canReadAgain: false }
-		expect(await fetchAttachmentReadings('pub-1', answering(503, { error: 'not-configured' }))).toEqual(empty)
-		expect(await fetchAttachmentReadings('pub-1', jest.fn(async () => { throw new Error('offline') }))).toEqual(empty)
-		expect(await fetchAttachmentReadings('pub-1', answering(200, { readings: 'nope' }))).toEqual(empty)
+		expect(
+			await fetchAttachmentReadings(
+				'pub-1',
+				answering(503, { error: 'not-configured' }),
+			),
+		).toEqual(empty)
+		expect(
+			await fetchAttachmentReadings(
+				'pub-1',
+				jest.fn(async () => {
+					throw new Error('offline')
+				}),
+			),
+		).toEqual(empty)
+		expect(
+			await fetchAttachmentReadings(
+				'pub-1',
+				answering(200, { readings: 'nope' }),
+			),
+		).toEqual(empty)
 
 		const unused = jest.fn()
 		expect(await fetchAttachmentReadings('', unused)).toEqual(empty)
@@ -93,24 +131,58 @@ describe('attachmentReading', () => {
 	it('asks for a new reading with the request token', async () => {
 		const fetchFn = answering(200, { fileId: 12, queued: true })
 
-		expect(await requestReadAgain('pub-1', 12, 'tok', fetchFn)).toEqual({ ok: true, message: '' })
+		expect(await requestReadAgain('pub-1', 12, 'tok', fetchFn)).toEqual({
+			ok: true,
+			message: '',
+		})
 		expect(fetchFn).toHaveBeenCalledWith(
 			'/nc/apps/opencatalogi/api/publications/pub-1/attachment-readings/12/read-again',
-			{ method: 'POST', headers: { Accept: 'application/json', requesttoken: 'tok' } },
+			{
+				method: 'POST',
+				headers: { Accept: 'application/json', requesttoken: 'tok' },
+			},
 		)
 	})
 
 	it('says why a new reading was refused', async () => {
-		expect(await requestReadAgain('pub-1', 12, 'tok', answering(403, { message: 'You may not change this publication.' }))).toEqual({
+		expect(
+			await requestReadAgain(
+				'pub-1',
+				12,
+				'tok',
+				answering(403, { message: 'You may not change this publication.' }),
+			),
+		).toEqual({
 			ok: false,
 			message: 'You may not change this publication.',
 		})
-		expect(await requestReadAgain('pub-1', 12, 'tok', answering(500, {}))).toEqual({
+		expect(
+			await requestReadAgain('pub-1', 12, 'tok', answering(500, {})),
+		).toEqual({
 			ok: false,
 			message: 'The attachment could not be queued for reading.',
 		})
-		const brokenJson = jest.fn(async () => ({ ok: false, status: 502, json: async () => { throw new Error('html') } }))
-		expect((await requestReadAgain('pub-1', 12, 'tok', brokenJson)).message).toBe('The attachment could not be queued for reading.')
-		expect((await requestReadAgain('pub-1', 12, 'tok', jest.fn(async () => { throw new Error('offline') }))).ok).toBe(false)
+		const brokenJson = jest.fn(async () => ({
+			ok: false,
+			status: 502,
+			json: async () => {
+				throw new Error('html')
+			},
+		}))
+		expect(
+			(await requestReadAgain('pub-1', 12, 'tok', brokenJson)).message,
+		).toBe('The attachment could not be queued for reading.')
+		expect(
+			(
+				await requestReadAgain(
+					'pub-1',
+					12,
+					'tok',
+					jest.fn(async () => {
+						throw new Error('offline')
+					}),
+				)
+			).ok,
+		).toBe(false)
 	})
 })

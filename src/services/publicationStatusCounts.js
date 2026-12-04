@@ -31,7 +31,10 @@ import { loadState } from '@nextcloud/initial-state'
 export function aggregationBatchAvailable() {
 	try {
 		// What @nextcloud/capabilities' getCapabilities() reads.
-		return loadState('core', 'capabilities', {})?.openregister?.platform?.aggregationBatch === true
+		return (
+			loadState('core', 'capabilities', {})?.openregister?.platform
+				?.aggregationBatch === true
+		)
 	} catch {
 		return false
 	}
@@ -122,13 +125,21 @@ async function readCount(fetchFn, url, headers) {
  */
 async function readCountsInOneRequest(fetchFn, reads, prefix, headers) {
 	try {
-		const response = await fetchFn(`${prefix}/apps/openregister/api/objects/aggregations/batch`, {
-			method: 'POST',
-			headers: { ...headers, 'Content-Type': 'application/json' },
-			body: JSON.stringify({
-				reads: reads.map(({ register, schema, query }) => ({ kind: 'value', register: String(register), schema: String(schema), query })),
-			}),
-		})
+		const response = await fetchFn(
+			`${prefix}/apps/openregister/api/objects/aggregations/batch`,
+			{
+				method: 'POST',
+				headers: { ...headers, 'Content-Type': 'application/json' },
+				body: JSON.stringify({
+					reads: reads.map(({ register, schema, query }) => ({
+						kind: 'value',
+						register: String(register),
+						schema: String(schema),
+						query,
+					})),
+				}),
+			},
+		)
 		if (!response.ok) {
 			await response.text?.().catch(() => {})
 			return null
@@ -138,7 +149,11 @@ async function readCountsInOneRequest(fetchFn, reads, prefix, headers) {
 		if (results === null || results.length !== reads.length) {
 			return null
 		}
-		return results.map((item) => (item?.status === 200 && typeof item?.data?.value === 'number' ? item.data.value : null))
+		return results.map((item) =>
+			item?.status === 200 && typeof item?.data?.value === 'number'
+				? item.data.value
+				: null,
+		)
 	} catch {
 		return null
 	}
@@ -164,11 +179,15 @@ async function readCounts(fetchFn, reads, { prefix, headers, batch }) {
 			return counts
 		}
 	}
-	return Promise.all(reads.map(({ register, schema, query }) => readCount(
-		fetchFn,
-		`${prefix}/apps/openregister/api/objects/aggregations/${encodeURIComponent(register)}/${encodeURIComponent(schema)}/value?${query}`,
-		headers,
-	).catch(() => null)))
+	return Promise.all(
+		reads.map(({ register, schema, query }) =>
+			readCount(
+				fetchFn,
+				`${prefix}/apps/openregister/api/objects/aggregations/${encodeURIComponent(register)}/${encodeURIComponent(schema)}/value?${query}`,
+				headers,
+			).catch(() => null),
+		),
+	)
 }
 
 /**
@@ -202,7 +221,11 @@ export async function fetchPublicationStatusCounts({
 	try {
 		const [total, live, ended] = await readCounts(
 			fetchFn,
-			['total', 'live', 'ended'].map((key) => ({ register, schema, query: countQuery(filters[key]) })),
+			['total', 'live', 'ended'].map((key) => ({
+				register,
+				schema,
+				query: countQuery(filters[key]),
+			})),
 			{ prefix, headers, batch },
 		)
 		return deriveStatusCounts({ total, live, ended })
@@ -222,7 +245,11 @@ export async function fetchPublicationStatusCounts({
  */
 function named(entries, reference) {
 	const wanted = String(reference)
-	return entries.find((entry) => [entry?.id, entry?.uuid, entry?.slug].filter((key) => key !== undefined && key !== null).some((key) => String(key) === wanted))
+	return entries.find((entry) =>
+		[entry?.id, entry?.uuid, entry?.slug]
+			.filter((key) => key !== undefined && key !== null)
+			.some((key) => String(key) === wanted),
+	)
 }
 
 /**
@@ -248,7 +275,10 @@ export function catalogPairs(catalogs, registers = []) {
 			for (const schema of listOf(catalog?.schemas)) {
 				const key = `${register}-${schema}`
 				if (!pairs.has(key) && countable(installed, register, schema)) {
-					pairs.set(key, { register: String(register), schema: String(schema) })
+					pairs.set(key, {
+						register: String(register),
+						schema: String(schema),
+					})
 				}
 			}
 		}
@@ -315,7 +345,11 @@ export async function fetchPairCounts({
 	}
 	const counts = await readCounts(
 		fetchFn,
-		pairs.map(({ register, schema }) => ({ register, schema, query: countQuery() })),
+		pairs.map(({ register, schema }) => ({
+			register,
+			schema,
+			query: countQuery(),
+		})),
 		{ prefix, headers, batch },
 	)
 	const read = pairs

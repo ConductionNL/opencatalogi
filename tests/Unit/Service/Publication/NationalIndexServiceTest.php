@@ -40,6 +40,7 @@ use Psr\Log\LoggerInterface;
 
 /**
  * @covers \OCA\OpenCatalogi\Service\Publication\NationalIndexService
+ * @covers \OCA\OpenCatalogi\Service\Publication\ChannelGateway
  */
 class NationalIndexServiceTest extends TestCase {
 

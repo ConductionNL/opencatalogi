@@ -28,6 +28,7 @@ declare(strict_types=1);
 namespace Unit\Controller;
 
 use OCA\OpenCatalogi\Controller\WooController;
+use OCA\OpenCatalogi\Service\Inventarislijst;
 use OCA\OpenCatalogi\Service\WooService;
 use OCP\AppFramework\Http\DataDownloadResponse;
 use OCP\AppFramework\Http\JSONResponse;
@@ -45,12 +46,15 @@ class WooControllerTest extends TestCase {
 
 	private IRequest|MockObject $request;
 	private WooService|MockObject $wooService;
+	private Inventarislijst|MockObject $inventarislijst;
 	private IUserSession|MockObject $userSession;
 	private WooController $controller;
 
 	protected function setUp(): void {
 		$this->request = $this->createMock(IRequest::class);
 		$this->wooService = $this->createMock(WooService::class);
+		$this->inventarislijst = $this->createMock(Inventarislijst::class);
+		$this->wooService->method('getInventarislijst')->willReturn($this->inventarislijst);
 		$this->userSession = $this->createMock(IUserSession::class);
 
 		$l10n = $this->createMock(IL10N::class);
@@ -104,16 +108,17 @@ class WooControllerTest extends TestCase {
 		$this->withParams([]);
 
 		$rows = [['document' => 'doc-1', 'grond' => '5.1.2a']];
-		$this->wooService->expects($this->once())
+		$this->inventarislijst->expects($this->once())
 			->method('buildInventarislijst')
 			->with('batch-1')
 			->willReturn($rows);
-		$this->wooService->expects($this->once())
+		$this->inventarislijst->expects($this->once())
 			->method('renderInventarislijstCsv')
 			->with($rows)
 			->willReturn("document,grond\ndoc-1,5.1.2a\n");
 		// No format was requested, so the HTML renderer must not run.
-		$this->wooService->expects($this->never())->method('renderInventarislijstHtml');
+		$this->inventarislijst->expects($this->never())
+			->method('renderInventarislijstHtml');
 
 		$response = $this->controller->inventarislijst('batch-1');
 
@@ -126,15 +131,16 @@ class WooControllerTest extends TestCase {
 		$this->withParams(['format' => 'html']);
 
 		$rows = [['document' => 'doc-1']];
-		$this->wooService->method('buildInventarislijst')->willReturn($rows);
+		$this->inventarislijst->method('buildInventarislijst')->willReturn($rows);
 		// The HTML renderer receives the BATCH ID as well as the rows — it
 		// renders a titled reading-room page, not just a table, so dropping
 		// the id would still produce valid HTML and a passing status code.
-		$this->wooService->expects($this->once())
+		$this->inventarislijst->expects($this->once())
 			->method('renderInventarislijstHtml')
 			->with('batch-1', $rows)
 			->willReturn('<table><tr><td>doc-1</td></tr></table>');
-		$this->wooService->expects($this->never())->method('renderInventarislijstCsv');
+		$this->inventarislijst->expects($this->never())
+			->method('renderInventarislijstCsv');
 
 		$response = $this->controller->inventarislijst('batch-1');
 
@@ -152,12 +158,13 @@ class WooControllerTest extends TestCase {
 		$this->withParams(['format' => 'pdf']);
 
 		$rows = [['document' => 'doc-1']];
-		$this->wooService->method('buildInventarislijst')->willReturn($rows);
-		$this->wooService->expects($this->once())
+		$this->inventarislijst->method('buildInventarislijst')->willReturn($rows);
+		$this->inventarislijst->expects($this->once())
 			->method('renderInventarislijstPdf')
 			->with('batch-1', $rows)
 			->willReturn('%PDF-1.4 inventarislijst');
-		$this->wooService->expects($this->never())->method('renderInventarislijstCsv');
+		$this->inventarislijst->expects($this->never())
+			->method('renderInventarislijstCsv');
 
 		$response = $this->controller->inventarislijst('batch-1');
 
@@ -196,11 +203,12 @@ class WooControllerTest extends TestCase {
 	public function testInventarislijstUnknownFormatFallsBackToCsv(): void {
 		$this->withParams(params: ['format' => 'xlsx']);
 
-		$this->wooService->method('buildInventarislijst')->willReturn([]);
-		$this->wooService->expects($this->once())
+		$this->inventarislijst->method('buildInventarislijst')->willReturn([]);
+		$this->inventarislijst->expects($this->once())
 			->method('renderInventarislijstCsv')
 			->willReturn('');
-		$this->wooService->expects($this->never())->method('renderInventarislijstHtml');
+		$this->inventarislijst->expects($this->never())
+			->method('renderInventarislijstHtml');
 
 		$response = $this->controller->inventarislijst('batch-1');
 
@@ -210,7 +218,7 @@ class WooControllerTest extends TestCase {
 
 	public function testInventarislijstUnknownBatchReturns400(): void {
 		$this->withParams([]);
-		$this->wooService->method('buildInventarislijst')
+		$this->inventarislijst->method('buildInventarislijst')
 			->willThrowException(new \RuntimeException('unknown batch'));
 
 		$response = $this->controller->inventarislijst('nope');

@@ -105,16 +105,29 @@ describe('object store fetchRelatedData', () => {
 	])('derives the %s pagination', async (dataType, params, data, expected) => {
 		answer(data)
 
-		await store.fetchRelatedData({ type: 'publication', id: 'p1', dataType, params })
+		await store.fetchRelatedData({
+			type: 'publication',
+			id: 'p1',
+			dataType,
+			params,
+		})
 
 		expect(store.pagination[`publication_${dataType}`]).toEqual(expected)
 	})
 
 	it('stores logs as their results and anything else whole, without pagination when the answer has none', async () => {
 		answer({ results: [{ id: 'l' }] })
-		await store.fetchRelatedData({ type: 'publication', id: 'p1', dataType: 'logs' })
+		await store.fetchRelatedData({
+			type: 'publication',
+			id: 'p1',
+			dataType: 'logs',
+		})
 		answer({ items: 1 })
-		await store.fetchRelatedData({ type: 'publication', id: 'p1', dataType: 'uses' })
+		await store.fetchRelatedData({
+			type: 'publication',
+			id: 'p1',
+			dataType: 'uses',
+		})
 
 		expect(store.relatedData.publication).toEqual({
 			logs: [{ id: 'l' }],
@@ -128,7 +141,11 @@ describe('object store fetchRelatedData', () => {
 		answer({}, false)
 
 		await expect(
-			store.fetchRelatedData({ type: 'publication', id: 'p1', dataType: 'files' }),
+			store.fetchRelatedData({
+				type: 'publication',
+				id: 'p1',
+				dataType: 'files',
+			}),
 		).rejects.toThrow('Failed to fetch files for publication')
 		expect(consoleError).toHaveBeenCalled()
 	})

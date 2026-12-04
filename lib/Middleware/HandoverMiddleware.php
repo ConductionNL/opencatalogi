@@ -99,6 +99,8 @@ class HandoverMiddleware extends Middleware {
 	 *
 	 * @throws \Exception Anything that is not one of the markers.
 	 *
+	 * @SuppressWarnings(PHPMD.UnusedFormalParameter) Middleware fixes the signature; the answer depends on the exception alone.
+	 *
 	 * @spec openspec/changes/woo-request-intake-hands-over-to-dossiq/specs/woo-request-intake/spec.md#requirement-with-nothing-left-to-migrate-the-request-schema-is-read-only-req-whd-004
 	 */
 	public function afterException($controller, $methodName, \Exception $exception): Response {

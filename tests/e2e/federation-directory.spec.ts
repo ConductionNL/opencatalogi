@@ -117,7 +117,10 @@ test.describe('Federation directory: last successful sync', () => {
 		// the Actions button. global-setup sets the same flags for the administrator.
 		await context.addInitScript(() => {
 			window.localStorage.setItem('cn-support-dialog-shown:opencatalogi', '1')
-			window.localStorage.setItem('cn-walkthrough-seen:opencatalogi', '999.0.0')
+			window.localStorage.setItem(
+				'cn-walkthrough-seen:opencatalogi',
+				'999.0.0',
+			)
 		})
 		const page = await context.newPage()
 		await page.goto('/index.php/login')
@@ -133,9 +136,7 @@ test.describe('Federation directory: last successful sync', () => {
 			hasText: 'example.com',
 		})
 		if ((await row.count()) > 0) {
-			await row
-				.getByRole('button', { name: /^Actions|^Acties/ })
-				.click()
+			await row.getByRole('button', { name: /^Actions|^Acties/ }).click()
 		}
 		await expect(
 			page.getByRole('menuitem', { name: /Sync now|Nu synchroniseren/ }),

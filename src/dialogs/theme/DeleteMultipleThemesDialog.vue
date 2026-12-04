@@ -22,12 +22,7 @@ import { navigationStore, objectStore } from '../../store/store.js'
 			{{ t('opencatalogi', 'Themes successfully deleted') }}
 		</template>
 		<template #failure>
-			{{
-				t(
-					'opencatalogi',
-					'Something went wrong while deleting the themes',
-				)
-			}}
+			{{ t('opencatalogi', 'Something went wrong while deleting the themes') }}
 		</template>
 		<template #loading>
 			{{ t('opencatalogi', 'Themes are being deleted...') }}

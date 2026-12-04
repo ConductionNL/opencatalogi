@@ -737,7 +737,7 @@ describe('CatalogPublicationsIndex', () => {
 			expect(indexPage(wrapper).vm.$attrs.bulkActions).toEqual([])
 		})
 
-		it('keeps an action\'s menu flag when it binds the handler', async () => {
+		it("keeps an action's menu flag when it binds the handler", async () => {
 			objectStore.menuCatalogs = [catalog('woo', [19], [173])]
 			const { wrapper } = mountPage({
 				publicationPairConfig: {
@@ -762,7 +762,13 @@ describe('CatalogPublicationsIndex', () => {
 				.filter((action) => action.menu !== true)
 				.map((action) => action.id)
 
-			expect(underMore).toEqual(['lock', 'unlock', 'validate', 'merge', 'migrate'])
+			expect(underMore).toEqual([
+				'lock',
+				'unlock',
+				'validate',
+				'merge',
+				'migrate',
+			])
 			expect(asButtons).toEqual(['publish', 'depublish'])
 		})
 	})
@@ -771,14 +777,17 @@ describe('CatalogPublicationsIndex', () => {
 		const deleteDialog = {
 			title: 'Delete publication',
 			message: 'Do you want to delete "{name}"? This action cannot be undone.',
-			description: 'The publication and its attachments disappear from the public page and from the Woo sitemap. Archiving keeps them for the retention term instead.',
+			description:
+				'The publication and its attachments disappear from the public page and from the Woo sitemap. Archiving keeps them for the retention term instead.',
 		}
 		const publication = { id: 'p1', '@self': { register: 19, schema: 173 } }
 		const publiccode = { id: 'c1', '@self': { register: 19, schema: 184 } }
 
 		it('words the dialog for a publication and keeps the generic dialog for another schema', async () => {
 			objectStore.menuCatalogs = [catalog('woo', [19], [173, 184])]
-			const { wrapper } = mountPage({ publicationPairConfig: { deleteDialog } })
+			const { wrapper } = mountPage({
+				publicationPairConfig: { deleteDialog },
+			})
 			await flushPromises()
 			const page = indexPage(wrapper)
 
@@ -799,7 +808,9 @@ describe('CatalogPublicationsIndex', () => {
 				catalog('woo', [19], [173, 184]),
 				catalog('other', [19], [173]),
 			]
-			const { wrapper } = mountPage({ publicationPairConfig: { deleteDialog } })
+			const { wrapper } = mountPage({
+				publicationPairConfig: { deleteDialog },
+			})
 			await flushPromises()
 			await wrapper.setProps({ catalogSlug: 'other' })
 			await flushPromises()

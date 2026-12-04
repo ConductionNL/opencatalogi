@@ -53,7 +53,10 @@ async function status(request: APIRequestContext): Promise<Record<string, unknow
 test.describe('Council documents harvest settings', () => {
 	test('an administrator sets up the council harvest', async ({ page }) => {
 		const before = await status(page.request)
-		test.skip(before.integriq !== true, 'integriq is not enabled on this instance')
+		test.skip(
+			before.integriq !== true,
+			'integriq is not enabled on this instance',
+		)
 		const sources = (before.sources ?? []) as Array<Record<string, unknown>>
 		test.skip(
 			!sources.some((s) => s.slug === NOTUBIZ_SOURCE),
@@ -66,43 +69,72 @@ test.describe('Council documents harvest settings', () => {
 
 		// Pick the Notubiz source in the Source select and press Set up.
 		await section.getByTestId('council-harvest-source').click()
-		await page.getByRole('option', { name: /Notubiz/ }).first().click()
+		await page
+			.getByRole('option', { name: /Notubiz/ })
+			.first()
+			.click()
 		const setUp = page.waitForResponse(
-			(r) => r.url().includes('/api/settings/council-harvest/setup') && r.request().method() === 'POST',
+			(r) =>
+				r.url().includes('/api/settings/council-harvest/setup')
+				&& r.request().method() === 'POST',
 		)
 		await section.getByTestId('council-harvest-setup').click()
 		const answer = await setUp
-		expect(answer.status(), `set up -> ${answer.status()}: ${await answer.text()}`).toBe(200)
+		expect(
+			answer.status(),
+			`set up -> ${answer.status()}: ${await answer.text()}`,
+		).toBe(200)
 
 		// The synchronization and the file rule exist, and the section offers Run now and Switch on/off.
 		const after = await status(page.request)
 		expect(after.source).toBe(NOTUBIZ_SOURCE)
 		await expect(section.getByTestId('council-harvest-run')).toBeVisible()
 		await expect(
-			section.getByTestId('council-harvest-enable').or(section.getByTestId('council-harvest-disable')),
+			section
+				.getByTestId('council-harvest-enable')
+				.or(section.getByTestId('council-harvest-disable')),
 		).toBeVisible()
 
 		// Switch it on and off again, so the nightly schedule is never left running here.
 		if (await section.getByTestId('council-harvest-enable').isVisible()) {
 			await section.getByTestId('council-harvest-enable').click()
-			await expect(section.getByTestId('council-harvest-disable')).toBeVisible({ timeout: 30_000 })
+			await expect(section.getByTestId('council-harvest-disable')).toBeVisible(
+				{ timeout: 30_000 },
+			)
 		}
 		await section.getByTestId('council-harvest-disable').click()
-		await expect(section.getByTestId('council-harvest-enable')).toBeVisible({ timeout: 30_000 })
-		expect(((await status(page.request)).flow as Record<string, unknown> | null)?.enabled ?? false).toBe(false)
+		await expect(section.getByTestId('council-harvest-enable')).toBeVisible({
+			timeout: 30_000,
+		})
+		expect(
+			((await status(page.request)).flow as Record<string, unknown> | null)
+				?.enabled ?? false,
+		).toBe(false)
 	})
 
-	test('a visitor without a session cannot read or set up the harvest', async ({ browser }) => {
-		const context = await browser.newContext({ storageState: { cookies: [], origins: [] } })
+	test('a visitor without a session cannot read or set up the harvest', async ({
+		browser,
+	}) => {
+		const context = await browser.newContext({
+			storageState: { cookies: [], origins: [] },
+		})
 		try {
-			const read = await context.request.get(STATUS_API, { headers: JSON_HEADERS })
-			expect(read.ok(), `anonymous GET council-harvest -> ${read.status()}`).toBeFalsy()
+			const read = await context.request.get(STATUS_API, {
+				headers: JSON_HEADERS,
+			})
+			expect(
+				read.ok(),
+				`anonymous GET council-harvest -> ${read.status()}`,
+			).toBeFalsy()
 
 			const setUp = await context.request.post(`${STATUS_API}/setup`, {
 				headers: JSON_HEADERS,
 				data: { source: NOTUBIZ_SOURCE },
 			})
-			expect(setUp.ok(), `anonymous POST council-harvest/setup -> ${setUp.status()}`).toBeFalsy()
+			expect(
+				setUp.ok(),
+				`anonymous POST council-harvest/setup -> ${setUp.status()}`,
+			).toBeFalsy()
 		} finally {
 			await context.close()
 		}

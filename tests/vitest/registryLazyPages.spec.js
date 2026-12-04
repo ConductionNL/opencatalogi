@@ -17,15 +17,23 @@ import { describe, expect, it } from 'vitest'
 
 const ROOT = path.resolve(__dirname, '../..')
 const REGISTRY = fs.readFileSync(path.join(ROOT, 'src/registry.js'), 'utf8')
-const MANIFEST = JSON.parse(fs.readFileSync(path.join(ROOT, 'src/manifest.json'), 'utf8'))
+const MANIFEST = JSON.parse(
+	fs.readFileSync(path.join(ROOT, 'src/manifest.json'), 'utf8'),
+)
 // The fragments main.js merges into the manifest (src/manifest.d/*.json).
-const FRAGMENTS = fs.readdirSync(path.join(ROOT, 'src/manifest.d'))
+const FRAGMENTS = fs
+	.readdirSync(path.join(ROOT, 'src/manifest.d'))
 	.filter((file) => file.endsWith('.json'))
-	.map((file) => JSON.parse(fs.readFileSync(path.join(ROOT, 'src/manifest.d', file), 'utf8')))
+	.map((file) =>
+		JSON.parse(fs.readFileSync(path.join(ROOT, 'src/manifest.d', file), 'utf8')),
+	)
 
 // `const Name = lazyComponent(() => import('./views/…'), 'Name')`
-const LAZY = [...REGISTRY.matchAll(/const (\w+) = lazyComponent\(\(\) => import\('(\.\/[^']+)'\), '(\w+)'\)/g)]
-	.map(([, binding, file, name]) => ({ binding, file, name }))
+const LAZY = [
+	...REGISTRY.matchAll(
+		/const (\w+) = lazyComponent\(\(\) => import\('(\.\/[^']+)'\), '(\w+)'\)/g,
+	),
+].map(([, binding, file, name]) => ({ binding, file, name }))
 
 /**
  * Every `component` a manifest page names (custom pages).
@@ -48,12 +56,17 @@ describe('registry page views load lazily', () => {
 			if (name === 'CnFederationStatus') {
 				continue
 			}
-			expect(lazyNames, `${name} is a manifest page but not a lazy registry entry`).toContain(name)
+			expect(
+				lazyNames,
+				`${name} is a manifest page but not a lazy registry entry`,
+			).toContain(name)
 		}
 	})
 
 	it('imports no page view statically', () => {
-		const statics = [...REGISTRY.matchAll(/^import \w+ from '(\.\/views\/[^']+)'/gm)].map((m) => m[1])
+		const statics = [
+			...REGISTRY.matchAll(/^import \w+ from '(\.\/views\/[^']+)'/gm),
+		].map((m) => m[1])
 		// The flows sidebar mounts next to the canvas through CnAppRoot, not
 		// through CnPageRenderer, so it stays eager.
 		expect(statics).toEqual(['./views/flows/FlowDetailSidebar.vue'])
@@ -62,7 +75,10 @@ describe('registry page views load lazily', () => {
 	it('points every lazy entry at an existing file, named after its binding', () => {
 		expect(LAZY.length).toBe(11)
 		for (const entry of LAZY) {
-			expect(fs.existsSync(path.join(ROOT, 'src', entry.file)), entry.file).toBe(true)
+			expect(
+				fs.existsSync(path.join(ROOT, 'src', entry.file)),
+				entry.file,
+			).toBe(true)
 			expect(entry.name).toBe(entry.binding)
 		}
 	})

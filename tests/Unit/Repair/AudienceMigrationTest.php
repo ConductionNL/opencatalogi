@@ -34,6 +34,7 @@ use RuntimeException;
 
 /**
  * @covers \OCA\OpenCatalogi\Repair\SetPublicationAudiencePublic
+ * @uses \OCA\OpenCatalogi\Service\Publication\RequiredToPublish
  */
 final class AudienceMigrationTest extends TestCase {
 

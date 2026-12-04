@@ -51,6 +51,7 @@ use ReflectionMethod;
  * @covers \OCA\OpenCatalogi\Service\ErrorReport\ModeratorRecipients
  * @uses   \OCA\OpenCatalogi\Service\Publication\DocumentFacts
  * @uses   \OCA\OpenCatalogi\Controller\CorsAllowlist
+ * @uses \OCA\OpenCatalogi\Controller\AnswersCrossOriginSearchRequests
  */
 class ErrorReportControllerTest extends TestCase {
 

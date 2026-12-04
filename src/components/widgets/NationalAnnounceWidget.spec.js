@@ -28,7 +28,13 @@ function vm() {
 		props: { objectId: 'pub-1' },
 		global: {
 			mocks: { t: T },
-			stubs: { NcSelect: true, NcTextField: true, NcButton: true, NcNoteCard: true, NcLoadingIcon: true },
+			stubs: {
+				NcSelect: true,
+				NcTextField: true,
+				NcButton: true,
+				NcNoteCard: true,
+				NcLoadingIcon: true,
+			},
 		},
 	}).vm
 }
@@ -60,7 +66,9 @@ describe('NationalAnnounceWidget', () => {
 
 	it('names the known channels and passes any other through', () => {
 		const widget = vm()
-		expect(widget.channelLabel('national-publication-platform')).toBe('National publication platform')
+		expect(widget.channelLabel('national-publication-platform')).toBe(
+			'National publication platform',
+		)
 		expect(widget.channelLabel('local-channel')).toBe('Own channel')
 		expect(widget.channelLabel('rss')).toBe('rss')
 	})
@@ -70,7 +78,10 @@ describe('NationalAnnounceWidget', () => {
 		widget.publicationType = { value: 'staatscourant' }
 		widget.effectiveDate = '2026-12-01'
 
-		const decision = widget.announcementDecision({ id: 'stored', title: 'Besluit' })
+		const decision = widget.announcementDecision({
+			id: 'stored',
+			title: 'Besluit',
+		})
 
 		expect(decision).toEqual({
 			id: 'pub-1',
@@ -87,7 +98,10 @@ describe('NationalAnnounceWidget', () => {
 
 	it('lists delivered channels first, then unreachable ones with their reason', () => {
 		const rows = vm().toResults({
-			delivered: [{ channel: 'a', delivery: { identifier: 'id-1' } }, { channel: 'b' }],
+			delivered: [
+				{ channel: 'a', delivery: { identifier: 'id-1' } },
+				{ channel: 'b' },
+			],
 			unreachable: [{ channel: 'c', reason: 'down' }],
 		})
 
@@ -102,10 +116,14 @@ describe('NationalAnnounceWidget', () => {
 		expect(vm().toResults({})).toEqual([])
 	})
 	it('prefills the effective date with the stored validFrom', async () => {
-		axios.get.mockResolvedValueOnce({ data: { id: 'pub-1', validFrom: '2027-01-01' } })
+		axios.get.mockResolvedValueOnce({
+			data: { id: 'pub-1', validFrom: '2027-01-01' },
+		})
 		const widget = vm()
 		await flushPromises()
-		expect(axios.get).toHaveBeenCalledWith('/apps/openregister/api/objects/{register}/{schema}/{id}')
+		expect(axios.get).toHaveBeenCalledWith(
+			'/apps/openregister/api/objects/{register}/{schema}/{id}',
+		)
 		expect(widget.effectiveDate).toBe('2027-01-01')
 	})
 
@@ -116,7 +134,11 @@ describe('NationalAnnounceWidget', () => {
 		expect(empty.effectiveDate).toBe('')
 
 		let answer
-		axios.get.mockReturnValueOnce(new Promise((resolve) => { answer = resolve }))
+		axios.get.mockReturnValueOnce(
+			new Promise((resolve) => {
+				answer = resolve
+			}),
+		)
 		const typed = vm()
 		typed.effectiveDate = '2026-12-01'
 		answer({ data: { validFrom: '2027-01-01' } })
@@ -135,22 +157,43 @@ describe('NationalAnnounceWidget announce()', () => {
 		axios.get.mockResolvedValue({ data: { title: 'Besluit' } })
 		axios.post.mockResolvedValue({
 			data: {
-				delivered: [{ channel: 'local-channel', delivery: { identifier: 'L-1' } }],
-				unreachable: [{ channel: 'national-publication-platform', reason: 'timeout' }],
+				delivered: [
+					{ channel: 'local-channel', delivery: { identifier: 'L-1' } },
+				],
+				unreachable: [
+					{ channel: 'national-publication-platform', reason: 'timeout' },
+				],
 			},
 		})
 		const widget = vm()
 
 		await widget.announce()
 
-		expect(axios.get).toHaveBeenCalledWith('/apps/openregister/api/objects/{register}/{schema}/{id}')
+		expect(axios.get).toHaveBeenCalledWith(
+			'/apps/openregister/api/objects/{register}/{schema}/{id}',
+		)
 		expect(axios.post).toHaveBeenCalledTimes(1)
 		const [url, payload] = axios.post.mock.calls[0]
 		expect(url).toBe('/apps/opencatalogi/api/publications/announce')
-		expect(payload.decision).toMatchObject({ title: 'Besluit', id: 'pub-1', publicationType: '', effectiveDate: '' })
+		expect(payload.decision).toMatchObject({
+			title: 'Besluit',
+			id: 'pub-1',
+			publicationType: '',
+			effectiveDate: '',
+		})
 		expect(widget.results).toEqual([
-			{ channel: 'local-channel', delivered: true, identifier: 'L-1', reason: '' },
-			{ channel: 'national-publication-platform', delivered: false, identifier: '', reason: 'timeout' },
+			{
+				channel: 'local-channel',
+				delivered: true,
+				identifier: 'L-1',
+				reason: '',
+			},
+			{
+				channel: 'national-publication-platform',
+				delivered: false,
+				identifier: '',
+				reason: 'timeout',
+			},
 		])
 		expect(widget.error).toBe('')
 		expect(widget.announcing).toBe(false)
@@ -159,13 +202,21 @@ describe('NationalAnnounceWidget announce()', () => {
 	it('reads a failed post that still carries notices as the answer', async () => {
 		axios.get.mockResolvedValue({ data: {} })
 		axios.post.mockRejectedValue({
-			response: { status: 502, data: { notices: ['partial'], unreachable: [{ channel: 'x', reason: 'down' }] } },
+			response: {
+				status: 502,
+				data: {
+					notices: ['partial'],
+					unreachable: [{ channel: 'x', reason: 'down' }],
+				},
+			},
 		})
 		const widget = vm()
 
 		await widget.announce()
 
-		expect(widget.results).toEqual([{ channel: 'x', delivered: false, identifier: '', reason: 'down' }])
+		expect(widget.results).toEqual([
+			{ channel: 'x', delivered: false, identifier: '', reason: 'down' },
+		])
 		expect(widget.error).toBe('')
 	})
 

@@ -27,6 +27,8 @@ declare(strict_types=1);
 
 namespace OCA\OpenCatalogi\BackgroundJob;
 
+use DateTimeInterface;
+use DateTimeZone;
 use OCA\OpenCatalogi\Contract\DocumentReferenceProbeInterface;
 use OCA\OpenCatalogi\Contract\DocumentReferencesInterface;
 use OCP\AppFramework\Utility\ITimeFactory;
@@ -73,6 +75,8 @@ class DocumentReferenceCheck extends TimedJob {
 	 *
 	 * @return void
 	 *
+	 * @SuppressWarnings(PHPMD.UnusedFormalParameter) The job signature; the job takes no argument.
+	 *
 	 * @spec openspec/changes/integration-publish-by-reference/specs/publication-document-references/spec.md#requirement-broken-references-are-shown-before-readers-find-them-req-pbr-003
 	 */
 	protected function run($argument): void {
@@ -87,7 +91,7 @@ class DocumentReferenceCheck extends TimedJob {
 	 * @spec openspec/changes/integration-publish-by-reference/specs/publication-document-references/spec.md#requirement-broken-references-are-shown-before-readers-find-them-req-pbr-003
 	 */
 	public function checkAll(): array {
-		$checkedAt = $this->time->getDateTime('now', new \DateTimeZone('UTC'))->format(\DateTimeInterface::ATOM);
+		$checkedAt = $this->time->getDateTime('now', new DateTimeZone('UTC'))->format(DateTimeInterface::ATOM);
 		$checked = 0;
 		$unreachable = 0;
 

@@ -37,6 +37,9 @@ use Psr\Log\LoggerInterface;
  * Tests for RedactionSetup.
  *
  * @covers \OCA\OpenCatalogi\Service\Redaction\RedactionSetup
+ * @uses \OCA\OpenCatalogi\Service\Publication\RedactedValues
+ * @uses \OCA\OpenCatalogi\Service\Redaction\RedactedTextLayer
+ * @uses \OCA\OpenCatalogi\Service\Redaction\ScanReader
  */
 class RedactionSetupTest extends TestCase {
 

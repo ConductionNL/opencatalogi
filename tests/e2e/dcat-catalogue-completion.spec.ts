@@ -37,7 +37,10 @@ test.describe('DCAT catalogue completion', () => {
 
 		const list = await admin.get(`${API_BASE}/dcat/licences`)
 		expect(list.ok(), `licences: ${await list.text()}`).toBe(true)
-		const rows = ((await list.json())?.results ?? []) as Array<{ iri: string; label: string }>
+		const rows = ((await list.json())?.results ?? []) as Array<{
+			iri: string
+			label: string
+		}>
 		expect(rows.length).toBeGreaterThan(1)
 		const chosen = rows.find((row) => row.iri !== original) ?? rows[0]
 
@@ -49,15 +52,25 @@ test.describe('DCAT catalogue completion', () => {
 			await field.click()
 			await field.fill('vrij te gebruiken')
 			// NcSelect options carry no accessible name of their own: find them by their text.
-			await expect(page.getByRole('option').filter({ hasText: 'vrij te gebruiken' })).toHaveCount(0)
+			await expect(
+				page.getByRole('option').filter({ hasText: 'vrij te gebruiken' }),
+			).toHaveCount(0)
 			await field.fill(chosen.label)
-			await page.getByRole('option').filter({ hasText: chosen.label }).first().click()
-			await expect(block.getByTestId('dcat-default-licence-message')).toContainText('Default licence saved.')
+			await page
+				.getByRole('option')
+				.filter({ hasText: chosen.label })
+				.first()
+				.click()
+			await expect(
+				block.getByTestId('dcat-default-licence-message'),
+			).toContainText('Default licence saved.')
 
 			const after = await admin.get(`${API_BASE}/settings`)
 			expect((await after.json())?.configuration?.[KEY]).toBe(chosen.iri)
 
-			const refused = await admin.put(`${API_BASE}/settings`, { data: { [KEY]: 'vrij te gebruiken' } })
+			const refused = await admin.put(`${API_BASE}/settings`, {
+				data: { [KEY]: 'vrij te gebruiken' },
+			})
 			expect(refused.status()).toBe(400)
 			const kept = await admin.get(`${API_BASE}/settings`)
 			expect((await kept.json())?.configuration?.[KEY]).toBe(chosen.iri)
@@ -73,26 +86,39 @@ test.describe('DCAT catalogue completion', () => {
 	 */
 	test('a publication takes its licence from the list', async ({ request }) => {
 		const scope = await publicationScope(request)
-		const schema = await (await request.get(`${OR_API}/schemas/${scope.schema}`)).json()
+		const schema = await (
+			await request.get(`${OR_API}/schemas/${scope.schema}`)
+		).json()
 		expect(schema?.properties?.license?.['x-value-list']).toBe('licence')
 
-		const rows = ((await (await request.get(`${API_BASE}/dcat/licences`)).json())?.results ?? []) as Array<{ iri: string }>
+		const rows = ((await (await request.get(`${API_BASE}/dcat/licences`)).json())
+			?.results ?? []) as Array<{ iri: string }>
 		expect(rows.length).toBeGreaterThan(0)
 
 		const objects = `${OR_API}/objects/${scope.register}/${scope.schema}`
 		const listed = await request.post(objects, {
-			data: { title: `dcc-${Date.now()} licensed`, status: 'draft', license: rows[0].iri },
+			data: {
+				title: `dcc-${Date.now()} licensed`,
+				status: 'draft',
+				license: rows[0].iri,
+			},
 		})
 		expect(listed.ok(), `listed: ${await listed.text()}`).toBe(true)
 		const id = String((await listed.json()).id)
 
 		try {
 			const unlisted = await request.post(objects, {
-				data: { title: `dcc-${Date.now()} unlisted`, status: 'draft', license: 'vrij te gebruiken' },
+				data: {
+					title: `dcc-${Date.now()} unlisted`,
+					status: 'draft',
+					license: 'vrij te gebruiken',
+				},
 			})
 			expect(unlisted.ok()).toBe(false)
 			expect(await unlisted.text()).toMatch(/licen[cs]e/i)
-			expect((await (await request.get(`${objects}/${id}`)).json())?.license).toBe(rows[0].iri)
+			expect(
+				(await (await request.get(`${objects}/${id}`)).json())?.license,
+			).toBe(rows[0].iri)
 		} finally {
 			await request.delete(`${objects}/${id}`).catch(() => undefined)
 		}

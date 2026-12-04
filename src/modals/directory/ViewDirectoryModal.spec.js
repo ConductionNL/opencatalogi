@@ -35,7 +35,9 @@ function mountModal(listing) {
  * @return {string[]} The texts
  */
 function details(wrapper) {
-	return wrapper.findAll('.detailItem').map((d) => `${d.find('strong').text()} ${d.find('span').text()}`)
+	return wrapper
+		.findAll('.detailItem')
+		.map((d) => `${d.find('strong').text()} ${d.find('span').text()}`)
 }
 
 describe('ViewDirectoryModal', () => {
@@ -68,7 +70,11 @@ describe('ViewDirectoryModal', () => {
 			'Organization: Org',
 		])
 		const types = wrapper.findAll('.publicationTypeItem')
-		expect(types.map((p) => p.find('strong').text())).toEqual(['Besluit', 'Rapport', 'Plain'])
+		expect(types.map((p) => p.find('strong').text())).toEqual([
+			'Besluit',
+			'Rapport',
+			'Plain',
+		])
 		expect(types[0].find('.description').text()).toBe('Decisions')
 		expect(types[1].find('.description').exists()).toBe(false)
 		expect(wrapper.find('pre').text()).toBe(JSON.stringify({ a: 1 }, null, 2))
@@ -96,13 +102,17 @@ describe('ViewDirectoryModal', () => {
 
 		expect(wrapper.find('h2').text()).toBe('Directory Listing')
 		expect(wrapper.find('.directoryDetails').exists()).toBe(false)
-		expect(wrapper.find('.emptyState').text()).toBe('No directory listing selected')
+		expect(wrapper.find('.emptyState').text()).toBe(
+			'No directory listing selected',
+		)
 	})
 
 	it('renders nothing while another modal is open', () => {
 		navigationStore.modal = 'other'
 
-		expect(mountModal({ name: 'Peer' }).find('.modal__content').exists()).toBe(false)
+		expect(mountModal({ name: 'Peer' }).find('.modal__content').exists()).toBe(
+			false,
+		)
 	})
 
 	it('closes and clears the active listing', async () => {

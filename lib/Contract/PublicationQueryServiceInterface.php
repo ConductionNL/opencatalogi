@@ -3,6 +3,9 @@
 /**
  * Contract of PublicationQueryService, for callers in other components.
  *
+ * @contract-shift internal-only — applyVisitorLanguage(), languageHeaders() and stripEmptyValues() moved behind getVisitorLanguage()
+ *     and getEmptyValuePruner(); only PublicationQueryService implements this contract and every caller is in this repository.
+ *
  * @category Contract
  * @package  OCA\OpenCatalogi\Contract
  *
@@ -303,42 +306,26 @@ interface PublicationQueryServiceInterface {
 	public function findObjectInCatalog(array $catalog, string $id, object $objectService): ?object;
 
 	/**
-	 * Recursively strips empty values (null, empty string, empty array) from an array.
+	 * The visitor's language: what a public visitor asks for, handed to OpenRegister
+	 * before a public read, and the language headers of the answer.
 	 *
-	 * Used to reduce API response payload by omitting properties that have no value.
-	 * Values of 0, false, and "0" are preserved as they are meaningful.
-	 *
-	 * @param array $data The data array to strip empty values from.
-	 *
-	 * @return array The data with empty values removed.
-	 *
-	 * @spec exclude Response-shaping plumbing extracted from PublicationsController; recursively
-	 *       prunes empty values to slim the payload, no domain behavior.
-	 */
-	public function stripEmptyValues(array $data): array;
-
-	/**
-	 * Hand the visitor's language (`_lang`, `language`, then `Accept-Language`;
-	 * Dutch when none is valid) to OpenRegister before a public read.
-	 *
-	 * @param array<string, mixed> $queryParams The request query parameters.
-	 * @param string $acceptLanguage The Accept-Language header, or ''.
-	 *
-	 * @return string The language asked of OpenRegister.
+	 * @return VisitorLanguageInterface The visitor language.
 	 *
 	 * @spec openspec/changes/archive/2026-11-24-publication-translations/specs/publications/spec.md#requirement-the-public-api-answers-in-the-visitor-s-language-req-ptr-002
-	 * @contract-shift new-contract — added for publication-translations; PublicationQueryService is the one implementation.
+	 *
+	 * @contract-shift internal-only — only PublicationQueryService implements it.
 	 */
-	public function applyVisitorLanguage(array $queryParams, string $acceptLanguage): string;
+	public function getVisitorLanguage(): VisitorLanguageInterface;
 
 	/**
-	 * The language headers of a public answer: Content-Language,
-	 * X-Source-Language and, when a field fell back, X-Content-Language-Fallback.
+	 * The pruner of an answer's empty values: null and empty strings go, recursively;
+	 * 0, false and "0" stay.
 	 *
-	 * @return array<string, string> Header name to value.
+	 * @return EmptyValuePrunerInterface The pruner.
 	 *
-	 * @spec openspec/changes/archive/2026-11-24-publication-translations/specs/publications/spec.md#requirement-the-public-api-answers-in-the-visitor-s-language-req-ptr-002
-	 * @contract-shift new-contract — added for publication-translations; PublicationQueryService is the one implementation.
+	 * @spec exclude Response-shaping plumbing; hands out the pruner of an answer's empty values.
+	 *
+	 * @contract-shift internal-only — only PublicationQueryService implements it.
 	 */
-	public function languageHeaders(): array;
+	public function getEmptyValuePruner(): EmptyValuePrunerInterface;
 }//end interface

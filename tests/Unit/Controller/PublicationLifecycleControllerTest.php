@@ -34,6 +34,9 @@ use PHPUnit\Framework\TestCase;
  * @covers \OCA\OpenCatalogi\Controller\PublicationLifecycleController
  * @covers \OCA\OpenCatalogi\Service\Publication\PublicationLifecycleTable
  * @covers \OCA\OpenCatalogi\Service\SettingsService::shippedSchema
+ * @uses \OCA\OpenCatalogi\Middleware\Support\ApiPathAliases
+ * @uses \OCA\OpenCatalogi\Middleware\Support\StandardProtocolPaths
+ * @uses \OCA\OpenCatalogi\Service\SettingsService
  */
 final class PublicationLifecycleControllerTest extends TestCase {
 

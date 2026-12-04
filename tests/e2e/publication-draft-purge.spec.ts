@@ -87,7 +87,9 @@ test.describe('Permanent delete of a draft', () => {
 		// The action sits on the Visibility card, below the fold; the detail grid
 		// mounts a widget when it scrolls into view.
 		const purge = page.getByRole('button', { name: DELETE_PERMANENTLY })
-		await expect(page.locator('[gs-id]').first()).toBeAttached({ timeout: 30_000 })
+		await expect(page.locator('[gs-id]').first()).toBeAttached({
+			timeout: 30_000,
+		})
 		await page.mouse.move(800, 400)
 		await expect(async () => {
 			await page.mouse.wheel(0, 400)

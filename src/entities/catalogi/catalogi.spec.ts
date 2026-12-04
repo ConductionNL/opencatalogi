@@ -65,11 +65,17 @@ describe('Catalogi Store', () => {
 		const catalogi = new Catalogi({
 			...mockCatalogi,
 			hasDcat: true,
-			dcatLicense: 'http://publications.europa.eu/resource/authority/licence/CC0',
+			dcatLicense:
+				'http://publications.europa.eu/resource/authority/licence/CC0',
 		})
 
 		expect(catalogi.hasDcat).toBe(true)
-		expect(catalogi.dcatLicense).toBe('http://publications.europa.eu/resource/authority/licence/CC0')
-		expect(new Catalogi({ ...mockCatalogi, hasDcat: 'yes' as unknown as boolean }).hasDcat).toBe(false)
+		expect(catalogi.dcatLicense).toBe(
+			'http://publications.europa.eu/resource/authority/licence/CC0',
+		)
+		expect(
+			new Catalogi({ ...mockCatalogi, hasDcat: 'yes' as unknown as boolean })
+				.hasDcat,
+		).toBe(false)
 	})
 })

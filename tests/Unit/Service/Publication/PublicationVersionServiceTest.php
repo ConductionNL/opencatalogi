@@ -38,7 +38,6 @@ use RuntimeException;
 /**
  * @covers \OCA\OpenCatalogi\Service\Publication\PublicationVersionService
  * @uses \OCA\OpenCatalogi\Service\Publication\PublicationStateService
- * @uses \OCA\OpenCatalogi\Service\CanonicalOrder
  */
 final class PublicationVersionServiceTest extends TestCase {
 

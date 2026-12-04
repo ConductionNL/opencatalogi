@@ -10,7 +10,10 @@
 import ViewCatalogi from './ViewCatalogi.vue'
 import { navigationStore, objectStore } from '../../store/store.js'
 
-jest.mock('@nextcloud/l10n', () => ({ translate: (app, text) => text, t: (app, text) => text }))
+jest.mock('@nextcloud/l10n', () => ({
+	translate: (app, text) => text,
+	t: (app, text) => text,
+}))
 jest.mock('@nextcloud/vue', () => ({}))
 jest.mock('../../store/store.js', () => ({
 	navigationStore: { setModal: jest.fn(), setDialog: jest.fn() },
@@ -45,7 +48,10 @@ beforeEach(() => {
 
 describe('ViewCatalogi state', () => {
 	it('opens on the registers tab of three', () => {
-		expect(ViewCatalogi.data.call(vm())).toEqual({ activeTab: 0, tabs: ['Registers', 'Schemas', 'Organization'] })
+		expect(ViewCatalogi.data.call(vm())).toEqual({
+			activeTab: 0,
+			tabs: ['Registers', 'Schemas', 'Organization'],
+		})
 	})
 
 	it('shows the active catalogue', () => {
@@ -60,20 +66,33 @@ describe('ViewCatalogi state', () => {
 		const organization = { id: 'o1', title: 'Gemeente' }
 		objectStore.getObject.mockReturnValue(organization)
 
-		expect(ViewCatalogi.computed.organization.call(vm({ activeCatalog: { organization: 'o1' } }))).toBe(organization)
+		expect(
+			ViewCatalogi.computed.organization.call(
+				vm({ activeCatalog: { organization: 'o1' } }),
+			),
+		).toBe(organization)
 		expect(objectStore.getObject).toHaveBeenCalledWith('organization', 'o1')
 	})
 
 	it('has no organisation without one on the catalogue, or without a catalogue', () => {
-		expect(ViewCatalogi.computed.organization.call(vm({ activeCatalog: { organization: '' } }))).toBeNull()
-		expect(ViewCatalogi.computed.organization.call(vm({ activeCatalog: null }))).toBeNull()
+		expect(
+			ViewCatalogi.computed.organization.call(
+				vm({ activeCatalog: { organization: '' } }),
+			),
+		).toBeNull()
+		expect(
+			ViewCatalogi.computed.organization.call(vm({ activeCatalog: null })),
+		).toBeNull()
 		expect(objectStore.getObject).not.toHaveBeenCalled()
 	})
 })
 
 describe('ViewCatalogi lookups', () => {
 	it('finds a register and a schema by id among the available ones', () => {
-		objectStore.availableRegisters = [{ id: 1, title: 'Publicaties' }, { id: 2, title: 'Woo' }]
+		objectStore.availableRegisters = [
+			{ id: 1, title: 'Publicaties' },
+			{ id: 2, title: 'Woo' },
+		]
 		objectStore.availableSchemas = [{ id: 10, title: 'Besluit' }]
 		const ctx = vm()
 
@@ -121,7 +140,9 @@ describe('ViewCatalogi actions', () => {
 
 		expect(ctx.$router.push).not.toHaveBeenCalled()
 		expect(navigationStore.setModal).not.toHaveBeenCalled()
-		expect(error).toHaveBeenCalledWith('[ViewCatalogi#viewCatalog] Cannot navigate: catalog or slug is missing')
+		expect(error).toHaveBeenCalledWith(
+			'[ViewCatalogi#viewCatalog] Cannot navigate: catalog or slug is missing',
+		)
 		error.mockRestore()
 	})
 
@@ -129,7 +150,10 @@ describe('ViewCatalogi actions', () => {
 		vm().deleteCatalog()
 
 		expect(navigationStore.setModal).toHaveBeenCalledWith(false)
-		expect(navigationStore.setDialog).toHaveBeenCalledWith('deleteObject', { objectType: 'catalog', dialogTitle: 'Catalogus' })
+		expect(navigationStore.setDialog).toHaveBeenCalledWith('deleteObject', {
+			objectType: 'catalog',
+			dialogTitle: 'Catalogus',
+		})
 	})
 
 	it('opens the organisation on the organisations page', () => {
@@ -138,7 +162,10 @@ describe('ViewCatalogi actions', () => {
 
 		ctx.goToOrganization()
 
-		expect(objectStore.setActiveObject).toHaveBeenCalledWith('organization', organization)
+		expect(objectStore.setActiveObject).toHaveBeenCalledWith(
+			'organization',
+			organization,
+		)
 		expect(navigationStore.setModal).toHaveBeenCalledWith(false)
 		expect(ctx.$router.push).toHaveBeenCalledWith('/organizations')
 	})

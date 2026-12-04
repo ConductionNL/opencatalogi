@@ -46,7 +46,8 @@ const SEEDED_MAPPING = 'DCAT dataset to publication (draft)'
 // opt-in, so the instance cannot harvest its own DCAT feed: the default is this
 // repository's copy on development, read from raw.githubusercontent.com (as in
 // harvest-feed.spec.ts).
-const FIXTURE_URL = process.env.HARVEST_FIXTURE_URL
+const FIXTURE_URL =
+	process.env.HARVEST_FIXTURE_URL
 	?? 'https://raw.githubusercontent.com/ConductionNL/opencatalogi/development/tests/fixtures/harvest/dcat-catalog.jsonld'
 
 /**
@@ -56,7 +57,11 @@ const FIXTURE_URL = process.env.HARVEST_FIXTURE_URL
  * @param label The select's label.
  * @param option The option to pick.
  */
-async function pick(page: Page, label: string, option: string | RegExp): Promise<void> {
+async function pick(
+	page: Page,
+	label: string,
+	option: string | RegExp,
+): Promise<void> {
 	await page.getByRole('dialog').getByLabel(label).click()
 	// Filter on the text: NcSelect's ellipsised option renders its label as two
 	// block spans, so its accessible name does not read as the label (harvest-feed.spec.ts).
@@ -74,10 +79,17 @@ async function pick(page: Page, label: string, option: string | RegExp): Promise
  * @param catalogue The title of the catalogue the feed fills.
  * @return The source id.
  */
-async function createFeedWithPolicy(page: Page, name: string, policy: string, catalogue: string): Promise<string> {
+async function createFeedWithPolicy(
+	page: Page,
+	name: string,
+	policy: string,
+	catalogue: string,
+): Promise<string> {
 	await page.goto(`${BASE}${SETTINGS_PAGE}`, { waitUntil: 'domcontentloaded' })
 	const section = page.locator('#section-harvest-feeds')
-	await expect(section.getByRole('heading', { name: 'Harvest feeds' })).toBeVisible({ timeout: 30_000 })
+	await expect(
+		section.getByRole('heading', { name: 'Harvest feeds' }),
+	).toBeVisible({ timeout: 30_000 })
 	await section.getByRole('button', { name: 'New' }).click()
 	const modal = page.getByRole('dialog')
 	await modal.getByLabel('Name').fill(name)
@@ -87,15 +99,24 @@ async function createFeedWithPolicy(page: Page, name: string, policy: string, ca
 	await pick(page, 'Mapping', SEEDED_MAPPING)
 	// The fixture predates the DCAT-AP-NL shape (no dcat:theme and the like), so
 	// the feed reads it unvalidated; a refused dataset is harvest-observability's scenario.
-	await modal.getByRole('switch', { name: 'Validate datasets' }).uncheck({ force: true })
+	await modal
+		.getByRole('switch', { name: 'Validate datasets' })
+		.uncheck({ force: true })
 	// NcCheckboxRadioSwitch lays its label span over the input; the click lands on the label.
 	await modal.getByRole('radio', { name: policy }).check({ force: true })
 	// The modal posts through generateUrl, which leaves /index.php out on an
 	// instance with pretty URLs, so match the route without it.
-	const saved = page.waitForResponse((r) => r.url().includes('/apps/opencatalogi/api/harvest/feeds') && r.request().method() === 'POST')
+	const saved = page.waitForResponse(
+		(r) =>
+			r.url().includes('/apps/opencatalogi/api/harvest/feeds')
+			&& r.request().method() === 'POST',
+	)
 	await modal.getByRole('button', { name: 'Save' }).click()
 	const response = await saved
-	expect(response.ok(), `saving the feed: ${response.status()} ${await response.text()}`).toBe(true)
+	expect(
+		response.ok(),
+		`saving the feed: ${response.status()} ${await response.text()}`,
+	).toBe(true)
 	const body = await response.json()
 	return String(body.id ?? body.source?.id)
 }
@@ -129,8 +150,13 @@ async function runOnce(request: APIRequestContext, sourceId: string): Promise<vo
  * @param sourceId The source.
  * @return The records.
  */
-async function conflicts(request: APIRequestContext, sourceId: string): Promise<Array<Record<string, unknown>>> {
-	const answer = await request.get(`${OR_API}/sources/${sourceId}/sync-records?status=conflict`)
+async function conflicts(
+	request: APIRequestContext,
+	sourceId: string,
+): Promise<Array<Record<string, unknown>>> {
+	const answer = await request.get(
+		`${OR_API}/sources/${sourceId}/sync-records?status=conflict`,
+	)
 	expect(answer.ok()).toBe(true)
 	const body = await answer.json()
 	return body.results ?? body
@@ -143,7 +169,10 @@ async function conflicts(request: APIRequestContext, sourceId: string): Promise<
  * @param sourceId The source.
  * @return Object uuid per external id.
  */
-async function harvested(request: APIRequestContext, sourceId: string): Promise<Map<string, string>> {
+async function harvested(
+	request: APIRequestContext,
+	sourceId: string,
+): Promise<Map<string, string>> {
 	const answer = await request.get(`${OR_API}/sources/${sourceId}/sync-records`)
 	expect(answer.ok()).toBe(true)
 	const body = await answer.json()
@@ -164,7 +193,10 @@ async function harvested(request: APIRequestContext, sourceId: string): Promise<
  * @param sourceId The source.
  * @return The object path prefix.
  */
-async function targetOf(request: APIRequestContext, sourceId: string): Promise<string> {
+async function targetOf(
+	request: APIRequestContext,
+	sourceId: string,
+): Promise<string> {
 	const source = await (await request.get(`${OR_API}/sources/${sourceId}`)).json()
 	return `${OR_API}/objects/${source.targetRegister}/${source.targetSchema}`
 }
@@ -178,7 +210,11 @@ test.describe('Harvest conflicts', () => {
 
 	test.beforeAll(async () => {
 		await fx.init()
-		catalogue = (await fx.createCatalog('Harvest conflicts', { slug: `${fx.prefix}-harvest-conflicts` })).title
+		catalogue = (
+			await fx.createCatalog('Harvest conflicts', {
+				slug: `${fx.prefix}-harvest-conflicts`,
+			})
+		).title
 	})
 
 	test.afterEach(async ({ request }) => {
@@ -195,8 +231,16 @@ test.describe('Harvest conflicts', () => {
 		await fx.dispose()
 	})
 
-	test('an administrator picks a policy and OpenRegister stores its strategy', async ({ page, request }) => {
-		const id = await createFeedWithPolicy(page, `policy-${newRunId()}`, 'Keep ours, store theirs aside', catalogue)
+	test('an administrator picks a policy and OpenRegister stores its strategy', async ({
+		page,
+		request,
+	}) => {
+		const id = await createFeedWithPolicy(
+			page,
+			`policy-${newRunId()}`,
+			'Keep ours, store theirs aside',
+			catalogue,
+		)
 		sources.push(id)
 
 		const source = await (await request.get(`${OR_API}/sources/${id}`)).json()
@@ -204,16 +248,26 @@ test.describe('Harvest conflicts', () => {
 		expect(source.conflictRules ?? null).toBeNull()
 	})
 
-	test('an editor merges one field and the item leaves the queue', async ({ page, request }) => {
+	test('an editor merges one field and the item leaves the queue', async ({
+		page,
+		request,
+	}) => {
 		const run = newRunId()
-		const id = await createFeedWithPolicy(page, `merge-${run}`, 'Ask a person', catalogue)
+		const id = await createFeedWithPolicy(
+			page,
+			`merge-${run}`,
+			'Ask a person',
+			catalogue,
+		)
 		sources.push(id)
 
 		// First run harvests the datasets into publications; a local edit, then a re-run, collides.
 		await runOnce(request, id)
 		const target = await targetOf(request, id)
 		const objects = await harvested(request, id)
-		harvestedObjects.push(...[...objects.values()].map((uuid) => `${target}/${uuid}`))
+		harvestedObjects.push(
+			...[...objects.values()].map((uuid) => `${target}/${uuid}`),
+		)
 		const [externalId, uuid] = objects.entries().next().value ?? []
 		expect(uuid, 'the first run harvested a publication').toBeTruthy()
 		const publicationPath = `${target}/${uuid}`
@@ -226,7 +280,10 @@ test.describe('Harvest conflicts', () => {
 		expect((await conflicts(request, id)).length).toBeGreaterThan(0)
 
 		await page.goto(`${BASE}${APP}/harvest/review`)
-		await page.getByRole('row', { name: new RegExp(`Local title ${run}`) }).getByRole('button', { name: 'Decide' }).click()
+		await page
+			.getByRole('row', { name: new RegExp(`Local title ${run}`) })
+			.getByRole('button', { name: 'Decide' })
+			.click()
 		const modal = page.getByRole('dialog')
 		await modal.getByLabel('Keep for title').click()
 		await page.getByRole('option', { name: 'Harvested' }).click()
@@ -240,20 +297,37 @@ test.describe('Harvest conflicts', () => {
 		expect(merged.description).toBe('Local description')
 		// This item left the queue. Other datasets of the same fixture may wait as a
 		// pre-existing claim when an earlier harvest of it is still on the instance.
-		expect((await conflicts(request, id)).map((record) => record.externalId)).not.toContain(externalId)
+		expect(
+			(await conflicts(request, id)).map((record) => record.externalId),
+		).not.toContain(externalId)
 	})
 
-	test('a bulk keep-ours over two items empties the queue', async ({ page, request }) => {
+	test('a bulk keep-ours over two items empties the queue', async ({
+		page,
+		request,
+	}) => {
 		const run = newRunId()
-		const id = await createFeedWithPolicy(page, `bulk-${run}`, 'Ask a person', catalogue)
+		const id = await createFeedWithPolicy(
+			page,
+			`bulk-${run}`,
+			'Ask a person',
+			catalogue,
+		)
 		sources.push(id)
 
 		await runOnce(request, id)
 		const target = await targetOf(request, id)
 		const objects = [...(await harvested(request, id)).entries()]
 		harvestedObjects.push(...objects.map(([, uuid]) => `${target}/${uuid}`))
-		expect(objects.length, 'the first run harvested two publications or more').toBeGreaterThanOrEqual(2)
-		const [first, second] = objects.slice(0, 2).map(([externalId, uuid]) => ({ externalId, id: uuid, path: `${target}/${uuid}` }))
+		expect(
+			objects.length,
+			'the first run harvested two publications or more',
+		).toBeGreaterThanOrEqual(2)
+		const [first, second] = objects.slice(0, 2).map(([externalId, uuid]) => ({
+			externalId,
+			id: uuid,
+			path: `${target}/${uuid}`,
+		}))
 		for (const publication of [first, second]) {
 			await request.patch(publication.path, {
 				data: { title: `Ours ${publication.id}` },
@@ -264,15 +338,24 @@ test.describe('Harvest conflicts', () => {
 
 		await page.goto(`${BASE}${APP}/harvest/review`)
 		for (const publication of [first, second]) {
-			await page.getByRole('row', { name: new RegExp(`Ours ${publication.id}`) }).getByRole('checkbox').check()
+			await page
+				.getByRole('row', { name: new RegExp(`Ours ${publication.id}`) })
+				.getByRole('checkbox')
+				.check()
 		}
 		await page.getByRole('button', { name: 'Keep ours' }).click()
 		// The page lists every feed's conflicts, so other items may still wait:
 		// these two rows leave the page and leave this feed's queue.
 		for (const publication of [first, second]) {
-			await expect(page.getByRole('row', { name: new RegExp(`Ours ${publication.id}`) })).toHaveCount(0)
+			await expect(
+				page.getByRole('row', {
+					name: new RegExp(`Ours ${publication.id}`),
+				}),
+			).toHaveCount(0)
 		}
-		const waiting = (await conflicts(request, id)).map((record) => record.externalId)
+		const waiting = (await conflicts(request, id)).map(
+			(record) => record.externalId,
+		)
 		expect(waiting).not.toContain(first.externalId)
 		expect(waiting).not.toContain(second.externalId)
 

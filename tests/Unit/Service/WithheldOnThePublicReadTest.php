@@ -96,6 +96,9 @@ class PublicReadObjectService {
  * @uses \OCA\OpenCatalogi\Service\ReadsObjectProperties
  * @covers \OCA\OpenCatalogi\Controller\PublicationsController
  * @covers \OCA\OpenCatalogi\Controller\FederationController
+ * @covers \OCA\OpenCatalogi\Controller\FederationReads
+ * @covers \OCA\OpenCatalogi\Controller\FederationUsage
+ * @covers \OCA\OpenCatalogi\Controller\OptionalServices
  * @uses \OCA\OpenCatalogi\Controller\CorsSettings
  * @uses \OCA\OpenCatalogi\Service\Publication\PublicationLinkRules
  * @uses \OCA\OpenCatalogi\Service\Publication\PublicationRelations
@@ -104,6 +107,10 @@ class PublicReadObjectService {
  * @uses \OCA\OpenCatalogi\Controller\PublicationRead
  * @uses \OCA\OpenCatalogi\Service\OpenRegisterLookup
  * @uses \OCA\OpenCatalogi\Contract\PublicationUsage
+ * @uses \OCA\OpenCatalogi\Controller\AnswersCrossOriginSearchRequests
+ * @uses \OCA\OpenCatalogi\Controller\CorsAllowlist
+ * @uses \OCA\OpenCatalogi\Http\DcatNegotiation
+ * @uses \OCA\OpenCatalogi\Service\Publication\LocalPublicationState
  */
 class WithheldOnThePublicReadTest extends TestCase {
 
