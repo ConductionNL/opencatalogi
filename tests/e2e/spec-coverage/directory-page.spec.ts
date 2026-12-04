@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: EUPL-1.2
  *
  * Behavioral UI coverage for the OpenCatalogi Directory page, reached via
- * its CnAppNav entry (AdminGroup).
+ * its CnAppNav entry in the Advanced (settings) foldout.
  *
  * REPAIRED: the page no longer renders the old CnFederationStatus surface
  * (`cn-federation-status` / `cn-federation-status-summary` testids no
@@ -25,7 +25,7 @@ test.describe('directory-page', () => {
 	}) => {
 		const errors = trackPageErrors(page)
 		await bootApp(page)
-		await navTo(page, 'DirectoryMenu')
+		await navTo(page, 'DirectoryMenu', true)
 
 		// The directory summary surface must mount (not the dashboard).
 		await expect(
