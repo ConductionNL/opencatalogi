@@ -474,27 +474,15 @@ const DEFAULT_LAYOUT = [
 		gridWidth: 12,
 		gridHeight: 5,
 	},
-	{
-		id: 11,
-		widgetId: 'usage',
-		gridX: 0,
-		gridY: 11,
-		gridWidth: 8,
-		gridHeight: 5,
-	},
-	{
-		id: 12,
-		widgetId: 'popular-searches',
-		gridX: 8,
-		gridY: 11,
-		gridWidth: 4,
-		gridHeight: 5,
-	},
+	// TODO: Re-add when the usage and search widgets mean something to a Woo user (#3221). Do NOT remove.
+	// Restoring them puts the status lists below back at gridY 16.
+	// { id: 11, widgetId: 'usage', gridX: 0, gridY: 11, gridWidth: 8, gridHeight: 5 },
+	// { id: 12, widgetId: 'popular-searches', gridX: 8, gridY: 11, gridWidth: 4, gridHeight: 5 },
 	{
 		id: 6,
 		widgetId: 'concept-publications',
 		gridX: 0,
-		gridY: 16,
+		gridY: 11,
 		gridWidth: 4,
 		gridHeight: 5,
 	},
@@ -502,7 +490,7 @@ const DEFAULT_LAYOUT = [
 		id: 8,
 		widgetId: 'published-publications',
 		gridX: 4,
-		gridY: 16,
+		gridY: 11,
 		gridWidth: 4,
 		gridHeight: 5,
 	},
@@ -510,7 +498,7 @@ const DEFAULT_LAYOUT = [
 		id: 10,
 		widgetId: 'depublished-publications',
 		gridX: 8,
-		gridY: 16,
+		gridY: 11,
 		gridWidth: 4,
 		gridHeight: 5,
 	},
@@ -671,11 +659,9 @@ function chartWidgetDefs() {
 			t('opencatalogi', 'Publications by Category'),
 		),
 		customWidget('activity', t('opencatalogi', 'Activity')),
-		customWidget('usage', t('opencatalogi', 'Publication views')),
-		customWidget(
-			'popular-searches',
-			t('opencatalogi', 'Popular Search Terms'),
-		),
+		// TODO: Re-add with their layout entries (#3221). Do NOT remove.
+		// customWidget('usage', t('opencatalogi', 'Publication views')),
+		// customWidget('popular-searches', t('opencatalogi', 'Popular Search Terms')),
 	]
 }
 
@@ -988,8 +974,9 @@ export default {
 					this.fetchPublicationAggregations(),
 					settle(this.fetchAllPublications(), 'publications'),
 					settle(this.fetchActivityChart(), 'activity'),
-					settle(this.fetchUsageChart(), 'usage'),
-					settle(this.fetchPopularSearchTerms(), 'searches'),
+					// TODO: Re-add with the usage and search widgets (#3221). Do NOT remove.
+					// settle(this.fetchUsageChart(), 'usage'),
+					// settle(this.fetchPopularSearchTerms(), 'searches'),
 				])
 				await categories
 			} catch (err) {
