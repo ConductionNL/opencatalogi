@@ -6,5 +6,49 @@
 		{ "name": "Catalogs", "path": "/index.php/apps/opencatalogi/catalogi" },
 		{ "name": "Directory", "path": "/index.php/apps/opencatalogi/directory" },
 		{ "name": "Flows", "path": "/index.php/apps/opencatalogi/flows" }
+	],
+	"exceptions": [
+		{
+			"request": "GET /index.php/apps/opencatalogi/api/metrics",
+			"budgetMs": 400,
+			"reason": "The Prometheus metrics count every register and federation peer on each scrape; they are not cached yet.",
+			"expires": "2027-02-26"
+		},
+		{
+			"request": "GET /index.php/apps/opencatalogi/api/settings",
+			"budgetMs": 200,
+			"reason": "The settings answer resolves every configured register and schema; it sits on the budget line on shared runners.",
+			"expires": "2027-02-26"
+		},
+		{
+			"request": "GET /apps/opencatalogi/api/*/sitemaps/*/validate",
+			"budgetMs": 200,
+			"reason": "The DIWOO sitemap validator builds the sitemap and checks it against the XSD in one request.",
+			"expires": "2027-02-26"
+		},
+		{
+			"request": "GET /apps/opencatalogi/api/catalogs/*/dcat/donl-validate",
+			"budgetMs": 200,
+			"reason": "The data.overheid.nl report builds the whole DCAT document before it validates it.",
+			"expires": "2027-02-26"
+		},
+		{
+			"request": "GET /apps/opencatalogi/api/catalogs/*/ooapi/validate",
+			"budgetMs": 200,
+			"reason": "The OOAPI validator builds the feed before it checks it, in one request.",
+			"expires": "2027-02-26"
+		},
+		{
+			"request": "GET /apps/opencatalogi/api/catalogs/*/quality",
+			"budgetMs": 200,
+			"reason": "The quality roll-up reads every publication of the catalog to score it.",
+			"expires": "2027-02-26"
+		},
+		{
+			"request": "POST /*apps/openregister/api/objects/*",
+			"budgetMs": 300,
+			"reason": "The collections create their fixtures through OpenRegister, whose object save runs its own validation and audit trail.",
+			"expires": "2027-02-26"
+		}
 	]
 }
