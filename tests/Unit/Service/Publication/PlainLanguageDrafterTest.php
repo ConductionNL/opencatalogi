@@ -144,7 +144,7 @@ class PlainLanguageDrafterTest extends TestCase {
 
 		return new PlainLanguageDrafter(
 			$this->tasks,
-			new PlainSummaryStore($openRegister, $this->rights, $session, $l10n, $logger),
+			new PlainSummaryStore($openRegister, $this->rights, $l10n, $logger),
 			$this->provenance,
 			$session,
 			$l10n,

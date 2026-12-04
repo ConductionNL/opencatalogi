@@ -121,8 +121,11 @@ class CompletenessSweepService {
 			'now'      => $now,
 		];
 		for ($page = 1; $page <= self::MAX_PAGES; $page++) {
-			$rows   = $this->page(scope: $scope, page: $page);
-			$counts = $this->sweepRows(rows: $rows, scope: $scope, counts: $counts);
+			$rows = $this->page(scope: $scope, page: $page);
+			foreach ($this->sweepRows(rows: $rows, scope: $scope) as $count => $added) {
+				$counts[$count] += $added;
+			}
+
 			if (count($rows) < self::PAGE) {
 				break;
 			}
@@ -132,17 +135,17 @@ class CompletenessSweepService {
 	}//end sweep()
 
 	/**
-	 * Re-evaluate the publications of one page whose date passed, adding to the counts.
+	 * Re-evaluate the publications of one page whose date passed, and count them.
 	 *
 	 * @param array<int, mixed> $rows The page.
 	 * @param array<string, mixed> $scope The ObjectService, register, schema and the window.
-	 * @param array{checked: int, changed: int, failed: int} $counts The counts so far.
 	 *
-	 * @return array{checked: int, changed: int, failed: int} The counts after this page.
+	 * @return array{checked: int, changed: int, failed: int} The counts of this page.
 	 *
 	 * @spec openspec/changes/archive/2026-11-25-publication-tells-its-source/specs/publications/spec.md#requirement-a-publication-records-whether-it-is-complete-and-public-req-pts-002
 	 */
-	private function sweepRows(array $rows, array $scope, array $counts): array {
+	private function sweepRows(array $rows, array $scope): array {
+		$counts = ['checked' => 0, 'changed' => 0, 'failed' => 0];
 		foreach ($rows as $row) {
 			if (is_array($row) === false || $this->datePassed(publication: $row, scope: $scope) === false) {
 				continue;

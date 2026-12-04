@@ -29,6 +29,7 @@ declare(strict_types=1);
 
 namespace OCA\OpenCatalogi\Service\Publication;
 
+use OCA\OpenCatalogi\Harvest\IntegriqSourceReader;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 
@@ -38,29 +39,6 @@ use Psr\Log\LoggerInterface;
  * @spec openspec/specs/publication-inspection-and-the-national-indexes/spec.md#requirement-official-notices-reach-the-national-platform-and-the-local-channel-req-pin-107
  */
 final class ChannelGateway {
-
-	/**
-	 * The gateway services this app will accept, in order.
-	 *
-	 * Both names are tried because the app id moves per app. Pointing at one
-	 * name nothing answers to would turn every delivery into a silent no-op.
-	 *
-	 * @var array<int, string>
-	 */
-	private const GATEWAY_SERVICES = [
-		'OCA\Integriq\Service\CallService',
-		'OCA\OpenConnector\Service\CallService',
-	];
-
-	/**
-	 * The source stores this app will accept, in order, for the same reason.
-	 *
-	 * @var array<int, string>
-	 */
-	private const SOURCE_STORES = [
-		'OCA\Integriq\Service\ConnectionStore',
-		'OCA\OpenConnector\Service\ConnectionStore',
-	];
 
 	/**
 	 * Constructor.
@@ -197,13 +175,15 @@ final class ChannelGateway {
 	 *
 	 * @spec openspec/specs/publication-inspection-and-the-national-indexes/spec.md#requirement-official-notices-reach-the-national-platform-and-the-local-channel-req-pin-107
 	 */
-	public function gateway(array $services = self::GATEWAY_SERVICES): object {
+	public function gateway(array $services = IntegriqSourceReader::CALL_SERVICES): object {
 		foreach ($services as $service) {
 			try {
-				return $this->container->get($service);
+				$found = $this->container->get($service);
 			} catch (\Throwable $e) {
 				continue;
 			}
+
+			return $found;
 		}
 
 		throw new IndexUnreachableException(
@@ -225,7 +205,7 @@ final class ChannelGateway {
 	 * @spec openspec/specs/publication-inspection-and-the-national-indexes/spec.md#requirement-official-notices-reach-the-national-platform-and-the-local-channel-req-pin-107
 	 */
 	public function channelSource(string $channel, string $slug): object {
-		$source = $this->gateway(services: self::SOURCE_STORES)->findSourceBySlug(slug: $slug);
+		$source = $this->gateway(services: IntegriqSourceReader::SOURCE_STORES)->findSourceBySlug(slug: $slug);
 		if ($source === null) {
 			throw new IndexUnreachableException(
 				message: 'The integriq source "' . $slug . '" set for the channel "' . $channel . '" does not exist.'

@@ -83,20 +83,7 @@ final class PublicationFiles {
 	 * @spec openspec/changes/attachments-are-files/specs/publication-attachments/spec.md#requirement-a-withdrawn-attachment-carries-its-withdrawal-on-the-file-req-att-103
 	 */
 	public function endFileWindow(int $fileId): ?string {
-		try {
-			$files = $this->container->get('OCA\OpenRegister\Files\Db\FileMapper');
-			if (is_object($files) === false || method_exists($files, 'setPublicationWindowForFile') === false) {
-				return null;
-			}
-
-			$current = ($files->findByFileIds([$fileId])[$fileId] ?? null);
-			$window = 'OCA\OpenRegister\Files\Db\PublicationWindow';
-			$files->setPublicationWindowForFile($fileId, new $window($current?->getPublished(), new DateTime()));
-		} catch (\Throwable $e) {
-			return $e->getMessage();
-		}
-
-		return null;
+		return $this->setFileWindowEnd(fileId: $fileId, end: new DateTime());
 	}//end endFileWindow()
 
 	/**
@@ -134,6 +121,22 @@ final class PublicationFiles {
 	 * @spec openspec/changes/attachments-are-files/specs/publication-attachments/spec.md#requirement-a-withdrawn-attachment-stays-withdrawn-req-att-104
 	 */
 	public function reopenFileWindow(int $fileId): ?string {
+		return $this->setFileWindowEnd(fileId: $fileId, end: null);
+	}//end reopenFileWindow()
+
+	/**
+	 * Set the end of a file's own publication window, keeping its start.
+	 *
+	 * An OpenRegister without file publication windows is left as it was.
+	 *
+	 * @param int           $fileId The file id.
+	 * @param DateTime|null $end    The new end; null leaves the window open.
+	 *
+	 * @return string|null Null when the window is set (or there is none), else why it is not.
+	 *
+	 * @spec openspec/changes/attachments-are-files/specs/publication-attachments/spec.md#requirement-a-withdrawn-attachment-carries-its-withdrawal-on-the-file-req-att-103
+	 */
+	private function setFileWindowEnd(int $fileId, ?DateTime $end): ?string {
 		try {
 			$files = $this->container->get('OCA\OpenRegister\Files\Db\FileMapper');
 			if (is_object($files) === false || method_exists($files, 'setPublicationWindowForFile') === false) {
@@ -142,13 +145,13 @@ final class PublicationFiles {
 
 			$current = ($files->findByFileIds([$fileId])[$fileId] ?? null);
 			$window = 'OCA\OpenRegister\Files\Db\PublicationWindow';
-			$files->setPublicationWindowForFile($fileId, new $window($current?->getPublished(), null));
+			$files->setPublicationWindowForFile($fileId, new $window($current?->getPublished(), $end));
 		} catch (\Throwable $e) {
 			return $e->getMessage();
 		}
 
 		return null;
-	}//end reopenFileWindow()
+	}//end setFileWindowEnd()
 
 	/**
 	 * Keep why and by whom a file was withdrawn in its OpenRegister labels.

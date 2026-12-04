@@ -746,7 +746,7 @@ XML;
 			$this->settingsService,
 			$this->config,
 			$this->urlGenerator,
-			new \OCA\OpenCatalogi\Service\Disclosure\PublicationIndexFieldMapper($dispatcher)
+			new ReadinessSections(fieldMapper: new \OCA\OpenCatalogi\Service\Disclosure\PublicationIndexFieldMapper($dispatcher))
 		);
 	}
 }

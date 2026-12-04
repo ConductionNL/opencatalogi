@@ -29,9 +29,9 @@ declare(strict_types=1);
 
 namespace OCA\OpenCatalogi\Service\Redaction;
 
-use OCA\OpenCatalogi\Service\Publication\RedactionVerdict;
 use OCA\OpenCatalogi\Service\Disclosure\BatchPublicationWriter;
 use OCA\OpenCatalogi\Service\Disclosure\DocumentRedactor;
+use OCA\OpenCatalogi\Service\Publication\RedactionVerdict;
 use OCP\Files\File;
 use OCP\IL10N;
 use Psr\Container\ContainerInterface;
@@ -64,9 +64,9 @@ final class RedactedCopyCheck {
 	 * verifier's verdict is `clean`. Changed bytes alone are never enough.
 	 *
 	 * @param File $original The original document.
-	 * @param mixed $redacted What OpenRegister returned.
-	 * @param mixed $residuals Findings OpenRegister could not remove.
-	 * @param mixed $verification OpenRegister's verdict on the redacted file (REQ-RRS-001).
+	 * @param array{file: mixed, residuals: mixed, verification: mixed} $redaction What OpenRegister returned, the findings it
+	 *                                                                             could not remove, and its verdict on the
+	 *                                                                             redacted file (REQ-RRS-001).
 	 *
 	 * @return array{refusal: string|null, hash: string, verification: array<string, mixed>} Why it is refused, or null;
 	 *     the redacted file's hash; and the verdict's summary once the bytes passed.
@@ -74,13 +74,14 @@ final class RedactedCopyCheck {
 	 * @spec openspec/changes/woo-redaction-pipeline/specs/woo-transparency/spec.md#requirement-a-partly-public-document-is-published-only-as-a-verified-redacted-version-req-wrp-001
 	 * @spec openspec/changes/archive/2026-11-29-woo-redaction-scans-and-text-layer/specs/woo-transparency/spec.md#requirement-the-woo-pipeline-trusts-only-the-engines-verdict-and-its-human-gate-req-wrt-002
 	 */
-	public function acceptance(File $original, mixed $redacted, mixed $residuals, mixed $verification): array {
+	public function acceptance(File $original, array $redaction): array {
+		$redacted = $redaction['file'];
 		$refused = ['refusal' => null, 'hash' => '', 'verification' => []];
 		if (($redacted instanceof File) === false || $redacted->getId() === $original->getId()) {
 			return ['refusal' => $this->l10n->t('OpenRegister did not return a separate redacted file.')] + $refused;
 		}
 
-		$refusal = $this->residualRefusal(residuals: $residuals);
+		$refusal = $this->residualRefusal(residuals: $redaction['residuals']);
 		if ($refusal !== null) {
 			return ['refusal' => $refusal] + $refused;
 		}
@@ -90,7 +91,7 @@ final class RedactedCopyCheck {
 			return ['refusal' => $this->l10n->t('The redacted file cannot be verified.')] + $refused;
 		}
 
-		$verdict = new RedactionVerdict(verification: $verification);
+		$verdict = new RedactionVerdict(verification: $redaction['verification']);
 
 		return ['refusal' => $verdict->refusal(l10n: $this->l10n), 'hash' => $hash, 'verification' => $verdict->summary()];
 	}//end acceptance()
@@ -148,15 +149,14 @@ final class RedactedCopyCheck {
 	 * its redacted file must still carry the recorded hash.
 	 *
 	 * @param array<string, mixed> $assessment The assessment.
-	 * @param string|null $batchId The batch, whose creator owns relative references.
-	 * @param string $fallbackOwner The acting officer, when the batch names no creator.
+	 * @param string $owner The owner of relative references: the batch's creator, else the acting officer ({@see ownerOf()}).
 	 *
 	 * @return string|null
 	 *
 	 * @spec openspec/changes/archive/2026-11-29-woo-document-assessment-screen/specs/woo-transparency/spec.md#requirement-a-person-marks-a-redaction-verified-before-it-can-be-published-req-wda-004
 	 * @spec openspec/changes/archive/2026-11-29-woo-redaction-scans-and-text-layer/specs/woo-transparency/spec.md#requirement-the-woo-pipeline-trusts-only-the-engines-verdict-and-its-human-gate-req-wrt-002
 	 */
-	public function refusal(array $assessment, ?string $batchId, string $fallbackOwner): ?string {
+	public function refusal(array $assessment, string $owner): ?string {
 		$refusal = $this->statusRefusal(assessment: $assessment);
 		if ($refusal !== null) {
 			return $refusal;
@@ -169,7 +169,7 @@ final class RedactedCopyCheck {
 			'redactionHash' => (string)($assessment['anonymizedDocumentHash'] ?? ''),
 			'redactionVerdict' => (new RedactionVerdict(verification: ($assessment['redactionVerification'] ?? null)))->verdict(),
 		];
-		if ($this->isVerified(listing: $listing, owner: $this->ownerOf(batchId: $batchId, fallback: $fallbackOwner)) === false) {
+		if ($this->isVerified(listing: $listing, owner: $owner) === false) {
 			return $this->l10n->t('The redacted file no longer matches the version that was verified.');
 		}
 

@@ -191,7 +191,9 @@ class DocumentRedactor {
 	 * @spec openspec/changes/archive/2026-11-29-woo-redaction-scans-and-text-layer/specs/woo-transparency/spec.md#requirement-the-woo-pipeline-trusts-only-the-engines-verdict-and-its-human-gate-req-wrt-002
 	 */
 	public function verificationRefusal(array $assessment, ?string $batchId, string $fallbackOwner): ?string {
-		return $this->gate->copies()->refusal(assessment: $assessment, batchId: $batchId, fallbackOwner: $fallbackOwner);
+		$copies = $this->gate->copies();
+
+		return $copies->refusal(assessment: $assessment, owner: $copies->ownerOf(batchId: $batchId, fallback: $fallbackOwner));
 	}//end verificationRefusal()
 
 	/**
@@ -407,7 +409,10 @@ class DocumentRedactor {
 	 * @spec openspec/changes/archive/2026-11-29-woo-redaction-scans-and-text-layer/specs/woo-transparency/spec.md#requirement-the-woo-pipeline-trusts-only-the-engines-verdict-and-its-human-gate-req-wrt-002
 	 */
 	public function verify(File $original, mixed $redacted, mixed $residuals, mixed $verification = null): array {
-		$accepted = $this->gate->copies()->acceptance(original: $original, redacted: $redacted, residuals: $residuals, verification: $verification);
+		$accepted = $this->gate->copies()->acceptance(
+			original: $original,
+			redaction: ['file' => $redacted, 'residuals' => $residuals, 'verification' => $verification]
+		);
 		if ($accepted['refusal'] !== null || ($redacted instanceof File) === false) {
 			$result = $this->failed(reason: (string)$accepted['refusal']);
 			$result['redactionVerification'] = $accepted['verification'];

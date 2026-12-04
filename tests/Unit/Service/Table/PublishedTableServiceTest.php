@@ -206,6 +206,7 @@ class TableFakeOpenRegister {
  * Publishing a CSV as a table, and reading its rows and dictionary.
  *
  * @covers \OCA\OpenCatalogi\Service\Table\PublishedTableService
+ * @covers \OCA\OpenCatalogi\Service\Table\TableImport
  * @uses   \OCA\OpenCatalogi\Service\Table\ColumnTypes
  * @uses   \OCA\OpenCatalogi\Contract\TableFile
  * @uses   \OCA\OpenCatalogi\Service\Table\TableImportRun
@@ -751,9 +752,9 @@ class PublishedTableServiceTest extends TestCase {
 	public function testAReimportOfAStoredTable(): void {
 		$this->openRegister->schema = new TableFakeEntity(['id' => 42]);
 
-		// importTable() is private; reimport() reaches it only through the file lookup this test bypasses.
-		$importTable = \Closure::bind(fn (...$arguments) => $this->importTable(...$arguments), $this->service, PublishedTableService::class);
-		$table = $importTable(
+		// importer() is private; reimport() reaches it only through the file lookup this test bypasses.
+		$importer = \Closure::bind(fn () => $this->importer(), $this->service, PublishedTableService::class);
+		$table = $importer()->again(
 			table: [
 				'id' => 't9',
 				'publication' => 'p1',

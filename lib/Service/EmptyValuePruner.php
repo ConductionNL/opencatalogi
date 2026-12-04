@@ -55,7 +55,11 @@ class EmptyValuePruner implements EmptyValuePrunerInterface {
 		$result = [];
 		foreach ($data as $key => $value) {
 			if (is_array($value) === true) {
-				$this->processArrayValue(result: $result, key: $key, value: $value);
+				$stripped = $this->prunedArray(value: $value);
+				if (empty($stripped) === false) {
+					$result[$key] = $stripped;
+				}
+
 				continue;
 			}//end if
 
@@ -70,39 +74,29 @@ class EmptyValuePruner implements EmptyValuePrunerInterface {
 	}//end stripEmptyValues()
 
 	/**
-	 * Process a single array value during empty-value stripping.
+	 * One array value with its empty values stripped; the caller drops it when nothing is left.
 	 *
 	 * Handles both sequential (list) and associative arrays, recursing into nested arrays.
 	 *
-	 * @param array $result Reference to the result array being built.
-	 * @param int|string $key The key for this value.
 	 * @param array $value The array value to process.
 	 *
-	 * @return void
+	 * @return array The stripped value.
 	 */
-	private function processArrayValue(array &$result, int|string $key, array $value): void {
-		if (array_is_list($value) === true) {
-			$stripped = [];
-			foreach ($value as $item) {
-				if (is_array($item) === false) {
-					$stripped[] = $item;
-					continue;
-				}
-
-				$stripped[] = $this->stripEmptyValues(data: $item);
-			}
-
-			if (empty($stripped) === false) {
-				$result[$key] = $stripped;
-			}
-
-			return;
+	private function prunedArray(array $value): array {
+		if (array_is_list($value) === false) {
+			return $this->stripEmptyValues(data: $value);
 		}
 
-		$stripped = $this->stripEmptyValues(data: $value);
-		if (empty($stripped) === false) {
-			$result[$key] = $stripped;
+		$stripped = [];
+		foreach ($value as $item) {
+			if (is_array($item) === true) {
+				$item = $this->stripEmptyValues(data: $item);
+			}
+
+			$stripped[] = $item;
 		}
 
-	}//end processArrayValue()
+		return $stripped;
+
+	}//end prunedArray()
 }//end class

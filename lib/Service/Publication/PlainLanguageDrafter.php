@@ -118,7 +118,7 @@ class PlainLanguageDrafter implements PlainSummaryDrafterInterface {
 	 * @spec openspec/changes/archive/2026-11-25-publication-plain-language-and-translation/specs/publications/spec.md#requirement-a-drafted-plain-summary-is-a-suggestion-an-officer-accepts-req-ppl-002
 	 */
 	public function draft(string $publicationId): array {
-		$publication = $this->asArray(object: $this->store->writable(publicationId: $publicationId));
+		$publication = $this->asArray(object: $this->writable(publicationId: $publicationId));
 		$this->assertAvailable();
 
 		$task = new Task(
@@ -195,7 +195,7 @@ class PlainLanguageDrafter implements PlainSummaryDrafterInterface {
 	 * @spec openspec/changes/archive/2026-11-25-publication-plain-language-and-translation/specs/publications/spec.md#requirement-a-drafted-plain-summary-is-a-suggestion-an-officer-accepts-req-ppl-002
 	 */
 	public function poll(string $publicationId, int $taskId): array {
-		$this->store->writable(publicationId: $publicationId);
+		$this->writable(publicationId: $publicationId);
 		$task = $this->ownTask(publicationId: $publicationId, taskId: $taskId);
 		if ($task === null) {
 			throw new PlainSummaryRefusal(reason: 'task-not-found', status: 404);
@@ -246,7 +246,7 @@ class PlainLanguageDrafter implements PlainSummaryDrafterInterface {
 	 * @spec openspec/changes/archive/2026-11-25-publication-plain-language-and-translation/specs/publications/spec.md#requirement-a-drafted-plain-summary-is-a-suggestion-an-officer-accepts-req-ppl-002
 	 */
 	public function accept(string $publicationId, string $text, string $level, ?int $fromTaskId = null): array {
-		$publication = $this->store->writable(publicationId: $publicationId);
+		$publication = $this->writable(publicationId: $publicationId);
 		$text = trim($text);
 		$this->assertAcceptable(text: $text, level: $level);
 
@@ -427,6 +427,26 @@ class PlainLanguageDrafter implements PlainSummaryDrafterInterface {
 		return $provider;
 
 	}//end providerOf()
+
+	/**
+	 * The publication, when the caller is signed in, may read it and may update it.
+	 *
+	 * @param string $publicationId The publication id.
+	 *
+	 * @return object The publication as OpenRegister returned it.
+	 *
+	 * @throws PlainSummaryRefusal 401 without a session, 404 when it cannot be read, 403 without the update right, 503 when the register fails.
+	 *
+	 * @spec openspec/changes/archive/2026-11-25-publication-plain-language-and-translation/specs/publications/spec.md#requirement-a-drafted-plain-summary-is-a-suggestion-an-officer-accepts-req-ppl-002
+	 */
+	private function writable(string $publicationId): object {
+		if ($this->userSession->getUser() === null) {
+			throw new PlainSummaryRefusal(reason: 'not-logged-in', status: 401);
+		}
+
+		return $this->store->writable(publicationId: $publicationId);
+
+	}//end writable()
 
 	/**
 	 * The current user's id.

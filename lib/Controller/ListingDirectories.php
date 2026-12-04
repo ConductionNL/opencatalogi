@@ -84,17 +84,28 @@ final class ListingDirectories {
 		try {
 			$this->directoryService->validateOutboundUrl($directoryUrl);
 		} catch (InvalidArgumentException $exception) {
-			return new JSONResponse(
-				data: [
-					'message' => $this->l10n->t('Invalid directory URL'),
-					'error' => $exception->getMessage(),
-				],
-				statusCode: 400
-			);
+			return $this->invalidUrl(exception: $exception);
 		}
 
 		return null;
 	}//end urlRefusal()
+
+	/**
+	 * The 400 for a directory URL the directory service refused, echoing why.
+	 *
+	 * @param InvalidArgumentException $exception The refusal.
+	 *
+	 * @return JSONResponse The answer.
+	 */
+	private function invalidUrl(InvalidArgumentException $exception): JSONResponse {
+		return new JSONResponse(
+			data: [
+				'message' => $this->l10n->t('Invalid directory URL'),
+				'error' => $exception->getMessage(),
+			],
+			statusCode: 400
+		);
+	}//end invalidUrl()
 
 	/**
 	 * Add a listing by syncing the directory at a URL, answering each failure.
@@ -110,13 +121,7 @@ final class ListingDirectories {
 			$result = $this->directoryService->syncDirectory($url);
 		} catch (InvalidArgumentException $exception) {
 			// Validation errors: echo the caller's own input back as a safe message.
-			return new JSONResponse(
-				data: [
-					'message' => $this->l10n->t('Invalid directory URL'),
-					'error' => $exception->getMessage(),
-				],
-				statusCode: 400
-			);
+			return $this->invalidUrl(exception: $exception);
 		} catch (GuzzleException $exception) {
 			// Network/HTTP error: log server-side, return generic 502 — do not reflect
 			// upstream response body (SSRF oracle risk).
@@ -129,14 +134,8 @@ final class ListingDirectories {
 				statusCode: 502
 			);
 		} catch (\Exception $exception) {
-			// Unexpected error: log server-side with trace, return generic 500.
-			$this->logger?->error(
-				'[ListingsController::add] Directory sync failed',
-				[
-					'error' => $exception->getMessage(),
-					'trace' => $exception->getTraceAsString(),
-				]
-			);
+			// Unexpected error: log server-side (the logger writes the trace), return generic 500.
+			$this->logger?->error('[ListingsController::add] Directory sync failed', ['exception' => $exception]);
 			return new JSONResponse(
 				data: ['message' => $this->l10n->t('Internal server error')],
 				statusCode: 500

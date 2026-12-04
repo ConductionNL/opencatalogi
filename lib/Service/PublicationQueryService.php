@@ -459,7 +459,7 @@ class PublicationQueryService implements PublicationQueryServiceInterface {
 			return null;
 		}
 
-		$this->getCatalogScopeRecorder()->recordCatalogScope(schemaIds: $scope['schemas'], registerIds: $scope['registers']);
+		$this->recordCatalogScope(schemaIds: $scope['schemas'], registerIds: $scope['registers']);
 
 		return $scope;
 	}//end guardedCatalogScope()
@@ -2464,7 +2464,7 @@ class PublicationQueryService implements PublicationQueryServiceInterface {
 		// ['19', 19] does not list everything twice.
 		$scope = CatalogScopeIds::forCatalog(catalog: $catalog);
 		$scope = ['schemas' => array_values(array_unique($scope['schemas'])), 'registers' => array_values(array_unique($scope['registers']))];
-		$this->getCatalogScopeRecorder()->recordCatalogScope(schemaIds: $scope['schemas'], registerIds: $scope['registers']);
+		$this->recordCatalogScope(schemaIds: $scope['schemas'], registerIds: $scope['registers']);
 
 		return self::withRegisterScope(searchQuery: self::withSchemaScope(searchQuery: $searchQuery, scope: $scope), registers: $scope['registers']);
 	}//end buildCatalogSearchQuery()
@@ -2740,13 +2740,18 @@ class PublicationQueryService implements PublicationQueryServiceInterface {
 	}//end getEmptyValuePruner()
 
 	/**
-	 * The recorder of the catalogue scope a query was narrowed to.
+	 * Record the catalogue scope that narrowed a query, as schema and register slugs
+	 * (REQ-ASF-001). An id whose slug cannot be resolved is reported as the id.
 	 *
-	 * @return CatalogScopeRecorder The recorder.
+	 * @param array<int|string> $schemaIds The schema ids of the scope.
+	 * @param array<int|string> $registerIds The register ids of the scope.
+	 *
+	 * @return void
 	 *
 	 * @spec openspec/changes/archive/2026-11-24-api-says-what-it-filtered/specs/search/spec.md
 	 */
-	public function getCatalogScopeRecorder(): CatalogScopeRecorder {
-		return new CatalogScopeRecorder(resolve: $this->resolveSchemaAndRegisterObjects(...), appliedFilters: $this->appliedFilters);
-	}//end getCatalogScopeRecorder()
+	public function recordCatalogScope(array $schemaIds, array $registerIds): void {
+		(new CatalogScopeRecorder(resolve: $this->resolveSchemaAndRegisterObjects(...), appliedFilters: $this->appliedFilters))
+			->recordCatalogScope(schemaIds: $schemaIds, registerIds: $registerIds);
+	}//end recordCatalogScope()
 }//end class

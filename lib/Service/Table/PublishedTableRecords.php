@@ -27,8 +27,10 @@ declare(strict_types=1);
 
 namespace OCA\OpenCatalogi\Service\Table;
 
+use InvalidArgumentException;
 use OCA\OpenCatalogi\Contract\OpenRegisterLookupInterface;
 use OCA\OpenCatalogi\Service\SchemaObjects;
+use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
 
 /**
  * Reads and stores the table records.
@@ -92,6 +94,82 @@ final class PublishedTableRecords {
 	public function storeTable(array $table): array {
 		return (array)$this->plain(value: $this->tables()->save(object: $table));
 	}//end storeTable()
+
+	/**
+	 * One object of the publication register, found as the system.
+	 *
+	 * @param string $id        The object id.
+	 * @param string $schemaKey The configuration key of its schema.
+	 *
+	 * @return mixed The object as OpenRegister returns it.
+	 *
+	 * @spec openspec/changes/data-file-import-failure-alert/tasks.md#1.3
+	 */
+	public function findAsSystem(string $id, string $schemaKey): mixed {
+		$pair = $this->registers->registerConfiguration(registerKey: 'publication_register', schemaKey: $schemaKey);
+		$where = new ObjectFindOptions(register: $pair['register'], schema: $pair['schema']);
+
+		return $this->registers->objectService()->find(id: $id, options: $where, _rbac: false, _multitenancy: false);
+	}//end findAsSystem()
+
+	/**
+	 * A table record, read as the system, or null when there is none.
+	 *
+	 * @param string $tableId The table id.
+	 *
+	 * @return array<string, mixed>|null The record.
+	 *
+	 * @spec openspec/changes/open-data-table-query-and-dictionary/specs/open-data-tables/spec.md#requirement-anyone-queries-the-rows-of-a-public-table-req-odt-002
+	 */
+	public function table(string $tableId): ?array {
+		try {
+			$table = $this->plain(value: $this->findAsSystem(id: $tableId, schemaKey: 'published_table_schema'));
+		} catch (\Throwable $e) {
+			return null;
+		}
+
+		if (is_array($table) === false) {
+			return null;
+		}
+
+		return $table;
+	}//end table()
+
+	/**
+	 * The publication a table belongs to, read as the system.
+	 *
+	 * @param array<string, mixed> $table The stored table record.
+	 *
+	 * @return mixed The publication as OpenRegister returns it.
+	 *
+	 * @throws InvalidArgumentException When the publication is gone.
+	 *
+	 * @spec openspec/changes/data-file-import-failure-alert/tasks.md#1.3
+	 */
+	public function publicationOf(array $table): mixed {
+		try {
+			return $this->findAsSystem(id: (string)($table['publication'] ?? ''), schemaKey: 'publication_schema');
+		} catch (\Throwable $e) {
+			throw new InvalidArgumentException('The publication of this table is gone.');
+		}
+	}//end publicationOf()
+
+	/**
+	 * Whether the caller may read a publication: OpenRegister finds it with RBAC on.
+	 *
+	 * @param string $publicationId The publication id.
+	 *
+	 * @return boolean True when the caller can read it.
+	 *
+	 * @spec openspec/changes/open-data-table-query-and-dictionary/specs/open-data-tables/spec.md#requirement-anyone-queries-the-rows-of-a-public-table-req-odt-002
+	 */
+	public function canRead(string $publicationId): bool {
+		try {
+			return $this->registers->objectService()->find(id: $publicationId, _rbac: true, _multitenancy: false) !== null;
+		} catch (\Throwable $e) {
+			return false;
+		}
+	}//end canRead()
 
 	/**
 	 * An OpenRegister entity as its array, anything else as it is.

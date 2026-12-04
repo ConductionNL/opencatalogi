@@ -33,7 +33,6 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 use OCP\IL10N;
-use OCP\IUserSession;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -48,14 +47,12 @@ final class PlainSummaryStore {
 	 *
 	 * @param OpenRegisterLookupInterface $openRegister The publication register and its object service.
 	 * @param PublicationRights $rights Whether the caller may update the publication.
-	 * @param IUserSession $userSession The caller.
 	 * @param IL10N $l10n The translator.
 	 * @param LoggerInterface $logger The logger.
 	 */
 	public function __construct(
 		private readonly OpenRegisterLookupInterface $openRegister,
 		private readonly PublicationRights $rights,
-		private readonly IUserSession $userSession,
 		private readonly IL10N $l10n,
 		private readonly LoggerInterface $logger,
 	) {
@@ -94,21 +91,17 @@ final class PlainSummaryStore {
 	}//end save()
 
 	/**
-	 * The publication, when the caller is signed in, may read it and may update it.
+	 * The publication, when the caller may read it and may update it. The caller is signed in.
 	 *
 	 * @param string $publicationId The publication id.
 	 *
 	 * @return object The publication as OpenRegister returned it.
 	 *
-	 * @throws PlainSummaryRefusal 401 without a session, 404 when it cannot be read, 403 without the update right, 503 when the register fails.
+	 * @throws PlainSummaryRefusal 404 when it cannot be read, 403 without the update right, 503 when the register fails.
 	 *
 	 * @spec openspec/changes/archive/2026-11-25-publication-plain-language-and-translation/specs/publications/spec.md#requirement-a-drafted-plain-summary-is-a-suggestion-an-officer-accepts-req-ppl-002
 	 */
 	public function writable(string $publicationId): object {
-		if ($this->userSession->getUser() === null) {
-			throw new PlainSummaryRefusal(reason: 'not-logged-in', status: 401);
-		}
-
 		$publication = $this->findPublication(publicationId: $publicationId);
 		if ($this->rights->mayUpdate(publication: $publication) === false) {
 			throw new PlainSummaryRefusal(

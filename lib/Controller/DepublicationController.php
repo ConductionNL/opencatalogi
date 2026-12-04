@@ -232,8 +232,11 @@ class DepublicationController extends Controller {
 
 		$found = $this->store()->find(
 			id: $id,
-			config: static fn (): array => $config,
-			errors: ['unreadable' => 'publication-unreadable', 'notFound' => 'publication-not-found']
+			lookup: [
+				'config' => static fn (): array => $config,
+				'unreadable' => 'publication-unreadable',
+				'notFound' => 'publication-not-found',
+			]
 		);
 		if ($found instanceof JSONResponse) {
 			return $found;
@@ -258,7 +261,7 @@ class DepublicationController extends Controller {
 		unset($record['id']);
 
 		try {
-			$this->store()->saveUnder(record: $record, config: $found['config'], uuid: $found['id']);
+			$this->store()->saveUnder(record: $record, place: $found['config'] + ['uuid' => $found['id']]);
 		} catch (\Throwable $e) {
 			return new JSONResponse(
 				data: [
@@ -436,8 +439,11 @@ class DepublicationController extends Controller {
 	private function findDepublication(string $id): array|JSONResponse {
 		$found = $this->store()->find(
 			id: $id,
-			config: fn (): array => $this->depublicationConfiguration(),
-			errors: ['unreadable' => 'depublication-unreadable', 'notFound' => 'not-found']
+			lookup: [
+				'config' => fn (): array => $this->depublicationConfiguration(),
+				'unreadable' => 'depublication-unreadable',
+				'notFound' => 'not-found',
+			]
 		);
 		if ($found instanceof JSONResponse) {
 			return $found;
@@ -475,7 +481,7 @@ class DepublicationController extends Controller {
 	 * @return JSONResponse The depublication, or the 503 answer.
 	 */
 	private function storeAcknowledgement(array $found): JSONResponse {
-		$saved = $this->store()->saveAcknowledged(record: $found['depublication'], config: $found['config'], uuid: $found['id']);
+		$saved = $this->store()->saveAcknowledged(record: $found['depublication'], place: $found['config'] + ['uuid' => $found['id']]);
 		if ($saved instanceof JSONResponse) {
 			return $saved;
 		}

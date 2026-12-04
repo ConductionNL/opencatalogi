@@ -65,8 +65,9 @@ final class DepublicationStore {
 	 * Read an object from the register and schema it must live in.
 	 *
 	 * @param string $id The object's id.
-	 * @param Closure $config Gives the register and schema; a failure there reads as not found.
-	 * @param array{unreadable: string, notFound: string} $errors The error codes of the 503 and the 404.
+	 * @param array{config: Closure, unreadable: string, notFound: string} $lookup Gives the register and schema (a failure
+	 *                                                                             there reads as not found), and the error
+	 *                                                                             codes of the 503 and the 404.
 	 *
 	 * @return array{config: array<string, mixed>, record: array<string, mixed>}|JSONResponse The record, or the 503 or 404 answer.
 	 *
@@ -74,9 +75,9 @@ final class DepublicationStore {
 	 *
 	 * @SuppressWarnings(PHPMD.StaticAccess) ObjectInPair::require() is a pure check of the found object's register and schema.
 	 */
-	public function find(string $id, Closure $config, array $errors): array|JSONResponse {
+	public function find(string $id, array $lookup): array|JSONResponse {
 		try {
-			$pair = $config();
+			$pair = ($lookup['config'])();
 			$record = $this->asArray(
 				object: ObjectInPair::require(
 					found: $this->registers->getObjectService()->find(
@@ -88,9 +89,9 @@ final class DepublicationStore {
 				)
 			);
 		} catch (CatalogueUnreadableException $e) {
-			return new JSONResponse(data: ['error' => $errors['unreadable']], statusCode: Http::STATUS_SERVICE_UNAVAILABLE);
+			return new JSONResponse(data: ['error' => $lookup['unreadable']], statusCode: Http::STATUS_SERVICE_UNAVAILABLE);
 		} catch (Throwable $e) {
-			return new JSONResponse(data: ['error' => $errors['notFound']], statusCode: Http::STATUS_NOT_FOUND);
+			return new JSONResponse(data: ['error' => $lookup['notFound']], statusCode: Http::STATUS_NOT_FOUND);
 		}
 
 		return ['config' => $pair, 'record' => $record];
@@ -100,8 +101,7 @@ final class DepublicationStore {
 	 * Store an object again under its own id.
 	 *
 	 * @param array<string, mixed> $record The object.
-	 * @param array<string, mixed> $config The register and schema it lives in.
-	 * @param string $uuid Its id.
+	 * @param array{register: mixed, schema: mixed, uuid: string} $place The register and schema it lives in, and its id.
 	 *
 	 * @return array<string, mixed> What was stored.
 	 *
@@ -109,13 +109,13 @@ final class DepublicationStore {
 	 *
 	 * @spec openspec/specs/publication-inspection-and-the-national-indexes/spec.md#requirement-something-published-in-error-is-depublished-with-one-action-req-pin-106
 	 */
-	public function saveUnder(array $record, array $config, string $uuid): array {
+	public function saveUnder(array $record, array $place): array {
 		return $this->asArray(
 			object: $this->registers->getObjectService()->saveObject(
 				object: $record,
 				options: new ObjectSaveOptions(
-					target: new ObjectFindTarget(register: $config['register'], schema: $config['schema']),
-					uuid: $uuid
+					target: new ObjectFindTarget(register: $place['register'], schema: $place['schema']),
+					uuid: $place['uuid']
 				),
 				_rbac: false
 			)
@@ -126,16 +126,15 @@ final class DepublicationStore {
 	 * Store an acknowledged depublication under its own id; a catalogue that cannot be read answers 503.
 	 *
 	 * @param array<string, mixed> $record The depublication.
-	 * @param array<string, mixed> $config The register and schema it lives in.
-	 * @param string $uuid Its id.
+	 * @param array{register: mixed, schema: mixed, uuid: string} $place The register and schema it lives in, and its id.
 	 *
 	 * @return array<string, mixed>|JSONResponse What was stored, or the 503 answer.
 	 *
 	 * @spec openspec/specs/publication-inspection-and-the-national-indexes/spec.md#requirement-something-published-in-error-is-depublished-with-one-action-req-pin-106
 	 */
-	public function saveAcknowledged(array $record, array $config, string $uuid): array|JSONResponse {
+	public function saveAcknowledged(array $record, array $place): array|JSONResponse {
 		try {
-			return $this->saveUnder(record: $record, config: $config, uuid: $uuid);
+			return $this->saveUnder(record: $record, place: $place);
 		} catch (CatalogueUnreadableException $e) {
 			return new JSONResponse(data: ['error' => 'depublication-unstored'], statusCode: Http::STATUS_SERVICE_UNAVAILABLE);
 		}
@@ -154,15 +153,13 @@ final class DepublicationStore {
 	 * @spec openspec/specs/publication-inspection-and-the-national-indexes/spec.md#requirement-something-published-in-error-is-depublished-with-one-action-req-pin-106
 	 */
 	public function storeNew(array $record, array $config): array|JSONResponse {
+		$options = new ObjectSaveOptions(
+			target: new ObjectFindTarget(register: $config['register'], schema: $config['schema']),
+			actor: new SaveActor(unowned: true)
+		);
+
 		try {
-			$saved = $this->registers->getObjectService()->saveObject(
-				object: $record,
-				options: new ObjectSaveOptions(
-					target: new ObjectFindTarget(register: $config['register'], schema: $config['schema']),
-					actor: new SaveActor(unowned: true)
-				),
-				_rbac: false
-			);
+			$saved = $this->registers->getObjectService()->saveObject(object: $record, options: $options, _rbac: false);
 		} catch (CatalogueUnreadableException $e) {
 			return new JSONResponse(
 				data: [

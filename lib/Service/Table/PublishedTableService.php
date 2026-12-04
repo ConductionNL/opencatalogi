@@ -27,8 +27,6 @@ use OCA\OpenCatalogi\Contract\OpenRegisterLookupInterface;
 use OCA\OpenCatalogi\Contract\PublishedTableServiceInterface;
 use OCA\OpenCatalogi\Contract\TableFile;
 use OCA\OpenCatalogi\Contract\TableImportQueueInterface;
-use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
-use OCA\OpenRegister\Service\Import\ImportCommit;
 use OCP\IURLGenerator;
 use OCP\IUser;
 use Psr\Container\ContainerInterface;
@@ -46,39 +44,29 @@ use Psr\Container\ContainerInterface;
 class PublishedTableService implements PublishedTableServiceInterface {
 
 	/**
-	 * The slug of the register that holds every table's rows.
-	 *
-	 * @var string
+	 * {@see TableImport::ROWS_REGISTER}, for the callers of this service.
 	 */
-	public const ROWS_REGISTER = 'open-data-tables';
+	public const ROWS_REGISTER = TableImport::ROWS_REGISTER;
 
 	/**
-	 * A file with more rows than this is imported by a queued job, not in the request.
-	 *
-	 * @var integer
+	 * {@see TableImport::LARGE_FILE_ROWS}, for the callers of this service.
 	 */
-	public const LARGE_FILE_ROWS = 5000;
+	public const LARGE_FILE_ROWS = TableImport::LARGE_FILE_ROWS;
 
 	/**
-	 * A table whose rows are being imported.
-	 *
-	 * @var string
+	 * {@see TableImport::STATUS_IMPORTING}, for the callers of this service.
 	 */
-	public const STATUS_IMPORTING = 'importing';
+	public const STATUS_IMPORTING = TableImport::STATUS_IMPORTING;
 
 	/**
-	 * A table whose rows are all imported.
-	 *
-	 * @var string
+	 * {@see TableImport::STATUS_READY}, for the callers of this service.
 	 */
-	public const STATUS_READY = 'ready';
+	public const STATUS_READY = TableImport::STATUS_READY;
 
 	/**
-	 * A table whose import was refused; no row was written.
-	 *
-	 * @var string
+	 * {@see TableImport::STATUS_FAILED}, for the callers of this service.
 	 */
-	public const STATUS_FAILED = 'failed';
+	public const STATUS_FAILED = TableImport::STATUS_FAILED;
 
 	/**
 	 * The largest page of rows one request answers.
@@ -135,44 +123,8 @@ class PublishedTableService implements PublishedTableServiceInterface {
 	 * @spec openspec/changes/data-file-import-failure-alert/tasks.md#1.3
 	 */
 	public function createFromFile(array $publication, TableFile $file, ?IUser $user = null): array {
-		$rows = $this->rowsOf(file: $file);
-		$sample = array_slice($rows, 0, ColumnTypes::SAMPLE_SIZE);
-		$register = $this->service(class: 'OCA\OpenRegister\Db\RegisterMapper')->find(self::ROWS_REGISTER);
-		$schema = $this->createRowSchema(register: $register, publication: $publication, file: $file, sample: $sample);
-
-		$table = [
-			'publication' => (string)($publication['id'] ?? ''),
-			'file' => $file->id,
-			'title' => $file->name,
-			'schema' => (string)$schema->getId(),
-			'rowCount' => 0,
-		];
-
-		if ($this->queue !== null && count($rows) > self::LARGE_FILE_ROWS) {
-			return $this->queued(table: $table, importedBy: (string)$user?->getUID());
-		}
-
-		return $this->lifecycle(table: $table, run: new TableImportRun(file: $file, user: $user, schema: $schema));
+		return $this->importer()->create(publication: $publication, file: $file, user: $user);
 	}//end createFromFile()
-
-	/**
-	 * Store a table importing and hand its import to the queue (REQ-DFA-002).
-	 *
-	 * @param array<string, mixed> $table      The table record.
-	 * @param string               $importedBy Who started it.
-	 *
-	 * @return array<string, mixed> The stored table record, `importing`.
-	 *
-	 * @spec openspec/changes/data-file-import-failure-alert/tasks.md#1.3
-	 */
-	private function queued(array $table, string $importedBy): array {
-		$table['status'] = self::STATUS_IMPORTING;
-		$table['importedBy'] = $importedBy;
-		$stored = (array)$this->getRecords()->plain(value: $this->getRecords()->tables()->save(object: $table));
-		$this->queue?->queue(tableId: (string)($stored['id'] ?? ''), importedBy: $importedBy);
-
-		return $stored;
-	}//end queued()
 
 	/**
 	 * Import a stored table again from its publication's attachment.
@@ -190,171 +142,11 @@ class PublishedTableService implements PublishedTableServiceInterface {
 	 * @spec openspec/changes/data-file-import-failure-alert/tasks.md#1.3
 	 */
 	public function reimport(array $table, ?string $importedBy = null): array {
-		try {
-			$publication = $this->findAsSystem(id: (string)($table['publication'] ?? ''), schemaKey: 'publication_schema');
-		} catch (\Throwable $e) {
-			throw new InvalidArgumentException('The publication of this table is gone.');
-		}
-
+		$publication = $this->getRecords()->publicationOf(table: $table);
 		$file = $this->attachmentFile(publication: $publication, fileId: (string)($table['file'] ?? ''));
 
-		return $this->importTable(table: $table, file: $file, importedBy: $importedBy);
+		return $this->importer()->again(table: $table, file: $file, importedBy: $importedBy);
 	}//end reimport()
-
-	/**
-	 * The rows of a CSV file; the first ones give the row schema's column types.
-	 *
-	 * @param TableFile $file The CSV on disk and its identity.
-	 *
-	 * @return array<int, array<string, mixed>> The rows.
-	 *
-	 * @throws InvalidArgumentException When the file has no rows.
-	 */
-	private function rowsOf(TableFile $file): array {
-		$rows = array_map(
-			static fn (array $row): array => (array)($row['data'] ?? []),
-			$this->service(class: 'OCA\OpenRegister\Service\Import\SourceRowReader')->read($file->path, 'csv')
-		);
-		if ($rows === []) {
-			throw new InvalidArgumentException('The file "'.$file->name.'" holds no rows.');
-		}
-
-		return $rows;
-	}//end rowsOf()
-
-	/**
-	 * Import a table's file into its row schema, from importing to ready or failed.
-	 *
-	 * The table is stored as `importing` first, with the user who started it in
-	 * `importedBy`, and then updated to `ready` or `failed`: the failed-import
-	 * notification fires on an update to `failed`, so a table is never created
-	 * as `failed`. An exception during the import ends the table `failed` with
-	 * its message instead of leaving it `importing`.
-	 *
-	 * @param array<string, mixed> $table      The table record, new or stored.
-	 * @param TableFile            $file       The CSV on disk and its identity.
-	 * @param IUser|null           $user       The editor, handed to the importer.
-	 * @param string|null          $importedBy Who started it, when not the editor (a queued re-import).
-	 *
-	 * @return array<string, mixed> The stored table record.
-	 *
-	 * @spec openspec/changes/data-file-import-failure-alert/specs/open-data-tables/spec.md
-	 */
-	private function importTable(array $table, TableFile $file, ?IUser $user = null, ?string $importedBy = null): array {
-		return $this->lifecycle(table: $table, run: new TableImportRun(file: $file, user: $user, importedBy: $importedBy));
-	}//end importTable()
-
-	/**
-	 * Store the table importing, import, and store it ready or failed.
-	 *
-	 * A failed import records when it failed in `failedAt`, which the Tables
-	 * section shows next to the error (REQ-DFA-004).
-	 *
-	 * @param array<string, mixed> $table The table record.
-	 * @param TableImportRun       $run   The CSV, the editor, who started it when not the editor, and
-	 *                                    the row schema when just created (else looked up from the table).
-	 *
-	 * @return array<string, mixed> The stored table record.
-	 *
-	 * @spec openspec/changes/data-file-import-failure-alert/specs/open-data-tables/spec.md#requirement-the-publication-page-shows-a-failed-table-req-dfa-004
-	 */
-	private function lifecycle(array $table, TableImportRun $run): array {
-		$table['status'] = self::STATUS_IMPORTING;
-		$table['importedBy'] = ($run->importedBy ?? ($run->user?->getUID() ?? (string)($table['importedBy'] ?? '')));
-		unset($table['lastError'], $table['failedAt']);
-		$stored = (array)$this->getRecords()->plain(value: $this->getRecords()->tables()->save(object: $table));
-
-		try {
-			$outcome = $this->import(table: $table, run: $run);
-		} catch (\Throwable $e) {
-			$outcome = ['status' => self::STATUS_FAILED, 'lastError' => $this->messages()->errorText(message: $e->getMessage())];
-		}
-
-		if ($outcome['status'] === self::STATUS_FAILED) {
-			$outcome['failedAt'] = gmdate('c');
-		}
-
-		return (array)$this->getRecords()->plain(value: $this->getRecords()->tables()->save(object: array_merge($stored, $outcome)));
-	}//end lifecycle()
-
-	/**
-	 * Create the schema that holds one table's rows and attach it to the rows register.
-	 *
-	 * @param mixed $register The rows register.
-	 * @param array<string, mixed> $publication The publication.
-	 * @param TableFile $file The CSV.
-	 * @param array<int, array<string, mixed>> $sample The first rows.
-	 *
-	 * @return mixed The created schema.
-	 *
-	 * @SuppressWarnings(PHPMD.StaticAccess) ColumnTypes::properties() is a pure inference over the sample rows.
-	 *
-	 * @spec openspec/changes/open-data-table-query-and-dictionary/specs/open-data-tables/spec.md#requirement-an-editor-publishes-a-csv-attachment-as-a-table-req-odt-001
-	 */
-	private function createRowSchema(mixed $register, array $publication, TableFile $file, array $sample): mixed {
-		$publicationSlug = (string)($publication['slug'] ?? $publication['id'] ?? 'publication');
-		$schema = $this->service(class: 'OCA\OpenRegister\Db\SchemaMapper')->createFromArray(
-			[
-				'title' => $file->name,
-				'slug' => 'table-'.$publicationSlug.'-'.$file->id,
-				'description' => 'The rows of '.$file->name.'.',
-				'properties' => ColumnTypes::properties(header: array_keys($sample[0]), rows: $sample),
-				// Rows are served by the public rows endpoint, which checks that the
-				// publication is readable first; direct reads stay with signed-in users.
-				'authorization' => ['read' => ['authenticated'], 'create' => ['admin'], 'update' => ['admin'], 'delete' => ['admin']],
-			]
-		);
-
-		$register->setSchemas(array_values(array_unique(array_merge((array)$register->getSchemas(), [$schema->getId()]))));
-		$this->service(class: 'OCA\OpenRegister\Db\RegisterMapper')->update($register);
-
-		return $schema;
-	}//end createRowSchema()
-
-	/**
-	 * Preview the import of the whole file and commit it when no row is refused.
-	 *
-	 * @param array<string, mixed> $table The table record; its schema is read when the run has none.
-	 * @param TableImportRun       $run   The CSV, the editor and the row schema when just created.
-	 *
-	 * @return array<string, mixed> The status fields of the table record.
-	 *
-	 * @spec openspec/changes/open-data-table-query-and-dictionary/specs/open-data-tables/spec.md#requirement-an-editor-publishes-a-csv-attachment-as-a-table-req-odt-001
-	 */
-	private function import(array $table, TableImportRun $run): array {
-		$register = $this->service(class: 'OCA\OpenRegister\Db\RegisterMapper')->find(self::ROWS_REGISTER);
-		$schema = ($run->schema ?? $this->service(class: 'OCA\OpenRegister\Db\SchemaMapper')->find((string)$table['schema']));
-		$file = $run->file;
-		$user = $run->user;
-		$importer = $this->service(class: 'OCA\OpenRegister\Service\Import\ImportPreviewServiceInterface');
-		$preview = $importer->preview(
-			[
-				'register' => $register->getId(),
-				'schema' => $schema->getId(),
-				'filePath' => $file->path,
-				'sourceName' => $file->name,
-				'format' => 'csv',
-			],
-			$user
-		);
-
-		$refusal = $this->messages()->firstFailure(preview: $preview);
-		if ($refusal !== null) {
-			return ['status' => self::STATUS_FAILED, 'lastError' => $refusal];
-		}
-
-		$committed = $importer->commit($preview, new ImportCommit(sourceHash: $preview->getSourceHash(), currentUser: $user));
-		$failure = $this->messages()->firstFailure(preview: $committed);
-		if ($failure !== null) {
-			return ['status' => self::STATUS_FAILED, 'lastError' => $failure];
-		}
-
-		return [
-			'status' => self::STATUS_READY,
-			'rowCount' => (int)$committed->getApplied(),
-			'importedAt' => gmdate('c'),
-		];
-	}//end import()
 
 	/**
 	 * Find a table record.
@@ -366,36 +158,8 @@ class PublishedTableService implements PublishedTableServiceInterface {
 	 * @spec openspec/changes/open-data-table-query-and-dictionary/specs/open-data-tables/spec.md#requirement-anyone-queries-the-rows-of-a-public-table-req-odt-002
 	 */
 	public function findTable(string $tableId): ?array {
-		try {
-			$table = $this->findAsSystem(id: $tableId, schemaKey: 'published_table_schema');
-		} catch (\Throwable $e) {
-			return null;
-		}
-
-		$table = $this->getRecords()->plain(value: $table);
-		if (is_array($table) === false) {
-			return null;
-		}
-
-		return $table;
+		return $this->getRecords()->table(tableId: $tableId);
 	}//end findTable()
-
-	/**
-	 * One object of the publication register, found as the system.
-	 *
-	 * @param string $id        The object id.
-	 * @param string $schemaKey The configuration key of its schema.
-	 *
-	 * @return mixed The object as OpenRegister returns it.
-	 *
-	 * @spec openspec/changes/data-file-import-failure-alert/tasks.md#1.3
-	 */
-	private function findAsSystem(string $id, string $schemaKey): mixed {
-		$pair = $this->registers->registerConfiguration(registerKey: 'publication_register', schemaKey: $schemaKey);
-		$where = new ObjectFindOptions(register: $pair['register'], schema: $pair['schema']);
-
-		return $this->registers->objectService()->find(id: $id, options: $where, _rbac: false, _multitenancy: false);
-	}//end findAsSystem()
 
 	/**
 	 * Whether the caller may read a publication: OpenRegister finds it with RBAC on.
@@ -407,11 +171,7 @@ class PublishedTableService implements PublishedTableServiceInterface {
 	 * @spec openspec/changes/open-data-table-query-and-dictionary/specs/open-data-tables/spec.md#requirement-anyone-queries-the-rows-of-a-public-table-req-odt-002
 	 */
 	public function canReadPublication(string $publicationId): bool {
-		try {
-			return $this->registers->objectService()->find(id: $publicationId, _rbac: true, _multitenancy: false) !== null;
-		} catch (\Throwable $e) {
-			return false;
-		}
+		return $this->getRecords()->canRead(publicationId: $publicationId);
 	}//end canReadPublication()
 
 	/**
@@ -622,6 +382,17 @@ class PublishedTableService implements PublishedTableServiceInterface {
 	}//end getRecords()
 
 	/**
+	 * The import of a CSV file into a table's row schema.
+	 *
+	 * @return TableImport The import.
+	 *
+	 * @spec openspec/changes/open-data-table-query-and-dictionary/specs/open-data-tables/spec.md#requirement-an-editor-publishes-a-csv-attachment-as-a-table-req-odt-001
+	 */
+	private function importer(): TableImport {
+		return new TableImport(container: $this->container, records: $this->getRecords(), queue: $this->queue);
+	}//end importer()
+
+	/**
 	 * A publication's tables, listed for its editors and the public.
 	 *
 	 * @return PublishedTableListing The listing.
@@ -636,13 +407,4 @@ class PublishedTableService implements PublishedTableServiceInterface {
 			urls: $this->urls
 		);
 	}//end getListing()
-
-	/**
-	 * The wording of a failed import.
-	 *
-	 * @return TableImportMessages The helper.
-	 */
-	private function messages(): TableImportMessages {
-		return new TableImportMessages();
-	}//end messages()
 }//end class

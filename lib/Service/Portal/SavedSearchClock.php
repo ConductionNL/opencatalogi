@@ -29,7 +29,6 @@ namespace OCA\OpenCatalogi\Service\Portal;
 
 use DateTimeImmutable;
 use DateTimeZone;
-use Throwable;
 
 /**
  * Parses and writes the saved-search moments.
@@ -91,11 +90,13 @@ final class SavedSearchClock {
 			return null;
 		}
 
-		try {
-			return new DateTimeImmutable($value);
-		} catch (Throwable) {
+		// False, not an exception, for a value that is no date.
+		$moment = date_create_immutable($value);
+		if ($moment === false) {
 			return null;
 		}
+
+		return $moment;
 
 	}//end moment()
 }//end class

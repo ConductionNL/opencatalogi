@@ -147,11 +147,9 @@ class OoapiController extends Controller {
 	private function gate(): OoapiConsumerGate {
 		if ($this->gate === null) {
 			$this->gate = new OoapiConsumerGate(
-				request: $this->request,
 				ooapiService: $this->ooapiService,
 				userSession: $this->userSession,
 				l10n: $this->l10n,
-				respond: $this->json(...),
 				feedConsumers: $this->feedConsumers
 			);
 		}
@@ -274,9 +272,9 @@ class OoapiController extends Controller {
 	 * @spec openspec/specs/ooapi-catalog-publication/spec.md#requirement-per-catalog-ooapi-5-0-resource-endpoints-ooapi-001
 	 */
 	private function inCatalogContext(array $lookup, callable $render): JSONResponse {
-		$authError = $this->gate()->requireAuthenticatedConsumer();
+		$authError = $this->gate()->requireAuthenticatedConsumer(authorization: $this->request->getHeader('Authorization'));
 		if ($authError !== null) {
-			return $authError;
+			return $this->json(data: $authError->getData(), status: $authError->getStatus());
 		}
 
 		return $this->guard(
@@ -308,7 +306,7 @@ class OoapiController extends Controller {
 
 		$otherCatalog = $this->gate()->refuseOtherCatalog(catalog: $resolved['catalog']);
 		if ($otherCatalog !== null) {
-			return $otherCatalog;
+			return $this->json(data: $otherCatalog->getData(), status: $otherCatalog->getStatus());
 		}
 
 		$context = $this->resolveContext(

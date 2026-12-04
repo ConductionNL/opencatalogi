@@ -149,15 +149,14 @@ final class DcatValues {
 	 * @spec openspec/changes/dcat-ap-harvest/tasks.md#task-2-dcat-mapping-layer-x-dcat-defaults
 	 */
 	public function extractValue(array $object, string $path): mixed {
-		$path = rtrim($path, '[]');
-		$segments = explode('.', $path);
 		$cursor = $object;
-		foreach ($segments as $segment) {
-			if (is_array($cursor) === false || array_key_exists($segment, $cursor) === false) {
+		foreach (explode('.', rtrim($path, '[]')) as $segment) {
+			if (is_array($cursor) === false) {
 				return null;
 			}
 
-			$cursor = $cursor[$segment];
+			// A missing step is null, which the next step cannot index.
+			$cursor = ($cursor[$segment] ?? null);
 		}
 
 		return $cursor;
