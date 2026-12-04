@@ -95,60 +95,25 @@
 						"placement": "center",
 						"sinceVersion": "2.4.0",
 						"title": "Welcome to OpenCatalogi",
-						"body": "Let's walk the publishing journey together, from an empty install to a catalog the world can discover. You'll create each record yourself, in your own workspace.",
+						"body": "This tour shows the daily work: adding publications, editing them, and publishing or depublishing them.",
 						"target": {
 							"kind": "page",
-							"ref": "Catalogs"
+							"ref": "Publications"
 						},
 						"advanceOn": {
 							"type": "manual"
 						}
 					},
 					{
-						"id": "go-catalogs",
-						"sinceVersion": "2.4.0",
+						"id": "open-catalog",
+						"sinceVersion": "2.5.0",
 						"placement": "right",
-						"body": "Everything you publish lives in a catalog. Open Catalogs from the menu.",
-						"task": "Open Catalogs",
+						"allowManualNext": true,
+						"body": "Your publications are kept in catalogs. Open one from the menu.",
+						"task": "Open a catalog",
 						"target": {
 							"kind": "nav-item",
-							"ref": "Catalogs"
-						},
-						"advanceOn": {
-							"type": "route-match",
-							"route": "Catalogs"
-						}
-					},
-					{
-						"id": "create-catalog",
-						"sinceVersion": "2.4.0",
-						"placement": "bottom",
-						"allowManualNext": true,
-						"body": "Create your first catalog. It's the container your publications will live in. Choose the Publication register and the Publication schema, so the catalog lists the publications you add.",
-						"task": "Create your first catalog",
-						"target": {
-							"kind": "element",
-							"ref": "index-add"
-						},
-						"advanceOn": {
-							"type": "object-created",
-							"register": "publication",
-							"schema": "catalog",
-							"capture": {
-								"catalogId": ":id"
-							}
-						}
-					},
-					{
-						"id": "open-catalog",
-						"sinceVersion": "2.4.0",
-						"placement": "bottom",
-						"allowManualNext": true,
-						"body": "Open the catalog you just created to manage what it publishes. Its publications open inside it.",
-						"task": "Open your catalog and view its Publications",
-						"target": {
-							"kind": "page",
-							"ref": "CatalogDetail"
+							"ref": "Publications"
 						},
 						"advanceOn": {
 							"type": "route-match",
@@ -160,7 +125,7 @@
 						"sinceVersion": "2.4.0",
 						"placement": "bottom",
 						"allowManualNext": true,
-						"body": "A publication is a single thing you make open: a document, dataset or record. Add your first one.",
+						"body": "A publication is one thing you make public, such as a decision or a report, together with its documents. Add one.",
 						"task": "Add a publication",
 						"target": {
 							"kind": "element",
@@ -174,51 +139,31 @@
 						}
 					},
 					{
-						"id": "publish",
-						"sinceVersion": "2.4.0",
-						"placement": "auto",
-						"allowManualNext": true,
-						"title": "Publishing is access-controlled",
-						"body": "OpenCatalogi has no separate 'publish' switch. Visibility is governed by schema-RBAC and the catalog's scope. Grant the public (or a group) read access on the publication schema, within the catalog scope you chose, and the publication becomes discoverable.",
+						"id": "edit-publication",
+						"sinceVersion": "2.5.0",
+						"placement": "bottom",
+						"title": "Editing and deleting",
+						"body": "Each row is an item in this catalog, such as a publication. Click it to open and edit it. Its menu also has Edit and Delete.",
 						"target": {
-							"kind": "page",
-							"ref": "Publications"
+							"kind": "selector",
+							"selector": "[data-testid=\"cn-object-row\"], .cn-object-card"
 						},
 						"advanceOn": {
 							"type": "manual"
 						}
 					},
 					{
-						"id": "discover",
-						"sinceVersion": "2.4.0",
-						"placement": "right",
-						"body": "Published catalogs are found through the Directory, both your own and federated ones. Open it to see the discovery side.",
-						"task": "Open the Directory",
+						"id": "publish",
+						"sinceVersion": "2.5.0",
+						"placement": "bottom",
+						"title": "Publishing and depublishing",
+						"body": "Publish makes a publication public, now or from a date you choose. Depublish takes it offline again. Both are in a publication's menu, and in the bar that appears when you select several publications.",
 						"target": {
-							"kind": "nav-item",
-							"ref": "Directory"
+							"kind": "selector",
+							"selector": "[data-testid=\"cn-object-row\"], .cn-object-card"
 						},
 						"advanceOn": {
-							"type": "route-match",
-							"route": "Directory"
-						}
-					},
-					{
-						"id": "see-flows",
-						"sinceVersion": "1.1.0",
-						"placement": "right",
-						"optional": true,
-						"allowManualNext": true,
-						"title": "Where the automation lives",
-						"body": "Flows are what happens without anyone clicking: a reminder before a deadline passes, a confirmation sent on submission. This is where you read and edit them. Nothing to build now.",
-						"task": "Open Flows in the menu",
-						"target": {
-							"kind": "nav-item",
-							"ref": "Flows"
-						},
-						"advanceOn": {
-							"type": "route-match",
-							"route": "Flows"
+							"type": "manual"
 						}
 					},
 					{
@@ -226,7 +171,7 @@
 						"sinceVersion": "2.4.0",
 						"placement": "center",
 						"title": "You're publishing",
-						"body": "That is the full loop: catalog, publication, schema-RBAC publishing, discovery. Published catalogs are harvested as DCAT-AP, so registers and portals re-list them automatically.",
+						"body": "That is the daily work. The documentation covers the rest.",
 						"task": "Open the documentation to keep going",
 						"target": {
 							"kind": "nav-item",

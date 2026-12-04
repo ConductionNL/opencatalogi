@@ -106,3 +106,72 @@ describe('ViewObject schema dropdown', () => {
 		expect(schemaSelect.vm.$attrs).not.toHaveProperty('filterBy')
 	})
 })
+
+describe('ViewObject save and the walkthrough', () => {
+	const saved = { id: 'pub-1', '@self': { id: 'pub-1', register: 1, schema: 10 } }
+	let events
+
+	/**
+	 * The component state saveObject reads, without mounting the dialog.
+	 *
+	 * @param {boolean} isNewObject Whether the save creates the object.
+	 * @return {object} The `this` for saveObject.
+	 */
+	function saveContext(isNewObject) {
+		const context = {
+			canSave: true,
+			isNewObject,
+			selectedCatalog: { id: 'catalog-1' },
+			selectedRegister: { id: 1, slug: 'publication' },
+			selectedSchema: { id: 10, slug: 'publication' },
+			currentObject: saved,
+			buildCompleteObjectData: () => ({ title: 'Besluit' }),
+			getRegisterSchemaIds: () => ({ registerId: 1, schemaId: 10 }),
+			closeModal: jest.fn(),
+			$nextTick: jest.fn(),
+		}
+		for (const method of [
+			'saveCurrentForm',
+			'hasCreateSelections',
+			'saveRequest',
+			'sendSave',
+			'applySavedObject',
+		]) {
+			context[method] = ViewObject.methods[method].bind(context)
+		}
+		return context
+	}
+
+	function onCreated(event) {
+		events.push(event.detail)
+	}
+
+	beforeEach(() => {
+		events = []
+		window.addEventListener('cn-walkthrough:object-created', onCreated)
+		global.fetch = jest.fn(() =>
+			Promise.resolve({ ok: true, json: () => Promise.resolve(saved) }),
+		)
+	})
+
+	afterEach(() => {
+		window.removeEventListener('cn-walkthrough:object-created', onCreated)
+		delete global.fetch
+	})
+
+	it('tells the walkthrough when it creates a publication', async () => {
+		await ViewObject.methods.saveObject.call(saveContext(true))
+
+		expect(events).toEqual([
+			{ register: 'publication', schema: 'publication', object: saved },
+		])
+	})
+
+	it('does not tell the walkthrough when it updates a publication', async () => {
+		jest.useFakeTimers()
+		await ViewObject.methods.saveObject.call(saveContext(false))
+		jest.useRealTimers()
+
+		expect(events).toEqual([])
+	})
+})
