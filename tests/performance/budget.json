@@ -49,6 +49,24 @@
 			"budgetMs": 300,
 			"reason": "The collections create their fixtures through OpenRegister, whose object save runs its own validation and audit trail.",
 			"expires": "2027-02-26"
+		},
+		{
+			"request": "PUT /*apps/openregister/api/objects/*",
+			"budgetMs": 200,
+			"reason": "The collections edit their fixtures through OpenRegister, whose object save runs its own validation and audit trail.",
+			"expires": "2027-02-26"
+		},
+		{
+			"request": "PATCH /*apps/openregister/api/objects/*",
+			"budgetMs": 200,
+			"reason": "The collections edit their fixtures through OpenRegister, whose object save runs its own validation and audit trail.",
+			"expires": "2027-02-26"
+		},
+		{
+			"request": "DELETE /*apps/openregister/api/objects/*",
+			"budgetMs": 200,
+			"reason": "The collections remove their fixtures through OpenRegister, which writes an audit trail row for each delete.",
+			"expires": "2027-02-26"
 		}
 	]
 }
