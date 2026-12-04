@@ -263,7 +263,13 @@ class BackfillPublicationLifecycleState implements IRepairStep {
 					_multitenancy: false
 				)
 			);
-			$this->counts[$publication['status']]++;
+			// The caller writes only these two states; naming them keeps the counts' keys closed.
+			$state = 'draft';
+			if ($publication['status'] === 'published') {
+				$state = 'published';
+			}
+
+			$this->counts[$state]++;
 		} catch (\Throwable $e) {
 			$this->counts['failed']++;
 			$this->logger->warning('BackfillPublicationLifecycleState: publication ' . $uuid . ' could not be saved: ' . $e->getMessage());
