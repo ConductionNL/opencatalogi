@@ -59,7 +59,8 @@ jest.mock('../../store/store.js', () => ({
 const { catalogStore, objectStore } = jest.requireMock('../../store/store.js')
 
 const PUBLICATION = { id: 'p1', '@self': { register: { id: 7 }, schema: '9' } }
-const FILES_PAGE_1 = '/nc/apps/openregister/api/objects/7/9/p1/files?_limit=1000&_page=1'
+const FILES_PAGE_1 =
+	'/nc/apps/openregister/api/objects/7/9/p1/files?_limit=1000&_page=1'
 
 let log
 
@@ -356,7 +357,9 @@ describe('UploadFiles retryAllFailed', () => {
 		})
 		const third = vm({ files: { value: [{ name: 'a', status: 'failed' }] } })
 		third.createPublicationAttachment = uploader({ a: { status: 200 } })
-		global.fetch = jest.fn(async () => ({ json: async () => ({ results: ['y'] }) }))
+		global.fetch = jest.fn(async () => ({
+			json: async () => ({ results: ['y'] }),
+		}))
 		await expect(third.retryAllFailed()).resolves.toBeUndefined()
 		expect(objectStore.setCollection).toHaveBeenCalled()
 		expect(third.retryLoading).toBe(false)
@@ -572,7 +575,7 @@ describe('UploadFiles applySchemaDefaults', () => {
 })
 
 describe('UploadFiles refreshAttachments', () => {
-	it('stores the publication\'s current files, so a deleted name no longer counts as a duplicate', async () => {
+	it("stores the publication's current files, so a deleted name no longer counts as a duplicate", async () => {
 		global.fetch = jest.fn(async (url) => {
 			log.push(['fetch', url])
 			return { ok: true, json: async () => ({ results: ['current'] }) }
@@ -589,8 +592,13 @@ describe('UploadFiles refreshAttachments', () => {
 	it('reads every page, so a file after the first page still counts as a duplicate', async () => {
 		global.fetch = jest.fn(async (url) => {
 			log.push(['fetch', url])
-			const page = Number(new URL(url, 'https://nc.test').searchParams.get('_page'))
-			return { ok: true, json: async () => ({ results: [`file-${page}`], page, pages: 2 }) }
+			const page = Number(
+				new URL(url, 'https://nc.test').searchParams.get('_page'),
+			)
+			return {
+				ok: true,
+				json: async () => ({ results: [`file-${page}`], page, pages: 2 }),
+			}
 		})
 
 		await vm().refreshAttachments()
@@ -611,9 +619,11 @@ describe('UploadFiles refreshAttachments', () => {
 	})
 
 	it('keeps the stored files when a later page cannot be read', async () => {
-		global.fetch = jest.fn(async (url) => (url.endsWith('_page=1')
-			? { ok: true, json: async () => ({ results: ['file-1'], pages: 2 }) }
-			: { ok: false }))
+		global.fetch = jest.fn(async (url) =>
+			url.endsWith('_page=1')
+				? { ok: true, json: async () => ({ results: ['file-1'], pages: 2 }) }
+				: { ok: false },
+		)
 
 		await vm().refreshAttachments()
 
@@ -623,15 +633,26 @@ describe('UploadFiles refreshAttachments', () => {
 	it('keeps every page after an upload too', async () => {
 		const file = { name: 'new', status: 'pending', size: 1 }
 		const ctx = vm({ files: { value: [file] } })
-		ctx.createPublicationAttachment = uploader({ new: { status: 200, data: [{ id: 'f9' }] } })
+		ctx.createPublicationAttachment = uploader({
+			new: { status: 200, data: [{ id: 'f9' }] },
+		})
 		global.fetch = jest.fn(async (url) => {
-			const page = Number(new URL(url, 'https://nc.test').searchParams.get('_page'))
-			return { ok: true, json: async () => ({ results: [`file-${page}`], pages: 2 }) }
+			const page = Number(
+				new URL(url, 'https://nc.test').searchParams.get('_page'),
+			)
+			return {
+				ok: true,
+				json: async () => ({ results: [`file-${page}`], pages: 2 }),
+			}
 		})
 
 		await ctx.addAttachments()
 
-		expect(log).toContainEqual(['setCollection', 'publicationAttachments', ['file-1', 'file-2']])
+		expect(log).toContainEqual([
+			'setCollection',
+			'publicationAttachments',
+			['file-1', 'file-2'],
+		])
 	})
 
 	it('reads nothing without a publication', async () => {

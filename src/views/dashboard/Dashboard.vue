@@ -985,7 +985,10 @@ export default {
 					})
 				// The per-catalog counts need only the catalogs and the settings'
 				// registers, so they start once those are in, not after every read.
-				const catalogs = settle(objectStore.fetchCollection('catalog'), 'catalogs')
+				const catalogs = settle(
+					objectStore.fetchCollection('catalog'),
+					'catalogs',
+				)
 				const categories = catalogs
 					.catch(() => {})
 					.then(() => objectStore.settings || objectStore.fetchSettings())

@@ -661,7 +661,11 @@ export function initialStateSchemaConfig(type) {
 		const register = loadState('opencatalogi', `${type}_register`, '')
 		const schema = loadState('opencatalogi', `${type}_schema`, '')
 		if (!register || !schema) return null
-		return { source: 'openregister', register: String(register), schema: String(schema) }
+		return {
+			source: 'openregister',
+			register: String(register),
+			schema: String(schema),
+		}
 	} catch {
 		return null
 	}
@@ -1945,7 +1949,8 @@ export const useObjectStore = defineStore('object', {
 			const shared = bareCollectionReads.get(type)
 			if (shared) return shared
 			const read = this._fetchCollection(type, params, append).finally(() => {
-				if (bareCollectionReads.get(type) === read) bareCollectionReads.delete(type)
+				if (bareCollectionReads.get(type) === read)
+					bareCollectionReads.delete(type)
 			})
 			bareCollectionReads.set(type, read)
 			return read
@@ -2847,9 +2852,12 @@ export const useObjectStore = defineStore('object', {
 					&& typeof options.later === 'function'
 					&& initialStateSchemaConfig('catalog')
 						? this.fetchCollection('catalog').catch((error) => {
-							// eslint-disable-next-line no-console
-							console.warn('Failed to preload collection for type catalog:', error)
-						})
+								// eslint-disable-next-line no-console
+								console.warn(
+									'Failed to preload collection for type catalog:',
+									error,
+								)
+							})
 						: null
 
 				if (!this.settings) {
@@ -2877,7 +2885,8 @@ export const useObjectStore = defineStore('object', {
 					await load(objectTypes)
 					return
 				}
-				await (earlyCatalogs || load(objectTypes.filter((type) => type === 'catalog')))
+				await (earlyCatalogs
+					|| load(objectTypes.filter((type) => type === 'catalog')))
 				await options.later()
 				await load(objectTypes.filter((type) => type !== 'catalog'))
 			} catch (error) {

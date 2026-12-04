@@ -125,8 +125,11 @@ export async function fetchPublicationFiles(ids, publication) {
 	const url = publicationFilesUrl(ids, publication)
 	const results = []
 	for (let page = 1; ; page++) {
-		const response = await fetch(`${url}?_limit=${FILES_PAGE_SIZE}&_page=${page}`)
-		const data = response.ok === false ? null : await response.json().catch(() => null)
+		const response = await fetch(
+			`${url}?_limit=${FILES_PAGE_SIZE}&_page=${page}`,
+		)
+		const data =
+			response.ok === false ? null : await response.json().catch(() => null)
 		if (!Array.isArray(data?.results)) {
 			return null
 		}

@@ -870,7 +870,10 @@ export default {
 		 * @spec openspec/specs/file-management/spec.md
 		 */
 		async readAttachments(publication) {
-			const files = await fetchPublicationFiles(this.getRegisterSchemaIds(publication), publication)
+			const files = await fetchPublicationFiles(
+				this.getRegisterSchemaIds(publication),
+				publication,
+			)
 			if (files) {
 				storeAttachments(files)
 			}
@@ -1351,7 +1354,10 @@ export default {
 		 */
 		async refreshAfterRetry(publication) {
 			try {
-				notifyPublicationChanged(this.getRegisterSchemaIds(publication), publication)
+				notifyPublicationChanged(
+					this.getRegisterSchemaIds(publication),
+					publication,
+				)
 				await this.readAttachments(publication)
 			} catch (_) {
 				/* ignore */

@@ -19,7 +19,12 @@ import {
 
 const pageState = vi.hoisted(() => ({ capabilities: undefined }))
 vi.mock('@nextcloud/initial-state', () => ({
-	loadState: (app, key, fallback) => (app === 'core' && key === 'capabilities' && pageState.capabilities !== undefined ? pageState.capabilities : fallback),
+	loadState: (app, key, fallback) =>
+		app === 'core'
+		&& key === 'capabilities'
+		&& pageState.capabilities !== undefined
+			? pageState.capabilities
+			: fallback,
 }))
 
 const NOW = new Date('2026-11-13T12:00:00.000Z')
@@ -345,51 +350,115 @@ describe('counts in one batch request', () => {
 				}
 				return { ok: true, json: async () => batchAnswer }
 			}
-			return { ok: true, json: async () => ({ value: counts[url.split('?')[1]] }) }
+			return {
+				ok: true,
+				json: async () => ({ value: counts[url.split('?')[1]] }),
+			}
 		})
 	}
 	const value = (n) => ({ status: 200, data: { value: n }, cache: 'miss' })
 
-	it('sends the three status counts as one POST with each read\'s own query', async () => {
+	it("sends the three status counts as one POST with each read's own query", async () => {
 		const fetchFn = fetchWithBatch({ results: [value(10), value(7), value(2)] })
 
-		const counts = await fetchPublicationStatusCounts({ register: 'r1', schema: 's1', prefix: '/index.php', headers: { requesttoken: 'x' }, now: NOW, fetchFn, batch: true })
+		const counts = await fetchPublicationStatusCounts({
+			register: 'r1',
+			schema: 's1',
+			prefix: '/index.php',
+			headers: { requesttoken: 'x' },
+			now: NOW,
+			fetchFn,
+			batch: true,
+		})
 
-		expect(counts).toEqual({ total: 10, concept: 3, published: 5, depublished: 2 })
+		expect(counts).toEqual({
+			total: 10,
+			concept: 3,
+			published: 5,
+			depublished: 2,
+		})
 		expect(fetchFn).toHaveBeenCalledTimes(1)
 		const [url, init] = fetchFn.mock.calls[0]
-		expect(url).toBe('/index.php/apps/openregister/api/objects/aggregations/batch')
+		expect(url).toBe(
+			'/index.php/apps/openregister/api/objects/aggregations/batch',
+		)
 		expect(init.method).toBe('POST')
-		expect(init.headers).toEqual({ requesttoken: 'x', 'Content-Type': 'application/json' })
+		expect(init.headers).toEqual({
+			requesttoken: 'x',
+			'Content-Type': 'application/json',
+		})
 		expect(JSON.parse(init.body)).toEqual({
-			reads: [TOTAL, LIVE, ENDED].map((query) => ({ kind: 'value', register: 'r1', schema: 's1', query })),
+			reads: [TOTAL, LIVE, ENDED].map((query) => ({
+				kind: 'value',
+				register: 'r1',
+				schema: 's1',
+				query,
+			})),
 		})
 	})
 
 	it('gives up on the statuses when one read in the batch is refused', async () => {
-		const fetchFn = fetchWithBatch({ results: [value(10), { status: 403, data: { error: 'no' } }, value(2)] })
+		const fetchFn = fetchWithBatch({
+			results: [value(10), { status: 403, data: { error: 'no' } }, value(2)],
+		})
 
-		expect(await fetchPublicationStatusCounts({ register: 'r1', schema: 's1', now: NOW, fetchFn, batch: true })).toBeNull()
+		expect(
+			await fetchPublicationStatusCounts({
+				register: 'r1',
+				schema: 's1',
+				now: NOW,
+				fetchFn,
+				batch: true,
+			}),
+		).toBeNull()
 		expect(fetchFn).toHaveBeenCalledTimes(1)
 	})
 
 	it('falls back to one GET per count when the batch is refused', async () => {
 		const fetchFn = fetchWithBatch(404, { [TOTAL]: 10, [LIVE]: 7, [ENDED]: 2 })
 
-		expect(await fetchPublicationStatusCounts({ register: 'r1', schema: 's1', now: NOW, fetchFn, batch: true })).toEqual({ total: 10, concept: 3, published: 5, depublished: 2 })
+		expect(
+			await fetchPublicationStatusCounts({
+				register: 'r1',
+				schema: 's1',
+				now: NOW,
+				fetchFn,
+				batch: true,
+			}),
+		).toEqual({ total: 10, concept: 3, published: 5, depublished: 2 })
 		expect(fetchFn).toHaveBeenCalledTimes(4)
 	})
 
 	it('falls back when the batch answer does not match the reads', async () => {
-		const fetchFn = fetchWithBatch({ results: [value(10)] }, { [TOTAL]: 10, [LIVE]: 7, [ENDED]: 2 })
+		const fetchFn = fetchWithBatch(
+			{ results: [value(10)] },
+			{ [TOTAL]: 10, [LIVE]: 7, [ENDED]: 2 },
+		)
 
-		expect(await fetchPublicationStatusCounts({ register: 'r1', schema: 's1', now: NOW, fetchFn, batch: true })).toEqual({ total: 10, concept: 3, published: 5, depublished: 2 })
+		expect(
+			await fetchPublicationStatusCounts({
+				register: 'r1',
+				schema: 's1',
+				now: NOW,
+				fetchFn,
+				batch: true,
+			}),
+		).toEqual({ total: 10, concept: 3, published: 5, depublished: 2 })
 	})
 
 	it('reads the pair counts in one POST and leaves out a refused pair', async () => {
-		const fetchFn = fetchWithBatch({ results: [value(4), { status: 404, data: { error: 'gone' } }] })
+		const fetchFn = fetchWithBatch({
+			results: [value(4), { status: 404, data: { error: 'gone' } }],
+		})
 
-		const counts = await fetchPairCounts({ pairs: [{ register: '27', schema: '42' }, { register: '27', schema: '99' }], fetchFn, batch: true })
+		const counts = await fetchPairCounts({
+			pairs: [
+				{ register: '27', schema: '42' },
+				{ register: '27', schema: '99' },
+			],
+			fetchFn,
+			batch: true,
+		})
 
 		expect(counts).toEqual([{ register: '27', schema: '42', count: 4 }])
 		expect(fetchFn).toHaveBeenCalledTimes(1)
@@ -402,23 +471,41 @@ describe('counts in one batch request', () => {
 	it('asks a single pair with a GET, not a batch', async () => {
 		const fetchFn = fetchWithBatch({ results: [] }, { [countQuery()]: 4 })
 
-		expect(await fetchPairCounts({ pairs: [{ register: '27', schema: '42' }], fetchFn, batch: true })).toEqual([{ register: '27', schema: '42', count: 4 }])
+		expect(
+			await fetchPairCounts({
+				pairs: [{ register: '27', schema: '42' }],
+				fetchFn,
+				batch: true,
+			}),
+		).toEqual([{ register: '27', schema: '42', count: 4 }])
 		expect(fetchFn.mock.calls[0][0]).toContain('/value?')
 	})
 
 	it('does not batch when OpenRegister does not advertise it', async () => {
-		const fetchFn = fetchWithBatch({ results: [] }, { [TOTAL]: 10, [LIVE]: 7, [ENDED]: 2 })
+		const fetchFn = fetchWithBatch(
+			{ results: [] },
+			{ [TOTAL]: 10, [LIVE]: 7, [ENDED]: 2 },
+		)
 
-		await fetchPublicationStatusCounts({ register: 'r1', schema: 's1', now: NOW, fetchFn })
+		await fetchPublicationStatusCounts({
+			register: 'r1',
+			schema: 's1',
+			now: NOW,
+			fetchFn,
+		})
 
 		expect(fetchFn).toHaveBeenCalledTimes(3)
-		expect(fetchFn.mock.calls.every(([url]) => url.includes('/value?'))).toBe(true)
+		expect(fetchFn.mock.calls.every(([url]) => url.includes('/value?'))).toBe(
+			true,
+		)
 	})
 })
 
 describe('aggregationBatchAvailable', () => {
 	it('reads the OpenRegister capability from the page', () => {
-		pageState.capabilities = { openregister: { platform: { aggregationBatch: true } } }
+		pageState.capabilities = {
+			openregister: { platform: { aggregationBatch: true } },
+		}
 		try {
 			expect(aggregationBatchAvailable()).toBe(true)
 		} finally {
