@@ -20,7 +20,7 @@ By the end you will have one catalogue ready for publication: schemas attached, 
 
 ## Steps
 
-1. Open **Geavanceerd** at the bottom of the navigation, click **Catalogi**, then click **Add Catalogue**. The *Create Catalogue* dialog asks for **title**, **slug** (auto-suggested from the title), **summary**, **organisation** (the owning org, picked from the *Organisations* list), and an optional **logo**. Fill them in and save.
+1. Open **Advanced** (Geavanceerd) at the bottom of the navigation, click **Catalogs** (Catalogi), then click **Add Catalogue**. The *Create Catalogue* dialog asks for **title**, **slug** (auto-suggested from the title), **summary**, **organisation** (the owning org, picked from the *Organisations* list), and an optional **logo**. Fill them in and save.
 
    ![Create Catalogue dialog](/screenshots/tutorials/admin/01-configure-catalogue-01.png)
 
