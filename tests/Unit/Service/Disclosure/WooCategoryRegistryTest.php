@@ -29,6 +29,7 @@ namespace Unit\Service\Disclosure;
 use OCA\OpenCatalogi\Service\SettingsService;
 use OCA\OpenCatalogi\Contract\VocabularyRegisterInterface;
 use OCA\OpenCatalogi\Service\TooiVocabularyService;
+use OCA\OpenCatalogi\Service\Vocabulary\OpenRegisterVocabulary;
 use OCA\OpenCatalogi\Service\Vocabulary\TooiValueListGraph;
 use OCA\OpenCatalogi\Service\Disclosure\LocalCategoryAdmission;
 use OCA\OpenCatalogi\Service\Disclosure\WooCategoryRegistry;
@@ -693,5 +694,9 @@ class WooCategoryRegistryTest extends TestCase {
 		$download = json_decode((string)file_get_contents(__DIR__ . '/../../../fixtures/tooi/scw_woo_informatiecategorieen_4.json'), true);
 		$built = (new TooiValueListGraph())->build(decoded: $download, schemeUri: TooiVocabularyService::CATEGORIES_SCHEME);
 		$vocabulary->import(jsonLd: $built['jsonLd']);
+
+		// The check above left the empty scheme in OpenRegister's per-request concept cache, which the import does
+		// not clear: without this the registry would still read the scheme as empty.
+		$server->get(OpenRegisterVocabulary::CONCEPTS)->clearCache();
 	}
 }

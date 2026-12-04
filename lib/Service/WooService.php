@@ -422,7 +422,8 @@ class WooService implements TransparencyWorkflowServiceInterface {
 		];
 		$deckLinks = [];
 		if ($batchContext['deckAvailable'] === true && $boardId !== null) {
-			$deckLinks = (new AssessmentCards(deck: $this->getDeckCardService(), logger: $this->logger))->link(assessmentRefs: $assessmentRefs, batchContext: $batchContext);
+			$cards = new AssessmentCards(deck: $this->getDeckCardService(), logger: $this->logger);
+			$deckLinks = $cards->link(assessmentRefs: $assessmentRefs, batchContext: $batchContext);
 		}
 
 		$batch = $this->newBatch(assessmentRefs: $assessmentRefs, batchContext: $batchContext);
