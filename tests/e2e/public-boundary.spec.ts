@@ -151,8 +151,10 @@ function routeTable(): Route[] {
 		const [controller, method] = match[1].split('#')
 		const requirements: Record<string, string> = {}
 		// Pairs of quoted strings, since a requirement regex may itself hold `[` and `]`.
+		// Every repetition starts at a quote, so the whitespace between pairs has one
+		// way to match: the earlier form backtracked exponentially on an unclosed `[`.
 		const block =
-			/'requirements'\s*=>\s*\[((?:\s*'[^']*'\s*=>\s*'[^']*'\s*,?)*)\s*\]/.exec(
+			/'requirements'\s*=>\s*\[\s*((?:'[^']*'\s*=>\s*'[^']*'\s*(?:,\s*)?)*)\]/.exec(
 				entry,
 			)?.[1] ?? ''
 		for (const [, name, pattern] of block.matchAll(
