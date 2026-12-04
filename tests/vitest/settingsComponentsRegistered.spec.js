@@ -6,7 +6,7 @@
  * `components: {}`, so nothing depends on a global registration
  * (admin-settings 11.6).
  *
- * @spec openspec/changes/admin-settings/tasks.md
+ * @spec openspec/changes/archive/2026-11-30-admin-settings/tasks.md
  */
 
 import { readFileSync } from 'node:fs'

@@ -66,6 +66,8 @@ class OutsideReach {
 	 * The names of OpenRegister's enabled webhooks.
 	 *
 	 * @return list<string>
+	 *
+	 * @spec openspec/changes/archive/2026-11-25-instance-staging-mode/specs/admin-settings/spec.md#requirement-an-administrator-puts-the-instance-in-staging-req-stg-001
 	 */
 	private function webhooks(): array {
 		try {
@@ -76,7 +78,8 @@ class OutsideReach {
 
 		$names = [];
 		foreach ((array)$webhooks as $webhook) {
-			if (is_object($webhook) === true && method_exists($webhook, 'getName') === true) {
+			// OpenRegister's Webhook answers getName() through Entity::__call, which method_exists() does not see.
+			if (is_object($webhook) === true && is_callable([$webhook, 'getName']) === true) {
 				$names[] = (string)$webhook->getName();
 			}
 		}

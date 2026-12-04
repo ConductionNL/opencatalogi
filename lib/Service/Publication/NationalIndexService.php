@@ -162,8 +162,6 @@ class NationalIndexService implements NationalIndexServiceInterface {
 	 * @spec openspec/specs/publication-inspection-and-the-national-indexes/spec.md#requirement-official-notices-reach-the-national-platform-and-the-local-channel-req-pin-107
 	 */
 	public function composeNotice(array $decision, string $channel, ?DateTimeInterface $now = null): array {
-		$stamp = $this->stamp(now: $now);
-
 		// The day it takes effect: the editor's, else the stored validFrom (REQ-DWP-001), else the publication date.
 		$given = array_filter([$decision['effectiveDate'] ?? null, $decision['validFrom'] ?? null, $decision['publicationDate'] ?? null], 'is_string');
 
@@ -178,7 +176,7 @@ class NationalIndexService implements NationalIndexServiceInterface {
 			'url' => (string)($decision['url'] ?? ''),
 			'publicationType' => (string)($decision['publicationType'] ?? ''),
 			'effectiveDate' => (string)(array_values(array_filter(array_map('trim', $given)))[0] ?? ''),
-			'composedAt' => $stamp,
+			'composedAt' => $this->stamp(now: $now),
 		];
 
 	}//end composeNotice()
@@ -225,28 +223,11 @@ class NationalIndexService implements NationalIndexServiceInterface {
 			return ['channel' => $channel, 'deliveredAt' => null] + self::dryRunAnswer(held: $held);
 		}
 
-		$delivery = null;
-		$answer = '';
-		try {
-			if ($channel === self::CHANNEL_NATIONAL) {
-				$delivery = $this->deliverThroughPublicationGateway(notice: $notice);
-				$answer = (string)json_encode($delivery);
-			}
-
-			if ($channel !== self::CHANNEL_NATIONAL) {
-				$answer = $this->handOver(channel: $channel, endpoint: 'notices', payload: $notice);
-			}
-		} catch (IndexUnreachableException $e) {
-			$message = 'The hand-over to ' . $channel . ' failed: ' . $e->getMessage();
-			$this->incidents?->raise(kind: 'national-delivery', subject: $channel, message: $message);
-			throw $e;
-		}
-
-		$stamp = $this->stamp(now: $now);
+		[$answer, $delivery] = $this->handOverNotice(channel: $channel, notice: $notice);
 
 		$result = [
 			'channel' => $channel,
-			'deliveredAt' => $stamp,
+			'deliveredAt' => $this->stamp(now: $now),
 			'answer' => $answer,
 		];
 		if ($delivery !== null) {
@@ -255,6 +236,36 @@ class NationalIndexService implements NationalIndexServiceInterface {
 
 		return $result;
 	}//end deliver()
+
+	/**
+	 * Hand a notice over on its channel: the national one through the publication gateway, any other as a notice.
+	 *
+	 * A failed hand-over raises an incident and is thrown on, so nothing claims it was delivered.
+	 *
+	 * @param string $channel The channel.
+	 * @param array<string, mixed> $notice The notice.
+	 *
+	 * @return array{0: string, 1: array<string, mixed>|null} The channel's answer and the gateway delivery, if any.
+	 *
+	 * @throws IndexUnreachableException When the channel cannot be reached.
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#3-unit-size-450---468
+	 */
+	private function handOverNotice(string $channel, array $notice): array {
+		try {
+			if ($channel === self::CHANNEL_NATIONAL) {
+				$delivery = $this->deliverThroughPublicationGateway(notice: $notice);
+				return [(string)json_encode($delivery), $delivery];
+			}
+
+			return [$this->handOver(channel: $channel, endpoint: 'notices', payload: $notice), null];
+		} catch (IndexUnreachableException $e) {
+			$message = 'The hand-over to ' . $channel . ' failed: ' . $e->getMessage();
+			$this->incidents?->raise(kind: 'national-delivery', subject: $channel, message: $message);
+			throw $e;
+		}
+
+	}//end handOverNotice()
 
 	/**
 	 * Read the channel-to-source map from the app configuration.
@@ -405,11 +416,9 @@ class NationalIndexService implements NationalIndexServiceInterface {
 			payload: $request
 		);
 
-		$stamp = $this->stamp(now: $now);
-
 		return [
 			'channel' => self::CHANNEL_WOO_INDEX,
-			'registeredAt' => $stamp,
+			'registeredAt' => $this->stamp(now: $now),
 			'answer' => $answer,
 		];
 
@@ -473,11 +482,9 @@ class NationalIndexService implements NationalIndexServiceInterface {
 			payload: ['reference' => $publicationId, 'reason' => $reason]
 		);
 
-		$stamp = $this->stamp(now: $now);
-
 		return [
 			'channel' => $channel,
-			'acknowledgedAt' => $stamp,
+			'acknowledgedAt' => $this->stamp(now: $now),
 			'answer' => $answer,
 		];
 

@@ -17,7 +17,7 @@ OpenCatalogi stops drawing screens for handling Woo requests, publishes what dos
   - `dossiq/woo-decision-records-what-was-withheld` with `opencatalogi/woo-decision-shows-what-was-withheld` (open): the withheld list.
   - `opencatalogi/publication-tells-its-source` (open): OpenCatalogi tells dossiq where the publication went.
   - `opencatalogi/woo-request-intake-hands-over-to-dossiq` (open): forwards the intake, migrates the stored requests, then removes the request code. This change does not repeat that work.
-- Design boards: `opencatalogi/OcWooVerzoek` and `opencatalogi/OcWooVerzoeken` are retired in design-system. Their content lives on `dossiq/DqWooVerzoeken`, `dossiq/DqZaak`, `dossiq/DqTermijnen` and `dossiq/DqPubliceren`. `opencatalogi/OcWooBatchAanmaken` loses its "Gekoppeld Woo-verzoek" field.
+- Design boards: `opencatalogi/OcWooVerzoek` and `opencatalogi/OcWooVerzoeken` are retired in design-system. Their content lives on `dossiq/DqWooVerzoeken`, `dossiq/DqCase`, `dossiq/DqDeadlines` and `dossiq/DqPubliceren`. `opencatalogi/OcCreateWooBatch` loses its "Gekoppeld Woo-verzoek" field.
 
 ## Why
 
@@ -25,7 +25,7 @@ The design canvas drew two officer screens for Woo requests in OpenCatalogi: a l
 
 Ruben decided on 2026-10-09 that handling a Woo request is dossiq's work, as a case type. dossiq already has the screens. So the two boards go, and nothing in OpenCatalogi may grow back into them.
 
-Three things stay in OpenCatalogi: the disclosure batch (`OcWooBatches`, `OcWooBatch`, `OcWooBatchAanmaken`), the Woo obligations (`OcWooVerplichtingen`), and publishing the decision and its documents.
+Three things stay in OpenCatalogi: the disclosure batch (`OcWooBatches`, `OcWooBatch`, `OcCreateWooBatch`), the Woo obligations (`OcWooObligations`), and publishing the decision and its documents.
 
 What each OpenCatalogi request screen showed, and where it lives now:
 
@@ -33,10 +33,10 @@ What each OpenCatalogi request screen showed, and where it lives now:
 |---|---|
 | request list with reference, received, due date, days left | `DqWooVerzoeken` (columns received, due, days left) |
 | views Bezig, Wacht op verduidelijking, Te laat, Besloten | `DqWooVerzoeken` views Binnen termijn, Opgeschort, Te laat, Gepubliceerd |
-| terms met and missed this year | `DqTermijnen` ("beslist binnen de wettelijke of verlengde termijn") and dossiq's term report (`woo-term-is-computed-and-reported-right`, row 16.2) |
+| terms met and missed this year | `DqDeadlines` ("beslist binnen de wettelijke of verlengde termijn") and dossiq's term report (`woo-term-is-computed-and-reported-right`, row 16.2) |
 | linked batch per request | `DqWooVerzoeken` column Publicatie, and the case's `wooPublicationUrl` |
-| one request: reference, received, requester, channel, legal ground, handler | `DqZaak` (Verzoeker, Kanaal, Wettelijke termijn) |
-| one extension of 14 days, a pause while clarification is awaited | `DqZaak` (Termijn opschorten) and `DqTermijnen` (verdagen) |
+| one request: reference, received, requester, channel, legal ground, handler | `DqCase` (Verzoeker, Kanaal, Wettelijke termijn) |
+| one extension of 14 days, a pause while clarification is awaited | `DqCase` (Termijn opschorten) and `DqDeadlines` (verdagen) |
 | next step: create the Woo batch | `DqPubliceren` ("Publiceer het besluit en de openbare documenten") |
 
 ## What changes

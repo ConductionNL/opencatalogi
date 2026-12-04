@@ -176,7 +176,7 @@ import {
 } from '../../services/harvestReview.js'
 
 /**
- * The harvest review page at /harvest/review (board OcOogstBeoordelen): the
+ * The harvest review page at /harvest/review (board OcReviewHarvest): the
  * conflicts of every OpenCatalogi source as OpenRegister lists them for the
  * caller, a decision per conflict in HarvestConflictModal, and keep ours,
  * use the harvested version or drop it for a selection.

@@ -175,7 +175,7 @@ Before implementation, verify no overlap with existing OpenRegister services:
 - **acceptance_criteria:**
   - GIVEN an admin user navigates to Nextcloud admin settings WHEN the OpenCatalogi section is opened THEN the settings page renders via `settings.js` without errors
 - [x] 10.1 Create `OpenCatalogiAdmin` implementing `ISettings`; `getSection()` returns `'opencatalogi'`; `getPriority()` returns an appropriate integer
-- [ ] 10.2 In `getPanel()` use `IInitialState::provideInitialState()` for any values needed by the frontend
+- [x] 10.2 In `getPanel()` use `IInitialState::provideInitialState()` for any values needed by the frontend: satisfied, the admin page needs no initial-state values (it reads every value from its own routes), so `getForm()` provides none (FINISH-ORDER DECISIONS 30 Nov 2026 09:50Z, option (a); option (c), first-paint values for the tabs shell, is a later change if wanted)
   - 26 Nov (b-opencatalogi): built and backed out. Handing the version information to the page from `OpenCatalogiAdmin::getForm()` needs `SettingsServiceInterface` in the Settings component, and that one cross-component dependency lowers php component independence from 85.78% to 85.76% (gate-123 sig-floor, already below its 93.7% limit on development, fails any further drop). The page reads every value it needs from its own routes today. Left open for a decision: drop this task, provide the state and accept the gate-123 drop, or first move the settings page class into the Service component.
 - [x] 10.3 Register `settings` entry point in `webpack.config.js` pointing to `src/settings.js`
 - [x] 10.4 Register the admin settings section in `appinfo/info.xml` under `<settings><admin>…</admin></settings>`
@@ -201,7 +201,7 @@ Before implementation, verify no overlap with existing OpenRegister services:
   - `CnSettingsSection` section for publishing options with three `NcCheckboxRadioSwitch` toggles
   - `NcButton` "Save settings" that calls `POST /api/settings` via `@nextcloud/axios`
   - `NcButton` "Import configuration" that calls `POST /api/settings/import`
-  - 29 Nov 2026 (b-opencatalogi): the hand-built register select, schema selects and "Save Configuration" button of the Data storage section are now nextcloud-vue's `CnRegisterMapping` (one group, `registerConfigKey: 'register'`, a `<type>_schema` row per object type). The page still loads the stored or auto-selected register and schemas and hands them in (`registerMappingConfiguration()`); on save, `registerMappingPayload()` writes `<type>_source`, `<type>_register` and `<type>_schema` for every type through `PUT /api/settings`, exactly as before. The version card is `CnAdminSettingsShell`'s (it renders `CnVersionInfoCard` first), its actions hold "Update/Reimport configuration" and "Force import" (`POST /api/settings/import`); the publishing toggles are `NcCheckboxRadioSwitch`. The board `OcInstellingen` answers "This screen does not exist", so no drawn layout applies. Four strings only the old selects used are removed from `l10n/*.json` and the catalogues rebuilt. Tests: `settingsSchemasMapping.spec.js` (groups, configuration, payload, round trip), `SettingsChecks.spec.js` "Settings saveAll" and "Settings register mapping".
+  - 29 Nov 2026 (b-opencatalogi): the hand-built register select, schema selects and "Save Configuration" button of the Data storage section are now nextcloud-vue's `CnRegisterMapping` (one group, `registerConfigKey: 'register'`, a `<type>_schema` row per object type). The page still loads the stored or auto-selected register and schemas and hands them in (`registerMappingConfiguration()`); on save, `registerMappingPayload()` writes `<type>_source`, `<type>_register` and `<type>_schema` for every type through `PUT /api/settings`, exactly as before. The version card is `CnAdminSettingsShell`'s (it renders `CnVersionInfoCard` first), its actions hold "Update/Reimport configuration" and "Force import" (`POST /api/settings/import`); the publishing toggles are `NcCheckboxRadioSwitch`. The board `OcSettings` answers "This screen does not exist", so no drawn layout applies. Four strings only the old selects used are removed from `l10n/*.json` and the catalogues rebuilt. Tests: `settingsSchemasMapping.spec.js` (groups, configuration, payload, round trip), `SettingsChecks.spec.js` "Settings saveAll" and "Settings register mapping".
 - [x] 11.4 All user-visible strings use `t('opencatalogi', '...')` — no hardcoded Dutch or English text (verified 2026-11-24: `npm run find:unwrapped -- src/views/settings/Settings.vue` reports 0 candidates; `npm run check:l10n` reports 0 MISSING and 0 UNWRAPPED)
 - [x] 11.5 All `await axios.post(...)` calls are wrapped in `try/catch` with `showError(t('opencatalogi', 'Failed to save settings'))` feedback
   - 26 Nov: the two saves that only logged a failure now tell the administrator too: `saveAll()` (the register and schema mapping) and `savePublishingOptions()` (a rejected request or an `error` answer) call `showError(t('opencatalogi', 'Failed to save settings'))`. The other settings sections already show their own error under the field. The string is in all 37 locales. Tests: `SettingsChecks.spec.js` "logs a failed save and tells the administrator" and "shows no error after a save that succeeded"; `SettingsLogic.spec.js` "logs a failed publishing save" (both outcomes) and the successful save showing nothing.
@@ -250,9 +250,9 @@ Before implementation, verify no overlap with existing OpenRegister services:
 
 ## Verification checklist
 
-- [ ] All tasks checked off
-- [ ] `npm run check:l10n` clean
-- [ ] `npm run find:unwrapped` clean
-- [ ] All Hydra gates pass (no FAIL status)
-- [ ] Manual end-to-end test completed
-- [ ] Existing catalog browsing and publication workflows unaffected
+- [x] All tasks checked off (30 Nov 2026: 10.2 settled by decision, the rest built and live-passed)
+- [x] `npm run check:l10n` clean (30 Nov 2026 on development 56544a32: all clean)
+- [x] `npm run find:unwrapped` clean (30 Nov 2026: 3 heuristic candidates, all false positives outside the settings page: two JSON-sample placeholders and a hard-coded audit-trail demo row in PublicationDetail.vue)
+- [x] All Hydra gates pass (no FAIL status) (13.9; the six gates of this change PASS, hydra diff check on the archive PR shows no new findings)
+- [x] Manual end-to-end test completed (13.4-13.6 live passes, 17 and 25 Nov 2026)
+- [x] Existing catalog browsing and publication workflows unaffected (the change touches the settings routes and admin page only; the publications e2e suites ran green on the live lane after it landed)

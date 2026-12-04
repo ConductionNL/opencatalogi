@@ -104,6 +104,21 @@ class PublicationQueryService implements PublicationQueryServiceInterface {
 	public const SOURCE_LANGUAGE = 'nl';
 
 	/**
+	 * Raw chunk-search fields a search row must never carry, as array keys.
+	 *
+	 * @var array<string, true>
+	 */
+	private const CHUNK_FIELDS = [
+		'_snippet' => true,
+		'snippet' => true,
+		'chunk' => true,
+		'chunk_id' => true,
+		'chunkId' => true,
+		'score' => true,
+		'_score' => true,
+	];
+
+	/**
 	 * Whether the missing-runAsAnonymous() warning has been logged this request.
 	 *
 	 * @var bool
@@ -248,7 +263,24 @@ class PublicationQueryService implements PublicationQueryServiceInterface {
 			return $this->withSubjects(envelope: ['results' => [], 'total' => 0], subjects: $subjects);
 		}
 
-		$run = new PublicSearchAssembly(objectService: $objectService, scope: $scope);
+		return $this->withSubjects(
+			envelope: $this->publicationSearchEnvelope(queryParams: $queryParams, run: new PublicSearchAssembly(objectService: $objectService, scope: $scope)),
+			subjects: $subjects
+		);
+	}//end assembleSearchResultsAsAnonymous()
+
+	/**
+	 * The publication and document half of the public search, as its envelope.
+	 *
+	 * @param array                $queryParams The caller's query parameters.
+	 * @param PublicSearchAssembly $run         The search being assembled over the guarded scope.
+	 *
+	 * @return array The search envelope (results, total, paging).
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md
+	 */
+	private function publicationSearchEnvelope(array $queryParams, PublicSearchAssembly $run): array {
+		$objectService = $run->objectService;
 		// Opt-in content-search (WOO-517): widen matching to include
 		// OR-extracted document body text. Default false — omitted/false is
 		// byte-identical to the WOO-506 baseline, so existing consumers see zero
@@ -286,11 +318,9 @@ class PublicationQueryService implements PublicationQueryServiceInterface {
 			$this->collectCandidateRow(candidate: $candidate, run: $run);
 		}
 
-		return $this->withSubjects(
-			envelope: $this->searchEnvelope(candidateResult: $candidateResult, run: $run),
-			subjects: $subjects
-		);
-	}//end assembleSearchResultsAsAnonymous()
+		return $this->searchEnvelope(candidateResult: $candidateResult, run: $run);
+
+	}//end publicationSearchEnvelope()
 
 	/**
 	 * The `resultType` the caller asked for, or null for every type.
@@ -698,7 +728,6 @@ class PublicationQueryService implements PublicationQueryServiceInterface {
 	 * @return array|null The shaped row, or null when it must be dropped.
 	 *
 	 * @spec openspec/specs/search/spec.md
-	 * @SuppressWarnings(PHPMD.StaticAccess) UnlistedPublications::isUnlisted() is a pure predicate.
 	 */
 	private function shapeCandidateRow(array $rowArray, PublicSearchAssembly $run): ?array {
 		$schemaId = $this->extractSchemaId(rowArray: $rowArray);
@@ -713,38 +742,14 @@ class PublicationQueryService implements PublicationQueryServiceInterface {
 
 		$rowArray['@self']['schema'] = $schemaSlug;
 
-		// RET-006 belt-and-braces: `status: 'archived'` is a terminal-hidden state
-		// that MUST NOT appear on any public surface, regardless of publish/depublish
-		// dates. The schema-level SQL RBAC does not include a status-check (would need
-		// a `status: {$ne: archived}` clause on the read-rules; that clause interacts
-		// badly with legacy rows where `status` is NULL — SQL treats `NULL != x` as
-		// unknown, which would silently drop pre-status-migration rows). Enforcing here
-		// in PHP is deterministic and safe for legacy data.
-		if (($rowArray['status'] ?? null) === 'archived') {
-			$this->appliedFilters?->increment(
-				name: AppliedFilters::ARCHIVED_EXCLUDED,
-				reason: 'Archived publications are never shown on a public list.'
-			);
-			return null;
-		}
-
-		// REQ-PLC-006: an unlisted publication is reachable at its own link, never found by search.
-		if (UnlistedPublications::isUnlisted(row: $rowArray) === true) {
+		if ($this->isHiddenFromPublicLists(rowArray: $rowArray) === true) {
 			return null;
 		}
 
 		// Strip any raw chunk-search fields OR might have attached to the row.
 		// Defence-in-depth: OR already resolves each chunk hit to its owning
 		// ObjectEntity, so these fields should never be present.
-		unset(
-			$rowArray['_snippet'],
-			$rowArray['snippet'],
-			$rowArray['chunk'],
-			$rowArray['chunk_id'],
-			$rowArray['chunkId'],
-			$rowArray['score'],
-			$rowArray['_score']
-		);
+		$rowArray = array_diff_key($rowArray, self::CHUNK_FIELDS);
 
 		if ($schemaSlug === 'document') {
 			return $this->withLinkedPublication(rowArray: $rowArray, run: $run);
@@ -752,6 +757,38 @@ class PublicationQueryService implements PublicationQueryServiceInterface {
 
 		return $rowArray;
 	}//end shapeCandidateRow()
+
+	/**
+	 * Whether a row never shows on a public list: archived, or unlisted.
+	 *
+	 * RET-006 belt-and-braces: `status: 'archived'` is a terminal-hidden state
+	 * that MUST NOT appear on any public surface, regardless of publish/depublish
+	 * dates. The schema-level SQL RBAC does not include a status-check (would need
+	 * a `status: {$ne: archived}` clause on the read-rules; that clause interacts
+	 * badly with legacy rows where `status` is NULL — SQL treats `NULL != x` as
+	 * unknown, which would silently drop pre-status-migration rows). Enforcing here
+	 * in PHP is deterministic and safe for legacy data. REQ-PLC-006: an unlisted
+	 * publication is reachable at its own link, never found by search.
+	 *
+	 * @param array $rowArray The candidate row.
+	 *
+	 * @return bool True when the row is left out.
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md
+	 * @SuppressWarnings(PHPMD.StaticAccess) UnlistedPublications::isUnlisted() is a pure predicate.
+	 */
+	private function isHiddenFromPublicLists(array $rowArray): bool {
+		if (($rowArray['status'] ?? null) === 'archived') {
+			$this->appliedFilters?->increment(
+				name: AppliedFilters::ARCHIVED_EXCLUDED,
+				reason: 'Archived publications are never shown on a public list.'
+			);
+			return true;
+		}
+
+		return UnlistedPublications::isUnlisted(row: $rowArray);
+
+	}//end isHiddenFromPublicLists()
 
 	/**
 	 * The slug of a schema, looked up through the SchemaMapper once per request.
@@ -995,31 +1032,49 @@ class PublicationQueryService implements PublicationQueryServiceInterface {
 
 		$kept = [];
 		foreach ($schemaIds as $schemaId) {
-			try {
-				$schema = $schemaMapper->find((int)$schemaId);
-				$authorization = $schema->getAuthorization();
-				$slug = (string)$schema->getSlug();
-			} catch (\Throwable $e) {
-				$this->logger?->warning(
-					'WOO-574: schema lookup failed in the read-rule guard — schema excluded from anonymous scope',
-					['schemaId' => $schemaId, 'error' => $e->getMessage()]
-				);
-				continue;
+			if ($this->schemaHasReadRules(schemaMapper: $schemaMapper, schemaId: $schemaId) === true) {
+				$kept[] = (int)$schemaId;
 			}
-
-			if (is_array($authorization) === false || empty($authorization['read']) === true) {
-				$this->logger?->warning(
-					'WOO-574: schema has no authorization.read rules — excluded from anonymous search (SCH-PFTS-CAT-002)',
-					['schemaId' => $schemaId, 'schema' => $slug]
-				);
-				continue;
-			}//end if
-
-			$kept[] = (int)$schemaId;
-		}//end foreach
+		}
 
 		return $kept;
 	}//end dropSchemasWithoutReadRules()
+
+	/**
+	 * Whether a schema carries non-empty `authorization.read` rules; a schema that
+	 * cannot be read, or has none, is logged and answers false.
+	 *
+	 * @param object     $schemaMapper OpenRegister's SchemaMapper.
+	 * @param int|string $schemaId     The schema id.
+	 *
+	 * @return bool True when the schema keeps its place in the anonymous scope.
+	 *
+	 * @spec openspec/changes/archive/2026-08-28-fix-fts-catalog-model-alignment/specs/search/spec.md
+	 */
+	private function schemaHasReadRules(object $schemaMapper, int|string $schemaId): bool {
+		try {
+			$schema = $schemaMapper->find((int)$schemaId);
+			$authorization = $schema->getAuthorization();
+			$slug = (string)$schema->getSlug();
+		} catch (\Throwable $e) {
+			$this->logger?->warning(
+				'WOO-574: schema lookup failed in the read-rule guard — schema excluded from anonymous scope',
+				['schemaId' => $schemaId, 'error' => $e->getMessage()]
+			);
+			return false;
+		}
+
+		if (is_array($authorization) === false || empty($authorization['read']) === true) {
+			$this->logger?->warning(
+				'WOO-574: schema has no authorization.read rules — excluded from anonymous search (SCH-PFTS-CAT-002)',
+				['schemaId' => $schemaId, 'schema' => $slug]
+			);
+			return false;
+		}
+
+		return true;
+
+	}//end schemaHasReadRules()
 
 	/**
 	 * Apply the SCH-PFTS-CAT-002 read-rule guard to a catalog's schema scope.
@@ -1624,37 +1679,47 @@ class PublicationQueryService implements PublicationQueryServiceInterface {
 			return [];
 		}
 
-		try {
-			$registerMapper = $this->container->get('OCA\\OpenRegister\\Db\\RegisterMapper');
-			$schemaMapper = $this->container->get('OCA\\OpenRegister\\Db\\SchemaMapper');
-		} catch (\Throwable $e) {
-			$this->logger?->warning(
-				'WOO-517: could not resolve OR mappers for document-schema widening',
-				['error' => $e->getMessage()]
-			);
+		$mappers = $this->registerAndSchemaMappers();
+		if ($mappers === null) {
 			return [];
-		}
-
-		$already = [];
-		foreach ($schemas as $sid) {
-			$already[(int)$sid] = true;
 		}
 
 		$found = [];
 		foreach ($registerIds as $registerId) {
 			foreach ($this->documentSchemaIdsOfRegister(
-				registerMapper: $registerMapper,
-				schemaMapper: $schemaMapper,
+				registerMapper: $mappers[0],
+				schemaMapper: $mappers[1],
 				registerId: (int)$registerId
 			) as $sid) {
-				if (isset($already[$sid]) === false) {
-					$found[$sid] = true;
-				}
+				$found[$sid] = true;
 			}
 		}
 
-		return array_keys($found);
+		return array_keys(array_diff_key($found, array_flip(array_map('intval', $schemas))));
 	}//end resolveDocumentSchemaIds()
+
+	/**
+	 * OpenRegister's RegisterMapper and SchemaMapper, or null (logged) when OpenRegister is not there.
+	 *
+	 * @return array{0: object, 1: object}|null
+	 *
+	 * @spec openspec/changes/archive/2026-11-30-add-document-content-search/tasks.md#task-3
+	 */
+	private function registerAndSchemaMappers(): ?array {
+		try {
+			return [
+				$this->container->get('OCA\\OpenRegister\\Db\\RegisterMapper'),
+				$this->container->get('OCA\\OpenRegister\\Db\\SchemaMapper'),
+			];
+		} catch (\Throwable $e) {
+			$this->logger?->warning(
+				'WOO-517: could not resolve OR mappers for document-schema widening',
+				['error' => $e->getMessage()]
+			);
+			return null;
+		}
+
+	}//end registerAndSchemaMappers()
 
 	/**
 	 * The schema ids one register carries that are slugged `document`.
@@ -2095,28 +2160,33 @@ class PublicationQueryService implements PublicationQueryServiceInterface {
 			return null;
 		}
 
-		if (is_array($publication) === true) {
-			$publicationArray = $publication;
-		} else {
-			$publicationArray = $publication->jsonSerialize();
+		return $this->publicSummaryOf(publication: $publication);
+
+	}//end tryFastPathPublicationLookup()
+
+	/**
+	 * The embeddable summary of a publication the anonymous read returned, or null when it is archived.
+	 *
+	 * @param array|object $publication The publication as an array or a serialisable entity.
+	 *
+	 * @return array{summary: array{id:string,slug:string,title:string}, public: bool}|null
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md
+	 */
+	private function publicSummaryOf(array|object $publication): ?array {
+		if (is_array($publication) === false) {
+			$publication = $publication->jsonSerialize();
 		}
 
 		// Guard: RET-006 archived rows must never surface even if RBAC lets them through
 		// (see B1 in the row loop above — same rule applies to the linked publication).
-		if (($publicationArray['status'] ?? null) === 'archived') {
+		if (($publication['status'] ?? null) === 'archived') {
 			return null;
 		}
 
-		return [
-			'summary' => [
-				'id' => (string)($publicationArray['@self']['id'] ?? ($publicationArray['id'] ?? '')),
-				'slug' => (string)($publicationArray['@self']['slug'] ?? ($publicationArray['slug'] ?? '')),
-				'title' => (string)($publicationArray['title'] ?? ''),
-			],
-			'public' => true,
-		];
+		return $this->refinedPublicationSummary(publication: $publication);
 
-	}//end tryFastPathPublicationLookup()
+	}//end publicSummaryOf()
 
 	/**
 	 * Slug-based fallback lookup for legacy document seeds that carry
@@ -2603,58 +2673,75 @@ class PublicationQueryService implements PublicationQueryServiceInterface {
 	 *       schema/register labels via OR mappers for response enrichment, no domain behavior.
 	 */
 	public function resolveSchemaAndRegisterObjects(array $catalog): array {
-		$resolvedSchemas = [];
-		$resolvedRegisters = [];
-
 		try {
 			$schemaMapper = $this->container->get('OCA\OpenRegister\Db\SchemaMapper');
 			$registerMapper = $this->container->get('OCA\OpenRegister\Db\RegisterMapper');
-
-			$schemaIds = $catalog['schemas'] ?? [];
-			if (is_string($schemaIds) === true) {
-				$schemaIds = json_decode($schemaIds, true) ?? [];
-			}
-
-			foreach ($schemaIds as $schemaId) {
-				try {
-					$schema = $schemaMapper->find((int)$schemaId);
-					$resolvedSchemas[$schemaId] = [
-						'id' => $schema->getId(),
-						'slug' => $schema->getSlug(),
-						'title' => $schema->getTitle(),
-					];
-				} catch (\Exception $e) {
-					// Schema not found, skip.
-				}
-			}
-
-			$registerIds = $catalog['registers'] ?? [];
-			if (is_string($registerIds) === true) {
-				$registerIds = json_decode($registerIds, true) ?? [];
-			}
-
-			foreach ($registerIds as $registerId) {
-				try {
-					$register = $registerMapper->find((int)$registerId);
-					$resolvedRegisters[$registerId] = [
-						'id' => $register->getId(),
-						'slug' => $register->getSlug(),
-						'title' => $register->getTitle(),
-					];
-				} catch (\Exception $e) {
-					// Register not found, skip.
-				}
-			}
 		} catch (\Exception $e) {
 			// OpenRegister not available, return empty sets.
-		}//end try
+			return ['schemas' => [], 'registers' => []];
+		}
 
 		return [
-			'schemas' => $resolvedSchemas,
-			'registers' => $resolvedRegisters,
+			'schemas' => self::labelsOf(mapper: $schemaMapper, ids: self::catalogIdList(catalog: $catalog, key: 'schemas')),
+			'registers' => self::labelsOf(mapper: $registerMapper, ids: self::catalogIdList(catalog: $catalog, key: 'registers')),
 		];
 
 	}//end resolveSchemaAndRegisterObjects()
+
+	/**
+	 * The id list a catalogue stores under a key, decoded when it was stored as JSON.
+	 *
+	 * @param array  $catalog Catalog data array.
+	 * @param string $key     `schemas` or `registers`.
+	 *
+	 * @return array The ids as stored; empty when absent or unreadable.
+	 *
+	 * @spec exclude Metadata-resolution plumbing (maintainability-back-to-4.82 3.2); reads a catalogue field, no domain behavior.
+	 */
+	private static function catalogIdList(array $catalog, string $key): array {
+		$ids = ($catalog[$key] ?? []);
+		if (is_string($ids) === true) {
+			$ids = json_decode($ids, true);
+		}
+
+		if (is_array($ids) === false) {
+			return [];
+		}
+
+		return $ids;
+
+	}//end catalogIdList()
+
+	/**
+	 * Each id the mapper finds as {id, slug, title}, keyed by the id as given; unknown ids are left out.
+	 *
+	 * @param object $mapper OpenRegister's SchemaMapper or RegisterMapper.
+	 * @param array  $ids    The ids to look up.
+	 *
+	 * @return array<int|string, array> The found labels.
+	 *
+	 * @spec exclude Metadata-resolution plumbing (maintainability-back-to-4.82 3.2); label lookup, no domain behavior.
+	 */
+	private static function labelsOf(object $mapper, array $ids): array {
+		$labels = [];
+		foreach ($ids as $id) {
+			try {
+				$entity = $mapper->find((int)$id);
+			} catch (\Exception $e) {
+				// Not found, skip.
+				continue;
+			}
+
+			$labels[$id] = [
+				'id' => $entity->getId(),
+				'slug' => $entity->getSlug(),
+				'title' => $entity->getTitle(),
+			];
+		}
+
+		return $labels;
+
+	}//end labelsOf()
 
 	/**
 	 * Find an object within a catalog's registers/schemas using ObjectService.
@@ -2672,50 +2759,51 @@ class PublicationQueryService implements PublicationQueryServiceInterface {
 	 *       (register, schema) pairs and delegates the actual read to ObjectService::find().
 	 */
 	public function findObjectInCatalog(array $catalog, string $id, object $objectService): ?object {
-		$catalogRegisters = $catalog['registers'] ?? [];
-		$catalogSchemas = $catalog['schemas'] ?? [];
-
-		// Parse JSON string if needed (catalog fields may be JSON-encoded).
-		if (is_string($catalogRegisters) === true) {
-			$catalogRegisters = json_decode($catalogRegisters, true) ?? [];
-		}
-
-		if (is_string($catalogSchemas) === true) {
-			$catalogSchemas = json_decode($catalogSchemas, true) ?? [];
-		}
-
-		// WF4 / wave-12: iterate ALL (register × schema) pairs, not just $catalogRegisters[0].
+		// WF4 / wave-12: iterate ALL (register × schema) pairs, not just the first register.
 		// Previously the code only tried the first register in the list, so objects in
 		// register #2+ were unreachable via this path and returned spurious 404s.
-		if (empty($catalogRegisters) === false) {
-			$registersToTry = array_map('intval', $catalogRegisters);
-		} else {
+		$registersToTry = array_map('intval', self::catalogIdList(catalog: $catalog, key: 'registers'));
+		if (empty($registersToTry) === true) {
 			$registersToTry = [null];
 		}
 
-		$schemasToTry = array_map('intval', $catalogSchemas);
-
+		$schemasToTry = array_map('intval', self::catalogIdList(catalog: $catalog, key: 'schemas'));
 		foreach ($registersToTry as $register) {
 			foreach ($schemasToTry as $schemaId) {
-				try {
-					$object = $objectService->find(
-						id: $id,
-						options: new ObjectFindOptions(register: $register, schema: $schemaId),
-						_rbac: true,
-						_multitenancy: false
-					);
-					if ($object !== null) {
-						return $object;
-					}
-				} catch (DoesNotExistException $e) {
-					// Object not found in this (register, schema) pair — try next.
-					continue;
+				$object = self::findInPair(
+					objectService: $objectService,
+					id: $id,
+					options: new ObjectFindOptions(register: $register, schema: $schemaId)
+				);
+				if ($object !== null) {
+					return $object;
 				}
-			}//end foreach
-		}//end foreach
+			}
+		}
 
 		return null;
 	}//end findObjectInCatalog()
+
+	/**
+	 * The object in one (register, schema) pair, or null when it is not there.
+	 *
+	 * @param object            $objectService ObjectService instance.
+	 * @param string            $id            The UUID of the object to find.
+	 * @param ObjectFindOptions $options       The register and schema to look in.
+	 *
+	 * @return object|null The found object entity, or null.
+	 *
+	 * @spec exclude Lookup plumbing (maintainability-back-to-4.82 3.2); delegates the read to ObjectService::find().
+	 */
+	private static function findInPair(object $objectService, string $id, ObjectFindOptions $options): ?object {
+		try {
+			return $objectService->find(id: $id, options: $options, _rbac: true, _multitenancy: false);
+		} catch (DoesNotExistException $e) {
+			// Object not found in this (register, schema) pair — try the next.
+			return null;
+		}
+
+	}//end findInPair()
 
 	/**
 	 * The visitor's language, negotiated with OpenRegister.

@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: EUPL-1.2
  *
  * Deleting one publication from the Publications page asks in a dialog that
- * says what disappears from the public side (board OcPublicatieVerwijderen),
+ * says what disappears from the public side (board OcDeletePublication),
  * and a record of another schema in the same catalog keeps the library's
  * generic delete dialog.
  *

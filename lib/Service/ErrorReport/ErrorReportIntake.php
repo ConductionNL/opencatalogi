@@ -100,45 +100,38 @@ class ErrorReportIntake implements ErrorReportIntakeInterface {
 	 * @spec openspec/changes/archive/2026-11-24-publication-detail-for-the-portal/tasks.md#5.1
 	 */
 	public function submit(string $publicationId, mixed $message, mixed $contact): array {
-		try {
-			$objects = $this->openRegister->installedObjectService();
-			$target = $this->acceptingCatalog(objects: $objects, publicationId: $publicationId);
-		} catch (Throwable $e) {
-			// Fail closed: a publication that cannot be read takes no report.
-			$this->logger->warning('OpenCatalogi: no error report taken', ['publication' => $publicationId, 'error' => $e->getMessage()]);
+		$accepting = $this->accepting(publicationId: $publicationId);
+		if ($accepting === null) {
 			return ['status' => 404, 'error' => 'unknown-publication'];
 		}
 
-		if ($target === null) {
-			return ['status' => 404, 'error' => 'unknown-publication'];
-		}
+		[$objects, $target] = $accepting;
 
 		$refusal = self::refusal(message: $message, contact: $contact);
 		if ($refusal !== null) {
 			return ['status' => 400, 'error' => $refusal];
 		}
 
-		$register = trim($this->config->getValueString('opencatalogi', 'publication_register', ''));
-		$schema = trim($this->config->getValueString('opencatalogi', 'error_report_schema', ''));
-		if ($register === '' || $schema === '') {
+		$into = $this->reportTarget();
+		if ($into === null) {
 			return ['status' => 503, 'error' => 'not-configured'];
 		}
 
-		$report = [
-			'publication' => $publicationId,
-			'catalog' => $target['catalog'],
-			'message' => trim((string) $message),
-			'status' => 'new',
-			'createdAt' => (new DateTimeImmutable())->format(DateTimeInterface::ATOM),
-			'moderators' => $target['moderators'],
-		];
-		if (is_string($contact) === true && trim($contact) !== '') {
-			$report['contact'] = trim($contact);
-		}
+		$report = self::withContact(
+			report: [
+				'publication' => $publicationId,
+				'catalog' => $target['catalog'],
+				'message' => trim((string) $message),
+				'status' => 'new',
+				'createdAt' => (new DateTimeImmutable())->format(DateTimeInterface::ATOM),
+				'moderators' => $target['moderators'],
+			],
+			contact: $contact
+		);
 
 		$saved = $objects->saveObject(
 			object: $report,
-			options: new ObjectSaveOptions(target: new ObjectFindTarget(register: $register, schema: $schema)),
+			options: new ObjectSaveOptions(target: $into),
 			_rbac: false,
 			_multitenancy: false
 		);
@@ -146,6 +139,70 @@ class ErrorReportIntake implements ErrorReportIntakeInterface {
 		return ['status' => 201, 'reference' => self::referenceOf(saved: $saved)];
 
 	}//end submit()
+
+	/**
+	 * OpenRegister's object service and the catalogue that takes reports on this publication, or null.
+	 *
+	 * Fails closed: a publication that cannot be read takes no report.
+	 *
+	 * @param string $publicationId The publication.
+	 *
+	 * @return array{0: object, 1: array{catalog: string, moderators: list<string>}}|null The service and the catalogue, or null.
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#3-unit-size-450---468
+	 */
+	private function accepting(string $publicationId): ?array {
+		try {
+			$objects = $this->openRegister->installedObjectService();
+			$target  = $this->acceptingCatalog(objects: $objects, publicationId: $publicationId);
+		} catch (Throwable $e) {
+			$this->logger->warning('OpenCatalogi: no error report taken', ['publication' => $publicationId, 'error' => $e->getMessage()]);
+			return null;
+		}
+
+		if ($target === null) {
+			return null;
+		}
+
+		return [$objects, $target];
+	}//end accepting()
+
+	/**
+	 * Where reports are stored: the publication register and the error report schema, or null when either is unset.
+	 *
+	 * @return ObjectFindTarget|null The target, or null.
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#3-unit-size-450---468
+	 */
+	private function reportTarget(): ?ObjectFindTarget {
+		$register = trim($this->config->getValueString('opencatalogi', 'publication_register', ''));
+		$schema   = trim($this->config->getValueString('opencatalogi', 'error_report_schema', ''));
+		if (in_array('', [$register, $schema], true) === true) {
+			return null;
+		}
+
+		return new ObjectFindTarget(register: $register, schema: $schema);
+	}//end reportTarget()
+
+	/**
+	 * A report with the reader's contact address, when they left one.
+	 *
+	 * The refusal() check has already turned away any contact that is neither empty nor an address.
+	 *
+	 * @param array<string, mixed> $report  The report.
+	 * @param mixed                $contact The contact the request carried.
+	 *
+	 * @return array<string, mixed> The report.
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#3-unit-size-450---468
+	 */
+	private static function withContact(array $report, mixed $contact): array {
+		if (in_array($contact, [null, ''], true) === false) {
+			$report['contact'] = trim((string) $contact);
+		}
+
+		return $report;
+	}//end withContact()
 
 	/**
 	 * Why a posted report is refused, or null when it is taken.
@@ -298,12 +355,12 @@ class ErrorReportIntake implements ErrorReportIntakeInterface {
 	private static function moderatorsIn(array $catalog): array {
 		$groups = [];
 		foreach ((array) ($catalog['errorReportModerators'] ?? []) as $group) {
-			if (is_string($group) === true && trim($group) !== '') {
+			if (is_string($group) === true) {
 				$groups[] = trim($group);
 			}
 		}
 
-		return array_values(array_unique($groups));
+		return array_values(array_unique(array_filter($groups, static fn (string $group): bool => $group !== '')));
 
 	}//end moderatorsIn()
 

@@ -779,6 +779,70 @@ class WooServiceTest extends TestCase {
 
 	}//end testChangingToOpenbaarClearsGrounds()
 
+	/**
+	 * An unknown assessment value is refused before anything is read.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#2-unit-complexity
+	 */
+	public function testAnUnknownAssessmentIsRefused(): void {
+		$this->expectException(exception: \RuntimeException::class);
+		$this->expectExceptionMessage(message: 'Unknown assessment: misschien');
+		$this->service->updateAssessment(assessmentId: 'a1', assessment: 'misschien', weigeringsgronden: []);
+
+	}//end testAnUnknownAssessmentIsRefused()
+
+	/**
+	 * Assessing needs the register and the assessment schema.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#2-unit-complexity
+	 */
+	public function testUpdateAssessmentNeedsTheRegisterAndSchema(): void {
+		unset($this->store['woo_assessment_schema']);
+
+		$this->expectException(exception: \RuntimeException::class);
+		$this->expectExceptionMessage(message: 'OpenRegister WOO register/schema unavailable');
+		$this->service->updateAssessment(assessmentId: 'a1', assessment: 'openbaar', weigeringsgronden: []);
+
+	}//end testUpdateAssessmentNeedsTheRegisterAndSchema()
+
+	/**
+	 * Repeated grounds are stored once, marked as settled codes, with who assessed it when.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#2-unit-complexity
+	 */
+	public function testGroundsAreStoredOnceAsSettledCodes(): void {
+		$this->objects->objects[] = ['id' => 'a1', 'assessment' => 'te_beoordelen', 'unmappedGrounds' => ['x']];
+		$result = $this->service->updateAssessment(assessmentId: 'a1', assessment: 'niet_openbaar', weigeringsgronden: ['5.1.2.e', '5.1.2.e', '5.2.1']);
+
+		$this->assertSame(expected: ['5.1.2.e', '5.2.1'], actual: $result['weigeringsgronden']);
+		$this->assertSame(expected: \OCA\OpenCatalogi\Service\Disclosure\RefusalGrounds::SETTLED_LIST_VERSION, actual: $result['groundsListVersion']);
+		$this->assertSame(expected: [], actual: $result['unmappedGrounds']);
+		$this->assertNotSame(expected: '', actual: (string)$result['assessedAt']);
+
+	}//end testGroundsAreStoredOnceAsSettledCodes()
+
+	/**
+	 * Publishing needs the register and the batch schema, and names them when missing.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing
+	 */
+	public function testPublishNeedsTheRegisterAndBatchSchema(): void {
+		unset($this->store['woo_batch_schema']);
+
+		$this->expectException(exception: \RuntimeException::class);
+		$this->expectExceptionMessage(message: 'OpenRegister WOO register/schema unavailable');
+		$this->service->publishBatch(batchId: 'batch-1');
+
+	}//end testPublishNeedsTheRegisterAndBatchSchema()
+
 	public function testGetBatchProducesDocumentSummary(): void {
 		$this->seedBatchWithAssessments();
 		$batch = $this->service->getBatch('batch-1');

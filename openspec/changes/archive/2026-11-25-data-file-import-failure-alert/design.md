@@ -31,7 +31,7 @@ The action link opens `PublicationDetail` with the Tables section; the notificat
 
 ## D4. Screen
 
-No board draws the Tables section yet (board `OcPublicatie` has Attachments, not Tables); `open-data-table-query-and-dictionary` task 4.1 adds the section. This change adds to it: a failed table shows the chip "Import failed", `lastError`, the time, and Retry. The notification is Nextcloud's own UI.
+No board draws the Tables section yet (board `OcPublication` has Attachments, not Tables); `open-data-table-query-and-dictionary` task 4.1 adds the section. This change adds to it: a failed table shows the chip "Import failed", `lastError`, the time, and Retry. The notification is Nextcloud's own UI.
 
 ## D5. Tests
 

@@ -1,4 +1,4 @@
 # Screens
 
-- OcOrganisatie https://identity.conduction.nl/screens/board?id=opencatalogi/OcOrganisatie
-- OcCatalogus https://identity.conduction.nl/screens/board?id=opencatalogi/OcCatalogus
+- OcOrganisation https://identity.conduction.nl/screens/board?id=opencatalogi/OcOrganisation
+- OcCatalogue https://identity.conduction.nl/screens/board?id=opencatalogi/OcCatalogue

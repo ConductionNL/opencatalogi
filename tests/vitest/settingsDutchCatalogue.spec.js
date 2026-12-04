@@ -8,7 +8,7 @@
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
- * @spec openspec/changes/admin-settings/tasks.md#task-12.2
+ * @spec openspec/changes/archive/2026-11-30-admin-settings/tasks.md#task-12.2
  */
 
 import { readFileSync } from 'node:fs'

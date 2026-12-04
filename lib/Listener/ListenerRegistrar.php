@@ -257,6 +257,8 @@ class ListenerRegistrar {
 		// the provision to BeforeTemplateRenderedEvent restores it for both the
 		// AppHost `/` page and the UiController-served deep-link routes.
 		$context->registerEventListener(event: BeforeTemplateRenderedEvent::class, listener: ProvideManifestConfigStateListener::class);
+		// Speed: the SPA page carries the walkthrough preferences the shell reads (filinq#2644).
+		$context->registerEventListener(event: BeforeTemplateRenderedEvent::class, listener: WalkthroughStateListener::class);
 
 	}//end registerRegisterAndPageListeners()
 

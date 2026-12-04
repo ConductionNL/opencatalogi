@@ -1292,6 +1292,64 @@ class HarvestFeedServiceTest extends TestCase {
 	}//end testAChangeWritesOnlyThePolicyPartsItNames()
 
 	/**
+	 * Saving overrides keeps a hand-written conflict table the form does not manage, read from a
+	 * source whose getConflictRules() is answered by __call, as on OpenRegister's Source Entity.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/archive/2026-11-29-harvest-conflict-policies/tasks.md#task-1.1
+	 */
+	public function testOverridesKeepAForeignTableOnAnEntitySource(): void {
+		$foreign = [
+			'hitPolicy' => 'FIRST',
+			'inputs' => [['name' => 'field', 'type' => 'string']],
+			'outputs' => [['name' => 'strategy', 'type' => 'string']],
+			'rules' => [['id' => 'title', 'inputEntries' => ['"title"'], 'outputEntries' => ['local-wins']]],
+		];
+		$this->mapper->stored[4] = new class($foreign) {
+			/**
+			 * Constructor.
+			 *
+			 * @param array<string, mixed> $rules The stored conflict table.
+			 */
+			public function __construct(private array $rules) {
+			}//end __construct()
+
+			/**
+			 * The magic getters of an Entity.
+			 *
+			 * @param string       $name      The method.
+			 * @param array<mixed> $arguments Its arguments.
+			 *
+			 * @return mixed
+			 */
+			public function __call(string $name, array $arguments): mixed {
+				return match ($name) {
+					'getApplication' => 'opencatalogi',
+					'getConfig' => [],
+					'getTargetSchema' => '12',
+					'getConflictRules' => $this->rules,
+					default => null,
+				};
+			}//end __call()
+
+			/**
+			 * The serialised source.
+			 *
+			 * @return array<string, mixed>
+			 */
+			public function jsonSerialize(): array {
+				return ['application' => 'opencatalogi'];
+			}//end jsonSerialize()
+		};
+
+		$saved = $this->service()->update(id: 4, data: ['conflictOverrides' => ['local-edited' => 'overlay']]);
+
+		$this->assertSame(expected: $foreign, actual: $saved['conflictRules']);
+
+	}//end testOverridesKeepAForeignTableOnAnEntitySource()
+
+	/**
 	 * A policy or override the form does not offer is refused on its field, and nothing is saved.
 	 *
 	 * @return void

@@ -53,6 +53,13 @@ class BackfillPublicationLifecycleStateTest extends TestCase {
 	 */
 	private array $declared = [];
 
+	/**
+	 * The uuids whose save OpenRegister refuses.
+	 *
+	 * @var list<string>
+	 */
+	private array $refused = [];
+
 
 	/**
 	 * The stored publications, by id.
@@ -169,6 +176,10 @@ class BackfillPublicationLifecycleStateTest extends TestCase {
 		$objects->method('saveObject')->willReturnCallback(
 			function (array $object, \OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions $options): \OCA\OpenRegister\Db\ObjectEntity {
 				$this->saves[] = [$options->target->register, $options->target->schema, $options->uuid];
+				if (in_array((string)$options->uuid, $this->refused, true) === true) {
+					throw new \RuntimeException('refused');
+				}
+
 				$this->store[(string)$options->uuid] = $object;
 				$entity = new \OCA\OpenRegister\Db\ObjectEntity();
 				$entity->setObject($object);
@@ -291,6 +302,26 @@ class BackfillPublicationLifecycleStateTest extends TestCase {
 		$this->assertArrayNotHasKey('firstReleasedAt', $this->store['pub-2']);
 		$this->assertStringContainsString('0 publication(s) set to published, 1 set to draft', $this->info[0]);
 	}//end testALegacyPublicationWithoutADateBecomesADraft()
+
+	/**
+	 * A backfill OpenRegister refuses is counted as not saved, and the declared state is still left.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#2-unit-complexity
+	 */
+	public function testARefusedBackfillIsCountedAndTheDeclaredStateIsLeft(): void {
+		$this->store = ['pub-3' => ['id' => 'pub-3', 'title' => 'Besluit', 'status' => '', 'publicationDate' => '2026-01-02']];
+		$this->refused = ['pub-3'];
+		$this->runStep();
+
+		$this->assertSame(expected: '', actual: $this->store['pub-3']['status']);
+		$this->assertStringContainsString(
+			needle: '0 publication(s) set to published, 0 set to draft, 0 kept their state, 1 could not be saved',
+			haystack: $this->info[0]
+		);
+		$this->assertSame(expected: ['enter pub-3', 'leave pub-3'], actual: $this->declared);
+	}//end testARefusedBackfillIsCountedAndTheDeclaredStateIsLeft()
 
 	/**
 	 * Design D2 of publication-required-at-publish: the log counts the published publications that miss a field

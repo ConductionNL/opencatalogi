@@ -2,7 +2,7 @@
 
 ## Why
 
-The admin page at /settings/admin/opencatalogi is one long page of nine sections, and every section fetches its data on load. The fleet change admin-settings-tabs (hydra, ADR-004 Settings amended; decision 29 Nov 2026) makes every Conduction admin page with more than one section one `CnAdminSettingsShell` with tabs: the board look, the underline strip, the open tab in the URL fragment and only the open tab mounted. hydra's adoption table (row 9) gives OpenCatalogi four tabs; board OcCatalogusBeheer draws them.
+The admin page at /settings/admin/opencatalogi is one long page of nine sections, and every section fetches its data on load. The fleet change admin-settings-tabs (hydra, ADR-004 Settings amended; decision 29 Nov 2026) makes every Conduction admin page with more than one section one `CnAdminSettingsShell` with tabs: the board look, the underline strip, the open tab in the URL fragment and only the open tab mounted. hydra's adoption table (row 9) gives OpenCatalogi four tabs; board OcCatalogueSettings draws them.
 
 ## What changes
 

@@ -130,19 +130,65 @@ class PublicationFileAttacher {
 	 * @spec openspec/changes/archive/2026-11-25-publication-withdrawal-aftercare/tasks.md#task-3.3
 	 * @spec openspec/changes/archive/2026-11-29-publications-name-their-responsible-organisation/specs/woo-compliance/spec.md#requirement-the-publishers-rsin-travels-with-every-stored-document-req-pro-002
 	 * @spec openspec/changes/archive/2026-11-29-publications-name-their-responsible-organisation/tasks.md#task-4.3
-	 * @SuppressWarnings(PHPMD.StaticAccess) PublisherFileStamp::rsinOf() and ::publisherOf() read labels.
+	 * @SuppressWarnings(PHPMD.StaticAccess) PublisherFileStamp::rsinOf(), ::publisherOf() read labels, ::publicationTarget() the pair.
 	 */
 	public function attach(array $publication, File $file, ?RedactedValues $redaction = null): ?array {
 		$this->assertAttachable(publication: $publication);
 		$files = $this->container->get('OCA\OpenRegister\Service\FileService');
-		$target = $publication['entity'];
-		if (is_object($target) === false) {
-			$target = $publication['id'];
+		$target = self::attachTarget(publication: $publication);
+		$created = $this->addCopy(target: $target, file: $file);
+
+		$stamp = $this->publisherStamp();
+		$labels = $stamp?->stamp(files: $files, publication: $target, fileId: (int)$created->getId());
+		$facts = self::titleFacts(publication: $publication, labels: ($labels ?? []));
+		$embedded = $this->embedTitle(created: $created, facts: $facts, redaction: $redaction);
+
+		if ($stamp !== null && $labels !== null) {
+			$stamp->record(
+				objects: $this->container->get('OCA\OpenRegister\Service\ObjectService'),
+				publicationId: (string)$publication['id'],
+				labels: $labels,
+				target: PublisherFileStamp::publicationTarget(register: self::REGISTER, schema: self::SCHEMA)
+			);
 		}
 
+		$files->publishFile(object: $target, file: $created->getId());
+		$this->readingQueue()?->queue(fileId: (int)$created->getId(), publicationId: (string)$publication['id']);
+
+		return $embedded;
+	}//end attach()
+
+	/**
+	 * What OpenRegister attaches to: the publication's entity, or its id when there is none.
+	 *
+	 * @param array{id: string, entity: mixed, title?: string} $publication The publication.
+	 *
+	 * @return mixed The entity or the id.
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#2-unit-complexity
+	 */
+	private static function attachTarget(array $publication) {
+		if (is_object($publication['entity']) === false) {
+			return $publication['id'];
+		}
+
+		return $publication['entity'];
+	}//end attachTarget()
+
+	/**
+	 * Add an unshared copy of the document to the publication, closing the stream whatever happens.
+	 *
+	 * @param mixed $target The publication's entity or id.
+	 * @param File  $file   The document.
+	 *
+	 * @return mixed The created file.
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#2-unit-complexity
+	 */
+	private function addCopy($target, File $file) {
 		$stream = $file->fopen('r');
 		try {
-			$created = $files->addFile(
+			return $this->container->get('OCA\OpenRegister\Service\FileService')->addFile(
 				objectEntity: $target,
 				fileName: $file->getName(),
 				content: $stream,
@@ -155,36 +201,47 @@ class PublicationFileAttacher {
 				fclose($stream);
 			}
 		}
+	}//end addCopy()
 
-		$stamp = $this->publisherStamp();
-		$labels = $stamp?->stamp(files: $files, publication: $target, fileId: (int)$created->getId());
+	/**
+	 * The facts the copy carries: its title, the publication's id and the publisher its labels name.
+	 *
+	 * @param array{id: string, entity: mixed, title?: string} $publication The publication.
+	 * @param array<int, string>                               $labels      The publisher labels the copy got.
+	 *
+	 * @return EmbeddedTitle The facts.
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) PublisherFileStamp::rsinOf() and ::publisherOf() read labels.
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#2-unit-complexity
+	 */
+	private static function titleFacts(array $publication, array $labels): EmbeddedTitle {
+		return new EmbeddedTitle(
+			title: (string)($publication['title'] ?? ''),
+			identifier: $publication['id'],
+			publisher: PublisherFileStamp::publisherOf(labels: $labels),
+			rsin: PublisherFileStamp::rsinOf(labels: $labels)
+		);
+	}//end titleFacts()
 
-		$embedded = null;
-		if ($this->titles !== null && $created instanceof File) {
-			$facts = new EmbeddedTitle(
-				title: (string)($publication['title'] ?? ''),
-				identifier: $publication['id'],
-				publisher: PublisherFileStamp::publisherOf(labels: ($labels ?? [])),
-				rsin: PublisherFileStamp::rsinOf(labels: ($labels ?? []))
-			);
-			$embedded = $this->titles->write(file: $created, facts: $facts, redaction: $redaction);
+	/**
+	 * Write the facts into the copy; null without a writer or when the copy is not a file.
+	 *
+	 * @param mixed               $created   The created copy.
+	 * @param EmbeddedTitle       $facts     The facts.
+	 * @param RedactedValues|null $redaction For a redacted document, what the verifier checks the copy against.
+	 *
+	 * @return array<string, mixed>|null What was written.
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#2-unit-complexity
+	 */
+	private function embedTitle($created, EmbeddedTitle $facts, ?RedactedValues $redaction): ?array {
+		if ($this->titles === null || ($created instanceof File) === false) {
+			return null;
 		}
 
-		if ($stamp !== null && $labels !== null) {
-			$stamp->record(
-				objects: $this->container->get('OCA\OpenRegister\Service\ObjectService'),
-				publicationId: (string)$publication['id'],
-				labels: $labels,
-				register: self::REGISTER,
-				schema: self::SCHEMA
-			);
-		}
-
-		$files->publishFile(object: $target, file: $created->getId());
-		$this->readingQueue()?->queue(fileId: (int)$created->getId(), publicationId: (string)$publication['id']);
-
-		return $embedded;
-	}//end attach()
+		return $this->titles->write(file: $created, facts: $facts, redaction: $redaction);
+	}//end embedTitle()
 
 	/**
 	 * Refuse an attachment before anything is written: OpenRegister must be

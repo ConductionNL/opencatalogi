@@ -1,5 +1,5 @@
 /**
- * The admin settings page splits into the tabs of board OcCatalogusBeheer:
+ * The admin settings page splits into the tabs of board OcCatalogueSettings:
  * General, Publishing, Harvesting and Federation. Every section the page had
  * sits in the panel of its tab, and a link to the harvest feeds opens the
  * Harvesting tab.

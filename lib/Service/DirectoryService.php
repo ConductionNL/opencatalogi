@@ -191,6 +191,13 @@ class DirectoryService implements DirectoryServiceInterface {
 	public const PEER_ANSWER_TTL = 60;
 
 	/**
+	 * The host names and addresses that are always this machine.
+	 *
+	 * @var array<int, string>
+	 */
+	private const LOCAL_HOSTS = ['localhost', '127.0.0.1', '::1', '0.0.0.0'];
+
+	/**
 	 * The distributed cache that holds peer answers: null until first asked for,
 	 * false when this instance has none.
 	 *
@@ -1914,31 +1921,21 @@ class DirectoryService implements DirectoryServiceInterface {
 	 */
 	private function updateDirectoryStatusOnError(string $directoryUrl, int $statusCode, string $errorMessage = ''): void {
 		try {
-			// Check if OpenRegister service is available.
-			if (in_array('openregister', $this->appManager->getInstalledApps()) === false) {
+			// Can't update without OpenRegister or without the listing schema/register configuration.
+			$target = $this->listingTarget();
+			if ($target === null) {
 				return;
-				// Can't update if OpenRegister is not available.
 			}
 
-			// Get ObjectService from container..
 			$objectService = $this->container->get('OCA\OpenRegister\Service\ObjectService');
-
-			// Get listing configuration.
-			$listingSchema = $this->config->getValueString($this->appName, 'listing_schema', '');
-			$listingRegister = $this->config->getValueString($this->appName, 'listing_register', '');
-
-			if (empty($listingSchema) === true || empty($listingRegister) === true) {
-				return;
-				// Can't update without schema/register configuration.
-			}
 
 			// Find all listings from this directory; without a user they are read and written as the system.
 			$system = $this->isSystemSync();
 			$existingListings = $objectService->searchObjects(
 				query: [
 					'@self' => [
-						'register' => $listingRegister,
-						'schema' => $listingSchema,
+						'register' => $target->register,
+						'schema' => $target->schema,
 					],
 					'directory' => $directoryUrl,
 				],
@@ -1946,23 +1943,17 @@ class DirectoryService implements DirectoryServiceInterface {
 				_multitenancy: !$system
 			);
 
-			// Update each listing with error status.
+			// Update each listing with error status. lastSuccessAt is left as it was.
+			$failure = [
+				'statusCode' => $statusCode,
+				'lastSync' => (new DateTime())->format('c'),
+				'lastError' => self::sanitizeSyncError(message: $errorMessage),
+			];
 			foreach ($existingListings as $listing) {
 				$listingData = $listing->jsonSerialize();
-				$errorData = ($listingData['object'] ?? $listingData);
-
-				// Update with error status. lastSuccessAt is left as it was.
-				$errorData['statusCode'] = $statusCode;
-				$errorData['lastSync'] = (new DateTime())->format('c');
-				$errorData['lastError'] = self::sanitizeSyncError(message: $errorMessage);
-
-				// Use positional parameters for compatibility with different ObjectService versions.
 				$objectService->saveObject(
-					object: $errorData,
-					options: new ObjectSaveOptions(
-						target: new ObjectFindTarget(register: $listingRegister, schema: $listingSchema),
-						uuid: $listingData['id']
-					),
+					object: array_merge(($listingData['object'] ?? $listingData), $failure),
+					options: new ObjectSaveOptions(target: $target, uuid: $listingData['id']),
 					_rbac: !$system,
 					_multitenancy: !$system
 				);
@@ -1970,8 +1961,28 @@ class DirectoryService implements DirectoryServiceInterface {
 		} catch (\Exception $e) {
 			// Removed redundant logging.
 		}//end try
-
 	}//end updateDirectoryStatusOnError()
+
+	/**
+	 * The listing register and schema, or null when OpenRegister is not installed or either is not configured.
+	 *
+	 * @return ObjectFindTarget|null The listing target.
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#2-unit-complexity
+	 */
+	private function listingTarget(): ?ObjectFindTarget {
+		if (in_array('openregister', $this->appManager->getInstalledApps()) === false) {
+			return null;
+		}
+
+		$listingSchema = $this->config->getValueString($this->appName, 'listing_schema', '');
+		$listingRegister = $this->config->getValueString($this->appName, 'listing_register', '');
+		if (empty($listingSchema) === true || empty($listingRegister) === true) {
+			return null;
+		}
+
+		return new ObjectFindTarget(register: $listingRegister, schema: $listingSchema);
+	}//end listingTarget()
 
 	/**
 	 * Strip credentials and query strings from a sync error before it is stored.
@@ -2382,29 +2393,42 @@ class DirectoryService implements DirectoryServiceInterface {
 				return $response;
 			}
 
-			// Resolve relative redirects against the current URL.
-			if (parse_url($location, PHP_URL_HOST) === null) {
-				$base = parse_url($current);
-				$scheme = ($base['scheme'] ?? 'https');
-				$hostPart = ($base['host'] ?? '');
-				if (isset($base['port']) === true) {
-					$hostPart .= ':' . $base['port'];
-				}
-
-				$path = $location;
-				if (str_starts_with($location, '/') === false) {
-					$path = '/' . $location;
-				}
-
-				$location = $scheme . '://' . $hostPart . $path;
-			}
-
+			$location = self::absoluteLocation(location: $location, current: $current);
 			$this->assertSafeOutboundUrl(url: $location);
 			$current = $location;
 		}//end for
 
 		throw new InvalidArgumentException('Too many redirects while fetching directory');
 	}//end safeGet()
+
+	/**
+	 * A redirect's target as an absolute URL: a relative one is resolved against the URL that answered it.
+	 *
+	 * @param string $location The Location header.
+	 * @param string $current  The URL that answered with it.
+	 *
+	 * @return string The absolute URL.
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#2-unit-complexity
+	 */
+	private static function absoluteLocation(string $location, string $current): string {
+		if (parse_url($location, PHP_URL_HOST) !== null) {
+			return $location;
+		}
+
+		$base = parse_url($current);
+		$hostPart = ($base['host'] ?? '');
+		if (isset($base['port']) === true) {
+			$hostPart .= ':' . $base['port'];
+		}
+
+		$path = $location;
+		if (str_starts_with($location, '/') === false) {
+			$path = '/' . $location;
+		}
+
+		return ($base['scheme'] ?? 'https') . '://' . $hostPart . $path;
+	}//end absoluteLocation()
 
 	/**
 	 * Check if a URL is considered local
@@ -2434,38 +2458,32 @@ class DirectoryService implements DirectoryServiceInterface {
 			return false;
 		}
 
-		// Check for localhost, local IPs, and local domains.
-		$localPatterns = [
-			'localhost',
-			'127.0.0.1',
-			'::1',
-			'0.0.0.0',
-		];
+		return self::isLocalHost(host: $host);
+	}//end isLocalUrl()
 
-		// Check exact matches.
-		if (in_array($host, $localPatterns) === true) {
+	/**
+	 * Whether a host is this machine, a private or reserved address, or a `.local` name.
+	 *
+	 * @param string $host The lower-cased host.
+	 *
+	 * @return boolean True when the host is local.
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#3-unit-size-450---468
+	 */
+	private static function isLocalHost(string $host): bool {
+		if (in_array($host, self::LOCAL_HOSTS, true) === true || str_ends_with($host, '.local') === true) {
 			return true;
 		}
 
-		// Check for private IP ranges (192.168.x.x, 10.x.x.x, 172.16-31.x.x).
-		if (filter_var(value: $host, filter: FILTER_VALIDATE_IP) !== false) {
-			$isPrivateIp = filter_var(
+		// A private (192.168/16, 10/8, 172.16/12) or reserved address.
+		return filter_var(value: $host, filter: FILTER_VALIDATE_IP) !== false
+			&& filter_var(
 				value: $host,
 				filter: FILTER_VALIDATE_IP,
 				options: (FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE)
-			);
-			if ($isPrivateIp === false) {
-				return true;
-			}
-		}
+			) === false;
 
-		// Check for .local domain.
-		if (str_ends_with($host, '.local') === true) {
-			return true;
-		}
-
-		return false;
-	}//end isLocalUrl()
+	}//end isLocalHost()
 
 	/**
 	 * Get objects from other catalogs that use/reference our local object

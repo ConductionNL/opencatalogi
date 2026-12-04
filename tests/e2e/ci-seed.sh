@@ -527,9 +527,22 @@ fi
 # Runs the job through occ (this script's cwd is the server root). Tolerant: a rig
 # without a local occ, or a source host the network refuses, only warns.
 TOOI_JOB_CLASS='OCA\OpenCatalogi\BackgroundJob\TooiSchemeRefresh'
+# The lookup must not end the script: under `set -euo pipefail` a failing occ
+# (for one, "Console has to be executed with the user that owns the file
+# config/config.php" on a rig where the seed runs as another user) fails the
+# assignment, and errexit then stopped the seed silently after the bundle check,
+# so Playwright never ran (Code Quality on development, 1 Dec 2026, run
+# 46567372674: "Seed command failed with exit 1" with no message after
+# "bundle verified as JavaScript.").
 if [ -f ./occ ]; then
-	TOOI_JOB_ID="$(php occ background-job:list --class="$TOOI_JOB_CLASS" --output=json 2>/dev/null \
-		| php -r '$j = json_decode(stream_get_contents(STDIN), true); echo is_array($j) && isset($j[0]["id"]) ? $j[0]["id"] : "";')"
+	TOOI_LIST_ERR="$(mktemp)"
+	TOOI_LIST_JSON="$(php occ background-job:list --class="$TOOI_JOB_CLASS" --output=json 2>"$TOOI_LIST_ERR")" || {
+		echo "::warning::occ background-job:list failed: $(head -c 300 "$TOOI_LIST_ERR") ${TOOI_LIST_JSON:0:300}"
+		TOOI_LIST_JSON=''
+	}
+	rm -f "$TOOI_LIST_ERR"
+	TOOI_JOB_ID="$(printf '%s' "$TOOI_LIST_JSON" \
+		| php -r '$j = json_decode(stream_get_contents(STDIN), true); echo is_array($j) && isset($j[0]["id"]) ? $j[0]["id"] : "";' || true)"
 	if [ -n "$TOOI_JOB_ID" ]; then
 		if php occ background-job:execute --force-execute "$TOOI_JOB_ID" >/dev/null 2>&1; then
 			echo "[ci-seed] TooiSchemeRefresh ran (job ${TOOI_JOB_ID})."

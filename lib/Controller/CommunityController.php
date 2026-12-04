@@ -187,21 +187,8 @@ class CommunityController extends Controller {
 	 */
 	#[AuthorizedAdminSetting(settings: OpenCatalogiAdmin::class)]
 	public function setStatus(): JSONResponse {
-		$user = $this->userSession->getUser();
-		$setBy = '';
-		if ($user !== null) {
-			$setBy = $user->getUID();
-		}
-
 		try {
-			$status = $this->registers->setState(
-				change: [
-					'component' => trim((string)$this->request->getParam('component', '')),
-					'state' => trim((string)$this->request->getParam('state', '')),
-					'message' => (string)$this->request->getParam('message', ''),
-					'setBy' => $setBy,
-				]
-			);
+			$status = $this->registers->setState(change: $this->statusChange());
 		} catch (\DomainException $e) {
 			return new JSONResponse(
 				data: ['error' => 'status-refused', 'message' => $e->getMessage()],
@@ -210,15 +197,7 @@ class CommunityController extends Controller {
 		}
 
 		try {
-			$config = $this->configurationFor(schemaKey: 'service_status_schema');
-			$saved = $this->registers->getObjectService()->saveObject(
-				object: $status,
-				options: new ObjectSaveOptions(
-					target: new ObjectFindTarget(register: $config['register'], schema: $config['schema']),
-					actor: new SaveActor(unowned: true)
-				),
-				_rbac: false
-			);
+			$saved = $this->saveStatus(status: $status);
 		} catch (CatalogueUnreadableException $e) {
 			return new JSONResponse(data: ['error' => 'status-unreadable'], statusCode: Http::STATUS_SERVICE_UNAVAILABLE);
 		} catch (\Throwable $e) {
@@ -227,6 +206,49 @@ class CommunityController extends Controller {
 
 		return new JSONResponse($this->asArray(object: $saved), Http::STATUS_CREATED);
 	}//end setStatus()
+
+	/**
+	 * The state change the request asks for, signed with whoever is signed in.
+	 *
+	 * @return array{component: string, state: string, message: string, setBy: string} The change.
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#3-unit-size-450---468
+	 */
+	private function statusChange(): array {
+		$user  = $this->userSession->getUser();
+		$setBy = '';
+		if ($user !== null) {
+			$setBy = $user->getUID();
+		}
+
+		return [
+			'component' => trim((string)$this->request->getParam('component', '')),
+			'state' => trim((string)$this->request->getParam('state', '')),
+			'message' => (string)$this->request->getParam('message', ''),
+			'setBy' => $setBy,
+		];
+	}//end statusChange()
+
+	/**
+	 * Save a status as the system, past RBAC: the admin-setting check is the gate.
+	 *
+	 * @param array<string, mixed> $status The status setState() answered.
+	 *
+	 * @return mixed The saved object.
+	 *
+	 * @throws CatalogueUnreadableException When the status register cannot be read.
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#3-unit-size-450---468
+	 */
+	private function saveStatus(array $status): mixed {
+		$config  = $this->configurationFor(schemaKey: 'service_status_schema');
+		$options = new ObjectSaveOptions(
+			target: new ObjectFindTarget(register: $config['register'], schema: $config['schema']),
+			actor: new SaveActor(unowned: true)
+		);
+
+		return $this->registers->getObjectService()->saveObject(object: $status, options: $options, _rbac: false);
+	}//end saveStatus()
 
 	/**
 	 * A catalogue's activity as an Atom feed.
@@ -255,56 +277,79 @@ class CommunityController extends Controller {
 	public function feed(string $catalogSlug): Response {
 		$catalog = $this->registers->catalogue(slug: $catalogSlug);
 		if ($catalog === null) {
-			return $this->withCors(
-				response: new JSONResponse(
-					data: ['error' => 'catalog-not-found', 'message' => $this->l10n->t('Catalog not found')],
-					statusCode: Http::STATUS_NOT_FOUND
-				)
+			return $this->feedRefusal(
+				error: ['error' => 'catalog-not-found', 'message' => $this->l10n->t('Catalog not found')],
+				statusCode: Http::STATUS_NOT_FOUND
 			);
 		}
 
-		$catalogId = (string)($catalog['id'] ?? ($catalog['@self']['id'] ?? ''));
-
 		try {
-			$read = $this->registers->readFeed(catalog: $catalog, limit: self::FEED_SIZE);
-			$records = [];
-			foreach (($read['results'] ?? []) as $record) {
-				$records[] = $this->asArray(object: $record);
-			}
-
-			$notices = $this->registers->noticesOfCatalogue(
-				catalogId: $catalogId,
-				boards: $this->readAll(schemaKey: 'notice_board_schema'),
-				notices: $this->readAll(schemaKey: 'notice_schema')
-			);
+			$entries = $this->feedEntries(catalog: $catalog);
 		} catch (CatalogueUnreadableException $e) {
-			return $this->withCors(
-				response: new JSONResponse(
-					data: [
-						'error' => 'feed-unreadable',
-						'message' => $this->l10n->t('The feed could not be assembled, so this is not an empty catalogue.'),
-					],
-					statusCode: Http::STATUS_SERVICE_UNAVAILABLE
-				)
+			return $this->feedRefusal(
+				error: [
+					'error' => 'feed-unreadable',
+					'message' => $this->l10n->t('The feed could not be assembled, so this is not an empty catalogue.'),
+				],
+				statusCode: Http::STATUS_SERVICE_UNAVAILABLE
 			);
 		} catch (\Throwable $e) {
 			return $this->registerConfigErrorResponse(e: $e);
-		}//end try
+		}
 
-		$atom = $this->registers->atom(
-			feed: [
-				'records' => $records,
-				'notices' => $notices,
-				'catalogTitle' => (string)($catalog['title'] ?? $catalogSlug),
-				'selfUrl' => $this->request->getRequestUri(),
-			]
+		$entries['catalogTitle'] = (string)($catalog['title'] ?? $catalogSlug);
+		$entries['selfUrl']      = $this->request->getRequestUri();
+
+		$response = new DataDisplayResponse(
+			$this->registers->atom(feed: $entries),
+			Http::STATUS_OK,
+			['Content-Type' => 'application/atom+xml; charset=UTF-8']
 		);
-
-		$response = new DataDisplayResponse($atom, Http::STATUS_OK, ['Content-Type' => 'application/atom+xml; charset=UTF-8']);
 		$this->addAllowedOriginHeaders(response: $response);
 
 		return $response;
 	}//end feed()
+
+	/**
+	 * A feed refusal, with the CORS headers of a public endpoint.
+	 *
+	 * @param array<string, string> $error      The error body.
+	 * @param int                   $statusCode The HTTP status.
+	 *
+	 * @return JSONResponse The refusal.
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#3-unit-size-450---468
+	 */
+	private function feedRefusal(array $error, int $statusCode): JSONResponse {
+		return $this->withCors(response: new JSONResponse(data: $error, statusCode: $statusCode));
+	}//end feedRefusal()
+
+	/**
+	 * The records and notices a catalogue's feed carries.
+	 *
+	 * @param array<string, mixed> $catalog The catalogue.
+	 *
+	 * @return array{records: list<array<string, mixed>>, notices: mixed} The feed's entries.
+	 *
+	 * @throws CatalogueUnreadableException When a register cannot be read.
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#3-unit-size-450---468
+	 */
+	private function feedEntries(array $catalog): array {
+		$read    = $this->registers->readFeed(catalog: $catalog, limit: self::FEED_SIZE);
+		$records = [];
+		foreach (($read['results'] ?? []) as $record) {
+			$records[] = $this->asArray(object: $record);
+		}
+
+		$notices = $this->registers->noticesOfCatalogue(
+			catalogId: (string)($catalog['id'] ?? ($catalog['@self']['id'] ?? '')),
+			boards: $this->readAll(schemaKey: 'notice_board_schema'),
+			notices: $this->readAll(schemaKey: 'notice_schema')
+		);
+
+		return ['records' => $records, 'notices' => $notices];
+	}//end feedEntries()
 
 	/**
 	 * Render this app's markup the way this app renders it.

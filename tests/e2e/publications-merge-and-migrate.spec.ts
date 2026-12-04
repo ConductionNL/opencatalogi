@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: EUPL-1.2
  *
  * Merge and Migrate in the Publications list's selection bar (boards
- * OcSamenvoegen, OcMigreren).
+ * OcMerge, OcMigrate).
  *
  * WHAT THIS SPEC IS LOOKING FOR. Merge with exactly two selected publications
  * opens the merge dialog at "Configure merge" and sends one merge request for

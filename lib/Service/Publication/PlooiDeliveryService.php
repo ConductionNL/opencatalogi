@@ -108,7 +108,7 @@ class PlooiDeliveryService implements PlooiDeliveryServiceInterface {
 	 * @spec openspec/changes/archive/2026-11-25-woo-national-output-assurance/specs/woo-compliance/spec.md#requirement-a-change-to-a-delivered-publication-is-delivered-again-req-wno-001
 	 */
 	public function deliver(string $uuid, string $register, string $schema): ?array {
-		return $this->send(uuid: $uuid, register: $register, schema: $schema, action: self::ACTION_DELIVERY);
+		return $this->send(uuid: $uuid, target: new ObjectFindTarget(register: $register, schema: $schema), action: self::ACTION_DELIVERY);
 	}//end deliver()
 
 	/**
@@ -124,42 +124,34 @@ class PlooiDeliveryService implements PlooiDeliveryServiceInterface {
 	 * @spec openspec/changes/archive/2026-11-25-woo-national-output-assurance/specs/woo-compliance/spec.md#requirement-a-change-to-a-delivered-publication-is-delivered-again-req-wno-001
 	 */
 	public function withdraw(string $uuid, string $register, string $schema): ?array {
-		return $this->send(uuid: $uuid, register: $register, schema: $schema, action: self::ACTION_WITHDRAWAL);
+		return $this->send(uuid: $uuid, target: new ObjectFindTarget(register: $register, schema: $schema), action: self::ACTION_WITHDRAWAL);
 	}//end withdraw()
 
 	/**
 	 * Send one publication to PLOOI, as a delivery or a withdrawal, and store the outcome on it.
 	 *
-	 * @param string $uuid     The publication.
-	 * @param string $register Its register id.
-	 * @param string $schema   Its schema id.
-	 * @param string $action   ACTION_DELIVERY or ACTION_WITHDRAWAL.
+	 * @param string           $uuid   The publication.
+	 * @param ObjectFindTarget $target Its register and schema.
+	 * @param string           $action ACTION_DELIVERY or ACTION_WITHDRAWAL.
 	 *
 	 * @return array<string, mixed>|null The PLOOI fields stored, the dry run in staging (nothing stored), or null when no catalogue asks for PLOOI.
 	 *
 	 * @SuppressWarnings(PHPMD.StaticAccess) PipelineIncidents::plooiFailure() is a pure message helper and
 	 *                                        UnlistedPublications::isUnlisted() a pure predicate.
 	 */
-	private function send(string $uuid, string $register, string $schema, string $action): ?array {
-		if ($this->isInPlooiCatalogue(register: $register, schema: $schema) === false) {
+	private function send(string $uuid, ObjectFindTarget $target, string $action): ?array {
+		if ($this->isInPlooiCatalogue(target: $target) === false) {
 			return null;
 		}
 
-		$objectService = $this->settingsService->getObjectService();
-		$entity = $objectService?->find(
-			id: $uuid,
-			options: new ObjectFindOptions(register: $register, schema: $schema),
-			_rbac: false,
-			_multitenancy: false
-		);
-		if ($entity === null) {
+		$publication = $this->findPublication(uuid: $uuid, target: $target);
+		if ($publication === null) {
 			return null;
 		}
 
-		$publication = $entity->jsonSerialize();
 		// REQ-PLC-006: an unlisted publication is not delivered; the refusal is recorded as `unlisted`.
 		if ($action === self::ACTION_DELIVERY && UnlistedPublications::isUnlisted(row: $publication) === true) {
-			return $this->recordUnlisted(publication: $publication, uuid: $uuid, target: new ObjectFindTarget(register: $register, schema: $schema));
+			return $this->recordUnlisted(publication: $publication, uuid: $uuid, target: $target);
 		}
 
 		$document = $this->document(publication: $publication, uuid: $uuid);
@@ -170,6 +162,51 @@ class PlooiDeliveryService implements PlooiDeliveryServiceInterface {
 			return $held;
 		}
 
+		$fields = $this->attemptDelivery(publication: $publication, document: $document, uuid: $uuid, action: $action);
+		$this->storeFields(record: array_merge($publication, $fields), target: $target, uuid: $uuid);
+
+		return $fields;
+	}//end send()
+
+	/**
+	 * Read a publication without RBAC or multitenancy, as the delivery job sees it.
+	 *
+	 * @param string           $uuid   The publication.
+	 * @param ObjectFindTarget $target Its register and schema.
+	 *
+	 * @return array<string, mixed>|null The publication, or null when OpenRegister is absent or it cannot be found.
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#3-unit-size
+	 */
+	private function findPublication(string $uuid, ObjectFindTarget $target): ?array {
+		$entity = $this->settingsService->getObjectService()?->find(
+			id: $uuid,
+			options: new ObjectFindOptions(register: $target->register, schema: $target->schema),
+			_rbac: false,
+			_multitenancy: false
+		);
+		if ($entity === null) {
+			return null;
+		}
+
+		return $entity->jsonSerialize();
+	}//end findPublication()
+
+	/**
+	 * Call PLOOI and return the PLOOI fields to store: the outcome, or `failed` with the reason and an incident.
+	 *
+	 * @param array<string, mixed> $publication The publication.
+	 * @param array<string, mixed> $document    The DiWoo document.
+	 * @param string               $uuid        The publication's uuid.
+	 * @param string               $action      ACTION_DELIVERY or ACTION_WITHDRAWAL.
+	 *
+	 * @return array<string, mixed> The PLOOI fields to store.
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) PipelineIncidents::plooiFailure() is a pure message helper.
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#3-unit-size
+	 */
+	private function attemptDelivery(array $publication, array $document, string $uuid, string $action): array {
 		$now = gmdate(DATE_ATOM);
 		$fields = ['plooiDeliveredAt' => $now];
 
@@ -192,21 +229,33 @@ class PlooiDeliveryService implements PlooiDeliveryServiceInterface {
 			);
 		}
 
-		$record = $publication;
+		return $fields;
+	}//end attemptDelivery()
+
+	/**
+	 * Store the PLOOI fields on the publication, silently and without RBAC or multitenancy.
+	 *
+	 * @param array<string, mixed> $record The publication as read, with the PLOOI fields merged in.
+	 * @param ObjectFindTarget     $target Its register and schema.
+	 * @param string               $uuid   The publication.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#3-unit-size
+	 */
+	private function storeFields(array $record, ObjectFindTarget $target, string $uuid): void {
 		unset($record['@self']);
-		$objectService->saveObject(
-			object: array_merge($record, $fields),
+		$this->settingsService->getObjectService()?->saveObject(
+			object: $record,
 			options: new ObjectSaveOptions(
-				target: new ObjectFindTarget(register: $register, schema: $schema),
+				target: $target,
 				uuid: $uuid,
 				policy: new SavePolicy(silent: true)
 			),
 			_rbac: false,
 			_multitenancy: false
 		);
-
-		return $fields;
-	}//end send()
+	}//end storeFields()
 
 	/**
 	 * Call the PLOOI channel: withdraw the record, or deliver the document.
@@ -312,14 +361,15 @@ class PlooiDeliveryService implements PlooiDeliveryServiceInterface {
 	/**
 	 * Whether a catalogue with PLOOI delivery on holds this register and schema.
 	 *
-	 * @param string $register The register id.
-	 * @param string $schema The schema id.
+	 * @param ObjectFindTarget $target The register and schema.
 	 *
 	 * @return bool True when one does.
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing
 	 */
-	private function isInPlooiCatalogue(string $register, string $schema): bool {
+	private function isInPlooiCatalogue(ObjectFindTarget $target): bool {
 		foreach ($this->plooiCatalogues() as $catalog) {
-			if ($this->covers(catalog: $catalog, register: $register, schema: $schema) === true) {
+			if ($this->covers(catalog: $catalog, target: $target) === true) {
 				return true;
 			}
 		}
@@ -356,13 +406,14 @@ class PlooiDeliveryService implements PlooiDeliveryServiceInterface {
 	/**
 	 * Whether one catalogue has PLOOI on and holds this register and schema.
 	 *
-	 * @param mixed $catalog The catalogue, as an entity or an array.
-	 * @param string $register The register id.
-	 * @param string $schema The schema id.
+	 * @param mixed            $catalog The catalogue, as an entity or an array.
+	 * @param ObjectFindTarget $target  The register and schema.
 	 *
 	 * @return bool True when it does.
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing
 	 */
-	private function covers(mixed $catalog, string $register, string $schema): bool {
+	private function covers(mixed $catalog, ObjectFindTarget $target): bool {
 		if (is_object($catalog) === true && method_exists($catalog, 'jsonSerialize') === true) {
 			$catalog = $catalog->jsonSerialize();
 		}
@@ -373,6 +424,6 @@ class PlooiDeliveryService implements PlooiDeliveryServiceInterface {
 
 		$registers = array_map('strval', (array)($catalog['registers'] ?? []));
 		$schemas = array_map('strval', (array)($catalog['schemas'] ?? []));
-		return in_array($register, $registers, true) === true && in_array($schema, $schemas, true) === true;
+		return in_array((string)$target->register, $registers, true) === true && in_array((string)$target->schema, $schemas, true) === true;
 	}//end covers()
 }//end class

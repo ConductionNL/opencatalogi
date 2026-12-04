@@ -383,19 +383,24 @@ import {
 	countSettled,
 	embeddedSchemaConfiguration,
 	failedUploadsMessage,
+	fetchPublicationFiles,
 	fetchSchemaConfiguration,
 	notifyPublicationChanged,
-	publicationFilesUrl,
 	recordCreatedId,
 	uploadErrorMessage,
 } from './uploadSteps.js'
 
 const dropZoneRef = ref()
 
+// The read of the attached files started when the dialog opened; a drop
+// waits for it, so it is not checked against the files of before.
+let attachmentsRead = null
+
 const { openFileUpload, files, reset, setTags, rejectedDuplicates } =
 	useFileSelection({
 		allowMultiple: true,
 		dropzone: dropZoneRef,
+		namesReady: () => attachmentsRead,
 	})
 
 /**
@@ -608,10 +613,14 @@ export default {
 		},
 	},
 
-	/** @spec openspec/changes/retrofit-2026-05-26-object-modals/tasks.md#task-4 */
+	/**
+	 * The dialog stays mounted on every page (Dialogs.vue); the tags are read
+	 * when it opens (onOpenModal), not on mount, so a page load sends no tags read.
+	 *
+	 * @spec openspec/changes/retrofit-2026-05-26-object-modals/tasks.md#task-4
+	 */
 	mounted() {
 		objectStore.setActiveObject('attachment', [])
-		this.getAllTags()
 		this.updateUploadCounts()
 		// watch for dialog open/close toggles to fire every time
 		if (this._uploadFilesDialogUnwatch) this._uploadFilesDialogUnwatch()
@@ -831,6 +840,40 @@ export default {
 			EventBus.$emit('upload-files:opened')
 			this.getAllTags()
 			this.applySchemaDefaults()
+			this.refreshAttachments()
+		},
+
+		/**
+		 * Store the active publication's current files, so the duplicate-name
+		 * check does not block a file that was deleted after an earlier upload.
+		 * A drop waits for this read. When the files cannot be read, the
+		 * stored files are kept.
+		 *
+		 * @return {Promise<void>}
+		 * @spec openspec/specs/file-management/spec.md
+		 */
+		refreshAttachments() {
+			const publication = objectStore.getActiveObject('publication')
+			attachmentsRead = publication?.id
+				? this.readAttachments(publication).catch(() => {})
+				: null
+			return attachmentsRead ?? Promise.resolve()
+		},
+
+		/**
+		 * Store every file of the publication, all pages, so the duplicate-name
+		 * check sees each attached name. When a page cannot be read, the stored
+		 * files are kept rather than emptied.
+		 *
+		 * @param {object} publication - The publication
+		 * @return {Promise<void>}
+		 * @spec openspec/specs/file-management/spec.md
+		 */
+		async readAttachments(publication) {
+			const files = await fetchPublicationFiles(this.getRegisterSchemaIds(publication), publication)
+			if (files) {
+				storeAttachments(files)
+			}
 		},
 
 		/**
@@ -957,6 +1000,7 @@ export default {
 		 * @param {Array<string>} editedTags - The labels
 		 * @return {Promise<void>}
 		 * @throws {Error} When the labels are refused
+		 * @spec openspec/specs/file-management/spec.md
 		 */
 		async saveFileTags(file, editedTags) {
 			const publication = objectStore.getActiveObject('publication')
@@ -969,11 +1013,7 @@ export default {
 				file.tags = Array.isArray(editedTags) ? [...editedTags] : []
 			} catch (_) {}
 
-			const getAttachments = await fetch(filesUrl)
-			const attachments = await getAttachments.json().catch(() => null)
-			try {
-				storeAttachments(attachments)
-			} catch (_) {}
+			await this.readAttachments(publication)
 			catalogStore.fetchPublications()
 
 			this.success = 'File labels updated successfully'
@@ -1122,6 +1162,7 @@ export default {
 		 *
 		 * @param {Array} results - The settled uploads
 		 * @return {Promise<void>}
+		 * @spec openspec/specs/file-management/spec.md
 		 */
 		async afterUpload(results) {
 			const publication = objectStore.getActiveObject('publication')
@@ -1133,8 +1174,7 @@ export default {
 
 			await this.getAllTags()
 
-			const getAttachments = await fetch(publicationFilesUrl(ids, publication))
-			storeAttachments(await getAttachments.json())
+			await this.readAttachments(publication)
 
 			catalogStore.fetchPublications()
 
@@ -1307,16 +1347,12 @@ export default {
 		 *
 		 * @param {object} publication - The publication
 		 * @return {Promise<void>}
+		 * @spec openspec/specs/file-management/spec.md
 		 */
 		async refreshAfterRetry(publication) {
 			try {
-				const ids = this.getRegisterSchemaIds(publication)
-				notifyPublicationChanged(ids, publication)
-				const getAttachments = await fetch(
-					publicationFilesUrl(ids, publication),
-				)
-				const attachments = await getAttachments.json().catch(() => null)
-				storeAttachments(attachments)
+				notifyPublicationChanged(this.getRegisterSchemaIds(publication), publication)
+				await this.readAttachments(publication)
 			} catch (_) {
 				/* ignore */
 			}
