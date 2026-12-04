@@ -254,7 +254,7 @@ interface TransparencyWorkflowServiceInterface {
 	/**
 	 * The approval-chain id that gates the publication transition. The chain is an
 	 * OpenRegister approval-workflow construct; OpenCatalogi only references it.
-	 * Evaluated by {@see assertPublishApproved()} on every publish.
+	 * Evaluated by {@see \OCA\OpenCatalogi\Service\Disclosure\BatchPublishGate::assertMayPublish()} on every publish.
 	 *
 	 * @return string|null The configured chain id, or null when unconfigured.
 	 *
@@ -271,7 +271,7 @@ interface TransparencyWorkflowServiceInterface {
 	 * ready_for_review -> published transition is gated by the configured
 	 * approval-workflow chain: the batch MUST be in "ready_for_review" AND the
 	 * chain MUST have recorded a completed approval for this batch (evaluated
-	 * fail-closed by {@see assertPublishApproved()}).
+	 * fail-closed by {@see \OCA\OpenCatalogi\Service\Disclosure\BatchPublishGate::assertMayPublish()}).
 	 *
 	 * @param string $batchId The batch uuid.
 	 *
