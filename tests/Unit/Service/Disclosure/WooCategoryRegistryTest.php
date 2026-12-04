@@ -27,7 +27,9 @@ declare(strict_types=1);
 namespace Unit\Service\Disclosure;
 
 use OCA\OpenCatalogi\Service\SettingsService;
+use OCA\OpenCatalogi\Contract\VocabularyRegisterInterface;
 use OCA\OpenCatalogi\Service\TooiVocabularyService;
+use OCA\OpenCatalogi\Service\Vocabulary\TooiValueListGraph;
 use OCA\OpenCatalogi\Service\Disclosure\LocalCategoryAdmission;
 use OCA\OpenCatalogi\Service\Disclosure\WooCategoryRegistry;
 use OCA\OpenRegister\Db\ObjectEntity;
@@ -42,6 +44,7 @@ use OCP\IUserSession;
 use Unit\Support\InstalledOpenRegister;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
+use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -608,6 +611,7 @@ class WooCategoryRegistryTest extends TestCase {
 	 */
 	public function testAnOperatorCategoryEditIsAudited(): void {
 		$server = InstalledOpenRegister::container(test: $this);
+		self::holdTheInformationCategories(server: $server);
 		$audit = $server->get(InstalledOpenRegister::AUDIT_MAPPER);
 		$objects = $server->get(ObjectService::class);
 		$schema = $server->get(SchemaMapper::class)->find(WooCategoryRegistry::SCHEMA_SLUG, _rbac: false, _multitenancy: false);
@@ -664,5 +668,30 @@ class WooCategoryRegistryTest extends TestCase {
 		// revert reads. That state is the edited title.
 		$this->assertSame(expected: [], actual: $writes[2]->getChanged());
 		$this->assertSame(expected: 'Auditproef hernoemd', actual: ($writes[1]->getChanged()['title']['new'] ?? null));
+	}
+
+	/**
+	 * Give the installed vocabulary register the informatiecategorieën, as the daily refresh would, when it does not
+	 * hold them yet.
+	 *
+	 * A local category is admitted only under a member of that list. A fresh instance holds just OpenRegister's
+	 * bundled seed, which stores the concepts under the bare kern scheme instead of `wooInformatiecategorieen`, so no
+	 * member resolves until the first refresh ran. The recorded TOOI download is what that refresh imports. An
+	 * instance that already holds the list is left as it is.
+	 *
+	 * @param ContainerInterface $server The installed server.
+	 *
+	 * @return void
+	 */
+	private static function holdTheInformationCategories(ContainerInterface $server): void {
+		$vocabulary = $server->getRegisteredAppContainer('opencatalogi')->get(VocabularyRegisterInterface::class);
+		$held = $vocabulary->concepts(schemeUri: TooiVocabularyService::CATEGORIES_SCHEME);
+		if (isset($held[TooiVocabularyService::KERN_BASE . 'c_cf268088']) === true) {
+			return;
+		}
+
+		$download = json_decode((string)file_get_contents(__DIR__ . '/../../../fixtures/tooi/scw_woo_informatiecategorieen_4.json'), true);
+		$built = (new TooiValueListGraph())->build(decoded: $download, schemeUri: TooiVocabularyService::CATEGORIES_SCHEME);
+		$vocabulary->import(jsonLd: $built['jsonLd']);
 	}
 }
