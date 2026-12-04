@@ -143,7 +143,7 @@
 						"sinceVersion": "2.5.0",
 						"placement": "bottom",
 						"title": "Editing and deleting",
-						"body": "Each row is a publication. Click it to open and edit it. Its menu also has Edit and Delete.",
+						"body": "Each row is an item in this catalog, such as a publication. Click it to open and edit it. Its menu also has Edit and Delete.",
 						"target": {
 							"kind": "selector",
 							"selector": "[data-testid=\"cn-object-row\"], .cn-object-card"

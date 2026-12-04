@@ -808,7 +808,7 @@ OC.L10N.register(
         "A publication is one thing you make public, such as a decision or a report, together with its documents. Add one.": "Een publicatie is één ding dat je openbaar maakt, zoals een besluit of een rapport, samen met de documenten erbij. Voeg er een toe.",
         "Add a publication": "Voeg een publicatie toe",
         "Editing and deleting": "Bewerken en verwijderen",
-        "Each row is a publication. Click it to open and edit it. Its menu also has Edit and Delete.": "Elke rij is een publicatie. Klik erop om die te openen en te bewerken. In het menu van de publicatie staan ook Bewerken en Verwijderen.",
+        "Each row is an item in this catalog, such as a publication. Click it to open and edit it. Its menu also has Edit and Delete.": "Elke rij is een item in deze catalogus, zoals een publicatie. Klik erop om het te openen en te bewerken. In het menu staan ook Bewerken en Verwijderen.",
         "Publishing and depublishing": "Publiceren en intrekken",
         "Publish makes a publication public, now or from a date you choose. Depublish takes it offline again. Both are in a publication's menu, and in the bar that appears when you select several publications.": "Met Publiceren maak je een publicatie openbaar, direct of vanaf een datum die je kiest. Met Publicatie intrekken haal je die weer offline. Beide staan in het menu van een publicatie, en in de balk die verschijnt als je meerdere publicaties selecteert.",
         "You're publishing": "Je publiceert",

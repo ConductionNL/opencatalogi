@@ -845,7 +845,7 @@ OC.L10N.register(
         "Your publications are kept in catalogs. Open one from the menu.": "Your publications are kept in catalogs. Open one from the menu.",
         "Open a catalog": "Open a catalog",
         "Editing and deleting": "Editing and deleting",
-        "Each row is a publication. Click it to open and edit it. Its menu also has Edit and Delete.": "Each row is a publication. Click it to open and edit it. Its menu also has Edit and Delete.",
+        "Each row is an item in this catalog, such as a publication. Click it to open and edit it. Its menu also has Edit and Delete.": "Each row is an item in this catalog, such as a publication. Click it to open and edit it. Its menu also has Edit and Delete.",
         "Publishing and depublishing": "Publishing and depublishing",
         "Publish makes a publication public, now or from a date you choose. Depublish takes it offline again. Both are in a publication's menu, and in the bar that appears when you select several publications.": "Publish makes a publication public, now or from a date you choose. Depublish takes it offline again. Both are in a publication's menu, and in the bar that appears when you select several publications.",
         "That is the daily work. The documentation covers the rest.": "That is the daily work. The documentation covers the rest.",
