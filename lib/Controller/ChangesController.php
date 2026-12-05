@@ -106,36 +106,16 @@ class ChangesController extends Controller {
 	 *
 	 * @spec openspec/changes/oai-pmh-endpoint/specs/oai-pmh-endpoint/spec.md#requirement-a-re-user-asks-what-changed-since-a-moment-oai-006
 	 * @spec openspec/changes/oai-pmh-endpoint/specs/oai-pmh-endpoint/spec.md#requirement-a-withdrawn-record-is-reported-not-shown-oai-007
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	#[PublicPage]
 	#[NoCSRFRequired]
 	#[AnonRateLimit(limit: 60, period: 60)]
 	public function changes(string $catalogSlug): JSONResponse {
 		try {
-			$since = $this->changes->parseSince(since: $this->request->getParam('since'));
-
-			// Guarded as the catalogue list and the DCAT feed guard it.
-			$catalog = $this->changes->guardedCatalog(catalogSlug: $catalogSlug);
-			if ($catalog === null) {
-				return $this->withCors(response: new JSONResponse(['error' => $this->l10n->t('Catalog not found')], Http::STATUS_NOT_FOUND));
-			}
-
-			$answer = $this->changes->changesSince(
-				catalog: $catalog,
-				request: ['since' => $since, 'cursor' => self::stringOrNull(value: $this->request->getParam('cursor'))]
-			);
-
-			return $this->withCors(response: new JSONResponse($answer, Http::STATUS_OK));
+			return $this->changesAnswer(catalogSlug: $catalogSlug);
 		} catch (MalformedChangesParameterException $e) {
-			return $this->withCors(
-				response: new JSONResponse(
-					[
-						'error' => $this->l10n->t('%s must be an ISO 8601 date, such as 2026-04-01T00:00:00Z.', [$e->getParameter()]),
-						'parameter' => $e->getParameter(),
-					],
-					Http::STATUS_BAD_REQUEST
-				)
-			);
+			return $this->malformedParameterResponse(exception: $e);
 		} catch (RuntimeException $e) {
 			$this->logger->warning('[ChangesController::changes] Cannot read anonymously', ['error' => $e->getMessage()]);
 			$unavailable = new JSONResponse(['error' => $this->l10n->t('Search backend is not available.')], Http::STATUS_SERVICE_UNAVAILABLE);
@@ -146,6 +126,55 @@ class ChangesController extends Controller {
 		}//end try
 
 	}//end changes()
+
+	/**
+	 * The changes of a guarded catalogue since the request's `since`, from its `cursor`.
+	 *
+	 * @param string $catalogSlug The catalogue's slug.
+	 *
+	 * @return JSONResponse The page of changes, or 404 for a catalogue that is not public.
+	 *
+	 * @throws MalformedChangesParameterException When `since` or `cursor` cannot be read.
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 */
+	private function changesAnswer(string $catalogSlug): JSONResponse {
+		$since = $this->changes->parseSince(since: $this->request->getParam('since'));
+
+		// Guarded as the catalogue list and the DCAT feed guard it.
+		$catalog = $this->changes->guardedCatalog(catalogSlug: $catalogSlug);
+		if ($catalog === null) {
+			return $this->withCors(response: new JSONResponse(['error' => $this->l10n->t('Catalog not found')], Http::STATUS_NOT_FOUND));
+		}
+
+		$answer = $this->changes->changesSince(
+			catalog: $catalog,
+			request: ['since' => $since, 'cursor' => self::stringOrNull(value: $this->request->getParam('cursor'))]
+		);
+
+		return $this->withCors(response: new JSONResponse($answer, Http::STATUS_OK));
+	}//end changesAnswer()
+
+	/**
+	 * The 400 that names the parameter that could not be read.
+	 *
+	 * @param MalformedChangesParameterException $exception Which parameter.
+	 *
+	 * @return JSONResponse The 400.
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 */
+	private function malformedParameterResponse(MalformedChangesParameterException $exception): JSONResponse {
+		return $this->withCors(
+			response: new JSONResponse(
+				[
+					'error' => $this->l10n->t('%s must be an ISO 8601 date, such as 2026-04-01T00:00:00Z.', [$exception->getParameter()]),
+					'parameter' => $exception->getParameter(),
+				],
+				Http::STATUS_BAD_REQUEST
+			)
+		);
+	}//end malformedParameterResponse()
 
 	/**
 	 * A request parameter as a string, or null when it is absent or not a string.

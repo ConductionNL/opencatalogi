@@ -265,33 +265,15 @@ class ThemesController extends Controller {
 	 * @return array{results: array<int, array<string, mixed>>, total: int}
 	 *
 	 * @spec openspec/changes/archive/2026-11-25-subjects-as-first-class-records/specs/subjects/spec.md#requirement-the-featured-subjects-are-served-for-the-portal-req-sub-002
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	private function featuredSubjects(array $themeConfig): array {
-		$result = $this->getObjectService()->searchObjectsPaginated(
-			[
-				'@self' => ['register' => $themeConfig['register'], 'schema' => $themeConfig['schema']],
-				'featured' => true,
-				'_limit' => self::FEATURED_LIMIT,
-			],
-			_rbac: true,
-			_multitenancy: false
-		);
-
 		$subjects = [];
-		foreach (($result['results'] ?? []) as $row) {
+		foreach ($this->featuredRows(themeConfig: $themeConfig) as $row) {
 			$subject = $this->subjectData(row: $row);
-			if (($subject['featured'] ?? false) !== true) {
-				continue;
+			if (($subject['featured'] ?? false) === true) {
+				$subjects[] = $this->featuredEntry(subject: $subject);
 			}
-
-			$featured = [];
-			foreach (self::FEATURED_KEYS as $key) {
-				$featured[$key] = ($subject[$key] ?? null);
-			}
-
-			$featured['id'] = $this->subjectId(subject: $subject);
-			$featured['publicationCount'] = $this->subjects->countPublic(subjectId: $featured['id']);
-			$subjects[] = $featured;
 		}
 
 		usort(
@@ -304,6 +286,49 @@ class ThemesController extends Controller {
 	}//end featuredSubjects()
 
 	/**
+	 * The rows of the theme register and schema marked featured, at most the featured limit.
+	 *
+	 * @param array<string, string> $themeConfig The theme register and schema.
+	 *
+	 * @return array<int, mixed> The rows.
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 */
+	private function featuredRows(array $themeConfig): array {
+		$result = $this->getObjectService()->searchObjectsPaginated(
+			[
+				'@self' => ['register' => $themeConfig['register'], 'schema' => $themeConfig['schema']],
+				'featured' => true,
+				'_limit' => self::FEATURED_LIMIT,
+			],
+			_rbac: true,
+			_multitenancy: false
+		);
+
+		return ($result['results'] ?? []);
+	}//end featuredRows()
+
+	/**
+	 * A featured subject's card: its featured keys, its id and the count of its public publications.
+	 *
+	 * @param array<string, mixed> $subject The subject.
+	 *
+	 * @return array<string, mixed> The card.
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 */
+	private function featuredEntry(array $subject): array {
+		$featured = [];
+		foreach (self::FEATURED_KEYS as $key) {
+			$featured[$key] = ($subject[$key] ?? null);
+		}
+
+		$featured['id'] = $this->subjectId(subject: $subject);
+		$featured['publicationCount'] = $this->subjects->countPublic(subjectId: $featured['id']);
+		return $featured;
+	}//end featuredEntry()
+
+	/**
 	 * A subject by id, uuid or slug, inside the theme register and schema, or null.
 	 *
 	 * @param string|integer        $id          The identifier.
@@ -312,43 +337,12 @@ class ThemesController extends Controller {
 	 * @return array<string, mixed>|null The subject.
 	 *
 	 * @spec openspec/changes/archive/2026-11-25-subjects-as-first-class-records/specs/subjects/spec.md#requirement-a-subject-lists-what-is-filed-under-it-req-sub-003
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	private function findSubject(string|int $id, array $themeConfig): ?array {
-		// Scope the lookup to the theme register/schema. Without them, find() falls back
-		// to OpenRegister's findAcrossAllMagicTables() path and resolves the identifier in
-		// ANY register on the instance, and this route is @PublicPage, so that was an
-		// unauthenticated read of arbitrary objects.
-		//
-		// `_rbac: true` was never sufficient on its own: OpenRegister grants read by
-		// default on a schema that declares no authorization block, which is the state of
-		// most registers on a shared instance.
-		try {
-			$theme = $this->getObjectService()->find(
-				$id,
-				new ObjectFindOptions(register: $themeConfig['register'], schema: $themeConfig['schema']),
-				_rbac: true,
-				_multitenancy: false
-			);
-		} catch (DoesNotExistException $e) {
-			$theme = null;
-		}
-
+		$theme = $this->findById(id: $id, themeConfig: $themeConfig);
 		if ($theme === null && is_string($id) === true && preg_match('/^[a-z0-9]+(?:-[a-z0-9]+)*$/', $id) === 1) {
-			$bySlug = $this->getObjectService()->searchObjectsPaginated(
-				[
-					'@self' => ['register' => $themeConfig['register'], 'schema' => $themeConfig['schema']],
-					'slug' => $id,
-					'_limit' => 1,
-				],
-				_rbac: true,
-				_multitenancy: false
-			);
-			// Only a row whose slug is exactly the identifier answers: a filter the
-			// register does not apply must never resolve another subject.
-			$candidate = $this->subjectData(row: ($bySlug['results'][0] ?? null));
-			if (($candidate['slug'] ?? null) === $id) {
-				$theme = $candidate;
-			}
+			$theme = $this->findBySlug(slug: $id, themeConfig: $themeConfig);
 		}
 
 		if ($theme === null) {
@@ -357,6 +351,69 @@ class ThemesController extends Controller {
 
 		return $this->subjectData(row: $theme);
 	}//end findSubject()
+
+	/**
+	 * A subject by id or uuid, inside the theme register and schema, or null.
+	 *
+	 * Scope the lookup to the theme register/schema. Without them, find() falls back
+	 * to OpenRegister's findAcrossAllMagicTables() path and resolves the identifier in
+	 * ANY register on the instance, and this route is @PublicPage, so that was an
+	 * unauthenticated read of arbitrary objects.
+	 *
+	 * `_rbac: true` was never sufficient on its own: OpenRegister grants read by
+	 * default on a schema that declares no authorization block, which is the state of
+	 * most registers on a shared instance.
+	 *
+	 * @param string|integer        $id          The identifier.
+	 * @param array<string, string> $themeConfig The theme register and schema.
+	 *
+	 * @return mixed The found object, or null.
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 */
+	private function findById(string|int $id, array $themeConfig): mixed {
+		try {
+			return $this->getObjectService()->find(
+				$id,
+				new ObjectFindOptions(register: $themeConfig['register'], schema: $themeConfig['schema']),
+				_rbac: true,
+				_multitenancy: false
+			);
+		} catch (DoesNotExistException $e) {
+			return null;
+		}
+	}//end findById()
+
+	/**
+	 * A subject by slug, inside the theme register and schema, or null.
+	 *
+	 * Only a row whose slug is exactly the identifier answers: a filter the
+	 * register does not apply must never resolve another subject.
+	 *
+	 * @param string                $slug        The slug.
+	 * @param array<string, string> $themeConfig The theme register and schema.
+	 *
+	 * @return array<string, mixed>|null The subject, or null.
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 */
+	private function findBySlug(string $slug, array $themeConfig): ?array {
+		$bySlug = $this->getObjectService()->searchObjectsPaginated(
+			[
+				'@self' => ['register' => $themeConfig['register'], 'schema' => $themeConfig['schema']],
+				'slug' => $slug,
+				'_limit' => 1,
+			],
+			_rbac: true,
+			_multitenancy: false
+		);
+		$candidate = $this->subjectData(row: ($bySlug['results'][0] ?? null));
+		if (($candidate['slug'] ?? null) !== $slug) {
+			return null;
+		}
+
+		return $candidate;
+	}//end findBySlug()
 
 	/**
 	 * A subject row as an array.

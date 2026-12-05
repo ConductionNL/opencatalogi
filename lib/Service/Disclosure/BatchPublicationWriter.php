@@ -87,6 +87,7 @@ class BatchPublicationWriter {
 	 * @spec openspec/changes/archive/2026-11-29-woo-redaction-scans-and-text-layer/specs/woo-transparency/spec.md#requirement-the-woo-pipeline-trusts-only-the-engines-verdict-and-its-human-gate-req-wrt-002
 	 * @spec openspec/changes/archive/2026-11-29-published-file-carries-its-facts/tasks.md#task-2.2b
 	 * @spec openspec/changes/archive/2026-11-29-publications-name-their-responsible-organisation/tasks.md#task-4.3
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	public function listings(array $assessments): array {
 		$publishable = array_values(
@@ -96,41 +97,64 @@ class BatchPublicationWriter {
 			)
 		);
 
-		$listings = [];
-		foreach ($publishable as $assessment) {
-			$isPartial = (self::text(row: $assessment, key: 'assessment') === 'deels_openbaar');
+		return array_map(fn (array $assessment): array => $this->listingOf(assessment: $assessment), $publishable);
+	}//end listings()
 
-			$document = self::text(row: $assessment, key: 'documentReference');
-			$listing = [
-				'title' => self::text(row: $assessment, key: 'fileName'),
-				'assessment' => self::text(row: $assessment, key: 'assessment'),
-				'document' => $document,
-			];
-			if ($isPartial === true) {
-				// Only the verified redacted version, never the original.
-				$listing['document'] = self::text(row: $assessment, key: 'anonymizedDocument');
-				$listing['original'] = $document;
-				$listing['redactionStatus'] = self::text(row: $assessment, key: 'redactionStatus');
-				$listing['redactionHash'] = self::text(row: $assessment, key: 'anonymizedDocumentHash');
-				// Only the verdict, so the publish gate can require it clean (REQ-WRT-002).
-				$listing['redactionVerdict'] = (new RedactionVerdict(verification: ($assessment['redactionVerification'] ?? null)))->verdict();
-				// Only whether the log may carry a publish; its values stay on the assessment.
-				$listing['redactionLogState'] = (new RedactionLogs())->state(log: ($assessment['redactionLog'] ?? null));
-				$listing['redactionVerifiedBy'] = self::text(row: $assessment, key: 'redactionVerifiedBy');
-				// Whether the redacted file keeps searchable text, and a scan's second verdict (REQ-WRT-003).
-				$listing['redactionText'] = ($assessment['redactionText'] ?? null);
-				// In memory only, so the published copy can be verified again; it serialises without its values.
-				$listing['redaction'] = new RedactedValues(
-					redactionLog: ($assessment['redactionLog'] ?? null),
-					verification: ($assessment['redactionVerification'] ?? null)
-				);
-			}
-
-			$listings[] = $listing;
+	/**
+	 * The listing of one publishable assessment; a partly public one carries
+	 * only its verified redacted document and the redaction's facts.
+	 *
+	 * @param array<string, mixed> $assessment The assessment.
+	 *
+	 * @return array<string, mixed> The listing.
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 */
+	private function listingOf(array $assessment): array {
+		$listing = [
+			'title' => self::text(row: $assessment, key: 'fileName'),
+			'assessment' => self::text(row: $assessment, key: 'assessment'),
+			'document' => self::text(row: $assessment, key: 'documentReference'),
+		];
+		if ($listing['assessment'] !== 'deels_openbaar') {
+			return $listing;
 		}
 
-		return $listings;
-	}//end listings()
+		return $this->withRedaction(listing: $listing, assessment: $assessment);
+	}//end listingOf()
+
+	/**
+	 * A partly public listing: the verified redacted version replaces the
+	 * original, with the redaction's status, hash, verdicts and log state.
+	 *
+	 * @param array<string, mixed> $listing    The listing with the original document.
+	 * @param array<string, mixed> $assessment The assessment.
+	 *
+	 * @return array<string, mixed> The listing.
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 */
+	private function withRedaction(array $listing, array $assessment): array {
+		// Only the verified redacted version, never the original.
+		$listing['original'] = $listing['document'];
+		$listing['document'] = self::text(row: $assessment, key: 'anonymizedDocument');
+		$listing['redactionStatus'] = self::text(row: $assessment, key: 'redactionStatus');
+		$listing['redactionHash'] = self::text(row: $assessment, key: 'anonymizedDocumentHash');
+		// Only the verdict, so the publish gate can require it clean (REQ-WRT-002).
+		$listing['redactionVerdict'] = (new RedactionVerdict(verification: ($assessment['redactionVerification'] ?? null)))->verdict();
+		// Only whether the log may carry a publish; its values stay on the assessment.
+		$listing['redactionLogState'] = (new RedactionLogs())->state(log: ($assessment['redactionLog'] ?? null));
+		$listing['redactionVerifiedBy'] = self::text(row: $assessment, key: 'redactionVerifiedBy');
+		// Whether the redacted file keeps searchable text, and a scan's second verdict (REQ-WRT-003).
+		$listing['redactionText'] = ($assessment['redactionText'] ?? null);
+		// In memory only, so the published copy can be verified again; it serialises without its values.
+		$listing['redaction'] = new RedactedValues(
+			redactionLog: ($assessment['redactionLog'] ?? null),
+			verification: ($assessment['redactionVerification'] ?? null)
+		);
+
+		return $listing;
+	}//end withRedaction()
 
 	/**
 	 * Resolve every document, refusing the publish when one cannot be found.
