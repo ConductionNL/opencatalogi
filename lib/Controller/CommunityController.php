@@ -272,32 +272,69 @@ class CommunityController extends Controller {
 	 * @PublicPage
 	 *
 	 * @spec openspec/specs/public-and-community-surface/spec.md#requirement-a-catalogues-activity-is-published-as-a-feed-req-pcs-105
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	#[AnonRateLimit(limit: 60, period: 60)]
 	public function feed(string $catalogSlug): Response {
 		$catalog = $this->registers->catalogue(slug: $catalogSlug);
 		if ($catalog === null) {
-			return $this->feedRefusal(
-				error: ['error' => 'catalog-not-found', 'message' => $this->l10n->t('Catalog not found')],
-				statusCode: Http::STATUS_NOT_FOUND
-			);
+			return $this->catalogueNotFound();
 		}
 
 		try {
 			$entries = $this->feedEntries(catalog: $catalog);
 		} catch (CatalogueUnreadableException $e) {
-			return $this->feedRefusal(
-				error: [
-					'error' => 'feed-unreadable',
-					'message' => $this->l10n->t('The feed could not be assembled, so this is not an empty catalogue.'),
-				],
-				statusCode: Http::STATUS_SERVICE_UNAVAILABLE
-			);
+			return $this->feedUnreadable();
 		} catch (\Throwable $e) {
 			return $this->registerConfigErrorResponse(e: $e);
 		}
 
-		$entries['catalogTitle'] = (string)($catalog['title'] ?? $catalogSlug);
+		return $this->atomResponse(entries: $entries, title: (string)($catalog['title'] ?? $catalogSlug));
+	}//end feed()
+
+	/**
+	 * The feed's 404 for a catalogue that does not exist.
+	 *
+	 * @return Response The 404.
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 */
+	private function catalogueNotFound(): Response {
+		return $this->feedRefusal(
+			error: ['error' => 'catalog-not-found', 'message' => $this->l10n->t('Catalog not found')],
+			statusCode: Http::STATUS_NOT_FOUND
+		);
+	}//end catalogueNotFound()
+
+	/**
+	 * The feed's 503 when it cannot be assembled: an unreadable catalogue is not an empty one.
+	 *
+	 * @return Response The 503.
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 */
+	private function feedUnreadable(): Response {
+		return $this->feedRefusal(
+			error: [
+				'error' => 'feed-unreadable',
+				'message' => $this->l10n->t('The feed could not be assembled, so this is not an empty catalogue.'),
+			],
+			statusCode: Http::STATUS_SERVICE_UNAVAILABLE
+		);
+	}//end feedUnreadable()
+
+	/**
+	 * The Atom document of these entries, titled, pointing at itself, with the allowed-origin headers.
+	 *
+	 * @param array<string, mixed> $entries The records and notices.
+	 * @param string               $title   The catalogue's title.
+	 *
+	 * @return Response The feed.
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 */
+	private function atomResponse(array $entries, string $title): Response {
+		$entries['catalogTitle'] = $title;
 		$entries['selfUrl']      = $this->request->getRequestUri();
 
 		$response = new DataDisplayResponse(
@@ -308,7 +345,7 @@ class CommunityController extends Controller {
 		$this->addAllowedOriginHeaders(response: $response);
 
 		return $response;
-	}//end feed()
+	}//end atomResponse()
 
 	/**
 	 * A feed refusal, with the CORS headers of a public endpoint.
