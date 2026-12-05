@@ -41,6 +41,7 @@
 
 namespace OCA\OpenCatalogi\Service;
 
+use OCA\OpenCatalogi\Service\Publication\CumulativeOrdering;
 use OCA\OpenCatalogi\Service\Publication\UnlistedPublications;
 use OCA\OpenCatalogi\Service\Publication\PublicationLinkRules;
 use Exception;
@@ -2961,159 +2962,22 @@ class PublicationService implements PublicationServiceInterface {
 	}//end mergeFacetableData()
 
 	/**
-	 * Apply ordering to the cumulated dataset from multiple sources
+	 * Apply ordering to the cumulated dataset from multiple sources.
 	 *
-	 * This method handles ordering parameters in the format _order[field]=direction
-	 * and applies them to the merged results from local and federated sources.
-	 * Since each source may have different ordering, we need to re-sort the combined dataset.
+	 * Each source may have its own ordering, so the combined dataset is
+	 * re-sorted by the `_order[field]=direction` parameters.
 	 *
-	 * @param array $results The merged and deduplicated results to order
+	 * @param array $results     The merged and deduplicated results to order
 	 * @param array $queryParams The query parameters containing ordering instructions
 	 *
 	 * @return array The ordered results
 	 *
-	 * @SuppressWarnings(PHPMD.CyclomaticComplexity)
-	 *
 	 * @spec openspec/specs/federation/spec.md
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-2.3
 	 */
 	private function applyCumulativeOrdering(array $results, array $queryParams): array {
-		// Extract ordering parameters.
-		$orderParams = ($queryParams['_order'] ?? $queryParams['order'] ?? []);
-
-		if (empty($orderParams) === true || is_array($orderParams) === false) {
-			return $results;
-		}
-
-		// Convert single field ordering to array format for consistency.
-		if (isset($orderParams[0]) === false) {
-			$orderParams = [$orderParams];
-		}
-
-		// Apply multiple field ordering (PHP's usort is stable for equal values).
-		usort(
-			$results,
-			function ($a, $b) use ($orderParams) {
-				foreach ($orderParams as $field => $direction) {
-					// Handle both associative array format: ['field' => 'direction']
-					// and indexed array format: [0 => ['field' => 'direction']]
-					// Format: ['@self.created' => 'DESC'].
-					$fieldName = $field;
-					$sortDirection = 'ASC';
-					if (is_string($direction) === true) {
-						$sortDirection = strtoupper($direction);
-					}
-
-					if (is_numeric($field) === true && is_array($direction) === true) {
-						// Format: [0 => ['@self.created' => 'DESC']].
-						$fieldName = array_key_first($direction);
-						$sortDirection = strtoupper(($direction[$fieldName] ?? 'ASC'));
-					}
-
-					// Extract values for comparison.
-					$valueA = $this->extractFieldValue(result: $a, fieldPath: $fieldName);
-					$valueB = $this->extractFieldValue(result: $b, fieldPath: $fieldName);
-
-					// Compare values.
-					$comparison = $this->compareValues(a: $valueA, b: $valueB);
-
-					if ($comparison !== 0) {
-						// Return result based on sort direction.
-						if ($sortDirection === 'DESC') {
-							return -$comparison;
-						}
-
-						return $comparison;
-					}
-
-					// If values are equal, continue to next sort field.
-				}//end foreach
-
-				return 0;
-				// All compared fields are equal.
-			}
-		);
-
-		return $results;
+		return (new CumulativeOrdering())->order(results: $results, queryParams: $queryParams);
 	}//end applyCumulativeOrdering()
-
-	/**
-	 * Extract field value from a result object using dot notation
-	 *
-	 * Supports nested field access like '@self.created' or 'data.title'
-	 *
-	 * @param array $result The result object to extract value from
-	 * @param string $fieldPath The field path in dot notation
-	 *
-	 * @return mixed The extracted value or null if not found
-	 */
-	private function extractFieldValue(array $result, string $fieldPath) {
-		$parts = explode('.', $fieldPath);
-		$value = $result;
-
-		foreach ($parts as $part) {
-			if (is_array($value) === false || isset($value[$part]) === false) {
-				return null;
-			}
-
-			$value = $value[$part];
-		}
-
-		return $value;
-	}//end extractFieldValue()
-
-	/**
-	 * Compare two values for sorting
-	 *
-	 * A null sorts first; two strings that both read as dates compare as dates,
-	 * two numbers as numbers, anything else as strings.
-	 *
-	 * @param mixed $a First value
-	 * @param mixed $b Second value
-	 *
-	 * @return integer -1, 0, or 1 for less than, equal, or greater than
-	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md
-	 */
-	private function compareValues($a, $b): int {
-		if ($a === null || $b === null) {
-			return ((int)($a !== null) - (int)($b !== null));
-		}
-
-		$byDate = $this->compareAsDates(a: $a, b: $b);
-		if ($byDate !== null) {
-			return $byDate;
-		}
-
-		if (is_numeric($a) === true && is_numeric($b) === true) {
-			return ($a <=> $b);
-		}
-
-		return strcmp((string)$a, (string)$b);
-	}//end compareValues()
-
-	/**
-	 * Compare two values as dates, when both are strings that read as one.
-	 *
-	 * @param mixed $a First value
-	 * @param mixed $b Second value
-	 *
-	 * @return integer|null -1, 0 or 1, or null when either is no date string
-	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md
-	 */
-	private function compareAsDates($a, $b): ?int {
-		if (is_string($a) === false || is_string($b) === false) {
-			return null;
-		}
-
-		$dateA = strtotime($a);
-		$dateB = strtotime($b);
-		if ($dateA === false || $dateB === false) {
-			return null;
-		}
-
-		return ($dateA <=> $dateB);
-	}//end compareAsDates()
 
 	/**
 	 * Get a single publication with optional federation support

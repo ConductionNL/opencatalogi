@@ -11,6 +11,7 @@ namespace Unit\Service;
 
 use OCA\OpenCatalogi\Service\DirectoryService;
 use OCA\OpenCatalogi\Service\DownloadService;
+use OCA\OpenCatalogi\Service\Publication\CumulativeOrdering;
 use OCA\OpenCatalogi\Service\PublicationService;
 use OCP\App\IAppManager;
 use OCP\AppFramework\Db\DoesNotExistException;
@@ -2583,35 +2584,35 @@ class PublicationServiceTest extends TestCase {
 	// =======================================================================
 
 	public function testExtractFieldValueSimplePath(): void {
-		$method = new \ReflectionMethod(PublicationService::class, 'extractFieldValue');
+		$method = new \ReflectionMethod(CumulativeOrdering::class, 'extractFieldValue');
 		$method->setAccessible(true);
 
 		$result = ['title' => 'Hello'];
-		$this->assertSame('Hello', $method->invoke($this->service, $result, 'title'));
+		$this->assertSame(expected: 'Hello', actual: $method->invoke(new CumulativeOrdering(), $result, 'title'));
 	}
 
 	public function testExtractFieldValueNestedPath(): void {
-		$method = new \ReflectionMethod(PublicationService::class, 'extractFieldValue');
+		$method = new \ReflectionMethod(CumulativeOrdering::class, 'extractFieldValue');
 		$method->setAccessible(true);
 
 		$result = ['@self' => ['published' => '2024-01-01']];
-		$this->assertSame('2024-01-01', $method->invoke($this->service, $result, '@self.published'));
+		$this->assertSame(expected: '2024-01-01', actual: $method->invoke(new CumulativeOrdering(), $result, '@self.published'));
 	}
 
 	public function testExtractFieldValueMissingPath(): void {
-		$method = new \ReflectionMethod(PublicationService::class, 'extractFieldValue');
+		$method = new \ReflectionMethod(CumulativeOrdering::class, 'extractFieldValue');
 		$method->setAccessible(true);
 
 		$result = ['title' => 'Hello'];
-		$this->assertNull($method->invoke($this->service, $result, 'nonexistent.path'));
+		$this->assertNull(actual: $method->invoke(new CumulativeOrdering(), $result, 'nonexistent.path'));
 	}
 
 	public function testExtractFieldValueDeeplyNested(): void {
-		$method = new \ReflectionMethod(PublicationService::class, 'extractFieldValue');
+		$method = new \ReflectionMethod(CumulativeOrdering::class, 'extractFieldValue');
 		$method->setAccessible(true);
 
 		$result = ['a' => ['b' => ['c' => 'deep']]];
-		$this->assertSame('deep', $method->invoke($this->service, $result, 'a.b.c'));
+		$this->assertSame(expected: 'deep', actual: $method->invoke(new CumulativeOrdering(), $result, 'a.b.c'));
 	}
 
 	// =======================================================================
@@ -2619,56 +2620,56 @@ class PublicationServiceTest extends TestCase {
 	// =======================================================================
 
 	public function testCompareValuesBothNull(): void {
-		$method = new \ReflectionMethod(PublicationService::class, 'compareValues');
+		$method = new \ReflectionMethod(CumulativeOrdering::class, 'compareValues');
 		$method->setAccessible(true);
 
-		$this->assertSame(0, $method->invoke($this->service, null, null));
+		$this->assertSame(expected: 0, actual: $method->invoke(new CumulativeOrdering(), null, null));
 	}
 
 	public function testCompareValuesFirstNull(): void {
-		$method = new \ReflectionMethod(PublicationService::class, 'compareValues');
+		$method = new \ReflectionMethod(CumulativeOrdering::class, 'compareValues');
 		$method->setAccessible(true);
 
-		$this->assertSame(-1, $method->invoke($this->service, null, 'value'));
+		$this->assertSame(expected: -1, actual: $method->invoke(new CumulativeOrdering(), null, 'value'));
 	}
 
 	public function testCompareValuesSecondNull(): void {
-		$method = new \ReflectionMethod(PublicationService::class, 'compareValues');
+		$method = new \ReflectionMethod(CumulativeOrdering::class, 'compareValues');
 		$method->setAccessible(true);
 
-		$this->assertSame(1, $method->invoke($this->service, 'value', null));
+		$this->assertSame(expected: 1, actual: $method->invoke(new CumulativeOrdering(), 'value', null));
 	}
 
 	public function testCompareValuesDateStrings(): void {
-		$method = new \ReflectionMethod(PublicationService::class, 'compareValues');
+		$method = new \ReflectionMethod(CumulativeOrdering::class, 'compareValues');
 		$method->setAccessible(true);
 
-		$result = $method->invoke($this->service, '2024-01-01', '2024-06-01');
+		$result = $method->invoke(new CumulativeOrdering(), '2024-01-01', '2024-06-01');
 		$this->assertLessThan(0, $result);
 
-		$result = $method->invoke($this->service, '2024-06-01', '2024-01-01');
+		$result = $method->invoke(new CumulativeOrdering(), '2024-06-01', '2024-01-01');
 		$this->assertGreaterThan(0, $result);
 
-		$result = $method->invoke($this->service, '2024-01-01', '2024-01-01');
+		$result = $method->invoke(new CumulativeOrdering(), '2024-01-01', '2024-01-01');
 		$this->assertSame(0, $result);
 	}
 
 	public function testCompareValuesNumeric(): void {
-		$method = new \ReflectionMethod(PublicationService::class, 'compareValues');
+		$method = new \ReflectionMethod(CumulativeOrdering::class, 'compareValues');
 		$method->setAccessible(true);
 
-		$this->assertLessThan(0, $method->invoke($this->service, 1, 2));
-		$this->assertGreaterThan(0, $method->invoke($this->service, 10, 5));
-		$this->assertSame(0, $method->invoke($this->service, 42, 42));
+		$this->assertLessThan(expected: 0, actual: $method->invoke(new CumulativeOrdering(), 1, 2));
+		$this->assertGreaterThan(expected: 0, actual: $method->invoke(new CumulativeOrdering(), 10, 5));
+		$this->assertSame(expected: 0, actual: $method->invoke(new CumulativeOrdering(), 42, 42));
 	}
 
 	public function testCompareValuesStrings(): void {
-		$method = new \ReflectionMethod(PublicationService::class, 'compareValues');
+		$method = new \ReflectionMethod(CumulativeOrdering::class, 'compareValues');
 		$method->setAccessible(true);
 
-		$this->assertLessThan(0, $method->invoke($this->service, 'apple', 'banana'));
-		$this->assertGreaterThan(0, $method->invoke($this->service, 'zebra', 'aardvark'));
-		$this->assertSame(0, $method->invoke($this->service, 'same', 'same'));
+		$this->assertLessThan(expected: 0, actual: $method->invoke(new CumulativeOrdering(), 'apple', 'banana'));
+		$this->assertGreaterThan(expected: 0, actual: $method->invoke(new CumulativeOrdering(), 'zebra', 'aardvark'));
+		$this->assertSame(expected: 0, actual: $method->invoke(new CumulativeOrdering(), 'same', 'same'));
 	}
 
 	// =======================================================================
@@ -4325,6 +4326,61 @@ class PublicationServiceTest extends TestCase {
 		$this->assertSame(['B', 'A', 'C'], array_column($ordered, 'title'));
 	}
 
+	/**
+	 * Both ordering formats become field and direction pairs; an indexed entry
+	 * orders by its first field, and a non-string direction orders ascending.
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-2.3
+	 *
+	 * @return void
+	 */
+	public function testOrderInstructionsReadBothFormats(): void {
+		$method = new \ReflectionMethod(objectOrMethod: CumulativeOrdering::class, method: 'orderInstructions');
+
+		$this->assertSame(
+			expected: [['field' => 'score', 'direction' => 'DESC'], ['field' => 'title', 'direction' => 'ASC']],
+			actual: $method->invoke(new CumulativeOrdering(), [0 => ['score' => 'desc', 'title' => 'ASC'], 1 => ['title' => 'asc']])
+		);
+		$this->assertSame(
+			expected: [['field' => 'title', 'direction' => 'ASC']],
+			actual: $method->invoke(new CumulativeOrdering(), ['title' => 123])
+		);
+		$this->assertSame(
+			expected: [['field' => 'score', 'direction' => 'ASC']],
+			actual: $method->invoke(new CumulativeOrdering(), [0 => ['score' => 5]])
+		);
+	}
+
+	/**
+	 * `DESC` reverses a comparison; any other direction keeps it.
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-2.3
+	 *
+	 * @return void
+	 */
+	public function testADescendingDirectionReversesTheComparison(): void {
+		$method = new \ReflectionMethod(objectOrMethod: CumulativeOrdering::class, method: 'directed');
+
+		$this->assertSame(expected: -1, actual: $method->invoke(null, 1, 'DESC'));
+		$this->assertSame(expected: 1, actual: $method->invoke(null, 1, 'ASC'));
+	}
+
+	/**
+	 * The first field that differs decides; a tie falls through to the next field.
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-2.3
+	 *
+	 * @return void
+	 */
+	public function testTheOrderComparatorFallsThroughToTheNextField(): void {
+		$method  = new \ReflectionMethod(objectOrMethod: CumulativeOrdering::class, method: 'orderComparator');
+		$compare = $method->invoke(new CumulativeOrdering(), [['field' => 'score', 'direction' => 'DESC'], ['field' => 'title', 'direction' => 'ASC']]);
+
+		$this->assertLessThan(expected: 0, actual: $compare(['score' => 2, 'title' => 'Banana'], ['score' => 1, 'title' => 'Apple']));
+		$this->assertLessThan(expected: 0, actual: $compare(['score' => 1, 'title' => 'Apple'], ['score' => 1, 'title' => 'Banana']));
+		$this->assertSame(expected: 0, actual: $compare(['score' => 1, 'title' => 'Apple'], ['score' => 1, 'title' => 'Apple']));
+	}
+
 	// =======================================================================
 	// download — success path
 	// =======================================================================
@@ -4885,11 +4941,11 @@ class PublicationServiceTest extends TestCase {
 	// =======================================================================
 
 	public function testCompareValuesNonDateStrings(): void {
-		$method = new \ReflectionMethod(PublicationService::class, 'compareValues');
+		$method = new \ReflectionMethod(CumulativeOrdering::class, 'compareValues');
 		$method->setAccessible(true);
 
 		// Strings that cannot be parsed as dates
-		$result = $method->invoke($this->service, 'abc', 'xyz');
+		$result = $method->invoke(new CumulativeOrdering(), 'abc', 'xyz');
 		$this->assertLessThan(0, $result);
 	}
 

@@ -207,6 +207,7 @@ class FederationController extends Controller {
 	 * @spec openspec/specs/federation/spec.md
 	 * @spec openspec/changes/operations-public-api-cache-headers/specs/public-api-caching/spec.md#requirement-anonymous-answers-of-the-public-api-may-be-cached-req-pac-001
 	 * @spec openspec/changes/archive/2026-11-24-publication-translations/specs/publications/spec.md#requirement-the-public-api-answers-in-the-visitor-s-language-req-ptr-002
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	#[AnonRateLimit(limit: 120, period: 60)]
 	public function publication(string $id): JSONResponse {
@@ -214,47 +215,107 @@ class FederationController extends Controller {
 		$this->negotiateVisitorLanguage(queryService: $queryService);
 
 		try {
-			// Use the service method to get the publication with federation support.
-			$result = $this->publicationService->getFederatedPublication($id, $this->request->getParams());
-			// A miss carries `error` and no `data`; answer that error as the body.
-			$result['data'] = ($result['data'] ?? ['error' => ($result['error'] ?? 'Publication not found')]);
-
-			if (self::isServedHere(result: $result) === true) {
-				$result['data'] = $this->reads->withLocalState(publication: $result['data']);
-				$this->reads->usage()->countView(publicationId: $id, request: $this->request);
-			}
-
-			$tombstone = null;
-			if ($result['status'] === 404) {
-				$tombstone = $this->reads->tombstones()->tombstone(id: $id);
-			}
-
+			$result    = $this->federatedPublication(id: $id);
+			$tombstone = $this->tombstoneOfAMiss(result: $result, id: $id);
 			if ($tombstone !== null) {
 				return $this->withSearchCorsHeaders(response: $tombstone);
 			}
 
-			// The same cache headers publications#show sends: the portal reads a
-			// publication with its schema through this route on every page view,
-			// and an unchanged answer comes back as a 304 without a body.
-			$response = new JSONResponse($result['data'], $result['status']);
-			$this->withVisitorLanguageHeaders(response: $this->withSearchCorsHeaders(response: $response), queryService: $queryService);
-			return $this->cacheableForCaller(response: $response);
+			return $this->publicationAnswer(result: $result);
 		} catch (\Exception $e) {
-			$this->logger?->error(
-				'[FederationController::publication] Failed to retrieve publication',
-				[
-					'id' => $id,
-					'error' => $e->getMessage(),
-					'trace' => $e->getTraceAsString(),
-				]
-			);
-			return $this->withSearchCorsHeaders(response: new JSONResponse(
-				data: ['error' => $this->l10n->t('Failed to retrieve publication')],
-				statusCode: 500
-			));
+			return $this->publicationFailed(id: $id, exception: $e);
 		}
 
 	}//end publication()
+
+	/**
+	 * The publication as the federated lookup answers it: a miss carries its
+	 * error as the body, and one served here carries this instance's state and
+	 * is counted as a view.
+	 *
+	 * @param string $id The ID of the publication.
+	 *
+	 * @return array{data: array, status: int} The answer body and status, with the lookup's other keys.
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 * @spec openspec/specs/federation/spec.md
+	 */
+	private function federatedPublication(string $id): array {
+		$result = $this->publicationService->getFederatedPublication($id, $this->request->getParams());
+		// A miss carries `error` and no `data`; answer that error as the body.
+		$result['data'] = ($result['data'] ?? ['error' => ($result['error'] ?? 'Publication not found')]);
+
+		if (self::isServedHere(result: $result) === true) {
+			$result['data'] = $this->reads->withLocalState(publication: $result['data']);
+			$this->reads->usage()->countView(publicationId: $id, request: $this->request);
+		}
+
+		return $result;
+	}//end federatedPublication()
+
+	/**
+	 * The lookup's answer with the search CORS, visitor-language and cache headers.
+	 *
+	 * The same cache headers publications#show sends: the portal reads a
+	 * publication with its schema through this route on every page view, and
+	 * an unchanged answer comes back as a 304 without a body.
+	 *
+	 * @param array{data: array, status: int} $result The lookup's answer.
+	 *
+	 * @return JSONResponse The answer, or the 304.
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 * @spec openspec/changes/operations-public-api-cache-headers/specs/public-api-caching/spec.md#requirement-anonymous-answers-of-the-public-api-may-be-cached-req-pac-001
+	 */
+	private function publicationAnswer(array $result): JSONResponse {
+		$response = new JSONResponse($result['data'], $result['status']);
+		$this->withVisitorLanguageHeaders(response: $this->withSearchCorsHeaders(response: $response), queryService: $this->reads->queryService());
+		return $this->cacheableForCaller(response: $response);
+	}//end publicationAnswer()
+
+	/**
+	 * The tombstone of a withdrawn publication, asked only when the lookup missed.
+	 *
+	 * @param array{status: int} $result The lookup's answer.
+	 * @param string             $id     The ID of the publication.
+	 *
+	 * @return JSONResponse|null The 410 tombstone, or null when the lookup found it or it was never withdrawn.
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 * @spec openspec/changes/archive/2026-11-25-publication-withdrawal-aftercare/specs/publications/spec.md#requirement-a-withdrawn-publication-answers-with-a-tombstone-about-the-withdrawal-req-pwa-002
+	 */
+	private function tombstoneOfAMiss(array $result, string $id): ?JSONResponse {
+		if ($result['status'] !== 404) {
+			return null;
+		}
+
+		return $this->reads->tombstones()->tombstone(id: $id);
+	}//end tombstoneOfAMiss()
+
+	/**
+	 * Log a failed publication read and answer 500 with the search CORS headers.
+	 *
+	 * @param string     $id        The ID of the publication.
+	 * @param \Exception $exception What failed.
+	 *
+	 * @return JSONResponse The 500 answer.
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 */
+	private function publicationFailed(string $id, \Exception $exception): JSONResponse {
+		$this->logger?->error(
+			'[FederationController::publication] Failed to retrieve publication',
+			[
+				'id' => $id,
+				'error' => $exception->getMessage(),
+				'trace' => $exception->getTraceAsString(),
+			]
+		);
+		return $this->withSearchCorsHeaders(response: new JSONResponse(
+			data: ['error' => $this->l10n->t('Failed to retrieve publication')],
+			statusCode: 500
+		));
+	}//end publicationFailed()
 
 	/**
 	 * Whether the service found a publication of this instance, not one a peer answered.

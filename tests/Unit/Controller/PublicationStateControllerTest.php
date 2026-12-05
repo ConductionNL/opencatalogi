@@ -1574,6 +1574,25 @@ class PublicationStateControllerTest extends TestCase {
 		$this->assertSame([], $this->saves);
 	}
 
+	/**
+	 * REQ-ATT-104: a put-back whose record cannot be stored says so with 503,
+	 * after the file is already shared again.
+	 *
+	 * @return void
+	 */
+	public function testARepublicationThatCannotBeStoredAnswers503(): void {
+		$this->publication = ['id' => 'p1', 'status' => 'published', 'publicationDate' => '2026-09-01T09:00:00+00:00'];
+		$this->rights->method('mayUpdate')->willReturn(true);
+		$this->withParams(params: ['reason' => 'Woonadres is weggelakt']);
+		$this->failingSchema = 'depublication_schema';
+
+		$response = $this->controller->republishFile(id: 'p1', fileId: '4711');
+
+		$this->assertSame(expected: Http::STATUS_SERVICE_UNAVAILABLE, actual: $response->getStatus());
+		$this->assertSame(expected: 'republication-unstored', actual: $response->getData()['error']);
+		$this->assertSame(expected: [4711], actual: $this->fileService->published);
+	}
+
 	/** REQ-ATT-104: the republish route is a POST beside the withdraw route, with a numeric file id. */
 	public function testTheRepublishRouteIsAPost(): void {
 		$routes = require __DIR__ . '/../../../appinfo/routes.php';

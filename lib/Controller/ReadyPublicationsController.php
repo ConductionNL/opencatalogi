@@ -79,6 +79,7 @@ class ReadyPublicationsController extends Controller {
 	 *
 	 * @spec openspec/changes/publication-lifecycle-on-or/specs/publications/spec.md#requirement-a-caller-lists-exactly-the-publications-ready-to-publish-req-plc-005
 	 * @spec openspec/changes/publication-relations-place-and-source-ids/tasks.md#task-2.3
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
 	 *
 	 * @no-admin-idor-exempt Takes no object id: the list is read through OpenRegister's object
 	 *   service with RBAC on (ReadyPublicationsService::ready()), so each caller sees only the
@@ -93,26 +94,34 @@ class ReadyPublicationsController extends Controller {
 			);
 		}
 
-		$since = null;
-		$sinceParam = trim((string)$this->request->getParam('since', ''));
-		if ($sinceParam !== '') {
-			$since = self::moment(value: $sinceParam);
-			if ($since === null) {
-				return new JSONResponse(data: ['error' => $this->l10n->t('Give since as an ISO 8601 date and time.')], statusCode: Http::STATUS_BAD_REQUEST);
-			}
+		$sinceParam = $this->param(key: 'since');
+		$since      = self::moment(value: $sinceParam);
+		if ($sinceParam !== '' && $since === null) {
+			return new JSONResponse(data: ['error' => $this->l10n->t('Give since as an ISO 8601 date and time.')], statusCode: Http::STATUS_BAD_REQUEST);
 		}
 
-		$caseReference = trim((string)$this->request->getParam('caseReference', ''));
+		return $this->readyAnswer(since: $since);
+	}//end index()
 
-		$sourceIdentifier = trim((string)$this->request->getParam('sourceIdentifier', ''));
-
+	/**
+	 * The ready list for the request's case reference and source identifier,
+	 * or the 400 for a malformed source identifier, or the 503 when the list
+	 * cannot be read.
+	 *
+	 * @param DateTimeImmutable|null $since Only publications approved since then; null for all.
+	 *
+	 * @return JSONResponse
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 * @spec openspec/changes/publication-lifecycle-on-or/specs/publications/spec.md#requirement-a-caller-lists-exactly-the-publications-ready-to-publish-req-plc-005
+	 */
+	private function readyAnswer(?DateTimeImmutable $since): JSONResponse {
+		$caseReference    = $this->param(key: 'caseReference');
+		$source           = $this->param(key: 'sourceIdentifier');
 		try {
-			return new JSONResponse(data: $this->ready->ready(since: $since, caseReference: $caseReference, sourceIdentifier: $sourceIdentifier));
+			return new JSONResponse(data: $this->ready->ready(since: $since, caseReference: $caseReference, sourceIdentifier: $source));
 		} catch (InvalidArgumentException $e) {
-			return new JSONResponse(
-				data: ['error' => $this->l10n->t('Give sourceIdentifier as <system>:<identifier>.')],
-				statusCode: Http::STATUS_BAD_REQUEST
-			);
+			return new JSONResponse(data: ['error' => $this->l10n->t('Give sourceIdentifier as <system>:<identifier>.')], statusCode: 400);
 		} catch (\Throwable $e) {
 			$this->logger->error('[ReadyPublicationsController] Listing the ready publications failed', ['exception' => $e]);
 			return new JSONResponse(
@@ -120,16 +129,35 @@ class ReadyPublicationsController extends Controller {
 				statusCode: Http::STATUS_SERVICE_UNAVAILABLE
 			);
 		}
-	}//end index()
+	}//end readyAnswer()
 
 	/**
-	 * The `since` moment, or null when it is not an ISO 8601 date-time.
+	 * A request parameter as a trimmed string, empty when absent.
+	 *
+	 * @param string $key The parameter.
+	 *
+	 * @return string The trimmed value.
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 */
+	private function param(string $key): string {
+		return trim((string)$this->request->getParam($key, ''));
+	}//end param()
+
+	/**
+	 * The `since` moment, or null when it is empty or not an ISO 8601 date-time.
 	 *
 	 * @param string $value The parameter.
 	 *
 	 * @return DateTimeImmutable|null
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	private static function moment(string $value): ?DateTimeImmutable {
+		if ($value === '') {
+			return null;
+		}
+
 		try {
 			return new DateTimeImmutable($value);
 		} catch (\Exception $e) {

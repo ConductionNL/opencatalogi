@@ -304,6 +304,37 @@ class ListingsControllerTest extends TestCase {
 	}//end testIndexAlwaysScopesTheQueryToTheConfiguredRegisterAndSchema()
 
 	/**
+	 * The caller's limit and offset reach the search as `_limit` and `_offset`, as integers.
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 *
+	 * @return void
+	 */
+	public function testIndexPassesLimitAndOffsetAsPagination(): void {
+		$mockObjService = $this->mockObjectService();
+
+		$captured = null;
+		$mockObjService->method('searchObjectsPaginated')
+			->willReturnCallback(
+				function (array $query) use (&$captured) {
+					$captured = $query;
+					return ['results' => [], 'total' => 0];
+				}
+			);
+
+		$this->configureListingScope(register: '3', schema: '5');
+
+		$this->request->method('getParams')
+			->willReturn(['limit' => '20', 'offset' => '40']);
+
+		$this->controller->index();
+
+		$this->assertSame(expected: 20, actual: $captured['_limit']);
+		$this->assertSame(expected: 40, actual: $captured['_offset']);
+		$this->assertSame(expected: ['schema' => '5', 'register' => '3'], actual: $captured['@self']);
+	}//end testIndexPassesLimitAndOffsetAsPagination()
+
+	/**
 	 * A caller cannot widen the scope back out through request filters.
 	 *
 	 * index() already drops `schema` / `register` from `filters`; this pins that
