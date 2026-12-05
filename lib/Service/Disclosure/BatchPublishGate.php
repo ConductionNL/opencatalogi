@@ -120,6 +120,7 @@ final class BatchPublishGate {
 	 * @throws RuntimeException Translated refusal naming what is missing.
 	 *
 	 * @spec openspec/specs/woo-transparency/spec.md#requirement-woo-batch-data-model
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	private function assertApproved(string $batchId): void {
 		$chainId = $this->woo->getPublishApprovalChain();
@@ -129,38 +130,69 @@ final class BatchPublishGate {
 			);
 		}
 
-		$unverifiable = $this->l10n->t(
-			'Publishing is blocked: the OpenRegister approval workflow is unavailable, so approval chain "%s" cannot be verified.',
-			[$chainId]
-		);
-		$mapper = $this->woo->getTaskSequenceMapper();
-		if ($mapper === null || method_exists($mapper, 'findNewestForAnchor') === false) {
-			throw new RuntimeException($unverifiable);
-		}
-
-		try {
-			$sequence = $mapper->findNewestForAnchor(anchorObjectUuid: $batchId, templateId: $chainId);
-		} catch (\Throwable $e) {
-			$this->logger->warning('[WooService] approval chain lookup failed for batch ' . $batchId . ': ' . $e->getMessage());
-			throw new RuntimeException($unverifiable);
-		}
-
-		// OpenRegister's TaskSequence is a Nextcloud Entity whose getters exist only
-		// through __call: method_exists() never sees getStatus(), is_callable() does.
-		$status = '';
-		if (is_object($sequence) === true && is_callable([$sequence, 'getStatus']) === true) {
-			$status = (string)$sequence->getStatus();
-		}
-
 		// 'completed' is OpenRegister's release condition (every position approved);
 		// running, rejected, terminated or absent sequences all refuse.
-		if ($status !== 'completed') {
+		$sequence = $this->newestSequence(batchId: $batchId, chainId: $chainId);
+		if ($this->statusOf(sequence: $sequence) !== 'completed') {
 			throw new RuntimeException(
 				$this->l10n->t('Publishing is blocked: approval chain "%s" has not recorded a completed approval for this batch.', [$chainId])
 			);
 		}
 
 	}//end assertApproved()
+
+	/**
+	 * The newest approval sequence of the chain anchored on the batch.
+	 *
+	 * @param string $batchId The batch uuid the approval sequence is anchored on.
+	 * @param string $chainId The configured approval chain.
+	 *
+	 * @return mixed The sequence, or null when the chain recorded none.
+	 *
+	 * @throws RuntimeException When OpenRegister's approval workflow cannot be consulted.
+	 *
+	 * @spec openspec/specs/woo-transparency/spec.md#requirement-woo-batch-data-model
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 */
+	private function newestSequence(string $batchId, string $chainId): mixed {
+		$unverifiable = $this->l10n->t(
+			'Publishing is blocked: the OpenRegister approval workflow is unavailable, so approval chain "%s" cannot be verified.',
+			[$chainId]
+		);
+		$mapper       = $this->woo->getTaskSequenceMapper();
+		if ($mapper === null || method_exists($mapper, 'findNewestForAnchor') === false) {
+			throw new RuntimeException($unverifiable);
+		}
+
+		try {
+			return $mapper->findNewestForAnchor(anchorObjectUuid: $batchId, templateId: $chainId);
+		} catch (\Throwable $e) {
+			$this->logger->warning('[WooService] approval chain lookup failed for batch ' . $batchId . ': ' . $e->getMessage());
+			throw new RuntimeException($unverifiable);
+		}
+
+	}//end newestSequence()
+
+	/**
+	 * A sequence's status, or an empty string when it has none.
+	 *
+	 * OpenRegister's TaskSequence is a Nextcloud Entity whose getters exist only
+	 * through __call: method_exists() never sees getStatus(), is_callable() does.
+	 *
+	 * @param mixed $sequence The sequence, or null.
+	 *
+	 * @return string The status.
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 */
+	private function statusOf($sequence): string {
+		if (is_object($sequence) === true && is_callable([$sequence, 'getStatus']) === true) {
+			return (string)$sequence->getStatus();
+		}
+
+		return '';
+
+	}//end statusOf()
 
 	/**
 	 * Why the batch's publication was refused, naming the fields the refusal names.
