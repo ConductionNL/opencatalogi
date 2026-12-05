@@ -90,7 +90,8 @@ class GrantCapabilitiesToDelegatedAdmins implements IRepairStep {
 				return;
 			}
 
-			$this->grant(groups: $groups, output: $output);
+			$mapper = $this->container->get('OCA\OpenRegister\Db\SchemaMapper');
+			$output->info($this->grant(groups: $groups, mapper: $mapper));
 		} catch (\Throwable $e) {
 			$output->warning('The capability rights could not be granted: '.$e->getMessage());
 		}
@@ -101,26 +102,24 @@ class GrantCapabilitiesToDelegatedAdmins implements IRepairStep {
 	 * Grant the delegated groups every capability right on the catalog schema, when they lack one.
 	 *
 	 * @param array<int, string> $groups The delegated groups.
-	 * @param IOutput            $output The repair output.
+	 * @param object             $mapper OpenRegister's schema mapper.
 	 *
-	 * @return void
+	 * @return string What was done, for the repair output.
 	 *
 	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
 	 * @spec openspec/changes/archive/2026-11-25-woo-access-boundary-hardening/specs/woo-compliance/spec.md#requirement-capabilities-are-rights-granted-per-group-req-wab-004
 	 */
-	private function grant(array $groups, IOutput $output): void {
-		$mapper = $this->container->get('OCA\OpenRegister\Db\SchemaMapper');
+	private function grant(array $groups, object $mapper): string {
 		$schema = $mapper->find(CapabilityRights::CATALOG_SCHEMA);
 		$before = self::authorizationOf(schema: $schema);
 		$after = self::granted(authorization: $before, groups: $groups);
 		if ($after === $before) {
-			$output->info('The delegated groups already hold every capability right');
-			return;
+			return 'The delegated groups already hold every capability right';
 		}
 
 		$schema->setAuthorization($after);
 		$mapper->update($schema);
-		$output->info('Capability rights granted to '.count($groups).' delegated group(s)');
+		return 'Capability rights granted to '.count($groups).' delegated group(s)';
 	}//end grant()
 
 	/**
