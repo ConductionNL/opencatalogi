@@ -76,13 +76,27 @@ class ReadyPublicationsService {
 	 * @spec openspec/changes/publication-relations-place-and-source-ids/tasks.md#task-2.3
 	 *
 	 * @SuppressWarnings(PHPMD.StaticAccess) SourceIdentifierFilter::parse() is a pure function over the parameter.
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	public function ready(?DateTimeImmutable $since = null, ?string $caseReference = null, ?string $sourceIdentifier = null): array {
-		$pair = self::sourcePair(sourceIdentifier: $sourceIdentifier);
+		$pair = null;
+		if ($sourceIdentifier !== null && trim($sourceIdentifier) !== '') {
+			$pair = SourceIdentifierFilter::parse(value: $sourceIdentifier);
+			if ($pair === null) {
+				throw new InvalidArgumentException('sourceIdentifier is not <system>:<identifier>');
+			}
+		}
+
 		$page = $this->openRegister->objectService()->searchObjectsPaginated(query: $this->query(caseReference: $caseReference, pair: $pair), _rbac: true);
 
-		$results = self::readyRows(rows: (array)($page['results'] ?? []), filter: ['since' => $since, 'caseReference' => $caseReference, 'pair' => $pair]);
+		$results = [];
+		foreach ((array)($page['results'] ?? []) as $row) {
+			$publication = self::asArray(row: $row);
+			if (self::isReady(publication: $publication, since: $since, caseReference: $caseReference) === true
+				&& self::carries(publication: $publication, pair: $pair) === true
+			) {
+				$results[] = self::shown(publication: $publication);
+			}
+		}
 
 		return [
 			'results' => $results,
@@ -90,54 +104,6 @@ class ReadyPublicationsService {
 			'since' => $since?->format(DATE_ATOM),
 		];
 	}//end ready()
-
-	/**
-	 * The source-identifier pair asked for, or null when none was asked.
-	 *
-	 * @param string|null $sourceIdentifier The `<system>:<identifier>` filter.
-	 *
-	 * @return array<string, string>|null The pair.
-	 *
-	 * @throws InvalidArgumentException When the filter is not `<system>:<identifier>`.
-	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
-	 */
-	private static function sourcePair(?string $sourceIdentifier): ?array {
-		if ($sourceIdentifier === null || trim($sourceIdentifier) === '') {
-			return null;
-		}
-
-		$pair = SourceIdentifierFilter::parse(value: $sourceIdentifier);
-		if ($pair === null) {
-			throw new InvalidArgumentException('sourceIdentifier is not <system>:<identifier>');
-		}
-
-		return $pair;
-	}//end sourcePair()
-
-	/**
-	 * The listed publications that are ready and carry the asked source identifier, as shown.
-	 *
-	 * @param array<int, mixed>    $rows   The listed publications.
-	 * @param array<string, mixed> $filter The since moment, case reference and source pair.
-	 *
-	 * @return array<int, array<string, mixed>> The ready publications.
-	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
-	 */
-	private static function readyRows(array $rows, array $filter): array {
-		$results = [];
-		foreach ($rows as $row) {
-			$publication = self::asArray(row: $row);
-			if (self::isReady(publication: $publication, since: $filter['since'], caseReference: $filter['caseReference']) === true
-				&& self::carries(publication: $publication, pair: $filter['pair']) === true
-			) {
-				$results[] = self::shown(publication: $publication);
-			}
-		}
-
-		return $results;
-	}//end readyRows()
 
 	/**
 	 * The query for the approved publications, with the case reference and the source identifier when asked.
