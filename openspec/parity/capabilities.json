@@ -5116,14 +5116,14 @@
 			"area": "public",
 			"name": "Show some documents only to readers who log in with DigiD or eHerkenning.",
 			"source": "competitor-derived",
-			"opencatalogi": "partial",
+			"opencatalogi": "yes",
 			"built": {
-				"state": "building",
+				"state": "built",
 				"owner": "ConductionNL/portaliq",
-				"evidence": "portaliq lib/Controller/ContentController.php:105-125 gates page content by portal.authentication.modes (for example digid, minTrust substantial); portaliq lib/Controller/SessionController.php:284 oidcStart() and :370 oidcCallback() (appinfo/routes.php:153-154, GET /portal/api/session/oidc/start and /oidc/callback) are a working generic OIDC relying party, and lib/Service/OidcClaimMapperService.php:74-91 ships digid, eherkenning and eidas presets (portaliq commit eb85956). The class docblock at SessionController.php:6-11 still calls the DigiD/eHerkenning broker dormant; that docblock is stale; opencatalogi publications reach portaliq only through @PublicPage federation endpoints (FederationController.php:74)",
-				"readOn": "2026-09-26",
+				"evidence": "opencatalogi lib/Service/Publication/SignedInReadService.php reads a signedIn publication for a consumer key with actForSignedInReaders at the reader's X-Reader-Assurance level (PublicationsController::signedInRead); portaliq lib/Controller/SignedInPublicationController.php (GET /api/site/publications/{id}/signed-in) asks it with the portal key and the session level, and src/site/components/PublicationDetailBlock.vue asks a visitor without a session to log in on a sign-in link (portaliq#3614)",
+				"readOn": "2026-12-05",
 				"change": "publications-for-signed-in-readers",
-				"requirement": "openspec/changes/publications-for-signed-in-readers/specs/publications :: A trusted portal reads it for a reader at the required level (REQ-PSR-003)"
+				"requirement": "openspec/changes/archive/2026-12-05-publications-for-signed-in-readers/specs/publications :: A trusted portal reads it for a reader at the required level (REQ-PSR-003)"
 			},
 			"reachedOn": "portaliq portal-level gate. No per-document restriction on opencatalogi publications",
 			"note": "The gate is per portal, not per document. DigiD and eHerkenning login works through portaliq's generic OIDC broker when the organisation fronts it with its own OIDC identity provider (corrected 2026-09-26: the earlier 'broker not wired' rested on a stale SessionController docblock). opencatalogi has no notion of a publication visible only to authenticated citizens.",

@@ -587,7 +587,7 @@ export default {
 		 * Who can read the publication, as the Visibility card shows it (design D5).
 		 *
 		 * @return {string} The label.
-		 * @spec openspec/changes/publications-for-signed-in-readers/specs/publications/spec.md#requirement-a-publication-says-who-can-read-it-req-psr-001
+		 * @spec openspec/changes/archive/2026-12-05-publications-for-signed-in-readers/specs/publications/spec.md#requirement-a-publication-says-who-can-read-it-req-psr-001
 		 */
 		audienceLabel() {
 			if (this.audience !== 'signedIn') {

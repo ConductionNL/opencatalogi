@@ -14,8 +14,8 @@
  * Base URL and sign-in from the environment (base-url.ts, global-setup.ts);
  * the anonymous read uses a fresh context with an empty storage state.
  *
- * @e2e openspec/changes/publications-for-signed-in-readers/specs/publications/spec.md#scenario-an-editor-limits-a-publication-to-signed-in-readers
- * @spec openspec/changes/publications-for-signed-in-readers/specs/publications/spec.md
+ * @e2e openspec/changes/archive/2026-12-05-publications-for-signed-in-readers/specs/publications/spec.md#scenario-an-editor-limits-a-publication-to-signed-in-readers
+ * @spec openspec/changes/archive/2026-12-05-publications-for-signed-in-readers/specs/publications/spec.md
  */
 import type { Locator, Page } from '@playwright/test'
 

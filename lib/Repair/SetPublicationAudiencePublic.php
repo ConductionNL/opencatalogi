@@ -24,7 +24,7 @@
  *
  * @link https://www.OpenCatalogi.nl
  *
- * @spec openspec/changes/publications-for-signed-in-readers/specs/publications/spec.md#requirement-a-publication-says-who-can-read-it-req-psr-001
+ * @spec openspec/changes/archive/2026-12-05-publications-for-signed-in-readers/specs/publications/spec.md#requirement-a-publication-says-who-can-read-it-req-psr-001
  */
 
 declare(strict_types=1);
@@ -42,7 +42,7 @@ use Psr\Log\LoggerInterface;
 /**
  * Sets `audience: public` on every publication that has none.
  *
- * @spec openspec/changes/publications-for-signed-in-readers/tasks.md#1-the-schema-and-the-rule
+ * @spec openspec/changes/archive/2026-12-05-publications-for-signed-in-readers/tasks.md#1-the-schema-and-the-rule
  */
 class SetPublicationAudiencePublic implements IRepairStep {
 
@@ -94,7 +94,7 @@ class SetPublicationAudiencePublic implements IRepairStep {
 	 *
 	 * @return string
 	 *
-	 * @spec openspec/changes/publications-for-signed-in-readers/specs/publications/spec.md#requirement-a-publication-says-who-can-read-it-req-psr-001
+	 * @spec openspec/changes/archive/2026-12-05-publications-for-signed-in-readers/specs/publications/spec.md#requirement-a-publication-says-who-can-read-it-req-psr-001
 	 */
 	public function getName(): string {
 		return 'Make every existing publication readable by everyone (audience public)';
@@ -107,7 +107,7 @@ class SetPublicationAudiencePublic implements IRepairStep {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/publications-for-signed-in-readers/specs/publications/spec.md#requirement-a-publication-says-who-can-read-it-req-psr-001
+	 * @spec openspec/changes/archive/2026-12-05-publications-for-signed-in-readers/specs/publications/spec.md#requirement-a-publication-says-who-can-read-it-req-psr-001
 	 */
 	public function run(IOutput $output): void {
 		$objects = $this->settings->getObjectService();

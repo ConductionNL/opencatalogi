@@ -7,7 +7,7 @@
  * Data widget includes `audience` and `minimumAssurance`, right under the
  * dates, and both are properties the shipped schema fragment declares.
  *
- * @spec openspec/changes/publications-for-signed-in-readers/specs/publications/spec.md#requirement-a-publication-says-who-can-read-it-req-psr-001
+ * @spec openspec/changes/archive/2026-12-05-publications-for-signed-in-readers/specs/publications/spec.md#requirement-a-publication-says-who-can-read-it-req-psr-001
  */
 
 import * as fs from 'fs'
