@@ -294,8 +294,9 @@ class SitemapService implements SitemapServiceInterface {
 	 *
 	 * @throws \RuntimeException When the catalogue or the category cannot be read.
 	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) SitemapDocumentRelations is a pure static helper.
+	 *
 	 * @spec openspec/changes/archive/2026-11-25-woo-national-output-assurance/specs/woo-compliance/spec.md#requirement-the-sitemaps-are-reconciled-against-the-register-daily-req-wno-003
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#3-unit-size-450---468
 	 */
 	public function publicDocumentLocations(string $catalogSlug, string $categoryCode): array {
 		$objectService = $this->getObjectService();
@@ -320,41 +321,20 @@ class SitemapService implements SitemapServiceInterface {
 				break;
 			}
 
-			$publications = $this->publicationsWithFiles(rows: $batch['results']);
-			$count += count($publications);
-			$locations = array_merge($locations, $this->documentLocationsOf(publications: $publications, apiBase: $apiBase));
+			foreach ($this->publicationsWithFiles(rows: $batch['results']) as $publication) {
+				$count++;
+				foreach (SitemapDocumentRelations::forPublication(publication: $publication, apiBase: $apiBase) as [$file]) {
+					$locations[] = (string)($file['downloadUrl'] ?? '');
+				}
+			}
 
 			$queries = $batch['continuing'];
 		}
 
+		$locations = array_filter($locations, static fn (string $loc): bool => $loc !== '');
+
 		return ['publications' => $count, 'locations' => array_values(array_unique($locations))];
 	}//end publicDocumentLocations()
-
-	/**
-	 * The download locations of the documents of these publications, empty ones left out.
-	 *
-	 * @param array<int, array<string, mixed>> $publications The public publications with files.
-	 * @param string                           $apiBase      The catalogue's public API base.
-	 *
-	 * @return list<string> The document locations.
-	 *
-	 * @SuppressWarnings(PHPMD.StaticAccess) SitemapDocumentRelations is a pure static helper.
-	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#3-unit-size-450---468
-	 */
-	private function documentLocationsOf(array $publications, string $apiBase): array {
-		$locations = [];
-		foreach ($publications as $publication) {
-			foreach (SitemapDocumentRelations::forPublication(publication: $publication, apiBase: $apiBase) as [$file]) {
-				$location = (string)($file['downloadUrl'] ?? '');
-				if ($location !== '') {
-					$locations[] = $location;
-				}
-			}
-		}
-
-		return $locations;
-	}//end documentLocationsOf()
 
 	/**
 	 * Whether a url entry's DiWoo document validates against the shipped XSD; a document

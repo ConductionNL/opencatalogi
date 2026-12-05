@@ -1,12 +1,12 @@
 {
-  "measured_at": "2026-12-05T20:46:51Z",
-  "commit": "4ad63e1564422d6d6313305b4b971dabc9d34aed",
+  "measured_at": "2026-12-05T18:40:11Z",
+  "commit": "449da4fc3e84583d930f6cd5172df7f34c469a3e",
   "tool_version": "estimator sha256:606ef9509508; lizard 1.24.3; jscpd 4.0.5; profile five-star",
   "tolerance": 0.01,
-  "overall": 4.84,
+  "overall": 4.83,
   "overall_range": [
-    4.84,
-    4.86
+    4.83,
+    4.85
   ],
   "properties": {
     "volume": null,

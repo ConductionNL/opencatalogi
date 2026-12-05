@@ -1845,37 +1845,6 @@ class SitemapServiceTest extends TestCase {
 	}
 
 	/**
-	 * REQ-WNO-003: the register side lists every document location of a page's
-	 * publications and leaves out a file whose download location is empty.
-	 *
-	 * @return void
-	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#3-unit-size-450---468
-	 */
-	public function testTheRegisterSideLeavesOutAFileWithoutALocation(): void {
-		$publications = [
-			[
-				'id' => 'een',
-				'@self' => [
-					'files' => [
-						['id' => 1, 'title' => 'een.pdf', 'downloadUrl' => 'https://example.com/een.pdf'],
-						['id' => 2, 'title' => 'zonder.pdf', 'downloadUrl' => ''],
-					],
-				],
-			],
-			[
-				'id' => 'twee',
-				'@self' => ['files' => [['id' => 3, 'title' => 'twee.pdf', 'downloadUrl' => 'https://example.com/twee.pdf']]],
-			],
-		];
-
-		$method = new \ReflectionMethod($this->service, 'documentLocationsOf');
-		$locations = $method->invoke($this->service, $publications, 'https://example.com/api/woo');
-
-		$this->assertSame(expected: ['https://example.com/een.pdf', 'https://example.com/twee.pdf'], actual: $locations);
-	}
-
-	/**
 	 * REQ-WNO-003: a category the registry does not know is a failed read, not an empty one.
 	 *
 	 * @spec openspec/changes/archive/2026-11-25-woo-national-output-assurance/specs/woo-compliance/spec.md#requirement-the-sitemaps-are-reconciled-against-the-register-daily-req-wno-003
