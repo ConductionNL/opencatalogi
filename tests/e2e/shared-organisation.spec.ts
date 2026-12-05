@@ -195,6 +195,7 @@ test.describe('Shared organisation: naming the unit scopes the rights', () => {
 	})
 
 	test('a draft that names the agency belongs to the agency', async ({
+		request: admin,
 		playwright,
 		baseURL,
 	}) => {
@@ -215,8 +216,11 @@ test.describe('Shared organisation: naming the unit scopes the rights', () => {
 			)
 			expect(publicationId, 'the draft has an id').not.toBe('')
 
+			// OpenRegister scopes reads to the reader's active organisation, so the
+			// officer (municipality active) no longer reads a draft the agency owns.
+			// The stored row is checked as the administrator.
 			const stored = await (
-				await officer.get(`${PUBLICATIONS}/${publicationId}`)
+				await admin.get(`${PUBLICATIONS}/${publicationId}`)
 			).json()
 			expect(stored.organization, 'the named organisation is stored').toBe(
 				organisations[AGENCY],
@@ -225,7 +229,20 @@ test.describe('Shared organisation: naming the unit scopes the rights', () => {
 				ownerOf(stored),
 				'the rights follow the named organisation, not the active one',
 			).toBe(organisations[AGENCY])
+
+			// With the agency active, the officer reads the draft again.
+			const switched = await officer.post(
+				`${OR_API}/organisations/${organisations[AGENCY]}/set-active`,
+			)
+			expect(switched.ok(), await switched.text()).toBe(true)
+			const asAgency = await officer.get(`${PUBLICATIONS}/${publicationId}`)
+			expect(asAgency.ok(), 'the officer reads it as the agency').toBe(true)
 		} finally {
+			await officer
+				.post(
+					`${OR_API}/organisations/${organisations[MUNICIPALITY]}/set-active`,
+				)
+				.catch(() => undefined)
 			await officer.dispose()
 		}
 	})
@@ -286,13 +303,18 @@ test.describe('Shared organisation: naming the unit scopes the rights', () => {
 			await dismissOverlays(page)
 			await page
 				.getByRole('button', {
-					name: /New publication|Nieuwe publicatie|Add|Toevoegen/,
+					name: /^(New publication|Nieuwe publicatie)$/i,
 				})
 				.first()
 				.click()
 			const form = dialog(page)
 			await expect(form).toBeVisible({ timeout: 15000 })
 
+			// The property table is click-to-edit: the row's name opens its select.
+			await form
+				.getByRole('button', { name: ORGANISATION_LABEL })
+				.first()
+				.click()
 			const picker = form.getByLabel(ORGANISATION_LABEL).first()
 			await picker.click()
 			const options = page.locator('.vs__dropdown-option')
