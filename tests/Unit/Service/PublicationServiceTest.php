@@ -2543,30 +2543,6 @@ class PublicationServiceTest extends TestCase {
 	}
 
 	/**
-	 * A signed-in caller keeps the full envelope but still loses the files without `published`.
-	 *
-	 * @return void
-	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
-	 */
-	public function testPublicSelfDropsUnpublishedFilesForASignedInCallerToo(): void {
-		$session = $this->createMock(originalClassName: IUserSession::class);
-		$session->method('getUser')->willReturn($this->createMock(originalClassName: IUser::class));
-		$service = $this->serviceWithSession(userSession: $session);
-
-		$method = new \ReflectionMethod(objectOrMethod: PublicationService::class, method: 'publicSelf');
-		$self   = ['owner' => 'admin', 'files' => [['name' => 'a.pdf', 'published' => '2026-01-01'], ['name' => 'b.pdf']]];
-
-		$signedIn = $method->invoke($service, $self, false);
-		$this->assertSame(expected: 'admin', actual: $signedIn['owner']);
-		$this->assertSame(expected: ['a.pdf'], actual: array_column($signedIn['files'], 'name'));
-
-		$anonymous = $method->invoke($service, $self, true);
-		$this->assertArrayNotHasKey(key: 'owner', array: $anonymous);
-		$this->assertSame(expected: ['a.pdf'], actual: array_column($anonymous['files'], 'name'));
-	}
-
-	/**
 	 * Scenario: session changes metadata richness, never the object set (CAT-AUTH-001).
 	 *
 	 * @spec openspec/changes/authenticated-read-parity/specs/catalogs/spec.md

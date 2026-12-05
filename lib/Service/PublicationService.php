@@ -42,8 +42,8 @@
 namespace OCA\OpenCatalogi\Service;
 
 use OCA\OpenCatalogi\Service\Publication\CumulativeOrdering;
+use OCA\OpenCatalogi\Service\Publication\PublicReadShape;
 use OCA\OpenCatalogi\Service\Publication\UnlistedPublications;
-use OCA\OpenCatalogi\Service\Publication\PublicationLinkRules;
 use Exception;
 use InvalidArgumentException;
 use OCA\OpenCatalogi\Contract\PublicationServiceInterface;
@@ -1758,79 +1758,14 @@ class PublicationService implements PublicationServiceInterface {
 	 */
 	private function filterUnwantedProperties(array $objects): array {
 		$isAnonymous = $this->isAnonymousCaller();
+		$shape       = new PublicReadShape();
 
 		return array_map(
-			fn ($object) => $this->publicShape(object: $object, isAnonymous: $isAnonymous),
+			fn ($object) => $shape->of(object: $object, isAnonymous: $isAnonymous),
 			$objects
 		);
 
 	}//end filterUnwantedProperties()
-
-	/**
-	 * One object as a public read answers it.
-	 *
-	 * The OR SOLR backend returns array shapes, the magic-mapper backend entities;
-	 * both are read (#736). `@self` is trimmed by publicSelf(); only public source
-	 * identifiers leave (REQ-PRS-003).
-	 *
-	 * @param array|\JsonSerializable $object      The object as listed.
-	 * @param bool                    $isAnonymous Whether the caller is signed out.
-	 *
-	 * @return mixed The object as an array.
-	 *
-	 * @spec openspec/specs/publications/spec.md
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
-	 */
-	private function publicShape($object, bool $isAnonymous): mixed {
-		$objectArray = $object;
-		if (is_array($object) === false) {
-			$objectArray = $object->jsonSerialize();
-		}
-
-		if (isset($objectArray['@self']) === true && is_array($objectArray['@self']) === true) {
-			$objectArray['@self'] = $this->publicSelf(self: $objectArray['@self'], isAnonymous: $isAnonymous);
-		}
-
-		if (is_array($objectArray) === true) {
-			$objectArray = (new PublicationLinkRules())->withPublicSourceIdentifiers(publication: $objectArray);
-		}
-
-		return $objectArray;
-
-	}//end publicShape()
-
-	/**
-	 * An object's `@self` as a public read answers it.
-	 *
-	 * Anonymous callers lose the envelope properties of
-	 * CatalogiService::UNWANTED_SELF_PROPERTIES (CAT-AUTH-001); every caller loses
-	 * the files that carry no `published`.
-	 *
-	 * @param array<string, mixed> $self        The object's `@self`.
-	 * @param bool                 $isAnonymous Whether the caller is signed out.
-	 *
-	 * @return array<string, mixed> The trimmed `@self`.
-	 *
-	 * @spec openspec/changes/authenticated-read-parity/specs/catalogs/spec.md
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
-	 */
-	private function publicSelf(array $self, bool $isAnonymous): array {
-		if ($isAnonymous === true) {
-			$self = array_diff_key($self, array_flip(CatalogiService::UNWANTED_SELF_PROPERTIES));
-		}
-
-		if (isset($self['files']) === true && is_array($self['files']) === true) {
-			$self['files'] = array_filter(
-				$self['files'],
-				static function ($file): bool {
-					return isset($file['published']) === true;
-				}
-			);
-		}
-
-		return $self;
-
-	}//end publicSelf()
 
 	/**
 	 * Retrieves all objects that this publication references
