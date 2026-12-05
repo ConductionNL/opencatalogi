@@ -157,15 +157,12 @@ class ValueListChoiceListener implements IEventListener {
 	 * @param array<string, mixed> $data The choice as written.
 	 *
 	 * @return array{message: string, property: string}|null The refusal.
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	private function refusal(array $data): ?array {
 		foreach (array_keys($data) as $key) {
 			$key = (string)$key;
-			if (in_array($key, self::PROPERTIES, true) === true
-				|| in_array($key, self::SYSTEM_KEYS, true) === true
-				|| str_starts_with($key, '@') === true
-				|| str_starts_with($key, '_') === true
-			) {
+			if (self::mayCarry(key: $key) === true) {
 				continue;
 			}
 
@@ -185,6 +182,22 @@ class ValueListChoiceListener implements IEventListener {
 		return null;
 
 	}//end refusal()
+
+	/**
+	 * Whether a choice may carry this key: one of its own properties, a system key, or `@`/`_` metadata.
+	 *
+	 * @param string $key The key.
+	 *
+	 * @return bool True when the key is allowed.
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 */
+	private static function mayCarry(string $key): bool {
+		return in_array($key, self::PROPERTIES, true) === true
+			|| in_array($key, self::SYSTEM_KEYS, true) === true
+			|| str_starts_with($key, '@') === true
+			|| str_starts_with($key, '_') === true;
+	}//end mayCarry()
 
 	/**
 	 * Why an information category may not be hidden, or null when it may.
