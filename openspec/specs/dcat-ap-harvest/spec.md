@@ -148,6 +148,16 @@ so harvesters can dedupe and update rather than duplicate.
 - WHEN both documents are compared
 - THEN the dataset and distribution IRIs MUST be byte-identical
 
+#### Scenario: A published file carries its recorded checksum
+- GIVEN an attachment that OpenRegister lists with `publishedDigest.sha256`
+  (the SHA-256 it recorded and sealed when the file was published)
+- WHEN the dataset is rendered
+- THEN its `dcat:Distribution` MUST carry `spdx:checksum` with
+  `spdx:algorithm` `spdx:checksumAlgorithm_sha256` and that digest as
+  `spdx:checksumValue`
+- AND an attachment without a digest, or with a value that is not 64
+  lowercase hex characters, MUST carry no `spdx:checksum`
+
 ### Requirement: Content negotiation across RDF serializations (DCAT-007)
 DCAT endpoints MUST support `application/ld+json` (default), `text/turtle`,
 and `application/rdf+xml` via the `Accept` header, and MUST honour an

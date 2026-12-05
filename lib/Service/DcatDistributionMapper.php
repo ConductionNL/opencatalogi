@@ -50,6 +50,13 @@ final class DcatDistributionMapper {
 	];
 
 	/**
+	 * The SPDX checksum algorithm individual for SHA-256 (DCAT-AP `spdx:algorithm`).
+	 *
+	 * @var string
+	 */
+	private const SPDX_SHA256 = 'http://spdx.org/rdf/terms#checksumAlgorithm_sha256';
+
+	/**
 	 * Constructor.
 	 *
 	 * With `$fileFacts`, a distribution's `dcat:mediaType` is the type of the
@@ -94,9 +101,43 @@ final class DcatDistributionMapper {
 			$distribution,
 			$this->fileDetails(file: $file),
 			$this->licenseNode(license: $defaultLicense),
-			$this->dictionaryNode(file: $file)
+			$this->dictionaryNode(file: $file),
+			$this->checksumNode(file: $file)
 		);
 	}//end map()
+
+	/**
+	 * The `spdx:checksum` of a published file: the SHA-256 OpenRegister recorded when it was published.
+	 *
+	 * Read from `publishedDigest.sha256` of the formatFiles entry (OpenRegister
+	 * published-file-digest); a file without a digest, or with anything but a
+	 * 64-character hex value, gets no checksum rather than a wrong one.
+	 *
+	 * @param array<string, mixed> $file A formatFiles-shape file entry.
+	 *
+	 * @return array<string, mixed> The property, or an empty array.
+	 *
+	 * @spec openspec/specs/dcat-ap-harvest/spec.md#requirement-attachments-rendered-as-distributions-with-stable-iris-dcat-006
+	 */
+	private function checksumNode(array $file): array {
+		$digest = ($file['publishedDigest'] ?? null);
+		$sha256 = null;
+		if (is_array($digest) === true) {
+			$sha256 = ($digest['sha256'] ?? null);
+		}
+
+		if (is_string($sha256) === false || preg_match('/^[0-9a-f]{64}$/', $sha256) !== 1) {
+			return [];
+		}
+
+		return [
+			'spdx:checksum' => [
+				'@type' => 'spdx:Checksum',
+				'spdx:algorithm' => ['@id' => self::SPDX_SHA256],
+				'spdx:checksumValue' => $sha256,
+			],
+		];
+	}//end checksumNode()
 
 	/**
 	 * The `dct:conformsTo` of a file published as a table: its data dictionary URL.
