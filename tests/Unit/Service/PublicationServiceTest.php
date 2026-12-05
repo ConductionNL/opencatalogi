@@ -2588,7 +2588,7 @@ class PublicationServiceTest extends TestCase {
 		$method->setAccessible(true);
 
 		$result = ['title' => 'Hello'];
-		$this->assertSame('Hello', $method->invoke(new CumulativeOrdering(), $result, 'title'));
+		$this->assertSame(expected: 'Hello', actual: $method->invoke(new CumulativeOrdering(), $result, 'title'));
 	}
 
 	public function testExtractFieldValueNestedPath(): void {
@@ -2596,7 +2596,7 @@ class PublicationServiceTest extends TestCase {
 		$method->setAccessible(true);
 
 		$result = ['@self' => ['published' => '2024-01-01']];
-		$this->assertSame('2024-01-01', $method->invoke(new CumulativeOrdering(), $result, '@self.published'));
+		$this->assertSame(expected: '2024-01-01', actual: $method->invoke(new CumulativeOrdering(), $result, '@self.published'));
 	}
 
 	public function testExtractFieldValueMissingPath(): void {
@@ -2604,7 +2604,7 @@ class PublicationServiceTest extends TestCase {
 		$method->setAccessible(true);
 
 		$result = ['title' => 'Hello'];
-		$this->assertNull($method->invoke(new CumulativeOrdering(), $result, 'nonexistent.path'));
+		$this->assertNull(actual: $method->invoke(new CumulativeOrdering(), $result, 'nonexistent.path'));
 	}
 
 	public function testExtractFieldValueDeeplyNested(): void {
@@ -2612,7 +2612,7 @@ class PublicationServiceTest extends TestCase {
 		$method->setAccessible(true);
 
 		$result = ['a' => ['b' => ['c' => 'deep']]];
-		$this->assertSame('deep', $method->invoke(new CumulativeOrdering(), $result, 'a.b.c'));
+		$this->assertSame(expected: 'deep', actual: $method->invoke(new CumulativeOrdering(), $result, 'a.b.c'));
 	}
 
 	// =======================================================================
@@ -2623,21 +2623,21 @@ class PublicationServiceTest extends TestCase {
 		$method = new \ReflectionMethod(CumulativeOrdering::class, 'compareValues');
 		$method->setAccessible(true);
 
-		$this->assertSame(0, $method->invoke(new CumulativeOrdering(), null, null));
+		$this->assertSame(expected: 0, actual: $method->invoke(new CumulativeOrdering(), null, null));
 	}
 
 	public function testCompareValuesFirstNull(): void {
 		$method = new \ReflectionMethod(CumulativeOrdering::class, 'compareValues');
 		$method->setAccessible(true);
 
-		$this->assertSame(-1, $method->invoke(new CumulativeOrdering(), null, 'value'));
+		$this->assertSame(expected: -1, actual: $method->invoke(new CumulativeOrdering(), null, 'value'));
 	}
 
 	public function testCompareValuesSecondNull(): void {
 		$method = new \ReflectionMethod(CumulativeOrdering::class, 'compareValues');
 		$method->setAccessible(true);
 
-		$this->assertSame(1, $method->invoke(new CumulativeOrdering(), 'value', null));
+		$this->assertSame(expected: 1, actual: $method->invoke(new CumulativeOrdering(), 'value', null));
 	}
 
 	public function testCompareValuesDateStrings(): void {
@@ -2658,18 +2658,18 @@ class PublicationServiceTest extends TestCase {
 		$method = new \ReflectionMethod(CumulativeOrdering::class, 'compareValues');
 		$method->setAccessible(true);
 
-		$this->assertLessThan(0, $method->invoke(new CumulativeOrdering(), 1, 2));
-		$this->assertGreaterThan(0, $method->invoke(new CumulativeOrdering(), 10, 5));
-		$this->assertSame(0, $method->invoke(new CumulativeOrdering(), 42, 42));
+		$this->assertLessThan(expected: 0, actual: $method->invoke(new CumulativeOrdering(), 1, 2));
+		$this->assertGreaterThan(expected: 0, actual: $method->invoke(new CumulativeOrdering(), 10, 5));
+		$this->assertSame(expected: 0, actual: $method->invoke(new CumulativeOrdering(), 42, 42));
 	}
 
 	public function testCompareValuesStrings(): void {
 		$method = new \ReflectionMethod(CumulativeOrdering::class, 'compareValues');
 		$method->setAccessible(true);
 
-		$this->assertLessThan(0, $method->invoke(new CumulativeOrdering(), 'apple', 'banana'));
-		$this->assertGreaterThan(0, $method->invoke(new CumulativeOrdering(), 'zebra', 'aardvark'));
-		$this->assertSame(0, $method->invoke(new CumulativeOrdering(), 'same', 'same'));
+		$this->assertLessThan(expected: 0, actual: $method->invoke(new CumulativeOrdering(), 'apple', 'banana'));
+		$this->assertGreaterThan(expected: 0, actual: $method->invoke(new CumulativeOrdering(), 'zebra', 'aardvark'));
+		$this->assertSame(expected: 0, actual: $method->invoke(new CumulativeOrdering(), 'same', 'same'));
 	}
 
 	// =======================================================================
