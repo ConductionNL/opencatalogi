@@ -231,28 +231,14 @@ class DcatMappingService {
 
 		// A harvested publication names the dataset it came from (harvest-feed-intake, REQ-HFI-005).
 		if (isset($values['dct:source']) === true) {
-			$properties['dct:source'] = $this->sourceNode(value: $values['dct:source']);
+			$properties['dct:source'] = null;
+			if ($this->values()->isHttpUri(value: $values['dct:source']) === true) {
+				$properties['dct:source'] = ['@id' => $values['dct:source']];
+			}
 		}
 
 		return array_filter($this->withLanguageTags(properties: $properties), static fn ($value) => $value !== null);
 	}//end mapProperties()
-
-	/**
-	 * The dataset a harvested publication came from, as a node; null when it is no HTTP(S) URI.
-	 *
-	 * @param mixed $value The mapped `dct:source`.
-	 *
-	 * @return array{'@id': mixed}|null The node.
-	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
-	 */
-	private function sourceNode($value): ?array {
-		if ($this->values()->isHttpUri(value: $value) === false) {
-			return null;
-		}
-
-		return ['@id' => $value];
-	}//end sourceNode()
 
 	/**
 	 * The properties with every language-tagged property written as language-tagged literals.
