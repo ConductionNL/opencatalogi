@@ -238,7 +238,7 @@ class MoveDocumentsoortOutOfSummary implements IRepairStep {
 	 *
 	 * @spec openspec/changes/archive/2026-11-25-publication-required-at-publish/design.md#d2-existing-publications
 	 * @spec openspec/changes/archive/2026-11-29-woo-value-lists-on-the-concept-register/specs/woo-compliance/spec.md#requirement-the-tooi-lists-are-read-from-openregisters-vocabulary-register-req-wvc-001
-	 * @SuppressWarnings(PHPMD.StaticAccess) RequiredToPublish::recordGaps() is a pure record transform.
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	private function moveOne(array $publication, array $scope): void {
 		$summary = trim((string)($publication['summary'] ?? ''));
@@ -253,28 +253,50 @@ class MoveDocumentsoortOutOfSummary implements IRepairStep {
 			return;
 		}
 
+		$publication['documentsoort'] = $member['uri'];
+		$this->saveMoved(publication: $publication, scope: $scope);
+	}//end moveOne()
+
+	/**
+	 * Save a publication whose document type was moved out of its summary: the
+	 * summary is emptied and recorded as a gap, past RBAC, and counted.
+	 *
+	 * @param array<string, mixed>                    $publication The publication, its document type set.
+	 * @param array{register: string, schema: string} $scope       The register and schema.
+	 *
+	 * @return void
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) RequiredToPublish::recordGaps() is a pure record transform.
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 */
+	private function saveMoved(array $publication, array $scope): void {
 		$uuid = (string)($publication['id'] ?? ($publication['@self']['id'] ?? ''));
 		unset($publication['@self']);
-		$publication['documentsoort'] = $member['uri'];
 		$publication['summary'] = '';
 		$publication = RequiredToPublish::recordGaps(publication: $publication);
 		try {
-			$this->objects->saveObject(
-				object: $publication,
-				options: new ObjectSaveOptions(
-					target: new ObjectFindTarget(register: $scope['register'], schema: $scope['schema']),
-					uuid: $uuid
-				),
-				_rbac: false,
-				_multitenancy: false
-			);
+			$this->objects->saveObject(object: $publication, options: self::saveOptions(scope: $scope, uuid: $uuid), _rbac: false, _multitenancy: false);
 			$this->counts['moved']++;
 		} catch (\Throwable $e) {
 			$this->counts['failed']++;
 			$this->logger->warning('MoveDocumentsoortOutOfSummary: publication ' . $uuid . ' could not be saved: ' . $e->getMessage());
 		}
+	}//end saveMoved()
 
-	}//end moveOne()
+	/**
+	 * The options that save one publication in place, in its register and schema.
+	 *
+	 * @param array{register: string, schema: string} $scope The register and schema.
+	 * @param string                                  $uuid  The publication's id.
+	 *
+	 * @return ObjectSaveOptions The options.
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 */
+	private static function saveOptions(array $scope, string $uuid): ObjectSaveOptions {
+		return new ObjectSaveOptions(target: new ObjectFindTarget(register: $scope['register'], schema: $scope['schema']), uuid: $uuid);
+	}//end saveOptions()
 
 	/**
 	 * A search row as an array.

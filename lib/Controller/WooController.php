@@ -188,6 +188,7 @@ class WooController extends Controller {
 	 * @NoCSRFRequired
 	 *
 	 * @spec openspec/specs/woo-transparency/spec.md#requirement-woo-api-endpoints
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	#[NoAdminRequired]
 	public function createBatch(): JSONResponse {
@@ -197,26 +198,7 @@ class WooController extends Controller {
 		}
 
 		try {
-			$caseReference = (string)$this->request->getParam('caseReference', '');
-			$documents = (array)$this->request->getParam('documents', []);
-			$boardId = $this->boardIdParam();
-			if ($caseReference === '') {
-				return new JSONResponse(data: ['error' => $this->l10n->t('caseReference is required')], statusCode: Http::STATUS_BAD_REQUEST);
-			}
-
-			// REQ-CVS-004: Add on the Woo batches page sends only the case
-			// reference; the batch then starts with the documents delivered for
-			// that case. A caller that lists its own documents keeps doing so.
-			if ($documents === [] && $this->caseDocuments !== null) {
-				$documents = $this->caseDocuments->forCase(caseReference: $caseReference);
-			}
-
-			$batch = $this->wooService->createBatch(
-				caseReference: $caseReference,
-				documents: $documents,
-				boardId: $boardId
-			);
-			return new JSONResponse($batch, Http::STATUS_CREATED);
+			return $this->createdBatch();
 		} catch (\DomainException $e) {
 			// REQ-CVS-004: a Woo request that already has an open batch gets no second one,
 			// and a case reference no Woo request carries opens none.
@@ -226,6 +208,50 @@ class WooController extends Controller {
 		}//end try
 
 	}//end createBatch()
+
+	/**
+	 * Create the batch the request names: its case reference, its documents and its board.
+	 *
+	 * @return JSONResponse The created batch (201), or 400 without a case reference.
+	 *
+	 * @throws \DomainException When the case already has an open batch, or no Woo request carries it.
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 */
+	private function createdBatch(): JSONResponse {
+		$caseReference = (string)$this->request->getParam('caseReference', '');
+		$boardId = $this->boardIdParam();
+		if ($caseReference === '') {
+			return new JSONResponse(data: ['error' => $this->l10n->t('caseReference is required')], statusCode: Http::STATUS_BAD_REQUEST);
+		}
+
+		$batch = $this->wooService->createBatch(
+			caseReference: $caseReference,
+			documents: $this->batchDocuments(caseReference: $caseReference),
+			boardId: $boardId
+		);
+		return new JSONResponse($batch, Http::STATUS_CREATED);
+	}//end createdBatch()
+
+	/**
+	 * The documents a new batch starts with: those the request lists, else the
+	 * documents delivered for the case (REQ-CVS-004: Add on the Woo batches page
+	 * sends only the case reference).
+	 *
+	 * @param string $caseReference The case reference.
+	 *
+	 * @return array<int, mixed> The documents.
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 */
+	private function batchDocuments(string $caseReference): array {
+		$documents = (array)$this->request->getParam('documents', []);
+		if ($documents === [] && $this->caseDocuments !== null) {
+			return $this->caseDocuments->forCase(caseReference: $caseReference);
+		}
+
+		return $documents;
+	}//end batchDocuments()
 
 	/**
 	 * The posted board id as a number, or null when none is posted.
