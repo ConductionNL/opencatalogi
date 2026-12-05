@@ -57,36 +57,11 @@ describe('Object store actions', () => {
 	})
 
 	describe('single object actions', () => {
-		it('publishes an object, refreshes the active publication and drops it from the selection', async () => {
-			const fetch = answerWith({ id: 'a', published: true })
-			store.activeObjects = { publication: { id: 'a' } }
-			store.selectedObjects = [{ id: 'a' }, { id: 'b' }]
-
-			await expect(store.publishObject(item('a'))).resolves.toEqual({
-				id: 'a',
-				published: true,
-			})
-
-			expect(fetch).toHaveBeenCalledWith(`${OBJECTS}/20/105/a/publish`, {
-				method: 'POST',
-				headers: { requesttoken: 'tok' },
-			})
-			expect(store.activeObjects.publication).toEqual({
-				id: 'a',
-				published: true,
-			})
-			expect(store.selectedObjects).toEqual([{ id: 'b' }])
-			expect(store.loading.publish_a).toBe(false)
-		})
-
-		it('depublishes an object without touching an unrelated active publication', async () => {
-			const fetch = answerWith({ id: 'a' })
-			store.activeObjects = {
-				publication: { id: 'other', '@self': { id: 'other' } },
-			}
-			await store.depublishObject(item('a'))
-			expect(fetch.mock.calls[0][0]).toBe(`${OBJECTS}/20/105/a/depublish`)
-			expect(store.activeObjects.publication.id).toBe('other')
+		it('has no publish or depublish action: OpenRegister retired them, the dialogs write the publication dates', () => {
+			expect(store.publishObject).toBeUndefined()
+			expect(store.depublishObject).toBeUndefined()
+			expect(store.massPublishObjects).toBeUndefined()
+			expect(store.massDepublishObjects).toBeUndefined()
 		})
 
 		it('locks with a JSON body when a process or duration is given, and keeps the selection', async () => {
@@ -113,13 +88,13 @@ describe('Object store actions', () => {
 
 		it('records the error of a failed action and rethrows it', async () => {
 			answerWith({}, false)
-			await expect(store.publishObject(item('a'))).rejects.toThrow(
-				'Failed to publish object: 500 Server Error',
+			await expect(store.lockObject(item('a'))).rejects.toThrow(
+				'Failed to lock object: 500 Server Error',
 			)
-			expect(store.errors.publish_a).toBe(
-				'Failed to publish object: 500 Server Error',
+			expect(store.errors.lock_a).toBe(
+				'Failed to lock object: 500 Server Error',
 			)
-			expect(store.loading.publish_a).toBe(false)
+			expect(store.loading.lock_a).toBe(false)
 		})
 
 		it('refuses an object without register, schema or ids it can extract', () => {
@@ -166,7 +141,7 @@ describe('Object store actions', () => {
 
 	describe('bulk actions', () => {
 		it('reports successes and failures per object and keeps only failed ones selected', async () => {
-			jest.spyOn(store, 'publishObject').mockImplementation((obj) =>
+			jest.spyOn(store, 'validateObject').mockImplementation((obj) =>
 				obj.id === 'bad'
 					? Promise.reject(new Error('nope'))
 					: Promise.resolve(obj),
@@ -174,7 +149,7 @@ describe('Object store actions', () => {
 			store.selectedObjects = ['a', 'bad']
 			const progress = jest.fn()
 
-			const result = await store.massPublishObjects(
+			const result = await store.massValidateObjects(
 				[{ id: 'a' }, { id: 'bad' }],
 				progress,
 			)
@@ -209,13 +184,10 @@ describe('Object store actions', () => {
 		})
 
 		it('routes each bulk verb to its single action', async () => {
-			const dep = jest.spyOn(store, 'depublishObject').mockResolvedValue({})
 			const val = jest.spyOn(store, 'validateObject').mockResolvedValue({})
 			const lock = jest.spyOn(store, 'lockObject').mockResolvedValue({})
-			await store.massDepublishObjects([{ id: 'a' }])
 			await store.massValidateObjects([{ id: 'a' }])
 			await store.massLockObjects([{ id: 'a' }], 'p', 5)
-			expect(dep).toHaveBeenCalledWith({ id: 'a' })
 			expect(val).toHaveBeenCalledWith({ id: 'a' })
 			expect(lock).toHaveBeenCalledWith({ id: 'a' }, 'p', 5)
 		})

@@ -80,7 +80,6 @@ export class Publication implements TPublication {
 		level: string
 	}
 
-	public published!: string | Date
 	public modified!: string | Date
 	public license!: string
 	public archive!: {
@@ -149,7 +148,6 @@ export class Publication implements TPublication {
 			level: '',
 		})
 
-		this.published = data.published || ''
 		this.modified = data.modified || ''
 		this.license = data.license || ''
 		this.archive = objectOr(data.archive, {
@@ -190,7 +188,6 @@ export class Publication implements TPublication {
 				results: z.string().max(2500, 'kan niet langer dan 2500 zijn'),
 			}),
 			language: languageSchema(),
-			published: z.string().datetime({ offset: true }).or(z.literal('')),
 			modified: z.string().datetime({ offset: true }).or(z.literal('')),
 			license: z.string(),
 			archive: z.object({

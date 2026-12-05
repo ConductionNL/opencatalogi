@@ -86,7 +86,9 @@ export function lockLabel(locked) {
 
 /**
  * The metadata rows of an object: id, version, register, schema, lock and
- * the lifecycle dates.
+ * the lifecycle dates. Published and depublished are the object's own
+ * `publicationDate` and `depublicationDate`: OpenRegister no longer keeps
+ * `@self.published` (deprecate-published-metadata).
  *
  * @param {object} obj - The object
  * @param {{registers: Array<object>, schemas: Array<object>}} lists - The listed registers and schemas
@@ -102,8 +104,8 @@ export function metadataRows(obj, { registers, schemas }) {
 		['Locked', lockLabel(self.locked)],
 		['Created', formatDateOr(self.created, 'Not set')],
 		['Updated', formatDateOr(self.updated, 'Not set')],
-		['Published', formatDateOr(self.published, 'Not published')],
-		['Depublished', formatDateOr(self.depublished, 'Not depublished')],
+		['Published', formatDateOr(obj.publicationDate, 'Not published')],
+		['Depublished', formatDateOr(obj.depublicationDate, 'Not depublished')],
 	]
 }
 

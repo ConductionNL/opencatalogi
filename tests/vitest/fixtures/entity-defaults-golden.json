@@ -437,7 +437,6 @@
 			"data",
 			"anonymization",
 			"language",
-			"published",
 			"modified",
 			"license",
 			"archive",
@@ -470,7 +469,6 @@
 				"code": "",
 				"level": ""
 			},
-			"published": "",
 			"modified": "",
 			"license": "",
 			"archive": {
@@ -507,7 +505,6 @@
 			"data",
 			"anonymization",
 			"language",
-			"published",
 			"modified",
 			"license",
 			"archive",
@@ -540,7 +537,6 @@
 				"code": "",
 				"level": ""
 			},
-			"published": "",
 			"modified": "",
 			"license": "",
 			"archive": {
@@ -577,7 +573,6 @@
 			"data",
 			"anonymization",
 			"language",
-			"published",
 			"modified",
 			"license",
 			"archive",
@@ -610,7 +605,6 @@
 				"code": "",
 				"level": ""
 			},
-			"published": "",
 			"modified": "",
 			"license": "",
 			"archive": {
@@ -647,7 +641,6 @@
 			"data",
 			"anonymization",
 			"language",
-			"published",
 			"modified",
 			"license",
 			"archive",
@@ -684,7 +677,6 @@
 				"code": "",
 				"level": ""
 			},
-			"published": "<Date 2026-01-02T03:04:05.000Z>",
 			"modified": "",
 			"license": "EUPL-1.2",
 			"archive": {
