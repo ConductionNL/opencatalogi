@@ -438,6 +438,25 @@ class BackfillPublicationLifecycleStateTest extends TestCase {
 	}//end testADateOnlyReadRuleGetsThePublishedCondition()
 
 	/**
+	 * A publication schema without a read rule, or with a read rule that is not a list, is left and not saved.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 */
+	public function testAPublicationSchemaWithoutAReadRuleIsLeft(): void {
+		$this->schemas = [
+			$this->schema(slug: 'publication', authorization: ['update' => ['editors']]),
+			$this->schema(slug: 'Publication', authorization: ['read' => 'public']),
+		];
+		$this->runStep();
+
+		$this->assertSame(expected: [], actual: $this->updated);
+		$this->assertSame(expected: ['update' => ['editors']], actual: $this->schemas[0]->getAuthorization());
+		$this->assertSame(expected: ['read' => 'public'], actual: $this->schemas[1]->getAuthorization());
+	}//end testAPublicationSchemaWithoutAReadRuleIsLeft()
+
+	/**
 	 * REQ-PLC-007: without OpenRegister the step reports it and writes nothing.
 	 *
 	 * @return void

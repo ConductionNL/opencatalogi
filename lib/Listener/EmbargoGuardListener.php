@@ -70,14 +70,10 @@ class EmbargoGuardListener implements IEventListener {
 	 * @return void
 	 *
 	 * @spec openspec/changes/publication-schedule-guards/tasks.md#task-1.1
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	public function handle(Event $event): void {
-		if ($event instanceof ObjectUpdatingEvent === false || $event->getOldObject() === null) {
-			return;
-		}
-
-		$schema = $this->config->getValueString('opencatalogi', 'publication_schema', '');
-		if ($schema === '' || (string)$event->getNewObject()->getSchema() !== $schema) {
+		if ($this->updatesAPublication(event: $event) === false) {
 			return;
 		}
 
@@ -86,21 +82,48 @@ class EmbargoGuardListener implements IEventListener {
 			new: ($event->getNewObject()->getObject() ?? []),
 			caller: $this->userSession->getUser()
 		);
-		if ($refusal === null) {
-			return;
+		if ($refusal !== null) {
+			$this->refuse(event: $event, refusal: $refusal);
+		}
+	}//end handle()
+
+	/**
+	 * Whether the event updates an existing object of the publication schema.
+	 *
+	 * @param Event $event The dispatched event.
+	 *
+	 * @return bool True for an update of a stored publication.
+	 *
+	 * @psalm-assert-if-true ObjectUpdatingEvent $event
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 */
+	private function updatesAPublication(Event $event): bool {
+		if ($event instanceof ObjectUpdatingEvent === false || $event->getOldObject() === null) {
+			return false;
 		}
 
-		$event->setErrors(
-			array_merge(
-				$refusal,
-				[
-					'message' => $this->l10n->t(
-						'This publication is under embargo until %s. Only a user who may lift an embargo can move its publication date earlier.',
-						[($refusal['embargoUntil'] ?? '?')]
-					),
-				]
-			)
+		$schema = $this->config->getValueString('opencatalogi', 'publication_schema', '');
+
+		return $schema !== '' && (string)$event->getNewObject()->getSchema() === $schema;
+	}//end updatesAPublication()
+
+	/**
+	 * Refuse the update with the guard's refusal and a message naming the embargo date.
+	 *
+	 * @param ObjectUpdatingEvent  $event   The update.
+	 * @param array<string, mixed> $refusal The guard's refusal.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 */
+	private function refuse(ObjectUpdatingEvent $event, array $refusal): void {
+		$message = $this->l10n->t(
+			'This publication is under embargo until %s. Only a user who may lift an embargo can move its publication date earlier.',
+			[($refusal['embargoUntil'] ?? '?')]
 		);
+		$event->setErrors(array_merge($refusal, ['message' => $message]));
 		$event->stopPropagation();
-	}//end handle()
+	}//end refuse()
 }//end class

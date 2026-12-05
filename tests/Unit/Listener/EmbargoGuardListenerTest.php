@@ -1,9 +1,8 @@
 <?php
+
 /**
- * EmbargoGuardListenerTest
- *
- * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
- * SPDX-License-Identifier: EUPL-1.2
+ * Unit tests for EmbargoGuardListener: only an update of a stored publication
+ * is checked, and a refusal stops the update with the embargo date named.
  *
  * @category Test
  * @package  OCA\OpenCatalogi\Tests\Unit\Listener
@@ -12,155 +11,147 @@
  * @copyright 2026 Conduction B.V.
  * @license   EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
  *
+ * SPDX-License-Identifier: EUPL-1.2
+ * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
+ *
  * @link https://www.OpenCatalogi.nl
  *
- * @spec openspec/changes/publication-schedule-guards/tasks.md#task-1.1
+ * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
  */
 
 declare(strict_types=1);
 
-namespace OCA\OpenCatalogi\Tests\Unit\Listener;
+namespace Unit\Listener;
 
-use DateTimeImmutable;
 use OCA\OpenCatalogi\Listener\EmbargoGuardListener;
 use OCA\OpenCatalogi\Service\Publication\EmbargoGuard;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Event\ObjectCreatingEvent;
 use OCA\OpenRegister\Event\ObjectUpdatingEvent;
 use OCP\IAppConfig;
-use OCP\IGroupManager;
 use OCP\IL10N;
-use OCP\IUser;
 use OCP\IUserSession;
 use PHPUnit\Framework\TestCase;
-use Psr\Log\NullLogger;
 
 /**
- * The embargo guard on OpenRegister's REAL update event (REQ-PSG-001).
- *
  * @covers \OCA\OpenCatalogi\Listener\EmbargoGuardListener
- * @uses   \OCA\OpenCatalogi\Service\Publication\EmbargoGuard
  */
 final class EmbargoGuardListenerTest extends TestCase {
 
-	/**
-	 * A date a week ahead, so the stored embargo holds whenever the test runs.
-	 *
-	 * @var string
-	 */
-	private string $embargo;
+	private const PUBLICATION_SCHEMA = '12';
 
 	/**
-	 * Set the embargo a week ahead.
+	 * A refused update of a stored publication stops, with the guard's refusal and the embargo date in the message.
 	 *
 	 * @return void
 	 */
-	protected function setUp(): void {
-		$this->embargo = (new DateTimeImmutable('+7 days'))->format(DATE_ATOM);
-	}//end setUp()
+	public function testARefusedUpdateStopsWithTheEmbargoDateNamed(): void {
+		$event = $this->update(schema: self::PUBLICATION_SCHEMA, withOld: true);
+
+		$this->listener(refusal: ['embargoUntil' => '2027-01-01T00:00:00+00:00', 'reason' => 'embargo'])->handle($event);
+
+		self::assertTrue(condition: $event->isPropagationStopped());
+		self::assertSame(expected: 'embargo', actual: $event->getErrors()['reason']);
+		self::assertStringContainsString(needle: 'under embargo until 2027-01-01T00:00:00+00:00', haystack: $event->getErrors()['message']);
+	}//end testARefusedUpdateStopsWithTheEmbargoDateNamed()
 
 	/**
-	 * The listener for an editor outside the lift groups, with publication schema 7.
+	 * An update the guard allows goes on untouched.
 	 *
-	 * @return EmbargoGuardListener
+	 * @return void
 	 */
-	private function listener(): EmbargoGuardListener {
+	public function testAnAllowedUpdateGoesOn(): void {
+		$event = $this->update(schema: self::PUBLICATION_SCHEMA, withOld: true);
+
+		$this->listener(refusal: null)->handle($event);
+
+		self::assertFalse(condition: $event->isPropagationStopped());
+		self::assertSame(expected: [], actual: $event->getErrors());
+	}//end testAnAllowedUpdateGoesOn()
+
+	/**
+	 * A create, an update without the stored object, another schema and an unconfigured schema are never checked.
+	 *
+	 * @return void
+	 */
+	public function testOnlyAnUpdateOfAStoredPublicationIsChecked(): void {
+		$events = [
+			new ObjectCreatingEvent(object: $this->entity(schema: self::PUBLICATION_SCHEMA)),
+			$this->update(schema: self::PUBLICATION_SCHEMA, withOld: false),
+			$this->update(schema: '99', withOld: true),
+		];
+		foreach ($events as $event) {
+			$this->listener(refusal: ['embargoUntil' => 'x'], checked: false)->handle($event);
+			self::assertFalse(condition: $event->isPropagationStopped());
+		}
+
+		// An unconfigured schema matches nothing, not even an object without a schema.
+		$event = $this->update(schema: '', withOld: true);
+		$this->listener(refusal: ['embargoUntil' => 'x'], checked: false, schema: '')->handle($event);
+		self::assertFalse(condition: $event->isPropagationStopped());
+	}//end testOnlyAnUpdateOfAStoredPublicationIsChecked()
+
+	/**
+	 * The listener over a guard answering this refusal.
+	 *
+	 * @param array<string, mixed>|null $refusal The guard's answer.
+	 * @param bool                      $checked Whether the guard must be asked.
+	 * @param string                    $schema  The configured publication schema.
+	 *
+	 * @return EmbargoGuardListener The listener.
+	 */
+	private function listener(?array $refusal, bool $checked=true, string $schema=self::PUBLICATION_SCHEMA): EmbargoGuardListener {
+		$guard = $this->createMock(originalClassName: EmbargoGuard::class);
+		$asked = self::never();
+		if ($checked === true) {
+			$asked = self::once();
+		}
+
+		$guard->expects($asked)->method('check')->willReturn($refusal);
+
 		$config = $this->createMock(originalClassName: IAppConfig::class);
-		$config->method('getValueString')->willReturnCallback(
-			static fn (string $app, string $key, string $default = ''): string => match ($key) {
-				'publication_schema' => '7',
-				default => $default,
-			}
-		);
-		$groups = $this->createMock(originalClassName: IGroupManager::class);
-		$groups->method('getUserGroupIds')->willReturn(['editors']);
-		$session = $this->createMock(originalClassName: IUserSession::class);
-		$session->method('getUser')->willReturn($this->createMock(originalClassName: IUser::class));
+		$config->method('getValueString')->willReturn($schema);
+
 		$l10n = $this->createMock(originalClassName: IL10N::class);
-		$l10n->method('t')->willReturnCallback(static fn (string $text, array $parameters = []): string => vsprintf($text, $parameters));
+		$l10n->method('t')->willReturnCallback(static fn (string $text, array $params = []): string => vsprintf($text, $params));
 
 		return new EmbargoGuardListener(
-			guard: new EmbargoGuard(config: $config, groups: $groups, logger: new NullLogger()),
-			userSession: $session,
+			guard: $guard,
+			userSession: $this->createMock(originalClassName: IUserSession::class),
 			config: $config,
 			l10n: $l10n
 		);
 	}//end listener()
 
 	/**
-	 * A stored object of $schema with $data.
+	 * An update of an object of this schema.
 	 *
-	 * @param array<string, mixed> $data   The object data.
-	 * @param string               $schema The schema id.
+	 * @param string $schema  The object's schema.
+	 * @param bool   $withOld Whether the stored object travels along.
 	 *
-	 * @return ObjectEntity
+	 * @return ObjectUpdatingEvent The event.
 	 */
-	private function entity(array $data, string $schema = '7'): ObjectEntity {
+	private function update(string $schema, bool $withOld): ObjectUpdatingEvent {
+		$old = null;
+		if ($withOld === true) {
+			$old = $this->entity(schema: $schema);
+		}
+
+		return new ObjectUpdatingEvent(newObject: $this->entity(schema: $schema), oldObject: $old);
+	}//end update()
+
+	/**
+	 * An object of this schema.
+	 *
+	 * @param string $schema The schema.
+	 *
+	 * @return ObjectEntity The object.
+	 */
+	private function entity(string $schema): ObjectEntity {
 		$entity = new ObjectEntity();
-		$entity->setRegister('19');
 		$entity->setSchema($schema);
-		$entity->setObject($data);
+		$entity->setObject(['title' => 'A']);
+
 		return $entity;
 	}//end entity()
-
-	/**
-	 * A save through the object API that moves the date earlier is stopped with the code and the moment.
-	 *
-	 * @return void
-	 */
-	public function testAnEarlierDateThroughTheObjectApiIsRefused(): void {
-		$event = new ObjectUpdatingEvent(
-			$this->entity(data: ['title' => 'Besluit', 'publicationDate' => (new DateTimeImmutable())->format(DATE_ATOM)]),
-			$this->entity(data: ['title' => 'Besluit', 'publicationDate' => $this->embargo])
-		);
-
-		$this->listener()->handle($event);
-
-		self::assertTrue(condition: $event->isPropagationStopped());
-		self::assertSame(expected: 'embargo-holds', actual: $event->getErrors()['code']);
-		self::assertSame(expected: 'publicationDate', actual: $event->getErrors()['property']);
-		self::assertSame(expected: $this->embargo, actual: $event->getErrors()['embargoUntil']);
-		self::assertStringContainsString(needle: $this->embargo, haystack: $event->getErrors()['message']);
-	}//end testAnEarlierDateThroughTheObjectApiIsRefused()
-
-	/**
-	 * A later date passes.
-	 *
-	 * @return void
-	 */
-	public function testALaterDateIsAllowed(): void {
-		$event = new ObjectUpdatingEvent(
-			$this->entity(data: ['title' => 'Besluit', 'publicationDate' => (new DateTimeImmutable('+14 days'))->format(DATE_ATOM)]),
-			$this->entity(data: ['title' => 'Besluit', 'publicationDate' => $this->embargo])
-		);
-
-		$this->listener()->handle($event);
-
-		self::assertFalse(condition: $event->isPropagationStopped());
-		self::assertSame(expected: [], actual: $event->getErrors());
-	}//end testALaterDateIsAllowed()
-
-	/**
-	 * Another schema, an update without the stored object, and a create are left alone.
-	 *
-	 * @return void
-	 */
-	public function testOnlyAnUpdateOfAPublicationIsGuarded(): void {
-		$now = (new DateTimeImmutable())->format(DATE_ATOM);
-
-		$other = new ObjectUpdatingEvent(
-			$this->entity(data: ['publicationDate' => $now], schema: '8'),
-			$this->entity(data: ['publicationDate' => $this->embargo], schema: '8')
-		);
-		$this->listener()->handle($other);
-		self::assertFalse(condition: $other->isPropagationStopped());
-
-		$withoutOld = new ObjectUpdatingEvent($this->entity(data: ['publicationDate' => $now]));
-		$this->listener()->handle($withoutOld);
-		self::assertFalse(condition: $withoutOld->isPropagationStopped());
-
-		$create = new ObjectCreatingEvent($this->entity(data: ['publicationDate' => $now]));
-		$this->listener()->handle($create);
-		self::assertFalse(condition: $create->isPropagationStopped());
-	}//end testOnlyAnUpdateOfAPublicationIsGuarded()
 }//end class
