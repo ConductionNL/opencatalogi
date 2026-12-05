@@ -49,8 +49,11 @@ async function writeSchema(
 	properties: Record<string, unknown>,
 	required: string[],
 ): Promise<void> {
+	// OpenRegister answers 409 to a change it classifies as breaking (a removed
+	// or newly required property) unless the write acknowledges it; the restore
+	// in afterAll is such a change.
 	const res = await request.put(`${OR_API}/schemas/${schemaId}`, {
-		data: { ...schema, properties, required },
+		data: { ...schema, properties, required, acknowledgeBreaking: true },
 	})
 	expect(res.ok(), `writing schema ${schemaId}: ${await res.text()}`).toBe(true)
 }
@@ -127,19 +130,50 @@ test.describe('A field added to the publication schema', () => {
 			.getByRole('button', { name: /^(create|save|opslaan|aanmaken)$/i })
 			.first()
 			.click()
+		// A created publication stays open in the dialog, now in edit mode under
+		// its own title (as in publication-create.spec.ts); close it.
+		await expect(form).toContainText(title, { timeout: 15_000 })
+		await form.getByRole('button', { name: /^(close|sluiten)$/i }).first().click()
 		await expect(form).toBeHidden({ timeout: 15_000 })
 
-		const found = await request.get(
-			`${OR_API}/objects/${scope.register}/${scope.schema}?_search=${encodeURIComponent(RUN_ID)}`,
-		)
-		const saved = (
-			((await found.json()).results ?? []) as Array<Record<string, unknown>>
-		).find((r) => r.title === title)
-		expect(saved?.[FIELD]).toBe('Z-2026-00871')
+		// The search can answer before the new object is in it; ask until it is.
+		let saved: Record<string, unknown> | undefined
+		await expect
+			.poll(
+				async () => {
+					const found = await request.get(
+						`${OR_API}/objects/${scope.register}/${scope.schema}?_search=${encodeURIComponent(RUN_ID)}`,
+					)
+					saved = (
+						((await found.json()).results ?? []) as Array<Record<string, unknown>>
+					).find((r) => r.title === title)
+					return saved?.[FIELD]
+				},
+				{ timeout: 20_000 },
+			)
+			.toBe('Z-2026-00871')
 		publicationId = String(saved?.id ?? '')
 
+		// Publishing a draft needs its review first: submit and approve, which
+		// require a description, as an editor would.
+		const described = await request.patch(
+			`${OR_API}/objects/${scope.register}/${scope.schema}/${publicationId}`,
+			{ data: { description: 'Een besluit met een zaaknummer.' } },
+		)
+		expect(described.ok(), await described.text()).toBe(true)
+		for (const action of ['submit', 'approve']) {
+			const moved = await request.post(
+				`${OR_API}/objects/${publicationId}/transition`,
+				{ data: { action, data: {} } },
+			)
+			expect(moved.ok(), `${action}: ${await moved.text()}`).toBe(true)
+		}
+
+		// The publication carries no document; publishing one asks for that to be
+		// confirmed (publication-schedule-guards REQ-PSG-004).
 		const published = await request.post(
 			`${APP_API}/publications/${publicationId}/publish`,
+			{ data: { confirmNoDocuments: true } },
 		)
 		expect(published.ok(), await published.text()).toBe(true)
 
