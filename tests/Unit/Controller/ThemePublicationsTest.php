@@ -97,7 +97,8 @@ class ThemePublicationsTest extends TestCase {
 	 * @return void
 	 */
 	public function testASlugSearchThatAnswersAnotherSubjectIs404(): void {
-		$register = new class([$this->theme('t1', ['title' => 'Sporthal', 'slug' => 'sporthal'])], []) extends FakeSubjectRegister {
+		$themes   = [$this->theme(id: 't1', fields: ['title' => 'Sporthal', 'slug' => 'sporthal'])];
+		$register = new class($themes, []) extends FakeSubjectRegister {
 			/**
 			 * The search, with the slug filter dropped as a register that does not apply it would.
 			 *
@@ -110,11 +111,11 @@ class ThemePublicationsTest extends TestCase {
 			 */
 			public function searchObjectsPaginated(array $query = [], bool $_rbac = true, bool $_multitenancy = true, mixed ...$options): array {
 				unset($query['slug']);
-				return parent::searchObjectsPaginated($query, $_rbac, $_multitenancy);
+				return parent::searchObjectsPaginated(query: $query, _rbac: $_rbac, _multitenancy: $_multitenancy);
 			}
 		};
 
-		$this->assertSame(expected: 404, actual: $this->themesController($register)->publications('zwembad')->getStatus());
+		$this->assertSame(expected: 404, actual: $this->themesController(register: $register)->publications(id: 'zwembad')->getStatus());
 	}
 
 	public function testAnUnknownSubjectIs404(): void {

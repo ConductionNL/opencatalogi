@@ -247,7 +247,11 @@ class ChangesEndpointTest extends TestCase {
 					throw $this->catalogFailure;
 				}
 
-				return ($slug === 'woo' ? self::CATALOG : null);
+				if ($slug !== 'woo') {
+					return null;
+				}
+
+				return self::CATALOG;
 			}
 		);
 
