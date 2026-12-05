@@ -345,9 +345,17 @@ nc1_job_id() {
         | python3 -c "import sys,json; jobs=json.load(sys.stdin); print(jobs[0]['id'] if jobs else '')"
 }
 
-# Run the queued delivery jobs (cron.php runs every due job once).
-nc1_cron() {
-    docker exec -u www-data "$NC1_CONTAINER" php -f /var/www/html/cron.php
+# Run every queued OpenRegister delivery job on Instance 1 by id. A cron.php
+# run straight after the broadcast job skips the jobs that job just queued
+# (measured 5 Dec 2026: the next cron.php picks them up), so the rig does not
+# leave the first delivery to cron's ordering.
+nc1_deliver() {
+    local ids id
+    ids=$(nc1_occ background-job:list --class='OCA\OpenRegister\BackgroundJob\WebhookDeliveryJob' --output=json 2>/dev/null \
+        | python3 -c "import sys,json; print(' '.join(str(j['id']) for j in json.load(sys.stdin)))")
+    for id in $ids; do
+        nc1_occ background-job:execute "$id" --force-execute >/dev/null || return 1
+    done
 }
 
 run_broadcast_phase() {
@@ -366,7 +374,7 @@ run_broadcast_phase() {
     fi
 
     nc1_occ background-job:execute "$broadcast_job" --force-execute || return 1
-    nc1_cron
+    nc1_deliver || return 1
     broadcast_newman "Phase 11b: First delivery" || return 1
 
     # Two retries (attempts 2 and 3 of the row's three): pull each scheduled retry
