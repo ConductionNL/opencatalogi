@@ -28,6 +28,7 @@ use OCP\IRequest;
 use OCP\IUserSession;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use OCA\OpenCatalogi\Service\Disclosure\CaseDocuments;
 use RuntimeException;
 
 /**
@@ -128,7 +129,7 @@ class WooCreateBatchTest extends TestCase {
 				return ['id' => 'b-1'];
 			}
 		);
-		$caseDocuments = $this->createMock(originalClassName: \OCA\OpenCatalogi\Service\Disclosure\CaseDocuments::class);
+		$caseDocuments = $this->createMock(originalClassName: CaseDocuments::class);
 		$caseDocuments->method('forCase')->with('Z-1')->willReturn(['d-9']);
 
 		$this->controller(post: ['caseReference' => 'Z-1'], service: $service, caseDocuments: $caseDocuments)->createBatch();
@@ -142,11 +143,11 @@ class WooCreateBatchTest extends TestCase {
 	 *
 	 * @param array<string, mixed> $post The posted values.
 	 * @param WooService $service The Woo service.
-	 * @param \OCA\OpenCatalogi\Service\Disclosure\CaseDocuments|null $caseDocuments The documents delivered for a case.
+	 * @param CaseDocuments|null $caseDocuments The documents delivered for a case.
 	 *
 	 * @return WooController
 	 */
-	private function controller(array $post, WooService $service, ?\OCA\OpenCatalogi\Service\Disclosure\CaseDocuments $caseDocuments = null): WooController {
+	private function controller(array $post, WooService $service, ?CaseDocuments $caseDocuments = null): WooController {
 		$request = $this->createMock(IRequest::class);
 		$request->method('getParam')->willReturnCallback(
 			static fn (string $key, mixed $default = null): mixed => ($post[$key] ?? $default)
@@ -161,6 +162,15 @@ class WooCreateBatchTest extends TestCase {
 			new \OCA\OpenCatalogi\Service\Disclosure\LocalCategoryAdmission(\Unit\Support\RecordedTooiRegister::service()),
 		);
 
-		return new WooController('opencatalogi', $request, $service, $l10n, $this->createMock(IUserSession::class), $categories, capabilities: new \Unit\Support\AllowingCapabilityRights(), caseDocuments: $caseDocuments);
+		return new WooController(
+			appName: 'opencatalogi',
+			request: $request,
+			wooService: $service,
+			l10n: $l10n,
+			userSession: $this->createMock(originalClassName: IUserSession::class),
+			categories: $categories,
+			capabilities: new \Unit\Support\AllowingCapabilityRights(),
+			caseDocuments: $caseDocuments
+		);
 	}//end controller()
 }//end class
