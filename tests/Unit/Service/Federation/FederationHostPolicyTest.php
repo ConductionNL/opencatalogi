@@ -181,7 +181,7 @@ class FederationHostPolicyTest extends TestCase {
 	/**
 	 * Allowlisted hosts are delegated to OpenRegister only on a rig that asks for it.
 	 *
-	 * @spec openspec/changes/opencatalogi-delegate-broadcast-to-or-webhooks/specs/federation/spec.md#requirement-dead-letter-visibility-fed-or-002
+	 * @spec openspec/changes/archive/2026-12-05-opencatalogi-delegate-broadcast-to-or-webhooks/specs/federation/spec.md#requirement-dead-letter-visibility-fed-or-002
 	 *
 	 * @return array<string, array{0: string, 1: string, 2: bool}>
 	 */

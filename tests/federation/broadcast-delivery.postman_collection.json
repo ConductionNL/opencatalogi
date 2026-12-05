@@ -2,7 +2,7 @@
 	"info": {
 		"_postman_id": "opencatalogi-federation-broadcast-delivery",
 		"name": "OpenCatalogi - Federation broadcast delivery (FED-OR-002)",
-		"description": "Phase 11 of the federation suite, run by run-federation-tests.sh in three folders with rig steps between them (the Broadcast job, cron, and pulling the retry window forward). Instance 1 hands its broadcasts to OpenRegister's per-target webhook delivery (local_federation_delegate on the dev allowlist), so GET /api/federation/broadcasts shows a delivered row for Instance 2 and a dead-letter row for a peer that refuses the connection.\n\n@spec openspec/changes/opencatalogi-delegate-broadcast-to-or-webhooks/specs/federation/spec.md#requirement-dead-letter-visibility-fed-or-002",
+		"description": "Phase 11 of the federation suite, run by run-federation-tests.sh in three folders with rig steps between them (the Broadcast job, cron, and pulling the retry window forward). Instance 1 hands its broadcasts to OpenRegister's per-target webhook delivery (local_federation_delegate on the dev allowlist), so GET /api/federation/broadcasts shows a delivered row for Instance 2 and a dead-letter row for a peer that refuses the connection.\n\n@spec openspec/changes/archive/2026-12-05-opencatalogi-delegate-broadcast-to-or-webhooks/specs/federation/spec.md#requirement-dead-letter-visibility-fed-or-002",
 		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
 	},
 	"auth": {

@@ -144,7 +144,7 @@ export default {
 		 * @param {object} consumer The consumer.
 		 * @param {boolean} allowed Whether it may.
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/publications-for-signed-in-readers/specs/publications/spec.md#requirement-a-trusted-portal-reads-it-for-a-reader-at-the-required-level-req-psr-003
+		 * @spec openspec/changes/archive/2026-12-05-publications-for-signed-in-readers/specs/publications/spec.md#requirement-a-trusted-portal-reads-it-for-a-reader-at-the-required-level-req-psr-003
 		 */
 		async actForReaders(consumer, allowed) {
 			await this.run(async () => {

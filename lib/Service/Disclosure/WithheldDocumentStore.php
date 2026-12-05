@@ -15,7 +15,7 @@
  *
  * @link https://www.OpenCatalogi.nl
  *
- * @spec openspec/changes/woo-decision-shows-what-was-withheld/specs/publications/spec.md#requirement-dossiq-records-the-withheld-documents-through-one-named-method-req-wdw-002
+ * @spec openspec/changes/archive/2026-12-05-woo-decision-shows-what-was-withheld/specs/publications/spec.md#requirement-dossiq-records-the-withheld-documents-through-one-named-method-req-wdw-002
  */
 
 declare(strict_types=1);
@@ -37,7 +37,7 @@ use Throwable;
  * OpenRegister access for WithheldDocuments: whether the publication exists,
  * and replacing its stored entries.
  *
- * @spec openspec/changes/woo-decision-shows-what-was-withheld/specs/publications/spec.md#requirement-dossiq-records-the-withheld-documents-through-one-named-method-req-wdw-002
+ * @spec openspec/changes/archive/2026-12-05-woo-decision-shows-what-was-withheld/specs/publications/spec.md#requirement-dossiq-records-the-withheld-documents-through-one-named-method-req-wdw-002
  */
 class WithheldDocumentStore {
 	use ReadsObjectProperties;
@@ -89,7 +89,7 @@ class WithheldDocumentStore {
 	 * @throws RuntimeException When OpenRegister or the register configuration is not there.
 	 * @throws Throwable When a write fails; the previous list is kept.
 	 *
-	 * @spec openspec/changes/woo-decision-shows-what-was-withheld/specs/publications/spec.md#requirement-dossiq-records-the-withheld-documents-through-one-named-method-req-wdw-002
+	 * @spec openspec/changes/archive/2026-12-05-woo-decision-shows-what-was-withheld/specs/publications/spec.md#requirement-dossiq-records-the-withheld-documents-through-one-named-method-req-wdw-002
 	 */
 	public function replace(string $publicationId, array $accepted, string $source): void {
 		$target = new SchemaObjects(objects: $this->requireObjects(), target: $this->target(key: 'withheld_document_schema'));
@@ -173,7 +173,7 @@ class WithheldDocumentStore {
 	 *
 	 * @return bool|null
 	 *
-	 * @spec openspec/changes/woo-decision-shows-what-was-withheld/specs/publications/spec.md#requirement-dossiq-records-the-withheld-documents-through-one-named-method-req-wdw-002
+	 * @spec openspec/changes/archive/2026-12-05-woo-decision-shows-what-was-withheld/specs/publications/spec.md#requirement-dossiq-records-the-withheld-documents-through-one-named-method-req-wdw-002
 	 */
 	public function publicationExists(string $publicationId): ?bool {
 		if (trim($publicationId) === '') {

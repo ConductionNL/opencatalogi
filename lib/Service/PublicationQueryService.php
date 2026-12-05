@@ -1626,7 +1626,7 @@ class PublicationQueryService implements PublicationQueryServiceInterface {
 	 * @return boolean True when the object is currently published.
 	 *
 	 * @spec openspec/specs/auto-publishing/spec.md#APB-006
-	 * @spec openspec/changes/publications-for-signed-in-readers/specs/publications/spec.md#requirement-every-public-surface-leaves-a-sign-in-publication-out-req-psr-002
+	 * @spec openspec/changes/archive/2026-12-05-publications-for-signed-in-readers/specs/publications/spec.md#requirement-every-public-surface-leaves-a-sign-in-publication-out-req-psr-002
 	 */
 	public function isObjectPublic(array $objectData): bool {
 		if (($objectData['audience'] ?? 'public') !== 'public') {

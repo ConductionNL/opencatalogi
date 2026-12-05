@@ -25,7 +25,7 @@
  *
  * @link https://www.OpenCatalogi.nl
  *
- * @spec openspec/changes/publications-for-signed-in-readers/specs/publications/spec.md#requirement-a-trusted-portal-reads-it-for-a-reader-at-the-required-level-req-psr-003
+ * @spec openspec/changes/archive/2026-12-05-publications-for-signed-in-readers/specs/publications/spec.md#requirement-a-trusted-portal-reads-it-for-a-reader-at-the-required-level-req-psr-003
  */
 
 declare(strict_types=1);
@@ -43,7 +43,7 @@ use Throwable;
 /**
  * Reads a signed-in publication for a trusted portal, or refuses.
  *
- * @spec openspec/changes/publications-for-signed-in-readers/specs/publications/spec.md#requirement-a-trusted-portal-reads-it-for-a-reader-at-the-required-level-req-psr-003
+ * @spec openspec/changes/archive/2026-12-05-publications-for-signed-in-readers/specs/publications/spec.md#requirement-a-trusted-portal-reads-it-for-a-reader-at-the-required-level-req-psr-003
  */
 class SignedInReadService {
 
@@ -99,7 +99,7 @@ class SignedInReadService {
 	 *
 	 * @return object|null The publication's ObjectEntity, read and audited; null for every refusal.
 	 *
-	 * @spec openspec/changes/publications-for-signed-in-readers/specs/publications/spec.md#requirement-a-trusted-portal-reads-it-for-a-reader-at-the-required-level-req-psr-003
+	 * @spec openspec/changes/archive/2026-12-05-publications-for-signed-in-readers/specs/publications/spec.md#requirement-a-trusted-portal-reads-it-for-a-reader-at-the-required-level-req-psr-003
 	 */
 	public function read(string $catalogId, array $registers, array $schemas, string $id, ?string $key, ?string $level): ?object {
 		$level = strtolower(trim((string)$level));
@@ -148,7 +148,7 @@ class SignedInReadService {
 	 *
 	 * @return bool
 	 *
-	 * @spec openspec/changes/publications-for-signed-in-readers/specs/publications/spec.md#requirement-a-trusted-portal-reads-it-for-a-reader-at-the-required-level-req-psr-003
+	 * @spec openspec/changes/archive/2026-12-05-publications-for-signed-in-readers/specs/publications/spec.md#requirement-a-trusted-portal-reads-it-for-a-reader-at-the-required-level-req-psr-003
 	 */
 	public function admits(array $publication, string $level): bool {
 		if (($publication['audience'] ?? null) !== PublicationValidationService::SIGNED_IN || isset(self::LEVELS[$level]) === false) {

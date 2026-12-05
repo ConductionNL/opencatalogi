@@ -117,7 +117,7 @@ export async function disableConsumer(catalogSlug, consumerId) {
  * @param {string} consumerId The consumer id.
  * @param {boolean} allowed Whether its portal may read publications for signed-in readers.
  * @return {Promise<object>} The consumer.
- * @spec openspec/changes/publications-for-signed-in-readers/specs/publications/spec.md#requirement-a-trusted-portal-reads-it-for-a-reader-at-the-required-level-req-psr-003
+ * @spec openspec/changes/archive/2026-12-05-publications-for-signed-in-readers/specs/publications/spec.md#requirement-a-trusted-portal-reads-it-for-a-reader-at-the-required-level-req-psr-003
  */
 export async function setActForSignedInReaders(catalogSlug, consumerId, allowed) {
 	const { data } = await axios.put(

@@ -22,7 +22,7 @@
  *
  * @link https://www.OpenCatalogi.nl
  *
- * @spec openspec/changes/publications-for-signed-in-readers/tasks.md#2-the-trusted-read
+ * @spec openspec/changes/archive/2026-12-05-publications-for-signed-in-readers/tasks.md#2-the-trusted-read
  */
 
 declare(strict_types=1);

@@ -107,7 +107,7 @@ const URL = '/apps/opencatalogi/api/federation/broadcasts'
  *
  * @param {?string} moment An ISO moment.
  * @return {string} The moment as "YYYY-MM-DD HH:MM", or "-" without one.
- * @spec openspec/changes/opencatalogi-delegate-broadcast-to-or-webhooks/specs/federation/spec.md#requirement-dead-letter-visibility-fed-or-002
+ * @spec openspec/changes/archive/2026-12-05-opencatalogi-delegate-broadcast-to-or-webhooks/specs/federation/spec.md#requirement-dead-letter-visibility-fed-or-002
  */
 export function shortMoment(moment) {
 	if (!moment) {
@@ -123,7 +123,7 @@ export function shortMoment(moment) {
  * OpenRegister's delivery log, dead letters first. A dead letter is set apart
  * and shows its last error; a delivered line shows when it was delivered.
  *
- * @spec openspec/changes/opencatalogi-delegate-broadcast-to-or-webhooks/specs/federation/spec.md#requirement-dead-letter-visibility-fed-or-002
+ * @spec openspec/changes/archive/2026-12-05-opencatalogi-delegate-broadcast-to-or-webhooks/specs/federation/spec.md#requirement-dead-letter-visibility-fed-or-002
  */
 export default {
 	name: 'FederationBroadcastsView',
@@ -148,7 +148,7 @@ export default {
 		 *
 		 * @param {{status: string, at: ?string, nextRetryAt: ?string}} row A line of the delivery log.
 		 * @return {string} The label.
-		 * @spec openspec/changes/opencatalogi-delegate-broadcast-to-or-webhooks/specs/federation/spec.md#requirement-dead-letter-visibility-fed-or-002
+		 * @spec openspec/changes/archive/2026-12-05-opencatalogi-delegate-broadcast-to-or-webhooks/specs/federation/spec.md#requirement-dead-letter-visibility-fed-or-002
 		 */
 		statusLabel(row) {
 			if (row.status === 'dead-letter') {
@@ -170,7 +170,7 @@ export default {
 		 * Read the broadcast lines.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/opencatalogi-delegate-broadcast-to-or-webhooks/specs/federation/spec.md#requirement-dead-letter-visibility-fed-or-002
+		 * @spec openspec/changes/archive/2026-12-05-opencatalogi-delegate-broadcast-to-or-webhooks/specs/federation/spec.md#requirement-dead-letter-visibility-fed-or-002
 		 */
 		async load() {
 			this.loading = true

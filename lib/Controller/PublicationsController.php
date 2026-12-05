@@ -1225,7 +1225,7 @@ class PublicationsController extends Controller {
 	 *
 	 * @return JSONResponse|null The publication, or null.
 	 *
-	 * @spec openspec/changes/publications-for-signed-in-readers/specs/publications/spec.md#requirement-a-trusted-portal-reads-it-for-a-reader-at-the-required-level-req-psr-003
+	 * @spec openspec/changes/archive/2026-12-05-publications-for-signed-in-readers/specs/publications/spec.md#requirement-a-trusted-portal-reads-it-for-a-reader-at-the-required-level-req-psr-003
 	 */
 	private function signedInRead(PublicationRead $read): ?JSONResponse {
 		if (preg_match('/^Bearer\s+(oc_\S+)$/i', trim($this->request->getHeader('Authorization')), $match) !== 1) {

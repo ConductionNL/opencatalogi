@@ -20,7 +20,7 @@
  *
  * @link https://www.OpenCatalogi.nl
  *
- * @spec openspec/changes/publications-for-signed-in-readers/specs/publications/spec.md#requirement-a-woo-publication-stays-public-req-psr-004
+ * @spec openspec/changes/archive/2026-12-05-publications-for-signed-in-readers/specs/publications/spec.md#requirement-a-woo-publication-stays-public-req-psr-004
  */
 
 declare(strict_types=1);
@@ -30,7 +30,7 @@ namespace OCA\OpenCatalogi\Service\Publication;
 /**
  * Checks a publication's own rules before it is saved.
  *
- * @spec openspec/changes/publications-for-signed-in-readers/specs/publications/spec.md#requirement-a-woo-publication-stays-public-req-psr-004
+ * @spec openspec/changes/archive/2026-12-05-publications-for-signed-in-readers/specs/publications/spec.md#requirement-a-woo-publication-stays-public-req-psr-004
  */
 class PublicationValidationService {
 
@@ -51,7 +51,7 @@ class PublicationValidationService {
 	 *
 	 * @return array{message: string, property: string}|null The refusal: the source string and the property it is about.
 	 *
-	 * @spec openspec/changes/publications-for-signed-in-readers/specs/publications/spec.md#requirement-a-woo-publication-stays-public-req-psr-004
+	 * @spec openspec/changes/archive/2026-12-05-publications-for-signed-in-readers/specs/publications/spec.md#requirement-a-woo-publication-stays-public-req-psr-004
 	 */
 	public function refusal(array $publication): ?array {
 		if (($publication['audience'] ?? null) !== self::SIGNED_IN) {

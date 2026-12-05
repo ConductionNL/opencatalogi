@@ -28,8 +28,10 @@ Start after `integration-feed-consumer-credentials` is merged: task 2.2 adds a f
 
 ## 4. portaliq (cross-repo, ConductionNL/portaliq)
 
-- [ ] 4.1 Send the portal's consumer key and `X-Reader-Assurance` from the session's mapped claims when a logged-in reader opens a publication (REQ-PSR-003).
-- [ ] 4.2 Show a login prompt for a publication link the portal marks as sign-in when the anonymous read answers 404.
+- [x] 4.1 Send the portal's consumer key and `X-Reader-Assurance` from the session's mapped claims when a logged-in reader opens a publication (REQ-PSR-003).
+  - 5 Dec 2026 (lane opencatalogi, run 3): portaliq#3614 merged. `GET /api/site/publications/{id}/signed-in` reads with the portal's consumer key (app setting `opencatalogi_reader_key`, catalogue `opencatalogi_reader_catalog`) and the session's trust as `X-Reader-Assurance`; a `low` session or a portal without a key never asks. Tests `SignedInPublicationReadTest` (7), `SignedInPublicationControllerTest` (3).
+- [x] 4.2 Show a login prompt for a publication link the portal marks as sign-in when the anonymous read answers 404.
+  - 5 Dec 2026 (lane opencatalogi, run 3): portaliq#3614. `PublicationDetailBlock` reads through the route above when the tab holds a session; without one, on a block the page marks `signIn`, the 404 becomes "Log in to read this publication" with a login link. `node --test tests/signed-in-publication.spec.mjs` 5/5.
 
 ## 5. Verification
 
@@ -37,4 +39,5 @@ Start after `integration-feed-consumer-credentials` is merged: task 2.2 adds a f
   - Run 17 Nov: phpstan clean; phpmd's two findings in this change's own files fixed (`SignedInReadService::read()` complexity, `count()` in the repair step's loop). Left red, not this change's: psalm's UndefinedClass on openregister main classes absent from the vendored stub, phpcs errors in FederationController, SettingsService and PublishedTableService, phpmd findings elsewhere, eslint errors in `DashboardSideBar.vue`; `openspec validate --strict` warns only on the spec's `status:` front matter, which every change in this repo carries. Unit suite: no failures beyond the branch's own baseline.
   - Run 2026-11-26: `openspec validate publications-for-signed-in-readers --strict` answers valid (openspec 2.2.0), and the archive no longer refuses its delta: the requirements an earlier sync appended after `## Dependencies` in `openspec/specs/publications/spec.md` are moved into its `## Requirements` section (the REQ- count is the same before and after). `composer check:strict` and `npm run lint` give the same result as on `development`: phpmd and psalm red on findings outside this change, phpcs and phpstan clean, eslint 0 errors.
 - [x] 5.2 Live: create a `signedIn` publication, show the anonymous 404 and the trusted read with a key, and paste both in the PR body. (live pass, decision 139)
-- [ ] 5.3 Set `pub-restricted` in `openspec/parity/capabilities.json` to `built` once the portaliq tasks land.
+- [x] 5.3 Set `pub-restricted` in `openspec/parity/capabilities.json` to `built` once the portaliq tasks land.
+  - 5 Dec 2026: `pub-restricted` is `built` (opencatalogi `yes`), evidence naming both halves.

@@ -109,7 +109,7 @@ class FederationHostPolicy {
 	 *
 	 * @return boolean True when allowlisted hosts are delegated too.
 	 *
-	 * @spec openspec/changes/opencatalogi-delegate-broadcast-to-or-webhooks/specs/federation/spec.md#requirement-dead-letter-visibility-fed-or-002
+	 * @spec openspec/changes/archive/2026-12-05-opencatalogi-delegate-broadcast-to-or-webhooks/specs/federation/spec.md#requirement-dead-letter-visibility-fed-or-002
 	 */
 	public function delegatesAllowlistedHosts(): bool {
 		if (trim($this->config->getValueString(AppIdentity::APP_ID, self::CONFIG_ALLOWLIST, '')) === '') {

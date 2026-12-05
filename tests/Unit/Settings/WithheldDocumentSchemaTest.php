@@ -15,7 +15,7 @@
  *
  * @link https://www.OpenCatalogi.nl
  *
- * @spec openspec/changes/woo-decision-shows-what-was-withheld/specs/publications/spec.md#requirement-a-withheld-document-is-recorded-apart-from-the-publication-and-is-not-public-req-wdw-001
+ * @spec openspec/changes/archive/2026-12-05-woo-decision-shows-what-was-withheld/specs/publications/spec.md#requirement-a-withheld-document-is-recorded-apart-from-the-publication-and-is-not-public-req-wdw-001
  */
 
 declare(strict_types=1);
