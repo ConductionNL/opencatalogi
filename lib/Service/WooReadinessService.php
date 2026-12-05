@@ -189,103 +189,54 @@ class WooReadinessService implements HarvesterReadinessServiceInterface {
 	 *
 	 * @spec openspec/changes/woo-index-harvester-readiness/specs/woo-compliance/spec.md
 	 * @spec openspec/changes/archive/2026-11-25-woo-national-output-assurance/specs/woo-compliance/spec.md#requirement-the-sitemaps-are-reconciled-against-the-register-daily-req-wno-003
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 * @SuppressWarnings(PHPMD.StaticAccess) DiwooSitemapReconciliation::lastResults() reads the stored results.
 	 */
 	public function runCheck(): array {
 		$this->requestCount = 0;
 		$this->diwooVersion = null;
 
+		$catalogs = $this->getWooEnabledCatalogs();
 		$baseUrl = rtrim($this->urlGenerator->getBaseUrl(), '/');
+		$checks = $this->instanceChecks(catalogs: $catalogs, baseUrl: $baseUrl);
+
 		$registration = $this->getRegistrationConfig();
-		$report = $this->reportOf(
-			checks: $this->readinessChecks(baseUrl: $baseUrl, registration: $registration),
-			context: ['baseUrl' => $baseUrl, 'registration' => $registration]
-		);
+		$checks[] = $this->checkRegistration(registration: $registration, baseUrl: $baseUrl);
+		if ($this->sections->incidents !== null) {
+			$checks[] = $this->checkIncidentGroup();
+		}
+
+		$report = [
+			'verdict' => $this->computeVerdict(checks: $checks),
+			'checkedAt' => (new DateTime())->format(DATE_ATOM),
+			'baseUrl' => $baseUrl,
+			'checks' => $checks,
+			'registration' => $registration,
+			// REQ-WIM-004: where the Woo-index fields come from.
+			'mapping' => ($this->sections->fieldMapper?->source() ?? PublicationIndexFieldMapper::BUILT_IN_SOURCE),
+		];
+		// The Woo requests not yet handed to dossiq (REQ-WHD-003). Reported, not
+		// a check: they say nothing about whether the index can harvest.
+		if ($this->sections->handover !== null) {
+			$report['wooRequests'] = $this->sections->handover->report();
+		}
+
+		// Reads of the Woo schemas OpenRegister logged under its unclassified
+		// activity in the last 30 days (REQ-WAB-001). Reported, not a check.
+		if ($this->sections->readAttribution !== null) {
+			$report['readLogging'] = $this->sections->readAttribution->report();
+		}
+
+		// The last daily reconciliation of the sitemaps against the register (REQ-WNO-003).
+		$reconciliation = DiwooSitemapReconciliation::lastResults(config: $this->config);
+		if ($reconciliation !== null) {
+			$report['reconciliation'] = $reconciliation;
+		}
 
 		$this->persistReport(report: $report);
 		$this->raiseWhenNotReady(report: $report);
 
 		return $report;
 	}//end runCheck()
-
-	/**
-	 * Every readiness check: the instance's per-catalogue checks, the
-	 * registration, and the incident group when incidents are reported.
-	 *
-	 * @param string               $baseUrl      The instance's base URL.
-	 * @param array<string, mixed> $registration The registration configuration.
-	 *
-	 * @return array<int, array<string, mixed>> The checks.
-	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
-	 */
-	private function readinessChecks(string $baseUrl, array $registration): array {
-		$checks = $this->instanceChecks(catalogs: $this->getWooEnabledCatalogs(), baseUrl: $baseUrl);
-		$checks[] = $this->checkRegistration(registration: $registration, baseUrl: $baseUrl);
-		if ($this->sections->incidents !== null) {
-			$checks[] = $this->checkIncidentGroup();
-		}
-
-		return $checks;
-	}//end readinessChecks()
-
-	/**
-	 * The report of these checks: their verdict, when, where, the registration,
-	 * where the Woo-index fields come from (REQ-WIM-004) and the side reports.
-	 *
-	 * @param array<int, array<string, mixed>>                     $checks  The checks.
-	 * @param array{baseUrl: string, registration: array<string, mixed>} $context The base URL and the registration.
-	 *
-	 * @return array<string, mixed> The report.
-	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
-	 */
-	private function reportOf(array $checks, array $context): array {
-		return $this->withSideReports(
-			report: [
-				'verdict' => $this->computeVerdict(checks: $checks),
-				'checkedAt' => (new DateTime())->format(DATE_ATOM),
-				'baseUrl' => $context['baseUrl'],
-				'checks' => $checks,
-				'registration' => $context['registration'],
-				'mapping' => ($this->sections->fieldMapper?->source() ?? PublicationIndexFieldMapper::BUILT_IN_SOURCE),
-			]
-		);
-	}//end reportOf()
-
-	/**
-	 * The reports beside the checks, each only when its section is there.
-	 *
-	 * The Woo requests not yet handed to dossiq (REQ-WHD-003), the reads of the
-	 * Woo schemas OpenRegister logged under its unclassified activity in the
-	 * last 30 days (REQ-WAB-001) and the last daily reconciliation of the
-	 * sitemaps against the register (REQ-WNO-003). Reported, not checks: they
-	 * say nothing about whether the index can harvest.
-	 *
-	 * @param array<string, mixed> $report The report so far.
-	 *
-	 * @return array<string, mixed> The report with its side reports.
-	 *
-	 * @SuppressWarnings(PHPMD.StaticAccess) DiwooSitemapReconciliation::lastResults() reads the stored results.
-	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
-	 */
-	private function withSideReports(array $report): array {
-		if ($this->sections->handover !== null) {
-			$report['wooRequests'] = $this->sections->handover->report();
-		}
-
-		if ($this->sections->readAttribution !== null) {
-			$report['readLogging'] = $this->sections->readAttribution->report();
-		}
-
-		$reconciliation = DiwooSitemapReconciliation::lastResults(config: $this->config);
-		if ($reconciliation !== null) {
-			$report['reconciliation'] = $reconciliation;
-		}
-
-		return $report;
-	}//end withSideReports()
 
 	/**
 	 * Fail while nobody receives the pipeline incidents: a failure then reaches no one (REQ-WNO-004).
