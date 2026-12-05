@@ -189,7 +189,7 @@
 					"request": {
 						"method": "PUT",
 						"header": [{ "key": "Content-Type", "value": "application/json" }],
-						"body": { "mode": "raw", "raw": "{\n    \"title\": \"Publications\",\n    \"summary\": \"The main publications catalog\",\n    \"listed\": true,\n    \"status\": \"stable\",\n    \"slug\": \"publications\",\n    \"registers\": [\"{{nc2CatalogRegisterId}}\"],\n    \"schemas\": [\"{{nc2PublicationSchemaId}}\"],\n    \"published\": \"2025-01-01T00:00:00+00:00\"\n}" },
+						"body": { "mode": "raw", "raw": "{\n    \"title\": \"Publications\",\n    \"summary\": \"The main publications catalog\",\n    \"listed\": true,\n    \"slug\": \"publications\",\n    \"registers\": [\"{{nc2CatalogRegisterId}}\"],\n    \"schemas\": [\"{{nc2PublicationSchemaId}}\"],\n    \"published\": \"2025-01-01T00:00:00+00:00\"\n}" },
 						"url": { "raw": "{{nc2Url}}/index.php/apps/openregister/api/objects/{{nc2CatalogRegisterId}}/{{nc2CatalogSchemaId}}/{{nc2DefaultCatalogId}}", "host": ["{{nc2Url}}"], "path": ["index.php", "apps", "openregister", "api", "objects", "{{nc2CatalogRegisterId}}", "{{nc2CatalogSchemaId}}", "{{nc2DefaultCatalogId}}"] }
 					}
 				},
@@ -356,7 +356,7 @@
 					"request": {
 						"method": "POST",
 						"header": [{ "key": "Content-Type", "value": "application/json" }],
-						"body": { "mode": "raw", "raw": "{\n    \"catalogusId\": \"0f3d6c1e-5a2b-4c7d-8e9f-000000000001\",\n    \"title\": \"Federation Remote (Seeded)\",\n    \"summary\": \"Seeded listing pointing to Instance 2 — workaround for directory RBAC issue\",\n    \"directory\": \"{{nc2Internal}}/index.php/apps/opencatalogi/api/directory\",\n    \"search\": \"{{nc2Internal}}/index.php/apps/opencatalogi/api/search\",\n    \"publications\": \"{{nc2Internal}}/index.php/apps/opencatalogi/api/federation/publications\",\n    \"integrationLevel\": \"search\",\n    \"default\": false,\n    \"status\": \"stable\",\n    \"statusCode\": 200,\n    \"published\": \"2025-01-01T00:00:00+00:00\"\n}" },
+						"body": { "mode": "raw", "raw": "{\n    \"catalogusId\": \"0f3d6c1e-5a2b-4c7d-8e9f-000000000001\",\n    \"title\": \"Federation Remote (Seeded)\",\n    \"summary\": \"Seeded listing pointing to Instance 2 — workaround for directory RBAC issue\",\n    \"directory\": \"{{nc2Internal}}/index.php/apps/opencatalogi/api/directory\",\n    \"search\": \"{{nc2Internal}}/index.php/apps/opencatalogi/api/search\",\n    \"publications\": \"{{nc2Internal}}/index.php/apps/opencatalogi/api/federation/publications\",\n    \"integrationLevel\": \"search\",\n    \"default\": false,\n    \"statusCode\": 200,\n    \"published\": \"2025-01-01T00:00:00+00:00\"\n}" },
 						"url": { "raw": "{{nc1Url}}/index.php/apps/opencatalogi/api/listings", "host": ["{{nc1Url}}"], "path": ["index.php", "apps", "opencatalogi", "api", "listings"] }
 					}
 				},
@@ -515,6 +515,7 @@
 						"    console.log('✅ Non-admin update rejected: ' + pm.response.code);",
 						"});"
 					], "type": "text/javascript" }}],
+					"protocolProfileBehavior": { "disableCookies": true },
 					"request": {
 						"auth": { "type": "basic", "basic": [
 							{ "key": "username", "value": "{{nonAdminUsername}}", "type": "string" },
@@ -548,6 +549,7 @@
 						"    console.log('✅ Non-admin delete rejected: ' + pm.response.code);",
 						"});"
 					], "type": "text/javascript" }}],
+					"protocolProfileBehavior": { "disableCookies": true },
 					"request": {
 						"auth": { "type": "basic", "basic": [
 							{ "key": "username", "value": "{{nonAdminUsername}}", "type": "string" },
@@ -578,6 +580,7 @@
 						"    console.log('✅ Non-admin create rejected: ' + pm.response.code);",
 						"});"
 					], "type": "text/javascript" }}],
+					"protocolProfileBehavior": { "disableCookies": true },
 					"request": {
 						"auth": { "type": "basic", "basic": [
 							{ "key": "username", "value": "{{nonAdminUsername}}", "type": "string" },
@@ -597,6 +600,7 @@
 						"    console.log('✅ Non-admin add-directory rejected: ' + pm.response.code);",
 						"});"
 					], "type": "text/javascript" }}],
+					"protocolProfileBehavior": { "disableCookies": true },
 					"request": {
 						"auth": { "type": "basic", "basic": [
 							{ "key": "username", "value": "{{nonAdminUsername}}", "type": "string" },
@@ -616,6 +620,7 @@
 						"    console.log('✅ Non-admin sync rejected: ' + pm.response.code);",
 						"});"
 					], "type": "text/javascript" }}],
+					"protocolProfileBehavior": { "disableCookies": true },
 					"request": {
 						"auth": { "type": "basic", "basic": [
 							{ "key": "username", "value": "{{nonAdminUsername}}", "type": "string" },
@@ -741,7 +746,7 @@
 					"request": {
 						"method": "POST",
 						"header": [{ "key": "Content-Type", "value": "application/json" }],
-						"body": { "mode": "raw", "raw": "{\n    \"catalogusId\": \"0f3d6c1e-5a2b-4c7d-8e9f-000000000003\",\n    \"title\": \"Federation Home (Seeded)\",\n    \"summary\": \"Reverse listing pointing to Instance 1\",\n    \"directory\": \"http://nc-fed-1/index.php/apps/opencatalogi/api/directory\",\n    \"search\": \"http://nc-fed-1/index.php/apps/opencatalogi/api/search\",\n    \"publications\": \"http://nc-fed-1/index.php/apps/opencatalogi/api/federation/publications\",\n    \"integrationLevel\": \"search\",\n    \"default\": false,\n    \"status\": \"stable\",\n    \"statusCode\": 200,\n    \"published\": \"2025-01-01T00:00:00+00:00\"\n}" },
+						"body": { "mode": "raw", "raw": "{\n    \"catalogusId\": \"0f3d6c1e-5a2b-4c7d-8e9f-000000000003\",\n    \"title\": \"Federation Home (Seeded)\",\n    \"summary\": \"Reverse listing pointing to Instance 1\",\n    \"directory\": \"http://nc-fed-1/index.php/apps/opencatalogi/api/directory\",\n    \"search\": \"http://nc-fed-1/index.php/apps/opencatalogi/api/search\",\n    \"publications\": \"http://nc-fed-1/index.php/apps/opencatalogi/api/federation/publications\",\n    \"integrationLevel\": \"search\",\n    \"default\": false,\n    \"statusCode\": 200,\n    \"published\": \"2025-01-01T00:00:00+00:00\"\n}" },
 						"url": { "raw": "{{nc2Url}}/index.php/apps/opencatalogi/api/listings", "host": ["{{nc2Url}}"], "path": ["index.php", "apps", "opencatalogi", "api", "listings"] }
 					}
 				},
