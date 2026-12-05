@@ -241,7 +241,7 @@ class PublicDocumentsTest extends TestCase {
 		$this->query->method('findObjectInCatalog')->willReturn($entity);
 
 		$node = function (int $id): Node {
-			$node = $this->createMock(Node::class);
+			$node = $this->createMock(originalClassName: Node::class);
 			$node->method('getId')->willReturn($id);
 			return $node;
 		};
@@ -253,6 +253,9 @@ class PublicDocumentsTest extends TestCase {
 			}
 
 			/**
+			 * @param string $object          The publication.
+			 * @param bool   $sharedFilesOnly Only the shared files.
+			 *
 			 * @return array<int, Node>
 			 */
 			public function getFiles(string $object, bool $sharedFilesOnly): array {
@@ -260,34 +263,42 @@ class PublicDocumentsTest extends TestCase {
 			}
 
 			/**
+			 * @param Node $node The file; file 9 was withdrawn.
+			 *
 			 * @return array<string, mixed>
 			 */
 			public function formatFile(Node $node): array {
 				$id = $node->getId();
-				return ['id' => $id, 'title' => 'file-' . $id, 'depublished' => ($id === 9 ? '2026-01-02' : null)];
+				$depublished = null;
+				if ($id === 9) {
+					$depublished = '2026-01-02';
+				}
+
+				return ['id' => $id, 'title' => 'file-' . $id, 'depublished' => $depublished];
 			}
 		};
-		$lookup = $this->createMock(OpenRegisterLookup::class);
+		$lookup = $this->createMock(originalClassName: OpenRegisterLookup::class);
 		$lookup->method('installedObjectService')->willReturn(new \stdClass());
 		$lookup->method('installedService')->willReturn($files);
-		$urls = $this->createMock(IURLGenerator::class);
+		$urls = $this->createMock(originalClassName: IURLGenerator::class);
 		$urls->method('linkToRouteAbsolute')->willReturn('url');
 		$documents = new PublicDocuments(
 			catalogs: $this->catalogs,
 			query: $this->query,
 			openRegister: $lookup,
 			urls: $urls,
-			mapper: $this->createMock(SitemapDocumentMapper::class),
-			logger: $this->createMock(LoggerInterface::class)
+			mapper: $this->createMock(originalClassName: SitemapDocumentMapper::class),
+			logger: $this->createMock(originalClassName: LoggerInterface::class)
 		);
 
 		$found = $documents->find(catalogSlug: 'woo', publicationId: 'pub-1', documentId: '42');
-		$this->assertNotNull($found);
-		$this->assertSame('woo', $found['slug']);
-		$this->assertSame('42', $found['document']['documentId']);
-		$this->assertSame(2, $found['document']['position']);
-		$this->assertSame(1, $documents->find(catalogSlug: 'woo', publicationId: 'pub-1', documentId: '7')['document']['position']);
-		$this->assertNull($documents->find(catalogSlug: 'woo', publicationId: 'pub-1', documentId: '99'));
-		$this->assertNull($documents->find(catalogSlug: 'woo', publicationId: 'pub-1', documentId: '9'));
+		$this->assertNotNull(actual: $found);
+		$this->assertSame(expected: 'woo', actual: $found['slug']);
+		$this->assertSame(expected: '42', actual: $found['document']['documentId']);
+		$this->assertSame(expected: 2, actual: $found['document']['position']);
+		$first = $documents->find(catalogSlug: 'woo', publicationId: 'pub-1', documentId: '7');
+		$this->assertSame(expected: 1, actual: $first['document']['position']);
+		$this->assertNull(actual: $documents->find(catalogSlug: 'woo', publicationId: 'pub-1', documentId: '99'));
+		$this->assertNull(actual: $documents->find(catalogSlug: 'woo', publicationId: 'pub-1', documentId: '9'));
 	}//end testOneDocumentIsFoundWithItsPositionInTheStoredOrder()
 }//end class
