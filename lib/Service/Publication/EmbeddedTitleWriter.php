@@ -140,16 +140,31 @@ class EmbeddedTitleWriter {
 			return $refusal;
 		}
 
+		return $this->stored(file: $file, titled: ['bytes' => $after, 'hashBefore' => $hash, 'verification' => $verification]);
+	}//end write()
+
+	/**
+	 * Put the bytes with the title on the copy; the outcome names both hashes, and a redacted copy's clean verdict.
+	 *
+	 * @param File                                                                                     $file   The copy.
+	 * @param array{bytes: string, hashBefore: string, verification: array<string, mixed>|null} $titled The bytes with the title, the sha256 of the bytes as they were and the clean verdict of a redacted copy.
+	 *
+	 * @return array{status: string, hashBefore: string|null, hashAfter: string|null, reason?: string, verdict?: string}
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 * @spec openspec/changes/archive/2026-11-29-published-file-carries-its-facts/tasks.md#task-2.2b
+	 */
+	private function stored(File $file, array $titled): array {
 		try {
-			$file->putContent($after);
+			$file->putContent($titled['bytes']);
 		} catch (Throwable $e) {
-			return $this->failed(file: $file, hash: $hash, error: $e);
+			return $this->failed(file: $file, hash: $titled['hashBefore'], error: $e);
 		}
 
-		$outcome = self::outcome(status: self::WRITTEN, before: $hash, after: hash('sha256', $after));
+		$outcome = self::outcome(status: self::WRITTEN, before: $titled['hashBefore'], after: hash('sha256', $titled['bytes']));
 
-		return $this->withVerdict(file: $file, outcome: $outcome, verification: $verification);
-	}//end write()
+		return $this->withVerdict(file: $file, outcome: $outcome, verification: $titled['verification']);
+	}//end stored()
 
 	/**
 	 * For a redacted copy, OpenRegister's verdict on the bytes with the title,

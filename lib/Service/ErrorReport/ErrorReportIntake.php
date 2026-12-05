@@ -118,14 +118,7 @@ class ErrorReportIntake implements ErrorReportIntakeInterface {
 		}
 
 		$report = self::withContact(
-			report: [
-				'publication' => $publicationId,
-				'catalog' => $target['catalog'],
-				'message' => trim((string) $message),
-				'status' => 'new',
-				'createdAt' => (new DateTimeImmutable())->format(DateTimeInterface::ATOM),
-				'moderators' => $target['moderators'],
-			],
+			report: self::newReport(target: $target + ['publication' => $publicationId], message: $message),
 			contact: $contact
 		);
 
@@ -183,6 +176,28 @@ class ErrorReportIntake implements ErrorReportIntakeInterface {
 
 		return new ObjectFindTarget(register: $register, schema: $schema);
 	}//end reportTarget()
+
+	/**
+	 * A new report on a publication, before the reader's contact is added.
+	 *
+	 * @param array{catalog: string, moderators: list<string>, publication: string} $target  The catalogue, its moderators and the publication.
+	 * @param mixed                                                                $message The report text as posted.
+	 *
+	 * @return array<string, mixed> The report.
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 * @spec openspec/changes/archive/2026-11-24-publication-detail-for-the-portal/tasks.md#5.1
+	 */
+	private static function newReport(array $target, mixed $message): array {
+		return [
+			'publication' => $target['publication'],
+			'catalog' => $target['catalog'],
+			'message' => trim((string) $message),
+			'status' => 'new',
+			'createdAt' => (new DateTimeImmutable())->format(DateTimeInterface::ATOM),
+			'moderators' => $target['moderators'],
+		];
+	}//end newReport()
 
 	/**
 	 * A report with the reader's contact address, when they left one.
