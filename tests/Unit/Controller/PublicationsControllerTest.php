@@ -2870,6 +2870,30 @@ class PublicationsControllerTest extends TestCase {
 	}
 
 	/**
+	 * The attachments of an unknown UUID answer the same 404 body as the
+	 * publication itself, without the exception's class.
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 *
+	 * @return void
+	 */
+	public function testTheAttachmentsOfAnUnknownUuidAnswerTheSameNotFound(): void {
+		$this->mockObjectService();
+		$this->catalogiService->method('getCatalogBySlug')
+			->willReturn(['title' => 'Test', 'schemas' => [1], 'registers' => [1]]);
+		$this->queryService = $this->newQueryServiceDouble();
+		$this->queryService->method('findObjectInCatalog')
+			->willThrowException(new \OCP\AppFramework\Db\DoesNotExistException('gone'));
+		$this->request->method('getParams')->willReturn([]);
+
+		$response = $this->newControllerWithQueryService()->attachments(catalogSlug: 'test-catalog', id: 'pub-404');
+
+		$this->assertSame(expected: 404, actual: $response->getStatus());
+		$this->assertSame(expected: ['error', 'message', 'id', 'catalogSlug'], actual: array_keys($response->getData()));
+		$this->assertSame(expected: 'pub-404', actual: $response->getData()['id']);
+	}
+
+	/**
 	 * An unknown UUID answers 404 with a message, and the storage error text it came from stays out (REQ-PUB-011).
 	 *
 	 * @spec openspec/changes/publications/tasks.md#task-9

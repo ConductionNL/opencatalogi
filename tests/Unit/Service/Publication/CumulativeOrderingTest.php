@@ -73,4 +73,17 @@ final class CumulativeOrderingTest extends TestCase {
 
 		$this->assertSame(expected: ['Apple', 'Cherry', 'Banana'], actual: array_column(array: $ordered, column_key: 'title'));
 	}
+
+	/**
+	 * Each id once, the first occurrence kept, uuid read when there is no id.
+	 *
+	 * @return void
+	 */
+	public function testEachIdIsKeptOnceInOrder(): void {
+		$results = [['id' => 'a', 'n' => 1], ['uuid' => 'b'], ['id' => 'a', 'n' => 2], ['uuid' => 'b'], ['title' => 'zonder id']];
+
+		$unique = (new CumulativeOrdering())->uniqueById(results: $results);
+
+		$this->assertSame(expected: [['id' => 'a', 'n' => 1], ['uuid' => 'b'], ['title' => 'zonder id']], actual: $unique);
+	}
 }//end class
