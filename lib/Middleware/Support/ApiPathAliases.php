@@ -141,41 +141,65 @@ final class ApiPathAliases {
 	 * @return array<string,array<array-key,mixed>> The declaration with the aliases added to `routes`.
 	 *
 	 * @spec openspec/specs/api-documentation/spec.md
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	public static function withVersionedAliases(array $routes): array {
-		$declared = [];
+		$original         = array_values($routes['routes'] ?? []);
+		$insertAt         = self::afterLastVersionedRoute(routes: $original);
+		$aliases          = self::aliasesOf(routes: $original, declared: array_fill_keys(array_map(self::key(...), $original), true));
+		$routes['routes'] = array_merge(array_slice($original, 0, $insertAt), $aliases, array_slice($original, $insertAt));
+
+		return $routes;
+	}//end withVersionedAliases()
+
+	/**
+	 * The position right after the last route declared under `/api/v1/`, or 0 when there is none.
+	 *
+	 * @param list<array<string,mixed>> $routes The declared routes.
+	 *
+	 * @return int The position.
+	 *
+	 * @spec openspec/specs/api-documentation/spec.md
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 */
+	private static function afterLastVersionedRoute(array $routes): int {
 		$insertAt = 0;
-		foreach (array_values($routes['routes'] ?? []) as $index => $route) {
-			$declared[self::key(route: $route)] = true;
+		foreach ($routes as $index => $route) {
 			if (str_starts_with('/'.ltrim((string) ($route['url'] ?? ''), '/'), self::VERSION_PREFIX.'/') === true) {
 				$insertAt = ($index + 1);
 			}
 		}
 
+		return $insertAt;
+	}//end afterLastVersionedRoute()
+
+	/**
+	 * An `/api/v1/` alias of every deprecated route that is not the API fallback and not already declared.
+	 *
+	 * @param list<array<string,mixed>> $routes   The declared routes.
+	 * @param array<string,true>        $declared The keys of the declared routes.
+	 *
+	 * @return list<array<string,mixed>> The aliases, in the order of the routes they copy.
+	 *
+	 * @spec openspec/specs/api-documentation/spec.md
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 */
+	private static function aliasesOf(array $routes, array $declared): array {
 		$aliases = [];
-		foreach (($routes['routes'] ?? []) as $route) {
+		foreach ($routes as $route) {
 			$url = '/'.ltrim((string) ($route['url'] ?? ''), '/');
 			if (self::isDeprecated(path: $url) === false || self::isApiFallback(route: $route) === true) {
 				continue;
 			}
 
-			$alias = array_merge(
-				$route,
-				[
-					'url'     => self::versioned(path: self::renamed(path: $url)),
-					'postfix' => ($route['postfix'] ?? '').'v1',
-				]
-			);
+			$alias = array_merge($route, ['url' => self::versioned(path: self::renamed(path: $url)), 'postfix' => ($route['postfix'] ?? '').'v1']);
 			if (isset($declared[self::key(route: $alias)]) === false) {
 				$aliases[] = $alias;
 			}
 		}
 
-		$original         = array_values($routes['routes'] ?? []);
-		$routes['routes'] = array_merge(array_slice($original, 0, $insertAt), $aliases, array_slice($original, $insertAt));
-
-		return $routes;
-	}//end withVersionedAliases()
+		return $aliases;
+	}//end aliasesOf()
 
 	/**
 	 * Whether a route is the API fallback, a single placeholder after `/api/` that spans segments.

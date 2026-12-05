@@ -117,37 +117,14 @@ class ProvideManifestConfigStateListener implements IEventListener {
 	 * @spec exclude ADR-040 AppHost gap fix; relocates UiController's specced initial-state provision, controller-independent.
 	 * @spec openspec/changes/fix-woo-capability-provisioning/specs/woo-transparency/spec.md#requirement-every-manifest-resolve-sentinel-is-backed-by-provided-initial-state-woo-prov-003
 	 * @spec openspec/specs/features-roadmap/spec.md#requirement-the-features-and-roadmap-page-lists-the-shipped-features-frm-001
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	public function handle(Event $event): void {
-		if (($event instanceof BeforeTemplateRenderedEvent) === false) {
+		if ($this->rendersTheSpa(event: $event) === false) {
 			return;
 		}
 
-		$response = $event->getResponse();
-		if ($response->getApp() !== AppIdentity::APP_ID
-			|| $response->getTemplateName() !== self::SPA_TEMPLATE
-		) {
-			return;
-		}
-
-		foreach (self::MANIFEST_CONFIG_KEYS as $key) {
-			$value = $this->appConfig->getValueString(AppIdentity::APP_ID, $key, '');
-			if ($value !== '') {
-				$this->initialState->provideInitialState($key, $value);
-			}
-		}
-
-		// Surface the resolved national-directory URL (override key, falling back
-		// to the canonical constant) so the Add-Directory modal and the
-		// first-time-setup federation step default to a single source of truth.
-		$this->initialState->provideInitialState(
-			'default_directory_url',
-			$this->appConfig->getValueString(
-				AppIdentity::APP_ID,
-				'default_directory_url',
-				AppIdentity::DEFAULT_DIRECTORY_URL
-			)
-		);
+		$this->provideManifestConfig();
 
 		// Every page shows the staging banner while the instance is in staging
 		// (instance-staging-mode REQ-STG-001); an unreadable mode reads as staging.
@@ -159,6 +136,51 @@ class ProvideManifestConfigStateListener implements IEventListener {
 		}
 
 	}//end handle()
+
+	/**
+	 * Whether the event renders this app's SPA index page.
+	 *
+	 * @param Event $event The dispatched event.
+	 *
+	 * @return bool True for this app's `index` template.
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 */
+	private function rendersTheSpa(Event $event): bool {
+		if (($event instanceof BeforeTemplateRenderedEvent) === false) {
+			return false;
+		}
+
+		$response = $event->getResponse();
+
+		return $response->getApp() === AppIdentity::APP_ID && $response->getTemplateName() === self::SPA_TEMPLATE;
+	}//end rendersTheSpa()
+
+	/**
+	 * Provide every non-empty manifest config value and the resolved national-directory URL.
+	 *
+	 * The directory URL falls back to the canonical constant, so the
+	 * Add-Directory modal and the first-time-setup federation step default to a
+	 * single source of truth.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/fix-woo-capability-provisioning/specs/woo-transparency/spec.md#requirement-every-manifest-resolve-sentinel-is-backed-by-provided-initial-state-woo-prov-003
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 */
+	private function provideManifestConfig(): void {
+		foreach (self::MANIFEST_CONFIG_KEYS as $key) {
+			$value = $this->appConfig->getValueString(AppIdentity::APP_ID, $key, '');
+			if ($value !== '') {
+				$this->initialState->provideInitialState($key, $value);
+			}
+		}
+
+		$this->initialState->provideInitialState(
+			'default_directory_url',
+			$this->appConfig->getValueString(AppIdentity::APP_ID, 'default_directory_url', AppIdentity::DEFAULT_DIRECTORY_URL)
+		);
+	}//end provideManifestConfig()
 
 	/**
 	 * The features the Features and roadmap page lists, or null when the file is missing or not a list.

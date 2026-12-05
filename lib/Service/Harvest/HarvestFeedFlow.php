@@ -220,6 +220,7 @@ class HarvestFeedFlow {
 	 *
 	 * @spec openspec/changes/archive/2026-11-29-harvest-observability/tasks.md#task-2.1
 	 * @spec openspec/changes/archive/2026-11-29-harvest-feed-intake/tasks.md#task-4.1
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	private function latestRun(string $flowId): ?array {
 		$viewerClass = self::FLOW_RUN_VIEWER;
@@ -236,16 +237,7 @@ class HarvestFeedFlow {
 			return null;
 		}
 
-		$json    = $run->jsonSerialize();
-		$summary = ($this->itemsOf(mapper: $mapper, viewer: $viewer, json: $json)[0] ?? null);
-		// OpenRegister carries a run's items as {json, binary, pairedItem}.
-		if (is_array($summary) === true && is_array($summary['json'] ?? null) === true) {
-			$summary = $summary['json'];
-		}
-
-		if (is_array($summary) === false) {
-			$summary = null;
-		}
+		$json = $run->jsonSerialize();
 
 		return [
 			'id' => ($json['uuid'] ?? null),
@@ -253,9 +245,34 @@ class HarvestFeedFlow {
 			'created' => ($json['created'] ?? null),
 			'updated' => ($json['updated'] ?? null),
 			'error' => ($json['error'] ?? null),
-			'summary' => $summary,
+			'summary' => $this->summaryOf(item: ($this->itemsOf(mapper: $mapper, viewer: $viewer, json: $json)[0] ?? null)),
 		];
 	}//end latestRun()
+
+	/**
+	 * The harvest summary a run's first item carries, or null when it carries none.
+	 *
+	 * OpenRegister carries a run's items as {json, binary, pairedItem}; a bare
+	 * summary is read as it is.
+	 *
+	 * @param mixed $item The run's first item.
+	 *
+	 * @return array<string, mixed>|null The summary.
+	 *
+	 * @spec openspec/changes/archive/2026-11-29-harvest-observability/tasks.md#task-2.1
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 */
+	private function summaryOf($item): ?array {
+		if (is_array($item) === true && is_array($item['json'] ?? null) === true) {
+			return $item['json'];
+		}
+
+		if (is_array($item) === false) {
+			return null;
+		}
+
+		return $item;
+	}//end summaryOf()
 
 	/**
 	 * The items of a run. latestRunsByFlow() answers summary rows without

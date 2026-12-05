@@ -2595,6 +2595,7 @@ class DirectoryService implements DirectoryServiceInterface {
 	 * @throws DoesNotExistException|MultipleObjectsReturnedException
 	 *
 	 * @spec openspec/specs/federation/spec.md
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	public function getPublication(string $publicationId, array $guzzleConfig = []): ?array {
 		$directories = $this->getUniqueDirectories(availableOnly: true);
@@ -2602,10 +2603,29 @@ class DirectoryService implements DirectoryServiceInterface {
 			return null;
 		}
 
-		// `/api/publications/{id}` is the catalogue-slug route and 404s once
-		// the peer renamed its seed catalogue (REQ-FOR-002, issue #1648), so
-		// the lookup goes to the peer's federation endpoint.
-		$lookup = [
+		$lookup  = $this->publicationLookup(publicationId: $publicationId, guzzleConfig: $guzzleConfig);
+		$targets = $this->peerTargets(directories: $directories, lookup: $lookup);
+
+		return $this->firstAnswer(answers: $this->fetchFromPeers(targets: $targets, lookup: $lookup), targets: $targets);
+	}//end getPublication()
+
+	/**
+	 * The peer lookup of one publication.
+	 *
+	 * `/api/publications/{id}` is the catalogue-slug route and 404s once the
+	 * peer renamed its seed catalogue (REQ-FOR-002, issue #1648), so the lookup
+	 * goes to the peer's federation endpoint.
+	 *
+	 * @param string               $publicationId The publication.
+	 * @param array<string, mixed> $guzzleConfig  The Guzzle configuration.
+	 *
+	 * @return array<string, mixed> The lookup: guzzleConfig, query, endpointFor and parse.
+	 *
+	 * @spec openspec/specs/federation/spec.md
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 */
+	private function publicationLookup(string $publicationId, array $guzzleConfig): array {
+		return [
 			'guzzleConfig' => $guzzleConfig,
 			'query' => $this->peerQuery(guzzleConfig: $guzzleConfig, extraQuery: []),
 			'endpointFor' => static fn (string $directoryUrl): string => self::peerFederationPublicationsUrl(url: $directoryUrl)
@@ -2618,22 +2638,31 @@ class DirectoryService implements DirectoryServiceInterface {
 				return ['data' => $data];
 			},
 		];
-		$targets = $this->peerTargets(directories: $directories, lookup: $lookup);
-		$answers = $this->fetchFromPeers(targets: $targets, lookup: $lookup);
+	}//end publicationLookup()
 
+	/**
+	 * The first peer answer, with the peer that gave it, or null when none answered.
+	 *
+	 * @param array<int, array{data: mixed}|null>          $answers The answers, by target.
+	 * @param array<int, array{name: string, url: string}> $targets The peers asked.
+	 *
+	 * @return array{result: mixed, source: array<string, string>}|null The answer.
+	 *
+	 * @spec openspec/specs/federation/spec.md
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 */
+	private function firstAnswer(array $answers, array $targets): ?array {
 		foreach ($answers as $index => $answer) {
 			if ($answer !== null) {
 				return [
 					'result' => $answer['data'],
-					'source' => [
-						$targets[$index]['name'] => $targets[$index]['url'],
-					],
+					'source' => [$targets[$index]['name'] => $targets[$index]['url']],
 				];
 			}
 		}
 
 		return null;
-	}//end getPublication()
+	}//end firstAnswer()
 
 	/**
 	 * The attachments of a publication another instance holds.
