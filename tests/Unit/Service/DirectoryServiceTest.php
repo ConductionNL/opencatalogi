@@ -3123,6 +3123,24 @@ class DirectoryServiceTest extends TestCase {
 	// getPublication – additional coverage
 	// =========================================================================
 
+	/**
+	 * The first peer that answered gives the publication and is named as its source; no answer is null.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 */
+	public function testTheFirstPeerThatAnsweredIsTheSource(): void {
+		$method  = new \ReflectionMethod(objectOrMethod: $this->service, method: 'firstAnswer');
+		$targets = [['name' => 'Peer A', 'url' => 'https://a.example'], ['name' => 'Peer B', 'url' => 'https://b.example']];
+
+		$this->assertSame(
+			expected: ['result' => ['id' => 'pub-123'], 'source' => ['Peer B' => 'https://b.example']],
+			actual: $method->invoke($this->service, [null, ['data' => ['id' => 'pub-123']]], $targets)
+		);
+		$this->assertNull(actual: $method->invoke($this->service, [null, null], $targets));
+	}//end testTheFirstPeerThatAnsweredIsTheSource()
+
 	public function testGetPublicationSkipsOwnDirectory(): void {
 		$objectService = $this->createMockObjectService();
 		$this->setupOpenRegisterAvailable($objectService);
