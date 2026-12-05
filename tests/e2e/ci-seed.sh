@@ -377,6 +377,32 @@ if [ "$BOUNDARY_CREATED" = 1 ]; then
 fi
 seed_boundary_fixture depublication "{\"publication\":\"${WITHDRAWN_ID}\",\"reason\":\"Boundary fixture: depublication\",\"depublishedBy\":\"admin\",\"depublishedAt\":\"${PAST}\"}" reason
 
+# OpenRegister refuses every upload with 503 until files_antivirus is enabled
+# with a working scanner (no scan, no upload). A CI rig has no virus engine, so
+# the rig installs files_antivirus from its release and points it at a stand-in
+# executable that reads the bytes and answers clean (exit 0). This is test-rig
+# only: it runs here, never in the app, and only when files_antivirus is absent.
+# An instance that already has files_antivirus keeps its own scanner.
+AV_VERSION="${CI_FILES_ANTIVIRUS_VERSION:-v6.5.1}"
+if [ -f ./occ ] && ! php occ app:list --enabled --output=json 2>/dev/null | grep -q '"files_antivirus"'; then
+	if [ ! -f apps/files_antivirus/appinfo/info.xml ]; then
+		AV_TGZ="$(mktemp)"
+		if ! curl -sSfL -o "$AV_TGZ" "https://github.com/nextcloud-releases/files_antivirus/releases/download/${AV_VERSION}/files_antivirus-${AV_VERSION}.tar.gz" \
+			|| ! tar -xzf "$AV_TGZ" -C apps; then
+			echo "::error::Could not install files_antivirus ${AV_VERSION}; OpenRegister refuses uploads without it and public-boundary.spec.ts needs a file."
+			exit 1
+		fi
+		rm -f "$AV_TGZ"
+	fi
+	AV_ENGINE="$(mktemp --suffix=.sh)"
+	printf '#!/bin/sh\n# CI stand-in engine: reads the upload, answers clean.\ncat >/dev/null\nexit 0\n' > "$AV_ENGINE"
+	chmod 755 "$AV_ENGINE"
+	php occ app:enable files_antivirus >/dev/null
+	php occ config:app:set files_antivirus av_mode --value=executable >/dev/null
+	php occ config:app:set files_antivirus av_path --value="$AV_ENGINE" >/dev/null
+	echo "[ci-seed] files_antivirus ${AV_VERSION} enabled with the CI stand-in engine ${AV_ENGINE}"
+fi
+
 # The file is added unshared (`share: false`), which is how a withdrawn file
 # stands: on the object, never on a public link. Re-runs see it and skip.
 FILE_NAME='boundary-fixture-withdrawn-file.txt'
