@@ -146,8 +146,11 @@ class EmbeddedTitleWriter {
 	/**
 	 * Put the bytes with the title on the copy; the outcome names both hashes, and a redacted copy's clean verdict.
 	 *
-	 * @param File                                                                                     $file   The copy.
-	 * @param array{bytes: string, hashBefore: string, verification: array<string, mixed>|null} $titled The bytes with the title, the sha256 of the bytes as they were and the clean verdict of a redacted copy.
+	 * The titled array holds the bytes with the title, the sha256 of the bytes as they were
+	 * and the clean verdict of a redacted copy (null for a copy that was not redacted).
+	 *
+	 * @param File                                                                             $file   The copy.
+	 * @param array{bytes: string, hashBefore: string, verification: array<string, mixed>|null} $titled The titled bytes.
 	 *
 	 * @return array{status: string, hashBefore: string|null, hashAfter: string|null, reason?: string, verdict?: string}
 	 *

@@ -48,11 +48,11 @@ final class MetadataSuggestionDecisionsAskHermiqTest extends TestCase {
 	 * @return void
 	 */
 	protected function setUp(): void {
-		$this->store = $this->createMock(MetadataSuggestionStore::class);
+		$this->store = $this->createMock(originalClassName: MetadataSuggestionStore::class);
 		$this->store->method('isConfigured')->willReturn(true);
 		$this->store->method('forPublication')->willReturn([['field' => 'title', 'value' => 'Kept']]);
-		$this->suggestions = $this->createMock(MetadataSuggestionService::class);
-		$this->hermiq = $this->createMock(HermiqMetadataClient::class);
+		$this->suggestions = $this->createMock(originalClassName: MetadataSuggestionService::class);
+		$this->hermiq = $this->createMock(originalClassName: HermiqMetadataClient::class);
 	}//end setUp()
 
 	/**
@@ -62,24 +62,43 @@ final class MetadataSuggestionDecisionsAskHermiqTest extends TestCase {
 	 */
 	private function decisions(): MetadataSuggestionDecisions {
 		$objects = new class {
+			/**
+			 * The publication, as OpenRegister's entity.
+			 *
+			 * @param string $id      The publication's uuid.
+			 * @param mixed  $options The find options.
+			 * @param bool   $_rbac   Whether RBAC applies.
+			 *
+			 * @return object The entity.
+			 */
 			public function find(string $id, mixed $options, bool $_rbac): object {
 				return new class ($id) implements \JsonSerializable {
+					/**
+					 * The entity of one publication.
+					 *
+					 * @param string $id The publication's uuid.
+					 */
 					public function __construct(private readonly string $id) {
 					}
 
+					/**
+					 * The publication's properties.
+					 *
+					 * @return array<string, string>
+					 */
 					public function jsonSerialize(): array {
 						return ['id' => $this->id, 'title' => 'Besluit'];
 					}
 				};
 			}
 		};
-		$lookup = $this->createMock(OpenRegisterLookupInterface::class);
+		$lookup = $this->createMock(originalClassName: OpenRegisterLookupInterface::class);
 		$lookup->method('isInstalled')->willReturn(true);
 		$lookup->method('objectService')->willReturn($objects);
 		$lookup->method('registerConfiguration')->willReturn(['register' => '1', 'schema' => '2']);
-		$rights = $this->createMock(PublicationRights::class);
+		$rights = $this->createMock(originalClassName: PublicationRights::class);
 		$rights->method('mayUpdate')->willReturn(true);
-		$documents = $this->createMock(PublicationDocumentText::class);
+		$documents = $this->createMock(originalClassName: PublicationDocumentText::class);
 		$documents->method('forPublication')->willReturn('The documents.');
 
 		return new MetadataSuggestionDecisions(
@@ -89,10 +108,15 @@ final class MetadataSuggestionDecisionsAskHermiqTest extends TestCase {
 			$this->suggestions,
 			$this->hermiq,
 			$documents,
-			$this->createMock(ITimeFactory::class)
+			$this->createMock(originalClassName: ITimeFactory::class)
 		);
 	}//end decisions()
 
+	/**
+	 * Each of Hermiq's proposals is stored on the publication, in the proposals' order.
+	 *
+	 * @return void
+	 */
 	public function testEveryProposalIsStoredOnThePublicationInItsOrder(): void {
 		$this->hermiq->method('isAvailable')->willReturn(true);
 		$this->suggestions->method('hermiqFields')->with(['id' => 'p-1', 'title' => 'Besluit'])->willReturn(['wooCategory', 'summary']);
@@ -116,10 +140,18 @@ final class MetadataSuggestionDecisionsAskHermiqTest extends TestCase {
 
 		$created = $this->decisions()->askHermiq(publicationId: 'p-1', userId: 'editor');
 
-		$this->assertSame([['id' => 's-1', 'field' => 'wooCategory'], ['id' => 's-2', 'field' => 'summary']], $created);
-		$this->assertSame(['p-1', 'p-1'], $stored);
+		$this->assertSame(
+			expected: [['id' => 's-1', 'field' => 'wooCategory'], ['id' => 's-2', 'field' => 'summary']],
+			actual: $created
+		);
+		$this->assertSame(expected: ['p-1', 'p-1'], actual: $stored);
 	}//end testEveryProposalIsStoredOnThePublicationInItsOrder()
 
+	/**
+	 * Hermiq being away refuses the ask with 409 before anything is asked or stored.
+	 *
+	 * @return void
+	 */
 	public function testWithoutHermiqNothingIsAskedOrStored(): void {
 		$this->hermiq->method('isAvailable')->willReturn(false);
 		$this->hermiq->expects($this->never())->method('propose');
@@ -127,27 +159,37 @@ final class MetadataSuggestionDecisionsAskHermiqTest extends TestCase {
 
 		try {
 			$this->decisions()->askHermiq(publicationId: 'p-1', userId: 'editor');
-			$this->fail('Hermiq being away must refuse the ask.');
+			$this->fail(message: 'Hermiq being away must refuse the ask.');
 		} catch (MetadataSuggestionRefusedException $e) {
-			$this->assertSame(['hermiq-unavailable', 409], [$e->error(), $e->status()]);
+			$this->assertSame(expected: ['hermiq-unavailable', 409], actual: [$e->error(), $e->status()]);
 		}
 	}//end testWithoutHermiqNothingIsAskedOrStored()
 
+	/**
+	 * A publication without an open field answers no suggestions and Hermiq is not asked.
+	 *
+	 * @return void
+	 */
 	public function testWithNoOpenFieldHermiqIsNotAsked(): void {
 		$this->hermiq->method('isAvailable')->willReturn(true);
 		$this->suggestions->method('hermiqFields')->willReturn([]);
 		$this->hermiq->expects($this->never())->method('propose');
 
-		$this->assertSame([], $this->decisions()->askHermiq(publicationId: 'p-1', userId: 'editor'));
+		$this->assertSame(expected: [], actual: $this->decisions()->askHermiq(publicationId: 'p-1', userId: 'editor'));
 	}//end testWithNoOpenFieldHermiqIsNotAsked()
 
+	/**
+	 * Hermiq without an answer refuses the ask and stores nothing.
+	 *
+	 * @return void
+	 */
 	public function testAnAnswerlessHermiqIsRefusedAndNothingIsStored(): void {
 		$this->hermiq->method('isAvailable')->willReturn(true);
 		$this->suggestions->method('hermiqFields')->willReturn(['summary']);
 		$this->hermiq->method('propose')->willReturn(null);
 		$this->store->expects($this->never())->method('create');
 
-		$this->expectException(MetadataSuggestionRefusedException::class);
+		$this->expectException(exception: MetadataSuggestionRefusedException::class);
 		$this->decisions()->askHermiq(publicationId: 'p-1', userId: 'editor');
 	}//end testAnAnswerlessHermiqIsRefusedAndNothingIsStored()
 }//end class
