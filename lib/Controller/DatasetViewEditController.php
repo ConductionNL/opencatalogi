@@ -91,6 +91,7 @@ class DatasetViewEditController extends Controller {
 	 * @return JSONResponse The stored view (201 when added), 400 naming the column it cannot use, or the refusal.
 	 *
 	 * @spec openspec/changes/archive/2026-11-29-dataset-views-on-the-public-page/specs/open-data-tables/spec.md#requirement-an-editor-adds-a-table-chart-or-map-view-to-a-published-table-req-dsv-001
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	#[NoAdminRequired]
 	public function save(string $id, string $tableId): JSONResponse {
@@ -99,19 +100,68 @@ class DatasetViewEditController extends Controller {
 			return $refusal;
 		}
 
-		$view = $this->request->getParams();
-		unset($view['id'], $view['tableId'], $view['_route']);
-		$viewId = (string)($view['viewId'] ?? '');
-		unset($view['viewId']);
-		if ($viewId !== '') {
-			$stored = $this->views->findView(viewId: $viewId);
-			if ($stored === null || (string)($stored['table'] ?? '') !== $tableId) {
-				return $this->unknownView();
-			}
+		$view    = $this->requestedView();
+		$unknown = $this->foreignViewRefusal(viewId: (string)($view['id'] ?? ''), tableId: $tableId);
+		if ($unknown !== null) {
+			return $unknown;
+		}
 
+		return $this->savedViewAnswer(view: $view, table: $table);
+	}//end save()
+
+	/**
+	 * The view the request describes, without the route's own parameters; an
+	 * existing view's `viewId` becomes its `id`.
+	 *
+	 * @return array<string, mixed> The view.
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 */
+	private function requestedView(): array {
+		$view   = $this->request->getParams();
+		$viewId = (string)($view['viewId'] ?? '');
+		unset($view['id'], $view['tableId'], $view['_route'], $view['viewId']);
+		if ($viewId !== '') {
 			$view['id'] = $viewId;
 		}
 
+		return $view;
+	}//end requestedView()
+
+	/**
+	 * The 404 for an existing view that is not a view of this table; null for a new view or one of this table.
+	 *
+	 * @param string $viewId  The view's id, empty for a new view.
+	 * @param string $tableId The table's id.
+	 *
+	 * @return JSONResponse|null The 404, or null.
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 */
+	private function foreignViewRefusal(string $viewId, string $tableId): ?JSONResponse {
+		if ($viewId === '') {
+			return null;
+		}
+
+		$stored = $this->views->findView(viewId: $viewId);
+		if ($stored === null || (string)($stored['table'] ?? '') !== $tableId) {
+			return $this->unknownView();
+		}
+
+		return null;
+	}//end foreignViewRefusal()
+
+	/**
+	 * Save the view on the table: 201 for a new view, 200 for a changed one, 400 for one the service refuses.
+	 *
+	 * @param array<string, mixed> $view  The view, with its `id` when it exists.
+	 * @param array<string, mixed> $table The table.
+	 *
+	 * @return JSONResponse The saved view, or the 400.
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 */
+	private function savedViewAnswer(array $view, array $table): JSONResponse {
 		try {
 			$saved = $this->views->save(view: $view, table: $table);
 		} catch (InvalidArgumentException $e) {
@@ -119,12 +169,12 @@ class DatasetViewEditController extends Controller {
 		}
 
 		$status = Http::STATUS_OK;
-		if ($viewId === '') {
+		if (isset($view['id']) === false) {
 			$status = Http::STATUS_CREATED;
 		}
 
 		return new JSONResponse(data: $saved, statusCode: $status);
-	}//end save()
+	}//end savedViewAnswer()
 
 	/**
 	 * Remove a view of one of the publication's tables.
