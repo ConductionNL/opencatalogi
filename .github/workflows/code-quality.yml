@@ -266,7 +266,8 @@ jobs:
       # fails only when it GROWS — burning it down stays an ordinary PR.
       # `check:backend-l10n` fails on a t()/n() call in lib/ whose key is not a
       # literal and is not declared in scripts/backend-l10n-dynamic-sites.json,
-      # so the server's catalogue can later hold only the keys PHP translates.
+      # because `check:l10n-js` builds the server's l10n/<locale>.json from
+      # l10n/source/ with only the keys PHP translates.
       frontend-checks: '["check:l10n", "check:manifest", "format", "check:schema-l10n", "check:l10n-js", "check:backend-l10n"]'
 
       # ── Coverage ratchet ─────────────────────────────────────────────────

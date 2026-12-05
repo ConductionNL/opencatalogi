@@ -45,7 +45,7 @@ function keysIn(file) {
 
 describe('the admin settings page in Dutch', () => {
 	const json = JSON.parse(
-		readFileSync(path.join(ROOT, 'l10n/nl.json'), 'utf8'),
+		readFileSync(path.join(ROOT, 'l10n/source/nl.json'), 'utf8'),
 	).translations
 	const browser = loadJsTranslations(path.join(ROOT, 'l10n/nl.js')).translations
 	const keys = [...new Set(PAGES.flatMap(keysIn))]

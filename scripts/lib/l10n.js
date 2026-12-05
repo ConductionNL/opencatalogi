@@ -292,7 +292,7 @@ function localeNameOf(file) {
 }
 
 /**
- * The full English source catalogue: en.json, completed by en.js.
+ * The full English source catalogue: source/en.json, completed by en.js.
  *
  * scripts/build-l10n-js.js leaves identity entries (key -> key) out of en.js,
  * so en.js alone no longer lists every key. Tools that ask "which keys exist"
@@ -304,7 +304,9 @@ function localeNameOf(file) {
  */
 function loadSourceCatalogue(l10nDir) {
 	const js = loadJsTranslations(path.join(l10nDir, 'en.js'))
-	const doc = JSON.parse(fs.readFileSync(path.join(l10nDir, 'en.json'), 'utf8'))
+	const doc = JSON.parse(
+		fs.readFileSync(path.join(l10nDir, 'source', 'en.json'), 'utf8'),
+	)
 	return {
 		app: js.app,
 		translations: { ...(doc.translations || {}), ...js.translations },
