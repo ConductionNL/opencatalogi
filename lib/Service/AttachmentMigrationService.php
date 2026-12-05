@@ -210,6 +210,7 @@ class AttachmentMigrationService implements AttachmentMigrationServiceInterface 
 	 * @return object|null The publication, or null when it cannot be found.
 	 *
 	 * @spec openspec/changes/attachments-are-files/specs/publication-attachments/spec.md#requirement-an-attachment-is-a-file-on-the-publication-req-att-101
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	public function findPublication(object $objectService, array $link): ?object {
 		if ($link['id'] !== null) {
@@ -224,6 +225,20 @@ class AttachmentMigrationService implements AttachmentMigrationServiceInterface 
 			return null;
 		}
 
+		return $this->findBySlug(objectService: $objectService, slug: $link['slug']);
+	}//end findPublication()
+
+	/**
+	 * The publication whose `@self` slug is this slug, or null.
+	 *
+	 * @param object $objectService OpenRegister's object service.
+	 * @param string $slug          The slug the link names.
+	 *
+	 * @return object|null The publication.
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 */
+	private function findBySlug(object $objectService, string $slug): ?object {
 		// The slug lives in the object's `@self` metadata, not in its data, and
 		// a bare `slug` filter searches the data. Measured on a live instance:
 		// four publications with matching `_slug` values, zero returned. The app
@@ -243,7 +258,7 @@ class AttachmentMigrationService implements AttachmentMigrationServiceInterface 
 		}
 
 		foreach ($matches as $candidate) {
-			if ($this->slugOf(row: $candidate) !== $link['slug']) {
+			if ($this->slugOf(row: $candidate) !== $slug) {
 				continue;
 			}
 
@@ -251,7 +266,7 @@ class AttachmentMigrationService implements AttachmentMigrationServiceInterface 
 		}
 
 		return null;
-	}//end findPublication()
+	}//end findBySlug()
 
 	/**
 	 * The slug a row carries, from wherever it is stored.

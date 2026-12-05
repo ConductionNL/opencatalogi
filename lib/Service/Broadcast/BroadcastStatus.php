@@ -78,24 +78,12 @@ final class BroadcastStatus {
 	 * @param string $url The peer URL it went to.
 	 *
 	 * @return array{url: string, status: string, attempts: int, nextRetryAt: ?string, lastError: ?string, statusCode: ?int, at: ?string}
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	private function line(object $log, string $url): array {
 		$nextRetryAt = $this->iso(value: $log->getNextRetryAt());
-		$status      = self::DEAD_LETTER;
-		if ((bool)$log->getSuccess() === true) {
-			$status = self::DELIVERED;
-		} else if ($nextRetryAt !== null) {
-			$status = self::RETRYING;
-		}
-
-		$lastError = null;
-		if ($status !== self::DELIVERED) {
-			$lastError = $log->getErrorMessage();
-		}
-
-		if ($lastError !== null) {
-			$lastError = (string)$lastError;
-		}
+		$status      = self::statusOf(log: $log, nextRetryAt: $nextRetryAt);
+		$lastError   = self::lastErrorOf(log: $log, status: $status);
 
 		$statusCode = $log->getStatusCode();
 		if ($statusCode !== null) {
@@ -112,6 +100,51 @@ final class BroadcastStatus {
 			'at'          => $this->iso(value: $log->getCreated()),
 		];
 	}//end line()
+
+	/**
+	 * A delivery's status: delivered, retrying while a retry is planned, else dead-lettered.
+	 *
+	 * @param object      $log         The delivery log row.
+	 * @param string|null $nextRetryAt The planned retry, or null.
+	 *
+	 * @return string The status.
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 */
+	private static function statusOf(object $log, ?string $nextRetryAt): string {
+		if ((bool)$log->getSuccess() === true) {
+			return self::DELIVERED;
+		}
+
+		if ($nextRetryAt !== null) {
+			return self::RETRYING;
+		}
+
+		return self::DEAD_LETTER;
+	}//end statusOf()
+
+	/**
+	 * The last error of a delivery that did not arrive, or null.
+	 *
+	 * @param object $log    The delivery log row.
+	 * @param string $status The delivery's status.
+	 *
+	 * @return string|null The error.
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 */
+	private static function lastErrorOf(object $log, string $status): ?string {
+		$lastError = null;
+		if ($status !== self::DELIVERED) {
+			$lastError = $log->getErrorMessage();
+		}
+
+		if ($lastError === null) {
+			return null;
+		}
+
+		return (string)$lastError;
+	}//end lastErrorOf()
 
 	/**
 	 * A date as ISO 8601, or null.
