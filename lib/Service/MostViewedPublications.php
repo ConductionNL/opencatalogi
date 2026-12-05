@@ -75,6 +75,7 @@ class MostViewedPublications {
 	 * @return array<int, array{id: string, title: string, catalog: string, views: int, downloads: int}>
 	 *
 	 * @spec openspec/changes/archive/2026-11-24-capability-rows-close-gaps/tasks.md#task-2.3
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	public function top(?string $from, ?string $to, int $top): array {
 		$top     = max(1, $top);
@@ -91,13 +92,7 @@ class MostViewedPublications {
 			$id    = (string)$entry['publication'];
 			$title = $this->readableTitle(objects: $objects, id: $id);
 			if ($title !== null) {
-				$shown[] = [
-					'id'        => $id,
-					'title'     => $title,
-					'catalog'   => $catalogOf[$id],
-					'views'     => (int)$entry['views'],
-					'downloads' => (int)$entry['downloads'],
-				];
+				$shown[] = self::shownRow(entry: $entry, named: ['title' => $title, 'catalog' => $catalogOf[$id]]);
 			}
 
 			if (count($shown) === $top) {
@@ -107,6 +102,26 @@ class MostViewedPublications {
 
 		return $shown;
 	}//end top()
+
+	/**
+	 * One row of the list: the publication, its title and catalogue, and its counts.
+	 *
+	 * @param array<string, mixed>                  $entry The ranked counter entry.
+	 * @param array{title: string, catalog: mixed} $named The publication's title and catalogue.
+	 *
+	 * @return array<string, mixed> The row.
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 */
+	private static function shownRow(array $entry, array $named): array {
+		return [
+			'id'        => (string)$entry['publication'],
+			'title'     => $named['title'],
+			'catalog'   => $named['catalog'],
+			'views'     => (int)$entry['views'],
+			'downloads' => (int)$entry['downloads'],
+		];
+	}//end shownRow()
 
 	/**
 	 * The counter rows of every readable catalogue, and the first catalogue each publication was counted in.

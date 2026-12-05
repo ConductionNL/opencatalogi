@@ -77,6 +77,7 @@ class SourceAbsenceListener implements IEventListener {
 	 * @return void
 	 *
 	 * @spec openspec/changes/archive/2026-11-24-capability-rows-close-gaps/tasks.md
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	public function handle(Event $event): void {
 		if ($event instanceof ObjectUpdatedEvent === false) {
@@ -88,27 +89,37 @@ class SourceAbsenceListener implements IEventListener {
 			return;
 		}
 
-		$absence = new SourceAbsence();
-		$old = $event->getOldObject();
-		$outcome = $absence->outcome(old: $this->properties(entity: $old), new: $this->properties(entity: $new));
+		$outcome = (new SourceAbsence())->outcome(old: $this->properties(entity: $event->getOldObject()), new: $this->properties(entity: $new));
+		$this->follow(outcome: $outcome, publication: $new);
+	}//end handle()
+
+	/**
+	 * Act on the outcome: log a flagged publication, save a depublished one, leave the rest.
+	 *
+	 * @param string|null $outcome     The source-absence outcome, or null when nothing changed.
+	 * @param object      $publication The updated publication.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 */
+	private function follow(?string $outcome, object $publication): void {
 		if ($outcome === SourceAbsence::FLAGGED) {
 			$this->logger->info(
-				'[SourceAbsenceListener] Publication ' . (string)$new->getUuid() . ' is no longer at its source; kept and flagged for an editor.'
+				'[SourceAbsenceListener] Publication ' . (string)$publication->getUuid() . ' is no longer at its source; kept and flagged for an editor.'
 			);
 			return;
 		}
 
-		if ($outcome !== SourceAbsence::DEPUBLISHED) {
-			return;
+		$depublished = null;
+		if ($outcome === SourceAbsence::DEPUBLISHED) {
+			$depublished = (new SourceAbsence())->depublished(publication: $this->properties(entity: $publication));
 		}
 
-		$depublished = $absence->depublished(publication: $this->properties(entity: $new));
-		if ($depublished === null) {
-			return;
+		if ($depublished !== null) {
+			$this->save(entity: $publication, data: $depublished);
 		}
-
-		$this->save(entity: $new, data: $depublished);
-	}//end handle()
+	}//end follow()
 
 	/**
 	 * Whether the object is in the configured publication register and schema.

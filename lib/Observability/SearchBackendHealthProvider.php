@@ -107,6 +107,7 @@ class SearchBackendHealthProvider implements IHealthCheckProvider {
 	 * @return array<string, array{ok: bool, severity: string, message?: string}>
 	 *
 	 * @spec openspec/changes/archive/2026-11-24-prometheus-metrics/tasks.md#2
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	public function check(): array {
 		if ($this->backendType() === self::DATABASE) {
@@ -118,6 +119,20 @@ class SearchBackendHealthProvider implements IHealthCheckProvider {
 			return [self::CHECK_ID => self::failure(message: 'elasticsearch: no address configured')];
 		}
 
+		return [self::CHECK_ID => $this->ping(url: $url)];
+
+	}//end check()
+
+	/**
+	 * Ping the search backend: a 2xx answer is up, anything else or no answer is a failure.
+	 *
+	 * @param string $url The backend's address.
+	 *
+	 * @return array<string, mixed> The check result.
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 */
+	private function ping(string $url): array {
 		try {
 			$response = $this->clientService->newClient()->get(
 				$url,
@@ -128,17 +143,16 @@ class SearchBackendHealthProvider implements IHealthCheckProvider {
 				'[OpenCatalogi\\Health] search backend ping failed: ' . $e->getMessage(),
 				['app' => 'opencatalogi']
 			);
-			return [self::CHECK_ID => self::failure(message: 'elasticsearch: unreachable')];
+			return self::failure(message: 'elasticsearch: unreachable');
 		}
 
 		$status = $response->getStatusCode();
 		if ($status >= 200 && $status < 300) {
-			return [self::CHECK_ID => ['ok' => true, 'severity' => 'degraded']];
+			return ['ok' => true, 'severity' => 'degraded'];
 		}
 
-		return [self::CHECK_ID => self::failure(message: 'elasticsearch: HTTP ' . $status)];
-
-	}//end check()
+		return self::failure(message: 'elasticsearch: HTTP ' . $status);
+	}//end ping()
 
 	/**
 	 * A failed, degrading result.
