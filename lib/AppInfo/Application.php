@@ -40,6 +40,7 @@ use OCA\OpenRegister\AppHost\Controller\GenericDashboardController;
 use OCA\OpenRegister\AppHost\Controller\GenericHealthController;
 use OCA\OpenRegister\AppHost\Controller\GenericMetricsController;
 use OCA\OpenRegister\AppHost\Controller\GenericPreferencesController;
+use OCA\OpenRegister\AppHost\Controller\GenericStoreController;
 use OCP\AppFramework\App;
 use OCP\AppFramework\Bootstrap\IBootContext;
 use OCP\AppFramework\Bootstrap\IBootstrap;
@@ -121,6 +122,7 @@ class Application extends App implements IBootstrap {
 
 		$this->registerAppHostObservability(context: $context);
 		$this->registerAppHostPages(context: $context);
+		$this->registerAppHostStore(context: $context);
 
 	}//end register()
 
@@ -242,6 +244,40 @@ class Application extends App implements IBootstrap {
 		);
 
 	}//end registerAppHostPages()
+
+	/**
+	 * Bind the AppHost store controller name to OpenRegister's store generic.
+	 *
+	 * The Marketplace page reads /api/store/items. OpenRegister hosts the store
+	 * (ADR-080, ADR-114 Decision 4), so the route resolves to a leaf-namespaced
+	 * name with no file in this app, built here as the engine's generic with this
+	 * app's id, as for Health and Metrics. Without a registry it answers
+	 * `not_configured` and makes no network call.
+	 *
+	 * @param IRegistrationContext $context The registration context.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/marketplace/spec.md#requirement-the-marketplace-entry-opens-a-working-store-page-mkt-001
+	 */
+	private function registerAppHostStore(IRegistrationContext $context): void {
+		$context->registerService(
+			'OCA\\OpenCatalogi\\AppHost\\Controller\\GenericStoreController',
+			static function ($c) {
+				$standIn = self::standIn(container: $c, health: false);
+				if ($standIn !== null) {
+					return $standIn;
+				}
+
+				return new GenericStoreController(
+					appName: self::APP_ID,
+					request: $c->get('OCP\\IRequest'),
+					services: $c->get('OCA\\OpenRegister\\AppHost\\Controller\\Support\\GenericStoreControllerServices')
+				);
+			}
+		);
+
+	}//end registerAppHostStore()
 
 	/**
 	 * Boot the application.

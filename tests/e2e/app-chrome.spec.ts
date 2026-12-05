@@ -66,6 +66,9 @@ test.describe('app chrome (ADR-114)', () => {
 		await dismissSetupWizard(page)
 	})
 
+	/*
+	 * @e2e openspec/specs/marketplace/spec.md#scenario-the-marketplace-entry-is-in-the-footer
+	 */
 	test('the footer reads Documentation, Marketplace, Features & roadmap, then Restart tutorial', async ({
 		page,
 	}) => {
@@ -225,11 +228,18 @@ test.describe('app chrome (ADR-114)', () => {
 		).toBeVisible({ timeout: 30_000 })
 	})
 
-	test('Marketplace opens the hosted store surface, which this app writes no backend for', async ({
+	/*
+	 * @e2e openspec/specs/marketplace/spec.md#scenario-the-store-page-works-without-a-registry
+	 */
+	test('Marketplace opens the hosted store surface, which answers without a registry', async ({
 		page,
 	}) => {
 		const footer = page.locator(
 			'[data-testid="cn-nav"] .cn-app-nav__footer-list',
+		)
+		const search = page.waitForResponse(
+			(res) => res.url().includes('/apps/opencatalogi/api/store/items'),
+			{ timeout: 30_000 },
 		)
 		await footer
 			.getByRole('link', { name: /^(Store|Marketplace)$/ })
@@ -240,11 +250,15 @@ test.describe('app chrome (ADR-114)', () => {
 			timeout: 15_000,
 		})
 
-		// The page is declarative: openregister hosts the store plane, so this
-		// app ships NO store controller (ADR-080, ADR-114 Decision 4). With no
-		// registry configured it renders the app's own items and makes NO
-		// network call, so this must pass on a plain instance.
-		await expect(page.locator('[data-testid="cn-nav"]')).toBeVisible()
+		// OpenRegister hosts the store plane (ADR-080, ADR-114 Decision 4): the
+		// app routes /api/store/items to its store controller. Without that
+		// route the path fell through to the catalog route, answered 404, and
+		// the page said the store register gave no answer (#3215). A plain
+		// instance has no registry, so the search answers not_configured.
+		const res = await search
+		expect(res.status()).toBe(200)
+		expect((await res.json()).outcome).toBe('not_configured')
+		await expect(page.locator('[data-testid="store-unreachable"]')).toHaveCount(0)
 	})
 
 	test('the settings foldout carries Personal settings, Admin settings and Flows', async ({
