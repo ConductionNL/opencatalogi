@@ -52,6 +52,60 @@ class AttachmentMigrationServiceTest extends TestCase {
 	}//end setUp()
 
 	/**
+	 * A publication is found by its id; a failed id lookup falls back to the `@self` slug; no match or an odd answer is null.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 */
+	public function testAPublicationIsFoundByIdThenBySlug(): void {
+		$store = new class {
+			/**
+			 * @var mixed What searchObjectsBySlug answers.
+			 */
+			public mixed $slugAnswer = [['@self' => ['slug' => 'other'], 'uuid' => 'u-other'], ['@self' => ['slug' => 'wanted'], 'uuid' => 'u-wanted']];
+
+			/**
+			 * @param string $id            The id.
+			 * @param bool   $_rbac         Unused.
+			 * @param bool   $_multitenancy Unused.
+			 *
+			 * @return object The object, named by its id.
+			 */
+			public function find(string $id, bool $_rbac=true, bool $_multitenancy=true): object {
+				if ($id === 'gone') {
+					throw new \RuntimeException('not found');
+				}
+
+				return (object) ['id' => $id];
+			}
+
+			/**
+			 * @param string       $register     Unused.
+			 * @param string       $schema       Unused.
+			 * @param array<mixed> $filters      Unused.
+			 * @param bool         $rbac         Unused.
+			 * @param bool         $multitenancy Unused.
+			 *
+			 * @return mixed The listed objects.
+			 */
+			public function searchObjectsBySlug(string $register, string $schema, array $filters=[], bool $rbac=true, bool $multitenancy=true): mixed {
+				return $this->slugAnswer;
+			}
+		};
+
+		$found = fn (array $link): mixed => $this->service->findPublication(objectService: $store, link: $link)?->id;
+
+		$this->assertSame(expected: 'known', actual: $found(['id' => 'known', 'slug' => 'wanted']));
+		$this->assertSame(expected: 'u-wanted', actual: $found(['id' => 'gone', 'slug' => 'wanted']));
+		$this->assertNull(actual: $found(['id' => 'gone', 'slug' => 'nobody']));
+		$this->assertNull(actual: $found(['id' => 'gone', 'slug' => null]));
+
+		$store->slugAnswer = 'not a list';
+		$this->assertNull(actual: $found(['id' => null, 'slug' => 'wanted']));
+	}//end testAPublicationIsFoundByIdThenBySlug()
+
+	/**
 	 * A bare uuid string identifies the publication by id.
 	 *
 	 * @return void
