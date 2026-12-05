@@ -28,7 +28,7 @@ final class EmptyValuePrunerTest extends TestCase {
 			data: ['a' => null, 'b' => '', 'c' => [], 'd' => 0, 'e' => false, 'f' => '0', 'g' => ['x' => null, 'y' => 1]]
 		);
 
-		$this->assertSame(['d' => 0, 'e' => false, 'f' => '0', 'g' => ['y' => 1]], $pruned);
+		$this->assertSame(expected: ['d' => 0, 'e' => false, 'f' => '0', 'g' => ['y' => 1]], actual: $pruned);
 	}
 
 	/**
@@ -41,7 +41,7 @@ final class EmptyValuePrunerTest extends TestCase {
 			data: ['title' => 'Zonder bijlagen', 'keywords' => [], '@self' => ['id' => 'u-1', 'files' => [], 'folder' => null]]
 		);
 
-		$this->assertSame(['title' => 'Zonder bijlagen', '@self' => ['id' => 'u-1', 'files' => []]], $pruned);
+		$this->assertSame(expected: ['title' => 'Zonder bijlagen', '@self' => ['id' => 'u-1', 'files' => []]], actual: $pruned);
 	}
 
 	/**
@@ -52,7 +52,7 @@ final class EmptyValuePrunerTest extends TestCase {
 	public function testAPublicationWithFilesKeepsItsFileIds(): void {
 		$pruned = (new EmptyValuePruner())->stripEmptyValues(data: ['@self' => ['id' => 'u-2', 'files' => [111, 110]]]);
 
-		$this->assertSame(['@self' => ['id' => 'u-2', 'files' => [111, 110]]], $pruned);
+		$this->assertSame(expected: ['@self' => ['id' => 'u-2', 'files' => [111, 110]]], actual: $pruned);
 	}
 
 	/**
@@ -63,6 +63,6 @@ final class EmptyValuePrunerTest extends TestCase {
 	public function testAnEmptyFilesKeyOutsideSelfStillGoes(): void {
 		$pruned = (new EmptyValuePruner())->stripEmptyValues(data: ['files' => [], 'title' => 't']);
 
-		$this->assertSame(['title' => 't'], $pruned);
+		$this->assertSame(expected: ['title' => 't'], actual: $pruned);
 	}
 }

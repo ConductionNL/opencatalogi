@@ -2138,6 +2138,8 @@ class PublicationsControllerTest extends TestCase {
 	/**
 	 * opt-in-files-extend: the `_files` shorthand reaches OpenRegister as `@self.files`,
 	 * so both spellings answer the same; before, the '@self.' allowlist dropped it.
+	 *
+	 * @return void
 	 */
 	public function testShowReadsTheFilesShorthandAsSelfFiles(): void {
 		$mockObjService = $this->mockObjectService();
@@ -2160,9 +2162,9 @@ class PublicationsControllerTest extends TestCase {
 
 		$response = $this->controller->show('test-catalog', 'pub-123');
 
-		$this->assertEquals(200, $response->getStatus());
-		$this->assertInstanceOf(RenderSelection::class, $captured[0][1]);
-		$this->assertSame(['@self.files'], $captured[0][1]->extend);
+		$this->assertEquals(expected: 200, actual: $response->getStatus());
+		$this->assertInstanceOf(expected: RenderSelection::class, actual: $captured[0][1]);
+		$this->assertSame(expected: ['@self.files'], actual: $captured[0][1]->extend);
 	}
 
 	/**
