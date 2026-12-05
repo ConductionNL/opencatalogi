@@ -66,7 +66,11 @@ cleanup() {
     echo ""
     log "Tearing down federation test environment..."
     cd "$PROJECT_DIR"
-    $COMPOSE_CMD down -v --remove-orphans 2>/dev/null || true
+    if [ "${FEDERATION_KEEP_STACK:-}" = "1" ]; then
+        warn "FEDERATION_KEEP_STACK=1: the stack stays up; tear it down with: $COMPOSE_CMD down -v"
+    else
+        $COMPOSE_CMD down -v --remove-orphans 2>/dev/null || true
+    fi
 
     if [ $exit_code -eq 0 ]; then
         success "Federation tests completed successfully!"
@@ -301,9 +305,10 @@ npx newman run "$COLLECTION" \
     --reporters cli \
     --color on \
     --timeout-request 30000 \
-    --delay-request 500
-
-NEWMAN_EXIT=$?
+    --delay-request 500 \
+    && NEWMAN_EXIT=0 || NEWMAN_EXIT=$?
+# Under set -e a red first collection used to end the script here, so the
+# broadcast phase below never ran; the exit code is kept and reported at the end.
 
 # ---- Phase 11: broadcast delivery through OpenRegister (FED-OR-002) ----------
 # Instance 1 hands its broadcasts to OpenRegister's per-target webhook delivery
