@@ -273,8 +273,30 @@ class PortalObjectStore {
 			return null;
 		}
 
+		$publication = $this->toArray(entity: $this->anonymousRead(id: $id));
+		if ($publication === null || $this->publications->isObjectPublic(objectData: $publication) === false) {
+			return null;
+		}
+
+		return $publication;
+	}//end publicPublication()
+
+	/**
+	 * Read a publication in OpenRegister's anonymous scope; a failed read is null.
+	 *
+	 * An OpenRegister without that scope reads it directly; the caller checks
+	 * the date rule on the answer either way.
+	 *
+	 * @param string $id The publication uuid.
+	 *
+	 * @return mixed The entity, or null.
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 * @spec openspec/changes/citizen-collections/specs/citizen-collections/spec.md#requirement-a-shared-dossier-shows-only-what-is-public-now-and-a-revoked-link-answers-404-req-ccol-005
+	 */
+	private function anonymousRead(string $id): mixed {
 		$service = $this->objectService();
-		$read = function () use ($service, $id): mixed {
+		$read    = function () use ($service, $id): mixed {
 			try {
 				return $service->find(
 					id: $id,
@@ -287,22 +309,12 @@ class PortalObjectStore {
 			}
 		};
 
-		$entity = null;
 		if (method_exists($service, 'runAsAnonymous') === true) {
-			$entity = $service->runAsAnonymous($read);
+			return $service->runAsAnonymous($read);
 		}
 
-		if (method_exists($service, 'runAsAnonymous') === false) {
-			$entity = $read();
-		}
-
-		$publication = $this->toArray(entity: $entity);
-		if ($publication === null || $this->publications->isObjectPublic(objectData: $publication) === false) {
-			return null;
-		}
-
-		return $publication;
-	}//end publicPublication()
+		return $read();
+	}//end anonymousRead()
 
 	/**
 	 * Whether a row carries every filter value (a guard on OpenRegister's filter).

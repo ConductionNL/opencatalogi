@@ -21,6 +21,7 @@ use OCA\OpenCatalogi\Service\Publication\DocumentFacts;
 use OCA\OpenCatalogi\Service\Publication\PublicDocuments;
 use OCA\OpenCatalogi\Service\SitemapDocumentMapper;
 use OCP\AppFramework\Http\JSONResponse;
+use OCP\Files\Node;
 use OCP\IURLGenerator;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
@@ -206,4 +207,98 @@ class PublicDocumentsTest extends TestCase {
 		$this->assertFalse(condition: $live(['status' => 'published']));
 		$this->assertFalse(DocumentFacts::isLive(publication: [], now: $now));
 	}//end testOnlyAPublishedPublicationIsLive()
+
+	/**
+	 * One document is found by its file id with its position in the stored order;
+	 * an id the publication does not carry, or a withdrawn file, is not found.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 */
+	public function testOneDocumentIsFoundWithItsPositionInTheStoredOrder(): void {
+		$publication = [
+			'id' => 'pub-1',
+			'status' => 'published',
+			'publicationDate' => '2026-01-01',
+			'attachmentOrder' => ['7', '42'],
+		];
+		$entity = new class($publication) {
+			/**
+			 * @param array<string, mixed> $data The serialisation.
+			 */
+			public function __construct(private array $data) {
+			}
+
+			/**
+			 * @return array<string, mixed>
+			 */
+			public function jsonSerialize(): array {
+				return $this->data;
+			}
+		};
+		$this->catalogs->method('getCatalogBySlug')->willReturn(['slug' => 'woo']);
+		$this->query->method('findObjectInCatalog')->willReturn($entity);
+
+		$node = function (int $id): Node {
+			$node = $this->createMock(originalClassName: Node::class);
+			$node->method('getId')->willReturn($id);
+			return $node;
+		};
+		$files = new class([$node(42), $node(7), $node(9)]) {
+			/**
+			 * @param array<int, Node> $nodes The publication's files.
+			 */
+			public function __construct(private array $nodes) {
+			}
+
+			/**
+			 * @param string $object          The publication.
+			 * @param bool   $sharedFilesOnly Only the shared files.
+			 *
+			 * @return array<int, Node>
+			 */
+			public function getFiles(string $object, bool $sharedFilesOnly): array {
+				return $this->nodes;
+			}
+
+			/**
+			 * @param Node $node The file; file 9 was withdrawn.
+			 *
+			 * @return array<string, mixed>
+			 */
+			public function formatFile(Node $node): array {
+				$id = $node->getId();
+				$depublished = null;
+				if ($id === 9) {
+					$depublished = '2026-01-02';
+				}
+
+				return ['id' => $id, 'title' => 'file-' . $id, 'depublished' => $depublished];
+			}
+		};
+		$lookup = $this->createMock(originalClassName: OpenRegisterLookup::class);
+		$lookup->method('installedObjectService')->willReturn(new \stdClass());
+		$lookup->method('installedService')->willReturn($files);
+		$urls = $this->createMock(originalClassName: IURLGenerator::class);
+		$urls->method('linkToRouteAbsolute')->willReturn('url');
+		$documents = new PublicDocuments(
+			catalogs: $this->catalogs,
+			query: $this->query,
+			openRegister: $lookup,
+			urls: $urls,
+			mapper: $this->createMock(originalClassName: SitemapDocumentMapper::class),
+			logger: $this->createMock(originalClassName: LoggerInterface::class)
+		);
+
+		$found = $documents->find(catalogSlug: 'woo', publicationId: 'pub-1', documentId: '42');
+		$this->assertNotNull(actual: $found);
+		$this->assertSame(expected: 'woo', actual: $found['slug']);
+		$this->assertSame(expected: '42', actual: $found['document']['documentId']);
+		$this->assertSame(expected: 2, actual: $found['document']['position']);
+		$first = $documents->find(catalogSlug: 'woo', publicationId: 'pub-1', documentId: '7');
+		$this->assertSame(expected: 1, actual: $first['document']['position']);
+		$this->assertNull(actual: $documents->find(catalogSlug: 'woo', publicationId: 'pub-1', documentId: '99'));
+		$this->assertNull(actual: $documents->find(catalogSlug: 'woo', publicationId: 'pub-1', documentId: '9'));
+	}//end testOneDocumentIsFoundWithItsPositionInTheStoredOrder()
 }//end class
