@@ -95,7 +95,8 @@ final class PublicationOrganisationAnnotationTest extends TestCase {
 		$session->method('getUser')->willReturn($user);
 
 		$object = new ObjectEntity();
-		$object->setObject(object: ['title' => 'Besluit op Woo-verzoek', 'organization' => $agency]);
+		// Entity setters are magic (__call): a named argument would reach it under a string key.
+		$object->setObject(['title' => 'Besluit op Woo-verzoek', 'organization' => $agency]);
 
 		$this->expectException(OrganisationFromPropertyException::class);
 		(new OrganisationFromProperty(organisations: $organisations, userSession: $session))->apply(object: $object, schema: self::importedSchema(), selfData: []);
