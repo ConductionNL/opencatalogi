@@ -950,6 +950,7 @@ class PublicationsController extends Controller {
 	 * @spec openspec/specs/publications/spec.md
 	 * @spec openspec/specs/publications/spec.md#requirement-slug-resolution-must-be-backwards-compatible-pub-020
 	 * @spec openspec/changes/publications/tasks.md#task-4
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	#[PublicPage]
 	#[NoCSRFRequired]
@@ -976,26 +977,41 @@ class PublicationsController extends Controller {
 				return $this->withCors(response: $dereferenced);
 			}
 
-			$query = new CatalogSlugQuery(
-				slug: $id,
-				catalogSlug: $catalogSlug,
-				registers: $this->normaliseIdList(raw: $catalog['registers'] ?? []),
-				schemas: $this->normaliseIdList(raw: $catalog['schemas'] ?? [])
-			);
-
-			return $this->withCors(response: $this->showPublication(
-				read: new PublicationRead(
-					catalog: $catalog,
-					query: $query,
-					objectService: $this->getObjectService(),
-					extend: $this->publicExtendFromRequest()
-				)
-			));
+			$read = $this->publicationRead(catalog: $catalog, request: ['catalogSlug' => $catalogSlug, 'id' => $id]);
+			return $this->withCors(response: $this->showPublication(read: $read));
 		} catch (\Exception $e) {
 			return $this->withCors(response: $this->showFailed(exception: $e, context: ['id' => $id, 'catalogSlug' => $catalogSlug]));
 		}//end try
 
 	}//end show()
+
+	/**
+	 * The read of one publication of a guarded catalog: its id inside the
+	 * catalog's registers and schemas, with the object service and the
+	 * public extends the request asks for.
+	 *
+	 * @param array<string, mixed>                   $catalog The guarded catalog.
+	 * @param array{catalogSlug: string, id: string} $request The catalog slug and the publication id.
+	 *
+	 * @return PublicationRead The read.
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 */
+	private function publicationRead(array $catalog, array $request): PublicationRead {
+		$query = new CatalogSlugQuery(
+			slug: $request['id'],
+			catalogSlug: $request['catalogSlug'],
+			registers: $this->normaliseIdList(raw: $catalog['registers'] ?? []),
+			schemas: $this->normaliseIdList(raw: $catalog['schemas'] ?? [])
+		);
+
+		return new PublicationRead(
+			catalog: $catalog,
+			query: $query,
+			objectService: $this->getObjectService(),
+			extend: $this->publicExtendFromRequest()
+		);
+	}//end publicationRead()
 
 	/**
 	 * The dataset IRI's own answer when the Accept header asks for RDF or HTML (REQ-DCC-003).
@@ -1084,22 +1100,11 @@ class PublicationsController extends Controller {
 	 * @return JSONResponse The 404 or 500 answer.
 	 *
 	 * @spec openspec/specs/publications/spec.md
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	private function showFailed(\Exception $exception, array $context): JSONResponse {
 		if ($exception instanceof DoesNotExistException) {
-			return new JSONResponse(
-				[
-					'error' => $this->l10n->t('Publication not found'),
-					'message' => $this->l10n->t(
-						'The publication with ID "%s" does not exist in the database.',
-						[$context['id']]
-					),
-					'id' => $context['id'],
-					'catalogSlug' => $context['catalogSlug'],
-					'exception' => 'DoesNotExistException',
-				],
-				404
-			);
+			return new JSONResponse($this->publicationNotFound(context: $context) + ['exception' => 'DoesNotExistException'], 404);
 		}
 
 		$this->logger->error(
@@ -1107,10 +1112,7 @@ class PublicationsController extends Controller {
 			$context + ['error' => $exception->getMessage(), 'trace' => $exception->getTraceAsString()]
 		);
 		return new JSONResponse(
-			[
-				'error' => $this->l10n->t('Internal server error'),
-				'hint' => $this->l10n->t('Check server logs for more details.'),
-			],
+			['error' => $this->l10n->t('Internal server error'), 'hint' => $this->l10n->t('Check server logs for more details.')],
 			500
 		);
 
@@ -1147,8 +1149,28 @@ class PublicationsController extends Controller {
 	 *
 	 * @spec openspec/specs/publications/spec.md
 	 * @spec openspec/changes/archive/2026-11-25-publication-withdrawal-aftercare/tasks.md#task-2.2
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	private function showPublication(PublicationRead $read): JSONResponse {
+		$this->logLookup(read: $read);
+		$found = $this->findPublication(read: $read);
+		if ($found === null) {
+			return $this->unfoundAnswer(read: $read);
+		}
+
+		return $this->answerFound(read: $read, found: $found);
+	}//end showPublication()
+
+	/**
+	 * Log, at debug level, the publication lookup about to run.
+	 *
+	 * @param PublicationRead $read The read.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 */
+	private function logLookup(PublicationRead $read): void {
 		$this->logger->debug(
 			'[PublicationsController::show] Attempting to find publication',
 			[
@@ -1160,28 +1182,35 @@ class PublicationsController extends Controller {
 				'multi' => false,
 			]
 		);
+	}//end logLookup()
 
-		$found = $this->findPublication(read: $read);
-		if ($found === null) {
-			$trusted = $this->signedInRead(read: $read);
-			if ($trusted !== null) {
-				return $trusted;
-			}
-
-			$tombstone = $this->tombstoneRead(read: $read);
-			if ($tombstone !== null) {
-				return $tombstone;
-			}
-
-			$this->logger->warning(
-				'[PublicationsController::show] Object not found in any register/schema',
-				['id' => $read->query->slug, 'catalogSlug' => $read->query->catalogSlug]
-			);
-			return $this->publicationNotAccessible(query: $read->query);
+	/**
+	 * The answer when the public lookup found nothing: a signed-in reader's own
+	 * read, else the tombstone of a withdrawn publication, else the 404.
+	 *
+	 * @param PublicationRead $read The read.
+	 *
+	 * @return JSONResponse The answer.
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 */
+	private function unfoundAnswer(PublicationRead $read): JSONResponse {
+		$trusted = $this->signedInRead(read: $read);
+		if ($trusted !== null) {
+			return $trusted;
 		}
 
-		return $this->answerFound(read: $read, found: $found);
-	}//end showPublication()
+		$tombstone = $this->tombstoneRead(read: $read);
+		if ($tombstone !== null) {
+			return $tombstone;
+		}
+
+		$this->logger->warning(
+			'[PublicationsController::show] Object not found in any register/schema',
+			['id' => $read->query->slug, 'catalogSlug' => $read->query->catalogSlug]
+		);
+		return $this->publicationNotAccessible(query: $read->query);
+	}//end unfoundAnswer()
 
 	/**
 	 * The tombstone of a withdrawn publication, answered 410, or null for the 404 (REQ-PWA-002).
@@ -1819,31 +1848,16 @@ class PublicationsController extends Controller {
 	 * @return JSONResponse The 404 or 500 answer.
 	 *
 	 * @spec openspec/specs/publications/spec.md
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	private function fileReadFailed(\Exception $exception, array $context): JSONResponse {
 		if ($exception instanceof DoesNotExistException) {
-			return new JSONResponse(
-				[
-					'error' => $this->l10n->t('Publication not found'),
-					'message' => $this->l10n->t(
-						'The publication with ID "%s" does not exist in the database.',
-						[$context['id']]
-					),
-					'id' => $context['id'],
-					'catalogSlug' => $context['catalogSlug'],
-				],
-				404
-			);
+			return new JSONResponse($this->publicationNotFound(context: $context), 404);
 		}
 
 		$this->logger->error(
 			$context['log'],
-			[
-				'id' => $context['id'],
-				'catalogSlug' => $context['catalogSlug'],
-				'error' => $exception->getMessage(),
-				'trace' => $exception->getTraceAsString(),
-			]
+			['id' => $context['id'], 'catalogSlug' => $context['catalogSlug'], 'error' => $exception->getMessage(), 'trace' => $exception->getTraceAsString()]
 		);
 		return new JSONResponse(
 			['error' => $this->l10n->t('Internal server error')],
@@ -1851,6 +1865,24 @@ class PublicationsController extends Controller {
 		);
 
 	}//end fileReadFailed()
+
+	/**
+	 * The body of a 404 for a publication id the database does not hold.
+	 *
+	 * @param array{id: string, catalogSlug: string} $context The requested id and catalog.
+	 *
+	 * @return array<string, string> The body.
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 */
+	private function publicationNotFound(array $context): array {
+		return [
+			'error' => $this->l10n->t('Publication not found'),
+			'message' => $this->l10n->t('The publication with ID "%s" does not exist in the database.', [$context['id']]),
+			'id' => $context['id'],
+			'catalogSlug' => $context['catalogSlug'],
+		];
+	}//end publicationNotFound()
 
 	// Lower than the sibling reads: a download moves file bytes, so the cost of
 	// one call is materially higher than a metadata lookup.
