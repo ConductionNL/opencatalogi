@@ -174,6 +174,7 @@ class WithheldDocumentStore {
 	 * @return bool|null
 	 *
 	 * @spec openspec/changes/archive/2026-12-05-woo-decision-shows-what-was-withheld/specs/publications/spec.md#requirement-dossiq-records-the-withheld-documents-through-one-named-method-req-wdw-002
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	public function publicationExists(string $publicationId): ?bool {
 		if (trim($publicationId) === '') {
@@ -185,6 +186,20 @@ class WithheldDocumentStore {
 			return null;
 		}
 
+		return $this->lookUpPublication(objects: $objects, publicationId: $publicationId);
+	}//end publicationExists()
+
+	/**
+	 * Whether the publication store holds this publication; null when it cannot be asked.
+	 *
+	 * @param object $objects       OpenRegister's object service.
+	 * @param string $publicationId The publication.
+	 *
+	 * @return bool|null Whether it exists, or null when the lookup failed.
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 */
+	private function lookUpPublication(object $objects, string $publicationId): ?bool {
 		try {
 			[$register, $schema] = $this->target(key: 'publication_schema');
 			$found = $objects->find(
@@ -204,7 +219,7 @@ class WithheldDocumentStore {
 		}
 
 		return $found !== null && $found !== [];
-	}//end publicationExists()
+	}//end lookUpPublication()
 
 	/**
 	 * OpenRegister's ObjectService, or null when OpenRegister is not there.

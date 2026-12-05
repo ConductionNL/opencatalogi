@@ -310,6 +310,7 @@ class SavedSearchMatcher implements SavedSearchMatcherInterface {
 	 * @return int How many notices were handed over.
 	 *
 	 * @spec openspec/changes/saved-searches-and-alerts/specs/saved-searches/spec.md#requirement-the-notice-reaches-the-resident-through-portaliq-and-a-crash-sends-late-not-never-req-ssa-004
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	private function notify(array $saved, SearchWindow $window): int {
 		$id = (string)$saved['id'];
@@ -321,12 +322,7 @@ class SavedSearchMatcher implements SavedSearchMatcherInterface {
 			return 0;
 		}
 
-		$batches = [array_slice($matches, 0, self::DIGEST_SIZE)];
-		$counts = [count($matches)];
-		if (($saved['frequency'] ?? '') === 'immediate') {
-			$batches = array_map(static fn (array $match): array => [$match], $matches);
-			$counts = array_fill(0, count($matches), 1);
-		}
+		[$batches, $counts] = self::batchesOf(saved: $saved, matches: $matches);
 
 		$last = (count($batches) - 1);
 		foreach ($batches as $index => $batch) {
@@ -345,4 +341,25 @@ class SavedSearchMatcher implements SavedSearchMatcherInterface {
 
 		return count($batches);
 	}//end notify()
+
+	/**
+	 * The notices a run sends, with the match count each one reports.
+	 *
+	 * An immediate search sends one notice per match; a digest sends the first
+	 * DIGEST_SIZE matches in one notice that counts them all.
+	 *
+	 * @param array<string, mixed>             $saved   The saved search.
+	 * @param array<int, array<string, mixed>> $matches The new matches.
+	 *
+	 * @return array{0: array<int, array<int, array<string, mixed>>>, 1: array<int, int>} The batches and their counts.
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 */
+	private static function batchesOf(array $saved, array $matches): array {
+		if (($saved['frequency'] ?? '') === 'immediate') {
+			return [array_map(static fn (array $match): array => [$match], $matches), array_fill(0, count($matches), 1)];
+		}
+
+		return [[array_slice($matches, 0, self::DIGEST_SIZE)], [count($matches)]];
+	}//end batchesOf()
 }//end class

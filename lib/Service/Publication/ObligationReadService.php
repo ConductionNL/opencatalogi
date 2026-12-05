@@ -350,6 +350,7 @@ class ObligationReadService implements ObligationReadServiceInterface {
 	 * @return array<int, array<string, mixed>> The sources; none when the schema is not configured.
 	 *
 	 * @throws RuntimeException When OpenRegister cannot be asked.
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	private function loadSources(): array {
 		$register = $this->config->getValueString('opencatalogi', 'publication_register', '');
@@ -362,27 +363,36 @@ class ObligationReadService implements ObligationReadServiceInterface {
 			throw new RuntimeException('The obligation sources could not be read: OpenRegister is not installed');
 		}
 
+		$sources = [];
+		foreach (($this->searchSources(self: ['register' => $register, 'schema' => $schema])['results'] ?? []) as $object) {
+			$sources[] = $this->asArray(object: $object);
+		}
+
+		return $sources;
+	}//end loadSources()
+
+	/**
+	 * Search the obligation sources in their register and schema.
+	 *
+	 * @param array{register: string, schema: string} $self The register and schema.
+	 *
+	 * @return array<string, mixed> The search answer.
+	 *
+	 * @throws RuntimeException When OpenRegister cannot answer.
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 */
+	private function searchSources(array $self): array {
 		try {
-			$objectService = $this->container->get('OCA\OpenRegister\Service\ObjectService');
-			$result = $objectService->searchObjectsPaginated(
-				query: [
-					'@self' => ['register' => $register, 'schema' => $schema],
-					'_limit' => 200,
-				],
+			return $this->container->get('OCA\OpenRegister\Service\ObjectService')->searchObjectsPaginated(
+				query: ['@self' => $self, '_limit' => 200],
 				_rbac: false,
 				_multitenancy: false
 			);
 		} catch (\Throwable $e) {
 			throw new RuntimeException('The obligation sources could not be read: ' . $e->getMessage(), 0, $e);
 		}
-
-		$sources = [];
-		foreach (($result['results'] ?? []) as $object) {
-			$sources[] = $this->asArray(object: $object);
-		}
-
-		return $sources;
-	}//end loadSources()
+	}//end searchSources()
 
 	/**
 	 * An OpenRegister object as a flat array of its properties.
