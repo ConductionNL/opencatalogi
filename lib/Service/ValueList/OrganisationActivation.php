@@ -94,6 +94,7 @@ class OrganisationActivation implements OrganisationActivationInterface {
 	 * @throws RuntimeException When the vocabulary or the choices cannot be read.
 	 *
 	 * @spec openspec/changes/archive/2026-11-29-woo-value-list-curation/specs/woo-compliance/spec.md#requirement-the-administrator-activates-the-organisations-the-installation-publishes-for-req-wvl-005
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	public function search(string $query): array {
 		$needle = mb_strtolower(trim($query));
@@ -101,14 +102,7 @@ class OrganisationActivation implements OrganisationActivationInterface {
 		$found = [];
 		foreach ($this->concepts() as $uri => $concept) {
 			$isActive = in_array($uri, $active, true);
-			if ($concept['deprecated'] === true && $isActive === false) {
-				continue;
-			}
-
-			$named = (str_contains(mb_strtolower($concept['label']), $needle) === true
-				|| str_contains(mb_strtolower($concept['notation']), $needle) === true);
-			$matches = ($needle === '' && $isActive === true) || ($needle !== '' && $named === true);
-			if ($matches === true) {
+			if (self::isFound(concept: $concept, asked: ['needle' => $needle, 'active' => $isActive]) === true) {
 				$found[] = array_merge(['uri' => $uri], $concept, ['active' => $isActive]);
 			}
 		}
@@ -120,6 +114,30 @@ class OrganisationActivation implements OrganisationActivationInterface {
 
 		return ['results' => array_slice($found, 0, self::SEARCH_LIMIT), 'total' => count($found)];
 	}//end search()
+
+	/**
+	 * Whether a search finds the concept: an empty search finds the active ones, a term finds the
+	 * concepts whose label or notation holds it; a deprecated concept only while it is active.
+	 *
+	 * @param array<string, mixed>               $concept The concept.
+	 * @param array{needle: string, active: bool} $asked   The lower-cased term and whether the concept is active.
+	 *
+	 * @return bool True when the search finds it.
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 */
+	private static function isFound(array $concept, array $asked): bool {
+		if ($concept['deprecated'] === true && $asked['active'] === false) {
+			return false;
+		}
+
+		if ($asked['needle'] === '') {
+			return $asked['active'];
+		}
+
+		return str_contains(mb_strtolower($concept['label']), $asked['needle']) === true
+			|| str_contains(mb_strtolower($concept['notation']), $asked['needle']) === true;
+	}//end isFound()
 
 	/**
 	 * Activate an organisation: link the OpenRegister organisation with its TOOI identifier, or create it.
