@@ -120,7 +120,7 @@ class WooJourneyRegisterTest extends TestCase {
 		$register = $this->register();
 		$this->assertContains('collection', $register['components']['registers']['publication']['schemas']);
 		$this->assertContains('savedSearch', $register['components']['registers']['publication']['schemas']);
-		$this->assertSame('0.5.1', $register['components']['registers']['publication']['version']);
+		$this->assertSame('0.5.2', $register['components']['registers']['publication']['version']);
 	}
 
 	/**
