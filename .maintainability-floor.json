@@ -12,7 +12,7 @@
     "volume": null,
     "duplication": 4.34,
     "unit_size": 4.63,
-    "unit_complexity": 4.8,
+    "unit_complexity": 4.79,
     "unit_interfacing": 4.58,
     "module_coupling": 5.44,
     "component_independence": null,
