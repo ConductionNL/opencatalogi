@@ -424,6 +424,7 @@ class PublicationAgentTools {
 	 * @return array<string, mixed> The draft's id and fields, or an `error` envelope.
 	 *
 	 * @spec openspec/changes/hermiq-ai-tooling/specs/mcp-tool-surface/spec.md#requirement-write-actions-are-curated-tools-with-allow-listed-properties-req-007
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	private static function draftAnswer(mixed $saved): array {
 		if (is_object($saved) === true && method_exists($saved, 'jsonSerialize') === true) {
@@ -434,6 +435,29 @@ class PublicationAgentTools {
 			return self::error(code: 'not_saved', message: 'The draft was not saved.');
 		}
 
+		$id = self::draftId(saved: $saved);
+		if ($id === null) {
+			return self::error(code: 'not_saved', message: 'The draft was not saved.');
+		}
+
+		// The draft fields the save returned, in DRAFT_FIELDS order.
+		$present = array_intersect_key(McpArgumentValidator::DRAFT_FIELDS, $saved);
+		$draft   = ['id' => $id] + array_intersect_key(array_replace($present, $saved), $present);
+		$draft['status'] = (string)($saved['status'] ?? 'draft');
+
+		return ['success' => true, 'publication' => $draft];
+	}//end draftAnswer()
+
+	/**
+	 * The saved draft's id: its `@self` id or uuid, else its own id or uuid; null when it has none.
+	 *
+	 * @param array<string, mixed> $saved The saved draft.
+	 *
+	 * @return string|null The id.
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 */
+	private static function draftId(array $saved): ?string {
 		$self = $saved['@self'] ?? [];
 		if (is_array($self) === false) {
 			$self = [];
@@ -441,20 +465,11 @@ class PublicationAgentTools {
 
 		$id = ($self['id'] ?? ($self['uuid'] ?? ($saved['id'] ?? ($saved['uuid'] ?? null))));
 		if (is_string($id) === false || $id === '') {
-			return self::error(code: 'not_saved', message: 'The draft was not saved.');
+			return null;
 		}
 
-		$draft = ['id' => $id];
-		foreach (array_keys(McpArgumentValidator::DRAFT_FIELDS) as $name) {
-			if (array_key_exists($name, $saved) === true) {
-				$draft[$name] = $saved[$name];
-			}
-		}
-
-		$draft['status'] = (string)($saved['status'] ?? 'draft');
-
-		return ['success' => true, 'publication' => $draft];
-	}//end draftAnswer()
+		return $id;
+	}//end draftId()
 
 	/**
 	 * A structured error envelope.
