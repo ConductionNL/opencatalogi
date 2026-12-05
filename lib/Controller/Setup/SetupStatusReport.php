@@ -61,51 +61,14 @@ class SetupStatusReport {
 	 *
 	 * @spec openspec/specs/first-time-setup/spec.md#requirement-setup-server-contract-endpoints-onb-005
 	 * @spec openspec/changes/wizard-dataset-card-load/specs/first-time-setup/spec.md
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	public function payload(): array {
 		$registersWired = $this->catalogSteps->registersConfigured();
-		$scopeChosen = ($this->config->getValueString(AppIdentity::APP_ID, 'default_catalog_scope', '') !== '');
-		$catalogReady = $this->catalogSteps->catalogExists();
-		$federationDone = $this->defaultDirectorySubscribed();
-		// The sync-all-directories step is idempotent maintenance work — it
-		// just re-hits every registered peer. Rather than track "last synced
-		// at" in a separate config key (and then have to invalidate it on
-		// schedule), treat the step as done as soon as connect-federation is,
-		// because that guarantees at least one sync happened. The wizard
-		// never gates completion on this step, so the false-then-true window
-		// is only cosmetic.
-		$syncDone = $federationDone;
-
-		// DEALT WITH, not "demo objects exist". An operator who declines demo
-		// data has finished the step; re-offering it on every visit would make
-		// "no thanks" impossible to express.
-		$demoDecided = ($this->config->getValueString(AppIdentity::APP_ID, SetupDemoDataSteps::DEMO_DATA_DECIDED_KEY, '') !== '');
-		$pickedDataset = $this->config->getValueString(AppIdentity::APP_ID, SetupDemoDataSteps::DATASET_KEY, '');
-
-		// Completed = every gating (required) step is satisfied. The optional
-		// federation step never blocks completion. The register check is not a
-		// wizard step any more: the admin settings page re-imports the
-		// configuration (wizard-dataset-card-load), and `registersReady`
-		// reports its state as information.
-		$completed = ($scopeChosen === true && $catalogReady === true);
-
-		// Exactly the ids of `manifest.setup.steps`: a step the server never
-		// reports stays open and reopens the wizard.
-		$steps = [
-			'welcome' => ['done' => true],
-			// A pick without a load still counts: a wizard that predates
-			// `loadAction` can only record the pick.
-			'demo-data' => ['done' => ($demoDecided === true || $pickedDataset !== '')],
-			'catalog-scope' => ['done' => $scopeChosen],
-			'create-catalog' => ['done' => $catalogReady],
-			'connect-federation' => ['done' => $federationDone],
-			'sync-all-directories' => ['done' => $syncDone],
-			'done' => ['done' => $completed],
-		];
-
+		$steps = $this->steps();
 		return [
 			'version' => SetupCatalogSteps::SETUP_VERSION,
-			'completed' => $completed,
+			'completed' => $steps['done']['done'],
 			'registersReady' => $registersWired,
 			// The choice step reads its options from here: it declares
 			// `optionsSource: datasets` and no options of its own, so a
@@ -115,6 +78,59 @@ class SetupStatusReport {
 		];
 
 	}//end payload()
+
+	/**
+	 * Each wizard step and whether it is done: exactly the ids of
+	 * `manifest.setup.steps`, since a step the server never reports stays open
+	 * and reopens the wizard.
+	 *
+	 * Completed (`done`) = every gating (required) step is satisfied. The
+	 * optional federation step never blocks completion. The register check is
+	 * not a wizard step any more: the admin settings page re-imports the
+	 * configuration (wizard-dataset-card-load), and `registersReady` reports its
+	 * state as information.
+	 *
+	 * The sync-all-directories step is idempotent maintenance work: it just
+	 * re-hits every registered peer. Rather than track "last synced at" in a
+	 * separate config key, it is done as soon as connect-federation is, because
+	 * that guarantees at least one sync happened. The wizard never gates
+	 * completion on it, so the false-then-true window is only cosmetic.
+	 *
+	 * @return array<string, array{done: bool}> The steps.
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 */
+	private function steps(): array {
+		$scopeChosen = ($this->config->getValueString(AppIdentity::APP_ID, 'default_catalog_scope', '') !== '');
+		$catalogReady = $this->catalogSteps->catalogExists();
+		$federationDone = $this->defaultDirectorySubscribed();
+		return [
+			'welcome' => ['done' => true],
+			'demo-data' => ['done' => $this->demoDataDealtWith()],
+			'catalog-scope' => ['done' => $scopeChosen],
+			'create-catalog' => ['done' => $catalogReady],
+			'connect-federation' => ['done' => $federationDone],
+			'sync-all-directories' => ['done' => $federationDone],
+			'done' => ['done' => ($scopeChosen === true && $catalogReady === true)],
+		];
+	}//end steps()
+
+	/**
+	 * Whether the demo-data step is DEALT WITH, not whether demo objects exist:
+	 * an operator who declines demo data has finished the step, and re-offering
+	 * it on every visit would make "no thanks" impossible to express. A pick
+	 * without a load still counts: a wizard that predates `loadAction` can only
+	 * record the pick.
+	 *
+	 * @return bool Whether the step is done.
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 */
+	private function demoDataDealtWith(): bool {
+		$decided = ($this->config->getValueString(AppIdentity::APP_ID, SetupDemoDataSteps::DEMO_DATA_DECIDED_KEY, '') !== '');
+		$picked = $this->config->getValueString(AppIdentity::APP_ID, SetupDemoDataSteps::DATASET_KEY, '');
+		return $decided === true || $picked !== '';
+	}//end demoDataDealtWith()
 
 	/**
 	 * Whether the default national directory is already a known listing.

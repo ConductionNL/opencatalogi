@@ -140,38 +140,57 @@ class CommunityController extends Controller {
 	 * @PublicPage
 	 *
 	 * @spec openspec/specs/public-and-community-surface/spec.md#requirement-a-public-status-page-says-what-is-running-req-pcs-101
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	#[AnonRateLimit(limit: 120, period: 60)]
 	public function statusPage(): JSONResponse {
 		try {
 			$components = $this->readAll(schemaKey: 'service_status_schema');
 		} catch (CatalogueUnreadableException $e) {
-			return $this->withCors(
-				response: new JSONResponse(
-					data: [
-						'error' => 'status-unreadable',
-						'message' => $this->l10n->t('The status page could not be read, so this is not a report that everything is fine.'),
-					],
-					statusCode: Http::STATUS_SERVICE_UNAVAILABLE
-				)
-			);
+			return $this->withCors(response: $this->statusUnreadable());
 		} catch (\Throwable $e) {
 			return $this->registerConfigErrorResponse(e: $e);
 		}
 
+		return $this->withCors(response: $this->renderedStatus(components: $components));
+
+	}//end statusPage()
+
+	/**
+	 * The status page's 503: an unreadable status is not a report that everything is fine.
+	 *
+	 * @return JSONResponse The 503.
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 */
+	private function statusUnreadable(): JSONResponse {
+		return new JSONResponse(
+			data: [
+				'error' => 'status-unreadable',
+				'message' => $this->l10n->t('The status page could not be read, so this is not a report that everything is fine.'),
+			],
+			statusCode: Http::STATUS_SERVICE_UNAVAILABLE
+		);
+	}//end statusUnreadable()
+
+	/**
+	 * The status page of these components, stale after the configured hours.
+	 *
+	 * @param array<int, mixed> $components The service status components.
+	 *
+	 * @return JSONResponse The rendered status.
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 */
+	private function renderedStatus(array $components): JSONResponse {
 		$stalenessHours = $this->config->getValueInt(
 			$this->appName,
 			'status_staleness_hours',
 			StatusPageServiceInterface::DEFAULT_STALENESS_HOURS
 		);
 
-		return $this->withCors(
-			response: new JSONResponse(
-				$this->registers->renderStatus(components: $components, stalenessHours: $stalenessHours)
-			)
-		);
-
-	}//end statusPage()
+		return new JSONResponse($this->registers->renderStatus(components: $components, stalenessHours: $stalenessHours));
+	}//end renderedStatus()
 
 	/**
 	 * Set a component's state.
