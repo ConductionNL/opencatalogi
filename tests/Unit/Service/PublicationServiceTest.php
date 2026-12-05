@@ -4325,6 +4325,61 @@ class PublicationServiceTest extends TestCase {
 		$this->assertSame(['B', 'A', 'C'], array_column($ordered, 'title'));
 	}
 
+	/**
+	 * Both ordering formats become field and direction pairs; an indexed entry
+	 * orders by its first field, and a non-string direction orders ascending.
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-2.3
+	 *
+	 * @return void
+	 */
+	public function testOrderInstructionsReadBothFormats(): void {
+		$method = new \ReflectionMethod(objectOrMethod: PublicationService::class, method: 'orderInstructions');
+
+		$this->assertSame(
+			expected: [['field' => 'score', 'direction' => 'DESC'], ['field' => 'title', 'direction' => 'ASC']],
+			actual: $method->invoke($this->service, [0 => ['score' => 'desc', 'title' => 'ASC'], 1 => ['title' => 'asc']])
+		);
+		$this->assertSame(
+			expected: [['field' => 'title', 'direction' => 'ASC']],
+			actual: $method->invoke($this->service, ['title' => 123])
+		);
+		$this->assertSame(
+			expected: [['field' => 'score', 'direction' => 'ASC']],
+			actual: $method->invoke($this->service, [0 => ['score' => 5]])
+		);
+	}
+
+	/**
+	 * `DESC` reverses a comparison; any other direction keeps it.
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-2.3
+	 *
+	 * @return void
+	 */
+	public function testADescendingDirectionReversesTheComparison(): void {
+		$method = new \ReflectionMethod(objectOrMethod: PublicationService::class, method: 'directed');
+
+		$this->assertSame(expected: -1, actual: $method->invoke(null, 1, 'DESC'));
+		$this->assertSame(expected: 1, actual: $method->invoke(null, 1, 'ASC'));
+	}
+
+	/**
+	 * The first field that differs decides; a tie falls through to the next field.
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-2.3
+	 *
+	 * @return void
+	 */
+	public function testTheOrderComparatorFallsThroughToTheNextField(): void {
+		$method  = new \ReflectionMethod(objectOrMethod: PublicationService::class, method: 'orderComparator');
+		$compare = $method->invoke($this->service, [['field' => 'score', 'direction' => 'DESC'], ['field' => 'title', 'direction' => 'ASC']]);
+
+		$this->assertLessThan(expected: 0, actual: $compare(['score' => 2, 'title' => 'Banana'], ['score' => 1, 'title' => 'Apple']));
+		$this->assertLessThan(expected: 0, actual: $compare(['score' => 1, 'title' => 'Apple'], ['score' => 1, 'title' => 'Banana']));
+		$this->assertSame(expected: 0, actual: $compare(['score' => 1, 'title' => 'Apple'], ['score' => 1, 'title' => 'Apple']));
+	}
+
 	// =======================================================================
 	// download — success path
 	// =======================================================================

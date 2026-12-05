@@ -2972,9 +2972,8 @@ class PublicationService implements PublicationServiceInterface {
 	 *
 	 * @return array The ordered results
 	 *
-	 * @SuppressWarnings(PHPMD.CyclomaticComplexity)
-	 *
 	 * @spec openspec/specs/federation/spec.md
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-2.3
 	 */
 	private function applyCumulativeOrdering(array $results, array $queryParams): array {
 		// Extract ordering parameters.
@@ -2990,51 +2989,88 @@ class PublicationService implements PublicationServiceInterface {
 		}
 
 		// Apply multiple field ordering (PHP's usort is stable for equal values).
-		usort(
-			$results,
-			function ($a, $b) use ($orderParams) {
-				foreach ($orderParams as $field => $direction) {
-					// Handle both associative array format: ['field' => 'direction']
-					// and indexed array format: [0 => ['field' => 'direction']]
-					// Format: ['@self.created' => 'DESC'].
-					$fieldName = $field;
-					$sortDirection = 'ASC';
-					if (is_string($direction) === true) {
-						$sortDirection = strtoupper($direction);
-					}
-
-					if (is_numeric($field) === true && is_array($direction) === true) {
-						// Format: [0 => ['@self.created' => 'DESC']].
-						$fieldName = array_key_first($direction);
-						$sortDirection = strtoupper(($direction[$fieldName] ?? 'ASC'));
-					}
-
-					// Extract values for comparison.
-					$valueA = $this->extractFieldValue(result: $a, fieldPath: $fieldName);
-					$valueB = $this->extractFieldValue(result: $b, fieldPath: $fieldName);
-
-					// Compare values.
-					$comparison = $this->compareValues(a: $valueA, b: $valueB);
-
-					if ($comparison !== 0) {
-						// Return result based on sort direction.
-						if ($sortDirection === 'DESC') {
-							return -$comparison;
-						}
-
-						return $comparison;
-					}
-
-					// If values are equal, continue to next sort field.
-				}//end foreach
-
-				return 0;
-				// All compared fields are equal.
-			}
-		);
+		usort($results, $this->orderComparator(instructions: $this->orderInstructions(orderParams: $orderParams)));
 
 		return $results;
 	}//end applyCumulativeOrdering()
+
+	/**
+	 * The ordering parameters as a list of field and direction pairs.
+	 *
+	 * Handles both the associative format `['@self.created' => 'DESC']` and the
+	 * indexed format `[0 => ['@self.created' => 'DESC']]`, whose entry orders by
+	 * its first field only. A direction that is not a string orders ascending.
+	 *
+	 * @param array $orderParams The ordering parameters, already wrapped in a list.
+	 *
+	 * @return array<int, array{field: mixed, direction: string}> The pairs, in order of precedence.
+	 *
+	 * @spec openspec/specs/federation/spec.md
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-2.3
+	 */
+	private function orderInstructions(array $orderParams): array {
+		$instructions = [];
+		foreach ($orderParams as $field => $direction) {
+			if (is_numeric($field) === true && is_array($direction) === true) {
+				$field     = array_key_first($direction);
+				$direction = ($direction[$field] ?? 'ASC');
+			}
+
+			$sortDirection = 'ASC';
+			if (is_string($direction) === true) {
+				$sortDirection = strtoupper($direction);
+			}
+
+			$instructions[] = ['field' => $field, 'direction' => $sortDirection];
+		}
+
+		return $instructions;
+	}//end orderInstructions()
+
+	/**
+	 * The usort comparator for these instructions: the first field that differs
+	 * decides, reversed for `DESC`; equal on every field keeps them in place.
+	 *
+	 * @param array<int, array{field: mixed, direction: string}> $instructions The field and direction pairs.
+	 *
+	 * @return \Closure(array, array): int The comparator.
+	 *
+	 * @spec openspec/specs/federation/spec.md
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-2.3
+	 */
+	private function orderComparator(array $instructions): \Closure {
+		return function (array $a, array $b) use ($instructions): int {
+			foreach ($instructions as $instruction) {
+				$comparison = $this->compareValues(
+					a: $this->extractFieldValue(result: $a, fieldPath: $instruction['field']),
+					b: $this->extractFieldValue(result: $b, fieldPath: $instruction['field'])
+				);
+				if ($comparison !== 0) {
+					return self::directed(comparison: $comparison, direction: $instruction['direction']);
+				}
+			}
+
+			return 0;
+		};
+	}//end orderComparator()
+
+	/**
+	 * A comparison in the asked direction: reversed for `DESC`, as is otherwise.
+	 *
+	 * @param int    $comparison The ascending comparison.
+	 * @param string $direction  `ASC` or `DESC`.
+	 *
+	 * @return int The comparison in that direction.
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-2.3
+	 */
+	private static function directed(int $comparison, string $direction): int {
+		if ($direction === 'DESC') {
+			return -$comparison;
+		}
+
+		return $comparison;
+	}//end directed()
 
 	/**
 	 * Extract field value from a result object using dot notation
