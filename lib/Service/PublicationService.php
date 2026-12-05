@@ -1761,7 +1761,7 @@ class PublicationService implements PublicationServiceInterface {
 		$shape       = new PublicReadShape();
 
 		return array_map(
-			fn ($object) => $shape->of(object: $object, isAnonymous: $isAnonymous),
+			fn ($object) => $shape->shape(object: $object, isAnonymous: $isAnonymous),
 			$objects
 		);
 

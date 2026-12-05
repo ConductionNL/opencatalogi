@@ -42,11 +42,11 @@ final class PublicReadShapeTest extends TestCase {
 		$object = ['title' => 'A', '@self' => ['owner' => 'admin', 'files' => $files]];
 		$shape  = new PublicReadShape();
 
-		$signedIn = $shape->of(object: $object, isAnonymous: false);
+		$signedIn = $shape->shape(object: $object, isAnonymous: false);
 		self::assertSame(expected: 'admin', actual: $signedIn['@self']['owner']);
 		self::assertSame(expected: ['a.pdf'], actual: array_column($signedIn['@self']['files'], 'name'));
 
-		$anonymous = $shape->of(object: $object, isAnonymous: true);
+		$anonymous = $shape->shape(object: $object, isAnonymous: true);
 		self::assertArrayNotHasKey(key: 'owner', array: $anonymous['@self']);
 		self::assertSame(expected: ['a.pdf'], actual: array_column($anonymous['@self']['files'], 'name'));
 		self::assertSame(expected: 'A', actual: $anonymous['title']);
@@ -68,7 +68,7 @@ final class PublicReadShapeTest extends TestCase {
 		};
 		$shape  = new PublicReadShape();
 
-		self::assertSame(expected: ['id' => 'e-1'], actual: $shape->of(object: $entity, isAnonymous: true)['@self']);
-		self::assertSame(expected: ['title' => 'Plain'], actual: $shape->of(object: ['title' => 'Plain'], isAnonymous: true));
+		self::assertSame(expected: ['id' => 'e-1'], actual: $shape->shape(object: $entity, isAnonymous: true)['@self']);
+		self::assertSame(expected: ['title' => 'Plain'], actual: $shape->shape(object: ['title' => 'Plain'], isAnonymous: true));
 	}//end testAnEntityIsReadAndAnObjectWithoutSelfPassesUntouched()
 }//end class

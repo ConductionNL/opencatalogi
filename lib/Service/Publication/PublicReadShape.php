@@ -53,7 +53,7 @@ final class PublicReadShape {
 	 * @spec openspec/specs/publications/spec.md
 	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
-	public function of($object, bool $isAnonymous): mixed {
+	public function shape($object, bool $isAnonymous): mixed {
 		$objectArray = $object;
 		if (is_array($object) === false) {
 			$objectArray = $object->jsonSerialize();
@@ -68,7 +68,7 @@ final class PublicReadShape {
 		}
 
 		return $objectArray;
-	}//end of()
+	}//end shape()
 
 	/**
 	 * An object's `@self` as a public read answers it.
