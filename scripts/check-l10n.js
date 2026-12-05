@@ -278,8 +278,8 @@ function printSection(title, color, body) {
  *
  * WHY THIS IS NOT OPTIONAL.
  *
- * `l10n/<locale>.js` is GENERATED from `l10n/<locale>.json` by
- * build-l10n-js.js, and the .json is the catalogue PHP reads. So a key that
+ * `l10n/<locale>.js` is GENERATED from `l10n/source/<locale>.json` by
+ * build-l10n-js.js, which also writes the server slice PHP reads. So a key that
  * only PHP uses is necessarily present in the .js too — and this check, which
  * scanned nothing but src/, reported every one of them as an orphan.
  *

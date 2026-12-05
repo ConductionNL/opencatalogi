@@ -20,7 +20,7 @@ See [README.md](README.md) and [ARCHITECTURE.md](ARCHITECTURE.md) for the functi
 npm run build      # production webpack build
 npm run dev        # one-time development build
 npm run watch      # development build with rebuild on change
-npm run l10n:build # regenerate l10n/*.js from l10n/*.json
+npm run l10n:build # generate l10n/*.js and the server slice l10n/*.json from l10n/source/*.json
 ```
 
 ## Test
@@ -49,7 +49,7 @@ npm run stylelint      # CSS and SCSS linting
 npm run format         # Prettier check
 npm run check:manifest # validate src/manifest.json against the app manifest schema
 npm run check:l10n     # translation audit (see CLAUDE.md)
-npm run check:l10n-js  # l10n/*.js matches what l10n/*.json generates
+npm run check:l10n-js  # l10n/*.js and l10n/*.json match what l10n/source/*.json generates
 ```
 
 CI runs the shared quality workflow with this app's settings from [.github/workflows/code-quality.yml](.github/workflows/code-quality.yml).
@@ -71,7 +71,7 @@ App-level architecture decisions are kept as numbered records in [openspec/archi
 - Code is grouped by what it does, not by technical layer ([ARCHITECTURE.md](ARCHITECTURE.md), "Functional components").
 - The data model is configuration: registers and schemas are JSON definitions in `lib/Settings/` (for example `lib/Settings/publication_register.json`), and data is read and written through OpenRegister.
 - Pages and menus are manifest configuration: [src/manifest.json](src/manifest.json) declares them, and a change can add a fragment in [src/manifest.d/](src/manifest.d/README.md) instead of editing the base manifest.
-- User-visible frontend strings are wrapped in `t('opencatalogi', '...')`; catalogues are edited as `l10n/*.json` and regenerated (see [CLAUDE.md](CLAUDE.md)).
+- User-visible frontend strings are wrapped in `t('opencatalogi', '...')`; catalogues are edited as `l10n/source/*.json` and regenerated (see [CLAUDE.md](CLAUDE.md)).
 
 ## Commit format
 

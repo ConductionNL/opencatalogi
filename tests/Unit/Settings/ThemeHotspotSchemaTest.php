@@ -73,7 +73,7 @@ final class ThemeHotspotSchemaTest extends TestCase {
 			array_push($strings, $property['title'], $property['description']);
 		}
 
-		foreach (glob(pattern: dirname(path: __DIR__, levels: 3) . '/l10n/[a-z]*.json') as $catalogue) {
+		foreach (glob(pattern: dirname(path: __DIR__, levels: 3) . '/l10n/source/[a-z]*.json') as $catalogue) {
 			$translations = json_decode(json: (string) file_get_contents(filename: $catalogue), associative: true, flags: JSON_THROW_ON_ERROR)['translations'];
 			foreach ($strings as $string) {
 				self::assertArrayHasKey(key: $string, array: $translations, message: basename(path: $catalogue));

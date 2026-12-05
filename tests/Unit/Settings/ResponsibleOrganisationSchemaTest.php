@@ -115,7 +115,7 @@ final class ResponsibleOrganisationSchemaTest extends TestCase {
 	 * @return void
 	 */
 	public function testEveryLocaleTranslatesTheLabels(): void {
-		$catalogues = glob(pattern: dirname(path: __DIR__, levels: 3) . '/l10n/[a-z]*.json');
+		$catalogues = glob(pattern: dirname(path: __DIR__, levels: 3) . '/l10n/source/[a-z]*.json');
 		self::assertNotEmpty(actual: $catalogues);
 
 		foreach ($catalogues as $catalogue) {

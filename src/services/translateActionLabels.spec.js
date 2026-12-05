@@ -8,8 +8,8 @@
  * library.
  */
 
-import enCatalogue from '../../l10n/en.json'
-import nlCatalogue from '../../l10n/nl.json'
+import enCatalogue from '../../l10n/source/en.json'
+import nlCatalogue from '../../l10n/source/nl.json'
 import manifest from '../manifest.json'
 import { translateActionLabels } from './translateActionLabels.js'
 

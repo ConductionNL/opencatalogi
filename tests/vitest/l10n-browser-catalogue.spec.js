@@ -35,8 +35,9 @@ const L10N_DIR = path.resolve(__dirname, '../../l10n')
  * @return {object} key -> translation
  */
 function jsonTranslations(locale) {
-	return JSON.parse(readFileSync(path.join(L10N_DIR, `${locale}.json`), 'utf8'))
-		.translations
+	return JSON.parse(
+		readFileSync(path.join(L10N_DIR, 'source', `${locale}.json`), 'utf8'),
+	).translations
 }
 
 describe('browserEntries', () => {
@@ -109,15 +110,21 @@ describe('check-l10n-parity reads the English frontend keys from en.json too', (
 	it('a locale .js that misses an en.json key fails, though en.js no longer lists it', () => {
 		const dir = mkdtempSync(path.join(os.tmpdir(), 'l10n-parity-'))
 		try {
-			mkdirSync(path.join(dir, 'l10n'))
+			mkdirSync(path.join(dir, 'l10n', 'source'), { recursive: true })
 			const write = (file, body) =>
 				writeFileSync(path.join(dir, 'l10n', file), body)
-			write('en.json', JSON.stringify({ translations: { Save: 'Save' } }))
+			write(
+				'source/en.json',
+				JSON.stringify({ translations: { Save: 'Save' } }),
+			)
 			write(
 				'en.js',
 				renderJs('opencatalogi', {}, 'nplurals=2; plural=(n != 1);'),
 			)
-			write('de.json', JSON.stringify({ translations: { Save: 'Speichern' } }))
+			write(
+				'source/de.json',
+				JSON.stringify({ translations: { Save: 'Speichern' } }),
+			)
 			write(
 				'de.js',
 				renderJs('opencatalogi', {}, 'nplurals=2; plural=(n != 1);'),
