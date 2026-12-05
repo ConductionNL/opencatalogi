@@ -1,0 +1,14 @@
+{
+	"_note": "Register fragment for publications-reference-the-shared-organisation 6.1 (REQ-SHO-102). A publication's rights follow the organisation it names: OpenRegister (REQ-OOP-001, `x-openregister-organisation`) sets `@self.organisation` from `organization` on every save, refuses a contradicting `@self.organisation` (422) and a save by a non-member of the named unit (403), and fills an empty property. The version is the publication schema's merged version, so the last fragment in name order (woo-x-access-boundary-hardening.json) carries the same bump.",
+	"components": {
+		"schemas": {
+			"publication": {
+				"slug": "publication",
+				"version": "0.0.27",
+				"x-openregister-organisation": {
+					"fromProperty": "organization"
+				}
+			}
+		}
+	}
+}
