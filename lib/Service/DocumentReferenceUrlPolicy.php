@@ -68,6 +68,7 @@ class DocumentReferenceUrlPolicy implements DocumentReferenceUrlPolicyInterface 
 	 * @return string|null The reason.
 	 *
 	 * @spec openspec/changes/integration-publish-by-reference/specs/publication-document-references/spec.md#requirement-an-editor-adds-a-document-by-its-public-url-req-pbr-001
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	public function refusal(string $url): ?string {
 		if (str_starts_with(strtolower(trim($url)), 'https://') === false) {
@@ -84,11 +85,25 @@ class DocumentReferenceUrlPolicy implements DocumentReferenceUrlPolicyInterface 
 			return self::NOT_PUBLIC;
 		}
 
+		return $this->privateAddressRefusal(host: $host);
+	}//end refusal()
+
+	/**
+	 * NOT_PUBLIC when the host resolves to an address that is never allowed or internal, else null.
+	 *
+	 * A name that does not resolve now is not shown to be private; the daily
+	 * check records it as unreachable.
+	 *
+	 * @param string $host The host.
+	 *
+	 * @return string|null The refusal.
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 */
+	private function privateAddressRefusal(string $host): ?string {
 		try {
 			$addresses = $this->guard->addressesOf(host: $host, label: 'Document');
 		} catch (InvalidArgumentException $e) {
-			// A name that does not resolve now is not shown to be private; the
-			// daily check records it as unreachable.
 			return null;
 		}
 
@@ -99,7 +114,7 @@ class DocumentReferenceUrlPolicy implements DocumentReferenceUrlPolicyInterface 
 		}
 
 		return null;
-	}//end refusal()
+	}//end privateAddressRefusal()
 
 	/**
 	 * Whether a host name only ever means this machine or its local network.

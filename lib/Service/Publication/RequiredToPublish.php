@@ -91,6 +91,7 @@ final class RequiredToPublish {
 	 * @return array<string, mixed> The record to save.
 	 *
 	 * @spec openspec/changes/archive/2026-11-25-publication-required-at-publish/design.md#d2-existing-publications
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	public static function recordGaps(array $publication): array {
 		$state = trim((string)($publication['status'] ?? ''));
@@ -103,11 +104,7 @@ final class RequiredToPublish {
 			return $publication;
 		}
 
-		$record = $publication[self::NOT_SUPPLIED_KEY] ?? [];
-		if (is_array($record) === false || ($record !== [] && array_is_list($record) === true)) {
-			$record = [];
-		}
-
+		$record = self::notSuppliedRecord(publication: $publication);
 		foreach ($missing as $field) {
 			// OpenRegister refuses a marked field that carries a value, and it counts a blank string as one.
 			$publication[$field] = null;
@@ -121,6 +118,24 @@ final class RequiredToPublish {
 
 		return $publication;
 	}//end recordGaps()
+
+	/**
+	 * The publication's not-supplied record as a map of field to reason; anything else reads as empty.
+	 *
+	 * @param array<string, mixed> $publication The publication.
+	 *
+	 * @return array<string, mixed> The record.
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 */
+	private static function notSuppliedRecord(array $publication): array {
+		$record = $publication[self::NOT_SUPPLIED_KEY] ?? [];
+		if (is_array($record) === false || ($record !== [] && array_is_list($record) === true)) {
+			return [];
+		}
+
+		return $record;
+	}//end notSuppliedRecord()
 
 	/**
 	 * Whether one value counts as not filled in.

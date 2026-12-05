@@ -319,6 +319,7 @@ class FeedConsumerService implements FeedConsumerServiceInterface {
 	 * @return array{consumer: array<string, mixed>, user: IUser}|null
 	 *
 	 * @spec openspec/changes/integration-feed-consumer-credentials/specs/ooapi-catalog-publication/spec.md#requirement-a-key-reads-only-its-catalogues-protected-feeds-req-fcc-002
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	public function authenticate(string $presented): ?array {
 		$parts = $this->records()->parseKey(presented: $presented);
@@ -331,13 +332,8 @@ class FeedConsumerService implements FeedConsumerServiceInterface {
 			return null;
 		}
 
-		$keys = $this->records()->keysOf(consumer: $consumer);
-		$index = $this->records()->keyIndex(keys: $keys, keyId: $parts['keyId']);
-		if ($index === null || $this->isActive(key: $keys[$index]) === false) {
-			return null;
-		}
-
-		if ($this->hasher->verify($parts['secret'], (string)($keys[$index]['hash'] ?? '')) === false) {
+		$index = $this->verifiedKeyIndex(consumer: $consumer, parts: $parts);
+		if ($index === null) {
 			return null;
 		}
 
@@ -349,6 +345,30 @@ class FeedConsumerService implements FeedConsumerServiceInterface {
 		$this->recordUse(consumer: $consumer, consumerId: $parts['consumerId'], index: $index);
 		return ['consumer' => $this->publicView(consumer: $consumer), 'user' => $user];
 	}//end authenticate()
+
+	/**
+	 * The position of the presented key among the consumer's keys, when it is active and its secret verifies.
+	 *
+	 * @param array<string, mixed>  $consumer The consumer.
+	 * @param array<string, string> $parts    The presented key: consumerId, keyId and secret.
+	 *
+	 * @return int|null The key's position, or null when the key is unknown, inactive or wrong.
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 */
+	private function verifiedKeyIndex(array $consumer, array $parts): ?int {
+		$keys  = $this->records()->keysOf(consumer: $consumer);
+		$index = $this->records()->keyIndex(keys: $keys, keyId: $parts['keyId']);
+		if ($index === null || $this->isActive(key: $keys[$index]) === false) {
+			return null;
+		}
+
+		if ($this->hasher->verify($parts['secret'], (string)($keys[$index]['hash'] ?? '')) === false) {
+			return null;
+		}
+
+		return $index;
+	}//end verifiedKeyIndex()
 
 	/**
 	 * The instance-wide account list the OOAPI feed also accepts.

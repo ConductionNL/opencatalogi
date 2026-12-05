@@ -103,6 +103,7 @@ class PublicationVersions {
 	 * @return Response|null The answer, or null when the publication is not public or has no such version or document.
 	 *
 	 * @spec openspec/changes/archive/2026-11-25-publication-withdrawal-aftercare/specs/publications/spec.md#requirement-a-corrected-publication-keeps-its-earlier-public-versions-reachable-req-pwa-001
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	private function answer(array $asked): ?Response {
 		$asked['uuid'] = $this->publicUuid(asked: $asked);
@@ -115,13 +116,7 @@ class PublicationVersions {
 			return $this->listAnswer(asked: $asked, stored: $stored);
 		}
 
-		$found = null;
-		foreach ($stored as $candidate) {
-			if ((int)($candidate['version'] ?? 0) === $asked['version']) {
-				$found = $candidate;
-			}
-		}
-
+		$found = self::versionNumbered(stored: $stored, version: $asked['version']);
 		if ($found === null || isset($asked['fileId']) === false) {
 			return $this->versionAnswer(asked: $asked, found: $found);
 		}
@@ -134,6 +129,27 @@ class PublicationVersions {
 		return new DataDownloadResponse((string)$file->getContent(), (string)$file->getName(), (string)$file->getMimetype());
 
 	}//end answer()
+
+	/**
+	 * The stored version with this number (the last one, should two share it), or null.
+	 *
+	 * @param array<int, array<string, mixed>> $stored  The stored versions.
+	 * @param int                              $version The version number asked for.
+	 *
+	 * @return array<string, mixed>|null The version.
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 */
+	private static function versionNumbered(array $stored, int $version): ?array {
+		$found = null;
+		foreach ($stored as $candidate) {
+			if ((int)($candidate['version'] ?? 0) === $version) {
+				$found = $candidate;
+			}
+		}
+
+		return $found;
+	}//end versionNumbered()
 
 	/**
 	 * The publication's uuid when its public read answers it and it is public now.
