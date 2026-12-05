@@ -2610,36 +2610,6 @@ export const useObjectStore = defineStore('object', {
 		},
 
 		/**
-		 * Publish object
-		 *
-		 * @param {object} objectItem - Object to publish
-		 * @return {Promise<object>} The updated object
-		 *
-		 * @spec openspec/specs/publications/spec.md
-		 */
-		async publishObject(objectItem) {
-			return this.runObjectAction(objectItem, {
-				action: 'publish',
-				verb: 'publishing',
-			})
-		},
-
-		/**
-		 * Depublish object
-		 *
-		 * @param {object} objectItem - Object to depublish
-		 * @return {Promise<object>} The updated object
-		 *
-		 * @spec openspec/specs/publications/spec.md
-		 */
-		async depublishObject(objectItem) {
-			return this.runObjectAction(objectItem, {
-				action: 'depublish',
-				verb: 'depublishing',
-			})
-		},
-
-		/**
 		 * Validate object by saving it without modifications
 		 *
 		 * @param {object} objectItem - Object to validate
@@ -3245,38 +3215,6 @@ export const useObjectStore = defineStore('object', {
 				act: (obj) =>
 					this.deleteObject(typeof obj === 'string' ? { id: obj } : obj),
 				idOf: (obj) => (typeof obj === 'string' ? obj : objectIdOf(obj)),
-				onProgress,
-			})
-		},
-
-		/**
-		 * Mass publish objects
-		 *
-		 * @param {Array<object>} objects - Array of objects to publish
-		 * @param {Function} onProgress - Callback function called after each publication (optional)
-		 * @return {Promise<{successful: Array, failed: Array}>} Results of the operation
-		 * @spec openspec/specs/generic-object-modals/spec.md
-		 */
-		async massPublishObjects(objects, onProgress = null) {
-			return applyToEach(this, objects, {
-				verb: 'publish',
-				act: (obj) => this.publishObject(obj),
-				onProgress,
-			})
-		},
-
-		/**
-		 * Mass depublish objects
-		 *
-		 * @param {Array<object>} objects - Array of objects to depublish
-		 * @param {Function} onProgress - Callback function called after each depublication (optional)
-		 * @return {Promise<{successful: Array, failed: Array}>} Results of the operation
-		 * @spec openspec/specs/generic-object-modals/spec.md
-		 */
-		async massDepublishObjects(objects, onProgress = null) {
-			return applyToEach(this, objects, {
-				verb: 'depublish',
-				act: (obj) => this.depublishObject(obj),
 				onProgress,
 			})
 		},

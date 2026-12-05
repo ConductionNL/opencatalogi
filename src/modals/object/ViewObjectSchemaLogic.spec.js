@@ -116,9 +116,12 @@ describe('ViewObject metadataExtraRows', () => {
 				},
 				created: '2026-01-01T00:00:00Z',
 				updated: '2026-01-03T00:00:00Z',
-				published: '2026-01-04T00:00:00Z',
-				depublished: '2026-01-05T00:00:00Z',
+				// Retired object metadata: the rows read the object's own dates, not these.
+				published: '2025-01-01T00:00:00Z',
+				depublished: '2025-01-02T00:00:00Z',
 			},
+			publicationDate: '2026-01-04T00:00:00Z',
+			depublicationDate: '2026-01-05T00:00:00Z',
 		}
 		expect(computed('metadataExtraRows', vm({ currentObject }))).toEqual([
 			['ID', 'o1'],

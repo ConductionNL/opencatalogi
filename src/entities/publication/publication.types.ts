@@ -31,7 +31,6 @@ export type TPublication = {
 		code: string
 		level: string
 	}
-	published: string | Date
 	modified: string | Date
 	license: string
 	archive: {
