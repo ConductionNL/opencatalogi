@@ -2020,67 +2020,86 @@ class PublicationsController extends Controller {
 	 * @return JSONResponse|null The 404 answer, or null when the root may be read.
 	 *
 	 * @spec openspec/specs/publications/spec.md
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	private function placePublicRoot(object $objectService, string $catalogSlug, string $id): ?JSONResponse {
-		// Set register/schema context so RelationHandler can find the object in
-		// magic tables. Constrain the lookup to this catalog's configured scope
-		// (#734) — a platform-wide scan would reveal arbitrary cross-catalog
-		// objects (#733).
-		//
-		// Failing to place the object inside the catalog is a refusal, not a reason to
-		// continue unscoped (#857): find() below with no register and no schema falls
-		// back to OpenRegister's every-magic-table path, and this route is #[PublicPage].
-		// A catalog with no configured scope has no namespace to serve from, which is
-		// the same C-1 policy attachments() and download() have carried since wave-7.
-		$catalog = $this->catalogiService->getCatalogBySlug($catalogSlug);
-		// WOO-580: same read-rule guard as the sibling routes. This route checks
-		// for a missing catalog via the empty-scope refusal below rather than an
-		// explicit null test, so the cast keeps that shape: a null catalog guards
-		// to an empty scope and still lands on the 404 two lines down.
-		$catalog = $this->queryService->applyCatalogReadRuleGuard(catalog: (array)$catalog);
-		$catalogRegisters = $this->normaliseIdList(raw: ($catalog['registers'] ?? []));
-		$catalogSchemas = $this->normaliseIdList(raw: ($catalog['schemas'] ?? []));
-		if (empty($catalogRegisters) === true || empty($catalogSchemas) === true) {
-			return new JSONResponse(['error' => $this->l10n->t('Not Found')], 404);
-		}
-
-		$location = $this->queryService->findObjectLocation(
-			uuid: $id,
-			allowedRegisters: $catalogRegisters,
-			allowedSchemas: $catalogSchemas
-		);
+		$location = $this->catalogLocation(catalogSlug: $catalogSlug, id: $id);
 		if ($location === null) {
 			return new JSONResponse(['error' => $this->l10n->t('Not Found')], 404);
 		}
 
 		$objectService->setRegister(register: (string)$location['register']);
 		$objectService->setSchema(schema: (string)$location['schema']);
-
-		// Published-predicate guard (WF2 / wave-12). Mirrors the guard applied to the
-		// federation path (PublicationService::uses and ::used, wave-9 C-3) that was missing from
-		// this older per-catalog route. An anonymous caller must not be able to enumerate
-		// the relation graphs of an unpublished object by guessing its UUID.
-		// Return 404 (not 401) to avoid leaking object existence.
-		$rootObject = $objectService->find(id: $id);
-		if ($rootObject === null) {
-			return new JSONResponse(['error' => $this->l10n->t('Not Found')], 404);
-		}
-
-		if (is_array($rootObject) === true) {
-			$rootObjectArray = $rootObject;
-		} else {
-			$rootObjectArray = $rootObject->jsonSerialize();
-		}
-
-		if ($this->queryService->isAnonymous() === true
-			&& $this->queryService->isObjectPublic($rootObjectArray) === false
-		) {
+		if ($this->isReadableRoot(objectService: $objectService, id: $id) === false) {
 			return new JSONResponse(['error' => $this->l10n->t('Not Found')], 404);
 		}
 
 		return null;
 
 	}//end placePublicRoot()
+
+	/**
+	 * Where an object sits inside a catalog's guarded scope, or null.
+	 *
+	 * Constrain the lookup to this catalog's configured scope (#734): a
+	 * platform-wide scan would reveal arbitrary cross-catalog objects (#733).
+	 * Failing to place the object inside the catalog is a refusal, not a reason
+	 * to continue unscoped (#857): find() with no register and no schema falls
+	 * back to OpenRegister's every-magic-table path, and the routes are
+	 * #[PublicPage]. A catalog with no configured scope has no namespace to
+	 * serve from, the same C-1 policy attachments() and download() carry.
+	 *
+	 * WOO-580: the same read-rule guard as the sibling routes. A missing catalog
+	 * is cast to an empty one, guards to an empty scope and answers null.
+	 *
+	 * @param string $catalogSlug The catalog slug.
+	 * @param string $id          The object id.
+	 *
+	 * @return array{register: mixed, schema: mixed}|null The object's register and schema, or null.
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 */
+	private function catalogLocation(string $catalogSlug, string $id): ?array {
+		$catalog = $this->queryService->applyCatalogReadRuleGuard(
+			catalog: (array)$this->catalogiService->getCatalogBySlug($catalogSlug)
+		);
+		$catalogRegisters = $this->normaliseIdList(raw: ($catalog['registers'] ?? []));
+		$catalogSchemas = $this->normaliseIdList(raw: ($catalog['schemas'] ?? []));
+		if (empty($catalogRegisters) === true || empty($catalogSchemas) === true) {
+			return null;
+		}
+
+		return $this->queryService->findObjectLocation(uuid: $id, allowedRegisters: $catalogRegisters, allowedSchemas: $catalogSchemas);
+	}//end catalogLocation()
+
+	/**
+	 * Whether the placed object exists and this caller may read its relations.
+	 *
+	 * Published-predicate guard (WF2 / wave-12), as on the federation path
+	 * (PublicationService::uses and ::used, wave-9 C-3): an anonymous caller must
+	 * not enumerate the relation graphs of an unpublished object by guessing its
+	 * UUID. The caller answers 404 (not 401) so existence does not leak.
+	 *
+	 * @param object $objectService The object service, set to the object's register and schema.
+	 * @param string $id            The object id.
+	 *
+	 * @return bool False when the object is missing, or not public to an anonymous caller.
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 */
+	private function isReadableRoot(object $objectService, string $id): bool {
+		$rootObject = $objectService->find(id: $id);
+		if ($rootObject === null) {
+			return false;
+		}
+
+		$rootObjectArray = $rootObject;
+		if (is_array($rootObject) === false) {
+			$rootObjectArray = $rootObject->jsonSerialize();
+		}
+
+		return $this->queryService->isAnonymous() === false || $this->queryService->isObjectPublic($rootObjectArray) === true;
+	}//end isReadableRoot()
 
 	/**
 	 * The answer for a relation read: the rows, each with only its public
