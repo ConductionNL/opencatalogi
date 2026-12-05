@@ -242,7 +242,17 @@ class ChangesEndpointTest extends TestCase {
 
 		$this->catalogs = $this->createMock(CatalogiServiceInterface::class);
 		$this->catalogs->method('getCatalogBySlug')->willReturnCallback(
-			static fn (string $slug): ?array => ($slug === 'woo' ? self::CATALOG : null)
+			function (string $slug): ?array {
+				if ($this->catalogFailure !== null) {
+					throw $this->catalogFailure;
+				}
+
+				if ($slug !== 'woo') {
+					return null;
+				}
+
+				return self::CATALOG;
+			}
 		);
 
 		$guard = $this->createMock(PublicationQueryServiceInterface::class);
@@ -264,6 +274,13 @@ class ChangesEndpointTest extends TestCase {
 	 * @var ChangesService
 	 */
 	private ChangesService $service;
+
+	/**
+	 * What the catalogue lookup throws, or null when it answers.
+	 *
+	 * @var \Throwable|null
+	 */
+	private ?\Throwable $catalogFailure = null;
 
 	/**
 	 * A controller for the current params.
@@ -570,6 +587,22 @@ class ChangesEndpointTest extends TestCase {
 
 		$this->assertSame(503, $response->getStatus());
 		$this->assertSame(0, $this->store->calls);
+	}
+
+	/**
+	 * A failure that is not a refused anonymous read answers 500.
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 *
+	 * @return void
+	 */
+	public function testAnUnexpectedFailureIs500(): void {
+		$this->catalogFailure = new \LogicException('broken');
+
+		$response = $this->ask(params: ['since' => '2026-11-12T00:00:00Z']);
+
+		$this->assertSame(expected: 500, actual: $response->getStatus());
+		$this->assertSame(expected: ['error' => 'Internal server error'], actual: $response->getData());
 	}
 
 	/**
