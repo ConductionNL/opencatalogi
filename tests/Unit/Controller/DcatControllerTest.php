@@ -101,6 +101,24 @@ class DcatControllerTest extends TestCase {
 		$this->assertSame(406, $response->getStatus());
 	}
 
+	/**
+	 * A catalog lookup that fails answers 500, not a half-built feed.
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 *
+	 * @return void
+	 */
+	public function testAFailingCatalogLookupAnswers500(): void {
+		$this->request->method('getParam')->willReturn(null);
+		$this->request->method('getHeader')->willReturn('application/ld+json');
+		$this->catalogiService->method('getCatalogBySlug')->willThrowException(new \RuntimeException('database is down'));
+
+		$response = $this->controller->catalog(catalogSlug: 'woo');
+
+		$this->assertSame(expected: 500, actual: $response->getStatus());
+		$this->assertSame(expected: ['error' => 'Internal server error'], actual: $response->getData());
+	}
+
 	public function testCatalogUnknownSlugReturns404(): void {
 		$this->request->method('getParam')->willReturn(null);
 		$this->request->method('getHeader')->willReturn('application/ld+json');
