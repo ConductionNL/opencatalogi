@@ -102,28 +102,10 @@ class DatasetViewData {
 	 * @return array<string, mixed> `kind`, `x`, `y`, `aggregate`, `points` and `truncated`.
 	 *
 	 * @spec openspec/changes/archive/2026-11-29-dataset-views-on-the-public-page/specs/open-data-tables/spec.md#requirement-anyone-reads-a-view-s-data-while-the-publication-is-public-req-dsv-002
-	 * @SuppressWarnings(PHPMD.StaticAccess) AggregationQuery::grouped() and ::create() are OpenRegister's value factories.
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	public function chart(array $view, array $table): array {
-		$aggregate = (string)($view['aggregate'] ?? 'count');
-		$measure = (string)($view['y'] ?? '');
-		$field = null;
-		if ($aggregate !== 'count' && $measure !== '') {
-			$field = $measure;
-		}
-
-		$groupBy = ['field' => (string)$view['x'], 'limit' => (self::MAX_GROUPS + 1)];
-		// OpenRegister main moved the grouping into an AggregationLayout behind grouped();
-		// the release takes it as create()'s own argument.
-		$query = null;
-		// The analysed OpenRegister is the release, which has no grouped(); the installed one may be main.
-		// @phpstan-ignore function.impossibleType
-		if (method_exists(AggregationQuery::class, 'grouped') === true) {
-			$query = AggregationQuery::grouped(metric: $aggregate, field: $field, groupBy: $groupBy);
-		}
-
-		$query ??= AggregationQuery::create(metric: $aggregate, field: $field, groupBy: $groupBy);
-
+		$query = self::aggregationQuery(view: $view);
 		// Over every row of the table, as rows() reads them; an anonymous reader has no organisation.
 		$result = $this->tables->overAllRows(
 			read: fn (): array => $this->aggregation->runAdhocByRef(
@@ -134,20 +116,67 @@ class DatasetViewData {
 			)
 		);
 
+		return self::chartOf(view: $view, groups: array_values((array)($result['groups'] ?? [])));
+	}//end chart()
+
+	/**
+	 * The grouped aggregation a chart view asks for: its metric over its `y`
+	 * (none for a count), grouped by its `x`, one group more than the cap so a
+	 * truncation shows.
+	 *
+	 * @param array<string, mixed> $view The view.
+	 *
+	 * @return AggregationQuery The query.
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) AggregationQuery::grouped() and ::create() are OpenRegister's value factories.
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 */
+	private static function aggregationQuery(array $view): AggregationQuery {
+		$aggregate = (string)($view['aggregate'] ?? 'count');
+		$measure   = (string)($view['y'] ?? '');
+		$field     = null;
+		if ($aggregate !== 'count' && $measure !== '') {
+			$field = $measure;
+		}
+
+		$groupBy = ['field' => (string)$view['x'], 'limit' => (self::MAX_GROUPS + 1)];
+		// OpenRegister main moved the grouping into an AggregationLayout behind grouped();
+		// the release takes it as create()'s own argument.
+		// The analysed OpenRegister is the release, which has no grouped(); the installed one may be main.
+		// @phpstan-ignore function.impossibleType
+		if (method_exists(AggregationQuery::class, 'grouped') === true) {
+			return AggregationQuery::grouped(metric: $aggregate, field: $field, groupBy: $groupBy);
+		}
+
+		return AggregationQuery::create(metric: $aggregate, field: $field, groupBy: $groupBy);
+	}//end aggregationQuery()
+
+	/**
+	 * A chart view's answer: its points, at most the cap, and whether there were more.
+	 *
+	 * @param array<string, mixed> $view   The view.
+	 * @param array<int, mixed>    $groups The aggregation's groups.
+	 *
+	 * @return array<string, mixed> The chart.
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 */
+	private static function chartOf(array $view, array $groups): array {
 		$points = array_map(
 			static fn (mixed $group): array => ['x' => ($group['key'] ?? null), 'value' => ($group['value'] ?? null)],
-			array_values((array)($result['groups'] ?? []))
+			$groups
 		);
 
 		return [
 			'kind' => (string)$view['kind'],
 			'x' => (string)$view['x'],
-			'y' => $measure,
-			'aggregate' => $aggregate,
+			'y' => (string)($view['y'] ?? ''),
+			'aggregate' => (string)($view['aggregate'] ?? 'count'),
 			'points' => array_slice($points, 0, self::MAX_GROUPS),
 			'truncated' => count($points) > self::MAX_GROUPS,
 		];
-	}//end chart()
+	}//end chartOf()
 
 	/**
 	 * A map: a GeoJSON FeatureCollection of the rows with valid WGS84 coordinates,
