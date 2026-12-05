@@ -180,6 +180,7 @@ class MetadataSuggestionStore implements MetadataSuggestionStoreInterface {
 	 * @throws RuntimeException When the store is not configured or OpenRegister is unavailable.
 	 *
 	 * @spec openspec/changes/woo-metadata-suggestions/specs/woo-metadata-suggestions/spec.md#requirement-nothing-is-written-until-a-person-accepts-req-wms-003
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	public function find(string $id): ?array {
 		$register = $this->registerOrFail();
@@ -201,6 +202,20 @@ class MetadataSuggestionStore implements MetadataSuggestionStoreInterface {
 			throw $e;
 		}
 
+		return $this->suggestionOf(found: $found, id: $id);
+	}//end find()
+
+	/**
+	 * The stored suggestion as an array that always names its id, or null when nothing was stored.
+	 *
+	 * @param mixed  $found What the store answered.
+	 * @param string $id    The id asked for.
+	 *
+	 * @return array<string, mixed>|null The suggestion.
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 */
+	private function suggestionOf($found, string $id): ?array {
 		if ($found === null) {
 			return null;
 		}
@@ -213,7 +228,7 @@ class MetadataSuggestionStore implements MetadataSuggestionStoreInterface {
 		$suggestion['id'] = (string)($suggestion['id'] ?? $id);
 
 		return $suggestion;
-	}//end find()
+	}//end suggestionOf()
 
 	/**
 	 * Record a person's decision on a suggestion: who decided, when, and which way.
