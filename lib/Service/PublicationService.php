@@ -42,8 +42,8 @@
 namespace OCA\OpenCatalogi\Service;
 
 use OCA\OpenCatalogi\Service\Publication\CumulativeOrdering;
+use OCA\OpenCatalogi\Service\Publication\PublicReadShape;
 use OCA\OpenCatalogi\Service\Publication\UnlistedPublications;
-use OCA\OpenCatalogi\Service\Publication\PublicationLinkRules;
 use Exception;
 use InvalidArgumentException;
 use OCA\OpenCatalogi\Contract\PublicationServiceInterface;
@@ -439,6 +439,7 @@ class PublicationService implements PublicationServiceInterface {
 	 * @throws ContainerExceptionInterface|NotFoundExceptionInterface
 	 *
 	 * @spec openspec/specs/publications/spec.md
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	public function getCatalogFilters(null|string|int $catalogId = null): array {
 		// Create cache key based on catalog ID.
@@ -454,12 +455,7 @@ class PublicationService implements PublicationServiceInterface {
 		// FAIL CLOSED on an unconfigured catalog scope. See resolveCatalogScope().
 		$scope = $this->resolveCatalogScope();
 		if ($scope === null) {
-			$this->availableRegisters = [];
-			$this->availableSchemas = [];
-			return [
-				'registers' => [],
-				'schemas' => [],
-			];
+			return $this->noCatalogFilters();
 		}
 
 		$catalogs = $this->scopeCatalogs(scope: $scope, catalogId: $catalogId);
@@ -470,12 +466,43 @@ class PublicationService implements PublicationServiceInterface {
 			schemas: $this->collectUnique(catalogs: $catalogs, property: 'schemas')
 		);
 
+		return $this->cachedCatalogFilters(cacheKey: $cacheKey);
+	}//end getCatalogFilters()
+
+	/**
+	 * The filters of an unconfigured catalogue scope: nothing, and nothing available.
+	 *
+	 * @return array{registers: array<string>, schemas: array<string>} No registers and no schemas.
+	 *
+	 * @spec openspec/specs/publications/spec.md
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 */
+	private function noCatalogFilters(): array {
+		$this->availableRegisters = [];
+		$this->availableSchemas   = [];
+
+		return [
+			'registers' => [],
+			'schemas' => [],
+		];
+	}//end noCatalogFilters()
+
+	/**
+	 * The available registers and schemas as filters, cached under the key with the class properties.
+	 *
+	 * @param string $cacheKey The catalogue id, or `all`.
+	 *
+	 * @return array{registers: array<string>, schemas: array<string>} The filters.
+	 *
+	 * @spec openspec/specs/publications/spec.md
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 */
+	private function cachedCatalogFilters(string $cacheKey): array {
 		$result = [
 			'registers' => array_values($this->availableRegisters),
 			'schemas' => array_values($this->availableSchemas),
 		];
 
-		// Cache the result and class properties.
 		$this->cachedCatalogFilters[$cacheKey] = [
 			'result' => $result,
 			'availableRegisters' => $this->availableRegisters,
@@ -483,7 +510,7 @@ class PublicationService implements PublicationServiceInterface {
 		];
 
 		return $result;
-	}//end getCatalogFilters()
+	}//end cachedCatalogFilters()
 
 	/**
 	 * Restore the scope properties from a cached lookup and return its result.
@@ -1727,56 +1754,14 @@ class PublicationService implements PublicationServiceInterface {
 	 *
 	 * @spec openspec/specs/publications/spec.md
 	 * @spec openspec/changes/authenticated-read-parity/specs/catalogs/spec.md
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	private function filterUnwantedProperties(array $objects): array {
-		// Single source of truth for the anonymous strip list (authenticated-read-parity,
-		// CAT-AUTH-001) — see CatalogiService::UNWANTED_SELF_PROPERTIES.
-		$unwantedProperties = CatalogiService::UNWANTED_SELF_PROPERTIES;
 		$isAnonymous = $this->isAnonymousCaller();
+		$shape       = new PublicReadShape();
 
-		// Filter each object.
 		return array_map(
-			function ($object) use ($unwantedProperties, $isAnonymous) {
-				// The OR SOLR backend returns array shapes (not ObjectEntity instances)
-				// from searchObjectsPaginated; the magic-mapper backend returns entities.
-				// Guard so we do not fatal with "Call to a member function jsonSerialize()
-				// on array" under SOLR (#736), mirroring the dual-shape handling that
-				// already exists in PublicationsController::index.
-				$objectArray = $object;
-				if (is_array($object) === false) {
-					$objectArray = $object->jsonSerialize();
-				}
-
-				if (isset($objectArray['@self']) === true && is_array($objectArray['@self']) === true) {
-					// Remove unwanted properties from the '@self' array — anonymous callers
-					// only (authenticated-read-parity, CAT-AUTH-001). This governs envelope
-					// metadata richness only.
-					if ($isAnonymous === true) {
-						$objectArray['@self'] = array_diff_key($objectArray['@self'], array_flip($unwantedProperties));
-					}
-
-					// Check for 'files' property and filter files without 'published'.
-					// Unrelated to session/metadata richness — unchanged, applies to both
-					// audiences, same as before this change.
-					if (isset($objectArray['@self']['files']) === true
-						&& is_array($objectArray['@self']['files']) === true
-					) {
-						$objectArray['@self']['files'] = array_filter(
-							$objectArray['@self']['files'],
-							function ($file) {
-								return isset($file['published']) === true;
-							}
-						);
-					}
-				}//end if
-
-				// REQ-PRS-003: only public source identifiers leave on these public reads.
-				if (is_array($objectArray) === true) {
-					$objectArray = (new PublicationLinkRules())->withPublicSourceIdentifiers(publication: $objectArray);
-				}
-
-				return $objectArray;
-			},
+			fn ($object) => $shape->shape(object: $object, isAnonymous: $isAnonymous),
 			$objects
 		);
 

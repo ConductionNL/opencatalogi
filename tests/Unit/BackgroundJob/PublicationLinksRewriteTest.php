@@ -78,6 +78,45 @@ final class PublicationLinksRewriteTest extends TestCase {
 	}//end testOnlyPublicationsWithChangedPagesAreSaved()
 
 	/**
+	 * A full page reads the next one, a short page ends the pass, and every listed row is checked.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 */
+	public function testAFullPageReadsTheNextPageAndAShortPageEndsThePass(): void {
+		$current = static fn (string $id): array => [
+			'publicUrl' => 'https://new.example/' . $id,
+			'officerUrl' => 'https://oc/woo/' . $id,
+			'@self' => ['id' => $id],
+		];
+		$full    = array_map(static fn (int $i): array => $current('p' . $i), range(1, PublicationLinksRewriteService::PAGE));
+		$pages   = [];
+
+		$objects = $this->createMock(originalClassName: ObjectService::class);
+		$objects->method('searchObjectsPaginated')->willReturnCallback(
+			static function (array $query) use (&$pages, $full, $current): array {
+				$pages[] = $query['_page'];
+				self::assertSame(expected: PublicationLinksRewriteService::PAGE, actual: $query['_limit']);
+				return ['results' => match ($query['_page']) {
+					1 => $full,
+					2 => [$current('last')],
+					default => self::fail(message: 'a short page must end the pass'),
+				}];
+			}
+		);
+		$objects->expects(self::never())->method('saveObject');
+
+		$counts = $this->service(rows: [], objects: $objects)->rewrite();
+
+		self::assertSame(expected: [1, 2], actual: $pages);
+		self::assertSame(
+			expected: ['checked' => PublicationLinksRewriteService::PAGE + 1, 'changed' => 0, 'failed' => 0],
+			actual: $counts
+		);
+	}//end testAFullPageReadsTheNextPageAndAShortPageEndsThePass()
+
+	/**
 	 * Without a configured publication register or schema nothing is read.
 	 *
 	 * @return void
@@ -125,25 +164,13 @@ final class PublicationLinksRewriteTest extends TestCase {
 	/**
 	 * The pass over an object store listing these rows on one page; uuid `boom` fails to compute.
 	 *
-	 * @param array<int, mixed> $rows The listed publications.
+	 * @param array<int, mixed>  $rows    The listed publications.
+	 * @param ObjectService|null $objects An object store to use instead of the one-page store.
 	 *
 	 * @return PublicationLinksRewriteService The service.
 	 */
-	private function service(array $rows): PublicationLinksRewriteService {
-		$objects = $this->createMock(ObjectService::class);
-		$objects->method('searchObjectsPaginated')->willReturnCallback(
-			static function (array $query) use ($rows): array {
-				self::assertSame(['register' => 'pubs', 'schema' => '12'], $query['@self']);
-				return ['results' => ($query['_page'] === 1 ? $rows : [])];
-			}
-		);
-		$objects->method('saveObject')->willReturnCallback(
-			function (array $object, ObjectSaveOptions $options): ObjectEntity {
-				self::assertSame(['pubs', '12'], [$options->target->register, $options->target->schema]);
-				$this->saved[] = [$object, $options->uuid];
-				return new ObjectEntity();
-			}
-		);
+	private function service(array $rows, ?ObjectService $objects=null): PublicationLinksRewriteService {
+		$objects ??= $this->oneShotStore(rows: $rows);
 
 		$container = $this->createMock(ContainerInterface::class);
 		$container->method('has')->willReturn(true);
@@ -172,4 +199,34 @@ final class PublicationLinksRewriteTest extends TestCase {
 
 		return new PublicationLinksRewriteService(links: $links, container: $container, config: $config, logger: $this->createMock(LoggerInterface::class));
 	}//end service()
+
+	/**
+	 * An object store listing these rows on page one and recording every save.
+	 *
+	 * @param array<int, mixed> $rows The listed publications.
+	 *
+	 * @return ObjectService The store.
+	 */
+	private function oneShotStore(array $rows): ObjectService {
+		$objects = $this->createMock(originalClassName: ObjectService::class);
+		$objects->method('searchObjectsPaginated')->willReturnCallback(
+			static function (array $query) use ($rows): array {
+				self::assertSame(expected: ['register' => 'pubs', 'schema' => '12'], actual: $query['@self']);
+				if ($query['_page'] !== 1) {
+					return ['results' => []];
+				}
+
+				return ['results' => $rows];
+			}
+		);
+		$objects->method('saveObject')->willReturnCallback(
+			function (array $object, ObjectSaveOptions $options): ObjectEntity {
+				self::assertSame(expected: ['pubs', '12'], actual: [$options->target->register, $options->target->schema]);
+				$this->saved[] = [$object, $options->uuid];
+				return new ObjectEntity();
+			}
+		);
+
+		return $objects;
+	}//end oneShotStore()
 }//end class
