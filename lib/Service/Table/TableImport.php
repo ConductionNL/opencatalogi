@@ -259,21 +259,8 @@ final class TableImport {
 	 * @spec openspec/changes/open-data-table-query-and-dictionary/specs/open-data-tables/spec.md#requirement-an-editor-publishes-a-csv-attachment-as-a-table-req-odt-001
 	 */
 	private function import(array $table, TableImportRun $run): array {
-		$register = $this->service(class: 'OCA\OpenRegister\Db\RegisterMapper')->find(self::ROWS_REGISTER);
-		$schema = ($run->schema ?? $this->service(class: 'OCA\OpenRegister\Db\SchemaMapper')->find((string)$table['schema']));
-		$file = $run->file;
+		[$importer, $preview] = $this->previewed(table: $table, run: $run);
 		$user = $run->user;
-		$importer = $this->service(class: 'OCA\OpenRegister\Service\Import\ImportPreviewServiceInterface');
-		$preview = $importer->preview(
-			[
-				'register' => $register->getId(),
-				'schema' => $schema->getId(),
-				'filePath' => $file->path,
-				'sourceName' => $file->name,
-				'format' => 'csv',
-			],
-			$user
-		);
 
 		$refusal = $this->messages()->firstFailure(preview: $preview);
 		if ($refusal !== null) {
@@ -292,6 +279,35 @@ final class TableImport {
 			'importedAt' => gmdate('c'),
 		];
 	}//end import()
+
+	/**
+	 * OpenRegister's importer and its preview of the whole CSV into the table's row schema.
+	 *
+	 * @param array<string, mixed> $table The table record; its schema is read when the run has none.
+	 * @param TableImportRun       $run   The CSV, the editor and the row schema when just created.
+	 *
+	 * @return array{0: mixed, 1: mixed} The importer and the preview.
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 * @spec openspec/changes/open-data-table-query-and-dictionary/specs/open-data-tables/spec.md#requirement-an-editor-publishes-a-csv-attachment-as-a-table-req-odt-001
+	 */
+	private function previewed(array $table, TableImportRun $run): array {
+		$register = $this->service(class: 'OCA\OpenRegister\Db\RegisterMapper')->find(self::ROWS_REGISTER);
+		$schema = ($run->schema ?? $this->service(class: 'OCA\OpenRegister\Db\SchemaMapper')->find((string)$table['schema']));
+		$importer = $this->service(class: 'OCA\OpenRegister\Service\Import\ImportPreviewServiceInterface');
+		$preview = $importer->preview(
+			[
+				'register' => $register->getId(),
+				'schema' => $schema->getId(),
+				'filePath' => $run->file->path,
+				'sourceName' => $run->file->name,
+				'format' => 'csv',
+			],
+			$run->user
+		);
+
+		return [$importer, $preview];
+	}//end previewed()
 
 	/**
 	 * An OpenRegister service from the container.

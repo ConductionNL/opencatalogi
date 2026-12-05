@@ -124,13 +124,7 @@ class MetadataSuggestionDecisions implements MetadataSuggestionDecisionsInterfac
 	 * @spec openspec/changes/woo-metadata-suggestions/specs/woo-metadata-suggestions/spec.md#requirement-hermiq-may-add-suggestions-never-replace-them-req-wms-002
 	 */
 	public function askHermiq(string $publicationId, string $userId): array {
-		$this->requireConfigured();
-		$publication = $this->updatablePublication(id: $publicationId);
-		if ($this->hermiq->isAvailable() === false) {
-			throw new MetadataSuggestionRefusedException(error: 'hermiq-unavailable', status: 409);
-		}
-
-		$properties = $this->asArray(object: $publication);
+		$properties = $this->hermiqPublication(publicationId: $publicationId);
 		$fields = $this->suggestions->hermiqFields(publication: $properties);
 		if ($fields === []) {
 			return [];
@@ -145,18 +139,57 @@ class MetadataSuggestionDecisions implements MetadataSuggestionDecisionsInterfac
 			throw new MetadataSuggestionRefusedException(error: 'hermiq-unavailable', status: 409);
 		}
 
-		$created = [];
 		$proposals = $this->suggestions->fromHermiq(
 			publication: $properties,
 			values: $values,
 			existing: $this->store->forPublication(publicationId: $publicationId)
 		);
+
+		return $this->storeProposals(publicationId: $publicationId, proposals: $proposals);
+	}//end askHermiq()
+
+	/**
+	 * The properties of a publication Hermiq may be asked about: the suggestions
+	 * are configured, the caller may update it and Hermiq answers.
+	 *
+	 * @param string $publicationId The publication's uuid.
+	 *
+	 * @return array<string, mixed> The publication's properties.
+	 *
+	 * @throws MetadataSuggestionRefusedException 404, 403, 409 `hermiq-unavailable`, or 503.
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 * @spec openspec/changes/woo-metadata-suggestions/specs/woo-metadata-suggestions/spec.md#requirement-hermiq-may-add-suggestions-never-replace-them-req-wms-002
+	 */
+	private function hermiqPublication(string $publicationId): array {
+		$this->requireConfigured();
+		$publication = $this->updatablePublication(id: $publicationId);
+		if ($this->hermiq->isAvailable() === false) {
+			throw new MetadataSuggestionRefusedException(error: 'hermiq-unavailable', status: 409);
+		}
+
+		return $this->asArray(object: $publication);
+	}//end hermiqPublication()
+
+	/**
+	 * Store each of Hermiq's proposals as a suggestion on the publication.
+	 *
+	 * @param string                           $publicationId The publication's uuid.
+	 * @param array<int, array<string, mixed>> $proposals     The proposals to store.
+	 *
+	 * @return array<int, array<string, mixed>> The stored suggestions, in the proposals' order.
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 * @spec openspec/changes/woo-metadata-suggestions/specs/woo-metadata-suggestions/spec.md#requirement-hermiq-may-add-suggestions-never-replace-them-req-wms-002
+	 */
+	private function storeProposals(string $publicationId, array $proposals): array {
+		$created = [];
 		foreach ($proposals as $proposal) {
 			$created[] = $this->store->create(proposal: $proposal, publicationId: $publicationId);
 		}
 
 		return $created;
-	}//end askHermiq()
+	}//end storeProposals()
 
 	/**
 	 * Accept a suggestion: write its value to the publication, then record who accepted it and when.
