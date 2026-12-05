@@ -205,38 +205,54 @@ final class RedactionPublishGate {
 	 *
 	 * @spec openspec/changes/archive/2026-11-29-woo-document-assessment-screen/specs/woo-transparency/spec.md#requirement-a-person-marks-a-redaction-verified-before-it-can-be-published-req-wda-004
 	 * @spec openspec/changes/archive/2026-11-29-woo-redaction-scans-and-text-layer/specs/woo-transparency/spec.md#requirement-a-redacted-file-keeps-a-searchable-text-layer-or-it-is-not-released-req-wrt-003
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	private function publishBlocks(array $listings, string $owner): array {
-		$unredacted = [];
-		$unchecked = [];
-		$unlogged = [];
-		$unsearchable = [];
+		$blocks = ['unredacted' => [], 'unchecked' => [], 'unlogged' => [], 'unsearchable' => []];
 		foreach ($listings as $listing) {
 			if ((string)($listing['assessment'] ?? '') !== 'deels_openbaar') {
 				continue;
 			}
 
 			if ($this->copies->isVerified(listing: $listing, owner: $owner) === false) {
-				$unredacted[] = self::listingName(listing: $listing);
+				$blocks['unredacted'][] = self::listingName(listing: $listing);
 				continue;
 			}
 
-			if ((string)($listing['redactionVerifiedBy'] ?? '') === '') {
-				$unchecked[] = self::listingName(listing: $listing);
+			foreach ($this->verifiedCopyBlocks(listing: $listing) as $kind => $name) {
+				$blocks[$kind][] = $name;
 			}
+		}
 
-			if ((string)($listing['redactionLogState'] ?? DocumentRedactor::LOG_UNREADABLE) !== DocumentRedactor::LOG_GROUNDED) {
-				$unlogged[] = self::listingName(listing: $listing);
-			}
-
-			$textRefusal = $this->textRefusal(text: ($listing['redactionText'] ?? null));
-			if ($textRefusal !== null) {
-				$unsearchable[] = self::listingName(listing: $listing) . ' (' . $textRefusal . ')';
-			}
-		}//end foreach
-
-		return [$unredacted, $unchecked, $unlogged, $unsearchable];
+		return array_values($blocks);
 	}//end publishBlocks()
+
+	/**
+	 * What still blocks a verified redacted copy: no person checked it, its log is not grounded, its text cannot be released.
+	 *
+	 * @param array<string, mixed> $listing The partly public document.
+	 *
+	 * @return array<string, string> The listing's name by each block that applies.
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 */
+	private function verifiedCopyBlocks(array $listing): array {
+		$blocks = [];
+		if ((string)($listing['redactionVerifiedBy'] ?? '') === '') {
+			$blocks['unchecked'] = self::listingName(listing: $listing);
+		}
+
+		if ((string)($listing['redactionLogState'] ?? DocumentRedactor::LOG_UNREADABLE) !== DocumentRedactor::LOG_GROUNDED) {
+			$blocks['unlogged'] = self::listingName(listing: $listing);
+		}
+
+		$textRefusal = $this->textRefusal(text: ($listing['redactionText'] ?? null));
+		if ($textRefusal !== null) {
+			$blocks['unsearchable'] = self::listingName(listing: $listing) . ' (' . $textRefusal . ')';
+		}
+
+		return $blocks;
+	}//end verifiedCopyBlocks()
 
 	/**
 	 * Why a verified redacted file may not be released for its text, or null

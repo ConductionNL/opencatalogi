@@ -230,6 +230,7 @@ class HandRecordsToSystem implements IRepairStep {
 	 * @return array|null The services.
 	 *
 	 * @spec openspec/specs/publications/spec.md
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	private function openRegister(IOutput $output): ?array {
 		if ($this->appManager->isEnabledForAnyone('openregister') === false) {
@@ -249,15 +250,27 @@ class HandRecordsToSystem implements IRepairStep {
 			return null;
 		}
 
-		if (method_exists($services['ownership'], 'releaseToSystem') === false
-			|| method_exists($services['objects'], 'runAsSystem') === false
-			|| class_exists('OCA\OpenRegister\Service\Rbac\OwnedRecord') === false
-			|| class_exists(ObjectFindOptions::class) === false
-		) {
+		if (self::canHandToSystem(services: $services) === false) {
 			$output->info('This OpenRegister cannot hand records to the system yet; nothing was changed');
 			return null;
 		}
 
 		return $services;
 	}//end openRegister()
+
+	/**
+	 * Whether this OpenRegister can release a record to the system and act as the system.
+	 *
+	 * @param array<string, object> $services OpenRegister's object and ownership services.
+	 *
+	 * @return bool True when every needed method and class exists.
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 */
+	private static function canHandToSystem(array $services): bool {
+		return method_exists($services['ownership'], 'releaseToSystem') === true
+			&& method_exists($services['objects'], 'runAsSystem') === true
+			&& class_exists('OCA\OpenRegister\Service\Rbac\OwnedRecord') === true
+			&& class_exists(ObjectFindOptions::class) === true;
+	}//end canHandToSystem()
 }//end class

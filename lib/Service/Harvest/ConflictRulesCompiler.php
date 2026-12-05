@@ -56,12 +56,36 @@ final class ConflictRulesCompiler {
 	 * @return array<string, mixed>|null The table, or null for none.
 	 *
 	 * @spec openspec/changes/archive/2026-11-29-harvest-conflict-policies/specs/harvest-conflict-policies/spec.md
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	public static function compile(array $overrides, mixed $existing = null): ?array {
 		if (self::isForeign(table: $existing) === true) {
 			return $existing;
 		}
 
+		$rules = self::overrideRules(overrides: $overrides);
+		if ($rules === []) {
+			return null;
+		}
+
+		return [
+			'hitPolicy' => 'FIRST',
+			'inputs' => [['name' => 'conflictReason', 'type' => 'string']],
+			'outputs' => [['name' => 'strategy', 'type' => 'string']],
+			'rules' => $rules,
+		];
+	}//end compile()
+
+	/**
+	 * One decision-table rule per overridable reason the operator moved off the default.
+	 *
+	 * @param array<string, string> $overrides The operator's choice per reason.
+	 *
+	 * @return list<array<string, mixed>> The rules, in the order of OVERRIDABLE_REASONS.
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 */
+	private static function overrideRules(array $overrides): array {
 		$rules = [];
 		foreach (ConflictPolicy::OVERRIDABLE_REASONS as $reason) {
 			$choice = ($overrides[$reason] ?? self::SAME_AS_DEFAULT);
@@ -76,17 +100,8 @@ final class ConflictRulesCompiler {
 			];
 		}
 
-		if ($rules === []) {
-			return null;
-		}
-
-		return [
-			'hitPolicy' => 'FIRST',
-			'inputs' => [['name' => 'conflictReason', 'type' => 'string']],
-			'outputs' => [['name' => 'strategy', 'type' => 'string']],
-			'rules' => $rules,
-		];
-	}//end compile()
+		return $rules;
+	}//end overrideRules()
 
 	/**
 	 * The modal's selects for a stored table.
