@@ -43,24 +43,48 @@ class PublicationQueryPublicationSchemaIdTest extends TestCase {
 	 */
 	private static function mapper(array $slugs): object {
 		return new class($slugs) {
+			/**
+			 * How often find() was called.
+			 *
+			 * @var integer
+			 */
 			public int $lookups = 0;
 
 			/**
-			 * @param array<int, mixed> $slugs
+			 * The mapper over these slugs.
+			 *
+			 * @param array<int, mixed> $slugs The slug per schema id.
 			 */
 			public function __construct(private array $slugs) {
 			}
 
+			/**
+			 * The schema with this id.
+			 *
+			 * @param int $id The schema id.
+			 *
+			 * @return object
+			 */
 			public function find(int $id): object {
 				$this->lookups++;
 				if (array_key_exists($id, $this->slugs) === false) {
-					throw new RuntimeException('no schema ' . $id);
+					throw new RuntimeException(message: 'no schema ' . $id);
 				}
 
 				return new class($this->slugs[$id]) {
+					/**
+					 * The schema with this slug.
+					 *
+					 * @param mixed $slug The slug.
+					 */
 					public function __construct(private mixed $slug) {
 					}
 
+					/**
+					 * The slug.
+					 *
+					 * @return mixed
+					 */
 					public function getSlug(): mixed {
 						return $this->slug;
 					}
@@ -79,34 +103,49 @@ class PublicationQueryPublicationSchemaIdTest extends TestCase {
 	 * @return int|null
 	 */
 	private function resolve(object $mapper, array $scope, array &$cache): ?int {
-		$service = new PublicationQueryService(container: $this->createMock(ContainerInterface::class));
-		$method = new ReflectionMethod(PublicationQueryService::class, 'resolvePublicationSchemaId');
+		$service = new PublicationQueryService(container: $this->createMock(originalClassName: ContainerInterface::class));
+		$method = new ReflectionMethod(objectOrMethod: PublicationQueryService::class, method: 'resolvePublicationSchemaId');
 
 		return $method->invokeArgs($service, [$mapper, $scope, &$cache]);
 	}
 
+	/**
+	 * The first publication schema in scope wins; every visited slug is cached, a failed or non-string one as null.
+	 *
+	 * @return void
+	 */
 	public function testTheFirstPublicationSchemaIsFoundAndEverySlugCached(): void {
-		$mapper = self::mapper([3 => 'besluit', 5 => 'publication', 6 => 42, 8 => 'publication']);
+		$mapper = self::mapper(slugs: [3 => 'besluit', 5 => 'publication', 6 => 42, 8 => 'publication']);
 		$cache = [];
 
-		self::assertSame(5, $this->resolve($mapper, ['3', 4, 5, 6, 8], $cache));
-		self::assertSame([3 => 'besluit', 4 => null, 5 => 'publication', 6 => null, 8 => 'publication'], $cache);
-		self::assertSame(5, $mapper->lookups);
+		self::assertSame(expected: 5, actual: $this->resolve(mapper: $mapper, scope: ['3', 4, 5, 6, 8], cache: $cache));
+		self::assertSame(expected: [3 => 'besluit', 4 => null, 5 => 'publication', 6 => null, 8 => 'publication'], actual: $cache);
+		self::assertSame(expected: 5, actual: $mapper->lookups);
 	}
 
+	/**
+	 * A slug already in the cache is not looked up again.
+	 *
+	 * @return void
+	 */
 	public function testACachedSlugIsNotLookedUpAgain(): void {
-		$mapper = self::mapper([5 => 'publication']);
+		$mapper = self::mapper(slugs: [5 => 'publication']);
 		$cache = [5 => 'besluit', 7 => 'publication'];
 
-		self::assertSame(7, $this->resolve($mapper, [5, 7], $cache));
-		self::assertSame(0, $mapper->lookups);
+		self::assertSame(expected: 7, actual: $this->resolve(mapper: $mapper, scope: [5, 7], cache: $cache));
+		self::assertSame(expected: 0, actual: $mapper->lookups);
 	}
 
+	/**
+	 * Without a publication schema in scope there is none.
+	 *
+	 * @return void
+	 */
 	public function testWithoutAPublicationSchemaInScopeThereIsNone(): void {
-		$mapper = self::mapper([3 => 'besluit']);
+		$mapper = self::mapper(slugs: [3 => 'besluit']);
 		$cache = [];
 
-		self::assertNull($this->resolve($mapper, [3, 9], $cache));
-		self::assertSame([3 => 'besluit', 9 => null], $cache);
+		self::assertNull(actual: $this->resolve(mapper: $mapper, scope: [3, 9], cache: $cache));
+		self::assertSame(expected: [3 => 'besluit', 9 => null], actual: $cache);
 	}
 }
