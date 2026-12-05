@@ -41,6 +41,7 @@
 
 namespace OCA\OpenCatalogi\Service;
 
+use OCA\OpenCatalogi\Service\Publication\CumulativeOrdering;
 use OCA\OpenCatalogi\Service\Publication\UnlistedPublications;
 use OCA\OpenCatalogi\Service\Publication\PublicationLinkRules;
 use Exception;
@@ -2961,13 +2962,12 @@ class PublicationService implements PublicationServiceInterface {
 	}//end mergeFacetableData()
 
 	/**
-	 * Apply ordering to the cumulated dataset from multiple sources
+	 * Apply ordering to the cumulated dataset from multiple sources.
 	 *
-	 * This method handles ordering parameters in the format _order[field]=direction
-	 * and applies them to the merged results from local and federated sources.
-	 * Since each source may have different ordering, we need to re-sort the combined dataset.
+	 * Each source may have its own ordering, so the combined dataset is
+	 * re-sorted by the `_order[field]=direction` parameters.
 	 *
-	 * @param array $results The merged and deduplicated results to order
+	 * @param array $results     The merged and deduplicated results to order
 	 * @param array $queryParams The query parameters containing ordering instructions
 	 *
 	 * @return array The ordered results
@@ -2976,180 +2976,8 @@ class PublicationService implements PublicationServiceInterface {
 	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-2.3
 	 */
 	private function applyCumulativeOrdering(array $results, array $queryParams): array {
-		// Extract ordering parameters.
-		$orderParams = ($queryParams['_order'] ?? $queryParams['order'] ?? []);
-
-		if (empty($orderParams) === true || is_array($orderParams) === false) {
-			return $results;
-		}
-
-		// Convert single field ordering to array format for consistency.
-		if (isset($orderParams[0]) === false) {
-			$orderParams = [$orderParams];
-		}
-
-		// Apply multiple field ordering (PHP's usort is stable for equal values).
-		usort($results, $this->orderComparator(instructions: $this->orderInstructions(orderParams: $orderParams)));
-
-		return $results;
+		return (new CumulativeOrdering())->order(results: $results, queryParams: $queryParams);
 	}//end applyCumulativeOrdering()
-
-	/**
-	 * The ordering parameters as a list of field and direction pairs.
-	 *
-	 * Handles both the associative format `['@self.created' => 'DESC']` and the
-	 * indexed format `[0 => ['@self.created' => 'DESC']]`, whose entry orders by
-	 * its first field only. A direction that is not a string orders ascending.
-	 *
-	 * @param array $orderParams The ordering parameters, already wrapped in a list.
-	 *
-	 * @return array<int, array{field: mixed, direction: string}> The pairs, in order of precedence.
-	 *
-	 * @spec openspec/specs/federation/spec.md
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-2.3
-	 */
-	private function orderInstructions(array $orderParams): array {
-		$instructions = [];
-		foreach ($orderParams as $field => $direction) {
-			if (is_numeric($field) === true && is_array($direction) === true) {
-				$field     = array_key_first($direction);
-				$direction = ($direction[$field] ?? 'ASC');
-			}
-
-			$sortDirection = 'ASC';
-			if (is_string($direction) === true) {
-				$sortDirection = strtoupper($direction);
-			}
-
-			$instructions[] = ['field' => $field, 'direction' => $sortDirection];
-		}
-
-		return $instructions;
-	}//end orderInstructions()
-
-	/**
-	 * The usort comparator for these instructions: the first field that differs
-	 * decides, reversed for `DESC`; equal on every field keeps them in place.
-	 *
-	 * @param array<int, array{field: mixed, direction: string}> $instructions The field and direction pairs.
-	 *
-	 * @return \Closure(array, array): int The comparator.
-	 *
-	 * @spec openspec/specs/federation/spec.md
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-2.3
-	 */
-	private function orderComparator(array $instructions): \Closure {
-		return function (array $a, array $b) use ($instructions): int {
-			foreach ($instructions as $instruction) {
-				$comparison = $this->compareValues(
-					a: $this->extractFieldValue(result: $a, fieldPath: $instruction['field']),
-					b: $this->extractFieldValue(result: $b, fieldPath: $instruction['field'])
-				);
-				if ($comparison !== 0) {
-					return self::directed(comparison: $comparison, direction: $instruction['direction']);
-				}
-			}
-
-			return 0;
-		};
-	}//end orderComparator()
-
-	/**
-	 * A comparison in the asked direction: reversed for `DESC`, as is otherwise.
-	 *
-	 * @param int    $comparison The ascending comparison.
-	 * @param string $direction  `ASC` or `DESC`.
-	 *
-	 * @return int The comparison in that direction.
-	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-2.3
-	 */
-	private static function directed(int $comparison, string $direction): int {
-		if ($direction === 'DESC') {
-			return -$comparison;
-		}
-
-		return $comparison;
-	}//end directed()
-
-	/**
-	 * Extract field value from a result object using dot notation
-	 *
-	 * Supports nested field access like '@self.created' or 'data.title'
-	 *
-	 * @param array $result The result object to extract value from
-	 * @param string $fieldPath The field path in dot notation
-	 *
-	 * @return mixed The extracted value or null if not found
-	 */
-	private function extractFieldValue(array $result, string $fieldPath) {
-		$parts = explode('.', $fieldPath);
-		$value = $result;
-
-		foreach ($parts as $part) {
-			if (is_array($value) === false || isset($value[$part]) === false) {
-				return null;
-			}
-
-			$value = $value[$part];
-		}
-
-		return $value;
-	}//end extractFieldValue()
-
-	/**
-	 * Compare two values for sorting
-	 *
-	 * A null sorts first; two strings that both read as dates compare as dates,
-	 * two numbers as numbers, anything else as strings.
-	 *
-	 * @param mixed $a First value
-	 * @param mixed $b Second value
-	 *
-	 * @return integer -1, 0, or 1 for less than, equal, or greater than
-	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md
-	 */
-	private function compareValues($a, $b): int {
-		if ($a === null || $b === null) {
-			return ((int)($a !== null) - (int)($b !== null));
-		}
-
-		$byDate = $this->compareAsDates(a: $a, b: $b);
-		if ($byDate !== null) {
-			return $byDate;
-		}
-
-		if (is_numeric($a) === true && is_numeric($b) === true) {
-			return ($a <=> $b);
-		}
-
-		return strcmp((string)$a, (string)$b);
-	}//end compareValues()
-
-	/**
-	 * Compare two values as dates, when both are strings that read as one.
-	 *
-	 * @param mixed $a First value
-	 * @param mixed $b Second value
-	 *
-	 * @return integer|null -1, 0 or 1, or null when either is no date string
-	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md
-	 */
-	private function compareAsDates($a, $b): ?int {
-		if (is_string($a) === false || is_string($b) === false) {
-			return null;
-		}
-
-		$dateA = strtotime($a);
-		$dateB = strtotime($b);
-		if ($dateA === false || $dateB === false) {
-			return null;
-		}
-
-		return ($dateA <=> $dateB);
-	}//end compareAsDates()
 
 	/**
 	 * Get a single publication with optional federation support

@@ -117,11 +117,11 @@ class ReadyPublicationsController extends Controller {
 	 */
 	private function readyAnswer(?DateTimeImmutable $since): JSONResponse {
 		$caseReference    = $this->param(key: 'caseReference');
-		$sourceIdentifier = $this->param(key: 'sourceIdentifier');
+		$source           = $this->param(key: 'sourceIdentifier');
 		try {
-			return new JSONResponse(data: $this->ready->ready(since: $since, caseReference: $caseReference, sourceIdentifier: $sourceIdentifier));
+			return new JSONResponse(data: $this->ready->ready(since: $since, caseReference: $caseReference, sourceIdentifier: $source));
 		} catch (InvalidArgumentException $e) {
-			return new JSONResponse(data: ['error' => $this->l10n->t('Give sourceIdentifier as <system>:<identifier>.')], statusCode: Http::STATUS_BAD_REQUEST);
+			return new JSONResponse(data: ['error' => $this->l10n->t('Give sourceIdentifier as <system>:<identifier>.')], statusCode: 400);
 		} catch (\Throwable $e) {
 			$this->logger->error('[ReadyPublicationsController] Listing the ready publications failed', ['exception' => $e]);
 			return new JSONResponse(
