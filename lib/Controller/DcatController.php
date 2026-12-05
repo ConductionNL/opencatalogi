@@ -154,6 +154,7 @@ class DcatController extends Controller {
 	 * @spec openspec/specs/dcat-ap-harvest/spec.md#requirement-only-publicly-visible-objects-appear-in-the-feed-dcat-003
 	 * @spec openspec/specs/dcat-ap-harvest/spec.md#requirement-content-negotiation-across-rdf-serializations-dcat-007
 	 * @spec openspec/specs/dcat-ap-harvest/spec.md#requirement-harvester-grade-pagination-and-caching-dcat-008
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	#[AnonRateLimit(limit: 120, period: 60)]
 	public function catalog(string $catalogSlug): Response {
@@ -166,32 +167,61 @@ class DcatController extends Controller {
 				return $this->unsupportedFormat();
 			}
 
-			$catalog = $this->catalogiService->getCatalogBySlug($catalogSlug);
-			$refusal = $this->harvestRefusal(catalog: $catalog);
-			if ($refusal !== null) {
-				return $refusal;
-			}
-
-			// SCH-PFTS-CAT-002 (WOO-581): an anonymous harvester must not reach a
-			// schema without `authorization.read` rules through this feed — the
-			// same guard `/api/{catalogSlug}` applies since WOO-580. A harvest feed
-			// is the worst place to leak: it is crawled and cached by third parties.
-			$catalog = $this->queryService->applyCatalogReadRuleGuard(catalog: $catalog);
-
-			$this->recordHarvesterFetch();
-			$page = max(1, (int)$this->request->getParam('page', 1));
-			$document = $this->dcatService->buildCatalogDocument(catalog: $catalog, catalogSlug: $catalogSlug, page: $page);
-
-			return $this->catalogResponse(document: $document, format: $format);
+			return $this->harvestedCatalog(catalogSlug: $catalogSlug, format: $format);
 		} catch (\Throwable $e) {
-			$this->logger->error(
-				'[DcatController::catalog] Failed to build catalog DCAT document',
-				['catalogSlug' => $catalogSlug, 'error' => $e->getMessage()]
-			);
-			return new JSONResponse(['error' => $this->l10n->t('Internal server error')], 500);
-		}//end try
+			return $this->catalogFailed(catalogSlug: $catalogSlug, exception: $e);
+		}
 
 	}//end catalog()
+
+	/**
+	 * Log a catalog document that could not be built and answer 500.
+	 *
+	 * @param string     $catalogSlug The catalog slug.
+	 * @param \Throwable $exception   What failed.
+	 *
+	 * @return JSONResponse The 500.
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 */
+	private function catalogFailed(string $catalogSlug, \Throwable $exception): JSONResponse {
+		$this->logger->error(
+			'[DcatController::catalog] Failed to build catalog DCAT document',
+			['catalogSlug' => $catalogSlug, 'error' => $exception->getMessage()]
+		);
+		return new JSONResponse(['error' => $this->l10n->t('Internal server error')], 500);
+	}//end catalogFailed()
+
+	/**
+	 * The DCAT document of a harvestable catalog, in the negotiated format.
+	 *
+	 * SCH-PFTS-CAT-002 (WOO-581): an anonymous harvester must not reach a schema
+	 * without `authorization.read` rules through this feed, the same guard
+	 * `/api/{catalogSlug}` applies since WOO-580. A harvest feed is the worst
+	 * place to leak: it is crawled and cached by third parties.
+	 *
+	 * @param string $catalogSlug The catalog slug.
+	 * @param string $format      The negotiated serialization.
+	 *
+	 * @return Response The document, or the harvest refusal.
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 * @spec openspec/specs/dcat-ap-harvest/spec.md#requirement-only-publicly-visible-objects-appear-in-the-feed-dcat-003
+	 */
+	private function harvestedCatalog(string $catalogSlug, string $format): Response {
+		$catalog = $this->catalogiService->getCatalogBySlug($catalogSlug);
+		$refusal = $this->harvestRefusal(catalog: $catalog);
+		if ($refusal !== null) {
+			return $refusal;
+		}
+
+		$catalog = $this->queryService->applyCatalogReadRuleGuard(catalog: $catalog);
+		$this->recordHarvesterFetch();
+		$page = max(1, (int)$this->request->getParam('page', 1));
+		$document = $this->dcatService->buildCatalogDocument(catalog: $catalog, catalogSlug: $catalogSlug, page: $page);
+
+		return $this->catalogResponse(document: $document, format: $format);
+	}//end harvestedCatalog()
 
 	/**
 	 * Why a catalog cannot be harvested, or null when it can.

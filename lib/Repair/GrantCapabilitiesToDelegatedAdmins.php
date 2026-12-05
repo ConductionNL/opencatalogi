@@ -75,6 +75,7 @@ class GrantCapabilitiesToDelegatedAdmins implements IRepairStep {
 	 * @return void
 	 *
 	 * @spec openspec/changes/archive/2026-11-25-woo-access-boundary-hardening/specs/woo-compliance/spec.md#requirement-capabilities-are-rights-granted-per-group-req-wab-004
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	public function run(IOutput $output): void {
 		if ($this->appManager->isEnabledForAnyone('openregister') === false) {
@@ -89,27 +90,56 @@ class GrantCapabilitiesToDelegatedAdmins implements IRepairStep {
 				return;
 			}
 
-			$mapper = $this->container->get('OCA\OpenRegister\Db\SchemaMapper');
-			$schema = $mapper->find(CapabilityRights::CATALOG_SCHEMA);
-			$before = $schema->getAuthorization();
-			if (is_array($before) === false) {
-				$before = [];
-			}
-
-			$after = self::granted(authorization: $before, groups: $groups);
-			if ($after === $before) {
-				$output->info('The delegated groups already hold every capability right');
-				return;
-			}
-
-			$schema->setAuthorization($after);
-			$mapper->update($schema);
-			$output->info('Capability rights granted to '.count($groups).' delegated group(s)');
+			$this->grant(groups: $groups, output: $output);
 		} catch (\Throwable $e) {
 			$output->warning('The capability rights could not be granted: '.$e->getMessage());
 		}
 
 	}//end run()
+
+	/**
+	 * Grant the delegated groups every capability right on the catalog schema, when they lack one.
+	 *
+	 * @param array<int, string> $groups The delegated groups.
+	 * @param IOutput            $output The repair output.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 * @spec openspec/changes/archive/2026-11-25-woo-access-boundary-hardening/specs/woo-compliance/spec.md#requirement-capabilities-are-rights-granted-per-group-req-wab-004
+	 */
+	private function grant(array $groups, IOutput $output): void {
+		$mapper = $this->container->get('OCA\OpenRegister\Db\SchemaMapper');
+		$schema = $mapper->find(CapabilityRights::CATALOG_SCHEMA);
+		$before = self::authorizationOf(schema: $schema);
+		$after = self::granted(authorization: $before, groups: $groups);
+		if ($after === $before) {
+			$output->info('The delegated groups already hold every capability right');
+			return;
+		}
+
+		$schema->setAuthorization($after);
+		$mapper->update($schema);
+		$output->info('Capability rights granted to '.count($groups).' delegated group(s)');
+	}//end grant()
+
+	/**
+	 * A schema's authorization block, an empty one when it has none.
+	 *
+	 * @param object $schema The schema entity.
+	 *
+	 * @return array<string, mixed> The authorization.
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 */
+	private static function authorizationOf(object $schema): array {
+		$authorization = $schema->getAuthorization();
+		if (is_array($authorization) === false) {
+			return [];
+		}
+
+		return $authorization;
+	}//end authorizationOf()
 
 	/**
 	 * The authorization block with the groups added under every capability verb.
