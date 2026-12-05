@@ -161,6 +161,7 @@ class PublicationRulesController extends Controller {
 	 * object reference to substitute.
 	 *
 	 * @spec openspec/specs/publication-inspection-and-the-national-indexes/spec.md#requirement-the-type-declares-publication-and-the-decision-types-rules-are-validated-req-pin-102
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	public function validateDecision(): JSONResponse {
 		if ($this->userSession->getUser() === null) {
@@ -177,20 +178,28 @@ class PublicationRulesController extends Controller {
 			);
 		}
 
-		$validation = $this->rules->validateDecision(decision: $decision, decisionType: $decisionType);
+		return self::validationAnswer(validation: $this->rules->validateDecision(decision: $decision, decisionType: $decisionType));
+	}//end validateDecision()
 
+	/**
+	 * The validation as an answer: 422 with the reasons when the decision is not publishable, else the validation.
+	 *
+	 * @param array<string, mixed> $validation The rules' validation.
+	 *
+	 * @return JSONResponse The answer.
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 */
+	private static function validationAnswer(array $validation): JSONResponse {
 		if ($validation['publishable'] === false) {
 			return new JSONResponse(
-				data: [
-					'error' => 'not-publishable',
-					'reasons' => $validation['reasons'],
-				],
+				data: ['error' => 'not-publishable', 'reasons' => $validation['reasons']],
 				statusCode: Http::STATUS_UNPROCESSABLE_ENTITY
 			);
 		}
 
 		return new JSONResponse($validation);
-	}//end validateDecision()
+	}//end validationAnswer()
 
 	/**
 	 * Search published information in plain words, without an account.

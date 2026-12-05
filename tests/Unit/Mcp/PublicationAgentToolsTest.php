@@ -459,6 +459,24 @@ class PublicationAgentToolsTest extends TestCase {
 		$this->assertSame(expected: [$publish, $depublish, $archive], actual: array_slice(array_column($recorder->calls, 2), 1));
 		$this->assertSame(expected: 'invalid_arguments', actual: $depublish['error']['code']);
 	}//end testEveryToolCallIsRecorded()
+
+	/**
+	 * A saved draft answers its id (from `@self` first) and the draft fields it carries, in DRAFT_FIELDS order, nothing else.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 */
+	public function testADraftAnswerNamesItsIdAndItsDraftFieldsInOrder(): void {
+		$method = new \ReflectionMethod(objectOrMethod: PublicationAgentTools::class, method: 'draftAnswer');
+		$saved  = ['description' => 'D', 'internal' => 'x', 'title' => 'T', 'id' => 'own', '@self' => ['uuid' => 'self-uuid']];
+
+		$this->assertSame(
+			expected: ['success' => true, 'publication' => ['id' => 'self-uuid', 'title' => 'T', 'description' => 'D', 'status' => 'draft']],
+			actual: $method->invoke(null, $saved)
+		);
+		$this->assertSame(expected: 'own', actual: $method->invoke(null, ['id' => 'own', '@self' => 'not a map'])['publication']['id']);
+	}//end testADraftAnswerNamesItsIdAndItsDraftFieldsInOrder()
 }//end class
 
 /**
