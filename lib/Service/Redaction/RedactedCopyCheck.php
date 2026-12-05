@@ -218,18 +218,14 @@ final class RedactedCopyCheck {
 	 *
 	 * @spec openspec/changes/woo-redaction-pipeline/specs/woo-transparency/spec.md#requirement-a-partly-public-document-is-published-only-as-a-verified-redacted-version-req-wrp-001
 	 * @spec openspec/changes/archive/2026-11-29-woo-redaction-scans-and-text-layer/specs/woo-transparency/spec.md#requirement-the-woo-pipeline-trusts-only-the-engines-verdict-and-its-human-gate-req-wrt-002
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	public function isVerified(array $listing, string $owner): bool {
 		$reference = (string)($listing['document'] ?? '');
-		$expected = (string)($listing['redactionHash'] ?? '');
+		$expected  = (string)($listing['redactionHash'] ?? '');
 		// The original reached under its own reference, or under another
 		// one, is caught by the file id comparison below.
-		if ((string)($listing['redactionStatus'] ?? '') !== DocumentRedactor::VERIFIED || $expected === '') {
-			return false;
-		}
-
-		// Changed bytes are not enough: the engine's verdict must be clean (REQ-WRT-002).
-		if ((string)($listing['redactionVerdict'] ?? '') !== RedactionVerdict::CLEAN) {
+		if (self::claimsACleanRedaction(listing: $listing) === false) {
 			return false;
 		}
 
@@ -250,6 +246,23 @@ final class RedactedCopyCheck {
 		}
 
 	}//end isVerified()
+
+	/**
+	 * Whether the listing claims a verified redaction with a hash and a clean engine verdict.
+	 *
+	 * Changed bytes are not enough: the engine's verdict must be clean (REQ-WRT-002).
+	 *
+	 * @param array<string, mixed> $listing The partly public document.
+	 *
+	 * @return bool True when status, hash and verdict all say verified and clean.
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 */
+	private static function claimsACleanRedaction(array $listing): bool {
+		return (string)($listing['redactionStatus'] ?? '') === DocumentRedactor::VERIFIED
+			&& (string)($listing['redactionHash'] ?? '') !== ''
+			&& (string)($listing['redactionVerdict'] ?? '') === RedactionVerdict::CLEAN;
+	}//end claimsACleanRedaction()
 
 	/**
 	 * Whose files a relative document reference lives in: the batch's

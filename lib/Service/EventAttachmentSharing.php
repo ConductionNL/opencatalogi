@@ -107,15 +107,10 @@ final class EventAttachmentSharing {
 	 * @return array<int, true> The withdrawn file ids.
 	 *
 	 * @spec openspec/changes/attachments-are-files/specs/publication-attachments/spec.md#requirement-a-withdrawn-attachment-stays-withdrawn-req-att-104
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	private function withdrawnFileIds(array $files): array {
-		$fileIds = [];
-		foreach ($files as $file) {
-			if (isset($file['fileid']) === true) {
-				$fileIds[] = (int)$file['fileid'];
-			}
-		}
-
+		$fileIds    = self::fileIdsOf(files: $files);
 		$fileMapper = $this->events->getFileMapper();
 		if ($fileIds === [] || method_exists($fileMapper, 'findByFileIds') === false) {
 			return [];
@@ -132,6 +127,26 @@ final class EventAttachmentSharing {
 
 		return $withdrawn;
 	}//end withdrawnFileIds()
+
+	/**
+	 * The Nextcloud file ids of the files that carry one.
+	 *
+	 * @param array<int, array<string, mixed>> $files The files.
+	 *
+	 * @return array<int, int> The file ids.
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 */
+	private static function fileIdsOf(array $files): array {
+		$fileIds = [];
+		foreach ($files as $file) {
+			if (isset($file['fileid']) === true) {
+				$fileIds[] = (int)$file['fileid'];
+			}
+		}
+
+		return $fileIds;
+	}//end fileIdsOf()
 
 	/**
 	 * The files of an object, read through FileMapper, or none when the object does not exist.
