@@ -20,7 +20,7 @@
 import { expect, test } from './authenticated-request.ts'
 import { publicationCatalog, publicationScope } from './publication-catalog.ts'
 import { APP, dismissOverlays } from './spec-coverage/_nav.ts'
-import { dialog, fillField, waitIndexBody } from './workflows/_crud.ts'
+import { dialog, fillField, openProperty, waitIndexBody } from './workflows/_crud.ts'
 
 const OR_API = '/index.php/apps/openregister/api'
 const RUN_ID = `crr-${Date.now()}`
@@ -76,15 +76,24 @@ test.describe('Creating a publication', () => {
 			'Subsidie voor het buurthuis in de Oostwijk',
 		)
 		await fillField(form, 'Description', 'Het college kent een subsidie toe.')
+		await openProperty(form, 'Themes')
 		await form
-			.getByLabel(/themes|thema/i)
+			.getByRole('combobox', { name: /themes|thema/i })
 			.first()
 			.click()
-		await page.getByRole('option', { name: themeTitle }).first().click()
+		await page.keyboard.type(themeTitle)
+		await page
+			.locator('.vs__dropdown-option')
+			.filter({ hasText: themeTitle })
+			.first()
+			.click()
 		await form
 			.getByRole('button', { name: /^(create|save|opslaan|aanmaken)$/i })
 			.first()
 			.click()
+		// The modal stays open on the saved publication, so files can be added next.
+		await expect(form).toContainText(title, { timeout: 15_000 })
+		await form.getByRole('button', { name: /^(close|sluiten)$/i }).first().click()
 		await expect(form).toBeHidden({ timeout: 15_000 })
 
 		const listed = page.locator('main tbody tr').filter({ hasText: title })
@@ -118,12 +127,21 @@ test.describe('Creating a publication', () => {
 		const save = form
 			.getByRole('button', { name: /^(create|save|opslaan|aanmaken)$/i })
 			.first()
+		// The create modal keeps Create disabled while a required field is empty;
+		// a form that does let it through has to answer with the required notice.
 		if (await save.isEnabled()) {
 			await save.click()
+			await expect(form).toContainText(/required|verplicht/i)
+		} else {
+			await expect(save).toBeDisabled()
 		}
 
 		await expect(form).toBeVisible()
-		await expect(form).toContainText(/title|titel/i)
-		await expect(form).toContainText(/required|verplicht/i)
+		const titleRow = form.locator('tr').filter({
+			has: page.locator('button.cn-advanced-form-dialog__prop-name-button', {
+				hasText: /^\s*(title|titel)\s*$/i,
+			}),
+		})
+		await expect(titleRow.getByLabel(/required|verplicht/i)).toBeVisible()
 	})
 })
