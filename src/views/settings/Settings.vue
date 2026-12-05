@@ -8,7 +8,9 @@
 	     then a tab strip. General holds the version card, data storage,
 	     instance mode and the rights per group; each other tab holds one
 	     part of the page. `lazyTabs` mounts only the open tab, and
-	     `tabInFragment` keeps it in the address (#publishing). -->
+	     `tabInFragment` keeps it in the address (#publishing). The boards
+	     (OcSettings, OcCatalogueSettings) draw card titles at 18px, the
+	     library default is 17, so `versionTitleSize` passes 18. -->
 	<CnAdminSettingsShell
 		appId="opencatalogi"
 		appName="OpenCatalogi"
@@ -18,6 +20,7 @@
 		:isUpToDate="versionInfo.versionsMatch"
 		:showUpdateButton="versionInfo.needsUpdate"
 		look="board"
+		:versionTitleSize="18"
 		:tabs="adminTabs"
 		tabsVariant="underline"
 		lazyTabs
