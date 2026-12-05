@@ -94,6 +94,7 @@ class BatchStatusRepair implements IRepairStep {
 	 * @return void
 	 *
 	 * @spec openspec/changes/archive/2026-11-29-woo-review-surface/tasks.md#task-1.1
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#3-unit-size-450---468
 	 */
 	public function run(IOutput $output): void {
 		$objectService = $this->woo->getObjectService();
@@ -106,12 +107,7 @@ class BatchStatusRepair implements IRepairStep {
 
 		$target = new ObjectFindTarget(register: $register, schema: $schema);
 		$mapped = 0;
-		foreach ($this->batches(objectService: $objectService, target: $target) as $batch) {
-			if (in_array((string)($batch['status'] ?? ''), self::STATUSES, true) === true) {
-				continue;
-			}
-
-			$batch['status'] = 'in_progress';
+		foreach ($this->unmappedBatches(objectService: $objectService, target: $target) as $batch) {
 			try {
 				$objectService->saveObject(
 					object: $batch,
@@ -130,6 +126,28 @@ class BatchStatusRepair implements IRepairStep {
 
 		$output->info(sprintf('Woo batch statuses: %d batch(es) set to in_progress.', $mapped));
 	}//end run()
+
+	/**
+	 * The batches whose stored status is not a lifecycle status, each set to `in_progress`.
+	 *
+	 * @param object           $objectService OpenRegister's ObjectService.
+	 * @param ObjectFindTarget $target        The register and the batch schema.
+	 *
+	 * @return array<int, array<string, mixed>> The batches to save.
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#3-unit-size-450---468
+	 */
+	private function unmappedBatches(object $objectService, ObjectFindTarget $target): array {
+		$unmapped = [];
+		foreach ($this->batches(objectService: $objectService, target: $target) as $batch) {
+			if (in_array((string)($batch['status'] ?? ''), self::STATUSES, true) === false) {
+				$batch['status'] = 'in_progress';
+				$unmapped[]      = $batch;
+			}
+		}
+
+		return $unmapped;
+	}//end unmappedBatches()
 
 	/**
 	 * Every batch in the register, as plain arrays with their id.

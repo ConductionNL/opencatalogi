@@ -189,7 +189,7 @@ class WooReadinessService implements HarvesterReadinessServiceInterface {
 	 *
 	 * @spec openspec/changes/woo-index-harvester-readiness/specs/woo-compliance/spec.md
 	 * @spec openspec/changes/archive/2026-11-25-woo-national-output-assurance/specs/woo-compliance/spec.md#requirement-the-sitemaps-are-reconciled-against-the-register-daily-req-wno-003
-	 * @SuppressWarnings(PHPMD.StaticAccess) DiwooSitemapReconciliation::lastResults() reads the stored results.
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#3-unit-size-450---468
 	 */
 	public function runCheck(): array {
 		$this->requestCount = 0;
@@ -214,14 +214,34 @@ class WooReadinessService implements HarvesterReadinessServiceInterface {
 			// REQ-WIM-004: where the Woo-index fields come from.
 			'mapping' => ($this->sections->fieldMapper?->source() ?? PublicationIndexFieldMapper::BUILT_IN_SOURCE),
 		];
-		// The Woo requests not yet handed to dossiq (REQ-WHD-003). Reported, not
-		// a check: they say nothing about whether the index can harvest.
+		$report = $this->withReportedSections(report: $report);
+
+		$this->persistReport(report: $report);
+		$this->raiseWhenNotReady(report: $report);
+
+		return $report;
+	}//end runCheck()
+
+	/**
+	 * The report with the sections that are reported but are not checks: they say
+	 * nothing about whether the index can harvest.
+	 *
+	 * @param array<string, mixed> $report The report so far.
+	 *
+	 * @return array<string, mixed> The report with wooRequests, readLogging and reconciliation where present.
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) DiwooSitemapReconciliation::lastResults() reads the stored results.
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#3-unit-size-450---468
+	 */
+	private function withReportedSections(array $report): array {
+		// The Woo requests not yet handed to dossiq (REQ-WHD-003).
 		if ($this->sections->handover !== null) {
 			$report['wooRequests'] = $this->sections->handover->report();
 		}
 
 		// Reads of the Woo schemas OpenRegister logged under its unclassified
-		// activity in the last 30 days (REQ-WAB-001). Reported, not a check.
+		// activity in the last 30 days (REQ-WAB-001).
 		if ($this->sections->readAttribution !== null) {
 			$report['readLogging'] = $this->sections->readAttribution->report();
 		}
@@ -232,11 +252,8 @@ class WooReadinessService implements HarvesterReadinessServiceInterface {
 			$report['reconciliation'] = $reconciliation;
 		}
 
-		$this->persistReport(report: $report);
-		$this->raiseWhenNotReady(report: $report);
-
 		return $report;
-	}//end runCheck()
+	}//end withReportedSections()
 
 	/**
 	 * Fail while nobody receives the pipeline incidents: a failure then reaches no one (REQ-WNO-004).

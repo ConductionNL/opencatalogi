@@ -599,24 +599,35 @@ class CatalogiService implements CatalogiServiceInterface {
 	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#3-unit-size
 	 */
 	public function getCatalogBySlug(string $slug): ?array {
-		$cacheKey = $this->publicCatalogCacheKey(slug: $slug);
 		$useCache = $this->isAnonymousCaller();
-		$cachedCatalog = null;
 		if ($useCache === true) {
-			$cachedCatalog = $this->cache->get($cacheKey);
+			$cachedCatalog = $this->cache->get($this->publicCatalogCacheKey(slug: $slug));
+			if ($cachedCatalog !== null) {
+				$this->logger->debug('Catalog retrieved from cache', ['slug' => $slug]);
+				return $cachedCatalog;
+			}
 		}
 
-		if ($cachedCatalog !== null) {
-			$this->logger->debug('Catalog retrieved from cache', ['slug' => $slug]);
-			return $cachedCatalog;
-		}
+		return $this->freshCatalog(slug: $slug, useCache: $useCache);
+	}//end getCatalogBySlug()
 
+	/**
+	 * The catalog read from the register, stored in the cache when the caller may share it.
+	 *
+	 * @param string $slug     The catalog slug.
+	 * @param bool   $useCache True when the anonymous public answer may be cached.
+	 *
+	 * @return array|null The catalog, or null when not found or unreadable.
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#3-unit-size-450---468
+	 */
+	private function freshCatalog(string $slug, bool $useCache): ?array {
 		$this->logger->debug('Catalog not in cache, querying database', ['slug' => $slug]);
 
 		try {
 			$catalog = $this->queryCatalogBySlug(slug: $slug);
 			if ($catalog !== null && $useCache === true) {
-				$this->cache->set($cacheKey, $catalog, 3600);
+				$this->cache->set($this->publicCatalogCacheKey(slug: $slug), $catalog, 3600);
 				$this->logger->debug('Catalog stored in cache', ['slug' => $slug]);
 			}
 
@@ -631,8 +642,7 @@ class CatalogiService implements CatalogiServiceInterface {
 			);
 			return null;
 		}//end try
-
-	}//end getCatalogBySlug()
+	}//end freshCatalog()
 
 	/**
 	 * Query the catalog with this slug in the configured catalog register and schema,
