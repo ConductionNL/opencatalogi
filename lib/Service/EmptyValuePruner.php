@@ -40,7 +40,8 @@ class EmptyValuePruner implements EmptyValuePrunerInterface {
 	 * Recursively strips empty values (null, empty string, empty array) from an array.
 	 *
 	 * Used to reduce API response payload by omitting properties that have no value.
-	 * Values of 0, false, and "0" are preserved as they are meaningful.
+	 * Values of 0, false, and "0" are preserved as they are meaningful, and so is
+	 * an empty `@self.files`: a publication without files answers `files: []`.
 	 *
 	 * @param array $data The data array to strip empty values from.
 	 *
@@ -56,6 +57,11 @@ class EmptyValuePruner implements EmptyValuePrunerInterface {
 		foreach ($data as $key => $value) {
 			if (is_array($value) === true) {
 				$stripped = $this->prunedArray(value: $value);
+				// A publication's `@self.files` is always a list, `[]` without files (opt-in-files-extend).
+				if ($key === '@self' && ($value['files'] ?? null) === []) {
+					$stripped['files'] = [];
+				}
+
 				if (empty($stripped) === false) {
 					$result[$key] = $stripped;
 				}

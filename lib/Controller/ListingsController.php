@@ -162,10 +162,9 @@ class ListingsController extends Controller {
 	 * @NoAdminRequired
 	 * @NoCSRFRequired
 	 *
-	 * @SuppressWarnings(PHPMD.CyclomaticComplexity) Each optional filter is one guarded branch.
-	 *
 	 * @spec openspec/changes/archive/2026-11-28-file-management/tasks.md#task-6.5
 	 * @spec openspec/specs/dashboard/spec.md
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	public function index(): JSONResponse {
 		if ($this->userSession->getUser() === null) {
@@ -201,14 +200,33 @@ class ListingsController extends Controller {
 			return $this->registerConfigErrorResponse(e: $e);
 		}
 
-		$listingRegister = $listingConfig['register'];
-		$listingSchema = $listingConfig['schema'];
+		$query = $this->listingQuery(listingConfig: $listingConfig, requestParams: $requestParams);
 
+		// Fetch listing objects using searchObjectsPaginated (handles pagination internally).
+		$data = $this->getObjectService()->searchObjectsPaginated($query);
+
+		// Return JSON response.
+		return new JSONResponse($data);
+	}//end index()
+
+	/**
+	 * The listing search, always scoped to the configured listing register and
+	 * schema, with the caller's other filters and its pagination.
+	 *
+	 * @param array{register: mixed, schema: mixed} $listingConfig The configured listing register and schema.
+	 * @param array<string, mixed>                  $requestParams The request parameters.
+	 *
+	 * @return array<string, mixed> The query for searchObjectsPaginated.
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 * @spec openspec/specs/dashboard/spec.md
+	 */
+	private function listingQuery(array $listingConfig, array $requestParams): array {
 		// Build query for searchObjectsPaginated, always scoped.
 		$query = [
 			'@self' => [
-				'schema' => $listingSchema,
-				'register' => $listingRegister,
+				'schema' => $listingConfig['schema'],
+				'register' => $listingConfig['register'],
 			],
 		];
 
@@ -241,12 +259,8 @@ class ListingsController extends Controller {
 			$query['_offset'] = (int)$requestParams['offset'];
 		}
 
-		// Fetch listing objects using searchObjectsPaginated (handles pagination internally).
-		$data = $this->getObjectService()->searchObjectsPaginated($query);
-
-		// Return JSON response.
-		return new JSONResponse($data);
-	}//end index()
+		return $query;
+	}//end listingQuery()
 
 	/**
 	 * Retrieve a specific listing by its ID.

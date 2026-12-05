@@ -53,6 +53,13 @@ final class ReadyPublicationsControllerTest extends TestCase {
 	/** @var list<array<string, mixed>> */
 	private array $rows = [];
 
+	/**
+	 * What the object service throws, or null when it answers.
+	 *
+	 * @var \Throwable|null
+	 */
+	private ?\Throwable $failure = null;
+
 	protected function setUp(): void {
 		$this->request = $this->createMock(IRequest::class);
 		$this->session = $this->createMock(IUserSession::class);
@@ -112,6 +119,10 @@ final class ReadyPublicationsControllerTest extends TestCase {
 	 */
 	public function answer(array $query, bool $rbac): array {
 		$this->queries[] = ['query' => $query, 'rbac' => $rbac];
+		if ($this->failure !== null) {
+			throw $this->failure;
+		}
+
 		return ['results' => $this->rows, 'total' => count($this->rows)];
 
 	}//end answer()
@@ -207,6 +218,22 @@ final class ReadyPublicationsControllerTest extends TestCase {
 
 		self::assertArrayNotHasKey(key: 'sourceIdentifiers', array: $this->queries[0]['query']);
 	}//end testWithoutASourceIdentifierNothingIsFiltered()
+
+	/**
+	 * A list that cannot be read answers 503.
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 *
+	 * @return void
+	 */
+	public function testAListThatCannotBeReadAnswers503(): void {
+		$this->failure = new \RuntimeException('database is down');
+
+		$response = $this->controller()->index();
+
+		self::assertSame(expected: 503, actual: $response->getStatus());
+		self::assertSame(expected: ['error' => 'The publications ready to publish could not be listed.'], actual: $response->getData());
+	}//end testAListThatCannotBeReadAnswers503()
 
 	/**
 	 * An unreadable `since` is a 400, and nothing is read.
