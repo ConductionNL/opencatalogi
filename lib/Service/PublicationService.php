@@ -439,6 +439,7 @@ class PublicationService implements PublicationServiceInterface {
 	 * @throws ContainerExceptionInterface|NotFoundExceptionInterface
 	 *
 	 * @spec openspec/specs/publications/spec.md
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	public function getCatalogFilters(null|string|int $catalogId = null): array {
 		// Create cache key based on catalog ID.
@@ -454,12 +455,7 @@ class PublicationService implements PublicationServiceInterface {
 		// FAIL CLOSED on an unconfigured catalog scope. See resolveCatalogScope().
 		$scope = $this->resolveCatalogScope();
 		if ($scope === null) {
-			$this->availableRegisters = [];
-			$this->availableSchemas = [];
-			return [
-				'registers' => [],
-				'schemas' => [],
-			];
+			return $this->noCatalogFilters();
 		}
 
 		$catalogs = $this->scopeCatalogs(scope: $scope, catalogId: $catalogId);
@@ -470,12 +466,43 @@ class PublicationService implements PublicationServiceInterface {
 			schemas: $this->collectUnique(catalogs: $catalogs, property: 'schemas')
 		);
 
+		return $this->cachedCatalogFilters(cacheKey: $cacheKey);
+	}//end getCatalogFilters()
+
+	/**
+	 * The filters of an unconfigured catalogue scope: nothing, and nothing available.
+	 *
+	 * @return array{registers: array<string>, schemas: array<string>} No registers and no schemas.
+	 *
+	 * @spec openspec/specs/publications/spec.md
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 */
+	private function noCatalogFilters(): array {
+		$this->availableRegisters = [];
+		$this->availableSchemas   = [];
+
+		return [
+			'registers' => [],
+			'schemas' => [],
+		];
+	}//end noCatalogFilters()
+
+	/**
+	 * The available registers and schemas as filters, cached under the key with the class properties.
+	 *
+	 * @param string $cacheKey The catalogue id, or `all`.
+	 *
+	 * @return array{registers: array<string>, schemas: array<string>} The filters.
+	 *
+	 * @spec openspec/specs/publications/spec.md
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 */
+	private function cachedCatalogFilters(string $cacheKey): array {
 		$result = [
 			'registers' => array_values($this->availableRegisters),
 			'schemas' => array_values($this->availableSchemas),
 		];
 
-		// Cache the result and class properties.
 		$this->cachedCatalogFilters[$cacheKey] = [
 			'result' => $result,
 			'availableRegisters' => $this->availableRegisters,
@@ -483,7 +510,7 @@ class PublicationService implements PublicationServiceInterface {
 		];
 
 		return $result;
-	}//end getCatalogFilters()
+	}//end cachedCatalogFilters()
 
 	/**
 	 * Restore the scope properties from a cached lookup and return its result.
@@ -1727,60 +1754,83 @@ class PublicationService implements PublicationServiceInterface {
 	 *
 	 * @spec openspec/specs/publications/spec.md
 	 * @spec openspec/changes/authenticated-read-parity/specs/catalogs/spec.md
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	private function filterUnwantedProperties(array $objects): array {
-		// Single source of truth for the anonymous strip list (authenticated-read-parity,
-		// CAT-AUTH-001) — see CatalogiService::UNWANTED_SELF_PROPERTIES.
-		$unwantedProperties = CatalogiService::UNWANTED_SELF_PROPERTIES;
 		$isAnonymous = $this->isAnonymousCaller();
 
-		// Filter each object.
 		return array_map(
-			function ($object) use ($unwantedProperties, $isAnonymous) {
-				// The OR SOLR backend returns array shapes (not ObjectEntity instances)
-				// from searchObjectsPaginated; the magic-mapper backend returns entities.
-				// Guard so we do not fatal with "Call to a member function jsonSerialize()
-				// on array" under SOLR (#736), mirroring the dual-shape handling that
-				// already exists in PublicationsController::index.
-				$objectArray = $object;
-				if (is_array($object) === false) {
-					$objectArray = $object->jsonSerialize();
-				}
-
-				if (isset($objectArray['@self']) === true && is_array($objectArray['@self']) === true) {
-					// Remove unwanted properties from the '@self' array — anonymous callers
-					// only (authenticated-read-parity, CAT-AUTH-001). This governs envelope
-					// metadata richness only.
-					if ($isAnonymous === true) {
-						$objectArray['@self'] = array_diff_key($objectArray['@self'], array_flip($unwantedProperties));
-					}
-
-					// Check for 'files' property and filter files without 'published'.
-					// Unrelated to session/metadata richness — unchanged, applies to both
-					// audiences, same as before this change.
-					if (isset($objectArray['@self']['files']) === true
-						&& is_array($objectArray['@self']['files']) === true
-					) {
-						$objectArray['@self']['files'] = array_filter(
-							$objectArray['@self']['files'],
-							function ($file) {
-								return isset($file['published']) === true;
-							}
-						);
-					}
-				}//end if
-
-				// REQ-PRS-003: only public source identifiers leave on these public reads.
-				if (is_array($objectArray) === true) {
-					$objectArray = (new PublicationLinkRules())->withPublicSourceIdentifiers(publication: $objectArray);
-				}
-
-				return $objectArray;
-			},
+			fn ($object) => $this->publicShape(object: $object, isAnonymous: $isAnonymous),
 			$objects
 		);
 
 	}//end filterUnwantedProperties()
+
+	/**
+	 * One object as a public read answers it.
+	 *
+	 * The OR SOLR backend returns array shapes, the magic-mapper backend entities;
+	 * both are read (#736). `@self` is trimmed by publicSelf(); only public source
+	 * identifiers leave (REQ-PRS-003).
+	 *
+	 * @param array|\JsonSerializable $object      The object as listed.
+	 * @param bool                    $isAnonymous Whether the caller is signed out.
+	 *
+	 * @return mixed The object as an array.
+	 *
+	 * @spec openspec/specs/publications/spec.md
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 */
+	private function publicShape($object, bool $isAnonymous): mixed {
+		$objectArray = $object;
+		if (is_array($object) === false) {
+			$objectArray = $object->jsonSerialize();
+		}
+
+		if (isset($objectArray['@self']) === true && is_array($objectArray['@self']) === true) {
+			$objectArray['@self'] = $this->publicSelf(self: $objectArray['@self'], isAnonymous: $isAnonymous);
+		}
+
+		if (is_array($objectArray) === true) {
+			$objectArray = (new PublicationLinkRules())->withPublicSourceIdentifiers(publication: $objectArray);
+		}
+
+		return $objectArray;
+
+	}//end publicShape()
+
+	/**
+	 * An object's `@self` as a public read answers it.
+	 *
+	 * Anonymous callers lose the envelope properties of
+	 * CatalogiService::UNWANTED_SELF_PROPERTIES (CAT-AUTH-001); every caller loses
+	 * the files that carry no `published`.
+	 *
+	 * @param array<string, mixed> $self        The object's `@self`.
+	 * @param bool                 $isAnonymous Whether the caller is signed out.
+	 *
+	 * @return array<string, mixed> The trimmed `@self`.
+	 *
+	 * @spec openspec/changes/authenticated-read-parity/specs/catalogs/spec.md
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 */
+	private function publicSelf(array $self, bool $isAnonymous): array {
+		if ($isAnonymous === true) {
+			$self = array_diff_key($self, array_flip(CatalogiService::UNWANTED_SELF_PROPERTIES));
+		}
+
+		if (isset($self['files']) === true && is_array($self['files']) === true) {
+			$self['files'] = array_filter(
+				$self['files'],
+				static function ($file): bool {
+					return isset($file['published']) === true;
+				}
+			);
+		}
+
+		return $self;
+
+	}//end publicSelf()
 
 	/**
 	 * Retrieves all objects that this publication references
