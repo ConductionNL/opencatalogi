@@ -1548,7 +1548,8 @@ class DirectoryService implements DirectoryServiceInterface {
 	}//end mergePeerPublications()
 
 	/**
-	 * Add one peer's answer to the combined publications: its source, its total, the publications not seen yet (tagged with the directory) and its facets.
+	 * Add one peer's answer to the combined publications: its source, its total,
+	 * the publications not seen yet (tagged with the directory) and its facets.
 	 *
 	 * @param array $combined The publications combined so far, with the ids seen under `seenIds`
 	 * @param array $peer     The peer's request (`target`) and its parsed answer (`answer`)
