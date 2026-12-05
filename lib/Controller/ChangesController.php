@@ -135,6 +135,7 @@ class ChangesController extends Controller {
 	 * @return JSONResponse The page of changes, or 404 for a catalogue that is not public.
 	 *
 	 * @throws MalformedChangesParameterException When `since` or `cursor` cannot be read.
+	 * @throws RuntimeException When OpenRegister refuses the anonymous read.
 	 *
 	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
