@@ -191,15 +191,12 @@ class PublicationTombstone {
 	 * @return array<string, mixed>|null The depublication.
 	 *
 	 * @spec openspec/changes/archive/2026-11-25-publication-withdrawal-aftercare/specs/publications/spec.md#requirement-a-withdrawn-publication-answers-with-a-tombstone-about-the-withdrawal-req-pwa-002
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	private function latestDepublication(object $objectService, string $publicationId): ?array {
 		$result = self::attempt(
 			read: fn (): mixed => $objectService->searchObjectsPaginated(
-				query: [
-					'_limit' => self::DEPUBLICATION_LIMIT,
-					'@self' => $this->openRegister->registerConfiguration(registerKey: 'publication_register', schemaKey: 'depublication_schema'),
-					'publication' => $publicationId,
-				],
+				query: $this->depublicationQuery(publicationId: $publicationId),
 				_rbac: false,
 				_multitenancy: false
 			)
@@ -208,8 +205,40 @@ class PublicationTombstone {
 			return null;
 		}
 
+		return self::latestWithdrawal(rows: (array)($result['results'] ?? []), publicationId: $publicationId);
+
+	}//end latestDepublication()
+
+	/**
+	 * The search for a publication's depublication records, at most the limit.
+	 *
+	 * @param string $publicationId The publication's id.
+	 *
+	 * @return array<string, mixed> The query.
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 */
+	private function depublicationQuery(string $publicationId): array {
+		return [
+			'_limit' => self::DEPUBLICATION_LIMIT,
+			'@self' => $this->openRegister->registerConfiguration(registerKey: 'publication_register', schemaKey: 'depublication_schema'),
+			'publication' => $publicationId,
+		];
+	}//end depublicationQuery()
+
+	/**
+	 * The latest of these records that withdraws the publication itself, by `depublishedAt`.
+	 *
+	 * @param array<int, mixed> $rows          The depublication records.
+	 * @param string            $publicationId The publication's id.
+	 *
+	 * @return array<string, mixed>|null The latest withdrawal, or null.
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 */
+	private static function latestWithdrawal(array $rows, string $publicationId): ?array {
 		$latest = null;
-		foreach ((array)($result['results'] ?? []) as $row) {
+		foreach ($rows as $row) {
 			$record = self::recordOf(row: $row);
 			if (self::withdrawsThePublication(record: $record, publicationId: $publicationId) === false) {
 				continue;
@@ -221,8 +250,7 @@ class PublicationTombstone {
 		}
 
 		return $latest;
-
-	}//end latestDepublication()
+	}//end latestWithdrawal()
 
 	/**
 	 * Whether a depublication record took the whole publication down.

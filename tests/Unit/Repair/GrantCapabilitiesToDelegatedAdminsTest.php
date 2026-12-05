@@ -110,6 +110,26 @@ class GrantCapabilitiesToDelegatedAdminsTest extends TestCase {
 	}//end step()
 
 	/**
+	 * A catalog schema without an authorization block is granted from an empty one.
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 *
+	 * @return void
+	 */
+	public function testASchemaWithoutAnAuthorizationBlockIsGrantedFromNothing(): void {
+		$schema = new Schema();
+		$schema->setSlug('catalog');
+
+		$mapper = $this->createMock(originalClassName: SchemaMapper::class);
+		$mapper->method('find')->willReturn($schema);
+		$mapper->expects($this->once())->method('update')->with($schema);
+
+		$this->step(groups: ['woo-beheer'], mapper: $mapper)->run($this->createMock(originalClassName: IOutput::class));
+
+		$this->assertSame(expected: array_keys(CapabilityRights::VERBS), actual: array_keys($schema->getAuthorization()));
+	}
+
+	/**
 	 * Every verb lists the delegated groups; other keys and existing grants are kept.
 	 *
 	 * @return void
