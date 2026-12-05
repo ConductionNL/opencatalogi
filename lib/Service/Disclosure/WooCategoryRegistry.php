@@ -440,26 +440,11 @@ class WooCategoryRegistry implements InformationCategoryRegistryInterface {
 	 * it answered no category however many an operator had added.
 	 *
 	 * @spec openspec/changes/archive/2026-11-29-woo-value-lists-on-the-concept-register/specs/woo-compliance/spec.md#requirement-the-woo-information-categories-are-audited-data-not-a-constant-req-wvc-005
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	private function storedCategories(): array {
 		try {
-			$objectService = $this->settingsService->getObjectService();
-			$schemaMapper = $this->settingsService->getSchemaMapper();
-			if ($objectService === null || $schemaMapper === null) {
-				return [];
-			}
-
-			// No null guard on the result: OpenRegister's SchemaMapper::find() returns a
-			// non-nullable Schema and throws DoesNotExistException when the schema has
-			// not been imported. The catch below is what answers that case, and a
-			// `=== null` guard here is dead code that reads as if it were the handler.
-			$schema = $schemaMapper->find(self::SCHEMA_SLUG, _rbac: false, _multitenancy: false);
-
-			$found = $objectService->searchObjectsPaginated(
-				query: ['@self' => ['register' => self::REGISTER_SLUG, 'schema' => $schema->getId()], '_limit' => 500],
-				_rbac: false,
-				_multitenancy: false
-			);
+			$found = $this->searchStoredCategories();
 		} catch (\Throwable $e) {
 			$this->logger->debug(
 				'OpenCatalogi could not read the local information categories: ' . $e->getMessage(),
@@ -467,10 +452,52 @@ class WooCategoryRegistry implements InformationCategoryRegistryInterface {
 			);
 
 			return [];
-		}//end try
+		}
 
+		return $this->asRows(results: ($found['results'] ?? []));
+	}//end storedCategories()
+
+	/**
+	 * Search the local information categories, or answer no results when OpenRegister is absent.
+	 *
+	 * No null guard on the schema: OpenRegister's SchemaMapper::find() returns a
+	 * non-nullable Schema and throws DoesNotExistException when the schema has
+	 * not been imported; the caller's catch answers that case.
+	 *
+	 * @return array<string, mixed> The search answer.
+	 *
+	 * @throws \Throwable When the schema or the objects cannot be read.
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 */
+	private function searchStoredCategories(): array {
+		$objectService = $this->settingsService->getObjectService();
+		$schemaMapper  = $this->settingsService->getSchemaMapper();
+		if ($objectService === null || $schemaMapper === null) {
+			return ['results' => []];
+		}
+
+		$schema = $schemaMapper->find(self::SCHEMA_SLUG, _rbac: false, _multitenancy: false);
+
+		return $objectService->searchObjectsPaginated(
+			query: ['@self' => ['register' => self::REGISTER_SLUG, 'schema' => $schema->getId()], '_limit' => 500],
+			_rbac: false,
+			_multitenancy: false
+		);
+	}//end searchStoredCategories()
+
+	/**
+	 * The listed objects as plain arrays: an entity through jsonSerialize(), anything else cast.
+	 *
+	 * @param iterable<mixed> $results The listed objects.
+	 *
+	 * @return array<int, array<string, mixed>> The rows.
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 */
+	private function asRows(iterable $results): array {
 		$rows = [];
-		foreach (($found['results'] ?? []) as $row) {
+		foreach ($results as $row) {
 			if (is_object($row) === true && method_exists($row, 'jsonSerialize') === true) {
 				$rows[] = (array)$row->jsonSerialize();
 				continue;
@@ -480,6 +507,6 @@ class WooCategoryRegistry implements InformationCategoryRegistryInterface {
 		}
 
 		return $rows;
-	}//end storedCategories()
+	}//end asRows()
 
 }//end class

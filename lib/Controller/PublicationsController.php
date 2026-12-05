@@ -485,6 +485,7 @@ class PublicationsController extends Controller {
 	 * @return list<object> The matches found, at most the first two searches' worth past one.
 	 *
 	 * @spec openspec/specs/publications/spec.md#requirement-a-slug-held-by-more-than-one-publication-in-a-catalogue-must-be-refused-pub-019
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	private function slugMatches(object $objectService, CatalogSlugQuery $query): array {
 		$searchSlug = $this->normaliseSlug(text: $query->slug);
@@ -495,22 +496,8 @@ class PublicationsController extends Controller {
 		$matches = [];
 		foreach ($query->registers as $register) {
 			foreach ($query->schemas as $schema) {
-				$found = $objectService->searchObjects(
-					query: [
-						'@self' => [
-							'slug' => $searchSlug,
-							'register' => $register,
-							'schema' => $schema,
-						],
-						// Only 0 / 1 / more is needed to decide.
-						'_limit' => 2,
-					],
-					_rbac: true,
-					_multitenancy: false,
-				);
-				if (is_array($found) === true) {
-					array_push($matches, ...array_values($found));
-				}
+				$self = ['slug' => $searchSlug, 'register' => $register, 'schema' => $schema];
+				array_push($matches, ...$this->slugMatchesIn(objectService: $objectService, self: $self));
 
 				// Two matches already make the slug ambiguous: skip the remaining
 				// register x schema searches.
@@ -522,6 +509,29 @@ class PublicationsController extends Controller {
 
 		return $matches;
 	}//end slugMatches()
+
+	/**
+	 * The objects with this slug in one register and schema, at most two (only 0 / 1 / more is needed to decide).
+	 *
+	 * @param object                                              $objectService OpenRegister's object service.
+	 * @param array{slug: string, register: mixed, schema: mixed} $self          The slug, register and schema.
+	 *
+	 * @return array<int, mixed> The matches.
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 */
+	private function slugMatchesIn(object $objectService, array $self): array {
+		$found = $objectService->searchObjects(
+			query: ['@self' => $self, '_limit' => 2],
+			_rbac: true,
+			_multitenancy: false,
+		);
+		if (is_array($found) === false) {
+			return [];
+		}
+
+		return array_values($found);
+	}//end slugMatchesIn()
 
 	/**
 	 * Log the publications an ambiguous slug matched.

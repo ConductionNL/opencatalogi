@@ -308,6 +308,7 @@ class BackfillPublicationLifecycleState implements IRepairStep {
 	 * @param IOutput $output The repair output.
 	 *
 	 * @return void
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	private function requirePublishedInReadRules(IOutput $output): void {
 		try {
@@ -319,22 +320,10 @@ class BackfillPublicationLifecycleState implements IRepairStep {
 		}
 
 		foreach ($schemas as $schema) {
-			if (strtolower((string)$schema->getSlug()) !== self::PUBLICATION_SLUG) {
+			if (strtolower((string)$schema->getSlug()) !== self::PUBLICATION_SLUG || $this->tightenReadRule(schema: $schema) === false) {
 				continue;
 			}
 
-			$authorization = $schema->getAuthorization();
-			if (is_array($authorization) === false || is_array($authorization['read'] ?? null) === false) {
-				continue;
-			}
-
-			$read = self::withPublishedRequired(read: $authorization['read']);
-			if ($read === $authorization['read']) {
-				continue;
-			}
-
-			$authorization['read'] = $read;
-			$schema->setAuthorization($authorization);
 			try {
 				$mapper->update($schema);
 				$output->info('BackfillPublicationLifecycleState: the public read rule of schema ' . $schema->getId() . ' now requires published.');
@@ -344,6 +333,32 @@ class BackfillPublicationLifecycleState implements IRepairStep {
 		}
 
 	}//end requirePublishedInReadRules()
+
+	/**
+	 * Make the schema's public read rule require published, when it has one that does not yet.
+	 *
+	 * @param object $schema The publication schema.
+	 *
+	 * @return bool Whether the read rule changed (and must be saved).
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 */
+	private function tightenReadRule(object $schema): bool {
+		$authorization = $schema->getAuthorization();
+		if (is_array($authorization) === false || is_array($authorization['read'] ?? null) === false) {
+			return false;
+		}
+
+		$read = self::withPublishedRequired(read: $authorization['read']);
+		if ($read === $authorization['read']) {
+			return false;
+		}
+
+		$authorization['read'] = $read;
+		$schema->setAuthorization($authorization);
+
+		return true;
+	}//end tightenReadRule()
 
 	/**
 	 * The read rules with `status: published` added to each public rule that matches on the publication date.
