@@ -1540,25 +1540,7 @@ class PublicationsController extends Controller {
 		if ($this->wantsSchemaOrg() === true) {
 			$response = $this->schemaOrgResponse(read: $read, result: $result);
 		} else {
-			if (is_array($result) === true) {
-				$result = $this->withFreshLinks(result: $result, object: $found->object);
-			}
-
-			if (($read->catalog['showWithheld'] ?? false) === true && is_array($result) === true) {
-				$result = $this->container->get(WithheldFromPublicationInterface::class)->addForCatalog(
-					response: $result,
-					catalog: $read->catalog,
-					publicationId: $found->publicationId
-				);
-			}
-
-			$result   = $this->withTables(result: $result, publicationId: $found->publicationId, catalogSlug: $read->query->catalogSlug);
-			if (is_array($result) === true) {
-				$result['relations'] = $this->relationsOf(read: $read, found: $found);
-				$result = $this->withCommentPeriod(publication: $result);
-			}
-
-			$response = new JSONResponse($result, 200);
+			$response = new JSONResponse($this->jsonPublication(read: $read, found: $found, result: $result), 200);
 		}
 
 		$this->addCorsHeaders(response: $response);
@@ -1566,6 +1548,42 @@ class PublicationsController extends Controller {
 
 		return $this->countedView(response: $response, publicationId: $found->publicationId, catalogSlug: $read->query->catalogSlug);
 	}//end renderedPublication()
+
+	/**
+	 * The JSON body of a rendered publication: fresh page links, what was
+	 * withheld (when the catalogue opted in), its tables, relations and
+	 * comment period.
+	 *
+	 * @param PublicationRead  $read   The detail read.
+	 * @param FoundPublication $found  The publication found.
+	 * @param mixed            $result The rendered publication.
+	 *
+	 * @return mixed The body to answer.
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 * @spec openspec/specs/publications/spec.md
+	 */
+	private function jsonPublication(PublicationRead $read, FoundPublication $found, mixed $result): mixed {
+		if (is_array($result) === true) {
+			$result = $this->withFreshLinks(result: $result, object: $found->object);
+		}
+
+		if (($read->catalog['showWithheld'] ?? false) === true && is_array($result) === true) {
+			$result = $this->container->get(WithheldFromPublicationInterface::class)->addForCatalog(
+				response: $result,
+				catalog: $read->catalog,
+				publicationId: $found->publicationId
+			);
+		}
+
+		$result = $this->withTables(result: $result, publicationId: $found->publicationId, catalogSlug: $read->query->catalogSlug);
+		if (is_array($result) === true) {
+			$result['relations'] = $this->relationsOf(read: $read, found: $found);
+			$result = $this->withCommentPeriod(publication: $result);
+		}
+
+		return $result;
+	}//end jsonPublication()
 
 	/**
 	 * The relations of a shown publication a reader may see (REQ-PRS-002).

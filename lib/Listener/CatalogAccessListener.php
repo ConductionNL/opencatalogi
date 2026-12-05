@@ -131,7 +131,24 @@ class CatalogAccessListener implements IEventListener {
 			return;
 		}
 
-		$objects = $this->savedObjects(event: $event);
+		$this->recomputeAfterSave(objects: $this->savedObjects(event: $event));
+
+	}//end handle()
+
+	/**
+	 * Recompute the staff access rules of every schema the saved catalogues cover.
+	 *
+	 * Never throws: a schema whose rules could not be written is logged and keeps
+	 * its previous rules until the next catalogue save or repair run.
+	 *
+	 * @param array<int, ObjectEntity> $objects The saved objects of the event.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 * @spec openspec/changes/catalogue-staff-access/specs/catalogs/spec.md#requirement-staff-access-becomes-openregister-rules-on-the-covered-schemas-req-csa-002
+	 */
+	private function recomputeAfterSave(array $objects): void {
 		if ($objects === [] || $this->isCatalog(object: $objects[0]) === false) {
 			return;
 		}
@@ -152,7 +169,7 @@ class CatalogAccessListener implements IEventListener {
 			);
 		}
 
-	}//end handle()
+	}//end recomputeAfterSave()
 
 	/**
 	 * Refuse the write when someone other than an administrator changes who may

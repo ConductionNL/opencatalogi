@@ -215,25 +215,43 @@ class PublicDocuments implements PublicDocumentsInterface {
 			files: $files->getFiles(object: $publicationId, sharedFilesOnly: true),
 			order: AttachmentOrder::storedOrder(publication: $publication)
 		);
+		$match = self::documentAt(nodes: $nodes, documentId: $documentId);
+		if ($match === null) {
+			return null;
+		}
+
+		$file = $files->formatFile($match['node']);
+		if (DocumentFacts::isWithdrawn(file: $file, now: $now) === true) {
+			return null;
+		}
+
+		$document = DocumentFacts::forFile(file: $file, publication: $publication) + ['position' => $match['position']];
+		$document += $this->links(catalogSlug: $catalogSlug, publicationId: $publicationId, documentId: $documentId);
+
+		return ['publication' => $publication, 'document' => $document, 'slug' => $catalogSlug];
+
+	}//end readDocument()
+
+	/**
+	 * The file node with this id among a publication's ordered attachments, with its 1-based position.
+	 *
+	 * @param array  $nodes      The attachments, in their stored order.
+	 * @param string $documentId The file id.
+	 *
+	 * @return array{node: Node, position: int}|null The node and its position, or null when absent.
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 */
+	private static function documentAt(array $nodes, string $documentId): ?array {
 		foreach (array_values($nodes) as $index => $node) {
-			if (($node instanceof Node) === false || (string) $node->getId() !== $documentId) {
-				continue;
+			if (($node instanceof Node) === true && (string) $node->getId() === $documentId) {
+				return ['node' => $node, 'position' => ($index + 1)];
 			}
-
-			$file = $files->formatFile($node);
-			if (DocumentFacts::isWithdrawn(file: $file, now: $now) === true) {
-				return null;
-			}
-
-			$document = DocumentFacts::forFile(file: $file, publication: $publication) + ['position' => ($index + 1)];
-			$document += $this->links(catalogSlug: $catalogSlug, publicationId: $publicationId, documentId: $documentId);
-
-			return ['publication' => $publication, 'document' => $document, 'slug' => $catalogSlug];
 		}
 
 		return null;
 
-	}//end readDocument()
+	}//end documentAt()
 
 	/**
 	 * The publication and the catalogue it is read through, for the links on a list.
