@@ -1931,17 +1931,7 @@ class DirectoryService implements DirectoryServiceInterface {
 
 			// Find all listings from this directory; without a user they are read and written as the system.
 			$system = $this->isSystemSync();
-			$existingListings = $objectService->searchObjects(
-				query: [
-					'@self' => [
-						'register' => $target->register,
-						'schema' => $target->schema,
-					],
-					'directory' => $directoryUrl,
-				],
-				_rbac: !$system,
-				_multitenancy: !$system
-			);
+			$existingListings = $this->listingsOfDirectory(target: $target, directoryUrl: $directoryUrl);
 
 			// Update each listing with error status. lastSuccessAt is left as it was.
 			$failure = [
@@ -1962,6 +1952,33 @@ class DirectoryService implements DirectoryServiceInterface {
 			// Removed redundant logging.
 		}//end try
 	}//end updateDirectoryStatusOnError()
+
+	/**
+	 * The listings stored for one directory URL; without a user they are read as the system.
+	 *
+	 * @param ObjectFindTarget $target       The listing register and schema
+	 * @param string           $directoryUrl The directory URL the listings came from
+	 *
+	 * @throws ContainerExceptionInterface|NotFoundExceptionInterface
+	 *
+	 * @return array The listing objects.
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#3-unit-size-450---468
+	 */
+	private function listingsOfDirectory(ObjectFindTarget $target, string $directoryUrl): array {
+		$system = $this->isSystemSync();
+		return $this->container->get('OCA\OpenRegister\Service\ObjectService')->searchObjects(
+			query: [
+				'@self' => [
+					'register' => $target->register,
+					'schema' => $target->schema,
+				],
+				'directory' => $directoryUrl,
+			],
+			_rbac: !$system,
+			_multitenancy: !$system
+		);
+	}//end listingsOfDirectory()
 
 	/**
 	 * The listing register and schema, or null when OpenRegister is not installed or either is not configured.
