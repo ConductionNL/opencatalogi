@@ -226,6 +226,15 @@ install_apps() {
     # the guard fully active.
     docker exec -u www-data "$container" php occ config:app:set opencatalogi local_federation_hosts --value="nc-fed-1,nc-fed-2" 2>&1
 
+    # A broadcast carries this instance's own directory URL, and BroadcastService
+    # refuses to send a local address (http://localhost, the image's default).
+    # Advertise the container name the other instance resolves.
+    docker exec -u www-data "$container" php occ config:system:set overwrite.cli.url --value="http://$container" 2>&1
+
+    # The seeded publications are published straight from draft (Phase 2);
+    # publication review is on by default and would refuse that transition.
+    docker exec -u www-data "$container" php occ config:app:set opencatalogi publication_review_required --value=false 2>&1
+
     success "  Apps installed on $name"
 }
 

@@ -189,7 +189,7 @@
 					"request": {
 						"method": "PUT",
 						"header": [{ "key": "Content-Type", "value": "application/json" }],
-						"body": { "mode": "raw", "raw": "{\n    \"title\": \"Publications\",\n    \"summary\": \"The main publications catalog\",\n    \"listed\": true,\n    \"slug\": \"publications\",\n    \"registers\": [\"{{nc2CatalogRegisterId}}\"],\n    \"schemas\": [\"{{nc2PublicationSchemaId}}\"],\n    \"published\": \"2025-01-01T00:00:00+00:00\"\n}" },
+						"body": { "mode": "raw", "raw": "{\n    \"title\": \"Publications\",\n    \"summary\": \"The main publications catalog\",\n    \"listed\": true,\n    \"slug\": \"publications\",\n    \"status\": \"stable\",\n    \"registers\": [\"{{nc2CatalogRegisterId}}\"],\n    \"schemas\": [\"{{nc2PublicationSchemaId}}\"],\n    \"published\": \"2025-01-01T00:00:00+00:00\"\n}" },
 						"url": { "raw": "{{nc2Url}}/index.php/apps/openregister/api/objects/{{nc2CatalogRegisterId}}/{{nc2CatalogSchemaId}}/{{nc2DefaultCatalogId}}", "host": ["{{nc2Url}}"], "path": ["index.php", "apps", "openregister", "api", "objects", "{{nc2CatalogRegisterId}}", "{{nc2CatalogSchemaId}}", "{{nc2DefaultCatalogId}}"] }
 					}
 				},
@@ -231,6 +231,36 @@
 						"header": [{ "key": "Content-Type", "value": "application/json" }],
 						"body": { "mode": "raw", "raw": "{\n    \"title\": \"Federation Beta Report\",\n    \"summary\": \"Second test publication for validating federated search pagination\",\n    \"description\": \"Created on Instance 2. Used to verify that multiple publications are returned in federated search results.\",\n    \"publicationDate\": \"2025-01-01T00:00:00+00:00\"\n}" },
 						"url": { "raw": "{{nc2Url}}/index.php/apps/openregister/api/objects/{{nc2CatalogRegisterId}}/{{nc2PublicationSchemaId}}", "host": ["{{nc2Url}}"], "path": ["index.php", "apps", "openregister", "api", "objects", "{{nc2CatalogRegisterId}}", "{{nc2PublicationSchemaId}}"] }
+					}
+				},
+				{
+					"name": "2.5a Publish publication 1 on Instance 2",
+					"event": [{ "listen": "test", "script": { "exec": [
+						"pm.test('Publication 1 published', function () {",
+						"    pm.expect(pm.response.code).to.equal(200);",
+						"    pm.expect(pm.response.json().state).to.equal('public');",
+						"});"
+					], "type": "text/javascript" }}],
+					"request": {
+						"method": "POST",
+						"header": [{ "key": "Content-Type", "value": "application/json" }],
+						"body": { "mode": "raw", "raw": "{\n    \"confirmNoDocuments\": true\n}" },
+						"url": { "raw": "{{nc2Url}}/index.php/apps/opencatalogi/api/publications/{{nc2PublicationId1}}/publish", "host": ["{{nc2Url}}"], "path": ["index.php", "apps", "opencatalogi", "api", "publications", "{{nc2PublicationId1}}", "publish"] }
+					}
+				},
+				{
+					"name": "2.5b Publish publication 2 on Instance 2",
+					"event": [{ "listen": "test", "script": { "exec": [
+						"pm.test('Publication 2 published', function () {",
+						"    pm.expect(pm.response.code).to.equal(200);",
+						"    pm.expect(pm.response.json().state).to.equal('public');",
+						"});"
+					], "type": "text/javascript" }}],
+					"request": {
+						"method": "POST",
+						"header": [{ "key": "Content-Type", "value": "application/json" }],
+						"body": { "mode": "raw", "raw": "{\n    \"confirmNoDocuments\": true\n}" },
+						"url": { "raw": "{{nc2Url}}/index.php/apps/opencatalogi/api/publications/{{nc2PublicationId2}}/publish", "host": ["{{nc2Url}}"], "path": ["index.php", "apps", "opencatalogi", "api", "publications", "{{nc2PublicationId2}}", "publish"] }
 					}
 				},
 				{
