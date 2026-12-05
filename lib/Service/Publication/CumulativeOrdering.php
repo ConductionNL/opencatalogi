@@ -1,7 +1,7 @@
 <?php
 
 /**
- * Orders a dataset merged from the local catalogue and its federated peers.
+ * Orders and de-duplicates a dataset merged from the local catalogue and its federated peers.
  *
  * @category Service
  * @package  OCA\OpenCatalogi\Service\Publication
@@ -29,7 +29,8 @@ namespace OCA\OpenCatalogi\Service\Publication;
  * by the caller's `_order` parameters: field by field, dates as dates, numbers
  * as numbers, a missing value first.
  *
- * Moved out of PublicationService, which keeps a one-line delegate.
+ * Moved out of PublicationService, which keeps a one-line delegate; the
+ * de-duplication by id followed (maintainability-back-to-4.82).
  *
  * @spec openspec/specs/federation/spec.md
  * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-2.3
@@ -225,4 +226,29 @@ final class CumulativeOrdering {
 
 		return ($dateA <=> $dateB);
 	}//end compareAsDates()
+
+	/**
+	 * The results with each id once, the first occurrence kept; a result
+	 * without an id or uuid is always kept.
+	 *
+	 * @param array<int, array<string, mixed>> $results The merged results.
+	 *
+	 * @return array<int, array<string, mixed>> The unique results, in order.
+	 *
+	 * @spec openspec/specs/federation/spec.md
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 */
+	public function uniqueById(array $results): array {
+		$unique  = [];
+		$seenIds = [];
+		foreach ($results as $result) {
+			$id = ($result['id'] ?? $result['uuid'] ?? uniqid());
+			if (isset($seenIds[$id]) === false) {
+				$unique[] = $result;
+				$seenIds[$id] = true;
+			}
+		}
+
+		return $unique;
+	}//end uniqueById()
 }//end class

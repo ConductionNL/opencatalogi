@@ -2360,7 +2360,7 @@ class PublicationService implements PublicationServiceInterface {
 		);
 
 		$merged = $this->applyCumulativeOrdering(
-			results: $this->uniqueById(results: array_merge($localResults, ($federationResult['results'] ?? []))),
+			results: (new CumulativeOrdering())->uniqueById(results: array_merge($localResults, ($federationResult['results'] ?? []))),
 			queryParams: $queryParams
 		);
 		$startIndex = (($context['page'] - 1) * $context['limit']);
@@ -2451,29 +2451,6 @@ class PublicationService implements PublicationServiceInterface {
 
 		return true;
 	}//end isFederatedQueryKey()
-
-	/**
-	 * Drop results whose `id` (or `uuid`) was already seen; results without either are all kept.
-	 *
-	 * @param array $results The merged results.
-	 *
-	 * @return array The de-duplicated results.
-	 *
-	 * @spec openspec/specs/federation/spec.md
-	 */
-	private function uniqueById(array $results): array {
-		$unique = [];
-		$seenIds = [];
-		foreach ($results as $result) {
-			$id = ($result['id'] ?? $result['uuid'] ?? uniqid());
-			if (isset($seenIds[$id]) === false) {
-				$unique[] = $result;
-				$seenIds[$id] = true;
-			}
-		}
-
-		return $unique;
-	}//end uniqueById()
 
 	/**
 	 * The `_performance` block of an aggregated listing.
