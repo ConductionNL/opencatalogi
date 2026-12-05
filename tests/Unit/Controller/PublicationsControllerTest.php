@@ -2136,6 +2136,36 @@ class PublicationsControllerTest extends TestCase {
 	}
 
 	/**
+	 * opt-in-files-extend: the `_files` shorthand reaches OpenRegister as `@self.files`,
+	 * so both spellings answer the same; before, the '@self.' allowlist dropped it.
+	 */
+	public function testShowReadsTheFilesShorthandAsSelfFiles(): void {
+		$mockObjService = $this->mockObjectService();
+
+		$this->catalogiService->method('getCatalogBySlug')
+			->willReturn(['title' => 'T', 'schemas' => [1], 'registers' => [1]]);
+
+		$mockObj = $this->createObjectEntityMock(register: 1, schema: 1);
+		$mockObjService->method('searchObjects')->willReturn([$mockObj]);
+
+		$captured = [];
+		$mockObjService->method('renderEntity')
+			->willReturnCallback(function (...$args) use (&$captured) {
+				$captured[] = $args;
+				return ['id' => 'pub-123'];
+			});
+
+		$this->request->method('getParams')->willReturn(['_extend' => ['_files']]);
+		$this->request->server = [];
+
+		$response = $this->controller->show('test-catalog', 'pub-123');
+
+		$this->assertEquals(200, $response->getStatus());
+		$this->assertInstanceOf(RenderSelection::class, $captured[0][1]);
+		$this->assertSame(['@self.files'], $captured[0][1]->extend);
+	}
+
+	/**
 	 * Security (#732): extend breadth is capped to MAX_PUBLIC_EXTEND (5) to prevent
 	 * N+1 amplification on the public endpoint.
 	 */

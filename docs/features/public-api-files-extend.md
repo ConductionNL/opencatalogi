@@ -47,7 +47,7 @@ curl -s "https://example.org/index.php/apps/opencatalogi/api/{catalogSlug}/{publ
 ```json
 [
   {
-    "id": 142,
+    "id": "142",
     "title": "kamerbrief.pdf",
     "path": "/openregister/publications/{uuid}/attachments/kamerbrief.pdf",
     "downloadUrl": "https://example.org/index.php/apps/openregister/download?fileId=142",
@@ -58,7 +58,7 @@ curl -s "https://example.org/index.php/apps/opencatalogi/api/{catalogSlug}/{publ
 ]
 ```
 
-Use `_extend[]=@self.files` (or its shorthand `_extend[]=_files`) when you genuinely need download URLs, file titles, sizes, or MIME types in the same response as the publication metadata. The two spellings produce identical output.
+Use `_extend[]=@self.files` (or its shorthand `_extend[]=_files`) when you genuinely need download URLs, file titles, sizes, or MIME types in the same response as the publication metadata. The two spellings produce identical output. In the full shape a file's `id` is a string (`"142"`); the default list holds the same IDs as integers.
 
 ## List endpoints — performance warning
 
@@ -108,13 +108,13 @@ The `attachments()` endpoint is unchanged by the `_extend` work and remains the 
 
 ## `_files` shorthand
 
-`_extend[]=_files` is normalised to `_extend[]=@self.files` upstream in OpenRegister and produces a byte-identical response. Either spelling is acceptable; pick one and stay consistent.
+`_extend[]=_files` is read as `_extend[]=@self.files` by OpenCatalogi's public extend allowlist and by OpenRegister, and produces the same response: byte-identical on the show endpoint, and on a list identical apart from the timing figures in `@self.metrics`. Either spelling is acceptable; pick one and stay consistent.
 
 ```bash
 diff \
   <(curl -s "$BASE/{catalogSlug}/{id}?_extend[]=_files"      | jq -S .) \
   <(curl -s "$BASE/{catalogSlug}/{id}?_extend[]=@self.files" | jq -S .)
-# expected: empty diff
+# expected: empty diff (on a list, drop `."@self".metrics` first: it holds request timings)
 ```
 
 ## Migration checklist for consumers

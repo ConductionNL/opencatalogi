@@ -338,7 +338,8 @@ class PublicationsController extends Controller {
 	 * lets an anonymous caller traverse to unrelated objects and amplify a single
 	 * request into many OR queries (#732). This filter restricts entries to those
 	 * beginning with '@self.' (mirroring PublicationService::show) and caps the list
-	 * at MAX_PUBLIC_EXTEND entries.
+	 * at MAX_PUBLIC_EXTEND entries. The shorthand `_files` is read as `@self.files`,
+	 * the spelling OpenRegister treats as its equal.
 	 *
 	 * @param array $extend The raw extend list from the request.
 	 *
@@ -355,6 +356,11 @@ class PublicationsController extends Controller {
 			}
 
 			$trimmed = trim($entry);
+			// `_files` is OpenRegister's shorthand for `@self.files` (opt-in-files-extend).
+			if ($trimmed === '_files') {
+				$trimmed = '@self.files';
+			}
+
 			if ($trimmed === '' || str_starts_with($trimmed, '@self.') === false) {
 				continue;
 			}
@@ -1681,6 +1687,12 @@ class PublicationsController extends Controller {
 
 	/**
 	 * Retrieve attachments/files of a publication.
+	 *
+	 * The recommended path for full attachment metadata. A publication's
+	 * `@self.files` holds only file IDs unless the read asks for
+	 * `_extend[]=@self.files`, and on a list that opt-in costs one file lookup
+	 * per row; a consumer that needs the files of many publications reads this
+	 * endpoint for the ones it shows (docs/features/public-api-files-extend.md).
 	 *
 	 * @param string $catalogSlug The slug of the catalog
 	 * @param string $id Id of publication
