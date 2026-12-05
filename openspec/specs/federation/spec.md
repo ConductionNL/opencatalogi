@@ -126,8 +126,10 @@ tests `FederationBroadcastsControllerTest`, `BroadcastStatusTest`,
 which counts only while the dev allowlist is set and hands the allowlisted
 peers to OpenRegister on a broadcast row that allows private targets
 (`FederationHostPolicy::delegatesAllowlistedHosts()`, `FederationHostPolicyTest`,
-`BroadcastDelegationTest`, `BroadcastWebhookTest`). Its first live run on the
-docker rig is still to come.)
+`BroadcastDelegationTest`, `BroadcastWebhookTest`). Green on the docker rig
+since 5 Dec 2026, with OpenRegister #11934 (a refused connection is retried,
+a retried row is not sent again): the closed-port peer logs attempts 1, 2 and
+3 and then reads as a dead letter.)
 
 #### Scenario: dead-letter row is admin-visible
 - **GIVEN** an unreachable peer URL has been broadcast to and OR's retry

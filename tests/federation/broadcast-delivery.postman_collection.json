@@ -100,12 +100,10 @@
 								"value": "true"
 							}
 						],
-						"url": {
-							"raw": "{{nc1Url}}/index.php/apps/opencatalogi/api/listings"
-						},
+						"url": "{{nc1Url}}/index.php/apps/opencatalogi/api/listings",
 						"body": {
 							"mode": "raw",
-							"raw": "{\n    \"catalogusId\": \"federation-unreachable-peer\",\n    \"title\": \"Federation unreachable peer\",\n    \"summary\": \"A peer on a closed port, so its broadcast fails and dead-letters\",\n    \"directory\": \"{{unreachablePeer}}\",\n    \"integrationLevel\": \"none\",\n    \"default\": false,\n    \"published\": \"2025-01-01T00:00:00+00:00\"\n}"
+							"raw": "{\n    \"catalogusId\": \"0f3d6c1e-5a2b-4c7d-8e9f-000000000004\",\n    \"title\": \"Federation unreachable peer\",\n    \"summary\": \"A peer on a closed port, so its broadcast fails and dead-letters\",\n    \"directory\": \"{{unreachablePeer}}\",\n    \"integrationLevel\": \"none\",\n    \"default\": false,\n    \"published\": \"2025-01-01T00:00:00+00:00\"\n}"
 						}
 					}
 				},
@@ -139,9 +137,7 @@
 								"value": "true"
 							}
 						],
-						"url": {
-							"raw": "{{nc1Url}}/index.php/apps/opencatalogi/api/federation/broadcasts"
-						}
+						"url": "{{nc1Url}}/index.php/apps/opencatalogi/api/federation/broadcasts"
 					}
 				},
 				{
@@ -159,6 +155,7 @@
 							}
 						}
 					],
+					"protocolProfileBehavior": { "disableCookies": true },
 					"request": {
 						"method": "GET",
 						"header": [
@@ -171,9 +168,7 @@
 								"value": "true"
 							}
 						],
-						"url": {
-							"raw": "{{nc1Url}}/index.php/apps/opencatalogi/api/federation/broadcasts"
-						},
+						"url": "{{nc1Url}}/index.php/apps/opencatalogi/api/federation/broadcasts",
 						"auth": {
 							"type": "basic",
 							"basic": [
@@ -239,9 +234,7 @@
 								"value": "true"
 							}
 						],
-						"url": {
-							"raw": "{{nc1Url}}/index.php/apps/opencatalogi/api/federation/broadcasts"
-						}
+						"url": "{{nc1Url}}/index.php/apps/opencatalogi/api/federation/broadcasts"
 					}
 				}
 			]
@@ -292,9 +285,7 @@
 								"value": "true"
 							}
 						],
-						"url": {
-							"raw": "{{nc1Url}}/index.php/apps/opencatalogi/api/federation/broadcasts"
-						}
+						"url": "{{nc1Url}}/index.php/apps/opencatalogi/api/federation/broadcasts"
 					}
 				}
 			]
