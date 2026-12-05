@@ -80,6 +80,23 @@ final class MetadataSuggestionStoreTest extends TestCase {
 		$store->create(proposal: ['field' => 'wooCategory'], publicationId: 'pub-1');
 	}//end testAnUnsetSchemaIsNamed()
 	/**
+	 * Nothing stored, or an empty row, is no suggestion; a row without an id is named by the id asked for.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 */
+	public function testAnEmptyAnswerIsNoSuggestionAndARowIsNamedByItsId(): void {
+		$store  = $this->store(settings: []);
+		$method = new \ReflectionMethod(objectOrMethod: $store, method: 'suggestionOf');
+
+		$this->assertNull(actual: $method->invoke($store, null, 's-1'));
+		$this->assertNull(actual: $method->invoke($store, [], 's-1'));
+		$this->assertSame(expected: ['field' => 'title', 'id' => 's-1'], actual: $method->invoke($store, ['field' => 'title'], 's-1'));
+		$this->assertSame(expected: ['id' => 's-2'], actual: $method->invoke($store, ['id' => 's-2'], 's-1'));
+	}//end testAnEmptyAnswerIsNoSuggestionAndARowIsNamedByItsId()
+
+	/**
 	 * An ObjectService double that keeps the find and save calls.
 	 *
 	 * @param array<string, array<string, mixed>> $stored Stored objects by uuid.
