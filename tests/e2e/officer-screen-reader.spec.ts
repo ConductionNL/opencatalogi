@@ -260,13 +260,13 @@ test.describe('A virtual screen reader walks the officer flow (REQ-OFA-003)', ()
 		})
 		await dismissOverlays(page)
 		await expect(
-			page.getByRole('button', { name: 'Add Publication' }),
+			page.getByRole('button', { name: 'New Publication' }),
 		).toBeVisible({ timeout: 30_000 })
 		await startReader(page)
 
 		try {
 			await test.step('create with a title and a category', async () => {
-				await tabTo(page, 'Add Publication')
+				await tabTo(page, 'New Publication')
 				await press(page, 'Enter')
 				// The dialog lists Description, Summary and Title in this order, so a
 				// forward walk meets them in this order (as in officer-keyboard.spec.ts).

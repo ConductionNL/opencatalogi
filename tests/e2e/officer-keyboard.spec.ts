@@ -244,11 +244,11 @@ test.describe('The officer flow works from the keyboard alone (REQ-OFA-002)', ()
 		})
 		await dismissOverlays(page)
 		await expect(
-			page.getByRole('button', { name: 'Add Publication' }),
+			page.getByRole('button', { name: 'New Publication' }),
 		).toBeVisible({ timeout: 30_000 })
 
 		await test.step('create with a title and a category', async () => {
-			await tabTo(page, 'Add Publication')
+			await tabTo(page, 'New Publication')
 			await press(page, 'Enter')
 			await focusMovesIntoDialog(page, 'the publication dialog')
 			for (const [field, text] of [
@@ -319,7 +319,7 @@ test.describe('The officer flow works from the keyboard alone (REQ-OFA-002)', ()
 			expect(
 				await focusedName(page),
 				'closing the publication dialog gives focus back to its opener',
-			).toBe('Add Publication')
+			).toBe('New Publication')
 		})
 
 		const publication = await created(request)
