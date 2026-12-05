@@ -215,6 +215,7 @@ class DcatMappingService {
 	 * @spec openspec/specs/dcat-ap-harvest/spec.md#requirement-schema-driven-dcat-mapping-via-x-dcat-annotation-dcat-004
 	 * @spec openspec/changes/archive/2026-11-29-dcat-catalogue-completion/specs/dcat-ap-harvest/spec.md#requirement-the-licence-comes-from-a-controlled-list-bind-or-omit-req-dcc-001
 	 * @spec openspec/changes/archive/2026-11-29-harvest-feed-intake/tasks.md#task-2.3
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	private function mapProperties(DcatDatasetSource $source, array $mapping): array {
 		$values = $this->values()->mappedValues(publication: $source->publication, mapping: $mapping);
@@ -236,14 +237,27 @@ class DcatMappingService {
 			}
 		}
 
+		return array_filter($this->withLanguageTags(properties: $properties), static fn ($value) => $value !== null);
+	}//end mapProperties()
+
+	/**
+	 * The properties with every language-tagged property written as language-tagged literals.
+	 *
+	 * @param array<string, mixed> $properties The mapped properties.
+	 *
+	 * @return array<string, mixed> The properties.
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 */
+	private function withLanguageTags(array $properties): array {
 		foreach (self::LANGUAGE_TAGGED as $dcatProperty) {
 			if (isset($properties[$dcatProperty]) === true && is_array($properties[$dcatProperty]) === true) {
 				$properties[$dcatProperty] = $this->values()->languageTaggedLiterals(value: $properties[$dcatProperty]);
 			}
 		}
 
-		return array_filter($properties, static fn ($value) => $value !== null);
-	}//end mapProperties()
+		return $properties;
+	}//end withLanguageTags()
 
 	/**
 	 * The `dcat:theme` node, or null after reporting a violation on the source.
