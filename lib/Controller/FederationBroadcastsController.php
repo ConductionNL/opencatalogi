@@ -32,7 +32,7 @@ use OCP\IRequest;
 /**
  * GET /api/federation/broadcasts: one line per peer from OpenRegister's delivery log, dead letters first.
  *
- * @spec openspec/changes/opencatalogi-delegate-broadcast-to-or-webhooks/specs/federation/spec.md#requirement-dead-letter-visibility-fed-or-002
+ * @spec openspec/changes/archive/2026-12-05-opencatalogi-delegate-broadcast-to-or-webhooks/specs/federation/spec.md#requirement-dead-letter-visibility-fed-or-002
  */
 class FederationBroadcastsController extends Controller {
 
@@ -56,7 +56,7 @@ class FederationBroadcastsController extends Controller {
 	 *
 	 * @return JSONResponse `{delegated, results}`: whether broadcasts go through OpenRegister, and one line per peer.
 	 *
-	 * @spec openspec/changes/opencatalogi-delegate-broadcast-to-or-webhooks/specs/federation/spec.md#requirement-dead-letter-visibility-fed-or-002
+	 * @spec openspec/changes/archive/2026-12-05-opencatalogi-delegate-broadcast-to-or-webhooks/specs/federation/spec.md#requirement-dead-letter-visibility-fed-or-002
 	 */
 	#[AuthorizedAdminSetting(settings: OpenCatalogiAdmin::class)]
 	public function index(): JSONResponse {

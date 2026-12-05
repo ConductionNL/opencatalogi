@@ -6,7 +6,7 @@
  * from `GET /api/federation/broadcasts`; a dead letter is set apart with its
  * last error, a delivered line shows when it was delivered (FED-OR-002).
  *
- * @spec openspec/changes/opencatalogi-delegate-broadcast-to-or-webhooks/tasks.md#task-7-vue-admin-panel--federation-broadcast-status-surface
+ * @spec openspec/changes/archive/2026-12-05-opencatalogi-delegate-broadcast-to-or-webhooks/tasks.md#task-7-vue-admin-panel--federation-broadcast-status-surface
  */
 
 import axios from '@nextcloud/axios'

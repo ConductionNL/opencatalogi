@@ -286,7 +286,7 @@ class BroadcastService implements BroadcastServiceInterface {
 	 *
 	 * @return boolean True when the target accepted the broadcast with a 2xx.
 	 *
-	 * @spec openspec/changes/opencatalogi-delegate-broadcast-to-or-webhooks/specs/federation/spec.md#requirement-no-app-local-retry-maths-fed-or-001
+	 * @spec openspec/changes/archive/2026-12-05-opencatalogi-delegate-broadcast-to-or-webhooks/specs/federation/spec.md#requirement-no-app-local-retry-maths-fed-or-001
 	 */
 	private function deliverDirectly(string $url, string $directoryUrl): bool {
 		// In staging nothing leaves: the broadcast is kept as a dry run and the flow goes on as if it was accepted.
@@ -316,7 +316,7 @@ class BroadcastService implements BroadcastServiceInterface {
 	 *
 	 * @return bool
 	 *
-	 * @spec openspec/changes/opencatalogi-delegate-broadcast-to-or-webhooks/specs/federation/spec.md#requirement-no-app-local-retry-maths-fed-or-001
+	 * @spec openspec/changes/archive/2026-12-05-opencatalogi-delegate-broadcast-to-or-webhooks/specs/federation/spec.md#requirement-no-app-local-retry-maths-fed-or-001
 	 */
 	private function accepted(string $url, ResponseInterface $response): bool {
 		if ($response->getStatusCode() >= 200 && $response->getStatusCode() < 300) {
@@ -359,7 +359,7 @@ class BroadcastService implements BroadcastServiceInterface {
 	 *
 	 * @return array{directory: string, timestamp: string, source: string}
 	 *
-	 * @spec openspec/changes/opencatalogi-delegate-broadcast-to-or-webhooks/specs/federation/spec.md#requirement-broadcast-delegates-to-or-webhooks-fed-or-001
+	 * @spec openspec/changes/archive/2026-12-05-opencatalogi-delegate-broadcast-to-or-webhooks/specs/federation/spec.md#requirement-broadcast-delegates-to-or-webhooks-fed-or-001
 	 */
 	private function broadcastBody(string $directoryUrl): array {
 		return [
@@ -551,9 +551,9 @@ class BroadcastService implements BroadcastServiceInterface {
 	 *
 	 * @throws InvalidArgumentException When the target URL fails the SSRF pre-flight guard.
 	 *
-	 * @spec openspec/changes/opencatalogi-delegate-broadcast-to-or-webhooks/specs/federation/spec.md#requirement-broadcast-pre-flight-ssrf-guard-fed-or-001
-	 * @spec openspec/changes/opencatalogi-delegate-broadcast-to-or-webhooks/specs/federation/spec.md#requirement-broadcast-delegates-to-or-webhooks-fed-or-001
-	 * @spec openspec/changes/opencatalogi-delegate-broadcast-to-or-webhooks/specs/federation/spec.md#requirement-no-app-local-retry-maths-fed-or-001
+	 * @spec openspec/changes/archive/2026-12-05-opencatalogi-delegate-broadcast-to-or-webhooks/specs/federation/spec.md#requirement-broadcast-pre-flight-ssrf-guard-fed-or-001
+	 * @spec openspec/changes/archive/2026-12-05-opencatalogi-delegate-broadcast-to-or-webhooks/specs/federation/spec.md#requirement-broadcast-delegates-to-or-webhooks-fed-or-001
+	 * @spec openspec/changes/archive/2026-12-05-opencatalogi-delegate-broadcast-to-or-webhooks/specs/federation/spec.md#requirement-no-app-local-retry-maths-fed-or-001
 	 */
 	public function enqueueBroadcast(string $url, string $directoryUrl): BroadcastResult {
 		// Pre-flight SSRF guard runs before any delivery attempt — see spec scenario
@@ -591,8 +591,8 @@ class BroadcastService implements BroadcastServiceInterface {
 	 *
 	 * @return bool True when OpenRegister queued it; false to deliver directly.
 	 *
-	 * @spec openspec/changes/opencatalogi-delegate-broadcast-to-or-webhooks/specs/federation/spec.md#requirement-broadcast-delegates-to-or-webhooks-fed-or-001
-	 * @spec openspec/changes/opencatalogi-delegate-broadcast-to-or-webhooks/specs/federation/spec.md#requirement-dead-letter-visibility-fed-or-002
+	 * @spec openspec/changes/archive/2026-12-05-opencatalogi-delegate-broadcast-to-or-webhooks/specs/federation/spec.md#requirement-broadcast-delegates-to-or-webhooks-fed-or-001
+	 * @spec openspec/changes/archive/2026-12-05-opencatalogi-delegate-broadcast-to-or-webhooks/specs/federation/spec.md#requirement-dead-letter-visibility-fed-or-002
 	 */
 	private function queuedOnOpenRegister(string $url, string $directoryUrl): bool {
 		$host         = strtolower((string)parse_url($url, PHP_URL_HOST));
