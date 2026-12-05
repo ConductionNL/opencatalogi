@@ -648,6 +648,48 @@ class PublicationsControllerTest extends TestCase {
 		$this->assertEquals(404, $response->getStatus());
 	}
 
+	/**
+	 * Placed inside the catalog, an object that is not public is refused to an
+	 * anonymous caller and served to a signed-in one; its relations are read
+	 * only in the second case.
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 *
+	 * @return void
+	 */
+	public function testAPlacedUnpublishedRootIsRefusedOnlyToAnAnonymousCaller(): void {
+		foreach ([[true, 404], [false, 200]] as [$anonymous, $status]) {
+			$this->setUp();
+			$mockObjService = $this->mockObjectService();
+			$this->stubObjectInsideCatalogScope();
+			$this->queryService->method('isAnonymous')->willReturn($anonymous);
+			$this->queryService->method('isObjectPublic')->willReturn(false);
+			$mockObjService->method('find')->willReturn($this->createFindResultMock(payload: ['id' => 'pub-123', '@self' => []]));
+			$mockObjService->expects($this->exactly(count: (int)($status === 200)))->method('getObjectUses')
+				->willReturn(['results' => [], 'total' => 0]);
+			$this->request->method('getParams')->willReturn([]);
+			$this->request->server = [];
+
+			$this->assertSame(expected: $status, actual: $this->controller->uses(catalogSlug: 'test-catalog', id: 'pub-123')->getStatus());
+		}
+	}//end testAPlacedUnpublishedRootIsRefusedOnlyToAnAnonymousCaller()
+
+	/**
+	 * A catalog without registers has no scope to place an object in: 404, and nothing is read.
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 *
+	 * @return void
+	 */
+	public function testACatalogWithoutRegistersPlacesNothing(): void {
+		$mockObjService = $this->mockObjectService();
+		$this->catalogiService->method('getCatalogBySlug')->willReturn(['title' => 'Leeg', 'schemas' => [1], 'registers' => []]);
+		$mockObjService->expects($this->never())->method('find');
+		$this->request->method('getParams')->willReturn([]);
+
+		$this->assertSame(expected: 404, actual: $this->controller->used(catalogSlug: 'test-catalog', id: 'pub-123')->getStatus());
+	}//end testACatalogWithoutRegistersPlacesNothing()
+
 	public function testUsesReturns500OnException(): void {
 		$mockObjService = $this->mockObjectService();
 

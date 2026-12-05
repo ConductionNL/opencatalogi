@@ -79,6 +79,29 @@ export async function createViaForm(
 	await expect(modal).toBeHidden({ timeout: 15000 })
 }
 
+/**
+ * Open a property row of a properties-table form (the publication create modal,
+ * CnAdvancedFormDialog), whose value input only renders once its name is clicked.
+ * Does nothing when the form has no such row.
+ */
+export async function openProperty(
+	scope: ReturnType<Page['locator']>,
+	label: string,
+): Promise<void> {
+	const name = scope
+		.locator('button.cn-advanced-form-dialog__prop-name-button')
+		.filter({ hasText: new RegExp(`^\\s*${label}\\s*$`, 'i') })
+		.first()
+	// The table renders a moment after the dialog itself.
+	if (!(await name.waitFor({ timeout: 5000 }).then(() => true, () => false))) {
+		return
+	}
+	if ((await name.getAttribute('aria-expanded')) !== 'true') {
+		await name.scrollIntoViewIfNeeded()
+		await name.click()
+	}
+}
+
 /** Fill an NcTextField in a dialog, located by its visible label. */
 export async function fillField(
 	scope: ReturnType<Page['locator']>,
@@ -88,10 +111,10 @@ export async function fillField(
 	// NcTextField renders <label>Title</label> wired to an <input>. Target the
 	// input via the label's accessible name; fall back to nth text input.
 	const byLabel = scope.getByLabel(new RegExp(`^${label}\\s*\\*?$`, 'i')).first()
-	if (
-		(await byLabel.count()) > 0
-		&& (await byLabel.isVisible().catch(() => false))
-	) {
+	if (!(await byLabel.isVisible().catch(() => false))) {
+		await openProperty(scope, label)
+	}
+	if (await byLabel.isVisible().catch(() => false)) {
 		await byLabel.fill(value)
 		return
 	}
