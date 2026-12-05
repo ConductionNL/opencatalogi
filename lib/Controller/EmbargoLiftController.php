@@ -108,6 +108,7 @@ class EmbargoLiftController extends Controller {
 	 * @param IUser  $caller      The lifting user.
 	 *
 	 * @return JSONResponse The outcome.
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	private function liftWithReason(string $id, object $publication, IUser $caller): JSONResponse {
 		$reason = trim((string)$this->request->getParam('reason', ''));
@@ -129,18 +130,33 @@ class EmbargoLiftController extends Controller {
 		}
 
 		$previous = ($this->lifts->properties(publication: $publication)['publicationDate'] ?? null);
-		$answer = ['publicationDate' => $moment, 'previousPublicationDate' => $previous];
+
+		return $this->loggedLift(
+			lifted: $lifted,
+			context: ['user' => $caller->getUID(), 'reason' => $reason, 'previousPublicationDate' => $previous, 'publicationDate' => $moment]
+		);
+	}//end liftWithReason()
+
+	/**
+	 * Log the lift and answer the new and the previous publication date; a lift that cannot be logged answers 500.
+	 *
+	 * @param mixed                $lifted  The lifted publication.
+	 * @param array<string, mixed> $context Who lifted it, why, and both dates.
+	 *
+	 * @return JSONResponse The answer.
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 */
+	private function loggedLift($lifted, array $context): JSONResponse {
+		$answer = ['publicationDate' => $context['publicationDate'], 'previousPublicationDate' => $context['previousPublicationDate']];
 		try {
-			$this->lifts->log(
-				after: $lifted,
-				context: ['user' => $caller->getUID(), 'reason' => $reason, 'previousPublicationDate' => $previous, 'publicationDate' => $moment]
-			);
+			$this->lifts->log(after: $lifted, context: $context);
 		} catch (Throwable $e) {
 			return new JSONResponse(data: ['error' => 'lift-not-logged'] + $answer, statusCode: Http::STATUS_INTERNAL_SERVER_ERROR);
 		}
 
 		return new JSONResponse(data: $answer);
-	}//end liftWithReason()
+	}//end loggedLift()
 
 	/**
 	 * An error answer carrying only its code.

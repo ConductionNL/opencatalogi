@@ -80,6 +80,7 @@ class SubjectSearch {
 	 *                                          summary, image, publicationCount and url.
 	 *
 	 * @spec openspec/changes/archive/2026-11-25-subjects-as-first-class-records/specs/subjects/spec.md#requirement-public-search-returns-subjects-as-their-own-result-type-req-sub-004
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	public function search(object $objectService, string $term): array {
 		$term = trim($term);
@@ -102,8 +103,21 @@ class SubjectSearch {
 			_multitenancy: false
 		);
 
+		return $this->subjectsOf(rows: ($result['results'] ?? []));
+	}//end search()
+
+	/**
+	 * The listed rows that read as subjects.
+	 *
+	 * @param iterable<mixed> $rows The listed rows.
+	 *
+	 * @return array<int, array<string, mixed>> The subjects.
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 */
+	private function subjectsOf(iterable $rows): array {
 		$subjects = [];
-		foreach (($result['results'] ?? []) as $row) {
+		foreach ($rows as $row) {
 			$subject = $this->subjectResult(row: $row);
 			if ($subject !== null) {
 				$subjects[] = $subject;
@@ -111,7 +125,7 @@ class SubjectSearch {
 		}
 
 		return $subjects;
-	}//end search()
+	}//end subjectsOf()
 
 	/**
 	 * A theme row as a subject result, or null when it carries no id.

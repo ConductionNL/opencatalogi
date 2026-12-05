@@ -97,6 +97,7 @@ class ValueListsService {
 	 *
 	 * @spec openspec/changes/archive/2026-11-29-woo-value-lists-on-the-concept-register/specs/woo-compliance/spec.md#requirement-every-list-entry-is-on-one-page-for-integrators-req-wvc-004
 	 * @spec openspec/changes/archive/2026-11-29-woo-value-lists-on-the-concept-register/specs/woo-compliance/spec.md#requirement-the-tooi-lists-are-read-from-openregisters-vocabulary-register-req-wvc-001
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	public function entries(?string $scheme = null): array {
 		$schemes = self::SCHEMES;
@@ -116,10 +117,7 @@ class ValueListsService {
 				continue;
 			}
 
-			foreach ($rows as $row) {
-				$row['lastRefreshAt'] = ($refreshed[$name] ?? null);
-				$results[] = $row;
-			}
+			array_push($results, ...self::stamped(rows: $rows, refreshedAt: ($refreshed[$name] ?? null)));
 		}
 
 		return [
@@ -129,6 +127,26 @@ class ValueListsService {
 			'unavailable' => $unavailable,
 		];
 	}//end entries()
+
+	/**
+	 * The rows of one list, each stamped with the list's last refresh.
+	 *
+	 * @param iterable<array<string, mixed>> $rows        The list's rows.
+	 * @param mixed                          $refreshedAt The list's last refresh, or null.
+	 *
+	 * @return array<int, array<string, mixed>> The stamped rows.
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 */
+	private static function stamped(iterable $rows, $refreshedAt): array {
+		$stamped = [];
+		foreach ($rows as $row) {
+			$row['lastRefreshAt'] = $refreshedAt;
+			$stamped[] = $row;
+		}
+
+		return $stamped;
+	}//end stamped()
 
 	/**
 	 * The entries of {@see self::entries()} grouped per scheme, in the order the page lists them.

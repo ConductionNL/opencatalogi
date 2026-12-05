@@ -392,6 +392,7 @@ class DepublicationController extends Controller {
 	 * @return JSONResponse The depublication with what is still outstanding.
 	 *
 	 * @spec openspec/specs/publication-inspection-and-the-national-indexes/spec.md#requirement-something-published-in-error-is-depublished-with-one-action-req-pin-106
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	#[NoAdminRequired]
 	public function acknowledgeWithdrawal(): JSONResponse {
@@ -400,8 +401,7 @@ class DepublicationController extends Controller {
 			return $refusal;
 		}
 
-		$id = trim((string)$this->request->getParam('depublication', ''));
-		$channel = trim((string)$this->request->getParam('channel', ''));
+		[$id, $channel] = [trim((string)$this->request->getParam('depublication', '')), trim((string)$this->request->getParam('channel', ''))];
 		if ($id === '' || $channel === '') {
 			return $this->badRequest(
 				error: 'missing-parameters',
@@ -409,16 +409,9 @@ class DepublicationController extends Controller {
 			);
 		}
 
-		$found = $this->findDepublication(id: $id);
+		$found = $this->sentTo(id: $id, channel: $channel);
 		if ($found instanceof JSONResponse) {
 			return $found;
-		}
-
-		if ($this->withdrawalWasSent(depublication: $found['depublication'], channel: $channel) === false) {
-			return $this->badRequest(
-				error: 'unknown-channel',
-				message: $this->l10n->t('No withdrawal was sent to that channel, so there is nothing for it to acknowledge.')
-			);
 		}
 
 		$found['depublication'] = $this->depublicationService->recordAcknowledgement(
@@ -429,6 +422,28 @@ class DepublicationController extends Controller {
 
 		return $this->storeAcknowledgement(found: $found);
 	}//end acknowledgeWithdrawal()
+
+	/**
+	 * The depublication with this id, when a withdrawal was sent to the channel; otherwise the refusal.
+	 *
+	 * @param string $id      The depublication.
+	 * @param string $channel The channel that acknowledged.
+	 *
+	 * @return array<string, mixed>|JSONResponse The found depublication, or a 404/400 answer.
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 */
+	private function sentTo(string $id, string $channel): array|JSONResponse {
+		$found = $this->findDepublication(id: $id);
+		if ($found instanceof JSONResponse || $this->withdrawalWasSent(depublication: $found['depublication'], channel: $channel) === true) {
+			return $found;
+		}
+
+		return $this->badRequest(
+			error: 'unknown-channel',
+			message: $this->l10n->t('No withdrawal was sent to that channel, so there is nothing for it to acknowledge.')
+		);
+	}//end sentTo()
 
 	/**
 	 * A 400 answer naming the error and explaining it.
