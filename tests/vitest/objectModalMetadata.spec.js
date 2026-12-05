@@ -78,17 +78,18 @@ describe('metadataRows', () => {
 		])
 	})
 
-	it('fills the rows from @self and the listed registers and schemas', () => {
+	it('fills the rows from @self, the publication dates and the listed registers and schemas', () => {
 		const rows = metadataRows(
 			{
 				id: 'o1',
+				publicationDate: DATE,
 				'@self': {
 					version: '1.2',
 					register: 1,
 					schema: 2,
 					locked: true,
 					created: DATE,
-					published: DATE,
+					published: '2020-01-01T00:00:00Z',
 				},
 			},
 			{
@@ -105,6 +106,7 @@ describe('metadataRows', () => {
 			Locked: 'Locked',
 			Created: LOCAL,
 			Published: LOCAL,
+			Depublished: 'Not depublished',
 		})
 	})
 })
