@@ -17,7 +17,7 @@
  *
  * @link https://www.OpenCatalogi.nl
  *
- * @spec openspec/changes/publish-from-stackiq/specs/publish-from-stackiq/spec.md#requirement-req-pfs-004-installing-stackiq-after-opencatalogi-completes-the-scope
+ * @spec openspec/specs/publish-from-stackiq/spec.md#requirement-req-pfs-004-installing-stackiq-after-opencatalogi-completes-the-scope
  */
 
 namespace OCA\OpenCatalogi\Service;
@@ -29,7 +29,7 @@ use OCP\IAppConfig;
  * {@see SettingsService::backfillCatalogScopes()} works with, the OpenRegister
  * object service it saves through, and the slugs it leaves pending.
  *
- * @spec openspec/changes/publish-from-stackiq/specs/publish-from-stackiq/spec.md#requirement-req-pfs-004-installing-stackiq-after-opencatalogi-completes-the-scope
+ * @spec openspec/specs/publish-from-stackiq/spec.md#requirement-req-pfs-004-installing-stackiq-after-opencatalogi-completes-the-scope
  */
 final class CatalogScopeBackfill {
 
@@ -81,7 +81,7 @@ final class CatalogScopeBackfill {
 	 * @param IAppConfig $config The app config.
 	 * @param string $appName The app the settings belong to.
 	 *
-	 * @spec openspec/changes/publish-from-stackiq/specs/publish-from-stackiq/spec.md#requirement-req-pfs-004-installing-stackiq-after-opencatalogi-completes-the-scope
+	 * @spec openspec/specs/publish-from-stackiq/spec.md#requirement-req-pfs-004-installing-stackiq-after-opencatalogi-completes-the-scope
 	 */
 	public function __construct(IAppConfig $config, string $appName) {
 		$this->publicationRegister = $config->getValueString($appName, 'publication_register', '');
@@ -95,7 +95,7 @@ final class CatalogScopeBackfill {
 	 *
 	 * @return bool
 	 *
-	 * @spec openspec/changes/publish-from-stackiq/specs/publish-from-stackiq/spec.md#requirement-req-pfs-004-installing-stackiq-after-opencatalogi-completes-the-scope
+	 * @spec openspec/specs/publish-from-stackiq/spec.md#requirement-req-pfs-004-installing-stackiq-after-opencatalogi-completes-the-scope
 	 */
 	public function isConfigured(): bool {
 		return $this->publicationRegister !== '' && $this->publicationSchema !== ''
@@ -107,7 +107,7 @@ final class CatalogScopeBackfill {
 	 *
 	 * @return array<string, mixed>
 	 *
-	 * @spec openspec/changes/publish-from-stackiq/specs/publish-from-stackiq/spec.md#requirement-req-pfs-004-installing-stackiq-after-opencatalogi-completes-the-scope
+	 * @spec openspec/specs/publish-from-stackiq/spec.md#requirement-req-pfs-004-installing-stackiq-after-opencatalogi-completes-the-scope
 	 */
 	public function catalogQuery(): array {
 		return [

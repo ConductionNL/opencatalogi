@@ -2266,7 +2266,7 @@ class SettingsService implements SettingsServiceInterface {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/publish-from-stackiq/specs/publish-from-stackiq/spec.md#requirement-req-pfs-004-installing-stackiq-after-opencatalogi-completes-the-scope
+	 * @spec openspec/specs/publish-from-stackiq/spec.md#requirement-req-pfs-004-installing-stackiq-after-opencatalogi-completes-the-scope
 	 */
 	public function backfillCatalogScopes(): void {
 		try {
@@ -2304,7 +2304,7 @@ class SettingsService implements SettingsServiceInterface {
 	 *
 	 * @return CatalogScopeBackfill|null
 	 *
-	 * @spec openspec/changes/publish-from-stackiq/specs/publish-from-stackiq/spec.md#requirement-req-pfs-004-installing-stackiq-after-opencatalogi-completes-the-scope
+	 * @spec openspec/specs/publish-from-stackiq/spec.md#requirement-req-pfs-004-installing-stackiq-after-opencatalogi-completes-the-scope
 	 */
 	private function catalogScopeBackfillRun(): ?CatalogScopeBackfill {
 		$run = new CatalogScopeBackfill(config: $this->config, appName: $this->appName);
@@ -2328,7 +2328,7 @@ class SettingsService implements SettingsServiceInterface {
 	 *
 	 * @return array<int, mixed>
 	 *
-	 * @spec openspec/changes/publish-from-stackiq/specs/publish-from-stackiq/spec.md#requirement-req-pfs-004-installing-stackiq-after-opencatalogi-completes-the-scope
+	 * @spec openspec/specs/publish-from-stackiq/spec.md#requirement-req-pfs-004-installing-stackiq-after-opencatalogi-completes-the-scope
 	 */
 	private function catalogsToBackfill(CatalogScopeBackfill $run): array {
 		$catalogs = $run->objectService->searchObjects(
@@ -2376,7 +2376,7 @@ class SettingsService implements SettingsServiceInterface {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/publish-from-stackiq/specs/publish-from-stackiq/spec.md#requirement-req-pfs-004-installing-stackiq-after-opencatalogi-completes-the-scope
+	 * @spec openspec/specs/publish-from-stackiq/spec.md#requirement-req-pfs-004-installing-stackiq-after-opencatalogi-completes-the-scope
 	 */
 	private function backfillCatalogScope(CatalogScopeBackfill $run, array $catalogData): void {
 		$scope = $this->resolvedCatalogScope(run: $run, catalogData: $catalogData);
@@ -2417,7 +2417,7 @@ class SettingsService implements SettingsServiceInterface {
 	 *
 	 * @return array{data: array<string, mixed>, registers: mixed, schemas: mixed, changed: bool}
 	 *
-	 * @spec openspec/changes/publish-from-stackiq/specs/publish-from-stackiq/spec.md#requirement-req-pfs-002-a-schema-slug-resolves-only-inside-the-catalogues-own-registers
+	 * @spec openspec/specs/publish-from-stackiq/spec.md#requirement-req-pfs-002-a-schema-slug-resolves-only-inside-the-catalogues-own-registers
 	 */
 	private function resolvedCatalogScope(CatalogScopeBackfill $run, array $catalogData): array {
 		$scope = [
@@ -2456,7 +2456,7 @@ class SettingsService implements SettingsServiceInterface {
 	 *
 	 * @return array{object: array<string, mixed>, uuid: string, publishedSlug: string|null}|null
 	 *
-	 * @spec openspec/changes/publish-from-stackiq/specs/publish-from-stackiq/spec.md#requirement-req-pfs-001-opencatalogi-seeds-an-unpublished-applicatielandschap-catalogue-over-stackiq
+	 * @spec openspec/specs/publish-from-stackiq/spec.md#requirement-req-pfs-001-opencatalogi-seeds-an-unpublished-applicatielandschap-catalogue-over-stackiq
 	 */
 	private function catalogScopePatch(CatalogScopeBackfill $run, array $scope): ?array {
 		$changes = $this->scopeFills(run: $run, scope: $scope) + $this->publicationStamp(scope: $scope);
@@ -2483,7 +2483,7 @@ class SettingsService implements SettingsServiceInterface {
 	 *
 	 * @return array<string, array<int, mixed>> The `registers` and `schemas` fills, each only when empty.
 	 *
-	 * @spec openspec/changes/publish-from-stackiq/specs/publish-from-stackiq/spec.md#requirement-req-pfs-001-opencatalogi-seeds-an-unpublished-applicatielandschap-catalogue-over-stackiq
+	 * @spec openspec/specs/publish-from-stackiq/spec.md#requirement-req-pfs-001-opencatalogi-seeds-an-unpublished-applicatielandschap-catalogue-over-stackiq
 	 */
 	private function scopeFills(CatalogScopeBackfill $run, array $scope): array {
 		$fills = [];
@@ -2505,7 +2505,7 @@ class SettingsService implements SettingsServiceInterface {
 	 *
 	 * @return array<string, string> The `published` field, or an empty array.
 	 *
-	 * @spec openspec/changes/publish-from-stackiq/specs/publish-from-stackiq/spec.md#requirement-req-pfs-001-opencatalogi-seeds-an-unpublished-applicatielandschap-catalogue-over-stackiq
+	 * @spec openspec/specs/publish-from-stackiq/spec.md#requirement-req-pfs-001-opencatalogi-seeds-an-unpublished-applicatielandschap-catalogue-over-stackiq
 	 */
 	private function publicationStamp(array $scope): array {
 		if ($this->shouldPublishResolvedSeed(scope: $scope) === false) {
@@ -2523,7 +2523,7 @@ class SettingsService implements SettingsServiceInterface {
 	 *
 	 * @return string|null The slug when the patch sets `published`.
 	 *
-	 * @spec openspec/changes/publish-from-stackiq/specs/publish-from-stackiq/spec.md#requirement-req-pfs-001-opencatalogi-seeds-an-unpublished-applicatielandschap-catalogue-over-stackiq
+	 * @spec openspec/specs/publish-from-stackiq/spec.md#requirement-req-pfs-001-opencatalogi-seeds-an-unpublished-applicatielandschap-catalogue-over-stackiq
 	 */
 	private function publishedSlugOf(array $catalog, array $changes): ?string {
 		if (isset($changes['published']) === false) {
@@ -2556,7 +2556,7 @@ class SettingsService implements SettingsServiceInterface {
 	 *
 	 * @return array<string, mixed>
 	 *
-	 * @spec openspec/changes/publish-from-stackiq/specs/publish-from-stackiq/spec.md#requirement-req-pfs-004-installing-stackiq-after-opencatalogi-completes-the-scope
+	 * @spec openspec/specs/publish-from-stackiq/spec.md#requirement-req-pfs-004-installing-stackiq-after-opencatalogi-completes-the-scope
 	 */
 	private function withIsoDateTimes(array $object): array {
 		foreach ($object as $key => $value) {
@@ -2581,7 +2581,7 @@ class SettingsService implements SettingsServiceInterface {
 	 *
 	 * @return bool
 	 *
-	 * @spec openspec/changes/publish-from-stackiq/specs/publish-from-stackiq/spec.md#requirement-req-pfs-001-opencatalogi-seeds-an-unpublished-applicatielandschap-catalogue-over-stackiq
+	 * @spec openspec/specs/publish-from-stackiq/spec.md#requirement-req-pfs-001-opencatalogi-seeds-an-unpublished-applicatielandschap-catalogue-over-stackiq
 	 */
 	private function shouldPublishResolvedSeed(array $scope): bool {
 		$slug = ($scope['data']['slug'] ?? null);
@@ -2603,7 +2603,7 @@ class SettingsService implements SettingsServiceInterface {
 	 *
 	 * @return bool False for a missing or empty list, or one that still holds a slug.
 	 *
-	 * @spec openspec/changes/publish-from-stackiq/specs/publish-from-stackiq/spec.md#requirement-req-pfs-001-opencatalogi-seeds-an-unpublished-applicatielandschap-catalogue-over-stackiq
+	 * @spec openspec/specs/publish-from-stackiq/spec.md#requirement-req-pfs-001-opencatalogi-seeds-an-unpublished-applicatielandschap-catalogue-over-stackiq
 	 */
 	private function isIdList(mixed $entries): bool {
 		return is_array($entries) === true && $entries !== []
@@ -2654,7 +2654,7 @@ class SettingsService implements SettingsServiceInterface {
 	 *
 	 * @return array{registers: array<int, mixed>, schemas: array<int, mixed>, changed: bool, pending: list<string>}
 	 *
-	 * @spec openspec/changes/publish-from-stackiq/specs/publish-from-stackiq/spec.md#requirement-req-pfs-002-a-schema-slug-resolves-only-inside-the-catalogues-own-registers
+	 * @spec openspec/specs/publish-from-stackiq/spec.md#requirement-req-pfs-002-a-schema-slug-resolves-only-inside-the-catalogues-own-registers
 	 */
 	private function resolveScopeSlugs(array $registers, array $schemas): array {
 		$registerMapper = $this->getRegisterMapper();
