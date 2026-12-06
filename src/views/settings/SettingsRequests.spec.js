@@ -30,7 +30,6 @@ jest.mock(
 	() => ({ showError: jest.fn(), showSuccess: jest.fn() }),
 	{ virtual: true },
 )
-jest.mock('@nextcloud/dialogs/style.css', () => ({}), { virtual: true })
 jest.mock('@nextcloud/router', () => ({ generateUrl: (path) => path }))
 jest.mock('@nextcloud/vue', () => ({}))
 jest.mock('@conduction/nextcloud-vue', () => ({}))

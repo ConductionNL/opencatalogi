@@ -820,8 +820,6 @@ import {
 } from './settingsSchemas.js'
 import { adminTabs } from './settingsTabs.js'
 
-import '@nextcloud/dialogs/style.css'
-
 /** The directory sync interval the page shows until the stored one has loaded, in minutes. */
 const DEFAULT_SYNC_OPTIONS = Object.freeze({
 	intervalMinutes: 60,
