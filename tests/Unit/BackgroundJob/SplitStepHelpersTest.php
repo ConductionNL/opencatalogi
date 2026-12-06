@@ -41,7 +41,7 @@ final class SplitStepHelpersTest extends TestCase {
 	 * @return void
 	 */
 	public function testAStoredMarkStartsTheWindow(): void {
-		self::assertSame('2026-11-14T09:30:00+00:00', $this->windowStart(mark: '2026-11-14T09:30:00+00:00'));
+		self::assertSame(expected: '2026-11-14T09:30:00+00:00', actual: $this->windowStart(mark: '2026-11-14T09:30:00+00:00'));
 	}//end testAStoredMarkStartsTheWindow()
 
 	/**
@@ -50,8 +50,8 @@ final class SplitStepHelpersTest extends TestCase {
 	 * @return void
 	 */
 	public function testNoOrAnUnreadableMarkSweepsTheFirstWindow(): void {
-		self::assertSame('2026-11-14T09:45:00+00:00', $this->windowStart(mark: ''));
-		self::assertSame('2026-11-14T09:45:00+00:00', $this->windowStart(mark: 'not a date'));
+		self::assertSame(expected: '2026-11-14T09:45:00+00:00', actual: $this->windowStart(mark: ''));
+		self::assertSame(expected: '2026-11-14T09:45:00+00:00', actual: $this->windowStart(mark: 'not a date'));
 	}//end testNoOrAnUnreadableMarkSweepsTheFirstWindow()
 
 	/**
@@ -63,16 +63,16 @@ final class SplitStepHelpersTest extends TestCase {
 		$verdict = new ReflectionMethod(DiwooStandardCheck::class, 'verdict');
 
 		self::assertSame(
-			[true, 'DiWoo 1.2 is current'],
-			$verdict->invoke(null, ['declared' => '1.2', 'published' => '1.2', 'status' => StandardsVersionService::STATUS_CURRENT])
+			expected: [true, 'DiWoo 1.2 is current'],
+			actual: $verdict->invoke(null, ['declared' => '1.2', 'published' => '1.2', 'status' => StandardsVersionService::STATUS_CURRENT])
 		);
 		self::assertSame(
-			[false, 'DiWoo 1.3 is current; this instance emits 1.2'],
-			$verdict->invoke(null, ['declared' => '1.2', 'published' => '1.3', 'status' => StandardsVersionService::STATUS_BEHIND])
+			expected: [false, 'DiWoo 1.3 is current; this instance emits 1.2'],
+			actual: $verdict->invoke(null, ['declared' => '1.2', 'published' => '1.3', 'status' => StandardsVersionService::STATUS_BEHIND])
 		);
 		self::assertSame(
-			[false, 'could not verify'],
-			$verdict->invoke(null, ['declared' => '1.2', 'published' => null, 'status' => 'unknown'])
+			expected: [false, 'could not verify'],
+			actual: $verdict->invoke(null, ['declared' => '1.2', 'published' => null, 'status' => 'unknown'])
 		);
 	}//end testTheDiwooVerdictPerStatus()
 
@@ -84,16 +84,16 @@ final class SplitStepHelpersTest extends TestCase {
 	 * @return string
 	 */
 	private function windowStart(string $mark): string {
-		$time = $this->createMock(ITimeFactory::class);
+		$time = $this->createMock(originalClassName: ITimeFactory::class);
 		$time->method('getDateTime')->willReturn(new DateTime(self::NOW));
-		$config = $this->createMock(IAppConfig::class);
+		$config = $this->createMock(originalClassName: IAppConfig::class);
 		$config->method('getValueString')->willReturn($mark);
 
 		$job = new CompletenessSweep(
 			time: $time,
-			sweeps: $this->createMock(CompletenessSweepService::class),
+			sweeps: $this->createMock(originalClassName: CompletenessSweepService::class),
 			config: $config,
-			logger: $this->createMock(LoggerInterface::class)
+			logger: $this->createMock(originalClassName: LoggerInterface::class)
 		);
 
 		$start = (new ReflectionMethod($job, 'windowStart'))->invoke($job, new DateTimeImmutable(self::NOW));
