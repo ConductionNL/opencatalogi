@@ -27,6 +27,7 @@ declare(strict_types=1);
 
 namespace Unit\Controller;
 
+use OCA\OpenCatalogi\Controller\CallerRights;
 use OCA\OpenCatalogi\Controller\WooController;
 use OCA\OpenCatalogi\Service\Inventarislijst;
 use OCA\OpenCatalogi\Service\WooService;
@@ -72,8 +73,8 @@ class WooControllerTest extends TestCase {
 			$this->request,
 			$this->wooService,
 			$l10n,
-			$this->userSession,
-			$categories, capabilities: new \Unit\Support\AllowingCapabilityRights()
+			new CallerRights(userSession: $this->userSession, capabilities: new \Unit\Support\AllowingCapabilityRights()),
+			$categories
 		);
 
 	}//end setUp()
@@ -427,7 +428,7 @@ class WooControllerTest extends TestCase {
 			request: $this->request,
 			wooService: $this->wooService,
 			l10n: $l10n,
-			userSession: $this->userSession,
+			caller: new CallerRights(userSession: $this->userSession),
 			categories: $registry
 		);
 

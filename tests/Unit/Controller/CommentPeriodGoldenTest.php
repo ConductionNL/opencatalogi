@@ -26,6 +26,7 @@ namespace Unit\Controller;
 
 use OCA\OpenCatalogi\Contract\CommentPeriodRequest;
 use OCA\OpenCatalogi\Contract\CommentPeriodServiceInterface;
+use OCA\OpenCatalogi\Controller\CallerRights;
 use OCA\OpenCatalogi\Controller\CommentPeriodController;
 use OCA\OpenCatalogi\Service\OpenRegisterLookup;
 use OCA\OpenCatalogi\Service\Publication\TermRollUnavailableException;
@@ -374,6 +375,16 @@ class CommentPeriodGoldenTest extends TestCase {
 			}
 		);
 
-		return new CommentPeriodController('opencatalogi', $request, new OpenRegisterLookup($container, $this->createMock(IAppManager::class)), $l10n, $session, $periods, capabilities: new \Unit\Support\AllowingCapabilityRights());
+		$caller = new CallerRights(userSession: $session, capabilities: new \Unit\Support\AllowingCapabilityRights());
+		$lookup = new OpenRegisterLookup(container: $container, appManager: $this->createMock(originalClassName: IAppManager::class));
+
+		return new CommentPeriodController(
+			appName: 'opencatalogi',
+			request: $request,
+			registers: $lookup,
+			l10n: $l10n,
+			caller: $caller,
+			periods: $periods
+		);
 	}//end controller()
 }//end class

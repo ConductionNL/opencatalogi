@@ -21,6 +21,7 @@ declare(strict_types=1);
 
 namespace Unit\Controller;
 
+use OCA\OpenCatalogi\Controller\CallerRights;
 use OCA\OpenCatalogi\Controller\WooController;
 use OCA\OpenCatalogi\Service\WooService;
 use OCP\IL10N;
@@ -167,9 +168,11 @@ class WooCreateBatchTest extends TestCase {
 			request: $request,
 			wooService: $service,
 			l10n: $l10n,
-			userSession: $this->createMock(originalClassName: IUserSession::class),
+			caller: new CallerRights(
+				userSession: $this->createMock(originalClassName: IUserSession::class),
+				capabilities: new \Unit\Support\AllowingCapabilityRights()
+			),
 			categories: $categories,
-			capabilities: new \Unit\Support\AllowingCapabilityRights(),
 			caseDocuments: $caseDocuments
 		);
 	}//end controller()

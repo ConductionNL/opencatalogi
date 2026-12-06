@@ -32,6 +32,7 @@ require_once __DIR__ . '/../Service/Publication/TermRollFixture.php';
 use OCA\OpenCatalogi\Contract\CaseTypeCatalogueServiceInterface;
 use OCA\OpenCatalogi\Contract\ServiceCatalogueServiceInterface;
 use OCA\OpenCatalogi\Controller\BannerDismissals;
+use OCA\OpenCatalogi\Controller\CallerRights;
 use OCA\OpenCatalogi\Controller\CommunityController;
 use OCA\OpenCatalogi\Controller\CommunityPages;
 use OCA\OpenCatalogi\Controller\DepublicationController;
@@ -267,8 +268,8 @@ class DelegatedAdminSavesTest extends TestCase {
 			$request,
 			$this->config(),
 			$this->l10n(),
-			$this->session(),
-			new InspectionRecords(new InspectionService($this->termRoll()), $this->registers()), capabilities: ($rights ?? new \Unit\Support\AllowingCapabilityRights())
+			new CallerRights(userSession: $this->session(), capabilities: ($rights ?? new \Unit\Support\AllowingCapabilityRights())),
+			new InspectionRecords(new InspectionService($this->termRoll()), $this->registers())
 		);
 	}//end inspection()
 
@@ -293,9 +294,14 @@ class DelegatedAdminSavesTest extends TestCase {
 			'opencatalogi',
 			$request,
 			$this->l10n(),
-			$this->session(),
+			new CallerRights(userSession: $this->session(), capabilities: ($rights ?? new \Unit\Support\AllowingCapabilityRights())),
 			$service,
-			new PublicationTransitions(new PublicationStateService(), $service, $this->createMock(ContainerInterface::class), $this->registers()), capabilities: ($rights ?? new \Unit\Support\AllowingCapabilityRights())
+			new PublicationTransitions(
+				new PublicationStateService(),
+				$service,
+				$this->createMock(originalClassName: ContainerInterface::class),
+				$this->registers()
+			)
 		);
 	}//end depublication()
 

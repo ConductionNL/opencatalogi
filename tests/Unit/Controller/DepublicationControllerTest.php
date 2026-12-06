@@ -28,6 +28,7 @@ declare(strict_types=1);
 
 namespace Unit\Controller;
 
+use OCA\OpenCatalogi\Controller\CallerRights;
 use OCA\OpenCatalogi\Controller\DepublicationController;
 use OCA\OpenCatalogi\Controller\PublicationTransitions;
 use OCA\OpenCatalogi\Controller\RegisterAccess;
@@ -118,14 +119,14 @@ class DepublicationControllerTest extends TestCase {
 			'opencatalogi',
 			$this->request,
 			$l10n,
-			$userSession,
+			new CallerRights(userSession: $userSession, capabilities: new \Unit\Support\AllowingCapabilityRights()),
 			$service,
 			new PublicationTransitions(
 				new PublicationStateService(),
 				$service,
 				$this->container,
 				new RegisterAccess(new OpenRegisterLookup($this->container, $this->createMock(IAppManager::class)), $this->objects)
-			), capabilities: new \Unit\Support\AllowingCapabilityRights()
+			)
 		);
 
 	}//end setUp()

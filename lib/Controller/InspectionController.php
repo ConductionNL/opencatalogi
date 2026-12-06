@@ -33,7 +33,6 @@ declare(strict_types=1);
 
 namespace OCA\OpenCatalogi\Controller;
 
-use OCA\OpenCatalogi\Service\CapabilityRights;
 use OCA\OpenCatalogi\Service\Catalogue\CatalogueUnreadableException;
 use OCA\OpenCatalogi\Service\Publication\TermRollUnavailableException;
 use OCP\AppFramework\Controller;
@@ -45,7 +44,6 @@ use OCP\AppFramework\Http\Response;
 use OCP\IAppConfig;
 use OCP\IL10N;
 use OCP\IRequest;
-use OCP\IUserSession;
 
 /**
  * Opens inspection windows and answers the inspection link.
@@ -67,18 +65,18 @@ class InspectionController extends Controller {
 	 * @param IRequest $request The request.
 	 * @param IAppConfig $config App configuration.
 	 * @param IL10N $l10n Localisation.
-	 * @param IUserSession $userSession The current session.
+	 * @param CallerRights $caller The signed-in user and the capability rights they hold (REQ-WAB-004).
 	 * @param InspectionRecords $registers The inspection windows, and their records in the configured register pair.
-	 * @param CapabilityRights|null $capabilities The capability rights (REQ-WAB-004).
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
 	public function __construct(
 		$appName,
 		IRequest $request,
 		private readonly IAppConfig $config,
 		private readonly IL10N $l10n,
-		private readonly IUserSession $userSession,
+		private readonly CallerRights $caller,
 		private readonly InspectionRecords $registers,
-		private readonly ?CapabilityRights $capabilities=null,
 	) {
 		parent::__construct(appName: $appName, request: $request);
 
@@ -166,9 +164,11 @@ class InspectionController extends Controller {
 	 * Who opens the inspection: the session user, or '' without a session.
 	 *
 	 * @return string The user id.
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
 	private function openerId(): string {
-		$user = $this->userSession->getUser();
+		$user = $this->caller->user();
 		if ($user === null) {
 			return '';
 		}

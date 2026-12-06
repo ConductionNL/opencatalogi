@@ -38,7 +38,6 @@ namespace OCA\OpenCatalogi\Controller;
 
 use OCA\OpenCatalogi\Contract\InformationCategoryRegistryInterface;
 use OCA\OpenCatalogi\Contract\TransparencyWorkflowServiceInterface;
-use OCA\OpenCatalogi\Service\CapabilityRights;
 use OCA\OpenCatalogi\Service\Disclosure\CaseDocuments;
 use OCA\OpenCatalogi\Service\Disclosure\RedactionNotVerifiableException;
 use OCA\OpenCatalogi\Settings\OpenCatalogiAdmin;
@@ -50,7 +49,6 @@ use OCP\AppFramework\Http\DataDownloadResponse;
 use OCP\AppFramework\Http\JSONResponse;
 use OCP\IL10N;
 use OCP\IRequest;
-use OCP\IUserSession;
 
 /**
  * Controller for WOO transparency workflow operations.
@@ -68,19 +66,19 @@ class WooController extends Controller {
 	 * @param IRequest $request The request.
 	 * @param TransparencyWorkflowServiceInterface $wooService The WOO workflow service.
 	 * @param IL10N $l10n The localization service.
-	 * @param IUserSession $userSession The current user session.
+	 * @param CallerRights $caller The signed-in user and the capability rights they hold (REQ-WAB-004).
 	 * @param InformationCategoryRegistryInterface $categories The information categories, bundled plus local.
-	 * @param CapabilityRights|null $capabilities The capability rights (REQ-WAB-004).
 	 * @param CaseDocuments|null $caseDocuments The documents delivered for a case (REQ-CVS-004).
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
 	public function __construct(
 		$appName,
 		IRequest $request,
 		private readonly TransparencyWorkflowServiceInterface $wooService,
 		private readonly IL10N $l10n,
-		private readonly IUserSession $userSession,
+		private readonly CallerRights $caller,
 		private readonly InformationCategoryRegistryInterface $categories,
-		private readonly ?CapabilityRights $capabilities=null,
 		private readonly ?CaseDocuments $caseDocuments = null,
 	) {
 		parent::__construct(appName: $appName, request: $request);
@@ -99,6 +97,7 @@ class WooController extends Controller {
 	 * @NoCSRFRequired
 	 *
 	 * @spec openspec/specs/woo-transparency/spec.md#requirement-weigeringsgronden-refusal-grounds
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 *
 	 * @no-admin-idor-exempt Returns the WOO Art. 5.1/5.2 refusal-grounds catalogue: dossiq's
 	 *   list, or the vendored snapshot of it (`Service\Disclosure\RefusalGrounds`) — published
@@ -107,7 +106,7 @@ class WooController extends Controller {
 	 *   nothing to scope. Verifiable by reading `WooService::getWeigeringsgronden()`.
 	 */
 	public function weigeringsgronden(): JSONResponse {
-		if ($this->userSession->getUser() === null) {
+		if ($this->caller->user() === null) {
 			return new JSONResponse(data: ['error' => $this->l10n->t('Not logged in')], statusCode: Http::STATUS_UNAUTHORIZED);
 		}
 
@@ -135,6 +134,7 @@ class WooController extends Controller {
 	 *
 	 * @spec openspec/specs/woo-compliance/spec.md#requirement-the-editor-is-offered-the-17-categories-req-wpc-003
 	 * @spec openspec/changes/archive/2026-11-29-woo-value-list-curation/specs/woo-compliance/spec.md#requirement-categories-that-do-not-apply-are-hidden-and-their-sitemap-stays-valid-req-wvl-004
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 *
 	 * @no-admin-idor-exempt Returns the information categories, the same rows for
 	 *   every caller: a controlled vocabulary plus this instance's own additions,
@@ -142,7 +142,7 @@ class WooController extends Controller {
 	 *   no object id to scope.
 	 */
 	public function categories(): JSONResponse {
-		if ($this->userSession->getUser() === null) {
+		if ($this->caller->user() === null) {
 			return new JSONResponse(data: ['error' => $this->l10n->t('Not logged in')], statusCode: Http::STATUS_UNAUTHORIZED);
 		}
 

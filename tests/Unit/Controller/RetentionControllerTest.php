@@ -27,6 +27,7 @@ declare(strict_types=1);
 
 namespace Unit\Controller;
 
+use OCA\OpenCatalogi\Controller\CallerRights;
 use OCA\OpenCatalogi\Controller\RetentionController;
 use OCA\OpenCatalogi\Service\RetentionService;
 use OCP\AppFramework\Http\DataDownloadResponse;
@@ -61,7 +62,7 @@ class RetentionControllerTest extends TestCase {
 			$this->request,
 			$this->retentionService,
 			$l10n,
-			$this->userSession, capabilities: new \Unit\Support\AllowingCapabilityRights()
+			new CallerRights(userSession: $this->userSession, capabilities: new \Unit\Support\AllowingCapabilityRights())
 		);
 
 	}//end setUp()

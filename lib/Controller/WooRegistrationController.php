@@ -29,7 +29,6 @@ declare(strict_types=1);
 namespace OCA\OpenCatalogi\Controller;
 
 use OCA\OpenCatalogi\Contract\IndexRegistrationServiceInterface;
-use OCA\OpenCatalogi\Service\CapabilityRights;
 use OCA\OpenCatalogi\Settings\OpenCatalogiAdmin;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Http;
@@ -37,7 +36,6 @@ use OCP\AppFramework\Http\Attribute\AuthorizedAdminSetting;
 use OCP\AppFramework\Http\Attribute\NoAdminRequired;
 use OCP\AppFramework\Http\JSONResponse;
 use OCP\IRequest;
-use OCP\IUserSession;
 
 /**
  * The Woo-index registration and the root robots.txt rules.
@@ -54,15 +52,15 @@ class WooRegistrationController extends Controller {
 	 * @param string $appName The app name.
 	 * @param IRequest $request The request.
 	 * @param IndexRegistrationServiceInterface $registration The registration service.
-	 * @param IUserSession|null     $userSession  The session, for the capability guard.
-	 * @param CapabilityRights|null $capabilities The capability rights (REQ-WAB-004).
+	 * @param CallerRights $caller The signed-in user and the capability rights they hold (REQ-WAB-004).
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
 	public function __construct(
 		$appName,
 		IRequest $request,
 		private readonly IndexRegistrationServiceInterface $registration,
-		private readonly ?IUserSession $userSession=null,
-		private readonly ?CapabilityRights $capabilities=null,
+		private readonly CallerRights $caller=new CallerRights(),
 	) {
 		parent::__construct(appName: $appName, request: $request);
 

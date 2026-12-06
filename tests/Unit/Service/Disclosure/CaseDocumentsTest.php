@@ -24,6 +24,7 @@ declare(strict_types=1);
 namespace Unit\Service\Disclosure;
 
 use DomainException;
+use OCA\OpenCatalogi\Controller\CallerRights;
 use OCA\OpenCatalogi\Controller\WooController;
 use OCA\OpenCatalogi\Service\OpenRegisterLookup;
 use OCA\OpenCatalogi\Service\Disclosure\CaseDocuments;
@@ -243,9 +244,11 @@ class CaseDocumentsTest extends TestCase {
 			$request,
 			$service,
 			$l10n,
-			$this->createMock(IUserSession::class),
+			new CallerRights(
+				userSession: $this->createMock(originalClassName: IUserSession::class),
+				capabilities: new \Unit\Support\AllowingCapabilityRights()
+			),
 			$categories,
-			capabilities: new \Unit\Support\AllowingCapabilityRights(),
 			caseDocuments: $this->caseDocuments()
 		);
 

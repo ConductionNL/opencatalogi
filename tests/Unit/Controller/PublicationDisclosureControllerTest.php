@@ -27,6 +27,7 @@ declare(strict_types=1);
 
 namespace Unit\Controller;
 
+use OCA\OpenCatalogi\Controller\CallerRights;
 use OCA\OpenCatalogi\Controller\PublicationDisclosureController;
 use OCA\OpenCatalogi\Service\Publication\IndexUnreachableException;
 use OCA\OpenCatalogi\Service\Publication\NationalIndexService;
@@ -72,7 +73,8 @@ class PublicationDisclosureControllerTest extends TestCase {
 			'opencatalogi',
 			$this->request,
 			$this->indexService,
-			new PublishedCollectionsService($this->config, new PublicationRuleService(), 'opencatalogi'), capabilities: new \Unit\Support\AllowingCapabilityRights()
+			new PublishedCollectionsService($this->config, new PublicationRuleService(), 'opencatalogi'),
+			caller: new CallerRights(capabilities: new \Unit\Support\AllowingCapabilityRights())
 		);
 
 	}//end setUp()

@@ -42,7 +42,6 @@ namespace OCA\OpenCatalogi\Controller;
 
 use OCA\OpenCatalogi\Contract\NationalIndexServiceInterface;
 use OCA\OpenCatalogi\Contract\PublishedCollectionsServiceInterface;
-use OCA\OpenCatalogi\Service\CapabilityRights;
 use OCA\OpenCatalogi\Service\Publication\IndexUnreachableException;
 use OCA\OpenCatalogi\Service\Publication\UnreadableRuleException;
 use OCA\OpenCatalogi\Settings\OpenCatalogiAdmin;
@@ -52,7 +51,6 @@ use OCP\AppFramework\Http\Attribute\AuthorizedAdminSetting;
 use OCP\AppFramework\Http\Attribute\NoAdminRequired;
 use OCP\AppFramework\Http\JSONResponse;
 use OCP\IRequest;
-use OCP\IUserSession;
 
 /**
  * What is published outward, how it is announced, and how a reader checks it.
@@ -70,16 +68,16 @@ class PublicationDisclosureController extends Controller {
 	 * @param IRequest $request The request.
 	 * @param NationalIndexServiceInterface $indexService The national channels.
 	 * @param PublishedCollectionsServiceInterface $collectionsService The configured published set.
-	 * @param IUserSession|null     $userSession  The session, for the capability guard.
-	 * @param CapabilityRights|null $capabilities The capability rights (REQ-WAB-004).
+	 * @param CallerRights $caller The signed-in user and the capability rights they hold (REQ-WAB-004).
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
 	public function __construct(
 		$appName,
 		IRequest $request,
 		private readonly NationalIndexServiceInterface $indexService,
 		private readonly PublishedCollectionsServiceInterface $collectionsService,
-		private readonly ?IUserSession $userSession=null,
-		private readonly ?CapabilityRights $capabilities=null,
+		private readonly CallerRights $caller=new CallerRights(),
 	) {
 		parent::__construct(appName: $appName, request: $request);
 

@@ -43,14 +43,12 @@ namespace OCA\OpenCatalogi\Controller;
 
 use OCA\OpenCatalogi\Contract\DepublicationServiceInterface;
 use OCA\OpenCatalogi\Contract\PublicationStateServiceInterface;
-use OCA\OpenCatalogi\Service\CapabilityRights;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\Attribute\NoAdminRequired;
 use OCP\AppFramework\Http\JSONResponse;
 use OCP\IL10N;
 use OCP\IRequest;
-use OCP\IUserSession;
 
 /**
  * Depublication and its acknowledgements. Every write here is admin-gated.
@@ -71,20 +69,19 @@ class DepublicationController extends Controller {
 	 * @param string $appName The app name.
 	 * @param IRequest $request The request.
 	 * @param IL10N $l10n Localisation.
-	 * @param IUserSession $userSession The current session.
+	 * @param CallerRights $caller The signed-in user and the capability rights they hold (REQ-WAB-004).
 	 * @param DepublicationServiceInterface $depublicationService Taking a publication back.
 	 * @param PublicationTransitions $registers The configured register pairs and the ObjectService, refusing rather
 	 *                                          than defaulting, and the publication's state and its withdrawn record.
-	 * @param CapabilityRights|null $capabilities The capability rights (REQ-WAB-004).
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
 	public function __construct(
 		$appName,
 		IRequest $request,
 		private readonly IL10N $l10n,
-		private readonly IUserSession $userSession,
+		private readonly CallerRights $caller,
 		private readonly DepublicationServiceInterface $depublicationService,
 		private readonly PublicationTransitions $registers,
-		private readonly ?CapabilityRights $capabilities=null,
 	) {
 		parent::__construct(appName: $appName, request: $request);
 
@@ -94,9 +91,11 @@ class DepublicationController extends Controller {
 	 * Who is acting, for the record.
 	 *
 	 * @return string The user id, or an empty string.
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
 	private function actor(): string {
-		$user = $this->userSession->getUser();
+		$user = $this->caller->user();
 		if ($user === null) {
 			return '';
 		}

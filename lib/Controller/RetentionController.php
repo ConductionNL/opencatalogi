@@ -33,7 +33,6 @@
 namespace OCA\OpenCatalogi\Controller;
 
 use OCA\OpenCatalogi\Contract\RetentionServiceInterface;
-use OCA\OpenCatalogi\Service\CapabilityRights;
 use OCA\OpenCatalogi\Settings\OpenCatalogiAdmin;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Http;
@@ -43,7 +42,6 @@ use OCP\AppFramework\Http\DataDownloadResponse;
 use OCP\AppFramework\Http\JSONResponse;
 use OCP\IL10N;
 use OCP\IRequest;
-use OCP\IUserSession;
 
 /**
  * Controller for publication retention lifecycle operations.
@@ -59,16 +57,16 @@ class RetentionController extends Controller {
 	 * @param IRequest $request The request.
 	 * @param RetentionServiceInterface $retentionService The retention service.
 	 * @param IL10N $l10n The localization service.
-	 * @param IUserSession $userSession The user session.
-	 * @param CapabilityRights|null $capabilities The capability rights (REQ-WAB-004).
+	 * @param CallerRights $caller The signed-in user and the capability rights they hold (REQ-WAB-004).
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
 	public function __construct(
 		$appName,
 		IRequest $request,
 		private readonly RetentionServiceInterface $retentionService,
 		private readonly IL10N $l10n,
-		private readonly IUserSession $userSession,
-		private readonly ?CapabilityRights $capabilities=null,
+		private readonly CallerRights $caller,
 	) {
 		parent::__construct(appName: $appName, request: $request);
 
@@ -87,9 +85,10 @@ class RetentionController extends Controller {
 	 * @NoCSRFRequired
 	 *
 	 * @spec openspec/specs/publication-retention-lifecycle/spec.md#requirement-retention-review-queue-and-dashboard-widget-ret-007
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
 	public function queueSummary(): JSONResponse {
-		if ($this->userSession->getUser() === null) {
+		if ($this->caller->user() === null) {
 			return new JSONResponse(data: ['error' => $this->l10n->t('Not logged in')], statusCode: Http::STATUS_UNAUTHORIZED);
 		}
 
