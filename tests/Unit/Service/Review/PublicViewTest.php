@@ -25,8 +25,18 @@ use PHPUnit\Framework\TestCase;
 #[CoversClass(PublicView::class)]
 final class PublicViewTest extends TestCase {
 
+	/**
+	 * The writer whose payload and files the view reads.
+	 *
+	 * @var BatchPublicationWriter&MockObject
+	 */
 	private BatchPublicationWriter&MockObject $writer;
 
+	/**
+	 * The view under test.
+	 *
+	 * @var PublicView
+	 */
 	private PublicView $view;
 
 	/**
@@ -35,9 +45,9 @@ final class PublicViewTest extends TestCase {
 	 * @return void
 	 */
 	protected function setUp(): void {
-		$this->writer = $this->createMock(BatchPublicationWriter::class);
+		$this->writer = $this->createMock(originalClassName: BatchPublicationWriter::class);
 		$this->writer->method('payload')->willReturn(['title' => 'Besluit', 'wooCategory' => 'c_1', 'internalNote' => 'niet publiek']);
-		$urls = $this->createMock(IURLGenerator::class);
+		$urls = $this->createMock(originalClassName: IURLGenerator::class);
 		$urls->method('linkToRoute')->willReturnCallback(
 			static fn (string $route, array $params): string => '/f/' . $params['fileid']
 		);
@@ -50,7 +60,7 @@ final class PublicViewTest extends TestCase {
 	 * @return void
 	 */
 	public function testAPublicDocumentShowsTheOriginalAndThePublicMetadata(): void {
-		$file = $this->createMock(File::class);
+		$file = $this->createMock(originalClassName: File::class);
 		$file->method('getId')->willReturn(42);
 		$this->writer->expects($this->once())->method('resolve')->with('ref-1', 'rita')->willReturn($file);
 
@@ -60,14 +70,14 @@ final class PublicViewTest extends TestCase {
 			batch: ['createdBy' => 'rita']
 		);
 
-		$this->assertSame('doc-1', $document['documentId']);
-		$this->assertSame('besluit.pdf', $document['title']);
-		$this->assertSame('/f/42', $document['viewerUrl']);
-		$this->assertSame('Besluit', $document['publicMetadata']['title']);
-		$this->assertSame('besluit.pdf', $document['publicMetadata']['documentTitle']);
-		$this->assertArrayNotHasKey('internalNote', $document['publicMetadata']);
-		$this->assertArrayNotHasKey('@documentId', $document);
-		$this->assertArrayNotHasKey('redactionLog', $document);
+		$this->assertSame(expected: 'doc-1', actual: $document['documentId']);
+		$this->assertSame(expected: 'besluit.pdf', actual: $document['title']);
+		$this->assertSame(expected: '/f/42', actual: $document['viewerUrl']);
+		$this->assertSame(expected: 'Besluit', actual: $document['publicMetadata']['title']);
+		$this->assertSame(expected: 'besluit.pdf', actual: $document['publicMetadata']['documentTitle']);
+		$this->assertArrayNotHasKey(key: 'internalNote', array: $document['publicMetadata']);
+		$this->assertArrayNotHasKey(key: '@documentId', array: $document);
+		$this->assertArrayNotHasKey(key: 'redactionLog', array: $document);
 	}//end testAPublicDocumentShowsTheOriginalAndThePublicMetadata()
 
 	/**
@@ -90,11 +100,11 @@ final class PublicViewTest extends TestCase {
 			batch: []
 		);
 
-		$this->assertSame('doc-2', $document['documentId']);
-		$this->assertNull($document['viewerUrl']);
-		$this->assertSame([['page' => 4, 'ground' => '5.1.2e']], $document['redactionLog']);
-		$this->assertSame(['reason' => 'Naam op pagina 4'], $document['sentBackReason']);
-		$this->assertNotNull($document['publicMetadata']);
+		$this->assertSame(expected: 'doc-2', actual: $document['documentId']);
+		$this->assertNull(actual: $document['viewerUrl']);
+		$this->assertSame(expected: [['page' => 4, 'ground' => '5.1.2e']], actual: $document['redactionLog']);
+		$this->assertSame(expected: ['reason' => 'Naam op pagina 4'], actual: $document['sentBackReason']);
+		$this->assertNotNull(actual: $document['publicMetadata']);
 	}//end testAPartlyPublicDocumentShowsTheRedactedFileAndItsLog()
 
 	/**
@@ -107,9 +117,9 @@ final class PublicViewTest extends TestCase {
 
 		$document = $this->view->document(documentId: 'doc-3', assessment: ['assessment' => 'niet_openbaar', 'redactionLog' => ['x']], batch: []);
 
-		$this->assertSame('doc-3', $document['documentId']);
-		$this->assertNull($document['publicMetadata']);
-		$this->assertArrayNotHasKey('redactionLog', $document);
-		$this->assertArrayNotHasKey('sentBackReason', $document);
+		$this->assertSame(expected: 'doc-3', actual: $document['documentId']);
+		$this->assertNull(actual: $document['publicMetadata']);
+		$this->assertArrayNotHasKey(key: 'redactionLog', array: $document);
+		$this->assertArrayNotHasKey(key: 'sentBackReason', array: $document);
 	}//end testAWithheldDocumentHasNoPublicMetadata()
 }//end class
