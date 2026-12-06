@@ -55,7 +55,7 @@ final class FillEmptyValueListsTest extends TestCase {
 	 *
 	 * @return IOutput The output.
 	 */
-	private function output(): IOutput {
+	private function recordingOutput(): IOutput {
 		$output = $this->createMock(IOutput::class);
 		$output->method('info')->willReturnCallback(function (string $message): void {
 			$this->lines['info'][] = $message;
@@ -65,7 +65,7 @@ final class FillEmptyValueListsTest extends TestCase {
 		});
 
 		return $output;
-	}//end output()
+	}//end recordingOutput()
 
 	/**
 	 * A register whose schemes hold the given active concepts.
@@ -106,7 +106,7 @@ final class FillEmptyValueListsTest extends TestCase {
 		]);
 
 		$step = new FillEmptyValueLists($refresh, $this->register(['https://example.test/categories' => ['c1']]), $this->createMock(LoggerInterface::class));
-		$step->run($this->output());
+		$step->run($this->recordingOutput());
 
 		$this->assertSame(
 			expected: [
@@ -129,7 +129,7 @@ final class FillEmptyValueListsTest extends TestCase {
 		$refresh->expects($this->never())->method('refreshAll');
 
 		$register = $this->register(['https://example.test/categories' => ['c1'], 'https://example.test/handling' => ['h1']]);
-		(new FillEmptyValueLists($refresh, $register, $this->createMock(LoggerInterface::class)))->run($this->output());
+		(new FillEmptyValueLists($refresh, $register, $this->createMock(LoggerInterface::class)))->run($this->recordingOutput());
 
 		$this->assertSame(expected: ['Every value list is in the vocabulary register.'], actual: $this->lines['info']);
 	}
@@ -145,7 +145,7 @@ final class FillEmptyValueListsTest extends TestCase {
 			'informatiecategorieen' => ['lastRefreshAt' => 'now', 'created' => 0, 'updated' => 0, 'deprecated' => 0, 'error' => 'host unreachable'],
 		]);
 
-		(new FillEmptyValueLists($refresh, $this->register([]), $this->createMock(LoggerInterface::class)))->run($this->output());
+		(new FillEmptyValueLists($refresh, $this->register([]), $this->createMock(LoggerInterface::class)))->run($this->recordingOutput());
 
 		$this->assertSame(expected: ['The value list informatiecategorieen was not filled: host unreachable'], actual: $this->lines['warning']);
 	}
@@ -165,7 +165,7 @@ final class FillEmptyValueListsTest extends TestCase {
 		$logger = $this->createMock(LoggerInterface::class);
 		$logger->expects($this->once())->method('warning');
 
-		(new FillEmptyValueLists($refresh, $register, $logger))->run($this->output());
+		(new FillEmptyValueLists($refresh, $register, $logger))->run($this->recordingOutput());
 
 		$this->assertSame(
 			expected: ['The value lists were not filled, the vocabulary register cannot be read: OpenRegister is not installed'],
