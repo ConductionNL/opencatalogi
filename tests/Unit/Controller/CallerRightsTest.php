@@ -45,11 +45,11 @@ class CallerRightsTest extends TestCase {
 	private function session(?string $uid): IUserSession {
 		$user = null;
 		if ($uid !== null) {
-			$user = $this->createMock(IUser::class);
+			$user = $this->createMock(originalClassName: IUser::class);
 			$user->method('getUID')->willReturn($uid);
 		}
 
-		$session = $this->createMock(IUserSession::class);
+		$session = $this->createMock(originalClassName: IUserSession::class);
 		$session->method('getUser')->willReturn($user);
 		return $session;
 
@@ -61,12 +61,12 @@ class CallerRightsTest extends TestCase {
 	 * @return void
 	 */
 	public function testWithoutASessionTheCallerIsAnonymous(): void {
-		$rights = new AllowingCapabilityRights(false);
+		$rights = new AllowingCapabilityRights(verdict: false);
 		$caller = new CallerRights(capabilities: $rights);
 
-		self::assertNull($caller->user());
-		self::assertFalse($caller->may(verb: 'depublish'));
-		self::assertSame([['depublish', null]], $rights->asked);
+		self::assertNull(actual: $caller->user());
+		self::assertFalse(condition: $caller->may(verb: 'depublish'));
+		self::assertSame(expected: [['depublish', null]], actual: $rights->asked);
 
 	}//end testWithoutASessionTheCallerIsAnonymous()
 
@@ -76,12 +76,12 @@ class CallerRightsTest extends TestCase {
 	 * @return void
 	 */
 	public function testTheCapabilityIsAskedForTheSignedInUser(): void {
-		$rights = new AllowingCapabilityRights(true);
-		$caller = new CallerRights(userSession: $this->session('alice'), capabilities: $rights);
+		$rights = new AllowingCapabilityRights(verdict: true);
+		$caller = new CallerRights(userSession: $this->session(uid: 'alice'), capabilities: $rights);
 
-		self::assertSame('alice', $caller->user()?->getUID());
-		self::assertTrue($caller->may(verb: 'openInspection'));
-		self::assertSame([['openInspection', 'alice']], $rights->asked);
+		self::assertSame(expected: 'alice', actual: $caller->user()?->getUID());
+		self::assertTrue(condition: $caller->may(verb: 'openInspection'));
+		self::assertSame(expected: [['openInspection', 'alice']], actual: $rights->asked);
 
 	}//end testTheCapabilityIsAskedForTheSignedInUser()
 
@@ -91,10 +91,10 @@ class CallerRightsTest extends TestCase {
 	 * @return void
 	 */
 	public function testWithoutCapabilityRightsEveryCapabilityIsRefused(): void {
-		$caller = new CallerRights(userSession: $this->session('alice'));
+		$caller = new CallerRights(userSession: $this->session(uid: 'alice'));
 
-		self::assertSame('alice', $caller->user()?->getUID());
-		self::assertFalse($caller->may(verb: 'openInspection'));
+		self::assertSame(expected: 'alice', actual: $caller->user()?->getUID());
+		self::assertFalse(condition: $caller->may(verb: 'openInspection'));
 
 	}//end testWithoutCapabilityRightsEveryCapabilityIsRefused()
 
@@ -104,12 +104,12 @@ class CallerRightsTest extends TestCase {
 	 * @return void
 	 */
 	public function testASessionWithoutAUserAsksForNoUser(): void {
-		$rights = new AllowingCapabilityRights(false);
-		$caller = new CallerRights(userSession: $this->session(null), capabilities: $rights);
+		$rights = new AllowingCapabilityRights(verdict: false);
+		$caller = new CallerRights(userSession: $this->session(uid: null), capabilities: $rights);
 
-		self::assertNull($caller->user());
-		self::assertFalse($caller->may(verb: 'publishWooBatch'));
-		self::assertSame([['publishWooBatch', null]], $rights->asked);
+		self::assertNull(actual: $caller->user());
+		self::assertFalse(condition: $caller->may(verb: 'publishWooBatch'));
+		self::assertSame(expected: [['publishWooBatch', null]], actual: $rights->asked);
 
 	}//end testASessionWithoutAUserAsksForNoUser()
 }//end class

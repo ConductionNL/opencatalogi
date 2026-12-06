@@ -27,6 +27,7 @@ namespace Unit\Controller;
 use DateTimeInterface;
 use OCA\OpenCatalogi\Contract\DepublicationServiceInterface;
 use OCA\OpenCatalogi\Contract\ServiceCatalogueServiceInterface;
+use OCA\OpenCatalogi\Controller\CallerRights;
 use OCA\OpenCatalogi\Controller\DepublicationController;
 use OCA\OpenCatalogi\Controller\PublicationTransitions;
 use OCA\OpenCatalogi\Controller\RegisterAccess;
@@ -223,7 +224,16 @@ class DepublicationGoldenTest extends TestCase {
 
 		$transitions = new PublicationTransitions(new PublicationStateService(), $service, $container, $registers);
 
-		return new DepublicationController('opencatalogi', $request, $l10n, new \OCA\OpenCatalogi\Controller\CallerRights($session, new \Unit\Support\AllowingCapabilityRights()), $service, $transitions);
+		$caller = new CallerRights(userSession: $session, capabilities: new \Unit\Support\AllowingCapabilityRights());
+
+		return new DepublicationController(
+			appName: 'opencatalogi',
+			request: $request,
+			l10n: $l10n,
+			caller: $caller,
+			depublicationService: $service,
+			registers: $transitions
+		);
 	}//end controller()
 
 	/**

@@ -24,6 +24,7 @@ declare(strict_types=1);
 
 namespace Unit\Controller;
 
+use OCA\OpenCatalogi\Controller\CallerRights;
 use OCA\OpenCatalogi\Controller\CommentPeriodController;
 use OCA\OpenCatalogi\Service\OpenRegisterLookup;
 use OCA\OpenCatalogi\Service\Publication\CommentPeriodService;
@@ -179,7 +180,7 @@ class CommentPeriodControllerTest extends TestCase {
 			$this->request,
 			new OpenRegisterLookup($container, $this->createMock(IAppManager::class)),
 			$l10n,
-			new \OCA\OpenCatalogi\Controller\CallerRights($userSession, new \Unit\Support\AllowingCapabilityRights()),
+			new CallerRights(userSession: $userSession, capabilities: new \Unit\Support\AllowingCapabilityRights()),
 			$periods
 		);
 
@@ -326,7 +327,7 @@ class CommentPeriodControllerTest extends TestCase {
 			$this->request,
 			new OpenRegisterLookup($container, $this->createMock(IAppManager::class)),
 			$l10n,
-			new \OCA\OpenCatalogi\Controller\CallerRights($userSession, new \Unit\Support\AllowingCapabilityRights()),
+			new CallerRights(userSession: $userSession, capabilities: new \Unit\Support\AllowingCapabilityRights()),
 			new CommentPeriodService(new TermRoll($engineless, $appManager), $config, $urls)
 		);
 		$this->params($this->openParams());

@@ -97,13 +97,13 @@ class WooController extends Controller {
 	 * @NoCSRFRequired
 	 *
 	 * @spec openspec/specs/woo-transparency/spec.md#requirement-weigeringsgronden-refusal-grounds
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 *
 	 * @no-admin-idor-exempt Returns the WOO Art. 5.1/5.2 refusal-grounds catalogue: dossiq's
 	 *   list, or the vendored snapshot of it (`Service\Disclosure\RefusalGrounds`) — published
 	 *   Dutch statute, the same rows for every caller. The only parameter is a `search`
 	 *   substring filter over that list, so there is no caller-supplied object id and
 	 *   nothing to scope. Verifiable by reading `WooService::getWeigeringsgronden()`.
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
 	public function weigeringsgronden(): JSONResponse {
 		if ($this->caller->user() === null) {
@@ -134,12 +134,12 @@ class WooController extends Controller {
 	 *
 	 * @spec openspec/specs/woo-compliance/spec.md#requirement-the-editor-is-offered-the-17-categories-req-wpc-003
 	 * @spec openspec/changes/archive/2026-11-29-woo-value-list-curation/specs/woo-compliance/spec.md#requirement-categories-that-do-not-apply-are-hidden-and-their-sitemap-stays-valid-req-wvl-004
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 *
 	 * @no-admin-idor-exempt Returns the information categories, the same rows for
 	 *   every caller: a controlled vocabulary plus this instance's own additions,
 	 *   which are public configuration. The endpoint takes no parameter, so there is
 	 *   no object id to scope.
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
 	public function categories(): JSONResponse {
 		if ($this->caller->user() === null) {
