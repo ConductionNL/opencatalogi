@@ -293,7 +293,7 @@ describe('UploadFiles label selection', () => {
 		it('the modal close event (close button or ESC) clears the selection and editing state', async () => {
 			await openWithSelectionAndEditing()
 
-			wrapper.findComponent({ name: 'NcModal' }).vm.$emit('close')
+			wrapper.findComponent({ name: 'CnDialog' }).vm.$emit('closing')
 			await flushPromises()
 
 			expect(navigationStore.dialog).toBeNull()
@@ -336,7 +336,7 @@ describe('UploadFiles label selection', () => {
 
 			await doneButton(wrapper).trigger('click')
 			await flushPromises()
-			expect(wrapper.findComponent({ name: 'NcModal' }).exists()).toBe(false)
+			expect(wrapper.findComponent({ name: 'CnDialog' }).exists()).toBe(false)
 
 			await openDialog()
 

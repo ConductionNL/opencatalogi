@@ -6,8 +6,9 @@
 // the URL is create-time-only via /api/listings/add. Uses WOO-502's
 // partial-PUT semantics.
 
+import { CnDialog } from '@conduction/nextcloud-vue'
 import { translate as t } from '@nextcloud/l10n'
-import { NcButton, NcModal, NcNoteCard, NcSelect } from '@nextcloud/vue'
+import { NcButton, NcNoteCard, NcSelect } from '@nextcloud/vue'
 import { navigationStore } from '../../store/store.js'
 import { updateListingLevel } from './listingRequests.js'
 
@@ -26,7 +27,7 @@ function buildIntegrationLevels() {
 
 export default {
 	name: 'FederationEditListingModal',
-	components: { NcModal, NcButton, NcSelect, NcNoteCard },
+	components: { CnDialog, NcButton, NcSelect, NcNoteCard },
 	props: {
 		listing: {
 			type: Object,
@@ -118,15 +119,13 @@ export default {
 </script>
 
 <template>
-	<NcModal
+	<CnDialog
 		v-if="isOpen && listing"
-		labelId="federationEditListingModal"
-		@close="close">
+		size="normal"
+		:name="t('opencatalogi', 'Edit listing')"
+		:subtitle="listing.title"
+		@closing="close">
 		<div class="federation-edit-listing-modal">
-			<h2>{{ t('opencatalogi', 'Edit listing') }}</h2>
-			<p class="federation-edit-listing-modal__hint">
-				{{ listing.title }}
-			</p>
 
 			<!--
 				The directory URL is intentionally read-only. Changing it here
@@ -181,21 +180,20 @@ export default {
 				</p>
 				<p>{{ error }}</p>
 			</NcNoteCard>
-
-			<div class="federation-edit-listing-modal__actions">
-				<NcButton @click="close">
-					{{ t('opencatalogi', 'Cancel') }}
-				</NcButton>
-				<NcButton variant="primary" :disabled="submitting" @click="submit">
-					{{
-						submitting
-							? t('opencatalogi', 'Saving…')
-							: t('opencatalogi', 'Save')
-					}}
-				</NcButton>
-			</div>
 		</div>
-	</NcModal>
+		<template #actions>
+			<NcButton @click="close">
+				{{ t('opencatalogi', 'Cancel') }}
+			</NcButton>
+			<NcButton variant="primary" :disabled="submitting" @click="submit">
+				{{
+					submitting
+						? t('opencatalogi', 'Saving…')
+						: t('opencatalogi', 'Save')
+				}}
+			</NcButton>
+		</template>
+	</CnDialog>
 </template>
 
 <style scoped>

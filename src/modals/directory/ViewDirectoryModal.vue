@@ -13,20 +13,13 @@ import { navigationStore, objectStore } from '../../store/store.js'
 </script>
 
 <template>
-	<NcModal
+	<CnDialog
 		v-if="navigationStore.modal === 'viewDirectory'"
 		ref="modalRef"
-		labelId="viewDirectoryModal"
-		@close="closeModal">
+		:name="listing?.name || listing?.title || t('opencatalogi', 'Directory Listing')"
+		size="normal"
+		@closing="closeModal">
 		<div class="modal__content">
-			<h2>
-				{{
-					listing?.name
-					|| listing?.title
-					|| t('opencatalogi', 'Directory Listing')
-				}}
-			</h2>
-
 			<div v-if="listing" class="directoryDetails">
 				<div class="detailSection">
 					<h3>{{ t('opencatalogi', 'Basic information') }}</h3>
@@ -84,18 +77,18 @@ import { navigationStore, objectStore } from '../../store/store.js'
 			<div v-else class="emptyState">
 				<p>{{ t('opencatalogi', 'No directory listing selected') }}</p>
 			</div>
-
-			<div class="modalActions">
-				<NcButton @click="closeModal">
-					{{ t('opencatalogi', 'Close') }}
-				</NcButton>
-			</div>
 		</div>
-	</NcModal>
+		<template #actions>
+			<NcButton @click="closeModal">
+				{{ t('opencatalogi', 'Close') }}
+			</NcButton>
+		</template>
+	</CnDialog>
 </template>
 
 <script>
-import { NcButton, NcModal } from '@nextcloud/vue'
+import { CnDialog } from '@conduction/nextcloud-vue'
+import { NcButton } from '@nextcloud/vue'
 
 /**
  * ViewDirectoryModal — inspect a directory entry.
@@ -105,7 +98,7 @@ import { NcButton, NcModal } from '@nextcloud/vue'
 export default {
 	name: 'ViewDirectoryModal',
 	components: {
-		NcModal,
+		CnDialog,
 		NcButton,
 	},
 

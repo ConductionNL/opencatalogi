@@ -379,8 +379,17 @@ const CnFormDialog = {
 const CnDialogStub = {
 	name: 'CnDialog',
 	inheritAttrs: false,
+	props: ['name', 'kicker', 'subtitle'],
+	emits: ['closing'],
+	// The shell draws the title (and kicker/subtitle) in its own header.
 	render() {
-		return h('div', { class: 'NcDialog-stub' }, [this.$slots.default?.(), this.$slots.actions?.()])
+		return h('div', { class: 'NcDialog-stub' }, [
+			this.kicker ? h('p', { class: 'cn-dialog-kicker' }, this.kicker) : null,
+			this.name ? h('h2', this.name) : null,
+			this.subtitle ? h('p', { class: 'cn-dialog-subtitle' }, this.subtitle) : null,
+			this.$slots.default?.(),
+			this.$slots.actions?.(),
+		])
 	},
 }
 

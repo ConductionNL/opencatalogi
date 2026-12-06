@@ -23,11 +23,12 @@ jest.mock('../../store/store.js', () => ({
 
 const { navigationStore, objectStore } = jest.requireMock('../../store/store.js')
 
-const NcModal = {
-	name: 'NcModal',
+const CnDialog = {
+	name: 'CnDialog',
 	props: ['name'],
-	emits: ['close'],
-	template: '<div class="nc-modal" :data-name="name"><slot /></div>',
+	emits: ['closing'],
+	template:
+		'<div class="nc-modal" :data-name="name"><slot /><slot name="actions" /></div>',
 }
 
 const NcButton = {
@@ -68,7 +69,7 @@ function mountModal({ themes, publication = null }) {
 		global: {
 			mocks: { t: (app, text) => text },
 			stubs: {
-				NcModal,
+				CnDialog,
 				NcButton,
 				NcSelect,
 				NcNoteCard,
@@ -267,7 +268,7 @@ describe('AddPublicationThemeModal', () => {
 		await choose(wrapper, 't1')
 		await saveButton(wrapper).trigger('click')
 		await flushPromises()
-		wrapper.findComponent(NcModal).vm.$emit('close')
+		wrapper.findComponent(CnDialog).vm.$emit('closing')
 		await wrapper.vm.$nextTick()
 		expect(navigationStore.setModal).toHaveBeenCalledTimes(1)
 		expect(navigationStore.setModal).toHaveBeenCalledWith(false)

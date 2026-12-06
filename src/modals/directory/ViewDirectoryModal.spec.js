@@ -118,7 +118,7 @@ describe('ViewDirectoryModal', () => {
 	it('closes and clears the active listing', async () => {
 		const wrapper = mountModal({ name: 'Peer' })
 
-		await wrapper.find('.modalActions button').trigger('click')
+		await wrapper.findAll('button').at(-1).trigger('click')
 
 		expect(navigationStore.setModal).toHaveBeenCalledWith(false)
 		expect(objectStore.clearActiveObject).toHaveBeenCalledWith('listing')

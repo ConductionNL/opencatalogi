@@ -3,24 +3,17 @@
   - SPDX-License-Identifier: EUPL-1.2
 -->
 <template>
-	<NcModal
+	<CnDialog
 		v-if="open"
+		size="normal"
 		:name="
 			view
 				? t('opencatalogi', 'Edit view')
 				: t('opencatalogi', 'Show on the public page')
 		"
-		labelId="dataset-view-dialog"
 		data-testid="dataset-view-dialog"
-		@close="$emit('close')">
+		@closing="$emit('close')">
 		<form class="dataset-view" @submit.prevent="save">
-			<h2 id="dataset-view-dialog" class="dataset-view__heading">
-				{{
-					view
-						? t('opencatalogi', 'Edit view')
-						: t('opencatalogi', 'Show on the public page')
-				}}
-			</h2>
 			<p class="dataset-view__table">
 				{{
 					t('opencatalogi', 'Table: {title}', {
@@ -135,13 +128,14 @@
 				</NcButton>
 			</div>
 		</form>
-	</NcModal>
+	</CnDialog>
 </template>
 
 <script>
+import { CnDialog } from '@conduction/nextcloud-vue'
 import axios from '@nextcloud/axios'
 import { generateUrl } from '@nextcloud/router'
-import { NcButton, NcModal, NcNoteCard, NcSelect, NcTextField } from '@nextcloud/vue'
+import { NcButton, NcNoteCard, NcSelect, NcTextField } from '@nextcloud/vue'
 import {
 	AGGREGATES,
 	columnNames,
@@ -163,7 +157,7 @@ import {
  */
 export default {
 	name: 'DatasetViewDialog',
-	components: { NcButton, NcModal, NcNoteCard, NcSelect, NcTextField },
+	components: { CnDialog, NcButton, NcNoteCard, NcSelect, NcTextField },
 
 	props: {
 		open: { type: Boolean, default: false },
