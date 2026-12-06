@@ -199,22 +199,22 @@ class PublicationsController extends Controller {
 	 * in-memory crawler evaluation only; UsageCounterService discards it and
 	 * never stores it (ANA-003). HEAD requests are skipped here as a guard.
 	 *
-	 * @param string $publicationId The publication UUID just served.
-	 * @param string $kind UsageCounterServiceInterface::KIND_VIEW or KIND_DOWNLOAD.
-	 * @param string $catalogSlug The catalog slug for roll-up labelling.
+	 * @param PublicationUsage $usage The publication UUID just served, the kind (UsageCounterServiceInterface::KIND_VIEW
+	 *                                or KIND_DOWNLOAD) and the catalog slug for roll-up labelling.
 	 *
 	 * @return void
 	 *
 	 * @spec openspec/specs/publication-usage-analytics/spec.md
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
-	private function countReach(string $publicationId, string $kind, string $catalogSlug): void {
+	private function countReach(PublicationUsage $usage): void {
 		try {
 			if (strtoupper((string)$this->request->getMethod()) === 'HEAD') {
 				return;
 			}
 
 			$this->usageCounterService->increment(
-				usage: new PublicationUsage(publicationId: $publicationId, kind: $kind, catalog: $catalogSlug),
+				usage: $usage,
 				userAgent: $this->request->getHeader('User-Agent')
 			);
 		} catch (\Throwable $e) {
@@ -243,7 +243,9 @@ class PublicationsController extends Controller {
 	private function countedView(JSONResponse $response, string $publicationId, string $catalogSlug): JSONResponse {
 		$response = $this->cacheableForCaller(response: $response);
 		if ($response->getStatus() === Http::STATUS_OK) {
-			$this->countReach(publicationId: $publicationId, kind: UsageCounterServiceInterface::KIND_VIEW, catalogSlug: $catalogSlug);
+			$this->countReach(
+				usage: new PublicationUsage(publicationId: $publicationId, kind: UsageCounterServiceInterface::KIND_VIEW, catalog: $catalogSlug)
+			);
 		}
 
 		return $response;
@@ -1576,7 +1578,7 @@ class PublicationsController extends Controller {
 			);
 		}
 
-		$result = $this->withTables(result: $result, publicationId: $found->publicationId, catalogSlug: $read->query->catalogSlug);
+		$result = $this->withTables(result: $result, where: ['catalogSlug' => $read->query->catalogSlug, 'publicationId' => $found->publicationId]);
 		if (is_array($result) === true) {
 			$result['relations'] = $this->relationsOf(read: $read, found: $found);
 			$result = $this->withCommentPeriod(publication: $result);
@@ -1620,15 +1622,16 @@ class PublicationsController extends Controller {
 	 *
 	 * A publication without tables, or a failing lookup, answers as before.
 	 *
-	 * @param mixed  $result        The rendered publication.
-	 * @param string $publicationId The publication UUID.
-	 * @param string $catalogSlug   The catalogue slug from the URL.
+	 * @param mixed                                             $result The rendered publication.
+	 * @param array{catalogSlug: string, publicationId: string} $where  The catalogue slug from the URL and the publication UUID.
 	 *
 	 * @return mixed The publication, with `tables` when it has any.
 	 *
 	 * @spec openspec/changes/open-data-table-query-and-dictionary/specs/open-data-tables/spec.md#requirement-readers-see-what-each-column-means-req-odt-003
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
-	private function withTables(mixed $result, string $publicationId, string $catalogSlug): mixed {
+	private function withTables(mixed $result, array $where): mixed {
+		['catalogSlug' => $catalogSlug, 'publicationId' => $publicationId] = $where;
 		if (is_array($result) === false || $this->tables === null) {
 			return $result;
 		}
@@ -1641,7 +1644,7 @@ class PublicationsController extends Controller {
 		}
 
 		if ($tables !== []) {
-			$result['tables'] = $this->withViews(tables: $tables, where: ['catalogSlug' => $catalogSlug, 'publicationId' => $publicationId]);
+			$result['tables'] = $this->withViews(tables: $tables, where: $where);
 		}
 
 		return $result;
@@ -1942,7 +1945,9 @@ class PublicationsController extends Controller {
 			// is NOT counted. The increment runs after the response object is assembled
 			// and does NOT buffer or delay the streamed payload (DWN-OR-001).
 			if ($downloadResponse instanceof DataDownloadResponse) {
-				$this->countReach(publicationId: $id, kind: UsageCounterServiceInterface::KIND_DOWNLOAD, catalogSlug: $catalogSlug);
+				$this->countReach(
+					usage: new PublicationUsage(publicationId: $id, kind: UsageCounterServiceInterface::KIND_DOWNLOAD, catalog: $catalogSlug)
+				);
 			}
 
 			return $this->withCors(response: $downloadResponse);
@@ -1982,7 +1987,7 @@ class PublicationsController extends Controller {
 		try {
 			$objectService = $this->getObjectService();
 
-			$refusal = $this->placePublicRoot(objectService: $objectService, catalogSlug: $catalogSlug, id: $id);
+			$refusal = $this->placePublicRoot(objectService: $objectService, address: ['catalogSlug' => $catalogSlug, 'id' => $id]);
 			if ($refusal !== null) {
 				return $this->withCors(response: $refusal);
 			}
@@ -2038,7 +2043,7 @@ class PublicationsController extends Controller {
 		try {
 			$objectService = $this->getObjectService();
 
-			$refusal = $this->placePublicRoot(objectService: $objectService, catalogSlug: $catalogSlug, id: $id);
+			$refusal = $this->placePublicRoot(objectService: $objectService, address: ['catalogSlug' => $catalogSlug, 'id' => $id]);
 			if ($refusal !== null) {
 				return $this->withCors(response: $refusal);
 			}
@@ -2073,16 +2078,17 @@ class PublicationsController extends Controller {
 	 * point the object service at its register and schema; the 404 answer when
 	 * it is not there or not public to an anonymous caller, else null.
 	 *
-	 * @param object $objectService The OpenRegister ObjectService.
-	 * @param string $catalogSlug The slug of the catalog
-	 * @param string $id The ID of the publication
+	 * @param object                                $objectService The OpenRegister ObjectService.
+	 * @param array{catalogSlug: string, id: string} $address       The slug of the catalog and the ID of the publication.
 	 *
 	 * @return JSONResponse|null The 404 answer, or null when the root may be read.
 	 *
 	 * @spec openspec/specs/publications/spec.md
 	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
-	private function placePublicRoot(object $objectService, string $catalogSlug, string $id): ?JSONResponse {
+	private function placePublicRoot(object $objectService, array $address): ?JSONResponse {
+		['catalogSlug' => $catalogSlug, 'id' => $id] = $address;
 		$location = $this->catalogLocation(catalogSlug: $catalogSlug, id: $id);
 		if ($location === null) {
 			return new JSONResponse(['error' => $this->l10n->t('Not Found')], 404);

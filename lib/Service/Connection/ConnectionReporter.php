@@ -377,7 +377,7 @@ class ConnectionReporter implements ConnectionReporterInterface {
 	private function sendStatus(StatusReport $report, callable $build): bool {
 		$throttled = in_array($report->key, self::THROTTLED_KEYS, true);
 		$now = $this->timeFactory->getTime();
-		if ($throttled === true && $this->isDue(key: $report->key, status: $report->status, now: $now) === false) {
+		if ($throttled === true && $this->isDue(report: $report, now: $now) === false) {
 			return false;
 		}
 
@@ -412,21 +412,21 @@ class ConnectionReporter implements ConnectionReporterInterface {
 	 * that disagree cannot report on every broadcast. The same status reports
 	 * again after an hour.
 	 *
-	 * @param string $key The connection key.
-	 * @param string $status The status the outcome says.
-	 * @param int $now The current Unix time.
+	 * @param StatusReport $report The connection key and the status the outcome says.
+	 * @param int          $now    The current Unix time.
 	 *
 	 * @return bool
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
-	private function isDue(string $key, string $status, int $now): bool {
-		$memory = $this->appConfig->getValueString(self::APP_ID, self::MEMORY_KEY_PREFIX . $key, '');
+	private function isDue(StatusReport $report, int $now): bool {
+		$memory = $this->appConfig->getValueString(self::APP_ID, self::MEMORY_KEY_PREFIX . $report->key, '');
 		$parts = explode('|', $memory, 2);
 		if (count($parts) !== 2 || ctype_digit($parts[1]) === false) {
 			return true;
 		}
 
 		$elapsed = ($now - (int)$parts[1]);
-		if ($parts[0] === $status) {
+		if ($parts[0] === $report->status) {
 			return $elapsed >= self::REPEAT_SECONDS;
 		}
 

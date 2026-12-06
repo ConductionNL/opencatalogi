@@ -223,31 +223,23 @@ class ValueListsService {
 	private function rowsOf(string $scheme): array {
 		return match ($scheme) {
 			'informatiecategorieen' => $this->keyedRows(
-				scheme: $scheme,
-				schemeUri: self::INFORMATIECATEGORIEEN_SET,
+				set: ['scheme' => $scheme, 'schemeUri' => self::INFORMATIECATEGORIEEN_SET],
 				list: $this->tooi->informatiecategorieList()
 			),
 			'soortHandeling' => $this->uriRows(
-				scheme: $scheme,
-				schemeUri: TooiVocabularyService::HANDLING_SCHEME,
+				set: ['scheme' => $scheme, 'schemeUri' => TooiVocabularyService::HANDLING_SCHEME],
 				list: $this->tooi->soortHandelingList()
 			),
 			'documentsoorten' => $this->memberRows(
-				scheme: $scheme,
-				schemeUri: TooiVocabularyService::DOCUMENT_TYPE_SCHEME,
+				set: ['scheme' => $scheme, 'schemeUri' => TooiVocabularyService::DOCUMENT_TYPE_SCHEME],
 				list: $this->tooi->documentsoortList()
 			),
 			'talen' => $this->memberRows(
-				scheme: $scheme,
-				schemeUri: TooiVocabularyService::LANGUAGE_SCHEME,
+				set: ['scheme' => $scheme, 'schemeUri' => TooiVocabularyService::LANGUAGE_SCHEME],
 				list: $this->tooi->languageList()
 			),
-			'hvdCategories' => $this->keyedRows(
-				scheme: $scheme,
-				schemeUri: '',
-				list: $this->dcat->hvdCategoryList()
-			),
-			'dataThemes' => $this->uriRows(scheme: $scheme, schemeUri: self::DATA_THEME_SET, list: $this->dcat->dataThemeList()),
+			'hvdCategories' => $this->keyedRows(set: ['scheme' => $scheme, 'schemeUri' => ''], list: $this->dcat->hvdCategoryList()),
+			'dataThemes' => $this->uriRows(set: ['scheme' => $scheme, 'schemeUri' => self::DATA_THEME_SET], list: $this->dcat->dataThemeList()),
 			'weigeringsgronden' => $this->groundRows(scheme: $scheme),
 			default => [],
 		};
@@ -256,22 +248,17 @@ class ValueListsService {
 	/**
 	 * Rows of a list keyed by code, each `{uri, label}`.
 	 *
-	 * @param string                                          $scheme    The scheme.
-	 * @param string                                          $schemeUri The scheme's URI, or empty.
-	 * @param array<string, array{uri: string, label: string}> $list     The list.
+	 * @param array{scheme: string, schemeUri: string}         $set  The scheme and its URI, or empty.
+	 * @param array<string, array{uri: string, label: string}> $list The list.
 	 *
 	 * @return array<int, array<string, mixed>> The rows.
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
-	private function keyedRows(string $scheme, string $schemeUri, array $list): array {
+	private function keyedRows(array $set, array $list): array {
 		$rows = [];
 		foreach ($list as $code => $entry) {
-			$rows[] = $this->row(
-				scheme: $scheme,
-				schemeUri: $schemeUri,
-				code: (string)$code,
-				label: (string)$entry['label'],
-				uri: (string)$entry['uri']
-			);
+			$rows[] = $this->row(set: $set, entry: ['code' => (string)$code, 'label' => (string)$entry['label'], 'uri' => (string)$entry['uri']]);
 		}
 
 		return $rows;
@@ -280,16 +267,17 @@ class ValueListsService {
 	/**
 	 * Rows of a list mapping a code to its URI; the code is the label.
 	 *
-	 * @param string                $scheme    The scheme.
-	 * @param string                $schemeUri The scheme's URI, or empty.
-	 * @param array<string, string> $list      The list.
+	 * @param array{scheme: string, schemeUri: string} $set  The scheme and its URI, or empty.
+	 * @param array<string, string>                    $list The list.
 	 *
 	 * @return array<int, array<string, mixed>> The rows.
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
-	private function uriRows(string $scheme, string $schemeUri, array $list): array {
+	private function uriRows(array $set, array $list): array {
 		$rows = [];
 		foreach ($list as $code => $uri) {
-			$rows[] = $this->row(scheme: $scheme, schemeUri: $schemeUri, code: (string)$code, label: (string)$code, uri: (string)$uri);
+			$rows[] = $this->row(set: $set, entry: ['code' => (string)$code, 'label' => (string)$code, 'uri' => (string)$uri]);
 		}
 
 		return $rows;
@@ -298,22 +286,17 @@ class ValueListsService {
 	/**
 	 * Rows of a list of `{code, label, uri}` members.
 	 *
-	 * @param string                                                 $scheme    The scheme.
-	 * @param string                                                 $schemeUri The scheme's URI, or empty.
+	 * @param array{scheme: string, schemeUri: string}                     $set  The scheme and its URI, or empty.
 	 * @param array<int, array{code: string, label: string, uri: string}> $list The members.
 	 *
 	 * @return array<int, array<string, mixed>> The rows.
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
-	private function memberRows(string $scheme, string $schemeUri, array $list): array {
+	private function memberRows(array $set, array $list): array {
 		$rows = [];
 		foreach ($list as $member) {
-			$rows[] = $this->row(
-				scheme: $scheme,
-				schemeUri: $schemeUri,
-				code: (string)$member['code'],
-				label: (string)$member['label'],
-				uri: (string)$member['uri']
-			);
+			$rows[] = $this->row(set: $set, entry: ['code' => (string)$member['code'], 'label' => (string)$member['label'], 'uri' => (string)$member['uri']]);
 		}
 
 		return $rows;
@@ -332,12 +315,13 @@ class ValueListsService {
 		$rows = [];
 		foreach ($this->grounds->list() as $ground) {
 			$rows[] = $this->row(
-				scheme: $scheme,
-				schemeUri: '',
-				code: (string)$ground['code'],
-				label: (string)($ground['label'] ?? ''),
-				uri: (string)($ground['legalSource'] ?? ''),
-				status: (string)($ground['status'] ?? 'active')
+				set: ['scheme' => $scheme, 'schemeUri' => ''],
+				entry: [
+					'code' => (string)$ground['code'],
+					'label' => (string)($ground['label'] ?? ''),
+					'uri' => (string)($ground['legalSource'] ?? ''),
+					'status' => (string)($ground['status'] ?? 'active'),
+				]
 			);
 		}
 
@@ -347,23 +331,22 @@ class ValueListsService {
 	/**
 	 * One row.
 	 *
-	 * @param string $scheme    The scheme.
-	 * @param string $schemeUri The scheme's URI, or empty.
-	 * @param string $code      The entry's code.
-	 * @param string $label     The entry's label.
-	 * @param string $uri       The entry's resource URI.
-	 * @param string $status    active or deprecated.
+	 * @param array{scheme: string, schemeUri: string}                            $set   The scheme and its URI, or empty.
+	 * @param array{code: string, label: string, uri: string, status?: string} $entry The entry's code, label and resource
+	 *                                                                                 URI, and its status (active, the default, or deprecated).
 	 *
 	 * @return array<string, mixed> The row.
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
-	private function row(string $scheme, string $schemeUri, string $code, string $label, string $uri, string $status = 'active'): array {
+	private function row(array $set, array $entry): array {
 		return [
-			'scheme' => $scheme,
-			'schemeUri' => $schemeUri,
-			'code' => $code,
-			'label' => $label,
-			'uri' => $uri,
-			'status' => $status,
+			'scheme' => $set['scheme'],
+			'schemeUri' => $set['schemeUri'],
+			'code' => $entry['code'],
+			'label' => $entry['label'],
+			'uri' => $entry['uri'],
+			'status' => ($entry['status'] ?? 'active'),
 		];
 	}//end row()
 

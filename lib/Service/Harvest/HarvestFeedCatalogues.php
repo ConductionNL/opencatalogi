@@ -77,10 +77,10 @@ class HarvestFeedCatalogues {
 			);
 		}
 
-		$registers = $this->idsOf(value: ($catalog['registers'] ?? []));
+		$holder = ['id' => $catalogId, 'registers' => $this->idsOf(value: ($catalog['registers'] ?? []))];
 
 		return [
-			'targetRegister' => (string) $this->registerHolding(registers: $registers, schema: $schema, catalogId: $catalogId),
+			'targetRegister' => (string) $this->registerHolding(catalogue: $holder, schema: $schema),
 			'targetSchema' => (string) $schema,
 		];
 	}//end target()
@@ -89,15 +89,17 @@ class HarvestFeedCatalogues {
 	 * The catalogue's register that holds the schema: its only register, else
 	 * the first whose schemas list it.
 	 *
-	 * @param array<int, int> $registers The catalogue's registers.
-	 * @param int             $schema    The schema.
-	 * @param string          $catalogId The catalogue, for the refusal.
+	 * @param array{id: string, registers: array<int, int>} $catalogue The catalogue (its id for the refusal) and its registers.
+	 * @param int                                          $schema    The schema.
 	 *
 	 * @return int The register.
 	 *
 	 * @throws HarvestFeedRefused When no register of the catalogue holds the schema.
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
-	private function registerHolding(array $registers, int $schema, string $catalogId): int {
+	private function registerHolding(array $catalogue, int $schema): int {
+		['id' => $catalogId, 'registers' => $registers] = $catalogue;
 		if (count($registers) === 1) {
 			return $registers[0];
 		}

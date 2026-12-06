@@ -158,7 +158,7 @@ class PublishedRecordView implements PublishedRecordViewInterface {
 		}
 
 		$found = [];
-		foreach ($this->storedRecords(register: $register, schema: $collection['recordType'], terms: $terms) as $record) {
+		foreach ($this->storedRecords(scope: ['register' => $register, 'schema' => $collection['recordType']], terms: $terms) as $record) {
 			$view = $this->matchingView(record: $record, collection: $collection, needle: mb_strtolower($terms));
 			if ($view !== null) {
 				$found[] = $view;
@@ -264,18 +264,18 @@ class PublishedRecordView implements PublishedRecordViewInterface {
 	 * OpenRegister's own access rules still apply to the read; this only narrows
 	 * further. OpenRegister not installed reads no records.
 	 *
-	 * @param string $register The collection's register.
-	 * @param string $schema The collection's record type, as the schema.
-	 * @param string $terms The search words, or empty for every record.
+	 * @param array{register: string, schema: string} $scope The collection's register, and its record type as the schema.
+	 * @param string                                 $terms The search words, or empty for every record.
 	 *
 	 * @return array<int, array<string, mixed>> The stored records.
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
-	private function storedRecords(string $register, string $schema, string $terms): array {
+	private function storedRecords(array $scope, string $terms): array {
 		if ($this->openRegister->isInstalled() === false) {
 			return [];
 		}
 
-		$query = ['@self' => ['register' => $register, 'schema' => $schema], '_limit' => self::SEARCH_LIMIT];
+		$query = ['@self' => $scope, '_limit' => self::SEARCH_LIMIT];
 		if ($terms !== '') {
 			$query['_search'] = $terms;
 		}

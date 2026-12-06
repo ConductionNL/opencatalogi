@@ -151,7 +151,7 @@ class PlooiDeliveryService implements PlooiDeliveryServiceInterface {
 
 		// REQ-PLC-006: an unlisted publication is not delivered; the refusal is recorded as `unlisted`.
 		if ($action === self::ACTION_DELIVERY && UnlistedPublications::isUnlisted(row: $publication) === true) {
-			return $this->recordUnlisted(publication: $publication, uuid: $uuid, target: $target);
+			return $this->recordUnlisted(publication: $publication, where: ['target' => $target, 'uuid' => $uuid]);
 		}
 
 		$document = $this->document(publication: $publication, uuid: $uuid);
@@ -163,7 +163,7 @@ class PlooiDeliveryService implements PlooiDeliveryServiceInterface {
 		}
 
 		$fields = $this->attemptDelivery(delivery: ['publication' => $publication, 'document' => $document, 'uuid' => $uuid, 'action' => $action]);
-		$this->storeFields(record: array_merge($publication, $fields), target: $target, uuid: $uuid);
+		$this->storeFields(record: array_merge($publication, $fields), where: ['target' => $target, 'uuid' => $uuid]);
 
 		return $fields;
 	}//end send()
@@ -255,20 +255,20 @@ class PlooiDeliveryService implements PlooiDeliveryServiceInterface {
 	 * Store the PLOOI fields on the publication, silently and without RBAC or multitenancy.
 	 *
 	 * @param array<string, mixed> $record The publication as read, with the PLOOI fields merged in.
-	 * @param ObjectFindTarget     $target Its register and schema.
-	 * @param string               $uuid   The publication.
+	 * @param array{target: ObjectFindTarget, uuid: string} $where  Its register and schema, and its uuid.
 	 *
 	 * @return void
 	 *
 	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#3-unit-size
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
-	private function storeFields(array $record, ObjectFindTarget $target, string $uuid): void {
+	private function storeFields(array $record, array $where): void {
 		unset($record['@self']);
 		$this->settingsService->getObjectService()?->saveObject(
 			object: $record,
 			options: new ObjectSaveOptions(
-				target: $target,
-				uuid: $uuid,
+				target: $where['target'],
+				uuid: $where['uuid'],
 				policy: new SavePolicy(silent: true)
 			),
 			_rbac: false,
@@ -314,28 +314,21 @@ class PlooiDeliveryService implements PlooiDeliveryServiceInterface {
 	/**
 	 * Record that an unlisted publication was not delivered, and say so.
 	 *
-	 * @param array<string, mixed> $publication The publication.
-	 * @param string               $uuid        Its uuid.
-	 * @param ObjectFindTarget     $target      Its register and schema.
+	 * @param array<string, mixed>                          $publication The publication.
+	 * @param array{target: ObjectFindTarget, uuid: string} $where       Its register and schema, and its uuid.
 	 *
 	 * @return array<string, string> The fields written.
 	 *
 	 * @spec openspec/changes/publication-lifecycle-on-or/specs/publications/spec.md#requirement-a-public-publication-can-be-unlisted-and-put-back-req-plc-006
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
-	private function recordUnlisted(array $publication, string $uuid, ObjectFindTarget $target): array {
+	private function recordUnlisted(array $publication, array $where): array {
 		$fields = [
 			'plooiStatus' => 'failed',
 			'plooiReason' => 'unlisted',
 			'plooiDeliveredAt' => gmdate(DATE_ATOM),
 		];
-		$record = $publication;
-		unset($record['@self']);
-		$this->settingsService->getObjectService()?->saveObject(
-			object: array_merge($record, $fields),
-			options: new ObjectSaveOptions(target: $target, uuid: $uuid, policy: new SavePolicy(silent: true)),
-			_rbac: false,
-			_multitenancy: false
-		);
+		$this->storeFields(record: array_merge($publication, $fields), where: $where);
 
 		return $fields;
 	}//end recordUnlisted()
