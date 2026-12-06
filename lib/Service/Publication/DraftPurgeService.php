@@ -120,9 +120,12 @@ class DraftPurgeService implements DraftPurgeServiceInterface {
 		}
 
 		$this->proof->neverReleased(record: $record, uuid: $uuid);
-		$plan = $this->plan(publication: $publication, record: $record, uuid: $uuid);
+		$plan = $this->plan(publication: $publication, record: $record);
 		$removed = $this->remove(publication: $publication, plan: $plan);
-		$this->log(publication: $publication, record: $record, removed: $removed);
+		$this->log(
+			publication: $publication,
+			context: ['publication' => ['id' => (string)($record['id'] ?? ''), 'title' => (string)($record['title'] ?? '')], 'removed' => $removed]
+		);
 
 		return $removed;
 
@@ -132,14 +135,16 @@ class DraftPurgeService implements DraftPurgeServiceInterface {
 	 * Everything that will be removed, the publication last.
 	 *
 	 * @param object $publication The publication.
-	 * @param array<string, mixed> $record Its properties.
-	 * @param string $uuid Its id.
+	 * @param array<string, mixed> $record Its properties, with a non-empty `id`.
 	 *
 	 * @return array<int, array{kind: string, id: string, name: string, target?: array{register: string, schema: string}}>
 	 *
 	 * @throws DraftPurgeRefusedException When any of it cannot be listed.
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
-	private function plan(object $publication, array $record, string $uuid): array {
+	private function plan(object $publication, array $record): array {
+		$uuid = trim((string)($record['id'] ?? ''));
 		$files = $this->records->files(publication: $publication);
 		if ($files === null) {
 			throw new DraftPurgeRefusedException(reason: DraftPurgeRefusedException::UNVERIFIABLE, evidence: 'files');
@@ -211,26 +216,20 @@ class DraftPurgeService implements DraftPurgeServiceInterface {
 	 * Write the one summary audit entry.
 	 *
 	 * @param object $publication The publication, as it was.
-	 * @param array<string, mixed> $record Its properties.
-	 * @param array<int, array{kind: string, id: string, name: string}> $removed What was removed.
+	 * @param array{publication: array{id: string, title: string}, removed: array<int, array<string, string>>} $context Its id and title, and what was removed.
 	 *
 	 * @return void
 	 *
 	 * @throws DraftPurgeFailedException When the entry cannot be written; everything is already gone.
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
-	private function log(object $publication, array $record, array $removed): void {
+	private function log(object $publication, array $context): void {
 		try {
-			$this->records->log(
-				publication: $publication,
-				action: self::ACTION,
-				context: [
-					'publication' => ['id' => (string)($record['id'] ?? ''), 'title' => (string)($record['title'] ?? '')],
-					'removed' => $removed,
-				]
-			);
+			$this->records->log(publication: $publication, action: self::ACTION, context: $context);
 		} catch (Throwable $e) {
 			throw new DraftPurgeFailedException(
-				removed: $removed,
+				removed: $context['removed'],
 				failedOn: ['kind' => DraftPurgeFailedException::AUDIT, 'id' => self::ACTION, 'name' => '']
 			);
 		}

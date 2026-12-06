@@ -88,6 +88,7 @@ class TermRoll implements TermRollInterface {
 	 * @throws TermRollUnavailableException When the term engine cannot be reached.
 	 *
 	 * @spec openspec/specs/publication-comment-periods/spec.md#requirement-the-period-ends-on-a-working-day-req-pcp-002
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
 	public function endDate(
 		DateTimeInterface $start,
@@ -95,8 +96,30 @@ class TermRoll implements TermRollInterface {
 		?string $calendarSlug = null,
 		?string $organisation = null,
 	): array {
-		$calculator = $this->calculator();
-		$calendar = $this->calendars()->resolve($calendarSlug, $organisation);
+		return $this->landingOf(
+			term: ['start' => $start, 'days' => $days, 'calendarSlug' => $calendarSlug, 'organisation' => $organisation],
+			calculator: $this->calculator()
+		);
+	}//end endDate()
+
+	/**
+	 * Where a term of calendar days lands on the calendar, rolled to the next working day.
+	 *
+	 * @param array<string, mixed> $term       When it opens (`start`), how many days (`days`), whose calendar (`calendarSlug`, `organisation`).
+	 * @param object               $calculator The resolved calculator.
+	 *
+	 * @return array{at: DateTimeImmutable, unrolledAt: DateTimeImmutable|null, rolledBy: string|null} Where it lands, and why it moved.
+	 *
+	 * @throws TermRollUnavailableException When the term engine cannot be reached.
+	 *
+	 * @spec openspec/specs/publication-comment-periods/spec.md#requirement-the-period-ends-on-a-working-day-req-pcp-002
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
+	 */
+	private function landingOf(array $term, object $calculator): array {
+		// The calculator is resolved first: its ADR-083 availability check guards calendars().
+		$calendar = $this->calendars()->resolve($term['calendarSlug'], $term['organisation']);
+		$start = $term['start'];
+		$days = $term['days'];
 
 		// Calendar days, because a public comment period is a span of calendar
 		// time; only its LANDING is moved off a non-working day.
@@ -113,7 +136,7 @@ class TermRoll implements TermRollInterface {
 
 		return $this->landing(landed: $landed, rolled: $rolled);
 
-	}//end endDate()
+	}//end landingOf()
 
 	/**
 	 * A date that is already given, rolled to the next working day.

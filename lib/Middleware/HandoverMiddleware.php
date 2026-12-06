@@ -102,12 +102,29 @@ class HandoverMiddleware extends Middleware {
 	 * @SuppressWarnings(PHPMD.UnusedFormalParameter) Middleware fixes the signature; the answer depends on the exception alone.
 	 *
 	 * @spec openspec/changes/woo-request-intake-hands-over-to-dossiq/specs/woo-request-intake/spec.md#requirement-with-nothing-left-to-migrate-the-request-schema-is-read-only-req-whd-004
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
 	public function afterException($controller, $methodName, \Exception $exception): Response {
 		if (($exception instanceof RuntimeException) === false) {
 			throw $exception;
 		}
 
+		return $this->answerFor(exception: $exception);
+	}//end afterException()
+
+	/**
+	 * The answer to one of the two markers; any other runtime exception is thrown on.
+	 *
+	 * @param RuntimeException $exception The exception a controller threw.
+	 *
+	 * @return Response The 404 or 410 answer.
+	 *
+	 * @throws RuntimeException Anything that is not one of the markers.
+	 *
+	 * @spec openspec/changes/woo-request-intake-hands-over-to-dossiq/specs/woo-request-intake/spec.md#requirement-with-nothing-left-to-migrate-the-request-schema-is-read-only-req-whd-004
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
+	 */
+	private function answerFor(RuntimeException $exception): Response {
 		$message = $exception->getMessage();
 		if ($message === self::NO_DOSSIQ) {
 			return new JSONResponse(
@@ -124,5 +141,5 @@ class HandoverMiddleware extends Middleware {
 		}
 
 		throw $exception;
-	}//end afterException()
+	}//end answerFor()
 }//end class

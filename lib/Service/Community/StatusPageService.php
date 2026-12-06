@@ -130,16 +130,30 @@ class StatusPageService implements StatusPageServiceInterface {
 	 * @return array{components: array<int, array<string, mixed>>, stale: integer, probed: boolean}
 	 *
 	 * @spec openspec/specs/public-and-community-surface/spec.md#requirement-a-public-status-page-says-what-is-running-req-pcs-101
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
 	public function render(
 		array $components,
 		int $stalenessHours = self::DEFAULT_STALENESS_HOURS,
 		?DateTimeInterface $now = null,
 	): array {
-		$rendered = self::renderedComponents(
-			components: $components,
-			clock: ['now' => self::momentOf(now: $now), 'hours' => $stalenessHours]
-		);
+		return self::page(components: $components, clock: ['now' => self::momentOf(now: $now), 'hours' => $stalenessHours]);
+
+	}//end render()
+
+	/**
+	 * The page from the stored statuses at one moment: the components in order, how many are stale.
+	 *
+	 * @param array<int, array<string, mixed>> $components The stored statuses.
+	 * @param array{now: DateTimeImmutable, hours: int} $clock The moment and how long a state stays current.
+	 *
+	 * @return array{components: array<int, array<string, mixed>>, stale: integer, probed: boolean}
+	 *
+	 * @spec openspec/specs/public-and-community-surface/spec.md#requirement-a-public-status-page-says-what-is-running-req-pcs-101
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
+	 */
+	private static function page(array $components, array $clock): array {
+		$rendered = self::renderedComponents(components: $components, clock: $clock);
 
 		usort(
 			$rendered,
@@ -155,7 +169,7 @@ class StatusPageService implements StatusPageServiceInterface {
 			'probed' => false,
 		];
 
-	}//end render()
+	}//end page()
 
 	/**
 	 * Every stored component that is an array, as the page shows it.

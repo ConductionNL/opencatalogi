@@ -75,8 +75,28 @@ class SavedSearchNoticeWriter {
 	 * @throws \RuntimeException When the message could not be stored.
 	 *
 	 * @spec openspec/changes/saved-searches-and-alerts/specs/saved-searches/spec.md#requirement-the-notice-reaches-the-resident-through-portaliq-and-a-crash-sends-late-not-never-req-ssa-004
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
 	public function write(array $saved, array $batch, int $count): bool {
+		return $this->writeNotice(saved: $saved, notice: ['batch' => $batch, 'count' => $count]);
+	}//end write()
+
+	/**
+	 * Write the message for one notice to the saved search's owner.
+	 *
+	 * @param array<string, mixed>                                          $saved  The saved search.
+	 * @param array{batch: array<int, array<string, mixed>>, count: int} $notice The publications in this notice and how many matched in all.
+	 *
+	 * @return bool Whether a message was written; false when the search has no owner to tell.
+	 *
+	 * @throws \RuntimeException When the message could not be stored.
+	 *
+	 * @spec openspec/changes/saved-searches-and-alerts/specs/saved-searches/spec.md#requirement-the-notice-reaches-the-resident-through-portaliq-and-a-crash-sends-late-not-never-req-ssa-004
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
+	 */
+	private function writeNotice(array $saved, array $notice): bool {
+		$batch = $notice['batch'];
+		$count = $notice['count'];
 		$owner = ($saved['owner'] ?? null);
 		if (is_string($owner) === false || $owner === '' || $batch === []) {
 			return false;
@@ -98,7 +118,7 @@ class SavedSearchNoticeWriter {
 		);
 
 		return true;
-	}//end write()
+	}//end writeNotice()
 
 	/**
 	 * The subject: the publication by name when there is one, else the count.

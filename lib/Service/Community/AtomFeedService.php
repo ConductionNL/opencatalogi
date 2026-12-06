@@ -152,12 +152,29 @@ class AtomFeedService implements AtomFeedServiceInterface {
 	 * @return array<int, array<string, mixed>> The catalogue's notices.
 	 *
 	 * @spec openspec/specs/public-and-community-surface/spec.md#requirement-a-catalogues-activity-is-published-as-a-feed-req-pcs-105
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
 	public function noticesOfCatalogue(string $catalogId, array $boards, array $notices): array {
 		if ($catalogId === '') {
 			return [];
 		}
 
+		return self::noticesOn(boardIds: self::boardIdsOf(catalogId: $catalogId, boards: $boards), notices: $notices);
+
+	}//end noticesOfCatalogue()
+
+	/**
+	 * The ids of the notice boards of one catalogue, as keys.
+	 *
+	 * @param string            $catalogId The catalogue's id, not empty.
+	 * @param array<int, mixed> $boards    Every notice board.
+	 *
+	 * @return array<string, true> The catalogue's board ids.
+	 *
+	 * @spec openspec/specs/public-and-community-surface/spec.md#requirement-a-catalogues-activity-is-published-as-a-feed-req-pcs-105
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
+	 */
+	private static function boardIdsOf(string $catalogId, array $boards): array {
 		$boardIds = [];
 		foreach ($boards as $board) {
 			if (is_array($board) === true && (string)($board['catalog'] ?? '') === $catalogId) {
@@ -167,6 +184,22 @@ class AtomFeedService implements AtomFeedServiceInterface {
 
 		unset($boardIds['']);
 
+		return $boardIds;
+
+	}//end boardIdsOf()
+
+	/**
+	 * The notices posted on one of the given boards.
+	 *
+	 * @param array<string, true> $boardIds The board ids, as keys.
+	 * @param array<int, mixed>   $notices  Every notice.
+	 *
+	 * @return array<int, array<string, mixed>> The notices on those boards.
+	 *
+	 * @spec openspec/specs/public-and-community-surface/spec.md#requirement-a-catalogues-activity-is-published-as-a-feed-req-pcs-105
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
+	 */
+	private static function noticesOn(array $boardIds, array $notices): array {
 		$kept = [];
 		foreach ($notices as $notice) {
 			if (is_array($notice) === true && isset($boardIds[(string)($notice['board'] ?? '')]) === true) {
@@ -176,7 +209,7 @@ class AtomFeedService implements AtomFeedServiceInterface {
 
 		return $kept;
 
-	}//end noticesOfCatalogue()
+	}//end noticesOn()
 
 	/**
 	 * The feed as Atom.
