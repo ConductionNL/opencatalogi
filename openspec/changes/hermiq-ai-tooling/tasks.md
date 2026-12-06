@@ -148,7 +148,8 @@
 - [ ] Code review against spec requirements
 
 ## Tests (company-wide ADR-009)
-- [ ] PHPUnit: metadata, allow-lists, gate parity, two-phase state machine, token binding, attribution (Tasks 1–4); zero new failures vs a self-measured baseline
+- [x] PHPUnit: metadata, allow-lists, gate parity, two-phase state machine, token binding, attribution (Tasks 1–4); zero new failures vs a self-measured baseline
+  - 6 Dec 2026 (live-7, opencatalogi development 3d22a619 inside NC 34.0.6, PHP 8.3): full `vendor/bin/phpunit` 7915 tests, 0 failures, 0 errors (1 skipped, 3 deprecations); the change's own suites (`PublicationAgentToolsTest`, `AgentPublishingTest`, `PublicationStateControllerTest`, `DerivedToolSurfaceTest`) 118 passed. Agent attribution itself is tested where it lives: OpenRegister `ActingAgentContextTest` + `AuditTrailToolInvocationInsertTest` (openregister#13523) and hermiq `FacadeToolInvokerActingAgentTest` (hermiq#2238).
 - [x] Browser tests (Playwright MCP): `tests/e2e/spec-coverage/hermiq-ai-tooling.spec.ts` (Task 5)
   - 29 Nov 2026 (b-opencatalogi, live: Nextcloud 34.0.6 + PostgreSQL 16 with APCu, OpenRegister main, opencatalogi development 130f2157, Hermiq installed): `npx playwright test tests/e2e/spec-coverage/hermiq-ai-tooling.spec.ts`: 4 passed (13.1s).
 - [ ] All tests pass (CI-way, in the container)
