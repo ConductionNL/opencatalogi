@@ -75,15 +75,7 @@ final class PublicationRelations {
 	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing
 	 */
 	public function forPublication(object $objectService, string $publicationId, array $catalog): array {
-		try {
-			$query = ['_limit' => self::LIMIT, '_offset' => 0];
-			$rows = array_merge(
-				$this->guardedRows(result: $objectService->getObjectUses(objectId: $publicationId, query: $query, _rbac: true, _multitenancy: true)),
-				$this->guardedRows(result: $objectService->getObjectUsedBy(objectId: $publicationId, query: $query, _rbac: true, _multitenancy: true))
-			);
-		} catch (Throwable $e) {
-			return [];
-		}
+		$rows = $this->relatedRows(objectService: $objectService, publicationId: $publicationId);
 
 		$scope = [
 			'registers' => array_map('strval', $catalog['registers']),
@@ -101,6 +93,29 @@ final class PublicationRelations {
 
 		return $relations;
 	}//end forPublication()
+
+	/**
+	 * The rows the publication points at, then the rows pointing at it, each
+	 * after the read-rule guard; none when either lookup fails.
+	 *
+	 * @param object $objectService OpenRegister's ObjectService, pinned to the publication's register and schema.
+	 * @param string $publicationId The publication's uuid.
+	 *
+	 * @return array<int, mixed> The rows, outgoing first.
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
+	 */
+	private function relatedRows(object $objectService, string $publicationId): array {
+		try {
+			$query = ['_limit' => self::LIMIT, '_offset' => 0];
+			return array_merge(
+				$this->guardedRows(result: $objectService->getObjectUses(objectId: $publicationId, query: $query, _rbac: true, _multitenancy: true)),
+				$this->guardedRows(result: $objectService->getObjectUsedBy(objectId: $publicationId, query: $query, _rbac: true, _multitenancy: true))
+			);
+		} catch (Throwable $e) {
+			return [];
+		}
+	}//end relatedRows()
 
 	/**
 	 * The rows of a lookup answer after the read-rule guard.

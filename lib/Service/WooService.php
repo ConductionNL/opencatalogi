@@ -1116,27 +1116,10 @@ class WooService implements TransparencyWorkflowServiceInterface {
 		);
 
 		$publishedCount = count($listings);
-		$publicationMeta = [
-			'wooDecisionDate' => substr($now, 0, 10),
-			'wooRequestReference' => (string)($batch['caseReference'] ?? ''),
-			'wooCategory' => $publication['wooCategory'],
-			'publication' => $publication['id'],
-			'publicationUrl' => $publication['url'],
-			'attached' => $publication['attached'],
-			// What was written into each attached copy, by file name (published-file-carries-its-facts, REQ-PFF-002).
-			'embeddedTitles' => ($publication['embeddedTitles'] ?? []),
-			'documentCount' => (int)($batch['documentSummary']['total'] ?? 0),
-			'publishedCount' => $publishedCount,
-			'decisionLetter' => (string)($batch['decisionLetter'] ?? ''),
-			'inventoryList' => (string)($batch['inventoryList'] ?? ''),
-			'listings' => $listings,
-			'catalogType' => 'woo_reading_room',
-		];
-
-		// The reading-room URL is derived from the existing catalog website route
-		// (the catalog id is the public, shareable, permanent slug).
-		$readingRoomCatalog = (string)($batch['readingRoomCatalog'] ?? $batchId);
-		$publicationMeta['readingRoomUrl'] = '/index.php/apps/opencatalogi/' . $readingRoomCatalog;
+		$publicationMeta = self::wooPublicationMeta(
+			batch: ['id' => $batchId] + $batch,
+			published: ['publication' => $publication, 'listings' => $listings, 'at' => $now]
+		);
 
 		$batch['publishedAt'] = $now;
 		$batch['publishedCount'] = $publishedCount;
@@ -1150,6 +1133,44 @@ class WooService implements TransparencyWorkflowServiceInterface {
 
 		return $saved;
 	}//end publishApprovedBatch()
+
+	/**
+	 * What a published batch records about its publication: the decision date, the
+	 * publication and its reading-room URL, the attached documents and the counts.
+	 *
+	 * The reading-room URL is derived from the existing catalog website route (the
+	 * catalog id is the public, shareable, permanent slug); a batch without a
+	 * reading-room catalog uses its own id.
+	 *
+	 * @param array<string, mixed> $batch     The batch record, with its `id`.
+	 * @param array<string, mixed> $published The `publication`, its `listings` and the moment it was published (`at`, ATOM).
+	 *
+	 * @return array<string, mixed> The batch's `wooPublication`.
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
+	 */
+	private static function wooPublicationMeta(array $batch, array $published): array {
+		$publication = $published['publication'];
+		$readingRoomCatalog = (string)($batch['readingRoomCatalog'] ?? $batch['id']);
+
+		return [
+			'wooDecisionDate' => substr((string)$published['at'], 0, 10),
+			'wooRequestReference' => (string)($batch['caseReference'] ?? ''),
+			'wooCategory' => $publication['wooCategory'],
+			'publication' => $publication['id'],
+			'publicationUrl' => $publication['url'],
+			'attached' => $publication['attached'],
+			// What was written into each attached copy, by file name (published-file-carries-its-facts, REQ-PFF-002).
+			'embeddedTitles' => ($publication['embeddedTitles'] ?? []),
+			'documentCount' => (int)($batch['documentSummary']['total'] ?? 0),
+			'publishedCount' => count($published['listings']),
+			'decisionLetter' => (string)($batch['decisionLetter'] ?? ''),
+			'inventoryList' => (string)($batch['inventoryList'] ?? ''),
+			'listings' => $published['listings'],
+			'catalogType' => 'woo_reading_room',
+			'readingRoomUrl' => '/index.php/apps/opencatalogi/' . $readingRoomCatalog,
+		];
+	}//end wooPublicationMeta()
 
 	/**
 	 * Persist an object through the consumed OpenRegister ObjectService.

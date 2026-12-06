@@ -76,24 +76,19 @@ class WooRequestService implements InformationRequestServiceInterface {
 	 * @throws DomainException When nothing was asked for, or the channel is unknown.
 	 *
 	 * @spec openspec/specs/woo-request-intake/spec.md#requirement-a-woo-request-is-a-record-of-its-own-req-wri-001
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
 	public function receive(array $input, string $receivedBy, ?DateTimeInterface $now = null): array {
 		$asked = $this->requestedInformation(input: $input);
 		$channel = $this->channel(input: $input);
 
-		$receivedAt = new DateTimeImmutable('now', new DateTimeZone('UTC'));
-		if ($now !== null) {
-			$receivedAt = new DateTimeImmutable($now->format('Y-m-d\\TH:i:s.uP'));
-		}
+		$receivedAt = self::receivedAt(now: $now);
 
 		return [
 			'reference' => $this->mintReference(now: $receivedAt),
 			'receivedAt' => $receivedAt->format(DateTimeInterface::ATOM),
 			'requestedInformation' => $asked,
-			'requesterName' => trim((string)($input['requesterName'] ?? '')),
-			'requesterEmail' => trim((string)($input['requesterEmail'] ?? '')),
-			'requesterPhone' => trim((string)($input['requesterPhone'] ?? '')),
-			'requesterAddress' => trim((string)($input['requesterAddress'] ?? '')),
+			...self::requester(input: $input),
 			'channel' => $channel,
 			'status' => 'received',
 			// `dueAt` and `decidedAt` are deliberately ABSENT rather than null.
@@ -109,6 +104,41 @@ class WooRequestService implements InformationRequestServiceInterface {
 		];
 
 	}//end receive()
+
+	/**
+	 * The moment a request arrived: the given moment, or now (UTC).
+	 *
+	 * @param DateTimeInterface|null $now When it arrived; null for now.
+	 *
+	 * @return DateTimeImmutable The moment.
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
+	 */
+	private static function receivedAt(?DateTimeInterface $now): DateTimeImmutable {
+		if ($now === null) {
+			return new DateTimeImmutable('now', new DateTimeZone('UTC'));
+		}
+
+		return new DateTimeImmutable($now->format('Y-m-d\\TH:i:s.uP'));
+	}//end receivedAt()
+
+	/**
+	 * The requester's name, e-mail address, phone number and address, trimmed; empty when not given.
+	 *
+	 * @param array<string, mixed> $input What arrived.
+	 *
+	 * @return array{requesterName: string, requesterEmail: string, requesterPhone: string, requesterAddress: string}
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
+	 */
+	private static function requester(array $input): array {
+		$requester = [];
+		foreach (['requesterName', 'requesterEmail', 'requesterPhone', 'requesterAddress'] as $field) {
+			$requester[$field] = trim((string)($input[$field] ?? ''));
+		}
+
+		return $requester;
+	}//end requester()
 
 	/**
 	 * What the request asks for, trimmed.

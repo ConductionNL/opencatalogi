@@ -2154,35 +2154,51 @@ class PublicationService implements PublicationServiceInterface {
 	 * @throws ContainerExceptionInterface|NotFoundExceptionInterface
 	 *
 	 * @spec openspec/specs/federation/spec.md
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
 	private function tagLocalResults(array $results, bool $markDirectory, bool $withCatalogs): array {
 		if (empty($results) === true) {
 			return $results;
 		}
 
-		$catalogs = [];
-		if ($withCatalogs === true) {
-			$catalogs = $this->getLocalCatalogs();
+		$stamp = [];
+		if ($markDirectory === true) {
+			$stamp['directory'] = 'local';
 		}
 
+		if ($withCatalogs === true) {
+			$stamp['catalogs'] = $this->getLocalCatalogs();
+		}
+
+		// Local catalogs are stamped only when there are some.
+		return self::withSelfStamp(results: $results, stamp: array_filter($stamp));
+	}//end tagLocalResults()
+
+	/**
+	 * Each result with the stamp's keys set on its `@self` (created when missing or not an array).
+	 *
+	 * @param array                $results The results.
+	 * @param array<string, mixed> $stamp   The `@self` keys to set.
+	 *
+	 * @return array The stamped results.
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
+	 */
+	private static function withSelfStamp(array $results, array $stamp): array {
 		foreach ($results as &$publication) {
 			if (isset($publication['@self']) === false || is_array($publication['@self']) === false) {
 				$publication['@self'] = [];
 			}
 
-			if ($markDirectory === true) {
-				$publication['@self']['directory'] = 'local';
-			}
-
-			if (empty($catalogs) === false) {
-				$publication['@self']['catalogs'] = $catalogs;
+			foreach ($stamp as $key => $value) {
+				$publication['@self'][$key] = $value;
 			}
 		}
 
 		unset($publication);
 
 		return $results;
-	}//end tagLocalResults()
+	}//end withSelfStamp()
 
 	/**
 	 * Build the paginated envelope of a listing: results, totals and next/prev links.
@@ -2195,6 +2211,7 @@ class PublicationService implements PublicationServiceInterface {
 	 * @return array The envelope.
 	 *
 	 * @spec openspec/specs/federation/spec.md
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
 	private function buildListingPage(array $results, $total, int $offset, array $context): array {
 		$totalPages = 1;
@@ -2211,26 +2228,37 @@ class PublicationService implements PublicationServiceInterface {
 			'pages' => $totalPages,
 		];
 
-		$links = [
-			'next' => ($context['page'] + 1),
-			'prev' => ($context['page'] - 1),
-		];
-		if ($context['page'] >= $totalPages) {
-			unset($links['next']);
+		return $responseData + self::pageLinks(totalPages: (int)$totalPages, context: $context);
+	}//end buildListingPage()
+
+	/**
+	 * The next and previous links of one listing page, each only when that page exists.
+	 *
+	 * @param int   $totalPages The number of pages, at least 1.
+	 * @param array $context    Holds page, requestParams and baseUrl.
+	 *
+	 * @return array<string, string> `next` and/or `prev`, as URLs on the base URL with the request parameters.
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
+	 */
+	private static function pageLinks(int $totalPages, array $context): array {
+		$links = [];
+		if ($context['page'] < $totalPages) {
+			$links['next'] = ($context['page'] + 1);
 		}
 
-		if ($context['page'] <= 1) {
-			unset($links['prev']);
+		if ($context['page'] > 1) {
+			$links['prev'] = ($context['page'] - 1);
 		}
 
 		foreach ($links as $rel => $targetPage) {
 			$linkParams = $context['requestParams'];
 			$linkParams['_page'] = $targetPage;
-			$responseData[$rel] = $context['baseUrl'] . '?' . http_build_query($linkParams);
+			$links[$rel] = $context['baseUrl'] . '?' . http_build_query($linkParams);
 		}
 
-		return $responseData;
-	}//end buildListingPage()
+		return $links;
+	}//end pageLinks()
 
 	/**
 	 * The facets of a search response, unwrapped from a nested `facets.facets`, or null when absent.
