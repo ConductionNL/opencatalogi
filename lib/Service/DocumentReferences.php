@@ -171,13 +171,12 @@ class DocumentReferences implements DocumentReferencesInterface {
 			return false;
 		}
 
-		$data = $reference;
-		unset($data['id'], $data['@self']);
-		$data['reachable'] = $reachable;
-		$data['lastStatus'] = $status;
-		$data['lastCheckedAt'] = $checkedAt;
+		$data = array_diff_key($reference, ['id' => true, '@self' => true]);
 
-		return $this->saveCheck(scope: $scope, check: ['id' => $id, 'data' => $data]);
+		return $this->saveCheck(
+			scope: $scope,
+			check: ['id' => $id, 'data' => array_merge($data, ['reachable' => $reachable, 'lastStatus' => $status, 'lastCheckedAt' => $checkedAt])]
+		);
 	}//end recordCheck()
 
 	/**

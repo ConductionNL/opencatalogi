@@ -249,6 +249,7 @@ class MapStoredRefusalGrounds implements IRepairStep {
 	 * @param array{mapped: int, failed: int, unmapped: array<string, array>} $tally     The running tally.
 	 *
 	 * @return array{mapped: int, failed: int, unmapped: array<string, array>} The tally.
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
 	private function mapOne(object $objects, ObjectFindTarget $target, array $assessment, array $tally): array {
 		$grounds = $assessment['weigeringsgronden'] ?? [];
@@ -258,15 +259,32 @@ class MapStoredRefusalGrounds implements IRepairStep {
 			return $tally;
 		}
 
+		return $this->saveMapped(
+			store: ['objects' => $objects, 'target' => $target],
+			mapping: ['assessment' => $assessment, 'result' => self::map(codes: $grounds), 'tally' => $tally]
+		);
+	}//end mapOne()
+
+	/**
+	 * Save an assessment with its mapped grounds on the settled list and count the outcome.
+	 *
+	 * @param array{objects: object, target: ObjectFindTarget} $store   OpenRegister's object service and the register and schema.
+	 * @param array{assessment: array<string, mixed>, result: array{mapped: array<int, string>, unmapped: array<int, string>}, tally: array{mapped: int, failed: int, unmapped: array<string, array>}} $mapping The assessment, its mapped grounds and the running tally.
+	 *
+	 * @return array{mapped: int, failed: int, unmapped: array<string, array>} The tally.
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
+	 */
+	private function saveMapped(array $store, array $mapping): array {
+		['assessment' => $assessment, 'result' => $result, 'tally' => $tally] = $mapping;
 		$uuid = (string)($assessment['id'] ?? ($assessment['@self']['id'] ?? ''));
-		$result = self::map(codes: $grounds);
 		unset($assessment['@self']);
 		$assessment['weigeringsgronden'] = $result['mapped'];
 		$assessment['unmappedGrounds'] = $result['unmapped'];
 		$assessment['groundsListVersion'] = RefusalGrounds::SETTLED_LIST_VERSION;
 
 		try {
-			$objects->saveObject(object: $assessment, options: new ObjectSaveOptions(target: $target), _rbac: false, _multitenancy: false);
+			$store['objects']->saveObject(object: $assessment, options: new ObjectSaveOptions(target: $store['target']), _rbac: false, _multitenancy: false);
 		} catch (Throwable $e) {
 			$this->logger->error('MapStoredRefusalGrounds: saving an assessment failed', ['uuid' => $uuid, 'exception' => $e->getMessage()]);
 			$tally['failed']++;
@@ -279,7 +297,7 @@ class MapStoredRefusalGrounds implements IRepairStep {
 		}
 
 		return $tally;
-	}//end mapOne()
+	}//end saveMapped()
 
 	/**
 	 * A search row as a plain array.
