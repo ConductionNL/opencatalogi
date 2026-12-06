@@ -1524,6 +1524,7 @@ class DirectoryService implements DirectoryServiceInterface {
 	 * @return array The combined results, sources, facets and total
 	 *
 	 * @spec openspec/specs/federation/spec.md
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-2.3
 	 */
 	private function mergePeerPublications(array $targets, array $answers): array {
 		$combined = [
@@ -1531,35 +1532,54 @@ class DirectoryService implements DirectoryServiceInterface {
 			'sources' => [],
 			'facets' => [],
 			'total' => 0,
+			'seenIds' => [],
 		];
-		$seenIds = [];
 
 		foreach ($answers as $index => $answer) {
 			if ($answer === null || empty($answer['results']) === true) {
 				continue;
 			}
 
-			$target = $targets[$index];
-			$combined['sources'][$target['name']] = $target['url'];
-			$combined['total'] += $answer['total'];
+			$combined = $this->mergePeerAnswer(combined: $combined, peer: ['target' => $targets[$index], 'answer' => $answer]);
+		}
 
-			foreach ($answer['results'] as $item) {
-				$itemId = ($item['id'] ?? $item['uuid'] ?? uniqid());
-				if (isset($seenIds[$itemId]) === true) {
-					continue;
-				}
-
-				$combined['results'][] = $this->tagWithDirectory(item: $item, directoryName: $target['name']);
-				$seenIds[$itemId] = true;
-			}
-
-			if (empty($answer['facets']) === false) {
-				$combined['facets'] = $this->aggregateFacets(existingFacets: $combined['facets'], newFacets: $answer['facets']);
-			}
-		}//end foreach
-
+		unset($combined['seenIds']);
 		return $combined;
 	}//end mergePeerPublications()
+
+	/**
+	 * Add one peer's answer to the combined publications: its source, its total,
+	 * the publications not seen yet (tagged with the directory) and its facets.
+	 *
+	 * @param array $combined The publications combined so far, with the ids seen under `seenIds`
+	 * @param array $peer     The peer's request (`target`) and its parsed answer (`answer`)
+	 *
+	 * @return array The combined publications with this answer added
+	 *
+	 * @spec openspec/specs/federation/spec.md
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-2.3
+	 */
+	private function mergePeerAnswer(array $combined, array $peer): array {
+		['target' => $target, 'answer' => $answer] = $peer;
+		$combined['sources'][$target['name']] = $target['url'];
+		$combined['total'] += $answer['total'];
+
+		foreach ($answer['results'] as $item) {
+			$itemId = ($item['id'] ?? $item['uuid'] ?? uniqid());
+			if (isset($combined['seenIds'][$itemId]) === true) {
+				continue;
+			}
+
+			$combined['results'][] = $this->tagWithDirectory(item: $item, directoryName: $target['name']);
+			$combined['seenIds'][$itemId] = true;
+		}
+
+		if (empty($answer['facets']) === false) {
+			$combined['facets'] = $this->aggregateFacets(existingFacets: $combined['facets'], newFacets: $answer['facets']);
+		}
+
+		return $combined;
+	}//end mergePeerAnswer()
 
 	/**
 	 * Record on a federated publication which directory it came from, for faceting.

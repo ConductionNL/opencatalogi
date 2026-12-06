@@ -104,22 +104,15 @@ class CompletenessSweepService {
 	 * @return array{checked: int, changed: int, failed: int} The counts.
 	 *
 	 * @spec openspec/changes/archive/2026-11-25-publication-tells-its-source/specs/publications/spec.md#requirement-a-publication-records-whether-it-is-complete-and-public-req-pts-002
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-2.3
 	 */
 	public function sweep(DateTimeInterface $since, DateTimeInterface $now): array {
-		$counts   = ['checked' => 0, 'changed' => 0, 'failed' => 0];
-		$register = $this->config->getValueString('opencatalogi', 'publication_register', '');
-		$schema   = $this->config->getValueString('opencatalogi', 'publication_schema', '');
-		if ($register === '' || $schema === '' || $this->openRegisterAvailable() === false) {
+		$counts = ['checked' => 0, 'changed' => 0, 'failed' => 0];
+		$scope  = $this->sweepScope(since: $since, now: $now);
+		if ($scope === null) {
 			return $counts;
 		}
 
-		$scope = [
-			'objects'  => $this->container->get('OCA\OpenRegister\Service\ObjectService'),
-			'register' => $register,
-			'schema'   => $schema,
-			'since'    => $since,
-			'now'      => $now,
-		];
 		for ($page = 1; $page <= self::MAX_PAGES; $page++) {
 			$rows = $this->page(scope: $scope, page: $page);
 			foreach ($this->sweepRows(rows: $rows, scope: $scope) as $count => $added) {
@@ -133,6 +126,33 @@ class CompletenessSweepService {
 
 		return $counts;
 	}//end sweep()
+
+	/**
+	 * What one sweep reads: the object service, the publication register and schema, and its window; null when unconfigured or OpenRegister is missing.
+	 *
+	 * @param DateTimeInterface $since The previous pass.
+	 * @param DateTimeInterface $now   This pass.
+	 *
+	 * @return array{objects: object, register: string, schema: string, since: DateTimeInterface, now: DateTimeInterface}|null The scope.
+	 *
+	 * @spec openspec/changes/archive/2026-11-25-publication-tells-its-source/specs/publications/spec.md#requirement-a-publication-records-whether-it-is-complete-and-public-req-pts-002
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-2.3
+	 */
+	private function sweepScope(DateTimeInterface $since, DateTimeInterface $now): ?array {
+		$register = $this->config->getValueString('opencatalogi', 'publication_register', '');
+		$schema   = $this->config->getValueString('opencatalogi', 'publication_schema', '');
+		if ($register === '' || $schema === '' || $this->openRegisterAvailable() === false) {
+			return null;
+		}
+
+		return [
+			'objects'  => $this->container->get('OCA\OpenRegister\Service\ObjectService'),
+			'register' => $register,
+			'schema'   => $schema,
+			'since'    => $since,
+			'now'      => $now,
+		];
+	}//end sweepScope()
 
 	/**
 	 * Re-evaluate the publications of one page whose date passed, and count them.

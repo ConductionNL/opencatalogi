@@ -1784,37 +1784,53 @@ class PublicationQueryService implements PublicationQueryServiceInterface {
 	 *                                                pass-by-ref boundary.
 	 *
 	 * @return int|null Publication schema id when present in scope, null otherwise.
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-2.3
 	 */
 	private function resolvePublicationSchemaId(object $schemaMapper, array $scopeSchemas, array &$schemaSlugById): ?int {
 		$publicationSchemaId = null;
 		foreach ($scopeSchemas as $sid) {
 			$sidInt = (int)$sid;
-			if (array_key_exists($sidInt, $schemaSlugById) === true) {
-				$slug = $schemaSlugById[$sidInt];
-			} else {
-				try {
-					// $schemaMapper is typed `object` (OR is an optional dep, resolved
-					// via the container), so phpstan can't infer getSlug()'s return
-					// type — normalise to string|null (keep the `array<int, string|null>`
-					// shape of the by-ref cache intact).
-					$rawSlug = $schemaMapper->find($sidInt)->getSlug();
-					if (is_string($rawSlug) === true) {
-						$slug = $rawSlug;
-					} else {
-						$slug = null;
-					}
-				} catch (\Throwable $e) {
-					$schemaSlugById[$sidInt] = null;
-					continue;
-				}
-				$schemaSlugById[$sidInt] = $slug;
+			if (array_key_exists($sidInt, $schemaSlugById) === false) {
+				$schemaSlugById[$sidInt] = $this->schemaSlugOf(schemaMapper: $schemaMapper, schemaId: $sidInt);
 			}
-			if ($slug === 'publication' && $publicationSchemaId === null) {
-				$publicationSchemaId = $sidInt;
+
+			if ($schemaSlugById[$sidInt] === 'publication') {
+				$publicationSchemaId = ($publicationSchemaId ?? $sidInt);
 			}
 		}
+
 		return $publicationSchemaId;
 	}//end resolvePublicationSchemaId()
+
+	/**
+	 * The slug of one schema as the SchemaMapper gives it, or null when it has none or the lookup failed.
+	 *
+	 * $schemaMapper is typed `object` (OR is an optional dependency, resolved via the
+	 * container), so phpstan cannot infer getSlug()'s return type: a slug that is not
+	 * a string is normalised to null, keeping the slug cache `array<int, string|null>`.
+	 *
+	 * @param object $schemaMapper OR SchemaMapper.
+	 * @param int    $schemaId     The schema id.
+	 *
+	 * @return string|null The slug.
+	 *
+	 * @spec openspec/specs/search/spec.md
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-2.3
+	 */
+	private function schemaSlugOf(object $schemaMapper, int $schemaId): ?string {
+		try {
+			$slug = $schemaMapper->find($schemaId)->getSlug();
+		} catch (\Throwable $e) {
+			return null;
+		}
+
+		if (is_string($slug) === true) {
+			return $slug;
+		}
+
+		return null;
+	}//end schemaSlugOf()
 
 	/**
 	 * Extract the numeric schema id from a serialized object row's `@self.schema`.

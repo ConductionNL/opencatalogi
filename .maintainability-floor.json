@@ -1,6 +1,6 @@
 {
-  "measured_at": "2026-12-05T21:40:55Z",
-  "commit": "5e99d0feb6336ee4a466524f667da5178396b7ec",
+  "measured_at": "2026-12-05T23:53:29Z",
+  "commit": "e43eb114c8cd5ac87f9bd5783b72081b448ddfcc",
   "tool_version": "estimator sha256:606ef9509508; lizard 1.24.3; jscpd 4.0.5; profile five-star",
   "tolerance": 0.01,
   "overall": 4.84,
@@ -12,8 +12,8 @@
     "volume": null,
     "duplication": 4.34,
     "unit_size": 4.64,
-    "unit_complexity": 4.86,
-    "unit_interfacing": 4.59,
+    "unit_complexity": 4.87,
+    "unit_interfacing": 4.6,
     "module_coupling": 5.44,
     "component_independence": null,
     "component_entanglement": null
