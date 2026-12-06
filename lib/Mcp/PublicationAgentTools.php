@@ -55,13 +55,6 @@ class PublicationAgentTools {
 	private const OBJECTS = 'OCA\OpenRegister\Service\ObjectService';
 
 	/**
-	 * OpenRegister's recorder of app tool invocations on its audit trail.
-	 *
-	 * @var string
-	 */
-	public const RECORDER = 'OCA\OpenRegister\Contract\ToolInvocationRecorderInterface';
-
-	/**
 	 * Build the tools.
 	 *
 	 * @param ContainerInterface   $container The container OpenRegister's object service comes from.
@@ -107,10 +100,7 @@ class PublicationAgentTools {
 		reach: 'instance',
 	)]
 	public function createDraftPublication(array $publication): array {
-		return $this->recorded(
-			call: ['tool' => 'createDraftPublication', 'arguments' => ['publication' => $publication]],
-			result: $this->createDraft(publication: $publication)
-		);
+		return $this->createDraft(publication: $publication);
 	}//end createDraftPublication()
 
 	/**
@@ -185,7 +175,7 @@ class PublicationAgentTools {
 		reach: 'external',
 	)]
 	public function publishPublication(array $ids): array {
-		return $this->recorded(call: ['tool' => 'publishPublication', 'arguments' => ['ids' => $ids]], result: $this->publishIds(ids: $ids));
+		return $this->publishIds(ids: $ids);
 	}//end publishPublication()
 
 	/**
@@ -247,10 +237,7 @@ class PublicationAgentTools {
 	public function depublishPublication(array $ids, string $reason): array {
 		$arguments = ['ids' => $ids, 'reason' => $reason];
 
-		return $this->recorded(
-			call: ['tool' => 'depublishPublication', 'arguments' => $arguments],
-			result: $this->stageThroughTask(action: AgentWithdrawalInterface::DEPUBLISH, arguments: $arguments)
-		);
+		return $this->stageThroughTask(action: AgentWithdrawalInterface::DEPUBLISH, arguments: $arguments);
 	}//end depublishPublication()
 
 	/**
@@ -284,10 +271,7 @@ class PublicationAgentTools {
 	public function archivePublication(array $ids, string $reason): array {
 		$arguments = ['ids' => $ids, 'reason' => $reason];
 
-		return $this->recorded(
-			call: ['tool' => 'archivePublication', 'arguments' => $arguments],
-			result: $this->stageThroughTask(action: AgentWithdrawalInterface::ARCHIVE, arguments: $arguments)
-		);
+		return $this->stageThroughTask(action: AgentWithdrawalInterface::ARCHIVE, arguments: $arguments);
 	}//end archivePublication()
 
 	/**
@@ -324,42 +308,6 @@ class PublicationAgentTools {
 		return ['success' => $answer['refused'] === [], 'staged' => $answer['staged'], 'refused' => $answer['refused']];
 	}//end stageThroughTask()
 
-	/**
-	 * Record the invocation on OpenRegister's hash-chained audit trail, then hand the answer back.
-	 *
-	 * OpenRegister's recorder writes `mcp.<tool>` as the signed-in user (the person the agent acts for)
-	 * with the tool id, a digest of the arguments and a summary of the answer, never the raw arguments.
-	 * Without OpenRegister's recorder the answer is returned unrecorded; a failed write is OpenRegister's
-	 * to log and never changes the answer.
-	 *
-	 * @param array{tool: string, arguments: array<string, mixed>} $call   The tool's name, without the app prefix, and
-	 *                                                                    the arguments as the agent sent them.
-	 * @param array<string, mixed>                                 $result The tool's answer.
-	 *
-	 * @return array<string, mixed> The answer, unchanged.
-	 *
-	 * @spec openspec/changes/hermiq-ai-tooling/specs/mcp-tool-surface/spec.md#requirement-every-agent-write-is-attributed-to-the-agent-principal-in-the-audit-trail-req-010
-	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
-	 */
-	private function recorded(array $call, array $result): array {
-		try {
-			$recorder = $this->container->get(self::RECORDER);
-		} catch (\Throwable) {
-			return $result;
-		}
-
-		// OpenRegister points the row at the answer's top-level `id`; a created draft carries it under `publication`.
-		$recordedResult = $result;
-		if (isset($result['publication']['id']) === true) {
-			$recordedResult['id'] = $result['publication']['id'];
-		}
-
-		if (is_object($recorder) === true && method_exists($recorder, 'record') === true) {
-			$recorder->record(AppIdentity::APP_ID . '.' . $call['tool'], $call['arguments'], $recordedResult);
-		}
-
-		return $result;
-	}//end recorded()
 
 	/**
 	 * The staging service, from the container; null when it cannot be built.
