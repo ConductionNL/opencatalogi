@@ -162,6 +162,8 @@ Doe een [featureverzoek](https://github.com/OpenCatalogi/.github/issues/new/choo
 			<step>OCA\OpenCatalogi\Repair\InitializeSettings</step>
 			<!-- Right after InitializeSettings: the imported read rule requires the stored state published, so every legacy publication gets its state before anything reads it (publication-lifecycle-on-or REQ-PLC-007). Idempotent. -->
 			<step>OCA\OpenCatalogi\Repair\BackfillPublicationLifecycleState</step>
+			<!-- After InitializeSettings and the lifecycle backfill (which must follow InitializeSettings directly): fills the value lists (woo-compliance REQ-WVC-002) when the vocabulary register holds none of a scheme, so an instance whose daily refresh never ran can publish. Downloads nothing when every list is there; never fails the upgrade. -->
+			<step>OCA\OpenCatalogi\Repair\FillEmptyValueLists</step>
 			<!-- After InitializeSettings: hands the stored Woo requests to dossiq and stops their timers here (woo-request-intake-hands-over-to-dossiq REQ-WHD-003). -->
 			<step>OCA\OpenCatalogi\Repair\HandWooRequestsToDossiq</step>
 			<!--
@@ -336,6 +338,8 @@ Doe een [featureverzoek](https://github.com/OpenCatalogi/.github/issues/new/choo
 		-->
 		<install>
 			<step>OCA\OpenCatalogi\Repair\InitializeSettings</step>
+			<!-- The first fill of the value lists, before the first cron tick: without it every Woo publication is refused as incomplete until TooiSchemeRefresh has run once (woo-compliance REQ-WVC-002). -->
+			<step>OCA\OpenCatalogi\Repair\FillEmptyValueLists</step>
 			<step>OCA\OpenCatalogi\Repair\CreatePublishersGroup</step>
 		</install>
 	</repair-steps>

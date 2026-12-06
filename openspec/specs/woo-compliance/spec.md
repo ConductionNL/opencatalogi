@@ -1301,6 +1301,14 @@ A daily `TimedJob` `TooiSchemeRefresh` SHALL, for each scheme OpenCatalogi uses,
 - **WHEN** the job runs
 - **THEN** nothing is imported, the 40 concepts stay active and a failure is raised
 
+#### Scenario: A fresh install does not wait for the first cron tick
+<!-- @e2e exclude Install-time repair step against a register double; proven by FillEmptyValueListsTest::testAnEmptySchemeIsFilledAtInstall and ::testFilledListsAreNotDownloadedAgain. -->
+
+- **GIVEN** a new instance on which OpenCatalogi is installed and the vocabulary register holds none of its schemes
+- **WHEN** the install's repair steps run (before any cron tick, for example an example set installed right after `occ app:enable`)
+- **THEN** the same guarded refresh the daily job runs fills the lists, so a Woo publication with a valid `wooCategory` and `soortHandeling` can be published
+- **AND** a register that already holds every scheme downloads nothing, and a failed download fails neither the install nor the upgrade
+
 ### Requirement: Refusal grounds come from dossiq, with a read-only snapshot for redaction only (REQ-WVC-003)
 
 `WooService::WEIGERINGSGRONDEN` SHALL be removed. `OCA\OpenCatalogi\Service\Disclosure\RefusalGrounds::list(): array` SHALL, when dossiq is installed, answer `OCA\Dossiq\Woo\WooRefusalGrounds::list()` (keys `id, code, article, paragraph, letter, label, description, parent, status, legalSource`), and SHALL let `WooRefusalGroundsUnavailable` propagate. When dossiq is not installed, it SHALL answer the entries of `lib/Settings/woo-refusal-grounds.snapshot.json`, a vendored copy of dossiq's REQ-WRG-008 snapshot with its version, marked `source: snapshot`. `WooService::updateAssessment()` SHALL accept a ground only when its `code` is in that list, and the assessment form SHALL offer the list. The snapshot SHALL serve only the redaction assessment of publication batches (row 4.8); it SHALL NOT be offered to any Woo request path (D12). The Woo settings SHALL say, when the snapshot is in use, that the grounds come from a fixed copy, can be picked but not edited, and are maintained in dossiq. A repair step SHALL map stored `weigeringsgronden` codes on `wooAssessment` to dossiq's codes with the mapping dossiq's REQ-WRG-006 uses, leave an unmappable code as it is, flag it, and list it.
