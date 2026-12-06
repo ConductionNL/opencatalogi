@@ -410,7 +410,7 @@ class ErrorReportControllerTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#3-unit-size-450---468
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#3-unit-size-450---468
 	 */
 	public function testAFailingCatalogueReadTakesNoReport(): void {
 		$this->catalogs->method('getCatalogBySlug')->willThrowException(new \RuntimeException('OpenRegister is unavailable'));
@@ -427,7 +427,7 @@ class ErrorReportControllerTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#3-unit-size-450---468
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#3-unit-size-450---468
 	 */
 	public function testWithoutAReportSchemaNothingIsStored(): void {
 		$this->errorReportSchema = '';

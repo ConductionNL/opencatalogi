@@ -102,7 +102,7 @@ class HandoverMiddleware extends Middleware {
 	 * @SuppressWarnings(PHPMD.UnusedFormalParameter) Middleware fixes the signature; the answer depends on the exception alone.
 	 *
 	 * @spec openspec/changes/woo-request-intake-hands-over-to-dossiq/specs/woo-request-intake/spec.md#requirement-with-nothing-left-to-migrate-the-request-schema-is-read-only-req-whd-004
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
 	public function afterException($controller, $methodName, \Exception $exception): Response {
 		if (($exception instanceof RuntimeException) === false) {
@@ -122,7 +122,7 @@ class HandoverMiddleware extends Middleware {
 	 * @throws RuntimeException Anything that is not one of the markers.
 	 *
 	 * @spec openspec/changes/woo-request-intake-hands-over-to-dossiq/specs/woo-request-intake/spec.md#requirement-with-nothing-left-to-migrate-the-request-schema-is-read-only-req-whd-004
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
 	private function answerFor(RuntimeException $exception): Response {
 		$message = $exception->getMessage();

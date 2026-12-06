@@ -155,7 +155,7 @@ class WithheldFromPublicationStore {
 	 *
 	 * @throws RuntimeException When OpenRegister is not there, or the register is larger than the scan cap.
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing
 	 */
 	private function findBatch(ObjectFindTarget $target, string $publicationId): ?array {
 		for ($page = 1; $page <= self::MAX_BATCH_PAGES; $page++) {
@@ -231,7 +231,7 @@ class WithheldFromPublicationStore {
 	 *
 	 * @throws RuntimeException When OpenRegister is not there.
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing
 	 */
 	private function search(ObjectFindTarget $target, array $filters): array {
 		$result = $this->objects()->searchObjectsPaginated(

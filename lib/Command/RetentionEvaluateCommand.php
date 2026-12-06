@@ -97,7 +97,7 @@ class RetentionEvaluateCommand extends MaintenanceCommand {
 	 * @return array<int, string>
 	 *
 	 * @spec openspec/changes/archive/2026-11-20-integration-maintenance-commands/specs/maintenance-commands/spec.md
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	private static function resultLines(array $result, bool $apply): array {
 		$lines = [];
@@ -119,7 +119,7 @@ class RetentionEvaluateCommand extends MaintenanceCommand {
 	 * @return string
 	 *
 	 * @spec openspec/changes/archive/2026-11-20-integration-maintenance-commands/specs/maintenance-commands/spec.md
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	private static function countsLine(array $result, bool $apply): string {
 		$mode = 'Dry run, nothing changed';

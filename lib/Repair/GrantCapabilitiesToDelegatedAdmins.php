@@ -75,7 +75,7 @@ class GrantCapabilitiesToDelegatedAdmins implements IRepairStep {
 	 * @return void
 	 *
 	 * @spec openspec/changes/archive/2026-11-25-woo-access-boundary-hardening/specs/woo-compliance/spec.md#requirement-capabilities-are-rights-granted-per-group-req-wab-004
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	public function run(IOutput $output): void {
 		if ($this->appManager->isEnabledForAnyone('openregister') === false) {
@@ -106,7 +106,7 @@ class GrantCapabilitiesToDelegatedAdmins implements IRepairStep {
 	 *
 	 * @return string What was done, for the repair output.
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 * @spec openspec/changes/archive/2026-11-25-woo-access-boundary-hardening/specs/woo-compliance/spec.md#requirement-capabilities-are-rights-granted-per-group-req-wab-004
 	 */
 	private function grant(array $groups, object $mapper): string {
@@ -129,7 +129,7 @@ class GrantCapabilitiesToDelegatedAdmins implements IRepairStep {
 	 *
 	 * @return array<string, mixed> The authorization.
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	private static function authorizationOf(object $schema): array {
 		$authorization = $schema->getAuthorization();

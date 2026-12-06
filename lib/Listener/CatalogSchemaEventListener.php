@@ -72,7 +72,7 @@ class CatalogSchemaEventListener implements IEventListener {
 	 * @psalm-suppress InvalidArgument OpenRegister events extend OCP Event.
 	 *
 	 * @spec openspec/specs/catalogs/spec.md
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	public function handle(Event $event): void {
 		if ($event instanceof ObjectCreatingEvent === false
@@ -103,7 +103,7 @@ class CatalogSchemaEventListener implements IEventListener {
 	 * @return void
 	 *
 	 * @spec openspec/specs/catalogs/spec.md
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	private function applyRewrites(ObjectCreatingEvent|ObjectUpdatingEvent $event, array $modified): void {
 		if ($modified === []) {

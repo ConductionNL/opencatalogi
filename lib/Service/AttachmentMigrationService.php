@@ -210,7 +210,7 @@ class AttachmentMigrationService implements AttachmentMigrationServiceInterface 
 	 * @return object|null The publication, or null when it cannot be found.
 	 *
 	 * @spec openspec/changes/attachments-are-files/specs/publication-attachments/spec.md#requirement-an-attachment-is-a-file-on-the-publication-req-att-101
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	public function findPublication(object $objectService, array $link): ?object {
 		if ($link['id'] !== null) {
@@ -236,7 +236,7 @@ class AttachmentMigrationService implements AttachmentMigrationServiceInterface 
 	 *
 	 * @return object|null The publication.
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	private function findBySlug(object $objectService, string $slug): ?object {
 		// The slug lives in the object's `@self` metadata, not in its data, and

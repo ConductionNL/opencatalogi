@@ -79,7 +79,7 @@ class ReadyPublicationsController extends Controller {
 	 *
 	 * @spec openspec/changes/publication-lifecycle-on-or/specs/publications/spec.md#requirement-a-caller-lists-exactly-the-publications-ready-to-publish-req-plc-005
 	 * @spec openspec/changes/publication-relations-place-and-source-ids/tasks.md#task-2.3
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 *
 	 * @no-admin-idor-exempt Takes no object id: the list is read through OpenRegister's object
 	 *   service with RBAC on (ReadyPublicationsService::ready()), so each caller sees only the
@@ -112,7 +112,7 @@ class ReadyPublicationsController extends Controller {
 	 *
 	 * @return JSONResponse
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 * @spec openspec/changes/publication-lifecycle-on-or/specs/publications/spec.md#requirement-a-caller-lists-exactly-the-publications-ready-to-publish-req-plc-005
 	 */
 	private function readyAnswer(?DateTimeImmutable $since): JSONResponse {
@@ -138,7 +138,7 @@ class ReadyPublicationsController extends Controller {
 	 *
 	 * @return string The trimmed value.
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	private function param(string $key): string {
 		return trim((string)$this->request->getParam($key, ''));
@@ -151,7 +151,7 @@ class ReadyPublicationsController extends Controller {
 	 *
 	 * @return DateTimeImmutable|null
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	private static function moment(string $value): ?DateTimeImmutable {
 		if ($value === '') {

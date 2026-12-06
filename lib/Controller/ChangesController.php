@@ -106,7 +106,7 @@ class ChangesController extends Controller {
 	 *
 	 * @spec openspec/changes/oai-pmh-endpoint/specs/oai-pmh-endpoint/spec.md#requirement-a-re-user-asks-what-changed-since-a-moment-oai-006
 	 * @spec openspec/changes/oai-pmh-endpoint/specs/oai-pmh-endpoint/spec.md#requirement-a-withdrawn-record-is-reported-not-shown-oai-007
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	#[PublicPage]
 	#[NoCSRFRequired]
@@ -137,7 +137,7 @@ class ChangesController extends Controller {
 	 * @throws MalformedChangesParameterException When `since` or `cursor` cannot be read.
 	 * @throws RuntimeException When OpenRegister refuses the anonymous read.
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	private function changesAnswer(string $catalogSlug): JSONResponse {
 		$since = $this->changes->parseSince(since: $this->request->getParam('since'));
@@ -163,7 +163,7 @@ class ChangesController extends Controller {
 	 *
 	 * @return JSONResponse The 400.
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	private function malformedParameterResponse(MalformedChangesParameterException $exception): JSONResponse {
 		return $this->withCors(

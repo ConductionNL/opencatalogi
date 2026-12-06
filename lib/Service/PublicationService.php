@@ -438,7 +438,7 @@ class PublicationService implements PublicationServiceInterface {
 	 * @throws ContainerExceptionInterface|NotFoundExceptionInterface
 	 *
 	 * @spec openspec/specs/publications/spec.md
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	public function getCatalogFilters(null|string|int $catalogId = null): array {
 		// Create cache key based on catalog ID.
@@ -474,7 +474,7 @@ class PublicationService implements PublicationServiceInterface {
 	 * @return array{registers: array<string>, schemas: array<string>} No registers and no schemas.
 	 *
 	 * @spec openspec/specs/publications/spec.md
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	private function noCatalogFilters(): array {
 		$this->availableRegisters = [];
@@ -494,7 +494,7 @@ class PublicationService implements PublicationServiceInterface {
 	 * @return array{registers: array<string>, schemas: array<string>} The filters.
 	 *
 	 * @spec openspec/specs/publications/spec.md
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	private function cachedCatalogFilters(string $cacheKey): array {
 		$result = [
@@ -1446,7 +1446,7 @@ class PublicationService implements PublicationServiceInterface {
 	 * @NoCSRFRequired
 	 *
 	 * @spec openspec/specs/publications/spec.md
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#3-unit-size
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#3-unit-size
 	 */
 	public function download(
 		string $id,
@@ -1500,7 +1500,7 @@ class PublicationService implements PublicationServiceInterface {
 	 *                            caller may not read the object; or the error the metadata
 	 *                            renderer answered (the ZIP is then removed)
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#3-unit-size
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#3-unit-size
 	 */
 	private function buildDownloadZip(mixed $objectService, string $id): array|JSONResponse
 	{
@@ -1555,7 +1555,7 @@ class PublicationService implements PublicationServiceInterface {
 	 *
 	 * @throws Exception When the file cannot be read
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#3-unit-size
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#3-unit-size
 	 */
 	private function readAndRemoveZip(string $zipPath): string
 	{
@@ -1575,7 +1575,7 @@ class PublicationService implements PublicationServiceInterface {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#3-unit-size
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#3-unit-size
 	 */
 	private function removeTemporaryFile(string $path): void
 	{
@@ -1753,7 +1753,7 @@ class PublicationService implements PublicationServiceInterface {
 	 *
 	 * @spec openspec/specs/publications/spec.md
 	 * @spec openspec/changes/authenticated-read-parity/specs/catalogs/spec.md
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	private function filterUnwantedProperties(array $objects): array {
 		$isAnonymous = $this->isAnonymousCaller();
@@ -2153,7 +2153,7 @@ class PublicationService implements PublicationServiceInterface {
 	 * @throws ContainerExceptionInterface|NotFoundExceptionInterface
 	 *
 	 * @spec openspec/specs/federation/spec.md
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
 	private function tagLocalResults(array $results, bool $markDirectory, bool $withCatalogs): array {
 		if (empty($results) === true) {
@@ -2181,7 +2181,7 @@ class PublicationService implements PublicationServiceInterface {
 	 *
 	 * @return array The stamped results.
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
 	private static function withSelfStamp(array $results, array $stamp): array {
 		foreach ($results as &$publication) {
@@ -2210,7 +2210,7 @@ class PublicationService implements PublicationServiceInterface {
 	 * @return array The envelope.
 	 *
 	 * @spec openspec/specs/federation/spec.md
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
 	private function buildListingPage(array $results, $total, int $offset, array $context): array {
 		$totalPages = 1;
@@ -2238,7 +2238,7 @@ class PublicationService implements PublicationServiceInterface {
 	 *
 	 * @return array<string, string> `next` and/or `prev`, as URLs on the base URL with the request parameters.
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
 	private static function pageLinks(int $totalPages, array $context): array {
 		$links = [];
@@ -2962,7 +2962,7 @@ class PublicationService implements PublicationServiceInterface {
 	 * @return array The ordered results
 	 *
 	 * @spec openspec/specs/federation/spec.md
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-2.3
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-2.3
 	 */
 	private function applyCumulativeOrdering(array $results, array $queryParams): array {
 		return (new CumulativeOrdering())->order(results: $results, queryParams: $queryParams);

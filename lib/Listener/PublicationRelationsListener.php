@@ -91,7 +91,7 @@ class PublicationRelationsListener implements IEventListener {
 	 * @return void
 	 *
 	 * @spec openspec/changes/publication-relations-place-and-source-ids/specs/publications/spec.md#requirement-a-publication-carries-its-source-identifiers-searchable-req-prs-003
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	private function check(ObjectCreatingEvent|ObjectUpdatingEvent $event, ObjectEntity $object): void {
 		if ($this->isPublication(object: $object) === false) {
@@ -119,7 +119,7 @@ class PublicationRelationsListener implements IEventListener {
 	 * @return void
 	 *
 	 * @spec openspec/changes/publication-relations-place-and-source-ids/specs/publications/spec.md#requirement-a-publication-carries-its-source-identifiers-searchable-req-prs-003
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	private static function mirrorCaseReference(ObjectCreatingEvent|ObjectUpdatingEvent $event, array $data): void {
 		$identifiers = (new PublicationLinkRules())->withMirroredCaseReference(data: $data);

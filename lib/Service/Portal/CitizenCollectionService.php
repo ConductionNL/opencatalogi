@@ -209,7 +209,7 @@ class CitizenCollectionService implements CitizenCollectionServiceInterface {
 	 * @throws PortalNotFoundException When the dossier is not the owner's.
 	 * @throws PortalInputException When a new dossier has no title or the owner has too many.
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
 	private function targetDossier(string $owner, array $wanted): array {
 		['collection' => $collectionId, 'title' => $title] = $wanted;
@@ -268,7 +268,7 @@ class CitizenCollectionService implements CitizenCollectionServiceInterface {
 	 * @throws PortalInputException When the note is too long.
 	 *
 	 * @spec openspec/changes/citizen-collections/specs/citizen-collections/spec.md#requirement-a-resident-removes-items-and-writes-notes-req-ccol-003
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-1.2
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-1.2
 	 */
 	public function note(string $owner, string $collectionId, string $itemId, string $note): array {
 		$note = $this->input->text(value: $note, max: self::MAX_NOTE, field: 'note');
@@ -287,7 +287,7 @@ class CitizenCollectionService implements CitizenCollectionServiceInterface {
 	 *
 	 * @throws PortalNotFoundException When the item is not in the dossier.
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-1.2
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-1.2
 	 */
 	private function noted(array $dossier, array $note): array {
 		if ($note['itemId'] === '') {

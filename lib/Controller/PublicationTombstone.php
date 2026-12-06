@@ -191,7 +191,7 @@ class PublicationTombstone {
 	 * @return array<string, mixed>|null The depublication.
 	 *
 	 * @spec openspec/changes/archive/2026-11-25-publication-withdrawal-aftercare/specs/publications/spec.md#requirement-a-withdrawn-publication-answers-with-a-tombstone-about-the-withdrawal-req-pwa-002
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	private function latestDepublication(object $objectService, string $publicationId): ?array {
 		$result = self::attempt(
@@ -216,7 +216,7 @@ class PublicationTombstone {
 	 *
 	 * @return array<string, mixed> The query.
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	private function depublicationQuery(string $publicationId): array {
 		return [
@@ -234,7 +234,7 @@ class PublicationTombstone {
 	 *
 	 * @return array<string, mixed>|null The latest withdrawal, or null.
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	private static function latestWithdrawal(array $rows, string $publicationId): ?array {
 		$latest = null;

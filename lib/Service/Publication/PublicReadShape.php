@@ -36,7 +36,7 @@ use OCA\OpenCatalogi\Service\CatalogiService;
  *
  * @spec openspec/specs/publications/spec.md
  * @spec openspec/changes/authenticated-read-parity/specs/catalogs/spec.md
- * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+ * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
  */
 final class PublicReadShape {
 	/**
@@ -51,7 +51,7 @@ final class PublicReadShape {
 	 * @return mixed The object as an array.
 	 *
 	 * @spec openspec/specs/publications/spec.md
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	public function shape($object, bool $isAnonymous): mixed {
 		$objectArray = $object;
@@ -83,7 +83,7 @@ final class PublicReadShape {
 	 * @return array<string, mixed> The trimmed `@self`.
 	 *
 	 * @spec openspec/changes/authenticated-read-parity/specs/catalogs/spec.md
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	private function publicSelf(array $self, bool $isAnonymous): array {
 		if ($isAnonymous === true) {

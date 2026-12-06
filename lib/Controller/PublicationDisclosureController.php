@@ -70,7 +70,7 @@ class PublicationDisclosureController extends Controller {
 	 * @param PublishedCollectionsServiceInterface $collectionsService The configured published set.
 	 * @param CallerRights $caller The signed-in user and the capability rights they hold (REQ-WAB-004).
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
 	public function __construct(
 		$appName,

@@ -81,7 +81,7 @@ class PublicationLinksRewriteService {
 	 * @return array{checked: int, changed: int, failed: int} The counts.
 	 *
 	 * @spec openspec/changes/archive/2026-11-25-publication-tells-its-source/specs/publications/spec.md#requirement-a-publication-carries-its-public-page-and-its-officer-page-req-pts-001
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	public function rewrite(): array {
 		$counts = ['checked' => 0, 'changed' => 0, 'failed' => 0];
@@ -110,7 +110,7 @@ class PublicationLinksRewriteService {
 	 *
 	 * @return array{register: string, schema: string}|null The scope.
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	private function publicationScope(): ?array {
 		$register = $this->config->getValueString('opencatalogi', 'publication_register', '');
@@ -130,7 +130,7 @@ class PublicationLinksRewriteService {
 	 *
 	 * @return array<int, mixed> The listed rows.
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	private function publicationPage(object $objects, array $query): array {
 		return array_values(
@@ -146,7 +146,7 @@ class PublicationLinksRewriteService {
 	 *
 	 * @return array{checked: int, changed: int, failed: int} The counts.
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	private function counted(array $counts, string $outcome): array {
 		$counts['checked']++;
@@ -165,7 +165,7 @@ class PublicationLinksRewriteService {
 	 *
 	 * @return string `changed`, `unchanged` or `failed`.
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-1.2
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-1.2
 	 */
 	private function rewriteOne(object $objects, array $job): string {
 		$row = $job['row'];

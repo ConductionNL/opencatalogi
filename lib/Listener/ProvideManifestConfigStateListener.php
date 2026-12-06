@@ -117,7 +117,7 @@ class ProvideManifestConfigStateListener implements IEventListener {
 	 * @spec exclude ADR-040 AppHost gap fix; relocates UiController's specced initial-state provision, controller-independent.
 	 * @spec openspec/changes/fix-woo-capability-provisioning/specs/woo-transparency/spec.md#requirement-every-manifest-resolve-sentinel-is-backed-by-provided-initial-state-woo-prov-003
 	 * @spec openspec/specs/features-roadmap/spec.md#requirement-the-features-and-roadmap-page-lists-the-shipped-features-frm-001
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	public function handle(Event $event): void {
 		if ($this->rendersTheSpa(event: $event) === false) {
@@ -144,7 +144,7 @@ class ProvideManifestConfigStateListener implements IEventListener {
 	 *
 	 * @return bool True for this app's `index` template.
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	private function rendersTheSpa(Event $event): bool {
 		if (($event instanceof BeforeTemplateRenderedEvent) === false) {
@@ -166,7 +166,7 @@ class ProvideManifestConfigStateListener implements IEventListener {
 	 * @return void
 	 *
 	 * @spec openspec/changes/fix-woo-capability-provisioning/specs/woo-transparency/spec.md#requirement-every-manifest-resolve-sentinel-is-backed-by-provided-initial-state-woo-prov-003
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	private function provideManifestConfig(): void {
 		foreach (self::MANIFEST_CONFIG_KEYS as $key) {

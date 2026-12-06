@@ -47,7 +47,7 @@ trait CapabilityGuard {
 	 * @return JSONResponse|null The refusal, or null to go on.
 	 *
 	 * @spec openspec/changes/archive/2026-11-25-woo-access-boundary-hardening/specs/woo-compliance/spec.md#requirement-capabilities-are-rights-granted-per-group-req-wab-004
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
 	private function requireCapability(string $verb): ?JSONResponse {
 		if ($this->caller->may(verb: $verb) === true) {

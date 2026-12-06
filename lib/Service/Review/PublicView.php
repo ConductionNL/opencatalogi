@@ -81,7 +81,7 @@ class PublicView {
 	 *
 	 * @spec openspec/changes/archive/2026-11-29-woo-review-surface/specs/woo-transparency/spec.md#requirement-the-reviewer-sees-each-document-as-the-public-will-req-wrv-001
 	 * @spec openspec/changes/archive/2026-11-29-woo-review-surface/specs/woo-transparency/spec.md#requirement-the-redaction-log-records-what-was-removed-and-on-which-ground-req-wrv-003
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-1.2
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-1.2
 	 */
 	public function document(string $documentId, array $assessment, array $batch): array {
 		return $this->shownDocument(assessment: array_merge($assessment, ['@documentId' => $documentId]), batch: $batch);
@@ -95,7 +95,7 @@ class PublicView {
 	 *
 	 * @return array<string, mixed>
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-1.2
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-1.2
 	 */
 	private function shownDocument(array $assessment, array $batch): array {
 		$kind = (string)($assessment['assessment'] ?? '');

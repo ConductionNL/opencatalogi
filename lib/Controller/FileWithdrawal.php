@@ -70,7 +70,7 @@ final class FileWithdrawal {
 	 * @spec openspec/specs/publications/spec.md#requirement-one-document-comes-down-without-its-publication-req-ppw-004
 	 * @spec openspec/changes/archive/2026-11-25-publication-withdrawal-aftercare/tasks.md#task-3.2
 	 * @spec openspec/changes/archive/2026-11-25-publication-withdrawal-aftercare/tasks.md#task-3.3
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	public function withdraw(string $fileId, array $loaded): JSONResponse {
 		['id' => $id, 'publication' => $publication] = $loaded;
@@ -119,7 +119,7 @@ final class FileWithdrawal {
 	 * @return JSONResponse The recorded republication, or the refusal.
 	 *
 	 * @spec openspec/changes/attachments-are-files/specs/publication-attachments/spec.md#requirement-a-withdrawn-attachment-stays-withdrawn-req-att-104
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	public function republish(string $fileId, array $loaded): JSONResponse {
 		['id' => $id, 'publication' => $publication] = $loaded;
@@ -163,7 +163,7 @@ final class FileWithdrawal {
 	 *
 	 * @return JSONResponse|null Null when the file is down, else the 404 or 500 that says which step failed.
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 * @spec openspec/changes/attachments-are-files/specs/publication-attachments/spec.md#requirement-a-withdrawn-attachment-carries-its-withdrawal-on-the-file-req-att-103
 	 */
 	private function takeFileDown(object $publication, int $fileId): ?JSONResponse {
@@ -187,7 +187,7 @@ final class FileWithdrawal {
 	 *
 	 * @return JSONResponse|null Null when the file is back, else the 404 or 500 that says which step failed.
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 * @spec openspec/changes/attachments-are-files/specs/publication-attachments/spec.md#requirement-a-withdrawn-attachment-stays-withdrawn-req-att-104
 	 */
 	private function putFileBack(object $publication, int $fileId): ?JSONResponse {
@@ -210,7 +210,7 @@ final class FileWithdrawal {
 	 *
 	 * @return JSONResponse|null Null when both are done, else the 500 that says which failed.
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 * @spec openspec/changes/attachments-are-files/specs/publication-attachments/spec.md#requirement-a-withdrawn-attachment-stays-withdrawn-req-att-104
 	 */
 	private function reopenFile(int $fileId): ?JSONResponse {

@@ -339,7 +339,7 @@ class PublicationAgentTools {
 	 * @return array<string, mixed> The answer, unchanged.
 	 *
 	 * @spec openspec/changes/hermiq-ai-tooling/specs/mcp-tool-surface/spec.md#requirement-every-agent-write-is-attributed-to-the-agent-principal-in-the-audit-trail-req-010
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
 	private function recorded(array $call, array $result): array {
 		try {
@@ -422,7 +422,7 @@ class PublicationAgentTools {
 	 * @return array<string, mixed> The draft's id and fields, or an `error` envelope.
 	 *
 	 * @spec openspec/changes/hermiq-ai-tooling/specs/mcp-tool-surface/spec.md#requirement-write-actions-are-curated-tools-with-allow-listed-properties-req-007
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	private static function draftAnswer(mixed $saved): array {
 		if (is_object($saved) === true && method_exists($saved, 'jsonSerialize') === true) {
@@ -453,7 +453,7 @@ class PublicationAgentTools {
 	 *
 	 * @return string|null The id.
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	private static function draftId(array $saved): ?string {
 		$self = $saved['@self'] ?? [];

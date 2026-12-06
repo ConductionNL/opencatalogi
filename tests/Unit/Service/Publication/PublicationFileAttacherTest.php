@@ -218,7 +218,7 @@ class PublicationFileAttacherTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#2-unit-complexity
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#2-unit-complexity
 	 */
 	public function testACopyGoesToTheEntityOrTheIdAndTheStreamIsClosed(): void {
 		$stream = fopen(filename: 'php://memory', mode: 'r');

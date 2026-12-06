@@ -164,7 +164,7 @@ class ListingsController extends Controller {
 	 *
 	 * @spec openspec/changes/archive/2026-11-28-file-management/tasks.md#task-6.5
 	 * @spec openspec/specs/dashboard/spec.md
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	public function index(): JSONResponse {
 		if ($this->userSession->getUser() === null) {
@@ -218,7 +218,7 @@ class ListingsController extends Controller {
 	 *
 	 * @return array<string, mixed> The query for searchObjectsPaginated.
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 * @spec openspec/specs/dashboard/spec.md
 	 */
 	private function listingQuery(array $listingConfig, array $requestParams): array {
@@ -415,7 +415,7 @@ class ListingsController extends Controller {
 	 *
 	 * @return array<string, mixed> The allow-listed fields.
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#2-unit-complexity
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#2-unit-complexity
 	 */
 	private function allowedFields(array $data, array $fields): array {
 		return array_intersect_key($data, array_flip($fields));
@@ -428,7 +428,7 @@ class ListingsController extends Controller {
 	 *
 	 * @return array<string, mixed> The object's data.
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#2-unit-complexity
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#2-unit-complexity
 	 */
 	private static function objectData(mixed $object): array {
 		if ($object instanceof \OCP\AppFramework\Db\Entity) {
@@ -604,7 +604,7 @@ class ListingsController extends Controller {
 	 *
 	 * @return JSONResponse 200 when removed, else 404.
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#2-unit-complexity
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#2-unit-complexity
 	 */
 	private function deletionResponse(bool $removed): JSONResponse {
 		if ($removed === true) {
@@ -672,7 +672,7 @@ class ListingsController extends Controller {
 	 *
 	 * @throws \Exception When the lookup or the synchronisation fails.
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#2-unit-complexity
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#2-unit-complexity
 	 */
 	private function synchroniseListing(string $id): JSONResponse {
 		try {

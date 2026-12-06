@@ -70,7 +70,7 @@ class EmbargoGuardListener implements IEventListener {
 	 * @return void
 	 *
 	 * @spec openspec/changes/publication-schedule-guards/tasks.md#task-1.1
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	public function handle(Event $event): void {
 		if ($this->updatesAPublication(event: $event) === false) {
@@ -96,7 +96,7 @@ class EmbargoGuardListener implements IEventListener {
 	 *
 	 * @psalm-assert-if-true ObjectUpdatingEvent $event
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	private function updatesAPublication(Event $event): bool {
 		if ($event instanceof ObjectUpdatingEvent === false || $event->getOldObject() === null) {
@@ -116,7 +116,7 @@ class EmbargoGuardListener implements IEventListener {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	private function refuse(ObjectUpdatingEvent $event, array $refusal): void {
 		$message = $this->l10n->t(

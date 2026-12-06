@@ -227,7 +227,7 @@ class ServiceCatalogueController extends Controller {
 	 *
 	 * @throws CatalogueUnreadableException When the catalogue cannot be read.
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#3-unit-size-450---468
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#3-unit-size-450---468
 	 */
 	private function catalogueOrConfigRefusal(array $filters): array|JSONResponse {
 		try {
@@ -252,7 +252,7 @@ class ServiceCatalogueController extends Controller {
 	 *
 	 * @return array<int, array<string, mixed>> The unavailable entries, reindexed.
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#3-unit-size-450---468
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#3-unit-size-450---468
 	 */
 	private function unavailableOf(array $entries): array {
 		return array_values(
@@ -271,7 +271,7 @@ class ServiceCatalogueController extends Controller {
 	 *
 	 * @return JSONResponse The refusal.
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#3-unit-size-450---468
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#3-unit-size-450---468
 	 */
 	private function unreadableResponse(string $message): JSONResponse {
 		return new JSONResponse(
@@ -321,7 +321,7 @@ class ServiceCatalogueController extends Controller {
 	 *
 	 * @return array<string, mixed>|JSONResponse The definition, or the 503, 404 or configuration refusal.
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#3-unit-size-450---468
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#3-unit-size-450---468
 	 */
 	private function publishedCaseType(string $id): array|JSONResponse {
 		try {
@@ -384,7 +384,7 @@ class ServiceCatalogueController extends Controller {
 	 *
 	 * @return array{sourceId: string, externalId: string}|JSONResponse The source, or the refusal.
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#3-unit-size-450---468
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#3-unit-size-450---468
 	 */
 	private function importSource(): array|JSONResponse {
 		$sourceId   = trim((string)$this->request->getParam('sourceId', ''));
@@ -409,7 +409,7 @@ class ServiceCatalogueController extends Controller {
 	 *
 	 * @return JSONResponse The stored definition, or the 503 when it could not be stored.
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#3-unit-size-450---468
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#3-unit-size-450---468
 	 */
 	private function storeImported(array $definition, array $caseTypeConfig): JSONResponse {
 		try {
@@ -498,7 +498,7 @@ class ServiceCatalogueController extends Controller {
 	 *
 	 * @return array<int, string> The accepted property names.
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#3-unit-size-450---468
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#3-unit-size-450---468
 	 */
 	private function acceptedProperties(): array {
 		$accepted = $this->request->getParam('accepted', []);
@@ -519,7 +519,7 @@ class ServiceCatalogueController extends Controller {
 	 *
 	 * @return mixed The saved definition, as the object service answers it.
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#3-unit-size-450---468
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#3-unit-size-450---468
 	 */
 	private function saveResynced(array $target, array $updated, string $id) {
 		return $target['objectService']->saveObject(

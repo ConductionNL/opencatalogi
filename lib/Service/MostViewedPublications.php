@@ -75,7 +75,7 @@ class MostViewedPublications {
 	 * @return array<int, array{id: string, title: string, catalog: string, views: int, downloads: int}>
 	 *
 	 * @spec openspec/changes/archive/2026-11-24-capability-rows-close-gaps/tasks.md#task-2.3
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	public function top(?string $from, ?string $to, int $top): array {
 		$top     = max(1, $top);
@@ -111,7 +111,7 @@ class MostViewedPublications {
 	 *
 	 * @return array<string, mixed> The row.
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	private static function shownRow(array $entry, array $named): array {
 		return [
@@ -131,7 +131,7 @@ class MostViewedPublications {
 	 *
 	 * @return array{0: array<int, array<string, mixed>>, 1: array<string, string>}
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
 	private function readableCounters(object $objects, array $period): array {
 		$rows      = [];

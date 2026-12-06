@@ -308,7 +308,7 @@ class BackfillPublicationLifecycleStateTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#2-unit-complexity
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#2-unit-complexity
 	 */
 	public function testARefusedBackfillIsCountedAndTheDeclaredStateIsLeft(): void {
 		$this->store = ['pub-3' => ['id' => 'pub-3', 'title' => 'Besluit', 'status' => '', 'publicationDate' => '2026-01-02']];
@@ -442,7 +442,7 @@ class BackfillPublicationLifecycleStateTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	public function testAPublicationSchemaWithoutAReadRuleIsLeft(): void {
 		$this->schemas = [

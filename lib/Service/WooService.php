@@ -445,7 +445,7 @@ class WooService implements TransparencyWorkflowServiceInterface {
 	 *
 	 * @throws RuntimeException When OpenRegister or one of them is unavailable or unconfigured.
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#2-unit-complexity
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#2-unit-complexity
 	 */
 	private function requireBatchStore(): array {
 		$objectService = $this->getObjectService();
@@ -468,7 +468,7 @@ class WooService implements TransparencyWorkflowServiceInterface {
 	 *
 	 * @throws DomainException When the request already has an open batch.
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#2-unit-complexity
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#2-unit-complexity
 	 */
 	private function assertNoOpenBatch(string $caseReference): void {
 		$open = $this->openBatchFor(caseReference: $caseReference);
@@ -685,7 +685,7 @@ class WooService implements TransparencyWorkflowServiceInterface {
 	 *
 	 * @throws RuntimeException When the assessment or a ground is not accepted.
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#2-unit-complexity
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#2-unit-complexity
 	 */
 	private function assertValidAssessment(string $assessment, array $weigeringsgronden): void {
 		if (array_key_exists($assessment, self::ASSESSMENTS) === false) {
@@ -710,7 +710,7 @@ class WooService implements TransparencyWorkflowServiceInterface {
 	 *
 	 * @throws RuntimeException When the list cannot be read or a ground is not on it.
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#2-unit-complexity
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#2-unit-complexity
 	 */
 	private function assertCitableGrounds(array $weigeringsgronden): void {
 		if (count($weigeringsgronden) === 0) {
@@ -737,7 +737,7 @@ class WooService implements TransparencyWorkflowServiceInterface {
 	 *
 	 * @throws RuntimeException When OpenRegister or one of them is unavailable.
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#2-unit-complexity
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#2-unit-complexity
 	 */
 	private function requireAssessmentStore(): array {
 		$objectService = $this->getObjectService();
@@ -763,8 +763,8 @@ class WooService implements TransparencyWorkflowServiceInterface {
 	 *
 	 * @return array<string,mixed> The object with the assessment applied.
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#2-unit-complexity
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#2-unit-complexity
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
 	private function stampAssessment(array $data, array $verdict): array {
 		$assessment = $verdict['assessment'];
@@ -860,7 +860,7 @@ class WooService implements TransparencyWorkflowServiceInterface {
 	 * @throws RuntimeException When either is missing, or the assessment is not the batch's.
 	 *
 	 * @spec openspec/changes/archive/2026-11-29-woo-document-assessment-screen/specs/woo-transparency/spec.md#requirement-a-person-marks-a-redaction-verified-before-it-can-be-published-req-wda-004
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
 	private function batchAssessment(object $objectService, array $ids): array {
 		['batch' => $batchId, 'assessment' => $assessmentId] = $ids;
@@ -1071,7 +1071,7 @@ class WooService implements TransparencyWorkflowServiceInterface {
 	 *
 	 * @throws RuntimeException When OpenRegister or one of them is unavailable.
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing
 	 */
 	private function publishStore(): array {
 		$objectService = $this->getObjectService();
@@ -1094,7 +1094,7 @@ class WooService implements TransparencyWorkflowServiceInterface {
 	 * @return array<string, mixed> The published batch.
 	 *
 	 * @spec openspec/changes/archive/2026-11-25-woo-national-output-assurance/specs/woo-compliance/spec.md#requirement-a-pipeline-failure-reaches-a-named-group-req-wno-004
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing
 	 */
 	private function publishApprovedBatch(string $batchId, array $batch, array $listings): array {
 		[$objectService, $register, $batchSchema] = $this->publishStore();
@@ -1149,7 +1149,7 @@ class WooService implements TransparencyWorkflowServiceInterface {
 	 *
 	 * @return array<string, mixed> The batch's `wooPublication`.
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
 	private static function wooPublicationMeta(array $batch, array $published): array {
 		$publication = $published['publication'];

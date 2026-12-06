@@ -595,7 +595,7 @@ class CatalogiService implements CatalogiServiceInterface {
 	 * @throws ContainerExceptionInterface|NotFoundExceptionInterface
 	 *
 	 * @spec openspec/specs/catalogs/spec.md
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#3-unit-size
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#3-unit-size
 	 */
 	public function getCatalogBySlug(string $slug): ?array {
 		$useCache = $this->isAnonymousCaller();
@@ -618,7 +618,7 @@ class CatalogiService implements CatalogiServiceInterface {
 	 *
 	 * @return array|null The catalog, or null when not found or unreadable.
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#3-unit-size-450---468
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#3-unit-size-450---468
 	 */
 	private function freshCatalog(string $slug, bool $useCache): ?array {
 		$this->logger->debug('Catalog not in cache, querying database', ['slug' => $slug]);
@@ -653,7 +653,7 @@ class CatalogiService implements CatalogiServiceInterface {
 	 *                    catalog matches (both logged)
 	 * @throws ContainerExceptionInterface|NotFoundExceptionInterface
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#3-unit-size
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#3-unit-size
 	 */
 	private function queryCatalogBySlug(string $slug): ?array {
 		// Get catalog schema and register from config.

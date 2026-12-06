@@ -165,7 +165,7 @@ class PublicationFileAttacher {
 	 *
 	 * @return mixed The entity or the id.
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#2-unit-complexity
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#2-unit-complexity
 	 */
 	private static function attachTarget(array $publication) {
 		if (is_object($publication['entity']) === false) {
@@ -183,7 +183,7 @@ class PublicationFileAttacher {
 	 *
 	 * @return mixed The created file.
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#2-unit-complexity
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#2-unit-complexity
 	 */
 	private function addCopy($target, File $file) {
 		$stream = $file->fopen('r');
@@ -213,7 +213,7 @@ class PublicationFileAttacher {
 	 *
 	 * @SuppressWarnings(PHPMD.StaticAccess) PublisherFileStamp::rsinOf() and ::publisherOf() read labels.
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#2-unit-complexity
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#2-unit-complexity
 	 */
 	private static function titleFacts(array $publication, array $labels): EmbeddedTitle {
 		return new EmbeddedTitle(
@@ -233,7 +233,7 @@ class PublicationFileAttacher {
 	 *
 	 * @return array<string, mixed>|null What was written.
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#2-unit-complexity
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#2-unit-complexity
 	 */
 	private function embedTitle($created, EmbeddedTitle $facts, ?RedactedValues $redaction): ?array {
 		if ($this->titles === null || ($created instanceof File) === false) {

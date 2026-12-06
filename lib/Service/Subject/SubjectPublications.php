@@ -68,7 +68,7 @@ class SubjectPublications {
 	 * @throws \RuntimeException When OpenRegister is not installed.
 	 *
 	 * @spec openspec/changes/archive/2026-11-25-subjects-as-first-class-records/specs/subjects/spec.md#requirement-a-subject-lists-what-is-filed-under-it-req-sub-003
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
 	public function listPublic(string $subjectId, int $limit, int $page): array {
 		$paging = [
@@ -88,7 +88,7 @@ class SubjectPublications {
 	 *
 	 * @return array{results: array<int, mixed>, total: int, limit: int, offset: int, page: int, pages: int}
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
 	private static function envelope(array $result, array $paging): array {
 		$total = (int)($result['total'] ?? 0);

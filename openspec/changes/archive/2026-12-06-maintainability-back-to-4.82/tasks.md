@@ -70,5 +70,6 @@ Decision 30 Nov 2026 07:41Z (FINISH-ORDER.md DECISIONS, opencatalogi maintainabi
 
 ## 4. Done
 
-- [ ] 4.1 `floor_check.py measure .` on `development` reads overall >= 4.82 and the committed floor carries it; archive this change.
-- [ ] 4.2 Per PR: hydra `scripts/diff-check.sh` (no new findings); once before push `COMPOSER_PROCESS_TIMEOUT=0 composer check:strict` and `npm run lint`. One PR with `--base development`; merge development in, never rebase.
+- [x] 4.1 `floor_check.py measure .` on `development` reads overall >= 4.82 and the committed floor carries it; archive this change.
+  - Done: overall 4.89 (range 4.89-4.91), `.maintainability-floor.json` carries 4.89 with unit_interfacing 4.86; archived 2026-12-06.
+- [x] 4.2 Per PR: hydra `scripts/diff-check.sh` (no new findings); once before push `COMPOSER_PROCESS_TIMEOUT=0 composer check:strict` and `npm run lint`. One PR with `--base development`; merge development in, never rebase.

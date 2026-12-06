@@ -116,7 +116,7 @@ class PipelineIncidents {
 	 * @return void
 	 *
 	 * @spec openspec/changes/archive/2026-11-25-woo-national-output-assurance/specs/woo-compliance/spec.md#requirement-a-pipeline-failure-reaches-a-named-group-req-wno-004
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-1.2
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-1.2
 	 */
 	public function raise(string $kind, string $subject, string $message): void {
 		$this->store(incident: ['kind' => $kind, 'subject' => $subject, 'message' => $message]);
@@ -129,7 +129,7 @@ class PipelineIncidents {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-1.2
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-1.2
 	 */
 	private function store(array $incident): void {
 		try {
@@ -155,7 +155,7 @@ class PipelineIncidents {
 	 *
 	 * @return bool
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-1.2
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-1.2
 	 */
 	private function coalesced(SchemaObjects $target, array $incident): bool {
 		$found = $target->search(filters: ['kind' => $incident['kind'], 'subject' => $incident['subject'], '_limit' => 100]);

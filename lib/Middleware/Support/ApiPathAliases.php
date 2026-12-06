@@ -141,7 +141,7 @@ final class ApiPathAliases {
 	 * @return array<string,array<array-key,mixed>> The declaration with the aliases added to `routes`.
 	 *
 	 * @spec openspec/specs/api-documentation/spec.md
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	public static function withVersionedAliases(array $routes): array {
 		$original         = array_values($routes['routes'] ?? []);
@@ -160,7 +160,7 @@ final class ApiPathAliases {
 	 * @return int The position.
 	 *
 	 * @spec openspec/specs/api-documentation/spec.md
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	private static function afterLastVersionedRoute(array $routes): int {
 		$insertAt = 0;
@@ -182,7 +182,7 @@ final class ApiPathAliases {
 	 * @return list<array<string,mixed>> The aliases, in the order of the routes they copy.
 	 *
 	 * @spec openspec/specs/api-documentation/spec.md
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	private static function aliasesOf(array $routes, array $declared): array {
 		$aliases = [];

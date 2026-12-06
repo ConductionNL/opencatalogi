@@ -319,7 +319,7 @@ class FeedConsumerService implements FeedConsumerServiceInterface {
 	 * @return array{consumer: array<string, mixed>, user: IUser}|null
 	 *
 	 * @spec openspec/changes/integration-feed-consumer-credentials/specs/ooapi-catalog-publication/spec.md#requirement-a-key-reads-only-its-catalogues-protected-feeds-req-fcc-002
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	public function authenticate(string $presented): ?array {
 		$parts = $this->records()->parseKey(presented: $presented);
@@ -354,7 +354,7 @@ class FeedConsumerService implements FeedConsumerServiceInterface {
 	 *
 	 * @return int|null The key's position, or null when the key is unknown, inactive or wrong.
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	private function verifiedKeyIndex(array $consumer, array $parts): ?int {
 		$keys  = $this->records()->keysOf(consumer: $consumer);
@@ -391,7 +391,7 @@ class FeedConsumerService implements FeedConsumerServiceInterface {
 	 * @return void
 	 *
 	 * @spec openspec/changes/integration-feed-consumer-credentials/specs/ooapi-catalog-publication/spec.md#requirement-keys-rotate-without-an-outage-req-fcc-003
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
 	private function recordUse(array $consumer, array $use): void {
 		['consumerId' => $consumerId, 'index' => $index] = $use;

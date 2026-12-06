@@ -236,7 +236,7 @@ class DepublicationService implements DepublicationServiceInterface {
 	 *
 	 * @return string The moment.
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
 	private function takenDownAt(?DateTimeInterface $now): string {
 		return self::momentInUtc(now: $now)->format(DateTimeInterface::ATOM);
@@ -328,7 +328,7 @@ class DepublicationService implements DepublicationServiceInterface {
 	 * @return array<string, mixed> The depublication.
 	 *
 	 * @spec openspec/specs/publication-inspection-and-the-national-indexes/spec.md#requirement-something-published-in-error-is-depublished-with-one-action-req-pin-106
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
 	public function recordAcknowledgement(
 		array $depublication,
@@ -350,7 +350,7 @@ class DepublicationService implements DepublicationServiceInterface {
 	 * @return DateTimeImmutable The moment.
 	 *
 	 * @spec openspec/specs/publication-inspection-and-the-national-indexes/spec.md#requirement-something-published-in-error-is-depublished-with-one-action-req-pin-106
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
 	private static function momentInUtc(?DateTimeInterface $now): DateTimeImmutable {
 		if ($now === null) {
@@ -369,7 +369,7 @@ class DepublicationService implements DepublicationServiceInterface {
 	 * @return array<string, mixed> The depublication.
 	 *
 	 * @spec openspec/specs/publication-inspection-and-the-national-indexes/spec.md#requirement-something-published-in-error-is-depublished-with-one-action-req-pin-106
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
 	private static function acknowledged(array $depublication, array $acknowledgement): array {
 		$channel = $acknowledgement['channel'];

@@ -89,7 +89,7 @@ class DocumentReferenceCheck extends TimedJob {
 	 * @return array{checked: int, unreachable: int} What the run did.
 	 *
 	 * @spec openspec/changes/integration-publish-by-reference/specs/publication-document-references/spec.md#requirement-broken-references-are-shown-before-readers-find-them-req-pbr-003
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	public function checkAll(): array {
 		$checkedAt = $this->time->getDateTime('now', new DateTimeZone('UTC'))->format(DateTimeInterface::ATOM);
@@ -119,7 +119,7 @@ class DocumentReferenceCheck extends TimedJob {
 	 * @return bool Whether the reference answered.
 	 *
 	 * @spec openspec/changes/integration-publish-by-reference/specs/publication-document-references/spec.md#requirement-broken-references-are-shown-before-readers-find-them-req-pbr-003
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	private function probeAndRecord(array $reference, string $checkedAt): bool {
 		$status = $this->probe->status(url: (string)($reference['url'] ?? ''));

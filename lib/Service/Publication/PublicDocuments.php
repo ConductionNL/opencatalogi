@@ -197,7 +197,7 @@ class PublicDocuments implements PublicDocumentsInterface {
 	 * @param string $documentId    The file id.
 	 *
 	 * @return array{publication: array<string, mixed>, document: array<string, mixed>, slug: string}|null The document, or null.
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
 	private function readDocument(object $objects, string $catalogSlug, string $publicationId, string $documentId): ?array {
 		$entity = $this->entityIn(catalogSlug: $catalogSlug, publicationId: $publicationId, objects: $objects);
@@ -231,7 +231,7 @@ class PublicDocuments implements PublicDocumentsInterface {
 	 *
 	 * @return array<string, mixed>|null The document, or null when there is no such public document.
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
 	private function liveDocument(array $publication, array $asked): ?array {
 		$files = $this->openRegister->installedService('OCA\OpenRegister\Service\FileService', 'OpenRegister FileService is not available.');
@@ -262,7 +262,7 @@ class PublicDocuments implements PublicDocumentsInterface {
 	 *
 	 * @return array{node: Node, position: int}|null The node and its position, or null when absent.
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	private static function documentAt(array $nodes, string $documentId): ?array {
 		foreach (array_values($nodes) as $index => $node) {

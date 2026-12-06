@@ -46,7 +46,7 @@ final class OcrAnswerState {
 	 * @return array{0: string, 1: string} The state and the reason.
 	 *
 	 * @spec openspec/changes/scanned-attachments-become-searchable/specs/search/spec.md#requirement-without-filinq-the-state-says-so-and-nothing-breaks-req-socr-002
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	public function stateOf(mixed $answer): array {
 		if (is_array($answer) === false || $answer === []) {
@@ -73,7 +73,7 @@ final class OcrAnswerState {
 	 * @return string
 	 *
 	 * @spec openspec/changes/scanned-attachments-become-searchable/specs/search/spec.md#requirement-without-filinq-the-state-says-so-and-nothing-breaks-req-socr-002
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	private static function skipReason(mixed $skipped): string {
 		$reason = trim((string)$skipped);

@@ -103,8 +103,8 @@ class TermRollListener implements IEventListener {
 	 * @return void
 	 *
 	 * @spec openspec/changes/archive/2026-11-21-inspection-period-rolls-on-the-calendar/specs/publication-inspection-and-the-national-indexes/spec.md#requirement-an-end-date-written-through-the-api-is-rolled-req-ipr-002
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
 	private function rollEndDate(ObjectCreatingEvent|ObjectUpdatingEvent $event, array $versions): void {
 		['new' => $new, 'old' => $old] = $versions;
@@ -135,7 +135,7 @@ class TermRollListener implements IEventListener {
 	 * @return array{at: DateTimeImmutable, unrolledAt: DateTimeImmutable|null, rolledBy: string|null}|null
 	 *
 	 * @spec openspec/changes/archive/2026-11-21-inspection-period-rolls-on-the-calendar/specs/publication-inspection-and-the-national-indexes/spec.md#requirement-an-end-date-written-through-the-api-is-rolled-req-ipr-002
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	private function rolledOrRefused(ObjectCreatingEvent|ObjectUpdatingEvent $event, DateTimeImmutable $endDate): ?array {
 		try {
@@ -155,7 +155,7 @@ class TermRollListener implements IEventListener {
 	 *
 	 * @return array{endDate: string, unrolledEndDate: string, rolledBy: mixed} The fields.
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	private function rolledFields(array $end, DateTimeInterface $endDate): array {
 		return [

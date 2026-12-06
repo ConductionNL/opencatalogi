@@ -56,7 +56,7 @@ final class ConflictRulesCompiler {
 	 * @return array<string, mixed>|null The table, or null for none.
 	 *
 	 * @spec openspec/changes/archive/2026-11-29-harvest-conflict-policies/specs/harvest-conflict-policies/spec.md
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	public static function compile(array $overrides, mixed $existing = null): ?array {
 		if (self::isForeign(table: $existing) === true) {
@@ -83,7 +83,7 @@ final class ConflictRulesCompiler {
 	 *
 	 * @return list<array<string, mixed>> The rules, in the order of OVERRIDABLE_REASONS.
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	private static function overrideRules(array $overrides): array {
 		$rules = [];

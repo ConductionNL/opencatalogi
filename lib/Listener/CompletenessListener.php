@@ -96,7 +96,7 @@ class CompletenessListener implements IEventListener {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	private function evaluate(ObjectUpdatingEvent $event): void {
 		$new         = $event->getNewObject();
@@ -121,7 +121,7 @@ class CompletenessListener implements IEventListener {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	private function keepStoredValue(ObjectUpdatingEvent $event, string $reason): void {
 		$previous = $event->getOldObject()?->getObject() ?? [];

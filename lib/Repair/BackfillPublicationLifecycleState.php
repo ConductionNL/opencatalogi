@@ -225,7 +225,7 @@ class BackfillPublicationLifecycleState implements IRepairStep {
 	 *
 	 * @SuppressWarnings(PHPMD.StaticAccess) RequiredToPublish::missing() is a pure field check.
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#2-unit-complexity
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#2-unit-complexity
 	 */
 	private function countIfIncomplete(array $publication, string $stored): void {
 		$public = $stored === 'published' || ($stored === '' && trim((string)($publication['publicationDate'] ?? '')) !== '');
@@ -247,7 +247,7 @@ class BackfillPublicationLifecycleState implements IRepairStep {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#2-unit-complexity
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#2-unit-complexity
 	 */
 	private function saveDeclaredState(array $publication, ObjectSaveOptions $options): void {
 		$uuid = (string)$options->uuid;

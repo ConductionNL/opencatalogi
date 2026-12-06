@@ -80,7 +80,7 @@ class SubjectSearch {
 	 *                                          summary, image, publicationCount and url.
 	 *
 	 * @spec openspec/changes/archive/2026-11-25-subjects-as-first-class-records/specs/subjects/spec.md#requirement-public-search-returns-subjects-as-their-own-result-type-req-sub-004
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	public function search(object $objectService, string $term): array {
 		$term = trim($term);
@@ -113,7 +113,7 @@ class SubjectSearch {
 	 *
 	 * @return array<int, array<string, mixed>> The subjects.
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	private function subjectsOf(iterable $rows): array {
 		$subjects = [];

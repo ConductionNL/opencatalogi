@@ -130,7 +130,7 @@ class DirectorySyncCommand extends MaintenanceCommand {
 	 *
 	 * @spec openspec/changes/archive/2026-11-20-integration-maintenance-commands/specs/maintenance-commands/spec.md
 	 * @spec openspec/specs/retrofit-2026-05-26-directory-federation/spec.md#REQ-DIR-005
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
 	private function syncOne(array $io, string $url): int {
 		['input' => $input, 'output' => $output] = $io;
@@ -166,7 +166,7 @@ class DirectorySyncCommand extends MaintenanceCommand {
 	 * @return array<int, string>
 	 *
 	 * @spec openspec/changes/archive/2026-11-20-integration-maintenance-commands/specs/maintenance-commands/spec.md
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	private static function oneSyncedLines(string $url, array $result): array {
 		$lines = [];
@@ -191,7 +191,7 @@ class DirectorySyncCommand extends MaintenanceCommand {
 	 * @return string
 	 *
 	 * @spec openspec/changes/archive/2026-11-20-integration-maintenance-commands/specs/maintenance-commands/spec.md
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	private static function totalsLine(string $url, array $result): string {
 		return sprintf(

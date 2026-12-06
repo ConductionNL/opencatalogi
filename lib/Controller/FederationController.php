@@ -207,7 +207,7 @@ class FederationController extends Controller {
 	 * @spec openspec/specs/federation/spec.md
 	 * @spec openspec/changes/operations-public-api-cache-headers/specs/public-api-caching/spec.md#requirement-anonymous-answers-of-the-public-api-may-be-cached-req-pac-001
 	 * @spec openspec/changes/archive/2026-11-24-publication-translations/specs/publications/spec.md#requirement-the-public-api-answers-in-the-visitor-s-language-req-ptr-002
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	#[AnonRateLimit(limit: 120, period: 60)]
 	public function publication(string $id): JSONResponse {
@@ -237,7 +237,7 @@ class FederationController extends Controller {
 	 *
 	 * @return array{data: array, status: int} The answer body and status, with the lookup's other keys.
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 * @spec openspec/specs/federation/spec.md
 	 */
 	private function federatedPublication(string $id): array {
@@ -264,7 +264,7 @@ class FederationController extends Controller {
 	 *
 	 * @return JSONResponse The answer, or the 304.
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 * @spec openspec/changes/operations-public-api-cache-headers/specs/public-api-caching/spec.md#requirement-anonymous-answers-of-the-public-api-may-be-cached-req-pac-001
 	 */
 	private function publicationAnswer(array $result): JSONResponse {
@@ -281,7 +281,7 @@ class FederationController extends Controller {
 	 *
 	 * @return JSONResponse|null The 410 tombstone, or null when the lookup found it or it was never withdrawn.
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 * @spec openspec/changes/archive/2026-11-25-publication-withdrawal-aftercare/specs/publications/spec.md#requirement-a-withdrawn-publication-answers-with-a-tombstone-about-the-withdrawal-req-pwa-002
 	 */
 	private function tombstoneOfAMiss(array $result, string $id): ?JSONResponse {
@@ -300,7 +300,7 @@ class FederationController extends Controller {
 	 *
 	 * @return JSONResponse The 500 answer.
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	private function publicationFailed(string $id, \Exception $exception): JSONResponse {
 		$this->logger?->error(

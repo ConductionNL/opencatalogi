@@ -205,7 +205,7 @@ class PublicationsController extends Controller {
 	 * @return void
 	 *
 	 * @spec openspec/specs/publication-usage-analytics/spec.md
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
 	private function countReach(PublicationUsage $usage): void {
 		try {
@@ -487,7 +487,7 @@ class PublicationsController extends Controller {
 	 * @return list<object> The matches found, at most the first two searches' worth past one.
 	 *
 	 * @spec openspec/specs/publications/spec.md#requirement-a-slug-held-by-more-than-one-publication-in-a-catalogue-must-be-refused-pub-019
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	private function slugMatches(object $objectService, CatalogSlugQuery $query): array {
 		$searchSlug = $this->normaliseSlug(text: $query->slug);
@@ -520,7 +520,7 @@ class PublicationsController extends Controller {
 	 *
 	 * @return array<int, mixed> The matches.
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	private function slugMatchesIn(object $objectService, array $self): array {
 		$found = $objectService->searchObjects(
@@ -962,7 +962,7 @@ class PublicationsController extends Controller {
 	 * @spec openspec/specs/publications/spec.md
 	 * @spec openspec/specs/publications/spec.md#requirement-slug-resolution-must-be-backwards-compatible-pub-020
 	 * @spec openspec/changes/publications/tasks.md#task-4
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	#[PublicPage]
 	#[NoCSRFRequired]
@@ -1007,7 +1007,7 @@ class PublicationsController extends Controller {
 	 *
 	 * @return PublicationRead The read.
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	private function publicationRead(array $catalog, array $request): PublicationRead {
 		$query = new CatalogSlugQuery(
@@ -1112,7 +1112,7 @@ class PublicationsController extends Controller {
 	 * @return JSONResponse The 404 or 500 answer.
 	 *
 	 * @spec openspec/specs/publications/spec.md
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	private function showFailed(\Exception $exception, array $context): JSONResponse {
 		if ($exception instanceof DoesNotExistException) {
@@ -1161,7 +1161,7 @@ class PublicationsController extends Controller {
 	 *
 	 * @spec openspec/specs/publications/spec.md
 	 * @spec openspec/changes/archive/2026-11-25-publication-withdrawal-aftercare/tasks.md#task-2.2
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	private function showPublication(PublicationRead $read): JSONResponse {
 		$this->logLookup(read: $read);
@@ -1180,7 +1180,7 @@ class PublicationsController extends Controller {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	private function logLookup(PublicationRead $read): void {
 		$this->logger->debug(
@@ -1204,7 +1204,7 @@ class PublicationsController extends Controller {
 	 *
 	 * @return JSONResponse The answer.
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	private function unfoundAnswer(PublicationRead $read): JSONResponse {
 		$trusted = $this->signedInRead(read: $read);
@@ -1562,7 +1562,7 @@ class PublicationsController extends Controller {
 	 *
 	 * @return mixed The body to answer.
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 * @spec openspec/specs/publications/spec.md
 	 */
 	private function jsonPublication(PublicationRead $read, FoundPublication $found, mixed $result): mixed {
@@ -1628,7 +1628,7 @@ class PublicationsController extends Controller {
 	 * @return mixed The publication, with `tables` when it has any.
 	 *
 	 * @spec openspec/changes/open-data-table-query-and-dictionary/specs/open-data-tables/spec.md#requirement-readers-see-what-each-column-means-req-odt-003
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
 	private function withTables(mixed $result, array $where): mixed {
 		['catalogSlug' => $catalogSlug, 'publicationId' => $publicationId] = $where;
@@ -1879,7 +1879,7 @@ class PublicationsController extends Controller {
 	 * @return JSONResponse The 404 or 500 answer.
 	 *
 	 * @spec openspec/specs/publications/spec.md
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	private function fileReadFailed(\Exception $exception, array $context): JSONResponse {
 		if ($exception instanceof DoesNotExistException) {
@@ -1904,7 +1904,7 @@ class PublicationsController extends Controller {
 	 *
 	 * @return array<string, string> The body.
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	private function publicationNotFound(array $context): array {
 		return [
@@ -2084,8 +2084,8 @@ class PublicationsController extends Controller {
 	 * @return JSONResponse|null The 404 answer, or null when the root may be read.
 	 *
 	 * @spec openspec/specs/publications/spec.md
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
 	private function placePublicRoot(object $objectService, array $address): ?JSONResponse {
 		['catalogSlug' => $catalogSlug, 'id' => $id] = $address;
@@ -2123,7 +2123,7 @@ class PublicationsController extends Controller {
 	 *
 	 * @return array{register: mixed, schema: mixed}|null The object's register and schema, or null.
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	private function catalogLocation(string $catalogSlug, string $id): ?array {
 		$catalog = $this->queryService->applyCatalogReadRuleGuard(
@@ -2151,7 +2151,7 @@ class PublicationsController extends Controller {
 	 *
 	 * @return bool False when the object is missing, or not public to an anonymous caller.
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	private function isReadableRoot(object $objectService, string $id): bool {
 		$rootObject = $objectService->find(id: $id);

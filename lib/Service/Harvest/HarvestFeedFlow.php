@@ -220,7 +220,7 @@ class HarvestFeedFlow {
 	 *
 	 * @spec openspec/changes/archive/2026-11-29-harvest-observability/tasks.md#task-2.1
 	 * @spec openspec/changes/archive/2026-11-29-harvest-feed-intake/tasks.md#task-4.1
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	private function latestRun(string $flowId): ?array {
 		$viewerClass = self::FLOW_RUN_VIEWER;
@@ -260,7 +260,7 @@ class HarvestFeedFlow {
 	 * @return array<string, mixed>|null The summary.
 	 *
 	 * @spec openspec/changes/archive/2026-11-29-harvest-observability/tasks.md#task-2.1
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	private function summaryOf($item): ?array {
 		if (is_array($item) === true && is_array($item['json'] ?? null) === true) {
@@ -286,7 +286,7 @@ class HarvestFeedFlow {
 	 *
 	 * @spec openspec/changes/archive/2026-11-29-harvest-feed-intake/tasks.md#task-4.1
 	 * @spec openspec/changes/archive/2026-11-29-harvest-observability/tasks.md#task-2.1
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-1.2
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-1.2
 	 */
 	private function itemsOf(object $mapper, object $viewer, array $json): array {
 		$items = ($json['items'] ?? []);
@@ -305,7 +305,7 @@ class HarvestFeedFlow {
 	 *
 	 * @return array<int, mixed> The items.
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-1.2
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-1.2
 	 */
 	private function storedItems(array $reader, string $uuid): array {
 		if ($uuid === '') {

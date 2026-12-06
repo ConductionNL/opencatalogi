@@ -120,7 +120,7 @@ final class BatchPublishGate {
 	 * @throws RuntimeException Translated refusal naming what is missing.
 	 *
 	 * @spec openspec/specs/woo-transparency/spec.md#requirement-woo-batch-data-model
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	private function assertApproved(string $batchId): void {
 		$chainId = $this->woo->getPublishApprovalChain();
@@ -152,7 +152,7 @@ final class BatchPublishGate {
 	 * @throws RuntimeException When OpenRegister's approval workflow cannot be consulted.
 	 *
 	 * @spec openspec/specs/woo-transparency/spec.md#requirement-woo-batch-data-model
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	private function newestSequence(string $batchId, string $chainId): mixed {
 		$unverifiable = $this->l10n->t(
@@ -183,7 +183,7 @@ final class BatchPublishGate {
 	 *
 	 * @return string The status.
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	private function statusOf($sequence): string {
 		if (is_object($sequence) === true && is_callable([$sequence, 'getStatus']) === true) {

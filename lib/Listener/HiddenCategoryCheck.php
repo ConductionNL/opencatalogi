@@ -67,7 +67,7 @@ class HiddenCategoryCheck {
 	 * @return int|null The count; null when OpenRegister or the publication schema cannot be read.
 	 *
 	 * @spec openspec/changes/archive/2026-11-29-woo-value-list-curation/specs/woo-compliance/spec.md#requirement-categories-that-do-not-apply-are-hidden-and-their-sitemap-stays-valid-req-wvl-004
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	public function publicationsUnder(string $entry): ?int {
 		$values = $this->valuesOf(entry: $entry);
@@ -93,7 +93,7 @@ class HiddenCategoryCheck {
 	 * @throws Throwable When OpenRegister or the publication schema cannot be read.
 	 *
 	 * @spec openspec/changes/archive/2026-11-29-woo-value-list-curation/specs/woo-compliance/spec.md#requirement-categories-that-do-not-apply-are-hidden-and-their-sitemap-stays-valid-req-wvl-004
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	private function countFiledUnder(array $values): int {
 		$target = $this->openRegister->registerConfiguration(registerKey: 'publication_register', schemaKey: 'publication_schema');

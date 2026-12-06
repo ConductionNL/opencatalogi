@@ -94,7 +94,7 @@ class BatchStatusRepair implements IRepairStep {
 	 * @return void
 	 *
 	 * @spec openspec/changes/archive/2026-11-29-woo-review-surface/tasks.md#task-1.1
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#3-unit-size-450---468
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#3-unit-size-450---468
 	 */
 	public function run(IOutput $output): void {
 		$objectService = $this->woo->getObjectService();
@@ -135,7 +135,7 @@ class BatchStatusRepair implements IRepairStep {
 	 *
 	 * @return array<int, array<string, mixed>> The batches to save.
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#3-unit-size-450---468
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#3-unit-size-450---468
 	 */
 	private function unmappedBatches(object $objectService, ObjectFindTarget $target): array {
 		$unmapped = [];
@@ -157,7 +157,7 @@ class BatchStatusRepair implements IRepairStep {
 	 *
 	 * @return array<int, array<string, mixed>>
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing
 	 */
 	private function batches(object $objectService, ObjectFindTarget $target): array {
 		try {

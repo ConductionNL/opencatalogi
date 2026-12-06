@@ -91,7 +91,7 @@ class DatasetViewEditController extends Controller {
 	 * @return JSONResponse The stored view (201 when added), 400 naming the column it cannot use, or the refusal.
 	 *
 	 * @spec openspec/changes/archive/2026-11-29-dataset-views-on-the-public-page/specs/open-data-tables/spec.md#requirement-an-editor-adds-a-table-chart-or-map-view-to-a-published-table-req-dsv-001
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	#[NoAdminRequired]
 	public function save(string $id, string $tableId): JSONResponse {
@@ -115,7 +115,7 @@ class DatasetViewEditController extends Controller {
 	 *
 	 * @return array<string, mixed> The view.
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	private function requestedView(): array {
 		$view   = $this->request->getParams();
@@ -136,7 +136,7 @@ class DatasetViewEditController extends Controller {
 	 *
 	 * @return JSONResponse|null The 404, or null.
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	private function foreignViewRefusal(string $viewId, string $tableId): ?JSONResponse {
 		if ($viewId === '') {
@@ -159,7 +159,7 @@ class DatasetViewEditController extends Controller {
 	 *
 	 * @return JSONResponse The saved view, or the 400.
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	private function savedViewAnswer(array $view, array $table): JSONResponse {
 		try {
