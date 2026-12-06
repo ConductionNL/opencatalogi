@@ -404,61 +404,37 @@ class PublicationAgentToolsTest extends TestCase {
 	}//end testTheStagingToolsAnswerAWholeRefusal()
 
 	/**
-	 * Every tool call is recorded on OpenRegister's audit trail as `opencatalogi.<tool>`, with the arguments and the
-	 * answer the agent got, refusals included; the answer itself is unchanged.
+	 * The tools write no audit row of their own: OpenRegister's AttributeToolProvider already writes one
+	 * `opencatalogi.<tool>` row per call (refusal code and the wrapped draft id included), so the tools
+	 * only ever ask the container for the object service and the staging service.
 	 *
 	 * @return void
 	 *
 	 * @spec openspec/changes/hermiq-ai-tooling/specs/mcp-tool-surface/spec.md#requirement-every-agent-write-is-attributed-to-the-agent-principal-in-the-audit-trail-req-010
 	 */
-	public function testEveryToolCallIsRecorded(): void {
-		$recorder = new class {
-			/**
-			 * The recorded calls.
-			 *
-			 * @var list<array{0: string, 1: array<string, mixed>, 2: array<string, mixed>}>
-			 */
-			public array $calls = [];
-
-			/**
-			 * @param string               $toolId    The tool id.
-			 * @param array<string, mixed> $arguments The arguments.
-			 * @param array<string, mixed> $result    The answer.
-			 *
-			 * @return void
-			 */
-			public function record(string $toolId, array $arguments, array $result): void {
-				$this->calls[] = [$toolId, $arguments, $result];
-			}
-		};
-		$tools = new PublicationAgentTools(
-			container: new ObjectsContainer(objects: $this->objects, recorder: $recorder),
+	public function testNoToolWritesASecondAuditRow(): void {
+		$container = new ObjectsContainer(objects: $this->objects);
+		$tools     = new PublicationAgentTools(
+			container: $container,
 			config: $this->createConfiguredStub(originalClassName: IAppConfig::class, configuration: ['getValueString' => 'publication']),
 			validator: new McpArgumentValidator()
 		);
 
 		$this->objects->answer = ['id' => 'pub-new', 'title' => 'Raadsbesluit'];
 		$draft = $tools->createDraftPublication(publication: ['title' => 'Raadsbesluit']);
-		$this->assertSame(expected: 'pub-new', actual: $draft['publication']['id']);
-		$publish = $tools->publishPublication(ids: ['a']);
+		$tools->publishPublication(ids: ['a']);
 		$depublish = $tools->depublishPublication(ids: [], reason: 'R');
-		$archive = $tools->archivePublication(ids: ['a'], reason: 'R');
+		$tools->archivePublication(ids: ['a'], reason: 'R');
 
-		$this->assertSame(
-			expected: [
-				'opencatalogi.createDraftPublication',
-				'opencatalogi.publishPublication',
-				'opencatalogi.depublishPublication',
-				'opencatalogi.archivePublication',
-			],
-			actual: array_column($recorder->calls, 0)
-		);
-		$this->assertSame(expected: ['publication' => ['title' => 'Raadsbesluit']], actual: $recorder->calls[0][1]);
-		$this->assertSame(expected: ['ids' => [], 'reason' => 'R'], actual: $recorder->calls[2][1]);
-		$this->assertSame(expected: $draft + ['id' => $draft['publication']['id']], actual: $recorder->calls[0][2]);
-		$this->assertSame(expected: [$publish, $depublish, $archive], actual: array_slice(array_column($recorder->calls, 2), 1));
+		$this->assertSame(expected: 'pub-new', actual: $draft['publication']['id']);
 		$this->assertSame(expected: 'invalid_arguments', actual: $depublish['error']['code']);
-	}//end testEveryToolCallIsRecorded()
+		$this->assertSame(
+			expected: [],
+			actual: array_values(
+				array_diff($container->asked, ['OCA\OpenRegister\Service\ObjectService', AgentWithdrawalInterface::class])
+			)
+		);
+	}//end testNoToolWritesASecondAuditRow()
 
 	/**
 	 * A saved draft answers its id (from `@self` first) and the draft fields it carries, in DRAFT_FIELDS order, nothing else.
@@ -485,16 +461,21 @@ class PublicationAgentToolsTest extends TestCase {
 class ObjectsContainer implements ContainerInterface {
 
 	/**
+	 * The service ids asked for, in order.
+	 *
+	 * @var list<string>
+	 */
+	public array $asked = [];
+
+	/**
 	 * Build the container.
 	 *
 	 * @param RecordingObjects              $objects    The object service double.
 	 * @param AgentWithdrawalInterface|null $withdrawal The staging service double, if any.
-	 * @param object|null                   $recorder   The tool invocation recorder double, if any.
 	 */
 	public function __construct(
 		private readonly RecordingObjects $objects,
-		private readonly ?AgentWithdrawalInterface $withdrawal = null,
-		private readonly ?object $recorder = null
+		private readonly ?AgentWithdrawalInterface $withdrawal = null
 	) {
 	}//end __construct()
 
@@ -506,12 +487,9 @@ class ObjectsContainer implements ContainerInterface {
 	 * @return mixed The double.
 	 */
 	public function get(string $id): mixed {
+		$this->asked[] = $id;
 		if ($id === AgentWithdrawalInterface::class && $this->withdrawal !== null) {
 			return $this->withdrawal;
-		}
-
-		if ($id === PublicationAgentTools::RECORDER && $this->recorder !== null) {
-			return $this->recorder;
 		}
 
 		if ($id !== 'OCA\OpenRegister\Service\ObjectService') {
