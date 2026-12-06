@@ -84,7 +84,7 @@ class MostViewedPublications {
 			return [];
 		}
 
-		[$rows, $catalogOf] = $this->readableCounters(objects: $objects, from: $from, to: $to);
+		[$rows, $catalogOf] = $this->readableCounters(objects: $objects, period: ['from' => $from, 'to' => $to]);
 		$ranked = $this->counters->aggregateCatalog(rows: $rows, top: PHP_INT_MAX)['topViewed'];
 
 		$shown = [];
@@ -126,13 +126,14 @@ class MostViewedPublications {
 	/**
 	 * The counter rows of every readable catalogue, and the first catalogue each publication was counted in.
 	 *
-	 * @param object      $objects OpenRegister's object service.
-	 * @param string|null $from    Inclusive start day.
-	 * @param string|null $to      Inclusive end day.
+	 * @param object                                  $objects OpenRegister's object service.
+	 * @param array{from: string|null, to: string|null} $period  The inclusive start and end day.
 	 *
 	 * @return array{0: array<int, array<string, mixed>>, 1: array<string, string>}
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
-	private function readableCounters(object $objects, ?string $from, ?string $to): array {
+	private function readableCounters(object $objects, array $period): array {
 		$rows      = [];
 		$catalogOf = [];
 		foreach ($this->catalogs->getCatalogSlugs() as $slug) {
@@ -140,7 +141,7 @@ class MostViewedPublications {
 				continue;
 			}
 
-			foreach ($this->counters->getCountersForCatalog(catalog: (string)$slug, from: $from, to: $to) as $row) {
+			foreach ($this->counters->getCountersForCatalog(catalog: (string)$slug, from: $period['from'], to: $period['to']) as $row) {
 				$rows[] = $row;
 				$catalogOf[(string)($row['publication'] ?? '')] ??= (string)$slug;
 			}

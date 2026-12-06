@@ -659,7 +659,7 @@ class WooService implements TransparencyWorkflowServiceInterface {
 			throw new RuntimeException('Assessment not found: ' . $assessmentId);
 		}
 
-		$data = $this->stampAssessment(data: $this->plainArray(object: $object), assessment: $assessment, weigeringsgronden: $weigeringsgronden);
+		$data = $this->stampAssessment(data: $this->plainArray(object: $object), verdict: ['assessment' => $assessment, 'grounds' => $weigeringsgronden]);
 
 		// A partly public document is published only as its verified redacted version (woo-redaction-pipeline).
 		$before = $data;
@@ -758,19 +758,20 @@ class WooService implements TransparencyWorkflowServiceInterface {
 	 * settled codes, marked so the repair step that maps earlier codes never shifts
 	 * them (REQ-WVC-003).
 	 *
-	 * @param array<string,mixed> $data              The stored assessment object.
-	 * @param string              $assessment        The new assessment enum value.
-	 * @param array<int,string>   $weigeringsgronden The selected grounds.
+	 * @param array<string,mixed>                                  $data    The stored assessment object.
+	 * @param array{assessment: string, grounds: array<int,string>} $verdict The new assessment enum value and the selected grounds.
 	 *
 	 * @return array<string,mixed> The object with the assessment applied.
 	 *
 	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#2-unit-complexity
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
-	private function stampAssessment(array $data, string $assessment, array $weigeringsgronden): array {
+	private function stampAssessment(array $data, array $verdict): array {
+		$assessment = $verdict['assessment'];
 		$data['assessment'] = $assessment;
 		$data['weigeringsgronden'] = [];
 		if ($assessment !== 'openbaar' && $assessment !== 'te_beoordelen') {
-			$data['weigeringsgronden'] = array_values(array_unique(array_map('strval', $weigeringsgronden)));
+			$data['weigeringsgronden'] = array_values(array_unique(array_map('strval', $verdict['grounds'])));
 		}
 
 		$data['groundsListVersion'] = RefusalGrounds::SETTLED_LIST_VERSION;
