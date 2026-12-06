@@ -98,6 +98,7 @@ class ErrorReportIntake implements ErrorReportIntakeInterface {
 	 * @return array{status: int, error?: string, reference?: string} The outcome.
 	 *
 	 * @spec openspec/changes/archive/2026-11-24-publication-detail-for-the-portal/tasks.md#5.1
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
 	public function submit(string $publicationId, mixed $message, mixed $contact): array {
 		$accepting = $this->accepting(publicationId: $publicationId);
@@ -118,27 +119,55 @@ class ErrorReportIntake implements ErrorReportIntakeInterface {
 		}
 
 		$report = self::withContact(
-			report: [
-				'publication' => $publicationId,
-				'catalog' => $target['catalog'],
-				'message' => trim((string) $message),
-				'status' => 'new',
-				'createdAt' => (new DateTimeImmutable())->format(DateTimeInterface::ATOM),
-				'moderators' => $target['moderators'],
-			],
+			report: self::newReport(target: $target, posted: ['publication' => $publicationId, 'message' => $message]),
 			contact: $contact
 		);
 
+		return self::store(objects: $objects, filing: ['into' => $into, 'report' => $report]);
+
+	}//end submit()
+
+	/**
+	 * A new report on a publication in the catalogue that accepts it, without its contact.
+	 *
+	 * @param array{catalog: string, moderators: array<int, string>} $target The accepting catalogue and its moderators.
+	 * @param array{publication: string, message: mixed}            $posted The publication and the report text as posted.
+	 *
+	 * @return array<string, mixed> The report to store, in the status `new`.
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
+	 */
+	private static function newReport(array $target, array $posted): array {
+		return [
+			'publication' => $posted['publication'],
+			'catalog' => $target['catalog'],
+			'message' => trim((string) $posted['message']),
+			'status' => 'new',
+			'createdAt' => (new DateTimeImmutable())->format(DateTimeInterface::ATOM),
+			'moderators' => $target['moderators'],
+		];
+	}//end newReport()
+
+	/**
+	 * Store a report in the error report register and answer its reference.
+	 *
+	 * @param object                                                $objects OpenRegister's object service.
+	 * @param array{into: ObjectFindTarget, report: array<string, mixed>} $filing  The register/schema to store in and the report.
+	 *
+	 * @return array{status: int, reference: string} The created outcome.
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
+	 */
+	private static function store(object $objects, array $filing): array {
 		$saved = $objects->saveObject(
-			object: $report,
-			options: new ObjectSaveOptions(target: $into),
+			object: $filing['report'],
+			options: new ObjectSaveOptions(target: $filing['into']),
 			_rbac: false,
 			_multitenancy: false
 		);
 
 		return ['status' => 201, 'reference' => self::referenceOf(saved: $saved)];
-
-	}//end submit()
+	}//end store()
 
 	/**
 	 * OpenRegister's object service and the catalogue that takes reports on this publication, or null.
