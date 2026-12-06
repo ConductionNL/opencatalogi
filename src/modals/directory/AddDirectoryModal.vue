@@ -13,14 +13,14 @@ import { navigationStore } from '../../store/store.js'
 </script>
 
 <template>
-	<NcModal
+	<CnDialog
 		v-if="navigationStore.modal === 'addDirectory'"
 		ref="modalRef"
 		class="addDirectoryModal"
-		labelId="addDirectoryModal"
-		@close="closeModal">
+		:name="t('opencatalogi', 'Synchronize Directory')"
+		size="normal"
+		@closing="closeModal">
 		<div class="modal__content">
-			<h2>{{ t('opencatalogi', 'Synchronize Directory') }}</h2>
 			<p class="description">
 				{{
 					t(
@@ -194,41 +194,40 @@ import { navigationStore } from '../../store/store.js'
 						)
 					" />
 			</div>
-
-			<span class="buttonContainer">
-				<NcButton @click="closeModal">
-					{{
-						success
-							? t('opencatalogi', 'Close')
-							: t('opencatalogi', 'Cancel')
-					}}
-				</NcButton>
-				<NcButton
-					v-if="success === null"
-					:disabled="loading || !directoryUrl"
-					variant="primary"
-					@click="handleSync">
-					<template #icon>
-						<span>
-							<NcLoadingIcon v-if="loading" :size="20" />
-							<Sync v-if="!loading" :size="20" />
-						</span>
-					</template>
-					{{ t('opencatalogi', 'Sync') }}
-				</NcButton>
-			</span>
 		</div>
-	</NcModal>
+		<template #actions>
+			<NcButton @click="closeModal">
+				{{
+					success
+						? t('opencatalogi', 'Close')
+						: t('opencatalogi', 'Cancel')
+				}}
+			</NcButton>
+			<NcButton
+				v-if="success === null"
+				:disabled="loading || !directoryUrl"
+				variant="primary"
+				@click="handleSync">
+				<template #icon>
+					<span>
+						<NcLoadingIcon v-if="loading" :size="20" />
+						<Sync v-if="!loading" :size="20" />
+					</span>
+				</template>
+				{{ t('opencatalogi', 'Sync') }}
+			</NcButton>
+		</template>
+	</CnDialog>
 </template>
 
 <script>
+import { CnDialog } from '@conduction/nextcloud-vue'
 import axios from '@nextcloud/axios'
 import { loadState } from '@nextcloud/initial-state'
 import { generateUrl } from '@nextcloud/router'
 import {
 	NcButton,
 	NcLoadingIcon,
-	NcModal,
 	NcNoteCard,
 	NcTextField,
 } from '@nextcloud/vue'
@@ -334,7 +333,7 @@ const DATE_TIME_FORMAT = {
 export default {
 	name: 'AddDirectoryModal',
 	components: {
-		NcModal,
+		CnDialog,
 		NcTextField,
 		NcButton,
 		NcNoteCard,
@@ -413,13 +412,6 @@ export default {
 .description {
 	color: var(--color-text-lighter);
 	margin-bottom: 20px;
-}
-
-.buttonContainer {
-	display: flex;
-	justify-content: flex-end;
-	gap: 10px;
-	margin-top: 20px;
 }
 
 .form-group {

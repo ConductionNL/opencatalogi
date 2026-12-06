@@ -20,11 +20,12 @@ jest.mock('../../store/store.js', () => ({
 
 const { navigationStore, objectStore } = jest.requireMock('../../store/store.js')
 
-const NcModal = {
-	name: 'NcModal',
+const CnDialog = {
+	name: 'CnDialog',
 	props: ['name'],
-	emits: ['close'],
-	template: '<div class="nc-modal" :data-name="name"><slot /></div>',
+	emits: ['closing'],
+	template:
+		'<div class="nc-modal" :data-name="name"><slot /><slot name="actions" /></div>',
 }
 
 const NcButton = {
@@ -44,7 +45,7 @@ function mountModal(theme) {
 	objectStore.getActiveObject.mockReturnValue(theme)
 	return mount(ViewThemeModal, {
 		global: {
-			stubs: { NcModal, NcButton, Pencil: true, Cancel: true },
+			stubs: { CnDialog, NcButton, Pencil: true, Cancel: true },
 		},
 	})
 }
@@ -256,9 +257,9 @@ describe('ViewThemeModal', () => {
 		expect(objectStore.clearActiveObject).toHaveBeenCalledWith('theme')
 	})
 
-	it('closes when the modal itself emits close', async () => {
+	it('closes when the modal itself emits closing', async () => {
 		const wrapper = mountModal({ title: 'Blue' })
-		wrapper.findComponent(NcModal).vm.$emit('close')
+		wrapper.findComponent(CnDialog).vm.$emit('closing')
 		await wrapper.vm.$nextTick()
 		expect(navigationStore.setModal).toHaveBeenCalledWith(false)
 		expect(objectStore.clearActiveObject).toHaveBeenCalledWith('theme')

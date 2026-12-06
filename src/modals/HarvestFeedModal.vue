@@ -3,15 +3,12 @@
   - SPDX-License-Identifier: EUPL-1.2
 -->
 <template>
-	<NcModal
+	<CnDialog
+		size="normal"
 		:name="heading"
-		labelId="harvest-feed-modal"
 		data-testid="harvest-feed-modal"
-		@close="$emit('close')">
+		@closing="$emit('close')">
 		<form class="harvest-feed-modal" @submit.prevent="save">
-			<h2 id="harvest-feed-modal" class="harvest-feed-modal__heading">
-				{{ heading }}
-			</h2>
 
 			<NcNoteCard
 				v-if="error"
@@ -207,17 +204,17 @@
 				</NcButton>
 			</div>
 		</form>
-	</NcModal>
+	</CnDialog>
 </template>
 
 <script>
+import { CnDialog } from '@conduction/nextcloud-vue'
 import { getCurrentUser } from '@nextcloud/auth'
 import axios from '@nextcloud/axios'
 import { generateOcsUrl, generateUrl } from '@nextcloud/router'
 import {
 	NcButton,
 	NcCheckboxRadioSwitch,
-	NcModal,
 	NcNoteCard,
 	NcSelect,
 	NcTextField,
@@ -248,10 +245,10 @@ const FEEDS = '/apps/opencatalogi/api/harvest/feeds'
 export default {
 	name: 'HarvestFeedModal',
 	components: {
+		CnDialog,
 		HarvestConflictPolicy,
 		NcButton,
 		NcCheckboxRadioSwitch,
-		NcModal,
 		NcNoteCard,
 		NcSelect,
 		NcTextField,
@@ -632,10 +629,6 @@ export default {
 	flex-direction: column;
 	gap: 12px;
 	padding: 16px 20px;
-}
-
-.harvest-feed-modal__heading {
-	margin: 0;
 }
 
 .harvest-feed-modal__hint {
