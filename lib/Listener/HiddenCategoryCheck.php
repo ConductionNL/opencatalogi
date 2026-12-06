@@ -67,6 +67,7 @@ class HiddenCategoryCheck {
 	 * @return int|null The count; null when OpenRegister or the publication schema cannot be read.
 	 *
 	 * @spec openspec/changes/archive/2026-11-29-woo-value-list-curation/specs/woo-compliance/spec.md#requirement-categories-that-do-not-apply-are-hidden-and-their-sitemap-stays-valid-req-wvl-004
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	public function publicationsUnder(string $entry): ?int {
 		$values = $this->valuesOf(entry: $entry);
@@ -75,23 +76,39 @@ class HiddenCategoryCheck {
 		}
 
 		try {
-			$target = $this->openRegister->registerConfiguration(registerKey: 'publication_register', schemaKey: 'publication_schema');
-			$count = 0;
-			foreach ($values as $value) {
-				$found = $this->openRegister->objectService()->searchObjectsPaginated(
-					query: ['@self' => $target, 'wooCategory' => $value, '_limit' => 1],
-					_rbac: false,
-					_multitenancy: false
-				);
-				$count += (int)($found['total'] ?? count((array)($found['results'] ?? [])));
-			}
+			return $this->countFiledUnder(values: $values);
 		} catch (Throwable $e) {
 			return null;
 		}
 
-		return $count;
-
 	}//end publicationsUnder()
+
+	/**
+	 * The number of publications that store one of the values as their category, read past RBAC.
+	 *
+	 * @param list<string> $values The values a publication may store for the category.
+	 *
+	 * @return int
+	 *
+	 * @throws Throwable When OpenRegister or the publication schema cannot be read.
+	 *
+	 * @spec openspec/changes/archive/2026-11-29-woo-value-list-curation/specs/woo-compliance/spec.md#requirement-categories-that-do-not-apply-are-hidden-and-their-sitemap-stays-valid-req-wvl-004
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 */
+	private function countFiledUnder(array $values): int {
+		$target = $this->openRegister->registerConfiguration(registerKey: 'publication_register', schemaKey: 'publication_schema');
+		$count = 0;
+		foreach ($values as $value) {
+			$found = $this->openRegister->objectService()->searchObjectsPaginated(
+				query: ['@self' => $target, 'wooCategory' => $value, '_limit' => 1],
+				_rbac: false,
+				_multitenancy: false
+			);
+			$count += (int)($found['total'] ?? count((array)($found['results'] ?? [])));
+		}
+
+		return $count;
+	}//end countFiledUnder()
 
 	/**
 	 * Every value a publication may store for the category: the codes and labels of the categories under it, and its URI.

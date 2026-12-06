@@ -97,26 +97,41 @@ class DiwooSitemapReconciliation extends TimedJob {
 	 *
 	 * @spec openspec/changes/archive/2026-11-25-woo-national-output-assurance/specs/woo-compliance/spec.md#requirement-the-sitemaps-are-reconciled-against-the-register-daily-req-wno-003
 	 * @SuppressWarnings(PHPMD.UnusedFormalParameter) The job signature; the job takes no argument.
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	protected function run($argument): void {
 		foreach ($this->reconcile() as $result) {
-			if ($result['complete'] === false) {
-				$subject = $result['catalog'] . '/' . $result['category'];
-				$this->logger->warning('[DiwooSitemapReconciliation] ' . $subject . ' incomplete: ' . (string)$result['reason']);
-			}
-
-			if ($result['missing'] === [] && $result['extra'] === []) {
-				continue;
-			}
-
-			$this->incidents->raise(
-				kind: self::INCIDENT_KIND,
-				subject: $result['catalog'] . '/' . $result['category'],
-				message: count($result['missing']) . ' public document(s) missing from the sitemap, '
-					. count($result['extra']) . ' listed that the register does not hold publicly'
-			);
+			$this->report(result: $result);
 		}
 	}//end run()
+
+	/**
+	 * Warn about an incomplete category, and raise an incident when documents are missing or extra.
+	 *
+	 * @param array<string, mixed> $result One category's result.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/archive/2026-11-25-woo-national-output-assurance/specs/woo-compliance/spec.md#requirement-the-sitemaps-are-reconciled-against-the-register-daily-req-wno-003
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 */
+	private function report(array $result): void {
+		$subject = $result['catalog'] . '/' . $result['category'];
+		if ($result['complete'] === false) {
+			$this->logger->warning('[DiwooSitemapReconciliation] ' . $subject . ' incomplete: ' . (string)$result['reason']);
+		}
+
+		if ($result['missing'] === [] && $result['extra'] === []) {
+			return;
+		}
+
+		$this->incidents->raise(
+			kind: self::INCIDENT_KIND,
+			subject: $subject,
+			message: count($result['missing']) . ' public document(s) missing from the sitemap, '
+				. count($result['extra']) . ' listed that the register does not hold publicly'
+		);
+	}//end report()
 
 	/**
 	 * Reconcile every category of every Woo catalogue and store the results.
@@ -269,16 +284,37 @@ class DiwooSitemapReconciliation extends TimedJob {
 	 * @return DOMXPath The XPath, with `s` for the sitemap namespace.
 	 *
 	 * @throws RuntimeException When the response is an error or not XML.
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	private function readXml(XMLResponse $response, string $what): DOMXPath {
 		if ($response->getStatus() !== 200) {
 			throw new RuntimeException($what . ' answered HTTP ' . $response->getStatus());
 		}
 
+		$xpath = new DOMXPath(self::parsedXml(xml: $response->render(), what: $what));
+		$xpath->registerNamespace('s', StandardsVersionService::SITEMAP_NAMESPACE);
+
+		return $xpath;
+	}//end readXml()
+
+	/**
+	 * Parse XML without letting libxml's errors leak into the request.
+	 *
+	 * @param string $xml  The rendered XML.
+	 * @param string $what What it is, for the reason.
+	 *
+	 * @return DOMDocument
+	 *
+	 * @throws RuntimeException When it is not readable XML.
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 */
+	private static function parsedXml(string $xml, string $what): DOMDocument {
 		$dom = new DOMDocument();
 		$previous = libxml_use_internal_errors(true);
 		try {
-			$parsed = $dom->loadXML($response->render());
+			$parsed = $dom->loadXML($xml);
 		} finally {
 			libxml_clear_errors();
 			libxml_use_internal_errors($previous);
@@ -288,11 +324,8 @@ class DiwooSitemapReconciliation extends TimedJob {
 			throw new RuntimeException($what . ' is not readable XML');
 		}
 
-		$xpath = new DOMXPath($dom);
-		$xpath->registerNamespace('s', StandardsVersionService::SITEMAP_NAMESPACE);
-
-		return $xpath;
-	}//end readXml()
+		return $dom;
+	}//end parsedXml()
 
 	/**
 	 * The trimmed text of every node a path selects.

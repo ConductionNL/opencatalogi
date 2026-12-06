@@ -158,6 +158,7 @@ class RuleCategoryListener implements IEventListener {
 	 *                            or when the schema cannot be looked up.
 	 *
 	 * @spec openspec/changes/archive/2026-11-24-capability-rows-verify-scenarios/specs/woo-compliance/spec.md#requirement-a-publication-rule-names-the-information-category-its-records-are-filed-under-req-cvs-003
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	private function typeNames(ObjectEntity $object, array $types): array {
 		$schemaId = trim((string)$object->getSchema());
@@ -169,15 +170,7 @@ class RuleCategoryListener implements IEventListener {
 			return [$schemaId];
 		}
 
-		try {
-			$schema = $this->container->get('OCA\OpenRegister\Db\SchemaMapper')->find($schemaId);
-		} catch (\Throwable $e) {
-			// No OpenRegister or no such schema: nothing governs it, and the save goes on.
-			$this->logger->warning('[RuleCategoryListener] The schema could not be looked up; the record is saved without a category: ' . $e->getMessage());
-			return [];
-		}
-
-		$slug = trim((string)($schema?->getSlug() ?? ''));
+		$slug = $this->schemaSlug(schemaId: $schemaId);
 		if ($slug === '' || in_array($slug, $types, true) === false) {
 			return [];
 		}
@@ -185,4 +178,26 @@ class RuleCategoryListener implements IEventListener {
 		return [$slug];
 
 	}//end typeNames()
+
+	/**
+	 * The slug of a schema, or '' when it has none or cannot be looked up.
+	 *
+	 * @param string $schemaId The schema id.
+	 *
+	 * @return string
+	 *
+	 * @spec openspec/changes/archive/2026-11-24-capability-rows-verify-scenarios/specs/woo-compliance/spec.md#requirement-a-publication-rule-names-the-information-category-its-records-are-filed-under-req-cvs-003
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 */
+	private function schemaSlug(string $schemaId): string {
+		try {
+			$schema = $this->container->get('OCA\OpenRegister\Db\SchemaMapper')->find($schemaId);
+		} catch (\Throwable $e) {
+			// No OpenRegister or no such schema: nothing governs it, and the save goes on.
+			$this->logger->warning('[RuleCategoryListener] The schema could not be looked up; the record is saved without a category: ' . $e->getMessage());
+			return '';
+		}
+
+		return trim((string)($schema?->getSlug() ?? ''));
+	}//end schemaSlug()
 }//end class
