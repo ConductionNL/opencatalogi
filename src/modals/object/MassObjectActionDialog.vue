@@ -6,7 +6,7 @@
   result cards and the cancel and confirm buttons.
 -->
 <template>
-	<NcDialog
+	<CnDialog
 		:name="title"
 		size="normal"
 		class="mass-action-dialog"
@@ -46,11 +46,12 @@
 				{{ confirmLabel }}
 			</NcButton>
 		</template>
-	</NcDialog>
+	</CnDialog>
 </template>
 
 <script>
-import { NcButton, NcDialog, NcLoadingIcon, NcNoteCard } from '@nextcloud/vue'
+import { CnDialog } from '@conduction/nextcloud-vue'
+import { NcButton, NcLoadingIcon, NcNoteCard } from '@nextcloud/vue'
 import Cancel from 'vue-material-design-icons/Cancel.vue'
 
 /**
@@ -59,7 +60,7 @@ import Cancel from 'vue-material-design-icons/Cancel.vue'
 export default {
 	name: 'MassObjectActionDialog',
 	components: {
-		NcDialog,
+		CnDialog,
 		NcButton,
 		NcLoadingIcon,
 		NcNoteCard,

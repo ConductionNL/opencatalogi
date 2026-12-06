@@ -8,7 +8,7 @@ import { catalogStore, navigationStore, objectStore } from '../../store/store.js
 </script>
 
 <template>
-	<NcDialog
+	<CnDialog
 		v-if="navigationStore.modal === 'viewObject'"
 		:name="getModalTitle()"
 		size="large"
@@ -953,15 +953,11 @@ import { catalogStore, navigationStore, objectStore } from '../../store/store.js
 				}}
 			</NcButton>
 		</template>
-	</NcDialog>
+	</CnDialog>
 </template>
 
 <script>
-import {
-	CnMetadataTab,
-	dispatchObjectsChanged,
-	validateValue,
-} from '@conduction/nextcloud-vue'
+import { CnDialog, CnMetadataTab, dispatchObjectsChanged, validateValue } from '@conduction/nextcloud-vue'
 import { getRequestToken } from '@nextcloud/auth'
 import { showError, showSuccess } from '@nextcloud/dialogs'
 import { translate as t } from '@nextcloud/l10n'
@@ -972,7 +968,6 @@ import {
 	NcButton,
 	NcCheckboxRadioSwitch,
 	NcCounterBubble,
-	NcDialog,
 	NcEmptyContent,
 	NcLoadingIcon,
 	NcNoteCard,
@@ -1239,7 +1234,7 @@ export default {
 	name: 'ViewObject',
 	components: {
 		TranslationLanguageSwitch,
-		NcDialog,
+		CnDialog,
 		NcButton,
 		NcNoteCard,
 		NcCounterBubble,

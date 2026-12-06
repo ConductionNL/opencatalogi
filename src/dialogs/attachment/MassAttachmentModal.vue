@@ -7,7 +7,7 @@ import { catalogStore, navigationStore, objectStore } from '../../store/store.js
 </script>
 
 <template>
-	<NcDialog
+	<CnDialog
 		:name="dialogTitle"
 		:canClose="true"
 		size="normal"
@@ -87,11 +87,12 @@ import { catalogStore, navigationStore, objectStore } from '../../store/store.js
 				}}
 			</NcButton>
 		</template>
-	</NcDialog>
+	</CnDialog>
 </template>
 
 <script>
-import { NcButton, NcDialog, NcLoadingIcon, NcNoteCard } from '@nextcloud/vue'
+import { CnDialog } from '@conduction/nextcloud-vue'
+import { NcButton, NcLoadingIcon, NcNoteCard } from '@nextcloud/vue'
 import Cancel from 'vue-material-design-icons/Cancel.vue'
 import LockOutline from 'vue-material-design-icons/LockOutline.vue'
 import Publish from 'vue-material-design-icons/Publish.vue'
@@ -115,7 +116,7 @@ function isShared(file) {
 export default {
 	name: 'MassAttachmentModal',
 	components: {
-		NcDialog,
+		CnDialog,
 		NcButton,
 		NcLoadingIcon,
 		NcNoteCard,

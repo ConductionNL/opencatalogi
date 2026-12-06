@@ -15,7 +15,7 @@
  * @license EUPL-1.2
  * @spec openspec/specs/generic-object-modals/spec.md
  */
-import { NcButton, NcDialog, NcLoadingIcon, NcNoteCard } from '@nextcloud/vue'
+import { NcButton, NcLoadingIcon, NcNoteCard } from '@nextcloud/vue'
 import Cancel from 'vue-material-design-icons/Cancel.vue'
 import { navigationStore, objectStore } from '../../store/store.js'
 
@@ -42,7 +42,7 @@ defineEmits(['confirm'])
 </script>
 
 <template>
-	<NcDialog v-if="navigationStore.dialog === dialog" :name="title">
+	<CnDialog v-if="navigationStore.dialog === dialog" :name="title">
 		<div
 			v-if="
 				objectStore.getState(objectType).success !== null
@@ -107,7 +107,7 @@ defineEmits(['confirm'])
 				{{ t('opencatalogi', 'Close') }}
 			</NcButton>
 		</template>
-	</NcDialog>
+	</CnDialog>
 </template>
 
 <style>

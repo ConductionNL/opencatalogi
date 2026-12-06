@@ -7,7 +7,7 @@ import { catalogStore, navigationStore, objectStore } from '../../store/store.js
 </script>
 
 <template>
-	<NcDialog :name="t('opencatalogi', 'Delete attachment')" :canClose="false">
+	<CnDialog :name="t('opencatalogi', 'Delete attachment')" :canClose="false">
 		<p v-if="!succes">
 			{{
 				t(
@@ -51,14 +51,14 @@ import { catalogStore, navigationStore, objectStore } from '../../store/store.js
 				{{ t('opencatalogi', 'Delete') }}
 			</NcButton>
 		</template>
-	</NcDialog>
+	</CnDialog>
 </template>
 
 <script>
-import { dispatchObjectsChanged } from '@conduction/nextcloud-vue'
+import { CnDialog, dispatchObjectsChanged } from '@conduction/nextcloud-vue'
 import { getRequestToken } from '@nextcloud/auth'
 import { generateUrl } from '@nextcloud/router'
-import { NcButton, NcDialog, NcLoadingIcon, NcNoteCard } from '@nextcloud/vue'
+import { NcButton, NcLoadingIcon, NcNoteCard } from '@nextcloud/vue'
 import Cancel from 'vue-material-design-icons/Cancel.vue'
 import Delete from 'vue-material-design-icons/Delete.vue'
 
@@ -70,7 +70,7 @@ import Delete from 'vue-material-design-icons/Delete.vue'
 export default {
 	name: 'DeleteAttachmentDialog',
 	components: {
-		NcDialog,
+		CnDialog,
 		NcButton,
 		NcNoteCard,
 		NcLoadingIcon,

@@ -9,7 +9,7 @@ import '../../css/json-highlight.css'
 </script>
 
 <template>
-	<NcDialog
+	<CnDialog
 		:name="
 			selectedObjects.length === 1
 				? t('opencatalogi', 'Migrate {count} object', {
@@ -464,16 +464,16 @@ import '../../css/json-highlight.css'
 				{{ t('opencatalogi', 'Migrate Objects') }}
 			</NcButton>
 		</template>
-	</NcDialog>
+	</CnDialog>
 </template>
 
 <script>
+import { CnDialog } from '@conduction/nextcloud-vue'
 import axios from '@nextcloud/axios'
 import { translate as t } from '@nextcloud/l10n'
 import { generateUrl } from '@nextcloud/router'
 import {
 	NcButton,
-	NcDialog,
 	NcEmptyContent,
 	NcLoadingIcon,
 	NcNoteCard,
@@ -495,7 +495,7 @@ export default {
 	name: 'MigrationObject',
 	components: {
 		NcButton,
-		NcDialog,
+		CnDialog,
 		NcEmptyContent,
 		NcLoadingIcon,
 		NcNoteCard,

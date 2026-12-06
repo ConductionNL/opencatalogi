@@ -6,7 +6,7 @@ import { navigationStore, objectStore } from '../../store/store.js'
 </script>
 
 <template>
-	<NcDialog
+	<CnDialog
 		v-if="navigationStore.modal === 'viewCatalogi'"
 		:name="
 			t('opencatalogi', 'View Catalog: {title}', {
@@ -184,19 +184,11 @@ import { navigationStore, objectStore } from '../../store/store.js'
 				{{ t('opencatalogi', 'Close') }}
 			</NcButton>
 		</template>
-	</NcDialog>
+	</CnDialog>
 </template>
 
 <script>
-import {
-	CnDetailCard,
-	CnDetailGrid,
-	NcActionButton,
-	NcActions,
-	NcButton,
-	NcDialog,
-	NcEmptyContent,
-} from '@conduction/nextcloud-vue'
+import { CnDetailCard, CnDetailGrid, CnDialog, NcActionButton, NcActions, NcButton, NcEmptyContent } from '@conduction/nextcloud-vue'
 import Cancel from 'vue-material-design-icons/Cancel.vue'
 import DatabaseOutline from 'vue-material-design-icons/DatabaseOutline.vue'
 import FileTreeOutline from 'vue-material-design-icons/FileTreeOutline.vue'
@@ -215,7 +207,7 @@ export default {
 	components: {
 		CnDetailCard,
 		CnDetailGrid,
-		NcDialog,
+		CnDialog,
 		NcButton,
 		NcActions,
 		NcActionButton,

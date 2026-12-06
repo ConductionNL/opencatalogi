@@ -10,7 +10,7 @@
  * @spec openspec/changes/archive/2026-11-25-instance-staging-mode/specs/admin-settings/spec.md#requirement-an-administrator-puts-the-instance-in-staging-req-stg-001
  */
 import { translate as t } from '@nextcloud/l10n'
-import { NcButton, NcDialog } from '@nextcloud/vue'
+import { NcButton } from '@nextcloud/vue'
 import { computed } from 'vue'
 
 defineOptions({ name: 'InstanceModeConfirmDialog' })
@@ -40,7 +40,7 @@ const question = computed(() =>
 </script>
 
 <template>
-	<NcDialog
+	<CnDialog
 		v-if="open"
 		:name="t('opencatalogi', 'Change the instance mode')"
 		@closing="emit('cancel')">
@@ -53,5 +53,5 @@ const question = computed(() =>
 				{{ t('opencatalogi', 'Confirm') }}
 			</NcButton>
 		</template>
-	</NcDialog>
+	</CnDialog>
 </template>
