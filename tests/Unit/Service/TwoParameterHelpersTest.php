@@ -56,12 +56,32 @@ class TwoParameterHelpersTest extends TestCase {
 	 * @return void
 	 */
 	public function testMiddlePageLinksBothWays(): void {
-		$links = self::call(PublicationService::class, 'pageLinks', [
-			'totalPages' => 3,
-			'context' => ['page' => 2, 'requestParams' => ['q' => 'x', '_page' => 2], 'baseUrl' => '/api/p'],
-		]);
+		$links = self::call(
+			class: PublicationService::class,
+			method: 'pageLinks',
+			args: [
+				'totalPages' => 3,
+				'context' => ['page' => 2, 'requestParams' => ['q' => 'x', '_page' => 2], 'baseUrl' => '/api/p'],
+			]
+		);
 
-		$this->assertSame(['next' => '/api/p?q=x&_page=3', 'prev' => '/api/p?q=x&_page=1'], $links);
+		$this->assertSame(expected: ['next' => '/api/p?q=x&_page=3', 'prev' => '/api/p?q=x&_page=1'], actual: $links);
+	}
+
+	/**
+	 * The links of page $page of $totalPages, without request parameters.
+	 *
+	 * @param int $page       The page.
+	 * @param int $totalPages The number of pages.
+	 *
+	 * @return array<string, string> The links.
+	 */
+	private static function linksOf(int $page, int $totalPages): array {
+		return self::call(
+			class: PublicationService::class,
+			method: 'pageLinks',
+			args: ['totalPages' => $totalPages, 'context' => ['page' => $page, 'requestParams' => [], 'baseUrl' => '/api/p']]
+		);
 	}
 
 	/**
@@ -70,10 +90,9 @@ class TwoParameterHelpersTest extends TestCase {
 	 * @return void
 	 */
 	public function testEdgePagesLinkOneWayOrNone(): void {
-		$context = ['requestParams' => [], 'baseUrl' => '/api/p'];
-		$this->assertSame(['next' => '/api/p?_page=2'], self::call(PublicationService::class, 'pageLinks', ['totalPages' => 2, 'context' => $context + ['page' => 1]]));
-		$this->assertSame(['prev' => '/api/p?_page=1'], self::call(PublicationService::class, 'pageLinks', ['totalPages' => 2, 'context' => $context + ['page' => 2]]));
-		$this->assertSame([], self::call(PublicationService::class, 'pageLinks', ['totalPages' => 1, 'context' => $context + ['page' => 1]]));
+		$this->assertSame(expected: ['next' => '/api/p?_page=2'], actual: self::linksOf(page: 1, totalPages: 2));
+		$this->assertSame(expected: ['prev' => '/api/p?_page=1'], actual: self::linksOf(page: 2, totalPages: 2));
+		$this->assertSame(expected: [], actual: self::linksOf(page: 1, totalPages: 1));
 	}
 
 	/**
@@ -82,18 +101,22 @@ class TwoParameterHelpersTest extends TestCase {
 	 * @return void
 	 */
 	public function testStampSetsItsKeysOnEverySelf(): void {
-		$stamped = self::call(PublicationService::class, 'withSelfStamp', [
-			'results' => [
-				['id' => 'a', '@self' => ['schema' => 's', 'directory' => 'peer']],
-				['id' => 'b'],
-				['id' => 'c', '@self' => 'broken'],
-			],
-			'stamp' => ['directory' => 'local', 'catalogs' => ['k']],
-		]);
+		$stamped = self::call(
+			class: PublicationService::class,
+			method: 'withSelfStamp',
+			args: [
+				'results' => [
+					['id' => 'a', '@self' => ['schema' => 's', 'directory' => 'peer']],
+					['id' => 'b'],
+					['id' => 'c', '@self' => 'broken'],
+				],
+				'stamp' => ['directory' => 'local', 'catalogs' => ['k']],
+			]
+		);
 
-		$this->assertSame(['schema' => 's', 'directory' => 'local', 'catalogs' => ['k']], $stamped[0]['@self']);
-		$this->assertSame(['directory' => 'local', 'catalogs' => ['k']], $stamped[1]['@self']);
-		$this->assertSame(['directory' => 'local', 'catalogs' => ['k']], $stamped[2]['@self']);
+		$this->assertSame(expected: ['schema' => 's', 'directory' => 'local', 'catalogs' => ['k']], actual: $stamped[0]['@self']);
+		$this->assertSame(expected: ['directory' => 'local', 'catalogs' => ['k']], actual: $stamped[1]['@self']);
+		$this->assertSame(expected: ['directory' => 'local', 'catalogs' => ['k']], actual: $stamped[2]['@self']);
 	}
 
 	/**
@@ -103,7 +126,9 @@ class TwoParameterHelpersTest extends TestCase {
 	 */
 	public function testEmptyStampChangesNothing(): void {
 		$results = [['id' => 'a', '@self' => ['schema' => 's']]];
-		$this->assertSame($results, self::call(PublicationService::class, 'withSelfStamp', ['results' => $results, 'stamp' => []]));
+		$stamped = self::call(class: PublicationService::class, method: 'withSelfStamp', args: ['results' => $results, 'stamp' => []]);
+
+		$this->assertSame(expected: $results, actual: $stamped);
 	}
 
 	/**
@@ -112,12 +137,19 @@ class TwoParameterHelpersTest extends TestCase {
 	 * @return void
 	 */
 	public function testSubjectEnvelopeCountsPages(): void {
-		$page = self::call(SubjectPublications::class, 'envelope', [
-			'result' => ['results' => ['x' => ['id' => 'p1']], 'total' => 5],
-			'paging' => ['_limit' => 2, '_page' => 3],
-		]);
+		$page = self::call(
+			class: SubjectPublications::class,
+			method: 'envelope',
+			args: [
+				'result' => ['results' => ['x' => ['id' => 'p1']], 'total' => 5],
+				'paging' => ['_limit' => 2, '_page' => 3],
+			]
+		);
 
-		$this->assertSame(['results' => [['id' => 'p1']], 'total' => 5, 'limit' => 2, 'offset' => 4, 'page' => 3, 'pages' => 3], $page);
+		$this->assertSame(
+			expected: ['results' => [['id' => 'p1']], 'total' => 5, 'limit' => 2, 'offset' => 4, 'page' => 3, 'pages' => 3],
+			actual: $page
+		);
 	}
 
 	/**
@@ -133,16 +165,20 @@ class TwoParameterHelpersTest extends TestCase {
 		];
 		$batch = ['id' => 'batch-1', 'caseReference' => 'Z-1', 'documentSummary' => ['total' => 4]];
 
-		$meta = self::call(WooService::class, 'wooPublicationMeta', ['batch' => $batch, 'published' => $published]);
-		$this->assertSame('2026-12-06', $meta['wooDecisionDate']);
-		$this->assertSame('Z-1', $meta['wooRequestReference']);
-		$this->assertSame(2, $meta['publishedCount']);
-		$this->assertSame(4, $meta['documentCount']);
-		$this->assertSame([], $meta['embeddedTitles']);
-		$this->assertSame('/index.php/apps/opencatalogi/batch-1', $meta['readingRoomUrl']);
+		$meta = self::call(class: WooService::class, method: 'wooPublicationMeta', args: ['batch' => $batch, 'published' => $published]);
+		$this->assertSame(expected: '2026-12-06', actual: $meta['wooDecisionDate']);
+		$this->assertSame(expected: 'Z-1', actual: $meta['wooRequestReference']);
+		$this->assertSame(expected: 2, actual: $meta['publishedCount']);
+		$this->assertSame(expected: 4, actual: $meta['documentCount']);
+		$this->assertSame(expected: [], actual: $meta['embeddedTitles']);
+		$this->assertSame(expected: '/index.php/apps/opencatalogi/batch-1', actual: $meta['readingRoomUrl']);
 
-		$meta = self::call(WooService::class, 'wooPublicationMeta', ['batch' => $batch + ['readingRoomCatalog' => 'leeszaal'], 'published' => $published]);
-		$this->assertSame('/index.php/apps/opencatalogi/leeszaal', $meta['readingRoomUrl']);
+		$meta = self::call(
+			class: WooService::class,
+			method: 'wooPublicationMeta',
+			args: ['batch' => $batch + ['readingRoomCatalog' => 'leeszaal'], 'published' => $published]
+		);
+		$this->assertSame(expected: '/index.php/apps/opencatalogi/leeszaal', actual: $meta['readingRoomUrl']);
 	}
 
 	/**
@@ -152,15 +188,21 @@ class TwoParameterHelpersTest extends TestCase {
 	 */
 	public function testWooRequestArrivalAndRequester(): void {
 		$given = new DateTimeImmutable('2026-03-04T05:06:07+01:00');
-		$this->assertSame('2026-03-04T05:06:07+01:00', self::call(WooRequestService::class, 'receivedAt', ['now' => $given])->format(DATE_ATOM));
+		$arrived = self::call(class: WooRequestService::class, method: 'receivedAt', args: ['now' => $given]);
+		$this->assertSame(expected: '2026-03-04T05:06:07+01:00', actual: $arrived->format(DATE_ATOM));
 
-		$now = self::call(WooRequestService::class, 'receivedAt', ['now' => null]);
-		$this->assertSame('UTC', $now->getTimezone()->getName());
-		$this->assertLessThan(5, abs(time() - $now->getTimestamp()));
+		$now = self::call(class: WooRequestService::class, method: 'receivedAt', args: ['now' => null]);
+		$this->assertSame(expected: 'UTC', actual: $now->getTimezone()->getName());
+		$this->assertLessThan(maximum: 5, actual: abs(time() - $now->getTimestamp()));
 
+		$requester = self::call(
+			class: WooRequestService::class,
+			method: 'requester',
+			args: ['input' => ['requesterName' => ' Sanne ', 'requesterPhone' => '06 ', 'other' => 'x']]
+		);
 		$this->assertSame(
-			['requesterName' => 'Sanne', 'requesterEmail' => '', 'requesterPhone' => '06', 'requesterAddress' => ''],
-			self::call(WooRequestService::class, 'requester', ['input' => ['requesterName' => ' Sanne ', 'requesterPhone' => '06 ', 'other' => 'x']])
+			expected: ['requesterName' => 'Sanne', 'requesterEmail' => '', 'requesterPhone' => '06', 'requesterAddress' => ''],
+			actual: $requester
 		);
 	}
 }
