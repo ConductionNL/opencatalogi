@@ -168,9 +168,56 @@ class DiwooSitemapReconciliation extends TimedJob {
 	 * @param string $category The sitemap file of the category.
 	 *
 	 * @return array<string, mixed> The result.
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	private function reconcileCategory(string $catalog, string $category): array {
-		$result = [
+		$result = $this->uncheckedResult(catalog: $catalog, category: $category);
+
+		try {
+			$register = $this->sitemaps->publicDocumentLocations(catalogSlug: $catalog, categoryCode: $category);
+			$listed = $this->listedLocations(catalog: $catalog, category: $category);
+		} catch (\Throwable $e) {
+			$result['reason'] = $e->getMessage();
+			return $result;
+		}
+
+		return array_merge($result, self::comparison(register: $register, listed: $listed));
+	}//end reconcileCategory()
+
+	/**
+	 * The counts and differences between the register's public documents and what the sitemap lists.
+	 *
+	 * @param array{publications: int, locations: list<string>} $register The register's public document locations.
+	 * @param list<string>                                     $listed   The locations the sitemap pages list.
+	 *
+	 * @return array<string, mixed> The compared part of the result, complete.
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 */
+	private static function comparison(array $register, array $listed): array {
+		return [
+			'publications' => $register['publications'],
+			'expected' => count($register['locations']),
+			'listed' => count($listed),
+			'missing' => array_values(array_diff($register['locations'], $listed)),
+			'extra' => array_values(array_diff($listed, $register['locations'])),
+			'complete' => true,
+		];
+	}//end comparison()
+
+	/**
+	 * One category's result before anything is compared: nothing counted, not complete.
+	 *
+	 * @param string $catalog  The catalogue slug.
+	 * @param string $category The sitemap file of the category.
+	 *
+	 * @return array<string, mixed> The result.
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 */
+	private function uncheckedResult(string $catalog, string $category): array {
+		return [
 			'catalog' => $catalog,
 			'category' => $category,
 			'publications' => 0,
@@ -182,24 +229,7 @@ class DiwooSitemapReconciliation extends TimedJob {
 			'complete' => false,
 			'reason' => null,
 		];
-
-		try {
-			$register = $this->sitemaps->publicDocumentLocations(catalogSlug: $catalog, categoryCode: $category);
-			$listed = $this->listedLocations(catalog: $catalog, category: $category);
-		} catch (\Throwable $e) {
-			$result['reason'] = $e->getMessage();
-			return $result;
-		}
-
-		$result['publications'] = $register['publications'];
-		$result['expected'] = count($register['locations']);
-		$result['listed'] = count($listed);
-		$result['missing'] = array_values(array_diff($register['locations'], $listed));
-		$result['extra'] = array_values(array_diff($listed, $register['locations']));
-		$result['complete'] = true;
-
-		return $result;
-	}//end reconcileCategory()
+	}//end uncheckedResult()
 
 	/**
 	 * The document locations of every page the category's sitemap index names.

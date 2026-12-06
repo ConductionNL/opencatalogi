@@ -65,6 +65,7 @@ class PublishedTableImportJob extends QueuedJob {
 	 * @return void
 	 *
 	 * @spec openspec/changes/data-file-import-failure-alert/tasks.md#1.3
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	protected function run($argument): void {
 		$tableId = '';
@@ -74,19 +75,47 @@ class PublishedTableImportJob extends QueuedJob {
 			$importedBy = (string)($argument['importedBy'] ?? '');
 		}
 
+		$this->failStaleImports(except: $tableId);
+		if ($tableId === '') {
+			return;
+		}
+
+		$this->import(tableId: $tableId, importedBy: $importedBy);
+	}//end run()
+
+	/**
+	 * Fail every import that has been running too long, except the one about to run; a failure is only a warning.
+	 *
+	 * @param string $except The table about to be imported ('' for none).
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/data-file-import-failure-alert/tasks.md#1.3
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 */
+	private function failStaleImports(string $except): void {
 		try {
-			$this->followUp->failStaleImports(except: $tableId);
+			$this->followUp->failStaleImports(except: $except);
 		} catch (Throwable $e) {
 			$this->logger->warning(
 				message: '[PublishedTableImportJob] stale imports could not be checked',
 				context: ['exception' => $e->getMessage()]
 			);
 		}
+	}//end failStaleImports()
 
-		if ($tableId === '') {
-			return;
-		}
-
+	/**
+	 * Import one table; a failure is logged, never thrown.
+	 *
+	 * @param string $tableId    The table.
+	 * @param string $importedBy The user who asked for the import.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/data-file-import-failure-alert/tasks.md#1.3
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 */
+	private function import(string $tableId, string $importedBy): void {
 		try {
 			$this->followUp->run(tableId: $tableId, importedBy: $importedBy);
 		} catch (Throwable $e) {
@@ -95,5 +124,5 @@ class PublishedTableImportJob extends QueuedJob {
 				context: ['table' => $tableId, 'exception' => $e->getMessage()]
 			);
 		}
-	}//end run()
+	}//end import()
 }//end class

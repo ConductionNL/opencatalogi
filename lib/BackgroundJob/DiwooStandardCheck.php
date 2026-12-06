@@ -97,26 +97,15 @@ class DiwooStandardCheck extends TimedJob {
 	 * @return array{declared: string, published: string|null, status: string, ready: bool, message: string, checkedAt: int} The stored result.
 	 *
 	 * @spec openspec/changes/archive/2026-11-25-woo-national-output-assurance/specs/woo-compliance/spec.md#requirement-the-diwoo-output-is-validated-as-it-is-generated-against-the-current-standard-req-wno-002
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	public function check(): array {
 		$version = $this->standards->diwooVersion();
-		$declared = (string)$version['declared'];
-		$published = $version['published'];
-
-		$ready = false;
-		$message = 'could not verify';
-		if ($version['status'] === StandardsVersionService::STATUS_BEHIND) {
-			$message = 'DiWoo ' . (string)$published . ' is current; this instance emits ' . $declared;
-		}
-
-		if ($version['status'] === StandardsVersionService::STATUS_CURRENT) {
-			$ready = true;
-			$message = 'DiWoo ' . $declared . ' is current';
-		}
+		[$ready, $message] = self::verdict(version: $version);
 
 		$result = [
-			'declared' => $declared,
-			'published' => $published,
+			'declared' => (string)$version['declared'],
+			'published' => $version['published'],
 			'status' => (string)$version['status'],
 			'ready' => $ready,
 			'message' => $message,
@@ -127,4 +116,27 @@ class DiwooStandardCheck extends TimedJob {
 
 		return $result;
 	}//end check()
+
+	/**
+	 * Whether the emitted version is current, and the sentence that says so.
+	 *
+	 * @param array<string, mixed> $version The versions StandardsVersionService compared.
+	 *
+	 * @return array{0: bool, 1: string} Ready, and the message.
+	 *
+	 * @spec openspec/changes/archive/2026-11-25-woo-national-output-assurance/specs/woo-compliance/spec.md#requirement-the-diwoo-output-is-validated-as-it-is-generated-against-the-current-standard-req-wno-002
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 */
+	private static function verdict(array $version): array {
+		$declared = (string)$version['declared'];
+		if ($version['status'] === StandardsVersionService::STATUS_CURRENT) {
+			return [true, 'DiWoo ' . $declared . ' is current'];
+		}
+
+		if ($version['status'] === StandardsVersionService::STATUS_BEHIND) {
+			return [false, 'DiWoo ' . (string)$version['published'] . ' is current; this instance emits ' . $declared];
+		}
+
+		return [false, 'could not verify'];
+	}//end verdict()
 }//end class

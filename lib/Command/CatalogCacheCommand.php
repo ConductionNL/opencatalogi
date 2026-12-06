@@ -76,31 +76,63 @@ class CatalogCacheCommand extends MaintenanceCommand {
 	 * @return int 0 when every catalogue succeeded, 1 when one failed, 2 on wrong usage.
 	 *
 	 * @spec openspec/changes/archive/2026-11-20-integration-maintenance-commands/specs/maintenance-commands/spec.md
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	protected function execute(InputInterface $input, OutputInterface $output): int {
-		try {
-			$this->wantsJson(input: $input);
-		} catch (InvalidArgumentException $e) {
-			return $this->wrongUsage(output: $output, message: $e->getMessage());
-		}
-
-		$action = (string)$input->getArgument('action');
-		$refusal = self::usageRefusal(action: $action, slug: $input->getArgument('slug'), all: ($input->getOption('all') === true));
+		$refusal = $this->inputRefusal(input: $input);
 		if ($refusal !== null) {
 			return $this->wrongUsage(output: $output, message: $refusal);
 		}
 
-		$slugs = [(string)$input->getArgument('slug')];
-		if ($input->getOption('all') === true) {
-			$slugs = $this->catalogiService->getCatalogSlugs();
-		}
-
-		$entries = array_map(fn (string $one): array => $this->handle(action: $action, slug: $one), $slugs);
+		$action = (string)$input->getArgument('action');
+		$entries = array_map(fn (string $one): array => $this->handle(action: $action, slug: $one), $this->slugsOf(input: $input));
 		$failed = count(array_filter($entries, static fn (array $entry): bool => $entry['success'] === false));
 		$this->writeResult(input: $input, output: $output, lines: self::entryLines(action: $action, entries: $entries, failed: $failed), data: $entries);
 
 		return self::exitCode(failed: ($failed > 0));
 	}//end execute()
+
+	/**
+	 * Why the input cannot run (a wrong output option or wrong arguments), or null when it can.
+	 *
+	 * @param InputInterface $input Console input.
+	 *
+	 * @return string|null
+	 *
+	 * @spec openspec/changes/archive/2026-11-20-integration-maintenance-commands/specs/maintenance-commands/spec.md
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 */
+	private function inputRefusal(InputInterface $input): ?string {
+		try {
+			$this->wantsJson(input: $input);
+		} catch (InvalidArgumentException $e) {
+			return $e->getMessage();
+		}
+
+		return self::usageRefusal(
+			action: (string)$input->getArgument('action'),
+			slug: $input->getArgument('slug'),
+			all: ($input->getOption('all') === true)
+		);
+	}//end inputRefusal()
+
+	/**
+	 * The catalogue slugs to act on: the one named, or every catalogue with --all.
+	 *
+	 * @param InputInterface $input Console input.
+	 *
+	 * @return array<int, string>
+	 *
+	 * @spec openspec/changes/archive/2026-11-20-integration-maintenance-commands/specs/maintenance-commands/spec.md
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 */
+	private function slugsOf(InputInterface $input): array {
+		if ($input->getOption('all') === true) {
+			return $this->catalogiService->getCatalogSlugs();
+		}
+
+		return [(string)$input->getArgument('slug')];
+	}//end slugsOf()
 
 	/**
 	 * Why the arguments cannot run, or null when they can.

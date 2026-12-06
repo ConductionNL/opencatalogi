@@ -97,21 +97,11 @@ class RuleCategoryListener implements IEventListener {
 	 * @return void
 	 *
 	 * @spec openspec/changes/archive/2026-11-24-capability-rows-verify-scenarios/specs/woo-compliance/spec.md#requirement-a-publication-rule-names-the-information-category-its-records-are-filed-under-req-cvs-003
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	private function stamp(ObjectCreatingEvent|ObjectUpdatingEvent $event, ObjectEntity $object): void {
 		try {
-			$types = $this->stamp->recordTypes();
-			if ($types === []) {
-				return;
-			}
-
-			$typeNames = $this->typeNames(object: $object, types: $types);
-			if ($typeNames === []) {
-				return;
-			}
-
-			$record = array_merge((array)$object->getObject(), $event->getModifiedData());
-			$category = $this->stamp->categoryFor(record: $record, typeNames: $typeNames);
+			$category = $this->ruledCategory(event: $event, object: $object);
 		} catch (\Throwable $e) {
 			$this->logger->warning(
 				'[RuleCategoryListener] The publication rules could not be read; the record is saved without a category from them: '
@@ -127,6 +117,34 @@ class RuleCategoryListener implements IEventListener {
 		$event->setModifiedData(array_merge($event->getModifiedData(), ['wooCategory' => $category]));
 
 	}//end stamp()
+
+	/**
+	 * The category a publication rule files the record under, or null when no collection files it.
+	 *
+	 * @param ObjectCreatingEvent|ObjectUpdatingEvent $event  The pre-save event.
+	 * @param ObjectEntity                            $object The object as it would be written.
+	 *
+	 * @return string|null
+	 *
+	 * @throws \Throwable When the publication rules cannot be read.
+	 *
+	 * @spec openspec/changes/archive/2026-11-24-capability-rows-verify-scenarios/specs/woo-compliance/spec.md#requirement-a-publication-rule-names-the-information-category-its-records-are-filed-under-req-cvs-003
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 */
+	private function ruledCategory(ObjectCreatingEvent|ObjectUpdatingEvent $event, ObjectEntity $object): ?string {
+		$types = $this->stamp->recordTypes();
+		if ($types === []) {
+			return null;
+		}
+
+		$typeNames = $this->typeNames(object: $object, types: $types);
+		if ($typeNames === []) {
+			return null;
+		}
+
+		$record = array_merge((array)$object->getObject(), $event->getModifiedData());
+		return $this->stamp->categoryFor(record: $record, typeNames: $typeNames);
+	}//end ruledCategory()
 
 	/**
 	 * The names the object's schema goes by that a collection governs: its id, else its slug.

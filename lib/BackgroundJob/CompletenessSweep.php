@@ -94,21 +94,12 @@ class CompletenessSweep extends TimedJob {
 	 * @SuppressWarnings(PHPMD.UnusedFormalParameter) The job signature; the job takes no argument.
 	 *
 	 * @spec openspec/changes/archive/2026-11-25-publication-tells-its-source/specs/publications/spec.md#requirement-a-publication-records-whether-it-is-complete-and-public-req-pts-002
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	protected function run($argument): void {
-		$now   = DateTimeImmutable::createFromInterface($this->time->getDateTime());
-		$since = $now->modify('-' . self::FIRST_WINDOW . ' seconds');
-		$mark  = $this->config->getValueString('opencatalogi', self::LAST_RUN_KEY, '');
-		if ($mark !== '') {
-			try {
-				$since = new DateTimeImmutable($mark);
-			} catch (\Exception) {
-				// An unreadable mark: sweep the first window again.
-			}
-		}
-
+		$now = DateTimeImmutable::createFromInterface($this->time->getDateTime());
 		try {
-			$counts = $this->sweeps->sweep(since: $since, now: $now);
+			$counts = $this->sweeps->sweep(since: $this->windowStart(now: $now), now: $now);
 		} catch (\Throwable $e) {
 			$this->logger->error('[CompletenessSweep] The sweep failed: ' . $e->getMessage(), ['exception' => $e]);
 			return;
@@ -117,4 +108,27 @@ class CompletenessSweep extends TimedJob {
 		$this->config->setValueString('opencatalogi', self::LAST_RUN_KEY, $now->format(DateTimeInterface::ATOM));
 		$this->logger->info('[CompletenessSweep] The sweep is complete', $counts);
 	}//end run()
+
+	/**
+	 * Where the window starts: the stored mark, or the first window back from now when there is none or it is unreadable.
+	 *
+	 * @param DateTimeImmutable $now The moment of this run.
+	 *
+	 * @return DateTimeImmutable
+	 *
+	 * @spec openspec/changes/archive/2026-11-25-publication-tells-its-source/specs/publications/spec.md#requirement-a-publication-records-whether-it-is-complete-and-public-req-pts-002
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 */
+	private function windowStart(DateTimeImmutable $now): DateTimeImmutable {
+		$mark = $this->config->getValueString('opencatalogi', self::LAST_RUN_KEY, '');
+		if ($mark !== '') {
+			try {
+				return new DateTimeImmutable($mark);
+			} catch (\Exception) {
+				// An unreadable mark: sweep the first window again.
+			}
+		}
+
+		return $now->modify('-' . self::FIRST_WINDOW . ' seconds');
+	}//end windowStart()
 }//end class

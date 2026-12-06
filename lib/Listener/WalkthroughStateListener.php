@@ -99,6 +99,7 @@ class WalkthroughStateListener implements IEventListener {
 	 * @return array{seen: string|null, progress: string|null}|null The preferences, or null.
 	 *
 	 * @spec openspec/specs/retrofit-2026-05-26-preferences-api/spec.md
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	public function preferences(): ?array {
 		$user = $this->userSession->getUser();
@@ -106,24 +107,35 @@ class WalkthroughStateListener implements IEventListener {
 			return null;
 		}
 
-		$read = function (string $key) use ($user): ?string {
-			$stored = substr((string) preg_replace(pattern: '/[^a-z0-9-]/', replacement: '', subject: strtolower($key)), offset: 0, length: 64);
-			$value  = $this->config->getUserValue(
-				userId: $user->getUID(),
-				appName: AppIdentity::APP_ID,
-				key: 'pref_'.$stored,
-				default: ''
-			);
-			if ($value === '') {
-				return null;
-			}
-
-			return $value;
-		};
-
 		return [
-			'seen'     => $read(self::WALKTHROUGH_KEY),
-			'progress' => $read(self::WALKTHROUGH_KEY.'-progress'),
+			'seen'     => $this->storedPreference(userId: $user->getUID(), key: self::WALKTHROUGH_KEY),
+			'progress' => $this->storedPreference(userId: $user->getUID(), key: self::WALKTHROUGH_KEY.'-progress'),
 		];
 	}//end preferences()
+
+	/**
+	 * One stored preference of the user, under the key the preferences API stores it as, or null when unset.
+	 *
+	 * @param string $userId The user.
+	 * @param string $key    The preference key.
+	 *
+	 * @return string|null
+	 *
+	 * @spec openspec/specs/retrofit-2026-05-26-preferences-api/spec.md
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 */
+	private function storedPreference(string $userId, string $key): ?string {
+		$stored = substr((string) preg_replace(pattern: '/[^a-z0-9-]/', replacement: '', subject: strtolower($key)), offset: 0, length: 64);
+		$value  = $this->config->getUserValue(
+			userId: $userId,
+			appName: AppIdentity::APP_ID,
+			key: 'pref_'.$stored,
+			default: ''
+		);
+		if ($value === '') {
+			return null;
+		}
+
+		return $value;
+	}//end storedPreference()
 }//end class
