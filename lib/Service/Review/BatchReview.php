@@ -273,7 +273,7 @@ class BatchReview implements BatchReviewInterface {
 	 * @throws BatchNotInReviewException When the batch is not in review.
 	 *
 	 * @spec openspec/changes/archive/2026-11-29-woo-review-surface/specs/woo-transparency/spec.md#requirement-a-rejected-batch-or-document-goes-back-to-its-author-with-the-reason-req-wrv-002
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
 	public function sendBack(string $batchId, string $assessmentId, string $reason): array {
 		$reason = trim($reason);
@@ -296,7 +296,7 @@ class BatchReview implements BatchReviewInterface {
 	 * @throws BatchNotInReviewException When the batch is not in review.
 	 *
 	 * @spec openspec/changes/archive/2026-11-29-woo-review-surface/specs/woo-transparency/spec.md#requirement-a-rejected-batch-or-document-goes-back-to-its-author-with-the-reason-req-wrv-002
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
 	private function sentBack(array $document, string $reason): array {
 		$batchId = $document['batchId'];

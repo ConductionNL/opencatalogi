@@ -343,7 +343,7 @@ class ScanReader {
 	 *
 	 * @return ScanRead
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
 	private function index(array $reading, array $ocr): array {
 		['fileId' => $fileId, 'text' => $text, 'words' => $words] = $reading;

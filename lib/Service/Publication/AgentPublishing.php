@@ -162,7 +162,7 @@ class AgentPublishing implements AgentPublishingInterface {
 	 * @SuppressWarnings(PHPMD.StaticAccess) ObjectProperties::fromObject() is a pure read of the answer.
 	 *
 	 * @spec openspec/changes/hermiq-ai-tooling/specs/mcp-tool-surface/spec.md#requirement-every-write-runs-the-existing-rbacd-path-as-the-granting-user-req-008
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	private function refusal(string $id, object $publication): ?string {
 		if ($this->rights->mayUpdate(publication: $publication) === false) {
@@ -192,7 +192,7 @@ class AgentPublishing implements AgentPublishingInterface {
 	 *
 	 * @return string|null The refusal code.
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	private function stateRefusal(array $properties): ?string {
 		if (trim((string)($properties['status'] ?? '')) !== 'approved') {

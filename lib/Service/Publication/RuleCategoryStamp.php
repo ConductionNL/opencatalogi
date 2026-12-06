@@ -123,7 +123,7 @@ class RuleCategoryStamp {
 	 *
 	 * @SuppressWarnings(PHPMD.StaticAccess) PublicationRuleService::categoryOf() is a pure static function.
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
 	private function categoryUnder(array $candidate, array $collection): ?string {
 		['record' => $record, 'typeNames' => $typeNames] = $candidate;

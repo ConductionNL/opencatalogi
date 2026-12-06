@@ -142,7 +142,7 @@ class MapStoredRefusalGrounds implements IRepairStep {
 	 *
 	 * @return array{mapped: int, failed: int, unmapped: array<string, array<int, string>>} The tally.
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#2-unit-complexity
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#2-unit-complexity
 	 */
 	private function mapAllPages(ObjectFindTarget $target, IOutput $output): array {
 		$objects = $this->woo->getObjectService();
@@ -174,7 +174,7 @@ class MapStoredRefusalGrounds implements IRepairStep {
 	 *
 	 * @return array<int, mixed>|null The rows, or null.
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#2-unit-complexity
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#2-unit-complexity
 	 */
 	private function assessmentPage(ObjectFindTarget $target, int $page): ?array {
 		try {
@@ -197,7 +197,7 @@ class MapStoredRefusalGrounds implements IRepairStep {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#2-unit-complexity
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#2-unit-complexity
 	 */
 	private static function report(IOutput $output, array $tally): void {
 		$output->info(
@@ -249,7 +249,7 @@ class MapStoredRefusalGrounds implements IRepairStep {
 	 * @param array{mapped: int, failed: int, unmapped: array<string, array>} $tally     The running tally.
 	 *
 	 * @return array{mapped: int, failed: int, unmapped: array<string, array>} The tally.
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
 	private function mapOne(object $objects, ObjectFindTarget $target, array $assessment, array $tally): array {
 		$grounds = $assessment['weigeringsgronden'] ?? [];
@@ -273,7 +273,7 @@ class MapStoredRefusalGrounds implements IRepairStep {
 	 *
 	 * @return array{mapped: int, failed: int, unmapped: array<string, array>} The tally.
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
 	private function saveMapped(array $store, array $mapping): array {
 		['assessment' => $assessment, 'result' => $result, 'tally' => $tally] = $mapping;

@@ -218,7 +218,7 @@ final class RedactedCopyCheck {
 	 *
 	 * @spec openspec/changes/woo-redaction-pipeline/specs/woo-transparency/spec.md#requirement-a-partly-public-document-is-published-only-as-a-verified-redacted-version-req-wrp-001
 	 * @spec openspec/changes/archive/2026-11-29-woo-redaction-scans-and-text-layer/specs/woo-transparency/spec.md#requirement-the-woo-pipeline-trusts-only-the-engines-verdict-and-its-human-gate-req-wrt-002
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	public function isVerified(array $listing, string $owner): bool {
 		$reference = (string)($listing['document'] ?? '');
@@ -256,7 +256,7 @@ final class RedactedCopyCheck {
 	 *
 	 * @return bool True when status, hash and verdict all say verified and clean.
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	private static function claimsACleanRedaction(array $listing): bool {
 		return (string)($listing['redactionStatus'] ?? '') === DocumentRedactor::VERIFIED

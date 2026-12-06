@@ -161,7 +161,7 @@ class PublicationRulesController extends Controller {
 	 * object reference to substitute.
 	 *
 	 * @spec openspec/specs/publication-inspection-and-the-national-indexes/spec.md#requirement-the-type-declares-publication-and-the-decision-types-rules-are-validated-req-pin-102
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	public function validateDecision(): JSONResponse {
 		if ($this->userSession->getUser() === null) {
@@ -188,7 +188,7 @@ class PublicationRulesController extends Controller {
 	 *
 	 * @return JSONResponse The answer.
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	private static function validationAnswer(array $validation): JSONResponse {
 		if ($validation['publishable'] === false) {

@@ -189,7 +189,7 @@ class WooReadinessService implements HarvesterReadinessServiceInterface {
 	 *
 	 * @spec openspec/changes/woo-index-harvester-readiness/specs/woo-compliance/spec.md
 	 * @spec openspec/changes/archive/2026-11-25-woo-national-output-assurance/specs/woo-compliance/spec.md#requirement-the-sitemaps-are-reconciled-against-the-register-daily-req-wno-003
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#3-unit-size-450---468
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#3-unit-size-450---468
 	 */
 	public function runCheck(): array {
 		$this->requestCount = 0;
@@ -232,7 +232,7 @@ class WooReadinessService implements HarvesterReadinessServiceInterface {
 	 *
 	 * @SuppressWarnings(PHPMD.StaticAccess) DiwooSitemapReconciliation::lastResults() reads the stored results.
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#3-unit-size-450---468
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#3-unit-size-450---468
 	 */
 	private function withReportedSections(array $report): array {
 		// The Woo requests not yet handed to dossiq (REQ-WHD-003).

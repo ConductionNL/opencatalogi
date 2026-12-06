@@ -157,7 +157,7 @@ class ValueListChoiceListener implements IEventListener {
 	 * @param array<string, mixed> $data The choice as written.
 	 *
 	 * @return array{message: string, property: string}|null The refusal.
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	private function refusal(array $data): ?array {
 		foreach (array_keys($data) as $key) {
@@ -190,7 +190,7 @@ class ValueListChoiceListener implements IEventListener {
 	 *
 	 * @return bool True when the key is allowed.
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	private static function mayCarry(string $key): bool {
 		return in_array($key, self::PROPERTIES, true) === true

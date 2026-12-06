@@ -277,7 +277,7 @@ class PublicationQueryService implements PublicationQueryServiceInterface {
 	 *
 	 * @return array The search envelope (results, total, paging).
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md
 	 */
 	private function publicationSearchEnvelope(array $queryParams, PublicSearchAssembly $run): array {
 		$objectService = $run->objectService;
@@ -774,7 +774,7 @@ class PublicationQueryService implements PublicationQueryServiceInterface {
 	 *
 	 * @return bool True when the row is left out.
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md
 	 * @SuppressWarnings(PHPMD.StaticAccess) UnlistedPublications::isUnlisted() is a pure predicate.
 	 */
 	private function isHiddenFromPublicLists(array $rowArray): bool {
@@ -1252,7 +1252,7 @@ class PublicationQueryService implements PublicationQueryServiceInterface {
 	 *
 	 * @return array The envelope with its `total` lowered, never below the rows kept.
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md
 	 */
 	private function withPageLocalTotal(array $result, int $dropped): array {
 		if ($dropped > 0 && is_numeric($result['total'] ?? null) === true) {
@@ -1272,7 +1272,7 @@ class PublicationQueryService implements PublicationQueryServiceInterface {
 	 *
 	 * @return array<int, mixed> The rows kept, as a list.
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md
 	 */
 	private function rowsWithReadRules(array $rows): array {
 		$rowSchemas = array_map(fn (mixed $row): ?int => $this->rowSchemaId(row: $row), $rows);
@@ -1299,7 +1299,7 @@ class PublicationQueryService implements PublicationQueryServiceInterface {
 	 *
 	 * @return array The envelope with the page's rows, `total`, `limit` and `offset`.
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md
 	 */
 	private function pagedEnvelope(array $result, array $page): array {
 		$result['total'] = count($result['results']);
@@ -1785,7 +1785,7 @@ class PublicationQueryService implements PublicationQueryServiceInterface {
 	 *
 	 * @return int|null Publication schema id when present in scope, null otherwise.
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-2.3
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-2.3
 	 */
 	private function resolvePublicationSchemaId(object $schemaMapper, array $scopeSchemas, array &$schemaSlugById): ?int {
 		$publicationSchemaId = null;
@@ -1816,7 +1816,7 @@ class PublicationQueryService implements PublicationQueryServiceInterface {
 	 * @return string|null The slug.
 	 *
 	 * @spec openspec/specs/search/spec.md
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-2.3
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-2.3
 	 */
 	private function schemaSlugOf(object $schemaMapper, int $schemaId): ?string {
 		try {
@@ -2187,7 +2187,7 @@ class PublicationQueryService implements PublicationQueryServiceInterface {
 	 *
 	 * @return array{summary: array{id:string,slug:string,title:string}, public: bool}|null
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md
 	 */
 	private function publicSummaryOf(array|object $publication): ?array {
 		if (is_array($publication) === false) {

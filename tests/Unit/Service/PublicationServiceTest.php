@@ -4330,7 +4330,7 @@ class PublicationServiceTest extends TestCase {
 	 * Both ordering formats become field and direction pairs; an indexed entry
 	 * orders by its first field, and a non-string direction orders ascending.
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-2.3
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-2.3
 	 *
 	 * @return void
 	 */
@@ -4354,7 +4354,7 @@ class PublicationServiceTest extends TestCase {
 	/**
 	 * `DESC` reverses a comparison; any other direction keeps it.
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-2.3
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-2.3
 	 *
 	 * @return void
 	 */
@@ -4368,7 +4368,7 @@ class PublicationServiceTest extends TestCase {
 	/**
 	 * The first field that differs decides; a tie falls through to the next field.
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-2.3
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-2.3
 	 *
 	 * @return void
 	 */

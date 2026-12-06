@@ -79,7 +79,7 @@ class InspectionService implements InspectionServiceInterface {
 	 *
 	 * @spec openspec/specs/publication-inspection-and-the-national-indexes/spec.md#requirement-documents-go-on-public-inspection-for-exactly-the-statutory-period-req-pin-103
 	 * @spec openspec/changes/archive/2026-11-21-inspection-period-rolls-on-the-calendar/specs/publication-inspection-and-the-national-indexes/spec.md#requirement-an-inspection-period-ends-on-a-working-day-req-ipr-001
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
 	public function open(
 		array $record,
@@ -107,7 +107,7 @@ class InspectionService implements InspectionServiceInterface {
 	 * @throws TermRollUnavailableException When the end date cannot be rolled off a non-working day.
 	 *
 	 * @spec openspec/changes/archive/2026-11-21-inspection-period-rolls-on-the-calendar/specs/publication-inspection-and-the-national-indexes/spec.md#requirement-an-inspection-period-ends-on-a-working-day-req-ipr-001
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
 	private function opened(array $opening, ?DateTimeInterface $start): array {
 		$termDays = $this->termDays(recordType: $opening['recordType']);
@@ -132,7 +132,7 @@ class InspectionService implements InspectionServiceInterface {
 	 *
 	 * @return array<string, mixed> The inspection, before the roll is noted.
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
 	private static function newInspection(array $opening, array $window): array {
 		$recordType = $opening['recordType'];

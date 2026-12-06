@@ -162,7 +162,7 @@ class ObligationReadService implements ObligationReadServiceInterface {
 	 * @param array{sources: array<int, array<string, mixed>>, now: DateTimeImmutable} $context The registered sources and the moment.
 	 *
 	 * @return array<string, mixed> The overview with its summaries.
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
 	private function summarise(array $overview, array $context): array {
 		['sources' => $sources, 'now' => $now] = $context;
@@ -351,7 +351,7 @@ class ObligationReadService implements ObligationReadServiceInterface {
 	 * @return array<int, array<string, mixed>> The sources; none when the schema is not configured.
 	 *
 	 * @throws RuntimeException When OpenRegister cannot be asked.
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	private function loadSources(): array {
 		$register = $this->config->getValueString('opencatalogi', 'publication_register', '');
@@ -381,7 +381,7 @@ class ObligationReadService implements ObligationReadServiceInterface {
 	 *
 	 * @throws RuntimeException When OpenRegister cannot answer.
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	private function searchSources(array $self): array {
 		try {

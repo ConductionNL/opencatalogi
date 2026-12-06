@@ -79,7 +79,7 @@ class RecordBatchRejectionAction implements LifecycleActionInterface {
 	 * @SuppressWarnings(PHPMD.UnusedFormalParameter) The signature is OpenRegister's.
 	 *
 	 * @spec openspec/changes/archive/2026-11-29-woo-review-surface/tasks.md#task-1.1
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
 	public function execute(array $objectData, array $previousData, array $parameters, string $actionName): array {
 		return $this->rejected(objectData: $objectData, previousData: $previousData);
@@ -96,7 +96,7 @@ class RecordBatchRejectionAction implements LifecycleActionInterface {
 	 * @throws RuntimeException When the reason is empty: a rejection always says why.
 	 *
 	 * @spec openspec/changes/archive/2026-11-29-woo-review-surface/tasks.md#task-1.1
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
 	private function rejected(array $objectData, array $previousData): array {
 		$reason = trim((string)($objectData['reason'] ?? ''));

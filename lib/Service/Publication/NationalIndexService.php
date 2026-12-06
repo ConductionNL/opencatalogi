@@ -249,7 +249,7 @@ class NationalIndexService implements NationalIndexServiceInterface {
 	 *
 	 * @throws IndexUnreachableException When the channel cannot be reached.
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#3-unit-size-450---468
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#3-unit-size-450---468
 	 */
 	private function handOverNotice(string $channel, array $notice): array {
 		try {

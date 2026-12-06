@@ -147,7 +147,7 @@ class HandRecordsToSystem implements IRepairStep {
 	 * @return int The records handed over.
 	 *
 	 * @spec openspec/specs/publications/spec.md
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
 	private function handSchema(string $register, string $schema): int {
 		$services = $this->services;
@@ -183,7 +183,7 @@ class HandRecordsToSystem implements IRepairStep {
 	 * @return int 1 when the record changed hands, else 0.
 	 *
 	 * @spec openspec/specs/publications/spec.md
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
 	private function handRow(mixed $row, array $tables): int {
 		$uuid = self::uuidOf(row: $row);
@@ -240,7 +240,7 @@ class HandRecordsToSystem implements IRepairStep {
 	 * @return array|null The services.
 	 *
 	 * @spec openspec/specs/publications/spec.md
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	private function openRegister(IOutput $output): ?array {
 		if ($this->appManager->isEnabledForAnyone('openregister') === false) {
@@ -275,7 +275,7 @@ class HandRecordsToSystem implements IRepairStep {
 	 *
 	 * @return bool True when every needed method and class exists.
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	private static function canHandToSystem(array $services): bool {
 		return method_exists($services['ownership'], 'releaseToSystem') === true

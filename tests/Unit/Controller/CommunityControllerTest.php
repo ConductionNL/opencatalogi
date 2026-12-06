@@ -539,7 +539,7 @@ class CommunityControllerTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#3-unit-size-450---468
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#3-unit-size-450---468
 	 */
 	public function testAnUnassembledFeedAnswers503RatherThanAnEmptyCatalogue(): void {
 		$this->catalogi->method('getCatalogBySlug')->willReturn(
@@ -562,7 +562,7 @@ class CommunityControllerTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#3-unit-size-450---468
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#3-unit-size-450---468
 	 */
 	public function testAnUnknownStateIsRefusedAndNothingIsSaved(): void {
 		$this->objects->expects($this->never())->method('getObjectService');
@@ -580,7 +580,7 @@ class CommunityControllerTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#3-unit-size-450---468
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#3-unit-size-450---468
 	 */
 	public function testAStatusSaveOnAnUnreadableRegisterAnswers503(): void {
 		$this->objects->method('getObjectService')

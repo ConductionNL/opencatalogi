@@ -73,7 +73,7 @@ class DepublicationController extends Controller {
 	 * @param DepublicationServiceInterface $depublicationService Taking a publication back.
 	 * @param PublicationTransitions $registers The configured register pairs and the ObjectService, refusing rather
 	 *                                          than defaulting, and the publication's state and its withdrawn record.
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
 	public function __construct(
 		$appName,
@@ -92,7 +92,7 @@ class DepublicationController extends Controller {
 	 *
 	 * @return string The user id, or an empty string.
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
 	private function actor(): string {
 		$user = $this->caller->user();
@@ -168,7 +168,7 @@ class DepublicationController extends Controller {
 	 *
 	 * @return array<string, mixed>|JSONResponse The depublication, or the refusal.
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#3-unit-size-450---468
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#3-unit-size-450---468
 	 */
 	private function recordDepublication(array $publication, string $reason): array|JSONResponse {
 		try {
@@ -391,7 +391,7 @@ class DepublicationController extends Controller {
 	 * @return JSONResponse The depublication with what is still outstanding.
 	 *
 	 * @spec openspec/specs/publication-inspection-and-the-national-indexes/spec.md#requirement-something-published-in-error-is-depublished-with-one-action-req-pin-106
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	#[NoAdminRequired]
 	public function acknowledgeWithdrawal(): JSONResponse {
@@ -430,7 +430,7 @@ class DepublicationController extends Controller {
 	 *
 	 * @return array<string, mixed>|JSONResponse The found depublication, or a 404/400 answer.
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	private function sentTo(string $id, string $channel): array|JSONResponse {
 		$found = $this->findDepublication(id: $id);

@@ -288,7 +288,7 @@ final class TableImport {
 	 *
 	 * @return array{0: mixed, 1: mixed} The importer and the preview.
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 * @spec openspec/changes/open-data-table-query-and-dictionary/specs/open-data-tables/spec.md#requirement-an-editor-publishes-a-csv-attachment-as-a-table-req-odt-001
 	 */
 	private function previewed(array $table, TableImportRun $run): array {

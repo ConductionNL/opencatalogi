@@ -130,7 +130,7 @@ class StatusPageService implements StatusPageServiceInterface {
 	 * @return array{components: array<int, array<string, mixed>>, stale: integer, probed: boolean}
 	 *
 	 * @spec openspec/specs/public-and-community-surface/spec.md#requirement-a-public-status-page-says-what-is-running-req-pcs-101
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
 	public function render(
 		array $components,
@@ -150,7 +150,7 @@ class StatusPageService implements StatusPageServiceInterface {
 	 * @return array{components: array<int, array<string, mixed>>, stale: integer, probed: boolean}
 	 *
 	 * @spec openspec/specs/public-and-community-surface/spec.md#requirement-a-public-status-page-says-what-is-running-req-pcs-101
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
 	private static function page(array $components, array $clock): array {
 		$rendered = self::renderedComponents(components: $components, clock: $clock);

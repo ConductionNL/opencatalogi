@@ -162,7 +162,7 @@ class DocumentReferences implements DocumentReferencesInterface {
 	 * @return bool Whether it was written.
 	 *
 	 * @spec openspec/changes/integration-publish-by-reference/specs/publication-document-references/spec.md#requirement-broken-references-are-shown-before-readers-find-them-req-pbr-003
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
 	public function recordCheck(array $reference, bool $reachable, int $status, string $checkedAt): bool {
 		$scope = $this->scope();
@@ -187,7 +187,7 @@ class DocumentReferences implements DocumentReferencesInterface {
 	 *
 	 * @return bool Whether the check was saved.
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
 	private function saveCheck(array $scope, array $check): bool {
 		try {

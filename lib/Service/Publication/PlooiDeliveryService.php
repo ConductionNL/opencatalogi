@@ -137,7 +137,7 @@ class PlooiDeliveryService implements PlooiDeliveryServiceInterface {
 	 *
 	 * @SuppressWarnings(PHPMD.StaticAccess) PipelineIncidents::plooiFailure() is a pure message helper and
 	 *                                        UnlistedPublications::isUnlisted() a pure predicate.
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
 	private function send(ObjectFindTarget $target, array $job): ?array {
 		['uuid' => $uuid, 'action' => $action] = $job;
@@ -177,7 +177,7 @@ class PlooiDeliveryService implements PlooiDeliveryServiceInterface {
 	 *
 	 * @return array<string, mixed>|null The publication, or null when OpenRegister is absent or it cannot be found.
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#3-unit-size
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#3-unit-size
 	 */
 	private function findPublication(string $uuid, ObjectFindTarget $target): ?array {
 		$entity = $this->settingsService->getObjectService()?->find(
@@ -203,8 +203,8 @@ class PlooiDeliveryService implements PlooiDeliveryServiceInterface {
 	 *
 	 * @SuppressWarnings(PHPMD.StaticAccess) PipelineIncidents::plooiFailure() is a pure message helper.
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#3-unit-size
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#3-unit-size
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
 	private function attemptDelivery(array $delivery): array {
 		$now = gmdate(DATE_ATOM);
@@ -236,7 +236,7 @@ class PlooiDeliveryService implements PlooiDeliveryServiceInterface {
 	 *
 	 * @SuppressWarnings(PHPMD.StaticAccess) PipelineIncidents::plooiFailure() is a pure message helper.
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
 	private function failedDelivery(array $fields, array $failure): array {
 		$fields['plooiStatus'] = 'failed';
@@ -260,8 +260,8 @@ class PlooiDeliveryService implements PlooiDeliveryServiceInterface {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#3-unit-size
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#3-unit-size
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
 	private function storeFields(array $record, array $where): void {
 		unset($record['@self']);
@@ -287,7 +287,7 @@ class PlooiDeliveryService implements PlooiDeliveryServiceInterface {
 	 *
 	 * @throws IndexUnreachableException When PLOOI cannot be reached.
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
 	private function sendToPlooi(array $delivery): array {
 		if ($delivery['action'] === self::ACTION_WITHDRAWAL) {
@@ -321,7 +321,7 @@ class PlooiDeliveryService implements PlooiDeliveryServiceInterface {
 	 * @return array<string, string> The fields written.
 	 *
 	 * @spec openspec/changes/publication-lifecycle-on-or/specs/publications/spec.md#requirement-a-public-publication-can-be-unlisted-and-put-back-req-plc-006
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
 	private function recordUnlisted(array $publication, array $where): array {
 		$fields = [
@@ -378,7 +378,7 @@ class PlooiDeliveryService implements PlooiDeliveryServiceInterface {
 	 *
 	 * @return bool True when one does.
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing
 	 */
 	private function isInPlooiCatalogue(ObjectFindTarget $target): bool {
 		foreach ($this->plooiCatalogues() as $catalog) {
@@ -424,7 +424,7 @@ class PlooiDeliveryService implements PlooiDeliveryServiceInterface {
 	 *
 	 * @return bool True when it does.
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing
 	 */
 	private function covers(mixed $catalog, ObjectFindTarget $target): bool {
 		if (is_object($catalog) === true && method_exists($catalog, 'jsonSerialize') === true) {

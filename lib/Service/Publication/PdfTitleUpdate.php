@@ -211,7 +211,7 @@ class PdfTitleUpdate {
 	 * @param array<string, string>            $trailer The trailer entries besides `/Size`.
 	 *
 	 * @return string
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-1.2
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-1.2
 	 */
 	private function withXrefStream(string $out, array $offsets, int $number, array $trailer): string {
 		$start = strlen($out);
@@ -238,7 +238,7 @@ class PdfTitleUpdate {
 	 *
 	 * @return array{0: list<string>, 1: string} The `first count` runs and the binary entry data.
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-1.2
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-1.2
 	 */
 	private function xrefEntries(array $offsets): array {
 		$index = [];

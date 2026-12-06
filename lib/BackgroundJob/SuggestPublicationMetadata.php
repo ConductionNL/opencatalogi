@@ -131,7 +131,7 @@ class SuggestPublicationMetadata extends QueuedJob {
 	 * @return void
 	 *
 	 * @spec openspec/changes/woo-metadata-suggestions/specs/woo-metadata-suggestions/spec.md#requirement-missing-woo-metadata-is-proposed-from-data-the-instance-holds-req-wms-001
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
 	private function suggestFor(array $ref): void {
 		[$register, $schema, $id] = $ref;
@@ -207,7 +207,7 @@ class SuggestPublicationMetadata extends QueuedJob {
 	 * @return array<int, mixed> The catalogue rows.
 	 *
 	 * @spec openspec/changes/woo-metadata-suggestions/specs/woo-metadata-suggestions/spec.md#requirement-missing-woo-metadata-is-proposed-from-data-the-instance-holds-req-wms-001
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	private function catalogRows(): array {
 		$catalogRegister = trim($this->config->getValueString('opencatalogi', 'catalog_register', ''));
@@ -233,7 +233,7 @@ class SuggestPublicationMetadata extends QueuedJob {
 	 * @throws \Throwable When OpenRegister cannot be read.
 	 *
 	 * @spec openspec/changes/woo-metadata-suggestions/specs/woo-metadata-suggestions/spec.md#requirement-missing-woo-metadata-is-proposed-from-data-the-instance-holds-req-wms-001
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	private function firstCatalogPage(array $target): array {
 		$result = $this->openRegister->objectService()->searchObjectsPaginated(

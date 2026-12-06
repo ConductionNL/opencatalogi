@@ -306,7 +306,7 @@ class ListingsControllerTest extends TestCase {
 	/**
 	 * The caller's limit and offset reach the search as `_limit` and `_offset`, as integers.
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 *
 	 * @return void
 	 */
@@ -1007,7 +1007,7 @@ class ListingsControllerTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#2-unit-complexity
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#2-unit-complexity
 	 */
 	public function testSynchroniseOneListingSyncsItsDirectory(): void {
 		$objects = $this->mockObjectService();
@@ -1030,7 +1030,7 @@ class ListingsControllerTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#2-unit-complexity
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#2-unit-complexity
 	 */
 	public function testSynchroniseOneListingWithoutADirectoryAnswers400(): void {
 		$objects = $this->mockObjectService();
@@ -1173,7 +1173,7 @@ class ListingsControllerTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#2-unit-complexity
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#2-unit-complexity
 	 */
 	public function testAddReturns502OnUpstreamFailure(): void {
 		$this->request->method('getParam')

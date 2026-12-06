@@ -24,7 +24,7 @@ use ReflectionMethod;
 /**
  * Pins the edge paths of the helpers that slice twenty-five split out of longer units.
  *
- * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+ * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
  */
 final class SplitStepHelpersTest extends TestCase {
 

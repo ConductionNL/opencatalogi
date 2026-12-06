@@ -653,7 +653,7 @@ class PublicationsControllerTest extends TestCase {
 	 * anonymous caller and served to a signed-in one; its relations are read
 	 * only in the second case.
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 *
 	 * @return void
 	 */
@@ -677,7 +677,7 @@ class PublicationsControllerTest extends TestCase {
 	/**
 	 * A catalog without registers has no scope to place an object in: 404, and nothing is read.
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 *
 	 * @return void
 	 */
@@ -2873,7 +2873,7 @@ class PublicationsControllerTest extends TestCase {
 	 * The attachments of an unknown UUID answer the same 404 body as the
 	 * publication itself, without the exception's class.
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 *
 	 * @return void
 	 */

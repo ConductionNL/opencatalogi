@@ -104,7 +104,7 @@ class CompletenessSweepService {
 	 * @return array{checked: int, changed: int, failed: int} The counts.
 	 *
 	 * @spec openspec/changes/archive/2026-11-25-publication-tells-its-source/specs/publications/spec.md#requirement-a-publication-records-whether-it-is-complete-and-public-req-pts-002
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-2.3
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-2.3
 	 */
 	public function sweep(DateTimeInterface $since, DateTimeInterface $now): array {
 		$counts = ['checked' => 0, 'changed' => 0, 'failed' => 0];
@@ -136,7 +136,7 @@ class CompletenessSweepService {
 	 * @return array{objects: object, register: string, schema: string, since: DateTimeInterface, now: DateTimeInterface}|null The scope.
 	 *
 	 * @spec openspec/changes/archive/2026-11-25-publication-tells-its-source/specs/publications/spec.md#requirement-a-publication-records-whether-it-is-complete-and-public-req-pts-002
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-2.3
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-2.3
 	 */
 	private function sweepScope(DateTimeInterface $since, DateTimeInterface $now): ?array {
 		$register = $this->config->getValueString('opencatalogi', 'publication_register', '');

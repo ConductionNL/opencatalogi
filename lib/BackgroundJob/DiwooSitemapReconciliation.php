@@ -96,7 +96,7 @@ class DiwooSitemapReconciliation extends TimedJob {
 	 * @return void
 	 *
 	 * @spec openspec/changes/archive/2026-11-25-woo-national-output-assurance/specs/woo-compliance/spec.md#requirement-the-sitemaps-are-reconciled-against-the-register-daily-req-wno-003
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 * @SuppressWarnings(PHPMD.UnusedFormalParameter) The job signature; the job takes no argument.
 	 */
 	protected function run($argument): void {
@@ -113,7 +113,7 @@ class DiwooSitemapReconciliation extends TimedJob {
 	 * @return void
 	 *
 	 * @spec openspec/changes/archive/2026-11-25-woo-national-output-assurance/specs/woo-compliance/spec.md#requirement-the-sitemaps-are-reconciled-against-the-register-daily-req-wno-003
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	private function report(array $result): void {
 		$subject = $result['catalog'] . '/' . $result['category'];
@@ -184,7 +184,7 @@ class DiwooSitemapReconciliation extends TimedJob {
 	 *
 	 * @return array<string, mixed> The result.
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	private function reconcileCategory(string $catalog, string $category): array {
 		$result = $this->uncheckedResult(catalog: $catalog, category: $category);
@@ -208,7 +208,7 @@ class DiwooSitemapReconciliation extends TimedJob {
 	 *
 	 * @return array<string, mixed> The compared part of the result, complete.
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	private static function comparison(array $register, array $listed): array {
 		return [
@@ -229,7 +229,7 @@ class DiwooSitemapReconciliation extends TimedJob {
 	 *
 	 * @return array<string, mixed> The result.
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	private function uncheckedResult(string $catalog, string $category): array {
 		return [
@@ -285,7 +285,7 @@ class DiwooSitemapReconciliation extends TimedJob {
 	 *
 	 * @throws RuntimeException When the response is an error or not XML.
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	private function readXml(XMLResponse $response, string $what): DOMXPath {
 		if ($response->getStatus() !== 200) {
@@ -308,7 +308,7 @@ class DiwooSitemapReconciliation extends TimedJob {
 	 *
 	 * @throws RuntimeException When it is not readable XML.
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	private static function parsedXml(string $xml, string $what): DOMDocument {
 		$dom = new DOMDocument();

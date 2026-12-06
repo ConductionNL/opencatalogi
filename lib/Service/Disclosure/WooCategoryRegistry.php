@@ -440,7 +440,7 @@ class WooCategoryRegistry implements InformationCategoryRegistryInterface {
 	 * it answered no category however many an operator had added.
 	 *
 	 * @spec openspec/changes/archive/2026-11-29-woo-value-lists-on-the-concept-register/specs/woo-compliance/spec.md#requirement-the-woo-information-categories-are-audited-data-not-a-constant-req-wvc-005
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	private function storedCategories(): array {
 		try {
@@ -468,7 +468,7 @@ class WooCategoryRegistry implements InformationCategoryRegistryInterface {
 	 *
 	 * @throws \Throwable When the schema or the objects cannot be read.
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	private function searchStoredCategories(): array {
 		$objectService = $this->settingsService->getObjectService();
@@ -493,7 +493,7 @@ class WooCategoryRegistry implements InformationCategoryRegistryInterface {
 	 *
 	 * @return array<int, array<string, mixed>> The rows.
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	private function asRows(iterable $results): array {
 		$rows = [];

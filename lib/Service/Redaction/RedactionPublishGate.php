@@ -205,7 +205,7 @@ final class RedactionPublishGate {
 	 *
 	 * @spec openspec/changes/archive/2026-11-29-woo-document-assessment-screen/specs/woo-transparency/spec.md#requirement-a-person-marks-a-redaction-verified-before-it-can-be-published-req-wda-004
 	 * @spec openspec/changes/archive/2026-11-29-woo-redaction-scans-and-text-layer/specs/woo-transparency/spec.md#requirement-a-redacted-file-keeps-a-searchable-text-layer-or-it-is-not-released-req-wrt-003
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	private function publishBlocks(array $listings, string $owner): array {
 		$blocks = ['unredacted' => [], 'unchecked' => [], 'unlogged' => [], 'unsearchable' => []];
@@ -234,7 +234,7 @@ final class RedactionPublishGate {
 	 *
 	 * @return array<string, string> The listing's name by each block that applies.
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	private function verifiedCopyBlocks(array $listing): array {
 		$blocks = [];

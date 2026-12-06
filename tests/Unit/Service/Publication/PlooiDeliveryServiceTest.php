@@ -180,7 +180,7 @@ class PlooiDeliveryServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#3-unit-size
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#3-unit-size
 	 */
 	public function testWithoutOpenRegisterNothingIsDelivered(): void {
 		$settings = $this->createMock(originalClassName: SettingsService::class);
@@ -203,7 +203,7 @@ class PlooiDeliveryServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#3-unit-size
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#3-unit-size
 	 */
 	public function testTheStoredPublicationCarriesNoSelfMetadata(): void {
 		$this->catalogs(catalogs: [['id' => 'c1', 'plooiDelivery' => true, 'registers' => ['7'], 'schemas' => ['12']]]);

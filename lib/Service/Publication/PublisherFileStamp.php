@@ -123,7 +123,7 @@ class PublisherFileStamp implements PublisherFileStampInterface {
 	 * @return void
 	 *
 	 * @spec openspec/changes/archive/2026-11-29-publications-name-their-responsible-organisation/tasks.md#task-2.2d
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
 	public function stampUploaded(string $publicationId, int $fileId, string $register, string $schema): void {
 		$this->stampOn(
@@ -140,7 +140,7 @@ class PublisherFileStamp implements PublisherFileStampInterface {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
 	private function stampOn(array $publication, int $fileId): void {
 		$target = $publication['target'];
@@ -277,8 +277,8 @@ class PublisherFileStamp implements PublisherFileStampInterface {
 	 * @return string|null The RSIN the publication holds after the call, or null when none was stored.
 	 *
 	 * @spec openspec/changes/archive/2026-11-29-publications-name-their-responsible-organisation/tasks.md#task-2.2b
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
 	public function record(object $objects, string $publicationId, array $labels, ObjectFindTarget $target): ?string {
 		$rsin = self::rsinOf(labels: $labels);
@@ -297,7 +297,7 @@ class PublisherFileStamp implements PublisherFileStampInterface {
 	 *
 	 * @return string|null The RSIN the publication holds, or null when it is not found or not stored.
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
 	private function storeRsin(object $objects, array $stamp): ?string {
 		$target = $stamp['target'];
@@ -340,7 +340,7 @@ class PublisherFileStamp implements PublisherFileStampInterface {
 	 *
 	 * @return ObjectFindTarget The target.
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
 	public static function publicationTarget(string $register, string $schema): ObjectFindTarget {
 		return new ObjectFindTarget(register: $register, schema: $schema);
@@ -354,7 +354,7 @@ class PublisherFileStamp implements PublisherFileStampInterface {
 	 *
 	 * @return string|null The RSIN, or null.
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#3-unit-size-450---468
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#3-unit-size-450---468
 	 */
 	private static function heldRsin(array $properties, string $rsin): ?string {
 		if ($properties === []) {
@@ -372,7 +372,7 @@ class PublisherFileStamp implements PublisherFileStampInterface {
 	 *
 	 * @return array<string, mixed> The properties to save.
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#3-unit-size-450---468
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#3-unit-size-450---468
 	 */
 	private static function withRsin(array $properties, string $rsin): array {
 		unset($properties['id'], $properties['@self']);

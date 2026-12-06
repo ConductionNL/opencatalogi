@@ -151,7 +151,7 @@ class WebsiteSitemapFetcher extends PagedBatchFetcher {
 	 * @throws RuntimeException When a sitemap cannot be read, or indexes nest too deep.
 	 *
 	 * @spec openspec/changes/harvest-protocol-plugins/tasks.md#task-1.5
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
 	private function pagesOf(HarvestRead $read, array $place): array {
 		['sitemap' => $sitemap, 'depth' => $depth] = $place;
@@ -203,7 +203,7 @@ class WebsiteSitemapFetcher extends PagedBatchFetcher {
 	 * @throws RuntimeException When the page cannot be read.
 	 *
 	 * @spec openspec/changes/harvest-protocol-plugins/tasks.md#task-1.5
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
 	private function readPage(HarvestRead $read, string $pageUrl, array $types): void {
 		$html = (string) $read->page(url: $pageUrl, accept: 'text/html, application/xhtml+xml')->getBody();
@@ -229,7 +229,7 @@ class WebsiteSitemapFetcher extends PagedBatchFetcher {
 	 * @throws RuntimeException When the body is empty or not readable HTML.
 	 *
 	 * @spec openspec/changes/harvest-protocol-plugins/tasks.md#task-1.5
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
 	private static function documentOf(string $html, string $pageUrl): DOMDocument {
 		$document = new DOMDocument();

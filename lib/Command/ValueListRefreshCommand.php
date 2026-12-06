@@ -96,7 +96,7 @@ class ValueListRefreshCommand extends MaintenanceCommand {
 	 * @return array<int, string>
 	 *
 	 * @spec openspec/changes/archive/2026-12-03-value-lists-refresh-from-the-command-line/specs/maintenance-commands/spec.md#requirement-the-value-lists-are-refreshed-from-the-command-line-req-imc-004
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	private static function refreshLines(array $results, int $failed): array {
 		$lines = [];
@@ -118,7 +118,7 @@ class ValueListRefreshCommand extends MaintenanceCommand {
 	 * @return string
 	 *
 	 * @spec openspec/changes/archive/2026-12-03-value-lists-refresh-from-the-command-line/specs/maintenance-commands/spec.md#requirement-the-value-lists-are-refreshed-from-the-command-line-req-imc-004
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	private static function listLine(string $key, array $result): string {
 		$error = ($result['error'] ?? null);
