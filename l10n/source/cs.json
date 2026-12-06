@@ -216,7 +216,11 @@
         "{type}s successfully locked": "{type} úspěšně uzamčeny",
         "{type}s successfully unlocked": "{type} úspěšně odemčeny",
         "{type}s successfully validated": "{type} úspěšně ověřeny",
-        "{uploaded} / {total} files uploaded": "{uploaded} / {total} souborů nahráno",
+        "_{uploaded} / {total} file uploaded_::_{uploaded} / {total} files uploaded_": [
+            "{uploaded} / {total} soubor nahrán",
+            "{uploaded} / {total} soubory nahrány",
+            "{uploaded} / {total} souborů nahráno"
+        ],
         "• After changing schema configuration that affects existing publications": "• Po změně konfigurace schématu, která ovlivňuje stávající publikace",
         "• After updating the schema to apply new validation rules": "• Po aktualizaci schématu za účelem uplatnění nových ověřovacích pravidel",
         "• To refresh computed properties or auto-generated fields": "• Pro obnovení vypočtených vlastností nebo automaticky generovaných polí",
@@ -350,8 +354,16 @@
         "Facet type": "Typ fasety",
         "Failed": "Selhalo",
         "Failed listings:": "Neúspěšné záznamy:",
-        "Failed to depublish {count} object(s)": "Nepodařilo se zrušit zveřejnění {count} objektu/objektů",
-        "Failed to publish {count} object(s)": "Nepodařilo se zveřejnit {count} objektu/objektů",
+        "_Failed to depublish {count} object_::_Failed to depublish {count} objects_": [
+            "Nepodařilo se zrušit zveřejnění {count} objektu",
+            "Nepodařilo se zrušit zveřejnění {count} objektů",
+            "Nepodařilo se zrušit zveřejnění {count} objektů"
+        ],
+        "_Failed to publish {count} object_::_Failed to publish {count} objects_": [
+            "Nepodařilo se zveřejnit {count} objekt",
+            "Nepodařilo se zveřejnit {count} objekty",
+            "Nepodařilo se zveřejnit {count} objektů"
+        ],
         "Featured:": "Vybrané:",
         "File Actions": "Akce souboru",
         "File name": "Název souboru",

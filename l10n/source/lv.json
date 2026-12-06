@@ -216,7 +216,11 @@
         "{type}s successfully locked": "{type}s veiksmīgi bloķēti",
         "{type}s successfully unlocked": "{type}s veiksmīgi atbloķēti",
         "{type}s successfully validated": "{type}s veiksmīgi validēti",
-        "{uploaded} / {total} files uploaded": "{uploaded} / {total} faili augšupielādēti",
+        "_{uploaded} / {total} file uploaded_::_{uploaded} / {total} files uploaded_": [
+            "{uploaded} / {total} faili augšupielādēti",
+            "{uploaded} / {total} fails augšupielādēts",
+            "{uploaded} / {total} faili augšupielādēti"
+        ],
         "• After changing schema configuration that affects existing publications": "• Pēc tādas shēmas konfigurācijas maiņas, kas ietekmē esošās publikācijas",
         "• After updating the schema to apply new validation rules": "• Pēc shēmas atjaunināšanas, lai piemērotu jaunus validācijas noteikumus",
         "• To refresh computed properties or auto-generated fields": "• Lai atsvaidzinātu aprēķinātās īpašības vai automātiski ģenerētos laukus",
@@ -350,8 +354,16 @@
         "Facet type": "Fasetes veids",
         "Failed": "Neizdevās",
         "Failed listings:": "Neizdevušies saraksti:",
-        "Failed to depublish {count} object(s)": "Neizdevās atpublicēt {count} objektu(s)",
-        "Failed to publish {count} object(s)": "Neizdevās publicēt {count} objektu(s)",
+        "_Failed to depublish {count} object_::_Failed to depublish {count} objects_": [
+            "Neizdevās atpublicēt {count} objektus",
+            "Neizdevās atpublicēt {count} objektu",
+            "Neizdevās atpublicēt {count} objektus"
+        ],
+        "_Failed to publish {count} object_::_Failed to publish {count} objects_": [
+            "Neizdevās publicēt {count} objektus",
+            "Neizdevās publicēt {count} objektu",
+            "Neizdevās publicēt {count} objektus"
+        ],
         "Featured:": "Izceltie:",
         "File Actions": "Faila darbības",
         "File name": "Faila nosaukums",

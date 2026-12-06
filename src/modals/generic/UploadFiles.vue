@@ -310,7 +310,7 @@ import { catalogStore, navigationStore, objectStore } from '../../store/store.js
 						t('opencatalogi', 'No files selected')
 					}}</span>
 					<span v-if="files" class="uploadSummary">{{
-						t('opencatalogi', '{uploaded} / {total} files uploaded', {
+						n('opencatalogi', '{uploaded} / {total} file uploaded', '{uploaded} / {total} files uploaded', files.length, {
 							uploaded: uploadedCount,
 							total: files.length,
 						})

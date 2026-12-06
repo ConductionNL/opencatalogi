@@ -268,6 +268,11 @@
         "{type}s successfully locked": "{type}s successfully locked",
         "{type}s successfully unlocked": "{type}s successfully unlocked",
         "{type}s successfully validated": "{type}s successfully validated",
+        "_{uploaded} / {total} file uploaded_::_{uploaded} / {total} files uploaded_": [
+            "{uploaded} / {total} file uploaded",
+            "{uploaded} / {total} files uploaded"
+        ],
+        "{uploaded} / {total} file uploaded": "{uploaded} / {total} file uploaded",
         "{uploaded} / {total} files uploaded": "{uploaded} / {total} files uploaded",
         "• After changing schema configuration that affects existing publications": "• After changing schema configuration that affects existing publications",
         "• After updating the schema to apply new validation rules": "• After updating the schema to apply new validation rules",
@@ -426,9 +431,19 @@
         "Failed": "Failed",
         "Failed listings:": "Failed listings:",
         "Failed to add directory": "Failed to add directory",
-        "Failed to depublish {count} object(s)": "Failed to depublish {count} object(s)",
+        "_Failed to depublish {count} object_::_Failed to depublish {count} objects_": [
+            "Failed to depublish {count} object",
+            "Failed to depublish {count} objects"
+        ],
+        "Failed to depublish {count} object": "Failed to depublish {count} object",
+        "Failed to depublish {count} objects": "Failed to depublish {count} objects",
         "Failed to load directory:": "Failed to load directory:",
-        "Failed to publish {count} object(s)": "Failed to publish {count} object(s)",
+        "_Failed to publish {count} object_::_Failed to publish {count} objects_": [
+            "Failed to publish {count} object",
+            "Failed to publish {count} objects"
+        ],
+        "Failed to publish {count} object": "Failed to publish {count} object",
+        "Failed to publish {count} objects": "Failed to publish {count} objects",
         "Failed to save listing": "Failed to save listing",
         "Failed to save sync options": "Failed to save sync options",
         "Failed to synchronize directories": "Failed to synchronize directories",

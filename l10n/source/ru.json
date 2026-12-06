@@ -216,7 +216,11 @@
         "{type}s successfully locked": "{type} успешно заблокированы",
         "{type}s successfully unlocked": "{type} успешно разблокированы",
         "{type}s successfully validated": "{type} успешно проверены",
-        "{uploaded} / {total} files uploaded": "Загружено файлов: {uploaded} / {total}",
+        "_{uploaded} / {total} file uploaded_::_{uploaded} / {total} files uploaded_": [
+            "Загружено файлов: {uploaded} / {total}",
+            "Загружено файлов: {uploaded} / {total}",
+            "Загружено файлов: {uploaded} / {total}"
+        ],
         "• After changing schema configuration that affects existing publications": "• После изменения конфигурации схемы, затрагивающей существующие публикации",
         "• After updating the schema to apply new validation rules": "• После обновления схемы для применения новых правил проверки",
         "• To refresh computed properties or auto-generated fields": "• Для обновления вычисляемых свойств или автоматически создаваемых полей",
@@ -350,8 +354,16 @@
         "Facet type": "Тип фасета",
         "Failed": "Не удалось",
         "Failed listings:": "Неудавшиеся записи:",
-        "Failed to depublish {count} object(s)": "Не удалось снять с публикации {count} объект(ов)",
-        "Failed to publish {count} object(s)": "Не удалось опубликовать {count} объект(ов)",
+        "_Failed to depublish {count} object_::_Failed to depublish {count} objects_": [
+            "Не удалось снять с публикации {count} объект",
+            "Не удалось снять с публикации {count} объекта",
+            "Не удалось снять с публикации {count} объектов"
+        ],
+        "_Failed to publish {count} object_::_Failed to publish {count} objects_": [
+            "Не удалось опубликовать {count} объект",
+            "Не удалось опубликовать {count} объекта",
+            "Не удалось опубликовать {count} объектов"
+        ],
         "Featured:": "Рекомендуемое:",
         "File Actions": "Действия с файлом",
         "File name": "Имя файла",

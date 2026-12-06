@@ -216,7 +216,11 @@
         "{type}s successfully locked": "Pomyślnie zablokowano: {type}",
         "{type}s successfully unlocked": "Pomyślnie odblokowano: {type}",
         "{type}s successfully validated": "Pomyślnie zweryfikowano: {type}",
-        "{uploaded} / {total} files uploaded": "Przesłano plików: {uploaded} / {total}",
+        "_{uploaded} / {total} file uploaded_::_{uploaded} / {total} files uploaded_": [
+            "Przesłano plików: {uploaded} / {total}",
+            "Przesłano plików: {uploaded} / {total}",
+            "Przesłano plików: {uploaded} / {total}"
+        ],
         "• After changing schema configuration that affects existing publications": "• Po zmianie konfiguracji schematu, która wpływa na istniejące publikacje",
         "• After updating the schema to apply new validation rules": "• Po zaktualizowaniu schematu w celu zastosowania nowych reguł walidacji",
         "• To refresh computed properties or auto-generated fields": "• Aby odświeżyć obliczane właściwości lub automatycznie generowane pola",
@@ -350,8 +354,16 @@
         "Facet type": "Typ aspektu",
         "Failed": "Niepowodzenie",
         "Failed listings:": "Wpisy zakończone niepowodzeniem:",
-        "Failed to depublish {count} object(s)": "Nie udało się wycofać publikacji {count} obiektu/obiektów",
-        "Failed to publish {count} object(s)": "Nie udało się opublikować {count} obiektu/obiektów",
+        "_Failed to depublish {count} object_::_Failed to depublish {count} objects_": [
+            "Nie udało się wycofać publikacji {count} obiektu",
+            "Nie udało się wycofać publikacji {count} obiektów",
+            "Nie udało się wycofać publikacji {count} obiektów"
+        ],
+        "_Failed to publish {count} object_::_Failed to publish {count} objects_": [
+            "Nie udało się opublikować {count} obiektu",
+            "Nie udało się opublikować {count} obiektów",
+            "Nie udało się opublikować {count} obiektów"
+        ],
         "Featured:": "Wyróżnione:",
         "File Actions": "Akcje plików",
         "File name": "Nazwa pliku",

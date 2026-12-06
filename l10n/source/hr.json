@@ -216,7 +216,11 @@
         "{type}s successfully locked": "{type} uspješno zaključani",
         "{type}s successfully unlocked": "{type} uspješno otključani",
         "{type}s successfully validated": "{type} uspješno provjereni",
-        "{uploaded} / {total} files uploaded": "{uploaded} / {total} datoteka preneseno",
+        "_{uploaded} / {total} file uploaded_::_{uploaded} / {total} files uploaded_": [
+            "{uploaded} / {total} datoteka prenesena",
+            "{uploaded} / {total} datoteke prenesene",
+            "{uploaded} / {total} datoteka preneseno"
+        ],
         "• After changing schema configuration that affects existing publications": "• Nakon promjene konfiguracije sheme koja utječe na postojeće objave",
         "• After updating the schema to apply new validation rules": "• Nakon ažuriranja sheme radi primjene novih pravila provjere",
         "• To refresh computed properties or auto-generated fields": "• Za osvježavanje izračunatih svojstava ili automatski generiranih polja",
@@ -350,8 +354,16 @@
         "Facet type": "Vrsta faseta",
         "Failed": "Neuspješno",
         "Failed listings:": "Neuspjeli popisi:",
-        "Failed to depublish {count} object(s)": "Neuspješna depublikacija {count} objekta",
-        "Failed to publish {count} object(s)": "Neuspješno objavljivanje {count} objekta",
+        "_Failed to depublish {count} object_::_Failed to depublish {count} objects_": [
+            "Neuspješna depublikacija {count} objekta",
+            "Neuspješna depublikacija {count} objekta",
+            "Neuspješna depublikacija {count} objekata"
+        ],
+        "_Failed to publish {count} object_::_Failed to publish {count} objects_": [
+            "Neuspješno objavljivanje {count} objekta",
+            "Neuspješno objavljivanje {count} objekta",
+            "Neuspješno objavljivanje {count} objekata"
+        ],
         "Featured:": "Istaknuto:",
         "File Actions": "Radnje s datotekama",
         "File name": "Naziv datoteke",
