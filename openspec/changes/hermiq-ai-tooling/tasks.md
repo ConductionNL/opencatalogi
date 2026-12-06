@@ -144,7 +144,8 @@
 ## Verification
 - [ ] All tasks checked off
 - [ ] `openspec validate hermiq-ai-tooling --type change --strict` passes
-- [ ] Manual testing against acceptance criteria (denied grant, rejected batch, approved batch, token replay)
+- [x] Manual testing against acceptance criteria (denied grant, rejected batch, approved batch, token replay)
+  - 6 Dec 2026 (live-7, live: Nextcloud 34.0.6 + PostgreSQL 16, OpenRegister main with #13542, opencatalogi development fa52d6ad; tools invoked through OpenRegister's ToolRegistryFacade inside an acting-agent frame, as admin): three drafts created by the agent, a reviewer's approval (lifecycle submit + approve) and a document on two of them. Approved batch: `publishPublication` with all three published the two approved ones (status published, publicationDate set). Rejected batch: the third answered `not_approved`, stayed draft, no publicationDate. Token replay: the design has no tokens (lifecycle approval, decision 25 Nov 2026); replaying `publishPublication` on an already-published one answered `not_approved` and wrote nothing. Denied grant: OpenRegister's ToolGrantResolver gives an agent with no grants none of the write tools and an agent granted only `createDraftPublication` only that one. `depublishPublication` staged a publisher task and the publication stayed published. Each call left one `mcp.<tool>` audit row naming the agent.
 - [ ] Code review against spec requirements
 
 ## Tests (company-wide ADR-009)
