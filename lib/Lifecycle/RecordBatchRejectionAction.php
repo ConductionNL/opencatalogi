@@ -79,8 +79,26 @@ class RecordBatchRejectionAction implements LifecycleActionInterface {
 	 * @SuppressWarnings(PHPMD.UnusedFormalParameter) The signature is OpenRegister's.
 	 *
 	 * @spec openspec/changes/archive/2026-11-29-woo-review-surface/tasks.md#task-1.1
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
 	public function execute(array $objectData, array $previousData, array $parameters, string $actionName): array {
+		return $this->rejected(objectData: $objectData, previousData: $previousData);
+	}//end execute()
+
+	/**
+	 * The batch with this rejection added to its trail and handed back to its author.
+	 *
+	 * @param array<string, mixed> $objectData   The batch after the transition, with `reason`.
+	 * @param array<string, mixed> $previousData The batch before the transition.
+	 *
+	 * @return array<string, mixed> The batch with the rejection recorded.
+	 *
+	 * @throws RuntimeException When the reason is empty: a rejection always says why.
+	 *
+	 * @spec openspec/changes/archive/2026-11-29-woo-review-surface/tasks.md#task-1.1
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
+	 */
+	private function rejected(array $objectData, array $previousData): array {
 		$reason = trim((string)($objectData['reason'] ?? ''));
 		if ($reason === '') {
 			throw new RuntimeException('A rejected Woo batch needs a reason.');
@@ -103,7 +121,7 @@ class RecordBatchRejectionAction implements LifecycleActionInterface {
 		$objectData['assignee']            = (string)($objectData['createdBy'] ?? ($previousData['createdBy'] ?? ''));
 
 		return $objectData;
-	}//end execute()
+	}//end rejected()
 
 	/**
 	 * The signed-in reviewer, or `system`.

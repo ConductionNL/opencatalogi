@@ -90,8 +90,28 @@ class WithheldDocumentStore {
 	 * @throws Throwable When a write fails; the previous list is kept.
 	 *
 	 * @spec openspec/changes/archive/2026-12-05-woo-decision-shows-what-was-withheld/specs/publications/spec.md#requirement-dossiq-records-the-withheld-documents-through-one-named-method-req-wdw-002
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
 	public function replace(string $publicationId, array $accepted, string $source): void {
+		$this->replaceWith(stamp: ['publication' => $publicationId, 'source' => $source], accepted: $accepted);
+	}//end replace()
+
+	/**
+	 * Store the accepted entries for a publication, then remove the ones they supersede.
+	 *
+	 * @param array{publication: string, source: string}                     $stamp    The publication and the recording app.
+	 * @param list<array{position: int, grounds: list<array<string, string>>}> $accepted The entries to store.
+	 *
+	 * @return void
+	 *
+	 * @throws RuntimeException When OpenRegister or the register configuration is not there.
+	 * @throws Throwable When a write fails; the previous list is kept.
+	 *
+	 * @spec openspec/changes/archive/2026-12-05-woo-decision-shows-what-was-withheld/specs/publications/spec.md#requirement-dossiq-records-the-withheld-documents-through-one-named-method-req-wdw-002
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
+	 */
+	private function replaceWith(array $stamp, array $accepted): void {
+		$publicationId = $stamp['publication'];
 		$target = new SchemaObjects(objects: $this->requireObjects(), target: $this->target(key: 'withheld_document_schema'));
 		$superseded = $this->storedIds(target: $target, publicationId: $publicationId);
 
@@ -100,7 +120,7 @@ class WithheldDocumentStore {
 		try {
 			foreach ($accepted as $entry) {
 				$object = ['publication' => $publicationId, 'position' => $entry['position'], 'grounds' => $entry['grounds']];
-				$saved = $target->save(object: $object + ['source' => $source, 'recordedAt' => $now]);
+				$saved = $target->save(object: $object + ['source' => $stamp['source'], 'recordedAt' => $now]);
 				$written[] = (string)($this->asRecord(object: $saved)['id'] ?? '');
 			}
 		} catch (Throwable $e) {
@@ -111,7 +131,7 @@ class WithheldDocumentStore {
 		foreach ($superseded as $id) {
 			$target->delete(id: $id);
 		}
-	}//end replace()
+	}//end replaceWith()
 
 	/**
 	 * The ids of the entries stored for a publication.

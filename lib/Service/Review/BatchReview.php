@@ -273,6 +273,7 @@ class BatchReview implements BatchReviewInterface {
 	 * @throws BatchNotInReviewException When the batch is not in review.
 	 *
 	 * @spec openspec/changes/archive/2026-11-29-woo-review-surface/specs/woo-transparency/spec.md#requirement-a-rejected-batch-or-document-goes-back-to-its-author-with-the-reason-req-wrv-002
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
 	public function sendBack(string $batchId, string $assessmentId, string $reason): array {
 		$reason = trim($reason);
@@ -280,6 +281,26 @@ class BatchReview implements BatchReviewInterface {
 			throw new RuntimeException('Sending a document back needs a reason');
 		}
 
+		return $this->sentBack(document: ['batchId' => $batchId, 'assessmentId' => $assessmentId], reason: $reason);
+	}//end sendBack()
+
+	/**
+	 * Put one document of a batch in review back to `te_beoordelen`, with who sent it back, why and when.
+	 *
+	 * @param array{batchId: string, assessmentId: string} $document The batch uuid and the assessment uuid.
+	 * @param string                                       $reason   Why it goes back, not empty.
+	 *
+	 * @return array<string, mixed> The assessment after the send-back.
+	 *
+	 * @throws RuntimeException When the document is not the batch's or its assessment is missing.
+	 * @throws BatchNotInReviewException When the batch is not in review.
+	 *
+	 * @spec openspec/changes/archive/2026-11-29-woo-review-surface/specs/woo-transparency/spec.md#requirement-a-rejected-batch-or-document-goes-back-to-its-author-with-the-reason-req-wrv-002
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
+	 */
+	private function sentBack(array $document, string $reason): array {
+		$batchId = $document['batchId'];
+		$assessmentId = $document['assessmentId'];
 		$uid = $this->signedInUid();
 		$batch = $this->batchInReview(batchId: $batchId);
 		self::assertBatchDocument(batch: $batch, documentId: $assessmentId);
@@ -297,7 +318,7 @@ class BatchReview implements BatchReviewInterface {
 		];
 
 		return $this->plainArray(object: $this->save(schema: $this->woo->getAssessmentSchema(), data: $assessment));
-	}//end sendBack()
+	}//end sentBack()
 
 	/**
 	 * The batch, refused unless it is in review.

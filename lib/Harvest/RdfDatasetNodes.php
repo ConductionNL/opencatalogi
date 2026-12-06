@@ -95,7 +95,10 @@ final class RdfDatasetNodes {
 				continue;
 			}
 
-			$datasets[(string) $subject] = array_merge(['@id' => (string) $subject], $this->nodeOf(index: $index, properties: $properties, depth: 0));
+			$datasets[(string) $subject] = array_merge(
+				['@id' => (string) $subject],
+				$this->nodeOf(properties: $properties, walk: ['index' => $index, 'depth' => 0])
+			);
 		}
 
 		return ['datasets' => $datasets, 'withoutIri' => $withoutIri];
@@ -114,7 +117,7 @@ final class RdfDatasetNodes {
 	 * @spec openspec/changes/archive/2026-11-29-harvest-feed-intake/tasks.md#task-5.3
 	 */
 	public function compactNode(array $index, string $subject): array {
-		return array_merge(['@id' => $subject], $this->nodeOf(index: $index, properties: ($index[$subject] ?? []), depth: 0));
+		return array_merge(['@id' => $subject], $this->nodeOf(properties: ($index[$subject] ?? []), walk: ['index' => $index, 'depth' => 0]));
 	}//end compactNode()
 
 	/**
@@ -137,13 +140,16 @@ final class RdfDatasetNodes {
 	/**
 	 * One subject's properties as a compact node.
 	 *
-	 * @param array<string, array<string, array<int, array<string, mixed>>>> $index      The whole index, for blank nodes.
-	 * @param array<string, array<int, array<string, mixed>>>                $properties The subject's properties.
-	 * @param int                                                            $depth      How deep this node is nested.
+	 * @param array<string, array<int, array<string, mixed>>> $properties The subject's properties.
+	 * @param array{index: array<string, mixed>, depth: int}  $walk       The whole index, for blank nodes, and how deep this node is nested.
 	 *
 	 * @return array<string, mixed> The node, without `@id`.
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
-	private function nodeOf(array $index, array $properties, int $depth): array {
+	private function nodeOf(array $properties, array $walk): array {
+		$index = $walk['index'];
+		$depth = $walk['depth'];
 		$node = [];
 		foreach ($properties as $predicate => $objects) {
 			$values = [];
@@ -186,7 +192,7 @@ final class RdfDatasetNodes {
 		}
 
 		if (($object['type'] ?? null) === 'bnode' && $depth < self::MAX_DEPTH && isset($index[$value]) === true) {
-			return $this->nodeOf(index: $index, properties: $index[$value], depth: ($depth + 1));
+			return $this->nodeOf(properties: $index[$value], walk: ['index' => $index, 'depth' => ($depth + 1)]);
 		}
 
 		return ['@id' => $value];

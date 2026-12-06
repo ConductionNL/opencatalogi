@@ -103,15 +103,31 @@ class DatasetViewController extends Controller {
 	 * @return Response The data, 404 when the view or its table is not readable, 500 when it cannot be read.
 	 *
 	 * @spec openspec/changes/archive/2026-11-29-dataset-views-on-the-public-page/specs/open-data-tables/spec.md#requirement-anyone-reads-a-view-s-data-while-the-publication-is-public-req-dsv-002
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
 	#[PublicPage]
 	#[NoCSRFRequired]
 	#[AnonRateLimit(limit: 120, period: 60)]
 	public function data(string $catalogSlug, string $publicationId, string $tableId, string $viewId): Response {
-		$table = $this->reader->readableTable(where: ['catalogSlug' => $catalogSlug, 'publicationId' => $publicationId, 'tableId' => $tableId]);
+		return $this->viewData(where: ['catalogSlug' => $catalogSlug, 'publicationId' => $publicationId, 'tableId' => $tableId], viewId: $viewId);
+	}//end data()
+
+	/**
+	 * The data of one view of a readable table.
+	 *
+	 * @param array{catalogSlug: string, publicationId: string, tableId: string} $where  The catalogue, the publication and the table.
+	 * @param string                                                             $viewId The view.
+	 *
+	 * @return Response The data, 404 when the view or its table is not readable, 500 when it cannot be read.
+	 *
+	 * @spec openspec/changes/archive/2026-11-29-dataset-views-on-the-public-page/specs/open-data-tables/spec.md#requirement-anyone-reads-a-view-s-data-while-the-publication-is-public-req-dsv-002
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
+	 */
+	private function viewData(array $where, string $viewId): Response {
+		$table = $this->reader->readableTable(where: $where);
 		$view  = null;
 		if ($table !== null) {
-			$view = $this->reader->viewOf(viewId: $viewId, tableId: $tableId);
+			$view = $this->reader->viewOf(viewId: $viewId, tableId: $where['tableId']);
 		}
 
 		if ($table === null || $view === null) {
@@ -129,7 +145,7 @@ class DatasetViewController extends Controller {
 		}
 
 		return $this->withCorsHeaders(response: new JSONResponse(['view' => $viewId, 'title' => (string)($view['title'] ?? '')] + $data));
-	}//end data()
+	}//end viewData()
 
 	/**
 	 * Answer a CORS preflight for the view routes.

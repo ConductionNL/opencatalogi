@@ -90,12 +90,12 @@ class PlainSummaryCheck implements IEventListener {
 	 */
 	public function handle(Event $event): void {
 		if ($event instanceof ObjectCreatingEvent === true) {
-			$this->check(event: $event, new: $event->getObject(), old: null);
+			$this->check(event: $event, versions: ['new' => $event->getObject(), 'old' => null]);
 			return;
 		}
 
 		if ($event instanceof ObjectUpdatingEvent === true) {
-			$this->check(event: $event, new: $event->getNewObject(), old: $event->getOldObject());
+			$this->check(event: $event, versions: ['new' => $event->getNewObject(), 'old' => $event->getOldObject()]);
 		}
 
 	}//end handle()
@@ -104,16 +104,16 @@ class PlainSummaryCheck implements IEventListener {
 	 * Refuse a summary without a level, or stamp the provenance of this save.
 	 *
 	 * @param ObjectCreatingEvent|ObjectUpdatingEvent $event The pre-save event.
-	 * @param ObjectEntity $new The object as it would be written.
-	 * @param ObjectEntity|null $old The object as stored.
+	 * @param array{new: ObjectEntity, old: ObjectEntity|null} $versions The object as it would be written, and as stored.
 	 *
 	 * @return void
 	 *
 	 * @spec openspec/changes/archive/2026-11-25-publication-plain-language-and-translation/specs/publications/spec.md#requirement-a-publication-carries-a-plain-language-summary-with-its-level-req-ppl-001
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
-	private function check(ObjectCreatingEvent|ObjectUpdatingEvent $event, ObjectEntity $new, ?ObjectEntity $old): void {
-		$data = ($new->getObject() ?? []);
-		$stored = ($old?->getObject() ?? []);
+	private function check(ObjectCreatingEvent|ObjectUpdatingEvent $event, array $versions): void {
+		$data = ($versions['new']->getObject() ?? []);
+		$stored = ($versions['old']?->getObject() ?? []);
 		if ($this->carriesPlainSummary(data: $data) === false && $this->carriesPlainSummary(data: $stored) === false) {
 			return;
 		}

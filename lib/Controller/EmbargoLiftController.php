@@ -97,20 +97,21 @@ class EmbargoLiftController extends Controller {
 			return self::error(error: 'not-allowed-to-lift', status: Http::STATUS_FORBIDDEN);
 		}
 
-		return $this->liftWithReason(id: $id, publication: $publication, caller: $caller);
+		return $this->liftWithReason(target: ['id' => $id, 'publication' => $publication], caller: $caller);
 	}//end lift()
 
 	/**
 	 * Read the reason and the moment, then lift and log.
 	 *
-	 * @param string $id          The publication id.
-	 * @param object $publication The publication.
-	 * @param IUser  $caller      The lifting user.
+	 * @param array{id: string, publication: object} $target The publication id and the publication.
+	 * @param IUser                                  $caller The lifting user.
 	 *
 	 * @return JSONResponse The outcome.
 	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
-	private function liftWithReason(string $id, object $publication, IUser $caller): JSONResponse {
+	private function liftWithReason(array $target, IUser $caller): JSONResponse {
+		$publication = $target['publication'];
 		$reason = trim((string)$this->request->getParam('reason', ''));
 		if ($reason === '') {
 			return self::error(error: 'reason-missing', status: Http::STATUS_UNPROCESSABLE_ENTITY);
@@ -122,7 +123,7 @@ class EmbargoLiftController extends Controller {
 		}
 
 		try {
-			$lifted = $this->lifts->lift(id: $id, publication: $publication, moment: $moment);
+			$lifted = $this->lifts->lift(id: $target['id'], publication: $publication, moment: $moment);
 		} catch (PublishRefusedException $e) {
 			return new JSONResponse(data: ['error' => 'transition-not-allowed', 'state' => $e->state], statusCode: Http::STATUS_UNPROCESSABLE_ENTITY);
 		} catch (Throwable $e) {
