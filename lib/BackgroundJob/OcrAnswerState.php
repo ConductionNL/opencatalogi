@@ -46,6 +46,7 @@ final class OcrAnswerState {
 	 * @return array{0: string, 1: string} The state and the reason.
 	 *
 	 * @spec openspec/changes/scanned-attachments-become-searchable/specs/search/spec.md#requirement-without-filinq-the-state-says-so-and-nothing-breaks-req-socr-002
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	public function stateOf(mixed $answer): array {
 		if (is_array($answer) === false || $answer === []) {
@@ -53,12 +54,7 @@ final class OcrAnswerState {
 		}
 
 		if (array_key_exists('ocrSkipped', $answer) === true) {
-			$reason = trim((string)$answer['ocrSkipped']);
-			if ($reason === '') {
-				$reason = 'OCR was skipped';
-			}
-
-			return [AttachmentReadingJob::STATE_FAILED, $reason];
+			return [AttachmentReadingJob::STATE_FAILED, self::skipReason(skipped: $answer['ocrSkipped'])];
 		}
 
 		if (($answer['ocrDetectionPending'] ?? false) === true) {
@@ -68,6 +64,25 @@ final class OcrAnswerState {
 		return $this->ofRun(ocr: ($answer['ocr'] ?? []));
 
 	}//end stateOf()
+
+	/**
+	 * Why OCR was skipped, with a plain default when the fallback gave no reason.
+	 *
+	 * @param mixed $skipped The answer's `ocrSkipped`.
+	 *
+	 * @return string
+	 *
+	 * @spec openspec/changes/scanned-attachments-become-searchable/specs/search/spec.md#requirement-without-filinq-the-state-says-so-and-nothing-breaks-req-socr-002
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 */
+	private static function skipReason(mixed $skipped): string {
+		$reason = trim((string)$skipped);
+		if ($reason === '') {
+			return 'OCR was skipped';
+		}
+
+		return $reason;
+	}//end skipReason()
 
 	/**
 	 * The state for the `ocr` summary of a run OpenRegister took.
