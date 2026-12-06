@@ -25,7 +25,7 @@
  *
  * @link https://www.OpenCatalogi.nl
  *
- * @spec openspec/changes/publish-from-stackiq/specs/publish-from-stackiq/spec.md#requirement-req-pfs-004-installing-stackiq-after-opencatalogi-completes-the-scope
+ * @spec openspec/specs/publish-from-stackiq/spec.md#requirement-req-pfs-004-installing-stackiq-after-opencatalogi-completes-the-scope
  *
  * @covers \OCA\OpenCatalogi\Service\SettingsService
  * @uses \OCA\OpenCatalogi\Service\CatalogScopeSlugResolver

@@ -189,7 +189,7 @@ final class CatalogScopeRewriter {
 	 *
 	 * @return callable(string): (int|null) Slug to schema id, null when not found.
 	 *
-	 * @spec openspec/changes/publish-from-stackiq/specs/publish-from-stackiq/spec.md#requirement-req-pfs-002-a-schema-slug-resolves-only-inside-the-catalogues-own-registers
+	 * @spec openspec/specs/publish-from-stackiq/spec.md#requirement-req-pfs-002-a-schema-slug-resolves-only-inside-the-catalogues-own-registers
 	 */
 	private function schemaLookupFor(array $registers): callable {
 		$registerIds = $this->numericRegisterIds(registers: $registers);
@@ -211,7 +211,7 @@ final class CatalogScopeRewriter {
 	 *
 	 * @return array<int, int> The register ids, in list order.
 	 *
-	 * @spec openspec/changes/publish-from-stackiq/specs/publish-from-stackiq/spec.md#requirement-req-pfs-002-a-schema-slug-resolves-only-inside-the-catalogues-own-registers
+	 * @spec openspec/specs/publish-from-stackiq/spec.md#requirement-req-pfs-002-a-schema-slug-resolves-only-inside-the-catalogues-own-registers
 	 */
 	private function numericRegisterIds(array $registers): array {
 		$registerIds = [];
@@ -231,7 +231,7 @@ final class CatalogScopeRewriter {
 	 *
 	 * @return int|null The schema id, or null when no schema has the slug.
 	 *
-	 * @spec openspec/changes/publish-from-stackiq/specs/publish-from-stackiq/spec.md#requirement-req-pfs-002-a-schema-slug-resolves-only-inside-the-catalogues-own-registers
+	 * @spec openspec/specs/publish-from-stackiq/spec.md#requirement-req-pfs-002-a-schema-slug-resolves-only-inside-the-catalogues-own-registers
 	 */
 	private function globalSchemaId(string $slug): ?int {
 		try {
@@ -248,7 +248,7 @@ final class CatalogScopeRewriter {
 	 *
 	 * @return array<string, int> The slug map.
 	 *
-	 * @spec openspec/changes/publish-from-stackiq/specs/publish-from-stackiq/spec.md#requirement-req-pfs-002-a-schema-slug-resolves-only-inside-the-catalogues-own-registers
+	 * @spec openspec/specs/publish-from-stackiq/spec.md#requirement-req-pfs-002-a-schema-slug-resolves-only-inside-the-catalogues-own-registers
 	 */
 	private function scopedSchemaSlugMap(array $registerIds): array {
 		$registerMapper = ($this->registerMapper)();
