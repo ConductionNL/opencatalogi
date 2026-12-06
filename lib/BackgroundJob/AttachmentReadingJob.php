@@ -216,7 +216,7 @@ class AttachmentReadingJob extends QueuedJob {
 			return [self::STATE_TYPED, ''];
 		}
 
-		return $this->readScan(fileId: $fileId, extractor: $extractor, force: $force);
+		return $this->readScan(fileId: $fileId, call: ['extractor' => $extractor, 'force' => $force]);
 
 	}//end read()
 
@@ -285,13 +285,16 @@ class AttachmentReadingJob extends QueuedJob {
 	/**
 	 * Send a PDF or image without text to filinq's OCR fallback.
 	 *
-	 * @param int $fileId The Nextcloud file id.
-	 * @param object $extractor OpenRegister's TextExtractionService, which the fallback ingests into.
-	 * @param bool $force Whether an editor asked to read it again.
+	 * @param int                                   $fileId The Nextcloud file id.
+	 * @param array{extractor: object, force: bool} $call   OpenRegister's TextExtractionService and whether an editor asked again.
 	 *
 	 * @return array{0: string, 1: string} The state and the reason.
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-1.2
 	 */
-	private function readScan(int $fileId, object $extractor, bool $force): array {
+	private function readScan(int $fileId, array $call): array {
+		$extractor = $call['extractor'];
+		$force = $call['force'];
 		$refusal = $this->typeRefusal(fileId: $fileId);
 		if ($refusal !== null) {
 			return $refusal;

@@ -82,6 +82,7 @@ class PublishedTableController extends Controller {
 	 * @return Response The rows with total, page and pages; 400 for an unknown column; 404 when not readable.
 	 *
 	 * @spec openspec/changes/open-data-table-query-and-dictionary/specs/open-data-tables/spec.md#requirement-anyone-queries-the-rows-of-a-public-table-req-odt-002
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-1.2
 	 */
 	#[PublicPage]
 	#[NoCSRFRequired]
@@ -95,20 +96,34 @@ class PublishedTableController extends Controller {
 		$query = $this->request->getParams();
 		$unknown = $this->tables->undeclaredFilters(query: $query, table: $table);
 		if ($unknown !== []) {
-			return $this->withCorsHeaders(
-				response: new JSONResponse(
-					data: [
-						'error' => 'unknown-column',
-						'message' => $this->l10n->t('This table has no column named %s.', [implode(', ', $unknown)]),
-						'columns' => $unknown,
-					],
-					statusCode: Http::STATUS_BAD_REQUEST
-				)
-			);
+			return $this->unknownColumns(unknown: $unknown);
 		}
 
 		return $this->withCorsHeaders(response: new JSONResponse($this->tables->rows(table: $table, query: $query)));
 	}//end rows()
+
+	/**
+	 * The 400 for filters on columns the table does not declare.
+	 *
+	 * @param array<int, string> $unknown The undeclared column names.
+	 *
+	 * @return Response
+	 *
+	 * @spec openspec/changes/open-data-table-query-and-dictionary/specs/open-data-tables/spec.md#requirement-anyone-queries-the-rows-of-a-public-table-req-odt-002
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-1.2
+	 */
+	private function unknownColumns(array $unknown): Response {
+		return $this->withCorsHeaders(
+			response: new JSONResponse(
+				data: [
+					'error' => 'unknown-column',
+					'message' => $this->l10n->t('This table has no column named %s.', [implode(', ', $unknown)]),
+					'columns' => $unknown,
+				],
+				statusCode: Http::STATUS_BAD_REQUEST
+			)
+		);
+	}//end unknownColumns()
 
 	/**
 	 * The data dictionary of a table: each column's name, title, description and type.

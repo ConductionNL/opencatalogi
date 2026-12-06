@@ -211,19 +211,13 @@ class PdfTitleUpdate {
 	 * @param array<string, string>            $trailer The trailer entries besides `/Size`.
 	 *
 	 * @return string
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-1.2
 	 */
 	private function withXrefStream(string $out, array $offsets, int $number, array $trailer): string {
 		$start = strlen($out);
 		$offsets[$number] = [$start, 0];
 		ksort($offsets);
-		$index = [];
-		$data = '';
-		foreach ($this->runs(numbers: array_keys($offsets)) as [$first, $count]) {
-			$index[] = $first . ' ' . $count;
-			for ($entry = $first; $entry < ($first + $count); $entry++) {
-				$data .= pack('CNn', 1, $offsets[$entry][0], $offsets[$entry][1]);
-			}
-		}
+		[$index, $data] = $this->xrefEntries(offsets: $offsets);
 
 		$dict = [
 			'/Type' => '/XRef',
@@ -236,6 +230,28 @@ class PdfTitleUpdate {
 		$object = $number . " 0 obj\n" . self::dictionary(entries: $dict) . "\nstream\n" . $data . "\nendstream\nendobj\n";
 		return $out . $object . "startxref\n" . $start . "\n%%EOF\n";
 	}//end withXrefStream()
+
+	/**
+	 * The `/Index` runs and the packed entries of a cross-reference stream.
+	 *
+	 * @param array<int, array{0: int, 1: int}> $offsets Byte offset and generation of every object, sorted by number.
+	 *
+	 * @return array{0: list<string>, 1: string} The `first count` runs and the binary entry data.
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-1.2
+	 */
+	private function xrefEntries(array $offsets): array {
+		$index = [];
+		$data = '';
+		foreach ($this->runs(numbers: array_keys($offsets)) as [$first, $count]) {
+			$index[] = $first . ' ' . $count;
+			for ($entry = $first; $entry < ($first + $count); $entry++) {
+				$data .= pack('CNn', 1, $offsets[$entry][0], $offsets[$entry][1]);
+			}
+		}
+
+		return [$index, $data];
+	}//end xrefEntries()
 
 	/**
 	 * Consecutive object numbers as `[first, count]` runs.

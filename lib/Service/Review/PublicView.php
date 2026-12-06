@@ -81,12 +81,27 @@ class PublicView {
 	 *
 	 * @spec openspec/changes/archive/2026-11-29-woo-review-surface/specs/woo-transparency/spec.md#requirement-the-reviewer-sees-each-document-as-the-public-will-req-wrv-001
 	 * @spec openspec/changes/archive/2026-11-29-woo-review-surface/specs/woo-transparency/spec.md#requirement-the-redaction-log-records-what-was-removed-and-on-which-ground-req-wrv-003
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-1.2
 	 */
 	public function document(string $documentId, array $assessment, array $batch): array {
+		return $this->shownDocument(assessment: array_merge($assessment, ['@documentId' => $documentId]), batch: $batch);
+	}//end document()
+
+	/**
+	 * One document as the public will see it, its assessment carrying its uuid under `@documentId`.
+	 *
+	 * @param array<string, mixed> $assessment The assessment, with `@documentId`.
+	 * @param array<string, mixed> $batch      The batch.
+	 *
+	 * @return array<string, mixed>
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-1.2
+	 */
+	private function shownDocument(array $assessment, array $batch): array {
 		$kind = (string)($assessment['assessment'] ?? '');
 		$title = (string)($assessment['fileName'] ?? '');
 		$document = [
-			'documentId' => $documentId,
+			'documentId' => (string)$assessment['@documentId'],
 			'title' => $title,
 			'assessment' => $kind,
 			'viewerUrl' => $this->viewerUrl(assessment: $assessment, owner: (string)($batch['createdBy'] ?? '')),
@@ -105,7 +120,7 @@ class PublicView {
 		}
 
 		return $document;
-	}//end document()
+	}//end shownDocument()
 
 	/**
 	 * The publication metadata as the public read returns it.

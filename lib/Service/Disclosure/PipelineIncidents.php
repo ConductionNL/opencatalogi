@@ -116,55 +116,62 @@ class PipelineIncidents {
 	 * @return void
 	 *
 	 * @spec openspec/changes/archive/2026-11-25-woo-national-output-assurance/specs/woo-compliance/spec.md#requirement-a-pipeline-failure-reaches-a-named-group-req-wno-004
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-1.2
 	 */
 	public function raise(string $kind, string $subject, string $message): void {
+		$this->store(incident: ['kind' => $kind, 'subject' => $subject, 'message' => $message]);
+	}//end raise()
+
+	/**
+	 * Store one incident, unless an identical one is open and recent; a failure to store is logged.
+	 *
+	 * @param array{kind: string, subject: string, message: string} $incident What failed, for what, and why.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-1.2
+	 */
+	private function store(array $incident): void {
 		try {
 			$target = $this->target();
-			if ($this->coalesced(target: $target, kind: $kind, subject: $subject, message: $message) === true) {
+			if ($this->coalesced(target: $target, incident: $incident) === true) {
 				return;
 			}
 
-			$target->save(
-				object: [
-					'kind' => $kind,
-					'subject' => $subject,
-					'message' => $message,
-					'at' => $this->now()->format(DateTimeInterface::ATOM),
-				]
-			);
+			$target->save(object: array_merge($incident, ['at' => $this->now()->format(DateTimeInterface::ATOM)]));
 		} catch (Throwable $e) {
 			$this->logger->error(
-				'[PipelineIncidents] a pipeline incident could not be stored: ' . $kind . ' ' . $subject . ': ' . $message,
+				'[PipelineIncidents] a pipeline incident could not be stored: ' . $incident['kind'] . ' ' . $incident['subject'] . ': ' . $incident['message'],
 				['exception' => $e->getMessage()]
 			);
 		}
-	}//end raise()
+	}//end store()
 
 	/**
 	 * Whether an identical incident is open and was raised within the coalescing window.
 	 *
-	 * @param SchemaObjects $target  The incident objects.
-	 * @param string        $kind    The kind.
-	 * @param string        $subject The subject.
-	 * @param string        $message The message.
+	 * @param SchemaObjects                                         $target   The incident objects.
+	 * @param array{kind: string, subject: string, message: string} $incident The incident to raise.
 	 *
 	 * @return bool
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-1.2
 	 */
-	private function coalesced(SchemaObjects $target, string $kind, string $subject, string $message): bool {
-		$found = $target->search(filters: ['kind' => $kind, 'subject' => $subject, '_limit' => 100]);
+	private function coalesced(SchemaObjects $target, array $incident): bool {
+		$found = $target->search(filters: ['kind' => $incident['kind'], 'subject' => $incident['subject'], '_limit' => 100]);
 		$since = $this->now()->getTimestamp() - self::COALESCE_SECONDS;
 
 		foreach ((array)($this->asRecord(object: $found)['results'] ?? []) as $row) {
-			$incident = $this->asRecord(object: $row);
-			if ((string)($incident['kind'] ?? '') !== $kind
-				|| (string)($incident['subject'] ?? '') !== $subject
-				|| (string)($incident['message'] ?? '') !== $message
-				|| ($incident['resolvedAt'] ?? null) !== null
+			$open = $this->asRecord(object: $row);
+			if ((string)($open['kind'] ?? '') !== $incident['kind']
+				|| (string)($open['subject'] ?? '') !== $incident['subject']
+				|| (string)($open['message'] ?? '') !== $incident['message']
+				|| ($open['resolvedAt'] ?? null) !== null
 			) {
 				continue;
 			}
 
-			$raisedAt = strtotime((string)($incident['at'] ?? ''));
+			$raisedAt = strtotime((string)($open['at'] ?? ''));
 			if ($raisedAt !== false && $raisedAt >= $since) {
 				return true;
 			}

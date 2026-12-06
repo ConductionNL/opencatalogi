@@ -286,6 +286,7 @@ class HarvestFeedFlow {
 	 *
 	 * @spec openspec/changes/archive/2026-11-29-harvest-feed-intake/tasks.md#task-4.1
 	 * @spec openspec/changes/archive/2026-11-29-harvest-observability/tasks.md#task-2.1
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-1.2
 	 */
 	private function itemsOf(object $mapper, object $viewer, array $json): array {
 		$items = ($json['items'] ?? []);
@@ -293,13 +294,26 @@ class HarvestFeedFlow {
 			return array_values($items);
 		}
 
-		$uuid = trim((string) ($json['uuid'] ?? ''));
+		return $this->storedItems(reader: ['mapper' => $mapper, 'viewer' => $viewer], uuid: trim((string) ($json['uuid'] ?? '')));
+	}//end itemsOf()
+
+	/**
+	 * The items of the stored run, read as the viewer; none when the run is unknown or unreadable.
+	 *
+	 * @param array{mapper: object, viewer: object} $reader The flow run mapper and who reads.
+	 * @param string                                $uuid   The run's uuid, or ''.
+	 *
+	 * @return array<int, mixed> The items.
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-1.2
+	 */
+	private function storedItems(array $reader, string $uuid): array {
 		if ($uuid === '') {
 			return [];
 		}
 
 		try {
-			$full = $mapper->findByUuidVisibleTo($uuid, $viewer);
+			$full = $reader['mapper']->findByUuidVisibleTo($uuid, $reader['viewer']);
 		} catch (Throwable) {
 			return [];
 		}
@@ -314,5 +328,5 @@ class HarvestFeedFlow {
 		}
 
 		return array_values($items);
-	}//end itemsOf()
+	}//end storedItems()
 }//end class

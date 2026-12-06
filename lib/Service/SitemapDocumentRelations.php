@@ -151,6 +151,7 @@ final class SitemapDocumentRelations {
 	 * @return array<int, array<string, array<string, mixed>>> The elements to add to each document's `diwoo:DiWoo`.
 	 *
 	 * @spec openspec/changes/archive/2026-11-25-woo-sitemap-document-signals/specs/woo-compliance/spec.md#requirement-documents-of-one-publication-say-they-belong-together-req-wsd-002
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-1.2
 	 */
 	public static function forFiles(array $files, string $publicationUrl, string $publicationTitle): array {
 		if (count($files) < 2) {
@@ -163,6 +164,20 @@ final class SitemapDocumentRelations {
 			return array_fill_keys(array_keys($files), $toPublication);
 		}
 
+		return self::aroundMain(files: $files, main: $main);
+	}//end forFiles()
+
+	/**
+	 * The relation elements when one file is the main document: the others are its parts.
+	 *
+	 * @param array<int, array<string, mixed>> $files The publication's downloadable files.
+	 * @param int                              $main  The position of the main document in `$files`.
+	 *
+	 * @return array<int, array<string, array<string, mixed>>> The elements to add to each document's `diwoo:DiWoo`.
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-1.2
+	 */
+	private static function aroundMain(array $files, int $main): array {
 		$relations = [];
 		$parts = [];
 		foreach ($files as $index => $file) {
@@ -178,7 +193,7 @@ final class SitemapDocumentRelations {
 		ksort($relations);
 
 		return $relations;
-	}//end forFiles()
+	}//end aroundMain()
 
 	/**
 	 * How many of the files carry the main-document label.
