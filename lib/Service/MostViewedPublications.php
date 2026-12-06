@@ -76,6 +76,7 @@ class MostViewedPublications {
 	 *
 	 * @spec openspec/changes/archive/2026-11-24-capability-rows-close-gaps/tasks.md#task-2.3
 	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-1.2
 	 */
 	public function top(?string $from, ?string $to, int $top): array {
 		$top     = max(1, $top);
@@ -87,8 +88,24 @@ class MostViewedPublications {
 		[$rows, $catalogOf] = $this->readableCounters(objects: $objects, from: $from, to: $to);
 		$ranked = $this->counters->aggregateCatalog(rows: $rows, top: PHP_INT_MAX)['topViewed'];
 
-		$shown = [];
-		foreach (array_slice($ranked, 0, ($top * self::LOOKUPS_PER_ROW)) as $entry) {
+		return $this->firstReadable(objects: $objects, ranking: ['ranked' => $ranked, 'catalogOf' => $catalogOf, 'top' => $top]);
+	}//end top()
+
+	/**
+	 * The first `top` ranked publications whose title the caller can read, in rank order.
+	 *
+	 * @param object                                                                                     $objects OpenRegister's object service.
+	 * @param array{ranked: array<int, array<string, mixed>>, catalogOf: array<string, string>, top: int} $ranking The ranked counters, the catalogue of each publication and how many to return.
+	 *
+	 * @return array<int, array{id: string, title: string, catalog: string, views: int, downloads: int}>
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-1.2
+	 */
+	private function firstReadable(object $objects, array $ranking): array {
+		$top       = $ranking['top'];
+		$catalogOf = $ranking['catalogOf'];
+		$shown     = [];
+		foreach (array_slice($ranking['ranked'], 0, ($top * self::LOOKUPS_PER_ROW)) as $entry) {
 			$id    = (string)$entry['publication'];
 			$title = $this->readableTitle(objects: $objects, id: $id);
 			if ($title !== null) {
@@ -101,7 +118,7 @@ class MostViewedPublications {
 		}
 
 		return $shown;
-	}//end top()
+	}//end firstReadable()
 
 	/**
 	 * One row of the list: the publication, its title and catalogue, and its counts.

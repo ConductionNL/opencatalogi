@@ -74,11 +74,28 @@ class ReadyPublicationsService {
 	 *
 	 * @spec openspec/changes/publication-lifecycle-on-or/specs/publications/spec.md#requirement-a-caller-lists-exactly-the-publications-ready-to-publish-req-plc-005
 	 * @spec openspec/changes/publication-relations-place-and-source-ids/tasks.md#task-2.3
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-1.2
+	 */
+	public function ready(?DateTimeImmutable $since = null, ?string $caseReference = null, ?string $sourceIdentifier = null): array {
+		return $this->readyWhere(filter: ['since' => $since, 'caseReference' => $caseReference, 'sourceIdentifier' => $sourceIdentifier]);
+	}//end ready()
+
+	/**
+	 * The publications ready to publish under one filter.
+	 *
+	 * @param array{since: DateTimeImmutable|null, caseReference: string|null, sourceIdentifier: string|null} $filter The filters of ready().
+	 *
+	 * @return array{results: list<array<string, mixed>>, total: int, since: string|null}
+	 *
+	 * @throws InvalidArgumentException When `sourceIdentifier` is given and is not `<system>:<identifier>`.
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-1.2
 	 *
 	 * @SuppressWarnings(PHPMD.StaticAccess) SourceIdentifierFilter::parse() is a pure function over the parameter.
 	 */
-	public function ready(?DateTimeImmutable $since = null, ?string $caseReference = null, ?string $sourceIdentifier = null): array {
+	private function readyWhere(array $filter): array {
 		$pair = null;
+		$sourceIdentifier = $filter['sourceIdentifier'];
 		if ($sourceIdentifier !== null && trim($sourceIdentifier) !== '') {
 			$pair = SourceIdentifierFilter::parse(value: $sourceIdentifier);
 			if ($pair === null) {
@@ -86,12 +103,12 @@ class ReadyPublicationsService {
 			}
 		}
 
-		$page = $this->openRegister->objectService()->searchObjectsPaginated(query: $this->query(caseReference: $caseReference, pair: $pair), _rbac: true);
+		$page = $this->openRegister->objectService()->searchObjectsPaginated(query: $this->query(caseReference: $filter['caseReference'], pair: $pair), _rbac: true);
 
 		$results = [];
 		foreach ((array)($page['results'] ?? []) as $row) {
 			$publication = self::asArray(row: $row);
-			if (self::isReady(publication: $publication, since: $since, caseReference: $caseReference) === true
+			if (self::isReady(publication: $publication, filter: $filter) === true
 				&& self::carries(publication: $publication, pair: $pair) === true
 			) {
 				$results[] = self::shown(publication: $publication);
@@ -101,9 +118,9 @@ class ReadyPublicationsService {
 		return [
 			'results' => $results,
 			'total' => count($results),
-			'since' => $since?->format(DATE_ATOM),
+			'since' => $filter['since']?->format(DATE_ATOM),
 		];
-	}//end ready()
+	}//end readyWhere()
 
 	/**
 	 * The query for the approved publications, with the case reference and the source identifier when asked.
@@ -159,13 +176,16 @@ class ReadyPublicationsService {
 	 * The query already asks for these; the check is repeated so a backend that
 	 * ignores a filter can never widen the answer.
 	 *
-	 * @param array<string, mixed>   $publication   The publication.
-	 * @param DateTimeImmutable|null $since         The moment, or none.
-	 * @param string|null            $caseReference The case reference, or none.
+	 * @param array<string, mixed>                                                 $publication The publication.
+	 * @param array{since: DateTimeImmutable|null, caseReference: string|null, ...} $filter      The moment and the case reference, each possibly none.
 	 *
 	 * @return bool
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-1.2
 	 */
-	private static function isReady(array $publication, ?DateTimeImmutable $since, ?string $caseReference): bool {
+	private static function isReady(array $publication, array $filter): bool {
+		$caseReference = $filter['caseReference'];
+		$since = $filter['since'];
 		if (($publication['status'] ?? null) !== 'approved') {
 			return false;
 		}

@@ -94,7 +94,7 @@ class PublicationLinksRewriteService {
 		for ($page = 1; $page <= self::MAX_PAGES; $page++) {
 			$rows = $this->publicationPage(objects: $objects, query: ['@self' => $scope, '_limit' => self::PAGE, '_page' => $page]);
 			foreach (array_filter($rows, 'is_array') as $row) {
-				$counts = $this->counted(counts: $counts, outcome: $this->rewriteOne(objects: $objects, row: $row, scope: $scope));
+				$counts = $this->counted(counts: $counts, outcome: $this->rewriteOne(objects: $objects, job: ['row' => $row, 'scope' => $scope]));
 			}
 
 			if (count($rows) < self::PAGE) {
@@ -160,13 +160,16 @@ class PublicationLinksRewriteService {
 	/**
 	 * Save one publication when its pages changed.
 	 *
-	 * @param object                                  $objects OpenRegister's object service.
-	 * @param array<string, mixed>                    $row     The listed publication.
-	 * @param array{register: string, schema: string} $scope   The publication register and schema.
+	 * @param object                                                                       $objects OpenRegister's object service.
+	 * @param array{row: array<string, mixed>, scope: array{register: string, schema: string}} $job     The listed publication and its register and schema.
 	 *
 	 * @return string `changed`, `unchanged` or `failed`.
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-1.2
 	 */
-	private function rewriteOne(object $objects, array $row, array $scope): string {
+	private function rewriteOne(object $objects, array $job): string {
+		$row = $job['row'];
+		$scope = $job['scope'];
 		$uuid = (string)($row['@self']['id'] ?? ($row['id'] ?? ''));
 		try {
 			$links = $this->links->for(uuid: $uuid, schema: $scope['schema']);
