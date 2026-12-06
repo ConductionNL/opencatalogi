@@ -160,12 +160,21 @@ class SourceAbsenceListener implements IEventListener {
 	 * @param array<string, mixed> $data   Its properties with the depublication date.
 	 *
 	 * @return void
-	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	private function save(ObjectEntity $entity, array $data): void {
 		try {
-			$this->saveAsSystem(entity: $entity, data: $data);
+			$this->container->get('OCA\OpenRegister\Service\ObjectService')->saveObject(
+				object: $data,
+				options: new ObjectSaveOptions(
+					target: new ObjectFindTarget(
+						register: (string)$entity->getRegister(),
+						schema: (string)$entity->getSchema()
+					),
+					uuid: (string)$entity->getUuid()
+				),
+				_rbac: false,
+				_multitenancy: false
+			);
 			$this->logger->info(
 				'[SourceAbsenceListener] Publication ' . (string)$entity->getUuid() . ' depublished: its source ended it.'
 			);
@@ -175,31 +184,4 @@ class SourceAbsenceListener implements IEventListener {
 			);
 		}
 	}//end save()
-
-	/**
-	 * Write the publication's properties through OpenRegister without RBAC or multitenancy.
-	 *
-	 * @param ObjectEntity         $entity The publication.
-	 * @param array<string, mixed> $data   Its properties with the depublication date.
-	 *
-	 * @return void
-	 *
-	 * @throws \Throwable When OpenRegister cannot save it.
-	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
-	 */
-	private function saveAsSystem(ObjectEntity $entity, array $data): void {
-		$this->container->get('OCA\OpenRegister\Service\ObjectService')->saveObject(
-			object: $data,
-			options: new ObjectSaveOptions(
-				target: new ObjectFindTarget(
-					register: (string)$entity->getRegister(),
-					schema: (string)$entity->getSchema()
-				),
-				uuid: (string)$entity->getUuid()
-			),
-			_rbac: false,
-			_multitenancy: false
-		);
-	}//end saveAsSystem()
 }//end class

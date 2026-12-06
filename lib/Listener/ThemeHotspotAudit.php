@@ -105,6 +105,7 @@ class ThemeHotspotAudit implements IEventListener {
 	 * @return void
 	 *
 	 * @spec openspec/changes/archive/2026-11-25-theme-archive-hotspot/specs/publication-retention-lifecycle/spec.md#requirement-an-administrator-marks-a-subject-as-an-archive-hotspot-req-tha-001
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	private function audit(ObjectEntity $written, ?ObjectEntity $stored): void {
 		if ($this->change->changes(written: $written, stored: $stored) === false) {
@@ -120,13 +121,28 @@ class ThemeHotspotAudit implements IEventListener {
 			'user' => $this->session->getUser()?->getUID(),
 			'reason' => trim((string)(($written->getObject() ?? [])['archiveHotspotReason'] ?? '')),
 		];
+		$this->writeEntry(written: $written, entry: ['action' => $action, 'context' => $context]);
+
+	}//end audit()
+
+	/**
+	 * Write the audit trail entry; a failed write is logged, the save stands.
+	 *
+	 * @param ObjectEntity                                        $written The subject as saved.
+	 * @param array{action: string, context: array<string, mixed>} $entry   The action and its context.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/archive/2026-11-25-theme-archive-hotspot/specs/publication-retention-lifecycle/spec.md#requirement-an-administrator-marks-a-subject-as-an-archive-hotspot-req-tha-001
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 */
+	private function writeEntry(ObjectEntity $written, array $entry): void {
 		try {
 			$mapper = $this->openRegister->installedService('OCA\OpenRegister\Db\AuditTrailMapper', 'OpenRegister is not available.');
 			// The entry keeps its context through createAuditTrailEntry(); createAuditTrail()'s cascade context keeps only referential-integrity keys.
-			$mapper->createAuditTrailEntry(object: $written, action: $action, context: $context);
+			$mapper->createAuditTrailEntry(object: $written, action: $entry['action'], context: $entry['context']);
 		} catch (Throwable $e) {
 			$this->logger->error('[ThemeHotspotAudit] The archive hotspot change was saved but not audited: ' . $e->getMessage());
 		}
-
-	}//end audit()
+	}//end writeEntry()
 }//end class
