@@ -1,18 +1,15 @@
-# MCP Tool Surface — hermiq-ai-tooling delta
-
-Extends the capability created by `opencatalogi-mcp-adoption` with governed write-action tools. REQ-001…REQ-006 are claimed by that change and stand unmodified — in particular REQ-002 (no dialect write verb on any schema) remains binding; every write in this delta is a curated `#[McpTool]` method. This delta adds REQ-007…REQ-011.
-
 ## ADDED Requirements
 
 ### Requirement: Write actions are curated tools with allow-listed properties (REQ-007)
-OpenCatalogi MUST expose exactly four write tools as `#[McpTool]` methods discovered via the existing `IMcpScannableServices::opencatalogi` registration: `opencatalogi.createDraftPublication` (scope `create`, reach `instance`), `opencatalogi.publishPublication` (scope `update`, reach `external`), `opencatalogi.depublishPublication` (scope `update`, reach `external`), and `opencatalogi.archivePublication` (scope `update`, reach `instance`). Each tool MUST write only its allow-listed properties, enforced server-side before the object write: `createDraftPublication` → `title`, `summary`, `description`, `organization`, `themes` (and MUST reject any argument naming `publicationDate`, `depublicationDate`, `status`, or a retention property); `publishPublication` → `publicationDate` only; `depublishPublication` → `depublicationDate` only; `archivePublication` → `status: "archived"` only. No write tool may exist for `catalog`, `document`, `organization`, `theme`, or any other schema, and no tool may declare scope `delete`. Reach values MUST use Hermiq's `ToolReachResolver` vocabulary; publish/depublish MUST declare reach `external` because harvested, sitemapped, and federated copies of a published record are not recalled by depublication, and their descriptions MUST state that irreversibility.
+OpenCatalogi MUST expose exactly four write tools as `#[McpTool]` methods registered through `IMcpScannableServices::opencatalogi`: `createDraftPublication`, `publishPublication`, `depublishPublication` and `archivePublication`. Each tool MUST write only its allow-listed properties, checked server-side before any write. No write tool MAY exist for any other schema, and no tool MAY declare scope `delete`. Reach values use Hermiq's `ToolReachResolver` vocabulary.
 
 #### Scenario: The catalogue carries exactly four write tools with honest metadata
 
 - GIVEN the MCP tool catalogue for app id `opencatalogi`,
 - WHEN every tool with a non-read scope is inspected,
-- THEN exactly the four tools above are found with the scope and reach stated here,
-- AND the publish and depublish descriptions state that distribution is irreversible.
+- THEN exactly four are found: `createDraftPublication` (scope `create`, reach `instance`), `publishPublication` (scope `update`, reach `external`), `depublishPublication` (scope `update`, reach `external`) and `archivePublication` (scope `update`, reach `instance`),
+- AND no write tool exists for `catalog`, `document`, `organization`, `theme` or any other schema, and none declares scope `delete`,
+- AND the publish and depublish descriptions state that harvested, sitemapped and federated copies are not recalled by a withdrawal.
 
 > @e2e exclude backend catalogue metadata — covered by PHPUnit against the attribute scanner output; no UI surface.
 
@@ -20,8 +17,8 @@ OpenCatalogi MUST expose exactly four write tools as `#[McpTool]` methods discov
 
 - GIVEN an agent calls `opencatalogi.createDraftPublication` with a `publicationDate` argument,
 - WHEN the tool validates its arguments,
-- THEN the call is rejected with a structured invalid-arguments error,
-- AND no object is created; a call without forbidden arguments creates an object with no `publicationDate`, invisible to the `public` group.
+- THEN the call is rejected with a structured invalid-arguments error, as it is for `depublicationDate`, `status` or a retention property,
+- AND no object is created; a call with only `title`, `summary`, `description`, `organization` and `themes` creates a draft with no `publicationDate`, invisible to the `public` group.
 
 > @e2e exclude backend argument-validation path — covered by PHPUnit; the public-invisibility consequence is asserted in the REQ-009 e2e flow.
 
@@ -31,20 +28,20 @@ Each write tool MUST delegate to the same `PublicationService`/ObjectService wri
 #### Scenario: An agent cannot publish what its human may not
 
 - GIVEN a user without write access to a publication,
-- WHEN an agent granted by that user stages and (hypothetically) executes `opencatalogi.publishPublication` for it,
+- WHEN an agent granted by that user calls `opencatalogi.publishPublication` for it,
 - THEN the phase-2 write is denied by OpenRegister RBAC exactly as the UI write would be,
 - AND `publicationDate` is unchanged.
 
 > @e2e exclude backend gate parity — covered by PHPUnit invoking the tool path and the service path against the same fixture user.
 
 ### Requirement: Publish, depublish, and archive execute only after a server-verified human approval (REQ-009)
-The human approval is the publication lifecycle's own review (decision 25 Nov 2026, Ruben: reuse the lifecycle, no new approval mechanism). `publishPublication` MUST publish only publications a person moved to `approved` on their lifecycle, through the publish button's checks (publish right, update right on the item, embargo, documents) and its lifecycle transition, as the granting user; a draft or a publication in review MUST be refused with `not_approved`, also where review is switched off, because the agent cannot approve. `depublishPublication` and `archivePublication` MUST NOT write the publication: each MUST stage an OpenRegister approval task on the publication that a member of the publishers group completes, and only that completion withdraws or archives it. The gate MUST be enforced in OpenCatalogi's tool path: no tool call reaches a publish, withdrawal or archive write without that human step, whatever the client. `createDraftPublication` MUST be single-phase (a draft is invisible to the public by construction).
+The human approval is the publication lifecycle's own review (decision 25 Nov 2026, Ruben). `publishPublication` MUST publish only publications a person moved to `approved`, through the publish button's checks and lifecycle transition, as the granting user. `depublishPublication` and `archivePublication` MUST NOT write the publication; each stages a task for a publisher. The gate holds in OpenCatalogi's tool path, whatever the client. `createDraftPublication` is single-phase.
 
 #### Scenario: The canonical batch-publish chat flow
 
 - GIVEN twelve draft dataset descriptions an agent created, of which a reviewer approved eight in the screen,
 - WHEN the agent calls `publishPublication` with all twelve,
-- THEN the eight approved ones are published and become publicly readable, sitemapped and harvestable,
+- THEN the eight approved ones are published through the publish button's checks (publish right, update right on the item, embargo, documents) and become publicly readable, sitemapped and harvestable,
 - AND the four others are answered `not_approved` and nothing is written for them.
 
 @e2e tests/e2e/spec-coverage/hermiq-ai-tooling.spec.ts
@@ -62,30 +59,31 @@ The human approval is the publication lifecycle's own review (decision 25 Nov 20
 
 - GIVEN a published publication,
 - WHEN an agent calls `depublishPublication` for it,
-- THEN an approval task for the withdrawal is created for the publishers group and the publication stays public,
-- AND it is withdrawn only when a publisher completes the task.
+- THEN an OpenRegister approval task on the publication is created for the `opencatalogi-publishers` group, carrying the agent's reason, and the publication stays public,
+- AND it is withdrawn only when a publisher completes the task, in that publisher's session and with their rights; `archivePublication` works the same way and archives through the lifecycle's `archive` transition.
 
 > @e2e exclude backend task staging, covered by PHPUnit.
 
 ### Requirement: Every agent write is attributed to the agent principal in the audit trail (REQ-010)
-Every write performed through a curated write tool MUST record, alongside OpenRegister's normal audit fields: the acting agent identity (from the MCP session context), the granting user, the tool id, the batch/proposal reference, and the approval token id where a gate applies. An agent-proposed, human-approved publication MUST be answerable as such from the audit trail alone — never as a purely human act.
+Every call of a curated write tool MUST leave one audit row `mcp.<tool>` naming the acting agent (OpenRegister's acting-agent context), the signed-in user the agent acts for, the tool id and the outcome: the created or published object, or the refusal code. The human approval MUST be answerable from the trail as well: the reviewer's lifecycle transition for a publish, the publisher's completed task for a withdrawal or archive. A write through the screen carries no agent.
 
 #### Scenario: A published record is traceable to agent, approver, and grant
 
-- GIVEN a publication published via an approved batch,
+- GIVEN a draft an agent created, a reviewer approved, and the agent then published with `publishPublication`,
 - WHEN its audit trail is read,
-- THEN it names the agent, the granting user, the tool id, the batch reference, and the approval token id.
+- THEN it holds the agent's `mcp.createDraftPublication` and `mcp.publishPublication` rows with the agent id, the user the agent acted for and the tool id,
+- AND the reviewer's approval transition, so the publication reads as agent-proposed and human-approved, never as a purely human act.
 
 > @e2e exclude backend audit assertion — covered by PHPUnit reading the audit trail after a tool-path publish.
 
 ### Requirement: Hermiq governance is honoured but never relied upon (REQ-011)
-The tools MUST declare metadata such that Hermiq classifies all four as writes, default-denied per agent until granted, with publish/depublish surfaced as external-reach; verifying that classification is part of this change's acceptance. At the same time, no OpenCatalogi-side check may assume the caller is Hermiq: the property allow-lists (REQ-007), the RBAC path (REQ-008), and the approval gate (REQ-009) MUST each hold against an arbitrary MCP client, so the app's own guarantees stand even if the agent layer is misconfigured or replaced.
+The tools MUST declare metadata such that Hermiq classifies all four as writes, default-denied per agent until granted, with publish and depublish as external reach. No OpenCatalogi check MAY assume the caller is Hermiq: the allow-lists (REQ-007), the RBAC path (REQ-008) and the approval gate (REQ-009) each hold against an arbitrary MCP client.
 
 #### Scenario: An ungoverned MCP client gains no extra power
 
 - GIVEN an MCP client that is not Hermiq and performs no grant or approval bookkeeping,
-- WHEN it invokes `opencatalogi.publishPublication` phases 1 and 2 without a valid approval token,
-- THEN staging succeeds at most, no property is ever written,
-- AND the failed execution attempt is auditable.
+- WHEN it invokes `opencatalogi.publishPublication` for a draft and `opencatalogi.depublishPublication` for a published publication,
+- THEN the publish is refused `not_approved` and the withdrawal only stages a publisher task; no property of either publication is written,
+- AND both calls are auditable.
 
 > @e2e exclude backend client-independence check — covered by PHPUnit driving the tool methods directly, bypassing Hermiq entirely.
