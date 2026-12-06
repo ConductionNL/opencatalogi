@@ -94,7 +94,7 @@ class CompletenessSweep extends TimedJob {
 	 * @SuppressWarnings(PHPMD.UnusedFormalParameter) The job signature; the job takes no argument.
 	 *
 	 * @spec openspec/changes/archive/2026-11-25-publication-tells-its-source/specs/publications/spec.md#requirement-a-publication-records-whether-it-is-complete-and-public-req-pts-002
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	protected function run($argument): void {
 		$now = DateTimeImmutable::createFromInterface($this->time->getDateTime());
@@ -117,7 +117,7 @@ class CompletenessSweep extends TimedJob {
 	 * @return DateTimeImmutable
 	 *
 	 * @spec openspec/changes/archive/2026-11-25-publication-tells-its-source/specs/publications/spec.md#requirement-a-publication-records-whether-it-is-complete-and-public-req-pts-002
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	private function windowStart(DateTimeImmutable $now): DateTimeImmutable {
 		$mark = $this->config->getValueString('opencatalogi', self::LAST_RUN_KEY, '');

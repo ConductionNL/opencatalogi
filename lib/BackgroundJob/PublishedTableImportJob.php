@@ -65,7 +65,7 @@ class PublishedTableImportJob extends QueuedJob {
 	 * @return void
 	 *
 	 * @spec openspec/changes/data-file-import-failure-alert/tasks.md#1.3
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	protected function run($argument): void {
 		$tableId = '';
@@ -91,7 +91,7 @@ class PublishedTableImportJob extends QueuedJob {
 	 * @return void
 	 *
 	 * @spec openspec/changes/data-file-import-failure-alert/tasks.md#1.3
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	private function failStaleImports(string $except): void {
 		try {
@@ -113,7 +113,7 @@ class PublishedTableImportJob extends QueuedJob {
 	 * @return void
 	 *
 	 * @spec openspec/changes/data-file-import-failure-alert/tasks.md#1.3
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	private function import(string $tableId, string $importedBy): void {
 		try {

@@ -94,7 +94,7 @@ class OrganisationActivation implements OrganisationActivationInterface {
 	 * @throws RuntimeException When the vocabulary or the choices cannot be read.
 	 *
 	 * @spec openspec/changes/archive/2026-11-29-woo-value-list-curation/specs/woo-compliance/spec.md#requirement-the-administrator-activates-the-organisations-the-installation-publishes-for-req-wvl-005
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	public function search(string $query): array {
 		$needle = mb_strtolower(trim($query));
@@ -124,7 +124,7 @@ class OrganisationActivation implements OrganisationActivationInterface {
 	 *
 	 * @return bool True when the search finds it.
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	private static function isFound(array $concept, array $asked): bool {
 		if ($concept['deprecated'] === true && $asked['active'] === false) {

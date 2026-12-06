@@ -16,7 +16,7 @@
  * SPDX-License-Identifier: EUPL-1.2
  *
  * @spec openspec/specs/search/spec.md
- * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-2.3
+ * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-2.3
  */
 
 declare(strict_types=1);

@@ -93,7 +93,7 @@ class AtomFeedService implements AtomFeedServiceInterface {
 	 *
 	 * @return array<string, string>|null The entry.
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#2-unit-complexity
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#2-unit-complexity
 	 */
 	private static function recordEntry(mixed $record): ?array {
 		if (is_array($record) === false) {
@@ -122,7 +122,7 @@ class AtomFeedService implements AtomFeedServiceInterface {
 	 *
 	 * @return array<string, string>|null The entry.
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#2-unit-complexity
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#2-unit-complexity
 	 */
 	private function noticeEntry(mixed $notice, ?DateTimeInterface $now): ?array {
 		if (is_array($notice) === false || $this->noticeService->isCurrent(notice: $notice, now: $now) === false) {
@@ -152,7 +152,7 @@ class AtomFeedService implements AtomFeedServiceInterface {
 	 * @return array<int, array<string, mixed>> The catalogue's notices.
 	 *
 	 * @spec openspec/specs/public-and-community-surface/spec.md#requirement-a-catalogues-activity-is-published-as-a-feed-req-pcs-105
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
 	public function noticesOfCatalogue(string $catalogId, array $boards, array $notices): array {
 		if ($catalogId === '') {
@@ -172,7 +172,7 @@ class AtomFeedService implements AtomFeedServiceInterface {
 	 * @return array<string, true> The catalogue's board ids.
 	 *
 	 * @spec openspec/specs/public-and-community-surface/spec.md#requirement-a-catalogues-activity-is-published-as-a-feed-req-pcs-105
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
 	private static function boardIdsOf(string $catalogId, array $boards): array {
 		$boardIds = [];
@@ -197,7 +197,7 @@ class AtomFeedService implements AtomFeedServiceInterface {
 	 * @return array<int, array<string, mixed>> The notices on those boards.
 	 *
 	 * @spec openspec/specs/public-and-community-surface/spec.md#requirement-a-catalogues-activity-is-published-as-a-feed-req-pcs-105
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
 	private static function noticesOn(array $boardIds, array $notices): array {
 		$kept = [];
@@ -259,7 +259,7 @@ class AtomFeedService implements AtomFeedServiceInterface {
 	 *
 	 * @return string The escaped value.
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#2-unit-complexity
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#2-unit-complexity
 	 */
 	private static function escape(string $value): string {
 		return htmlspecialchars($value, (ENT_XML1 | ENT_QUOTES), 'UTF-8');
@@ -273,7 +273,7 @@ class AtomFeedService implements AtomFeedServiceInterface {
 	 *
 	 * @return string The moment, as Atom.
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#2-unit-complexity
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#2-unit-complexity
 	 */
 	private static function atomMoment(string $value, DateTimeImmutable $fallback): string {
 		if ($value === '') {
@@ -295,7 +295,7 @@ class AtomFeedService implements AtomFeedServiceInterface {
 	 *
 	 * @return list<string> The lines.
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#2-unit-complexity
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#2-unit-complexity
 	 */
 	private static function entryLines(array $entry, string $selfUrl): array {
 		return [

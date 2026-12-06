@@ -158,7 +158,7 @@ class MetadataSuggestionDecisions implements MetadataSuggestionDecisionsInterfac
 	 *
 	 * @throws MetadataSuggestionRefusedException 404, 403, 409 `hermiq-unavailable`, or 503.
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 * @spec openspec/changes/woo-metadata-suggestions/specs/woo-metadata-suggestions/spec.md#requirement-hermiq-may-add-suggestions-never-replace-them-req-wms-002
 	 */
 	private function hermiqPublication(string $publicationId): array {
@@ -179,7 +179,7 @@ class MetadataSuggestionDecisions implements MetadataSuggestionDecisionsInterfac
 	 *
 	 * @return array<int, array<string, mixed>> The stored suggestions, in the proposals' order.
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 * @spec openspec/changes/woo-metadata-suggestions/specs/woo-metadata-suggestions/spec.md#requirement-hermiq-may-add-suggestions-never-replace-them-req-wms-002
 	 */
 	private function storeProposals(string $publicationId, array $proposals): array {

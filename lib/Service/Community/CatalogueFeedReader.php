@@ -99,7 +99,7 @@ class CatalogueFeedReader implements CatalogueFeedReaderInterface {
 	 * @return array<string, mixed> The OpenRegister result envelope.
 	 *
 	 * @spec openspec/specs/public-and-community-surface/spec.md#requirement-a-catalogues-activity-is-published-as-a-feed-req-pcs-105
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
 	private function readInScope(array $feed, object $objectService): array {
 		$catalog = $this->queryService->applyCatalogReadRuleGuard(catalog: $feed['catalog']);

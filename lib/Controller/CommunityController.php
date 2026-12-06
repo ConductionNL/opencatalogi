@@ -140,7 +140,7 @@ class CommunityController extends Controller {
 	 * @PublicPage
 	 *
 	 * @spec openspec/specs/public-and-community-surface/spec.md#requirement-a-public-status-page-says-what-is-running-req-pcs-101
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	#[AnonRateLimit(limit: 120, period: 60)]
 	public function statusPage(): JSONResponse {
@@ -161,7 +161,7 @@ class CommunityController extends Controller {
 	 *
 	 * @return JSONResponse The 503.
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	private function statusUnreadable(): JSONResponse {
 		return new JSONResponse(
@@ -180,7 +180,7 @@ class CommunityController extends Controller {
 	 *
 	 * @return JSONResponse The rendered status.
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	private function renderedStatus(array $components): JSONResponse {
 		$stalenessHours = $this->config->getValueInt(
@@ -231,7 +231,7 @@ class CommunityController extends Controller {
 	 *
 	 * @return array{component: string, state: string, message: string, setBy: string} The change.
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#3-unit-size-450---468
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#3-unit-size-450---468
 	 */
 	private function statusChange(): array {
 		$user  = $this->userSession->getUser();
@@ -257,7 +257,7 @@ class CommunityController extends Controller {
 	 *
 	 * @throws CatalogueUnreadableException When the status register cannot be read.
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#3-unit-size-450---468
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#3-unit-size-450---468
 	 */
 	private function saveStatus(array $status): mixed {
 		$config  = $this->configurationFor(schemaKey: 'service_status_schema');
@@ -291,7 +291,7 @@ class CommunityController extends Controller {
 	 * @PublicPage
 	 *
 	 * @spec openspec/specs/public-and-community-surface/spec.md#requirement-a-catalogues-activity-is-published-as-a-feed-req-pcs-105
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	#[AnonRateLimit(limit: 60, period: 60)]
 	public function feed(string $catalogSlug): Response {
@@ -316,7 +316,7 @@ class CommunityController extends Controller {
 	 *
 	 * @return Response The 404.
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	private function catalogueNotFound(): Response {
 		return $this->feedRefusal(
@@ -330,7 +330,7 @@ class CommunityController extends Controller {
 	 *
 	 * @return Response The 503.
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	private function feedUnreadable(): Response {
 		return $this->feedRefusal(
@@ -350,7 +350,7 @@ class CommunityController extends Controller {
 	 *
 	 * @return Response The feed.
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	private function atomResponse(array $entries, string $title): Response {
 		$entries['catalogTitle'] = $title;
@@ -374,7 +374,7 @@ class CommunityController extends Controller {
 	 *
 	 * @return JSONResponse The refusal.
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#3-unit-size-450---468
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#3-unit-size-450---468
 	 */
 	private function feedRefusal(array $error, int $statusCode): JSONResponse {
 		return $this->withCors(response: new JSONResponse(data: $error, statusCode: $statusCode));
@@ -389,7 +389,7 @@ class CommunityController extends Controller {
 	 *
 	 * @throws CatalogueUnreadableException When a register cannot be read.
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#3-unit-size-450---468
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#3-unit-size-450---468
 	 */
 	private function feedEntries(array $catalog): array {
 		$read    = $this->registers->readFeed(catalog: $catalog, limit: self::FEED_SIZE);

@@ -30,7 +30,7 @@ use Unit\Support\AllowingCapabilityRights;
 /**
  * The signed-in caller and the capabilities they hold, failing closed (REQ-WAB-004).
  *
- * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
+ * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
  */
 #[CoversClass(CallerRights::class)]
 class CallerRightsTest extends TestCase {

@@ -75,7 +75,7 @@ class SavedSearchNoticeWriter {
 	 * @throws \RuntimeException When the message could not be stored.
 	 *
 	 * @spec openspec/changes/saved-searches-and-alerts/specs/saved-searches/spec.md#requirement-the-notice-reaches-the-resident-through-portaliq-and-a-crash-sends-late-not-never-req-ssa-004
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
 	public function write(array $saved, array $batch, int $count): bool {
 		return $this->writeNotice(saved: $saved, notice: ['batch' => $batch, 'count' => $count]);
@@ -92,7 +92,7 @@ class SavedSearchNoticeWriter {
 	 * @throws \RuntimeException When the message could not be stored.
 	 *
 	 * @spec openspec/changes/saved-searches-and-alerts/specs/saved-searches/spec.md#requirement-the-notice-reaches-the-resident-through-portaliq-and-a-crash-sends-late-not-never-req-ssa-004
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
 	private function writeNotice(array $saved, array $notice): bool {
 		$owner = ($saved['owner'] ?? null);
@@ -127,7 +127,7 @@ class SavedSearchNoticeWriter {
 	 *
 	 * @return string
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
 	private function subject(IL10N $l10n, array $notice): string {
 		['search' => $search, 'batch' => $batch, 'count' => $count] = $notice;
@@ -147,7 +147,7 @@ class SavedSearchNoticeWriter {
 	 *
 	 * @return string
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
 	private function body(IL10N $l10n, array $notice): string {
 		['search' => $search, 'batch' => $batch, 'count' => $count] = $notice;

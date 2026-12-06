@@ -137,7 +137,7 @@ class DraftPurgeRecords {
 	 *         The records, an empty list when the schema is not configured, null when they could not all be read.
 	 *
 	 * @spec openspec/changes/archive/2026-11-24-publication-lifecycle-on-or-draft-purge/specs/publications/spec.md#requirement-a-draft-that-was-never-released-is-deleted-permanently-with-everything-on-it-req-plc-004
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
 	public function naming(array $keys, string $property, string $value): ?array {
 		$target = $this->target(keys: $keys);
@@ -158,7 +158,7 @@ class DraftPurgeRecords {
 	 * @return array<int, array{id: string, name: string, target: array{register: string, schema: string}}>|null
 	 *         The records, null when they could not all be read.
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
 	private function recordsWhere(array $target, array $where): ?array {
 		try {

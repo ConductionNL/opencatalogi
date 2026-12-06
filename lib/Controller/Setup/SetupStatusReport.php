@@ -61,7 +61,7 @@ class SetupStatusReport {
 	 *
 	 * @spec openspec/specs/first-time-setup/spec.md#requirement-setup-server-contract-endpoints-onb-005
 	 * @spec openspec/changes/wizard-dataset-card-load/specs/first-time-setup/spec.md
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	public function payload(): array {
 		$registersWired = $this->catalogSteps->registersConfigured();
@@ -98,7 +98,7 @@ class SetupStatusReport {
 	 *
 	 * @return array<string, array{done: bool}> The steps.
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	private function steps(): array {
 		$scopeChosen = ($this->config->getValueString(AppIdentity::APP_ID, 'default_catalog_scope', '') !== '');
@@ -124,7 +124,7 @@ class SetupStatusReport {
 	 *
 	 * @return bool Whether the step is done.
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	private function demoDataDealtWith(): bool {
 		$decided = ($this->config->getValueString(AppIdentity::APP_ID, SetupDemoDataSteps::DEMO_DATA_DECIDED_KEY, '') !== '');

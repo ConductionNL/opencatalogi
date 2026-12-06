@@ -76,7 +76,7 @@ export function viewForm(view) {
  * @param {unknown} value The value.
  * @param {Array<string>} allowed The allowed values, the default first.
  * @return {string} The value or the default.
- * @spec openspec/changes/maintainability-back-to-4.82/tasks.md
+ * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md
  */
 function oneOf(value, allowed) {
 	return allowed.includes(value) ? value : allowed[0]
@@ -87,7 +87,7 @@ function oneOf(value, allowed) {
  *
  * @param {unknown} value The value.
  * @return {string} The text.
- * @spec openspec/changes/maintainability-back-to-4.82/tasks.md
+ * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md
  */
 function text(value) {
 	return String(value || '')
@@ -98,7 +98,7 @@ function text(value) {
  *
  * @param {unknown} value The value.
  * @return {Array} The copied list.
- * @spec openspec/changes/maintainability-back-to-4.82/tasks.md
+ * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md
  */
 function listOf(value) {
 	return Array.isArray(value) ? [...value] : []
@@ -155,7 +155,7 @@ function filledFields(form, fields) {
  *
  * @param {object} form The form.
  * @return {string|null} `x`, `y`, or null.
- * @spec openspec/changes/maintainability-back-to-4.82/tasks.md
+ * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md
  */
 function chartLacks(form) {
 	if (!form.x) {
@@ -169,7 +169,7 @@ function chartLacks(form) {
  *
  * @param {object} form The form.
  * @return {string|null} `columns`, or null.
- * @spec openspec/changes/maintainability-back-to-4.82/tasks.md
+ * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md
  */
 function tableLacks(form) {
 	return (form.columns || []).length ? null : 'columns'
@@ -180,7 +180,7 @@ function tableLacks(form) {
  *
  * @param {object} form The form.
  * @return {string|null} `coordinates`, or null.
- * @spec openspec/changes/maintainability-back-to-4.82/tasks.md
+ * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md
  */
 function mapLacks(form) {
 	return form.latitude && form.longitude ? null : 'coordinates'

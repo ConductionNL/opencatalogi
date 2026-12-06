@@ -101,7 +101,7 @@ class DiwooCompletenessListener implements IEventListener {
 	 * @return void
 	 *
 	 * @spec openspec/changes/archive/2026-11-25-diwoo-metadata-on-the-publication
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	private function check(ObjectCreatingEvent|ObjectUpdatingEvent $event): void {
 		$scope = $this->scopeOf(event: $event);
@@ -126,7 +126,7 @@ class DiwooCompletenessListener implements IEventListener {
 	 * @return array<string, mixed> The errors per field.
 	 *
 	 * @spec openspec/changes/archive/2026-11-25-diwoo-metadata-on-the-publication
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	private function metadataErrors(array $data, array $scope): array {
 		[$entity, $declared] = $scope;
@@ -147,7 +147,7 @@ class DiwooCompletenessListener implements IEventListener {
 	 * @return void
 	 *
 	 * @spec openspec/changes/archive/2026-11-25-diwoo-metadata-on-the-publication
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	private function refuseOrNormalise(ObjectCreatingEvent|ObjectUpdatingEvent $event, array $outcome): void {
 		$errors = $outcome['errors'];

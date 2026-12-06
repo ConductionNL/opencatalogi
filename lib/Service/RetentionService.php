@@ -686,7 +686,7 @@ class RetentionService implements RetentionServiceInterface {
 	 * @spec openspec/specs/publication-retention-lifecycle/spec.md#requirement-daily-retention-evaluation-job-ret-005
 	 * @spec openspec/changes/archive/2026-11-20-integration-maintenance-commands/specs/maintenance-commands/spec.md
 	 * @spec openspec/changes/archive/2026-11-25-theme-archive-hotspot/tasks.md#task-3.1
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-2.3
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-2.3
 	 *
 	 * @SuppressWarnings(PHPMD.BooleanArgumentFlag) The dry run is the command's safe default; the job keeps the plain call.
 	 */
@@ -711,7 +711,7 @@ class RetentionService implements RetentionServiceInterface {
 	 * @return array{0: array<string, int>, 1: array<int, array<string, string>>} The counts and the planned actions.
 	 *
 	 * @spec openspec/specs/publication-retention-lifecycle/spec.md#requirement-daily-retention-evaluation-job-ret-005
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-2.3
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-2.3
 	 *
 	 * @SuppressWarnings(PHPMD.BooleanArgumentFlag) Carries evaluate()'s dry run.
 	 */
@@ -747,7 +747,7 @@ class RetentionService implements RetentionServiceInterface {
 	 *
 	 * @spec openspec/specs/publication-retention-lifecycle/spec.md#requirement-daily-retention-evaluation-job-ret-005
 	 * @spec openspec/changes/archive/2026-11-25-theme-archive-hotspot/tasks.md#task-3.1
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-2.3
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-2.3
 	 */
 	private function evaluationStep(RetentionRun $run, array $data): ?array {
 		$outcome = $this->plannedOutcome(run: $run, data: $data);

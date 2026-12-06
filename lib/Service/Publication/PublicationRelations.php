@@ -72,7 +72,7 @@ final class PublicationRelations {
 	 * @return array<int, array{type: string, label: mixed, direction: string, id: string, title: string, url: string}> The relations.
 	 *
 	 * @spec openspec/changes/publication-relations-place-and-source-ids/specs/publications/spec.md#requirement-the-public-response-carries-the-relations-a-reader-may-see-req-prs-002
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing
 	 */
 	public function forPublication(object $objectService, string $publicationId, array $catalog): array {
 		$rows = $this->relatedRows(objectService: $objectService, publicationId: $publicationId);
@@ -103,7 +103,7 @@ final class PublicationRelations {
 	 *
 	 * @return array<int, mixed> The rows, outgoing first.
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
 	private function relatedRows(object $objectService, string $publicationId): array {
 		try {
@@ -146,7 +146,7 @@ final class PublicationRelations {
 	 *
 	 * @return array{type: string, label: mixed, direction: string, id: string, title: string, url: string}|null The relation.
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing
 	 */
 	private function relationOf(mixed $row, array $scope): ?array {
 		$row = self::relationRow(row: $row);

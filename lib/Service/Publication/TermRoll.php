@@ -88,7 +88,7 @@ class TermRoll implements TermRollInterface {
 	 * @throws TermRollUnavailableException When the term engine cannot be reached.
 	 *
 	 * @spec openspec/specs/publication-comment-periods/spec.md#requirement-the-period-ends-on-a-working-day-req-pcp-002
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
 	public function endDate(
 		DateTimeInterface $start,
@@ -113,7 +113,7 @@ class TermRoll implements TermRollInterface {
 	 * @throws TermRollUnavailableException When the term engine cannot be reached.
 	 *
 	 * @spec openspec/specs/publication-comment-periods/spec.md#requirement-the-period-ends-on-a-working-day-req-pcp-002
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
 	private function landingOf(array $term, object $calculator): array {
 		// The calculator is resolved first: its ADR-083 availability check guards calendars().

@@ -167,7 +167,7 @@ class ApplicationRegisterInvariantTest extends TestCase {
 	 *
 	 * @return string The helper's body.
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#3-unit-size
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#3-unit-size
 	 */
 	private function listenerRegistrarHelperBody(string $helper): string {
 		$src = $this->source(file: $this->registrars()['ListenerRegistrar']);

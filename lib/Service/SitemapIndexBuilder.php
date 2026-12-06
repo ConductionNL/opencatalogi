@@ -98,7 +98,7 @@ final class SitemapIndexBuilder {
 	 *
 	 * @return array<string, mixed> The paginated answer.
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#3-unit-size-450---468
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#3-unit-size-450---468
 	 */
 	private function searchPage(array $query, int $page): array {
 		$query['_order']['updated'] = 'desc';
@@ -121,7 +121,7 @@ final class SitemapIndexBuilder {
 	 *
 	 * @return string|null The later moment.
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#3-unit-size-450---468
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#3-unit-size-450---468
 	 */
 	private static function laterOf(?string $lastMod, mixed $updated): ?string {
 		if (is_string($updated) === false) {

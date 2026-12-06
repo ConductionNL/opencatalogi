@@ -70,7 +70,7 @@ class WooController extends Controller {
 	 * @param InformationCategoryRegistryInterface $categories The information categories, bundled plus local.
 	 * @param CaseDocuments|null $caseDocuments The documents delivered for a case (REQ-CVS-004).
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
 	public function __construct(
 		$appName,
@@ -97,7 +97,7 @@ class WooController extends Controller {
 	 * @NoCSRFRequired
 	 *
 	 * @spec openspec/specs/woo-transparency/spec.md#requirement-weigeringsgronden-refusal-grounds
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 *
 	 * @no-admin-idor-exempt Returns the WOO Art. 5.1/5.2 refusal-grounds catalogue: dossiq's
 	 *   list, or the vendored snapshot of it (`Service\Disclosure\RefusalGrounds`) — published
@@ -134,7 +134,7 @@ class WooController extends Controller {
 	 *
 	 * @spec openspec/specs/woo-compliance/spec.md#requirement-the-editor-is-offered-the-17-categories-req-wpc-003
 	 * @spec openspec/changes/archive/2026-11-29-woo-value-list-curation/specs/woo-compliance/spec.md#requirement-categories-that-do-not-apply-are-hidden-and-their-sitemap-stays-valid-req-wvl-004
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 *
 	 * @no-admin-idor-exempt Returns the information categories, the same rows for
 	 *   every caller: a controlled vocabulary plus this instance's own additions,
@@ -188,7 +188,7 @@ class WooController extends Controller {
 	 * @NoCSRFRequired
 	 *
 	 * @spec openspec/specs/woo-transparency/spec.md#requirement-woo-api-endpoints
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	#[NoAdminRequired]
 	public function createBatch(): JSONResponse {
@@ -216,7 +216,7 @@ class WooController extends Controller {
 	 *
 	 * @throws \DomainException When the case already has an open batch, or no Woo request carries it.
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	private function createdBatch(): JSONResponse {
 		$caseReference = (string)$this->request->getParam('caseReference', '');
@@ -242,7 +242,7 @@ class WooController extends Controller {
 	 *
 	 * @return array<int, mixed> The documents.
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	private function batchDocuments(string $caseReference): array {
 		$documents = (array)$this->request->getParam('documents', []);

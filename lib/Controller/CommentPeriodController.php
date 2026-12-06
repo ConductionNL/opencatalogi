@@ -71,7 +71,7 @@ class CommentPeriodController extends Controller {
 	 * @param CallerRights $caller The signed-in user and the capability rights they hold (REQ-WAB-004).
 	 * @param CommentPeriodServiceInterface $periods Opens periods and derives their state.
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
 	public function __construct(
 		$appName,
@@ -153,7 +153,7 @@ class CommentPeriodController extends Controller {
 	 * @return string The uid.
 	 *
 	 * @spec exclude pure session plumbing for open().
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
 	private function sessionUserId(): string {
 		$user = $this->caller->user();

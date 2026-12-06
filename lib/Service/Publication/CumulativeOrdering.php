@@ -33,7 +33,7 @@ namespace OCA\OpenCatalogi\Service\Publication;
  * de-duplication by id followed (maintainability-back-to-4.82).
  *
  * @spec openspec/specs/federation/spec.md
- * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-2.3
+ * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-2.3
  */
 final class CumulativeOrdering {
 	/**
@@ -49,7 +49,7 @@ final class CumulativeOrdering {
 	 * @return array The ordered results
 	 *
 	 * @spec openspec/specs/federation/spec.md
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-2.3
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-2.3
 	 */
 	public function order(array $results, array $queryParams): array {
 		// Extract ordering parameters.
@@ -82,7 +82,7 @@ final class CumulativeOrdering {
 	 * @return array<int, array{field: mixed, direction: string}> The pairs, in order of precedence.
 	 *
 	 * @spec openspec/specs/federation/spec.md
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-2.3
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-2.3
 	 */
 	private function orderInstructions(array $orderParams): array {
 		$instructions = [];
@@ -112,7 +112,7 @@ final class CumulativeOrdering {
 	 * @return \Closure(array, array): int The comparator.
 	 *
 	 * @spec openspec/specs/federation/spec.md
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-2.3
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-2.3
 	 */
 	private function orderComparator(array $instructions): \Closure {
 		return function (array $a, array $b) use ($instructions): int {
@@ -138,7 +138,7 @@ final class CumulativeOrdering {
 	 *
 	 * @return int The comparison in that direction.
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-2.3
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-2.3
 	 */
 	private static function directed(int $comparison, string $direction): int {
 		if ($direction === 'DESC') {
@@ -184,7 +184,7 @@ final class CumulativeOrdering {
 	 *
 	 * @return integer -1, 0, or 1 for less than, equal, or greater than
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md
 	 */
 	private function compareValues($a, $b): int {
 		if ($a === null || $b === null) {
@@ -211,7 +211,7 @@ final class CumulativeOrdering {
 	 *
 	 * @return integer|null -1, 0 or 1, or null when either is no date string
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md
 	 */
 	private function compareAsDates($a, $b): ?int {
 		if (is_string($a) === false || is_string($b) === false) {
@@ -236,7 +236,7 @@ final class CumulativeOrdering {
 	 * @return array<int, array<string, mixed>> The unique results, in order.
 	 *
 	 * @spec openspec/specs/federation/spec.md
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	public function uniqueById(array $results): array {
 		$unique  = [];

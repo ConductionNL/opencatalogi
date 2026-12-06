@@ -310,7 +310,7 @@ class SavedSearchMatcher implements SavedSearchMatcherInterface {
 	 * @return int How many notices were handed over.
 	 *
 	 * @spec openspec/changes/saved-searches-and-alerts/specs/saved-searches/spec.md#requirement-the-notice-reaches-the-resident-through-portaliq-and-a-crash-sends-late-not-never-req-ssa-004
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	private function notify(array $saved, SearchWindow $window): int {
 		$id = (string)$saved['id'];
@@ -353,7 +353,7 @@ class SavedSearchMatcher implements SavedSearchMatcherInterface {
 	 *
 	 * @return array{0: array<int, array<int, array<string, mixed>>>, 1: array<int, int>} The batches and their counts.
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	private static function batchesOf(array $saved, array $matches): array {
 		if (($saved['frequency'] ?? '') === 'immediate') {

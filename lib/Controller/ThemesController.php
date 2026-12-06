@@ -265,7 +265,7 @@ class ThemesController extends Controller {
 	 * @return array{results: array<int, array<string, mixed>>, total: int}
 	 *
 	 * @spec openspec/changes/archive/2026-11-25-subjects-as-first-class-records/specs/subjects/spec.md#requirement-the-featured-subjects-are-served-for-the-portal-req-sub-002
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	private function featuredSubjects(array $themeConfig): array {
 		$subjects = [];
@@ -292,7 +292,7 @@ class ThemesController extends Controller {
 	 *
 	 * @return array<int, mixed> The rows.
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	private function featuredRows(array $themeConfig): array {
 		$result = $this->getObjectService()->searchObjectsPaginated(
@@ -315,7 +315,7 @@ class ThemesController extends Controller {
 	 *
 	 * @return array<string, mixed> The card.
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	private function featuredEntry(array $subject): array {
 		$featured = [];
@@ -337,7 +337,7 @@ class ThemesController extends Controller {
 	 * @return array<string, mixed>|null The subject.
 	 *
 	 * @spec openspec/changes/archive/2026-11-25-subjects-as-first-class-records/specs/subjects/spec.md#requirement-a-subject-lists-what-is-filed-under-it-req-sub-003
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	private function findSubject(string|int $id, array $themeConfig): ?array {
 		$theme = $this->findById(id: $id, themeConfig: $themeConfig);
@@ -369,7 +369,7 @@ class ThemesController extends Controller {
 	 *
 	 * @return mixed The found object, or null.
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	private function findById(string|int $id, array $themeConfig): mixed {
 		try {
@@ -395,7 +395,7 @@ class ThemesController extends Controller {
 	 *
 	 * @return array<string, mixed>|null The subject, or null.
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	private function findBySlug(string $slug, array $themeConfig): ?array {
 		$bySlug = $this->getObjectService()->searchObjectsPaginated(

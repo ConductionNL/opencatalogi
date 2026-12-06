@@ -104,7 +104,7 @@ class DcatControllerTest extends TestCase {
 	/**
 	 * A catalog lookup that fails answers 500, not a half-built feed.
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 *
 	 * @return void
 	 */

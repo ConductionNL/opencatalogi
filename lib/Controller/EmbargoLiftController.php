@@ -107,8 +107,8 @@ class EmbargoLiftController extends Controller {
 	 * @param IUser                                  $caller The lifting user.
 	 *
 	 * @return JSONResponse The outcome.
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
 	private function liftWithReason(array $target, IUser $caller): JSONResponse {
 		$publication = $target['publication'];
@@ -146,7 +146,7 @@ class EmbargoLiftController extends Controller {
 	 *
 	 * @return JSONResponse The answer.
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	private function loggedLift($lifted, array $context): JSONResponse {
 		$answer = ['publicationDate' => $context['publicationDate'], 'previousPublicationDate' => $context['previousPublicationDate']];

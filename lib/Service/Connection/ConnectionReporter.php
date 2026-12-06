@@ -416,7 +416,7 @@ class ConnectionReporter implements ConnectionReporterInterface {
 	 * @param int          $now    The current Unix time.
 	 *
 	 * @return bool
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
 	private function isDue(StatusReport $report, int $now): bool {
 		$memory = $this->appConfig->getValueString(self::APP_ID, self::MEMORY_KEY_PREFIX . $report->key, '');

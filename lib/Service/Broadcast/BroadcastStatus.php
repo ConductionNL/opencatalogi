@@ -78,7 +78,7 @@ final class BroadcastStatus {
 	 * @param string $url The peer URL it went to.
 	 *
 	 * @return array{url: string, status: string, attempts: int, nextRetryAt: ?string, lastError: ?string, statusCode: ?int, at: ?string}
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	private function line(object $log, string $url): array {
 		$nextRetryAt = $this->iso(value: $log->getNextRetryAt());
@@ -109,7 +109,7 @@ final class BroadcastStatus {
 	 *
 	 * @return string The status.
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	private static function statusOf(object $log, ?string $nextRetryAt): string {
 		if ((bool)$log->getSuccess() === true) {
@@ -131,7 +131,7 @@ final class BroadcastStatus {
 	 *
 	 * @return string|null The error.
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	private static function lastErrorOf(object $log, string $status): ?string {
 		$lastError = null;

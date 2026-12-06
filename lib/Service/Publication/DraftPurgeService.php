@@ -141,7 +141,7 @@ class DraftPurgeService implements DraftPurgeServiceInterface {
 	 *
 	 * @throws DraftPurgeRefusedException When any of it cannot be listed.
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
 	private function plan(object $publication, array $record): array {
 		$uuid = trim((string)($record['id'] ?? ''));
@@ -222,7 +222,7 @@ class DraftPurgeService implements DraftPurgeServiceInterface {
 	 *
 	 * @throws DraftPurgeFailedException When the entry cannot be written; everything is already gone.
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
 	private function log(object $publication, array $context): void {
 		try {

@@ -68,7 +68,7 @@ class DocumentReferenceUrlPolicy implements DocumentReferenceUrlPolicyInterface 
 	 * @return string|null The reason.
 	 *
 	 * @spec openspec/changes/integration-publish-by-reference/specs/publication-document-references/spec.md#requirement-an-editor-adds-a-document-by-its-public-url-req-pbr-001
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	public function refusal(string $url): ?string {
 		if (str_starts_with(strtolower(trim($url)), 'https://') === false) {
@@ -98,7 +98,7 @@ class DocumentReferenceUrlPolicy implements DocumentReferenceUrlPolicyInterface 
 	 *
 	 * @return string|null The refusal.
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	private function privateAddressRefusal(string $host): ?string {
 		try {

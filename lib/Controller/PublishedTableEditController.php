@@ -149,7 +149,7 @@ class PublishedTableEditController extends Controller {
 	 * @return JSONResponse The table record after the retry, or the refusal.
 	 *
 	 * @spec openspec/changes/data-file-import-failure-alert/specs/open-data-tables/spec.md#requirement-the-publication-page-shows-a-failed-table-req-dfa-004
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	#[NoAdminRequired]
 	public function retry(string $id, string $tableId): JSONResponse {
@@ -180,7 +180,7 @@ class PublishedTableEditController extends Controller {
 	 *
 	 * @return array<string, mixed>|JSONResponse The table, or the refusal.
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	private function failedTable(string $id, string $tableId): array|JSONResponse {
 		$table = $this->tables->findTable(tableId: $tableId);

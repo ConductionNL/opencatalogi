@@ -90,7 +90,7 @@ class DcatDereference implements DcatDereferenceInterface {
 	 * @return Response The graph, the redirect, or a 404.
 	 *
 	 * @spec openspec/changes/archive/2026-11-29-dcat-catalogue-completion/specs/dcat-ap-harvest/spec.md#requirement-the-catalogue-and-dataset-iris-dereference-as-linked-data-req-dcc-003
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
 	public function answer(array $catalog, string $catalogSlug, string $id, string $kind): Response {
 		return $this->answerAs(dataset: ['catalog' => $catalog, 'catalogSlug' => $catalogSlug, 'id' => $id], kind: $kind);
@@ -105,7 +105,7 @@ class DcatDereference implements DcatDereferenceInterface {
 	 * @return Response The graph, the redirect, or a 404.
 	 *
 	 * @spec openspec/changes/archive/2026-11-29-dcat-catalogue-completion/specs/dcat-ap-harvest/spec.md#requirement-the-catalogue-and-dataset-iris-dereference-as-linked-data-req-dcc-003
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
 	private function answerAs(array $dataset, string $kind): Response {
 		$catalogSlug = $dataset['catalogSlug'];

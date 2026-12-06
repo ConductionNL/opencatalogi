@@ -103,7 +103,7 @@ class PublicationVersions {
 	 * @return Response|null The answer, or null when the publication is not public or has no such version or document.
 	 *
 	 * @spec openspec/changes/archive/2026-11-25-publication-withdrawal-aftercare/specs/publications/spec.md#requirement-a-corrected-publication-keeps-its-earlier-public-versions-reachable-req-pwa-001
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	private function answer(array $asked): ?Response {
 		$asked['uuid'] = $this->publicUuid(asked: $asked);
@@ -138,7 +138,7 @@ class PublicationVersions {
 	 *
 	 * @return array<string, mixed>|null The version.
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	private static function versionNumbered(array $stored, int $version): ?array {
 		$found = null;

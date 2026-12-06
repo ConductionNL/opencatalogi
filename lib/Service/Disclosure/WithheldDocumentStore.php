@@ -90,7 +90,7 @@ class WithheldDocumentStore {
 	 * @throws Throwable When a write fails; the previous list is kept.
 	 *
 	 * @spec openspec/changes/archive/2026-12-05-woo-decision-shows-what-was-withheld/specs/publications/spec.md#requirement-dossiq-records-the-withheld-documents-through-one-named-method-req-wdw-002
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
 	public function replace(string $publicationId, array $accepted, string $source): void {
 		$this->replaceWith(stamp: ['publication' => $publicationId, 'source' => $source], accepted: $accepted);
@@ -108,7 +108,7 @@ class WithheldDocumentStore {
 	 * @throws Throwable When a write fails; the previous list is kept.
 	 *
 	 * @spec openspec/changes/archive/2026-12-05-woo-decision-shows-what-was-withheld/specs/publications/spec.md#requirement-dossiq-records-the-withheld-documents-through-one-named-method-req-wdw-002
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
 	private function replaceWith(array $stamp, array $accepted): void {
 		$publicationId = $stamp['publication'];
@@ -194,7 +194,7 @@ class WithheldDocumentStore {
 	 * @return bool|null
 	 *
 	 * @spec openspec/changes/archive/2026-12-05-woo-decision-shows-what-was-withheld/specs/publications/spec.md#requirement-dossiq-records-the-withheld-documents-through-one-named-method-req-wdw-002
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	public function publicationExists(string $publicationId): ?bool {
 		if (trim($publicationId) === '') {
@@ -217,7 +217,7 @@ class WithheldDocumentStore {
 	 *
 	 * @return bool|null Whether it exists, or null when the lookup failed.
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	private function lookUpPublication(object $objects, string $publicationId): ?bool {
 		try {

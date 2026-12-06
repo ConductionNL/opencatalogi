@@ -223,7 +223,7 @@ class MapStoredRefusalGroundsTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#2-unit-complexity
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#2-unit-complexity
 	 */
 	public function testAFailedReadStopsTheRunWithAWarning(): void {
 		$objects = new class {

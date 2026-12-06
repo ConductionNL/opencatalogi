@@ -76,7 +76,7 @@ class CatalogCacheCommand extends MaintenanceCommand {
 	 * @return int 0 when every catalogue succeeded, 1 when one failed, 2 on wrong usage.
 	 *
 	 * @spec openspec/changes/archive/2026-11-20-integration-maintenance-commands/specs/maintenance-commands/spec.md
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	protected function execute(InputInterface $input, OutputInterface $output): int {
 		$refusal = $this->inputRefusal(input: $input);
@@ -100,7 +100,7 @@ class CatalogCacheCommand extends MaintenanceCommand {
 	 * @return string|null
 	 *
 	 * @spec openspec/changes/archive/2026-11-20-integration-maintenance-commands/specs/maintenance-commands/spec.md
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	private function inputRefusal(InputInterface $input): ?string {
 		try {
@@ -124,7 +124,7 @@ class CatalogCacheCommand extends MaintenanceCommand {
 	 * @return array<int, string>
 	 *
 	 * @spec openspec/changes/archive/2026-11-20-integration-maintenance-commands/specs/maintenance-commands/spec.md
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	private function slugsOf(InputInterface $input): array {
 		if ($input->getOption('all') === true) {

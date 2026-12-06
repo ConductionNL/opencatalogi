@@ -1162,7 +1162,7 @@ class DirectoryService implements DirectoryServiceInterface {
 	 * @throws InvalidArgumentException When the listing has no id or no catalog.
 	 *
 	 * @spec openspec/specs/dashboard/spec.md
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
 	private function prepareListingData(array $listingData, array $origin): array {
 		['source' => $sourceDirectoryUrl, 'named' => $listingDirectory] = $origin;
@@ -1523,7 +1523,7 @@ class DirectoryService implements DirectoryServiceInterface {
 	 * @return array The combined results, sources, facets and total
 	 *
 	 * @spec openspec/specs/federation/spec.md
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-2.3
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-2.3
 	 */
 	private function mergePeerPublications(array $targets, array $answers): array {
 		$combined = [
@@ -1556,7 +1556,7 @@ class DirectoryService implements DirectoryServiceInterface {
 	 * @return array The combined publications with this answer added
 	 *
 	 * @spec openspec/specs/federation/spec.md
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-2.3
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-2.3
 	 */
 	private function mergePeerAnswer(array $combined, array $peer): array {
 		['target' => $target, 'answer' => $answer] = $peer;
@@ -1937,7 +1937,7 @@ class DirectoryService implements DirectoryServiceInterface {
 	 *
 	 * @spec openspec/changes/archive/2026-11-24-federation-connection-last-success/specs/federation/spec.md#REQ-FLS-001
 	 * @spec openspec/specs/retrofit-2026-05-26-directory-federation/spec.md#REQ-DIR-005
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
 	private function updateDirectoryStatusOnError(string $directoryUrl, array $failure): void {
 		try {
@@ -1983,7 +1983,7 @@ class DirectoryService implements DirectoryServiceInterface {
 	 *
 	 * @return array The listing objects.
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#3-unit-size-450---468
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#3-unit-size-450---468
 	 */
 	private function listingsOfDirectory(ObjectFindTarget $target, string $directoryUrl): array {
 		$system = $this->isSystemSync();
@@ -2005,7 +2005,7 @@ class DirectoryService implements DirectoryServiceInterface {
 	 *
 	 * @return ObjectFindTarget|null The listing target.
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#2-unit-complexity
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#2-unit-complexity
 	 */
 	private function listingTarget(): ?ObjectFindTarget {
 		if (in_array('openregister', $this->appManager->getInstalledApps()) === false) {
@@ -2446,7 +2446,7 @@ class DirectoryService implements DirectoryServiceInterface {
 	 *
 	 * @return string The absolute URL.
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#2-unit-complexity
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#2-unit-complexity
 	 */
 	private static function absoluteLocation(string $location, string $current): string {
 		if (parse_url($location, PHP_URL_HOST) !== null) {
@@ -2505,7 +2505,7 @@ class DirectoryService implements DirectoryServiceInterface {
 	 *
 	 * @return boolean True when the host is local.
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#3-unit-size-450---468
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#3-unit-size-450---468
 	 */
 	private static function isLocalHost(string $host): bool {
 		if (in_array($host, self::LOCAL_HOSTS, true) === true || str_ends_with($host, '.local') === true) {
@@ -2632,7 +2632,7 @@ class DirectoryService implements DirectoryServiceInterface {
 	 * @throws DoesNotExistException|MultipleObjectsReturnedException
 	 *
 	 * @spec openspec/specs/federation/spec.md
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	public function getPublication(string $publicationId, array $guzzleConfig = []): ?array {
 		$directories = $this->getUniqueDirectories(availableOnly: true);
@@ -2659,7 +2659,7 @@ class DirectoryService implements DirectoryServiceInterface {
 	 * @return array<string, mixed> The lookup: guzzleConfig, query, endpointFor and parse.
 	 *
 	 * @spec openspec/specs/federation/spec.md
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	private function publicationLookup(string $publicationId, array $guzzleConfig): array {
 		return [
@@ -2686,7 +2686,7 @@ class DirectoryService implements DirectoryServiceInterface {
 	 * @return array{result: mixed, source: array<string, string>}|null The answer.
 	 *
 	 * @spec openspec/specs/federation/spec.md
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	private function firstAnswer(array $answers, array $targets): ?array {
 		foreach ($answers as $index => $answer) {
@@ -2917,7 +2917,7 @@ class DirectoryService implements DirectoryServiceInterface {
 	 * @return array|null The parsed answer, or null for a failed peer
 	 *
 	 * @spec openspec/changes/federated-peer-answers-cached/specs/federation/spec.md#requirement-a-peer-s-answer-is-reused-for-the-same-query-for-a-minute-req-fpc-001
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
 	private function cachedPeerAnswer(string $url, array $lookup): ?array {
 		$ttl = (int)($lookup['cacheTtl'] ?? 0);

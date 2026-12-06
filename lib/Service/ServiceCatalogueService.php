@@ -354,7 +354,7 @@ class ServiceCatalogueService implements ServiceCatalogueServiceInterface {
 	 * @SuppressWarnings(PHPMD.StaticAccess) CallerScope::strip() is a pure static function.
 	 *
 	 * @spec openspec/changes/published-service-and-case-type-catalogue/specs/published-service-and-case-type-catalogue/spec.md#requirement-a-public-catalogue-lists-everything-that-can-be-requested-req-psc-101
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
 	public function readCatalogue(array $entryConfig, array $caseTypeConfig, array $filters = []): array {
 		$objectService = $this->getObjectService();
@@ -387,7 +387,7 @@ class ServiceCatalogueService implements ServiceCatalogueServiceInterface {
 	 *
 	 * @return array<int, array<string, mixed>> The case type definitions as property arrays.
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
 	private function caseTypesIn(object $objectService, array $caseTypeConfig): array {
 		$caseTypeResult = $objectService->searchObjectsPaginated(

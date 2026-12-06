@@ -82,7 +82,7 @@ class PublishedTableController extends Controller {
 	 * @return Response The rows with total, page and pages; 400 for an unknown column; 404 when not readable.
 	 *
 	 * @spec openspec/changes/open-data-table-query-and-dictionary/specs/open-data-tables/spec.md#requirement-anyone-queries-the-rows-of-a-public-table-req-odt-002
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-1.2
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-1.2
 	 */
 	#[PublicPage]
 	#[NoCSRFRequired]
@@ -110,7 +110,7 @@ class PublishedTableController extends Controller {
 	 * @return Response
 	 *
 	 * @spec openspec/changes/open-data-table-query-and-dictionary/specs/open-data-tables/spec.md#requirement-anyone-queries-the-rows-of-a-public-table-req-odt-002
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-1.2
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-1.2
 	 */
 	private function unknownColumns(array $unknown): Response {
 		return $this->withCorsHeaders(
@@ -179,7 +179,7 @@ class PublishedTableController extends Controller {
 	 * @return array<string, mixed>|null The table record, or null.
 	 *
 	 * @spec openspec/changes/open-data-table-query-and-dictionary/specs/open-data-tables/spec.md#requirement-anyone-queries-the-rows-of-a-public-table-req-odt-002
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
 	private function readableTable(array $address): ?array {
 		['catalogSlug' => $catalogSlug, 'publicationId' => $publicationId, 'tableId' => $tableId] = $address;

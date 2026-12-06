@@ -145,7 +145,7 @@ class CatalogAccessListener implements IEventListener {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 * @spec openspec/changes/catalogue-staff-access/specs/catalogs/spec.md#requirement-staff-access-becomes-openregister-rules-on-the-covered-schemas-req-csa-002
 	 */
 	private function recomputeAfterSave(array $objects): void {
@@ -188,7 +188,7 @@ class CatalogAccessListener implements IEventListener {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
 	private function guard(ObjectCreatingEvent|ObjectUpdatingEvent|ObjectDeletingEvent $event, array $versions): void {
 		['new' => $new, 'old' => $old] = $versions;
@@ -222,7 +222,7 @@ class CatalogAccessListener implements IEventListener {
 	 *
 	 * @return bool True for a catalogue.
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md
 	 */
 	private function isCatalogSave(?ObjectEntity $new, ?ObjectEntity $old): bool {
 		$subject = ($new ?? $old);
@@ -238,7 +238,7 @@ class CatalogAccessListener implements IEventListener {
 	 *
 	 * @return string|null CHANGE_ACCESS, CHANGE_SCOPE, or null.
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md
 	 */
 	private function changeOf(array $before, array $after): ?string {
 		if ($this->normalise(access: ($before['staffAccess'] ?? null)) !== $this->normalise(access: ($after['staffAccess'] ?? null))) {
@@ -257,7 +257,7 @@ class CatalogAccessListener implements IEventListener {
 	 *
 	 * @return bool True for an administrator or a write without a session.
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md
 	 */
 	private function actsAsAdministratorOrSystem(): bool {
 		$user = $this->userSession->getUser();

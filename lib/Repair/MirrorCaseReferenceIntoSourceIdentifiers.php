@@ -111,7 +111,7 @@ class MirrorCaseReferenceIntoSourceIdentifiers implements IRepairStep {
 	 * @return array{written: int, failed: int} How many publications were written, and how many could not be saved.
 	 *
 	 * @spec openspec/changes/publication-relations-place-and-source-ids/specs/publications/spec.md#requirement-a-publication-carries-its-source-identifiers-searchable-req-prs-003
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
 	private function mirrorAll(object $objects, array $scope): array {
 		$written = 0;
@@ -151,7 +151,7 @@ class MirrorCaseReferenceIntoSourceIdentifiers implements IRepairStep {
 	 * @return int 1 when written, else 0.
 	 *
 	 * @spec openspec/changes/archive/2026-11-25-publication-required-at-publish/design.md#d2-existing-publications
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 * @SuppressWarnings(PHPMD.StaticAccess) RequiredToPublish::recordGaps() is a pure record transform.
 	 */
 	private function mirror(object $objects, mixed $object, array $scope): int {
@@ -182,7 +182,7 @@ class MirrorCaseReferenceIntoSourceIdentifiers implements IRepairStep {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
 	private static function save(object $objects, array $write): void {
 		$publication = $write['publication'];

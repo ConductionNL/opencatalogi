@@ -76,7 +76,7 @@ class WooRequestService implements InformationRequestServiceInterface {
 	 * @throws DomainException When nothing was asked for, or the channel is unknown.
 	 *
 	 * @spec openspec/specs/woo-request-intake/spec.md#requirement-a-woo-request-is-a-record-of-its-own-req-wri-001
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
 	public function receive(array $input, string $receivedBy, ?DateTimeInterface $now = null): array {
 		$asked = $this->requestedInformation(input: $input);
@@ -112,7 +112,7 @@ class WooRequestService implements InformationRequestServiceInterface {
 	 *
 	 * @return DateTimeImmutable The moment.
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
 	private static function receivedAt(?DateTimeInterface $now): DateTimeImmutable {
 		if ($now === null) {
@@ -129,7 +129,7 @@ class WooRequestService implements InformationRequestServiceInterface {
 	 *
 	 * @return array{requesterName: string, requesterEmail: string, requesterPhone: string, requesterAddress: string}
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
 	private static function requester(array $input): array {
 		$requester = [];

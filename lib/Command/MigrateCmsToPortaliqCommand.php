@@ -98,7 +98,7 @@ class MigrateCmsToPortaliqCommand extends Command {
 	 * @return int Symfony command exit code.
 	 *
 	 * @spec openspec/specs/portal-content/spec.md#requirement-a-page-becomes-a-portal-page-req-cms-101
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	protected function execute(InputInterface $input, OutputInterface $output): int {
 		$portal = trim((string)$input->getOption('portal'));
@@ -127,7 +127,7 @@ class MigrateCmsToPortaliqCommand extends Command {
 	 * @return bool Whether the run can go on.
 	 *
 	 * @spec openspec/specs/portal-content/spec.md#requirement-a-page-becomes-a-portal-page-req-cms-101
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	private static function announced(OutputInterface $output, array $run): bool {
 		if ($run['portal'] === '') {
@@ -233,7 +233,7 @@ class MigrateCmsToPortaliqCommand extends Command {
 	 * @return array<int, mixed>|null The rows, or null on failure.
 	 *
 	 * @spec openspec/specs/portal-content/spec.md#requirement-a-page-becomes-a-portal-page-req-cms-101
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
 	private function read(array $run): ?array {
 		['objectService' => $objectService, 'kind' => $schema, 'output' => $output] = $run;
