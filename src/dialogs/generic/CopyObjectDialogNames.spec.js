@@ -25,8 +25,8 @@ jest.mock('@nextcloud/router', () => ({
 enableAutoUnmount(afterEach)
 
 // Renders the dialog's content and its actions.
-const NcDialog = {
-	name: 'NcDialog',
+const CnDialog = {
+	name: 'CnDialog',
 	render() {
 		return h('section', [
 			h('main', this.$slots.default?.()),
@@ -49,7 +49,7 @@ function mountDialog(active, properties = ONE) {
 	navigationStore.setDialog('copyObject', properties)
 	return mount(CopyObjectDialog, {
 		global: {
-			stubs: { NcDialog },
+			stubs: { CnDialog },
 			mocks: {
 				t: (app, text, vars = {}) =>
 					text.replace(/{(\w+)}/g, (_, key) => vars[key]),

@@ -53,7 +53,7 @@ function mountDialog(properties, deletion) {
 		global: {
 			mocks: { t: (app, text) => text },
 			stubs: {
-				NcDialog: true,
+				CnDialog: true,
 				NcButton: true,
 				NcNoteCard: true,
 				NcLoadingIcon: true,

@@ -31,8 +31,8 @@ jest.mock('@nextcloud/l10n', () => ({
 
 // Renders the dialog's name, its content and its actions, so the snapshot
 // shows every slot the dialog fills.
-const NcDialog = {
-	name: 'NcDialog',
+const CnDialog = {
+	name: 'CnDialog',
 	props: {
 		name: { type: String, default: '' },
 		canClose: { type: Boolean, default: true },
@@ -80,7 +80,7 @@ const DIALOGS = [
 function mountDialog(component) {
 	return mount(component, {
 		global: {
-			stubs: { NcDialog },
+			stubs: { CnDialog },
 			mocks: {
 				t: (app, text, vars = {}) =>
 					text.replace(/{(\w+)}/g, (_, key) => vars[key]),

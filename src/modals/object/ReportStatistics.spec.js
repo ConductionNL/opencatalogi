@@ -35,9 +35,9 @@ async function statistics(component, report) {
 	const wrapper = mount(component, {
 		global: {
 			mocks: { t },
-			// NcDialog teleports its content; render it in place instead.
+			// CnDialog teleports its content; render it in place instead.
 			stubs: {
-				NcDialog: { template: '<div><slot /><slot name="actions" /></div>' },
+				CnDialog: { template: '<div><slot /><slot name="actions" /></div>' },
 			},
 		},
 	})

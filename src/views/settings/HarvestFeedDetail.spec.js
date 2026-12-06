@@ -50,7 +50,7 @@ jest.mock('@nextcloud/vue', () => {
 		NcButton: slotted('button'),
 		NcNoteCard: slotted('div'),
 		NcLoadingIcon: slotted('span'),
-		NcDialog: slotted('section'),
+		CnDialog: slotted('section'),
 	}
 })
 

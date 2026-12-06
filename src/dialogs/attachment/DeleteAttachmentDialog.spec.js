@@ -26,7 +26,7 @@ jest.mock('../../store/store.js', () => ({
 	catalogStore: { getPublicationAttachments: jest.fn() },
 }))
 
-jest.mock('@conduction/nextcloud-vue', () => ({ dispatchObjectsChanged: jest.fn() }))
+jest.mock('@conduction/nextcloud-vue', () => ({ CnDialog: { name: 'CnDialog', render: () => null }, dispatchObjectsChanged: jest.fn() }))
 
 jest.mock('@nextcloud/auth', () => ({ getRequestToken: () => 'csrf-token' }))
 
@@ -54,7 +54,7 @@ function open() {
 				t: (app, text, vars) => text.replace('{name}', vars?.name ?? ''),
 			},
 			stubs: {
-				NcDialog: { template: '<div><slot /><slot name="actions" /></div>' },
+				CnDialog: { template: '<div><slot /><slot name="actions" /></div>' },
 				NcNoteCard: { template: '<div class="note"><slot /></div>' },
 			},
 		},
@@ -80,7 +80,7 @@ function openWithButtons() {
 				t: (app, text, vars) => text.replace('{name}', vars?.name ?? ''),
 			},
 			stubs: {
-				NcDialog: {
+				CnDialog: {
 					template:
 						'<div><slot /><footer><slot name="actions" /></footer></div>',
 				},

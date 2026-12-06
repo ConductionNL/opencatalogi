@@ -15,8 +15,8 @@ import WithdrawPublicationDialog from './WithdrawPublicationDialog.vue'
 const T = (app, text, vars = {}) => text.replace(/{(\w+)}/g, (_, key) => vars[key])
 
 const stubs = {
-	NcDialog: {
-		name: 'NcDialog',
+	CnDialog: {
+		name: 'CnDialog',
 		props: ['open', 'name'],
 		emits: ['update:open'],
 		template: '<div><slot /><slot name="actions" /></div>',

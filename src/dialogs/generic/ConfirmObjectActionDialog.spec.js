@@ -17,8 +17,8 @@ import { navigationStore, objectStore } from '../../store/store.js'
 jest.mock('@nextcloud/auth', () => ({ getRequestToken: () => 'token' }))
 
 // Renders the dialog's name, its content and its actions.
-const NcDialog = {
-	name: 'NcDialog',
+const CnDialog = {
+	name: 'CnDialog',
 	props: { name: { type: String, default: '' } },
 	render() {
 		return h('section', { class: 'dialog', 'data-name': this.name }, [
@@ -83,7 +83,7 @@ function mountDialog(props = {}) {
 			question: 'QUESTION-SLOT',
 		},
 		global: {
-			stubs: { NcDialog, NcButton },
+			stubs: { CnDialog, NcButton },
 			mocks: { t: (app, text) => `[${app}] ${text}` },
 		},
 	})
