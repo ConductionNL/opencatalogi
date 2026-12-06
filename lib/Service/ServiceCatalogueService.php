@@ -354,6 +354,7 @@ class ServiceCatalogueService implements ServiceCatalogueServiceInterface {
 	 * @SuppressWarnings(PHPMD.StaticAccess) CallerScope::strip() is a pure static function.
 	 *
 	 * @spec openspec/changes/published-service-and-case-type-catalogue/specs/published-service-and-case-type-catalogue/spec.md#requirement-a-public-catalogue-lists-everything-that-can-be-requested-req-psc-101
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
 	public function readCatalogue(array $entryConfig, array $caseTypeConfig, array $filters = []): array {
 		$objectService = $this->getObjectService();
@@ -370,6 +371,25 @@ class ServiceCatalogueService implements ServiceCatalogueServiceInterface {
 		$entryResult = $objectService->searchObjectsPaginated($entryQuery, _rbac: true, _multitenancy: false);
 		$entries = $this->toArrays(objects: ($entryResult['results'] ?? []));
 
+		$caseTypes = $this->caseTypesIn(objectService: $objectService, caseTypeConfig: $caseTypeConfig);
+
+		$assembled = $this->assemble(entries: $entries, caseTypes: $caseTypes);
+		$assembled['total'] = (int)($entryResult['total'] ?? count($entries));
+
+		return $assembled;
+	}//end readCatalogue()
+
+	/**
+	 * The case type definitions in their configured register and schema, at most 1000.
+	 *
+	 * @param object                $objectService  OpenRegister's ObjectService.
+	 * @param array<string, string> $caseTypeConfig The register and schema of the case type definitions.
+	 *
+	 * @return array<int, array<string, mixed>> The case type definitions as property arrays.
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
+	 */
+	private function caseTypesIn(object $objectService, array $caseTypeConfig): array {
 		$caseTypeResult = $objectService->searchObjectsPaginated(
 			[
 				'@self' => [
@@ -381,13 +401,8 @@ class ServiceCatalogueService implements ServiceCatalogueServiceInterface {
 			_rbac: true,
 			_multitenancy: false
 		);
-		$caseTypes = $this->toArrays(objects: ($caseTypeResult['results'] ?? []));
-
-		$assembled = $this->assemble(entries: $entries, caseTypes: $caseTypes);
-		$assembled['total'] = (int)($entryResult['total'] ?? count($entries));
-
-		return $assembled;
-	}//end readCatalogue()
+		return $this->toArrays(objects: ($caseTypeResult['results'] ?? []));
+	}//end caseTypesIn()
 
 	/**
 	 * Normalise OpenRegister results to plain arrays.

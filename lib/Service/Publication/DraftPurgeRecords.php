@@ -137,6 +137,7 @@ class DraftPurgeRecords {
 	 *         The records, an empty list when the schema is not configured, null when they could not all be read.
 	 *
 	 * @spec openspec/changes/archive/2026-11-24-publication-lifecycle-on-or-draft-purge/specs/publications/spec.md#requirement-a-draft-that-was-never-released-is-deleted-permanently-with-everything-on-it-req-plc-004
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
 	public function naming(array $keys, string $property, string $value): ?array {
 		$target = $this->target(keys: $keys);
@@ -144,9 +145,25 @@ class DraftPurgeRecords {
 			return [];
 		}
 
+		return $this->recordsWhere(target: $target, where: [$property => $value]);
+
+	}//end naming()
+
+	/**
+	 * The records in a register and schema that match the property filter.
+	 *
+	 * @param array{register: string, schema: string} $target The register and schema.
+	 * @param array<string, string>                   $where  The property and the value it holds.
+	 *
+	 * @return array<int, array{id: string, name: string, target: array{register: string, schema: string}}>|null
+	 *         The records, null when they could not all be read.
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
+	 */
+	private function recordsWhere(array $target, array $where): ?array {
 		try {
 			$result = $this->openRegister->installedObjectService()->searchObjectsPaginated(
-				query: ['@self' => $target, $property => $value, '_limit' => self::LIMIT],
+				query: ['@self' => $target] + $where + ['_limit' => self::LIMIT],
 				_rbac: false,
 				_multitenancy: false
 			);
@@ -167,7 +184,7 @@ class DraftPurgeRecords {
 
 		return $records;
 
-	}//end naming()
+	}//end recordsWhere()
 
 	/**
 	 * The files attached to the publication.
