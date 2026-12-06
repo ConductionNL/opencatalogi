@@ -184,9 +184,11 @@ webpackConfig.resolve.alias['@nextcloud/dialogs$'] = path.resolve(
 	__dirname,
 	'node_modules/@nextcloud/dialogs/dist/index.mjs',
 )
+// dialogs v8 imports its CSS from its entry and dropped ./style.css; a stray
+// import of it (e.g. from an older nested library) gets dist/assets/index.css.
 webpackConfig.resolve.alias['@nextcloud/dialogs/style.css$'] = path.resolve(
 	__dirname,
-	'node_modules/@nextcloud/dialogs/dist/style.css',
+	'node_modules/@nextcloud/dialogs/dist/assets/index.css',
 )
 
 // `@nextcloud/vue@9` hard-depends on `vue-router@^5.1.0` while this app is on
