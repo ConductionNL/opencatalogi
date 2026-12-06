@@ -103,8 +103,8 @@
   - GIVEN any tool-path write WHEN the object's audit trail is read THEN it carries agent identity, granting user, tool id, batch reference, and (for gated writes) approval token id
   - GIVEN an expired unapproved batch WHEN the trail is read THEN the proposal is visible as proposed-but-not-approved
   - GIVEN the same write performed through the UI WHEN audited THEN it carries no agent fields (control)
-- [ ] Implement
-- [ ] Test
+- [x] Implement
+- [x] Test
   - 25 Nov 2026 (b-opencatalogi, partly): every call of the four tools is recorded through OpenRegister's
     `ToolInvocationRecorderInterface` (`PublicationAgentTools::recorded()`), refusals included: a hash-chained audit
     row `mcp.<tool>` with the signed-in user (the granting user), `toolId` `opencatalogi.<tool>`, a digest of the
@@ -117,6 +117,7 @@
     Left, needs a dependency: the acting agent's identity. OpenRegister's tool-invocation row has no agent field and
     the MCP call reaches the app without an agent principal; Hermiq (or OpenRegister's MCP layer) has to pass one, and
     OpenRegister's recorder has to store it. Until then the row names the person the agent acts for, not the agent.
+  - 6 Dec 2026 (live-7): the dependency landed: OpenRegister's acting-agent frame (openregister#13523, `ActingAgentContextInterface`) stamps `resultSummary.agentId` on every audit row written inside it, and Hermiq's `FacadeToolInvoker` opens it with the run's agent around each governed call (hermiq#2238). opencatalogi needs no code: its tool path runs inside that call, the screen path never does (the control). Live 6 Dec 2026 (live-7, NC 34.0.6 + PostgreSQL 16, OpenRegister main 48f7973d, hermiq development f0202251, opencatalogi development 3d22a619): FacadeToolInvoker with agent a7e1c0de-0000-4000-8000-00000000live called opencatalogi.createDraftPublication as admin; read back from oc_openregister_audit_trails: the object's create row and both mcp.createDraftPublication rows carry resultSummary.agentId = that agent, user admin, tool_id opencatalogi.createDraftPublication, id = the draft uuid. Control, the same call without an agent: no agentId on any of its rows. The approval reference of a gated write stays the staged task (13:50 decision), a draft proposal stays visible as its own `create` row.
 
 ### Task 5: Hermiq classification check + chat-scenario e2e + docs (must / MVP)
 - **spec_ref**: `openspec/specs/mcp-tool-surface/spec.md#requirement-hermiq-governance-is-honoured-but-never-relied-upon-req-011`
