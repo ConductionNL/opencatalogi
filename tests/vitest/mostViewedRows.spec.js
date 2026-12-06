@@ -14,7 +14,7 @@ import {
 	publicationPageUrl,
 } from '../../src/services/usageStats.js'
 
-const t = (app, text, vars) => text.replace('{count}', vars.count)
+const n = (app, one, many, count, vars) => (count === 1 ? one : many).replace('{count}', vars.count)
 
 afterEach(() => {
 	vi.restoreAllMocks()
@@ -57,7 +57,7 @@ describe('mostViewedRows', () => {
 					{ id: 'p-b', title: 'Besluit B', catalog: 'woo', views: 1234 },
 					{ id: 'p-c', title: '', catalog: 'raad', views: 1 },
 				],
-				t,
+				n,
 			),
 		).toEqual([
 			{
@@ -66,7 +66,7 @@ describe('mostViewedRows', () => {
 				mainText: 'Besluit B',
 				subText: expect.stringMatching(/^1.?234 views$/),
 			},
-			{ id: 'p-c', catalog: 'raad', mainText: 'p-c', subText: '1 views' },
+			{ id: 'p-c', catalog: 'raad', mainText: 'p-c', subText: '1 view' },
 		])
 	})
 })

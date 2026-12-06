@@ -128,7 +128,7 @@
 								}" />
 						</span>
 						<span class="harvest-feed-detail__bar-text">{{
-							t('opencatalogi', '{when}: {count} errors', {
+							n('opencatalogi', '{when}: {count} error', '{when}: {count} errors', bar.errors, {
 								when: moment(bar.started),
 								count: bar.errors,
 							})

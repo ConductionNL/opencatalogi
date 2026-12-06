@@ -91,7 +91,7 @@ export default {
 
 		/** @spec openspec/specs/publication-usage-analytics/spec.md */
 		items() {
-			return mostViewedRows(this.topViewed, this.t)
+			return mostViewedRows(this.topViewed, this.n)
 		},
 	},
 
