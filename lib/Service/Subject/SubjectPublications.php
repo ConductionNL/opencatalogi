@@ -91,8 +91,6 @@ class SubjectPublications {
 	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
 	private static function envelope(array $result, array $paging): array {
-		$limit = (int)$paging['_limit'];
-		$page = (int)$paging['_page'];
 		$total = (int)($result['total'] ?? 0);
 		return [
 			'results' => array_map(
@@ -106,10 +104,10 @@ class SubjectPublications {
 				array_values(($result['results'] ?? []))
 			),
 			'total' => $total,
-			'limit' => $limit,
-			'offset' => (($page - 1) * $limit),
-			'page' => $page,
-			'pages' => max(1, (int)ceil($total / $limit)),
+			'limit' => $paging['_limit'],
+			'offset' => (($paging['_page'] - 1) * $paging['_limit']),
+			'page' => $paging['_page'],
+			'pages' => max(1, (int)ceil($total / $paging['_limit'])),
 		];
 	}//end envelope()
 

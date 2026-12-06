@@ -193,7 +193,7 @@ class TwoParameterHelpersTest extends TestCase {
 
 		$now = self::call(class: WooRequestService::class, method: 'receivedAt', args: ['now' => null]);
 		$this->assertSame(expected: 'UTC', actual: $now->getTimezone()->getName());
-		$this->assertLessThan(maximum: 5, actual: abs(time() - $now->getTimestamp()));
+		$this->assertLessThan(expected: 5, actual: abs(time() - $now->getTimestamp()));
 
 		$requester = self::call(
 			class: WooRequestService::class,

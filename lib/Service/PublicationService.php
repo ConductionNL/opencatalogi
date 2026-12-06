@@ -2167,13 +2167,11 @@ class PublicationService implements PublicationServiceInterface {
 		}
 
 		if ($withCatalogs === true) {
-			$catalogs = $this->getLocalCatalogs();
-			if (empty($catalogs) === false) {
-				$stamp['catalogs'] = $catalogs;
-			}
+			$stamp['catalogs'] = $this->getLocalCatalogs();
 		}
 
-		return self::withSelfStamp(results: $results, stamp: $stamp);
+		// Local catalogs are stamped only when there are some.
+		return self::withSelfStamp(results: $results, stamp: array_filter($stamp));
 	}//end tagLocalResults()
 
 	/**
@@ -2244,26 +2242,22 @@ class PublicationService implements PublicationServiceInterface {
 	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
 	private static function pageLinks(int $totalPages, array $context): array {
-		$links = [
-			'next' => ($context['page'] + 1),
-			'prev' => ($context['page'] - 1),
-		];
-		if ($context['page'] >= $totalPages) {
-			unset($links['next']);
+		$links = [];
+		if ($context['page'] < $totalPages) {
+			$links['next'] = ($context['page'] + 1);
 		}
 
-		if ($context['page'] <= 1) {
-			unset($links['prev']);
+		if ($context['page'] > 1) {
+			$links['prev'] = ($context['page'] - 1);
 		}
 
-		$urls = [];
 		foreach ($links as $rel => $targetPage) {
 			$linkParams = $context['requestParams'];
 			$linkParams['_page'] = $targetPage;
-			$urls[$rel] = $context['baseUrl'] . '?' . http_build_query($linkParams);
+			$links[$rel] = $context['baseUrl'] . '?' . http_build_query($linkParams);
 		}
 
-		return $urls;
+		return $links;
 	}//end pageLinks()
 
 	/**
