@@ -22,6 +22,7 @@ const lib = vi.hoisted(() => ({
 	buildManifest: vi.fn(),
 	defaultPageTypes: { index: 'IndexType', detail: 'DetailType' },
 	CnPageRenderer: { name: 'CnPageRenderer' },
+	createLeanWebHistory: vi.fn((createWebHistory, base) => createWebHistory(base)),
 	CnTreeView: { name: 'CnTreeView' },
 	CnRelationshipGraph: { name: 'CnRelationshipGraph' },
 	CnFileManager: { name: 'CnFileManager' },
