@@ -13,7 +13,6 @@ use DateTime;
 use DateTimeImmutable;
 use OCA\OpenCatalogi\BackgroundJob\CompletenessSweep;
 use OCA\OpenCatalogi\BackgroundJob\DiwooStandardCheck;
-use OCA\OpenCatalogi\Listener\CatalogAccessListener;
 use OCA\OpenCatalogi\Service\Publication\CompletenessSweepService;
 use OCA\OpenCatalogi\Service\StandardsVersionService;
 use OCP\AppFramework\Utility\ITimeFactory;
@@ -76,20 +75,6 @@ final class SplitStepHelpersTest extends TestCase {
 			$verdict->invoke(null, ['declared' => '1.2', 'published' => null, 'status' => 'unknown'])
 		);
 	}//end testTheDiwooVerdictPerStatus()
-
-	/**
-	 * A stored group list becomes sorted strings; anything else is no groups.
-	 *
-	 * @return void
-	 */
-	public function testStoredGroupsAreSortedStrings(): void {
-		$sorted = new ReflectionMethod(CatalogAccessListener::class, 'sortedGroups');
-
-		self::assertSame(['admin', 'b', 'editors'], $sorted->invoke(null, ['editors', 'b', 'admin']));
-		self::assertSame(['1', '2'], $sorted->invoke(null, [2, 1]));
-		self::assertSame([], $sorted->invoke(null, 'editors'));
-		self::assertSame([], $sorted->invoke(null, null));
-	}//end testStoredGroupsAreSortedStrings()
 
 	/**
 	 * Where the completeness sweep's window starts with this stored mark, as ATOM.

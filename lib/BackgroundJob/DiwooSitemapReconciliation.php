@@ -96,8 +96,8 @@ class DiwooSitemapReconciliation extends TimedJob {
 	 * @return void
 	 *
 	 * @spec openspec/changes/archive/2026-11-25-woo-national-output-assurance/specs/woo-compliance/spec.md#requirement-the-sitemaps-are-reconciled-against-the-register-daily-req-wno-003
-	 * @SuppressWarnings(PHPMD.UnusedFormalParameter) The job signature; the job takes no argument.
 	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 * @SuppressWarnings(PHPMD.UnusedFormalParameter) The job signature; the job takes no argument.
 	 */
 	protected function run($argument): void {
 		foreach ($this->reconcile() as $result) {

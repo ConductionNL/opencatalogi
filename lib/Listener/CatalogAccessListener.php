@@ -361,13 +361,21 @@ class CatalogAccessListener implements IEventListener {
 	 * @param mixed $access The stored staff access.
 	 *
 	 * @return array<string, mixed> The shape.
-	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	private function normalise(mixed $access): array {
 		if (is_array($access) === false) {
 			$access = [];
 		}
+
+		$groups = static function (mixed $value): array {
+			if (is_array($value) === false) {
+				return [];
+			}
+
+			$list = array_map('strval', $value);
+			sort($list);
+			return $list;
+		};
 
 		// Only effective access counts: the edit page keeps the groups when
 		// "restricted" is switched off, and unrestricted groups grant nothing.
@@ -377,30 +385,11 @@ class CatalogAccessListener implements IEventListener {
 
 		return [
 			'restricted' => true,
-			'readGroups' => self::sortedGroups(value: $access['readGroups'] ?? []),
-			'editGroups' => self::sortedGroups(value: $access['editGroups'] ?? []),
+			'readGroups' => $groups($access['readGroups'] ?? []),
+			'editGroups' => $groups($access['editGroups'] ?? []),
 		];
 
 	}//end normalise()
-
-	/**
-	 * A stored group list as sorted strings; anything that is not a list is no groups.
-	 *
-	 * @param mixed $value The stored groups.
-	 *
-	 * @return array<int, string>
-	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
-	 */
-	private static function sortedGroups(mixed $value): array {
-		if (is_array($value) === false) {
-			return [];
-		}
-
-		$list = array_map('strval', $value);
-		sort($list);
-		return $list;
-	}//end sortedGroups()
 
 	/**
 	 * The catalogue versions a post-save event carries: the new and the old one.
