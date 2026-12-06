@@ -165,6 +165,7 @@ class DirectorySyncCommand extends MaintenanceCommand {
 	 * @return array<int, string>
 	 *
 	 * @spec openspec/changes/archive/2026-11-20-integration-maintenance-commands/specs/maintenance-commands/spec.md
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	private static function oneSyncedLines(string $url, array $result): array {
 		$lines = [];
@@ -175,7 +176,24 @@ class DirectorySyncCommand extends MaintenanceCommand {
 			}
 		}
 
-		$lines[] = sprintf(
+		$lines[] = self::totalsLine(url: $url, result: $result);
+
+		return $lines;
+	}//end oneSyncedLines()
+
+	/**
+	 * The totals line of a sync of one directory.
+	 *
+	 * @param string               $url    The directory URL.
+	 * @param array<string, mixed> $result The sync's result.
+	 *
+	 * @return string
+	 *
+	 * @spec openspec/changes/archive/2026-11-20-integration-maintenance-commands/specs/maintenance-commands/spec.md
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 */
+	private static function totalsLine(string $url, array $result): string {
+		return sprintf(
 			'%s: %d created, %d updated, %d unchanged, %d skipped, %d failed.',
 			$url,
 			($result['listings_created'] ?? 0),
@@ -184,8 +202,6 @@ class DirectorySyncCommand extends MaintenanceCommand {
 			($result['listings_skipped'] ?? 0),
 			($result['listings_failed'] ?? 0)
 		);
-
-		return $lines;
-	}//end oneSyncedLines()
+	}//end totalsLine()
 
 }//end class
