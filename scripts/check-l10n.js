@@ -138,6 +138,21 @@ function extractTCalls(files, app) {
 				})
 			}
 		}
+
+		// n('<app>', 'singular', 'plural', ...): the catalogue holds the
+		// _singular_::_plural_ key translatePlural looks up, plus both forms.
+		const nCallRe = new RegExp(
+			`\\bn\\s*\\(\\s*(['"])${escapeRegex(app)}\\1\\s*,\\s*'((?:[^'\\\\\\n]|\\\\.)*)'\\s*,\\s*'((?:[^'\\\\\\n]|\\\\.)*)'`,
+			'g',
+		)
+		while ((m = nCallRe.exec(text)) !== null) {
+			const line = posToLine(m.index)
+			const [one, many] = [m[2], m[3]].map((v) => v.replace(/\\(.)/g, '$1'))
+			for (const key of [`_${one}_::_${many}_`, one, many]) {
+				if (!found.has(key)) found.set(key, [])
+				found.get(key).push({ file, line })
+			}
+		}
 	}
 
 	return { found, unanalyzable }

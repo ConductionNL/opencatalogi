@@ -248,6 +248,11 @@
         "{count} of the selected publications are already published and will be skipped. Their publication dates will not be changed.": "{count} of the selected publications are already published and will be skipped. Their publication dates will not be changed.",
         "{count} of the selected publications have schemas that do not support depublishing and will be skipped. Ask your IT manager for help.": "{count} of the selected publications have schemas that do not support depublishing and will be skipped. Ask your IT manager for help.",
         "{count} of the selected publications have schemas that do not support publishing and will be skipped. Ask your IT manager for help.": "{count} of the selected publications have schemas that do not support publishing and will be skipped. Ask your IT manager for help.",
+        "_{count} view_::_{count} views_": [
+            "{count} view",
+            "{count} views"
+        ],
+        "{count} view": "{count} view",
         "{count} views": "{count} views",
         "{type} is being copied...": "{type} is being copied...",
         "{type} is being deleted...": "{type} is being deleted...",
@@ -2541,6 +2546,11 @@
         "Unchanged": "Unchanged",
         "{seconds} s": "{seconds} s",
         "{status}: {count}": "{status}: {count}",
+        "_{when}: {count} error_::_{when}: {count} errors_": [
+            "{when}: {count} error",
+            "{when}: {count} errors"
+        ],
+        "{when}: {count} error": "{when}: {count} error",
         "{when}: {count} errors": "{when}: {count} errors",
         "Separate several with commas.": "Separate several with commas.",
         "Portal": "Portal",

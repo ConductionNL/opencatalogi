@@ -1,6 +1,9 @@
 OC.L10N.register(
     "opencatalogi",
     {
+        "_{count} view_::_{count} views_": ["{count} weergave","{count} weergaven"],
+        "{count} view": "{count} weergave",
+        "{count} views": "{count} weergaven",
         "Document references": "Documentverwijzingen",
         "This publication has no document references yet.": "Deze publicatie heeft nog geen documentverwijzingen.",
         "Format": "Formaat",
@@ -2505,6 +2508,8 @@ OC.L10N.register(
         "Unchanged": "Ongewijzigd",
         "{seconds} s": "{seconds} s",
         "{status}: {count}": "{status}: {count}",
+        "_{when}: {count} error_::_{when}: {count} errors_": ["{when}: {count} fout","{when}: {count} fouten"],
+        "{when}: {count} error": "{when}: {count} fout",
         "{when}: {count} errors": "{when}: {count} fouten",
         "Separate several with commas.": "Scheid er meerdere met komma's.",
         "Portal": "Portaal",
