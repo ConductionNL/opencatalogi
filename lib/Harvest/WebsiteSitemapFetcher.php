@@ -128,7 +128,7 @@ class WebsiteSitemapFetcher extends PagedBatchFetcher {
 	protected function readSource(HarvestRead $read): bool {
 		$types    = $this->typesOf(read: $read);
 		$complete = true;
-		foreach ($this->pagesOf(read: $read, at: ['sitemap' => $read->sourceUrl(), 'depth' => 0]) as $pageUrl) {
+		foreach ($this->pagesOf(read: $read, place: ['sitemap' => $read->sourceUrl(), 'depth' => 0]) as $pageUrl) {
 			try {
 				$this->readPage(read: $read, pageUrl: $pageUrl, types: $types);
 			} catch (Throwable $e) {
@@ -144,7 +144,7 @@ class WebsiteSitemapFetcher extends PagedBatchFetcher {
 	 * The page addresses a sitemap lists, following a sitemap index.
 	 *
 	 * @param HarvestRead $read    The run.
-	 * @param array{sitemap: string, depth: int} $at The sitemap, and how many indexes deep it is.
+	 * @param array{sitemap: string, depth: int} $place The sitemap, and how many indexes deep it is.
 	 *
 	 * @return array<int, string> The page addresses, each once, at most MAX_PAGES.
 	 *
@@ -153,8 +153,8 @@ class WebsiteSitemapFetcher extends PagedBatchFetcher {
 	 * @spec openspec/changes/harvest-protocol-plugins/tasks.md#task-1.5
 	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
-	private function pagesOf(HarvestRead $read, array $at): array {
-		['sitemap' => $sitemap, 'depth' => $depth] = $at;
+	private function pagesOf(HarvestRead $read, array $place): array {
+		['sitemap' => $sitemap, 'depth' => $depth] = $place;
 		$xpath = $read->xml(url: $sitemap, what: 'sitemap');
 		$pages = $this->locations(xpath: $xpath, entry: 'url');
 
@@ -164,7 +164,7 @@ class WebsiteSitemapFetcher extends PagedBatchFetcher {
 		}
 
 		foreach ($children as $child) {
-			$pages = array_merge($pages, $this->pagesOf(read: $read, at: ['sitemap' => $child, 'depth' => ($depth + 1)]));
+			$pages = array_merge($pages, $this->pagesOf(read: $read, place: ['sitemap' => $child, 'depth' => ($depth + 1)]));
 		}
 
 		return array_slice(array_values(array_unique($pages)), 0, self::MAX_PAGES);

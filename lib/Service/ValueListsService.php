@@ -333,7 +333,7 @@ class ValueListsService {
 	 *
 	 * @param array{scheme: string, schemeUri: string}                            $set   The scheme and its URI, or empty.
 	 * @param array{code: string, label: string, uri: string, status?: string} $entry The entry's code, label and resource
-	 *                                                                                 URI, and its status (active, the default, or deprecated).
+	 *                                                                                URI, and its status (active, the default, or deprecated).
 	 *
 	 * @return array<string, mixed> The row.
 	 *
