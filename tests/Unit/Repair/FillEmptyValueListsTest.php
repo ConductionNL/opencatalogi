@@ -172,4 +172,19 @@ final class FillEmptyValueListsTest extends TestCase {
 			actual: $this->lines['warning']
 		);
 	}
+
+	/**
+	 * A fresh install runs only `<install>`, an upgrade only `<post-migration>`: the step is in both, after InitializeSettings.
+	 *
+	 * @return void
+	 */
+	public function testTheStepRunsAtInstallAndAfterAnUpgrade(): void {
+		$info = simplexml_load_string(data: (string)file_get_contents(filename: dirname(__DIR__, 3) . '/appinfo/info.xml'));
+		foreach (['install', 'post-migration'] as $phase) {
+			$steps = array_map('strval', iterator_to_array($info->{'repair-steps'}->{$phase}->step, false));
+			$mine = array_search(FillEmptyValueLists::class, $steps, true);
+			$this->assertIsInt($mine, $phase);
+			$this->assertGreaterThan(array_search('OCA\\OpenCatalogi\\Repair\\InitializeSettings', $steps, true), $mine, $phase);
+		}
+	}
 }//end class
