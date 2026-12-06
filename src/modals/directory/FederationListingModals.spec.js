@@ -140,7 +140,7 @@ describe('FederationEditListingModal', () => {
 			listing: { id: 'l1', title: 'Peer', directory: 'https://peer' },
 		})
 		expect(wrapper.find('h2').text()).toBe('Edit listing')
-		expect(wrapper.find('.federation-edit-listing-modal__hint').text()).toBe(
+		expect(wrapper.find('.cn-dialog-subtitle').text()).toBe(
 			'Peer',
 		)
 		const input = wrapper.find('input')
