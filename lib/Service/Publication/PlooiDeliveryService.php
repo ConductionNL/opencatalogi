@@ -162,7 +162,7 @@ class PlooiDeliveryService implements PlooiDeliveryServiceInterface {
 			return $held;
 		}
 
-		$fields = $this->attemptDelivery(publication: $publication, document: $document, uuid: $uuid, action: $action);
+		$fields = $this->attemptDelivery(delivery: ['publication' => $publication, 'document' => $document, 'uuid' => $uuid, 'action' => $action]);
 		$this->storeFields(record: array_merge($publication, $fields), target: $target, uuid: $uuid);
 
 		return $fields;
@@ -195,10 +195,8 @@ class PlooiDeliveryService implements PlooiDeliveryServiceInterface {
 	/**
 	 * Call PLOOI and return the PLOOI fields to store: the outcome, or `failed` with the reason and an incident.
 	 *
-	 * @param array<string, mixed> $publication The publication.
-	 * @param array<string, mixed> $document    The DiWoo document.
-	 * @param string               $uuid        The publication's uuid.
-	 * @param string               $action      ACTION_DELIVERY or ACTION_WITHDRAWAL.
+	 * @param array<string, mixed> $delivery `publication`, its DiWoo `document`, its `uuid` and the `action`
+	 *                                       (ACTION_DELIVERY or ACTION_WITHDRAWAL).
 	 *
 	 * @return array<string, mixed> The PLOOI fields to store.
 	 *
@@ -207,17 +205,17 @@ class PlooiDeliveryService implements PlooiDeliveryServiceInterface {
 	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#3-unit-size
 	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
-	private function attemptDelivery(array $publication, array $document, string $uuid, string $action): array {
+	private function attemptDelivery(array $delivery): array {
 		$now = gmdate(DATE_ATOM);
 		$fields = ['plooiDeliveredAt' => $now];
 
 		try {
-			$fields = array_merge($fields, $this->sendToPlooi(publication: $publication, document: $document, uuid: $uuid, action: $action));
+			$fields = array_merge($fields, $this->sendToPlooi(delivery: $delivery));
 			$fields['plooiReason'] = '';
 		} catch (IndexUnreachableException $e) {
 			return $this->failedDelivery(
 				fields: $fields,
-				failure: ['uuid' => $uuid, 'action' => $action, 'title' => (string)($publication['title'] ?? ''), 'reason' => $e->getMessage()]
+				failure: ['uuid' => $delivery['uuid'], 'action' => $delivery['action'], 'title' => (string)($delivery['publication']['title'] ?? ''), 'reason' => $e->getMessage()]
 			);
 		}
 
@@ -278,20 +276,20 @@ class PlooiDeliveryService implements PlooiDeliveryServiceInterface {
 	/**
 	 * Call the PLOOI channel: withdraw the record, or deliver the document.
 	 *
-	 * @param array<string, mixed> $publication The publication.
-	 * @param array<string, mixed> $document    The DiWoo document.
-	 * @param string               $uuid        The publication's uuid, the reference when PLOOI gave none.
-	 * @param string               $action      ACTION_DELIVERY or ACTION_WITHDRAWAL.
+	 * @param array<string, mixed> $delivery `publication`, its DiWoo `document`, its `uuid` (the reference when PLOOI gave none) and the `action`
+	 *                                       (ACTION_DELIVERY or ACTION_WITHDRAWAL).
 	 *
 	 * @return array<string, mixed> The PLOOI fields the call sets.
 	 *
 	 * @throws IndexUnreachableException When PLOOI cannot be reached.
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
-	private function sendToPlooi(array $publication, array $document, string $uuid, string $action): array {
-		if ($action === self::ACTION_WITHDRAWAL) {
-			$reference = (string)($publication['plooiIdentifier'] ?? '');
+	private function sendToPlooi(array $delivery): array {
+		if ($delivery['action'] === self::ACTION_WITHDRAWAL) {
+			$reference = (string)($delivery['publication']['plooiIdentifier'] ?? '');
 			if ($reference === '') {
-				$reference = $uuid;
+				$reference = $delivery['uuid'];
 			}
 
 			$this->indexService->withdraw(
@@ -302,11 +300,11 @@ class PlooiDeliveryService implements PlooiDeliveryServiceInterface {
 			return ['plooiStatus' => 'withdrawn', 'plooiDocuments' => []];
 		}
 
-		$result = $this->indexService->deliverToPlooi(document: $document);
+		$result = $this->indexService->deliverToPlooi(document: $delivery['document']);
 		return [
 			'plooiStatus' => 'delivered',
 			'plooiIdentifier' => (string)($result['identifier'] ?? ''),
-			'plooiDocuments' => array_column($document['documents'], 'url'),
+			'plooiDocuments' => array_column($delivery['document']['documents'], 'url'),
 		];
 	}//end sendToPlooi()
 

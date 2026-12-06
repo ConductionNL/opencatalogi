@@ -302,7 +302,7 @@ class ScanReader {
 		$record['words'] = count($words);
 		$record['pages'] = self::wordPages(words: $words);
 
-		return $this->index(fileId: $fileId, text: (string)($answer['text'] ?? ''), words: array_values($words), ocr: $record);
+		return $this->index(reading: ['fileId' => $fileId, 'text' => (string)($answer['text'] ?? ''), 'words' => array_values($words)], ocr: $record);
 	}//end readWith()
 
 	/**
@@ -337,14 +337,16 @@ class ScanReader {
 	 * Hand the OCR text and word positions to OpenRegister, which indexes them
 	 * as the file's text and runs detection on them.
 	 *
-	 * @param int $fileId The scan.
-	 * @param string $text The OCR text.
-	 * @param array<int, mixed> $words The OCR words with their page and box.
-	 * @param OcrRecord $ocr What OCR did.
+	 * @param array{fileId: int, text: string, words: array<int, mixed>} $reading The scan, its OCR text, and the OCR
+	 *                                                                         words with their page and box.
+	 * @param OcrRecord                                                  $ocr     What OCR did.
 	 *
 	 * @return ScanRead
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
-	private function index(int $fileId, string $text, array $words, array $ocr): array {
+	private function index(array $reading, array $ocr): array {
+		['fileId' => $fileId, 'text' => $text, 'words' => $words] = $reading;
 		$requestClass = self::PROVIDED_TEXT;
 		if (class_exists($requestClass) === false) {
 			return $this->blocked(reason: $this->l10n->t('OpenRegister cannot take the words of this scan, so it cannot be redacted.'), ocr: $ocr);

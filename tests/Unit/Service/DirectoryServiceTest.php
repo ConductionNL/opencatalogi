@@ -1865,7 +1865,7 @@ class DirectoryServiceTest extends TestCase {
 		$this->appManager->method('getInstalledApps')->willReturn([]);
 
 		// Should not throw, just return silently
-		$this->invokePrivateMethod('updateDirectoryStatusOnError', ['https://example.com', 500]);
+		$this->invokePrivateMethod('updateDirectoryStatusOnError', ['https://example.com', ['statusCode' => 500]]);
 		$this->assertTrue(true); // No exception thrown
 	}
 
@@ -1877,7 +1877,7 @@ class DirectoryServiceTest extends TestCase {
 		// Should not call saveObject
 		$objectService->expects($this->never())->method('saveObject');
 
-		$this->invokePrivateMethod('updateDirectoryStatusOnError', ['https://example.com', 500]);
+		$this->invokePrivateMethod('updateDirectoryStatusOnError', ['https://example.com', ['statusCode' => 500]]);
 	}
 
 	public function testUpdateDirectoryStatusOnErrorUpdatesExistingListings(): void {
@@ -1901,7 +1901,7 @@ class DirectoryServiceTest extends TestCase {
 				$savedData = $data;
 			});
 
-		$this->invokePrivateMethod('updateDirectoryStatusOnError', ['https://example.com', 503]);
+		$this->invokePrivateMethod('updateDirectoryStatusOnError', ['https://example.com', ['statusCode' => 503]]);
 
 		$this->assertEquals(503, $savedData['statusCode']);
 		$this->assertArrayHasKey('lastSync', $savedData);
@@ -1938,7 +1938,7 @@ class DirectoryServiceTest extends TestCase {
 				$savedData = $data;
 			});
 
-		$this->invokePrivateMethod('updateDirectoryStatusOnError', ['https://example.com', 404, 'Not found']);
+		$this->invokePrivateMethod('updateDirectoryStatusOnError', ['https://example.com', ['statusCode' => 404, 'error' => 'Not found']]);
 
 		$this->assertSame('Peer', $savedData['title']);
 		$this->assertSame('7f4b2c1e-0000-4000-8000-000000000001', $savedData['catalogusId']);
@@ -3542,7 +3542,7 @@ class DirectoryServiceTest extends TestCase {
 			->willThrowException(new \Exception('DB connection lost'));
 
 		// Should not throw, just return silently
-		$this->invokePrivateMethod('updateDirectoryStatusOnError', ['https://example.com', 500]);
+		$this->invokePrivateMethod('updateDirectoryStatusOnError', ['https://example.com', ['statusCode' => 500]]);
 		$this->assertTrue(true);
 	}
 
@@ -3568,7 +3568,7 @@ class DirectoryServiceTest extends TestCase {
 				$savedDataList[] = $data;
 			});
 
-		$this->invokePrivateMethod('updateDirectoryStatusOnError', ['https://example.com', 404]);
+		$this->invokePrivateMethod('updateDirectoryStatusOnError', ['https://example.com', ['statusCode' => 404]]);
 
 		$this->assertCount(2, $savedDataList);
 		$this->assertEquals(404, $savedDataList[0]['statusCode']);
@@ -4773,8 +4773,7 @@ class DirectoryServiceTest extends TestCase {
 			'updateDirectoryStatusOnError',
 			[
 				'https://peer.example.com/api/directory',
-				504,
-				'Failed to fetch directory data: cURL error 28: timed out for https://peer.example.com/api/directory',
+				['statusCode' => 504, 'error' => 'Failed to fetch directory data: cURL error 28: timed out for https://peer.example.com/api/directory'],
 			]
 		);
 
@@ -4824,8 +4823,7 @@ class DirectoryServiceTest extends TestCase {
 			'updateDirectoryStatusOnError',
 			[
 				'https://peer.example.com/api/directory?token=abc',
-				401,
-				'Client error: `GET https://admin:s3cret@peer.example.com/api/directory?token=abc&x=1` resulted in a `401 Unauthorized` response',
+				['statusCode' => 401, 'error' => 'Client error: `GET https://admin:s3cret@peer.example.com/api/directory?token=abc&x=1` resulted in a `401 Unauthorized` response'],
 			]
 		);
 
