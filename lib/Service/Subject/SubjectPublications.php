@@ -68,19 +68,31 @@ class SubjectPublications {
 	 * @throws \RuntimeException When OpenRegister is not installed.
 	 *
 	 * @spec openspec/changes/archive/2026-11-25-subjects-as-first-class-records/specs/subjects/spec.md#requirement-a-subject-lists-what-is-filed-under-it-req-sub-003
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
 	public function listPublic(string $subjectId, int $limit, int $page): array {
-		$limit = max(1, min(self::MAX_LIMIT, $limit));
-		$page = max(1, $page);
-		$result = $this->publicSearch(
-			subjectId: $subjectId,
-			paging: [
-				'_limit' => $limit,
-				'_page' => $page,
-				'_order' => ['publicationDate' => 'DESC'],
-			]
-		);
+		$paging = [
+			'_limit' => max(1, min(self::MAX_LIMIT, $limit)),
+			'_page' => max(1, $page),
+			'_order' => ['publicationDate' => 'DESC'],
+		];
 
+		return self::envelope(result: $this->publicSearch(subjectId: $subjectId, paging: $paging), paging: $paging);
+	}//end listPublic()
+
+	/**
+	 * One page of a public search in the envelope of the public publications list.
+	 *
+	 * @param array<string, mixed> $result The search result: its rows and total.
+	 * @param array<string, mixed> $paging The page asked for (`_limit`, `_page`), already clamped.
+	 *
+	 * @return array{results: array<int, mixed>, total: int, limit: int, offset: int, page: int, pages: int}
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
+	 */
+	private static function envelope(array $result, array $paging): array {
+		$limit = (int)$paging['_limit'];
+		$page = (int)$paging['_page'];
 		$total = (int)($result['total'] ?? 0);
 		return [
 			'results' => array_map(
@@ -99,7 +111,7 @@ class SubjectPublications {
 			'page' => $page,
 			'pages' => max(1, (int)ceil($total / $limit)),
 		];
-	}//end listPublic()
+	}//end envelope()
 
 	/**
 	 * The number of public publications filed under a subject.
