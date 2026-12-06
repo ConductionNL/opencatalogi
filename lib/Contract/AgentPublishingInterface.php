@@ -25,7 +25,7 @@ namespace OCA\OpenCatalogi\Contract;
 /**
  * Publishes, for an agent, the publications a person approved.
  *
- * @spec openspec/changes/hermiq-ai-tooling/specs/mcp-tool-surface/spec.md#requirement-publish-depublish-and-archive-execute-only-after-a-server-verified-human-approval-req-009
+ * @spec openspec/changes/archive/2026-12-06-hermiq-ai-tooling/specs/mcp-tool-surface/spec.md#requirement-publish-depublish-and-archive-execute-only-after-a-server-verified-human-approval-req-009
  */
 interface AgentPublishingInterface {
 
@@ -44,7 +44,7 @@ interface AgentPublishingInterface {
 	 * @return array{published: list<string>, refused: list<array{id: string, code: string}>}|array{error: string}
 	 *         Per item; `error` when the caller may not publish at all, or the register is not configured.
 	 *
-	 * @spec openspec/changes/hermiq-ai-tooling/specs/mcp-tool-surface/spec.md#requirement-publish-depublish-and-archive-execute-only-after-a-server-verified-human-approval-req-009
+	 * @spec openspec/changes/archive/2026-12-06-hermiq-ai-tooling/specs/mcp-tool-surface/spec.md#requirement-publish-depublish-and-archive-execute-only-after-a-server-verified-human-approval-req-009
 	 */
 	public function publishApproved(array $ids): array;
 }//end interface

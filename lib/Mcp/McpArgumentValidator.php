@@ -17,7 +17,7 @@
  *
  * @link https://www.OpenCatalogi.nl
  *
- * @spec openspec/changes/hermiq-ai-tooling/specs/mcp-tool-surface/spec.md#requirement-write-actions-are-curated-tools-with-allow-listed-properties-req-007
+ * @spec openspec/changes/archive/2026-12-06-hermiq-ai-tooling/specs/mcp-tool-surface/spec.md#requirement-write-actions-are-curated-tools-with-allow-listed-properties-req-007
  */
 
 declare(strict_types=1);
@@ -33,7 +33,7 @@ namespace OCA\OpenCatalogi\Mcp;
  * forbidden or unknown field rejects the whole call, so nothing is half-saved.
  * Every message is a fixed text.
  *
- * @spec openspec/changes/hermiq-ai-tooling/specs/mcp-tool-surface/spec.md#requirement-write-actions-are-curated-tools-with-allow-listed-properties-req-007
+ * @spec openspec/changes/archive/2026-12-06-hermiq-ai-tooling/specs/mcp-tool-surface/spec.md#requirement-write-actions-are-curated-tools-with-allow-listed-properties-req-007
  */
 class McpArgumentValidator {
 
@@ -71,7 +71,7 @@ class McpArgumentValidator {
 	 *
 	 * @return array{fields: array<string, string|list<string>>}|array{error: array{code: string, message: string}}
 	 *
-	 * @spec openspec/changes/hermiq-ai-tooling/specs/mcp-tool-surface/spec.md#requirement-write-actions-are-curated-tools-with-allow-listed-properties-req-007
+	 * @spec openspec/changes/archive/2026-12-06-hermiq-ai-tooling/specs/mcp-tool-surface/spec.md#requirement-write-actions-are-curated-tools-with-allow-listed-properties-req-007
 	 */
 	public function draftFields(array $fields): array {
 		$refusal = $this->namesRefusal(names: array_map('strval', array_keys($fields)));
@@ -98,7 +98,7 @@ class McpArgumentValidator {
 	 *
 	 * @return array{error: array{code: string, message: string}}|null The refusal.
 	 *
-	 * @spec openspec/changes/hermiq-ai-tooling/specs/mcp-tool-surface/spec.md#requirement-write-actions-are-curated-tools-with-allow-listed-properties-req-007
+	 * @spec openspec/changes/archive/2026-12-06-hermiq-ai-tooling/specs/mcp-tool-surface/spec.md#requirement-write-actions-are-curated-tools-with-allow-listed-properties-req-007
 	 */
 	private function namesRefusal(array $names): ?array {
 		foreach ($names as $name) {
@@ -118,7 +118,7 @@ class McpArgumentValidator {
 	 *
 	 * @return array<string, mixed> The fields, or an `error` envelope.
 	 *
-	 * @spec openspec/changes/hermiq-ai-tooling/specs/mcp-tool-surface/spec.md#requirement-write-actions-are-curated-tools-with-allow-listed-properties-req-007
+	 * @spec openspec/changes/archive/2026-12-06-hermiq-ai-tooling/specs/mcp-tool-surface/spec.md#requirement-write-actions-are-curated-tools-with-allow-listed-properties-req-007
 	 */
 	private function collect(array $fields): array {
 		$draft = [];
@@ -148,7 +148,7 @@ class McpArgumentValidator {
 	 *
 	 * @return array{error: array{code: string, message: string}} The refusal.
 	 *
-	 * @spec openspec/changes/hermiq-ai-tooling/specs/mcp-tool-surface/spec.md#requirement-write-actions-are-curated-tools-with-allow-listed-properties-req-007
+	 * @spec openspec/changes/archive/2026-12-06-hermiq-ai-tooling/specs/mcp-tool-surface/spec.md#requirement-write-actions-are-curated-tools-with-allow-listed-properties-req-007
 	 */
 	private static function typeRefusal(string $name, bool $isList): array {
 		if ($isList === true) {
@@ -165,7 +165,7 @@ class McpArgumentValidator {
 	 *
 	 * @return array{error: array{code: string, message: string}}|null The refusal.
 	 *
-	 * @spec openspec/changes/hermiq-ai-tooling/specs/mcp-tool-surface/spec.md#requirement-write-actions-are-curated-tools-with-allow-listed-properties-req-007
+	 * @spec openspec/changes/archive/2026-12-06-hermiq-ai-tooling/specs/mcp-tool-surface/spec.md#requirement-write-actions-are-curated-tools-with-allow-listed-properties-req-007
 	 */
 	private function fieldRefusal(string $name): ?array {
 		if (in_array($name, self::PUBLISH_FIELDS, true) === true || str_starts_with($name, 'retention') === true) {
@@ -192,7 +192,7 @@ class McpArgumentValidator {
 	 *
 	 * @return string|list<string>|null The value.
 	 *
-	 * @spec openspec/changes/hermiq-ai-tooling/specs/mcp-tool-surface/spec.md#requirement-write-actions-are-curated-tools-with-allow-listed-properties-req-007
+	 * @spec openspec/changes/archive/2026-12-06-hermiq-ai-tooling/specs/mcp-tool-surface/spec.md#requirement-write-actions-are-curated-tools-with-allow-listed-properties-req-007
 	 */
 	private function fieldValue(mixed $value, bool $isList): string|array|null {
 		if ($isList === false) {
@@ -227,7 +227,7 @@ class McpArgumentValidator {
 	 *
 	 * @return array{ids: list<string>}|array{error: array{code: string, message: string}} The ids, or the refusal.
 	 *
-	 * @spec openspec/changes/hermiq-ai-tooling/specs/mcp-tool-surface/spec.md#requirement-write-actions-are-curated-tools-with-allow-listed-properties-req-007
+	 * @spec openspec/changes/archive/2026-12-06-hermiq-ai-tooling/specs/mcp-tool-surface/spec.md#requirement-write-actions-are-curated-tools-with-allow-listed-properties-req-007
 	 */
 	public function publicationIds(mixed $ids, int $max): array {
 		if (is_array($ids) === false || $ids === [] || array_is_list($ids) === false) {
@@ -259,7 +259,7 @@ class McpArgumentValidator {
 	 *
 	 * @return array{reason: string}|array{error: array{code: string, message: string}} The reason, or the envelope.
 	 *
-	 * @spec openspec/changes/hermiq-ai-tooling/specs/mcp-tool-surface/spec.md#requirement-publish-depublish-and-archive-execute-only-after-a-server-verified-human-approval-req-009
+	 * @spec openspec/changes/archive/2026-12-06-hermiq-ai-tooling/specs/mcp-tool-surface/spec.md#requirement-publish-depublish-and-archive-execute-only-after-a-server-verified-human-approval-req-009
 	 */
 	public function reason(mixed $reason): array {
 		if (is_string($reason) === false || trim($reason) === '') {
@@ -280,7 +280,7 @@ class McpArgumentValidator {
 	 *
 	 * @return array{error: array{code: string, message: string}} The envelope.
 	 *
-	 * @spec openspec/changes/hermiq-ai-tooling/specs/mcp-tool-surface/spec.md#requirement-write-actions-are-curated-tools-with-allow-listed-properties-req-007
+	 * @spec openspec/changes/archive/2026-12-06-hermiq-ai-tooling/specs/mcp-tool-surface/spec.md#requirement-write-actions-are-curated-tools-with-allow-listed-properties-req-007
 	 */
 	private static function error(string $message): array {
 		return ['error' => ['code' => 'invalid_arguments', 'message' => $message]];

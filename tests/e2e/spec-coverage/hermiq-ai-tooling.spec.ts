@@ -9,7 +9,7 @@
  * Mcp-Session-Id. The human steps run through the same APIs the screens use:
  * the lifecycle's own transitions, and OpenRegister's task inbox.
  *
- * @e2e openspec/changes/hermiq-ai-tooling/specs/mcp-tool-surface/spec.md#requirement-publish-depublish-and-archive-execute-only-after-a-server-verified-human-approval-req-009 REQ-009
+ * @e2e openspec/changes/archive/2026-12-06-hermiq-ai-tooling/specs/mcp-tool-surface/spec.md#requirement-publish-depublish-and-archive-execute-only-after-a-server-verified-human-approval-req-009 REQ-009
  */
 import type { APIRequestContext } from '@playwright/test'
 
