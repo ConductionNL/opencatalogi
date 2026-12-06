@@ -216,7 +216,7 @@ class DraftPurgeService implements DraftPurgeServiceInterface {
 	 * Write the one summary audit entry.
 	 *
 	 * @param object $publication The publication, as it was.
-	 * @param array{publication: array{id: string, title: string}, removed: array<int, array<string, string>>} $context Its id and title, and what was removed.
+	 * @param array<string, mixed> $context Its id and title (`publication`), and what was removed (`removed`).
 	 *
 	 * @return void
 	 *
