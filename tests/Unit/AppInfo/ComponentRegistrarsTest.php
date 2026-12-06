@@ -58,6 +58,7 @@ use OCA\OpenCatalogi\Listener\SourceAbsenceListener;
 use OCA\OpenCatalogi\Listener\PortalAccountRemovedListener;
 use OCA\OpenCatalogi\Listener\ProvideManifestConfigStateListener;
 use OCA\OpenCatalogi\Listener\WalkthroughStateListener;
+use OCA\OpenCatalogi\Controller\Setup\SetupStatusStateListener;
 use OCA\OpenCatalogi\Listener\PublicationLinksListener;
 use OCA\OpenCatalogi\Listener\RuleCategoryListener;
 use OCA\OpenCatalogi\Listener\PublicationRelationsListener;
@@ -207,6 +208,7 @@ class ComponentRegistrarsTest extends TestCase {
 				[$e . 'RegisterUpdatedEvent', CatalogScopePendingListener::class],
 				['OCP\\AppFramework\\Http\\Events\\BeforeTemplateRenderedEvent', ProvideManifestConfigStateListener::class],
 				['OCP\\AppFramework\\Http\\Events\\BeforeTemplateRenderedEvent', WalkthroughStateListener::class],
+				['OCP\\AppFramework\\Http\\Events\\BeforeTemplateRenderedEvent', SetupStatusStateListener::class],
 			],
 			$pairs
 		);
