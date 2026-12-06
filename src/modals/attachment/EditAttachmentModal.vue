@@ -160,13 +160,6 @@ function handleCancel() {
 	padding: 20px;
 }
 
-.buttonContainer {
-	display: flex;
-	justify-content: flex-end;
-	gap: 10px;
-	margin-top: 20px;
-}
-
 .form-group {
 	display: flex;
 	flex-direction: column;

@@ -194,11 +194,4 @@ export default {
 	color: var(--color-text-maxcontrast);
 	margin: 0 0 16px;
 }
-
-.federation-add-directory-modal__actions {
-	display: flex;
-	gap: 8px;
-	justify-content: flex-end;
-	margin-top: 24px;
-}
 </style>
