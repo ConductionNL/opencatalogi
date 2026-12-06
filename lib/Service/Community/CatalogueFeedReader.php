@@ -71,7 +71,7 @@ class CatalogueFeedReader implements CatalogueFeedReaderInterface {
 	 * @spec openspec/specs/public-and-community-surface/spec.md#requirement-a-catalogues-activity-is-published-as-a-feed-req-pcs-105
 	 */
 	public function read(array $catalog, int $limit, object $objectService): array {
-		$operation = fn (): array => $this->readInScope(catalog: $catalog, limit: $limit, objectService: $objectService);
+		$operation = fn (): array => $this->readInScope(feed: ['catalog' => $catalog, 'limit' => $limit], objectService: $objectService);
 
 		if (method_exists($objectService, 'runAsAnonymous') === true) {
 			return $objectService->runAsAnonymous($operation);
@@ -93,16 +93,16 @@ class CatalogueFeedReader implements CatalogueFeedReaderInterface {
 	/**
 	 * The read itself, run as an anonymous reader.
 	 *
-	 * @param array<string, mixed> $catalog       The catalogue.
-	 * @param int                  $limit         How many records, newest first.
-	 * @param object               $objectService OpenRegister ObjectService.
+	 * @param array{catalog: array<string, mixed>, limit: int} $feed          The catalogue, and how many records, newest first.
+	 * @param object                                           $objectService OpenRegister ObjectService.
 	 *
 	 * @return array<string, mixed> The OpenRegister result envelope.
 	 *
 	 * @spec openspec/specs/public-and-community-surface/spec.md#requirement-a-catalogues-activity-is-published-as-a-feed-req-pcs-105
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
-	private function readInScope(array $catalog, int $limit, object $objectService): array {
-		$catalog = $this->queryService->applyCatalogReadRuleGuard(catalog: $catalog);
+	private function readInScope(array $feed, object $objectService): array {
+		$catalog = $this->queryService->applyCatalogReadRuleGuard(catalog: $feed['catalog']);
 
 		// An empty `_schemas` would let OpenRegister search every table.
 		if (($catalog['schemas'] ?? []) === []) {
@@ -111,7 +111,7 @@ class CatalogueFeedReader implements CatalogueFeedReaderInterface {
 
 		$query = $this->queryService->buildCatalogSearchQuery(
 			catalog: $catalog,
-			queryParams: ['_limit' => $limit, '_order' => ['@self.updated' => 'desc']],
+			queryParams: ['_limit' => $feed['limit'], '_order' => ['@self.updated' => 'desc']],
 			objectService: $objectService
 		);
 

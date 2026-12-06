@@ -108,8 +108,7 @@ class PublicationAgentTools {
 	)]
 	public function createDraftPublication(array $publication): array {
 		return $this->recorded(
-			tool: 'createDraftPublication',
-			arguments: ['publication' => $publication],
+			call: ['tool' => 'createDraftPublication', 'arguments' => ['publication' => $publication]],
 			result: $this->createDraft(publication: $publication)
 		);
 	}//end createDraftPublication()
@@ -186,7 +185,7 @@ class PublicationAgentTools {
 		reach: 'external',
 	)]
 	public function publishPublication(array $ids): array {
-		return $this->recorded(tool: 'publishPublication', arguments: ['ids' => $ids], result: $this->publishIds(ids: $ids));
+		return $this->recorded(call: ['tool' => 'publishPublication', 'arguments' => ['ids' => $ids]], result: $this->publishIds(ids: $ids));
 	}//end publishPublication()
 
 	/**
@@ -249,8 +248,7 @@ class PublicationAgentTools {
 		$arguments = ['ids' => $ids, 'reason' => $reason];
 
 		return $this->recorded(
-			tool: 'depublishPublication',
-			arguments: $arguments,
+			call: ['tool' => 'depublishPublication', 'arguments' => $arguments],
 			result: $this->stageThroughTask(action: AgentWithdrawalInterface::DEPUBLISH, arguments: $arguments)
 		);
 	}//end depublishPublication()
@@ -287,8 +285,7 @@ class PublicationAgentTools {
 		$arguments = ['ids' => $ids, 'reason' => $reason];
 
 		return $this->recorded(
-			tool: 'archivePublication',
-			arguments: $arguments,
+			call: ['tool' => 'archivePublication', 'arguments' => $arguments],
 			result: $this->stageThroughTask(action: AgentWithdrawalInterface::ARCHIVE, arguments: $arguments)
 		);
 	}//end archivePublication()
@@ -335,15 +332,16 @@ class PublicationAgentTools {
 	 * Without OpenRegister's recorder the answer is returned unrecorded; a failed write is OpenRegister's
 	 * to log and never changes the answer.
 	 *
-	 * @param string               $tool      The tool's name, without the app prefix.
-	 * @param array<string, mixed> $arguments The arguments as the agent sent them.
-	 * @param array<string, mixed> $result    The tool's answer.
+	 * @param array{tool: string, arguments: array<string, mixed>} $call   The tool's name, without the app prefix, and
+	 *                                                                    the arguments as the agent sent them.
+	 * @param array<string, mixed>                                 $result The tool's answer.
 	 *
 	 * @return array<string, mixed> The answer, unchanged.
 	 *
 	 * @spec openspec/changes/hermiq-ai-tooling/specs/mcp-tool-surface/spec.md#requirement-every-agent-write-is-attributed-to-the-agent-principal-in-the-audit-trail-req-010
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
-	private function recorded(string $tool, array $arguments, array $result): array {
+	private function recorded(array $call, array $result): array {
 		try {
 			$recorder = $this->container->get(self::RECORDER);
 		} catch (\Throwable) {
@@ -357,7 +355,7 @@ class PublicationAgentTools {
 		}
 
 		if (is_object($recorder) === true && method_exists($recorder, 'record') === true) {
-			$recorder->record(AppIdentity::APP_ID . '.' . $tool, $arguments, $recordedResult);
+			$recorder->record(AppIdentity::APP_ID . '.' . $call['tool'], $call['arguments'], $recordedResult);
 		}
 
 		return $result;

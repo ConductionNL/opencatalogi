@@ -108,7 +108,7 @@ class PlooiDeliveryService implements PlooiDeliveryServiceInterface {
 	 * @spec openspec/changes/archive/2026-11-25-woo-national-output-assurance/specs/woo-compliance/spec.md#requirement-a-change-to-a-delivered-publication-is-delivered-again-req-wno-001
 	 */
 	public function deliver(string $uuid, string $register, string $schema): ?array {
-		return $this->send(uuid: $uuid, target: new ObjectFindTarget(register: $register, schema: $schema), action: self::ACTION_DELIVERY);
+		return $this->send(target: new ObjectFindTarget(register: $register, schema: $schema), job: ['uuid' => $uuid, 'action' => self::ACTION_DELIVERY]);
 	}//end deliver()
 
 	/**
@@ -124,22 +124,23 @@ class PlooiDeliveryService implements PlooiDeliveryServiceInterface {
 	 * @spec openspec/changes/archive/2026-11-25-woo-national-output-assurance/specs/woo-compliance/spec.md#requirement-a-change-to-a-delivered-publication-is-delivered-again-req-wno-001
 	 */
 	public function withdraw(string $uuid, string $register, string $schema): ?array {
-		return $this->send(uuid: $uuid, target: new ObjectFindTarget(register: $register, schema: $schema), action: self::ACTION_WITHDRAWAL);
+		return $this->send(target: new ObjectFindTarget(register: $register, schema: $schema), job: ['uuid' => $uuid, 'action' => self::ACTION_WITHDRAWAL]);
 	}//end withdraw()
 
 	/**
 	 * Send one publication to PLOOI, as a delivery or a withdrawal, and store the outcome on it.
 	 *
-	 * @param string           $uuid   The publication.
-	 * @param ObjectFindTarget $target Its register and schema.
-	 * @param string           $action ACTION_DELIVERY or ACTION_WITHDRAWAL.
+	 * @param ObjectFindTarget                    $target Its register and schema.
+	 * @param array{uuid: string, action: string} $job    The publication, and ACTION_DELIVERY or ACTION_WITHDRAWAL.
 	 *
 	 * @return array<string, mixed>|null The PLOOI fields stored, the dry run in staging (nothing stored), or null when no catalogue asks for PLOOI.
 	 *
 	 * @SuppressWarnings(PHPMD.StaticAccess) PipelineIncidents::plooiFailure() is a pure message helper and
 	 *                                        UnlistedPublications::isUnlisted() a pure predicate.
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
-	private function send(string $uuid, ObjectFindTarget $target, string $action): ?array {
+	private function send(ObjectFindTarget $target, array $job): ?array {
+		['uuid' => $uuid, 'action' => $action] = $job;
 		if ($this->isInPlooiCatalogue(target: $target) === false) {
 			return null;
 		}

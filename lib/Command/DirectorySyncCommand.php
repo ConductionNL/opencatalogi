@@ -85,7 +85,7 @@ class DirectorySyncCommand extends MaintenanceCommand {
 
 		$url = $input->getOption('url');
 		if ($url !== null) {
-			return $this->syncOne(input: $input, output: $output, url: (string)$url);
+			return $this->syncOne(io: ['input' => $input, 'output' => $output], url: (string)$url);
 		}
 
 		// The command runs as the server operator, so it stores peer listings as the system.
@@ -123,16 +123,17 @@ class DirectorySyncCommand extends MaintenanceCommand {
 	/**
 	 * Sync one directory and report each listing added or updated.
 	 *
-	 * @param InputInterface $input Console input.
-	 * @param OutputInterface $output Console output.
-	 * @param string $url The directory URL.
+	 * @param array{input: InputInterface, output: OutputInterface} $io  Console input and output.
+	 * @param string                                                $url The directory URL.
 	 *
 	 * @return int 0 on success, 1 when the sync or a listing failed, 2 for a URL the service refuses.
 	 *
 	 * @spec openspec/changes/archive/2026-11-20-integration-maintenance-commands/specs/maintenance-commands/spec.md
 	 * @spec openspec/specs/retrofit-2026-05-26-directory-federation/spec.md#REQ-DIR-005
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
-	private function syncOne(InputInterface $input, OutputInterface $output, string $url): int {
+	private function syncOne(array $io, string $url): int {
+		['input' => $input, 'output' => $output] = $io;
 		try {
 			$result = $this->directoryService->syncDirectory(directoryUrl: $url, asSystem: true);
 		} catch (InvalidArgumentException $e) {
