@@ -71,7 +71,7 @@ function open(component) {
 			stubs: {
 				// The shared shell renders the title, the result cards and the buttons.
 				MassObjectActionDialog: false,
-				NcDialog: {
+				CnDialog: {
 					props: ['name'],
 					template:
 						'<div><h2>{{ name }}</h2><slot /><slot name="actions" /></div>',

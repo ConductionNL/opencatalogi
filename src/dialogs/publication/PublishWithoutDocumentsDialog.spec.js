@@ -15,8 +15,8 @@ import PublishWithoutDocumentsDialog from './PublishWithoutDocumentsDialog.vue'
 const T = (app, text, vars = {}) => text.replace(/{(\w+)}/g, (_, key) => vars[key])
 
 const stubs = {
-	NcDialog: {
-		name: 'NcDialog',
+	CnDialog: {
+		name: 'CnDialog',
 		props: ['open', 'name'],
 		emits: ['update:open'],
 		template: '<div><slot /><slot name="actions" /></div>',
@@ -91,7 +91,7 @@ describe('PublishWithoutDocumentsDialog', () => {
 		await wrapper
 			.find('[data-testid="publish-without-documents-cancel"]')
 			.trigger('click')
-		wrapper.findComponent({ name: 'NcDialog' }).vm.$emit('update:open', false)
+		wrapper.findComponent({ name: 'CnDialog' }).vm.$emit('update:open', false)
 		expect(wrapper.emitted('close')).toHaveLength(2)
 		expect(wrapper.emitted('confirm')).toBeUndefined()
 	})

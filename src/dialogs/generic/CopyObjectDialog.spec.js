@@ -21,8 +21,8 @@ jest.mock('@nextcloud/router', () => ({
 }))
 
 // Renders the dialog's name, its content and its actions.
-const NcDialog = {
-	name: 'NcDialog',
+const CnDialog = {
+	name: 'CnDialog',
 	props: {
 		name: { type: String, default: '' },
 		canClose: { type: Boolean, default: true },
@@ -63,7 +63,7 @@ const CASES = [
 function mountDialog() {
 	return mount(CopyObjectDialog, {
 		global: {
-			stubs: { NcDialog },
+			stubs: { CnDialog },
 			mocks: {
 				t: (app, text, vars = {}) =>
 					text.replace(/{(\w+)}/g, (_, key) => vars[key]),

@@ -51,7 +51,7 @@ const stubs = {
 		template:
 			'<dl :data-layout="layout"><div v-for="item in items" :key="item.label" class="propertyItem">{{ item.label }}:{{ item.value }}</div></dl>',
 	},
-	NcDialog: {
+	CnDialog: {
 		props: ['name'],
 		template:
 			'<div class="dialog" :data-name="name"><slot /><div class="footer"><slot name="actions" /></div></div>',

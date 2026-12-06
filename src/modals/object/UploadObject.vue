@@ -9,7 +9,7 @@ import '../../css/json-highlight.css'
 </script>
 
 <template>
-	<NcDialog
+	<CnDialog
 		:name="t('opencatalogi', 'Upload Object')"
 		size="normal"
 		:canClose="false">
@@ -132,14 +132,14 @@ import '../../css/json-highlight.css'
 				</div>
 			</div>
 		</div>
-	</NcDialog>
+	</CnDialog>
 </template>
 
 <script>
 import { json, jsonParseLinter } from '@codemirror/lang-json'
+import { CnDialog } from '@conduction/nextcloud-vue'
 import {
 	NcButton,
-	NcDialog,
 	NcLoadingIcon,
 	NcNoteCard,
 	NcSelect,
@@ -157,7 +157,7 @@ import { getTheme } from '../../services/getTheme.js'
 export default {
 	name: 'UploadObject',
 	components: {
-		NcDialog,
+		CnDialog,
 		NcButton,
 		NcLoadingIcon,
 		NcNoteCard,

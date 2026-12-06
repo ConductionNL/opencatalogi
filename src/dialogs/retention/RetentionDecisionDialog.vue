@@ -3,7 +3,7 @@
   - SPDX-License-Identifier: EUPL-1.2
 -->
 <template>
-	<NcDialog :name="title" size="normal" @update:open="onOpenChange">
+	<CnDialog :name="title" size="normal" @update:open="onOpenChange">
 		<div class="retention-decision">
 			<div v-if="loading" class="retention-decision__loading">
 				<NcLoadingIcon :size="32" />
@@ -68,16 +68,16 @@
 				{{ title }}
 			</NcButton>
 		</template>
-	</NcDialog>
+	</CnDialog>
 </template>
 
 <script>
+import { CnDialog } from '@conduction/nextcloud-vue'
 import axios from '@nextcloud/axios'
 import { translate as t } from '@nextcloud/l10n'
 import { generateUrl } from '@nextcloud/router'
 import {
 	NcButton,
-	NcDialog,
 	NcLoadingIcon,
 	NcNoteCard,
 	NcTextArea,
@@ -192,7 +192,7 @@ export default {
 	name: 'RetentionDecisionDialog',
 	components: {
 		NcButton,
-		NcDialog,
+		CnDialog,
 		NcLoadingIcon,
 		NcNoteCard,
 		NcTextArea,

@@ -11,7 +11,7 @@ import '../../css/json-highlight.css'
 
 <template>
 	<div>
-		<NcDialog
+		<CnDialog
 			id="objectModal"
 			:name="dialogTitle"
 			size="large"
@@ -353,7 +353,7 @@ import '../../css/json-highlight.css'
 					}}
 				</NcButton>
 			</template>
-		</NcDialog>
+		</CnDialog>
 		<!-- Add the UploadFiles modal for file uploads -->
 		<!-- <UploadFiles /> -->
 	</div>
@@ -361,10 +361,10 @@ import '../../css/json-highlight.css'
 
 <script>
 import { json, jsonParseLinter } from '@codemirror/lang-json'
+import { CnDialog } from '@conduction/nextcloud-vue'
 import {
 	NcButton,
 	NcCheckboxRadioSwitch,
-	NcDialog,
 	NcEmptyContent,
 	NcLoadingIcon,
 	NcNoteCard,
@@ -482,7 +482,7 @@ export default {
 	name: 'ObjectModal',
 	components: {
 		NcButton,
-		NcDialog,
+		CnDialog,
 		NcTextField,
 		NcSelect,
 		NcCheckboxRadioSwitch,

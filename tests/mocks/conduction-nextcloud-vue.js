@@ -376,10 +376,23 @@ const CnFormDialog = {
 	},
 }
 
+const CnDialogStub = {
+	name: 'CnDialog',
+	inheritAttrs: false,
+	render() {
+		return h('div', { class: 'NcDialog-stub' }, [this.$slots.default?.(), this.$slots.actions?.()])
+	},
+}
+
 module.exports = {
 	// The real barrel ends in `export * from '@nextcloud/vue'`, so an Nc* component
 	// imported from '@conduction/nextcloud-vue' resolves to the same stub here.
 	...require('./nextcloud-vue.js'),
+	// CnDialog wraps NcDialog: same NcDialog-stub frame, body then #actions.
+	// A spec that jest.mocks '@nextcloud/vue' with its own CnDialog stub gets that one.
+	get CnDialog() {
+		return require('@nextcloud/vue').CnDialog || CnDialogStub
+	},
 	CnDetailCard: slotStub('CnDetailCard'),
 	CnDetailGrid: slotStub('CnDetailGrid'),
 	CnStatusBadge,

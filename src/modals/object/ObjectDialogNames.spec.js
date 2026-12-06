@@ -23,7 +23,7 @@ jest.mock('@nextcloud/vue', () => {
 	const plain = { template: '<div><slot /></div>' }
 	return {
 		NcButton: plain,
-		NcDialog: {
+		CnDialog: {
 			props: ['name'],
 			template:
 				'<div class="dialog" :data-name="name"><slot /><slot name="actions" /></div>',

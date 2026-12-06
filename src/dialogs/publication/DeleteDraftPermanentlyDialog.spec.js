@@ -14,8 +14,8 @@ import DeleteDraftPermanentlyDialog from './DeleteDraftPermanentlyDialog.vue'
 const T = (app, text, vars = {}) => text.replace(/{(\w+)}/g, (_, key) => vars[key])
 
 const stubs = {
-	NcDialog: {
-		name: 'NcDialog',
+	CnDialog: {
+		name: 'CnDialog',
 		props: ['open', 'name'],
 		emits: ['update:open'],
 		template: '<div><slot /><slot name="actions" /></div>',
@@ -46,7 +46,7 @@ describe('DeleteDraftPermanentlyDialog', () => {
 	it('names the publication and says the delete cannot be undone', () => {
 		const wrapper = mountDialog()
 
-		expect(wrapper.findComponent({ name: 'NcDialog' }).props('name')).toBe(
+		expect(wrapper.findComponent({ name: 'CnDialog' }).props('name')).toBe(
 			'Delete permanently',
 		)
 		expect(wrapper.text()).toContain(
@@ -66,7 +66,7 @@ describe('DeleteDraftPermanentlyDialog', () => {
 		const wrapper = mountDialog()
 
 		await wrapper.find('[data-testid="delete-draft-cancel"]').trigger('click')
-		wrapper.findComponent({ name: 'NcDialog' }).vm.$emit('update:open', false)
+		wrapper.findComponent({ name: 'CnDialog' }).vm.$emit('update:open', false)
 
 		expect(wrapper.emitted('close')).toHaveLength(2)
 	})

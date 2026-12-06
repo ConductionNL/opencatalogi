@@ -13,8 +13,8 @@ import RepublishDocumentDialog from './RepublishDocumentDialog.vue'
 const T = (app, text, vars = {}) => text.replace(/{(\w+)}/g, (_, key) => vars[key])
 
 const stubs = {
-	NcDialog: {
-		name: 'NcDialog',
+	CnDialog: {
+		name: 'CnDialog',
 		props: ['open', 'name'],
 		emits: ['update:open'],
 		template: '<div><slot /><slot name="actions" /></div>',
@@ -89,7 +89,7 @@ describe('RepublishDocumentDialog', () => {
 		expect(wrapper.findComponent({ name: 'ReasonDialog' }).vm.reason).toBe('')
 
 		await wrapper.findAll('button')[0].trigger('click')
-		wrapper.findComponent({ name: 'NcDialog' }).vm.$emit('update:open', false)
+		wrapper.findComponent({ name: 'CnDialog' }).vm.$emit('update:open', false)
 		expect(wrapper.emitted('close')).toHaveLength(2)
 	})
 

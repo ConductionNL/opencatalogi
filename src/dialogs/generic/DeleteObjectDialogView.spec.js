@@ -24,8 +24,8 @@ const UNCONFIGURED = 'Invalid configuration for object type: publication'
 enableAutoUnmount(afterEach)
 
 // Renders the dialog's name, its content and its actions.
-const NcDialog = {
-	name: 'NcDialog',
+const CnDialog = {
+	name: 'CnDialog',
 	props: {
 		name: { type: String, default: '' },
 		canClose: { type: Boolean, default: true },
@@ -52,7 +52,7 @@ function mountDialog(properties) {
 	navigationStore.setDialog('deleteObject', properties)
 	return mount(DeleteObjectDialog, {
 		global: {
-			stubs: { NcDialog },
+			stubs: { CnDialog },
 			mocks: {
 				t: (app, text, vars = {}) =>
 					text.replace(/{(\w+)}/g, (_, key) => vars[key]),

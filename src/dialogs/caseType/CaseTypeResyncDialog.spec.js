@@ -65,7 +65,7 @@ function open(properties) {
 }
 
 /**
- * Open the dialog with an NcDialog that renders its actions, so the buttons can be pressed.
+ * Open the dialog with an CnDialog that renders its actions, so the buttons can be pressed.
  *
  * @param {object} properties The dialog properties.
  * @return {object} The wrapper.
@@ -75,7 +75,7 @@ function openWithActions(properties) {
 	return mount(CaseTypeResyncDialog, {
 		global: {
 			stubs: {
-				NcDialog: {
+				CnDialog: {
 					template:
 						'<div><slot /><footer><slot name="actions" /></footer></div>',
 				},

@@ -9,7 +9,7 @@ import '../../css/json-highlight.css'
 </script>
 
 <template>
-	<NcDialog
+	<CnDialog
 		:name="t('opencatalogi', 'Merge Objects')"
 		size="large"
 		:canClose="false">
@@ -630,17 +630,17 @@ import '../../css/json-highlight.css'
 				{{ t('opencatalogi', 'Merge Objects') }}
 			</NcButton>
 		</template>
-	</NcDialog>
+	</CnDialog>
 </template>
 
 <script>
+import { CnDialog } from '@conduction/nextcloud-vue'
 import axios from '@nextcloud/axios'
 import { translate as t } from '@nextcloud/l10n'
 import { generateUrl } from '@nextcloud/router'
 import {
 	NcButton,
 	NcCheckboxRadioSwitch,
-	NcDialog,
 	NcEmptyContent,
 	NcLoadingIcon,
 	NcNoteCard,
@@ -698,7 +698,7 @@ export default {
 	name: 'MergeObject',
 	components: {
 		NcButton,
-		NcDialog,
+		CnDialog,
 		NcTextField,
 		NcCheckboxRadioSwitch,
 		NcEmptyContent,
