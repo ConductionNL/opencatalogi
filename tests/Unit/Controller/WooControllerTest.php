@@ -72,7 +72,7 @@ class WooControllerTest extends TestCase {
 			$this->request,
 			$this->wooService,
 			$l10n,
-			new \OCA\OpenCatalogi\Service\CallerRights($this->userSession, new \Unit\Support\AllowingCapabilityRights()),
+			new \OCA\OpenCatalogi\Controller\CallerRights($this->userSession, new \Unit\Support\AllowingCapabilityRights()),
 			$categories
 		);
 
@@ -427,7 +427,7 @@ class WooControllerTest extends TestCase {
 			request: $this->request,
 			wooService: $this->wooService,
 			l10n: $l10n,
-			caller: new \OCA\OpenCatalogi\Service\CallerRights($this->userSession),
+			caller: new \OCA\OpenCatalogi\Controller\CallerRights($this->userSession),
 			categories: $registry
 		);
 

@@ -4,7 +4,7 @@
  * Unit tests for CallerRights.
  *
  * @category Test
- * @package  Unit\Service
+ * @package  Unit\Controller
  *
  * @author    Conduction Development Team <info@conduction.nl>
  * @copyright 2026 Conduction B.V.
@@ -18,9 +18,9 @@
 
 declare(strict_types=1);
 
-namespace Unit\Service;
+namespace Unit\Controller;
 
-use OCA\OpenCatalogi\Service\CallerRights;
+use OCA\OpenCatalogi\Controller\CallerRights;
 use OCP\IUser;
 use OCP\IUserSession;
 use PHPUnit\Framework\Attributes\CoversClass;

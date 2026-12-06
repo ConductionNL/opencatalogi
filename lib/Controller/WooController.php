@@ -38,7 +38,6 @@ namespace OCA\OpenCatalogi\Controller;
 
 use OCA\OpenCatalogi\Contract\InformationCategoryRegistryInterface;
 use OCA\OpenCatalogi\Contract\TransparencyWorkflowServiceInterface;
-use OCA\OpenCatalogi\Service\CallerRights;
 use OCA\OpenCatalogi\Service\Disclosure\CaseDocuments;
 use OCA\OpenCatalogi\Service\Disclosure\RedactionNotVerifiableException;
 use OCA\OpenCatalogi\Settings\OpenCatalogiAdmin;

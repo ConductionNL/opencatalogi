@@ -72,7 +72,7 @@ class PublicationDisclosureControllerTest extends TestCase {
 			'opencatalogi',
 			$this->request,
 			$this->indexService,
-			new PublishedCollectionsService($this->config, new PublicationRuleService(), 'opencatalogi'), caller: new \OCA\OpenCatalogi\Service\CallerRights(capabilities: new \Unit\Support\AllowingCapabilityRights())
+			new PublishedCollectionsService($this->config, new PublicationRuleService(), 'opencatalogi'), caller: new \OCA\OpenCatalogi\Controller\CallerRights(capabilities: new \Unit\Support\AllowingCapabilityRights())
 		);
 
 	}//end setUp()

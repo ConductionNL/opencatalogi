@@ -223,7 +223,7 @@ class DepublicationGoldenTest extends TestCase {
 
 		$transitions = new PublicationTransitions(new PublicationStateService(), $service, $container, $registers);
 
-		return new DepublicationController('opencatalogi', $request, $l10n, new \OCA\OpenCatalogi\Service\CallerRights($session, new \Unit\Support\AllowingCapabilityRights()), $service, $transitions);
+		return new DepublicationController('opencatalogi', $request, $l10n, new \OCA\OpenCatalogi\Controller\CallerRights($session, new \Unit\Support\AllowingCapabilityRights()), $service, $transitions);
 	}//end controller()
 
 	/**

@@ -115,7 +115,7 @@ class InspectionControllerTest extends TestCase {
 			$this->request,
 			$this->config,
 			$this->l10n,
-			new \OCA\OpenCatalogi\Service\CallerRights($this->userSession, new \Unit\Support\AllowingCapabilityRights()),
+			new \OCA\OpenCatalogi\Controller\CallerRights($this->userSession, new \Unit\Support\AllowingCapabilityRights()),
 			new InspectionRecords(
 				new InspectionService($this->termRoll()),
 				new RegisterAccess(new OpenRegisterLookup($this->container, $this->createMock(IAppManager::class)), $this->objects)
@@ -605,7 +605,7 @@ class InspectionControllerTest extends TestCase {
 			$this->request,
 			$this->config,
 			$this->l10n,
-			new \OCA\OpenCatalogi\Service\CallerRights($this->userSession, new \Unit\Support\AllowingCapabilityRights()),
+			new \OCA\OpenCatalogi\Controller\CallerRights($this->userSession, new \Unit\Support\AllowingCapabilityRights()),
 			new InspectionRecords(
 				new InspectionService($this->termRoll(engineAvailable: false)),
 				new RegisterAccess(new OpenRegisterLookup($this->container, $this->createMock(IAppManager::class)), $this->objects)
@@ -835,7 +835,7 @@ class InspectionControllerTest extends TestCase {
 			$this->request,
 			$this->config,
 			$this->l10n,
-			new \OCA\OpenCatalogi\Service\CallerRights($this->userSession, $rights),
+			new \OCA\OpenCatalogi\Controller\CallerRights($this->userSession, $rights),
 			new InspectionRecords(
 				new InspectionService($this->termRoll()),
 				new RegisterAccess(new OpenRegisterLookup($this->container, $this->createMock(IAppManager::class)), $this->objects)

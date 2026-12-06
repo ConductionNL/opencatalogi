@@ -179,7 +179,7 @@ class CommentPeriodControllerTest extends TestCase {
 			$this->request,
 			new OpenRegisterLookup($container, $this->createMock(IAppManager::class)),
 			$l10n,
-			new \OCA\OpenCatalogi\Service\CallerRights($userSession, new \Unit\Support\AllowingCapabilityRights()),
+			new \OCA\OpenCatalogi\Controller\CallerRights($userSession, new \Unit\Support\AllowingCapabilityRights()),
 			$periods
 		);
 
@@ -326,7 +326,7 @@ class CommentPeriodControllerTest extends TestCase {
 			$this->request,
 			new OpenRegisterLookup($container, $this->createMock(IAppManager::class)),
 			$l10n,
-			new \OCA\OpenCatalogi\Service\CallerRights($userSession, new \Unit\Support\AllowingCapabilityRights()),
+			new \OCA\OpenCatalogi\Controller\CallerRights($userSession, new \Unit\Support\AllowingCapabilityRights()),
 			new CommentPeriodService(new TermRoll($engineless, $appManager), $config, $urls)
 		);
 		$this->params($this->openParams());
