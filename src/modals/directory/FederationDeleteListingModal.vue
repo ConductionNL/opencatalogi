@@ -6,8 +6,9 @@
 // earlier browser `window.confirm`). Same pattern as
 // src/modals/menuItem/DeleteMenuItemModal.vue.
 
+import { CnDialog } from '@conduction/nextcloud-vue'
 import { translate as t } from '@nextcloud/l10n'
-import { NcButton, NcLoadingIcon, NcModal, NcNoteCard } from '@nextcloud/vue'
+import { NcButton, NcLoadingIcon, NcNoteCard } from '@nextcloud/vue'
 import Cancel from 'vue-material-design-icons/Cancel.vue'
 import Delete from 'vue-material-design-icons/Delete.vue'
 import { navigationStore } from '../../store/store.js'
@@ -15,7 +16,7 @@ import { deleteListing } from './listingRequests.js'
 
 export default {
 	name: 'FederationDeleteListingModal',
-	components: { NcModal, NcButton, NcNoteCard, NcLoadingIcon, Cancel, Delete },
+	components: { CnDialog, NcButton, NcNoteCard, NcLoadingIcon, Cancel, Delete },
 	props: {
 		listing: {
 			type: Object,
@@ -131,11 +132,11 @@ export default {
 </script>
 
 <template>
-	<NcModal
+	<CnDialog
 		v-if="isOpen && listing"
-		labelId="federationDeleteListingModal"
+		size="normal"
 		:name="t('opencatalogi', 'Remove from directory')"
-		@close="close">
+		@closing="close">
 		<div class="federation-delete-listing-modal">
 			<div v-if="success !== null || error">
 				<NcNoteCard v-if="success" type="success">
@@ -163,32 +164,31 @@ export default {
 				<NcLoadingIcon :size="20" />
 				<span>{{ t('opencatalogi', 'Removing…') }}</span>
 			</div>
-
-			<div class="federation-delete-listing-modal__actions">
-				<NcButton @click="close">
-					<template #icon>
-						<Cancel :size="20" />
-					</template>
-					{{
-						success
-							? t('opencatalogi', 'Close')
-							: t('opencatalogi', 'Cancel')
-					}}
-				</NcButton>
-				<NcButton
-					v-if="success === null"
-					variant="error"
-					:disabled="loading"
-					@click="handleDelete">
-					<template #icon>
-						<NcLoadingIcon v-if="loading" :size="20" />
-						<Delete v-else :size="20" />
-					</template>
-					{{ t('opencatalogi', 'Remove') }}
-				</NcButton>
-			</div>
 		</div>
-	</NcModal>
+		<template #actions>
+			<NcButton @click="close">
+				<template #icon>
+					<Cancel :size="20" />
+				</template>
+				{{
+					success
+						? t('opencatalogi', 'Close')
+						: t('opencatalogi', 'Cancel')
+				}}
+			</NcButton>
+			<NcButton
+				v-if="success === null"
+				variant="error"
+				:disabled="loading"
+				@click="handleDelete">
+				<template #icon>
+					<NcLoadingIcon v-if="loading" :size="20" />
+					<Delete v-else :size="20" />
+				</template>
+				{{ t('opencatalogi', 'Remove') }}
+			</NcButton>
+		</template>
+	</CnDialog>
 </template>
 
 <style scoped>

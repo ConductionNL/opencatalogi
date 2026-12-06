@@ -3,6 +3,7 @@
   - SPDX-License-Identifier: EUPL-1.2
 -->
 <script setup>
+import { CnDialog } from '@conduction/nextcloud-vue'
 /**
  * EditAttachmentModal — update attachment metadata via updateObject('attachment').
  *
@@ -13,7 +14,6 @@ import {
 	NcButton,
 	NcCheckboxRadioSwitch,
 	NcLoadingIcon,
-	NcModal,
 	NcNoteCard,
 	NcSelectTags,
 	NcTextField,
@@ -86,13 +86,13 @@ function handleCancel() {
 </script>
 
 <template>
-	<NcModal
+	<CnDialog
 		ref="modalRef"
+		size="normal"
 		class="editAttachmentModal"
-		labelId="editAttachmentModal"
-		@close="handleCancel">
+		:name="t('opencatalogi', 'Edit Attachment')"
+		@closing="handleCancel">
 		<div class="modal__content">
-			<h2>{{ t('opencatalogi', 'Edit Attachment') }}</h2>
 			<div v-if="success !== null || errorMessage">
 				<NcNoteCard v-if="success" type="success">
 					<p>{{ t('opencatalogi', 'Attachment successfully updated') }}</p>
@@ -131,29 +131,28 @@ function handleCancel() {
 					{{ t('opencatalogi', 'Published') }}
 				</NcCheckboxRadioSwitch>
 			</div>
-
-			<span class="buttonContainer">
-				<NcButton @click="handleCancel">
-					{{
-						success
-							? t('opencatalogi', 'Close')
-							: t('opencatalogi', 'Cancel')
-					}}
-				</NcButton>
-				<NcButton
-					v-if="success === null"
-					:disabled="loading"
-					variant="primary"
-					@click="handleSave">
-					<template #icon>
-						<NcLoadingIcon v-if="loading" :size="20" />
-						<ContentSave v-else :size="20" />
-					</template>
-					{{ t('opencatalogi', 'Save') }}
-				</NcButton>
-			</span>
 		</div>
-	</NcModal>
+		<template #actions>
+			<NcButton @click="handleCancel">
+				{{
+					success
+						? t('opencatalogi', 'Close')
+						: t('opencatalogi', 'Cancel')
+				}}
+			</NcButton>
+			<NcButton
+				v-if="success === null"
+				:disabled="loading"
+				variant="primary"
+				@click="handleSave">
+				<template #icon>
+					<NcLoadingIcon v-if="loading" :size="20" />
+					<ContentSave v-else :size="20" />
+				</template>
+				{{ t('opencatalogi', 'Save') }}
+			</NcButton>
+		</template>
+	</CnDialog>
 </template>
 
 <style scoped>

@@ -3,20 +3,13 @@
   - SPDX-License-Identifier: EUPL-1.2
 -->
 <template>
-	<NcModal
+	<CnDialog
 		:name="row.title"
-		labelId="harvest-conflict-modal"
+		:kicker="reason ? row.feed + ' · ' + reason : row.feed"
 		size="large"
 		data-testid="harvest-conflict-modal"
-		@close="$emit('close')">
+		@closing="$emit('close')">
 		<div class="harvest-conflict-modal">
-			<p class="harvest-conflict-modal__context">
-				{{ row.feed }}<template v-if="reason"> · {{ reason }} </template>
-			</p>
-			<h2 id="harvest-conflict-modal" class="harvest-conflict-modal__heading">
-				{{ row.title }}
-			</h2>
-
 			<NcNoteCard
 				v-if="error"
 				type="error"
@@ -86,44 +79,44 @@
 					</tr>
 				</tbody>
 			</table>
-
-			<div class="harvest-conflict-modal__actions">
-				<NcButton
-					class="harvest-conflict-modal__drop"
-					variant="error"
-					:disabled="busy"
-					data-testid="harvest-conflict-drop"
-					@click="decide(actions.drop)">
-					{{ t('opencatalogi', 'Drop the harvested version') }}
-				</NcButton>
-				<NcButton
-					variant="secondary"
-					:disabled="busy"
-					data-testid="harvest-conflict-keep"
-					@click="decide(actions.keep)">
-					{{ t('opencatalogi', 'Keep ours') }}
-				</NcButton>
-				<NcButton
-					variant="secondary"
-					:disabled="busy || !harvestable"
-					data-testid="harvest-conflict-use-harvested"
-					@click="decide(actions.harvested)">
-					{{ t('opencatalogi', 'Use the harvested version') }}
-				</NcButton>
-				<NcButton
-					variant="primary"
-					:disabled="busy || !harvestable || fields.length === 0"
-					data-testid="harvest-conflict-merge"
-					@click="decide(actions.merge)">
-					{{ t('opencatalogi', 'Save the merge') }}
-				</NcButton>
-			</div>
 		</div>
-	</NcModal>
+		<template #actions>
+			<NcButton
+				class="harvest-conflict-modal__drop"
+				variant="error"
+				:disabled="busy"
+				data-testid="harvest-conflict-drop"
+				@click="decide(actions.drop)">
+				{{ t('opencatalogi', 'Drop the harvested version') }}
+			</NcButton>
+			<NcButton
+				variant="secondary"
+				:disabled="busy"
+				data-testid="harvest-conflict-keep"
+				@click="decide(actions.keep)">
+				{{ t('opencatalogi', 'Keep ours') }}
+			</NcButton>
+			<NcButton
+				variant="secondary"
+				:disabled="busy || !harvestable"
+				data-testid="harvest-conflict-use-harvested"
+				@click="decide(actions.harvested)">
+				{{ t('opencatalogi', 'Use the harvested version') }}
+			</NcButton>
+			<NcButton
+				variant="primary"
+				:disabled="busy || !harvestable || fields.length === 0"
+				data-testid="harvest-conflict-merge"
+				@click="decide(actions.merge)">
+				{{ t('opencatalogi', 'Save the merge') }}
+			</NcButton>
+		</template>
+	</CnDialog>
 </template>
 
 <script>
-import { NcButton, NcModal, NcNoteCard, NcSelect } from '@nextcloud/vue'
+import { CnDialog } from '@conduction/nextcloud-vue'
+import { NcButton, NcNoteCard, NcSelect } from '@nextcloud/vue'
 import {
 	ACTIONS,
 	differingFields,
@@ -143,7 +136,7 @@ import {
  */
 export default {
 	name: 'HarvestConflictModal',
-	components: { NcButton, NcModal, NcNoteCard, NcSelect },
+	components: { CnDialog, NcButton, NcNoteCard, NcSelect },
 
 	props: {
 		/** A row of the review page: `record`, `source`, `local`, `title`, `feed`, `reason`, `key`. */
