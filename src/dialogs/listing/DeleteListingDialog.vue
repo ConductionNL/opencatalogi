@@ -16,10 +16,9 @@ import { navigationStore, objectStore } from '../../store/store.js'
 		v-if="navigationStore.dialog === 'deleteListing'"
 		ref="dialogRef"
 		class="deleteListingDialog"
-		labelId="deleteListingDialog"
+		:name="t('opencatalogi', 'Delete Listing')"
 		@close="closeDialog">
 		<div class="dialog__content">
-			<h2>{{ t('opencatalogi', 'Delete Listing') }}</h2>
 			<div v-if="success !== null || error">
 				<NcNoteCard v-if="success" type="success">
 					<p>{{ t('opencatalogi', 'Listing successfully deleted') }}</p>
