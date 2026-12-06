@@ -86,7 +86,7 @@ class DirectoryService implements DirectoryServiceInterface {
 	 *
 	 * @var string
 	 */
-	private readonly string $appName;
+	private string $appName = 'opencatalogi';
 
 	/**
 	 * The HTTP client for making requests.
@@ -242,7 +242,6 @@ class DirectoryService implements DirectoryServiceInterface {
 		// Holds the announcement to a peer in staging (instance-staging-mode REQ-STG-002).
 		private readonly ?DryRunRecorder $dryRuns = null,
 	) {
-		$this->appName = 'opencatalogi';
 		$this->client = new Client([]);
 
 	}//end __construct()
@@ -727,7 +726,7 @@ class DirectoryService implements DirectoryServiceInterface {
 		} catch (GuzzleException $e) {
 			throw $this->recordDirectoryFetchFailure(directoryUrl: $directoryUrl, exception: $e);
 		} catch (\Exception $e) {
-			$this->updateDirectoryStatusOnError(directoryUrl: $directoryUrl, statusCode: 500, errorMessage: 'Sync failed: ' . $e->getMessage());
+			$this->updateDirectoryStatusOnError(directoryUrl: $directoryUrl, failure: ['statusCode' => 500, 'error' => 'Sync failed: ' . $e->getMessage()]);
 			throw $e;
 		}
 
@@ -998,7 +997,7 @@ class DirectoryService implements DirectoryServiceInterface {
 			$errorCode = 500;
 		}
 
-		$this->updateDirectoryStatusOnError(directoryUrl: $directoryUrl, statusCode: $errorCode, errorMessage: $error);
+		$this->updateDirectoryStatusOnError(directoryUrl: $directoryUrl, failure: ['statusCode' => $errorCode, 'error' => $error]);
 
 		if ($exception instanceof RequestException) {
 			return new RequestException(
@@ -1056,8 +1055,7 @@ class DirectoryService implements DirectoryServiceInterface {
 			$target['uuid'] = ($listingData['@self']['id'] ?? $listingData['id'] ?? null);
 			$listingData = $this->prepareListingData(
 				listingData: $listingData,
-				sourceDirectoryUrl: $sourceDirectoryUrl,
-				listingDirectory: $listingDirectory
+				origin: ['source' => $sourceDirectoryUrl, 'named' => $listingDirectory]
 			);
 			$existingListings = $this->findExistingListings(target: $target, listingData: $listingData);
 
@@ -1157,16 +1155,17 @@ class DirectoryService implements DirectoryServiceInterface {
 	 * Normalise an incoming listing to the local listing schema.
 	 *
 	 * @param array $listingData The listing as the peer sent it.
-	 * @param string $sourceDirectoryUrl The directory being synced.
-	 * @param mixed $listingDirectory The directory the listing names.
+	 * @param array $origin      `source`, the directory being synced, and `named`, the directory the listing names.
 	 *
 	 * @return array The listing to store.
 	 *
 	 * @throws InvalidArgumentException When the listing has no id or no catalog.
 	 *
 	 * @spec openspec/specs/dashboard/spec.md
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
-	private function prepareListingData(array $listingData, string $sourceDirectoryUrl, $listingDirectory): array {
+	private function prepareListingData(array $listingData, array $origin): array {
+		['source' => $sourceDirectoryUrl, 'named' => $listingDirectory] = $origin;
 		$listingData = $this->withListingIdentity(listingData: $listingData);
 		$listingData = $this->withRelationEndpoints(listingData: $listingData);
 		unset($listingData['@self']);
@@ -1930,16 +1929,17 @@ class DirectoryService implements DirectoryServiceInterface {
 	 * the directory sync fails at the HTTP level.
 	 *
 	 * @param string $directoryUrl The directory URL that failed
-	 * @param integer $statusCode The HTTP status code of the error
-	 * @param string $errorMessage The error text; stored without credentials or query strings
+	 * @param array  $failure      `statusCode` (the HTTP status of the error) and `error` (its text,
+	 *                             stored without credentials or query strings; empty when absent).
 	 *
 	 * @return void
 	 * @throws ContainerExceptionInterface|NotFoundExceptionInterface
 	 *
 	 * @spec openspec/changes/archive/2026-11-24-federation-connection-last-success/specs/federation/spec.md#REQ-FLS-001
 	 * @spec openspec/specs/retrofit-2026-05-26-directory-federation/spec.md#REQ-DIR-005
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
-	private function updateDirectoryStatusOnError(string $directoryUrl, int $statusCode, string $errorMessage = ''): void {
+	private function updateDirectoryStatusOnError(string $directoryUrl, array $failure): void {
 		try {
 			// Can't update without OpenRegister or without the listing schema/register configuration.
 			$target = $this->listingTarget();
@@ -1955,9 +1955,9 @@ class DirectoryService implements DirectoryServiceInterface {
 
 			// Update each listing with error status. lastSuccessAt is left as it was.
 			$failure = [
-				'statusCode' => $statusCode,
+				'statusCode' => (int)$failure['statusCode'],
 				'lastSync' => (new DateTime())->format('c'),
-				'lastError' => self::sanitizeSyncError(message: $errorMessage),
+				'lastError' => self::sanitizeSyncError(message: (string)($failure['error'] ?? '')),
 			];
 			foreach ($existingListings as $listing) {
 				$listingData = $listing->jsonSerialize();
@@ -2889,14 +2889,14 @@ class DirectoryService implements DirectoryServiceInterface {
 			RequestOptions::HTTP_ERRORS => false,
 		];
 		$lookup['client'] = new Client(array_merge($defaultGuzzleConfig, $lookup['guzzleConfig']));
-		$headers = array_merge(
+		$lookup['headers'] = array_merge(
 			$defaultGuzzleConfig[RequestOptions::HEADERS],
 			($lookup['guzzleConfig'][RequestOptions::HEADERS] ?? [])
 		);
 
 		$answers = [];
 		foreach ($targets as $target) {
-			$answers[] = $this->cachedPeerAnswer(url: $target['url'], headers: $headers, lookup: $lookup);
+			$answers[] = $this->cachedPeerAnswer(url: $target['url'], lookup: $lookup);
 		}
 
 		return $answers;
@@ -2911,20 +2911,22 @@ class DirectoryService implements DirectoryServiceInterface {
 	 * Without a cache, or for a lookup without `cacheTtl`, the peer is always asked.
 	 *
 	 * @param string $url The URL to call
-	 * @param array $headers The request headers, which take part in the key
-	 * @param array $lookup The lookup, as for fetchFromPeer(), with an optional `cacheTtl` in seconds
+	 * @param array $lookup The lookup, as for fetchFromPeer(), with its request `headers` (which take part
+	 *                      in the key) and an optional `cacheTtl` in seconds
 	 *
 	 * @return array|null The parsed answer, or null for a failed peer
 	 *
 	 * @spec openspec/changes/federated-peer-answers-cached/specs/federation/spec.md#requirement-a-peer-s-answer-is-reused-for-the-same-query-for-a-minute-req-fpc-001
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
-	private function cachedPeerAnswer(string $url, array $headers, array $lookup): ?array {
+	private function cachedPeerAnswer(string $url, array $lookup): ?array {
 		$ttl = (int)($lookup['cacheTtl'] ?? 0);
 		$cache = $this->peerAnswerCache();
 		if ($ttl <= 0 || $cache === null) {
 			return $this->fetchFromPeer(url: $url, lookup: $lookup);
 		}
 
+		$headers = ($lookup['headers'] ?? []);
 		ksort($headers);
 		$key = 'peer_' . hash('sha256', $url . "\n" . (string)json_encode($headers));
 		$cached = $cache->get($key);

@@ -95,8 +95,7 @@ class MirrorCaseReferenceIntoSourceIdentifiers implements IRepairStep {
 			return;
 		}
 
-		$failed = 0;
-		$written = $this->mirrorAll(objects: $objects, register: $register, schema: $schema, failed: $failed);
+		['written' => $written, 'failed' => $failed] = $this->mirrorAll(objects: $objects, scope: ['register' => $register, 'schema' => $schema]);
 		$output->info('Case reference added to the source identifiers of ' . $written . ' publication(s)');
 		if ($failed > 0) {
 			$output->warning('Source identifiers of ' . $failed . ' publication(s) could not be saved; they are mirrored on their next save');
@@ -106,27 +105,27 @@ class MirrorCaseReferenceIntoSourceIdentifiers implements IRepairStep {
 	/**
 	 * Mirror the case reference on every publication, page by page.
 	 *
-	 * @param object $objects  OpenRegister's object service.
-	 * @param string $register The publication register.
-	 * @param string $schema   The publication schema.
-	 * @param int    $failed   Set to how many publications could not be saved.
+	 * @param object $objects OpenRegister's object service.
+	 * @param array  $scope   The publication `register` and `schema`.
 	 *
-	 * @return int How many publications were written.
+	 * @return array{written: int, failed: int} How many publications were written, and how many could not be saved.
 	 *
 	 * @spec openspec/changes/publication-relations-place-and-source-ids/specs/publications/spec.md#requirement-a-publication-carries-its-source-identifiers-searchable-req-prs-003
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
-	private function mirrorAll(object $objects, string $register, string $schema, int &$failed): int {
+	private function mirrorAll(object $objects, array $scope): array {
 		$written = 0;
+		$failed = 0;
 		$page = 1;
 		do {
 			$result = $objects->searchObjectsPaginated(
-				query: ['@self' => ['register' => $register, 'schema' => $schema], '_limit' => self::PAGE_SIZE, '_page' => $page],
+				query: ['@self' => $scope, '_limit' => self::PAGE_SIZE, '_page' => $page],
 				_rbac: false,
 				_multitenancy: false
 			);
 			foreach (($result['results'] ?? []) as $object) {
 				try {
-					$written += $this->mirror(objects: $objects, object: $object, scope: ['register' => $register, 'schema' => $schema]);
+					$written += $this->mirror(objects: $objects, object: $object, scope: $scope);
 				} catch (\Throwable $e) {
 					// One publication that cannot be saved must not abort the upgrade;
 					// the pre-save listener mirrors its entry on its next save.
@@ -137,7 +136,7 @@ class MirrorCaseReferenceIntoSourceIdentifiers implements IRepairStep {
 			$page++;
 		} while ($page <= (int)($result['pages'] ?? 1));
 
-		return $written;
+		return ['written' => $written, 'failed' => $failed];
 	}//end mirrorAll()
 
 	/**

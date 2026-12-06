@@ -245,7 +245,7 @@ class WithheldFromPublication implements WithheldFromPublicationInterface {
 				continue;
 			}
 
-			$entries[] = $this->batchEntry(position: ($index + 1), assessment: $assessment, grounds: $grounds);
+			$entries[] = (['position' => ($index + 1)] + $this->batchEntry(assessment: $assessment, grounds: $grounds));
 		}
 
 		return $entries;
@@ -332,18 +332,19 @@ class WithheldFromPublication implements WithheldFromPublicationInterface {
 	 * `groundDetails` gives each code the article and label `RefusalGrounds` holds for it, and
 	 * a code it does not hold its code with empty `article` and `label`.
 	 *
-	 * @param int                                                          $position   The document's place in the batch, from 1.
+	 * The caller puts the document's place in the batch, from 1, in front as `position`.
+	 *
 	 * @param array<string, mixed>                                         $assessment The assessment.
 	 * @param array<string, array{code: string, article: string, label: string}> $grounds    The resolvable grounds by code.
 	 *
 	 * @return array<string, mixed>
 	 *
 	 * @spec openspec/changes/archive/2026-12-05-woo-decision-shows-what-was-withheld/specs/publications/spec.md#requirement-the-public-read-of-a-woo-decision-names-what-was-withheld-and-why-req-wdw-003
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
-	private function batchEntry(int $position, array $assessment, array $grounds): array {
+	private function batchEntry(array $assessment, array $grounds): array {
 		$codes = array_values(array_map('strval', (array)($assessment['weigeringsgronden'] ?? [])));
 		$entry = [
-			'position' => $position,
 			'grounds' => $codes,
 			'groundDetails' => array_map(
 				static fn (string $code): array => ($grounds[$code] ?? ['code' => $code, 'article' => '', 'label' => '']),

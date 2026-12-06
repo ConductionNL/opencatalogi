@@ -117,17 +117,17 @@ class CatalogAccessListener implements IEventListener {
 	 */
 	public function handle(Event $event): void {
 		if ($event instanceof ObjectCreatingEvent === true) {
-			$this->guard(event: $event, new: $event->getObject(), old: null);
+			$this->guard(event: $event, versions: ['new' => $event->getObject(), 'old' => null]);
 			return;
 		}
 
 		if ($event instanceof ObjectUpdatingEvent === true) {
-			$this->guard(event: $event, new: $event->getNewObject(), old: $event->getOldObject());
+			$this->guard(event: $event, versions: ['new' => $event->getNewObject(), 'old' => $event->getOldObject()]);
 			return;
 		}
 
 		if ($event instanceof ObjectDeletingEvent === true) {
-			$this->guard(event: $event, new: null, old: $event->getObject());
+			$this->guard(event: $event, versions: ['new' => null, 'old' => $event->getObject()]);
 			return;
 		}
 
@@ -182,13 +182,16 @@ class CatalogAccessListener implements IEventListener {
 	 *
 	 * A write without a session (a background job, an import) is the system's own.
 	 *
-	 * @param ObjectCreatingEvent|ObjectUpdatingEvent|ObjectDeletingEvent $event The pre-save event.
-	 * @param ObjectEntity|null $new The object as it would be written; null on delete.
-	 * @param ObjectEntity|null $old The object as stored; null on create.
+	 * @param ObjectCreatingEvent|ObjectUpdatingEvent|ObjectDeletingEvent $event    The pre-save event.
+	 * @param array{new: ObjectEntity|null, old: ObjectEntity|null}       $versions The object as it would be written (`new`,
+	 *                                                                              null on delete) and as stored (`old`, null on create).
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
-	private function guard(ObjectCreatingEvent|ObjectUpdatingEvent|ObjectDeletingEvent $event, ?ObjectEntity $new, ?ObjectEntity $old): void {
+	private function guard(ObjectCreatingEvent|ObjectUpdatingEvent|ObjectDeletingEvent $event, array $versions): void {
+		['new' => $new, 'old' => $old] = $versions;
 		if ($this->isCatalogSave(new: $new, old: $old) === false) {
 			return;
 		}

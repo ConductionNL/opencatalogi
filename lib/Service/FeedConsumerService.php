@@ -342,7 +342,7 @@ class FeedConsumerService implements FeedConsumerServiceInterface {
 			return null;
 		}
 
-		$this->recordUse(consumer: $consumer, consumerId: $parts['consumerId'], index: $index);
+		$this->recordUse(consumer: $consumer, use: ['consumerId' => $parts['consumerId'], 'index' => $index]);
 		return ['consumer' => $this->publicView(consumer: $consumer), 'user' => $user];
 	}//end authenticate()
 
@@ -385,15 +385,16 @@ class FeedConsumerService implements FeedConsumerServiceInterface {
 	 * Write the key's last use when the previous write is an hour old or more.
 	 * A failed write never refuses the request.
 	 *
-	 * @param array<string, mixed> $consumer   The consumer as stored.
-	 * @param string               $consumerId The consumer id.
-	 * @param int                  $index      The index of the key used.
+	 * @param array<string, mixed>                $consumer The consumer as stored.
+	 * @param array{consumerId: string, index: int} $use      The consumer id and the index of the key used.
 	 *
 	 * @return void
 	 *
 	 * @spec openspec/changes/integration-feed-consumer-credentials/specs/ooapi-catalog-publication/spec.md#requirement-keys-rotate-without-an-outage-req-fcc-003
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
-	private function recordUse(array $consumer, string $consumerId, int $index): void {
+	private function recordUse(array $consumer, array $use): void {
+		['consumerId' => $consumerId, 'index' => $index] = $use;
 		$keys = $this->records()->keysOf(consumer: $consumer);
 		$last = $this->records()->timestamp(value: ($keys[$index]['lastUsedAt'] ?? null));
 		if ($last !== null && ($this->time->getTime() - $last) < self::LAST_USED_INTERVAL) {

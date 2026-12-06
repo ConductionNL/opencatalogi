@@ -62,7 +62,7 @@ class AttachmentReadingQueue implements AttachmentReadingQueueInterface {
 	 * @spec openspec/changes/archive/2026-11-29-scanned-attachments-become-searchable/specs/search/spec.md#requirement-a-published-scan-is-read-by-ocr-so-search-finds-its-words-req-socr-001
 	 */
 	public function queue(int $fileId, string $publicationId): bool {
-		return $this->add(fileId: $fileId, publicationId: $publicationId, force: false);
+		return $this->add(job: ['fileId' => $fileId, 'publication' => $publicationId, 'force' => false]);
 
 	}//end queue()
 
@@ -77,33 +77,31 @@ class AttachmentReadingQueue implements AttachmentReadingQueueInterface {
 	 * @spec openspec/changes/archive/2026-11-29-scanned-attachments-become-searchable/specs/search/spec.md#requirement-the-file-list-shows-whether-search-can-read-each-attachment-req-socr-004
 	 */
 	public function queueAgain(int $fileId, string $publicationId): bool {
-		return $this->add(fileId: $fileId, publicationId: $publicationId, force: true);
+		return $this->add(job: ['fileId' => $fileId, 'publication' => $publicationId, 'force' => true]);
 
 	}//end queueAgain()
 
 	/**
 	 * Add the job.
 	 *
-	 * @param int $fileId The Nextcloud file id.
-	 * @param string $publicationId The publication.
-	 * @param bool $force Whether to read the file again.
+	 * @param array{fileId: int, publication: string, force: bool} $job The job argument: the Nextcloud file id,
+	 *                                                                 the publication, and whether to read the file again.
 	 *
 	 * @return bool Whether the job was queued.
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
-	private function add(int $fileId, string $publicationId, bool $force): bool {
-		if ($fileId <= 0 || $publicationId === '') {
+	private function add(array $job): bool {
+		if ($job['fileId'] <= 0 || $job['publication'] === '') {
 			return false;
 		}
 
 		try {
-			$this->jobList->add(
-				AttachmentReadingJob::class,
-				['fileId' => $fileId, 'publication' => $publicationId, 'force' => $force]
-			);
+			$this->jobList->add(AttachmentReadingJob::class, $job);
 		} catch (Throwable $e) {
 			$this->logger->warning(
 				'[AttachmentReadingQueue] the reading job could not be queued',
-				['fileId' => $fileId, 'exception' => $e->getMessage()]
+				['fileId' => $job['fileId'], 'exception' => $e->getMessage()]
 			);
 			return false;
 		}

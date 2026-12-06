@@ -66,6 +66,13 @@ class HandRecordsToSystem implements IRepairStep {
 	private const PAGE = 200;
 
 	/**
+	 * The OpenRegister services of the running step (`objects`, `registers`, `schemas`, `ownership`).
+	 *
+	 * @var array
+	 */
+	private array $services = [];
+
+	/**
 	 * Constructor.
 	 *
 	 * @param IAppManager        $appManager Whether OpenRegister is enabled.
@@ -111,8 +118,9 @@ class HandRecordsToSystem implements IRepairStep {
 			return;
 		}
 
+		$this->services = $services;
 		$handed = 0;
-		$services['objects']->runAsSystem(function () use ($services, $register, $output, &$handed): void {
+		$services['objects']->runAsSystem(function () use ($register, $output, &$handed): void {
 			foreach (self::SCHEMA_KEYS as $key) {
 				$schema = trim($this->config->getValueString('opencatalogi', $key, ''));
 				if ($schema === '') {
@@ -120,7 +128,7 @@ class HandRecordsToSystem implements IRepairStep {
 				}
 
 				try {
-					$handed += $this->handSchema(services: $services, register: $register, schema: $schema);
+					$handed += $this->handSchema(register: $register, schema: $schema);
 				} catch (Throwable $e) {
 					$output->warning($key . ': skipped, ' . $e->getMessage());
 				}
@@ -133,15 +141,16 @@ class HandRecordsToSystem implements IRepairStep {
 	/**
 	 * Hand one schema's records to the system, page by page.
 	 *
-	 * @param array  $services The OpenRegister services.
 	 * @param string $register The register id.
 	 * @param string $schema   The schema id.
 	 *
 	 * @return int The records handed over.
 	 *
 	 * @spec openspec/specs/publications/spec.md
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
-	private function handSchema(array $services, string $register, string $schema): int {
+	private function handSchema(string $register, string $schema): int {
+		$services = $this->services;
 		$registerEntity = $services['registers']->find($register);
 		$schemaEntity = $services['schemas']->find($schema);
 
@@ -155,7 +164,7 @@ class HandRecordsToSystem implements IRepairStep {
 			);
 			$rows = ($result['results'] ?? []);
 			foreach ($rows as $row) {
-				$handed += $this->handRow(services: $services, row: $row, tables: [$registerEntity, $schemaEntity]);
+				$handed += $this->handRow(row: $row, tables: [$registerEntity, $schemaEntity]);
 			}
 
 			$page++;
@@ -168,20 +177,21 @@ class HandRecordsToSystem implements IRepairStep {
 	/**
 	 * Hand one record to the system when an owner other than the system holds it.
 	 *
-	 * @param array $services The OpenRegister services.
-	 * @param mixed $row      The listed record.
-	 * @param array $tables   The register and schema entities.
+	 * @param mixed $row    The listed record.
+	 * @param array $tables The register and schema entities.
 	 *
 	 * @return int 1 when the record changed hands, else 0.
 	 *
 	 * @spec openspec/specs/publications/spec.md
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
-	private function handRow(array $services, mixed $row, array $tables): int {
+	private function handRow(mixed $row, array $tables): int {
 		$uuid = self::uuidOf(row: $row);
 		if ($uuid === null) {
 			return 0;
 		}
 
+		$services = $this->services;
 		$object = $services['objects']->find(
 			id: $uuid,
 			options: new ObjectFindOptions(register: $tables[0], schema: $tables[1], render: false, audit: false),

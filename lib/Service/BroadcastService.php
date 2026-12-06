@@ -71,11 +71,11 @@ class BroadcastService implements BroadcastServiceInterface {
 	private string $appName = 'opencatalogi';
 
 	/**
-	 * The HTTP client for making requests.
+	 * The HTTP client for direct delivery, made on first use (see directClient()).
 	 *
-	 * @var Client The HTTP client for making requests
+	 * @var Client|null The HTTP client for making requests
 	 */
-	private Client $client;
+	private ?Client $client = null;
 
 	/**
 	 * Parses, resolves and classifies outbound URLs.
@@ -124,8 +124,17 @@ class BroadcastService implements BroadcastServiceInterface {
 		private readonly ?DryRunRecorder $dryRuns = null,
 	) {
 
-		// HTTP client for direct delivery: one attempt, fixed timeout.
-		$this->client = new Client(
+	}//end __construct()
+
+	/**
+	 * The HTTP client for direct delivery: one attempt, fixed timeout, made on first use.
+	 *
+	 * @return Client The client.
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
+	 */
+	private function directClient(): Client {
+		$this->client ??= new Client(
 			config: [
 				'timeout' => self::DIRECT_REQUEST_TIMEOUT,
 				'connect_timeout' => 10,
@@ -133,7 +142,8 @@ class BroadcastService implements BroadcastServiceInterface {
 			]
 		);
 
-	}//end __construct()
+		return $this->client;
+	}//end directClient()
 
 	/**
 	 * Attempts to retrieve the OpenRegister ObjectService from the container.
@@ -339,7 +349,7 @@ class BroadcastService implements BroadcastServiceInterface {
 	 * @throws GuzzleException When the request fails.
 	 */
 	private function postDirectory(string $url, string $directoryUrl): ResponseInterface {
-		return $this->client->post(
+		return $this->directClient()->post(
 			uri: $url,
 			options: [
 				'json' => $this->broadcastBody(directoryUrl: $directoryUrl),

@@ -113,7 +113,7 @@ class CatalogiService implements CatalogiServiceInterface {
 	 *
 	 * @var string $appName The name of the app
 	 */
-	private string $appName;
+	private string $appName = 'opencatalogi';
 
 	/**
 	 * List of available registers from catalogs.
@@ -170,7 +170,6 @@ class CatalogiService implements CatalogiServiceInterface {
 		private readonly LoggerInterface $logger,
 		private readonly ?IUserSession $userSession = null,
 	) {
-		$this->appName = 'opencatalogi';
 		$this->cache = $cacheFactory->createDistributed('opencatalogi_catalogs');
 
 	}//end __construct()

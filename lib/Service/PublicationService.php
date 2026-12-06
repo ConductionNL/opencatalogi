@@ -165,7 +165,7 @@ class PublicationService implements PublicationServiceInterface {
 	 *
 	 * @var string $appName The name of the app
 	 */
-	private string $appName;
+	private string $appName = 'opencatalogi';
 
 	/**
 	 * List of available registers from catalogs.
@@ -224,7 +224,6 @@ class PublicationService implements PublicationServiceInterface {
 		private readonly DownloadService $downloadService,
 		private readonly ?IUserSession $userSession = null,
 	) {
-		$this->appName = 'opencatalogi';
 
 	}//end __construct()
 

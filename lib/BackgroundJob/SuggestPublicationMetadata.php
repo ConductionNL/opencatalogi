@@ -89,9 +89,9 @@ class SuggestPublicationMetadata extends QueuedJob {
 			return;
 		}
 
-		[$register, $schema, $id] = $ref;
+		$id = $ref[2];
 		try {
-			$this->suggestFor(register: $register, schema: $schema, id: $id);
+			$this->suggestFor(ref: $ref);
 		} catch (\Throwable $e) {
 			$this->logger->error(
 				message: '[SuggestPublicationMetadata] no suggestions for ' . $id . ': ' . $e->getMessage(),
@@ -126,15 +126,15 @@ class SuggestPublicationMetadata extends QueuedJob {
 	/**
 	 * Read the publication and its surroundings, then store each proposal.
 	 *
-	 * @param string $register The publication's register id.
-	 * @param string $schema The publication's schema id.
-	 * @param string $id The publication's uuid.
+	 * @param array{0: string, 1: string, 2: string} $ref The publication's register id, schema id and uuid.
 	 *
 	 * @return void
 	 *
 	 * @spec openspec/changes/woo-metadata-suggestions/specs/woo-metadata-suggestions/spec.md#requirement-missing-woo-metadata-is-proposed-from-data-the-instance-holds-req-wms-001
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
-	private function suggestFor(string $register, string $schema, string $id): void {
+	private function suggestFor(array $ref): void {
+		[$register, $schema, $id] = $ref;
 		$publication = $this->asArray(
 			object: $this->openRegister->objectService()->find(id: $id, register: $register, schema: $schema)
 		);
