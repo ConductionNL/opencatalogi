@@ -113,6 +113,7 @@ class EmbeddedTitleWriter {
 	 *
 	 * @spec openspec/changes/archive/2026-11-29-published-file-carries-its-facts/specs/woo-compliance/spec.md#requirement-the-published-file-carries-its-official-title-req-pff-002
 	 * @spec openspec/changes/archive/2026-11-29-published-file-carries-its-facts/tasks.md#task-2.2b
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
 	public function write(File $file, EmbeddedTitle $facts, ?RedactedValues $redaction = null): array {
 		try {
@@ -127,21 +128,36 @@ class EmbeddedTitleWriter {
 			return self::outcome(status: self::SKIPPED, before: $hash, after: $hash, reason: self::NO_TITLE);
 		}
 
+		return $this->titled(file: $file, writing: ['bytes' => $before, 'hash' => $hash, 'facts' => $facts, 'redaction' => $redaction]);
+	}//end write()
+
+	/**
+	 * Write a (non-empty) title into the bytes, verify the result again and store it on the copy.
+	 *
+	 * @param File                 $file    The published copy.
+	 * @param array<string, mixed> $writing The bytes as read, their hash, the facts and the redaction to verify against.
+	 *
+	 * @return array{status: string, hashBefore: string|null, hashAfter: string|null, reason?: string, verdict?: string}
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
+	 */
+	private function titled(File $file, array $writing): array {
+		$hash = $writing['hash'];
 		try {
-			$after = $this->withTitle(bytes: $before, facts: $facts);
+			$after = $this->withTitle(bytes: $writing['bytes'], facts: $writing['facts']);
 		} catch (TitleNotWritten $skip) {
 			return self::outcome(status: self::SKIPPED, before: $hash, after: $hash, reason: $skip->getMessage());
 		} catch (Throwable $e) {
 			return $this->failed(file: $file, hash: $hash, error: $e);
 		}
 
-		[$verification, $refusal] = $this->checkedAgain(bytes: $after, hash: $hash, redaction: $redaction);
+		[$verification, $refusal] = $this->checkedAgain(bytes: $after, hash: $hash, redaction: $writing['redaction']);
 		if ($refusal !== null) {
 			return $refusal;
 		}
 
 		return $this->stored(file: $file, titled: ['bytes' => $after, 'hashBefore' => $hash, 'verification' => $verification]);
-	}//end write()
+	}//end titled()
 
 	/**
 	 * Put the bytes with the title on the copy; the outcome names both hashes, and a redacted copy's clean verdict.

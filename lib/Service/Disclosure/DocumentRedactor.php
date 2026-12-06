@@ -407,6 +407,7 @@ class DocumentRedactor {
 	 *
 	 * @spec openspec/changes/woo-redaction-pipeline/specs/woo-transparency/spec.md#requirement-a-partly-public-document-is-published-only-as-a-verified-redacted-version-req-wrp-001
 	 * @spec openspec/changes/archive/2026-11-29-woo-redaction-scans-and-text-layer/specs/woo-transparency/spec.md#requirement-the-woo-pipeline-trusts-only-the-engines-verdict-and-its-human-gate-req-wrt-002
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
 	public function verify(File $original, mixed $redacted, mixed $residuals, mixed $verification = null): array {
 		$accepted = $this->gate->copies()->acceptance(
@@ -419,6 +420,21 @@ class DocumentRedactor {
 			return $result;
 		}
 
+		return self::verified(redacted: $redacted, accepted: $accepted);
+
+	}//end verify()
+
+	/**
+	 * The redaction fields of a redacted copy the engine verified.
+	 *
+	 * @param File                 $redacted The verified redacted copy.
+	 * @param array<string, mixed> $accepted The copy's hash and OpenRegister's verdict.
+	 *
+	 * @return RedactionFields
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
+	 */
+	private static function verified(File $redacted, array $accepted): array {
 		return [
 			'anonymizedDocument' => (string)$redacted->getId(),
 			'anonymizedDocumentHash' => $accepted['hash'],
@@ -429,8 +445,7 @@ class DocumentRedactor {
 			'redactionOcr' => [],
 			'redactionText' => [],
 		];
-
-	}//end verify()
+	}//end verified()
 
 	/**
 	 * Refuse the publish while a partly public document has no verified

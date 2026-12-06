@@ -152,6 +152,7 @@ class MirrorCaseReferenceIntoSourceIdentifiers implements IRepairStep {
 	 * @return int 1 when written, else 0.
 	 *
 	 * @spec openspec/changes/archive/2026-11-25-publication-required-at-publish/design.md#d2-existing-publications
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 * @SuppressWarnings(PHPMD.StaticAccess) RequiredToPublish::recordGaps() is a pure record transform.
 	 */
 	private function mirror(object $objects, mixed $object, array $scope): int {
@@ -169,19 +170,33 @@ class MirrorCaseReferenceIntoSourceIdentifiers implements IRepairStep {
 		}
 
 		$object['sourceIdentifiers'] = $identifiers;
-		$object = RequiredToPublish::recordGaps(publication: $object);
+		self::save(objects: $objects, write: ['publication' => RequiredToPublish::recordGaps(publication: $object), 'scope' => $scope]);
+
+		return 1;
+	}//end mirror()
+
+	/**
+	 * Save a publication with its mirrored identifiers in its register and schema, RBAC off.
+	 *
+	 * @param object               $objects OpenRegister's ObjectService.
+	 * @param array<string, mixed> $write   The publication (`publication`) and its register and schema (`scope`).
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
+	 */
+	private static function save(object $objects, array $write): void {
+		$publication = $write['publication'];
 		$objects->saveObject(
-			object: $object,
+			object: $publication,
 			options: new ObjectSaveOptions(
-				target: new ObjectFindTarget(register: $scope['register'], schema: $scope['schema']),
-				uuid: (string)($object['id'] ?? $object['@self']['id'] ?? '')
+				target: new ObjectFindTarget(register: $write['scope']['register'], schema: $write['scope']['schema']),
+				uuid: (string)($publication['id'] ?? $publication['@self']['id'] ?? '')
 			),
 			_rbac: false,
 			_multitenancy: false
 		);
-
-		return 1;
-	}//end mirror()
+	}//end save()
 
 	/**
 	 * OpenRegister's ObjectService, or null when OpenRegister is missing.

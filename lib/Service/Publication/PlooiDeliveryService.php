@@ -205,6 +205,7 @@ class PlooiDeliveryService implements PlooiDeliveryServiceInterface {
 	 * @SuppressWarnings(PHPMD.StaticAccess) PipelineIncidents::plooiFailure() is a pure message helper.
 	 *
 	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#3-unit-size
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
 	private function attemptDelivery(array $publication, array $document, string $uuid, string $action): array {
 		$now = gmdate(DATE_ATOM);
@@ -214,23 +215,40 @@ class PlooiDeliveryService implements PlooiDeliveryServiceInterface {
 			$fields = array_merge($fields, $this->sendToPlooi(publication: $publication, document: $document, uuid: $uuid, action: $action));
 			$fields['plooiReason'] = '';
 		} catch (IndexUnreachableException $e) {
-			$fields['plooiStatus'] = 'failed';
-			$fields['plooiReason'] = $e->getMessage();
-			$this->logger->warning('[PlooiDeliveryService] PLOOI delivery of ' . $uuid . ' failed: ' . $e->getMessage());
-			// The same kind, subject and message as deliverToPlooi() raises, so one failure is one incident.
-			$this->incidents?->raise(
-				kind: PipelineIncidents::KIND_PLOOI,
-				subject: $uuid,
-				message: PipelineIncidents::plooiFailure(
-					title: (string)($publication['title'] ?? ''),
-					reason: $e->getMessage(),
-					action: $action
-				)
+			return $this->failedDelivery(
+				fields: $fields,
+				failure: ['uuid' => $uuid, 'action' => $action, 'title' => (string)($publication['title'] ?? ''), 'reason' => $e->getMessage()]
 			);
 		}
 
 		return $fields;
 	}//end attemptDelivery()
+
+	/**
+	 * Mark a delivery failed, log it and raise one PLOOI incident for it.
+	 *
+	 * @param array<string, mixed>  $fields  The PLOOI fields so far.
+	 * @param array<string, string> $failure The publication's uuid and title, the action and the reason it failed.
+	 *
+	 * @return array<string, mixed> The PLOOI fields to store.
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) PipelineIncidents::plooiFailure() is a pure message helper.
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
+	 */
+	private function failedDelivery(array $fields, array $failure): array {
+		$fields['plooiStatus'] = 'failed';
+		$fields['plooiReason'] = $failure['reason'];
+		$this->logger->warning('[PlooiDeliveryService] PLOOI delivery of ' . $failure['uuid'] . ' failed: ' . $failure['reason']);
+		// The same kind, subject and message as deliverToPlooi() raises, so one failure is one incident.
+		$this->incidents?->raise(
+			kind: PipelineIncidents::KIND_PLOOI,
+			subject: $failure['uuid'],
+			message: PipelineIncidents::plooiFailure(title: $failure['title'], reason: $failure['reason'], action: $failure['action'])
+		);
+
+		return $fields;
+	}//end failedDelivery()
 
 	/**
 	 * Store the PLOOI fields on the publication, silently and without RBAC or multitenancy.
