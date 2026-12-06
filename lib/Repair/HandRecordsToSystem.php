@@ -120,7 +120,7 @@ class HandRecordsToSystem implements IRepairStep {
 
 		$this->services = $services;
 		$handed = 0;
-		$services['objects']->runAsSystem(function () use ($services, $register, $output, &$handed): void {
+		$services['objects']->runAsSystem(function () use ($register, $output, &$handed): void {
 			foreach (self::SCHEMA_KEYS as $key) {
 				$schema = trim($this->config->getValueString('opencatalogi', $key, ''));
 				if ($schema === '') {

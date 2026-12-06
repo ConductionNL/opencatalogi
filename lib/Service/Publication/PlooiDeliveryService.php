@@ -215,7 +215,10 @@ class PlooiDeliveryService implements PlooiDeliveryServiceInterface {
 		} catch (IndexUnreachableException $e) {
 			return $this->failedDelivery(
 				fields: $fields,
-				failure: ['uuid' => $delivery['uuid'], 'action' => $delivery['action'], 'title' => (string)($delivery['publication']['title'] ?? ''), 'reason' => $e->getMessage()]
+				failure: [
+					'uuid' => $delivery['uuid'], 'action' => $delivery['action'],
+					'title' => (string)($delivery['publication']['title'] ?? ''), 'reason' => $e->getMessage(),
+				]
 			);
 		}
 

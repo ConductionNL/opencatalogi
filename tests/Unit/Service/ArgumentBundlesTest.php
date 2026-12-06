@@ -67,12 +67,12 @@ class ArgumentBundlesTest extends TestCase {
 	 * @return void
 	 */
 	public function testTheDirectClientIsMadeOnFirstUseAndKept(): void {
-		$config = $this->createMock(IAppConfig::class);
+		$config = $this->createMock(originalClassName: IAppConfig::class);
 		$service = new BroadcastService(
-			urlGenerator: $this->createMock(IURLGenerator::class),
-			container: $this->createMock(ContainerInterface::class),
-			appManager: $this->createMock(IAppManager::class),
-			logger: $this->createMock(LoggerInterface::class),
+			urlGenerator: $this->createMock(originalClassName: IURLGenerator::class),
+			container: $this->createMock(originalClassName: ContainerInterface::class),
+			appManager: $this->createMock(originalClassName: IAppManager::class),
+			logger: $this->createMock(originalClassName: LoggerInterface::class),
 			config: $config,
 			hostPolicy: new FederationHostPolicy(config: $config)
 		);
@@ -97,8 +97,8 @@ class ArgumentBundlesTest extends TestCase {
 	 */
 	public function testABatchEntryLeavesThePositionToTheCaller(): void {
 		$service = new WithheldFromPublication(
-			store: $this->createMock(WithheldFromPublicationStore::class),
-			logger: $this->createMock(LoggerInterface::class)
+			store: $this->createMock(originalClassName: WithheldFromPublicationStore::class),
+			logger: $this->createMock(originalClassName: LoggerInterface::class)
 		);
 		$known = ['code' => '5.1.2e', 'article' => '5.1 lid 2 e', 'label' => 'Privacy'];
 
@@ -129,10 +129,10 @@ class ArgumentBundlesTest extends TestCase {
 	 */
 	public function testTheNoticeTextReadsSearchBatchAndCountFromOneBundle(): void {
 		$writer = new SavedSearchNoticeWriter(
-			store: $this->createMock(PortalObjectStore::class),
-			l10nFactory: $this->createMock(IFactory::class)
+			store: $this->createMock(originalClassName: PortalObjectStore::class),
+			l10nFactory: $this->createMock(originalClassName: IFactory::class)
 		);
-		$l10n = $this->createMock(IL10N::class);
+		$l10n = $this->createMock(originalClassName: IL10N::class);
 		$l10n->method('t')->willReturnCallback(
 			static fn (string $text, array $parameters = []): string => vsprintf($text, $parameters)
 		);
@@ -151,7 +151,9 @@ class ArgumentBundlesTest extends TestCase {
 			actual: self::call(object: $writer, method: 'subject', args: ['l10n' => $l10n, 'notice' => $more])
 		);
 		$this->assertSame(
-			expected: "These publications match your search \"parkeren\".\n\n- Besluit A: https://example.org/a\n- Besluit B: https://example.org/b\n\nAnd 3 more. Search again to see them all.",
+			expected: "These publications match your search \"parkeren\".\n\n"
+				. "- Besluit A: https://example.org/a\n- Besluit B: https://example.org/b\n\n"
+				. 'And 3 more. Search again to see them all.',
 			actual: self::call(object: $writer, method: 'body', args: ['l10n' => $l10n, 'notice' => $more])
 		);
 	}
