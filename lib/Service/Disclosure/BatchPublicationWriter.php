@@ -209,14 +209,34 @@ class BatchPublicationWriter {
 	 * @spec openspec/changes/woo-batch-creates-publications/specs/woo-transparency/spec.md#requirement-the-approval-gate-stays-and-a-missing-document-stops-the-publish-req-wbp-002
 	 * @spec openspec/changes/archive/2026-11-29-published-file-carries-its-facts/tasks.md#task-2.2b
 	 * @spec openspec/changes/archive/2026-11-29-publications-name-their-responsible-organisation/tasks.md#task-4.3
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
 	public function publishDocuments(array $batch, array $listings, string $now, callable $keepProgress): array {
 		$files = $this->resolveAll(listings: $listings, owner: self::text(row: $batch, key: 'createdBy'));
 		$publication = $this->publication(batch: $batch, now: $now);
+		return $this->attachTo(
+			publication: $publication,
+			run: ['batch' => $batch, 'listings' => $listings, 'files' => $files, 'keepProgress' => $keepProgress]
+		);
+	}//end publishDocuments()
+
+	/**
+	 * Attach every resolved file to the publication, keeping progress on the batch, and answer the summary.
+	 *
+	 * @param array<string, mixed> $publication The stored publication.
+	 * @param array{batch: array<string, mixed>, listings: array<int, array<string, mixed>>, files: array<int, mixed>, keepProgress: callable} $run The batch, its listings, one file per listing and the progress keeper.
+	 *
+	 * @return array{id: string, url: string, wooCategory: string, attached: array<int, string>, embeddedTitles: array<string, mixed>} The publication summary.
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
+	 */
+	private function attachTo(array $publication, array $run): array {
+		$batch = $run['batch'];
+		$keepProgress = $run['keepProgress'];
 		// One file per listing, in order, or resolveAll() threw.
-		$listings = array_values($listings);
+		$listings = array_values($run['listings']);
 		$documents = [];
-		foreach ($files as $index => $file) {
+		foreach ($run['files'] as $index => $file) {
 			$documents[] = ['file' => $file, 'redaction' => ($listings[$index]['redaction'] ?? null)];
 		}
 
@@ -238,7 +258,7 @@ class BatchPublicationWriter {
 			'attached' => $progress['attached'],
 			'embeddedTitles' => $progress['embeddedTitles'],
 		];
-	}//end publishDocuments()
+	}//end attachTo()
 
 	/**
 	 * How far an earlier attempt got: the publication, the files attached and the titles written into them.

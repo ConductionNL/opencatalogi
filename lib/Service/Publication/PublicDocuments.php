@@ -197,6 +197,7 @@ class PublicDocuments implements PublicDocumentsInterface {
 	 * @param string $documentId    The file id.
 	 *
 	 * @return array{publication: array<string, mixed>, document: array<string, mixed>, slug: string}|null The document, or null.
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
 	private function readDocument(object $objects, string $catalogSlug, string $publicationId, string $documentId): ?array {
 		$entity = $this->entityIn(catalogSlug: $catalogSlug, publicationId: $publicationId, objects: $objects);
@@ -210,27 +211,48 @@ class PublicDocuments implements PublicDocumentsInterface {
 			return null;
 		}
 
+		$document = $this->liveDocument(
+			publication: $publication,
+			asked: ['slug' => $catalogSlug, 'publicationId' => $publicationId, 'documentId' => $documentId, 'now' => $now]
+		);
+		if ($document === null) {
+			return null;
+		}
+
+		return ['publication' => $publication, 'document' => $document, 'slug' => $catalogSlug];
+
+	}//end readDocument()
+
+	/**
+	 * One shared, not withdrawn document of a live publication with its position and links.
+	 *
+	 * @param array<string, mixed>                                                                     $publication The live publication.
+	 * @param array{slug: string, publicationId: string, documentId: string, now: DateTimeImmutable} $asked       The catalogue, publication and document asked for, and the moment.
+	 *
+	 * @return array<string, mixed>|null The document, or null when there is no such public document.
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
+	 */
+	private function liveDocument(array $publication, array $asked): ?array {
 		$files = $this->openRegister->installedService('OCA\OpenRegister\Service\FileService', 'OpenRegister FileService is not available.');
 		$nodes = AttachmentOrder::sort(
-			files: $files->getFiles(object: $publicationId, sharedFilesOnly: true),
+			files: $files->getFiles(object: $asked['publicationId'], sharedFilesOnly: true),
 			order: AttachmentOrder::storedOrder(publication: $publication)
 		);
-		$match = self::documentAt(nodes: $nodes, documentId: $documentId);
+		$match = self::documentAt(nodes: $nodes, documentId: $asked['documentId']);
 		if ($match === null) {
 			return null;
 		}
 
 		$file = $files->formatFile($match['node']);
-		if (DocumentFacts::isWithdrawn(file: $file, now: $now) === true) {
+		if (DocumentFacts::isWithdrawn(file: $file, now: $asked['now']) === true) {
 			return null;
 		}
 
 		$document = DocumentFacts::forFile(file: $file, publication: $publication) + ['position' => $match['position']];
-		$document += $this->links(catalogSlug: $catalogSlug, publicationId: $publicationId, documentId: $documentId);
 
-		return ['publication' => $publication, 'document' => $document, 'slug' => $catalogSlug];
-
-	}//end readDocument()
+		return $document + $this->links(catalogSlug: $asked['slug'], publicationId: $asked['publicationId'], documentId: $asked['documentId']);
+	}//end liveDocument()
 
 	/**
 	 * The file node with this id among a publication's ordered attachments, with its 1-based position.

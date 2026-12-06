@@ -621,6 +621,7 @@ class PublicationService implements PublicationServiceInterface {
 	 * @throws ContainerExceptionInterface|NotFoundExceptionInterface
 	 *
 	 * @spec openspec/specs/publications/spec.md
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 * @SuppressWarnings(PHPMD.StaticAccess) CallerScope::strip() is a pure function over the query (WOO-581)
 	 */
 	private function searchPublications(null|string|int $catalogId = null, ?array $ids = null, ?array $customParams = null): array {
@@ -640,7 +641,27 @@ class PublicationService implements PublicationServiceInterface {
 			return ['results' => [], 'facets' => [], 'total' => 0];
 		}
 
-		$scope = $this->narrowedSearchScope(context: $context, query: $searchQuery);
+		return $this->searchWithin(
+			context: $context,
+			search: ['query' => $searchQuery, 'ids' => $ids, 'virtualFacets' => $virtualFacets]
+		);
+	}//end searchPublications()
+
+	/**
+	 * Search the publications inside a catalogue's (non-empty) register and schema scope.
+	 *
+	 * @param array<string, mixed> $context The catalogue's registers and schemas.
+	 * @param array{query: array<string, mixed>, ids: array<int, string>|null, virtualFacets: array<string, mixed>} $search The normalised query without virtual facet requests, the ids to keep and the virtual facets asked for.
+	 *
+	 * @return array Search results with pagination and facets.
+	 *
+	 * @throws ContainerExceptionInterface|NotFoundExceptionInterface
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
+	 * @SuppressWarnings(PHPMD.StaticAccess) CallerScope::strip() is a pure function over the query (WOO-581)
+	 */
+	private function searchWithin(array $context, array $search): array {
+		$scope = $this->narrowedSearchScope(context: $context, query: $search['query']);
 		$objectService = $this->getObjectService();
 
 		// Only the (validated) narrowing above survives; every other scope key the
@@ -648,12 +669,12 @@ class PublicationService implements PublicationServiceInterface {
 		// writeScope() keeps the schema a list unless the scope is one schema in one
 		// register: a scalar schema next to a register list sends OR to register 1, or
 		// past the scope to the all-tables `_ids` lookup (WOO-581 review round 3).
-		$searchQuery = CallerScope::strip(query: $searchQuery);
+		$searchQuery = CallerScope::strip(query: $search['query']);
 		$searchQuery['_includeDeleted'] = false;
 
 		// IDs filter for the uses/used lookups.
-		if ($ids !== null && empty($ids) === false) {
-			$searchQuery['_ids'] = $ids;
+		if (empty($search['ids']) === false) {
+			$searchQuery['_ids'] = $search['ids'];
 		}
 
 		// _rbac: true applies the schema authorization rules; _multitenancy: false
@@ -673,8 +694,8 @@ class PublicationService implements PublicationServiceInterface {
 		// public-read rules with the $now variable), applied above via _rbac: true.
 		$result['results'] = $this->filterUnwantedProperties(objects: $result['results']);
 
-		return $this->withVirtualFacets(result: $result, requested: $virtualFacets);
-	}//end searchPublications()
+		return $this->withVirtualFacets(result: $result, requested: $search['virtualFacets']);
+	}//end searchWithin()
 
 	/**
 	 * Map the legacy parameters to `_extend` and drop the route keys.
