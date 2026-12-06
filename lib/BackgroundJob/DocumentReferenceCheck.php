@@ -89,6 +89,7 @@ class DocumentReferenceCheck extends TimedJob {
 	 * @return array{checked: int, unreachable: int} What the run did.
 	 *
 	 * @spec openspec/changes/integration-publish-by-reference/specs/publication-document-references/spec.md#requirement-broken-references-are-shown-before-readers-find-them-req-pbr-003
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	public function checkAll(): array {
 		$checkedAt = $this->time->getDateTime('now', new DateTimeZone('UTC'))->format(DateTimeInterface::ATOM);
@@ -96,11 +97,8 @@ class DocumentReferenceCheck extends TimedJob {
 		$unreachable = 0;
 
 		foreach ($this->references->inWindow(cap: self::PER_RUN_CAP) as $reference) {
-			$status = $this->probe->status(url: (string)($reference['url'] ?? ''));
-			$reachable = $this->probe::isReachable(status: $status);
-			$this->references->recordCheck(reference: $reference, reachable: $reachable, status: $status, checkedAt: $checkedAt);
 			$checked++;
-			if ($reachable === false) {
+			if ($this->probeAndRecord(reference: $reference, checkedAt: $checkedAt) === false) {
 				$unreachable++;
 			}
 		}
@@ -111,4 +109,23 @@ class DocumentReferenceCheck extends TimedJob {
 
 		return ['checked' => $checked, 'unreachable' => $unreachable];
 	}//end checkAll()
+
+	/**
+	 * Probe one reference and record the outcome on it.
+	 *
+	 * @param array<string, mixed> $reference The reference from the window.
+	 * @param string               $checkedAt The moment of this run (ATOM, UTC).
+	 *
+	 * @return bool Whether the reference answered.
+	 *
+	 * @spec openspec/changes/integration-publish-by-reference/specs/publication-document-references/spec.md#requirement-broken-references-are-shown-before-readers-find-them-req-pbr-003
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 */
+	private function probeAndRecord(array $reference, string $checkedAt): bool {
+		$status = $this->probe->status(url: (string)($reference['url'] ?? ''));
+		$reachable = $this->probe::isReachable(status: $status);
+		$this->references->recordCheck(reference: $reference, reachable: $reachable, status: $status, checkedAt: $checkedAt);
+
+		return $reachable;
+	}//end probeAndRecord()
 }//end class

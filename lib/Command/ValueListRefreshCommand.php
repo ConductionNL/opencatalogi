@@ -96,28 +96,43 @@ class ValueListRefreshCommand extends MaintenanceCommand {
 	 * @return array<int, string>
 	 *
 	 * @spec openspec/changes/archive/2026-12-03-value-lists-refresh-from-the-command-line/specs/maintenance-commands/spec.md#requirement-the-value-lists-are-refreshed-from-the-command-line-req-imc-004
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	private static function refreshLines(array $results, int $failed): array {
 		$lines = [];
 		foreach ($results as $key => $result) {
-			$error = ($result['error'] ?? null);
-			if ($error !== null) {
-				$lines[] = self::outcomePrefix(success: false) . $key . ': ' . $error;
-				continue;
-			}
-
-			$lines[] = self::outcomePrefix(success: true) . sprintf(
-				'%s: %d created, %d updated, %d deprecated',
-				$key,
-				(int) ($result['created'] ?? 0),
-				(int) ($result['updated'] ?? 0),
-				(int) ($result['deprecated'] ?? 0)
-			);
+			$lines[] = self::listLine(key: (string) $key, result: $result);
 		}
 
 		$lines[] = sprintf('Refreshed %d value lists, %d failed.', count($results), $failed);
 
 		return $lines;
 	}//end refreshLines()
+
+	/**
+	 * The line of one list: its counts, or its error.
+	 *
+	 * @param string               $key    The list.
+	 * @param array<string, mixed> $result The list's result.
+	 *
+	 * @return string
+	 *
+	 * @spec openspec/changes/archive/2026-12-03-value-lists-refresh-from-the-command-line/specs/maintenance-commands/spec.md#requirement-the-value-lists-are-refreshed-from-the-command-line-req-imc-004
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 */
+	private static function listLine(string $key, array $result): string {
+		$error = ($result['error'] ?? null);
+		if ($error !== null) {
+			return self::outcomePrefix(success: false) . $key . ': ' . $error;
+		}
+
+		return self::outcomePrefix(success: true) . sprintf(
+			'%s: %d created, %d updated, %d deprecated',
+			$key,
+			(int) ($result['created'] ?? 0),
+			(int) ($result['updated'] ?? 0),
+			(int) ($result['deprecated'] ?? 0)
+		);
+	}//end listLine()
 
 }//end class

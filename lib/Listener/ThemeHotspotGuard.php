@@ -111,6 +111,7 @@ class ThemeHotspotGuard implements IEventListener {
 	 * @return void
 	 *
 	 * @spec openspec/changes/archive/2026-11-25-theme-archive-hotspot/specs/publication-retention-lifecycle/spec.md#requirement-an-administrator-marks-a-subject-as-an-archive-hotspot-req-tha-001
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	private function guard(ObjectCreatingEvent|ObjectUpdatingEvent $event, array $pair): void {
 		[$written, $stored] = $pair;
@@ -125,6 +126,22 @@ class ThemeHotspotGuard implements IEventListener {
 			return;
 		}
 
+		$this->applyMarking(event: $event, written: $written);
+
+	}//end guard()
+
+	/**
+	 * Appraise the subject's retention for its marking and stamp since when it is marked.
+	 *
+	 * @param ObjectCreatingEvent|ObjectUpdatingEvent $event   The pre-save event.
+	 * @param ObjectEntity                            $written The object as written.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/archive/2026-11-25-theme-archive-hotspot/specs/publication-retention-lifecycle/spec.md#requirement-an-administrator-marks-a-subject-as-an-archive-hotspot-req-tha-001
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 */
+	private function applyMarking(ObjectCreatingEvent|ObjectUpdatingEvent $event, ObjectEntity $written): void {
 		$marked = $this->change->isMarked(entity: $written);
 		$written->setRetention(self::appraised(retention: ($written->getRetention() ?? []), marked: $marked));
 		$since = null;
@@ -133,8 +150,7 @@ class ThemeHotspotGuard implements IEventListener {
 		}
 
 		$event->setModifiedData(array_merge($event->getModifiedData(), ['archiveHotspotSince' => $since]));
-
-	}//end guard()
+	}//end applyMarking()
 
 	/**
 	 * Why the marking change may not be saved, or null when it may.

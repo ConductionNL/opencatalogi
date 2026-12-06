@@ -81,6 +81,7 @@ class Broadcast extends TimedJob {
 	 * @SuppressWarnings(PHPMD.UnusedFormalParameter)
 	 *
 	 * @spec openspec/specs/dashboard/spec.md#requirement-broadcast-this-directory-to-external-instances-cron-every-4-hours-dir-007
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	protected function run($argument): void {
 		try {
@@ -93,18 +94,31 @@ class Broadcast extends TimedJob {
 			// Log successful completion.
 			$this->logger->info('Successfully completed scheduled broadcast of OpenCatalogi directory');
 		} catch (\Exception $e) {
-			// Log the error for debugging purposes.
-			$this->logger->error(
-				message: 'Failed to complete scheduled broadcast: ' . $e->getMessage(),
-				context: [
-					'exception' => $e,
-					'trace' => $e->getTraceAsString(),
-				]
-			);
+			$this->logFailure(exception: $e);
 
 			// Re-throw the exception to mark the job as failed.
 			throw $e;
 		}//end try
 
 	}//end run()
+
+	/**
+	 * Log a failed broadcast with its trace, for debugging.
+	 *
+	 * @param \Exception $exception What stopped the broadcast.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/dashboard/spec.md#requirement-broadcast-this-directory-to-external-instances-cron-every-4-hours-dir-007
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 */
+	private function logFailure(\Exception $exception): void {
+		$this->logger->error(
+			message: 'Failed to complete scheduled broadcast: ' . $exception->getMessage(),
+			context: [
+				'exception' => $exception,
+				'trace' => $exception->getTraceAsString(),
+			]
+		);
+	}//end logFailure()
 }//end class

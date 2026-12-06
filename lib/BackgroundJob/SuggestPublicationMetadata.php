@@ -207,6 +207,7 @@ class SuggestPublicationMetadata extends QueuedJob {
 	 * @return array<int, mixed> The catalogue rows.
 	 *
 	 * @spec openspec/changes/woo-metadata-suggestions/specs/woo-metadata-suggestions/spec.md#requirement-missing-woo-metadata-is-proposed-from-data-the-instance-holds-req-wms-001
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	private function catalogRows(): array {
 		$catalogRegister = trim($this->config->getValueString('opencatalogi', 'catalog_register', ''));
@@ -216,17 +217,33 @@ class SuggestPublicationMetadata extends QueuedJob {
 		}
 
 		try {
-			$result = $this->openRegister->objectService()->searchObjectsPaginated(
-				query: ['@self' => ['register' => $catalogRegister, 'schema' => $catalogSchema], '_limit' => self::CATALOG_PAGE],
-				_rbac: false,
-				_multitenancy: false
-			);
+			return $this->firstCatalogPage(target: ['register' => $catalogRegister, 'schema' => $catalogSchema]);
 		} catch (\Throwable $e) {
 			return [];
 		}
+	}//end catalogRows()
+
+	/**
+	 * The first page of catalogues in the register and schema, read past RBAC.
+	 *
+	 * @param array{register: string, schema: string} $target The catalogue register and schema.
+	 *
+	 * @return array<int, mixed> The catalogue rows.
+	 *
+	 * @throws \Throwable When OpenRegister cannot be read.
+	 *
+	 * @spec openspec/changes/woo-metadata-suggestions/specs/woo-metadata-suggestions/spec.md#requirement-missing-woo-metadata-is-proposed-from-data-the-instance-holds-req-wms-001
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 */
+	private function firstCatalogPage(array $target): array {
+		$result = $this->openRegister->objectService()->searchObjectsPaginated(
+			query: ['@self' => $target, '_limit' => self::CATALOG_PAGE],
+			_rbac: false,
+			_multitenancy: false
+		);
 
 		return (array)($result['results'] ?? []);
-	}//end catalogRows()
+	}//end firstCatalogPage()
 
 	/**
 	 * One OpenRegister organisation, null when it cannot be read.

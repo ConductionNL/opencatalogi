@@ -179,6 +179,7 @@ class CatalogCacheEventListener implements IEventListener {
 	 * @return void
 	 *
 	 * @spec openspec/specs/catalogs/spec.md
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	private function refreshCatalogCache(Event $event, array $catalog): void {
 		if ($event instanceof ObjectDeletedEvent) {
@@ -190,6 +191,21 @@ class CatalogCacheEventListener implements IEventListener {
 			return;
 		}
 
+		$this->warmUp(event: $event, catalog: $catalog);
+	}//end refreshCatalogCache()
+
+	/**
+	 * Warm up the cache of a created or updated catalog and log which it was.
+	 *
+	 * @param Event                              $event   The object event.
+	 * @param array{entity: object, slug: mixed} $catalog The catalog object and its slug.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/catalogs/spec.md
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 */
+	private function warmUp(Event $event, array $catalog): void {
 		$this->catalogiService->warmupCatalogCache($catalog['slug']);
 		$eventType = 'update';
 		if ($event instanceof ObjectCreatedEvent) {
@@ -201,5 +217,5 @@ class CatalogCacheEventListener implements IEventListener {
 			context: ['catalogId' => $catalog['entity']->getUuid(), 'slug' => $catalog['slug']]
 		);
 
-	}//end refreshCatalogCache()
+	}//end warmUp()
 }//end class

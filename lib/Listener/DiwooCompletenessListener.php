@@ -101,6 +101,7 @@ class DiwooCompletenessListener implements IEventListener {
 	 * @return void
 	 *
 	 * @spec openspec/changes/archive/2026-11-25-diwoo-metadata-on-the-publication
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	private function check(ObjectCreatingEvent|ObjectUpdatingEvent $event): void {
 		$scope = $this->scopeOf(event: $event);
@@ -108,16 +109,49 @@ class DiwooCompletenessListener implements IEventListener {
 			return;
 		}
 
-		[$entity, $declared] = $scope;
-		$data = array_merge(($entity->getObject() ?? []), $event->getModifiedData());
+		$data = array_merge(($scope[0]->getObject() ?? []), $event->getModifiedData());
 		$errors = [];
 		$modified = $this->fieldRules()->normalised(data: $data, errors: $errors);
-		$data = array_merge($data, $modified);
-		$errors = array_merge($errors, $this->fieldRules()->validityErrors(data: $data));
+		$errors = array_merge($errors, $this->metadataErrors(data: array_merge($data, $modified), scope: $scope));
+
+		$this->refuseOrNormalise(event: $event, outcome: ['errors' => $errors, 'modified' => $modified]);
+	}//end check()
+
+	/**
+	 * The validity errors of the normalised data, plus the mandatory-field errors when the publication must be complete.
+	 *
+	 * @param array<string, mixed>          $data  The data the save writes, normalised.
+	 * @param array{0: ObjectEntity, 1: bool} $scope The object and whether a category declares its schema.
+	 *
+	 * @return array<string, mixed> The errors per field.
+	 *
+	 * @spec openspec/changes/archive/2026-11-25-diwoo-metadata-on-the-publication
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 */
+	private function metadataErrors(array $data, array $scope): array {
+		[$entity, $declared] = $scope;
+		$errors = $this->fieldRules()->validityErrors(data: $data);
 		if ($this->mustBeComplete(data: $data, declared: $declared) === true) {
 			$errors = array_merge($errors, $this->mandatoryErrors(data: $data, entity: $entity));
 		}
 
+		return $errors;
+	}//end metadataErrors()
+
+	/**
+	 * Stop the save when the metadata has errors; otherwise add the normalised values to the data it writes.
+	 *
+	 * @param ObjectCreatingEvent|ObjectUpdatingEvent                         $event   The pre-save event.
+	 * @param array{errors: array<string, mixed>, modified: array<string, mixed>} $outcome The field errors and the normalised values.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/archive/2026-11-25-diwoo-metadata-on-the-publication
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 */
+	private function refuseOrNormalise(ObjectCreatingEvent|ObjectUpdatingEvent $event, array $outcome): void {
+		$errors = $outcome['errors'];
+		$modified = $outcome['modified'];
 		if ($errors !== []) {
 			$event->setErrors(['message' => self::REFUSAL . ': ' . implode(', ', array_keys($errors)), 'fields' => $errors]);
 			$event->stopPropagation();
@@ -128,7 +162,7 @@ class DiwooCompletenessListener implements IEventListener {
 			$event->setModifiedData(array_merge($event->getModifiedData(), $modified));
 		}
 
-	}//end check()
+	}//end refuseOrNormalise()
 
 	/**
 	 * The object a pre-save event writes and whether a category declares its schema,

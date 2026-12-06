@@ -96,27 +96,42 @@ class DiwooSitemapReconciliation extends TimedJob {
 	 * @return void
 	 *
 	 * @spec openspec/changes/archive/2026-11-25-woo-national-output-assurance/specs/woo-compliance/spec.md#requirement-the-sitemaps-are-reconciled-against-the-register-daily-req-wno-003
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
 	 * @SuppressWarnings(PHPMD.UnusedFormalParameter) The job signature; the job takes no argument.
 	 */
 	protected function run($argument): void {
 		foreach ($this->reconcile() as $result) {
-			if ($result['complete'] === false) {
-				$subject = $result['catalog'] . '/' . $result['category'];
-				$this->logger->warning('[DiwooSitemapReconciliation] ' . $subject . ' incomplete: ' . (string)$result['reason']);
-			}
-
-			if ($result['missing'] === [] && $result['extra'] === []) {
-				continue;
-			}
-
-			$this->incidents->raise(
-				kind: self::INCIDENT_KIND,
-				subject: $result['catalog'] . '/' . $result['category'],
-				message: count($result['missing']) . ' public document(s) missing from the sitemap, '
-					. count($result['extra']) . ' listed that the register does not hold publicly'
-			);
+			$this->report(result: $result);
 		}
 	}//end run()
+
+	/**
+	 * Warn about an incomplete category, and raise an incident when documents are missing or extra.
+	 *
+	 * @param array<string, mixed> $result One category's result.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/archive/2026-11-25-woo-national-output-assurance/specs/woo-compliance/spec.md#requirement-the-sitemaps-are-reconciled-against-the-register-daily-req-wno-003
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 */
+	private function report(array $result): void {
+		$subject = $result['catalog'] . '/' . $result['category'];
+		if ($result['complete'] === false) {
+			$this->logger->warning('[DiwooSitemapReconciliation] ' . $subject . ' incomplete: ' . (string)$result['reason']);
+		}
+
+		if ($result['missing'] === [] && $result['extra'] === []) {
+			return;
+		}
+
+		$this->incidents->raise(
+			kind: self::INCIDENT_KIND,
+			subject: $subject,
+			message: count($result['missing']) . ' public document(s) missing from the sitemap, '
+				. count($result['extra']) . ' listed that the register does not hold publicly'
+		);
+	}//end report()
 
 	/**
 	 * Reconcile every category of every Woo catalogue and store the results.
@@ -168,9 +183,56 @@ class DiwooSitemapReconciliation extends TimedJob {
 	 * @param string $category The sitemap file of the category.
 	 *
 	 * @return array<string, mixed> The result.
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	private function reconcileCategory(string $catalog, string $category): array {
-		$result = [
+		$result = $this->uncheckedResult(catalog: $catalog, category: $category);
+
+		try {
+			$register = $this->sitemaps->publicDocumentLocations(catalogSlug: $catalog, categoryCode: $category);
+			$listed = $this->listedLocations(catalog: $catalog, category: $category);
+		} catch (\Throwable $e) {
+			$result['reason'] = $e->getMessage();
+			return $result;
+		}
+
+		return array_merge($result, self::comparison(register: $register, listed: $listed));
+	}//end reconcileCategory()
+
+	/**
+	 * The counts and differences between the register's public documents and what the sitemap lists.
+	 *
+	 * @param array{publications: int, locations: list<string>} $register The register's public document locations.
+	 * @param list<string>                                     $listed   The locations the sitemap pages list.
+	 *
+	 * @return array<string, mixed> The compared part of the result, complete.
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 */
+	private static function comparison(array $register, array $listed): array {
+		return [
+			'publications' => $register['publications'],
+			'expected' => count($register['locations']),
+			'listed' => count($listed),
+			'missing' => array_values(array_diff($register['locations'], $listed)),
+			'extra' => array_values(array_diff($listed, $register['locations'])),
+			'complete' => true,
+		];
+	}//end comparison()
+
+	/**
+	 * One category's result before anything is compared: nothing counted, not complete.
+	 *
+	 * @param string $catalog  The catalogue slug.
+	 * @param string $category The sitemap file of the category.
+	 *
+	 * @return array<string, mixed> The result.
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 */
+	private function uncheckedResult(string $catalog, string $category): array {
+		return [
 			'catalog' => $catalog,
 			'category' => $category,
 			'publications' => 0,
@@ -182,24 +244,7 @@ class DiwooSitemapReconciliation extends TimedJob {
 			'complete' => false,
 			'reason' => null,
 		];
-
-		try {
-			$register = $this->sitemaps->publicDocumentLocations(catalogSlug: $catalog, categoryCode: $category);
-			$listed = $this->listedLocations(catalog: $catalog, category: $category);
-		} catch (\Throwable $e) {
-			$result['reason'] = $e->getMessage();
-			return $result;
-		}
-
-		$result['publications'] = $register['publications'];
-		$result['expected'] = count($register['locations']);
-		$result['listed'] = count($listed);
-		$result['missing'] = array_values(array_diff($register['locations'], $listed));
-		$result['extra'] = array_values(array_diff($listed, $register['locations']));
-		$result['complete'] = true;
-
-		return $result;
-	}//end reconcileCategory()
+	}//end uncheckedResult()
 
 	/**
 	 * The document locations of every page the category's sitemap index names.
@@ -239,16 +284,37 @@ class DiwooSitemapReconciliation extends TimedJob {
 	 * @return DOMXPath The XPath, with `s` for the sitemap namespace.
 	 *
 	 * @throws RuntimeException When the response is an error or not XML.
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	private function readXml(XMLResponse $response, string $what): DOMXPath {
 		if ($response->getStatus() !== 200) {
 			throw new RuntimeException($what . ' answered HTTP ' . $response->getStatus());
 		}
 
+		$xpath = new DOMXPath(self::parsedXml(xml: $response->render(), what: $what));
+		$xpath->registerNamespace('s', StandardsVersionService::SITEMAP_NAMESPACE);
+
+		return $xpath;
+	}//end readXml()
+
+	/**
+	 * Parse XML without letting libxml's errors leak into the request.
+	 *
+	 * @param string $xml  The rendered XML.
+	 * @param string $what What it is, for the reason.
+	 *
+	 * @return DOMDocument
+	 *
+	 * @throws RuntimeException When it is not readable XML.
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 */
+	private static function parsedXml(string $xml, string $what): DOMDocument {
 		$dom = new DOMDocument();
 		$previous = libxml_use_internal_errors(true);
 		try {
-			$parsed = $dom->loadXML($response->render());
+			$parsed = $dom->loadXML($xml);
 		} finally {
 			libxml_clear_errors();
 			libxml_use_internal_errors($previous);
@@ -258,11 +324,8 @@ class DiwooSitemapReconciliation extends TimedJob {
 			throw new RuntimeException($what . ' is not readable XML');
 		}
 
-		$xpath = new DOMXPath($dom);
-		$xpath->registerNamespace('s', StandardsVersionService::SITEMAP_NAMESPACE);
-
-		return $xpath;
-	}//end readXml()
+		return $dom;
+	}//end parsedXml()
 
 	/**
 	 * The trimmed text of every node a path selects.

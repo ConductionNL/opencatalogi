@@ -1,17 +1,17 @@
 {
-  "measured_at": "2026-12-06T02:48:45Z",
-  "commit": "3a7380d68fc3cb21cc623c5b704bde4b7ef5257e",
+  "measured_at": "2026-12-06T04:57:24Z",
+  "commit": "1a149d5b66f530015ef5cca020746f94932c3f95",
   "tool_version": "estimator sha256:606ef9509508; lizard 1.24.3; jscpd 4.0.5; profile five-star",
   "tolerance": 0.01,
-  "overall": 4.86,
+  "overall": 4.87,
   "overall_range": [
-    4.86,
-    4.88
+    4.87,
+    4.89
   ],
   "properties": {
     "volume": null,
-    "duplication": 4.34,
-    "unit_size": 4.66,
+    "duplication": 4.35,
+    "unit_size": 4.68,
     "unit_complexity": 4.89,
     "unit_interfacing": 4.74,
     "module_coupling": 5.44,

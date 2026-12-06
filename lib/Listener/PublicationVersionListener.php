@@ -75,6 +75,7 @@ class PublicationVersionListener implements IEventListener {
 	 * @psalm-suppress InvalidArgument OpenRegister events extend OCP Event.
 	 *
 	 * @spec openspec/changes/archive/2026-11-25-publication-withdrawal-aftercare/specs/publications/spec.md#requirement-a-corrected-publication-keeps-its-earlier-public-versions-reachable-req-pwa-001
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	public function handle(Event $event): void {
 		if ($event instanceof ObjectUpdatingEvent === false) {
@@ -82,13 +83,27 @@ class PublicationVersionListener implements IEventListener {
 		}
 
 		$old = $event->getOldObject();
-		$new = $event->getNewObject();
-		if ($old === null || $this->isPublication(schema: (string)$new->getSchema()) === false) {
+		if ($old === null || $this->isPublication(schema: (string)$event->getNewObject()->getSchema()) === false) {
 			return;
 		}
 
+		$this->keepEarlierVersion(event: $event);
+	}//end handle()
+
+	/**
+	 * Snapshot the old version when the update replaces a public one; refuse the update when that fails.
+	 *
+	 * @param ObjectUpdatingEvent $event The pre-save event of a publication with an old version.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/archive/2026-11-25-publication-withdrawal-aftercare/specs/publications/spec.md#requirement-a-corrected-publication-keeps-its-earlier-public-versions-reachable-req-pwa-001
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 */
+	private function keepEarlierVersion(ObjectUpdatingEvent $event): void {
+		$old = $event->getOldObject();
 		try {
-			if ($this->versions->replacesPublicVersion(old: $old, new: $new) === true) {
+			if ($this->versions->replacesPublicVersion(old: $old, new: $event->getNewObject()) === true) {
 				$this->versions->snapshot(old: $old);
 			}
 		} catch (Throwable $e) {
@@ -100,7 +115,7 @@ class PublicationVersionListener implements IEventListener {
 			$event->stopPropagation();
 		}
 
-	}//end handle()
+	}//end keepEarlierVersion()
 
 	/**
 	 * Whether the written object is a publication.

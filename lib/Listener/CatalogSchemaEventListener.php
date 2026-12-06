@@ -72,6 +72,7 @@ class CatalogSchemaEventListener implements IEventListener {
 	 * @psalm-suppress InvalidArgument OpenRegister events extend OCP Event.
 	 *
 	 * @spec openspec/specs/catalogs/spec.md
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	public function handle(Event $event): void {
 		if ($event instanceof ObjectCreatingEvent === false
@@ -81,15 +82,7 @@ class CatalogSchemaEventListener implements IEventListener {
 		}
 
 		try {
-			$modified = $this->catalogRewrites(event: $event);
-			if ($modified === []) {
-				return;
-			}
-
-			// Merge with any previously-set modifications from other listeners on the
-			// same event, then publish the combined payload back to the event so the
-			// mapper picks it up before the row is written.
-			$event->setModifiedData(array_merge($event->getModifiedData(), $modified));
+			$this->applyRewrites(event: $event, modified: $this->catalogRewrites(event: $event));
 		} catch (\Exception $e) {
 			// Pre-save listeners must NOT block the user's save: log and let
 			// the original (un-rewritten) payload flow through.
@@ -100,6 +93,28 @@ class CatalogSchemaEventListener implements IEventListener {
 		}//end try
 
 	}//end handle()
+
+	/**
+	 * Add the catalogue's rewrites to the data the save writes.
+	 *
+	 * @param ObjectCreatingEvent|ObjectUpdatingEvent $event    The pre-save event.
+	 * @param array<string, mixed>                    $modified The keys to rewrite, none when the object is no catalog.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/catalogs/spec.md
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 */
+	private function applyRewrites(ObjectCreatingEvent|ObjectUpdatingEvent $event, array $modified): void {
+		if ($modified === []) {
+			return;
+		}
+
+		// Merge with any previously-set modifications from other listeners on the
+		// same event, then publish the combined payload back to the event so the
+		// mapper picks it up before the row is written.
+		$event->setModifiedData(array_merge($event->getModifiedData(), $modified));
+	}//end applyRewrites()
 
 	/**
 	 * The rewritten registers and schemas of the catalog an event saves.

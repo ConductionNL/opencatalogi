@@ -91,6 +91,7 @@ class PublicationRelationsListener implements IEventListener {
 	 * @return void
 	 *
 	 * @spec openspec/changes/publication-relations-place-and-source-ids/specs/publications/spec.md#requirement-a-publication-carries-its-source-identifiers-searchable-req-prs-003
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	private function check(ObjectCreatingEvent|ObjectUpdatingEvent $event, ObjectEntity $object): void {
 		if ($this->isPublication(object: $object) === false) {
@@ -105,12 +106,27 @@ class PublicationRelationsListener implements IEventListener {
 			return;
 		}
 
+		self::mirrorCaseReference(event: $event, data: $data);
+
+	}//end check()
+
+	/**
+	 * Add the case reference to the source identifiers the save writes, when it is not there yet.
+	 *
+	 * @param ObjectCreatingEvent|ObjectUpdatingEvent $event The pre-save event.
+	 * @param array<string, mixed>                    $data  The publication as it would be written.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/publication-relations-place-and-source-ids/specs/publications/spec.md#requirement-a-publication-carries-its-source-identifiers-searchable-req-prs-003
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 */
+	private static function mirrorCaseReference(ObjectCreatingEvent|ObjectUpdatingEvent $event, array $data): void {
 		$identifiers = (new PublicationLinkRules())->withMirroredCaseReference(data: $data);
 		if ($identifiers !== null) {
 			$event->setModifiedData(array_merge($event->getModifiedData(), ['sourceIdentifiers' => $identifiers]));
 		}
-
-	}//end check()
+	}//end mirrorCaseReference()
 
 	/**
 	 * Whether the object is a publication of the configured register and schema.

@@ -115,21 +115,35 @@ class TermRollListener implements IEventListener {
 			return;
 		}
 
-		try {
-			$end = $this->roll->roll(date: $endDate);
-		} catch (TermRollUnavailableException $e) {
-			$event->setErrors(['message' => $e->getMessage()]);
-			$event->stopPropagation();
-			return;
-		}
-
-		if ($end['at']->format('U.u') === $endDate->format('U.u')) {
+		$end = $this->rolledOrRefused(event: $event, endDate: $endDate);
+		if ($end === null || $end['at']->format('U.u') === $endDate->format('U.u')) {
 			return;
 		}
 
 		$event->setModifiedData(array_merge($event->getModifiedData(), $this->rolledFields(end: $end, endDate: $endDate)));
 
 	}//end rollEndDate()
+
+	/**
+	 * Roll the end date, or refuse the save and answer null when the calendar cannot be read.
+	 *
+	 * @param ObjectCreatingEvent|ObjectUpdatingEvent $event   The pre-save event.
+	 * @param DateTimeImmutable                       $endDate The end date as written.
+	 *
+	 * @return array{at: DateTimeImmutable, unrolledAt: DateTimeImmutable|null, rolledBy: string|null}|null
+	 *
+	 * @spec openspec/changes/archive/2026-11-21-inspection-period-rolls-on-the-calendar/specs/publication-inspection-and-the-national-indexes/spec.md#requirement-an-end-date-written-through-the-api-is-rolled-req-ipr-002
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 */
+	private function rolledOrRefused(ObjectCreatingEvent|ObjectUpdatingEvent $event, DateTimeImmutable $endDate): ?array {
+		try {
+			return $this->roll->roll(date: $endDate);
+		} catch (TermRollUnavailableException $e) {
+			$event->setErrors(['message' => $e->getMessage()]);
+			$event->stopPropagation();
+			return null;
+		}
+	}//end rolledOrRefused()
 
 	/**
 	 * The fields a rolled end date writes: the rolled date, the date as written and what rolled it.
