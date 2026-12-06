@@ -95,6 +95,8 @@ class CompletenessListener implements IEventListener {
 	 * @param ObjectUpdatingEvent $event The update.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	private function evaluate(ObjectUpdatingEvent $event): void {
 		$new         = $event->getNewObject();
@@ -104,16 +106,31 @@ class CompletenessListener implements IEventListener {
 		try {
 			$value = $this->completeness->evaluate(publication: $publication, object: $new);
 		} catch (\Throwable $e) {
-			$this->logger->warning(
-				'[CompletenessListener] The completeness of publication ' . (string)$new->getUuid()
-				. ' could not be evaluated, so the stored value is kept: ' . $e->getMessage()
-			);
-			$this->write(event: $event, properties: $this->completeness->storedProperties(previous: (array)$previous));
+			$this->keepStoredValue(event: $event, reason: $e->getMessage());
 			return;
 		}
 
 		$this->write(event: $event, properties: $this->completeness->propertiesFor(value: $value, previous: (array)$previous));
 	}//end evaluate()
+
+	/**
+	 * Keep the stored completeness of a publication whose evaluation failed, and say why.
+	 *
+	 * @param ObjectUpdatingEvent $event  The update.
+	 * @param string              $reason Why the evaluation failed.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#task-3.2
+	 */
+	private function keepStoredValue(ObjectUpdatingEvent $event, string $reason): void {
+		$previous = $event->getOldObject()?->getObject() ?? [];
+		$this->logger->warning(
+			'[CompletenessListener] The completeness of publication ' . (string)$event->getNewObject()->getUuid()
+			. ' could not be evaluated, so the stored value is kept: ' . $reason
+		);
+		$this->write(event: $event, properties: $this->completeness->storedProperties(previous: (array)$previous));
+	}//end keepStoredValue()
 
 	/**
 	 * Add properties to the data the event stores, replacing what the caller sent for them.
