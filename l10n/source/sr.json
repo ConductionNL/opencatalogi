@@ -216,7 +216,11 @@
         "{type}s successfully locked": "{type} су успешно закључани",
         "{type}s successfully unlocked": "{type} су успешно откључани",
         "{type}s successfully validated": "{type} су успешно валидирани",
-        "{uploaded} / {total} files uploaded": "{uploaded} / {total} датотека отпремљено",
+        "_{uploaded} / {total} file uploaded_::_{uploaded} / {total} files uploaded_": [
+            "{uploaded} / {total} датотека отпремљена",
+            "{uploaded} / {total} датотеке отпремљене",
+            "{uploaded} / {total} датотека отпремљено"
+        ],
         "• After changing schema configuration that affects existing publications": "• Након промене конфигурације схеме која утиче на постојеће објаве",
         "• After updating the schema to apply new validation rules": "• Након ажурирања схеме ради примене нових правила валидације",
         "• To refresh computed properties or auto-generated fields": "• Ради освежавања израчунатих својстава или аутоматски генерисаних поља",
@@ -350,8 +354,16 @@
         "Facet type": "Тип фасете",
         "Failed": "Неуспешно",
         "Failed listings:": "Неуспели уноси:",
-        "Failed to depublish {count} object(s)": "Неуспешно депубликовање {count} објекта",
-        "Failed to publish {count} object(s)": "Неуспешно објављивање {count} објекта",
+        "_Failed to depublish {count} object_::_Failed to depublish {count} objects_": [
+            "Неуспешно депубликовање {count} објекта",
+            "Неуспешно депубликовање {count} објекта",
+            "Неуспешно депубликовање {count} објеката"
+        ],
+        "_Failed to publish {count} object_::_Failed to publish {count} objects_": [
+            "Неуспешно објављивање {count} објекта",
+            "Неуспешно објављивање {count} објекта",
+            "Неуспешно објављивање {count} објеката"
+        ],
         "Featured:": "Истакнуто:",
         "File Actions": "Радње над датотекама",
         "File name": "Назив датотеке",

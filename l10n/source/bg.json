@@ -216,7 +216,10 @@
         "{type}s successfully locked": "{type} са заключени успешно",
         "{type}s successfully unlocked": "{type} са отключени успешно",
         "{type}s successfully validated": "{type} са валидирани успешно",
-        "{uploaded} / {total} files uploaded": "{uploaded} / {total} файла качени",
+        "_{uploaded} / {total} file uploaded_::_{uploaded} / {total} files uploaded_": [
+            "{uploaded} / {total} файл качен",
+            "{uploaded} / {total} файла качени"
+        ],
         "• After changing schema configuration that affects existing publications": "• След промяна на конфигурацията на схемата, която засяга съществуващи публикации",
         "• After updating the schema to apply new validation rules": "• След актуализиране на схемата за прилагане на нови правила за валидиране",
         "• To refresh computed properties or auto-generated fields": "• За опресняване на изчислени свойства или автоматично генерирани полета",
@@ -350,8 +353,14 @@
         "Facet type": "Тип фасет",
         "Failed": "Неуспешно",
         "Failed listings:": "Неуспешни записи:",
-        "Failed to depublish {count} object(s)": "Неуспешно депубликуване на {count} обект(и)",
-        "Failed to publish {count} object(s)": "Неуспешно публикуване на {count} обект(и)",
+        "_Failed to depublish {count} object_::_Failed to depublish {count} objects_": [
+            "Неуспешно депубликуване на {count} обект",
+            "Неуспешно депубликуване на {count} обекта"
+        ],
+        "_Failed to publish {count} object_::_Failed to publish {count} objects_": [
+            "Неуспешно публикуване на {count} обект",
+            "Неуспешно публикуване на {count} обекта"
+        ],
         "Featured:": "Препоръчано:",
         "File Actions": "Действия с файлове",
         "File name": "Име на файл",

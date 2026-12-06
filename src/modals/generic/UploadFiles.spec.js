@@ -61,6 +61,10 @@ const publicationB = {
  * @param {object} [vars] Placeholder values.
  * @return {string}
  */
+function nPlural(app, one, many, count, vars = {}) {
+	return t(app, count === 1 ? one : many, vars)
+}
+
 function t(app, text, vars = {}) {
 	if (text === 'No label') return NO_LABEL
 	return text.replace(/{(\w+)}/g, (match, key) =>
@@ -73,7 +77,7 @@ function t(app, text, vars = {}) {
  */
 function mountUploadFiles() {
 	return mount(UploadFiles, {
-		global: { mocks: { t, n: t } },
+		global: { mocks: { t, n: nPlural } },
 	})
 }
 
@@ -156,6 +160,7 @@ describe('UploadFiles label selection', () => {
 		jest.spyOn(console, 'error').mockImplementation(() => {})
 		// The script block calls Nextcloud's global `t` (window.t).
 		global.t = t
+		global.n = nPlural
 		global.fetch = jest.fn((url) =>
 			Promise.resolve({
 				ok: true,
@@ -180,6 +185,7 @@ describe('UploadFiles label selection', () => {
 		navigationStore.setDialog(null)
 		delete global.fetch
 		delete global.t
+		delete global.n
 		jest.restoreAllMocks()
 	})
 
@@ -427,6 +433,7 @@ describe('UploadFiles duplicate check on opening', () => {
 	beforeEach(async () => {
 		jest.spyOn(console, 'info').mockImplementation(() => {})
 		global.t = t
+		global.n = nPlural
 		// The publication's files answer only when the spec says so.
 		const filesAnswer = new Promise((resolve) => {
 			answerFiles = (results) =>
@@ -467,6 +474,7 @@ describe('UploadFiles duplicate check on opening', () => {
 		objectStore.setCollection('publicationAttachments', [])
 		delete global.fetch
 		delete global.t
+		delete global.n
 		jest.restoreAllMocks()
 	})
 

@@ -216,7 +216,10 @@
         "{type}s successfully locked": "{type}-t u kyçën me sukses",
         "{type}s successfully unlocked": "{type}-t u shkyçën me sukses",
         "{type}s successfully validated": "{type}-t u vërtetuan me sukses",
-        "{uploaded} / {total} files uploaded": "{uploaded} / {total} skedarë të ngarkuar",
+        "_{uploaded} / {total} file uploaded_::_{uploaded} / {total} files uploaded_": [
+            "{uploaded} / {total} skedar i ngarkuar",
+            "{uploaded} / {total} skedarë të ngarkuar"
+        ],
         "• After changing schema configuration that affects existing publications": "• Pasi të keni ndryshuar konfigurimin e skemës që ndikon në botimet ekzistuese",
         "• After updating the schema to apply new validation rules": "• Pasi të keni përditësuar skemën për të zbatuar rregulla të reja vërtetimi",
         "• To refresh computed properties or auto-generated fields": "• Për të rifreskuar vetitë e llogaritura ose fushat e gjeneruara automatikisht",
@@ -350,8 +353,14 @@
         "Facet type": "Lloji i fasetës",
         "Failed": "Dështoi",
         "Failed listings:": "Listime të dështuara:",
-        "Failed to depublish {count} object(s)": "Dështoi çbotimi i {count} objekti(eve)",
-        "Failed to publish {count} object(s)": "Dështoi botimi i {count} objekti(eve)",
+        "_Failed to depublish {count} object_::_Failed to depublish {count} objects_": [
+            "Dështoi çbotimi i {count} objekti",
+            "Dështoi çbotimi i {count} objekteve"
+        ],
+        "_Failed to publish {count} object_::_Failed to publish {count} objects_": [
+            "Dështoi botimi i {count} objekti",
+            "Dështoi botimi i {count} objekteve"
+        ],
         "Featured:": "E veçuar:",
         "File Actions": "Veprime Skedari",
         "File name": "Emri i skedarit",

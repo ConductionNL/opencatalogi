@@ -216,7 +216,10 @@
         "{type}s successfully locked": "{type} ögeleri başarıyla kilitlendi",
         "{type}s successfully unlocked": "{type} ögelerinin kilidi başarıyla açıldı",
         "{type}s successfully validated": "{type} ögeleri başarıyla doğrulandı",
-        "{uploaded} / {total} files uploaded": "{uploaded} / {total} dosya yüklendi",
+        "_{uploaded} / {total} file uploaded_::_{uploaded} / {total} files uploaded_": [
+            "{uploaded} / {total} dosya yüklendi",
+            "{uploaded} / {total} dosya yüklendi"
+        ],
         "• After changing schema configuration that affects existing publications": "• Mevcut yayınları etkileyen şema yapılandırması değiştirildikten sonra",
         "• After updating the schema to apply new validation rules": "• Yeni doğrulama kurallarını uygulamak için şema güncellendikten sonra",
         "• To refresh computed properties or auto-generated fields": "• Hesaplanan özellikleri veya otomatik oluşturulan alanları yenilemek için",
@@ -350,8 +353,14 @@
         "Facet type": "Faset türü",
         "Failed": "Başarısız",
         "Failed listings:": "Başarısız listeler:",
-        "Failed to depublish {count} object(s)": "{count} nesne yayından kaldırılamadı",
-        "Failed to publish {count} object(s)": "{count} nesne yayımlanamadı",
+        "_Failed to depublish {count} object_::_Failed to depublish {count} objects_": [
+            "{count} nesne yayından kaldırılamadı",
+            "{count} nesne yayından kaldırılamadı"
+        ],
+        "_Failed to publish {count} object_::_Failed to publish {count} objects_": [
+            "{count} nesne yayımlanamadı",
+            "{count} nesne yayımlanamadı"
+        ],
         "Featured:": "Öne çıkan:",
         "File Actions": "Dosya Eylemleri",
         "File name": "Dosya adı",

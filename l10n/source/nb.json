@@ -216,7 +216,10 @@
         "{type}s successfully locked": "{type}er ble låst",
         "{type}s successfully unlocked": "{type}er ble låst opp",
         "{type}s successfully validated": "{type}er ble validert",
-        "{uploaded} / {total} files uploaded": "{uploaded} / {total} filer lastet opp",
+        "_{uploaded} / {total} file uploaded_::_{uploaded} / {total} files uploaded_": [
+            "{uploaded} / {total} fil lastet opp",
+            "{uploaded} / {total} filer lastet opp"
+        ],
         "• After changing schema configuration that affects existing publications": "• Etter endring av skjemakonfigurasjon som påvirker eksisterende publikasjoner",
         "• After updating the schema to apply new validation rules": "• Etter oppdatering av skjemaet for å bruke nye valideringsregler",
         "• To refresh computed properties or auto-generated fields": "• For å oppdatere beregnede egenskaper eller automatisk genererte felter",
@@ -350,8 +353,14 @@
         "Facet type": "Fasettype",
         "Failed": "Mislyktes",
         "Failed listings:": "Mislykkede oppføringer:",
-        "Failed to depublish {count} object(s)": "Klarte ikke å avpublisere {count} objekt(er)",
-        "Failed to publish {count} object(s)": "Klarte ikke å publisere {count} objekt(er)",
+        "_Failed to depublish {count} object_::_Failed to depublish {count} objects_": [
+            "Klarte ikke å avpublisere {count} objekt",
+            "Klarte ikke å avpublisere {count} objekter"
+        ],
+        "_Failed to publish {count} object_::_Failed to publish {count} objects_": [
+            "Klarte ikke å publisere {count} objekt",
+            "Klarte ikke å publisere {count} objekter"
+        ],
         "Featured:": "Fremhevet:",
         "File Actions": "Filhandlinger",
         "File name": "Filnavn",

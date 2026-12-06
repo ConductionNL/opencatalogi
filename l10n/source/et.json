@@ -216,7 +216,10 @@
         "{type}s successfully locked": "{type} edukalt lukustatud",
         "{type}s successfully unlocked": "{type} edukalt lukust avatud",
         "{type}s successfully validated": "{type} edukalt valideeritud",
-        "{uploaded} / {total} files uploaded": "{uploaded} / {total} faili üles laaditud",
+        "_{uploaded} / {total} file uploaded_::_{uploaded} / {total} files uploaded_": [
+            "{uploaded} / {total} faili üles laaditud",
+            "{uploaded} / {total} faili üles laaditud"
+        ],
         "• After changing schema configuration that affects existing publications": "• Pärast olemasolevaid väljaandeid mõjutava skeemiseadistuse muutmist",
         "• After updating the schema to apply new validation rules": "• Pärast skeemi uuendamist uute valideerimisreeglite rakendamiseks",
         "• To refresh computed properties or auto-generated fields": "• Arvutatud omaduste või automaatselt loodud väljade värskendamiseks",
@@ -350,8 +353,14 @@
         "Facet type": "Faseti tüüp",
         "Failed": "Ebaõnnestus",
         "Failed listings:": "Ebaõnnestunud kirjed:",
-        "Failed to depublish {count} object(s)": "{count} objekti avaldamisest eemaldamine ebaõnnestus",
-        "Failed to publish {count} object(s)": "{count} objekti avaldamine ebaõnnestus",
+        "_Failed to depublish {count} object_::_Failed to depublish {count} objects_": [
+            "{count} objekti avaldamisest eemaldamine ebaõnnestus",
+            "{count} objekti avaldamisest eemaldamine ebaõnnestus"
+        ],
+        "_Failed to publish {count} object_::_Failed to publish {count} objects_": [
+            "{count} objekti avaldamine ebaõnnestus",
+            "{count} objekti avaldamine ebaõnnestus"
+        ],
         "Featured:": "Esiletõstetud:",
         "File Actions": "Failitoimingud",
         "File name": "Faili nimi",

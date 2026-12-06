@@ -216,7 +216,10 @@
         "{type}s successfully locked": "Els {type}s s'han bloquejat correctament",
         "{type}s successfully unlocked": "Els {type}s s'han desbloquejat correctament",
         "{type}s successfully validated": "Els {type}s s'han validat correctament",
-        "{uploaded} / {total} files uploaded": "{uploaded} / {total} fitxers pujats",
+        "_{uploaded} / {total} file uploaded_::_{uploaded} / {total} files uploaded_": [
+            "{uploaded} / {total} fitxer pujat",
+            "{uploaded} / {total} fitxers pujats"
+        ],
         "• After changing schema configuration that affects existing publications": "• Després de canviar la configuració de l'esquema que afecta les publicacions existents",
         "• After updating the schema to apply new validation rules": "• Després d'actualitzar l'esquema per aplicar noves regles de validació",
         "• To refresh computed properties or auto-generated fields": "• Per actualitzar propietats calculades o camps generats automàticament",
@@ -350,8 +353,14 @@
         "Facet type": "Tipus de faceta",
         "Failed": "Ha fallat",
         "Failed listings:": "Llistes fallides:",
-        "Failed to depublish {count} object(s)": "No s'ha pogut despublicar {count} objecte/s",
-        "Failed to publish {count} object(s)": "No s'ha pogut publicar {count} objecte/s",
+        "_Failed to depublish {count} object_::_Failed to depublish {count} objects_": [
+            "No s'ha pogut despublicar {count} objecte",
+            "No s'han pogut despublicar {count} objectes"
+        ],
+        "_Failed to publish {count} object_::_Failed to publish {count} objects_": [
+            "No s'ha pogut publicar {count} objecte",
+            "No s'han pogut publicar {count} objectes"
+        ],
         "Featured:": "Destacat:",
         "File Actions": "Accions de fitxer",
         "File name": "Nom del fitxer",

@@ -101,6 +101,7 @@ function saved() {
 
 beforeAll(() => {
 	global.t = translate
+	global.n = (app, one, many, count, vars) => translate(app, count === 1 ? one : many, vars)
 })
 
 beforeEach(() => {
@@ -260,7 +261,7 @@ describe('MassPublishObjects', () => {
 			.mockRejectedValue(new Error('refused'))
 		const wrapper = open(MassPublishObjects)
 		await wrapper.vm.publishObjects()
-		expect(wrapper.vm.error).toBe('Failed to publish 2 object(s)')
+		expect(wrapper.vm.error).toBe('Failed to publish 2 objects')
 		expect(wrapper.vm.success).toBe(true)
 		expect(wrapper.vm.loading).toBe(false)
 		expect(catalogStore.fetchPublications).toHaveBeenCalledTimes(1)
@@ -404,7 +405,7 @@ describe('MassDepublishObjects', () => {
 		objectStore.saveObject.mockRejectedValue(new Error('refused'))
 		const wrapper = open(MassDepublishObjects)
 		await wrapper.vm.depublishObjects()
-		expect(wrapper.vm.error).toBe('Failed to depublish 1 object(s)')
+		expect(wrapper.vm.error).toBe('Failed to depublish 1 object')
 		expect(wrapper.vm.success).toBe(null)
 		expect(catalogStore.fetchPublications).not.toHaveBeenCalled()
 		// The shared shell turns the dialog closing into `close`; opening it does nothing.

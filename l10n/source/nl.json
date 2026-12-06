@@ -320,6 +320,11 @@
         "{type}s successfully locked": "{type}s succesvol vergrendeld",
         "{type}s successfully unlocked": "{type}s succesvol ontgrendeld",
         "{type}s successfully validated": "{type}s succesvol gevalideerd",
+        "_{uploaded} / {total} file uploaded_::_{uploaded} / {total} files uploaded_": [
+            "{uploaded} / {total} bestand geüpload",
+            "{uploaded} / {total} bestanden geüpload"
+        ],
+        "{uploaded} / {total} file uploaded": "{uploaded} / {total} bestand geüpload",
         "{uploaded} / {total} files uploaded": "{uploaded} / {total} bestanden geüpload",
         "• After changing schema configuration that affects existing publications": "• Na het wijzigen van schemaconfiguratie die bestaande publicaties beïnvloedt",
         "• After updating the schema to apply new validation rules": "• Na het bijwerken van het schema om nieuwe validatieregels toe te passen",
@@ -465,9 +470,19 @@
         "Failed": "Mislukt",
         "Failed listings:": "Mislukte vermeldingen:",
         "Failed to add directory": "Directory toevoegen mislukt",
-        "Failed to depublish {count} object(s)": "{count} object(en) depubliceren mislukt",
+        "_Failed to depublish {count} object_::_Failed to depublish {count} objects_": [
+            "{count} object depubliceren mislukt",
+            "{count} objecten depubliceren mislukt"
+        ],
+        "Failed to depublish {count} object": "{count} object depubliceren mislukt",
+        "Failed to depublish {count} objects": "{count} objecten depubliceren mislukt",
         "Failed to load directory:": "Directory laden mislukt:",
-        "Failed to publish {count} object(s)": "{count} object(en) publiceren mislukt",
+        "_Failed to publish {count} object_::_Failed to publish {count} objects_": [
+            "{count} object publiceren mislukt",
+            "{count} objecten publiceren mislukt"
+        ],
+        "Failed to publish {count} object": "{count} object publiceren mislukt",
+        "Failed to publish {count} objects": "{count} objecten publiceren mislukt",
         "Failed to save listing": "Listing opslaan mislukt",
         "Failed to save sync options": "Synchronisatie-opties opslaan mislukt",
         "Failed to synchronize directories": "Synchroniseren van directories mislukt",

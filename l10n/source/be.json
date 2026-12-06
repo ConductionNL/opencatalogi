@@ -216,7 +216,11 @@
         "{type}s successfully locked": "{type} паспяхова заблакаваны",
         "{type}s successfully unlocked": "{type} паспяхова разблакаваны",
         "{type}s successfully validated": "{type} паспяхова правераны",
-        "{uploaded} / {total} files uploaded": "{uploaded} / {total} файлаў запампавана",
+        "_{uploaded} / {total} file uploaded_::_{uploaded} / {total} files uploaded_": [
+            "{uploaded} / {total} файл запампаваны",
+            "{uploaded} / {total} файлы запампаваны",
+            "{uploaded} / {total} файлаў запампавана"
+        ],
         "• After changing schema configuration that affects existing publications": "• Пасля змены канфігурацыі схемы, якая ўплывае на існуючыя публікацыі",
         "• After updating the schema to apply new validation rules": "• Пасля абнаўлення схемы для прымянення новых правілаў праверкі",
         "• To refresh computed properties or auto-generated fields": "• Для абнаўлення вылічаных уласцівасцей або аўтаматычна генераваных палёў",
@@ -350,8 +354,16 @@
         "Facet type": "Тып фасета",
         "Failed": "Не атрымалася",
         "Failed listings:": "Няўдалыя лістынгі:",
-        "Failed to depublish {count} object(s)": "Не атрымалася зняць з публікацыі {count} аб'ект(аў)",
-        "Failed to publish {count} object(s)": "Не атрымалася апублікаваць {count} аб'ект(аў)",
+        "_Failed to depublish {count} object_::_Failed to depublish {count} objects_": [
+            "Не атрымалася зняць з публікацыі {count} аб'ект",
+            "Не атрымалася зняць з публікацыі {count} аб'екты",
+            "Не атрымалася зняць з публікацыі {count} аб'ектаў"
+        ],
+        "_Failed to publish {count} object_::_Failed to publish {count} objects_": [
+            "Не атрымалася апублікаваць {count} аб'ект",
+            "Не атрымалася апублікаваць {count} аб'екты",
+            "Не атрымалася апублікаваць {count} аб'ектаў"
+        ],
         "Featured:": "Рэкамендаваныя:",
         "File Actions": "Дзеянні з файлам",
         "File name": "Назва файла",

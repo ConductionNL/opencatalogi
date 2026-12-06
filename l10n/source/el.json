@@ -216,7 +216,10 @@
         "{type}s successfully locked": "Τα {type} κλειδώθηκαν με επιτυχία",
         "{type}s successfully unlocked": "Τα {type} ξεκλειδώθηκαν με επιτυχία",
         "{type}s successfully validated": "Τα {type} επικυρώθηκαν με επιτυχία",
-        "{uploaded} / {total} files uploaded": "{uploaded} / {total} αρχεία μεταφορτώθηκαν",
+        "_{uploaded} / {total} file uploaded_::_{uploaded} / {total} files uploaded_": [
+            "{uploaded} / {total} αρχείο μεταφορτώθηκε",
+            "{uploaded} / {total} αρχεία μεταφορτώθηκαν"
+        ],
         "• After changing schema configuration that affects existing publications": "• Μετά την αλλαγή της διαμόρφωσης σχήματος που επηρεάζει υφιστάμενες δημοσιεύσεις",
         "• After updating the schema to apply new validation rules": "• Μετά την ενημέρωση του σχήματος για την εφαρμογή νέων κανόνων επικύρωσης",
         "• To refresh computed properties or auto-generated fields": "• Για ανανέωση υπολογισμένων ιδιοτήτων ή αυτόματα δημιουργημένων πεδίων",
@@ -350,8 +353,14 @@
         "Facet type": "Τύπος όψης",
         "Failed": "Απέτυχε",
         "Failed listings:": "Αποτυχημένες καταχωρίσεις:",
-        "Failed to depublish {count} object(s)": "Αποτυχία αποδημοσίευσης {count} αντικειμένου/-ων",
-        "Failed to publish {count} object(s)": "Αποτυχία δημοσίευσης {count} αντικειμένου/-ων",
+        "_Failed to depublish {count} object_::_Failed to depublish {count} objects_": [
+            "Αποτυχία αποδημοσίευσης {count} αντικειμένου",
+            "Αποτυχία αποδημοσίευσης {count} αντικειμένων"
+        ],
+        "_Failed to publish {count} object_::_Failed to publish {count} objects_": [
+            "Αποτυχία δημοσίευσης {count} αντικειμένου",
+            "Αποτυχία δημοσίευσης {count} αντικειμένων"
+        ],
         "Featured:": "Προβεβλημένο:",
         "File Actions": "Ενέργειες Αρχείου",
         "File name": "Όνομα αρχείου",
