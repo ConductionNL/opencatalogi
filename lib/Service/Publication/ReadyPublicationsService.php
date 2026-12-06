@@ -91,7 +91,7 @@ class ReadyPublicationsService {
 		$results = [];
 		foreach ((array)($page['results'] ?? []) as $row) {
 			$publication = self::asArray(row: $row);
-			if (self::isReady(publication: $publication, since: $since, caseReference: $caseReference) === true
+			if (self::isReady(publication: $publication, filter: ['since' => $since, 'caseReference' => $caseReference]) === true
 				&& self::carries(publication: $publication, pair: $pair) === true
 			) {
 				$results[] = self::shown(publication: $publication);
@@ -159,13 +159,15 @@ class ReadyPublicationsService {
 	 * The query already asks for these; the check is repeated so a backend that
 	 * ignores a filter can never widen the answer.
 	 *
-	 * @param array<string, mixed>   $publication   The publication.
-	 * @param DateTimeImmutable|null $since         The moment, or none.
-	 * @param string|null            $caseReference The case reference, or none.
+	 * @param array<string, mixed>                                            $publication The publication.
+	 * @param array{since: DateTimeImmutable|null, caseReference: string|null} $filter      The moment and the case reference, or none.
 	 *
 	 * @return bool
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
-	private static function isReady(array $publication, ?DateTimeImmutable $since, ?string $caseReference): bool {
+	private static function isReady(array $publication, array $filter): bool {
+		['since' => $since, 'caseReference' => $caseReference] = $filter;
 		if (($publication['status'] ?? null) !== 'approved') {
 			return false;
 		}

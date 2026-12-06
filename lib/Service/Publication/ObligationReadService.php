@@ -98,7 +98,7 @@ class ObligationReadService implements ObligationReadServiceInterface {
 		$sources = $this->loadSources();
 		$overview = $this->overview->assemble(sources: $sources, obligationsBySource: $this->answersOf(sources: $sources), now: $moment);
 
-		return $this->summarise(overview: $overview, sources: $sources, now: $moment);
+		return $this->summarise(overview: $overview, context: ['sources' => $sources, 'now' => $moment]);
 	}//end read()
 
 	/**
@@ -159,12 +159,13 @@ class ObligationReadService implements ObligationReadServiceInterface {
 	 * Add the totals and the per-source rows the page shows.
 	 *
 	 * @param array<string, mixed> $overview The assembled overview.
-	 * @param array<int, array<string, mixed>> $sources The registered sources.
-	 * @param DateTimeImmutable $now The moment.
+	 * @param array{sources: array<int, array<string, mixed>>, now: DateTimeImmutable} $context The registered sources and the moment.
 	 *
 	 * @return array<string, mixed> The overview with its summaries.
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
-	private function summarise(array $overview, array $sources, DateTimeImmutable $now): array {
+	private function summarise(array $overview, array $context): array {
+		['sources' => $sources, 'now' => $now] = $context;
 		$obligations = $overview['obligations'];
 		$bySource = $this->outstandingBySource(obligations: $obligations, sources: $sources);
 

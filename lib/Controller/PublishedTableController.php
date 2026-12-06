@@ -88,7 +88,7 @@ class PublishedTableController extends Controller {
 	#[NoCSRFRequired]
 	#[AnonRateLimit(limit: 120, period: 60)]
 	public function rows(string $catalogSlug, string $publicationId, string $tableId): Response {
-		$table = $this->readableTable(catalogSlug: $catalogSlug, publicationId: $publicationId, tableId: $tableId);
+		$table = $this->readableTable(address: ['catalogSlug' => $catalogSlug, 'publicationId' => $publicationId, 'tableId' => $tableId]);
 		if ($table === null) {
 			return $this->notFound(tableId: $tableId);
 		}
@@ -140,7 +140,7 @@ class PublishedTableController extends Controller {
 	#[NoCSRFRequired]
 	#[AnonRateLimit(limit: 120, period: 60)]
 	public function dictionary(string $catalogSlug, string $publicationId, string $tableId): Response {
-		$table = $this->readableTable(catalogSlug: $catalogSlug, publicationId: $publicationId, tableId: $tableId);
+		$table = $this->readableTable(address: ['catalogSlug' => $catalogSlug, 'publicationId' => $publicationId, 'tableId' => $tableId]);
 		if ($table === null) {
 			return $this->notFound(tableId: $tableId);
 		}
@@ -174,15 +174,15 @@ class PublishedTableController extends Controller {
 	 * The table, when the catalogue exists, the table belongs to the publication,
 	 * its rows are imported, and the caller may read the publication.
 	 *
-	 * @param string $catalogSlug The catalogue.
-	 * @param string $publicationId The publication.
-	 * @param string $tableId The table.
+	 * @param array{catalogSlug: string, publicationId: string, tableId: string} $address The catalogue, the publication and the table.
 	 *
 	 * @return array<string, mixed>|null The table record, or null.
 	 *
 	 * @spec openspec/changes/open-data-table-query-and-dictionary/specs/open-data-tables/spec.md#requirement-anyone-queries-the-rows-of-a-public-table-req-odt-002
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
-	private function readableTable(string $catalogSlug, string $publicationId, string $tableId): ?array {
+	private function readableTable(array $address): ?array {
+		['catalogSlug' => $catalogSlug, 'publicationId' => $publicationId, 'tableId' => $tableId] = $address;
 		if ($this->catalogs->getCatalogBySlug($catalogSlug) === null) {
 			return null;
 		}

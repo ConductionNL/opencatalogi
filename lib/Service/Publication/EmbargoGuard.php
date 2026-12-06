@@ -93,7 +93,7 @@ class EmbargoGuard {
 	 * @spec openspec/changes/publication-schedule-guards/tasks.md#task-1.1
 	 */
 	public function check(array $old, array $new, ?IUser $caller, ?DateTimeImmutable $now = null): ?array {
-		if (self::releasesEarly(old: $old, new: $new, now: $now) === false || $this->mayLift(caller: $caller) === true) {
+		if (self::releasesEarly(versions: ['old' => $old, 'new' => $new], now: $now) === false || $this->mayLift(caller: $caller) === true) {
 			return null;
 		}
 
@@ -120,15 +120,17 @@ class EmbargoGuard {
 	/**
 	 * Whether the write changes the date of a publication under embargo to an earlier or unreadable one.
 	 *
-	 * @param array<string, mixed>   $old The publication as stored.
-	 * @param array<string, mixed>   $new The publication as it would be stored.
-	 * @param DateTimeImmutable|null $now The moment to judge at; now when omitted.
+	 * @param array{old: array<string, mixed>, new: array<string, mixed>} $versions The publication as stored (`old`) and as it
+	 *                                                                            would be stored (`new`).
+	 * @param DateTimeImmutable|null                                      $now      The moment to judge at; now when omitted.
 	 *
 	 * @return bool
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
-	private static function releasesEarly(array $old, array $new, ?DateTimeImmutable $now): bool {
-		$stored = ($old[self::PROPERTY] ?? null);
-		$next = ($new[self::PROPERTY] ?? null);
+	private static function releasesEarly(array $versions, ?DateTimeImmutable $now): bool {
+		$stored = ($versions['old'][self::PROPERTY] ?? null);
+		$next = ($versions['new'][self::PROPERTY] ?? null);
 		if (self::isEmpty(value: $stored) === true || self::isEmpty(value: $next) === true || $next === $stored) {
 			return false;
 		}

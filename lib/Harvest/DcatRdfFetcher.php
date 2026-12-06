@@ -107,7 +107,7 @@ class DcatRdfFetcher extends PagedBatchFetcher {
 		$url      = $read->sourceUrl();
 		$response = $read->page(url: $url, accept: 'text/turtle, application/rdf+xml;q=0.9');
 		$body     = (string) $response->getBody();
-		$format   = $this->formatOf(read: $read, contentType: $response->getHeaderLine('Content-Type'), body: $body);
+		$format   = $this->formatOf(read: $read, answer: ['contentType' => $response->getHeaderLine('Content-Type'), 'body' => $body]);
 
 		$graph = new Graph();
 		try {
@@ -139,15 +139,16 @@ class DcatRdfFetcher extends PagedBatchFetcher {
 	/**
 	 * The serialisation to parse: the feed's, else the answer's media type, else the first character.
 	 *
-	 * @param HarvestRead $read        The run.
-	 * @param string      $contentType The answer's Content-Type.
-	 * @param string      $body        The document.
+	 * @param HarvestRead                              $read   The run.
+	 * @param array{contentType: string, body: string} $answer The answer's Content-Type and the document.
 	 *
 	 * @return string turtle or rdfxml.
 	 *
 	 * @spec openspec/changes/harvest-protocol-plugins/tasks.md#task-1.2
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
-	private function formatOf(HarvestRead $read, string $contentType, string $body): string {
+	private function formatOf(HarvestRead $read, array $answer): string {
+		['contentType' => $contentType, 'body' => $body] = $answer;
 		$format = $read->config(key: 'format');
 		if (in_array($format, self::FORMATS, true) === true) {
 			return $format;

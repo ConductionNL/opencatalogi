@@ -835,7 +835,7 @@ class WooService implements TransparencyWorkflowServiceInterface {
 			throw new RuntimeException('OpenRegister WOO register/schema unavailable');
 		}
 
-		$data = $this->batchAssessment(objectService: $objectService, batchId: $batchId, assessmentId: $assessmentId);
+		$data = $this->batchAssessment(objectService: $objectService, ids: ['batch' => $batchId, 'assessment' => $assessmentId]);
 		$uid = $this->signedInUid();
 
 		$refusal = $this->redactor->verificationRefusal(assessment: $data, batchId: $batchId, fallbackOwner: $uid);
@@ -852,17 +852,18 @@ class WooService implements TransparencyWorkflowServiceInterface {
 	/**
 	 * An assessment of this batch, so a path cannot reach another batch's document.
 	 *
-	 * @param object $objectService The OR ObjectService.
-	 * @param string $batchId The batch uuid.
-	 * @param string $assessmentId The assessment uuid.
+	 * @param object                                     $objectService The OR ObjectService.
+	 * @param array{batch: string, assessment: string} $ids           The batch uuid and the assessment uuid.
 	 *
 	 * @return array<string, mixed> The assessment.
 	 *
 	 * @throws RuntimeException When either is missing, or the assessment is not the batch's.
 	 *
 	 * @spec openspec/changes/archive/2026-11-29-woo-document-assessment-screen/specs/woo-transparency/spec.md#requirement-a-person-marks-a-redaction-verified-before-it-can-be-published-req-wda-004
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
-	private function batchAssessment(object $objectService, string $batchId, string $assessmentId): array {
+	private function batchAssessment(object $objectService, array $ids): array {
+		['batch' => $batchId, 'assessment' => $assessmentId] = $ids;
 		try {
 			$batch = $this->plainArray(object: $objectService->find($batchId));
 			$data = $this->plainArray(object: $objectService->find($assessmentId));

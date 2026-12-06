@@ -264,7 +264,7 @@ class WooReadinessService implements HarvesterReadinessServiceInterface {
 	 */
 	private function checkIncidentGroup(): array {
 		if (trim($this->config->getValueString(self::APP_NAME, PipelineIncidentSettings::GROUP_KEY, '')) === '') {
-			return $this->buildCheck(id: 'incident-group', status: 'fail', reason: 'nobody receives pipeline failures');
+			return ($this->buildCheck(id: 'incident-group', status: 'fail') + ['reason' => 'nobody receives pipeline failures']);
 		}
 
 		return $this->buildCheck(id: 'incident-group', status: 'pass');
@@ -450,12 +450,12 @@ class WooReadinessService implements HarvesterReadinessServiceInterface {
 		$response = $this->safeFetch(url: "$baseUrl/robots.txt");
 
 		if ($response['ok'] === false) {
-			$checks[] = $this->buildCheck(id: 'robots-txt', status: 'fail', reason: $response['reason']);
+			$checks[] = ($this->buildCheck(id: 'robots-txt', status: 'fail') + ['reason' => $response['reason']]);
 			return false;
 		}
 
 		if (str_contains($response['body'], '/sitemaps/') === false) {
-			$checks[] = $this->buildCheck(id: 'robots-txt', status: 'fail', reason: 'missing-sitemap-reference');
+			$checks[] = ($this->buildCheck(id: 'robots-txt', status: 'fail') + ['reason' => 'missing-sitemap-reference']);
 			return false;
 		}
 
@@ -674,11 +674,11 @@ class WooReadinessService implements HarvesterReadinessServiceInterface {
 
 		if ($version['status'] === StandardsVersionService::STATUS_BEHIND) {
 			$reason = 'declared-' . $version['declared'] . '-published-' . $version['published'];
-			return $this->buildCheck(id: 'diwoo-standard-version', status: 'fail', reason: $reason);
+			return ($this->buildCheck(id: 'diwoo-standard-version', status: 'fail') + ['reason' => $reason]);
 		}
 
 		if ($version['status'] === StandardsVersionService::STATUS_UNKNOWN) {
-			return $this->buildCheck(id: 'diwoo-standard-version', status: 'skipped', reason: 'standard-version-unreadable');
+			return ($this->buildCheck(id: 'diwoo-standard-version', status: 'skipped') + ['reason' => 'standard-version-unreadable']);
 		}
 
 		return $this->buildCheck(id: 'diwoo-standard-version', status: 'pass');
@@ -746,11 +746,11 @@ class WooReadinessService implements HarvesterReadinessServiceInterface {
 				$reason = 'registration-pending';
 			}
 
-			return $this->buildCheck(id: 'registration', status: 'skipped', reason: $reason);
+			return ($this->buildCheck(id: 'registration', status: 'skipped') + ['reason' => $reason]);
 		}
 
 		if (rtrim($registration['registeredUrl'], '/') !== rtrim($baseUrl, '/')) {
-			return $this->buildCheck(id: 'registration', status: 'fail', reason: 'url-mismatch');
+			return ($this->buildCheck(id: 'registration', status: 'fail') + ['reason' => 'url-mismatch']);
 		}
 
 		return $this->buildCheck(id: 'registration', status: 'pass');
@@ -792,30 +792,20 @@ class WooReadinessService implements HarvesterReadinessServiceInterface {
 	/**
 	 * Build a single check-result entry.
 	 *
+	 * A failed or skipped check adds its machine-readable `reason` after these two keys.
+	 *
 	 * @param string $id The check id.
 	 * @param string $status One of `pass`, `fail`, `skipped`.
-	 * @param string|null $reason The machine-readable failure/skip reason, when applicable.
-	 * @param string|null $catalogSlug The catalog slug the check belongs to, when applicable.
 	 *
 	 * @return array<string, mixed> The check entry.
 	 *
 	 * @spec exclude Data-shape helper; no independent domain behavior.
 	 */
-	private function buildCheck(string $id, string $status, ?string $reason = null, ?string $catalogSlug = null): array {
-		$entry = [
+	private function buildCheck(string $id, string $status): array {
+		return [
 			'id' => $id,
 			'status' => $status,
 		];
-
-		if ($reason !== null) {
-			$entry['reason'] = $reason;
-		}
-
-		if ($catalogSlug !== null) {
-			$entry['catalogSlug'] = $catalogSlug;
-		}
-
-		return $entry;
 	}//end buildCheck()
 
 	/**

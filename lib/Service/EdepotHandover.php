@@ -154,7 +154,7 @@ class EdepotHandover {
 			return $transfer;
 		}
 
-		return self::afterList(transfer: $transfer, list: $list, moment: self::moment(now: $now));
+		return self::afterList(transfer: $transfer, check: ['list' => $list, 'moment' => self::moment(now: $now)]);
 	}//end refresh()
 
 	/**
@@ -226,12 +226,14 @@ class EdepotHandover {
 	 * The transfer state after OpenRegister's list: unchanged while it runs, ended with a reason when it failed.
 	 *
 	 * @param array<string, mixed> $transfer The stored state.
-	 * @param array<string, mixed> $list OpenRegister's transfer list.
-	 * @param string $moment The moment of the check.
+	 * @param array{list: array<string, mixed>, moment: string} $check OpenRegister's transfer list and the moment of the check.
 	 *
 	 * @return array<string, mixed> The new state.
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
-	private static function afterList(array $transfer, array $list, string $moment): array {
+	private static function afterList(array $transfer, array $check): array {
+		['list' => $list, 'moment' => $moment] = $check;
 		$status = self::ENDED[(string)($list['status'] ?? '')] ?? null;
 		if ($status === null) {
 			return $transfer;

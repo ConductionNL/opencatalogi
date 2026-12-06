@@ -95,7 +95,7 @@ class RuleCategoryStamp {
 	 */
 	public function categoryFor(array $record, array $typeNames): ?string {
 		foreach ($this->collections->collections() as $collection) {
-			$category = $this->categoryUnder(record: $record, typeNames: $typeNames, collection: $collection);
+			$category = $this->categoryUnder(candidate: ['record' => $record, 'typeNames' => $typeNames], collection: $collection);
 			if ($category === null) {
 				continue;
 			}
@@ -114,17 +114,19 @@ class RuleCategoryStamp {
 	/**
 	 * The category one collection files the record under, or null when it does not publish it.
 	 *
-	 * @param array<string, mixed> $record The record.
-	 * @param array<int, string> $typeNames The names the record's schema goes by.
-	 * @param array<string, mixed> $collection The collection.
+	 * @param array{record: array<string, mixed>, typeNames: array<int, string>} $candidate  The record, and the names its schema goes by.
+	 * @param array<string, mixed>                                              $collection The collection.
 	 *
 	 * @return string|null The category code.
 	 *
 	 * @throws UnreadableRuleException When a condition cannot be read.
 	 *
 	 * @SuppressWarnings(PHPMD.StaticAccess) PublicationRuleService::categoryOf() is a pure static function.
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
-	private function categoryUnder(array $record, array $typeNames, array $collection): ?string {
+	private function categoryUnder(array $candidate, array $collection): ?string {
+		['record' => $record, 'typeNames' => $typeNames] = $candidate;
 		$type = trim((string)($collection['recordType'] ?? ''));
 		if ($type === '' || in_array($type, $typeNames, true) === false) {
 			return null;

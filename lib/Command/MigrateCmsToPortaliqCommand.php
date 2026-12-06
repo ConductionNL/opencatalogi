@@ -182,7 +182,7 @@ class MigrateCmsToPortaliqCommand extends Command {
 	 * @spec openspec/specs/portal-content/spec.md#requirement-a-page-becomes-a-portal-page-req-cms-101
 	 */
 	private function moveKind(array $run): ?array {
-		$rows = $this->read(objectService: $run['objectService'], schema: $run['kind'], output: $run['output']);
+		$rows = $this->read(run: $run);
 		if ($rows === null) {
 			return null;
 		}
@@ -227,15 +227,16 @@ class MigrateCmsToPortaliqCommand extends Command {
 	/**
 	 * Read one source schema's rows, or null when they cannot be read.
 	 *
-	 * @param object $objectService The OpenRegister ObjectService.
-	 * @param string $schema The schema slug.
-	 * @param OutputInterface $output Console output stream.
+	 * @param array<string, mixed> $run The run: `objectService` (the OpenRegister ObjectService), `kind` (the schema slug)
+	 *                                  and `output` (the console output stream).
 	 *
 	 * @return array<int, mixed>|null The rows, or null on failure.
 	 *
 	 * @spec openspec/specs/portal-content/spec.md#requirement-a-page-becomes-a-portal-page-req-cms-101
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
-	private function read(object $objectService, string $schema, OutputInterface $output): ?array {
+	private function read(array $run): ?array {
+		['objectService' => $objectService, 'kind' => $schema, 'output' => $output] = $run;
 		try {
 			$rows = $objectService->searchObjectsBySlug(
 				CmsMigrationServiceInterface::SOURCE_REGISTER,
