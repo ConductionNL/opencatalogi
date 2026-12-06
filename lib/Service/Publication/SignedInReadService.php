@@ -204,6 +204,7 @@ class SignedInReadService {
 	 * @param string                 $id        The UUID.
 	 *
 	 * @return object|null
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
 	private function find(array $registers, array $schemas, string $id): ?object {
 		$objectService = $this->settings->getObjectService();
@@ -211,11 +212,25 @@ class SignedInReadService {
 			return null;
 		}
 
-		foreach (array_filter($registers, 'is_numeric') as $register) {
-			foreach (array_filter($schemas, 'is_numeric') as $schema) {
+		return self::firstIn(objectService: $objectService, lookup: ['registers' => $registers, 'schemas' => $schemas, 'id' => $id]);
+	}//end find()
+
+	/**
+	 * The first numeric register and schema pair that holds the publication, RBAC off.
+	 *
+	 * @param object               $objectService OpenRegister's ObjectService.
+	 * @param array<string, mixed> $lookup        The registers, the schemas and the UUID (`id`).
+	 *
+	 * @return object|null
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
+	 */
+	private static function firstIn(object $objectService, array $lookup): ?object {
+		foreach (array_filter($lookup['registers'], 'is_numeric') as $register) {
+			foreach (array_filter($lookup['schemas'], 'is_numeric') as $schema) {
 				try {
 					$object = $objectService->find(
-						id: $id,
+						id: $lookup['id'],
 						options: new ObjectFindOptions(register: (int)$register, schema: (int)$schema),
 						_rbac: false,
 						_multitenancy: false
@@ -231,7 +246,7 @@ class SignedInReadService {
 		}
 
 		return null;
-	}//end find()
+	}//end firstIn()
 
 	/**
 	 * Write the trusted read to OpenRegister's audit trail.

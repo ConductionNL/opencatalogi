@@ -224,9 +224,9 @@ class BatchPublicationWriter {
 	 * Attach every resolved file to the publication, keeping progress on the batch, and answer the summary.
 	 *
 	 * @param array<string, mixed> $publication The stored publication.
-	 * @param array{batch: array<string, mixed>, listings: array<int, array<string, mixed>>, files: array<int, mixed>, keepProgress: callable} $run The batch, its listings, one file per listing and the progress keeper.
+	 * @param array<string, mixed> $run         The batch, its listings, one file per listing and the progress keeper (`keepProgress`).
 	 *
-	 * @return array{id: string, url: string, wooCategory: string, attached: array<int, string>, embeddedTitles: array<string, mixed>} The publication summary.
+	 * @return array<string, mixed> The publication summary: id, url, wooCategory, attached and embeddedTitles.
 	 *
 	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */

@@ -22,16 +22,18 @@ declare(strict_types=1);
 
 namespace Unit\Service;
 
-use OCA\OpenCatalogi\Service\ErrorReport\ErrorReportIntake;
+use DateTimeImmutable;
+use OCA\OpenCatalogi\Service\Publication\InspectionService;
 use OCA\OpenCatalogi\Service\Publication\PublisherFileStamp;
 use OCA\OpenCatalogi\Service\Publication\PublisherIdentity;
+use OCA\OpenCatalogi\Service\Publication\SignedInReadService;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
 use PHPUnit\Framework\TestCase;
 use ReflectionMethod;
 use RuntimeException;
 
 /**
- * The new error report, its storing, and the publisher's RSIN kept on a publication.
+ * A new inspection, the signed-in publication lookup, and the publisher's RSIN kept on a publication.
  */
 class HelperBundlesTest extends TestCase {
 
@@ -50,67 +52,82 @@ class HelperBundlesTest extends TestCase {
 	}
 
 	/**
-	 * A new report carries the publication, the accepting catalogue and its moderators, the trimmed text and status new.
+	 * A new inspection carries its record, type, documents, window and opener, and a fresh 32-hex token.
 	 *
 	 * @return void
 	 */
-	public function testANewReportIsTrimmedAndNew(): void {
-		$report = self::call(
-			class: ErrorReportIntake::class,
-			method: 'newReport',
-			args: [
-				'target' => ['catalog' => 'cat-1', 'moderators' => ['anne']],
-				'posted' => ['publication' => 'pub-1', 'message' => "  Verkeerde bijlage \n"],
-			]
-		);
+	public function testANewInspectionCarriesItsWindowAndAFreshToken(): void {
+		$args = [
+			'opening' => [
+				'record' => ['id' => 'rec-1'],
+				'recordType' => ['recordType' => 'bestemmingsplan'],
+				'documents' => ['doc-1'],
+				'openedBy' => 'anne',
+			],
+			'window' => [
+				'startsAt' => new DateTimeImmutable('2026-12-01T09:00:00+00:00'),
+				'end' => new DateTimeImmutable('2027-01-12T09:00:00+00:00'),
+				'termDays' => 42,
+			],
+		];
+		$first = self::call(class: InspectionService::class, method: 'newInspection', args: $args);
+		$second = self::call(class: InspectionService::class, method: 'newInspection', args: $args);
 
-		$this->assertSame(expected: 'pub-1', actual: $report['publication']);
-		$this->assertSame(expected: 'cat-1', actual: $report['catalog']);
-		$this->assertSame(expected: ['anne'], actual: $report['moderators']);
-		$this->assertSame(expected: 'Verkeerde bijlage', actual: $report['message']);
-		$this->assertSame(expected: 'new', actual: $report['status']);
-		$this->assertMatchesRegularExpression(pattern: '/^\d{4}-\d{2}-\d{2}T/', string: $report['createdAt']);
+		$this->assertSame(expected: 'rec-1', actual: $first['record']);
+		$this->assertSame(expected: 'bestemmingsplan', actual: $first['recordType']);
+		$this->assertSame(expected: ['doc-1'], actual: $first['documents']);
+		$this->assertSame(expected: '2026-12-01T09:00:00+00:00', actual: $first['startDate']);
+		$this->assertSame(expected: '2027-01-12T09:00:00+00:00', actual: $first['endDate']);
+		$this->assertSame(expected: 42, actual: $first['termDays']);
+		$this->assertSame(expected: 'anne', actual: $first['openedBy']);
+		$this->assertMatchesRegularExpression(pattern: '/^[0-9a-f]{32}$/', string: $first['token']);
+		$this->assertNotSame(expected: $first['token'], actual: $second['token']);
 	}
 
 	/**
-	 * Storing a report saves it into the configured register and answers 201 with the stored id.
+	 * The lookup skips non-numeric registers and schemas, survives a pair that throws and answers the first hit.
 	 *
 	 * @return void
 	 */
-	public function testAStoredReportAnswersItsReference(): void {
-		$objects = new class {
+	public function testTheFirstNumericPairHoldingThePublicationAnswers(): void {
+		$objectService = new class {
 			/**
-			 * @var array<int, array<string, mixed>>
+			 * @var array<int, string>
 			 */
-			public array $saved = [];
+			public array $asked = [];
 
 			/**
-			 * Record the save.
+			 * The publication in register 2, schema 5; register 1 throws.
 			 *
-			 * @param array<string, mixed> $object        The object.
-			 * @param mixed                $options       The save options.
-			 * @param bool                 $_rbac         Whether RBAC applies.
-			 * @param bool                 $_multitenancy Whether multitenancy applies.
+			 * @param string $id            The id.
+			 * @param mixed  $options       The find options.
+			 * @param bool   $_rbac         Whether RBAC applies.
+			 * @param bool   $_multitenancy Whether multitenancy applies.
 			 *
-			 * @return array<string, mixed> The stored object.
+			 * @return object|null The publication.
 			 */
-			public function saveObject(array $object, mixed $options, bool $_rbac, bool $_multitenancy): array {
-				$this->saved[] = ['object' => $object, 'target' => $options->target, 'rbac' => $_rbac];
-				return ['@self' => ['id' => 'report-7']];
+			public function find(string $id, mixed $options, bool $_rbac, bool $_multitenancy): ?object {
+				$this->asked[] = $options->register . '/' . $options->schema;
+				if ($options->register === 1) {
+					throw new RuntimeException('not here');
+				}
+
+				if ($options->schema === 5) {
+					return (object) ['id' => $id];
+				}
+
+				return null;
 			}
 		};
-		$into = new ObjectFindTarget(register: 'r', schema: 's');
 
-		$outcome = self::call(
-			class: ErrorReportIntake::class,
-			method: 'store',
-			args: ['objects' => $objects, 'filing' => ['into' => $into, 'report' => ['message' => 'x']]]
+		$found = self::call(
+			class: SignedInReadService::class,
+			method: 'firstIn',
+			args: ['objectService' => $objectService, 'lookup' => ['registers' => [1, 'x', '2'], 'schemas' => [4, 'y', 5], 'id' => 'pub-1']]
 		);
 
-		$this->assertSame(expected: ['status' => 201, 'reference' => 'report-7'], actual: $outcome);
-		$this->assertSame(expected: ['message' => 'x'], actual: $objects->saved[0]['object']);
-		$this->assertSame(expected: $into, actual: $objects->saved[0]['target']);
-		$this->assertFalse($objects->saved[0]['rbac']);
+		$this->assertSame(expected: 'pub-1', actual: $found->id);
+		$this->assertSame(expected: ['1/4', '1/5', '2/4', '2/5'], actual: $objectService->asked);
 	}
 
 	/**
@@ -180,7 +197,7 @@ class HelperBundlesTest extends TestCase {
 	 * @return string|null What record() answers.
 	 */
 	private function record(object $objects): ?string {
-		$stamp = new PublisherFileStamp(identity: $this->createMock(PublisherIdentity::class));
+		$stamp = new PublisherFileStamp(identity: $this->createMock(originalClassName: PublisherIdentity::class));
 		return $stamp->record(
 			objects: $objects,
 			publicationId: 'pub-1',
@@ -213,7 +230,7 @@ class HelperBundlesTest extends TestCase {
 	 * @return void
 	 */
 	public function testAMissingPublicationOrARefusedSaveKeepsNoRsin(): void {
-		$this->assertNull($this->record(objects: self::objects(publication: [])));
-		$this->assertNull($this->record(objects: self::objects(publication: ['title' => 'T'], refuse: true)));
+		$this->assertNull(actual: $this->record(objects: self::objects(publication: [])));
+		$this->assertNull(actual: $this->record(objects: self::objects(publication: ['title' => 'T'], refuse: true)));
 	}
 }//end class

@@ -651,7 +651,7 @@ class PublicationService implements PublicationServiceInterface {
 	 * Search the publications inside a catalogue's (non-empty) register and schema scope.
 	 *
 	 * @param array<string, mixed> $context The catalogue's registers and schemas.
-	 * @param array{query: array<string, mixed>, ids: array<int, string>|null, virtualFacets: array<string, mixed>} $search The normalised query without virtual facet requests, the ids to keep and the virtual facets asked for.
+	 * @param array<string, mixed> $search  The normalised query without virtual facet requests, the ids to keep and the virtual facets asked for.
 	 *
 	 * @return array Search results with pagination and facets.
 	 *

@@ -269,7 +269,7 @@ class MapStoredRefusalGrounds implements IRepairStep {
 	 * Save an assessment with its mapped grounds on the settled list and count the outcome.
 	 *
 	 * @param array{objects: object, target: ObjectFindTarget} $store   OpenRegister's object service and the register and schema.
-	 * @param array{assessment: array<string, mixed>, result: array{mapped: array<int, string>, unmapped: array<int, string>}, tally: array{mapped: int, failed: int, unmapped: array<string, array>}} $mapping The assessment, its mapped grounds and the running tally.
+	 * @param array<string, mixed>                             $mapping The assessment, its mapped grounds (`result`) and the running tally.
 	 *
 	 * @return array{mapped: int, failed: int, unmapped: array<string, array>} The tally.
 	 *

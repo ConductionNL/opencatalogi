@@ -391,86 +391,52 @@ class WooService implements TransparencyWorkflowServiceInterface {
 	 * @throws RuntimeException When OpenRegister or required configuration is unavailable.
 	 *
 	 * @spec openspec/specs/woo-transparency/spec.md#requirement-woo-document-queue-consumes-the-openregister-deck-leaf
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
 	public function createBatch(string $caseReference, array $documents, ?int $boardId = null): array {
-		$store = $this->requireBatchStore();
+		[$objectService, $register, $batchSchema, $assessmentSchema] = $this->requireBatchStore();
 		$this->assertNoOpenBatch(caseReference: $caseReference);
 
+		$now = (new DateTimeImmutable('now', new DateTimeZone('UTC')))->format(DateTimeInterface::ATOM);
+
 		// First persist the assessment objects so we have their ids for the cards.
-		$assessmentRefs = $this->saveAssessments(
-			store: $store,
-			intake: ['caseReference' => $caseReference, 'documents' => $documents]
-		);
-
-		$batchContext = [
-			'caseReference' => $caseReference,
-			'register' => $store[1],
-			'boardId' => $boardId,
-			'deckAvailable' => $this->isDeckAvailable(),
-			'now' => (new DateTimeImmutable('now', new DateTimeZone('UTC')))->format(DateTimeInterface::ATOM),
-		];
-
-		return $this->storeBatch(store: $store, batch: ['assessmentRefs' => $assessmentRefs, 'context' => $batchContext]);
-	}//end createBatch()
-
-	/**
-	 * Store one document-assessment object per collected document, in the "te_beoordelen" status.
-	 *
-	 * @param array{0: object, 1: string, 2: string, 3: string} $store  Object service, register, batch schema, assessment schema.
-	 * @param array{caseReference: string, documents: array<int, array<string, mixed>>} $intake The case reference and its collected documents.
-	 *
-	 * @return array<int, array<string, mixed>> The stored assessments, as plain arrays.
-	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
-	 */
-	private function saveAssessments(array $store, array $intake): array {
-		[$objectService, $register, , $assessmentSchema] = $store;
 		$assessmentRefs = [];
-		foreach ($intake['documents'] as $document) {
+		foreach ($documents as $document) {
 			$assessmentRefs[] = $this->plainArray(
 				object: $this->save(
 					objectService: $objectService,
 					register: $register,
 					schema: $assessmentSchema,
-					data: $this->newAssessment(document: $document, caseReference: $intake['caseReference'])
+					data: $this->newAssessment(document: $document, caseReference: $caseReference)
 				)
 			);
 		}
 
-		return $assessmentRefs;
-	}//end saveAssessments()
-
-	/**
-	 * Link a Deck card per assessment (when Deck and a board are there) and store the batch itself.
-	 *
-	 * @param array{0: object, 1: string, 2: string, 3: string} $store  Object service, register, batch schema, assessment schema.
-	 * @param array{assessmentRefs: array<int, array<string, mixed>>, context: array<string, mixed>} $batch The stored assessments and the batch context.
-	 *
-	 * @return array<string, mixed> The created batch (incl. deck links + assessments, or a deck warning).
-	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
-	 */
-	private function storeBatch(array $store, array $batch): array {
-		[$objectService, $register, $batchSchema] = $store;
-		$batchContext = $batch['context'];
+		// Provision (or re-use) the Deck board via the deck leaf, then link a card
+		// per assessment object into the "Te beoordelen" stack.
+		$batchContext = [
+			'caseReference' => $caseReference,
+			'register' => $register,
+			'boardId' => $boardId,
+			'deckAvailable' => $this->isDeckAvailable(),
+			'now' => $now,
+		];
 		$deckLinks = [];
-		if ($batchContext['deckAvailable'] === true && $batchContext['boardId'] !== null) {
+		if ($batchContext['deckAvailable'] === true && $boardId !== null) {
 			$cards = new AssessmentCards(deck: $this->getDeckCardService(), logger: $this->logger);
-			$deckLinks = $cards->link(assessmentRefs: $batch['assessmentRefs'], batchContext: $batchContext);
+			$deckLinks = $cards->link(assessmentRefs: $assessmentRefs, batchContext: $batchContext);
 		}
 
-		$newBatch = $this->newBatch(assessmentRefs: $batch['assessmentRefs'], batchContext: $batchContext);
-		$savedBatch = $this->plainArray(object: $this->save(objectService: $objectService, register: $register, schema: $batchSchema, data: $newBatch));
+		$batch = $this->newBatch(assessmentRefs: $assessmentRefs, batchContext: $batchContext);
+		$savedBatch = $this->plainArray(object: $this->save(objectService: $objectService, register: $register, schema: $batchSchema, data: $batch));
 
-		$savedBatch['assessments'] = $batch['assessmentRefs'];
+		$savedBatch['assessments'] = $assessmentRefs;
 		$savedBatch['deckLinks'] = $deckLinks;
 		if ($batchContext['deckAvailable'] === false) {
 			$savedBatch['deckWarning'] = 'Deck integration required for the WOO queue';
 		}
 
 		return $savedBatch;
-	}//end storeBatch()
+	}//end createBatch()
 
 	/**
 	 * The object service, register and the batch and assessment schemas a batch is stored with.

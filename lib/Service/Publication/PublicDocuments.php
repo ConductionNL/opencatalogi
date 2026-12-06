@@ -226,8 +226,8 @@ class PublicDocuments implements PublicDocumentsInterface {
 	/**
 	 * One shared, not withdrawn document of a live publication with its position and links.
 	 *
-	 * @param array<string, mixed>                                                                     $publication The live publication.
-	 * @param array{slug: string, publicationId: string, documentId: string, now: DateTimeImmutable} $asked       The catalogue, publication and document asked for, and the moment.
+	 * @param array<string, mixed> $publication The live publication.
+	 * @param array<string, mixed> $asked       The catalogue (`slug`), publication and document asked for, and the moment (`now`).
 	 *
 	 * @return array<string, mixed>|null The document, or null when there is no such public document.
 	 *
