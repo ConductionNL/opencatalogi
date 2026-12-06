@@ -89,6 +89,9 @@ The system MUST support multi-schema catalogs with UNION-based search across mul
 - GIVEN a catalog spanning schemas with different property names
 - WHEN ordering by a non-universal field is requested
 - THEN only universal order fields (uuid, created, updated, published, depublished) MUST be allowed and non-universal order fields stripped
+- AND the request MUST succeed (no 500, no malformed query) when every requested order field was stripped
+
+Implementation (publications change, archived 6 Dec 2026): `PublicationQueryServiceTest::testCatalogSearchQueryKeepsUniversalSelfOrderKeysAcrossRegisters`, `testCatalogSearchQueryDropsAnOrderWithNoUniversalFieldAcrossRegisters`, `PublicationsControllerTest::testIndexWithOrderStrippedForMultiRegister` and `testIndexWithEmptyOrderAfterStripping`.
 
 ### Requirement: Support `_extend` parameter for including related object data (PUB-005)
 The system SHALL support the `_extend` parameter for including related object data. It SHOULD expand the requested relations in the response.
@@ -150,6 +153,13 @@ All public endpoints MUST include CORS headers.
 - WHEN it requests any public publication endpoint
 - THEN the response MUST include CORS headers
 
+#### Scenario: Error answers carry CORS headers too
+- GIVEN a cross-origin frontend
+- WHEN a public publication endpoint answers 404 (unknown catalogue or publication), 410 (tombstone), 500 or a refusal
+- THEN that answer MUST carry `Access-Control-Allow-Origin` as well, so the browser reads the status instead of a network error
+
+Implementation (publications change, archived 6 Dec 2026): every return of `index`, `show`, `attachments`, `download`, `uses` and `used` goes through `PublicationsController::withCors()` (`tests/Unit/Controller/PublicationsCorsOnErrorsTest.php`). Verified live on 25 Nov 2026: all 12 responses (6 GET, 6 OPTIONS) answer with `Access-Control-Allow-Origin: *` (`tests/e2e/publications-cors.spec.ts`).
+
 ### Requirement: Return 404 with descriptive error when catalog slug or publication ID not found (PUB-011)
 The system MUST return 404 with a descriptive error when the catalog slug or publication ID is not found.
 
@@ -159,6 +169,9 @@ The system MUST return 404 with a descriptive error when the catalog slug or pub
 - GIVEN a request for an unknown catalog slug or publication ID
 - WHEN the endpoint resolves it
 - THEN the system MUST return HTTP 404 with a descriptive error message
+- AND the body MUST NOT carry a stack trace, SQL, an internal path or the text of a storage error
+
+Implementation (publications change, archived 6 Dec 2026): `PublicationsControllerTest::testUnknownCatalogSlugAnswersACleanNotFound`, `testUnknownUuidAnswersACleanNotFound` and `testAFailedReadKeepsTheExceptionOutOfTheBody`.
 
 ### Requirement: Publication endpoints use wildcard `{catalogSlug}` routes (must be last in route order) (PUB-012)
 Publication endpoints MUST use wildcard `{catalogSlug}` routes, which MUST be placed last in route order.
@@ -169,26 +182,39 @@ Publication endpoints MUST use wildcard `{catalogSlug}` routes, which MUST be pl
 - GIVEN the `{catalogSlug}` wildcard routes with requirement `[a-z0-9-]+`
 - WHEN routes are registered
 - THEN they MUST be placed last so they do not shadow named routes like `/api/themes` or `/api/glossary`
+- AND the same MUST hold for the OPTIONS preflights and for the `/api/v1/` aliases, so `/api/{catalogSlug}` never answers the preflight of a named route such as `/api/dcat`
 
-### Requirement: Support filter parameter extraction from various formats (single, array, OR/AND operators) (PUB-013)
-The system SHALL support filter parameter extraction from various formats (single value, array, OR/AND operators). It SHOULD normalise these into a list of integer values.
+Implementation (publications change, archived 6 Dec 2026): `appinfo/routes.php` declares the wildcard OPTIONS block directly before the wildcard GET block, after every named route; `tests/Unit/AppInfo/PublicationsRouteOrderTest.php` pins the order per family (`/api/` and `/api/v1/`).
 
-**Priority:** Should **Status:** Implemented
-
-#### Scenario: Filter extraction with OR syntax
-- GIVEN a request with `?schemas[or]=1,2,3`
-- WHEN extractFilterValues() processes the filter
-- THEN it MUST return `[1, 2, 3]` as integer values usable for multi-schema filtering
-
-### Requirement: Fallback object location lookup across all magic tables when catalog register/schema search fails (PUB-014)
-The system SHALL perform a fallback object-location lookup across all magic tables when the catalog register/schema search fails. It SHOULD use this fallback only after the fast path misses.
+### Requirement: The catalog alone sets the register and schema scope of a publication list (PUB-013)
+The register and schema scope of a publication list SHALL come from the resolved catalog only. The scope keys a caller puts in the query (`register`, `schema`, `_register`, `_registers`, `_schema`, `_schemas`, and `@self[register|registers|schema|schemas]`) SHALL be stripped before the search, and the server SHALL write the catalog's own scope after that, so no caller parameter (a `schemas[or]` list included) widens the scope.
 
 **Priority:** Should **Status:** Implemented
 
-#### Scenario: Fallback location lookup on miss
-- GIVEN a publication not found in the catalog's register/schema combinations
+#### Scenario: A caller's schema filter does not change the scope
+- GIVEN a catalog configured with schemas [1, 2]
+- WHEN a request carries `?schemas[or]=1,2,3` or `?schema=3`
+- THEN the list MUST be searched on schemas [1, 2] only
+- AND no object of schema 3 MUST be returned
+
+Implementation (publications change, archived 6 Dec 2026): the earlier `extractFilterValues()` helper is gone. The scope comes from `CatalogScopeIds::forCatalog()` and caller scope keys are removed by `CallerScope::strip()` (SCH-PFTS-CAT-002, WOO-581).
+
+### Requirement: An object's register and schema are located within the catalog's own pairs (PUB-014)
+When a publication is read by id, the system SHALL locate the register and schema that hold it by asking OpenRegister's `ObjectService` for each (register x schema) pair of the catalog's own configuration. It SHALL NOT scan registers or schemas outside the catalog, and SHALL NOT query OpenRegister's storage tables directly. Without a register and schema constraint the lookup SHALL find nothing.
+
+**Priority:** Should **Status:** Implemented
+
+#### Scenario: Location lookup within the catalog's pairs
+- GIVEN a catalog configured with registers [1] and schemas [2, 3], and a publication stored in register 1, schema 3
 - WHEN the single-publication endpoint resolves it
-- THEN findObjectLocation() MUST search all magic tables via a UNION ALL query to locate the object's register/schema
+- THEN `PublicationQueryService::findObjectLocation()` MUST return register 1, schema 3
+
+#### Scenario: An object outside the catalog is not found
+- GIVEN an object stored in a register or schema the catalog does not configure
+- WHEN the single-publication endpoint resolves its id
+- THEN the lookup MUST return null and the endpoint MUST answer 404
+
+Implementation (publications change, archived 6 Dec 2026): the platform-wide UNION ALL scan over `oc_openregister_table_*` was removed on purpose (#733: it leaked objects of other catalogs; #734: an anonymous-reachable load). Covered by `PublicationQueryServiceTest::testFindObjectLocationLocatesViaObjectService`, `testFindObjectLocationContinuesPastMissingPair`, `testFindObjectLocationReturnsNullWhenNotFound` and `testFindObjectLocationFailsClosedWithoutConstraint`.
 
 ### Requirement: Schema authorization (RBAC) is enabled on the publication list for conditional access rules (PUB-015)
 Schema authorization (RBAC) SHALL be enabled on the publication list so conditional access rules apply. It SHOULD enforce schema-level access conditions.
@@ -1653,41 +1679,17 @@ The Nextcloud admin UI provides:
 
 All `{catalogSlug}` routes have the requirement `[a-z0-9-]+` and must be placed LAST in `routes.php` to avoid matching specific named routes like `/api/themes`, `/api/glossary`, etc.
 
-## PublicationsController Helper Methods (Gap 22)
+## Publication lookup helpers
 
-### findObjectLocation() - Magic Table Scanning
+### PublicationQueryService::findObjectLocation()
 
-The `PublicationsController` contains a private `findObjectLocation(string $uuid)` method that scans all OpenRegister magic tables to find which register/schema combination an object belongs to:
+Finds the (register, schema) pair that holds an object id, within the register and schema lists it is given (the catalog's own). For each pair it asks OpenRegister's `ObjectService` whether the object is there; it issues no SQL of its own and knows nothing of OpenRegister's table layout (ADR-022). With an empty or missing register or schema list it returns null at once. It returns `{ register: int, schema: int }` or null (PUB-014).
 
-1. **Discovery**: Queries `information_schema.tables` for all tables matching `oc_openregister_table_%`
-2. **UNION ALL**: Builds a single SQL query that searches all magic tables simultaneously:
-   ```sql
-   (SELECT 1 AS register_id, 2 AS schema_id FROM oc_openregister_table_1_2 WHERE _uuid = 'abc-123')
-   UNION ALL
-   (SELECT 1 AS register_id, 3 AS schema_id FROM oc_openregister_table_1_3 WHERE _uuid = 'abc-123')
-   ...
-   LIMIT 1
-   ```
-3. **Table name parsing**: Register and schema IDs are extracted from table names via regex: `oc_openregister_table_(\d+)_(\d+)`
-4. **Returns**: `{ register: int, schema: int }` or null if not found
+The earlier private controller method that scanned every `oc_openregister_table_*` table with one UNION ALL query was removed (#733, #734).
 
-This is used as a fallback when the catalog's register/schema combinations don't contain the requested object (e.g., object was moved or catalog config is stale).
+### Catalog scope instead of caller filters
 
-### extractFilterValues() - Filter Syntax with [or] Support
-
-The `extractFilterValues(mixed $filter)` method normalizes various filter formats into an array of integer values:
-
-| Input Format | Example | Result |
-|-------------|---------|--------|
-| Single numeric | `1` | `[1]` |
-| Simple array | `[1, 2, 3]` | `[1, 2, 3]` |
-| OR operator (array) | `{ "or": [1, 2, 3] }` | `[1, 2, 3]` |
-| OR operator (string) | `{ "or": "1,2,3" }` | `[1, 2, 3]` |
-| AND operator (array) | `{ "and": [1, 2] }` | `[1, 2]` |
-| AND operator (string) | `{ "and": "1,2" }` | `[1, 2]` |
-| Comma-separated string | `"1,2,3"` | `[1, 2, 3]` |
-
-This supports the `[or]` query parameter syntax used by frontends: `?schemas[or]=1,2,3`.
+There is no `extractFilterValues()` any more. A publication list is scoped by `CatalogScopeIds::forCatalog()`, `CallerScope::strip()` removes the register and schema keys a caller sends, and the server then writes the catalog's scope, so a caller's `?schemas[or]=1,2,3` no longer selects schemas (PUB-013).
 
 ## Scenarios
 
@@ -1710,7 +1712,7 @@ This supports the `[or]` query parameter syntax used by frontends: `?schemas[or]
 - GIVEN a publication with UUID "xyz-789" exists
 - WHEN a GET request is made to `/api/publications/xyz-789`
 - THEN the controller first tries the catalog's register/schema combinations (fast path)
-- AND if not found, findObjectLocation() searches all magic tables via UNION ALL query (fallback)
+- AND the object's register and schema are located with PublicationQueryService::findObjectLocation() within the catalog's own pairs only
 - AND if found, renders the entity with `_extend` parameters
 - AND returns 404 if not found in any location
 
@@ -1724,18 +1726,17 @@ This supports the `[or]` query parameter syntax used by frontends: `?schemas[or]
 - GIVEN a publication "abc" that references objects "def" and "ghi"
 - WHEN a GET request is made to `/api/publications/abc/uses`
 - THEN ObjectService.getObjectUses() returns "def" and "ghi" with RBAC enabled
-- AND register/schema context is set via findObjectLocation for magic table routing
+- AND register/schema context is set via PublicationQueryService::findObjectLocation() within the catalog's pairs
 
-### Scenario: Filter extraction with OR syntax
-- GIVEN a request with `?schemas[or]=1,2,3`
-- WHEN extractFilterValues() processes the filter
-- THEN it returns `[1, 2, 3]` as integer values
-- AND these can be used to filter across multiple schemas
+### Scenario: A caller's schema filter is ignored
+- GIVEN a request with `?schemas[or]=1,2,3` on a catalog configured with schemas [1, 2]
+- WHEN the list is searched
+- THEN the search runs on the catalog's schemas [1, 2] only (CatalogScopeIds::forCatalog(), after CallerScope::strip())
 
 ## Dependencies
 
 - **OpenRegister ObjectService** - searchObjectsPaginated, searchObjects, find, renderEntity, getObjectUses, getObjectUsedBy, buildSearchQuery
 - **CatalogiService** - getCatalogBySlug for catalog resolution and caching
 - **PublicationService** - attachments(), download() for file operations
-- **IDBConnection** - Direct SQL for findObjectLocation across all magic tables
+- **PublicationQueryService** - findObjectLocation() through ObjectService within the catalog's pairs
 - **Nextcloud IAppConfig** - Configuration for schema/register mappings

@@ -20,7 +20,7 @@
  *
  * @link https://www.OpenCatalogi.nl
  *
- * @spec openspec/changes/publications/specs/publications/spec.md#req-pub-010-all-public-endpoints-include-cors-headers
+ * @spec openspec/changes/archive/2026-12-06-publications/specs/publications/spec.md#req-pub-010-all-public-endpoints-include-cors-headers
  */
 
 declare(strict_types=1);
@@ -54,7 +54,7 @@ class PublicationsCorsOnErrorsTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/publications/specs/publications/spec.md#req-pub-010-all-public-endpoints-include-cors-headers
+	 * @spec openspec/changes/archive/2026-12-06-publications/specs/publications/spec.md#req-pub-010-all-public-endpoints-include-cors-headers
 	 */
 	public function testAnUnknownCatalogueListAnswers404WithCors(): void {
 		$response = $this->controller(catalogi: $this->catalogiAnswering(catalog: null))->index(catalogSlug: 'nergens');
@@ -68,7 +68,7 @@ class PublicationsCorsOnErrorsTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/publications/specs/publications/spec.md#req-pub-010-all-public-endpoints-include-cors-headers
+	 * @spec openspec/changes/archive/2026-12-06-publications/specs/publications/spec.md#req-pub-010-all-public-endpoints-include-cors-headers
 	 */
 	public function testAnUnknownCataloguePublicationAnswers404WithCors(): void {
 		$response = $this->controller(catalogi: $this->catalogiAnswering(catalog: null))->show(catalogSlug: 'nergens', id: 'abc');
@@ -82,7 +82,7 @@ class PublicationsCorsOnErrorsTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/publications/specs/publications/spec.md#req-pub-010-all-public-endpoints-include-cors-headers
+	 * @spec openspec/changes/archive/2026-12-06-publications/specs/publications/spec.md#req-pub-010-all-public-endpoints-include-cors-headers
 	 */
 	public function testAFailingListAnswers500WithCors(): void {
 		$catalogi = $this->createMock(originalClassName: CatalogiServiceInterface::class);

@@ -80,7 +80,7 @@ use ZipArchive;
  *
  * @spec openspec/specs/publications/spec.md
  * @spec openspec/changes/authenticated-read-parity/specs/catalogs/spec.md
- * @spec openspec/changes/publications/tasks.md
+ * @spec openspec/changes/archive/2026-12-06-publications/tasks.md
  */
 class PublicationService implements PublicationServiceInterface {
 
