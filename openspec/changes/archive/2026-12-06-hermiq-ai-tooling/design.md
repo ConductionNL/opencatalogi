@@ -37,6 +37,8 @@ Modelling publish as `publication.update` (dialect or curated) would hide the ac
 
 ### Decision 3: Server-side two-phase approval (decidesk-gate pattern)
 
+> Superseded 25 Nov 2026 (Ruben, FINISH-ORDER decision 13:50 CET): the approval is the publication lifecycle's own review. `publishPublication` publishes only what a person moved to `approved`; withdraw and archive stage an OpenRegister task a publisher completes. No approval tokens exist; REQ-009 to REQ-011 say so.
+
 Phase 1 validates, resolves the target publication(s), and stages a batch proposal (publication ids + intended date + requesting agent + granting user); no property is written. Phase 2 executes only with an approval token Scholiq-style verified server-side: minted for a human approver, distinct from the acting agent, unexpired, bound to that batch. Hermiq's `ApprovalService` is the intended UX; a non-Hermiq MCP client without a token simply cannot publish. The batch is the approval unit (Risk 3): the approver sees the full item list; one approval, one reviewed batch.
 
 ### Decision 4: Every write goes through the existing RBAC'd service path as the granting user
@@ -44,6 +46,8 @@ Phase 1 validates, resolves the target publication(s), and stages a batch propos
 Phase-2 writes (and draft creation) delegate to the same `PublicationService`/ObjectService path with `_rbac: true` that the UI uses. Consequences: an agent can never publish what its granting user could not; catalog-scope checks keep running; gate parity is testable (REQ-008 scenario: a write the UI would refuse fails identically through the tool).
 
 ### Decision 5: Attribution — agent principal in the audit trail
+
+> As built (6 Dec 2026): one `mcp.<tool>` audit row per call carries the acting agent (OpenRegister's acting-agent context, openregister#13523 and #13542; Hermiq opens it, hermiq#2238), the signed-in user and the tool id; the approval is the reviewer's lifecycle transition or the publisher's completed task on their own trail.
 
 Every tool write records agent identity, granting user, tool id, batch/proposal reference, and approval token id (where gated), on top of OpenRegister's normal audit fields. "Who published this?" must answer "agent A proposed, editor B approved, on behalf of user C" from the trail alone.
 

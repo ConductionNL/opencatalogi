@@ -25,7 +25,7 @@ namespace OCA\OpenCatalogi\Contract;
 /**
  * The validated arguments of a depublish or archive tool call.
  *
- * @spec openspec/changes/hermiq-ai-tooling/specs/mcp-tool-surface/spec.md#requirement-publish-depublish-and-archive-execute-only-after-a-server-verified-human-approval-req-009
+ * @spec openspec/changes/archive/2026-12-06-hermiq-ai-tooling/specs/mcp-tool-surface/spec.md#requirement-publish-depublish-and-archive-execute-only-after-a-server-verified-human-approval-req-009
  */
 final class AgentWithdrawalCall {
 
