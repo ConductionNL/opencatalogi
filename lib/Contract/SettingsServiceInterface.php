@@ -337,7 +337,7 @@ interface SettingsServiceInterface {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/publish-from-stackiq/specs/publish-from-stackiq/spec.md#requirement-req-pfs-004-installing-stackiq-after-opencatalogi-completes-the-scope
+	 * @spec openspec/specs/publish-from-stackiq/spec.md#requirement-req-pfs-004-installing-stackiq-after-opencatalogi-completes-the-scope
 	 */
 	public function backfillCatalogScopes(): void;
 

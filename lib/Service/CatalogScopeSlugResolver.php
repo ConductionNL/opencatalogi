@@ -136,7 +136,7 @@ class CatalogScopeSlugResolver {
 	 *
 	 * @return array{registers: array<int, mixed>, schemas: array<int, mixed>, changed: bool, pending: list<string>}
 	 *
-	 * @spec openspec/changes/publish-from-stackiq/specs/publish-from-stackiq/spec.md#requirement-req-pfs-002-a-schema-slug-resolves-only-inside-the-catalogues-own-registers
+	 * @spec openspec/specs/publish-from-stackiq/spec.md#requirement-req-pfs-002-a-schema-slug-resolves-only-inside-the-catalogues-own-registers
 	 */
 	public function resolveScope(array $registers, array $schemas, CatalogScopeLookups $lookups): array {
 		[$registers, $registersChanged] = $this->resolve(entries: $registers, resolve: $lookups->findRegisterId);
@@ -196,7 +196,7 @@ class CatalogScopeSlugResolver {
 	 *
 	 * @return list<string> Lowercased register slugs, plus register ids while a schema slug remains.
 	 *
-	 * @spec openspec/changes/publish-from-stackiq/specs/publish-from-stackiq/spec.md#requirement-req-pfs-004-installing-stackiq-after-opencatalogi-completes-the-scope
+	 * @spec openspec/specs/publish-from-stackiq/spec.md#requirement-req-pfs-004-installing-stackiq-after-opencatalogi-completes-the-scope
 	 */
 	private function pending(array $registers, array $schemas): array {
 		$pending = $this->lowercasedSlugs(entries: $registers);
@@ -239,7 +239,7 @@ class CatalogScopeSlugResolver {
 	 *
 	 * @return array<string, int> Lowercased slug to schema id.
 	 *
-	 * @spec openspec/changes/publish-from-stackiq/specs/publish-from-stackiq/spec.md#requirement-req-pfs-002-a-schema-slug-resolves-only-inside-the-catalogues-own-registers
+	 * @spec openspec/specs/publish-from-stackiq/spec.md#requirement-req-pfs-002-a-schema-slug-resolves-only-inside-the-catalogues-own-registers
 	 */
 	public function schemaSlugMap(array $registerIds, callable $schemaIdsOfRegister, callable $schemaSlugOf): array {
 		$index = new SchemaSlugIndex(
@@ -260,7 +260,7 @@ class CatalogScopeSlugResolver {
 	 *
 	 * @return bool True when at least one entry is a non-numeric string.
 	 *
-	 * @spec openspec/changes/publish-from-stackiq/specs/publish-from-stackiq/spec.md#requirement-req-pfs-004-installing-stackiq-after-opencatalogi-completes-the-scope
+	 * @spec openspec/specs/publish-from-stackiq/spec.md#requirement-req-pfs-004-installing-stackiq-after-opencatalogi-completes-the-scope
 	 */
 	public function hasSlug(array $entries): bool {
 		foreach ($entries as $entry) {
