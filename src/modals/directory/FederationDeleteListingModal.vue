@@ -204,11 +204,4 @@ export default {
 	color: var(--color-text-maxcontrast);
 	margin: 16px 0;
 }
-
-.federation-delete-listing-modal__actions {
-	display: flex;
-	gap: 8px;
-	justify-content: flex-end;
-	margin-top: 24px;
-}
 </style>

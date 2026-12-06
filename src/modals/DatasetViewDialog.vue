@@ -424,7 +424,6 @@ export default {
 	padding: 16px;
 }
 
-.dataset-view__heading,
 .dataset-view__table,
 .dataset-view__preview-heading {
 	margin: 0;

@@ -264,19 +264,6 @@ export default {
 	gap: 14px;
 }
 
-.harvest-conflict-modal__context {
-	margin: 0;
-	font-size: 13px;
-	font-weight: 600;
-	color: var(--color-text-maxcontrast);
-}
-
-.harvest-conflict-modal__heading {
-	margin: 0;
-	font-size: 20px;
-	font-weight: 700;
-}
-
 .harvest-conflict-modal__intro {
 	margin: 0;
 }
@@ -302,15 +289,6 @@ export default {
 
 .harvest-conflict-modal__keep {
 	width: 180px;
-}
-
-.harvest-conflict-modal__actions {
-	display: flex;
-	flex-wrap: wrap;
-	justify-content: flex-end;
-	gap: 10px;
-	padding-top: 16px;
-	border-top: 1px solid var(--color-border);
 }
 
 .harvest-conflict-modal__drop {

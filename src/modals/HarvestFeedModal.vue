@@ -631,10 +631,6 @@ export default {
 	padding: 16px 20px;
 }
 
-.harvest-feed-modal__heading {
-	margin: 0;
-}
-
 .harvest-feed-modal__hint {
 	color: var(--color-text-maxcontrast);
 	margin: -4px 0 0;
