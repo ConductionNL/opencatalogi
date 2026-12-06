@@ -161,7 +161,7 @@ class PublicationLinksRewriteService {
 	 * Save one publication when its pages changed.
 	 *
 	 * @param object                                                                       $objects OpenRegister's object service.
-	 * @param array{row: array<string, mixed>, scope: array{register: string, schema: string}} $job     The listed publication and its register and schema.
+	 * @param array{row: array<string, mixed>, scope: array{register: string, schema: string}} $job     The publication and its pair.
 	 *
 	 * @return string `changed`, `unchanged` or `failed`.
 	 *

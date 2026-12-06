@@ -103,7 +103,8 @@ class ReadyPublicationsService {
 			}
 		}
 
-		$page = $this->openRegister->objectService()->searchObjectsPaginated(query: $this->query(caseReference: $filter['caseReference'], pair: $pair), _rbac: true);
+		$query = $this->query(caseReference: $filter['caseReference'], pair: $pair);
+		$page = $this->openRegister->objectService()->searchObjectsPaginated(query: $query, _rbac: true);
 
 		$results = [];
 		foreach ((array)($page['results'] ?? []) as $row) {
@@ -176,8 +177,8 @@ class ReadyPublicationsService {
 	 * The query already asks for these; the check is repeated so a backend that
 	 * ignores a filter can never widen the answer.
 	 *
-	 * @param array<string, mixed>                                                 $publication The publication.
-	 * @param array{since: DateTimeImmutable|null, caseReference: string|null, ...} $filter      The moment and the case reference, each possibly none.
+	 * @param array<string, mixed>                                                                         $publication The row.
+	 * @param array{since: DateTimeImmutable|null, caseReference: string|null, sourceIdentifier: string|null} $filter      The filters.
 	 *
 	 * @return bool
 	 *

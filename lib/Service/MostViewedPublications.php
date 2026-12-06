@@ -94,8 +94,8 @@ class MostViewedPublications {
 	/**
 	 * The first `top` ranked publications whose title the caller can read, in rank order.
 	 *
-	 * @param object                                                                                     $objects OpenRegister's object service.
-	 * @param array{ranked: array<int, array<string, mixed>>, catalogOf: array<string, string>, top: int} $ranking The ranked counters, the catalogue of each publication and how many to return.
+	 * @param object                                                                                    $objects OpenRegister's object service.
+	 * @param array{ranked: array<int, array<string, mixed>>, catalogOf: array<string, string>, top: int} $ranking Ranked counters, catalogues, count.
 	 *
 	 * @return array<int, array{id: string, title: string, catalog: string, views: int, downloads: int}>
 	 *

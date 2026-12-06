@@ -286,7 +286,7 @@ class AttachmentReadingJob extends QueuedJob {
 	 * Send a PDF or image without text to filinq's OCR fallback.
 	 *
 	 * @param int                                   $fileId The Nextcloud file id.
-	 * @param array{extractor: object, force: bool} $call   OpenRegister's TextExtractionService, which the fallback ingests into, and whether an editor asked to read it again.
+	 * @param array{extractor: object, force: bool} $call   OpenRegister's TextExtractionService and whether an editor asked again.
 	 *
 	 * @return array{0: string, 1: string} The state and the reason.
 	 *
