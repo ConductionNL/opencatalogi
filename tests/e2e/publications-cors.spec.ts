@@ -13,8 +13,8 @@
  * WHAT IT CREATES AND REMOVES. One catalogue (through the shared helper, reused
  * across runs) and one public publication with a unique title, deleted in afterAll.
  *
- * @spec openspec/changes/publications/tasks.md
- * @e2e openspec/changes/publications/specs/publications/spec.md
+ * @spec openspec/changes/archive/2026-12-06-publications/tasks.md
+ * @e2e openspec/changes/archive/2026-12-06-publications/specs/publications/spec.md
  */
 
 import { request as playwrightRequest } from '@playwright/test'

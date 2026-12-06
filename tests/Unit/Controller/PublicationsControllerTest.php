@@ -2855,7 +2855,7 @@ class PublicationsControllerTest extends TestCase {
 	/**
 	 * An unknown catalogue slug answers 404 with a message and nothing internal (REQ-PUB-011).
 	 *
-	 * @spec openspec/changes/publications/tasks.md#task-9
+	 * @spec openspec/changes/archive/2026-12-06-publications/tasks.md#task-9
 	 *
 	 * @return void
 	 */
@@ -2896,7 +2896,7 @@ class PublicationsControllerTest extends TestCase {
 	/**
 	 * An unknown UUID answers 404 with a message, and the storage error text it came from stays out (REQ-PUB-011).
 	 *
-	 * @spec openspec/changes/publications/tasks.md#task-9
+	 * @spec openspec/changes/archive/2026-12-06-publications/tasks.md#task-9
 	 *
 	 * @return void
 	 */
@@ -2918,7 +2918,7 @@ class PublicationsControllerTest extends TestCase {
 	/**
 	 * A failing read answers a generic 500: the exception text goes to the log, not the body.
 	 *
-	 * @spec openspec/changes/publications/tasks.md#task-9
+	 * @spec openspec/changes/archive/2026-12-06-publications/tasks.md#task-9
 	 *
 	 * @return void
 	 */

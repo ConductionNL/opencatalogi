@@ -83,24 +83,24 @@
 ## Phase 9 — @spec traceability
 
 - [x] 11. **Add `@spec` PHPDoc tags** to `PublicationsController` and `PublicationService` linking to this change:
-  - File-level header docblock: `@spec openspec/changes/publications/tasks.md`
-  - `list()` method: `@spec openspec/changes/publications/tasks.md#task-2` (REQ-PUB-001)
-  - `show()` method: `@spec openspec/changes/publications/tasks.md#task-4` (REQ-PUB-002)
-  - `findObjectLocation()`: `@spec openspec/changes/publications/tasks.md#task-4` (REQ-PUB-014)
-  - `extractFilterValues()`: `@spec openspec/changes/publications/tasks.md#task-7` (REQ-PUB-013)
+  - File-level header docblock: `@spec openspec/changes/archive/2026-12-06-publications/tasks.md`
+  - `list()` method: `@spec openspec/changes/archive/2026-12-06-publications/tasks.md#task-2` (REQ-PUB-001)
+  - `show()` method: `@spec openspec/changes/archive/2026-12-06-publications/tasks.md#task-4` (REQ-PUB-002)
+  - `findObjectLocation()`: `@spec openspec/changes/archive/2026-12-06-publications/tasks.md#task-4` (REQ-PUB-014)
+  - `extractFilterValues()`: `@spec openspec/changes/archive/2026-12-06-publications/tasks.md#task-7` (REQ-PUB-013)
   - **Spec ref**: ADR-003 backend spec-traceability requirement
   - **Files**: `lib/Controller/PublicationsController.php`, `lib/Service/PublicationService.php`
   - **Done**: tags added to the `PublicationsController` header and class, `index()` (the list endpoint), `show()`, `PublicationQueryService::findObjectLocation()` and the `PublicationService` header. There is no `extractFilterValues()` to tag (task 7).
 
 ## Phase 10 — Spec sync
 
-- [ ] 12. **Sync delta spec to canonical spec**: after all tasks above are verified, run `/opsx:sync` to fold `openspec/changes/publications/specs/publications/spec.md` back into `openspec/specs/publications/spec.md` and confirm the canonical spec is up-to-date.
+- [x] 12. **Sync delta spec to canonical spec**: after all tasks above are verified, run `/opsx:sync` to fold `openspec/changes/archive/2026-12-06-publications/specs/publications/spec.md` back into `openspec/specs/publications/spec.md` and confirm the canonical spec is up-to-date.
   - **Acceptance criteria**: `openspec/specs/publications/spec.md` reflects all REQ-PUB-001 through REQ-PUB-015 entries with their final implementation notes.
-  - **Left open**: spec sync runs after the change is verified and archived.
+  - **Done** (6 Dec 2026): PUB-001 to PUB-015 were already in `openspec/specs/publications/spec.md`; the final implementation notes are folded in. PUB-013 now says the catalog alone sets the scope (`CatalogScopeIds::forCatalog`, `CallerScope::strip`; `extractFilterValues` is gone), PUB-014 says the location lookup runs through `ObjectService` within the catalog's own pairs (the UNION ALL scan was removed, #733/#734), PUB-010 adds the error answers with CORS, PUB-011 the clean 404 body, PUB-012 the OPTIONS and `/api/v1/` order, PUB-004 the stripped-order case; the outdated "Helper Methods" section is rewritten.
 
 ## Phase 11 — tilburg-woo-ui compatibility
 
-- [ ] 13. **Test with tilburg-woo-ui**: start a local OpenCatalogi dev environment, point tilburg-woo-ui at the local instance, and confirm:
+- [x] 13. ~~**Test with tilburg-woo-ui**~~ Carried forward 6 Dec 2026 to `openspec/changes/publications-work-with-tilburg-woo-ui` (decision 2026-12-06T10:12:29Z: not a lane task, listed in BLOCKED-EXTERNAL.md; the rest of this change archives).: start a local OpenCatalogi dev environment, point tilburg-woo-ui at the local instance, and confirm:
   - Publication list loads with pagination and facets.
   - `?schemas[or]=…` filter syntax returns correct results.
   - Single publication detail page loads including attached files.

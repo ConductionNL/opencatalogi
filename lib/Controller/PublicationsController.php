@@ -27,7 +27,7 @@
  * @spec openspec/specs/publications/spec.md
  * @spec openspec/specs/publications/spec.md
  * @spec openspec/specs/publications/spec.md
- * @spec openspec/changes/publications/tasks.md
+ * @spec openspec/changes/archive/2026-12-06-publications/tasks.md
  */
 
 namespace OCA\OpenCatalogi\Controller;
@@ -86,7 +86,7 @@ use RuntimeException;
  * @SuppressWarnings(PHPMD.TooManyMethods) The public read helpers stay private to this controller.
  *
  * @spec openspec/specs/publications/spec.md
- * @spec openspec/changes/publications/tasks.md
+ * @spec openspec/changes/archive/2026-12-06-publications/tasks.md
  */
 class PublicationsController extends Controller {
 	use AnswersCacheably;
@@ -278,7 +278,7 @@ class PublicationsController extends Controller {
 	 *
 	 * @template T of Response
 	 *
-	 * @spec openspec/changes/publications/specs/publications/spec.md#req-pub-010-all-public-endpoints-include-cors-headers
+	 * @spec openspec/changes/archive/2026-12-06-publications/specs/publications/spec.md#req-pub-010-all-public-endpoints-include-cors-headers
 	 */
 	private function withCors(Response $response): Response {
 		$this->addCorsHeaders(response: $response);
@@ -619,7 +619,7 @@ class PublicationsController extends Controller {
 	 * @SuppressWarnings(PHPMD.StaticAccess) CatalogScopeIds::forCatalog() is a pure function over the catalog.
 	 *
 	 * @spec openspec/specs/publications/spec.md
-	 * @spec openspec/changes/publications/tasks.md#task-2
+	 * @spec openspec/changes/archive/2026-12-06-publications/tasks.md#task-2
 	 */
 	#[PublicPage]
 	#[NoCSRFRequired]
@@ -961,7 +961,7 @@ class PublicationsController extends Controller {
 	 *
 	 * @spec openspec/specs/publications/spec.md
 	 * @spec openspec/specs/publications/spec.md#requirement-slug-resolution-must-be-backwards-compatible-pub-020
-	 * @spec openspec/changes/publications/tasks.md#task-4
+	 * @spec openspec/changes/archive/2026-12-06-publications/tasks.md#task-4
 	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	#[PublicPage]
