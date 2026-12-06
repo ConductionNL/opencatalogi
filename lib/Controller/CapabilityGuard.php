@@ -26,13 +26,13 @@ namespace OCA\OpenCatalogi\Controller;
 
 use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\JSONResponse;
-use OCP\IUserSession;
 
 /**
  * The first statement of every gated controller method (REQ-WAB-004).
  *
- * The using controller declares `?CapabilityRights $capabilities` and
- * `?IUserSession $userSession`. Without either, the guard refuses.
+ * The using controller declares `CallerRights $caller`: the signed-in user
+ * and the capability rights they hold. Without a user or without capability
+ * rights, the guard refuses.
  */
 trait CapabilityGuard {
 
@@ -47,14 +47,10 @@ trait CapabilityGuard {
 	 * @return JSONResponse|null The refusal, or null to go on.
 	 *
 	 * @spec openspec/changes/archive/2026-11-25-woo-access-boundary-hardening/specs/woo-compliance/spec.md#requirement-capabilities-are-rights-granted-per-group-req-wab-004
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
 	private function requireCapability(string $verb): ?JSONResponse {
-		$userId = null;
-		if ($this->userSession instanceof IUserSession) {
-			$userId = $this->userSession->getUser()?->getUID();
-		}
-
-		if ($this->capabilities !== null && $this->capabilities->may(verb: $verb, userId: $userId) === true) {
+		if ($this->caller->may(verb: $verb) === true) {
 			return null;
 		}
 

@@ -38,7 +38,7 @@ namespace OCA\OpenCatalogi\Controller;
 
 use OCA\OpenCatalogi\Contract\InformationCategoryRegistryInterface;
 use OCA\OpenCatalogi\Contract\TransparencyWorkflowServiceInterface;
-use OCA\OpenCatalogi\Service\CapabilityRights;
+use OCA\OpenCatalogi\Service\CallerRights;
 use OCA\OpenCatalogi\Service\Disclosure\CaseDocuments;
 use OCA\OpenCatalogi\Service\Disclosure\RedactionNotVerifiableException;
 use OCA\OpenCatalogi\Settings\OpenCatalogiAdmin;
@@ -50,7 +50,6 @@ use OCP\AppFramework\Http\DataDownloadResponse;
 use OCP\AppFramework\Http\JSONResponse;
 use OCP\IL10N;
 use OCP\IRequest;
-use OCP\IUserSession;
 
 /**
  * Controller for WOO transparency workflow operations.
@@ -68,19 +67,19 @@ class WooController extends Controller {
 	 * @param IRequest $request The request.
 	 * @param TransparencyWorkflowServiceInterface $wooService The WOO workflow service.
 	 * @param IL10N $l10n The localization service.
-	 * @param IUserSession $userSession The current user session.
+	 * @param CallerRights $caller The signed-in user and the capability rights they hold (REQ-WAB-004).
 	 * @param InformationCategoryRegistryInterface $categories The information categories, bundled plus local.
-	 * @param CapabilityRights|null $capabilities The capability rights (REQ-WAB-004).
 	 * @param CaseDocuments|null $caseDocuments The documents delivered for a case (REQ-CVS-004).
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
 	public function __construct(
 		$appName,
 		IRequest $request,
 		private readonly TransparencyWorkflowServiceInterface $wooService,
 		private readonly IL10N $l10n,
-		private readonly IUserSession $userSession,
+		private readonly CallerRights $caller,
 		private readonly InformationCategoryRegistryInterface $categories,
-		private readonly ?CapabilityRights $capabilities=null,
 		private readonly ?CaseDocuments $caseDocuments = null,
 	) {
 		parent::__construct(appName: $appName, request: $request);
@@ -105,9 +104,10 @@ class WooController extends Controller {
 	 *   Dutch statute, the same rows for every caller. The only parameter is a `search`
 	 *   substring filter over that list, so there is no caller-supplied object id and
 	 *   nothing to scope. Verifiable by reading `WooService::getWeigeringsgronden()`.
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
 	public function weigeringsgronden(): JSONResponse {
-		if ($this->userSession->getUser() === null) {
+		if ($this->caller->user() === null) {
 			return new JSONResponse(data: ['error' => $this->l10n->t('Not logged in')], statusCode: Http::STATUS_UNAUTHORIZED);
 		}
 
@@ -140,9 +140,10 @@ class WooController extends Controller {
 	 *   every caller: a controlled vocabulary plus this instance's own additions,
 	 *   which are public configuration. The endpoint takes no parameter, so there is
 	 *   no object id to scope.
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
 	public function categories(): JSONResponse {
-		if ($this->userSession->getUser() === null) {
+		if ($this->caller->user() === null) {
 			return new JSONResponse(data: ['error' => $this->l10n->t('Not logged in')], statusCode: Http::STATUS_UNAUTHORIZED);
 		}
 

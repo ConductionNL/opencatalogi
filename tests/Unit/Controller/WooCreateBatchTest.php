@@ -167,9 +167,8 @@ class WooCreateBatchTest extends TestCase {
 			request: $request,
 			wooService: $service,
 			l10n: $l10n,
-			userSession: $this->createMock(originalClassName: IUserSession::class),
+			caller: new \OCA\OpenCatalogi\Service\CallerRights($this->createMock(originalClassName: IUserSession::class), new \Unit\Support\AllowingCapabilityRights()),
 			categories: $categories,
-			capabilities: new \Unit\Support\AllowingCapabilityRights(),
 			caseDocuments: $caseDocuments
 		);
 	}//end controller()

@@ -243,9 +243,8 @@ class CaseDocumentsTest extends TestCase {
 			$request,
 			$service,
 			$l10n,
-			$this->createMock(IUserSession::class),
+			new \OCA\OpenCatalogi\Service\CallerRights($this->createMock(IUserSession::class), new \Unit\Support\AllowingCapabilityRights()),
 			$categories,
-			capabilities: new \Unit\Support\AllowingCapabilityRights(),
 			caseDocuments: $this->caseDocuments()
 		);
 

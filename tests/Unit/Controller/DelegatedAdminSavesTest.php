@@ -267,8 +267,8 @@ class DelegatedAdminSavesTest extends TestCase {
 			$request,
 			$this->config(),
 			$this->l10n(),
-			$this->session(),
-			new InspectionRecords(new InspectionService($this->termRoll()), $this->registers()), capabilities: ($rights ?? new \Unit\Support\AllowingCapabilityRights())
+			new \OCA\OpenCatalogi\Service\CallerRights($this->session(), ($rights ?? new \Unit\Support\AllowingCapabilityRights())),
+			new InspectionRecords(new InspectionService($this->termRoll()), $this->registers())
 		);
 	}//end inspection()
 
@@ -293,9 +293,9 @@ class DelegatedAdminSavesTest extends TestCase {
 			'opencatalogi',
 			$request,
 			$this->l10n(),
-			$this->session(),
+			new \OCA\OpenCatalogi\Service\CallerRights($this->session(), ($rights ?? new \Unit\Support\AllowingCapabilityRights())),
 			$service,
-			new PublicationTransitions(new PublicationStateService(), $service, $this->createMock(ContainerInterface::class), $this->registers()), capabilities: ($rights ?? new \Unit\Support\AllowingCapabilityRights())
+			new PublicationTransitions(new PublicationStateService(), $service, $this->createMock(ContainerInterface::class), $this->registers())
 		);
 	}//end depublication()
 

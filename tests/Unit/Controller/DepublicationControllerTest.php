@@ -118,14 +118,14 @@ class DepublicationControllerTest extends TestCase {
 			'opencatalogi',
 			$this->request,
 			$l10n,
-			$userSession,
+			new \OCA\OpenCatalogi\Service\CallerRights($userSession, new \Unit\Support\AllowingCapabilityRights()),
 			$service,
 			new PublicationTransitions(
 				new PublicationStateService(),
 				$service,
 				$this->container,
 				new RegisterAccess(new OpenRegisterLookup($this->container, $this->createMock(IAppManager::class)), $this->objects)
-			), capabilities: new \Unit\Support\AllowingCapabilityRights()
+			)
 		);
 
 	}//end setUp()

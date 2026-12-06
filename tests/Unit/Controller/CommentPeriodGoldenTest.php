@@ -374,6 +374,6 @@ class CommentPeriodGoldenTest extends TestCase {
 			}
 		);
 
-		return new CommentPeriodController('opencatalogi', $request, new OpenRegisterLookup($container, $this->createMock(IAppManager::class)), $l10n, $session, $periods, capabilities: new \Unit\Support\AllowingCapabilityRights());
+		return new CommentPeriodController('opencatalogi', $request, new OpenRegisterLookup($container, $this->createMock(IAppManager::class)), $l10n, new \OCA\OpenCatalogi\Service\CallerRights($session, new \Unit\Support\AllowingCapabilityRights()), $periods);
 	}//end controller()
 }//end class
