@@ -93,7 +93,8 @@ class CapabilityRightsWiringTest extends TestCase {
 	}//end testEveryListedMethodChecksItsVerbAndHasNoAdminAttribute()
 
 	/**
-	 * The guard asks CapabilityRights::may() with the verb and the session user.
+	 * The guard asks the caller's rights with the verb; CallerRights asks CapabilityRights::may()
+	 * with the session user (CallerRightsTest pins that half).
 	 *
 	 * @return void
 	 */
@@ -102,7 +103,7 @@ class CapabilityRightsWiringTest extends TestCase {
 		$lines  = file((string) $guard->getFileName());
 		$body   = implode('', array_slice($lines, $guard->getStartLine(), ($guard->getEndLine() - $guard->getStartLine())));
 
-		$this->assertStringContainsString('$this->capabilities->may(verb: $verb, userId: $userId) === true', $body);
+		$this->assertStringContainsString('$this->caller->may(verb: $verb) === true', $body);
 		$this->assertStringContainsString('Http::STATUS_FORBIDDEN', $body);
 
 	}//end testTheGuardAsksMayWithTheVerb()

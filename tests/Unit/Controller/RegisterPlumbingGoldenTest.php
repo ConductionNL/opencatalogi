@@ -294,6 +294,10 @@ class RegisterPlumbingGoldenTest extends TestCase {
 			IAppManager::class => $this->appManager(),
 			IUserSession::class => $this->userSession(),
 			\OCA\OpenCatalogi\Service\CapabilityRights::class => new \Unit\Support\AllowingCapabilityRights(),
+			\OCA\OpenCatalogi\Controller\CallerRights::class => new \OCA\OpenCatalogi\Controller\CallerRights(
+				userSession: $this->collaborator(type: IUserSession::class),
+				capabilities: $this->collaborator(type: \OCA\OpenCatalogi\Service\CapabilityRights::class)
+			),
 			IL10N::class => $this->l10n(),
 			ServiceCatalogueServiceInterface::class => $this->catalogue(),
 			InspectionServiceInterface::class => $this->double(
