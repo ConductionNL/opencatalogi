@@ -434,17 +434,11 @@ class SitemapDocumentMapper implements DiwooCompletenessInterface {
 	 * @spec openspec/specs/woo-compliance/spec.md
 	 *
 	 * @spec openspec/changes/archive/2026-11-29-publications-name-their-responsible-organisation/specs/woo-compliance/spec.md#requirement-a-publication-names-its-responsible-organisation-apart-from-its-publisher-req-pro-001
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
 	private function optionalAxes(array $publication, array $file, array $mapped = []): array {
 		$handlingTime = $this->fields->utcDateTime(value: ($file['published'] ?? $publication['publicationDate'] ?? 'now'));
-		$read = $publication;
-		if (isset($mapped['officieleTitel']) === true) {
-			$read['title'] = $mapped['officieleTitel'];
-		}
-
-		if (isset($mapped['soortHandeling']) === true) {
-			$read['soortHandeling'] = $mapped['soortHandeling'];
-		}
+		$read = self::withMappedReads(publication: $publication, mapped: $mapped);
 
 		$classification = $this->categoryElement(publication: $publication, mappedCategory: ($mapped['informatiecategorie'] ?? null));
 		if ($classification !== null) {
@@ -457,6 +451,29 @@ class SitemapDocumentMapper implements DiwooCompletenessInterface {
 			'diwoo:documenthandelingen' => $this->classification->handling(publication: $read, handlingTime: $handlingTime),
 		];
 	}//end optionalAxes()
+
+	/**
+	 * The publication as the title and handling axes read it: integriq's mapped title and handling type replace their own.
+	 *
+	 * @param array<string, mixed>  $publication The publication.
+	 * @param array<string, string> $mapped      The fields integriq's mapping filled.
+	 *
+	 * @return array<string, mixed> The publication with the mapped reads in place.
+	 *
+	 * @spec openspec/specs/woo-compliance/spec.md
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
+	 */
+	private static function withMappedReads(array $publication, array $mapped): array {
+		if (isset($mapped['officieleTitel']) === true) {
+			$publication['title'] = $mapped['officieleTitel'];
+		}
+
+		if (isset($mapped['soortHandeling']) === true) {
+			$publication['soortHandeling'] = $mapped['soortHandeling'];
+		}
+
+		return $publication;
+	}//end withMappedReads()
 
 	/**
 	 * The informatiecategorie element, bound to an official TOOI category URI,

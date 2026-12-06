@@ -235,14 +235,11 @@ class DepublicationService implements DepublicationServiceInterface {
 	 * @param DateTimeInterface|null $now The moment.
 	 *
 	 * @return string The moment.
+	 *
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
 	private function takenDownAt(?DateTimeInterface $now): string {
-		$moment = new DateTimeImmutable('now', new DateTimeZone('UTC'));
-		if ($now !== null) {
-			$moment = new DateTimeImmutable($now->format('Y-m-d\\TH:i:s.uP'));
-		}
-
-		return $moment->format(DateTimeInterface::ATOM);
+		return self::momentInUtc(now: $now)->format(DateTimeInterface::ATOM);
 	}//end takenDownAt()
 
 	/**
@@ -331,6 +328,7 @@ class DepublicationService implements DepublicationServiceInterface {
 	 * @return array<string, mixed> The depublication.
 	 *
 	 * @spec openspec/specs/publication-inspection-and-the-national-indexes/spec.md#requirement-something-published-in-error-is-depublished-with-one-action-req-pin-106
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
 	public function recordAcknowledgement(
 		array $depublication,
@@ -338,11 +336,45 @@ class DepublicationService implements DepublicationServiceInterface {
 		string $answer,
 		?DateTimeInterface $now = null,
 	): array {
-		$moment = new DateTimeImmutable('now', new DateTimeZone('UTC'));
-		if ($now !== null) {
-			$moment = new DateTimeImmutable($now->format('Y-m-d\\TH:i:s.uP'));
+		return self::acknowledged(
+			depublication: $depublication,
+			acknowledgement: ['channel' => $channel, 'answer' => $answer, 'at' => self::momentInUtc(now: $now)]
+		);
+	}//end recordAcknowledgement()
+
+	/**
+	 * The moment of a depublication or an acknowledgement in UTC: the given one, or now.
+	 *
+	 * @param DateTimeInterface|null $now The moment; null for now.
+	 *
+	 * @return DateTimeImmutable The moment.
+	 *
+	 * @spec openspec/specs/publication-inspection-and-the-national-indexes/spec.md#requirement-something-published-in-error-is-depublished-with-one-action-req-pin-106
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
+	 */
+	private static function momentInUtc(?DateTimeInterface $now): DateTimeImmutable {
+		if ($now === null) {
+			return new DateTimeImmutable('now', new DateTimeZone('UTC'));
 		}
 
+		return new DateTimeImmutable($now->format('Y-m-d\\TH:i:s.uP'));
+	}//end momentInUtc()
+
+	/**
+	 * The depublication with the first withdrawal on the acknowledging channel stamped with when and what it answered.
+	 *
+	 * @param array<string, mixed>                                         $depublication   The depublication.
+	 * @param array{channel: string, answer: string, at: DateTimeImmutable} $acknowledgement The channel, its answer and the moment.
+	 *
+	 * @return array<string, mixed> The depublication.
+	 *
+	 * @spec openspec/specs/publication-inspection-and-the-national-indexes/spec.md#requirement-something-published-in-error-is-depublished-with-one-action-req-pin-106
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
+	 */
+	private static function acknowledged(array $depublication, array $acknowledgement): array {
+		$channel = $acknowledgement['channel'];
+		$answer = $acknowledgement['answer'];
+		$moment = $acknowledgement['at'];
 		foreach (($depublication['withdrawals'] ?? []) as $index => $withdrawal) {
 			if ((string)($withdrawal['channel'] ?? '') !== $channel) {
 				continue;
@@ -354,5 +386,5 @@ class DepublicationService implements DepublicationServiceInterface {
 		}
 
 		return $depublication;
-	}//end recordAcknowledgement()
+	}//end acknowledged()
 }//end class

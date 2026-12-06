@@ -202,10 +202,35 @@ class WebsiteSitemapFetcher extends PagedBatchFetcher {
 	 * @throws RuntimeException When the page cannot be read.
 	 *
 	 * @spec openspec/changes/harvest-protocol-plugins/tasks.md#task-1.5
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
 	private function readPage(HarvestRead $read, string $pageUrl, array $types): void {
 		$html = (string) $read->page(url: $pageUrl, accept: 'text/html, application/xhtml+xml')->getBody();
 
+		$xpath = new DOMXPath(self::documentOf(html: $html, pageUrl: $pageUrl));
+		$node  = (new SchemaOrgNodes())->first(xpath: $xpath, types: $types);
+		if ($node === null) {
+			$read->collected->skip(externalId: $pageUrl, message: 'Skipped: the page has no schema.org JSON-LD of type ' . implode(', ', $types) . '.');
+			return;
+		}
+
+		$read->collected->add(externalId: $this->canonicalOf(xpath: $xpath, pageUrl: $pageUrl), item: $node);
+	}//end readPage()
+
+	/**
+	 * A page's HTML as a document, without network access or libxml noise.
+	 *
+	 * @param string $html    The page's body.
+	 * @param string $pageUrl The page, named in the refusal.
+	 *
+	 * @return DOMDocument The document.
+	 *
+	 * @throws RuntimeException When the body is empty or not readable HTML.
+	 *
+	 * @spec openspec/changes/harvest-protocol-plugins/tasks.md#task-1.5
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
+	 */
+	private static function documentOf(string $html, string $pageUrl): DOMDocument {
 		$document = new DOMDocument();
 		$previous = libxml_use_internal_errors(true);
 		$loaded   = ($html !== '' && $document->loadHTML($html, (LIBXML_NONET | LIBXML_NOERROR | LIBXML_NOWARNING)) === true);
@@ -215,15 +240,8 @@ class WebsiteSitemapFetcher extends PagedBatchFetcher {
 			throw new RuntimeException('The page ' . $pageUrl . ' is not readable HTML.');
 		}
 
-		$xpath = new DOMXPath($document);
-		$node  = (new SchemaOrgNodes())->first(xpath: $xpath, types: $types);
-		if ($node === null) {
-			$read->collected->skip(externalId: $pageUrl, message: 'Skipped: the page has no schema.org JSON-LD of type ' . implode(', ', $types) . '.');
-			return;
-		}
-
-		$read->collected->add(externalId: $this->canonicalOf(xpath: $xpath, pageUrl: $pageUrl), item: $node);
-	}//end readPage()
+		return $document;
+	}//end documentOf()
 
 	/**
 	 * The page's canonical address, or the address it was read from.

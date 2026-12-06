@@ -130,18 +130,31 @@ class PortalObjectStore {
 	 * @return array<string, mixed>
 	 *
 	 * @spec openspec/changes/citizen-collections/specs/citizen-collections/spec.md#requirement-a-dossier-belongs-to-one-resident-and-answers-404-to-everyone-else-req-ccol-001
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
 	public function save(string $schema, array $data, ?string $id = null): array {
-		unset($data['@self'], $data['id']);
-		$entity = $this->objectService()->saveObject(
-			object: $data,
-			options: new ObjectSaveOptions(
-				target: new ObjectFindTarget(register: self::REGISTER, schema: $schema),
-				uuid: $id
-			),
-			_rbac: false,
-			_multitenancy: false
+		return $this->saveWith(
+			options: new ObjectSaveOptions(target: new ObjectFindTarget(register: self::REGISTER, schema: $schema), uuid: $id),
+			data: $data
 		);
+	}//end save()
+
+	/**
+	 * Save an object's own fields as the system, to the target and uuid the options name, and return it as stored.
+	 *
+	 * @param ObjectSaveOptions    $options Where it goes: the portal register, the schema, and the uuid of an existing object.
+	 * @param array<string, mixed> $data    The object's fields; `@self` and `id` are dropped.
+	 *
+	 * @return array<string, mixed>
+	 *
+	 * @throws RuntimeException When OpenRegister returns nothing for the save.
+	 *
+	 * @spec openspec/changes/citizen-collections/specs/citizen-collections/spec.md#requirement-a-dossier-belongs-to-one-resident-and-answers-404-to-everyone-else-req-ccol-001
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
+	 */
+	private function saveWith(ObjectSaveOptions $options, array $data): array {
+		unset($data['@self'], $data['id']);
+		$entity = $this->objectService()->saveObject(object: $data, options: $options, _rbac: false, _multitenancy: false);
 
 		$saved = $this->toArray(entity: $entity);
 		if ($saved === null) {
@@ -149,7 +162,7 @@ class PortalObjectStore {
 		}
 
 		return $saved;
-	}//end save()
+	}//end saveWith()
 
 	/**
 	 * Write a message into the resident's portal inbox (portaliq's
@@ -231,6 +244,7 @@ class PortalObjectStore {
 	 * @return array<int, array<string, mixed>>
 	 *
 	 * @spec openspec/changes/saved-searches-and-alerts/specs/saved-searches/spec.md#requirement-the-frequency-decides-when-and-how-the-resident-hears-req-ssa-003
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
 	public function findWhere(string $schema, array $filters, int $limit): array {
 		$rows = $this->objectService()->searchObjects(
@@ -245,8 +259,23 @@ class PortalObjectStore {
 			_multitenancy: false
 		);
 
+		return $this->matching(rows: (array)$rows, filters: $filters);
+	}//end findWhere()
+
+	/**
+	 * The found rows as arrays, keeping those that match every plain field filter.
+	 *
+	 * @param array<int, mixed>    $rows    The rows OpenRegister found.
+	 * @param array<string, mixed> $filters Field filters; none keeps every row.
+	 *
+	 * @return array<int, array<string, mixed>>
+	 *
+	 * @spec openspec/changes/saved-searches-and-alerts/specs/saved-searches/spec.md#requirement-the-frequency-decides-when-and-how-the-resident-hears-req-ssa-003
+	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
+	 */
+	private function matching(array $rows, array $filters): array {
 		$out = [];
-		foreach ((array)$rows as $row) {
+		foreach ($rows as $row) {
 			$array = $this->toArray(entity: $row);
 			if ($array !== null && ($filters === [] || $this->matches(row: $array, filters: $filters) === true)) {
 				$out[] = $array;
@@ -254,7 +283,7 @@ class PortalObjectStore {
 		}
 
 		return $out;
-	}//end findWhere()
+	}//end matching()
 
 	/**
 	 * A publication, only when it is public at this moment, else null.
