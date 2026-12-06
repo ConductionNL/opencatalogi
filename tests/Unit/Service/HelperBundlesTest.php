@@ -23,17 +23,18 @@ declare(strict_types=1);
 namespace Unit\Service;
 
 use DateTimeImmutable;
+use OCA\OpenCatalogi\Service\Disclosure\DocumentRedactor;
 use OCA\OpenCatalogi\Service\Publication\InspectionService;
 use OCA\OpenCatalogi\Service\Publication\PublisherFileStamp;
 use OCA\OpenCatalogi\Service\Publication\PublisherIdentity;
-use OCA\OpenCatalogi\Service\Publication\SignedInReadService;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
+use OCP\Files\File;
 use PHPUnit\Framework\TestCase;
 use ReflectionMethod;
 use RuntimeException;
 
 /**
- * A new inspection, the signed-in publication lookup, and the publisher's RSIN kept on a publication.
+ * A new inspection, a verified redacted copy, and the publisher's RSIN kept on a publication.
  */
 class HelperBundlesTest extends TestCase {
 
@@ -85,49 +86,26 @@ class HelperBundlesTest extends TestCase {
 	}
 
 	/**
-	 * The lookup skips non-numeric registers and schemas, survives a pair that throws and answers the first hit.
+	 * A verified copy names the redacted file, its hash and the engine's verdict, with nothing left to log.
 	 *
 	 * @return void
 	 */
-	public function testTheFirstNumericPairHoldingThePublicationAnswers(): void {
-		$objectService = new class {
-			/**
-			 * @var array<int, string>
-			 */
-			public array $asked = [];
+	public function testAVerifiedCopyCarriesItsFileHashAndVerdict(): void {
+		$redacted = $this->createMock(originalClassName: File::class);
+		$redacted->method('getId')->willReturn(42);
 
-			/**
-			 * The publication in register 2, schema 5; register 1 throws.
-			 *
-			 * @param string $id            The id.
-			 * @param mixed  $options       The find options.
-			 * @param bool   $_rbac         Whether RBAC applies.
-			 * @param bool   $_multitenancy Whether multitenancy applies.
-			 *
-			 * @return object|null The publication.
-			 */
-			public function find(string $id, mixed $options, bool $_rbac, bool $_multitenancy): ?object {
-				$this->asked[] = $options->register . '/' . $options->schema;
-				if ($options->register === 1) {
-					throw new RuntimeException('not here');
-				}
-
-				if ($options->schema === 5) {
-					return (object) ['id' => $id];
-				}
-
-				return null;
-			}
-		};
-
-		$found = self::call(
-			class: SignedInReadService::class,
-			method: 'firstIn',
-			args: ['objectService' => $objectService, 'lookup' => ['registers' => [1, 'x', '2'], 'schemas' => [4, 'y', 5], 'id' => 'pub-1']]
+		$fields = self::call(
+			class: DocumentRedactor::class,
+			method: 'verified',
+			args: ['redacted' => $redacted, 'accepted' => ['hash' => 'abc', 'verification' => ['verdict' => 'clean']]]
 		);
 
-		$this->assertSame(expected: 'pub-1', actual: $found->id);
-		$this->assertSame(expected: ['1/4', '1/5', '2/4', '2/5'], actual: $objectService->asked);
+		$this->assertSame(expected: '42', actual: $fields['anonymizedDocument']);
+		$this->assertSame(expected: 'abc', actual: $fields['anonymizedDocumentHash']);
+		$this->assertSame(expected: DocumentRedactor::VERIFIED, actual: $fields['redactionStatus']);
+		$this->assertSame(expected: ['verdict' => 'clean'], actual: $fields['redactionVerification']);
+		$this->assertSame(expected: '', actual: $fields['redactionMessage']);
+		$this->assertSame(expected: [], actual: $fields['redactionLog']);
 	}
 
 	/**
