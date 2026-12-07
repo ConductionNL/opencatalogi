@@ -925,7 +925,9 @@ OC.L10N.register(
         "Show": "Прикажи",
         "Deprecated": "Застарело",
         "Last refreshed {moment}": "Последње освежавање {moment}",
-        "This list cannot be read right now.": "Ова листа тренутно не може да се прочита."
+        "This list cannot be read right now.": "Ова листа тренутно не може да се прочита.",
+        "_{count} view_::_{count} views_": ["{count} преглед","{count} прегледа","{count} прегледа"],
+        "_{when}: {count} error_::_{when}: {count} errors_": ["{when}: {count} грешка","{when}: {count} грешке","{when}: {count} грешака"]
     },
     "nplurals=2; plural=(n != 1);"
 )
