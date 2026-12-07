@@ -59,7 +59,7 @@ export function documentOptions(data) {
  * @param {object} file One file of a files response.
  * @param {Date} [now] The moment to compare with.
  * @return {boolean} Whether the file is withdrawn.
- * @spec openspec/changes/attachments-are-files/specs/publication-attachments/spec.md#requirement-a-withdrawn-attachment-carries-its-withdrawal-on-the-file-req-att-103
+ * @spec openspec/changes/archive/2026-12-07-attachments-are-files/specs/publication-attachments/spec.md#requirement-a-withdrawn-attachment-carries-its-withdrawal-on-the-file-req-att-103
  */
 export function isWithdrawnFile(file, now = new Date()) {
 	if (!file || !file.depublished) {
@@ -77,7 +77,7 @@ export function isWithdrawnFile(file, now = new Date()) {
  * @param {Array<object>|{results: Array<object>}} data The files response body.
  * @param {Date} [now] The moment to compare with.
  * @return {Array<{id: (string|number), label: string, withdrawnAt: string, reason: string}>} The withdrawn documents.
- * @spec openspec/changes/attachments-are-files/specs/publication-attachments/spec.md#requirement-a-withdrawn-attachment-carries-its-withdrawal-on-the-file-req-att-103
+ * @spec openspec/changes/archive/2026-12-07-attachments-are-files/specs/publication-attachments/spec.md#requirement-a-withdrawn-attachment-carries-its-withdrawal-on-the-file-req-att-103
  */
 export function withdrawnDocuments(data, now = new Date()) {
 	const files = Array.isArray(data) ? data : data.results || []

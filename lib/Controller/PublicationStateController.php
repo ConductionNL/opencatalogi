@@ -220,7 +220,7 @@ class PublicationStateController extends Controller {
 	 *
 	 * @return JSONResponse The recorded republication, or the refusal.
 	 *
-	 * @spec openspec/changes/attachments-are-files/specs/publication-attachments/spec.md#requirement-a-withdrawn-attachment-stays-withdrawn-req-att-104
+	 * @spec openspec/changes/archive/2026-12-07-attachments-are-files/specs/publication-attachments/spec.md#requirement-a-withdrawn-attachment-stays-withdrawn-req-att-104
 	 */
 	#[NoAdminRequired]
 	public function republishFile(string $id, string $fileId): JSONResponse {

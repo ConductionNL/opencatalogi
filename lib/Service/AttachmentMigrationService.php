@@ -52,7 +52,7 @@ use Throwable;
 /**
  * Migrate `document` objects onto the files of their publications.
  *
- * @spec openspec/changes/attachments-are-files/specs/publication-attachments/spec.md#requirement-an-attachment-is-a-file-on-the-publication-req-att-101
+ * @spec openspec/changes/archive/2026-12-07-attachments-are-files/specs/publication-attachments/spec.md#requirement-an-attachment-is-a-file-on-the-publication-req-att-101
  *
  * @SuppressWarnings(PHPMD.CouplingBetweenObjects)
  */
@@ -72,7 +72,7 @@ class AttachmentMigrationService implements AttachmentMigrationServiceInterface 
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/attachments-are-files/specs/publication-attachments/spec.md#requirement-an-attachment-is-a-file-on-the-publication-req-att-101
+	 * @spec openspec/changes/archive/2026-12-07-attachments-are-files/specs/publication-attachments/spec.md#requirement-an-attachment-is-a-file-on-the-publication-req-att-101
 	 */
 	public function __construct(
 		private readonly ContainerInterface $container,
@@ -93,7 +93,7 @@ class AttachmentMigrationService implements AttachmentMigrationServiceInterface 
 	 *
 	 * @return array{id: string|null, slug: string|null} What the link identifies.
 	 *
-	 * @spec openspec/changes/attachments-are-files/specs/publication-attachments/spec.md#requirement-an-attachment-is-a-file-on-the-publication-req-att-101
+	 * @spec openspec/changes/archive/2026-12-07-attachments-are-files/specs/publication-attachments/spec.md#requirement-an-attachment-is-a-file-on-the-publication-req-att-101
 	 */
 	public function readPublicationLink(mixed $link): array {
 		$none = ['id' => null, 'slug' => null];
@@ -146,7 +146,7 @@ class AttachmentMigrationService implements AttachmentMigrationServiceInterface 
 	 *
 	 * Returns: The metadata to write onto the file.
 	 *
-	 * @spec openspec/changes/attachments-are-files/specs/publication-attachments/spec.md#requirement-the-documents-metadata-lands-on-the-file-req-att-102
+	 * @spec openspec/changes/archive/2026-12-07-attachments-are-files/specs/publication-attachments/spec.md#requirement-the-documents-metadata-lands-on-the-file-req-att-102
 	 */
 	public function fileMetadataFor(array $document): array {
 		$parts = [];
@@ -187,7 +187,7 @@ class AttachmentMigrationService implements AttachmentMigrationServiceInterface 
 	 *
 	 * @return string|null An ISO-8601 string, or null.
 	 *
-	 * @spec openspec/changes/attachments-are-files/specs/publication-attachments/spec.md#requirement-the-documents-metadata-lands-on-the-file-req-att-102
+	 * @spec openspec/changes/archive/2026-12-07-attachments-are-files/specs/publication-attachments/spec.md#requirement-the-documents-metadata-lands-on-the-file-req-att-102
 	 */
 	public function readDate(mixed $value): ?string {
 		if (is_string($value) === false || trim($value) === '') {
@@ -209,7 +209,7 @@ class AttachmentMigrationService implements AttachmentMigrationServiceInterface 
 	 *
 	 * @return object|null The publication, or null when it cannot be found.
 	 *
-	 * @spec openspec/changes/attachments-are-files/specs/publication-attachments/spec.md#requirement-an-attachment-is-a-file-on-the-publication-req-att-101
+	 * @spec openspec/changes/archive/2026-12-07-attachments-are-files/specs/publication-attachments/spec.md#requirement-an-attachment-is-a-file-on-the-publication-req-att-101
 	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	public function findPublication(object $objectService, array $link): ?object {
@@ -278,7 +278,7 @@ class AttachmentMigrationService implements AttachmentMigrationServiceInterface 
 	 *
 	 * @return string The slug, or an empty string.
 	 *
-	 * @spec openspec/changes/attachments-are-files/specs/publication-attachments/spec.md#requirement-an-attachment-is-a-file-on-the-publication-req-att-101
+	 * @spec openspec/changes/archive/2026-12-07-attachments-are-files/specs/publication-attachments/spec.md#requirement-an-attachment-is-a-file-on-the-publication-req-att-101
 	 */
 	public function slugOf(mixed $row): string {
 		$fields = $this->toFields(row: $row);
@@ -299,7 +299,7 @@ class AttachmentMigrationService implements AttachmentMigrationServiceInterface 
 	 *
 	 * @return object The document entity.
 	 *
-	 * @spec openspec/changes/attachments-are-files/specs/publication-attachments/spec.md#requirement-an-attachment-is-a-file-on-the-publication-req-att-101
+	 * @spec openspec/changes/archive/2026-12-07-attachments-are-files/specs/publication-attachments/spec.md#requirement-an-attachment-is-a-file-on-the-publication-req-att-101
 	 */
 	public function documentEntity(object $objectService, string $uuid): object {
 		// `occ` has no user session, so the default RBAC check runs as Anonymous
@@ -316,7 +316,7 @@ class AttachmentMigrationService implements AttachmentMigrationServiceInterface 
 	 *
 	 * @return object|null The entity, or null.
 	 *
-	 * @spec openspec/changes/attachments-are-files/specs/publication-attachments/spec.md#requirement-an-attachment-is-a-file-on-the-publication-req-att-101
+	 * @spec openspec/changes/archive/2026-12-07-attachments-are-files/specs/publication-attachments/spec.md#requirement-an-attachment-is-a-file-on-the-publication-req-att-101
 	 */
 	public function entityOf(mixed $row, object $objectService): ?object {
 		if (is_object($row) === true && method_exists($row, 'getUuid') === true) {
@@ -346,7 +346,7 @@ class AttachmentMigrationService implements AttachmentMigrationServiceInterface 
 	 *
 	 * @return object|null The service, or null.
 	 *
-	 * @spec openspec/changes/attachments-are-files/specs/publication-attachments/spec.md#requirement-an-attachment-is-a-file-on-the-publication-req-att-101
+	 * @spec openspec/changes/archive/2026-12-07-attachments-are-files/specs/publication-attachments/spec.md#requirement-an-attachment-is-a-file-on-the-publication-req-att-101
 	 */
 	public function openRegister(string $id): ?object {
 		try {

@@ -572,7 +572,7 @@ export default {
 		 * The documents a withdrawal can pick: the ones not withdrawn already.
 		 *
 		 * @return {Array<{id: (string|number), label: string}>} The documents.
-		 * @spec openspec/changes/attachments-are-files/specs/publication-attachments/spec.md#requirement-a-withdrawn-attachment-carries-its-withdrawal-on-the-file-req-att-103
+		 * @spec openspec/changes/archive/2026-12-07-attachments-are-files/specs/publication-attachments/spec.md#requirement-a-withdrawn-attachment-carries-its-withdrawal-on-the-file-req-att-103
 		 */
 		withdrawable() {
 			const withdrawnIds = new Set(
@@ -777,7 +777,7 @@ export default {
 		 * from, and the ones already withdrawn.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/attachments-are-files/specs/publication-attachments/spec.md#requirement-a-withdrawn-attachment-carries-its-withdrawal-on-the-file-req-att-103
+		 * @spec openspec/changes/archive/2026-12-07-attachments-are-files/specs/publication-attachments/spec.md#requirement-a-withdrawn-attachment-carries-its-withdrawal-on-the-file-req-att-103
 		 */
 		async loadFiles() {
 			try {
@@ -1003,7 +1003,7 @@ export default {
 		 * Ask why a withdrawn document is put back.
 		 *
 		 * @param {{id: (string|number), label: string}} document The withdrawn document.
-		 * @spec openspec/changes/attachments-are-files/specs/publication-attachments/spec.md#requirement-a-withdrawn-attachment-stays-withdrawn-req-att-104
+		 * @spec openspec/changes/archive/2026-12-07-attachments-are-files/specs/publication-attachments/spec.md#requirement-a-withdrawn-attachment-stays-withdrawn-req-att-104
 		 */
 		openRepublish(document) {
 			this.message = ''
@@ -1015,7 +1015,7 @@ export default {
 		 *
 		 * @param {{reason: string}} answer What the dialog collected.
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/attachments-are-files/specs/publication-attachments/spec.md#requirement-a-withdrawn-attachment-stays-withdrawn-req-att-104
+		 * @spec openspec/changes/archive/2026-12-07-attachments-are-files/specs/publication-attachments/spec.md#requirement-a-withdrawn-attachment-stays-withdrawn-req-att-104
 		 */
 		async republish(answer) {
 			const document = this.republishing
@@ -1046,7 +1046,7 @@ export default {
 		 *
 		 * @param {string} iso The ISO-8601 moment.
 		 * @return {string} The date.
-		 * @spec openspec/changes/attachments-are-files/specs/publication-attachments/spec.md#requirement-a-withdrawn-attachment-carries-its-withdrawal-on-the-file-req-att-103
+		 * @spec openspec/changes/archive/2026-12-07-attachments-are-files/specs/publication-attachments/spec.md#requirement-a-withdrawn-attachment-carries-its-withdrawal-on-the-file-req-att-103
 		 */
 		formatDate(iso) {
 			const date = new Date(iso)

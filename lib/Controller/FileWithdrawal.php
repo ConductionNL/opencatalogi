@@ -118,7 +118,7 @@ final class FileWithdrawal {
 	 *
 	 * @return JSONResponse The recorded republication, or the refusal.
 	 *
-	 * @spec openspec/changes/attachments-are-files/specs/publication-attachments/spec.md#requirement-a-withdrawn-attachment-stays-withdrawn-req-att-104
+	 * @spec openspec/changes/archive/2026-12-07-attachments-are-files/specs/publication-attachments/spec.md#requirement-a-withdrawn-attachment-stays-withdrawn-req-att-104
 	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	public function republish(string $fileId, array $loaded): JSONResponse {
@@ -164,7 +164,7 @@ final class FileWithdrawal {
 	 * @return JSONResponse|null Null when the file is down, else the 404 or 500 that says which step failed.
 	 *
 	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
-	 * @spec openspec/changes/attachments-are-files/specs/publication-attachments/spec.md#requirement-a-withdrawn-attachment-carries-its-withdrawal-on-the-file-req-att-103
+	 * @spec openspec/changes/archive/2026-12-07-attachments-are-files/specs/publication-attachments/spec.md#requirement-a-withdrawn-attachment-carries-its-withdrawal-on-the-file-req-att-103
 	 */
 	private function takeFileDown(object $publication, int $fileId): ?JSONResponse {
 		$notWithdrawn = $this->registers->files()->unpublishFile(publication: $publication, fileId: $fileId);
@@ -188,7 +188,7 @@ final class FileWithdrawal {
 	 * @return JSONResponse|null Null when the file is back, else the 404 or 500 that says which step failed.
 	 *
 	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
-	 * @spec openspec/changes/attachments-are-files/specs/publication-attachments/spec.md#requirement-a-withdrawn-attachment-stays-withdrawn-req-att-104
+	 * @spec openspec/changes/archive/2026-12-07-attachments-are-files/specs/publication-attachments/spec.md#requirement-a-withdrawn-attachment-stays-withdrawn-req-att-104
 	 */
 	private function putFileBack(object $publication, int $fileId): ?JSONResponse {
 		$notShared = $this->registers->files()->publishFile(publication: $publication, fileId: $fileId);
@@ -211,7 +211,7 @@ final class FileWithdrawal {
 	 * @return JSONResponse|null Null when both are done, else the 500 that says which failed.
 	 *
 	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
-	 * @spec openspec/changes/attachments-are-files/specs/publication-attachments/spec.md#requirement-a-withdrawn-attachment-stays-withdrawn-req-att-104
+	 * @spec openspec/changes/archive/2026-12-07-attachments-are-files/specs/publication-attachments/spec.md#requirement-a-withdrawn-attachment-stays-withdrawn-req-att-104
 	 */
 	private function reopenFile(int $fileId): ?JSONResponse {
 		$windowNotOpen = $this->registers->files()->reopenFileWindow(fileId: $fileId);
@@ -237,7 +237,7 @@ final class FileWithdrawal {
 	 *
 	 * @return JSONResponse|null Null when both are kept, else the 500 that says which failed.
 	 *
-	 * @spec openspec/changes/attachments-are-files/specs/publication-attachments/spec.md#requirement-a-withdrawn-attachment-carries-its-withdrawal-on-the-file-req-att-103
+	 * @spec openspec/changes/archive/2026-12-07-attachments-are-files/specs/publication-attachments/spec.md#requirement-a-withdrawn-attachment-carries-its-withdrawal-on-the-file-req-att-103
 	 */
 	private function keepWithdrawalOnFile(int $fileId, string $reason): ?JSONResponse {
 		$windowNotEnded = $this->registers->files()->endFileWindow(fileId: $fileId);
@@ -275,7 +275,7 @@ final class FileWithdrawal {
 	 *
 	 * @return JSONResponse The stored record, or 503 when it could not be stored.
 	 *
-	 * @spec openspec/changes/attachments-are-files/specs/publication-attachments/spec.md#requirement-a-withdrawn-attachment-stays-withdrawn-req-att-104
+	 * @spec openspec/changes/archive/2026-12-07-attachments-are-files/specs/publication-attachments/spec.md#requirement-a-withdrawn-attachment-stays-withdrawn-req-att-104
 	 */
 	private function recordRepublication(array $republication): JSONResponse {
 		try {
