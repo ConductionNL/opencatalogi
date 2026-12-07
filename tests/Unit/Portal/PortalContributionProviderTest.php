@@ -18,7 +18,6 @@ declare(strict_types=1);
 
 namespace Unit\Portal;
 
-use OCA\OpenCatalogi\Contract\InformationRequestIntakeInterface;
 use OCA\OpenCatalogi\Portal\PortalContributionProvider;
 use OCA\OpenCatalogi\Service\Disclosure\DossiqRequestForward;
 use OCP\App\IAppManager;
@@ -273,8 +272,6 @@ class PortalContributionProviderTest extends TestCase {
 	 * @return void
 	 */
 	public function testReceiveWooRequestForwardsToDossiq(): void {
-		$own = $this->createMock(InformationRequestIntakeInterface::class);
-		$own->expects(self::never())->method(self::anything());
 		$calls = [];
 		$intake = new class($calls) {
 			/**
@@ -300,7 +297,7 @@ class PortalContributionProviderTest extends TestCase {
 			}
 		};
 
-		$provider = new PortalContributionProvider(wooRequests: $own, dossiqForward: $this->dossiqForward(enabled: true, intake: $intake));
+		$provider = new PortalContributionProvider(dossiqForward: $this->dossiqForward(enabled: true, intake: $intake));
 		$answer = $provider->receiveWooRequest(['requestedInformation' => 'Alle adviezen'], '2026-11-27T10:15:00+01:00');
 
 		$this->assertSame([[['requestedInformation' => 'Alle adviezen'], '2026-11-27T10:15:00+01:00', 'portal-form']], $calls);
@@ -308,17 +305,15 @@ class PortalContributionProviderTest extends TestCase {
 	}//end testReceiveWooRequestForwardsToDossiq()
 
 	/**
-	 * Without dossiq OpenCatalogi takes no Woo request: its own intake is not called (REQ-WHD-005).
+	 * Without dossiq OpenCatalogi takes no Woo request (REQ-WHD-005); it has no intake of its own left (REQ-WHD-006).
 	 *
 	 * @return void
 	 *
 	 * @spec openspec/changes/woo-request-intake-hands-over-to-dossiq/tasks.md#task-5.1
 	 */
 	public function testWithoutDossiqTheIntakeIsUnavailable(): void {
-		$own = $this->createMock(InformationRequestIntakeInterface::class);
-		$own->expects(self::never())->method(self::anything());
 
-		$provider = new PortalContributionProvider(wooRequests: $own, dossiqForward: $this->dossiqForward(enabled: false, intake: null));
+		$provider = new PortalContributionProvider(dossiqForward: $this->dossiqForward(enabled: false, intake: null));
 
 		$this->assertSame(
 			[
@@ -331,6 +326,26 @@ class PortalContributionProviderTest extends TestCase {
 			$provider->receiveWooRequest(['requestedInformation' => 'x'])
 		);
 	}//end testWithoutDossiqTheIntakeIsUnavailable()
+
+	/**
+	 * With no forward wired at all the intake is unavailable too: OpenCatalogi mints nothing itself (REQ-WHD-006).
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/woo-request-intake-hands-over-to-dossiq/tasks.md#task-6.1
+	 */
+	public function testWithoutAForwardTheIntakeIsUnavailable(): void {
+		$this->assertSame(
+			expected: [
+				'outcome' => 'unavailable',
+				'requestId' => '',
+				'reference' => '',
+				'dueAt' => '',
+				'message' => 'The Woo request intake is not available.',
+			],
+			actual: (new PortalContributionProvider())->receiveWooRequest(answers: ['requestedInformation' => 'x'])
+		);
+	}//end testWithoutAForwardTheIntakeIsUnavailable()
 
 	/**
 	 * A forward over a container holding the given dossiq intake.

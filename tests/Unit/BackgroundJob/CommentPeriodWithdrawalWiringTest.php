@@ -28,7 +28,6 @@ namespace Unit\BackgroundJob;
 
 use OCA\OpenCatalogi\BackgroundJob\CommentPeriodWithdrawal;
 use OCA\OpenCatalogi\Controller\CommentPeriodController;
-use OCA\OpenCatalogi\Controller\WooRequestController;
 use OCA\OpenCatalogi\Service\Publication\CommentPeriodWithdrawalService;
 use OCP\AppFramework\Utility\ITimeFactory;
 use PHPUnit\Framework\TestCase;
@@ -94,7 +93,7 @@ class CommentPeriodWithdrawalWiringTest extends TestCase {
 	}//end testTheJobCallsTheWithdrawalPass()
 
 	/**
-	 * Every public endpoint on the two new controllers has a route entry.
+	 * Every public endpoint on the comment period controller has a route entry.
 	 *
 	 * An unrouted controller method is a 404 at runtime, and no test of the
 	 * method itself can see that.
@@ -105,13 +104,6 @@ class CommentPeriodWithdrawalWiringTest extends TestCase {
 		$routes = (string)file_get_contents($this->root() . '/appinfo/routes.php');
 
 		$expected = [
-			'wooRequest#receive',
-			'wooRequest#termsReport',
-			'wooRequest#show',
-			'wooRequest#extend',
-			'wooRequest#pause',
-			'wooRequest#resume',
-			'wooRequest#attachBatch',
 			'commentPeriod#open',
 			'commentPeriod#show',
 		];
@@ -125,7 +117,7 @@ class CommentPeriodWithdrawalWiringTest extends TestCase {
 		}
 
 		// And the other direction: no public endpoint exists that nothing routes.
-		foreach ([WooRequestController::class => 'wooRequest', CommentPeriodController::class => 'commentPeriod'] as $class => $prefix) {
+		foreach ([CommentPeriodController::class => 'commentPeriod'] as $class => $prefix) {
 			foreach ((new ReflectionClass($class))->getMethods() as $method) {
 				if ($method->isPublic() === false
 					|| $method->isConstructor() === true
@@ -145,7 +137,7 @@ class CommentPeriodWithdrawalWiringTest extends TestCase {
 	}//end testEveryNewControllerEndpointIsRouted()
 
 	/**
-	 * 🔴 Neither controller extends OCSController.
+	 * 🔴 The comment period controller does not extend OCSController.
 	 *
 	 * Nextcloud's OCSMiddleware turns a 403 from an OCSController into HTTP 200. A
 	 * refused second extension that reads as success in a browser is the exact
@@ -154,7 +146,7 @@ class CommentPeriodWithdrawalWiringTest extends TestCase {
 	 * @return void
 	 */
 	public function testRefusalsSurviveBecauseNeitherControllerIsAnOcsController(): void {
-		foreach ([WooRequestController::class, CommentPeriodController::class] as $class) {
+		foreach ([CommentPeriodController::class] as $class) {
 			$parent = (new ReflectionClass($class))->getParentClass();
 			$this->assertNotFalse($parent);
 			$this->assertSame(

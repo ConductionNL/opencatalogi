@@ -22,8 +22,6 @@ declare(strict_types=1);
 
 namespace Unit\Service;
 
-use DateTimeImmutable;
-use OCA\OpenCatalogi\Service\Disclosure\WooRequestService;
 use OCA\OpenCatalogi\Service\PublicationService;
 use OCA\OpenCatalogi\Service\Subject\SubjectPublications;
 use OCA\OpenCatalogi\Service\WooService;
@@ -179,30 +177,5 @@ class TwoParameterHelpersTest extends TestCase {
 			args: ['batch' => $batch + ['readingRoomCatalog' => 'leeszaal'], 'published' => $published]
 		);
 		$this->assertSame(expected: '/index.php/apps/opencatalogi/leeszaal', actual: $meta['readingRoomUrl']);
-	}
-
-	/**
-	 * A request arrives at the given moment, or now; the requester's fields are trimmed and default to empty.
-	 *
-	 * @return void
-	 */
-	public function testWooRequestArrivalAndRequester(): void {
-		$given = new DateTimeImmutable('2026-03-04T05:06:07+01:00');
-		$arrived = self::call(class: WooRequestService::class, method: 'receivedAt', args: ['now' => $given]);
-		$this->assertSame(expected: '2026-03-04T05:06:07+01:00', actual: $arrived->format(DATE_ATOM));
-
-		$now = self::call(class: WooRequestService::class, method: 'receivedAt', args: ['now' => null]);
-		$this->assertSame(expected: 'UTC', actual: $now->getTimezone()->getName());
-		$this->assertLessThan(expected: 5, actual: abs(time() - $now->getTimestamp()));
-
-		$requester = self::call(
-			class: WooRequestService::class,
-			method: 'requester',
-			args: ['input' => ['requesterName' => ' Sanne ', 'requesterPhone' => '06 ', 'other' => 'x']]
-		);
-		$this->assertSame(
-			expected: ['requesterName' => 'Sanne', 'requesterEmail' => '', 'requesterPhone' => '06', 'requesterAddress' => ''],
-			actual: $requester
-		);
 	}
 }

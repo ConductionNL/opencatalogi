@@ -181,11 +181,6 @@
     ],
     [
         "alias",
-        "OCA\\OpenCatalogi\\Contract\\StatutoryTermInterface",
-        "OCA\\OpenCatalogi\\Service\\Disclosure\\StatutoryTerm"
-    ],
-    [
-        "alias",
         "OCA\\OpenCatalogi\\Contract\\CitizenCollectionServiceInterface",
         "OCA\\OpenCatalogi\\Service\\Portal\\CitizenCollectionService"
     ],
@@ -273,11 +268,6 @@
         "alias",
         "OCA\\OpenCatalogi\\Contract\\CmsMigrationServiceInterface",
         "OCA\\OpenCatalogi\\Service\\CmsMigrationService"
-    ],
-    [
-        "alias",
-        "OCA\\OpenCatalogi\\Contract\\InformationRequestServiceInterface",
-        "OCA\\OpenCatalogi\\Service\\Disclosure\\WooRequestService"
     ],
     [
         "alias",
@@ -383,11 +373,6 @@
         "alias",
         "OCA\\OpenCatalogi\\Contract\\CatalogueFeedReaderInterface",
         "OCA\\OpenCatalogi\\Service\\Community\\CatalogueFeedReader"
-    ],
-    [
-        "alias",
-        "OCA\\OpenCatalogi\\Contract\\InformationRequestIntakeInterface",
-        "OCA\\OpenCatalogi\\Service\\Disclosure\\WooRequestIntake"
     ],
     [
         "alias",
