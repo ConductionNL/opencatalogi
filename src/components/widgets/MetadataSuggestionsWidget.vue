@@ -23,6 +23,13 @@
 		</ul>
 
 		<p
+			v-if="aiSummary"
+			class="metadata-suggestions__ai"
+			data-testid="metadata-ai-summary">
+			{{ aiSummary }}
+		</p>
+
+		<p
 			v-if="loaded && pending.length === 0"
 			class="metadata-suggestions__empty"
 			data-testid="metadata-suggestions-empty">
@@ -42,7 +49,8 @@
 					{{ suggestion.valueLabel || suggestion.value }}
 				</p>
 				<p class="metadata-suggestions__reason">
-					{{ sourceLabel(suggestion.source) }}. {{ suggestion.reason }}
+					{{ sourceLabel(suggestion.source, suggestion.field) }}.
+					{{ suggestion.reason }}
 				</p>
 				<div v-if="canDecide" class="metadata-suggestions__actions">
 					<NcButton
@@ -84,6 +92,7 @@ import axios from '@nextcloud/axios'
 import { generateUrl } from '@nextcloud/router'
 import { NcButton, NcNoteCard } from '@nextcloud/vue'
 import {
+	aiSummaryLabel,
 	decisionPath,
 	fieldLabels,
 	filledByRule,
@@ -138,7 +147,7 @@ export default {
 			return this.objectId || this.ctx.objectId || this.content.objectId || ''
 		},
 
-		/** @spec openspec/changes/woo-metadata-suggestions/specs/woo-metadata-suggestions/spec.md#requirement-nothing-is-written-until-a-person-accepts-req-wms-003 */
+		/** @spec openspec/changes/archive/2026-12-07-woo-metadata-suggestions/specs/woo-metadata-suggestions/spec.md#requirement-nothing-is-written-until-a-person-accepts-req-wms-003 */
 		pending() {
 			return pendingSuggestions(this.suggestions)
 		},
@@ -148,7 +157,12 @@ export default {
 			return fieldLabels(this.t)
 		},
 
-		/** @spec openspec/changes/woo-metadata-suggestions/specs/woo-metadata-suggestions/spec.md#requirement-a-field-with-one-lawful-value-for-this-officer-fills-itself-req-wms-004 */
+		/** @spec openspec/changes/archive/2026-12-07-woo-metadata-suggestions/specs/woo-metadata-suggestions/spec.md#requirement-a-citizen-summary-is-suggested-in-plain-language-labelled-as-ai-made-req-wms-006 */
+		aiSummary() {
+			return aiSummaryLabel(this.suggestions, this.ctx.object || null, this.t)
+		},
+
+		/** @spec openspec/changes/archive/2026-12-07-woo-metadata-suggestions/specs/woo-metadata-suggestions/spec.md#requirement-a-field-with-one-lawful-value-for-this-officer-fills-itself-req-wms-004 */
 		filled() {
 			return filledByRule(this.ctx.object || null, this.t)
 		},
@@ -161,7 +175,7 @@ export default {
 			 * Load the suggestions once the publication id is known.
 			 *
 			 * @param {string} id The publication id.
-			 * @spec openspec/changes/woo-metadata-suggestions/specs/woo-metadata-suggestions/spec.md#requirement-missing-woo-metadata-is-proposed-from-data-the-instance-holds-req-wms-001
+			 * @spec openspec/changes/archive/2026-12-07-woo-metadata-suggestions/specs/woo-metadata-suggestions/spec.md#requirement-missing-woo-metadata-is-proposed-from-data-the-instance-holds-req-wms-001
 			 */
 			handler(id) {
 				if (id) {
@@ -176,18 +190,20 @@ export default {
 		 * Who made a suggestion, as an editor reads it.
 		 *
 		 * @param {string} source The source.
+		 * @param {string} field The field the suggestion fills.
 		 * @return {string} The label.
-		 * @spec openspec/changes/woo-metadata-suggestions/specs/woo-metadata-suggestions/spec.md#requirement-hermiq-may-add-suggestions-never-replace-them-req-wms-002
+		 * @spec openspec/changes/archive/2026-12-07-woo-metadata-suggestions/specs/woo-metadata-suggestions/spec.md#requirement-hermiq-may-add-suggestions-never-replace-them-req-wms-002
+		 * @spec openspec/changes/archive/2026-12-07-woo-metadata-suggestions/specs/woo-metadata-suggestions/spec.md#requirement-a-citizen-summary-is-suggested-in-plain-language-labelled-as-ai-made-req-wms-006
 		 */
-		sourceLabel(source) {
-			return sourceLabel(source, this.t)
+		sourceLabel(source, field) {
+			return sourceLabel(source, this.t, field)
 		},
 
 		/**
 		 * Read the suggestions, and whether Hermiq can be asked and the caller may decide.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/woo-metadata-suggestions/specs/woo-metadata-suggestions/spec.md#requirement-hermiq-may-add-suggestions-never-replace-them-req-wms-002
+		 * @spec openspec/changes/archive/2026-12-07-woo-metadata-suggestions/specs/woo-metadata-suggestions/spec.md#requirement-hermiq-may-add-suggestions-never-replace-them-req-wms-002
 		 */
 		async load() {
 			try {
@@ -211,7 +227,7 @@ export default {
 		 * @param {object} suggestion The suggestion.
 		 * @param {'accept'|'reject'} decision The decision.
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/woo-metadata-suggestions/specs/woo-metadata-suggestions/spec.md#requirement-nothing-is-written-until-a-person-accepts-req-wms-003
+		 * @spec openspec/changes/archive/2026-12-07-woo-metadata-suggestions/specs/woo-metadata-suggestions/spec.md#requirement-nothing-is-written-until-a-person-accepts-req-wms-003
 		 */
 		async decide(suggestion, decision) {
 			this.busy = true
@@ -247,7 +263,7 @@ export default {
 		 * that give no way to hand an object back are left as they are.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/woo-metadata-suggestions/specs/woo-metadata-suggestions/spec.md#requirement-nothing-is-written-until-a-person-accepts-req-wms-003
+		 * @spec openspec/changes/archive/2026-12-07-woo-metadata-suggestions/specs/woo-metadata-suggestions/spec.md#requirement-nothing-is-written-until-a-person-accepts-req-wms-003
 		 */
 		async showAcceptedValue() {
 			const { register, schema, setObject } = this.ctx
@@ -278,7 +294,7 @@ export default {
 		 * Ask Hermiq for suggestions; the ones it adds join the list.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/woo-metadata-suggestions/specs/woo-metadata-suggestions/spec.md#requirement-hermiq-may-add-suggestions-never-replace-them-req-wms-002
+		 * @spec openspec/changes/archive/2026-12-07-woo-metadata-suggestions/specs/woo-metadata-suggestions/spec.md#requirement-hermiq-may-add-suggestions-never-replace-them-req-wms-002
 		 */
 		async askHermiq() {
 			this.busy = true
@@ -341,6 +357,11 @@ export default {
 
 .metadata-suggestions__reason {
 	color: var(--color-text-maxcontrast);
+}
+
+.metadata-suggestions__ai {
+	margin: 0;
+	font-style: italic;
 }
 
 .metadata-suggestions__actions {

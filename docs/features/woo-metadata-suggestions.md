@@ -16,6 +16,16 @@ accepts the proposal.
   editor can press **Ask Hermiq**. Hermiq reads the text OpenRegister extracted from the
   publication's documents and picks a category and a document handling from the allowed
   values. Hermiq only adds suggestions; the ones the rules made stay as they are.
+- **Hermiq, on upload.** With Hermiq available, a document an editor uploads to a
+  publication asks Hermiq the same question without anyone pressing the button, once per
+  file. OpenRegister reads the document's text first; the question waits for that text for
+  up to twelve background-job runs and is then dropped (**Ask Hermiq** still works).
+- **A summary for residents.** When the publication has no summary, Hermiq is also asked
+  to write one in plain Dutch at language level B1, at most 255 characters. The suggestion
+  says **Written with AI by Hermiq**. Once an editor accepts it, the card on the
+  publication page says **Written with AI, checked by** that editor, for as long as the
+  publication keeps that text. Like every suggestion, nothing is written to the
+  publication until it is accepted.
 
 Every value is checked against the TOOI and DiWoo value lists first. A value that is not
 on the list is never proposed. A field that already has a value gets no proposal.

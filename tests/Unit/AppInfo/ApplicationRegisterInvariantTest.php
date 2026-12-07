@@ -321,7 +321,7 @@ class ApplicationRegisterInvariantTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/woo-metadata-suggestions/specs/woo-metadata-suggestions/spec.md#requirement-a-field-with-one-lawful-value-for-this-officer-fills-itself-req-wms-004
+	 * @spec openspec/changes/archive/2026-12-07-woo-metadata-suggestions/specs/woo-metadata-suggestions/spec.md#requirement-a-field-with-one-lawful-value-for-this-officer-fills-itself-req-wms-004
 	 */
 	public function testTheSingleLawfulValueFillIsSubscribedToThePreSaveCreate(): void {
 		$registrars = $this->registrars();

@@ -10,7 +10,7 @@
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
  *
- * @spec openspec/changes/woo-metadata-suggestions/specs/woo-metadata-suggestions/spec.md#requirement-nothing-is-written-until-a-person-accepts-req-wms-003
+ * @spec openspec/changes/archive/2026-12-07-woo-metadata-suggestions/specs/woo-metadata-suggestions/spec.md#requirement-nothing-is-written-until-a-person-accepts-req-wms-003
  */
 
 declare(strict_types=1);
@@ -322,7 +322,7 @@ final class MetadataSuggestionControllerTest extends TestCase {
 		$this->hermiq->expects($this->once())->method('propose')
 			->with(
 				'Het college besluit ...',
-				$this->callback(static fn (array $fields): bool => array_column($fields, 'key') === ['wooCategory']),
+				$this->callback(static fn (array $fields): bool => array_column($fields, 'key') === ['wooCategory', 'summary']),
 				'editor'
 			)
 			->willReturn(['wooCategory' => $list[$other]['label'], 'soortHandeling' => 'ontvangst']);

@@ -1872,6 +1872,8 @@
         "Organisation": "Organisation",
         "Rejected: the publication is unchanged.": "Rejected: the publication is unchanged.",
         "Suggested by Hermiq": "Suggested by Hermiq",
+        "Written with AI by Hermiq": "Written with AI by Hermiq",
+        "Written with AI, checked by {editor}": "Written with AI, checked by {editor}",
         "Suggested by the rules": "Suggested by the rules",
         "Suggestions Hermiq added: {count}": "Suggestions Hermiq added: {count}",
         "Suggestions can only be asked of Hermiq.": "Suggestions can only be asked of Hermiq.",

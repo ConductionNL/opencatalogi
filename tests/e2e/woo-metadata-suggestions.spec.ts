@@ -13,7 +13,7 @@
  * seeded as `metadataSuggestion` objects with source `rules`, which is what
  * the rules floor writes in the background. Removed afterwards.
  *
- * @spec openspec/changes/woo-metadata-suggestions/specs/woo-metadata-suggestions/spec.md
+ * @spec openspec/changes/archive/2026-12-07-woo-metadata-suggestions/specs/woo-metadata-suggestions/spec.md
  */
 import type { APIRequestContext } from '@playwright/test'
 import type { PublicationCatalog, PublicationScope } from './publication-catalog.ts'

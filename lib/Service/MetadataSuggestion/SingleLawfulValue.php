@@ -48,7 +48,7 @@ use Throwable;
  * The publication carries no catalogue property (a catalogue lists schemas),
  * so there is no catalogue field to fill.
  *
- * @spec openspec/changes/woo-metadata-suggestions/specs/woo-metadata-suggestions/spec.md#requirement-a-field-with-one-lawful-value-for-this-officer-fills-itself-req-wms-004
+ * @spec openspec/changes/archive/2026-12-07-woo-metadata-suggestions/specs/woo-metadata-suggestions/spec.md#requirement-a-field-with-one-lawful-value-for-this-officer-fills-itself-req-wms-004
  */
 class SingleLawfulValue implements SingleLawfulValueInterface {
 
@@ -108,7 +108,7 @@ class SingleLawfulValue implements SingleLawfulValueInterface {
 	 *
 	 * @return array<string, mixed> The publication, with the fills and their `filledByRule` records.
 	 *
-	 * @spec openspec/changes/woo-metadata-suggestions/specs/woo-metadata-suggestions/spec.md#requirement-a-field-with-one-lawful-value-for-this-officer-fills-itself-req-wms-004
+	 * @spec openspec/changes/archive/2026-12-07-woo-metadata-suggestions/specs/woo-metadata-suggestions/spec.md#requirement-a-field-with-one-lawful-value-for-this-officer-fills-itself-req-wms-004
 	 */
 	public function fill(array $publication, IUser $officer): array {
 		$slug = $this->publicationSchemaSlug(publication: $publication);
@@ -136,7 +136,7 @@ class SingleLawfulValue implements SingleLawfulValueInterface {
 	 *
 	 * @return array<string, mixed> The publication, with the fills and their `filledByRule` records.
 	 *
-	 * @spec openspec/changes/woo-metadata-suggestions/specs/woo-metadata-suggestions/spec.md#requirement-a-field-with-one-lawful-value-for-this-officer-fills-itself-req-wms-004
+	 * @spec openspec/changes/archive/2026-12-07-woo-metadata-suggestions/specs/woo-metadata-suggestions/spec.md#requirement-a-field-with-one-lawful-value-for-this-officer-fills-itself-req-wms-004
 	 */
 	private function withFills(array $publication, array $sets): array {
 		$filledAt = $this->time->now()->setTimezone(new DateTimeZone('UTC'))->format('c');
@@ -197,7 +197,7 @@ class SingleLawfulValue implements SingleLawfulValueInterface {
 	 *
 	 * @return string|null The schema id, or null.
 	 *
-	 * @spec openspec/changes/woo-metadata-suggestions/specs/woo-metadata-suggestions/spec.md#requirement-a-field-with-one-lawful-value-for-this-officer-fills-itself-req-wms-004
+	 * @spec openspec/changes/archive/2026-12-07-woo-metadata-suggestions/specs/woo-metadata-suggestions/spec.md#requirement-a-field-with-one-lawful-value-for-this-officer-fills-itself-req-wms-004
 	 */
 	private function publicationRegisterSchema(array $publication): ?string {
 		$register = (string)($publication['@self']['register'] ?? '');

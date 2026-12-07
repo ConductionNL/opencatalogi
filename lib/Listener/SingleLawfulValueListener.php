@@ -39,7 +39,7 @@ use Psr\Log\LoggerInterface;
  * Only what it fills goes back to OpenRegister, as modified data merged into the
  * save. Any failure leaves the object as it was and the save goes on.
  *
- * @spec openspec/changes/woo-metadata-suggestions/specs/woo-metadata-suggestions/spec.md#requirement-a-field-with-one-lawful-value-for-this-officer-fills-itself-req-wms-004
+ * @spec openspec/changes/archive/2026-12-07-woo-metadata-suggestions/specs/woo-metadata-suggestions/spec.md#requirement-a-field-with-one-lawful-value-for-this-officer-fills-itself-req-wms-004
  *
  * @template-implements IEventListener<Event>
  */
@@ -69,7 +69,7 @@ class SingleLawfulValueListener implements IEventListener {
 	 *
 	 * @psalm-suppress InvalidArgument OpenRegister events extend OCP Event.
 	 *
-	 * @spec openspec/changes/woo-metadata-suggestions/specs/woo-metadata-suggestions/spec.md#requirement-a-field-with-one-lawful-value-for-this-officer-fills-itself-req-wms-004
+	 * @spec openspec/changes/archive/2026-12-07-woo-metadata-suggestions/specs/woo-metadata-suggestions/spec.md#requirement-a-field-with-one-lawful-value-for-this-officer-fills-itself-req-wms-004
 	 */
 	public function handle(Event $event): void {
 		if ($event instanceof ObjectCreatingEvent === false) {
@@ -101,7 +101,7 @@ class SingleLawfulValueListener implements IEventListener {
 	 *
 	 * @return array<string, mixed> The filled fields and their values.
 	 *
-	 * @spec openspec/changes/woo-metadata-suggestions/specs/woo-metadata-suggestions/spec.md#requirement-a-field-with-one-lawful-value-for-this-officer-fills-itself-req-wms-004
+	 * @spec openspec/changes/archive/2026-12-07-woo-metadata-suggestions/specs/woo-metadata-suggestions/spec.md#requirement-a-field-with-one-lawful-value-for-this-officer-fills-itself-req-wms-004
 	 */
 	private function filledFields(ObjectCreatingEvent $event, IUser $officer): array {
 		$entity = $event->getObject();

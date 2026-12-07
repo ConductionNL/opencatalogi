@@ -1,5 +1,5 @@
 ---
-status: proposed
+status: implemented
 ---
 
 # Woo metadata suggestions
