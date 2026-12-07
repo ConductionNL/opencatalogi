@@ -61,7 +61,7 @@
 		:rowClickToView="true"
 		:viewTo="rowTarget"
 		:cardAccent="cardAccent"
-		:rowIcon="isPublicationPagePair ? rowStatusIcon : null"
+		:rowIcon="showsPublicationStatus ? rowStatusIcon : null"
 		:rowClass="rowClass"
 		:editOpensDetail="true"
 		@rowClick="onRowOpen"
@@ -69,7 +69,22 @@
 		@select="onSelectionChange"
 		@view="onView"
 		@editOpen="onEdit"
-		@add="onAdd" />
+		@add="onAdd">
+		<template #column-status="{ row, value }">
+			<template v-if="isPublicationRow(row)">
+				{{ statusLine(row) }}
+			</template>
+			<template v-else>
+				{{ value ?? '—' }}
+			</template>
+		</template>
+		<template #[filesColumnSlot]="{ row }">
+			<NcCounterBubble :count="filesCount(row)" />
+		</template>
+		<template #[updatedColumnSlot]="{ value }">
+			{{ formatDate(value) }}
+		</template>
+	</CnIndexPage>
 </template>
 
 <script>
@@ -81,16 +96,26 @@ import {
 } from '@conduction/nextcloud-vue'
 import { translate as t } from '@nextcloud/l10n'
 import { generateUrl } from '@nextcloud/router'
-import { NcButton, NcEmptyContent, NcLoadingIcon } from '@nextcloud/vue'
+import {
+	NcButton,
+	NcCounterBubble,
+	NcEmptyContent,
+	NcLoadingIcon,
+} from '@nextcloud/vue'
 import DatabaseAlertOutline from 'vue-material-design-icons/DatabaseAlertOutline.vue'
 import DatabaseCogOutline from 'vue-material-design-icons/DatabaseCogOutline.vue'
 import DatabaseOffOutline from 'vue-material-design-icons/DatabaseOffOutline.vue'
 import { catalogScopePairs, normaliseIdList } from '../../services/catalogScope.js'
+import getValidISOstring from '../../services/getValidISOstring.js'
 import {
 	getPublicationStatus,
 	hasInvalidWindow,
 } from '../../services/publicationStatus.js'
-import { canDepublish, canPublish } from '../../services/publicationWindow.js'
+import {
+	canDepublish,
+	canPublish,
+	publicationDateFields,
+} from '../../services/publicationWindow.js'
 import { navigationStore, objectStore } from '../../store/store.js'
 
 /**
@@ -100,6 +125,10 @@ const NO_STATUS_ICON = 'PublicationRowNoStatus'
 registerIcons({
 	[NO_STATUS_ICON]: { name: NO_STATUS_ICON, render: () => null },
 })
+
+/** The table cell slots of the Files and Updated columns, whose `@self.` keys a static slot name cannot hold. */
+const FILES_COLUMN_SLOT = 'column-@self.files'
+const UPDATED_COLUMN_SLOT = 'column-@self.updated'
 
 /** Listeners CnPageRenderer binds for its own row opening, which only works on `type:"index"` pages. */
 const RENDERER_ROW_LISTENERS = [
@@ -154,6 +183,7 @@ export default {
 		DatabaseCogOutline,
 		DatabaseOffOutline,
 		NcButton,
+		NcCounterBubble,
 		NcEmptyContent,
 		NcLoadingIcon,
 	},
@@ -202,6 +232,8 @@ export default {
 			selectionActionOpen: null,
 			/** The ids CnIndexPage last reported selected; their rows are read from it. */
 			selectedIds: [],
+			filesColumnSlot: FILES_COLUMN_SLOT,
+			updatedColumnSlot: UPDATED_COLUMN_SLOT,
 		}
 	},
 
@@ -304,6 +336,18 @@ export default {
 		},
 
 		/**
+		 * Whether the table shows the publication status: the catalog holds the publication pair, or a pair whose schema declares a publication date. A catalog that files its publications per schema, each with its own date, gets the status icons as one with the publication pair does.
+		 *
+		 * @spec openspec/changes/publication-list-status-icons/specs/publications/spec.md#requirement-a-publication-row-starts-with-its-status-icon-req-psi-001
+		 */
+		showsPublicationStatus() {
+			return this.pairs.some(
+				(pair) =>
+					this.isPublicationPair(pair) || this.hasPublicationDates(pair),
+			)
+		},
+
+		/**
 		 * @spec openspec/specs/retrofit-2026-05-26-object-table-listing/spec.md#requirement-table-actions-and-pagination-req-tbl-003
 		 * @spec openspec/specs/publications/spec.md#requirement-a-catalog-without-the-publication-schema-lists-a-default-column-set-cos-003
 		 */
@@ -317,7 +361,7 @@ export default {
 				...this.actionToggles,
 				...attrs,
 				...config,
-				...(this.isPublicationPagePair
+				...(this.showsPublicationStatus
 					? this.withNeverLiveLine(config)
 					: {}),
 			}
@@ -640,17 +684,36 @@ export default {
 		},
 
 		/**
-		 * Whether a row is a publication, by its own `@self` register and schema.
+		 * Whether a pair's schema declares a publication date, under the English or the Dutch name.
+		 *
+		 * @param {{register: number, schema: number}|null} pair The pair.
+		 * @return {boolean} True when it does.
+		 * @spec openspec/changes/publication-list-status-icons/specs/publications/spec.md#requirement-a-publication-row-starts-with-its-status-icon-req-psi-001
+		 */
+		hasPublicationDates(pair) {
+			return Boolean(
+				pair
+				&& publicationDateFields({ '@self': { schema: pair.schema } })
+					.publication,
+			)
+		},
+
+		/**
+		 * Whether a row is a publication, by its own `@self` register and schema: the publication pair's, or a schema that declares a publication date.
 		 *
 		 * @param {object} row The row.
 		 * @return {boolean} True for a publication row.
 		 * @spec openspec/specs/retrofit-2026-05-26-object-table-listing/spec.md#requirement-table-actions-and-pagination-req-tbl-003
+		 * @spec openspec/changes/publication-list-status-icons/specs/publications/spec.md#requirement-a-publication-row-starts-with-its-status-icon-req-psi-001
 		 */
 		isPublicationRow(row) {
 			const self = row?.['@self'] || {}
 			const [register] = normaliseIdList([self.register])
 			const [schema] = normaliseIdList([self.schema])
-			return this.isPublicationPair({ register, schema })
+			return (
+				this.isPublicationPair({ register, schema })
+				|| this.hasPublicationDates({ register, schema })
+			)
 		},
 
 		/**
@@ -798,6 +861,68 @@ export default {
 						label: t('opencatalogi', 'Concept'),
 					}
 			}
+		},
+
+		/**
+		 * A publication's Status cell, as its card reads it: the date it went live, the date it goes live, or the date it was withdrawn.
+		 *
+		 * @param {object} row The table row.
+		 * @return {string} The status line.
+		 * @spec openspec/specs/retrofit-2026-05-26-object-table-listing/spec.md#requirement-publication-card-req-tbl-005
+		 */
+		statusLine(row) {
+			const publicationDate = row.publicationDate ?? row.publicatiedatum
+			switch (getPublicationStatus(row)) {
+				case 'published':
+					return `${t('opencatalogi', 'Published on')} ${this.formatDate(publicationDate)}`
+				case 'scheduled':
+					return `${t('opencatalogi', 'Scheduled for')} ${this.formatDate(publicationDate)}`
+				case 'depublished':
+					return `${t('opencatalogi', 'Depublished on')} ${this.formatDate(row.depublicationDate ?? row.depublicatiedatum)}`
+				case 'invalid':
+					return t(
+						'opencatalogi',
+						'Never goes live: the depublication date is on or before the publication date',
+					)
+				default:
+					return t('opencatalogi', 'Concept')
+			}
+		},
+
+		/**
+		 * The number of files a row holds, as its card counts them.
+		 *
+		 * @param {object} row The table row.
+		 * @return {number} The file count.
+		 * @spec openspec/specs/retrofit-2026-05-26-object-table-listing/spec.md#requirement-publication-card-req-tbl-005
+		 */
+		filesCount(row) {
+			const self = row?.['@self'] || {}
+			const counted =
+				self.filesCount || self.attachmentsCount || self.attachmentCount
+			if (typeof counted === 'number') {
+				return counted
+			}
+			if (Array.isArray(self.files)) {
+				return self.files.length
+			}
+			return self.files ? 1 : 0
+		},
+
+		/**
+		 * A date written out with its time in the user's locale, as the card shows it; a value that is not an ISO 8601 date-time is shown as it is.
+		 *
+		 * @param {string} value The date.
+		 * @return {string} The date, or a dash for none.
+		 * @spec openspec/specs/retrofit-2026-05-26-object-table-listing/spec.md#requirement-publication-card-req-tbl-005
+		 */
+		formatDate(value) {
+			if (!value) {
+				return '—'
+			}
+			return getValidISOstring(value)
+				? new Date(value).toLocaleString()
+				: value
 		},
 
 		/**
