@@ -873,18 +873,18 @@ export const useSearchStore = defineStore('search', {
 		},
 
 		/**
-		 * Load initial search results with facetable discovery
+		 * Load the first page of results; its answer also fills the facetable fields.
 		 */
-		/** @spec openspec/specs/search/spec.md */
+		/** @spec openspec/specs/search/spec.md#requirement-facet-discovery-and-active-facet-query-building-sch-or-005 */
 		async loadInitialResults() {
-			console.log('Loading initial search results with facets...')
-
-			// Facet discovery and the first page are independent requests: send
-			// both at once instead of waiting a full round trip for the facets.
-			await Promise.all([
-				this.discoverFacetableFields(),
-				this.searchPublications({ _limit: 20, _page: 1 }),
-			])
+			// The first page asks `_facetable=true` and answers the same facetable
+			// block a `_limit=0` discovery would, so one request fills both.
+			this.facetsLoading = true
+			try {
+				await this.searchPublications({ _limit: 20, _page: 1 })
+			} finally {
+				this.facetsLoading = false
+			}
 		},
 
 		/**

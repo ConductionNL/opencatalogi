@@ -140,6 +140,18 @@ enabled facets into the `_facetable` / `_aggregate` parameters on the
 - **THEN** the facetable-fields map is populated from the OR response's
   `facetable` metadata.
 
+#### Scenario: opening the search view reads the first page once
+
+- **GIVEN** the search view opens (`loadInitialResults()`),
+- **WHEN** the first page is requested with `_facetable=true`,
+- **THEN** the facetable-fields map is populated from that page's `facetable`
+  metadata, the same block a `_limit=0` discovery answers,
+- **AND** no separate `_limit=0` discovery request is sent on open (ADR-124:
+  one request fewer on every search view open); `discoverFacetableFields()`
+  stays for an explicit refresh.
+
+> @e2e exclude A request-count contract; vitest (searchStoreTsState, search.federation.spec) asserts one request and the filled map, the perf spec times the page.
+
 ### Requirement: search UI components (SCH-OR-006)
 
 opencatalogi MUST provide a `SearchSideBar` (facet filter controls),
