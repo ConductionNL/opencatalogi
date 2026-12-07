@@ -218,6 +218,20 @@ describe('object store fetchCollection', () => {
 		expect(store.collections.theme.results).toEqual([{ id: 'a' }, { id: 'b' }])
 	})
 
+	it("appends for the library's { append: true } and replaces for its other options objects", async () => {
+		const { store } = preparedStore()
+		store.collections.theme = { results: [{ id: 'a' }] }
+		fetchMock.mockResolvedValue(answer({ results: [{ id: 'b' }] }))
+
+		await store.fetchCollection('theme', { _page: 2 }, { append: true, isCurrent: () => true })
+		expect(store.collections.theme.results).toEqual([{ id: 'a' }, { id: 'b' }])
+
+		// useListView's first-page read passes { outcome }: page 1 replaces the list.
+		fetchMock.mockResolvedValue(answer({ results: [{ id: 'c' }] }))
+		await store.fetchCollection('theme', { _page: 1, _limit: 20 }, { outcome: {} })
+		expect(store.collections.theme.results).toEqual([{ id: 'c' }])
+	})
+
 	it('keeps the collection when the inner mirror fails', async () => {
 		const { store } = preparedStore()
 		store._ensureInnerType.mockImplementation(() => {
