@@ -12,7 +12,6 @@ import { catalogStore, navigationStore, objectStore } from '../../store/store.js
 		v-if="navigationStore.modal === 'viewObject'"
 		:name="getModalTitle()"
 		size="large"
-		:canClose="true"
 		@update:open="handleDialogClose">
 		<template #name>
 			<div class="dialog__name">

@@ -42,7 +42,11 @@ defineEmits(['confirm'])
 </script>
 
 <template>
-	<CnDialog v-if="navigationStore.dialog === dialog" :name="title">
+	<CnDialog
+		v-if="navigationStore.dialog === dialog"
+		:name="title"
+		:loading="objectStore.isLoading(objectType)"
+		@closing="navigationStore.setDialog(false)">
 		<div
 			v-if="
 				objectStore.getState(objectType).success !== null

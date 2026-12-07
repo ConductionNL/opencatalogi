@@ -20,7 +20,7 @@ import '../../css/json-highlight.css'
 					})
 		"
 		size="large"
-		:canClose="false">
+		@closing="closeModal">
 		<!-- Source and Target Information -->
 		<div class="migration-overview">
 			<div class="source-info">

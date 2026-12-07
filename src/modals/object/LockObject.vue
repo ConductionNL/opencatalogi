@@ -17,7 +17,7 @@ import { navigationStore, objectStore } from '../../store/store.js'
 			})
 		"
 		size="normal"
-		:canClose="false">
+		@closing="closeModal">
 		<p v-if="success === null">
 			{{
 				t(

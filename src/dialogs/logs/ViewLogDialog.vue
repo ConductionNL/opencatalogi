@@ -10,7 +10,7 @@ import { navigationStore, objectStore } from '../../store/store.js'
 	<CnDialog
 		v-if="navigationStore.dialog === 'viewLog'"
 		:name="t('opencatalogi', 'View Log')"
-		:canClose="false">
+		@closing="navigationStore.setDialog(false)">
 		<div
 			v-if="
 				objectStore.getState('log').success !== null

@@ -25,7 +25,7 @@ const CnDialog = {
 	name: 'CnDialog',
 	props: {
 		name: { type: String, default: '' },
-		canClose: { type: Boolean, default: true },
+		noClose: { type: Boolean, default: false },
 	},
 	render() {
 		return h(
@@ -33,7 +33,7 @@ const CnDialog = {
 			{
 				class: 'nc-dialog-stub',
 				'data-name': this.name,
-				'data-can-close': String(this.canClose),
+				'data-no-close': String(this.noClose),
 			},
 			[this.$slots.default?.(), h('footer', this.$slots.actions?.())],
 		)

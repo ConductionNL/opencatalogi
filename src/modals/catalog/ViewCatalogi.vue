@@ -14,7 +14,7 @@ import { navigationStore, objectStore } from '../../store/store.js'
 			})
 		"
 		size="large"
-		:canClose="false">
+		@closing="closeModal">
 		<div class="formContainer viewCatalogiDialog">
 			<!-- Catalog Details -->
 			<CnDetailCard

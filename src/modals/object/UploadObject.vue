@@ -12,7 +12,7 @@ import '../../css/json-highlight.css'
 	<CnDialog
 		:name="t('opencatalogi', 'Upload Object')"
 		size="normal"
-		:canClose="false">
+		@closing="closeModal">
 		<NcNoteCard v-if="success" type="success">
 			<p>{{ t('opencatalogi', 'Object successfully uploaded') }}</p>
 		</NcNoteCard>

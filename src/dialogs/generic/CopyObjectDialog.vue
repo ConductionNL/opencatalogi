@@ -152,7 +152,6 @@ function closeDialog() {
 		v-if="shouldShowDialog"
 		dialog="copyObject"
 		:objectType="objectType"
-		:canClose="false"
 		:title="
 			isMultiple
 				? t('opencatalogi', 'Copy {type}s', { type: dialogTitle })

@@ -19,7 +19,7 @@ import '../../css/json-highlight.css'
 			})
 		"
 		size="normal"
-		:canClose="false">
+		@closing="closeModal">
 		<NcNoteCard v-if="success" type="success">
 			<p>{{ t('opencatalogi', 'Object successfully downloaded') }}</p>
 		</NcNoteCard>

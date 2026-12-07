@@ -1,7 +1,7 @@
 // Jest Snapshot v1, https://goo.gl/fbAQLP
 
 exports[`DeleteCategoryDialog asks before it deletes 1`] = `
-"<section class="nc-dialog-stub" data-name="Delete Category" data-can-close="false">
+"<section class="nc-dialog-stub" data-name="Delete Category" data-no-close="false" loading="false">
   <!--v-if-->
   <!--v-if-->
   <p>Do you want to delete Wonen? This action cannot be undone.</p>
@@ -41,7 +41,7 @@ exports[`DeleteCategoryDialog deletes, then clears the state and closes after tw
 exports[`DeleteCategoryDialog renders nothing while another dialog is open 1`] = `"<!--v-if-->"`;
 
 exports[`DeleteCategoryDialog shows a success with only a close button 1`] = `
-"<section class="nc-dialog-stub" data-name="Delete Category" data-can-close="false">
+"<section class="nc-dialog-stub" data-name="Delete Category" data-no-close="false" loading="false">
   <div>
     <div class="nc-note-card-stub nc-note-card-stub--success">
       <p>Category successfully deleted</p>
@@ -56,7 +56,7 @@ exports[`DeleteCategoryDialog shows a success with only a close button 1`] = `
 `;
 
 exports[`DeleteCategoryDialog shows an error beside the question 1`] = `
-"<section class="nc-dialog-stub" data-name="Delete Category" data-can-close="false">
+"<section class="nc-dialog-stub" data-name="Delete Category" data-no-close="false" loading="false">
   <div>
     <!--v-if-->
     <div class="nc-note-card-stub nc-note-card-stub--error">
@@ -73,7 +73,7 @@ exports[`DeleteCategoryDialog shows an error beside the question 1`] = `
 `;
 
 exports[`DeleteCategoryDialog shows that it is deleting 1`] = `
-"<section class="nc-dialog-stub" data-name="Delete Category" data-can-close="false">
+"<section class="nc-dialog-stub" data-name="Delete Category" data-no-close="false" loading="true">
   <!--v-if-->
   <div class="loading-status"><span class="nc-loading-icon-stub"></span><span>Category is being deleted...</span></div>
   <!--v-if-->
@@ -82,7 +82,7 @@ exports[`DeleteCategoryDialog shows that it is deleting 1`] = `
 `;
 
 exports[`DeleteMultipleCategoriesDialog asks before it deletes 1`] = `
-"<section class="nc-dialog-stub" data-name="Delete Categories" data-can-close="false">
+"<section class="nc-dialog-stub" data-name="Delete Categories" data-no-close="false" loading="false">
   <!--v-if-->
   <!--v-if-->
   <p>Do you want to delete the selected categories? This action cannot be undone.</p>
@@ -126,7 +126,7 @@ exports[`DeleteMultipleCategoriesDialog deletes, then clears the state and close
 exports[`DeleteMultipleCategoriesDialog renders nothing while another dialog is open 1`] = `"<!--v-if-->"`;
 
 exports[`DeleteMultipleCategoriesDialog shows a success with only a close button 1`] = `
-"<section class="nc-dialog-stub" data-name="Delete Categories" data-can-close="false">
+"<section class="nc-dialog-stub" data-name="Delete Categories" data-no-close="false" loading="false">
   <div>
     <div class="nc-note-card-stub nc-note-card-stub--success">
       <p>Categories successfully deleted</p>
@@ -141,7 +141,7 @@ exports[`DeleteMultipleCategoriesDialog shows a success with only a close button
 `;
 
 exports[`DeleteMultipleCategoriesDialog shows an error beside the question 1`] = `
-"<section class="nc-dialog-stub" data-name="Delete Categories" data-can-close="false">
+"<section class="nc-dialog-stub" data-name="Delete Categories" data-no-close="false" loading="false">
   <div>
     <!--v-if-->
     <div class="nc-note-card-stub nc-note-card-stub--error">
@@ -158,7 +158,7 @@ exports[`DeleteMultipleCategoriesDialog shows an error beside the question 1`] =
 `;
 
 exports[`DeleteMultipleCategoriesDialog shows that it is deleting 1`] = `
-"<section class="nc-dialog-stub" data-name="Delete Categories" data-can-close="false">
+"<section class="nc-dialog-stub" data-name="Delete Categories" data-no-close="false" loading="true">
   <!--v-if-->
   <div class="loading-status"><span class="nc-loading-icon-stub"></span><span>Categories are being deleted...</span></div>
   <!--v-if-->
@@ -167,7 +167,7 @@ exports[`DeleteMultipleCategoriesDialog shows that it is deleting 1`] = `
 `;
 
 exports[`DeleteMultipleThemesDialog asks before it deletes 1`] = `
-"<section class="nc-dialog-stub" data-name="Delete Themes" data-can-close="false">
+"<section class="nc-dialog-stub" data-name="Delete Themes" data-no-close="false" loading="false">
   <!--v-if-->
   <!--v-if-->
   <p>Do you want to delete the selected themes? This action cannot be undone.</p>
@@ -211,7 +211,7 @@ exports[`DeleteMultipleThemesDialog deletes, then clears the state and closes af
 exports[`DeleteMultipleThemesDialog renders nothing while another dialog is open 1`] = `"<!--v-if-->"`;
 
 exports[`DeleteMultipleThemesDialog shows a success with only a close button 1`] = `
-"<section class="nc-dialog-stub" data-name="Delete Themes" data-can-close="false">
+"<section class="nc-dialog-stub" data-name="Delete Themes" data-no-close="false" loading="false">
   <div>
     <div class="nc-note-card-stub nc-note-card-stub--success">
       <p>Themes successfully deleted</p>
@@ -226,7 +226,7 @@ exports[`DeleteMultipleThemesDialog shows a success with only a close button 1`]
 `;
 
 exports[`DeleteMultipleThemesDialog shows an error beside the question 1`] = `
-"<section class="nc-dialog-stub" data-name="Delete Themes" data-can-close="false">
+"<section class="nc-dialog-stub" data-name="Delete Themes" data-no-close="false" loading="false">
   <div>
     <!--v-if-->
     <div class="nc-note-card-stub nc-note-card-stub--error">
@@ -243,7 +243,7 @@ exports[`DeleteMultipleThemesDialog shows an error beside the question 1`] = `
 `;
 
 exports[`DeleteMultipleThemesDialog shows that it is deleting 1`] = `
-"<section class="nc-dialog-stub" data-name="Delete Themes" data-can-close="false">
+"<section class="nc-dialog-stub" data-name="Delete Themes" data-no-close="false" loading="true">
   <!--v-if-->
   <div class="loading-status"><span class="nc-loading-icon-stub"></span><span>Themes are being deleted...</span></div>
   <!--v-if-->

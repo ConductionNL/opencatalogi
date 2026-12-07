@@ -28,12 +28,12 @@ const CnDialog = {
 	name: 'CnDialog',
 	props: {
 		name: { type: String, default: '' },
-		canClose: { type: Boolean, default: true },
+		noClose: { type: Boolean, default: false },
 	},
 	render() {
 		return h(
 			'section',
-			{ 'data-name': this.name, 'data-can-close': String(this.canClose) },
+			{ 'data-name': this.name, 'data-no-close': String(this.noClose) },
 			[
 				h('main', this.$slots.default?.()),
 				h('footer', this.$slots.actions?.()),
@@ -116,11 +116,11 @@ it('renders nothing while another dialog is open', () => {
 })
 
 describe('asking', () => {
-	it('names one object by its name, and cannot be closed from the corner', () => {
+	it('names one object by its name', () => {
 		const wrapper = mountDialog(ONE)
 		expect(wrapper.find('section').attributes()).toMatchObject({
 			'data-name': 'Delete Theme',
-			'data-can-close': 'false',
+			'data-no-close': 'false',
 		})
 		expect(wrapper.find('main').text()).toBe(
 			'Do you want to delete Wonen? This action cannot be undone.',
