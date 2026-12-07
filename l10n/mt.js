@@ -925,7 +925,9 @@ OC.L10N.register(
         "Show": "Uri",
         "Deprecated": "Skadut",
         "Last refreshed {moment}": "L-aħħar aġġornament {moment}",
-        "This list cannot be read right now.": "Din il-lista ma tistax tinqara bħalissa."
+        "This list cannot be read right now.": "Din il-lista ma tistax tinqara bħalissa.",
+        "_{count} view_::_{count} views_": ["{count} veduta","{count} vedut","{count}-il veduta","{count} veduta"],
+        "_{when}: {count} error_::_{when}: {count} errors_": ["{when}: {count} żball","{when}: {count} żbalji","{when}: {count}-il żball","{when}: {count} żball"]
     },
     "nplurals=2; plural=(n != 1);"
 )
