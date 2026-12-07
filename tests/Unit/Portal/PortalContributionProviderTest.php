@@ -336,14 +336,14 @@ class PortalContributionProviderTest extends TestCase {
 	 */
 	public function testWithoutAForwardTheIntakeIsUnavailable(): void {
 		$this->assertSame(
-			[
+			expected: [
 				'outcome' => 'unavailable',
 				'requestId' => '',
 				'reference' => '',
 				'dueAt' => '',
 				'message' => 'The Woo request intake is not available.',
 			],
-			(new PortalContributionProvider())->receiveWooRequest(['requestedInformation' => 'x'])
+			actual: (new PortalContributionProvider())->receiveWooRequest(answers: ['requestedInformation' => 'x'])
 		);
 	}//end testWithoutAForwardTheIntakeIsUnavailable()
 

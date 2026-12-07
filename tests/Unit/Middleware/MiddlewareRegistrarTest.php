@@ -25,7 +25,7 @@ class MiddlewareRegistrarTest extends TestCase {
 	public function testEveryMiddlewareIsRegisteredOnceInOrder(): void {
 		$registered = [];
 		$context    = $this->createMock(IRegistrationContext::class);
-		$context->expects(self::exactly(3))
+		$context->expects(self::exactly(count: 3))
 			->method('registerMiddleware')
 			->willReturnCallback(
 				static function (string $class) use (&$registered): void {

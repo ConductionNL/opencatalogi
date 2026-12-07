@@ -3,7 +3,7 @@
 /**
  * OpenCatalogi's own Woo request intake is gone.
  *
- * dossiq mints the reference and arms the statutory term of every new Woo
+ * The dossiq app mints the reference and arms the statutory term of every new Woo
  * request (REQ-WHD-002). The release after the hand-over removes the request
  * routes, their controller, the intake and the term arming, and keeps the
  * stored requests read-only for the record (REQ-WHD-006). This test keeps
@@ -63,7 +63,7 @@ class RouteRemovalTest extends TestCase {
 	 */
 	public function testNoWooRequestRouteRemains(): void {
 		$routes = include $this->root() . '/appinfo/routes.php';
-		$this->assertIsArray($routes);
+		$this->assertIsArray(actual: $routes);
 
 		$names = [];
 		$urls  = [];
@@ -78,14 +78,14 @@ class RouteRemovalTest extends TestCase {
 			}
 		}
 
-		$this->assertNotEmpty($names, 'routes.php declared no routes; the test read the wrong file.');
+		$this->assertNotEmpty(actual: $names, message: 'routes.php declared no routes; the test read the wrong file.');
 
 		foreach ($names as $name) {
-			$this->assertStringStartsNotWith('wooRequest#', $name, 'The Woo request route "' . $name . '" came back.');
+			$this->assertStringStartsNotWith(prefix: 'wooRequest#', string: $name, message: 'The Woo request route "' . $name . '" came back.');
 		}
 
 		foreach ($urls as $url) {
-			$this->assertStringStartsNotWith('/api/woo/requests', $url, 'A route serves "' . $url . '" again.');
+			$this->assertStringStartsNotWith(prefix: '/api/woo/requests', string: $url, message: 'A route serves "' . $url . '" again.');
 		}
 	}//end testNoWooRequestRouteRemains()
 
@@ -98,7 +98,7 @@ class RouteRemovalTest extends TestCase {
 	 */
 	public function testTheIntakeClassesAreGone(): void {
 		foreach (self::REMOVED_CLASSES as $class) {
-			$this->assertFalse(class_exists($class), $class . ' is back; dossiq takes the Woo requests (REQ-WHD-006).');
+			$this->assertFalse(condition: class_exists($class), message: $class . ' is back; dossiq takes the Woo requests (REQ-WHD-006).');
 		}
 	}//end testTheIntakeClassesAreGone()
 
@@ -110,11 +110,11 @@ class RouteRemovalTest extends TestCase {
 	 * @spec openspec/changes/woo-request-intake-hands-over-to-dossiq/tasks.md#task-6.1
 	 */
 	public function testTheSchemaAndTheForwardRemain(): void {
-		$this->assertTrue(class_exists('OCA\\OpenCatalogi\\Service\\Disclosure\\DossiqRequestForward'));
-		$this->assertTrue(class_exists('OCA\\OpenCatalogi\\Listener\\HandedOverRecordsListener'));
+		$this->assertTrue(condition: class_exists('OCA\\OpenCatalogi\\Service\\Disclosure\\DossiqRequestForward'));
+		$this->assertTrue(condition: class_exists('OCA\\OpenCatalogi\\Listener\\HandedOverRecordsListener'));
 
 		$fragments = glob($this->root() . '/lib/Settings/register.d/*.json');
-		$this->assertIsArray($fragments);
+		$this->assertIsArray(actual: $fragments);
 
 		$declared = false;
 		foreach ($fragments as $fragment) {
@@ -124,6 +124,6 @@ class RouteRemovalTest extends TestCase {
 			}
 		}
 
-		$this->assertTrue($declared, 'The wooRequest schema must stay declared, read-only, for the stored requests.');
+		$this->assertTrue(condition: $declared, message: 'The wooRequest schema must stay declared, read-only, for the stored requests.');
 	}//end testTheSchemaAndTheForwardRemain()
 }//end class

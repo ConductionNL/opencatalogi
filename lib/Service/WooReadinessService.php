@@ -32,7 +32,6 @@ namespace OCA\OpenCatalogi\Service;
 
 use DateTime;
 use DOMDocument;
-use OCA\OpenCatalogi\BackgroundJob\DiwooSitemapReconciliation;
 use OCA\OpenCatalogi\Contract\HarvesterReadinessServiceInterface;
 use OCA\OpenCatalogi\Service\Disclosure\PipelineIncidentSettings;
 use OCA\OpenCatalogi\Service\Disclosure\PublicationIndexFieldMapper;
@@ -66,6 +65,13 @@ class WooReadinessService implements HarvesterReadinessServiceInterface {
 	 * @var string
 	 */
 	private const CONFIG_REPORT_KEY = 'woo_readiness_report';
+
+	/**
+	 * The app config key the daily sitemap reconciliation stores its results under.
+	 *
+	 * @var string
+	 */
+	public const RECONCILIATION_KEY = 'diwoo_sitemap_reconciliation';
 
 	/**
 	 * Hard cap on outbound requests per self-check run (D5 / ADR-058 spirit).
@@ -230,8 +236,6 @@ class WooReadinessService implements HarvesterReadinessServiceInterface {
 	 *
 	 * @return array<string, mixed> The report with wooRequests, readLogging and reconciliation where present.
 	 *
-	 * @SuppressWarnings(PHPMD.StaticAccess) DiwooSitemapReconciliation::lastResults() reads the stored results.
-	 *
 	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#3-unit-size-450---468
 	 */
 	private function withReportedSections(array $report): array {
@@ -247,13 +251,32 @@ class WooReadinessService implements HarvesterReadinessServiceInterface {
 		}
 
 		// The last daily reconciliation of the sitemaps against the register (REQ-WNO-003).
-		$reconciliation = DiwooSitemapReconciliation::lastResults(config: $this->config);
+		$reconciliation = $this->lastReconciliation();
 		if ($reconciliation !== null) {
 			$report['reconciliation'] = $reconciliation;
 		}
 
 		return $report;
 	}//end withReportedSections()
+
+	/**
+	 * The stored results of the last daily reconciliation, or null when it has not run.
+	 *
+	 * The reconciliation job writes them under RECONCILIATION_KEY; the service
+	 * reads them itself, so it does not depend on the job.
+	 *
+	 * @return list<array<string, mixed>>|null The results.
+	 *
+	 * @spec openspec/changes/archive/2026-11-25-woo-national-output-assurance/specs/woo-compliance/spec.md#requirement-the-sitemaps-are-reconciled-against-the-register-daily-req-wno-003
+	 */
+	private function lastReconciliation(): ?array {
+		$decoded = json_decode($this->config->getValueString(self::APP_NAME, self::RECONCILIATION_KEY, ''), true);
+		if (is_array($decoded) === false) {
+			return null;
+		}
+
+		return array_values($decoded);
+	}//end lastReconciliation()
 
 	/**
 	 * Fail while nobody receives the pipeline incidents: a failure then reaches no one (REQ-WNO-004).

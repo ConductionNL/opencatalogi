@@ -55,7 +55,7 @@ class DiwooSitemapReconciliation extends TimedJob {
 	 *
 	 * @var string
 	 */
-	public const CONFIG_KEY = 'diwoo_sitemap_reconciliation';
+	public const CONFIG_KEY = WooReadinessService::RECONCILIATION_KEY;
 
 	/**
 	 * The incident kind of a reconciliation gap.
