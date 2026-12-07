@@ -16,7 +16,7 @@
  * @e2e openspec/specs/publications/spec.md#scenario-a-reader-without-update-rights
  * @e2e openspec/specs/publications/spec.md#scenario-an-editor-restores-a-publication-after-fixing-it
  * @e2e openspec/specs/publications/spec.md#scenario-an-annex-with-personal-data
- * @e2e openspec/changes/attachments-are-files/specs/publication-attachments/spec.md#scenario-the-editor-sees-it
+ * @e2e openspec/changes/archive/2026-12-07-attachments-are-files/specs/publication-attachments/spec.md#scenario-the-editor-sees-it
  */
 import { expect, test } from './authenticated-request.ts'
 import {

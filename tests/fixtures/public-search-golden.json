@@ -98,9 +98,7 @@
                     "_limit": 20,
                     "_schemas": [
                         1,
-                        3,
-                        2,
-                        6
+                        3
                     ],
                     "_registers": [
                         10,
@@ -128,16 +126,7 @@
                 "depth": 2
             }
         ],
-        "logs": [
-            {
-                "level": "warning",
-                "message": "WOO-574: schema has no authorization.read rules \u2014 excluded from anonymous search (SCH-PFTS-CAT-002)",
-                "context": {
-                    "schemaId": 4,
-                    "schema": "document"
-                }
-            }
-        ]
+        "logs": []
     },
     "content search without register mappers": {
         "envelope": {
@@ -190,13 +179,6 @@
                 "context": {
                     "schemaId": 5,
                     "schema": "open"
-                }
-            },
-            {
-                "level": "warning",
-                "message": "WOO-517: could not resolve OR mappers for document-schema widening",
-                "context": {
-                    "error": "no register mapper"
                 }
             }
         ]

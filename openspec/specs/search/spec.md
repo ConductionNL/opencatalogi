@@ -285,26 +285,6 @@ The SQL-side enforcement means visibility is a WHERE-clause predicate on the und
 - **THEN** the `facets` and `facetable` fields MUST be present and populated,
 - **AND** facet counts MUST reflect only publicly visible objects.
 
-### Requirement: A dedicated `document` schema is bundled in the publication register (SCH-PFTS-005)
-
-OpenCatalogi MUST add a new `document` schema as a **bundled** schema inside `lib/Settings/publication_register.json` (registered alongside `publication`, `catalog`, `organization`, …). This schema MUST NOT be supplied by a deployer-side fragment; bundling guarantees the schema is present on every install so the public search endpoint can rely on its presence.
-
-The schema MUST be discoverable through OR's standard schema-listing APIs (i.e. it MUST carry its own `@self.schema` identity in returned objects), MUST be `searchable: true`, and MUST be authorized so that anonymous read access is allowed for documents whose linked publication satisfies `isObjectPublic()` (matching publication's authorization shape).
-
-#### Scenario: document schema ships with the app
-
-- **GIVEN** a fresh OpenCatalogi install,
-- **WHEN** the publication register is loaded,
-- **THEN** a `document` schema MUST be present under `components.schemas.document` in `lib/Settings/publication_register.json`,
-- **AND** the schema MUST carry `searchable: true`,
-- **AND** the magic mapper MUST auto-allocate a dedicated table for the schema on first install (`oc_openregister_table_publication_document`, per the magic-mapper's `oc_openregister_table_{register}_{schema}` convention — no manual `configuration.schemas` wiring needed, consistent with how the other bundled schemas — `publication`, `catalog`, `page`, `menu`, `theme`, `glossary`, `listing`, `organization`, `usageCounter` — are wired today).
-
-#### Scenario: document objects carry their own `@self.schema`
-
-- **GIVEN** a stored document object,
-- **WHEN** the public search endpoint returns that object,
-- **THEN** its row MUST carry `@self.schema = "document"`.
-
 ### Requirement: OpenCatalogi consumes OR for search and (Path A) content extraction (SCH-PFTS-006)
 
 OpenCatalogi MUST NOT re-implement search query parsing, faceting, ranking, or document content extraction. The public search endpoint orchestrates: it calls OR's `zoeken-filteren` (per ADR-022 and consistent with `SCH-OR-001` / `SCH-OR-002`) across the publication and document schemas, applies the anonymous visibility filter post-merge (per `SCH-PFTS-004`), shapes the flat envelope (per `SCH-PFTS-002` / `SCH-PFTS-003`), and returns it.
@@ -549,38 +529,6 @@ The file list of a publication SHALL show a Text column after Status with "Typed
 - **WHEN** an editor opens its file list
 - **THEN** the PDF reads "Typed text" and the scan reads "No text: OCR is not installed"
 
-### Requirement: `_content` opt-in flag widens matching to include document body text (SCH-PFTS-CONTENT-001)
-
-`GET /apps/opencatalogi/api/search` MUST accept an optional boolean query parameter `_content`. When absent or false, the endpoint's behaviour MUST be byte-identical to the WOO-506 baseline (metadata + string properties only, no content search). When `_content=true`, the assembler MUST additionally include documents whose OpenRegister-extracted body text matches the query — extracted by OR's `TextExtractionService` pipeline (PDF, DOCX, XLSX, EML, text/*) and indexed in `openregister_chunks`, surfaced via the OR-side `_content_search` flag exposed on `ObjectService::searchObjectsPaginated()` (that flag is the prerequisite dependency; see proposal `depends_on`).
-
-The `_content` flag MUST default to false — no request without an explicit opt-in MUST trigger a content-search fan-out, so the added query cost is opt-in and existing consumers see zero behavioural drift.
-
-#### Scenario: default omits content search
-
-- GIVEN `GET /apps/opencatalogi/api/search?_search=<query>` without `_content`,
-- WHEN the response is compared to the WOO-506 baseline,
-- THEN the response envelope MUST be byte-identical to the pre-WOO-517 baseline for that query.
-
-@e2e tests/e2e/spec-coverage/content-search-endpoint.spec.ts
-
-#### Scenario: opt-in adds content-matched documents
-
-- GIVEN a document seeded with body text containing the phrase `"lorem-ipsum-woo517-marker"` and no metadata field containing that phrase,
-- AND OR's text-extraction job has completed for that document (chunks visible in `openregister_chunks.text_content`),
-- WHEN the caller issues `GET /apps/opencatalogi/api/search?_search=lorem-ipsum-woo517-marker&_content=true`,
-- THEN the response MUST include a row for that document with `@self.schema = "document"` and the embedded `publication: { id, slug, title }` summary.
-
-@e2e tests/e2e/spec-coverage/content-search-endpoint.spec.ts
-
-#### Scenario: opt-in cost is opt-in
-
-- GIVEN two identical requests differing only in `_content` (one omitted, one true),
-- WHEN OR-side query logs are compared,
-- THEN the `_content=true` request MUST fan out to a chunk-search query,
-- AND the omitted-flag request MUST NOT fan out to a chunk-search query.
-
-> @e2e exclude Backend query-fan-out contract asserted against OR-side query logs, not an HTTP-observable UI surface; verified by PHPUnit `PublicationQueryServiceTest::testAssemblePublicSearchResultsForwardsContentSearchFlagWhenTrue` / `...OmitsContentSearchFlagByDefault` asserting the forwarded query array directly.
-
 ### Requirement: Content-matched results are documents, not chunks (SCH-PFTS-CONTENT-002)
 
 When a body-text match surfaces a document, the endpoint MUST return the **document object** (matching the `document` schema shape defined by `SCH-PFTS-005`), not the raw chunk that produced the match. The assembler MUST map each chunk hit to its owning document via `openregister_chunks.source_type = 'file'` + `source_id`, resolve the document object, and include it in the flat envelope with `@self.schema = "document"` and the embedded `publication` summary defined by `SCH-PFTS-003`. Raw chunk payloads (chunk id, snippet, score) MUST NOT appear in the public response.
@@ -627,6 +575,44 @@ Content-matched document rows MUST pass through the identical `isObjectPublic()`
 - THEN the document MUST NOT appear in the response envelope (transitive visibility per SCH-PFTS-004).
 
 > @e2e exclude Backend transitive-visibility contract, same code path as SCH-PFTS-004 (unconditional, not content-search-specific) — verified by PHPUnit `PublicationQueryServiceTest::testAssemblePublicSearchResultsDropsContentMatchedDocumentWithDepublishedParent`.
+
+### Requirement: `_content` opt-in flag adds matches in attachment text (SCH-PFTS-CONTENT-001)
+
+`GET /apps/opencatalogi/api/search` MUST accept an optional boolean `_content`, default false. When absent or false the response MUST match the WOO-506 baseline (no content search). When `_content=true`, the assembler MUST turn on OpenRegister's `_content_search`, so a publication whose attached file's extracted text matches the query is returned. The scope MUST stay the resolved catalog's; no `document` schema is added.
+
+#### Scenario: default omits content search
+
+- GIVEN `GET /apps/opencatalogi/api/search?_search=<query>` without `_content`,
+- WHEN the response is compared to the WOO-506 baseline,
+- THEN the response envelope MUST be byte-identical to the pre-WOO-517 baseline for that query.
+
+@e2e tests/e2e/spec-coverage/content-search-endpoint.spec.ts
+
+#### Scenario: opt-in finds the publication by its attachment's text
+
+- GIVEN a published publication with an attached file whose text contains `"lorem-ipsum-woo517-marker"` and no metadata field containing that phrase,
+- AND OR's text extraction has completed for that file,
+- WHEN the caller issues `GET /apps/opencatalogi/api/search?_search=lorem-ipsum-woo517-marker&_content=true`,
+- THEN the response MUST include that publication.
+
+@e2e tests/e2e/spec-coverage/content-search-endpoint.spec.ts
+
+#### Scenario: opt-in keeps the catalog scope
+
+- GIVEN a catalog whose register still carries a schema slugged `document`
+- WHEN the caller searches with `_content=true`
+- THEN the query forwarded to OpenRegister MUST carry `_content_search` and the catalog's own schemas only
+
+> @e2e exclude Backend query contract; PHPUnit `PublicationQueryServiceTest::testContentSearchKeepsTheCatalogScope`.
+
+#### Scenario: opt-in cost is opt-in
+
+- GIVEN two identical requests differing only in `_content` (one omitted, one true),
+- WHEN OR-side query logs are compared,
+- THEN the `_content=true` request MUST fan out to a chunk-search query,
+- AND the omitted-flag request MUST NOT fan out to a chunk-search query.
+
+> @e2e exclude Backend query-fan-out contract asserted against OR-side query logs, not an HTTP-observable UI surface; verified by PHPUnit `PublicationQueryServiceTest::testAssemblePublicSearchResultsForwardsContentSearchFlagWhenTrue` / `...OmitsContentSearchFlagByDefault` asserting the forwarded query array directly.
 
 ## Change history
 

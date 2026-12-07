@@ -7,7 +7,7 @@
  * the reason kept on it, is no longer offered for withdrawal, and is put back
  * through the republish endpoint with a reason.
  *
- * @spec openspec/changes/attachments-are-files/specs/publication-attachments/spec.md#requirement-a-withdrawn-attachment-carries-its-withdrawal-on-the-file-req-att-103
+ * @spec openspec/changes/archive/2026-12-07-attachments-are-files/specs/publication-attachments/spec.md#requirement-a-withdrawn-attachment-carries-its-withdrawal-on-the-file-req-att-103
  */
 
 import axios from '@nextcloud/axios'
