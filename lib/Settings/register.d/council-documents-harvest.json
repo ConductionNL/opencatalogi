@@ -8,7 +8,7 @@
             {
               "name": "Council documents harvest (Notubiz)",
               "app": "opencatalogi",
-              "description": "Reads the public council documents of a Notubiz raadsinformatiesysteem into concept publications of the Raadsinformatie catalogue (openspec/changes/council-documents-from-notubiz-and-ibabs). Ships disabled; set it up and switch it on in the OpenCatalogi admin settings, section Council documents. Needs integriq with its notubiz-ris-v1 source filled in.",
+              "description": "Reads the public documents of the public council meetings of a Notubiz raadsinformatiesysteem into concept publications of the Raadsinformatie catalogue (openspec/changes/council-documents-from-notubiz-and-ibabs). Uses Notubiz's public endpoints only, no token: the meetings of the last and next 30 days from /events, then each public meeting's documents from /events/meetings/{id}. Ships disabled; set it up and switch it on in the OpenCatalogi admin settings, section Council documents. Needs integriq with its notubiz-ris-v1 source filled in.",
               "trigger": "schedule",
               "enabled": false,
               "executionMode": "async",
@@ -30,7 +30,7 @@
                   "config": {}
                 },
                 {
-                  "id": "documents",
+                  "id": "meetings",
                   "type": "openconnector.source-paginate",
                   "config": {
                     "synchronization": "opencatalogi-council-documents-notubiz",
@@ -38,12 +38,201 @@
                   }
                 },
                 {
-                  "id": "each-document",
+                  "id": "each-meeting",
                   "type": "openregister.explode",
                   "config": {
                     "path": "page.results",
-                    "as": "document",
+                    "as": "meeting",
                     "keepRecord": false
+                  }
+                },
+                {
+                  "id": "public-meetings",
+                  "type": "openregister.filter",
+                  "config": {
+                    "condition": {
+                      "and": [
+                        {
+                          "==": [
+                            {
+                              "var": "json.meeting.type"
+                            },
+                            "meeting"
+                          ]
+                        },
+                        {
+                          "==": [
+                            {
+                              "var": "json.meeting.permission_group"
+                            },
+                            "public"
+                          ]
+                        },
+                        {
+                          "!": {
+                            "var": "json.meeting.confidential"
+                          }
+                        }
+                      ]
+                    }
+                  }
+                },
+                {
+                  "id": "meeting-detail",
+                  "type": "openconnector.source-call",
+                  "config": {
+                    "source": "notubiz-ris-v1",
+                    "endpoint": "/events/meetings/{{ meeting.id }}",
+                    "method": "GET",
+                    "query": {
+                      "format": "json",
+                      "version": "1.21.1"
+                    },
+                    "output": "detail",
+                    "responseMapping": {
+                      "meeting": "meeting"
+                    },
+                    "concurrency": 2
+                  },
+                  "onError": "continue"
+                },
+                {
+                  "id": "meeting-documents",
+                  "type": "openregister.set-fields",
+                  "config": {
+                    "compute": {
+                      "documents": {
+                        "merge": [
+                          {
+                            "var": "json.meeting.documents"
+                          },
+                          {
+                            "reduce": [
+                              {
+                                "var": "json.meeting.agenda_items"
+                              },
+                              {
+                                "if": [
+                                  {
+                                    "or": [
+                                      {
+                                        "var": "current.confidential"
+                                      },
+                                      {
+                                        "!=": [
+                                          {
+                                            "var": "current.permission_group"
+                                          },
+                                          "public"
+                                        ]
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "var": "accumulator"
+                                  },
+                                  {
+                                    "merge": [
+                                      {
+                                        "var": "accumulator"
+                                      },
+                                      {
+                                        "var": "current.documents"
+                                      },
+                                      {
+                                        "reduce": [
+                                          {
+                                            "var": "current.agenda_items"
+                                          },
+                                          {
+                                            "if": [
+                                              {
+                                                "or": [
+                                                  {
+                                                    "var": "current.confidential"
+                                                  },
+                                                  {
+                                                    "!=": [
+                                                      {
+                                                        "var": "current.permission_group"
+                                                      },
+                                                      "public"
+                                                    ]
+                                                  }
+                                                ]
+                                              },
+                                              {
+                                                "var": "accumulator"
+                                              },
+                                              {
+                                                "merge": [
+                                                  {
+                                                    "var": "accumulator"
+                                                  },
+                                                  {
+                                                    "var": "current.documents"
+                                                  }
+                                                ]
+                                              }
+                                            ]
+                                          },
+                                          []
+                                        ]
+                                      }
+                                    ]
+                                  }
+                                ]
+                              },
+                              []
+                            ]
+                          }
+                        ]
+                      },
+                      "meetingTitle": {
+                        "reduce": [
+                          {
+                            "var": "json.meeting.attributes"
+                          },
+                          {
+                            "if": [
+                              {
+                                "==": [
+                                  {
+                                    "var": "current.id"
+                                  },
+                                  1
+                                ]
+                              },
+                              {
+                                "var": "current.value"
+                              },
+                              {
+                                "var": "accumulator"
+                              }
+                            ]
+                          },
+                          ""
+                        ]
+                      },
+                      "meetingDate": {
+                        "substr": [
+                          {
+                            "var": "json.meeting.plannings.0.start_date"
+                          },
+                          0,
+                          10
+                        ]
+                      }
+                    }
+                  }
+                },
+                {
+                  "id": "each-document",
+                  "type": "openregister.explode",
+                  "config": {
+                    "path": "documents",
+                    "as": "document",
+                    "keepRecord": true
                   }
                 },
                 {
@@ -101,7 +290,8 @@
                     "match": {
                       "caseReference": "{{ publication.caseReference }}"
                     },
-                    "maxWrites": 5000
+                    "maxWrites": 5000,
+                    "output": "written"
                   },
                   "onError": "continue"
                 },
@@ -110,25 +300,46 @@
                   "type": "openconnector.fetch-file",
                   "config": {
                     "rule": "opencatalogi-council-document-file-notubiz",
-                    "synchronization": "opencatalogi-council-documents-notubiz"
+                    "synchronization": "opencatalogi-council-documents-notubiz",
+                    "objectIdPath": "written.uuid"
                   },
                   "onError": "continue"
                 }
               ],
               "edges": [
                 {
-                  "id": "e-nightly-documents",
+                  "id": "e-nightly-meetings",
                   "from": "nightly",
-                  "to": "documents"
+                  "to": "meetings"
                 },
                 {
-                  "id": "e-on-demand-documents",
+                  "id": "e-on-demand-meetings",
                   "from": "on-demand",
-                  "to": "documents"
+                  "to": "meetings"
                 },
                 {
-                  "id": "e-documents-each-document",
-                  "from": "documents",
+                  "id": "e-meetings-each-meeting",
+                  "from": "meetings",
+                  "to": "each-meeting"
+                },
+                {
+                  "id": "e-each-meeting-public-meetings",
+                  "from": "each-meeting",
+                  "to": "public-meetings"
+                },
+                {
+                  "id": "e-public-meetings-meeting-detail",
+                  "from": "public-meetings",
+                  "to": "meeting-detail"
+                },
+                {
+                  "id": "e-meeting-detail-meeting-documents",
+                  "from": "meeting-detail",
+                  "to": "meeting-documents"
+                },
+                {
+                  "id": "e-meeting-documents-each-document",
+                  "from": "meeting-documents",
                   "to": "each-document"
                 },
                 {
@@ -312,29 +523,31 @@
       "council-document-to-publication-notubiz": {
         "slug": "council-document-to-publication-notubiz",
         "name": "Notubiz council document to publication (concept)",
-        "description": "Turns one Notubiz council document (at `document`) into a publication under `publication`: its title, the meeting body and date as summary, Woo category infocat008 (raadsstukken) and the source identifier notubiz:{id} the write matches on. No publication date: it arrives as a concept, so a person checks it before it is public.",
-        "version": "1.0.0",
+        "description": "Turns one Notubiz council document (at `document`, next to its meeting's `meetingTitle` and `meetingDate`) into a publication under `publication`: its title, the meeting title and date as summary, Woo category infocat008 (raadsstukken) and the source identifier notubiz:{id} the write matches on. No publication date: it arrives as a concept, so a person checks it before it is public. The document address is carried on under `document.url` for the fetch-file step after the write.",
+        "version": "1.1.0",
         "passThrough": false,
         "mapping": {
           "publication.title": "{{ document.title|trim }}",
-          "publication.summary": "{{ (document.meeting.gremium.title ?? '')|trim }}, meeting of {{ document.meeting.date ?? '' }}",
+          "publication.summary": "{{ meetingTitle|trim }}, vergadering van {{ meetingDate }}",
           "publication.wooCategory": "infocat008",
-          "publication.caseReference": "notubiz:{{ document.id }}"
+          "publication.caseReference": "notubiz:{{ document.id }}",
+          "document.url": "{{ document.url }}"
         },
         "cast": {}
       },
       "council-document-to-publication-notubiz-published": {
         "slug": "council-document-to-publication-notubiz-published",
         "name": "Notubiz council document to publication (published on arrival)",
-        "description": "Turns one Notubiz council document (at `document`) into a publication under `publication`: its title, the meeting body and date as summary, Woo category infocat008 (raadsstukken) and the source identifier notubiz:{id} the write matches on. The source's publication date is kept, so the publication is public on arrival.",
-        "version": "1.0.0",
+        "description": "Turns one Notubiz council document (at `document`, next to its meeting's `meetingTitle` and `meetingDate`) into a publication under `publication`: its title, the meeting title and date as summary, Woo category infocat008 (raadsstukken) and the source identifier notubiz:{id} the write matches on. The source's publication date is kept, so the publication is public on arrival. The document address is carried on under `document.url` for the fetch-file step after the write.",
+        "version": "1.1.0",
         "passThrough": false,
         "mapping": {
           "publication.title": "{{ document.title|trim }}",
-          "publication.summary": "{{ (document.meeting.gremium.title ?? '')|trim }}, meeting of {{ document.meeting.date ?? '' }}",
+          "publication.summary": "{{ meetingTitle|trim }}, vergadering van {{ meetingDate }}",
           "publication.wooCategory": "infocat008",
           "publication.caseReference": "notubiz:{{ document.id }}",
-          "publication.publicationDate": "{{ document.publication_date ?? '' }}"
+          "publication.publicationDate": "{{ document.publication_date ?? '' }}",
+          "document.url": "{{ document.url }}"
         },
         "cast": {
           "publication.publicationDate": [

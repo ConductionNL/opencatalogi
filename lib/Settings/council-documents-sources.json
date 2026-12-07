@@ -13,19 +13,21 @@
             ],
             "synchronization": {
                 "slug": "opencatalogi-council-documents-notubiz",
-                "name": "Notubiz council documents for OpenCatalogi",
-                "description": "The public documents of the council meetings, read by OpenCatalogi's council documents harvest. Written by OpenCatalogi when an administrator sets the harvest up.",
-                "version": "0.0.1",
+                "name": "Notubiz council meetings for OpenCatalogi",
+                "description": "The public council meetings of the last 30 days and the next 30 days, read from Notubiz's public events endpoint without a token. OpenCatalogi's council documents harvest reads each meeting's documents from /events/meetings/{id}. Written by OpenCatalogi when an administrator sets the harvest up.",
+                "version": "0.0.2",
                 "sourceId": "notubiz-ris-v1",
                 "sourceType": "api",
                 "sourceConfig": {
                     "idPosition": "id",
-                    "resultsPosition": "documents",
-                    "endpoint": "/documents",
+                    "resultsPosition": "events",
+                    "endpoint": "/events",
                     "deleteInvalidObjects": "false",
                     "headers": [],
                     "query": {
-                        "organisation_id": "{{organisation_id}}",
+                        "organisation_id": "{{ source.configuration.organisation_id }}",
+                        "date_from": "{{ date('-30 days')|date('Y-m-d H:i:s') }}",
+                        "date_to": "{{ date('+30 days')|date('Y-m-d H:i:s') }}",
                         "format": "json",
                         "version": "1.21.1"
                     }
