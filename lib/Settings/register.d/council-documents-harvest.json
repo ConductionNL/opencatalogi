@@ -297,6 +297,7 @@
                 },
                 {
                   "id": "file",
+                  "exit": true,
                   "type": "openconnector.fetch-file",
                   "config": {
                     "rule": "opencatalogi-council-document-file-notubiz",
@@ -469,6 +470,7 @@
                 },
                 {
                   "id": "file",
+                  "exit": true,
                   "type": "openconnector.fetch-file",
                   "config": {
                     "rule": "opencatalogi-council-document-file-ibabs",
