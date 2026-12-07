@@ -23,6 +23,8 @@ namespace OCA\OpenCatalogi\Tests\Unit\Service;
 use OCA\OpenCatalogi\Service\CouncilSourceTemplates;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
+use Twig\Environment;
+use Twig\Loader\ArrayLoader;
 
 /**
  * @covers \OCA\OpenCatalogi\Service\CouncilSourceTemplates
@@ -95,6 +97,50 @@ class CouncilSourceTemplatesTest extends TestCase {
 			);
 		}
 	}//end testTheTemplatesMatchIntegriqsConditionShapes()
+
+	/**
+	 * The Notubiz synchronization reads the public events endpoint, which needs
+	 * no token, for a rolling window of 30 days back and 30 days ahead. The
+	 * /documents endpoint answers only with a token.
+	 *
+	 * @return void
+	 */
+	public function testTheNotubizTemplateReadsThePublicEventsEndpoint(): void {
+		$templates = new CouncilSourceTemplates(appRoot: __DIR__ . '/../../..', file: '/lib/Settings/council-documents-sources.json');
+		$config    = $templates->all()['notubiz']['synchronization']['sourceConfig'];
+
+		$this->assertSame('/events', $config['endpoint']);
+		$this->assertSame('events', $config['resultsPosition']);
+		$this->assertSame(
+			[
+				'organisation_id' => '{{ source.configuration.organisation_id }}',
+				'date_from' => "{{ date('-30 days')|date('Y-m-d H:i:s') }}",
+				'date_to' => "{{ date('+30 days')|date('Y-m-d H:i:s') }}",
+			],
+			$config['query']
+		);
+		$this->assertSame('document.url', $templates->all()['notubiz']['rule']['configuration']['fetch_file']['filePath']);
+	}//end testTheNotubizTemplateReadsThePublicEventsEndpoint()
+
+	/**
+	 * The date window renders to Notubiz's `Y-m-d H:i:s` format under Twig's
+	 * `date` function and filter, the two integriq's call sandbox allows.
+	 *
+	 * @return void
+	 */
+	public function testTheNotubizDateWindowRendersInNotubizsFormat(): void {
+		$templates = new CouncilSourceTemplates(appRoot: __DIR__ . '/../../..', file: '/lib/Settings/council-documents-sources.json');
+		$query     = $templates->all()['notubiz']['synchronization']['sourceConfig']['query'];
+		$twig      = new Environment(new ArrayLoader([]), ['autoescape' => false]);
+		$context   = ['source' => ['configuration' => ['organisation_id' => '262']]];
+
+		$this->assertSame('262', $twig->createTemplate($query['organisation_id'])->render($context));
+		$from = $twig->createTemplate($query['date_from'])->render($context);
+		$to   = $twig->createTemplate($query['date_to'])->render($context);
+		$this->assertMatchesRegularExpression('/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/', $from);
+		$this->assertEqualsWithDelta(60 * 86400, strtotime($to) - strtotime($from), 3700, 'sixty days, give or take a daylight saving change');
+		$this->assertEqualsWithDelta(time() - (30 * 86400), strtotime($from), 3700);
+	}//end testTheNotubizDateWindowRendersInNotubizsFormat()
 
 	/**
 	 * An unknown source is refused with its slug in the message.
