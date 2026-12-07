@@ -925,7 +925,9 @@ OC.L10N.register(
         "Show": "Weisen",
         "Deprecated": "Vereelst",
         "Last refreshed {moment}": "Lescht aktualiséiert {moment}",
-        "This list cannot be read right now.": "Dës Lëscht kann de Moment net gelies ginn."
+        "This list cannot be read right now.": "Dës Lëscht kann de Moment net gelies ginn.",
+        "_{count} view_::_{count} views_": ["{count} Opruff","{count} Opruffer"],
+        "_{when}: {count} error_::_{when}: {count} errors_": ["{when}: {count} Feeler","{when}: {count} Feeler"]
     },
     "nplurals=2; plural=(n != 1);"
 )
