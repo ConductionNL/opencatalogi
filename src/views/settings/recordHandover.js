@@ -17,7 +17,7 @@ export const DOSSIQ_APP_STORE_URL = 'https://apps.nextcloud.com/apps/dossiq'
  *
  * @param {object|null} state The hand-over state from the server.
  * @return {boolean} True when dossiq is missing.
- * @spec openspec/changes/woo-request-intake-hands-over-to-dossiq/specs/woo-request-intake/spec.md#requirement-without-dossiq-opencatalogi-takes-no-woo-requests-req-whd-005
+ * @spec openspec/changes/archive/2026-12-07-woo-request-intake-hands-over-to-dossiq/specs/woo-request-intake/spec.md#requirement-without-dossiq-opencatalogi-takes-no-woo-requests-req-whd-005
  */
 export function dossiqMissing(state) {
 	return !!state && state.dossiqInstalled === false
@@ -32,7 +32,7 @@ export function dossiqMissing(state) {
  * @param {function(string, string, object=): string} t The translate function.
  * @param {function(string): string} formatDate Formats the moment.
  * @return {Array<string>} The sentences, in reading order.
- * @spec openspec/changes/woo-request-intake-hands-over-to-dossiq/specs/woo-request-intake/spec.md#requirement-every-stored-request-is-migrated-with-its-term-and-opencatalogis-timer-is-stopped-after-req-whd-003
+ * @spec openspec/changes/archive/2026-12-07-woo-request-intake-hands-over-to-dossiq/specs/woo-request-intake/spec.md#requirement-every-stored-request-is-migrated-with-its-term-and-opencatalogis-timer-is-stopped-after-req-whd-003
  */
 export function wooRequestHandoverLines(state, t, formatDate) {
 	if (!state || state.dossiqInstalled === false) {

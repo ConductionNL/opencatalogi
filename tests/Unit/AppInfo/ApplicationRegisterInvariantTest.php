@@ -348,7 +348,7 @@ class ApplicationRegisterInvariantTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/woo-request-intake-hands-over-to-dossiq/tasks.md#task-4.1
+	 * @spec openspec/changes/archive/2026-12-07-woo-request-intake-hands-over-to-dossiq/tasks.md#task-4.1
 	 */
 	public function testTheWooRequestReadOnlyGuardListensOnTheRealPreSaveEvents(): void {
 		$src = $this->source($this->registrars()['ListenerRegistrar']);
