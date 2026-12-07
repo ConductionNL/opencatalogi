@@ -925,7 +925,9 @@ OC.L10N.register(
         "Show": "Εμφάνιση",
         "Deprecated": "Καταργημένο",
         "Last refreshed {moment}": "Τελευταία ανανέωση {moment}",
-        "This list cannot be read right now.": "Αυτή η λίστα δεν μπορεί να διαβαστεί αυτή τη στιγμή."
+        "This list cannot be read right now.": "Αυτή η λίστα δεν μπορεί να διαβαστεί αυτή τη στιγμή.",
+        "_{count} view_::_{count} views_": ["{count} προβολή","{count} προβολές"],
+        "_{when}: {count} error_::_{when}: {count} errors_": ["{when}: {count} σφάλμα","{when}: {count} σφάλματα"]
     },
     "nplurals=2; plural=(n != 1);"
 )
