@@ -69,7 +69,7 @@ describe('Settings runWooReadinessCheck', () => {
 	it.each([
 		[
 			{ error: 'not-configured' },
-			'[No Woo-enabled catalog is configured yet — enable Woo sitemaps on a catalog first.]',
+			'[No Woo-enabled catalog is configured yet. Enable Woo sitemaps on a catalog first.]',
 		],
 		[{ error: 'other' }, 'other'],
 		[{}, '[Readiness check failed.]'],

@@ -1737,7 +1737,7 @@ export default defineComponent({
 			if (data.error === 'not-configured') {
 				return this.t(
 					'opencatalogi',
-					'No Woo-enabled catalog is configured yet — enable Woo sitemaps on a catalog first.',
+					'No Woo-enabled catalog is configured yet. Enable Woo sitemaps on a catalog first.',
 				)
 			}
 			return data.error || this.t('opencatalogi', 'Readiness check failed.')

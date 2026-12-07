@@ -12,19 +12,19 @@ const REMEDIATION_HINTS = {
 	'http-404': (t) =>
 		t(
 			'opencatalogi',
-			'Not found (404) — check webserver routing/rewrites for this URL.',
+			'Not found (404). Check webserver routing/rewrites for this URL.',
 		),
 
 	'ssrf-blocked': (t) =>
 		t(
 			'opencatalogi',
-			'Blocked as an unsafe outbound target — check the configured public base URL.',
+			'Blocked as an unsafe outbound target. Check the configured public base URL.',
 		),
 
 	'network-error': (t) =>
 		t(
 			'opencatalogi',
-			'Could not connect — check that this instance is reachable from the public internet.',
+			'Could not connect. Check that this instance is reachable from the public internet.',
 		),
 
 	'invalid-xml': (t) => t('opencatalogi', 'Response was not well-formed XML.'),
@@ -32,13 +32,13 @@ const REMEDIATION_HINTS = {
 	'no-diwoo-elements': (t) =>
 		t(
 			'opencatalogi',
-			'No DIWOO metadata elements found — the category sitemap may be empty.',
+			'No DIWOO metadata elements found. The category sitemap may be empty.',
 		),
 
 	'diwoo-xsd-invalid': (t) =>
 		t(
 			'opencatalogi',
-			'DIWOO metadata failed validation — see the DIWOO validation report for this catalog.',
+			'DIWOO metadata failed validation. See the DIWOO validation report for this catalog.',
 		),
 
 	'diwoo-validation-error': (t) =>
@@ -56,19 +56,19 @@ const REMEDIATION_HINTS = {
 	'sitemapindex-unreachable': (t) =>
 		t(
 			'opencatalogi',
-			'Skipped — the sitemapindex for this catalog was not reachable.',
+			'Skipped: the sitemapindex for this catalog was not reachable.',
 		),
 
 	'sitemapindex-invalid': (t) =>
 		t(
 			'opencatalogi',
-			'Skipped — the sitemapindex for this catalog was not well-formed.',
+			'Skipped: the sitemapindex for this catalog was not well-formed.',
 		),
 
 	'no-sitemap-pages': (t) =>
 		t(
 			'opencatalogi',
-			'Skipped — the sitemapindex has no sitemap pages to sample.',
+			'Skipped: the sitemapindex has no sitemap pages to sample.',
 		),
 
 	'no-publications-found': (t) =>
