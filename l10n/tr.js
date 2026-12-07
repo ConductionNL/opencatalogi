@@ -925,7 +925,9 @@ OC.L10N.register(
         "Show": "Göster",
         "Deprecated": "Kullanımdan kaldırıldı",
         "Last refreshed {moment}": "Son yenileme {moment}",
-        "This list cannot be read right now.": "Bu liste şu anda okunamıyor."
+        "This list cannot be read right now.": "Bu liste şu anda okunamıyor.",
+        "_{count} view_::_{count} views_": ["{count} görüntüleme","{count} görüntüleme"],
+        "_{when}: {count} error_::_{when}: {count} errors_": ["{when}: {count} hata","{when}: {count} hata"]
     },
     "nplurals=2; plural=(n != 1);"
 )
