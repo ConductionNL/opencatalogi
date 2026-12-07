@@ -925,7 +925,9 @@ OC.L10N.register(
         "Show": "Zobraziť",
         "Deprecated": "Zastarané",
         "Last refreshed {moment}": "Naposledy obnovené {moment}",
-        "This list cannot be read right now.": "Tento zoznam teraz nemožno načítať."
+        "This list cannot be read right now.": "Tento zoznam teraz nemožno načítať.",
+        "_{count} view_::_{count} views_": ["{count} zobrazenie","{count} zobrazenia","{count} zobrazení"],
+        "_{when}: {count} error_::_{when}: {count} errors_": ["{when}: {count} chyba","{when}: {count} chyby","{when}: {count} chýb"]
     },
     "nplurals=2; plural=(n != 1);"
 )
