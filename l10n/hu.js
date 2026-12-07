@@ -925,7 +925,9 @@ OC.L10N.register(
         "Show": "Megjelenítés",
         "Deprecated": "Elavult",
         "Last refreshed {moment}": "Utoljára frissítve: {moment}",
-        "This list cannot be read right now.": "Ez a lista most nem olvasható."
+        "This list cannot be read right now.": "Ez a lista most nem olvasható.",
+        "_{count} view_::_{count} views_": ["{count} megtekintés","{count} megtekintés"],
+        "_{when}: {count} error_::_{when}: {count} errors_": ["{when}: {count} hiba","{when}: {count} hiba"]
     },
     "nplurals=2; plural=(n != 1);"
 )
