@@ -1933,16 +1933,20 @@ export const useObjectStore = defineStore('object', {
 		 *
 		 * @param {string} type - Object type
 		 * @param {object} params - Query parameters
-		 * @param {boolean} append - Whether to append results to existing collection
+		 * @param {boolean|{append?: boolean}} options - Append to the existing collection: `true`, or the library's `{ append: true }`
 		 * @return {Promise<void>}
 		 */
 		/**
 		 * @param type
 		 * @param params
-		 * @param append
+		 * @param options
 		 * @spec openspec/specs/generic-object-modals/spec.md
 		 */
-		fetchCollection(type, params = {}, append = false) {
+		fetchCollection(type, params = {}, options = false) {
+			// nextcloud-vue's useListView passes an options object ({ outcome }, or
+			// { append: true } for load-more); read as a boolean it made every list
+			// read append to the collection already held (Catalogs showed 7 rows twice).
+			const append = options === true || options?.append === true
 			if (append || !isBareFetch(params)) {
 				return this._fetchCollection(type, params, append)
 			}
