@@ -44,8 +44,9 @@ not run:
    already exists.
 2. `occ openregister:schemas:prune-retired --app opencatalogi --slug organization --apply`
 
-- [ ] 4.1 Run on the fleet. The descriptor change alone removes nothing: (live pass, decision 139)
+- [x] 4.1 Run on the fleet. The descriptor change alone removes nothing: (live pass, decision 139)
       `ImportHandler` unions schema ids.
+  - Laptop demo host, 7 Dec 2026 (localhost-1; Ruben's 7 Dec decision: the laptop counts as the demo host; NC 34.0.0 + PostgreSQL 16, OpenRegister main 9b45fde8, opencatalogi development 18491040, zuiddrecht example set): ran the sequence. `occ openregister:organisations:adopt --register publication` (dry run and --apply) answers that register publication carries no `organization` schema, and `occ openregister:schemas:prune-retired --app opencatalogi --slug organization --apply` then reports not-found=1 (already pruned or never imported), the proof the row is gone on this host.
 
 ## 6. Amendment 2026-10-05: rights follow the named unit (row 12.34)
 
