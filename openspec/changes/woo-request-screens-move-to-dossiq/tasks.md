@@ -19,4 +19,5 @@ Read `openspec/woo-build-rules.md` first. One PR, `--base development`.
 
 ## 4. Later, with the removal
 
-- [ ] 4.1 When `woo-request-intake-hands-over-to-dossiq` group 6 ships, move the parity row `wr-request-record` to `built.owner` `ConductionNL/dossiq`. Verify: the row in `openspec/parity/capabilities.json`.
+- [x] 4.1 When `woo-request-intake-hands-over-to-dossiq` group 6 ships, move the parity row `wr-request-record` to `built.owner` `ConductionNL/dossiq`. Verify: the row in `openspec/parity/capabilities.json`.
+  - 7 Dec 2026 (helper-decidiq-1): group 6 shipped in #3627 (archived #3628). The row's `built.owner` is `ConductionNL/dossiq`, its evidence names dossiq's `WooRequestIntake` and the `woo-verzoek` case type; `screen` already names DqWooVerzoeken and DqCase.
