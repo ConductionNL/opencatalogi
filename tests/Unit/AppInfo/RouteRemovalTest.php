@@ -21,7 +21,7 @@
  *
  * @link https://www.OpenCatalogi.nl
  *
- * @spec openspec/changes/woo-request-intake-hands-over-to-dossiq/specs/woo-request-intake/spec.md#requirement-the-release-after-removes-opencatalogis-intake-req-whd-006
+ * @spec openspec/changes/archive/2026-12-07-woo-request-intake-hands-over-to-dossiq/specs/woo-request-intake/spec.md#requirement-the-release-after-removes-opencatalogis-intake-req-whd-006
  */
 
 declare(strict_types=1);
@@ -59,7 +59,7 @@ class RouteRemovalTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/woo-request-intake-hands-over-to-dossiq/tasks.md#task-6.1
+	 * @spec openspec/changes/archive/2026-12-07-woo-request-intake-hands-over-to-dossiq/tasks.md#task-6.1
 	 */
 	public function testNoWooRequestRouteRemains(): void {
 		$routes = include $this->root() . '/appinfo/routes.php';
@@ -94,7 +94,7 @@ class RouteRemovalTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/woo-request-intake-hands-over-to-dossiq/tasks.md#task-6.1
+	 * @spec openspec/changes/archive/2026-12-07-woo-request-intake-hands-over-to-dossiq/tasks.md#task-6.1
 	 */
 	public function testTheIntakeClassesAreGone(): void {
 		foreach (self::REMOVED_CLASSES as $class) {
@@ -107,7 +107,7 @@ class RouteRemovalTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/woo-request-intake-hands-over-to-dossiq/tasks.md#task-6.1
+	 * @spec openspec/changes/archive/2026-12-07-woo-request-intake-hands-over-to-dossiq/tasks.md#task-6.1
 	 */
 	public function testTheSchemaAndTheForwardRemain(): void {
 		$this->assertTrue(condition: class_exists('OCA\\OpenCatalogi\\Service\\Disclosure\\DossiqRequestForward'));

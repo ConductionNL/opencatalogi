@@ -37,7 +37,7 @@ use RuntimeException;
 /**
  * The step cancels the own timer of every request dossiq moved, and of no other.
  *
- * @spec openspec/changes/woo-request-intake-hands-over-to-dossiq/specs/woo-request-intake/spec.md
+ * @spec openspec/changes/archive/2026-12-07-woo-request-intake-hands-over-to-dossiq/specs/woo-request-intake/spec.md
  */
 #[CoversClass(HandWooRequestsToDossiq::class)]
 #[UsesClass(HandoverState::class)]
