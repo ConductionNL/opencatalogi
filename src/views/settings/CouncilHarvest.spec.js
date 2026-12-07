@@ -8,7 +8,7 @@
  * and the Nextcloud globals are mocked; the @nextcloud/vue components are
  * stubbed to render their slots.
  *
- * @spec openspec/changes/council-documents-from-notubiz-and-ibabs/specs/council-documents-harvest/spec.md#requirement-an-administrator-sets-up-the-council-documents-harvest-req-cdh-001
+ * @spec openspec/specs/council-documents-harvest/spec.md#requirement-an-administrator-sets-up-the-council-documents-harvest-req-cdh-001
  */
 
 import axios from '@nextcloud/axios'

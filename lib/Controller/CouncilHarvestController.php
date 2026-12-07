@@ -15,7 +15,7 @@
  *
  * @link https://www.OpenCatalogi.nl
  *
- * @spec openspec/changes/council-documents-from-notubiz-and-ibabs/specs/council-documents-harvest/spec.md#requirement-an-administrator-sets-up-the-council-documents-harvest-req-cdh-001
+ * @spec openspec/specs/council-documents-harvest/spec.md#requirement-an-administrator-sets-up-the-council-documents-harvest-req-cdh-001
  */
 
 declare(strict_types=1);
@@ -37,7 +37,7 @@ use Throwable;
  * Status, set-up, the switches and Run now of the Council documents section.
  * Every route is for administrators of the OpenCatalogi settings only.
  *
- * @spec openspec/changes/council-documents-from-notubiz-and-ibabs/specs/council-documents-harvest/spec.md#requirement-an-administrator-sets-up-the-council-documents-harvest-req-cdh-001
+ * @spec openspec/specs/council-documents-harvest/spec.md#requirement-an-administrator-sets-up-the-council-documents-harvest-req-cdh-001
  */
 class CouncilHarvestController extends Controller {
 
@@ -64,7 +64,7 @@ class CouncilHarvestController extends Controller {
 	 *
 	 * @return JSONResponse The status.
 	 *
-	 * @spec openspec/changes/council-documents-from-notubiz-and-ibabs/specs/council-documents-harvest/spec.md#requirement-an-administrator-sets-up-the-council-documents-harvest-req-cdh-001
+	 * @spec openspec/specs/council-documents-harvest/spec.md#requirement-an-administrator-sets-up-the-council-documents-harvest-req-cdh-001
 	 */
 	#[AuthorizedAdminSetting(settings: OpenCatalogiAdmin::class)]
 	public function status(): JSONResponse {
@@ -76,7 +76,7 @@ class CouncilHarvestController extends Controller {
 	 *
 	 * @return JSONResponse What was written, or 409 naming the missing piece.
 	 *
-	 * @spec openspec/changes/council-documents-from-notubiz-and-ibabs/specs/council-documents-harvest/spec.md#requirement-an-administrator-sets-up-the-council-documents-harvest-req-cdh-001
+	 * @spec openspec/specs/council-documents-harvest/spec.md#requirement-an-administrator-sets-up-the-council-documents-harvest-req-cdh-001
 	 */
 	#[AuthorizedAdminSetting(settings: OpenCatalogiAdmin::class)]
 	public function setup(): JSONResponse {
@@ -89,7 +89,7 @@ class CouncilHarvestController extends Controller {
 	 *
 	 * @return JSONResponse The status, or 409.
 	 *
-	 * @spec openspec/changes/council-documents-from-notubiz-and-ibabs/specs/council-documents-harvest/spec.md#requirement-an-administrator-sets-up-the-council-documents-harvest-req-cdh-001
+	 * @spec openspec/specs/council-documents-harvest/spec.md#requirement-an-administrator-sets-up-the-council-documents-harvest-req-cdh-001
 	 */
 	#[AuthorizedAdminSetting(settings: OpenCatalogiAdmin::class)]
 	public function enable(): JSONResponse {
@@ -101,7 +101,7 @@ class CouncilHarvestController extends Controller {
 	 *
 	 * @return JSONResponse The status, or 409.
 	 *
-	 * @spec openspec/changes/council-documents-from-notubiz-and-ibabs/specs/council-documents-harvest/spec.md#requirement-an-administrator-sets-up-the-council-documents-harvest-req-cdh-001
+	 * @spec openspec/specs/council-documents-harvest/spec.md#requirement-an-administrator-sets-up-the-council-documents-harvest-req-cdh-001
 	 */
 	#[AuthorizedAdminSetting(settings: OpenCatalogiAdmin::class)]
 	public function disable(): JSONResponse {
@@ -113,7 +113,7 @@ class CouncilHarvestController extends Controller {
 	 *
 	 * @return JSONResponse The status, or 409.
 	 *
-	 * @spec openspec/changes/council-documents-from-notubiz-and-ibabs/specs/council-documents-harvest/spec.md#requirement-each-public-council-document-becomes-a-publication-with-its-file-req-cdh-002
+	 * @spec openspec/specs/council-documents-harvest/spec.md#requirement-each-public-council-document-becomes-a-publication-with-its-file-req-cdh-002
 	 */
 	#[AuthorizedAdminSetting(settings: OpenCatalogiAdmin::class)]
 	public function publishOnArrival(): JSONResponse {
@@ -126,7 +126,7 @@ class CouncilHarvestController extends Controller {
 	 *
 	 * @return JSONResponse The queued run, or 409.
 	 *
-	 * @spec openspec/changes/council-documents-from-notubiz-and-ibabs/specs/council-documents-harvest/spec.md#requirement-an-administrator-sets-up-the-council-documents-harvest-req-cdh-001
+	 * @spec openspec/specs/council-documents-harvest/spec.md#requirement-an-administrator-sets-up-the-council-documents-harvest-req-cdh-001
 	 */
 	#[AuthorizedAdminSetting(settings: OpenCatalogiAdmin::class)]
 	public function run(): JSONResponse {

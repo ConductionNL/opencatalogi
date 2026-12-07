@@ -15,7 +15,7 @@
  *
  * @link https://www.OpenCatalogi.nl
  *
- * @spec openspec/changes/council-documents-from-notubiz-and-ibabs/specs/council-documents-harvest/spec.md
+ * @spec openspec/specs/council-documents-harvest/spec.md
  */
 
 declare(strict_types=1);
@@ -27,7 +27,7 @@ use RuntimeException;
 /**
  * The templates per council system, read from one JSON file of the app.
  *
- * @spec openspec/changes/council-documents-from-notubiz-and-ibabs/specs/council-documents-harvest/spec.md#requirement-an-administrator-sets-up-the-council-documents-harvest-req-cdh-001
+ * @spec openspec/specs/council-documents-harvest/spec.md#requirement-an-administrator-sets-up-the-council-documents-harvest-req-cdh-001
  */
 final class CouncilSourceTemplates {
 
@@ -51,7 +51,7 @@ final class CouncilSourceTemplates {
 	 *
 	 * @throws RuntimeException When the template file is missing or broken.
 	 *
-	 * @spec openspec/changes/council-documents-from-notubiz-and-ibabs/specs/council-documents-harvest/spec.md#requirement-an-administrator-sets-up-the-council-documents-harvest-req-cdh-001
+	 * @spec openspec/specs/council-documents-harvest/spec.md#requirement-an-administrator-sets-up-the-council-documents-harvest-req-cdh-001
 	 */
 	public function all(): array {
 		$path = $this->appRoot . $this->file;
@@ -77,7 +77,7 @@ final class CouncilSourceTemplates {
 	 *
 	 * @throws RuntimeException When the source is no council system this harvest knows.
 	 *
-	 * @spec openspec/changes/council-documents-from-notubiz-and-ibabs/specs/council-documents-harvest/spec.md#requirement-an-administrator-sets-up-the-council-documents-harvest-req-cdh-001
+	 * @spec openspec/specs/council-documents-harvest/spec.md#requirement-an-administrator-sets-up-the-council-documents-harvest-req-cdh-001
 	 */
 	public function kindOf(string $sourceSlug): string {
 		foreach ($this->all() as $kind => $template) {
