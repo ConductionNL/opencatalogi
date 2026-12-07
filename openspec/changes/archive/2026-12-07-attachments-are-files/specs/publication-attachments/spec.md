@@ -69,10 +69,6 @@ moment, which is the opposite of preserving what was set.
 - **WHEN** its file metadata is derived
 - **THEN** the window's start is null, not the current time.
 
-## ADDED Requirements
-
-Amendment 2026-10-05, Woo capability programme, row 4.16.
-
 ### Requirement: A withdrawn attachment carries its withdrawal on the file (REQ-ATT-103)
 
 `PublicationStateController::withdrawFile()` SHALL, besides removing the public share and storing the depublication (REQ-PPW-004), set the file's depublication moment in its OpenRegister publication window (REQ-FPW-101) to now, and store the reason and the editor in the file's metadata through OpenRegister's file service. The attachments list of the publication page SHALL show a withdrawn file as withdrawn, with the date and the reason. `DcatMappingService` SHALL leave a file whose window has ended out of the dataset's distributions.

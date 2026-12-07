@@ -106,7 +106,7 @@ final class EventAttachmentSharing {
 	 *
 	 * @return array<int, true> The withdrawn file ids.
 	 *
-	 * @spec openspec/changes/attachments-are-files/specs/publication-attachments/spec.md#requirement-a-withdrawn-attachment-stays-withdrawn-req-att-104
+	 * @spec openspec/changes/archive/2026-12-07-attachments-are-files/specs/publication-attachments/spec.md#requirement-a-withdrawn-attachment-stays-withdrawn-req-att-104
 	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	private function withdrawnFileIds(array $files): array {

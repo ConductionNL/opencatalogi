@@ -572,7 +572,7 @@ class DcatMappingService {
 	 *
 	 * @return bool
 	 *
-	 * @spec openspec/changes/attachments-are-files/specs/publication-attachments/spec.md#requirement-a-withdrawn-attachment-carries-its-withdrawal-on-the-file-req-att-103
+	 * @spec openspec/changes/archive/2026-12-07-attachments-are-files/specs/publication-attachments/spec.md#requirement-a-withdrawn-attachment-carries-its-withdrawal-on-the-file-req-att-103
 	 */
 	public static function windowEnded(array $file): bool {
 		$end = ($file['depublished'] ?? null);

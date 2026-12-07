@@ -33,13 +33,14 @@
 - [x] 4.2 Rewrite the content-search e2e: it seeds a file on the publication
       and asserts the PUBLICATION surfaces. The catalog no longer needs to list
       the document schema, which is the clearest statement of what changed.
-- [ ] 4.3 NOT DONE, deliberately. Reverting the widening would break content
+- [x] 4.3 NOT DONE, deliberately (until 7 Dec 2026). Reverting the widening would break content
       search on any instance that has not yet run the migration, and those
       instances are exactly the ones with documents to find. It self-disables:
       `documentSchemaIdsOfRegister()` keeps only schemas slugged `document`, so
       it returns `[]` and widens nothing once the schema is gone. Remove it in
       a later release, after the fleet has migrated.
   - Laptop demo host, 7 Dec 2026 (localhost-1; Ruben's 7 Dec decision: the laptop counts as the demo host; NC 34.0.0 + PostgreSQL 16, OpenRegister main 9b45fde8, opencatalogi development 18491040, zuiddrecht example set): `occ openregister:schemas:prune-retired --app opencatalogi --slug document` reports not-found: the `document` schema is gone, so `documentSchemaIdsOfRegister()` returns [] and the widening is inert here. Removing it is handed back to a cloud lane.
+  - Done 7 Dec 2026 (helper-filinq-1, overflow): the widening is removed. `widenForContentSearch()` only turns on `_content_search`; `resolveDocumentSchemaIds()`, `registerAndSchemaMappers()` and `documentSchemaIdsOfRegister()` are gone with their seven tests; `testContentSearchKeepsTheCatalogScope` pins that a register still carrying a `document` schema adds nothing; the public-search golden re-recorded (only the widening's schemas and its two log lines drop out). Delta on search: SCH-PFTS-CONTENT-001 restated for attachment text (REMOVED + ADDED, the old document scenario cannot be carried), SCH-PFTS-005 (the bundled `document` schema) REMOVED. Document-row enrichment (SCH-PFTS-003) stays for legacy rows. Full unit suite: no new failures (development's 111 errors and 61 failures are the same set).
 - [x] 4.4 Remove `document` from the register descriptor, bumping BOTH
       `info.version` and the register's own version, or the import is
       version-gated and never applies.

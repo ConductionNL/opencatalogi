@@ -21,7 +21,7 @@
  * SPDX-License-Identifier: EUPL-1.2
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  *
- * @spec openspec/changes/attachments-are-files/specs/publication-attachments/spec.md#requirement-a-withdrawn-attachment-carries-its-withdrawal-on-the-file-req-att-103
+ * @spec openspec/changes/archive/2026-12-07-attachments-are-files/specs/publication-attachments/spec.md#requirement-a-withdrawn-attachment-carries-its-withdrawal-on-the-file-req-att-103
  */
 
 declare(strict_types=1);
@@ -34,7 +34,7 @@ use Psr\Container\ContainerInterface;
 /**
  * Publishes and withdraws the files of a publication through OpenRegister's file service.
  *
- * @spec openspec/changes/attachments-are-files/specs/publication-attachments/spec.md#requirement-a-withdrawn-attachment-carries-its-withdrawal-on-the-file-req-att-103
+ * @spec openspec/changes/archive/2026-12-07-attachments-are-files/specs/publication-attachments/spec.md#requirement-a-withdrawn-attachment-carries-its-withdrawal-on-the-file-req-att-103
  */
 final class PublicationFiles {
 
@@ -80,7 +80,7 @@ final class PublicationFiles {
 	 *
 	 * @return string|null Null when the window ended (or there is none to end), else why it did not.
 	 *
-	 * @spec openspec/changes/attachments-are-files/specs/publication-attachments/spec.md#requirement-a-withdrawn-attachment-carries-its-withdrawal-on-the-file-req-att-103
+	 * @spec openspec/changes/archive/2026-12-07-attachments-are-files/specs/publication-attachments/spec.md#requirement-a-withdrawn-attachment-carries-its-withdrawal-on-the-file-req-att-103
 	 */
 	public function endFileWindow(int $fileId): ?string {
 		return $this->setFileWindowEnd(fileId: $fileId, end: new DateTime());
@@ -97,7 +97,7 @@ final class PublicationFiles {
 	 *
 	 * @return string|null Null when the file is shared again, else why it is not.
 	 *
-	 * @spec openspec/changes/attachments-are-files/specs/publication-attachments/spec.md#requirement-a-withdrawn-attachment-stays-withdrawn-req-att-104
+	 * @spec openspec/changes/archive/2026-12-07-attachments-are-files/specs/publication-attachments/spec.md#requirement-a-withdrawn-attachment-stays-withdrawn-req-att-104
 	 */
 	public function publishFile(mixed $publication, int $fileId): ?string {
 		try {
@@ -118,7 +118,7 @@ final class PublicationFiles {
 	 *
 	 * @return string|null Null when the window is open again (or there is none), else why it is not.
 	 *
-	 * @spec openspec/changes/attachments-are-files/specs/publication-attachments/spec.md#requirement-a-withdrawn-attachment-stays-withdrawn-req-att-104
+	 * @spec openspec/changes/archive/2026-12-07-attachments-are-files/specs/publication-attachments/spec.md#requirement-a-withdrawn-attachment-stays-withdrawn-req-att-104
 	 */
 	public function reopenFileWindow(int $fileId): ?string {
 		return $this->setFileWindowEnd(fileId: $fileId, end: null);
@@ -134,7 +134,7 @@ final class PublicationFiles {
 	 *
 	 * @return string|null Null when the window is set (or there is none), else why it is not.
 	 *
-	 * @spec openspec/changes/attachments-are-files/specs/publication-attachments/spec.md#requirement-a-withdrawn-attachment-carries-its-withdrawal-on-the-file-req-att-103
+	 * @spec openspec/changes/archive/2026-12-07-attachments-are-files/specs/publication-attachments/spec.md#requirement-a-withdrawn-attachment-carries-its-withdrawal-on-the-file-req-att-103
 	 */
 	private function setFileWindowEnd(int $fileId, ?DateTime $end): ?string {
 		try {
@@ -167,7 +167,7 @@ final class PublicationFiles {
 	 *
 	 * @return string|null Null when kept (or OpenRegister has no file metadata), else why not.
 	 *
-	 * @spec openspec/changes/attachments-are-files/specs/publication-attachments/spec.md#requirement-a-withdrawn-attachment-carries-its-withdrawal-on-the-file-req-att-103
+	 * @spec openspec/changes/archive/2026-12-07-attachments-are-files/specs/publication-attachments/spec.md#requirement-a-withdrawn-attachment-carries-its-withdrawal-on-the-file-req-att-103
 	 */
 	public function recordFileWithdrawal(int $fileId, string $reason, string $editor): ?string {
 		return $this->writeWithdrawalLabels(
@@ -183,7 +183,7 @@ final class PublicationFiles {
 	 *
 	 * @return string|null Null when cleared (or there was nothing to clear), else why not.
 	 *
-	 * @spec openspec/changes/attachments-are-files/specs/publication-attachments/spec.md#requirement-a-withdrawn-attachment-stays-withdrawn-req-att-104
+	 * @spec openspec/changes/archive/2026-12-07-attachments-are-files/specs/publication-attachments/spec.md#requirement-a-withdrawn-attachment-stays-withdrawn-req-att-104
 	 */
 	public function clearFileWithdrawal(int $fileId): ?string {
 		return $this->writeWithdrawalLabels(fileId: $fileId, withdrawal: []);
@@ -231,7 +231,7 @@ final class PublicationFiles {
 	 *
 	 * @return array<string> The labels.
 	 *
-	 * @spec openspec/changes/attachments-are-files/specs/publication-attachments/spec.md#requirement-a-withdrawn-attachment-stays-withdrawn-req-att-104
+	 * @spec openspec/changes/archive/2026-12-07-attachments-are-files/specs/publication-attachments/spec.md#requirement-a-withdrawn-attachment-stays-withdrawn-req-att-104
 	 */
 	private function currentLabels(object $files, int $fileId): array {
 		$current = ($files->findByFileIds([$fileId])[$fileId] ?? null);

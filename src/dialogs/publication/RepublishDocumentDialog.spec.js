@@ -4,7 +4,7 @@
  *
  * The put-back dialog asks for a reason and hands it to the widget; it calls nothing itself.
  *
- * @spec openspec/changes/attachments-are-files/specs/publication-attachments/spec.md#requirement-a-withdrawn-attachment-stays-withdrawn-req-att-104
+ * @spec openspec/changes/archive/2026-12-07-attachments-are-files/specs/publication-attachments/spec.md#requirement-a-withdrawn-attachment-stays-withdrawn-req-att-104
  */
 
 import { mount } from '@vue/test-utils'
