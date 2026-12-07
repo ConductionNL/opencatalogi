@@ -766,6 +766,77 @@ describe('ObjectStore', () => {
 			expect(store.menuCatalogs).toEqual([entry('1', 'woo', 'Woo', [19], [])])
 		})
 
+		it('joins the boot catalog read in flight instead of walking beside it', async () => {
+			let answer
+			fetch.mockImplementation(
+				() =>
+					new Promise((resolve) => {
+						answer = () =>
+							resolve(
+								respond({
+									results: [{ id: '1', slug: 'woo', title: 'Woo', registers: [19] }],
+									total: 1,
+									pages: 1,
+								}),
+							)
+					}),
+			)
+
+			const read = store.fetchCollection('catalog')
+			await flush()
+			let joinedDone = false
+			const joined = store.fetchMenuCatalogs(0).then(() => {
+				joinedDone = true
+			})
+			await flush()
+			expect(joinedDone).toBe(false)
+			answer()
+			await Promise.all([read, joined])
+
+			expect(fetch).toHaveBeenCalledTimes(1)
+			expect(fetch.mock.calls.some(([url]) => url.includes('_limit=100'))).toBe(false)
+			expect(store.menuCatalogs).toEqual([entry('1', 'woo', 'Woo', [19], [])])
+		})
+
+		it('a joined menu load waits for the one walk the boot read starts when it lacks catalogs', async () => {
+			fetch.mockImplementation((url) =>
+				Promise.resolve(
+					respond(
+						url.includes('_limit=100')
+							? { results: [{ id: '1', slug: 'woo', title: 'Woo' }, { id: '2', slug: 'data', title: 'Data' }], pages: 1 }
+							: { results: [{ id: '1', slug: 'woo', title: 'Woo' }], total: 2, pages: 1 },
+					),
+				),
+			)
+
+			const read = store.fetchCollection('catalog')
+			const joined = store.fetchMenuCatalogs(0)
+			await Promise.all([read, joined])
+
+			expect(fetch.mock.calls.filter(([url]) => url.includes('_limit=100'))).toHaveLength(1)
+			expect(store.menuCatalogs).toEqual([entry('1', 'woo', 'Woo'), entry('2', 'data', 'Data')])
+		})
+
+		it('a joined menu load walks the list itself when the boot read fails', async () => {
+			fetch.mockImplementation((url) =>
+				Promise.resolve(
+					url.includes('_limit=100')
+						? respond({ results: [{ id: '1', slug: 'woo', title: 'Woo' }], pages: 1 })
+						: { ok: false, status: 500, json: async () => ({}) },
+				),
+			)
+			jest.spyOn(console, 'error').mockImplementation(() => {})
+
+			const read = store.fetchCollection('catalog').catch(() => 'failed')
+			const joined = store.fetchMenuCatalogs(0)
+			expect(await read).toBe('failed')
+			await joined
+
+			expect(fetch.mock.calls.filter(([url]) => url.includes('_limit=100'))).toHaveLength(1)
+			expect(store.menuCatalogs).toEqual([entry('1', 'woo', 'Woo')])
+			console.error.mockRestore()
+		})
+
 		it('walks when the catalog collection fetch does not say how many catalogs exist', async () => {
 			fetch.mockImplementation(() =>
 				Promise.resolve(
