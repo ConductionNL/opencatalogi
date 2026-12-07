@@ -925,7 +925,9 @@ OC.L10N.register(
         "Show": "Taispeáin",
         "Deprecated": "Imithe i léig",
         "Last refreshed {moment}": "Athnuachan is déanaí {moment}",
-        "This list cannot be read right now.": "Ní féidir an liosta seo a léamh faoi láthair."
+        "This list cannot be read right now.": "Ní féidir an liosta seo a léamh faoi láthair.",
+        "_{count} view_::_{count} views_": ["{count} amharc","{count} amharc","{count} amharc"],
+        "_{when}: {count} error_::_{when}: {count} errors_": ["{when}: {count} earráid","{when}: {count} earráid","{when}: {count} earráid"]
     },
     "nplurals=2; plural=(n != 1);"
 )
