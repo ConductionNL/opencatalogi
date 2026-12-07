@@ -40,7 +40,9 @@ Read `openspec/woo-build-rules.md` first. Start only once `dossiq/woo-request-ta
 ## 6. Removal (second PR, the release after)
 
 - [ ] 6.1 Remove `WooRequestController`, its routes, `WooRequestIntake`, `StatutoryTerm`, `WooRequestService::receive()` and the term arming; keep the schema read-only; keep `DossiqRequestForward` for `receiveWooRequest()` (REQ-WHD-006). Verify: `tests/Unit/AppInfo/RouteRemovalTest.php::testNoWooRequestRouteRemains`, the route-reachability gate, and the full unit suite.
+  - Laptop demo host, 7 Dec 2026 (localhost-1; Ruben's 7 Dec decision: the laptop counts as the demo host; NC 34.0.0 + PostgreSQL 16, OpenRegister main 9b45fde8, opencatalogi development 18491040, zuiddrecht example set): unblocked by the 6.2 value (0); handed back to a cloud lane.
 - [ ] 6.2 State in the PR body the `woo_requests_unmigrated` value read on the organisation's instances; do not open the PR while any is above zero (REQ-WHD-006). Verify: the stated values.
+  - Laptop demo host, 7 Dec 2026 (localhost-1; Ruben's 7 Dec decision: the laptop counts as the demo host; NC 34.0.0 + PostgreSQL 16, OpenRegister main 9b45fde8, opencatalogi development 18491040, zuiddrecht example set): `woo_requests_unmigrated` = 0 (`occ config:app:get opencatalogi woo_requests_unmigrated`); the repair step reports 'Woo requests handed to dossiq: 0 moved, 0 already moved, 0 not moved; 0 timers cancelled', and the wooRequest tables hold 0 rows. Value for the 6.1 PR body; 6.1 is handed back to a cloud lane.
 - [ ] 6.3 Verification as in 5.4.
 
 Done when both PRs are merged on `development` with CI green. Rows 7.1 to 7.6 and 10.8 stay yes in dossiq; they are `production` in dossiq only once a store release ships the takeover.
