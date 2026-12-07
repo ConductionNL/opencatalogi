@@ -925,7 +925,9 @@ OC.L10N.register(
         "Show": "Mussar",
         "Deprecated": "Antiquà",
         "Last refreshed {moment}": "Actualisà la davosa giada {moment}",
-        "This list cannot be read right now.": "Questa glista na po betg vegnir legida ussa."
+        "This list cannot be read right now.": "Questa glista na po betg vegnir legida ussa.",
+        "_{count} view_::_{count} views_": ["{count} vistas","{count} vistas"],
+        "_{when}: {count} error_::_{when}: {count} errors_": ["{when}: {count} errurs","{when}: {count} errurs"]
     },
     "nplurals=2; plural=(n != 1);"
 )
