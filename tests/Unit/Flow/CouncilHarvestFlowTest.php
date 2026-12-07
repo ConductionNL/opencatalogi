@@ -22,7 +22,7 @@
  * @copyright 2026 Conduction B.V.
  * @license   EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
  *
- * @spec openspec/changes/council-documents-from-notubiz-and-ibabs/tasks.md#2-3
+ * @spec openspec/changes/archive/2026-12-07-council-documents-from-notubiz-and-ibabs/tasks.md#2-3
  *
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
