@@ -101,7 +101,7 @@ class DiwooSitemapReconciliationTest extends TestCase {
 	 * @return DiwooSitemapReconciliation
 	 */
 	private function job(array|\Throwable $register, XMLResponse $index, array $pages = []): DiwooSitemapReconciliation {
-		$readiness = $this->createMock(HarvesterReadinessServiceInterface::class);
+		$readiness = $this->createMock(originalClassName: HarvesterReadinessServiceInterface::class);
 		$readiness->method('getWooEnabledCatalogs')->willReturn([['slug' => 'woo'], ['slug' => '']]);
 
 		$sitemaps = $this->createMock(SitemapService::class);
