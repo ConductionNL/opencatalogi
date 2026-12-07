@@ -925,7 +925,9 @@ OC.L10N.register(
         "Show": "Sýna",
         "Deprecated": "Úrelt",
         "Last refreshed {moment}": "Síðast uppfært {moment}",
-        "This list cannot be read right now.": "Ekki er hægt að lesa þennan lista núna."
+        "This list cannot be read right now.": "Ekki er hægt að lesa þennan lista núna.",
+        "_{count} view_::_{count} views_": ["{count} skoðun","{count} skoðanir"],
+        "_{when}: {count} error_::_{when}: {count} errors_": ["{when}: {count} villa","{when}: {count} villur"]
     },
     "nplurals=2; plural=(n != 1);"
 )

@@ -948,7 +948,17 @@
         "Show": "Rādīt",
         "Deprecated": "Novecojis",
         "Last refreshed {moment}": "Pēdējoreiz atjaunināts {moment}",
-        "This list cannot be read right now.": "Šo sarakstu pašlaik nevar nolasīt."
+        "This list cannot be read right now.": "Šo sarakstu pašlaik nevar nolasīt.",
+        "_{count} view_::_{count} views_": [
+            "{count} skatījumu",
+            "{count} skatījums",
+            "{count} skatījumi"
+        ],
+        "_{when}: {count} error_::_{when}: {count} errors_": [
+            "{when}: {count} kļūdu",
+            "{when}: {count} kļūda",
+            "{when}: {count} kļūdas"
+        ]
     },
     "plurals": {}
 }

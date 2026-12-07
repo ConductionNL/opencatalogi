@@ -925,7 +925,9 @@ OC.L10N.register(
         "Show": "Näytä",
         "Deprecated": "Vanhentunut",
         "Last refreshed {moment}": "Päivitetty viimeksi {moment}",
-        "This list cannot be read right now.": "Tätä luetteloa ei voi lukea juuri nyt."
+        "This list cannot be read right now.": "Tätä luetteloa ei voi lukea juuri nyt.",
+        "_{count} view_::_{count} views_": ["{count} katselu","{count} katselua"],
+        "_{when}: {count} error_::_{when}: {count} errors_": ["{when}: {count} virhe","{when}: {count} virhettä"]
     },
     "nplurals=2; plural=(n != 1);"
 )

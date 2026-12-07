@@ -925,7 +925,9 @@ OC.L10N.register(
         "Show": "Rodyti",
         "Deprecated": "Pasenęs",
         "Last refreshed {moment}": "Paskutinį kartą atnaujinta {moment}",
-        "This list cannot be read right now.": "Šio sąrašo šiuo metu perskaityti negalima."
+        "This list cannot be read right now.": "Šio sąrašo šiuo metu perskaityti negalima.",
+        "_{count} view_::_{count} views_": ["{count} peržiūra","{count} peržiūros","{count} peržiūrų"],
+        "_{when}: {count} error_::_{when}: {count} errors_": ["{when}: {count} klaida","{when}: {count} klaidos","{when}: {count} klaidų"]
     },
     "nplurals=2; plural=(n != 1);"
 )

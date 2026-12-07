@@ -925,7 +925,9 @@ OC.L10N.register(
         "Show": "Prikaži",
         "Deprecated": "Zastarelo",
         "Last refreshed {moment}": "Nazadnje osveženo {moment}",
-        "This list cannot be read right now.": "Tega seznama trenutno ni mogoče prebrati."
+        "This list cannot be read right now.": "Tega seznama trenutno ni mogoče prebrati.",
+        "_{count} view_::_{count} views_": ["{count} ogled","{count} ogleda","{count} ogledi","{count} ogledov"],
+        "_{when}: {count} error_::_{when}: {count} errors_": ["{when}: {count} napaka","{when}: {count} napaki","{when}: {count} napake","{when}: {count} napak"]
     },
     "nplurals=2; plural=(n != 1);"
 )

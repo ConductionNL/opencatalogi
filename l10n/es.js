@@ -925,7 +925,9 @@ OC.L10N.register(
         "Show": "Mostrar",
         "Deprecated": "Obsoleto",
         "Last refreshed {moment}": "Última actualización {moment}",
-        "This list cannot be read right now.": "Esta lista no se puede leer en este momento."
+        "This list cannot be read right now.": "Esta lista no se puede leer en este momento.",
+        "_{count} view_::_{count} views_": ["{count} visualización","{count} visualizaciones"],
+        "_{when}: {count} error_::_{when}: {count} errors_": ["{when}: {count} error","{when}: {count} errores"]
     },
     "nplurals=2; plural=(n != 1);"
 )

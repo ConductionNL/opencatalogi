@@ -925,7 +925,9 @@ OC.L10N.register(
         "Show": "Vis",
         "Deprecated": "Udfaset",
         "Last refreshed {moment}": "Senest opdateret {moment}",
-        "This list cannot be read right now.": "Listen kan ikke læses lige nu."
+        "This list cannot be read right now.": "Listen kan ikke læses lige nu.",
+        "_{count} view_::_{count} views_": ["{count} visning","{count} visninger"],
+        "_{when}: {count} error_::_{when}: {count} errors_": ["{when}: {count} fejl","{when}: {count} fejl"]
     },
     "nplurals=2; plural=(n != 1);"
 )

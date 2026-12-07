@@ -925,7 +925,9 @@ OC.L10N.register(
         "Show": "Shfaq",
         "Deprecated": "I vjetëruar",
         "Last refreshed {moment}": "Rifreskuar së fundi {moment}",
-        "This list cannot be read right now.": "Kjo listë nuk mund të lexohet tani."
+        "This list cannot be read right now.": "Kjo listë nuk mund të lexohet tani.",
+        "_{count} view_::_{count} views_": ["{count} shikim","{count} shikime"],
+        "_{when}: {count} error_::_{when}: {count} errors_": ["{when}: {count} gabim","{when}: {count} gabime"]
     },
     "nplurals=2; plural=(n != 1);"
 )

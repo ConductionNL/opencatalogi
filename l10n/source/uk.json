@@ -948,7 +948,17 @@
         "Show": "Показати",
         "Deprecated": "Застарілий",
         "Last refreshed {moment}": "Останнє оновлення {moment}",
-        "This list cannot be read right now.": "Цей список зараз неможливо прочитати."
+        "This list cannot be read right now.": "Цей список зараз неможливо прочитати.",
+        "_{count} view_::_{count} views_": [
+            "{count} перегляд",
+            "{count} перегляди",
+            "{count} переглядів"
+        ],
+        "_{when}: {count} error_::_{when}: {count} errors_": [
+            "{when}: {count} помилка",
+            "{when}: {count} помилки",
+            "{when}: {count} помилок"
+        ]
     },
     "plurals": {}
 }
