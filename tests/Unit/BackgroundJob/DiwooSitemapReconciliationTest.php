@@ -21,11 +21,11 @@ declare(strict_types=1);
 namespace Unit\BackgroundJob;
 
 use OCA\OpenCatalogi\BackgroundJob\DiwooSitemapReconciliation;
+use OCA\OpenCatalogi\Contract\HarvesterReadinessServiceInterface;
 use OCA\OpenCatalogi\Http\XMLResponse;
 use OCA\OpenCatalogi\Service\SitemapService;
 use OCA\OpenCatalogi\Service\StandardsVersionService;
 use OCA\OpenCatalogi\Service\Disclosure\PipelineIncidents;
-use OCA\OpenCatalogi\Service\WooReadinessService;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\IAppConfig;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -101,7 +101,7 @@ class DiwooSitemapReconciliationTest extends TestCase {
 	 * @return DiwooSitemapReconciliation
 	 */
 	private function job(array|\Throwable $register, XMLResponse $index, array $pages = []): DiwooSitemapReconciliation {
-		$readiness = $this->createMock(WooReadinessService::class);
+		$readiness = $this->createMock(HarvesterReadinessServiceInterface::class);
 		$readiness->method('getWooEnabledCatalogs')->willReturn([['slug' => 'woo'], ['slug' => '']]);
 
 		$sitemaps = $this->createMock(SitemapService::class);

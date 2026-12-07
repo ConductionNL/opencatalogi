@@ -25,11 +25,11 @@ namespace OCA\OpenCatalogi\BackgroundJob;
 use DOMDocument;
 use DOMXPath;
 use OCA\OpenCatalogi\Contract\AppIdentity;
+use OCA\OpenCatalogi\Contract\HarvesterReadinessServiceInterface;
 use OCA\OpenCatalogi\Http\XMLResponse;
 use OCA\OpenCatalogi\Service\SitemapService;
 use OCA\OpenCatalogi\Service\StandardsVersionService;
 use OCA\OpenCatalogi\Service\Disclosure\PipelineIncidents;
-use OCA\OpenCatalogi\Service\WooReadinessService;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\BackgroundJob\IJob;
 use OCP\BackgroundJob\TimedJob;
@@ -67,16 +67,18 @@ class DiwooSitemapReconciliation extends TimedJob {
 	/**
 	 * Constructor.
 	 *
-	 * @param ITimeFactory        $time      The clock.
-	 * @param WooReadinessService $readiness Lists the catalogues with a Woo sitemap.
-	 * @param SitemapService      $sitemaps  Reads the register and renders the sitemap pages.
-	 * @param IAppConfig          $config    Stores the results.
-	 * @param PipelineIncidents   $incidents Tells the incident group about a gap.
-	 * @param LoggerInterface     $logger    The logger.
+	 * @param ITimeFactory                       $time      The clock.
+	 * @param HarvesterReadinessServiceInterface $readiness Lists the catalogues with a Woo sitemap.
+	 * @param SitemapService                     $sitemaps  Reads the register and renders the sitemap pages.
+	 * @param IAppConfig                         $config    Stores the results.
+	 * @param PipelineIncidents                  $incidents Tells the incident group about a gap.
+	 * @param LoggerInterface                    $logger    The logger.
+	 *
+	 * @spec openspec/changes/woo-request-intake-hands-over-to-dossiq/tasks.md#task-6.1
 	 */
 	public function __construct(
 		ITimeFactory $time,
-		private readonly WooReadinessService $readiness,
+		private readonly HarvesterReadinessServiceInterface $readiness,
 		private readonly SitemapService $sitemaps,
 		private readonly IAppConfig $config,
 		private readonly PipelineIncidents $incidents,

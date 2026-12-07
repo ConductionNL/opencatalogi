@@ -336,10 +336,10 @@ class PortalContributionProviderTest extends TestCase {
 	public function testWithoutTheForwardTheIntakeIsUnavailable(): void {
 		$answer = (new PortalContributionProvider())->receiveWooRequest(['requestedInformation' => 'x'], '2026-12-07T10:00:00+01:00');
 
-		$this->assertSame('unavailable', $answer['outcome']);
-		$this->assertSame('', $answer['requestId']);
-		$this->assertSame('', $answer['reference']);
-		$this->assertSame(['outcome', 'requestId', 'reference', 'dueAt', 'message'], array_keys($answer));
+		$this->assertSame(expected: 'unavailable', actual: $answer['outcome']);
+		$this->assertSame(expected: '', actual: $answer['requestId']);
+		$this->assertSame(expected: '', actual: $answer['reference']);
+		$this->assertSame(expected: ['outcome', 'requestId', 'reference', 'dueAt', 'message'], actual: array_keys($answer));
 	}//end testWithoutTheForwardTheIntakeIsUnavailable()
 
 	/**

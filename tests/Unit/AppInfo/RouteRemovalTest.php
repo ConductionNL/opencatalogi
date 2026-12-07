@@ -56,7 +56,7 @@ class RouteRemovalTest extends TestCase {
 	 */
 	private function routes(): array {
 		$routes = require dirname(__DIR__, 3) . '/appinfo/routes.php';
-		$this->assertIsArray($routes);
+		$this->assertIsArray(actual: $routes);
 
 		return $routes;
 	}//end routes()
@@ -78,15 +78,18 @@ class RouteRemovalTest extends TestCase {
 
 				$names[] = (string)($route['name'] ?? '');
 				$this->assertStringNotContainsString(
-					'/api/woo/requests',
-					(string)($route['url'] ?? ''),
-					'A Woo request route still answers: ' . (string)($route['name'] ?? '')
+					needle: '/api/woo/requests',
+					haystack: (string)($route['url'] ?? ''),
+					message: 'A Woo request route still answers: ' . (string)($route['name'] ?? '')
 				);
 			}
 		}
 
-		$this->assertNotSame([], $names, 'The route table was not read.');
-		$this->assertSame([], array_values(array_filter($names, static fn (string $name): bool => str_starts_with($name, 'wooRequest#'))));
+		$this->assertNotSame(expected: [], actual: $names, message: 'The route table was not read.');
+		$this->assertSame(
+			expected: [],
+			actual: array_values(array_filter($names, static fn (string $name): bool => str_starts_with($name, 'wooRequest#')))
+		);
 	}//end testNoWooRequestRouteRemains()
 
 	/**
@@ -98,7 +101,7 @@ class RouteRemovalTest extends TestCase {
 	 */
 	public function testTheIntakeClassesAreGone(): void {
 		foreach (self::REMOVED_CLASSES as $class) {
-			$this->assertFalse(class_exists($class) || interface_exists($class), $class . ' is still shipped.');
+			$this->assertFalse(condition: class_exists($class) || interface_exists($class), message: $class . ' is still shipped.');
 		}
 	}//end testTheIntakeClassesAreGone()
 
@@ -110,9 +113,9 @@ class RouteRemovalTest extends TestCase {
 	 * @spec openspec/changes/woo-request-intake-hands-over-to-dossiq/tasks.md#task-6.1
 	 */
 	public function testTheStoreAndTheForwardStay(): void {
-		$this->assertTrue(interface_exists(InformationRequestStoreInterface::class));
-		$this->assertTrue(interface_exists(IntakeForwardInterface::class));
-		$this->assertTrue(class_exists('OCA\\OpenCatalogi\\Service\\Disclosure\\DossiqRequestForward'));
-		$this->assertTrue(class_exists('OCA\\OpenCatalogi\\Service\\Disclosure\\WooRequestStore'));
+		$this->assertTrue(condition: interface_exists(InformationRequestStoreInterface::class));
+		$this->assertTrue(condition: interface_exists(IntakeForwardInterface::class));
+		$this->assertTrue(condition: class_exists('OCA\\OpenCatalogi\\Service\\Disclosure\\DossiqRequestForward'));
+		$this->assertTrue(condition: class_exists('OCA\\OpenCatalogi\\Service\\Disclosure\\WooRequestStore'));
 	}//end testTheStoreAndTheForwardStay()
 }//end class
