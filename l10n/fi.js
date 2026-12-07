@@ -1,6 +1,8 @@
 OC.L10N.register(
     "opencatalogi",
     {
+        "_{count} item_::_{count} items_": ["{count} kohde","{count} kohdetta"],
+        "_Publish {count} of {total} publication_::_Publish {count} of {total} publications_": ["Julkaise {count}/{total} julkaisua","Julkaise {count}/{total} julkaisua"],
         "Action": "Toiminto",
         "Add": "Lisää",
         "Back": "Takaisin",

@@ -1,6 +1,8 @@
 OC.L10N.register(
     "opencatalogi",
     {
+        "_{count} item_::_{count} items_": ["{count} mír","{count} mír","{count} mír"],
+        "_Publish {count} of {total} publication_::_Publish {count} of {total} publications_": ["Foilsigh {count} as {total} foilseachán","Foilsigh {count} as {total} foilseachán","Foilsigh {count} as {total} foilseachán"],
         "Action": "Gníomh",
         "Add": "Cuir leis",
         "Back": "Ar ais",

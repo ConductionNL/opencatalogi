@@ -1,6 +1,8 @@
 OC.L10N.register(
     "opencatalogi",
     {
+        "_{count} item_::_{count} items_": ["{count} element","{count} elementer"],
+        "_Publish {count} of {total} publication_::_Publish {count} of {total} publications_": ["Udgiv {count} af {total} publikation","Udgiv {count} af {total} publikationer"],
         "Action": "Handling",
         "Add": "Tilføj",
         "Back": "Tilbage",

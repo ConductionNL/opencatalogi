@@ -1,6 +1,8 @@
 OC.L10N.register(
     "opencatalogi",
     {
+        "_{count} item_::_{count} items_": ["{count} vienumu","{count} vienums","{count} vienumi"],
+        "_Publish {count} of {total} publication_::_Publish {count} of {total} publications_": ["Publicēt {count} no {total} publikācijām","Publicēt {count} no {total} publikācijas","Publicēt {count} no {total} publikācijām"],
         "Action": "Darbība",
         "Add": "Pievienot",
         "Back": "Atpakaļ",

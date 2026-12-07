@@ -1,6 +1,8 @@
 OC.L10N.register(
     "opencatalogi",
     {
+        "_{count} item_::_{count} items_": ["{count} artikull","{count} artikuj"],
+        "_Publish {count} of {total} publication_::_Publish {count} of {total} publications_": ["Publiko {count} nga {total} publikim","Publiko {count} nga {total} publikime"],
         "Action": "Veprim",
         "Add": "Shto",
         "Back": "Mbrapa",

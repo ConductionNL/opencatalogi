@@ -1,5 +1,15 @@
 {
     "translations": {
+        "_{count} item_::_{count} items_": [
+            "{count} položka",
+            "{count} položky",
+            "{count} položek"
+        ],
+        "_Publish {count} of {total} publication_::_Publish {count} of {total} publications_": [
+            "Publikovat {count} z {total} publikace",
+            "Publikovat {count} z {total} publikací",
+            "Publikovat {count} z {total} publikací"
+        ],
         "Action": "Akce",
         "Add": "Přidat",
         "Back": "Zpět",

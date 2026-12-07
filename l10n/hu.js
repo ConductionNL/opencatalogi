@@ -1,6 +1,8 @@
 OC.L10N.register(
     "opencatalogi",
     {
+        "_{count} item_::_{count} items_": ["{count} elem","{count} elem"],
+        "_Publish {count} of {total} publication_::_Publish {count} of {total} publications_": ["{count} / {total} publikáció közzététele","{count} / {total} publikáció közzététele"],
         "Action": "Művelet",
         "Add": "Hozzáadás",
         "Back": "Vissza",

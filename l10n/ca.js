@@ -1,6 +1,8 @@
 OC.L10N.register(
     "opencatalogi",
     {
+        "_{count} item_::_{count} items_": ["{count} element","{count} elements"],
+        "_Publish {count} of {total} publication_::_Publish {count} of {total} publications_": ["Publica {count} de {total} publicació","Publica {count} de {total} publicacions"],
         "Action": "Acció",
         "Add": "Afegeix",
         "Back": "Enrere",

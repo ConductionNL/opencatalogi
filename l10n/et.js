@@ -1,6 +1,8 @@
 OC.L10N.register(
     "opencatalogi",
     {
+        "_{count} item_::_{count} items_": ["{count} üksus","{count} üksust"],
+        "_Publish {count} of {total} publication_::_Publish {count} of {total} publications_": ["Avalda {count} väljaannet {total}-st","Avalda {count} väljaannet {total}-st"],
         "Action": "Toiming",
         "Add": "Lisa",
         "Back": "Tagasi",

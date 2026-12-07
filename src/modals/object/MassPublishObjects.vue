@@ -278,7 +278,7 @@ export default {
 			if (this.incompleteObjects.length === 0) {
 				return t('opencatalogi', 'Publish')
 			}
-			return t('opencatalogi', 'Publish {count} of {total} publications', {
+			return n('opencatalogi', 'Publish {count} of {total} publication', 'Publish {count} of {total} publications', this.selectedObjects.length, {
 				count: this.publishableCount,
 				total: this.selectedObjects.length,
 			})

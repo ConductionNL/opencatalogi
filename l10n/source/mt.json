@@ -1,5 +1,17 @@
 {
     "translations": {
+        "_{count} item_::_{count} items_": [
+            "{count} oġġett",
+            "{count} oġġetti",
+            "{count} oġġett",
+            "{count} oġġett"
+        ],
+        "_Publish {count} of {total} publication_::_Publish {count} of {total} publications_": [
+            "Ippubblika {count} minn {total} pubblikazzjoni",
+            "Ippubblika {count} minn {total} pubblikazzjonijiet",
+            "Ippubblika {count} minn {total} pubblikazzjoni",
+            "Ippubblika {count} minn {total} pubblikazzjoni"
+        ],
         "Action": "Azzjoni",
         "Add": "Żid",
         "Back": "Lura",

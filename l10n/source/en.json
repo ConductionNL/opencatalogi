@@ -1,5 +1,15 @@
 {
     "translations": {
+        "_{count} item_::_{count} items_": [
+            "{count} item",
+            "{count} items"
+        ],
+        "_Publish {count} of {total} publication_::_Publish {count} of {total} publications_": [
+            "Publish {count} of {total} publication",
+            "Publish {count} of {total} publications"
+        ],
+        "{count} item": "{count} item",
+        "Publish {count} of {total} publication": "Publish {count} of {total} publication",
         "Document references": "Document references",
         "This publication has no document references yet.": "This publication has no document references yet.",
         "Format": "Format",

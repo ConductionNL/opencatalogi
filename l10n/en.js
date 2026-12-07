@@ -1,6 +1,8 @@
 OC.L10N.register(
     "opencatalogi",
     {
+        "_{count} item_::_{count} items_": ["{count} item","{count} items"],
+        "_Publish {count} of {total} publication_::_Publish {count} of {total} publications_": ["Publish {count} of {total} publication","Publish {count} of {total} publications"],
         "_{count} view_::_{count} views_": ["{count} view","{count} views"],
         "_{uploaded} / {total} file uploaded_::_{uploaded} / {total} files uploaded_": ["{uploaded} / {total} file uploaded","{uploaded} / {total} files uploaded"],
         "_Failed to depublish {count} object_::_Failed to depublish {count} objects_": ["Failed to depublish {count} object","Failed to depublish {count} objects"],

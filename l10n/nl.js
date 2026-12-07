@@ -1,6 +1,10 @@
 OC.L10N.register(
     "opencatalogi",
     {
+        "_{count} item_::_{count} items_": ["{count} item","{count} items"],
+        "_Publish {count} of {total} publication_::_Publish {count} of {total} publications_": ["{count} van {total} publicatie publiceren","{count} van {total} publicaties publiceren"],
+        "{count} item": "{count} item",
+        "Publish {count} of {total} publication": "{count} van {total} publicatie publiceren",
         "_{count} view_::_{count} views_": ["{count} weergave","{count} weergaven"],
         "{count} view": "{count} weergave",
         "{count} views": "{count} weergaven",

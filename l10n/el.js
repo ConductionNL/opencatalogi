@@ -1,6 +1,8 @@
 OC.L10N.register(
     "opencatalogi",
     {
+        "_{count} item_::_{count} items_": ["{count} στοιχείο","{count} στοιχεία"],
+        "_Publish {count} of {total} publication_::_Publish {count} of {total} publications_": ["Δημοσίευση {count} από {total} δημοσίευση","Δημοσίευση {count} από {total} δημοσιεύσεις"],
         "Action": "Ενέργεια",
         "Add": "Προσθήκη",
         "Back": "Πίσω",

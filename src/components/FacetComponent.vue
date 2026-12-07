@@ -146,7 +146,7 @@
 							{{ getFieldDisplayName(fieldName, fieldInfo) }}
 							<span class="facet-info">
 								({{
-									t('opencatalogi', '{count} items', {
+									n('opencatalogi', '{count} item', '{count} items', Number(fieldInfo.appearance_rate) || 0, {
 										count: fieldInfo.appearance_rate,
 									})
 								}})
@@ -229,7 +229,7 @@
 </template>
 
 <script setup>
-import { t } from '@nextcloud/l10n'
+import { translatePlural as n, t } from '@nextcloud/l10n'
 import {
 	NcButton,
 	NcCheckboxRadioSwitch,

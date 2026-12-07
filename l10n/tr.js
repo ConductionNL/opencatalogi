@@ -1,6 +1,8 @@
 OC.L10N.register(
     "opencatalogi",
     {
+        "_{count} item_::_{count} items_": ["{count} öge","{count} öge"],
+        "_Publish {count} of {total} publication_::_Publish {count} of {total} publications_": ["{total} yayından {count} tanesini yayımla","{total} yayından {count} tanesini yayımla"],
         "Action": "Eylem",
         "Add": "Ekle",
         "Back": "Geri",
