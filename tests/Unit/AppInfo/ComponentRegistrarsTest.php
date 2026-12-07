@@ -43,6 +43,7 @@ use OCA\OpenCatalogi\Listener\DiwooCompletenessListener;
 use OCA\OpenCatalogi\Listener\DocumentReferenceListener;
 use OCA\OpenCatalogi\Listener\ListenerRegistrar;
 use OCA\OpenCatalogi\Listener\MetadataSuggestionListener;
+use OCA\OpenCatalogi\Listener\MetadataSuggestionUploadListener;
 use OCA\OpenCatalogi\Listener\ObjectCreatedEventListener;
 use OCA\OpenCatalogi\Listener\ObjectUpdatedEventListener;
 use OCA\OpenCatalogi\Listener\EmbargoGuardListener;
@@ -179,6 +180,7 @@ class ComponentRegistrarsTest extends TestCase {
 				[\OCP\Files\Events\Node\NodeWrittenEvent::class, PublishedTableReimportListener::class],
 				[$e . 'FileVersionRestoredEvent', PublishedTableReimportListener::class],
 				[$e . 'FileAddedEvent', PublisherStampListener::class],
+				[$e . 'FileAddedEvent', MetadataSuggestionUploadListener::class],
 				[$e . 'ToolRegistrationEvent', ToolRegistrationListener::class],
 				['OCA\\OpenRegister\\Service\\Sync\\RegisterSourceFetchersEvent', RegisterSourceFetchersListener::class],
 				[ObligationsRequestedEvent::class, HarvestObligationsListener::class],

@@ -12,7 +12,7 @@
  *
  * @param {function(string, string): string} t The translate function.
  * @return {Object<string, string>} Field to label.
- * @spec openspec/changes/woo-metadata-suggestions/specs/woo-metadata-suggestions/spec.md#requirement-nothing-is-written-until-a-person-accepts-req-wms-003
+ * @spec openspec/changes/archive/2026-12-07-woo-metadata-suggestions/specs/woo-metadata-suggestions/spec.md#requirement-nothing-is-written-until-a-person-accepts-req-wms-003
  */
 export function fieldLabels(t) {
 	return {
@@ -29,7 +29,7 @@ export function fieldLabels(t) {
  *
  * @param {Array<object>} suggestions Every suggestion on the publication.
  * @return {Array<object>} The pending ones.
- * @spec openspec/changes/woo-metadata-suggestions/specs/woo-metadata-suggestions/spec.md#requirement-nothing-is-written-until-a-person-accepts-req-wms-003
+ * @spec openspec/changes/archive/2026-12-07-woo-metadata-suggestions/specs/woo-metadata-suggestions/spec.md#requirement-nothing-is-written-until-a-person-accepts-req-wms-003
  */
 export function pendingSuggestions(suggestions) {
 	return (Array.isArray(suggestions) ? suggestions : []).filter(
@@ -42,7 +42,7 @@ export function pendingSuggestions(suggestions) {
  *
  * @param {string} publicationId The publication id.
  * @return {string} The path with the id encoded.
- * @spec openspec/changes/woo-metadata-suggestions/specs/woo-metadata-suggestions/spec.md#requirement-hermiq-may-add-suggestions-never-replace-them-req-wms-002
+ * @spec openspec/changes/archive/2026-12-07-woo-metadata-suggestions/specs/woo-metadata-suggestions/spec.md#requirement-hermiq-may-add-suggestions-never-replace-them-req-wms-002
  */
 export function suggestionsPath(publicationId) {
 	return (
@@ -58,7 +58,7 @@ export function suggestionsPath(publicationId) {
  * @param {string} suggestionId The suggestion id.
  * @param {'accept'|'reject'} decision The decision.
  * @return {string} The path with the id encoded.
- * @spec openspec/changes/woo-metadata-suggestions/specs/woo-metadata-suggestions/spec.md#requirement-nothing-is-written-until-a-person-accepts-req-wms-003
+ * @spec openspec/changes/archive/2026-12-07-woo-metadata-suggestions/specs/woo-metadata-suggestions/spec.md#requirement-nothing-is-written-until-a-person-accepts-req-wms-003
  */
 export function decisionPath(suggestionId, decision) {
 	if (decision !== 'accept' && decision !== 'reject') {
@@ -75,12 +75,19 @@ export function decisionPath(suggestionId, decision) {
 /**
  * Who made a suggestion, as an editor reads it.
  *
+ * A summary Hermiq wrote is named as written with AI (REQ-WMS-006).
+ *
  * @param {string} source `rules` or `hermiq`.
  * @param {function(string, string): string} t The translate function.
+ * @param {string} [field] The field the suggestion fills.
  * @return {string} The label.
- * @spec openspec/changes/woo-metadata-suggestions/specs/woo-metadata-suggestions/spec.md#requirement-hermiq-may-add-suggestions-never-replace-them-req-wms-002
+ * @spec openspec/changes/archive/2026-12-07-woo-metadata-suggestions/specs/woo-metadata-suggestions/spec.md#requirement-hermiq-may-add-suggestions-never-replace-them-req-wms-002
+ * @spec openspec/changes/archive/2026-12-07-woo-metadata-suggestions/specs/woo-metadata-suggestions/spec.md#requirement-a-citizen-summary-is-suggested-in-plain-language-labelled-as-ai-made-req-wms-006
  */
-export function sourceLabel(source, t) {
+export function sourceLabel(source, t, field = '') {
+	if (source === 'hermiq' && field === 'summary') {
+		return t('opencatalogi', 'Written with AI by Hermiq')
+	}
 	if (source === 'hermiq') {
 		return t('opencatalogi', 'Suggested by Hermiq')
 	}
@@ -93,7 +100,7 @@ export function sourceLabel(source, t) {
  * @param {object} error The axios error.
  * @param {function(string, string): string} t The translate function.
  * @return {string} The message.
- * @spec openspec/changes/woo-metadata-suggestions/specs/woo-metadata-suggestions/spec.md#requirement-nothing-is-written-until-a-person-accepts-req-wms-003
+ * @spec openspec/changes/archive/2026-12-07-woo-metadata-suggestions/specs/woo-metadata-suggestions/spec.md#requirement-nothing-is-written-until-a-person-accepts-req-wms-003
  */
 export function refusalMessage(error, t) {
 	const data = error && error.response && error.response.data
@@ -110,7 +117,7 @@ export function refusalMessage(error, t) {
  * @param {object} publication The publication as the page holds it.
  * @param {function(string, string): string} t The translate function.
  * @return {Array<{field: string, label: string, value: string}>} The filled fields.
- * @spec openspec/changes/woo-metadata-suggestions/specs/woo-metadata-suggestions/spec.md#requirement-a-field-with-one-lawful-value-for-this-officer-fills-itself-req-wms-004
+ * @spec openspec/changes/archive/2026-12-07-woo-metadata-suggestions/specs/woo-metadata-suggestions/spec.md#requirement-a-field-with-one-lawful-value-for-this-officer-fills-itself-req-wms-004
  */
 export function filledByRule(publication, t) {
 	const records =
@@ -125,4 +132,40 @@ export function filledByRule(publication, t) {
 			label: labels[record.field],
 			value: String(record.value ?? ''),
 		}))
+}
+
+/**
+ * The label of a summary Hermiq wrote and an editor accepted, while the
+ * publication still carries that text: "Written with AI, checked by <editor>"
+ * (REQ-WMS-006). Empty when the summary was written by a person or changed
+ * since it was accepted.
+ *
+ * @param {Array<object>} suggestions Every suggestion on the publication.
+ * @param {object} publication The publication as the page holds it.
+ * @param {function(string, string, object): string} t The translate function.
+ * @return {string} The label, or an empty string.
+ * @spec openspec/changes/archive/2026-12-07-woo-metadata-suggestions/specs/woo-metadata-suggestions/spec.md#requirement-a-citizen-summary-is-suggested-in-plain-language-labelled-as-ai-made-req-wms-006
+ */
+export function aiSummaryLabel(suggestions, publication, t) {
+	const summary =
+		publication && typeof publication.summary === 'string'
+			? publication.summary.trim()
+			: ''
+	if (summary === '') {
+		return ''
+	}
+	const accepted = (Array.isArray(suggestions) ? suggestions : []).find(
+		(suggestion) =>
+			suggestion
+			&& suggestion.field === 'summary'
+			&& suggestion.source === 'hermiq'
+			&& suggestion.status === 'accepted'
+			&& String(suggestion.value ?? '').trim() === summary,
+	)
+	if (!accepted) {
+		return ''
+	}
+	return t('opencatalogi', 'Written with AI, checked by {editor}', {
+		editor: accepted.decidedBy || '?',
+	})
 }

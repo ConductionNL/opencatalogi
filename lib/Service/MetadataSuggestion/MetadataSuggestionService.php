@@ -24,7 +24,7 @@
  *
  * @link https://www.OpenCatalogi.nl
  *
- * @spec openspec/changes/woo-metadata-suggestions/specs/woo-metadata-suggestions/spec.md#requirement-missing-woo-metadata-is-proposed-from-data-the-instance-holds-req-wms-001
+ * @spec openspec/changes/archive/2026-12-07-woo-metadata-suggestions/specs/woo-metadata-suggestions/spec.md#requirement-missing-woo-metadata-is-proposed-from-data-the-instance-holds-req-wms-001
  */
 
 declare(strict_types=1);
@@ -38,8 +38,8 @@ use OCA\OpenCatalogi\Service\TooiVocabularyService;
 /**
  * Proposes missing Woo metadata from data the instance holds.
  *
- * @spec openspec/changes/woo-metadata-suggestions/specs/woo-metadata-suggestions/spec.md#requirement-missing-woo-metadata-is-proposed-from-data-the-instance-holds-req-wms-001
- * @spec openspec/changes/woo-metadata-suggestions/specs/woo-metadata-suggestions/spec.md#requirement-hermiq-may-add-suggestions-never-replace-them-req-wms-002
+ * @spec openspec/changes/archive/2026-12-07-woo-metadata-suggestions/specs/woo-metadata-suggestions/spec.md#requirement-missing-woo-metadata-is-proposed-from-data-the-instance-holds-req-wms-001
+ * @spec openspec/changes/archive/2026-12-07-woo-metadata-suggestions/specs/woo-metadata-suggestions/spec.md#requirement-hermiq-may-add-suggestions-never-replace-them-req-wms-002
  *
  * @SuppressWarnings(PHPMD.ExcessiveClassComplexity) One rule per Woo field, each a short method; splitting them would scatter the rule set.
  */
@@ -80,6 +80,18 @@ class MetadataSuggestionService implements MetadataRuleSuggesterInterface {
 	private const HERMIQ_REASON = 'Hermiq proposed this value from the text of the publication\'s documents.';
 
 	/**
+	 * Why a summary Hermiq wrote is proposed: it names the AI and the language level (REQ-WMS-006).
+	 */
+	public const HERMIQ_SUMMARY_REASON = 'Written with AI: Hermiq wrote this summary in plain language at level B1 from the publication\'s documents. Check it before you accept it.';
+
+	/**
+	 * The longest summary the publication stores, as its schema allows.
+	 *
+	 * @var int
+	 */
+	public const SUMMARY_MAX_LENGTH = 255;
+
+	/**
 	 * Constructor.
 	 *
 	 * @param TooiVocabularyService $tooiVocabulary The TOOI and DiWoo value lists.
@@ -113,7 +125,7 @@ class MetadataSuggestionService implements MetadataRuleSuggesterInterface {
 	 *
 	 * @return array<int, array{field: string, value: string, valueLabel: string, source: string, reason: string}> The proposals.
 	 *
-	 * @spec openspec/changes/woo-metadata-suggestions/specs/woo-metadata-suggestions/spec.md#requirement-missing-woo-metadata-is-proposed-from-data-the-instance-holds-req-wms-001
+	 * @spec openspec/changes/archive/2026-12-07-woo-metadata-suggestions/specs/woo-metadata-suggestions/spec.md#requirement-missing-woo-metadata-is-proposed-from-data-the-instance-holds-req-wms-001
 	 */
 	public function suggestFromRules(array $publication, array $context=[]): array {
 		$proposals = [
@@ -142,14 +154,17 @@ class MetadataSuggestionService implements MetadataRuleSuggesterInterface {
 	/**
 	 * The fields Hermiq is asked about: the value-list fields the publication lacks.
 	 *
-	 * Each carries its allowed values as options, so Hermiq can only pick from
-	 * the TOOI and DiWoo lists. Free-text fields are not asked for here.
+	 * Each value-list field carries its allowed values as options, so Hermiq can
+	 * only pick from the TOOI and DiWoo lists. The one free-text field asked for
+	 * is the summary, written at language level B1 (REQ-WMS-006); the title is
+	 * not asked for.
 	 *
 	 * @param array<string, mixed> $publication The publication as stored.
 	 *
 	 * @return array<int, array{key: string, label: string, type: string, options: array<int, string>}> The fields.
 	 *
-	 * @spec openspec/changes/woo-metadata-suggestions/specs/woo-metadata-suggestions/spec.md#requirement-hermiq-may-add-suggestions-never-replace-them-req-wms-002
+	 * @spec openspec/changes/archive/2026-12-07-woo-metadata-suggestions/specs/woo-metadata-suggestions/spec.md#requirement-hermiq-may-add-suggestions-never-replace-them-req-wms-002
+	 * @spec openspec/changes/archive/2026-12-07-woo-metadata-suggestions/specs/woo-metadata-suggestions/spec.md#requirement-a-citizen-summary-is-suggested-in-plain-language-labelled-as-ai-made-req-wms-006
 	 * @spec openspec/changes/archive/2026-11-29-woo-value-lists-on-the-concept-register/specs/woo-compliance/spec.md#requirement-the-tooi-lists-are-read-from-openregisters-vocabulary-register-req-wvc-001
 	 */
 	public function hermiqFields(array $publication): array {
@@ -169,6 +184,18 @@ class MetadataSuggestionService implements MetadataRuleSuggesterInterface {
 			];
 		}
 
+		if ($this->isSet(value: ($publication['summary'] ?? null)) === false) {
+			$fields[] = [
+				'key' => 'summary',
+				'label' => sprintf(
+					'Summary for residents: what the publication is about, written in plain Dutch at language level B1, at most %d characters',
+					self::SUMMARY_MAX_LENGTH
+				),
+				'type' => 'text',
+				'options' => [],
+			];
+		}
+
 		return $fields;
 	}//end hermiqFields()
 
@@ -185,7 +212,7 @@ class MetadataSuggestionService implements MetadataRuleSuggesterInterface {
 	 *
 	 * @return array<int, array{field: string, value: string, valueLabel: string, source: string, reason: string}> The proposals.
 	 *
-	 * @spec openspec/changes/woo-metadata-suggestions/specs/woo-metadata-suggestions/spec.md#requirement-hermiq-may-add-suggestions-never-replace-them-req-wms-002
+	 * @spec openspec/changes/archive/2026-12-07-woo-metadata-suggestions/specs/woo-metadata-suggestions/spec.md#requirement-hermiq-may-add-suggestions-never-replace-them-req-wms-002
 	 */
 	public function fromHermiq(array $publication, array $values, array $existing=[]): array {
 		$asked = array_column($this->hermiqFields(publication: $publication), 'key');
@@ -214,7 +241,7 @@ class MetadataSuggestionService implements MetadataRuleSuggesterInterface {
 	 *
 	 * @return array{field: string, value: string, valueLabel: string, source: string, reason: string}|null The proposal.
 	 *
-	 * @spec openspec/changes/woo-metadata-suggestions/specs/woo-metadata-suggestions/spec.md#requirement-hermiq-may-add-suggestions-never-replace-them-req-wms-002
+	 * @spec openspec/changes/archive/2026-12-07-woo-metadata-suggestions/specs/woo-metadata-suggestions/spec.md#requirement-hermiq-may-add-suggestions-never-replace-them-req-wms-002
 	 */
 	private function askedHermiqProposal(array $asked, int|string $field, mixed $value): ?array {
 		if (in_array($field, $asked, true) === false || is_string($value) === false) {
@@ -233,6 +260,10 @@ class MetadataSuggestionService implements MetadataRuleSuggesterInterface {
 	 * @return array{field: string, value: string, valueLabel: string, source: string, reason: string}|null The proposal.
 	 */
 	private function hermiqProposal(string $field, string $value): ?array {
+		if ($field === 'summary') {
+			return $this->hermiqSummaryProposal(value: $value);
+		}
+
 		if ($field === 'soortHandeling') {
 			return $this->hermiqHandlingProposal(field: $field, value: $value);
 		}
@@ -248,6 +279,34 @@ class MetadataSuggestionService implements MetadataRuleSuggesterInterface {
 	}//end hermiqProposal()
 
 	/**
+	 * Hermiq's summary as a proposal labelled as written with AI, or null when it
+	 * is empty or longer than the publication stores.
+	 *
+	 * The proposal is only returned: like every suggestion it reaches the
+	 * publication only when an editor accepts it (REQ-WMS-003).
+	 *
+	 * @param string $value The summary Hermiq wrote.
+	 *
+	 * @return array{field: string, value: string, valueLabel: string, source: string, reason: string}|null The proposal.
+	 *
+	 * @spec openspec/changes/archive/2026-12-07-woo-metadata-suggestions/specs/woo-metadata-suggestions/spec.md#requirement-a-citizen-summary-is-suggested-in-plain-language-labelled-as-ai-made-req-wms-006
+	 */
+	private function hermiqSummaryProposal(string $value): ?array {
+		$summary = trim(preg_replace('/\s+/u', ' ', $value) ?? '');
+		if ($summary === '' || mb_strlen($summary) > self::SUMMARY_MAX_LENGTH) {
+			return null;
+		}
+
+		return $this->proposal(
+			field: 'summary',
+			value: $summary,
+			valueLabel: $summary,
+			reason: self::HERMIQ_SUMMARY_REASON,
+			source: self::SOURCE_HERMIQ
+		);
+	}//end hermiqSummaryProposal()
+
+	/**
 	 * Hermiq's handling type as a proposal, or null when it does not resolve against the TOOI list.
 	 *
 	 * @param string $field The field.
@@ -255,7 +314,7 @@ class MetadataSuggestionService implements MetadataRuleSuggesterInterface {
 	 *
 	 * @return array{field: string, value: string, valueLabel: string, source: string, reason: string}|null The proposal.
 	 *
-	 * @spec openspec/changes/woo-metadata-suggestions/specs/woo-metadata-suggestions/spec.md#requirement-hermiq-may-add-suggestions-never-replace-them-req-wms-002
+	 * @spec openspec/changes/archive/2026-12-07-woo-metadata-suggestions/specs/woo-metadata-suggestions/spec.md#requirement-hermiq-may-add-suggestions-never-replace-them-req-wms-002
 	 * @spec openspec/changes/archive/2026-11-29-woo-value-lists-on-the-concept-register/specs/woo-compliance/spec.md#requirement-the-tooi-lists-are-read-from-openregisters-vocabulary-register-req-wvc-001
 	 */
 	private function hermiqHandlingProposal(string $field, string $value): ?array {
@@ -276,7 +335,7 @@ class MetadataSuggestionService implements MetadataRuleSuggesterInterface {
 	 *
 	 * @return array<string, mixed>|null The TOOI member.
 	 *
-	 * @spec openspec/changes/woo-metadata-suggestions/specs/woo-metadata-suggestions/spec.md#requirement-missing-woo-metadata-is-proposed-from-data-the-instance-holds-req-wms-001
+	 * @spec openspec/changes/archive/2026-12-07-woo-metadata-suggestions/specs/woo-metadata-suggestions/spec.md#requirement-missing-woo-metadata-is-proposed-from-data-the-instance-holds-req-wms-001
 	 * @spec openspec/changes/archive/2026-11-29-woo-value-lists-on-the-concept-register/specs/woo-compliance/spec.md#requirement-the-tooi-lists-are-read-from-openregisters-vocabulary-register-req-wvc-001
 	 */
 	private function resolvedCategory(?array $record): ?array {
@@ -349,7 +408,7 @@ class MetadataSuggestionService implements MetadataRuleSuggesterInterface {
 	 *
 	 * @return array{field: string, value: string, valueLabel: string, source: string, reason: string}|null The proposal.
 	 *
-	 * @spec openspec/changes/woo-metadata-suggestions/specs/woo-metadata-suggestions/spec.md#requirement-missing-woo-metadata-is-proposed-from-data-the-instance-holds-req-wms-001
+	 * @spec openspec/changes/archive/2026-12-07-woo-metadata-suggestions/specs/woo-metadata-suggestions/spec.md#requirement-missing-woo-metadata-is-proposed-from-data-the-instance-holds-req-wms-001
 	 */
 	private function categoryProposal(array $publication, ?string $schemaSlug): ?array {
 		if ($this->isSet(value: ($publication['wooCategory'] ?? null)) === true || $schemaSlug === null || $schemaSlug === '') {
@@ -375,7 +434,7 @@ class MetadataSuggestionService implements MetadataRuleSuggesterInterface {
 	 *
 	 * @return array<string, mixed>|null The category record.
 	 *
-	 * @spec openspec/changes/woo-metadata-suggestions/specs/woo-metadata-suggestions/spec.md#requirement-missing-woo-metadata-is-proposed-from-data-the-instance-holds-req-wms-001
+	 * @spec openspec/changes/archive/2026-12-07-woo-metadata-suggestions/specs/woo-metadata-suggestions/spec.md#requirement-missing-woo-metadata-is-proposed-from-data-the-instance-holds-req-wms-001
 	 */
 	private function soleCategoryFor(string $schemaSlug): ?array {
 		$matches = [];
@@ -400,7 +459,7 @@ class MetadataSuggestionService implements MetadataRuleSuggesterInterface {
 	 *
 	 * @return array{field: string, value: string, valueLabel: string, source: string, reason: string}|null The proposal.
 	 *
-	 * @spec openspec/changes/woo-metadata-suggestions/specs/woo-metadata-suggestions/spec.md#requirement-missing-woo-metadata-is-proposed-from-data-the-instance-holds-req-wms-001
+	 * @spec openspec/changes/archive/2026-12-07-woo-metadata-suggestions/specs/woo-metadata-suggestions/spec.md#requirement-missing-woo-metadata-is-proposed-from-data-the-instance-holds-req-wms-001
 	 */
 	private function organisationProposal(array $publication, ?array $organisation): ?array {
 		if ($this->isSet(value: ($publication['organization'] ?? null)) === true || $organisation === null) {
@@ -427,7 +486,7 @@ class MetadataSuggestionService implements MetadataRuleSuggesterInterface {
 	 *
 	 * @return string|null The TOOI URI.
 	 *
-	 * @spec openspec/changes/woo-metadata-suggestions/specs/woo-metadata-suggestions/spec.md#requirement-missing-woo-metadata-is-proposed-from-data-the-instance-holds-req-wms-001
+	 * @spec openspec/changes/archive/2026-12-07-woo-metadata-suggestions/specs/woo-metadata-suggestions/spec.md#requirement-missing-woo-metadata-is-proposed-from-data-the-instance-holds-req-wms-001
 	 */
 	private function organisationTooi(array $organisation): ?string {
 		$tooiIdentifier = null;
@@ -446,7 +505,7 @@ class MetadataSuggestionService implements MetadataRuleSuggesterInterface {
 	 *
 	 * @return array{field: string, value: string, valueLabel: string, source: string, reason: string}|null The proposal.
 	 *
-	 * @spec openspec/changes/woo-metadata-suggestions/specs/woo-metadata-suggestions/spec.md#requirement-missing-woo-metadata-is-proposed-from-data-the-instance-holds-req-wms-001
+	 * @spec openspec/changes/archive/2026-12-07-woo-metadata-suggestions/specs/woo-metadata-suggestions/spec.md#requirement-missing-woo-metadata-is-proposed-from-data-the-instance-holds-req-wms-001
 	 * @spec openspec/changes/archive/2026-11-29-woo-value-lists-on-the-concept-register/specs/woo-compliance/spec.md#requirement-the-tooi-lists-are-read-from-openregisters-vocabulary-register-req-wvc-001
 	 */
 	private function handlingProposal(array $publication, ?string $origin): ?array {

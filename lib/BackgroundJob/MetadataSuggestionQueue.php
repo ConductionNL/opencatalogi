@@ -17,7 +17,7 @@
  *
  * @link https://www.OpenCatalogi.nl
  *
- * @spec openspec/changes/woo-metadata-suggestions/specs/woo-metadata-suggestions/spec.md#requirement-missing-woo-metadata-is-proposed-from-data-the-instance-holds-req-wms-001
+ * @spec openspec/changes/archive/2026-12-07-woo-metadata-suggestions/specs/woo-metadata-suggestions/spec.md#requirement-missing-woo-metadata-is-proposed-from-data-the-instance-holds-req-wms-001
  */
 
 declare(strict_types=1);
@@ -30,7 +30,7 @@ use OCP\BackgroundJob\IJobList;
 /**
  * Adds a SuggestPublicationMetadata job, so a save never waits on the suggestions.
  *
- * @spec openspec/changes/woo-metadata-suggestions/specs/woo-metadata-suggestions/spec.md#requirement-missing-woo-metadata-is-proposed-from-data-the-instance-holds-req-wms-001
+ * @spec openspec/changes/archive/2026-12-07-woo-metadata-suggestions/specs/woo-metadata-suggestions/spec.md#requirement-missing-woo-metadata-is-proposed-from-data-the-instance-holds-req-wms-001
  */
 class MetadataSuggestionQueue implements MetadataSuggestionQueueInterface {
 
@@ -54,7 +54,7 @@ class MetadataSuggestionQueue implements MetadataSuggestionQueueInterface {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/woo-metadata-suggestions/specs/woo-metadata-suggestions/spec.md#requirement-missing-woo-metadata-is-proposed-from-data-the-instance-holds-req-wms-001
+	 * @spec openspec/changes/archive/2026-12-07-woo-metadata-suggestions/specs/woo-metadata-suggestions/spec.md#requirement-missing-woo-metadata-is-proposed-from-data-the-instance-holds-req-wms-001
 	 */
 	public function queue(string $register, string $schema, string $id): void {
 		$this->jobList->add(
@@ -63,4 +63,30 @@ class MetadataSuggestionQueue implements MetadataSuggestionQueueInterface {
 		);
 
 	}//end queue()
+
+	/**
+	 * Queue Hermiq's suggestions for a file added to a publication.
+	 *
+	 * A job already waiting for the same file is not queued again, so a file
+	 * reported twice still asks Hermiq once.
+	 *
+	 * @param string $register The register id.
+	 * @param string $schema   The schema id.
+	 * @param string $id       The publication's uuid.
+	 * @param int    $fileId   The file added.
+	 * @param string $userId   The editor who added it.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/archive/2026-12-07-woo-metadata-suggestions/specs/woo-metadata-suggestions/spec.md#requirement-suggestions-are-made-when-a-document-is-uploaded-req-wms-005
+	 */
+	public function queueHermiqForFile(string $register, string $schema, string $id, int $fileId, string $userId): void {
+		$argument = SuggestMetadataOnUpload::argument(register: $register, schema: $schema, id: $id, fileId: $fileId, userId: $userId);
+		if ($this->jobList->has(SuggestMetadataOnUpload::class, $argument) === true) {
+			return;
+		}
+
+		$this->jobList->add(SuggestMetadataOnUpload::class, $argument);
+
+	}//end queueHermiqForFile()
 }//end class

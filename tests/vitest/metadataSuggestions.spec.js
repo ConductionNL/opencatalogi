@@ -8,6 +8,7 @@
  */
 import { describe, expect, it } from 'vitest'
 import {
+	aiSummaryLabel,
 	decisionPath,
 	fieldLabels,
 	filledByRule,
@@ -59,6 +60,15 @@ describe('labels and messages', () => {
 	it('names who made a suggestion', () => {
 		expect(sourceLabel('hermiq', t)).toBe('[opencatalogi] Suggested by Hermiq')
 		expect(sourceLabel('rules', t)).toBe('[opencatalogi] Suggested by the rules')
+		expect(sourceLabel('hermiq', t, 'wooCategory')).toBe(
+			'[opencatalogi] Suggested by Hermiq',
+		)
+		expect(sourceLabel('hermiq', t, 'summary')).toBe(
+			'[opencatalogi] Written with AI by Hermiq',
+		)
+		expect(sourceLabel('rules', t, 'summary')).toBe(
+			'[opencatalogi] Suggested by the rules',
+		)
 	})
 
 	it('labels every field a suggestion can fill', () => {
@@ -121,5 +131,35 @@ describe('filledByRule', () => {
 	it('reads a publication without records as none filled', () => {
 		expect(filledByRule(null, t)).toEqual([])
 		expect(filledByRule({ filledByRule: 'x' }, t)).toEqual([])
+	})
+})
+
+describe('aiSummaryLabel (REQ-WMS-006)', () => {
+	const tv = (app, text, vars = {}) =>
+		`[${app}] ${text.replace('{editor}', vars.editor)}`
+	const accepted = {
+		field: 'summary',
+		source: 'hermiq',
+		status: 'accepted',
+		value: 'Het college kiest een plek voor de speeltuin.',
+		decidedBy: 'marleen',
+	}
+
+	it('names the editor who checked a summary Hermiq wrote', () => {
+		expect(
+			aiSummaryLabel(
+				[{ field: 'summary', source: 'hermiq', status: 'pending', value: 'x' }, accepted],
+				{ summary: 'Het college kiest een plek voor de speeltuin. ' },
+				tv,
+			),
+		).toBe('[opencatalogi] Written with AI, checked by marleen')
+	})
+
+	it('shows nothing once the summary changed, or for a pending or a person-written one', () => {
+		expect(aiSummaryLabel([accepted], { summary: 'Door een mens herschreven.' }, tv)).toBe('')
+		expect(aiSummaryLabel([{ ...accepted, status: 'pending' }], { summary: accepted.value }, tv)).toBe('')
+		expect(aiSummaryLabel([{ ...accepted, source: 'rules' }], { summary: accepted.value }, tv)).toBe('')
+		expect(aiSummaryLabel([accepted], { summary: '' }, tv)).toBe('')
+		expect(aiSummaryLabel(null, null, tv)).toBe('')
 	})
 })

@@ -330,6 +330,11 @@ class ListenerRegistrar {
 			listener: PublishedTableReimportListener::class
 		);
 		$context->registerEventListener(event: PublisherStampListener::FILE_ADDED_EVENT, listener: PublisherStampListener::class);
+		// Woo metadata suggestions: a document uploaded to a publication asks Hermiq (REQ-WMS-005).
+		$context->registerEventListener(
+			event: MetadataSuggestionUploadListener::FILE_ADDED_EVENT,
+			listener: MetadataSuggestionUploadListener::class
+		);
 	}//end registerFileListeners()
 
 	/**

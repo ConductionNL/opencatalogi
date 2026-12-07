@@ -37,7 +37,7 @@ use Throwable;
  * container, so this app stays installable without it. Any failure to reach it
  * answers "unavailable", never an error to the page.
  *
- * @spec openspec/changes/woo-metadata-suggestions/specs/woo-metadata-suggestions/spec.md#requirement-hermiq-may-add-suggestions-never-replace-them-req-wms-002
+ * @spec openspec/changes/archive/2026-12-07-woo-metadata-suggestions/specs/woo-metadata-suggestions/spec.md#requirement-hermiq-may-add-suggestions-never-replace-them-req-wms-002
  */
 class HermiqMetadataClient {
 
@@ -82,7 +82,7 @@ class HermiqMetadataClient {
 	 *
 	 * @return bool True only when every one of those holds.
 	 *
-	 * @spec openspec/changes/woo-metadata-suggestions/specs/woo-metadata-suggestions/spec.md#requirement-hermiq-may-add-suggestions-never-replace-them-req-wms-002
+	 * @spec openspec/changes/archive/2026-12-07-woo-metadata-suggestions/specs/woo-metadata-suggestions/spec.md#requirement-hermiq-may-add-suggestions-never-replace-them-req-wms-002
 	 */
 	public function isAvailable(): bool {
 		$engine = $this->engine();
@@ -107,7 +107,7 @@ class HermiqMetadataClient {
 	 *
 	 * @return array<string, mixed>|null The values by field key, or null when Hermiq could not be asked or declined.
 	 *
-	 * @spec openspec/changes/woo-metadata-suggestions/specs/woo-metadata-suggestions/spec.md#requirement-hermiq-may-add-suggestions-never-replace-them-req-wms-002
+	 * @spec openspec/changes/archive/2026-12-07-woo-metadata-suggestions/specs/woo-metadata-suggestions/spec.md#requirement-hermiq-may-add-suggestions-never-replace-them-req-wms-002
 	 */
 	public function propose(string $text, array $fields, string $userId): ?array {
 		$engine = $this->engine();

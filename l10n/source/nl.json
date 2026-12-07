@@ -1824,6 +1824,8 @@
         "Organisation": "Organisatie",
         "Rejected: the publication is unchanged.": "Afgewezen: de publicatie is niet gewijzigd.",
         "Suggested by Hermiq": "Voorgesteld door Hermiq",
+        "Written with AI by Hermiq": "Met AI geschreven door Hermiq",
+        "Written with AI, checked by {editor}": "Met AI geschreven, gecontroleerd door {editor}",
         "Suggested by the rules": "Voorgesteld door de regels",
         "Suggestions Hermiq added: {count}": "Voorstellen die Hermiq toevoegde: {count}",
         "Suggestions can only be asked of Hermiq.": "Voorstellen kunnen alleen aan Hermiq worden gevraagd.",
