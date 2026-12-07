@@ -22,7 +22,7 @@ const PAGE = 100
  *
  * @param {Array<object>|undefined} organisations The organisations.
  * @return {Array<{id: string, label: string}>} The options.
- * @spec openspec/changes/publications-reference-the-shared-organisation/tasks.md#task-6.2
+ * @spec openspec/changes/archive/2026-12-07-publications-reference-the-shared-organisation/tasks.md#task-6.2
  */
 export function organisationOptions(organisations) {
 	const seen = new Set()
@@ -78,7 +78,7 @@ async function allOrganisations() {
  *
  * @param {boolean} isAdmin Whether the user is an administrator.
  * @return {Promise<Array<{id: string, label: string}>>} The options.
- * @spec openspec/changes/publications-reference-the-shared-organisation/tasks.md#task-6.2
+ * @spec openspec/changes/archive/2026-12-07-publications-reference-the-shared-organisation/tasks.md#task-6.2
  */
 export async function fetchPublicationOrganisations(isAdmin) {
 	try {

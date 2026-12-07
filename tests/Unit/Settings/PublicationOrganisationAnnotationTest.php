@@ -15,7 +15,7 @@
  *
  * @link https://www.OpenCatalogi.nl
  *
- * @spec openspec/changes/publications-reference-the-shared-organisation/tasks.md#task-6.1
+ * @spec openspec/changes/archive/2026-12-07-publications-reference-the-shared-organisation/tasks.md#task-6.1
  */
 
 declare(strict_types=1);
