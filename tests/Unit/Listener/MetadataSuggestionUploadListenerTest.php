@@ -26,9 +26,9 @@ namespace Unit\Listener;
 
 use OCA\OpenCatalogi\BackgroundJob\MetadataSuggestionQueue;
 use OCA\OpenCatalogi\BackgroundJob\SuggestMetadataOnUpload;
+use OCA\OpenCatalogi\Contract\HermiqUploadSuggesterInterface;
 use OCA\OpenCatalogi\Listener\MetadataSuggestionUploadListener;
 use OCA\OpenCatalogi\Listener\PublisherStampListener;
-use OCA\OpenCatalogi\Service\MetadataSuggestion\HermiqMetadataClient;
 use OCA\OpenRegister\Event\FileAddedEvent;
 use OCP\BackgroundJob\IJobList;
 use OCP\EventDispatcher\Event;
@@ -94,7 +94,7 @@ final class MetadataSuggestionUploadListenerTest extends TestCase {
 
 		$session->method('getUser')->willReturn($account);
 
-		$client = $this->createMock(HermiqMetadataClient::class);
+		$client = $this->createMock(HermiqUploadSuggesterInterface::class);
 		$client->method('isAvailable')->willReturn($hermiq);
 
 		$jobList = $this->createMock(IJobList::class);

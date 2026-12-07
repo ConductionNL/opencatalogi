@@ -24,8 +24,8 @@ declare(strict_types=1);
 
 namespace OCA\OpenCatalogi\Listener;
 
+use OCA\OpenCatalogi\Contract\HermiqUploadSuggesterInterface;
 use OCA\OpenCatalogi\Contract\MetadataSuggestionQueueInterface;
-use OCA\OpenCatalogi\Service\MetadataSuggestion\HermiqMetadataClient;
 use OCP\EventDispatcher\Event;
 use OCP\EventDispatcher\IEventListener;
 use OCP\IAppConfig;
@@ -59,7 +59,7 @@ class MetadataSuggestionUploadListener implements IEventListener {
 	 *
 	 * @param IAppConfig $config Holds the publication register and the schemas to skip.
 	 * @param IUserSession $userSession The editor who added the file.
-	 * @param HermiqMetadataClient $hermiq Answers whether Hermiq can be asked.
+	 * @param HermiqUploadSuggesterInterface $uploads Answers whether an upload can lead to suggestions.
 	 * @param MetadataSuggestionQueueInterface $queue Where the job is queued.
 	 * @param LoggerInterface $logger Logger.
 	 *
@@ -68,7 +68,7 @@ class MetadataSuggestionUploadListener implements IEventListener {
 	public function __construct(
 		private readonly IAppConfig $config,
 		private readonly IUserSession $userSession,
-		private readonly HermiqMetadataClient $hermiq,
+		private readonly HermiqUploadSuggesterInterface $uploads,
 		private readonly MetadataSuggestionQueueInterface $queue,
 		private readonly LoggerInterface $logger,
 	) {
@@ -126,7 +126,7 @@ class MetadataSuggestionUploadListener implements IEventListener {
 		}
 
 		$userId = (string)($this->userSession->getUser()?->getUID() ?? '');
-		if ($userId === '' || $this->hermiq->isAvailable() === false) {
+		if ($userId === '' || $this->uploads->isAvailable() === false) {
 			return;
 		}
 

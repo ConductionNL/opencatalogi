@@ -42,8 +42,10 @@ use OCA\OpenCatalogi\Contract\AttachmentReadingOverviewInterface;
 use OCA\OpenCatalogi\Contract\AttachmentReadingQueueInterface;
 use OCA\OpenCatalogi\Contract\AttachmentReadingStoreInterface;
 use OCA\OpenCatalogi\Contract\MetadataRuleSuggesterInterface;
+use OCA\OpenCatalogi\Contract\HermiqUploadSuggesterInterface;
 use OCA\OpenCatalogi\Contract\MetadataSuggestionStoreInterface;
 use OCA\OpenCatalogi\Contract\MetadataSuggestionDecisionsInterface;
+use OCA\OpenCatalogi\Service\MetadataSuggestion\HermiqUploadSuggestions;
 use OCA\OpenCatalogi\Service\MetadataSuggestion\MetadataSuggestionDecisions;
 use OCA\OpenCatalogi\Contract\SingleLawfulValueInterface;
 use OCA\OpenCatalogi\Service\MetadataSuggestion\MetadataSuggestionService;
@@ -307,6 +309,7 @@ final class ServiceBindings {
 		AttachmentReadingStoreInterface::class => AttachmentReadingStore::class,
 		AttachmentReadingOverviewInterface::class => AttachmentReadingOverview::class,
 		MetadataRuleSuggesterInterface::class => MetadataSuggestionService::class,
+		HermiqUploadSuggesterInterface::class => HermiqUploadSuggestions::class,
 		MetadataSuggestionStoreInterface::class => MetadataSuggestionStore::class,
 		MetadataSuggestionDecisionsInterface::class => MetadataSuggestionDecisions::class,
 		SingleLawfulValueInterface::class => SingleLawfulValue::class,

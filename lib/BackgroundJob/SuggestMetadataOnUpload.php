@@ -24,12 +24,7 @@ declare(strict_types=1);
 
 namespace OCA\OpenCatalogi\BackgroundJob;
 
-use OCA\OpenCatalogi\Contract\MetadataSuggestionStoreInterface;
-use OCA\OpenCatalogi\Contract\OpenRegisterServicesInterface;
-use OCA\OpenCatalogi\Service\MetadataSuggestion\HermiqMetadataClient;
-use OCA\OpenCatalogi\Service\MetadataSuggestion\MetadataSuggestionService;
-use OCA\OpenCatalogi\Service\MetadataSuggestion\PublicationDocumentText;
-use OCA\OpenCatalogi\Service\ReadsObjectProperties;
+use OCA\OpenCatalogi\Contract\HermiqUploadSuggesterInterface;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\BackgroundJob\IJobList;
 use OCP\BackgroundJob\QueuedJob;
@@ -49,7 +44,6 @@ use Psr\Log\LoggerInterface;
  * @spec openspec/changes/archive/2026-12-07-woo-metadata-suggestions/specs/woo-metadata-suggestions/spec.md#requirement-suggestions-are-made-when-a-document-is-uploaded-req-wms-005
  */
 class SuggestMetadataOnUpload extends QueuedJob {
-	use ReadsObjectProperties;
 
 	/**
 	 * How many cron runs the job waits for the file's text before it gives up.
@@ -63,11 +57,7 @@ class SuggestMetadataOnUpload extends QueuedJob {
 	 *
 	 * @param ITimeFactory $time The clock.
 	 * @param IJobList $jobList Where the job queues itself again while the text is not there yet.
-	 * @param MetadataSuggestionService $suggestions The fields Hermiq is asked about, and its answers checked.
-	 * @param HermiqMetadataClient $hermiq Hermiq, when installed.
-	 * @param PublicationDocumentText $documents The extracted text of the publication's files.
-	 * @param MetadataSuggestionStoreInterface $store Where suggestions are stored.
-	 * @param OpenRegisterServicesInterface $openRegister OpenRegister's services.
+	 * @param HermiqUploadSuggesterInterface $uploads Asks Hermiq and stores its answers.
 	 * @param LoggerInterface $logger Logger.
 	 *
 	 * @spec exclude pure framework plumbing: constructor dependency injection.
@@ -75,11 +65,7 @@ class SuggestMetadataOnUpload extends QueuedJob {
 	public function __construct(
 		ITimeFactory $time,
 		private readonly IJobList $jobList,
-		private readonly MetadataSuggestionService $suggestions,
-		private readonly HermiqMetadataClient $hermiq,
-		private readonly PublicationDocumentText $documents,
-		private readonly MetadataSuggestionStoreInterface $store,
-		private readonly OpenRegisterServicesInterface $openRegister,
+		private readonly HermiqUploadSuggesterInterface $uploads,
 		private readonly LoggerInterface $logger,
 	) {
 		parent::__construct(time: $time);
@@ -133,17 +119,17 @@ class SuggestMetadataOnUpload extends QueuedJob {
 			return;
 		}
 
-		if ($this->store->isConfigured() === false || $this->hermiq->isAvailable() === false) {
+		if ($this->uploads->isAvailable() === false) {
 			return;
 		}
 
-		if ($this->documents->hasText(fileId: $ref['fileId']) === false) {
+		if ($this->uploads->hasText(fileId: $ref['fileId']) === false) {
 			$this->again(ref: $ref);
 			return;
 		}
 
 		try {
-			$this->suggestFor(ref: $ref);
+			$this->uploads->suggest(register: $ref['register'], schema: $ref['schema'], id: $ref['id'], userId: $ref['userId']);
 		} catch (\Throwable $e) {
 			$this->logger->error(
 				message: '[SuggestMetadataOnUpload] no Hermiq suggestions for ' . $ref['id'] . ': ' . $e->getMessage(),
@@ -171,41 +157,4 @@ class SuggestMetadataOnUpload extends QueuedJob {
 
 		$this->jobList->add(self::class, array_merge($ref, ['attempt' => $next]));
 	}//end again()
-
-	/**
-	 * Read the publication, ask Hermiq about the fields it lacks, and store each proposal.
-	 *
-	 * @param array{register: string, schema: string, id: string, fileId: int, userId: string, attempt: int} $ref The argument of this run.
-	 *
-	 * @return void
-	 *
-	 * @spec openspec/changes/archive/2026-12-07-woo-metadata-suggestions/specs/woo-metadata-suggestions/spec.md#requirement-suggestions-are-made-when-a-document-is-uploaded-req-wms-005
-	 */
-	private function suggestFor(array $ref): void {
-		$publication = $this->asArray(
-			object: $this->openRegister->objectService()->find(id: $ref['id'], register: $ref['register'], schema: $ref['schema'])
-		);
-		$fields = $this->suggestions->hermiqFields(publication: $publication);
-		if ($publication === [] || $fields === []) {
-			return;
-		}
-
-		$values = $this->hermiq->propose(
-			text: $this->documents->forPublication(publicationId: $ref['id']),
-			fields: $fields,
-			userId: $ref['userId']
-		);
-		if ($values === null) {
-			return;
-		}
-
-		$proposals = $this->suggestions->fromHermiq(
-			publication: $publication,
-			values: $values,
-			existing: $this->store->forPublication(publicationId: $ref['id'])
-		);
-		foreach ($proposals as $proposal) {
-			$this->store->create(proposal: $proposal, publicationId: $ref['id']);
-		}
-	}//end suggestFor()
 }//end class

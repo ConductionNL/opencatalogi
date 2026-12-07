@@ -56,6 +56,8 @@ interface MetadataSuggestionQueueInterface {
 	 *
 	 * @return void
 	 *
+	 * @contract-shift internal-only — MetadataSuggestionQueue, in this app, is the only implementer; no other app implements or doubles this interface.
+	 *
 	 * @spec openspec/changes/archive/2026-12-07-woo-metadata-suggestions/specs/woo-metadata-suggestions/spec.md#requirement-suggestions-are-made-when-a-document-is-uploaded-req-wms-005
 	 */
 	public function queueHermiqForFile(string $register, string $schema, string $id, int $fileId, string $userId): void;
