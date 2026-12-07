@@ -2635,7 +2635,8 @@ OC.L10N.register(
         "Show": "Tonen",
         "Deprecated": "Vervallen",
         "Last refreshed {moment}": "Laatst ververst {moment}",
-        "This list cannot be read right now.": "Deze lijst kan nu niet worden gelezen."
+        "This list cannot be read right now.": "Deze lijst kan nu niet worden gelezen.",
+        "Show all ({count})": "Alles tonen ({count})"
     },
     "nplurals=2; plural=(n != 1);"
 )

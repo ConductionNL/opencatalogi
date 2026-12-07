@@ -65,7 +65,7 @@ describe('Dashboard category counts', () => {
 		let releasePublications
 		const vm = dashboard({
 			fetchPublicationAggregations: jest.fn(async () => {}),
-			fetchAllPublications: jest.fn(
+			fetchStatusLists: jest.fn(
 				() =>
 					new Promise((resolve) => {
 						releasePublications = resolve
@@ -95,7 +95,7 @@ describe('Dashboard category counts', () => {
 		objectStore.fetchCollection.mockRejectedValueOnce(new Error('down'))
 		const vm = dashboard({
 			fetchPublicationAggregations: jest.fn(async () => {}),
-			fetchAllPublications: jest.fn(async () => {}),
+			fetchStatusLists: jest.fn(async () => {}),
 			fetchActivityChart: jest.fn(async () => {}),
 			fetchUsageChart: jest.fn(async () => {}),
 			fetchPopularSearchTerms: jest.fn(async () => {}),

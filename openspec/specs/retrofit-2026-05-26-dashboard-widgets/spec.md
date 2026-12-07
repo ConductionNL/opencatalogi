@@ -42,17 +42,20 @@ The catalogs, unpublished-publications, and unpublished-attachments widgets MUST
 - **WHEN** the widget is shown
 - **THEN** it MUST fetch data and present the resulting items
 
-### Requirement: The dashboard counts catalogues, publications and attachments (REQ-CRR-005)
+### Requirement: The dashboard counts catalogues and publications (REQ-CRR-005)
 
-The app's own dashboard MUST show how many catalogues, publications and
-attachments the user can see. The publication count SHALL be split into
-concept, published and depublished.
+The app's own dashboard MUST show how many catalogues and publications the
+user can see. The publication count SHALL be split into concept, published
+and depublished. It does not show an attachment count (dropped 7 Dec 2026 by
+coordinator decision: it summed the files of a page of at most 1,000
+publications, which cost every dashboard load a 1,000-row read and was wrong
+past that page; no OpenRegister count of the files exists).
 
 #### Scenario: An officer opens the dashboard
 
-- **GIVEN** an officer who can see 3 catalogues, 40 publications and 95 attachments
+- **GIVEN** an officer who can see 3 catalogues and 40 publications
 - **WHEN** they open the dashboard
-- **THEN** it shows 3 catalogues, 40 publications and 95 attachments
+- **THEN** it shows 3 catalogues and 40 publications
 
 #### Scenario: Nothing exists yet
 
