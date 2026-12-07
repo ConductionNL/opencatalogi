@@ -4,7 +4,8 @@
 		"name": "Opencatalogi CRUD",
 		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
 		"_exporter_id": "9365542",
-		"_collection_link": "https://conduction.postman.co/workspace/Gateway~7f74e723-2263-4ee5-855f-a2ea9cce0681/collection/9365542-f1d14358-ccc2-4650-9851-e46e2fb666e5?action=share&source=collection_link&creator=9365542"
+		"_collection_link": "https://conduction.postman.co/workspace/Gateway~7f74e723-2263-4ee5-855f-a2ea9cce0681/collection/9365542-f1d14358-ccc2-4650-9851-e46e2fb666e5?action=share&source=collection_link&creator=9365542",
+		"description": "@newman exclude a download for readers of the docs who import it into Postman by hand against their own instance (fixed ids, no assertions); tests/integration/opencatalogi-api-read and -write-guards are the collections CI runs over the same routes."
 	},
 	"item": [
 		{

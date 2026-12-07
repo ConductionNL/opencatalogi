@@ -67,6 +67,36 @@
 			"budgetMs": 350,
 			"reason": "The collections remove their fixtures through OpenRegister, which writes an audit trail row for each delete.",
 			"expires": "2027-02-26"
+		},
+		{
+			"request": "GET /ocs/v2.php/core/getapppassword",
+			"budgetMs": 500,
+			"reason": "Newman setup only: Nextcloud core verifies the login password (a deliberate slow hash) once to issue the app password every later request uses; not an opencatalogi route.",
+			"expires": "2027-03-01"
+		},
+		{
+			"request": "POST /ocs/v2.php/cloud/users",
+			"budgetMs": 250,
+			"reason": "Newman setup only: Nextcloud core hashes the new test user's password; not an opencatalogi route and not on any page.",
+			"expires": "2027-03-01"
+		},
+		{
+			"request": "GET /index.php/apps/opencatalogi/api/federation/publications/*",
+			"budgetMs": 150,
+			"reason": "A federated publication read asks every configured peer catalog before it answers not found; measured 260-312 ms at the 300 ms PR budget on the sandbox reference stack (NC34, PG16, php -S).",
+			"expires": "2027-03-01"
+		},
+		{
+			"request": "GET /index.php/apps/opencatalogi/api/search/*",
+			"budgetMs": 150,
+			"reason": "A search-detail read resolves the publication across the local register and the federation directory; measured 250-337 ms at the 300 ms PR budget on the sandbox reference stack.",
+			"expires": "2027-03-01"
+		},
+		{
+			"request": "GET /index.php/apps/opencatalogi/api/settings/load",
+			"budgetMs": 150,
+			"reason": "Loading settings resolves every configured register and schema (as /api/settings, which has its own exception); measured 289 ms at the 300 ms PR budget on the sandbox reference stack.",
+			"expires": "2027-03-01"
 		}
 	]
 }
