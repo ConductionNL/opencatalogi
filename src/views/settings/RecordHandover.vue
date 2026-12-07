@@ -58,12 +58,12 @@ export default {
 	},
 
 	computed: {
-		/** @spec openspec/changes/woo-request-intake-hands-over-to-dossiq/specs/woo-request-intake/spec.md#requirement-without-dossiq-opencatalogi-takes-no-woo-requests-req-whd-005 */
+		/** @spec openspec/changes/archive/2026-12-07-woo-request-intake-hands-over-to-dossiq/specs/woo-request-intake/spec.md#requirement-without-dossiq-opencatalogi-takes-no-woo-requests-req-whd-005 */
 		missing() {
 			return dossiqMissing(this.state)
 		},
 
-		/** @spec openspec/changes/woo-request-intake-hands-over-to-dossiq/tasks.md#task-3.2 */
+		/** @spec openspec/changes/archive/2026-12-07-woo-request-intake-hands-over-to-dossiq/tasks.md#task-3.2 */
 		lines() {
 			return wooRequestHandoverLines(this.state, this.t, (value) =>
 				new Date(value).toLocaleString(),
@@ -80,7 +80,7 @@ export default {
 		 * Read the hand-over state the readiness endpoint answers with.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/woo-request-intake-hands-over-to-dossiq/tasks.md#task-3.2
+		 * @spec openspec/changes/archive/2026-12-07-woo-request-intake-hands-over-to-dossiq/tasks.md#task-3.2
 		 */
 		async load() {
 			try {

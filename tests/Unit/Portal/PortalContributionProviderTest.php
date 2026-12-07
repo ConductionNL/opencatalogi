@@ -308,7 +308,7 @@ class PortalContributionProviderTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/woo-request-intake-hands-over-to-dossiq/tasks.md#task-5.1
+	 * @spec openspec/changes/archive/2026-12-07-woo-request-intake-hands-over-to-dossiq/tasks.md#task-5.1
 	 */
 	public function testWithoutDossiqTheIntakeIsUnavailable(): void {
 		$provider = new PortalContributionProvider(dossiqForward: $this->dossiqForward(enabled: false, intake: null));
@@ -331,7 +331,7 @@ class PortalContributionProviderTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/woo-request-intake-hands-over-to-dossiq/tasks.md#task-6.1
+	 * @spec openspec/changes/archive/2026-12-07-woo-request-intake-hands-over-to-dossiq/tasks.md#task-6.1
 	 */
 	public function testWithoutTheForwardTheIntakeIsUnavailable(): void {
 		$answer = (new PortalContributionProvider())->receiveWooRequest(['requestedInformation' => 'x'], '2026-12-07T10:00:00+01:00');

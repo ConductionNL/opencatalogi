@@ -468,7 +468,7 @@ XML;
 	/**
 	 * The readiness report carries what the hand-over to dossiq left, without it deciding the verdict.
 	 *
-	 * @spec openspec/changes/woo-request-intake-hands-over-to-dossiq/tasks.md#task-3.2
+	 * @spec openspec/changes/archive/2026-12-07-woo-request-intake-hands-over-to-dossiq/tasks.md#task-3.2
 	 */
 	public function testUnmigratedRequestsAreReported(): void {
 		$this->settingsService->method('getSettings')->willReturn(['configuration' => []]);

@@ -74,7 +74,7 @@ class DiwooSitemapReconciliation extends TimedJob {
 	 * @param PipelineIncidents                  $incidents Tells the incident group about a gap.
 	 * @param LoggerInterface                    $logger    The logger.
 	 *
-	 * @spec openspec/changes/woo-request-intake-hands-over-to-dossiq/tasks.md#task-6.1
+	 * @spec openspec/changes/archive/2026-12-07-woo-request-intake-hands-over-to-dossiq/tasks.md#task-6.1
 	 */
 	public function __construct(
 		ITimeFactory $time,

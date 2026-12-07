@@ -30,7 +30,7 @@ use OCP\AppFramework\Bootstrap\IRegistrationContext;
  * (woo-request-intake-hands-over-to-dossiq, REQ-WHD-006).
  *
  * @spec openspec/changes/archive/2026-11-25-woo-access-boundary-hardening/specs/woo-compliance/spec.md
- * @spec openspec/changes/woo-request-intake-hands-over-to-dossiq/specs/woo-request-intake/spec.md#requirement-the-release-after-removes-opencatalogis-intake-req-whd-006
+ * @spec openspec/changes/archive/2026-12-07-woo-request-intake-hands-over-to-dossiq/specs/woo-request-intake/spec.md#requirement-the-release-after-removes-opencatalogis-intake-req-whd-006
  */
 class MiddlewareRegistrar {
 
@@ -42,7 +42,7 @@ class MiddlewareRegistrar {
 	 * @return void
 	 *
 	 * @spec openspec/changes/archive/2026-11-25-woo-access-boundary-hardening/specs/woo-compliance/spec.md
-	 * @spec openspec/changes/woo-request-intake-hands-over-to-dossiq/specs/woo-request-intake/spec.md#requirement-the-release-after-removes-opencatalogis-intake-req-whd-006
+	 * @spec openspec/changes/archive/2026-12-07-woo-request-intake-hands-over-to-dossiq/specs/woo-request-intake/spec.md#requirement-the-release-after-removes-opencatalogis-intake-req-whd-006
 	 */
 	public function register(IRegistrationContext $context): void {
 		// API-Version header and problem details on the JSON API (spec api-documentation).

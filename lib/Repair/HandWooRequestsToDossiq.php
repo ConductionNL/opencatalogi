@@ -34,7 +34,7 @@
  *
  * @link https://www.OpenCatalogi.nl
  *
- * @spec openspec/changes/woo-request-intake-hands-over-to-dossiq/specs/woo-request-intake/spec.md
+ * @spec openspec/changes/archive/2026-12-07-woo-request-intake-hands-over-to-dossiq/specs/woo-request-intake/spec.md
  */
 
 declare(strict_types=1);
@@ -55,7 +55,7 @@ use Throwable;
 /**
  * Runs dossiq's import of OpenCatalogi's Woo requests and cancels the moved requests' own timers.
  *
- * @spec openspec/changes/woo-request-intake-hands-over-to-dossiq/specs/woo-request-intake/spec.md
+ * @spec openspec/changes/archive/2026-12-07-woo-request-intake-hands-over-to-dossiq/specs/woo-request-intake/spec.md
  */
 class HandWooRequestsToDossiq implements IRepairStep {
 
@@ -105,7 +105,7 @@ class HandWooRequestsToDossiq implements IRepairStep {
 	 *
 	 * @return string
 	 *
-	 * @spec openspec/changes/woo-request-intake-hands-over-to-dossiq/specs/woo-request-intake/spec.md
+	 * @spec openspec/changes/archive/2026-12-07-woo-request-intake-hands-over-to-dossiq/specs/woo-request-intake/spec.md
 	 */
 	public function getName(): string {
 		return 'OpenCatalogi: hand the stored Woo requests to dossiq';
@@ -118,7 +118,7 @@ class HandWooRequestsToDossiq implements IRepairStep {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/woo-request-intake-hands-over-to-dossiq/specs/woo-request-intake/spec.md
+	 * @spec openspec/changes/archive/2026-12-07-woo-request-intake-hands-over-to-dossiq/specs/woo-request-intake/spec.md
 	 */
 	public function run(IOutput $output): void {
 		if ($this->appManager->isEnabledForAnyone('dossiq') === false) {
@@ -155,7 +155,7 @@ class HandWooRequestsToDossiq implements IRepairStep {
 	 *
 	 * @return int How many timers were cancelled.
 	 *
-	 * @spec openspec/changes/woo-request-intake-hands-over-to-dossiq/tasks.md#task-3.2
+	 * @spec openspec/changes/archive/2026-12-07-woo-request-intake-hands-over-to-dossiq/tasks.md#task-3.2
 	 */
 	private function cancelStampedTimers(array $skip, IOutput $output): int {
 		try {
@@ -205,7 +205,7 @@ class HandWooRequestsToDossiq implements IRepairStep {
 	 *
 	 * @return string The summary.
 	 *
-	 * @spec openspec/changes/woo-request-intake-hands-over-to-dossiq/specs/woo-request-intake/spec.md
+	 * @spec openspec/changes/archive/2026-12-07-woo-request-intake-hands-over-to-dossiq/specs/woo-request-intake/spec.md
 	 */
 	private static function summary(array $import, int $cancelled): string {
 		return sprintf(
@@ -224,7 +224,7 @@ class HandWooRequestsToDossiq implements IRepairStep {
 	 *
 	 * @return array<string, mixed>|null The import's answer, or null when there is nothing to cancel.
 	 *
-	 * @spec openspec/changes/woo-request-intake-hands-over-to-dossiq/specs/woo-request-intake/spec.md
+	 * @spec openspec/changes/archive/2026-12-07-woo-request-intake-hands-over-to-dossiq/specs/woo-request-intake/spec.md
 	 */
 	private function runImport(IOutput $output): ?array {
 		try {
@@ -249,7 +249,7 @@ class HandWooRequestsToDossiq implements IRepairStep {
 	 *
 	 * @return array<string, mixed>|null The import's answer, with `migrated`, `failed` and `duplicates` as arrays.
 	 *
-	 * @spec openspec/changes/woo-request-intake-hands-over-to-dossiq/specs/woo-request-intake/spec.md
+	 * @spec openspec/changes/archive/2026-12-07-woo-request-intake-hands-over-to-dossiq/specs/woo-request-intake/spec.md
 	 */
 	private static function importOf(mixed $answer): ?array {
 		if (is_array($answer) === false || is_array($answer['imports'] ?? null) === false) {
@@ -275,7 +275,7 @@ class HandWooRequestsToDossiq implements IRepairStep {
 	 *
 	 * @return int How many timers were cancelled.
 	 *
-	 * @spec openspec/changes/woo-request-intake-hands-over-to-dossiq/specs/woo-request-intake/spec.md
+	 * @spec openspec/changes/archive/2026-12-07-woo-request-intake-hands-over-to-dossiq/specs/woo-request-intake/spec.md
 	 */
 	private function cancelTimers(array $rows): int {
 		$timers = $this->container->get(self::TIMER_CLASS);
@@ -299,7 +299,7 @@ class HandWooRequestsToDossiq implements IRepairStep {
 	 *
 	 * @return int How many timers were cancelled.
 	 *
-	 * @spec openspec/changes/woo-request-intake-hands-over-to-dossiq/specs/woo-request-intake/spec.md
+	 * @spec openspec/changes/archive/2026-12-07-woo-request-intake-hands-over-to-dossiq/specs/woo-request-intake/spec.md
 	 */
 	private function cancelTimer(object $timers, array $row): int {
 		return (int)$timers->cancelForSubject(

@@ -23,7 +23,7 @@ import { NcNoteCard } from '@nextcloud/vue'
  * The Woo settings notice that Woo requests are dossiq's (REQ-WHD-005):
  * shown only when dossiq is not enabled, with a link to the app store.
  *
- * @spec openspec/changes/woo-request-intake-hands-over-to-dossiq/specs/woo-request-intake/spec.md#requirement-without-dossiq-opencatalogi-takes-no-woo-requests-req-whd-005
+ * @spec openspec/changes/archive/2026-12-07-woo-request-intake-hands-over-to-dossiq/specs/woo-request-intake/spec.md#requirement-without-dossiq-opencatalogi-takes-no-woo-requests-req-whd-005
  */
 export default {
 	name: 'RequestIntakeNotice',
@@ -48,7 +48,7 @@ export default {
  *
  * @param {object|undefined} oc The page's `OC` global.
  * @return {boolean} True when dossiq is enabled.
- * @spec openspec/changes/woo-request-intake-hands-over-to-dossiq/specs/woo-request-intake/spec.md#requirement-without-dossiq-opencatalogi-takes-no-woo-requests-req-whd-005
+ * @spec openspec/changes/archive/2026-12-07-woo-request-intake-hands-over-to-dossiq/specs/woo-request-intake/spec.md#requirement-without-dossiq-opencatalogi-takes-no-woo-requests-req-whd-005
  */
 export function dossiqEnabled(oc) {
 	return Boolean(oc?.appswebroots?.dossiq)

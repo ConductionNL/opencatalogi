@@ -10,7 +10,7 @@
  * instance with dossiq enabled the scenario does not apply and the test
  * skips itself.
  *
- * @e2e openspec/changes/woo-request-intake-hands-over-to-dossiq/specs/woo-request-intake/spec.md#scenario-an-installation-without-dossiq
+ * @e2e openspec/changes/archive/2026-12-07-woo-request-intake-hands-over-to-dossiq/specs/woo-request-intake/spec.md#scenario-an-installation-without-dossiq
  */
 import { expect, test } from './authenticated-request.ts'
 
