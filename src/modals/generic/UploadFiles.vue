@@ -17,6 +17,7 @@ import { catalogStore, navigationStore, objectStore } from '../../store/store.js
 		<div class="modal__content TestMappingMainModal">
 			<div class="labelAndShareContainer">
 				<NcSelect
+					ref="labelsSelect"
 					:modelValue="labelOptions.value"
 					:options="labelOptions.options"
 					:inputLabel="t('opencatalogi', 'Labels')"
@@ -654,6 +655,7 @@ export default {
 			clearTimeout(this._duplicateWarningTimer)
 			this._duplicateWarningTimer = null
 		}
+		this.stopLabelsFocus()
 	},
 
 	methods: {
@@ -840,6 +842,69 @@ export default {
 			this.getAllTags()
 			this.applySchemaDefaults()
 			this.refreshAttachments()
+			this.focusLabelsOnOpen()
+		},
+
+		/**
+		 * Put the focus on the Labels select when the dialog opens (REQ-OFA-002).
+		 *
+		 * A file is offered only once a label is chosen, so the select is where
+		 * a keyboard user starts. CnDialog's focus trap focuses the header's
+		 * Close button once the open transition ends, and the select is disabled
+		 * while the tags load. So the select is focused as soon as it is
+		 * enabled, and for one second a focus the trap moves outside the
+		 * dialog's content is sent back to it.
+		 *
+		 * @return {void}
+		 * @spec openspec/changes/officer-flow-accessibility/specs/officer-accessibility/spec.md
+		 */
+		focusLabelsOnOpen() {
+			this.stopLabelsFocus()
+			const started = Date.now()
+			const input = () => this.$refs.labelsSelect?.$el?.querySelector?.('input') ?? null
+			const outsideContent = (element) => !element?.closest?.('.modal__content')
+			const redirect = (event) => {
+				const target = input()
+				const dialog = target?.closest('[role="dialog"]')
+				if (target && dialog?.contains(event.target) && outsideContent(event.target)) {
+					this.stopLabelsFocus()
+					// After this focusin has reached every listener, so a screen
+					// reader announces the select last, not the Close button.
+					setTimeout(() => target.focus(), 0)
+				}
+			}
+			const attempt = () => {
+				const target = input()
+				if (navigationStore.dialog !== 'uploadFiles' || Date.now() - started > 5000) {
+					this.stopLabelsFocus()
+					return
+				}
+				if (!target || target.disabled) {
+					this._labelsFocusTimer = setTimeout(attempt, 50)
+					return
+				}
+				if (outsideContent(document.activeElement)) {
+					target.focus()
+				}
+				document.addEventListener('focusin', redirect, true)
+				this._labelsFocusCleanup = () => document.removeEventListener('focusin', redirect, true)
+				this._labelsFocusTimer = setTimeout(() => this.stopLabelsFocus(), 1000)
+			}
+			this._labelsFocusTimer = setTimeout(attempt, 0)
+		},
+
+		/**
+		 * End the open-time focus handling of focusLabelsOnOpen().
+		 *
+		 * @return {void}
+		 */
+		stopLabelsFocus() {
+			clearTimeout(this._labelsFocusTimer)
+			this._labelsFocusTimer = null
+			if (this._labelsFocusCleanup) {
+				this._labelsFocusCleanup()
+				this._labelsFocusCleanup = null
+			}
 		},
 
 		/**

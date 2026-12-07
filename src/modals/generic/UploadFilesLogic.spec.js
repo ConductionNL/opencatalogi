@@ -674,3 +674,61 @@ describe('UploadFiles refreshAttachments', () => {
 		expect(ctx.refreshAttachments).toHaveBeenCalledTimes(1)
 	})
 })
+
+describe('UploadFiles focusLabelsOnOpen', () => {
+	const { navigationStore } = jest.requireMock('../../store/store.js')
+	let dialog, close, input
+
+	beforeEach(() => {
+		jest.useFakeTimers()
+		navigationStore.dialog = 'uploadFiles'
+		document.body.innerHTML = `<div role="dialog"><button class="close">Close</button>
+			<div class="modal__content"><div class="select"><input disabled></div></div></div>`
+		dialog = document.querySelector('[role="dialog"]')
+		close = dialog.querySelector('.close')
+		input = dialog.querySelector('input')
+	})
+
+	afterEach(() => {
+		jest.useRealTimers()
+		delete navigationStore.dialog
+		document.body.innerHTML = ''
+	})
+
+	const ctx = () => {
+		const state = vm({
+			$refs: { labelsSelect: { $el: dialog.querySelector('.select') } },
+		})
+		return state
+	}
+
+	it('focuses the Labels select once it is enabled, and takes it back from the Close button once', () => {
+		const state = ctx()
+		state.focusLabelsOnOpen()
+		jest.advanceTimersByTime(200)
+		expect(document.activeElement).not.toBe(input)
+
+		input.disabled = false
+		jest.advanceTimersByTime(100)
+		expect(document.activeElement).toBe(input)
+
+		// The focus trap moves to the header's Close button after the transition.
+		close.focus()
+		jest.advanceTimersByTime(1)
+		expect(document.activeElement).toBe(input)
+
+		// Only once: a later move to Close is the user's.
+		close.focus()
+		jest.advanceTimersByTime(1)
+		expect(document.activeElement).toBe(close)
+	})
+
+	it('stops when the dialog closed before the select was enabled', () => {
+		const state = ctx()
+		state.focusLabelsOnOpen()
+		navigationStore.dialog = null
+		input.disabled = false
+		jest.advanceTimersByTime(200)
+		expect(document.activeElement).not.toBe(input)
+	})
+})
