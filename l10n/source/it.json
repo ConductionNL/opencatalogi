@@ -76,7 +76,10 @@
         "Filter results": "Filtra i risultati",
         "First": "Primo",
         "Force import": "Forza importazione",
-        "{count} items": "{count} elementi",
+        "_{count} item_::_{count} items_": [
+            "{count} elemento",
+            "{count} elementi"
+        ],
         "Glossary": "Glossario",
         "Glossary term not found": "Termine del glossario non trovato",
         "Help": "Aiuto",
@@ -506,7 +509,10 @@
         "Publicly findable": "Individuabile pubblicamente",
         "Publish {count} attachment": "Pubblica {count} allegato",
         "Publish {count} attachments": "Pubblica {count} allegati",
-        "Publish {count} publications": "Pubblica {count} pubblicazioni",
+        "_Publish {count} publication_::_Publish {count} publications_": [
+            "Pubblica {count} pubblicazione",
+            "Pubblica {count} pubblicazioni"
+        ],
         "Publish later": "Pubblica più tardi",
         "Publish now": "Pubblica ora",
         "Publish publication": "Pubblica pubblicazione",
@@ -854,7 +860,10 @@
         "Title not written: the file is encrypted": "Titolo non scritto: il file è cifrato",
         "Title not written: the file could not be read": "Titolo non scritto: impossibile leggere il file",
         "Title not written: this file type has no title": "Titolo non scritto: questo tipo di file non ha un titolo",
-        "Publish {count} of {total} publications": "Pubblica {count} di {total} pubblicazioni",
+        "_Publish {count} of {total} publication_::_Publish {count} of {total} publications_": [
+            "Pubblica {count} di {total} pubblicazione",
+            "Pubblica {count} di {total} pubblicazioni"
+        ],
         "These publications miss a field required to publish and will be skipped:": "A queste pubblicazioni manca un campo obbligatorio per la pubblicazione e verranno saltate:",
         "Required to publish": "Obbligatorio per pubblicare",
         "Publisher RSIN": "RSIN dell'editore",
