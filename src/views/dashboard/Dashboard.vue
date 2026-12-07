@@ -143,18 +143,6 @@
 					horizontal />
 			</template>
 
-			<!-- Attachments count widget -->
-			<template #widget-count-attachments>
-				<CnStatsBlock
-					:title="t('opencatalogi', 'Attachments')"
-					:count="kpis.attachmentCount"
-					:loading="!loaded.publications"
-					:countLabel="t('opencatalogi', 'attachments')"
-					:icon="Paperclip"
-					variant="default"
-					horizontal />
-			</template>
-
 			<!-- Concept Attachments count widget -->
 			<!-- TODO: Re-add concept attachments widget once a scalable fetch strategy is in place.
 			     Fetching files per-publication does not scale for large catalogs.
@@ -290,6 +278,13 @@
 							}}</span>
 						</div>
 					</div>
+					<NcButton
+						v-if="loaded.publications && list.total > list.publications.length"
+						variant="tertiary"
+						class="status-list-show-all"
+						@click="showAllPublications">
+						{{ t('opencatalogi', 'Show all ({count})', { count: list.total }) }}
+					</NcButton>
 				</div>
 			</template>
 
@@ -376,12 +371,12 @@ import ChartAreaspline from 'vue-material-design-icons/ChartAreaspline.vue'
 import DatabaseEyeOutline from 'vue-material-design-icons/DatabaseEyeOutline.vue'
 import FileDocumentCheckOutline from 'vue-material-design-icons/FileDocumentCheckOutline.vue'
 import FileDocumentEditOutline from 'vue-material-design-icons/FileDocumentEditOutline.vue'
-import Paperclip from 'vue-material-design-icons/Paperclip.vue'
 import Plus from 'vue-material-design-icons/Plus.vue'
 import {
 	useAccentChartColor,
 	useCategoricalChartColors,
 } from '../../composables/useChartColors.js'
+import { fetchNewestPerStatus } from '../../services/newestPublications.js'
 import {
 	isConcept,
 	isDepublished,
@@ -451,16 +446,7 @@ const DEFAULT_LAYOUT = [
 		widgetId: 'count-catalogs',
 		gridX: 0,
 		gridY: 4,
-		gridWidth: 3,
-		gridHeight: 2,
-		showTitle: false,
-	},
-	{
-		id: 14,
-		widgetId: 'count-attachments',
-		gridX: 3,
-		gridY: 4,
-		gridWidth: 3,
+		gridWidth: 6,
 		gridHeight: 2,
 		showTitle: false,
 	},
@@ -606,26 +592,6 @@ function customWidget(id, title) {
 }
 
 /**
- * How many attachments the publications carry, read from each one's
- * `@self.files`: a count, or the list of its files. Counts what the
- * publications list holds, so no request per publication is made.
- *
- * @param {Array<object>} publications The publications
- * @return {number} The number of attachments
- * @spec openspec/changes/archive/2026-11-24-capability-rows-get-requirements/specs/retrofit-2026-05-26-dashboard-widgets/spec.md#requirement-the-dashboard-counts-catalogues-publications-and-attachments-req-crr-005
- */
-export function attachmentCount(publications) {
-	return publications.reduce((total, publication) => {
-		const files = publication?.['@self']?.files
-		if (Array.isArray(files)) {
-			return total + files.length
-		}
-		const count = Number(files)
-		return total + (Number.isFinite(count) && count > 0 ? count : 0)
-	}, 0)
-}
-
-/**
  * A publication list widget whose title icon shows the status colour.
  *
  * @param {string} id - The widget id
@@ -661,7 +627,6 @@ function countWidgetDefs() {
 			t('opencatalogi', 'Depublished Publications'),
 		),
 		customWidget('count-catalogs', t('opencatalogi', 'Catalogs')),
-		customWidget('count-attachments', t('opencatalogi', 'Attachments')),
 		// TODO: Re-add when concept attachments widget is restored. Do NOT remove.
 		// { id: 'count-concept-attachments', title: t('opencatalogi', 'Concept Attachments'), type: 'custom' },
 	]
@@ -739,7 +704,6 @@ export default {
 			FileDocumentCheckOutline,
 			AlertOutline,
 			Bookshelf,
-			Paperclip,
 			// TODO: Re-add when concept attachments widget is restored. Do NOT remove.
 			// PaperclipOff,
 			globalLoading: false,
@@ -765,6 +729,14 @@ export default {
 			publicationTotal: 0,
 			// Per-status totals from OR's ad-hoc aggregation; null until they load.
 			statusCounts: null,
+			// The newest publications of each status, with the status's total, as
+			// the three status lists read them (one small read each).
+			newest: {
+				concept: { results: [], total: null },
+				published: { results: [], total: null },
+				depublished: { results: [], total: null },
+			},
+
 			categoryCounts: null,
 			// TODO: Re-add when concept attachments widget is restored. Do NOT remove.
 			// attachmentsList: [],
@@ -815,24 +787,51 @@ export default {
 			return objectStore.getCollection('catalog').results || []
 		},
 
-		/** @spec openspec/changes/retrofit-2026-05-26-dashboard-widgets/tasks.md#task-1 */
+		/**
+		 * The publications the status lists hold, together.
+		 *
+		 * @spec openspec/specs/dashboard/spec.md#requirement-dashboard-status-lists-show-the-newest-publications-per-status
+		 */
 		allPublications() {
-			return objectStore.getCollection('publication').results || []
+			return [
+				...this.conceptPublications,
+				...this.publishedPublications,
+				...this.depublishedPublications,
+			]
 		},
 
-		/** @spec openspec/changes/retrofit-2026-05-26-dashboard-widgets/tasks.md#task-1 */
+		/**
+		 * The newest concept publications. The status filter runs server-side;
+		 * the check here only keeps a row that changed status meanwhile out.
+		 *
+		 * @spec openspec/specs/dashboard/spec.md#requirement-dashboard-status-lists-show-the-newest-publications-per-status
+		 */
 		conceptPublications() {
-			return this.allPublications.filter((p) => isConcept(p))
+			return this.newest.concept.results.filter((p) => isConcept(p))
 		},
 
-		/** @spec openspec/changes/retrofit-2026-05-26-dashboard-widgets/tasks.md#task-1 */
+		/** @spec openspec/specs/dashboard/spec.md#requirement-dashboard-status-lists-show-the-newest-publications-per-status */
 		publishedPublications() {
-			return this.allPublications.filter((p) => isPublished(p))
+			return this.newest.published.results.filter((p) => isPublished(p))
 		},
 
-		/** @spec openspec/changes/retrofit-2026-05-26-dashboard-widgets/tasks.md#task-1 */
+		/** @spec openspec/specs/dashboard/spec.md#requirement-dashboard-status-lists-show-the-newest-publications-per-status */
 		depublishedPublications() {
-			return this.allPublications.filter((p) => isDepublished(p))
+			return this.newest.depublished.results.filter((p) => isDepublished(p))
+		},
+
+		/**
+		 * Every publication counted by the status lists' totals, or null while
+		 * one of them is unknown.
+		 *
+		 * @return {number|null}
+		 * @spec openspec/specs/dashboard/spec.md#requirement-dashboard-status-lists-show-the-newest-publications-per-status
+		 */
+		listedTotal() {
+			const totals = Object.values(this.newest).map((list) => list.total)
+			return totals.every((n) => Number.isInteger(n))
+				? totals.reduce((sum, n) => sum + n, 0)
+				: null
 		},
 
 		// TODO: Re-add when concept attachments widget is restored. Do NOT remove.
@@ -845,20 +844,23 @@ export default {
 			return {
 				catalogCount: this.catalogs.length,
 				publicationCount:
-					this.publicationTotal || this.allPublications.length,
+					this.publicationTotal || (this.listedTotal ?? this.allPublications.length),
 
 				conceptPublicationCount:
-					this.statusCounts?.concept ?? this.conceptPublications.length,
+					this.statusCounts?.concept
+					?? this.newest?.concept?.total
+					?? this.conceptPublications.length,
 
 				publishedPublicationCount:
 					this.statusCounts?.published
+					?? this.newest?.published?.total
 					?? this.publishedPublications.length,
 
 				depublishedPublicationCount:
 					this.statusCounts?.depublished
+					?? this.newest?.depublished?.total
 					?? this.depublishedPublications.length,
 
-				attachmentCount: attachmentCount(this.allPublications),
 				// TODO: Re-add when concept attachments widget is restored. Do NOT remove.
 				// conceptAttachmentCount: this.conceptAttachments.length,
 			}
@@ -883,7 +885,9 @@ export default {
 
 		/** @spec openspec/changes/retrofit-2026-05-26-dashboard-widgets/tasks.md#task-1 */
 		hasData() {
-			return this.catalogs.length > 0 || this.allPublications.length > 0
+			return this.catalogs.length > 0
+				|| this.allPublications.length > 0
+				|| this.publicationTotal > 0
 		},
 
 		/**
@@ -917,6 +921,7 @@ export default {
 				{
 					id: 'concept-publications',
 					publications: this.conceptPublications,
+					total: this.newest?.concept?.total ?? null,
 					emptyText: t('opencatalogi', 'No concept publications'),
 					statusClass: 'concept-item-status',
 					statusLabel: t('opencatalogi', 'Concept'),
@@ -924,6 +929,7 @@ export default {
 				{
 					id: 'published-publications',
 					publications: this.publishedPublications,
+					total: this.newest?.published?.total ?? null,
 					emptyText: t('opencatalogi', 'No published publications'),
 					statusClass: 'published-item-status',
 					statusLabel: t('opencatalogi', 'Published'),
@@ -931,6 +937,7 @@ export default {
 				{
 					id: 'depublished-publications',
 					publications: this.depublishedPublications,
+					total: this.newest?.depublished?.total ?? null,
 					emptyText: t('opencatalogi', 'No depublished publications'),
 					statusClass: 'depublished-item-status',
 					statusLabel: t('opencatalogi', 'Depublished'),
@@ -997,7 +1004,7 @@ export default {
 				await Promise.allSettled([
 					catalogs,
 					this.fetchPublicationAggregations(),
-					settle(this.fetchAllPublications(), 'publications'),
+					settle(this.fetchStatusLists(), 'publications'),
 					settle(this.fetchActivityChart(), 'activity'),
 					settle(this.fetchUsageChart(), 'usage'),
 					settle(this.fetchPopularSearchTerms(), 'searches'),
@@ -1066,34 +1073,37 @@ export default {
 		},
 
 		/**
-		 * Fetch a bounded page of publication objects to power the concept /
-		 * published / depublished side-panel lists and the category chart. The KPI
-		 * counts are sourced separately by `fetchPublicationAggregations()`; this
-		 * page only stands in for them when that aggregation is unavailable.
+		 * Read the newest publications of each status for the three status
+		 * lists: one small read per status (newest first, with the status's
+		 * total), instead of one page of up to 1,000 full publications filtered
+		 * in the browser. The KPI counts come from `fetchPublicationAggregations()`;
+		 * the status totals stand in for them when that aggregation is unavailable.
 		 *
-		 * @spec openspec/changes/retrofit-2026-05-26-dashboard-widgets/tasks.md#task-1
+		 * @spec openspec/specs/dashboard/spec.md#requirement-dashboard-status-lists-show-the-newest-publications-per-status
 		 */
-		async fetchAllPublications() {
-			try {
-				const prefix = window.location.pathname.includes('/index.php')
+		async fetchStatusLists() {
+			const newest = await fetchNewestPerStatus({
+				prefix: window.location.pathname.includes('/index.php')
 					? '/index.php'
-					: ''
-				const response = await fetch(
-					`${prefix}/apps/opencatalogi/api/publications?_page=1&_limit=1000&_extend=@self.schema,@self.register`,
-					{ method: 'GET', headers: buildHeaders() },
-				)
-				if (response.ok) {
-					const data = await response.json()
-					// Fall back to the (possibly truncated) page total only when the
-					// aggregation call above didn't resolve (e.g. register/schema not
-					// yet configured on a fresh install).
-					if (!this.publicationTotal) {
-						this.publicationTotal = data.total || 0
-					}
-					objectStore.setCollection('publication', data.results || [])
-				}
-			} catch (err) {
-				console.warn('Failed to load publications:', err)
+					: '',
+				headers: buildHeaders(),
+			})
+			this.newest = { ...this.newest, ...newest }
+			if (!this.publicationTotal && this.listedTotal !== null) {
+				this.publicationTotal = this.listedTotal
+			}
+		},
+
+		/**
+		 * Open the publication list behind a status list's 'Show all'.
+		 *
+		 * @spec openspec/specs/dashboard/spec.md#requirement-dashboard-status-lists-show-the-newest-publications-per-status
+		 */
+		showAllPublications() {
+			if (this.firstCatalogSlug) {
+				this.$router.push({ name: 'Publications', params: { catalogSlug: this.firstCatalogSlug } })
+			} else {
+				this.$router.push({ name: 'Catalogs' })
 			}
 		},
 
@@ -1375,6 +1385,10 @@ function areaChartOptions(colors) {
 	padding: 4px 0;
 	height: 100%;
 	overflow: auto;
+}
+
+.status-list-show-all {
+	margin: 4px 8px 0;
 }
 
 .concept-list {

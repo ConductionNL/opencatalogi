@@ -60,7 +60,7 @@ describe('Dashboard widget loading', () => {
 		jest.spyOn(console, 'error').mockImplementation(() => {})
 		const vm = dashboard({
 			fetchPublicationAggregations: jest.fn(async () => {}),
-			fetchAllPublications: jest.fn(async () => {}),
+			fetchStatusLists: jest.fn(async () => {}),
 			fetchActivityChart: jest.fn(async () => {
 				throw new Error('down')
 			}),

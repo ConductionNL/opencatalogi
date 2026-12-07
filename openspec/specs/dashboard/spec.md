@@ -403,7 +403,7 @@ components, page types, a per-app translate closure, and a computed
 - THEN it MUST render through `CnAppRoot` passing the manifest, custom components, page types, translate closure, and computed permissions
 
 ### Requirement: Dashboard overview view (DSH-010)
-The system SHALL provide a `Dashboard.vue` overview whose counts are uncapped. The total and the concept, published and depublished KPIs MUST come from OpenRegister's ad-hoc count (`GET /api/objects/aggregations/{register}/{schema}/value?metric=count`): total, live (`publicationDate` on or before now) and ended (live and `depublicationDate` on or before now), giving concept = total - live, published = live - ended, depublished = ended. The "Publications by Category" chart MUST count each catalogue's register and schema pair the same way. A count that cannot be read MUST fall back to the bounded page.
+The system SHALL provide a `Dashboard.vue` overview whose counts are uncapped. The total and the concept, published and depublished KPIs MUST come from OpenRegister's ad-hoc count (`GET /api/objects/aggregations/{register}/{schema}/value?metric=count`): total, live (`publicationDate` on or before now) and ended (live and `depublicationDate` on or before now), giving concept = total - live, published = live - ended, depublished = ended. The "Publications by Category" chart MUST count each catalogue's register and schema pair the same way. A count that cannot be read MUST fall back to the totals of the status lists (see "Dashboard status lists show the newest publications per status").
 
 **Priority:** Should **Status:** Implemented
 
@@ -418,16 +418,36 @@ The system SHALL provide a `Dashboard.vue` overview whose counts are uncapped. T
 #### Scenario: more than one page of publications is counted in full
 <!-- @e2e exclude Needs more than 1,000 seeded publications; proven live on 25 Nov 2026 (1,178 publications, KPI 1,178; archive tasks.md, Spec + verification) and by DashboardStatusCounts.spec.js "counts each category from the uncapped pair counts, not the fetched page". -->
 
-- **GIVEN** a catalogue with more publications than the 1,000-row page the dashboard fetches
+- **GIVEN** a catalogue with more than 1,000 publications
 - **WHEN** `Dashboard.vue` renders its KPI tiles and category chart
-- **THEN** the KPI and the chart totals match the true totals, not the page size
+- **THEN** the KPI and the chart totals match the true totals
 
 #### Scenario: a count cannot be read
 <!-- @e2e exclude Failure path; proven by DashboardStatusCounts.spec.js "falls back to the fetched page without aggregation totals" and "counts the fetched page when no pair count could be read". -->
 
 - **GIVEN** no register and schema are configured, or OpenRegister refuses a count
 - **WHEN** the dashboard loads
-- **THEN** the KPI tiles and the chart count the bounded page instead
+- **THEN** the KPI tiles show the status lists' totals and the chart counts the listed publications instead
+
+### Requirement: Dashboard status lists show the newest publications per status
+The concept, published and depublished lists of `Dashboard.vue` SHALL each read only the newest 10 publications of their status (newest change first) from `GET /api/publications`, with the status as an exact OpenRegister filter: concept = `publicationDate[gt]=now` with `publicationDate[orNull]=true`; published = `publicationDate[lte]=now` and `depublicationDate[gt]=now` with `depublicationDate[orNull]=true`; depublished = `publicationDate[lte]=now` and `depublicationDate[lte]=now`. The dashboard MUST NOT read a page of up to 1,000 publications to fill them. A list whose status holds more publications than it shows SHALL offer a "Show all (n)" link to the publication list. The dashboard does not show an attachment count: no OpenRegister count of the publications' files exists, and summing the files of a bounded page undercounted past it (coordinator decision 7 Dec 2026, option a).
+
+**Priority:** Should **Status:** Implemented
+
+#### Scenario: a catalogue with a thousand publications
+<!-- @e2e exclude Needs 1,000 seeded publications; proven live on the sandbox reference stack (7 Dec 2026, 1,020 publications: three reads of 10 rows) and by src/services/newestPublications.spec.js. -->
+
+- **GIVEN** 206 concept, 608 published and 206 depublished publications
+- **WHEN** the dashboard loads
+- **THEN** it sends one read of 10 publications per status, not one read of 1,000
+- **AND** each list shows its newest 10 with "Show all" and its status total
+
+#### Scenario: a status read fails
+<!-- @e2e exclude Failure path; proven by src/services/newestPublications.spec.js "leaves a status empty with an unknown total when its read fails". -->
+
+- **GIVEN** OpenRegister refuses the read of one status
+- **WHEN** the dashboard loads
+- **THEN** that list shows its empty text and the other lists still show
 
 ### Requirement: Unpublished-content dashboard widgets (DSH-011)
 

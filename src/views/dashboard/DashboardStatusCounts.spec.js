@@ -77,7 +77,6 @@ describe('Dashboard publication KPIs', () => {
 				},
 			}),
 		).toEqual({
-			attachmentCount: 0,
 			catalogCount: 0,
 			publicationCount: 1500,
 			conceptPublicationCount: 300,
