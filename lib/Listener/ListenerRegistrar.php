@@ -259,6 +259,8 @@ class ListenerRegistrar {
 		$context->registerEventListener(event: BeforeTemplateRenderedEvent::class, listener: ProvideManifestConfigStateListener::class);
 		// Speed: the SPA page carries the walkthrough preferences the shell reads (filinq#2644).
 		$context->registerEventListener(event: BeforeTemplateRenderedEvent::class, listener: WalkthroughStateListener::class);
+		// Speed: the SPA page carries the first-time-setup status the shell reads.
+		$context->registerEventListener(event: BeforeTemplateRenderedEvent::class, listener: SetupStatusStateListener::class);
 
 	}//end registerRegisterAndPageListeners()
 
