@@ -7,7 +7,9 @@ import { catalogStore, navigationStore, objectStore } from '../../store/store.js
 </script>
 
 <template>
-	<CnDialog :name="t('opencatalogi', 'Delete attachment')" :canClose="false">
+	<CnDialog
+		:name="t('opencatalogi', 'Delete attachment')"
+		@closing="navigationStore.setDialog(false)">
 		<p v-if="!succes">
 			{{
 				t(

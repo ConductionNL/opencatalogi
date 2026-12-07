@@ -9,7 +9,6 @@ import { catalogStore, navigationStore, objectStore } from '../../store/store.js
 <template>
 	<CnDialog
 		:name="dialogTitle"
-		:canClose="true"
 		size="normal"
 		class="mass-action-dialog"
 		@update:open="handleDialogClose">

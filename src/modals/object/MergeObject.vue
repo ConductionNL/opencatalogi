@@ -12,7 +12,7 @@ import '../../css/json-highlight.css'
 	<CnDialog
 		:name="t('opencatalogi', 'Merge Objects')"
 		size="large"
-		:canClose="false">
+		@closing="closeModal">
 		<!-- Register and Schema Information -->
 		<div class="detail-grid">
 			<div class="detail-item">

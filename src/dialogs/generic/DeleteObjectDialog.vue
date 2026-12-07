@@ -14,7 +14,7 @@ import { catalogStore, navigationStore, objectStore } from '../../store/store.js
 				? t('opencatalogi', 'Delete {type}s', { type: dialogTitle })
 				: t('opencatalogi', 'Delete {type}', { type: dialogTitle })
 		"
-		:canClose="false">
+		@closing="closeDialog()">
 		<div
 			v-if="
 				objectStore.getState(objectType).success !== null

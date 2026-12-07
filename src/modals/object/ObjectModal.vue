@@ -15,7 +15,7 @@ import '../../css/json-highlight.css'
 			id="objectModal"
 			:name="dialogTitle"
 			size="large"
-			:canClose="false">
+			@closing="closeModal">
 			<div class="dialog-content">
 				<NcNoteCard v-if="success" type="success" class="note-card">
 					<p>
