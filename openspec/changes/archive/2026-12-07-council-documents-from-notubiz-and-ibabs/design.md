@@ -15,7 +15,7 @@ Read at opencatalogi development `0d89f9dd5` and integriq `development` on 7 Oct
 
 The flow "Council documents harvest" is declared on the `publication` schema, `enabled: false`, triggers `openregister.trigger-schedule` (cron `30 2 * * *`, `runAs` set at setup) and `openregister.trigger-manual`. Nodes:
 
-1. `openconnector.source-paginate` on synchronization `opencatalogi-council-documents` (Notubiz: endpoint `/documents` for the organisation, recent meetings first; iBabs: the documents of each meeting), output `page`;
+1. `openconnector.source-paginate` on synchronization `opencatalogi-council-documents` (Notubiz: the public endpoint `/events` for the organisation, meetings of the last and next 30 days, because `/documents` needs a token; iBabs: the documents of each meeting), output `page`. For Notubiz the flow then keeps the public, non-confidential meetings, reads each one from `/events/meetings/{id}` with `openconnector.source-call`, and collects the documents of the meeting, its agenda items and their sub-items with `openregister.set-fields` before the explode;
 2. `openregister.explode` over the page's documents;
 3. `openregister.filter`: only documents the source marks public, with a title and a file URL;
 4. `openregister.map` with mapping `council-document-to-publication`;

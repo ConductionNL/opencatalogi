@@ -20,7 +20,7 @@
  * session from the global setup. The refusal test uses its own context with
  * an empty storage state.
  *
- * @e2e openspec/changes/council-documents-from-notubiz-and-ibabs/specs/council-documents-harvest/spec.md#setting-up-from-a-notubiz-source
+ * @e2e openspec/specs/council-documents-harvest/spec.md#setting-up-from-a-notubiz-source
  */
 import type { APIRequestContext } from '@playwright/test'
 

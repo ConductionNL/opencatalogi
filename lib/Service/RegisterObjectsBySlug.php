@@ -15,7 +15,7 @@
  *
  * @link https://www.OpenCatalogi.nl
  *
- * @spec openspec/changes/council-documents-from-notubiz-and-ibabs/specs/council-documents-harvest/spec.md
+ * @spec openspec/specs/council-documents-harvest/spec.md
  */
 
 declare(strict_types=1);
@@ -33,7 +33,7 @@ use Throwable;
  * OpenRegister's object service, resolved from the container on use
  * (ADR-083) so the class stays constructible without OpenRegister.
  *
- * @spec openspec/changes/council-documents-from-notubiz-and-ibabs/specs/council-documents-harvest/spec.md#requirement-an-administrator-sets-up-the-council-documents-harvest-req-cdh-001
+ * @spec openspec/specs/council-documents-harvest/spec.md#requirement-an-administrator-sets-up-the-council-documents-harvest-req-cdh-001
  */
 final class RegisterObjectsBySlug {
 
@@ -63,7 +63,7 @@ final class RegisterObjectsBySlug {
 	 *
 	 * @return object|null The object entity.
 	 *
-	 * @spec openspec/changes/council-documents-from-notubiz-and-ibabs/specs/council-documents-harvest/spec.md#requirement-an-administrator-sets-up-the-council-documents-harvest-req-cdh-001
+	 * @spec openspec/specs/council-documents-harvest/spec.md#requirement-an-administrator-sets-up-the-council-documents-harvest-req-cdh-001
 	 */
 	public function find(string $schema, string $slug): ?object {
 		try {
@@ -91,7 +91,7 @@ final class RegisterObjectsBySlug {
 	 *
 	 * @return string 'created' or 'updated'.
 	 *
-	 * @spec openspec/changes/council-documents-from-notubiz-and-ibabs/specs/council-documents-harvest/spec.md#requirement-an-administrator-sets-up-the-council-documents-harvest-req-cdh-001
+	 * @spec openspec/specs/council-documents-harvest/spec.md#requirement-an-administrator-sets-up-the-council-documents-harvest-req-cdh-001
 	 */
 	public function write(string $schema, array $object): string {
 		$existing = $this->find(schema: $schema, slug: (string)$object['slug']);

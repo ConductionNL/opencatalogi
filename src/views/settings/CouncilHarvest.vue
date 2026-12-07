@@ -138,7 +138,7 @@ const BASE = '/apps/opencatalogi/api/settings/council-harvest'
  * the harvest reads, whether documents are public on arrival, and the
  * set-up, switch and run actions.
  *
- * @spec openspec/changes/council-documents-from-notubiz-and-ibabs/specs/council-documents-harvest/spec.md#requirement-an-administrator-sets-up-the-council-documents-harvest-req-cdh-001
+ * @spec openspec/specs/council-documents-harvest/spec.md#requirement-an-administrator-sets-up-the-council-documents-harvest-req-cdh-001
  */
 export default {
 	name: 'CouncilHarvest',
@@ -162,7 +162,7 @@ export default {
 	},
 
 	computed: {
-		/** @spec openspec/changes/council-documents-from-notubiz-and-ibabs/specs/council-documents-harvest/spec.md#requirement-an-administrator-sets-up-the-council-documents-harvest-req-cdh-001 */
+		/** @spec openspec/specs/council-documents-harvest/spec.md#requirement-an-administrator-sets-up-the-council-documents-harvest-req-cdh-001 */
 		setUpSource() {
 			return (
 				(this.status?.sources ?? []).find(
@@ -171,14 +171,14 @@ export default {
 			)
 		},
 
-		/** @spec openspec/changes/council-documents-from-notubiz-and-ibabs/specs/council-documents-harvest/spec.md#requirement-an-administrator-sets-up-the-council-documents-harvest-req-cdh-001 */
+		/** @spec openspec/specs/council-documents-harvest/spec.md#requirement-an-administrator-sets-up-the-council-documents-harvest-req-cdh-001 */
 		sourceUrl() {
 			return generateUrl('/apps/integriq/sources/{uuid}', {
 				uuid: this.setUpSource.uuid,
 			})
 		},
 
-		/** @spec openspec/changes/council-documents-from-notubiz-and-ibabs/specs/council-documents-harvest/spec.md#requirement-an-administrator-sets-up-the-council-documents-harvest-req-cdh-001 */
+		/** @spec openspec/specs/council-documents-harvest/spec.md#requirement-an-administrator-sets-up-the-council-documents-harvest-req-cdh-001 */
 		flowLabel() {
 			const flow = this.status.flow
 			if (!this.status.source) {
@@ -203,7 +203,7 @@ export default {
 			)
 		},
 
-		/** @spec openspec/changes/council-documents-from-notubiz-and-ibabs/specs/council-documents-harvest/spec.md#requirement-an-administrator-sets-up-the-council-documents-harvest-req-cdh-001 */
+		/** @spec openspec/specs/council-documents-harvest/spec.md#requirement-an-administrator-sets-up-the-council-documents-harvest-req-cdh-001 */
 		lastRunLabel() {
 			return harvestLastRunLabel(this.status.lastRun)
 		},
@@ -218,7 +218,7 @@ export default {
 		 * Read the status, and preselect the set-up source.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/council-documents-from-notubiz-and-ibabs/specs/council-documents-harvest/spec.md#requirement-an-administrator-sets-up-the-council-documents-harvest-req-cdh-001
+		 * @spec openspec/specs/council-documents-harvest/spec.md#requirement-an-administrator-sets-up-the-council-documents-harvest-req-cdh-001
 		 */
 		async load() {
 			this.loading = true
@@ -242,7 +242,7 @@ export default {
 		 *
 		 * @param {boolean} value Whether documents are public on arrival.
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/council-documents-from-notubiz-and-ibabs/specs/council-documents-harvest/spec.md#requirement-each-public-council-document-becomes-a-publication-with-its-file-req-cdh-002
+		 * @spec openspec/specs/council-documents-harvest/spec.md#requirement-each-public-council-document-becomes-a-publication-with-its-file-req-cdh-002
 		 */
 		publish(value) {
 			return this.act('publish-on-arrival', { publish: value })
@@ -254,7 +254,7 @@ export default {
 		 * @param {string} action The route after the base.
 		 * @param {object} [payload] The body.
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/council-documents-from-notubiz-and-ibabs/specs/council-documents-harvest/spec.md#requirement-an-administrator-sets-up-the-council-documents-harvest-req-cdh-001
+		 * @spec openspec/specs/council-documents-harvest/spec.md#requirement-an-administrator-sets-up-the-council-documents-harvest-req-cdh-001
 		 */
 		async act(action, payload = {}) {
 			this.busy = true

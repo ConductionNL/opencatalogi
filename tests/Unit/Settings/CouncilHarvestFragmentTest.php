@@ -17,7 +17,7 @@
  * @copyright 2026 Conduction B.V.
  * @license   EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
  *
- * @spec openspec/changes/council-documents-from-notubiz-and-ibabs/specs/council-documents-harvest/spec.md
+ * @spec openspec/specs/council-documents-harvest/spec.md
  *
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
@@ -128,7 +128,7 @@ class CouncilHarvestFragmentTest extends TestCase {
 			$kind = explode('-', substr($slug, strlen('council-document-to-publication-')))[0];
 			$this->assertSame('infocat008', $mapping['mapping']['publication.wooCategory'], $slug);
 			$this->assertSame($kind . ':{{ document.id }}', $mapping['mapping']['publication.caseReference'], $slug);
-			$this->assertStringContainsString('meeting of', $mapping['mapping']['publication.summary'], $slug);
+			$this->assertStringContainsString(['notubiz' => 'vergadering van', 'ibabs' => 'meeting of'][$kind], $mapping['mapping']['publication.summary'], $slug);
 		}
 	}//end testTheMappingSetsCategoryInfocat008()
 
@@ -192,15 +192,54 @@ class CouncilHarvestFragmentTest extends TestCase {
 	 * @return void
 	 */
 	public function testTheStepsRunInOrderFromBothTriggers(): void {
-		foreach ($this->flows() as $flow) {
+		$expected = [
+			'Council documents harvest (Notubiz)' => [
+				'nightly>meetings', 'on-demand>meetings', 'meetings>each-meeting', 'each-meeting>public-meetings',
+				'public-meetings>meeting-detail', 'meeting-detail>meeting-documents', 'meeting-documents>each-document',
+				'each-document>public-only', 'public-only>map', 'map>write', 'write>file',
+			],
+			'Council documents harvest (iBabs)' => [
+				'nightly>documents', 'on-demand>documents', 'documents>each-document', 'each-document>public-only',
+				'public-only>map', 'map>write', 'write>file',
+			],
+		];
+		foreach ($this->flows() as $name => $flow) {
 			$edges = array_map(static fn (array $edge): string => $edge['from'] . '>' . $edge['to'], $flow['edges']);
-			$this->assertSame(
-				['nightly>documents', 'on-demand>documents', 'documents>each-document', 'each-document>public-only', 'public-only>map', 'map>write', 'write>file'],
-				$edges
-			);
+			$this->assertSame($expected[$name], $edges);
 			$this->assertSame('openconnector.fetch-file', self::node($flow, 'file')['type']);
 		}
 	}//end testTheStepsRunInOrderFromBothTriggers()
+
+	/**
+	 * The Notubiz flow reads public meetings only, then each meeting's detail
+	 * from the public meetings endpoint, and hands the file step the written
+	 * object and the document address (REQ-CDH-002).
+	 *
+	 * @return void
+	 */
+	public function testTheNotubizFlowReadsPublicMeetingsThenTheirDocuments(): void {
+		$flow = $this->flows()['Council documents harvest (Notubiz)'];
+
+		$meetings = self::node($flow, 'public-meetings')['config']['condition']['and'];
+		$this->assertContains(['==' => [['var' => 'json.meeting.type'], 'meeting']], $meetings);
+		$this->assertContains(['==' => [['var' => 'json.meeting.permission_group'], 'public']], $meetings);
+		$this->assertContains(['!' => ['var' => 'json.meeting.confidential']], $meetings);
+
+		$detail = self::node($flow, 'meeting-detail');
+		$this->assertSame('openconnector.source-call', $detail['type']);
+		$this->assertSame('notubiz-ris-v1', $detail['config']['source']);
+		$this->assertSame('/events/meetings/{{ meeting.id }}', $detail['config']['endpoint']);
+		$this->assertSame(['meeting' => 'meeting'], $detail['config']['responseMapping']);
+
+		$this->assertSame(['documents', 'meetingTitle', 'meetingDate'], array_keys(self::node($flow, 'meeting-documents')['config']['compute']));
+		$this->assertSame(['path' => 'documents', 'as' => 'document', 'keepRecord' => true], self::node($flow, 'each-document')['config']);
+
+		$this->assertSame('written', self::node($flow, 'write')['config']['output']);
+		$this->assertSame('written.uuid', self::node($flow, 'file')['config']['objectIdPath']);
+		foreach (['council-document-to-publication-notubiz', 'council-document-to-publication-notubiz-published'] as $slug) {
+			$this->assertSame('{{ document.url }}', $this->fragment['components']['mappings'][$slug]['mapping']['document.url'], $slug);
+		}
+	}//end testTheNotubizFlowReadsPublicMeetingsThenTheirDocuments()
 
 	/**
 	 * The Raadsinformatie catalogue holds the publication schema, narrowed to Woo category infocat008 (REQ-CDH-002).
@@ -233,7 +272,9 @@ class CouncilHarvestFragmentTest extends TestCase {
 			$this->assertNotEmpty($template['required']);
 
 			$flow = $flows[$template['flow']];
-			$this->assertSame($template['synchronization']['slug'], self::node($flow, 'documents')['config']['synchronization']);
+			$paginate = array_values(array_filter($flow['nodes'], static fn (array $node): bool => $node['type'] === 'openconnector.source-paginate'));
+			$this->assertCount(1, $paginate);
+			$this->assertSame($template['synchronization']['slug'], $paginate[0]['config']['synchronization']);
 			$this->assertSame($template['rule']['slug'], self::node($flow, 'file')['config']['rule']);
 		}
 	}//end testEveryTemplateNamesAnExistingIntegriqSourceSlug()
