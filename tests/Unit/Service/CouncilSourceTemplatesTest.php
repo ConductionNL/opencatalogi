@@ -116,8 +116,6 @@ class CouncilSourceTemplatesTest extends TestCase {
 				'organisation_id' => '{{ source.configuration.organisation_id }}',
 				'date_from' => "{{ date('-30 days')|date('Y-m-d H:i:s') }}",
 				'date_to' => "{{ date('+30 days')|date('Y-m-d H:i:s') }}",
-				'format' => 'json',
-				'version' => '1.21.1',
 			],
 			$config['query']
 		);

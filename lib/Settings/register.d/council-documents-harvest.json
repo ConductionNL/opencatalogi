@@ -84,10 +84,6 @@
                     "source": "notubiz-ris-v1",
                     "endpoint": "/events/meetings/{{ meeting.id }}",
                     "method": "GET",
-                    "query": {
-                      "format": "json",
-                      "version": "1.21.1"
-                    },
                     "output": "detail",
                     "responseMapping": {
                       "meeting": "meeting"

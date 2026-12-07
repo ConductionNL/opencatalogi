@@ -323,7 +323,7 @@ class CouncilHarvestFlowTest extends TestCase {
 	 */
 	private function call(array $config, array $item, array $detail): array {
 		$this->assertSame($this->kind['source'], $config['source']);
-		$this->assertSame(['format' => 'json', 'version' => '1.21.1'], $config['query']);
+		$this->assertArrayNotHasKey('query', $config, 'format and version come from the source configuration; repeating them sends each twice');
 		$endpoint = (string)preg_replace_callback(
 			'/\{\{\s*([\w.]+)\s*\}\}/',
 			fn (array $match): string => (string)$this->at(data: $item, path: $match[1]),
