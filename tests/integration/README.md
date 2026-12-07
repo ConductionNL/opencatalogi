@@ -37,9 +37,41 @@ answers 404, a second run on the same instance 429. Both are accepted.
 Every answer was recorded twice on a clean Nextcloud 34 + PostgreSQL 16 with
 OpenRegister main and asserted as seen; no route answered 500.
 
+## opencatalogi-api-flows: seeded success paths
+
+Where the two collections above assert refusals and error paths, this one
+creates real objects and walks them through their lifecycle, asserting the
+stored state after every write and the refusals on the real object:
+
+- `10` a catalogue of its own (published in the past, so anonymous readers
+  see it in `/api/catalogi`), looked up by slug;
+- `20` a listing: create (the field allow-list drops `lastError`), read,
+  update (`catalogusId` is not updatable), list, delete, 404 after;
+- `30` a harvest feed on that catalogue: the 422s for a missing catalogue or
+  schema, create, list, status, rename, delete, 404 after;
+- `40` a feed consumer on that catalogue: create, issue a key (the secret is
+  shown once, never stored in the answer), signed-in readers on, revoke the
+  key, disable;
+- `50` a draft publication: visibility for admin and non-admin, publish
+  refused (`no-documents`), unlist and list again, withdraw refused
+  (`reason-missing`, `wrong-state`), purge the draft, 404 after;
+- `60` a theme and a glossary term served to anonymous readers, gone after
+  their delete;
+- `70` the retention defaults read and written back unchanged;
+- `90` the catalogue removed.
+
+Every object carries a per-run suffix, so the collection runs again on the
+same instance. Measured 7 Dec 2026 on Nextcloud 34 + PostgreSQL 16 with
+OpenRegister main: 76 requests, 136 assertions, green 3 times with the
+300 ms budget injected (dated exceptions in `tests/performance/budget.json`).
+
 ## What is left
 
-Success paths with body assertions for the writes (create a catalog, a
-publication, a Woo request and walk them through their lifecycle), which
-need seeded objects per resource. The feature collections beside these two
-cover some of that already.
+- Publishing and withdrawing a publication that has a document, and the
+  file withdraw/republish moves: OpenRegister refuses uploads until
+  `files_antivirus` has a working scanner (503 `malware-scan-unavailable`),
+  so they cannot be seeded on a clean instance.
+- The portal collections and saved searches act for a signed-in portal
+  reader (DigiD session), not a Nextcloud account; they answer 401 here.
+- Deleting a listing that was already deleted answers 200 "Listing removed"
+  again (the made-up id answers 404).
