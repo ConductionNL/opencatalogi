@@ -33,6 +33,11 @@ interface IntakeForwardInterface {
 	public const ANSWER_KEYS = ['outcome', 'requestId', 'reference', 'dueAt', 'message'];
 
 	/**
+	 * The answer when no app takes the request: dossiq is not installed.
+	 */
+	public const OUTCOME_UNAVAILABLE = 'unavailable';
+
+	/**
 	 * The origin of a request sent through a portal form.
 	 */
 	public const ORIGIN_PORTAL_FORM = 'portal-form';

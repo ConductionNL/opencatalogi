@@ -25,12 +25,12 @@ namespace OCA\OpenCatalogi\Middleware;
 use OCP\AppFramework\Bootstrap\IRegistrationContext;
 
 /**
- * Registers the app's middleware, in the order the framework runs them,
- * including the hand-over middleware: the Woo request routes answer 404
- * without dossiq, and 410 on a change once the requests are read-only
- * (woo-request-intake-hands-over-to-dossiq, REQ-WHD-004 and REQ-WHD-005).
+ * Registers the app's middleware, in the order the framework runs them.
+ * The hand-over middleware went with the Woo request routes
+ * (woo-request-intake-hands-over-to-dossiq, REQ-WHD-006).
  *
  * @spec openspec/changes/archive/2026-11-25-woo-access-boundary-hardening/specs/woo-compliance/spec.md
+ * @spec openspec/changes/woo-request-intake-hands-over-to-dossiq/specs/woo-request-intake/spec.md#requirement-the-release-after-removes-opencatalogis-intake-req-whd-006
  */
 class MiddlewareRegistrar {
 
@@ -42,6 +42,7 @@ class MiddlewareRegistrar {
 	 * @return void
 	 *
 	 * @spec openspec/changes/archive/2026-11-25-woo-access-boundary-hardening/specs/woo-compliance/spec.md
+	 * @spec openspec/changes/woo-request-intake-hands-over-to-dossiq/specs/woo-request-intake/spec.md#requirement-the-release-after-removes-opencatalogis-intake-req-whd-006
 	 */
 	public function register(IRegistrationContext $context): void {
 		// API-Version header and problem details on the JSON API (spec api-documentation).
@@ -52,9 +53,5 @@ class MiddlewareRegistrar {
 
 		// Staging closes every public route to anonymous callers (instance-staging-mode REQ-STG-003).
 		$context->registerMiddleware(StagingMiddleware::class);
-
-		// The Woo request routes once dossiq handles them: 404 without dossiq,
-		// 410 on a change once they are read-only (REQ-WHD-004, REQ-WHD-005).
-		$context->registerMiddleware(HandoverMiddleware::class);
 	}//end register()
 }//end class

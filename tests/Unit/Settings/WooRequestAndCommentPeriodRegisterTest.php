@@ -33,7 +33,6 @@ namespace Unit\Settings;
 
 use DateTimeImmutable;
 use OCA\OpenCatalogi\Contract\CommentPeriodRequest;
-use OCA\OpenCatalogi\Service\Disclosure\WooRequestService;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -174,43 +173,6 @@ class WooRequestAndCommentPeriodRegisterTest extends TestCase {
 		}
 
 	}//end testTheSchemasShipAsAFragment()
-
-	/**
-	 * 🔴 The REAL payload the REAL writer produces is accepted by the REAL schema.
-	 *
-	 * Every key is a declared property, every required property is present, and
-	 * every enum value is a member. This is the check that catches a null against
-	 * a date-time, a property the writer invented, and an enum member the schema
-	 * never listed.
-	 *
-	 * @return void
-	 */
-	public function testTheWriterProducesAPayloadTheSchemaAccepts(): void {
-		$schema = $this->effectiveRegister()['components']['schemas']['wooRequest'];
-		$payload = (new WooRequestService())->receive(
-			input: [
-				'requestedInformation' => 'Every email about the bridge contract.',
-				'requesterName' => 'J. de Vries',
-				'requesterEmail' => 'j@example.org',
-				'requesterPhone' => '+31 6 12345678',
-				'requesterAddress' => 'Dorpsstraat 1, Utrecht',
-				'channel' => 'post',
-			],
-			receivedBy: 'alice',
-			now: new DateTimeImmutable('2026-03-02T09:00:00+00:00')
-		);
-
-		$this->assertPayloadFits(schema: $schema, payload: $payload, slug: 'wooRequest');
-
-		// And again after the term is recorded, because that write adds a
-		// `date-time` property and is the one that would carry a null.
-		$armed = (new WooRequestService())->withTerm(
-			request: $payload,
-			term: ['timer' => 't-1', 'dueAt' => '2026-03-30T09:00:00+00:00', 'extensionCount' => 1]
-		);
-		$this->assertPayloadFits(schema: $schema, payload: $armed, slug: 'wooRequest');
-
-	}//end testTheWriterProducesAPayloadTheSchemaAccepts()
 
 	/**
 	 * 🔴 The comment period writer also produces a payload its schema accepts.

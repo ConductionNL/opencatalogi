@@ -22,7 +22,6 @@ namespace Unit\Repair;
 
 use OCA\OpenCatalogi\Contract\InformationRequestStoreInterface;
 use OCA\OpenCatalogi\Repair\HandWooRequestsToDossiq;
-use OCA\OpenCatalogi\Service\Disclosure\StatutoryTerm;
 use OCA\OpenCatalogi\Service\Handover\HandoverState;
 use OCA\OpenRegister\Kernel\Contracts\TimerChange;
 use OCA\OpenRegister\Kernel\Contracts\TimerSubjectRef;
@@ -135,12 +134,12 @@ class HandWooRequestsToDossiqTest extends TestCase {
 	}//end testTheStepIsRegisteredPostMigration()
 
 	/**
-	 * The step cancels timers under the subject type the statutory term stores them with.
+	 * The step cancels timers under the subject type the removed statutory term stored them with (`object`).
 	 *
 	 * @return void
 	 */
 	public function testTheTimerSubjectTypeIsTheStatutoryTermsOwn(): void {
-		$this->assertSame(expected: StatutoryTerm::SUBJECT_TYPE, actual: HandWooRequestsToDossiq::TIMER_SUBJECT_TYPE);
+		$this->assertSame(expected: 'object', actual: HandWooRequestsToDossiq::TIMER_SUBJECT_TYPE);
 	}//end testTheTimerSubjectTypeIsTheStatutoryTermsOwn()
 
 	/**

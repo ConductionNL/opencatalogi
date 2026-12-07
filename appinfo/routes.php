@@ -114,16 +114,6 @@ return \OCA\OpenCatalogi\Middleware\Support\ApiPathAliases::withVersionedAliases
 		['name' => 'batchReview#approve', 'url' => '/api/woo/batches/{batchId}/approve', 'verb' => 'POST'],
 		['name' => 'batchReview#reject', 'url' => '/api/woo/batches/{batchId}/reject', 'verb' => 'POST'],
 		['name' => 'batchReview#sendBack', 'url' => '/api/woo/assessments/{assessmentId}/send-back', 'verb' => 'POST'],
-		// Woo request intake and the statutory term (woo-request-intake). The
-		// citizen-facing form is portaliq's; this is the API it calls.
-		// terms-report comes BEFORE {requestId} or the wildcard swallows it.
-		['name' => 'wooRequest#receive', 'url' => '/api/woo/requests', 'verb' => 'POST'],
-		['name' => 'wooRequest#termsReport', 'url' => '/api/woo/requests/terms-report', 'verb' => 'GET'],
-		['name' => 'wooRequest#show', 'url' => '/api/woo/requests/{requestId}', 'verb' => 'GET'],
-		['name' => 'wooRequest#extend', 'url' => '/api/woo/requests/{requestId}/extend', 'verb' => 'POST'],
-		['name' => 'wooRequest#pause', 'url' => '/api/woo/requests/{requestId}/pause', 'verb' => 'POST'],
-		['name' => 'wooRequest#resume', 'url' => '/api/woo/requests/{requestId}/resume', 'verb' => 'POST'],
-		['name' => 'wooRequest#attachBatch', 'url' => '/api/woo/requests/{requestId}/batch', 'verb' => 'POST'],
 		// Woo-index harvester-readiness self-check (woo-index-harvester-readiness)
 		['name' => 'wooReadiness#report', 'url' => '/api/woo/readiness', 'verb' => 'GET'],
 		['name' => 'wooReadiness#run', 'url' => '/api/woo/readiness/run', 'verb' => 'POST'],

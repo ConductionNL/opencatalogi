@@ -80,7 +80,7 @@ class HandWooRequestsToDossiq implements IRepairStep {
 	public const TIMER_CLASS = 'OCA\OpenRegister\Service\Flow\Timer\FlowTimerService';
 
 	/**
-	 * The subject type the statutory term's timers are stored under (the same as StatutoryTerm::SUBJECT_TYPE).
+	 * The subject type the statutory term's timers are stored under (the one the removed statutory term used).
 	 */
 	public const TIMER_SUBJECT_TYPE = 'object';
 
