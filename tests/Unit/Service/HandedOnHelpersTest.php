@@ -25,21 +25,16 @@ namespace Unit\Service;
 use DateTimeImmutable;
 use DateTimeInterface;
 use DOMDocument;
-use InvalidArgumentException;
-use OCA\OpenCatalogi\Contract\HandoverStateInterface;
 use OCA\OpenCatalogi\Harvest\WebsiteSitemapFetcher;
-use OCA\OpenCatalogi\Middleware\HandoverMiddleware;
 use OCA\OpenCatalogi\Service\Community\AtomFeedService;
 use OCA\OpenCatalogi\Service\Publication\DepublicationService;
 use OCA\OpenCatalogi\Service\SitemapDocumentMapper;
-use OCP\AppFramework\Http\JSONResponse;
-use OCP\IL10N;
 use PHPUnit\Framework\TestCase;
 use ReflectionMethod;
 use RuntimeException;
 
 /**
- * The handover markers' answers, a catalogue's notices, a late acknowledgement, the mapped reads and a page's HTML.
+ * A catalogue's notices, a late acknowledgement, the mapped reads and a page's HTML.
  */
 class HandedOnHelpersTest extends TestCase {
 
@@ -55,58 +50,6 @@ class HandedOnHelpersTest extends TestCase {
 	private static function call(string $class, string $method, array $args): mixed {
 		$helper = new ReflectionMethod($class, $method);
 		return $helper->invokeArgs(null, $args);
-	}
-
-	/**
-	 * The handover middleware with an l10n that echoes its text.
-	 *
-	 * @return HandoverMiddleware
-	 */
-	private function middleware(): HandoverMiddleware {
-		$l10n = $this->createMock(originalClassName: IL10N::class);
-		$l10n->method('t')->willReturnArgument(0);
-		return new HandoverMiddleware(state: $this->createMock(originalClassName: HandoverStateInterface::class), l10n: $l10n);
-	}
-
-	/**
-	 * Without dossiq the marker answers 404, and a read-only request answers 410.
-	 *
-	 * @return void
-	 */
-	public function testTheTwoMarkersAnswer404And410(): void {
-		$absent = $this->middleware()->afterException(null, 'index', new RuntimeException('opencatalogi-woo-requests-without-dossiq'));
-		$this->assertInstanceOf(expected: JSONResponse::class, actual: $absent);
-		$this->assertSame(expected: 404, actual: $absent->getStatus());
-		$this->assertSame(expected: 'dossiq-not-installed', actual: $absent->getData()['error']);
-
-		$moved = $this->middleware()->afterException(null, 'update', new RuntimeException('opencatalogi-woo-requests-read-only'));
-		$this->assertSame(expected: 410, actual: $moved->getStatus());
-		$this->assertSame(expected: 'handled-by-dossiq', actual: $moved->getData()['error']);
-	}
-
-	/**
-	 * Any other runtime exception is thrown on unchanged.
-	 *
-	 * @return void
-	 */
-	public function testAnotherRuntimeExceptionIsThrownOn(): void {
-		$other = new RuntimeException('something else');
-		try {
-			$this->middleware()->afterException(null, 'index', $other);
-			$this->fail(message: 'The exception was swallowed.');
-		} catch (RuntimeException $thrown) {
-			$this->assertSame(expected: $other, actual: $thrown);
-		}
-	}
-
-	/**
-	 * An exception that is not a runtime exception is thrown on before any marker is read.
-	 *
-	 * @return void
-	 */
-	public function testANonRuntimeExceptionIsThrownOn(): void {
-		$this->expectException(exception: InvalidArgumentException::class);
-		$this->middleware()->afterException(null, 'index', new InvalidArgumentException('opencatalogi-woo-requests-read-only'));
 	}
 
 	/**

@@ -37,7 +37,6 @@ declare(strict_types=1);
 namespace OCA\OpenCatalogi\Portal;
 
 use OCA\OpenCatalogi\Contract\CitizenCollectionServiceInterface;
-use OCA\OpenCatalogi\Contract\InformationRequestIntakeInterface;
 use OCA\OpenCatalogi\Contract\IntakeForwardInterface;
 use OCA\OpenCatalogi\Contract\PortalContributionProviderInterface;
 
@@ -145,16 +144,14 @@ class PortalContributionProvider implements PortalContributionProviderInterface 
 	/**
 	 * Constructor. The manifest itself needs nothing; the dossier service is
 	 * only for `dossierItems()`, which portaliq calls after its own scoped read,
-	 * and the Woo intake only for `receiveWooRequest()`.
+	 * and the forward to dossiq only for `receiveWooRequest()`.
 	 *
 	 * @param CitizenCollectionServiceInterface|null $collections The dossiers.
-	 * @param InformationRequestIntakeInterface|null $wooRequests Mints a Woo request and arms its term.
 	 * @param ServiceStatusIndex|null $statusIndex The service status, for the public index.
 	 * @param IntakeForwardInterface|null $dossiqForward Hands new Woo requests to dossiq while it is installed.
 	 */
 	public function __construct(
 		private readonly ?CitizenCollectionServiceInterface $collections = null,
-		private readonly ?InformationRequestIntakeInterface $wooRequests = null,
 		private readonly ?ServiceStatusIndex $statusIndex = null,
 		private readonly ?IntakeForwardInterface $dossiqForward = null,
 	) {
@@ -206,8 +203,9 @@ class PortalContributionProvider implements PortalContributionProviderInterface 
 	 * Receive a Woo request a citizen sent through a portal form.
 	 *
 	 * The portal (portaliq) calls this from its intake delivery job for a form bound with
-	 * `deliverTo: wooRequest`. opencatalogi mints the reference and arms the
-	 * statutory term; portaliq only reports the outcome to the citizen.
+	 * `deliverTo: wooRequest`. dossiq mints the reference and arms the statutory
+	 * term; OpenCatalogi only forwards the request, and without dossiq it takes
+	 * none (REQ-WHD-006 removed its own intake).
 	 *
 	 * @param array<string, mixed> $answers The citizen's answers, keyed by the request's field names.
 	 * @param string $receivedAt When the citizen sent it (ISO 8601).
@@ -217,6 +215,7 @@ class PortalContributionProvider implements PortalContributionProviderInterface 
 	 * @spec openspec/changes/portal-woo-request-intake/specs/woo-request-intake/spec.md#requirement-a-woo-request-delivered-by-the-portal-arms-its-term-req-wri-008
 	 * @spec openspec/changes/woo-request-intake-hands-over-to-dossiq/specs/woo-request-intake/spec.md#requirement-a-new-request-is-forwarded-to-dossiq-and-minted-only-there-req-whd-002
 	 * @spec openspec/changes/woo-request-intake-hands-over-to-dossiq/specs/woo-request-intake/spec.md#requirement-without-dossiq-opencatalogi-takes-no-woo-requests-req-whd-005
+	 * @spec openspec/changes/woo-request-intake-hands-over-to-dossiq/specs/woo-request-intake/spec.md#requirement-the-release-after-removes-opencatalogis-intake-req-whd-006
 	 */
 	public function receiveWooRequest(array $answers, string $receivedAt = ''): array {
 		// While dossiq is installed it mints the reference and arms the term;
@@ -226,16 +225,12 @@ class PortalContributionProvider implements PortalContributionProviderInterface 
 			return array_intersect_key($answer, array_flip(IntakeForwardInterface::ANSWER_KEYS));
 		}
 
-		// Without dossiq OpenCatalogi takes no Woo requests (REQ-WHD-005).
+		// Without dossiq OpenCatalogi takes no Woo requests (REQ-WHD-005, REQ-WHD-006).
 		if ($this->dossiqForward !== null) {
 			return self::unavailable(message: 'Woo requests are handled by dossiq, which is not installed.');
 		}
 
-		if ($this->wooRequests === null) {
-			return self::unavailable(message: 'The Woo request intake is not available.');
-		}
-
-		return $this->wooRequests->receive(answers: $answers, receivedAt: $receivedAt);
+		return self::unavailable(message: 'The Woo request intake is not available.');
 	}//end receiveWooRequest()
 
 	/**
@@ -247,7 +242,7 @@ class PortalContributionProvider implements PortalContributionProviderInterface 
 	 */
 	private static function unavailable(string $message): array {
 		return [
-			'outcome' => InformationRequestIntakeInterface::OUTCOME_UNAVAILABLE,
+			'outcome' => IntakeForwardInterface::OUTCOME_UNAVAILABLE,
 			'requestId' => '',
 			'reference' => '',
 			'dueAt' => '',

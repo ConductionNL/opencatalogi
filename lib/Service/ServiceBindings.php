@@ -90,8 +90,6 @@ use OCA\OpenCatalogi\Contract\FeedConsumerServiceInterface;
 use OCA\OpenCatalogi\Contract\HarvesterReadinessServiceInterface;
 use OCA\OpenCatalogi\Contract\IndexRegistrationServiceInterface;
 use OCA\OpenCatalogi\Contract\InformationCategoryRegistryInterface;
-use OCA\OpenCatalogi\Contract\InformationRequestIntakeInterface;
-use OCA\OpenCatalogi\Contract\InformationRequestServiceInterface;
 use OCA\OpenCatalogi\Contract\InformationRequestStoreInterface;
 use OCA\OpenCatalogi\Contract\HandoverStateInterface;
 use OCA\OpenCatalogi\Contract\IntakeForwardInterface;
@@ -125,7 +123,6 @@ use OCA\OpenCatalogi\Contract\SettingsServiceInterface;
 use OCA\OpenCatalogi\Contract\SitemapServiceInterface;
 use OCA\OpenCatalogi\Contract\StandardsVersionServiceInterface;
 use OCA\OpenCatalogi\Contract\StatusPageServiceInterface;
-use OCA\OpenCatalogi\Contract\StatutoryTermInterface;
 use OCA\OpenCatalogi\Contract\TransparencyWorkflowServiceInterface;
 use OCA\OpenCatalogi\Contract\UnpublishedOverviewServiceInterface;
 use OCA\OpenCatalogi\Contract\UsageCounterServiceInterface;
@@ -172,12 +169,9 @@ use OCA\OpenCatalogi\Service\Publication\PublishedCollectionsService;
 use OCA\OpenCatalogi\Service\Publication\PublishedRecordView;
 use OCA\OpenCatalogi\Service\Publication\PublicationVersionService;
 use OCA\OpenCatalogi\Service\Withheld\WithheldFromPublication;
-use OCA\OpenCatalogi\Service\Disclosure\StatutoryTerm;
 use OCA\OpenCatalogi\Service\ValueList\CuratedCategoryRegistry;
 use OCA\OpenCatalogi\Service\ValueList\CuratedDocumentTypes;
 use OCA\OpenCatalogi\Service\ValueList\CuratedHandlingTypes;
-use OCA\OpenCatalogi\Service\Disclosure\WooRequestIntake;
-use OCA\OpenCatalogi\Service\Disclosure\WooRequestService;
 use OCA\OpenCatalogi\Service\Disclosure\WooRequestStore;
 use OCA\OpenCatalogi\Service\Publication\PlainLanguageDrafter;
 use OCA\OpenCatalogi\Service\Publication\PlainSummaryProvenance;
@@ -249,7 +243,6 @@ final class ServiceBindings {
 		OoapiServiceInterface::class => OoapiService::class,
 		QualityServiceInterface::class => QualityService::class,
 		DcatSerializerInterface::class => DcatSerializer::class,
-		StatutoryTermInterface::class => StatutoryTerm::class,
 		CitizenCollectionServiceInterface::class => CitizenCollectionService::class,
 		PublicationRuleServiceInterface::class => PublicationRuleService::class,
 		CommentPeriodServiceInterface::class => CommentPeriodService::class,
@@ -268,7 +261,6 @@ final class ServiceBindings {
 		CuratedHandlingTypesInterface::class => CuratedHandlingTypes::class,
 		DiwooCompletenessInterface::class => SitemapDocumentMapper::class,
 		CmsMigrationServiceInterface::class => CmsMigrationService::class,
-		InformationRequestServiceInterface::class => WooRequestService::class,
 		StandardsVersionServiceInterface::class => StandardsVersionService::class,
 		CaseTypeCatalogueServiceInterface::class => CaseTypeCatalogueService::class,
 		IndexRegistrationServiceInterface::class => WooRegistrationService::class,
@@ -290,7 +282,6 @@ final class ServiceBindings {
 		StatusPageServiceInterface::class => StatusPageService::class,
 		AtomFeedServiceInterface::class => AtomFeedService::class,
 		CatalogueFeedReaderInterface::class => CatalogueFeedReader::class,
-		InformationRequestIntakeInterface::class => WooRequestIntake::class,
 		PublicationStateServiceInterface::class => PublicationStateService::class,
 		DraftPurgeServiceInterface::class => DraftPurgeService::class,
 		CollectionShareServiceInterface::class => CollectionShareService::class,

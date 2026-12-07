@@ -376,24 +376,6 @@ class ApplicationRegisterInvariantTest extends TestCase {
 	}//end testTheWooRequestReadOnlyGuardListensOnTheRealPreSaveEvents()
 
 	/**
-	 * The Woo request routes are guarded by the hand-over middleware.
-	 *
-	 * Without it the routes keep answering without dossiq and keep changing
-	 * requests that moved to dossiq.
-	 *
-	 * @return void
-	 *
-	 * @spec openspec/changes/woo-request-intake-hands-over-to-dossiq/tasks.md#task-5.1
-	 */
-	public function testTheWooRequestRoutesAreGuardedByTheHandoverMiddleware(): void {
-		$this->assertMatchesRegularExpression(
-			'/registerMiddleware\(\s*HandoverMiddleware::class\s*\)/',
-			$this->methodBody($this->source($this->registrars()['MiddlewareRegistrar']), 'public function register('),
-			'MiddlewareRegistrar::register() must register HandoverMiddleware'
-		);
-	}//end testTheWooRequestRoutesAreGuardedByTheHandoverMiddleware()
-
-	/**
 	 * The listener that writes a publication's public and officer pages runs on every create (REQ-PTS-001).
 	 *
 	 * @return void

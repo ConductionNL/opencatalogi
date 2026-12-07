@@ -5,17 +5,16 @@ term is case work, and that now happens in dossiq.
 
 ## What changes
 
-- **With dossiq installed, nothing changes for the requester.** A new request,
-  from the portal form or from `POST /apps/opencatalogi/api/woo/requests`, goes
-  to dossiq. Dossiq gives it its reference and its term, and the answer the
-  requester sees is dossiq's.
+- **With dossiq installed, nothing changes for the requester.** A new request
+  from the portal form goes to dossiq. Dossiq gives it its reference and its
+  term, and the answer the requester sees is dossiq's. Officers record a
+  request in dossiq.
 - **The requests already stored in OpenCatalogi move to dossiq** with their
   remaining time, on upgrade. Their old reference still finds them. OpenCatalogi
   stops its own term reminders for every request that moved, so the reminders
   never run twice. A request dossiq could not move keeps its reminders here.
-- **Without dossiq, OpenCatalogi no longer takes Woo requests.** The request
-  routes answer 404, and the portal form answers that the intake is
-  unavailable. Install dossiq to keep taking them. Publishing decisions and
+- **Without dossiq, OpenCatalogi no longer takes Woo requests.** The portal
+  form answers that the intake is unavailable. Install dossiq to keep taking them. Publishing decisions and
   documents works as before.
 
 ## What the administrator sees
@@ -37,12 +36,17 @@ can harvest the publications.
 When a hand-over run leaves no request unmoved, the stored requests become
 read-only and stay so:
 
-- A change through OpenCatalogi's routes (extend, pause, resume, attach a
-  batch) answers 410, naming dossiq.
 - A write through OpenRegister is refused before it is saved, except the
   `migratedTo` and `migratedAt` stamp that dossiq's import writes.
 
-Reading a request and the terms report still work.
+## OpenCatalogi's own intake is removed
+
+The release after the hand-over removes OpenCatalogi's own request intake:
+the `/api/woo/requests` routes (receive, show, terms report, extend, pause,
+resume, attach a batch), and the code behind them that minted a reference and
+armed the statutory term. Every request route answers 404, with or without
+dossiq. The stored requests stay in OpenRegister, read-only, for the record;
+read them there, or follow them in dossiq. The terms report lives in dossiq.
 
 ## Settings
 

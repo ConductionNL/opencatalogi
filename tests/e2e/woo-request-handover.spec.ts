@@ -6,8 +6,9 @@
  *
  * On an instance without dossiq the Woo settings say that Woo requests are
  * handled by dossiq, which is not installed, and link to the app store, and the
- * request intake answers 404. On an instance with dossiq enabled the scenario
- * does not apply and the test skips itself.
+ * request intake answers 404: since REQ-WHD-006 the route no longer exists at
+ * all. On an instance with dossiq enabled the scenario does not apply and the
+ * test skips itself.
  *
  * @e2e openspec/changes/woo-request-intake-hands-over-to-dossiq/specs/woo-request-intake/spec.md#scenario-an-installation-without-dossiq
  */
