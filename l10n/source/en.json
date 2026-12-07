@@ -116,6 +116,11 @@
         "Filter results": "Filter results",
         "First": "First",
         "Force import": "Force import",
+        "_{count} item_::_{count} items_": [
+            "{count} item",
+            "{count} items"
+        ],
+        "{count} item": "{count} item",
         "{count} items": "{count} items",
         "Glossary": "Glossary",
         "Glossary term not found": "Glossary term not found",
@@ -620,6 +625,11 @@
         "Publicly findable": "Publicly findable",
         "Publish {count} attachment": "Publish {count} attachment",
         "Publish {count} attachments": "Publish {count} attachments",
+        "_Publish {count} publication_::_Publish {count} publications_": [
+            "Publish {count} publication",
+            "Publish {count} publications"
+        ],
+        "Publish {count} publication": "Publish {count} publication",
         "Publish {count} publications": "Publish {count} publications",
         "Publish later": "Publish later",
         "Publish now": "Publish now",
@@ -2228,6 +2238,11 @@
         "Title not written: the file is encrypted": "Title not written: the file is encrypted",
         "Title not written: the file could not be read": "Title not written: the file could not be read",
         "Title not written: this file type has no title": "Title not written: this file type has no title",
+        "_Publish {count} of {total} publication_::_Publish {count} of {total} publications_": [
+            "Publish {count} of {total} publication",
+            "Publish {count} of {total} publications"
+        ],
+        "Publish {count} of {total} publication": "Publish {count} of {total} publication",
         "Publish {count} of {total} publications": "Publish {count} of {total} publications",
         "These publications miss a field required to publish and will be skipped:": "These publications miss a field required to publish and will be skipped:",
         "Required to publish": "Required to publish",
@@ -2685,10 +2700,7 @@
         "Show": "Show",
         "Deprecated": "Deprecated",
         "Last refreshed {moment}": "Last refreshed {moment}",
-        "This list cannot be read right now.": "This list cannot be read right now.",
-        "Modified at the source": "Modified at the source",
-        "The keywords of the dataset this publication was harvested from (dcat:keyword).": "The keywords of the dataset this publication was harvested from (dcat:keyword).",
-        "When the source catalogue last changed the dataset this publication was harvested from (dct:modified).": "When the source catalogue last changed the dataset this publication was harvested from (dct:modified)."
+        "This list cannot be read right now.": "This list cannot be read right now."
     },
     "plurals": {}
 }
