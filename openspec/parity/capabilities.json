@@ -7467,8 +7467,8 @@
 			"opencatalogi": "partial",
 			"built": {
 				"state": "built",
-				"owner": "ConductionNL/opencatalogi",
-				"evidence": "lib/Service/Disclosure/WooRequestService.php receive(), mintReference(), withTerm(), receipt(), termsReport(); lib/Controller/WooRequestController.php; lib/Service/Disclosure/WooRequestIntake.php. Main spec status in-progress; open change woo-request-intake-hands-over-to-dossiq moves intake to dossiq.",
+				"owner": "ConductionNL/dossiq",
+				"evidence": "dossiq OCA\\Dossiq\\Woo\\WooRequestIntake::receive() mints the reference and arms the statutory term on a woo-verzoek case (dossiq REQ-WTO-001); OpenCatalogi only forwards new requests (lib/Service/Disclosure/DossiqRequestForward.php, from lib/Portal/PortalContributionProvider.php receiveWooRequest()) and keeps the wooRequest schema read-only for the record. Its own intake, WooRequestController, WooRequestService and StatutoryTerm are removed (woo-request-intake-hands-over-to-dossiq REQ-WHD-006, tests/Unit/AppInfo/RouteRemovalTest.php).",
 				"spec": "openspec/specs/woo-request-intake",
 				"requirement": [
 					"openspec/specs/woo-request-intake :: A Woo request is a record of its own (REQ-WRI-001)",

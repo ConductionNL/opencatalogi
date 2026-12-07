@@ -5,18 +5,21 @@ term is case work, and that now happens in dossiq.
 
 ## What changes
 
-- **With dossiq installed, nothing changes for the requester.** A new request,
-  from the portal form or from `POST /apps/opencatalogi/api/woo/requests`, goes
-  to dossiq. Dossiq gives it its reference and its term, and the answer the
-  requester sees is dossiq's.
+- **With dossiq installed, nothing changes for the requester.** A new request
+  from the portal form goes to dossiq. Dossiq gives it its reference and its
+  term, and the answer the requester sees is dossiq's.
 - **The requests already stored in OpenCatalogi move to dossiq** with their
   remaining time, on upgrade. Their old reference still finds them. OpenCatalogi
   stops its own term reminders for every request that moved, so the reminders
   never run twice. A request dossiq could not move keeps its reminders here.
-- **Without dossiq, OpenCatalogi no longer takes Woo requests.** The request
-  routes answer 404, and the portal form answers that the intake is
-  unavailable. Install dossiq to keep taking them. Publishing decisions and
-  documents works as before.
+- **Without dossiq, OpenCatalogi no longer takes Woo requests.** The portal
+  form answers that the intake is unavailable. Install dossiq to keep taking
+  them. Publishing decisions and documents works as before.
+- **OpenCatalogi's own request routes are gone.** In the release after the
+  hand-over, `/apps/opencatalogi/api/woo/requests` and its routes (receive,
+  show, extend, pause, resume, attach a batch, the terms report) are removed,
+  with OpenCatalogi's own intake and statutory term. Every route answers 404.
+  Read a request and its term in dossiq.
 
 ## What the administrator sees
 
@@ -35,14 +38,9 @@ can harvest the publications.
 ## Read-only
 
 When a hand-over run leaves no request unmoved, the stored requests become
-read-only and stay so:
-
-- A change through OpenCatalogi's routes (extend, pause, resume, attach a
-  batch) answers 410, naming dossiq.
-- A write through OpenRegister is refused before it is saved, except the
-  `migratedTo` and `migratedAt` stamp that dossiq's import writes.
-
-Reading a request and the terms report still work.
+read-only and stay so: a write through OpenRegister is refused before it is
+saved, except the `migratedTo` and `migratedAt` stamp that dossiq's import
+writes. The `wooRequest` schema stays, for the record.
 
 ## Settings
 
