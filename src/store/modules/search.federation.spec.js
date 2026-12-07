@@ -272,13 +272,16 @@ describe('Federation search store (search.ts)', () => {
 		expect(store.error).toBe('An error occurred while searching')
 	})
 
-	it('loads initial results after discovering the facetable fields', async () => {
-		const fetch = answerWith({ results: [] })
+	it('loads initial results and the facetable fields in one request', async () => {
+		const facetable = { '@self': { register: { type: 'terms' } }, object_fields: { status: { type: 'terms' } } }
+		const fetch = answerWith({ results: [{ id: 'p' }], facetable })
 		await store.loadInitialResults()
-		expect(fetch).toHaveBeenCalledTimes(2)
-		expect(queryOf(fetch, 0).get('_limit')).toBe('0')
-		expect(queryOf(fetch, 1).get('_limit')).toBe('20')
-		expect(queryOf(fetch, 1).get('_page')).toBe('1')
+		expect(fetch).toHaveBeenCalledTimes(1)
+		expect(queryOf(fetch, 0).get('_limit')).toBe('20')
+		expect(queryOf(fetch, 0).get('_page')).toBe('1')
+		expect(queryOf(fetch, 0).get('_facetable')).toBe('true')
+		expect(store.getFacetable).toEqual(facetable)
+		expect(store.isFacetsLoading).toBe(false)
 	})
 
 	it('fetches one publication and its relations', async () => {

@@ -133,31 +133,23 @@ describe('federation search store state', () => {
 		expect(store.getActiveFacets).toEqual({})
 	})
 
-	it('discovers facetable fields and loads the first page at the same time', async () => {
-		const calls: string[] = []
-		let finishDiscover: () => void = () => {}
-		vi.spyOn(store, 'discoverFacetableFields').mockImplementation(() => {
-			calls.push('discover:start')
-			return new Promise<void>((resolve) => {
-				finishDiscover = () => {
-					calls.push('discover:end')
-					resolve()
-				}
-			})
-		})
+	it('loads the first page without a separate facet discovery, facets busy meanwhile', async () => {
+		const discover = vi.spyOn(store, 'discoverFacetableFields')
+		let finishSearch: () => void = () => {}
 		const search = vi
 			.spyOn(store, 'searchPublications')
-			.mockImplementation(async () => {
-				calls.push('search')
-			})
+			.mockImplementation(() => new Promise<void>((resolve) => {
+				finishSearch = resolve
+			}))
 
 		const loading = store.loadInitialResults()
-		// The first page is requested while the facet discovery is still open.
-		expect(calls).toEqual(['discover:start', 'search'])
-		finishDiscover()
+		// The first page's answer fills the facetable fields, so the facets show busy until it lands.
+		expect(store.isFacetsLoading).toBe(true)
+		finishSearch()
 		await loading
 
-		expect(calls).toEqual(['discover:start', 'search', 'discover:end'])
+		expect(store.isFacetsLoading).toBe(false)
 		expect(search).toHaveBeenCalledWith({ _limit: 20, _page: 1 })
+		expect(discover).not.toHaveBeenCalled()
 	})
 })
