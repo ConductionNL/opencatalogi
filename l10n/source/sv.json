@@ -942,7 +942,15 @@
         "Show": "Visa",
         "Deprecated": "Utfasad",
         "Last refreshed {moment}": "Senast uppdaterad {moment}",
-        "This list cannot be read right now.": "Listan kan inte läsas just nu."
+        "This list cannot be read right now.": "Listan kan inte läsas just nu.",
+        "_{count} view_::_{count} views_": [
+            "{count} visning",
+            "{count} visningar"
+        ],
+        "_{when}: {count} error_::_{when}: {count} errors_": [
+            "{when}: {count} fel",
+            "{when}: {count} fel"
+        ]
     },
     "plurals": {}
 }
