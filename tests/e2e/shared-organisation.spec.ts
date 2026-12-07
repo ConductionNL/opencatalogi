@@ -30,8 +30,8 @@
  * change's scenario so the build that adds them has its acceptance test
  * waiting; not run in the cloud sandbox.
  *
- * @e2e openspec/changes/publications-reference-the-shared-organisation/specs/shared-organisation/spec.md#scenario-naming-the-unit-is-what-scopes-the-rights REQ-SHO-102
- * @spec openspec/changes/publications-reference-the-shared-organisation/tasks.md#task-6.2
+ * @e2e openspec/specs/shared-organisation/spec.md#scenario-naming-the-unit-is-what-scopes-the-rights REQ-SHO-102
+ * @spec openspec/changes/archive/2026-12-07-publications-reference-the-shared-organisation/tasks.md#task-6.2
  */
 import type { APIRequestContext, Playwright } from '@playwright/test'
 

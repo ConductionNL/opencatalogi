@@ -1938,7 +1938,7 @@ export default {
 		 * from the groups the mount fetched into `currentUserGroups`).
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/publications-reference-the-shared-organisation/tasks.md#task-6.2
+		 * @spec openspec/changes/archive/2026-12-07-publications-reference-the-shared-organisation/tasks.md#task-6.2
 		 */
 		async loadOrganisationOptions() {
 			const isAdmin =

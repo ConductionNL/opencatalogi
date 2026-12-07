@@ -2215,7 +2215,7 @@ class SettingsService implements SettingsServiceInterface {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/publications-reference-the-shared-organisation/specs/shared-organisation/spec.md#requirement-the-organisation-comes-from-openregister-req-sho-101
+	 * @spec openspec/specs/shared-organisation/spec.md#requirement-the-organisation-comes-from-openregister-req-sho-101
 	 */
 	private function resolveSharedOrganisationConfiguration(): void {
 		try {
