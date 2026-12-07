@@ -169,7 +169,7 @@ class SuggestMetadataOnUpload extends QueuedJob {
 			return;
 		}
 
-		$this->jobList->add(self::class, ['attempt' => $next] + $ref);
+		$this->jobList->add(self::class, array_merge($ref, ['attempt' => $next]));
 	}//end again()
 
 	/**

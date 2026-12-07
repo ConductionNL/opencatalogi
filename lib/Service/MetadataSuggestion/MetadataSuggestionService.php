@@ -82,7 +82,8 @@ class MetadataSuggestionService implements MetadataRuleSuggesterInterface {
 	/**
 	 * Why a summary Hermiq wrote is proposed: it names the AI and the language level (REQ-WMS-006).
 	 */
-	public const HERMIQ_SUMMARY_REASON = 'Written with AI: Hermiq wrote this summary in plain language at level B1 from the publication\'s documents. Check it before you accept it.';
+	public const HERMIQ_SUMMARY_REASON = 'Written with AI: Hermiq wrote this summary in plain language at level B1 '
+		. 'from the publication\'s documents. Check it before you accept it.';
 
 	/**
 	 * The longest summary the publication stores, as its schema allows.

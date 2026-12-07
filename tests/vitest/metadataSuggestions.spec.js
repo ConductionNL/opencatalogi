@@ -148,7 +148,15 @@ describe('aiSummaryLabel (REQ-WMS-006)', () => {
 	it('names the editor who checked a summary Hermiq wrote', () => {
 		expect(
 			aiSummaryLabel(
-				[{ field: 'summary', source: 'hermiq', status: 'pending', value: 'x' }, accepted],
+				[
+					{
+						field: 'summary',
+						source: 'hermiq',
+						status: 'pending',
+						value: 'x',
+					},
+					accepted,
+				],
 				{ summary: 'Het college kiest een plek voor de speeltuin. ' },
 				tv,
 			),
@@ -156,9 +164,27 @@ describe('aiSummaryLabel (REQ-WMS-006)', () => {
 	})
 
 	it('shows nothing once the summary changed, or for a pending or a person-written one', () => {
-		expect(aiSummaryLabel([accepted], { summary: 'Door een mens herschreven.' }, tv)).toBe('')
-		expect(aiSummaryLabel([{ ...accepted, status: 'pending' }], { summary: accepted.value }, tv)).toBe('')
-		expect(aiSummaryLabel([{ ...accepted, source: 'rules' }], { summary: accepted.value }, tv)).toBe('')
+		expect(
+			aiSummaryLabel(
+				[accepted],
+				{ summary: 'Door een mens herschreven.' },
+				tv,
+			),
+		).toBe('')
+		expect(
+			aiSummaryLabel(
+				[{ ...accepted, status: 'pending' }],
+				{ summary: accepted.value },
+				tv,
+			),
+		).toBe('')
+		expect(
+			aiSummaryLabel(
+				[{ ...accepted, source: 'rules' }],
+				{ summary: accepted.value },
+				tv,
+			),
+		).toBe('')
 		expect(aiSummaryLabel([accepted], { summary: '' }, tv)).toBe('')
 		expect(aiSummaryLabel(null, null, tv)).toBe('')
 	})

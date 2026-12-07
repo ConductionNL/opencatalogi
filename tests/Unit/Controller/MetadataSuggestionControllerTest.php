@@ -322,7 +322,7 @@ final class MetadataSuggestionControllerTest extends TestCase {
 		$this->hermiq->expects($this->once())->method('propose')
 			->with(
 				'Het college besluit ...',
-				$this->callback(static fn (array $fields): bool => array_column($fields, 'key') === ['wooCategory']),
+				$this->callback(static fn (array $fields): bool => array_column($fields, 'key') === ['wooCategory', 'summary']),
 				'editor'
 			)
 			->willReturn(['wooCategory' => $list[$other]['label'], 'soortHandeling' => 'ontvangst']);
