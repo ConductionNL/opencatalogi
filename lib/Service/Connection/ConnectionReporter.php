@@ -263,9 +263,12 @@ class ConnectionReporter implements ConnectionReporterInterface {
 	/**
 	 * Ask integriq to resolve every connection whose config keys a save wrote.
 	 *
-	 * Clears that connection's report memory too, so the next outcome reports
-	 * at once instead of waiting out the hour. Integriq decides the status
-	 * (design D6). Never throws.
+	 * Only a throttled connection keeps a report memory, and none of the
+	 * connections a save refreshes is throttled today, so a refresh leaves
+	 * the broadcast memory alone and their next outcome reports at once
+	 * anyway. Should a refreshed connection become throttled, its memory is
+	 * cleared here so its next outcome does not wait out the hour. Integriq
+	 * decides the status (design D6). Never throws.
 	 *
 	 * @param array<int, string> $savedKeys The app-config keys the save wrote.
 	 *
@@ -294,12 +297,14 @@ class ConnectionReporter implements ConnectionReporterInterface {
 	}//end refreshFromSave()
 
 	/**
-	 * Clear one connection's report memory and ask integriq to resolve it again.
+	 * Clear one connection's report memory, when it keeps one, and ask integriq to resolve it again.
 	 *
 	 * @param string $key The connection key.
 	 * @param string $eventClass The refresh event class.
 	 *
 	 * @return bool True when the refresh was sent.
+	 *
+	 * @spec openspec/specs/app-connections/spec.md#requirement-req-oc-conn-002-a-save-asks-integriq-to-look-again
 	 */
 	private function refresh(string $key, string $eventClass): bool {
 		$this->forget(key: $key);
@@ -436,9 +441,14 @@ class ConnectionReporter implements ConnectionReporterInterface {
 	/**
 	 * Clear the report memory of one connection.
 	 *
+	 * Only a throttled connection keeps one; for any other key this does
+	 * nothing, so no app-config write follows a refresh.
+	 *
 	 * @param string $key The connection key.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/app-connections/spec.md#requirement-req-oc-conn-002-a-save-asks-integriq-to-look-again
 	 */
 	private function forget(string $key): void {
 		if (in_array($key, self::THROTTLED_KEYS, true) === false) {
