@@ -14,9 +14,9 @@
  * @spec openspec/changes/officer-flow-accessibility/specs/officer-accessibility/spec.md#requirement-every-officer-page-passes-axe-at-wcag-22-aa-req-ofa-001
  */
 
+const { parse } = require('@vue/compiler-sfc')
 const fs = require('fs')
 const path = require('path')
-const { parse } = require('@vue/compiler-sfc')
 
 const source = fs.readFileSync(path.join(__dirname, 'Dashboard.vue'), 'utf8')
 const template = parse(source).descriptor.template.ast
@@ -42,9 +42,9 @@ function byClass(className) {
 	return elements(template).find((el) =>
 		el.props.some(
 			(p) =>
-				p.type === 6 &&
-				p.name === 'class' &&
-				p.value?.content.split(/\s+/).includes(className),
+				p.type === 6
+				&& p.name === 'class'
+				&& p.value?.content.split(/\s+/).includes(className),
 		),
 	)
 }
@@ -59,7 +59,8 @@ function byClass(className) {
 function attr(el, name) {
 	for (const p of el.props) {
 		if (p.type === 6 && p.name === name) return p.value?.content
-		if (p.type === 7 && p.name === 'bind' && p.arg?.content === name) return p.exp?.content
+		if (p.type === 7 && p.name === 'bind' && p.arg?.content === name)
+			return p.exp?.content
 	}
 	return undefined
 }
