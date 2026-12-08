@@ -226,7 +226,7 @@ describe('remediationHints', () => {
 
 	it("translates the hint of a known reason in the app's domain", () => {
 		expect(remediationHintFor('http-404', t)).toBe(
-			'[opencatalogi] Not found (404) — check webserver routing/rewrites for this URL.',
+			'[opencatalogi] Not found (404). Check webserver routing/rewrites for this URL.',
 		)
 		expect(remediationHintFor('url-mismatch', t)).toBe(
 			"[opencatalogi] The registered URL does not match this instance's public base URL.",

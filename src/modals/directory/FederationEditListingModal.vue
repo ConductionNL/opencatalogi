@@ -152,7 +152,7 @@ export default {
 					{{
 						t(
 							'opencatalogi',
-							'Directory URL is read-only. To point at a different peer, remove this listing and add the new URL — the cached sync-state belongs to the current peer identity.',
+							'Directory URL is read-only. To point at a different peer, remove this listing and add the new URL: the cached sync-state belongs to the current peer identity.',
 						)
 					}}
 				</span>
