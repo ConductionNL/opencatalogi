@@ -176,9 +176,15 @@ final class PublicationVersionControllerTest extends TestCase {
 	public function testAVersionOfAPublicationThatIsNoLongerPublicIs404(): void {
 		$controller = $this->controller(current: ['error' => 'not found'], route: ['version' => '1', 'fileId' => '1005'], with: ['status' => 404]);
 
-		$this->assertSame(expected: 404, actual: $controller->index(catalogSlug: 'woo', id: self::UUID)->getStatus());
-		$this->assertSame(expected: 404, actual: $controller->show(catalogSlug: 'woo', id: self::UUID)->getStatus());
-		$this->assertSame(expected: 404, actual: $controller->document(catalogSlug: 'woo', id: self::UUID)->getStatus());
+		$responses = [
+			$controller->index(catalogSlug: 'woo', id: self::UUID),
+			$controller->show(catalogSlug: 'woo', id: self::UUID),
+			$controller->document(catalogSlug: 'woo', id: self::UUID),
+		];
+		foreach ($responses as $response) {
+			$this->assertSame(expected: 404, actual: $response->getStatus());
+			$this->assertSame(expected: 'unknown-version', actual: $response->getData()['error']);
+		}
 	}//end testAVersionOfAPublicationThatIsNoLongerPublicIs404()
 
 	/**
@@ -190,7 +196,10 @@ final class PublicationVersionControllerTest extends TestCase {
 		$withdrawn = self::corrected(extra: ['depublicationDate' => '2026-02-01T00:00:00+00:00']);
 		$controller = $this->controller(current: $withdrawn, route: ['version' => '1']);
 
-		$this->assertSame(expected: 404, actual: $controller->show(catalogSlug: 'woo', id: self::UUID)->getStatus());
+		$response = $controller->show(catalogSlug: 'woo', id: self::UUID);
+
+		$this->assertSame(expected: 404, actual: $response->getStatus());
+		$this->assertSame(expected: 'unknown-version', actual: $response->getData()['error']);
 	}//end testAWithdrawnPublicationReadBySignedInCallerIs404()
 
 	/**
@@ -202,8 +211,14 @@ final class PublicationVersionControllerTest extends TestCase {
 		$unknownVersion = $this->controller(current: self::corrected(), route: ['version' => '2']);
 		$unknownDocument = $this->controller(current: self::corrected(), route: ['version' => '1', 'fileId' => '77']);
 
-		$this->assertSame(expected: 404, actual: $unknownVersion->show(catalogSlug: 'woo', id: self::UUID)->getStatus());
-		$this->assertSame(expected: 404, actual: $unknownDocument->document(catalogSlug: 'woo', id: self::UUID)->getStatus());
+		$responses = [
+			$unknownVersion->show(catalogSlug: 'woo', id: self::UUID),
+			$unknownDocument->document(catalogSlug: 'woo', id: self::UUID),
+		];
+		foreach ($responses as $response) {
+			$this->assertSame(expected: 404, actual: $response->getStatus());
+			$this->assertSame(expected: 'unknown-version', actual: $response->getData()['error']);
+		}
 	}//end testAnUnknownVersionOrDocumentIs404()
 
 	/**
