@@ -1490,16 +1490,24 @@ class DirectoryService implements DirectoryServiceInterface {
 	 *
 	 * @param mixed $data The decoded peer response
 	 *
+	 * A search result without a numeric `total`, and a bare list (which has no
+	 * `total` key at all), count their own results.
+	 *
 	 * @return array|null The results, facets and total, or null when the answer is unusable
 	 *
 	 * @spec openspec/specs/federation/spec.md
 	 */
 	private function parsePeerPublications(mixed $data): ?array {
 		if (isset($data['results']) === true && is_array($data['results']) === true) {
+			$total = count($data['results']);
+			if (is_int($data['total'] ?? null) === true) {
+				$total = $data['total'];
+			}
+
 			return [
 				'results' => $data['results'],
 				'facets' => ($data['facets'] ?? []),
-				'total' => $data['total'],
+				'total' => $total,
 			];
 		}
 
@@ -1507,7 +1515,7 @@ class DirectoryService implements DirectoryServiceInterface {
 			return [
 				'results' => $data,
 				'facets' => [],
-				'total' => $data['total'],
+				'total' => count($data),
 			];
 		}
 
