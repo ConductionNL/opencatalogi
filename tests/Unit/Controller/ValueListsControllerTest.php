@@ -188,6 +188,20 @@ class ValueListsControllerTest extends TestCase {
 	}//end testTheSchemeFilterAndTheRefreshMoment()
 
 	/**
+	 * An unreadable stored refresh state leaves every row without a refresh moment rather than failing.
+	 *
+	 * @return void
+	 */
+	public function testAnUnreadableRefreshStateGivesNoRefreshMoment(): void {
+		$data = $this->controller(params: ['scheme' => 'documentsoorten'], refreshState: 'not json')->index()->getData();
+
+		$this->assertNotEmpty($data['results']);
+		foreach ($data['results'] as $row) {
+			$this->assertNull($row['lastRefreshAt']);
+		}
+	}//end testAnUnreadableRefreshStateGivesNoRefreshMoment()
+
+	/**
 	 * An unknown scheme is a 400 naming the schemes, not an empty list.
 	 *
 	 * @return void

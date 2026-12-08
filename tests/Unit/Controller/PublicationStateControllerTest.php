@@ -1089,6 +1089,19 @@ class PublicationStateControllerTest extends TestCase {
 		$this->assertTrue($this->saves[0]['rbac']);
 	}
 
+	/** REQ-PPW-003: publish again that OpenRegister refuses to save answers 400 not-saved with its message. */
+	public function testPublishAgainThatCannotBeSavedIsNotSaved(): void {
+		$this->publication = ['id' => 'p1', 'status' => 'published', 'publicationDate' => '2026-09-01T09:00:00+00:00', 'depublicationDate' => '2026-09-29T09:00:00+00:00'];
+		$this->rights->method('mayUpdate')->willReturn(true);
+		$this->failingSchema = 'publication_schema';
+
+		$response = $this->controller->publish('p1');
+
+		$this->assertSame(Http::STATUS_BAD_REQUEST, $response->getStatus());
+		$this->assertSame(['error' => 'not-saved', 'message' => 'The save was refused.'], $response->getData());
+		$this->assertCount(1, $this->saves);
+	}
+
 	/**
 	 * REQ-PPW-003 with the 25 Nov 2026 decision: publishing a withdrawn, frozen publication again first lifts the
 	 * withdrawal's freeze in OpenRegister with the editor's reason, then publishes.

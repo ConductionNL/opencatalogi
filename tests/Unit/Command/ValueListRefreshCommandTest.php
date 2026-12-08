@@ -61,4 +61,18 @@ class ValueListRefreshCommandTest extends TestCase {
 		$this->assertSame($results, json_decode($tester->getDisplay(), true));
 	}//end testAllRefreshedExitsZeroAndJsonIsTheResults()
 
+	/**
+	 * An unknown --output format is wrong usage and refreshes nothing.
+	 *
+	 * @return void
+	 */
+	public function testAnUnknownOutputFormatExitsTwo(): void {
+		$refresh = $this->createMock(ValueListRefreshInterface::class);
+		$refresh->expects($this->never())->method('refreshAll');
+		$tester = new CommandTester(new ValueListRefreshCommand($refresh));
+
+		$this->assertSame(2, $tester->execute(['--output' => 'yaml']));
+		$this->assertSame("Error: --output must be plain or json, not yaml.\n", $tester->getDisplay());
+	}//end testAnUnknownOutputFormatExitsTwo()
+
 }//end class

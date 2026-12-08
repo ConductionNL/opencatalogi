@@ -121,6 +121,37 @@ class RegisterSchemaLinkGoldenTest extends TestCase {
 	}//end testReconcileMatchesTheRecording()
 
 	/**
+	 * OpenRegister disappearing between the register update and the table provisioning
+	 * (the MagicMapper is no longer available) leaves the link written, provisions no
+	 * table and does not escape reconcile().
+	 *
+	 * @return void
+	 */
+	public function testWithoutTheMagicMapperNoTableIsProvisionedAndNothingEscapes(): void {
+		$this->log = [];
+		$register = $this->register(world: ['register' => 'import', 'held' => [], 'config' => []]);
+
+		$mapper = $this->getMockBuilder(RegisterMapper::class)->disableOriginalConstructor()->onlyMethods(['update'])->getMock();
+		$mapper->expects($this->once())->method('update')->with($register)->willReturn($register);
+		$container = $this->createMock(ContainerInterface::class);
+		$container->method('get')->willReturnCallback(
+			fn (string $id) => match ($id) {
+				'OCA\OpenRegister\Db\RegisterMapper' => $mapper,
+				default => throw new RuntimeException('MagicMapper must not be fetched: ' . $id),
+			}
+		);
+		$appManager = $this->createMock(IAppManager::class);
+		$appManager->method('getInstalledApps')->willReturnOnConsecutiveCalls(['openregister'], []);
+
+		(new RegisterSchemaLinkService($container, $appManager))->reconcile(
+			importResult: ['registers' => [$register], 'schemas' => [$this->schema(schema: [29, 'document'])]]
+		);
+
+		$this->assertContains('setSchemas', array_column($this->log, 0));
+		$this->assertNotContains('ensureTable', array_column($this->log, 0));
+	}//end testWithoutTheMagicMapperNoTableIsProvisionedAndNothingEscapes()
+
+	/**
 	 * A register double that logs what is written to it.
 	 *
 	 * @param array<string, mixed> $world The world.

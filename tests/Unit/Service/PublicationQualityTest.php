@@ -111,4 +111,29 @@ final class PublicationQualityTest extends TestCase {
 		$this->container = $container;
 		$this->assertNull($this->service()->score(catalog: self::CATALOG, catalogSlug: 'woo', id: 'p-1'));
 	}
+
+	public function testAnEntityFoundIsReadThroughItsJsonSerialisation(): void {
+		$publication = ['id' => 'p-1', 'title' => 'Besluit'];
+		$this->readable['7/21/p-1'] = new class($publication) implements \JsonSerializable {
+			public function __construct(private array $data) {
+			}
+
+			public function jsonSerialize(): array {
+				return $this->data;
+			}
+		};
+		$this->dcat->expects($this->once())->method('buildPublicationDataset')->with(self::CATALOG, 'woo', $publication)->willReturn(['n' => 1]);
+		$this->quality->method('scoreDataset')->willReturn(['total' => 9, 'dimensions' => [], 'missing' => []]);
+
+		$this->assertSame(9, $this->service()->score(catalog: self::CATALOG, catalogSlug: 'woo', id: 'p-1')['total']);
+		$this->assertCount(1, $this->searches);
+	}
+
+	public function testAHitThatIsNotAnObjectOrArrayIsSkipped(): void {
+		$this->readable['7/21/p-1'] = 'garbage';
+		$this->dcat->expects($this->never())->method('buildPublicationDataset');
+
+		$this->assertNull($this->service()->score(catalog: self::CATALOG, catalogSlug: 'woo', id: 'p-1'));
+		$this->assertCount(4, $this->searches);
+	}
 }

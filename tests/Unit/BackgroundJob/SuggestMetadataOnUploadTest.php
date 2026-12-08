@@ -147,4 +147,30 @@ final class SuggestMetadataOnUploadTest extends TestCase {
 		$this->assertSame(expected: [], actual: $this->asked);
 		$this->assertSame(expected: [], actual: $this->requeued);
 	}//end testWithoutHermiqOrAFullArgumentNothingHappens()
+
+	/**
+	 * A Hermiq failure is logged with the publication and not raised, and the job is not queued again.
+	 *
+	 * @spec openspec/changes/archive/2026-12-07-woo-metadata-suggestions/specs/woo-metadata-suggestions/spec.md#requirement-suggestions-are-made-when-a-document-is-uploaded-req-wms-005
+	 *
+	 * @return void
+	 */
+	public function testAHermiqFailureIsLoggedNotRaised(): void {
+		$uploads = $this->createMock(HermiqUploadSuggesterInterface::class);
+		$uploads->method('isAvailable')->willReturn(true);
+		$uploads->method('hasText')->willReturn(true);
+		$failure = new \RuntimeException('Hermiq is down');
+		$uploads->method('suggest')->willThrowException($failure);
+		$jobList = $this->createMock(IJobList::class);
+		$jobList->expects($this->never())->method('add');
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->expects($this->once())->method('error')->with(
+			'[SuggestMetadataOnUpload] no Hermiq suggestions for pub-1: Hermiq is down',
+			['exception' => $failure]
+		);
+
+		$job = new SuggestMetadataOnUpload($this->createMock(ITimeFactory::class), $jobList, $uploads, $logger);
+		$this->runJob($job, SuggestMetadataOnUpload::argument(register: '5', schema: '7', id: 'pub-1', fileId: 42, userId: 'editor'));
+	}//end testAHermiqFailureIsLoggedNotRaised()
+
 }//end class
