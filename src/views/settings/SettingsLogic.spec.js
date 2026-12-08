@@ -289,11 +289,11 @@ describe('Settings remediationHint', () => {
 		],
 		[
 			'no-publications-found',
-			'Skipped — no publication URL was found to sample.',
+			'Skipped: no publication URL was found to sample.',
 		],
 		[
 			'request-cap-reached',
-			'Skipped — the per-run outbound request cap was reached.',
+			'Skipped: the per-run outbound request cap was reached.',
 		],
 		['not-registered', 'Not yet registered with the Woo-index.'],
 		['registration-pending', 'Registration requested but not yet confirmed.'],
