@@ -100,6 +100,18 @@ class SourceAbsenceTest extends TestCase {
 		$this->assertSame('2026-11-15T12:00:00+00:00', $garbage['depublicationDate']);
 	}
 
+	/** Without a moment, an unreadable end date takes the publication down at the current UTC time. */
+	public function testWithoutAMomentItDepublishesAtTheCurrentTime(): void {
+		$before = time();
+		$result = $this->absence->depublished(['sourceEndedAt' => 'not a date']);
+		$after  = time();
+
+		$this->assertStringEndsWith('+00:00', $result['depublicationDate']);
+		$at = (new \DateTimeImmutable($result['depublicationDate']))->getTimestamp();
+		$this->assertGreaterThanOrEqual($before, $at);
+		$this->assertLessThanOrEqual($after, $at);
+	}
+
 	/** A later scheduled depublication is brought forward. */
 	public function testALaterScheduledDepublicationIsBroughtForward(): void {
 		$result = $this->absence->depublished(

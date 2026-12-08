@@ -210,6 +210,20 @@ class CaseDocumentsTest extends TestCase {
 	}//end testACaseWithoutFilesHasNoDocuments()
 
 	/**
+	 * A file entry that is not a record is skipped, the others still become documents.
+	 *
+	 * @return void
+	 */
+	public function testAFileEntryThatIsNotARecordIsSkipped(): void {
+		$this->files->files['req-30'] = ['broken', ['id' => 601, 'title' => 'notulen.pdf', 'mimetype' => 'application/pdf']];
+
+		$this->assertSame(
+			[['documentReference' => '601', 'fileName' => 'notulen.pdf', 'fileType' => 'application/pdf']],
+			$this->caseDocuments()->forCase(caseReference: 'WOO-2026-030')
+		);
+	}//end testAFileEntryThatIsNotARecordIsSkipped()
+
+	/**
 	 * An unknown reference is refused, naming it.
 	 *
 	 * @return void

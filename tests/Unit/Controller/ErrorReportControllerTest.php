@@ -316,6 +316,27 @@ class ErrorReportControllerTest extends TestCase {
 	}//end testAReportIsStoredAndTheModeratorsAreNotified()
 
 	/**
+	 * Moderator entries that are not group ids, or name a group that does not exist, are skipped;
+	 * a member of two moderator groups is notified once.
+	 *
+	 * @return void
+	 */
+	public function testModeratorRecipientsSkipUnknownGroupsAndDeduplicate(): void {
+		$member = $this->createMock(IUser::class);
+		$member->method('getUID')->willReturn('redacteur');
+		$group = $this->createMock(IGroup::class);
+		$group->method('getUsers')->willReturn([$member]);
+		$groups = $this->createMock(IGroupManager::class);
+		$groups->expects($this->exactly(3))->method('get')->willReturnCallback(
+			static fn (string $gid): ?IGroup => (in_array($gid, ['a', 'b'], true) === true ? $group : null)
+		);
+		$entity = new ObjectEntity();
+		$entity->setObject(['moderators' => ['a', '', 42, 'gone', 'b']]);
+
+		$this->assertSame(['redacteur'], (new ModeratorRecipients(groups: $groups))->resolve($entity, []));
+	}//end testModeratorRecipientsSkipUnknownGroupsAndDeduplicate()
+
+	/**
 	 * A catalogue that did not opt in takes nothing.
 	 *
 	 * @return void

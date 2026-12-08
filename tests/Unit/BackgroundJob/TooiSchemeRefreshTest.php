@@ -484,6 +484,22 @@ class TooiSchemeRefreshTest extends TestCase {
 	}//end testTheAuditTrailSwitchIsReadFromOpenRegister()
 
 	/**
+	 * The stored refresh results read back as an array, and anything unreadable reads as none.
+	 *
+	 * @return void
+	 */
+	public function testTheStoredResultsReadBackOrAreEmpty(): void {
+		$time = $this->createMock(originalClassName: ITimeFactory::class);
+		$stored = $this->createMock(originalClassName: IAppConfig::class);
+		$stored->method('getValueString')->willReturn('{"tooi":{"ok":true}}');
+		$broken = $this->createMock(originalClassName: IAppConfig::class);
+		$broken->method('getValueString')->willReturn('not json');
+
+		$this->assertSame(expected: ['tooi' => ['ok' => true]], actual: (new ValueListRefreshState(config: $stored, time: $time))->results());
+		$this->assertSame(expected: [], actual: (new ValueListRefreshState(config: $broken, time: $time))->results());
+	}//end testTheStoredResultsReadBackOrAreEmpty()
+
+	/**
 	 * A category renamed at the source is renamed in the register, and the
 	 * concept's audit trail gains one row naming the system as actor, the time,
 	 * and the label before and after. The rows are read back through
