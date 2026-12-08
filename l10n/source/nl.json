@@ -436,7 +436,7 @@
         "Directory added": "Directory toegevoegd",
         "Directory Listing": "Directory-vermelding",
         "Directory successfully synchronized": "Directory succesvol gesynchroniseerd",
-        "Directory URL is read-only. To point at a different peer, remove this listing and add the new URL — the cached sync-state belongs to the current peer identity.": "Directory URL is alleen-lezen. Om naar een andere peer te wijzen, verwijder deze listing en voeg de nieuwe URL toe — de gecachete sync-status hoort bij de huidige peer-identiteit.",
+        "Directory URL is read-only. To point at a different peer, remove this listing and add the new URL — the cached sync-state belongs to the current peer identity.": "Directory URL is alleen-lezen. Om naar een andere peer te wijzen, verwijder deze listing en voeg de nieuwe URL toe. De gecachete sync-status hoort bij de huidige peer-identiteit.",
         "Directory URL:": "Directory-URL:",
         "Directory:": "Directory:",
         "Do you want to copy {name}?": "Wilt u {name} kopiëren?",
