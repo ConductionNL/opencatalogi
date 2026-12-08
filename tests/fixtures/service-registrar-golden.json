@@ -466,6 +466,11 @@
     ],
     [
         "alias",
+        "OCA\\OpenCatalogi\\Contract\\HermiqUploadSuggesterInterface",
+        "OCA\\OpenCatalogi\\Service\\MetadataSuggestion\\HermiqUploadSuggestions"
+    ],
+    [
+        "alias",
         "OCA\\OpenCatalogi\\Contract\\MetadataSuggestionStoreInterface",
         "OCA\\OpenCatalogi\\Service\\MetadataSuggestion\\MetadataSuggestionStore"
     ],
