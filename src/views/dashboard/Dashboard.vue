@@ -212,7 +212,15 @@
 
 			<!-- Popular Search Terms widget -->
 			<template #widget-popular-searches>
-				<div class="search-terms-content">
+				<!-- The term list scrolls inside its grid cell once enough searches
+					are counted, and holds nothing focusable: tabindex lets a keyboard
+					user reach and scroll it (axe scrollable-region-focusable, WCAG
+					2.1.1); role and name tell a screen reader what it is. -->
+				<div
+					class="search-terms-content"
+					role="region"
+					:aria-label="t('opencatalogi', 'Popular Search Terms')"
+					tabindex="0">
 					<div v-if="!loaded.searches" class="widget-empty">
 						<NcLoadingIcon :size="32" />
 					</div>
