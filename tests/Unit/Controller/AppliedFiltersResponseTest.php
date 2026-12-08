@@ -48,6 +48,8 @@ use RuntimeException;
  * @uses \OCA\OpenCatalogi\Service\CatalogScopeIds
  * @uses \OCA\OpenCatalogi\Controller\AnswersCacheably
  * @uses \OCA\OpenCatalogi\Controller\AnswersCrossOriginSearchRequests
+ * @uses \OCA\OpenCatalogi\Controller\ResolvesAllowedOrigin
+ * @uses \OCA\OpenCatalogi\Controller\AnswersCrossOriginReadRequests
  * @uses \OCA\OpenCatalogi\Controller\CorsAllowlist
  * @uses \OCA\OpenCatalogi\Controller\CorsSettings
  * @uses \OCA\OpenCatalogi\Middleware\Support\ApiPathAliases

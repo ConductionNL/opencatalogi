@@ -14,6 +14,7 @@ declare(strict_types=1);
 
 namespace Unit\Service\MetadataSuggestion;
 
+use OCA\OpenCatalogi\Exception\RequestRefusedException;
 use OCA\OpenCatalogi\Contract\OpenRegisterLookupInterface;
 use OCA\OpenCatalogi\Exception\MetadataSuggestionRefusedException;
 use OCA\OpenCatalogi\Service\MetadataSuggestion\HermiqMetadataClient;
@@ -31,7 +32,6 @@ use OCA\OpenCatalogi\Exception\RequestRefusedException;
 
 /**
  * Hermiq is asked about the publication's open fields and each proposal is stored as a new suggestion.
- * @uses \OCA\OpenCatalogi\Exception\RequestRefusedException
  */
 #[CoversClass(MetadataSuggestionDecisions::class)]
 #[UsesClass(RequestRefusedException::class)]

@@ -39,6 +39,8 @@ use OCP\IL10N;
 use OCP\IRequest;
 use OCP\IUser;
 use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use ReflectionMethod;
@@ -54,6 +56,13 @@ use ReflectionMethod;
  * @uses \OCA\OpenCatalogi\Controller\AnswersCrossOriginSearchRequests
  * @uses \OCA\OpenCatalogi\Controller\ResolvesAllowedOrigin
  */
+#[CoversClass(\OCA\OpenCatalogi\Controller\ErrorReportController::class)]
+#[CoversClass(\OCA\OpenCatalogi\Service\ErrorReport\ErrorReportIntake::class)]
+#[CoversClass(\OCA\OpenCatalogi\Service\ErrorReport\ModeratorRecipients::class)]
+#[UsesClass(\OCA\OpenCatalogi\Service\Publication\DocumentFacts::class)]
+#[UsesClass(\OCA\OpenCatalogi\Controller\CorsAllowlist::class)]
+#[UsesClass(\OCA\OpenCatalogi\Controller\AnswersCrossOriginSearchRequests::class)]
+#[UsesClass(\OCA\OpenCatalogi\Controller\ResolvesAllowedOrigin::class)]
 class ErrorReportControllerTest extends TestCase {
 
 	private const PUBLICATION = [

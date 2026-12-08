@@ -47,6 +47,7 @@ use RuntimeException;
  * @uses \OCA\OpenCatalogi\Controller\AnswersCrossOriginSearchRequests
  * @uses \OCA\OpenCatalogi\Controller\ResolvesAllowedOrigin
  * @uses \OCA\OpenCatalogi\Controller\CorsAllowlist
+ * @uses \OCA\OpenCatalogi\Controller\AnswersCrossOriginReadRequests
  */
 final class PublicationVersionControllerTest extends TestCase {
 

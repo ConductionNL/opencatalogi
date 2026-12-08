@@ -23,37 +23,39 @@ namespace Unit\Controller;
 require_once __DIR__ . '/SubjectControllerFixture.php';
 
 use OCA\OpenCatalogi\Controller\AnswersCrossOriginSearchRequests;
+use OCA\OpenCatalogi\Controller\AnswersCrossOriginListRequests;
+use OCA\OpenCatalogi\Controller\SendsListCorsHeaders;
+use OCA\OpenCatalogi\Controller\ResolvesAllowedOrigin;
 use OCA\OpenCatalogi\Controller\CorsAllowlist;
 use OCA\OpenCatalogi\Controller\CorsSettings;
 use OCA\OpenCatalogi\Controller\ListsConfiguredObjects;
 use OCA\OpenCatalogi\Controller\ThemesController;
+use OCA\OpenCatalogi\Service\AppliedFilters;
 use OCA\OpenCatalogi\Service\CallerScope;
 use OCA\OpenCatalogi\Service\Subject\SubjectPublications;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Unit\Service\Subject\FakeSubjectRegister;
-use OCA\OpenCatalogi\Controller\ResolvesAllowedOrigin;
-use OCA\OpenCatalogi\Controller\AnswersCrossOriginListRequests;
-use OCA\OpenCatalogi\Controller\SendsListCorsHeaders;
-use OCA\OpenCatalogi\Service\AppliedFilters;
 
 /**
  * Unit tests for the featured subjects.
- * @uses \OCA\OpenCatalogi\Controller\AnswersCrossOriginSearchRequests
- * @uses \OCA\OpenCatalogi\Controller\ListsConfiguredObjects
  */
 #[CoversClass(ThemesController::class)]
+#[UsesClass(AppliedFilters::class)]
+#[UsesClass(AnswersCrossOriginListRequests::class)]
+#[UsesClass(SendsListCorsHeaders::class)]
+#[UsesClass(ResolvesAllowedOrigin::class)]
 #[UsesClass(SubjectPublications::class)]
 #[UsesClass(CorsSettings::class)]
 #[UsesClass(CallerScope::class)]
 #[UsesClass(AnswersCrossOriginSearchRequests::class)]
+#[UsesClass(\OCA\OpenCatalogi\Controller\ResolvesAllowedOrigin::class)]
 #[UsesClass(CorsAllowlist::class)]
 #[UsesClass(ListsConfiguredObjects::class)]
-#[UsesClass(ResolvesAllowedOrigin::class)]
-#[UsesClass(AnswersCrossOriginListRequests::class)]
-#[UsesClass(SendsListCorsHeaders::class)]
-#[UsesClass(AppliedFilters::class)]
+#[UsesClass(\OCA\OpenCatalogi\Controller\AnswersCrossOriginListRequests::class)]
+#[UsesClass(\OCA\OpenCatalogi\Controller\SendsListCorsHeaders::class)]
+#[UsesClass(\OCA\OpenCatalogi\Service\AppliedFilters::class)]
 class FeaturedThemesTest extends TestCase {
 	use SubjectControllerFixture;
 
