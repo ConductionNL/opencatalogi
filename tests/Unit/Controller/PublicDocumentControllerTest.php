@@ -37,6 +37,8 @@ use OCP\IL10N;
 use OCP\IRequest;
 use OCP\IURLGenerator;
 use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
@@ -52,6 +54,14 @@ use Psr\Log\LoggerInterface;
  * @uses \OCA\OpenCatalogi\Controller\AnswersCrossOriginSearchRequests
  * @uses \OCA\OpenCatalogi\Controller\ResolvesAllowedOrigin
  */
+#[CoversClass(\OCA\OpenCatalogi\Controller\PublicDocumentController::class)]
+#[UsesClass(\OCA\OpenCatalogi\Service\Publication\PublicDocuments::class)]
+#[UsesClass(\OCA\OpenCatalogi\Service\Publication\DocumentFacts::class)]
+#[UsesClass(\OCA\OpenCatalogi\Service\Publication\AttachmentOrder::class)]
+#[UsesClass(\OCA\OpenCatalogi\Controller\CorsAllowlist::class)]
+#[UsesClass(\OCA\OpenCatalogi\Http\XMLResponse::class)]
+#[UsesClass(\OCA\OpenCatalogi\Controller\AnswersCrossOriginSearchRequests::class)]
+#[UsesClass(\OCA\OpenCatalogi\Controller\ResolvesAllowedOrigin::class)]
 class PublicDocumentControllerTest extends TestCase {
 
 	private const PUBLICATION = [
@@ -341,6 +351,30 @@ class PublicDocumentControllerTest extends TestCase {
 		$this->assertSame(500, $response->getStatus());
 		$this->assertSame('document-unavailable', $response->getData()['error']);
 	}//end testARenderFailureIs500()
+
+	/**
+	 * A found document whose metadata cannot be rendered answers 500 on the metadata route too.
+	 *
+	 * @return void
+	 */
+	public function testAMetadataFailureIs500(): void {
+		$documents = $this->createMock(\OCA\OpenCatalogi\Contract\PublicDocumentsInterface::class);
+		$documents->method('find')->willReturn(['publication' => [], 'document' => [], 'slug' => 'woo']);
+		$documents->method('metadata')->willThrowException(new \RuntimeException('broken'));
+		$request = $this->createMock(IRequest::class);
+		$request->method('getHeader')->willReturn('');
+		$l10n = $this->createMock(IL10N::class);
+		$l10n->method('t')->willReturnArgument(0);
+		$controller = new PublicDocumentController(appName: 'opencatalogi', request: $request, documents: $documents, l10n: $l10n);
+
+		$response = $controller->show(catalogSlug: 'woo', id: 'pub-1', documentId: '42');
+
+		$this->assertSame(500, $response->getStatus());
+		$this->assertSame(
+			['error' => 'document-unavailable', 'message' => 'The document cannot be shown right now.'],
+			$response->getData()
+		);
+	}//end testAMetadataFailureIs500()
 
 	/**
 	 * The preflight answers both routes.

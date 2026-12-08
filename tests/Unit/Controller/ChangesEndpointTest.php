@@ -28,6 +28,9 @@ declare(strict_types=1);
 
 namespace Unit\Controller;
 
+use OCA\OpenCatalogi\Middleware\Support\StandardProtocolPaths;
+use OCA\OpenCatalogi\Middleware\Support\ApiPathAliases;
+use OCA\OpenCatalogi\Controller\ResolvesAllowedOrigin;
 use DateTimeImmutable;
 use OCA\OpenCatalogi\Contract\CatalogiServiceInterface;
 use OCA\OpenCatalogi\Contract\DcatServiceInterface;
@@ -36,10 +39,7 @@ use OCA\OpenCatalogi\Contract\PublicationQueryServiceInterface;
 use OCA\OpenCatalogi\Controller\AnswersCrossOriginSearchRequests;
 use OCA\OpenCatalogi\Controller\ChangesController;
 use OCA\OpenCatalogi\Controller\CorsAllowlist;
-use OCA\OpenCatalogi\Controller\ResolvesAllowedOrigin;
 use OCA\OpenCatalogi\Exception\MalformedChangesParameterException;
-use OCA\OpenCatalogi\Middleware\Support\ApiPathAliases;
-use OCA\OpenCatalogi\Middleware\Support\StandardProtocolPaths;
 use OCA\OpenCatalogi\Service\CallerScope;
 use OCA\OpenCatalogi\Service\CatalogScopeIds;
 use OCA\OpenCatalogi\Service\ChangesService;
@@ -57,7 +57,6 @@ use Psr\Log\LoggerInterface;
 
 /**
  * Tests for GET /api/{catalogSlug}/changes.
- * @uses \OCA\OpenCatalogi\Controller\AnswersCrossOriginSearchRequests
  */
 #[CoversClass(ChangesController::class)]
 #[CoversClass(ChangesService::class)]
@@ -66,7 +65,10 @@ use Psr\Log\LoggerInterface;
 #[UsesClass(CatalogScopeIds::class)]
 #[UsesClass(CorsAllowlist::class)]
 #[UsesClass(AnswersCrossOriginSearchRequests::class)]
+#[UsesClass(\OCA\OpenCatalogi\Controller\ResolvesAllowedOrigin::class)]
 #[UsesClass(SearchSelection::class)]
+#[UsesClass(\OCA\OpenCatalogi\Middleware\Support\ApiPathAliases::class)]
+#[UsesClass(\OCA\OpenCatalogi\Middleware\Support\StandardProtocolPaths::class)]
 #[UsesClass(ResolvesAllowedOrigin::class)]
 #[UsesClass(ApiPathAliases::class)]
 #[UsesClass(StandardProtocolPaths::class)]

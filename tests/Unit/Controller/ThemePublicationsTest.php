@@ -23,10 +23,11 @@ namespace Unit\Controller;
 require_once __DIR__ . '/SubjectControllerFixture.php';
 
 use OCA\OpenCatalogi\Controller\AnswersCrossOriginListRequests;
+use OCA\OpenCatalogi\Controller\ListsConfiguredObjects;
+use OCA\OpenCatalogi\Controller\SendsListCorsHeaders;
+use OCA\OpenCatalogi\Controller\ResolvesAllowedOrigin;
 use OCA\OpenCatalogi\Controller\CorsAllowlist;
 use OCA\OpenCatalogi\Controller\CorsSettings;
-use OCA\OpenCatalogi\Controller\ResolvesAllowedOrigin;
-use OCA\OpenCatalogi\Controller\SendsListCorsHeaders;
 use OCA\OpenCatalogi\Controller\ThemesController;
 use OCA\OpenCatalogi\Service\CallerScope;
 use OCA\OpenCatalogi\Service\Subject\SubjectPublications;
@@ -37,17 +38,22 @@ use Unit\Service\Subject\FakeSubjectRegister;
 
 /**
  * Unit tests for the publications under a subject.
- * @uses \OCA\OpenCatalogi\Controller\AnswersCrossOriginSearchRequests
- * @uses \OCA\OpenCatalogi\Controller\ListsConfiguredObjects
  */
 #[CoversClass(ThemesController::class)]
+#[UsesClass(ListsConfiguredObjects::class)]
+#[UsesClass(AnswersCrossOriginListRequests::class)]
+#[UsesClass(SendsListCorsHeaders::class)]
+#[UsesClass(ResolvesAllowedOrigin::class)]
 #[UsesClass(SubjectPublications::class)]
 #[UsesClass(CorsSettings::class)]
 #[UsesClass(CallerScope::class)]
 #[UsesClass(CorsAllowlist::class)]
-#[UsesClass(ResolvesAllowedOrigin::class)]
-#[UsesClass(AnswersCrossOriginListRequests::class)]
-#[UsesClass(SendsListCorsHeaders::class)]
+#[UsesClass(\OCA\OpenCatalogi\Controller\AnswersCrossOriginSearchRequests::class)]
+#[UsesClass(\OCA\OpenCatalogi\Controller\ResolvesAllowedOrigin::class)]
+#[UsesClass(\OCA\OpenCatalogi\Controller\ListsConfiguredObjects::class)]
+#[UsesClass(\OCA\OpenCatalogi\Controller\AnswersCrossOriginReadRequests::class)]
+#[UsesClass(\OCA\OpenCatalogi\Controller\AnswersCrossOriginListRequests::class)]
+#[UsesClass(\OCA\OpenCatalogi\Controller\SendsListCorsHeaders::class)]
 class ThemePublicationsTest extends TestCase {
 	use SubjectControllerFixture;
 
