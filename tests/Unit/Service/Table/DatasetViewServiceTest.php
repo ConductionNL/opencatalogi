@@ -263,4 +263,79 @@ class DatasetViewServiceTest extends TestCase {
 
 		$this->assertNull($this->service->findView(viewId: 'nope'));
 	}//end testAMissingViewIsNull()
+
+	/**
+	 * A table without an id has no views, and nothing is searched.
+	 *
+	 * @return void
+	 */
+	public function testATableWithoutAnIdHasNoViews(): void {
+		$this->objects->expects($this->never())->method('searchObjectsPaginated');
+
+		$this->assertSame([], $this->service->viewsOf(tableId: ''));
+	}//end testATableWithoutAnIdHasNoViews()
+
+	/**
+	 * A found view is answered as its array.
+	 *
+	 * @return void
+	 */
+	public function testAFoundViewIsItsArray(): void {
+		$this->objects->expects($this->once())->method('find')
+			->with('v1', $this->anything(), false, false)
+			->willReturn($this->entity(data: ['id' => 'v1', 'kind' => 'map']));
+
+		$this->assertSame(['id' => 'v1', 'kind' => 'map'], $this->service->findView(viewId: 'v1'));
+	}//end testAFoundViewIsItsArray()
+
+	/**
+	 * A lookup that finds nothing answers null.
+	 *
+	 * @return void
+	 */
+	public function testAViewLookupThatFindsNothingIsNull(): void {
+		$this->objects->method('find')->willReturn(null);
+
+		$this->assertNull($this->service->findView(viewId: 'v1'));
+	}//end testAViewLookupThatFindsNothingIsNull()
+
+	/**
+	 * Removing a view deletes that object in the views register and schema.
+	 *
+	 * @return void
+	 */
+	public function testRemovingAViewDeletesIt(): void {
+		$this->objects->expects($this->once())->method('deleteObject')
+			->with(
+				$this->callback(static fn ($deletion): bool => $deletion->uuid === 'v9' && $deletion->target->register === 'reg' && $deletion->target->schema === 'tv'),
+				false,
+				false
+			)
+			->willReturn(true);
+
+		$this->service->remove(viewId: 'v9');
+	}//end testRemovingAViewDeletesIt()
+
+	/**
+	 * Each kind of view takes its data from its own shape.
+	 *
+	 * @return void
+	 */
+	public function testTheDataOfAViewFollowsItsKind(): void {
+		$shapes = $this->createMock(DatasetViewData::class);
+		$shapes->method('chart')->willReturn(['shape' => 'chart']);
+		$shapes->method('map')->willReturn(['shape' => 'map']);
+		$shapes->method('table')->willReturn(['shape' => 'table']);
+		$service = new DatasetViewService(
+			registers: $this->createMock(OpenRegisterLookupInterface::class),
+			tables: $this->createMock(PublishedTableServiceInterface::class),
+			shapes: $shapes
+		);
+
+		$this->assertSame(['shape' => 'chart'], $service->data(view: ['kind' => 'bar'], table: self::TABLE));
+		$this->assertSame(['shape' => 'chart'], $service->data(view: ['kind' => 'line'], table: self::TABLE));
+		$this->assertSame(['shape' => 'map'], $service->data(view: ['kind' => 'map'], table: self::TABLE));
+		$this->assertSame(['shape' => 'table'], $service->data(view: ['kind' => 'table'], table: self::TABLE));
+		$this->assertSame(['shape' => 'table'], $service->data(view: [], table: self::TABLE));
+	}//end testTheDataOfAViewFollowsItsKind()
 }//end class
