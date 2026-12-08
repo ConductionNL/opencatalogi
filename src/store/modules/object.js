@@ -149,6 +149,9 @@ function toMenuCatalog(catalog) {
 		title: typeof catalog.title === 'string' ? catalog.title : '',
 		registers: normaliseIdList(catalog.registers),
 		schemas: normaliseIdList(catalog.schemas),
+		...(typeof catalog.tableLayout === 'string'
+			? { tableLayout: catalog.tableLayout }
+			: {}),
 	}
 }
 

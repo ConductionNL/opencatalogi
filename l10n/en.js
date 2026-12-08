@@ -1570,7 +1570,12 @@ OC.L10N.register(
         "Only the groups below see and edit this catalogue's publications.": "Only the groups below see and edit this catalogue's publications.",
         "The groups whose members see this catalogue's unpublished publications. Used only when access is restricted.": "The groups whose members see this catalogue's unpublished publications. Used only when access is restricted.",
         "The groups whose members see, create, edit and delete this catalogue's publications. Used only when access is restricted.": "The groups whose members see, create, edit and delete this catalogue's publications. Used only when access is restricted.",
-        "Which staff see and edit this catalogue's publications. OpenRegister enforces it through the rules OpenCatalogi writes on the schemas the catalogue covers. Only an administrator may change it.": "Which staff see and edit this catalogue's publications. OpenRegister enforces it through the rules OpenCatalogi writes on the schemas the catalogue covers. Only an administrator may change it."
+        "Which staff see and edit this catalogue's publications. OpenRegister enforces it through the rules OpenCatalogi writes on the schemas the catalogue covers. Only an administrator may change it.": "Which staff see and edit this catalogue's publications. OpenRegister enforces it through the rules OpenCatalogi writes on the schemas the catalogue covers. Only an administrator may change it.",
+        "Table layout": "Table layout",
+        "Automatic (from the schemas)": "Automatic (from the schemas)",
+        "Publications: name, status, files, updated": "Publications: name, status, files, updated",
+        "Simple: name, summary, updated": "Simple: name, summary, updated",
+        "Which columns the catalogue's publications table shows. Without a choice, a catalogue whose schemas have a publication date shows name, status, files and updated, and any other catalogue name, summary and updated.": "Which columns the catalogue's publications table shows. Without a choice, a catalogue whose schemas have a publication date shows name, status, files and updated, and any other catalogue name, summary and updated."
     },
     "nplurals=2; plural=(n != 1);"
 )

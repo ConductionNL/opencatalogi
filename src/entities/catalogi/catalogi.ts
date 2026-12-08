@@ -11,7 +11,12 @@
  */
 
 import type { ZodSafeParseResult } from 'zod'
-import type { CatalogStatus, TCatalogi, TCatalogStaffAccess } from './catalogi.types'
+import type {
+	CatalogStatus,
+	CatalogTableLayout,
+	TCatalogi,
+	TCatalogStaffAccess,
+} from './catalogi.types'
 
 import { z } from 'zod'
 
@@ -37,6 +42,7 @@ export class Catalogi implements TCatalogi {
 	public hasOoapi!: boolean
 	public showWithheld!: boolean
 	public staffAccess?: TCatalogStaffAccess
+	public tableLayout?: CatalogTableLayout
 
 	/**
 	 * @param data
@@ -69,6 +75,10 @@ export class Catalogi implements TCatalogi {
 				readGroups: [...(data.staffAccess.readGroups || [])],
 				editGroups: [...(data.staffAccess.editGroups || [])],
 			}
+		}
+		// Unset, the table layout follows the catalogue's schemas.
+		if (data?.tableLayout === 'publications' || data?.tableLayout === 'simple') {
+			this.tableLayout = data.tableLayout
 		}
 	}
 
@@ -107,6 +117,7 @@ export class Catalogi implements TCatalogi {
 					editGroups: z.array(z.string()),
 				})
 				.optional(),
+			tableLayout: z.enum(['publications', 'simple']).optional(),
 		})
 
 		const result = schema.safeParse({

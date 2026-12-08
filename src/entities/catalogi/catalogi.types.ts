@@ -11,6 +11,9 @@
  */
 export type CatalogStatus = 'development' | 'beta' | 'stable' | 'obsolete'
 
+/** The columns of a catalogue's publications table; unset, they follow its schemas. */
+export type CatalogTableLayout = 'publications' | 'simple'
+
 export type TCatalogi = {
 	id: string
 	title: string
@@ -28,6 +31,7 @@ export type TCatalogi = {
 	hasOoapi: boolean
 	showWithheld?: boolean
 	staffAccess?: TCatalogStaffAccess
+	tableLayout?: CatalogTableLayout
 }
 
 /** Which staff see and edit a catalogue's publications (catalogue-staff-access). */

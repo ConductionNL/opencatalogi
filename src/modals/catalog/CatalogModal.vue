@@ -129,6 +129,14 @@ const { isAdmin } = useIsAdmin()
 					labelAttribute="label"
 					:inputLabel="t('opencatalogi', 'Status*')"
 					:disabled="objectStore.isLoading('catalog')" />
+				<NcSelect
+					v-model="selectedTableLayout"
+					:options="tableLayoutOptions"
+					labelAttribute="label"
+					:clearable="false"
+					:inputLabel="t('opencatalogi', 'Table layout')"
+					:disabled="objectStore.isLoading('catalog')"
+					data-testid="catalog-table-layout" />
 				<NcCheckboxRadioSwitch
 					v-model="catalogi.hasWooSitemap"
 					:disabled="objectStore.isLoading('catalog')"
@@ -205,6 +213,7 @@ const { isAdmin } = useIsAdmin()
 </template>
 
 <script>
+import { translate as t } from '@nextcloud/l10n'
 import {
 	NcButton,
 	NcCheckboxRadioSwitch,
@@ -252,6 +261,7 @@ export default {
 				hasOoapi: false,
 				showWithheld: false,
 				staffAccess: null,
+				tableLayout: null,
 			},
 
 			selectedOrganization: null,
@@ -280,6 +290,52 @@ export default {
 					id: organization.id,
 					label: organization.name,
 				}))
+		},
+
+		/**
+		 * The table layouts a catalogue can choose. Automatic leaves the layout unset, so it follows the catalogue's schemas.
+		 *
+		 * @return {Array<{id: string, label: string}>} The options.
+		 * @spec openspec/changes/publication-list-status-icons/specs/publications/spec.md#requirement-a-catalog-sets-the-layout-of-its-publications-table-req-psi-002
+		 */
+		tableLayoutOptions() {
+			return [
+				{
+					id: 'automatic',
+					label: t('opencatalogi', 'Automatic (from the schemas)'),
+				},
+				{
+					id: 'publications',
+					label: t(
+						'opencatalogi',
+						'Publications: name, status, files, updated',
+					),
+				},
+				{
+					id: 'simple',
+					label: t('opencatalogi', 'Simple: name, summary, updated'),
+				},
+			]
+		},
+
+		/**
+		 * The chosen table layout option; choosing Automatic clears the catalogue's layout.
+		 *
+		 * @spec openspec/changes/publication-list-status-icons/specs/publications/spec.md#requirement-a-catalog-sets-the-layout-of-its-publications-table-req-psi-002
+		 */
+		selectedTableLayout: {
+			get() {
+				const id = this.catalogi.tableLayout || 'automatic'
+				return (
+					this.tableLayoutOptions.find((option) => option.id === id)
+					?? this.tableLayoutOptions[0]
+				)
+			},
+
+			set(option) {
+				this.catalogi.tableLayout =
+					option && option.id !== 'automatic' ? option.id : null
+			},
 		},
 
 		/** @spec openspec/changes/retrofit-2026-05-26-catalog-management/tasks.md#task-1 */
@@ -446,6 +502,7 @@ export default {
 				hasOoapi: false,
 				showWithheld: false,
 				staffAccess: null,
+				tableLayout: null,
 			}
 			this.selectedOrganization = null
 			this.selectedRegisters = []

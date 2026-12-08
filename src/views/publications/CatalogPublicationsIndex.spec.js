@@ -643,6 +643,79 @@ describe('CatalogPublicationsIndex', () => {
 				'Never goes live: the depublication date is on or before the publication date',
 			)
 		})
+
+		describe('table layout', () => {
+			const layoutConfigs = {
+				publicationPairConfig: {
+					columns: [
+						{ key: '@self.name', label: 'Name' },
+						{ key: 'status', label: 'Status' },
+						{ key: '@self.files', label: 'Files' },
+						{ key: '@self.updated', label: 'Updated' },
+					],
+					actions: [
+						'builtin:view',
+						{ id: 'file-list', label: 'File list' },
+					],
+				},
+				otherPairConfig: {
+					columns: [
+						{ key: '@self.name', label: 'Name' },
+						{ key: '@self.summary', label: 'Summary' },
+						{ key: '@self.updated', label: 'Updated' },
+					],
+					actions: ['builtin:view'],
+				},
+			}
+			const publicationColumns = [
+				'@self.name',
+				'status',
+				'@self.files',
+				'@self.updated',
+			]
+			const simpleColumns = ['@self.name', '@self.summary', '@self.updated']
+
+			/**
+			 * The column keys and actions the page hands CnIndexPage.
+			 *
+			 * @return {Promise<{columns: Array<string>, actions: Array}>} What the page shows.
+			 */
+			async function shown() {
+				const { wrapper } = mountPage(layoutConfigs)
+				await flushPromises()
+				const { columns, actions } = indexPage(wrapper).vm.$attrs
+				return { columns: columns.map((column) => column.key), actions }
+			}
+
+			it('lists a dated catalog without a layout with the publication columns and keeps its own actions', async () => {
+				const { columns, actions } = await shown()
+
+				expect(columns).toEqual(publicationColumns)
+				expect(actions).toEqual(['builtin:view'])
+			})
+
+			it('follows a dated catalog set to the simple layout', async () => {
+				objectStore.menuCatalogs = [
+					{ ...catalog('woo', [2], [20, 21]), tableLayout: 'simple' },
+				]
+
+				expect((await shown()).columns).toEqual(simpleColumns)
+			})
+
+			it('follows a catalog without publication dates set to the publications layout', async () => {
+				objectStore.menuCatalogs = [
+					{ ...catalog('woo', [2], [21]), tableLayout: 'publications' },
+				]
+
+				expect((await shown()).columns).toEqual(publicationColumns)
+			})
+
+			it('lists a catalog without publication dates and without a layout simply', async () => {
+				objectStore.menuCatalogs = [catalog('woo', [2], [21])]
+
+				expect((await shown()).columns).toEqual(simpleColumns)
+			})
+		})
 	})
 
 	it('uses the first pair, with the other-pair config, for a catalog without the publication pair', async () => {

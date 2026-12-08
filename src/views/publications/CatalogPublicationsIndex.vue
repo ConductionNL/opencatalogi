@@ -348,6 +348,20 @@ export default {
 		},
 
 		/**
+		 * The catalog's table layout: the one it sets, else `publications` when it holds the publication pair or a schema with a publication date, as a Woo catalog does, and `simple` otherwise.
+		 *
+		 * @return {'publications'|'simple'} The layout.
+		 * @spec openspec/changes/publication-list-status-icons/specs/publications/spec.md#requirement-a-catalog-sets-the-layout-of-its-publications-table-req-psi-002
+		 */
+		tableLayout() {
+			const own = this.catalog?.tableLayout
+			if (own === 'publications' || own === 'simple') {
+				return own
+			}
+			return this.showsPublicationStatus ? 'publications' : 'simple'
+		},
+
+		/**
 		 * @spec openspec/specs/retrofit-2026-05-26-object-table-listing/spec.md#requirement-table-actions-and-pagination-req-tbl-003
 		 * @spec openspec/specs/publications/spec.md#requirement-a-catalog-without-the-publication-schema-lists-a-default-column-set-cos-003
 		 */
@@ -488,11 +502,12 @@ export default {
 		},
 
 		/**
-		 * The config of the page's pair for the index page: the publication pair's or the other pair's. Row actions that open a mass dialog on their row are bound and show on a row of any schema where they apply; the publication pair's other row actions are kept to publication rows. Bulk actions are bound (none without the delete action).
+		 * The config of the page's pair for the index page: the publication pair's or the other pair's. The columns follow the catalog's table layout instead: the publication pair's for the publications layout, the other pair's for the simple one. Row actions that open a mass dialog on their row are bound and show on a row of any schema where they apply; the publication pair's other row actions are kept to publication rows. Bulk actions are bound (none without the delete action).
 		 *
 		 * @return {object} The config.
 		 * @spec openspec/specs/retrofit-2026-05-26-object-table-listing/spec.md#requirement-table-actions-and-pagination-req-tbl-003
 		 * @spec openspec/changes/publications-selection-actions/specs/publication-selection-actions/spec.md#requirement-a-row-can-be-published-or-depublished-on-its-own-psa-005
+		 * @spec openspec/changes/publication-list-status-icons/specs/publications/spec.md#requirement-a-catalog-sets-the-layout-of-its-publications-table-req-psi-002
 		 */
 		pairIndexConfig() {
 			const publicationPair = this.isPublicationPagePair
@@ -500,6 +515,13 @@ export default {
 				...(publicationPair
 					? this.publicationPairConfig
 					: this.otherPairConfig),
+			}
+			const layoutColumns =
+				this.tableLayout === 'publications'
+					? this.publicationPairConfig.columns
+					: this.otherPairConfig.columns
+			if (Array.isArray(layoutColumns)) {
+				config.columns = layoutColumns
 			}
 			if (Array.isArray(config.actions)) {
 				config.actions = config.actions.map((action) => {

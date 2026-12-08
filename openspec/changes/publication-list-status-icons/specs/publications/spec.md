@@ -28,3 +28,42 @@ the catalog MUST NOT show a status icon.
 - **GIVEN** a publication whose publication and depublication dates have both passed
 - **WHEN** an editor opens the Publications page in the table view
 - **THEN** its row starts with the alert icon in the error color
+
+### Requirement: A catalog sets the layout of its publications table (REQ-PSI-002)
+
+A catalog SHALL carry an optional `tableLayout`, chosen in the catalog form as "Table layout":
+
+- `publications` SHALL list the columns Name, Status, Files and Updated, as the Publications catalog does;
+- `simple` SHALL list the columns Name, Summary and Updated (COS-003).
+
+A catalog without a `tableLayout` (the form's "Automatic") SHALL take the publications layout when it holds the
+publication schema or a schema with a publication date (`publicationDate`, or `publicatiedatum`), as every Woo schema
+has, and the simple layout otherwise. The layout SHALL decide the columns only: row actions and bulk actions stay
+those of the page's own schema. A user MAY still show or hide columns in the sidebar.
+
+#### Scenario: A Woo catalog lists the status of each publication
+
+- **GIVEN** a catalog over the Woo schemas only, which carry `publicatiedatum` and `depublicatiedatum`
+- **AND** the catalog has no table layout
+- **WHEN** an editor opens its publications page in the table view
+- **THEN** the table SHALL have the columns Name, Status, Files and Updated
+- **AND** the Status column SHALL show each publication's status with its date
+
+> @e2e exclude Column choice per catalog; asserted by Jest in CatalogPublicationsIndex.spec.js, the rendering is REQ-PSI-001's.
+
+#### Scenario: A catalog without publication dates lists three columns
+
+- **GIVEN** a catalog over the publiccode schema only
+- **AND** the catalog has no table layout
+- **WHEN** an editor opens its publications page in the table view
+- **THEN** the table SHALL have the columns Name, Summary and Updated
+
+> @e2e exclude Column choice per catalog; asserted by Jest in CatalogPublicationsIndex.spec.js.
+
+#### Scenario: The catalog's own layout wins
+
+- **GIVEN** a catalog over the Woo schemas whose table layout is `simple`
+- **WHEN** an editor opens its publications page in the table view
+- **THEN** the table SHALL have the columns Name, Summary and Updated
+
+> @e2e exclude Column choice per catalog; asserted by Jest in CatalogPublicationsIndex.spec.js.
