@@ -262,6 +262,20 @@ describe('Dashboard publication counts', () => {
 		)
 	})
 
+	it('drops the status counts when the publication pair holds no publications, and says why', async () => {
+		const empty = Object.fromEntries(
+			Object.keys(ROW_COUNTS).map((name) => [name, 0]),
+		)
+		global.fetch = mockOpenRegister(empty, [])
+
+		const state = await fetchCounts()
+
+		expect(state.statusCounts).toBeNull()
+		expect(console.warn).toHaveBeenCalledWith(
+			expect.stringContaining('hold no publications'),
+		)
+	})
+
 	it('stays quiet when every count is read', async () => {
 		global.fetch = mockOpenRegister(ROW_COUNTS, [])
 

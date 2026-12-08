@@ -601,7 +601,12 @@ async function countInvalidWindows(listUrl, nowIso) {
  */
 function warnStatusCountFallback(counts, statusCounts) {
 	const prefix = 'Publication status counts use the loaded page:'
-	if (statusCounts === null) {
+	if (statusCounts === null && counts.total === 0) {
+		// eslint-disable-next-line no-console
+		console.warn(
+			`${prefix} the publication register and schema hold no publications, so the catalogs keep theirs elsewhere`,
+		)
+	} else if (statusCounts === null) {
 		const refused = Object.keys(counts).filter(
 			(name) => name !== 'invalid' && counts[name] === null,
 		)
@@ -1105,7 +1110,10 @@ export default {
 					`${base}/${pair}`,
 					nowIso,
 				).catch(() => null)
-				this.statusCounts = deriveStatusCounts(counts)
+				// An empty publication pair says nothing about a catalog that files its
+				// publications in other schemas, so its zeros are not taken as the statuses.
+				this.statusCounts =
+					counts.total === 0 ? null : deriveStatusCounts(counts)
 				warnStatusCountFallback(counts, this.statusCounts)
 			} catch (err) {
 				this.statusCounts = null
