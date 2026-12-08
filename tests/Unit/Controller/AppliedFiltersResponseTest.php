@@ -57,7 +57,6 @@ use RuntimeException;
  * @uses \OCA\OpenCatalogi\Service\Publication\SourceIdentifierFilter
  * @uses \OCA\OpenCatalogi\Service\Publication\UnlistedPublications
  * @uses \OCA\OpenCatalogi\Service\SearchQueryTranslator
- * @uses \OCA\OpenCatalogi\Controller\AnswersCrossOriginReadRequests
  *
  * @spec openspec/changes/archive/2026-11-24-api-says-what-it-filtered/specs/search/spec.md
  */

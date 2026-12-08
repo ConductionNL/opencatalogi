@@ -17,7 +17,6 @@ namespace Unit\Service\MetadataSuggestion;
 use OCA\OpenCatalogi\Exception\RequestRefusedException;
 use OCA\OpenCatalogi\Contract\OpenRegisterLookupInterface;
 use OCA\OpenCatalogi\Exception\MetadataSuggestionRefusedException;
-use OCA\OpenCatalogi\Exception\RequestRefusedException;
 use OCA\OpenCatalogi\Service\MetadataSuggestion\HermiqMetadataClient;
 use OCA\OpenCatalogi\Service\MetadataSuggestion\MetadataSuggestionDecisions;
 use OCA\OpenCatalogi\Service\MetadataSuggestion\MetadataSuggestionService;
