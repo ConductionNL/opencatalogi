@@ -105,7 +105,7 @@ class DirectoryParsePeerPublicationsTest extends TestCase {
 	 * @return void
 	 */
 	public function testNonArrayIsUnusable(): void {
-		self::assertNull(self::parse(data: 'not json'));
-		self::assertNull(self::parse(data: null));
+		self::assertNull(actual: self::parse(data: 'not json'));
+		self::assertNull(actual: self::parse(data: null));
 	}
 }
