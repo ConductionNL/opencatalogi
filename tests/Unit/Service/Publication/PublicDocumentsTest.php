@@ -302,4 +302,175 @@ class PublicDocumentsTest extends TestCase {
 		$this->assertNull(actual: $documents->find(catalogSlug: 'woo', publicationId: 'pub-1', documentId: '99'));
 		$this->assertNull(actual: $documents->find(catalogSlug: 'woo', publicationId: 'pub-1', documentId: '9'));
 	}//end testOneDocumentIsFoundWithItsPositionInTheStoredOrder()
+	/**
+	 * The service over a lookup answering `$objects`, with a logger and a mapper to inspect.
+	 *
+	 * @param object               $objects The ObjectService double.
+	 * @param LoggerInterface|null $logger  The logger.
+	 * @param SitemapDocumentMapper|null $mapper The DiWoo mapper.
+	 *
+	 * @return PublicDocuments
+	 */
+	private function over(object $objects, ?LoggerInterface $logger = null, ?SitemapDocumentMapper $mapper = null): PublicDocuments {
+		$lookup = $this->createMock(originalClassName: OpenRegisterLookup::class);
+		$lookup->method('installedObjectService')->willReturn($objects);
+		$urls = $this->createMock(originalClassName: IURLGenerator::class);
+		$urls->method('linkToRouteAbsolute')->willReturnCallback(
+			static fn (string $route, array $parameters = []): string => $route . ':' . implode('/', $parameters)
+		);
+
+		return new PublicDocuments(
+			catalogs: $this->catalogs,
+			query: $this->query,
+			openRegister: $lookup,
+			urls: $urls,
+			mapper: ($mapper ?? $this->createMock(originalClassName: SitemapDocumentMapper::class)),
+			logger: ($logger ?? $this->createMock(originalClassName: LoggerInterface::class))
+		);
+	}//end over()
+
+	/**
+	 * The read runs as anonymous when the ObjectService offers it.
+	 *
+	 * @return void
+	 */
+	public function testTheReadRunsAsAnonymousWhenOffered(): void {
+		$objects = new class {
+			public int $calls = 0;
+
+			/**
+			 * @param callable $read The read.
+			 *
+			 * @return mixed
+			 */
+			public function runAsAnonymous(callable $read): mixed {
+				$this->calls++;
+				return $read();
+			}
+		};
+		$this->catalogs->method('getCatalogBySlug')->willReturn(null);
+
+		$this->assertNull(actual: $this->over(objects: $objects)->find(catalogSlug: 'woo', publicationId: 'pub-1', documentId: '42'));
+		$this->assertSame(expected: 1, actual: $objects->calls);
+	}//end testTheReadRunsAsAnonymousWhenOffered()
+
+	/**
+	 * A read that throws is logged and answered as not found.
+	 *
+	 * @return void
+	 */
+	public function testAFailingReadIsLoggedAndNotFound(): void {
+		$this->catalogs->method('getCatalogBySlug')->willThrowException(new \RuntimeException('register down'));
+		$logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$logger->expects($this->once())->method('warning')->with(
+			'OpenCatalogi: a public document could not be read',
+			['publication' => 'pub-1', 'document' => '42', 'error' => 'register down']
+		);
+
+		$this->assertNull(actual: $this->over(objects: new \stdClass(), logger: $logger)->find(catalogSlug: 'woo', publicationId: 'pub-1', documentId: '42'));
+	}//end testAFailingReadIsLoggedAndNotFound()
+
+	/**
+	 * A publication that is absent, or not live, has no public document.
+	 *
+	 * @return void
+	 */
+	public function testAnAbsentOrDraftPublicationHasNoDocument(): void {
+		$this->catalogs->method('getCatalogBySlug')->willReturn(['slug' => 'woo']);
+		$this->query->method('findObjectInCatalog')->willReturnOnConsecutiveCalls(null, new \stdClass());
+		$documents = $this->over(objects: new \stdClass());
+
+		$this->assertNull(actual: $documents->find(catalogSlug: 'woo', publicationId: 'pub-1', documentId: '42'));
+		// An entity without jsonSerialize reads as an empty, unpublished publication.
+		$this->assertNull(actual: $documents->find(catalogSlug: 'woo', publicationId: 'pub-1', documentId: '42'));
+	}//end testAnAbsentOrDraftPublicationHasNoDocument()
+
+	/**
+	 * A catalogue that cannot be resolved leaves the list without links, logged.
+	 *
+	 * @return void
+	 */
+	public function testAFailingCatalogueLookupLeavesTheListWithoutLinks(): void {
+		$this->catalogs->method('getCatalogSlugs')->willThrowException(new \RuntimeException('no catalogues'));
+		$logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$logger->expects($this->once())->method('info')->with(
+			'OpenCatalogi: no catalogue resolved for the document links',
+			['error' => 'no catalogues']
+		);
+
+		$results = $this->over(objects: new \stdClass(), logger: $logger)
+			->describe(response: $this->list(), catalogSlug: null, publicationId: 'pub-1')->getData()['results'];
+
+		$this->assertSame(expected: '42', actual: $results[0]['documentId']);
+		$this->assertArrayNotHasKey(key: 'metadataUrl', array: $results[0]);
+	}//end testAFailingCatalogueLookupLeavesTheListWithoutLinks()
+
+	/**
+	 * An entity whose serialisation is not an array gives no publication facts.
+	 *
+	 * @return void
+	 */
+	public function testANonArraySerialisationGivesNoPublicationFacts(): void {
+		$entity = new class {
+			/**
+			 * @return string
+			 */
+			public function jsonSerialize(): string {
+				return 'not an array';
+			}
+		};
+		$this->catalogs->method('getCatalogBySlug')->willReturn(['slug' => 'woo']);
+		$this->query->method('findObjectInCatalog')->willReturn($entity);
+
+		$results = $this->over(objects: new \stdClass())
+			->describe(response: $this->list(), catalogSlug: 'woo', publicationId: 'pub-1')->getData()['results'];
+
+		$this->assertSame(expected: 'opencatalogi.publicDocument.show:woo/pub-1/42', actual: $results[0]['metadataUrl']);
+		$this->assertArrayNotHasKey(key: 'documentsoort', array: $results[0]);
+	}//end testANonArraySerialisationGivesNoPublicationFacts()
+
+	/**
+	 * The metadata view keeps the public keys and names the publication with its URL.
+	 *
+	 * @return void
+	 */
+	public function testTheMetadataNamesThePublication(): void {
+		$found = [
+			'publication' => ['@self' => ['id' => 'pub-1', 'name' => 'Besluit'], 'title' => 'ignored'],
+			'document' => ['documentId' => '42', 'title' => 'besluit.pdf', 'secret' => 'internal'],
+			'slug' => 'woo',
+		];
+
+		$metadata = $this->over(objects: new \stdClass())->metadata(found: $found);
+
+		$this->assertSame(expected: '42', actual: $metadata['documentId']);
+		$this->assertArrayNotHasKey(key: 'secret', array: $metadata);
+		$this->assertSame(
+			expected: ['id' => 'pub-1', 'title' => 'Besluit', 'url' => 'opencatalogi.publications.show:woo/pub-1'],
+			actual: $metadata['publication']
+		);
+
+		$plain = $this->over(objects: new \stdClass())->metadata(
+			found: ['publication' => ['id' => 'pub-2', 'title' => 'Plain'], 'document' => [], 'slug' => 'woo']
+		);
+		$this->assertSame(expected: ['id' => 'pub-2', 'title' => 'Plain', 'url' => 'opencatalogi.publications.show:woo/pub-2'], actual: $plain['publication']);
+	}//end testTheMetadataNamesThePublication()
+
+	/**
+	 * The DiWoo view is the mapper's document, rooted and namespaced.
+	 *
+	 * @return void
+	 */
+	public function testTheDiwooViewIsRootedAtTheDocument(): void {
+		$found = ['publication' => ['id' => 'pub-1'], 'document' => ['documentId' => '42'], 'slug' => 'woo'];
+		$mapper = $this->createMock(originalClassName: SitemapDocumentMapper::class);
+		$mapper->expects($this->once())->method('map')->with(['id' => 'pub-1'], ['documentId' => '42'])
+			->willReturn(['diwoo:Document' => ['diwoo:DiWoo' => ['x' => 'y']]]);
+
+		$xml = $this->over(objects: new \stdClass(), mapper: $mapper)->diwoo(found: $found);
+
+		$this->assertSame(expected: 'diwoo:Document', actual: $xml['@root']);
+		$this->assertSame(expected: ['xmlns:diwoo' => \OCA\OpenCatalogi\Service\StandardsVersionService::DIWOO_NAMESPACE], actual: $xml['@attributes']);
+		$this->assertSame(expected: ['x' => 'y'], actual: $xml['diwoo:DiWoo']);
+	}//end testTheDiwooViewIsRootedAtTheDocument()
 }//end class
