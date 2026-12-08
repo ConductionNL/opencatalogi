@@ -47,7 +47,6 @@ use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
-use OCA\OpenCatalogi\Controller\ResolvesAllowedOrigin;
 
 /**
  * Unit tests for the feed consumer key path of the OOAPI gate.

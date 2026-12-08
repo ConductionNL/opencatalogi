@@ -101,7 +101,6 @@ use RuntimeException;
  * @uses \OCA\OpenCatalogi\Controller\AnswersCrossOriginSearchRequests
  * @uses \OCA\OpenCatalogi\Controller\ResolvesAllowedOrigin
  * @uses \OCA\OpenCatalogi\Controller\CallerRights
- * @uses \OCA\OpenCatalogi\Controller\ResolvesAllowedOrigin
  */
 class RegisterPlumbingGoldenTest extends TestCase {
 
