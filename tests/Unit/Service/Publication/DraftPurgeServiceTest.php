@@ -103,6 +103,13 @@ class DraftPurgeServiceTest extends TestCase {
 	private int $failingFile = 0;
 
 	/**
+	 * The file id whose removal throws, 0 for none.
+	 *
+	 * @var int
+	 */
+	private int $throwingFile = 0;
+
+	/**
 	 * string> Every removal, in order, as `kind:id`.
 	 *
 	 * @var array<int,
@@ -384,6 +391,10 @@ class DraftPurgeServiceTest extends TestCase {
 			 * @return bool
 			 */
 			public function deleteFile(int $file, ?object $object = null): bool {
+				if ($file === $this->test->throwingFile()) {
+					throw new RuntimeException('file store down');
+				}
+
 				return $this->test->recordRemoval(entry: 'file:' . $file, fails: $this->test->fileFails(id: $file));
 			}
 		};
@@ -737,6 +748,33 @@ class DraftPurgeServiceTest extends TestCase {
 			$this->assertSame(expected: [], actual: $this->audits);
 		}
 	}//end testAFailurePartWayKeepsThePublicationAndNamesWhatWent()
+
+	/**
+	 * The file id whose removal throws.
+	 *
+	 * @return int
+	 */
+	public function throwingFile(): int {
+		return $this->throwingFile;
+	}//end throwingFile()
+
+	/**
+	 * A removal that throws counts as not gone: the purge stops there and keeps the publication.
+	 *
+	 * @return void
+	 */
+	public function testARemovalThatThrowsStopsThePurge(): void {
+		$this->throwingFile = 11;
+
+		try {
+			$this->service()->purge(publication: $this->publicationObject());
+			$this->fail(message: 'The purge did not stop.');
+		} catch (DraftPurgeFailedException $e) {
+			$this->assertSame(expected: ['document_reference_schema:ref-1'], actual: $this->removals);
+			$this->assertSame(expected: ['kind' => 'file', 'id' => '11', 'name' => 'decision.pdf'], actual: $e->failedOn);
+			$this->assertTrue(condition: $e->publicationKept);
+		}
+	}//end testARemovalThatThrowsStopsThePurge()
 
 	/**
 	 * An audit entry that cannot be written is reported with everything removed.
