@@ -33,7 +33,6 @@ use OCA\OpenCatalogi\Controller\AnswersCrossOriginSearchRequests;
 use OCA\OpenCatalogi\Controller\CorsAllowlist;
 use OCA\OpenCatalogi\Controller\OoapiConsumerGate;
 use OCA\OpenCatalogi\Controller\OoapiController;
-use OCA\OpenCatalogi\Controller\ResolvesAllowedOrigin;
 use OCA\OpenCatalogi\Service\CatalogiService;
 use OCA\OpenCatalogi\Service\OoapiService;
 use OCA\OpenCatalogi\Service\OpenRegisterLookup;
