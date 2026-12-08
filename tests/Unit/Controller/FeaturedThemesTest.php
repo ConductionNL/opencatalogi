@@ -22,8 +22,8 @@ namespace Unit\Controller;
 
 require_once __DIR__ . '/SubjectControllerFixture.php';
 
-use OCA\OpenCatalogi\Controller\AnswersCrossOriginSearchRequests;
 use OCA\OpenCatalogi\Controller\AnswersCrossOriginListRequests;
+use OCA\OpenCatalogi\Controller\AnswersCrossOriginSearchRequests;
 use OCA\OpenCatalogi\Controller\SendsListCorsHeaders;
 use OCA\OpenCatalogi\Controller\ResolvesAllowedOrigin;
 use OCA\OpenCatalogi\Controller\CorsAllowlist;

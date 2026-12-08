@@ -49,9 +49,9 @@ use RuntimeException;
 #[UsesClass(AnswersCrossOriginSearchRequests::class)]
 #[UsesClass(\OCA\OpenCatalogi\Controller\ResolvesAllowedOrigin::class)]
 #[UsesClass(CorsAllowlist::class)]
-#[UsesClass(\OCA\OpenCatalogi\Controller\AnswersCrossOriginReadRequests::class)]
-#[UsesClass(AnswersCrossOriginReadRequests::class)]
 #[UsesClass(ResolvesAllowedOrigin::class)]
+#[UsesClass(AnswersCrossOriginReadRequests::class)]
+#[UsesClass(\OCA\OpenCatalogi\Controller\AnswersCrossOriginReadRequests::class)]
 final class FederationUsageCountTest extends TestCase {
 
 	private IRequest&MockObject $request;

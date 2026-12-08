@@ -164,6 +164,23 @@ class PortalCollectionControllerTest extends TestCase {
 		$this->assertSame(404, $shared->show(token: $share['token'])->getStatus());
 	}
 
+	/**
+	 * @spec openspec/changes/citizen-collections/specs/citizen-collections/spec.md#requirement-a-resident-removes-items-and-writes-notes-req-ccol-003
+	 */
+	public function testTheOwnerWritesANoteOnAnItemAndAnotherSubjectGets404(): void {
+		$owner = PortalAssertionVerifierTest::mint(['sub' => 'subject-1']);
+		$made = $this->controller(['title' => 'Windpark', 'publication' => self::PUB], $owner)->addItem()->getData();
+		$itemId = $made['items'][0]['id'];
+
+		$noted = $this->controller(['collection' => $made['id'], 'itemId' => $itemId, 'note' => 'Lees paragraaf 3'], $owner)->note();
+		$this->assertSame(200, $noted->getStatus());
+		$this->assertSame('Lees paragraaf 3', $this->store->objects['collection'][$made['id']]['items'][0]['note']);
+
+		$foreign = $this->controller(['collection' => $made['id'], 'itemId' => $itemId, 'note' => 'x'], PortalAssertionVerifierTest::mint(['sub' => 'subject-2']))->note();
+		$this->assertSame(404, $foreign->getStatus());
+		$this->assertSame('Lees paragraaf 3', $this->store->objects['collection'][$made['id']]['items'][0]['note']);
+	}
+
 	public function testSaveAndPauseASearch(): void {
 		$owner = PortalAssertionVerifierTest::mint(['sub' => 'subject-1']);
 		$saved = $this->searches(['title' => 'Windpark', 'query' => ['text' => 'windpark']], $owner)->save();
