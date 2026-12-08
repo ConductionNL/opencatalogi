@@ -330,6 +330,20 @@ class UnpublishedOverviewServiceTest extends TestCase {
 	}//end testAPublicationOutsideEveryCatalogueHasNoSlug()
 
 	/**
+	 * A catalogue that holds the publication but has no usable slug gives no slug either.
+	 *
+	 * @return void
+	 */
+	public function testACatalogueWithoutASlugGivesNoSlug(): void {
+		$rows = [$this->publication('unslugged', 'Unslugged', null, null, '2026-11-10T10:00:00+00:00', 55)];
+
+		$result = $this->service(publications: $rows, extraCatalogs: [['slug' => '', 'registers' => [3], 'schemas' => [55]]])->publications(limit: 10);
+
+		$this->assertSame(['unslugged'], array_column($result['items'], 'publicationId'));
+		$this->assertNull($result['items'][0]['catalogSlug']);
+	}//end testACatalogueWithoutASlugGivesNoSlug()
+
+	/**
 	 * Without a configured catalogue scope nothing is searched and nothing listed.
 	 *
 	 * @return void
@@ -340,6 +354,58 @@ class UnpublishedOverviewServiceTest extends TestCase {
 		$this->assertSame(['items' => [], 'total' => 0, 'scope' => null], $result);
 		$this->assertSame([], $this->searches);
 	}//end testAnUnconfiguredScopeListsNothing()
+
+	/**
+	 * When no catalogue register or schema resolves, the catalogues are read but no publication is searched.
+	 *
+	 * @return void
+	 */
+	public function testUnresolvableCatalogueScopesListNothing(): void {
+		$result = $this->service(publications: $this->scenario(), unknown: ['3', '4', '7', '8'])->publications(limit: 10);
+
+		$this->assertSame(['items' => [], 'total' => 0, 'scope' => null], $result);
+		$this->assertCount(1, $this->searches);
+		$this->assertSame('catalog', $this->searches[0]['query']['@self']['schema']);
+	}//end testUnresolvableCatalogueScopesListNothing()
+
+	/**
+	 * Publications without any file list no documents.
+	 *
+	 * @return void
+	 */
+	public function testPublicationsWithoutFilesListNoDocuments(): void {
+		$result = $this->service(publications: $this->scenario(), fileIds: [], files: [])->documents(limit: 10);
+
+		$this->assertSame(0, $result['total']);
+		$this->assertSame([], $result['items']);
+	}//end testPublicationsWithoutFilesListNoDocuments()
+
+	/**
+	 * Entity rows are read through jsonSerialize; a row that is neither array nor entity reads as empty.
+	 *
+	 * @return void
+	 */
+	public function testEntityRowsAreReadAndUnreadableRowsIgnored(): void {
+		$entity = new class implements \JsonSerializable {
+			/**
+			 * @return array<string, mixed> The row.
+			 */
+			public function jsonSerialize(): array {
+				return [
+					'title' => 'Entity draft',
+					'publicationDate' => null,
+					'depublicationDate' => null,
+					'@self' => ['uuid' => 'entity', 'register' => 3, 'schema' => 7, 'updated' => '2026-11-10T10:00:00+00:00'],
+				];
+			}
+		};
+
+		$result = $this->service(publications: [$entity, 'garbage'])->publications(limit: 10);
+
+		$this->assertContains('entity', array_column($result['items'], 'publicationId'));
+		$this->assertSame('Entity draft', $result['items'][0]['title']);
+		$this->assertSame('woo', $result['items'][0]['catalogSlug']);
+	}//end testEntityRowsAreReadAndUnreadableRowsIgnored()
 
 	/**
 	 * A file with no published time and one published in the future are listed; a published one is not.

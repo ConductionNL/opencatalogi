@@ -305,4 +305,18 @@ class WooRequestStoreTest extends TestCase {
 		$this->assertSame('WOO-2026-ABCDEF', $all[0]['reference']);
 
 	}//end testReadingEverythingReadsTheRowsOut()
+
+	/**
+	 * A reference is looked up trimmed; a blank one finds nothing and a near match is not the request.
+	 *
+	 * @return void
+	 */
+	public function testByReferenceFindsOnlyTheExactRequest(): void {
+		$this->objects->answer = ['id' => 'req-1', 'reference' => 'WOO-2026-031'];
+		$store = $this->build();
+
+		$this->assertSame('req-1', $store->byReference(reference: '  WOO-2026-031 ')['id']);
+		$this->assertNull($store->byReference(reference: 'WOO-2026-03'));
+		$this->assertNull($store->byReference(reference: '   '));
+	}//end testByReferenceFindsOnlyTheExactRequest()
 }//end class

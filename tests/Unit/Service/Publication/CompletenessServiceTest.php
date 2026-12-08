@@ -165,6 +165,23 @@ final class CompletenessServiceTest extends TestCase {
 	}//end testTheStoredPropertiesFollowTheValue()
 
 	/**
+	 * Without a moment, completeAt is the current UTC time.
+	 *
+	 * @return void
+	 */
+	public function testCompleteAtDefaultsToNowInUtc(): void {
+		$before = time();
+		$props  = $this->service(files: [])->propertiesFor(value: 'complete', previous: []);
+		$after  = time();
+
+		self::assertSame('complete', $props['completeness']);
+		self::assertStringEndsWith('+00:00', $props['completeAt']);
+		$at = (new \DateTimeImmutable($props['completeAt']))->getTimestamp();
+		self::assertGreaterThanOrEqual($before, $at);
+		self::assertLessThanOrEqual($after, $at);
+	}//end testCompleteAtDefaultsToNowInUtc()
+
+	/**
 	 * A public publication.
 	 *
 	 * @param int|null $expected The expected documents, or null for none.
