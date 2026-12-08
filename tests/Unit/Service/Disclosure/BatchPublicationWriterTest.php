@@ -121,6 +121,8 @@ class TitleFakeFileService {
  * @uses \OCA\OpenCatalogi\Service\Publication\PublisherFileStamp
  * @uses \OCA\OpenCatalogi\Service\Publication\RedactedValues
  * @uses \OCA\OpenCatalogi\Service\Publication\SystemPublicationStore
+ * @uses \OCA\OpenCatalogi\Service\Publication\RedactionVerdict
+ * @uses \OCA\OpenCatalogi\Service\Redaction\RedactionLogs
  */
 class BatchPublicationWriterTest extends TestCase {
 

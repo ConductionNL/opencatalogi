@@ -36,6 +36,9 @@ use Psr\Container\NotFoundExceptionInterface;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
 
+/**
+ * @uses \OCA\OpenCatalogi\Controller\AnswersCrossOriginSearchRequests
+ */
 #[CoversClass(FederationController::class)]
 #[CoversClass(FederationReads::class)]
 #[CoversClass(FederationTombstones::class)]

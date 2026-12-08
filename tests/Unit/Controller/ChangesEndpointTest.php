@@ -54,6 +54,7 @@ use Psr\Log\LoggerInterface;
 
 /**
  * Tests for GET /api/{catalogSlug}/changes.
+ * @uses \OCA\OpenCatalogi\Controller\AnswersCrossOriginSearchRequests
  */
 #[CoversClass(ChangesController::class)]
 #[CoversClass(ChangesService::class)]

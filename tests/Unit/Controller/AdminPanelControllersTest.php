@@ -33,6 +33,7 @@ use PHPUnit\Framework\TestCase;
  * @covers \OCA\OpenCatalogi\Controller\WooRegistrationController
  * @covers \OCA\OpenCatalogi\Controller\SitemapController
  * @covers \OCA\OpenCatalogi\Controller\PublicationDisclosureController
+ * @uses \OCA\OpenCatalogi\Controller\CallerRights
  */
 class AdminPanelControllersTest extends TestCase {
 

@@ -155,6 +155,7 @@ class CommentPeriodGoldenObjects {
  * @uses   \OCA\OpenCatalogi\Service\ReadsObjectProperties
  * @uses   \OCA\OpenCatalogi\Contract\CommentPeriodRequest
  * @uses   \OCA\OpenCatalogi\Service\OpenRegisterLookup
+ * @uses \OCA\OpenCatalogi\Controller\CallerRights
  */
 class CommentPeriodGoldenTest extends TestCase {
 

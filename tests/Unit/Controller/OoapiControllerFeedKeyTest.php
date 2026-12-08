@@ -49,6 +49,7 @@ use Psr\Log\LoggerInterface;
 
 /**
  * Unit tests for the feed consumer key path of the OOAPI gate.
+ * @uses \OCA\OpenCatalogi\Controller\AnswersCrossOriginSearchRequests
  */
 #[CoversClass(OoapiController::class)]
 #[CoversClass(OoapiConsumerGate::class)]

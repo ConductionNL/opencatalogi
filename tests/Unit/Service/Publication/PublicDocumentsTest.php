@@ -30,6 +30,7 @@ use Psr\Log\LoggerInterface;
 /**
  * @covers \OCA\OpenCatalogi\Service\Publication\PublicDocuments
  * @covers \OCA\OpenCatalogi\Service\Publication\DocumentFacts
+ * @uses \OCA\OpenCatalogi\Service\Publication\AttachmentOrder
  */
 class PublicDocumentsTest extends TestCase {
 

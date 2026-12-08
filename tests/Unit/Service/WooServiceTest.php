@@ -378,6 +378,8 @@ class WooFakeTransitionEngine {
  * @uses \OCA\OpenCatalogi\Service\Redaction\RedactionSetup
  * @uses \OCA\OpenCatalogi\Service\Redaction\ScanReader
  * @uses \OCA\OpenCatalogi\Service\TooiVocabularyService
+ * @uses \OCA\OpenCatalogi\Service\FileFacts
+ * @uses \OCA\OpenCatalogi\Service\Publication\PdfTitleUpdate
  */
 class WooServiceTest extends TestCase {
 

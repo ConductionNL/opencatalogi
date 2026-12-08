@@ -49,6 +49,7 @@ use Psr\Container\ContainerInterface;
  * Golden test for PublicationService::getLocalCatalogs() and getFederatedUsed().
  *
  * @covers \OCA\OpenCatalogi\Service\PublicationService
+ * @uses \OCA\OpenCatalogi\Service\Publication\CumulativeOrdering
  */
 class PublicationLocalCatalogsGoldenTest extends TestCase {
 

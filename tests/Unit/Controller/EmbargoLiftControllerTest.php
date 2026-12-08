@@ -61,6 +61,7 @@ use RuntimeException;
  * @uses \OCA\OpenCatalogi\Middleware\Support\StandardProtocolPaths
  * @uses \OCA\OpenCatalogi\Service\Publication\PublicationReviewPolicy
  * @uses \OCA\OpenCatalogi\Service\Publication\PublicationStateService
+ * @uses \OCA\OpenCatalogi\Service\Publication\PublishRefusedException
  */
 final class EmbargoLiftControllerTest extends TestCase {
 

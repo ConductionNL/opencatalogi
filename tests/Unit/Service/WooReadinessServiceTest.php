@@ -36,6 +36,7 @@ use PHPUnit\Framework\TestCase;
  * @uses \OCA\OpenCatalogi\Service\CatalogReadinessChecks
  * @uses \OCA\OpenCatalogi\BackgroundJob\DiwooSitemapReconciliation
  * @uses \OCA\OpenCatalogi\Service\Handover\HandoverState
+ * @uses \OCA\OpenCatalogi\Service\Disclosure\PublicationIndexFieldMapper
  */
 class WooReadinessServiceTest extends TestCase {
 

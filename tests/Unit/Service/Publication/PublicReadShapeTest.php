@@ -29,6 +29,7 @@ use PHPUnit\Framework\TestCase;
 
 /**
  * @covers \OCA\OpenCatalogi\Service\Publication\PublicReadShape
+ * @uses \OCA\OpenCatalogi\Service\Publication\PublicationLinkRules
  */
 final class PublicReadShapeTest extends TestCase {
 
