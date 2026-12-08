@@ -176,7 +176,12 @@ final class PublicationVersionControllerTest extends TestCase {
 	public function testAVersionOfAPublicationThatIsNoLongerPublicIs404(): void {
 		$controller = $this->controller(current: ['error' => 'not found'], route: ['version' => '1', 'fileId' => '1005'], with: ['status' => 404]);
 
-		foreach ([$controller->index(catalogSlug: 'woo', id: self::UUID), $controller->show(catalogSlug: 'woo', id: self::UUID), $controller->document(catalogSlug: 'woo', id: self::UUID)] as $response) {
+		$responses = [
+			$controller->index(catalogSlug: 'woo', id: self::UUID),
+			$controller->show(catalogSlug: 'woo', id: self::UUID),
+			$controller->document(catalogSlug: 'woo', id: self::UUID),
+		];
+		foreach ($responses as $response) {
 			$this->assertSame(expected: 404, actual: $response->getStatus());
 			$this->assertSame(expected: 'unknown-version', actual: $response->getData()['error']);
 		}
@@ -206,7 +211,11 @@ final class PublicationVersionControllerTest extends TestCase {
 		$unknownVersion = $this->controller(current: self::corrected(), route: ['version' => '2']);
 		$unknownDocument = $this->controller(current: self::corrected(), route: ['version' => '1', 'fileId' => '77']);
 
-		foreach ([$unknownVersion->show(catalogSlug: 'woo', id: self::UUID), $unknownDocument->document(catalogSlug: 'woo', id: self::UUID)] as $response) {
+		$responses = [
+			$unknownVersion->show(catalogSlug: 'woo', id: self::UUID),
+			$unknownDocument->document(catalogSlug: 'woo', id: self::UUID),
+		];
+		foreach ($responses as $response) {
 			$this->assertSame(expected: 404, actual: $response->getStatus());
 			$this->assertSame(expected: 'unknown-version', actual: $response->getData()['error']);
 		}
