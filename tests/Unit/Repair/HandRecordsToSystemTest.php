@@ -52,9 +52,16 @@ final class HandRecordsToSystemTest extends TestCase {
 	 */
 	private array $released = [];
 
-	private function step(object $ownership, array $config): HandRecordsToSystem {
+	/**
+	 * Extra rows the fake OpenRegister lists for the `dep` schema.
+	 *
+	 * @var array<int, mixed>
+	 */
+	public array $extraRows = [];
+
+	private function step(object $ownership, array $config, bool $enabled = true, ?\Throwable $containerFailure = null): HandRecordsToSystem {
 		$apps = $this->createMock(IAppManager::class);
-		$apps->method('isEnabledForAnyone')->willReturn(true);
+		$apps->method('isEnabledForAnyone')->with('openregister')->willReturn($enabled);
 		$appConfig = $this->createMock(IAppConfig::class);
 		$appConfig->method('getValueString')->willReturnCallback(
 			static fn (string $app, string $key): string => ($config[$key] ?? '')
@@ -74,7 +81,7 @@ final class HandRecordsToSystemTest extends TestCase {
 					return ['results' => []];
 				}
 
-				return ['results' => [['@self' => ['id' => 'u-editor']], ['@self' => ['id' => 'u-none']], ['id' => 'u-system']]];
+				return ['results' => array_merge([['@self' => ['id' => 'u-editor']], ['@self' => ['id' => 'u-none']], ['id' => 'u-system']], $this->test->extraRows)];
 			}
 
 			public function find(int|string $id, ?ObjectFindOptions $options = null, bool $_rbac = true, bool $_multitenancy = true): ObjectEntity {
@@ -84,7 +91,8 @@ final class HandRecordsToSystemTest extends TestCase {
 				);
 				$object = new ObjectEntity();
 				$object->setUuid($id);
-				$object->setOwner(['u-editor' => 'editor', 'u-none' => null, 'u-system' => '__system__'][$id]);
+				$owners = ['u-editor' => 'editor', 'u-none' => null, 'u-system' => '__system__'];
+				$object->setOwner(array_key_exists($id, $owners) === true ? $owners[$id] : 'editor');
 				return $object;
 			}
 		};
@@ -98,6 +106,10 @@ final class HandRecordsToSystemTest extends TestCase {
 		};
 		$schemas = new class {
 			public function find(string $id): Schema {
+				if ($id === 'broken') {
+					throw new \RuntimeException('schema broken not found');
+				}
+
 				$schema = new Schema();
 				$schema->setSlug($id);
 				return $schema;
@@ -105,6 +117,10 @@ final class HandRecordsToSystemTest extends TestCase {
 		};
 
 		$container = $this->createMock(ContainerInterface::class);
+		if ($containerFailure !== null) {
+			$container->method('get')->willThrowException($containerFailure);
+		}
+
 		$container->method('get')->willReturnCallback(static fn (string $id): object => match ($id) {
 			'OCA\OpenRegister\Service\ObjectService' => $objects,
 			'OCA\OpenRegister\Service\Rbac\ObjectOwnershipServiceInterface' => $ownership,
@@ -182,4 +198,100 @@ final class HandRecordsToSystemTest extends TestCase {
 		$this->assertSame([], $this->released);
 		$this->assertStringContainsString('cannot hand records to the system yet', $info[0]);
 	}//end testAnOpenRegisterWithoutTheReleaseCallChangesNothing()
+
+	/**
+	 * An IOutput that records its info and warning messages.
+	 *
+	 * @param array<int, string> $messages The recorded messages, `level: message`.
+	 *
+	 * @return IOutput
+	 */
+	private function recordingOutput(array &$messages): IOutput {
+		$output = $this->createMock(IOutput::class);
+		$output->method('info')->willReturnCallback(static function (string $message) use (&$messages): void {
+			$messages[] = 'info: ' . $message;
+		});
+		$output->method('warning')->willReturnCallback(static function (string $message) use (&$messages): void {
+			$messages[] = 'warning: ' . $message;
+		});
+
+		return $output;
+	}//end recordingOutput()
+
+	public function testTheStepNamesWhatItHandsOver(): void {
+		$step = $this->step(ownership: $this->ownership(), config: []);
+
+		$this->assertSame(
+			'Hand depublication, inspection, comment-period, community and Woo-request records to the system',
+			$step->getName()
+		);
+	}//end testTheStepNamesWhatItHandsOver()
+
+	public function testWithoutAPublicationRegisterNothingIsHanded(): void {
+		$step = $this->step(ownership: $this->ownership(), config: ['depublication_schema' => 'dep']);
+		$messages = [];
+
+		$step->run($this->recordingOutput($messages));
+
+		$this->assertSame([], $this->released);
+		$this->assertSame(['info: No publication register configured; no records to hand to the system'], $messages);
+	}//end testWithoutAPublicationRegisterNothingIsHanded()
+
+	public function testAFailingSchemaIsSkippedWithAWarningAndTheOthersStillRun(): void {
+		$step = $this->step(ownership: $this->ownership(), config: ['publication_register' => 'reg', 'inspection_schema' => 'broken', 'depublication_schema' => 'dep']);
+		$messages = [];
+
+		$step->run($this->recordingOutput($messages));
+
+		$this->assertSame(['u-editor' => true, 'u-system' => true], $this->released);
+		$this->assertSame(
+			['warning: inspection_schema: skipped, schema broken not found', 'info: Handed 1 record(s) to the system.'],
+			$messages
+		);
+	}//end testAFailingSchemaIsSkippedWithAWarningAndTheOthersStillRun()
+
+	public function testEntityRowsAreReadByUuidAndRowsWithoutAUuidAreSkipped(): void {
+		$entity = new ObjectEntity();
+		$entity->setUuid('u-entity');
+		$this->extraRows = [$entity, ['@self' => ['id' => '']], ['id' => 42], 'not a row'];
+		$step = $this->step(ownership: new class ($this) {
+			public function __construct(private readonly HandRecordsToSystemTest $test) {
+			}
+
+			public function releaseToSystem(object $record): array {
+				$this->test->release(record: $record);
+				return ['changed' => true];
+			}
+		}, config: ['publication_register' => 'reg', 'depublication_schema' => 'dep']);
+		$messages = [];
+
+		$step->run($this->recordingOutput($messages));
+
+		$this->assertSame(['u-editor' => true, 'u-system' => true, 'u-entity' => true], $this->released);
+		$this->assertSame(['info: Handed 3 record(s) to the system.'], $messages);
+	}//end testEntityRowsAreReadByUuidAndRowsWithoutAUuidAreSkipped()
+
+	public function testADisabledOpenRegisterChangesNothing(): void {
+		$step = $this->step(ownership: $this->ownership(), config: ['publication_register' => 'reg', 'depublication_schema' => 'dep'], enabled: false);
+		$messages = [];
+
+		$step->run($this->recordingOutput($messages));
+
+		$this->assertSame([], $this->released);
+		$this->assertSame(['warning: OpenRegister is not enabled; no records were handed to the system'], $messages);
+	}//end testADisabledOpenRegisterChangesNothing()
+
+	public function testUnavailableOpenRegisterServicesChangeNothing(): void {
+		$step = $this->step(
+			ownership: $this->ownership(),
+			config: ['publication_register' => 'reg', 'depublication_schema' => 'dep'],
+			containerFailure: new \RuntimeException('no ObjectService')
+		);
+		$messages = [];
+
+		$step->run($this->recordingOutput($messages));
+
+		$this->assertSame([], $this->released);
+		$this->assertSame(['warning: OpenRegister services unavailable; no records were handed to the system: no ObjectService'], $messages);
+	}//end testUnavailableOpenRegisterServicesChangeNothing()
 }//end class
