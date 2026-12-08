@@ -51,6 +51,9 @@ use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
+use OCA\OpenCatalogi\Controller\ResolvesAllowedOrigin;
+use OCA\OpenCatalogi\Middleware\Support\ApiPathAliases;
+use OCA\OpenCatalogi\Middleware\Support\StandardProtocolPaths;
 
 /**
  * Tests for GET /api/{catalogSlug}/changes.
@@ -64,6 +67,9 @@ use Psr\Log\LoggerInterface;
 #[UsesClass(CorsAllowlist::class)]
 #[UsesClass(AnswersCrossOriginSearchRequests::class)]
 #[UsesClass(SearchSelection::class)]
+#[UsesClass(ResolvesAllowedOrigin::class)]
+#[UsesClass(ApiPathAliases::class)]
+#[UsesClass(StandardProtocolPaths::class)]
 class ChangesEndpointTest extends TestCase {
 
 	/**

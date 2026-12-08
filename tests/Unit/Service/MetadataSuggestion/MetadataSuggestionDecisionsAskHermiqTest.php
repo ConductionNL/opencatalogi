@@ -24,14 +24,17 @@ use OCA\OpenCatalogi\Service\MetadataSuggestion\PublicationDocumentText;
 use OCA\OpenCatalogi\Service\Publication\PublicationRights;
 use OCP\AppFramework\Utility\ITimeFactory;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
+use OCA\OpenCatalogi\Exception\RequestRefusedException;
 
 /**
  * Hermiq is asked about the publication's open fields and each proposal is stored as a new suggestion.
  * @uses \OCA\OpenCatalogi\Exception\RequestRefusedException
  */
 #[CoversClass(MetadataSuggestionDecisions::class)]
+#[UsesClass(RequestRefusedException::class)]
 final class MetadataSuggestionDecisionsAskHermiqTest extends TestCase {
 
 	/** @var MetadataSuggestionStore&MockObject */

@@ -33,6 +33,10 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Unit\Service\Subject\FakeSubjectRegister;
+use OCA\OpenCatalogi\Controller\ResolvesAllowedOrigin;
+use OCA\OpenCatalogi\Controller\AnswersCrossOriginListRequests;
+use OCA\OpenCatalogi\Controller\SendsListCorsHeaders;
+use OCA\OpenCatalogi\Service\AppliedFilters;
 
 /**
  * Unit tests for the featured subjects.
@@ -46,6 +50,10 @@ use Unit\Service\Subject\FakeSubjectRegister;
 #[UsesClass(AnswersCrossOriginSearchRequests::class)]
 #[UsesClass(CorsAllowlist::class)]
 #[UsesClass(ListsConfiguredObjects::class)]
+#[UsesClass(ResolvesAllowedOrigin::class)]
+#[UsesClass(AnswersCrossOriginListRequests::class)]
+#[UsesClass(SendsListCorsHeaders::class)]
+#[UsesClass(AppliedFilters::class)]
 class FeaturedThemesTest extends TestCase {
 	use SubjectControllerFixture;
 

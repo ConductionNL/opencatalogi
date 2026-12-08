@@ -111,6 +111,8 @@ class PublicReadObjectService {
  * @uses \OCA\OpenCatalogi\Controller\CorsAllowlist
  * @uses \OCA\OpenCatalogi\Http\DcatNegotiation
  * @uses \OCA\OpenCatalogi\Service\Publication\LocalPublicationState
+ * @uses \OCA\OpenCatalogi\Controller\ResolvesAllowedOrigin
+ * @uses \OCA\OpenCatalogi\Controller\AnswersCrossOriginReadRequests
  */
 class WithheldOnThePublicReadTest extends TestCase {
 

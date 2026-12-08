@@ -46,6 +46,7 @@ use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
+use OCA\OpenCatalogi\Controller\ResolvesAllowedOrigin;
 
 /**
  * Unit tests for the feed consumer key path of the OOAPI gate.
@@ -58,6 +59,7 @@ use Psr\Log\LoggerInterface;
 #[UsesClass(OoapiScope::class)]
 #[UsesClass(AnswersCrossOriginSearchRequests::class)]
 #[UsesClass(CorsAllowlist::class)]
+#[UsesClass(ResolvesAllowedOrigin::class)]
 class OoapiControllerFeedKeyTest extends TestCase {
 
 	// A made-up presented credential: prefix, consumer id, key id and secret part.

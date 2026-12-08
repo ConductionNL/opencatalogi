@@ -31,6 +31,10 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Unit\Service\Subject\FakeSubjectRegister;
+use OCA\OpenCatalogi\Controller\ResolvesAllowedOrigin;
+use OCA\OpenCatalogi\Controller\ListsConfiguredObjects;
+use OCA\OpenCatalogi\Controller\AnswersCrossOriginListRequests;
+use OCA\OpenCatalogi\Controller\SendsListCorsHeaders;
 
 /**
  * Unit tests for the publications under a subject.
@@ -42,6 +46,10 @@ use Unit\Service\Subject\FakeSubjectRegister;
 #[UsesClass(CorsSettings::class)]
 #[UsesClass(CallerScope::class)]
 #[UsesClass(CorsAllowlist::class)]
+#[UsesClass(ResolvesAllowedOrigin::class)]
+#[UsesClass(ListsConfiguredObjects::class)]
+#[UsesClass(AnswersCrossOriginListRequests::class)]
+#[UsesClass(SendsListCorsHeaders::class)]
 class ThemePublicationsTest extends TestCase {
 	use SubjectControllerFixture;
 

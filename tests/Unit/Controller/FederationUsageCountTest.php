@@ -35,6 +35,8 @@ use Psr\Container\ContainerInterface;
 use Psr\Container\NotFoundExceptionInterface;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
+use OCA\OpenCatalogi\Controller\ResolvesAllowedOrigin;
+use OCA\OpenCatalogi\Controller\AnswersCrossOriginReadRequests;
 
 /**
  * @uses \OCA\OpenCatalogi\Controller\AnswersCrossOriginSearchRequests
@@ -47,6 +49,8 @@ use RuntimeException;
 #[UsesClass(PublicationUsage::class)]
 #[UsesClass(AnswersCrossOriginSearchRequests::class)]
 #[UsesClass(CorsAllowlist::class)]
+#[UsesClass(ResolvesAllowedOrigin::class)]
+#[UsesClass(AnswersCrossOriginReadRequests::class)]
 final class FederationUsageCountTest extends TestCase {
 
 	private IRequest&MockObject $request;
