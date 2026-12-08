@@ -44,6 +44,12 @@ use OCP\IUserSession;
  * as the user value `pref_` plus the key in lower case with only a-z, 0-9
  * and `-` kept, and this listener reads that same value.
  *
+ * Beside them, lazily, `user_preferences` (`{values: {<stored key>: <value>}}`,
+ * every `pref_` value of the user): the library answers its other preference
+ * reads from it (the menu's saved views, a list's columns and manual order, a
+ * page's chosen view), so those requests leave the burst too. The stored key
+ * is already the key the library looks up.
+ *
  * @template-implements IEventListener<Event>
  *
  * @spec openspec/specs/retrofit-2026-05-26-preferences-api/spec.md
@@ -56,6 +62,13 @@ class WalkthroughStateListener implements IEventListener {
 	 * @var string
 	 */
 	public const WALKTHROUGH_KEY = 'walkthrough_seen_version';
+
+	/**
+	 * Above this many bytes of stored values the page carries none (every read asks the endpoint).
+	 *
+	 * @var integer
+	 */
+	private const CARRIED_MAX_BYTES = 65536;
 
 	/**
 	 * Constructor.
@@ -91,6 +104,7 @@ class WalkthroughStateListener implements IEventListener {
 		}
 
 		$this->initialState->provideLazyInitialState('walkthrough_preferences', fn (): ?array => $this->preferences());
+		$this->initialState->provideLazyInitialState('user_preferences', fn (): ?array => $this->carriedPreferences());
 	}//end handle()
 
 	/**
@@ -112,6 +126,45 @@ class WalkthroughStateListener implements IEventListener {
 			'progress' => $this->storedPreference(userId: $user->getUID(), key: self::WALKTHROUGH_KEY.'-progress'),
 		];
 	}//end preferences()
+
+	/**
+	 * Every stored preference of the user as `{values: {<stored key>: <value>}}`, or null to carry none.
+	 *
+	 * `values` is a JSON object even when empty; the library only answers from
+	 * an object. Null with no user, or above CARRIED_MAX_BYTES.
+	 *
+	 * @return array{values: object}|null The carried preferences, or null.
+	 *
+	 * @spec openspec/specs/retrofit-2026-05-26-preferences-api/spec.md
+	 */
+	public function carriedPreferences(): ?array {
+		$user = $this->userSession->getUser();
+		if ($user === null) {
+			return null;
+		}
+
+		$values = [];
+		$bytes  = 0;
+		foreach ($this->config->getUserKeys(userId: $user->getUID(), appName: AppIdentity::APP_ID) as $stored) {
+			if (str_starts_with($stored, 'pref_') === false) {
+				continue;
+			}
+
+			$value = $this->config->getUserValue(userId: $user->getUID(), appName: AppIdentity::APP_ID, key: $stored, default: '');
+			if ($value === '') {
+				continue;
+			}
+
+			$bytes += strlen($value);
+			if ($bytes > self::CARRIED_MAX_BYTES) {
+				return null;
+			}
+
+			$values[substr($stored, offset: 5)] = $value;
+		}//end foreach
+
+		return ['values' => (object) $values];
+	}//end carriedPreferences()
 
 	/**
 	 * One stored preference of the user, under the key the preferences API stores it as, or null when unset.
