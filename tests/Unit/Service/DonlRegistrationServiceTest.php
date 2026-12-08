@@ -161,6 +161,44 @@ class DonlRegistrationServiceTest extends TestCase {
 	}//end testWithoutAPatternNoFetchIsRecorded()
 
 	/**
+	 * The fetch recorder matches the operator's pattern case-insensitively, a tilde
+	 * in it included, and records the moment it is given.
+	 *
+	 * @return void
+	 */
+	public function testTheFetchRecorderMatchesThePatternDirectly(): void {
+		$this->stored = ['donl_harvester_pattern' => 'ckan~dcat/\d+'];
+		$service = $this->service();
+
+		$this->assertFalse($service->recordFetch(userAgent: null));
+		$this->assertFalse($service->recordFetch(userAgent: 'ckanext-dcat/1'));
+		$this->assertArrayNotHasKey('donl_last_fetch_at', $this->stored);
+
+		$this->assertTrue($service->recordFetch(userAgent: 'CKAN~DCAT/2 harvester', now: new DateTimeImmutable('2026-11-20T04:00:00+00:00')));
+		$this->assertSame('2026-11-20T04:00:00+00:00', $this->stored['donl_last_fetch_at']);
+	}//end testTheFetchRecorderMatchesThePatternDirectly()
+
+	/**
+	 * A harvester pattern that does not compile is refused on save, and a stored
+	 * one never matches, without a PHP warning either way.
+	 *
+	 * @return void
+	 */
+	public function testAPatternThatDoesNotCompileIsRefusedAndNeverMatches(): void {
+		try {
+			$this->service()->record(input: ['status' => 'requested', 'harvesterPattern' => 'ckan(']);
+			$this->fail('A pattern that does not compile was accepted.');
+		} catch (InvalidArgumentException $e) {
+			$this->assertSame('The harvester pattern is not a valid regular expression.', $e->getMessage());
+			$this->assertSame([], $this->stored);
+		}
+
+		$this->stored = ['donl_harvester_pattern' => 'ckan('];
+		$this->assertFalse($this->service()->recordFetch(userAgent: 'ckan(harvester)'));
+		$this->assertArrayNotHasKey('donl_last_fetch_at', $this->stored);
+	}//end testAPatternThatDoesNotCompileIsRefusedAndNeverMatches()
+
+	/**
 	 * The operator's status gets its date once; an unknown status or a plain-http API is refused.
 	 *
 	 * @return void

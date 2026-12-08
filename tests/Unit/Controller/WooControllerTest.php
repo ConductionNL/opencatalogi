@@ -437,6 +437,137 @@ class WooControllerTest extends TestCase {
 		$this->assertSame(expected: ['infocat011'], actual: array_column($rows, 'code'));
 	}//end testAHiddenCategoryIsNotOffered()
 
+	/*
+	 * ------------------------------------------------------------------
+	 * Batch endpoints: every one refuses an anonymous caller, hands the
+	 * service its arguments and turns a service failure into an error.
+	 * ------------------------------------------------------------------
+	 */
+
+	public function testBatchEndpointsRefuseACallerWithoutTheRight(): void {
+		$this->authenticate('clerk');
+		$rights = new \Unit\Support\AllowingCapabilityRights(false);
+		$l10n   = $this->createMock(IL10N::class);
+		$l10n->method('t')->willReturnArgument(0);
+		$controller = new WooController(
+			'opencatalogi',
+			$this->request,
+			$this->wooService,
+			$l10n,
+			new CallerRights(userSession: $this->userSession, capabilities: $rights),
+			$this->createMock(\OCA\OpenCatalogi\Service\Disclosure\WooCategoryRegistry::class)
+		);
+		$this->wooService->expects($this->never())->method('createBatch');
+		$this->wooService->expects($this->never())->method('getBatch');
+		$this->wooService->expects($this->never())->method('updateAssessment');
+		$this->wooService->expects($this->never())->method('markReadyForReview');
+		$this->wooService->expects($this->never())->method('publishBatch');
+		$this->inventarislijst->expects($this->never())->method('buildInventarislijst');
+
+		$this->assertSame(403, $controller->createBatch()->getStatus());
+		$this->assertSame(403, $controller->getBatch('b-1')->getStatus());
+		$this->assertSame(403, $controller->updateAssessment('b-1', 'd-1')->getStatus());
+		$this->assertSame(403, $controller->markReadyForReview('b-1')->getStatus());
+		$this->assertSame(403, $controller->inventarislijst('b-1')->getStatus());
+		$refused = $controller->publishBatch('b-1');
+		$this->assertSame(403, $refused->getStatus());
+		$this->assertSame('publishWooBatch', $refused->getData()['right']);
+		$this->assertSame(
+			['processWooBatch', 'processWooBatch', 'processWooBatch', 'processWooBatch', 'processWooBatch', 'publishWooBatch'],
+			array_column($rights->asked, 0)
+		);
+
+	}//end testBatchEndpointsRefuseACallerWithoutTheRight()
+
+	public function testGetBatchReturnsTheBatch(): void {
+		$this->authenticate();
+		$this->wooService->expects($this->once())->method('getBatch')->with('b-1')
+			->willReturn(['id' => 'b-1', 'documentSummary' => ['openbaar' => 2]]);
+
+		$response = $this->controller->getBatch('b-1');
+
+		$this->assertSame(200, $response->getStatus());
+		$this->assertSame(['id' => 'b-1', 'documentSummary' => ['openbaar' => 2]], $response->getData());
+
+	}//end testGetBatchReturnsTheBatch()
+
+	public function testGetBatchOfAnUnknownBatchIs404(): void {
+		$this->authenticate();
+		$this->wooService->method('getBatch')->willThrowException(new \RuntimeException('Batch not found'));
+
+		$response = $this->controller->getBatch('nope');
+
+		$this->assertSame(404, $response->getStatus());
+		$this->assertSame(['error' => 'Batch not found'], $response->getData());
+
+	}//end testGetBatchOfAnUnknownBatchIs404()
+
+	public function testUpdateAssessmentPassesTheRequestThrough(): void {
+		$this->authenticate();
+		$this->withParams(['assessment' => 'niet_openbaar', 'weigeringsgronden' => ['5.1.2e']]);
+		$this->wooService->expects($this->once())->method('updateAssessment')
+			->with('d-1', 'niet_openbaar', ['5.1.2e'], 'b-1')
+			->willReturn(['id' => 'd-1', 'assessment' => 'niet_openbaar']);
+
+		$response = $this->controller->updateAssessment('b-1', 'd-1');
+
+		$this->assertSame(200, $response->getStatus());
+		$this->assertSame(['id' => 'd-1', 'assessment' => 'niet_openbaar'], $response->getData());
+
+	}//end testUpdateAssessmentPassesTheRequestThrough()
+
+	public function testUpdateAssessmentDefaultsAndRefusalIs400(): void {
+		$this->authenticate();
+		$this->withParams([]);
+		$this->wooService->expects($this->once())->method('updateAssessment')
+			->with('d-1', '', [], 'b-1')
+			->willThrowException(new \InvalidArgumentException('Unknown assessment'));
+
+		$response = $this->controller->updateAssessment('b-1', 'd-1');
+
+		$this->assertSame(400, $response->getStatus());
+		$this->assertSame(['error' => 'Unknown assessment'], $response->getData());
+
+	}//end testUpdateAssessmentDefaultsAndRefusalIs400()
+
+	public function testMarkReadyForReviewReturnsTheBatchOr400(): void {
+		$this->authenticate();
+		$this->wooService->expects($this->exactly(2))->method('markReadyForReview')
+			->with('b-1')
+			->willReturnOnConsecutiveCalls(
+				['id' => 'b-1', 'status' => 'ready_for_review'],
+				$this->throwException(new \RuntimeException('Not all documents assessed'))
+			);
+
+		$ok = $this->controller->markReadyForReview('b-1');
+		$this->assertSame(200, $ok->getStatus());
+		$this->assertSame(['id' => 'b-1', 'status' => 'ready_for_review'], $ok->getData());
+
+		$refused = $this->controller->markReadyForReview('b-1');
+		$this->assertSame(400, $refused->getStatus());
+		$this->assertSame(['error' => 'Not all documents assessed'], $refused->getData());
+
+	}//end testMarkReadyForReviewReturnsTheBatchOr400()
+
+	public function testPublishBatchReturnsThePublicationOr400(): void {
+		$this->authenticate();
+		$this->wooService->expects($this->exactly(2))->method('publishBatch')
+			->with('b-1')
+			->willReturnOnConsecutiveCalls(
+				['publication' => 'p-1', 'url' => 'https://example.org/leeszaal/p-1'],
+				$this->throwException(new \RuntimeException('Batch is not ready for review'))
+			);
+
+		$ok = $this->controller->publishBatch('b-1');
+		$this->assertSame(200, $ok->getStatus());
+		$this->assertSame('https://example.org/leeszaal/p-1', $ok->getData()['url']);
+
+		$refused = $this->controller->publishBatch('b-1');
+		$this->assertSame(400, $refused->getStatus());
+		$this->assertSame(['error' => 'Batch is not ready for review'], $refused->getData());
+
+	}//end testPublishBatchReturnsThePublicationOr400()
+
 	/**
 	 * One category record as the registry answers it.
 	 *
