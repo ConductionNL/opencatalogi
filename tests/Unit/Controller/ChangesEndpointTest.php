@@ -28,6 +28,9 @@ declare(strict_types=1);
 
 namespace Unit\Controller;
 
+use OCA\OpenCatalogi\Middleware\Support\StandardProtocolPaths;
+use OCA\OpenCatalogi\Middleware\Support\ApiPathAliases;
+use OCA\OpenCatalogi\Controller\ResolvesAllowedOrigin;
 use DateTimeImmutable;
 use OCA\OpenCatalogi\Contract\CatalogiServiceInterface;
 use OCA\OpenCatalogi\Contract\DcatServiceInterface;
@@ -64,6 +67,9 @@ use Psr\Log\LoggerInterface;
 #[UsesClass(CorsAllowlist::class)]
 #[UsesClass(AnswersCrossOriginSearchRequests::class)]
 #[UsesClass(SearchSelection::class)]
+#[UsesClass(ResolvesAllowedOrigin::class)]
+#[UsesClass(ApiPathAliases::class)]
+#[UsesClass(StandardProtocolPaths::class)]
 class ChangesEndpointTest extends TestCase {
 
 	/**

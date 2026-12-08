@@ -2783,4 +2783,143 @@ https://andere.example"]);
 		$this->service->updateSettings(data: ['public_api_cache_seconds' => 30, 'dcat_default_license' => 'vrij te gebruiken']);
 
 	}//end testAnUnlistedDefaultLicenceIsRefused()
+
+	/**
+	 * The sync interval is stored clamped into the allowed range and read back.
+	 *
+	 * @return void
+	 */
+	public function testUpdateSyncOptionsStoresTheClampedInterval(): void {
+		$stored = [];
+		$this->config->method('setValueInt')->willReturnCallback(
+			function (string $app, string $key, int $value) use (&$stored): bool {
+				$stored[] = [$app, $key, $value];
+				return true;
+			}
+		);
+		$this->config->method('getValueInt')->willReturnCallback(static function () use (&$stored): int {
+			return ($stored[count($stored) - 1][2] ?? 3600);
+		});
+
+		$tooShort = $this->service->updateSyncOptions(['sync_interval_seconds' => '5']);
+		$tooLong = $this->service->updateSyncOptions(['sync_interval_seconds' => 99999999]);
+
+		$this->assertSame([['opencatalogi', 'sync_interval_seconds', 900], ['opencatalogi', 'sync_interval_seconds', 86400]], $stored);
+		$this->assertSame(900, $tooShort['sync_interval_seconds']);
+		$this->assertSame(86400, $tooLong['sync_interval_seconds']);
+		$this->assertSame(3600, $tooLong['default_interval_seconds']);
+	}//end testUpdateSyncOptionsStoresTheClampedInterval()
+
+	/**
+	 * Without the interval nothing is written and the current options are answered.
+	 *
+	 * @return void
+	 */
+	public function testUpdateSyncOptionsWithoutTheIntervalWritesNothing(): void {
+		$this->config->expects($this->never())->method('setValueInt');
+		$this->config->method('getValueInt')->willReturn(7200);
+
+		$this->assertSame(7200, $this->service->updateSyncOptions(['other' => 1])['sync_interval_seconds']);
+	}//end testUpdateSyncOptionsWithoutTheIntervalWritesNothing()
+
+	/**
+	 * A failing config read is wrapped in a RuntimeException naming the read.
+	 *
+	 * @return void
+	 */
+	public function testGetSyncOptionsWrapsAFailingRead(): void {
+		$this->config->method('getValueInt')->willThrowException(new \Exception('db gone'));
+
+		$this->expectException(RuntimeException::class);
+		$this->expectExceptionMessage('Failed to retrieve sync options: db gone');
+
+		$this->service->getSyncOptions();
+	}//end testGetSyncOptionsWrapsAFailingRead()
+
+	/**
+	 * A failing config write is wrapped in a RuntimeException naming the update.
+	 *
+	 * @return void
+	 */
+	public function testUpdateSyncOptionsWrapsAFailingWrite(): void {
+		$this->config->method('setValueInt')->willThrowException(new \Exception('read-only'));
+
+		$this->expectException(RuntimeException::class);
+		$this->expectExceptionMessage('Failed to update sync options: read-only');
+
+		$this->service->updateSyncOptions(['sync_interval_seconds' => 3600]);
+	}//end testUpdateSyncOptionsWrapsAFailingWrite()
+
+	/**
+	 * A container entry of the wrong type is no connection reporter and no job list.
+	 *
+	 * @return void
+	 */
+	public function testAWrongContainerEntryIsNoReporterAndNoJobList(): void {
+		$this->container->method('get')->willReturn(new \stdClass());
+
+		$this->assertNull($this->invokePrivateMethod($this->service, 'connectionReporter'));
+		$this->assertNull($this->invokePrivateMethod($this->service, 'jobList'));
+	}//end testAWrongContainerEntryIsNoReporterAndNoJobList()
+
+	/**
+	 * Lift groups that are neither a string nor a list fall back to the default group.
+	 *
+	 * @return void
+	 */
+	public function testLiftGroupsOfAnotherTypeFallBackToTheDefault(): void {
+		$default = $this->invokePrivateMethod($this->service, 'normaliseLiftGroups', [42]);
+
+		$this->assertSame($default, $this->invokePrivateMethod($this->service, 'normaliseLiftGroups', [null]));
+		$this->assertSame(['admin'], json_decode($default, true));
+		$this->assertSame(['redactie'], json_decode($this->invokePrivateMethod($this->service, 'normaliseLiftGroups', [' redactie ']), true));
+	}//end testLiftGroupsOfAnotherTypeFallBackToTheDefault()
+
+	/**
+	 * Without OpenRegister's mappers the shared organisation writes no organization_* setting.
+	 *
+	 * @return void
+	 */
+	public function testWithoutMappersTheSharedOrganisationIsNotConfigured(): void {
+		$this->appManager->method('getInstalledApps')->willReturn(['openregister']);
+		$this->container->method('get')->willReturn(null);
+		$this->config->expects($this->never())->method('setValueString');
+		$this->logger->expects($this->never())->method('warning');
+
+		$this->assertNull($this->invokePrivateMethod($this->service, 'resolveSharedOrganisationConfiguration'));
+	}//end testWithoutMappersTheSharedOrganisationIsNotConfigured()
+
+	/**
+	 * A shipped register that is not JSON, or a schema that is not an object, answers no schema.
+	 *
+	 * @return void
+	 */
+	public function testShippedSchemaOfAnUnusableRegisterIsEmpty(): void {
+		$dir = sys_get_temp_dir() . '/oc-shipped-' . bin2hex(random_bytes(4));
+		mkdir($dir);
+		try {
+			file_put_contents($dir . '/publication_register.json', 'not json');
+			$this->assertSame([], SettingsService::shippedSchema(settingsDir: $dir, slug: 'publication'));
+
+			file_put_contents($dir . '/publication_register.json', json_encode(['components' => ['schemas' => ['publication' => 'text', 'theme' => ['title' => 'Theme']]]]));
+			$this->assertSame([], SettingsService::shippedSchema(settingsDir: $dir, slug: 'publication'));
+			$this->assertSame(['title' => 'Theme'], SettingsService::shippedSchema(settingsDir: $dir, slug: 'theme'));
+		} finally {
+			unlink($dir . '/publication_register.json');
+			rmdir($dir);
+		}
+	}//end testShippedSchemaOfAnUnusableRegisterIsEmpty()
+
+	/**
+	 * A schema map that already names every expected schema is returned without a lookup.
+	 *
+	 * @return void
+	 */
+	public function testACompleteSchemaMapNeedsNoLookup(): void {
+		$this->container->expects($this->never())->method('get');
+		$slugs = $this->invokePrivateMethod($this->service, 'expectedSchemaSlugs');
+		$map = array_fill_keys($slugs, 7);
+
+		$this->assertSame($map, $this->invokePrivateMethod($this->service, 'fillMissingSchemaIds', [$map]));
+	}//end testACompleteSchemaMapNeedsNoLookup()
 }//end class
