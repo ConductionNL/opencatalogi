@@ -15,6 +15,7 @@
  * @license EUPL-1.2
  * @spec openspec/specs/generic-object-modals/spec.md
  */
+import { CnDialog } from '@conduction/nextcloud-vue'
 import { NcButton, NcLoadingIcon, NcNoteCard } from '@nextcloud/vue'
 import Cancel from 'vue-material-design-icons/Cancel.vue'
 import { navigationStore, objectStore } from '../../store/store.js'
