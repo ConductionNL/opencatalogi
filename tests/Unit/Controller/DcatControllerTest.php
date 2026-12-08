@@ -295,4 +295,93 @@ class DcatControllerTest extends TestCase {
 		$this->assertFalse($data['valid']);
 		$this->assertSame('woo', $data['catalogSlug']);
 	}
+
+	/**
+	 * A controller wired with a data.overheid.nl registration service and this logger.
+	 */
+	private function controllerWithDonl(?\OCA\OpenCatalogi\Contract\DonlRegistrationServiceInterface $donl, ?LoggerInterface $logger = null): DcatController {
+		$l10n = $this->createMock(IL10N::class);
+		$l10n->method('t')->willReturnCallback(
+			static fn (string $text, array $params = []): string => vsprintf($text, $params)
+		);
+
+		return new DcatController(
+			'opencatalogi',
+			$this->request,
+			$this->dcatService,
+			new DcatSerializer(),
+			$this->catalogiService,
+			$this->queryService,
+			$l10n,
+			($logger ?? $this->createMock(LoggerInterface::class)),
+			$this->standardsVersions,
+			null,
+			$donl
+		);
+	}
+
+	public function testDonlRegistrationWithoutServiceAnswers500(): void {
+		$response = $this->controllerWithDonl(donl: null)->donlRegistration();
+		$this->assertSame(500, $response->getStatus());
+		$this->assertSame(['error' => 'Internal server error'], $response->getData());
+	}
+
+	public function testDonlRegistrationReturnsStatus(): void {
+		$donl = $this->createMock(\OCA\OpenCatalogi\Contract\DonlRegistrationServiceInterface::class);
+		$donl->method('status')->willReturn(['registered' => true]);
+
+		$response = $this->controllerWithDonl(donl: $donl)->donlRegistration();
+		$this->assertSame(200, $response->getStatus());
+		$this->assertSame(['registered' => true], $response->getData());
+	}
+
+	public function testRecordDonlRegistrationWithoutServiceAnswers500(): void {
+		$response = $this->controllerWithDonl(donl: null)->recordDonlRegistration();
+		$this->assertSame(500, $response->getStatus());
+	}
+
+	public function testRecordDonlRegistrationRecordsTheRequestParams(): void {
+		$this->request->method('getParams')->willReturn(['status' => 'registered']);
+		$donl = $this->createMock(\OCA\OpenCatalogi\Contract\DonlRegistrationServiceInterface::class);
+		$donl->expects($this->once())->method('record')
+			->with(['status' => 'registered'])
+			->willReturn(['status' => 'registered', 'saved' => true]);
+
+		$response = $this->controllerWithDonl(donl: $donl)->recordDonlRegistration();
+		$this->assertSame(200, $response->getStatus());
+		$this->assertSame(['status' => 'registered', 'saved' => true], $response->getData());
+	}
+
+	public function testRecordDonlRegistrationRefusesAnInvalidValue(): void {
+		$this->request->method('getParams')->willReturn(['status' => 'bogus']);
+		$donl = $this->createMock(\OCA\OpenCatalogi\Contract\DonlRegistrationServiceInterface::class);
+		$donl->method('record')->willThrowException(new \InvalidArgumentException('unknown status'));
+
+		$response = $this->controllerWithDonl(donl: $donl)->recordDonlRegistration();
+		$this->assertSame(400, $response->getStatus());
+		$this->assertSame(
+			['error' => 'The data.overheid.nl registration could not be saved: unknown status'],
+			$response->getData()
+		);
+	}
+
+	public function testAFailingHarvesterFetchRecordStillServesTheInstanceFeed(): void {
+		$this->request->method('getParam')->willReturnCallback(static fn ($key, $default = null) => $default);
+		$this->request->method('getHeader')->willReturnCallback(
+			static fn (string $name): string => $name === 'User-Agent' ? 'data.overheid.nl harvester' : 'application/ld+json'
+		);
+		$donl = $this->createMock(\OCA\OpenCatalogi\Contract\DonlRegistrationServiceInterface::class);
+		$donl->expects($this->once())->method('recordFetch')
+			->with('data.overheid.nl harvester')
+			->willThrowException(new \RuntimeException('config write failed'));
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->expects($this->once())->method('warning')
+			->with('[DcatController] the harvester fetch was not recorded', ['error' => 'config write failed']);
+		$logger->expects($this->never())->method('error');
+		$this->dcatService->method('buildInstanceDocument')->willReturn(['@context' => [], '@graph' => []]);
+
+		$response = $this->controllerWithDonl(donl: $donl, logger: $logger)->instance();
+		$this->assertInstanceOf(DcatResponse::class, $response);
+		$this->assertSame(200, $response->getStatus());
+	}
 }//end class
