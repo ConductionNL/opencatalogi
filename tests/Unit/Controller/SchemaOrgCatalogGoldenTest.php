@@ -43,6 +43,7 @@ use Psr\Log\LoggerInterface;
  * @covers \OCA\OpenCatalogi\Controller\SchemaOrgCatalogDocument
  * @uses   \OCA\OpenCatalogi\Controller\AnswersCrossOriginReadRequests
  * @uses   \OCA\OpenCatalogi\Controller\CorsAllowlist
+ * @uses \OCA\OpenCatalogi\Controller\AnswersCrossOriginSearchRequests
  */
 class SchemaOrgCatalogGoldenTest extends TestCase {
 

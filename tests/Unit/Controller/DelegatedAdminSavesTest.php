@@ -103,6 +103,7 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
  * @uses \OCA\OpenCatalogi\Service\ReadsObjectProperties
  * @uses   \OCA\OpenCatalogi\Service\ObjectInPair
  * @uses \OCA\OpenCatalogi\Service\Publication\PublicationStateService
+ * @uses \OCA\OpenCatalogi\Controller\CallerRights
  */
 class DelegatedAdminSavesTest extends TestCase {
 	use \Unit\Service\Publication\TermRollFixture;

@@ -36,6 +36,8 @@ use Unit\Service\Subject\FakeSubjectRegister;
 
 /**
  * Unit tests for the featured subjects.
+ * @uses \OCA\OpenCatalogi\Controller\AnswersCrossOriginSearchRequests
+ * @uses \OCA\OpenCatalogi\Controller\ListsConfiguredObjects
  */
 #[CoversClass(ThemesController::class)]
 #[UsesClass(SubjectPublications::class)]
