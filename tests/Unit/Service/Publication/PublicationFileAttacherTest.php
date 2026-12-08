@@ -234,4 +234,153 @@ class PublicationFileAttacherTest extends TestCase {
 		$this->assertFalse(condition: is_resource(value: $stream), message: 'the document stream is closed');
 		$this->assertNull(actual: $embedded, message: 'no title writer, nothing written');
 	}//end testACopyGoesToTheEntityOrTheIdAndTheStreamIsClosed()
+
+	/**
+	 * With a publisher stamp, a reading queue and a title writer resolvable, the copy gets the labels,
+	 * the RSIN is recorded on the publication, the copy is queued for reading and the written title is
+	 * kept in the progress under the file's name.
+	 *
+	 * @return void
+	 */
+	public function testAStampedTitledCopyIsRecordedQueuedAndKeptInTheProgress(): void {
+		$copy = $this->createMock(originalClassName: File::class);
+		$copy->method('getId')->willReturn(value: 42);
+		$files = new class($copy) {
+			/** @var list<array{0: mixed, 1: mixed}> */
+			public array $published = [];
+
+			/** @param File $copy The copy addFile answers. */
+			public function __construct(private File $copy) {
+			}
+
+			/**
+			 * @param mixed  $objectEntity The publication.
+			 * @param string $fileName     The name.
+			 * @param mixed  $content      The stream.
+			 * @param bool   $share        Whether to share.
+			 * @param string $_register    The register.
+			 * @param string $_schema      The schema.
+			 * @return File
+			 */
+			public function addFile(mixed $objectEntity, string $fileName, mixed $content, bool $share, string $_register, string $_schema): File {
+				return $this->copy;
+			}
+
+			/**
+			 * @param mixed $object The publication.
+			 * @param mixed $file   The file id.
+			 * @return void
+			 */
+			public function publishFile(mixed $object, mixed $file): void {
+				$this->published[] = [$object, $file];
+			}
+		};
+		$objects = new \stdClass();
+		$labels = ['rsin:123456782'];
+
+		$stamp = $this->createMock(originalClassName: \OCA\OpenCatalogi\Service\Publication\PublisherFileStamp::class);
+		$stamp->expects($this->once())->method('stamp')->with($files, 'pub-1', 42)->willReturn(value: $labels);
+		$stamp->expects($this->once())->method('record')
+			->with($objects, 'pub-1', $labels, $this->anything())
+			->willReturn(value: '123456782');
+
+		$queue = $this->createMock(originalClassName: \OCA\OpenCatalogi\Contract\AttachmentReadingQueueInterface::class);
+		$queue->expects($this->once())->method('queue')->with(42, 'pub-1')->willReturn(value: true);
+
+		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container->method('get')->willReturnCallback(
+			callback: static fn (string $id): mixed => match ($id) {
+				'OCA\OpenRegister\Service\FileService' => $files,
+				'OCA\OpenRegister\Service\ObjectService' => $objects,
+				\OCA\OpenCatalogi\Service\Publication\PublisherFileStamp::class => $stamp,
+				\OCA\OpenCatalogi\Contract\AttachmentReadingQueueInterface::class => $queue,
+			}
+		);
+
+		$titles = $this->createMock(originalClassName: \OCA\OpenCatalogi\Service\Publication\EmbeddedTitleWriter::class);
+		$titles->expects($this->once())->method('write')
+			->with(
+				$copy,
+				$this->callback(static fn (\OCA\OpenCatalogi\Service\Publication\EmbeddedTitle $facts): bool => $facts->title === 'Besluit' && $facts->rsin === '123456782'),
+				null
+			)
+			->willReturn(value: ['title' => 'Besluit']);
+
+		$apps = $this->createMock(originalClassName: IAppManager::class);
+		$apps->method('isInstalled')->willReturn(value: true);
+		$attacher = new PublicationFileAttacher(
+			container: $container,
+			l10n: $this->createMock(originalClassName: IL10N::class),
+			appManager: $apps,
+			titles: $titles
+		);
+
+		$progress = $attacher->attachAll(
+			publication: ['id' => 'pub-1', 'entity' => [], 'title' => 'Besluit'],
+			documents: [['file' => $this->file(name: 'a.pdf')]],
+			progress: ['attached' => [], 'embeddedTitles' => []],
+			onFailure: static function (): void {
+				throw new \LogicException(message: 'no failure expected');
+			}
+		);
+
+		$this->assertSame(expected: ['a.pdf'], actual: $progress['attached']);
+		$this->assertSame(expected: ['a.pdf' => ['title' => 'Besluit']], actual: $progress['embeddedTitles']);
+		$this->assertSame(expected: [['pub-1', 42]], actual: $files->published);
+	}//end testAStampedTitledCopyIsRecordedQueuedAndKeptInTheProgress()
+
+	/**
+	 * A container entry that is neither a publisher stamp nor a reading queue is ignored: the copy is published unstamped.
+	 *
+	 * @return void
+	 */
+	public function testForeignStampAndQueueEntriesAreIgnored(): void {
+		$copy = $this->createMock(originalClassName: File::class);
+		$copy->method('getId')->willReturn(value: 7);
+		$files = new class($copy) {
+			/** @var list<mixed> */
+			public array $published = [];
+
+			/** @param File $copy The copy. */
+			public function __construct(private File $copy) {
+			}
+
+			/**
+			 * @param mixed  $objectEntity The publication.
+			 * @param string $fileName     The name.
+			 * @param mixed  $content      The stream.
+			 * @param bool   $share        Whether to share.
+			 * @param string $_register    The register.
+			 * @param string $_schema      The schema.
+			 * @return File
+			 */
+			public function addFile(mixed $objectEntity, string $fileName, mixed $content, bool $share, string $_register, string $_schema): File {
+				return $this->copy;
+			}
+
+			/**
+			 * @param mixed $object The publication.
+			 * @param mixed $file   The file id.
+			 * @return void
+			 */
+			public function publishFile(mixed $object, mixed $file): void {
+				$this->published[] = $file;
+			}
+		};
+		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container->method('get')->willReturnCallback(
+			callback: static fn (string $id): mixed => match ($id) {
+				'OCA\OpenRegister\Service\FileService' => $files,
+				default => new \stdClass(),
+			}
+		);
+		$apps = $this->createMock(originalClassName: IAppManager::class);
+		$apps->method('isInstalled')->willReturn(value: true);
+
+		$embedded = (new PublicationFileAttacher(container: $container, l10n: $this->createMock(originalClassName: IL10N::class), appManager: $apps))
+			->attach(publication: ['id' => 'pub-1', 'entity' => []], file: $this->file(name: 'a.pdf'));
+
+		$this->assertNull(actual: $embedded);
+		$this->assertSame(expected: [7], actual: $files->published);
+	}//end testForeignStampAndQueueEntriesAreIgnored()
 }//end class

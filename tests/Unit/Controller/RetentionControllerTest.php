@@ -296,4 +296,57 @@ class RetentionControllerTest extends TestCase {
 		$this->assertSame(500, $response->getStatus());
 
 	}//end testExportReportServiceFailureReturns500()
+
+	/**
+	 * Setting defaults hands the posted defaults to the service and returns what it stored.
+	 */
+	public function testSetDefaultsStoresPostedDefaults(): void {
+		$this->request->method('getParam')->with('defaults', [])->willReturn(['besluit' => 'P10Y']);
+		$this->retentionService->expects($this->once())
+			->method('setRetentionDefaults')
+			->with(['besluit' => 'P10Y'])
+			->willReturn(['besluit' => 'P10Y', 'advies' => 'P5Y']);
+
+		$response = $this->controller->setDefaults();
+
+		$this->assertSame(200, $response->getStatus());
+		$this->assertSame(['defaults' => ['besluit' => 'P10Y', 'advies' => 'P5Y']], $response->getData());
+
+	}//end testSetDefaultsStoresPostedDefaults()
+
+	/**
+	 * A service refusal while storing defaults becomes a 400 with its message.
+	 */
+	public function testSetDefaultsRejectedByServiceReturns400(): void {
+		$this->request->method('getParam')->willReturn([]);
+		$this->retentionService->method('setRetentionDefaults')
+			->willThrowException(new \InvalidArgumentException('bad term'));
+
+		$response = $this->controller->setDefaults();
+
+		$this->assertSame(400, $response->getStatus());
+		$this->assertSame(['error' => 'bad term'], $response->getData());
+
+	}//end testSetDefaultsRejectedByServiceReturns400()
+
+	/**
+	 * A caller without the decideRetention right is refused before the service is touched.
+	 */
+	public function testDecideWithoutTheRightReturns403(): void {
+		$this->authenticate();
+		$controller = new RetentionController(
+			'opencatalogi',
+			$this->request,
+			$this->retentionService,
+			$this->createMock(IL10N::class),
+			new CallerRights(userSession: $this->userSession, capabilities: new \Unit\Support\AllowingCapabilityRights(verdict: false))
+		);
+		$this->retentionService->expects($this->never())->method('recordHumanDecision');
+
+		$response = $controller->decide('pub-1');
+
+		$this->assertSame(403, $response->getStatus());
+		$this->assertSame('decideRetention', $response->getData()['right']);
+
+	}//end testDecideWithoutTheRightReturns403()
 }//end class

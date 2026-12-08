@@ -328,4 +328,67 @@ class CmsMigrationServiceTest extends TestCase {
 
 		$this->assertSame(json_decode((string)file_get_contents($fixture), true), $actual);
 	}//end testTheBodyOfEveryBlockShapeMatchesTheRecording()
+
+	/**
+	 * A menu whose items are not a list carries an empty item list rather
+	 * than a scalar the portal cannot render.
+	 *
+	 * @return void
+	 */
+	public function testAMenuWithScalarItemsGetsAnEmptyItemList(): void {
+		$built = $this->service->menuFor(menu: ['items' => 'broken'], portal: 'demo');
+
+		$this->assertSame([], $built['menu']['items']);
+		$this->assertSame('Untitled', $built['menu']['title']);
+		$this->assertSame(0, $built['menu']['position']);
+
+	}//end testAMenuWithScalarItemsGetsAnEmptyItemList()
+
+	/**
+	 * A resolvable OpenRegister service is handed back as-is.
+	 *
+	 * @return void
+	 */
+	public function testOpenRegisterReturnsTheResolvedService(): void {
+		$resolved  = new \stdClass();
+		$container = $this->createMock(ContainerInterface::class);
+		$container->expects($this->once())->method('get')->with('svc')->willReturn($resolved);
+		$service = new CmsMigrationService(container: $container, logger: $this->createMock(LoggerInterface::class));
+
+		$this->assertSame($resolved, $service->openRegister(id: 'svc'));
+
+	}//end testOpenRegisterReturnsTheResolvedService()
+
+	/**
+	 * A service the container cannot build is logged and yields null.
+	 *
+	 * @return void
+	 */
+	public function testOpenRegisterLogsAndReturnsNullWhenTheServiceCannotBeResolved(): void {
+		$container = $this->createMock(ContainerInterface::class);
+		$container->method('get')->willThrowException(new \RuntimeException('missing'));
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->expects($this->once())->method('warning')->with(
+			'OpenCatalogi: CMS migration could not resolve an OpenRegister service',
+			['service' => 'svc', 'error' => 'missing']
+		);
+		$service = new CmsMigrationService(container: $container, logger: $logger);
+
+		$this->assertNull($service->openRegister(id: 'svc'));
+
+	}//end testOpenRegisterLogsAndReturnsNullWhenTheServiceCannotBeResolved()
+
+	/**
+	 * A container entry that is not an object yields null.
+	 *
+	 * @return void
+	 */
+	public function testOpenRegisterReturnsNullForANonObjectEntry(): void {
+		$container = $this->createMock(ContainerInterface::class);
+		$container->method('get')->willReturn('not-an-object');
+		$service = new CmsMigrationService(container: $container, logger: $this->createMock(LoggerInterface::class));
+
+		$this->assertNull($service->openRegister(id: 'svc'));
+
+	}//end testOpenRegisterReturnsNullForANonObjectEntry()
 }//end class
