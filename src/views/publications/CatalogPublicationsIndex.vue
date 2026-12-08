@@ -874,11 +874,11 @@ export default {
 			const publicationDate = row.publicationDate ?? row.publicatiedatum
 			switch (getPublicationStatus(row)) {
 				case 'published':
-					return `${t('opencatalogi', 'Published on')} ${this.formatDate(publicationDate)}`
+					return `${t('opencatalogi', 'Published on')} ${this.formatDay(publicationDate)}`
 				case 'scheduled':
-					return `${t('opencatalogi', 'Scheduled for')} ${this.formatDate(publicationDate)}`
+					return `${t('opencatalogi', 'Scheduled for')} ${this.formatDay(publicationDate)}`
 				case 'depublished':
-					return `${t('opencatalogi', 'Depublished on')} ${this.formatDate(row.depublicationDate ?? row.depublicatiedatum)}`
+					return `${t('opencatalogi', 'Depublished on')} ${this.formatDay(row.depublicationDate ?? row.depublicatiedatum)}`
 				case 'invalid':
 					return t(
 						'opencatalogi',
@@ -923,6 +923,24 @@ export default {
 			return getValidISOstring(value)
 				? new Date(value).toLocaleString()
 				: value
+		},
+
+		/**
+		 * A date without its time in the user's locale. A date-only value (`2024-01-01`) is read as that day where the user is, not as UTC midnight, so it never shifts a day; a value that is no date is shown as it is.
+		 *
+		 * @param {string} value The date.
+		 * @return {string} The date, or a dash for none.
+		 * @spec openspec/specs/retrofit-2026-05-26-object-table-listing/spec.md#requirement-publication-card-req-tbl-005
+		 */
+		formatDay(value) {
+			if (!value) {
+				return '—'
+			}
+			const day = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value)
+			const date = day
+				? new Date(Number(day[1]), Number(day[2]) - 1, Number(day[3]))
+				: new Date(value)
+			return isNaN(date.getTime()) ? value : date.toLocaleDateString()
 		},
 
 		/**
