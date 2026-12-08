@@ -17,6 +17,8 @@ use OCP\AppFramework\Http\JSONResponse;
 use OCP\IL10N;
 use OCP\IRequest;
 use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
@@ -24,12 +26,12 @@ use RuntimeException;
 /**
  * The bundled openapi.json is served with the installed app version and CORS
  * headers; a failure is logged and answered with a 500.
- *
- * @covers \OCA\OpenCatalogi\Controller\ApiDocumentationController
- * @uses   \OCA\OpenCatalogi\Controller\AnswersCrossOriginReadRequests
- * @uses   \OCA\OpenCatalogi\Controller\CorsAllowlist
- * @uses \OCA\OpenCatalogi\Controller\AnswersCrossOriginSearchRequests
  */
+#[CoversClass(\OCA\OpenCatalogi\Controller\ApiDocumentationController::class)]
+#[UsesClass(\OCA\OpenCatalogi\Controller\AnswersCrossOriginReadRequests::class)]
+#[UsesClass(\OCA\OpenCatalogi\Controller\CorsAllowlist::class)]
+#[UsesClass(\OCA\OpenCatalogi\Controller\AnswersCrossOriginSearchRequests::class)]
+#[UsesClass(\OCA\OpenCatalogi\Controller\ResolvesAllowedOrigin::class)]
 class ApiDocumentationControllerTest extends TestCase {
 
 	private IAppManager&MockObject $appManager;

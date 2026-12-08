@@ -55,7 +55,6 @@ use Psr\Log\LoggerInterface;
  * sitemap in SitemapServiceTest::testARefusedSitemapRaisesAndAnUnknownNameDoesNot.
  *
  * @spec openspec/changes/archive/2026-11-25-woo-national-output-assurance/specs/woo-compliance/spec.md#requirement-a-pipeline-failure-reaches-a-named-group-req-wno-004
- * @uses \OCA\OpenCatalogi\Service\ReadinessSections
  */
 #[CoversClass(NationalIndexService::class)]
 #[CoversClass(PlooiDeliveryService::class)]
@@ -67,6 +66,7 @@ use Psr\Log\LoggerInterface;
 #[UsesClass(DiwooSitemapReconciliation::class)]
 #[UsesClass(\OCA\OpenCatalogi\Service\CatalogReadinessChecks::class)]
 #[UsesClass(UnlistedPublications::class)]
+#[UsesClass(\OCA\OpenCatalogi\Service\ReadinessSections::class)]
 class PipelineIncidentsWiringTest extends TestCase {
 
 	/**

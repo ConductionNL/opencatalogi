@@ -54,7 +54,6 @@ use Psr\Log\LoggerInterface;
 
 /**
  * Tests for GET /api/{catalogSlug}/changes.
- * @uses \OCA\OpenCatalogi\Controller\AnswersCrossOriginSearchRequests
  */
 #[CoversClass(ChangesController::class)]
 #[CoversClass(ChangesService::class)]
@@ -63,7 +62,10 @@ use Psr\Log\LoggerInterface;
 #[UsesClass(CatalogScopeIds::class)]
 #[UsesClass(CorsAllowlist::class)]
 #[UsesClass(AnswersCrossOriginSearchRequests::class)]
+#[UsesClass(\OCA\OpenCatalogi\Controller\ResolvesAllowedOrigin::class)]
 #[UsesClass(SearchSelection::class)]
+#[UsesClass(\OCA\OpenCatalogi\Middleware\Support\ApiPathAliases::class)]
+#[UsesClass(\OCA\OpenCatalogi\Middleware\Support\StandardProtocolPaths::class)]
 class ChangesEndpointTest extends TestCase {
 
 	/**

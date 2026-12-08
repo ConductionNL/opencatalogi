@@ -34,14 +34,18 @@ use Unit\Service\Subject\FakeSubjectRegister;
 
 /**
  * Unit tests for the publications under a subject.
- * @uses \OCA\OpenCatalogi\Controller\AnswersCrossOriginSearchRequests
- * @uses \OCA\OpenCatalogi\Controller\ListsConfiguredObjects
  */
 #[CoversClass(ThemesController::class)]
 #[UsesClass(SubjectPublications::class)]
 #[UsesClass(CorsSettings::class)]
 #[UsesClass(CallerScope::class)]
 #[UsesClass(CorsAllowlist::class)]
+#[UsesClass(\OCA\OpenCatalogi\Controller\AnswersCrossOriginSearchRequests::class)]
+#[UsesClass(\OCA\OpenCatalogi\Controller\ResolvesAllowedOrigin::class)]
+#[UsesClass(\OCA\OpenCatalogi\Controller\ListsConfiguredObjects::class)]
+#[UsesClass(\OCA\OpenCatalogi\Controller\AnswersCrossOriginReadRequests::class)]
+#[UsesClass(\OCA\OpenCatalogi\Controller\AnswersCrossOriginListRequests::class)]
+#[UsesClass(\OCA\OpenCatalogi\Controller\SendsListCorsHeaders::class)]
 class ThemePublicationsTest extends TestCase {
 	use SubjectControllerFixture;
 

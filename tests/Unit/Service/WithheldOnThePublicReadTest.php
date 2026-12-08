@@ -108,6 +108,8 @@ class PublicReadObjectService {
  * @uses \OCA\OpenCatalogi\Service\OpenRegisterLookup
  * @uses \OCA\OpenCatalogi\Contract\PublicationUsage
  * @uses \OCA\OpenCatalogi\Controller\AnswersCrossOriginSearchRequests
+ * @uses \OCA\OpenCatalogi\Controller\ResolvesAllowedOrigin
+ * @uses \OCA\OpenCatalogi\Controller\ChangesController
  * @uses \OCA\OpenCatalogi\Controller\CorsAllowlist
  * @uses \OCA\OpenCatalogi\Http\DcatNegotiation
  * @uses \OCA\OpenCatalogi\Service\Publication\LocalPublicationState

@@ -39,20 +39,22 @@ use OCP\IL10N;
 use OCP\IRequest;
 use OCP\IUser;
 use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use ReflectionMethod;
 
 /**
  * `POST /api/publications/{id}/error-reports`.
- *
- * @covers \OCA\OpenCatalogi\Controller\ErrorReportController
- * @covers \OCA\OpenCatalogi\Service\ErrorReport\ErrorReportIntake
- * @covers \OCA\OpenCatalogi\Service\ErrorReport\ModeratorRecipients
- * @uses   \OCA\OpenCatalogi\Service\Publication\DocumentFacts
- * @uses   \OCA\OpenCatalogi\Controller\CorsAllowlist
- * @uses \OCA\OpenCatalogi\Controller\AnswersCrossOriginSearchRequests
  */
+#[CoversClass(\OCA\OpenCatalogi\Controller\ErrorReportController::class)]
+#[CoversClass(\OCA\OpenCatalogi\Service\ErrorReport\ErrorReportIntake::class)]
+#[CoversClass(\OCA\OpenCatalogi\Service\ErrorReport\ModeratorRecipients::class)]
+#[UsesClass(\OCA\OpenCatalogi\Service\Publication\DocumentFacts::class)]
+#[UsesClass(\OCA\OpenCatalogi\Controller\CorsAllowlist::class)]
+#[UsesClass(\OCA\OpenCatalogi\Controller\AnswersCrossOriginSearchRequests::class)]
+#[UsesClass(\OCA\OpenCatalogi\Controller\ResolvesAllowedOrigin::class)]
 class ErrorReportControllerTest extends TestCase {
 
 	private const PUBLICATION = [
