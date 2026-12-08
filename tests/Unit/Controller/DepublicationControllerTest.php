@@ -474,4 +474,50 @@ class DepublicationControllerTest extends TestCase {
 		$this->assertSame(expected: 'publication-unreadable', actual: $response->getData()['error']);
 
 	}//end testAnUnreadablePublicationRegisterAnswers503()
+
+	/**
+	 * A publication that cannot be saved as withdrawn answers 503, and no withdrawal is sent.
+	 *
+	 * @return void
+	 */
+	public function testAPublicationThatCannotBeTakenDownAnswers503(): void {
+		$publication = $this->publicPublication();
+		$store = new class($publication) {
+			/**
+			 * How many saves were attempted.
+			 *
+			 * @var int
+			 */
+			public int $attempts = 0;
+
+			/**
+			 * @param array<string, mixed> $publication The stored publication.
+			 */
+			public function __construct(private readonly array $publication) {
+			}
+
+			public function find(string $id, ?ObjectFindOptions $options = null, bool $_rbac = true, bool $_multitenancy = true): array {
+				return $this->publication;
+			}
+
+			public function saveObject(
+				array $object,
+				ObjectSaveOptions $options = new ObjectSaveOptions(),
+				bool $_rbac = true,
+				bool $_multitenancy = true
+			): array {
+				$this->attempts++;
+				throw new \RuntimeException('OpenRegister refused the save');
+			}
+		};
+		$this->objects->method('getObjectService')->willReturn($store);
+		$this->withParams(params: ['publication' => ['id' => 'p1'], 'reason' => 'Publicatiefout.']);
+
+		$response = $this->controller->depublish();
+
+		$this->assertSame(expected: Http::STATUS_SERVICE_UNAVAILABLE, actual: $response->getStatus());
+		$this->assertSame(expected: 'publication-not-taken-down', actual: $response->getData()['error']);
+		$this->assertSame(expected: 1, actual: $store->attempts);
+
+	}//end testAPublicationThatCannotBeTakenDownAnswers503()
 }//end class
