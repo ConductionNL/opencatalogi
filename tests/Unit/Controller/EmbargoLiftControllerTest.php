@@ -129,6 +129,13 @@ final class EmbargoLiftControllerTest extends TestCase {
 	public bool $auditFails = false;
 
 	/**
+	 * Whether the register refuses the save.
+	 *
+	 * @var boolean
+	 */
+	public bool $saveFails = false;
+
+	/**
 	 * A publication under embargo until next week.
 	 *
 	 * @var string
@@ -180,6 +187,10 @@ final class EmbargoLiftControllerTest extends TestCase {
 		);
 		$objects->method('saveObject')->willReturnCallback(
 			function (array $object, ObjectSaveOptions $options = new ObjectSaveOptions(), bool $_rbac = true) {
+				if ($this->saveFails === true) {
+					throw new RuntimeException('The register refused the save.');
+				}
+
 				$this->saves[] = [$object, $options->uuid, $_rbac];
 				return $this->entity(properties: $object);
 			}
@@ -487,4 +498,21 @@ final class EmbargoLiftControllerTest extends TestCase {
 		$this->assertSame(expected: $this->embargo, actual: $response->getData()['previousPublicationDate']);
 		$this->assertCount(expectedCount: 1, haystack: $this->saves);
 	}//end testALiftThatCannotBeLoggedSaysSo()
+
+	/**
+	 * A lift the register cannot save answers 400 not-saved and writes no audit entry.
+	 *
+	 * @return void
+	 */
+	public function testALiftTheRegisterCannotSaveIsNotSaved(): void {
+		$this->publication = ['id' => 'p1', 'status' => 'published', 'publicationDate' => $this->embargo];
+		$this->saveFails = true;
+
+		$response = $this->controller()->lift(id: 'p1');
+
+		$this->assertSame(expected: Http::STATUS_BAD_REQUEST, actual: $response->getStatus());
+		$this->assertSame(expected: ['error' => 'not-saved'], actual: $response->getData());
+		$this->assertSame(expected: [], actual: $this->audits);
+	}//end testALiftTheRegisterCannotSaveIsNotSaved()
+
 }//end class

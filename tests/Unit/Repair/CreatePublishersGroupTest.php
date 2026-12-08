@@ -136,4 +136,14 @@ final class CreatePublishersGroupTest extends TestCase {
 			actual: $warnings
 		);
 	}
+
+	/**
+	 * The step names what it does in the repair output.
+	 *
+	 * @return void
+	 */
+	public function testTheStepNamesWhatItDoes(): void {
+		$step = new CreatePublishersGroup($this->createMock(IGroupManager::class), $this->createMock(LoggerInterface::class));
+		$this->assertSame('Create the OpenCatalogi publishers and editors groups', $step->getName());
+	}
 }
