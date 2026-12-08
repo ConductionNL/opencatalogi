@@ -225,7 +225,7 @@ When dossiq is not installed, the seven routes under `/api/woo/requests` SHALL a
 - **GIVEN** an instance with OpenCatalogi and without dossiq
 - **WHEN** an administrator opens the Woo settings
 - **THEN** the page says Woo requests are handled by dossiq, which is not installed, and links to install it
-- **AND** `POST /apps/opencatalogi/api/woo/requests` answers 404
+- **AND** `POST /apps/opencatalogi/api/woo/requests` is refused with 404 or 405 and creates nothing: no route accepts it since REQ-WHD-006, and the public catalogue read `GET /api/{catalogSlug}/{id}` matches the same path, so the router answers 405 for any other method
 
 #### Scenario: Publishing still works without dossiq
 <!-- @e2e exclude Regression contract; proven by the existing WooServiceTest::testPublishBatch* cases running with dossiq absent. -->
