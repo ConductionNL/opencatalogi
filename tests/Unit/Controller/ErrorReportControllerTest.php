@@ -52,6 +52,7 @@ use ReflectionMethod;
  * @uses   \OCA\OpenCatalogi\Service\Publication\DocumentFacts
  * @uses   \OCA\OpenCatalogi\Controller\CorsAllowlist
  * @uses \OCA\OpenCatalogi\Controller\AnswersCrossOriginSearchRequests
+ * @uses \OCA\OpenCatalogi\Controller\ResolvesAllowedOrigin
  */
 class ErrorReportControllerTest extends TestCase {
 

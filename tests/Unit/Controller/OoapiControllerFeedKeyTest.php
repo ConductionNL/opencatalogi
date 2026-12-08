@@ -25,6 +25,7 @@ declare(strict_types=1);
 
 namespace Unit\Controller;
 
+use OCA\OpenCatalogi\Controller\ResolvesAllowedOrigin;
 use OCA\OpenCatalogi\Contract\FeedConsumerServiceInterface;
 use OCA\OpenCatalogi\Contract\OoapiPage;
 use OCA\OpenCatalogi\Contract\OoapiScope;
@@ -58,6 +59,7 @@ use Psr\Log\LoggerInterface;
 #[UsesClass(OoapiScope::class)]
 #[UsesClass(AnswersCrossOriginSearchRequests::class)]
 #[UsesClass(CorsAllowlist::class)]
+#[UsesClass(ResolvesAllowedOrigin::class)]
 class OoapiControllerFeedKeyTest extends TestCase {
 
 	// A made-up presented credential: prefix, consumer id, key id and secret part.

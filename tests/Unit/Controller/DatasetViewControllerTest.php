@@ -23,6 +23,7 @@ declare(strict_types=1);
 namespace Unit\Controller;
 
 use OCA\OpenCatalogi\Contract\CatalogiServiceInterface;
+use OCA\OpenCatalogi\Contract\DatasetViewServiceInterface;
 use OCA\OpenCatalogi\Contract\OpenRegisterLookupInterface;
 use OCA\OpenCatalogi\Contract\PublishedTableServiceInterface;
 use OCA\OpenCatalogi\Controller\DatasetViewController;
@@ -52,6 +53,8 @@ use Psr\Log\LoggerInterface;
  * @uses   \OCA\OpenCatalogi\Service\SchemaObjects
  * @uses   \OCA\OpenCatalogi\Controller\CorsAllowlist
  * @uses \OCA\OpenCatalogi\Controller\AnswersCrossOriginSearchRequests
+ * @uses \OCA\OpenCatalogi\Controller\AnswersCrossOriginReadRequests
+ * @uses \OCA\OpenCatalogi\Controller\ResolvesAllowedOrigin
  */
 class DatasetViewControllerTest extends TestCase {
 
@@ -326,4 +329,78 @@ class DatasetViewControllerTest extends TestCase {
 		$this->assertSame(500, $response->getStatus());
 		$this->assertStringNotContainsString('secret', json_encode($response->getData(), JSON_THROW_ON_ERROR));
 	}//end testAViewWhoseDataCannotBeReadAnswers500()
+
+	/**
+	 * The index lists the views of a readable table, asked for that table and route only.
+	 *
+	 * @return void
+	 */
+	public function testTheIndexListsTheViewsOfAReadableTable(): void {
+		$this->tables->method('canReadPublication')->with('p1')->willReturn(true);
+		$views = $this->createMock(DatasetViewServiceInterface::class);
+		$views->expects($this->once())->method('withViews')
+			->with([['id' => 't1']], ['catalogSlug' => 'c', 'publicationId' => 'p1'])
+			->willReturn([['id' => 't1', 'views' => [['id' => 'v1', 'kind' => 'bar']]]]);
+		$controller = $this->controllerOver(views: $views);
+
+		$response = $controller->index(catalogSlug: 'c', publicationId: 'p1', tableId: 't1');
+
+		$this->assertSame(200, $response->getStatus());
+		$this->assertSame(['table' => 't1', 'results' => [['id' => 'v1', 'kind' => 'bar']]], $response->getData());
+		$this->assertSame('GET, OPTIONS', $response->getHeaders()['Access-Control-Allow-Methods']);
+	}//end testTheIndexListsTheViewsOfAReadableTable()
+
+	/**
+	 * A table the view service lists nothing for answers an empty list, not an error.
+	 *
+	 * @return void
+	 */
+	public function testTheIndexOfATableWithoutViewsIsEmpty(): void {
+		$this->tables->method('canReadPublication')->willReturn(true);
+		$views = $this->createMock(DatasetViewServiceInterface::class);
+		$views->method('withViews')->willReturn([]);
+
+		$response = $this->controllerOver(views: $views)->index(catalogSlug: 'c', publicationId: 'p1', tableId: 't1');
+
+		$this->assertSame(['table' => 't1', 'results' => []], $response->getData());
+	}//end testTheIndexOfATableWithoutViewsIsEmpty()
+
+	/**
+	 * The preflight answers the read-only CORS set without credentials.
+	 *
+	 * @return void
+	 */
+	public function testThePreflightIsReadOnly(): void {
+		$headers = $this->controller->preflightedCors()->getHeaders();
+
+		$this->assertSame('GET, OPTIONS', $headers['Access-Control-Allow-Methods']);
+		$this->assertSame('false', $headers['Access-Control-Allow-Credentials']);
+		$this->assertSame('1728000', $headers['Access-Control-Max-Age']);
+	}//end testThePreflightIsReadOnly()
+
+	/**
+	 * A controller over the setUp catalogue and tables, with the given view service.
+	 *
+	 * @param DatasetViewServiceInterface $views The view service.
+	 *
+	 * @return DatasetViewController
+	 */
+	private function controllerOver(DatasetViewServiceInterface $views): DatasetViewController {
+		$request = $this->createMock(IRequest::class);
+		$request->method('getHeader')->willReturn('');
+		$l10n = $this->createMock(IL10N::class);
+		$l10n->method('t')->willReturnArgument(0);
+
+		return new DatasetViewController(
+			appName: 'opencatalogi',
+			request: $request,
+			reader: new DatasetViewReader(
+				catalogs: $this->catalogs,
+				tables: $this->tables,
+				views: $views,
+				logger: $this->createMock(LoggerInterface::class)
+			),
+			l10n: $l10n
+		);
+	}//end controllerOver()
 }//end class
