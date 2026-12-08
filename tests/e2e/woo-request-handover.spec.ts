@@ -6,8 +6,10 @@
  *
  * On an instance without dossiq the Woo settings say that Woo requests are
  * handled by dossiq, which is not installed, and link to the app store, and the
- * request intake answers 404: since REQ-WHD-006 the route no longer exists at
- * all. On an instance with dossiq enabled the scenario does not apply and the
+ * request intake is refused: since REQ-WHD-006 the route no longer exists at
+ * all. The public catalogue read GET /api/{catalogSlug}/{id} matches the same
+ * path, so the router answers 405 (method not allowed) rather than 404; both
+ * mean no intake is left. On an instance with dossiq enabled the scenario does not apply and the
  * test skips itself.
  *
  * @e2e openspec/changes/archive/2026-12-07-woo-request-intake-hands-over-to-dossiq/specs/woo-request-intake/spec.md#scenario-an-installation-without-dossiq
@@ -40,6 +42,6 @@ test.describe('Woo requests without dossiq @e2e REQ-WHD-005', () => {
 		const intake = await request.post(`${API_BASE}/woo/requests`, {
 			data: { subject: 'e2e-handover-probe' },
 		})
-		expect(intake.status()).toBe(404)
+		expect([404, 405]).toContain(intake.status())
 	})
 })
