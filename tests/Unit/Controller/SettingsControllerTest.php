@@ -621,4 +621,62 @@ class SettingsControllerTest extends TestCase {
 		);
 		$this->assertStringNotContainsString(needle: 'SQLSTATE', haystack: json_encode($response->getData()));
 	}//end testAServerFailureIsLoggedAndAnsweredGenerically()
+
+	/**
+	 * Every read endpoint answers 401 to an anonymous caller without asking the service.
+	 *
+	 * @return void
+	 */
+	public function testTheReadEndpointsRefuseAnAnonymousCaller(): void {
+		$anonymousSession = $this->createMock(IUserSession::class);
+		$anonymousSession->method('getUser')->willReturn(null);
+		$service = $this->createMock(SettingsService::class);
+		foreach (['getSettings', 'getPublishingOptions', 'getSyncOptions', 'getVersionInfo'] as $method) {
+			$service->expects($this->never())->method($method);
+		}
+
+		$controller = new SettingsController('opencatalogi', $this->request, $service, $this->l10n, $anonymousSession);
+
+		foreach ([$controller->index(), $controller->getPublishingOptions(), $controller->getSyncOptions(), $controller->getVersionInfo()] as $response) {
+			$this->assertSame(401, $response->getStatus());
+			$this->assertSame(['error' => 'Not logged in'], $response->getData());
+		}
+	}
+
+	/**
+	 * The sync options are answered as the service gives them; a failure is a generic 500.
+	 *
+	 * @return void
+	 */
+	public function testGetSyncOptionsAnswersTheServiceOrAGeneric500(): void {
+		$this->settingsService->method('getSyncOptions')->willReturnOnConsecutiveCalls(
+			['syncInterval' => 4],
+			$this->throwException(new \Exception('SQLSTATE broken'))
+		);
+		$this->settingsService->expects($this->once())->method('recordFailure')
+			->with('reading the sync options', $this->isInstanceOf(\Exception::class));
+
+		$ok = $this->controller->getSyncOptions();
+		$this->assertSame(200, $ok->getStatus());
+		$this->assertSame(['syncInterval' => 4], $ok->getData());
+
+		$failed = $this->controller->getSyncOptions();
+		$this->assertSame(500, $failed->getStatus());
+		$this->assertStringNotContainsString('SQLSTATE', json_encode($failed->getData()));
+	}
+
+	/**
+	 * A schema summary over settings without a register list leaves the settings as they are.
+	 *
+	 * @return void
+	 */
+	public function testASchemaSummaryWithoutRegistersKeepsTheSettings(): void {
+		$this->settingsService->method('getSettings')->willReturn(['configuration' => ['catalog_register' => '1'], 'availableRegisters' => 'none']);
+		$this->request->method('getParam')->willReturnMap([['schemas', null, 'summary']]);
+
+		$this->assertSame(
+			['configuration' => ['catalog_register' => '1'], 'availableRegisters' => 'none'],
+			$this->controller->index()->getData()
+		);
+	}
 }

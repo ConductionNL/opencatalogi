@@ -321,4 +321,52 @@ class ConnectionReporterTest extends TestCase {
 		$this->assertSame([], $reporter->refreshFromSave(['default_directory_url']));
 		$this->assertSame([], $this->config);
 	}//end testAThrowingListenerNeverEscapes()
+	/**
+	 * An event class name that does not exist resolves to null, so the
+	 * reporter treats it as integriq being absent.
+	 *
+	 * @return void
+	 */
+	public function testAMissingEventClassResolvesToNull(): void {
+		$resolve = new \ReflectionMethod(ConnectionReporter::class, 'resolveEventClass');
+
+		$this->assertNull($resolve->invoke($this->reporter(), 'OCA\\Integriq\\Event\\NoSuchEvent'));
+		$this->assertSame('\\' . ConnectionReporter::REFRESH_EVENT, $resolve->invoke($this->reporter(), ConnectionReporter::REFRESH_EVENT));
+	}//end testAMissingEventClassResolvesToNull()
+
+	/**
+	 * A class that builds but is no event is never dispatched, and the refresh
+	 * counts as not sent.
+	 *
+	 * @return void
+	 */
+	public function testABuiltObjectThatIsNoEventIsNotDispatched(): void {
+		$reporter = $this->getMockBuilder(ConnectionReporter::class)
+			->setConstructorArgs([$this->dispatcher, $this->appConfig(), $this->clock(), $this->logger])
+			->onlyMethods(['resolveEventClass'])
+			->getMock();
+		$reporter->method('resolveEventClass')->willReturn(NotAnEventStub::class);
+		$this->logger->expects($this->never())->method('warning');
+
+		$this->assertSame([], $reporter->refreshFromSave(['default_directory_url']));
+		$this->assertSame([], $this->dispatched);
+	}//end testABuiltObjectThatIsNoEventIsNotDispatched()
 }//end class
+
+/**
+ * Accepts an event's constructor arguments but is no Event.
+ */
+class NotAnEventStub {
+
+	/**
+	 * Constructor.
+	 *
+	 * @param string $app The app.
+	 * @param string $key The key.
+	 */
+	public function __construct(
+		public string $app,
+		public string $key,
+	) {
+	}
+}

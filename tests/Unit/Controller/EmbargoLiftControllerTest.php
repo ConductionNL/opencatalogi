@@ -487,4 +487,18 @@ final class EmbargoLiftControllerTest extends TestCase {
 		$this->assertSame(expected: $this->embargo, actual: $response->getData()['previousPublicationDate']);
 		$this->assertCount(expectedCount: 1, haystack: $this->saves);
 	}//end testALiftThatCannotBeLoggedSaysSo()
+
+	/**
+	 * A lift moment that is no text, or no date, reads as no moment; a date reads as ATOM.
+	 *
+	 * @return void
+	 */
+	public function testALiftMomentThatIsNoDateReadsAsNone(): void {
+		$lifts = (new \ReflectionClass(EmbargoLifts::class))->newInstanceWithoutConstructor();
+
+		$this->assertNull($lifts->moment(['2026-01-01']));
+		$this->assertNull($lifts->moment(20260101));
+		$this->assertNull($lifts->moment('no date at all'));
+		$this->assertSame('2026-12-01T09:00:00+00:00', $lifts->moment('2026-12-01T09:00:00+00:00'));
+	}//end testALiftMomentThatIsNoDateReadsAsNone()
 }//end class

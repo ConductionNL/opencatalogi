@@ -291,4 +291,30 @@ class ValueListViewTest extends TestCase {
 		$this->assertSame(expected: ['infocat006', 'infocat007', 'infocat008', 'infocat009'], actual: array_column($after['proposal'], 'category'));
 		$this->assertSame(expected: $after, actual: $view->organisationType());
 	}//end testTheOrganisationTypeComesWithItsProposal()
+
+	/**
+	 * Ordered entries come first by their order, unordered ones after in source order.
+	 *
+	 * @return void
+	 */
+	public function testOrderedEntriesComeBeforeUnorderedOnes(): void {
+		$choice = static fn (?int $order): array => ['order' => $order, 'localLabel' => '', 'explanation' => '', 'hidden' => false, 'active' => true];
+		$source = [];
+		foreach (['a', 'b', 'c', 'd', 'e'] as $code) {
+			$source[] = ['code' => $code, 'uri' => 'u:' . $code, 'label' => strtoupper($code)];
+		}
+
+		$merged = (new \OCA\OpenCatalogi\Service\ValueList\ValueListMerge())->merge(
+			source: $source,
+			choices: ['u:b' => $choice(2), 'u:d' => $choice(1), 'u:e' => $choice(null)]
+		);
+
+		$this->assertSame(expected: ['d', 'b', 'a', 'c', 'e'], actual: array_column($merged, 'code'));
+
+		$pair = (new \OCA\OpenCatalogi\Service\ValueList\ValueListMerge())->merge(
+			source: [$source[0], $source[1]],
+			choices: ['u:a' => $choice(3)]
+		);
+		$this->assertSame(expected: ['a', 'b'], actual: array_column($pair, 'code'));
+	}//end testOrderedEntriesComeBeforeUnorderedOnes()
 }//end class

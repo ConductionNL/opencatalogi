@@ -91,6 +91,23 @@ class DocumentReferenceCheckTest extends TestCase {
 		);
 	}//end testEachReferenceIsRecordedWithWhatItsSourceAnswered()
 
+	public function testTheCronRunChecksTheWindow(): void {
+		$references = $this->createMock(DocumentReferences::class);
+		$references->expects($this->once())->method('inWindow')->with(DocumentReferenceCheck::PER_RUN_CAP)->willReturn([]);
+		$time = $this->createMock(ITimeFactory::class);
+		$time->method('getDateTime')->willReturn(new \DateTime('2026-11-13T03:00:00+00:00'));
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->expects($this->never())->method('info');
+		$job = new DocumentReferenceCheck(
+			time: $time,
+			references: $references,
+			probe: $this->createMock(DocumentReferenceProbe::class),
+			logger: $logger,
+		);
+
+		(new \ReflectionMethod($job, 'run'))->invoke($job, null);
+	}//end testTheCronRunChecksTheWindow()
+
 	public function testItRunsDailyAndNotInParallel(): void {
 		$job = new DocumentReferenceCheck(
 			time: $this->createMock(ITimeFactory::class),

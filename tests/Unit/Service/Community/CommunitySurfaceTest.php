@@ -351,6 +351,19 @@ class CommunitySurfaceTest extends TestCase {
 
 	}//end testTheFeedHasNoAccessRuleOfItsOwn()
 
+	/**
+	 * A record that is no array is no entry; the records around it still are.
+	 */
+	public function testARecordThatIsNoArrayIsNoEntry(): void {
+		$entries = $this->feed->entries(
+			records: ['not-a-record', ['id' => 'p1', 'title' => 'Wel'], null],
+			notices: []
+		);
+
+		$this->assertSame(['p1'], array_column($entries, 'id'));
+
+	}//end testARecordThatIsNoArrayIsNoEntry()
+
 	public function testAnExpiredNoticeIsAbsentFromTheFeed(): void {
 		$entries = $this->feed->entries(
 			records: [],

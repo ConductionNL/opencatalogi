@@ -427,6 +427,22 @@ class DepublicationControllerTest extends TestCase {
 	}//end testDepublishingAnUnknownPublicationIsNotFound()
 
 	/**
+	 * A publication stored without any data is treated as not found, and nothing is stored.
+	 */
+	public function testDepublishingAnEmptyPublicationRecordIsNotFound(): void {
+		$store = $this->objectStore(['p-empty' => []]);
+		$this->objects->method('getObjectService')->willReturn($store);
+		$this->withParams(['publication' => ['id' => 'p-empty'], 'reason' => 'Publicatiefout.', 'channels' => ['local-channel']]);
+
+		$response = $this->controller->depublish();
+
+		$this->assertSame(Http::STATUS_NOT_FOUND, $response->getStatus());
+		$this->assertSame('publication-not-found', $response->getData()['error']);
+		$this->assertSame([], $store->saved);
+
+	}//end testDepublishingAnEmptyPublicationRecordIsNotFound()
+
+	/**
 	 * A publication named without an id is refused before anything is read.
 	 */
 	public function testDepublishingWithoutAnIdIsRefused(): void {

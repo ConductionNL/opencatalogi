@@ -86,4 +86,13 @@ class WooReadinessTriggerListenerTest extends TestCase {
 		$this->listener->handle(new ObjectUpdatedEvent($this->catalogue(false), $this->catalogue(true)));
 		$this->listener->handle(new ObjectUpdatedEvent($this->catalogue(true, '9'), $this->catalogue(false, '9')));
 	}
+	/** Any other event, or an unconfigured catalogue schema, queues nothing. */
+	public function testAnotherEventOrNoCatalogueSettingQueuesNothing(): void {
+		$this->jobList->expects($this->never())->method('add');
+		$this->listener->handle(new \OCP\EventDispatcher\Event());
+
+		$config = $this->createMock(IAppConfig::class);
+		$config->method('getValueString')->willReturn('');
+		(new WooReadinessTriggerListener($config, $this->jobList))->handle(new ObjectCreatedEvent($this->catalogue(true)));
+	}
 }

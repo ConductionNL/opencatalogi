@@ -2498,4 +2498,58 @@ class PublicationQueryServiceTest extends TestCase {
 			->applySchemaScopeReadRuleGuard(schemaIds: []);
 		$this->assertSame(['publicOnly'], self::recordedNames($anonymousFilters));
 	}
+
+	/**
+	 * A catalogue whose schema list is neither an array nor a JSON string is
+	 * read as an empty scope, never as "no schema filter".
+	 *
+	 * @return void
+	 */
+	public function testCatalogGuardReadsAScalarSchemaListAsAnEmptyScope(): void {
+		$this->container->expects($this->never())->method('get');
+
+		$guarded = $this->service->applyCatalogReadRuleGuard(catalog: ['schemas' => 7, 'registers' => [1]]);
+
+		$this->assertSame([], $guarded['schemas']);
+		$this->assertSame([1], $guarded['registers']);
+	}
+
+	/**
+	 * Without a SchemaMapper the anonymous guard fails closed: the scope is
+	 * emptied and the reason is logged.
+	 *
+	 * @return void
+	 */
+	public function testSchemaScopeGuardEmptiesTheScopeWhenTheSchemaMapperIsUnavailable(): void {
+		$this->container->method('get')->willThrowException(new \RuntimeException('mapper gone'));
+		$this->logger->expects($this->once())->method('warning')->with(
+			$this->stringContains('SchemaMapper unavailable for the read-rule guard'),
+			['error' => 'mapper gone']
+		);
+
+		$this->assertSame([], $this->service->applySchemaScopeReadRuleGuard(schemaIds: [1, '2']));
+	}
+
+	/**
+	 * The publication window: no date, a future or unparsable date is not
+	 * public; an open or future depublication keeps it public, a past or
+	 * unparsable one does not.
+	 *
+	 * @return void
+	 */
+	public function testIsObjectPublicFollowsThePublicationWindow(): void {
+		$past = '2020-01-01T00:00:00+00:00';
+		$future = '2999-01-01T00:00:00+00:00';
+
+		$this->assertFalse($this->service->isObjectPublic(['audience' => 'signed-in', 'publicationDate' => $past]));
+		$this->assertFalse($this->service->isObjectPublic([]));
+		$this->assertFalse($this->service->isObjectPublic(['publicationDate' => '']));
+		$this->assertFalse($this->service->isObjectPublic(['publicationDate' => $future]));
+		$this->assertFalse($this->service->isObjectPublic(['publicationDate' => 'not a date']));
+		$this->assertTrue($this->service->isObjectPublic(['publicationDate' => $past]));
+		$this->assertTrue($this->service->isObjectPublic(['publicationDate' => $past, 'depublicationDate' => '']));
+		$this->assertTrue($this->service->isObjectPublic(['publicationDate' => $past, 'depublicationDate' => $future]));
+		$this->assertTrue($this->service->isObjectPublic(['publicationDate' => $past, 'depublicationDate' => 'garbage']));
+		$this->assertFalse($this->service->isObjectPublic(['publicationDate' => $past, 'depublicationDate' => '2021-01-01T00:00:00+00:00']));
+	}
 }
