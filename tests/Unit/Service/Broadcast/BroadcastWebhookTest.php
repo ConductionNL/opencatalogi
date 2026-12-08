@@ -528,4 +528,13 @@ class BroadcastWebhookTest extends TestCase {
 
 		$this->assertSame(expected: [], actual: $this->adapter(mapper: $mapper)->status());
 	}//end testAnUnreadableLogIsEmpty()
+	/**
+	 * Against an OpenRegister that ships per-target webhook delivery, the
+	 * adapter says it can take the broadcast.
+	 *
+	 * @return void
+	 */
+	public function testItIsAvailableWhenOpenRegisterDeliversPerTarget(): void {
+		$this->assertTrue(condition: $this->adapter(mapper: new \stdClass())->available());
+	}//end testItIsAvailableWhenOpenRegisterDeliversPerTarget()
 }//end class

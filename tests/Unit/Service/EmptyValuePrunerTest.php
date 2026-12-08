@@ -65,4 +65,12 @@ final class EmptyValuePrunerTest extends TestCase {
 
 		$this->assertSame(expected: ['title' => 't'], actual: $pruned);
 	}
+
+	public function testAListOfObjectsKeepsItsPositionsAndPrunesEachObject(): void {
+		$pruned = (new EmptyValuePruner())->stripEmptyValues(
+			data: ['themes' => [['code' => 'a', 'label' => ''], ['code' => null], 'plain', null]]
+		);
+
+		$this->assertSame(['themes' => [['code' => 'a'], [], 'plain', null]], $pruned);
+	}
 }

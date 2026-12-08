@@ -69,4 +69,19 @@ class DirectoryBroadcastCommandTest extends TestCase {
 		$this->assertSame("Broadcast to 0 directories, 0 failed.\n", $tester->getDisplay());
 	}//end testNoTargetsExitsZero()
 
+	/**
+	 * An unknown --output is wrong usage: exit 2, nothing broadcast.
+	 *
+	 * @return void
+	 */
+	public function testAnUnknownOutputFormatIsWrongUsage(): void {
+		$service = $this->createMock(BroadcastServiceInterface::class);
+		$service->expects($this->never())->method('broadcast');
+
+		$tester = new CommandTester(new DirectoryBroadcastCommand($service));
+
+		$this->assertSame(2, $tester->execute(['--output' => 'xml']));
+		$this->assertSame("Error: --output must be plain or json, not xml.\n", $tester->getDisplay());
+	}//end testAnUnknownOutputFormatIsWrongUsage()
+
 }//end class

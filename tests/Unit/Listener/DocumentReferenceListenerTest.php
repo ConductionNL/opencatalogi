@@ -118,4 +118,12 @@ class DocumentReferenceListenerTest extends TestCase {
 
 		$this->assertFalse($event->isPropagationStopped());
 	}//end testAnotherSchemaIsLeftAlone()
+
+	public function testAnEventAfterTheSaveIsLeftAlone(): void {
+		$event = new \OCA\OpenRegister\Event\ObjectCreatedEvent($this->reference(url: self::PRIVATE_URL));
+
+		$this->listener()->handle($event);
+
+		$this->assertFalse($event->isPropagationStopped());
+	}//end testAnEventAfterTheSaveIsLeftAlone()
 }//end class

@@ -208,4 +208,116 @@ final class SingleLawfulValueTest extends TestCase {
 		$this->assertSame($other, $service->fill(publication: $other, officer: $this->officer()));
 		$this->assertSame($elsewhere, self::service($this, ['org-a'], ['infocat001' => ['besluit']])->fill(publication: $elsewhere, officer: $this->officer()));
 	}
+	/**
+	 * The service with its own collaborators, so a failing one can be wired in.
+	 *
+	 * @param object $organisations The organisation store.
+	 * @param object|\Throwable $schemas The schema store, or what resolving it throws.
+	 * @param InformationCategoryRegistryInterface $registry The category registry.
+	 * @param LoggerInterface $logger The logger.
+	 *
+	 * @return SingleLawfulValue
+	 */
+	private function wired(object $organisations, object $schemas, InformationCategoryRegistryInterface $registry, LoggerInterface $logger): SingleLawfulValue {
+		$lookup = $this->getMockBuilder(OpenRegisterLookup::class)->disableOriginalConstructor()->onlyMethods(['installedService'])->getMock();
+		$lookup->method('installedService')->willReturnCallback(
+			static function (string $id) use ($organisations, $schemas): object {
+				$service = ($id === SingleLawfulValue::ORGANISATIONS ? $organisations : $schemas);
+				if ($service instanceof \Throwable) {
+					throw $service;
+				}
+
+				return $service;
+			}
+		);
+		$config = $this->createMock(IAppConfig::class);
+		$config->method('getValueString')->willReturnCallback(
+			static fn (string $app, string $key): string => ['publication_register' => '7', 'publication_schema' => '12'][$key] ?? ''
+		);
+		$time = $this->createMock(ITimeFactory::class);
+		$time->method('now')->willReturn(new \DateTimeImmutable('2026-11-16T12:00:00+00:00'));
+
+		return new SingleLawfulValue(openRegister: $lookup, categories: $registry, config: $config, time: $time, logger: $logger);
+	}//end wired()
+
+	/**
+	 * A schema store whose schemas all carry the given slug.
+	 *
+	 * @param mixed $slug The slug.
+	 *
+	 * @return object
+	 */
+	private function schemasWithSlug(mixed $slug): object {
+		return new class($slug) {
+			public function __construct(private mixed $slug) {
+			}
+
+			public function find(int $id): object {
+				return new class($this->slug) {
+					public function __construct(private mixed $slug) {
+					}
+
+					public function getSlug(): mixed {
+						return $this->slug;
+					}
+				};
+			}
+		};
+	}//end schemasWithSlug()
+
+	public function testAnUnreadableMembershipIsLoggedAndFillsNoOrganisation(): void {
+		$organisations = new class {
+			public function findByUserId(string $userId): array {
+				throw new \RuntimeException('membership lookup down');
+			}
+		};
+		$registry = $this->createMock(InformationCategoryRegistryInterface::class);
+		$registry->method('all')->willReturn(['infocat001' => []]);
+		$registry->method('schemasFor')->willReturn(['besluit']);
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->expects($this->once())->method('warning')
+			->with("[SingleLawfulValue] The officer's organisations could not be read: membership lookup down");
+
+		$filled = $this->wired($organisations, $this->schemasWithSlug('besluit'), $registry, $logger)
+			->fill(publication: $this->publication(), officer: $this->officer());
+
+		$this->assertArrayNotHasKey('organization', $filled);
+		$this->assertSame('infocat001', $filled['wooCategory']);
+	}
+
+	public function testUnreadableCategoriesAreLoggedAndFillNoCategory(): void {
+		$organisations = new class {
+			public function findByUserId(string $userId): array {
+				return [];
+			}
+		};
+		$registry = $this->createMock(InformationCategoryRegistryInterface::class);
+		$registry->method('all')->willThrowException(new \RuntimeException('registry down'));
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->expects($this->once())->method('warning')
+			->with('[SingleLawfulValue] The categories could not be read: registry down');
+
+		// Schema 12 is the configured publication schema, so the categories are read once: for the fill.
+		$publication = $this->publication();
+		$this->assertSame($publication, $this->wired($organisations, $this->schemasWithSlug('besluit'), $registry, $logger)
+			->fill(publication: $publication, officer: $this->officer()));
+	}
+
+	public function testAnUnreadableOrEmptySchemaSlugLeavesThePublicationAlone(): void {
+		$organisations = new class {
+			public function findByUserId(string $userId): array {
+				throw new \LogicException('must not be asked');
+			}
+		};
+		$registry = $this->createMock(InformationCategoryRegistryInterface::class);
+		$registry->expects($this->never())->method('all');
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->expects($this->never())->method('warning');
+		$publication = $this->publication();
+
+		foreach ([new \RuntimeException('schemas down'), $this->schemasWithSlug(''), $this->schemasWithSlug(null)] as $schemas) {
+			$this->assertSame($publication, $this->wired($organisations, $schemas, $registry, $logger)
+				->fill(publication: $publication, officer: $this->officer()));
+		}
+	}
 }//end class

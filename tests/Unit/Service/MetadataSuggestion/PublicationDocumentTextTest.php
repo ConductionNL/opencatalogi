@@ -143,4 +143,29 @@ final class PublicationDocumentTextTest extends TestCase {
 		$this->assertSame('', $this->reader(installed: true, files: new \RuntimeException('gone'), chunks: $chunks)->forPublication(publicationId: 'pub-1'));
 		$this->assertSame([], $chunks->asked);
 	}
+	public function testHasTextAsksTheChunkStoreForThatFileOnly(): void {
+		$chunks = $this->chunks([5 => ['  ', 'Er is tekst.'], 6 => [' ']]);
+		$reader = $this->reader(installed: true, files: [], chunks: $chunks);
+
+		$this->assertTrue($reader->hasText(fileId: 5));
+		$this->assertFalse($reader->hasText(fileId: 6));
+		$this->assertFalse($reader->hasText(fileId: 99));
+		$this->assertFalse($reader->hasText(fileId: 0));
+		$this->assertSame([['file', 5], ['file', 6], ['file', 99]], $chunks->asked);
+	}
+
+	public function testHasTextIsFalseWithoutOpenRegisterOrAChunkStore(): void {
+		$chunks = $this->chunks([5 => ['tekst']]);
+		$this->assertFalse($this->reader(installed: false, files: [], chunks: $chunks)->hasText(fileId: 5));
+		$this->assertSame([], $chunks->asked);
+
+		$apps = $this->createMock(IAppManager::class);
+		$apps->method('isInstalled')->willReturn(true);
+		$container = $this->createMock(ContainerInterface::class);
+		$container->method('get')->willThrowException(new \RuntimeException('no store'));
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->expects($this->once())->method('warning')->with('[PublicationDocumentText] The text store could not be read: no store');
+
+		$this->assertFalse((new PublicationDocumentText(appManager: $apps, container: $container, logger: $logger))->hasText(fileId: 5));
+	}
 }//end class

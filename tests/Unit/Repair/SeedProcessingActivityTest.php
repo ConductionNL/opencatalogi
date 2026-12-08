@@ -110,4 +110,16 @@ class SeedProcessingActivityTest extends TestCase {
 		$this->step($failing)->run($second);
 
 	}//end testItWarnsInsteadOfFailing()
+
+	/**
+	 * The step names the activity it seeds.
+	 *
+	 * @return void
+	 */
+	public function testTheStepNamesWhatItSeeds(): void {
+		$this->assertSame(
+			'Seed the processing activity for reads of Woo records',
+			$this->step($this->createMock(VerwerkingsactiviteitMapper::class))->getName()
+		);
+	}//end testTheStepNamesWhatItSeeds()
 }//end class

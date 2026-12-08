@@ -646,6 +646,17 @@ class PublishedTableServiceTest extends TestCase {
 	}//end testTablesForListsEveryStatus()
 
 	/**
+	 * A search row that is no record is skipped.
+	 *
+	 * @return void
+	 */
+	public function testTablesForSkipsARowThatIsNoRecord(): void {
+		$this->openRegister->searchAnswer = ['results' => ['not-a-record', ['id' => 't2', 'status' => 'failed']]];
+
+		$this->assertSame([['id' => 't2', 'status' => 'failed']], $this->service->getListing()->tablesFor(publicationId: 'p1'));
+	}//end testTablesForSkipsARowThatIsNoRecord()
+
+	/**
 	 * An editor's titles and descriptions are written to the schema; names and types stay.
 	 *
 	 * @return void

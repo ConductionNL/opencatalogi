@@ -187,4 +187,10 @@ final class FillEmptyValueListsTest extends TestCase {
 			$this->assertGreaterThan(array_search('OCA\\OpenCatalogi\\Repair\\InitializeSettings', $steps, true), $mine, $phase);
 		}
 	}
+
+	public function testTheStepNamesWhatItFills(): void {
+		$step = new FillEmptyValueLists($this->refresh(), $this->register([]), $this->createMock(LoggerInterface::class));
+
+		$this->assertSame('Fill the OpenCatalogi value lists the vocabulary register does not hold yet', $step->getName());
+	}
 }//end class

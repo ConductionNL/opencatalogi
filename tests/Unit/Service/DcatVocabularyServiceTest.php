@@ -165,4 +165,18 @@ class DcatVocabularyServiceTest extends TestCase {
 		$this->assertNull(actual: $this->service->resolveLicence(null));
 
 	}//end testAnUnknownLicenceResolvesToNull()
+	/**
+	 * The data-theme list maps each EU authority code to its full IRI.
+	 *
+	 * @return void
+	 */
+	public function testTheDataThemeListMapsEveryCodeToItsAuthorityIri(): void {
+		$list = $this->service->dataThemeList();
+
+		$this->assertSame(DcatVocabularyService::DATA_THEME_BASE . 'AGRI', $list['AGRI']);
+		$this->assertSame(DcatVocabularyService::DATA_THEME_BASE . 'EDUC', $list['EDUC']);
+		foreach ($list as $code => $iri) {
+			$this->assertSame(DcatVocabularyService::DATA_THEME_BASE . $code, $iri);
+		}
+	}//end testTheDataThemeListMapsEveryCodeToItsAuthorityIri()
 }//end class

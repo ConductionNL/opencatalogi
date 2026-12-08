@@ -195,4 +195,20 @@ class PortalCollectionControllerTest extends TestCase {
 		$this->assertSame(200, $this->searches(['savedSearch' => $id], $owner)->delete()->getStatus());
 		$this->assertSame([], $this->store->objects['savedSearch']);
 	}
+	/**
+	 * A share store that fails for another reason answers 500 and logs why,
+	 * without leaking the reason to the reader.
+	 */
+	public function testASharedDossierThatFailsToLoadAnswers500AndIsLogged(): void {
+		$shares = $this->createMock(\OCA\OpenCatalogi\Contract\CollectionShareServiceInterface::class);
+		$shares->method('shared')->with('tok-1')->willThrowException(new \RuntimeException('store down'));
+		$logger = $this->createMock(\Psr\Log\LoggerInterface::class);
+		$logger->expects($this->once())->method('error')->with('OpenCatalogi: shared dossier failed', ['reason' => 'store down']);
+
+		$response = (new SharedCollectionController(appName: 'opencatalogi', request: $this->createMock(IRequest::class), shares: $shares, logger: $logger))
+			->show(token: 'tok-1');
+
+		$this->assertSame(500, $response->getStatus());
+		$this->assertSame(['error' => 'failed'], $response->getData());
+	}
 }

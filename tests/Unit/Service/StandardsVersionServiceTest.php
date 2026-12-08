@@ -94,6 +94,7 @@ HTML;
 
 	public function testDiwooVersionIsNullWhenThePublisherStatesNone(): void {
 		$this->assertNull(StandardsVersionService::parseDiwooVersion('<p>niets hier</p>'));
+		$this->assertNull(StandardsVersionService::parseDiwooVersion('<p>De huidige versie wordt binnenkort bekendgemaakt.</p>'));
 	}
 
 	public function testDcatVersionIgnoresConsultationRounds(): void {
