@@ -16,6 +16,7 @@ namespace Unit\Service\MetadataSuggestion;
 
 use OCA\OpenCatalogi\Contract\OpenRegisterLookupInterface;
 use OCA\OpenCatalogi\Exception\MetadataSuggestionRefusedException;
+use OCA\OpenCatalogi\Exception\RequestRefusedException;
 use OCA\OpenCatalogi\Service\MetadataSuggestion\HermiqMetadataClient;
 use OCA\OpenCatalogi\Service\MetadataSuggestion\MetadataSuggestionDecisions;
 use OCA\OpenCatalogi\Service\MetadataSuggestion\MetadataSuggestionService;
@@ -24,6 +25,7 @@ use OCA\OpenCatalogi\Service\MetadataSuggestion\PublicationDocumentText;
 use OCA\OpenCatalogi\Service\Publication\PublicationRights;
 use OCP\AppFramework\Utility\ITimeFactory;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 
@@ -32,6 +34,7 @@ use PHPUnit\Framework\TestCase;
  * @uses \OCA\OpenCatalogi\Exception\RequestRefusedException
  */
 #[CoversClass(MetadataSuggestionDecisions::class)]
+#[UsesClass(RequestRefusedException::class)]
 final class MetadataSuggestionDecisionsAskHermiqTest extends TestCase {
 
 	/** @var MetadataSuggestionStore&MockObject */

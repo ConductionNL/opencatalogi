@@ -32,6 +32,7 @@ use OCA\OpenCatalogi\Controller\AnswersCrossOriginSearchRequests;
 use OCA\OpenCatalogi\Controller\CorsAllowlist;
 use OCA\OpenCatalogi\Controller\OoapiConsumerGate;
 use OCA\OpenCatalogi\Controller\OoapiController;
+use OCA\OpenCatalogi\Controller\ResolvesAllowedOrigin;
 use OCA\OpenCatalogi\Service\CatalogiService;
 use OCA\OpenCatalogi\Service\OoapiService;
 use OCA\OpenCatalogi\Service\OpenRegisterLookup;
@@ -58,6 +59,7 @@ use Psr\Log\LoggerInterface;
 #[UsesClass(OoapiScope::class)]
 #[UsesClass(AnswersCrossOriginSearchRequests::class)]
 #[UsesClass(CorsAllowlist::class)]
+#[UsesClass(ResolvesAllowedOrigin::class)]
 class OoapiControllerFeedKeyTest extends TestCase {
 
 	// A made-up presented credential: prefix, consumer id, key id and secret part.

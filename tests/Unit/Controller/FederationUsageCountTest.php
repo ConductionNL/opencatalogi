@@ -16,6 +16,7 @@ namespace Unit\Controller;
 use OCA\OpenCatalogi\Contract\PublicationServiceInterface;
 use OCA\OpenCatalogi\Contract\PublicationUsage;
 use OCA\OpenCatalogi\Contract\UsageCounterServiceInterface;
+use OCA\OpenCatalogi\Controller\AnswersCrossOriginReadRequests;
 use OCA\OpenCatalogi\Controller\AnswersCrossOriginSearchRequests;
 use OCA\OpenCatalogi\Controller\CorsAllowlist;
 use OCA\OpenCatalogi\Controller\FederationController;
@@ -23,6 +24,7 @@ use OCA\OpenCatalogi\Controller\FederationReads;
 use OCA\OpenCatalogi\Controller\FederationTombstones;
 use OCA\OpenCatalogi\Controller\FederationUsage;
 use OCA\OpenCatalogi\Controller\OptionalServices;
+use OCA\OpenCatalogi\Controller\ResolvesAllowedOrigin;
 use OCP\AppFramework\Http\DataDownloadResponse;
 use OCP\AppFramework\Http\JSONResponse;
 use OCP\IL10N;
@@ -47,6 +49,8 @@ use RuntimeException;
 #[UsesClass(PublicationUsage::class)]
 #[UsesClass(AnswersCrossOriginSearchRequests::class)]
 #[UsesClass(CorsAllowlist::class)]
+#[UsesClass(ResolvesAllowedOrigin::class)]
+#[UsesClass(AnswersCrossOriginReadRequests::class)]
 final class FederationUsageCountTest extends TestCase {
 
 	private IRequest&MockObject $request;
