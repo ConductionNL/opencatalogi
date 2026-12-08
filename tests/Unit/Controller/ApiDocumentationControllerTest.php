@@ -26,6 +26,12 @@ use RuntimeException;
 /**
  * The bundled openapi.json is served with the installed app version and CORS
  * headers; a failure is logged and answered with a 500.
+ *
+ * @covers \OCA\OpenCatalogi\Controller\ApiDocumentationController
+ * @uses   \OCA\OpenCatalogi\Controller\AnswersCrossOriginReadRequests
+ * @uses   \OCA\OpenCatalogi\Controller\CorsAllowlist
+ * @uses \OCA\OpenCatalogi\Controller\AnswersCrossOriginSearchRequests
+ * @uses \OCA\OpenCatalogi\Controller\ResolvesAllowedOrigin
  */
 #[CoversClass(\OCA\OpenCatalogi\Controller\ApiDocumentationController::class)]
 #[UsesClass(\OCA\OpenCatalogi\Controller\AnswersCrossOriginReadRequests::class)]

@@ -23,10 +23,14 @@ namespace Unit\Controller;
 require_once __DIR__ . '/SubjectControllerFixture.php';
 
 use OCA\OpenCatalogi\Controller\AnswersCrossOriginSearchRequests;
+use OCA\OpenCatalogi\Controller\AnswersCrossOriginListRequests;
+use OCA\OpenCatalogi\Controller\SendsListCorsHeaders;
+use OCA\OpenCatalogi\Controller\ResolvesAllowedOrigin;
 use OCA\OpenCatalogi\Controller\CorsAllowlist;
 use OCA\OpenCatalogi\Controller\CorsSettings;
 use OCA\OpenCatalogi\Controller\ListsConfiguredObjects;
 use OCA\OpenCatalogi\Controller\ThemesController;
+use OCA\OpenCatalogi\Service\AppliedFilters;
 use OCA\OpenCatalogi\Service\CallerScope;
 use OCA\OpenCatalogi\Service\Subject\SubjectPublications;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -38,6 +42,10 @@ use Unit\Service\Subject\FakeSubjectRegister;
  * Unit tests for the featured subjects.
  */
 #[CoversClass(ThemesController::class)]
+#[UsesClass(AppliedFilters::class)]
+#[UsesClass(AnswersCrossOriginListRequests::class)]
+#[UsesClass(SendsListCorsHeaders::class)]
+#[UsesClass(ResolvesAllowedOrigin::class)]
 #[UsesClass(SubjectPublications::class)]
 #[UsesClass(CorsSettings::class)]
 #[UsesClass(CallerScope::class)]

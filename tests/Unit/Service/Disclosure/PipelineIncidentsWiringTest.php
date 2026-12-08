@@ -67,6 +67,7 @@ use Psr\Log\LoggerInterface;
 #[UsesClass(\OCA\OpenCatalogi\Service\CatalogReadinessChecks::class)]
 #[UsesClass(UnlistedPublications::class)]
 #[UsesClass(\OCA\OpenCatalogi\Service\ReadinessSections::class)]
+#[UsesClass(ReadinessSections::class)]
 class PipelineIncidentsWiringTest extends TestCase {
 
 	/**

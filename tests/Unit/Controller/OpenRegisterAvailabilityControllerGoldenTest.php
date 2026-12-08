@@ -58,6 +58,8 @@ use Psr\Log\LoggerInterface;
  * @uses \OCA\OpenCatalogi\Controller\AnswersCrossOriginReadRequests
  * @uses \OCA\OpenCatalogi\Controller\CorsAllowlist
  * @uses \OCA\OpenCatalogi\Service\AppliedFilters
+ * @uses \OCA\OpenCatalogi\Controller\AnswersCrossOriginReadRequests
+ * @uses \OCA\OpenCatalogi\Controller\ResolvesAllowedOrigin
  */
 class OpenRegisterAvailabilityControllerGoldenTest extends TestCase {
 

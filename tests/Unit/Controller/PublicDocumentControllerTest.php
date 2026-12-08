@@ -44,6 +44,15 @@ use Psr\Log\LoggerInterface;
 
 /**
  * `GET /api/{catalogSlug}/{id}/documents/{documentId}` and its `/diwoo` twin.
+ *
+ * @covers \OCA\OpenCatalogi\Controller\PublicDocumentController
+ * @uses   \OCA\OpenCatalogi\Service\Publication\PublicDocuments
+ * @uses   \OCA\OpenCatalogi\Service\Publication\DocumentFacts
+ * @uses   \OCA\OpenCatalogi\Service\Publication\AttachmentOrder
+ * @uses   \OCA\OpenCatalogi\Controller\CorsAllowlist
+ * @uses   \OCA\OpenCatalogi\Http\XMLResponse
+ * @uses \OCA\OpenCatalogi\Controller\AnswersCrossOriginSearchRequests
+ * @uses \OCA\OpenCatalogi\Controller\ResolvesAllowedOrigin
  */
 #[CoversClass(\OCA\OpenCatalogi\Controller\PublicDocumentController::class)]
 #[UsesClass(\OCA\OpenCatalogi\Service\Publication\PublicDocuments::class)]

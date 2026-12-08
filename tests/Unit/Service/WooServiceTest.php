@@ -430,6 +430,13 @@ class WooServiceTest extends TestCase {
 	 */
 	private WooFakeTransitionEngine $engine;
 
+	/**
+	 * Container answers that replace the fakes, by service id; a Throwable is thrown.
+	 *
+	 * @var array<string, mixed>
+	 */
+	private array $overrides = [];
+
 	protected function setUp(): void {
 		$this->config = $this->createMock(IAppConfig::class);
 		$this->container = $this->createMock(ContainerInterface::class);
@@ -460,6 +467,10 @@ class WooServiceTest extends TestCase {
 
 		$this->container->method('get')->willReturnCallback(
 			function (string $id) {
+				if (array_key_exists($id, $this->overrides) === true) {
+					return ($this->overrides[$id] instanceof \Throwable) ? throw $this->overrides[$id] : $this->overrides[$id];
+				}
+
 				if ($id === 'OCA\OpenRegister\Service\ObjectService') {
 					return $this->objects;
 				}
@@ -1848,6 +1859,177 @@ class WooServiceTest extends TestCase {
 		$this->assertSame('verified', $this->service->updateAssessment('a3', 'deels_openbaar', ['5.2.1'])['redactionStatus']);
 		$this->assertSame('verified', $this->service->updateAssessment('a3', 'deels_openbaar', ['5.2.1'], 'no-such-batch')['redactionStatus']);
 	}//end testWithoutABatchTheOfficersFilesAreSearched()
+
+	/**
+	 * A WooService over the same fakes, with its own session and refusal grounds.
+	 *
+	 * @param IUserSession|null                                        $session The session.
+	 * @param \OCA\OpenCatalogi\Service\Disclosure\RefusalGrounds|null $grounds The refusal grounds.
+	 *
+	 * @return WooService
+	 */
+	private function serviceWith(?IUserSession $session = null, ?\OCA\OpenCatalogi\Service\Disclosure\RefusalGrounds $grounds = null): WooService {
+		return new WooService(
+			new RegisterBindings($this->config, $this->container),
+			($session ?? $this->userSession),
+			$this->logger,
+			$this->l10n,
+			$this->writer,
+			new \OCA\OpenCatalogi\Service\Disclosure\DocumentRedactor($this->writer, $this->container, $this->l10n, $this->logger),
+			null,
+			$grounds
+		);
+	}//end serviceWith()
+
+	public function testUnavailableOpenRegisterServicesResolveToNullAndAreLogged(): void {
+		$this->overrides = [
+			'OCA\OpenRegister\Service\ObjectService' => new \RuntimeException('no objects'),
+			'OCA\OpenRegister\Service\DeckCardService' => new \RuntimeException('no deck'),
+			'OCA\OpenRegister\Db\TaskSequenceMapper' => new \RuntimeException('no sequences'),
+		];
+		$warnings = [];
+		$this->logger->method('warning')->willReturnCallback(
+			static function (string $message) use (&$warnings): void {
+				$warnings[] = $message;
+			}
+		);
+
+		$this->assertNull($this->service->getObjectService());
+		$this->assertNull($this->service->getDeckCardService());
+		$this->assertNull($this->service->getTaskSequenceMapper());
+		$this->assertSame(
+			[
+				'[WooService] OpenRegister ObjectService unavailable: no objects',
+				'[WooService] OpenRegister DeckCardService unavailable: no deck',
+				'[WooService] OpenRegister TaskSequenceMapper unavailable: no sequences',
+			],
+			$warnings
+		);
+
+	}//end testUnavailableOpenRegisterServicesResolveToNullAndAreLogged()
+
+	public function testWithoutTheObjectServiceTheBatchReadsAreRefused(): void {
+		$this->overrides = ['OCA\OpenRegister\Service\ObjectService' => new \RuntimeException('no objects')];
+
+		foreach ([
+			'OpenRegister WOO register/schema unavailable or unconfigured' => fn () => $this->service->openBatchFor('WOO-1'),
+			'OpenRegister unavailable' => fn () => $this->service->getBatch('batch-1'),
+			'OpenRegister WOO register/schema unavailable' => fn () => $this->service->verifyRedaction('batch-1', 'a3'),
+		] as $expected => $call) {
+			try {
+				$call();
+				$this->fail('Expected a refusal: ' . $expected);
+			} catch (\RuntimeException $e) {
+				$this->assertSame($expected, $e->getMessage());
+			}
+		}
+
+	}//end testWithoutTheObjectServiceTheBatchReadsAreRefused()
+
+	public function testABatchTransitionNeedsTheLifecycleEngine(): void {
+		$this->overrides = ['OCA\OpenRegister\Service\Lifecycle\TransitionEngine' => new \RuntimeException('no engine')];
+
+		$this->expectException(\RuntimeException::class);
+		$this->expectExceptionMessage('OpenRegister lifecycle engine unavailable: the batch cannot change state');
+		$this->service->runBatchTransition('batch-1', 'submit');
+
+	}//end testABatchTransitionNeedsTheLifecycleEngine()
+
+	public function testAnEngineWithoutTransitionIsRefusedToo(): void {
+		$this->overrides = ['OCA\OpenRegister\Service\Lifecycle\TransitionEngine' => new \stdClass()];
+
+		$this->expectException(\RuntimeException::class);
+		$this->expectExceptionMessage('OpenRegister lifecycle engine unavailable');
+		$this->service->runBatchTransition('batch-1', 'submit');
+
+	}//end testAnEngineWithoutTransitionIsRefusedToo()
+
+	public function testOpenBatchForAnUnreadableSearchFindsNoBatch(): void {
+		$this->overrides = [
+			'OCA\OpenRegister\Service\ObjectService' => new class {
+				public function searchObjects(array $query = [], bool $_rbac = true, bool $_multitenancy = true): mixed {
+					return null;
+				}
+			},
+		];
+
+		$this->assertNull($this->service->openBatchFor('WOO-1'));
+
+	}//end testOpenBatchForAnUnreadableSearchFindsNoBatch()
+
+	public function testAssessingAMissingAssessmentIsRefused(): void {
+		$this->seedBatchWithAssessments();
+
+		$this->expectException(\RuntimeException::class);
+		$this->expectExceptionMessage('Assessment not found: ghost');
+		$this->service->updateAssessment('ghost', 'openbaar');
+
+	}//end testAssessingAMissingAssessmentIsRefused()
+
+	public function testUnreadableRefusalGroundsRefuseAGroundedAssessment(): void {
+		$this->seedBatchWithAssessments();
+		$grounds = new \OCA\OpenCatalogi\Service\Disclosure\RefusalGrounds(null, null, '/nonexistent/refusal-grounds.json');
+		$saves   = count($this->objects->saveTargets);
+
+		try {
+			$this->serviceWith(grounds: $grounds)->updateAssessment('a1', 'niet_openbaar', ['5.1.2e']);
+			$this->fail('Expected the unreadable grounds to refuse the assessment');
+		} catch (\RuntimeException $e) {
+			$this->assertStringStartsWith('The refusal grounds cannot be read: ', $e->getMessage());
+			$this->assertInstanceOf(\OCA\OpenCatalogi\Service\Disclosure\RefusalGroundsUnavailableException::class, $e->getPrevious());
+		}
+
+		$this->assertSame($saves, count($this->objects->saveTargets));
+
+	}//end testUnreadableRefusalGroundsRefuseAGroundedAssessment()
+
+	public function testVerifyingAMissingAssessmentIsRefused(): void {
+		$this->seedBatchWithAssessments(false);
+
+		$this->expectException(\RuntimeException::class);
+		$this->expectExceptionMessage('Assessment not found: ghost');
+		$this->service->verifyRedaction('batch-1', 'ghost');
+
+	}//end testVerifyingAMissingAssessmentIsRefused()
+
+	public function testVerifyingNeedsASignedInOfficer(): void {
+		$this->seedBatchWithAssessments(false);
+		$session = $this->createMock(IUserSession::class);
+		$session->method('getUser')->willReturn(null);
+		$saves = count($this->objects->saveTargets);
+
+		try {
+			$this->serviceWith(session: $session)->verifyRedaction('batch-1', 'a3');
+			$this->fail('Expected an anonymous verification to be refused');
+		} catch (\RuntimeException $e) {
+			$this->assertSame('Not logged in', $e->getMessage());
+		}
+
+		$this->assertSame($saves, count($this->objects->saveTargets));
+
+	}//end testVerifyingNeedsASignedInOfficer()
+
+	public function testGetBatchOfAMissingBatchIsRefused(): void {
+		$this->expectException(\RuntimeException::class);
+		$this->expectExceptionMessage('Batch not found: ghost');
+		$this->service->getBatch('ghost');
+
+	}//end testGetBatchOfAMissingBatchIsRefused()
+
+	public function testGetBatchSkipsUnloadableAndMalformedDocumentLists(): void {
+		$this->seedBatchWithAssessments();
+		$this->objects->objects[] = ['id' => 'batch-2', 'documents' => ['a1', 'gone']];
+		$this->objects->objects[] = ['id' => 'batch-3', 'documents' => 'a1'];
+		$this->logger->expects($this->once())->method('info')
+			->with('[WooService] assessment gone not loadable: not found');
+
+		$summary = $this->service->getBatch('batch-2')['documentSummary'];
+		$this->assertSame(1, $summary['total']);
+		$this->assertSame(1, $summary['counts']['openbaar']);
+
+		$this->assertSame(0, $this->service->getBatch('batch-3')['documentSummary']['total']);
+
+	}//end testGetBatchSkipsUnloadableAndMalformedDocumentLists()
 
 	/**
 	 * Seed a batch + 4 assessments. By default one stays "te_beoordelen"; when

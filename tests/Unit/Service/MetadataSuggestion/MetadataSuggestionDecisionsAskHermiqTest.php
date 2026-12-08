@@ -14,6 +14,7 @@ declare(strict_types=1);
 
 namespace Unit\Service\MetadataSuggestion;
 
+use OCA\OpenCatalogi\Exception\RequestRefusedException;
 use OCA\OpenCatalogi\Contract\OpenRegisterLookupInterface;
 use OCA\OpenCatalogi\Exception\MetadataSuggestionRefusedException;
 use OCA\OpenCatalogi\Exception\RequestRefusedException;

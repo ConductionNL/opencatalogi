@@ -47,6 +47,14 @@ use ReflectionMethod;
 
 /**
  * `POST /api/publications/{id}/error-reports`.
+ *
+ * @covers \OCA\OpenCatalogi\Controller\ErrorReportController
+ * @covers \OCA\OpenCatalogi\Service\ErrorReport\ErrorReportIntake
+ * @covers \OCA\OpenCatalogi\Service\ErrorReport\ModeratorRecipients
+ * @uses   \OCA\OpenCatalogi\Service\Publication\DocumentFacts
+ * @uses   \OCA\OpenCatalogi\Controller\CorsAllowlist
+ * @uses \OCA\OpenCatalogi\Controller\AnswersCrossOriginSearchRequests
+ * @uses \OCA\OpenCatalogi\Controller\ResolvesAllowedOrigin
  */
 #[CoversClass(\OCA\OpenCatalogi\Controller\ErrorReportController::class)]
 #[CoversClass(\OCA\OpenCatalogi\Service\ErrorReport\ErrorReportIntake::class)]

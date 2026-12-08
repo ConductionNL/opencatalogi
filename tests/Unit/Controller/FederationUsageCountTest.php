@@ -13,6 +13,8 @@ declare(strict_types=1);
 
 namespace Unit\Controller;
 
+use OCA\OpenCatalogi\Controller\ResolvesAllowedOrigin;
+use OCA\OpenCatalogi\Controller\AnswersCrossOriginReadRequests;
 use OCA\OpenCatalogi\Contract\PublicationServiceInterface;
 use OCA\OpenCatalogi\Contract\PublicationUsage;
 use OCA\OpenCatalogi\Contract\UsageCounterServiceInterface;
@@ -48,6 +50,8 @@ use RuntimeException;
 #[UsesClass(\OCA\OpenCatalogi\Controller\ResolvesAllowedOrigin::class)]
 #[UsesClass(CorsAllowlist::class)]
 #[UsesClass(\OCA\OpenCatalogi\Controller\AnswersCrossOriginReadRequests::class)]
+#[UsesClass(AnswersCrossOriginReadRequests::class)]
+#[UsesClass(ResolvesAllowedOrigin::class)]
 final class FederationUsageCountTest extends TestCase {
 
 	private IRequest&MockObject $request;
