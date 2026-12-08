@@ -31,7 +31,6 @@ use PHPUnit\Framework\TestCase;
 
 /**
  * Hermiq is asked about the publication's open fields and each proposal is stored as a new suggestion.
- * @uses \OCA\OpenCatalogi\Exception\RequestRefusedException
  */
 #[CoversClass(MetadataSuggestionDecisions::class)]
 #[UsesClass(RequestRefusedException::class)]

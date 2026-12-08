@@ -39,7 +39,6 @@ use Psr\Log\LoggerInterface;
 use RuntimeException;
 
 /**
- * @uses \OCA\OpenCatalogi\Controller\AnswersCrossOriginSearchRequests
  */
 #[CoversClass(FederationController::class)]
 #[CoversClass(FederationReads::class)]
@@ -48,7 +47,9 @@ use RuntimeException;
 #[CoversClass(OptionalServices::class)]
 #[UsesClass(PublicationUsage::class)]
 #[UsesClass(AnswersCrossOriginSearchRequests::class)]
+#[UsesClass(\OCA\OpenCatalogi\Controller\ResolvesAllowedOrigin::class)]
 #[UsesClass(CorsAllowlist::class)]
+#[UsesClass(\OCA\OpenCatalogi\Controller\AnswersCrossOriginReadRequests::class)]
 #[UsesClass(AnswersCrossOriginReadRequests::class)]
 #[UsesClass(ResolvesAllowedOrigin::class)]
 final class FederationUsageCountTest extends TestCase {

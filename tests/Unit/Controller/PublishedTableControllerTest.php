@@ -35,6 +35,7 @@ use PHPUnit\Framework\TestCase;
  *
  * @covers \OCA\OpenCatalogi\Controller\PublishedTableController
  * @uses   \OCA\OpenCatalogi\Controller\CorsAllowlist
+ * @uses \OCA\OpenCatalogi\Controller\AnswersCrossOriginSearchRequests
  * @uses \OCA\OpenCatalogi\Controller\AnswersCrossOriginReadRequests
  * @uses \OCA\OpenCatalogi\Controller\ResolvesAllowedOrigin
  */

@@ -32,9 +32,9 @@ use RuntimeException;
  *
  * @covers \OCA\OpenCatalogi\Controller\DcatController
  * @uses   \OCA\OpenCatalogi\Controller\AnswersCrossOriginReadRequests
+ * @uses \OCA\OpenCatalogi\Controller\ResolvesAllowedOrigin
  * @uses   \OCA\OpenCatalogi\Controller\CorsAllowlist
  * @uses   \OCA\OpenCatalogi\Http\DcatResponse
- * @uses \OCA\OpenCatalogi\Controller\ResolvesAllowedOrigin
  */
 class DcatControllerInstanceTest extends TestCase {
 

@@ -50,7 +50,6 @@ use Psr\Log\LoggerInterface;
 
 /**
  * Unit tests for the feed consumer key path of the OOAPI gate.
- * @uses \OCA\OpenCatalogi\Controller\AnswersCrossOriginSearchRequests
  */
 #[CoversClass(OoapiController::class)]
 #[CoversClass(OoapiConsumerGate::class)]
@@ -58,6 +57,7 @@ use Psr\Log\LoggerInterface;
 #[UsesClass(OoapiPage::class)]
 #[UsesClass(OoapiScope::class)]
 #[UsesClass(AnswersCrossOriginSearchRequests::class)]
+#[UsesClass(\OCA\OpenCatalogi\Controller\ResolvesAllowedOrigin::class)]
 #[UsesClass(CorsAllowlist::class)]
 #[UsesClass(ResolvesAllowedOrigin::class)]
 class OoapiControllerFeedKeyTest extends TestCase {

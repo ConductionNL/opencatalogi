@@ -40,8 +40,6 @@ use Unit\Service\Subject\FakeSubjectRegister;
 
 /**
  * Unit tests for the featured subjects.
- * @uses \OCA\OpenCatalogi\Controller\AnswersCrossOriginSearchRequests
- * @uses \OCA\OpenCatalogi\Controller\ListsConfiguredObjects
  */
 #[CoversClass(ThemesController::class)]
 #[UsesClass(AppliedFilters::class)]
@@ -52,8 +50,12 @@ use Unit\Service\Subject\FakeSubjectRegister;
 #[UsesClass(CorsSettings::class)]
 #[UsesClass(CallerScope::class)]
 #[UsesClass(AnswersCrossOriginSearchRequests::class)]
+#[UsesClass(\OCA\OpenCatalogi\Controller\ResolvesAllowedOrigin::class)]
 #[UsesClass(CorsAllowlist::class)]
 #[UsesClass(ListsConfiguredObjects::class)]
+#[UsesClass(\OCA\OpenCatalogi\Controller\AnswersCrossOriginListRequests::class)]
+#[UsesClass(\OCA\OpenCatalogi\Controller\SendsListCorsHeaders::class)]
+#[UsesClass(\OCA\OpenCatalogi\Service\AppliedFilters::class)]
 class FeaturedThemesTest extends TestCase {
 	use SubjectControllerFixture;
 
