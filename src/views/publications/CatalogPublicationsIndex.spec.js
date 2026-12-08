@@ -565,6 +565,86 @@ describe('CatalogPublicationsIndex', () => {
 		expect(indexPage(wrapper).vm.$attrs.rowIcon).toBeNull()
 	})
 
+	describe('a catalog that files its publications per schema, under the Dutch date names', () => {
+		const dated = { register: 2, schema: 20 }
+		const undated = { register: 2, schema: 21 }
+
+		beforeEach(() => {
+			objectStore.settings = {
+				availableRegisters: [
+					{
+						id: 2,
+						schemas: [
+							{
+								id: 20,
+								properties: {
+									publicatiedatum: {},
+									depublicatiedatum: {},
+								},
+							},
+							{ id: 21, properties: { title: {} } },
+						],
+					},
+				],
+			}
+			objectStore.menuCatalogs = [catalog('woo', [2], [20, 21])]
+		})
+
+		afterEach(() => {
+			objectStore.settings = null
+		})
+
+		it('starts each row of a dated schema with its status icon, read from the Dutch dates', async () => {
+			const { wrapper } = mountPage()
+			await flushPromises()
+
+			const { rowIcon, rowClass } = indexPage(wrapper).vm.$attrs
+			const published = { '@self': dated, publicatiedatum: '2020-01-01' }
+
+			expect(rowIcon(published)).toBe('ListBoxOutline')
+			expect(rowClass(published)).toBe('publication-row--success')
+			expect(rowIcon({ ...published, depublicatiedatum: '2021-01-01' })).toBe(
+				'AlertOutline',
+			)
+			expect(rowIcon({ '@self': dated, publicatiedatum: '2999-01-01' })).toBe(
+				'CalendarClock',
+			)
+			expect(rowIcon({ '@self': dated })).toBe('Pencil')
+		})
+
+		it('leaves a row of a schema without a publication date plain', async () => {
+			const { wrapper } = mountPage()
+			await flushPromises()
+
+			const { rowIcon, rowClass } = indexPage(wrapper).vm.$attrs
+			const other = { '@self': undated, publicatiedatum: '2020-01-01' }
+
+			expect(rowIcon(other)).toBe('PublicationRowNoStatus')
+			expect(rowClass(other)).toBe('')
+		})
+
+		it('marks a dated row whose window never opens', async () => {
+			const { wrapper } = mountPage({
+				otherPairConfig: { columns: [{ key: '@self.name', label: 'Name' }] },
+			})
+			await flushPromises()
+
+			const { rowClass, columns } = indexPage(wrapper).vm.$attrs
+			const neverOpens = {
+				'@self': dated,
+				publicatiedatum: '2999-01-02',
+				depublicatiedatum: '2999-01-01',
+			}
+
+			expect(rowClass(neverOpens)).toBe(
+				'publication-row--error publication-row--never-live',
+			)
+			expect(columns[0].secondary(neverOpens)).toBe(
+				'Never goes live: the depublication date is on or before the publication date',
+			)
+		})
+	})
+
 	it('uses the first pair, with the other-pair config, for a catalog without the publication pair', async () => {
 		objectStore.menuCatalogs = [catalog('code', [19], [184])]
 		const otherPairConfig = { columns: ['@self.name', '@self.summary'] }

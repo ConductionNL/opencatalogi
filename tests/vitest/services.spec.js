@@ -147,6 +147,23 @@ describe('publicationStatus', () => {
 		freezeNow()
 		expect(getPublicationStatus({ publicationDate: 'garbage' })).toBe('concept')
 	})
+
+	it('reads a schema that keeps its dates under the Dutch names', () => {
+		freezeNow()
+		expect(getPublicationStatus({ publicatiedatum: past })).toBe('published')
+		expect(
+			getPublicationStatus({ publicatiedatum: past, depublicatiedatum: past }),
+		).toBe('depublished')
+		expect(getPublicationStatus({ publicatiedatum: future })).toBe('scheduled')
+		expect(getPublicationStatus({ publicatiedatum: null })).toBe('concept')
+	})
+
+	it('reads the English name first when an object carries both', () => {
+		freezeNow()
+		expect(
+			getPublicationStatus({ publicationDate: future, publicatiedatum: past }),
+		).toBe('scheduled')
+	})
 })
 
 describe('publication status counts', () => {

@@ -4,6 +4,9 @@
  * Status is derived purely from the object's own properties:
  *   publicationDate   – the date the publication goes (or went) live
  *   depublicationDate – the date the publication was (or will be) withdrawn
+ * A schema that keeps its dates under the Dutch names (`publicatiedatum`,
+ * `depublicatiedatum`) is read through those, the English name first, as
+ * publicationWindow.js does.
  *
  * Rules, checked in this order:
  *   depublished → depublicationDate ≤ now, whatever publicationDate is
@@ -32,8 +35,8 @@ function toDate(value) {
  */
 export function getPublicationStatus(obj) {
 	const now = new Date()
-	const pub = toDate(obj?.publicationDate)
-	const depub = toDate(obj?.depublicationDate)
+	const pub = toDate(obj?.publicationDate ?? obj?.publicatiedatum)
+	const depub = toDate(obj?.depublicationDate ?? obj?.depublicatiedatum)
 	if (depub && depub <= now) return 'depublished'
 	if (!pub) return 'concept'
 	if (pub <= now) return 'published'

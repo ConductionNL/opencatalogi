@@ -37,7 +37,7 @@
 					</template>
 					<template v-else-if="status === 'scheduled'">
 						{{ t('opencatalogi', 'Scheduled for') }}
-						{{ formatDate(object.publicationDate) }}
+						{{ formatDate(publicationDate) }}
 					</template>
 					<template v-else-if="status === 'invalid'">
 						{{
@@ -49,11 +49,11 @@
 					</template>
 					<template v-else-if="status === 'published'">
 						{{ t('opencatalogi', 'Published on') }}
-						{{ formatDate(object.publicationDate) }}
+						{{ formatDate(publicationDate) }}
 					</template>
 					<template v-else>
 						{{ t('opencatalogi', 'Depublished on') }}
-						{{ formatDate(object.depublicationDate) }}
+						{{ formatDate(depublicationDate) }}
 					</template>
 				</div>
 
@@ -126,6 +126,24 @@ export default {
 				|| this.object.id
 				|| '—'
 			)
+		},
+
+		/**
+		 * The publication date, under the English or the Dutch name, as the status reads it.
+		 *
+		 * @spec openspec/changes/publication-list-status-icons/specs/publications/spec.md#requirement-a-publication-row-starts-with-its-status-icon-req-psi-001
+		 */
+		publicationDate() {
+			return this.object.publicationDate ?? this.object.publicatiedatum
+		},
+
+		/**
+		 * The depublication date, under the English or the Dutch name, as the status reads it.
+		 *
+		 * @spec openspec/changes/publication-list-status-icons/specs/publications/spec.md#requirement-a-publication-row-starts-with-its-status-icon-req-psi-001
+		 */
+		depublicationDate() {
+			return this.object.depublicationDate ?? this.object.depublicatiedatum
 		},
 
 		/** @spec openspec/changes/retrofit-2026-05-26-object-table-listing/tasks.md#task-3 */
