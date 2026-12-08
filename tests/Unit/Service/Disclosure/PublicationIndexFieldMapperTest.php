@@ -241,6 +241,39 @@ class PublicationIndexFieldMapperTest extends TestCase {
 	}//end testAMappedCategoryOutsideTheListIsAViolation()
 
 	/**
+	 * The source names integriq and the mapped fields when the mapping filled
+	 * one, built-in with the refusal when it refused, and built-in when absent.
+	 *
+	 * @return void
+	 */
+	public function testSourceReportsWhereTheFieldsComeFrom(): void {
+		$mapped = $this->mapper(static function (MappingExecutionRequestedEvent $event): void {
+			$event->setOutput(['officieleTitel' => 'Woo readiness check', 'soortHandeling' => 'ontvangst']);
+		})->source();
+		self::assertSame(
+			['source' => 'integriq', 'refusal' => null, 'fieldsFromMapping' => ['officieleTitel', 'soortHandeling']],
+			$mapped
+		);
+		self::assertSame(
+			['title' => 'Woo readiness check', 'summary' => 'Woo readiness check', 'name' => '', 'tooiIdentifier' => '', 'tooiCategorieUri' => '', 'category' => '', 'soortHandeling' => 'ontvangst'],
+			$this->seen[0]->getInput()
+		);
+
+		$refused = $this->mapper(static function (MappingExecutionRequestedEvent $event): void {
+			$event->refuse('not allowed here', 'not-allowed');
+		})->source();
+		self::assertSame(
+			['source' => 'built-in', 'refusal' => ['code' => 'not-allowed', 'reason' => 'not allowed here'], 'fieldsFromMapping' => []],
+			$refused
+		);
+
+		$dispatcher = $this->createMock(IEventDispatcher::class);
+		$dispatcher->expects(self::never())->method('dispatchTyped');
+		$absent = new PublicationIndexFieldMapper(dispatcher: $dispatcher, eventClass: 'OCA\\Missing\\Event');
+		self::assertSame(PublicationIndexFieldMapper::BUILT_IN_SOURCE, $absent->source());
+	}//end testSourceReportsWhereTheFieldsComeFrom()
+
+	/**
 	 * A document mapper over the real vocabulary and category registry.
 	 *
 	 * @param PublicationIndexFieldMapper|null $fieldMapper The field mapper.
