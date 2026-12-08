@@ -333,4 +333,25 @@ class ValueListsControllerTest extends TestCase {
 
 		$this->assertCount(expectedCount: 1, haystack: $method->getAttributes(name: PublicPage::class));
 	}//end testThePageIsPublic()
+
+	/**
+	 * A value-list read that throws is logged and answered with a 500, not leaked.
+	 *
+	 * @return void
+	 */
+	public function testAFailingReadIsLoggedAndAnsweredWith500(): void {
+		$request = $this->createMock(IRequest::class);
+		$request->method('getParam')->willReturn(null);
+		$service = $this->createMock(ValueListsService::class);
+		$service->expects($this->once())->method('entries')->with(null)
+			->willThrowException(new \RuntimeException('snapshot unreadable'));
+		$logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$logger->expects($this->once())->method('error')
+			->with('OpenCatalogi: value lists failed', ['reason' => 'snapshot unreadable']);
+
+		$response = (new ValueListsController(appName: 'opencatalogi', request: $request, valueLists: $service, logger: $logger))->index();
+
+		$this->assertSame(500, $response->getStatus());
+		$this->assertSame(['error' => 'failed'], $response->getData());
+	}//end testAFailingReadIsLoggedAndAnsweredWith500()
 }//end class

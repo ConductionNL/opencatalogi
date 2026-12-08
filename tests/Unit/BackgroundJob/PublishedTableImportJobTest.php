@@ -274,4 +274,31 @@ class PublishedTableImportJobTest extends TestCase {
 
 		$this->assertSame(expected: [], actual: $this->objects->saved);
 	}//end testAGoneTableIsSkipped()
+
+	/**
+	 * A lookup that throws before the import starts is logged as an error, not thrown out of the job.
+	 *
+	 * @return void
+	 */
+	public function testALookupFailureIsLoggedNotThrown(): void {
+		$this->tables->method('findTable')->willThrowException(new RuntimeException('OpenRegister is down'));
+		$this->tables->expects($this->never())->method('reimport');
+
+		$time = $this->createMock(originalClassName: ITimeFactory::class);
+		$time->method('getTime')->willReturn(1_800_000_000);
+		$logger = $this->createMock(originalClassName: \Psr\Log\LoggerInterface::class);
+		$logger->expects($this->once())->method('error')->with(
+			'[PublishedTableImportJob] the table could not be imported',
+			['table' => 't1', 'exception' => 'OpenRegister is down']
+		);
+		$followUp = new TableImportFollowUp(
+			tables: $this->tables,
+			queue: $this->createMock(originalClassName: TableImportQueueInterface::class),
+			time: $time
+		);
+		$job = new PublishedTableImportJob(time: $time, followUp: $followUp, logger: $logger);
+
+		$run = new ReflectionMethod(objectOrMethod: $job, method: 'run');
+		$run->invoke($job, ['table' => 't1', 'importedBy' => 'anna']);
+	}//end testALookupFailureIsLoggedNotThrown()
 }//end class
