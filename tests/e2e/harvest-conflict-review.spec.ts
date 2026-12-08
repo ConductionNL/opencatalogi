@@ -56,13 +56,21 @@ const FIXTURE_URL =
  * @param page The admin page.
  * @param label The select's label.
  * @param option The option to pick.
+ * @param search Text to type first, for a select whose list can outgrow the
+ *     dialog: on an instance that holds many catalogues the wanted one renders
+ *     below the clipped dropdown and the click never lands.
  */
 async function pick(
 	page: Page,
 	label: string,
 	option: string | RegExp,
+	search?: string,
 ): Promise<void> {
-	await page.getByRole('dialog').getByLabel(label).click()
+	const input = page.getByRole('dialog').getByLabel(label)
+	await input.click()
+	if (search !== undefined) {
+		await input.fill(search)
+	}
 	// Filter on the text: NcSelect's ellipsised option renders its label as two
 	// block spans, so its accessible name does not read as the label (harvest-feed.spec.ts).
 	await page.getByRole('option').filter({ hasText: option }).first().click()
@@ -94,7 +102,7 @@ async function createFeedWithPolicy(
 	const modal = page.getByRole('dialog')
 	await modal.getByLabel('Name').fill(name)
 	await modal.getByLabel('Source URL').fill(FIXTURE_URL)
-	await pick(page, 'Catalogue', catalogue)
+	await pick(page, 'Catalogue', catalogue, catalogue)
 	await pick(page, 'Schema', 'publication')
 	await pick(page, 'Mapping', SEEDED_MAPPING)
 	// The fixture predates the DCAT-AP-NL shape (no dcat:theme and the like), so
