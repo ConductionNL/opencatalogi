@@ -315,6 +315,38 @@
 	outline-offset: 1px;
 }
 
+/* Header filter panels (teleported to the body): Nextcloud's input rule gives
+   a native checkbox a 36px height, so every option row grew to 42px and the
+   focus ring drew a tall box around a 13px box. The checkbox keeps its own
+   16px size; the whole label is the 32px target that toggles it. */
+.cn-column-filter .cn-column-filter__option {
+	min-height: 32px;
+	padding-inline: 4px;
+	border-radius: var(--border-radius-element, 8px);
+	cursor: pointer;
+}
+
+.cn-column-filter .cn-column-filter__option:hover {
+	background-color: var(--color-background-hover);
+}
+
+.cn-column-filter .cn-column-filter__options {
+	gap: 0;
+}
+
+.cn-column-filter .cn-column-filter__option input[type='checkbox'] {
+	width: 16px;
+	height: 16px;
+	min-height: 0;
+	margin: 0;
+	flex: none;
+}
+
+.cn-column-filter .cn-column-filter__option input[type='checkbox']:focus-visible {
+	outline: 2px solid var(--color-main-text);
+	outline-offset: 2px;
+}
+
 /* Pages */
 
 .pageHeader {
