@@ -63,7 +63,6 @@
 		:rowClass="rowClass"
 		:editOpensDetail="true"
 		@select="onSelectionChange"
-		@view="onView"
 		@editOpen="onEdit"
 		@add="onAdd">
 		<template #column-status="{ row, value }">
@@ -208,9 +207,9 @@ const ROW_DIALOG_APPLIES = {
  * Renders the library's CnIndexPage over all of the catalog's pairs at once,
  * listed from `/api/{catalogSlug}` through its `collectionUrl`. The page's own
  * pair is the publication pair when the catalog holds it, else its first pair.
- * A row click selects the row; no row opens on a detail page. View and Edit
- * open the object modal for a row with numeric register and schema ids, else
- * CnIndexPage's form. Takes the
+ * A row click selects the row; no row opens on a detail page, and there is no
+ * View action. Edit opens the object modal for a row with numeric register and
+ * schema ids, else CnIndexPage's form. Takes the
  * page config and route params from CnPageRenderer, and passes the rest of the
  * config through to CnIndexPage, plus `publicationPairConfig` when the page's
  * pair is the publication pair and `otherPairConfig` when it is not.
@@ -1068,17 +1067,6 @@ export default {
 				&& register !== undefined
 				&& schema !== undefined
 			)
-		},
-
-		/**
-		 * The View action: the row opens in the object modal, like Edit, as the table opens no row on a detail page.
-		 *
-		 * @param {object} row The row.
-		 * @return {void}
-		 * @spec openspec/changes/publications-table-without-detail-pages/specs/publications/spec.md#requirement-the-publications-table-selects-a-row-on-a-click-and-opens-it-in-the-object-dialog-ptd-001
-		 */
-		onView(row) {
-			this.onEdit(row)
 		},
 
 		/**

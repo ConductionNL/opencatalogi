@@ -5,13 +5,13 @@
  * Objects of a schema other than the publication schema on a catalog's
  * publications page (opencatalogi#1932), with a catalog over the publiccode
  * schema as the case: the default columns, the filter and columns sidebar, a
- * row click that selects, View in the object dialog, and the generic detail
+ * row click that selects, Edit in the object dialog, and the generic detail
  * page, still reachable by its URL, that shows a component's description per
  * language. Needs the OpenCatalogi settings of this change imported, so the
  * publiccode schema carries its `widget` and summary configuration.
  *
  * @e2e openspec/changes/publications-table-without-detail-pages/specs/publications/spec.md#scenario-a-row-click-selects-the-row
- * @e2e openspec/changes/publications-table-without-detail-pages/specs/publications/spec.md#scenario-view-opens-the-row-in-the-object-dialog
+ * @e2e openspec/changes/publications-table-without-detail-pages/specs/publications/spec.md#scenario-edit-opens-the-row-in-the-object-dialog
  * @e2e openspec/changes/publications-table-without-detail-pages/specs/publications/spec.md#scenario-a-detail-page-still-opens-by-its-url
  * @e2e openspec/changes/publications-table-without-detail-pages/specs/publications/spec.md#scenario-the-component-is-edited-in-the-form-on-its-detail-page
  * @e2e openspec/specs/publications/spec.md#scenario-the-sidebar-is-offered-on-a-catalog-of-components
@@ -202,14 +202,14 @@ test.describe('objects of another schema in a catalog', () => {
 		expect(fatalErrors(errors)).toHaveLength(0)
 	})
 
-	test('View opens the component in the object dialog', async ({ page }) => {
+	test('Edit opens the component in the object dialog', async ({ page }) => {
 		const errors = trackPageErrors(page)
 		await bootApp(page)
 		await navToRoute(page, `/publications/${slug}`)
 		await waitIndexBody(page)
 		const listUrl = page.url()
 
-		await rowAction(page, component.title, 'view')
+		await rowAction(page, component.title, 'edit')
 		const dialog = page
 			.getByRole('dialog')
 			.filter({ has: page.locator('.viewObjectDialog') })

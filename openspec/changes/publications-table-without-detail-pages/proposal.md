@@ -15,8 +15,8 @@ checkbox.
 ## What changes
 
 - A row click selects the row and navigates nowhere, also on a ctrl, cmd, shift or middle click.
-- The View row action opens the row in the app's object dialog, the same one Edit opens, for a row of any schema with
-  numeric register and schema ids; a row without them opens in CnIndexPage's form.
+- The Edit row action opens the row in the app's object dialog, for a row of any schema with numeric register and
+  schema ids; a row without them opens in CnIndexPage's form. There is no View row action: it opened the same dialog.
 - No row opens on `PublicationDetail` or `CatalogObjectDetail`. Both pages stay in the manifest and still open by
   their URL, so a later release can link to them again.
 - Rows are no longer links, so their checkbox and actions cells no longer paint over the sticky table header.

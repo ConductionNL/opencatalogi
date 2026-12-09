@@ -11,6 +11,7 @@ import { ICON_MAP } from '@conduction/nextcloud-vue'
 import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
 import { h, reactive } from 'vue'
 import CatalogPublicationsIndex from './CatalogPublicationsIndex.vue'
+import manifest from '../../manifest.json'
 import { navigationStore, objectStore } from '../../store/store.js'
 
 /**
@@ -242,48 +243,20 @@ describe('CatalogPublicationsIndex', () => {
 		expect(page.vm.$attrs.selectable).toBe(true)
 	})
 
-	it('views every row with numeric ids in the object modal, whatever its schema', async () => {
+	it('offers no View action, since Edit opens the same object modal', async () => {
 		objectStore.menuCatalogs = [catalog('woo', [19], [173, 184])]
-		const setActive = jest
-			.spyOn(objectStore, 'setActiveObject')
-			.mockImplementation(() => {})
-		const setModal = jest
-			.spyOn(navigationStore, 'setModal')
-			.mockImplementation(() => {})
-		const { wrapper, router } = mountPage()
+		const { wrapper } = mountPage()
 		await flushPromises()
 
-		const page = indexPage(wrapper)
-		const publication = {
-			id: 'abc',
-			'@self': { id: 'abc', register: 19, schema: 173 },
+		expect(indexPage(wrapper).vm.$.vnode.props).not.toHaveProperty('onView')
+
+		const config = manifest.pages.find(
+			(page) => page.id === 'Publications',
+		).config
+		expect(config.actionToggles.showViewAction).toBe(false)
+		for (const pair of ['publicationPairConfig', 'otherPairConfig']) {
+			expect(config[pair].actions).not.toContain('builtin:view')
 		}
-		const rule = { id: 'r1', '@self': { id: 'r1', register: 19, schema: 184 } }
-
-		page.vm.$emit('view', publication)
-		expect(setActive).toHaveBeenCalledWith('publication', publication)
-		page.vm.$emit('view', rule)
-		expect(setActive).toHaveBeenCalledWith('publication', rule)
-
-		expect(setModal).toHaveBeenCalledTimes(2)
-		expect(setModal).toHaveBeenCalledWith('viewObject')
-		expect(router.push).not.toHaveBeenCalled()
-	})
-
-	it('views a row without a numeric register or schema in the form for its schema', async () => {
-		objectStore.menuCatalogs = [catalog('woo', [19], [173, 184])]
-		const { wrapper, router } = mountPage()
-		await flushPromises()
-
-		const page = indexPage(wrapper)
-		const row = {
-			id: 'x1',
-			'@self': { id: 'x1', register: 'woo', schema: 'rule' },
-		}
-
-		page.vm.$emit('view', row)
-		expect(page.vm.formDialogItem).toEqual(row)
-		expect(router.push).not.toHaveBeenCalled()
 	})
 
 	it("shows the publication's own actions on publication rows only", async () => {
