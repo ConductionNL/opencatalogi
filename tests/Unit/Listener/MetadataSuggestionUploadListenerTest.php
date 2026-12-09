@@ -189,4 +189,33 @@ final class MetadataSuggestionUploadListenerTest extends TestCase {
 
 		$this->assertSame(expected: [], actual: $this->jobs);
 	}//end testAFileOutsideAPublicationIsLeftAlone()
+
+	/**
+	 * A queue that fails is logged; the upload goes on.
+	 *
+	 * @return void
+	 */
+	public function testAQueueThatFailsIsLoggedAndSwallowed(): void {
+		$config = $this->createMock(IAppConfig::class);
+		$config->method('getValueString')->willReturnCallback(
+			static fn (string $app, string $key, string $default=''): string => ['publication_register' => '5'][$key] ?? $default
+		);
+		$account = $this->createMock(IUser::class);
+		$account->method('getUID')->willReturn('editor');
+		$session = $this->createMock(IUserSession::class);
+		$session->method('getUser')->willReturn($account);
+		$client = $this->createMock(HermiqUploadSuggesterInterface::class);
+		$client->method('isAvailable')->willReturn(true);
+		$queue = $this->createMock(\OCA\OpenCatalogi\Contract\MetadataSuggestionQueueInterface::class);
+		$queue->expects($this->once())->method('queueHermiqForFile')
+			->with('5', '7', 'pub-1', 42, 'editor')
+			->willThrowException(new \RuntimeException('job table locked'));
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->expects($this->once())->method('error')->with(
+			'[MetadataSuggestionUploadListener] could not queue Hermiq suggestions: job table locked',
+			$this->callback(static fn (array $context): bool => $context['exception'] instanceof \RuntimeException)
+		);
+
+		(new MetadataSuggestionUploadListener($config, $session, $client, $queue, $logger))->handle(self::added());
+	}//end testAQueueThatFailsIsLoggedAndSwallowed()
 }//end class
