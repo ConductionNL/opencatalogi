@@ -401,4 +401,56 @@ class ShaclValidatorTest extends TestCase {
 		$this->assertSame(expected: [], actual: $validator->violations(index: self::index(turtle: $turtle), focus: 'https://data.example.nl/d/1'));
 
 	}//end testACyclicShapeStopsAtTheNestingLimit()
+
+	/**
+	 * The JSON-LD index unwraps `@set`, leaves out null values, and stops nesting at its depth limit.
+	 *
+	 * @return void
+	 */
+	public function testTheJsonLdIndexUnwrapsSetsDropsNullsAndStopsDeep(): void {
+		$deep = ['vcard:fn' => 'level 7'];
+		for ($level = 6; $level >= 1; $level--) {
+			$deep = ['vcard:fn' => 'level '.$level, 'dcat:contactPoint' => $deep];
+		}
+
+		$node = [
+			'@id' => 'https://data.example.nl/d/1',
+			'dcat:keyword' => ['@set' => ['bomen', 'groen']],
+			'dct:title' => ['@value' => null],
+			'dct:description' => null,
+			'dcat:contactPoint' => $deep,
+		];
+		$context = ['vcard' => 'http://www.w3.org/2006/vcard/ns#'];
+
+		[$index, $focus] = (new JsonLdNodeIndex())->indexOf(node: $node, context: $context);
+		$dataset         = $index[$focus];
+
+		$this->assertSame(
+			expected: [['type' => 'literal', 'value' => 'bomen'], ['type' => 'literal', 'value' => 'groen']],
+			actual: $dataset['http://www.w3.org/ns/dcat#keyword']
+		);
+		$this->assertSame(expected: [], actual: $dataset['http://purl.org/dc/terms/title']);
+		$this->assertSame(expected: [], actual: $dataset['http://purl.org/dc/terms/description']);
+
+		$fn    = 'http://www.w3.org/2006/vcard/ns#fn';
+		$names = [];
+		$empty = 0;
+		foreach ($index as $subject => $properties) {
+			if ($subject === $focus) {
+				continue;
+			}
+
+			if ($properties === []) {
+				$empty++;
+			}
+
+			foreach (($properties[$fn] ?? []) as $name) {
+				$names[] = $name['value'];
+			}
+		}
+
+		$this->assertSame(expected: ['level 1', 'level 2', 'level 3', 'level 4'], actual: $names);
+		$this->assertSame(expected: 1, actual: $empty, message: 'The node past the depth limit is indexed without its properties.');
+
+	}//end testTheJsonLdIndexUnwrapsSetsDropsNullsAndStopsDeep()
 }//end class
