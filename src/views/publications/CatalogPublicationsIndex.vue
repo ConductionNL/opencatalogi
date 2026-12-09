@@ -752,20 +752,14 @@ export default {
 						option.label,
 					]),
 				)
-				return (state.values || [])
+				const chosen = (state.values || [])
 					.map((value) => labels[value] ?? value)
 					.join(', ')
+				const range = def.range ? this.rangeSummary(state) : ''
+				return range ? `${chosen}, ${range}` : chosen
 			}
 			if (def.kind === 'date' || def.kind === 'number') {
-				if (state.from && state.to) {
-					return t('opencatalogi', '{from} to {to}', {
-						from: state.from,
-						to: state.to,
-					})
-				}
-				return state.from
-					? t('opencatalogi', 'from {value}', { value: state.from })
-					: t('opencatalogi', 'up to {value}', { value: state.to })
+				return this.rangeSummary(state)
 			}
 			if (def.kind === 'boolean') {
 				return state.value === 'true'
@@ -773,6 +767,28 @@ export default {
 					: t('opencatalogi', 'No')
 			}
 			return state.value || ''
+		},
+
+		/**
+		 * A range as text: "from … to …", "from …" or "up to …", none when it has no bound.
+		 *
+		 * @param {object} state The filter's state, with `from` and `to`.
+		 * @return {string} The text.
+		 * @spec openspec/changes/publications-table-header-filters/specs/publications/spec.md#requirement-the-status-filter-narrows-to-a-date-range-phf-006
+		 */
+		rangeSummary(state) {
+			if (state.from && state.to) {
+				return t('opencatalogi', '{from} to {to}', {
+					from: state.from,
+					to: state.to,
+				})
+			}
+			if (state.from) {
+				return t('opencatalogi', 'from {value}', { value: state.from })
+			}
+			return state.to
+				? t('opencatalogi', 'up to {value}', { value: state.to })
+				: ''
 		},
 
 		/**
@@ -832,11 +848,12 @@ export default {
 		},
 
 		/**
-		 * A column with its status filter's options labelled in the user's language. The Status column filters on the backend's `_status`, whose values are the status ids; the manifest cannot translate, so the labels come from here.
+		 * A column with its status filter labelled in the user's language, and a date range under its options. The Status column filters on the backend's `_status`, whose values are the status ids; the manifest cannot translate, so the labels come from here. The range filters `_statusDate` on the date each status is about, for the statuses that have one.
 		 *
 		 * @param {object|string} column The column.
-		 * @return {object|string} The column, with `enumLabels` when it filters on `_status`.
+		 * @return {object|string} The column, with `enumLabels` and `filterRange` when it filters on `_status`.
 		 * @spec openspec/changes/publications-table-header-filters/specs/publications/spec.md#requirement-the-publications-table-filters-on-publication-status-phf-001
+		 * @spec openspec/changes/publications-table-header-filters/specs/publications/spec.md#requirement-the-status-filter-narrows-to-a-date-range-phf-006
 		 */
 		withStatusFilterLabels(column) {
 			if (column?.filterField !== '_status') {
@@ -849,6 +866,22 @@ export default {
 					scheduled: t('opencatalogi', 'Scheduled'),
 					published: t('opencatalogi', 'Published'),
 					depublished: t('opencatalogi', 'Depublished'),
+					invalid: t('opencatalogi', 'Never goes live'),
+				},
+
+				filterRange: {
+					key: '_statusDate',
+					for: ['scheduled', 'published', 'depublished'],
+					label: t('opencatalogi', 'Date'),
+					hint: t(
+						'opencatalogi',
+						'The publication date for Scheduled and Published, the depublication date for Depublished.',
+					),
+
+					disabledHint: t(
+						'opencatalogi',
+						'Choose Scheduled, Published or Depublished to filter on their date.',
+					),
 				},
 			}
 		},

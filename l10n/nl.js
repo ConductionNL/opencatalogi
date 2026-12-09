@@ -1537,7 +1537,10 @@ OC.L10N.register(
         "Remove filter {column}": "Filter {column} verwijderen",
         "{column}: {value}": "{column}: {value}",
         "from {value}": "vanaf {value}",
-        "up to {value}": "tot en met {value}"
+        "up to {value}": "tot en met {value}",
+        "Never goes live": "Gaat nooit live",
+        "The publication date for Scheduled and Published, the depublication date for Depublished.": "De publicatiedatum bij Gepland en Gepubliceerd, de depublicatiedatum bij Gedepubliceerd.",
+        "Choose Scheduled, Published or Depublished to filter on their date.": "Kies Gepland, Gepubliceerd of Gedepubliceerd om op hun datum te filteren."
     },
     "nplurals=2; plural=(n != 1);"
 )

@@ -265,8 +265,35 @@ describe('CatalogPublicationsIndex', () => {
 			scheduled: 'Scheduled',
 			published: 'Published',
 			depublished: 'Depublished',
+			invalid: 'Never goes live',
 		})
 		expect(statusColumn.enum).toEqual(columns[1].enum)
+		// The date range is for the statuses that have a date, not Concept or Never goes live.
+		expect(statusColumn.filterRange).toMatchObject({
+			key: '_statusDate',
+			for: ['scheduled', 'published', 'depublished'],
+		})
+	})
+
+	it('names the date range in the Status chip', () => {
+		const range = { range: { key: '_statusDate' } }
+		const summary = (state) =>
+			CatalogPublicationsIndex.methods.filterSummary.call(
+				{ rangeSummary: CatalogPublicationsIndex.methods.rangeSummary },
+				{
+					kind: 'enum',
+					options: [{ value: 'published', label: 'Published' }],
+					...range,
+				},
+				state,
+			)
+
+		expect(summary({ values: ['published'], from: '2025-01-01', to: '' })).toBe(
+			'Published, from 2025-01-01',
+		)
+		expect(summary({ values: ['published'], from: '', to: '' })).toBe(
+			'Published',
+		)
 	})
 
 	describe('the active filters above the list', () => {

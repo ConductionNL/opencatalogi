@@ -5,7 +5,7 @@ module.exports = {
 		'^.+\\.vue$': '@vue/vue3-jest',
 		// .babelrc does not reach into node_modules, so the library modules the
 		// local patches wrap get their preset here (see transformIgnorePatterns).
-		'node_modules[/\\\\]@conduction[/\\\\]nextcloud-vue[/\\\\]dist[/\\\\]esm[/\\\\]utils[/\\\\].+\\.js$':
+		'node_modules[/\\\\]@conduction[/\\\\]nextcloud-vue[/\\\\]dist[/\\\\]esm[/\\\\](?:utils|components[/\\\\]CnDataTable)[/\\\\].+\\.js$':
 			['babel-jest', { presets: ['@babel/preset-env'] }],
 		'^.+\\.js$': 'babel-jest',
 		'^.+\\.ts$': 'ts-jest',
@@ -25,10 +25,11 @@ module.exports = {
 	},
 	moduleFileExtensions: ['js', 'json', 'vue', 'ts'],
 	// The local library patches (webpack.config.js `libraryPatches`) wrap modules
-	// of the library's ESM dist, so their specs need those modules transformed.
+	// of the library's ESM dist (its utils and CnDataTable's filter panel), so
+	// their specs need those modules transformed.
 	// Either separator, as Jest matches Windows paths with backslashes.
 	transformIgnorePatterns: [
-		'[/\\\\]node_modules[/\\\\](?!@conduction[/\\\\]nextcloud-vue[/\\\\]dist[/\\\\]esm[/\\\\]utils[/\\\\])',
+		'[/\\\\]node_modules[/\\\\](?!@conduction[/\\\\]nextcloud-vue[/\\\\]dist[/\\\\]esm[/\\\\](?:utils|components[/\\\\]CnDataTable)[/\\\\])',
 	],
 	testEnvironment: 'jest-environment-jsdom',
 	// Jest owns the unit specs under src/**. tests/e2e/** belongs to Playwright

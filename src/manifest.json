@@ -465,7 +465,7 @@
 							"key": "status",
 							"label": "Status",
 							"filterField": "_status",
-							"enum": ["concept", "scheduled", "published", "depublished"]
+							"enum": ["concept", "scheduled", "published", "depublished", "invalid"]
 						},
 						{
 							"key": "@self.files",
