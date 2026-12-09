@@ -69,6 +69,13 @@ class MoveDocumentsoortOutOfSummaryTest extends TestCase {
 	private array $info = [];
 
 	/**
+	 * The step the last runStep() ran.
+	 *
+	 * @var MoveDocumentsoortOutOfSummary|null
+	 */
+	private ?MoveDocumentsoortOutOfSummary $step = null;
+
+	/**
 	 * Builds a double of an OpenRegister class whose methods may be absent from the stub.
 	 *
 	 * Same helper as SitemapServiceTest::environmentAwareDouble().
@@ -108,15 +115,23 @@ class MoveDocumentsoortOutOfSummaryTest extends TestCase {
 	 *
 	 * @return void
 	 */
-	private function runStep(?\OCA\OpenCatalogi\Service\TooiVocabularyService $vocabulary = null): void {
+	private function runStep(?\OCA\OpenCatalogi\Service\TooiVocabularyService $vocabulary = null, bool $withOpenRegister = true, bool $saveFails = false, bool $entityRows = false): void {
 		$objects = $this->environmentAwareDouble(\OCA\OpenRegister\Service\ObjectService::class, ['searchObjectsPaginated', 'saveObject']);
 		$objects->method('searchObjectsPaginated')->willReturnCallback(
 			fn (array $query = []): array => ($query['@self'] === ['register' => '7', 'schema' => '12'] && $query['_page'] === 1)
-				? ['results' => array_values($this->store)]
+				? ['results' => ($entityRows === true ? array_map(static function (array $row): \OCA\OpenRegister\Db\ObjectEntity {
+					$entity = new \OCA\OpenRegister\Db\ObjectEntity();
+					$entity->setObject($row);
+					return $entity;
+				}, array_values($this->store)) : array_values($this->store))]
 				: ['results' => []]
 		);
 		$objects->method('saveObject')->willReturnCallback(
-			function (array $object, \OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions $options): \OCA\OpenRegister\Db\ObjectEntity {
+			function (array $object, \OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions $options) use ($saveFails): \OCA\OpenRegister\Db\ObjectEntity {
+				if ($saveFails === true) {
+					throw new \RuntimeException('validation failed');
+				}
+
 				$register = $options->target->register;
 				$schema = $options->target->schema;
 				$uuid = $options->uuid;
@@ -129,7 +144,7 @@ class MoveDocumentsoortOutOfSummaryTest extends TestCase {
 		);
 
 		$settings = $this->createMock(SettingsService::class);
-		$settings->method('getObjectService')->willReturn($objects);
+		$settings->method('getObjectService')->willReturn($withOpenRegister === true ? $objects : null);
 		$settings->method('getSettings')->willReturn([
 			'availableRegisters' => [
 				['id' => '7', 'schemas' => [['id' => '12', 'slug' => 'publication'], ['id' => '13', 'slug' => 'catalog']]],
@@ -154,14 +169,15 @@ class MoveDocumentsoortOutOfSummaryTest extends TestCase {
 			}
 		);
 
-		(
+		$this->step = (
 			new MoveDocumentsoortOutOfSummary(
 				settings: $settings,
 				vocabulary: ($vocabulary ?? \Unit\Support\RecordedTooiRegister::service()),
 				appConfig: $config,
 				logger: $this->createMock(originalClassName: LoggerInterface::class)
 			)
-		)->run($output);
+		);
+		$this->step->run($output);
 	}//end runStep()
 
 	/**
@@ -276,4 +292,46 @@ class MoveDocumentsoortOutOfSummaryTest extends TestCase {
 		$this->assertIsInt($position);
 		$this->assertGreaterThan(array_search('OCA\OpenCatalogi\Repair\InitializeSettings', $steps, true), $position);
 	}//end testTheStepIsRegisteredPostMigration()
+
+	/**
+	 * Without OpenRegister the step records the introduction and moves nothing.
+	 *
+	 * @return void
+	 */
+	public function testWithoutOpenRegisterNothingIsMoved(): void {
+		$this->store = ['pub-1' => ['id' => 'pub-1', 'summary' => 'besluit']];
+		$this->runStep(withOpenRegister: false);
+
+		$this->assertSame(['MoveDocumentsoortOutOfSummary: OpenRegister is not available; nothing to do.'], $this->info);
+		$this->assertSame([], $this->saves);
+		$this->assertSame('besluit', $this->store['pub-1']['summary']);
+		$this->assertCount(1, $this->config);
+		$this->assertSame('Move a document type written into the summary of a publication to its own field', $this->step->getName());
+	}//end testWithoutOpenRegisterNothingIsMoved()
+
+	/**
+	 * A save that fails is counted as failed, and the summary stays.
+	 *
+	 * @return void
+	 */
+	public function testAFailedSaveIsCountedAndLeavesTheSummary(): void {
+		$this->store = ['pub-1' => ['id' => 'pub-1', 'title' => 'Besluit', 'summary' => 'besluit']];
+		$this->runStep(saveFails: true);
+
+		$this->assertSame('besluit', $this->store['pub-1']['summary']);
+		$this->assertStringContainsString('0 publication(s) moved, 0 summary(ies) left, 1 could not be saved.', $this->info[0]);
+	}//end testAFailedSaveIsCountedAndLeavesTheSummary()
+
+	/**
+	 * A search that returns entities is read through their serialisation.
+	 *
+	 * @return void
+	 */
+	public function testEntityRowsAreReadAsArrays(): void {
+		$this->store = ['pub-1' => ['id' => 'pub-1', 'title' => 'Besluit', 'summary' => 'besluit']];
+		$this->runStep(entityRows: true);
+
+		$this->assertSame(self::BESLUIT, $this->store['pub-1']['documentsoort']);
+		$this->assertStringContainsString('1 publication(s) moved', $this->info[0]);
+	}//end testEntityRowsAreReadAsArrays()
 }//end class

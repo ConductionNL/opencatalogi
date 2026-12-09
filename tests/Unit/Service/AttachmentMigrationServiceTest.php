@@ -278,4 +278,83 @@ class AttachmentMigrationServiceTest extends TestCase {
 		$this->assertNull($metadata['depublished']);
 
 	}//end testNoDatesYieldNoWindow()
+
+	/**
+	 * The slug is read from `@self` first, then from the top level.
+	 *
+	 * @return void
+	 */
+	public function testTheSlugIsReadFromSelfThenTheTopLevel(): void {
+		$this->assertSame('besluit', $this->service->slugOf(row: ['@self' => ['slug' => ' besluit '], 'slug' => 'oud']));
+		$this->assertSame('oud', $this->service->slugOf(row: ['@self' => ['slug' => ' '], 'slug' => ' oud ']));
+		$this->assertSame('', $this->service->slugOf(row: 'not a row'));
+
+	}//end testTheSlugIsReadFromSelfThenTheTopLevel()
+
+	/**
+	 * A row is resolved to its entity: an entity as is, a row by its uuid, and
+	 * nothing when it has no uuid or the lookup fails.
+	 *
+	 * @return void
+	 */
+	public function testARowIsResolvedToItsEntity(): void {
+		$objects = new class {
+			/**
+			 * The lookups made.
+			 *
+			 * @var array<int, array{0: string, 1: bool, 2: bool}>
+			 */
+			public array $finds = [];
+
+			public function find(string $id, bool $_rbac=true, bool $_multitenancy=true): object {
+				$this->finds[] = [$id, $_rbac, $_multitenancy];
+				if ($id === 'gone') {
+					throw new \RuntimeException('not found');
+				}
+
+				return (object)['uuid' => $id];
+			}
+		};
+		$entity = new class {
+			public function getUuid(): string {
+				return 'entity-1';
+			}
+		};
+
+		$this->assertSame($entity, $this->service->entityOf(row: $entity, objectService: $objects));
+		$this->assertEquals((object)['uuid' => 'doc-1'], $this->service->entityOf(row: ['@self' => ['id' => 'doc-1']], objectService: $objects));
+		$this->assertNull($this->service->entityOf(row: ['title' => 'Zonder id'], objectService: $objects));
+		$this->assertNull($this->service->entityOf(row: ['uuid' => 'gone'], objectService: $objects));
+		$this->assertSame([['doc-1', false, false], ['gone', false, false]], $objects->finds);
+
+	}//end testARowIsResolvedToItsEntity()
+
+	/**
+	 * An OpenRegister service that cannot be resolved, or resolves to something
+	 * other than an object, is null.
+	 *
+	 * @return void
+	 */
+	public function testAnUnresolvableOpenRegisterServiceIsNull(): void {
+		$service = new \stdClass();
+		$container = $this->createMock(ContainerInterface::class);
+		$container->method('get')->willReturnCallback(
+			static fn (string $id): mixed => match ($id) {
+				'ok' => $service,
+				'scalar' => 'not a service',
+				default => throw new \RuntimeException('not installed'),
+			}
+		);
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->expects($this->once())->method('warning')->with(
+			'OpenCatalogi: attachment migration could not resolve an OpenRegister service',
+			['service' => 'gone', 'error' => 'not installed']
+		);
+		$migration = new AttachmentMigrationService(container: $container, logger: $logger);
+
+		$this->assertSame($service, $migration->openRegister(id: 'ok'));
+		$this->assertNull($migration->openRegister(id: 'scalar'));
+		$this->assertNull($migration->openRegister(id: 'gone'));
+
+	}//end testAnUnresolvableOpenRegisterServiceIsNull()
 }//end class

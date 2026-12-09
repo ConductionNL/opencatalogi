@@ -281,4 +281,56 @@ class ShaclValidatorTest extends TestCase {
 		$this->assertCount(expectedCount: 7, haystack: $dataset);
 
 	}//end testTheJsonLdIndexExpandsWhatItCan()
+
+	/**
+	 * A matching pattern passes, a datatype is never met by a node, and a
+	 * language-tagged literal has rdf:langString.
+	 *
+	 * @return void
+	 */
+	public function testPatternsAndDatatypesOfNodesAndTaggedLiterals(): void {
+		$focus = 'https://data.example.nl/d/1';
+
+		$this->assertSame(
+			expected: [],
+			actual: self::withProperty(property: 'sh:path dct:identifier ; sh:pattern "^bom"')->violations(index: self::index(turtle: self::VALID), focus: $focus)
+		);
+		$this->assertSame(
+			expected: ['dct:publisher: Value does not have datatype xsd:string'],
+			actual: self::withProperty(property: 'sh:path dct:publisher ; sh:datatype xsd:string')->violations(index: self::index(turtle: self::VALID), focus: $focus)
+		);
+		$this->assertSame(
+			expected: [],
+			actual: self::withProperty(property: 'sh:path dct:title ; sh:datatype <http://www.w3.org/1999/02/22-rdf-syntax-ns#langString>')
+				->violations(index: self::index(turtle: self::VALID), focus: $focus)
+		);
+
+	}//end testPatternsAndDatatypesOfNodesAndTaggedLiterals()
+
+	/**
+	 * A shape is labelled by its sh:name, and a message in another language is
+	 * used only when there is no English or untagged one.
+	 *
+	 * @return void
+	 */
+	public function testAShapesNameAndAForeignMessageAreUsed(): void {
+		$sh     = \OCA\OpenCatalogi\Harvest\ShaclShapes::SH;
+		$shapes = new \OCA\OpenCatalogi\Harvest\ShaclShapes(
+			index: [
+				'urn:test:named' => [
+					$sh.'name' => [['type' => 'literal', 'value' => 'Dataset']],
+					$sh.'message' => [['type' => 'literal', 'value' => 'Titel ontbreekt', 'lang' => 'nl'], ['type' => 'literal', 'value' => 'Titel fehlt', 'lang' => 'de']],
+				],
+				'urn:test:both' => [
+					$sh.'message' => [['type' => 'literal', 'value' => 'Titel ontbreekt', 'lang' => 'nl'], ['type' => 'literal', 'value' => 'Title missing', 'lang' => 'en']],
+				],
+			]
+		);
+
+		$this->assertSame(expected: 'Dataset', actual: $shapes->label(shape: 'urn:test:named'));
+		$this->assertSame(expected: 'Titel ontbreekt', actual: $shapes->messageOf(shape: 'urn:test:named', fallback: 'fallback'));
+		$this->assertSame(expected: 'Title missing', actual: $shapes->messageOf(shape: 'urn:test:both', fallback: 'fallback'));
+		$this->assertSame(expected: 'fallback', actual: $shapes->messageOf(shape: 'urn:test:none', fallback: 'fallback'));
+
+	}//end testAShapesNameAndAForeignMessageAreUsed()
 }//end class

@@ -234,4 +234,50 @@ class OaiPmhFetcherTest extends TestCase {
 		}
 
 	}//end testAnUnreadableOrDoctypeDocumentIsAFailedPage()
+
+	/**
+	 * A record without an identifier is skipped, one without metadata keeps an
+	 * empty map, and a page without a readable response date leaves no checkpoint.
+	 *
+	 * @return void
+	 */
+	public function testARecordWithoutIdentifierIsSkippedAndOneWithoutMetadataIsKept(): void {
+		$first = self::url(query: ['verb' => 'ListRecords', 'metadataPrefix' => 'oai_dc']);
+		$page  = '<?xml version="1.0"?><OAI-PMH xmlns="http://www.openarchives.org/OAI/2.0/"><responseDate>gisteren</responseDate><ListRecords>'
+			.'<record><header><identifier> </identifier></header></record>'
+			.'<record><header><identifier>oai:repo.example.nl:9</identifier><datestamp>2026-11-09</datestamp></header></record>'
+			.'</ListRecords></OAI-PMH>';
+		$recorded = new RecordedSourceHttp(pages: [$first => [200, [], $page]]);
+
+		$batch = $this->fetcher()->gatherItems(source: self::source(), since: null, http: $recorded->client(test: $this));
+
+		$this->assertSame(expected: ['oai:repo.example.nl:9'], actual: array_keys($batch->items));
+		$this->assertSame(expected: [], actual: $batch->items['oai:repo.example.nl:9']['metadata']);
+		$this->assertSame(expected: [['externalId' => null, 'message' => 'A record without an identifier was skipped.']], actual: $batch->errors);
+		$this->assertNull(actual: $batch->checkpoint);
+
+	}//end testARecordWithoutIdentifierIsSkippedAndOneWithoutMetadataIsKept()
+
+	/**
+	 * A repository whose resumption tokens never end stops the run after the page limit.
+	 *
+	 * @return void
+	 */
+	public function testARepositoryThatNeverStopsPagingIsAFailedRun(): void {
+		$page = '<?xml version="1.0"?><OAI-PMH xmlns="http://www.openarchives.org/OAI/2.0/"><responseDate>2026-11-28T03:15:00Z</responseDate>'
+			.'<ListRecords><record><header><identifier>oai:repo.example.nl:1</identifier></header></record><resumptionToken>again</resumptionToken></ListRecords></OAI-PMH>';
+		$recorded = new RecordedSourceHttp(
+			pages: [
+				self::url(query: ['verb' => 'ListRecords', 'metadataPrefix' => 'oai_dc']) => [200, [], $page],
+				self::url(query: ['verb' => 'ListRecords', 'resumptionToken' => 'again']) => [200, [], $page],
+			]
+		);
+
+		$batch = $this->fetcher()->gatherItems(source: self::source(), since: null, http: $recorded->client(test: $this));
+
+		$this->assertFalse(condition: $batch->complete);
+		$this->assertCount(expectedCount: OaiPmhFetcher::MAX_PAGES, haystack: $recorded->asked);
+		$this->assertStringContainsString(needle: 'still had resumption tokens after 1000 pages', haystack: $batch->errors[0]['message']);
+
+	}//end testARepositoryThatNeverStopsPagingIsAFailedRun()
 }//end class

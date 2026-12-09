@@ -433,4 +433,83 @@ final class BatchReviewTest extends TestCase {
 		$this->review(null)->markPreviewSeen('batch-1', 'doc-open');
 
 	}//end testAReviewNeedsAPerson()
+
+	/**
+	 * A previewsSeen value that is not a map is replaced by this reviewer's list.
+	 *
+	 * @return void
+	 */
+	public function testAMalformedPreviewsSeenIsReplaced(): void {
+		$this->objects['batch-1']['previewsSeen'] = 'legacy';
+
+		$this->review('rita')->markPreviewSeen('batch-1', 'doc-open');
+
+		$this->assertSame(['rita' => ['doc-open']], $this->objects['batch-1']['previewsSeen']);
+
+	}//end testAMalformedPreviewsSeenIsReplaced()
+
+	/**
+	 * A send-back of a batch document whose assessment cannot be read is refused.
+	 *
+	 * @return void
+	 */
+	public function testSendBackOfAnUnreadableAssessmentIsRefused(): void {
+		$this->objects['batch-1']['documents'][] = 'doc-gone';
+
+		try {
+			$this->review()->sendBack('batch-1', 'doc-gone', 'Nog een BSN');
+			$this->fail('a send-back of a missing assessment was accepted');
+		} catch (RuntimeException $e) {
+			$this->assertSame('Assessment not found: doc-gone', $e->getMessage());
+		}
+
+		$this->assertSame([], $this->saved);
+
+	}//end testSendBackOfAnUnreadableAssessmentIsRefused()
+
+	/**
+	 * A batch whose documents are not a list has nothing to preview.
+	 *
+	 * @return void
+	 */
+	public function testABatchWithoutADocumentListHasNoUnseenPreviews(): void {
+		$this->assertSame([], $this->review()->unseenPreviews(['documents' => 'doc-open'], 'rita'));
+
+	}//end testABatchWithoutADocumentListHasNoUnseenPreviews()
+
+	/**
+	 * Without OpenRegister every document counts as unseen and nothing can be saved.
+	 *
+	 * @return void
+	 */
+	public function testWithoutOpenRegisterDocumentsAreUnseenAndNothingIsSaved(): void {
+		$this->woo = $this->createMock(TransparencyWorkflowServiceInterface::class);
+		$this->woo->method('getObjectService')->willReturn(null);
+		$this->woo->method('getRegister')->willReturn(null);
+		$this->woo->method('getBatchSchema')->willReturn('8');
+		$this->woo->method('getBatch')->willReturnCallback(fn (string $batchId): array => $this->object($batchId));
+
+		$this->assertSame(
+			[['documentId' => 'doc-open', 'title' => ''], ['documentId' => 'doc-part', 'title' => ''], ['documentId' => 'doc-closed', 'title' => '']],
+			$this->review()->unseenPreviews($this->objects['batch-1'], 'rita')
+		);
+
+		$this->expectException(RuntimeException::class);
+		$this->expectExceptionMessage('OpenRegister WOO register/schema unavailable');
+		$this->review()->markPreviewSeen('batch-1', 'doc-open');
+
+	}//end testWithoutOpenRegisterDocumentsAreUnseenAndNothingIsSaved()
+
+	/**
+	 * A document without a title is named by its id in the refusal.
+	 *
+	 * @return void
+	 */
+	public function testTheRefusalNamesAnUntitledDocumentByItsId(): void {
+		$this->assertSame(
+			'Approve refused: the public view of these documents was not opened: Besluit.pdf, doc-part',
+			BatchReview::unseenMessage([['documentId' => 'doc-open', 'title' => 'Besluit.pdf'], ['documentId' => 'doc-part', 'title' => '']])
+		);
+
+	}//end testTheRefusalNamesAnUntitledDocumentByItsId()
 }//end class
