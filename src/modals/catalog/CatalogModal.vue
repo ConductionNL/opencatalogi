@@ -324,6 +324,7 @@ export default {
 		 * @spec openspec/changes/publication-list-status-icons/specs/publications/spec.md#requirement-a-catalog-sets-the-layout-of-its-publications-table-req-psi-002
 		 */
 		selectedTableLayout: {
+			/** @spec openspec/changes/publication-list-status-icons/specs/publications/spec.md#requirement-a-catalog-sets-the-layout-of-its-publications-table-req-psi-002 */
 			get() {
 				const id = this.catalogi.tableLayout || 'automatic'
 				return (
@@ -332,6 +333,7 @@ export default {
 				)
 			},
 
+			/** @spec openspec/changes/publication-list-status-icons/specs/publications/spec.md#requirement-a-catalog-sets-the-layout-of-its-publications-table-req-psi-002 */
 			set(option) {
 				this.catalogi.tableLayout =
 					option && option.id !== 'automatic' ? option.id : null
