@@ -313,7 +313,7 @@
 			"label": "Documentation",
 			"icon": "BookOpenVariantOutline",
 			"href": "https://opencatalogi.conduction.nl",
-			"section": "footer",
+			"section": "settings",
 			"order": 90
 		},
 		{
@@ -321,7 +321,7 @@
 			"label": "Store",
 			"icon": "StoreOutline",
 			"route": "Store",
-			"section": "footer",
+			"section": "settings",
 			"order": 92
 		},
 		{
@@ -337,17 +337,8 @@
 			"label": "Features & roadmap",
 			"icon": "MapMarkerPath",
 			"route": "FeaturesRoadmap",
-			"section": "footer",
+			"section": "settings",
 			"order": 100
-		},
-		{
-			"id": "RestartTutorial",
-			"label": "Restart tutorial",
-			"icon": "PlayCircleOutline",
-			"action": "replay-walkthrough",
-			"tourId": "opencatalogi:getting-started",
-			"section": "footer",
-			"order": 105
 		},
 		{
 			"id": "FlowsMenu",
@@ -355,7 +346,7 @@
 			"icon": "Sitemap",
 			"route": "Flows",
 			"section": "settings",
-			"order": 96
+			"order": 101
 		}
 	],
 	"pages": [
