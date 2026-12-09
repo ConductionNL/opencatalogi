@@ -228,78 +228,49 @@ describe('CatalogPublicationsIndex', () => {
 		expect(attrs.onRowClick).toBeUndefined()
 	})
 
-	it('opens a clicked publication on its detail page in this catalog', async () => {
-		objectStore.menuCatalogs = [catalog('woo', [19], [173])]
-		const { wrapper, router } = mountPage()
+	it('leaves a row click to select the row, with no row opening a page', async () => {
+		objectStore.menuCatalogs = [catalog('woo', [19], [173, 184])]
+		const { wrapper } = mountPage()
 		await flushPromises()
 
+		// Without rowClickToView, CnIndexPage selects a row on a selectable page when it is clicked.
 		const page = indexPage(wrapper)
-		const row = { id: 'abc', '@self': { id: 'abc', register: 19, schema: 173 } }
-		expect(page.props('rowClickToView')).toBe(true)
-		const target = {
-			name: 'PublicationDetail',
-			params: { catalogSlug: 'woo', id: 'abc' },
-		}
-		expect(page.props('viewTo')(row)).toEqual(target)
-		expect(page.props('viewTo')({})).toBeNull()
-
-		page.vm.$emit('row-click', row)
-		page.vm.$emit('view', row)
-		page.vm.$emit('row-aux-click', row, new MouseEvent('auxclick'))
-
-		expect(router.push).toHaveBeenCalledTimes(3)
-		for (const call of router.push.mock.calls) {
-			expect(call[0]).toEqual(target)
-		}
+		expect(page.props('rowClickToView')).toBe(false)
+		expect(page.props('viewTo')).toBeNull()
+		expect(page.vm.$.vnode.props).not.toHaveProperty('onRowClick')
+		expect(page.vm.$.vnode.props).not.toHaveProperty('onRowAuxClick')
+		expect(page.vm.$attrs.selectable).toBe(true)
 	})
 
-	it('opens a row of another schema on the generic detail page for its pair', async () => {
+	it('views every row with numeric ids in the object modal, whatever its schema', async () => {
 		objectStore.menuCatalogs = [catalog('woo', [19], [173, 184])]
+		const setActive = jest
+			.spyOn(objectStore, 'setActiveObject')
+			.mockImplementation(() => {})
+		const setModal = jest
+			.spyOn(navigationStore, 'setModal')
+			.mockImplementation(() => {})
 		const { wrapper, router } = mountPage()
 		await flushPromises()
 
 		const page = indexPage(wrapper)
-		const rule = { id: 'r1', '@self': { id: 'r1', register: 19, schema: 184 } }
-		const target = {
-			name: 'CatalogObjectDetail',
-			params: { catalogSlug: 'woo', register: '19', schema: '184', id: 'r1' },
+		const publication = {
+			id: 'abc',
+			'@self': { id: 'abc', register: 19, schema: 173 },
 		}
-		expect(page.props('viewTo')(rule)).toEqual(target)
-		expect(page.props('viewTo')({ id: 'r2', '@self': {} })).toBeNull()
+		const rule = { id: 'r1', '@self': { id: 'r1', register: 19, schema: 184 } }
 
+		page.vm.$emit('view', publication)
+		expect(setActive).toHaveBeenCalledWith('publication', publication)
 		page.vm.$emit('view', rule)
-		page.vm.$emit('row-click', rule)
+		expect(setActive).toHaveBeenCalledWith('publication', rule)
 
-		expect(router.push).toHaveBeenCalledTimes(2)
-		for (const call of router.push.mock.calls) {
-			expect(call[0]).toEqual(target)
-		}
-		expect(page.vm.formDialogItem).toBeFalsy()
+		expect(setModal).toHaveBeenCalledTimes(2)
+		expect(setModal).toHaveBeenCalledWith('viewObject')
+		expect(router.push).not.toHaveBeenCalled()
 	})
 
-	it('sends a ctrl or middle click on a row of another schema to its detail page, not the form', async () => {
-		objectStore.menuCatalogs = [catalog('woo', [19], [173, 184])]
-		const { wrapper, router } = mountPage()
-		await flushPromises()
-
-		// The library's openRowTarget (mocked here as a push) opens such clicks in a new tab.
-		const rule = { id: 'r1', '@self': { id: 'r1', register: 19, schema: 184 } }
-		const page = indexPage(wrapper)
-		page.vm.$emit('row-click', rule, new MouseEvent('click', { ctrlKey: true }))
-		page.vm.$emit(
-			'row-aux-click',
-			rule,
-			new MouseEvent('auxclick', { button: 1 }),
-		)
-
-		expect(router.push).toHaveBeenCalledTimes(2)
-		expect(router.push.mock.calls[0][0]).toMatchObject({
-			name: 'CatalogObjectDetail',
-		})
-		expect(page.vm.formDialogItem).toBeFalsy()
-	})
-
-	it('opens a row without a numeric register or schema in the form for its schema', async () => {
+	it('views a row without a numeric register or schema in the form for its schema', async () => {
 		objectStore.menuCatalogs = [catalog('woo', [19], [173, 184])]
 		const { wrapper, router } = mountPage()
 		await flushPromises()
@@ -309,19 +280,7 @@ describe('CatalogPublicationsIndex', () => {
 			id: 'x1',
 			'@self': { id: 'x1', register: 'woo', schema: 'rule' },
 		}
-		expect(page.props('viewTo')(row)).toBeNull()
 
-		page.vm.$emit(
-			'row-aux-click',
-			row,
-			new MouseEvent('auxclick', { button: 1 }),
-		)
-		expect(page.vm.formDialogItem).toBeFalsy()
-
-		page.vm.$emit('row-click', row)
-		expect(page.vm.formDialogItem).toEqual(row)
-
-		page.vm.formDialogItem = null
 		page.vm.$emit('view', row)
 		expect(page.vm.formDialogItem).toEqual(row)
 		expect(router.push).not.toHaveBeenCalled()
@@ -721,7 +680,7 @@ describe('CatalogPublicationsIndex', () => {
 	it('uses the first pair, with the other-pair config, for a catalog without the publication pair', async () => {
 		objectStore.menuCatalogs = [catalog('code', [19], [184])]
 		const otherPairConfig = { columns: ['@self.name', '@self.summary'] }
-		const { wrapper, router } = mountPage({
+		const { wrapper } = mountPage({
 			slug: 'code',
 			publicationPairConfig: { columns: ['title'] },
 			otherPairConfig,
@@ -730,23 +689,8 @@ describe('CatalogPublicationsIndex', () => {
 
 		const page = indexPage(wrapper)
 		expect(page.props('schema')).toBe('184')
-		expect(page.props('rowClickToView')).toBe(true)
 		expect(page.vm.$attrs.columns).toEqual(otherPairConfig.columns)
 		expect(page.vm.$attrs.otherPairConfig).toBeUndefined()
-
-		page.vm.$emit('row-click', {
-			id: 'abc',
-			'@self': { register: 19, schema: 184 },
-		})
-		expect(router.push).toHaveBeenCalledWith({
-			name: 'CatalogObjectDetail',
-			params: {
-				catalogSlug: 'code',
-				register: '19',
-				schema: '184',
-				id: 'abc',
-			},
-		})
 	})
 
 	it('keeps the other-pair config off a page whose pair is the publication pair', async () => {
@@ -766,20 +710,6 @@ describe('CatalogPublicationsIndex', () => {
 		await flushPromises()
 
 		expect(indexPage(wrapper).vm.$attrs.sidebar).toEqual(sidebar)
-	})
-
-	it('opens rows on the generic detail page while the publication ids are unresolved', async () => {
-		objectStore.menuCatalogs = [catalog('woo', [19], [173])]
-		const { wrapper } = mountPage({
-			register: '@resolve:publication_register',
-			schema: '@resolve:publication_schema',
-		})
-		await flushPromises()
-
-		const row = { id: 'abc', '@self': { register: 19, schema: 173 } }
-		expect(indexPage(wrapper).props('viewTo')(row)).toMatchObject({
-			name: 'CatalogObjectDetail',
-		})
 	})
 
 	it('re-resolves when the catalog slug changes', async () => {

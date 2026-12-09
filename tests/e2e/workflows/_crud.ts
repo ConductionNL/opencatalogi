@@ -100,11 +100,11 @@ export function rowByTitle(page: Page, title: string) {
 		.first()
 }
 
-/** Open a row's action menu and click an action (edit / delete / file-list). */
+/** Open a row's action menu and click an action (view / edit / delete / file-list). */
 export async function rowAction(
 	page: Page,
 	title: string,
-	action: 'edit' | 'delete' | 'file-list',
+	action: 'view' | 'edit' | 'delete' | 'file-list',
 ): Promise<void> {
 	const row = rowByTitle(page, title)
 	await expect(row).toBeVisible({ timeout: 10000 })

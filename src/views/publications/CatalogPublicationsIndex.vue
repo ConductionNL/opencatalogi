@@ -58,14 +58,10 @@
 		:register="String(primaryPair.register)"
 		:schema="String(primaryPair.schema)"
 		:collectionUrl="collectionUrl"
-		:rowClickToView="true"
-		:viewTo="rowTarget"
 		:cardAccent="cardAccent"
 		:rowIcon="showsPublicationStatus ? rowStatusIcon : null"
 		:rowClass="rowClass"
 		:editOpensDetail="true"
-		@rowClick="onRowOpen"
-		@rowAuxClick="onRowOpen"
 		@select="onSelectionChange"
 		@view="onView"
 		@editOpen="onEdit"
@@ -88,12 +84,7 @@
 </template>
 
 <script>
-import {
-	CnIndexPage,
-	isNewTabHandled,
-	openRowTarget,
-	registerIcons,
-} from '@conduction/nextcloud-vue'
+import { CnIndexPage, registerIcons } from '@conduction/nextcloud-vue'
 import { translate as t } from '@nextcloud/l10n'
 import { generateUrl } from '@nextcloud/router'
 import {
@@ -164,16 +155,16 @@ const ROW_DIALOG_APPLIES = {
  * Renders the library's CnIndexPage over all of the catalog's pairs at once,
  * listed from `/api/{catalogSlug}` through its `collectionUrl`. The page's own
  * pair is the publication pair when the catalog holds it, else its first pair.
- * Rows of the publication pair open on PublicationDetail, rows of any other
- * pair on the generic CatalogObjectDetail page. Edit opens the object modal
- * for every row that has a detail page, else CnIndexPage's form. Takes the
+ * A row click selects the row; no row opens on a detail page. View and Edit
+ * open the object modal for a row with numeric register and schema ids, else
+ * CnIndexPage's form. Takes the
  * page config and route params from CnPageRenderer, and passes the rest of the
  * config through to CnIndexPage, plus `publicationPairConfig` when the page's
  * pair is the publication pair and `otherPairConfig` when it is not.
  * Publish and Depublish, in the selection bar and on a row, show where they apply.
  *
  * @spec openspec/specs/publications/spec.md#requirement-publication-list-endpoint-must-filter-by-the-catalogs-configured-registers-and-schemas-pub-003
- * @spec openspec/specs/publications/spec.md#requirement-an-object-of-another-schema-in-a-catalog-opens-on-its-own-detail-page-cos-001
+ * @spec openspec/changes/publications-table-without-detail-pages/specs/publications/spec.md#requirement-the-publications-table-selects-a-row-on-a-click-and-opens-it-in-the-object-dialog-ptd-001
  */
 export default {
 	name: 'CatalogPublicationsIndex',
@@ -966,96 +957,49 @@ export default {
 		},
 
 		/**
-		 * Where a row opens: a publication on its detail page in this catalog,
-		 * an object of another schema on the generic detail page for its pair.
+		 * Whether a row opens in the app's object modal: it has an id and numeric register and schema ids, of any schema. The table opens no row on a detail page.
 		 *
 		 * @param {object} row The row.
-		 * @return {object|null} The router location, or null for a row without an id, register or schema.
-		 * @spec openspec/specs/retrofit-2026-05-26-object-table-listing/spec.md#requirement-table-actions-and-pagination-req-tbl-003
-		 * @spec openspec/specs/publications/spec.md#requirement-an-object-of-another-schema-in-a-catalog-opens-on-its-own-detail-page-cos-001
+		 * @return {boolean} True when the object modal can open it.
+		 * @spec openspec/changes/publications-table-without-detail-pages/specs/publications/spec.md#requirement-the-publications-table-selects-a-row-on-a-click-and-opens-it-in-the-object-dialog-ptd-001
 		 */
-		rowTarget(row) {
+		opensInObjectModal(row) {
 			const self = row?.['@self'] || {}
 			const id = row?.id ?? self.id ?? self.uuid ?? row?.uuid
-			if (id === undefined || id === null || id === '') {
-				return null
-			}
-			if (this.isPublicationRow(row)) {
-				return {
-					name: 'PublicationDetail',
-					params: { catalogSlug: this.catalogSlug, id: String(id) },
-				}
-			}
 			const [register] = normaliseIdList([self.register])
 			const [schema] = normaliseIdList([self.schema])
-			if (register === undefined || schema === undefined) {
-				return null
-			}
-			return {
-				name: 'CatalogObjectDetail',
-				params: {
-					catalogSlug: this.catalogSlug,
-					register: String(register),
-					schema: String(schema),
-					id: String(id),
-				},
-			}
+			return (
+				id !== undefined
+				&& id !== null
+				&& id !== ''
+				&& register !== undefined
+				&& schema !== undefined
+			)
 		},
 
 		/**
-		 * Open a row on a click, a middle click or the View action, on its
-		 * detail page. A ctrl/cmd/shift or middle click opens it in a new tab. A
-		 * row without a detail page opens in the form for its own schema instead.
+		 * The View action: the row opens in the object modal, like Edit, as the table opens no row on a detail page.
 		 *
 		 * @param {object} row The row.
-		 * @param {Event} [event] The originating event, when there is one.
 		 * @return {void}
-		 * @spec openspec/specs/retrofit-2026-05-26-object-table-listing/spec.md#requirement-table-actions-and-pagination-req-tbl-003
-		 * @spec openspec/specs/publications/spec.md#requirement-an-object-of-another-schema-in-a-catalog-opens-on-its-own-detail-page-cos-001
+		 * @spec openspec/changes/publications-table-without-detail-pages/specs/publications/spec.md#requirement-the-publications-table-selects-a-row-on-a-click-and-opens-it-in-the-object-dialog-ptd-001
 		 */
-		onRowOpen(row, event) {
-			const nativeEvent =
-				typeof Event !== 'undefined' && event instanceof Event
-					? event
-					: undefined
-			if (isNewTabHandled(nativeEvent)) {
-				return
-			}
-			const target = this.rowTarget(row)
-			if (target) {
-				openRowTarget(nativeEvent, target, this.$router)
-				return
-			}
-			// A middle click has nothing to open in a new tab.
-			if (nativeEvent?.button !== 1) {
-				this.$refs.index?.openFormDialog(row)
-			}
+		onView(row) {
+			this.onEdit(row)
 		},
 
 		/**
-		 * The View action: every row opens on its detail page.
-		 *
-		 * @param {object} row The row.
-		 * @param {Event} [event] The originating event, when there is one.
-		 * @return {void}
-		 * @spec openspec/specs/publications/spec.md#requirement-an-object-of-another-schema-in-a-catalog-opens-on-its-own-detail-page-cos-001
-		 */
-		onView(row, event) {
-			this.onRowOpen(row, event)
-		},
-
-		/**
-		 * The Edit action: a row with a detail page, of any schema, opens in the
+		 * The Edit action: a row with numeric register and schema ids, of any schema, opens in the
 		 * app's own object modal with its Properties, Metadata and Files tabs. A
-		 * row without numeric register and schema ids opens in CnIndexPage's form.
+		 * row without them opens in CnIndexPage's form.
 		 *
 		 * @param {object} row The row.
 		 * @return {void}
 		 * @spec openspec/specs/generic-object-modals/spec.md#requirement-provide-single-object-lifecycle-modals-driven-by-the-navigation-store-gom-001
-		 * @spec openspec/specs/publications/spec.md#requirement-an-object-of-another-schema-in-a-catalog-opens-on-its-own-detail-page-cos-001
+		 * @spec openspec/changes/publications-table-without-detail-pages/specs/publications/spec.md#requirement-the-publications-table-selects-a-row-on-a-click-and-opens-it-in-the-object-dialog-ptd-001
 		 */
 		onEdit(row) {
-			if (!this.rowTarget(row)) {
+			if (!this.opensInObjectModal(row)) {
 				this.$refs.index?.openFormDialog(row)
 				return
 			}

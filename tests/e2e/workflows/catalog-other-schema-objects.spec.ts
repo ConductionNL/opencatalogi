@@ -4,14 +4,16 @@
  *
  * Objects of a schema other than the publication schema on a catalog's
  * publications page (opencatalogi#1932), with a catalog over the publiccode
- * schema as the case: the default columns, the filter and columns sidebar, and
- * the generic detail page that shows a component's description per language.
- * Needs the OpenCatalogi settings of this change imported, so the publiccode
- * schema carries its `widget` and summary configuration.
+ * schema as the case: the default columns, the filter and columns sidebar, a
+ * row click that selects, View in the object dialog, and the generic detail
+ * page, still reachable by its URL, that shows a component's description per
+ * language. Needs the OpenCatalogi settings of this change imported, so the
+ * publiccode schema carries its `widget` and summary configuration.
  *
- * @e2e openspec/specs/publications/spec.md#scenario-a-components-description-can-be-read-per-language
- * @e2e openspec/specs/publications/spec.md#scenario-a-ctrl-click-opens-the-component-in-a-new-tab
- * @e2e openspec/specs/publications/spec.md#scenario-the-component-is-edited-in-the-form-with-its-description
+ * @e2e openspec/changes/publications-table-without-detail-pages/specs/publications/spec.md#scenario-a-row-click-selects-the-row
+ * @e2e openspec/changes/publications-table-without-detail-pages/specs/publications/spec.md#scenario-view-opens-the-row-in-the-object-dialog
+ * @e2e openspec/changes/publications-table-without-detail-pages/specs/publications/spec.md#scenario-a-detail-page-still-opens-by-its-url
+ * @e2e openspec/changes/publications-table-without-detail-pages/specs/publications/spec.md#scenario-the-component-is-edited-in-the-form-on-its-detail-page
  * @e2e openspec/specs/publications/spec.md#scenario-the-sidebar-is-offered-on-a-catalog-of-components
  * @e2e openspec/specs/publications/spec.md#scenario-the-componenten-catalog-lists-three-columns
  *
@@ -27,7 +29,7 @@ import {
 	navToRoute,
 	trackPageErrors,
 } from '../spec-coverage/_nav.ts'
-import { rowByTitle, waitIndexBody } from './_crud.ts'
+import { rowAction, rowByTitle, waitIndexBody } from './_crud.ts'
 import { Fixtures, REG_PUBLICATION, SCHEMA_PUBLICCODE } from './_fixtures.ts'
 
 const fx = new Fixtures()
@@ -154,19 +156,14 @@ test.describe('objects of another schema in a catalog', () => {
 		expect(fatalErrors(errors)).toHaveLength(0)
 	})
 
-	test('a component opens on its detail page with its description per language', async ({
+	test("a component's detail page still opens by its URL, with its description per language", async ({
 		page,
 	}) => {
 		const errors = trackPageErrors(page)
 		await bootApp(page)
-		await navToRoute(page, `/publications/${slug}`)
-		await waitIndexBody(page)
-
-		await rowByTitle(page, component.title).click()
-		await expect(page).toHaveURL(
-			new RegExp(
-				`/publications/${slug}/${REG_PUBLICATION}/${SCHEMA_PUBLICCODE}/${component.id}$`,
-			),
+		await navToRoute(
+			page,
+			`/publications/${slug}/${REG_PUBLICATION}/${SCHEMA_PUBLICCODE}/${component.id}`,
 		)
 		const detail = page.locator('[data-testid="cn-detail-page"]').first()
 		await expect(detail).toBeVisible({ timeout: 20000 })
@@ -189,9 +186,8 @@ test.describe('objects of another schema in a catalog', () => {
 		expect(fatalErrors(errors)).toHaveLength(0)
 	})
 
-	test('a ctrl click opens the component in a new tab and keeps the list', async ({
+	test('a row click selects the component and stays on the list', async ({
 		page,
-		context,
 	}) => {
 		const errors = trackPageErrors(page)
 		await bootApp(page)
@@ -199,18 +195,29 @@ test.describe('objects of another schema in a catalog', () => {
 		await waitIndexBody(page)
 		const listUrl = page.url()
 
-		const [tab] = await Promise.all([
-			context.waitForEvent('page'),
-			rowByTitle(page, component.title).click({
-				modifiers: ['ControlOrMeta'],
-			}),
-		])
-		await tab.waitForLoadState('domcontentloaded')
-		expect(tab.url()).toContain(
-			`/publications/${slug}/${REG_PUBLICATION}/${SCHEMA_PUBLICCODE}/${component.id}`,
-		)
+		const row = rowByTitle(page, component.title)
+		await row.click()
+		await expect(row.locator('input[type="checkbox"]').first()).toBeChecked()
 		expect(page.url()).toBe(listUrl)
-		await tab.close()
+		expect(fatalErrors(errors)).toHaveLength(0)
+	})
+
+	test('View opens the component in the object dialog', async ({ page }) => {
+		const errors = trackPageErrors(page)
+		await bootApp(page)
+		await navToRoute(page, `/publications/${slug}`)
+		await waitIndexBody(page)
+		const listUrl = page.url()
+
+		await rowAction(page, component.title, 'view')
+		const dialog = page
+			.getByRole('dialog')
+			.filter({ has: page.locator('.viewObjectDialog') })
+		await expect(dialog).toBeVisible({ timeout: 15000 })
+		await expect(
+			dialog.getByRole('tab', { name: /^\s*(Properties|Eigenschappen)\b/ }),
+		).toBeVisible()
+		expect(page.url()).toBe(listUrl)
 		expect(fatalErrors(errors)).toHaveLength(0)
 	})
 })
