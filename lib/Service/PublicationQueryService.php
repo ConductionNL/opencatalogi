@@ -2284,7 +2284,8 @@ class PublicationQueryService implements PublicationQueryServiceInterface
      *
      * Merges the incoming request parameters with catalog-level schema/register filters,
      * handles multi-schema and multi-register cases, and strips non-universal _order fields
-     * when searching across multiple registers.
+     * when searching across multiple registers. A `_status` parameter narrows the search to
+     * the publications in those statuses (PublicationStatusFilter).
      *
      * @param array  $catalog       Catalog data array (keys: schemas, registers).
      * @param array  $queryParams   Raw request query parameters from IRequest::getParams().
@@ -2292,15 +2293,21 @@ class PublicationQueryService implements PublicationQueryServiceInterface
      *
      * @return array The merged and sanitised search query ready for searchObjectsPaginated().
      *
-     * @spec exclude Query-assembly plumbing extracted from PublicationsController; translates
-     *       request params into an ObjectService search query, no domain behavior of its own.
+     * @spec openspec/changes/publications-table-header-filters/specs/publications/spec.md#requirement-the-publications-table-filters-on-publication-status-phf-001
      *
      * @SuppressWarnings(PHPMD.CyclomaticComplexity)
      * @SuppressWarnings(PHPMD.NPathComplexity)
-     * @SuppressWarnings(PHPMD.StaticAccess) CallerScope::strip() and CatalogScopeIds::forCatalog() are pure functions
+     * @SuppressWarnings(PHPMD.StaticAccess) CallerScope::strip(), CatalogScopeIds::forCatalog() and PublicationStatusFilter::requestedStatuses() are pure functions
      */
     public function buildCatalogSearchQuery(array $catalog, array $queryParams, object $objectService): array
     {
+        // The publication status is no property OpenRegister can filter on, so it is
+        // taken out here and applied to the finished query below.
+        $statuses = PublicationStatusFilter::requestedStatuses(
+            raw: ($queryParams[PublicationStatusFilter::PARAM] ?? null)
+        );
+        unset($queryParams[PublicationStatusFilter::PARAM]);
+
         // Use ObjectService centralized query builder which handles dot-to-underscore conversion.
         $searchQuery = array_merge(
             $objectService->buildSearchQuery($queryParams),
@@ -2353,7 +2360,11 @@ class PublicationQueryService implements PublicationQueryServiceInterface
             if (count($registers) === 1) {
                 // Single register: use magic mapper optimization.
                 $searchQuery['_register'] = $registers[0];
-                return $searchQuery;
+                return $this->narrowToStatuses(
+                    searchQuery: $searchQuery,
+                    statuses: $statuses,
+                    objectService: $objectService
+                );
             }
 
             // Multi-register: pass all register IDs and prevent auto-setting.
@@ -2382,9 +2393,41 @@ class PublicationQueryService implements PublicationQueryServiceInterface
             }
         }//end if
 
-        return $searchQuery;
+        return $this->narrowToStatuses(
+            searchQuery: $searchQuery,
+            statuses: $statuses,
+            objectService: $objectService
+        );
 
     }//end buildCatalogSearchQuery()
+
+    /**
+     * Narrow a finished catalog search to the publications in the requested statuses.
+     *
+     * @param array    $searchQuery   The catalog search query.
+     * @param string[] $statuses      The statuses from the request's `_status`, none to leave it as it is.
+     * @param object   $objectService ObjectService instance.
+     *
+     * @return array The search query.
+     *
+     * @spec openspec/changes/publications-table-header-filters/specs/publications/spec.md#requirement-the-publications-table-filters-on-publication-status-phf-001
+     */
+    private function narrowToStatuses(array $searchQuery, array $statuses, object $objectService): array
+    {
+        if ($statuses === []) {
+            return $searchQuery;
+        }
+
+        $statusFilter = new PublicationStatusFilter(container: $this->container, logger: $this->logger);
+
+        return $statusFilter->apply(
+            searchQuery: $searchQuery,
+            statuses: $statuses,
+            objectService: $objectService,
+            now: (new DateTimeImmutable('now', new \DateTimeZone('UTC')))->format('Y-m-d\TH:i:s\Z')
+        );
+
+    }//end narrowToStatuses()
 
     /**
      * Resolve schema and register objects from OpenRegister mappers for catalog enrichment.
