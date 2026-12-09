@@ -584,8 +584,15 @@ export default {
 </style>
 
 <style scoped>
+/* The gap gives each field's raised label room below the field above it. */
 .form-group {
 	display: flex;
 	flex-direction: column;
+	gap: calc(var(--default-grid-baseline) * 2);
+}
+
+/* A multiple select is capped at 100px, so the chips of a catalogue with many registers or schemas ran out under the next field; it grows with them instead. */
+.form-group :deep(.v-select.vs--multiple .vs__dropdown-toggle) {
+	max-height: none;
 }
 </style>
