@@ -3038,4 +3038,136 @@ class PublicationsControllerTest extends TestCase {
 
 		$this->assertSame([['system' => 'raad', 'identifier' => 'RB-2026-17', 'public' => true]], $row['sourceIdentifiers']);
 	}
+
+
+	/**
+	 * A usage counter that throws is logged and swallowed; the public read is unaffected.
+	 *
+	 * @return void
+	 */
+	public function testABrokenUsageCounterIsLoggedAndSwallowed(): void {
+		$this->request->method('getMethod')->willReturn('GET');
+		$this->request->method('getHeader')->willReturn('curl/8');
+		$this->usageCounterService->expects($this->once())->method('increment')
+			->willThrowException(new \RuntimeException('counter table locked'));
+		$this->logger->expects($this->once())->method('warning')
+			->with('[PublicationsController] usage count failed (swallowed)', ['error' => 'counter table locked']);
+
+		$method = new \ReflectionMethod(PublicationsController::class, 'countReach');
+		$this->assertNull($method->invoke($this->controller, new \OCA\OpenCatalogi\Contract\PublicationUsage(publicationId: 'pub-1', kind: 'view')));
+	}
+
+	/**
+	 * A missing id list normalises to an empty list.
+	 *
+	 * @return void
+	 */
+	public function testANullIdListNormalisesToEmpty(): void {
+		$method = new \ReflectionMethod(PublicationsController::class, 'normaliseIdList');
+
+		$this->assertSame([], $method->invoke($this->controller, null));
+	}
+
+	/**
+	 * A catalogue without registers or schemas contains no object.
+	 *
+	 * @return void
+	 */
+	public function testAnObjectIsOutsideACatalogueWithoutRegistersOrSchemas(): void {
+		$method = new \ReflectionMethod(PublicationsController::class, 'objectMatchesCatalogScope');
+		$object = $this->createObjectEntityMock();
+
+		$this->assertFalse($method->invoke($this->controller, $object, [], [1]));
+		$this->assertFalse($method->invoke($this->controller, $object, [1], []));
+	}
+
+	/**
+	 * A view listing that throws is logged at debug level and the tables come back unchanged.
+	 *
+	 * @return void
+	 */
+	public function testAFailingViewListingKeepsTheTables(): void {
+		$tables = $this->createMock(\OCA\OpenCatalogi\Contract\PublishedTableServiceInterface::class);
+		$views = $this->createMock(\OCA\OpenCatalogi\Contract\DatasetViewServiceInterface::class);
+		$views->method('withViews')->willThrowException(new \RuntimeException('views down'));
+		$this->logger->expects($this->once())->method('debug')
+			->with('[PublicationsController::show] Could not list the dataset views', ['id' => 'pub-1', 'error' => 'views down']);
+
+		$controller = $this->controllerWithTables($tables, $views);
+		$method = new \ReflectionMethod(PublicationsController::class, 'withViews');
+		$given = [['id' => 't1']];
+
+		$this->assertSame($given, $method->invoke($controller, $given, ['publicationId' => 'pub-1']));
+	}
+
+	/**
+	 * A relation root that does not exist is not readable.
+	 *
+	 * @return void
+	 */
+	public function testAMissingRelationRootIsNotReadable(): void {
+		$objects = $this->createMock(\OCA\OpenRegister\Service\ObjectService::class);
+		$objects->expects($this->once())->method('find')->with(id: 'gone')->willReturn(null);
+		$method = new \ReflectionMethod(PublicationsController::class, 'isReadableRoot');
+
+		$this->assertFalse($method->invoke($this->controller, $objects, 'gone'));
+	}
+
+	/**
+	 * Relation rows that are entities are serialised; rows that are neither entity nor array pass through.
+	 *
+	 * @return void
+	 */
+	public function testRelationRowsAreSerialisedOrPassedThrough(): void {
+		$entity = new class {
+			/**
+			 * @return array<string, mixed>
+			 */
+			public function jsonSerialize(): array {
+				return ['id' => 'p1', 'sourceIdentifiers' => [
+					['system' => 'decos', 'identifier' => 'Z-1', 'public' => false],
+					['system' => 'raad', 'identifier' => 'RB-1', 'public' => true],
+				]];
+			}
+		};
+		$method = new \ReflectionMethod(PublicationsController::class, 'relationsAnswer');
+
+		$response = $method->invoke($this->controller, ['results' => [$entity, 'scalar-row']]);
+
+		$this->assertSame(200, $response->getStatus());
+		$rows = $response->getData()['results'];
+		$this->assertSame([['system' => 'raad', 'identifier' => 'RB-1', 'public' => true]], $rows[0]['sourceIdentifiers']);
+		$this->assertSame('scalar-row', $rows[1]);
+	}
+
+	/**
+	 * A miss with a consumer key the trusted read refuses answers the plain 404 (REQ-PSR-003).
+	 *
+	 * @return void
+	 */
+	public function testAMissWithARefusedConsumerKeyAnswers404(): void {
+		$objects = $this->createMock(\OCA\OpenRegister\Service\ObjectService::class);
+		$objects->method('searchObjects')->willReturn([]);
+		$signedIn = $this->createMock(\OCA\OpenCatalogi\Service\Publication\SignedInReadService::class);
+		$signedIn->expects($this->once())->method('read')->willReturn(null);
+
+		$this->appManager->method('getInstalledApps')->willReturn(['openregister']);
+		$this->container->method('get')->willReturnCallback(
+			static fn (string $id): object => match ($id) {
+				'OCA\OpenRegister\Service\ObjectService' => $objects,
+				\OCA\OpenCatalogi\Service\Publication\SignedInReadService::class => $signedIn,
+			}
+		);
+		$this->catalogiService->method('getCatalogBySlug')->willReturn(['id' => 'cat-1', 'title' => 'Wijk', 'schemas' => [1], 'registers' => [1]]);
+		$this->request->method('getParams')->willReturn([]);
+		$this->request->method('getHeader')->willReturnCallback(
+			static fn (string $name): string => ['Authorization' => 'Bearer oc_c1.k1.wrong', 'X-Reader-Assurance' => 'low'][$name] ?? ''
+		);
+		$this->request->server = [];
+
+		$response = $this->controller->show('wijk', 'pub-9');
+
+		$this->assertSame(404, $response->getStatus());
+		$this->assertNotSame('private, no-store', $response->getHeaders()['Cache-Control'] ?? null);
+	}
 }

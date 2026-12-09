@@ -473,4 +473,17 @@ class PublicDocumentsTest extends TestCase {
 		$this->assertSame(expected: ['xmlns:diwoo' => \OCA\OpenCatalogi\Service\StandardsVersionService::DIWOO_NAMESPACE], actual: $xml['@attributes']);
 		$this->assertSame(expected: ['x' => 'y'], actual: $xml['diwoo:DiWoo']);
 	}//end testTheDiwooViewIsRootedAtTheDocument()
+
+	/**
+	 * A file without an id gains no facts, a page without results or with a row that is
+	 * no file is passed on, and a record whose own markers are no list is not live.
+	 *
+	 * @return void
+	 */
+	public function testOddFilesPagesAndMarkersArePassedOn(): void {
+		$this->assertSame(['title' => 'zonder-id.pdf'], DocumentFacts::forFile(file: ['title' => 'zonder-id.pdf'], publication: ['documentsoort' => 'besluit']));
+		$this->assertSame(['total' => 0], DocumentFacts::onPage(page: ['total' => 0], publication: [], links: null));
+		$this->assertSame(['results' => ['not-a-file']], DocumentFacts::onPage(page: ['results' => ['not-a-file']], publication: [], links: null));
+		$this->assertFalse(DocumentFacts::isLive(publication: ['@self' => 'published'], now: new DateTimeImmutable('2026-12-01T00:00:00+00:00')));
+	}
 }//end class

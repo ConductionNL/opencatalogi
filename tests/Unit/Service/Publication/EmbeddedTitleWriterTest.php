@@ -724,4 +724,102 @@ class EmbeddedTitleWriterTest extends TestCase {
 		$this->assertSame(expected: EmbeddedTitleWriter::WRITTEN, actual: $outcome['status']);
 		$this->assertSame(expected: ['[EmbeddedTitleWriter] The verdict of besluit.pdf was not kept'], actual: $this->warnings);
 	}//end testAVerdictThatCannotBeKeptIsLogged()
+
+	/**
+	 * A container whose verifier answers this, and whose verdict store throws.
+	 *
+	 * @param mixed $verdict What the verifier answers.
+	 *
+	 * @return \Psr\Container\ContainerInterface
+	 */
+	private function withStubVerifier(mixed $verdict): \Psr\Container\ContainerInterface {
+		$verifier = new class ($verdict) {
+			/**
+			 * @param mixed $verdict What verify() answers.
+			 */
+			public function __construct(private readonly mixed $verdict) {
+			}
+
+			/**
+			 * @param string $bytes The bytes.
+			 * @param array<int, string> $redactedValues The values.
+			 * @param string $outputMode The mode.
+			 *
+			 * @return mixed
+			 */
+			public function verify(string $bytes, array $redactedValues, string $outputMode): mixed {
+				return $this->verdict;
+			}
+		};
+		$container = $this->createMock(originalClassName: \Psr\Container\ContainerInterface::class);
+		$container->method('get')->willReturnCallback(
+			static function (string $id) use ($verifier): object {
+				if ($id === 'OCA\\OpenRegister\\Service\\Anonymisation\\RedactionIrreversibilityVerifier') {
+					return $verifier;
+				}
+
+				throw new \LogicException('verdict store missing');
+			}
+		);
+
+		return $container;
+	}//end withStubVerifier()
+
+	/**
+	 * An update that fails other than by refusing leaves the bytes and says failed.
+	 *
+	 * @return void
+	 */
+	public function testAnUpdateThatBreaksFailsTheWrite(): void {
+		$pdf = $this->createMock(originalClassName: PdfTitleUpdate::class);
+		$pdf->method('append')->willThrowException(new \RuntimeException('parser crashed'));
+		$logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$logger->expects($this->once())->method('warning')
+			->with('[EmbeddedTitleWriter] The title was not written into {file}: {error}', ['file' => 'besluit.pdf', 'error' => 'parser crashed']);
+		$plain = self::fixture(name: 'plain');
+
+		$outcome = (new EmbeddedTitleWriter($pdf, new OfficeTitleUpdate(), $logger))->write(file: $this->file(bytes: $plain), facts: new EmbeddedTitle(title: self::TITLE, identifier: self::IDENTIFIER));
+
+		$this->assertSame(
+			expected: ['status' => 'failed', 'hashBefore' => hash('sha256', $plain), 'hashAfter' => hash('sha256', $plain), 'reason' => 'write-error'],
+			actual: $outcome
+		);
+		$this->assertNull(actual: $this->written);
+	}//end testAnUpdateThatBreaksFailsTheWrite()
+
+	/**
+	 * A verifier that answers no verdict leaves a redacted copy unwritten.
+	 *
+	 * @return void
+	 */
+	public function testAVerifierAnsweringNoVerdictIsUnverifiable(): void {
+		$outcome = $this->writer(container: $this->withStubVerifier(verdict: 'clean'))->write(
+			file: $this->file(bytes: self::fixture(name: 'plain')),
+			facts: new EmbeddedTitle(title: self::TITLE, identifier: self::IDENTIFIER),
+			redaction: self::redacted(values: ['Jan Jansen'], mode: 'pdf')
+		);
+
+		$this->assertSame(
+			expected: [EmbeddedTitleWriter::SKIPPED, EmbeddedTitleWriter::VERIFIER, 'unverifiable'],
+			actual: [$outcome['status'], $outcome['reason'], $outcome['verdict']]
+		);
+		$this->assertNull(actual: $this->written);
+	}//end testAVerifierAnsweringNoVerdictIsUnverifiable()
+
+	/**
+	 * A verdict store that cannot be reached is logged by class; the title is written.
+	 *
+	 * @return void
+	 */
+	public function testAnUnreachableVerdictStoreIsLogged(): void {
+		$outcome = $this->writer(container: $this->withStubVerifier(verdict: ['verdict' => 'clean', 'mayBePublished' => true]))->write(
+			file: $this->file(bytes: self::fixture(name: 'plain')),
+			facts: new EmbeddedTitle(title: self::TITLE, identifier: self::IDENTIFIER),
+			redaction: self::redacted(values: ['Jan Jansen'], mode: 'pdf')
+		);
+
+		$this->assertSame(expected: [EmbeddedTitleWriter::WRITTEN, 'clean'], actual: [$outcome['status'], $outcome['verdict']]);
+		$this->assertNotNull(actual: $this->written);
+		$this->assertSame(expected: ['[EmbeddedTitleWriter] The verdict of besluit.pdf was not kept: LogicException'], actual: $this->warnings);
+	}//end testAnUnreachableVerdictStoreIsLogged()
 }//end class

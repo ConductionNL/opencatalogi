@@ -446,6 +446,68 @@ class DiwooCompletenessListenerTest extends TestCase {
 	}//end testAnObjectOfAnotherSchemaIsLeftAlone()
 
 	/**
+	 * The listener over doubles for the completeness check, the categories and the schema mapper.
+	 *
+	 * @param \OCA\OpenCatalogi\Contract\DiwooCompletenessInterface $documents The completeness check.
+	 * @param CatalogiServiceInterface $catalogi Reaches the schema mapper.
+	 * @param LoggerInterface $logger The logger.
+	 *
+	 * @return DiwooCompletenessListener The listener.
+	 */
+	private function listenerOver(\OCA\OpenCatalogi\Contract\DiwooCompletenessInterface $documents, CatalogiServiceInterface $catalogi, LoggerInterface $logger): DiwooCompletenessListener {
+		$categories = $this->createMock(WooCategoryRegistry::class);
+		$categories->method('all')->willReturn(['infocat014' => ['code' => 'infocat014']]);
+		$categories->method('schemasFor')->willReturn(['publication']);
+		$config = $this->createMock(IAppConfig::class);
+		$config->method('getValueString')->willReturnCallback(
+			static fn (string $app, string $key, string $default = ''): string => ($key === 'publication_schema' ? self::PUBLICATION_SCHEMA : $default)
+		);
+
+		return new DiwooCompletenessListener(\Unit\Support\RecordedTooiRegister::service(), $documents, $categories, $catalogi, $config, $logger);
+	}//end listenerOver()
+
+	/**
+	 * A schema that cannot be read counts as undeclared: the object of another schema is left alone and the failure logged.
+	 *
+	 * @return void
+	 */
+	public function testAnUnreadableSchemaIsUndeclaredAndLogged(): void {
+		$schemas = $this->environmentAwareDouble(\OCA\OpenRegister\Db\SchemaMapper::class, ['find']);
+		$schemas->method('find')->willThrowException(new \RuntimeException('schema table gone'));
+		$catalogi = $this->createMock(CatalogiServiceInterface::class);
+		$catalogi->method('getSchemaMapper')->willReturn($schemas);
+		$documents = $this->createMock(\OCA\OpenCatalogi\Contract\DiwooCompletenessInterface::class);
+		$documents->expects($this->never())->method('mandatoryGaps');
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->expects($this->once())->method('warning')
+			->with('OpenCatalogi: the schema of a saved object could not be read for the DiWoo check: schema table gone');
+
+		$event = $this->creating(data: self::publication(['wooCategory' => null]), schema: self::OTHER_SCHEMA);
+		$this->listenerOver(documents: $documents, catalogi: $catalogi, logger: $logger)->handle($event);
+
+		$this->assertFalse($event->isPropagationStopped());
+	}//end testAnUnreadableSchemaIsUndeclaredAndLogged()
+
+	/**
+	 * A completeness check that cannot run refuses the publication and is logged.
+	 *
+	 * @return void
+	 */
+	public function testACheckThatCannotRunRefusesThePublication(): void {
+		$documents = $this->createMock(\OCA\OpenCatalogi\Contract\DiwooCompletenessInterface::class);
+		$documents->method('mandatoryGaps')->willThrowException(new \RuntimeException('vocabulary offline'));
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->expects($this->once())->method('error')
+			->with('OpenCatalogi: the DiWoo metadata of a publication could not be checked: vocabulary offline');
+
+		$event = $this->creating(data: self::publication());
+		$this->listenerOver(documents: $documents, catalogi: $this->createMock(CatalogiServiceInterface::class), logger: $logger)->handle($event);
+
+		$this->assertTrue($event->isPropagationStopped());
+		$this->assertSame(['metadata' => 'could not be checked'], $event->getErrors()['fields']);
+	}//end testACheckThatCannotRunRefusesThePublication()
+
+	/**
 	 * The field rules over a vocabulary that knows one document type by label and by uri.
 	 *
 	 * @return \OCA\OpenCatalogi\Listener\PublicationFieldRules

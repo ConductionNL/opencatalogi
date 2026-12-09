@@ -211,4 +211,112 @@ final class SuggestPublicationMetadataTest extends TestCase {
 		$this->assertSame([], $this->asked);
 		$this->assertSame([], $this->saved);
 	}//end testAnIncompleteArgumentOrAnUnreadablePublicationStoresNothing()
+
+	/**
+	 * A job over interface doubles, for the lenient readings of its surroundings.
+	 *
+	 * @param OpenRegisterLookup&MockObject $lookup The OpenRegister lookup.
+	 * @param array<string, string> $settings The app settings.
+	 * @param MetadataSuggestionService|null $rules The rules floor; a strict double by default.
+	 * @param \OCA\OpenCatalogi\Contract\MetadataSuggestionStoreInterface|null $store The store; a double by default.
+	 *
+	 * @return SuggestPublicationMetadata
+	 */
+	private function bareJob(OpenRegisterLookup $lookup, array $settings=[], ?MetadataSuggestionService $rules=null, ?\OCA\OpenCatalogi\Contract\MetadataSuggestionStoreInterface $store=null): SuggestPublicationMetadata {
+		$config = $this->createMock(IAppConfig::class);
+		$config->method('getValueString')->willReturnCallback(
+			static fn (string $app, string $key): string => $settings[$key] ?? ''
+		);
+
+		return new SuggestPublicationMetadata(
+			$this->createMock(ITimeFactory::class),
+			$rules ?? $this->createMock(MetadataSuggestionService::class),
+			$store ?? $this->createMock(\OCA\OpenCatalogi\Contract\MetadataSuggestionStoreInterface::class),
+			$lookup,
+			$config,
+			$this->createMock(LoggerInterface::class)
+		);
+	}//end bareJob()
+
+	/**
+	 * Call one of the job's private helpers.
+	 *
+	 * @param SuggestPublicationMetadata $job The job.
+	 * @param string $method The helper.
+	 * @param mixed ...$args Its arguments.
+	 *
+	 * @return mixed
+	 */
+	private function helper(SuggestPublicationMetadata $job, string $method, mixed ...$args): mixed {
+		return (new ReflectionMethod($job, $method))->invoke($job, ...$args);
+	}//end helper()
+
+	public function testAnEmptyPublicationIsNotAskedAbout(): void {
+		$objects = new class {
+			public function find(string $id, string $register, string $schema): array {
+				return [];
+			}
+		};
+		$lookup = $this->createMock(OpenRegisterLookup::class);
+		$lookup->method('objectService')->willReturn($objects);
+		$rules = $this->createMock(MetadataSuggestionService::class);
+		$rules->expects($this->never())->method('suggestFromRules');
+		$store = $this->createMock(\OCA\OpenCatalogi\Contract\MetadataSuggestionStoreInterface::class);
+		$store->method('isConfigured')->willReturn(true);
+		$store->expects($this->never())->method('forPublication');
+		$store->expects($this->never())->method('create');
+
+		$this->runJob($this->bareJob(lookup: $lookup, rules: $rules, store: $store), ['register' => '7', 'schema' => '12', 'id' => 'pub-1']);
+	}//end testAnEmptyPublicationIsNotAskedAbout()
+
+	public function testAnUnreadableOrBlankSchemaHasNoSlug(): void {
+		$throwing = $this->createMock(OpenRegisterLookup::class);
+		$throwing->method('installedService')->willThrowException(new \RuntimeException('OpenRegister schemas are not available.'));
+		$this->assertNull($this->helper($this->bareJob(lookup: $throwing), 'schemaSlug', '12'));
+
+		$blank = new class {
+			public function find(int $id): object {
+				return new class {
+					public function getSlug(): string {
+						return '';
+					}
+				};
+			}
+		};
+		$lookup = $this->createMock(OpenRegisterLookup::class);
+		$lookup->method('installedService')->willReturn($blank);
+		$this->assertNull($this->helper($this->bareJob(lookup: $lookup), 'schemaSlug', '12'));
+	}//end testAnUnreadableOrBlankSchemaHasNoSlug()
+
+	public function testNoCatalogueOrganisationWithoutConfigurationOrMatch(): void {
+		$lookup = $this->createMock(OpenRegisterLookup::class);
+		$lookup->expects($this->never())->method('objectService');
+		$this->assertNull($this->helper($this->bareJob(lookup: $lookup), 'catalogOrganisation', '12'));
+
+		$settings = ['catalog_register' => '7', 'catalog_schema' => '31'];
+		$throwing = new class {
+			public function searchObjectsPaginated(array $query, bool $_rbac, bool $_multitenancy): array {
+				throw new \RuntimeException('database gone');
+			}
+		};
+		$failing = $this->createMock(OpenRegisterLookup::class);
+		$failing->method('objectService')->willReturn($throwing);
+		$this->assertSame([], $this->helper($this->bareJob(lookup: $failing, settings: $settings), 'catalogRows'));
+
+		$unrelated = new class {
+			public function searchObjectsPaginated(array $query, bool $_rbac, bool $_multitenancy): array {
+				return ['results' => [['schemas' => [12], 'organization' => ''], ['schemas' => [99], 'organization' => 'org-1']]];
+			}
+		};
+		$none = $this->createMock(OpenRegisterLookup::class);
+		$none->method('objectService')->willReturn($unrelated);
+		$this->assertNull($this->helper($this->bareJob(lookup: $none, settings: $settings), 'catalogOrganisation', '12'));
+	}//end testNoCatalogueOrganisationWithoutConfigurationOrMatch()
+
+	public function testAnUnreadableOrganisationIsNone(): void {
+		$lookup = $this->createMock(OpenRegisterLookup::class);
+		$lookup->method('installedService')->willThrowException(new \RuntimeException('OpenRegister organisations are not available.'));
+
+		$this->assertNull($this->helper($this->bareJob(lookup: $lookup), 'organisation', 'org-1'));
+	}//end testAnUnreadableOrganisationIsNone()
 }//end class

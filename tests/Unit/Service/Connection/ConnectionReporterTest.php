@@ -351,6 +351,25 @@ class ConnectionReporterTest extends TestCase {
 		$this->assertSame([], $reporter->refreshFromSave(['default_directory_url']));
 		$this->assertSame([], $this->dispatched);
 	}//end testABuiltObjectThatIsNoEventIsNotDispatched()
+
+	/**
+	 * Clearing a throttled connection's memory that fails is logged, not thrown.
+	 *
+	 * No refresh key is throttled today, so only the private method reaches this.
+	 *
+	 * @return void
+	 */
+	public function testAMemoryThatCannotBeClearedIsLogged(): void {
+		$appConfig = $this->createMock(IAppConfig::class);
+		$appConfig->expects($this->once())->method('deleteKey')
+			->with('opencatalogi', 'connection_report_broadcast')
+			->willThrowException(new RuntimeException('config table locked'));
+		$this->logger->expects($this->once())->method('warning')
+			->with('OpenCatalogi: could not clear a connection report memory', ['key' => 'broadcast', 'exception' => 'config table locked']);
+		$reporter = new ConnectionReporter($this->dispatcher, $appConfig, $this->clock(), $this->logger);
+
+		(new \ReflectionMethod(ConnectionReporter::class, 'forget'))->invoke($reporter, ConnectionReporter::KEY_BROADCAST);
+	}//end testAMemoryThatCannotBeClearedIsLogged()
 }//end class
 
 /**

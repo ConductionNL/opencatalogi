@@ -510,4 +510,29 @@ class FeedConsumerServiceTest extends TestCase {
 			$this->service->instanceAccounts()
 		);
 	}
+
+
+	/**
+	 * The record helpers read a consumer without a key list, a date they cannot parse,
+	 * and refuse a catalogue without an id or a field that is no text.
+	 *
+	 * @return void
+	 */
+	public function testTheRecordHelpersReadAndRefuseOddInput(): void {
+		$records = new FeedConsumerRecords();
+
+		$this->assertSame([], $records->keysOf(['keys' => 'not-a-list']));
+		$this->assertNull($records->timestamp('not a date at all'));
+
+		try {
+			$records->catalogId(['title' => 'Zonder id']);
+			$this->fail('A catalogue without an id is refused.');
+		} catch (\InvalidArgumentException $e) {
+			$this->assertSame('The catalogue has no id', $e->getMessage());
+		}
+
+		$this->expectException(\InvalidArgumentException::class);
+		$this->expectExceptionMessage('name must be text');
+		$records->text(['name' => ['Wijkportaal']], 'name', 100, true);
+	}
 }

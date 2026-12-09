@@ -75,4 +75,77 @@ final class AssessmentCardsTest extends TestCase {
 		$this->assertSame(expected: [['objectUuid' => 'obj-9']], actual: $links);
 		$this->assertSame(expected: [['uuid' => 'obj-9', 'register' => 0]], actual: $deck->calls);
 	}
+
+	/**
+	 * A deck leaf that is available, or throws on the availability check, and whose card lookup throws.
+	 *
+	 * @param bool $availabilityThrows Whether isDeckAvailable() throws.
+	 *
+	 * @return object The leaf.
+	 */
+	private function failingDeck(bool $availabilityThrows): object {
+		return new class ($availabilityThrows) {
+			/** @var array<int, string> */
+			public array $asked = [];
+
+			/**
+			 * @param bool $availabilityThrows Whether isDeckAvailable() throws.
+			 */
+			public function __construct(private readonly bool $availabilityThrows) {
+			}
+
+			/**
+			 * @return bool
+			 */
+			public function isDeckAvailable(): bool {
+				if ($this->availabilityThrows === true) {
+					throw new \RuntimeException('deck app broken');
+				}
+
+				return true;
+			}
+
+			/**
+			 * @param string $objectUuid The object.
+			 *
+			 * @return array<int, mixed>
+			 */
+			public function getCardsForObject(string $objectUuid): array {
+				$this->asked[] = $objectUuid;
+				throw new \RuntimeException('board gone');
+			}
+		};
+	}
+
+	/**
+	 * Without a deck leaf, or with one whose check throws, Deck is unavailable and no card is moved.
+	 *
+	 * @return void
+	 */
+	public function testWithoutAWorkingDeckNothingIsAvailableOrMoved(): void {
+		$logger = $this->createMock(\Psr\Log\LoggerInterface::class);
+		$logger->expects($this->never())->method('info');
+		$this->assertFalse((new AssessmentCards(deck: null, logger: $logger))->available());
+
+		$deck = $this->failingDeck(availabilityThrows: true);
+		$cards = new AssessmentCards(deck: $deck, logger: $logger);
+		$this->assertFalse($cards->available());
+		$cards->moveToStack(assessmentId: 'a-1');
+		$this->assertSame([], $deck->asked);
+	}
+
+	/**
+	 * A card lookup that fails after an assessment changed is logged and skipped.
+	 *
+	 * @return void
+	 */
+	public function testAFailedCardMoveIsLogged(): void {
+		$logger = $this->createMock(\Psr\Log\LoggerInterface::class);
+		$logger->expects($this->once())->method('info')->with('[WooService] deck card move skipped for a-1: board gone');
+		$deck = $this->failingDeck(availabilityThrows: false);
+
+		(new AssessmentCards(deck: $deck, logger: $logger))->moveToStack(assessmentId: 'a-1');
+
+		$this->assertSame(['a-1'], $deck->asked);
+	}
 }//end class

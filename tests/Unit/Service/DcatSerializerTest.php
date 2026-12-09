@@ -183,4 +183,77 @@ class DcatSerializerTest extends TestCase {
 		);
 		$this->assertStringContainsString('"@language": "nl"', $this->serializer->toJsonLd($document));
 	}
+
+
+	/**
+	 * A document json_encode() cannot encode serialises as an empty JSON-LD object.
+	 *
+	 * @return void
+	 */
+	public function testUnencodableDocumentSerialisesAsEmptyObject(): void {
+		$this->assertSame('{}', $this->serializer->toJsonLd(['title' => "\xB1\x31"]));
+	}
+
+	/**
+	 * A bare node document (no @graph) is one node, without its @context.
+	 *
+	 * @return void
+	 */
+	public function testBareNodeDocumentIsOneNodeWithoutContext(): void {
+		$nodes = $this->serializer->graphNodes(['@context' => ['dct' => 'http://purl.org/dc/terms/'], '@id' => 'https://x/1', 'dct:title' => 'T']);
+
+		$this->assertSame([['@id' => 'https://x/1', 'dct:title' => 'T']], $nodes);
+	}
+
+	/**
+	 * Turtle renders scalars, booleans, lists, empty lists and an id-only node.
+	 *
+	 * @return void
+	 */
+	public function testTurtleRendersScalarsListsAndAnIdOnlyNode(): void {
+		$turtle = $this->serializer->toTurtle([
+			'@context' => ['ex' => 'https://ex/'],
+			'@graph' => [
+				['@id' => 'https://x/empty'],
+				[
+					'@id' => 'https://x/full',
+					'ex:count' => 3,
+					'ex:ratio' => 1.5,
+					'ex:open' => true,
+					'ex:closed' => false,
+					'ex:tags' => ['a', 'b'],
+					'ex:none' => [],
+					'ex:label' => ['@value' => 'Hallo', '@language' => 'not a tag!'],
+				],
+			],
+		]);
+
+		$this->assertStringContainsString('<https://x/empty> .', $turtle);
+		$this->assertStringContainsString('ex:count 3 ;', $turtle);
+		$this->assertStringContainsString('ex:ratio 1.5 ;', $turtle);
+		$this->assertStringContainsString('ex:open true ;', $turtle);
+		$this->assertStringContainsString('ex:closed false ;', $turtle);
+		$this->assertStringContainsString('ex:tags "a" , "b" ;', $turtle);
+		$this->assertStringContainsString('ex:none  ;', $turtle);
+		$this->assertStringContainsString('ex:label "Hallo" .', $turtle);
+	}
+
+	/**
+	 * RDF/XML renders a value object that is not a strict language literal as a literal element.
+	 *
+	 * @return void
+	 */
+	public function testRdfXmlRendersALooseValueObjectAsALiteral(): void {
+		$xml = $this->serializer->toRdfXml([
+			'@context' => ['ex' => 'https://ex/'],
+			'@graph' => [[
+				'@id' => 'https://x/1',
+				'ex:upper' => ['@value' => 'Hello', '@language' => 'EN'],
+				'ex:plain' => ['@value' => 'Bare'],
+			]],
+		]);
+
+		$this->assertStringContainsString('<ex:upper xml:lang="EN">Hello</ex:upper>', $xml);
+		$this->assertStringContainsString('<ex:plain>Bare</ex:plain>', $xml);
+	}
 }

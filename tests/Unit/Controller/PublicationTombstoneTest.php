@@ -267,4 +267,89 @@ final class PublicationTombstoneTest extends TestCase {
 			actual: $response->getData()
 		);
 	}//end testAnArchivedOnceReleasedPublicationAnswers410()
+
+	/**
+	 * The tombstone reader over an object service, with depublications in schema 9.
+	 *
+	 * @param object|null $objects OpenRegister's ObjectService, or null when it is not installed.
+	 *
+	 * @return PublicationTombstone
+	 */
+	private function tombstones(?object $objects): PublicationTombstone {
+		$lookup = $this->createMock(originalClassName: OpenRegisterLookupInterface::class);
+		$lookup->method('installedObjectService')->willReturn($objects);
+		$lookup->method('registerConfiguration')->willReturn(['register' => 5, 'schema' => 9]);
+
+		return new PublicationTombstone(openRegister: $lookup);
+	}//end tombstones()
+
+	/**
+	 * Without OpenRegister, or without an id, there is no tombstone.
+	 *
+	 * @return void
+	 */
+	public function testWithoutOpenRegisterOrAnIdThereIsNoTombstone(): void {
+		$objects = $this->createMock(originalClassName: ObjectService::class);
+		$objects->expects($this->never())->method('find');
+
+		$this->assertNull($this->tombstones(objects: null)->tombstone(new \OCA\OpenCatalogi\Controller\CatalogSlugQuery(slug: self::UUID, catalogSlug: 'woo', registers: [5], schemas: [7])));
+		$this->assertNull($this->tombstones(objects: $objects)->tombstone(new \OCA\OpenCatalogi\Controller\CatalogSlugQuery(slug: '  ', catalogSlug: 'woo', registers: [5], schemas: [7])));
+	}//end testWithoutOpenRegisterOrAnIdThereIsNoTombstone()
+
+	/**
+	 * Reads that throw keep the 404, and a depublication search that throws falls back to the stored status.
+	 *
+	 * @return void
+	 */
+	public function testReadsThatThrowAreNoTombstone(): void {
+		$query = new \OCA\OpenCatalogi\Controller\CatalogSlugQuery(slug: self::UUID, catalogSlug: 'woo', registers: [5], schemas: [7]);
+		$failing = $this->createMock(originalClassName: ObjectService::class);
+		$failing->method('find')->willThrowException(new \RuntimeException('database gone'));
+		$this->assertNull($this->tombstones(objects: $failing)->tombstone($query));
+
+		$archived = new ObjectEntity();
+		$archived->setUuid(self::UUID);
+		$archived->setObject(['title' => 'Besluit', 'status' => 'archived', 'firstReleasedAt' => '2026-01-01T00:00:00+00:00', 'depublicationDate' => '2026-03-01T00:00:00+00:00']);
+		$noSearch = $this->createMock(originalClassName: ObjectService::class);
+		$noSearch->method('find')->willReturn($archived);
+		$noSearch->method('searchObjectsPaginated')->willThrowException(new \RuntimeException('search index down'));
+
+		$this->assertSame(
+			['id' => self::UUID, 'withdrawnAt' => '2026-03-01T00:00:00+00:00', 'publicReason' => null],
+			$this->tombstones(objects: $noSearch)->tombstone($query)
+		);
+	}//end testReadsThatThrowAreNoTombstone()
+
+	/**
+	 * A depublication answered as an entity is read through its serialisation.
+	 *
+	 * @return void
+	 */
+	public function testADepublicationEntityIsRead(): void {
+		$publication = new ObjectEntity();
+		$publication->setUuid(self::UUID);
+		$publication->setObject(['title' => 'Besluit', 'status' => 'published']);
+		$depublication = new class (self::UUID) {
+			/**
+			 * @param string $publication The publication it withdraws.
+			 */
+			public function __construct(private readonly string $publication) {
+			}
+
+			/**
+			 * @return array<string, mixed>
+			 */
+			public function jsonSerialize(): array {
+				return ['publication' => $this->publication, 'depublishedAt' => '2026-04-01T00:00:00+00:00', 'publicReason' => 'Onjuist'];
+			}
+		};
+		$objects = $this->createMock(originalClassName: ObjectService::class);
+		$objects->method('find')->willReturn($publication);
+		$objects->method('searchObjectsPaginated')->willReturn(['results' => [$depublication]]);
+
+		$this->assertSame(
+			['id' => self::UUID, 'withdrawnAt' => '2026-04-01T00:00:00+00:00', 'publicReason' => 'Onjuist'],
+			$this->tombstones(objects: $objects)->tombstone(new \OCA\OpenCatalogi\Controller\CatalogSlugQuery(slug: self::UUID, catalogSlug: 'woo', registers: [5], schemas: [7]))
+		);
+	}//end testADepublicationEntityIsRead()
 }//end class

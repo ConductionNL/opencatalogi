@@ -194,4 +194,52 @@ class DocumentReferencesTest extends TestCase {
 		$this->assertArrayNotHasKey('id', $save['object']);
 		$this->assertArrayNotHasKey('@self', $save['object']);
 	}//end testTheResultOfACheckIsWrittenOntoTheReference()
+
+	/**
+	 * The store over an OpenRegister whose reads and writes all fail, with the logger that hears about it.
+	 *
+	 * @param LoggerInterface $logger The logger.
+	 *
+	 * @return DocumentReferences The store.
+	 */
+	private function failingStore(LoggerInterface $logger): DocumentReferences {
+		$config = $this->createMock(IAppConfig::class);
+		$config->method('getValueString')->willReturnCallback(
+			static fn (string $app, string $key, string $default = ''): string => (['publication_register' => '19', 'document_reference_schema' => '91'][$key] ?? $default)
+		);
+		$objects = new class {
+			public function searchObjectsPaginated(array $query, bool $_rbac = true, bool $_multitenancy = true): array {
+				throw new \RuntimeException('database gone');
+			}
+
+			public function saveObject(array $object, ObjectSaveOptions $options, bool $_rbac, bool $_multitenancy): array {
+				throw new \RuntimeException('read-only');
+			}
+		};
+		$container = $this->createMock(ContainerInterface::class);
+		$container->method('get')->willReturn($objects);
+		$apps = $this->createMock(IAppManager::class);
+		$apps->method('isInstalled')->willReturn(true);
+
+		return new DocumentReferences(config: $config, openRegister: new OpenRegisterLookup($container, $apps), mapper: new DocumentReferenceMapper(), logger: $logger);
+	}//end failingStore()
+
+	public function testAPublicationWithoutAnIdHasNoReferences(): void {
+		$this->assertSame([], $this->store(rows: [self::reference(id: 'open', overrides: ['publication' => ''])])->publishedFileEntries(publicationId: ''));
+		$this->assertSame([], $this->queries);
+	}//end testAPublicationWithoutAnIdHasNoReferences()
+
+	public function testAFailedReadListsNothingAndIsLogged(): void {
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->expects($this->once())->method('warning')->with('[DocumentReferences] the references could not be read: database gone');
+
+		$this->assertSame([], $this->failingStore(logger: $logger)->publishedFileEntries(publicationId: 'pub-1'));
+	}//end testAFailedReadListsNothingAndIsLogged()
+
+	public function testAFailedSaveOfACheckIsReportedAndLogged(): void {
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->expects($this->once())->method('warning')->with('[DocumentReferences] the check of reference ref-1 could not be saved: read-only');
+
+		$this->assertFalse($this->failingStore(logger: $logger)->recordCheck(reference: self::reference(id: 'ref-1'), reachable: true, status: 200, checkedAt: '2026-11-13T03:00:00+00:00'));
+	}//end testAFailedSaveOfACheckIsReportedAndLogged()
 }//end class

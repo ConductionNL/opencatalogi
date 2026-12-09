@@ -184,4 +184,40 @@ class TooiValueListGraphTest extends TestCase {
 		$this->assertSame(expected: [['@value' => 'ws0152']], actual: $rijnEnIJssel['http://www.w3.org/2004/02/skos/core#notation']);
 		$this->assertSame(expected: [['@id' => $scheme]], actual: $rijnEnIJssel['http://www.w3.org/2004/02/skos/core#inScheme']);
 	}//end testAnOrganisationRegisterBecomesASchemeOfCurrentOrganisations()
+
+	/**
+	 * A wrapped graph with a single-string scheme type; an organisation without a preferred name takes its label.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/archive/2026-11-29-woo-value-list-curation/specs/woo-compliance/spec.md#requirement-the-administrator-activates-the-organisations-the-installation-publishes-for-req-wvl-005
+	 */
+	public function testAWrappedGraphAndAnOrganisationKnownByItsLabel(): void {
+		$ont = 'https://identifier.overheid.nl/tooi/def/ont/';
+		$decoded = ['@graph' => [
+			['@id' => 'https://example.test/list/4', '@type' => 'http://www.w3.org/2004/02/skos/core#ConceptScheme'],
+			['@id' => 'https://example.test/org/1', $ont.'organisatiecode' => [['@value' => 'gm0001']], 'http://www.w3.org/2000/01/rdf-schema#label' => [['@value' => ' Gemeente Een ']]],
+			['@id' => 'https://example.test/org/2', '@type' => 42, $ont.'organisatiecode' => [['@value' => ['gm0002']]], 'http://www.w3.org/2000/01/rdf-schema#label' => [['@value' => 'Gemeente Twee']]],
+		]];
+
+		$built = (new TooiValueListGraph())->build(decoded: $decoded, schemeUri: 'https://example.test/s');
+
+		$this->assertSame(expected: ['https://example.test/org/1'], actual: $built['conceptUris']);
+		$graph = $built['jsonLd']['@graph'];
+		$this->assertSame(expected: [['@value' => '4']], actual: $graph[0]['http://www.w3.org/2002/07/owl#versionInfo']);
+		$this->assertSame(expected: [['@value' => 'Gemeente Een', '@language' => 'nl']], actual: $graph[1]['http://www.w3.org/2004/02/skos/core#prefLabel']);
+		$this->assertSame(expected: [['@value' => 'gm0001']], actual: $graph[1]['http://www.w3.org/2004/02/skos/core#notation']);
+	}//end testAWrappedGraphAndAnOrganisationKnownByItsLabel()
+
+	/**
+	 * A download with a scheme but no concept is refused, naming the scheme.
+	 *
+	 * @return void
+	 */
+	public function testADownloadWithASchemeButNoConceptIsRefused(): void {
+		$this->expectException(exception: InvalidArgumentException::class);
+		$this->expectExceptionMessage(message: 'The download of https://example.test/s holds no concept.');
+
+		(new TooiValueListGraph())->build(decoded: [['@id' => 'https://example.test/list', '@type' => ['http://www.w3.org/2004/02/skos/core#ConceptScheme']]], schemeUri: 'https://example.test/s');
+	}//end testADownloadWithASchemeButNoConceptIsRefused()
 }//end class

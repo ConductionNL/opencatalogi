@@ -486,4 +486,120 @@ final class PublicationVersionServiceTest extends TestCase {
 
 		$this->service(config: ['register' => '', 'schema' => ''])->versionsOf(publication: self::PUBLICATION);
 	}//end testAnUnreadableVersionStoreIsPassedOn()
+
+	/**
+	 * The service over the given doubles.
+	 *
+	 * @param object|null $objects The object service; the recording double by default.
+	 * @param object|null $files The file service; the recording double by default.
+	 * @param PublishedRecordViewInterface|null $view The public view; one that answers the record unchanged by default.
+	 * @param LoggerInterface|null $logger The logger.
+	 *
+	 * @return PublicationVersionService
+	 */
+	private function serviceOver(?object $objects = null, ?object $files = null, ?PublishedRecordViewInterface $view = null, ?LoggerInterface $logger = null): PublicationVersionService {
+		if ($view === null) {
+			$view = $this->createMock(originalClassName: PublishedRecordViewInterface::class);
+			$view->method('view')->willReturnCallback(static fn (array $record): array => $record);
+		}
+
+		$lookup = $this->createMock(originalClassName: OpenRegisterLookup::class);
+		$lookup->method('registerConfiguration')->willReturn(['register' => '19', 'schema' => '42']);
+		$lookup->method('installedObjectService')->willReturn($objects ?? $this->objectService());
+		$lookup->method('installedService')->willReturn($files ?? $this->fileService());
+
+		return new PublicationVersionService(
+			states: new PublicationStateService(),
+			view: $view,
+			openRegister: $lookup,
+			logger: $logger ?? $this->createMock(originalClassName: LoggerInterface::class)
+		);
+	}//end serviceOver()
+
+	/**
+	 * A list that became a map, or a map that lost a key, is a changed public field.
+	 *
+	 * @return void
+	 */
+	public function testAListThatBecameAMapOrAShorterMapIsAChange(): void {
+		$service = $this->service();
+		$old = $this->publication(data: self::public(extra: ['themes' => ['zorg', 'wonen'], 'contact' => ['name' => 'A', 'phone' => '1']]));
+
+		$this->assertTrue(condition: $service->replacesPublicVersion(
+			old: $old,
+			new: $this->publication(data: self::public(extra: ['themes' => ['a' => 'zorg', 'b' => 'wonen'], 'contact' => ['name' => 'A', 'phone' => '1']]))
+		));
+		$this->assertTrue(condition: $service->replacesPublicVersion(
+			old: $old,
+			new: $this->publication(data: self::public(extra: ['themes' => ['zorg', 'wonen'], 'contact' => ['name' => 'A']]))
+		));
+		$this->assertTrue(condition: $service->replacesPublicVersion(
+			old: $old,
+			new: $this->publication(data: self::public(extra: ['themes' => ['zorg', 'wonen'], 'contact' => ['name' => 'A', 'email' => '1']]))
+		));
+	}//end testAListThatBecameAMapOrAShorterMapIsAChange()
+
+	/**
+	 * A publication the public view does not answer is not public, so nothing is replaced.
+	 *
+	 * @return void
+	 */
+	public function testAPublicationThePublicViewHidesIsNotAVersion(): void {
+		$view = $this->createMock(originalClassName: PublishedRecordViewInterface::class);
+		$view->method('view')->willReturn(null);
+
+		$this->assertFalse(condition: $this->serviceOver(view: $view)->replacesPublicVersion(
+			old: $this->publication(data: self::public()),
+			new: $this->publication(data: self::public(extra: ['title' => 'Anders']))
+		));
+	}//end testAPublicationThePublicViewHidesIsNotAVersion()
+
+	/**
+	 * A search that answers no list holds no version.
+	 *
+	 * @return void
+	 */
+	public function testASearchThatAnswersNoListHoldsNoVersion(): void {
+		$objects = new class {
+			/**
+			 * @param array<string, mixed> $query The query.
+			 * @param bool $_rbac Ignored.
+			 * @param bool $_multitenancy Ignored.
+			 *
+			 * @return mixed
+			 */
+			public function searchObjects(array $query, bool $_rbac = true, bool $_multitenancy = true): mixed {
+				return 'not a list';
+			}
+		};
+
+		$this->assertSame(expected: [], actual: $this->serviceOver(objects: $objects)->versionsOf(publication: self::PUBLICATION));
+	}//end testASearchThatAnswersNoListHoldsNoVersion()
+
+	/**
+	 * A listed document that cannot be read is logged and the failure passed on.
+	 *
+	 * @return void
+	 */
+	public function testAnUnreadableDocumentIsLoggedAndPassedOn(): void {
+		$files = new class {
+			/**
+			 * @param string $object The object uuid.
+			 * @param int $file The file id.
+			 *
+			 * @return object
+			 */
+			public function getFile(string $object, int $file): object {
+				throw new RuntimeException('storage offline');
+			}
+		};
+		$logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$logger->expects($this->once())->method('error')
+			->with('[PublicationVersionService] Document 1005 of version "v1" could not be read: storage offline');
+
+		$this->expectException(exception: RuntimeException::class);
+		$this->expectExceptionMessage(message: 'storage offline');
+
+		$this->serviceOver(files: $files, logger: $logger)->documentOf(version: ['id' => 'v1', 'documents' => [['fileId' => 1005]]], fileId: 1005);
+	}//end testAnUnreadableDocumentIsLoggedAndPassedOn()
 }//end class
