@@ -106,6 +106,60 @@ class PublicationStatusFilterTest extends TestCase {
 		$this->assertSame([24], $this->searches[2]['_schemas']);
 	}
 
+	public function testNeverGoesLiveIsAWindowThatClosesBeforeItOpens(): void {
+		$objectService = $this->objectService(
+			candidates: [
+				['id' => 'never', 'publicatiedatum' => '2031-01-01T00:00:00+00:00', 'depublicatiedatum' => '2029-06-01T00:00:00+00:00'],
+				['id' => 'later', 'publicatiedatum' => '2030-03-01T00:00:00+00:00', 'depublicatiedatum' => '2035-03-01T00:00:00+00:00'],
+			]
+		);
+
+		$query = $this->filter()->apply(searchQuery: ['_schemas' => [86]], statuses: ['invalid'], objectService: $objectService, now: self::NOW);
+
+		$this->assertSame(['in' => ['never']], $query['@self']['uuid']);
+		$this->assertSame(['gt' => self::NOW], $this->searches[0]['publicatiedatum']);
+		$this->assertSame(['gt' => self::NOW], $this->searches[0]['depublicatiedatum']);
+	}
+
+	public function testScheduledLeavesOutWhatNeverGoesLive(): void {
+		$objectService = $this->objectService(
+			depublished: ['d-1'],
+			candidates: [
+				['id' => 'never', 'publicatiedatum' => '2031-01-01T00:00:00+00:00', 'depublicatiedatum' => '2029-06-01T00:00:00+00:00'],
+			]
+		);
+
+		$query = $this->filter()->apply(searchQuery: ['_schemas' => [86]], statuses: ['scheduled'], objectService: $objectService, now: self::NOW);
+
+		$this->assertSame(['gt' => self::NOW], $query['publicatiedatum']);
+		$this->assertSame(['notIn' => ['d-1', 'never']], $query['@self']['uuid']);
+	}
+
+	public function testRequestedRangeReadsDatesAsTheStartAndEndOfTheDay(): void {
+		$this->assertSame(
+			['gte' => '2025-01-01T00:00:00Z', 'lte' => '2025-12-31T23:59:59Z'],
+			PublicationStatusFilter::requestedRange(raw: ['gte' => '2025-01-01', 'lte' => '2025-12-31'])
+		);
+		$this->assertSame(['lte' => '2025-12-31T23:59:59Z'], PublicationStatusFilter::requestedRange(raw: ['gte' => 'soon', 'lte' => '2025-12-31']));
+		$this->assertSame([], PublicationStatusFilter::requestedRange(raw: null));
+	}
+
+	public function testARangeNarrowsTheDateTheStatusIsAbout(): void {
+		$range = ['gte' => '2024-01-01T00:00:00Z', 'lte' => '2027-12-31T23:59:59Z'];
+
+		$published = $this->filter()->apply(searchQuery: ['_schemas' => [86]], statuses: ['published'], objectService: $this->objectService(), now: self::NOW, range: $range);
+		$depublished = $this->filter()->apply(searchQuery: ['_schemas' => [86]], statuses: ['depublished'], objectService: $this->objectService(), now: self::NOW, range: $range);
+		$concept = $this->filter()->apply(searchQuery: ['_schemas' => [86]], statuses: ['concept'], objectService: $this->objectService(), now: self::NOW, range: $range);
+
+		// Published: on the publication date, up to now, as now comes before the range's end.
+		$this->assertSame(['lte' => self::NOW, 'gte' => '2024-01-01T00:00:00Z'], $published['publicatiedatum']);
+		// Depublished: on the depublication date.
+		$this->assertSame(['lte' => self::NOW, 'gte' => '2024-01-01T00:00:00Z'], $depublished['depublicatiedatum']);
+		$this->assertArrayNotHasKey('publicatiedatum', $depublished);
+		// Concept has no date, so the range does not touch it.
+		$this->assertSame(['isnull' => 'true'], $concept['publicatiedatum']);
+	}
+
 	public function testACatalogueWithoutDatedSchemasMatchesNothing(): void {
 		$query = $this->filter()->apply(searchQuery: ['_schemas' => [35]], statuses: ['published'], objectService: $this->objectService(), now: self::NOW);
 
@@ -152,15 +206,25 @@ class PublicationStatusFilterTest extends TestCase {
 	 *
 	 * @return object The ObjectService.
 	 */
-	private function objectService(array $depublished=[], array $byFilter=[]): object {
+	private function objectService(array $depublished=[], array $byFilter=[], array $candidates=[]): object {
 		$this->searches = new ArrayObject();
 
-		return new class($depublished, $byFilter, $this->searches) {
-			public function __construct(private readonly array $depublished, private readonly array $byFilter, private readonly ArrayObject $searches) {
+		return new class($depublished, $byFilter, $candidates, $this->searches) {
+			public function __construct(
+				private readonly array $depublished,
+				private readonly array $byFilter,
+				private readonly array $candidates,
+				private readonly ArrayObject $searches
+			) {
 			}
 
 			public function searchObjectsPaginated(array $query, bool $_rbac=true, bool $_multitenancy=true): array {
 				$this->searches[] = $query;
+				// Both dates ahead: the lookup of the objects that may never go live.
+				if (isset($query['depublicatiedatum']['gt']) === true) {
+					return ['results' => $this->candidates];
+				}
+
 				$uuids = [];
 				if (isset($query['depublicatiedatum']['lte']) === true || isset($query['depublicationDate']['lte']) === true) {
 					$uuids = $this->depublished;

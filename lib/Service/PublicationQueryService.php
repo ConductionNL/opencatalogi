@@ -2297,16 +2297,19 @@ class PublicationQueryService implements PublicationQueryServiceInterface
      *
      * @SuppressWarnings(PHPMD.CyclomaticComplexity)
      * @SuppressWarnings(PHPMD.NPathComplexity)
-     * @SuppressWarnings(PHPMD.StaticAccess) CallerScope::strip(), CatalogScopeIds::forCatalog() and PublicationStatusFilter::requestedStatuses() are pure functions
+     * @SuppressWarnings(PHPMD.StaticAccess) CallerScope::strip(), CatalogScopeIds::forCatalog() and PublicationStatusFilter::requestedStatuses()/requestedRange() are pure functions
      */
     public function buildCatalogSearchQuery(array $catalog, array $queryParams, object $objectService): array
     {
-        // The publication status is no property OpenRegister can filter on, so it is
-        // taken out here and applied to the finished query below.
+        // The publication status, and the date range on it, are no properties OpenRegister
+        // can filter on, so they are taken out here and applied to the finished query below.
         $statuses = PublicationStatusFilter::requestedStatuses(
             raw: ($queryParams[PublicationStatusFilter::PARAM] ?? null)
         );
-        unset($queryParams[PublicationStatusFilter::PARAM]);
+        $statusRange = PublicationStatusFilter::requestedRange(
+            raw: ($queryParams[PublicationStatusFilter::DATE_PARAM] ?? null)
+        );
+        unset($queryParams[PublicationStatusFilter::PARAM], $queryParams[PublicationStatusFilter::DATE_PARAM]);
 
         // Use ObjectService centralized query builder which handles dot-to-underscore conversion.
         $searchQuery = array_merge(
@@ -2363,6 +2366,7 @@ class PublicationQueryService implements PublicationQueryServiceInterface
                 return $this->narrowToStatuses(
                     searchQuery: $searchQuery,
                     statuses: $statuses,
+                    range: $statusRange,
                     objectService: $objectService
                 );
             }
@@ -2396,6 +2400,7 @@ class PublicationQueryService implements PublicationQueryServiceInterface
         return $this->narrowToStatuses(
             searchQuery: $searchQuery,
             statuses: $statuses,
+            range: $statusRange,
             objectService: $objectService
         );
 
@@ -2406,13 +2411,15 @@ class PublicationQueryService implements PublicationQueryServiceInterface
      *
      * @param array    $searchQuery   The catalog search query.
      * @param string[] $statuses      The statuses from the request's `_status`, none to leave it as it is.
+     * @param array    $range         The date range from the request's `_statusDate`, possibly empty.
      * @param object   $objectService ObjectService instance.
      *
      * @return array The search query.
      *
      * @spec openspec/changes/publications-table-header-filters/specs/publications/spec.md#requirement-the-publications-table-filters-on-publication-status-phf-001
+     * @spec openspec/changes/publications-table-header-filters/specs/publications/spec.md#requirement-the-status-filter-narrows-to-a-date-range-phf-006
      */
-    private function narrowToStatuses(array $searchQuery, array $statuses, object $objectService): array
+    private function narrowToStatuses(array $searchQuery, array $statuses, array $range, object $objectService): array
     {
         if ($statuses === []) {
             return $searchQuery;
@@ -2424,7 +2431,8 @@ class PublicationQueryService implements PublicationQueryServiceInterface
             searchQuery: $searchQuery,
             statuses: $statuses,
             objectService: $objectService,
-            now: (new DateTimeImmutable('now', new \DateTimeZone('UTC')))->format('Y-m-d\TH:i:s\Z')
+            now: (new DateTimeImmutable('now', new \DateTimeZone('UTC')))->format('Y-m-d\TH:i:s\Z'),
+            range: $range
         );
 
     }//end narrowToStatuses()

@@ -95,3 +95,44 @@ them. Without an active filter the page SHALL show no chips and keep its plain e
 - **THEN** a "Titel: <term>" chip SHALL show and remove the filter
 
 > @e2e exclude Checked in a browser on the WOO catalogue; asserted by Jest in CatalogPublicationsIndex.spec.js.
+
+### Requirement: The status filter finds publications that never go live (PHF-005)
+
+The status filter SHALL offer "Never goes live", sent as `_status=invalid`, for an object whose publication date P is
+after now and whose depublication date D is set, after now and on or before P: a window that closes before it opens.
+Such an object SHALL NOT count as Scheduled. Because OpenRegister cannot compare two fields, the backend SHALL read
+these objects off those whose P and D both lie after now.
+
+#### Scenario: A window that closes before it opens
+
+- **GIVEN** the WOO catalogue with a publication whose publication date is 2031-01-01 and whose depublication date is 2029-06-01
+- **WHEN** an editor filters the Status column on Never goes live
+- **THEN** the table SHALL list that publication only
+- **AND** filtering on Scheduled SHALL not list it
+
+> @e2e exclude Needs dates relative to the run; asserted by PublicationStatusFilterTest and checked against the seeded WOO catalogue (1 never goes live, 2 scheduled).
+
+### Requirement: The status filter narrows to a date range (PHF-006)
+
+Under its options the status filter SHALL offer a from and to date, sent as `_statusDate[gte]` and `_statusDate[lte]`.
+The range SHALL narrow Scheduled and Published to a publication date within it and Depublished to a depublication date
+within it, a bare from date counting from the start of its day and a bare to date to its end. It SHALL take part only
+while Scheduled, Published or Depublished is chosen; otherwise its dates SHALL be disabled and say which statuses
+take a date. Concept and Never goes live SHALL NOT be narrowed by it. The active-filter chip SHALL name the range.
+
+#### Scenario: Published in one year
+
+- **GIVEN** the WOO catalogue's publications
+- **WHEN** an editor filters on Published from 2024-01-01 to 2024-12-31
+- **THEN** the table SHALL list the publications published in 2024
+- **AND** the chip SHALL read "Status: Published, 2024-01-01 to 2024-12-31"
+
+> @e2e exclude Asserted by PublicationStatusFilterTest and the CnColumnFilterPopover and columnFilters specs; checked against the seeded WOO catalogue (3 published in 2024).
+
+#### Scenario: The dates wait for a dated status
+
+- **GIVEN** the status filter open with no status chosen, or only Concept
+- **WHEN** an editor looks under the options
+- **THEN** the dates SHALL be disabled with a line saying to choose Scheduled, Published or Depublished
+
+> @e2e exclude Asserted by the CnColumnFilterPopover spec.
