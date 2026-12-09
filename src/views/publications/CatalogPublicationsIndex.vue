@@ -1092,8 +1092,13 @@ export default {
 	);
 }
 
+/* An inset shadow, not a border: the table collapses its borders, so a 3px border on one row widens the column's edge for every row and the sticky header no longer covers it. */
 :deep(tr.publication-row--never-live > td:first-child) {
-	border-inline-start: 3px solid var(--color-error);
+	box-shadow: inset 3px 0 0 var(--color-error);
+}
+
+:deep(tr.publication-row--never-live > td:first-child:dir(rtl)) {
+	box-shadow: inset -3px 0 0 var(--color-error);
 }
 
 :deep(tr.publication-row--never-live .cn-table-cell__secondary) {
