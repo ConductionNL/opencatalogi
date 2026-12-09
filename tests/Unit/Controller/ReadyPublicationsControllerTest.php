@@ -161,6 +161,29 @@ final class ReadyPublicationsControllerTest extends TestCase {
 	}//end testSinceFiltersOnTheMomentOfApproval()
 
 	/**
+	 * An entity row is read through its serialisation, a row that is not a
+	 * publication is skipped, and an approval moment that is missing or not a
+	 * date does not pass a `since`.
+	 *
+	 * @return void
+	 */
+	public function testEntityRowsAreReadAndAnUnreadableApprovalMomentDoesNotPassSince(): void {
+		$entity = new \OCA\OpenRegister\Db\ObjectEntity();
+		$entity->setObject(['id' => 'p-entity', 'title' => 'Entiteit', 'status' => 'approved', 'approvedAt' => '2026-11-18T09:00:00+00:00']);
+		$this->rows = [
+			$entity,
+			'not a publication',
+			['id' => 'p-blank', 'status' => 'approved', 'approvedAt' => ' '],
+			['id' => 'p-garbled', 'status' => 'approved', 'approvedAt' => 'gisteren rond lunchtijd'],
+		];
+
+		self::assertSame(['p-entity', 'p-blank', 'p-garbled'], array_column($this->controller()->index()->getData()['results'], 'id'));
+
+		$this->request = $this->createMock(IRequest::class);
+		self::assertSame(['p-entity'], array_column($this->controller(params: ['since' => '2026-11-17T00:00:00+00:00'])->index()->getData()['results'], 'id'));
+	}//end testEntityRowsAreReadAndAnUnreadableApprovalMomentDoesNotPassSince()
+
+	/**
 	 * `caseReference` is passed on as a filter and matched exactly.
 	 *
 	 * @return void

@@ -183,4 +183,35 @@ final class MostViewedPublicationsTest extends TestCase {
 
 		$this->assertSame([], $this->service()->top(from: null, to: null, top: 10));
 	}
+
+	public function testAnEntityRowIsReadAndAnUnusableRowOrNamelessTitleFallsBack(): void {
+		$this->readable['p-a'] = new class {
+			public function jsonSerialize(): array {
+				return ['title' => ' Besluit A als entiteit '];
+			}
+		};
+		$this->readable['p-b'] = 'not an object row';
+		$this->readable['p-c'] = ['title' => ' ', '@self' => ['name' => '']];
+
+		$top = $this->service()->top(from: null, to: null, top: 10);
+
+		$this->assertSame(
+			[
+				['id' => 'p-a', 'title' => 'Besluit A als entiteit', 'catalog' => 'woo', 'views' => 7, 'downloads' => 0],
+				['id' => 'p-c', 'title' => 'p-c', 'catalog' => 'raad', 'views' => 1, 'downloads' => 0],
+			],
+			$top
+		);
+	}
+
+	public function testWithoutAConfiguredPublicationSchemaNoPublicationIsShown(): void {
+		$config = $this->createMock(IAppConfig::class);
+		$config->method('getValueString')->willReturn('');
+		$service = new MostViewedPublications($this->counters, $this->catalogs, $this->container, $config, $this->logger);
+
+		$this->assertSame([], $service->top(from: null, to: null, top: 10));
+		foreach ($this->searches as $search) {
+			$this->assertStringStartsWith('cat-', $search['query']['@self']['uuid'], 'Only catalogues are read; no publication lookup runs with an empty schema.');
+		}
+	}
 }

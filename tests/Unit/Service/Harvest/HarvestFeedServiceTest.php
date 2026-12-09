@@ -377,6 +377,27 @@ class HarvestFeedServiceTest extends TestCase {
 			public array $viewers = [];
 
 			/**
+			 * Whether the newest runs cannot be read.
+			 *
+			 * @var bool
+			 */
+			public bool $latestFails = false;
+
+			/**
+			 * Whether the summary rows keep their items.
+			 *
+			 * @var bool
+			 */
+			public bool $rowsKeepItems = false;
+
+			/**
+			 * What reading one run answers instead of the stored run: 'throw', 'nothing' or 'scalar items'.
+			 *
+			 * @var string|null
+			 */
+			public ?string $findAnswers = null;
+
+			/**
 			 * The newest run of each flow.
 			 *
 			 * @param array<int, string> $flowIds The flows.
@@ -386,12 +407,19 @@ class HarvestFeedServiceTest extends TestCase {
 			 */
 			public function latestRunsByFlow(array $flowIds, object $viewer): array {
 				$this->viewers[] = $viewer;
+				if ($this->latestFails === true) {
+					throw new \RuntimeException('flow runs unreadable');
+				}
+
 				$runs = [];
 				foreach ($flowIds as $flowId) {
 					if (isset($this->latest[$flowId]) === true) {
 						// Like OpenRegister's mapper: summary rows, without items.
 						$row = $this->latest[$flowId];
-						unset($row['items']);
+						if ($this->rowsKeepItems === false) {
+							unset($row['items']);
+						}
+
 						$runs[] = new class($row) {
 							/**
 							 * Constructor.
@@ -426,6 +454,27 @@ class HarvestFeedServiceTest extends TestCase {
 			 */
 			public function findByUuidVisibleTo(string $uuid, object $viewer): ?object {
 				$this->viewers[] = $viewer;
+				if ($this->findAnswers === 'throw') {
+					throw new \RuntimeException('run unreadable');
+				}
+
+				if ($this->findAnswers === 'nothing') {
+					return null;
+				}
+
+				if ($this->findAnswers === 'scalar items') {
+					return new class {
+						/**
+						 * A run whose items are not a list.
+						 *
+						 * @return array<string, mixed>
+						 */
+						public function jsonSerialize(): array {
+							return ['items' => 'none'];
+						}//end jsonSerialize()
+					};
+				}
+
 				foreach ($this->latest as $json) {
 					if (($json['uuid'] ?? null) === $uuid) {
 						return new class($json) {
@@ -1373,4 +1422,81 @@ class HarvestFeedServiceTest extends TestCase {
 		$this->assertSame(expected: [], actual: $this->sources->writes);
 
 	}//end testAnUnknownPolicyOrOverrideIsRefusedOnItsField()
+
+	/**
+	 * The flow part of the status when the source names no flow getter, the runs
+	 * cannot be read, or the flow never ran.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/archive/2026-11-29-harvest-observability/tasks.md#task-2.1
+	 */
+	public function testTheFlowStatusOfAnUnreadableOrEmptyRunHistoryIsEmpty(): void {
+		$flows = new \OCA\OpenCatalogi\Service\Harvest\HarvestFeedFlow(openRegister: $this->lookup());
+		$this->flowMapper->stored['flow-7'] = self::storedFlow(uuid: 'flow-7', cron: '15 3 * * *', enabled: false);
+
+		$this->assertSame(expected: ['flow' => null, 'nextRun' => null, 'latestRun' => null], actual: $flows->statusOf(source: new \stdClass()));
+
+		$neverRan = $flows->statusOf(source: self::storedSource(application: 'opencatalogi', flowId: 'flow-7'));
+		$this->assertSame(expected: 'flow-7', actual: $neverRan['flow']['id']);
+		$this->assertNull(actual: $neverRan['latestRun']);
+
+		$this->runMapper->latest['flow-7'] = ['uuid' => 'run-1', 'status' => 'completed'];
+		$this->runMapper->latestFails      = true;
+		$this->assertNull(actual: $flows->statusOf(source: self::storedSource(application: 'opencatalogi', flowId: 'flow-7'))['latestRun']);
+
+	}//end testTheFlowStatusOfAnUnreadableOrEmptyRunHistoryIsEmpty()
+
+	/**
+	 * The latest summary is taken from the row's own items when it carries them,
+	 * and is absent when the run itself has no uuid, cannot be read, is gone or
+	 * holds no item list.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-1.2
+	 */
+	public function testTheLatestSummaryOfARunWithoutReadableItemsIsEmpty(): void {
+		$flows  = new \OCA\OpenCatalogi\Service\Harvest\HarvestFeedFlow(openRegister: $this->lookup());
+		$source = self::storedSource(application: 'opencatalogi', flowId: 'flow-7');
+		$this->flowMapper->stored['flow-7'] = self::storedFlow(uuid: 'flow-7', cron: '15 3 * * *', enabled: false);
+
+		$this->runMapper->rowsKeepItems    = true;
+		$this->runMapper->latest['flow-7'] = ['uuid' => 'run-1', 'status' => 'completed', 'items' => [['status' => 'partial']]];
+		$this->runMapper->findAnswers      = 'throw';
+		$this->assertSame(expected: ['status' => 'partial'], actual: $flows->statusOf(source: $source)['latestRun']['summary']);
+
+		$this->runMapper->rowsKeepItems    = false;
+		$this->runMapper->latest['flow-7'] = ['uuid' => '', 'status' => 'completed', 'items' => [['status' => 'partial']]];
+		$this->runMapper->viewers          = [];
+		$this->assertNull(actual: $flows->statusOf(source: $source)['latestRun']['summary']);
+		$this->assertCount(expectedCount: 1, haystack: $this->runMapper->viewers, message: 'A run without uuid is not read again.');
+
+		$this->runMapper->latest['flow-7'] = ['uuid' => 'run-1', 'status' => 'completed', 'items' => [['status' => 'partial']]];
+		foreach (['throw', 'nothing', 'scalar items'] as $answer) {
+			$this->runMapper->findAnswers = $answer;
+			$status = $flows->statusOf(source: $source);
+			$this->assertSame(expected: 'run-1', actual: $status['latestRun']['id'], message: $answer);
+			$this->assertNull(actual: $status['latestRun']['summary'], message: $answer);
+		}
+
+	}//end testTheLatestSummaryOfARunWithoutReadableItemsIsEmpty()
+
+	/**
+	 * OpenRegister's services as the flow part reads them.
+	 *
+	 * @return OpenRegisterLookup
+	 */
+	private function lookup(): OpenRegisterLookup {
+		$lookup = $this->createMock(originalClassName: OpenRegisterLookup::class);
+		$lookup->method('installedService')->willReturnCallback(
+			fn (string $serviceId, string $unavailable): object => match ($serviceId) {
+				'OCA\OpenRegister\Db\FlowMapper' => $this->flowMapper,
+				'OCA\OpenRegister\Db\FlowRunMapper' => $this->runMapper,
+			}
+		);
+
+		return $lookup;
+
+	}//end lookup()
 }//end class

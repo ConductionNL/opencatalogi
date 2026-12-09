@@ -80,6 +80,20 @@ class CouncilHarvestServiceTest extends TestCase {
 	private FlowService $flowService;
 
 	/**
+	 * The runs the flow run table holds, newest first.
+	 *
+	 * @var array<int, FlowRun>
+	 */
+	private array $runs = [];
+
+	/**
+	 * Whether the flow table cannot be read.
+	 *
+	 * @var bool
+	 */
+	private bool $flowsUnreadable = false;
+
+	/**
 	 * Ship both flows switched off.
 	 *
 	 * @return void
@@ -154,7 +168,12 @@ class CouncilHarvestServiceTest extends TestCase {
 		});
 
 		$runs = $this->createMock(FlowRunMapper::class);
-		$runs->method('findAllRuns')->willReturn([]);
+		$runs->method('findAllRuns')->willReturnCallback(fn (): array => $this->runs);
+		if ($this->flowsUnreadable === true) {
+			$this->flowService = $this->createMock(FlowService::class);
+			$this->flowService->method('findAll')->willThrowException(new RuntimeException('flow table gone'));
+		}
+
 		$services = [
 			'OCA\OpenRegister\Service\ObjectService' => $this->objects(),
 			'OCA\OpenRegister\Service\Flow\FlowService' => $this->flowService,
@@ -391,4 +410,67 @@ class CouncilHarvestServiceTest extends TestCase {
 		$this->assertNull($status['lastRun']);
 		$this->assertSame([], $this->service(apps: ['openregister'])->status()['sources']);
 	}//end testTheStatusListsTheCouncilSourcesIntegriqHolds()
+
+	/**
+	 * With integriq but without OpenRegister, set-up names OpenRegister.
+	 *
+	 * @return void
+	 */
+	public function testSetUpRefusesWithoutOpenRegister(): void {
+		$this->source(slug: 'notubiz-ris-v1', configuration: ['organisation_id' => '686']);
+
+		$this->expectExceptionMessage('The council documents harvest needs OpenRegister. Install and enable OpenRegister first.');
+		$this->service(apps: ['integriq'])->setUp(sourceSlug: 'notubiz-ris-v1');
+	}//end testSetUpRefusesWithoutOpenRegister()
+
+	/**
+	 * A set-up system whose flow was never imported cannot be switched on.
+	 *
+	 * @return void
+	 */
+	public function testSwitchingOnWithoutTheImportedFlowIsRefused(): void {
+		$this->config[CouncilHarvestService::KIND_KEY] = 'notubiz';
+		$this->flows = [];
+
+		$this->expectExceptionMessage('The council documents flow is not imported yet. Reimport the OpenCatalogi configuration first.');
+		$this->service()->setEnabled(enabled: true);
+	}//end testSwitchingOnWithoutTheImportedFlowIsRefused()
+
+	/**
+	 * An unknown set-up system and an unreadable flow table show no flow.
+	 *
+	 * @return void
+	 */
+	public function testTheStatusShowsNoFlowForAnUnknownSystemOrAnUnreadableFlowTable(): void {
+		$this->config[CouncilHarvestService::KIND_KEY] = 'raadsinformatie';
+		$status = $this->service()->status();
+		$this->assertSame(['uuid' => null, 'imported' => false, 'enabled' => false, 'cron' => null], $status['flow']);
+		$this->assertNull($status['lastRun']);
+
+		$this->config[CouncilHarvestService::KIND_KEY] = 'notubiz';
+		$this->flowsUnreadable = true;
+		$status = $this->service()->status();
+		$this->assertFalse($status['flow']['imported']);
+		$this->assertNull($status['lastRun']);
+	}//end testTheStatusShowsNoFlowForAnUnknownSystemOrAnUnreadableFlowTable()
+
+	/**
+	 * The status carries the flow's latest run.
+	 *
+	 * @return void
+	 */
+	public function testTheStatusCarriesTheLatestRun(): void {
+		$this->config[CouncilHarvestService::KIND_KEY] = 'notubiz';
+		$run = new FlowRun();
+		$run->setUuid('run-1');
+		$run->setStatus('completed');
+		$run->setLog([['status' => 'ok'], ['status' => 'failed']]);
+		$this->runs = [$run];
+
+		$lastRun = $this->service()->status()['lastRun'];
+
+		$this->assertSame('run-1', $lastRun['uuid']);
+		$this->assertSame('completed', $lastRun['status']);
+		$this->assertSame(1, $lastRun['failedSteps']);
+	}//end testTheStatusCarriesTheLatestRun()
 }//end class

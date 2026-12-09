@@ -70,6 +70,20 @@ class CatalogAccessServiceConsistencyTest extends TestCase {
 	public array $failWritesFor = [];
 
 	/**
+	 * The schema ids whose read throws.
+	 *
+	 * @var int[]
+	 */
+	public array $failReadsFor = [];
+
+	/**
+	 * Whether the catalogue register and schema are left unconfigured.
+	 *
+	 * @var bool
+	 */
+	private bool $unconfigured = false;
+
+	/**
 	 * The service over these catalogues.
 	 *
 	 * @param array<int, array<string, mixed>> $catalogs The catalogues.
@@ -79,7 +93,7 @@ class CatalogAccessServiceConsistencyTest extends TestCase {
 	private function service(array $catalogs): CatalogAccessService {
 		$config = $this->createMock(IAppConfig::class);
 		$config->method('getValueString')->willReturnCallback(
-			fn (string $app, string $key, string $default = ''): string => (['catalog_register' => '19', 'catalog_schema' => '172'][$key] ?? ($this->stored[$key] ?? $default))
+			fn (string $app, string $key, string $default = ''): string => (($this->unconfigured === true ? [] : ['catalog_register' => '19', 'catalog_schema' => '172'])[$key] ?? ($this->stored[$key] ?? $default))
 		);
 		$config->method('setValueString')->willReturnCallback(
 			function (string $app, string $key, string $value): bool {
@@ -123,6 +137,10 @@ class CatalogAccessServiceConsistencyTest extends TestCase {
 			 * @return object A fresh copy of the stored schema.
 			 */
 			public function find(int $id, array $extend=[], bool $_rbac=true, bool $_multitenancy=true): object {
+				if (in_array($id, $this->test->failReadsFor, true) === true) {
+					throw new \RuntimeException('schema unreadable');
+				}
+
 				return $this->test->schemaRow(id: $id);
 			}
 
@@ -305,4 +323,55 @@ class CatalogAccessServiceConsistencyTest extends TestCase {
 		$this->assertSame(['read' => [self::PUBLIC_RULE], 'update' => [], 'create' => [], 'delete' => []], $this->rules[184]);
 
 	}//end testARestrictedCatalogueWithoutGroupsGrantsStaffNothingButThePublicRead()
+
+	public function testAnEmptyListWritesNothingAndReadsNoCatalogue(): void {
+		$this->unconfigured = true;
+
+		$this->assertSame(['written' => 0, 'failed' => []], $this->service($this->restricted([173]))->recomputeMany(schemaIds: []));
+		$this->assertSame(self::ORIGINAL, $this->rules);
+
+	}//end testAnEmptyListWritesNothingAndReadsNoCatalogue()
+
+	public function testAnUnconfiguredCatalogueSchemaFailsClosedAndLeavesEverySchemaAlone(): void {
+		$this->unconfigured = true;
+
+		$this->assertSame(['written' => 0, 'failed' => [173, 184]], $this->service($this->restricted([173, 184]))->recomputeMany(schemaIds: [173, 184, 173]));
+		$this->assertSame(self::ORIGINAL, $this->rules);
+		$this->assertSame([], $this->stored);
+
+	}//end testAnUnconfiguredCatalogueSchemaFailsClosedAndLeavesEverySchemaAlone()
+
+	public function testASchemaThatCannotBeReadIsReportedFailedAndTheOthersAreWritten(): void {
+		$this->failReadsFor = [184];
+
+		$this->assertSame(['written' => 1, 'failed' => [184]], $this->service($this->restricted([173, 184]))->recomputeMany(schemaIds: [173, 184]));
+		$this->assertSame([173 => $this->griffieRules(173), 184 => self::ORIGINAL[184], 190 => self::ORIGINAL[190]], $this->rules);
+		$this->assertArrayNotHasKey($this->snapshotKey(184), $this->stored);
+
+	}//end testASchemaThatCannotBeReadIsReportedFailedAndTheOthersAreWritten()
+
+	public function testAnUnreadableSnapshotIsTreatedAsNoneAndKeptAsStored(): void {
+		$this->stored[$this->snapshotKey(173)] = 'not json';
+
+		$service = $this->service([]);
+		$this->assertSame(self::ORIGINAL[173], $service->authorizationFor(schemaId: 173, current: self::ORIGINAL[173], catalogs: $this->restricted([190])));
+
+		$rules = $service->authorizationFor(schemaId: 173, current: self::ORIGINAL[173], catalogs: $this->restricted([173]));
+		$this->assertSame($this->griffieRules(173), $rules);
+		$this->assertSame('not json', $this->stored[$this->snapshotKey(173)]);
+
+	}//end testAnUnreadableSnapshotIsTreatedAsNoneAndKeptAsStored()
+
+	public function testGroupsAndSchemasThatAreNotListsAreIgnored(): void {
+		$service = $this->service([]);
+		$catalogs = [['title' => 'Raadsstukken', 'schemas' => [173], 'staffAccess' => ['restricted' => true, 'readGroups' => 'juridisch', 'editGroups' => 'griffie']]];
+
+		$this->assertSame(
+			['read' => [self::PUBLIC_RULE], 'create' => [], 'update' => [], 'delete' => []],
+			$service->authorizationFor(schemaId: 173, current: self::ORIGINAL[173], catalogs: $catalogs)
+		);
+		$this->assertSame([], $service->schemaIdsOf(catalog: ['schemas' => '173']));
+		$this->assertSame([173, 184], $service->schemaIdsOf(catalog: ['schemas' => [173, '184', 'raadsstukken']]));
+
+	}//end testGroupsAndSchemasThatAreNotListsAreIgnored()
 }//end class

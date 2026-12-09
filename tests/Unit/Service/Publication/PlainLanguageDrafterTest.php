@@ -73,14 +73,20 @@ class PlainLanguageDrafterTest extends TestCase {
 
 	private bool $providerInstalled = true;
 
+	private bool $listingFails = false;
+
+	private bool $preferredFails = false;
+
 	protected function setUp(): void {
 		$this->tasks = $this->createMock(IManager::class);
 		$this->tasks->method('getAvailableTaskTypes')->willReturnCallback(
-			fn (): array => $this->providerInstalled ? [PlainLanguageDrafter::TASK_TYPE => ['name' => 'Simplify']] : ['core:text2text' => ['name' => 'Free prompt']]
+			fn (): array => $this->listingFails ? throw new \RuntimeException('task manager down') : ($this->providerInstalled ? [PlainLanguageDrafter::TASK_TYPE => ['name' => 'Simplify']] : ['core:text2text' => ['name' => 'Free prompt']])
 		);
 		$provider = $this->createMock(IProvider::class);
 		$provider->method('getId')->willReturn('hermiq');
-		$this->tasks->method('getPreferredProvider')->willReturn($provider);
+		$this->tasks->method('getPreferredProvider')->willReturnCallback(
+			fn (): IProvider => $this->preferredFails ? throw new \OCP\TaskProcessing\Exception\Exception('no provider') : $provider
+		);
 		$this->tasks->method('getTask')->willReturnCallback(
 			function (int $id): Task {
 				if (isset($this->stored[$id]) === false) {
@@ -351,5 +357,47 @@ class PlainLanguageDrafterTest extends TestCase {
 
 		$this->assertSame(503, $refusal->status);
 		$this->assertNull($this->provenance->take('Kort.'));
+	}
+
+	public function testAnUnlistableTaskManagerIsNotAvailable(): void {
+		$this->listingFails = true;
+
+		$this->assertFalse($this->drafter()->isAvailable());
+	}
+
+	public function testANonTextFieldIsLeftOutAndAnUnknownProviderLeavesTheCustomIdOpen(): void {
+		$this->preferredFails = true;
+		$this->objects = $this->createMock(ObjectService::class);
+		$this->objects->method('find')->willReturnCallback(
+			function (): ObjectEntity {
+				$entity = new ObjectEntity();
+				$entity->setObject(['title' => ['nl' => 'Besluit'], 'summary' => 'Beslissing op bezwaar', 'description' => '<p> </p>']);
+				return $entity;
+			}
+		);
+		$scheduled = null;
+		$this->tasks->expects($this->once())->method('scheduleTask')->willReturnCallback(
+			function (Task $task) use (&$scheduled): void {
+				$task->setId(50);
+				$scheduled = $task;
+			}
+		);
+
+		$this->assertSame(['taskId' => 50], $this->drafter()->draft(self::ID));
+		$this->assertSame(['input' => 'Beslissing op bezwaar'], $scheduled->getInput());
+		$this->assertSame('opencatalogi-plain-summary:' . self::ID . ':', $scheduled->getCustomId());
+	}
+
+	public function testADraftWithoutARecordedProviderIsAcceptedWithoutOne(): void {
+		$task = new Task(PlainLanguageDrafter::TASK_TYPE, ['input' => 'x'], 'opencatalogi', 'officer', 'opencatalogi-plain-summary:' . self::ID . ':');
+		$task->setId(51);
+		$task->setStatus(Task::STATUS_SUCCESSFUL);
+		$task->setOutput(['output' => 'Kort.']);
+		$this->stored[51] = $task;
+
+		$provenance = $this->drafter()->accept(self::ID, 'Kort.', 'B1', 51)['plainSummaryProvenance'];
+
+		$this->assertSame('ai', $provenance['generatedBy']);
+		$this->assertArrayNotHasKey('provider', $provenance);
 	}
 }

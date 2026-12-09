@@ -342,6 +342,47 @@ class EmbeddedTitleWriterTest extends TestCase {
 	}//end damagedPdfs()
 
 	/**
+	 * Dictionaries the syntax reader cannot read: not a dictionary, an unclosed
+	 * string or hex string, and a value that is only a delimiter.
+	 *
+	 * @return array<string, array{0: string}>
+	 */
+	public static function unreadableDictionaries(): array {
+		return [
+			'not a dictionary' => ['  [1 2 3]'],
+			'unclosed literal string' => ['<< /Title (Concept >>'],
+			'unclosed hex string' => ['<< /ID <0a1b'],
+			'a value that is a delimiter' => ['<< /Title ) >>'],
+		];
+	}//end unreadableDictionaries()
+
+	/**
+	 * @dataProvider unreadableDictionaries
+	 */
+	public function testAnUnreadableDictionaryIsUnparseable(string $bytes): void {
+		try {
+			(new \OCA\OpenCatalogi\Service\Publication\PdfSyntax())->dictionaryAt(bytes: $bytes, offset: 0);
+			$this->fail('an unreadable dictionary was read');
+		} catch (\OCA\OpenCatalogi\Service\Publication\TitleNotWritten $e) {
+			$this->assertSame(PdfTitleUpdate::UNPARSEABLE, $e->getMessage());
+		}
+	}//end testAnUnreadableDictionaryIsUnparseable()
+
+	/**
+	 * A dictionary with comments and a nested dictionary is read with raw values and the offset after it.
+	 *
+	 * @return void
+	 */
+	public function testADictionaryWithCommentsAndANestedDictionaryIsRead(): void {
+		$bytes = "% header\n<< /Type /Catalog % the root\n/Pages 2 0 R /Info << /Title (A (b) c) >> /Kids [1 0 R <0a>] >>tail";
+
+		[$entries, $end] = (new \OCA\OpenCatalogi\Service\Publication\PdfSyntax())->dictionaryAt(bytes: $bytes, offset: 0);
+
+		$this->assertSame(['/Type' => '/Catalog', '/Pages' => '2 0 R', '/Info' => '<< /Title (A (b) c) >>', '/Kids' => '[1 0 R <0a>]'], $entries);
+		$this->assertSame('tail', substr($bytes, $end));
+	}//end testADictionaryWithCommentsAndANestedDictionaryIsRead()
+
+	/**
 	 * @dataProvider damagedPdfs
 	 */
 	public function testADamagedPdfIsSkippedAsUnparseable(string $bytes): void {

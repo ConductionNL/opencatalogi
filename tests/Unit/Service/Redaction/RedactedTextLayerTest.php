@@ -77,6 +77,10 @@ class LayerFakeServices {
 	 */
 	public array $verified = [];
 
+	public ?\Throwable $verifyThrow = null;
+
+	public ?\Throwable $recordThrow = null;
+
 	/**
 	 * What record() answers.
 	 *
@@ -117,6 +121,10 @@ class LayerFakeServices {
 	 * @return mixed
 	 */
 	public function verify(string $bytes, array $redactedValues, string $outputMode): mixed {
+		if ($this->verifyThrow !== null) {
+			throw $this->verifyThrow;
+		}
+
 		$this->verified[] = [$bytes, $redactedValues, $outputMode];
 		return $this->verdict;
 	}//end verify()
@@ -130,6 +138,10 @@ class LayerFakeServices {
 	 * @return bool
 	 */
 	public function record(int $fileId, array $verification): bool {
+		if ($this->recordThrow !== null) {
+			throw $this->recordThrow;
+		}
+
 		$this->kept[$fileId] = $verification;
 		return $this->keeps;
 	}//end record()
@@ -589,4 +601,96 @@ class RedactedTextLayerTest extends TestCase {
 		$this->assertSame(expected: [2, 4], actual: RedactedTextLayer::missingPages(expected: [1, 2, 4], after: ['a', '', 'c']));
 		$this->assertSame(expected: [], actual: RedactedTextLayer::missingPages(expected: [], after: []));
 	}//end testMissingPages()
+
+	/**
+	 * A redaction without an output mode is verified again as a PDF: the layer is only written onto one.
+	 *
+	 * @return void
+	 */
+	public function testAnUnknownOutputModeIsVerifiedAsAPdf(): void {
+		$this->pages->pagesByFile[12] = ['Geachte heer', 'Uw verzoek', 'Met vriendelijke groet'];
+
+		$outcome = $this->layer()->finish(
+			run: $this->redactionRun(
+				original: $this->file(id: 11, content: 'scan'),
+				redacted: $this->file(id: 12, content: 'layer'),
+				ocr: self::scanOcr()
+			),
+			redaction: new RedactedValues(redactionLog: [['value' => 'Jan de Vries']], verification: [])
+		);
+
+		$this->assertSame(expected: [['layer', ['Jan de Vries'], 'pdf']], actual: $this->services->verified);
+		$this->assertSame(expected: 'clean', actual: $outcome['text']['layerVerdict']);
+	}//end testAnUnknownOutputModeIsVerifiedAsAPdf()
+
+	/**
+	 * A second verification that throws leaves the scan unverifiable and refused.
+	 *
+	 * @return void
+	 */
+	public function testASecondVerificationThatFailsRefuses(): void {
+		$this->services->verifyThrow = new \RuntimeException(message: 'Jan de Vries not found');
+
+		$outcome = $this->layer()->finish(
+			run: $this->redactionRun(
+				original: $this->file(id: 11, content: 'scan'),
+				redacted: $this->file(id: 12, content: 'layer'),
+				ocr: self::scanOcr()
+			),
+			redaction: $this->redaction()
+		);
+
+		$this->assertSame(expected: 'unverifiable', actual: $outcome['text']['layerVerdict']);
+		$this->assertNotSame(expected: '', actual: $outcome['refusal']);
+		$this->assertSame(expected: [], actual: $this->services->kept);
+	}//end testASecondVerificationThatFailsRefuses()
+
+	/**
+	 * A clean verdict that cannot be kept is logged; the scan still passes here.
+	 *
+	 * @return void
+	 */
+	public function testAVerdictThatCannotBeKeptIsLoggedAndTheScanPasses(): void {
+		$this->pages->pagesByFile[12] = ['Geachte heer', 'Uw verzoek', 'Met vriendelijke groet'];
+		$this->services->recordThrow = new \RuntimeException(message: 'database gone');
+		$logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$logger->expects($this->once())->method('warning')->with('[RedactedTextLayer] the second verdict of file 12 was not kept: RuntimeException');
+		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container->method('get')->willReturn($this->services);
+		$layer = new RedactedTextLayer(container: $container, l10n: $this->l10n(), logger: $logger, pages: $this->pages);
+
+		$outcome = $layer->finish(
+			run: $this->redactionRun(
+				original: $this->file(id: 11, content: 'scan'),
+				redacted: $this->file(id: 12, content: 'layer'),
+				ocr: self::scanOcr()
+			),
+			redaction: $this->redaction()
+		);
+
+		$this->assertSame(expected: '', actual: $outcome['refusal']);
+		$this->assertSame(expected: [], actual: $this->services->kept);
+	}//end testAVerdictThatCannotBeKeptIsLoggedAndTheScanPasses()
+
+	/**
+	 * Final bytes that cannot be hashed give an empty hash.
+	 *
+	 * @return void
+	 */
+	public function testAnUnhashableFileHasAnEmptyHash(): void {
+		$this->pages->pagesByFile[12] = ['Geachte heer', 'Uw verzoek', 'Met vriendelijke groet'];
+		$redacted = $this->createMock(originalClassName: File::class);
+		$redacted->method('getId')->willReturn(12);
+		$redacted->method('getMimeType')->willReturn('application/pdf');
+		$redacted->method('getContent')->willReturn('layer');
+		$redacted->method('hash')->willThrowException(new \OCP\Files\NotFoundException('gone'));
+
+		$outcome = $this->layer()->finish(
+			run: $this->redactionRun(original: $this->file(id: 11, content: 'scan'), redacted: $redacted, ocr: self::scanOcr()),
+			redaction: $this->redaction()
+		);
+
+		$this->assertSame(expected: '', actual: $outcome['hash']);
+		$this->assertSame(expected: '', actual: $outcome['refusal']);
+	}//end testAnUnhashableFileHasAnEmptyHash()
 }//end class

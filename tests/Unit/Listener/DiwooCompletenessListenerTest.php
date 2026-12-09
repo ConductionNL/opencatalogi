@@ -506,4 +506,66 @@ class DiwooCompletenessListenerTest extends TestCase {
 		$this->assertTrue($event->isPropagationStopped());
 		$this->assertSame(['metadata' => 'could not be checked'], $event->getErrors()['fields']);
 	}//end testACheckThatCannotRunRefusesThePublication()
+
+	/**
+	 * The field rules over a vocabulary that knows one document type by label and by uri.
+	 *
+	 * @return \OCA\OpenCatalogi\Listener\PublicationFieldRules
+	 */
+	private function fieldRules(): \OCA\OpenCatalogi\Listener\PublicationFieldRules {
+		$uri = 'https://identifier.overheid.nl/tooi/def/thes/kern/c_465163c9';
+		$vocabulary = $this->createMock(\OCA\OpenCatalogi\Contract\DocumentTypeVocabularyInterface::class);
+		$vocabulary->method('resolveDocumentsoort')->willReturnCallback(
+			static fn (?string $value): ?array => in_array($value, ['besluit', $uri], true) ? ['code' => 'c_465163c9', 'label' => 'besluit', 'uri' => $uri] : null
+		);
+
+		return new \OCA\OpenCatalogi\Listener\PublicationFieldRules($vocabulary);
+	}//end fieldRules()
+
+	/**
+	 * A document type already stored as its uri, per file or on the publication, is left as it is.
+	 *
+	 * @return void
+	 */
+	public function testADocumentsoortAlreadyStoredAsItsUriIsLeftAlone(): void {
+		$uri = 'https://identifier.overheid.nl/tooi/def/thes/kern/c_465163c9';
+		$errors = [];
+
+		$this->assertSame([], $this->fieldRules()->normalised(['documentsoort' => $uri, 'fileDocumentsoorten' => ['12' => $uri]], $errors));
+		$this->assertSame([], $errors);
+		$this->assertSame(['fileDocumentsoorten' => ['12' => $uri]], $this->fieldRules()->normalised(['fileDocumentsoorten' => ['12' => 'besluit']], $errors));
+		$this->assertSame([], $errors);
+
+	}//end testADocumentsoortAlreadyStoredAsItsUriIsLeftAlone()
+
+	/**
+	 * Per-file types that are not a map, and a type that is not text, are refused.
+	 *
+	 * @return void
+	 */
+	public function testPerFileTypesThatAreNotAMapOrNotTextAreRefused(): void {
+		$expected = ['fileDocumentsoorten' => 'names a document type that is not a member of the national list of document types'];
+
+		$errors = [];
+		$this->assertSame([], $this->fieldRules()->normalised(['fileDocumentsoorten' => 'besluit'], $errors));
+		$this->assertSame($expected, $errors);
+
+		$errors = [];
+		$this->assertSame([], $this->fieldRules()->normalised(['fileDocumentsoorten' => ['12' => ['besluit']]], $errors));
+		$this->assertSame($expected, $errors);
+
+	}//end testPerFileTypesThatAreNotAMapOrNotTextAreRefused()
+
+	/**
+	 * A validity bound that is not a date is no bound.
+	 *
+	 * @return void
+	 */
+	public function testAnUnreadableValidityDateIsNoBound(): void {
+		$rules = $this->fieldRules();
+
+		$this->assertSame([], $rules->validityErrors(['validFrom' => 'morgen ooit', 'validUntil' => '2020-01-01']));
+		$this->assertSame(['validUntil' => 'ends before validFrom'], $rules->validityErrors(['validFrom' => '2026-01-02', 'validUntil' => '2026-01-01']));
+
+	}//end testAnUnreadableValidityDateIsNoBound()
 }//end class
