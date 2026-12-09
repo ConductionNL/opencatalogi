@@ -209,6 +209,13 @@
 	}
 }
 
+/* Navigation */
+
+/* The Advanced foldout's button, in the weight of the navigation entries above it. NcAppNavigationSettings sets it to the default weight in a rule as specific as `[data-testid] .button-vue__text` that loads after this stylesheet, so the `button` element is what makes this one win. */
+[data-testid='cn-nav-settings'] button .button-vue__text {
+	font-weight: var(--font-weight-element, bold);
+}
+
 /* Pages */
 
 .pageHeader {
