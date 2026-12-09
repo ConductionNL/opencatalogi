@@ -1575,7 +1575,9 @@ OC.L10N.register(
         "Automatic (from the schemas)": "Automatic (from the schemas)",
         "Publications: name, status, files, updated": "Publications: name, status, files, updated",
         "Simple: name, summary, updated": "Simple: name, summary, updated",
-        "Which columns the catalogue's publications table shows. Without a choice, a catalogue whose schemas have a publication date shows name, status, files and updated, and any other catalogue name, summary and updated.": "Which columns the catalogue's publications table shows. Without a choice, a catalogue whose schemas have a publication date shows name, status, files and updated, and any other catalogue name, summary and updated."
+        "Which columns the catalogue's publications table shows. Without a choice, a catalogue whose schemas have a publication date shows name, status, files and updated, and any other catalogue name, summary and updated.": "Which columns the catalogue's publications table shows. Without a choice, a catalogue whose schemas have a publication date shows name, status, files and updated, and any other catalogue name, summary and updated.",
+        "Shared by all schemas": "Shared by all schemas",
+        "Shared by most schemas": "Shared by most schemas"
     },
     "nplurals=2; plural=(n != 1);"
 )

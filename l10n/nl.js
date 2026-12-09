@@ -1530,7 +1530,9 @@ OC.L10N.register(
         "Automatic (from the schemas)": "Automatisch (op basis van de schema's)",
         "Publications: name, status, files, updated": "Publicaties: naam, status, bestanden, bijgewerkt",
         "Simple: name, summary, updated": "Eenvoudig: naam, samenvatting, bijgewerkt",
-        "Which columns the catalogue's publications table shows. Without a choice, a catalogue whose schemas have a publication date shows name, status, files and updated, and any other catalogue name, summary and updated.": "Welke kolommen de publicatietabel van de catalogus toont. Zonder keuze toont een catalogus waarvan de schema's een publicatiedatum hebben naam, status, bestanden en bijgewerkt, en elke andere catalogus naam, samenvatting en bijgewerkt."
+        "Which columns the catalogue's publications table shows. Without a choice, a catalogue whose schemas have a publication date shows name, status, files and updated, and any other catalogue name, summary and updated.": "Welke kolommen de publicatietabel van de catalogus toont. Zonder keuze toont een catalogus waarvan de schema's een publicatiedatum hebben naam, status, bestanden en bijgewerkt, en elke andere catalogus naam, samenvatting en bijgewerkt.",
+        "Shared by all schemas": "Gedeeld door alle schema's",
+        "Shared by most schemas": "Gedeeld door de meeste schema's"
     },
     "nplurals=2; plural=(n != 1);"
 )

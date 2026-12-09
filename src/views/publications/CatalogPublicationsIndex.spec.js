@@ -712,6 +712,114 @@ describe('CatalogPublicationsIndex', () => {
 		expect(indexPage(wrapper).vm.$attrs.sidebar).toEqual(sidebar)
 	})
 
+	describe('the Columns tab of a catalog of several schemas', () => {
+		const sidebar = { enabled: true, showMetadata: true }
+		const wooKeys = ['publicatiedatum', 'samenvatting', 'titel']
+
+		/**
+		 * The sidebar config the page hands CnIndexPage for a catalog over these schemas.
+		 *
+		 * @param {Array<number>} schemas The catalog's schema ids.
+		 * @return {Promise<object>} The sidebar config.
+		 */
+		async function shownSidebar(schemas) {
+			objectStore.menuCatalogs = [catalog('mixed', [19], schemas)]
+			const { wrapper } = mountPage({ slug: 'mixed', sidebar })
+			await flushPromises()
+			return indexPage(wrapper).vm.$attrs.sidebar
+		}
+
+		/**
+		 * A sidebar group as the keys it lists, under its id.
+		 *
+		 * @param {object} group The group.
+		 * @return {Array} `[id, keys]`.
+		 */
+		const keysOf = (group) => [
+			group.id,
+			group.columns.map((column) => column.key),
+		]
+
+		beforeEach(() => {
+			const woo = { titel: {}, publicatiedatum: {}, samenvatting: {} }
+			objectStore.settings = {
+				availableRegisters: [
+					{
+						id: 19,
+						schemas: [
+							{
+								id: 173,
+								title: 'Publication',
+								properties: { title: {}, publicationDate: {} },
+							},
+							{ id: 186, title: 'Woo-verzoeken', properties: woo },
+							{ id: 188, title: 'Convenanten', properties: woo },
+							{
+								id: 190,
+								title: 'Adviezen',
+								properties: { ...woo, bedrag: {} },
+							},
+							{
+								id: 192,
+								title: 'Subsidieverplichtingen',
+								properties: {
+									...woo,
+									bedrag: {},
+									Categorie: {},
+									bijlagen: { type: 'object' },
+									intern: { visible: false },
+								},
+							},
+						],
+					},
+				],
+			}
+		})
+
+		afterEach(() => {
+			objectStore.settings = null
+		})
+
+		it('lists the properties every schema has first, and no more when the schemas match', async () => {
+			const shown = await shownSidebar([186, 188])
+
+			expect(shown.columnGroups).toEqual([])
+			expect(shown.search.propertiesGroupLabel).toBe('Shared by all schemas')
+			expect(shown.search.schema.title).toBe('Woo-verzoeken')
+			expect(Object.keys(shown.search.schema.properties).sort()).toEqual(
+				wooKeys,
+			)
+		})
+
+		it('lists what most schemas share before each schema of its own, wherever the page schema sits', async () => {
+			const shown = await shownSidebar([186, 188, 190, 192, 173])
+
+			// Publication shares nothing with the Woo schemas, so no property is in all five.
+			expect(shown.search.schema.title).toBe('Publication')
+			expect(shown.search.schema.properties).toEqual({})
+			expect(shown.columnGroups.map(keysOf)).toEqual([
+				['shared-by-most', wooKeys],
+				['schema-190', ['bedrag']],
+				['schema-192', ['bedrag', 'Categorie']],
+				['schema-173', ['publicationDate', 'title']],
+			])
+			expect(shown.columnGroups[0].label).toBe('Shared by most schemas')
+			expect(shown.columnGroups[3].label).toBe('Publication')
+		})
+
+		it('lists a property fewer schemas share under each schema that has it', async () => {
+			const shown = await shownSidebar([186, 188, 190, 192])
+
+			expect(Object.keys(shown.search.schema.properties).sort()).toEqual(
+				wooKeys,
+			)
+			expect(shown.columnGroups.map(keysOf)).toEqual([
+				['schema-190', ['bedrag']],
+				['schema-192', ['bedrag', 'Categorie']],
+			])
+		})
+	})
+
 	it('re-resolves when the catalog slug changes', async () => {
 		objectStore.menuCatalogs = [
 			catalog('woo', [19], [173]),

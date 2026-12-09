@@ -84,7 +84,11 @@
 </template>
 
 <script>
-import { CnIndexPage, registerIcons } from '@conduction/nextcloud-vue'
+import {
+	CnIndexPage,
+	columnsFromSchema,
+	registerIcons,
+} from '@conduction/nextcloud-vue'
 import { translate as t } from '@nextcloud/l10n'
 import { generateUrl } from '@nextcloud/router'
 import {
@@ -107,6 +111,7 @@ import {
 	canPublish,
 	publicationDateFields,
 } from '../../services/publicationWindow.js'
+import { resolveSchema } from '../../services/schemaHelpers.js'
 import { navigationStore, objectStore } from '../../store/store.js'
 
 /**
@@ -140,6 +145,54 @@ function isActionVisible(action, row) {
 	return typeof action.visible === 'function'
 		? action.visible(row)
 		: action.visible !== false
+}
+
+/** The share of a catalog's schemas a property needs to be listed as shared by most of them. */
+const SHARED_BY_MOST = 0.7
+
+/**
+ * A catalog's schema properties as sidebar column groups, by how many of the schemas have them: the keys every schema has, then a group of those at least SHARED_BY_MOST of them have, then a group per schema with its properties fewer schemas share. Such a property shows in the group of every schema that has it.
+ *
+ * @param {Array<object>} schemas The catalog's schemas, at least two.
+ * @return {{shared: Array<string>, groups: Array<object>}} The shared keys and the groups after them.
+ * @spec openspec/changes/publications-sidebar-columns-per-schema/specs/publications/spec.md#requirement-the-columns-tab-groups-the-properties-of-a-catalogs-schemas-psc-001
+ */
+function schemaColumnTiers(schemas) {
+	const perSchema = schemas.map((schema) => columnsFromSchema(schema))
+	const columns = new Map()
+	const counts = new Map()
+	perSchema.flat().forEach((column) => {
+		if (!columns.has(column.key)) {
+			columns.set(column.key, column)
+		}
+		counts.set(column.key, (counts.get(column.key) || 0) + 1)
+	})
+	const share = (key) => counts.get(key) / schemas.length
+	const keys = [...columns.keys()]
+	const groups = []
+	const most = keys
+		.filter((key) => share(key) < 1 && share(key) >= SHARED_BY_MOST)
+		.map((key) => columns.get(key))
+	if (most.length > 0) {
+		groups.push({
+			id: 'shared-by-most',
+			label: t('opencatalogi', 'Shared by most schemas'),
+			columns: most,
+		})
+	}
+	schemas.forEach((schema, index) => {
+		const own = perSchema[index].filter(
+			(column) => share(column.key) < SHARED_BY_MOST,
+		)
+		if (own.length > 0) {
+			groups.push({
+				id: `schema-${schema.id}`,
+				label: schema.title || schema.slug || String(schema.id),
+				columns: own,
+			})
+		}
+	})
+	return { shared: keys.filter((key) => share(key) === 1), groups }
 }
 
 /** Whether a row offers the dialog a row action opens; a dialog not listed always applies. */
@@ -355,11 +408,15 @@ export default {
 		/**
 		 * @spec openspec/specs/retrofit-2026-05-26-object-table-listing/spec.md#requirement-table-actions-and-pagination-req-tbl-003
 		 * @spec openspec/specs/publications/spec.md#requirement-a-catalog-without-the-publication-schema-lists-a-default-column-set-cos-003
+		 * @spec openspec/changes/publications-sidebar-columns-per-schema/specs/publications/spec.md#requirement-the-columns-tab-groups-the-properties-of-a-catalogs-schemas-psc-001
 		 */
 		indexProps() {
 			const attrs = { ...this.$attrs }
 			for (const listener of RENDERER_ROW_LISTENERS) {
 				delete attrs[listener]
+			}
+			if (attrs.sidebar) {
+				attrs.sidebar = this.withSchemaColumnGroups(attrs.sidebar)
 			}
 			const config = this.pairIndexConfig()
 			return {
@@ -528,6 +585,42 @@ export default {
 				config.bulkActions = this.boundBulkActions(config.bulkActions)
 			}
 			return config
+		},
+
+		/**
+		 * The sidebar config with the catalog's schemas in its Columns tab, grouped by how many schemas share a property. The first accordion lists the properties every schema has, the next those of at least 70% of the schemas, and then each schema with properties fewer schemas share gets an accordion of its own, under its title, with those. A catalog of one schema keeps the sidebar as configured.
+		 *
+		 * The library builds its first accordion, and the sidebar's filters, from the schema it hands the sidebar, and CnIndexPage spreads `sidebar.search` over the sidebar's props last. So the page hands it its own schema with only the shared properties, and names that accordion, through `sidebar.search`.
+		 *
+		 * @param {object} sidebar The configured sidebar.
+		 * @return {object} The sidebar to use.
+		 * @spec openspec/changes/publications-sidebar-columns-per-schema/specs/publications/spec.md#requirement-the-columns-tab-groups-the-properties-of-a-catalogs-schemas-psc-001
+		 */
+		withSchemaColumnGroups(sidebar) {
+			const schemas = [...new Set(this.pairs.map((pair) => pair.schema))]
+				.map((schemaId) => resolveSchema({ '@self': { schema: schemaId } }))
+				.filter(Boolean)
+			if (schemas.length < 2) {
+				return sidebar
+			}
+			const { shared, groups } = schemaColumnTiers(schemas)
+			const page =
+				resolveSchema({ '@self': { schema: this.primaryPair?.schema } })
+				|| schemas[0]
+			const sharedProperties = Object.fromEntries(
+				Object.entries(page.properties || {}).filter(([key]) =>
+					shared.includes(key),
+				),
+			)
+			return {
+				...sidebar,
+				columnGroups: [...(sidebar.columnGroups || []), ...groups],
+				search: {
+					...sidebar.search,
+					schema: { ...page, properties: sharedProperties },
+					propertiesGroupLabel: t('opencatalogi', 'Shared by all schemas'),
+				},
+			}
 		},
 
 		/**

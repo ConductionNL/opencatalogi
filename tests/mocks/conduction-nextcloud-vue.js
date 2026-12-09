@@ -242,8 +242,24 @@ function openRowTarget(event, target, router) {
 	return true
 }
 
+// The library's columnsFromSchema, without its translation and overrides: visible, non-object properties, by `order` and then name.
+function columnsFromSchema(schema) {
+	if (!schema || !schema.properties) {
+		return []
+	}
+	return Object.entries(schema.properties)
+		.filter(([, prop]) => prop.visible !== false && prop.type !== 'object')
+		.sort(([keyA, propA], [keyB, propB]) => {
+			const orderA = typeof propA.order === 'number' ? propA.order : Infinity
+			const orderB = typeof propB.order === 'number' ? propB.order : Infinity
+			return orderA !== orderB ? orderA - orderB : keyA.localeCompare(keyB)
+		})
+		.map(([key, prop]) => ({ key, label: prop.title || key }))
+}
+
 module.exports = {
 	createObjectStore,
+	columnsFromSchema,
 	useObjectStore: createObjectStore('conduction-objects'),
 	CnAppNav,
 	CnIndexPage,
