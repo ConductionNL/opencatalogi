@@ -108,6 +108,8 @@ const libraryEsm = path.resolve(
 const libraryPatches = {
 	// OpenRegister stores a lock's end as `expiration`; the library read `expiresAt`, so expired locks kept their padlock.
 	'utils/objectLock.js': 'src/patches/nextcloud-vue/utils/objectLock.js',
+	// Header filters for metadata columns (`filterField: "@self[name]"`) and labelled enum options (`enumLabels`).
+	'utils/columnFilters.js': 'src/patches/nextcloud-vue/utils/columnFilters.js',
 }
 const libraryPatchPlugin = new webpack.NormalModuleReplacementPlugin(
 	/\.js$/,

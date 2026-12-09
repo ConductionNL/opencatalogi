@@ -1576,7 +1576,13 @@ OC.L10N.register(
         "Shared by all schemas": "Shared by all schemas",
         "Shared by most schemas": "Shared by most schemas",
         "The catalog could not be published.": "The catalog could not be published.",
-        "The catalog could not be depublished.": "The catalog could not be depublished."
+        "The catalog could not be depublished.": "The catalog could not be depublished.",
+        "No publications match these filters": "No publications match these filters",
+        "Remove a filter, or clear them all, to see publications again.": "Remove a filter, or clear them all, to see publications again.",
+        "Remove filter {column}": "Remove filter {column}",
+        "{column}: {value}": "{column}: {value}",
+        "from {value}": "from {value}",
+        "up to {value}": "up to {value}"
     },
     "nplurals=2; plural=(n != 1);"
 )

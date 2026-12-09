@@ -216,6 +216,105 @@
 	font-weight: var(--font-weight-element, bold);
 }
 
+/* Tables */
+
+/* Table header sort and filter controls, and the active-filter chips.
+   nextcloud-vue draws the sort state as a chevron: a down chevron at half
+   opacity for "sortable", the same chevron darker for "descending". The idle
+   one falls below 3:1 (WCAG 1.4.11) and idle and descending differ by colour
+   alone (1.4.1). Its filter funnel is 14px and sits 2px from the label, and
+   Nextcloud's own button styling leaks into the chips' remove button.
+   Here every control is a 16px Material Design Icon in a 24px target (2.5.8):
+   swap-vertical for "sortable", arrow-up/arrow-down for the direction with the
+   label bold, filter-outline for a filter, filter on a tint once it is set, and
+   close to remove a chip. Each state changes shape, not only colour. */
+.cn-data-table th .cn-table-header__chevron > *,
+.cn-data-table th .cn-table-header__filter > .material-design-icon,
+.cn-data-table th .cn-table-header__filter-dot {
+	display: none;
+}
+
+.cn-data-table th .cn-table-header__chevron::before,
+.cn-data-table th .cn-table-header__filter::before,
+.cn-data-table__filter-chip-remove::before {
+	content: '';
+	display: block;
+	width: 16px;
+	height: 16px;
+	background-color: currentColor;
+	mask: var(--oc-table-icon) center / contain no-repeat;
+}
+
+.cn-data-table th .cn-table-header__chevron--idle {
+	--oc-table-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M9,3L5,7H8V14H10V7H13M16,17V10H14V17H11L15,21L19,17H16Z'/%3E%3C/svg%3E");
+	color: var(--color-text-maxcontrast);
+	opacity: 1;
+}
+
+.cn-data-table th .cn-table-sort-indicator[data-sort-direction='asc'] {
+	--oc-table-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M13,20H11V8L5.5,13.5L4.08,12.08L12,4.16L19.92,12.08L18.5,13.5L13,8V20Z'/%3E%3C/svg%3E");
+}
+
+.cn-data-table th .cn-table-sort-indicator[data-sort-direction='desc'] {
+	--oc-table-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M11,4H13V16L18.5,10.5L19.92,11.92L12,19.84L4.08,11.92L5.5,10.5L11,16V4Z'/%3E%3C/svg%3E");
+}
+
+.cn-data-table th[aria-sort='ascending'] .cn-table-header__sort,
+.cn-data-table th[aria-sort='descending'] .cn-table-header__sort {
+	font-weight: bold;
+}
+
+.cn-data-table th .cn-table-header__filter {
+	--oc-table-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M15,19.88C15.04,20.18 14.94,20.5 14.71,20.71C14.32,21.1 13.69,21.1 13.3,20.71L9.29,16.7C9.06,16.47 8.96,16.16 9,15.87V10.75L4.21,4.62C3.87,4.19 3.95,3.56 4.38,3.22C4.57,3.08 4.78,3 5,3V3H19V3C19.22,3 19.43,3.08 19.62,3.22C20.05,3.56 20.13,4.19 19.79,4.62L15,10.75V19.88M7.04,5L11,10.06V15.58L13,17.58V10.05L16.96,5H7.04Z'/%3E%3C/svg%3E");
+	margin-inline-start: 4px;
+	border-radius: var(--border-radius-element, 8px);
+}
+
+.cn-data-table th .cn-table-header__filter--active,
+.cn-data-table th .cn-table-header__filter--active:hover {
+	--oc-table-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M14,12V19.88C14.04,20.18 13.94,20.5 13.71,20.71C13.32,21.1 12.69,21.1 12.3,20.71L10.29,18.7C10.06,18.47 9.96,18.16 10,17.87V12H9.97L4.21,4.62C3.87,4.19 3.95,3.56 4.38,3.22C4.57,3.08 4.78,3 5,3V3H19V3C19.22,3 19.43,3.08 19.62,3.22C20.05,3.56 20.13,4.19 19.79,4.62L14.03,12H14Z'/%3E%3C/svg%3E");
+	background-color: var(--color-primary-element-light);
+	color: var(--color-primary-element-light-text);
+}
+
+.cn-data-table th .cn-table-header__filter:focus-visible {
+	outline-offset: 2px;
+}
+
+/* The chips: Nextcloud's button rule outranks the library's, so the remove
+   button needs the table's scope to lose its fill, border and height. */
+.cn-data-table__filter-chips .cn-data-table__filter-chip {
+	min-height: 32px;
+	padding-block: 2px;
+	padding-inline: 12px 4px;
+	box-sizing: border-box;
+}
+
+.cn-data-table__filter-chips .cn-data-table__filter-chip-remove {
+	--oc-table-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M19,6.41L17.59,5L12,10.59L6.41,5L5,6.41L10.59,12L5,17.59L6.41,19L12,13.41L17.59,19L19,17.59L13.41,12L19,6.41Z'/%3E%3C/svg%3E");
+	width: 24px;
+	min-width: 24px;
+	height: 24px;
+	min-height: 24px;
+	margin: 0;
+	padding: 0;
+	border: 0;
+	border-radius: 50%;
+	background-color: transparent;
+	color: var(--color-main-text);
+	font-size: 0;
+	box-shadow: none;
+}
+
+.cn-data-table__filter-chips .cn-data-table__filter-chip-remove:hover {
+	background-color: var(--color-background-hover);
+}
+
+.cn-data-table__filter-chips .cn-data-table__filter-chip-remove:focus-visible {
+	outline: 2px solid var(--color-main-text);
+	outline-offset: 1px;
+}
+
 /* Pages */
 
 .pageHeader {

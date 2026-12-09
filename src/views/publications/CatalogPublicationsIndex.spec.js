@@ -243,6 +243,138 @@ describe('CatalogPublicationsIndex', () => {
 		expect(page.vm.$attrs.selectable).toBe(true)
 	})
 
+	it('labels the Status filter in the user language and leaves the other columns alone', async () => {
+		objectStore.menuCatalogs = [catalog('woo', [19], [173])]
+		const columns = [
+			{ key: '@self.name', label: 'Name', filterField: '@self.name' },
+			{
+				key: 'status',
+				label: 'Status',
+				filterField: '_status',
+				enum: ['concept', 'scheduled', 'published', 'depublished'],
+			},
+		]
+		const { wrapper } = mountPage({ publicationPairConfig: { columns } })
+		await flushPromises()
+
+		const [nameColumn, statusColumn] = indexPage(wrapper).vm.$attrs.columns
+		expect(nameColumn).toMatchObject(columns[0])
+		expect(nameColumn).not.toHaveProperty('enumLabels')
+		expect(statusColumn.enumLabels).toEqual({
+			concept: 'Concept',
+			scheduled: 'Scheduled',
+			published: 'Published',
+			depublished: 'Depublished',
+		})
+		expect(statusColumn.enum).toEqual(columns[1].enum)
+	})
+
+	describe('the active filters above the list', () => {
+		const status = {
+			key: 'status',
+			label: 'Status',
+			filterField: '_status',
+			enum: ['concept', 'published'],
+			enumLabels: { concept: 'Concept', published: 'Published' },
+		}
+		const name = { key: '@self.name', label: 'Name', filterField: '@self.name' }
+
+		/**
+		 * The page's `this` with an index page holding these filters, without mounting it.
+		 *
+		 * @param {object} filters The index page's active filters.
+		 * @param {string} [search] Its search term.
+		 * @return {object} The context.
+		 */
+		function context(filters, search = '') {
+			const index = {
+				effectiveActiveFilters: filters,
+				effectiveSchema: {
+					properties: { titel: { type: 'string', title: 'Titel' } },
+				},
+				effectiveSearchValue: search,
+				renderedColumns: [name, status],
+				onColumnFilterEvent: jest.fn(),
+				onSearchEvent: jest.fn(),
+				onClearFilters: jest.fn(),
+			}
+			const self = { $refs: { index }, indexProps: { columns: [] } }
+			for (const method of [
+				'activeFilterChips',
+				'columnFilterChips',
+				'filterChip',
+				'filterKeyLabel',
+				'filterSummary',
+				'removeFilterChip',
+				'clearAllFilters',
+				'emptyStateName',
+				'emptyStateDescription',
+			]) {
+				self[method] = CatalogPublicationsIndex.methods[method].bind(self)
+			}
+			return self
+		}
+
+		it('shows every filter, a column filter, one on a column not shown, and the search term', () => {
+			const page = context(
+				{
+					'@self[name][like]': ['zzzz'],
+					_status: ['published'],
+					'titel[like]': ['sssss'],
+				},
+				'golfslag',
+			)
+
+			expect(page.activeFilterChips().map((chip) => chip.text)).toEqual([
+				'Name: zzzz',
+				'Status: Published',
+				'Titel: sssss',
+				'Search: golfslag',
+			])
+			expect(page.emptyStateName()).toBe('No publications match these filters')
+			expect(page.emptyStateDescription()).not.toBe('')
+		})
+
+		it('removes one filter at a time, whichever kind it is', () => {
+			const page = context(
+				{ '@self[name][like]': ['zzzz'], 'titel[like]': ['sssss'] },
+				'golfslag',
+			)
+			const [nameChip, titelChip, searchChip] = page.activeFilterChips()
+
+			page.removeFilterChip(nameChip)
+			page.removeFilterChip(titelChip)
+			page.removeFilterChip(searchChip)
+
+			const remove = page.$refs.index.onColumnFilterEvent
+			expect(remove).toHaveBeenCalledWith({
+				key: '@self.name',
+				params: { '@self[name][like]': [] },
+			})
+			expect(remove).toHaveBeenCalledWith({
+				key: 'titel[like]',
+				params: { 'titel[like]': [] },
+			})
+			expect(page.$refs.index.onSearchEvent).toHaveBeenCalledWith('')
+		})
+
+		it('clears every filter at once', () => {
+			const page = context({ _status: ['concept'] })
+
+			page.clearAllFilters()
+
+			expect(page.$refs.index.onClearFilters).toHaveBeenCalled()
+		})
+
+		it('shows nothing, and the plain empty text, when no filter is set', () => {
+			const page = context({ 'titel[like]': [] })
+
+			expect(page.activeFilterChips()).toEqual([])
+			expect(page.emptyStateName()).toBe('No publications found')
+			expect(page.emptyStateDescription()).toBe('')
+		})
+	})
+
 	it('offers no View action, since Edit opens the same object modal', async () => {
 		objectStore.menuCatalogs = [catalog('woo', [19], [173, 184])]
 		const { wrapper } = mountPage()

@@ -79,6 +79,59 @@
 		<template #[updatedColumnSlot]="{ value }">
 			{{ formatDate(value) }}
 		</template>
+		<!-- The active filters, above the table or cards and outside their frame, in every state: with no rows
+			the library shows the empty state in place of the table and its header filters, and these stay. -->
+		<template #before-collection>
+			<div
+				v-if="activeFilterChips().length > 0"
+				class="catalog-publications__filters"
+				data-testid="catalog-publications-filters">
+				<span
+					:id="filtersHeadingId"
+					class="catalog-publications__filters-heading">
+					{{ t('opencatalogi', 'Active filters') }}
+				</span>
+				<ul
+					class="catalog-publications__filter-chips"
+					:aria-labelledby="filtersHeadingId">
+					<li
+						v-for="chip in activeFilterChips()"
+						:key="chip.key"
+						class="catalog-publications__filter-chip">
+						<span>{{ chip.text }}</span>
+						<button
+							type="button"
+							class="catalog-publications__filter-chip-remove"
+							:aria-label="chip.removeLabel"
+							:title="chip.removeLabel"
+							@click="removeFilterChip(chip)">
+							<Close :size="16" />
+						</button>
+					</li>
+				</ul>
+				<NcButton
+					variant="tertiary"
+					data-testid="catalog-publications-clear-filters"
+					@click="clearAllFilters">
+					{{ t('opencatalogi', 'Clear all filters') }}
+				</NcButton>
+			</div>
+		</template>
+		<template #empty>
+			<NcEmptyContent
+				:name="emptyStateName()"
+				:description="emptyStateDescription()"
+				data-testid="catalog-publications-empty">
+				<template #icon>
+					<DatabaseSearch :size="64" />
+				</template>
+				<template v-if="activeFilterChips().length > 0" #action>
+					<NcButton @click="clearAllFilters">
+						{{ t('opencatalogi', 'Clear all filters') }}
+					</NcButton>
+				</template>
+			</NcEmptyContent>
+		</template>
 	</CnIndexPage>
 </template>
 
@@ -96,9 +149,18 @@ import {
 	NcEmptyContent,
 	NcLoadingIcon,
 } from '@nextcloud/vue'
+import Close from 'vue-material-design-icons/Close.vue'
 import DatabaseAlertOutline from 'vue-material-design-icons/DatabaseAlertOutline.vue'
 import DatabaseCogOutline from 'vue-material-design-icons/DatabaseCogOutline.vue'
 import DatabaseOffOutline from 'vue-material-design-icons/DatabaseOffOutline.vue'
+import DatabaseSearch from 'vue-material-design-icons/DatabaseSearch.vue'
+import {
+	clearedColumnFilterParams,
+	columnFilterDef,
+	columnFilterParamKeys,
+	columnFilterState,
+	isColumnFilterActive,
+} from '../../patches/nextcloud-vue/utils/columnFilters.js'
 import { catalogScopePairs, normaliseIdList } from '../../services/catalogScope.js'
 import getValidISOstring from '../../services/getValidISOstring.js'
 import {
@@ -221,10 +283,12 @@ const ROW_DIALOG_APPLIES = {
 export default {
 	name: 'CatalogPublicationsIndex',
 	components: {
+		Close,
 		CnIndexPage,
 		DatabaseAlertOutline,
 		DatabaseCogOutline,
 		DatabaseOffOutline,
+		DatabaseSearch,
 		NcButton,
 		NcCounterBubble,
 		NcEmptyContent,
@@ -281,6 +345,15 @@ export default {
 	},
 
 	computed: {
+		/**
+		 * The id of the active filters' heading, which names their list for assistive technology.
+		 *
+		 * @spec openspec/changes/publications-table-header-filters/specs/publications/spec.md#requirement-the-active-filters-show-above-the-list-and-can-be-removed-phf-004
+		 */
+		filtersHeadingId() {
+			return `catalog-publications-filters-${this.$.uid}`
+		},
+
 		/** @spec openspec/specs/publications/spec.md#requirement-publication-list-endpoint-must-filter-by-the-catalogs-configured-registers-and-schemas-pub-003 */
 		menuCatalogs() {
 			return objectStore.menuCatalogs
@@ -549,12 +622,245 @@ export default {
 		},
 
 		/**
+		 * Every filter on the list, as chips above it: one per column with a header filter set, any other filter the list carries (a sidebar facet, a filter on a column that is not shown), and the search term. Read from the index page while it renders, so the chips follow its filters.
+		 *
+		 * @return {Array<{key: string, text: string, removeLabel: string, params?: object, search?: boolean}>} The chips.
+		 * @spec openspec/changes/publications-table-header-filters/specs/publications/spec.md#requirement-the-active-filters-show-above-the-list-and-can-be-removed-phf-004
+		 */
+		activeFilterChips() {
+			const page = this.$refs.index
+			if (!page) {
+				return []
+			}
+			const filters = page.effectiveActiveFilters || {}
+			const claimed = new Set()
+			const chips = this.columnFilterChips(page, filters, claimed)
+			for (const [key, raw] of Object.entries(filters)) {
+				const values = (Array.isArray(raw) ? raw : [raw]).filter(
+					(value) => value !== undefined && value !== null && value !== '',
+				)
+				if (claimed.has(key) || values.length === 0) {
+					continue
+				}
+				chips.push(
+					this.filterChip(
+						key,
+						this.filterKeyLabel(key, page.effectiveSchema),
+						values.join(', '),
+						{ [key]: [] },
+					),
+				)
+			}
+			const term = String(page.effectiveSearchValue || '').trim()
+			if (term !== '') {
+				chips.push({
+					...this.filterChip('search', t('opencatalogi', 'Search'), term),
+					search: true,
+				})
+			}
+			return chips
+		},
+
+		/**
+		 * The chips of the columns with a header filter set, read through the column filters the table itself uses. Every query parameter such a filter owns is added to `claimed`.
+		 *
+		 * @param {object} page The index page.
+		 * @param {object} filters Its active filters.
+		 * @param {Set<string>} claimed The parameters the chips cover so far.
+		 * @return {Array<object>} The chips.
+		 * @spec openspec/changes/publications-table-header-filters/specs/publications/spec.md#requirement-the-active-filters-show-above-the-list-and-can-be-removed-phf-004
+		 */
+		columnFilterChips(page, filters, claimed) {
+			const columns =
+				Array.isArray(page.renderedColumns)
+				&& page.renderedColumns.length > 0
+					? page.renderedColumns
+					: this.indexProps.columns || []
+			const chips = []
+			for (const column of columns) {
+				const def =
+					column && typeof column === 'object'
+						? columnFilterDef(column, page.effectiveSchema)
+						: null
+				if (!def || !isColumnFilterActive(def, filters)) {
+					continue
+				}
+				columnFilterParamKeys(def).forEach((key) => claimed.add(key))
+				chips.push(
+					this.filterChip(
+						column.key,
+						t('opencatalogi', column.label || column.key),
+						this.filterSummary(def, columnFilterState(def, filters)),
+						clearedColumnFilterParams(def),
+					),
+				)
+			}
+			return chips
+		},
+
+		/**
+		 * One chip: "Status: Published", and the name of its remove button.
+		 *
+		 * @param {string} key The chip's key.
+		 * @param {string} label What it filters on.
+		 * @param {string} value The value it filters on.
+		 * @param {object} [params] The query parameters that clear it.
+		 * @return {object} The chip.
+		 * @spec openspec/changes/publications-table-header-filters/specs/publications/spec.md#requirement-the-active-filters-show-above-the-list-and-can-be-removed-phf-004
+		 */
+		filterChip(key, label, value, params) {
+			return {
+				key,
+				params,
+				text: t('opencatalogi', '{column}: {value}', {
+					column: label,
+					value,
+				}),
+
+				removeLabel: t('opencatalogi', 'Remove filter {column}', {
+					column: label,
+				}),
+			}
+		},
+
+		/**
+		 * The name of a filter no column shows: the title of the schema property it filters, else the property itself. `titel[like]` reads as "Titel".
+		 *
+		 * @param {string} key The query parameter.
+		 * @param {object|null} schema The page's schema.
+		 * @return {string} The name.
+		 * @spec openspec/changes/publications-table-header-filters/specs/publications/spec.md#requirement-the-active-filters-show-above-the-list-and-can-be-removed-phf-004
+		 */
+		filterKeyLabel(key, schema) {
+			const field = key.replace(/(\[[^\]]*\])+$/, '')
+			return schema?.properties?.[field]?.title || field
+		},
+
+		/**
+		 * A header filter's value as text: the chosen options, the term, the range or yes/no.
+		 *
+		 * @param {object} def The column's filter definition.
+		 * @param {object} state The filter's state.
+		 * @return {string} The text.
+		 * @spec openspec/changes/publications-table-header-filters/specs/publications/spec.md#requirement-the-active-filters-show-above-the-list-and-can-be-removed-phf-004
+		 */
+		filterSummary(def, state) {
+			if (def.kind === 'enum' || def.kind === 'reference') {
+				const labels = Object.fromEntries(
+					(def.options || []).map((option) => [
+						option.value,
+						option.label,
+					]),
+				)
+				return (state.values || [])
+					.map((value) => labels[value] ?? value)
+					.join(', ')
+			}
+			if (def.kind === 'date' || def.kind === 'number') {
+				if (state.from && state.to) {
+					return t('opencatalogi', '{from} to {to}', {
+						from: state.from,
+						to: state.to,
+					})
+				}
+				return state.from
+					? t('opencatalogi', 'from {value}', { value: state.from })
+					: t('opencatalogi', 'up to {value}', { value: state.to })
+			}
+			if (def.kind === 'boolean') {
+				return state.value === 'true'
+					? t('opencatalogi', 'Yes')
+					: t('opencatalogi', 'No')
+			}
+			return state.value || ''
+		},
+
+		/**
+		 * Remove one filter, through the index page as its header filter or search box would.
+		 *
+		 * @param {object} chip The chip from activeFilterChips().
+		 * @return {void}
+		 * @spec openspec/changes/publications-table-header-filters/specs/publications/spec.md#requirement-the-active-filters-show-above-the-list-and-can-be-removed-phf-004
+		 */
+		removeFilterChip(chip) {
+			const page = this.$refs.index
+			if (!page) {
+				return
+			}
+			if (chip.search) {
+				page.onSearchEvent('')
+				return
+			}
+			page.onColumnFilterEvent({ key: chip.key, params: chip.params })
+		},
+
+		/**
+		 * Clear every filter and the search term, through the index page.
+		 *
+		 * @return {void}
+		 * @spec openspec/changes/publications-table-header-filters/specs/publications/spec.md#requirement-the-active-filters-show-above-the-list-and-can-be-removed-phf-004
+		 */
+		clearAllFilters() {
+			this.$refs.index?.onClearFilters()
+		},
+
+		/**
+		 * The empty state's heading: that the filters match nothing, or the page's own empty text.
+		 *
+		 * @return {string} The heading.
+		 * @spec openspec/changes/publications-table-header-filters/specs/publications/spec.md#requirement-the-active-filters-show-above-the-list-and-can-be-removed-phf-004
+		 */
+		emptyStateName() {
+			return this.activeFilterChips().length > 0
+				? t('opencatalogi', 'No publications match these filters')
+				: t('opencatalogi', 'No publications found')
+		},
+
+		/**
+		 * The empty state's line under the heading, telling how to get the publications back when filters emptied the list.
+		 *
+		 * @return {string} The description, or none.
+		 * @spec openspec/changes/publications-table-header-filters/specs/publications/spec.md#requirement-the-active-filters-show-above-the-list-and-can-be-removed-phf-004
+		 */
+		emptyStateDescription() {
+			return this.activeFilterChips().length > 0
+				? t(
+						'opencatalogi',
+						'Remove a filter, or clear them all, to see publications again.',
+					)
+				: ''
+		},
+
+		/**
+		 * A column with its status filter's options labelled in the user's language. The Status column filters on the backend's `_status`, whose values are the status ids; the manifest cannot translate, so the labels come from here.
+		 *
+		 * @param {object|string} column The column.
+		 * @return {object|string} The column, with `enumLabels` when it filters on `_status`.
+		 * @spec openspec/changes/publications-table-header-filters/specs/publications/spec.md#requirement-the-publications-table-filters-on-publication-status-phf-001
+		 */
+		withStatusFilterLabels(column) {
+			if (column?.filterField !== '_status') {
+				return column
+			}
+			return {
+				...column,
+				enumLabels: {
+					concept: t('opencatalogi', 'Concept'),
+					scheduled: t('opencatalogi', 'Scheduled'),
+					published: t('opencatalogi', 'Published'),
+					depublished: t('opencatalogi', 'Depublished'),
+				},
+			}
+		},
+
+		/**
 		 * The config of the page's pair for the index page: the publication pair's or the other pair's. The columns follow the catalog's table layout instead: the publication pair's for the publications layout, the other pair's for the simple one. Row actions that open a mass dialog on their row are bound and show on a row of any schema where they apply; the publication pair's other row actions are kept to publication rows. Bulk actions are bound (none without the delete action).
 		 *
 		 * @return {object} The config.
 		 * @spec openspec/specs/retrofit-2026-05-26-object-table-listing/spec.md#requirement-table-actions-and-pagination-req-tbl-003
 		 * @spec openspec/changes/publications-selection-actions/specs/publication-selection-actions/spec.md#requirement-a-row-can-be-published-or-depublished-on-its-own-psa-005
 		 * @spec openspec/changes/publication-list-status-icons/specs/publications/spec.md#requirement-a-catalog-sets-the-layout-of-its-publications-table-req-psi-002
+		 * @spec openspec/changes/publications-table-header-filters/specs/publications/spec.md#requirement-the-publications-table-filters-on-publication-status-phf-001
 		 */
 		pairIndexConfig() {
 			const publicationPair = this.isPublicationPagePair
@@ -568,7 +874,9 @@ export default {
 					? this.publicationPairConfig.columns
 					: this.otherPairConfig.columns
 			if (Array.isArray(layoutColumns)) {
-				config.columns = layoutColumns
+				config.columns = layoutColumns.map((column) =>
+					this.withStatusFilterLabels(column),
+				)
 			}
 			if (Array.isArray(config.actions)) {
 				config.actions = config.actions.map((action) => {
@@ -1107,6 +1415,79 @@ export default {
 	display: flex;
 	justify-content: center;
 	padding: calc(var(--default-grid-baseline) * 10);
+}
+
+/* The active filters: a row of chips between the toolbar and the list, outside
+   the table's frame, so it stays when the list is empty. The library's own
+   chips, inside the table's frame, are hidden here: these replace them. Chip
+   text is the primary light text on its light background (4.5:1 in
+   Nextcloud's themes); the remove button is a 24px target with a 16px icon. */
+:deep(.cn-data-table__filter-chips) {
+	display: none;
+}
+
+.catalog-publications__filters {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: calc(var(--default-grid-baseline) * 2);
+	margin-block: 0 calc(var(--default-grid-baseline) * 3);
+}
+
+.catalog-publications__filters-heading {
+	color: var(--color-text-maxcontrast);
+	font-weight: bold;
+}
+
+.catalog-publications__filter-chips {
+	display: flex;
+	flex-wrap: wrap;
+	gap: calc(var(--default-grid-baseline) * 2);
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.catalog-publications__filter-chip {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--default-grid-baseline);
+	box-sizing: border-box;
+	min-height: 32px;
+	padding-block: 0;
+	padding-inline: calc(var(--default-grid-baseline) * 3)
+		var(--default-grid-baseline);
+	border-radius: var(--border-radius-pill, 16px);
+	background-color: var(--color-primary-element-light);
+	color: var(--color-primary-element-light-text);
+}
+
+.catalog-publications__filter-chips .catalog-publications__filter-chip-remove {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 24px;
+	min-width: 24px;
+	height: 24px;
+	min-height: 24px;
+	margin: 0;
+	padding: 0;
+	border: 0;
+	border-radius: 50%;
+	background-color: transparent;
+	color: inherit;
+	box-shadow: none;
+	cursor: pointer;
+}
+
+.catalog-publications__filter-chips .catalog-publications__filter-chip-remove:hover {
+	background-color: var(--color-primary-element-light-hover);
+}
+
+.catalog-publications__filter-chips
+	.catalog-publications__filter-chip-remove:focus-visible {
+	outline: 2px solid var(--color-main-text);
+	outline-offset: 1px;
 }
 
 :deep(tr.publication-row--never-live > td) {
