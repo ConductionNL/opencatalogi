@@ -91,6 +91,21 @@ final class SignedInReadControllerTest extends TestCase {
 	 */
 	private bool $auditFails = false;
 
+	/**
+	 * Whether checking the key fails.
+	 */
+	private bool $authenticateFails = false;
+
+	/**
+	 * Whether OpenRegister's ObjectService is unavailable.
+	 */
+	private bool $noObjectService = false;
+
+	/**
+	 * Whether every find throws.
+	 */
+	private bool $findFails = false;
+
 	protected function setUp(): void {
 		$this->publication = [
 			'title' => 'Wijkplan Noord',
@@ -108,13 +123,23 @@ final class SignedInReadControllerTest extends TestCase {
 	private function service(): SignedInReadService {
 		$consumers = $this->createMock(FeedConsumerServiceInterface::class);
 		$consumers->method('authenticate')->willReturnCallback(
-			fn (string $key): ?array => $key === self::KEY ? ['consumer' => $this->consumer, 'user' => null] : null
+			function (string $key): ?array {
+				if ($this->authenticateFails === true) {
+					throw new RuntimeException('consumer store down');
+				}
+
+				return $key === self::KEY ? ['consumer' => $this->consumer, 'user' => null] : null;
+			}
 		);
 
 		$objects = $this->createMock(\OCA\OpenRegister\Service\ObjectService::class);
 		$objects->method('find')->willReturnCallback(
 			function (int|string $id, ?ObjectFindOptions $options = null, bool $_rbac = true, bool $_multitenancy = true): ?ObjectEntity {
 				$this->finds[] = [(string)$id, $options?->register, $options?->schema, $_rbac];
+				if ($this->findFails === true) {
+					throw new RuntimeException('not found');
+				}
+
 				if ((string)$id !== self::UUID || $options?->schema !== 12) {
 					return null;
 				}
@@ -126,7 +151,7 @@ final class SignedInReadControllerTest extends TestCase {
 			}
 		);
 		$settings = $this->createMock(SettingsServiceInterface::class);
-		$settings->method('getObjectService')->willReturn($objects);
+		$settings->method('getObjectService')->willReturn($this->noObjectService === true ? null : $objects);
 
 		// OpenRegister's AuditTrailMapper::createAuditTrailEntry(), called with named arguments.
 		$test = $this;
@@ -262,4 +287,39 @@ final class SignedInReadControllerTest extends TestCase {
 
 		self::assertNull($this->read());
 	}//end testAReadThatCannotBeAuditedIsNotServed()
+
+	public function testAnUnknownMinimumIsReadAsHigh(): void {
+		$this->publication['minimumAssurance'] = 'extreme';
+
+		self::assertNull($this->read(level: 'substantial'));
+		self::assertNotNull($this->read(level: 'high'));
+	}//end testAnUnknownMinimumIsReadAsHigh()
+
+	public function testAKeyThatCannotBeCheckedAnswers404(): void {
+		$this->authenticateFails = true;
+
+		self::assertNull($this->read());
+		self::assertSame([], $this->finds);
+	}//end testAKeyThatCannotBeCheckedAnswers404()
+
+	public function testWithoutOpenRegisterNothingIsRead(): void {
+		$this->noObjectService = true;
+
+		self::assertNull($this->read());
+		self::assertSame([], $this->audited);
+	}//end testWithoutOpenRegisterNothingIsRead()
+
+	public function testAFindThatThrowsIsAMissInEverySchema(): void {
+		$this->findFails = true;
+
+		self::assertNull($this->read());
+		self::assertSame([[self::UUID, 7, 11, false], [self::UUID, 7, 12, false]], $this->finds);
+		self::assertSame([], $this->audited);
+	}//end testAFindThatThrowsIsAMissInEverySchema()
+
+	public function testAnObjectWithoutFieldsHasNoData(): void {
+		$data = (new \ReflectionMethod(SignedInReadService::class, 'data'))->invoke($this->service(), new \stdClass());
+
+		self::assertSame([], $data);
+	}//end testAnObjectWithoutFieldsHasNoData()
 }//end class
