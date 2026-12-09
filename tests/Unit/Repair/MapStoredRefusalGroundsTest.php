@@ -55,6 +55,13 @@ class MapStoredRefusalGroundsTest extends TestCase {
 	private int $saves = 0;
 
 	/**
+	 * Whether every save fails.
+	 *
+	 * @var bool
+	 */
+	private bool $saveFails = false;
+
+	/**
 	 * Run the step over the store.
 	 *
 	 * @return void
@@ -134,6 +141,10 @@ class MapStoredRefusalGroundsTest extends TestCase {
 	 * @return void
 	 */
 	public function saved(array $object): void {
+		if ($this->saveFails === true) {
+			throw new \RuntimeException('store is read-only');
+		}
+
 		$this->saves++;
 		$this->store[(string)$object['id']] = $object;
 	}//end saved()
@@ -263,4 +274,57 @@ class MapStoredRefusalGroundsTest extends TestCase {
 			actual: $lines
 		);
 	}//end testAFailedReadStopsTheRunWithAWarning()
+
+	/**
+	 * The step names what it does.
+	 *
+	 * @return void
+	 */
+	public function testTheStepHasAName(): void {
+		$step = new MapStoredRefusalGrounds($this->createMock(TransparencyWorkflowServiceInterface::class), $this->createMock(LoggerInterface::class));
+
+		$this->assertSame('Map the refusal grounds stored on Woo assessments to the settled list', $step->getName());
+	}//end testTheStepHasAName()
+
+	/**
+	 * An entity row is read through jsonSerialize(); a row that is neither is skipped.
+	 *
+	 * @return void
+	 */
+	public function testAnEntityRowIsMappedAndAnUnreadableRowSkipped(): void {
+		$this->store = [
+			'e1' => new class {
+				/**
+				 * @return array<string, mixed>
+				 */
+				public function jsonSerialize(): array {
+					return ['id' => 'e1', '@self' => ['id' => 'e1'], 'weigeringsgronden' => ['5.1.2.f']];
+				}
+			},
+			'x' => 'not-an-assessment',
+		];
+
+		$this->runStep();
+
+		$this->assertSame(1, $this->saves);
+		$this->assertSame(['5.1.2.g'], $this->store['e1']['weigeringsgronden']);
+		$this->assertArrayNotHasKey('@self', $this->store['e1']);
+		$this->assertStringContainsString('1 assessment(s) mapped, 0 with a code that could not be mapped, 0 could not be saved.', $this->lines[0]);
+	}//end testAnEntityRowIsMappedAndAnUnreadableRowSkipped()
+
+	/**
+	 * A save that fails is counted, not thrown.
+	 *
+	 * @return void
+	 */
+	public function testAFailedSaveIsCounted(): void {
+		$this->store = ['a1' => ['id' => 'a1', 'weigeringsgronden' => ['5.1.2.f']]];
+		$this->saveFails = true;
+
+		$this->runStep();
+
+		$this->assertSame(0, $this->saves);
+		$this->assertSame(['5.1.2.f'], $this->store['a1']['weigeringsgronden']);
+		$this->assertStringContainsString('0 assessment(s) mapped, 0 with a code that could not be mapped, 1 could not be saved.', $this->lines[0]);
+	}//end testAFailedSaveIsCounted()
 }//end class
