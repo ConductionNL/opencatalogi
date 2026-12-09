@@ -94,6 +94,37 @@ webpackConfig.module.rules.push({
 	use: ['style-loader', 'css-loader', 'sass-loader'],
 })
 
+// Fixes to `@conduction/nextcloud-vue` for this release, without updating the
+// package: a newer library would bring every change since 2.129.0 along with
+// the fix. Each entry swaps one module of the installed `dist/esm` for a file in
+// `src/patches/nextcloud-vue/` at the same path, which wraps the original.
+// Only imports made from inside the library are swapped, so a patch's own
+// import of the original still reaches it. Drop an entry once the library
+// carries the fix and the app updates.
+const libraryEsm = path.resolve(
+	__dirname,
+	'node_modules/@conduction/nextcloud-vue/dist/esm',
+)
+const libraryPatches = {
+	// OpenRegister stores a lock's end as `expiration`; the library read `expiresAt`, so expired locks kept their padlock.
+	'utils/objectLock.js': 'src/patches/nextcloud-vue/utils/objectLock.js',
+}
+const libraryPatchPlugin = new webpack.NormalModuleReplacementPlugin(
+	/\.js$/,
+	(resource) => {
+		if (!resource.context?.startsWith(libraryEsm)) {
+			return
+		}
+		const target = path
+			.relative(libraryEsm, path.resolve(resource.context, resource.request))
+			.split(path.sep)
+			.join('/')
+		if (libraryPatches[target]) {
+			resource.request = path.resolve(__dirname, libraryPatches[target])
+		}
+	},
+)
+
 // `@nextcloud/vue` reads the build-time `appName` / `appVersion` constants
 // to identify the host app in console messages and telemetry. The base config
 // sets these defines but our `webpackConfig.plugins` replacement below drops
@@ -107,6 +138,7 @@ webpackConfig.plugins = [
 	new webpack.DefinePlugin({
 		appVersion: JSON.stringify(process.env.npm_package_version),
 	}),
+	libraryPatchPlugin,
 ]
 
 // Use local source when available (monorepo dev), otherwise fall back to the

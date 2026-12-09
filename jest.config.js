@@ -3,6 +3,10 @@ module.exports = {
 		// `@vue/vue2-jest` compiles SFCs with `vue-template-compiler`, which was
 		// dropped with Vue 2. Its Vue 3 counterpart uses `@vue/compiler-sfc`.
 		'^.+\\.vue$': '@vue/vue3-jest',
+		// .babelrc does not reach into node_modules, so the library modules the
+		// local patches wrap get their preset here (see transformIgnorePatterns).
+		'node_modules[/\\\\]@conduction[/\\\\]nextcloud-vue[/\\\\]dist[/\\\\]esm[/\\\\]utils[/\\\\].+\\.js$':
+			['babel-jest', { presets: ['@babel/preset-env'] }],
 		'^.+\\.js$': 'babel-jest',
 		'^.+\\.ts$': 'ts-jest',
 		'.+\\.(css|styl|less|sass|scss|png|jpg|ttf|woff|woff2)$':
@@ -20,6 +24,12 @@ module.exports = {
 		},
 	},
 	moduleFileExtensions: ['js', 'json', 'vue', 'ts'],
+	// The local library patches (webpack.config.js `libraryPatches`) wrap modules
+	// of the library's ESM dist, so their specs need those modules transformed.
+	// Either separator, as Jest matches Windows paths with backslashes.
+	transformIgnorePatterns: [
+		'[/\\\\]node_modules[/\\\\](?!@conduction[/\\\\]nextcloud-vue[/\\\\]dist[/\\\\]esm[/\\\\]utils[/\\\\])',
+	],
 	testEnvironment: 'jest-environment-jsdom',
 	// Jest owns the unit specs under src/**. tests/e2e/** belongs to Playwright
 	// (npm run test:e2e) and tests/vitest/** to Vitest (npm run test:unit) —
