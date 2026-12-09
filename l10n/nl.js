@@ -300,8 +300,6 @@ OC.L10N.register(
         "Background": "Achtergrond",
         "Catalog": "Catalogus",
         "Catalog edit": "Catalogus bewerken",
-        "Catalog is being added...": "Catalogus wordt toegevoegd...",
-        "Catalog is being edited...": "Catalogus wordt bewerkt...",
         "Catalog successfully added": "Catalogus succesvol toegevoegd",
         "Catalog successfully edited": "Catalogus succesvol bewerkt",
         "Catalog:": "Catalogus:",
@@ -1531,7 +1529,9 @@ OC.L10N.register(
         "Simple: name, summary, updated": "Eenvoudig: naam, samenvatting, bijgewerkt",
         "Which columns the catalogue's publications table shows. Without a choice, a catalogue whose schemas have a publication date shows name, status, files and updated, and any other catalogue name, summary and updated.": "Welke kolommen de publicatietabel van de catalogus toont. Zonder keuze toont een catalogus waarvan de schema's een publicatiedatum hebben naam, status, bestanden en bijgewerkt, en elke andere catalogus naam, samenvatting en bijgewerkt.",
         "Shared by all schemas": "Gedeeld door alle schema's",
-        "Shared by most schemas": "Gedeeld door de meeste schema's"
+        "Shared by most schemas": "Gedeeld door de meeste schema's",
+        "The catalog could not be published.": "De catalogus kon niet worden gepubliceerd.",
+        "The catalog could not be depublished.": "De catalogus kon niet worden gedepubliceerd."
     },
     "nplurals=2; plural=(n != 1);"
 )

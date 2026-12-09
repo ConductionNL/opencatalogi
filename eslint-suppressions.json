@@ -349,12 +349,6 @@
     }
   },
   "src/modals/catalog/CatalogModal.vue": {
-    "@nextcloud/l10n-enforce-ellipsis": {
-      "count": 2
-    },
-    "@typescript-eslint/no-this-alias": {
-      "count": 2
-    },
     "vue/prefer-define-options": {
       "count": 1
     }

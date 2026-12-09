@@ -15,6 +15,7 @@ const { isAdmin } = useIsAdmin()
 				: t('opencatalogi', 'Add Catalog')
 		"
 		:labelId="isEdit ? 'editCatalogModal' : 'addCatalogModal'"
+		:noClose="isSaving"
 		@close="closeModal">
 		<div class="modal__content">
 			<div
@@ -56,29 +57,33 @@ const { isAdmin } = useIsAdmin()
 					<p>{{ objectStore.getState('catalog').error }}</p>
 				</NcNoteCard>
 			</div>
+			<NcNoteCard
+				v-if="publishError"
+				type="error"
+				data-testid="catalog-publish-error">
+				<p>{{ publishError }}</p>
+			</NcNoteCard>
+			<!-- While a save runs the form stays in view, with every field disabled. -->
 			<div
-				v-if="
-					objectStore.getState('catalog').success === null
-					&& !objectStore.isLoading('catalog')
-				"
+				v-if="objectStore.getState('catalog').success === null"
 				class="form-group">
 				<NcTextField
 					v-model="catalogi.title"
-					:disabled="objectStore.isLoading('catalog')"
+					:disabled="isSaving"
 					:label="t('opencatalogi', 'Title*')"
 					maxlength="255"
 					:error="!!inputValidation.fieldErrors?.['title']"
 					:helperText="inputValidation.fieldErrors?.['title']?.[0]" />
 				<NcTextField
 					v-model="catalogi.summary"
-					:disabled="objectStore.isLoading('catalog')"
+					:disabled="isSaving"
 					:label="t('opencatalogi', 'Summary')"
 					maxlength="255"
 					:error="!!inputValidation.fieldErrors?.['summary']"
 					:helperText="inputValidation.fieldErrors?.['summary']?.[0]" />
 				<NcTextField
 					v-model="catalogi.description"
-					:disabled="objectStore.isLoading('catalog')"
+					:disabled="isSaving"
 					:label="t('opencatalogi', 'Description')"
 					maxlength="255"
 					:error="!!inputValidation.fieldErrors?.['description']"
@@ -87,7 +92,7 @@ const { isAdmin } = useIsAdmin()
 					" />
 				<NcTextField
 					v-model="catalogi.slug"
-					:disabled="objectStore.isLoading('catalog')"
+					:disabled="isSaving"
 					:label="t('opencatalogi', 'Slug*')"
 					maxlength="255"
 					:error="!!inputValidation.fieldErrors?.['slug']"
@@ -101,7 +106,7 @@ const { isAdmin } = useIsAdmin()
 					:placeholder="t('opencatalogi', 'publications')" />
 				<NcCheckboxRadioSwitch
 					v-model="catalogi.listed"
-					:disabled="objectStore.isLoading('catalog')"
+					:disabled="isSaving"
 					:label="t('opencatalogi', 'Publicly available')">
 					{{ t('opencatalogi', 'Publicly available') }}
 				</NcCheckboxRadioSwitch>
@@ -109,18 +114,18 @@ const { isAdmin } = useIsAdmin()
 					v-model="selectedOrganization"
 					:options="organizationOptions"
 					:inputLabel="t('opencatalogi', 'Organization')"
-					:disabled="objectStore.isLoading('catalog')" />
+					:disabled="isSaving" />
 				<NcSelect
 					v-model="selectedRegisters"
 					:options="registerOptions"
 					:inputLabel="t('opencatalogi', 'Registers*')"
-					:disabled="objectStore.isLoading('catalog')"
+					:disabled="isSaving"
 					multiple />
 				<NcSelect
 					v-model="selectedSchemas"
 					:options="schemaOptions"
 					:inputLabel="t('opencatalogi', 'Schemas*')"
-					:disabled="objectStore.isLoading('catalog')"
+					:disabled="isSaving"
 					:keepOpen="true"
 					multiple />
 				<NcSelect
@@ -128,24 +133,24 @@ const { isAdmin } = useIsAdmin()
 					:options="statusOptions"
 					labelAttribute="label"
 					:inputLabel="t('opencatalogi', 'Status*')"
-					:disabled="objectStore.isLoading('catalog')" />
+					:disabled="isSaving" />
 				<NcSelect
 					v-model="selectedTableLayout"
 					:options="tableLayoutOptions"
 					labelAttribute="label"
 					:clearable="false"
 					:inputLabel="t('opencatalogi', 'Table layout')"
-					:disabled="objectStore.isLoading('catalog')"
+					:disabled="isSaving"
 					data-testid="catalog-table-layout" />
 				<NcCheckboxRadioSwitch
 					v-model="catalogi.hasWooSitemap"
-					:disabled="objectStore.isLoading('catalog')"
+					:disabled="isSaving"
 					:label="t('opencatalogi', 'Has Woo Sitemap')">
 					{{ t('opencatalogi', 'Requires Woo sitemap') }}
 				</NcCheckboxRadioSwitch>
 				<NcCheckboxRadioSwitch
 					v-model="catalogi.hasOoapi"
-					:disabled="objectStore.isLoading('catalog')"
+					:disabled="isSaving"
 					:label="t('opencatalogi', 'Has OOAPI 5.0 publication')">
 					{{
 						t(
@@ -156,7 +161,7 @@ const { isAdmin } = useIsAdmin()
 				</NcCheckboxRadioSwitch>
 				<NcCheckboxRadioSwitch
 					v-model="catalogi.showWithheld"
-					:disabled="objectStore.isLoading('catalog')"
+					:disabled="isSaving"
 					data-testid="catalog-show-withheld">
 					{{
 						t(
@@ -168,18 +173,14 @@ const { isAdmin } = useIsAdmin()
 				<CatalogStaffAccessFields
 					v-if="isAdmin"
 					v-model="catalogi.staffAccess"
-					:disabled="objectStore.isLoading('catalog')" />
-			</div>
-			<div v-if="objectStore.isLoading('catalog')" class="loading-status">
-				<NcLoadingIcon :size="20" />
-				<span>{{
-					isEdit
-						? t('opencatalogi', 'Catalog is being edited...')
-						: t('opencatalogi', 'Catalog is being added...')
-				}}</span>
+					:disabled="isSaving" />
 			</div>
 			<div class="modalActions">
-				<NcButton class="modalCloseButton" @click="closeModal">
+				<!-- Closing cannot stop a running save, and its close timer would close whatever dialog is open by then. -->
+				<NcButton
+					class="modalCloseButton"
+					:disabled="isSaving"
+					@click="closeModal">
 					<template #icon>
 						<Cancel :size="20" />
 					</template>
@@ -189,19 +190,33 @@ const { isAdmin } = useIsAdmin()
 							: t('opencatalogi', 'Cancel')
 					}}
 				</NcButton>
+				<!-- Publishing sets only the publication date, so it leaves the form and the dialog open. -->
 				<NcButton
-					v-if="
-						objectStore.getState('catalog').success === null
-						&& !objectStore.isLoading('catalog')
-					"
+					v-if="isEdit && objectStore.getState('catalog').success === null"
+					:disabled="isSaving || isPublishing"
+					data-testid="catalog-publish"
+					@click="togglePublished">
+					<template #icon>
+						<NcLoadingIcon v-if="isPublishing" :size="20" />
+						<PublishOff v-else-if="isPublished" :size="20" />
+						<Publish v-else :size="20" />
+					</template>
+					{{
+						isPublished
+							? t('opencatalogi', 'Depublish')
+							: t('opencatalogi', 'Publish')
+					}}
+				</NcButton>
+				<NcButton
+					v-if="objectStore.getState('catalog').success === null"
 					:title="inputValidation.errorMessages?.[0]"
-					:disabled="
-						!inputValidation.success || objectStore.isLoading('catalog')
-					"
+					:disabled="!inputValidation.success || isSaving || isPublishing"
 					variant="primary"
+					data-testid="catalog-save"
 					@click="saveCatalog">
 					<template #icon>
-						<ContentSaveOutline :size="20" />
+						<NcLoadingIcon v-if="isSaving" :size="20" />
+						<ContentSaveOutline v-else :size="20" />
 					</template>
 					{{
 						isEdit ? t('opencatalogi', 'Save') : t('opencatalogi', 'Add')
@@ -225,6 +240,8 @@ import {
 } from '@nextcloud/vue'
 import Cancel from 'vue-material-design-icons/Cancel.vue'
 import ContentSaveOutline from 'vue-material-design-icons/ContentSaveOutline.vue'
+import Publish from 'vue-material-design-icons/Publish.vue'
+import PublishOff from 'vue-material-design-icons/PublishOff.vue'
 import CatalogStaffAccessFields from '../../components/CatalogStaffAccessFields.vue'
 import { Catalogi } from '../../entities/index.js'
 import { sortOptionsByLabel } from '../../services/sortOptionsByLabel.js'
@@ -243,6 +260,8 @@ export default {
 		// Icons
 		ContentSaveOutline,
 		Cancel,
+		Publish,
+		PublishOff,
 	},
 
 	data() {
@@ -268,6 +287,11 @@ export default {
 			selectedRegisters: [],
 			selectedSchemas: [],
 			hasUpdated: false,
+			// The store keeps its loading flag under `catalog_<id>` or `catalog_create`, so the dialog tracks its own save.
+			isSaving: false,
+			// A publish or depublish sends only the date, so it locks Save and its own button, not the form.
+			isPublishing: false,
+			publishError: '',
 			statusOptions: [
 				{ id: 'development', label: 'Development' },
 				{ id: 'beta', label: 'Beta' },
@@ -280,6 +304,17 @@ export default {
 	computed: {
 		isEdit() {
 			return !!objectStore.getActiveObject('catalog')
+		},
+
+		/**
+		 * Whether the catalog is published: its publication date is set and not in the future. Only then can the public, and so a Woo site, read it.
+		 *
+		 * @return {boolean} True when published.
+		 * @spec openspec/changes/catalog-modal-publish-and-saving/specs/catalogs/spec.md#requirement-the-catalog-dialog-publishes-and-depublishes-the-catalog-cmp-001
+		 */
+		isPublished() {
+			const published = Date.parse(this.catalogi.published || '')
+			return !Number.isNaN(published) && published <= Date.now()
 		},
 
 		/** @spec openspec/changes/retrofit-2026-05-26-catalog-management/tasks.md#task-1 */
@@ -509,16 +544,50 @@ export default {
 			this.selectedOrganization = null
 			this.selectedRegisters = []
 			this.selectedSchemas = []
+			this.publishError = ''
 			// Reset the object store state
 			objectStore.setState('catalog', { success: null, error: null })
 		},
 
 		/**
-		 * Create or update the catalog via the object store.
+		 * Publish the catalog from now, or depublish it, by changing only its publication date. The form stays open and editable, so its unsaved changes are kept; the button turns into the other one as soon as the date is stored.
 		 *
-		 * @spec openspec/specs/catalogs/spec.md
+		 * @return {Promise<void>}
+		 * @spec openspec/changes/catalog-modal-publish-and-saving/specs/catalogs/spec.md#requirement-the-catalog-dialog-publishes-and-depublishes-the-catalog-cmp-001
 		 */
-		saveCatalog() {
+		async togglePublished() {
+			const id = this.catalogi.id
+			const depublish = this.isPublished
+			this.isPublishing = true
+			this.publishError = ''
+			try {
+				const stored = await objectStore.patchObject('catalog', id, {
+					published: depublish ? null : new Date().toISOString(),
+				})
+				// The dialog may have closed, or moved to another catalog, while the request ran.
+				if (this.catalogi.id === id) {
+					this.catalogi = {
+						...this.catalogi,
+						published: stored?.published,
+					}
+				}
+			} catch {
+				this.publishError = depublish
+					? t('opencatalogi', 'The catalog could not be depublished.')
+					: t('opencatalogi', 'The catalog could not be published.')
+			} finally {
+				this.isPublishing = false
+			}
+		},
+
+		/**
+		 * Create or update the catalog via the object store, keeping its publication date. While the request runs every field and button is disabled and Save shows a loading icon; a failed save unlocks the dialog, and the store's error shows.
+		 *
+		 * @return {Promise<void>}
+		 * @spec openspec/specs/catalogs/spec.md
+		 * @spec openspec/changes/catalog-modal-publish-and-saving/specs/catalogs/spec.md#requirement-the-catalog-dialog-locks-while-it-saves-cmp-002
+		 */
+		async saveCatalog() {
 			// Map selected objects to their IDs for saving
 			const registers = this.selectedRegisters.map((register) => register.id)
 			const schemas = this.selectedSchemas.map((schema) => schema.id)
@@ -536,26 +605,24 @@ export default {
 				filters: this.catalogi.filters || {},
 			})
 
-			if (this.isEdit) {
-				objectStore
-					.updateObject('catalog', catalogiItem.id, catalogiItem)
-					.then(() => {
-						// Wait for the user to read the feedback then close the model
-						const self = this
-						setTimeout(function () {
-							self.closeModal()
-						}, 2000)
-					})
-			} else {
-				delete catalogiItem.id
-
-				objectStore.createObject('catalog', catalogiItem).then(() => {
-					// Wait for the user to read the feedback then close the model
-					const self = this
-					setTimeout(function () {
-						self.closeModal()
-					}, 2000)
-				})
+			this.isSaving = true
+			try {
+				if (this.isEdit) {
+					await objectStore.updateObject(
+						'catalog',
+						catalogiItem.id,
+						catalogiItem,
+					)
+				} else {
+					delete catalogiItem.id
+					await objectStore.createObject('catalog', catalogiItem)
+				}
+				// Wait for the user to read the feedback then close the modal
+				setTimeout(() => this.closeModal(), 2000)
+			} catch {
+				// The store has set the error the dialog shows.
+			} finally {
+				this.isSaving = false
 			}
 		},
 	},

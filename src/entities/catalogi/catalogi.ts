@@ -43,6 +43,7 @@ export class Catalogi implements TCatalogi {
 	public showWithheld!: boolean
 	public staffAccess?: TCatalogStaffAccess
 	public tableLayout?: CatalogTableLayout
+	public published?: string
 
 	/**
 	 * @param data
@@ -79,6 +80,10 @@ export class Catalogi implements TCatalogi {
 		// Unset, the table layout follows the catalogue's schemas.
 		if (data?.tableLayout === 'publications' || data?.tableLayout === 'simple') {
 			this.tableLayout = data.tableLayout
+		}
+		// The date from which the public can read the catalogue; left out, a save clears it.
+		if (typeof data?.published === 'string' && data.published !== '') {
+			this.published = data.published
 		}
 	}
 
@@ -118,6 +123,7 @@ export class Catalogi implements TCatalogi {
 				})
 				.optional(),
 			tableLayout: z.enum(['publications', 'simple']).optional(),
+			published: z.string().optional(),
 		})
 
 		const result = schema.safeParse({

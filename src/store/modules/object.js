@@ -1717,6 +1717,35 @@ export const useObjectStore = defineStore('object', {
 		},
 
 		/**
+		 * Change some properties of an existing object and leave the rest as stored. A property sent as null is cleared. Unlike updateObject it leaves the type's success state alone, so a dialog that sets one property stays open on its form.
+		 *
+		 * @param {string} type Object type
+		 * @param {string} id Object ID
+		 * @param {object} data The properties to change
+		 * @return {Promise<object>} The object as stored after the change
+		 * @spec openspec/changes/catalog-modal-publish-and-saving/specs/catalogs/spec.md#requirement-the-catalog-dialog-publishes-and-depublishes-the-catalog-cmp-001
+		 */
+		async patchObject(type, id, data) {
+			const response = await fetch(this._constructApiUrl(type, id), {
+				method: 'PATCH',
+				headers: { 'Content-Type': 'application/json' },
+				body: JSON.stringify(data),
+			})
+			if (!response.ok) throw new Error(`Failed to patch ${type} object`)
+
+			const patchedObject = await response.json()
+			if (!this.objects[type]) this.objects[type] = {}
+			this.objects[type][id] = patchedObject
+			if (this.activeObjects[type]?.id === id) {
+				this.activeObjects = { ...this.activeObjects, [type]: patchedObject }
+			}
+
+			await this.fetchCollection(type)
+
+			return patchedObject
+		},
+
+		/**
 		 * Extract ID from a value that can be either a primitive or an object
 		 *
 		 * @param {string|number|object} value - The value to extract ID from

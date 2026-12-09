@@ -294,8 +294,6 @@ OC.L10N.register(
         "Blocked as an unsafe outbound target — check the configured public base URL.": "Blocked as an unsafe outbound target — check the configured public base URL.",
         "Catalog": "Catalog",
         "Catalog edit": "Catalog edit",
-        "Catalog is being added...": "Catalog is being added...",
-        "Catalog is being edited...": "Catalog is being edited...",
         "Catalog is not configured for publications": "Catalog is not configured for publications",
         "Catalog successfully added": "Catalog successfully added",
         "Catalog successfully edited": "Catalog successfully edited",
@@ -1576,7 +1574,9 @@ OC.L10N.register(
         "Simple: name, summary, updated": "Simple: name, summary, updated",
         "Which columns the catalogue's publications table shows. Without a choice, a catalogue whose schemas have a publication date shows name, status, files and updated, and any other catalogue name, summary and updated.": "Which columns the catalogue's publications table shows. Without a choice, a catalogue whose schemas have a publication date shows name, status, files and updated, and any other catalogue name, summary and updated.",
         "Shared by all schemas": "Shared by all schemas",
-        "Shared by most schemas": "Shared by most schemas"
+        "Shared by most schemas": "Shared by most schemas",
+        "The catalog could not be published.": "The catalog could not be published.",
+        "The catalog could not be depublished.": "The catalog could not be depublished."
     },
     "nplurals=2; plural=(n != 1);"
 )

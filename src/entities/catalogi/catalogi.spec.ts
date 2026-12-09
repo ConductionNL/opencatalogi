@@ -53,4 +53,18 @@ describe('Catalogi Store', () => {
 		expect(catalogi).toBeInstanceOf(Catalogi)
 		expect(catalogi.validate().success).toBe(false)
 	})
+
+	it('keeps the publication date, and leaves it out when there is none', () => {
+		const published = new Catalogi({
+			...mockCatalogi,
+			published: '2026-01-01T00:00:00.000Z',
+		})
+		expect(published.published).toBe('2026-01-01T00:00:00.000Z')
+		expect(published.validate().success).toBe(true)
+
+		for (const value of [null, '', undefined]) {
+			const unpublished = new Catalogi({ ...mockCatalogi, published: value })
+			expect(unpublished).not.toHaveProperty('published')
+		}
+	})
 })
