@@ -136,6 +136,43 @@ class AttachmentReadingCallersTest extends TestCase {
 		);
 	}//end testAutoPublishingAnAttachmentQueuesItsReading()
 
+	public function testUnresolvableRootAndQueueFallBackAndStillShare(): void {
+		$files = [['fileid' => 70, 'name' => 'scan.pdf', 'path' => 'files/scan.pdf', 'share_token' => '']];
+
+		$sharedPaths = [];
+		$fileService = $this->createMock(FileService::class);
+		$fileService->method('createShareLink')->willReturnCallback(
+			static function (string $path) use (&$sharedPaths): string {
+				$sharedPaths[] = $path;
+				return 'https://example.com/s/abc';
+			}
+		);
+		$fileMapper = $this->createMock(FileMapper::class);
+		$fileMapper->method('getFilesForObject')->willReturn($files);
+		$objects = $this->createMock(ObjectService::class);
+		$objects->method('find')->willReturn(new ObjectEntity());
+
+		$container = $this->createMock(ContainerInterface::class);
+		$container->method('get')->willReturnCallback(
+			static fn (string $id): object => match ($id) {
+				AttachmentReadingQueueInterface::class, IRootFolder::class => throw new \RuntimeException('not available: ' . $id),
+				'OCA\OpenRegister\Service\FileService' => $fileService,
+				'OCA\OpenRegister\Files\Db\FileMapper' => $fileMapper,
+				default => $objects,
+			}
+		);
+		$apps = $this->createMock(IAppManager::class);
+		$apps->method('getInstalledApps')->willReturn(['openregister']);
+
+		$service = new EventService($container, $apps, $this->createMock(SettingsService::class), new NullLogger());
+		$publish = new ReflectionMethod(EventService::class, 'publishObjectAttachments');
+		$result = $publish->invoke($service, ['@self' => ['uuid' => 'pub-uuid', 'id' => 9]]);
+
+		$this->assertSame(1, $result['published']);
+		$this->assertSame(['/OpenRegister/files/scan.pdf'], $sharedPaths, 'without a root folder the historical path is used');
+		$this->assertSame([], $this->queued);
+	}
+
 	public function testAttachingAWooDocumentQueuesTheReadingOfThePublishedCopy(): void {
 		$fileService = new CallersFakeFileService();
 		$queue = $this->queue();

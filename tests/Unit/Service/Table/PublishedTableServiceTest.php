@@ -475,6 +475,23 @@ class PublishedTableServiceTest extends TestCase {
 	}//end testFindTableReadsAsTheSystem()
 
 	/**
+	 * A table found as an entity is read through its serialisation; a found value that is no record is no table.
+	 *
+	 * @return void
+	 */
+	public function testFindTableSerialisesAnEntityAndRefusesANonRecord(): void {
+		$this->openRegister->found = new class () implements \JsonSerializable {
+			public function jsonSerialize(): array {
+				return ['id' => 't3', 'status' => 'ready'];
+			}
+		};
+		$this->assertSame(['id' => 't3', 'status' => 'ready'], $this->service->findTable(tableId: 't3'));
+
+		$this->openRegister->found = 'not a record';
+		$this->assertNull($this->service->findTable(tableId: 't4'));
+	}//end testFindTableSerialisesAnEntityAndRefusesANonRecord()
+
+	/**
 	 * A publication is readable only when OpenRegister finds it with RBAC on.
 	 *
 	 * @return void
