@@ -170,6 +170,22 @@ class DepublicationGoldenTest extends TestCase {
 	}//end testAnUnsetRegisterAnswersWithoutAServerPath()
 
 	/**
+	 * Taking a publication down with an unset register answers 503 before anything is read or stored.
+	 *
+	 * @return void
+	 */
+	public function testTakingDownWithAnUnsetRegisterAnswers503(): void {
+		$case = ['action' => 'depublish', 'fail' => 'config', 'params' => ['publication' => ['id' => 'p-1'], 'reason' => 'Publicatiefout.']];
+		$response = $this->controller(case: $case)->depublish();
+
+		$this->assertSame(expected: 503, actual: $response->getStatus());
+		$this->assertSame(expected: 'register_not_configured', actual: $response->getData()['error']);
+		$this->assertStringContainsString(needle: 'publication_register', haystack: (string)$response->getData()['detail']);
+		$this->assertNotContains(needle: ['objects' => 'getObjectService'], haystack: $this->log);
+
+	}//end testTakingDownWithAnUnsetRegisterAnswers503()
+
+	/**
 	 * The controller over recording doubles for one case.
 	 *
 	 * @param array<string, mixed> $case The case.

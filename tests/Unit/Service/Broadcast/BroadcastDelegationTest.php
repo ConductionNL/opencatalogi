@@ -75,10 +75,11 @@ class BroadcastDelegationTest extends TestCase {
 	 *
 	 * @param BroadcastWebhook|null $webhook The adapter double, or null for none.
 	 * @param array<string, string> $values  App-config values by key; any other key answers its default.
+	 * @param \Throwable|null $lookupFailure What the container throws instead of answering, or null.
 	 *
 	 * @return BroadcastService
 	 */
-	private function service(?BroadcastWebhook $webhook, array $values = []): BroadcastService {
+	private function service(?BroadcastWebhook $webhook, array $values = [], ?\Throwable $lookupFailure = null): BroadcastService {
 		$config = $this->createMock(originalClassName: IAppConfig::class);
 		$config->method('getValueString')->willReturnCallback(
 			static fn (string $app, string $key, string $default = ''): string => $values[$key] ?? $default
@@ -87,7 +88,11 @@ class BroadcastDelegationTest extends TestCase {
 			static fn (string $app, string $key, int $default = 0): int => $default
 		);
 		$container = $this->createMock(originalClassName: ContainerInterface::class);
-		$container->method('get')->willReturn($webhook);
+		if ($lookupFailure !== null) {
+			$container->method('get')->willThrowException($lookupFailure);
+		} else {
+			$container->method('get')->willReturn($webhook);
+		}
 		$appManager = $this->createMock(originalClassName: IAppManager::class);
 		$appManager->method('getAppInfo')->willReturn(['version' => '2.1.93']);
 
@@ -265,4 +270,21 @@ class BroadcastDelegationTest extends TestCase {
 
 		$this->assertSame(expected: BroadcastResult::STATUS_DELIVERED, actual: $result->status);
 	}//end testWithoutTheAdapterTheBroadcastIsDeliveredDirectly()
+
+	/**
+	 * A container that cannot find the adapter means the broadcast is delivered directly, with the deprecation warning.
+	 *
+	 * @return void
+	 */
+	public function testAnAdapterTheContainerCannotFindIsDeliveredDirectly(): void {
+		$this->client->expects($this->once())->method('post')->willReturn(new Response(status: 200));
+		$this->logger->expects($this->once())->method('warning')
+			->with($this->stringContains('OpenRegister does not offer per-target webhook delivery'));
+		$missing = new class ('no adapter') extends \RuntimeException implements \Psr\Container\NotFoundExceptionInterface {
+		};
+
+		$result = $this->service(webhook: null, lookupFailure: $missing)->enqueueBroadcast(url: self::PEER, directoryUrl: self::SELF);
+
+		$this->assertSame(expected: BroadcastResult::STATUS_DELIVERED, actual: $result->status);
+	}//end testAnAdapterTheContainerCannotFindIsDeliveredDirectly()
 }//end class

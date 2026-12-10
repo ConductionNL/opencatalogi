@@ -193,4 +193,16 @@ class StagingMiddlewareTest extends TestCase {
 		$this->expectExceptionObject($failure);
 		$this->middleware('staging', false)->afterException(new \stdClass(), 'x', $failure);
 	}//end testOtherExceptionsAreRethrown()
+
+	/**
+	 * An exception that is not a RuntimeException is rethrown even when it carries the closed marker.
+	 *
+	 * @return void
+	 */
+	public function testANonRuntimeExceptionIsRethrown(): void {
+		$failure = new \InvalidArgumentException('opencatalogi-staging-closed');
+
+		$this->expectExceptionObject($failure);
+		$this->middleware('staging', false)->afterException(new \stdClass(), 'x', $failure);
+	}//end testANonRuntimeExceptionIsRethrown()
 }//end class

@@ -176,6 +176,58 @@ class PublicationRelationsResponseTest extends TestCase {
 	}//end testAFailingLookupGivesNoRelations()
 
 	/**
+	 * A lookup that answers no list, or a guard that answers no list, adds nothing;
+	 * a row given as an entity is read through its serialisation.
+	 *
+	 * @spec openspec/changes/publication-relations-place-and-source-ids/specs/publications/spec.md#requirement-the-public-response-carries-the-relations-a-reader-may-see-req-prs-002
+	 */
+	public function testOddLookupAnswersAreSkippedAndEntityRowsAreRead(): void {
+		$entity = new class ($this->row(id: self::A, title: 'Entiteit', label: 'vervangt', direction: 'outgoing')) implements \JsonSerializable {
+			public function __construct(private array $data) {
+			}
+
+			public function jsonSerialize(): array {
+				return $this->data;
+			}
+		};
+		$objects = new class ($entity) {
+			public function __construct(private object $entity) {
+			}
+
+			public function getObjectUses(string $objectId, array $query, bool $_rbac, bool $_multitenancy): string {
+				return 'not a list';
+			}
+
+			public function getObjectUsedBy(string $objectId, array $query, bool $_rbac, bool $_multitenancy): array {
+				return ['results' => [$this->entity]];
+			}
+		};
+		$urls = $this->createMock(IURLGenerator::class);
+		$urls->method('getAbsoluteURL')->willReturnCallback(static fn (string $path): string => 'https://example.nl' . $path);
+		$relations = new PublicationRelations(queryService: $this->queryService, urlGenerator: $urls);
+
+		$this->assertSame(
+			[[
+				'type' => 'replaces',
+				'label' => 'vervangt',
+				'direction' => 'outgoing',
+				'id' => self::A,
+				'title' => 'Entiteit',
+				'url' => 'https://example.nl/index.php/apps/opencatalogi/api/woo/' . self::A,
+			]],
+			$relations->forPublication(objectService: $objects, publicationId: self::B, catalog: ['registers' => [1], 'schemas' => [3], 'catalogSlug' => 'woo'])
+		);
+
+		$queryService = $this->createMock(PublicationQueryServiceInterface::class);
+		$queryService->expects($this->once())->method('applyReadRuleGuardToRows')->willReturn(['results' => 'not rows']);
+		$this->assertSame(
+			[],
+			(new PublicationRelations(queryService: $queryService, urlGenerator: $urls))
+				->forPublication(objectService: $objects, publicationId: self::B, catalog: ['registers' => [1], 'schemas' => [3], 'catalogSlug' => 'woo'])
+		);
+	}//end testOddLookupAnswersAreSkippedAndEntityRowsAreRead()
+
+	/**
 	 * The relations of one publication in catalogue `woo` (registers 1, schemas 3).
 	 *
 	 * @param string $id The publication.

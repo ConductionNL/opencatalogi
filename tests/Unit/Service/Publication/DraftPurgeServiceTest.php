@@ -570,6 +570,22 @@ class DraftPurgeServiceTest extends TestCase {
 	}//end testAPublicationThatWasEverPublishedIsRefused()
 
 	/**
+	 * A published entry without a readable moment is still refused, with empty evidence.
+	 *
+	 * @return void
+	 */
+	public function testAPublishedEntryWithoutAReadableMomentIsRefusedWithoutEvidence(): void {
+		$this->trail = [
+			['changed' => ['status' => ['old' => 'published', 'new' => 'draft']], 'created' => 1760000000],
+		];
+
+		$refusal = $this->refusal();
+
+		$this->assertSame(expected: DraftPurgeRefusedException::PUBLISHED_IN_TRAIL, actual: $refusal->reason);
+		$this->assertSame(expected: '', actual: $refusal->evidence);
+	}//end testAPublishedEntryWithoutAReadableMomentIsRefusedWithoutEvidence()
+
+	/**
 	 * Atrail entity recording apublished create is refused.
 	 *
 	 * @return void

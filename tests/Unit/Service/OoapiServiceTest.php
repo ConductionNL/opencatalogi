@@ -408,4 +408,48 @@ class OoapiServiceTest extends TestCase {
 
 		$this->assertNull($this->service->getResource(new OoapiScope(['id' => 'catalog-1'], 'reg-1', 'schema-1'), 'course-1', 'courseId'));
 	}
+
+	/**
+	 * Without OpenRegister installed a read is logged and reads as absent, and a
+	 * collection reads as empty because no schema mapping resolves.
+	 *
+	 * @return void
+	 */
+	public function testWithoutOpenRegisterReadsAreAbsentAndCollectionsEmpty(): void {
+		$this->appManager->method('getInstalledApps')->willReturn(['files']);
+		$this->container->expects($this->never())->method('get');
+		$logged = [];
+		$this->logger->method('debug')->willReturnCallback(
+			static function (string $message, array $context) use (&$logged): void {
+				$logged[] = [$message, $context['error']];
+			}
+		);
+
+		$scope = new OoapiScope(['id' => 'catalog-1'], 'reg-1', 'schema-1');
+		$this->assertNull($this->service->getResource($scope, 'course-1', 'courseId'));
+		$this->assertSame(['items' => [], 'pageNumber' => 1, 'pageSize' => 50, 'hasNext' => false], $this->service->listCourses($scope, new OoapiPage(1, 50)));
+		$this->assertSame(
+			[
+				['[OoapiService] Resource not found', 'OpenRegister service is not available.'],
+				['[OoapiService] Could not resolve x-ooapi mapping', 'OpenRegister SchemaMapper is not available.'],
+			],
+			$logged
+		);
+	}
+
+	/**
+	 * A listed row that is neither an array nor a serialisable object maps from an empty object.
+	 *
+	 * @return void
+	 */
+	public function testAListedRowThatIsNoObjectMapsFromNothing(): void {
+		$objectService = $this->createMock(\OCA\OpenRegister\Service\ObjectService::class);
+		$objectService->method('searchObjectsPaginated')->willReturn(['results' => ['not an object', 42], 'next' => null]);
+		$this->wireOpenRegister($objectService, $this->courseSchemaMapper());
+
+		$result = $this->service->listCourses(new OoapiScope(['id' => 'catalog-1'], 'reg-1', 'schema-1'), new OoapiPage(1, 50));
+
+		$empty = (new OoapiMappingService())->buildResource(object: [], mapping: null, idField: 'courseId');
+		$this->assertSame([$empty, $empty], $result['items']);
+	}
 }

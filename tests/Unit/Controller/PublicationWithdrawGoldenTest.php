@@ -163,6 +163,27 @@ class PublicationWithdrawGoldenTest extends TestCase {
 	}//end testWithdrawMatchesTheRecording()
 
 	/**
+	 * A container that answers something other than the hotspot hold names no hotspot.
+	 *
+	 * @return void
+	 */
+	public function testAnUnexpectedHotspotServiceNamesNoHotspot(): void {
+		$container = $this->createMock(ContainerInterface::class);
+		$container->expects($this->once())->method('get')
+			->with(\OCA\OpenCatalogi\Service\RetentionHotspotHold::class)
+			->willReturn(new \stdClass());
+		$transitions = new PublicationTransitions(
+			$this->createMock(PublicationStateServiceInterface::class),
+			$this->createMock(DepublicationServiceInterface::class),
+			$container,
+			new RegisterAccess(new OpenRegisterLookup($container, $this->createMock(IAppManager::class)), $this->createMock(ServiceCatalogueServiceInterface::class))
+		);
+
+		$this->assertNull($transitions->archiveHotspotOf(publication: ['id' => 'p-1', 'themes' => ['theme-hot']]));
+
+	}//end testAnUnexpectedHotspotServiceNamesNoHotspot()
+
+	/**
 	 * The controller over recording doubles.
 	 *
 	 * @param array<string, mixed> $case The case.

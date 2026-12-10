@@ -93,7 +93,7 @@ class AgentTaskCompletionTest extends TestCase {
 	 *
 	 * @param string|null $user       The signed-in user, or null.
 	 * @param array       $rights     `publish` and `update`.
-	 * @param bool        $readable   Whether the publication reads.
+	 * @param bool|null   $readable   Whether the publication reads; null when the lookup finds nothing.
 	 * @param string|null $takeDownNo The take-down's refusal, or null.
 	 *
 	 * @return AgentTaskCompletion The service.
@@ -101,16 +101,16 @@ class AgentTaskCompletionTest extends TestCase {
 	private function service(
 		?string $user = 'publisher1',
 		array $rights = ['publish' => true, 'update' => true],
-		bool $readable = true,
+		?bool $readable = true,
 		?string $takeDownNo = null
 	): AgentTaskCompletion {
 		$objects = new class($readable) {
 			/**
 			 * Constructor.
 			 *
-			 * @param bool $readable Whether the publication reads.
+			 * @param bool|null $readable Whether the publication reads; null when the lookup finds nothing.
 			 */
-			public function __construct(private bool $readable) {
+			public function __construct(private ?bool $readable) {
 			}
 
 			/**
@@ -118,9 +118,13 @@ class AgentTaskCompletionTest extends TestCase {
 			 * @param mixed  $options The register and schema.
 			 * @param bool   $_rbac   Whether RBAC applies.
 			 *
-			 * @return object
+			 * @return object|null
 			 */
-			public function find(string $id, mixed $options, bool $_rbac = false): object {
+			public function find(string $id, mixed $options, bool $_rbac = false): ?object {
+				if ($this->readable === null) {
+					return null;
+				}
+
 				if ($this->readable === false || $_rbac === false) {
 					throw new RuntimeException(message: 'Object not found');
 				}
@@ -269,6 +273,7 @@ class AgentTaskCompletionTest extends TestCase {
 		$this->assertSame(expected: 'not_the_completer', actual: $this->service(user: 'someone-else')->complete(done: $done));
 		$this->assertSame(expected: 'not_the_completer', actual: $this->service(user: null)->complete(done: $done));
 		$this->assertSame(expected: 'not_found', actual: $this->service(readable: false)->complete(done: $done));
+		$this->assertSame(expected: 'not_found', actual: $this->service(readable: null)->complete(done: $done));
 		$this->assertSame(
 			expected: 'not_a_publisher',
 			actual: $this->service(rights: ['publish' => false, 'update' => true])->complete(done: $done)

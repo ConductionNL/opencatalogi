@@ -1424,6 +1424,38 @@ class HarvestFeedServiceTest extends TestCase {
 	}//end testAnUnknownPolicyOrOverrideIsRefusedOnItsField()
 
 	/**
+	 * With a cron reader loaded the next firing is its next run date in ATOM form,
+	 * and an expression the reader refuses has no next run. Runs in its own process
+	 * because it defines the reader class.
+	 *
+	 * @runInSeparateProcess
+	 * @preserveGlobalState disabled
+	 *
+	 * @return void
+	 */
+	public function testTheNextRunComesFromTheCronReader(): void {
+		eval(
+			'namespace Cron; class CronExpression {
+				public function __construct(private string $expression) {
+					if ($expression === "not a cron") { throw new \\InvalidArgumentException("bad cron"); }
+				}
+				public function getNextRunDate(\\DateTimeInterface $now): \\DateTimeImmutable {
+					return new \\DateTimeImmutable("2026-12-11T03:15:00+00:00");
+				}
+			}'
+		);
+		$flows = new \OCA\OpenCatalogi\Service\Harvest\HarvestFeedFlow(openRegister: $this->lookup());
+		$this->flowMapper->stored['flow-7'] = self::storedFlow(uuid: 'flow-7', cron: '15 3 * * *');
+		$this->flowMapper->stored['flow-8'] = self::storedFlow(uuid: 'flow-8', cron: 'not a cron');
+
+		$this->assertSame(
+			expected: '2026-12-11T03:15:00+00:00',
+			actual: $flows->statusOf(source: self::storedSource(application: 'opencatalogi', flowId: 'flow-7'))['nextRun']
+		);
+		$this->assertNull(actual: $flows->statusOf(source: self::storedSource(application: 'opencatalogi', flowId: 'flow-8'))['nextRun']);
+	}//end testTheNextRunComesFromTheCronReader()
+
+	/**
 	 * The flow part of the status when the source names no flow getter, the runs
 	 * cannot be read, or the flow never ran.
 	 *

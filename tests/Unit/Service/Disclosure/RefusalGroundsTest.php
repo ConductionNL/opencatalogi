@@ -236,4 +236,62 @@ class RefusalGroundsTest extends TestCase {
 			'the vendored refusal grounds snapshot is older than the one dossiq ships: copy it again'
 		);
 	}//end testTheVendoredSnapshotMatchesDossiqsShape()
+
+	/**
+	 * Without a container or app manager dossiq is never asked, and the snapshot answers.
+	 *
+	 * @return void
+	 */
+	public function testWithoutWiringTheSnapshotAnswers(): void {
+		$service = new RefusalGrounds();
+
+		$this->assertFalse($service->fromDossiq());
+		$this->assertContains('5.1.2.e', $service->citableCodes());
+	}//end testWithoutWiringTheSnapshotAnswers()
+
+	/**
+	 * dossiq answering something that is no list is a failure, not an empty list.
+	 *
+	 * @return void
+	 */
+	public function testADossiqAnswerThatIsNoListIsRefused(): void {
+		$dossiq = new class {
+			/**
+			 * @return mixed Not a list.
+			 */
+			public function list(): mixed {
+				return 'nothing';
+			}
+		};
+		$container = $this->createMock(ContainerInterface::class);
+		$container->method('get')->with(RefusalGrounds::DOSSIQ_CLASS)->willReturn($dossiq);
+		$apps = $this->createMock(IAppManager::class);
+		$apps->method('isEnabledForAnyone')->with('dossiq')->willReturn(true);
+
+		$this->expectException(RefusalGroundsUnavailableException::class);
+		$this->expectExceptionMessage('dossiq answered no list of refusal grounds.');
+
+		(new RefusalGrounds(container: $container, appManager: $apps, snapshotPath: '/nonexistent/snapshot.json'))->list();
+	}//end testADossiqAnswerThatIsNoListIsRefused()
+
+	/**
+	 * A readable snapshot without a grounds list is a failure, not an empty list.
+	 *
+	 * @return void
+	 */
+	public function testASnapshotWithoutGroundsIsRefused(): void {
+		$path = (string)tempnam(sys_get_temp_dir(), 'grounds');
+		file_put_contents($path, '{"version": "2026-10-09"}');
+
+		try {
+			$service = $this->withoutDossiq(snapshotPath: $path);
+			$this->assertSame('2026-10-09', $service->snapshotVersion());
+
+			$this->expectException(RefusalGroundsUnavailableException::class);
+			$this->expectExceptionMessage('The vendored refusal grounds snapshot holds no grounds.');
+			$service->list();
+		} finally {
+			unlink($path);
+		}
+	}//end testASnapshotWithoutGroundsIsRefused()
 }//end class

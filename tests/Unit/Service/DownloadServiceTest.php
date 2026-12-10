@@ -485,6 +485,44 @@ class DownloadServiceTest extends \PHPUnit\Framework\TestCase {
 
 	}//end testCreatePublicationFileWithoutTitle()
 
+	/**
+	 * Answers a 500 when the rendered PDF cannot be read back from its render file.
+	 *
+	 * @return void
+	 */
+	public function testCreatePublicationFileRenderFileUnreadable(): void {
+		$objectService = $this->createObjectServiceMock();
+
+		$mpdf = $this->createMock(\Mpdf\Mpdf::class);
+		// Writes nothing, so reading the render file back fails.
+		$mpdf->method('Output')->willReturn('');
+
+		$this->fileService->method('createPdf')->willReturn($mpdf);
+
+		$warnings = [];
+		set_error_handler(
+			static function (int $errno, string $errstr) use (&$warnings): bool {
+				$warnings[] = $errstr;
+				return true;
+			}
+		);
+		try {
+			$result = $this->downloadService->createPublicationFile(
+				$objectService,
+				'8',
+				['download' => true, 'publication' => ['id' => '8', 'title' => 'Unread']]
+			);
+		} finally {
+			restore_error_handler();
+		}
+
+		$this->assertInstanceOf(JSONResponse::class, $result);
+		$this->assertSame(500, $result->getStatus());
+		$this->assertSame(['error' => 'Failed to read the rendered publication metadata PDF'], $result->getData());
+		$this->assertNotEmpty($warnings);
+
+	}//end testCreatePublicationFileRenderFileUnreadable()
+
 	// phpcs:enable CustomSniffs.Functions.NamedParameters
 
 }//end class

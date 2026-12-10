@@ -71,6 +71,20 @@ class PublicationDocumentCountTest extends TestCase {
 	private bool $fileMapper = true;
 
 	/**
+	 * Whether OpenRegister is installed.
+	 *
+	 * @var boolean
+	 */
+	private bool $installed = true;
+
+	/**
+	 * Whether ObjectService::find() finds nothing.
+	 *
+	 * @var boolean
+	 */
+	public bool $publicationMissing = false;
+
+	/**
 	 * The reference queries sent.
 	 *
 	 * @var list<array<string, mixed>>
@@ -95,7 +109,7 @@ class PublicationDocumentCountTest extends TestCase {
 		$container->method('get')->willReturn($this->mapperDouble());
 
 		$lookup = $this->createMock(originalClassName: OpenRegisterLookupInterface::class);
-		$lookup->method('isInstalled')->willReturn(true);
+		$lookup->method('isInstalled')->willReturnCallback(fn (): bool => $this->installed);
 		$lookup->method('objectService')->willReturn($this->objectServiceDouble());
 
 		$config = $this->createMock(originalClassName: IAppConfig::class);
@@ -179,10 +193,14 @@ class PublicationDocumentCountTest extends TestCase {
 			 *
 			 * @param string $id The id.
 			 *
-			 * @return object The object.
+			 * @return object|null The object, or null when it is missing.
 			 */
-			public function find(string $id): object {
+			public function find(string $id): ?object {
 				$this->test->found[] = $id;
+				if ($this->test->publicationMissing === true) {
+					return null;
+				}
+
 				return new \stdClass();
 			}//end find()
 
@@ -316,4 +334,20 @@ class PublicationDocumentCountTest extends TestCase {
 		$this->assertSame(expected: 0, actual: $this->counter()->count(id: ''));
 		$this->assertSame(expected: [], actual: $this->queries);
 	}//end testAnEmptyIdCountsZero()
+
+	/**
+	 * A publication that cannot be found has no files; without OpenRegister no reference is searched.
+	 *
+	 * @return void
+	 */
+	public function testAMissingPublicationAndAMissingOpenRegisterCountZero(): void {
+		$this->files = [['id' => 1]];
+		$this->references = [['publication' => 'p1']];
+		$this->publicationMissing = true;
+		$this->installed = false;
+
+		$this->assertSame(expected: 0, actual: $this->counter()->count(id: 'p1'));
+		$this->assertSame(expected: ['p1'], actual: $this->found);
+		$this->assertSame(expected: [], actual: $this->queries);
+	}//end testAMissingPublicationAndAMissingOpenRegisterCountZero()
 }//end class

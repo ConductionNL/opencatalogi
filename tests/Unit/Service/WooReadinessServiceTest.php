@@ -751,4 +751,52 @@ XML;
 			new ReadinessSections(fieldMapper: new \OCA\OpenCatalogi\Service\Disclosure\PublicationIndexFieldMapper($dispatcher))
 		);
 	}
+
+	public function testRunWhenEnabledMakesNoRequestAndReturnsNullWithoutWooCatalogs(): void {
+		$this->settingsService->method('getSettings')->willReturn(['configuration' => []]);
+
+		$this->client->expects($this->never())->method('get');
+		$this->config->expects($this->never())->method('setValueString');
+
+		$this->assertNull($this->service->runWhenEnabled());
+	}
+
+	public function testRunWhenEnabledRunsAndPersistsTheCheckWithAWooCatalog(): void {
+		$this->configureCatalogs([$this->mockCatalog('demo-catalog')]);
+		$this->client->method('get')->willReturn($this->mockResponse(404, ''));
+
+		$this->config->expects($this->once())->method('setValueString')
+			->with('opencatalogi', 'woo_readiness_report', $this->isType('string'));
+
+		$report = $this->service->runWhenEnabled();
+
+		$this->assertIsArray($report);
+		$this->assertSame('not-ready', $report['verdict']);
+	}
+
+	public function testGetPersistedReportIsNullForAStoredValueThatIsNoJsonObject(): void {
+		$this->config->method('getValueString')->willReturn('not-json');
+
+		$this->assertNull($this->service->getPersistedReport());
+	}
+
+	public function testAnEmptySitemapindexBodyIsInvalidXml(): void {
+		$this->configureCatalogs([$this->mockCatalog('demo-catalog')]);
+
+		$this->client->method('get')->willReturnCallback(
+			function (string $url) {
+				if (str_ends_with($url, '/robots.txt') === true) {
+					return $this->mockResponse(200, "Sitemap: $url/apps/opencatalogi/api/demo-catalog/sitemaps/x\n");
+				}
+
+				return $this->mockResponse(200, "  \n ");
+			}
+		);
+
+		$byId = array_column($this->service->runCheck()['checks'], null, 'id');
+
+		$this->assertSame('fail', $byId['sitemapindex:demo-catalog']['status']);
+		$this->assertSame('invalid-xml', $byId['sitemapindex:demo-catalog']['reason']);
+		$this->assertSame('sitemapindex-invalid', $byId['category-sitemap:demo-catalog']['reason']);
+	}
 }

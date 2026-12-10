@@ -846,6 +846,25 @@ class ListingsControllerTest extends TestCase {
 	}//end testUpdateReturnsUpdatedListing()
 
 	/**
+	 * Update() merges the allow-listed body over a stored listing entity, keeping its other fields.
+	 *
+	 * @return void
+	 */
+	public function testUpdateMergesTheBodyOverTheStoredEntity(): void {
+		$mockObjService = $this->mockObjectService();
+		$stored = new \OCA\OpenRegister\Db\ObjectEntity();
+		$stored->setObject(['title' => 'Old title', 'status' => 'active']);
+		$mockObjService->method('find')->willReturn($stored);
+		$mockObjService->expects($this->once())->method('saveObject')
+			->with($this->callback(static fn (array $object): bool => $object['title'] === 'New title' && $object['status'] === 'active'))
+			->willReturn(new \OCA\OpenRegister\Db\ObjectEntity());
+		$this->configureListingScope();
+		$this->request->method('getParams')->willReturn(['title' => 'New title']);
+
+		$this->assertSame(200, $this->controller->update('123')->getStatus());
+	}//end testUpdateMergesTheBodyOverTheStoredEntity()
+
+	/**
 	 * Wire up config mocks so the destroy() fail-closed guard on empty
 	 * listing_register/listing_schema doesn't fire — the guard was added in
 	 * WOO-515 to prevent silent unscoped delete when config is missing.
@@ -1044,6 +1063,23 @@ class ListingsControllerTest extends TestCase {
 
 		$this->assertSame(expected: 400, actual: $response->getStatus());
 	}//end testSynchroniseOneListingWithoutADirectoryAnswers400()
+
+	/**
+	 * Synchronise() with an id answers 503 when the listing register is not configured, and syncs nothing.
+	 *
+	 * @return void
+	 */
+	public function testSynchroniseOneListingWithoutAListingRegisterAnswers503(): void {
+		$objects = $this->mockObjectService();
+		$objects->expects($this->never())->method('find');
+		$this->configureListingScope(register: '', schema: '');
+		$this->directoryService->expects($this->never())->method('syncDirectory');
+
+		$response = $this->controller->synchronise(id: 'listing-1');
+
+		$this->assertSame(expected: 503, actual: $response->getStatus());
+		$this->assertSame(expected: 'register_not_configured', actual: $response->getData()['error']);
+	}//end testSynchroniseOneListingWithoutAListingRegisterAnswers503()
 
 	/**
 	 * Add() carries the `#[AuthorizedAdminSetting]` admin gate (DIR-005).

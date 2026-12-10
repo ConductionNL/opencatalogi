@@ -673,6 +673,29 @@ class RetentionServiceTest extends TestCase {
 		$this->assertSame(expected: 'pending', actual: $rows[1]['actionTaken']);
 	}//end testTheReportNamesTheHotspot()
 
+	/**
+	 * When OpenRegister is gone by the time a row is enriched, the row is kept without a hotspot note.
+	 *
+	 * @return void
+	 */
+	public function testTheReportKeepsARowWhenTheObjectServiceIsGoneForTheHotspot(): void {
+		$this->fake->themes = ['theme-hot' => ['id' => 'theme-hot', 'title' => 'Herindeling gemeente', 'archiveHotspot' => true]];
+		$this->fake->objects = [
+			['id' => 'p11', 'title' => 'Besluit herindeling', 'themes' => ['theme-hot']],
+		];
+
+		$service = $this->getMockBuilder(RetentionService::class)
+			->setConstructorArgs([$this->config, $this->container, $this->userSession, $this->logger])
+			->onlyMethods(['getObjectService'])
+			->getMock();
+		$service->expects($this->exactly(2))->method('getObjectService')->willReturnOnConsecutiveCalls($this->fake, null);
+
+		$rows = $service->buildReport();
+
+		$this->assertCount(expectedCount: 1, haystack: $rows);
+		$this->assertSame(expected: 'pending', actual: $rows[0]['actionTaken']);
+	}//end testTheReportKeepsARowWhenTheObjectServiceIsGoneForTheHotspot()
+
 	public function testRecordHumanDecisionRequiresRationale(): void {
 		$this->expectException(\RuntimeException::class);
 		$this->service->recordHumanDecision('p1', 'extend', '   ', 12);

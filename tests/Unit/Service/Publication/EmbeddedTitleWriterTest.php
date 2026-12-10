@@ -186,6 +186,25 @@ class EmbeddedTitleWriterTest extends TestCase {
 	}//end testADocxCarriesThePublisherInCustomProperties()
 
 	/**
+	 * The custom-properties relationship takes the first free `rId` when the next number is taken.
+	 *
+	 * @spec openspec/changes/archive/2026-11-29-publications-name-their-responsible-organisation/tasks.md#task-2.2c
+	 */
+	public function testTheCustomPartRelationshipSkipsATakenId(): void {
+		$docx = self::package([
+			'[Content_Types].xml' => '<?xml version="1.0"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"/>',
+			'_rels/.rels' => '<?xml version="1.0"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="t" Target="a.xml"/><Relationship Id="rId3" Type="t" Target="b.xml"/><Relationship Id="rId4" Type="t" Target="c.xml"/></Relationships>',
+			'docProps/core.xml' => '<?xml version="1.0" encoding="UTF-8"?><cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/"/>',
+		]);
+		$outcome = $this->writer()->write(file: $this->file($docx), facts: self::withPublisher());
+
+		$this->assertSame(EmbeddedTitleWriter::WRITTEN, $outcome['status']);
+		$rels = self::part((string)$this->written, '_rels/.rels');
+		$this->assertStringContainsString('Id="rId5" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/custom-properties" Target="docProps/custom.xml"', $rels);
+		$this->assertSame(1, substr_count($rels, 'Id="rId4"'));
+	}//end testTheCustomPartRelationshipSkipsATakenId()
+
+	/**
 	 * A docx that has custom properties keeps them and gets the publisher's after the highest `pid`.
 	 *
 	 * @spec openspec/changes/archive/2026-11-29-publications-name-their-responsible-organisation/tasks.md#task-2.2c
@@ -291,6 +310,23 @@ class EmbeddedTitleWriterTest extends TestCase {
 		$this->assertStringNotContainsString('concept v3', $info);
 		$this->assertStringContainsString('/ID [<0123456789ABCDEF0123456789ABCDEF>', PdfReadBack::lastTrailer((string)$this->written));
 	}//end testTheUpdatePointsBackAtTheLastCrossReferenceAndKeepsTheOtherInfoEntries()
+
+	/**
+	 * A PDF without an Info dictionary whose last byte is no line end gets a fresh Info with only the title,
+	 * appended on a line of its own after the original bytes.
+	 *
+	 * @return void
+	 */
+	public function testAPdfWithoutInfoOrFinalLineEndGetsAFreshInfoOnItsOwnLine(): void {
+		$before = rtrim(str_replace(' /Info 5 0 R', '', self::fixture('plain')), "\n");
+
+		$after = (new PdfTitleUpdate())->append(bytes: $before, facts: new EmbeddedTitle(title: self::TITLE, identifier: self::IDENTIFIER));
+
+		$this->assertStringStartsWith($before . "\n1 0 obj", $after);
+		$read = PdfReadBack::read($after);
+		$this->assertSame(self::TITLE, $read['title']);
+		$this->assertStringNotContainsString('/Producer', $read['info']);
+	}//end testAPdfWithoutInfoOrFinalLineEndGetsAFreshInfoOnItsOwnLine()
 
 	public function testAPdfWithACrossReferenceStreamGetsAStreamUpdate(): void {
 		$before = self::fixture('xref-stream');

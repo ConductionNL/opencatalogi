@@ -558,6 +558,27 @@ class CommunityControllerTest extends TestCase {
 	}//end testAnUnassembledFeedAnswers503RatherThanAnEmptyCatalogue()
 
 	/**
+	 * Any other failure while assembling the feed answers the register-configuration 503 with its detail.
+	 *
+	 * @return void
+	 */
+	public function testAnyOtherFeedFailureAnswersTheRegisterConfigurationError(): void {
+		$this->catalogi->method('getCatalogBySlug')->willReturn(
+			['id' => 'cat-woo', 'title' => 'woo', 'registers' => [1], 'schemas' => [1]]
+		);
+		$this->objects->method('getObjectService')
+			->willThrowException(new \RuntimeException('notice_schema is not configured'));
+
+		$response = $this->controller->feed(catalogSlug: 'woo');
+
+		$this->assertInstanceOf(expected: JSONResponse::class, actual: $response);
+		$this->assertSame(expected: Http::STATUS_SERVICE_UNAVAILABLE, actual: $response->getStatus());
+		$this->assertSame(expected: 'register_not_configured', actual: $response->getData()['error']);
+		$this->assertSame(expected: 'notice_schema is not configured', actual: $response->getData()['detail']);
+
+	}//end testAnyOtherFeedFailureAnswersTheRegisterConfigurationError()
+
+	/**
 	 * A state the status page does not know is refused before anything is saved.
 	 *
 	 * @return void
