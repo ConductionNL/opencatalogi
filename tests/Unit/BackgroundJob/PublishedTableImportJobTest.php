@@ -301,4 +301,66 @@ class PublishedTableImportJobTest extends TestCase {
 		$run = new ReflectionMethod(objectOrMethod: $job, method: 'run');
 		$run->invoke($job, ['table' => 't1', 'importedBy' => 'anna']);
 	}//end testALookupFailureIsLoggedNotThrown()
+
+	/**
+	 * The follow-up over the doubles, with a queue double.
+	 *
+	 * @param TableImportQueueInterface $queue The queue.
+	 * @param int                       $now   The clock's time.
+	 *
+	 * @return TableImportFollowUp
+	 */
+	private function followUp(TableImportQueueInterface $queue, int $now = 1_800_000_000): TableImportFollowUp {
+		$time = $this->createMock(originalClassName: ITimeFactory::class);
+		$time->method('getTime')->willReturn($now);
+
+		return new TableImportFollowUp(tables: $this->tables, queue: $queue, time: $time);
+	}//end followUp()
+
+	/**
+	 * A throwable without a message still ends the table failed, with a generic reason.
+	 *
+	 * @return void
+	 */
+	public function testAThrowableWithoutAMessageEndsFailedWithAGenericReason(): void {
+		$this->tables->method('findTable')->willReturn(self::TABLE);
+		$this->tables->method('reimport')->willThrowException(new RuntimeException('   '));
+
+		$stored = $this->followUp(queue: $this->createMock(originalClassName: TableImportQueueInterface::class))->run(tableId: 't1', importedBy: 'bram');
+
+		$this->assertSame(expected: 'failed', actual: $stored['status']);
+		$this->assertSame(expected: 'The import failed.', actual: $stored['lastError']);
+		$this->assertSame(expected: 'bram', actual: $stored['importedBy']);
+	}//end testAThrowableWithoutAMessageEndsFailedWithAGenericReason()
+
+	/**
+	 * An importing table whose update time cannot be parsed is not taken for stale.
+	 *
+	 * @return void
+	 */
+	public function testAnUnreadableUpdateTimeIsNotStale(): void {
+		$this->objects->results = [
+			['id' => 'garbled', 'status' => 'importing', '@self' => ['updated' => 'not a date at all']],
+			['id' => 'flat', 'status' => 'importing', 'updated' => gmdate('c', 1_800_000_000 - 7200)],
+		];
+
+		$ended = $this->followUp(queue: $this->createMock(originalClassName: TableImportQueueInterface::class))->failStaleImports();
+
+		$this->assertSame(expected: 1, actual: $ended);
+		$this->assertSame(expected: ['flat'], actual: array_column($this->objects->saved, 'id'));
+	}//end testAnUnreadableUpdateTimeIsNotStale()
+
+	/**
+	 * No file id queues nothing and does not search.
+	 *
+	 * @return void
+	 */
+	public function testNoFileIdQueuesNothing(): void {
+		$queue = $this->createMock(originalClassName: TableImportQueueInterface::class);
+		$queue->expects($this->never())->method('queue');
+
+		$this->assertSame(expected: 0, actual: $this->followUp(queue: $queue)->queueForFile(fileId: 0, importedBy: 'anna'));
+		$this->assertSame(expected: 0, actual: $this->followUp(queue: $queue)->queueForFile(fileId: -3, importedBy: 'anna'));
+		$this->assertSame(expected: [], actual: $this->objects->queries);
+	}//end testNoFileIdQueuesNothing()
 }//end class

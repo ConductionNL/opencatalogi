@@ -311,6 +311,23 @@ class EmbeddedTitleWriterTest extends TestCase {
 		$this->assertStringContainsString('/ID [<0123456789ABCDEF0123456789ABCDEF>', PdfReadBack::lastTrailer((string)$this->written));
 	}//end testTheUpdatePointsBackAtTheLastCrossReferenceAndKeepsTheOtherInfoEntries()
 
+	/**
+	 * A PDF without an Info dictionary whose last byte is no line end gets a fresh Info with only the title,
+	 * appended on a line of its own after the original bytes.
+	 *
+	 * @return void
+	 */
+	public function testAPdfWithoutInfoOrFinalLineEndGetsAFreshInfoOnItsOwnLine(): void {
+		$before = rtrim(str_replace(' /Info 5 0 R', '', self::fixture('plain')), "\n");
+
+		$after = (new PdfTitleUpdate())->append(bytes: $before, facts: new EmbeddedTitle(title: self::TITLE, identifier: self::IDENTIFIER));
+
+		$this->assertStringStartsWith($before . "\n1 0 obj", $after);
+		$read = PdfReadBack::read($after);
+		$this->assertSame(self::TITLE, $read['title']);
+		$this->assertStringNotContainsString('/Producer', $read['info']);
+	}//end testAPdfWithoutInfoOrFinalLineEndGetsAFreshInfoOnItsOwnLine()
+
 	public function testAPdfWithACrossReferenceStreamGetsAStreamUpdate(): void {
 		$before = self::fixture('xref-stream');
 		$outcome = $this->writer()->write(file: $this->file($before), facts: new EmbeddedTitle(title: self::TITLE, identifier: self::IDENTIFIER));

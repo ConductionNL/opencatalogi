@@ -808,6 +808,26 @@ class PublicationServiceTest extends TestCase {
 		$this->assertSame(200, $response->getStatus());
 	}
 
+	public function testShowCapsTheExtendListAtFiveDistinctEntries(): void {
+		$this->mockConfiguredCatalogScope();
+		$objectService = $this->createObjectServiceMock();
+		$this->mockObjectServiceAvailable($objectService);
+		$objectService->method('searchObjects')->willReturn([$this->createSerializableObject(['registers' => [1], 'schemas' => [1]])]);
+
+		$objectService->method('find')
+			->with(...LegacyObjectArgs::with(method: 'find', expected: [
+				'id' => 'pub-1',
+				'_extend' => ['@self.a', '@self.b', '@self.c', '@self.d', '@self.e'],
+			]))
+			->willReturn($this->createSerializableObject(['id' => 'pub-1']));
+
+		$this->request->method('getParams')->willReturn([
+			'extend' => ['@self.a', '@self.a', '@self.b', '@self.c', '@self.d', '@self.e', '@self.f', '@self.g'],
+		]);
+
+		$this->assertSame(200, $this->service->show('pub-1')->getStatus());
+	}
+
 	public function testShowFiltersNonSelfExtend(): void {
 		$this->mockConfiguredCatalogScope();
 		$objectService = $this->createObjectServiceMock();
@@ -1106,6 +1126,60 @@ class PublicationServiceTest extends TestCase {
 
 		$this->assertSame(404, $this->service->getFederatedAttachments('remote-1', ['_aggregate' => 'false'])->getStatus());
 		$this->assertSame(404, $this->service->getFederatedAttachments('remote-1', ['_aggregate' => '0'])->getStatus());
+	}
+
+	/**
+	 * Wire a scoped object service whose find() answers null (the caller may not read the object).
+	 *
+	 * @param MockObject $fileService The file service the container answers.
+	 *
+	 * @return void
+	 */
+	private function wireUnreadableObject(MockObject $fileService): void {
+		$this->mockConfiguredCatalogScope();
+		$objectService = $this->createObjectServiceMock();
+		$this->appManager->method('getInstalledApps')->willReturn(['openregister']);
+		$queryService = $this->createMock(\OCA\OpenCatalogi\Service\PublicationQueryService::class);
+		$queryService->method('applySchemaScopeReadRuleGuard')->willReturnArgument(0);
+		$queryService->method('findObjectLocation')->willReturn(['register' => 1, 'schema' => 1]);
+		$objectService->method('searchObjects')->willReturn([$this->createSerializableObject(['registers' => [1], 'schemas' => [1]])]);
+		$objectService->method('find')->willReturn(null);
+		$this->container->method('get')
+			->willReturnCallback(function (string $class) use ($objectService, $fileService, $queryService) {
+				if ($class === \OCA\OpenCatalogi\Service\PublicationQueryService::class) {
+					return $queryService;
+				}
+
+				if ($class === 'OCA\OpenRegister\Service\ObjectService') {
+					return $objectService;
+				}
+
+				return $fileService;
+			});
+		$this->request->method('getParams')->willReturn([]);
+	}
+
+	public function testAttachmentsOfAnObjectTheCallerMayNotReadAre404AndListNoFiles(): void {
+		$fileService = $this->createFileServiceMock();
+		$fileService->expects($this->never())->method('getFiles');
+		$this->wireUnreadableObject($fileService);
+
+		$response = $this->service->attachments('pub-1');
+
+		$this->assertSame(404, $response->getStatus());
+		$this->assertSame(['error' => 'Not Found'], $response->getData());
+	}
+
+	public function testDownloadOfAnObjectTheCallerMayNotReadIs404AndBuildsNoZip(): void {
+		$fileService = $this->createFileServiceMock();
+		$fileService->expects($this->never())->method('createObjectFilesZip');
+		$this->wireUnreadableObject($fileService);
+
+		$response = $this->service->download('pub-1');
+
+		$this->assertInstanceOf(JSONResponse::class, $response);
+		$this->assertSame(404, $response->getStatus());
+		$this->assertSame(['error' => 'Not Found'], $response->getData());
 	}
 
 	public function testAttachmentsReturns404OnDoesNotExist(): void {

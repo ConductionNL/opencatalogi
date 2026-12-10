@@ -153,6 +153,46 @@ class PublishTransitionTest extends TestCase {
 	}//end testPublishPassesTheDateInTheSameCall()
 
 	/**
+	 * REQ-PLC-003: a system publish runs the transition as opencatalogi, with the date, from the stored state.
+	 *
+	 * @return void
+	 */
+	public function testPublishAsSystemRunsTheTransitionAsOpencatalogi(): void {
+		$answer = $this->subject(reviewRequired: 'false')->publishAsSystem(id: 'pub-3', stored: 'draft', publicationDate: '2026-11-17T10:00:00+00:00');
+
+		$this->assertSame('pub-3', $answer->id);
+		$this->assertSame([['pub-3', 'publishWithoutReview@opencatalogi', ['publicationDate' => '2026-11-17T10:00:00+00:00', 'depublicationDate' => null]]], $this->runs);
+	}//end testPublishAsSystemRunsTheTransitionAsOpencatalogi()
+
+	/**
+	 * REQ-PLC-003: a system publish from a state that may not publish is refused before the engine.
+	 *
+	 * @return void
+	 */
+	public function testARefusedSystemPublishNeverReachesTheEngine(): void {
+		try {
+			$this->subject(reviewRequired: 'true')->publishAsSystem(id: 'pub-4', stored: 'in_review', publicationDate: '2026-11-17T10:00:00+00:00');
+			$this->fail('A publication in review must not be published.');
+		} catch (PublishRefusedException $e) {
+			$this->assertSame('in_review', $e->state);
+		}
+
+		$this->assertSame([], $this->runs);
+	}//end testARefusedSystemPublishNeverReachesTheEngine()
+
+	/**
+	 * Archive runs the lifecycle's archive transition as the caller, with no data.
+	 *
+	 * @return void
+	 */
+	public function testArchiveRunsTheArchiveTransition(): void {
+		$answer = $this->subject(reviewRequired: 'true')->archive(id: 'pub-5');
+
+		$this->assertSame('pub-5', $answer->id);
+		$this->assertSame([['pub-5', 'archive', []]], $this->runs);
+	}//end testArchiveRunsTheArchiveTransition()
+
+	/**
 	 * REQ-PLC-003: a refused publish names the state and never reaches the engine.
 	 *
 	 * @return void
