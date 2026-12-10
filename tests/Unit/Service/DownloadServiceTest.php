@@ -523,6 +523,43 @@ class DownloadServiceTest extends \PHPUnit\Framework\TestCase {
 
 	}//end testCreatePublicationFileRenderFileUnreadable()
 
+	/**
+	 * The render directory under the system temp dir is created when it does not exist yet.
+	 *
+	 * Runs in its own process: PHP fixes sys_get_temp_dir() on first use, so only a fresh
+	 * process can point it at an empty directory through TMPDIR.
+	 *
+	 * @return void
+	 */
+	#[\PHPUnit\Framework\Attributes\RunInSeparateProcess]
+	public function testTheRenderDirectoryIsCreatedWhenMissing(): void {
+		$tmp = rtrim(((string)getenv('TMPDIR') ?: '/tmp'), '/') . '/oc-download-' . bin2hex(random_bytes(6));
+		mkdir($tmp);
+		putenv('TMPDIR=' . $tmp);
+		$this->assertSame($tmp, sys_get_temp_dir(), 'The fresh process reads TMPDIR.');
+		$this->assertDirectoryDoesNotExist($tmp . '/mpdf');
+
+		$mpdf = $this->createMock(\Mpdf\Mpdf::class);
+		$mpdf->method('Output')->willReturnCallback(
+			static function (string $path): string {
+				file_put_contents($path, '%PDF-1.4 fresh');
+				return '';
+			}
+		);
+
+		try {
+			$bytes = (new \ReflectionMethod(DownloadService::class, 'renderToString'))->invoke($this->downloadService, $mpdf);
+
+			$this->assertSame('%PDF-1.4 fresh', $bytes);
+			$this->assertDirectoryExists($tmp . '/mpdf');
+			$this->assertSame([], array_values(array_diff((array)scandir($tmp . '/mpdf'), ['.', '..'])), 'The render file is removed.');
+		} finally {
+			@rmdir($tmp . '/mpdf');
+			@rmdir($tmp);
+		}
+
+	}//end testTheRenderDirectoryIsCreatedWhenMissing()
+
 	// phpcs:enable CustomSniffs.Functions.NamedParameters
 
 }//end class

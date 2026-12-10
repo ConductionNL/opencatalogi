@@ -361,6 +361,23 @@ class SchemaOrgServiceTest extends TestCase {
 	}//end testCatalogNodeListsNothingWithoutThePublicationWindowRule()
 
 	/**
+	 * A container entry that is not a publication query service is treated as no service: nothing is listed.
+	 *
+	 * @return void
+	 */
+	public function testCatalogNodeListsNothingWhenTheWindowRuleIsNotAQueryService(): void {
+		$this->services[PublicationQueryServiceInterface::class] = new \stdClass();
+		$this->services['OCA\OpenRegister\Service\ObjectService'] = $this->objectServiceReturning(
+			results: [['id' => 'p1', 'publicationDate' => '2020-01-01T00:00:00+00:00', '@self' => ['uuid' => 'p1']]]
+		);
+
+		$node = $this->service()->buildCatalogNode(catalog: ['title' => 'WOO', 'registers' => [1], 'schemas' => [11]], catalogSlug: 'woo');
+
+		$this->assertSame(expected: [], actual: $node['dataset']);
+
+	}//end testCatalogNodeListsNothingWhenTheWindowRuleIsNotAQueryService()
+
+	/**
 	 * WOO-581 review round 4 (r3-f1): one schema over two registers. A scalar
 	 * `@self.schema` next to the register list sent OR to `find((int) [1, 2])` —
 	 * register 1 only. The schema stays a list and both lists go to the top-level
