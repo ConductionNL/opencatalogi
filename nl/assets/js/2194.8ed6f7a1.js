@@ -1,0 +1,1 @@
+"use strict";(Array.isArray(globalThis.webpackChunkopencatalogi_docs)?globalThis.webpackChunkopencatalogi_docs:globalThis.webpackChunkopencatalogi_docs=[]).push([[2194],{22194(a,e,c){c.d(e,{createTreemapServices:()=>o.d});var o=c(81048);c(80184)}}]);

@@ -1,0 +1,1 @@
+"use strict";(Array.isArray(globalThis.webpackChunkopencatalogi_docs)?globalThis.webpackChunkopencatalogi_docs:globalThis.webpackChunkopencatalogi_docs=[]).push([[508],{74632(a){a.exports={}}}]);

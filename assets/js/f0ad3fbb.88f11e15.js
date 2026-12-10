@@ -1,1 +1,0 @@
-(self.webpackChunkopencatalogi_docs=self.webpackChunkopencatalogi_docs||[]).push([[2969],{7411:()=>{},28825:()=>{},67992:()=>{},92441:()=>{},93290:()=>{}}]);

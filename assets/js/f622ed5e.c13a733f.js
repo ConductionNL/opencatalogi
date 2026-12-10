@@ -1,0 +1,1 @@
+"use strict";(Array.isArray(globalThis.webpackChunkopencatalogi_docs)?globalThis.webpackChunkopencatalogi_docs:globalThis.webpackChunkopencatalogi_docs=[]).push([[9062],{90053(a){a.exports=JSON.parse('{"name":"conduction-features-page","id":"default"}')}}]);

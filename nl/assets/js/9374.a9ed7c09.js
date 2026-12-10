@@ -1,0 +1,1 @@
+"use strict";(Array.isArray(globalThis.webpackChunkopencatalogi_docs)?globalThis.webpackChunkopencatalogi_docs:globalThis.webpackChunkopencatalogi_docs=[]).push([[9374],{99374(a,e,c){c.d(e,{createTreeViewServices:()=>o.I});var o=c(44833);c(80184)}}]);

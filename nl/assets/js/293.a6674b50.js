@@ -1,0 +1,1 @@
+"use strict";(Array.isArray(globalThis.webpackChunkopencatalogi_docs)?globalThis.webpackChunkopencatalogi_docs:globalThis.webpackChunkopencatalogi_docs=[]).push([[293],{60293(a,e,o){o.d(e,{createEventModelingServices:()=>c.g});var c=o(46988);o(80184)}}]);

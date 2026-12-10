@@ -1,0 +1,1 @@
+"use strict";(Array.isArray(globalThis.webpackChunkopencatalogi_docs)?globalThis.webpackChunkopencatalogi_docs:globalThis.webpackChunkopencatalogi_docs=[]).push([[6883],{36883(a,o,c){c.d(o,{createInfoServices:()=>e.v});var e=c(66744);c(80184)}}]);

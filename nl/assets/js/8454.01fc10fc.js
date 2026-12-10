@@ -1,0 +1,1 @@
+"use strict";(Array.isArray(globalThis.webpackChunkopencatalogi_docs)?globalThis.webpackChunkopencatalogi_docs:globalThis.webpackChunkopencatalogi_docs=[]).push([[8454],{38454(a,o,c){c.d(o,{createRailroadEbnfServices:()=>e.W});var e=c(72344);c(80184)}}]);

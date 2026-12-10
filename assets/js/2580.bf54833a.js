@@ -1,0 +1,1 @@
+"use strict";(Array.isArray(globalThis.webpackChunkopencatalogi_docs)?globalThis.webpackChunkopencatalogi_docs:globalThis.webpackChunkopencatalogi_docs=[]).push([[2580],{2580(a,c,e){e.d(c,{createWardleyServices:()=>o.J});var o=e(40120);e(80184)}}]);
