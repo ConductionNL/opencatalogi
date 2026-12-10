@@ -338,4 +338,23 @@ class DatasetViewServiceTest extends TestCase {
 		$this->assertSame(['shape' => 'table'], $service->data(view: ['kind' => 'table'], table: self::TABLE));
 		$this->assertSame(['shape' => 'table'], $service->data(view: [], table: self::TABLE));
 	}//end testTheDataOfAViewFollowsItsKind()
+
+	/**
+	 * A counting chart may name a `y`, which must then be a column the table has, numeric or not.
+	 *
+	 * @return void
+	 */
+	public function testACountingChartChecksANamedYColumn(): void {
+		$columns = ['gemeente' => false, 'aantal' => true];
+
+		$kept = \OCA\OpenCatalogi\Service\Table\ViewColumnRules::chart(
+			record: ['kind' => 'bar', 'x' => 'gemeente', 'aggregate' => 'count', 'y' => ' gemeente ', 'extra' => 'dropped'],
+			columns: $columns
+		);
+		$this->assertSame(['kind' => 'bar', 'x' => 'gemeente', 'aggregate' => 'count', 'y' => 'gemeente', 'position' => 0], $kept);
+
+		$this->expectException(\InvalidArgumentException::class);
+		$this->expectExceptionMessage('This table has no column named "inwoners".');
+		\OCA\OpenCatalogi\Service\Table\ViewColumnRules::chart(record: ['x' => 'gemeente', 'aggregate' => 'count', 'y' => 'inwoners'], columns: $columns);
+	}//end testACountingChartChecksANamedYColumn()
 }//end class

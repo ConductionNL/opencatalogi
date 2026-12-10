@@ -76,6 +76,39 @@ class WithheldFromPublicationStoreTest extends TestCase {
 		$this->store()->batchAssessments(publicationId: 'pub-1');
 	}//end testAnAssessmentThatCannotBeReadMakesTheBatchReadFailRatherThanShortenTheList()
 
+	public function testAnAssessmentReadAsNoRecordMakesTheBatchReadFailRatherThanReadAsNotWithheld(): void {
+		$objects = new class {
+			/**
+			 * One batch listing one document.
+			 *
+			 * @return array<string, mixed>
+			 */
+			public function searchObjectsPaginated(mixed ...$args): array {
+				return ['results' => [['id' => 'b-1', 'documents' => ['a-1'], 'wooPublication' => ['publication' => 'pub-1']]]];
+			}
+
+			/**
+			 * An answer that is no record.
+			 *
+			 * @return object
+			 */
+			public function find(mixed ...$args): object {
+				return new \stdClass();
+			}
+		};
+		$appConfig = $this->createMock(IAppConfig::class);
+		$appConfig->method('getValueString')->willReturnCallback(static fn (string $app, string $key, string $default = ''): string => (['woo_register' => 'wr', 'woo_batch_schema' => 'b'][$key] ?? $default));
+		$container = $this->createMock(ContainerInterface::class);
+		$container->method('get')->willReturn($objects);
+		$appManager = $this->createMock(IAppManager::class);
+		$appManager->method('isInstalled')->willReturn(true);
+		$store = new WithheldFromPublicationStore(config: $appConfig, openRegister: new \OCA\OpenCatalogi\Service\OpenRegisterLookup($container, $appManager));
+
+		$this->expectException(RuntimeException::class);
+		$this->expectExceptionMessage('An assessment of the batch could not be read.');
+		$store->batchAssessments(publicationId: 'pub-1');
+	}//end testAnAssessmentReadAsNoRecordMakesTheBatchReadFailRatherThanReadAsNotWithheld()
+
 	public function testTheBatchOfAPublicationIsFoundBeyondTheFirstThousandBatches(): void {
 		$rows = [];
 		for ($index = 1; $index <= 1500; $index++) {

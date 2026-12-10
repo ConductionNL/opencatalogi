@@ -186,4 +186,14 @@ class PipelineIncidentsTest extends TestCase {
 
 		$this->assertSame([], $this->objects->saved);
 	}//end testAnIncidentThatCannotBeStoredIsLoggedNotThrown()
+
+	/**
+	 * The PLOOI failure message names the action, the title and the reason.
+	 *
+	 * @return void
+	 */
+	public function testPlooiFailureMessageNamesActionTitleAndReason(): void {
+		$this->assertSame("PLOOI delivery of 'Besluit' failed: HTTP 503", PipelineIncidents::plooiFailure(title: 'Besluit', reason: 'HTTP 503'));
+		$this->assertSame("PLOOI withdrawal of 'Besluit' failed: HTTP 503", PipelineIncidents::plooiFailure(title: 'Besluit', reason: 'HTTP 503', action: 'withdrawal'));
+	}//end testPlooiFailureMessageNamesActionTitleAndReason()
 }//end class

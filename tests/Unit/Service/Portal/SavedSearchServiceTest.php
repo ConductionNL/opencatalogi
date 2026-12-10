@@ -132,6 +132,15 @@ class SavedSearchServiceTest extends TestCase {
 		$this->service->save(owner: 'subject-1', input: ['title' => 'x', 'query' => ['text' => 'x']]);
 	}
 
+	public function testANullQueryTextOrCatalogIsStoredEmpty(): void {
+		$saved = $this->service->save(owner: 'subject-1', input: ['title' => 'x', 'query' => ['text' => null, 'catalog' => null, 'filters' => ['periodTo' => null]]]);
+
+		$stored = $this->store->objects['savedSearch'][$saved['id']];
+		$this->assertSame('', $stored['query']['text']);
+		$this->assertSame('', $stored['query']['catalog']);
+		$this->assertSame('', $stored['query']['filters']['periodTo']);
+	}
+
 	public function testAQueryTextThatIsNotTextIsRefusedWithItsLimit(): void {
 		foreach ([
 			[['title' => 'x', 'query' => ['text' => ['wind']]], 'query.text must be text of at most 500 characters'],

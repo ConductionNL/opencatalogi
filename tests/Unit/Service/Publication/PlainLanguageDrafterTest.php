@@ -244,6 +244,28 @@ class PlainLanguageDrafterTest extends TestCase {
 		$this->assertSame(404, $this->refusalOf(fn () => $this->drafter()->draft(self::ID))->status);
 	}
 
+	public function testAPublicationTheRegisterDoesNotReturnAnswers404(): void {
+		$this->objects = $this->createMock(ObjectService::class);
+		$this->objects->method('find')->willReturn(null);
+		$this->tasks->expects($this->never())->method('scheduleTask');
+
+		$refusal = $this->refusalOf(fn () => $this->drafter()->draft(self::ID));
+
+		$this->assertSame(404, $refusal->status);
+		$this->assertSame('not-found', $refusal->reason);
+	}
+
+	public function testARegisterThatFailsOnReadAnswers503(): void {
+		$this->objects = $this->createMock(ObjectService::class);
+		$this->objects->method('find')->willThrowException(new \RuntimeException('database is gone'));
+		$this->tasks->expects($this->never())->method('scheduleTask');
+
+		$refusal = $this->refusalOf(fn () => $this->drafter()->draft(self::ID));
+
+		$this->assertSame(503, $refusal->status);
+		$this->assertSame('register-unavailable', $refusal->reason);
+	}
+
 	public function testAProviderThatRefusesTheTaskAnswers502(): void {
 		$this->tasks->method('scheduleTask')->willThrowException(new \OCP\TaskProcessing\Exception\ValidationException('bad input'));
 

@@ -346,4 +346,19 @@ final class MetadataSuggestionControllerTest extends TestCase {
 		$this->assertSame(403, $this->controller(mayUpdate: false, params: ['source' => 'hermiq'])->create(id: self::PUBLICATION)->getStatus());
 		$this->assertSame([], $this->objects->saves);
 	}
+
+	/**
+	 * Every refusal code maps to its own message, and an unknown one to the generic failure.
+	 *
+	 * @return void
+	 */
+	public function testEveryRefusalCodeHasItsMessage(): void {
+		$controller = $this->controller(mayUpdate: true);
+		$message = new \ReflectionMethod($controller, 'refusalMessage');
+
+		$this->assertSame('Metadata suggestions are not set up on this instance.', $message->invoke($controller, 'not-configured'));
+		$this->assertSame('Hermiq is not available to make suggestions.', $message->invoke($controller, 'hermiq-unavailable'));
+		$this->assertSame('You may not change this publication.', $message->invoke($controller, 'forbidden'));
+		$this->assertSame('The suggestion could not be saved.', $message->invoke($controller, 'not-saved'));
+	}
 }//end class

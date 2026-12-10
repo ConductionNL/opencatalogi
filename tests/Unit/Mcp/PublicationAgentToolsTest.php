@@ -453,6 +453,52 @@ class PublicationAgentToolsTest extends TestCase {
 		);
 		$this->assertSame(expected: 'own', actual: $method->invoke(null, ['id' => 'own', '@self' => 'not a map'])['publication']['id']);
 	}//end testADraftAnswerNamesItsIdAndItsDraftFieldsInOrder()
+
+	/**
+	 * A save that answers an entity is read through its JSON form; one that answers no record is no success.
+	 *
+	 * @return void
+	 */
+	public function testADraftSavedAsAnEntityOrAsNothingUsable(): void {
+		$this->objects->answer = new class implements \JsonSerializable {
+			/**
+			 * @return array<string, mixed>
+			 */
+			public function jsonSerialize(): array {
+				return ['@self' => ['id' => 'p-9'], 'title' => 'Entiteit', 'status' => 'draft'];
+			}
+		};
+		$this->assertSame(
+			expected: ['success' => true, 'publication' => ['id' => 'p-9', 'title' => 'Entiteit', 'status' => 'draft']],
+			actual: $this->tools()->createDraftPublication(publication: ['title' => 'Entiteit'])
+		);
+
+		$this->objects->answer = 'saved';
+		$this->assertSame(
+			expected: ['error' => ['code' => 'not_saved', 'message' => 'The draft was not saved.']],
+			actual: $this->tools()->createDraftPublication(publication: ['title' => 'T'])
+		);
+	}//end testADraftSavedAsAnEntityOrAsNothingUsable()
+
+	/**
+	 * A container that answers something other than the staging service leaves the staging tools unconfigured.
+	 *
+	 * @return void
+	 */
+	public function testAStagingServiceOfTheWrongKindIsNotUsed(): void {
+		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container->method('get')->with(AgentWithdrawalInterface::class)->willReturn(new \stdClass());
+		$tools = new PublicationAgentTools(
+			container: $container,
+			config: $this->createConfiguredStub(originalClassName: IAppConfig::class, configuration: ['getValueString' => 'publication']),
+			validator: new McpArgumentValidator()
+		);
+
+		$answer = $tools->depublishPublication(ids: ['a'], reason: 'R');
+
+		$this->assertSame(expected: 'not_configured', actual: $answer['error']['code']);
+		$this->assertSame(expected: 'Publisher tasks are not available on this instance.', actual: $answer['error']['message']);
+	}//end testAStagingServiceOfTheWrongKindIsNotUsed()
 }//end class
 
 /**
