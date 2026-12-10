@@ -253,6 +253,29 @@ class OoapiControllerTest extends TestCase {
 		$this->assertCount(1, $data['violations']);
 	}
 
+	public function testValidateReturns503WhenTheCoursesRegisterIsUnconfigured(): void {
+		$this->catalogiService->method('getCatalogBySlug')->willReturn(['id' => 'cat-1']);
+		$this->container->method('get')->willReturnCallback(
+			static function (string $id) {
+				if ($id === 'OCA\OpenRegister\Service\RegisterResolverService') {
+					return new class {
+						public function lookupId(\OCA\OpenRegister\Service\ConfigLookup $lookup): string {
+							throw new \OCA\OpenRegister\Service\Resolver\Exception\MissingConfigException($lookup->appId, $lookup->configKey);
+						}
+					};
+				}
+
+				throw new \RuntimeException('unexpected container lookup: ' . $id);
+			}
+		);
+		$this->ooapiService->expects($this->never())->method('validateCatalog');
+
+		$response = $this->controller->validate('hva-onderwijs');
+
+		$this->assertSame(503, $response->getStatus());
+		$this->assertSame('register_not_configured', $response->getData()['error']);
+	}
+
 	/**
 	 * Wire the container so ResolvesRegisterConfiguration resolves the given
 	 * register/schema pair regardless of which config keys are requested.
