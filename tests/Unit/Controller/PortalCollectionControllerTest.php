@@ -211,4 +211,28 @@ class PortalCollectionControllerTest extends TestCase {
 		$this->assertSame(500, $response->getStatus());
 		$this->assertSame(['error' => 'failed'], $response->getData());
 	}
+
+	/**
+	 * An action that fails for an unexpected reason answers 500 and logs why;
+	 * a non-scalar parameter reaches the service as an empty string.
+	 */
+	public function testAFailingActionAnswers500AndANonScalarParamIsEmpty(): void {
+		$collections = $this->createMock(\OCA\OpenCatalogi\Contract\CitizenCollectionServiceInterface::class);
+		$collections->expects($this->once())->method('view')->with('subject-1', '')->willThrowException(new \RuntimeException('store down'));
+		$logger = $this->createMock(\Psr\Log\LoggerInterface::class);
+		$logger->expects($this->once())->method('error')->with('OpenCatalogi: portal action failed', ['reason' => 'store down']);
+
+		$controller = new PortalCollectionController(
+			appName: 'opencatalogi',
+			request: $this->request(params: ['collection' => ['not', 'a', 'string']], header: PortalAssertionVerifierTest::mint(['sub' => 'subject-1'])),
+			verifier: new PortalAssertionVerifier(secretOverride: self::SECRET),
+			collections: $collections,
+			shares: $this->shares,
+			logger: $logger
+		);
+
+		$response = $controller->view();
+		$this->assertSame(500, $response->getStatus());
+		$this->assertSame(['error' => 'failed'], $response->getData());
+	}
 }
