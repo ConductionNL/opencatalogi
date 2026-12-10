@@ -2922,4 +2922,84 @@ https://andere.example"]);
 
 		$this->assertSame($map, $this->invokePrivateMethod($this->service, 'fillMissingSchemaIds', [$map]));
 	}//end testACompleteSchemaMapNeedsNoLookup()
+	/**
+	 * A failure before the load (OpenRegister absent) is logged once by manualImport()
+	 * itself, and the caller gets the generic failure without the exception's text.
+	 *
+	 * @return void
+	 */
+	public function testManualImportLogsAFailureThatIsNotALoadFailure(): void {
+		$this->appManager->method('getInstalledApps')->willReturn(['files']);
+		$this->appManager->method('getAppVersion')->willReturn('2.0.0');
+		$this->container->expects($this->never())->method('get');
+
+		$this->logger->expects($this->once())
+			->method('error')
+			->with(
+				'OpenCatalogi settings: importing the configuration failed',
+				$this->callback(callback: static fn (array $context): bool => $context['exception'] instanceof \RuntimeException
+					&& str_contains($context['exception']->getMessage(), 'Configuration service is not available.'))
+			);
+
+		$result = $this->service->manualImport(true);
+
+		$this->assertFalse($result['success']);
+		$this->assertSame('Import failed. The details are in the Nextcloud log.', $result['error']);
+		$this->assertStringNotContainsString('Configuration service', (string)json_encode($result));
+	}//end testManualImportLogsAFailureThatIsNotALoadFailure()
+
+	/**
+	 * A configuration file that exists but cannot be read is refused, not read as empty.
+	 *
+	 * @return void
+	 */
+	public function testAnUnreadableConfigurationFileIsRefused(): void {
+		$path = tempnam(sys_get_temp_dir(), 'oc-config-');
+		file_put_contents($path, '{"a": 1}');
+		chmod($path, 0000);
+		if (is_readable($path) === true) {
+			unlink($path);
+			$this->markTestSkipped('This user can read a file with no permissions (root).');
+		}
+
+		set_error_handler(static fn (): bool => true);
+		try {
+			$this->invokePrivateMethod($this->service, 'readConfigurationFile', [$path]);
+			$this->fail('An unreadable configuration file must be refused.');
+		} catch (\RuntimeException $e) {
+			$this->assertSame('Failed to read configuration file: ' . $path, $e->getMessage());
+		} finally {
+			restore_error_handler();
+			unlink($path);
+		}
+	}//end testAnUnreadableConfigurationFileIsRefused()
+
+	/**
+	 * An unreadable register fragment is skipped; the readable ones still merge.
+	 *
+	 * @return void
+	 */
+	public function testAnUnreadableRegisterFragmentIsSkipped(): void {
+		$dir = sys_get_temp_dir() . '/oc-fragments-' . uniqid();
+		mkdir($dir);
+		file_put_contents($dir . '/01-unreadable.json', '{"unreadable": true}');
+		file_put_contents($dir . '/02-readable.json', '{"readable": true}');
+		chmod($dir . '/01-unreadable.json', 0000);
+		if (is_readable($dir . '/01-unreadable.json') === true) {
+			array_map('unlink', glob($dir . '/*.json'));
+			rmdir($dir);
+			$this->markTestSkipped('This user can read a file with no permissions (root).');
+		}
+
+		set_error_handler(static fn (): bool => true);
+		try {
+			$merged = $this->invokePrivateMethod($this->service, 'mergeRegisterFragments', [['base' => true], $dir]);
+		} finally {
+			restore_error_handler();
+			array_map('unlink', glob($dir . '/*.json'));
+			rmdir($dir);
+		}
+
+		$this->assertSame(['base' => true, 'readable' => true], $merged);
+	}//end testAnUnreadableRegisterFragmentIsSkipped()
 }//end class

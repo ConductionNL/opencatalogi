@@ -5262,4 +5262,229 @@ class PublicationServiceTest extends TestCase {
 		$result = $this->service->getAggregatedPublications(queryParams: $pathParams + ['_aggregate' => 'false', '_limit' => 10]);
 		$this->assertSame(0, $result['total']);
 	}//end testFederationListFailsClosedWithoutARegisterScope()
+	// =======================================================================
+	// Catch branches and the SOLR-array root (coverage tail)
+	// =======================================================================
+
+	/**
+	 * Wire a configured scope, one catalog, the given query service and the given services.
+	 *
+	 * @param object $objectService The ObjectService the container answers.
+	 * @param object $queryService The PublicationQueryService the container answers.
+	 * @param object|null $fileService The FileService the container answers, if any.
+	 *
+	 * @return void
+	 */
+	private function wireScopedServices(object $objectService, object $queryService, ?object $fileService = null): void {
+		$this->mockConfiguredCatalogScope();
+		$this->appManager->method('getInstalledApps')->willReturn(['openregister']);
+		$this->container->method('get')
+			->willReturnCallback(
+				static function (string $class) use ($objectService, $fileService, $queryService) {
+					if ($class === \OCA\OpenCatalogi\Service\PublicationQueryService::class) {
+						return $queryService;
+					}
+
+					if ($class === 'OCA\OpenRegister\Service\FileService') {
+						return $fileService;
+					}
+
+					return $objectService;
+				}
+			);
+	}
+
+	/**
+	 * A query service whose catalog-scope lookup is the given callback.
+	 *
+	 * @param \Closure $findObjectLocation Answers findObjectLocation().
+	 *
+	 * @return MockObject The double.
+	 */
+	private function queryServiceLocating(\Closure $findObjectLocation): MockObject {
+		$queryService = $this->createMock(\OCA\OpenCatalogi\Service\PublicationQueryService::class);
+		$queryService->method('applySchemaScopeReadRuleGuard')->willReturnArgument(0);
+		$queryService->method('findObjectLocation')->willReturnCallback($findObjectLocation);
+
+		return $queryService;
+	}
+
+	/**
+	 * A scope lookup that throws fails closed: attachments() answers 404 and lists no files.
+	 *
+	 * @return void
+	 */
+	public function testAttachmentsFailClosedWhenTheScopeLookupThrows(): void {
+		$objectService = $this->createObjectServiceMock();
+		$objectService->method('searchObjects')->willReturn([$this->createSerializableObject(['registers' => [1], 'schemas' => [1]])]);
+		$objectService->expects($this->never())->method('find');
+		$fileService = $this->createFileServiceMock();
+		$fileService->expects($this->never())->method('getFiles');
+
+		$this->wireScopedServices(
+			objectService: $objectService,
+			queryService: $this->queryServiceLocating(static fn (): ?array => throw new RuntimeException('index unreachable')),
+			fileService: $fileService
+		);
+
+		$response = $this->service->attachments('pub-1');
+
+		$this->assertSame(404, $response->getStatus());
+		$this->assertSame(['error' => 'Not Found'], $response->getData());
+	}
+
+	/**
+	 * A context lookup that throws after the scope check passed is swallowed: find() still
+	 * runs without a register or schema, and a vanished files folder reads as "Object not found".
+	 *
+	 * @return void
+	 */
+	public function testAttachmentsKeepGoingWhenTheContextLookupThrowsAndAnswer404OnDoesNotExist(): void {
+		$lookups = 0;
+		$objectService = $this->createObjectServiceMock();
+		$objectService->method('searchObjects')->willReturn([$this->createSerializableObject(['registers' => [1], 'schemas' => [1]])]);
+		$objectService->expects($this->never())->method('setRegister');
+		$objectService->expects($this->never())->method('setSchema');
+		$objectService->expects($this->once())->method('find')->with('pub-1')
+			->willReturn($this->createSerializableObject(['id' => 'pub-1']));
+		$fileService = $this->createFileServiceMock();
+		$fileService->expects($this->once())->method('getFiles')->with('pub-1', true)
+			->willThrowException(new DoesNotExistException('gone'));
+		$fileService->expects($this->never())->method('formatFiles');
+
+		$this->wireScopedServices(
+			objectService: $objectService,
+			queryService: $this->queryServiceLocating(
+				static function () use (&$lookups): ?array {
+					$lookups++;
+					if ($lookups === 1) {
+						return ['register' => 1, 'schema' => 1];
+					}
+
+					throw new RuntimeException('index unreachable');
+				}
+			),
+			fileService: $fileService
+		);
+		$this->request->method('getParams')->willReturn([]);
+
+		$response = $this->service->attachments('pub-1');
+
+		$this->assertSame(2, $lookups, 'The scope gate and the context lookup each ask once.');
+		$this->assertSame(404, $response->getStatus());
+		$this->assertSame(['error' => 'Object not found'], $response->getData());
+	}
+
+	/**
+	 * A ZIP the file service cannot build for a vanished object answers "Object not found",
+	 * and no metadata PDF is rendered.
+	 *
+	 * @return void
+	 */
+	public function testDownloadAnswers404WhenTheZipFindsNoObject(): void {
+		$objectService = $this->createObjectServiceMock();
+		$objectService->method('searchObjects')->willReturn([$this->createSerializableObject(['registers' => [1], 'schemas' => [1]])]);
+		$objectService->method('find')->willReturn($this->createSerializableObject(['id' => 'pub-1']));
+		$fileService = $this->createFileServiceMock();
+		$fileService->method('getFiles')->willReturn([]);
+		$fileService->expects($this->once())->method('createObjectFilesZip')->with('pub-1')
+			->willThrowException(new DoesNotExistException('gone'));
+		$this->downloadService->expects($this->never())->method('createPublicationFile');
+
+		$this->wireScopedServices(
+			objectService: $objectService,
+			queryService: $this->queryServiceLocating(static fn (): array => ['register' => 1, 'schema' => 1]),
+			fileService: $fileService
+		);
+
+		$response = $this->service->download('pub-1');
+
+		$this->assertInstanceOf(JSONResponse::class, $response);
+		$this->assertSame(404, $response->getStatus());
+		$this->assertSame(['error' => 'Object not found'], $response->getData());
+	}
+
+	/**
+	 * Run a private ZIP helper of the service.
+	 *
+	 * @param string $method The helper.
+	 * @param array<string, mixed> $args Its arguments by name.
+	 *
+	 * @return mixed What it returns.
+	 */
+	private function zipHelper(string $method, array $args): mixed {
+		return (new \ReflectionMethod(PublicationService::class, $method))->invokeArgs($this->service, $args);
+	}
+
+	/**
+	 * A ZIP that cannot be read is refused, and the temporary path is still cleaned up.
+	 *
+	 * @return void
+	 */
+	public function testReadingAZipThatIsGoneThrows(): void {
+		$missing = sys_get_temp_dir() . '/oc-zip-missing-' . uniqid() . '.zip';
+		set_error_handler(static fn (): bool => true);
+		try {
+			$this->zipHelper(method: 'readAndRemoveZip', args: ['zipPath' => $missing]);
+			$this->fail('A missing ZIP must not read as empty.');
+		} catch (\Exception $e) {
+			$this->assertSame('Failed to read ZIP file content', $e->getMessage());
+		} finally {
+			restore_error_handler();
+		}
+
+		$this->assertFileDoesNotExist($missing);
+	}
+
+	/**
+	 * A file that is not a ZIP archive cannot take the metadata PDF.
+	 *
+	 * @return void
+	 */
+	public function testAddingToAFileThatIsNotAZipThrows(): void {
+		$path = tempnam(sys_get_temp_dir(), 'oc-notzip-');
+		file_put_contents($path, 'plain text, not an archive');
+		try {
+			$this->zipHelper(method: 'addFileToZip', args: ['zipPath' => $path, 'entryName' => 'pub.pdf', 'content' => '%PDF']);
+			$this->fail('A non-ZIP must be refused.');
+		} catch (\Exception $e) {
+			$this->assertSame('Failed to open ZIP archive to add the publication metadata PDF', $e->getMessage());
+		} finally {
+			unlink($path);
+		}
+	}
+
+	/**
+	 * Filtering the unshared files of an archive that is not there is refused.
+	 *
+	 * @return void
+	 */
+	public function testRemovingEntriesFromAMissingZipThrows(): void {
+		$this->expectExceptionMessage('Failed to open ZIP archive to remove unshared files');
+
+		$this->zipHelper(method: 'removeZipEntriesNotIn', args: ['zipPath' => sys_get_temp_dir() . '/oc-zip-missing-' . uniqid() . '.zip', 'keepNames' => []]);
+	}
+
+	/**
+	 * An entry whose Bijlagen/ name is already taken cannot be moved, and that is refused.
+	 *
+	 * @return void
+	 */
+	public function testMovingAnEntryOntoATakenAttachmentNameThrows(): void {
+		$path = tempnam(sys_get_temp_dir(), 'oc-zip-');
+		$zip = new \ZipArchive();
+		$zip->open($path, \ZipArchive::OVERWRITE);
+		$zip->addFromString('besluit.pdf', 'root copy');
+		$zip->addFromString('Bijlagen/besluit.pdf', 'folder copy');
+		$zip->close();
+
+		try {
+			$this->zipHelper(method: 'moveZipEntriesIntoAttachmentsFolder', args: ['zipPath' => $path]);
+			$this->fail('A rename onto a taken name must be refused.');
+		} catch (\Exception $e) {
+			$this->assertSame('Failed to move an attachment into the Bijlagen folder of the ZIP archive', $e->getMessage());
+		} finally {
+			unlink($path);
+		}
+	}
 }

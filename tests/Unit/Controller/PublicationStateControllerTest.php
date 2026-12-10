@@ -536,6 +536,20 @@ class PublicationStateControllerTest extends TestCase {
 		$this->assertSame([], $this->transitions);
 	}
 
+	/** REQ-PLC-006: an unlist OpenRegister refuses to store answers 400 with the reason, and the flag is not reported as set. */
+	public function testAnUnlistThatCannotBeSavedIsRefused(): void {
+		$this->publication = ['id' => 'p1', 'status' => 'published', 'publicationDate' => '2026-09-01T09:00:00+00:00'];
+		$this->rights->method('mayUpdate')->willReturn(true);
+		$this->failingSchema = 'publication_schema';
+
+		$response = $this->controller->unlist('p1');
+
+		$this->assertSame(Http::STATUS_BAD_REQUEST, $response->getStatus());
+		$this->assertSame(['error' => 'not-saved', 'message' => 'The save was refused.'], $response->getData());
+		$this->assertCount(1, $this->saves);
+		$this->assertTrue($this->saves[0]['object']['unlisted']);
+	}
+
 	/** REQ-PLC-006: a caller without the update right cannot unlist. */
 	public function testUnlistWithoutTheUpdateRightIsRefused(): void {
 		$this->publication = ['id' => 'p1', 'status' => 'published'];
@@ -1398,6 +1412,24 @@ class PublicationStateControllerTest extends TestCase {
 		$this->assertSame(Http::STATUS_OK, $this->controller->withdrawFile('p1', '4711')->getStatus());
 		$this->assertNull($this->fileMapper->windows[0][1]->published);
 		$this->assertNotNull($this->fileMapper->windows[0][1]->depublished);
+	}
+
+	/** REQ-ATT-103: an OpenRegister without file publication windows withdraws the file and leaves the window as it was. */
+	public function testAFileMapperWithoutWindowsWithdrawsTheFileOnly(): void {
+		$this->publication = ['id' => 'p1', 'status' => 'published', 'publicationDate' => '2026-09-01T09:00:00+00:00'];
+		$this->rights->method('mayUpdate')->willReturn(true);
+		$this->withParams(['reason' => 'Bevat een woonadres']);
+		$this->fileMapper = new class {
+			public function findByFileIds(array $fileIds): array {
+				return [];
+			}
+		};
+
+		$response = $this->controller->withdrawFile('p1', '4711');
+
+		$this->assertSame(Http::STATUS_OK, $response->getStatus(), json_encode($response->getData()));
+		$this->assertSame([4711], $this->fileService->unpublished);
+		$this->assertSame('Bevat een woonadres', $this->saves[0]['object']['reason']);
 	}
 
 	/** REQ-ATT-103: a file the share removal cannot find on this publication keeps its window. */
