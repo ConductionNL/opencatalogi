@@ -5085,4 +5085,159 @@ class DirectoryServiceTest extends TestCase {
 			self::staticHelper('withAttachmentSource', ['attachment' => ['id' => 1], 'instance' => 'https://peer.example'])
 		);
 	}
+
+	/**
+	 * A listing whose catalog is set but empty is refused, even though it has an id.
+	 */
+	public function testAListingWithAnEmptyCatalogIsRefused(): void {
+		$this->expectException(InvalidArgumentException::class);
+		$this->expectExceptionMessage('Invalid listing data: missing catalog');
+
+		$this->invokePrivateMethod('withListingIdentity', [['id' => 'listing-1', 'catalog' => '']]);
+	}
+
+	/**
+	 * A stored listing identical to the incoming one is reported unchanged and not saved again.
+	 */
+	public function testAStoredListingIdenticalToTheIncomingOneIsUnchanged(): void {
+		$listing = ['id' => 'listing-1', 'title' => 'Same', 'default' => true, 'status' => 'published', 'integrationLevel' => 'full'];
+		$objectService = $this->createMock(\OCA\OpenRegister\Service\ObjectService::class);
+		$objectService->expects($this->never())->method('saveObject');
+		$target = ['objectService' => $objectService, 'register' => 'r', 'schema' => 's', 'uuid' => 'new-uuid'];
+
+		$result = $this->invokePrivateMethod('storeListing', [
+			['id' => 'listing-1', 'title' => 'Same', 'default' => false, 'status' => 'development', 'integrationLevel' => 'search'],
+			[$this->createFakeEntity(['id' => 'stored-uuid', 'object' => $listing])],
+			$target,
+		]);
+
+		$this->assertSame(['action' => 'unchanged', 'success' => true], $result);
+	}
+
+	/**
+	 * A `search` path segment is rewritten to `publications`; the other segments and the query stay.
+	 */
+	public function testASearchSegmentBecomesPublications(): void {
+		$this->assertSame(
+			'https://peer.example/api/publications?q=1',
+			$this->invokePrivateMethod('rebuildWithPublicationsSegment', ['https://peer.example/api/search?q=1'])
+		);
+	}
+
+	/**
+	 * A timestamp lookup that throws is treated as "not outdated", so the update goes ahead.
+	 */
+	public function testATimestampLookupThatThrowsCountsAsNotOutdated(): void {
+		$throwing = new class implements \ArrayAccess {
+			public function offsetExists(mixed $offset): bool {
+				throw new RuntimeException('unreadable');
+			}
+
+			public function offsetGet(mixed $offset): mixed {
+				return null;
+			}
+
+			public function offsetSet(mixed $offset, mixed $value): void {
+			}
+
+			public function offsetUnset(mixed $offset): void {
+			}
+		};
+
+		$this->assertFalse($this->invokePrivateMethod('isListingDataOutdated', [
+			['@self' => $throwing],
+			['object' => ['lastSync' => '2026-01-01T00:00:00+00:00', 'updated' => '2026-01-01T00:00:00+00:00']],
+		]));
+	}
+
+	/**
+	 * When the URL pattern cannot run (backtrack limit hit) the sanitised message is empty, never the raw one.
+	 */
+	public function testASyncErrorThatCannotBeSanitisedBecomesEmpty(): void {
+		$jit = ini_get('pcre.jit');
+		$limit = ini_get('pcre.backtrack_limit');
+		ini_set('pcre.jit', '0');
+		ini_set('pcre.backtrack_limit', '1');
+		try {
+			$clean = self::staticHelper('sanitizeSyncError', ['message' => 'failed https://user:secret@peer.example/x']);
+		} finally {
+			ini_set('pcre.jit', (string)$jit);
+			ini_set('pcre.backtrack_limit', (string)$limit);
+		}
+
+		$this->assertSame('', $clean);
+	}
+
+	/**
+	 * A peer answer that is neither a search result nor a list is unusable.
+	 */
+	public function testAPeerAnswerThatIsNoListIsUnusable(): void {
+		$this->assertNull($this->invokePrivateMethod('parsePeerResults', ['not a list']));
+		$this->assertSame([['id' => 1]], $this->invokePrivateMethod('parsePeerResults', [['results' => [['id' => 1]]]]));
+	}
+
+	/**
+	 * Without any available directory there is no peer to ask for a publication's attachments.
+	 */
+	public function testRemoteAttachmentsWithoutDirectoriesAreNull(): void {
+		$objectService = $this->createMockObjectService();
+		$this->setupOpenRegisterAvailable($objectService);
+		$this->setupListingConfig();
+		$objectService->method('searchObjects')->willReturn([]);
+
+		$this->client->expects($this->never())->method('request');
+
+		$this->assertNull($this->service->getRemoteAttachments('pub-id-123'));
+	}
+
+	/**
+	 * A peer URL with no parseable host is named by the URL itself.
+	 */
+	public function testAPeerWithoutAParseableHostIsNamedByItsUrl(): void {
+		$guard = $this->createMock(\OCA\OpenCatalogi\Service\Federation\OutboundUrlGuard::class);
+		$guard->method('hostOf')->willReturn('peer.example');
+		$guard->method('addressesOf')->willReturn(['93.184.216.34']);
+		$this->setPrivateProperty('urlGuard', $guard);
+		$this->urlGenerator->method('linkToRoute')->willReturn('/apps/opencatalogi/api/directory');
+		$this->urlGenerator->method('getAbsoluteURL')->willReturn('https://self.example/apps/opencatalogi/api/directory');
+
+		$targets = $this->invokePrivateMethod('peerTargets', [
+			['peer-without-host'],
+			['query' => ['a' => 'b'], 'endpointFor' => static fn (string $url): string => $url . '/x'],
+		]);
+
+		$this->assertSame([['url' => 'peer-without-host/x?a=b', 'name' => 'peer-without-host']], $targets);
+	}
+
+	/**
+	 * Without OpenRegister's language service no Accept-Language is forwarded.
+	 */
+	public function testNoLanguageServiceForwardsNoLanguage(): void {
+		$this->container->method('get')->willThrowException(new RuntimeException('no such service'));
+
+		$this->assertSame([], $this->invokePrivateMethod('peerLanguageHeaders'));
+	}
+
+	/**
+	 * A visitor who asked for a language that resolves to nothing gets no Accept-Language forwarded.
+	 */
+	public function testAnEmptyPreferredLanguageForwardsNoLanguage(): void {
+		$languages = new class {
+			public string $preferred = '';
+
+			public function getRequestedLanguageSource(): string {
+				return 'header';
+			}
+
+			public function getPreferredLanguage(): string {
+				return $this->preferred;
+			}
+		};
+		$this->container->method('get')->with('OCA\OpenRegister\Service\LanguageService')->willReturn($languages);
+
+		$this->assertSame([], $this->invokePrivateMethod('peerLanguageHeaders'));
+
+		$languages->preferred = 'en';
+		$this->assertSame(['Accept-Language' => 'en'], $this->invokePrivateMethod('peerLanguageHeaders'));
+	}
 }

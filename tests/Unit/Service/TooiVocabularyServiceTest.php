@@ -410,4 +410,17 @@ class TooiVocabularyServiceTest extends TestCase {
 		$this->assertNull($this->service->resolveLanguage(null));
 
 	}//end testALanguageResolvesFromUriCodeOrLabel()
+
+	/**
+	 * The code of a concept URI is its last path segment; a URI without a slash is its own code.
+	 *
+	 * @return void
+	 */
+	public function testTheCodeOfAConceptUriWithoutASlashIsTheUriItself(): void {
+		$codeOf = new \ReflectionMethod(TooiVocabularyService::class, 'codeOf');
+
+		$this->assertSame('urn:tooi:c_852da199', $codeOf->invoke(null, 'urn:tooi:c_852da199'));
+		$this->assertSame('NLD', $codeOf->invoke(null, 'http://publications.europa.eu/resource/authority/language/NLD'));
+
+	}//end testTheCodeOfAConceptUriWithoutASlashIsTheUriItself()
 }//end class

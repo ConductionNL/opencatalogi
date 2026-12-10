@@ -421,4 +421,26 @@ class GlossaryControllerTest extends TestCase {
 		$this->assertInstanceOf(JSONResponse::class, $response);
 		$this->assertEquals(200, $response->getStatus());
 	}
+
+	/**
+	 * A term that OpenRegister returns as an entity is answered with the entity's serialised data.
+	 */
+	public function testShowSerialisesAnEntityTerm(): void {
+		$mockObjService = $this->mockObjectService();
+		$this->configureGlossary();
+
+		$entity = new class extends \OCP\AppFramework\Db\Entity {
+			public function jsonSerialize(): array {
+				return ['id' => 9, 'term' => 'DCAT', 'definition' => 'Data Catalog Vocabulary'];
+			}
+		};
+		$mockObjService->method('searchObjectsPaginated')->willReturn(['results' => [$entity]]);
+
+		$this->request->server = [];
+
+		$response = $this->controller->show('9');
+
+		$this->assertEquals(200, $response->getStatus());
+		$this->assertSame(['id' => 9, 'term' => 'DCAT', 'definition' => 'Data Catalog Vocabulary'], $response->getData());
+	}
 }
