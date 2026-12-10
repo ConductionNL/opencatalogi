@@ -209,4 +209,10 @@ class CaseTypeCatalogueServiceTest extends TestCase {
 		$this->assertNull($this->service->syncedAt(definition: ['identifier' => 'lokaal']));
 
 	}//end testTheSyncDateIsShownAndIsNullWhenNeverImported()
+
+	public function testASourceWithoutAnImportDateHasNoSyncDate(): void {
+		$this->assertNull($this->service->syncedAt(definition: ['source' => ['catalogue' => 'x']]));
+		$this->assertNull($this->service->syncedAt(definition: ['source' => ['importedAt' => '   ']]));
+
+	}//end testASourceWithoutAnImportDateHasNoSyncDate()
 }//end class

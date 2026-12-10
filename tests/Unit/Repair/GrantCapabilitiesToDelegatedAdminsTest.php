@@ -211,4 +211,72 @@ class GrantCapabilitiesToDelegatedAdminsTest extends TestCase {
 		$this->assertGreaterThan($init, $grant);
 
 	}//end testItIsRegistered()
+
+	/**
+	 * The step names itself for the upgrade output.
+	 *
+	 * @return void
+	 */
+	public function testItNamesItself(): void {
+		$this->assertSame(
+			'Grant the capability rights to the groups delegated the OpenCatalogi admin section',
+			$this->step([], $this->createMock(SchemaMapper::class))->getName()
+		);
+
+	}//end testItNamesItself()
+
+	/**
+	 * A schema whose authorization is not an array is granted from an empty block.
+	 *
+	 * @return void
+	 */
+	public function testANonArrayAuthorizationIsGrantedFromNothing(): void {
+		$schema = new class {
+			/** @var mixed */
+			public mixed $authorization = null;
+			public function getAuthorization(): mixed {
+				return $this->authorization;
+			}
+			public function setAuthorization(mixed $value): void {
+				$this->authorization = $value;
+			}
+		};
+		$mapper = new class ($schema) {
+			public int $updates = 0;
+			public function __construct(public object $schema) {
+			}
+			public function find(string $slug): object {
+				return $this->schema;
+			}
+			public function update(object $schema): void {
+				$this->updates++;
+			}
+		};
+
+		$apps = $this->createMock(IAppManager::class);
+		$apps->method('isEnabledForAnyone')->willReturn(true);
+		$container = $this->createMock(ContainerInterface::class);
+		$container->method('get')->willReturn($mapper);
+		$output = $this->createMock(IOutput::class);
+		$output->expects($this->once())->method('info')->with('Capability rights granted to 1 delegated group(s)');
+
+		(new GrantCapabilitiesToDelegatedAdmins($apps, $this->db(['woo-beheer']), $container))->run($output);
+
+		$this->assertSame(1, $mapper->updates);
+		$this->assertSame(array_keys(CapabilityRights::VERBS), array_keys($schema->authorization));
+
+	}//end testANonArrayAuthorizationIsGrantedFromNothing()
+
+	/**
+	 * A verb whose grant is not a list is replaced by the delegated groups.
+	 *
+	 * @return void
+	 */
+	public function testANonListGrantIsReplacedByTheGroups(): void {
+		$verb    = array_keys(CapabilityRights::VERBS)[0];
+		$granted = GrantCapabilitiesToDelegatedAdmins::granted(authorization: [$verb => 'everyone'], groups: ['woo-beheer']);
+
+		$this->assertSame(['woo-beheer'], $granted[$verb]);
+
+	}//end testANonListGrantIsReplacedByTheGroups()
 }//end class

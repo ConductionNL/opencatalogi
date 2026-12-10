@@ -144,4 +144,22 @@ final class BatchPublishGateSequenceTest extends TestCase {
 	private function call(BatchPublishGate $gate, string $method, array $args): mixed {
 		return (new ReflectionMethod(objectOrMethod: $gate, method: $method))->invokeArgs($gate, $args);
 	}//end call()
+
+	/**
+	 * A refusal that names no field is passed on with the refusal's own message.
+	 *
+	 * @return void
+	 */
+	public function testARefusalWithoutFieldsCarriesItsOwnMessage(): void {
+		$refusal = new \OCA\OpenRegister\Exception\HookStoppedException('the hook said no', ['message' => 'the hook said no']);
+		try {
+			$this->gate(mapper: null)->unlessRefused(publish: static function () use ($refusal): never {
+				throw $refusal;
+			});
+			self::fail(message: 'a refused publication must throw');
+		} catch (RuntimeException $e) {
+			self::assertSame(expected: 'The batch was not published: the hook said no', actual: $e->getMessage());
+			self::assertSame(expected: $refusal, actual: $e->getPrevious());
+		}
+	}//end testARefusalWithoutFieldsCarriesItsOwnMessage()
 }//end class

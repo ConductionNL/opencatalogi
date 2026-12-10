@@ -333,4 +333,39 @@ class HandWooRequestsToDossiqTest extends TestCase {
 
 		return ['imported' => $seen->imported, 'cancelled' => $seen->cancelled, 'output' => $seen->output, 'config' => $seen->config];
 	}//end runStep()
+
+	/**
+	 * The step names itself for the upgrade output.
+	 *
+	 * @return void
+	 */
+	public function testItNamesItself(): void {
+		$apps  = $this->createMock(originalClassName: IAppManager::class);
+		$state = new HandoverState(config: $this->createMock(originalClassName: IAppConfig::class), appManager: $apps);
+		$step  = new HandWooRequestsToDossiq(appManager: $apps, container: $this->createMock(originalClassName: ContainerInterface::class), state: $state);
+
+		$this->assertSame(expected: 'OpenCatalogi: hand the stored Woo requests to dossiq', actual: $step->getName());
+	}//end testItNamesItself()
+
+	/**
+	 * A moved row without a usable request id cancels no timer.
+	 *
+	 * @return void
+	 */
+	public function testAMovedRowWithoutARequestIdCancelsNothing(): void {
+		$answer = ['caseType' => 'ct-1', 'imports' => [[
+			'key' => 'opencatalogi-woo-requests',
+			'migrated' => [
+				'not-a-row',
+				['reference' => 'WOO-1', 'caseId' => 'c-1'],
+				['requestId' => '', 'caseId' => 'c-2'],
+				['requestId' => 7, 'caseId' => 'c-3'],
+				['requestId' => 'r-5', 'caseId' => 'c-5'],
+			],
+			'failed' => [],
+		]]];
+		$run = $this->runStep(enabled: true, answer: $answer);
+
+		$this->assertSame(expected: [['object', 'r-5', 'Handed over to dossiq case c-5']], actual: $run['cancelled']);
+	}//end testAMovedRowWithoutARequestIdCancelsNothing()
 }//end class

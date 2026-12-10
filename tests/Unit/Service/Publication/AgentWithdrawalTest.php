@@ -399,4 +399,24 @@ class AgentWithdrawalTest extends TestCase {
 		$this->assertSame(expected: 'pub-1', actual: $task['objectUuid']);
 		$this->assertSame(expected: 'depublish', actual: $task['metadata']['action']);
 	}//end testOpenRegistersTaskBuilderAcceptsThePayload()
+
+	/**
+	 * A service without a create() is no task manager: there is no actor and creating a task is refused.
+	 *
+	 * @return void
+	 */
+	public function testAServiceWithoutCreateIsNoTaskManager(): void {
+		$user = $this->createMock(originalClassName: IUser::class);
+		$user->method('getUID')->willReturn('redacteur');
+		$session = $this->createMock(originalClassName: IUserSession::class);
+		$session->method('getUser')->willReturn($user);
+		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container->method('get')->with(OpenRegisterTasks::TASKS)->willReturn(new \stdClass());
+		$tasks = new OpenRegisterTasks(container: $container, session: $session);
+
+		$this->assertNull(actual: $tasks->actor());
+		$this->expectException(exception: RuntimeException::class);
+		$this->expectExceptionMessage(message: 'OpenRegister offers no tasks.');
+		$tasks->create(data: ['title' => 'x'], actor: 'redacteur');
+	}//end testAServiceWithoutCreateIsNoTaskManager()
 }//end class

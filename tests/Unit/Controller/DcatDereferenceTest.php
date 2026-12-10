@@ -292,4 +292,28 @@ class DcatDereferenceTest extends TestCase {
 
 		$this->assertSame(404, $response->getStatus());
 	}//end testACatalogueWithoutDcatIs404()
+
+	/**
+	 * A result row that is neither an array nor an entity is skipped, not answered.
+	 *
+	 * @return void
+	 */
+	public function testARowThatIsNoObjectIsSkipped(): void {
+		$response = $this->controller(accept: 'text/turtle', results: ['junk', $this->publication()])->show('woo', self::UUID);
+
+		$this->assertSame(200, $response->getStatus());
+		$this->assertStringContainsString('<' . self::IRI . '>', $response->render());
+	}//end testARowThatIsNoObjectIsSkipped()
+
+	/**
+	 * An empty uuid asks OpenRegister nothing and is a 404.
+	 *
+	 * @return void
+	 */
+	public function testAnEmptyUuidIsNotSearched(): void {
+		$response = $this->controller(accept: 'text/turtle', results: [$this->publication()])->show('woo', '');
+
+		$this->assertSame(404, $response->getStatus());
+		$this->assertSame([], $this->queries);
+	}//end testAnEmptyUuidIsNotSearched()
 }//end class

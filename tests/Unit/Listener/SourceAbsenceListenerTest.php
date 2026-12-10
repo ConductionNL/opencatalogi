@@ -168,4 +168,14 @@ class SourceAbsenceListenerTest extends TestCase {
 			$this->object([])
 		));
 	}
+
+	/** An update without a previous version reads it as empty, so a just-ended source still depublishes. */
+	public function testAnUpdateWithoutAnOldVersionReadsItAsEmpty(): void {
+		$this->listener->handle(new ObjectUpdatedEvent(
+			$this->object(['absentAtSource' => true, 'sourceEndedAt' => '2026-11-14T03:00:00+00:00'])
+		));
+
+		$this->assertCount(1, $this->objects->saves);
+		$this->assertSame('2026-11-14T03:00:00+00:00', $this->objects->saves[0]['object']['depublicationDate']);
+	}
 }

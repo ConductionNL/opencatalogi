@@ -425,4 +425,40 @@ class CatalogAccessListenerTest extends TestCase {
 		$this->assertMatchesRegularExpression('/@listener-placement inline correctness — \S/u', $doc);
 
 	}//end testThePostSaveHandlerCarriesAnAdr078Placement()
+
+	public function testAnotherSchemasSaveOrAnotherEventRecomputesNothing(): void {
+		$this->access->expects($this->never())->method('recomputeMany');
+
+		$this->listener->handle(new ObjectDeletedEvent($this->catalog(['schemas' => [173]], schema: '173')));
+		$this->listener->handle(new \OCP\EventDispatcher\Event());
+
+	}//end testAnotherSchemasSaveOrAnotherEventRecomputesNothing()
+
+	public function testAFilterChangeOfACatalogueWithoutSchemasIsAllowed(): void {
+		$this->signIn(admin: false);
+		$this->access->expects($this->never())->method('restrictedSchemaIds');
+		$this->catalogi->expects($this->never())->method('computeRewrittenRegistersAndSchemas');
+		$event = new ObjectUpdatingEvent(
+			$this->catalog(['title' => 'Raadsstukken', 'filters' => ['type' => 'besluit']]),
+			$this->catalog(['title' => 'Raadsstukken', 'filters' => ['type' => 'brief']])
+		);
+
+		$this->listener->handle($event);
+
+		$this->assertFalse($event->isPropagationStopped());
+
+	}//end testAFilterChangeOfACatalogueWithoutSchemasIsAllowed()
+
+	public function testAGroupListThatIsNotAListCountsAsNoGroups(): void {
+		$this->signIn(admin: false);
+		$event = new ObjectUpdatingEvent(
+			$this->catalog(['title' => 'Nieuw', 'staffAccess' => ['restricted' => true, 'readGroups' => 'griffie', 'editGroups' => ['woo-team']]]),
+			$this->catalog(['title' => 'Oud', 'staffAccess' => ['restricted' => true, 'editGroups' => ['woo-team']]])
+		);
+
+		$this->listener->handle($event);
+
+		$this->assertFalse($event->isPropagationStopped());
+
+	}//end testAGroupListThatIsNotAListCountsAsNoGroups()
 }//end class

@@ -388,4 +388,30 @@ class CommentPeriodGoldenTest extends TestCase {
 			periods: $periods
 		);
 	}//end controller()
+
+	/**
+	 * Without the openCommentPeriod right, open() answers 403 and opens nothing.
+	 *
+	 * @return void
+	 */
+	public function testOpenWithoutTheRightIsRefusedWithoutOpening(): void {
+		$periods = $this->createMock(CommentPeriodServiceInterface::class);
+		$periods->expects($this->never())->method('open');
+		$rights = new \Unit\Support\AllowingCapabilityRights(false);
+		$controller = new CommentPeriodController(
+			appName: 'opencatalogi',
+			request: $this->createMock(IRequest::class),
+			registers: new OpenRegisterLookup(container: $this->createMock(ContainerInterface::class), appManager: $this->createMock(originalClassName: IAppManager::class)),
+			l10n: $this->createMock(IL10N::class),
+			caller: new CallerRights(capabilities: $rights),
+			periods: $periods
+		);
+
+		$response = $controller->open();
+
+		$this->assertSame(403, $response->getStatus());
+		$this->assertSame('openCommentPeriod', $response->getData()['right']);
+		$this->assertSame([['openCommentPeriod', null]], $rights->asked);
+
+	}//end testOpenWithoutTheRightIsRefusedWithoutOpening()
 }//end class

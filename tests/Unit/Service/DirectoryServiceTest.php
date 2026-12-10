@@ -5039,4 +5039,50 @@ class DirectoryServiceTest extends TestCase {
 		$this->assertNull($this->service->getRemoteAttachments('pub-1', ['handler' => $stack]));
 		$this->assertSame([], $history);
 	}
+
+	/**
+	 * Call a private static helper of DirectoryService.
+	 *
+	 * @param string       $method The helper.
+	 * @param array<mixed> $args   Its named arguments.
+	 *
+	 * @return mixed What it answers.
+	 */
+	private static function staticHelper(string $method, array $args): mixed {
+		return (new \ReflectionMethod(DirectoryService::class, $method))->invokeArgs(null, $args);
+	}
+
+	/**
+	 * An empty or hostless alias names no host; a host with a port names both.
+	 */
+	public function testAnAliasWithoutAHostIsNoAlias(): void {
+		$this->assertNull(self::staticHelper('hostAndPortFromAlias', ['alias' => '']));
+		$this->assertNull(self::staticHelper('hostAndPortFromAlias', ['alias' => 'x://']));
+		$this->assertNull(self::staticHelper('hostAndPortFromAlias', ['alias' => 'peer.example:']));
+		$this->assertSame(['peer.example', 9081], self::staticHelper('hostAndPortFromAlias', ['alias' => 'peer.example:9081']));
+	}
+
+	/**
+	 * A peer origin keeps an explicit port; a URL without /api/ is its own federation endpoint.
+	 */
+	public function testPeerUrlHelpersKeepThePortAndAnUnknownPath(): void {
+		$this->assertSame('http://peer.example:8080', self::staticHelper('peerOrigin', ['url' => 'http://peer.example:8080/api/directory']));
+		$this->assertSame('https://peer.example', self::staticHelper('peerOrigin', ['url' => 'https://peer.example/api/directory']));
+		$this->assertSame('https://peer.example/directory', self::staticHelper('peerFederationPublicationsUrl', ['url' => 'https://peer.example/directory/?x=1']));
+		$this->assertSame(
+			'https://peer.example/index.php/apps/opencatalogi/api/federation/publications',
+			self::staticHelper('peerFederationPublicationsUrl', ['url' => 'https://peer.example/index.php/apps/opencatalogi/api/directory'])
+		);
+	}
+
+	/**
+	 * An attachment that is not an array is passed on without a source.
+	 */
+	public function testAnAttachmentThatIsNoArrayGetsNoSource(): void {
+		$this->assertSame('raw', self::staticHelper('withAttachmentSource', ['attachment' => 'raw', 'instance' => 'https://peer.example']));
+		$this->assertSame(
+			['id' => 1, 'source' => ['instance' => 'https://peer.example']],
+			self::staticHelper('withAttachmentSource', ['attachment' => ['id' => 1], 'instance' => 'https://peer.example'])
+		);
+	}
 }

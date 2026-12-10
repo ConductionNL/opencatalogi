@@ -136,4 +136,20 @@ class FileFactsTest extends TestCase {
 		);
 		return $file;
 	}
+
+	/**
+	 * A detector that recognises nothing, or a file id the root folder cannot resolve, gives null.
+	 *
+	 * @return void
+	 */
+	public function testAnUnrecognisedTypeOrAFailingLookupGivesNull(): void {
+		$detector = $this->createMock(IMimeTypeDetector::class);
+		$detector->expects($this->once())->method('detectString')->with('????')->willReturn('  ');
+		$root = $this->createMock(IRootFolder::class);
+		$root->method('getFirstNodeById')->willThrowException(new \RuntimeException('storage unavailable'));
+		$facts = new FileFacts($detector, $root);
+
+		$this->assertNull($facts->mimeTypeOf(file: $this->storedFile(bytes: '????')));
+		$this->assertNull($facts->mimeTypeOfFileId(fileId: 42));
+	}
 }//end class

@@ -207,4 +207,26 @@ final class DepublicationServiceTest extends TestCase {
 			self::assertSame(expected: [], actual: $this->freezes);
 		}
 	}//end testNoReasonFreezesNothing()
+
+	/**
+	 * Without a freezer, publishing again cannot lift the withdrawal's freeze and says why.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/publications/spec.md#requirement-a-withdrawn-publication-can-be-published-again-req-ppw-003
+	 */
+	public function testWithoutAFreezerTheWithdrawalFreezeIsNotLifted(): void {
+		$index = $this->getMockBuilder(className: NationalIndexService::class)
+			->disableOriginalConstructor()
+			->onlyMethods(['withdraw'])
+			->getMock();
+
+		$answer = (new DepublicationService(indexService: $index, logger: $this->createMock(originalClassName: LoggerInterface::class)))
+			->liftWithdrawalFreeze(publication: ['@self' => ['id' => 'pub-1', 'frozen' => ['at' => 'x']]], reason: 'Annex corrected');
+
+		self::assertSame(
+			expected: ['unfrozen' => false, 'unfrozenError' => 'No freezer is wired to lift the withdrawal\'s freeze.'],
+			actual: $answer
+		);
+	}//end testWithoutAFreezerTheWithdrawalFreezeIsNotLifted()
 }//end class
