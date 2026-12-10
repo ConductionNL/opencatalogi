@@ -223,4 +223,39 @@ final class MetadataSuggestionStoreTest extends TestCase {
 
 		$this->assertSame([], $objects->saves);
 	}
+
+	public function testAFailureOtherThanNotFoundIsPassedOn(): void {
+		$objects = new class {
+			public function find(string $id, ObjectFindOptions $options, bool $_rbac, bool $_multitenancy): ?array {
+				throw new \LogicException('database down');
+			}
+		};
+		$store = $this->store(['publication_register' => '7', 'metadata_suggestion_schema' => '30'], $objects);
+
+		$this->expectException(\LogicException::class);
+		$this->expectExceptionMessage('database down');
+		$store->find(id: 's-1');
+	}
+
+	public function testAnUnsetRegisterIsNamed(): void {
+		$store = $this->store(['metadata_suggestion_schema' => '30']);
+
+		$this->expectException(RuntimeException::class);
+		$this->expectExceptionMessage('Register configuration is not set for publication_register.');
+		$store->find(id: 's-1');
+	}
+
+	public function testWithoutOpenRegisterNothingIsStored(): void {
+		$config = $this->createMock(IAppConfig::class);
+		$config->method('getValueString')->willReturnCallback(
+			static fn (string $app, string $key): string => ['publication_register' => '7', 'metadata_suggestion_schema' => '30'][$key] ?? ''
+		);
+		$lookup = $this->createMock(OpenRegisterLookup::class);
+		$lookup->method('isInstalled')->willReturn(false);
+		$lookup->expects($this->never())->method('objectService');
+
+		$this->expectException(RuntimeException::class);
+		$this->expectExceptionMessage('OpenRegister is not installed, so metadata suggestions cannot be stored.');
+		(new MetadataSuggestionStore($config, $lookup))->find(id: 's-1');
+	}
 }//end class

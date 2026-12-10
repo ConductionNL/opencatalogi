@@ -615,6 +615,41 @@ class DelegatedAdminSavesTest extends TestCase {
 		$this->assertSame(200, $response->getStatus());
 		$this->assertSame(['title' => 'Melding'], $this->store->saves[0]['object']['importedSnapshot']);
 	}//end testAResynchronisationReadsTheStoredSnapshot()
+
+	/**
+	 * A notice board save whose register is not configured answers the configuration refusal and stores nothing.
+	 *
+	 * @return void
+	 */
+	public function testANoticeBoardSaveWithoutAConfiguredRegisterIsRefused(): void {
+		$this->storeFor(['gedelegeerden']);
+		$config = $this->createMock(IAppConfig::class);
+		$config->method('getValueString')->willReturnCallback(static fn (string $app, string $key, string $default = ''): string => $default);
+		$container = $this->createMock(ContainerInterface::class);
+		$container->method('get')->willReturnCallback(
+			static function (string $id) use ($config) {
+				if ($id === IAppConfig::class) {
+					return $config;
+				}
+
+				throw new \RuntimeException('not available: ' . $id);
+			}
+		);
+		$controller = new NoticeBoardController(
+			'opencatalogi',
+			$this->requestWith(['board' => ['catalog' => 'c-1', 'title' => 'Bord']]),
+			$this->session(),
+			new BannerDismissals($this->config(), new BannerService()),
+			new NoticeBoardService(),
+			new RegisterAccess(new OpenRegisterLookup($container, $this->createMock(IAppManager::class)), $this->catalogue())
+		);
+
+		$response = $controller->saveNoticeBoard();
+
+		$this->assertSame(503, $response->getStatus());
+		$this->assertSame('register_not_configured', $response->getData()['error']);
+		$this->assertSame([], $this->store->saves);
+	}//end testANoticeBoardSaveWithoutAConfiguredRegisterIsRefused()
 }//end class
 
 /**

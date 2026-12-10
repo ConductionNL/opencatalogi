@@ -70,6 +70,10 @@ class AttachDocumentsApplyTest extends TestCase {
 			}
 
 			public function searchObjectsBySlug(string $register, string $schema, array $filters = [], bool $rbac = true, bool $multitenancy = true): array {
+				if ($schema !== 'document' && ($this->fail['searchPublication'] ?? false) === true) {
+					throw new RuntimeException('search broke');
+				}
+
 				return ($schema === 'document' ? $this->documents : []);
 			}
 
@@ -376,4 +380,13 @@ class AttachDocumentsApplyTest extends TestCase {
 		$this->assertSame($recorded[$this->dataName()], $actual);
 
 	}//end testAMixedRunMatchesTheRecording()
+
+	public function testAPublicationSearchThatThrowsCountsAsFailed(): void {
+		$bySlug = ['@self' => ['uuid' => 'doc-1'], 'title' => 'A Document', 'publication' => 'raadsbesluit-2024'];
+		$tester = $this->commandOver(documents: [$bySlug], fileIds: [7], fail: ['searchPublication' => true]);
+
+		$this->assertSame(Command::FAILURE, $tester->execute(['--apply' => true]));
+		$this->assertStringContainsString("FAILED doc-1: search broke\nDone. Migrated=0 documents, files moved=0, skipped=0, failed=1\n", $tester->getDisplay());
+		$this->assertSame([], $this->calls);
+	}
 }//end class

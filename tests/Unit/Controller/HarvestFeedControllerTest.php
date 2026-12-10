@@ -211,4 +211,19 @@ class HarvestFeedControllerTest extends TestCase {
 		$this->assertSame(expected: 404, actual: $missing->getStatus());
 
 	}//end testStatusIsAdminOnly()
+
+	/**
+	 * A failure that is no RuntimeException, such as a type error, is a 503 with its message.
+	 *
+	 * @return void
+	 */
+	public function testAnyOtherFailureIsUnavailable(): void {
+		$this->feeds->method('status')->willThrowException(new \TypeError('feed id is not an int'));
+
+		$answer = $this->controller()->status(id: 4);
+
+		$this->assertSame(expected: 503, actual: $answer->getStatus());
+		$this->assertSame(expected: ['error' => 'feed id is not an int'], actual: $answer->getData());
+
+	}//end testAnyOtherFailureIsUnavailable()
 }//end class

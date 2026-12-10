@@ -79,6 +79,13 @@ class HarvestObligationsListenerTest extends TestCase {
 	private bool $recordsFail = false;
 
 	/**
+	 * The publication uuids whose read throws.
+	 *
+	 * @var array<int, string>
+	 */
+	private array $unreadable = [];
+
+	/**
 	 * A source of this app, or of another one.
 	 *
 	 * @param int                  $id          The source id.
@@ -326,6 +333,10 @@ class HarvestObligationsListenerTest extends TestCase {
 	 * @return object|null
 	 */
 	public function objectOf(string $uuid): ?object {
+		if (in_array($uuid, $this->unreadable, true) === true) {
+			throw new RuntimeException('object store gone');
+		}
+
 		if (isset($this->publications[$uuid]) === false) {
 			return null;
 		}
@@ -512,4 +523,22 @@ class HarvestObligationsListenerTest extends TestCase {
 		$this->assertSame(expected: '', actual: HarvestObligations::dueDate(created: 'not a date', days: 3));
 		$this->assertSame(expected: '', actual: HarvestObligations::dueDate(created: null, days: 3));
 	}//end testTheTermAndTheDueDateAreReadStrictly()
+
+	/**
+	 * A publication whose read fails is left out; the others are still answered.
+	 *
+	 * @return void
+	 */
+	public function testAPublicationThatCannotBeReadIsLeftOut(): void {
+		$this->sources    = [self::source(id: 3, config: ['publishWithinDays' => 14])];
+		$this->records[3] = [
+			self::record(status: 'imported', objectUuid: 'pub-unreadable'),
+			self::record(status: 'imported', objectUuid: 'pub-kept'),
+		];
+		$this->publication(uuid: 'pub-unreadable', created: '2026-11-01T00:00:00+00:00');
+		$this->publication(uuid: 'pub-kept', created: '2026-11-01T00:00:00+00:00');
+		$this->unreadable = ['pub-unreadable'];
+
+		$this->assertSame(expected: ['pub-kept'], actual: array_column($this->ask(), 'reference'));
+	}//end testAPublicationThatCannotBeReadIsLeftOut()
 }//end class

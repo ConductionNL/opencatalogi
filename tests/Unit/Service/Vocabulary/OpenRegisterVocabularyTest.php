@@ -173,4 +173,45 @@ class OpenRegisterVocabularyTest extends TestCase {
 			actual: $concepts
 		);
 	}//end testConceptsAreNamedByTheirDutchLabel()
+
+	/**
+	 * A label map with no filled label names the concept by its fallback.
+	 *
+	 * @return void
+	 */
+	public function testALabelMapWithoutAFilledLabelFallsBack(): void {
+		$repository = new class {
+			/**
+			 * The concepts of a scheme.
+			 *
+			 * @param string $schemeUri The scheme.
+			 *
+			 * @return array<string, mixed>
+			 */
+			public function conceptsOf(string $schemeUri): array {
+				return ['https://t/g' => ['prefLabel' => ['nl' => '', 'en' => '  ', 'de' => 3], 'notation' => 'gm0001']];
+			}
+		};
+
+		$concepts = $this->adapter(services: [OpenRegisterVocabulary::CONCEPTS => $repository])->concepts(schemeUri: 'https://t');
+
+		$this->assertSame(
+			expected: ['https://t/g' => ['label' => 'gm0001', 'notation' => 'gm0001', 'deprecated' => false]],
+			actual: $concepts
+		);
+	}//end testALabelMapWithoutAFilledLabelFallsBack()
+
+	/**
+	 * A container that answers something other than an object for the service refuses, naming it.
+	 *
+	 * @return void
+	 */
+	public function testANonObjectServiceRefuses(): void {
+		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container->method('get')->willReturn('not a service');
+
+		$this->expectException(exception: RuntimeException::class);
+		$this->expectExceptionMessage(message: 'OpenRegister vocabulary unavailable: ' . OpenRegisterVocabulary::CONCEPTS);
+		(new OpenRegisterVocabulary(container: $container))->concepts(schemeUri: 'https://t');
+	}//end testANonObjectServiceRefuses()
 }//end class

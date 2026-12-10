@@ -115,4 +115,19 @@ class IndexReadinessCommandTest extends TestCase {
 		return $service;
 	}//end readiness()
 
+	/**
+	 * An unknown output format is wrong usage: exit 2, and no check is run.
+	 *
+	 * @return void
+	 */
+	public function testAnUnknownOutputFormatIsWrongUsage(): void {
+		$service = $this->createMock(HarvesterReadinessServiceInterface::class);
+		$service->expects($this->never())->method('hasWooEnabledCatalogs');
+		$service->expects($this->never())->method('runCheck');
+
+		$tester = new CommandTester(new IndexReadinessCommand($service));
+
+		$this->assertSame(2, $tester->execute(['--output' => 'xml']));
+		$this->assertSame("Error: --output must be plain or json, not xml.\n", $tester->getDisplay());
+	}//end testAnUnknownOutputFormatIsWrongUsage()
 }//end class

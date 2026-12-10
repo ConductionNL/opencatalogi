@@ -782,4 +782,20 @@ class TooiSchemeRefreshTest extends TestCase {
 		$run = new \ReflectionMethod($job, 'run');
 		$run->invoke($job, null);
 	}//end testTheJobIsRegistered()
+
+	/**
+	 * A configured list with no valid source falls back to the seeded TOOI downloads; a valid one is kept, invalid rows dropped.
+	 *
+	 * @return void
+	 */
+	public function testAConfiguredListWithoutAValidSourceFallsBackToTheSeeded(): void {
+		$refresh = $this->refresh(active: [], download: self::recorded());
+
+		$this->stored = [ValueListRefresh::SOURCES_KEY => (string)json_encode([['key' => 'x'], 'not a source', ['key' => 1, 'scheme' => 's', 'url' => 'u']])];
+		$this->assertSame(expected: ValueListRefresh::DEFAULT_SOURCES, actual: $refresh->sources());
+
+		$valid = ['key' => 'eigen', 'scheme' => 'https://s.test/set', 'url' => 'https://s.test/download.json'];
+		$this->stored = [ValueListRefresh::SOURCES_KEY => (string)json_encode([$valid + ['extra' => true], ['key' => 'x']])];
+		$this->assertSame(expected: [$valid], actual: $refresh->sources());
+	}//end testAConfiguredListWithoutAValidSourceFallsBackToTheSeeded()
 }//end class

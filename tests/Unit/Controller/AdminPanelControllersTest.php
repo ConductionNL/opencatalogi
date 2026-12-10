@@ -163,4 +163,21 @@ class AdminPanelControllersTest extends TestCase {
 		$this->assertSame(Http::STATUS_OK, $response->getStatus());
 		$this->assertSame(['saved' => true], $response->getData());
 	}
+
+	public function testAnnouncingWithoutTheRightIsRefusedBeforeTheIndexIsAsked(): void {
+		$index = $this->createMock(NationalIndexServiceInterface::class);
+		$index->expects($this->never())->method($this->anything());
+		$controller = new PublicationDisclosureController(
+			'opencatalogi',
+			$this->request,
+			$index,
+			$this->createMock(PublishedCollectionsServiceInterface::class),
+			caller: new CallerRights(capabilities: new \Unit\Support\AllowingCapabilityRights(false))
+		);
+
+		$response = $controller->announce();
+
+		$this->assertSame(403, $response->getStatus());
+		$this->assertSame('announceNationally', $response->getData()['right']);
+	}
 }

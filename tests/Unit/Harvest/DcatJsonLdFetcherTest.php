@@ -752,4 +752,20 @@ class DcatJsonLdFetcherTest extends TestCase {
 		$this->assertCount(expectedCount: 3, haystack: $batch->items);
 
 	}//end testThePageIsAskedForWithTheHarvestersUserAgent()
+
+	/**
+	 * The source URL description the paged base would show is the one the config schema shows.
+	 *
+	 * @return void
+	 */
+	public function testTheSourceUrlDescriptionMatchesTheConfigSchema(): void {
+		$fetcher = $this->fetcher();
+		$method  = new \ReflectionMethod(objectOrMethod: $fetcher, method: 'sourceUrlDescription');
+
+		$this->assertSame(
+			expected: $fetcher->getConfigSchema()['properties']['sourceUrl']['description'],
+			actual: $method->invoke($fetcher)
+		);
+
+	}//end testTheSourceUrlDescriptionMatchesTheConfigSchema()
 }//end class
