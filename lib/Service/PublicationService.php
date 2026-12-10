@@ -1810,9 +1810,10 @@ class PublicationService implements PublicationServiceInterface {
 			// Get the relations for the object.
 			// $rootObject may be an array (SOLR backend) or an entity (magic-mapper).
 			// getRelations() is only available on entity objects.
-			$relationsArray = $rootObject->getRelations();
 			if (is_array($rootObject) === true) {
-				$relationsArray = $rootObject['@self']['relations'] ?? $rootObject['relations'] ?? [];
+				$relationsArray = ($rootObject['@self']['relations'] ?? $rootObject['relations'] ?? []);
+			} else {
+				$relationsArray = $rootObject->getRelations();
 			}
 
 			$relations = array_values($relationsArray);

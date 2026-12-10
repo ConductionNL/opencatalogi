@@ -505,4 +505,24 @@ class ShaclValidatorTest extends TestCase {
 		$this->assertSame(expected: 'fallback', actual: $shapes->messageOf(shape: 'urn:test:none', fallback: 'fallback'));
 
 	}//end testAShapesNameAndAForeignMessageAreUsed()
+
+	/**
+	 * Unnamed lists of two documents stay apart (blank nodes are numbered per parse).
+	 *
+	 * @return void
+	 */
+	public function testBlankNodesOfTwoShapesDocumentsDoNotMix(): void {
+		$doc    = '@prefix sh: <http://www.w3.org/ns/shacl#> . <urn:test:%s> sh:and ( [ sh:minCount 1 ] [ sh:maxCount %d ] ) .';
+		$shapes = (new \OCA\OpenCatalogi\Harvest\ShaclShapes(index: []))
+			->with(turtle: sprintf($doc, 'first', 2), name: 'first.ttl')
+			->with(turtle: sprintf($doc, 'second', 3), name: 'second.ttl');
+
+		foreach (['first' => '2', 'second' => '3'] as $shape => $max) {
+			$members = $shapes->listOf(head: $shapes->objects(shape: 'urn:test:'.$shape, predicate: 'and')[0]);
+			$this->assertCount(expectedCount: 2, haystack: $members);
+			$this->assertSame(expected: $max, actual: $shapes->value(shape: (string) $members[1]['value'], predicate: 'maxCount'));
+			$this->assertSame(expected: [], actual: $shapes->objects(shape: (string) $members[0]['value'], predicate: 'maxCount'));
+		}
+
+	}//end testBlankNodesOfTwoShapesDocumentsDoNotMix()
 }//end class
