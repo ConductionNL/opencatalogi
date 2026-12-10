@@ -283,6 +283,24 @@ class FileServiceTest extends \PHPUnit\Framework\TestCase {
 	}//end testCreatePublicShareLinkOrUnavailableReturnsEmpty()
 
 	/**
+	 * Returns an empty string and logs a warning when the file is not in the user folder.
+	 *
+	 * @return void
+	 */
+	public function testCreatePublicShareLinkMissingFileReturnsEmpty(): void {
+		$userFolder = $this->setupUserFolder('admin');
+		$userFolder->expects($this->once())->method('get')->with('Publicaties/gone.pdf')
+			->willThrowException(new NotFoundException('no such node'));
+
+		$this->logger->expects($this->once())
+			->method('warning')
+			->with('File not found for sharing at Publicaties/gone.pdf: no such node');
+
+		$this->assertSame('', $this->fileService->createPublicShareLink('/Publicaties/gone.pdf'));
+
+	}//end testCreatePublicShareLinkMissingFileReturnsEmpty()
+
+	/**
 	 * Returns error string when getUserFolder throws NotPermittedException.
 	 *
 	 * @return void

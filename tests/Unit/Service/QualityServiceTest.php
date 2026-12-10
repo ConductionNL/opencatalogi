@@ -156,6 +156,41 @@ class QualityServiceTest extends TestCase {
 	}//end testRollupAverageAndWorst()
 
 	/**
+	 * A dataset without distributions lands in the 51-75 band of the roll-up.
+	 *
+	 * @return void
+	 */
+	public function testRollupCountsAMiddlingDatasetInItsBand(): void {
+		$middling = $this->fullNode();
+		unset($middling['dcat:distribution']);
+
+		$rollup = $this->service->rollup([$this->fullNode(), $middling]);
+
+		$this->assertSame(['0-25' => 0, '26-50' => 0, '51-75' => 1, '76-100' => 1], $rollup['distribution']);
+
+	}//end testRollupCountsAMiddlingDatasetInItsBand()
+
+	/**
+	 * A distribution that cannot be encoded is not recognised as an open format.
+	 *
+	 * @return void
+	 */
+	public function testAnUnencodableDistributionIsNoOpenFormat(): void {
+		$open = $this->fullNode();
+		$unencodable = $this->fullNode();
+		$unencodable['dcat:distribution'][0]['dct:title'] = "\xB1 invalid UTF-8";
+
+		$openScore = $this->service->scoreDataset($open);
+		$unencodableScore = $this->service->scoreDataset($unencodable);
+
+		$this->assertLessThan(
+			$openScore['dimensions']['interoperability'],
+			$unencodableScore['dimensions']['interoperability']
+		);
+
+	}//end testAnUnencodableDistributionIsNoOpenFormat()
+
+	/**
 	 * DQV produces one measurement per dimension plus the total.
 	 *
 	 * @return void

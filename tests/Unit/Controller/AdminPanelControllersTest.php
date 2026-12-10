@@ -88,6 +88,23 @@ class AdminPanelControllersTest extends TestCase {
 		$this->assertSame(['registration' => ['status' => 'registered']], $response->getData());
 	}
 
+	public function testWithoutTheRightTheRegistrationIsNeitherRequestedNorConfirmed(): void {
+		$service = $this->createMock(IndexRegistrationServiceInterface::class);
+		$service->expects($this->never())->method('confirm');
+		$service->expects($this->never())->method('request');
+
+		$rights = new \Unit\Support\AllowingCapabilityRights(verdict: false);
+		$caller = new CallerRights(capabilities: $rights);
+		$controller = new WooRegistrationController(appName: 'opencatalogi', request: $this->request, registration: $service, caller: $caller);
+
+		foreach ([$controller->request(), $controller->confirm()] as $response) {
+			$this->assertSame(Http::STATUS_FORBIDDEN, $response->getStatus());
+			$this->assertSame('requestWooRegistration', $response->getData()['right']);
+		}
+
+		$this->assertSame(['requestWooRegistration', 'requestWooRegistration'], array_column($rights->asked, 0));
+	}
+
 	public function testTheDiwooReportValidatesTheRequestedPage(): void {
 		$this->request->method('getParams')->willReturn(['page' => '3']);
 		$report = ['documents' => 2, 'violations' => [['axis' => 'publisher']]];

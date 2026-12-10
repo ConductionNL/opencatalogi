@@ -739,4 +739,16 @@ class WooCategoryRegistryTest extends TestCase {
 			admission: new LocalCategoryAdmission(tooiVocabulary: $tooi)
 		);
 	}
+
+	/**
+	 * No value, or a blank one, resolves to no category.
+	 *
+	 * @return void
+	 */
+	public function testNoValueResolvesToNoCategory(): void {
+		$registry = $this->registry();
+
+		$this->assertNull(actual: $registry->resolveForDocument(null));
+		$this->assertNull(actual: $registry->resolveForDocument('   '));
+	}
 }

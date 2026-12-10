@@ -160,6 +160,32 @@ class AppliedFiltersResponseTest extends TestCase {
 	}//end testArchivedRowsDroppedAreReported()
 
 	/**
+	 * Search rows that are entities are serialised, other non-array rows are kept,
+	 * and results that are no list answer an empty list.
+	 *
+	 * @return void
+	 */
+	public function testSearchRowsAreSerialisedOrKeptAndANonListIsEmpty(): void {
+		$entity = new class () implements \JsonSerializable {
+			public function jsonSerialize(): array {
+				return ['id' => 'p-9', 'title' => 'Besluit'];
+			}
+		};
+		$queryService = $this->createMock(PublicationQueryServiceInterface::class);
+		$queryService->method('assemblePublicSearchResults')->willReturnOnConsecutiveCalls(
+			['results' => [$entity, 'loose', 7], 'total' => 3],
+			['results' => 'none', 'total' => 0]
+		);
+
+		$data = $this->searchController(queryService: $queryService, filters: new AppliedFilters())->index()->getData();
+		$this->assertSame(['id' => 'p-9', 'title' => 'Besluit'], $data['results'][0]);
+		$this->assertSame(['loose', 7], [$data['results'][1], $data['results'][2]]);
+
+		$empty = $this->searchController(queryService: $queryService, filters: new AppliedFilters())->index()->getData();
+		$this->assertSame([], $empty['results']);
+	}//end testSearchRowsAreSerialisedOrKeptAndANonListIsEmpty()
+
+	/**
 	 * A collector that throws is answered as the single `unknown` entry, never an empty list.
 	 *
 	 * @return void

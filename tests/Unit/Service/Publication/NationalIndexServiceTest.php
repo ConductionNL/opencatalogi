@@ -281,4 +281,23 @@ class NationalIndexServiceTest extends TestCase {
 		$this->assertStringEndsWith(suffix: '+00:00', string: $result['registeredAt']);
 
 	}//end testWithoutAMomentTheAnswerIsStampedNowInUtc()
+
+	/**
+	 * The platform identifier is read from the answer's identificatie, identifier or id; anything else names none.
+	 *
+	 * @return void
+	 */
+	public function testTheIdentifierIsReadFromTheAnswerOrIsNone(): void {
+		$gateway = new \OCA\OpenCatalogi\Service\Publication\ChannelGateway(
+			container: $this->createMock(ContainerInterface::class),
+			logger: $this->createMock(LoggerInterface::class)
+		);
+
+		$this->assertSame('plooi-1', $gateway->identifierOf(answer: '{"identificatie":"plooi-1","id":"x"}'));
+		$this->assertSame('42', $gateway->identifierOf(answer: '{"id":42}'));
+		$this->assertNull($gateway->identifierOf(answer: 'not json'));
+		$this->assertNull($gateway->identifierOf(answer: '"a string"'));
+		$this->assertNull($gateway->identifierOf(answer: '{"identifier":""}'));
+		$this->assertNull($gateway->identifierOf(answer: '{"id":{"nested":true}}'));
+	}//end testTheIdentifierIsReadFromTheAnswerOrIsNone()
 }
