@@ -120,9 +120,10 @@ test.describe('objects of another schema in a catalog', () => {
 		}
 		await expect(sidebar).toBeVisible({ timeout: 10000 })
 
-		// The Columns tab offers the publiccode properties the default set leaves out.
+		// The Fields tab (the Columns tab, named for the cards too) offers the publiccode properties the default set
+		// leaves out.
 		await sidebar
-			.getByRole('tab', { name: /Columns|Kolommen/ })
+			.getByRole('tab', { name: /Fields|Velden/ })
 			.first()
 			.click()
 		await expect(
