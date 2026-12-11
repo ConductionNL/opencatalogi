@@ -3,6 +3,7 @@ import { EventBus } from '../../eventBus.js'
 import { catalogStore, navigationStore, objectStore } from '../../store/store.js'
 </script>
 
+<!-- @dialog-shell exclude: still renders NcDialog/NcModal itself; moves to CnDialog after the release freeze (openspec dialogs-move-to-cndialog). -->
 <template>
 	<NcDialog
 		v-if="navigationStore.modal === 'viewObject'"
