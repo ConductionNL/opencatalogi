@@ -250,6 +250,50 @@ describe('CatalogModal save and publish', () => {
 		expect(context.catalogi).toEqual({ id: '', title: '' })
 	})
 
+	it('keeps the form, Save and Publish after a failed save, with the edits, so it can be saved again', async () => {
+		const getState = objectStore.getState
+		const getActiveObject = objectStore.getActiveObject
+		objectStore.getState = () => ({
+			success: false,
+			error: 'Failed to update catalog object',
+		})
+		objectStore.getActiveObject = () => ({
+			id: 'cat-1',
+			title: 'WOO',
+			slug: 'woo',
+			status: 'stable',
+			registers: [],
+			schemas: [],
+		})
+		try {
+			const wrapper = mountModal()
+			await wrapper.vm.$nextTick()
+
+			expect(wrapper.find('.form-group').exists()).toBe(true)
+			expect(wrapper.find('[data-testid="catalog-save"]').exists()).toBe(true)
+			const publish = wrapper.find('[data-testid="catalog-publish"]')
+			expect(publish.exists()).toBe(true)
+			expect(publish.attributes('disabled')).toBeUndefined()
+		} finally {
+			objectStore.getState = getState
+			objectStore.getActiveObject = getActiveObject
+		}
+	})
+
+	it('gives no publish error to a dialog that moved on before the publish failed', async () => {
+		const request = held()
+		objectStore.patchObject = jest.fn(() => request.promise)
+		const context = editContext()
+		context.isPublished = false
+
+		const publishing = CatalogModal.methods.togglePublished.call(context)
+		context.catalogi = { id: '', title: '' }
+		request.reject(new Error('500'))
+		await publishing
+
+		expect(context.publishError).toBe('')
+	})
+
 	it('reads a past date as published and a future or missing one as not', () => {
 		const isPublished = (published) =>
 			CatalogModal.computed.isPublished.call({ catalogi: { published } })

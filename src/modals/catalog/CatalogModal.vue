@@ -63,9 +63,10 @@ const { isAdmin } = useIsAdmin()
 				data-testid="catalog-publish-error">
 				<p>{{ publishError }}</p>
 			</NcNoteCard>
-			<!-- While a save runs the form stays in view, with every field disabled. -->
+			<!-- While a save runs the form stays in view, with every field disabled; after a failed save it stays, with the
+				edits, so they can be saved again. -->
 			<div
-				v-if="objectStore.getState('catalog').success === null"
+				v-if="objectStore.getState('catalog').success !== true"
 				class="form-group">
 				<NcTextField
 					v-model="catalogi.title"
@@ -192,7 +193,7 @@ const { isAdmin } = useIsAdmin()
 				</NcButton>
 				<!-- Publishing sets only the publication date, so it leaves the form and the dialog open. -->
 				<NcButton
-					v-if="isEdit && objectStore.getState('catalog').success === null"
+					v-if="isEdit && objectStore.getState('catalog').success !== true"
 					:disabled="isSaving || isPublishing"
 					data-testid="catalog-publish"
 					@click="togglePublished">
@@ -208,7 +209,7 @@ const { isAdmin } = useIsAdmin()
 					}}
 				</NcButton>
 				<NcButton
-					v-if="objectStore.getState('catalog').success === null"
+					v-if="objectStore.getState('catalog').success !== true"
 					:title="inputValidation.errorMessages?.[0]"
 					:disabled="!inputValidation.success || isSaving || isPublishing"
 					variant="primary"
@@ -572,9 +573,12 @@ export default {
 					}
 				}
 			} catch {
-				this.publishError = depublish
-					? t('opencatalogi', 'The catalog could not be depublished.')
-					: t('opencatalogi', 'The catalog could not be published.')
+				// Only for the catalog still open: a dialog closed or moved on meanwhile gets no error of another one.
+				if (this.catalogi.id === id) {
+					this.publishError = depublish
+						? t('opencatalogi', 'The catalog could not be depublished.')
+						: t('opencatalogi', 'The catalog could not be published.')
+				}
 			} finally {
 				this.isPublishing = false
 			}
