@@ -14,6 +14,12 @@ and SHALL name each slice and its count in the legend. Status icons SHALL use `-
 `--color-element-warning`, `--color-element-error` or `--color-primary-element`, never the pale `--color-success`,
 `--color-warning`, `--color-error` or `--color-info`.
 
+Nextcloud defines no categorical chart colours, so without an NL Design theme that sets `--color-chart-1` to
+`--color-chart-5` the checked fallback palette applies, and it does not follow the instance's primary colour. This is
+an exception to THM-001, which takes frontend colours from Nextcloud variables: a theme colour as a chart colour gives
+no contrast guarantee, which this requirement exists for. The palette is read when the dashboard loads, so a theme
+switch shows after a reload.
+
 #### Scenario: Hovering a donut slice
 
 - **GIVEN** a dashboard with publications in several schemas
