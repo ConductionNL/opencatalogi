@@ -212,8 +212,10 @@ import {
 import { catalogScopePairs, normaliseIdList } from '../../services/catalogScope.js'
 import getValidISOstring from '../../services/getValidISOstring.js'
 import {
+	DATE_ONLY,
 	getPublicationStatus,
 	hasInvalidWindow,
+	readDate,
 } from '../../services/publicationStatus.js'
 import {
 	canDepublish,
@@ -1104,7 +1106,7 @@ export default {
 		},
 
 		/**
-		 * A publication pair row action, shown on rows of the publication pair only: the publication's own actions (e.g. its file list) do not fit a row of another schema, a Woo schema with publication dates included.
+		 * A publication pair row action, shown on publication rows only: the publication's own actions (e.g. its file list) do not fit a row of another schema.
 		 *
 		 * @param {object|string} action The row action, or a built-in placeholder.
 		 * @return {object|string} The action.
@@ -1117,22 +1119,8 @@ export default {
 			return {
 				...action,
 				visible: (row) =>
-					this.isPublicationPairRow(row) && isActionVisible(action, row),
+					this.isPublicationRow(row) && isActionVisible(action, row),
 			}
-		},
-
-		/**
-		 * Whether a row belongs to the publication pair itself, by its own `@self` register and schema.
-		 *
-		 * @param {object} row The row.
-		 * @return {boolean} True for a row of the publication pair.
-		 * @spec openspec/specs/retrofit-2026-05-26-object-table-listing/spec.md#requirement-table-actions-and-pagination-req-tbl-003
-		 */
-		isPublicationPairRow(row) {
-			const self = row?.['@self'] || {}
-			const [register] = normaliseIdList([self.register])
-			const [schema] = normaliseIdList([self.schema])
-			return this.isPublicationPair({ register, schema })
 		},
 
 		/**
@@ -1683,11 +1671,19 @@ export default {
 			const publicationDate = row.publicationDate ?? row.publicatiedatum
 			switch (getPublicationStatus(row)) {
 				case 'published':
-					return `${t('opencatalogi', 'Published on')} ${this.formatDay(publicationDate)}`
+					return t('opencatalogi', 'Published on {date}', {
+						date: this.formatDay(publicationDate),
+					})
 				case 'scheduled':
-					return `${t('opencatalogi', 'Scheduled for')} ${this.formatDay(publicationDate)}`
+					return t('opencatalogi', 'Scheduled for {date}', {
+						date: this.formatDay(publicationDate),
+					})
 				case 'depublished':
-					return `${t('opencatalogi', 'Depublished on')} ${this.formatDay(row.depublicationDate ?? row.depublicatiedatum)}`
+					return t('opencatalogi', 'Depublished on {date}', {
+						date: this.formatDay(
+							row.depublicationDate ?? row.depublicatiedatum,
+						),
+					})
 				case 'invalid':
 					return t(
 						'opencatalogi',
@@ -1735,7 +1731,7 @@ export default {
 		},
 
 		/**
-		 * A date without its time in the user's locale. A date-only value (`2024-01-01`) is read as that day where the user is, not as UTC midnight, so it never shifts a day; a value that is no date is shown as it is.
+		 * A date without its time in the user's locale, read as the status reads it (`readDate`). A date-only value (`2024-01-01`) is shown as the day it names, in any time zone; a date and time as the day it falls on where the user is; a value that is no date as it is.
 		 *
 		 * @param {string} value The date.
 		 * @return {string} The date, or a dash for none.
@@ -1745,11 +1741,13 @@ export default {
 			if (!value) {
 				return '—'
 			}
-			const day = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value)
-			const date = day
-				? new Date(Number(day[1]), Number(day[2]) - 1, Number(day[3]))
-				: new Date(value)
-			return isNaN(date.getTime()) ? value : date.toLocaleDateString()
+			const date = readDate(value)
+			if (date === null) {
+				return value
+			}
+			return DATE_ONLY.test(value)
+				? date.toLocaleDateString(undefined, { timeZone: 'UTC' })
+				: date.toLocaleDateString()
 		},
 
 		/**

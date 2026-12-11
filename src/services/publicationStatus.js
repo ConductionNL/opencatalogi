@@ -16,14 +16,49 @@
  *   scheduled   → any other publicationDate > now
  */
 
+/** A date without a time, such as `2024-01-01`. */
+export const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/
+
 /**
+ * A publication or depublication date as a moment. A date-only value is the start of that day in UTC, as OpenRegister compares it when the list filters on a status and the dashboard counts, so a row's status matches the filter that finds it. Show such a value with `timeZone: 'UTC'` to show the day as stored.
  *
- * @param value
+ * @param {string|null|undefined} value The date.
+ * @return {Date|null} The moment, or null for none or a value that is no date.
+ * @spec openspec/specs/publications/spec.md
  */
-function toDate(value) {
+export function readDate(value) {
 	if (!value) return null
 	const d = new Date(value)
 	return isNaN(d.getTime()) ? null : d
+}
+
+/** The publication and depublication date properties, under their English and their Dutch names. */
+const DATE_PROPERTIES = [
+	'publicationDate',
+	'publicatiedatum',
+	'depublicationDate',
+	'depublicatiedatum',
+]
+
+/**
+ * An object to store with an emptied publication or depublication date as null. A cleared date input gives '', which the table reads as no date (Concept) but OpenRegister stores as a value, so the Status filter's Concept (`isnull`) would not find it.
+ *
+ * @param {object} data The object to store.
+ * @return {object} The object, a copy when a date was emptied.
+ * @spec openspec/specs/publications/spec.md
+ */
+export function withEmptyDatesAsNull(data) {
+	if (!data || typeof data !== 'object') {
+		return data
+	}
+	const emptied = DATE_PROPERTIES.filter((key) => data[key] === '')
+	if (emptied.length === 0) {
+		return data
+	}
+	return {
+		...data,
+		...Object.fromEntries(emptied.map((key) => [key, null])),
+	}
 }
 
 /**
@@ -35,8 +70,8 @@ function toDate(value) {
  */
 export function getPublicationStatus(obj) {
 	const now = new Date()
-	const pub = toDate(obj?.publicationDate ?? obj?.publicatiedatum)
-	const depub = toDate(obj?.depublicationDate ?? obj?.depublicatiedatum)
+	const pub = readDate(obj?.publicationDate ?? obj?.publicatiedatum)
+	const depub = readDate(obj?.depublicationDate ?? obj?.depublicatiedatum)
 	if (depub && depub <= now) return 'depublished'
 	if (!pub) return 'concept'
 	if (pub <= now) return 'published'

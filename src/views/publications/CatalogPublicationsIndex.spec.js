@@ -702,6 +702,28 @@ describe('CatalogPublicationsIndex', () => {
 		).toBe('')
 	})
 
+	describe('the day a status line shows', () => {
+		const formatDay = (value) =>
+			CatalogPublicationsIndex.methods.formatDay.call({}, value)
+
+		it('shows a date-only value as the day it names, the moment the status reads, in any time zone', () => {
+			// The status reads 2024-01-01 as its start in UTC; shown in UTC, it is that day wherever the user is.
+			expect(formatDay('2024-01-01')).toBe(
+				new Date(Date.UTC(2024, 0, 1)).toLocaleDateString(undefined, {
+					timeZone: 'UTC',
+				}),
+			)
+		})
+
+		it('shows a date and time as the day it falls on where the user is, and anything else as it is', () => {
+			const moment = '2024-06-15T12:00:00Z'
+
+			expect(formatDay(moment)).toBe(new Date(moment).toLocaleDateString())
+			expect(formatDay('soon')).toBe('soon')
+			expect(formatDay('')).toBe('—')
+		})
+	})
+
 	describe('the never-goes-live line in the title cell', () => {
 		const LABEL =
 			'Never goes live: the depublication date is on or before the publication date'
