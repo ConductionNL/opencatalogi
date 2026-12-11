@@ -23,11 +23,11 @@ properties every schema has. The Columns tab of a catalog of one schema SHALL st
 
 #### Scenario: Properties most schemas share come before a schema of its own
 
-- **GIVEN** a catalog over four Woo schemas and the publication schema, which shares no property with them
+- **GIVEN** a catalog over four Woo schemas and a fifth schema, Besluit, which shares no property with them
 - **WHEN** a user opens the Columns tab of its publications page
 - **THEN** no "Shared by all schemas" accordion SHALL show
 - **AND** a "Shared by most schemas" accordion SHALL list the Woo properties
-- **AND** a "Publication" accordion SHALL list the publication schema's properties after it
+- **AND** a "Besluit" accordion SHALL list that schema's properties after it
 
 > @e2e exclude The e2e fixtures seed no catalog over Woo schemas; asserted by Jest in CatalogPublicationsIndex.spec.js.
 

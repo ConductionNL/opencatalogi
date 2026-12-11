@@ -37,7 +37,7 @@ filter, labelled in the user's language, that sends `_status`.
 
 #### Scenario: A catalogue that mixes date names
 
-- **GIVEN** a catalogue over the publication schema (`publicationDate`) and Woo schemas (`publicatiedatum`)
+- **GIVEN** a catalogue over a schema with `publicationDate` and Woo schemas with `publicatiedatum`
 - **WHEN** an editor filters on Published
 - **THEN** the published objects of both SHALL be listed
 

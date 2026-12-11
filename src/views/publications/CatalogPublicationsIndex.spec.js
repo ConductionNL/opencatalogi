@@ -121,6 +121,26 @@ describe('CatalogPublicationsIndex', () => {
 
 	beforeEach(() => {
 		objectStore.menuCatalogs = []
+		// Register 19: schema 173 declares publication dates, so its rows have a status; schema 184 declares none.
+		// The status follows the dates alone, whatever the schema.
+		objectStore.settings = {
+			availableRegisters: [
+				{
+					id: 19,
+					schemas: [
+						{
+							id: 173,
+							properties: {
+								title: {},
+								publicationDate: {},
+								depublicationDate: {},
+							},
+						},
+						{ id: 184, properties: { titel: {} } },
+					],
+				},
+			],
+		}
 		walk = jest.spyOn(objectStore, 'fetchMenuCatalogs').mockResolvedValue()
 		lookup = jest
 			.spyOn(objectStore, 'fetchMenuCatalogBySlug')
@@ -131,6 +151,7 @@ describe('CatalogPublicationsIndex', () => {
 	afterEach(() => {
 		jest.restoreAllMocks()
 		delete global.fetch
+		objectStore.settings = null
 	})
 
 	it('says the catalog was not found for an unknown slug', async () => {
@@ -903,6 +924,32 @@ describe('CatalogPublicationsIndex', () => {
 			expect(rowClass(other)).toBe('')
 		})
 
+		it('reads a schema that declares both namings under the English one, as the Status filter does', async () => {
+			objectStore.settings.availableRegisters[0].schemas.push({
+				id: 22,
+				properties: {
+					publicationDate: {},
+					publicatiedatum: {},
+					depublicatiedatum: {},
+				},
+			})
+			const { wrapper } = mountPage()
+			await flushPromises()
+
+			const row = {
+				'@self': { register: 2, schema: 22 },
+				publicationDate: null,
+				publicatiedatum: '2020-01-01',
+				depublicatiedatum: '2020-02-01',
+			}
+
+			// The English publication date is read, not the Dutch one, and the Dutch depublication date: without that, a concept.
+			expect(wrapper.vm.statusLine(row)).toMatch(/^Depublished on /)
+			expect(wrapper.vm.statusLine({ ...row, depublicatiedatum: null })).toBe(
+				'Concept',
+			)
+		})
+
 		it('marks a dated row whose window never opens', async () => {
 			const { wrapper } = mountPage({
 				otherPairConfig: { columns: [{ key: '@self.name', label: 'Name' }] },
@@ -1073,7 +1120,7 @@ describe('CatalogPublicationsIndex', () => {
 						schemas: [
 							{
 								id: 173,
-								title: 'Publication',
+								title: 'Besluit',
 								properties: { title: {}, publicationDate: {} },
 							},
 							{ id: 186, title: 'Woo-verzoeken', properties: woo },
@@ -1119,7 +1166,7 @@ describe('CatalogPublicationsIndex', () => {
 			const shown = await shownSidebar([186, 188, 190, 192, 173])
 
 			// Publication shares nothing with the Woo schemas, so no property is in all five.
-			expect(shown.search.schema.title).toBe('Publication')
+			expect(shown.search.schema.title).toBe('Besluit')
 			expect(shown.search.schema.properties).toEqual({})
 			expect(shown.columnGroups.map(keysOf)).toEqual([
 				['shared-by-most', wooKeys],
@@ -1128,7 +1175,7 @@ describe('CatalogPublicationsIndex', () => {
 				['schema-173', ['publicationDate', 'title']],
 			])
 			expect(shown.columnGroups[0].label).toBe('Shared by most schemas')
-			expect(shown.columnGroups[3].label).toBe('Publication')
+			expect(shown.columnGroups[3].label).toBe('Besluit')
 		})
 
 		it('lists a property fewer schemas share under each schema that has it', async () => {
@@ -1550,7 +1597,7 @@ describe('CatalogPublicationsIndex', () => {
 			).toEqual(['publish', 'depublish'])
 		})
 
-		it('opens a dialog on its row only for openSelectionDialog, so another handler with a modal stays a publication action', async () => {
+		it('binds only openSelectionDialog to a dialog on its row, and shows the other actions of the config on every row with a status', async () => {
 			objectStore.menuCatalogs = [catalog('woo', [19], [173, 184])]
 			const openPublicationModal = jest.fn()
 			const { wrapper } = mountPage({
@@ -1570,10 +1617,11 @@ describe('CatalogPublicationsIndex', () => {
 
 			const [other] = indexPage(wrapper).vm.$attrs.actions
 			expect(other.handler).toBe('openPublicationModal')
-			expect(other.visible(woo())).toBe(false)
+			// A row of a dated schema has a status and the config's actions; a row of a schema without a publication date has neither.
+			expect(other.visible(woo())).toBe(true)
 			expect(
-				other.visible({ id: 'p1', '@self': { register: 19, schema: 173 } }),
-			).toBe(true)
+				other.visible({ id: 'p1', '@self': { register: 19, schema: 186 } }),
+			).toBe(false)
 		})
 
 		it('follows the selected rows as the list reloads them, without a new selection', async () => {

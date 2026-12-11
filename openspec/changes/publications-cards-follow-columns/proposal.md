@@ -7,7 +7,7 @@ depends_on: [publication-list-status-icons, publications-sidebar-columns-per-sch
 
 ## Why
 
-The Cards view of a catalog's publications drew every card from the page's own schema, the publication schema, while
+The Cards view of a catalog's publications drew every card from the page's own schema, while
 the list holds rows of every schema the catalog covers. A card took its title from that schema's name field and its
 facts from that schema's first four properties. On a catalog whose rows use other field names, such as the Woo schemas'
 `titel`, every card was titled with the publication's id and every fact read "—". On the WOO catalog, whose schemas

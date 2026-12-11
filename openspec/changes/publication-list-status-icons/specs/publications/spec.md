@@ -36,9 +36,9 @@ A catalog SHALL carry an optional `tableLayout`, chosen in the catalog form as "
 - `publications` SHALL list the columns Name, Status, Files and Updated, as the Publications catalog does;
 - `simple` SHALL list the columns Name, Summary and Updated (COS-003).
 
-A catalog without a `tableLayout` (the form's "Automatic") SHALL take the publications layout when it holds the
-publication schema or a schema with a publication date (`publicationDate`, or `publicatiedatum`), as every Woo schema
-has, and the simple layout otherwise. The layout SHALL decide the columns only: row actions and bulk actions stay
+A catalog without a `tableLayout` (the form's "Automatic") SHALL take the publications layout when it holds a
+schema with a publication date (`publicationDate`, or `publicatiedatum`), as every Woo schema has, and the simple
+layout otherwise. The layout and the status SHALL follow the schemas' dates alone, whatever the schema. The layout SHALL decide the columns only: row actions and bulk actions stay
 those of the page's own schema. A user MAY still show or hide columns in the sidebar.
 
 #### Scenario: A Woo catalog lists the status of each publication

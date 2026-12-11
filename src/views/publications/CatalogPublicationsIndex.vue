@@ -531,19 +531,16 @@ export default {
 		},
 
 		/**
-		 * Whether the table shows the publication status: the catalog holds the publication pair, or a pair whose schema declares a publication date. A catalog that files its publications per schema, each with its own date, gets the status icons as one with the publication pair does.
+		 * Whether the table shows the publication status: a pair of the catalog has a schema that declares a publication date, as every Woo schema does. The status follows the dates alone, whatever the schema.
 		 *
 		 * @spec openspec/changes/publication-list-status-icons/specs/publications/spec.md#requirement-a-publication-row-starts-with-its-status-icon-req-psi-001
 		 */
 		showsPublicationStatus() {
-			return this.pairs.some(
-				(pair) =>
-					this.isPublicationPair(pair) || this.hasPublicationDates(pair),
-			)
+			return this.pairs.some((pair) => this.hasPublicationDates(pair))
 		},
 
 		/**
-		 * The catalog's table layout: the one it sets, else `publications` when it holds the publication pair or a schema with a publication date, as a Woo catalog does, and `simple` otherwise.
+		 * The catalog's table layout: the one it sets, else `publications` when a schema of the catalog declares a publication date, as a Woo catalog does, and `simple` otherwise.
 		 *
 		 * @return {'publications'|'simple'} The layout.
 		 * @spec openspec/changes/publication-list-status-icons/specs/publications/spec.md#requirement-a-catalog-sets-the-layout-of-its-publications-table-req-psi-002
@@ -1106,7 +1103,7 @@ export default {
 		},
 
 		/**
-		 * A publication pair row action, shown on publication rows only: the publication's own actions (e.g. its file list) do not fit a row of another schema.
+		 * A row action of the publications config, shown on the rows that have a status: those of a schema that declares a publication date. The actions are about a publication's dates and files, so a row without a publication date gets none of them.
 		 *
 		 * @param {object|string} action The row action, or a built-in placeholder.
 		 * @return {object|string} The action.
@@ -1246,7 +1243,7 @@ export default {
 		},
 
 		/**
-		 * Whether a row is a publication, by its own `@self` register and schema: the publication pair's, or a schema that declares a publication date.
+		 * Whether a row is a publication, by its own `@self` schema: one that declares a publication date, under the English or the Dutch name. The status follows the dates alone, whatever the schema.
 		 *
 		 * @param {object} row The row.
 		 * @return {boolean} True for a publication row.
@@ -1254,13 +1251,8 @@ export default {
 		 * @spec openspec/changes/publication-list-status-icons/specs/publications/spec.md#requirement-a-publication-row-starts-with-its-status-icon-req-psi-001
 		 */
 		isPublicationRow(row) {
-			const self = row?.['@self'] || {}
-			const [register] = normaliseIdList([self.register])
-			const [schema] = normaliseIdList([self.schema])
-			return (
-				this.isPublicationPair({ register, schema })
-				|| this.hasPublicationDates({ register, schema })
-			)
+			const [schema] = normaliseIdList([row?.['@self']?.schema])
+			return this.hasPublicationDates({ schema })
 		},
 
 		/**
@@ -1274,7 +1266,7 @@ export default {
 		 */
 		rowClass(row) {
 			const neverLive =
-				this.isPublicationRow(row) && hasInvalidWindow(row)
+				this.isPublicationRow(row) && hasInvalidWindow(this.statusDates(row))
 					? 'publication-row--never-live'
 					: ''
 			return [this.rowStatusClass(row), neverLive].filter(Boolean).join(' ')
@@ -1288,7 +1280,8 @@ export default {
 		 * @spec openspec/specs/dashboard/spec.md#requirement-dashboard-overview-view-dsh-010
 		 */
 		neverLiveLine(row) {
-			return this.isPublicationRow(row) && hasInvalidWindow(row)
+			return this.isPublicationRow(row)
+				&& hasInvalidWindow(this.statusDates(row))
 				? t(
 						'opencatalogi',
 						'Never goes live: the depublication date is on or before the publication date',
@@ -1374,7 +1367,7 @@ export default {
 			if (!this.isPublicationRow(row)) {
 				return null
 			}
-			switch (getPublicationStatus(row)) {
+			switch (getPublicationStatus(this.statusDates(row))) {
 				case 'published':
 					return {
 						...STATUS_ICONS.published,
@@ -1661,6 +1654,30 @@ export default {
 		},
 
 		/**
+		 * A row's publication and depublication date, under the names its schema declares, as the Status filter and the dashboard read them: a schema that declares both the English and the Dutch name is read under the English one, and a schema without a depublication date has none. A row whose schema is not known is read per value, the English name first.
+		 *
+		 * @param {object} row The row.
+		 * @return {{publicationDate: ?string, depublicationDate: ?string}} The two dates.
+		 * @spec openspec/changes/publications-table-header-filters/specs/publications/spec.md#requirement-the-publications-table-filters-on-publication-status-phf-001
+		 */
+		statusDates(row) {
+			const fields = publicationDateFields(row)
+			if (!fields.publication) {
+				return {
+					publicationDate: row?.publicationDate ?? row?.publicatiedatum,
+					depublicationDate:
+						row?.depublicationDate ?? row?.depublicatiedatum,
+				}
+			}
+			return {
+				publicationDate: row?.[fields.publication],
+				depublicationDate: fields.depublication
+					? row?.[fields.depublication]
+					: null,
+			}
+		},
+
+		/**
 		 * A publication's Status cell, as its card reads it: the date it went live, the date it goes live, or the date it was withdrawn.
 		 *
 		 * @param {object} row The table row.
@@ -1668,8 +1685,9 @@ export default {
 		 * @spec openspec/specs/retrofit-2026-05-26-object-table-listing/spec.md#requirement-publication-card-req-tbl-005
 		 */
 		statusLine(row) {
-			const publicationDate = row.publicationDate ?? row.publicatiedatum
-			switch (getPublicationStatus(row)) {
+			const dates = this.statusDates(row)
+			const publicationDate = dates.publicationDate
+			switch (getPublicationStatus(dates)) {
 				case 'published':
 					return t('opencatalogi', 'Published on {date}', {
 						date: this.formatDay(publicationDate),
@@ -1680,9 +1698,7 @@ export default {
 					})
 				case 'depublished':
 					return t('opencatalogi', 'Depublished on {date}', {
-						date: this.formatDay(
-							row.depublicationDate ?? row.depublicatiedatum,
-						),
+						date: this.formatDay(dates.depublicationDate),
 					})
 				case 'invalid':
 					return t(

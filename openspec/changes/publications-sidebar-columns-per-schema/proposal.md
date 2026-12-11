@@ -11,8 +11,8 @@ A catalog's publications page lists the objects of all of its schemas, but the s
 properties of the page's own schema, under that schema's name. In the WOO catalog that read as if only Woo-verzoeken
 could be shown, although its Woo schemas share the same properties; in a catalog whose schemas differ, the properties
 of the other schemas could not be shown at all. Naming the page schema's properties "shared" does not fix that either:
-once the publication schema joins a Woo catalog it becomes the page schema, and the Woo properties most rows have end
-up in an accordion of their own at the bottom.
+once a schema with other properties joins a Woo catalog and becomes the page schema, the Woo properties most rows
+have end up in an accordion of their own at the bottom.
 
 ## What changes
 

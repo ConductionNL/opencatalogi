@@ -26,12 +26,12 @@ depublished one, which shares its red accent; their text SHALL keep a contrast o
 
 #### Scenario: A row of another schema
 
-- **GIVEN** a catalog whose page schema is the publication schema, listing rows of the Woo schemas
+- **GIVEN** a catalog whose page schema names its title `title`, listing rows of Woo schemas that name it `titel`
 - **WHEN** a user switches to the Cards view
 - **THEN** each card SHALL be titled with its row's name, not its id
 - **AND** its facts SHALL hold the row's own values
 
-> @e2e exclude Asserted by CatalogPublicationsIndex.spec.js; checked in a browser on a catalog over the publication schema.
+> @e2e exclude Asserted by CatalogPublicationsIndex.spec.js; checked in a browser on a catalog over a schema with `title` and Woo schemas with `titel`.
 
 #### Scenario: The Columns tab picks the facts
 
