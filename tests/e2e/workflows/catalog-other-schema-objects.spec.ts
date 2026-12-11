@@ -198,7 +198,9 @@ test.describe('objects of another schema in a catalog', () => {
 		const row = rowByTitle(page, component.title)
 		await row.click()
 		await expect(row.locator('input[type="checkbox"]').first()).toBeChecked()
-		expect(page.url()).toBe(listUrl)
+		// Once the selection has settled: still on the list, with the row in it, so no router push landed late.
+		await expect(page).toHaveURL(listUrl)
+		await expect(row).toBeVisible()
 		expect(fatalErrors(errors)).toHaveLength(0)
 	})
 
