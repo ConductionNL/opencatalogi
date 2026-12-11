@@ -8,7 +8,7 @@ import { catalogStore, navigationStore, objectStore } from '../../store/store.js
 		v-if="navigationStore.modal === 'viewObject'"
 		:name="getModalTitle()"
 		size="large"
-		:canClose="true"
+		:canClose="!isLocked"
 		@update:open="handleDialogClose">
 		<template #name>
 			<div class="dialog__name">
@@ -854,7 +854,8 @@ import { catalogStore, navigationStore, objectStore } from '../../store/store.js
 		</div>
 
 		<template #actions>
-			<NcButton @click="closeModal">
+			<!-- Closed while a save runs, its close timer would close whatever dialog is open by then. -->
+			<NcButton :disabled="isLocked" @click="closeModal">
 				<template #icon>
 					<Cancel :size="20" />
 				</template>
@@ -1883,11 +1884,14 @@ export default {
 		},
 
 		/**
-		 * @param isOpen
+		 * Close the dialog when it asks to be closed, unless it is locked: a save that is running would then set the object, lock and close timer of the next dialog opened.
+		 *
+		 * @param {boolean} isOpen Whether the dialog stays open.
 		 * @spec openspec/changes/retrofit-2026-05-26-object-modals/tasks.md#task-1
+		 * @spec openspec/changes/object-modal-locks-while-saving/specs/generic-object-modals/spec.md#requirement-the-object-dialog-locks-while-it-saves-gom-006
 		 */
 		handleDialogClose(isOpen) {
-			if (!isOpen) {
+			if (!isOpen && !this.isLocked) {
 				this.closeModal()
 			}
 		},

@@ -246,5 +246,42 @@ describe('ViewObject save and the walkthrough', () => {
 			expect(inert()).toBe(true)
 			expect(body().getAttribute('aria-busy')).toBe('true')
 		})
+
+		it('cannot be closed while locked, so a running save never reaches the next dialog', async () => {
+			const wrapper = mount(ViewObject, {
+				global: {
+					mocks: { t: (app, text) => text },
+					config: {
+						globalProperties: { $route: { params: {} } },
+					},
+					stubs: {
+						PaginationComponent: true,
+						PropertiesPanel: true,
+						PublishedIcon: true,
+						AppTab: true,
+						AppTabs: true,
+					},
+				},
+			})
+			await flushPromises()
+			const dialog = () => wrapper.findComponent({ name: 'NcDialog' })
+
+			expect(dialog().vm.$attrs.canClose).toBe(true)
+
+			wrapper.vm.$.data.isSaving = true
+			await wrapper.vm.$nextTick()
+			expect(dialog().vm.$attrs.canClose).toBe(false)
+		})
+
+		it('ignores a request to close while locked', () => {
+			const locked = { isLocked: true, closeModal: jest.fn() }
+			const unlocked = { isLocked: false, closeModal: jest.fn() }
+
+			ViewObject.methods.handleDialogClose.call(locked, false)
+			ViewObject.methods.handleDialogClose.call(unlocked, false)
+
+			expect(locked.closeModal).not.toHaveBeenCalled()
+			expect(unlocked.closeModal).toHaveBeenCalled()
+		})
 	})
 })
