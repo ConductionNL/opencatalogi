@@ -40,6 +40,7 @@ use OCA\OpenCatalogi\Harvest\RegisterSourceFetchersListener;
 use OCA\OpenRegister\Service\Sync\RegisterSourceFetchersEvent;
 use OCA\OpenCatalogi\BackgroundJob\MetadataSuggestionQueue;
 use OCA\OpenCatalogi\Contract\MetadataSuggestionQueueInterface;
+use OCA\OpenCatalogi\Controller\Setup\SetupStatusStateListener;
 use OCP\AppFramework\Bootstrap\IRegistrationContext;
 use OCP\AppFramework\Http\Events\BeforeTemplateRenderedEvent;
 use OCP\Files\Events\Node\NodeWrittenEvent;
@@ -259,6 +260,8 @@ class ListenerRegistrar {
 		$context->registerEventListener(event: BeforeTemplateRenderedEvent::class, listener: ProvideManifestConfigStateListener::class);
 		// Speed: the SPA page carries the walkthrough preferences the shell reads (filinq#2644).
 		$context->registerEventListener(event: BeforeTemplateRenderedEvent::class, listener: WalkthroughStateListener::class);
+		// Speed: the SPA page carries the setup status the shell reads (nextcloud-vue useSetupStatus).
+		$context->registerEventListener(event: BeforeTemplateRenderedEvent::class, listener: SetupStatusStateListener::class);
 
 	}//end registerRegisterAndPageListeners()
 
