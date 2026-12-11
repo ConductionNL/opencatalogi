@@ -9,6 +9,7 @@ OC.L10N.register(
         "Scheduled Publications": "Ütemezett közzétételek",
         "No scheduled publications": "Nincsenek ütemezett közzétételek",
         "Never go live": "Soha nem jelennek meg",
+        "Without a status": "Állapot nélkül",
         "Too many uploads in a short time: the server allows a limited number per minute. Wait a minute, then retry the files that failed.": "Túl sok feltöltés rövid idő alatt: a kiszolgáló percenként csak korlátozott számút enged. Várjon egy percet, majd próbálja újra a sikertelen fájlokat.",
         "Action": "Művelet",
         "Add": "Hozzáadás",

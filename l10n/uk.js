@@ -9,6 +9,7 @@ OC.L10N.register(
         "Scheduled Publications": "Заплановані публікації",
         "No scheduled publications": "Немає запланованих публікацій",
         "Never go live": "Ніколи не будуть опубліковані",
+        "Without a status": "Без статусу",
         "Too many uploads in a short time: the server allows a limited number per minute. Wait a minute, then retry the files that failed.": "Забагато завантажень за короткий час: сервер дозволяє обмежену кількість на хвилину. Зачекайте хвилину, а потім повторіть завантаження файлів, які не вдалося завантажити.",
         "Action": "Дія",
         "Add": "Додати",

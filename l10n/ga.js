@@ -9,6 +9,7 @@ OC.L10N.register(
         "Scheduled Publications": "Foilseacháin Sceidealta",
         "No scheduled publications": "Níl aon fhoilseachán sceidealta ann",
         "Never go live": "Ní fhoilsítear riamh",
+        "Without a status": "Gan stádas",
         "Too many uploads in a short time: the server allows a limited number per minute. Wait a minute, then retry the files that failed.": "An iomarca uaslódálacha in achar gearr: ní cheadaíonn an freastalaí ach líon teoranta in aghaidh an nóiméid. Fan nóiméad, ansin bain triail eile as na comhaid ar theip orthu.",
         "Action": "Gníomh",
         "Add": "Cuir leis",

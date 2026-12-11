@@ -9,6 +9,7 @@ OC.L10N.register(
         "Scheduled Publications": "Ieplānotās publikācijas",
         "No scheduled publications": "Nav ieplānotu publikāciju",
         "Never go live": "Nekad netiks publicētas",
+        "Without a status": "Bez statusa",
         "Too many uploads in a short time: the server allows a limited number per minute. Wait a minute, then retry the files that failed.": "Pārāk daudz augšupielāžu īsā laikā: serveris atļauj ierobežotu skaitu minūtē. Pagaidiet minūti un pēc tam mēģiniet vēlreiz augšupielādēt neizdevušos failus.",
         "Action": "Darbība",
         "Add": "Pievienot",

@@ -9,6 +9,7 @@ OC.L10N.register(
         "Scheduled Publications": "Načrtovane objave",
         "No scheduled publications": "Ni načrtovanih objav",
         "Never go live": "Nikoli ne bodo objavljene",
+        "Without a status": "Brez statusa",
         "Too many uploads in a short time: the server allows a limited number per minute. Wait a minute, then retry the files that failed.": "Preveč nalaganj v kratkem času: strežnik dovoli le omejeno število na minuto. Počakajte minuto, nato znova poskusite z datotekami, ki niso uspele.",
         "Action": "Dejanje",
         "Add": "Dodaj",

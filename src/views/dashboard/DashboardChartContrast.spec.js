@@ -51,13 +51,48 @@ function publications(perSchema) {
  * @return {object} The labels, series and colours.
  */
 function slices(perSchema) {
+	return slicesOf(publications(perSchema))
+}
+
+/**
+ * The donut's slices for these rows.
+ *
+ * @param {object[]} rows The publications.
+ * @return {object} The labels, series and colours.
+ */
+function slicesOf(rows) {
 	return Dashboard.computed.publicationsByCategoryData.call({
-		allPublications: publications(perSchema),
+		allPublications: rows,
 		categoricalChartColors: useCategoricalChartColors(),
+		schemaLabel: Dashboard.methods.schemaLabel,
 	})
 }
 
 describe('the dashboard charts and icons meet WCAG contrast', () => {
+	it('keeps two schemas with one title apart, and a schema titled Other apart from the folded slice', () => {
+		const rows = (id, title, count) =>
+			Array.from({ length: count }, () => ({
+				'@self': { schema: { id, title } },
+			}))
+		const data = slicesOf([
+			...rows(1, 'Other', 9),
+			...rows(2, 'Besluit', 8),
+			...rows(3, 'Besluit', 7),
+			...rows(4, 'Advies', 6),
+			...rows(5, 'Verzoek', 2),
+			...rows(6, 'Rapport', 1),
+		])
+
+		expect(data.labels).toEqual([
+			'Other (1)',
+			'Besluit (2)',
+			'Besluit (3)',
+			'Advies',
+			'Other',
+		])
+		expect(data.series).toEqual([9, 8, 7, 6, 3])
+	})
+
 	it('colours up to five schemas from the palette, largest first', () => {
 		const data = slices({ Besluit: 2, Verzoek: 5, Advies: 1 })
 

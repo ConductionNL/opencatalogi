@@ -9,6 +9,7 @@ OC.L10N.register(
         "Scheduled Publications": "Áætlaðar Útgáfur",
         "No scheduled publications": "Engar áætlaðar útgáfur",
         "Never go live": "Birtast aldrei",
+        "Without a status": "Án stöðu",
         "Too many uploads in a short time: the server allows a limited number per minute. Wait a minute, then retry the files that failed.": "Of margar upphleðslur á stuttum tíma: þjónninn leyfir takmarkaðan fjölda á mínútu. Bíddu í mínútu og reyndu svo aftur við skrárnar sem mistókust.",
         "Action": "Aðgerð",
         "Add": "Bæta við",

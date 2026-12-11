@@ -8,6 +8,7 @@
  */
 
 import Dashboard from './Dashboard.vue'
+import { objectStore } from '../../store/store.js'
 
 jest.mock('../../services/usageStats.js', () => ({
 	countingStartNote: () => null,
@@ -126,7 +127,14 @@ const OPEN_WINDOW = {
  * @return {Promise<object>} The state after the fetch.
  */
 async function fetchCounts() {
-	const state = { statusCounts: null, publicationTotal: 0 }
+	const state = {
+		statusCounts: null,
+		publicationTotal: 0,
+		undatedTotal: 0,
+		countedCatalogSlug: 'publications',
+		countedCatalogLookup: null,
+		resolveCountedCatalog: Dashboard.methods.resolveCountedCatalog,
+	}
 	await Dashboard.methods.fetchPublicationAggregations.call(state)
 	return state
 }
@@ -296,6 +304,7 @@ describe('Dashboard publication counts', () => {
 		const state = await fetchCounts()
 
 		expect(state.publicationTotal).toBe(14)
+		expect(state.undatedTotal).toBe(5)
 		expect(state.statusCounts.total).toBe(9)
 		expect(state.statusCounts.published).toBe(2)
 		const undatedCounts = global.fetch.mock.calls
@@ -306,18 +315,95 @@ describe('Dashboard publication counts', () => {
 		])
 	})
 
-	it('says there is no publications catalog to link to when it is missing', async () => {
+	it('counts the first catalog there is when there is no publications catalog, and opens that one', async () => {
 		const openRegister = mockOpenRegister(ROW_COUNTS, [])
-		global.fetch = jest.fn(async (url) =>
-			url.startsWith('/apps/opencatalogi/api/publications?')
-				? { ok: false, status: 404 }
-				: openRegister(url),
-		)
+		global.fetch = jest.fn(async (url) => {
+			if (url.startsWith('/apps/opencatalogi/api/publications?')) {
+				return { ok: false, status: 404 }
+			}
+			if (url.startsWith('/apps/opencatalogi/api/woo?')) {
+				return openRegister('/apps/opencatalogi/api/publications?_page=1')
+			}
+			return openRegister(url)
+		})
+		objectStore.fetchCollection = jest.fn(async () => {})
+		objectStore.getCollection = () => ({ results: [{ slug: 'woo' }] })
 
 		const state = await fetchCounts()
 
-		expect(state.publicationsCatalogFound).toBe(false)
+		expect(state.countedCatalogSlug).toBe('woo')
+		expect(state.statusCounts).not.toBeNull()
+		delete objectStore.fetchCollection
+		delete objectStore.getCollection
+	})
+
+	it('names no catalog when there is none at all', async () => {
+		global.fetch = jest.fn(async () => ({ ok: false, status: 404 }))
+		objectStore.fetchCollection = jest.fn(async () => {})
+		objectStore.getCollection = () => ({ results: [] })
+
+		const state = await fetchCounts()
+
+		expect(state.countedCatalogSlug).toBeNull()
 		expect(state.statusCounts).toBeNull()
+		delete objectStore.fetchCollection
+		delete objectStore.getCollection
+	})
+
+	it('asks a count OpenRegister sheds under load once more', async () => {
+		const openRegister = mockOpenRegister(ROW_COUNTS, [])
+		// Every count is shed the first time it is asked.
+		const shed = new Set()
+		global.fetch = jest.fn(async (url) => {
+			if (url.includes('/aggregations/') && !shed.has(url)) {
+				shed.add(url)
+				return { ok: false, status: 503 }
+			}
+			return openRegister(url)
+		})
+
+		const state = await fetchCounts()
+
+		expect(shed.size).toBe(8)
+		expect(state.statusCounts).not.toBeNull()
+	})
+
+	it('measures the counts at the moment the server says, which the Status filter uses', async () => {
+		const openRegister = mockOpenRegister(ROW_COUNTS, [])
+		global.fetch = jest.fn(async (url) => {
+			const response = await openRegister(url)
+			return url.startsWith('/apps/opencatalogi/api/publications?')
+				? {
+						...response,
+						headers: {
+							get: (name) =>
+								name === 'Date'
+									? 'Fri, 11 Dec 2026 10:15:42 GMT'
+									: null,
+						},
+					}
+				: response
+		})
+
+		await fetchCounts()
+
+		const moments = global.fetch.mock.calls
+			.map(([url]) => new URL(url, 'http://nc').searchParams)
+			.flatMap((params) =>
+				[...params]
+					.filter(([key]) => key.endsWith('[lte]') || key.endsWith('[gt]'))
+					.map(([, value]) => value),
+			)
+		expect(new Set(moments)).toEqual(new Set(['2026-12-11T10:15:00.000Z']))
+	})
+
+	it('names the publications without a status on the total tile', () => {
+		const breakdown = Dashboard.computed.publicationBreakdown.call({
+			kpis: { invalidPublicationCount: 2 },
+			undatedTotal: 5,
+		})
+
+		expect(breakdown).toEqual({ 'Never go live': 2, 'Without a status': 5 })
 	})
 
 	it('has at most five count requests open at once', async () => {

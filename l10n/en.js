@@ -9,6 +9,7 @@ OC.L10N.register(
         "Scheduled Publications": "Scheduled Publications",
         "No scheduled publications": "No scheduled publications",
         "Never go live": "Never go live",
+        "Without a status": "Without a status",
         "Too many uploads in a short time: the server allows a limited number per minute. Wait a minute, then retry the files that failed.": "Too many uploads in a short time: the server allows a limited number per minute. Wait a minute, then retry the files that failed.",
         "Show which documents of a publication were withheld, and on which grounds": "Show which documents of a publication were withheld, and on which grounds",
         "Show withheld documents": "Show withheld documents",

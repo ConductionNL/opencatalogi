@@ -35,12 +35,12 @@ global.t = (app, text) => text
  * Where the tile with this status links to.
  *
  * @param {string} [status] The tile's status, none for the total tile.
- * @param {boolean} [catalogFound] Whether the publications catalog exists.
+ * @param {?string} [slug] The catalog the dashboard counts, null for none.
  * @return {object|null} The tile's route.
  */
-function open(status, catalogFound = true) {
+function open(status, slug = 'publications') {
 	return Dashboard.methods.publicationsRoute.call(
-		{ publicationsCatalogFound: catalogFound },
+		{ countedCatalogSlug: slug },
 		status,
 	)
 }
@@ -65,9 +65,13 @@ describe('a KPI tile opens its publications, filtered', () => {
 		})
 	})
 
-	it('is no link when there is no publications catalog', () => {
-		expect(open('concept', false)).toBeNull()
-		expect(open(undefined, false)).toBeNull()
+	it('opens the catalog the dashboard counts when it is another one', () => {
+		expect(open('concept', 'woo').params).toEqual({ catalogSlug: 'woo' })
+	})
+
+	it('is no link when there is no catalog at all', () => {
+		expect(open('concept', null)).toBeNull()
+		expect(open(undefined, null)).toBeNull()
 	})
 
 	it('links every tile, so it can be opened in a new tab or copied', () => {

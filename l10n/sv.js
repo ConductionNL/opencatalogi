@@ -9,6 +9,7 @@ OC.L10N.register(
         "Scheduled Publications": "Schemalagda publikationer",
         "No scheduled publications": "Inga schemalagda publikationer",
         "Never go live": "Publiceras aldrig",
+        "Without a status": "Utan status",
         "Too many uploads in a short time: the server allows a limited number per minute. Wait a minute, then retry the files that failed.": "För många uppladdningar på kort tid: servern tillåter ett begränsat antal per minut. Vänta en minut och försök sedan igen med filerna som misslyckades.",
         "Action": "Åtgärd",
         "Add": "Lägg till",

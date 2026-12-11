@@ -9,8 +9,11 @@ whatever catalog the store holds first. The Concept, Scheduled, Published and De
 `_status` set to their status in the address; the total tile SHALL open it without a status. The publications list
 SHALL read `_status` and `_statusDate[gte]` / `[lte]` from the address as active filters, so a tile, a reload or a
 shared link opens the list filtered, with the filter shown as a removable chip and set in the Status header filter.
-Each tile SHALL be a link to that list, so it can be opened in a new tab or copied, and announced as a link. Without a
-`publications` catalog the tiles SHALL be no links.
+Each tile SHALL be a link to that list, so it can be opened in a new tab or copied, and announced as a link. On an
+install without a `publications` catalog the dashboard SHALL count, and the tiles SHALL open, the first catalog there
+is; without any catalog the tiles SHALL be no links. The list SHALL read `_status` and `_statusDate` from the
+address when it opens, not on a later change of the address within the same catalog (back or forward): from then on
+the Status filter itself writes them, and a status read again from the address could not be taken off.
 
 #### Scenario: Clicking the Published tile
 

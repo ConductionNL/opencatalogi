@@ -543,7 +543,7 @@ let runningCountRequests = 0
 const waitingCountRequests = []
 
 /**
- * GET a count or schema from OpenRegister, at most `MAX_COUNT_REQUESTS` at a time.
+ * GET a count or schema from OpenRegister, at most `MAX_COUNT_REQUESTS` at a time. A server error, such as OpenRegister shedding the count under load, is asked once more before it counts as refused.
  *
  * @param {string} url The URL.
  * @return {Promise<Response>} The answer.
@@ -554,7 +554,10 @@ async function countRequest(url) {
 	}
 	runningCountRequests++
 	try {
-		return await fetch(url, { method: 'GET', headers: buildHeaders() })
+		const response = await fetch(url, { method: 'GET', headers: buildHeaders() })
+		return response.status >= 500
+			? await fetch(url, { method: 'GET', headers: buildHeaders() })
+			: response
 	} finally {
 		runningCountRequests--
 		waitingCountRequests.shift()?.()
@@ -628,27 +631,36 @@ function catalogIds(raw) {
 }
 
 /**
- * The register/schema pairs the publications catalog is searched in, read from the catalog endpoint the page comes from: every register with every schema.
+ * A catalog's register/schema pairs, read from the catalog endpoint the list comes from: every register with every schema; and the server's moment, from the answer's `Date` header, which the list's Status filter measures against.
  *
  * @param {string} prefix `/index.php` or nothing.
- * @return {Promise<?string[]>} The pairs as `register/schema`, empty when the catalog cannot be read or names no register or no schema; null when there is no such catalog.
+ * @param {string} slug The catalog's slug.
+ * @return {Promise<{pairs: ?string[], serverNow: ?Date}>} The pairs as `register/schema`, empty when the catalog cannot be read or names no register or no schema, null when there is no such catalog; the server's moment, null when it did not say.
  */
-async function fetchCatalogPairs(prefix) {
+async function fetchCatalogPairs(prefix, slug) {
 	const response = await fetch(
-		`${prefix}/apps/opencatalogi/api/${PUBLICATIONS_CATALOG}?_page=1&_limit=1`,
+		`${prefix}/apps/opencatalogi/api/${encodeURIComponent(slug)}?_page=1&_limit=1`,
 		{ method: 'GET', headers: buildHeaders() },
 	)
+	const header = response.headers?.get?.('Date')
+	const serverNow = header ? new Date(header) : null
+	const read = {
+		serverNow: serverNow && !isNaN(serverNow.getTime()) ? serverNow : null,
+	}
 	if (response.status === 404) {
-		return null
+		return { ...read, pairs: null }
 	}
 	if (!response.ok) {
-		return []
+		return { ...read, pairs: [] }
 	}
 	const catalog = (await response.json())?.['@catalog']
 	const schemas = catalogIds(catalog?.schemas)
-	return catalogIds(catalog?.registers).flatMap((register) =>
-		schemas.map((schema) => `${register}/${schema}`),
-	)
+	return {
+		...read,
+		pairs: catalogIds(catalog?.registers).flatMap((register) =>
+			schemas.map((schema) => `${register}/${schema}`),
+		),
+	}
 }
 
 /**
@@ -947,8 +959,12 @@ export default {
 			popularSearchTerms: [],
 			publicationTotal: 0,
 			statusCounts: null,
-			// Whether the publications catalog exists, so the KPI tiles can open it.
-			publicationsCatalogFound: true,
+			// The catalog the KPIs count and the tiles open: `publications`, else the first catalog; null for none.
+			countedCatalogSlug: PUBLICATIONS_CATALOG,
+			// Its lookup, shared by the counts and the page of publications of one load.
+			countedCatalogLookup: null,
+			// The publications of a schema without a publication date: in the total, in no status.
+			undatedTotal: 0,
 			// TODO: Re-add when concept attachments widget is restored. Do NOT remove.
 			// attachmentsList: [],
 		}
@@ -1078,10 +1094,16 @@ export default {
 		 * @spec openspec/specs/dashboard/spec.md#requirement-dashboard-overview-view-dsh-010
 		 */
 		publicationBreakdown() {
+			const breakdown = {}
 			const invalid = this.kpis.invalidPublicationCount
-			return invalid > 0
-				? { [t('opencatalogi', 'Never go live')]: invalid }
-				: null
+			if (invalid > 0) {
+				breakdown[t('opencatalogi', 'Never go live')] = invalid
+			}
+			// Objects of a schema without a publication date are counted in the total, but have no status.
+			if (this.undatedTotal > 0) {
+				breakdown[t('opencatalogi', 'Without a status')] = this.undatedTotal
+			}
+			return Object.keys(breakdown).length > 0 ? breakdown : null
 		},
 
 		/**
@@ -1092,39 +1114,46 @@ export default {
 		 * @spec openspec/changes/dashboard-chart-contrast/specs/dashboard/spec.md#requirement-dashboard-charts-and-icons-meet-wcag-contrast-dcc-001
 		 */
 		publicationsByCategoryData() {
-			const counts = {}
+			// Counted per schema, and named afterwards, so two schemas with one title, or a schema titled like the
+			// folded slice, stay apart.
+			const counts = new Map()
 			for (const pub of this.allPublications) {
 				const schemaRef = pub['@self']?.schema
-				let name
-				if (typeof schemaRef === 'object' && schemaRef) {
-					name =
-						schemaRef.title
-						|| schemaRef.name
-						|| t('opencatalogi', 'Unknown')
-				} else if (schemaRef) {
-					const match = objectStore.availableSchemas.find(
-						(s) => Number(s.id) === Number(schemaRef),
-					)
-					name = match?.title || match?.name || String(schemaRef)
-				} else {
-					name = t('opencatalogi', 'Unknown')
+				const key =
+					typeof schemaRef === 'object' && schemaRef
+						? String(schemaRef.id ?? schemaRef.title ?? schemaRef.name)
+						: String(schemaRef ?? '')
+				const slice = counts.get(key) ?? {
+					label: this.schemaLabel(schemaRef),
+					count: 0,
 				}
-				counts[name] = (counts[name] || 0) + 1
+				slice.count++
+				counts.set(key, slice)
 			}
-			const slices = Object.entries(counts).sort((a, b) => b[1] - a[1])
+			const slices = [...counts.entries()]
+				.map(([key, slice]) => ({ key, ...slice }))
+				.sort((a, b) => b.count - a.count)
 			const colors = this.categoricalChartColors.slice(0, slices.length)
 			// A sixth colour would be one nobody checked: the rest share one slice.
 			if (slices.length > CATEGORICAL_CHART_SLOTS) {
 				const rest = slices.splice(CATEGORICAL_CHART_SLOTS - 1)
-				slices.push([
-					t('opencatalogi', 'Other'),
-					rest.reduce((sum, [, count]) => sum + count, 0),
-				])
+				slices.push({
+					key: null,
+					label: t('opencatalogi', 'Other'),
+					count: rest.reduce((sum, slice) => sum + slice.count, 0),
+				})
 				colors[CATEGORICAL_CHART_SLOTS - 1] = useOtherChartColor()
 			}
+			const labelCount = (label) =>
+				slices.filter((slice) => slice.label === label).length
 			return {
-				labels: slices.map(([label]) => label),
-				series: slices.map(([, count]) => count),
+				labels: slices.map((slice) =>
+					slice.key !== null && labelCount(slice.label) > 1
+						? `${slice.label} (${slice.key})`
+						: slice.label,
+				),
+
+				series: slices.map((slice) => slice.count),
 				colors,
 			}
 		},
@@ -1235,6 +1264,7 @@ export default {
 		async loadDashboardData() {
 			this.globalLoading = true
 			this.error = null
+			this.countedCatalogLookup = null
 
 			try {
 				await Promise.allSettled([
@@ -1267,11 +1297,12 @@ export default {
 					? '/index.php'
 					: ''
 				const base = `${prefix}/apps/openregister/api/objects`
-				const now = new Date()
+				const { pairs: catalogPairs, serverNow } =
+					await this.resolveCountedCatalog(prefix)
+				// The server's moment, which the list's Status filter uses, so a tile counts what its link shows.
+				const now = serverNow ?? new Date()
 				now.setUTCSeconds(0, 0)
 				const nowIso = now.toISOString()
-				const catalogPairs = await fetchCatalogPairs(prefix)
-				this.publicationsCatalogFound = catalogPairs !== null
 				const schemaOf = (pair) => pair.split('/')[1]
 				const dateFields = await fetchDateFields(prefix, [
 					...new Set((catalogPairs ?? []).map(schemaOf)),
@@ -1313,7 +1344,7 @@ export default {
 					warnStatusCountFallback(
 						null,
 						null,
-						`the ${PUBLICATIONS_CATALOG} catalog names no register and schema OpenRegister can count`,
+						`the ${this.countedCatalogSlug ?? PUBLICATIONS_CATALOG} catalog names no register and schema OpenRegister can count`,
 					)
 					return
 				}
@@ -1328,6 +1359,7 @@ export default {
 				)
 				if (typeof counts.total === 'number' && undatedTotal !== null) {
 					this.publicationTotal = counts.total + undatedTotal
+					this.undatedTotal = undatedTotal
 				}
 				const windows = await Promise.all(
 					datedParts
@@ -1361,8 +1393,12 @@ export default {
 				const prefix = window.location.pathname.includes('/index.php')
 					? '/index.php'
 					: ''
+				await this.resolveCountedCatalog(prefix)
+				if (this.countedCatalogSlug === null) {
+					return
+				}
 				const response = await fetch(
-					`${prefix}/apps/opencatalogi/api/${PUBLICATIONS_CATALOG}?_page=1&_limit=1000&_extend=@self.schema,@self.register`,
+					`${prefix}/apps/opencatalogi/api/${encodeURIComponent(this.countedCatalogSlug)}?_page=1&_limit=1000&_extend=@self.schema,@self.register`,
 					{ method: 'GET', headers: buildHeaders() },
 				)
 				if (response.ok) {
@@ -1536,14 +1572,66 @@ export default {
 		 * @spec openspec/changes/dashboard-kpi-links/specs/dashboard/spec.md#requirement-a-kpi-tile-opens-its-publications-filtered-dkl-001
 		 */
 		publicationsRoute(status = null) {
-			if (!this.publicationsCatalogFound) {
+			if (!this.countedCatalogSlug) {
 				return null
 			}
 			return {
 				name: 'Publications',
-				params: { catalogSlug: PUBLICATIONS_CATALOG },
+				params: { catalogSlug: this.countedCatalogSlug },
 				query: status ? { _status: status } : {},
 			}
+		},
+
+		/**
+		 * The catalog the dashboard counts, read once per load: the `publications` catalog, else, on an install without one (a Woo-only install), the first catalog there is, so the tiles count and open a catalog that exists. Sets `countedCatalogSlug`, null when there is no catalog at all.
+		 *
+		 * @param {string} prefix `/index.php` or nothing.
+		 * @return {Promise<{pairs: ?string[], serverNow: ?Date}>} The catalog's pairs and the server's moment.
+		 * @spec openspec/changes/dashboard-kpi-links/specs/dashboard/spec.md#requirement-a-kpi-tile-opens-its-publications-filtered-dkl-001
+		 */
+		resolveCountedCatalog(prefix) {
+			this.countedCatalogLookup ??= (async () => {
+				const preferred = await fetchCatalogPairs(
+					prefix,
+					PUBLICATIONS_CATALOG,
+				)
+				if (preferred.pairs !== null) {
+					this.countedCatalogSlug = PUBLICATIONS_CATALOG
+					return preferred
+				}
+				await objectStore.fetchCollection('catalog')
+				const first = (
+					objectStore.getCollection('catalog').results || []
+				).find((catalog) => catalog?.slug)
+				this.countedCatalogSlug = first?.slug ?? null
+				if (this.countedCatalogSlug === null) {
+					return preferred
+				}
+				return fetchCatalogPairs(prefix, this.countedCatalogSlug)
+			})()
+			return this.countedCatalogLookup
+		},
+
+		/**
+		 * A schema's name on the donut, from the row's `@self.schema`: the extended schema, or its id looked up.
+		 *
+		 * @param {object|number|string|null} schemaRef The row's schema.
+		 * @return {string} The name.
+		 * @spec openspec/changes/dashboard-chart-contrast/specs/dashboard/spec.md#requirement-dashboard-charts-and-icons-meet-wcag-contrast-dcc-001
+		 */
+		schemaLabel(schemaRef) {
+			if (typeof schemaRef === 'object' && schemaRef) {
+				return (
+					schemaRef.title || schemaRef.name || t('opencatalogi', 'Unknown')
+				)
+			}
+			if (schemaRef) {
+				const match = objectStore.availableSchemas.find(
+					(s) => Number(s.id) === Number(schemaRef),
+				)
+				return match?.title || match?.name || String(schemaRef)
+			}
+			return t('opencatalogi', 'Unknown')
 		},
 
 		/**
