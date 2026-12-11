@@ -347,6 +347,24 @@
 	outline-offset: 2px;
 }
 
+/* Forced colours (Windows High Contrast): the browser forces every background to
+   Canvas, which drew the masked icons above Canvas on Canvas, and drops the set
+   filter's tint. The icons keep their text colour, now the system's, and a set
+   filter is outlined instead. */
+@media (forced-colors: active) {
+	.cn-data-table th .cn-table-header__chevron::before,
+	.cn-data-table th .cn-table-header__filter::before,
+	.cn-data-table__filter-chip-remove::before {
+		forced-color-adjust: none;
+		background-color: currentColor;
+	}
+
+	.cn-data-table th .cn-table-header__filter--active {
+		outline: 2px solid Highlight;
+		outline-offset: 1px;
+	}
+}
+
 /* Pages */
 
 .pageHeader {
