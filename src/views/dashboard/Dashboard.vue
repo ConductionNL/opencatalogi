@@ -490,7 +490,6 @@ import {
 // TODO: Re-add when concept attachments widget is restored. Do NOT remove.
 // import Paperclip from 'vue-material-design-icons/Paperclip.vue'
 // import PaperclipOff from 'vue-material-design-icons/PaperclipOff.vue'
-import { loadState } from '@nextcloud/initial-state'
 import { NcButton } from '@nextcloud/vue'
 import AlertOutline from 'vue-material-design-icons/AlertOutline.vue'
 import CalendarClock from 'vue-material-design-icons/CalendarClock.vue'
@@ -512,15 +511,12 @@ import {
 	isScheduled,
 	statusCountFilters,
 } from '../../services/publicationStatus.js'
+import { schemaDateFields } from '../../services/publicationWindow.js'
 import { countingStartNote, fetchInstanceSeries } from '../../services/usageStats.js'
 import { navigationStore, objectStore } from '../../store/store.js'
 
-// Register/schema ids for the `publication` schema, surfaced as initial state by
-// UiController::MANIFEST_CONFIG_KEYS (same zero-network resolution AddDirectoryModal.vue
-// uses for `default_directory_url`). Needed to address OR's generic ad-hoc aggregation
-// endpoint, which is scoped per (register, schema) and does not know app-specific slugs.
-const PUBLICATION_REGISTER = loadState('opencatalogi', 'publication_register', '')
-const PUBLICATION_SCHEMA = loadState('opencatalogi', 'publication_schema', '')
+/** The catalog the dashboard's publications come from; its registers and schemas scope the counts. */
+const PUBLICATIONS_CATALOG = 'publications'
 
 /** The most pages of upcoming windows read to find the invalid ones. */
 const MAX_WINDOW_PAGES = 20
@@ -549,11 +545,137 @@ function withFilters(filters, params = new URLSearchParams()) {
  */
 async function readCount(url) {
 	const response = await fetch(url, { method: 'GET', headers: buildHeaders() })
-	if (!response.ok) {
-		return null
-	}
+	return response.ok ? countOf(response) : null
+}
+
+/**
+ * The count in an OpenRegister ad-hoc count answer.
+ *
+ * @param {Response} response The answer.
+ * @return {Promise<number|null>} The count, or null when it holds none.
+ */
+async function countOf(response) {
 	const data = await response.json()
 	return typeof data?.value === 'number' ? data.value : null
+}
+
+/**
+ * The ids of a catalog's `registers` or `schemas`, read as the catalog endpoint reads them: a list, or a JSON string of one, of positive whole ids.
+ *
+ * @param {Array|string|undefined} raw The catalog field.
+ * @return {number[]} The ids.
+ */
+function catalogIds(raw) {
+	let list = raw
+	if (typeof list === 'string') {
+		try {
+			list = JSON.parse(list)
+		} catch {
+			list = []
+		}
+	}
+	if (!Array.isArray(list)) {
+		return []
+	}
+	const ids = list
+		.filter(
+			(id) =>
+				Number.isInteger(id) || (typeof id === 'string' && /^\d+$/.test(id)),
+		)
+		.map(Number)
+		.filter((id) => id > 0)
+	return [...new Set(ids)]
+}
+
+/**
+ * The register/schema pairs the publications catalog is searched in, read from the catalog endpoint the page comes from: every register with every schema.
+ *
+ * @param {string} prefix `/index.php` or nothing.
+ * @return {Promise<string[]>} The pairs as `register/schema`, empty when the catalog cannot be read or names no register or no schema.
+ */
+async function fetchCatalogPairs(prefix) {
+	const response = await fetch(
+		`${prefix}/apps/opencatalogi/api/${PUBLICATIONS_CATALOG}?_page=1&_limit=1`,
+		{ method: 'GET', headers: buildHeaders() },
+	)
+	if (!response.ok) {
+		return []
+	}
+	const catalog = (await response.json())?.['@catalog']
+	const schemas = catalogIds(catalog?.schemas)
+	return catalogIds(catalog?.registers).flatMap((register) =>
+		schemas.map((schema) => `${register}/${schema}`),
+	)
+}
+
+/**
+ * The date properties of each schema, read from OpenRegister, as `schemaDateFields` picks them: a Woo schema keeps its dates as `publicatiedatum` and `depublicatiedatum`.
+ *
+ * @param {string} prefix `/index.php` or nothing.
+ * @param {string[]} schemaIds The schema ids.
+ * @return {Promise<?Map<string, object>>} Schema id → date properties, or null when a schema cannot be read.
+ */
+async function fetchDateFields(prefix, schemaIds) {
+	const entries = await Promise.all(
+		schemaIds.map(async (id) => {
+			const response = await fetch(
+				`${prefix}/apps/openregister/api/schemas/${id}`,
+				{ method: 'GET', headers: buildHeaders() },
+			)
+			return response.ok ? [id, schemaDateFields(await response.json())] : null
+		}),
+	)
+	return entries.includes(null) ? null : new Map(entries)
+}
+
+/**
+ * Count one register/schema pair per filter set of `statusCountFilters`, the total first. OpenRegister answers 404 for a schema the register does not carry; the catalog search finds nothing there either.
+ *
+ * @param {string} url The pair's aggregation URL, without query.
+ * @param {object} filters The filter sets.
+ * @return {Promise<?object>} Count name → count, `null` where one was refused; null for a pair the register does not carry.
+ */
+async function countPair(url, filters) {
+	const query = (name) =>
+		withFilters(filters[name], new URLSearchParams({ metric: 'count' }))
+	const response = await fetch(`${url}?${query('total')}`, {
+		method: 'GET',
+		headers: buildHeaders(),
+	})
+	if (response.status === 404) {
+		return null
+	}
+	const total = response.ok ? await countOf(response) : null
+	const names = Object.keys(filters).filter((name) => name !== 'total')
+	// An empty pair needs no other count.
+	const values =
+		total === 0
+			? names.map(() => 0)
+			: await Promise.all(
+					names.map((name) => readCount(`${url}?${query(name)}`)),
+				)
+	return {
+		total,
+		...Object.fromEntries(names.map((name, i) => [name, values[i]])),
+	}
+}
+
+/**
+ * Add up the counts of several pairs, name by name; a count refused in one pair is refused in the sum.
+ *
+ * @param {object[]} parts Count name → count, `null` where one was refused.
+ * @param {string[]} names The count names.
+ * @return {object} Count name → summed count, or null.
+ */
+function sumCounts(parts, names) {
+	return Object.fromEntries(
+		names.map((name) => [
+			name,
+			parts.some((part) => part[name] === null)
+				? null
+				: parts.reduce((sum, part) => sum + part[name], 0),
+		]),
+	)
 }
 
 /**
@@ -561,17 +683,20 @@ async function readCount(url) {
  *
  * @param {string} listUrl The objects list URL, without query.
  * @param {string} nowIso The moment to measure at.
+ * @param {{publication: ?string, depublication: ?string}} fields The schema's date properties.
  * @return {Promise<number|null>} The count, or null when a page cannot be read.
  */
-async function countInvalidWindows(listUrl, nowIso) {
+async function countInvalidWindows(listUrl, nowIso, fields) {
+	const pub = fields.publication || 'publicationDate'
+	const depub = fields.depublication || 'depublicationDate'
 	const filters = {
-		publicationDate: { gt: nowIso },
-		depublicationDate: { gt: nowIso },
+		[pub]: { gt: nowIso },
+		[depub]: { gt: nowIso },
 	}
 	let invalid = 0
 	for (let page = 1; page <= MAX_WINDOW_PAGES; page++) {
 		const params = withFilters(filters)
-		params.append('_fields', 'publicationDate,depublicationDate')
+		params.append('_fields', `${pub},${depub}`)
 		params.append('_limit', '500')
 		params.append('_page', String(page))
 		const response = await fetch(`${listUrl}?${params}`, {
@@ -596,16 +721,15 @@ async function countInvalidWindows(listUrl, nowIso) {
 /**
  * Say why the status KPIs count the loaded page instead of OpenRegister's counts.
  *
- * @param {object} counts The counts that were read, `null` where one was refused.
+ * @param {?object} counts The counts that were read, `null` where one was refused; null when nothing was counted.
  * @param {?object} statusCounts What `deriveStatusCounts` made of them.
+ * @param {string} [reason] Why nothing was counted.
  */
-function warnStatusCountFallback(counts, statusCounts) {
+function warnStatusCountFallback(counts, statusCounts, reason = '') {
 	const prefix = 'Publication status counts use the loaded page:'
-	if (statusCounts === null && counts.total === 0) {
+	if (counts === null) {
 		// eslint-disable-next-line no-console
-		console.warn(
-			`${prefix} the publication register and schema hold no publications, so the catalogs keep theirs elsewhere`,
-		)
+		console.warn(`${prefix} ${reason}`)
 	} else if (statusCounts === null) {
 		const refused = Object.keys(counts).filter(
 			(name) => name !== 'invalid' && counts[name] === null,
@@ -1068,52 +1192,80 @@ export default {
 		},
 
 		/**
-		 * Count the publications, in total and per status, with OpenRegister's ad-hoc count (`GET /api/objects/aggregations/{register}/{schema}/value`). The statuses are derived from the dates, so each is a difference of counts with date filters (`statusCountFilters`), all measured at the start of the current minute: the requests share one moment, and OpenRegister's 60-second count cache can answer a reload. When the statuses cannot be derived, `statusCounts` stays null and the KPIs count the fetched page.
+		 * Count the publications, in total and per status, with OpenRegister's ad-hoc count (`GET /api/objects/aggregations/{register}/{schema}/value`), over every register/schema pair of the publications catalog, so the counts cover the publications the page and the lists show. The statuses are derived from the dates, so each is a difference of counts with date filters (`statusCountFilters`) on the date properties of the pair's schema, all measured at the start of the current minute: the requests share one moment, and OpenRegister's 60-second count cache can answer a reload. When the statuses cannot be derived, `statusCounts` stays null and the KPIs count the fetched page.
 		 *
 		 * @return {Promise<void>}
 		 * @spec openspec/specs/dashboard/spec.md#requirement-dashboard-overview-view-dsh-010
 		 */
 		async fetchPublicationAggregations() {
-			if (!PUBLICATION_REGISTER || !PUBLICATION_SCHEMA) {
-				return
-			}
-
 			try {
 				const prefix = window.location.pathname.includes('/index.php')
 					? '/index.php'
 					: ''
-				const pair = `${encodeURIComponent(PUBLICATION_REGISTER)}/${encodeURIComponent(PUBLICATION_SCHEMA)}`
 				const base = `${prefix}/apps/openregister/api/objects`
 				const now = new Date()
 				now.setUTCSeconds(0, 0)
 				const nowIso = now.toISOString()
-				const filters = statusCountFilters(nowIso)
-				const names = Object.keys(filters)
-				const values = await Promise.all(
-					names.map((name) => {
-						const query = withFilters(
-							filters[name],
-							new URLSearchParams({ metric: 'count' }),
-						)
-						return readCount(
-							`${base}/aggregations/${pair}/value?${query}`,
-						)
-					}),
-				)
-				const counts = Object.fromEntries(
-					names.map((name, i) => [name, values[i]]),
+				const pairs = await fetchCatalogPairs(prefix)
+				const schemaOf = (pair) => pair.split('/')[1]
+				const dateFields = await fetchDateFields(prefix, [
+					...new Set(pairs.map(schemaOf)),
+				])
+				if (dateFields === null) {
+					this.statusCounts = null
+					warnStatusCountFallback(
+						null,
+						null,
+						'the date properties of a catalog schema could not be read',
+					)
+					return
+				}
+				const counted = (
+					await Promise.all(
+						pairs.map(async (pair) => {
+							const fields = dateFields.get(schemaOf(pair))
+							return {
+								pair,
+								fields,
+								counts: await countPair(
+									`${base}/aggregations/${pair}/value`,
+									statusCountFilters(nowIso, fields),
+								),
+							}
+						}),
+					)
+				).filter(({ counts }) => counts !== null)
+				if (counted.length === 0) {
+					this.statusCounts = null
+					warnStatusCountFallback(
+						null,
+						null,
+						`the ${PUBLICATIONS_CATALOG} catalog names no register and schema OpenRegister can count`,
+					)
+					return
+				}
+				const counts = sumCounts(
+					counted.map((part) => part.counts),
+					Object.keys(statusCountFilters(nowIso)),
 				)
 				if (typeof counts.total === 'number') {
 					this.publicationTotal = counts.total
 				}
-				counts.invalid = await countInvalidWindows(
-					`${base}/${pair}`,
-					nowIso,
-				).catch(() => null)
-				// An empty publication pair says nothing about a catalog that files its
-				// publications in other schemas, so its zeros are not taken as the statuses.
-				this.statusCounts =
-					counts.total === 0 ? null : deriveStatusCounts(counts)
+				const windows = await Promise.all(
+					counted
+						.filter((part) => part.counts.total !== 0)
+						.map((part) =>
+							countInvalidWindows(
+								`${base}/${part.pair}`,
+								nowIso,
+								part.fields,
+							).catch(() => null),
+						),
+				)
+				counts.invalid = windows.includes(null)
+					? null
+					: windows.reduce((sum, n) => sum + n, 0)
+				this.statusCounts = deriveStatusCounts(counts)
 				warnStatusCountFallback(counts, this.statusCounts)
 			} catch (err) {
 				this.statusCounts = null
@@ -1132,7 +1284,7 @@ export default {
 					? '/index.php'
 					: ''
 				const response = await fetch(
-					`${prefix}/apps/opencatalogi/api/publications?_page=1&_limit=1000&_extend=@self.schema,@self.register`,
+					`${prefix}/apps/opencatalogi/api/${PUBLICATIONS_CATALOG}?_page=1&_limit=1000&_extend=@self.schema,@self.register`,
 					{ method: 'GET', headers: buildHeaders() },
 				)
 				if (response.ok) {

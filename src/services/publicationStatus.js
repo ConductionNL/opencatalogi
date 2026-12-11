@@ -98,22 +98,25 @@ export function hasInvalidWindow(obj) {
  *   scheduled   = upcoming − upcomingWithdrawn − invalid windows
  *
  * @param {string} nowIso The moment to measure at, as an ISO 8601 string.
+ * @param {{publication?: ?string, depublication?: ?string}} [fields] The schema's date properties (`schemaDateFields`); `publicationDate` and `depublicationDate` where not given.
  * @return {Object<string, Object>} Count name → field → operator → value.
  * @spec openspec/specs/dashboard/spec.md#requirement-dashboard-overview-view-dsh-010
  */
-export function statusCountFilters(nowIso) {
+export function statusCountFilters(nowIso, fields = {}) {
+	const pub = fields.publication || 'publicationDate'
+	const depub = fields.depublication || 'depublicationDate'
 	const passed = { lte: nowIso }
 	const absent = { isnull: 'true' }
 	const ahead = { gt: nowIso }
 	return {
 		total: {},
-		live: { publicationDate: passed },
-		ended: { publicationDate: passed, depublicationDate: passed },
-		withdrawn: { depublicationDate: passed },
-		undated: { publicationDate: absent },
-		undatedWithdrawn: { publicationDate: absent, depublicationDate: passed },
-		upcoming: { publicationDate: ahead },
-		upcomingWithdrawn: { publicationDate: ahead, depublicationDate: passed },
+		live: { [pub]: passed },
+		ended: { [pub]: passed, [depub]: passed },
+		withdrawn: { [depub]: passed },
+		undated: { [pub]: absent },
+		undatedWithdrawn: { [pub]: absent, [depub]: passed },
+		upcoming: { [pub]: ahead },
+		upcomingWithdrawn: { [pub]: ahead, [depub]: passed },
 	}
 }
 

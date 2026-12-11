@@ -9,11 +9,6 @@
 
 import Dashboard from './Dashboard.vue'
 
-jest.mock('@nextcloud/initial-state', () => ({
-	loadState: (app, key, fallback) =>
-		({ publication_register: 'reg-1', publication_schema: 'sch-1' })[key]
-		?? fallback,
-}))
 jest.mock('../../services/usageStats.js', () => ({
 	countingStartNote: () => null,
 	fetchInstanceSeries: async () => ({}),
@@ -34,19 +29,48 @@ const ROW_COUNTS = {
 	upcomingWithdrawn: 0,
 }
 
+// The publications catalog: one register with one schema.
+const CATALOG = { registers: [1], schemas: [2] }
+
+// A schema's date properties under their English and their Dutch (Woo) names.
+const ENGLISH = { publicationDate: {}, depublicationDate: {} }
+const DUTCH = { publicatiedatum: {}, depublicatiedatum: {} }
+
 /**
- * Answer the aggregation counts by the name of their filter set, and the list of publications with both dates ahead with `upcomingWindows`.
+ * Answer the publications catalog with `catalog`, each schema with its properties, the aggregation counts by the name of their filter set, and the list of publications with both dates ahead with `upcomingWindows`.
  *
- * @param {object} counts Count name → value, or a status code to refuse with.
+ * @param {object} counts Count name → value, or a status code to refuse with; or `register/schema` → such counts, or 404 for a schema the register does not carry.
  * @param {Array<object>|number} upcomingWindows The publications, or a status code.
+ * @param {object} [catalog] The catalog's `@catalog` block.
+ * @param {object} [schemas] Schema id → its properties, or a status code; `ENGLISH` where not given.
  * @return {jest.Mock} The fetch mock.
  */
-function mockOpenRegister(counts, upcomingWindows) {
+function mockOpenRegister(counts, upcomingWindows, catalog = CATALOG, schemas = {}) {
+	const propertiesOf = (id) => schemas[id] ?? ENGLISH
 	return jest.fn(async (url) => {
 		const query = new URL(url, 'http://nc').searchParams
+		if (url.startsWith('/apps/opencatalogi/api/publications?')) {
+			return {
+				ok: true,
+				json: async () => ({ results: [], '@catalog': catalog }),
+			}
+		}
+		const schema = url.match(/\/api\/schemas\/(\d+)$/)
+		if (schema) {
+			const properties = propertiesOf(schema[1])
+			if (typeof properties === 'number') {
+				return { ok: false, status: properties }
+			}
+			return { ok: true, json: async () => ({ id: schema[1], properties }) }
+		}
 		if (url.includes('/aggregations/')) {
-			const name = countName(query)
-			const value = counts[name]
+			const pair = url.match(/\/aggregations\/(\d+)\/(\d+)\/value/)
+			const pairCounts = counts[`${pair[1]}/${pair[2]}`] ?? counts
+			if (pairCounts === 404) {
+				return { ok: false, status: 404 }
+			}
+			const name = countName(query, Object.keys(propertiesOf(pair[2])))
+			const value = pairCounts[name]
 			if (typeof value === 'string') {
 				return { ok: false, status: Number(value) }
 			}
@@ -63,20 +87,21 @@ function mockOpenRegister(counts, upcomingWindows) {
 }
 
 /**
- * Which of the dashboard's counts a query asks for, from its filters.
+ * Which of the dashboard's counts a query asks for, from its filters on the schema's own date properties; a filter on another property is not seen, as OpenRegister finds no such value.
  *
  * @param {URLSearchParams} query The query.
+ * @param {string[]} fields The schema's publication and depublication date property.
  * @return {string} The count name.
  */
-function countName(query) {
-	const pub = query.get('filter[publicationDate][lte]')
+function countName(query, [pubField, depubField]) {
+	const pub = query.get(`filter[${pubField}][lte]`)
 		? 'live'
-		: query.get('filter[publicationDate][gt]')
+		: query.get(`filter[${pubField}][gt]`)
 			? 'upcoming'
-			: query.get('filter[publicationDate][isnull]')
+			: query.get(`filter[${pubField}][isnull]`)
 				? 'undated'
 				: ''
-	const withdrawn = query.get('filter[depublicationDate][lte]') !== null
+	const withdrawn = query.get(`filter[${depubField}][lte]`) !== null
 	const names = {
 		'': withdrawn ? 'withdrawn' : 'total',
 		live: withdrawn ? 'ended' : 'live',
@@ -152,7 +177,7 @@ describe('Dashboard publication counts', () => {
 		})
 	})
 
-	it('asks the configured register and schema, measured at one moment', async () => {
+	it('asks the register and schema of the publications catalog, measured at one moment', async () => {
 		global.fetch = mockOpenRegister(ROW_COUNTS, [])
 
 		await fetchCounts()
@@ -160,7 +185,7 @@ describe('Dashboard publication counts', () => {
 		const urls = global.fetch.mock.calls.map(([url]) => url)
 		const counts = urls.filter((url) =>
 			url.startsWith(
-				'/apps/openregister/api/objects/aggregations/reg-1/sch-1/value?metric=count',
+				'/apps/openregister/api/objects/aggregations/1/2/value?metric=count',
 			),
 		)
 		expect(counts).toHaveLength(8)
@@ -174,9 +199,124 @@ describe('Dashboard publication counts', () => {
 		expect(moments.size).toBe(1)
 		expect(urls).toContainEqual(
 			expect.stringMatching(
-				/^\/apps\/openregister\/api\/objects\/reg-1\/sch-1\?.*_fields=publicationDate%2CdepublicationDate/,
+				/^\/apps\/openregister\/api\/objects\/1\/2\?.*_fields=publicationDate%2CdepublicationDate/,
 			),
 		)
+	})
+
+	it('adds up every register/schema pair of the catalog', async () => {
+		global.fetch = mockOpenRegister(ROW_COUNTS, [INVALID_WINDOW, OPEN_WINDOW], {
+			registers: [1],
+			schemas: [2, 3],
+		})
+
+		const state = await fetchCounts()
+
+		expect(state.publicationTotal).toBe(18)
+		expect(state.statusCounts).toEqual({
+			total: 18,
+			concept: 4,
+			scheduled: 4,
+			published: 4,
+			depublished: 4,
+			invalid: 2,
+		})
+	})
+
+	it('counts a Woo schema on its Dutch date properties', async () => {
+		const dutchWindow = {
+			publicatiedatum: INVALID_WINDOW.publicationDate,
+			depublicatiedatum: INVALID_WINDOW.depublicationDate,
+		}
+		global.fetch = mockOpenRegister(
+			ROW_COUNTS,
+			[dutchWindow],
+			{ registers: [1], schemas: [2, 3] },
+			{ 3: DUTCH },
+		)
+
+		const state = await fetchCounts()
+
+		expect(state.statusCounts).toEqual({
+			total: 18,
+			concept: 4,
+			scheduled: 4,
+			published: 4,
+			depublished: 4,
+			invalid: 2,
+		})
+		const urls = global.fetch.mock.calls.map(([url]) => url)
+		expect(
+			urls.some((url) =>
+				url.includes(
+					'/aggregations/1/3/value?metric=count&filter%5Bpublicatiedatum%5D',
+				),
+			),
+		).toBe(true)
+		expect(urls).toContainEqual(
+			expect.stringMatching(
+				/^\/apps\/openregister\/api\/objects\/1\/3\?.*_fields=publicatiedatum%2Cdepublicatiedatum/,
+			),
+		)
+	})
+
+	it('counts the page when a schema of the catalog cannot be read, and says why', async () => {
+		global.fetch = mockOpenRegister(ROW_COUNTS, [], CATALOG, { 2: 500 })
+
+		const state = await fetchCounts()
+
+		expect(state.statusCounts).toBeNull()
+		expect(console.warn).toHaveBeenCalledWith(
+			expect.stringContaining(
+				'date properties of a catalog schema could not be read',
+			),
+		)
+	})
+
+	it('reads the catalog ids from a JSON string, as the catalog endpoint does', async () => {
+		global.fetch = mockOpenRegister(ROW_COUNTS, [], {
+			registers: '["1"]',
+			schemas: '[2]',
+		})
+
+		const state = await fetchCounts()
+
+		expect(state.statusCounts.total).toBe(9)
+	})
+
+	it('counts a pair the register does not carry as none, after asking only its total', async () => {
+		global.fetch = mockOpenRegister({ '1/2': ROW_COUNTS, '1/3': 404 }, [], {
+			registers: [1],
+			schemas: [2, 3],
+		})
+
+		const state = await fetchCounts()
+
+		expect(state.statusCounts.total).toBe(9)
+		const urls = global.fetch.mock.calls.map(([url]) => url)
+		expect(
+			urls.filter((url) => url.includes('/objects/aggregations/1/3/')),
+		).toHaveLength(1)
+		expect(urls.some((url) => url.includes('/objects/1/3?'))).toBe(false)
+	})
+
+	it('asks an empty pair only its total', async () => {
+		const empty = Object.fromEntries(
+			Object.keys(ROW_COUNTS).map((name) => [name, 0]),
+		)
+		global.fetch = mockOpenRegister({ '1/2': ROW_COUNTS, '1/3': empty }, [], {
+			registers: [1],
+			schemas: [2, 3],
+		})
+
+		const state = await fetchCounts()
+
+		expect(state.statusCounts.total).toBe(9)
+		const urls = global.fetch.mock.calls.map(([url]) => url)
+		expect(
+			urls.filter((url) => url.includes('/objects/aggregations/1/3/')),
+		).toHaveLength(1)
+		expect(urls.some((url) => url.includes('/objects/1/3?'))).toBe(false)
 	})
 
 	it('keeps the other statuses when only the invalid windows cannot be read', async () => {
@@ -262,7 +402,32 @@ describe('Dashboard publication counts', () => {
 		)
 	})
 
-	it('drops the status counts when the publication pair holds no publications, and says why', async () => {
+	it('counts the page when the catalog names no register, and says why', async () => {
+		global.fetch = mockOpenRegister(ROW_COUNTS, [], {
+			registers: [],
+			schemas: [2],
+		})
+
+		const state = await fetchCounts()
+
+		expect(state.statusCounts).toBeNull()
+		expect(state.publicationTotal).toBe(0)
+		expect(console.warn).toHaveBeenCalledWith(
+			expect.stringContaining(
+				'names no register and schema OpenRegister can count',
+			),
+		)
+	})
+
+	it('counts the page when the register carries none of the schemas', async () => {
+		global.fetch = mockOpenRegister({ '1/2': 404 }, [])
+
+		const state = await fetchCounts()
+
+		expect(state.statusCounts).toBeNull()
+	})
+
+	it('keeps zero counts when the catalog holds no publications', async () => {
 		const empty = Object.fromEntries(
 			Object.keys(ROW_COUNTS).map((name) => [name, 0]),
 		)
@@ -270,10 +435,14 @@ describe('Dashboard publication counts', () => {
 
 		const state = await fetchCounts()
 
-		expect(state.statusCounts).toBeNull()
-		expect(console.warn).toHaveBeenCalledWith(
-			expect.stringContaining('hold no publications'),
-		)
+		expect(state.statusCounts).toEqual({
+			total: 0,
+			concept: 0,
+			scheduled: 0,
+			published: 0,
+			depublished: 0,
+			invalid: 0,
+		})
 	})
 
 	it('stays quiet when every count is read', async () => {

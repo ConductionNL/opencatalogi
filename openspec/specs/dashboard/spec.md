@@ -439,7 +439,7 @@ components, page types, a per-app translate closure, and a computed
 - THEN it MUST render through `CnAppRoot` passing the manifest, custom components, page types, translate closure, and computed permissions
 
 ### Requirement: Dashboard overview view (DSH-010)
-The system SHALL provide a `Dashboard.vue` overview whose counts do not stop at the page it loads. The total and the status KPIs MUST come from OpenRegister's ad-hoc count (`GET /api/objects/aggregations/{register}/{schema}/value?metric=count`), not from a page-capped query.
+The system SHALL provide a `Dashboard.vue` overview whose counts do not stop at the page it loads. The total and the status KPIs MUST come from OpenRegister's ad-hoc count (`GET /api/objects/aggregations/{register}/{schema}/value?metric=count`), not from a page-capped query. They cover the publications the dashboard shows: every register/schema pair of the `publications` catalog (each of its registers with each of its schemas, as its search crosses them), counted per pair and added up. A pair OpenRegister answers with 404, a schema the register does not carry, holds none of them. Each pair is filtered on the date properties its schema declares, `publicationDate` / `depublicationDate`, else the Woo names `publicatiedatum` / `depublicatiedatum`, as the page reads them.
 
 The status KPIs count each publication under one status. The status is COMPUTED from `publicationDate` (P) and `depublicationDate` (D) against "now" (`services/publicationStatus.js`), not stored:
 
@@ -458,9 +458,9 @@ The KPIs are differences of ad-hoc counts with `lte` / `gt` / `isnull` date filt
 #### Scenario: dashboard overview shows the publication count
 <!-- @e2e exclude Count source; proven by src/views/dashboard/DashboardStatusCounts.spec.js "counts every status with OpenRegister, the invalid window in none". -->
 
-- **GIVEN** `Dashboard.vue` renders the overview with the publication register and schema configured
+- **GIVEN** `Dashboard.vue` renders the overview, and the `publications` catalog names its registers and schemas
 - **WHEN** it displays the total and the per-status KPI tiles (Concept, Scheduled, Published, Depublished)
-- **THEN** each count is read from OpenRegister's ad-hoc `value?metric=count` endpoint
+- **THEN** each count is read from OpenRegister's ad-hoc `value?metric=count` endpoint, per register/schema pair of the catalog, and added up
 - **AND** a zero count stays zero rather than falling back to the page
 
 #### Scenario: a publication whose window never opens
@@ -473,7 +473,7 @@ The KPIs are differences of ad-hoc counts with `lte` / `gt` / `isnull` date filt
 #### Scenario: a count cannot be read
 <!-- @e2e exclude Failure path; proven by DashboardStatusCounts.spec.js "drops the status counts when a count is refused" and "counts the fetched page without status counts". -->
 
-- **GIVEN** no register and schema are configured, or OpenRegister refuses a count
+- **GIVEN** the `publications` catalog names no register or schema OpenRegister can count, or OpenRegister refuses a count
 - **WHEN** the dashboard loads
 - **THEN** the KPI tiles count the bounded page instead
 
