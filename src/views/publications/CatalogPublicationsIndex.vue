@@ -1104,7 +1104,7 @@ export default {
 		},
 
 		/**
-		 * A publication pair row action, shown on publication rows only: the publication's own actions (e.g. its file list) do not fit a row of another schema.
+		 * A publication pair row action, shown on rows of the publication pair only: the publication's own actions (e.g. its file list) do not fit a row of another schema, a Woo schema with publication dates included.
 		 *
 		 * @param {object|string} action The row action, or a built-in placeholder.
 		 * @return {object|string} The action.
@@ -1117,8 +1117,22 @@ export default {
 			return {
 				...action,
 				visible: (row) =>
-					this.isPublicationRow(row) && isActionVisible(action, row),
+					this.isPublicationPairRow(row) && isActionVisible(action, row),
 			}
+		},
+
+		/**
+		 * Whether a row belongs to the publication pair itself, by its own `@self` register and schema.
+		 *
+		 * @param {object} row The row.
+		 * @return {boolean} True for a row of the publication pair.
+		 * @spec openspec/specs/retrofit-2026-05-26-object-table-listing/spec.md#requirement-table-actions-and-pagination-req-tbl-003
+		 */
+		isPublicationPairRow(row) {
+			const self = row?.['@self'] || {}
+			const [register] = normaliseIdList([self.register])
+			const [schema] = normaliseIdList([self.schema])
+			return this.isPublicationPair({ register, schema })
 		},
 
 		/**
