@@ -31,11 +31,18 @@
 					:labels="publicationsByCategoryData.labels"
 					:height="360"
 					:options="{
-						colors: categoricalChartColors,
+						colors: publicationsByCategoryData.colors,
+						stroke: { width: 2, colors: [chartInk.surface] },
+						states: { hover: { filter: { type: 'none' } } },
 						legend: {
 							position: 'bottom',
 							fontSize: '13px',
+							labels: { colors: chartInk.text },
 							itemMargin: { horizontal: 8, vertical: 4 },
+							formatter: (label, opts) =>
+								label
+								+ ': '
+								+ opts.w.globals.series[opts.seriesIndex],
 						},
 						plotOptions: {
 							pie: {
@@ -43,19 +50,26 @@
 									size: '65%',
 									labels: {
 										show: true,
+										name: { color: chartInk.text },
 										total: {
 											show: true,
 											label: t('opencatalogi', 'Total'),
 											fontSize: '14px',
 											fontWeight: 600,
+											color: chartInk.text,
 										},
-										value: { fontSize: '28px', fontWeight: 700 },
+										value: {
+											fontSize: '28px',
+											fontWeight: 700,
+											color: chartInk.text,
+										},
 									},
 								},
 							},
 						},
 						dataLabels: { enabled: false },
 						tooltip: {
+							fillSeriesColor: false,
 							y: {
 								formatter: (val) =>
 									val + ' ' + t('opencatalogi', 'publications'),
@@ -159,6 +173,8 @@
 					:height="280"
 					:options="{
 						stroke: { curve: 'smooth', width: 2 },
+						colors: categoricalChartColors,
+						legend: { labels: { colors: chartInk.text } },
 						fill: {
 							type: 'gradient',
 							gradient: {
@@ -499,8 +515,11 @@ import FileDocumentCheckOutline from 'vue-material-design-icons/FileDocumentChec
 import FileDocumentEditOutline from 'vue-material-design-icons/FileDocumentEditOutline.vue'
 import Plus from 'vue-material-design-icons/Plus.vue'
 import {
+	CATEGORICAL_CHART_SLOTS,
 	useAccentChartColor,
 	useCategoricalChartColors,
+	useChartInk,
+	useOtherChartColor,
 } from '../../composables/useChartColors.js'
 import {
 	deriveStatusCounts,
@@ -911,13 +930,23 @@ export default {
 
 	computed: {
 		/**
-		 * Theme-aware donut-chart palette, resolved from NC CSS variables instead
+		 * Theme-aware categorical palette, resolved from NC CSS variables instead
 		 * of hardcoded hex literals (ADR-004 / ADR-010 NL Design).
 		 *
 		 * @spec openspec/changes/nc-css-vars-color-cleanup/tasks.md#task-1
+		 * @spec openspec/changes/dashboard-chart-contrast/specs/dashboard/spec.md#requirement-dashboard-charts-and-icons-meet-wcag-contrast-dcc-001
 		 */
 		categoricalChartColors() {
 			return useCategoricalChartColors()
+		},
+
+		/**
+		 * The colours of chart text and of the gaps between donut slices.
+		 *
+		 * @spec openspec/changes/dashboard-chart-contrast/specs/dashboard/spec.md#requirement-dashboard-charts-and-icons-meet-wcag-contrast-dcc-001
+		 */
+		chartInk() {
+			return useChartInk()
 		},
 
 		/**
@@ -1029,7 +1058,13 @@ export default {
 				: null
 		},
 
-		/** @spec openspec/changes/retrofit-2026-05-26-dashboard-widgets/tasks.md#task-1 */
+		/**
+		 * The donut's slices: the publications per schema, largest first, the ones past the palette folded into "Other".
+		 *
+		 * @return {{labels: string[], series: number[], colors: string[]}} The slices.
+		 * @spec openspec/changes/retrofit-2026-05-26-dashboard-widgets/tasks.md#task-1
+		 * @spec openspec/changes/dashboard-chart-contrast/specs/dashboard/spec.md#requirement-dashboard-charts-and-icons-meet-wcag-contrast-dcc-001
+		 */
 		publicationsByCategoryData() {
 			const counts = {}
 			for (const pub of this.allPublications) {
@@ -1050,9 +1085,21 @@ export default {
 				}
 				counts[name] = (counts[name] || 0) + 1
 			}
+			const slices = Object.entries(counts).sort((a, b) => b[1] - a[1])
+			const colors = this.categoricalChartColors.slice(0, slices.length)
+			// A sixth colour would be one nobody checked: the rest share one slice.
+			if (slices.length > CATEGORICAL_CHART_SLOTS) {
+				const rest = slices.splice(CATEGORICAL_CHART_SLOTS - 1)
+				slices.push([
+					t('opencatalogi', 'Other'),
+					rest.reduce((sum, [, count]) => sum + count, 0),
+				])
+				colors[CATEGORICAL_CHART_SLOTS - 1] = useOtherChartColor()
+			}
 			return {
-				labels: Object.keys(counts),
-				series: Object.values(counts),
+				labels: slices.map(([label]) => label),
+				series: slices.map(([, count]) => count),
+				colors,
 			}
 		},
 
@@ -1118,7 +1165,7 @@ export default {
 					title: t('opencatalogi', 'Concept Publications'),
 					type: 'custom',
 					titleIconPosition: 'left',
-					titleIconColor: 'var(--color-warning)',
+					titleIconColor: 'var(--color-element-warning)',
 				},
 				{
 					id: 'scheduled-publications',
@@ -1132,14 +1179,14 @@ export default {
 					title: t('opencatalogi', 'Published Publications'),
 					type: 'custom',
 					titleIconPosition: 'left',
-					titleIconColor: 'var(--color-success)',
+					titleIconColor: 'var(--color-element-success)',
 				},
 				{
 					id: 'depublished-publications',
 					title: t('opencatalogi', 'Depublished Publications'),
 					type: 'custom',
 					titleIconPosition: 'left',
-					titleIconColor: 'var(--color-error)',
+					titleIconColor: 'var(--color-element-error)',
 				},
 				// TODO: Re-add when concept attachments widget is restored. Do NOT remove.
 				// { id: 'concept-attachments', title: t('opencatalogi', 'Concept Attachments'), type: 'custom' },
@@ -1645,7 +1692,7 @@ export default {
 }
 
 .depublished-item-icon {
-	color: var(--color-error);
+	color: var(--color-element-error);
 	flex-shrink: 0;
 }
 
@@ -1686,7 +1733,8 @@ export default {
 .dashboard-error {
 	text-align: center;
 	padding: 20px;
-	color: var(--color-error);
+	/* stylelint-disable-next-line color-no-hex -- var() fallback, see stylelint.config.js */
+	color: var(--color-error-text, #7a1515);
 }
 
 .dashboard-error p {
