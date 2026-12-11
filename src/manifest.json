@@ -424,7 +424,7 @@
 				"title": "Marketplace",
 				"description": "Install catalogue configurations that other organisations have published: a publication type, a set of themes, or the flows behind them."
 			},
-			"_note": "ADR-114 Decision 4 / ADR-080. Declarative: openregister hosts the store plane, so this app writes NO store controller. With no registry configured the page renders the app's built-in items and makes NO network call."
+			"_note": "ADR-114 Decision 4 / ADR-080. Openregister hosts the store plane, so this app writes NO store controller: appinfo/routes.php routes /api/store/items to the AppHost GenericStore name, which Application::registerAppHostStore() builds as OpenRegister's GenericStoreController (before the /api/{catalogSlug} routes, or the path reaches the catalog route). With no registry configured the search answers not_configured and makes NO network call."
 		},
 		{
 			"id": "WooBatches",
