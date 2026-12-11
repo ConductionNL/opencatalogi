@@ -260,6 +260,88 @@ describe('Dashboard publication counts', () => {
 		)
 	})
 
+	it('leaves out only a schema that cannot be read, and names it', async () => {
+		global.fetch = mockOpenRegister(
+			ROW_COUNTS,
+			[INVALID_WINDOW],
+			{ registers: [1], schemas: [2, 3] },
+			{ 3: 404 },
+		)
+
+		const state = await fetchCounts()
+
+		expect(state.statusCounts).toEqual({
+			total: 9,
+			concept: 2,
+			scheduled: 2,
+			published: 2,
+			depublished: 2,
+			invalid: 1,
+		})
+		expect(console.warn).toHaveBeenCalledWith(
+			expect.stringContaining('leave out schema 3'),
+		)
+		const urls = global.fetch.mock.calls.map(([url]) => url)
+		expect(urls.some((url) => url.includes('/aggregations/1/3/'))).toBe(false)
+	})
+
+	it('counts a schema without dates toward the total only, as the list gives it no status', async () => {
+		global.fetch = mockOpenRegister(
+			{ '1/2': ROW_COUNTS, '1/4': { total: 5 } },
+			[INVALID_WINDOW],
+			{ registers: [1], schemas: [2, 4] },
+			{ 4: { name: {} } },
+		)
+
+		const state = await fetchCounts()
+
+		expect(state.publicationTotal).toBe(14)
+		expect(state.statusCounts.total).toBe(9)
+		expect(state.statusCounts.published).toBe(2)
+		const undatedCounts = global.fetch.mock.calls
+			.map(([url]) => url)
+			.filter((url) => url.includes('/aggregations/1/4/'))
+		expect(undatedCounts).toEqual([
+			'/apps/openregister/api/objects/aggregations/1/4/value?metric=count',
+		])
+	})
+
+	it('says there is no publications catalog to link to when it is missing', async () => {
+		const openRegister = mockOpenRegister(ROW_COUNTS, [])
+		global.fetch = jest.fn(async (url) =>
+			url.startsWith('/apps/opencatalogi/api/publications?')
+				? { ok: false, status: 404 }
+				: openRegister(url),
+		)
+
+		const state = await fetchCounts()
+
+		expect(state.publicationsCatalogFound).toBe(false)
+		expect(state.statusCounts).toBeNull()
+	})
+
+	it('has at most five count requests open at once', async () => {
+		const openRegister = mockOpenRegister(ROW_COUNTS, [INVALID_WINDOW], {
+			registers: [1, 5],
+			schemas: [2, 3, 6],
+		})
+		let open = 0
+		let mostOpen = 0
+		global.fetch = jest.fn(async (url) => {
+			open++
+			mostOpen = Math.max(mostOpen, open)
+			await new Promise((resolve) => setTimeout(resolve, 1))
+			open--
+			return openRegister(url)
+		})
+
+		const state = await fetchCounts()
+
+		expect(state.statusCounts).not.toBeNull()
+		expect(mostOpen).toBeLessThanOrEqual(5)
+		expect(global.fetch.mock.calls.length).toBeGreaterThan(20)
+	})
+
 	it('counts the page when a schema of the catalog cannot be read, and says why', async () => {
 		global.fetch = mockOpenRegister(ROW_COUNTS, [], CATALOG, { 2: 500 })
 

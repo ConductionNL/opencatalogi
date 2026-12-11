@@ -32,15 +32,17 @@ jest.mock('../../store/store.js', () => ({
 global.t = (app, text) => text
 
 /**
- * Click a tile with this status and return where the dashboard went.
+ * Where the tile with this status links to.
  *
  * @param {string} [status] The tile's status, none for the total tile.
- * @return {object} The route pushed.
+ * @param {boolean} [catalogFound] Whether the publications catalog exists.
+ * @return {object|null} The tile's route.
  */
-function open(status) {
-	const push = jest.fn()
-	Dashboard.methods.navigateToPublications.call({ $router: { push } }, status)
-	return push.mock.calls[0][0]
+function open(status, catalogFound = true) {
+	return Dashboard.methods.publicationsRoute.call(
+		{ publicationsCatalogFound: catalogFound },
+		status,
+	)
 }
 
 describe('a KPI tile opens its publications, filtered', () => {
@@ -61,6 +63,24 @@ describe('a KPI tile opens its publications, filtered', () => {
 			params: { catalogSlug: 'publications' },
 			query: {},
 		})
+	})
+
+	it('is no link when there is no publications catalog', () => {
+		expect(open('concept', false)).toBeNull()
+		expect(open(undefined, false)).toBeNull()
+	})
+
+	it('links every tile, so it can be opened in a new tab or copied', () => {
+		const template = require('fs').readFileSync(
+			require('path').join(__dirname, 'Dashboard.vue'),
+			'utf8',
+		)
+
+		for (const status of ['concept', 'scheduled', 'published', 'depublished']) {
+			expect(template).toContain(`:route="publicationsRoute('${status}')"`)
+		}
+		expect(template).toContain(':route="publicationsRoute()"')
+		expect(template).not.toContain('navigateToPublications')
 	})
 })
 

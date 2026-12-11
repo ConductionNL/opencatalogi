@@ -92,8 +92,7 @@
 					:icon="DatabaseEyeOutline"
 					variant="primary"
 					horizontal
-					:clickable="true"
-					@click="navigateToPublications()" />
+					:route="publicationsRoute()" />
 			</template>
 
 			<!-- Concept Publications count widget -->
@@ -105,8 +104,7 @@
 					:icon="FileDocumentEditOutline"
 					variant="warning"
 					horizontal
-					:clickable="true"
-					@click="navigateToPublications('concept')" />
+					:route="publicationsRoute('concept')" />
 			</template>
 
 			<!-- Scheduled Publications count widget -->
@@ -118,8 +116,7 @@
 					:icon="CalendarClock"
 					variant="primary"
 					horizontal
-					:clickable="true"
-					@click="navigateToPublications('scheduled')" />
+					:route="publicationsRoute('scheduled')" />
 			</template>
 
 			<!-- Published Publications count widget -->
@@ -131,8 +128,7 @@
 					:icon="FileDocumentCheckOutline"
 					variant="success"
 					horizontal
-					:clickable="true"
-					@click="navigateToPublications('published')" />
+					:route="publicationsRoute('published')" />
 			</template>
 
 			<!-- Depublished Publications count widget -->
@@ -144,8 +140,7 @@
 					:icon="AlertOutline"
 					variant="error"
 					horizontal
-					:clickable="true"
-					@click="navigateToPublications('depublished')" />
+					:route="publicationsRoute('depublished')" />
 			</template>
 
 			<!-- Concept Attachments count widget -->
@@ -540,6 +535,32 @@ const PUBLICATIONS_CATALOG = 'publications'
 /** The most pages of upcoming windows read to find the invalid ones. */
 const MAX_WINDOW_PAGES = 20
 
+/** The most count requests the dashboard has open at once; a catalog of many registers and schemas would send hundreds together. */
+const MAX_COUNT_REQUESTS = 5
+
+/** The count requests running, and those waiting for one of them to finish. */
+let runningCountRequests = 0
+const waitingCountRequests = []
+
+/**
+ * GET a count or schema from OpenRegister, at most `MAX_COUNT_REQUESTS` at a time.
+ *
+ * @param {string} url The URL.
+ * @return {Promise<Response>} The answer.
+ */
+async function countRequest(url) {
+	if (runningCountRequests >= MAX_COUNT_REQUESTS) {
+		await new Promise((resolve) => waitingCountRequests.push(resolve))
+	}
+	runningCountRequests++
+	try {
+		return await fetch(url, { method: 'GET', headers: buildHeaders() })
+	} finally {
+		runningCountRequests--
+		waitingCountRequests.shift()?.()
+	}
+}
+
 /**
  * The query parameters of a filter map, as `filter[field][operator]=value`.
  *
@@ -563,7 +584,7 @@ function withFilters(filters, params = new URLSearchParams()) {
  * @return {Promise<number|null>} The count, or null when it cannot be read.
  */
 async function readCount(url) {
-	const response = await fetch(url, { method: 'GET', headers: buildHeaders() })
+	const response = await countRequest(url)
 	return response.ok ? countOf(response) : null
 }
 
@@ -610,13 +631,16 @@ function catalogIds(raw) {
  * The register/schema pairs the publications catalog is searched in, read from the catalog endpoint the page comes from: every register with every schema.
  *
  * @param {string} prefix `/index.php` or nothing.
- * @return {Promise<string[]>} The pairs as `register/schema`, empty when the catalog cannot be read or names no register or no schema.
+ * @return {Promise<?string[]>} The pairs as `register/schema`, empty when the catalog cannot be read or names no register or no schema; null when there is no such catalog.
  */
 async function fetchCatalogPairs(prefix) {
 	const response = await fetch(
 		`${prefix}/apps/opencatalogi/api/${PUBLICATIONS_CATALOG}?_page=1&_limit=1`,
 		{ method: 'GET', headers: buildHeaders() },
 	)
+	if (response.status === 404) {
+		return null
+	}
 	if (!response.ok) {
 		return []
 	}
@@ -628,23 +652,29 @@ async function fetchCatalogPairs(prefix) {
 }
 
 /**
- * The date properties of each schema, read from OpenRegister, as `schemaDateFields` picks them: a Woo schema keeps its dates as `publicatiedatum` and `depublicatiedatum`.
+ * The date properties of each schema, read from OpenRegister, as `schemaDateFields` picks them: a Woo schema keeps its dates as `publicatiedatum` and `depublicatiedatum`. A schema that cannot be read, such as a stale id in the catalog or one the user may not read, is left out and named in the console.
  *
  * @param {string} prefix `/index.php` or nothing.
  * @param {string[]} schemaIds The schema ids.
- * @return {Promise<?Map<string, object>>} Schema id → date properties, or null when a schema cannot be read.
+ * @return {Promise<Map<string, object>>} Schema id → date properties, of the schemas that could be read.
  */
 async function fetchDateFields(prefix, schemaIds) {
 	const entries = await Promise.all(
 		schemaIds.map(async (id) => {
-			const response = await fetch(
+			const response = await countRequest(
 				`${prefix}/apps/openregister/api/schemas/${id}`,
-				{ method: 'GET', headers: buildHeaders() },
 			)
 			return response.ok ? [id, schemaDateFields(await response.json())] : null
 		}),
 	)
-	return entries.includes(null) ? null : new Map(entries)
+	const unread = schemaIds.filter((id, i) => entries[i] === null)
+	if (unread.length > 0) {
+		// eslint-disable-next-line no-console
+		console.warn(
+			`Publication status counts leave out schema ${unread.join(', ')}: it could not be read`,
+		)
+	}
+	return new Map(entries.filter((entry) => entry !== null))
 }
 
 /**
@@ -657,10 +687,7 @@ async function fetchDateFields(prefix, schemaIds) {
 async function countPair(url, filters) {
 	const query = (name) =>
 		withFilters(filters[name], new URLSearchParams({ metric: 'count' }))
-	const response = await fetch(`${url}?${query('total')}`, {
-		method: 'GET',
-		headers: buildHeaders(),
-	})
+	const response = await countRequest(`${url}?${query('total')}`)
 	if (response.status === 404) {
 		return null
 	}
@@ -718,10 +745,7 @@ async function countInvalidWindows(listUrl, nowIso, fields) {
 		params.append('_fields', `${pub},${depub}`)
 		params.append('_limit', '500')
 		params.append('_page', String(page))
-		const response = await fetch(`${listUrl}?${params}`, {
-			method: 'GET',
-			headers: buildHeaders(),
-		})
+		const response = await countRequest(`${listUrl}?${params}`)
 		if (!response.ok) {
 			return null
 		}
@@ -923,6 +947,8 @@ export default {
 			popularSearchTerms: [],
 			publicationTotal: 0,
 			statusCounts: null,
+			// Whether the publications catalog exists, so the KPI tiles can open it.
+			publicationsCatalogFound: true,
 			// TODO: Re-add when concept attachments widget is restored. Do NOT remove.
 			// attachmentsList: [],
 		}
@@ -1244,12 +1270,16 @@ export default {
 				const now = new Date()
 				now.setUTCSeconds(0, 0)
 				const nowIso = now.toISOString()
-				const pairs = await fetchCatalogPairs(prefix)
+				const catalogPairs = await fetchCatalogPairs(prefix)
+				this.publicationsCatalogFound = catalogPairs !== null
 				const schemaOf = (pair) => pair.split('/')[1]
 				const dateFields = await fetchDateFields(prefix, [
-					...new Set(pairs.map(schemaOf)),
+					...new Set((catalogPairs ?? []).map(schemaOf)),
 				])
-				if (dateFields === null) {
+				const pairs = (catalogPairs ?? []).filter((pair) =>
+					dateFields.has(schemaOf(pair)),
+				)
+				if (pairs.length === 0 && (catalogPairs ?? []).length > 0) {
 					this.statusCounts = null
 					warnStatusCountFallback(
 						null,
@@ -1262,12 +1292,17 @@ export default {
 					await Promise.all(
 						pairs.map(async (pair) => {
 							const fields = dateFields.get(schemaOf(pair))
+							// A schema without a publication date has no status, as in the list's Status filter: only its total counts.
+							const dated = Boolean(fields.publication)
 							return {
 								pair,
 								fields,
+								dated,
 								counts: await countPair(
 									`${base}/aggregations/${pair}/value`,
-									statusCountFilters(nowIso, fields),
+									dated
+										? statusCountFilters(nowIso, fields)
+										: { total: {} },
 								),
 							}
 						}),
@@ -1282,15 +1317,20 @@ export default {
 					)
 					return
 				}
+				const datedParts = counted.filter((part) => part.dated)
 				const counts = sumCounts(
-					counted.map((part) => part.counts),
+					datedParts.map((part) => part.counts),
 					Object.keys(statusCountFilters(nowIso)),
 				)
-				if (typeof counts.total === 'number') {
-					this.publicationTotal = counts.total
+				const { total: undatedTotal } = sumCounts(
+					counted.filter((part) => !part.dated).map((part) => part.counts),
+					['total'],
+				)
+				if (typeof counts.total === 'number' && undatedTotal !== null) {
+					this.publicationTotal = counts.total + undatedTotal
 				}
 				const windows = await Promise.all(
-					counted
+					datedParts
 						.filter((part) => part.counts.total !== 0)
 						.map((part) =>
 							countInvalidWindows(
@@ -1485,22 +1525,25 @@ export default {
 		},
 
 		/**
-		 * Open the publications the KPI tiles count, those of the `publications` catalog, filtered on a tile's status.
+		 * Where a KPI tile leads: the publications it counts, those of the `publications` catalog, filtered on its status. The tile is a link to it, so it can be opened in a new tab or copied; without that catalog it is no link.
 		 *
 		 * The status goes in the address as `_status`, the key the Status header filter writes, so the list opens with
 		 * that filter set and shows it as a chip that takes it off again.
 		 *
 		 * @param {string|null} [status] The status to filter on (concept, scheduled, published, depublished), or none.
-		 * @return {void}
+		 * @return {object|null} The route, or null when there is no publications catalog.
 		 * @spec openspec/specs/retrofit-2026-05-26-dashboard-widgets/spec.md#requirement-dashboard-actions-and-layout-req-dash-002
 		 * @spec openspec/changes/dashboard-kpi-links/specs/dashboard/spec.md#requirement-a-kpi-tile-opens-its-publications-filtered-dkl-001
 		 */
-		navigateToPublications(status = null) {
-			this.$router.push({
+		publicationsRoute(status = null) {
+			if (!this.publicationsCatalogFound) {
+				return null
+			}
+			return {
 				name: 'Publications',
 				params: { catalogSlug: PUBLICATIONS_CATALOG },
 				query: status ? { _status: status } : {},
-			})
+			}
 		},
 
 		/**
