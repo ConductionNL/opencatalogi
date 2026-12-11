@@ -227,6 +227,11 @@ jobs:
       # API and fails loudly if the register/schemas still aren't there.
       # cwd for this step is the Nextcloud server root.
       playwright-seed-command: 'bash apps/opencatalogi/tests/e2e/ci-seed.sh'
+      # Split the suite over 8 runners, the most the shared workflow allows.
+      # Each shard gets its own Nextcloud, seed and 38-minute globalTimeout.
+      # The config has one project and no `dependencies`, so Playwright shards
+      # all of it; with `fullyParallel: false` it deals out whole spec files.
+      e2e-shards: 8
 
       # ── Integration tests ────────────────────────────────────────────────
       # tests/integration ships the app's *.postman_collection.json files; Newman runs all of them.
