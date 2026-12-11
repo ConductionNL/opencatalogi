@@ -23,12 +23,25 @@ jest.mock('../../store/store.js', () => ({
 		availableRegisters: [
 			{ id: 1, title: 'Register A', schemas: [{ id: 10 }, { id: 11 }] },
 			{ id: 2, title: 'Register B', schemas: [{ id: 12 }, { id: 13 }] },
+			// Carries schema 10 too, as a magic-mapper register carries the schemas of another.
+			{ id: 3, title: 'Register C', schemas: [{ id: 10 }] },
 		],
 		availableSchemas: [
-			{ id: 12, title: 'Schema 10', registerTitle: 'Register B' },
-			{ id: 10, title: 'beta', registerTitle: 'Register A' },
-			{ id: 13, title: 'Schema 2', registerTitle: 'Register B' },
-			{ id: 11, title: 'Alpha', registerTitle: 'Register A' },
+			{ id: 10, title: 'beta', registerId: 3, registerTitle: 'Register C' },
+			{
+				id: 12,
+				title: 'Schema 10',
+				registerId: 2,
+				registerTitle: 'Register B',
+			},
+			{ id: 10, title: 'beta', registerId: 1, registerTitle: 'Register A' },
+			{
+				id: 13,
+				title: 'Schema 2',
+				registerId: 2,
+				registerTitle: 'Register B',
+			},
+			{ id: 11, title: 'Alpha', registerId: 1, registerTitle: 'Register A' },
 		],
 		getActiveObject: () => null,
 		getCollection: () => ({ results: [] }),
@@ -78,6 +91,17 @@ describe('CatalogModal schema dropdown', () => {
 			'beta (Register A)',
 			'Schema 2 (Register B)',
 			'Schema 10 (Register B)',
+		])
+	})
+
+	it('names a schema several registers carry after the selected register', async () => {
+		const wrapper = mountModal()
+
+		await choose(wrapper, 'Registers*', [{ id: 1, label: 'Register A' }])
+
+		expect(optionLabels(wrapper, 'Schemas*')).toEqual([
+			'Alpha (Register A)',
+			'beta (Register A)',
 		])
 	})
 

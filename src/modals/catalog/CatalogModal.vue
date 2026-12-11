@@ -5,6 +5,7 @@ import { navigationStore, objectStore } from '../../store/store.js'
 const { isAdmin } = useIsAdmin()
 </script>
 
+<!-- @dialog-shell exclude: still renders NcDialog/NcModal itself; moves to CnDialog after the release freeze (openspec dialogs-move-to-cndialog). -->
 <template>
 	<NcModal
 		v-if="navigationStore.modal === 'catalog'"
@@ -414,9 +415,12 @@ export default {
 			const seen = new Set()
 			return sortOptionsByLabel(
 				objectStore.availableSchemas
+					// A schema shared by several registers is named after a selected one, not the first register
+					// that happens to carry it.
 					.filter(
 						(schema) =>
 							availableSchemaIds.includes(schema.id)
+							&& selectedRegisterIds.includes(schema.registerId)
 							&& !selectedSchemaIds.includes(schema.id),
 					)
 					.filter((schema) => {

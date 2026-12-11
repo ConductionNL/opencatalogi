@@ -21,6 +21,7 @@
  * @e2e openspec/changes/federation-connection-last-success/specs/federation/spec.md#scenario-an-administrator-checks-a-failing-peer
  * @e2e openspec/changes/federation-connection-last-success/specs/federation/spec.md#scenario-a-user-who-is-not-an-administrator
  */
+import { randomUUID } from 'crypto'
 import { expect, test } from './authenticated-request.ts'
 
 /** The app's base path and API. */
@@ -39,11 +40,15 @@ test.describe('Federation directory: last successful sync', () => {
 	let listingId: string | null = null
 
 	test.beforeAll(async ({ request: admin }) => {
+		// The listing schema requires a summary and the catalog the listing is of, and its integration level is one
+		// of none, connection or search.
 		const created = await admin.post(`${API_BASE}/listings`, {
 			data: {
 				title: 'E2E failing peer',
+				summary: 'A peer that answers, but is no OpenCatalogi directory.',
+				catalogusId: randomUUID(),
 				directory: FAILING_DIRECTORY,
-				integrationLevel: 'sync',
+				integrationLevel: 'search',
 			},
 		})
 		expect(created.ok(), await created.text()).toBe(true)

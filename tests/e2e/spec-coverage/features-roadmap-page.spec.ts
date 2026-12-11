@@ -27,7 +27,8 @@ test.describe('features-roadmap-page', () => {
 	}) => {
 		const errors = trackPageErrors(page)
 		await bootApp(page)
-		await navTo(page, 'FeaturesRoadmapMenu')
+		// Features & roadmap sits in the Advanced foldout (openspec navigation-advanced-foldout).
+		await navTo(page, 'FeaturesRoadmapMenu', true)
 
 		// Genuine roadmap content rendered by CnFeaturesAndRoadmapView:
 		// the "Show roadmap" view-toggle and the "Suggest feature" CTA.

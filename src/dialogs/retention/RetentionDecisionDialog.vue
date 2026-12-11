@@ -2,6 +2,7 @@
   - SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
   - SPDX-License-Identifier: EUPL-1.2
 -->
+<!-- @dialog-shell exclude: still renders NcDialog/NcModal itself; moves to CnDialog after the release freeze (openspec dialogs-move-to-cndialog). -->
 <template>
 	<NcDialog :name="title" size="normal" @update:open="onOpenChange">
 		<div class="retention-decision">

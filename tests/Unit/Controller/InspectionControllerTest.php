@@ -112,16 +112,22 @@ class InspectionControllerTest extends TestCase {
 	 *
 	 * @return void
 	 */
-	private function storedInspection(array $inspection): void {
+	private function storedInspection(array $inspection): object {
 		$objectService = new class($inspection) {
+			/** @var array<int, array{rbac: bool, multitenancy: bool}> The read flags of every find. */
+			public array $reads = [];
+
 			public function __construct(private readonly array $inspection) {
 			}
 
-			public function find(string $id, string $register, string $schema): array {
+			public function find(string $id, string $register, string $schema, bool $_rbac=true, bool $_multitenancy=true): array {
+				$this->reads[] = ['rbac' => $_rbac, 'multitenancy' => $_multitenancy];
 				return $this->inspection;
 			}
 		};
 		$this->objects->method('getObjectService')->willReturn($objectService);
+
+		return $objectService;
 
 	}//end storedInspection()
 
@@ -140,6 +146,28 @@ class InspectionControllerTest extends TestCase {
 		);
 
 	}//end withToken()
+
+	/**
+	 * The reader is anonymous and has no read right on inspections, so the link is read without read rights: the
+	 * token is the right. Read with them, every link answered unknown-inspection.
+	 */
+	public function testALinkIsReadWithoutReadRightsTheTokenBeingTheRight(): void {
+		$store = $this->storedInspection(
+			[
+				'record' => 'besluit-1',
+				'documents' => ['doc-1'],
+				'startDate' => '2026-09-01T00:00:00+00:00',
+				'endDate' => '2099-01-01T00:00:00+00:00',
+				'token' => 'the-token',
+			]
+		);
+		$this->withToken('the-token');
+
+		$this->controller->follow('inspection-1');
+
+		$this->assertSame([['rbac' => false, 'multitenancy' => false]], $store->reads);
+
+	}//end testALinkIsReadWithoutReadRightsTheTokenBeingTheRight()
 
 	/**
 	 * An open window answers the chosen documents, and only those.

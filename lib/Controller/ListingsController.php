@@ -346,18 +346,57 @@ class ListingsController extends Controller {
 		$listingSchema = $listingConfig['schema'];
 
 		// Save the new listing object.
-		$object = $this->getObjectService()->saveObject(
-			object: $allowed,
-			extend: [],
-			register: $listingRegister,
-			schema: $listingSchema
-		);
+		$saved = $this->saveNewListing(listing: $allowed, register: $listingRegister, schema: $listingSchema);
+		if ($saved instanceof JSONResponse) {
+			return $saved;
+		}
 
 		$this->trustCreatedListingDirectory(directory: (string)($allowed['directory'] ?? ''));
 
 		// Return the created object as a JSON response.
-		return new JSONResponse($object);
+		return new JSONResponse($saved);
 	}//end create()
+
+	/**
+	 * Save a new listing, or answer why the listing schema refuses it.
+	 *
+	 * OpenRegister refuses a listing its schema does not accept, such as one without a required field; that is
+	 * answered as a 400 that says which, rather than as Nextcloud's HTML error page. Any other failure is thrown on.
+	 *
+	 * @param array $listing  The listing's allowed fields.
+	 * @param mixed $register The listing register.
+	 * @param mixed $schema   The listing schema.
+	 *
+	 * @return mixed The saved listing, or the 400 response.
+	 *
+	 * @throws \Throwable When saving fails for another reason.
+	 *
+	 * @spec openspec/changes/harden-listings-admin-write-surface/tasks.md#task-1
+	 */
+	private function saveNewListing(array $listing, mixed $register, mixed $schema): mixed {
+		try {
+			return $this->getObjectService()->saveObject(
+				object: $listing,
+				extend: [],
+				register: $register,
+				schema: $schema
+			);
+		} catch (\Throwable $e) {
+			// OpenRegister is reached through the container, so its exception is recognised by name.
+			if (str_ends_with(get_class($e), 'ValidationException') === false) {
+				throw $e;
+			}
+
+			return new JSONResponse(
+				data: [
+					'message' => $this->l10n->t('The listing is not valid.'),
+					'error' => $e->getMessage(),
+				],
+				statusCode: 400
+			);
+		}//end try
+
+	}//end saveNewListing()
 
 	/**
 	 * Add the directory of an admin-registered listing to the cron sync.
@@ -402,7 +441,8 @@ class ListingsController extends Controller {
 	/**
 	 * POST /api/listings allow-list (harden-listings-admin-write-surface). The
 	 * UPDATABLE set plus the identity fields legitimately set at registration time:
-	 * `directory` (validated against the SSRF guard below), `catalog`, `slug`, `status`.
+	 * `directory` (validated against the SSRF guard below), `catalogusId` (the catalog the
+	 * listing is of, which the listing schema requires), `catalog`, `slug`, `status`.
 	 *
 	 * @var list<string>
 	 */
@@ -413,6 +453,7 @@ class ListingsController extends Controller {
 		'integrationLevel',
 		'default',
 		'directory',
+		'catalogusId',
 		'catalog',
 		'slug',
 		'status',

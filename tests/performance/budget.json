@@ -1,0 +1,75 @@
+{
+	"app": "opencatalogi",
+	"pages": [
+		{
+			"name": "Dashboard",
+			"path": "/index.php/apps/opencatalogi/"
+		},
+		{
+			"name": "Catalogs",
+			"path": "/index.php/apps/opencatalogi/catalogi"
+		}
+	],
+	"exceptions": [
+		{
+			"request": "POST /apps/openregister/api/objects/*",
+			"budgetMs": 450,
+			"reason": "Creating an object is OpenRegister's write path (validation, events, search index), measured at up to 1002 ms on CI; to be made fast in OpenRegister.",
+			"expires": "2027-03-10"
+		},
+		{
+			"request": "POST /index.php/apps/openregister/api/objects/*",
+			"budgetMs": 450,
+			"reason": "Creating an object is OpenRegister's write path (validation, events, search index), measured at up to 939 ms on CI; to be made fast in OpenRegister.",
+			"expires": "2027-03-10"
+		},
+		{
+			"request": "PUT /apps/openregister/api/objects/*",
+			"budgetMs": 200,
+			"reason": "Updating an object is OpenRegister's write path, measured at up to 415 ms on CI; to be made fast in OpenRegister.",
+			"expires": "2027-03-10"
+		},
+		{
+			"request": "PUT /index.php/apps/openregister/api/objects/*",
+			"budgetMs": 200,
+			"reason": "Updating an object is OpenRegister's write path, measured at up to 423 ms on CI; to be made fast in OpenRegister.",
+			"expires": "2027-03-10"
+		},
+		{
+			"request": "DELETE /apps/openregister/api/objects/*",
+			"budgetMs": 200,
+			"reason": "Deleting an object is OpenRegister's write path, measured at up to 438 ms on CI; to be made fast in OpenRegister.",
+			"expires": "2027-03-10"
+		},
+		{
+			"request": "DELETE /index.php/apps/openregister/api/objects/*",
+			"budgetMs": 200,
+			"reason": "Deleting an object is OpenRegister's write path, measured at up to 439 ms on CI; to be made fast in OpenRegister.",
+			"expires": "2027-03-10"
+		},
+		{
+			"request": "GET /apps/opencatalogi/api/*/validate",
+			"budgetMs": 250,
+			"reason": "The sitemap and OOAPI validators read a whole catalogue to check it, measured at up to 470 ms on CI; to be made fast by validating from the catalogue's indexes.",
+			"expires": "2027-03-10"
+		},
+		{
+			"request": "GET /apps/opencatalogi/api/*/donl-validate",
+			"budgetMs": 250,
+			"reason": "The DCAT DONL validator reads a whole catalogue to check it, measured at 416 ms on CI; to be made fast by validating from the catalogue's indexes.",
+			"expires": "2027-03-10"
+		},
+		{
+			"request": "GET /apps/opencatalogi/api/catalogs/*/quality",
+			"budgetMs": 250,
+			"reason": "The quality report scores every publication of a catalogue, measured at 433 ms on CI; to be made fast by scoring from stored counts.",
+			"expires": "2027-03-10"
+		},
+		{
+			"request": "GET /index.php/apps/opencatalogi/api/settings",
+			"budgetMs": 250,
+			"reason": "The settings endpoint resolves every register and schema it names from OpenRegister, measured at 415 ms on CI; to be made fast by caching those lookups.",
+			"expires": "2027-03-10"
+		}
+	]
+}
