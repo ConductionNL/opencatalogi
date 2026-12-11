@@ -5,6 +5,7 @@
 const { withLeanBundles } = require('@conduction/nextcloud-vue/webpack')
 const path = require('path')
 const fs = require('fs')
+const MiniCssExtractPlugin = require('mini-css-extract-plugin')
 const webpack = require('webpack')
 const webpackConfig = require('@nextcloud/webpack-vue-config')
 const { VueLoaderPlugin } = require('vue-loader')
@@ -274,5 +275,42 @@ class LibraryStylesheetCopy {
 	}
 }
 webpackConfig.plugins.push(new LibraryStylesheetCopy())
+
+// Component styles go to stylesheets instead of the <style> tags that
+// style-loader inserted on every page load (opencatalogi-main plus the shared
+// chunk: ~210 KB of css carried as JS strings): a linked sheet stays parsed
+// between loads. The initial chunks' sheets land in css/ as
+// opencatalogi-main.css, opencatalogi-adminSettings.css and
+// opencatalogi-shared-nc-vue.css, which templates/index.php and
+// templates/settings/admin.php link after nextcloud-vue; an on-demand chunk's
+// sheet (the Dashboard widgets) loads with the chunk. The order notes are
+// between independent, scoped component sheets lazy chunks share.
+for (const rule of webpackConfig.module.rules) {
+	if (Array.isArray(rule.use)) {
+		rule.use = rule.use.map((loader) => ((loader === 'style-loader' || loader?.loader === 'style-loader')
+			? MiniCssExtractPlugin.loader
+			: loader))
+	}
+}
+webpackConfig.plugins.push(new MiniCssExtractPlugin({
+	filename: ({ chunk }) => '../css/' + (chunk.name.startsWith(appId + '-') ? chunk.name : appId + '-' + chunk.name) + '.css',
+	chunkFilename: appId + '-[name].css?v=[contenthash]',
+	ignoreOrder: true,
+}))
+
+// The sheets the templates link: a build that would leave a page linking a
+// missing file fails here instead.
+const LINKED_STYLES = ['main', 'adminSettings', 'shared-nc-vue'].map((name) => '../css/' + appId + '-' + name + '.css')
+webpackConfig.plugins.push({
+	apply(compiler) {
+		compiler.hooks.afterEmit.tap('LinkedStylesEmitted', (compilation) => {
+			for (const file of LINKED_STYLES) {
+				if (!compilation.getAsset(file)) {
+					compilation.errors.push(new Error(file + ' was not emitted, but a page template links it.'))
+				}
+			}
+		})
+	},
+})
 
 module.exports = withLeanBundles(webpackConfig)
