@@ -267,6 +267,14 @@ describe('CatalogPublicationsIndex', () => {
 			depublished: 'Depublished',
 			invalid: 'Never goes live',
 		})
+		// Each status's option shows the icon its rows show.
+		expect(statusColumn.enumIcons).toEqual({
+			concept: { variant: 'warning', icon: 'Pencil' },
+			scheduled: { variant: 'info', icon: 'CalendarClock' },
+			published: { variant: 'success', icon: 'ListBoxOutline' },
+			depublished: { variant: 'error', icon: 'AlertOutline' },
+			invalid: { variant: 'error', icon: 'AlertCircleOutline' },
+		})
 		expect(statusColumn.enum).toEqual(columns[1].enum)
 		// The date range is for the statuses that have a date, not Concept or Never goes live.
 		expect(statusColumn.filterRange).toMatchObject({

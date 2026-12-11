@@ -7,8 +7,9 @@
 	It extends the library's panel, keeping its props, state, focus handling and every kind of filter, and draws the
 	same panel with one addition: an enum filter whose definition carries a `range` (see the columnFilters patch) gets
 	a from and to date under its options. The dates take part only while one of the chosen options is one the range is
-	for; otherwise they are disabled and say why. Drop it, and its entry in webpack.config.js, once the library offers
-	a range on an enum filter.
+	for; otherwise they are disabled and say why. An enum option with an `icon` shows it before its label, in its
+	`variant`'s colour. Drop it, and its entry in webpack.config.js, once the library offers a range on an enum filter
+	and an option's icon.
 -->
 <template>
 	<Teleport to="body" :disabled="!teleport">
@@ -64,6 +65,18 @@
 							:checked="draft.values.includes(option.value)"
 							data-testid="cn-column-filter-option"
 							@change="toggleValue(option.value)" />
+						<CnIcon
+							v-if="option.icon"
+							:name="option.icon"
+							:size="20"
+							class="cn-column-filter__option-icon"
+							:class="
+								option.variant
+									? `cn-column-filter__option-icon--${option.variant}`
+									: ''
+							"
+							aria-hidden="true"
+							data-testid="cn-column-filter-option-icon" />
 						<span>{{ option.label }}</span>
 					</label>
 					<p
@@ -188,14 +201,18 @@
 
 <script>
 import LibraryPopover from '@conduction/nextcloud-vue/dist/esm/components/CnDataTable/CnColumnFilterPopover.vue.js'
+import CnIcon from '@conduction/nextcloud-vue/dist/esm/components/CnIcon/CnIcon.vue.js'
 
 /**
- * The library's header filter panel, with a date range under an enum filter's options.
+ * The library's header filter panel, with a date range under an enum filter's options and an option's icon.
  *
  * @spec openspec/changes/publications-table-header-filters/specs/publications/spec.md#requirement-the-status-filter-narrows-to-a-date-range-phf-006
+ * @spec openspec/changes/publications-list-feedback/specs/publications/spec.md#requirement-the-status-filter-shows-each-statuss-icon-plf-003
  */
 export default {
 	name: 'CnColumnFilterPopover',
+
+	components: { CnIcon },
 
 	extends: LibraryPopover,
 
@@ -299,6 +316,28 @@ export default {
 	gap: 8px;
 	min-height: 32px;
 	cursor: pointer;
+}
+
+/* An option's icon, in the colour its rows show it in. */
+.cn-column-filter__option-icon {
+	display: inline-flex;
+	flex-shrink: 0;
+}
+
+.cn-column-filter__option-icon--success {
+	color: var(--color-element-success);
+}
+
+.cn-column-filter__option-icon--warning {
+	color: var(--color-element-warning);
+}
+
+.cn-column-filter__option-icon--error {
+	color: var(--color-element-error);
+}
+
+.cn-column-filter__option-icon--info {
+	color: var(--color-element-info);
 }
 
 /* From above to: a date input is about 158px wide, two side by side overflow the

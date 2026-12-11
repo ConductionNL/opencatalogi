@@ -115,6 +115,12 @@ const libraryPatches = {
 	// A date range under an enum filter's options (`filterRange`), for the Status filter.
 	'components/CnDataTable/CnColumnFilterPopover.vue.js':
 		'src/patches/nextcloud-vue/components/CnDataTable/CnColumnFilterPopover.vue',
+	// Dim the rows on screen while a sort, page, filter or search fetches new ones; the library shows nothing then.
+	'components/CnIndexPage/CnIndexPage.vue.js':
+		'src/patches/nextcloud-vue/components/CnIndexPage/CnIndexPage.vue',
+	// The icon of a bulk action in the selection bar; the library draws its label only.
+	'components/CnActionsBar/CnActionsBar.vue.js':
+		'src/patches/nextcloud-vue/components/CnActionsBar/CnActionsBar.js',
 }
 const libraryPatchPlugin = new webpack.NormalModuleReplacementPlugin(
 	/\.js$/,

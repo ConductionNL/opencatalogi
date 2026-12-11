@@ -13,7 +13,8 @@
  *   hints: a date range for a `date` or `date-time` format, a number range for a number type, else text on contains.
  *   It sends OpenRegister's metadata filter, `@self[<field>]`: `@self[name][like]`, `@self[updated][gte]`.
  * - A column's `enumLabels` ({ value: label }) labels the options of its enum filter, so the filter can send ids
- *   (the backend's `_status=concept`) and show words.
+ *   (the backend's `_status=concept`) and show words. Its `enumIcons` ({ value: { icon, variant } }) gives an option
+ *   the icon its rows show, which the patched CnColumnFilterPopover draws before the label.
  * - A column's `filterRange` ({ key, for, label, hint, disabledHint }) adds a date range to its enum filter, sent as
  *   `<key>[gte]` and `<key>[lte]` while one of the chosen values is in `for`. The patched CnColumnFilterPopover
  *   shows it under the options.
@@ -64,7 +65,7 @@ export function metadataFilterDef(column) {
 }
 
 /**
- * The library's columnFilterDef, with metadata columns filtering, an enum's options labelled by the column's `enumLabels`, and the column's `filterRange` as the definition's `range`.
+ * The library's columnFilterDef, with metadata columns filtering, an enum's options labelled by the column's `enumLabels` and given an icon by its `enumIcons`, and the column's `filterRange` as the definition's `range`.
  *
  * @param {object} column The column definition.
  * @param {object|null} schema The table's schema.
@@ -72,6 +73,7 @@ export function metadataFilterDef(column) {
  * @spec openspec/changes/publications-table-header-filters/specs/publications/spec.md#requirement-the-publications-table-filters-on-name-and-update-time-phf-002
  * @spec openspec/changes/publications-table-header-filters/specs/publications/spec.md#requirement-the-publications-table-filters-on-publication-status-phf-001
  * @spec openspec/changes/publications-table-header-filters/specs/publications/spec.md#requirement-the-status-filter-narrows-to-a-date-range-phf-006
+ * @spec openspec/changes/publications-list-feedback/specs/publications/spec.md#requirement-the-status-filter-shows-each-statuss-icon-plf-003
  */
 export function columnFilterDef(column, schema) {
 	if (column?.filterable === false) {
@@ -85,12 +87,22 @@ export function columnFilterDef(column, schema) {
 		column.enumLabels && typeof column.enumLabels === 'object'
 			? column.enumLabels
 			: {}
+	const icons =
+		column.enumIcons && typeof column.enumIcons === 'object'
+			? column.enumIcons
+			: {}
 	const range = column.filterRange
 	return {
 		...def,
 		options: def.options.map((option) => ({
 			...option,
 			label: labels[option.value] ?? option.label,
+			...(typeof icons[option.value]?.icon === 'string'
+				? {
+						icon: icons[option.value].icon,
+						variant: icons[option.value].variant ?? '',
+					}
+				: {}),
 		})),
 		...(range && typeof range.key === 'string' ? { range: { ...range } } : {}),
 	}

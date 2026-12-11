@@ -231,6 +231,15 @@ registerIcons({
 	[NO_STATUS_ICON]: { name: NO_STATUS_ICON, render: () => null },
 })
 
+/** Each publication status's colour and icon, on its row, its card and its option in the Status filter. */
+const STATUS_ICONS = {
+	concept: { variant: 'warning', icon: 'Pencil' },
+	scheduled: { variant: 'info', icon: 'CalendarClock' },
+	published: { variant: 'success', icon: 'ListBoxOutline' },
+	depublished: { variant: 'error', icon: 'AlertOutline' },
+	invalid: { variant: 'error', icon: 'AlertCircleOutline' },
+}
+
 /** The Files and Updated columns, which the page renders itself in a table cell and on a card. */
 const FILES_COLUMN_KEY = '@self.files'
 const UPDATED_COLUMN_KEY = '@self.updated'
@@ -918,12 +927,13 @@ export default {
 		},
 
 		/**
-		 * A column with its status filter labelled in the user's language, and a date range under its options. The Status column filters on the backend's `_status`, whose values are the status ids; the manifest cannot translate, so the labels come from here. The range filters `_statusDate` on the date each status is about, for the statuses that have one.
+		 * A column with its status filter labelled in the user's language, each status with the icon its rows show, and a date range under its options. The Status column filters on the backend's `_status`, whose values are the status ids; the manifest cannot translate, so the labels come from here. The range filters `_statusDate` on the date each status is about, for the statuses that have one.
 		 *
 		 * @param {object|string} column The column.
-		 * @return {object|string} The column, with `enumLabels` and `filterRange` when it filters on `_status`.
+		 * @return {object|string} The column, with `enumLabels`, `enumIcons` and `filterRange` when it filters on `_status`.
 		 * @spec openspec/changes/publications-table-header-filters/specs/publications/spec.md#requirement-the-publications-table-filters-on-publication-status-phf-001
 		 * @spec openspec/changes/publications-table-header-filters/specs/publications/spec.md#requirement-the-status-filter-narrows-to-a-date-range-phf-006
+		 * @spec openspec/changes/publications-list-feedback/specs/publications/spec.md#requirement-the-status-filter-shows-each-statuss-icon-plf-003
 		 */
 		withStatusFilterLabels(column) {
 			if (column?.filterField !== '_status') {
@@ -938,6 +948,8 @@ export default {
 					depublished: t('opencatalogi', 'Depublished'),
 					invalid: t('opencatalogi', 'Never goes live'),
 				},
+
+				enumIcons: STATUS_ICONS,
 
 				filterRange: {
 					key: '_statusDate',
@@ -1363,26 +1375,22 @@ export default {
 			switch (getPublicationStatus(row)) {
 				case 'published':
 					return {
-						variant: 'success',
-						icon: 'ListBoxOutline',
+						...STATUS_ICONS.published,
 						label: t('opencatalogi', 'Published'),
 					}
 				case 'depublished':
 					return {
-						variant: 'error',
-						icon: 'AlertOutline',
+						...STATUS_ICONS.depublished,
 						label: t('opencatalogi', 'Depublished'),
 					}
 				case 'scheduled':
 					return {
-						variant: 'info',
-						icon: 'CalendarClock',
+						...STATUS_ICONS.scheduled,
 						label: t('opencatalogi', 'Scheduled'),
 					}
 				case 'invalid':
 					return {
-						variant: 'error',
-						icon: 'AlertCircleOutline',
+						...STATUS_ICONS.invalid,
 						label: t(
 							'opencatalogi',
 							'Never goes live: the depublication date is on or before the publication date',
@@ -1390,8 +1398,7 @@ export default {
 					}
 				default:
 					return {
-						variant: 'warning',
-						icon: 'Pencil',
+						...STATUS_ICONS.concept,
 						label: t('opencatalogi', 'Concept'),
 					}
 			}

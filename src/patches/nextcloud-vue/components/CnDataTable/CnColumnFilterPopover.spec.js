@@ -9,6 +9,24 @@
 import { mount } from '@vue/test-utils'
 import CnColumnFilterPopover from './CnColumnFilterPopover.vue'
 
+// The library's CnIcon looks its icon up in a registry the app fills at boot; an icon that shows its name stands in.
+jest.mock(
+	'@conduction/nextcloud-vue/dist/esm/components/CnIcon/CnIcon.vue.js',
+	() => {
+		const { h } = require('vue')
+		return {
+			__esModule: true,
+			default: {
+				name: 'CnIcon',
+				props: { name: { type: String, default: '' } },
+				render() {
+					return h('span', { 'data-icon': this.name })
+				},
+			},
+		}
+	},
+)
+
 const def = {
 	key: '_status',
 	kind: 'enum',
@@ -88,6 +106,36 @@ describe('the patched CnColumnFilterPopover', () => {
 		expect(wrapper.emitted('apply')).toEqual([
 			[{ values: [], from: '', to: '' }],
 		])
+		wrapper.unmount()
+	})
+
+	it('shows an option its icon, in its colour, before its label', () => {
+		const wrapper = mount(CnColumnFilterPopover, {
+			props: {
+				def: {
+					...def,
+					options: [
+						{ value: 'concept', label: 'Concept' },
+						{
+							value: 'published',
+							label: 'Published',
+							icon: 'ListBoxOutline',
+							variant: 'success',
+						},
+					],
+				},
+				label: 'Status',
+				teleport: false,
+			},
+		})
+
+		const icons = wrapper.findAll('[data-testid="cn-column-filter-option-icon"]')
+		expect(icons).toHaveLength(1)
+		expect(icons[0].attributes('data-icon')).toBe('ListBoxOutline')
+		expect(icons[0].classes()).toContain(
+			'cn-column-filter__option-icon--success',
+		)
+		expect(icons[0].attributes('aria-hidden')).toBe('true')
 		wrapper.unmount()
 	})
 

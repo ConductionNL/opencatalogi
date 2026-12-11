@@ -82,6 +82,28 @@ describe('the columnFilters patch', () => {
 		})
 	})
 
+	it('gives a status option the icon of its rows', () => {
+		const def = columnFilterDef(
+			{
+				...status,
+				enumIcons: {
+					published: { icon: 'ListBoxOutline', variant: 'success' },
+				},
+			},
+			schema,
+		)
+
+		expect(def.options).toEqual([
+			{ value: 'concept', label: 'Concept' },
+			{
+				value: 'published',
+				label: 'Gepubliceerd',
+				icon: 'ListBoxOutline',
+				variant: 'success',
+			},
+		])
+	})
+
 	it('keeps the library filter of a schema-backed column, and a column turned off', () => {
 		const titel = { key: 'titel', label: 'Titel' }
 
