@@ -9,6 +9,7 @@ OC.L10N.register(
         "Scheduled Publications": "Publicacions programades",
         "No scheduled publications": "No hi ha publicacions programades",
         "Never go live": "No es publiquen mai",
+        "Without a status": "Sense estat",
         "Too many uploads in a short time: the server allows a limited number per minute. Wait a minute, then retry the files that failed.": "Massa pujades en poc temps: el servidor només permet un nombre limitat per minut. Espereu un minut i torneu a provar els fitxers que han fallat.",
         "Action": "Acció",
         "Add": "Afegeix",
@@ -58,7 +59,7 @@ OC.L10N.register(
         "Dashboard": "Tauler",
         "Delete": "Elimina",
         "Depublish": "Despublica",
-        "Depublished on": "Despublicat el",
+        "Depublished on {date}": "Despublicat el {date}",
         "Depublished": "Despublicat",
         "Depublished Publications": "Publicacions despublicades",
         "depublished": "despublicat",
@@ -146,7 +147,7 @@ OC.L10N.register(
         "Publications by Category": "Publicacions per categoria",
         "Publish": "Publica",
         "Published": "Publicat",
-        "Published on": "Publicat el",
+        "Published on {date}": "Publicat el {date}",
         "published": "publicat",
         "Published Publications": "Publicacions publicades",
         "Quick filters": "Filtres ràpids",
@@ -171,7 +172,7 @@ OC.L10N.register(
         "Select interval": "Selecciona l'interval",
         "Settings": "Configuració",
         "Showing {showing} of {total} {type}": "Mostrant {showing} de {total} {type}",
-        "Scheduled for": "Programat per a",
+        "Scheduled for {date}": "Programat per a {date}",
         "Slug": "Slug",
         "Sort by": "Ordena per",
         "Status": "Estat",
@@ -264,8 +265,6 @@ OC.L10N.register(
         "Background": "Fons",
         "Catalog": "Catàleg",
         "Catalog edit": "Edició del catàleg",
-        "Catalog is being added...": "S'està afegint el catàleg...",
-        "Catalog is being edited...": "S'està editant el catàleg...",
         "Catalog successfully added": "El catàleg s'ha afegit correctament",
         "Catalog successfully edited": "El catàleg s'ha editat correctament",
         "Catalog:": "Catàleg:",
@@ -745,7 +744,8 @@ OC.L10N.register(
         "Add a register and a schema to the catalog to list its publications here.": "Afegiu un registre i un esquema al catàleg per mostrar-ne aquí les publicacions.",
         "Open catalog": "Obre el catàleg",
         "Create your first catalog. It's the container your publications will live in. Choose the Publication register and the Publication schema, so the catalog lists the publications you add.": "Creeu el vostre primer catàleg. És el contenidor on viuran les vostres publicacions. Trieu el registre Publication i l'esquema Publication perquè el catàleg mostri les publicacions que afegiu.",
-        "Manage your publications and their status": "Gestioneu les vostres publicacions i el seu estat"
+        "Manage your publications and their status": "Gestioneu les vostres publicacions i el seu estat",
+        "Fields": "Camps"
     },
     "nplurals=2; plural=(n != 1);"
 )

@@ -9,6 +9,7 @@ OC.L10N.register(
         "Scheduled Publications": "Заплановані публікації",
         "No scheduled publications": "Немає запланованих публікацій",
         "Never go live": "Ніколи не будуть опубліковані",
+        "Without a status": "Без статусу",
         "Too many uploads in a short time: the server allows a limited number per minute. Wait a minute, then retry the files that failed.": "Забагато завантажень за короткий час: сервер дозволяє обмежену кількість на хвилину. Зачекайте хвилину, а потім повторіть завантаження файлів, які не вдалося завантажити.",
         "Action": "Дія",
         "Add": "Додати",
@@ -58,7 +59,7 @@ OC.L10N.register(
         "Dashboard": "Інформаційна панель",
         "Delete": "Видалити",
         "Depublish": "Зняти з публікації",
-        "Depublished on": "Знято з публікації",
+        "Depublished on {date}": "Знято з публікації {date}",
         "Depublished": "Знято з публікації",
         "Depublished Publications": "Зняті з публікації публікації",
         "depublished": "знято з публікації",
@@ -146,7 +147,7 @@ OC.L10N.register(
         "Publications by Category": "Публікації за категорією",
         "Publish": "Опублікувати",
         "Published": "Опубліковано",
-        "Published on": "Опубліковано",
+        "Published on {date}": "Опубліковано {date}",
         "published": "опубліковано",
         "Published Publications": "Опубліковані публікації",
         "Quick filters": "Швидкі фільтри",
@@ -171,7 +172,7 @@ OC.L10N.register(
         "Select interval": "Виберіть інтервал",
         "Settings": "Налаштування",
         "Showing {showing} of {total} {type}": "Показано {showing} з {total} {type}",
-        "Scheduled for": "Заплановано на",
+        "Scheduled for {date}": "Заплановано на {date}",
         "Slug": "Slug",
         "Sort by": "Сортувати за",
         "Status": "Статус",
@@ -264,8 +265,6 @@ OC.L10N.register(
         "Background": "Фон",
         "Catalog": "Каталог",
         "Catalog edit": "Редагування каталогу",
-        "Catalog is being added...": "Каталог додається...",
-        "Catalog is being edited...": "Каталог редагується...",
         "Catalog successfully added": "Каталог успішно додано",
         "Catalog successfully edited": "Каталог успішно відредаговано",
         "Catalog:": "Каталог:",
@@ -745,7 +744,8 @@ OC.L10N.register(
         "Add a register and a schema to the catalog to list its publications here.": "Додайте до каталогу реєстр і схему, щоб тут відображалися його публікації.",
         "Open catalog": "Відкрити каталог",
         "Create your first catalog. It's the container your publications will live in. Choose the Publication register and the Publication schema, so the catalog lists the publications you add.": "Створіть свій перший каталог. Це контейнер, у якому будуть ваші публікації. Виберіть реєстр Publication і схему Publication, щоб каталог показував публікації, які ви додаєте.",
-        "Manage your publications and their status": "Керуйте своїми публікаціями та їхнім статусом"
+        "Manage your publications and their status": "Керуйте своїми публікаціями та їхнім статусом",
+        "Fields": "Поля"
     },
     "nplurals=2; plural=(n != 1);"
 )

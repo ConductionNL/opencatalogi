@@ -38,6 +38,7 @@ use OCA\OpenCatalogi\Contract\PublicationUsage;
 use OCA\OpenCatalogi\Contract\SchemaOrgServiceInterface;
 use OCA\OpenCatalogi\Contract\UsageCounterServiceInterface;
 use OCA\OpenCatalogi\Contract\WithheldFromPublicationInterface;
+use OCA\OpenCatalogi\Exception\MalformedSearchParameterException;
 use OCA\OpenCatalogi\Service\CatalogScopeIds;
 use OCP\App\IAppManager;
 use OCP\AppFramework\Controller;
@@ -661,6 +662,18 @@ class PublicationsController extends Controller {
 			$this->addCorsHeaders(response: $response);
 
 			return $this->cacheableForCaller(response: $response);
+		} catch (MalformedSearchParameterException $e) {
+			// A `_statusDate` bound that is no date (PHF-006): say which, rather than widen the list.
+			$response = new JSONResponse(
+				data: [
+					'error' => $this->l10n->t('%s must be a date, such as 2026-04-01.', [$e->getParameter()]),
+					'parameter' => $e->getParameter(),
+				],
+				statusCode: Http::STATUS_BAD_REQUEST
+			);
+			$this->addCorsHeaders(response: $response);
+
+			return $response;
 		} catch (\Exception $e) {
 			// Public endpoint — log exception details server-side only and return a
 			// generic error body to the caller (#735); never leak raw $e->getMessage().

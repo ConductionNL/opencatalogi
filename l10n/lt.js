@@ -9,6 +9,7 @@ OC.L10N.register(
         "Scheduled Publications": "Suplanuotos publikacijos",
         "No scheduled publications": "Nėra suplanuotų publikacijų",
         "Never go live": "Niekada nebus paskelbti",
+        "Without a status": "Be būsenos",
         "Too many uploads in a short time: the server allows a limited number per minute. Wait a minute, then retry the files that failed.": "Per daug įkėlimų per trumpą laiką: serveris leidžia tik ribotą skaičių per minutę. Palaukite minutę, tada pakartokite nepavykusių failų įkėlimą.",
         "Action": "Veiksmas",
         "Add": "Pridėti",
@@ -58,7 +59,7 @@ OC.L10N.register(
         "Dashboard": "Skydelis",
         "Delete": "Ištrinti",
         "Depublish": "Nepublikuoti",
-        "Depublished on": "Nepublikuota",
+        "Depublished on {date}": "Nepublikuota {date}",
         "Depublished": "Nepublikuota",
         "Depublished Publications": "Nepublikuotos publikacijos",
         "depublished": "nepublikuota",
@@ -146,7 +147,7 @@ OC.L10N.register(
         "Publications by Category": "Publikacijos pagal kategoriją",
         "Publish": "Publikuoti",
         "Published": "Publikuota",
-        "Published on": "Publikuota",
+        "Published on {date}": "Publikuota {date}",
         "published": "publikuota",
         "Published Publications": "Publikuotos publikacijos",
         "Quick filters": "Greiti filtrai",
@@ -171,7 +172,7 @@ OC.L10N.register(
         "Select interval": "Pasirinkti intervalą",
         "Settings": "Nustatymai",
         "Showing {showing} of {total} {type}": "Rodoma {showing} iš {total} {type}",
-        "Scheduled for": "Suplanuota",
+        "Scheduled for {date}": "Suplanuota {date}",
         "Slug": "Slug",
         "Sort by": "Rūšiuoti pagal",
         "Status": "Būsena",
@@ -264,8 +265,6 @@ OC.L10N.register(
         "Background": "Fonas",
         "Catalog": "Katalogas",
         "Catalog edit": "Katalogo redagavimas",
-        "Catalog is being added...": "Katalogas pridedamas...",
-        "Catalog is being edited...": "Katalogas redaguojamas...",
         "Catalog successfully added": "Katalogas sėkmingai pridėtas",
         "Catalog successfully edited": "Katalogas sėkmingai suredaguotas",
         "Catalog:": "Katalogas:",
@@ -745,7 +744,8 @@ OC.L10N.register(
         "Add a register and a schema to the catalog to list its publications here.": "Pridėkite registrą ir schemą prie katalogo, kad čia būtų rodomos jo publikacijos.",
         "Open catalog": "Atverti katalogą",
         "Create your first catalog. It's the container your publications will live in. Choose the Publication register and the Publication schema, so the catalog lists the publications you add.": "Sukurkite pirmąjį katalogą. Tai talpykla, kurioje bus jūsų publikacijos. Pasirinkite registrą Publication ir schemą Publication, kad katalogas rodytų jūsų pridedamas publikacijas.",
-        "Manage your publications and their status": "Tvarkykite savo leidinius ir jų būseną"
+        "Manage your publications and their status": "Tvarkykite savo leidinius ir jų būseną",
+        "Fields": "Laukai"
     },
     "nplurals=2; plural=(n != 1);"
 )

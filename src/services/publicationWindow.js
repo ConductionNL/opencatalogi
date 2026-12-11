@@ -44,7 +44,19 @@ function moment(value) {
  * @spec openspec/changes/publications-selection-actions/specs/publication-selection-actions/spec.md#requirement-publish-and-depublish-work-on-any-schema-with-publication-date-fields-psa-004
  */
 export function publicationDateFields(obj) {
-	const props = resolveSchema(obj)?.properties
+	return schemaDateFields(resolveSchema(obj))
+}
+
+/**
+ * The properties of a schema that hold the publication and depublication date, each null when the schema declares neither name.
+ *
+ * @param {?object} schema The schema, with its `properties`.
+ * @return {{publication: string|null, depublication: string|null}} The property names.
+ *
+ * @spec openspec/changes/publications-selection-actions/specs/publication-selection-actions/spec.md#requirement-publish-and-depublish-work-on-any-schema-with-publication-date-fields-psa-004
+ */
+export function schemaDateFields(schema) {
+	const props = schema?.properties
 	const declared = (names) =>
 		(props && typeof props === 'object'
 			? names.find((name) => Boolean(props[name]))

@@ -9,6 +9,7 @@ OC.L10N.register(
         "Scheduled Publications": "Botime të Planifikuara",
         "No scheduled publications": "Asnjë botim i planifikuar",
         "Never go live": "Nuk publikohen kurrë",
+        "Without a status": "Pa status",
         "Too many uploads in a short time: the server allows a limited number per minute. Wait a minute, then retry the files that failed.": "Shumë ngarkime në një kohë të shkurtër: serveri lejon një numër të kufizuar në minutë. Prisni një minutë, pastaj provoni përsëri skedarët që dështuan.",
         "Action": "Veprim",
         "Add": "Shto",
@@ -58,7 +59,7 @@ OC.L10N.register(
         "Dashboard": "Paneli",
         "Delete": "Fshi",
         "Depublish": "Çboto",
-        "Depublished on": "Çbotuar më",
+        "Depublished on {date}": "Çbotuar më {date}",
         "Depublished": "Të çbotuara",
         "Depublished Publications": "Botime të Çbotuara",
         "depublished": "të çbotuara",
@@ -146,7 +147,7 @@ OC.L10N.register(
         "Publications by Category": "Botimet sipas Kategorisë",
         "Publish": "Boto",
         "Published": "I botuar",
-        "Published on": "Botuar më",
+        "Published on {date}": "Botuar më {date}",
         "published": "i botuar",
         "Published Publications": "Botime të Botuara",
         "Quick filters": "Filtra të shpejtë",
@@ -171,7 +172,7 @@ OC.L10N.register(
         "Select interval": "Zgjidh intervalin",
         "Settings": "Cilësimet",
         "Showing {showing} of {total} {type}": "Po shfaqen {showing} nga {total} {type}",
-        "Scheduled for": "Planifikuar për",
+        "Scheduled for {date}": "Planifikuar për {date}",
         "Slug": "Slug",
         "Sort by": "Rendit sipas",
         "Status": "Statusi",
@@ -264,8 +265,6 @@ OC.L10N.register(
         "Background": "Sfondi",
         "Catalog": "Katalog",
         "Catalog edit": "Redaktimi i katalogut",
-        "Catalog is being added...": "Katalogu po shtohet...",
-        "Catalog is being edited...": "Katalogu po redaktohet...",
         "Catalog successfully added": "Katalogu u shtua me sukses",
         "Catalog successfully edited": "Katalogu u redaktua me sukses",
         "Catalog:": "Katalogu:",
@@ -745,7 +744,8 @@ OC.L10N.register(
         "Add a register and a schema to the catalog to list its publications here.": "Shtoni një regjistër dhe një skemë në katalog që botimet e tij të shfaqen këtu.",
         "Open catalog": "Hap katalogun",
         "Create your first catalog. It's the container your publications will live in. Choose the Publication register and the Publication schema, so the catalog lists the publications you add.": "Krijoni katalogun tuaj të parë. Është kontejneri ku do të jenë botimet tuaja. Zgjidhni regjistrin Publication dhe skemën Publication, që katalogu të shfaqë botimet që shtoni.",
-        "Manage your publications and their status": "Menaxhoni publikimet tuaja dhe statusin e tyre"
+        "Manage your publications and their status": "Menaxhoni publikimet tuaja dhe statusin e tyre",
+        "Fields": "Fushat"
     },
     "nplurals=2; plural=(n != 1);"
 )

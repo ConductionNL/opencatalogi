@@ -9,6 +9,7 @@ OC.L10N.register(
         "Scheduled Publications": "Publicații Programate",
         "No scheduled publications": "Nicio publicație programată",
         "Never go live": "Nu vor fi publicate niciodată",
+        "Without a status": "Fără stare",
         "Too many uploads in a short time: the server allows a limited number per minute. Wait a minute, then retry the files that failed.": "Prea multe încărcări într-un timp scurt: serverul permite doar un număr limitat pe minut. Așteptați un minut, apoi reîncercați fișierele care au eșuat.",
         "Action": "Acțiune",
         "Add": "Adaugă",
@@ -58,7 +59,7 @@ OC.L10N.register(
         "Dashboard": "Tablou de bord",
         "Delete": "Șterge",
         "Depublish": "Depublică",
-        "Depublished on": "Depublicat la",
+        "Depublished on {date}": "Depublicat la {date}",
         "Depublished": "Depublicat",
         "Depublished Publications": "Publicații Depublicate",
         "depublished": "depublicat",
@@ -146,7 +147,7 @@ OC.L10N.register(
         "Publications by Category": "Publicații după Categorie",
         "Publish": "Publică",
         "Published": "Publicat",
-        "Published on": "Publicat la",
+        "Published on {date}": "Publicat la {date}",
         "published": "publicat",
         "Published Publications": "Publicații Publicate",
         "Quick filters": "Filtre rapide",
@@ -171,7 +172,7 @@ OC.L10N.register(
         "Select interval": "Selectează intervalul",
         "Settings": "Setări",
         "Showing {showing} of {total} {type}": "Se afișează {showing} din {total} {type}",
-        "Scheduled for": "Programat pentru",
+        "Scheduled for {date}": "Programat pentru {date}",
         "Slug": "Slug",
         "Sort by": "Sortează după",
         "Status": "Stare",
@@ -264,8 +265,6 @@ OC.L10N.register(
         "Background": "Fundal",
         "Catalog": "Catalog",
         "Catalog edit": "Editare catalog",
-        "Catalog is being added...": "Catalogul se adaugă...",
-        "Catalog is being edited...": "Catalogul se editează...",
         "Catalog successfully added": "Catalog adăugat cu succes",
         "Catalog successfully edited": "Catalog editat cu succes",
         "Catalog:": "Catalog:",
@@ -745,7 +744,8 @@ OC.L10N.register(
         "Add a register and a schema to the catalog to list its publications here.": "Adăugați un registru și o schemă la catalog pentru a-i afișa aici publicațiile.",
         "Open catalog": "Deschide catalogul",
         "Create your first catalog. It's the container your publications will live in. Choose the Publication register and the Publication schema, so the catalog lists the publications you add.": "Creați primul dumneavoastră catalog. Este containerul în care vor sta publicațiile dumneavoastră. Alegeți registrul Publication și schema Publication, astfel încât catalogul să afișeze publicațiile pe care le adăugați.",
-        "Manage your publications and their status": "Gestionați publicațiile dvs. și starea acestora"
+        "Manage your publications and their status": "Gestionați publicațiile dvs. și starea acestora",
+        "Fields": "Câmpuri"
     },
     "nplurals=3; plural=(n==1 ? 0 : (n==0 || (n%100>0 && n%100<20)) ? 1 : 2);"
 )

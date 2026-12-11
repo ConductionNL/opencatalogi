@@ -9,6 +9,7 @@ OC.L10N.register(
         "Scheduled Publications": "Zakazane objave",
         "No scheduled publications": "Nema zakazanih objava",
         "Never go live": "Nikada ne budu objavljene",
+        "Without a status": "Bez statusa",
         "Too many uploads in a short time: the server allows a limited number per minute. Wait a minute, then retry the files that failed.": "Previše otpremanja u kratkom vremenu: server dozvoljava ograničen broj po minuti. Sačekajte minutu, a zatim ponovo pokušajte s datotekama koje nisu uspjele.",
         "Action": "Radnja",
         "Add": "Dodaj",
@@ -58,7 +59,7 @@ OC.L10N.register(
         "Dashboard": "Kontrolna tabla",
         "Delete": "Izbriši",
         "Depublish": "Depublikuj",
-        "Depublished on": "Depublikovano dana",
+        "Depublished on {date}": "Depublikovano dana {date}",
         "Depublished": "Depublikovano",
         "Depublished Publications": "Depublikovane objave",
         "depublished": "depublikovano",
@@ -146,7 +147,7 @@ OC.L10N.register(
         "Publications by Category": "Objave po kategoriji",
         "Publish": "Objavi",
         "Published": "Objavljeno",
-        "Published on": "Objavljeno dana",
+        "Published on {date}": "Objavljeno dana {date}",
         "published": "objavljeno",
         "Published Publications": "Objavljene objave",
         "Quick filters": "Brzi filteri",
@@ -171,7 +172,7 @@ OC.L10N.register(
         "Select interval": "Odaberi interval",
         "Settings": "Postavke",
         "Showing {showing} of {total} {type}": "Prikazuje se {showing} od {total} {type}",
-        "Scheduled for": "Zakazano za",
+        "Scheduled for {date}": "Zakazano za {date}",
         "Slug": "Slug",
         "Sort by": "Sortiraj po",
         "Status": "Status",
@@ -264,8 +265,6 @@ OC.L10N.register(
         "Background": "Pozadina",
         "Catalog": "Katalog",
         "Catalog edit": "Uređivanje kataloga",
-        "Catalog is being added...": "Katalog se dodaje...",
-        "Catalog is being edited...": "Katalog se uređuje...",
         "Catalog successfully added": "Katalog uspješno dodan",
         "Catalog successfully edited": "Katalog uspješno uređen",
         "Catalog:": "Katalog:",
@@ -745,7 +744,8 @@ OC.L10N.register(
         "Add a register and a schema to the catalog to list its publications here.": "Dodajte registar i shemu katalogu da bi se ovdje prikazale njegove objave.",
         "Open catalog": "Otvori katalog",
         "Create your first catalog. It's the container your publications will live in. Choose the Publication register and the Publication schema, so the catalog lists the publications you add.": "Napravite svoj prvi katalog. To je spremnik u kojem će biti vaše objave. Odaberite registar Publication i shemu Publication kako bi katalog prikazivao objave koje dodate.",
-        "Manage your publications and their status": "Upravljajte svojim publikacijama i njihovim statusom"
+        "Manage your publications and their status": "Upravljajte svojim publikacijama i njihovim statusom",
+        "Fields": "Polja"
     },
     "nplurals=2; plural=(n != 1);"
 )

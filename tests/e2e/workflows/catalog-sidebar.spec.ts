@@ -23,9 +23,10 @@ import {
 	bootApp,
 	fatalErrors,
 	navTo,
+	navToRoute,
 	trackPageErrors,
 } from '../spec-coverage/_nav.ts'
-import { dialog, fillField, rowAction, rowByTitle, waitIndexBody } from './_crud.ts'
+import { dialog, fillField, rowAction, waitIndexBody } from './_crud.ts'
 import {
 	ADMIN_USER,
 	Fixtures,
@@ -368,7 +369,8 @@ test.describe('catalog entries in the navigation', () => {
 		await catalogEntry(page, slugA).click()
 		await expect(page).toHaveURL(new RegExp(`/publications/${slugA}$`))
 		await waitIndexBody(page)
-		await rowByTitle(page, publication.title).click()
+		// A row click selects; the detail page opens by its URL.
+		await navToRoute(page, `/publications/${slugA}/${publication.id}`)
 
 		await expect(page).toHaveURL(
 			new RegExp(`/publications/${slugA}/${publication.id}(\\?|$)`),

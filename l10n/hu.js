@@ -9,6 +9,7 @@ OC.L10N.register(
         "Scheduled Publications": "Ütemezett közzétételek",
         "No scheduled publications": "Nincsenek ütemezett közzétételek",
         "Never go live": "Soha nem jelennek meg",
+        "Without a status": "Állapot nélkül",
         "Too many uploads in a short time: the server allows a limited number per minute. Wait a minute, then retry the files that failed.": "Túl sok feltöltés rövid idő alatt: a kiszolgáló percenként csak korlátozott számút enged. Várjon egy percet, majd próbálja újra a sikertelen fájlokat.",
         "Action": "Művelet",
         "Add": "Hozzáadás",
@@ -58,7 +59,7 @@ OC.L10N.register(
         "Dashboard": "Vezérlőpult",
         "Delete": "Törlés",
         "Depublish": "Visszavonás",
-        "Depublished on": "Visszavonva ekkor",
+        "Depublished on {date}": "Visszavonva ekkor {date}",
         "Depublished": "Visszavonva",
         "Depublished Publications": "Visszavont közzétételek",
         "depublished": "visszavonva",
@@ -146,7 +147,7 @@ OC.L10N.register(
         "Publications by Category": "Közzétételek kategória szerint",
         "Publish": "Közzététel",
         "Published": "Közzétéve",
-        "Published on": "Közzétéve ekkor",
+        "Published on {date}": "Közzétéve ekkor {date}",
         "published": "közzétéve",
         "Published Publications": "Közzétett közzétételek",
         "Quick filters": "Gyorsszűrők",
@@ -171,7 +172,7 @@ OC.L10N.register(
         "Select interval": "Időköz kiválasztása",
         "Settings": "Beállítások",
         "Showing {showing} of {total} {type}": "{total} {type} elemből {showing} megjelenítve",
-        "Scheduled for": "Ütemezve ekkorra:",
+        "Scheduled for {date}": "Ütemezve ekkorra: {date}",
         "Slug": "Slug",
         "Sort by": "Rendezés szerint",
         "Status": "Állapot",
@@ -264,8 +265,6 @@ OC.L10N.register(
         "Background": "Háttér",
         "Catalog": "Katalógus",
         "Catalog edit": "Katalógus szerkesztése",
-        "Catalog is being added...": "A katalógus hozzáadása folyamatban...",
-        "Catalog is being edited...": "A katalógus szerkesztése folyamatban...",
         "Catalog successfully added": "A katalógus sikeresen hozzáadva",
         "Catalog successfully edited": "A katalógus sikeresen szerkesztve",
         "Catalog:": "Katalógus:",
@@ -745,7 +744,8 @@ OC.L10N.register(
         "Add a register and a schema to the catalog to list its publications here.": "Adjon hozzá egy nyilvántartást és egy sémát a katalógushoz, hogy itt megjelenjenek a közzétételei.",
         "Open catalog": "Katalógus megnyitása",
         "Create your first catalog. It's the container your publications will live in. Choose the Publication register and the Publication schema, so the catalog lists the publications you add.": "Hozza létre az első katalógusát. Ez az a tároló, amelyben a közzétételei lesznek. Válassza a Publication nyilvántartást és a Publication sémát, hogy a katalógus megjelenítse a hozzáadott közzétételeket.",
-        "Manage your publications and their status": "Kezelje a publikációit és azok állapotát"
+        "Manage your publications and their status": "Kezelje a publikációit és azok állapotát",
+        "Fields": "Mezők"
     },
     "nplurals=2; plural=(n != 1);"
 )

@@ -8,7 +8,7 @@ import { catalogStore, navigationStore, objectStore } from '../../store/store.js
 		v-if="navigationStore.modal === 'viewObject'"
 		:name="getModalTitle()"
 		size="large"
-		:canClose="true"
+		:canClose="!isLocked"
 		@update:open="handleDialogClose">
 		<template #name>
 			<div class="dialog__name">
@@ -21,7 +21,12 @@ import { catalogStore, navigationStore, objectStore } from '../../store/store.js
 				<span>{{ getModalTitle() }}</span>
 			</div>
 		</template>
-		<div class="formContainer viewObjectDialog">
+		<!-- While a save runs, and until the dialog closes after it, nothing in the body can be changed. -->
+		<div
+			class="formContainer viewObjectDialog"
+			:class="{ 'viewObjectDialog--locked': isLocked }"
+			:inert="isLocked || null"
+			:aria-busy="isLocked ? 'true' : 'false'">
 			<!-- Display Object -->
 			<div v-if="objectStore.getActiveObject('publication') || isNewObject">
 				<!-- For new objects, show catalog/register/schema selection first -->
@@ -849,13 +854,14 @@ import { catalogStore, navigationStore, objectStore } from '../../store/store.js
 		</div>
 
 		<template #actions>
-			<NcButton @click="closeModal">
+			<!-- Closed while a save runs, its close timer would close whatever dialog is open by then. -->
+			<NcButton :disabled="isLocked" @click="closeModal">
 				<template #icon>
 					<Cancel :size="20" />
 				</template>
 				{{ t('opencatalogi', 'Close') }}
 			</NcButton>
-			<NcButton v-if="!isNewObject" @click="uploadFiles">
+			<NcButton v-if="!isNewObject" :disabled="isLocked" @click="uploadFiles">
 				<template #icon>
 					<Upload :size="20" />
 				</template>
@@ -863,6 +869,7 @@ import { catalogStore, navigationStore, objectStore } from '../../store/store.js
 			</NcButton>
 			<NcButton
 				v-if="shouldShowPublishAction(currentObject)"
+				:disabled="isLocked"
 				@click="singlePublishObject">
 				<template #icon>
 					<Publish :size="20" />
@@ -871,6 +878,7 @@ import { catalogStore, navigationStore, objectStore } from '../../store/store.js
 			</NcButton>
 			<NcButton
 				v-if="shouldShowDepublishAction(currentObject)"
+				:disabled="isLocked"
 				@click="singleDepublishObject">
 				<template #icon>
 					<PublishOff :size="20" />
@@ -880,6 +888,7 @@ import { catalogStore, navigationStore, objectStore } from '../../store/store.js
 			<NcButton
 				v-if="!isNewObject"
 				variant="error"
+				:disabled="isLocked"
 				@click="singleDeleteObject">
 				<template #icon>
 					<Delete :size="20" />
@@ -889,7 +898,7 @@ import { catalogStore, navigationStore, objectStore } from '../../store/store.js
 			<NcButton
 				variant="primary"
 				:title="saveButtonTooltip"
-				:disabled="isSaving || !canSave"
+				:disabled="isLocked || !canSave"
 				@click="saveObject">
 				<template #icon>
 					<NcLoadingIcon v-if="isSaving" :size="20" />
@@ -1001,6 +1010,8 @@ export default {
 			formData: {}, // Ensure this is always an object, never an array
 			selectedProperty: null,
 			isSaving: false,
+			// A saved edit closes the dialog a moment later; until then it stays locked.
+			closingAfterSave: false,
 
 			// Markdown editors instances
 			markdownEditors: {},
@@ -1434,6 +1445,16 @@ export default {
 				.filter((f) => f.accessUrl || f.downloadUrl).length
 		},
 
+		/**
+		 * Whether the dialog is locked: a save is running, or a saved edit is about to close the dialog.
+		 *
+		 * @return {boolean} True while nothing may be changed.
+		 * @spec openspec/changes/object-modal-locks-while-saving/specs/generic-object-modals/spec.md#requirement-the-object-dialog-locks-while-it-saves-gom-006
+		 */
+		isLocked() {
+			return this.isSaving || this.closingAfterSave
+		},
+
 		/** @spec openspec/changes/retrofit-2026-05-26-object-modals/tasks.md#task-1 */
 		propertiesPanelBindings() {
 			return {
@@ -1831,11 +1852,15 @@ export default {
 			return `${name} (${schemaName})`
 		},
 
-		/** @spec openspec/changes/retrofit-2026-05-26-object-modals/tasks.md#task-1 */
+		/**
+		 * @spec openspec/changes/retrofit-2026-05-26-object-modals/tasks.md#task-1
+		 * @spec openspec/changes/object-modal-locks-while-saving/specs/generic-object-modals/spec.md#requirement-the-object-dialog-locks-while-it-saves-gom-006
+		 */
 		closeModal() {
 			// Clear state first
 			this.activeTab = 0
 			this.selectedProperty = null
+			this.closingAfterSave = false
 
 			// Clear Files tab state
 			this.activeAttachment = null
@@ -1859,11 +1884,14 @@ export default {
 		},
 
 		/**
-		 * @param isOpen
+		 * Close the dialog when it asks to be closed, unless it is locked: a save that is running would then set the object, lock and close timer of the next dialog opened.
+		 *
+		 * @param {boolean} isOpen Whether the dialog stays open.
 		 * @spec openspec/changes/retrofit-2026-05-26-object-modals/tasks.md#task-1
+		 * @spec openspec/changes/object-modal-locks-while-saving/specs/generic-object-modals/spec.md#requirement-the-object-dialog-locks-while-it-saves-gom-006
 		 */
 		handleDialogClose(isOpen) {
-			if (!isOpen) {
+			if (!isOpen && !this.isLocked) {
 				this.closeModal()
 			}
 		},
@@ -2004,7 +2032,10 @@ export default {
 			}
 		},
 
-		/** @spec openspec/changes/retrofit-2026-05-26-object-modals/tasks.md#task-1 */
+		/**
+		 * @spec openspec/changes/retrofit-2026-05-26-object-modals/tasks.md#task-1
+		 * @spec openspec/changes/object-modal-locks-while-saving/specs/generic-object-modals/spec.md#requirement-the-object-dialog-locks-while-it-saves-gom-006
+		 */
 		async saveObject() {
 			// Block saving while required schema fields are still empty,
 			// or any populated field has an active validation error.
@@ -2104,6 +2135,7 @@ export default {
 
 				// Close modal for edit mode, keep open for create mode (which transitions to edit mode)
 				if (!isCreating) {
+					this.closingAfterSave = true
 					setTimeout(() => {
 						this.closeModal()
 					}, 1000)
@@ -3636,6 +3668,10 @@ export default {
 .label-edit-container .editTagsButton {
 	flex-shrink: 0;
 	margin-inline-start: 2px;
+}
+
+.viewObjectDialog--locked {
+	opacity: 0.6;
 }
 
 .viewObjectDialog .viewTable {

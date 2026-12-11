@@ -9,6 +9,7 @@ OC.L10N.register(
         "Scheduled Publications": "Publicações Agendadas",
         "No scheduled publications": "Nenhuma publicação agendada",
         "Never go live": "Nunca são publicadas",
+        "Without a status": "Sem estado",
         "Too many uploads in a short time: the server allows a limited number per minute. Wait a minute, then retry the files that failed.": "Demasiados carregamentos em pouco tempo: o servidor só permite um número limitado por minuto. Aguarde um minuto e tente novamente os ficheiros que falharam.",
         "Action": "Ação",
         "Add": "Adicionar",
@@ -58,7 +59,7 @@ OC.L10N.register(
         "Dashboard": "Painel",
         "Delete": "Eliminar",
         "Depublish": "Despublicar",
-        "Depublished on": "Despublicado em",
+        "Depublished on {date}": "Despublicado em {date}",
         "Depublished": "Despublicado",
         "Depublished Publications": "Publicações Despublicadas",
         "depublished": "despublicado",
@@ -146,7 +147,7 @@ OC.L10N.register(
         "Publications by Category": "Publicações por Categoria",
         "Publish": "Publicar",
         "Published": "Publicado",
-        "Published on": "Publicado em",
+        "Published on {date}": "Publicado em {date}",
         "published": "publicado",
         "Published Publications": "Publicações Publicadas",
         "Quick filters": "Filtros rápidos",
@@ -171,7 +172,7 @@ OC.L10N.register(
         "Select interval": "Selecionar intervalo",
         "Settings": "Definições",
         "Showing {showing} of {total} {type}": "A mostrar {showing} de {total} {type}",
-        "Scheduled for": "Agendado para",
+        "Scheduled for {date}": "Agendado para {date}",
         "Slug": "Slug",
         "Sort by": "Ordenar por",
         "Status": "Estado",
@@ -264,8 +265,6 @@ OC.L10N.register(
         "Background": "Fundo",
         "Catalog": "Catálogo",
         "Catalog edit": "Edição de catálogo",
-        "Catalog is being added...": "O catálogo está a ser adicionado...",
-        "Catalog is being edited...": "O catálogo está a ser editado...",
         "Catalog successfully added": "Catálogo adicionado com sucesso",
         "Catalog successfully edited": "Catálogo editado com sucesso",
         "Catalog:": "Catálogo:",
@@ -745,7 +744,8 @@ OC.L10N.register(
         "Add a register and a schema to the catalog to list its publications here.": "Adicione um registo e um esquema ao catálogo para listar aqui as suas publicações.",
         "Open catalog": "Abrir catálogo",
         "Create your first catalog. It's the container your publications will live in. Choose the Publication register and the Publication schema, so the catalog lists the publications you add.": "Crie o seu primeiro catálogo. É o contentor onde ficarão as suas publicações. Escolha o registo Publication e o esquema Publication, para que o catálogo liste as publicações que adicionar.",
-        "Manage your publications and their status": "Faça a gestão das suas publicações e do respetivo estado"
+        "Manage your publications and their status": "Faça a gestão das suas publicações e do respetivo estado",
+        "Fields": "Campos"
     },
     "nplurals=2; plural=(n != 1);"
 )

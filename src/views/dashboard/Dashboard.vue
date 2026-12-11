@@ -31,11 +31,18 @@
 					:labels="publicationsByCategoryData.labels"
 					:height="360"
 					:options="{
-						colors: categoricalChartColors,
+						colors: publicationsByCategoryData.colors,
+						stroke: { width: 2, colors: [chartInk.surface] },
+						states: { hover: { filter: { type: 'none' } } },
 						legend: {
 							position: 'bottom',
 							fontSize: '13px',
+							labels: { colors: chartInk.text },
 							itemMargin: { horizontal: 8, vertical: 4 },
+							formatter: (label, opts) =>
+								label
+								+ ': '
+								+ opts.w.globals.series[opts.seriesIndex],
 						},
 						plotOptions: {
 							pie: {
@@ -43,19 +50,26 @@
 									size: '65%',
 									labels: {
 										show: true,
+										name: { color: chartInk.text },
 										total: {
 											show: true,
 											label: t('opencatalogi', 'Total'),
 											fontSize: '14px',
 											fontWeight: 600,
+											color: chartInk.text,
 										},
-										value: { fontSize: '28px', fontWeight: 700 },
+										value: {
+											fontSize: '28px',
+											fontWeight: 700,
+											color: chartInk.text,
+										},
 									},
 								},
 							},
 						},
 						dataLabels: { enabled: false },
 						tooltip: {
+							fillSeriesColor: false,
 							y: {
 								formatter: (val) =>
 									val + ' ' + t('opencatalogi', 'publications'),
@@ -78,8 +92,7 @@
 					:icon="DatabaseEyeOutline"
 					variant="primary"
 					horizontal
-					:clickable="true"
-					@click="navigateToPublications()" />
+					:route="publicationsRoute()" />
 			</template>
 
 			<!-- Concept Publications count widget -->
@@ -91,8 +104,7 @@
 					:icon="FileDocumentEditOutline"
 					variant="warning"
 					horizontal
-					:clickable="true"
-					@click="navigateToPublications()" />
+					:route="publicationsRoute('concept')" />
 			</template>
 
 			<!-- Scheduled Publications count widget -->
@@ -104,8 +116,7 @@
 					:icon="CalendarClock"
 					variant="primary"
 					horizontal
-					:clickable="true"
-					@click="navigateToPublications()" />
+					:route="publicationsRoute('scheduled')" />
 			</template>
 
 			<!-- Published Publications count widget -->
@@ -117,8 +128,7 @@
 					:icon="FileDocumentCheckOutline"
 					variant="success"
 					horizontal
-					:clickable="true"
-					@click="navigateToPublications()" />
+					:route="publicationsRoute('published')" />
 			</template>
 
 			<!-- Depublished Publications count widget -->
@@ -130,8 +140,7 @@
 					:icon="AlertOutline"
 					variant="error"
 					horizontal
-					:clickable="true"
-					@click="navigateToPublications()" />
+					:route="publicationsRoute('depublished')" />
 			</template>
 
 			<!-- Concept Attachments count widget -->
@@ -159,6 +168,8 @@
 					:height="280"
 					:options="{
 						stroke: { curve: 'smooth', width: 2 },
+						colors: categoricalChartColors,
+						legend: { labels: { colors: chartInk.text } },
 						fill: {
 							type: 'gradient',
 							gradient: {
@@ -490,7 +501,6 @@ import {
 // TODO: Re-add when concept attachments widget is restored. Do NOT remove.
 // import Paperclip from 'vue-material-design-icons/Paperclip.vue'
 // import PaperclipOff from 'vue-material-design-icons/PaperclipOff.vue'
-import { loadState } from '@nextcloud/initial-state'
 import { NcButton } from '@nextcloud/vue'
 import AlertOutline from 'vue-material-design-icons/AlertOutline.vue'
 import CalendarClock from 'vue-material-design-icons/CalendarClock.vue'
@@ -500,8 +510,11 @@ import FileDocumentCheckOutline from 'vue-material-design-icons/FileDocumentChec
 import FileDocumentEditOutline from 'vue-material-design-icons/FileDocumentEditOutline.vue'
 import Plus from 'vue-material-design-icons/Plus.vue'
 import {
+	CATEGORICAL_CHART_SLOTS,
 	useAccentChartColor,
 	useCategoricalChartColors,
+	useChartInk,
+	useOtherChartColor,
 } from '../../composables/useChartColors.js'
 import {
 	deriveStatusCounts,
@@ -512,18 +525,44 @@ import {
 	isScheduled,
 	statusCountFilters,
 } from '../../services/publicationStatus.js'
+import { schemaDateFields } from '../../services/publicationWindow.js'
 import { countingStartNote, fetchInstanceSeries } from '../../services/usageStats.js'
 import { navigationStore, objectStore } from '../../store/store.js'
 
-// Register/schema ids for the `publication` schema, surfaced as initial state by
-// UiController::MANIFEST_CONFIG_KEYS (same zero-network resolution AddDirectoryModal.vue
-// uses for `default_directory_url`). Needed to address OR's generic ad-hoc aggregation
-// endpoint, which is scoped per (register, schema) and does not know app-specific slugs.
-const PUBLICATION_REGISTER = loadState('opencatalogi', 'publication_register', '')
-const PUBLICATION_SCHEMA = loadState('opencatalogi', 'publication_schema', '')
+/** The catalog the dashboard's publications come from; its registers and schemas scope the counts. */
+const PUBLICATIONS_CATALOG = 'publications'
 
 /** The most pages of upcoming windows read to find the invalid ones. */
 const MAX_WINDOW_PAGES = 20
+
+/** The most count requests the dashboard has open at once; a catalog of many registers and schemas would send hundreds together. */
+const MAX_COUNT_REQUESTS = 5
+
+/** The count requests running, and those waiting for one of them to finish. */
+let runningCountRequests = 0
+const waitingCountRequests = []
+
+/**
+ * GET a count or schema from OpenRegister, at most `MAX_COUNT_REQUESTS` at a time. A server error, such as OpenRegister shedding the count under load, is asked once more before it counts as refused.
+ *
+ * @param {string} url The URL.
+ * @return {Promise<Response>} The answer.
+ */
+async function countRequest(url) {
+	if (runningCountRequests >= MAX_COUNT_REQUESTS) {
+		await new Promise((resolve) => waitingCountRequests.push(resolve))
+	}
+	runningCountRequests++
+	try {
+		const response = await fetch(url, { method: 'GET', headers: buildHeaders() })
+		return response.status >= 500
+			? await fetch(url, { method: 'GET', headers: buildHeaders() })
+			: response
+	} finally {
+		runningCountRequests--
+		waitingCountRequests.shift()?.()
+	}
+}
 
 /**
  * The query parameters of a filter map, as `filter[field][operator]=value`.
@@ -548,12 +587,153 @@ function withFilters(filters, params = new URLSearchParams()) {
  * @return {Promise<number|null>} The count, or null when it cannot be read.
  */
 async function readCount(url) {
-	const response = await fetch(url, { method: 'GET', headers: buildHeaders() })
-	if (!response.ok) {
-		return null
-	}
+	const response = await countRequest(url)
+	return response.ok ? countOf(response) : null
+}
+
+/**
+ * The count in an OpenRegister ad-hoc count answer.
+ *
+ * @param {Response} response The answer.
+ * @return {Promise<number|null>} The count, or null when it holds none.
+ */
+async function countOf(response) {
 	const data = await response.json()
 	return typeof data?.value === 'number' ? data.value : null
+}
+
+/**
+ * The ids of a catalog's `registers` or `schemas`, read as the catalog endpoint reads them: a list, or a JSON string of one, of positive whole ids.
+ *
+ * @param {Array|string|undefined} raw The catalog field.
+ * @return {number[]} The ids.
+ */
+function catalogIds(raw) {
+	let list = raw
+	if (typeof list === 'string') {
+		try {
+			list = JSON.parse(list)
+		} catch {
+			list = []
+		}
+	}
+	if (!Array.isArray(list)) {
+		return []
+	}
+	const ids = list
+		.filter(
+			(id) =>
+				Number.isInteger(id) || (typeof id === 'string' && /^\d+$/.test(id)),
+		)
+		.map(Number)
+		.filter((id) => id > 0)
+	return [...new Set(ids)]
+}
+
+/**
+ * A catalog's register/schema pairs, read from the catalog endpoint the list comes from: every register with every schema; and the server's moment, from the answer's `Date` header, which the list's Status filter measures against.
+ *
+ * @param {string} prefix `/index.php` or nothing.
+ * @param {string} slug The catalog's slug.
+ * @return {Promise<{pairs: ?string[], serverNow: ?Date}>} The pairs as `register/schema`, empty when the catalog cannot be read or names no register or no schema, null when there is no such catalog; the server's moment, null when it did not say.
+ */
+async function fetchCatalogPairs(prefix, slug) {
+	const response = await fetch(
+		`${prefix}/apps/opencatalogi/api/${encodeURIComponent(slug)}?_page=1&_limit=1`,
+		{ method: 'GET', headers: buildHeaders() },
+	)
+	const header = response.headers?.get?.('Date')
+	const serverNow = header ? new Date(header) : null
+	const read = {
+		serverNow: serverNow && !isNaN(serverNow.getTime()) ? serverNow : null,
+	}
+	if (response.status === 404) {
+		return { ...read, pairs: null }
+	}
+	if (!response.ok) {
+		return { ...read, pairs: [] }
+	}
+	const catalog = (await response.json())?.['@catalog']
+	const schemas = catalogIds(catalog?.schemas)
+	return {
+		...read,
+		pairs: catalogIds(catalog?.registers).flatMap((register) =>
+			schemas.map((schema) => `${register}/${schema}`),
+		),
+	}
+}
+
+/**
+ * The date properties of each schema, read from OpenRegister, as `schemaDateFields` picks them: a Woo schema keeps its dates as `publicatiedatum` and `depublicatiedatum`. A schema that cannot be read, such as a stale id in the catalog or one the user may not read, is left out and named in the console.
+ *
+ * @param {string} prefix `/index.php` or nothing.
+ * @param {string[]} schemaIds The schema ids.
+ * @return {Promise<Map<string, object>>} Schema id → date properties, of the schemas that could be read.
+ */
+async function fetchDateFields(prefix, schemaIds) {
+	const entries = await Promise.all(
+		schemaIds.map(async (id) => {
+			const response = await countRequest(
+				`${prefix}/apps/openregister/api/schemas/${id}`,
+			)
+			return response.ok ? [id, schemaDateFields(await response.json())] : null
+		}),
+	)
+	const unread = schemaIds.filter((id, i) => entries[i] === null)
+	if (unread.length > 0) {
+		// eslint-disable-next-line no-console
+		console.warn(
+			`Publication status counts leave out schema ${unread.join(', ')}: it could not be read`,
+		)
+	}
+	return new Map(entries.filter((entry) => entry !== null))
+}
+
+/**
+ * Count one register/schema pair per filter set of `statusCountFilters`, the total first. OpenRegister answers 404 for a schema the register does not carry; the catalog search finds nothing there either.
+ *
+ * @param {string} url The pair's aggregation URL, without query.
+ * @param {object} filters The filter sets.
+ * @return {Promise<?object>} Count name → count, `null` where one was refused; null for a pair the register does not carry.
+ */
+async function countPair(url, filters) {
+	const query = (name) =>
+		withFilters(filters[name], new URLSearchParams({ metric: 'count' }))
+	const response = await countRequest(`${url}?${query('total')}`)
+	if (response.status === 404) {
+		return null
+	}
+	const total = response.ok ? await countOf(response) : null
+	const names = Object.keys(filters).filter((name) => name !== 'total')
+	// An empty pair needs no other count.
+	const values =
+		total === 0
+			? names.map(() => 0)
+			: await Promise.all(
+					names.map((name) => readCount(`${url}?${query(name)}`)),
+				)
+	return {
+		total,
+		...Object.fromEntries(names.map((name, i) => [name, values[i]])),
+	}
+}
+
+/**
+ * Add up the counts of several pairs, name by name; a count refused in one pair is refused in the sum.
+ *
+ * @param {object[]} parts Count name → count, `null` where one was refused.
+ * @param {string[]} names The count names.
+ * @return {object} Count name → summed count, or null.
+ */
+function sumCounts(parts, names) {
+	return Object.fromEntries(
+		names.map((name) => [
+			name,
+			parts.some((part) => part[name] === null)
+				? null
+				: parts.reduce((sum, part) => sum + part[name], 0),
+		]),
+	)
 }
 
 /**
@@ -561,23 +741,23 @@ async function readCount(url) {
  *
  * @param {string} listUrl The objects list URL, without query.
  * @param {string} nowIso The moment to measure at.
+ * @param {{publication: ?string, depublication: ?string}} fields The schema's date properties.
  * @return {Promise<number|null>} The count, or null when a page cannot be read.
  */
-async function countInvalidWindows(listUrl, nowIso) {
+async function countInvalidWindows(listUrl, nowIso, fields) {
+	const pub = fields.publication || 'publicationDate'
+	const depub = fields.depublication || 'depublicationDate'
 	const filters = {
-		publicationDate: { gt: nowIso },
-		depublicationDate: { gt: nowIso },
+		[pub]: { gt: nowIso },
+		[depub]: { gt: nowIso },
 	}
 	let invalid = 0
 	for (let page = 1; page <= MAX_WINDOW_PAGES; page++) {
 		const params = withFilters(filters)
-		params.append('_fields', 'publicationDate,depublicationDate')
+		params.append('_fields', `${pub},${depub}`)
 		params.append('_limit', '500')
 		params.append('_page', String(page))
-		const response = await fetch(`${listUrl}?${params}`, {
-			method: 'GET',
-			headers: buildHeaders(),
-		})
+		const response = await countRequest(`${listUrl}?${params}`)
 		if (!response.ok) {
 			return null
 		}
@@ -596,12 +776,16 @@ async function countInvalidWindows(listUrl, nowIso) {
 /**
  * Say why the status KPIs count the loaded page instead of OpenRegister's counts.
  *
- * @param {object} counts The counts that were read, `null` where one was refused.
+ * @param {?object} counts The counts that were read, `null` where one was refused; null when nothing was counted.
  * @param {?object} statusCounts What `deriveStatusCounts` made of them.
+ * @param {string} [reason] Why nothing was counted.
  */
-function warnStatusCountFallback(counts, statusCounts) {
+function warnStatusCountFallback(counts, statusCounts, reason = '') {
 	const prefix = 'Publication status counts use the loaded page:'
-	if (statusCounts === null) {
+	if (counts === null) {
+		// eslint-disable-next-line no-console
+		console.warn(`${prefix} ${reason}`)
+	} else if (statusCounts === null) {
 		const refused = Object.keys(counts).filter(
 			(name) => name !== 'invalid' && counts[name] === null,
 		)
@@ -775,6 +959,12 @@ export default {
 			popularSearchTerms: [],
 			publicationTotal: 0,
 			statusCounts: null,
+			// The catalog the KPIs count and the tiles open: `publications`, else the first catalog; null for none.
+			countedCatalogSlug: PUBLICATIONS_CATALOG,
+			// Its lookup, shared by the counts and the page of publications of one load.
+			countedCatalogLookup: null,
+			// The publications of a schema without a publication date: in the total, in no status.
+			undatedTotal: 0,
 			// TODO: Re-add when concept attachments widget is restored. Do NOT remove.
 			// attachmentsList: [],
 		}
@@ -782,13 +972,23 @@ export default {
 
 	computed: {
 		/**
-		 * Theme-aware donut-chart palette, resolved from NC CSS variables instead
+		 * Theme-aware categorical palette, resolved from NC CSS variables instead
 		 * of hardcoded hex literals (ADR-004 / ADR-010 NL Design).
 		 *
 		 * @spec openspec/changes/nc-css-vars-color-cleanup/tasks.md#task-1
+		 * @spec openspec/changes/dashboard-chart-contrast/specs/dashboard/spec.md#requirement-dashboard-charts-and-icons-meet-wcag-contrast-dcc-001
 		 */
 		categoricalChartColors() {
 			return useCategoricalChartColors()
+		},
+
+		/**
+		 * The colours of chart text and of the gaps between donut slices.
+		 *
+		 * @spec openspec/changes/dashboard-chart-contrast/specs/dashboard/spec.md#requirement-dashboard-charts-and-icons-meet-wcag-contrast-dcc-001
+		 */
+		chartInk() {
+			return useChartInk()
 		},
 
 		/**
@@ -894,51 +1094,73 @@ export default {
 		 * @spec openspec/specs/dashboard/spec.md#requirement-dashboard-overview-view-dsh-010
 		 */
 		publicationBreakdown() {
+			const breakdown = {}
 			const invalid = this.kpis.invalidPublicationCount
-			return invalid > 0
-				? { [t('opencatalogi', 'Never go live')]: invalid }
-				: null
+			if (invalid > 0) {
+				breakdown[t('opencatalogi', 'Never go live')] = invalid
+			}
+			// Objects of a schema without a publication date are counted in the total, but have no status.
+			if (this.undatedTotal > 0) {
+				breakdown[t('opencatalogi', 'Without a status')] = this.undatedTotal
+			}
+			return Object.keys(breakdown).length > 0 ? breakdown : null
 		},
 
-		/** @spec openspec/changes/retrofit-2026-05-26-dashboard-widgets/tasks.md#task-1 */
+		/**
+		 * The donut's slices: the publications per schema, largest first, the ones past the palette folded into "Other".
+		 *
+		 * @return {{labels: string[], series: number[], colors: string[]}} The slices.
+		 * @spec openspec/changes/retrofit-2026-05-26-dashboard-widgets/tasks.md#task-1
+		 * @spec openspec/changes/dashboard-chart-contrast/specs/dashboard/spec.md#requirement-dashboard-charts-and-icons-meet-wcag-contrast-dcc-001
+		 */
 		publicationsByCategoryData() {
-			const counts = {}
+			// Counted per schema, and named afterwards, so two schemas with one title, or a schema titled like the
+			// folded slice, stay apart.
+			const counts = new Map()
 			for (const pub of this.allPublications) {
 				const schemaRef = pub['@self']?.schema
-				let name
-				if (typeof schemaRef === 'object' && schemaRef) {
-					name =
-						schemaRef.title
-						|| schemaRef.name
-						|| t('opencatalogi', 'Unknown')
-				} else if (schemaRef) {
-					const match = objectStore.availableSchemas.find(
-						(s) => Number(s.id) === Number(schemaRef),
-					)
-					name = match?.title || match?.name || String(schemaRef)
-				} else {
-					name = t('opencatalogi', 'Unknown')
+				const key =
+					typeof schemaRef === 'object' && schemaRef
+						? String(schemaRef.id ?? schemaRef.title ?? schemaRef.name)
+						: String(schemaRef ?? '')
+				const slice = counts.get(key) ?? {
+					label: this.schemaLabel(schemaRef),
+					count: 0,
 				}
-				counts[name] = (counts[name] || 0) + 1
+				slice.count++
+				counts.set(key, slice)
 			}
+			const slices = [...counts.entries()]
+				.map(([key, slice]) => ({ key, ...slice }))
+				.sort((a, b) => b.count - a.count)
+			const colors = this.categoricalChartColors.slice(0, slices.length)
+			// A sixth colour would be one nobody checked: the rest share one slice.
+			if (slices.length > CATEGORICAL_CHART_SLOTS) {
+				const rest = slices.splice(CATEGORICAL_CHART_SLOTS - 1)
+				slices.push({
+					key: null,
+					label: t('opencatalogi', 'Other'),
+					count: rest.reduce((sum, slice) => sum + slice.count, 0),
+				})
+				colors[CATEGORICAL_CHART_SLOTS - 1] = useOtherChartColor()
+			}
+			const labelCount = (label) =>
+				slices.filter((slice) => slice.label === label).length
 			return {
-				labels: Object.keys(counts),
-				series: Object.values(counts),
+				labels: slices.map((slice) =>
+					slice.key !== null && labelCount(slice.label) > 1
+						? `${slice.label} (${slice.key})`
+						: slice.label,
+				),
+
+				series: slices.map((slice) => slice.count),
+				colors,
 			}
 		},
 
 		/** @spec openspec/changes/retrofit-2026-05-26-dashboard-widgets/tasks.md#task-1 */
 		hasData() {
 			return this.catalogs.length > 0 || this.allPublications.length > 0
-		},
-
-		/**
-		 * First catalog slug available in the store, used for Publications route navigation.
-		 *
-		 * @spec openspec/specs/retrofit-2026-05-26-dashboard-widgets/spec.md#requirement-dashboard-actions-and-layout-req-dash-002
-		 */
-		firstCatalogSlug() {
-			return this.catalogs[0]?.slug || null
 		},
 
 		/** @spec openspec/changes/retrofit-2026-05-26-dashboard-widgets/tasks.md#task-1 */
@@ -989,7 +1211,7 @@ export default {
 					title: t('opencatalogi', 'Concept Publications'),
 					type: 'custom',
 					titleIconPosition: 'left',
-					titleIconColor: 'var(--color-warning)',
+					titleIconColor: 'var(--color-element-warning)',
 				},
 				{
 					id: 'scheduled-publications',
@@ -1003,14 +1225,14 @@ export default {
 					title: t('opencatalogi', 'Published Publications'),
 					type: 'custom',
 					titleIconPosition: 'left',
-					titleIconColor: 'var(--color-success)',
+					titleIconColor: 'var(--color-element-success)',
 				},
 				{
 					id: 'depublished-publications',
 					title: t('opencatalogi', 'Depublished Publications'),
 					type: 'custom',
 					titleIconPosition: 'left',
-					titleIconColor: 'var(--color-error)',
+					titleIconColor: 'var(--color-element-error)',
 				},
 				// TODO: Re-add when concept attachments widget is restored. Do NOT remove.
 				// { id: 'concept-attachments', title: t('opencatalogi', 'Concept Attachments'), type: 'custom' },
@@ -1042,6 +1264,7 @@ export default {
 		async loadDashboardData() {
 			this.globalLoading = true
 			this.error = null
+			this.countedCatalogLookup = null
 
 			try {
 				await Promise.allSettled([
@@ -1063,48 +1286,95 @@ export default {
 		},
 
 		/**
-		 * Count the publications, in total and per status, with OpenRegister's ad-hoc count (`GET /api/objects/aggregations/{register}/{schema}/value`). The statuses are derived from the dates, so each is a difference of counts with date filters (`statusCountFilters`), all measured at the start of the current minute: the requests share one moment, and OpenRegister's 60-second count cache can answer a reload. When the statuses cannot be derived, `statusCounts` stays null and the KPIs count the fetched page.
+		 * Count the publications, in total and per status, with OpenRegister's ad-hoc count (`GET /api/objects/aggregations/{register}/{schema}/value`), over every register/schema pair of the publications catalog, so the counts cover the publications the page and the lists show. The statuses are derived from the dates, so each is a difference of counts with date filters (`statusCountFilters`) on the date properties of the pair's schema, all measured at the start of the current minute: the requests share one moment, and OpenRegister's 60-second count cache can answer a reload. When the statuses cannot be derived, `statusCounts` stays null and the KPIs count the fetched page.
 		 *
 		 * @return {Promise<void>}
 		 * @spec openspec/specs/dashboard/spec.md#requirement-dashboard-overview-view-dsh-010
 		 */
 		async fetchPublicationAggregations() {
-			if (!PUBLICATION_REGISTER || !PUBLICATION_SCHEMA) {
-				return
-			}
-
 			try {
 				const prefix = window.location.pathname.includes('/index.php')
 					? '/index.php'
 					: ''
-				const pair = `${encodeURIComponent(PUBLICATION_REGISTER)}/${encodeURIComponent(PUBLICATION_SCHEMA)}`
 				const base = `${prefix}/apps/openregister/api/objects`
-				const now = new Date()
+				const { pairs: catalogPairs, serverNow } =
+					await this.resolveCountedCatalog(prefix)
+				// The server's moment, which the list's Status filter uses, so a tile counts what its link shows.
+				const now = serverNow ?? new Date()
 				now.setUTCSeconds(0, 0)
 				const nowIso = now.toISOString()
-				const filters = statusCountFilters(nowIso)
-				const names = Object.keys(filters)
-				const values = await Promise.all(
-					names.map((name) => {
-						const query = withFilters(
-							filters[name],
-							new URLSearchParams({ metric: 'count' }),
-						)
-						return readCount(
-							`${base}/aggregations/${pair}/value?${query}`,
-						)
-					}),
+				const schemaOf = (pair) => pair.split('/')[1]
+				const dateFields = await fetchDateFields(prefix, [
+					...new Set((catalogPairs ?? []).map(schemaOf)),
+				])
+				const pairs = (catalogPairs ?? []).filter((pair) =>
+					dateFields.has(schemaOf(pair)),
 				)
-				const counts = Object.fromEntries(
-					names.map((name, i) => [name, values[i]]),
-				)
-				if (typeof counts.total === 'number') {
-					this.publicationTotal = counts.total
+				if (pairs.length === 0 && (catalogPairs ?? []).length > 0) {
+					this.statusCounts = null
+					warnStatusCountFallback(
+						null,
+						null,
+						'the date properties of a catalog schema could not be read',
+					)
+					return
 				}
-				counts.invalid = await countInvalidWindows(
-					`${base}/${pair}`,
-					nowIso,
-				).catch(() => null)
+				const counted = (
+					await Promise.all(
+						pairs.map(async (pair) => {
+							const fields = dateFields.get(schemaOf(pair))
+							// A schema without a publication date has no status, as in the list's Status filter: only its total counts.
+							const dated = Boolean(fields.publication)
+							return {
+								pair,
+								fields,
+								dated,
+								counts: await countPair(
+									`${base}/aggregations/${pair}/value`,
+									dated
+										? statusCountFilters(nowIso, fields)
+										: { total: {} },
+								),
+							}
+						}),
+					)
+				).filter(({ counts }) => counts !== null)
+				if (counted.length === 0) {
+					this.statusCounts = null
+					warnStatusCountFallback(
+						null,
+						null,
+						`the ${this.countedCatalogSlug ?? PUBLICATIONS_CATALOG} catalog names no register and schema OpenRegister can count`,
+					)
+					return
+				}
+				const datedParts = counted.filter((part) => part.dated)
+				const counts = sumCounts(
+					datedParts.map((part) => part.counts),
+					Object.keys(statusCountFilters(nowIso)),
+				)
+				const { total: undatedTotal } = sumCounts(
+					counted.filter((part) => !part.dated).map((part) => part.counts),
+					['total'],
+				)
+				if (typeof counts.total === 'number' && undatedTotal !== null) {
+					this.publicationTotal = counts.total + undatedTotal
+					this.undatedTotal = undatedTotal
+				}
+				const windows = await Promise.all(
+					datedParts
+						.filter((part) => part.counts.total !== 0)
+						.map((part) =>
+							countInvalidWindows(
+								`${base}/${part.pair}`,
+								nowIso,
+								part.fields,
+							).catch(() => null),
+						),
+				)
+				counts.invalid = windows.includes(null)
+					? null
+					: windows.reduce((sum, n) => sum + n, 0)
 				this.statusCounts = deriveStatusCounts(counts)
 				warnStatusCountFallback(counts, this.statusCounts)
 			} catch (err) {
@@ -1123,8 +1393,12 @@ export default {
 				const prefix = window.location.pathname.includes('/index.php')
 					? '/index.php'
 					: ''
+				await this.resolveCountedCatalog(prefix)
+				if (this.countedCatalogSlug === null) {
+					return
+				}
 				const response = await fetch(
-					`${prefix}/apps/opencatalogi/api/publications?_page=1&_limit=1000&_extend=@self.schema,@self.register`,
+					`${prefix}/apps/opencatalogi/api/${encodeURIComponent(this.countedCatalogSlug)}?_page=1&_limit=1000&_extend=@self.schema,@self.register`,
 					{ method: 'GET', headers: buildHeaders() },
 				)
 				if (response.ok) {
@@ -1273,61 +1547,91 @@ export default {
 		},
 
 		/**
-		 * @param publication
+		 * Open a publication from a status list in the object dialog, as the publications table's Edit action does.
+		 * This release opens no publication on a detail page.
+		 *
+		 * @param {object} publication The publication.
+		 * @return {void}
 		 * @spec openspec/changes/retrofit-2026-05-26-dashboard-widgets/tasks.md#task-1
+		 * @spec openspec/changes/dashboard-kpi-links/specs/dashboard/spec.md#requirement-a-status-list-opens-a-publication-in-the-object-dialog-dkl-002
 		 */
 		openPublication(publication) {
-			const catalogSlug = this.catalogSlugById(publication?.catalog)
-			const pubId = publication?.id || publication?.['@self']?.id
-			if (catalogSlug && pubId) {
-				this.$router.push({
-					name: 'PublicationDetail',
-					params: { catalogSlug, id: String(pubId) },
-				})
-			} else if (catalogSlug) {
-				this.$router.push({ name: 'Publications', params: { catalogSlug } })
-			} else {
-				this.$router.push({ name: 'Catalogs' })
+			objectStore.setActiveObject('publication', publication)
+			navigationStore.setModal('viewObject')
+		},
+
+		/**
+		 * Where a KPI tile leads: the publications it counts, those of the `publications` catalog, filtered on its status. The tile is a link to it, so it can be opened in a new tab or copied; without that catalog it is no link.
+		 *
+		 * The status goes in the address as `_status`, the key the Status header filter writes, so the list opens with
+		 * that filter set and shows it as a chip that takes it off again.
+		 *
+		 * @param {string|null} [status] The status to filter on (concept, scheduled, published, depublished), or none.
+		 * @return {object|null} The route, or null when there is no publications catalog.
+		 * @spec openspec/specs/retrofit-2026-05-26-dashboard-widgets/spec.md#requirement-dashboard-actions-and-layout-req-dash-002
+		 * @spec openspec/changes/dashboard-kpi-links/specs/dashboard/spec.md#requirement-a-kpi-tile-opens-its-publications-filtered-dkl-001
+		 */
+		publicationsRoute(status = null) {
+			if (!this.countedCatalogSlug) {
+				return null
+			}
+			return {
+				name: 'Publications',
+				params: { catalogSlug: this.countedCatalogSlug },
+				query: status ? { _status: status } : {},
 			}
 		},
 
 		/**
-		 * Navigate to the Publications index for the first available catalog,
-		 * or fall back to the Catalogs list if no catalog slug is known yet.
-		 * Status-based filtering is intentionally omitted: publication status is
-		 * derived from date fields (publicationDate / depublicationDate), not a
-		 * simple status query parameter.
+		 * The catalog the dashboard counts, read once per load: the `publications` catalog, else, on an install without one (a Woo-only install), the first catalog there is, so the tiles count and open a catalog that exists. Sets `countedCatalogSlug`, null when there is no catalog at all.
 		 *
-		 * @spec openspec/specs/retrofit-2026-05-26-dashboard-widgets/spec.md#requirement-dashboard-actions-and-layout-req-dash-002
+		 * @param {string} prefix `/index.php` or nothing.
+		 * @return {Promise<{pairs: ?string[], serverNow: ?Date}>} The catalog's pairs and the server's moment.
+		 * @spec openspec/changes/dashboard-kpi-links/specs/dashboard/spec.md#requirement-a-kpi-tile-opens-its-publications-filtered-dkl-001
 		 */
-		navigateToPublications() {
-			if (this.firstCatalogSlug) {
-				this.$router.push({
-					name: 'Publications',
-					params: { catalogSlug: this.firstCatalogSlug },
-				})
-			} else {
-				this.$router.push({ name: 'Catalogs' })
-			}
+		resolveCountedCatalog(prefix) {
+			this.countedCatalogLookup ??= (async () => {
+				const preferred = await fetchCatalogPairs(
+					prefix,
+					PUBLICATIONS_CATALOG,
+				)
+				if (preferred.pairs !== null) {
+					this.countedCatalogSlug = PUBLICATIONS_CATALOG
+					return preferred
+				}
+				await objectStore.fetchCollection('catalog')
+				const first = (
+					objectStore.getCollection('catalog').results || []
+				).find((catalog) => catalog?.slug)
+				this.countedCatalogSlug = first?.slug ?? null
+				if (this.countedCatalogSlug === null) {
+					return preferred
+				}
+				return fetchCatalogPairs(prefix, this.countedCatalogSlug)
+			})()
+			return this.countedCatalogLookup
 		},
 
 		/**
-		 * Resolve a catalog slug from a catalog ID reference on a publication.
+		 * A schema's name on the donut, from the row's `@self.schema`: the extended schema, or its id looked up.
 		 *
-		 * @param {string|number|object|null} catalogRef - catalog field value from a publication
-		 * @return {string|null}
-		 * @spec openspec/specs/retrofit-2026-05-26-dashboard-widgets/spec.md#requirement-dashboard-actions-and-layout-req-dash-002
+		 * @param {object|number|string|null} schemaRef The row's schema.
+		 * @return {string} The name.
+		 * @spec openspec/changes/dashboard-chart-contrast/specs/dashboard/spec.md#requirement-dashboard-charts-and-icons-meet-wcag-contrast-dcc-001
 		 */
-		catalogSlugById(catalogRef) {
-			if (!catalogRef) return this.firstCatalogSlug
-			const refId =
-				typeof catalogRef === 'object'
-					? (catalogRef?.id ?? catalogRef?.slug)
-					: catalogRef
-			const found = this.catalogs.find(
-				(c) => String(c.id) === String(refId) || c.slug === String(refId),
-			)
-			return found?.slug || this.firstCatalogSlug
+		schemaLabel(schemaRef) {
+			if (typeof schemaRef === 'object' && schemaRef) {
+				return (
+					schemaRef.title || schemaRef.name || t('opencatalogi', 'Unknown')
+				)
+			}
+			if (schemaRef) {
+				const match = objectStore.availableSchemas.find(
+					(s) => Number(s.id) === Number(schemaRef),
+				)
+				return match?.title || match?.name || String(schemaRef)
+			}
+			return t('opencatalogi', 'Unknown')
 		},
 
 		/**
@@ -1485,7 +1789,7 @@ export default {
 }
 
 .depublished-item-icon {
-	color: var(--color-error);
+	color: var(--color-element-error);
 	flex-shrink: 0;
 }
 
@@ -1526,7 +1830,8 @@ export default {
 .dashboard-error {
 	text-align: center;
 	padding: 20px;
-	color: var(--color-error);
+	/* stylelint-disable-next-line color-no-hex -- var() fallback, see stylelint.config.js */
+	color: var(--color-error-text, #7a1515);
 }
 
 .dashboard-error p {

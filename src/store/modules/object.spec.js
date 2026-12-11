@@ -304,6 +304,30 @@ describe('ObjectStore', () => {
 				expect.objectContaining({ method: 'DELETE' }),
 			)
 		})
+
+		it('resolves a patch that was stored although the list cannot be reloaded, and leaves the success state alone', async () => {
+			const patched = { ...mockObject, published: '2026-01-01T00:00:00Z' }
+			fetch.mockResolvedValueOnce({
+				ok: true,
+				json: () => Promise.resolve(patched),
+			})
+			fetch.mockResolvedValueOnce({ ok: false, status: 500 })
+			const logged = jest.spyOn(console, 'error').mockImplementation(() => {})
+
+			const result = await store.patchObject('character', '1', {
+				published: '2026-01-01T00:00:00Z',
+			})
+
+			expect(result).toEqual(patched)
+			expect(store.objects.character['1']).toEqual(patched)
+			expect(store.getState('character')).toEqual({
+				success: null,
+				error: null,
+			})
+			// The failed reload is logged by fetchCollection.
+			expect(logged).toHaveBeenCalled()
+			jest.restoreAllMocks()
+		})
 	})
 
 	describe('Active Object Operations', () => {

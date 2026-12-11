@@ -9,6 +9,7 @@ OC.L10N.register(
         "Scheduled Publications": "Schemalagda publikationer",
         "No scheduled publications": "Inga schemalagda publikationer",
         "Never go live": "Publiceras aldrig",
+        "Without a status": "Utan status",
         "Too many uploads in a short time: the server allows a limited number per minute. Wait a minute, then retry the files that failed.": "För många uppladdningar på kort tid: servern tillåter ett begränsat antal per minut. Vänta en minut och försök sedan igen med filerna som misslyckades.",
         "Action": "Åtgärd",
         "Add": "Lägg till",
@@ -58,7 +59,7 @@ OC.L10N.register(
         "Dashboard": "Instrumentpanel",
         "Delete": "Radera",
         "Depublish": "Avpublicera",
-        "Depublished on": "Avpublicerad den",
+        "Depublished on {date}": "Avpublicerad den {date}",
         "Depublished": "Avpublicerad",
         "Depublished Publications": "Avpublicerade publikationer",
         "depublished": "avpublicerad",
@@ -146,7 +147,7 @@ OC.L10N.register(
         "Publications by Category": "Publikationer per kategori",
         "Publish": "Publicera",
         "Published": "Publicerad",
-        "Published on": "Publicerad den",
+        "Published on {date}": "Publicerad den {date}",
         "published": "publicerad",
         "Published Publications": "Publicerade publikationer",
         "Quick filters": "Snabbfilter",
@@ -171,7 +172,7 @@ OC.L10N.register(
         "Select interval": "Välj intervall",
         "Settings": "Inställningar",
         "Showing {showing} of {total} {type}": "Visar {showing} av {total} {type}",
-        "Scheduled for": "Schemalagd till",
+        "Scheduled for {date}": "Schemalagd till {date}",
         "Slug": "Slug",
         "Sort by": "Sortera efter",
         "Status": "Status",
@@ -264,8 +265,6 @@ OC.L10N.register(
         "Background": "Bakgrund",
         "Catalog": "Katalog",
         "Catalog edit": "Redigera katalog",
-        "Catalog is being added...": "Katalogen läggs till...",
-        "Catalog is being edited...": "Katalogen redigeras...",
         "Catalog successfully added": "Katalogen lades till",
         "Catalog successfully edited": "Katalogen redigerades",
         "Catalog:": "Katalog:",
@@ -745,7 +744,8 @@ OC.L10N.register(
         "Add a register and a schema to the catalog to list its publications here.": "Lägg till ett register och ett schema i katalogen för att visa dess publikationer här.",
         "Open catalog": "Öppna katalog",
         "Create your first catalog. It's the container your publications will live in. Choose the Publication register and the Publication schema, so the catalog lists the publications you add.": "Skapa din första katalog. Den är behållaren som dina publikationer ska ligga i. Välj registret Publication och schemat Publication, så att katalogen visar publikationerna du lägger till.",
-        "Manage your publications and their status": "Hantera dina publikationer och deras status"
+        "Manage your publications and their status": "Hantera dina publikationer och deras status",
+        "Fields": "Fält"
     },
     "nplurals=2; plural=(n != 1);"
 )

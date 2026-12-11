@@ -8,6 +8,7 @@
         "Scheduled Publications": "Pubblicazioni programmate",
         "No scheduled publications": "Nessuna pubblicazione programmata",
         "Never go live": "Non vengono mai pubblicate",
+        "Without a status": "Senza stato",
         "Too many uploads in a short time: the server allows a limited number per minute. Wait a minute, then retry the files that failed.": "Troppi caricamenti in poco tempo: il server consente solo un numero limitato al minuto. Attendi un minuto, poi riprova i file non riusciti.",
         "Action": "Azione",
         "Add": "Aggiungi",
@@ -57,7 +58,7 @@
         "Dashboard": "Pannello di controllo",
         "Delete": "Elimina",
         "Depublish": "Ritira",
-        "Depublished on": "Ritirato il",
+        "Depublished on {date}": "Ritirato il {date}",
         "Depublished": "Ritirato",
         "Depublished Publications": "Pubblicazioni ritirate",
         "depublished": "ritirato",
@@ -145,7 +146,7 @@
         "Publications by Category": "Pubblicazioni per categoria",
         "Publish": "Pubblica",
         "Published": "Pubblicato",
-        "Published on": "Pubblicato il",
+        "Published on {date}": "Pubblicato il {date}",
         "published": "pubblicato",
         "Published Publications": "Pubblicazioni pubblicate",
         "Quick filters": "Filtri rapidi",
@@ -170,7 +171,7 @@
         "Select interval": "Seleziona intervallo",
         "Settings": "Impostazioni",
         "Showing {showing} of {total} {type}": "Visualizzazione di {showing} di {total} {type}",
-        "Scheduled for": "Programmato per",
+        "Scheduled for {date}": "Programmato per {date}",
         "Slug": "Slug",
         "Sort by": "Ordina per",
         "Status": "Stato",
@@ -263,8 +264,6 @@
         "Background": "Sfondo",
         "Catalog": "Catalogo",
         "Catalog edit": "Modifica catalogo",
-        "Catalog is being added...": "Catalogo in fase di aggiunta...",
-        "Catalog is being edited...": "Catalogo in fase di modifica...",
         "Catalog successfully added": "Catalogo aggiunto correttamente",
         "Catalog successfully edited": "Catalogo modificato correttamente",
         "Catalog:": "Catalogo:",
@@ -744,7 +743,8 @@
         "Add a register and a schema to the catalog to list its publications here.": "Aggiungi un registro e uno schema al catalogo per elencarne qui le pubblicazioni.",
         "Open catalog": "Apri catalogo",
         "Create your first catalog. It's the container your publications will live in. Choose the Publication register and the Publication schema, so the catalog lists the publications you add.": "Crea il tuo primo catalogo. È il contenitore in cui vivranno le tue pubblicazioni. Scegli il registro Publication e lo schema Publication, così il catalogo elenca le pubblicazioni che aggiungi.",
-        "Manage your publications and their status": "Gestisci le tue pubblicazioni e il loro stato"
+        "Manage your publications and their status": "Gestisci le tue pubblicazioni e il loro stato",
+        "Fields": "Campi"
     },
     "plurals": {}
 }

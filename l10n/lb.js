@@ -9,6 +9,7 @@ OC.L10N.register(
         "Scheduled Publications": "Geplangte Verëffentlechungen",
         "No scheduled publications": "Keng geplangte Verëffentlechungen",
         "Never go live": "Ginn ni publizéiert",
+        "Without a status": "Ouni Status",
         "Too many uploads in a short time: the server allows a limited number per minute. Wait a minute, then retry the files that failed.": "Ze vill Uploads a kuerzer Zäit: de Server erlaabt nëmmen eng limitéiert Zuel pro Minutt. Waart eng Minutt a probéiert dann déi Fichieren nach eng Kéier, déi net geklappt hunn.",
         "Action": "Aktioun",
         "Add": "Bäisetzen",
@@ -58,7 +59,7 @@ OC.L10N.register(
         "Dashboard": "Dashboard",
         "Delete": "Läschen",
         "Depublish": "Depublizéieren",
-        "Depublished on": "Depublizéiert den",
+        "Depublished on {date}": "Depublizéiert den {date}",
         "Depublished": "Depublizéiert",
         "Depublished Publications": "Depublizéiert Verëffentlechungen",
         "depublished": "depublizéiert",
@@ -146,7 +147,7 @@ OC.L10N.register(
         "Publications by Category": "Verëffentlechungen no Kategorie",
         "Publish": "Verëffentlechen",
         "Published": "Verëffentlecht",
-        "Published on": "Verëffentlecht den",
+        "Published on {date}": "Verëffentlecht den {date}",
         "published": "verëffentlecht",
         "Published Publications": "Verëffentlecht Verëffentlechungen",
         "Quick filters": "Schnellfilteren",
@@ -171,7 +172,7 @@ OC.L10N.register(
         "Select interval": "Intervall auswielen",
         "Settings": "Astellungen",
         "Showing {showing} of {total} {type}": "Et gi {showing} vun {total} {type} ugewisen",
-        "Scheduled for": "Geplangt fir",
+        "Scheduled for {date}": "Geplangt fir {date}",
         "Slug": "Slug",
         "Sort by": "Zortéieren no",
         "Status": "Status",
@@ -264,8 +265,6 @@ OC.L10N.register(
         "Background": "Hannergrond",
         "Catalog": "Katalog",
         "Catalog edit": "Katalog beaarbechten",
-        "Catalog is being added...": "Katalog gëtt bäigesat...",
-        "Catalog is being edited...": "Katalog gëtt beaarbecht...",
         "Catalog successfully added": "Katalog erfollegräich bäigesat",
         "Catalog successfully edited": "Katalog erfollegräich beaarbecht",
         "Catalog:": "Katalog:",
@@ -745,7 +744,8 @@ OC.L10N.register(
         "Add a register and a schema to the catalog to list its publications here.": "Setzt dem Katalog e Register an e Schema bäi, fir seng Verëffentlechungen hei unzeweisen.",
         "Open catalog": "Katalog opmaachen",
         "Create your first catalog. It's the container your publications will live in. Choose the Publication register and the Publication schema, so the catalog lists the publications you add.": "Maacht Ären éischte Katalog. Et ass de Container, an deem Är Verëffentlechunge stinn. Wielt de Register Publication an d'Schema Publication, sou datt de Katalog d'Verëffentlechungen weist, déi Dir bäisetzt.",
-        "Manage your publications and their status": "Verwalt Är Publikatiounen an hire Status"
+        "Manage your publications and their status": "Verwalt Är Publikatiounen an hire Status",
+        "Fields": "Felder"
     },
     "nplurals=2; plural=(n != 1);"
 )

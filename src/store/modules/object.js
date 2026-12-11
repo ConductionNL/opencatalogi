@@ -9,6 +9,7 @@ import {
 } from '@conduction/nextcloud-vue'
 import { defineStore } from 'pinia'
 import { normaliseIdList } from '../../services/catalogScope.js'
+import { withEmptyDatesAsNull } from '../../services/publicationStatus.js'
 
 /**
  * @typedef {object} Schema
@@ -149,6 +150,9 @@ function toMenuCatalog(catalog) {
 		title: typeof catalog.title === 'string' ? catalog.title : '',
 		registers: normaliseIdList(catalog.registers),
 		schemas: normaliseIdList(catalog.schemas),
+		...(typeof catalog.tableLayout === 'string'
+			? { tableLayout: catalog.tableLayout }
+			: {}),
 	}
 }
 
@@ -1566,7 +1570,7 @@ export const useObjectStore = defineStore('object', {
 					{
 						method: 'POST',
 						headers: { 'Content-Type': 'application/json' },
-						body: JSON.stringify(data),
+						body: JSON.stringify(withEmptyDatesAsNull(data)),
 					},
 				)
 				if (!response.ok) throw new Error(`Failed to create ${type} object`)
@@ -1642,7 +1646,7 @@ export const useObjectStore = defineStore('object', {
 				const response = await fetch(endpoint, {
 					method: isNewObject ? 'POST' : 'PUT',
 					headers: { 'Content-Type': 'application/json' },
-					body: JSON.stringify(objectItem),
+					body: JSON.stringify(withEmptyDatesAsNull(objectItem)),
 				})
 
 				if (!response.ok) {
@@ -1686,7 +1690,7 @@ export const useObjectStore = defineStore('object', {
 				const response = await fetch(this._constructApiUrl(type, id), {
 					method: 'PUT',
 					headers: { 'Content-Type': 'application/json' },
-					body: JSON.stringify(data),
+					body: JSON.stringify(withEmptyDatesAsNull(data)),
 				})
 				if (!response.ok) throw new Error(`Failed to update ${type} object`)
 
@@ -1711,6 +1715,43 @@ export const useObjectStore = defineStore('object', {
 			} finally {
 				this.setLoading(`${type}_${id}`, false)
 			}
+		},
+
+		/**
+		 * Change some properties of an existing object and leave the rest as stored. A property sent as null is cleared. Unlike updateObject it leaves the type's success state alone, so a dialog that sets one property stays open on its form. It resolves once the change is stored: the list is reloaded after it, and a reload that fails is logged and leaves the success state as it was, since the change itself went through.
+		 *
+		 * @param {string} type Object type
+		 * @param {string} id Object ID
+		 * @param {object} data The properties to change
+		 * @return {Promise<object>} The object as stored after the change
+		 * @spec openspec/changes/catalog-modal-publish-and-saving/specs/catalogs/spec.md#requirement-the-catalog-dialog-publishes-and-depublishes-the-catalog-cmp-001
+		 */
+		async patchObject(type, id, data) {
+			const response = await fetch(this._constructApiUrl(type, id), {
+				method: 'PATCH',
+				headers: { 'Content-Type': 'application/json' },
+				body: JSON.stringify(withEmptyDatesAsNull(data)),
+			})
+			if (!response.ok) throw new Error(`Failed to patch ${type} object`)
+
+			const patchedObject = await response.json()
+			if (!this.objects[type]) this.objects[type] = {}
+			this.objects[type][id] = patchedObject
+			if (this.activeObjects[type]?.id === id) {
+				this.activeObjects = { ...this.activeObjects, [type]: patchedObject }
+			}
+
+			// fetchCollection resets the success state when it starts and sets it on a failure, which it logs; keep the
+			// state as it was, and resolve, since the change itself is stored.
+			const state = {
+				success: this.success[type] ?? null,
+				error: this.errors[type] ?? null,
+			}
+			await this.fetchCollection(type)
+				.catch(() => {})
+				.finally(() => this.setState(type, state))
+
+			return patchedObject
 		},
 
 		/**

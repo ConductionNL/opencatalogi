@@ -9,6 +9,7 @@ OC.L10N.register(
         "Scheduled Publications": "Ajastetut julkaisut",
         "No scheduled publications": "Ei ajastettuja julkaisuja",
         "Never go live": "Ei julkaista koskaan",
+        "Without a status": "Ilman tilaa",
         "Too many uploads in a short time: the server allows a limited number per minute. Wait a minute, then retry the files that failed.": "Liian monta latausta lyhyessä ajassa: palvelin sallii vain rajallisen määrän minuutissa. Odota minuutti ja yritä sitten epäonnistuneita tiedostoja uudelleen.",
         "Action": "Toiminto",
         "Add": "Lisää",
@@ -58,7 +59,7 @@ OC.L10N.register(
         "Dashboard": "Kojelauta",
         "Delete": "Poista",
         "Depublish": "Poista julkaisusta",
-        "Depublished on": "Julkaisu poistettu",
+        "Depublished on {date}": "Julkaisu poistettu {date}",
         "Depublished": "Julkaisu poistettu",
         "Depublished Publications": "Julkaisusta poistetut julkaisut",
         "depublished": "julkaisu poistettu",
@@ -146,7 +147,7 @@ OC.L10N.register(
         "Publications by Category": "Julkaisut luokittain",
         "Publish": "Julkaise",
         "Published": "Julkaistu",
-        "Published on": "Julkaistu",
+        "Published on {date}": "Julkaistu {date}",
         "published": "julkaistu",
         "Published Publications": "Julkaistut julkaisut",
         "Quick filters": "Pikasuodattimet",
@@ -171,7 +172,7 @@ OC.L10N.register(
         "Select interval": "Valitse aikaväli",
         "Settings": "Asetukset",
         "Showing {showing} of {total} {type}": "Näytetään {showing} / {total} {type}",
-        "Scheduled for": "Ajastettu ajankohtaan",
+        "Scheduled for {date}": "Ajastettu ajankohtaan {date}",
         "Slug": "Slug",
         "Sort by": "Lajitteluperuste",
         "Status": "Tila",
@@ -264,8 +265,6 @@ OC.L10N.register(
         "Background": "Tausta",
         "Catalog": "Luettelo",
         "Catalog edit": "Luettelon muokkaus",
-        "Catalog is being added...": "Luetteloa lisätään...",
-        "Catalog is being edited...": "Luetteloa muokataan...",
         "Catalog successfully added": "Luettelo lisättiin onnistuneesti",
         "Catalog successfully edited": "Luetteloa muokattiin onnistuneesti",
         "Catalog:": "Luettelo:",
@@ -745,7 +744,8 @@ OC.L10N.register(
         "Add a register and a schema to the catalog to list its publications here.": "Lisää luetteloon rekisteri ja skeema, jotta sen julkaisut näkyvät tässä.",
         "Open catalog": "Avaa luettelo",
         "Create your first catalog. It's the container your publications will live in. Choose the Publication register and the Publication schema, so the catalog lists the publications you add.": "Luo ensimmäinen luettelosi. Se on säiliö, johon julkaisusi tallentuvat. Valitse rekisteri Publication ja skeema Publication, jotta luettelo näyttää lisäämäsi julkaisut.",
-        "Manage your publications and their status": "Hallitse julkaisujasi ja niiden tilaa"
+        "Manage your publications and their status": "Hallitse julkaisujasi ja niiden tilaa",
+        "Fields": "Kentät"
     },
     "nplurals=2; plural=(n != 1);"
 )

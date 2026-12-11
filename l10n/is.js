@@ -9,6 +9,7 @@ OC.L10N.register(
         "Scheduled Publications": "Áætlaðar Útgáfur",
         "No scheduled publications": "Engar áætlaðar útgáfur",
         "Never go live": "Birtast aldrei",
+        "Without a status": "Án stöðu",
         "Too many uploads in a short time: the server allows a limited number per minute. Wait a minute, then retry the files that failed.": "Of margar upphleðslur á stuttum tíma: þjónninn leyfir takmarkaðan fjölda á mínútu. Bíddu í mínútu og reyndu svo aftur við skrárnar sem mistókust.",
         "Action": "Aðgerð",
         "Add": "Bæta við",
@@ -58,7 +59,7 @@ OC.L10N.register(
         "Dashboard": "Stjórnborð",
         "Delete": "Eyða",
         "Depublish": "Afturkalla",
-        "Depublished on": "Afturkallað þann",
+        "Depublished on {date}": "Afturkallað þann {date}",
         "Depublished": "Afturkallað",
         "Depublished Publications": "Afturkallaðar Útgáfur",
         "depublished": "afturkallað",
@@ -146,7 +147,7 @@ OC.L10N.register(
         "Publications by Category": "Útgáfur eftir Flokki",
         "Publish": "Birta",
         "Published": "Birt",
-        "Published on": "Birt þann",
+        "Published on {date}": "Birt þann {date}",
         "published": "birt",
         "Published Publications": "Birtar Útgáfur",
         "Quick filters": "Skjótsíur",
@@ -171,7 +172,7 @@ OC.L10N.register(
         "Select interval": "Velja tímabil",
         "Settings": "Stillingar",
         "Showing {showing} of {total} {type}": "Sýni {showing} af {total} {type}",
-        "Scheduled for": "Áætlað fyrir",
+        "Scheduled for {date}": "Áætlað fyrir {date}",
         "Slug": "Slug",
         "Sort by": "Raða eftir",
         "Status": "Staða",
@@ -264,8 +265,6 @@ OC.L10N.register(
         "Background": "Bakgrunnur",
         "Catalog": "Skrá",
         "Catalog edit": "Skrá breyta",
-        "Catalog is being added...": "Skrá er verið að bæta við...",
-        "Catalog is being edited...": "Skrá er verið að breyta...",
         "Catalog successfully added": "Skrá bætt við með góðum árangri",
         "Catalog successfully edited": "Skrá breytt með góðum árangri",
         "Catalog:": "Skrá:",
@@ -745,7 +744,8 @@ OC.L10N.register(
         "Add a register and a schema to the catalog to list its publications here.": "Bættu skráningu og skema við skrána til að birta útgáfur hennar hér.",
         "Open catalog": "Opna skrá",
         "Create your first catalog. It's the container your publications will live in. Choose the Publication register and the Publication schema, so the catalog lists the publications you add.": "Búðu til fyrstu skrána þína. Hún er ílátið sem útgáfurnar þínar verða í. Veldu skráninguna Publication og skemað Publication svo skráin birti útgáfurnar sem þú bætir við.",
-        "Manage your publications and their status": "Stjórnaðu útgáfum þínum og stöðu þeirra"
+        "Manage your publications and their status": "Stjórnaðu útgáfum þínum og stöðu þeirra",
+        "Fields": "Reitir"
     },
     "nplurals=2; plural=(n != 1);"
 )

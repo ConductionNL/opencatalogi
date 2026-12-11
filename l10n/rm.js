@@ -9,6 +9,7 @@ OC.L10N.register(
         "Scheduled Publications": "Publicaziuns planisadas",
         "No scheduled publications": "Naginas publicaziuns planisadas",
         "Never go live": "Na vegnan mai publitgadas",
+        "Without a status": "Senza status",
         "Too many uploads in a short time: the server allows a limited number per minute. Wait a minute, then retry the files that failed.": "Memia blers upload en curt temp: il server permetta mo in dumber limità per minuta. Spetgai ina minuta e empruvai lura danovamain las datotecas che n'han betg funcziunà.",
         "Action": "Acziun",
         "Add": "Agiuntar",
@@ -58,7 +59,7 @@ OC.L10N.register(
         "Dashboard": "Tabla da bord",
         "Delete": "Stizzar",
         "Depublish": "Spublar",
-        "Depublished on": "Spublada ils",
+        "Depublished on {date}": "Spublada ils {date}",
         "Depublished": "Spublada",
         "Depublished Publications": "Publicaziuns spubladas",
         "depublished": "spublada",
@@ -146,7 +147,7 @@ OC.L10N.register(
         "Publications by Category": "Publicaziuns tenor categoria",
         "Publish": "Publitgar",
         "Published": "Publitgada",
-        "Published on": "Publitgada ils",
+        "Published on {date}": "Publitgada ils {date}",
         "published": "publitgada",
         "Published Publications": "Publicaziuns publitgadas",
         "Quick filters": "Filters svelts",
@@ -171,7 +172,7 @@ OC.L10N.register(
         "Select interval": "Tscherner l'intervall",
         "Settings": "Preferenzas",
         "Showing {showing} of {total} {type}": "Mussar {showing} da {total} {type}",
-        "Scheduled for": "Planisà per",
+        "Scheduled for {date}": "Planisà per {date}",
         "Slug": "Slug",
         "Sort by": "Zavrar tenor",
         "Status": "Status",
@@ -264,8 +265,6 @@ OC.L10N.register(
         "Background": "Fund",
         "Catalog": "Catalog",
         "Catalog edit": "Modifitgar il catalog",
-        "Catalog is being added...": "Il catalog vegn agiuntà...",
-        "Catalog is being edited...": "Il catalog vegn modifitgà...",
         "Catalog successfully added": "Catalog agiuntà cun success",
         "Catalog successfully edited": "Catalog modifitgà cun success",
         "Catalog:": "Catalog:",
@@ -745,7 +744,8 @@ OC.L10N.register(
         "Add a register and a schema to the catalog to list its publications here.": "Agiunta in register ed in schema al catalog per mussar qua sias publicaziuns.",
         "Open catalog": "Avrir il catalog",
         "Create your first catalog. It's the container your publications will live in. Choose the Publication register and the Publication schema, so the catalog lists the publications you add.": "Creescha tes emprim catalog. El è il container, en il qual vegnan a star tias publicaziuns. Tscherna il register Publication ed il schema Publication, uschia ch'il catalog mussa las publicaziuns che ti agiuntas.",
-        "Manage your publications and their status": "Administrai Vossas publicaziuns e lur status"
+        "Manage your publications and their status": "Administrai Vossas publicaziuns e lur status",
+        "Fields": "Champs"
     },
     "nplurals=2; plural=(n != 1);"
 )

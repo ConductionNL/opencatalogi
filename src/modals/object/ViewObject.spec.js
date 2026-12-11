@@ -7,7 +7,7 @@
  * label, whatever order the store holds.
  */
 
-import { mount } from '@vue/test-utils'
+import { flushPromises, mount } from '@vue/test-utils'
 import ViewObject from './ViewObject.vue'
 
 jest.mock('@toast-ui/editor/dist/toastui-editor.css', () => ({}))
@@ -160,5 +160,128 @@ describe('ViewObject save and the walkthrough', () => {
 		jest.useRealTimers()
 
 		expect(events).toEqual([])
+	})
+
+	describe('the lock while saving', () => {
+		const isLocked = (context) => ViewObject.computed.isLocked.call(context)
+
+		afterEach(() => {
+			jest.useRealTimers()
+		})
+
+		it('locks the dialog while the save runs and until a saved edit has closed it', async () => {
+			jest.useFakeTimers()
+			let respond
+			global.fetch = jest.fn(
+				() =>
+					new Promise((resolve) => {
+						respond = resolve
+					}),
+			)
+			const context = { ...saveContext(false), closingAfterSave: false }
+
+			const saving = ViewObject.methods.saveObject.call(context)
+			expect(isLocked(context)).toBe(true)
+
+			respond({ ok: true, json: () => Promise.resolve(saved) })
+			await saving
+			expect(context.isSaving).toBe(false)
+			expect(isLocked(context)).toBe(true)
+
+			jest.advanceTimersByTime(1000)
+			expect(context.closeModal).toHaveBeenCalled()
+		})
+
+		it('unlocks the dialog when the save fails', async () => {
+			global.fetch = jest.fn(() =>
+				Promise.resolve({
+					ok: false,
+					status: 500,
+					text: () => Promise.resolve(''),
+				}),
+			)
+			jest.spyOn(console, 'error').mockImplementation(() => {})
+			const context = { ...saveContext(false), closingAfterSave: false }
+
+			await ViewObject.methods.saveObject.call(context)
+
+			expect(isLocked(context)).toBe(false)
+			console.error.mockRestore()
+		})
+
+		it('clears the lock when the dialog closes', () => {
+			const context = { closingAfterSave: true }
+
+			ViewObject.methods.closeModal.call(context)
+
+			expect(context.closingAfterSave).toBe(false)
+		})
+
+		it('makes the dialog body inert while locked', async () => {
+			const wrapper = mount(ViewObject, {
+				global: {
+					mocks: { t: (app, text) => text },
+					config: {
+						globalProperties: { $route: { params: {} } },
+					},
+					stubs: {
+						PaginationComponent: true,
+						PropertiesPanel: true,
+						PublishedIcon: true,
+						AppTab: true,
+						AppTabs: true,
+					},
+				},
+			})
+			// initializeData resets the dialog state, so wait for it before locking.
+			await flushPromises()
+			const body = () => wrapper.find('.formContainer').element
+			const inert = () => body().inert === true || body().hasAttribute('inert')
+
+			expect(inert()).toBe(false)
+
+			// The dialog mixes <script setup> with options, so write its reactive data directly.
+			wrapper.vm.$.data.isSaving = true
+			await wrapper.vm.$nextTick()
+			expect(inert()).toBe(true)
+			expect(body().getAttribute('aria-busy')).toBe('true')
+		})
+
+		it('cannot be closed while locked, so a running save never reaches the next dialog', async () => {
+			const wrapper = mount(ViewObject, {
+				global: {
+					mocks: { t: (app, text) => text },
+					config: {
+						globalProperties: { $route: { params: {} } },
+					},
+					stubs: {
+						PaginationComponent: true,
+						PropertiesPanel: true,
+						PublishedIcon: true,
+						AppTab: true,
+						AppTabs: true,
+					},
+				},
+			})
+			await flushPromises()
+			const dialog = () => wrapper.findComponent({ name: 'NcDialog' })
+
+			expect(dialog().vm.$attrs.canClose).toBe(true)
+
+			wrapper.vm.$.data.isSaving = true
+			await wrapper.vm.$nextTick()
+			expect(dialog().vm.$attrs.canClose).toBe(false)
+		})
+
+		it('ignores a request to close while locked', () => {
+			const locked = { isLocked: true, closeModal: jest.fn() }
+			const unlocked = { isLocked: false, closeModal: jest.fn() }
+
+			ViewObject.methods.handleDialogClose.call(locked, false)
+			ViewObject.methods.handleDialogClose.call(unlocked, false)
+
+			expect(locked.closeModal).not.toHaveBeenCalled()
+			expect(unlocked.closeModal).toHaveBeenCalled()
+		})
 	})
 })

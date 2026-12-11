@@ -8,6 +8,7 @@
         "Scheduled Publications": "Zamanlanmış Yayınlar",
         "No scheduled publications": "Zamanlanmış yayın yok",
         "Never go live": "Hiç yayınlanmayacak",
+        "Without a status": "Durumsuz",
         "Too many uploads in a short time: the server allows a limited number per minute. Wait a minute, then retry the files that failed.": "Kısa sürede çok fazla yükleme: sunucu dakikada sınırlı sayıda yüklemeye izin veriyor. Bir dakika bekleyin, ardından başarısız olan dosyaları yeniden deneyin.",
         "Action": "Eylem",
         "Add": "Ekle",
@@ -57,7 +58,7 @@
         "Dashboard": "Pano",
         "Delete": "Sil",
         "Depublish": "Yayından kaldır",
-        "Depublished on": "Yayından kaldırılma tarihi",
+        "Depublished on {date}": "Yayından kaldırılma tarihi {date}",
         "Depublished": "Yayından kaldırıldı",
         "Depublished Publications": "Yayından Kaldırılan Yayınlar",
         "depublished": "yayından kaldırıldı",
@@ -145,7 +146,7 @@
         "Publications by Category": "Kategoriye Göre Yayınlar",
         "Publish": "Yayımla",
         "Published": "Yayımlandı",
-        "Published on": "Yayımlanma tarihi",
+        "Published on {date}": "Yayımlanma tarihi {date}",
         "published": "yayımlandı",
         "Published Publications": "Yayımlanan Yayınlar",
         "Quick filters": "Hızlı süzgeçler",
@@ -170,7 +171,7 @@
         "Select interval": "Aralık seç",
         "Settings": "Ayarlar",
         "Showing {showing} of {total} {type}": "{total} {type} ögesinden {showing} tanesi gösteriliyor",
-        "Scheduled for": "Şu zamana zamanlandı:",
+        "Scheduled for {date}": "Şu zamana zamanlandı: {date}",
         "Slug": "Slug",
         "Sort by": "Şuna göre sırala",
         "Status": "Durum",
@@ -263,8 +264,6 @@
         "Background": "Arka plan",
         "Catalog": "Katalog",
         "Catalog edit": "Katalog düzenleme",
-        "Catalog is being added...": "Katalog ekleniyor...",
-        "Catalog is being edited...": "Katalog düzenleniyor...",
         "Catalog successfully added": "Katalog başarıyla eklendi",
         "Catalog successfully edited": "Katalog başarıyla düzenlendi",
         "Catalog:": "Katalog:",
@@ -744,7 +743,8 @@
         "Add a register and a schema to the catalog to list its publications here.": "Yayınlarının burada listelenmesi için kataloğa bir kayıt ve bir şema ekleyin.",
         "Open catalog": "Kataloğu aç",
         "Create your first catalog. It's the container your publications will live in. Choose the Publication register and the Publication schema, so the catalog lists the publications you add.": "İlk kataloğunuzu oluşturun. Yayınlarınızın yer alacağı kapsayıcıdır. Kataloğun eklediğiniz yayınları listelemesi için Publication kaydını ve Publication şemasını seçin.",
-        "Manage your publications and their status": "Yayınlarınızı ve durumlarını yönetin"
+        "Manage your publications and their status": "Yayınlarınızı ve durumlarını yönetin",
+        "Fields": "Alanlar"
     },
     "plurals": {}
 }

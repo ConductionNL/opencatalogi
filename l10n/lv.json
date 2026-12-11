@@ -8,6 +8,7 @@
         "Scheduled Publications": "Ieplānotās publikācijas",
         "No scheduled publications": "Nav ieplānotu publikāciju",
         "Never go live": "Nekad netiks publicētas",
+        "Without a status": "Bez statusa",
         "Too many uploads in a short time: the server allows a limited number per minute. Wait a minute, then retry the files that failed.": "Pārāk daudz augšupielāžu īsā laikā: serveris atļauj ierobežotu skaitu minūtē. Pagaidiet minūti un pēc tam mēģiniet vēlreiz augšupielādēt neizdevušos failus.",
         "Action": "Darbība",
         "Add": "Pievienot",
@@ -57,7 +58,7 @@
         "Dashboard": "Informācijas panelis",
         "Delete": "Dzēst",
         "Depublish": "Atpublicēt",
-        "Depublished on": "Atpublicēts",
+        "Depublished on {date}": "Atpublicēts {date}",
         "Depublished": "Atpublicēts",
         "Depublished Publications": "Atpublicētās publikācijas",
         "depublished": "atpublicēts",
@@ -145,7 +146,7 @@
         "Publications by Category": "Publikācijas pēc kategorijas",
         "Publish": "Publicēt",
         "Published": "Publicēts",
-        "Published on": "Publicēts",
+        "Published on {date}": "Publicēts {date}",
         "published": "publicēts",
         "Published Publications": "Publicētās publikācijas",
         "Quick filters": "Ātrie filtri",
@@ -170,7 +171,7 @@
         "Select interval": "Atlasiet intervālu",
         "Settings": "Iestatījumi",
         "Showing {showing} of {total} {type}": "Tiek rādīti {showing} no {total} {type}",
-        "Scheduled for": "Ieplānots uz",
+        "Scheduled for {date}": "Ieplānots uz {date}",
         "Slug": "Slug",
         "Sort by": "Kārtot pēc",
         "Status": "Statuss",
@@ -263,8 +264,6 @@
         "Background": "Fons",
         "Catalog": "Katalogs",
         "Catalog edit": "Kataloga rediģēšana",
-        "Catalog is being added...": "Katalogs tiek pievienots...",
-        "Catalog is being edited...": "Katalogs tiek rediģēts...",
         "Catalog successfully added": "Katalogs veiksmīgi pievienots",
         "Catalog successfully edited": "Katalogs veiksmīgi rediģēts",
         "Catalog:": "Katalogs:",
@@ -744,7 +743,8 @@
         "Add a register and a schema to the catalog to list its publications here.": "Pievienojiet katalogam reģistru un shēmu, lai šeit tiktu parādītas tā publikācijas.",
         "Open catalog": "Atvērt katalogu",
         "Create your first catalog. It's the container your publications will live in. Choose the Publication register and the Publication schema, so the catalog lists the publications you add.": "Izveidojiet savu pirmo katalogu. Tas ir konteiners, kurā būs jūsu publikācijas. Izvēlieties reģistru Publication un shēmu Publication, lai katalogs rādītu jūsu pievienotās publikācijas.",
-        "Manage your publications and their status": "Pārvaldiet savas publikācijas un to statusu"
+        "Manage your publications and their status": "Pārvaldiet savas publikācijas un to statusu",
+        "Fields": "Lauki"
     },
     "plurals": {}
 }

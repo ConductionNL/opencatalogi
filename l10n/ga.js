@@ -9,6 +9,7 @@ OC.L10N.register(
         "Scheduled Publications": "Foilseacháin Sceidealta",
         "No scheduled publications": "Níl aon fhoilseachán sceidealta ann",
         "Never go live": "Ní fhoilsítear riamh",
+        "Without a status": "Gan stádas",
         "Too many uploads in a short time: the server allows a limited number per minute. Wait a minute, then retry the files that failed.": "An iomarca uaslódálacha in achar gearr: ní cheadaíonn an freastalaí ach líon teoranta in aghaidh an nóiméid. Fan nóiméad, ansin bain triail eile as na comhaid ar theip orthu.",
         "Action": "Gníomh",
         "Add": "Cuir leis",
@@ -58,7 +59,7 @@ OC.L10N.register(
         "Dashboard": "Painéal",
         "Delete": "Scrios",
         "Depublish": "Dífhoilsigh",
-        "Depublished on": "Dífhoilsithe ar",
+        "Depublished on {date}": "Dífhoilsithe ar {date}",
         "Depublished": "Dífhoilsithe",
         "Depublished Publications": "Foilseacháin Dhífhoilsithe",
         "depublished": "dífhoilsithe",
@@ -146,7 +147,7 @@ OC.L10N.register(
         "Publications by Category": "Foilseacháin de réir Catagóire",
         "Publish": "Foilsigh",
         "Published": "Foilsithe",
-        "Published on": "Foilsithe ar",
+        "Published on {date}": "Foilsithe ar {date}",
         "published": "foilsithe",
         "Published Publications": "Foilseacháin Fhoilsithe",
         "Quick filters": "Scagairí tapa",
@@ -171,7 +172,7 @@ OC.L10N.register(
         "Select interval": "Roghnaigh eatramh",
         "Settings": "Socruithe",
         "Showing {showing} of {total} {type}": "{showing} as {total} {type} á thaispeáint",
-        "Scheduled for": "Sceidealta do",
+        "Scheduled for {date}": "Sceidealta do {date}",
         "Slug": "Slug",
         "Sort by": "Sórtáil de réir",
         "Status": "Stádas",
@@ -264,8 +265,6 @@ OC.L10N.register(
         "Background": "Cúlra",
         "Catalog": "Catalóg",
         "Catalog edit": "Eagarthóireacht catalóige",
-        "Catalog is being added...": "Tá an chatalóg á cur leis...",
-        "Catalog is being edited...": "Tá an chatalóg á heagarthóireacht...",
         "Catalog successfully added": "Cuireadh an chatalóg leis go rathúil",
         "Catalog successfully edited": "Rinneadh eagarthóireacht ar an gcatalóg go rathúil",
         "Catalog:": "Catalóg:",
@@ -745,7 +744,8 @@ OC.L10N.register(
         "Add a register and a schema to the catalog to list its publications here.": "Cuir clár agus scéimre leis an gcatalóg chun a foilseacháin a liostú anseo.",
         "Open catalog": "Oscail an catalóg",
         "Create your first catalog. It's the container your publications will live in. Choose the Publication register and the Publication schema, so the catalog lists the publications you add.": "Cruthaigh do chéad chatalóg. Is é an coimeádán ina mbeidh do chuid foilseachán. Roghnaigh an clár Publication agus an scéimre Publication, ionas go liostóidh an catalóg na foilseacháin a chuireann tú leis.",
-        "Manage your publications and their status": "Bainistigh do chuid foilseachán agus a stádas"
+        "Manage your publications and their status": "Bainistigh do chuid foilseachán agus a stádas",
+        "Fields": "Réimsí"
     },
     "nplurals=2; plural=(n != 1);"
 )

@@ -11,6 +11,9 @@
  */
 export type CatalogStatus = 'development' | 'beta' | 'stable' | 'obsolete'
 
+/** The columns of a catalogue's publications table; unset, they follow its schemas. */
+export type CatalogTableLayout = 'publications' | 'simple'
+
 export type TCatalogi = {
 	id: string
 	title: string
@@ -28,6 +31,13 @@ export type TCatalogi = {
 	hasOoapi: boolean
 	showWithheld?: boolean
 	staffAccess?: TCatalogStaffAccess
+	tableLayout?: CatalogTableLayout
+	/** ISO date-time from which the public can read the catalogue; unset, it is not published. */
+	published?: string | null
+	/** Whether every publication of the catalogue is delivered to PLOOI when it becomes public. */
+	plooiDelivery?: boolean
+	/** The OpenRegister view that filters the catalogue further. */
+	view?: number | null
 }
 
 /** Which staff see and edit a catalogue's publications (catalogue-staff-access). */

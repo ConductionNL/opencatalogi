@@ -9,6 +9,7 @@ OC.L10N.register(
         "Scheduled Publications": "Kavandatud väljaanded",
         "No scheduled publications": "Kavandatud väljaandeid pole",
         "Never go live": "Ei avaldata kunagi",
+        "Without a status": "Olekuta",
         "Too many uploads in a short time: the server allows a limited number per minute. Wait a minute, then retry the files that failed.": "Liiga palju üleslaadimisi lühikese aja jooksul: server lubab minutis piiratud arvu. Oodake minut ja proovige ebaõnnestunud faile uuesti.",
         "Action": "Toiming",
         "Add": "Lisa",
@@ -58,7 +59,7 @@ OC.L10N.register(
         "Dashboard": "Töölaud",
         "Delete": "Kustuta",
         "Depublish": "Eemalda avaldamisest",
-        "Depublished on": "Avaldamisest eemaldatud",
+        "Depublished on {date}": "Avaldamisest eemaldatud {date}",
         "Depublished": "Avaldamisest eemaldatud",
         "Depublished Publications": "Avaldamisest eemaldatud väljaanded",
         "depublished": "avaldamisest eemaldatud",
@@ -146,7 +147,7 @@ OC.L10N.register(
         "Publications by Category": "Väljaanded kategooria järgi",
         "Publish": "Avalda",
         "Published": "Avaldatud",
-        "Published on": "Avaldatud",
+        "Published on {date}": "Avaldatud {date}",
         "published": "avaldatud",
         "Published Publications": "Avaldatud väljaanded",
         "Quick filters": "Kiirfiltrid",
@@ -171,7 +172,7 @@ OC.L10N.register(
         "Select interval": "Vali intervall",
         "Settings": "Seaded",
         "Showing {showing} of {total} {type}": "Kuvatakse {showing} / {total} {type}",
-        "Scheduled for": "Kavandatud ajaks",
+        "Scheduled for {date}": "Kavandatud ajaks {date}",
         "Slug": "Slug",
         "Sort by": "Sordi järgi",
         "Status": "Olek",
@@ -264,8 +265,6 @@ OC.L10N.register(
         "Background": "Taust",
         "Catalog": "Kataloog",
         "Catalog edit": "Kataloogi muutmine",
-        "Catalog is being added...": "Kataloogi lisatakse...",
-        "Catalog is being edited...": "Kataloogi muudetakse...",
         "Catalog successfully added": "Kataloog edukalt lisatud",
         "Catalog successfully edited": "Kataloog edukalt muudetud",
         "Catalog:": "Kataloog:",
@@ -745,7 +744,8 @@ OC.L10N.register(
         "Add a register and a schema to the catalog to list its publications here.": "Lisa kataloogile register ja skeem, et selle väljaanded siin kuvataks.",
         "Open catalog": "Ava kataloog",
         "Create your first catalog. It's the container your publications will live in. Choose the Publication register and the Publication schema, so the catalog lists the publications you add.": "Loo oma esimene kataloog. See on konteiner, kus sinu väljaanded asuvad. Vali register Publication ja skeem Publication, et kataloog näitaks väljaandeid, mida sa lisad.",
-        "Manage your publications and their status": "Hallake oma väljaandeid ja nende olekut"
+        "Manage your publications and their status": "Hallake oma väljaandeid ja nende olekut",
+        "Fields": "Väljad"
     },
     "nplurals=2; plural=(n != 1);"
 )

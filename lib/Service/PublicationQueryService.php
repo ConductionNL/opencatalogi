@@ -23,6 +23,7 @@
 namespace OCA\OpenCatalogi\Service;
 
 use DateTimeImmutable;
+use DateTimeZone;
 use OCA\OpenCatalogi\Contract\PublicationQueryServiceInterface;
 use OCA\OpenCatalogi\Exception\MalformedSearchParameterException;
 use OCP\AppFramework\Db\DoesNotExistException;
@@ -2284,7 +2285,8 @@ class PublicationQueryService implements PublicationQueryServiceInterface
      *
      * Merges the incoming request parameters with catalog-level schema/register filters,
      * handles multi-schema and multi-register cases, and strips non-universal _order fields
-     * when searching across multiple registers.
+     * when searching across multiple registers. A `_status` parameter narrows the search to
+     * the publications in those statuses (PublicationStatusFilter).
      *
      * @param array  $catalog       Catalog data array (keys: schemas, registers).
      * @param array  $queryParams   Raw request query parameters from IRequest::getParams().
@@ -2292,8 +2294,7 @@ class PublicationQueryService implements PublicationQueryServiceInterface
      *
      * @return array The merged and sanitised search query ready for searchObjectsPaginated().
      *
-     * @spec exclude Query-assembly plumbing extracted from PublicationsController; translates
-     *       request params into an ObjectService search query, no domain behavior of its own.
+     * @spec openspec/changes/publications-table-header-filters/specs/publications/spec.md#requirement-the-publications-table-filters-on-publication-status-phf-001
      *
      * @SuppressWarnings(PHPMD.CyclomaticComplexity)
      * @SuppressWarnings(PHPMD.NPathComplexity)
@@ -2301,6 +2302,10 @@ class PublicationQueryService implements PublicationQueryServiceInterface
      */
     public function buildCatalogSearchQuery(array $catalog, array $queryParams, object $objectService): array
     {
+        // The publication status, and the date range on it, are no properties OpenRegister
+        // can filter on, so they are taken out here and applied to the finished query below.
+        ['statuses' => $statuses, 'range' => $statusRange] = $this->takeStatusParams(queryParams: $queryParams);
+
         // Use ObjectService centralized query builder which handles dot-to-underscore conversion.
         $searchQuery = array_merge(
             $objectService->buildSearchQuery($queryParams),
@@ -2353,38 +2358,126 @@ class PublicationQueryService implements PublicationQueryServiceInterface
             if (count($registers) === 1) {
                 // Single register: use magic mapper optimization.
                 $searchQuery['_register'] = $registers[0];
-                return $searchQuery;
+                return $this->narrowToStatuses(
+                    searchQuery: $searchQuery,
+                    statuses: $statuses,
+                    range: $statusRange,
+                    objectService: $objectService
+                );
             }
 
             // Multi-register: pass all register IDs and prevent auto-setting.
             $searchQuery['_registers'] = $registers;
             $searchQuery['_register']  = null;
 
-            // Multi-register search: strip _order on non-universal fields
-            // since schemas may have different property names (e.g., 'name' vs 'naam').
-            // Only allow metadata fields that exist in all magic mapper tables.
-            if (empty($searchQuery['_order']) === false && is_array($searchQuery['_order']) === true) {
-                foreach (array_keys($searchQuery['_order']) as $orderField) {
-                    // `@self.created` names the same metadata column as `_created`.
-                    $columnField = (string) $orderField;
-                    if (str_starts_with($columnField, '@self.') === true) {
-                        $columnField = '_'.substr($columnField, strlen('@self.'));
-                    }
-
-                    if (in_array($columnField, self::UNIVERSAL_ORDER_FIELDS, true) === false) {
-                        unset($searchQuery['_order'][$orderField]);
-                    }
-                }
-
-                if (empty($searchQuery['_order']) === true) {
-                    unset($searchQuery['_order']);
-                }
-            }
+            $searchQuery = $this->withUniversalOrder(searchQuery: $searchQuery);
         }//end if
+
+        return $this->narrowToStatuses(
+            searchQuery: $searchQuery,
+            statuses: $statuses,
+            range: $statusRange,
+            objectService: $objectService
+        );
+
+    }//end buildCatalogSearchQuery()
+
+    /**
+     * A multi-register search's `_order` kept to the fields every register has.
+     *
+     * Schemas may name their properties differently (e.g. 'name' vs 'naam'), so
+     * only the metadata fields that exist in all magic mapper tables stay.
+     *
+     * @param array $searchQuery The search query.
+     *
+     * @return array The search query, without `_order` when no field is left.
+     *
+     * @spec openspec/specs/retrofit-2026-05-26-object-table-listing/spec.md#requirement-table-actions-and-pagination-req-tbl-003
+     */
+    private function withUniversalOrder(array $searchQuery): array
+    {
+        if (empty($searchQuery['_order']) === true || is_array($searchQuery['_order']) === false) {
+            return $searchQuery;
+        }
+
+        foreach (array_keys($searchQuery['_order']) as $orderField) {
+            // `@self.created` names the same metadata column as `_created`.
+            $columnField = (string) $orderField;
+            if (str_starts_with($columnField, '@self.') === true) {
+                $columnField = '_'.substr($columnField, strlen('@self.'));
+            }
+
+            if (in_array($columnField, self::UNIVERSAL_ORDER_FIELDS, true) === false) {
+                unset($searchQuery['_order'][$orderField]);
+            }
+        }
+
+        if (empty($searchQuery['_order']) === true) {
+            unset($searchQuery['_order']);
+        }
 
         return $searchQuery;
 
-    }//end buildCatalogSearchQuery()
+    }//end withUniversalOrder()
+
+    /**
+     * Take the publication status parameters out of a catalog request: `_status` and
+     * `_statusDate[gte|lte]`, which no property of the objects holds.
+     *
+     * @param array $queryParams The request parameters; the status parameters are removed.
+     *
+     * @return array{statuses: string[], range: array{gte?: string, lte?: string}} The statuses and the date range.
+     *
+     * @throws MalformedSearchParameterException When a `_statusDate` bound is no date.
+     *
+     * @spec openspec/changes/publications-table-header-filters/specs/publications/spec.md#requirement-the-status-filter-narrows-to-a-date-range-phf-006
+     *
+     * @SuppressWarnings(PHPMD.StaticAccess) PublicationStatusRequest::statuses() and range() are pure functions
+     */
+    private function takeStatusParams(array &$queryParams): array
+    {
+        $statuses = PublicationStatusRequest::statuses(
+            raw: ($queryParams[PublicationStatusRequest::PARAM] ?? null)
+        );
+        $range    = PublicationStatusRequest::range(
+            raw: ($queryParams[PublicationStatusRequest::DATE_PARAM] ?? null)
+        );
+        unset($queryParams[PublicationStatusRequest::PARAM], $queryParams[PublicationStatusRequest::DATE_PARAM]);
+
+        return ['statuses' => $statuses, 'range' => $range];
+
+    }//end takeStatusParams()
+
+    /**
+     * Narrow a finished catalog search to the publications in the requested statuses.
+     *
+     * @param array    $searchQuery   The catalog search query.
+     * @param string[] $statuses      The statuses from the request's `_status`, none to leave it as it is.
+     * @param array    $range         The date range from the request's `_statusDate`, possibly empty.
+     * @param object   $objectService ObjectService instance.
+     *
+     * @return array The search query.
+     *
+     * @spec openspec/changes/publications-table-header-filters/specs/publications/spec.md#requirement-the-publications-table-filters-on-publication-status-phf-001
+     * @spec openspec/changes/publications-table-header-filters/specs/publications/spec.md#requirement-the-status-filter-narrows-to-a-date-range-phf-006
+     */
+    private function narrowToStatuses(array $searchQuery, array $statuses, array $range, object $objectService): array
+    {
+        if ($statuses === []) {
+            return $searchQuery;
+        }
+
+        $statusFilter = new PublicationStatusFilter(container: $this->container, logger: $this->logger);
+
+        return $statusFilter->apply(
+            searchQuery: $searchQuery,
+            statuses: $statuses,
+            objectService: $objectService,
+            now: (new DateTimeImmutable('now', new DateTimeZone('UTC')))->format('Y-m-d\TH:i:s\Z'),
+            range: $range
+        );
+
+    }//end narrowToStatuses()
 
     /**
      * Resolve schema and register objects from OpenRegister mappers for catalog enrichment.

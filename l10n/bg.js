@@ -9,6 +9,7 @@ OC.L10N.register(
         "Scheduled Publications": "Планирани публикации",
         "No scheduled publications": "Няма планирани публикации",
         "Never go live": "Никога не се публикуват",
+        "Without a status": "Без статус",
         "Too many uploads in a short time: the server allows a limited number per minute. Wait a minute, then retry the files that failed.": "Твърде много качвания за кратко време: сървърът позволява ограничен брой на минута. Изчакайте минута, след което опитайте отново с неуспелите файлове.",
         "Action": "Действие",
         "Add": "Добавяне",
@@ -58,7 +59,7 @@ OC.L10N.register(
         "Dashboard": "Табло",
         "Delete": "Изтриване",
         "Depublish": "Депубликуване",
-        "Depublished on": "Депубликувано на",
+        "Depublished on {date}": "Депубликувано на {date}",
         "Depublished": "Депубликувано",
         "Depublished Publications": "Депубликувани публикации",
         "depublished": "депубликувано",
@@ -146,7 +147,7 @@ OC.L10N.register(
         "Publications by Category": "Публикации по категория",
         "Publish": "Публикуване",
         "Published": "Публикувано",
-        "Published on": "Публикувано на",
+        "Published on {date}": "Публикувано на {date}",
         "published": "публикувано",
         "Published Publications": "Публикувани публикации",
         "Quick filters": "Бързи филтри",
@@ -171,7 +172,7 @@ OC.L10N.register(
         "Select interval": "Избиране на интервал",
         "Settings": "Настройки",
         "Showing {showing} of {total} {type}": "Показване на {showing} от {total} {type}",
-        "Scheduled for": "Планирано за",
+        "Scheduled for {date}": "Планирано за {date}",
         "Slug": "Slug",
         "Sort by": "Подреждане по",
         "Status": "Статус",
@@ -264,8 +265,6 @@ OC.L10N.register(
         "Background": "Фон",
         "Catalog": "Каталог",
         "Catalog edit": "Редактиране на каталог",
-        "Catalog is being added...": "Каталогът се добавя...",
-        "Catalog is being edited...": "Каталогът се редактира...",
         "Catalog successfully added": "Каталогът е добавен успешно",
         "Catalog successfully edited": "Каталогът е редактиран успешно",
         "Catalog:": "Каталог:",
@@ -745,7 +744,8 @@ OC.L10N.register(
         "Add a register and a schema to the catalog to list its publications here.": "Добавете регистър и схема към каталога, за да се показват публикациите му тук.",
         "Open catalog": "Отвори каталога",
         "Create your first catalog. It's the container your publications will live in. Choose the Publication register and the Publication schema, so the catalog lists the publications you add.": "Създайте първия си каталог. Това е контейнерът, в който ще бъдат публикациите ви. Изберете регистъра Publication и схемата Publication, за да показва каталогът публикациите, които добавяте.",
-        "Manage your publications and their status": "Управлявайте публикациите си и техния статус"
+        "Manage your publications and their status": "Управлявайте публикациите си и техния статус",
+        "Fields": "Полета"
     },
     "nplurals=2; plural=(n != 1);"
 )

@@ -44,11 +44,6 @@
       "count": 3
     }
   },
-  "src/components/PublicationCard.vue": {
-    "jsdoc/require-param-type": {
-      "count": 1
-    }
-  },
   "src/components/SelectAttachmentsList.vue": {
     "jsdoc/require-param-type": {
       "count": 4
@@ -349,12 +344,6 @@
     }
   },
   "src/modals/catalog/CatalogModal.vue": {
-    "@nextcloud/l10n-enforce-ellipsis": {
-      "count": 2
-    },
-    "@typescript-eslint/no-this-alias": {
-      "count": 2
-    },
     "vue/prefer-define-options": {
       "count": 1
     }
@@ -673,7 +662,7 @@
       "count": 1
     },
     "jsdoc/require-param-type": {
-      "count": 55
+      "count": 54
     },
     "no-console": {
       "count": 12
@@ -855,7 +844,7 @@
   },
   "src/views/dashboard/Dashboard.vue": {
     "jsdoc/require-param-type": {
-      "count": 3
+      "count": 2
     },
     "no-console": {
       "count": 6

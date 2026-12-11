@@ -9,6 +9,7 @@ OC.L10N.register(
         "Scheduled Publications": "Naplánované publikácie",
         "No scheduled publications": "Žiadne naplánované publikácie",
         "Never go live": "Nikdy nebudú zverejnené",
+        "Without a status": "Bez stavu",
         "Too many uploads in a short time: the server allows a limited number per minute. Wait a minute, then retry the files that failed.": "Príliš veľa nahrávaní v krátkom čase: server povoľuje len obmedzený počet za minútu. Počkajte minútu a potom skúste znova nahrať súbory, ktoré zlyhali.",
         "Action": "Akcia",
         "Add": "Pridať",
@@ -58,7 +59,7 @@ OC.L10N.register(
         "Dashboard": "Nástenka",
         "Delete": "Odstrániť",
         "Depublish": "Zrušiť publikovanie",
-        "Depublished on": "Zrušené z publikovania dňa",
+        "Depublished on {date}": "Zrušené z publikovania dňa {date}",
         "Depublished": "Zrušené z publikovania",
         "Depublished Publications": "Publikácie zrušené z publikovania",
         "depublished": "zrušené z publikovania",
@@ -146,7 +147,7 @@ OC.L10N.register(
         "Publications by Category": "Publikácie podľa kategórie",
         "Publish": "Publikovať",
         "Published": "Publikované",
-        "Published on": "Publikované dňa",
+        "Published on {date}": "Publikované dňa {date}",
         "published": "publikované",
         "Published Publications": "Publikované publikácie",
         "Quick filters": "Rýchle filtre",
@@ -171,7 +172,7 @@ OC.L10N.register(
         "Select interval": "Vybrať interval",
         "Settings": "Nastavenia",
         "Showing {showing} of {total} {type}": "Zobrazuje sa {showing} z {total} {type}",
-        "Scheduled for": "Naplánované na",
+        "Scheduled for {date}": "Naplánované na {date}",
         "Slug": "Slug",
         "Sort by": "Zoradiť podľa",
         "Status": "Stav",
@@ -264,8 +265,6 @@ OC.L10N.register(
         "Background": "Pozadie",
         "Catalog": "Katalóg",
         "Catalog edit": "Úprava katalógu",
-        "Catalog is being added...": "Katalóg sa pridáva...",
-        "Catalog is being edited...": "Katalóg sa upravuje...",
         "Catalog successfully added": "Katalóg bol úspešne pridaný",
         "Catalog successfully edited": "Katalóg bol úspešne upravený",
         "Catalog:": "Katalóg:",
@@ -745,7 +744,8 @@ OC.L10N.register(
         "Add a register and a schema to the catalog to list its publications here.": "Pridajte do katalógu register a schému, aby sa tu zobrazovali jeho publikácie.",
         "Open catalog": "Otvoriť katalóg",
         "Create your first catalog. It's the container your publications will live in. Choose the Publication register and the Publication schema, so the catalog lists the publications you add.": "Vytvorte svoj prvý katalóg. Je to kontajner, v ktorom budú vaše publikácie. Vyberte register Publication a schému Publication, aby katalóg zobrazoval publikácie, ktoré pridáte.",
-        "Manage your publications and their status": "Spravujte svoje publikácie a ich stav"
+        "Manage your publications and their status": "Spravujte svoje publikácie a ich stav",
+        "Fields": "Polia"
     },
     "nplurals=2; plural=(n != 1);"
 )

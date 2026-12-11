@@ -9,6 +9,7 @@ OC.L10N.register(
         "Scheduled Publications": "Προγραμματισμένες Δημοσιεύσεις",
         "No scheduled publications": "Δεν υπάρχουν προγραμματισμένες δημοσιεύσεις",
         "Never go live": "Δεν δημοσιεύονται ποτέ",
+        "Without a status": "Χωρίς κατάσταση",
         "Too many uploads in a short time: the server allows a limited number per minute. Wait a minute, then retry the files that failed.": "Πάρα πολλές μεταφορτώσεις σε σύντομο χρόνο: ο διακομιστής επιτρέπει περιορισμένο αριθμό ανά λεπτό. Περιμένετε ένα λεπτό και δοκιμάστε ξανά τα αρχεία που απέτυχαν.",
         "Action": "Ενέργεια",
         "Add": "Προσθήκη",
@@ -58,7 +59,7 @@ OC.L10N.register(
         "Dashboard": "Πίνακας ελέγχου",
         "Delete": "Διαγραφή",
         "Depublish": "Αποδημοσίευση",
-        "Depublished on": "Αποδημοσιεύτηκε στις",
+        "Depublished on {date}": "Αποδημοσιεύτηκε στις {date}",
         "Depublished": "Αποδημοσιευμένο",
         "Depublished Publications": "Αποδημοσιευμένες Δημοσιεύσεις",
         "depublished": "αποδημοσιευμένο",
@@ -146,7 +147,7 @@ OC.L10N.register(
         "Publications by Category": "Δημοσιεύσεις ανά Κατηγορία",
         "Publish": "Δημοσίευση",
         "Published": "Δημοσιευμένο",
-        "Published on": "Δημοσιεύτηκε στις",
+        "Published on {date}": "Δημοσιεύτηκε στις {date}",
         "published": "δημοσιευμένο",
         "Published Publications": "Δημοσιευμένες Δημοσιεύσεις",
         "Quick filters": "Γρήγορα φίλτρα",
@@ -171,7 +172,7 @@ OC.L10N.register(
         "Select interval": "Επιλογή διαστήματος",
         "Settings": "Ρυθμίσεις",
         "Showing {showing} of {total} {type}": "Εμφάνιση {showing} από {total} {type}",
-        "Scheduled for": "Προγραμματισμένο για",
+        "Scheduled for {date}": "Προγραμματισμένο για {date}",
         "Slug": "Slug",
         "Sort by": "Ταξινόμηση κατά",
         "Status": "Κατάσταση",
@@ -264,8 +265,6 @@ OC.L10N.register(
         "Background": "Φόντο",
         "Catalog": "Κατάλογος",
         "Catalog edit": "Επεξεργασία καταλόγου",
-        "Catalog is being added...": "Ο κατάλογος προστίθεται...",
-        "Catalog is being edited...": "Ο κατάλογος επεξεργάζεται...",
         "Catalog successfully added": "Ο κατάλογος προστέθηκε με επιτυχία",
         "Catalog successfully edited": "Ο κατάλογος επεξεργάστηκε με επιτυχία",
         "Catalog:": "Κατάλογος:",
@@ -745,7 +744,8 @@ OC.L10N.register(
         "Add a register and a schema to the catalog to list its publications here.": "Προσθέστε ένα μητρώο και ένα σχήμα στον κατάλογο για να εμφανίζονται εδώ οι δημοσιεύσεις του.",
         "Open catalog": "Άνοιγμα καταλόγου",
         "Create your first catalog. It's the container your publications will live in. Choose the Publication register and the Publication schema, so the catalog lists the publications you add.": "Δημιουργήστε τον πρώτο σας κατάλογο. Είναι ο χώρος όπου θα βρίσκονται οι δημοσιεύσεις σας. Επιλέξτε το μητρώο Publication και το σχήμα Publication, ώστε ο κατάλογος να εμφανίζει τις δημοσιεύσεις που προσθέτετε.",
-        "Manage your publications and their status": "Διαχειριστείτε τις δημοσιεύσεις σας και την κατάστασή τους"
+        "Manage your publications and their status": "Διαχειριστείτε τις δημοσιεύσεις σας και την κατάστασή τους",
+        "Fields": "Πεδία"
     },
     "nplurals=2; plural=(n != 1);"
 )

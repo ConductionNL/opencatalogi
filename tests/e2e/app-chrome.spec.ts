@@ -2,7 +2,8 @@
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
- * The bottom-left app chrome, in a browser (ADR-114).
+ * The bottom-left app chrome, in a browser (ADR-114, with the Advanced foldout of
+ * ADR-126 and its Documentation exception, openspec navigation-advanced-foldout).
  *
  * gate-107 reads the manifest and can prove the entries are DECLARED. It
  * cannot prove they RENDER, and this programme has already produced three
@@ -57,7 +58,7 @@ async function dismissSetupWizard(page: Page): Promise<void> {
 	await expect(modal).toHaveCount(0, { timeout: 15_000 })
 }
 
-test.describe('app chrome (ADR-114)', () => {
+test.describe('app chrome (ADR-114, ADR-126)', () => {
 	test.beforeEach(async ({ page }) => {
 		await page.goto(`${APP_BASE}/`, { waitUntil: 'domcontentloaded' })
 		await expect(page.locator('[data-testid="cn-nav"]')).toBeVisible({
@@ -66,38 +67,44 @@ test.describe('app chrome (ADR-114)', () => {
 		await dismissSetupWizard(page)
 	})
 
-	test('the footer reads Documentation, Store, Features & roadmap, then Restart tutorial', async ({
+	test('Advanced holds Documentation, then Store, Reports, Features & roadmap and Flows', async ({
 		page,
 	}) => {
-		const footer = page.locator(
-			'[data-testid="cn-nav"] .cn-app-nav__footer-list',
-		)
-		await expect(footer).toBeAttached({ timeout: 15_000 })
+		const nav = page.locator('[data-testid="cn-nav"]')
+		const settings = nav.locator('[data-testid="cn-nav-settings"]')
+		await expect(settings).toBeAttached({ timeout: 15_000 })
 
-		const rows = footer.locator('li')
-		const texts = (await rows.allInnerTexts())
-			.map((t) => t.trim())
-			.filter(Boolean)
+		// ADR-126 orders Store > Reports > Features & roadmap > Flows in the
+		// foldout. Documentation belongs in the footer there; it sits in the
+		// foldout for this release while the docs site is being corrected.
+		// There is no Restart tutorial entry: the replay lives in Personal
+		// settings (ADR-126 Decision 5).
+		const ids = [
+			'Documentation',
+			'StoreMenu',
+			'ReportsMenu',
+			'FeaturesRoadmapMenu',
+			'FlowsMenu',
+		]
+		const order = await settings
+			.locator('[data-testid^="cn-nav-entry-"]')
+			.evaluateAll((rows) =>
+				rows.map((row) =>
+					row.getAttribute('data-testid')?.replace('cn-nav-entry-', ''),
+				),
+			)
+		expect(order.filter((id) => ids.includes(id ?? ''))).toEqual(ids)
 
-		// The footer ran 1/2/3, which left no room between Documentation and
-		// Features & roadmap for Reports to sit where ADR-114 puts it, so it was
-		// renumbered to the fleet's 90/95/100. Restart tutorial keeps its place
-		// at the END: it is a re-entry into the walkthrough rather than a
-		// destination, so it does not belong among the three.
-		const seen = texts.filter((t) =>
-			/Documentation|Store|Reports|roadmap|tutorial/i.test(t),
-		)
-		expect(seen.length).toBe(4)
-		expect(seen[0]).toMatch(/Documentation/i)
-		expect(seen[1]).toMatch(/Store/i)
-		expect(seen[2]).toMatch(/roadmap/i)
-		expect(seen[3]).toMatch(/tutorial/i)
-
-		for (const row of await rows.all()) {
+		for (const id of ids) {
+			const row = settings.locator(`[data-testid="cn-nav-entry-${id}"]`)
 			await expect(
 				row.locator('svg, .material-design-icon').first(),
 			).toBeAttached()
 		}
+		// None of them is left in the footer list.
+		await expect(
+			nav.locator('.cn-app-nav__footer-list [data-testid^="cn-nav-entry-"]'),
+		).toHaveCount(0)
 	})
 
 	test('Reports lists all three reports', async ({ page }) => {
@@ -208,13 +215,10 @@ test.describe('app chrome (ADR-114)', () => {
 	test('Store opens the hosted store surface, which this app writes no backend for', async ({
 		page,
 	}) => {
-		const footer = page.locator(
-			'[data-testid="cn-nav"] .cn-app-nav__footer-list',
-		)
-		await footer
-			.getByRole('link', { name: /^Store$/ })
-			.first()
-			.click()
+		const nav = page.locator('[data-testid="cn-nav"]')
+		// Store sits in the Advanced foldout, so open it first.
+		await nav.locator('[data-testid="cn-nav-settings"]').click()
+		await nav.locator('[data-testid="cn-nav-entry-StoreMenu"] a').first().click()
 
 		await expect(page).toHaveURL(/\/apps\/opencatalogi\/store(\?|$)/, {
 			timeout: 15_000,

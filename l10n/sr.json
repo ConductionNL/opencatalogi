@@ -8,6 +8,7 @@
         "Scheduled Publications": "Заказане Објаве",
         "No scheduled publications": "Нема заказаних објава",
         "Never go live": "Никада неће бити објављене",
+        "Without a status": "Без статуса",
         "Too many uploads in a short time: the server allows a limited number per minute. Wait a minute, then retry the files that failed.": "Превише отпремања у кратком времену: сервер дозвољава ограничен број у минути. Сачекајте минут, а затим поново покушајте са датотекама које нису успеле.",
         "Action": "Радња",
         "Add": "Додај",
@@ -57,7 +58,7 @@
         "Dashboard": "Контролна табла",
         "Delete": "Обриши",
         "Depublish": "Депубликуј",
-        "Depublished on": "Депубликовано дана",
+        "Depublished on {date}": "Депубликовано дана {date}",
         "Depublished": "Депубликовано",
         "Depublished Publications": "Депубликоване Објаве",
         "depublished": "депубликовано",
@@ -145,7 +146,7 @@
         "Publications by Category": "Објаве по категорији",
         "Publish": "Објави",
         "Published": "Објављено",
-        "Published on": "Објављено дана",
+        "Published on {date}": "Објављено дана {date}",
         "published": "објављено",
         "Published Publications": "Објављене Објаве",
         "Quick filters": "Брзи филтери",
@@ -170,7 +171,7 @@
         "Select interval": "Изабери интервал",
         "Settings": "Подешавања",
         "Showing {showing} of {total} {type}": "Приказује се {showing} од {total} {type}",
-        "Scheduled for": "Заказано за",
+        "Scheduled for {date}": "Заказано за {date}",
         "Slug": "Slug",
         "Sort by": "Сортирај по",
         "Status": "Статус",
@@ -263,8 +264,6 @@
         "Background": "Позадина",
         "Catalog": "Каталог",
         "Catalog edit": "Уређивање каталога",
-        "Catalog is being added...": "Каталог се додаје...",
-        "Catalog is being edited...": "Каталог се уређује...",
         "Catalog successfully added": "Каталог је успешно додат",
         "Catalog successfully edited": "Каталог је успешно уређен",
         "Catalog:": "Каталог:",
@@ -744,7 +743,8 @@
         "Add a register and a schema to the catalog to list its publications here.": "Додајте регистар и схему каталогу да би се овде приказале његове објаве.",
         "Open catalog": "Отвори каталог",
         "Create your first catalog. It's the container your publications will live in. Choose the Publication register and the Publication schema, so the catalog lists the publications you add.": "Направите свој први каталог. То је контејнер у којем ће бити ваше објаве. Изаберите регистар Publication и схему Publication како би каталог приказивао објаве које додате.",
-        "Manage your publications and their status": "Управљајте својим публикацијама и њиховим статусом"
+        "Manage your publications and their status": "Управљајте својим публикацијама и њиховим статусом",
+        "Fields": "Поља"
     },
     "plurals": {}
 }

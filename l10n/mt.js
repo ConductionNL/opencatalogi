@@ -9,6 +9,7 @@ OC.L10N.register(
         "Scheduled Publications": "Pubblikazzjonijiet Skedati",
         "No scheduled publications": "L-ebda pubblikazzjoni skedata",
         "Never go live": "Qatt ma jiġu ppubblikati",
+        "Without a status": "Mingħajr status",
         "Too many uploads in a short time: the server allows a limited number per minute. Wait a minute, then retry the files that failed.": "Wisq uploads f'ħin qasir: is-server jippermetti numru limitat kull minuta. Stenna minuta, imbagħad erġa' pprova l-fajls li fallew.",
         "Action": "Azzjoni",
         "Add": "Żid",
@@ -58,7 +59,7 @@ OC.L10N.register(
         "Dashboard": "Dashboard",
         "Delete": "Ħassar",
         "Depublish": "Depubblika",
-        "Depublished on": "Depubblikata fi",
+        "Depublished on {date}": "Depubblikata fi {date}",
         "Depublished": "Depubblikata",
         "Depublished Publications": "Pubblikazzjonijiet Depubblikati",
         "depublished": "depubblikata",
@@ -146,7 +147,7 @@ OC.L10N.register(
         "Publications by Category": "Pubblikazzjonijiet skont il-Kategorija",
         "Publish": "Ippubblika",
         "Published": "Pubblikata",
-        "Published on": "Pubblikata fi",
+        "Published on {date}": "Pubblikata fi {date}",
         "published": "pubblikata",
         "Published Publications": "Pubblikazzjonijiet Pubblikati",
         "Quick filters": "Filtri mgħaġġla",
@@ -171,7 +172,7 @@ OC.L10N.register(
         "Select interval": "Agħżel l-intervall",
         "Settings": "Issettjar",
         "Showing {showing} of {total} {type}": "Qed jintwerew {showing} minn {total} {type}",
-        "Scheduled for": "Skedat għal",
+        "Scheduled for {date}": "Skedat għal {date}",
         "Slug": "Slug",
         "Sort by": "Issortja skont",
         "Status": "Status",
@@ -264,8 +265,6 @@ OC.L10N.register(
         "Background": "Sfond",
         "Catalog": "Katalgu",
         "Catalog edit": "Editjar tal-katalgu",
-        "Catalog is being added...": "Il-katalgu qed jiġi miżjud...",
-        "Catalog is being edited...": "Il-katalgu qed jiġi editjat...",
         "Catalog successfully added": "Il-katalgu ġie miżjud b'suċċess",
         "Catalog successfully edited": "Il-katalgu ġie editjat b'suċċess",
         "Catalog:": "Katalgu:",
@@ -745,7 +744,8 @@ OC.L10N.register(
         "Add a register and a schema to the catalog to list its publications here.": "Żid reġistru u skema mal-katalgu biex il-pubblikazzjonijiet tiegħu jidhru hawn.",
         "Open catalog": "Iftaħ il-katalgu",
         "Create your first catalog. It's the container your publications will live in. Choose the Publication register and the Publication schema, so the catalog lists the publications you add.": "Oħloq l-ewwel katalgu tiegħek. Huwa l-kontenitur fejn se jkunu l-pubblikazzjonijiet tiegħek. Agħżel ir-reġistru Publication u l-iskema Publication, biex il-katalgu juri l-pubblikazzjonijiet li żżid.",
-        "Manage your publications and their status": "Immaniġġja l-pubblikazzjonijiet tiegħek u l-istatus tagħhom"
+        "Manage your publications and their status": "Immaniġġja l-pubblikazzjonijiet tiegħek u l-istatus tagħhom",
+        "Fields": "Oqsma"
     },
     "nplurals=2; plural=(n != 1);"
 )

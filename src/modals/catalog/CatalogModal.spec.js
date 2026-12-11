@@ -94,3 +94,236 @@ describe('CatalogModal schema dropdown', () => {
 		])
 	})
 })
+
+describe('CatalogModal save and publish', () => {
+	const { objectStore } = jest.requireMock('../../store/store.js')
+
+	/**
+	 * The component state saveCatalog and togglePublished read, for an edited catalogue, without mounting the dialog.
+	 *
+	 * @param {string} [published] The catalogue's publication date.
+	 * @return {object} The `this` for saveCatalog and togglePublished.
+	 */
+	function editContext(published) {
+		return {
+			isEdit: true,
+			isSaving: false,
+			isPublishing: false,
+			publishError: '',
+			catalogi: {
+				id: 'cat-1',
+				title: 'WOO',
+				slug: 'woo',
+				status: { id: 'stable', label: 'Stable' },
+				filters: {},
+				published,
+			},
+			selectedOrganization: null,
+			selectedRegisters: [{ id: 1 }],
+			selectedSchemas: [{ id: 10 }],
+			closeModal: jest.fn(),
+		}
+	}
+
+	/** A promise the test resolves or rejects itself. */
+	function held() {
+		let resolve
+		let reject
+		const promise = new Promise((res, rej) => {
+			resolve = res
+			reject = rej
+		})
+		return { promise, resolve, reject }
+	}
+
+	beforeEach(() => {
+		jest.useFakeTimers()
+		objectStore.updateObject = jest.fn(() => Promise.resolve({}))
+		objectStore.patchObject = jest.fn(() => Promise.resolve({}))
+	})
+
+	afterEach(() => {
+		jest.useRealTimers()
+		delete objectStore.updateObject
+		delete objectStore.patchObject
+	})
+
+	it('locks the dialog while a save runs, and closes it after a saved edit', async () => {
+		const request = held()
+		objectStore.updateObject = jest.fn(() => request.promise)
+		const context = editContext()
+
+		const saving = CatalogModal.methods.saveCatalog.call(context)
+		expect(context.isSaving).toBe(true)
+
+		request.resolve({})
+		await saving
+		expect(context.isSaving).toBe(false)
+		jest.advanceTimersByTime(2000)
+		expect(context.closeModal).toHaveBeenCalled()
+	})
+
+	it('unlocks the dialog and stays open when the save fails', async () => {
+		objectStore.updateObject = jest.fn(() => Promise.reject(new Error('500')))
+		const context = editContext()
+
+		await CatalogModal.methods.saveCatalog.call(context)
+
+		expect(context.isSaving).toBe(false)
+		jest.advanceTimersByTime(2000)
+		expect(context.closeModal).not.toHaveBeenCalled()
+	})
+
+	it('keeps the publication date on a save', async () => {
+		const context = editContext('2026-01-01T00:00:00+00:00')
+
+		await CatalogModal.methods.saveCatalog.call(context)
+
+		expect(objectStore.updateObject.mock.calls[0][2].published).toBe(
+			'2026-01-01T00:00:00+00:00',
+		)
+	})
+
+	it('publishes by setting only the date, leaving the form open and editable', async () => {
+		jest.setSystemTime(new Date('2026-12-09T10:00:00.000Z'))
+		const request = held()
+		objectStore.patchObject = jest.fn(() => request.promise)
+		const context = editContext()
+		context.isPublished = false
+
+		const publishing = CatalogModal.methods.togglePublished.call(context)
+		expect(context.isPublishing).toBe(true)
+		expect(context.isSaving).toBe(false)
+		expect(objectStore.patchObject).toHaveBeenCalledWith('catalog', 'cat-1', {
+			published: '2026-12-09T10:00:00.000Z',
+		})
+
+		request.resolve({ id: 'cat-1', published: '2026-12-09T10:00:00+00:00' })
+		await publishing
+		expect(context.isPublishing).toBe(false)
+		// The button reads the stored date at once, and the dialog stays open.
+		expect(context.catalogi.published).toBe('2026-12-09T10:00:00+00:00')
+		expect(context.catalogi.title).toBe('WOO')
+		jest.advanceTimersByTime(2000)
+		expect(context.closeModal).not.toHaveBeenCalled()
+		expect(objectStore.updateObject).not.toHaveBeenCalled()
+	})
+
+	it('depublishes by clearing only the date', async () => {
+		objectStore.patchObject = jest.fn(() =>
+			Promise.resolve({ id: 'cat-1', published: null }),
+		)
+		const context = editContext('2026-01-01T00:00:00+00:00')
+		context.isPublished = true
+
+		await CatalogModal.methods.togglePublished.call(context)
+
+		expect(objectStore.patchObject).toHaveBeenCalledWith('catalog', 'cat-1', {
+			published: null,
+		})
+		expect(context.catalogi.published).toBeNull()
+	})
+
+	it('says so when publishing fails, and keeps the date as it was', async () => {
+		objectStore.patchObject = jest.fn(() => Promise.reject(new Error('500')))
+		const context = editContext()
+		context.isPublished = false
+
+		await CatalogModal.methods.togglePublished.call(context)
+
+		expect(context.publishError).toBe('The catalog could not be published.')
+		expect(context.catalogi.published).toBeUndefined()
+		expect(context.isPublishing).toBe(false)
+	})
+
+	it('leaves the form alone when the dialog moved on before the publish returned', async () => {
+		const request = held()
+		objectStore.patchObject = jest.fn(() => request.promise)
+		const context = editContext()
+		context.isPublished = false
+
+		const publishing = CatalogModal.methods.togglePublished.call(context)
+		context.catalogi = { id: '', title: '' }
+		request.resolve({ id: 'cat-1', published: '2026-12-09T10:00:00+00:00' })
+		await publishing
+
+		expect(context.catalogi).toEqual({ id: '', title: '' })
+	})
+
+	it('keeps the form, Save and Publish after a failed save, with the edits, so it can be saved again', async () => {
+		const getState = objectStore.getState
+		const getActiveObject = objectStore.getActiveObject
+		objectStore.getState = () => ({
+			success: false,
+			error: 'Failed to update catalog object',
+		})
+		objectStore.getActiveObject = () => ({
+			id: 'cat-1',
+			title: 'WOO',
+			slug: 'woo',
+			status: 'stable',
+			registers: [],
+			schemas: [],
+		})
+		try {
+			const wrapper = mountModal()
+			await wrapper.vm.$nextTick()
+
+			expect(wrapper.find('.form-group').exists()).toBe(true)
+			expect(wrapper.find('[data-testid="catalog-save"]').exists()).toBe(true)
+			const publish = wrapper.find('[data-testid="catalog-publish"]')
+			expect(publish.exists()).toBe(true)
+			expect(publish.attributes('disabled')).toBeUndefined()
+		} finally {
+			objectStore.getState = getState
+			objectStore.getActiveObject = getActiveObject
+		}
+	})
+
+	it('gives no publish error to a dialog that moved on before the publish failed', async () => {
+		const request = held()
+		objectStore.patchObject = jest.fn(() => request.promise)
+		const context = editContext()
+		context.isPublished = false
+
+		const publishing = CatalogModal.methods.togglePublished.call(context)
+		context.catalogi = { id: '', title: '' }
+		request.reject(new Error('500'))
+		await publishing
+
+		expect(context.publishError).toBe('')
+	})
+
+	it('reads a past date as published and a future or missing one as not', () => {
+		const isPublished = (published) =>
+			CatalogModal.computed.isPublished.call({ catalogi: { published } })
+
+		expect(isPublished('2020-01-01T00:00:00.000Z')).toBe(true)
+		expect(isPublished('2999-01-01T00:00:00.000Z')).toBe(false)
+		expect(isPublished(undefined)).toBe(false)
+	})
+
+	it('draws the dialog locked while a save runs: no close, Cancel and Save disabled, the fields read-only', async () => {
+		const wrapper = mountModal()
+		const modal = () => wrapper.findComponent({ name: 'NcModal' })
+		const cancel = () => wrapper.find('.modalCloseButton')
+		const save = () => wrapper.find('[data-testid="catalog-save"]')
+		const fields = () =>
+			wrapper
+				.findAllComponents({ name: 'NcTextField' })
+				.map((field) => field.vm.$attrs.disabled ?? field.props('disabled'))
+
+		expect(modal().vm.$attrs.noClose).toBe(false)
+		expect(cancel().attributes('disabled')).toBeUndefined()
+
+		// The dialog mixes <script setup> with options, so write its reactive data directly.
+		wrapper.vm.$.data.isSaving = true
+		await wrapper.vm.$nextTick()
+
+		expect(modal().vm.$attrs.noClose).toBe(true)
+		expect(cancel().attributes('disabled')).toBeDefined()
+		expect(save().attributes('disabled')).toBeDefined()
+		expect(fields().length).toBeGreaterThan(0)
+		expect(fields().every((disabled) => disabled === true)).toBe(true)
+	})
+})

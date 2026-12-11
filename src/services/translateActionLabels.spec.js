@@ -42,7 +42,6 @@ describe('Publications "File list" row action', () => {
 	it('places File list, Publish and Depublish between the built-in Edit and Copy', () => {
 		expect(page('Publications').config.actions).toBeUndefined()
 		expect(publicationActions(manifest.pages)).toEqual([
-			'builtin:view',
 			'builtin:edit',
 			expect.objectContaining({ id: 'file-list' }),
 			expect.objectContaining({ id: 'publish' }),
@@ -52,11 +51,11 @@ describe('Publications "File list" row action', () => {
 		])
 	})
 
-	it('keeps the built-in view, edit, copy and delete actions enabled', () => {
+	it('keeps the built-in edit, copy and delete actions enabled, and View off', () => {
 		const toggles = page('Publications').config.actionToggles
 
-		// View is on by default; only an explicit false would turn it off.
-		expect(toggles.showViewAction).not.toBe(false)
+		// View opened the same object dialog as Edit (PTD-001); it is on by default, so it is turned off.
+		expect(toggles.showViewAction).toBe(false)
 		expect(toggles.showEditAction).toBe(true)
 		expect(toggles.showCopyAction).toBe(true)
 		expect(toggles.showDeleteAction).toBe(true)
