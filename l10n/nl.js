@@ -1159,6 +1159,7 @@ OC.L10N.register(
         "Research reports": "Onderzoeksrapporten",
         "Individual decisions": "Beschikkingen",
         "Complaint rulings": "Klachtoordelen",
+        "%s must be a date, such as 2026-04-01.": "%s moet een datum zijn, zoals 2026-04-01.",
         "%s must be a date, such as 2026-04-01, or a number.": "%s moet een datum zijn, zoals 2026-04-01, of een getal.",
         "Publish again": "Opnieuw publiceren",
         "Withdraw": "Terugtrekken",

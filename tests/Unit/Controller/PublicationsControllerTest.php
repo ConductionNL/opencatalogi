@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Unit\Controller;
 
 use OCA\OpenCatalogi\Controller\PublicationsController;
+use OCA\OpenCatalogi\Exception\MalformedSearchParameterException;
 use OCA\OpenCatalogi\Service\CatalogiService;
 use OCA\OpenCatalogi\Service\PublicationQueryService;
 use OCA\OpenCatalogi\Service\PublicationService;
@@ -267,6 +268,29 @@ class PublicationsControllerTest extends TestCase {
 
 		$this->assertInstanceOf(JSONResponse::class, $response);
 		$this->assertEquals(200, $response->getStatus());
+	}
+
+	/**
+	 * PHF-006: a `_statusDate` bound that is no date answers 400 and names the bound,
+	 * rather than a 500 or a list the bound silently widened.
+	 */
+	public function testIndexAnswers400ForAStatusDateThatIsNoDate(): void {
+		$this->mockObjectService();
+		$this->catalogiService->method('getCatalogBySlug')
+			->willReturn(['title' => 'Test Catalog', 'schemas' => [1], 'registers' => [1]]);
+		$this->request->method('getParams')->willReturn(['_status' => 'published', '_statusDate' => ['lte' => 'soon']]);
+		$this->request->server = [];
+
+		$this->queryService = $this->newQueryServiceDouble();
+		$this->queryService->method('buildCatalogSearchQuery')
+			->willThrowException(new MalformedSearchParameterException(parameter: '_statusDate[lte]'));
+		$this->controller = $this->newControllerWithQueryService();
+
+		$response = $this->controller->index('test-catalog');
+
+		$this->assertEquals(400, $response->getStatus());
+		$this->assertSame('_statusDate[lte]', $response->getData()['parameter']);
+		$this->assertSame('%s must be a date, such as 2026-04-01.', $response->getData()['error']);
 	}
 
 	public function testIndexReturns500OnException(): void {

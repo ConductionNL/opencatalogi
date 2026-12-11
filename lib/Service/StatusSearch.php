@@ -33,10 +33,10 @@ final class StatusSearch {
 	/**
 	 * Constructor.
 	 *
-	 * @param array{0: string, 1: string} $fields        The publication and depublication date property.
-	 * @param object                      $objectService OpenRegister's ObjectService.
-	 * @param string                      $now           The current moment, ISO 8601 in UTC.
-	 * @param array{gte?: string, lte?: string} $range  The date range, possibly empty.
+	 * @param array{0: string, 1: string|null}  $fields        The publication date property, and the depublication date property or null.
+	 * @param object                            $objectService OpenRegister's ObjectService.
+	 * @param string                            $now           The current moment, ISO 8601 in UTC.
+	 * @param array{gte?: string, lte?: string} $range         The date range, possibly empty.
 	 *
 	 * @return void
 	 *

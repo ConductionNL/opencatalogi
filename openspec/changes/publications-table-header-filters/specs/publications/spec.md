@@ -5,14 +5,18 @@
 ### Requirement: The publications table filters on publication status (PHF-001)
 
 The catalogue endpoint `/api/{catalogSlug}` SHALL take a `_status` parameter naming one or more of `concept`,
-`scheduled`, `published` and `depublished`, in any case, as one value, a list or a comma-separated string, and SHALL
-return only the objects in one of those statuses, with totals and pages to match. With P the publication date and D
-the depublication date, an object SHALL be Depublished when D is set and on or before now, whatever P is; otherwise
-Concept when P is not set, Scheduled when P is after now and Published when P is on or before now. Each schema SHALL be
-read under its own date names, `publicationDate`/`depublicationDate` or `publicatiedatum`/`depublicatiedatum`; a
-schema with neither has no status and SHALL be left out of a status filter. Unknown values SHALL be ignored. The
-status filter SHALL apply on top of the caller's read rights and other filters. The publications table's Status
-column SHALL offer the four statuses as a header filter, labelled in the user's language, that sends `_status`.
+`scheduled`, `published`, `depublished` and `invalid` (never goes live, PHF-005), in any case, as one value, a list
+or a comma-separated string, and SHALL return only the objects in one of those statuses, with totals and pages to
+match. With P the publication date and D the depublication date, an object SHALL be Depublished when D is set and on or
+before now, whatever P is; otherwise Concept when P is not set, Scheduled when P is after now and the window does not
+close before it opens (PHF-005), and Published when P is on or before now. A date-only value SHALL count from the start
+of its day in UTC. Each schema SHALL be read under its own date names, each resolved on its own: the publication date
+`publicationDate`, else `publicatiedatum`, and the depublication date `depublicationDate`, else
+`depublicatiedatum`, or none, in which case nothing of the schema is depublished. A schema without a publication date
+has no status and SHALL be left out of a status filter. Unknown values SHALL be ignored. The status filter SHALL apply
+on top of the caller's read rights and other filters, never widening them: of the caller's bound and the status's on
+the same date the narrower SHALL hold. The publications table's Status column SHALL offer the statuses as a header
+filter, labelled in the user's language, that sends `_status`.
 
 #### Scenario: Only published publications
 
@@ -38,6 +42,14 @@ column SHALL offer the four statuses as a header filter, labelled in the user's 
 - **THEN** the published objects of both SHALL be listed
 
 > @e2e exclude Asserted by PublicationStatusFilterTest with a schema of each kind.
+
+#### Scenario: A status on top of the caller's own date filter
+
+- **GIVEN** a request for publications with a publication date up to 2020-01-01
+- **WHEN** it also asks for the status Published
+- **THEN** only publications published up to 2020-01-01 SHALL be listed, not every published one
+
+> @e2e exclude Asserted by PublicationStatusFilterTest (the status comes on top of the caller's own filters).
 
 ### Requirement: The publications table filters on name and update time (PHF-002)
 
@@ -116,7 +128,9 @@ these objects off those whose P and D both lie after now.
 
 Under its options the status filter SHALL offer a from and to date, sent as `_statusDate[gte]` and `_statusDate[lte]`.
 The range SHALL narrow Scheduled and Published to a publication date within it and Depublished to a depublication date
-within it, a bare from date counting from the start of its day and a bare to date to its end. It SHALL take part only
+within it, a bare from date counting from the start of its day and a bare to date to its end. A bound that is neither a
+date (`2024-01-01`) nor an ISO 8601 date and time SHALL be refused with a 400 that names it, rather than ignored. It
+SHALL take part only
 while Scheduled, Published or Depublished is chosen; otherwise its dates SHALL be disabled and say which statuses
 take a date. Concept and Never goes live SHALL NOT be narrowed by it. The active-filter chip SHALL name the range.
 
@@ -128,6 +142,15 @@ take a date. Concept and Never goes live SHALL NOT be narrowed by it. The active
 - **AND** the chip SHALL read "Status: Published, 2024-01-01 to 2024-12-31"
 
 > @e2e exclude Asserted by PublicationStatusFilterTest and the CnColumnFilterPopover and columnFilters specs; checked against the seeded WOO catalogue (3 published in 2024).
+
+#### Scenario: A bound that is no date
+
+- **GIVEN** a request for Published publications
+- **WHEN** its `_statusDate[lte]` is `tomorrow`
+- **THEN** the endpoint SHALL answer 400, naming `_statusDate[lte]`
+- **AND** it SHALL NOT list the publications as if no bound were given
+
+> @e2e exclude Asserted by PublicationStatusFilterTest, PublicationQueryServiceTest and PublicationsControllerTest.
 
 #### Scenario: The dates wait for a dated status
 

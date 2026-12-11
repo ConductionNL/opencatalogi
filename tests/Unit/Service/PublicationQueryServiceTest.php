@@ -36,6 +36,7 @@ declare(strict_types=1);
 
 namespace Unit\Service;
 
+use OCA\OpenCatalogi\Exception\MalformedSearchParameterException;
 use OCA\OpenCatalogi\Service\PublicationQueryService;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService;
@@ -584,6 +585,62 @@ class PublicationQueryServiceTest extends TestCase {
 			$this->assertSame(20, $query['_register']);
 		}
 	}//end testCatalogSearchQueryNeverEmitsAScalarSchemaWithoutAScalarRegister()
+
+	/**
+	 * PHF-001/PHF-006: `_status` and `_statusDate` never reach OpenRegister as
+	 * properties; they come back as the status's condition on the date it is about,
+	 * within the range.
+	 *
+	 * @return void
+	 */
+	public function testCatalogSearchQueryTurnsTheStatusIntoItsCondition(): void {
+		$this->container->method('get')->willReturn($this->datedSchemaMapper());
+
+		$query = $this->service->buildCatalogSearchQuery(
+			catalog: ['schemas' => [28], 'registers' => [20]],
+			queryParams: ['_status' => 'published', '_statusDate' => ['gte' => '2024-01-01']],
+			objectService: new FakeSearchObjectService()
+		);
+
+		$this->assertArrayNotHasKey('_status', $query);
+		$this->assertArrayNotHasKey('_statusDate', $query);
+		$this->assertSame('2024-01-01T00:00:00Z', $query['publicatiedatum']['gte']);
+		$this->assertArrayHasKey('lte', $query['publicatiedatum']);
+		$this->assertSame(20, $query['_register']);
+	}//end testCatalogSearchQueryTurnsTheStatusIntoItsCondition()
+
+	/**
+	 * PHF-006: a `_statusDate` bound that is no date is refused, naming the bound,
+	 * rather than silently widening the list.
+	 *
+	 * @return void
+	 */
+	public function testCatalogSearchQueryRefusesAStatusDateThatIsNoDate(): void {
+		$this->expectException(MalformedSearchParameterException::class);
+
+		$this->service->buildCatalogSearchQuery(
+			catalog: ['schemas' => [28], 'registers' => [20]],
+			queryParams: ['_status' => 'published', '_statusDate' => ['lte' => 'tomorrow']],
+			objectService: new FakeSearchObjectService()
+		);
+	}//end testCatalogSearchQueryRefusesAStatusDateThatIsNoDate()
+
+	/**
+	 * A SchemaMapper whose schemas name their dates in Dutch.
+	 *
+	 * @return object The SchemaMapper.
+	 */
+	private function datedSchemaMapper(): object {
+		return new class {
+			public function find(int $id): object {
+				return new class {
+					public function getProperties(): array {
+						return ['titel' => [], 'publicatiedatum' => [], 'depublicatiedatum' => []];
+					}
+				};
+			}
+		};
+	}//end datedSchemaMapper()
 
 	/**
 	 * The public catalog API (`/api/{catalogSlug}`) passes a caller's `_order` through untouched for a single-register catalog,

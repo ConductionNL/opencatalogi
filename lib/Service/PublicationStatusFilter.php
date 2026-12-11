@@ -21,15 +21,14 @@
 
 namespace OCA\OpenCatalogi\Service;
 
-use DateTimeImmutable;
-use DateTimeZone;
+use OverflowException;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 
 /**
- * Turns the `_status` request parameter of a catalogue search into OpenRegister
- * filters, after the status table the publications table shows (P is the
- * publication date, D the depublication date):
+ * Turns the statuses of a catalogue request ({@see PublicationStatusRequest})
+ * into OpenRegister filters, after the status table the publications table shows
+ * (P is the publication date, D the depublication date):
  *
  *   Depublished      D set and D <= now, whatever P is
  *   Concept          P not set and not depublished
@@ -39,70 +38,49 @@ use Psr\Log\LoggerInterface;
  *
  * OpenRegister's search has no OR, and "not depublished" is "D not set or D > now".
  * So a status other than Depublished is one plain condition minus the depublished
- * objects, which this class looks up by id first. Nor can it compare two fields,
- * so "never goes live" is read off the objects whose P and D both lie ahead. A
- * schema names its dates `publicationDate`/`depublicationDate` or
- * `publicatiedatum`/`depublicatiedatum`; a schema with neither has no status, so
- * a status filter leaves it out.
- *
- * `_statusDate[gte]` and `_statusDate[lte]` narrow Scheduled and Published to a
- * publication date in that range, and Depublished to a depublication date in it.
+ * objects, which this class looks up by id first, once per group of schemas. Nor
+ * can it compare two fields, so "never goes live" is read off the objects whose P
+ * and D both lie ahead. Every lookup applies the caller's read rights, as the
+ * search itself does, and reads every page of its answer.
  *
  * @spec openspec/changes/publications-table-header-filters/specs/publications/spec.md#requirement-the-publications-table-filters-on-publication-status-phf-001
  */
 final class PublicationStatusFilter {
 
 	/**
-	 * The request parameter that names the statuses to keep.
-	 *
-	 * @var string
-	 */
-	public const PARAM = '_status';
-
-	/**
-	 * The request parameter that holds the date range, as `[gte]` and `[lte]`.
-	 *
-	 * @var string
-	 */
-	public const DATE_PARAM = '_statusDate';
-
-	/**
-	 * The statuses a request may ask for.
-	 *
-	 * @var string[]
-	 */
-	private const STATUSES = ['concept', 'scheduled', 'published', 'depublished', 'invalid'];
-
-	/**
-	 * The statuses a date range narrows, by the date each is about.
-	 *
-	 * @var array<string, int>
-	 */
-	private const RANGED = ['scheduled' => 0, 'published' => 0, 'depublished' => 1];
-
-	/**
-	 * The publication and depublication date property of a schema, the English pair first.
-	 *
-	 * @var array<int, array{0: string, 1: string}>
-	 */
-	private const DATE_FIELDS = [
-		['publicationDate', 'depublicationDate'],
-		['publicatiedatum', 'depublicatiedatum'],
-	];
-
-	/**
-	 * A uuid no object has: the narrowing for a filter that matches nothing.
-	 *
-	 * @var string
-	 */
-	private const NO_MATCH = '00000000-0000-0000-0000-000000000000';
-
-	/**
-	 * The most ids one lookup reads.
+	 * The objects one page of a lookup reads.
 	 *
 	 * @var int
 	 */
-	private const ID_LIMIT = 10000;
+	private const PAGE_SIZE = 10000;
+
+	/**
+	 * The most pages a lookup reads before it refuses to answer with part of the objects.
+	 *
+	 * @var int
+	 */
+	private const MAX_PAGES = 100;
+
+	/**
+	 * The search conditions.
+	 *
+	 * @var PublicationStatusQuery
+	 */
+	private readonly PublicationStatusQuery $query;
+
+	/**
+	 * The schemas' date properties.
+	 *
+	 * @var PublicationStatusSchemas
+	 */
+	private readonly PublicationStatusSchemas $schemas;
+
+	/**
+	 * The uuids a lookup found, by the lookup, so a set several statuses share is read once.
+	 *
+	 * @var array<string, string[]>
+	 */
+	private array $lookups = [];
 
 	/**
 	 * Constructor.
@@ -115,91 +93,29 @@ final class PublicationStatusFilter {
 	 * @spec openspec/changes/publications-table-header-filters/specs/publications/spec.md#requirement-the-publications-table-filters-on-publication-status-phf-001
 	 */
 	public function __construct(
-		private readonly ContainerInterface $container,
+		ContainerInterface $container,
 		private readonly ?LoggerInterface $logger=null
 	) {
+		$this->query   = new PublicationStatusQuery();
+		$this->schemas = new PublicationStatusSchemas(container: $container, logger: $logger);
 
 	}//end __construct()
 
 	/**
-	 * The statuses a request asks for: one value, a list, or a comma-separated
-	 * string, in any case. Unknown values are left out.
-	 *
-	 * @param mixed $raw The `_status` request value.
-	 *
-	 * @return string[] The statuses, each once.
-	 *
-	 * @spec openspec/changes/publications-table-header-filters/specs/publications/spec.md#requirement-the-publications-table-filters-on-publication-status-phf-001
-	 */
-	public static function requestedStatuses(mixed $raw): array {
-		$values = $raw;
-		if (is_string($raw) === true) {
-			$values = explode(',', $raw);
-		}
-
-		if (is_array($values) === false) {
-			return [];
-		}
-
-		$statuses = [];
-		foreach ($values as $value) {
-			$status = strtolower(trim((string) $value));
-			if (in_array($status, self::STATUSES, true) === true && in_array($status, $statuses, true) === false) {
-				$statuses[] = $status;
-			}
-		}
-
-		return $statuses;
-
-	}//end requestedStatuses()
-
-	/**
-	 * The date range a request asks for, from its `_statusDate[gte]` and
-	 * `[lte]`, as moments in UTC. A bare date starts at the beginning of the day
-	 * for `gte` and ends at its end for `lte`; a value that is no date is left out.
-	 *
-	 * @param mixed $raw The `_statusDate` request value.
-	 *
-	 * @return array{gte?: string, lte?: string} The bounds.
-	 *
-	 * @spec openspec/changes/publications-table-header-filters/specs/publications/spec.md#requirement-the-status-filter-narrows-to-a-date-range-phf-006
-	 */
-	public static function requestedRange(mixed $raw): array {
-		if (is_array($raw) === false) {
-			return [];
-		}
-
-		$range = [];
-		foreach (['gte' => 'T00:00:00', 'lte' => 'T23:59:59'] as $bound => $dayTime) {
-			$value = $raw[$bound] ?? null;
-			if (is_array($value) === true) {
-				$value = reset($value);
-			}
-
-			$moment = self::moment(value: is_string($value) === true ? trim($value) : '', dayTime: $dayTime);
-			if ($moment !== null) {
-				$range[$bound] = $moment;
-			}
-		}
-
-		return $range;
-
-	}//end requestedRange()
-
-	/**
 	 * Narrow a catalogue search to the objects in one of the given statuses.
 	 *
-	 * One status over schemas that share their date names becomes the status's
-	 * condition on the search itself, minus the depublished objects. Several
-	 * statuses, schemas that name their dates differently, or "never goes live",
-	 * become the ids of the objects that match, since OpenRegister can neither
-	 * OR the conditions nor compare two dates.
+	 * Every status without a date range keeps every object of a schema with a
+	 * publication date. One status over schemas that share their date names
+	 * becomes the status's condition on the search itself, minus the depublished
+	 * objects. Several statuses, schemas that name their dates differently, or
+	 * "never goes live", become the ids of the objects that match, since
+	 * OpenRegister can neither OR the conditions nor compare two dates.
 	 *
 	 * @param array    $searchQuery   The catalogue search, as buildSearchQuery() made it.
-	 * @param string[] $statuses      The statuses to keep, from requestedStatuses().
+	 * @param string[] $statuses      The statuses to keep, from PublicationStatusRequest::statuses().
 	 * @param object   $objectService OpenRegister's ObjectService.
 	 * @param string   $now           The current moment, ISO 8601 in UTC.
-	 * @param array    $range         The date range, from requestedRange().
+	 * @param array    $range         The date range, from PublicationStatusRequest::range().
 	 *
 	 * @return array The narrowed search.
 	 *
@@ -210,9 +126,14 @@ final class PublicationStatusFilter {
 			return $searchQuery;
 		}
 
-		$groups = $this->schemaGroups(schemaIds: $this->scopeSchemas(searchQuery: $searchQuery));
+		$scope  = $this->query->scopeSchemas(searchQuery: $searchQuery);
+		$groups = $this->schemas->groups(schemaIds: $scope);
 		if ($groups === []) {
-			return $this->withUuidIn(searchQuery: $searchQuery, uuids: []);
+			return $this->query->withUuidIn(searchQuery: $searchQuery, uuids: []);
+		}
+
+		if ($range === [] && count($statuses) === count(PublicationStatusRequest::STATUSES)) {
+			return $this->withDatedSchemas(searchQuery: $searchQuery, scope: $scope, groups: $groups);
 		}
 
 		if (count($groups) === 1 && count($statuses) === 1 && $statuses[0] !== 'invalid') {
@@ -223,18 +144,64 @@ final class PublicationStatusFilter {
 			);
 		}
 
+		return $this->query->withUuidIn(
+			searchQuery: $searchQuery,
+			uuids: $this->uuidsInStatuses(
+				searchQuery: $searchQuery,
+				groups: $groups,
+				statuses: $statuses,
+				search: new StatusSearch(fields: $groups[0]['fields'], objectService: $objectService, now: $now, range: $range)
+			)
+		);
+
+	}//end apply()
+
+	/**
+	 * The uuids of the objects in any of the statuses, each group of schemas looked up on its own date names.
+	 *
+	 * @param array        $searchQuery The search.
+	 * @param array        $groups      The schemas with a publication date, grouped by their date names.
+	 * @param string[]     $statuses    The statuses.
+	 * @param StatusSearch $search      The services, the moment and the range; its dates are each group's.
+	 *
+	 * @return string[] The uuids, each once.
+	 *
+	 * @spec openspec/changes/publications-table-header-filters/specs/publications/spec.md#requirement-the-publications-table-filters-on-publication-status-phf-001
+	 */
+	private function uuidsInStatuses(array $searchQuery, array $groups, array $statuses, StatusSearch $search): array {
 		$uuids = [];
 		foreach ($groups as $group) {
-			$groupQuery = $this->forSchemas(searchQuery: $searchQuery, schemaIds: $group['schemas']);
-			$search     = new StatusSearch(fields: $group['fields'], objectService: $objectService, now: $now, range: $range);
+			$groupQuery  = $this->query->forSchemas(searchQuery: $searchQuery, schemaIds: $group['schemas']);
+			$groupSearch = new StatusSearch(fields: $group['fields'], objectService: $search->objectService, now: $search->now, range: $search->range);
 			foreach ($statuses as $status) {
-				$uuids = array_merge($uuids, $this->matchingUuids(searchQuery: $groupQuery, search: $search, status: $status));
+				$uuids = array_merge($uuids, $this->matchingUuids(searchQuery: $groupQuery, search: $groupSearch, status: $status));
 			}
 		}
 
-		return $this->withUuidIn(searchQuery: $searchQuery, uuids: array_values(array_unique($uuids)));
+		return array_values(array_unique($uuids));
 
-	}//end apply()
+	}//end uuidsInStatuses()
+
+	/**
+	 * A search kept to the schemas with a publication date, which every status covers.
+	 *
+	 * @param array $searchQuery The search.
+	 * @param int[] $scope       The schemas it covers.
+	 * @param array $groups      The schemas with a publication date, grouped.
+	 *
+	 * @return array The search.
+	 *
+	 * @spec openspec/changes/publications-table-header-filters/specs/publications/spec.md#requirement-the-publications-table-filters-on-publication-status-phf-001
+	 */
+	private function withDatedSchemas(array $searchQuery, array $scope, array $groups): array {
+		$dated = array_merge(...array_column($groups, 'schemas'));
+		if (count($dated) === count($scope)) {
+			return $searchQuery;
+		}
+
+		return $this->query->forSchemas(searchQuery: $searchQuery, schemaIds: $dated);
+
+	}//end withDatedSchemas()
 
 	/**
 	 * Put one status's condition on the search itself, and leave out by id the
@@ -249,21 +216,15 @@ final class PublicationStatusFilter {
 	 * @spec openspec/changes/publications-table-header-filters/specs/publications/spec.md#requirement-the-publications-table-filters-on-publication-status-phf-001
 	 */
 	private function narrowInPlace(array $searchQuery, StatusSearch $search, string $status): array {
-		$narrowed = $this->withCondition(
-			searchQuery: $searchQuery,
-			condition: $this->statusCondition(search: $search, status: $status)
-		);
-
-		$excluded = $this->excludedUuids(searchQuery: $searchQuery, search: $search, status: $status);
-		if ($excluded === []) {
-			return $narrowed;
+		$condition = $this->query->condition(search: $search, status: $status);
+		if ($condition === null) {
+			return $this->query->withUuidIn(searchQuery: $searchQuery, uuids: []);
 		}
 
-		$self = (array) ($narrowed['@self'] ?? []);
-		$self['uuid'] = array_merge((array) ($self['uuid'] ?? []), ['notIn' => $excluded]);
-		$narrowed['@self'] = $self;
-
-		return $narrowed;
+		return $this->query->withUuidNotIn(
+			searchQuery: $this->query->withCondition(searchQuery: $searchQuery, condition: $condition),
+			uuids: $this->excludedUuids(searchQuery: $searchQuery, search: $search, status: $status)
+		);
 
 	}//end narrowInPlace()
 
@@ -283,11 +244,13 @@ final class PublicationStatusFilter {
 			return $this->neverLiveUuids(searchQuery: $searchQuery, search: $search);
 		}
 
+		$condition = $this->query->condition(search: $search, status: $status);
+		if ($condition === null) {
+			return [];
+		}
+
 		$matching = $this->uuids(
-			searchQuery: $this->withCondition(
-				searchQuery: $searchQuery,
-				condition: $this->statusCondition(search: $search, status: $status)
-			),
+			searchQuery: $this->query->withCondition(searchQuery: $searchQuery, condition: $condition),
 			search: $search
 		);
 		if ($matching === []) {
@@ -315,13 +278,7 @@ final class PublicationStatusFilter {
 			return [];
 		}
 
-		$excluded = $this->uuids(
-			searchQuery: $this->withCondition(
-				searchQuery: $searchQuery,
-				condition: [$search->fields[1] => ['lte' => $search->now]]
-			),
-			search: $search
-		);
+		$excluded = $this->depublishedUuids(searchQuery: $searchQuery, search: $search);
 		if ($status === 'scheduled') {
 			$excluded = array_merge($excluded, $this->neverLiveUuids(searchQuery: $searchQuery, search: $search));
 		}
@@ -329,6 +286,38 @@ final class PublicationStatusFilter {
 		return $excluded;
 
 	}//end excludedUuids()
+
+	/**
+	 * The uuids of the depublished objects, whatever the date range: the set every
+	 * other status leaves out. None on schemas without a depublication date.
+	 *
+	 * @param array        $searchQuery The search.
+	 * @param StatusSearch $search      The dates, the services and the moment.
+	 *
+	 * @return string[] The uuids.
+	 *
+	 * @spec openspec/changes/publications-table-header-filters/specs/publications/spec.md#requirement-the-publications-table-filters-on-publication-status-phf-001
+	 */
+	private function depublishedUuids(array $searchQuery, StatusSearch $search): array {
+		$depublication = $search->fields[1];
+		if ($depublication === null) {
+			return [];
+		}
+
+		return $this->remembered(
+			name: 'depublished',
+			searchQuery: $searchQuery,
+			search: $search,
+			lookup: fn (): array => $this->uuids(
+				searchQuery: $this->query->withCondition(
+					searchQuery: $searchQuery,
+					condition: [$depublication => ['lte' => $search->now]]
+				),
+				search: $search
+			)
+		);
+
+	}//end depublishedUuids()
 
 	/**
 	 * The uuids of the objects that never go live: their publication and
@@ -342,9 +331,33 @@ final class PublicationStatusFilter {
 	 * @spec openspec/changes/publications-table-header-filters/specs/publications/spec.md#requirement-the-status-filter-finds-publications-that-never-go-live-phf-005
 	 */
 	private function neverLiveUuids(array $searchQuery, StatusSearch $search): array {
+		if ($search->fields[1] === null) {
+			return [];
+		}
+
+		return $this->remembered(
+			name: 'invalid',
+			searchQuery: $searchQuery,
+			search: $search,
+			lookup: fn (): array => $this->closedWindowUuids(searchQuery: $searchQuery, search: $search)
+		);
+
+	}//end neverLiveUuids()
+
+	/**
+	 * Read the objects whose two dates lie ahead, and keep the ones whose window closes before it opens.
+	 *
+	 * @param array        $searchQuery The search.
+	 * @param StatusSearch $search      The dates, the services and the moment.
+	 *
+	 * @return string[] The uuids.
+	 *
+	 * @spec openspec/changes/publications-table-header-filters/specs/publications/spec.md#requirement-the-status-filter-finds-publications-that-never-go-live-phf-005
+	 */
+	private function closedWindowUuids(array $searchQuery, StatusSearch $search): array {
 		[$publication, $depublication] = $search->fields;
 		$candidates = $this->objects(
-			searchQuery: $this->withCondition(
+			searchQuery: $this->query->withCondition(
 				searchQuery: $searchQuery,
 				condition: [
 					$publication   => ['gt' => $search->now],
@@ -356,10 +369,10 @@ final class PublicationStatusFilter {
 
 		$uuids = [];
 		foreach ($candidates as $object) {
-			$data  = $this->dataOf(object: $object);
+			$data  = $this->query->dataOf(object: $object);
 			$opens = strtotime((string) ($data[$publication] ?? ''));
 			$ends  = strtotime((string) ($data[$depublication] ?? ''));
-			$uuid  = $this->uuidOf(object: $object);
+			$uuid  = $this->query->uuidOf(object: $object);
 			if ($opens !== false && $ends !== false && $ends <= $opens && $uuid !== null) {
 				$uuids[] = $uuid;
 			}
@@ -367,107 +380,29 @@ final class PublicationStatusFilter {
 
 		return $uuids;
 
-	}//end neverLiveUuids()
+	}//end closedWindowUuids()
 
 	/**
-	 * The plain condition of a status, with the date range on the date the status is about.
+	 * A lookup's uuids, read once per search and dates.
 	 *
-	 * @param StatusSearch $search The dates, the moment and the range.
-	 * @param string       $status The status.
+	 * @param string       $name        The lookup.
+	 * @param array        $searchQuery The search.
+	 * @param StatusSearch $search      The dates, the services and the moment.
+	 * @param callable     $lookup      Reads the uuids.
 	 *
-	 * @return array<string, array<string, mixed>> The filters, by property.
-	 *
-	 * @spec openspec/changes/publications-table-header-filters/specs/publications/spec.md#requirement-the-status-filter-narrows-to-a-date-range-phf-006
-	 */
-	private function statusCondition(StatusSearch $search, string $status): array {
-		[$publication, $depublication] = $search->fields;
-		$now = $search->now;
-
-		$condition = match ($status) {
-			'depublished' => [$depublication => ['lte' => $now]],
-			'concept' => [$publication => ['isnull' => 'true']],
-			'scheduled' => [$publication => ['gt' => $now]],
-			default => [$publication => ['lte' => $now]],
-		};
-
-		if (isset(self::RANGED[$status]) === true && $search->range !== []) {
-			$field = $search->fields[self::RANGED[$status]];
-			$condition[$field] = $this->withinRange(operators: $condition[$field], range: $search->range);
-		}
-
-		return $condition;
-
-	}//end statusCondition()
-
-	/**
-	 * Operators on a date, narrowed to a range: the later lower bound and the earlier upper bound win.
-	 *
-	 * @param array<string, string> $operators The operators the status sets.
-	 * @param array<string, string> $range     The range, `gte` and `lte`.
-	 *
-	 * @return array<string, string> The operators.
-	 *
-	 * @spec openspec/changes/publications-table-header-filters/specs/publications/spec.md#requirement-the-status-filter-narrows-to-a-date-range-phf-006
-	 */
-	private function withinRange(array $operators, array $range): array {
-		if (isset($range['gte']) === true) {
-			$operators['gte'] = max((string) ($operators['gte'] ?? ''), $range['gte']);
-		}
-
-		if (isset($range['lte']) === true) {
-			$operators['lte'] = isset($operators['lte']) === true ? min($operators['lte'], $range['lte']) : $range['lte'];
-		}
-
-		return $operators;
-
-	}//end withinRange()
-
-	/**
-	 * A search with extra property filters, merged into any the caller already set.
-	 *
-	 * @param array $searchQuery The search.
-	 * @param array $condition   The filters, by property.
-	 *
-	 * @return array The search.
+	 * @return string[] The uuids.
 	 *
 	 * @spec openspec/changes/publications-table-header-filters/specs/publications/spec.md#requirement-the-publications-table-filters-on-publication-status-phf-001
 	 */
-	private function withCondition(array $searchQuery, array $condition): array {
-		foreach ($condition as $property => $operators) {
-			$existing = $searchQuery[$property] ?? [];
-			if (is_array($existing) === false) {
-				$existing = [];
-			}
-
-			$searchQuery[$property] = array_merge($existing, $operators);
+	private function remembered(string $name, array $searchQuery, StatusSearch $search, callable $lookup): array {
+		$key = md5(serialize([$name, $searchQuery, $search->fields, $search->now]));
+		if (isset($this->lookups[$key]) === false) {
+			$this->lookups[$key] = $lookup();
 		}
 
-		return $searchQuery;
+		return $this->lookups[$key];
 
-	}//end withCondition()
-
-	/**
-	 * A search narrowed to these uuids; an empty list matches nothing.
-	 *
-	 * @param array    $searchQuery The search.
-	 * @param string[] $uuids       The uuids.
-	 *
-	 * @return array The search.
-	 *
-	 * @spec openspec/changes/publications-table-header-filters/specs/publications/spec.md#requirement-the-publications-table-filters-on-publication-status-phf-001
-	 */
-	private function withUuidIn(array $searchQuery, array $uuids): array {
-		if ($uuids === []) {
-			$uuids = [self::NO_MATCH];
-		}
-
-		$self = (array) ($searchQuery['@self'] ?? []);
-		$self['uuid'] = array_merge((array) ($self['uuid'] ?? []), ['in' => $uuids]);
-		$searchQuery['@self'] = $self;
-
-		return $searchQuery;
-
-	}//end withUuidIn()
+	}//end remembered()
 
 	/**
 	 * The uuids of every object a search finds.
@@ -482,221 +417,52 @@ final class PublicationStatusFilter {
 	private function uuids(array $searchQuery, StatusSearch $search): array {
 		return array_values(
 			array_filter(
-				array_map(fn (mixed $object): ?string => $this->uuidOf(object: $object), $this->objects(searchQuery: $searchQuery, search: $search))
+				array_map(fn (mixed $object): ?string => $this->query->uuidOf(object: $object), $this->objects(searchQuery: $searchQuery, search: $search))
 			)
 		);
 
 	}//end uuids()
 
 	/**
-	 * Every object a search finds, whatever page the caller asked for.
+	 * Every object a search finds, page by page, whatever page the caller asked for.
+	 *
+	 * The paginated search, as the catalogue index itself runs it: the plain
+	 * searchObjects() does not take the multi-schema `_schemas` scope. It returns
+	 * the objects unrendered, which is all a lookup needs.
 	 *
 	 * @param array        $searchQuery The search.
 	 * @param StatusSearch $search      The services.
 	 *
 	 * @return array The objects, as ObjectEntity or array.
 	 *
+	 * @throws OverflowException When the objects take more than MAX_PAGES pages: a part of them would give a wrong answer.
+	 *
 	 * @spec openspec/changes/publications-table-header-filters/specs/publications/spec.md#requirement-the-publications-table-filters-on-publication-status-phf-001
 	 */
 	private function objects(array $searchQuery, StatusSearch $search): array {
 		unset($searchQuery['_offset'], $searchQuery['_order'], $searchQuery['_facets'], $searchQuery['_extend']);
-		$searchQuery['_limit'] = self::ID_LIMIT;
-		$searchQuery['_page']  = 1;
+		$searchQuery['_limit'] = self::PAGE_SIZE;
 
-		// The paginated search, as the catalogue index itself runs it: the plain
-		// searchObjects() does not take the multi-schema `_schemas` scope and finds nothing.
-		$result  = $search->objectService->searchObjectsPaginated(query: $searchQuery, _rbac: true, _multitenancy: false);
-		$objects = ($result['results'] ?? []);
-		if (is_array($objects) === false) {
-			return [];
+		$objects = [];
+		for ($page = 1; $page <= self::MAX_PAGES; $page++) {
+			$searchQuery['_page'] = $page;
+			$result = $search->objectService->searchObjectsPaginated(query: $searchQuery, _rbac: true, _multitenancy: false);
+			$found  = ($result['results'] ?? []);
+			if (is_array($found) === false) {
+				return $objects;
+			}
+
+			array_push($objects, ...array_values($found));
+			if (count($found) < self::PAGE_SIZE || $page >= (int) ($result['pages'] ?? 1)) {
+				return $objects;
+			}
 		}
 
-		if (count($objects) >= self::ID_LIMIT) {
-			$this->logger?->warning(
-				'[PublicationStatusFilter] A status lookup reached its id limit; the filter may miss objects',
-				['limit' => self::ID_LIMIT]
-			);
-		}
-
-		return $objects;
+		$this->logger?->error(
+			'[PublicationStatusFilter] A status lookup found more objects than it reads; refusing a partial answer',
+			['pageSize' => self::PAGE_SIZE, 'maxPages' => self::MAX_PAGES]
+		);
+		throw new OverflowException('A publication status lookup found more than '.(self::PAGE_SIZE * self::MAX_PAGES).' objects.');
 
 	}//end objects()
-
-	/**
-	 * The uuid of a search result, an ObjectEntity or its array.
-	 *
-	 * @param mixed $object The result.
-	 *
-	 * @return string|null The uuid, or null when it has none.
-	 *
-	 * @spec openspec/changes/publications-table-header-filters/specs/publications/spec.md#requirement-the-publications-table-filters-on-publication-status-phf-001
-	 */
-	private function uuidOf(mixed $object): ?string {
-		$uuid = null;
-		if (is_object($object) === true && method_exists($object, 'getUuid') === true) {
-			$uuid = $object->getUuid();
-		} else if (is_array($object) === true) {
-			$uuid = ($object['@self']['id'] ?? $object['id'] ?? null);
-		}
-
-		if (is_string($uuid) === false || $uuid === '') {
-			return null;
-		}
-
-		return $uuid;
-
-	}//end uuidOf()
-
-	/**
-	 * The properties of a search result, an ObjectEntity or its array.
-	 *
-	 * @param mixed $object The result.
-	 *
-	 * @return array The properties.
-	 *
-	 * @spec openspec/changes/publications-table-header-filters/specs/publications/spec.md#requirement-the-status-filter-finds-publications-that-never-go-live-phf-005
-	 */
-	private function dataOf(mixed $object): array {
-		if (is_object($object) === true && method_exists($object, 'getObject') === true) {
-			return (array) $object->getObject();
-		}
-
-		return is_array($object) === true ? $object : [];
-
-	}//end dataOf()
-
-	/**
-	 * A search scoped to some of its schemas.
-	 *
-	 * @param array $searchQuery The search.
-	 * @param int[] $schemaIds   The schemas to keep.
-	 *
-	 * @return array The search.
-	 *
-	 * @spec openspec/changes/publications-table-header-filters/specs/publications/spec.md#requirement-the-publications-table-filters-on-publication-status-phf-001
-	 */
-	private function forSchemas(array $searchQuery, array $schemaIds): array {
-		unset($searchQuery['_schema']);
-		$searchQuery['_schemas'] = array_values($schemaIds);
-
-		return $searchQuery;
-
-	}//end forSchemas()
-
-	/**
-	 * The schema ids a catalogue search covers.
-	 *
-	 * @param array $searchQuery The search.
-	 *
-	 * @return int[] The schema ids.
-	 *
-	 * @spec openspec/changes/publications-table-header-filters/specs/publications/spec.md#requirement-the-publications-table-filters-on-publication-status-phf-001
-	 */
-	private function scopeSchemas(array $searchQuery): array {
-		$schemas = ($searchQuery['_schemas'] ?? []);
-		if ($schemas === [] && isset($searchQuery['_schema']) === true) {
-			$schemas = [$searchQuery['_schema']];
-		}
-
-		return array_values(array_unique(array_map('intval', (array) $schemas)));
-
-	}//end scopeSchemas()
-
-	/**
-	 * The schemas grouped by the names of their date properties. A schema without
-	 * a publication date, or that cannot be read, is left out: it has no status.
-	 *
-	 * @param int[] $schemaIds The schema ids.
-	 *
-	 * @return array<int, array{fields: array{0: string, 1: string}, schemas: int[]}> The groups.
-	 *
-	 * @spec openspec/changes/publications-table-header-filters/specs/publications/spec.md#requirement-the-publications-table-filters-on-publication-status-phf-001
-	 */
-	private function schemaGroups(array $schemaIds): array {
-		try {
-			$schemaMapper = $this->container->get('OCA\\OpenRegister\\Db\\SchemaMapper');
-		} catch (\Throwable $e) {
-			$this->logger?->warning(
-				'[PublicationStatusFilter] SchemaMapper unavailable — the status filter matches nothing',
-				['error' => $e->getMessage()]
-			);
-			return [];
-		}
-
-		$groups = [];
-		foreach ($schemaIds as $schemaId) {
-			$fields = $this->dateFields(schemaMapper: $schemaMapper, schemaId: $schemaId);
-			if ($fields === null) {
-				continue;
-			}
-
-			$key = implode('|', $fields);
-			$groups[$key] ??= ['fields' => $fields, 'schemas' => []];
-			$groups[$key]['schemas'][] = $schemaId;
-		}
-
-		return array_values($groups);
-
-	}//end schemaGroups()
-
-	/**
-	 * The publication and depublication date property a schema declares, or null
-	 * when it declares no publication date.
-	 *
-	 * @param object $schemaMapper OpenRegister's SchemaMapper.
-	 * @param int    $schemaId     The schema id.
-	 *
-	 * @return array{0: string, 1: string}|null The two property names.
-	 *
-	 * @spec openspec/changes/publications-table-header-filters/specs/publications/spec.md#requirement-the-publications-table-filters-on-publication-status-phf-001
-	 */
-	private function dateFields(object $schemaMapper, int $schemaId): ?array {
-		try {
-			$properties = (array) ($schemaMapper->find($schemaId)->getProperties() ?? []);
-		} catch (\Throwable $e) {
-			$this->logger?->warning(
-				'[PublicationStatusFilter] Schema lookup failed — the schema is left out of the status filter',
-				['schemaId' => $schemaId, 'error' => $e->getMessage()]
-			);
-			return null;
-		}
-
-		foreach (self::DATE_FIELDS as $fields) {
-			if (isset($properties[$fields[0]]) === true) {
-				return $fields;
-			}
-		}
-
-		return null;
-
-	}//end dateFields()
-
-	/**
-	 * A date or date-time as a moment in UTC, ISO 8601; a bare date at `dayTime`.
-	 *
-	 * @param string $value   The value.
-	 * @param string $dayTime The time of day for a bare date, `T00:00:00` or `T23:59:59`.
-	 *
-	 * @return string|null The moment, or null when the value is no date.
-	 *
-	 * @spec openspec/changes/publications-table-header-filters/specs/publications/spec.md#requirement-the-status-filter-narrows-to-a-date-range-phf-006
-	 */
-	private static function moment(string $value, string $dayTime): ?string {
-		if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $value) === 1) {
-			$value .= $dayTime.'Z';
-		}
-
-		if ($value === '') {
-			return null;
-		}
-
-		try {
-			$moment = new DateTimeImmutable($value, new DateTimeZone('UTC'));
-		} catch (\Throwable $e) {
-			return null;
-		}
-
-		return $moment->setTimezone(new DateTimeZone('UTC'))->format('Y-m-d\TH:i:s\Z');
-
-	}//end moment()
 }//end class

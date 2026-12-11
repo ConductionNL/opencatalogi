@@ -1205,6 +1205,7 @@ OC.L10N.register(
         "Research reports": "Research reports",
         "Individual decisions": "Individual decisions",
         "Complaint rulings": "Complaint rulings",
+        "%s must be a date, such as 2026-04-01.": "%s must be a date, such as 2026-04-01.",
         "%s must be a date, such as 2026-04-01, or a number.": "%s must be a date, such as 2026-04-01, or a number.",
         "Publish again": "Publish again",
         "Withdraw": "Withdraw",
