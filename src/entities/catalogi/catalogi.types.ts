@@ -34,6 +34,10 @@ export type TCatalogi = {
 	tableLayout?: CatalogTableLayout
 	/** ISO date-time from which the public can read the catalogue; unset, it is not published. */
 	published?: string | null
+	/** Whether every publication of the catalogue is delivered to PLOOI when it becomes public. */
+	plooiDelivery?: boolean
+	/** The OpenRegister view that filters the catalogue further. */
+	view?: number | null
 }
 
 /** Which staff see and edit a catalogue's publications (catalogue-staff-access). */

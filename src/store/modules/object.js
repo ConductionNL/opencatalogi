@@ -1718,7 +1718,7 @@ export const useObjectStore = defineStore('object', {
 		},
 
 		/**
-		 * Change some properties of an existing object and leave the rest as stored. A property sent as null is cleared. Unlike updateObject it leaves the type's success state alone, so a dialog that sets one property stays open on its form.
+		 * Change some properties of an existing object and leave the rest as stored. A property sent as null is cleared. Unlike updateObject it leaves the type's success state alone, so a dialog that sets one property stays open on its form. It resolves once the change is stored: the list is reloaded after it, and a reload that fails is logged and leaves the success state as it was, since the change itself went through.
 		 *
 		 * @param {string} type Object type
 		 * @param {string} id Object ID
@@ -1741,7 +1741,15 @@ export const useObjectStore = defineStore('object', {
 				this.activeObjects = { ...this.activeObjects, [type]: patchedObject }
 			}
 
+			// fetchCollection resets the success state when it starts and sets it on a failure, which it logs; keep the
+			// state as it was, and resolve, since the change itself is stored.
+			const state = {
+				success: this.success[type] ?? null,
+				error: this.errors[type] ?? null,
+			}
 			await this.fetchCollection(type)
+				.catch(() => {})
+				.finally(() => this.setState(type, state))
 
 			return patchedObject
 		},

@@ -44,6 +44,8 @@ export class Catalogi implements TCatalogi {
 	public staffAccess?: TCatalogStaffAccess
 	public tableLayout?: CatalogTableLayout
 	public published?: string
+	public plooiDelivery?: boolean
+	public view?: number
 
 	/**
 	 * @param data
@@ -85,6 +87,14 @@ export class Catalogi implements TCatalogi {
 		if (typeof data?.published === 'string' && data.published !== '') {
 			this.published = data.published
 		}
+		// Properties the dialog does not edit but the catalog schema stores; a save that left them out would clear them,
+		// switching off the catalogue's PLOOI delivery and dropping its view.
+		if (typeof data?.plooiDelivery === 'boolean') {
+			this.plooiDelivery = data.plooiDelivery
+		}
+		if (Number.isInteger(data?.view)) {
+			this.view = data.view as number
+		}
 	}
 
 	/* istanbul ignore next */
@@ -124,6 +134,8 @@ export class Catalogi implements TCatalogi {
 				.optional(),
 			tableLayout: z.enum(['publications', 'simple']).optional(),
 			published: z.string().optional(),
+			plooiDelivery: z.boolean().optional(),
+			view: z.number().int().optional(),
 		})
 
 		const result = schema.safeParse({

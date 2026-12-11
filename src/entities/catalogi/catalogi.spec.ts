@@ -67,4 +67,22 @@ describe('Catalogi Store', () => {
 			expect(unpublished).not.toHaveProperty('published')
 		}
 	})
+
+	it('keeps the PLOOI delivery and the view, so a save does not clear them', () => {
+		const catalogi = new Catalogi({
+			...mockCatalogi,
+			plooiDelivery: true,
+			view: 7,
+		})
+		expect(catalogi.plooiDelivery).toBe(true)
+		expect(catalogi.view).toBe(7)
+		expect(catalogi.validate().success).toBe(true)
+
+		const off = new Catalogi({ ...mockCatalogi, plooiDelivery: false })
+		expect(off.plooiDelivery).toBe(false)
+
+		const unset = new Catalogi({ ...mockCatalogi, view: null })
+		expect(unset).not.toHaveProperty('plooiDelivery')
+		expect(unset).not.toHaveProperty('view')
+	})
 })

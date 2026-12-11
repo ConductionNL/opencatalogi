@@ -258,4 +258,28 @@ describe('CatalogModal save and publish', () => {
 		expect(isPublished('2999-01-01T00:00:00.000Z')).toBe(false)
 		expect(isPublished(undefined)).toBe(false)
 	})
+
+	it('draws the dialog locked while a save runs: no close, Cancel and Save disabled, the fields read-only', async () => {
+		const wrapper = mountModal()
+		const modal = () => wrapper.findComponent({ name: 'NcModal' })
+		const cancel = () => wrapper.find('.modalCloseButton')
+		const save = () => wrapper.find('[data-testid="catalog-save"]')
+		const fields = () =>
+			wrapper
+				.findAllComponents({ name: 'NcTextField' })
+				.map((field) => field.vm.$attrs.disabled ?? field.props('disabled'))
+
+		expect(modal().vm.$attrs.noClose).toBe(false)
+		expect(cancel().attributes('disabled')).toBeUndefined()
+
+		// The dialog mixes <script setup> with options, so write its reactive data directly.
+		wrapper.vm.$.data.isSaving = true
+		await wrapper.vm.$nextTick()
+
+		expect(modal().vm.$attrs.noClose).toBe(true)
+		expect(cancel().attributes('disabled')).toBeDefined()
+		expect(save().attributes('disabled')).toBeDefined()
+		expect(fields().length).toBeGreaterThan(0)
+		expect(fields().every((disabled) => disabled === true)).toBe(true)
+	})
 })
