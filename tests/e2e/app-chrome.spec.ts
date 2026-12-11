@@ -2,7 +2,8 @@
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
- * The bottom-left app chrome, in a browser (ADR-114).
+ * The bottom-left app chrome, in a browser (ADR-114, with the Advanced foldout of
+ * ADR-126 and its Documentation exception, openspec navigation-advanced-foldout).
  *
  * gate-107 reads the manifest and can prove the entries are DECLARED. It
  * cannot prove they RENDER, and this programme has already produced three
@@ -57,7 +58,7 @@ async function dismissSetupWizard(page: Page): Promise<void> {
 	await expect(modal).toHaveCount(0, { timeout: 15_000 })
 }
 
-test.describe('app chrome (ADR-114)', () => {
+test.describe('app chrome (ADR-114, ADR-126)', () => {
 	test.beforeEach(async ({ page }) => {
 		await page.goto(`${APP_BASE}/`, { waitUntil: 'domcontentloaded' })
 		await expect(page.locator('[data-testid="cn-nav"]')).toBeVisible({
