@@ -581,6 +581,56 @@ class ListingsControllerTest extends TestCase {
 	}//end testCreateAllowListsFieldsAndDropsOffListFields()
 
 	/**
+	 * Create() persists the catalog a listing is of: the listing schema requires
+	 * `catalogusId`, so without it on the allow-list no listing could be created.
+	 *
+	 * @return void
+	 */
+	public function testCreateKeepsTheCatalogTheSchemaRequires(): void {
+		$mockObjService = $this->mockObjectService();
+
+		$captured = null;
+		$mockObjService->method('saveObject')
+			->willReturnCallback(
+				function (...$args) use (&$captured) {
+					$captured = $args['object'] ?? $args[0];
+					return $this->createMock(\OCA\OpenRegister\Db\ObjectEntity::class);
+				}
+			);
+
+		$this->configureListingScope();
+
+		$this->request->method('getParams')
+			->willReturn(['title' => 'Peer', 'summary' => 'A peer', 'catalogusId' => '0b6f4a7e-1d2c-4b3a-9e8f-7a6b5c4d3e2f']);
+
+		$this->controller->create();
+
+		$this->assertSame('0b6f4a7e-1d2c-4b3a-9e8f-7a6b5c4d3e2f', $captured['catalogusId']);
+	}//end testCreateKeepsTheCatalogTheSchemaRequires()
+
+	/**
+	 * Create() answers a listing the schema refuses with a 400 that says why, not
+	 * with Nextcloud's HTML error page.
+	 *
+	 * @return void
+	 */
+	public function testCreateAnswersAListingTheSchemaRefusesWith400(): void {
+		$mockObjService = $this->mockObjectService();
+		$mockObjService->method('saveObject')
+			->willThrowException(new \OCA\OpenRegister\Exception\ValidationException('The required properties (summary) are missing.'));
+
+		$this->configureListingScope();
+
+		$this->request->method('getParams')
+			->willReturn(['title' => 'Peer']);
+
+		$response = $this->controller->create();
+
+		$this->assertSame(400, $response->getStatus());
+		$this->assertSame('The required properties (summary) are missing.', $response->getData()['error']);
+	}//end testCreateAnswersAListingTheSchemaRefusesWith400()
+
+	/**
 	 * Create() rejects a `directory` URL that fails the SSRF guard with a 400
 	 * and never persists the listing.
 	 *

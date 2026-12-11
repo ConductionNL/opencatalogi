@@ -112,6 +112,7 @@ OC.L10N.register(
         "Import failed": "Import failed",
         "Integration level": "Integration level",
         "Invalid directory URL": "Invalid directory URL",
+        "The listing is not valid.": "The listing is not valid.",
         "Items per page": "Items per page",
         "Items per page:": "Items per page:",
         "Keywords": "Keywords",
