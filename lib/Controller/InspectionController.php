@@ -201,11 +201,15 @@ class InspectionController extends Controller {
 
 		try {
 			$config = $this->inspectionConfiguration();
+			// The reader is anonymous and has no read right on inspections: the link's token is the right, which
+			// resolveLink() checks below. With read rights applied, every link answered unknown-inspection.
 			$inspection = $this->asArray(
 				object: $this->objects->getObjectService()->find(
 					id: $id,
 					register: $config['register'],
-					schema: $config['schema']
+					schema: $config['schema'],
+					_rbac: false,
+					_multitenancy: false
 				)
 			);
 		} catch (CatalogueUnreadableException $e) {
