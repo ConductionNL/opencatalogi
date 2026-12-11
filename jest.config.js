@@ -1,3 +1,8 @@
+// Every spec runs west of UTC, where a date-only value read as UTC midnight shows the day before. CI runs in UTC,
+// where reading a day in the wrong zone passes unseen. Set here, before Jest starts its workers, which inherit it.
+// Node on Windows ignores TZ, so there the specs run in the local zone.
+process.env.TZ = 'America/New_York'
+
 module.exports = {
 	transform: {
 		// `@vue/vue2-jest` compiles SFCs with `vue-template-compiler`, which was
