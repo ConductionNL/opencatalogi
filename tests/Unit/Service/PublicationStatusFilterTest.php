@@ -317,8 +317,9 @@ class PublicationStatusFilterTest extends TestCase {
 		$this->assertSame([86], $this->searches[0]['_schemas']);
 	}
 
-	public function testALookupReadsEveryPage(): void {
-		$firstPage = array_map(static fn (int $index): array => ['id' => 'c-'.$index], range(1, 10000));
+	public function testALookupReadsEveryPageOfOpenRegistersThousand(): void {
+		// OpenRegister answers at most 1000 objects a page, whatever _limit asks.
+		$firstPage = array_map(static fn (int $index): array => ['id' => 'c-'.$index], range(1, 1000));
 
 		$query = $this->filter()->apply(
 			searchQuery: ['_schemas' => [86]],
@@ -328,8 +329,149 @@ class PublicationStatusFilterTest extends TestCase {
 		);
 
 		$this->assertContains('c-last', $query['@self']['uuid']['in']);
-		$this->assertCount(10001, $query['@self']['uuid']['in']);
+		$this->assertCount(1001, $query['@self']['uuid']['in']);
+		$this->assertSame(1000, $this->searches[0]['_limit']);
 		$this->assertSame(2, $this->searches[1]['_page']);
+	}
+
+	public function testTheObjectsLeftOutAreLookedUpAmongThoseThatMeetTheStatus(): void {
+		$this->filter()->apply(searchQuery: ['_schemas' => [86]], statuses: ['published'], objectService: $this->objectService(depublished: ['d-1']), now: self::NOW);
+
+		$this->assertCount(1, $this->searches);
+		$this->assertSame(['lte' => self::NOW], $this->searches[0]['publicatiedatum']);
+		$this->assertSame(['lte' => self::NOW], $this->searches[0]['depublicatiedatum']);
+	}
+
+	public function testACallersPlainDateBecomesBothBoundsUnderTheStatus(): void {
+		$query = $this->filter()->apply(
+			searchQuery: ['_schemas' => [86], 'publicatiedatum' => '2024-05-01'],
+			statuses: ['published'],
+			objectService: $this->objectService(),
+			now: self::NOW
+		);
+
+		$this->assertSame(['gte' => '2024-05-01', 'lte' => '2024-05-01'], $query['publicatiedatum']);
+	}
+
+	public function testARangeOnSeveralStatusesNarrowsOnlyTheDatedOnes(): void {
+		$this->filter()->apply(
+			searchQuery: ['_schemas' => [86]],
+			statuses: ['concept', 'published'],
+			objectService: $this->objectService(byFilter: ['publicatiedatum:isnull' => ['c-1'], 'publicatiedatum:lte' => ['p-1']]),
+			now: self::NOW,
+			range: ['gte' => '2024-01-01T00:00:00Z']
+		);
+
+		$searches  = $this->searches->getArrayCopy();
+		$published = array_values(
+			array_filter(
+				$searches,
+				static fn (array $search): bool => isset($search['publicatiedatum']['lte']) === true && isset($search['depublicatiedatum']) === false
+			)
+		)[0];
+		$this->assertSame(['isnull' => 'true'], $searches[0]['publicatiedatum']);
+		$this->assertSame(['lte' => self::NOW, 'gte' => '2024-01-01T00:00:00Z'], $published['publicatiedatum']);
+	}
+
+	public function testScheduledWithARangeKeepsBothBounds(): void {
+		$query = $this->filter()->apply(
+			searchQuery: ['_schemas' => [86]],
+			statuses: ['scheduled'],
+			objectService: $this->objectService(),
+			now: self::NOW,
+			range: ['gte' => '2027-01-01T00:00:00Z', 'lte' => '2027-12-31T23:59:59Z']
+		);
+
+		$this->assertSame(['gt' => self::NOW, 'gte' => '2027-01-01T00:00:00Z', 'lte' => '2027-12-31T23:59:59Z'], $query['publicatiedatum']);
+	}
+
+	public function testNeverGoesLiveReadsTheEnglishNames(): void {
+		$query = $this->filter()->apply(
+			searchQuery: ['_schemas' => [24]],
+			statuses: ['invalid'],
+			objectService: $this->objectService(
+				candidates: [
+					['id' => 'never', 'publicationDate' => '2031-01-01T00:00:00+00:00', 'depublicationDate' => '2029-06-01T00:00:00+00:00'],
+				]
+			),
+			now: self::NOW
+		);
+
+		$this->assertSame(['in' => ['never']], $query['@self']['uuid']);
+		$this->assertSame(['gt' => self::NOW], $this->searches[0]['depublicationDate']);
+	}
+
+	public function testANestedStatusIsNoStatus(): void {
+		$this->assertSame(['concept'], PublicationStatusRequest::statuses(raw: [['published'], 'concept']));
+	}
+
+	/**
+	 * The objects of the status table around now, each with the status it should be in.
+	 *
+	 * @return array<string, array{object: array, status: string}>
+	 */
+	private static function statusTable(): array {
+		$past   = '2026-12-01T00:00:00+00:00';
+		$future = '2027-06-01T00:00:00+00:00';
+		$later  = '2027-09-01T00:00:00+00:00';
+		$sooner = '2027-03-01T00:00:00+00:00';
+		$rows   = [
+			'concept'              => [[], 'concept'],
+			'concept-ending-later' => [['depublicatiedatum' => $future], 'concept'],
+			'scheduled'            => [['publicatiedatum' => $future], 'scheduled'],
+			'scheduled-ending'     => [['publicatiedatum' => $future, 'depublicatiedatum' => $later], 'scheduled'],
+			'never'                => [['publicatiedatum' => $future, 'depublicatiedatum' => $sooner], 'invalid'],
+			'published'            => [['publicatiedatum' => $past], 'published'],
+			'published-now'        => [['publicatiedatum' => self::NOW], 'published'],
+			'published-ending'     => [['publicatiedatum' => $past, 'depublicatiedatum' => $future], 'published'],
+			'depublished'          => [['publicatiedatum' => $past, 'depublicatiedatum' => $past], 'depublished'],
+			'depublished-now'      => [['publicatiedatum' => $past, 'depublicatiedatum' => self::NOW], 'depublished'],
+			'depublished-undated'  => [['depublicatiedatum' => $past], 'depublished'],
+		];
+
+		$table = [];
+		foreach ($rows as $id => [$dates, $status]) {
+			$table[$id] = ['object' => ['id' => $id, '@self' => ['id' => $id, 'schema' => 86]] + $dates, 'status' => $status];
+		}
+
+		return $table;
+	}
+
+	/**
+	 * @return array<string, array{0: string[]}>
+	 */
+	public static function statusSelections(): array {
+		return [
+			'concept'               => [['concept']],
+			'scheduled'             => [['scheduled']],
+			'published'             => [['published']],
+			'depublished'           => [['depublished']],
+			'never goes live'       => [['invalid']],
+			'concept and scheduled' => [['concept', 'scheduled']],
+			'published and never'   => [['published', 'invalid']],
+			'all but depublished'   => [['concept', 'scheduled', 'published', 'invalid']],
+		];
+	}
+
+	/**
+	 * Every status, alone and together, finds exactly the objects in it, the boundaries at now included: a
+	 * publication date of now is Published and a depublication date of now is Depublished.
+	 *
+	 * @dataProvider statusSelections
+	 *
+	 * @param string[] $statuses The statuses asked for.
+	 */
+	public function testEachStatusFindsExactlyItsObjectsAroundNow(array $statuses): void {
+		$table   = self::statusTable();
+		$service = new EvaluatingObjectService(objects: array_column($table, 'object'));
+
+		$query = $this->filter()->apply(searchQuery: ['_schemas' => [86]], statuses: $statuses, objectService: $service, now: self::NOW);
+
+		$expected = array_keys(array_filter($table, static fn (array $row): bool => in_array($row['status'], $statuses, true)));
+		$found    = $service->uuidsOf(query: $query);
+		sort($expected);
+		sort($found);
+		$this->assertSame($expected, $found);
 	}
 
 	public function testEveryLookupAppliesTheCallersReadRights(): void {
@@ -427,9 +569,14 @@ class PublicationStatusFilterTest extends TestCase {
 				}
 
 				$uuids = [];
+				// Keyed on the status's own operator, not on a range bound next to it.
 				foreach (['publicatiedatum', 'publicationDate'] as $property) {
-					foreach (array_keys((array) ($query[$property] ?? [])) as $operator) {
-						$uuids = ($this->byFilter[$property.':'.$operator] ?? []);
+					$operators = (array) ($query[$property] ?? []);
+					foreach (['isnull', 'gt', 'lte'] as $operator) {
+						if (isset($operators[$operator]) === true) {
+							$uuids = ($this->byFilter[$property.':'.$operator] ?? []);
+							break;
+						}
 					}
 				}
 
@@ -439,6 +586,95 @@ class PublicationStatusFilterTest extends TestCase {
 			private function ids(array $uuids): array {
 				return array_map(static fn (string $uuid): array => ['id' => $uuid], $uuids);
 			}
+		};
+	}
+}
+
+/**
+ * A fake ObjectService that answers a search the way OpenRegister does: it keeps the objects that meet every filter
+ * of the query, page by page, so a test can check which objects a status finds rather than the shape of its query.
+ */
+class EvaluatingObjectService {
+
+	/**
+	 * @param array $objects The objects, each with `id`, `@self.schema` and its dates.
+	 */
+	public function __construct(private readonly array $objects) {
+	}
+
+	public function searchObjectsPaginated(array $query, bool $_rbac=true, bool $_multitenancy=true): array {
+		$found = $this->matching(query: $query);
+		$limit = (int) ($query['_limit'] ?? 1000);
+		$page  = (int) ($query['_page'] ?? 1);
+
+		return [
+			'results' => array_slice($found, ($page - 1) * $limit, $limit),
+			'pages'   => max(1, (int) ceil(count($found) / $limit)),
+		];
+	}
+
+	/**
+	 * The ids of every object a query finds.
+	 *
+	 * @param array $query The query.
+	 *
+	 * @return string[] The ids.
+	 */
+	public function uuidsOf(array $query): array {
+		return array_column($this->matching(query: $query), 'id');
+	}
+
+	private function matching(array $query): array {
+		return array_values(array_filter($this->objects, fn (array $object): bool => $this->meets(object: $object, query: $query)));
+	}
+
+	private function meets(array $object, array $query): bool {
+		if (isset($query['_schemas']) === true && in_array($object['@self']['schema'], $query['_schemas'], true) === false) {
+			return false;
+		}
+
+		$uuid = (array) ($query['@self']['uuid'] ?? []);
+		if (isset($uuid['in']) === true && in_array($object['id'], $uuid['in'], true) === false) {
+			return false;
+		}
+
+		if (isset($uuid['notIn']) === true && in_array($object['id'], $uuid['notIn'], true) === true) {
+			return false;
+		}
+
+		foreach ($query as $property => $operators) {
+			if (str_starts_with((string) $property, '_') === true || $property === '@self' || is_array($operators) === false) {
+				continue;
+			}
+
+			foreach ($operators as $operator => $value) {
+				if ($this->holds(actual: ($object[$property] ?? null), operator: (string) $operator, value: $value) === false) {
+					return false;
+				}
+			}
+		}
+
+		return true;
+	}
+
+	private function holds(?string $actual, string $operator, mixed $value): bool {
+		if ($operator === 'isnull') {
+			return $actual === null;
+		}
+
+		if ($actual === null) {
+			return false;
+		}
+
+		$left  = strtotime($actual);
+		$right = strtotime((string) $value);
+
+		return match ($operator) {
+			'gt' => $left > $right,
+			'gte' => $left >= $right,
+			'lt' => $left < $right,
+			'lte' => $left <= $right,
+			default => true,
 		};
 	}
 }

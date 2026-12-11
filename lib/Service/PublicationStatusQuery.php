@@ -94,17 +94,38 @@ final class PublicationStatusQuery {
 	 */
 	public function withCondition(array $searchQuery, array $condition): array {
 		foreach ($condition as $property => $operators) {
-			$existing = $searchQuery[$property] ?? [];
-			if (is_array($existing) === false) {
-				$existing = [];
-			}
-
-			$searchQuery[$property] = $this->mergeOperators(existing: $existing, operators: $operators);
+			$searchQuery[$property] = $this->mergeOperators(
+				existing: $this->asOperators(filter: ($searchQuery[$property] ?? [])),
+				operators: $operators
+			);
 		}
 
 		return $searchQuery;
 
 	}//end withCondition()
+
+	/**
+	 * A caller's filter on a property as operators. A plain value (`publicatiedatum=2024-05-01`) is that value as
+	 * both bounds, which OpenRegister reads as equal to it, so a status's bounds can come on top of it.
+	 *
+	 * @param mixed $filter The caller's filter.
+	 *
+	 * @return array The operators, none for no filter.
+	 *
+	 * @spec openspec/changes/publications-table-header-filters/specs/publications/spec.md#requirement-the-publications-table-filters-on-publication-status-phf-001
+	 */
+	private function asOperators(mixed $filter): array {
+		if (is_array($filter) === true) {
+			return $filter;
+		}
+
+		if (is_scalar($filter) === false || $filter === '') {
+			return [];
+		}
+
+		return ['gte' => (string) $filter, 'lte' => (string) $filter];
+
+	}//end asOperators()
 
 	/**
 	 * A search narrowed to these uuids, within any the caller named; an empty list matches nothing.

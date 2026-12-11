@@ -128,7 +128,8 @@ these objects off those whose P and D both lie after now.
 
 Under its options the status filter SHALL offer a from and to date, sent as `_statusDate[gte]` and `_statusDate[lte]`.
 The range SHALL narrow Scheduled and Published to a publication date within it and Depublished to a depublication date
-within it, a bare from date counting from the start of its day and a bare to date to its end. A bound that is neither a
+within it, a bare from date counting from the start of its day and a bare to date to its end, both days in UTC, as
+the publication dates are compared. A bound that is neither a
 date (`2024-01-01`) nor an ISO 8601 date and time SHALL be refused with a 400 that names it, rather than ignored. It
 SHALL take part only
 while Scheduled, Published or Depublished is chosen; otherwise its dates SHALL be disabled and say which statuses

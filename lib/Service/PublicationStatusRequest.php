@@ -83,6 +83,11 @@ final class PublicationStatusRequest {
 
 		$statuses = [];
 		foreach ($values as $value) {
+			// A nested list (`_status[0][]=x`) is no status.
+			if (is_scalar($value) === false) {
+				continue;
+			}
+
 			$status = strtolower(trim((string) $value));
 			if (in_array($status, self::STATUSES, true) === true && in_array($status, $statuses, true) === false) {
 				$statuses[] = $status;

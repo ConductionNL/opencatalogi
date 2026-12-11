@@ -48,18 +48,19 @@ use Psr\Log\LoggerInterface;
 final class PublicationStatusFilter {
 
 	/**
-	 * The objects one page of a lookup reads.
+	 * The objects one page of a lookup reads: OpenRegister's own cap on a page
+	 * (QueryHandler::MAX_PAGE_SIZE), which it applies to any larger `_limit`.
 	 *
 	 * @var int
 	 */
-	private const PAGE_SIZE = 10000;
+	private const PAGE_SIZE = 1000;
 
 	/**
 	 * The most pages a lookup reads before it refuses to answer with part of the objects.
 	 *
 	 * @var int
 	 */
-	private const MAX_PAGES = 100;
+	private const MAX_PAGES = 1000;
 
 	/**
 	 * The search conditions.
@@ -221,9 +222,12 @@ final class PublicationStatusFilter {
 			return $this->query->withUuidIn(searchQuery: $searchQuery, uuids: []);
 		}
 
+		// The objects to leave out are looked up among those that meet the condition, so the lookup reads no more than it must.
+		$narrowed = $this->query->withCondition(searchQuery: $searchQuery, condition: $condition);
+
 		return $this->query->withUuidNotIn(
-			searchQuery: $this->query->withCondition(searchQuery: $searchQuery, condition: $condition),
-			uuids: $this->excludedUuids(searchQuery: $searchQuery, search: $search, status: $status)
+			searchQuery: $narrowed,
+			uuids: $this->excludedUuids(searchQuery: $narrowed, search: $search, status: $status)
 		);
 
 	}//end narrowInPlace()
@@ -453,7 +457,7 @@ final class PublicationStatusFilter {
 			}
 
 			array_push($objects, ...array_values($found));
-			if (count($found) < self::PAGE_SIZE || $page >= (int) ($result['pages'] ?? 1)) {
+			if ($found === [] || $page >= (int) ($result['pages'] ?? 1)) {
 				return $objects;
 			}
 		}
