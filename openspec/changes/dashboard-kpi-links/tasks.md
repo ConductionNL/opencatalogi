@@ -1,0 +1,5 @@
+# Tasks: dashboard-kpi-links
+
+- [x] **T01**: Add the `utils/routeFilters.js` library patch, which reads `_status` and `_statusDate[gte]` / `[lte]` back from the address as list-shaped active filters while the page is set up, and not into the fixed filter each fetch reads, and register it in `webpack.config.js` (DKL-001). Verify: Jest in `src/patches/nextcloud-vue/utils/routeFilters.spec.js` against the library's module; in a browser `?_status=concept` lists 3 rows with a Status chip.
+- [x] **T02**: Make `navigateToPublications()` open the `publications` catalog, with `_status` for the four status tiles (DKL-001). Verify: Jest in `src/views/dashboard/DashboardKpiLinks.spec.js`; in a browser each tile opens the list with its count of rows.
+- [x] **T03**: Make `openPublication()` open the object dialog, and drop `catalogSlugById()` and `firstCatalogSlug`, which only it used (DKL-002). Verify: Jest in `src/views/dashboard/DashboardKpiLinks.spec.js`; in a browser a list item opens the dialog on the dashboard.

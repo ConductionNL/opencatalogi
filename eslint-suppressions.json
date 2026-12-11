@@ -849,7 +849,7 @@
   },
   "src/views/dashboard/Dashboard.vue": {
     "jsdoc/require-param-type": {
-      "count": 3
+      "count": 2
     },
     "no-console": {
       "count": 6

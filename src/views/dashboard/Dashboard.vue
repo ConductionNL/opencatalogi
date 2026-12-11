@@ -106,7 +106,7 @@
 					variant="warning"
 					horizontal
 					:clickable="true"
-					@click="navigateToPublications()" />
+					@click="navigateToPublications('concept')" />
 			</template>
 
 			<!-- Scheduled Publications count widget -->
@@ -119,7 +119,7 @@
 					variant="primary"
 					horizontal
 					:clickable="true"
-					@click="navigateToPublications()" />
+					@click="navigateToPublications('scheduled')" />
 			</template>
 
 			<!-- Published Publications count widget -->
@@ -132,7 +132,7 @@
 					variant="success"
 					horizontal
 					:clickable="true"
-					@click="navigateToPublications()" />
+					@click="navigateToPublications('published')" />
 			</template>
 
 			<!-- Depublished Publications count widget -->
@@ -145,7 +145,7 @@
 					variant="error"
 					horizontal
 					:clickable="true"
-					@click="navigateToPublications()" />
+					@click="navigateToPublications('depublished')" />
 			</template>
 
 			<!-- Concept Attachments count widget -->
@@ -1108,15 +1108,6 @@ export default {
 			return this.catalogs.length > 0 || this.allPublications.length > 0
 		},
 
-		/**
-		 * First catalog slug available in the store, used for Publications route navigation.
-		 *
-		 * @spec openspec/specs/retrofit-2026-05-26-dashboard-widgets/spec.md#requirement-dashboard-actions-and-layout-req-dash-002
-		 */
-		firstCatalogSlug() {
-			return this.catalogs[0]?.slug || null
-		},
-
 		/** @spec openspec/changes/retrofit-2026-05-26-dashboard-widgets/tasks.md#task-1 */
 		widgetDefs() {
 			return [
@@ -1480,61 +1471,36 @@ export default {
 		},
 
 		/**
-		 * @param publication
+		 * Open a publication from a status list in the object dialog, as the publications table's Edit action does.
+		 * This release opens no publication on a detail page.
+		 *
+		 * @param {object} publication The publication.
+		 * @return {void}
 		 * @spec openspec/changes/retrofit-2026-05-26-dashboard-widgets/tasks.md#task-1
+		 * @spec openspec/changes/dashboard-kpi-links/specs/dashboard/spec.md#requirement-a-status-list-opens-a-publication-in-the-object-dialog-dkl-002
 		 */
 		openPublication(publication) {
-			const catalogSlug = this.catalogSlugById(publication?.catalog)
-			const pubId = publication?.id || publication?.['@self']?.id
-			if (catalogSlug && pubId) {
-				this.$router.push({
-					name: 'PublicationDetail',
-					params: { catalogSlug, id: String(pubId) },
-				})
-			} else if (catalogSlug) {
-				this.$router.push({ name: 'Publications', params: { catalogSlug } })
-			} else {
-				this.$router.push({ name: 'Catalogs' })
-			}
+			objectStore.setActiveObject('publication', publication)
+			navigationStore.setModal('viewObject')
 		},
 
 		/**
-		 * Navigate to the Publications index for the first available catalog,
-		 * or fall back to the Catalogs list if no catalog slug is known yet.
-		 * Status-based filtering is intentionally omitted: publication status is
-		 * derived from date fields (publicationDate / depublicationDate), not a
-		 * simple status query parameter.
+		 * Open the publications the KPI tiles count, those of the `publications` catalog, filtered on a tile's status.
 		 *
-		 * @spec openspec/specs/retrofit-2026-05-26-dashboard-widgets/spec.md#requirement-dashboard-actions-and-layout-req-dash-002
-		 */
-		navigateToPublications() {
-			if (this.firstCatalogSlug) {
-				this.$router.push({
-					name: 'Publications',
-					params: { catalogSlug: this.firstCatalogSlug },
-				})
-			} else {
-				this.$router.push({ name: 'Catalogs' })
-			}
-		},
-
-		/**
-		 * Resolve a catalog slug from a catalog ID reference on a publication.
+		 * The status goes in the address as `_status`, the key the Status header filter writes, so the list opens with
+		 * that filter set and shows it as a chip that takes it off again.
 		 *
-		 * @param {string|number|object|null} catalogRef - catalog field value from a publication
-		 * @return {string|null}
+		 * @param {string|null} [status] The status to filter on (concept, scheduled, published, depublished), or none.
+		 * @return {void}
 		 * @spec openspec/specs/retrofit-2026-05-26-dashboard-widgets/spec.md#requirement-dashboard-actions-and-layout-req-dash-002
+		 * @spec openspec/changes/dashboard-kpi-links/specs/dashboard/spec.md#requirement-a-kpi-tile-opens-its-publications-filtered-dkl-001
 		 */
-		catalogSlugById(catalogRef) {
-			if (!catalogRef) return this.firstCatalogSlug
-			const refId =
-				typeof catalogRef === 'object'
-					? (catalogRef?.id ?? catalogRef?.slug)
-					: catalogRef
-			const found = this.catalogs.find(
-				(c) => String(c.id) === String(refId) || c.slug === String(refId),
-			)
-			return found?.slug || this.firstCatalogSlug
+		navigateToPublications(status = null) {
+			this.$router.push({
+				name: 'Publications',
+				params: { catalogSlug: PUBLICATIONS_CATALOG },
+				query: status ? { _status: status } : {},
+			})
 		},
 
 		/**

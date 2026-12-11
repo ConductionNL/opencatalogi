@@ -110,6 +110,8 @@ const libraryPatches = {
 	'utils/objectLock.js': 'src/patches/nextcloud-vue/utils/objectLock.js',
 	// Header filters for metadata columns (`filterField: "@self[name]"`) and labelled enum options (`enumLabels`).
 	'utils/columnFilters.js': 'src/patches/nextcloud-vue/utils/columnFilters.js',
+	// Read the Status filter's `_status` / `_statusDate[…]` back from the address; the library skips every `_` key.
+	'utils/routeFilters.js': 'src/patches/nextcloud-vue/utils/routeFilters.js',
 	// A date range under an enum filter's options (`filterRange`), for the Status filter.
 	'components/CnDataTable/CnColumnFilterPopover.vue.js':
 		'src/patches/nextcloud-vue/components/CnDataTable/CnColumnFilterPopover.vue',
