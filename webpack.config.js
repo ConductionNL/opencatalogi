@@ -122,21 +122,79 @@ const libraryPatches = {
 	'components/CnActionsBar/CnActionsBar.vue.js':
 		'src/patches/nextcloud-vue/components/CnActionsBar/CnActionsBar.js',
 }
+// The patches wrap the modules of exactly this release. Nothing else would tell
+// that one stopped applying (a newer library, a renamed module), so the build
+// fails instead: re-check every patch against the library you move to, then
+// change this version.
+const PATCHED_LIBRARY_VERSION = '2.129.0'
+const installedLibraryVersion = JSON.parse(
+	fs.readFileSync(
+		path.resolve(
+			__dirname,
+			'node_modules/@conduction/nextcloud-vue/package.json',
+		),
+		'utf8',
+	),
+).version
+if (installedLibraryVersion !== PATCHED_LIBRARY_VERSION) {
+	throw new Error(
+		`[opencatalogi] libraryPatches are written for @conduction/nextcloud-vue ${PATCHED_LIBRARY_VERSION}, `
+			+ `but ${installedLibraryVersion} is installed. Check each patch in webpack.config.js against it, then update PATCHED_LIBRARY_VERSION.`,
+	)
+}
+const missingPatchTargets = Object.keys(libraryPatches).filter(
+	(target) => !fs.existsSync(path.join(libraryEsm, target)),
+)
+if (missingPatchTargets.length > 0) {
+	throw new Error(
+		`[opencatalogi] libraryPatches name modules @conduction/nextcloud-vue no longer has: ${missingPatchTargets.join(', ')}`,
+	)
+}
+
+// The library as webpack sees it: a symlinked node_modules resolves to its real path.
+const libraryEsmPaths = [...new Set([libraryEsm, fs.realpathSync(libraryEsm)])]
+const swappedPatchTargets = new Set()
 const libraryPatchPlugin = new webpack.NormalModuleReplacementPlugin(
 	/\.js$/,
 	(resource) => {
-		if (!resource.context?.startsWith(libraryEsm)) {
+		const base = libraryEsmPaths.find((esm) => resource.context?.startsWith(esm))
+		if (!base) {
 			return
 		}
 		const target = path
-			.relative(libraryEsm, path.resolve(resource.context, resource.request))
+			.relative(base, path.resolve(resource.context, resource.request))
 			.split(path.sep)
 			.join('/')
 		if (libraryPatches[target]) {
 			resource.request = path.resolve(__dirname, libraryPatches[target])
+			swappedPatchTargets.add(target)
 		}
 	},
 )
+
+// After the first build, every patch has to have been swapped in; a later watch
+// build only re-reads what changed, so it is not counted.
+const libraryPatchCheck = {
+	apply(compiler) {
+		let checked = false
+		compiler.hooks.done.tap('opencatalogi-library-patches', (stats) => {
+			if (checked || stats.hasErrors()) {
+				return
+			}
+			checked = true
+			const unused = Object.keys(libraryPatches).filter(
+				(target) => !swappedPatchTargets.has(target),
+			)
+			if (unused.length > 0) {
+				stats.compilation.errors.push(
+					new webpack.WebpackError(
+						`[opencatalogi] libraryPatches never applied: ${unused.join(', ')}. The library no longer imports them, or imports them by another path.`,
+					),
+				)
+			}
+		})
+	},
+}
 
 // `@nextcloud/vue` reads the build-time `appName` / `appVersion` constants
 // to identify the host app in console messages and telemetry. The base config
@@ -152,6 +210,7 @@ webpackConfig.plugins = [
 		appVersion: JSON.stringify(process.env.npm_package_version),
 	}),
 	libraryPatchPlugin,
+	libraryPatchCheck,
 ]
 
 // Use local source when available (monorepo dev), otherwise fall back to the
@@ -197,6 +256,15 @@ if (useLocalLib) {
 		)
 		useLocalLib = false
 	}
+}
+
+// The local source is not the dist the patches replace modules of, so none of
+// them would apply: refuse it rather than build without the fixes.
+if (useLocalLib && Object.keys(libraryPatches).length > 0) {
+	throw new Error(
+		'[opencatalogi] USE_LOCAL_LIB cannot take the libraryPatches, which replace modules of the npm dist. '
+			+ 'Build without USE_LOCAL_LIB, or move the patches into the library first.',
+	)
 }
 
 webpackConfig.resolve = webpackConfig.resolve || {}
