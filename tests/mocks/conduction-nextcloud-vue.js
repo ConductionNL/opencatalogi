@@ -172,10 +172,75 @@ const CnAppNav = {
 	},
 }
 
+// Stub of CnObjectCard: the title from `schema.configuration.objectNameField`,
+// else the object's title, name or id, and the `#metadata` and `#actions`
+// slots. As the library's card, it leaves the facts block out while the schema
+// has no properties.
+const CnObjectCard = {
+	name: 'CnObjectCard',
+	props: {
+		object: { type: Object, required: true },
+		schema: { type: Object, required: true },
+		selectable: { type: Boolean, default: false },
+		clickToView: { type: Boolean, default: false },
+		selected: { type: Boolean, default: false },
+		accent: { type: Object, default: null },
+	},
+	emits: ['click', 'select', 'aux-click'],
+	render() {
+		const field = this.schema.configuration?.objectNameField
+		const title =
+			(field && this.object[field])
+			|| this.object.title
+			|| this.object.name
+			|| this.object.id
+		const facts = Object.keys(this.schema.properties || {}).length > 0
+		return h('div', { class: 'cn-object-card' }, [
+			h('h3', { class: 'cn-object-card__title' }, String(title)),
+			facts
+				? h('div', { class: 'cn-object-card__metadata' }, [
+						this.$slots.metadata?.(),
+					])
+				: null,
+			this.$slots.actions?.(),
+		])
+	},
+}
+
+// Stub of CnCellRenderer: the value as text, a dash for none.
+const CnCellRenderer = {
+	name: 'CnCellRenderer',
+	props: {
+		value: { default: undefined },
+		property: { type: Object, default: () => ({}) },
+	},
+	render() {
+		const empty =
+			this.value === undefined || this.value === null || this.value === ''
+		return h('span', empty ? '—' : String(this.value))
+	},
+}
+
+// Stub of CnRowActions: a button per action.
+const CnRowActions = {
+	name: 'CnRowActions',
+	props: {
+		actions: { type: Array, default: () => [] },
+		row: { type: Object, default: null },
+		rowLabel: { type: String, default: '' },
+	},
+	emits: ['action'],
+	render() {
+		return h('div', { class: 'cn-row-actions-stub' }, [])
+	},
+}
+
 // Stub of CnIndexPage with the props a wrapper sets; everything else lands in
 // `$attrs`. Renders the `#below-header` slot so a wrapper's header content
 // can be asserted. `selectedObjects`, `onSelect` and `onRefreshEvent` stand in
-// for the selection and reload a wrapper drives.
+// for the selection and reload a wrapper drives; `selectable`,
+// `internalSelectedIds`, `rowKey` and `toggleIdInArray` for what a custom card
+// selects through.
 const CnIndexPage = {
 	name: 'CnIndexPage',
 	props: {
@@ -193,18 +258,34 @@ const CnIndexPage = {
 		return {
 			formDialogItem: null,
 			selectedObjects: [],
+			internalSelectedIds: [],
+			rowKey: 'id',
 			refreshCount: 0,
 		}
+	},
+	computed: {
+		selectable() {
+			return this.$attrs.selectable === true
+		},
+		rowClickOpens() {
+			return this.rowClickToView
+		},
 	},
 	methods: {
 		openFormDialog(item) {
 			this.formDialogItem = item
 		},
 		onSelect(ids) {
+			this.internalSelectedIds = ids
 			this.selectedObjects = this.selectedObjects.filter((row) =>
 				ids.includes(row.id),
 			)
 			this.$emit('select', ids)
+		},
+		toggleIdInArray(ids, id) {
+			return ids.includes(id)
+				? ids.filter((existing) => existing !== id)
+				: [...ids, id]
 		},
 		onRefreshEvent() {
 			this.refreshCount += 1
@@ -262,7 +343,10 @@ module.exports = {
 	columnsFromSchema,
 	useObjectStore: createObjectStore('conduction-objects'),
 	CnAppNav,
+	CnCellRenderer,
 	CnIndexPage,
+	CnObjectCard,
+	CnRowActions,
 	ICON_MAP,
 	registerIcons,
 	dispatchObjectsChanged,

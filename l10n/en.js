@@ -1585,7 +1585,9 @@ OC.L10N.register(
         "up to {value}": "up to {value}",
         "Never goes live": "Never goes live",
         "The publication date for Scheduled and Published, the depublication date for Depublished.": "The publication date for Scheduled and Published, the depublication date for Depublished.",
-        "Choose Scheduled, Published or Depublished to filter on their date.": "Choose Scheduled, Published or Depublished to filter on their date."
+        "Choose Scheduled, Published or Depublished to filter on their date.": "Choose Scheduled, Published or Depublished to filter on their date.",
+        "Other": "Other",
+        "Fields": "Fields"
     },
     "nplurals=2; plural=(n != 1);"
 )

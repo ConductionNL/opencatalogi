@@ -1540,7 +1540,9 @@ OC.L10N.register(
         "up to {value}": "tot en met {value}",
         "Never goes live": "Gaat nooit live",
         "The publication date for Scheduled and Published, the depublication date for Depublished.": "De publicatiedatum bij Gepland en Gepubliceerd, de depublicatiedatum bij Gedepubliceerd.",
-        "Choose Scheduled, Published or Depublished to filter on their date.": "Kies Gepland, Gepubliceerd of Gedepubliceerd om op hun datum te filteren."
+        "Choose Scheduled, Published or Depublished to filter on their date.": "Kies Gepland, Gepubliceerd of Gedepubliceerd om op hun datum te filteren.",
+        "Other": "Overig",
+        "Fields": "Velden"
     },
     "nplurals=2; plural=(n != 1);"
 )

@@ -509,6 +509,165 @@ describe('CatalogPublicationsIndex', () => {
 		).toBeNull()
 	})
 
+	describe('the cards', () => {
+		const columns = [
+			{ key: '@self.name', label: 'Name' },
+			{ key: 'status', label: 'Status', filterField: '_status' },
+			{ key: '@self.files', label: 'Files' },
+			{ key: '@self.updated', label: 'Updated' },
+			'kenmerk',
+		]
+		const publication = {
+			id: 'a',
+			'@self': {
+				register: 19,
+				schema: 173,
+				name: 'Besluit op een Woo-verzoek',
+				files: [1, 2],
+				updated: '2026-01-02T10:00:00+00:00',
+			},
+			title: 'Not the name',
+			publicationDate: '2020-01-01',
+			kenmerk: 'WOO-2026-0001',
+		}
+
+		/**
+		 * Mount the page with the given columns, and draw the card it hands CnIndexPage for a row.
+		 *
+		 * @param {object} row The card's row.
+		 * @param {Array<object|string>} [pageColumns] The page's columns.
+		 * @return {Promise<{wrapper: object, card: object}>} The page and the card.
+		 */
+		async function drawCard(row, pageColumns = columns) {
+			objectStore.menuCatalogs = [catalog('woo', [19], [173, 184])]
+			const { wrapper } = mountPage({
+				publicationPairConfig: { columns: pageColumns },
+			})
+			await flushPromises()
+			const page = indexPage(wrapper)
+			const card = mount({
+				render: () => page.vm.$slots.card({ object: row, selected: false }),
+			})
+			return { wrapper, card }
+		}
+
+		it('titles a card with the title column and lists the other columns, in order, as the table reads them', async () => {
+			const { card } = await drawCard(publication)
+
+			expect(card.find('.cn-object-card__title').text()).toBe(
+				'Besluit op een Woo-verzoek',
+			)
+			expect(
+				card
+					.findAll('.catalog-publications__card-fact-label')
+					.map((label) => label.text()),
+			).toEqual(['Status', 'Files', 'Updated', 'kenmerk'])
+			const facts = card
+				.findAll('.catalog-publications__card-fact')
+				.map((fact) => fact.text())
+			expect(facts[0]).toMatch(/^Status\s*Published on /)
+			expect(facts[1]).toBe('Files')
+			expect(
+				card.findComponent({ name: 'NcCounterBubble' }).vm.$attrs.count,
+			).toBe(2)
+			expect(facts[2]).toMatch(/^Updated/)
+			expect(facts[2]).toContain(
+				new Date('2026-01-02T10:00:00+00:00').toLocaleString(),
+			)
+			expect(facts[3]).toMatch(/^kenmerk\s*WOO-2026-0001$/)
+		})
+
+		it("draws another schema's row from its own fields, with no status line", async () => {
+			const { card } = await drawCard({
+				id: 'b',
+				'@self': { register: 19, schema: 184, name: 'Component' },
+				kenmerk: 'C-1',
+			})
+
+			expect(card.find('.cn-object-card__title').text()).toBe('Component')
+			expect(card.text()).not.toMatch(/Published on|Concept/)
+			expect(card.text()).toContain('C-1')
+		})
+
+		it('takes the link column for the title, and follows the columns the page shows', async () => {
+			const { card } = await drawCard(publication, [
+				'kenmerk',
+				{ key: '@self.name', label: 'Name', link: true },
+				{ key: '__internal', label: 'Hidden' },
+			])
+
+			expect(card.find('.cn-object-card__title').text()).toBe(
+				'Besluit op een Woo-verzoek',
+			)
+			expect(
+				card
+					.findAll('.catalog-publications__card-fact-label')
+					.map((label) => label.text()),
+			).toEqual(['kenmerk'])
+		})
+
+		it('marks the card of a publication that never goes live, as its row, and not a depublished one', async () => {
+			const neverLive = await drawCard({
+				...publication,
+				publicationDate: '2999-01-02',
+				depublicationDate: '2999-01-01',
+			})
+			const depublished = await drawCard({
+				...publication,
+				depublicationDate: '2021-01-01',
+			})
+
+			expect(neverLive.card.find('.cn-object-card').classes()).toContain(
+				'publication-row--never-live',
+			)
+			expect(depublished.card.find('.cn-object-card').classes()).not.toContain(
+				'publication-row--never-live',
+			)
+		})
+
+		it('shows the full title on hover while the card cuts it off, and nothing while it fits', async () => {
+			const { card } = await drawCard(publication)
+			const heading = card.find('.cn-object-card__title')
+			/**
+			 * Lay the heading out at a width.
+			 *
+			 * @param {number} scrollWidth The width of its text.
+			 * @param {number} clientWidth The width it is given.
+			 */
+			const layOut = (scrollWidth, clientWidth) => {
+				Object.defineProperty(heading.element, 'scrollWidth', {
+					value: scrollWidth,
+					configurable: true,
+				})
+				Object.defineProperty(heading.element, 'clientWidth', {
+					value: clientWidth,
+					configurable: true,
+				})
+			}
+
+			layOut(400, 200)
+			await heading.trigger('mouseover')
+			expect(heading.attributes('title')).toBe('Besluit op een Woo-verzoek')
+
+			layOut(200, 200)
+			await heading.trigger('mouseover')
+			expect(heading.attributes('title')).toBeUndefined()
+		})
+
+		it('selects a card through the index page, as its row is, and leaves its click to that', async () => {
+			const { wrapper } = await drawCard(publication)
+			const page = indexPage(wrapper)
+			const listeners = wrapper.vm.cardListeners(publication)
+
+			expect(listeners).not.toHaveProperty('click')
+			listeners.select()
+			expect(page.vm.internalSelectedIds).toEqual(['a'])
+			expect(page.emitted('select')).toEqual([[['a']]])
+			listeners.select()
+			expect(page.vm.internalSelectedIds).toEqual([])
+		})
+	})
+
 	it('marks a publication row whose window never opens as an error', async () => {
 		objectStore.menuCatalogs = [catalog('woo', [19], [173, 184])]
 		const { wrapper } = mountPage()
@@ -835,13 +994,16 @@ describe('CatalogPublicationsIndex', () => {
 		expect(indexPage(wrapper).vm.$attrs.columns).toBeUndefined()
 	})
 
-	it('passes the sidebar config through to the index page', async () => {
+	it('passes the sidebar config through to the index page, with the Columns tab named Fields', async () => {
 		objectStore.menuCatalogs = [catalog('code', [19], [184])]
-		const sidebar = { enabled: true, showMetadata: true }
+		const sidebar = { enabled: true, showMetadata: true, search: { x: 1 } }
 		const { wrapper } = mountPage({ slug: 'code', sidebar })
 		await flushPromises()
 
-		expect(indexPage(wrapper).vm.$attrs.sidebar).toEqual(sidebar)
+		expect(indexPage(wrapper).vm.$attrs.sidebar).toEqual({
+			...sidebar,
+			search: { x: 1, columnsTabLabel: 'Fields' },
+		})
 	})
 
 	describe('the Columns tab of a catalog of several schemas', () => {

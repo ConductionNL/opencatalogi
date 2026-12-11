@@ -79,6 +79,51 @@
 		<template #[updatedColumnSlot]="{ value }">
 			{{ formatDate(value) }}
 		</template>
+		<!-- A card shows what the table shows: the title column as its title and the other columns as its facts, in
+			the table's order and as its cells read them, so the Columns tab picks them for both views. -->
+		<template #card="{ object, selected }">
+			<CnObjectCard
+				:object="cardObject(object)"
+				:schema="cardSchema()"
+				:selectable="Boolean($refs.index?.selectable)"
+				:clickToView="Boolean($refs.index?.rowClickOpens)"
+				:selected="selected"
+				:accent="cardAccent(object)"
+				:class="rowClass(object)"
+				data-testid="catalog-publications-card"
+				v-on="cardListeners(object)"
+				@mouseover="onCardHover(object, $event)">
+				<template #metadata>
+					<div
+						v-for="column in cardFacts()"
+						:key="column.key"
+						class="catalog-publications__card-fact">
+						<span class="catalog-publications__card-fact-label">
+							{{ columnLabel(column) }}
+						</span>
+						<span v-if="cardFactKind(object, column) === 'status'">
+							{{ statusLine(object) }}
+						</span>
+						<span v-else-if="cardFactKind(object, column) === 'files'">
+							<NcCounterBubble :count="filesCount(object)" />
+						</span>
+						<span v-else-if="cardFactKind(object, column) === 'updated'">
+							{{ formatDate(cardCellValue(object, column)) }}
+						</span>
+						<CnCellRenderer
+							v-else
+							v-bind="cardCellProps(object, column)" />
+					</div>
+				</template>
+				<template v-if="$refs.index?.hasRowActions" #actions>
+					<CnRowActions
+						:actions="$refs.index.rowActionsFor(object)"
+						:row="object"
+						:rowLabel="$refs.index.rowTitleFor(object)"
+						@action="$refs.index.onRowAction($event)" />
+				</template>
+			</CnObjectCard>
+		</template>
 		<!-- The active filters, above the table or cards and outside their frame, in every state: with no rows
 			the library shows the empty state in place of the table and its header filters, and these stay. -->
 		<template #before-collection>
@@ -137,7 +182,10 @@
 
 <script>
 import {
+	CnCellRenderer,
 	CnIndexPage,
+	CnObjectCard,
+	CnRowActions,
 	columnsFromSchema,
 	registerIcons,
 } from '@conduction/nextcloud-vue'
@@ -183,9 +231,24 @@ registerIcons({
 	[NO_STATUS_ICON]: { name: NO_STATUS_ICON, render: () => null },
 })
 
-/** The table cell slots of the Files and Updated columns, whose `@self.` keys a static slot name cannot hold. */
-const FILES_COLUMN_SLOT = 'column-@self.files'
-const UPDATED_COLUMN_SLOT = 'column-@self.updated'
+/** The Files and Updated columns, which the page renders itself in a table cell and on a card. */
+const FILES_COLUMN_KEY = '@self.files'
+const UPDATED_COLUMN_KEY = '@self.updated'
+
+/** Their table cell slots, whose `@self.` keys a static slot name cannot hold. */
+const FILES_COLUMN_SLOT = `column-${FILES_COLUMN_KEY}`
+const UPDATED_COLUMN_SLOT = `column-${UPDATED_COLUMN_KEY}`
+
+/** The system dates, which have no schema property behind them; the table renders them as date-times. */
+const SYSTEM_DATE_KEYS = [
+	'@self.created',
+	'@self.updated',
+	'@self.published',
+	'@self.depublished',
+]
+
+/** The field a card reads its title from: the title column's value, which a dotted key such as `@self.name` cannot name. */
+const CARD_TITLE_FIELD = '__cardTitle'
 
 /** Listeners CnPageRenderer binds for its own row opening, which only works on `type:"index"` pages. */
 const RENDERER_ROW_LISTENERS = [
@@ -276,15 +339,20 @@ const ROW_DIALOG_APPLIES = {
  * config through to CnIndexPage, plus `publicationPairConfig` when the page's
  * pair is the publication pair and `otherPairConfig` when it is not.
  * Publish and Depublish, in the selection bar and on a row, show where they apply.
+ * A card shows the columns the table shows.
  *
  * @spec openspec/specs/publications/spec.md#requirement-publication-list-endpoint-must-filter-by-the-catalogs-configured-registers-and-schemas-pub-003
  * @spec openspec/changes/publications-table-without-detail-pages/specs/publications/spec.md#requirement-the-publications-table-selects-a-row-on-a-click-and-opens-it-in-the-object-dialog-ptd-001
+ * @spec openspec/changes/publications-cards-follow-columns/specs/publications/spec.md#requirement-a-publication-card-shows-the-columns-the-list-shows-pcf-001
  */
 export default {
 	name: 'CatalogPublicationsIndex',
 	components: {
 		Close,
+		CnCellRenderer,
 		CnIndexPage,
+		CnObjectCard,
+		CnRowActions,
 		DatabaseAlertOutline,
 		DatabaseCogOutline,
 		DatabaseOffOutline,
@@ -488,7 +556,9 @@ export default {
 				delete attrs[listener]
 			}
 			if (attrs.sidebar) {
-				attrs.sidebar = this.withSchemaColumnGroups(attrs.sidebar)
+				attrs.sidebar = this.withFieldsTab(
+					this.withSchemaColumnGroups(attrs.sidebar),
+				)
 			}
 			const config = this.pairIndexConfig()
 			return {
@@ -964,6 +1034,23 @@ export default {
 		},
 
 		/**
+		 * The sidebar config with its Columns tab named Fields: the tab picks the table's columns and the cards' facts alike. CnIndexPage spreads `sidebar.search` over the sidebar's props, so the name goes there.
+		 *
+		 * @param {object} sidebar The sidebar config.
+		 * @return {object} The sidebar to use.
+		 * @spec openspec/changes/publications-cards-follow-columns/specs/publications/spec.md#requirement-the-sidebar-tab-that-picks-the-columns-is-named-fields-pcf-002
+		 */
+		withFieldsTab(sidebar) {
+			return {
+				...sidebar,
+				search: {
+					...sidebar.search,
+					columnsTabLabel: t('opencatalogi', 'Fields'),
+				},
+			}
+		},
+
+		/**
 		 * Whether a row action opens a mass dialog on its own row: its handler is `openSelectionDialog` and its `props` name the dialog.
 		 *
 		 * @param {object|string} action The row action, or a built-in placeholder.
@@ -1163,12 +1250,13 @@ export default {
 		},
 
 		/**
-		 * The table row classes: the status class that colors the row's icon, and for a publication whose window closes before it opens the never-live marking, since it never goes live.
+		 * The classes of a table row and of its card: the status class that colors the row's icon, and for a publication whose window closes before it opens the never-live marking, since it never goes live, which tints the row and the card.
 		 *
 		 * @param {object} row The row.
 		 * @return {string} The classes, or none.
 		 * @spec openspec/specs/dashboard/spec.md#requirement-dashboard-overview-view-dsh-010
 		 * @spec openspec/changes/publication-list-status-icons/specs/publications/spec.md#requirement-a-publication-row-starts-with-its-status-icon-req-psi-001
+		 * @spec openspec/changes/publications-cards-follow-columns/specs/publications/spec.md#requirement-a-publication-card-shows-the-columns-the-list-shows-pcf-001
 		 */
 		rowClass(row) {
 			const neverLive =
@@ -1306,6 +1394,260 @@ export default {
 						icon: 'Pencil',
 						label: t('opencatalogi', 'Concept'),
 					}
+			}
+		},
+
+		/**
+		 * The columns the list shows, in the table's order: those the index page renders after the Columns tab, else the configured ones. A column given as a key becomes `{ key }`.
+		 *
+		 * @return {Array<object>} The columns.
+		 * @spec openspec/changes/publications-cards-follow-columns/specs/publications/spec.md#requirement-a-publication-card-shows-the-columns-the-list-shows-pcf-001
+		 */
+		listColumns() {
+			const page = this.$refs.index
+			const columns =
+				Array.isArray(page?.renderedColumns)
+				&& page.renderedColumns.length > 0
+					? page.renderedColumns
+					: this.indexProps.columns || []
+			return columns
+				.map((column) =>
+					typeof column === 'string' ? { key: column } : column,
+				)
+				.filter(
+					(column) =>
+						typeof column?.key === 'string'
+						&& column.key !== ''
+						&& !column.key.startsWith('__'),
+				)
+		},
+
+		/**
+		 * The column the table takes for the title: the first `link` column, else the first.
+		 *
+		 * @param {Array<object>} columns The columns the list shows.
+		 * @return {?object} The title column, or none.
+		 * @spec openspec/changes/publications-cards-follow-columns/specs/publications/spec.md#requirement-a-publication-card-shows-the-columns-the-list-shows-pcf-001
+		 */
+		titleColumn(columns) {
+			return (
+				columns.find((column) => column.link === true) ?? columns[0] ?? null
+			)
+		},
+
+		/**
+		 * A card's facts: every column the list shows but the title column, in the table's order.
+		 *
+		 * @return {Array<object>} The columns.
+		 * @spec openspec/changes/publications-cards-follow-columns/specs/publications/spec.md#requirement-a-publication-card-shows-the-columns-the-list-shows-pcf-001
+		 */
+		cardFacts() {
+			const columns = this.listColumns()
+			const title = this.titleColumn(columns)
+			return columns.filter((column) => column !== title)
+		},
+
+		/**
+		 * The object a card draws: the row, with its title column's value in the field the card reads its title from. A title that is not text leaves the card its own fallback, the row's title, name or id.
+		 *
+		 * @param {object} row The row.
+		 * @return {object} The card's object.
+		 * @spec openspec/changes/publications-cards-follow-columns/specs/publications/spec.md#requirement-a-publication-card-shows-the-columns-the-list-shows-pcf-001
+		 */
+		cardObject(row) {
+			return { ...row, [CARD_TITLE_FIELD]: this.cardTitle(row) || undefined }
+		},
+
+		/**
+		 * The text of a row's title column, or '' when it holds no text.
+		 *
+		 * @param {object} row The row.
+		 * @return {string} The title.
+		 * @spec openspec/changes/publications-cards-follow-columns/specs/publications/spec.md#requirement-a-publication-card-shows-the-columns-the-list-shows-pcf-001
+		 */
+		cardTitle(row) {
+			const title = this.titleColumn(this.listColumns())
+			const value = title ? this.cardCellValue(row, title) : undefined
+			return typeof value === 'string' || typeof value === 'number'
+				? String(value)
+				: ''
+		},
+
+		/**
+		 * On hovering a card's title, give it the full title as its tooltip while the card cuts it off, and none while it fits, as the table does for its cells. Read on every hover, so a card resized since answers for its new width. The text is the card's own title, not the heading's text, which also holds the status icon.
+		 *
+		 * @param {object} row The card's row.
+		 * @param {MouseEvent} event The mouseover event.
+		 * @return {void}
+		 * @spec openspec/changes/publications-cards-follow-columns/specs/publications/spec.md#requirement-a-publication-card-shows-the-columns-the-list-shows-pcf-001
+		 */
+		onCardHover(row, event) {
+			const heading = event?.target?.closest?.('.cn-object-card__title')
+			if (!heading) {
+				return
+			}
+			// 1px of tolerance, as the table's check: sub-pixel rounding otherwise reports a title that fits as cut off.
+			if (heading.scrollWidth - heading.clientWidth > 1) {
+				const text =
+					this.cardTitle(row)
+					|| String(row.title || row.name || row.id || '')
+				heading.setAttribute('title', text)
+			} else {
+				heading.removeAttribute('title')
+			}
+		},
+
+		/**
+		 * The schema a card is drawn with, the same for every row of any schema: its title from the title column, and a property per fact, without which the card leaves out the block the `#metadata` slot fills with them. It names no description or image, so a card shows the list's columns only.
+		 *
+		 * @return {object} The schema.
+		 * @spec openspec/changes/publications-cards-follow-columns/specs/publications/spec.md#requirement-a-publication-card-shows-the-columns-the-list-shows-pcf-001
+		 */
+		cardSchema() {
+			return {
+				properties: Object.fromEntries(
+					this.cardFacts().map((column) => [column.key, {}]),
+				),
+
+				configuration: { objectNameField: CARD_TITLE_FIELD },
+			}
+		},
+
+		/**
+		 * The listeners of a card, as CnCardGrid binds them on its own: a selectable card selects through `select`, and only a card that opens its row gets `click`. The index page is read when the event fires.
+		 *
+		 * @param {object} row The card's row.
+		 * @return {object} The listeners.
+		 * @spec openspec/changes/publications-cards-follow-columns/specs/publications/spec.md#requirement-a-publication-card-shows-the-columns-the-list-shows-pcf-001
+		 */
+		cardListeners(row) {
+			const page = this.$refs.index
+			const listeners = {
+				select: () => {
+					const index = this.$refs.index
+					index?.onSelect(
+						index.toggleIdInArray(
+							index.internalSelectedIds,
+							row[index.rowKey],
+						),
+					)
+				},
+			}
+			if (!page?.selectable || page.rowClickOpens) {
+				listeners.click = (card, event) =>
+					this.$refs.index?.onRowClick(row, event)
+				listeners['aux-click'] = (card, event) =>
+					this.$refs.index?.onRowAuxClick(row, event)
+			}
+			return listeners
+		},
+
+		/**
+		 * How a card renders a fact: as the page's own table cell for Status (on a publication), Files and Updated, else as the table's cell renderer does.
+		 *
+		 * @param {object} row The card's row.
+		 * @param {object} column The fact's column.
+		 * @return {'status'|'files'|'updated'|'cell'} The kind.
+		 * @spec openspec/changes/publications-cards-follow-columns/specs/publications/spec.md#requirement-a-publication-card-shows-the-columns-the-list-shows-pcf-001
+		 */
+		cardFactKind(row, column) {
+			if (column.key === 'status' && this.isPublicationRow(row)) {
+				return 'status'
+			}
+			if (column.key === FILES_COLUMN_KEY) {
+				return 'files'
+			}
+			return column.key === UPDATED_COLUMN_KEY ? 'updated' : 'cell'
+		},
+
+		/**
+		 * A column's name in the user's language: its label, else the title of the page schema's property, else its key.
+		 *
+		 * @param {object} column The column.
+		 * @return {string} The name.
+		 * @spec openspec/changes/publications-cards-follow-columns/specs/publications/spec.md#requirement-a-publication-card-shows-the-columns-the-list-shows-pcf-001
+		 */
+		columnLabel(column) {
+			const property =
+				this.$refs.index?.effectiveSchema?.properties?.[column.key]
+			return t('opencatalogi', column.label || property?.title || column.key)
+		},
+
+		/**
+		 * A row's value of a column, as the table's cell reads it: a dotted key as a path, else the top-level field, else the same field of `@self`.
+		 *
+		 * @param {object} row The row.
+		 * @param {object} column The column; its `valueField` wins over its key.
+		 * @return {unknown} The value.
+		 * @spec openspec/changes/publications-cards-follow-columns/specs/publications/spec.md#requirement-a-publication-card-shows-the-columns-the-list-shows-pcf-001
+		 */
+		cardCellValue(row, column) {
+			const key = column.valueField || column.key
+			if (key.includes('.')) {
+				return key.split('.').reduce((value, part) => value?.[part], row)
+			}
+			const self = row?.['@self']
+			if (row?.[key] === undefined && self && typeof self === 'object') {
+				return self[key]
+			}
+			return row?.[key]
+		},
+
+		/**
+		 * The property a fact renders by, as the table's cell takes it: the row's own schema property (else the page schema's), with the column's type, format and enum over it; a system date without one is a date-time.
+		 *
+		 * @param {object} row The row.
+		 * @param {object} column The column.
+		 * @return {object} The property.
+		 * @spec openspec/changes/publications-cards-follow-columns/specs/publications/spec.md#requirement-a-publication-card-shows-the-columns-the-list-shows-pcf-001
+		 */
+		cardCellProperty(row, column) {
+			const field = column.valueField || column.key
+			const own =
+				resolveSchema(row)?.properties?.[field]
+				|| this.$refs.index?.effectiveSchema?.properties?.[field]
+				|| {}
+			const format = typeof column.format === 'string' ? column.format : null
+			if (
+				Object.keys(own).length === 0
+				&& SYSTEM_DATE_KEYS.includes(column.key)
+				&& !column.type
+				&& !format
+			) {
+				return { type: 'string', format: 'date-time' }
+			}
+			return {
+				...own,
+				...(column.type ? { type: column.type } : {}),
+				...(format ? { format } : {}),
+				...(column.enum
+					? {
+							enum: column.enum,
+							enumLabels: column.enumLabels || own.enumLabels,
+						}
+					: {}),
+			}
+		},
+
+		/**
+		 * The cell renderer's props for a fact, as the table hands them for its cell, cut at 60 characters as a card's facts are.
+		 *
+		 * @param {object} row The row.
+		 * @param {object} column The column.
+		 * @return {object} The props.
+		 * @spec openspec/changes/publications-cards-follow-columns/specs/publications/spec.md#requirement-a-publication-card-shows-the-columns-the-list-shows-pcf-001
+		 */
+		cardCellProps(row, column) {
+			return {
+				value: this.cardCellValue(row, column),
+				property: this.cardCellProperty(row, column),
+				formatter: column.formatter || null,
+				formatterOptions: column.formatterOptions || null,
+				widget: column.widget || null,
+				widgetProps: column.widgetProps || undefined,
+				format: typeof column.format === 'object' ? column.format : null,
+				row,
+				truncate: 60,
 			}
 		},
 
@@ -1523,10 +1865,11 @@ export default {
 	outline-offset: 1px;
 }
 
+/* The light red of a never-live card (see there for the 8% of the element red). */
 :deep(tr.publication-row--never-live > td) {
 	background: color-mix(
 		in srgb,
-		var(--color-error) 8%,
+		var(--color-element-error) 8%,
 		var(--color-main-background)
 	);
 }
@@ -1543,6 +1886,33 @@ export default {
 :deep(tr.publication-row--never-live .cn-table-cell__secondary) {
 	color: var(--color-error-text);
 	font-weight: 600;
+}
+
+/* A card that never goes live, on a light red as its table row is, so it stands apart from a depublished card with the same red accent.
+   8% of the element red, not of --color-error, a tint so pale that 8% of it reads as white; 8% keeps the muted fact
+   labels at 4.6:1 (AA), where 10% drops them to 4.4:1. A selected card keeps the selection's background. */
+.cn-object-card.publication-row--never-live:not(.cn-object-card--selected) {
+	background: color-mix(
+		in srgb,
+		var(--color-element-error) 8%,
+		var(--color-main-background)
+	);
+}
+
+/* A card's facts, as the library's card draws its own: its style is scoped, so it does not reach these. */
+.catalog-publications__card-fact {
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+	min-width: 0;
+}
+
+.catalog-publications__card-fact-label {
+	color: var(--color-text-maxcontrast);
+	font-size: 11px;
+	font-weight: 500;
+	letter-spacing: 0.3px;
+	text-transform: uppercase;
 }
 
 /* A publication row's status icon, in the colors the card view uses. */
