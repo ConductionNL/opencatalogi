@@ -17,7 +17,6 @@ The feed modal SHALL offer four policies, each with a one-line explanation, and 
 - **AND** reopening the modal shows "Keep ours, store theirs aside"
 
 #### Scenario: An existing feed keeps its behaviour
-<!-- @e2e exclude Default value; proven by ConflictPolicyFormTest::testAFeedWithoutAChoiceReadsAskAPerson. -->
 - **GIVEN** a feed saved by `harvest-feed-intake` with `conflictStrategy` `manual`
 - **WHEN** the administrator opens its modal
 - **THEN** the policy reads "Ask a person"

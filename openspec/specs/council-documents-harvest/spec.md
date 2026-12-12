@@ -16,7 +16,6 @@ OpenCatalogi SHALL declare a flow "Council documents harvest" on the publication
 - **THEN** the synchronization and the file rule exist and the section offers Run now and Switch off
 
 #### Scenario: iBabs without a key is refused
-<!-- @e2e exclude Fail-closed path; proven by CouncilHarvestServiceTest::testSetUpRefusesAnIbabsSourceWithoutAKey. -->
 
 - **GIVEN** the source `ibabs-ris-v1` with an empty key
 - **WHEN** an administrator presses Set up
