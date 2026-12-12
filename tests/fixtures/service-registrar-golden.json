@@ -246,6 +246,11 @@
     ],
     [
         "alias",
+        "OCA\\OpenCatalogi\\Contract\\CategorySchemaDeclarationsInterface",
+        "OCA\\OpenCatalogi\\Service\\ValueList\\CuratedCategoryRegistry"
+    ],
+    [
+        "alias",
         "OCA\\OpenCatalogi\\Contract\\DocumentTypeVocabularyInterface",
         "OCA\\OpenCatalogi\\Service\\TooiVocabularyService"
     ],
