@@ -8,8 +8,8 @@
   "variable": [
     { "key": "baseUrl", "value": "http://localhost:8080" },
     { "key": "catalogSlug", "value": "hva-onderwijs" },
-    { "key": "ooapiUsername", "value": "" },
-    { "key": "ooapiPassword", "value": "" },
+    { "key": "ooapiUsername", "value": "admin" },
+    { "key": "ooapiPassword", "value": "admin" },
     { "key": "adminUsername", "value": "admin" },
     { "key": "adminPassword", "value": "admin" }
   ],
@@ -31,8 +31,8 @@
           "script": {
             "type": "text/javascript",
             "exec": [
-              "pm.test('401 Unauthorized (or 404 for a genuinely unknown catalog before auth is even relevant)', () => [401, 404].includes(pm.response.code));",
-              "pm.test('never 200 with resource data', () => pm.response.code !== 200);"
+              "pm.test('401 Unauthorized (or 404 for a genuinely unknown catalog before auth is even relevant)', () => pm.expect([401, 404].includes(pm.response.code), '401 Unauthorized (or 404 for a genuinely unknown catalog before auth is even relevant)').to.be.true);",
+              "pm.test('never 200 with resource data', () => pm.expect(pm.response.code !== 200, 'never 200 with resource data').to.be.true);"
             ]
           }
         }
@@ -66,17 +66,17 @@
           "script": {
             "type": "text/javascript",
             "exec": [
-              "pm.test('200 (enabled) or 404 (disabled/unknown) or 503 (register not configured yet)', () => [200, 404, 503].includes(pm.response.code));",
+              "pm.test('200 (enabled) or 404 (disabled/unknown) or 503 (register not configured yet)', () => pm.expect([200, 404, 503].includes(pm.response.code), '200 (enabled) or 404 (disabled/unknown) or 503 (register not configured yet)').to.be.true);",
               "if (pm.response.code === 200) {",
               "  const doc = pm.response.json();",
-              "  pm.test('has pageNumber/pageSize/hasNext/items envelope', () => 'pageNumber' in doc && 'pageSize' in doc && 'hasNext' in doc && Array.isArray(doc.items));",
-              "  pm.test('items never exceed the requested page size', () => doc.items.length <= 50);",
-              "  pm.test('CORS allow-origin present', () => pm.response.headers.has('Access-Control-Allow-Origin'));",
+              "  pm.test('has pageNumber/pageSize/hasNext/items envelope', () => pm.expect('pageNumber' in doc && 'pageSize' in doc && 'hasNext' in doc && Array.isArray(doc.items), 'has pageNumber/pageSize/hasNext/items envelope').to.be.true);",
+              "  pm.test('items never exceed the requested page size', () => pm.expect(doc.items.length <= 50, 'items never exceed the requested page size').to.be.true);",
+              "  pm.test('CORS allow-origin present', () => pm.expect(pm.response.headers.has('Access-Control-Allow-Origin'), 'CORS allow-origin present').to.be.true);",
               "  if (doc.items.length > 0) {",
-              "    pm.test('course resource has courseId/code/name', () => 'courseId' in doc.items[0] && 'code' in doc.items[0] && 'name' in doc.items[0]);",
+              "    pm.test('course resource has courseId/code/name', () => pm.expect('courseId' in doc.items[0] && 'code' in doc.items[0] && 'name' in doc.items[0], 'course resource has courseId/code/name').to.be.true);",
               "    pm.test('RIO identifier omitted, never null, when absent (OOAPI-005)', () => {",
               "      const withoutRio = doc.items.find(c => c.rioOpleidingseenheidId === null);",
-              "      return withoutRio === undefined;",
+              "      pm.expect(withoutRio === undefined, 'RIO identifier omitted, never null, when absent (OOAPI-005)').to.be.true;",
               "    });",
               "    pm.collectionVariables.set('firstCourseId', doc.items[0].courseId);",
               "  }",
@@ -110,10 +110,10 @@
           "script": {
             "type": "text/javascript",
             "exec": [
-              "pm.test('200 or 404', () => [200, 404, 503].includes(pm.response.code));",
+              "pm.test('200 or 404', () => pm.expect([200, 404, 503].includes(pm.response.code), '200 or 404').to.be.true);",
               "if (pm.response.code === 200) {",
               "  const doc = pm.response.json();",
-              "  pm.test('resource carries its own courseId', () => doc.courseId === pm.collectionVariables.get('firstCourseId'));",
+              "  pm.test('resource carries its own courseId', () => pm.expect(doc.courseId === pm.collectionVariables.get('firstCourseId'), 'resource carries its own courseId').to.be.true);",
               "}"
             ]
           }
@@ -144,7 +144,7 @@
           "script": {
             "type": "text/javascript",
             "exec": [
-              "pm.test('404 or 503 (register not configured)', () => [404, 503].includes(pm.response.code));"
+              "pm.test('404 or 503 (register not configured)', () => pm.expect([404, 503].includes(pm.response.code), '404 or 503 (register not configured)').to.be.true);"
             ]
           }
         }
@@ -174,10 +174,10 @@
           "script": {
             "type": "text/javascript",
             "exec": [
-              "pm.test('200, 404 or 503', () => [200, 404, 503].includes(pm.response.code));",
+              "pm.test('200, 404 or 503', () => pm.expect([200, 404, 503].includes(pm.response.code), '200, 404 or 503').to.be.true);",
               "if (pm.response.code === 200) {",
               "  const doc = pm.response.json();",
-              "  pm.test('every returned offering references the requested course', () => doc.items.every(o => o.courseId === pm.collectionVariables.get('firstCourseId')));",
+              "  pm.test('every returned offering references the requested course', () => pm.expect(doc.items.every(o => o.courseId === pm.collectionVariables.get('firstCourseId')), 'every returned offering references the requested course').to.be.true);",
               "}"
             ]
           }
@@ -208,10 +208,10 @@
           "script": {
             "type": "text/javascript",
             "exec": [
-              "pm.test('200, 404 or 503', () => [200, 404, 503].includes(pm.response.code));",
+              "pm.test('200, 404 or 503', () => pm.expect([200, 404, 503].includes(pm.response.code), '200, 404 or 503').to.be.true);",
               "if (pm.response.code === 200) {",
               "  const doc = pm.response.json();",
-              "  pm.test('has pageNumber/pageSize/hasNext/items envelope', () => 'pageNumber' in doc && Array.isArray(doc.items));",
+              "  pm.test('has pageNumber/pageSize/hasNext/items envelope', () => pm.expect('pageNumber' in doc && Array.isArray(doc.items), 'has pageNumber/pageSize/hasNext/items envelope').to.be.true);",
               "}"
             ]
           }
@@ -242,12 +242,12 @@
           "script": {
             "type": "text/javascript",
             "exec": [
-              "pm.test('200, 404 or 503', () => [200, 404, 503].includes(pm.response.code));",
+              "pm.test('200, 404 or 503', () => pm.expect([200, 404, 503].includes(pm.response.code), '200, 404 or 503').to.be.true);",
               "if (pm.response.code === 200) {",
               "  const doc = pm.response.json();",
-              "  pm.test('0 or 1 organizations (the catalog\\'s own owning Organisation)', () => doc.items.length <= 1);",
+              "  pm.test('0 or 1 organizations (the catalog\\'s own owning Organisation)', () => pm.expect(doc.items.length <= 1, '0 or 1 organizations (the catalog\\'s own owning Organisation)').to.be.true);",
               "  if (doc.items.length === 1) {",
-              "    pm.test('organization has organizationId and name', () => 'organizationId' in doc.items[0] && 'name' in doc.items[0]);",
+              "    pm.test('organization has organizationId and name', () => pm.expect('organizationId' in doc.items[0] && 'name' in doc.items[0], 'organization has organizationId and name').to.be.true);",
               "    pm.collectionVariables.set('firstOrganizationId', doc.items[0].organizationId);",
               "  }",
               "}"
@@ -280,7 +280,7 @@
           "script": {
             "type": "text/javascript",
             "exec": [
-              "pm.test('200 or 404', () => [200, 404, 503].includes(pm.response.code));"
+              "pm.test('200 or 404', () => pm.expect([200, 404, 503].includes(pm.response.code), '200 or 404').to.be.true);"
             ]
           }
         }
@@ -303,7 +303,7 @@
           "script": {
             "type": "text/javascript",
             "exec": [
-              "pm.test('CORS headers present', () => pm.response.headers.has('Access-Control-Allow-Origin') && pm.response.headers.has('Access-Control-Allow-Methods'));"
+              "pm.test('CORS headers present', () => pm.expect(pm.response.headers.has('Access-Control-Allow-Origin') && pm.response.headers.has('Access-Control-Allow-Methods'), 'CORS headers present').to.be.true);"
             ]
           }
         }
@@ -333,10 +333,10 @@
           "script": {
             "type": "text/javascript",
             "exec": [
-              "pm.test('200 or 404', () => [200, 404].includes(pm.response.code));",
+              "pm.test('200 or 404', () => pm.expect([200, 404].includes(pm.response.code), '200 or 404').to.be.true);",
               "if (pm.response.code === 200) {",
               "  const doc = pm.response.json();",
-              "  pm.test('has valid/violations shape', () => 'valid' in doc && Array.isArray(doc.violations));",
+              "  pm.test('has valid/violations shape', () => pm.expect('valid' in doc && Array.isArray(doc.violations), 'has valid/violations shape').to.be.true);",
               "}"
             ]
           }
@@ -360,14 +360,14 @@
           "script": {
             "type": "text/javascript",
             "exec": [
-              "pm.test('200 OK', () => pm.response.code === 200);",
+              "pm.test('200 OK', () => pm.expect(pm.response.code === 200, '200 OK').to.be.true);",
               "if (pm.response.code === 200) {",
               "  const doc = pm.response.json();",
               "  const listings = Array.isArray(doc) ? doc : (doc.results || doc.items || []);",
               "  const ooapiEnabled = listings.find(l => l.catalogusId && l.ooapiEndpoint);",
               "  pm.test('when present, ooapiEndpoint is an absolute URL under .../ooapi/v5', () => {",
-              "    if (!ooapiEnabled) return true;",
-              "    return /\\/ooapi\\/v5$/.test(ooapiEnabled.ooapiEndpoint);",
+              "    if (!ooapiEnabled) { return; }",
+              "    pm.expect(/\\/ooapi\\/v5$/.test(ooapiEnabled.ooapiEndpoint), 'when present, ooapiEndpoint is an absolute URL under .../ooapi/v5').to.be.true;",
               "  });",
               "}"
             ]

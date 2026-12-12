@@ -75,3 +75,14 @@ OpenRegister main: 76 requests, 136 assertions, green 3 times with the
   reader (DigiD session), not a Nextcloud account; they answer 401 here.
 - Deleting a listing that was already deleted answers 200 "Listing removed"
   again (the made-up id answers 404).
+
+## A pm.test must throw to fail
+
+Newman fails a `pm.test` only when its callback throws. `pm.test('200 or 404', () => [200, 404].includes(pm.response.code))`
+returns a boolean that is ignored, so it passes on any status. Write `pm.expect(...)` (or `pm.response.to...`) inside the
+callback. On 12 Dec 2026 106 such tests in six collections were rewritten and 13 of them turned out to be failing all along
+(the OOAPI collection had no credentials, the schema.org collection called a malformed URL). Check with
+`cov/tools/newman-vacuous/vacuous.py` on the `sig-pipeline/state` branch of openregister.
+
+The DIWOO sitemap requests target a catalog that is not a Woo catalog in CI (no Woo catalog is seeded), so they assert the
+documented `400 Invalid Woo catalog`; seed one to exercise the 200 path.

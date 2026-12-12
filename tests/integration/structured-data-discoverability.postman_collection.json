@@ -8,9 +8,9 @@
 	"variable": [
 		{ "key": "baseUrl", "value": "http://localhost:8080", "type": "string" },
 		{ "key": "catalogSlug", "value": "woo-besluiten", "type": "string" },
-		{ "key": "publicationId", "value": "", "type": "string" },
+		{ "key": "publicationId", "value": "00000000-0000-4000-8000-000000000000", "type": "string" },
 		{ "key": "electedCatalogSlug", "value": "open-data", "type": "string" },
-		{ "key": "electedPublicationId", "value": "", "type": "string" }
+		{ "key": "electedPublicationId", "value": "00000000-0000-4000-8000-000000000000", "type": "string" }
 	],
 	"item": [
 		{
@@ -26,15 +26,15 @@
 					"script": {
 						"type": "text/javascript",
 						"exec": [
-							"pm.test('200 (visible) or 404 (not found)', () => [200, 404].includes(pm.response.code));",
+							"pm.test('200 (visible) or 404 (not found)', () => pm.expect([200, 404].includes(pm.response.code), '200 (visible) or 404 (not found)').to.be.true);",
 							"if (pm.response.code === 200) {",
-							"  pm.test('Content-Type is JSON-LD', () => pm.response.headers.get('Content-Type').includes('application/ld+json'));",
+							"  pm.test('Content-Type is JSON-LD', () => pm.expect(pm.response.headers.get('Content-Type').includes('application/ld+json'), 'Content-Type is JSON-LD').to.be.true);",
 							"  const doc = pm.response.json();",
-							"  pm.test('@context is schema.org', () => doc['@context'] === 'https://schema.org');",
-							"  pm.test('@type derived from x-schema-org marker', () => typeof doc['@type'] === 'string' && doc['@type'].length > 0);",
-							"  pm.test('carries name, url, dateModified', () => doc.name !== undefined && doc.url !== undefined && doc.dateModified !== undefined);",
-							"  pm.test('single document (no result envelope)', () => doc.results === undefined && doc.total === undefined);",
-							"  pm.test('CORS allow-origin present', () => pm.response.headers.has('Access-Control-Allow-Origin'));",
+							"  pm.test('@context is schema.org', () => pm.expect(doc['@context'] === 'https://schema.org', '@context is schema.org').to.be.true);",
+							"  pm.test('@type derived from x-schema-org marker', () => pm.expect(typeof doc['@type'] === 'string' && doc['@type'].length > 0, '@type derived from x-schema-org marker').to.be.true);",
+							"  pm.test('carries name, url, dateModified', () => pm.expect(doc.name !== undefined && doc.url !== undefined && doc.dateModified !== undefined, 'carries name, url, dateModified').to.be.true);",
+							"  pm.test('single document (no result envelope)', () => pm.expect(doc.results === undefined && doc.total === undefined, 'single document (no result envelope)').to.be.true);",
+							"  pm.test('CORS allow-origin present', () => pm.expect(pm.response.headers.has('Access-Control-Allow-Origin'), 'CORS allow-origin present').to.be.true);",
 							"}"
 						]
 					}
@@ -54,10 +54,10 @@
 					"script": {
 						"type": "text/javascript",
 						"exec": [
-							"pm.test('200 or 404', () => [200, 404].includes(pm.response.code));",
+							"pm.test('200 or 404', () => pm.expect([200, 404].includes(pm.response.code), '200 or 404').to.be.true);",
 							"if (pm.response.code === 200) {",
 							"  const doc = pm.response.json();",
-							"  pm.test('@context is schema.org', () => doc['@context'] === 'https://schema.org');",
+							"  pm.test('@context is schema.org', () => pm.expect(doc['@context'] === 'https://schema.org', '@context is schema.org').to.be.true);",
 							"}"
 						]
 					}
@@ -77,15 +77,15 @@
 					"script": {
 						"type": "text/javascript",
 						"exec": [
-							"pm.test('200 (known) or 404 (unknown)', () => [200, 404].includes(pm.response.code));",
+							"pm.test('200 (known) or 404 (unknown)', () => pm.expect([200, 404].includes(pm.response.code), '200 (known) or 404 (unknown)').to.be.true);",
 							"if (pm.response.code === 200) {",
-							"  pm.test('Content-Type is JSON-LD', () => pm.response.headers.get('Content-Type').includes('application/ld+json'));",
+							"  pm.test('Content-Type is JSON-LD', () => pm.expect(pm.response.headers.get('Content-Type').includes('application/ld+json'), 'Content-Type is JSON-LD').to.be.true);",
 							"  const doc = pm.response.json();",
-							"  pm.test('@type is DataCatalog', () => doc['@type'] === 'DataCatalog');",
-							"  pm.test('@context is schema.org', () => doc['@context'] === 'https://schema.org');",
-							"  pm.test('dataset is an array of refs', () => Array.isArray(doc.dataset));",
-							"  pm.test('every dataset entry has an @id URL', () => doc.dataset.every(d => typeof d['@id'] === 'string'));",
-							"  pm.test('CORS allow-origin present', () => pm.response.headers.has('Access-Control-Allow-Origin'));",
+							"  pm.test('@type is DataCatalog', () => pm.expect(doc['@type'] === 'DataCatalog', '@type is DataCatalog').to.be.true);",
+							"  pm.test('@context is schema.org', () => pm.expect(doc['@context'] === 'https://schema.org', '@context is schema.org').to.be.true);",
+							"  pm.test('dataset is an array of refs', () => pm.expect(Array.isArray(doc.dataset), 'dataset is an array of refs').to.be.true);",
+							"  pm.test('every dataset entry has an @id URL', () => pm.expect(doc.dataset.every(d => typeof d['@id'] === 'string'), 'every dataset entry has an @id URL').to.be.true);",
+							"  pm.test('CORS allow-origin present', () => pm.expect(pm.response.headers.has('Access-Control-Allow-Origin'), 'CORS allow-origin present').to.be.true);",
 							"}"
 						]
 					}
@@ -105,13 +105,13 @@
 					"script": {
 						"type": "text/javascript",
 						"exec": [
-							"pm.test('200 or 404', () => [200, 404].includes(pm.response.code));",
+							"pm.test('200 or 404', () => pm.expect([200, 404].includes(pm.response.code), '200 or 404').to.be.true);",
 							"if (pm.response.code === 200) {",
 							"  const doc = pm.response.json();",
-							"  pm.test('@type is Dataset (elected)', () => doc['@type'] === 'Dataset');",
-							"  pm.test('Google Dataset Search required: name + description', () => typeof doc.name === 'string' && typeof doc.description === 'string');",
-							"  pm.test('>=1 distribution typed DataDownload with contentUrl', () => Array.isArray(doc.distribution) && doc.distribution.length >= 1 && doc.distribution[0]['@type'] === 'DataDownload' && typeof doc.distribution[0].contentUrl === 'string');",
-							"  pm.test('includedInDataCatalog backlink present', () => doc.includedInDataCatalog && doc.includedInDataCatalog['@type'] === 'DataCatalog');",
+							"  pm.test('@type is Dataset (elected)', () => pm.expect(doc['@type'] === 'Dataset', '@type is Dataset (elected)').to.be.true);",
+							"  pm.test('Google Dataset Search required: name + description', () => pm.expect(typeof doc.name === 'string' && typeof doc.description === 'string', 'Google Dataset Search required: name + description').to.be.true);",
+							"  pm.test('>=1 distribution typed DataDownload with contentUrl', () => pm.expect(Array.isArray(doc.distribution) && doc.distribution.length >= 1 && doc.distribution[0]['@type'] === 'DataDownload' && typeof doc.distribution[0].contentUrl === 'string', '>=1 distribution typed DataDownload with contentUrl').to.be.true);",
+							"  pm.test('includedInDataCatalog backlink present', () => pm.expect(doc.includedInDataCatalog && doc.includedInDataCatalog['@type'] === 'DataCatalog', 'includedInDataCatalog backlink present').to.be.true);",
 							"}"
 						]
 					}
@@ -131,9 +131,9 @@
 					"script": {
 						"type": "text/javascript",
 						"exec": [
-							"pm.test('preflight succeeds', () => [200, 204].includes(pm.response.code));",
-							"pm.test('CORS allow-origin present', () => pm.response.headers.has('Access-Control-Allow-Origin'));",
-							"pm.test('CORS allow-methods advertises GET', () => (pm.response.headers.get('Access-Control-Allow-Methods') || '').includes('GET'));"
+							"pm.test('preflight succeeds', () => pm.expect([200, 204].includes(pm.response.code), 'preflight succeeds').to.be.true);",
+							"pm.test('CORS allow-origin present', () => pm.expect(pm.response.headers.has('Access-Control-Allow-Origin'), 'CORS allow-origin present').to.be.true);",
+							"pm.test('CORS allow-methods advertises GET', () => pm.expect((pm.response.headers.get('Access-Control-Allow-Methods') || '').includes('GET'), 'CORS allow-methods advertises GET').to.be.true);"
 						]
 					}
 				}
