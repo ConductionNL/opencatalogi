@@ -47,6 +47,7 @@ export default {
 			name: '',
 			contact: '',
 			newKey: '',
+			copied: false,
 			busy: false,
 			error: '',
 		}
@@ -109,8 +110,25 @@ export default {
 			await this.run(async () => {
 				const answer = await generateKey(this.catalogSlug, consumer.id)
 				this.newKey = answer.key
+				this.copied = false
 				await this.load()
 			})
+		},
+
+		/**
+		 * Put the key that is shown once on the clipboard. When the browser
+		 * refuses, the key stays selectable to copy by hand.
+		 *
+		 * @return {Promise<void>}
+		 * @spec openspec/specs/ooapi-catalog-publication/spec.md#requirement-an-administrator-issues-a-key-to-a-consumer-for-one-catalogue-req-fcc-001
+		 */
+		async copyKey() {
+			try {
+				await navigator.clipboard.writeText(this.newKey)
+				this.copied = true
+			} catch {
+				this.copied = false
+			}
 		},
 
 		/**
@@ -200,6 +218,9 @@ export default {
 				}}
 			</p>
 			<code class="feed-consumers__key">{{ newKey }}</code>
+			<NcButton variant="secondary" @click="copyKey">
+				{{ copied ? t('opencatalogi', 'Copied') : t('opencatalogi', 'Copy') }}
+			</NcButton>
 		</NcNoteCard>
 		<NcNoteCard v-if="error" type="error">
 			{{ error }}

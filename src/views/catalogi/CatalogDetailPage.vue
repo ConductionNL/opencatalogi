@@ -228,7 +228,10 @@ export default {
 				['description', t('opencatalogi', 'Description')],
 				['raw-data', t('opencatalogi', 'Data')],
 			]
-			if (this.isAdmin) {
+			// Read from the composable, not `this.isAdmin`: a production build
+			// inlines the <script setup> template, so its bindings never reach
+			// `this` here and the widget stayed hidden from every administrator.
+			if (useIsAdmin().isAdmin.value) {
 				defs.push(['feed-consumers', t('opencatalogi', 'Feed consumers')])
 			}
 			return defs.map(([id, title]) => ({ id, title, type: 'custom' }))
