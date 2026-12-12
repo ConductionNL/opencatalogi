@@ -39,7 +39,6 @@ status: proposed
 `tests/e2e/officer-screen-reader.spec.ts` SHALL walk the flow of REQ-OFA-002 with `@guidepup/virtual-screen-reader`, store the spoken transcript as a test artefact, and assert that every control used is announced with its role and name and that publish and withdraw announce their outcome. `docs/accessibility/screen-reader-report.md` SHALL hold a dated report with: the virtual transcript's summary; a section per real screen reader (NVDA with Firefox on Windows, VoiceOver with Safari on macOS) for the officer flow and the citizen flow, with the version used, who ran it, the date, what worked and what failed with an issue link; and "not yet run" for any pass a person has not done. The documentation site SHALL link the report.
 
 #### Scenario: The virtual walk names every control
-<!-- @e2e exclude This is itself the Playwright spec; proven by tests/e2e/officer-screen-reader.spec.ts, which fails on today's code where the attach control is announced without a name. -->
 
 - **GIVEN** the officer flow
 - **WHEN** the virtual screen reader walks it
