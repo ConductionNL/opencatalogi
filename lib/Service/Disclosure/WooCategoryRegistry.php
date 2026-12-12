@@ -51,7 +51,7 @@ use Psr\Log\LoggerInterface;
 /**
  * The information categories a sitemap, a robots.txt and the editor are built from.
  *
- * @SuppressWarnings(PHPMD.TooManyPublicMethods) mayDeclare() answers from the stored categories this class already reads and memoises; a separate class would search them a second time per request.
+ * @SuppressWarnings(PHPMD.TooManyPublicMethods) mayDeclare() and mayDeclareAny() answer from the stored categories this class already reads and memoises; a separate class would search them a second time per request.
  *
  * @spec openspec/specs/woo-compliance/spec.md
  */
@@ -345,6 +345,32 @@ class WooCategoryRegistry implements InformationCategoryRegistryInterface, Categ
 
 		return false;
 	}//end mayDeclare()
+
+	/**
+	 * False when no stored category names any schema, so no category declares one.
+	 *
+	 * The same reasoning as mayDeclare(), for every schema at once: only a stored
+	 * category with a non-empty slug in its `schemas` can declare a schema.
+	 *
+	 * @return bool Whether some category may declare a schema.
+	 *
+	 * @spec openspec/specs/woo-compliance/spec.md#requirement-a-category-names-the-schemas-its-sitemap-lists-req-wic-003
+	 */
+	public function mayDeclareAny(): bool {
+		if ($this->categories !== null) {
+			return true;
+		}
+
+		foreach ($this->storedCategories() as $stored) {
+			foreach ((array)($stored['schemas'] ?? []) as $slug) {
+				if (is_string($slug) === true && trim($slug) !== '') {
+					return true;
+				}
+			}
+		}
+
+		return false;
+	}//end mayDeclareAny()
 
 	/**
 	 * The waardelijst member a stored category value publishes as.

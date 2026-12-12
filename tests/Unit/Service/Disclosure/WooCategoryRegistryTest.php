@@ -461,6 +461,37 @@ class WooCategoryRegistryTest extends TestCase {
 		$this->assertTrue($registry->mayDeclare(schemaSlug: 'award'));
 		$this->assertFalse($registry->mayDeclare(schemaSlug: 'publication'));
 		$this->assertFalse($registry->mayDeclare(schemaSlug: ''));
+		$this->assertTrue($registry->mayDeclareAny());
+	}
+
+	/**
+	 * mayDeclareAny is false when no stored category names a schema, without reading
+	 * the vocabulary register.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/woo-compliance/spec.md#requirement-a-category-names-the-schemas-its-sitemap-lists-req-wic-003
+	 */
+	public function testMayDeclareAnyIsFalseWhenNoStoredCategoryNamesASchema(): void {
+		$row = $this->createMock(ObjectEntity::class);
+		$row->method('jsonSerialize')->willReturn(['code' => 'aanbestedingen', 'mapsTo' => 'infocat018', 'schemas' => ['', '  ']]);
+		$schema = $this->environmentAwareDouble(Schema::class, ['getId']);
+		$schema->method('getId')->willReturn(42);
+		$schemaMapper = $this->createMock(SchemaMapper::class);
+		$schemaMapper->method('find')->willReturn($schema);
+		$objectService = $this->createMock(ObjectService::class);
+		$objectService->expects($this->once())->method('searchObjectsPaginated')->willReturn(['results' => [$row], 'total' => 1]);
+		$settings = $this->createMock(SettingsService::class);
+		$settings->method('getObjectService')->willReturn($objectService);
+		$settings->method('getSchemaMapper')->willReturn($schemaMapper);
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->expects($this->never())->method('warning');
+		$tooi = \Unit\Support\RecordedTooiRegister::unreadableService();
+		$registry = new WooCategoryRegistry($tooi, $settings, $logger, new LocalCategoryAdmission($tooi));
+
+		$this->assertFalse($registry->mayDeclareAny());
+		// The stored categories are read once per request.
+		$this->assertFalse($registry->mayDeclareAny());
 	}
 
 	/**
@@ -486,6 +517,7 @@ class WooCategoryRegistryTest extends TestCase {
 		$this->assertSame(['tender'], $registry->schemasFor(code: 'aanbestedingen'));
 		$this->assertSame([], $registry->schemasFor(code: 'infocat012'));
 		$this->assertTrue($registry->mayDeclare(schemaSlug: 'publication'));
+		$this->assertTrue($registry->mayDeclareAny());
 	}
 
 	public function testALocalCategoryAlsoResolvesByItsOwnNameForADocument(): void {

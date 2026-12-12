@@ -185,6 +185,18 @@ class CuratedCategoryRegistry implements InformationCategoryRegistryInterface, C
 	}//end mayDeclare()
 
 	/**
+	 * Whether a category may declare any schema; curation changes order and visibility only.
+	 *
+	 * @return bool Whether some category may declare a schema.
+	 *
+	 * @spec openspec/specs/woo-compliance/spec.md#requirement-a-category-names-the-schemas-its-sitemap-lists-req-wic-003
+	 */
+	public function mayDeclareAny(): bool {
+		return $this->registry->mayDeclareAny();
+
+	}//end mayDeclareAny()
+
+	/**
 	 * The waardelijst member a stored category value publishes as.
 	 *
 	 * @param string|null $value The publication's stored category value.

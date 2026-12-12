@@ -32,6 +32,7 @@ declare(strict_types=1);
 namespace OCA\OpenCatalogi\Listener;
 
 use OCA\OpenCatalogi\Contract\CatalogiServiceInterface;
+use OCA\OpenCatalogi\Contract\CategorySchemaDeclarationsInterface;
 use OCA\OpenCatalogi\Contract\DiwooCompletenessInterface;
 use OCA\OpenCatalogi\Contract\DocumentTypeVocabularyInterface;
 use OCA\OpenCatalogi\Contract\InformationCategoryRegistryInterface;
@@ -243,6 +244,14 @@ class DiwooCompletenessListener implements IEventListener {
 	 * @return array<int, string> The slugs.
 	 */
 	private function declaredSlugs(): array {
+		// Only a stored category declares a schema: when none names any, the answer is
+		// "none" without building the category set (vocabulary register, every write).
+		if ($this->categories instanceof CategorySchemaDeclarationsInterface === true
+			&& $this->categories->mayDeclareAny() === false
+		) {
+			return [];
+		}
+
 		$declared = [];
 		foreach (array_keys($this->categories->all()) as $code) {
 			foreach ($this->categories->schemasFor(code: (string)$code) as $slug) {

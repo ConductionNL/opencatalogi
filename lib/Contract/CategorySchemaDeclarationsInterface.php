@@ -47,4 +47,17 @@ interface CategorySchemaDeclarationsInterface {
 	 * @spec openspec/changes/archive/2026-12-07-woo-metadata-suggestions/specs/woo-metadata-suggestions/spec.md#requirement-a-field-with-one-lawful-value-for-this-officer-fills-itself-req-wms-004
 	 */
 	public function mayDeclare(string $schemaSlug): bool;
+
+	/**
+	 * False when no category can declare any schema; true when one might.
+	 *
+	 * For a caller that has no schema slug at hand yet, such as a write check that
+	 * would first read the object's schema: false means no category declares any
+	 * schema, so it need not read the schema or build the set.
+	 *
+	 * @return bool Whether some category may declare a schema.
+	 *
+	 * @spec openspec/specs/woo-compliance/spec.md#requirement-a-category-names-the-schemas-its-sitemap-lists-req-wic-003
+	 */
+	public function mayDeclareAny(): bool;
 }//end interface
