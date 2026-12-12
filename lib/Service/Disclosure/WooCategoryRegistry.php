@@ -138,18 +138,34 @@ class WooCategoryRegistry implements InformationCategoryRegistryInterface, Categ
 	private ?array $stored = null;
 
 	/**
+	 * Per-request cache of the schema slugs the stored categories name.
+	 *
+	 * @var array<int, string>|null
+	 */
+	private ?array $storedSlugs = null;
+
+	/**
+	 * The id of the category schema the stored categories were read from, once a search succeeded.
+	 *
+	 * @var string|null
+	 */
+	private ?string $storedSchemaId = null;
+
+	/**
 	 * Constructor for WooCategoryRegistry.
 	 *
 	 * @param TooiVocabularyService $tooiVocabulary The waardelijst resolver, which reads the 18 from the vocabulary register.
 	 * @param SettingsService $settingsService The settings service, used to reach OpenRegister.
 	 * @param LoggerInterface $logger The logger, which records every refused local category.
 	 * @param LocalCategoryAdmission $admission The decision about one stored category.
+	 * @param StoredCategorySchemaSlugs|null $slugCache Keeps the stored categories' schema slugs across requests; none keeps them per request only.
 	 */
 	public function __construct(
 		private readonly TooiVocabularyService $tooiVocabulary,
 		private readonly SettingsService $settingsService,
 		private readonly LoggerInterface $logger,
 		private readonly LocalCategoryAdmission $admission,
+		private readonly ?StoredCategorySchemaSlugs $slugCache = null,
 	) {
 
 	}//end __construct()
@@ -350,14 +366,46 @@ class WooCategoryRegistry implements InformationCategoryRegistryInterface, Categ
 	/**
 	 * The trimmed, non-empty schema slugs the stored categories name.
 	 *
+	 * Kept across requests by StoredCategorySchemaSlugs, which a write to the
+	 * category schema forgets: a publication create then searches no categories.
+	 * Only a successful search is kept, so a register that cannot be read is asked again.
+	 *
+	 * @return array<int, string> The slugs.
+	 *
+	 * @spec openspec/specs/woo-compliance/spec.md#requirement-a-category-names-the-schemas-its-sitemap-lists-req-wic-003
+	 */
+	private function storedSchemaSlugs(): array {
+		if ($this->storedSlugs !== null) {
+			return $this->storedSlugs;
+		}
+
+		$kept = $this->slugCache?->get();
+		if ($kept !== null) {
+			$this->storedSlugs = $kept;
+			return $this->storedSlugs;
+		}
+
+		$this->storedSlugs = $this->slugsOf(stored: $this->storedCategories());
+		if ($this->storedSchemaId !== null) {
+			$this->slugCache?->put(schemaId: $this->storedSchemaId, slugs: $this->storedSlugs);
+		}
+
+		return $this->storedSlugs;
+	}//end storedSchemaSlugs()
+
+	/**
+	 * The trimmed, non-empty schema slugs some stored categories name.
+	 *
+	 * @param array<int, array<string, mixed>> $stored The stored categories.
+	 *
 	 * @return array<int, string> The slugs.
 	 *
 	 * @spec exclude Input normalisation for mayDeclare() and mayDeclareAny().
 	 */
-	private function storedSchemaSlugs(): array {
+	private function slugsOf(array $stored): array {
 		$slugs = [];
-		foreach ($this->storedCategories() as $stored) {
-			foreach ((array)($stored['schemas'] ?? []) as $slug) {
+		foreach ($stored as $category) {
+			foreach ((array)($category['schemas'] ?? []) as $slug) {
 				if (is_string($slug) === true && trim($slug) !== '') {
 					$slugs[] = trim($slug);
 				}
@@ -365,7 +413,7 @@ class WooCategoryRegistry implements InformationCategoryRegistryInterface, Categ
 		}
 
 		return $slugs;
-	}//end storedSchemaSlugs()
+	}//end slugsOf()
 
 	/**
 	 * The waardelijst member a stored category value publishes as.
@@ -556,11 +604,14 @@ class WooCategoryRegistry implements InformationCategoryRegistryInterface, Categ
 		$registerMapper = $this->settingsService->getRegisterMapper();
 		$register = ($registerMapper?->find(self::REGISTER_SLUG, _rbac: false, _multitenancy: false)->getId() ?? self::REGISTER_SLUG);
 
-		return $objectService->searchObjectsPaginated(
+		$found = $objectService->searchObjectsPaginated(
 			query: ['@self' => ['register' => $register, 'schema' => $schema->getId()], '_limit' => 500],
 			_rbac: false,
 			_multitenancy: false
 		);
+		$this->storedSchemaId = (string)$schema->getId();
+
+		return $found;
 	}//end searchStoredCategories()
 
 	/**

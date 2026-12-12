@@ -33,6 +33,7 @@ use OCA\OpenCatalogi\Service\Vocabulary\OpenRegisterVocabulary;
 use OCA\OpenCatalogi\Service\Vocabulary\TooiValueListGraph;
 use OCA\OpenCatalogi\Service\Disclosure\LocalCategoryAdmission;
 use OCA\OpenCatalogi\Service\Disclosure\WooCategoryRegistry;
+use OCA\OpenCatalogi\Service\Disclosure\StoredCategorySchemaSlugs;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Db\Register;
 use OCA\OpenRegister\Db\RegisterMapper;
@@ -526,6 +527,81 @@ class WooCategoryRegistryTest extends TestCase {
 
 		$this->assertFalse($registry->mayDeclareAny());
 		// The stored categories are read once per request.
+		$this->assertFalse($registry->mayDeclareAny());
+	}
+
+	/**
+	 * A kept answer from an earlier request means mayDeclare() searches no stored category.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/woo-compliance/spec.md#requirement-a-category-names-the-schemas-its-sitemap-lists-req-wic-003
+	 */
+	public function testKeptSchemaSlugsAnswerWithoutASearch(): void {
+		$objectService = $this->createMock(ObjectService::class);
+		$objectService->expects($this->never())->method('searchObjectsPaginated');
+		$settings = $this->createMock(SettingsService::class);
+		$settings->method('getObjectService')->willReturn($objectService);
+		$kept = $this->createMock(StoredCategorySchemaSlugs::class);
+		$kept->expects($this->once())->method('get')->willReturn(['tender']);
+		$kept->expects($this->never())->method('put');
+		$tooi = \Unit\Support\RecordedTooiRegister::service();
+		$registry = new WooCategoryRegistry($tooi, $settings, $this->createMock(LoggerInterface::class), new LocalCategoryAdmission($tooi), $kept);
+
+		$this->assertTrue($registry->mayDeclare(schemaSlug: 'tender'));
+		$this->assertFalse($registry->mayDeclare(schemaSlug: 'publication'));
+		$this->assertTrue($registry->mayDeclareAny());
+	}
+
+	/**
+	 * Without a kept answer the stored categories are searched once and their slugs kept
+	 * under the id of the schema they were read from.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/woo-compliance/spec.md#requirement-a-category-names-the-schemas-its-sitemap-lists-req-wic-003
+	 */
+	public function testSearchedSchemaSlugsAreKeptWithTheirSchemaId(): void {
+		$row = $this->createMock(ObjectEntity::class);
+		$row->method('jsonSerialize')->willReturn(['code' => 'aanbestedingen', 'mapsTo' => 'infocat018', 'schemas' => [' tender ', '']]);
+		$schema = $this->environmentAwareDouble(Schema::class, ['getId']);
+		$schema->method('getId')->willReturn(42);
+		$schemaMapper = $this->createMock(SchemaMapper::class);
+		$schemaMapper->method('find')->willReturn($schema);
+		$objectService = $this->createMock(ObjectService::class);
+		$objectService->expects($this->once())->method('searchObjectsPaginated')->willReturn(['results' => [$row], 'total' => 1]);
+		$settings = $this->createMock(SettingsService::class);
+		$settings->method('getObjectService')->willReturn($objectService);
+		$settings->method('getSchemaMapper')->willReturn($schemaMapper);
+		$kept = $this->createMock(StoredCategorySchemaSlugs::class);
+		$kept->method('get')->willReturn(null);
+		$kept->expects($this->once())->method('put')->with('42', ['tender']);
+		$tooi = \Unit\Support\RecordedTooiRegister::service();
+		$registry = new WooCategoryRegistry($tooi, $settings, $this->createMock(LoggerInterface::class), new LocalCategoryAdmission($tooi), $kept);
+
+		$this->assertTrue($registry->mayDeclare(schemaSlug: 'tender'));
+		$this->assertTrue($registry->mayDeclareAny());
+	}
+
+	/**
+	 * A search that fails is not kept, so the next request asks the register again.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/woo-compliance/spec.md#requirement-a-category-names-the-schemas-its-sitemap-lists-req-wic-003
+	 */
+	public function testAFailedSearchIsNotKept(): void {
+		$schemaMapper = $this->createMock(SchemaMapper::class);
+		$schemaMapper->method('find')->willThrowException(new \RuntimeException('no schema'));
+		$settings = $this->createMock(SettingsService::class);
+		$settings->method('getObjectService')->willReturn($this->createMock(ObjectService::class));
+		$settings->method('getSchemaMapper')->willReturn($schemaMapper);
+		$kept = $this->createMock(StoredCategorySchemaSlugs::class);
+		$kept->method('get')->willReturn(null);
+		$kept->expects($this->never())->method('put');
+		$tooi = \Unit\Support\RecordedTooiRegister::service();
+		$registry = new WooCategoryRegistry($tooi, $settings, $this->createMock(LoggerInterface::class), new LocalCategoryAdmission($tooi), $kept);
+
 		$this->assertFalse($registry->mayDeclareAny());
 	}
 

@@ -36,6 +36,7 @@ use OCA\OpenCatalogi\Listener\CapabilityDeclarationListener;
 use OCA\OpenCatalogi\Listener\CapabilityScopeListener;
 use OCA\OpenCatalogi\Listener\CatalogAccessListener;
 use OCA\OpenCatalogi\Listener\CatalogCacheEventListener;
+use OCA\OpenCatalogi\Listener\StoredCategorySchemaSlugsListener;
 use OCA\OpenCatalogi\Listener\CatalogSchemaEventListener;
 use OCA\OpenCatalogi\Listener\CatalogScopePendingListener;
 use OCA\OpenCatalogi\Listener\CompletenessListener;
@@ -151,8 +152,11 @@ class ComponentRegistrarsTest extends TestCase {
 				[$e . 'ObjectCreatedEvent', WooReadinessTriggerListener::class],
 				[$e . 'ObjectUpdatedEvent', WooReadinessTriggerListener::class],
 				[$e . 'ObjectCreatedEvent', CatalogCacheEventListener::class],
+				[$e . 'ObjectCreatedEvent', StoredCategorySchemaSlugsListener::class],
 				[$e . 'ObjectUpdatedEvent', CatalogCacheEventListener::class],
+				[$e . 'ObjectUpdatedEvent', StoredCategorySchemaSlugsListener::class],
 				[$e . 'ObjectDeletedEvent', CatalogCacheEventListener::class],
+				[$e . 'ObjectDeletedEvent', StoredCategorySchemaSlugsListener::class],
 				[$e . 'ObjectCreatingEvent', CatalogSchemaEventListener::class],
 				[$e . 'ObjectUpdatingEvent', CatalogSchemaEventListener::class],
 				[$e . 'ObjectCreatingEvent', CatalogAccessListener::class],
