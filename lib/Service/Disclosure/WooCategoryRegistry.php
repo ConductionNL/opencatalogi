@@ -42,6 +42,7 @@
 
 namespace OCA\OpenCatalogi\Service\Disclosure;
 
+use OCA\OpenCatalogi\Contract\CategorySchemaDeclarationsInterface;
 use OCA\OpenCatalogi\Contract\InformationCategoryRegistryInterface;
 use OCA\OpenCatalogi\Service\SettingsService;
 use OCA\OpenCatalogi\Service\TooiVocabularyService;
@@ -52,7 +53,7 @@ use Psr\Log\LoggerInterface;
  *
  * @spec openspec/specs/woo-compliance/spec.md
  */
-class WooCategoryRegistry implements InformationCategoryRegistryInterface {
+class WooCategoryRegistry implements InformationCategoryRegistryInterface, CategorySchemaDeclarationsInterface {
 
 	/**
 	 * The schema an operator adds a local information category to.
@@ -123,6 +124,13 @@ class WooCategoryRegistry implements InformationCategoryRegistryInterface {
 	 * @var array<string, string>
 	 */
 	private array $refused = [];
+
+	/**
+	 * Per-request cache of the stored (local) category objects, as arrays.
+	 *
+	 * @var array<int, array<string, mixed>>|null
+	 */
+	private ?array $stored = null;
 
 	/**
 	 * Constructor for WooCategoryRegistry.
@@ -303,6 +311,35 @@ class WooCategoryRegistry implements InformationCategoryRegistryInterface {
 	}//end schemasFor()
 
 	/**
+	 * False when no stored category names the schema, so no category declares it.
+	 *
+	 * A waardelijst member declares no schema (bundled() gives each `schemas: []`), so
+	 * only a stored category can. This reads the stored categories alone, not the
+	 * vocabulary register: a publication create asks this for every new object.
+	 *
+	 * @param string $schemaSlug The schema slug.
+	 *
+	 * @return bool Whether a category may declare the schema.
+	 *
+	 * @spec openspec/changes/archive/2026-12-07-woo-metadata-suggestions/specs/woo-metadata-suggestions/spec.md#requirement-a-field-with-one-lawful-value-for-this-officer-fills-itself-req-wms-004
+	 */
+	public function mayDeclare(string $schemaSlug): bool {
+		if ($this->categories !== null) {
+			return true;
+		}
+
+		foreach ($this->storedCategories() as $stored) {
+			foreach ((array)($stored['schemas'] ?? []) as $slug) {
+				if (is_string($slug) === true && trim($slug) === $schemaSlug) {
+					return true;
+				}
+			}
+		}
+
+		return false;
+	}//end mayDeclare()
+
+	/**
 	 * The waardelijst member a stored category value publishes as.
 	 *
 	 * Tries the waardelijst resolver first, so a code, a label, a bare `c_…` id and
@@ -443,6 +480,10 @@ class WooCategoryRegistry implements InformationCategoryRegistryInterface {
 	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	private function storedCategories(): array {
+		if ($this->stored !== null) {
+			return $this->stored;
+		}
+
 		try {
 			$found = $this->searchStoredCategories();
 		} catch (\Throwable $e) {
@@ -451,10 +492,13 @@ class WooCategoryRegistry implements InformationCategoryRegistryInterface {
 				['app' => 'opencatalogi']
 			);
 
-			return [];
+			$this->stored = [];
+			return $this->stored;
 		}
 
-		return $this->asRows(results: ($found['results'] ?? []));
+		$this->stored = $this->asRows(results: ($found['results'] ?? []));
+
+		return $this->stored;
 	}//end storedCategories()
 
 	/**

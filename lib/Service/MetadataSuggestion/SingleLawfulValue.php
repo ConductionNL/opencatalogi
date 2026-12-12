@@ -26,6 +26,7 @@ namespace OCA\OpenCatalogi\Service\MetadataSuggestion;
 
 use DateTimeZone;
 use OCA\OpenCatalogi\Contract\SingleLawfulValueInterface;
+use OCA\OpenCatalogi\Contract\CategorySchemaDeclarationsInterface;
 use OCA\OpenCatalogi\Contract\InformationCategoryRegistryInterface;
 use OCA\OpenCatalogi\Contract\OpenRegisterServicesInterface;
 use OCP\AppFramework\Utility\ITimeFactory;
@@ -246,6 +247,14 @@ class SingleLawfulValue implements SingleLawfulValueInterface {
 	 */
 	private function categoriesDeclaring(string $slug): ?array {
 		try {
+			// Only a stored category declares a schema: when none names this one, the
+			// answer is "none" without reading the vocabulary register (every create).
+			if ($this->categories instanceof CategorySchemaDeclarationsInterface === true
+				&& $this->categories->mayDeclare(schemaSlug: $slug) === false
+			) {
+				return [];
+			}
+
 			$codes = [];
 			foreach (array_keys($this->categories->all()) as $code) {
 				if (in_array($slug, $this->categories->schemasFor(code: (string)$code), true) === true) {
