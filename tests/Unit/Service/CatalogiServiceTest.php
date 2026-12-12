@@ -234,6 +234,71 @@ class CatalogiServiceTest extends TestCase {
 		$this->assertNull($this->service->getCatalogSlugForSchema(schemaId: ''));
 	}//end testGetCatalogSlugForSchemaFindsTheFirstListingCatalogue()
 
+	/**
+	 * The catalogue-to-schemas list is read from the cache when it is there: no catalogue is searched.
+	 *
+	 * @spec openspec/changes/archive/2026-11-25-publication-tells-its-source/specs/publications/spec.md#requirement-a-publication-carries-its-public-page-and-its-officer-page-req-pts-001
+	 */
+	public function testGetCatalogSlugForSchemaReadsTheCachedList(): void {
+		$this->config->method('getValueString')->willReturnCallback(
+			static fn (string $app, string $key, string $default = ''): string => match ($key) {
+				'catalog_schema' => '5',
+				'catalog_register' => '2',
+				default => $default,
+			}
+		);
+		$this->cache->method('get')->with('catalog_schemas_2_5')->willReturn([['open-data', ['3']], ['woo', ['12', '7']]]);
+		$this->cache->expects($this->never())->method('set');
+		$this->container->expects($this->never())->method('get');
+
+		$this->assertSame('woo', $this->service->getCatalogSlugForSchema(schemaId: '7'));
+		$this->assertSame('open-data', $this->service->getCatalogSlugForSchema(schemaId: '3'));
+		$this->assertNull($this->service->getCatalogSlugForSchema(schemaId: '99'));
+	}//end testGetCatalogSlugForSchemaReadsTheCachedList()
+
+	/**
+	 * On a miss the catalogues are searched once and the list (slugged catalogues only, in order) is stored.
+	 *
+	 * @spec openspec/changes/archive/2026-11-25-publication-tells-its-source/specs/publications/spec.md#requirement-a-publication-carries-its-public-page-and-its-officer-page-req-pts-001
+	 */
+	public function testGetCatalogSlugForSchemaStoresTheListOnAMiss(): void {
+		$this->config->method('getValueString')->willReturnCallback(
+			static fn (string $app, string $key, string $default = ''): string => match ($key) {
+				'catalog_schema' => '5',
+				'catalog_register' => '2',
+				default => $default,
+			}
+		);
+		$this->cache->method('get')->willReturn(null);
+		$this->cache->expects($this->once())->method('set')
+			->with('catalog_schemas_2_5', [['open-data', ['3']], ['woo', ['12', '7']]], 300);
+		$objectService = $this->createMock(ObjectService::class);
+		$objectService->expects($this->once())->method('searchObjects')
+			->willReturn([['slug' => 'open-data', 'schemas' => [3]], ['slug' => '', 'schemas' => [12]], ['slug' => 'woo', 'schemas' => ['12', 7, ['x']]]]);
+		$this->appManager->method('getInstalledApps')->willReturn(['openregister']);
+		$this->container->method('get')->willReturn($objectService);
+
+		$this->assertSame('woo', $this->service->getCatalogSlugForSchema(schemaId: '12'));
+	}//end testGetCatalogSlugForSchemaStoresTheListOnAMiss()
+
+	/**
+	 * Forgetting removes the list for the configured catalogue register and schema.
+	 *
+	 * @spec openspec/changes/archive/2026-11-25-publication-tells-its-source/specs/publications/spec.md#requirement-a-publication-carries-its-public-page-and-its-officer-page-req-pts-001
+	 */
+	public function testForgetCatalogSchemasRemovesTheList(): void {
+		$this->config->method('getValueString')->willReturnCallback(
+			static fn (string $app, string $key, string $default = ''): string => match ($key) {
+				'catalog_schema' => '5',
+				'catalog_register' => '2',
+				default => $default,
+			}
+		);
+		$this->cache->expects($this->once())->method('remove')->with('catalog_schemas_2_5');
+
+		$this->service->forgetCatalogSchemas();
+	}//end testForgetCatalogSchemasRemovesTheList()
+
 	// ──────────────────────────────────────────────────────────
 	// getObjectService
 	// ──────────────────────────────────────────────────────────

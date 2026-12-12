@@ -107,6 +107,27 @@ class CatalogCacheEventListenerTest extends TestCase {
 		$this->assertTrue(true);
 	}
 
+	/**
+	 * Every catalogue write, a slugless one too, forgets which catalogue lists which schema;
+	 * a write to any other object does not.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/archive/2026-11-25-publication-tells-its-source/specs/publications/spec.md#requirement-a-publication-carries-its-public-page-and-its-officer-page-req-pts-001
+	 */
+	public function testACatalogueWriteForgetsTheCatalogueSchemas(): void {
+		$catalogiService = $this->createMock(CatalogiService::class);
+		$catalogiService->expects($this->exactly(4))->method('forgetCatalogSchemas');
+		$this->buildListener($catalogiService, $this->createMockAppConfig('cat-schema', 'cat-reg'), $this->createMock(LoggerInterface::class));
+
+		$this->listener->handle(new ObjectCreatedEvent($this->createObjectEntityMock('cat-schema', 'cat-reg', 'u1', 'a')));
+		$this->listener->handle(new ObjectUpdatedEvent($this->createObjectEntityMock('cat-schema', 'cat-reg', 'u1', 'a'), null));
+		$this->listener->handle(new ObjectDeletedEvent($this->createObjectEntityMock('cat-schema', 'cat-reg', 'u1', 'a')));
+		$this->listener->handle(new ObjectCreatedEvent($this->createObjectEntityMock('cat-schema', 'cat-reg', 'u2', null)));
+		$this->listener->handle(new ObjectCreatedEvent($this->createObjectEntityMock('other-schema', 'cat-reg', 'u3', 'b')));
+		$this->listener->handle(new ObjectCreatedEvent($this->createObjectEntityMock('cat-schema', 'other-reg', 'u4', 'c')));
+	}
+
 	public function testHandleWarmsUpCacheOnObjectCreated(): void {
 		$catalogiService = $this->createMock(CatalogiService::class);
 		$catalogiService->expects($this->once())

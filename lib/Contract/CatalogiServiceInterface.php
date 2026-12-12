@@ -181,6 +181,17 @@ interface CatalogiServiceInterface {
 	public function invalidateCatalogCache(string $slug): void;
 
 	/**
+	 * Forget which catalogue lists which schema, so the next lookup reads the catalogues again.
+	 *
+	 * Called whenever a catalogue object is created, updated or deleted.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/archive/2026-11-25-publication-tells-its-source/specs/publications/spec.md#requirement-a-publication-carries-its-public-page-and-its-officer-page-req-pts-001
+	 */
+	public function forgetCatalogSchemas(): void;
+
+	/**
 	 * Invalidate cache for a catalog by its ID.
 	 *
 	 * This method retrieves the catalog by ID to get its slug, then invalidates the cache.

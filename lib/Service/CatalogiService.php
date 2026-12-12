@@ -144,6 +144,13 @@ class CatalogiService implements CatalogiServiceInterface {
 	private ICache $cache;
 
 	/**
+	 * Seconds the catalogue-to-schemas list is kept when no catalogue write forgets it first.
+	 *
+	 * @var integer
+	 */
+	private const CATALOG_SCHEMAS_TTL = 300;
+
+	/**
 	 * Constructor for CatalogiService.
 	 *
 	 * @param IAppConfig $config App configuration interface
@@ -493,6 +500,36 @@ class CatalogiService implements CatalogiServiceInterface {
 			return null;
 		}
 
+		foreach ($this->catalogSchemas() as [$slug, $schemas]) {
+			if (in_array($schemaId, $schemas, true) === true) {
+				return $slug;
+			}
+		}
+
+		return null;
+	}//end getCatalogSlugForSchema()
+
+	/**
+	 * Each catalogue with a slug and the schema ids it lists, in catalogue order.
+	 *
+	 * A publication create asks this for its officer link, so the list is kept in the
+	 * distributed cache instead of searching every catalogue per create. Any write to a
+	 * catalogue forgets it (CatalogCacheEventListener -> forgetCatalogSchemas()); the
+	 * key carries the configured catalogue register and schema, and the entry expires
+	 * after CATALOG_SCHEMAS_TTL as a backstop for a write that raised no event.
+	 *
+	 * @return array<int, array{0: string, 1: array<int, string>}> Pairs of slug and schema ids.
+	 *
+	 * @spec openspec/changes/archive/2026-11-25-publication-tells-its-source/specs/publications/spec.md#requirement-a-publication-carries-its-public-page-and-its-officer-page-req-pts-001
+	 */
+	private function catalogSchemas(): array {
+		$key = $this->catalogSchemasCacheKey();
+		$cached = $this->cache->get($key);
+		if (is_array($cached) === true) {
+			return $cached;
+		}
+
+		$pairs = [];
 		foreach ($this->allCatalogs() as $catalog) {
 			if (is_object($catalog) === true && method_exists($catalog, 'jsonSerialize') === true) {
 				$catalog = $catalog->jsonSerialize();
@@ -500,17 +537,45 @@ class CatalogiService implements CatalogiServiceInterface {
 
 			$schemas = [];
 			if (is_array($catalog) === true && is_array($catalog['schemas'] ?? null) === true) {
-				$schemas = array_map('strval', array_filter($catalog['schemas'], 'is_scalar'));
+				$schemas = array_values(array_map('strval', array_filter($catalog['schemas'], 'is_scalar')));
 			}
 
 			$slug = self::catalogSlugOf(catalog: $catalog);
-			if ($slug !== null && in_array($schemaId, $schemas, true) === true) {
-				return $slug;
+			if ($slug !== null) {
+				$pairs[] = [$slug, $schemas];
 			}
 		}
 
-		return null;
-	}//end getCatalogSlugForSchema()
+		$this->cache->set($key, $pairs, self::CATALOG_SCHEMAS_TTL);
+
+		return $pairs;
+
+	}//end catalogSchemas()
+
+	/**
+	 * Forget which catalogue lists which schema.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/archive/2026-11-25-publication-tells-its-source/specs/publications/spec.md#requirement-a-publication-carries-its-public-page-and-its-officer-page-req-pts-001
+	 */
+	public function forgetCatalogSchemas(): void {
+		$this->cache->remove($this->catalogSchemasCacheKey());
+
+	}//end forgetCatalogSchemas()
+
+	/**
+	 * Cache key of the catalogue-to-schemas list for the configured catalogue register and schema.
+	 *
+	 * @return string The cache key.
+	 *
+	 * @spec openspec/changes/archive/2026-11-25-publication-tells-its-source/specs/publications/spec.md#requirement-a-publication-carries-its-public-page-and-its-officer-page-req-pts-001
+	 */
+	private function catalogSchemasCacheKey(): string {
+		return 'catalog_schemas_' . $this->config->getValueString($this->appName, 'catalog_register', '')
+			. '_' . $this->config->getValueString($this->appName, 'catalog_schema', '');
+
+	}//end catalogSchemasCacheKey()
 
 	/**
 	 * The slugs of every catalogue in the configured catalogue register and schema.

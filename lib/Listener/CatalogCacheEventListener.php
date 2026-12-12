@@ -133,6 +133,9 @@ class CatalogCacheEventListener implements IEventListener {
 			return;
 		}
 
+		// Any catalogue write may change which catalogue lists which schema.
+		$this->catalogiService->forgetCatalogSchemas();
+
 		$catalogData = $objectEntity->jsonSerialize();
 		if (isset($catalogData['slug']) === false) {
 			return;
