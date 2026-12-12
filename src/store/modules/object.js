@@ -16,6 +16,7 @@ import { loadState } from '@nextcloud/initial-state'
 import { defineStore } from 'pinia'
 import { normaliseIdList } from '../../services/catalogScope.js'
 import { translationSaveOptions } from '../../services/publicationTranslations.js'
+import { announceObjectCreated, slugOf } from '../../services/walkthroughSignals.js'
 
 /**
  * @typedef {object} Schema
@@ -362,36 +363,6 @@ async function runObjectWrite(store, write) {
 }
 
 /**
- * The window event the walkthrough listens for (nextcloud-vue
- * `utils/walkthroughSignals.js`). The library's own stores send it on every
- * create; this store writes through its own fetch, so it sends it itself.
- *
- * @type {string}
- */
-const OBJECT_CREATED_EVENT = 'cn-walkthrough:object-created'
-
-/**
- * The slug of a register or schema reference, which a manifest's `advanceOn`
- * names, looked up in the loaded list when the reference is an id.
- *
- * @param {string|number|object|null} ref - The reference from the schema config
- * @param {Array<object>} list - The loaded registers or schemas
- * @return {string} The slug, the reference itself, or ''
- */
-function slugOf(ref, list) {
-	if (ref && typeof ref === 'object') {
-		return String(ref.slug || ref.id || ref.uuid || '')
-	}
-	if (ref === null || ref === undefined || ref === '') {
-		return ''
-	}
-	const hit = (list || []).find(
-		(item) => String(item.id) === String(ref) || item.uuid === ref,
-	)
-	return String(hit?.slug || ref)
-}
-
-/**
  * Tell the walkthrough an object was created, so a step that waits on
  * `object-created` for this register and schema moves on.
  *
@@ -401,9 +372,6 @@ function slugOf(ref, list) {
  * @spec openspec/specs/first-time-onboarding/spec.md#requirement-walkthrough-auto-starts-on-a-users-first-visit-and-teaches-the-publishing-journey-onb-003
  */
 function announceCreated(store, { type, publicationData, object }) {
-	if (typeof window === 'undefined' || !object || typeof object !== 'object') {
-		return
-	}
 	let config = publicationData
 	if (!config) {
 		try {
@@ -412,15 +380,11 @@ function announceCreated(store, { type, publicationData, object }) {
 			config = null
 		}
 	}
-	window.dispatchEvent(
-		new CustomEvent(OBJECT_CREATED_EVENT, {
-			detail: {
-				register: slugOf(config?.register, store.availableRegisters),
-				schema: slugOf(config?.schema, store.availableSchemas) || type,
-				object,
-			},
-		}),
-	)
+	announceObjectCreated({
+		register: slugOf(config?.register, store.availableRegisters),
+		schema: slugOf(config?.schema, store.availableSchemas) || type,
+		object,
+	})
 }
 
 /**
