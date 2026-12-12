@@ -31,7 +31,6 @@
         "The publication with ID \"%s\" does not exist.": "La publication portant l'identifiant « %s » n'existe pas.",
         "Unknown": "Inconnu",
         "Not logged in": "Non connecté",
-        "attachments": "pièces jointes",
         "Catalog": "Catalogue",
         "folder": "dossier",
         "Statistics": "Statistiques",

@@ -32,7 +32,6 @@
         "The publication with ID \"%s\" does not exist.": "Väljaannet ID-ga „%s“ ei ole olemas.",
         "Unknown": "Tundmatu",
         "Not logged in": "Pole sisse logitud",
-        "attachments": "manused",
         "Catalog": "Kataloog",
         "folder": "kaust",
         "Publication": "Väljaanne",
