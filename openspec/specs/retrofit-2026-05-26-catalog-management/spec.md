@@ -7,8 +7,6 @@ status: done
 ## Purpose
 Provides the create, edit, view, and detail surfaces for catalogs and their shared entities. A modal lets users create or edit a catalog with organization, register, and schema options and validates required input before saving, a view modal resolves a catalog's register and schema by id, and detail pages load a catalog or entity by route id to present its metadata, configuration, and widget definitions and link through to publications.
 
-> @e2e exclude Whole-spec reverse-engineered catalog modal/detail component-logic capability — every scenario asserts component internals (save blocked until required input is valid, register resolved by id in the view modal, catalog/entity loaded from the route id). These are deterministic prop/route-param assertions verified by vitest over the catalog modal and detail-page components; the user-facing catalog create/edit/detail surfaces are already real-UI covered under catalogs::create-a-new-catalog, ::edit-an-existing-catalog and ::open-a-catalog-detail-page-by-route-id.
-
 ## Requirements
 ### Requirement: Catalog create/edit modal (REQ-CATM-001)
 The catalog modal MUST let a user create or edit a catalog, offering organization, register, and schema options, validating required input before save, and closing on completion.
@@ -64,12 +62,14 @@ chosen for it: a publication in a schema outside the catalogue MUST be refused
 for that catalogue.
 
 #### Scenario: the slug is the public address
+@e2e exclude the THEN is the public REST route `GET /apps/opencatalogi/api/{slug}` answering, an API contract with no page; belongs in the Newman collection.
 
 - **GIVEN** a new catalogue with title "Woo-besluiten", a summary and slug `woo-besluiten`
 - **WHEN** it is saved
 - **THEN** its publications MUST be served on `GET /apps/opencatalogi/api/woo-besluiten`
 
 #### Scenario: only the chosen schemas belong to the catalogue
+@e2e exclude the THEN is the public catalogue API refusing a publication of another schema, an API contract with no page; belongs in the Newman collection.
 
 - **GIVEN** a catalogue that holds only the schema "besluit"
 - **WHEN** a publication of schema "agenda" is requested through that catalogue
