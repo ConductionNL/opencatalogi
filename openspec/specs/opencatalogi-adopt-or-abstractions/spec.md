@@ -22,8 +22,6 @@ Architectural decisions: **ADR-022** (pluggable integration registry),
 **ADR-024** (app manifest convention), **ADR-025** (i18n source of
 truth), all in `hydra/openspec/architecture/`.
 
-> @e2e exclude Whole-spec architectural/migration adoption capability — every scenario verifies code-contract structure (controllers calling RegisterResolverService, createObjectStore wrapper, OR file/share APIs, manifest interpretation, schema translatable annotations, admin-config naming conventions, phase dependency ordering) rather than a user-facing UI surface. Proven by PHPUnit (controller resolver wiring, 503 on missing config, dependency check), vitest (store wrapper + plugin mounting, manifest view interpretation, translation picker components), and grep-based code-structure assertions. The user-visible flows it migrates (list/detail/create/edit/search/publish, content blocks, file upload) are themselves covered as real-UI tests under the dashboard/catalogs/publications/search/content-management/file-management specs.
-
 ## Requirements
 
 ### Requirement: opencatalogi controllers MUST resolve registers and schemas via `RegisterResolverService`
@@ -41,6 +39,8 @@ The empty-string fallback pattern is forbidden — the resolver MUST throw
 
 #### Scenario: PublicationsController resolves the publications context
 
+@e2e exclude code-contract structure with no page of its own (resolver wiring, store wrapper, OR file/share APIs, schema annotations, admin-config naming, dependency order); proven by PHPUnit, vitest and grep-based structure checks
+
 - **GIVEN** the admin has configured `publications_register` and
   `publications_schema` via `IAppConfig`,
 - **WHEN** any endpoint on `lib/Controller/PublicationsController.php`
@@ -51,6 +51,8 @@ The empty-string fallback pattern is forbidden — the resolver MUST throw
 
 #### Scenario: ListingsController resolves the listings context
 
+@e2e exclude code-contract structure with no page of its own (resolver wiring, store wrapper, OR file/share APIs, schema annotations, admin-config naming, dependency order); proven by PHPUnit, vitest and grep-based structure checks
+
 - **GIVEN** the admin has configured `listings_register` and
   `listings_schema`,
 - **WHEN** an endpoint on `lib/Controller/ListingsController.php`
@@ -59,6 +61,8 @@ The empty-string fallback pattern is forbidden — the resolver MUST throw
   `RegisterResolverService::resolvePair('listings')`.
 
 #### Scenario: CatalogiController, ThemesController, PagesController resolve their contexts
+
+@e2e exclude code-contract structure with no page of its own (resolver wiring, store wrapper, OR file/share APIs, schema annotations, admin-config naming, dependency order); proven by PHPUnit, vitest and grep-based structure checks
 
 - **WHEN** any endpoint on `lib/Controller/CatalogiController.php` (line
   117), `lib/Controller/ThemesController.php` (line 114), or
@@ -70,6 +74,8 @@ The empty-string fallback pattern is forbidden — the resolver MUST throw
 
 #### Scenario: missing configuration produces an actionable 503
 
+@e2e exclude code-contract structure with no page of its own (resolver wiring, store wrapper, OR file/share APIs, schema annotations, admin-config naming, dependency order); proven by PHPUnit, vitest and grep-based structure checks
+
 - **GIVEN** an admin has not configured the register or schema for a
   given context,
 - **WHEN** a request hits a controller that needs that context,
@@ -80,6 +86,8 @@ The empty-string fallback pattern is forbidden — the resolver MUST throw
 - **AND** the same response carries no register/schema data.
 
 #### Scenario: resolver result is request-scoped
+
+@e2e exclude code-contract structure with no page of its own (resolver wiring, store wrapper, OR file/share APIs, schema annotations, admin-config naming, dependency order); proven by PHPUnit, vitest and grep-based structure checks
 
 - **GIVEN** an admin updates `publications_register`,
 - **WHEN** the next request arrives,
@@ -93,6 +101,8 @@ OpenRegister contract surface and MUST NOT re-implement, shim, or
 locally cache the resolver — even when OR is below the minimum version.
 
 #### Scenario: dependency check fails when OR is below minimum
+
+@e2e exclude code-contract structure with no page of its own (resolver wiring, store wrapper, OR file/share APIs, schema annotations, admin-config naming, dependency order); proven by PHPUnit, vitest and grep-based structure checks
 
 - **GIVEN** the installed OpenRegister version is below the version
   that archives `register-resolver-service`,
@@ -113,6 +123,8 @@ helpers from nextcloud-vue are the only sanctioned access pattern.
 
 #### Scenario: every list view consumes the shared store
 
+@e2e exclude code-contract structure with no page of its own (resolver wiring, store wrapper, OR file/share APIs, schema annotations, admin-config naming, dependency order); proven by PHPUnit, vitest and grep-based structure checks
+
 - **GIVEN** any list component (`PublicationsList.vue`,
   `CatalogiList.vue`, `ThemesList.vue`, etc.),
 - **WHEN** the component mounts,
@@ -120,6 +132,8 @@ helpers from nextcloud-vue are the only sanctioned access pattern.
 - **AND** does NOT directly access bespoke Pinia state for object data.
 
 #### Scenario: related-data plugins replace bespoke `relatedData` blocks
+
+@e2e exclude code-contract structure with no page of its own (resolver wiring, store wrapper, OR file/share APIs, schema annotations, admin-config naming, dependency order); proven by PHPUnit, vitest and grep-based structure checks
 
 - **GIVEN** a publication is loaded via `useObjectStore('object').fetchOne(...)`,
 - **WHEN** the consumer accesses logs, files, or "uses" relations,
@@ -150,6 +164,8 @@ CRUD, share creation, share enumeration, or share revocation.
 
 #### Scenario: file attachment goes through OR
 
+@e2e exclude code-contract structure with no page of its own (resolver wiring, store wrapper, OR file/share APIs, schema annotations, admin-config naming, dependency order); proven by PHPUnit, vitest and grep-based structure checks
+
 - **GIVEN** a schema declares a property with `x-openregister-file`,
 - **WHEN** a user uploads a file against an object backed by that schema,
 - **THEN** opencatalogi calls into the OR file service
@@ -158,12 +174,16 @@ CRUD, share creation, share enumeration, or share revocation.
 
 #### Scenario: share creation goes through `IShareManager`
 
+@e2e exclude code-contract structure with no page of its own (resolver wiring, store wrapper, OR file/share APIs, schema annotations, admin-config naming, dependency order); proven by PHPUnit, vitest and grep-based structure checks
+
 - **GIVEN** a user requests a share on an attached file,
 - **WHEN** opencatalogi handles the request,
 - **THEN** it delegates to `OCP\Share\IShareManager::createShare()`,
 - **AND** does NOT persist share rows into a local table.
 
 #### Scenario: thin FilesController wrapper
+
+@e2e exclude code-contract structure with no page of its own (resolver wiring, store wrapper, OR file/share APIs, schema annotations, admin-config naming, dependency order); proven by PHPUnit, vitest and grep-based structure checks
 
 - **WHEN** any endpoint on `lib/Controller/FilesController.php` is
   invoked,
@@ -188,6 +208,8 @@ quality-factor parsing and RFC 4647 lookup matching are owned upstream.
 
 #### Scenario: query parameter overrides Accept-Language
 
+@e2e exclude code-contract structure with no page of its own (resolver wiring, store wrapper, OR file/share APIs, schema annotations, admin-config naming, dependency order); proven by PHPUnit, vitest and grep-based structure checks
+
 - **GIVEN** a request to `GET /api/publications/:id?_lang=fr`,
 - **AND** the request also carries `Accept-Language: nl,en;q=0.9`,
 - **WHEN** the controller resolves the response,
@@ -197,6 +219,8 @@ quality-factor parsing and RFC 4647 lookup matching are owned upstream.
 
 #### Scenario: missing translation falls back to source language
 
+@e2e exclude code-contract structure with no page of its own (resolver wiring, store wrapper, OR file/share APIs, schema annotations, admin-config naming, dependency order); proven by PHPUnit, vitest and grep-based structure checks
+
 - **GIVEN** a publication has `sourceLanguage: "nl"` and no `fr`
   translation,
 - **WHEN** the request asks for `fr`,
@@ -205,6 +229,8 @@ quality-factor parsing and RFC 4647 lookup matching are owned upstream.
 - **AND** a `Vary: Accept-Language` header is present.
 
 #### Scenario: public catalogue routes negotiate server-side
+
+@e2e exclude code-contract structure with no page of its own (resolver wiring, store wrapper, OR file/share APIs, schema annotations, admin-config naming, dependency order); proven by PHPUnit, vitest and grep-based structure checks
 
 - **GIVEN** an unauthenticated visitor navigates to
   `/catalogs/<slug>`,
@@ -224,6 +250,8 @@ property is marked `translatable: true` with a `sourceLanguage` per ADR-025.
 
 #### Scenario: publication schema marks title and body translatable
 
+@e2e exclude code-contract structure with no page of its own (resolver wiring, store wrapper, OR file/share APIs, schema annotations, admin-config naming, dependency order); proven by PHPUnit, vitest and grep-based structure checks
+
 - **GIVEN** the publication schema definition,
 - **WHEN** the schema is loaded,
 - **THEN** `title`, `summary`, and `body` are declared
@@ -233,6 +261,8 @@ property is marked `translatable: true` with a `sourceLanguage` per ADR-025.
 
 #### Scenario: page schema and menu schema mark navigation labels translatable
 
+@e2e exclude code-contract structure with no page of its own (resolver wiring, store wrapper, OR file/share APIs, schema annotations, admin-config naming, dependency order); proven by PHPUnit, vitest and grep-based structure checks
+
 - **GIVEN** the page schema and the menu schema,
 - **WHEN** the schemas are loaded,
 - **THEN** all navigation label and slug-display fields are declared
@@ -240,6 +270,8 @@ property is marked `translatable: true` with a `sourceLanguage` per ADR-025.
 - **AND** each schema declares `sourceLanguage`.
 
 #### Scenario: source language is immutable per object
+
+@e2e exclude code-contract structure with no page of its own (resolver wiring, store wrapper, OR file/share APIs, schema annotations, admin-config naming, dependency order); proven by PHPUnit, vitest and grep-based structure checks
 
 - **GIVEN** an object exists with `sourceLanguage: "nl"`,
 - **WHEN** an editor attempts to change `sourceLanguage` via PUT/PATCH,
@@ -287,6 +319,8 @@ getter into every `createObjectStore` invocation.
 
 #### Scenario: store queries scope to the active tenant
 
+@e2e exclude code-contract structure with no page of its own (resolver wiring, store wrapper, OR file/share APIs, schema annotations, admin-config naming, dependency order); proven by PHPUnit, vitest and grep-based structure checks
+
 - **GIVEN** the active tenant is `org-A`,
 - **WHEN** any `createObjectStore`-backed list is fetched,
 - **THEN** the request is scoped to `org-A` (the upstream nc-vue
@@ -300,6 +334,8 @@ getter into every `createObjectStore` invocation.
   user menu.
 
 #### Scenario: tenant switch resets stores
+
+@e2e exclude code-contract structure with no page of its own (resolver wiring, store wrapper, OR file/share APIs, schema annotations, admin-config naming, dependency order); proven by PHPUnit, vitest and grep-based structure checks
 
 - **GIVEN** the user is viewing a list scoped to `org-A` on page 3 with
   filters applied,
@@ -334,12 +370,16 @@ the minimum version.
 
 #### Scenario: hand-rolled router is removed
 
+@e2e exclude code-contract structure with no page of its own (resolver wiring, store wrapper, OR file/share APIs, schema annotations, admin-config naming, dependency order); proven by PHPUnit, vitest and grep-based structure checks
+
 - **WHEN** the manifest interpreter is in place,
 - **THEN** `src/router/index.js` no longer exists,
 - **AND** custom `<NcAppNavigation>` blocks have been deleted,
 - **AND** all navigation is rendered from the manifest.
 
 #### Scenario: list and detail views are interpreted from the manifest
+
+@e2e exclude code-contract structure with no page of its own (resolver wiring, store wrapper, OR file/share APIs, schema annotations, admin-config naming, dependency order); proven by PHPUnit, vitest and grep-based structure checks
 
 - **GIVEN** a manifest entry `{ "path": "/publications", "type":
   "list", "schema": "publications" }`,
@@ -349,6 +389,8 @@ the minimum version.
 
 #### Scenario: custom views remain in the codebase
 
+@e2e exclude code-contract structure with no page of its own (resolver wiring, store wrapper, OR file/share APIs, schema annotations, admin-config naming, dependency order); proven by PHPUnit, vitest and grep-based structure checks
+
 - **GIVEN** a manifest entry `{ "path": "/catalogs/:slug", "type":
   "custom", "component": "CatalogLandingPage" }`,
 - **WHEN** the route is visited,
@@ -357,6 +399,8 @@ the minimum version.
   the component.
 
 #### Scenario: manifest dependency check refuses load when OR is missing
+
+@e2e exclude code-contract structure with no page of its own (resolver wiring, store wrapper, OR file/share APIs, schema annotations, admin-config naming, dependency order); proven by PHPUnit, vitest and grep-based structure checks
 
 - **GIVEN** OR is not installed (or is below the required version),
 - **WHEN** Nextcloud attempts to load opencatalogi,
@@ -374,11 +418,15 @@ faceting, or ranking.
 
 #### Scenario: single-catalog search delegates to OR
 
+@e2e exclude code-contract structure with no page of its own (resolver wiring, store wrapper, OR file/share APIs, schema annotations, admin-config naming, dependency order); proven by PHPUnit, vitest and grep-based structure checks
+
 - **WHEN** a user issues a search query within a single catalog,
 - **THEN** opencatalogi delegates to OR's `zoeken-filteren` API
   unmodified.
 
 #### Scenario: cross-catalog search merges OR results
+
+@e2e exclude code-contract structure with no page of its own (resolver wiring, store wrapper, OR file/share APIs, schema annotations, admin-config naming, dependency order); proven by PHPUnit, vitest and grep-based structure checks
 
 - **WHEN** a user issues a federated search across N catalogs,
 - **THEN** opencatalogi makes N parallel `zoeken-filteren` calls,
@@ -393,6 +441,8 @@ values. opencatalogi MUST NOT redefine these conventions locally.
 
 #### Scenario: every admin-config key follows the OR naming convention
 
+@e2e exclude code-contract structure with no page of its own (resolver wiring, store wrapper, OR file/share APIs, schema annotations, admin-config naming, dependency order); proven by PHPUnit, vitest and grep-based structure checks
+
 - **GIVEN** the admin-settings spec lists every config key opencatalogi
   reads or writes,
 - **WHEN** any key is added or renamed,
@@ -401,6 +451,8 @@ values. opencatalogi MUST NOT redefine these conventions locally.
 - **AND** the spec updates the inventory table in lockstep.
 
 #### Scenario: secrets are stored per OR conventions
+
+@e2e exclude code-contract structure with no page of its own (resolver wiring, store wrapper, OR file/share APIs, schema annotations, admin-config naming, dependency order); proven by PHPUnit, vitest and grep-based structure checks
 
 - **GIVEN** a setting carries a secret (token, credential, password),
 - **WHEN** stored via `IAppConfig`,
@@ -414,6 +466,8 @@ The `dashboard` spec MUST cite OR's aggregations annotation
 metrics. opencatalogi MUST NOT re-derive aggregation semantics in PHP.
 
 #### Scenario: a dashboard widget is backed by an OR aggregation
+
+@e2e exclude code-contract structure with no page of its own (resolver wiring, store wrapper, OR file/share APIs, schema annotations, admin-config naming, dependency order); proven by PHPUnit, vitest and grep-based structure checks
 
 - **GIVEN** a widget shows "publications by status",
 - **WHEN** the widget loads,
@@ -430,6 +484,8 @@ ZIP — no local file CRUD, no bespoke versioning logic.
 
 #### Scenario: ZIP generation streams from OR
 
+@e2e exclude code-contract structure with no page of its own (resolver wiring, store wrapper, OR file/share APIs, schema annotations, admin-config naming, dependency order); proven by PHPUnit, vitest and grep-based structure checks
+
 - **GIVEN** a user requests a ZIP of all attachments on a publication,
 - **WHEN** the download service handles the request,
 - **THEN** it opens streams from OR's file service,
@@ -437,6 +493,8 @@ ZIP — no local file CRUD, no bespoke versioning logic.
   contents in memory.
 
 #### Scenario: versioned downloads honour OR's version selectors
+
+@e2e exclude code-contract structure with no page of its own (resolver wiring, store wrapper, OR file/share APIs, schema annotations, admin-config naming, dependency order); proven by PHPUnit, vitest and grep-based structure checks
 
 - **GIVEN** a request for a specific version of an attached file,
 - **WHEN** the download service handles the request,
@@ -451,6 +509,8 @@ publication state transitions. opencatalogi MUST NOT encode the state
 machine in PHP.
 
 #### Scenario: publishing transitions read from the schema
+
+@e2e exclude code-contract structure with no page of its own (resolver wiring, store wrapper, OR file/share APIs, schema annotations, admin-config naming, dependency order); proven by PHPUnit, vitest and grep-based structure checks
 
 - **GIVEN** a publication schema declares
   `x-openregister-lifecycle: { states: [draft, review, published,
@@ -468,6 +528,8 @@ outbound webhook policy for retries, backoff, and dead-letter
 behaviour. opencatalogi MUST NOT re-derive retry maths.
 
 #### Scenario: federation outbound calls follow OR's retry policy
+
+@e2e exclude code-contract structure with no page of its own (resolver wiring, store wrapper, OR file/share APIs, schema annotations, admin-config naming, dependency order); proven by PHPUnit, vitest and grep-based structure checks
 
 - **GIVEN** a federation push fails transiently,
 - **WHEN** the retry behaviour fires,
@@ -493,6 +555,8 @@ Hardcoded magic numbers MUST be promoted to admin-config keys or deleted, per
 
 #### Scenario: broadcast retries are admin-tunable
 
+@e2e exclude code-contract structure with no page of its own (resolver wiring, store wrapper, OR file/share APIs, schema annotations, admin-config naming, dependency order); proven by PHPUnit, vitest and grep-based structure checks
+
 - **GIVEN** an admin sets `broadcast_max_retries = 5`,
 - **WHEN** a broadcast fails,
 - **THEN** the service attempts up to 5 retries,
@@ -500,11 +564,15 @@ Hardcoded magic numbers MUST be promoted to admin-config keys or deleted, per
 
 #### Scenario: sitemap page size is admin-tunable
 
+@e2e exclude code-contract structure with no page of its own (resolver wiring, store wrapper, OR file/share APIs, schema annotations, admin-config naming, dependency order); proven by PHPUnit, vitest and grep-based structure checks
+
 - **GIVEN** an admin sets `sitemap_max_per_page = 500`,
 - **WHEN** the sitemap is generated,
 - **THEN** each page contains at most 500 entries.
 
 #### Scenario: minimum-OR-version constant no longer exists
+
+@e2e exclude code-contract structure with no page of its own (resolver wiring, store wrapper, OR file/share APIs, schema annotations, admin-config naming, dependency order); proven by PHPUnit, vitest and grep-based structure checks
 
 - **WHEN** anyone greps `lib/Service/SettingsService.php` for
   `MIN_OPENREGISTER_VERSION`,
@@ -521,6 +589,8 @@ spec change. The inventory is the single canonical list operators read.
 
 #### Scenario: admin-settings inventory is the source of truth
 
+@e2e exclude code-contract structure with no page of its own (resolver wiring, store wrapper, OR file/share APIs, schema annotations, admin-config naming, dependency order); proven by PHPUnit, vitest and grep-based structure checks
+
 - **WHEN** a reviewer audits the admin-settings spec,
 - **THEN** they find every key opencatalogi reads or writes via
   `IAppConfig`, with default value, type, and a sentence describing
@@ -536,6 +606,8 @@ change is archived in its source repository.
 
 #### Scenario: Phase 1 waits for OR resolver
 
+@e2e exclude code-contract structure with no page of its own (resolver wiring, store wrapper, OR file/share APIs, schema annotations, admin-config naming, dependency order); proven by PHPUnit, vitest and grep-based structure checks
+
 - **GIVEN** `openregister/openspec/changes/register-resolver-service/`
   is in proposal/draft,
 - **WHEN** a contributor attempts to ship Phase 1 of this change,
@@ -543,6 +615,8 @@ change is archived in its source repository.
 - **AND** the contributor waits for the upstream change to archive.
 
 #### Scenario: Phase 8 has no upstream blocker
+
+@e2e exclude code-contract structure with no page of its own (resolver wiring, store wrapper, OR file/share APIs, schema annotations, admin-config naming, dependency order); proven by PHPUnit, vitest and grep-based structure checks
 
 - **GIVEN** Phases 1-7 have upstream blockers,
 - **WHEN** Phase 8 (magic-number cleanup) is ready,
@@ -568,6 +642,8 @@ call replaces them.
 
 #### Scenario: cross-schema relation search goes through OR
 
+@e2e exclude code-contract structure with no page of its own (resolver wiring, store wrapper, OR file/share APIs, schema annotations, admin-config naming, dependency order); proven by PHPUnit, vitest and grep-based structure checks
+
 - **GIVEN** a public per-catalog relation request (`/uses` or `/used`) spanning a
   catalog with multiple register/schema pairs,
 - **WHEN** `PublicationQueryService` gathers candidate rows,
@@ -579,6 +655,8 @@ call replaces them.
   results.
 
 #### Scenario: no raw OR-storage SQL remains
+
+@e2e exclude code-contract structure with no page of its own (resolver wiring, store wrapper, OR file/share APIs, schema annotations, admin-config naming, dependency order); proven by PHPUnit, vitest and grep-based structure checks
 
 - **GIVEN** the change is implemented,
 - **WHEN** `lib/` is scanned,
@@ -595,6 +673,8 @@ builders against OpenRegister tables. The emitted metric values MUST be identica
 to the current output.
 
 #### Scenario: metrics counts come from OR aggregation
+
+@e2e exclude code-contract structure with no page of its own (resolver wiring, store wrapper, OR file/share APIs, schema annotations, admin-config naming, dependency order); proven by PHPUnit, vitest and grep-based structure checks
 
 - **GIVEN** the observability metrics endpoint is scraped,
 - **WHEN** `OpenCatalogiMetricsProvider` computes its counts,
@@ -613,11 +693,15 @@ reads stay unscoped, because published content is meant for everyone.
 
 #### Scenario: two organisations on one installation
 
+@e2e exclude code-contract structure with no page of its own (resolver wiring, store wrapper, OR file/share APIs, schema annotations, admin-config naming, dependency order); proven by PHPUnit, vitest and grep-based structure checks
+
 - **GIVEN** organisation A and organisation B each own one catalogue on the same installation
 - **WHEN** a staff member whose active organisation is A opens the catalogues page
 - **THEN** only the catalogue of organisation A MUST be listed
 
 #### Scenario: public reads are not scoped
+
+@e2e exclude code-contract structure with no page of its own (resolver wiring, store wrapper, OR file/share APIs, schema annotations, admin-config naming, dependency order); proven by PHPUnit, vitest and grep-based structure checks
 
 - **GIVEN** both catalogues hold a published publication
 - **WHEN** an anonymous reader calls the public catalogue API of each catalogue
