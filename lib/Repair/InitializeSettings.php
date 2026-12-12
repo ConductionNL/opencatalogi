@@ -24,9 +24,11 @@ declare(strict_types=1);
 
 namespace OCA\OpenCatalogi\Repair;
 
-use OCA\OpenCatalogi\AppInfo\Application;
-use OCA\OpenCatalogi\Service\SettingsService;
+use OCA\OpenCatalogi\BackgroundJob\FinishUpgradeAfterOpenRegister;
+use OCA\OpenCatalogi\Contract\AppIdentity;
+use OCA\OpenCatalogi\Contract\SettingsServiceInterface;
 use OCP\App\IAppManager;
+use OCP\BackgroundJob\IJobList;
 use OCP\IAppConfig;
 use OCP\Migration\IOutput;
 use OCP\Migration\IRepairStep;
@@ -102,13 +104,77 @@ class InitializeSettings implements IRepairStep {
 			return;
 		}
 
+		if ($this->openRegisterWaits(output: $output) === true) {
+			$output->advance(2);
+			$output->finishProgress();
+			return;
+		}
+
 		$output->info('Loading OpenCatalogi configuration...');
 		$output->advance(1);
 
+		$this->importConfiguration(output: $output);
+		$this->verifyOutcome(output: $output);
+
+		$output->advance(1);
+		$output->finishProgress();
+
+	}//end run()
+
+	/**
+	 * Whether OpenRegister still waits for its own upgrade in this run; if so, finish later.
+	 *
+	 * `occ upgrade` takes the apps of one type in alphabetical order, so opencatalogi
+	 * is upgraded before openregister. Importing then wrote against OpenRegister's
+	 * old tables and recorded this app's new version, so every later import skipped:
+	 * the schemas this version added never landed and the post-migration steps after
+	 * this one failed on them (measured: 6 public publications before an upgrade from
+	 * 2.1.0, 0 after). Upgrading OpenRegister from here is no way out: Nextcloud's
+	 * repair runner is shared, and a nested upgrade runs this step again without end.
+	 * So the import waits, and FinishUpgradeAfterOpenRegister runs this app's
+	 * post-migration steps once OpenRegister is current.
+	 *
+	 * @param IOutput $output Repair output.
+	 *
+	 * @return bool True when the import was deferred.
+	 *
+	 * @spec openspec/changes/publication-lifecycle-on-or/specs/publications/spec.md#requirement-existing-publications-get-a-stored-state-on-upgrade-req-plc-007
+	 */
+	private function openRegisterWaits(IOutput $output): bool {
+		try {
+			if ($this->appManager->isUpgradeRequired(appId: 'openregister') === false) {
+				return false;
+			}
+
+			$this->container->get(IJobList::class)->add(job: FinishUpgradeAfterOpenRegister::class);
+		} catch (\Throwable $e) {
+			$this->logger->error(
+				'OpenCatalogi could not defer its configuration import until OpenRegister is upgraded',
+				['app' => AppIdentity::APP_ID, 'exception' => $e]
+			);
+			return false;
+		}
+
+		$output->warning(
+			'OpenRegister is upgraded after this app in this run. The configuration import and the '
+			. 'publication backfills run from a background job once it is; run cron to finish the upgrade.'
+		);
+		return true;
+
+	}//end openRegisterWaits()
+
+	/**
+	 * Import the app's registers, schemas and objects, reporting a failure without throwing.
+	 *
+	 * @param IOutput $output Repair output.
+	 *
+	 * @return void
+	 */
+	private function importConfiguration(IOutput $output): void {
 		try {
 			// Get the settings service and load configuration.
 			// The import is idempotent.
-			$settingsService = $this->container->get(SettingsService::class);
+			$settingsService = $this->container->get(SettingsServiceInterface::class);
 			$result = $settingsService->loadSettings(force: false);
 
 			$registerCount = count($result['registers'] ?? []);
@@ -124,10 +190,20 @@ class InitializeSettings implements IRepairStep {
 			$output->warning('Failed to load configuration: ' . $e->getMessage());
 			$this->logger->error(
 				'OpenCatalogi configuration import threw during the install repair step',
-				['app' => Application::APP_ID, 'exception' => $e]
+				['app' => AppIdentity::APP_ID, 'exception' => $e]
 			);
 		}//end try
 
+	}//end importConfiguration()
+
+	/**
+	 * Warn loudly when the import left the app without register configuration.
+	 *
+	 * @param IOutput $output Repair output.
+	 *
+	 * @return void
+	 */
+	private function verifyOutcome(IOutput $output): void {
 		// VERIFY THE OUTCOME. THE STEP RUNNING IS NOT THE OUTCOME.
 		//
 		// This app shipped a whole release cycle in which the configuration was
@@ -150,21 +226,17 @@ class InitializeSettings implements IRepairStep {
 		if ($this->configuredAlready() === false) {
 			$output->warning(
 				'OpenCatalogi configuration did not land; the app has no register or schema '
-				. 'configuration. Run `occ opencatalogi:settings:load --force`, or use '
-				. 'Settings -> OpenCatalogi -> Reload configuration.'
+				. 'configuration. Use Settings -> OpenCatalogi -> Reload configuration, or '
+				. 'POST /index.php/apps/opencatalogi/api/settings/import with {"force": true}.'
 			);
 			$this->logger->error(
 				'OpenCatalogi install completed with no register configuration — '
 				. self::OUTCOME_KEY . ' is still empty after the import repair step.',
-				['app' => Application::APP_ID]
+				['app' => AppIdentity::APP_ID]
 			);
 		}
 
-		$output->advance(1);
-		$output->finishProgress();
-
-	}//end run()
-
+	}//end verifyOutcome()
 
 	/**
 	 * Whether the register configuration this step produces is already present.
@@ -174,6 +246,6 @@ class InitializeSettings implements IRepairStep {
 	 * @spec exclude Outcome probe for the install repair step; reads one config key, no domain behaviour.
 	 */
 	private function configuredAlready(): bool {
-		return $this->config->getValueString(Application::APP_ID, self::OUTCOME_KEY, '') !== '';
+		return $this->config->getValueString(AppIdentity::APP_ID, self::OUTCOME_KEY, '') !== '';
 	}//end configuredAlready()
 }//end class

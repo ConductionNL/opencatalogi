@@ -25,20 +25,20 @@
 					"script": {
 						"type": "text/javascript",
 						"exec": [
-							"pm.test('200 or 404', () => [200, 404].includes(pm.response.code));",
+							"pm.test('200 or 404, or 400 Invalid Woo catalog when the catalog is not a Woo catalog (CI seeds none)', () => pm.expect([200, 404].includes(pm.response.code) || (pm.response.code === 400 && pm.response.text().includes('Invalid Woo catalog')), 'sitemap status').to.be.true);",
 							"if (pm.response.code === 200) {",
 							"  const xml = pm.response.text();",
 							"  // WOO-TOOI-001: any emitted informatiecategorie @resource MUST be an official TOOI kern URI.",
 							"  const infocat = xml.match(/informatiecategorie[^>]*resource=\"([^\"]+)\"/g) || [];",
-							"  pm.test('informatiecategorie @resource is an official TOOI kern URI', () => infocat.every(m => m.includes('identifier.overheid.nl/tooi/def/thes/kern/c_')));",
+							"  pm.test('informatiecategorie @resource is an official TOOI kern URI', () => pm.expect(infocat.every(m => m.includes('identifier.overheid.nl/tooi/def/thes/kern/c_')), 'informatiecategorie @resource is an official TOOI kern URI').to.be.true);",
 							"  // WOO-TOOI-002: any emitted publisher @resource MUST be a TOOI organisatie id URI (never an OR UUID).",
 							"  const pub = xml.match(/publisher[^>]*resource=\"([^\"]+)\"/g) || [];",
-							"  pm.test('publisher @resource (when present) is a TOOI organisatie URI', () => pub.every(m => m.includes('identifier.overheid.nl/tooi/id/')));",
+							"  pm.test('publisher @resource (when present) is a TOOI organisatie URI', () => pm.expect(pub.every(m => m.includes('identifier.overheid.nl/tooi/id/')), 'publisher @resource (when present) is a TOOI organisatie URI').to.be.true);",
 							"  // WOO-TOOI-003: soortHandeling @resource MUST be an official TOOI kern URI.",
 							"  const sh = xml.match(/soortHandeling[^>]*resource=\"([^\"]+)\"/g) || [];",
-							"  pm.test('soortHandeling @resource is an official TOOI kern URI', () => sh.every(m => m.includes('identifier.overheid.nl/tooi/def/thes/kern/c_')));",
+							"  pm.test('soortHandeling @resource is an official TOOI kern URI', () => pm.expect(sh.every(m => m.includes('identifier.overheid.nl/tooi/def/thes/kern/c_')), 'soortHandeling @resource is an official TOOI kern URI').to.be.true);",
 							"  // Fail-safe: no legacy PLACEHOLDER literals leak into the feed.",
-							"  pm.test('no PLACEHOLDER literal leaks', () => !xml.includes('PLACEHOLDER'));",
+							"  pm.test('no PLACEHOLDER literal leaks', () => pm.expect(!xml.includes('PLACEHOLDER'), 'no PLACEHOLDER literal leaks').to.be.true);",
 							"}"
 						]
 					}
@@ -61,11 +61,11 @@
 					"script": {
 						"type": "text/javascript",
 						"exec": [
-							"pm.test('200 (admin) or 401/403 (unauthorized)', () => [200, 401, 403].includes(pm.response.code));",
+							"pm.test('200 (admin) or 401/403 (unauthorized)', () => pm.expect([200, 401, 403].includes(pm.response.code), '200 (admin) or 401/403 (unauthorized)').to.be.true);",
 							"if (pm.response.code === 200) {",
 							"  const doc = pm.response.json();",
-							"  pm.test('report has valid flag + violations array', () => typeof doc.valid === 'boolean' && Array.isArray(doc.violations));",
-							"  pm.test('each violation names a document + axis', () => doc.violations.every(v => typeof v.documentLoc === 'string' && ['publisher','informatiecategorie','soortHandeling'].includes(v.axis)));",
+							"  pm.test('report has valid flag + violations array', () => pm.expect(typeof doc.valid === 'boolean' && Array.isArray(doc.violations), 'report has valid flag + violations array').to.be.true);",
+							"  pm.test('each violation names a document + axis', () => pm.expect(doc.violations.every(v => typeof v.documentLoc === 'string' && ['publisher','informatiecategorie','soortHandeling'].includes(v.axis)), 'each violation names a document + axis').to.be.true);",
 							"}"
 						]
 					}
@@ -85,7 +85,11 @@
 					"script": {
 						"type": "text/javascript",
 						"exec": [
-							"pm.test('sitemap is served regardless of validator findings', () => [200, 404].includes(pm.response.code));"
+							"pm.test('sitemap is served regardless of validator findings (400 Invalid Woo catalog when the catalog is not a Woo catalog)', () => pm.expect([200, 404].includes(pm.response.code) || (pm.response.code === 400 && pm.response.text().includes('Invalid Woo catalog')), 'sitemap status').to.be.true);",
+							"pm.test(\"the body has the recorded shape\", function () {",
+							"    if (pm.response.code !== 400) { return; }",
+							"    pm.expect((pm.response.headers.get('Content-Type') || '').split(';')[0].trim().toLowerCase()).to.eql(\"application/xml\");",
+							"});"
 						]
 					}
 				}

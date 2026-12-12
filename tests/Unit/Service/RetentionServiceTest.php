@@ -20,6 +20,9 @@
  * @license   EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
  *
  * @link https://www.OpenCatalogi.nl
+ *
+ * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
+ * SPDX-License-Identifier: EUPL-1.2
  */
 
 declare(strict_types=1);
@@ -34,6 +37,7 @@ use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
+use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 
 /**
  * Duck-typed fake of the consumed OpenRegister ObjectService.
@@ -50,7 +54,39 @@ class FakeObjectService {
 		return ['results' => $this->objects, 'facets' => []];
 	}//end searchObjectsPaginated()
 
-	public function find(string $id) {
+	/**
+	 * The subjects find() answers, by id.
+	 *
+	 * @var array<string, array<string, mixed>>
+	 */
+	public array $themes = [];
+
+	/**
+	 * The ids whose read fails.
+	 *
+	 * @var array<int, string>
+	 */
+	public array $unreadable = [];
+
+	/**
+	 * OpenRegister's ObjectService::find(): a subject, a stored object, or a bare id; a failing id throws.
+	 *
+	 * @param string $id The id.
+	 * @param mixed $options The find options.
+	 * @param bool $_rbac Whether RBAC applies.
+	 * @param bool $_multitenancy Whether multitenancy applies.
+	 *
+	 * @return array<string, mixed> The object.
+	 */
+	public function find(string $id, mixed $options = null, bool $_rbac = true, bool $_multitenancy = true) {
+		if (in_array($id, $this->unreadable, true) === true) {
+			throw new \RuntimeException('theme store down');
+		}
+
+		if (isset($this->themes[$id]) === true) {
+			return $this->themes[$id];
+		}
+
 		foreach ($this->objects as $object) {
 			if ((string)($object['id'] ?? '') === $id) {
 				return $object;
@@ -60,7 +96,11 @@ class FakeObjectService {
 		return ['id' => $id];
 	}//end find()
 
-	public function saveObject(array $object, ?array $extend = [], $register = null, $schema = null, ?string $uuid = null, bool $_rbac = true, bool $_multitenancy = true) {
+	public function saveObject(array $object, ObjectSaveOptions $options = new ObjectSaveOptions(), bool $_rbac = true, bool $_multitenancy = true) {
+		$extend = $options->extend ?? [];
+		$register = $options->target->register;
+		$schema = $options->target->schema;
+		$uuid = $options->uuid;
 		$this->saved[] = $object;
 		return $object;
 	}//end saveObject()
@@ -68,7 +108,15 @@ class FakeObjectService {
 
 /**
  * @covers \OCA\OpenCatalogi\Service\RetentionService
+ * @uses \OCA\OpenCatalogi\Service\RetentionRules
+ * @uses \OCA\OpenCatalogi\Service\RetentionQueue
+ * @uses \OCA\OpenCatalogi\Service\ReadsObjectProperties
+ * @uses \OCA\OpenCatalogi\Service\BomCsv
+ * @uses \OCA\OpenCatalogi\Service\RetentionReport
  * @uses \OCA\OpenCatalogi\Service\RetentionPolicyTable
+ * @uses \OCA\OpenCatalogi\Service\RetentionRun
+ * @uses \OCA\OpenCatalogi\Service\EdepotHandover
+ * @uses \OCA\OpenCatalogi\Service\RetentionHotspotHold
  */
 class RetentionServiceTest extends TestCase {
 
@@ -226,6 +274,55 @@ class RetentionServiceTest extends TestCase {
 		$this->assertSame($publication, $this->service->applyDefaults($publication, 'vergunningen'));
 
 	}//end testApplyDefaultsWithoutMatchingRuleLeavesPublicationUnchanged()
+
+	/**
+	 * A category whose name holds a double quote is escaped into its rule's
+	 * cell and unescaped by the evaluator, so it still matches exactly and
+	 * does not fall through to `_fallback` (retention-defaults-on-shared-decision-tables 3.5).
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/archive/2026-11-24-retention-defaults-on-shared-decision-tables/tasks.md
+	 */
+	public function testACategoryWithADoubleQuoteStillMatchesThroughTheEvaluator(): void {
+		$this->store['retention_defaults'] = json_encode(
+			[
+				'vergunningen' => [
+					'zeg "nee"' => ['termMonths' => 18, 'action' => 'archive'],
+					'x", "y' => ['termMonths' => 30, 'action' => 'archive'],
+					'_fallback' => ['termMonths' => 6, 'action' => 'review'],
+				],
+			]
+		);
+
+		$applied = $this->service->applyDefaults(
+			['publicationDate' => '2026-06-11T00:00:00+00:00', 'retentionCategory' => 'zeg "nee"'],
+			'vergunningen'
+		);
+		$this->assertSame(18, $applied['retentionTermMonths']);
+		$this->assertSame('archive', $applied['retentionAction']);
+
+		// The same words without the quotes are another category.
+		$other = $this->service->applyDefaults(
+			['publicationDate' => '2026-06-11T00:00:00+00:00', 'retentionCategory' => 'zeg nee'],
+			'vergunningen'
+		);
+		$this->assertSame(6, $other['retentionTermMonths']);
+
+		// A quote cannot turn a category into a list of categories: `x", "y`
+		// matches only itself, and `x` falls through to the fallback.
+		$exact = $this->service->applyDefaults(
+			['publicationDate' => '2026-06-11T00:00:00+00:00', 'retentionCategory' => 'x", "y'],
+			'vergunningen'
+		);
+		$this->assertSame(30, $exact['retentionTermMonths']);
+		$partial = $this->service->applyDefaults(
+			['publicationDate' => '2026-06-11T00:00:00+00:00', 'retentionCategory' => 'x'],
+			'vergunningen'
+		);
+		$this->assertSame(6, $partial['retentionTermMonths']);
+
+	}//end testACategoryWithADoubleQuoteStillMatchesThroughTheEvaluator()
 
 	public function testApplyDefaultsMatchesACategoryContainingAQuote(): void {
 		$this->store['retention_defaults'] = json_encode(
@@ -442,6 +539,48 @@ class RetentionServiceTest extends TestCase {
 
 	}//end testEvaluateReviewActionNeverChangesVisibility()
 
+	/**
+	 * A dry run plans every action the daily job would take, and saves nothing (REQ-IMC-002).
+	 *
+	 * @spec openspec/changes/archive/2026-11-20-integration-maintenance-commands/specs/maintenance-commands/spec.md
+	 */
+	public function testEvaluateDryRunPlansWithoutSaving(): void {
+		$soon = (new \DateTimeImmutable('now', new \DateTimeZone('UTC')))->modify('+3 days')->format(\DateTimeInterface::ATOM);
+		$this->fake->objects = [
+			['id' => 'd1', 'title' => 'Permit', 'retentionExpiresAt' => '2025-01-01T00:00:00+00:00', 'retentionAction' => 'depublish'],
+			['id' => 'd2', 'title' => 'Decision', 'retentionExpiresAt' => '2025-01-01T00:00:00+00:00', 'retentionAction' => 'archive'],
+			['id' => 'd3', 'title' => 'Letter', 'retentionExpiresAt' => '2025-01-01T00:00:00+00:00', 'retentionAction' => 'review'],
+			['id' => 'd4', 'title' => 'Report', 'retentionExpiresAt' => $soon, 'retentionAction' => 'archive'],
+			['id' => 'd5', 'title' => 'No expiry'],
+		];
+
+		$result = $this->service->evaluate(dryRun: true);
+
+		$this->assertSame([], $this->fake->saved, 'a dry run saves nothing');
+		$this->assertSame(
+			[
+				'expiringSoon' => 1,
+				'reviewRequired' => 1,
+				'depublished' => 1,
+				'archived' => 1,
+				'planned' => [
+					['id' => 'd1', 'title' => 'Permit', 'action' => 'depublished'],
+					['id' => 'd2', 'title' => 'Decision', 'action' => 'archived'],
+					['id' => 'd3', 'title' => 'Letter', 'action' => 'reviewRequired'],
+					['id' => 'd4', 'title' => 'Report', 'action' => 'expiringSoon'],
+				],
+			],
+			$result
+		);
+
+		// The same publications, applied, give the same counts and do save.
+		$applied = $this->service->evaluate();
+		$this->assertArrayNotHasKey('planned', $applied);
+		$this->assertSame([1, 1, 1, 1], [$applied['expiringSoon'], $applied['reviewRequired'], $applied['depublished'], $applied['archived']]);
+		$this->assertCount(4, $this->fake->saved);
+
+	}//end testEvaluateDryRunPlansWithoutSaving()
+
 	public function testEvaluateIsIdempotentForToday(): void {
 		$today = (new \DateTimeImmutable('now', new \DateTimeZone('UTC')))->format(\DateTimeInterface::ATOM);
 		$this->fake->objects = [
@@ -459,6 +598,103 @@ class RetentionServiceTest extends TestCase {
 		$this->assertCount(0, $this->fake->saved);
 
 	}//end testEvaluateIsIdempotentForToday()
+
+	/**
+	 * A publication under an archive hotspot is not depublished, and nothing is written to it (REQ-THA-003).
+	 *
+	 * @spec openspec/changes/archive/2026-11-25-theme-archive-hotspot/tasks.md#task-3.1
+	 *
+	 * @return void
+	 */
+	public function testAPublicationUnderAHotspotIsNotDepublished(): void {
+		$this->fake->themes = [
+			'theme-gewoon' => ['id' => 'theme-gewoon', 'title' => 'Parkeren'],
+			'theme-hot' => ['id' => 'theme-hot', 'title' => 'Herindeling gemeente', 'archiveHotspot' => true],
+		];
+		$this->fake->objects = [
+			[
+				'id' => 'p9',
+				'title' => 'Besluit herindeling',
+				'retentionExpiresAt' => '2025-06-01T00:00:00+00:00',
+				'retentionAction' => 'depublish',
+				'themes' => ['theme-gewoon', 'theme-hot'],
+			],
+		];
+
+		$planned = $this->service->evaluate(dryRun: true);
+		$this->assertSame(
+			expected: [['id' => 'p9', 'title' => 'Besluit herindeling', 'action' => 'heldByHotspot', 'subject' => 'Herindeling gemeente']],
+			actual: $planned['planned']
+		);
+
+		$counts = $this->service->evaluate();
+		$this->assertSame(expected: 1, actual: $counts['heldByHotspot']);
+		$this->assertSame(expected: 0, actual: $counts['depublished']);
+		$this->assertSame(expected: [], actual: $this->fake->saved);
+	}//end testAPublicationUnderAHotspotIsNotDepublished()
+
+	/**
+	 * A publication whose subject cannot be read is held, not archived (REQ-THA-003).
+	 *
+	 * @spec openspec/changes/archive/2026-11-25-theme-archive-hotspot/tasks.md#task-3.1
+	 *
+	 * @return void
+	 */
+	public function testUnresolvableThemesHoldThePublication(): void {
+		$this->fake->unreadable = ['theme-weg'];
+		$this->fake->objects = [
+			['id' => 'p10', 'retentionExpiresAt' => '2025-01-01T00:00:00+00:00', 'retentionAction' => 'archive', 'themes' => [['id' => 'theme-weg']]],
+		];
+
+		$counts = $this->service->evaluate();
+
+		$this->assertSame(expected: 1, actual: $counts['heldUnresolved']);
+		$this->assertSame(expected: 0, actual: $counts['archived']);
+		$this->assertSame(expected: [], actual: $this->fake->saved);
+	}//end testUnresolvableThemesHoldThePublication()
+
+	/**
+	 * The report says a publication under a hotspot is kept permanently, naming the subject (REQ-THA-003).
+	 *
+	 * @spec openspec/changes/archive/2026-11-25-theme-archive-hotspot/tasks.md#task-3.1
+	 *
+	 * @return void
+	 */
+	public function testTheReportNamesTheHotspot(): void {
+		$this->fake->themes = ['theme-hot' => ['id' => 'theme-hot', 'title' => 'Herindeling gemeente', 'archiveHotspot' => true]];
+		$this->fake->objects = [
+			['id' => 'p11', 'title' => 'Besluit herindeling', 'themes' => ['theme-hot']],
+			['id' => 'p12', 'title' => 'Besluit parkeren'],
+		];
+
+		$rows = $this->service->buildReport();
+
+		$this->assertSame(expected: 'Kept permanently: archive hotspot Herindeling gemeente', actual: $rows[0]['actionTaken']);
+		$this->assertSame(expected: 'pending', actual: $rows[1]['actionTaken']);
+	}//end testTheReportNamesTheHotspot()
+
+	/**
+	 * When OpenRegister is gone by the time a row is enriched, the row is kept without a hotspot note.
+	 *
+	 * @return void
+	 */
+	public function testTheReportKeepsARowWhenTheObjectServiceIsGoneForTheHotspot(): void {
+		$this->fake->themes = ['theme-hot' => ['id' => 'theme-hot', 'title' => 'Herindeling gemeente', 'archiveHotspot' => true]];
+		$this->fake->objects = [
+			['id' => 'p11', 'title' => 'Besluit herindeling', 'themes' => ['theme-hot']],
+		];
+
+		$service = $this->getMockBuilder(RetentionService::class)
+			->setConstructorArgs([$this->config, $this->container, $this->userSession, $this->logger])
+			->onlyMethods(['getObjectService'])
+			->getMock();
+		$service->expects($this->exactly(2))->method('getObjectService')->willReturnOnConsecutiveCalls($this->fake, null);
+
+		$rows = $service->buildReport();
+
+		$this->assertCount(expectedCount: 1, haystack: $rows);
+		$this->assertSame(expected: 'pending', actual: $rows[0]['actionTaken']);
+	}//end testTheReportKeepsARowWhenTheObjectServiceIsGoneForTheHotspot()
 
 	public function testRecordHumanDecisionRequiresRationale(): void {
 		$this->expectException(\RuntimeException::class);

@@ -1,9 +1,15 @@
+<!--
+  - SPDX-FileCopyrightText: 2024 Conduction B.V. <info@conduction.nl>
+  - SPDX-License-Identifier: EUPL-1.2
+-->
 <script setup>
 import { catalogStore, navigationStore, objectStore } from '../../store/store.js'
 </script>
 
 <template>
-	<NcDialog :name="t('opencatalogi', 'Delete attachment')" :canClose="false">
+	<CnDialog
+		:name="t('opencatalogi', 'Delete attachment')"
+		@closing="navigationStore.setDialog(false)">
 		<p v-if="!succes">
 			{{
 				t(
@@ -47,11 +53,14 @@ import { catalogStore, navigationStore, objectStore } from '../../store/store.js
 				{{ t('opencatalogi', 'Delete') }}
 			</NcButton>
 		</template>
-	</NcDialog>
+	</CnDialog>
 </template>
 
 <script>
-import { NcButton, NcDialog, NcLoadingIcon, NcNoteCard } from '@nextcloud/vue'
+import { CnDialog, dispatchObjectsChanged } from '@conduction/nextcloud-vue'
+import { getRequestToken } from '@nextcloud/auth'
+import { generateUrl } from '@nextcloud/router'
+import { NcButton, NcLoadingIcon, NcNoteCard } from '@nextcloud/vue'
 import Cancel from 'vue-material-design-icons/Cancel.vue'
 import Delete from 'vue-material-design-icons/Delete.vue'
 
@@ -63,7 +72,7 @@ import Delete from 'vue-material-design-icons/Delete.vue'
 export default {
 	name: 'DeleteAttachmentDialog',
 	components: {
-		NcDialog,
+		CnDialog,
 		NcButton,
 		NcNoteCard,
 		NcLoadingIcon,
@@ -85,15 +94,34 @@ export default {
 		DeleteAttachment() {
 			this.loading = true
 
+			const publication = objectStore.getActiveObject('publication')
+			const { register, schema } = publication['@self']
 			fetch(
-				`/index.php/apps/openregister/api/objects/${objectStore.getActiveObject('publication')['@self'].register}/${objectStore.getActiveObject('publication')['@self'].schema}/${objectStore.getActiveObject('publication').id}/files/${objectStore.getActiveObject('publicationAttachment').id}`,
+				generateUrl(
+					'/apps/openregister/api/objects/{register}/{schema}/{objectId}/files/{fileId}',
+					{
+						register,
+						schema,
+						objectId: publication.id,
+						fileId: objectStore.getActiveObject('publicationAttachment')
+							.id,
+					},
+				),
 				{
 					method: 'DELETE',
+					headers: { requesttoken: getRequestToken() },
 				},
 			)
 				.then((response) => {
 					this.loading = false
 					this.succes = response.status === 200
+					if (this.succes) {
+						dispatchObjectsChanged({
+							register,
+							schema,
+							id: publication.id,
+						})
+					}
 
 					catalogStore.getPublicationAttachments(
 						objectStore.getActiveObject('publication').id,

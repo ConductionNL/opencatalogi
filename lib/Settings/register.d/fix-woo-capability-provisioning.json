@@ -26,7 +26,7 @@
       "wooBatch": {
         "slug": "wooBatch",
         "title": "WooBatch",
-        "version": "0.1.0",
+        "version": "0.3.0",
         "published": null,
         "summary": "A Woo disclosure batch grouping the documents released for one Woo-verzoek case",
         "description": "A Woo disclosure batch represents one Woo-verzoek (Wet open overheid request) case moving through document collection, per-document assessment, review and publication to the public reading room. It is the OpenRegister-backed storage WooService reads and writes; the document queue itself is provisioned as a Deck board via the consumed deck leaf (ADR-022) rather than a bespoke queue table.",
@@ -43,12 +43,62 @@
             "facetable": true,
             "title": "Case Reference"
           },
+          "title": {
+            "type": "string",
+            "title": "Title",
+            "description": "The title the publication gets. Without one it is named after the case reference.",
+            "maxLength": 500
+          },
+          "wooCategory": {
+            "type": "string",
+            "title": "Woo information category",
+            "description": "The information category the publication is filed under. Without one it is filed under Woo requests and decisions.",
+            "enum": [
+              "infocat001",
+              "infocat002",
+              "infocat003",
+              "infocat004",
+              "infocat005",
+              "infocat006",
+              "infocat007",
+              "infocat008",
+              "infocat009",
+              "infocat010",
+              "infocat011",
+              "infocat012",
+              "infocat013",
+              "infocat014",
+              "infocat015",
+              "infocat016",
+              "infocat017"
+            ],
+            "x-enum-labels": {
+              "infocat001": "Laws and generally binding regulations",
+              "infocat002": "Other decisions of general scope",
+              "infocat003": "Draft legislation sent out for advice",
+              "infocat004": "Organisation and working methods",
+              "infocat005": "Contact details",
+              "infocat006": "Documents received by representative bodies",
+              "infocat007": "Meeting documents of the States General",
+              "infocat008": "Meeting documents of local and regional governments",
+              "infocat009": "Agendas and decision lists of executive boards",
+              "infocat010": "Advice",
+              "infocat011": "Covenants",
+              "infocat012": "Annual plans and annual reports",
+              "infocat013": "Subsidy obligations other than by decision",
+              "infocat014": "Woo requests and decisions",
+              "infocat015": "Research reports",
+              "infocat016": "Individual decisions",
+              "infocat017": "Complaint rulings"
+            }
+          },
           "status": {
             "type": "string",
-            "description": "Overall batch lifecycle status",
+            "description": "Batch lifecycle status, moved only through the declared transitions: submit (in_progress to ready_for_review), approve (ready_for_review to approved, behind the batchReview approval chain), reject (ready_for_review back to in_progress, with a reason) and publish (approved to published).",
             "enum": [
               "in_progress",
               "ready_for_review",
+              "approved",
               "published"
             ],
             "facetable": true,
@@ -136,10 +186,118 @@
             "description": "The user id that created this batch, or \"system\" when created without an active user session",
             "facetable": true,
             "title": "Created By"
+          },
+          "assignee": {
+            "type": "string",
+            "description": "The user who has to act on the batch next. A rejection assigns the batch back to its author (createdBy).",
+            "facetable": true,
+            "title": "Assignee"
+          },
+          "rejections": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "reason": {
+                  "title": "Reason",
+                  "description": "Why the reviewer sent the batch back.",
+                  "type": "string"
+                },
+                "by": {
+                  "title": "Rejected by",
+                  "description": "The user who rejected the batch.",
+                  "type": "string"
+                },
+                "at": {
+                  "title": "Rejected at",
+                  "description": "When the batch was rejected.",
+                  "type": "string",
+                  "format": "date-time"
+                }
+              }
+            },
+            "default": [],
+            "description": "Every rejection of the batch in review, oldest first: the reviewer's reason, who rejected it and when.",
+            "facetable": false,
+            "title": "Rejections"
+          },
+          "lastRejectionReason": {
+            "type": "string",
+            "description": "The reason of the most recent rejection, as the author's notification names it.",
+            "facetable": false,
+            "title": "Last rejection reason"
+          },
+          "previewsSeen": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "format": "uuid"
+              }
+            },
+            "default": {},
+            "description": "Per reviewer, the documents whose public view they opened during the review. Approve waits until the approving user opened every published document.",
+            "facetable": false,
+            "title": "Previews seen"
           }
         },
         "configuration": {
-          "autoPublish": false
+          "autoPublish": false,
+          "x-openregister-lifecycle": {
+            "field": "status",
+            "initial": "in_progress",
+            "transitions": {
+              "submit": {
+                "from": [
+                  "in_progress"
+                ],
+                "to": "ready_for_review"
+              },
+              "approve": {
+                "from": [
+                  "ready_for_review"
+                ],
+                "to": "approved",
+                "requires": "OCA\\OpenCatalogi\\Lifecycle\\PreviewsSeenGuard"
+              },
+              "reject": {
+                "from": [
+                  "ready_for_review"
+                ],
+                "to": "in_progress",
+                "inputs": [
+                  {
+                    "field": "reason",
+                    "required": true
+                  }
+                ],
+                "actions": [
+                  {
+                    "action": "OCA\\OpenCatalogi\\Lifecycle\\RecordBatchRejectionAction"
+                  }
+                ]
+              },
+              "publish": {
+                "from": [
+                  "approved"
+                ],
+                "to": "published"
+              }
+            }
+          },
+          "x-openregister-approval-chains": {
+            "batchReview": {
+              "transition": "approve",
+              "approvers": [
+                {
+                  "role": "woo-reviewer",
+                  "min": 1
+                }
+              ],
+              "onApprove": "advanceTransition"
+            }
+          }
         },
         "hardValidation": false,
         "searchable": false,
@@ -156,12 +314,34 @@
           "delete": [
             "admin"
           ]
+        },
+        "x-openregister-notifications": {
+          "batchRejected": {
+            "trigger": {
+              "type": "transition",
+              "action": "reject"
+            },
+            "enabled": true,
+            "channels": [
+              "nc-notification"
+            ],
+            "recipients": [
+              {
+                "kind": "field",
+                "field": "assignee"
+              }
+            ],
+            "subject": {
+              "nl": "Woo-batch {{caseReference}} is teruggestuurd: {{lastRejectionReason}}",
+              "en": "Woo batch {{caseReference}} was sent back: {{lastRejectionReason}}"
+            }
+          }
         }
       },
       "wooAssessment": {
         "slug": "wooAssessment",
         "title": "WooAssessment",
-        "version": "0.1.0",
+        "version": "0.3.0",
         "published": null,
         "summary": "A per-document openbaarheid assessment within a Woo disclosure batch",
         "description": "A document-assessment object represents the openbaarheid (public disclosure) decision for a single document collected in a Woo disclosure batch: which weigeringsgronden (WOO Art. 5.1/5.2 refusal grounds) apply, any redaction instructions, and the resulting anonymized document when partially disclosed. Each assessment is linked to a Deck card via the consumed deck leaf so its status is reflected on the document queue board.",
@@ -191,6 +371,13 @@
             "maxLength": 255,
             "facetable": false,
             "title": "File Type"
+          },
+          "fileTypeClaimed": {
+            "type": "string",
+            "description": "The file type the caller sent, kept when it differs from the type read from the stored bytes (published-file-carries-its-facts REQ-PFF-001). Empty when they agree.",
+            "maxLength": 255,
+            "facetable": false,
+            "title": "File Type Claimed"
           },
           "assessment": {
             "type": "string",
@@ -225,6 +412,67 @@
             "facetable": false,
             "title": "Anonymized Document"
           },
+          "anonymizedDocumentHash": {
+            "type": "string",
+            "description": "SHA-256 of the redacted file when it was verified. Publishing refuses a redacted file whose bytes changed since.",
+            "maxLength": 64,
+            "facetable": false,
+            "title": "Redacted file checksum"
+          },
+          "redactionStatus": {
+            "type": "string",
+            "description": "Whether a verified redacted version exists: verified, failed, or empty when the document is not partly public",
+            "maxLength": 32,
+            "facetable": true,
+            "title": "Redaction status"
+          },
+          "redactionMessage": {
+            "type": "string",
+            "description": "Why the partly public document cannot be published yet",
+            "facetable": false,
+            "title": "Redaction message"
+          },
+          "redactionLog": {
+            "type": "array",
+            "description": "What was removed from the partly public document and on which grounds, one entry per redacted passage. Internal: never part of a public response.",
+            "items": {
+              "type": "object",
+              "properties": {
+                "relationId": {
+                  "title": "Relation",
+                  "description": "The OpenRegister entity relation the passage comes from.",
+                  "type": "integer"
+                },
+                "entityType": {
+                  "title": "Type",
+                  "description": "The kind of information that was removed, such as a name or a phone number.",
+                  "type": "string"
+                },
+                "positionStart": {
+                  "title": "Start position",
+                  "description": "Where the removed passage starts in the text.",
+                  "type": "integer"
+                },
+                "positionEnd": {
+                  "title": "End position",
+                  "description": "Where the removed passage ends in the text.",
+                  "type": "integer"
+                },
+                "value": {
+                  "title": "Removed value",
+                  "description": "What was removed. Internal: never part of a public response.",
+                  "type": "string"
+                },
+                "grounds": {
+                  "title": "Grounds",
+                  "description": "The legal grounds for removing the passage.",
+                  "type": "array"
+                }
+              }
+            },
+            "facetable": false,
+            "title": "Redaction log"
+          },
           "caseReference": {
             "type": "string",
             "description": "The Procest Woo-verzoek case reference this assessment belongs to",
@@ -244,6 +492,37 @@
             "format": "date-time",
             "facetable": true,
             "title": "Assessed At"
+          },
+          "titlePublic": {
+            "type": "boolean",
+            "description": "Whether the title of this document may be shown on the public decision when the document is withheld.",
+            "default": false,
+            "facetable": false,
+            "title": "Title public"
+          },
+          "sentBackReason": {
+            "type": "object",
+            "properties": {
+              "reason": {
+                "title": "Reason",
+                "description": "Why the reviewer sent the document back.",
+                "type": "string"
+              },
+              "by": {
+                "title": "Sent back by",
+                "description": "The user who sent the document back.",
+                "type": "string"
+              },
+              "at": {
+                "title": "Sent back at",
+                "description": "When the document was sent back.",
+                "type": "string",
+                "format": "date-time"
+              }
+            },
+            "description": "Why a reviewer sent this document back to assessment, who did and when. Internal: never part of a public response.",
+            "facetable": false,
+            "title": "Sent back reason"
           }
         },
         "configuration": {

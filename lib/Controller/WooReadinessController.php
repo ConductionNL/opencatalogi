@@ -29,7 +29,9 @@
 
 namespace OCA\OpenCatalogi\Controller;
 
-use OCA\OpenCatalogi\Service\WooReadinessService;
+use OCA\OpenCatalogi\Contract\ConnectionReporterInterface;
+use OCA\OpenCatalogi\Contract\HandoverStateInterface;
+use OCA\OpenCatalogi\Contract\HarvesterReadinessServiceInterface;
 use OCA\OpenCatalogi\Settings\OpenCatalogiAdmin;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Http;
@@ -48,12 +50,18 @@ class WooReadinessController extends Controller {
 	 *
 	 * @param string $appName The app name.
 	 * @param IRequest $request The request.
-	 * @param WooReadinessService $wooReadinessService The readiness self-check service.
+	 * @param HarvesterReadinessServiceInterface $wooReadinessService The readiness self-check service.
+	 * @param ConnectionReporterInterface|null $connectionReporter Tells integriq what a check met, or nothing when absent.
+	 * @param HandoverStateInterface|null $handover What the hand-over of the Woo requests to dossiq left, or nothing when absent.
+	 *
+	 * @spec openspec/changes/adopt-connection-registry/specs/app-connections/spec.md#requirement-req-oc-conn-003-opencatalogi-reports-what-a-sync-a-broadcast-and-a-readiness-check-met
 	 */
 	public function __construct(
 		$appName,
 		IRequest $request,
-		private readonly WooReadinessService $wooReadinessService,
+		private readonly HarvesterReadinessServiceInterface $wooReadinessService,
+		private readonly ?ConnectionReporterInterface $connectionReporter = null,
+		private readonly ?HandoverStateInterface $handover = null,
 	) {
 		parent::__construct(appName: $appName, request: $request);
 
@@ -65,15 +73,25 @@ class WooReadinessController extends Controller {
 	 * Admin-only (no @NoAdminRequired → NC SecurityMiddleware default). Performs no
 	 * outbound requests — reads the appconfig-persisted report only.
 	 *
+	 * With it, `wooRequests`: what the hand-over of the stored Woo requests to
+	 * dossiq left and whether dossiq is installed, which the Woo settings show
+	 * whether or not a readiness check ran.
+	 *
 	 * @return JSONResponse The persisted report (or `{"report": null}` when none exists yet).
 	 *
 	 * @NoCSRFRequired
 	 *
 	 * @spec openspec/changes/woo-index-harvester-readiness/specs/woo-compliance/spec.md#requirement-readiness-report-is-persisted-and-retrievable-woo-hr-002
+	 * @spec openspec/changes/archive/2026-12-07-woo-request-intake-hands-over-to-dossiq/tasks.md#task-3.2
 	 */
 	#[AuthorizedAdminSetting(settings: OpenCatalogiAdmin::class)]
 	public function report(): JSONResponse {
-		return new JSONResponse(['report' => $this->wooReadinessService->getPersistedReport()]);
+		$data = ['report' => $this->wooReadinessService->getPersistedReport()];
+		if ($this->handover !== null) {
+			$data['wooRequests'] = $this->handover->report();
+		}
+
+		return new JSONResponse($data);
 	}//end report()
 
 	/**
@@ -91,21 +109,30 @@ class WooReadinessController extends Controller {
 	 * `src/views/settings/Settings.vue` calls it through `@nextcloud/axios`,
 	 * which sends `requesttoken`.
 	 *
+	 * The outcome, the 409 included, is also reported to integriq's connection
+	 * registry (adopt-connection-registry). The report never changes the response.
+	 *
 	 * @return JSONResponse The freshly computed and persisted report, or a 409 error.
 	 *
 	 * @spec openspec/changes/woo-index-harvester-readiness/specs/woo-compliance/spec.md#requirement-readiness-endpoints-are-admin-gated-and-fail-closed-woo-hr-004
+	 * @spec openspec/changes/adopt-connection-registry/specs/app-connections/spec.md#requirement-req-oc-conn-003-opencatalogi-reports-what-a-sync-a-broadcast-and-a-readiness-check-met
 	 */
 	#[AuthorizedAdminSetting(settings: OpenCatalogiAdmin::class)]
 	public function run(): JSONResponse {
 		if ($this->wooReadinessService->hasWooEnabledCatalogs() === false) {
+			$this->connectionReporter?->reportWooNotConfigured();
 			return new JSONResponse(['error' => 'not-configured'], Http::STATUS_CONFLICT);
 		}
 
 		try {
-			return new JSONResponse($this->wooReadinessService->runCheck());
+			$report = $this->wooReadinessService->runCheck();
 		} catch (\Throwable $e) {
+			$this->connectionReporter?->reportWooCheckStopped();
 			return new JSONResponse(['error' => $e->getMessage()], Http::STATUS_BAD_REQUEST);
 		}
 
+		$this->connectionReporter?->reportWooReadiness(report: $report);
+
+		return new JSONResponse($report);
 	}//end run()
 }//end class

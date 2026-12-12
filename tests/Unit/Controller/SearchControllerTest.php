@@ -1,5 +1,10 @@
 <?php
 
+/**
+ * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
+ * SPDX-License-Identifier: EUPL-1.2
+ */
+
 declare(strict_types=1);
 
 namespace Unit\Controller;
@@ -98,9 +103,31 @@ class SearchControllerTest extends TestCase {
 		$response = $this->controller->index();
 
 		$this->assertInstanceOf(JSONResponse::class, $response);
+		// Built without a collector, the controller fails closed to the `unknown` entry.
+		$expected['appliedFilters'] = [['name' => 'unknown', 'value' => null, 'reason' => 'not recorded']];
 		$this->assertSame($expected, $response->getData());
 		$this->assertSame(Http::STATUS_OK, $response->getStatus());
 	}//end testIndexReturnsAssembledSearchResultsForAnonymousCallers()
+
+	/**
+	 * The portal's filter names reach the search as the publication's properties.
+	 *
+	 * @spec openspec/changes/woo-dossier-publication/specs/publications/spec.md#requirement-public-search-takes-the-portals-filter-names-req-wdp-002
+	 *
+	 * @return void
+	 */
+	public function testIndexTranslatesThePortalsFilterNames(): void {
+		$objectService = new \stdClass();
+		$this->container->method('get')->willReturn($objectService);
+		$this->request->method('getParams')->willReturn(['informatiecategorie' => ['infocat014'], 'periodFrom' => '2026-01-01']);
+
+		$this->queryService->expects($this->once())
+			->method('assemblePublicSearchResults')
+			->with(['wooCategory' => ['infocat014'], 'publicationDate' => ['gte' => '2026-01-01']], $objectService)
+			->willReturn(['results' => [], 'total' => 0]);
+
+		$this->assertSame(Http::STATUS_OK, $this->controller->index()->getStatus());
+	}//end testIndexTranslatesThePortalsFilterNames()
 
 	/**
 	 * The index() endpoint must be reachable without a session user — no auth guard.
@@ -131,6 +158,24 @@ class SearchControllerTest extends TestCase {
 	 *
 	 * @return void
 	 */
+	/**
+	 * REQ-SCF-002 scenario "A bad date": 400, naming the parameter.
+	 *
+	 * @spec openspec/specs/search/spec.md
+	 */
+	public function testIndexReturns400NamingAMalformedRangeBound(): void {
+		$this->container->method('get')->willReturn(new \stdClass());
+		$this->request->method('getParams')->willReturn(['meetingDate' => ['gte' => 'tomorrow-ish']]);
+		$this->queryService->method('assemblePublicSearchResults')
+			->willThrowException(new \OCA\OpenCatalogi\Exception\MalformedSearchParameterException('meetingDate[gte]'));
+
+		$response = $this->controller->index();
+
+		$this->assertSame(400, $response->getStatus());
+		$this->assertSame('meetingDate[gte]', $response->getData()['parameter']);
+		$this->assertNotEmpty($response->getData()['error']);
+	}
+
 	public function testIndexReturns503WhenOpenRegisterUnavailable(): void {
 		$appManager = $this->createMock(IAppManager::class);
 		$appManager->method('getInstalledApps')->willReturn([]);
@@ -331,4 +376,182 @@ class SearchControllerTest extends TestCase {
 
 		$this->assertSame($expectedResponse, $response);
 	}//end testUsedWithReferencingObjects()
+	/**
+	 * Run the public search with a container that answers the caller's session.
+	 *
+	 * @param boolean $signedIn Whether the caller is signed in.
+	 *
+	 * @return JSONResponse The answer.
+	 */
+	private function searchAs(bool $signedIn): JSONResponse {
+		$session = $this->createMock(IUserSession::class);
+		$session->method('isLoggedIn')->willReturn($signedIn);
+		$config = $this->createMock(\OCP\IAppConfig::class);
+		$config->method('getValueString')->willReturnArgument(2);
+		$objectService = new \stdClass();
+		$this->container->method('get')->willReturnCallback(
+			static fn (string $id) => match ($id) {
+				IUserSession::class => $session,
+				\OCP\IAppConfig::class => $config,
+				default => $objectService,
+			}
+		);
+		$this->request->method('getParams')->willReturn(['_search' => 'jaarverslag']);
+		$this->request->method('getHeader')->willReturn('');
+		$this->queryService->method('assemblePublicSearchResults')->willReturn(['results' => [], 'total' => 0]);
+
+		return $this->controller->index();
+	}//end searchAs()
+
+	/**
+	 * An anonymous search answer may be cached publicly (REQ-PAC-001).
+	 *
+	 * @spec openspec/changes/operations-public-api-cache-headers/specs/public-api-caching/spec.md#requirement-anonymous-answers-of-the-public-api-may-be-cached-req-pac-001
+	 *
+	 * @return void
+	 */
+	public function testAnAnonymousSearchAnswerIsPubliclyCacheable(): void {
+		$headers = $this->searchAs(signedIn: false)->getHeaders();
+
+		$this->assertSame('public, max-age=60, must-revalidate', $headers['Cache-Control']);
+		$this->assertArrayHasKey('ETag', $headers);
+		$this->assertSame('Origin, Accept, Accept-Language', $headers['Vary']);
+
+	}//end testAnAnonymousSearchAnswerIsPubliclyCacheable()
+
+	/**
+	 * A signed-in search answer stays private (REQ-PAC-002).
+	 *
+	 * @spec openspec/changes/operations-public-api-cache-headers/specs/public-api-caching/spec.md#requirement-answers-to-a-signed-in-user-stay-private-req-pac-002
+	 *
+	 * @return void
+	 */
+	public function testASignedInSearchAnswerStaysPrivate(): void {
+		$headers = $this->searchAs(signedIn: true)->getHeaders();
+
+		$this->assertSame('private, no-store', $headers['Cache-Control']);
+		$this->assertArrayNotHasKey('ETag', $headers);
+
+	}//end testASignedInSearchAnswerStaysPrivate()
+
+	/**
+	 * REQ-PRS-003: a search row keeps only its public source identifiers.
+	 *
+	 * @spec openspec/changes/publication-relations-place-and-source-ids/specs/publications/spec.md#requirement-a-publication-carries-its-source-identifiers-searchable-req-prs-003
+	 */
+	public function testASearchRowCarriesOnlyItsPublicSourceIdentifiers(): void {
+		$this->container->method('get')->willReturn(new \stdClass());
+		$this->request->method('getParams')->willReturn([]);
+		$this->queryService->method('assemblePublicSearchResults')->willReturn([
+			'results' => [[
+				'id' => 'p1',
+				'sourceIdentifiers' => [
+					['system' => 'decos', 'identifier' => 'Z-2026-0412', 'public' => false],
+					['system' => 'raad', 'identifier' => 'RB-2026-17', 'public' => true],
+				],
+			]],
+			'total' => 1,
+		]);
+
+		$data = $this->controller->index()->getData();
+
+		$this->assertSame([['system' => 'raad', 'identifier' => 'RB-2026-17', 'public' => true]], $data['results'][0]['sourceIdentifiers']);
+		$this->assertStringNotContainsString('Z-2026-0412', (string)json_encode($data));
+	}//end testASearchRowCarriesOnlyItsPublicSourceIdentifiers()
+
+	/**
+	 * A search controller whose allowlist is $allowlist, called from $origin.
+	 *
+	 * @param string $allowlist The `cors_allowed_origins` setting.
+	 * @param string $origin    The caller's Origin header.
+	 *
+	 * @return SearchController The controller.
+	 */
+	private function controllerCalledFrom(string $allowlist, string $origin): SearchController {
+		$config = $this->createMock(\OCP\IAppConfig::class);
+		$config->method('getValueString')->willReturnCallback(
+			static fn (string $app, string $key, string $default): string => ($key === 'cors_allowed_origins' ? $allowlist : $default)
+		);
+		$this->request->method('getHeader')->willReturnCallback(
+			static fn (string $name): string => ($name === 'Origin' ? $origin : '')
+		);
+
+		return new SearchController(
+			appName: 'opencatalogi',
+			request: $this->request,
+			publicationService: $this->publicationService,
+			userSession: $this->userSession,
+			l10n: $this->l10n,
+			queryService: $this->queryService,
+			container: $this->container,
+			appManager: $this->appManager,
+			logger: $this->logger,
+			appConfig: $config
+		);
+	}//end controllerCalledFrom()
+
+	/**
+	 * A website on the allowlist is named back on the search answer, with Vary and no credentials.
+	 *
+	 * @spec openspec/changes/search-cors-on-every-public-endpoint/specs/cross-origin-api-access/spec.md#requirement-the-search-and-federation-endpoints-answer-cross-origin-calls-req-sco-001
+	 *
+	 * @return void
+	 */
+	public function testAnAllowedWebsiteIsNamedOnTheSearchAnswer(): void {
+		$this->container->method('get')->willReturn(new \stdClass());
+		$this->request->method('getParams')->willReturn(['_search' => 'begroting']);
+		$this->queryService->method('assemblePublicSearchResults')->willReturn(['results' => [], 'total' => 0]);
+		$controller = $this->controllerCalledFrom(allowlist: 'https://www.voorbeeldgemeente.nl,https://andere.example', origin: 'https://andere.example');
+
+		$headers = $controller->index()->getHeaders();
+
+		$this->assertSame('https://andere.example', $headers['Access-Control-Allow-Origin']);
+		$this->assertSame('GET, OPTIONS', $headers['Access-Control-Allow-Methods']);
+		$this->assertSame('false', $headers['Access-Control-Allow-Credentials']);
+		$this->assertStringContainsString('Origin', $headers['Vary']);
+
+	}//end testAnAllowedWebsiteIsNamedOnTheSearchAnswer()
+
+	/**
+	 * A website that is not on the allowlist is never named, on an answer or a preflight.
+	 *
+	 * @spec openspec/changes/search-cors-on-every-public-endpoint/specs/cross-origin-api-access/spec.md#requirement-the-search-and-federation-endpoints-answer-cross-origin-calls-req-sco-001
+	 *
+	 * @return void
+	 */
+	public function testARefusedWebsiteIsNotNamed(): void {
+		$this->publicationService->method('show')->willReturn(new JSONResponse(['id' => 'pub-1']));
+		$controller = $this->controllerCalledFrom(allowlist: 'https://www.voorbeeldgemeente.nl', origin: 'https://elders.example');
+
+		$answer = $controller->show('pub-1')->getHeaders();
+		$preflight = $controller->preflightedCors()->getHeaders();
+
+		$this->assertSame('https://www.voorbeeldgemeente.nl', $answer['Access-Control-Allow-Origin']);
+		$this->assertSame('https://www.voorbeeldgemeente.nl', $preflight['Access-Control-Allow-Origin']);
+		$this->assertSame('false', $preflight['Access-Control-Allow-Credentials']);
+		$this->assertSame('1728000', $preflight['Access-Control-Max-Age']);
+		$this->assertSame('Origin', $preflight['Vary']);
+
+	}//end testARefusedWebsiteIsNotNamed()
+
+	/**
+	 * Every search action carries the CORS headers, including the refusals.
+	 *
+	 * @spec openspec/changes/search-cors-on-every-public-endpoint/specs/cross-origin-api-access/spec.md#requirement-the-search-and-federation-endpoints-answer-cross-origin-calls-req-sco-001
+	 *
+	 * @return void
+	 */
+	public function testEverySearchActionCarriesTheHeaders(): void {
+		$session = $this->createMock(IUserSession::class);
+		$this->userSession = $session;
+		$controller = $this->controllerCalledFrom(allowlist: '*', origin: 'https://www.voorbeeldgemeente.nl');
+
+		foreach (['show', 'attachments', 'download', 'uses', 'used'] as $action) {
+			$response = $controller->$action('pub-1');
+			$this->assertSame(Http::STATUS_UNAUTHORIZED, $response->getStatus(), $action);
+			$this->assertSame('*', $response->getHeaders()['Access-Control-Allow-Origin'], $action);
+			$this->assertSame('Origin', $response->getHeaders()['Vary'], $action);
+		}
+
+	}//end testEverySearchActionCarriesTheHeaders()
 }//end class

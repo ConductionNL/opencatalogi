@@ -1,5 +1,10 @@
 <?php
 
+/**
+ * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
+ * SPDX-License-Identifier: EUPL-1.2
+ */
+
 declare(strict_types=1);
 
 namespace Unit\Service;
@@ -13,6 +18,7 @@ use OCA\OpenRegister\Db\SchemaMapper;
 use OCA\OpenRegister\Service\FileService;
 use OCA\OpenRegister\Service\ObjectService;
 use OCP\App\IAppManager;
+use OCP\AppFramework\Db\DoesNotExistException;
 use OCP\AppFramework\Http\JSONResponse;
 use OCP\Common\Exception\NotFoundException;
 use OCP\IAppConfig;
@@ -26,6 +32,7 @@ use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
+use OCA\OpenCatalogi\Tests\Support\LegacyObjectArgs;
 
 /**
  * Unit tests for CatalogiService.
@@ -78,6 +85,154 @@ class CatalogiServiceTest extends TestCase {
 			$this->userSession,
 		);
 	}//end setUp()
+
+	// ──────────────────────────────────────────────────────────
+	// listCatalogs (catalogs task 3)
+	// ──────────────────────────────────────────────────────────
+
+	/**
+	 * The catalog list drops the caller's own scope keys (WOO-581), pins the configured
+	 * register and schema on both the routing keys and `@self`, keeps a non-scope
+	 * `@self` filter, and searches with RBAC on and deleted objects left out.
+	 *
+	 * @spec openspec/changes/archive/2026-11-25-catalogs/tasks.md#task-3
+	 */
+	public function testListCatalogsPinsTheConfiguredScopeOverTheCallers(): void {
+		$caller = [
+			'_schemas' => [56],
+			'_registers' => [99],
+			'_schema' => 56,
+			'schema' => 56,
+			'@self' => ['schemas' => [56], 'registers' => [99], 'owner' => 'alice'],
+		];
+		$objectService = $this->createMock(ObjectService::class);
+		$objectService->expects($this->once())->method('buildSearchQuery')
+			->with(['_search' => 'x'])
+			->willReturn($caller);
+		$objectService->expects($this->once())->method('searchObjectsPaginated')
+			->with(
+				$this->callback(static fn (array $q): bool => array_intersect(['_schemas', '_registers', 'schema', 'register'], array_keys($q)) === []
+					&& isset($q['@self']['schemas'], $q['@self']['registers']) === false
+					&& $q['@self']['owner'] === 'alice'
+					&& $q['@self']['schema'] === '5'
+					&& $q['@self']['register'] === '3'
+					&& $q['_schema'] === '5'
+					&& $q['_register'] === '3'),
+				true,
+				true
+			)
+			->willReturn(['results' => [['id' => 1]], 'total' => 1]);
+		$this->appManager->method('getInstalledApps')->willReturn(['openregister']);
+		$this->container->method('get')->willReturn($objectService);
+
+		$result = $this->service->listCatalogs(requestParams: ['_search' => 'x'], catalogConfig: ['register' => '3', 'schema' => '5']);
+
+		$this->assertSame(['results' => [['id' => 1]], 'total' => 1], $result);
+	}//end testListCatalogsPinsTheConfiguredScopeOverTheCallers()
+
+	/**
+	 * An empty configured register or schema pins nothing for that key; the query
+	 * from buildSearchQuery() reaches the search unchanged.
+	 *
+	 * @spec openspec/changes/archive/2026-11-25-catalogs/tasks.md#task-3
+	 */
+	public function testListCatalogsPinsNothingForAnEmptyConfiguredKey(): void {
+		$objectService = $this->createMock(ObjectService::class);
+		$objectService->method('buildSearchQuery')->willReturn(['_limit' => 10]);
+		$objectService->expects($this->once())->method('searchObjectsPaginated')
+			->with(['_limit' => 10], true, true)
+			->willReturn(['results' => [], 'total' => 0]);
+		$this->appManager->method('getInstalledApps')->willReturn(['openregister']);
+		$this->container->method('get')->willReturn($objectService);
+
+		$this->assertSame(
+			['results' => [], 'total' => 0],
+			$this->service->listCatalogs(requestParams: [], catalogConfig: ['register' => '', 'schema' => ''])
+		);
+	}//end testListCatalogsPinsNothingForAnEmptyConfiguredKey()
+
+	/**
+	 * Without OpenRegister installed the list cannot be read and says so.
+	 *
+	 * @spec openspec/changes/archive/2026-11-25-catalogs/tasks.md#task-3
+	 */
+	public function testListCatalogsThrowsWithoutOpenRegister(): void {
+		$this->appManager->method('getInstalledApps')->willReturn([]);
+
+		$this->expectException(RuntimeException::class);
+		$this->service->listCatalogs(requestParams: [], catalogConfig: ['register' => '3', 'schema' => '5']);
+	}//end testListCatalogsThrowsWithoutOpenRegister()
+
+	// ──────────────────────────────────────────────────────────
+	// getCatalogSlugs (integration-maintenance-commands)
+	// ──────────────────────────────────────────────────────────
+
+	/**
+	 * Every catalogue's slug in the configured register and schema, each once,
+	 * read outside RBAC; rows without a slug are left out.
+	 *
+	 * @spec openspec/changes/archive/2026-11-20-integration-maintenance-commands/specs/maintenance-commands/spec.md
+	 */
+	public function testGetCatalogSlugsListsEveryCatalogueOnce(): void {
+		$this->config->method('getValueString')->willReturnCallback(
+			static fn (string $app, string $key, string $default = ''): string => match ($key) {
+				'catalog_schema' => '5',
+				'catalog_register' => '2',
+				default => $default,
+			}
+		);
+		$entity = $this->createMock(\OCA\OpenRegister\Db\ObjectEntity::class);
+		$entity->method('jsonSerialize')->willReturn(['slug' => 'open-data']);
+		$objectService = $this->createMock(ObjectService::class);
+		$objectService->expects($this->once())->method('searchObjects')
+			->with(['@self' => ['register' => '2', 'schema' => '5']], false, false)
+			->willReturn([['slug' => 'woo'], $entity, ['slug' => 'woo'], ['title' => 'no slug'], ['slug' => '']]);
+		$this->appManager->method('getInstalledApps')->willReturn(['openregister']);
+		$this->container->method('get')->willReturn($objectService);
+
+		$this->assertSame(['woo', 'open-data'], $this->service->getCatalogSlugs());
+	}//end testGetCatalogSlugsListsEveryCatalogueOnce()
+
+	/**
+	 * Without a configured catalogue register or schema there is nothing to list, and nothing is searched.
+	 *
+	 * @spec openspec/changes/archive/2026-11-20-integration-maintenance-commands/specs/maintenance-commands/spec.md
+	 */
+	public function testGetCatalogSlugsIsEmptyWhenUnconfigured(): void {
+		$this->config->method('getValueString')->willReturn('');
+		$this->container->expects($this->never())->method('get');
+		$this->appManager->method('getInstalledApps')->willReturn(['openregister']);
+
+		$this->assertSame([], $this->service->getCatalogSlugs());
+	}//end testGetCatalogSlugsIsEmptyWhenUnconfigured()
+
+	/**
+	 * The slug of the first catalogue whose schemas include the schema, read outside RBAC.
+	 *
+	 * @spec openspec/changes/archive/2026-11-25-publication-tells-its-source/specs/publications/spec.md#requirement-a-publication-carries-its-public-page-and-its-officer-page-req-pts-001
+	 */
+	public function testGetCatalogSlugForSchemaFindsTheFirstListingCatalogue(): void {
+		$this->config->method('getValueString')->willReturnCallback(
+			static fn (string $app, string $key, string $default = ''): string => match ($key) {
+				'catalog_schema' => '5',
+				'catalog_register' => '2',
+				default => $default,
+			}
+		);
+		$entity = $this->createMock(\OCA\OpenRegister\Db\ObjectEntity::class);
+		$entity->method('jsonSerialize')->willReturn(['slug' => 'woo', 'schemas' => ['12', 7]]);
+		$objectService = $this->createMock(ObjectService::class);
+		$objectService->method('searchObjects')
+			->with(['@self' => ['register' => '2', 'schema' => '5']], false, false)
+			->willReturn([['slug' => 'open-data', 'schemas' => [3]], ['slug' => '', 'schemas' => [12]], $entity, ['slug' => 'later', 'schemas' => [12]]]);
+		$this->appManager->method('getInstalledApps')->willReturn(['openregister']);
+		$this->container->method('get')->willReturn($objectService);
+
+		$this->assertSame('woo', $this->service->getCatalogSlugForSchema(schemaId: '12'));
+		$this->assertSame('woo', $this->service->getCatalogSlugForSchema(schemaId: '7'));
+		$this->assertNull($this->service->getCatalogSlugForSchema(schemaId: '99'));
+		$this->assertNull($this->service->getCatalogSlugForSchema(schemaId: ''));
+	}//end testGetCatalogSlugForSchemaFindsTheFirstListingCatalogue()
 
 	// ──────────────────────────────────────────────────────────
 	// getObjectService
@@ -348,7 +503,7 @@ class CatalogiServiceTest extends TestCase {
 		$cachedData = ['id' => '1', 'slug' => 'test-catalog', 'title' => 'Test'];
 
 		$this->cache->method('get')
-			->with('catalog_slug_test-catalog')
+			->with('catalog_public_slug_test-catalog')
 			->willReturn($cachedData);
 
 		$result = $this->service->getCatalogBySlug('test-catalog');
@@ -360,7 +515,7 @@ class CatalogiServiceTest extends TestCase {
 		$catalogData = ['id' => '2', 'slug' => 'my-catalog', 'title' => 'My Catalog'];
 
 		$this->cache->method('get')
-			->with('catalog_slug_my-catalog')
+			->with('catalog_public_slug_my-catalog')
 			->willReturn(null);
 
 		$this->config->method('getValueString')
@@ -379,7 +534,7 @@ class CatalogiServiceTest extends TestCase {
 
 		$this->cache->expects($this->once())
 			->method('set')
-			->with('catalog_slug_my-catalog', $catalogData, 3600);
+			->with('catalog_public_slug_my-catalog', $catalogData, 3600);
 
 		$this->injectObjectService($objectService);
 
@@ -457,13 +612,103 @@ class CatalogiServiceTest extends TestCase {
 		$this->assertNull($result);
 	}//end testGetCatalogBySlugExceptionReturnsNull()
 
+	public function testGetCatalogBySlugDoesNotServeAnAnonymousCallerWhatASignedInCallerLoaded(): void {
+		$this->config->method('getValueString')
+			->willReturnMap(
+				[
+					['opencatalogi', 'catalog_schema', '', 'schema-1'],
+					['opencatalogi', 'catalog_register', '', 'register-1'],
+				]
+			);
+
+		// RBAC admits the signed-in caller (first search) and refuses the anonymous one.
+		$objectService = $this->createMock(ObjectService::class);
+		$objectService->method('searchObjects')
+			->willReturnOnConsecutiveCalls([$this->createMockCatalogObject(['slug' => 'draft'])], []);
+		$this->injectObjectService($objectService);
+
+		$cacheFactory = $this->arrayBackedCacheFactory();
+		$signedIn = $this->createMock(IUserSession::class);
+		$signedIn->method('getUser')->willReturn($this->createMock(IUser::class));
+
+		$this->assertSame(['slug' => 'draft'], $this->catalogiServiceFor($cacheFactory, $signedIn)->getCatalogBySlug('draft'));
+		$this->assertNull($this->catalogiServiceFor($cacheFactory, $this->userSession)->getCatalogBySlug('draft'));
+	}//end testGetCatalogBySlugDoesNotServeAnAnonymousCallerWhatASignedInCallerLoaded()
+
+	public function testGetCatalogBySlugDoesNotServeASignedInCallerWhatAnotherSignedInCallerLoaded(): void {
+		$this->config->method('getValueString')
+			->willReturnMap(
+				[
+					['opencatalogi', 'catalog_schema', '', 'schema-1'],
+					['opencatalogi', 'catalog_register', '', 'register-1'],
+				]
+			);
+
+		$objectService = $this->createMock(ObjectService::class);
+		$objectService->method('searchObjects')
+			->willReturnOnConsecutiveCalls([$this->createMockCatalogObject(['slug' => 'draft'])], []);
+		$this->injectObjectService($objectService);
+
+		$cacheFactory = $this->arrayBackedCacheFactory();
+		$admin = $this->createMock(IUserSession::class);
+		$admin->method('getUser')->willReturn($this->createMock(IUser::class));
+		$reader = $this->createMock(IUserSession::class);
+		$reader->method('getUser')->willReturn($this->createMock(IUser::class));
+
+		$this->assertSame(['slug' => 'draft'], $this->catalogiServiceFor($cacheFactory, $admin)->getCatalogBySlug('draft'));
+		$this->assertNull($this->catalogiServiceFor($cacheFactory, $reader)->getCatalogBySlug('draft'));
+	}//end testGetCatalogBySlugDoesNotServeASignedInCallerWhatAnotherSignedInCallerLoaded()
+
+	/**
+	 * A cache factory whose distributed cache keeps values in memory, shared by every
+	 * service built from it.
+	 *
+	 * @return ICacheFactory&MockObject
+	 */
+	private function arrayBackedCacheFactory(): ICacheFactory {
+		$store = new \ArrayObject();
+		$cache = $this->createMock(ICache::class);
+		$cache->method('get')->willReturnCallback(static fn (string $key) => $store[$key] ?? null);
+		$cache->method('set')->willReturnCallback(
+			static function (string $key, $value) use ($store): bool {
+				$store[$key] = $value;
+				return true;
+			}
+		);
+
+		$factory = $this->createMock(ICacheFactory::class);
+		$factory->method('createDistributed')->willReturn($cache);
+
+		return $factory;
+	}//end arrayBackedCacheFactory()
+
+	/**
+	 * Build a CatalogiService on the shared mocks with its own cache factory and session.
+	 *
+	 * @param ICacheFactory $cacheFactory The cache factory to use.
+	 * @param IUserSession  $userSession  The caller's session.
+	 *
+	 * @return CatalogiService
+	 */
+	private function catalogiServiceFor(ICacheFactory $cacheFactory, IUserSession $userSession): CatalogiService {
+		return new CatalogiService(
+			$this->config,
+			$this->request,
+			$this->container,
+			$this->appManager,
+			$cacheFactory,
+			$this->logger,
+			$userSession,
+		);
+	}//end catalogiServiceFor()
+
 	// ──────────────────────────────────────────────────────────
 	// invalidateCatalogCache
 	// ──────────────────────────────────────────────────────────
 	public function testInvalidateCatalogCache(): void {
 		$this->cache->expects($this->once())
 			->method('remove')
-			->with('catalog_slug_test-slug');
+			->with('catalog_public_slug_test-slug');
 
 		$this->service->invalidateCatalogCache('test-slug');
 	}//end testInvalidateCatalogCache()
@@ -471,6 +716,90 @@ class CatalogiServiceTest extends TestCase {
 	// ──────────────────────────────────────────────────────────
 	// invalidateCatalogCacheById
 	// ──────────────────────────────────────────────────────────
+	/**
+	 * Both by-id cache operations fail closed: an unset catalog register or
+	 * schema means nothing is looked up, cached, removed or logged.
+	 *
+	 * @return void
+	 */
+	public function testCacheByIdFailsClosedWithoutCatalogConfiguration(): void {
+		foreach ([['', 'register-1'], ['schema-1', '']] as [$schema, $register]) {
+			$config = $this->createMock(\OCP\IAppConfig::class);
+			$config->method('getValueString')->willReturnMap(
+				[
+					['opencatalogi', 'catalog_schema', '', $schema],
+					['opencatalogi', 'catalog_register', '', $register],
+				]
+			);
+			$objectService = $this->createMock(ObjectService::class);
+			$objectService->expects($this->never())->method('find');
+			$this->cache->expects($this->never())->method('remove');
+			$this->cache->expects($this->never())->method('set');
+			$this->logger->expects($this->never())->method('error');
+			$service = $this->serviceWithConfig($config);
+			$this->injectObjectService($objectService);
+
+			$service->invalidateCatalogCacheById(42);
+			$service->warmupCatalogCacheById(42);
+		}
+	}//end testCacheByIdFailsClosedWithoutCatalogConfiguration()
+
+	/**
+	 * Both by-id cache operations look the catalog up in the configured register and schema.
+	 *
+	 * @return void
+	 */
+	public function testCacheByIdLooksUpInTheConfiguredScope(): void {
+		$this->config->method('getValueString')->willReturnMap(
+			[
+				['opencatalogi', 'catalog_schema', '', 'schema-1'],
+				['opencatalogi', 'catalog_register', '', 'register-1'],
+			]
+		);
+		$catalogEntity = new \OCA\OpenRegister\Db\ObjectEntity();
+		$catalogEntity->setObject(['title' => 'No Slug']);
+		$objectService = $this->createMock(ObjectService::class);
+		$finds = [];
+		$objectService->method('find')->willReturnCallback(
+			static function (...$args) use (&$finds, $catalogEntity) {
+				$args = LegacyObjectArgs::positional(method: 'find', args: $args);
+				$named = [];
+				foreach (LegacyObjectArgs::parameters(ObjectService::class, 'find') as $i => $param) {
+					$named[$param->getName()] = ($args[$param->getName()] ?? $args[$i] ?? null);
+				}
+
+				$finds[] = [$named['id'], $named['register'], $named['schema']];
+				return $catalogEntity;
+			}
+		);
+		$this->injectObjectService($objectService);
+		$this->cache->expects($this->never())->method('remove');
+		$this->cache->expects($this->never())->method('set');
+
+		$this->service->invalidateCatalogCacheById(42);
+		$this->service->warmupCatalogCacheById(42);
+		$this->assertSame([[42, 'register-1', 'schema-1'], [42, 'register-1', 'schema-1']], $finds);
+	}//end testCacheByIdLooksUpInTheConfiguredScope()
+
+	/**
+	 * A CatalogiService over the given app config and this test's other doubles.
+	 *
+	 * @param \OCP\IAppConfig $config The app config.
+	 *
+	 * @return CatalogiService
+	 */
+	private function serviceWithConfig(\OCP\IAppConfig $config): CatalogiService {
+		return new CatalogiService(
+			$config,
+			$this->request,
+			$this->container,
+			$this->appManager,
+			$this->cacheFactory,
+			$this->logger,
+			$this->userSession,
+		);
+	}//end serviceWithConfig()
+
 	public function testInvalidateCatalogCacheByIdSuccess(): void {
 		$this->config->method('getValueString')
 			->willReturnMap(
@@ -491,7 +820,7 @@ class CatalogiServiceTest extends TestCase {
 
 		$this->cache->expects($this->once())
 			->method('remove')
-			->with('catalog_slug_found-slug');
+			->with('catalog_public_slug_found-slug');
 
 		$this->service->invalidateCatalogCacheById(42);
 	}//end testInvalidateCatalogCacheByIdSuccess()
@@ -549,7 +878,7 @@ class CatalogiServiceTest extends TestCase {
 		// warmupCatalogCache invalidates, then calls getCatalogBySlug.
 		$this->cache->expects($this->once())
 			->method('remove')
-			->with('catalog_slug_warm-slug');
+			->with('catalog_public_slug_warm-slug');
 
 		// getCatalogBySlug will try cache first (returns null after invalidation),
 		// then query the DB.
@@ -605,7 +934,7 @@ class CatalogiServiceTest extends TestCase {
 		// Should call invalidateCatalogCache (remove) then getCatalogBySlug.
 		$this->cache->expects($this->once())
 			->method('remove')
-			->with('catalog_slug_warmup-by-id');
+			->with('catalog_public_slug_warmup-by-id');
 
 		$this->cache->method('get')
 			->willReturn(null);
@@ -1210,19 +1539,26 @@ class CatalogiServiceTest extends TestCase {
 	// triggering a second save.
 	// ──────────────────────────────────────────────────────────
 	public function testComputeRewrittenRegistersAndSchemasResolvesSlugsToIds(): void {
-		$register = $this->createEntityMock(Register::class, 42);
-		$registerMapper = $this->createMock(RegisterMapper::class);
-		$registerMapper->expects($this->once())
-			->method('find')
-			->with('my-register')
-			->willReturn($register);
+		$register = new Register();
+		$register->setId(42);
+		$register->setSlug('my-register');
+		$register->setSchemas([7]);
 
-		$schema = $this->createEntityMock(Schema::class, 7);
+		$schema = new Schema();
+		$schema->setId(7);
+		$schema->setSlug('my-schema');
+
+		$registerMapper = $this->createMock(RegisterMapper::class);
+		$registerMapper->method('find')
+			->willReturnCallback(
+				static fn (string|int $id): Register => ((string)$id === 'my-register' || (string)$id === '42') ? $register : throw new DoesNotExistException('no register ' . $id)
+			);
+
 		$schemaMapper = $this->createMock(SchemaMapper::class);
-		$schemaMapper->expects($this->once())
-			->method('find')
-			->with('my-schema')
-			->willReturn($schema);
+		$schemaMapper->method('find')
+			->willReturnCallback(
+				static fn (string|int $id): Schema => ((string)$id === '7') ? $schema : throw new DoesNotExistException('no schema ' . $id)
+			);
 
 		$this->injectMappers($registerMapper, $schemaMapper);
 
@@ -1235,6 +1571,112 @@ class CatalogiServiceTest extends TestCase {
 
 		$this->assertSame(['registers' => [42], 'schemas' => [7]], $result);
 	}//end testComputeRewrittenRegistersAndSchemasResolvesSlugsToIds()
+
+	/**
+	 * A schema slug only resolves to a schema the catalogue's own register lists (REQ-PFS-002).
+	 *
+	 * Register `stackiq` (20) lists schema 33 `organization`. Schema 9 carries the
+	 * same slug but belongs to another register, and a global lookup would return
+	 * it first (lower id). The rewrite must take 33, and must never ask the
+	 * schema mapper for the bare slug.
+	 *
+	 * @return void
+	 */
+	public function testComputeRewrittenSchemasStayInsideTheCataloguesRegisters(): void {
+		$stackiq = new Register();
+		$stackiq->setId(20);
+		$stackiq->setSlug('stackiq');
+		$stackiq->setSchemas([33]);
+
+		$theirs = new Schema();
+		$theirs->setId(9);
+		$theirs->setSlug('organization');
+		$ours = new Schema();
+		$ours->setId(33);
+		$ours->setSlug('organization');
+
+		$registerMapper = $this->createMock(RegisterMapper::class);
+		$registerMapper->method('find')
+			->willReturnCallback(
+				static fn (string|int $id): Register => ((string)$id === 'stackiq' || (string)$id === '20') ? $stackiq : throw new DoesNotExistException('no register ' . $id)
+			);
+
+		$schemaMapper = $this->createMock(SchemaMapper::class);
+		$schemaMapper->method('find')
+			->willReturnCallback(
+				static function (string|int $id) use ($theirs, $ours): Schema {
+					if ((string)$id === 'organization') {
+						// What a global slug lookup answers: the lowest id.
+						return $theirs;
+					}
+
+					if ((string)$id === '33') {
+						return $ours;
+					}
+
+					throw new DoesNotExistException('no schema ' . $id);
+				}
+			);
+
+		$this->injectMappers($registerMapper, $schemaMapper);
+
+		$result = $this->service->computeRewrittenRegistersAndSchemas(
+			[
+				'registers' => ['stackiq'],
+				'schemas' => ['organization'],
+			]
+		);
+
+		$this->assertSame(['registers' => [20], 'schemas' => [33]], $result);
+	}//end testComputeRewrittenSchemasStayInsideTheCataloguesRegisters()
+
+	/**
+	 * A catalogue without a register keeps the global schema lookup: nothing to scope it to.
+	 *
+	 * @return void
+	 */
+	public function testComputeRewrittenSchemasWithoutARegisterLookUpGlobally(): void {
+		$schema = new Schema();
+		$schema->setId(7);
+		$schema->setSlug('my-schema');
+
+		$registerMapper = $this->createMock(RegisterMapper::class);
+		$registerMapper->expects($this->never())->method('find');
+		$schemaMapper = $this->createMock(SchemaMapper::class);
+		$schemaMapper->expects($this->once())->method('find')->with('my-schema')->willReturn($schema);
+
+		$this->injectMappers($registerMapper, $schemaMapper);
+
+		$this->assertSame(['schemas' => [7]], $this->service->computeRewrittenRegistersAndSchemas(['schemas' => ['my-schema']]));
+	}//end testComputeRewrittenSchemasWithoutARegisterLookUpGlobally()
+
+	/**
+	 * A schema slug the catalogue's register does not list throws, so the listener keeps the slug for the backfill.
+	 *
+	 * @return void
+	 */
+	public function testComputeRewrittenSchemasThrowsOnASlugOutsideTheRegisters(): void {
+		$stackiq = new Register();
+		$stackiq->setId(20);
+		$stackiq->setSchemas([]);
+
+		$registerMapper = $this->createMock(RegisterMapper::class);
+		$registerMapper->method('find')->willReturn($stackiq);
+		$schemaMapper = $this->createMock(SchemaMapper::class);
+		$schemaMapper->expects($this->never())->method('find');
+
+		$this->injectMappers($registerMapper, $schemaMapper);
+
+		$this->expectException(\RuntimeException::class);
+		$this->expectExceptionMessage('Schema usage not found.');
+
+		$this->service->computeRewrittenRegistersAndSchemas(
+			[
+				'registers' => ['20'],
+				'schemas' => ['usage'],
+			]
+		);
+	}//end testComputeRewrittenSchemasThrowsOnASlugOutsideTheRegisters()
 
 	public function testComputeRewrittenRegistersAndSchemasIsIdempotentOnIntegerIds(): void {
 		// No mapper lookups should happen when everything is already an integer id.
@@ -1328,6 +1770,40 @@ class CatalogiServiceTest extends TestCase {
 
 		$this->assertFalse($this->service->rewriteSchemasAndRegisters($entity));
 	}//end testRewriteSchemasAndRegistersSkipsSaveWhenNothingChanged()
+
+	public function testRewriteSchemasAndRegistersSavesTheResolvedIds(): void {
+		$registerMapper = $this->createMock(RegisterMapper::class);
+		$registerMapper->method('find')->with('woo')->willReturn($this->createEntityMock(Register::class, 21));
+		$schemaMapper = $this->createMock(SchemaMapper::class);
+		$schemaMapper->expects($this->never())->method('find');
+
+		$entity = $this->createMockObjectEntity(['title' => 'C', 'registers' => ['woo'], 'schemas' => ['7']]);
+		$entity->expects($this->once())->method('setObject')
+			->with(['title' => 'C', 'registers' => [21], 'schemas' => ['7']]);
+
+		$objectService = $this->createMock(ObjectService::class);
+		$objectService->expects($this->once())->method('saveObject')->with(...LegacyObjectArgs::with(method: 'saveObject', expected: [
+				'object' => $entity,
+			]));
+
+		$this->injectAll($registerMapper, $schemaMapper, $objectService);
+
+		$this->assertTrue($this->service->rewriteSchemasAndRegisters($entity));
+	}//end testRewriteSchemasAndRegistersSavesTheResolvedIds()
+
+	public function testMappersAreRefusedWithoutOpenRegister(): void {
+		$this->appManager->method('getInstalledApps')->willReturn(['opencatalogi']);
+		$this->container->expects($this->never())->method('get');
+
+		foreach (['getSchemaMapper', 'getRegisterMapper'] as $getter) {
+			try {
+				$this->service->$getter();
+				$this->fail($getter . ' answered without OpenRegister');
+			} catch (\RuntimeException $e) {
+				$this->assertSame('OpenRegister service is not available.', $e->getMessage());
+			}
+		}
+	}//end testMappersAreRefusedWithoutOpenRegister()
 
 	// ──────────────────────────────────────────────────────────
 	// Helper methods
@@ -1448,6 +1924,9 @@ class CatalogiServiceTest extends TestCase {
 		// Object visibility is enforced by OpenRegister RBAC, not by this service, so no
 		// published-predicate stub is needed — the mock is returned for its class id below.
 		$queryService = $this->createMock(\OCA\OpenCatalogi\Service\PublicationQueryService::class);
+		// The SCH-PFTS-CAT-002 read-rule guard (WOO-581) is not what these tests
+		// are about: pass the schema scope through. The guard has its own tests.
+		$queryService->method('applySchemaScopeReadRuleGuard')->willReturnArgument(0);
 
 		$this->container->method('get')
 			->willReturnCallback(
@@ -1524,4 +2003,249 @@ class CatalogiServiceTest extends TestCase {
 		$this->assertArrayNotHasKey('schemaVersion', $first['@self']);
 		$this->assertSame('reg-1', $first['@self']['register']);
 	}
+
+	// =======================================================================
+	// WOO-581 — `/api/catalogi/{id}` holds its schema scope to the read-rule guard
+	// =======================================================================
+
+	/**
+	 * Wire the container with an ObjectService mock and a query-service mock
+	 * whose read-rule guard the test decides.
+	 *
+	 * @param ObjectService|MockObject $objectService The ObjectService mock.
+	 * @param \Closure $guard What applySchemaScopeReadRuleGuard() returns.
+	 *
+	 * @return void
+	 */
+	private function injectObjectServiceWithGuard(ObjectService|MockObject $objectService, \Closure $guard): void {
+		$this->appManager->method('getInstalledApps')->willReturn(['openregister']);
+
+		$queryService = $this->createMock(\OCA\OpenCatalogi\Service\PublicationQueryService::class);
+		$queryService->method('applySchemaScopeReadRuleGuard')->willReturnCallback($guard);
+
+		$this->container->method('get')->willReturnCallback(
+			static fn (string $id) => $id === \OCA\OpenCatalogi\Service\PublicationQueryService::class ? $queryService : $objectService
+		);
+	}//end injectObjectServiceWithGuard()
+
+	/**
+	 * WOO-581 review f1: `?@self[register]=20&@self[schema]=56` used to replace
+	 * the whole `@self` block AFTER the guarded scope was written, so an
+	 * anonymous caller read any schema on the instance — here 56, which is in
+	 * no catalog. The guarded scope wins; a non-scope `@self` filter survives.
+	 *
+	 * @return void
+	 */
+	public function testIndexIgnoresACallerSuppliedSelfScope(): void {
+		$this->request->method('getParams')->willReturn([
+			'@self' => ['register' => 20, 'schema' => 56, 'owner' => 'alice'],
+			'_schemas' => [56],
+			'_register' => 99,
+		]);
+		$this->config->method('getValueString')->willReturnMap([
+			['opencatalogi', 'catalog_schema', '', 'schema-1'],
+			['opencatalogi', 'catalog_register', '', 'register-1'],
+		]);
+
+		$objectService = $this->createMock(ObjectService::class);
+		$objectService->method('searchObjects')->willReturn([
+			$this->createMockCatalogObject(['registers' => [21], 'schemas' => [28]]),
+		]);
+		$objectService->expects($this->once())
+			->method('searchObjectsPaginated')
+			->with($this->callback(static fn (array $q): bool => $q['@self'] === ['owner' => 'alice', 'register' => 21, 'schema' => 28]
+				&& isset($q['_schemas']) === false
+				&& isset($q['_register']) === false))
+			->willReturn(['results' => [], 'total' => 0]);
+		$this->injectObjectServiceWithGuard($objectService, static fn (array $schemas): array => $schemas);
+
+		$this->assertSame(200, $this->service->index('publications')->getStatus());
+	}//end testIndexIgnoresACallerSuppliedSelfScope()
+
+	/**
+	 * A requested page reaches OpenRegister as its page and the offset it implies.
+	 *
+	 * @return void
+	 */
+	public function testIndexPassesThePageAndItsOffset(): void {
+		$this->request->method('getParams')->willReturn(['limit' => '5', 'page' => '3']);
+		$this->config->method('getValueString')->willReturnMap([
+			['opencatalogi', 'catalog_schema', '', 'schema-1'],
+			['opencatalogi', 'catalog_register', '', 'register-1'],
+		]);
+
+		$objectService = $this->createMock(ObjectService::class);
+		$objectService->method('searchObjects')->willReturn([
+			$this->createMockCatalogObject(['registers' => [20], 'schemas' => [28]]),
+		]);
+		$objectService->expects($this->once())
+			->method('searchObjectsPaginated')
+			->with($this->callback(static fn (array $q): bool => $q['_limit'] === 5 && $q['_offset'] === 10 && $q['_page'] === 3))
+			->willReturn(['results' => [], 'total' => 0]);
+		$this->injectObjectServiceWithGuard($objectService, static fn (array $schemas): array => $schemas);
+
+		$this->assertSame(200, $this->service->index('publications')->getStatus());
+	}//end testIndexPassesThePageAndItsOffset()
+
+	/**
+	 * The catalog's schema list goes through the SCH-PFTS-CAT-002 guard before
+	 * it is searched. Before WOO-581 an anonymous caller read the full record of
+	 * a schema without an `authorization` block here.
+	 *
+	 * @return void
+	 */
+	public function testIndexSearchesOnlyTheReadRuleGuardedSchemas(): void {
+		$this->request->method('getParams')->willReturn([]);
+		$this->config->method('getValueString')->willReturnMap([
+			['opencatalogi', 'catalog_schema', '', 'schema-1'],
+			['opencatalogi', 'catalog_register', '', 'register-1'],
+		]);
+
+		$objectService = $this->createMock(ObjectService::class);
+		$objectService->method('searchObjects')->willReturn([
+			$this->createMockCatalogObject(['registers' => [20], 'schemas' => [28, 56]]),
+		]);
+		$objectService->expects($this->once())
+			->method('searchObjectsPaginated')
+			->with($this->callback(static fn (array $q): bool => $q['@self']['schema'] === 28))
+			->willReturn(['results' => [], 'total' => 0]);
+		$this->injectObjectServiceWithGuard($objectService, static fn (array $schemas): array => array_values(array_diff($schemas, [56])));
+
+		$this->assertSame(200, $this->service->index('publications')->getStatus());
+	}//end testIndexSearchesOnlyTheReadRuleGuardedSchemas()
+
+	/**
+	 * WOO-581 review round 3 (f1): the guard turns [28, 56] × [20, 21] into
+	 * [28] × [20, 21]. A scalar `@self.schema` next to that register list sent OR
+	 * to `find((int) [20, 21])` — register 1 — or past the scope to the all-tables
+	 * `_ids` lookup. The schema stays a list, and both lists reach OR's routers as
+	 * the top-level `_schemas` / `_registers` (round 4: `@self.registers` is a
+	 * column filter to OR, and it rejects the unknown column).
+	 *
+	 * @return void
+	 */
+	public function testIndexKeepsTheSchemaAListWhenTheScopeHasSeveralRegisters(): void {
+		$this->request->method('getParams')->willReturn([]);
+		$this->config->method('getValueString')->willReturnMap([
+			['opencatalogi', 'catalog_schema', '', 'schema-1'],
+			['opencatalogi', 'catalog_register', '', 'register-1'],
+		]);
+
+		$objectService = $this->createMock(ObjectService::class);
+		$objectService->method('searchObjects')->willReturn([
+			$this->createMockCatalogObject(['registers' => [20, 21], 'schemas' => [28, 56]]),
+		]);
+		$objectService->expects($this->once())
+			->method('searchObjectsPaginated')
+			->with($this->callback(static fn (array $q): bool => $q['@self']['schema'] === [28]
+				&& $q['_schemas'] === [28]
+				&& $q['_registers'] === [20, 21]
+				&& isset($q['@self']['registers']) === false))
+			->willReturn(['results' => [], 'total' => 0]);
+		$this->injectObjectServiceWithGuard($objectService, static fn (array $schemas): array => array_values(array_diff($schemas, [56])));
+
+		$this->assertSame(200, $this->service->index('publications')->getStatus());
+	}//end testIndexKeepsTheSchemaAListWhenTheScopeHasSeveralRegisters()
+
+	/**
+	 * WOO-581 review round 4 (f3): a catalog union without registers is an empty
+	 * scope too. Without a register OR resolves each schema to its owning
+	 * register on the whole instance; an empty page, no search.
+	 *
+	 * @return void
+	 */
+	public function testIndexFailsClosedWithoutARegisterScope(): void {
+		$this->request->method('getParams')->willReturn([]);
+		$this->config->method('getValueString')->willReturnMap([
+			['opencatalogi', 'catalog_schema', '', 'schema-1'],
+			['opencatalogi', 'catalog_register', '', 'register-1'],
+		]);
+
+		$objectService = $this->createMock(ObjectService::class);
+		$objectService->method('searchObjects')->willReturn([
+			$this->createMockCatalogObject(['registers' => [], 'schemas' => [28]]),
+		]);
+		$objectService->expects($this->never())->method('searchObjectsPaginated');
+		$this->injectObjectServiceWithGuard($objectService, static fn (array $schemas): array => $schemas);
+
+		$response = $this->service->index('publications');
+		$this->assertSame(['results' => [], 'total' => 0], $response->getData());
+	}//end testIndexFailsClosedWithoutARegisterScope()
+
+	/**
+	 * Everything dropped → an empty page and NO search. Without the fail-closed
+	 * the query would carry only a register filter: every schema in it.
+	 *
+	 * @return void
+	 */
+	public function testIndexFailsClosedWhenTheGuardEmptiesTheScope(): void {
+		$this->request->method('getParams')->willReturn([]);
+		$this->config->method('getValueString')->willReturnMap([
+			['opencatalogi', 'catalog_schema', '', 'schema-1'],
+			['opencatalogi', 'catalog_register', '', 'register-1'],
+		]);
+
+		$objectService = $this->createMock(ObjectService::class);
+		$objectService->method('searchObjects')->willReturn([
+			$this->createMockCatalogObject(['registers' => [20], 'schemas' => [56]]),
+		]);
+		$objectService->expects($this->never())->method('searchObjectsPaginated');
+		$this->injectObjectServiceWithGuard($objectService, static fn (array $schemas): array => []);
+
+		$response = $this->service->index('publications');
+
+		$this->assertSame(200, $response->getStatus());
+		$this->assertSame(['results' => [], 'total' => 0], $response->getData());
+	}//end testIndexFailsClosedWhenTheGuardEmptiesTheScope()
+
+	/**
+	 * A catalogue id that matches no catalogue answers 404 with a static message, and no publication search runs.
+	 *
+	 * @spec openspec/changes/archive/2026-11-25-catalogs/tasks.md#task-4
+	 */
+	public function testIndexAnswers404ForAnUnknownCatalogId(): void {
+		$this->request->method('getParams')->willReturn([]);
+		$this->config->method('getValueString')
+			->willReturnMap(
+				[
+					['opencatalogi', 'catalog_schema', '', 'schema-1'],
+					['opencatalogi', 'catalog_register', '', 'register-1'],
+				]
+			);
+
+		$objectService = $this->createMock(ObjectService::class);
+		$objectService->method('searchObjects')->willReturn([]);
+		$objectService->expects($this->never())->method('searchObjectsPaginated');
+		$this->injectObjectService($objectService);
+
+		$response = $this->service->index('no-such-catalog');
+
+		$this->assertSame(404, $response->getStatus());
+		$this->assertSame(['message' => 'Catalog not found'], $response->getData());
+	}//end testIndexAnswers404ForAnUnknownCatalogId()
+
+	/**
+	 * Without a catalogue id, no catalogues at all is still an empty list, not a 404.
+	 *
+	 * @spec openspec/changes/archive/2026-11-25-catalogs/tasks.md#task-4
+	 */
+	public function testIndexWithoutAnIdAndNoCatalogsIsAnEmptyList(): void {
+		$this->request->method('getParams')->willReturn([]);
+		$this->config->method('getValueString')
+			->willReturnMap(
+				[
+					['opencatalogi', 'catalog_schema', '', 'schema-1'],
+					['opencatalogi', 'catalog_register', '', 'register-1'],
+				]
+			);
+
+		$objectService = $this->createMock(ObjectService::class);
+		$objectService->method('searchObjects')->willReturn([]);
+		$this->injectObjectService($objectService);
+
+		$response = $this->service->index();
+
+		$this->assertSame(200, $response->getStatus());
+		$this->assertSame(['results' => [], 'total' => 0], $response->getData());
+	}//end testIndexWithoutAnIdAndNoCatalogsIsAnEmptyList()
 }//end class

@@ -13,13 +13,25 @@
  * SPDX-License-Identifier: EUPL-1.2
  * SPDX-FileCopyrightText: 2024 Conduction B.V. <info@conduction.nl>
  *
- * @spec openspec/changes/setup-wizard-server-contract/specs/first-time-onboarding/spec.md#requirement-setup-server-contract-endpoints-onb-005
+ * @spec openspec/specs/first-time-setup/spec.md#requirement-setup-server-contract-endpoints-onb-005
  */
 
 declare(strict_types=1);
 
 namespace Unit\Controller;
 
+use OCA\OpenCatalogi\Contract\BroadcastServiceInterface;
+use OCA\OpenCatalogi\Contract\ConnectionReporterInterface;
+use OCA\OpenCatalogi\Contract\DemoDataServiceInterface;
+use OCA\OpenCatalogi\Contract\DirectoryServiceInterface;
+use OCA\OpenCatalogi\Contract\SettingsServiceInterface;
+use OCA\OpenCatalogi\Controller\Setup\SetupActions;
+use OCA\OpenCatalogi\Controller\Setup\SetupCatalogSteps;
+use OCA\OpenCatalogi\Controller\Setup\SetupDemoDataSteps;
+use OCA\OpenCatalogi\Controller\Setup\SetupFederationSteps;
+use OCA\OpenCatalogi\Controller\Setup\SetupSettingsStep;
+use OCA\OpenCatalogi\Controller\Setup\SetupStatusReport;
+use OCA\OpenCatalogi\Controller\Setup\SetupStepRunner;
 use OCA\OpenCatalogi\Controller\SetupController;
 use OCA\OpenCatalogi\Service\BroadcastService;
 use OCA\OpenCatalogi\Service\DemoDataService;
@@ -42,10 +54,10 @@ use Psr\Log\LoggerInterface;
 class SetupControllerTest extends TestCase {
 
 	/**
-	 * The setup contract version, read from the controller rather than typed.
+	 * The setup contract version, read from the code rather than typed.
 	 *
-	 * These assertions used to hardcode `2`. This change bumped
-	 * SetupController::SETUP_VERSION to 3 and three literals in this file went
+	 * These assertions used to hardcode `2`. Bumping the setup version
+	 * to 3 left three literals in this file
 	 * stale at once — one asserting the reported version, one seeding the
 	 * `onboarding_completed_version` short-circuit (which then no longer
 	 * matched, so a step silently reported "not done"), and one asserting the
@@ -55,9 +67,7 @@ class SetupControllerTest extends TestCase {
 	 * @return int
 	 */
 	private static function setupVersion(): int {
-		$constant = (new \ReflectionClass(SetupController::class))->getConstant('SETUP_VERSION');
-
-		return (int)$constant;
+		return SetupCatalogSteps::SETUP_VERSION;
 	}//end setupVersion()
 	private $demoDataService;
 
@@ -117,7 +127,7 @@ class SetupControllerTest extends TestCase {
 		$this->directoryService->method('getDefaultDirectoryUrl')
 			->willReturn('https://directory.opencatalogi.nl/apps/opencatalogi/api/directory');
 
-		$this->controller = new SetupController(
+		$this->controller = self::setupController(
 			'opencatalogi',
 			$this->request,
 			$this->config,
@@ -139,7 +149,7 @@ class SetupControllerTest extends TestCase {
 	public function testStatusRejectsAnonymous(): void {
 		$session = $this->createMock(IUserSession::class);
 		$session->method('getUser')->willReturn(null);
-		$controller = new SetupController(
+		$controller = self::setupController(
 			'opencatalogi',
 			$this->request,
 			$this->config,
@@ -208,7 +218,10 @@ class SetupControllerTest extends TestCase {
 
 		$this->assertInstanceOf(JSONResponse::class, $response);
 		$this->assertSame(self::setupVersion(), $body['version']);
-		$this->assertTrue($body['steps']['config-check']['done']);
+		// The register check is an admin settings action now
+		// (wizard-dataset-card-load); its state travels as information.
+		$this->assertArrayNotHasKey('config-check', $body['steps']);
+		$this->assertTrue($body['registersReady']);
 		$this->assertTrue($body['steps']['catalog-scope']['done']);
 		$this->assertTrue($body['steps']['create-catalog']['done']);
 		$this->assertTrue($body['completed']);
@@ -223,7 +236,7 @@ class SetupControllerTest extends TestCase {
 
 		$body = $this->controller->status()->getData();
 
-		$this->assertFalse($body['steps']['config-check']['done']);
+		$this->assertFalse($body['registersReady']);
 		$this->assertFalse($body['completed']);
 	}
 
@@ -354,6 +367,53 @@ class SetupControllerTest extends TestCase {
 		$this->assertArrayNotHasKey('schemas', $capturedObject);
 	}
 
+	/**
+	 * The wizard's "Private (explicitly granted groups only)" choice restricts
+	 * the first catalogue's staff access to the named groups, besides leaving
+	 * it unlisted (catalogue-staff-access REQ-CSA-003).
+	 */
+	public function testThePrivateChoiceRestrictsTheCatalogue(): void {
+		$this->wireRegisters();
+		$this->configValues['default_catalog_scope'] = 'private';
+		$this->configValues['default_catalog_groups'] = 'griffie, woo-team';
+		$objectService = $this->mockObjectService([]);
+
+		$capturedObject = null;
+		$saved = $this->makeEntity();
+		$objectService->expects($this->once())
+			->method('saveObject')
+			->willReturnCallback(function ($object) use (&$capturedObject, $saved) {
+				$capturedObject = $object;
+				return $saved;
+			});
+
+		$this->controller->action('create-first-catalog');
+
+		$this->assertFalse($capturedObject['listed']);
+		$this->assertSame(
+			['restricted' => true, 'readGroups' => ['griffie', 'woo-team'], 'editGroups' => ['griffie', 'woo-team']],
+			$capturedObject['staffAccess']
+		);
+	}
+
+	public function testThePublicChoiceLeavesStaffAccessAlone(): void {
+		$this->wireRegisters();
+		$this->configValues['default_catalog_scope'] = 'public';
+		$objectService = $this->mockObjectService([]);
+
+		$capturedObject = null;
+		$saved = $this->makeEntity();
+		$objectService->method('saveObject')
+			->willReturnCallback(function ($object) use (&$capturedObject, $saved) {
+				$capturedObject = $object;
+				return $saved;
+			});
+
+		$this->controller->action('create-first-catalog');
+
+		$this->assertArrayNotHasKey('staffAccess', $capturedObject);
+	}
+
 	public function testCreateFirstCatalogIsIdempotentWhenCatalogExists(): void {
 		$this->wireRegisters();
 		$objectService = $this->mockObjectService([$this->makeEntity()]);
@@ -434,6 +494,46 @@ class SetupControllerTest extends TestCase {
 		// Non-fatal: success=false but HTTP 200 so the optional step stays skippable.
 		$this->assertFalse($body['success']);
 		$this->assertSame(Http::STATUS_OK, $response->getStatus());
+	}
+
+	/**
+	 * ONB-007 regression: the federation step can never hold the wizard back.
+	 *
+	 * With the catalogue steps done, the wizard reads as completed, the
+	 * federation step not done; an unreachable directory answers the action
+	 * with success false and HTTP 200 and leaves the completion record alone;
+	 * an empty directory leaves completion unaffected too.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/archive/2026-11-25-robust-first-run-setup/specs/first-time-setup/spec.md#requirement-connect-to-federation-privileged-action-onb-007
+	 */
+	public function testTheFederationStepNeverGatesCompletion(): void {
+		$this->wireRegisters();
+		$this->configValues['default_catalog_scope'] = 'public';
+		$this->mockObjectService([$this->makeEntity()]);
+		$this->directoryService->method('syncDirectory')->willReturnOnConsecutiveCalls(
+			$this->throwException(new \RuntimeException('directory unreachable')),
+			['listings_created' => 0, 'listings_updated' => 0]
+		);
+
+		$before = $this->controller->status()->getData();
+		$this->assertTrue($before['completed']);
+		if (isset($before['steps']['connect-federation']) === true) {
+			$this->assertFalse($before['steps']['connect-federation']['done'] ?? false);
+		}
+
+		$completionBefore = ($this->configValues['onboarding_completed_version'] ?? null);
+		$failed = $this->controller->action('connect-federation');
+		$this->assertSame(Http::STATUS_OK, $failed->getStatus());
+		$this->assertFalse($failed->getData()['success']);
+		$this->assertSame($completionBefore, ($this->configValues['onboarding_completed_version'] ?? null));
+		$this->assertTrue($this->controller->status()->getData()['completed']);
+
+		$empty = $this->controller->action('connect-federation')->getData();
+		$this->assertTrue($empty['success']);
+		$this->assertSame($completionBefore, ($this->configValues['onboarding_completed_version'] ?? null));
+		$this->assertTrue($this->controller->status()->getData()['completed']);
 	}
 
 	/**
@@ -548,7 +648,7 @@ class SetupControllerTest extends TestCase {
 
 		$this->assertSame(['none', 'demo'], array_column($data['datasets'], 'id'));
 		$this->assertSame(11, $data['datasets'][1]['objectCount']);
-		$this->assertArrayHasKey('load-demo-data', $data['steps']);
+		$this->assertArrayNotHasKey('load-demo-data', $data['steps'], 'the cards load themselves');
 	}
 
 	/**
@@ -557,13 +657,13 @@ class SetupControllerTest extends TestCase {
 	 * 🔴 THE DEFECT THIS FIXES. This app implemented `skip-demo-data` and no
 	 * manifest step could reach it, so declining was unsayable.
 	 */
-	public function testChoosingNoneClosesBothStepsWithoutRunningAnything(): void {
+	public function testChoosingNoneClosesTheStepWithoutRunningAnything(): void {
 		$this->configValues['demo_dataset'] = 'none';
 
 		$steps = $this->controller->status()->getData()['steps'];
 
 		$this->assertTrue($steps['demo-data']['done']);
-		$this->assertTrue($steps['load-demo-data']['done']);
+		$this->assertArrayNotHasKey('load-demo-data', $steps);
 	}
 
 	/**
@@ -600,4 +700,145 @@ class SetupControllerTest extends TestCase {
 		$this->assertSame(Http::STATUS_BAD_REQUEST, $response->getStatus());
 		$this->assertFalse($response->getData()['success']);
 	}
+
+	/**
+	 * Every manifest step id is reported, and nothing else.
+	 *
+	 * @spec openspec/changes/wizard-dataset-card-load/specs/first-time-setup/spec.md
+	 */
+	public function testStatusReportsEveryManifestStepId(): void {
+		$this->mockObjectService([]);
+		$manifest = json_decode((string)file_get_contents(__DIR__ . '/../../../src/manifest.json'), true);
+		$declared = array_column($manifest['setup']['steps'], 'id');
+		$reported = array_keys($this->controller->status()->getData()['steps']);
+		sort($declared);
+		sort($reported);
+
+		$this->assertSame($declared, $reported);
+		$steps = array_column($manifest['setup']['steps'], null, 'id');
+		$this->assertSame('load-demo-data', $steps['demo-data']['loadAction'] ?? null);
+		$this->assertArrayNotHasKey('config-check', $steps);
+	}
+
+	/**
+	 * Let the request answer the given body params.
+	 *
+	 * @param array<string, mixed> $params The posted body.
+	 */
+	private function posting(array $params): void {
+		$this->request->method('getParam')
+			->willReturnCallback(static fn (string $key, $default = null) => ($params[$key] ?? $default));
+	}
+
+	/**
+	 * The card's Load button posts `{ dataset }`; the load records the pick.
+	 *
+	 * @spec openspec/changes/wizard-dataset-card-load/specs/first-time-setup/spec.md
+	 */
+	public function testTheCardPostsItsDatasetAndTheLoadRecordsTheChoice(): void {
+		$this->posting(['dataset' => 'demo']);
+		$this->demoDataService->method('listChoices')->willReturn(
+			[['id' => 'demo', 'label' => 'Example data', 'description' => '', 'objectCount' => 11, 'icon' => '']]
+		);
+		$this->demoDataService->expects($this->once())->method('install')->willReturn(['objects' => 11, 'schemas' => 4]);
+
+		$body = $this->controller->action('load-demo-data')->getData();
+
+		$this->assertTrue($body['success']);
+		$this->assertSame('demo', $this->configValues['demo_dataset'] ?? null);
+		$this->assertSame('installed', $this->configValues['demo_data_decided'] ?? null);
+	}
+
+	/**
+	 * A posted dataset no card offers is refused, and nothing loads.
+	 *
+	 * @spec openspec/changes/wizard-dataset-card-load/specs/first-time-setup/spec.md
+	 */
+	public function testAnUnknownPostedDatasetIsRefusedAndNothingLoads(): void {
+		$this->posting(['dataset' => 'atlantis']);
+		$this->configValues['demo_dataset'] = 'demo';
+		$this->demoDataService->method('listChoices')->willReturn(
+			[['id' => 'demo', 'label' => 'Example data', 'description' => '', 'objectCount' => 11, 'icon' => '']]
+		);
+		$this->demoDataService->expects($this->never())->method('install');
+
+		$response = $this->controller->action('load-demo-data');
+
+		$this->assertSame(Http::STATUS_BAD_REQUEST, $response->getStatus());
+		$this->assertStringContainsString('atlantis', $response->getData()['message']);
+		$this->assertArrayNotHasKey('demo_data_decided', $this->configValues);
+	}
+
+	/**
+	 * A failed card load stores neither the pick nor the decision.
+	 *
+	 * @spec openspec/changes/wizard-dataset-card-load/specs/first-time-setup/spec.md
+	 */
+	public function testAFailedCardLoadStoresNothing(): void {
+		$this->posting(['dataset' => 'demo']);
+		$this->demoDataService->method('listChoices')->willReturn(
+			[['id' => 'demo', 'label' => 'Example data', 'description' => '', 'objectCount' => 11, 'icon' => '']]
+		);
+		$this->demoDataService->method('install')->willThrowException(new \RuntimeException('OpenRegister is not installed.'));
+
+		$body = $this->controller->action('load-demo-data')->getData();
+
+		$this->assertFalse($body['success']);
+		$this->assertArrayNotHasKey('demo_dataset', $this->configValues);
+		$this->assertArrayNotHasKey('demo_data_decided', $this->configValues);
+	}
+
+	/**
+	 * A SetupController wired over the given collaborators the way the container wires it.
+	 *
+	 * @param string $appName The app id.
+	 * @param IRequest $request The request.
+	 * @param IAppConfig $config App configuration.
+	 * @param SettingsServiceInterface $settings Settings service.
+	 * @param DemoDataServiceInterface $demo Demo data service.
+	 * @param DirectoryServiceInterface $directory Directory service.
+	 * @param BroadcastServiceInterface $broadcast Broadcast service.
+	 * @param ContainerInterface $container Container.
+	 * @param IL10N $l10n Localization.
+	 * @param LoggerInterface $logger Logger.
+	 * @param IUserSession $session User session.
+	 * @param ConnectionReporterInterface|null $reporter Connection reporter.
+	 *
+	 * @return SetupController The controller.
+	 */
+	private static function setupController(
+		string $appName,
+		IRequest $request,
+		IAppConfig $config,
+		SettingsServiceInterface $settings,
+		DemoDataServiceInterface $demo,
+		DirectoryServiceInterface $directory,
+		BroadcastServiceInterface $broadcast,
+		ContainerInterface $container,
+		IL10N $l10n,
+		LoggerInterface $logger,
+		IUserSession $session,
+		?ConnectionReporterInterface $reporter = null,
+	): SetupController {
+		$catalog = new SetupCatalogSteps($config, $container, $l10n, $logger);
+		return new SetupController(
+			$appName,
+			$request,
+			$l10n,
+			$session,
+			new SetupStatusReport($config, $demo, $directory, $catalog),
+			new SetupActions(
+				$config,
+				$l10n,
+				new SetupStepRunner(
+					new SetupDemoDataSteps($config, $demo, $l10n, $logger),
+					new SetupSettingsStep($settings, $catalog, $l10n, $logger),
+					$catalog,
+					new SetupFederationSteps($directory, $broadcast, $l10n, $logger)
+				),
+				$reporter
+			)
+		);
+
+	}//end setupController()
 }//end class

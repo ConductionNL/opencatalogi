@@ -34,7 +34,7 @@ by status, attachment counts, etc.) MUST source those counts from OR schema
 aggregations (`x-openregister-aggregations`) rather than from hand-rolled PHP
 count queries.
 
-## ADDED Requirements
+## Requirements
 
 ### Requirement: dashboard widgets consume OR aggregations (DSH-OR-001)
 
@@ -60,8 +60,6 @@ results in PHP.
 - **WHEN** the widget loads,
 - **THEN** the widget degrades gracefully (e.g. shows "N/A") rather than
   falling back to a bespoke PHP count query.
-
-## Requirements
 
 ### Requirement: Serve the Vue SPA template for the main app page (DSH-001)
 The system MUST serve the Vue SPA template for the main app page.
@@ -159,6 +157,7 @@ The system MUST get a single listing by ID (public endpoint).
 - THEN the response MUST return that listing without requiring authentication
 
 ### Requirement: Create a new listing (admin-only, allow-listed) (LST-003)
+
 The system MUST allow creating a new listing. Creating a listing is a
 federation-topology change: the endpoint MUST be admin-gated via
 `#[AuthorizedAdminSetting]` (delegated-admin auditable), and the payload MUST
@@ -168,8 +167,6 @@ caller. When the payload contains a `directory` URL, the URL MUST pass the
 same outbound-safety validation (`FILTER_VALIDATE_URL` +
 `assertSafeOutboundUrl`) that `syncDirectory()` applies, and the request MUST
 be rejected with `400` when it does not.
-
-**Priority:** Must **Status:** Implemented
 
 #### Scenario: admin creates a listing
 - GIVEN an authenticated admin with allow-listed listing data
@@ -273,14 +270,13 @@ parameter).
 - THEN the system MUST synchronize listings from that external directory
 
 ### Requirement: Synchronize a specific listing's directory (admin-only) (DIR-003)
+
 The system MUST allow synchronising a specific listing's directory (or all
 directories when no id is given) via `POST /api/listings/sync`. On-demand
 synchronisation triggers outbound HTTP fetches and MUST be admin-gated via
 `#[AuthorizedAdminSetting]`; scheduled synchronisation for all users is
 provided by the hourly cron (DIR-004), which does not pass through this
 endpoint.
-
-**Priority:** Must **Status:** Implemented
 
 #### Scenario: admin syncs a listing's directory
 - GIVEN an existing listing with a directory URL
@@ -305,19 +301,13 @@ The system MUST synchronize all directories via cron (every hour).
 - THEN all directories MUST be synchronized
 
 ### Requirement: Add a new listing from a URL (admin-only) (DIR-005)
+
 The system MUST allow an authenticated admin to add a new listing from a URL.
 The admin requirement MUST be enforced by the controller via
 `#[AuthorizedAdminSetting]` — a session-only guard (any authenticated user) is
-NOT sufficient.
-
-**Priority:** Must **Status:** Implemented
-
-Anonymous / unauthenticated requests MUST be rejected with `403` — federation
-peer-registration must not be anonymous (SB1 / WF1 SSRF hardening, wave-12,
-tightened via `ListingsController::add()` dropping `@PublicPage` and adding an
-explicit auth guard). The cross-instance broadcast-receive path uses the
-separate `POST /api/directory` endpoint (see DIR-008), which is public because
-that's the federation gossip channel — do not merge the two.
+NOT sufficient. Anonymous requests MUST be rejected with `403`. The
+cross-instance broadcast-receive path remains the separate public
+`POST /api/directory` endpoint (DIR-008); do not merge the two.
 
 #### Scenario: admin adds a listing from a URL
 - GIVEN a directory or publications URL
@@ -413,47 +403,87 @@ components, page types, a per-app translate closure, and a computed
 - THEN it MUST render through `CnAppRoot` passing the manifest, custom components, page types, translate closure, and computed permissions
 
 ### Requirement: Dashboard overview view (DSH-010)
-The system SHALL provide a `Dashboard.vue` overview. The total publication
-count MUST be sourced from OR's generic ad-hoc aggregation endpoint
-(`GET /api/objects/aggregations/{register}/{schema}/value?metric=count`), NOT
-from a bespoke, page-capped count query — landed via
-`dashboard-consume-or-aggregations`.
+The system SHALL provide a `Dashboard.vue` overview whose counts are uncapped. The total and the concept, published and depublished KPIs MUST come from OpenRegister's ad-hoc count (`GET /api/objects/aggregations/{register}/{schema}/value?metric=count`): total, live (`publicationDate` on or before now) and ended (live and `depublicationDate` on or before now), giving concept = total - live, published = live - ended, depublished = ended. The "Publications by Category" chart MUST count each catalogue's register and schema pair the same way. A count that cannot be read MUST fall back to the totals of the status lists (see "Dashboard status lists show the newest publications per status").
 
-The three status-breakdown KPIs (concept/published/depublished) remain
-list-derived from a bounded publication fetch: that status is COMPUTED from a
-date comparison against "now" (`publicatiedatum`/`depublicatiedatum`), not a
-stored field, so it cannot be grouped by via OR's field-based aggregation
-without either a materialized status field or confirmed null-safe date-range
-filter support (unconfirmed — see the implementation note in
-`openspec/changes/dashboard-consume-or-aggregations/tasks.md`). This is a
-known, tracked gap, not an oversight.
-
-**Priority:** Should **Status:** Partially implemented — total count fixed via ad-hoc aggregation; status-breakdown KPIs remain list-derived (tracked gap)
+**Priority:** Should **Status:** Implemented
 
 #### Scenario: dashboard overview shows the publication count
-- GIVEN `Dashboard.vue` renders the overview
-- WHEN it displays the total publication count
-- THEN the count MUST be sourced from OR's ad-hoc aggregation `value` endpoint, not a bespoke `_limit`-capped count query
+<!-- @e2e exclude Count source; proven by tests/vitest/publicationStatusCounts.spec.js "counts total, live and ended at the same moment and derives the statuses" and src/views/dashboard/DashboardStatusCounts.spec.js "reads every count from the aggregation totals". -->
+
+- **GIVEN** `Dashboard.vue` renders the overview with the publication register and schema configured
+- **WHEN** it displays the total and the per-status KPI tiles
+- **THEN** each count is read from OpenRegister's ad-hoc `value?metric=count` endpoint
+- **AND** a zero count stays zero rather than falling back to the page
+
+#### Scenario: more than one page of publications is counted in full
+<!-- @e2e exclude Needs more than 1,000 seeded publications; proven live on 25 Nov 2026 (1,178 publications, KPI 1,178; archive tasks.md, Spec + verification) and by DashboardStatusCounts.spec.js "counts each category from the uncapped pair counts, not the fetched page". -->
+
+- **GIVEN** a catalogue with more than 1,000 publications
+- **WHEN** `Dashboard.vue` renders its KPI tiles and category chart
+- **THEN** the KPI and the chart totals match the true totals
+
+#### Scenario: a count cannot be read
+<!-- @e2e exclude Failure path; proven by DashboardStatusCounts.spec.js "falls back to the fetched page without aggregation totals" and "counts the fetched page when no pair count could be read". -->
+
+- **GIVEN** no register and schema are configured, or OpenRegister refuses a count
+- **WHEN** the dashboard loads
+- **THEN** the KPI tiles show the status lists' totals and the chart counts the listed publications instead
+
+### Requirement: Dashboard status lists show the newest publications per status
+The concept, published and depublished lists of `Dashboard.vue` SHALL each read only the newest 10 publications of their status (newest change first) from `GET /api/publications`, with the status as an exact OpenRegister filter: concept = `publicationDate[gt]=now` with `publicationDate[orNull]=true`; published = `publicationDate[lte]=now` and `depublicationDate[gt]=now` with `depublicationDate[orNull]=true`; depublished = `publicationDate[lte]=now` and `depublicationDate[lte]=now`. The dashboard MUST NOT read a page of up to 1,000 publications to fill them. A list whose status holds more publications than it shows SHALL offer a "Show all (n)" link to the publication list. The dashboard does not show an attachment count: no OpenRegister count of the publications' files exists, and summing the files of a bounded page undercounted past it (coordinator decision 7 Dec 2026, option a).
+
+**Priority:** Should **Status:** Implemented
+
+#### Scenario: a catalogue with a thousand publications
+<!-- @e2e exclude Needs 1,000 seeded publications; proven live on the sandbox reference stack (7 Dec 2026, 1,020 publications: three reads of 10 rows) and by src/services/newestPublications.spec.js. -->
+
+- **GIVEN** 206 concept, 608 published and 206 depublished publications
+- **WHEN** the dashboard loads
+- **THEN** it sends one read of 10 publications per status, not one read of 1,000
+- **AND** each list shows its newest 10 with "Show all" and its status total
+
+#### Scenario: a status read fails
+<!-- @e2e exclude Failure path; proven by src/services/newestPublications.spec.js "leaves a status empty with an unknown total when its read fails". -->
+
+- **GIVEN** OpenRegister refuses the read of one status
+- **WHEN** the dashboard loads
+- **THEN** that list shows its empty text and the other lists still show
 
 ### Requirement: Unpublished-content dashboard widgets (DSH-011)
-The system SHALL provide two Nextcloud dashboard widgets —
-`UnpublishedAttachmentsWidget` and `UnpublishedPublicationsWidget`. Counts
-SHOULD come from OR schema aggregations (DSH-OR-001) once attachments are
-modeled as a first-class OR-backed schema.
 
-**Priority:** Should **Status:** Not implemented — blocked; `objectStore.fetchCollection('attachment')`
-has no corresponding OR register/schema anywhere in `lib/Settings/`.
-Attachments are Nextcloud Files metadata reached per-publication via
-`PublicationsController::attachments()`, not an OR object collection, so
-there is no schema to declare `x-openregister-aggregations` on. Needs a
-design decision (promote attachments to a real OR schema, or redesign these
-widgets around the Files-metadata model) before this requirement can be
-implemented; tracked in `dashboard-consume-or-aggregations`.
+The system SHALL provide two Nextcloud dashboard widgets, `UnpublishedPublicationsWidget` and `UnpublishedAttachmentsWidget` (titled Unpublished documents), that list what the signed-in user can read and is not yet public. A publication is not yet published when it has no publication date or one in the future and has not been withdrawn. A document is not yet published when its file on the publication has no published time or one in the future. Both widgets SHALL read `GET /api/dashboard/unpublished`, which applies the user's read rights, lists the newest first with a total, and bounds the search. A row SHALL open the publication in the app.
 
 #### Scenario: unpublished widgets render their counts
-- GIVEN the Nextcloud dashboard shows the opencatalogi widgets
-- WHEN `UnpublishedAttachmentsWidget` and `UnpublishedPublicationsWidget` render
-- THEN their counts MUST be sourced from OR schema aggregations, once attachments are modeled as an OR-backed schema
+
+- **GIVEN** an editor who can read three publications with no publication date
+- **WHEN** the Nextcloud dashboard renders the two opencatalogi widgets
+- **THEN** the Unpublished publications widget shows a total of three, read from `GET /api/dashboard/unpublished`
+- **AND** neither widget fetches a full object collection to count client-side
+
+#### Scenario: A scheduled publication shows up
+
+- **GIVEN** an editor who can read a publication with a publication date next week
+- **WHEN** the editor opens the Nextcloud dashboard
+- **THEN** the Unpublished publications widget lists it
+- **AND** clicking the row opens the publication page
+
+#### Scenario: A document not yet published
+
+- **GIVEN** a public publication with one file whose published time is empty
+- **WHEN** the editor opens the Nextcloud dashboard
+- **THEN** the Unpublished documents widget lists that file with its publication's title
+
+#### Scenario: A withdrawn publication is not listed
+
+- **GIVEN** a publication whose depublication date has passed
+- **WHEN** the editor opens the Nextcloud dashboard
+- **THEN** it is not in the Unpublished publications widget
+
+#### Scenario: Another catalogue's draft stays hidden
+
+- **GIVEN** a draft publication in a catalogue the user cannot read
+- **WHEN** the user opens the Nextcloud dashboard
+- **THEN** neither widget lists it and neither total counts it
 
 ### Requirement: Directory management UI (DIR-012)
 The system SHALL provide a directory management frontend: a `DirectorySideBar`,
@@ -477,7 +507,26 @@ a `DeleteListingDialog`.
 - WHEN they edit or delete it
 - THEN the `EditListingModal` and `DeleteListingDialog` MUST be available to perform those actions
 
-## REMOVED Requirements
+### Requirement: A Dashboard without OpenCatalogi widgets loads none of their code
+
+OpenCatalogi's Nextcloud Dashboard widgets SHALL load their components, Vue,
+the shared nextcloud-vue chunk and the library stylesheet only when the
+Dashboard draws an OpenCatalogi widget. The script every Dashboard loads for
+them SHALL only register the widget ids with `OCA.Dashboard`.
+
+#### Scenario: No OpenCatalogi widget on the layout
+
+- **GIVEN** a user whose Dashboard layout holds no OpenCatalogi widget
+- **WHEN** the Dashboard loads
+- **THEN** opencatalogi-shared-nc-vue.js, opencatalogi-shared-vendor.js and css/nextcloud-vue.css of opencatalogi are not requested
+
+#### Scenario: An OpenCatalogi widget on the layout
+
+- **GIVEN** a user whose Dashboard layout holds the catalogs widget
+- **WHEN** the Dashboard draws it
+- **THEN** the widgets module loads, the library stylesheet is linked once, and the widget renders as before
+
+## Change history
 
 | ID | Title | Reason removed |
 |----|-------|----------------|

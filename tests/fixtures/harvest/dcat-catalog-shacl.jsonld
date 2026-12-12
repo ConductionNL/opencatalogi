@@ -1,0 +1,45 @@
+{
+  "@context": {
+    "dcat": "http://www.w3.org/ns/dcat#",
+    "dct": "http://purl.org/dc/terms/",
+    "vcard": "http://www.w3.org/2006/vcard/ns#",
+    "publisher": {"@id": "dct:publisher", "@type": "@id"}
+  },
+  "@graph": [
+    {
+      "@id": "https://data.example.nl/dataset/afvalinzameling",
+      "@type": "dcat:Dataset",
+      "dct:title": "Afvalinzameling",
+      "dct:description": "Ophaaldagen per wijk.",
+      "dct:identifier": "afvalinzameling",
+      "dct:accessRights": {"@id": "http://publications.europa.eu/resource/authority/access-right/PUBLIC"},
+      "dcat:contactPoint": {"@type": "vcard:Organization", "vcard:fn": "Team open data"},
+      "dct:creator": {"@id": "https://data.example.nl/organisatie/zuiddrecht"},
+      "publisher": "https://data.example.nl/organisatie/zuiddrecht",
+      "dcat:theme": {"@id": "http://standaarden.overheid.nl/owms/terms/Afval_(thema)"}
+    },
+    {
+      "@id": "https://data.example.nl/dataset/speelplaatsen",
+      "@type": "dcat:Dataset",
+      "dct:description": "Locaties van openbare speelplaatsen.",
+      "dct:identifier": "speelplaatsen",
+      "dct:accessRights": {"@id": "http://publications.europa.eu/resource/authority/access-right/PUBLIC"},
+      "dcat:contactPoint": {"@type": "vcard:Organization", "vcard:fn": "Team open data"},
+      "dct:creator": {"@id": "https://data.example.nl/organisatie/zuiddrecht"},
+      "publisher": "https://data.example.nl/organisatie/zuiddrecht",
+      "dcat:theme": {"@id": "http://standaarden.overheid.nl/owms/terms/Recreatie_(thema)"}
+    },
+    {
+      "@id": "https://data.example.nl/dataset/parkeerzones",
+      "@type": "dcat:Dataset",
+      "dct:title": {"@value": "Parkeerzones", "@language": "nl"},
+      "dct:description": "Betaald parkeren per zone.",
+      "dct:identifier": "parkeerzones",
+      "dct:accessRights": {"@id": "http://publications.europa.eu/resource/authority/access-right/PUBLIC"},
+      "dcat:contactPoint": {"@type": "vcard:Organization", "vcard:fn": "Team open data"},
+      "dct:creator": {"@id": "https://data.example.nl/organisatie/zuiddrecht"},
+      "publisher": "https://data.example.nl/organisatie/zuiddrecht",
+      "dcat:theme": {"@id": "http://standaarden.overheid.nl/owms/terms/Verkeer_(thema)"}
+    }
+  ]
+}

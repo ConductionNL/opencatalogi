@@ -1,0 +1,32 @@
+{
+  "_note": "Register fragment for publication-lists-in-a-portal-catalogue (REQ-PPC-001). Gives the publication back the three fields a portal's request catalogue reads (portaliq PortalCatalogueReader): the portal that lists it, the topic it is listed under and the route of the portal form that starts the request. Ruben's decision of 25 Nov 2026 21:50 CET. The publication's merged version is carried by the last fragment in name order (woo-x-access-boundary-hardening.json).",
+  "components": {
+    "schemas": {
+      "publication": {
+        "slug": "publication",
+        "properties": {
+          "portal": {
+            "type": "string",
+            "maxLength": 255,
+            "facetable": true,
+            "title": "Portal",
+            "description": "The portal whose request catalogue lists this publication, by its slug. Empty: no portal catalogue lists it."
+          },
+          "topic": {
+            "type": "string",
+            "maxLength": 255,
+            "facetable": true,
+            "title": "Topic",
+            "description": "The heading the portal's request catalogue lists this publication under."
+          },
+          "route": {
+            "type": "string",
+            "maxLength": 255,
+            "title": "Form route",
+            "description": "The in-portal route of the form that starts the request, as the portal's form binding names it (for example aanvragen/verhuizing). The portal leaves the entry out while that form is hidden."
+          }
+        }
+      }
+    }
+  }
+}

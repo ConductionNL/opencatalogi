@@ -1,3 +1,7 @@
+<!--
+  - SPDX-FileCopyrightText: 2025 Conduction B.V. <info@conduction.nl>
+  - SPDX-License-Identifier: EUPL-1.2
+-->
 /** * ViewDirectoryModal.vue * Modal component for viewing directory listing details
 * @category Modals * @package opencatalogi * @author Ruben Linde * @copyright 2024 *
 @license EUPL-1.2 * @version 1.0.0 * @link
@@ -9,20 +13,13 @@ import { navigationStore, objectStore } from '../../store/store.js'
 </script>
 
 <template>
-	<NcModal
+	<CnDialog
 		v-if="navigationStore.modal === 'viewDirectory'"
 		ref="modalRef"
-		labelId="viewDirectoryModal"
-		@close="closeModal">
+		:name="listing?.name || listing?.title || t('opencatalogi', 'Directory Listing')"
+		size="normal"
+		@closing="closeModal">
 		<div class="modal__content">
-			<h2>
-				{{
-					listing?.name
-					|| listing?.title
-					|| t('opencatalogi', 'Directory Listing')
-				}}
-			</h2>
-
 			<div v-if="listing" class="directoryDetails">
 				<div class="detailSection">
 					<h3>{{ t('opencatalogi', 'Basic information') }}</h3>
@@ -80,18 +77,18 @@ import { navigationStore, objectStore } from '../../store/store.js'
 			<div v-else class="emptyState">
 				<p>{{ t('opencatalogi', 'No directory listing selected') }}</p>
 			</div>
-
-			<div class="modalActions">
-				<NcButton @click="closeModal">
-					{{ t('opencatalogi', 'Close') }}
-				</NcButton>
-			</div>
 		</div>
-	</NcModal>
+		<template #actions>
+			<NcButton @click="closeModal">
+				{{ t('opencatalogi', 'Close') }}
+			</NcButton>
+		</template>
+	</CnDialog>
 </template>
 
 <script>
-import { NcButton, NcModal } from '@nextcloud/vue'
+import { CnDialog } from '@conduction/nextcloud-vue'
+import { NcButton } from '@nextcloud/vue'
 
 /**
  * ViewDirectoryModal — inspect a directory entry.
@@ -101,7 +98,7 @@ import { NcButton, NcModal } from '@nextcloud/vue'
 export default {
 	name: 'ViewDirectoryModal',
 	components: {
-		NcModal,
+		CnDialog,
 		NcButton,
 	},
 
@@ -147,40 +144,11 @@ export default {
 	gap: var(--OC-margin-20);
 	margin-top: var(--OC-margin-20);
 }
+</style>
 
-.detailSection {
-	border: 1px solid var(--color-border);
-	border-radius: var(--border-radius);
-	padding: var(--OC-margin-20);
-}
+<style scoped src="./detailSections.css"></style>
 
-.detailSection h3 {
-	margin: 0 0 var(--OC-margin-15) 0;
-	color: var(--color-primary);
-	font-weight: bold;
-}
-
-.detailGrid {
-	display: grid;
-	grid-template-columns: 1fr;
-	gap: var(--OC-margin-10);
-}
-
-.detailItem {
-	display: flex;
-	flex-direction: column;
-	gap: var(--OC-margin-5);
-}
-
-.detailItem strong {
-	color: var(--color-text-maxcontrast);
-	font-size: 0.9em;
-}
-
-.detailItem span {
-	color: var(--color-main-text);
-}
-
+<style scoped>
 .publicationTypesList {
 	display: flex;
 	flex-direction: column;
@@ -200,41 +168,6 @@ export default {
 	font-size: 0.9em;
 	color: var(--color-text-lighter);
 }
-
-.metadataContainer {
-	background-color: var(--color-background-dark);
-	border-radius: var(--border-radius);
-	padding: var(--OC-margin-15);
-	overflow-x: auto;
-}
-
-.metadataContainer pre {
-	margin: 0;
-	font-family: 'Courier New', monospace;
-	font-size: 0.85em;
-	color: var(--color-main-text);
-	white-space: pre-wrap;
-	overflow-wrap: break-word;
-}
-
-.emptyState {
-	text-align: center;
-	padding: var(--OC-margin-50);
-	color: var(--color-text-lighter);
-}
-
-.modalActions {
-	display: flex;
-	justify-content: flex-end;
-	gap: var(--OC-margin-10);
-	margin-top: var(--OC-margin-20);
-	padding-top: var(--OC-margin-20);
-	border-top: 1px solid var(--color-border);
-}
-
-@media (min-width: 768px) {
-	.detailGrid {
-		grid-template-columns: repeat(2, 1fr);
-	}
-}
 </style>
+
+<style scoped src="./detailMetadata.css"></style>

@@ -43,18 +43,21 @@ class FederationHostPolicyTest extends TestCase {
 	 *
 	 * @return FederationHostPolicy The policy under test.
 	 */
-	private function policy(string $allowlist = ''): FederationHostPolicy {
+	private function policy(string $allowlist = '', string $delegate = ''): FederationHostPolicy {
 		$config = $this->createMock(IAppConfig::class);
 		$config->method('getValueString')
 			->willReturnCallback(
-				static function (string $app, string $key, string $default = '') use ($allowlist) {
-					return ($key === 'local_federation_hosts') ? $allowlist : $default;
+				static function (string $app, string $key, string $default = '') use ($allowlist, $delegate) {
+					return match ($key) {
+						'local_federation_hosts' => $allowlist,
+						'local_federation_delegate' => $delegate,
+						default => $default,
+					};
 				}
 			);
 
 		return new FederationHostPolicy($config);
 	}//end policy()
-
 
 	/**
 	 * Addresses no peer could resolve.
@@ -63,22 +66,23 @@ class FederationHostPolicyTest extends TestCase {
 	 */
 	public static function localUrlProvider(): array {
 		return [
-			'localhost'            => ['http://localhost/apps/opencatalogi/api/directory'],
-			'localhost with port'  => ['http://localhost:8080/apps/opencatalogi/api/directory'],
-			'loopback v4'          => ['http://127.0.0.1/apps/opencatalogi/api/directory'],
-			'all-zeroes'           => ['http://0.0.0.0/apps/opencatalogi/api/directory'],
-			'private 10/8'         => ['http://10.0.0.5/api/directory'],
-			'private 192.168/16'   => ['http://192.168.1.10/api/directory'],
-			'private 172.16/12'    => ['http://172.16.4.4/api/directory'],
-			'mdns .local'          => ['http://my-laptop.local/api/directory'],
+			'localhost' => ['http://localhost/apps/opencatalogi/api/directory'],
+			'localhost with port' => ['http://localhost:8080/apps/opencatalogi/api/directory'],
+			'loopback v4' => ['http://127.0.0.1/apps/opencatalogi/api/directory'],
+			'all-zeroes' => ['http://0.0.0.0/apps/opencatalogi/api/directory'],
+			'private 10/8' => ['http://10.0.0.5/api/directory'],
+			'private 192.168/16' => ['http://192.168.1.10/api/directory'],
+			'private 172.16/12' => ['http://172.16.4.4/api/directory'],
+			'mdns .local' => ['http://my-laptop.local/api/directory'],
+			'upper-case localhost' => ['http://LOCALHOST/apps/opencatalogi/api/directory'],
+			'upper-case .local' => ['http://My-Laptop.LOCAL/api/directory'],
 			// An address we cannot parse is one we cannot reason about, and a
 			// value we cannot reason about must never be handed to a peer as
 			// our own address.
-			'unparseable'          => ['not-a-url'],
-			'empty'                => [''],
+			'unparseable' => ['not-a-url'],
+			'empty' => [''],
 		];
 	}//end localUrlProvider()
-
 
 	/**
 	 * @dataProvider localUrlProvider
@@ -90,7 +94,6 @@ class FederationHostPolicyTest extends TestCase {
 		);
 	}//end testLocalAddressesAreRefused()
 
-
 	/**
 	 * Addresses a peer can actually reach.
 	 *
@@ -99,16 +102,15 @@ class FederationHostPolicyTest extends TestCase {
 	public static function remoteUrlProvider(): array {
 		return [
 			'national directory' => ['https://directory.opencatalogi.nl/apps/opencatalogi/api/directory'],
-			'public host'        => ['https://opencatalogi.example.org/apps/opencatalogi/api/directory'],
+			'public host' => ['https://opencatalogi.example.org/apps/opencatalogi/api/directory'],
 			// Public IP: routable, so not local. Guards against a range check
 			// that is too eager and quietly stops real federation.
-			'public ipv4'        => ['https://203.0.113.10/api/directory'],
+			'public ipv4' => ['https://203.0.113.10/api/directory'],
 			// `.localdomain` is not `.local`; a suffix check that matched it
 			// would refuse a legitimate host.
-			'not dot-local'      => ['https://host.localdomain.example.org/api/directory'],
+			'not dot-local' => ['https://host.localdomain.example.org/api/directory'],
 		];
 	}//end remoteUrlProvider()
-
 
 	/**
 	 * @dataProvider remoteUrlProvider
@@ -119,7 +121,6 @@ class FederationHostPolicyTest extends TestCase {
 			$url . ' is routable and must not be refused — over-refusing silently stops federation.'
 		);
 	}//end testRoutableAddressesAreAllowed()
-
 
 	/**
 	 * The dev-only allowlist re-enables a docker rig, and nothing more.
@@ -157,7 +158,6 @@ class FederationHostPolicyTest extends TestCase {
 		);
 	}//end testAllowlistIsExactAndNotABlanketPermit()
 
-
 	/**
 	 * The allowlist is matched case-insensitively, because hostnames are.
 	 */
@@ -168,7 +168,6 @@ class FederationHostPolicyTest extends TestCase {
 		$this->assertFalse($policy->isLocalUrl('http://NC-FED-1/api/directory'));
 	}//end testAllowlistIgnoresCaseAndSurroundingWhitespace()
 
-
 	/**
 	 * An empty allowlist is the production default and must permit nothing.
 	 */
@@ -178,4 +177,39 @@ class FederationHostPolicyTest extends TestCase {
 		$this->assertFalse($policy->isAllowlistedFederationHost('localhost'));
 		$this->assertFalse($policy->isAllowlistedFederationHost('nc-fed-1'));
 	}//end testEmptyAllowlistPermitsNothing()
+
+	/**
+	 * Allowlisted hosts are delegated to OpenRegister only on a rig that asks for it.
+	 *
+	 * @spec openspec/changes/archive/2026-12-05-opencatalogi-delegate-broadcast-to-or-webhooks/specs/federation/spec.md#requirement-dead-letter-visibility-fed-or-002
+	 *
+	 * @return array<string, array{0: string, 1: string, 2: bool}>
+	 */
+	public static function delegateProvider(): array {
+		return [
+			'production default' => ['', '', false],
+			'flag without an allowlist' => ['', 'true', false],
+			'allowlist without the flag' => ['nc-fed-1,nc-fed-2', '', false],
+			'allowlist, flag off' => ['nc-fed-1,nc-fed-2', 'false', false],
+			'allowlist, flag true' => ['nc-fed-1,nc-fed-2', 'true', true],
+			'allowlist, flag 1' => ['nc-fed-1', '1', true],
+			'allowlist, flag in capitals with spaces' => ['nc-fed-1', ' TRUE ', true],
+			'allowlist of spaces, flag true' => ['  ', 'true', false],
+		];
+	}//end delegateProvider()
+
+	/**
+	 * The delegate flag counts only while the allowlist is set, so production never opens private targets.
+	 *
+	 * @param string $allowlist The allowlist value.
+	 * @param string $delegate  The delegate flag value.
+	 * @param bool   $expected  Whether allowlisted hosts are delegated.
+	 *
+	 * @return void
+	 *
+	 * @dataProvider delegateProvider
+	 */
+	public function testAllowlistedHostsAreDelegatedOnlyOnARigThatAsks(string $allowlist, string $delegate, bool $expected): void {
+		$this->assertSame(expected: $expected, actual: $this->policy(allowlist: $allowlist, delegate: $delegate)->delegatesAllowlistedHosts());
+	}//end testAllowlistedHostsAreDelegatedOnlyOnARigThatAsks()
 }//end class

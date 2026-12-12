@@ -41,6 +41,7 @@ import type { APIRequestContext } from '@playwright/test'
  * never call a non-existent `saveObject`/`publish` REST verb here.
  */
 import { request } from '@playwright/test'
+import { randomBytes } from 'node:crypto'
 import { BASE_URL } from '../base-url.ts'
 
 // ⚠️ This module CREATES AND DELETES catalogs and publications. Its previous
@@ -66,6 +67,8 @@ export let REG_PUBLICATION: number | string = 14
 export let SCHEMA_PUBLICATION: number | string = 53
 export let SCHEMA_CATALOG: number | string = 54
 export let SCHEMA_USAGE_COUNTER: number | string = 56
+/** The publiccode schema (register.d/publiccode-software.json); null until resolved, as it has no dev-box id to fall back on. */
+export let SCHEMA_PUBLICCODE: number | string | null = null
 
 /**
  * The register the MANIFEST reads, which is not always the one above.
@@ -81,6 +84,17 @@ export let SCHEMA_USAGE_COUNTER: number | string = 56
  */
 export let REG_OPENCATALOGI: number | string = 14
 
+/**
+ * The transitions that bring a new (draft) publication to each later state, as
+ * the publication lifecycle in lib/Settings/publication_register.json declares them.
+ */
+const LIFECYCLE_PATHS: Record<string, string[]> = {
+	in_review: ['submit'],
+	approved: ['submit', 'approve'],
+	published: ['submit', 'approve', 'publish'],
+	archived: ['submit', 'approve', 'publish', 'archive'],
+}
+
 /** Stable slugs the OpenCatalogi register import uses (slug -> resolved id). */
 const REGISTER_SLUG = 'publication'
 const MANIFEST_REGISTER_SLUG = 'opencatalogi'
@@ -88,15 +102,23 @@ const SCHEMA_SLUGS = {
 	publication: 'publication',
 	catalog: 'catalog',
 	usageCounter: 'usageCounter',
+	publiccode: 'publiccode',
 }
 
 function OBJ(reg: number | string, schema: number | string, id?: string) {
 	return `/index.php/apps/openregister/api/objects/${reg}/${schema}${id ? `/${id}` : ''}`
 }
 
-/** A unique-per-run prefix so fixtures never collide and are easy to sweep. */
+/**
+ * A unique-per-run prefix so fixtures never collide and are easy to sweep.
+ *
+ * The random part comes from node:crypto: specs put the run id into the
+ * passwords of the accounts they create.
+ *
+ * @return {string} The run id.
+ */
 export function newRunId(): string {
-	return `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`
+	return `${Date.now().toString(36)}${randomBytes(2).toString('hex')}`
 }
 
 export interface SeededObject {
@@ -126,7 +148,13 @@ export class Fixtures {
 	async init(): Promise<void> {
 		this.ctx = await request.newContext({
 			baseURL: BASE,
-			httpCredentials: { username: ADMIN_USER, password: ADMIN_PASS },
+			// Always: Nextcloud's 401 carries no WWW-Authenticate challenge, so a
+			// challenge-only context reads anonymously and finds no admin-only schema.
+			httpCredentials: {
+				username: ADMIN_USER,
+				password: ADMIN_PASS,
+				send: 'always',
+			},
 			extraHTTPHeaders: {
 				'OCS-APIRequest': 'true',
 				'Content-Type': 'application/json',
@@ -189,6 +217,8 @@ export class Fixtures {
 			SCHEMA_CATALOG = resolved.get(SCHEMA_SLUGS.catalog)!
 		if (resolved.has(SCHEMA_SLUGS.usageCounter))
 			SCHEMA_USAGE_COUNTER = resolved.get(SCHEMA_SLUGS.usageCounter)!
+		if (resolved.has(SCHEMA_SLUGS.publiccode))
+			SCHEMA_PUBLICCODE = resolved.get(SCHEMA_SLUGS.publiccode)!
 
 		// FAIL HERE, not at the create. A slug that did not resolve leaves a
 		// hardcoded id in place, and that id belongs to somebody. Better to
@@ -364,12 +394,70 @@ export class Fixtures {
 		register: number | string = REG_PUBLICATION,
 	): Promise<SeededObject> {
 		const title = this.label(name)
-		return this.create(register, SCHEMA_PUBLICATION, {
+		// A publication starts in draft: OpenRegister refuses any other initial
+		// state. A fixture asked for in a later state is created in draft and walked
+		// there through the lifecycle's own transitions, as an editor would.
+		const { status, ...fields } = extra
+		const seeded = await this.create(register, SCHEMA_PUBLICATION, {
 			title,
 			summary: `Fixture publication for ${this.prefix}`,
 			description: 'Created by the OpenCatalogi deep e2e workflow suite.',
+			...fields,
+		})
+		const target = typeof status === 'string' ? status : 'draft'
+		if (target === 'draft') {
+			return seeded
+		}
+		const publicationDate =
+			typeof fields.publicationDate === 'string'
+				? fields.publicationDate
+				: new Date().toISOString()
+		const path = LIFECYCLE_PATHS[target]
+		if (path === undefined) {
+			throw new Error(`createPublication(): no lifecycle path to "${target}"`)
+		}
+		let raw = seeded.raw
+		for (const action of path) {
+			const data = action === 'publish' ? { publicationDate } : {}
+			const res = await this.ctx.post(
+				`/index.php/apps/openregister/api/objects/${seeded.id}/transition`,
+				{ data: { action, data } },
+			)
+			if (!res.ok()) {
+				throw new Error(
+					`createPublication(): ${action} towards "${target}" failed: ${res.status()} ${await res.text()}`,
+				)
+			}
+			raw = await res.json()
+		}
+		return { ...seeded, raw }
+	}
+
+	/**
+	 * Create a publiccode component in the publication register.
+	 *
+	 * The schema identifies a component by `name` and `url`, so the label goes
+	 * in `name`; the tracked-id pass of {@link cleanupAll} removes it.
+	 *
+	 * @param name  Name suffix, prefixed with the run label.
+	 * @param extra Extra fields merged into the object.
+	 */
+	async createPubliccode(
+		name: string,
+		extra: Record<string, unknown> = {},
+	): Promise<SeededObject> {
+		if (SCHEMA_PUBLICCODE === null) {
+			throw new Error(
+				`Fixtures.createPubliccode(): register "${REGISTER_SLUG}" carries no publiccode schema.`,
+			)
+		}
+		const label = this.label(name)
+		const seeded = await this.create(REG_PUBLICATION, SCHEMA_PUBLICCODE, {
+			name: label,
+			url: `https://example.org/${this.prefix}/${encodeURIComponent(name)}`,
 			...extra,
 		})
+		return { ...seeded, title: label }
 	}
 
 	/**
@@ -399,7 +487,9 @@ export class Fixtures {
 		count: number,
 		extra: Record<string, unknown> = {},
 	): Promise<SeededObject> {
-		return this.create(REG_OPENCATALOGI, SCHEMA_USAGE_COUNTER, {
+		// The usage report and the publication page read usageCounter from the
+		// `publication` register (src/manifest.json), so the counter goes there.
+		return this.create(REG_PUBLICATION, SCHEMA_USAGE_COUNTER, {
 			publication: publicationId,
 			kind,
 			count,
@@ -418,6 +508,7 @@ export class Fixtures {
 	 * @param id
 	 * @param fileName
 	 * @param content
+	 * @param share Whether the file is shared (made public) on upload.
 	 */
 	async attachFile(
 		register: number | string,
@@ -425,9 +516,10 @@ export class Fixtures {
 		id: string,
 		fileName: string,
 		content: string,
+		share = false,
 	): Promise<number> {
 		const res = await this.ctx.post(`${OBJ(register, schema, id)}/files`, {
-			data: { name: fileName, content },
+			data: { name: fileName, content, share },
 		})
 		if (!res.ok()) {
 			throw new Error(

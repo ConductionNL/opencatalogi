@@ -7,53 +7,49 @@ import {
 	CnPageRenderer,
 	CnRelationshipGraph,
 	CnTreeView,
+	createLeanWebHistory,
 	defaultPageTypes,
 	registerBuiltinDashboardWidgets,
 	registerDashboardWidget,
 	registerIcons,
 	registerTranslations,
 } from '@conduction/nextcloud-vue'
-// Font Awesome setup
-import { library } from '@fortawesome/fontawesome-svg-core'
-import { fab } from '@fortawesome/free-brands-svg-icons'
-import { far } from '@fortawesome/free-regular-svg-icons'
-import { fas } from '@fortawesome/free-solid-svg-icons'
-import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome'
-import VueMarkdownEditor from '@kangc/v-md-editor'
 import enUS from '@kangc/v-md-editor/lib/lang/en-US.js'
-import githubTheme from '@kangc/v-md-editor/lib/theme/github.js'
-import { loadState } from '@nextcloud/initial-state'
 import {
 	loadTranslations,
 	translatePlural as n,
 	translate as t,
 } from '@nextcloud/l10n'
 import { generateUrl } from '@nextcloud/router'
-import hljs from 'highlight.js'
 import { createApp, h } from 'vue'
 import { createRouter, createWebHistory } from 'vue-router'
 import App from './App.vue'
+import AnnualReportWidget from './components/widgets/AnnualReportWidget.vue'
 import AuditTrailWidget from './components/widgets/AuditTrailWidget.vue'
+import MetadataSuggestionsWidget from './components/widgets/MetadataSuggestionsWidget.vue'
+import NationalAnnounceWidget from './components/widgets/NationalAnnounceWidget.vue'
+import PlainSummaryDraftWidget from './components/widgets/PlainSummaryDraftWidget.vue'
+import PublicationAttachmentsWidget from './components/widgets/PublicationAttachmentsWidget.vue'
+import PublicationLanguagesWidget from './components/widgets/PublicationLanguagesWidget.vue'
+import PublicationQualityWidget from './components/widgets/PublicationQualityWidget.vue'
+import PublicationTablesWidget from './components/widgets/PublicationTablesWidget.vue'
+import PublicationVisibilityWidget from './components/widgets/PublicationVisibilityWidget.vue'
 import ThemePreviewWidget from './components/widgets/ThemePreviewWidget.vue'
 import appIcons from './icons.js'
 import bundledManifest from './manifest.json'
 import menuLayout from './menu-layout.json'
 import pinia from './pinia.js'
 import customComponents from './registry.js'
+import { resolveManifestSentinelsSync } from './services/manifestSentinels.js'
+import { translateActionLabels } from './services/translateActionLabels.js'
 
 // gridstack v12 sizes dashboard items with `width: var(--gs-column-width)`.
 // Without this stylesheet every dashboard item renders 0 px wide, with no
 // error and correct heights — the height comes from JS, the width from CSS.
 import 'gridstack/dist/gridstack.min.css'
-// Library CSS — must be explicit import (webpack tree-shakes side-effect imports from aliased packages)
-import '@conduction/nextcloud-vue/css/index.css'
-// Bump vue-select's dropdown z-index above NcDialog's modal — see the file's
-// own comment for the upstream stacking-order bug this compensates for.
-import './css/vue-select-dialog-z-fix.css'
-import '@kangc/v-md-editor/lib/style/base-editor.css'
-import '@kangc/v-md-editor/lib/theme/style/github.css'
-library.add(fas, fab, far)
-
+// Library CSS is not imported here: the build copies it to css/nextcloud-vue.css
+// and each page that loads the -shared-nc-vue chunk links it, so the browser
+// keeps it parsed between loads instead of the bundle inserting ~1.1 MB of text.
 // The runtime public path is now set by webpack itself (`output.publicPath:
 // 'auto'` in webpack.config.js), which derives it from the loading script's own
 // URL. That covers ALL SEVEN entry points; the previous
@@ -83,6 +79,100 @@ registerDashboardWidget('audit-trail', {
 	defaultContent: {},
 	displayName: 'Audit trail',
 	icon: 'History',
+	surfaces: ['detail-page'],
+})
+// The Announce action on the publication page (woo-national-delivery-repair,
+// REQ-WND-004): the only screen that calls POST /api/publications/announce.
+registerDashboardWidget('national-announce', {
+	renderer: NationalAnnounceWidget,
+	form: null,
+	defaultContent: {},
+	displayName: 'Official notice',
+	icon: 'Bullhorn',
+	surfaces: ['detail-page'],
+})
+// Publish now, withdraw with a reason, publish again
+// (publications-publish-and-withdraw-action, REQ-PPW-001..004): the screen
+// for GET .../visibility and POST .../publish, .../withdraw.
+registerDashboardWidget('publication-visibility', {
+	renderer: PublicationVisibilityWidget,
+	form: null,
+	defaultContent: {},
+	displayName: 'Publication status',
+	icon: 'EyeOutline',
+	surfaces: ['detail-page'],
+})
+// The pending metadata suggestions with Accept, Reject and Ask Hermiq
+// (woo-metadata-suggestions, REQ-WMS-002..004): the screen for
+// GET/POST .../metadata-suggestions and POST /api/metadata-suggestions/{id}/accept|reject.
+registerDashboardWidget('metadata-suggestions', {
+	renderer: MetadataSuggestionsWidget,
+	form: null,
+	defaultContent: {},
+	displayName: 'Metadata suggestions',
+	icon: 'LightbulbOnOutline',
+	surfaces: ['detail-page'],
+})
+// Per enabled language what is translated, with Translate in the editor
+// (publication-translations REQ-PTR-004, board OcPublication).
+registerDashboardWidget('publication-languages', {
+	renderer: PublicationLanguagesWidget,
+	form: null,
+	defaultContent: {},
+	displayName: 'Languages',
+	icon: 'Translate',
+	surfaces: ['detail-page'],
+})
+// Draft a plain language summary with the text assistant and accept it
+// (publication-plain-language-and-translation, REQ-PPL-002).
+registerDashboardWidget('plain-summary-draft', {
+	renderer: PlainSummaryDraftWidget,
+	form: null,
+	defaultContent: {},
+	displayName: 'Plain language summary',
+	icon: 'FileDocument',
+	surfaces: ['detail-page'],
+})
+// The metadata-quality score and the missing fields, before publishing
+// (capability-rows-close-gaps task 2.5, PQM-001): the screen for
+// GET /api/catalogs/{slug}/publications/{id}/quality.
+registerDashboardWidget('publication-quality', {
+	renderer: PublicationQualityWidget,
+	form: null,
+	defaultContent: {},
+	displayName: 'Metadata quality',
+	icon: 'ChartBar',
+	surfaces: ['detail-page'],
+})
+// Generate annual report on the publications report (woo-annual-report,
+// REQ-WAR-002): renders OpenRegister's woo-jaarverslag template, offered only
+// when OpenRegister can generate it (GET /api/reports/annual).
+registerDashboardWidget('annual-report', {
+	renderer: AnnualReportWidget,
+	form: null,
+	defaultContent: {},
+	displayName: 'Woo annual report',
+	icon: 'FileChart',
+	surfaces: ['app-dashboard'],
+})
+// The publication's attachments with Add attachment, which opens the app's
+// upload dialog (publication-attachment-upload-dialog, board OcAddAttachment).
+registerDashboardWidget('publication-attachments', {
+	renderer: PublicationAttachmentsWidget,
+	form: null,
+	defaultContent: { maxDisplay: 100 },
+	displayName: 'Attachments',
+	icon: 'FolderOutline',
+	surfaces: ['detail-page'],
+})
+// The publication's published tables: Publish as table on CSV attachments and
+// the editable data dictionary of each table (REQ-ODT-001, REQ-ODT-003).
+registerDashboardWidget('publication-tables', {
+	renderer: PublicationTablesWidget,
+	form: null,
+	defaultContent: {},
+	displayName: 'Tables',
+	icon: 'TableColumn',
 	surfaces: ['detail-page'],
 })
 // `theme-preview` is registered with the local `ThemePreviewWidget` adapter,
@@ -130,9 +220,6 @@ registerDashboardWidget('file-manager', {
 	icon: 'Folder',
 	surfaces: ['detail-page'],
 })
-
-VueMarkdownEditor.use(githubTheme, { Hljs: hljs })
-VueMarkdownEditor.lang.use('en-US', enUS)
 
 // Register library-side icon set + lib translations once at bootstrap.
 registerIcons(appIcons)
@@ -190,73 +277,38 @@ const fragments = fragmentCtx
 const mergedManifest = buildManifest(bundledManifest, fragments, menuLayout)
 
 /**
- * Synchronously substitute every `@resolve:<key>` sentinel under
- * `pages[].config` with the matching IAppConfig value surfaced as
- * initial-state by UiController. This MUST run before the router and the
- * CnAppRoot `manifest` prop are built: the library's async `useAppManifest`
- * resolver only updates the manifest AFTER first paint, by which time
- * CnIndexPage has already registered its object-type from the (then still
- * unresolved) config and self-fetched the 404 `@resolve:...` URL. Resolving
- * up-front guarantees every page renders with real register/schema ids from
- * the very first mount. Unknown / unset keys are left untouched.
+ * Translate each page's `config.notFoundRouteLabel`. CnPageRenderer spreads
+ * config onto the page as is, so a label set there would otherwise stay in
+ * English inside the library's translated "Back to {page}".
  *
- * @param {object} manifest The merged manifest.
- * @return {object} A new manifest with sentinels substituted in pages[].config.
+ * @param {object} manifest The manifest.
+ * @return {object} A new manifest with the labels translated.
  */
-function resolveManifestSentinelsSync(manifest) {
-	const SENTINEL = /^@resolve:([a-z][a-z0-9_-]*)$/
-	const cache = new Map()
-	const lookup = (key) => {
-		if (cache.has(key)) {
-			return cache.get(key)
-		}
-		let value = null
-		try {
-			const v = loadState('opencatalogi', key, null)
-			if (v !== undefined && v !== null && v !== '') {
-				value = v
-			}
-		} catch (e) {
-			value = null
-		}
-		cache.set(key, value)
-		return value
-	}
-	const substitute = (node) => {
-		if (Array.isArray(node)) {
-			return node.map(substitute)
-		}
-		if (node !== null && typeof node === 'object') {
-			const out = {}
-			for (const [k, v] of Object.entries(node)) {
-				out[k] = substitute(v)
-			}
-			return out
-		}
-		if (typeof node === 'string') {
-			const m = node.match(SENTINEL)
-			if (m) {
-				const resolved = lookup(m[1])
-				return resolved !== null ? resolved : node
-			}
-		}
-		return node
-	}
+function translateNotFoundRouteLabels(manifest) {
 	const pages = Array.isArray(manifest.pages) ? manifest.pages : []
 	return {
 		...manifest,
 		pages: pages.map((page) =>
-			page
-			&& typeof page === 'object'
-			&& page.config
-			&& typeof page.config === 'object'
-				? { ...page, config: substitute(page.config) }
+			typeof page?.config?.notFoundRouteLabel === 'string'
+				? {
+						...page,
+						config: {
+							...page.config,
+							notFoundRouteLabel: t(
+								'opencatalogi',
+								page.config.notFoundRouteLabel,
+							),
+						},
+					}
 				: page,
 		),
 	}
 }
 
-const resolvedManifest = resolveManifestSentinelsSync(mergedManifest)
+const resolvedManifest = translateActionLabels(
+	translateNotFoundRouteLabels(resolveManifestSentinelsSync(mergedManifest)),
+	(key) => t('opencatalogi', key),
+)
 
 /**
  * Build the vue-router config from the manifest. Each manifest page becomes
@@ -310,7 +362,8 @@ function routerBase() {
 }
 
 const router = createRouter({
-	history: createWebHistory(routerBase()),
+	// The lean history saves the scroll position without a forced layout when the page is left.
+	history: createLeanWebHistory(createWebHistory, routerBase()),
 	routes: routesFromManifest(resolvedManifest),
 })
 
@@ -339,10 +392,8 @@ app.config.globalProperties.$vMdEditorLang = 'en-US'
 app.config.globalProperties.$vMdEditorLangConfig = { 'en-US': enUS }
 
 app.mixin({ methods: { t, n } })
-app.use(VueMarkdownEditor)
 app.use(pinia)
 app.use(router)
-app.component('FontAwesomeIcon', FontAwesomeIcon)
 
 // ⚠️ Vue 2's `$mount('#content')` REPLACED the matched element; Vue 3's
 // `mount()` renders INSIDE it. `templates/index.php` emits

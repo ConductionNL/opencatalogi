@@ -1,14 +1,17 @@
+<!--
+  - SPDX-FileCopyrightText: 2025 Conduction B.V. <info@conduction.nl>
+  - SPDX-License-Identifier: EUPL-1.2
+-->
 <script setup>
 import { EventBus } from '../../eventBus.js'
 import { catalogStore, navigationStore, objectStore } from '../../store/store.js'
 </script>
 
 <template>
-	<NcDialog
+	<CnDialog
 		v-if="navigationStore.modal === 'viewObject'"
 		:name="getModalTitle()"
 		size="large"
-		:canClose="true"
 		@update:open="handleDialogClose">
 		<template #name>
 			<div class="dialog__name">
@@ -172,6 +175,13 @@ import { catalogStore, navigationStore, objectStore } from '../../store/store.js
 				<div v-else class="tabContainer">
 					<AppTabs v-model="activeTab" contentClass="mt-3" justified>
 						<AppTab :title="t('opencatalogi', 'Properties')" active>
+							<TranslationLanguageSwitch
+								v-if="translatable"
+								:languages="editLanguages"
+								:modelValue="editLanguage"
+								:outdated="editLanguageOutdated"
+								:disabled="isSaving"
+								@update:modelValue="setEditLanguage" />
 							<PropertiesPanel
 								v-bind="propertiesPanelBindings"
 								@update:selectedProperty="selectedProperty = $event"
@@ -416,6 +426,11 @@ import { catalogStore, navigationStore, objectStore } from '../../store/store.js
 												</th>
 												<th
 													scope="col"
+													class="tableColumnConstrained table-row-text">
+													{{ t('opencatalogi', 'Text') }}
+												</th>
+												<th
+													scope="col"
 													class="table-row-actions">
 													<span class="hidden-visually">{{
 														t('opencatalogi', 'Actions')
@@ -657,6 +672,15 @@ import { catalogStore, navigationStore, objectStore } from '../../store/store.js
 														</div>
 													</div>
 												</td>
+												<td
+													class="tableColumnConstrained table-row-text"
+													:title="
+														attachmentTextReason(
+															attachment,
+														)
+													">
+													{{ attachmentText(attachment) }}
+												</td>
 												<td class="table-row-actions">
 													<NcActions
 														v-if="
@@ -687,6 +711,28 @@ import { catalogStore, navigationStore, objectStore } from '../../store/store.js
 																t(
 																	'opencatalogi',
 																	'View',
+																)
+															}}
+														</NcActionButton>
+														<NcActionButton
+															v-if="
+																canReadAttachmentAgain(
+																	attachment,
+																)
+															"
+															@click="
+																readAttachmentAgain(
+																	attachment,
+																)
+															">
+															<template #icon>
+																<TextRecognition
+																	:size="20" />
+															</template>
+															{{
+																t(
+																	'opencatalogi',
+																	'Read again',
 																)
 															}}
 														</NcActionButton>
@@ -906,18 +952,21 @@ import { catalogStore, navigationStore, objectStore } from '../../store/store.js
 				}}
 			</NcButton>
 		</template>
-	</NcDialog>
+	</CnDialog>
 </template>
 
 <script>
-import { CnMetadataTab, validateValue } from '@conduction/nextcloud-vue'
+import { CnDialog, CnMetadataTab, dispatchObjectsChanged, validateValue } from '@conduction/nextcloud-vue'
+import { getRequestToken } from '@nextcloud/auth'
+import { showError, showSuccess } from '@nextcloud/dialogs'
+import { translate as t } from '@nextcloud/l10n'
+import { generateUrl } from '@nextcloud/router'
 import {
 	NcActionButton,
 	NcActions,
 	NcButton,
 	NcCheckboxRadioSwitch,
 	NcCounterBubble,
-	NcDialog,
 	NcEmptyContent,
 	NcLoadingIcon,
 	NcNoteCard,
@@ -938,14 +987,245 @@ import Pencil from 'vue-material-design-icons/Pencil.vue'
 import Publish from 'vue-material-design-icons/Publish.vue'
 import PublishOff from 'vue-material-design-icons/PublishOff.vue'
 import Tag from 'vue-material-design-icons/Tag.vue'
+import TextRecognition from 'vue-material-design-icons/TextRecognition.vue'
 import Upload from 'vue-material-design-icons/Upload.vue'
 import PaginationComponent from '../../components/PaginationComponent.vue'
 import PropertiesPanel from '../../components/PropertiesPanel.vue'
 import PublishedIcon from '../../components/PublishedIcon.vue'
 import AppTab from '../../components/tabs/AppTab.vue'
 import AppTabs from '../../components/tabs/AppTabs.vue'
+import TranslationLanguageSwitch from '../../components/TranslationLanguageSwitch.vue'
+import {
+	fetchAttachmentReadings,
+	readingLabel,
+	readingReason,
+	requestReadAgain,
+} from '../../services/attachmentReading.js'
+import { fileSizeLabel } from '../../services/fileSizeLabel.js'
+import { focusFirstTab } from '../../services/focusAfterCreate.js'
+import { formValue } from '../../services/formValue.js'
+import { fetchPublicationOrganisations } from '../../services/publicationOrganisations.js'
+import {
+	hasTranslatableFields,
+	outdatedFields,
+	publicationLanguagesFrom,
+	SOURCE_LANGUAGE,
+	takeRequestedEditorLanguage,
+	translationItem,
+	translationPayload,
+	translationSaveOptions,
+	translationSchema,
+} from '../../services/publicationTranslations.js'
+import { registerSchemaIdsOf } from '../../services/registerSchemaIds.js'
+import { sortOptionsByLabel } from '../../services/sortOptionsByLabel.js'
+import { announceObjectCreated } from '../../services/walkthroughSignals.js'
+import { editableFormData, initialCatalog } from './objectFormCopy.js'
+import {
+	findSchemaByAnyId,
+	metadataRows,
+	objectDisplayName,
+	objectSchemaName,
+	referencedSchema,
+	referencedSchemaProperties,
+} from './objectMetadata.js'
+import {
+	buildObjectPayload,
+	cleanFormValues,
+	isEmptyValue,
+	offersPublishAction,
+	propertyErrors,
+	withSchemaFillValues,
+} from './objectPayload.js'
+import { relationFieldOverrides } from './relationFields.js'
 
 import '@toast-ui/editor/dist/toastui-editor.css'
+
+/**
+ * A list from an upload dialog event, or an empty list when it has none.
+ *
+ * @param {object|null} payload - The event payload
+ * @param {string} key - The list's key
+ * @return {Array} The list
+ */
+function payloadList(payload, key) {
+	return Array.isArray(payload && payload[key]) ? payload[key] : []
+}
+
+/**
+ * A tag list with the tag added once; a missing list starts empty.
+ *
+ * @param {Array<string>|*} list - The tag list
+ * @param {string} tag - The tag
+ * @return {Array<string>} The list with the tag
+ */
+function withTag(list, tag) {
+	const current = Array.isArray(list) ? list : []
+	return current.includes(tag) ? current : [...current, tag]
+}
+
+/**
+ * The cleared value of a schema property: an empty array or object for
+ * containers, null otherwise.
+ *
+ * @param {object} schemaProperty - The schema property
+ * @return {Array|object|null} The cleared value
+ */
+function clearedValue(schemaProperty) {
+	if (schemaProperty.type === 'array') return []
+	if (schemaProperty.type === 'object') return {}
+	return null
+}
+
+/**
+ * Add the properties flagged `required: true` to the required keys.
+ *
+ * @param {Set<string>} set - The required keys, changed in place
+ * @param {object} props - The schema properties
+ * @return {void}
+ */
+function addFlaggedRequired(set, props) {
+	for (const [key, prop] of Object.entries(props)) {
+		if (prop && prop.required === true) set.add(key)
+	}
+}
+
+/**
+ * Whether a required value is missing: blank or an empty array.
+ *
+ * @param {*} value - The value
+ * @return {boolean} True when missing
+ */
+function isMissingValue(value) {
+	if (value === null || value === undefined || value === '') return true
+	return Array.isArray(value) && value.length === 0
+}
+
+/**
+ * A filter that keeps the first schema per id.
+ *
+ * @return {Function} The filter
+ */
+function firstPerId() {
+	const seenIds = new Set()
+	return (schema) => {
+		const key = String(schema.id)
+		if (seenIds.has(key)) return false
+		seenIds.add(key)
+		return true
+	}
+}
+
+/**
+ * Whether a property name marks it as immutable, readonly or constant
+ * (case insensitive).
+ *
+ * @param {string} key - The property key
+ * @return {boolean} True when the name says so
+ */
+function hasImmutableName(key) {
+	const immutablePatterns = ['immutable', 'readonly', 'constant']
+	return immutablePatterns.some((pattern) => key.toLowerCase().includes(pattern))
+}
+
+/**
+ * Whether a schema property is flagged read-only or immutable.
+ *
+ * @param {object} schemaProperty - The schema property
+ * @return {boolean} True when flagged
+ */
+function isReadOnlyProperty(schemaProperty) {
+	return schemaProperty.readOnly === true || schemaProperty.immutable === true
+}
+
+/**
+ * The fetch options of a save: a translation of one language through
+ * OpenRegister's target-language header, else the object as JSON.
+ *
+ * @param {{objectData: object, method: string, language?: string}} request - The request
+ * @return {object} The fetch options
+ */
+function saveOptions({ objectData, method, language }) {
+	if (language) {
+		return translationSaveOptions(objectData, language, getRequestToken())
+	}
+	return {
+		method,
+		headers: {
+			'Content-Type': 'application/json',
+			requesttoken: getRequestToken(),
+		},
+		body: JSON.stringify(objectData),
+	}
+}
+
+/**
+ * Whether a schema title can be shown: a non-blank string that is not the
+ * "new" placeholder.
+ *
+ * @param {unknown} title - The title
+ * @return {boolean} True when usable
+ */
+function isUsableTitle(title) {
+	return Boolean(
+		title
+		&& typeof title === 'string'
+		&& title.trim() !== ''
+		&& title.trim().toLowerCase() !== 'new',
+	)
+}
+
+/**
+ * Whether an editor instance offers a method.
+ *
+ * @param {object|null|undefined} editorInstance - The editor
+ * @param {string} name - The method name
+ * @return {boolean} True when it does
+ */
+function hasEditorMethod(editorInstance, name) {
+	return Boolean(editorInstance) && typeof editorInstance[name] === 'function'
+}
+
+/**
+ * The content of a markdown editor: its markdown, else its HTML, else the
+ * value itself when it is text.
+ *
+ * @param {object|string|null|undefined} editorInstance - The editor or a text value
+ * @return {string} The content
+ */
+function editorContent(editorInstance) {
+	if (hasEditorMethod(editorInstance, 'getMarkdown')) {
+		return editorInstance.getMarkdown()
+	}
+	if (hasEditorMethod(editorInstance, 'getHTML')) {
+		return editorInstance.getHTML()
+	}
+	return typeof editorInstance === 'string' ? editorInstance : ''
+}
+
+/**
+ * A date value as a Date, or null when there is none.
+ *
+ * @param {string|null|undefined} value - The date
+ * @return {Date|null} The date
+ */
+function optionalDate(value) {
+	return value ? new Date(value) : null
+}
+
+/**
+ * Whether an object is live: published by now and not depublished yet.
+ *
+ * @param {object} object - The object
+ * @param {Date} now - The current time
+ * @return {boolean} True when live
+ */
+function isLiveNow(object, now) {
+	const published = optionalDate(object.publicationDate)
+	const depublished = optionalDate(object.depublicationDate)
+
+	// Currently live: published in the past and not yet depublished
+	return !!(published && published <= now && (!depublished || depublished > now))
+}
 
 /**
  * @spec openspec/specs/generic-object-modals/spec.md
@@ -953,7 +1233,8 @@ import '@toast-ui/editor/dist/toastui-editor.css'
 export default {
 	name: 'ViewObject',
 	components: {
-		NcDialog,
+		TranslationLanguageSwitch,
+		CnDialog,
 		NcButton,
 		NcNoteCard,
 		NcCounterBubble,
@@ -976,6 +1257,7 @@ export default {
 		ContentSaveOutline,
 		LockOutline,
 		Tag,
+		TextRecognition,
 		FormatListChecks,
 		Publish,
 		PublishOff,
@@ -991,6 +1273,13 @@ export default {
 		return {
 			activeTab: 0,
 			formData: {}, // Ensure this is always an object, never an array
+			// publication-translations REQ-PTR-003: the language being edited,
+			// the languages offered, the object with every translation and the
+			// object's translation status rows.
+			editLanguage: 'nl',
+			editLanguages: ['nl'],
+			allTranslations: null,
+			translationStatus: null,
 			selectedProperty: null,
 			isSaving: false,
 
@@ -1002,6 +1291,11 @@ export default {
 			publishLoading: [],
 			depublishLoading: [],
 			fileIdsLoading: [],
+			// scanned-attachments-become-searchable REQ-SOCR-004: whether search
+			// can read each attachment, by file id, and whether the editor may
+			// ask for a new reading.
+			attachmentReadings: {},
+			canReadAgain: false,
 			filesCurrentPage: 1,
 			filesPerPage: 500,
 			// Page size options matching PaginationComponent
@@ -1035,6 +1329,11 @@ export default {
 			},
 
 			tagsLoading: false,
+
+			// The Organisation picker: the user's own organisations, or all of
+			// them for an administrator (REQ-SHO-102). Null until loaded, so the
+			// picker keeps its default options rather than offering none.
+			organisationOptions: null,
 		}
 	},
 
@@ -1042,6 +1341,28 @@ export default {
 		/** @spec openspec/changes/retrofit-2026-05-26-object-modals/tasks.md#task-1 */
 		currentObject() {
 			return objectStore.getActiveObject('publication')
+		},
+
+		/**
+		 * Whether this edit can switch language: an existing object whose
+		 * schema declares translatable fields (REQ-PTR-003).
+		 *
+		 * @return {boolean}
+		 * @spec openspec/changes/archive/2026-11-24-publication-translations/specs/publications/spec.md#requirement-an-editor-writes-a-translation-on-the-edit-page-req-ptr-003
+		 */
+		translatable() {
+			return !this.isNewObject && hasTranslatableFields(this.resolvedSchema)
+		},
+
+		/**
+		 * The translatable fields whose Dutch changed since they were
+		 * translated into the language being edited.
+		 *
+		 * @return {Array<string>}
+		 * @spec openspec/changes/archive/2026-11-24-publication-translations/specs/publications/spec.md#requirement-an-editor-writes-a-translation-on-the-edit-page-req-ptr-003
+		 */
+		editLanguageOutdated() {
+			return outdatedFields(this.translationStatus, this.editLanguage)
 		},
 
 		/** @spec openspec/changes/retrofit-2026-05-26-object-modals/tasks.md#task-1 */
@@ -1064,48 +1385,42 @@ export default {
 				)
 			}
 			const schemaRef = this.currentObject?.['@self']?.schema
-			if (!schemaRef) return null
-
-			// `@self.schema` is the full embedded schema object when the API
-			// extends it; prefer it directly so we keep `properties`.
-			if (typeof schemaRef === 'object' && schemaRef.properties) {
-				return schemaRef
-			}
-
-			// Fall back to looking up by id/uuid in availableSchemas. The id
-			// in @self.schema arrives as a string (e.g. "1") while
-			// availableSchemas[i].id is a number — match on both id and uuid
-			// using loose comparison, plus slug as a last resort.
-			const schemaId =
-				typeof schemaRef === 'object'
-					? (schemaRef.id ?? schemaRef.uuid ?? schemaRef.slug)
-					: schemaRef
-			if (schemaId === null || schemaId === undefined || schemaId === '')
-				return null
-			const idStr = String(schemaId)
-			return (
-				objectStore.availableSchemas.find(
-					(schema) =>
-						String(schema.id) === idStr
-						|| String(schema.uuid) === idStr
-						|| String(schema.slug) === idStr,
-				) || null
-			)
+			return referencedSchema(schemaRef, objectStore.availableSchemas)
 		},
 
 		/**
 		 * Per-property cell-config overrides forwarded into CnPropertiesTab → CnPropertyValueCell.
 		 * Only properties that need runtime-driven options (e.g. `themes` from objectStore) need entries here.
+		 * Relation properties to the object's own schema (`replaces`, `amends`, ...) become pickers over
+		 * the objects of the same register and schema.
 		 */
-		/** @spec openspec/changes/retrofit-2026-05-26-object-modals/tasks.md#task-1 */
+		/**
+		 * @spec openspec/changes/retrofit-2026-05-26-object-modals/tasks.md#task-1
+		 * @spec openspec/changes/publication-relations-place-and-source-ids/tasks.md#task-1.4
+		 */
 		propertyOverrides() {
-			return {
+			const register = this.isNewObject
+				? (this.selectedRegister?.id ?? null)
+				: (this.currentObject?.['@self']?.register ?? null)
+			const overrides = {
+				...relationFieldOverrides(this.resolvedSchema, register),
 				themes: {
 					widget: 'select',
 					selectOptions: this.themeOptions,
 					selectMultiple: true,
 				},
 			}
+			// The Organisation picker offers the user's own organisations, all
+			// of them for an administrator (REQ-SHO-102); until they are read
+			// the field keeps its default options.
+			if (Array.isArray(this.organisationOptions)) {
+				overrides.organization = {
+					widget: 'select',
+					selectOptions: this.organisationOptions,
+					selectMultiple: false,
+				}
+			}
+			return overrides
 		},
 
 		/**
@@ -1115,68 +1430,10 @@ export default {
 		/** @spec openspec/changes/retrofit-2026-05-26-object-modals/tasks.md#task-1 */
 		metadataExtraRows() {
 			if (!this.currentObject) return []
-			const obj = this.currentObject
-
-			const register = obj['@self']?.register
-			let registerDisplay = 'Not set'
-			if (register) {
-				if (typeof register === 'object') {
-					registerDisplay =
-						register.title || register.name || register.id || register
-				} else {
-					const availableRegister = objectStore.availableRegisters.find(
-						(r) => r.id === register,
-					)
-					registerDisplay = availableRegister?.title || register
-				}
-			}
-
-			const schema = obj['@self']?.schema
-			let schemaDisplay = 'Not set'
-			if (schema) {
-				if (typeof schema === 'object') {
-					schemaDisplay =
-						schema.title || schema.name || schema.id || schema
-				} else {
-					const availableSchema = objectStore.availableSchemas.find(
-						(s) => s.id === schema,
-					)
-					schemaDisplay = availableSchema?.title || schema
-				}
-			}
-
-			const locked = obj['@self']?.locked
-			let lockedDisplay = 'Not locked'
-			if (locked) {
-				if (typeof locked === 'object') {
-					const lockedBy = locked.lockedBy || 'Unknown user'
-					const lockedAt = locked.lockedAt
-						? new Date(locked.lockedAt).toLocaleString()
-						: 'Unknown time'
-					const proc = locked.process ? ` (${locked.process})` : ''
-					lockedDisplay = `Locked by ${lockedBy} at ${lockedAt}${proc}`
-				} else {
-					lockedDisplay = 'Locked'
-				}
-			}
-
-			const fmtDate = (v, fallback) =>
-				v ? new Date(v).toLocaleString() : fallback
-
-			return [
-				['ID', obj.id || 'Not set'],
-				['Version', obj['@self']?.version || 'Not set'],
-				['Register', registerDisplay],
-				['Schema', schemaDisplay],
-				['Locked', lockedDisplay],
-				['Created', fmtDate(obj['@self']?.created, 'Not set')],
-				['Updated', fmtDate(obj['@self']?.updated, 'Not set')],
-				['Published', fmtDate(obj['@self']?.published, 'Not published')],
-				[
-					'Depublished',
-					fmtDate(obj['@self']?.depublished, 'Not depublished'),
-				],
-			]
+			return metadataRows(this.currentObject, {
+				registers: objectStore.availableRegisters,
+				schemas: objectStore.availableSchemas,
+			})
 		},
 
 		// Files tab computed properties
@@ -1250,38 +1507,51 @@ export default {
 				return []
 			}
 
-			const fullCatalog = objectStore
-				.getCollection('catalog')
-				.results.find(
-					(catalog) =>
-						String(catalog.id) === String(this.selectedCatalog.id),
-				)
+			const fullCatalog = findCatalog(this.selectedCatalog.id)
 			if (!fullCatalog) {
 				return []
 			}
 
-			// Catalog.registers arrives as a string array (`["1"]`) while
-			// `register.id` from OpenRegister is numeric — `.includes` uses
-			// strict equality so the raw check would drop every match and
-			// leave the modal stalled on the empty-state (WOO-527 followup).
-			const selectedCatalogRegisterIds = (fullCatalog.registers || []).map(
-				String,
-			)
+			const selectedCatalogRegisterIds = registerIdsOf(fullCatalog)
 
 			return objectStore.availableRegisters
 				.filter((register) =>
 					selectedCatalogRegisterIds.includes(String(register.id)),
 				)
-				.map((register) => ({
-					id: register.id,
-					label: register.title,
-				}))
+				.map(toRegisterOption)
 		},
 
 		/** @spec openspec/changes/retrofit-2026-05-26-object-modals/tasks.md#task-1 */
 		schemaOptions() {
-			if (!this.selectedRegister || !this.selectedCatalog) {
+			const validSchemaIds = this.selectableSchemaIds
+			if (!validSchemaIds) {
 				return []
+			}
+
+			// `objectStore.availableSchemas` is a `.flatMap()` across every
+			// register in settings — the SAME schema id appears once per
+			// register it is attached to. Without a dedupe step the dropdown
+			// renders duplicate entries for schemas that live in multiple
+			// registers (WOO-529: on a fresh install `Publication` showed up
+			// twice because schema #1 is bound to both the `publication`
+			// register AND the `opencatalogi` magic-mapper register). Keep
+			// the first match per id.
+			return sortOptionsByLabel(
+				objectStore.availableSchemas
+					.filter((schema) => validSchemaIds.includes(String(schema.id)))
+					.filter((schema) => this.hasSchemaReadRight(schema))
+					.filter(firstPerId())
+					.map((schema) => ({
+						id: schema.id,
+						label: schema.title,
+					})),
+			)
+		},
+
+		/** @return {Array<string>|null} The ids of the schemas both the selected register and the selected catalog hold, null without both */
+		selectableSchemaIds() {
+			if (!this.selectedRegister || !this.selectedCatalog) {
+				return null
 			}
 
 			const register = objectStore.availableRegisters.find(
@@ -1296,7 +1566,7 @@ export default {
 				)
 
 			if (!register || !catalog) {
-				return []
+				return null
 			}
 
 			// Same numeric/string-id mismatch guard as registerOptions above:
@@ -1307,32 +1577,7 @@ export default {
 			const catalogSchemaIds = (catalog.schemas || []).map(String)
 
 			// only get schema ids where the id is in both registerSchemaIds and catalogSchemaIds
-			const validSchemaIds = registerSchemaIds.filter((id) =>
-				catalogSchemaIds.includes(id),
-			)
-
-			// `objectStore.availableSchemas` is a `.flatMap()` across every
-			// register in settings — the SAME schema id appears once per
-			// register it is attached to. Without a dedupe step the dropdown
-			// renders duplicate entries for schemas that live in multiple
-			// registers (WOO-529: on a fresh install `Publication` showed up
-			// twice because schema #1 is bound to both the `publication`
-			// register AND the `opencatalogi` magic-mapper register). Keep
-			// the first match per id.
-			const seenIds = new Set()
-			return objectStore.availableSchemas
-				.filter((schema) => validSchemaIds.includes(String(schema.id)))
-				.filter((schema) => this.hasSchemaReadRight(schema))
-				.filter((schema) => {
-					const key = String(schema.id)
-					if (seenIds.has(key)) return false
-					seenIds.add(key)
-					return true
-				})
-				.map((schema) => ({
-					id: schema.id,
-					label: schema.title,
-				}))
+			return registerSchemaIds.filter((id) => catalogSchemaIds.includes(id))
 		},
 
 		hasSelectedSchema() {
@@ -1357,16 +1602,21 @@ export default {
 		 * @spec openspec/specs/retrofit-2026-05-26-object-modals/spec.md#requirement-object-view-edit-modal-req-objm-001
 		 */
 		selectionStalled() {
-			if (this.isLockedCatalog) return false
-			if (this.catalogOptions.length === 0) return false
-			if (!this.isNewObject) return false
-			if (this.hasSelectedSchema || this.allSelectionsComplete) return false
+			if (this.selectionNeedsNoNotice) return false
 			// One catalog auto-selected but no compatible register.
 			if (this.selectedCatalog && this.registerOptions.length === 0)
 				return true
 			// Register selected but no schema in scope.
 			if (this.selectedRegister && this.schemaOptions.length === 0) return true
 			return false
+		},
+
+		/** @return {boolean} True when the selection cannot be stalled: locked, without catalogs, editing, or done */
+		selectionNeedsNoNotice() {
+			if (this.isLockedCatalog) return true
+			if (this.catalogOptions.length === 0) return true
+			if (!this.isNewObject) return true
+			return Boolean(this.hasSelectedSchema || this.allSelectionsComplete)
 		},
 
 		/**
@@ -1427,8 +1677,17 @@ export default {
 		/** @spec openspec/changes/retrofit-2026-05-26-object-modals/tasks.md#task-1 */
 		propertiesPanelBindings() {
 			return {
-				resolvedSchema: this.resolvedSchema,
-				currentObject: this.currentObject,
+				resolvedSchema: translationSchema(
+					this.resolvedSchema,
+					this.editLanguage,
+				),
+
+				currentObject: translationItem(
+					this.currentObject,
+					this.allTranslations,
+					this.editLanguage,
+				),
+
 				formData: this.formData,
 				selectedProperty: this.selectedProperty,
 				propertyOverrides: this.propertyOverrides,
@@ -1446,11 +1705,8 @@ export default {
 		requiredPropertyKeys() {
 			const schema = this.resolvedSchema
 			if (!schema) return []
-			const props = schema.properties || {}
 			const set = new Set(schema.required || [])
-			for (const [key, prop] of Object.entries(props)) {
-				if (prop && prop.required === true) set.add(key)
-			}
+			addFlaggedRequired(set, schema.properties || {})
 			set.delete('@self')
 			set.delete('id')
 			return [...set]
@@ -1460,23 +1716,11 @@ export default {
 		 * Required keys whose effective value (formData override or current object value)
 		 * is empty. Used to disable Save and surface an inline error.
 		 */
-		/** @spec openspec/changes/retrofit-2026-05-26-object-modals/tasks.md#task-1 */
+		/** @spec openspec/specs/retrofit-2026-05-26-object-modals/spec.md#requirement-schema-driven-form-editing-req-objm-002 */
 		missingRequiredKeys() {
-			const result = []
-			const obj = this.currentObject || {}
-			for (const key of this.requiredPropertyKeys) {
-				const value = Object.hasOwn(this.formData, key)
-					? this.formData[key]
-					: obj[key]
-				if (value === null || value === undefined || value === '') {
-					result.push(key)
-					continue
-				}
-				if (Array.isArray(value) && value.length === 0) {
-					result.push(key)
-				}
-			}
-			return result
+			return this.requiredPropertyKeys.filter((key) =>
+				isMissingValue(formValue(this.formData, this.currentObject, key)),
+			)
 		},
 
 		/** Human-readable labels for the missing required keys. */
@@ -1497,30 +1741,14 @@ export default {
 		 *
 		 * @return {Array<{ key: string, label: string, error: string }>}
 		 */
-		/** @spec openspec/changes/retrofit-2026-05-26-object-modals/tasks.md#task-1 */
+		/** @spec openspec/specs/retrofit-2026-05-26-object-modals/spec.md#requirement-schema-driven-form-editing-req-objm-002 */
 		fieldErrors() {
 			const schema = this.resolvedSchema
 			if (!schema) return []
-			const props = schema.properties || {}
-			const obj = this.currentObject || {}
-			const errors = []
-			for (const [key, prop] of Object.entries(props)) {
-				if (!prop || prop.hideOnForm === true) continue
-				if (key === '@self' || key === 'id') continue
-				const value = Object.hasOwn(this.formData, key)
-					? this.formData[key]
-					: obj[key]
-				if (value === null || value === undefined || value === '') continue
-				const err = validateValue(value, prop)
-				if (err) {
-					errors.push({
-						key,
-						label: prop.title || key,
-						error: err,
-					})
-				}
-			}
-			return errors
+			return propertyErrors(schema.properties || {}, {
+				valueOf: (key) => formValue(this.formData, this.currentObject, key),
+				validate: validateValue,
+			})
 		},
 
 		hasFieldErrors() {
@@ -1662,6 +1890,8 @@ export default {
 
 	/** @spec openspec/changes/retrofit-2026-05-26-object-modals/tasks.md#task-1 */
 	mounted() {
+		// The form reads the schema's properties: load the full schemas (the page boot reads summaries).
+		objectStore.ensureFullSchemas?.()
 		this.initializeData()
 		this.applyInitialTabFromTransferData()
 		// Fetch themes for the theme options dropdown
@@ -1687,6 +1917,8 @@ export default {
 			.catch(() => {
 				/* keep null — no filtering on error */
 			})
+			// The Organisation picker offers the user's own organisations, all of them for an administrator
+			.finally(() => this.loadOrganisationOptions())
 	},
 
 	/** @spec openspec/changes/retrofit-2026-05-26-object-modals/tasks.md#task-1 */
@@ -1702,17 +1934,28 @@ export default {
 
 	methods: {
 		/**
+		 * Load the Organisation picker's options: the organisations the user
+		 * is a member of, or every organisation for an administrator (read
+		 * from the groups the mount fetched into `currentUserGroups`).
+		 *
+		 * @return {Promise<void>}
+		 * @spec openspec/changes/archive/2026-12-07-publications-reference-the-shared-organisation/tasks.md#task-6.2
+		 */
+		async loadOrganisationOptions() {
+			const isAdmin =
+				Array.isArray(this.currentUserGroups)
+				&& this.currentUserGroups.includes('admin')
+			this.organisationOptions = await fetchPublicationOrganisations(isAdmin)
+		},
+
+		/**
 		 * @param payload
 		 * @spec openspec/changes/retrofit-2026-05-26-object-modals/tasks.md#task-1
 		 */
 		onUploadFilesTagsUpdated(payload) {
 			try {
-				const tags = Array.isArray(payload && payload.tags)
-					? payload.tags
-					: []
-				const newTags = Array.isArray(payload && payload.newTags)
-					? payload.newTags
-					: []
+				const tags = payloadList(payload, 'tags')
+				const newTags = payloadList(payload, 'newTags')
 				console.info(
 					'>>> [VIEWOBJECT] RECEIVED TAGS-UPDATED FROM UPLOADFILES',
 					{
@@ -1720,17 +1963,28 @@ export default {
 						newTags,
 					},
 				)
-				if (!this.labelOptionsEdit) {
-					this.labelOptionsEdit = {
-						inputLabel: 'Labels',
-						multiple: true,
-						options: [],
-					}
-				}
-				this.labelOptionsEdit.options = [...tags]
+				this.setEditTagOptions(tags)
 			} catch (e) {
 				console.error('Failed to apply updated tags from UploadFiles', e)
 			}
+		},
+
+		/**
+		 * Show these tags as the label edit options, creating the options
+		 * settings when there are none yet.
+		 *
+		 * @param {Array<string>} tags - The tags
+		 * @return {void}
+		 */
+		setEditTagOptions(tags) {
+			if (!this.labelOptionsEdit) {
+				this.labelOptionsEdit = {
+					inputLabel: 'Labels',
+					multiple: true,
+					options: [],
+				}
+			}
+			this.labelOptionsEdit.options = [...tags]
 		},
 
 		/**
@@ -1761,27 +2015,13 @@ export default {
 					? payload.tags
 					: null
 				if (tagsFromPayload) {
-					if (!this.labelOptionsEdit) {
-						this.labelOptionsEdit = {
-							inputLabel: 'Labels',
-							multiple: true,
-							options: [],
-						}
-					}
-					this.labelOptionsEdit.options = [...tagsFromPayload]
+					this.setEditTagOptions(tagsFromPayload)
 					return
 				}
 				// fallback: from store or re-fetch
 				const stored = objectStore.getCollection('tags')
 				if (Array.isArray(stored)) {
-					if (!this.labelOptionsEdit) {
-						this.labelOptionsEdit = {
-							inputLabel: 'Labels',
-							multiple: true,
-							options: [],
-						}
-					}
-					this.labelOptionsEdit.options = [...stored]
+					this.setEditTagOptions(stored)
 				} else {
 					this.getAllTags()
 				}
@@ -1794,36 +2034,16 @@ export default {
 		getModalTitle() {
 			// For new objects, show "Create Publication"
 			if (this.isNewObject) {
-				return 'Create Publication'
+				return t('opencatalogi', 'Create Publication')
 			}
 
-			if (!this.currentObject) return 'View Object'
+			if (!this.currentObject) return t('opencatalogi', 'View Object')
 
-			const name =
-				this.currentObject['@self']?.name
-				|| this.currentObject.name
-				|| this.currentObject.title
-				|| this.currentObject.id
-				|| 'Untitled'
-
-			// Try to get schema name from the object itself
-			let schemaName = 'Publication'
-			const rawSchema =
-				this.currentObject.schema ?? this.currentObject['@self']?.schema
-
-			if (rawSchema && typeof rawSchema === 'object') {
-				schemaName =
-					rawSchema.title
-					|| rawSchema.name
-					|| rawSchema.id
-					|| 'Publication'
-			} else if (rawSchema != null && rawSchema !== '') {
-				const match = objectStore.availableSchemas.find(
-					(s) => Number(s.id) === Number(rawSchema),
-				)
-				schemaName = match?.title || match?.name || String(rawSchema)
-			}
-
+			const name = objectDisplayName(this.currentObject)
+			const schemaName = objectSchemaName(
+				this.currentObject,
+				objectStore.availableSchemas,
+			)
 			return `${name} (${schemaName})`
 		},
 
@@ -1880,12 +2100,7 @@ export default {
 			}
 			const auth = schema.authorization
 			// No authorization rules means everyone has access
-			if (
-				!auth
-				|| !auth.read
-				|| !Array.isArray(auth.read)
-				|| auth.read.length === 0
-			) {
+			if (!hasReadRules(auth)) {
 				return true
 			}
 			// Admin group always has full access
@@ -1893,16 +2108,9 @@ export default {
 				return true
 			}
 			// Check if user belongs to any group that has read permission
-			return auth.read.some((entry) => {
-				if (typeof entry === 'string') {
-					return this.currentUserGroups.includes(entry)
-				}
-				// Complex entry with match conditions — check group membership only
-				if (entry && typeof entry === 'object' && entry.group) {
-					return this.currentUserGroups.includes(entry.group)
-				}
-				return true
-			})
+			return auth.read.some((entry) =>
+				readEntryAllows(entry, this.currentUserGroups),
+			)
 		},
 
 		/** @spec openspec/changes/retrofit-2026-05-26-object-modals/tasks.md#task-1 */
@@ -1920,83 +2128,129 @@ export default {
 		/** @spec openspec/changes/retrofit-2026-05-26-object-modals/tasks.md#task-1 */
 		async initializeData() {
 			if (!this.currentObject) {
-				// For new objects, initialize with empty form data and auto-select if possible
-				this.formData = {}
-
-				const catalogs = objectStore.getCollection('catalog').results
-
-				// Check if we have a catalogSlug route param
-				const catalogSlug = this.$route.params.catalogSlug
-				if (catalogSlug) {
-					// Find catalog by slug
-					const matchingCatalog = catalogs.find(
-						(catalog) => catalog.slug === catalogSlug,
-					)
-					if (matchingCatalog) {
-						this.selectedCatalog = {
-							id: matchingCatalog.id,
-							label: matchingCatalog.title,
-						}
-					}
-				} else if (catalogs.length === 1) {
-					// If no catalog found by slug and only one catalog exists, auto-select it
-					this.selectedCatalog = {
-						id: catalogs[0].id,
-						label: catalogs[0].title,
-					}
-				}
-
-				// Auto-select register and schema if only one option exists.
-				// Existing watchers on selectedCatalog/selectedRegister handle
-				// the cascading updates, so a single tick is sufficient.
-				await this.$nextTick()
-				if (this.registerOptions.length === 1) {
-					this.selectedRegister = this.registerOptions[0]
-					await this.$nextTick()
-					if (this.schemaOptions.length === 1) {
-						this.selectedSchema = this.schemaOptions[0]
-					}
-				}
-
+				await this.initializeNewObject()
 				return
-			}
-
-			const initial = this.currentObject
-			const filtered = {}
-			for (const key in initial) {
-				if (key !== '@self' && key !== 'id') {
-					// Ensure we have a safe copy of the value
-					try {
-						filtered[key] = JSON.parse(JSON.stringify(initial[key]))
-					} catch (e) {
-						// If JSON serialization fails, use the original value
-						filtered[key] = initial[key]
-					}
-				}
 			}
 
 			// Ensure formData is always an object, never an array
 			this.formData = {}
-			// Create a safe copy for formData
+			this.formData = editableFormData(this.currentObject)
+			this.editLanguage = SOURCE_LANGUAGE
+			this.allTranslations = null
+			await Promise.all([
+				this.loadTranslationContext(takeRequestedEditorLanguage()),
+				this.loadAttachmentReadings(),
+			])
+		},
+
+		/**
+		 * Read the languages offered and the object's translation status, then
+		 * open the language asked for (REQ-PTR-003). Without translatable
+		 * fields, or when a read fails, the form stays in Dutch.
+		 *
+		 * @param {string} language The language to open in.
+		 * @return {Promise<void>}
+		 * @spec openspec/changes/archive/2026-11-24-publication-translations/specs/publications/spec.md#requirement-an-editor-writes-a-translation-on-the-edit-page-req-ptr-003
+		 */
+		async loadTranslationContext(language) {
+			if (!this.translatable) {
+				return
+			}
 			try {
-				const parsedData = JSON.parse(JSON.stringify(filtered))
-				// Explicitly ensure it's an object
-				if (typeof parsedData === 'object' && !Array.isArray(parsedData)) {
-					this.formData = parsedData
-				} else {
-					this.formData = { ...filtered }
-				}
-			} catch (e) {
-				// Fallback if JSON serialization fails
-				this.formData = { ...filtered }
+				const settings = await (
+					await fetch(generateUrl('/apps/opencatalogi/api/settings'))
+				).json()
+				this.editLanguages = publicationLanguagesFrom(
+					settings?.configuration?.publication_languages,
+				)
+			} catch {
+				this.editLanguages = [SOURCE_LANGUAGE]
+			}
+			try {
+				const { schemaId } = this.getRegisterSchemaIds(this.currentObject)
+				const id = this.currentObject['@self']?.id || this.currentObject.id
+				const url =
+					generateUrl('/apps/openregister/api/translations/object/{id}', {
+						id,
+					})
+					+ '?schema='
+					+ encodeURIComponent(schemaId)
+				this.translationStatus = await (await fetch(url)).json()
+			} catch {
+				this.translationStatus = null
+			}
+			if (
+				language !== SOURCE_LANGUAGE
+				&& this.editLanguages.includes(language)
+			) {
+				await this.setEditLanguage(language)
+			}
+		},
+
+		/**
+		 * Switch the form to a language. Dutch shows the object as it is;
+		 * another language shows its translation of the translatable fields,
+		 * read with every translation, and starts with nothing changed.
+		 *
+		 * @param {string} language The language.
+		 * @return {Promise<void>}
+		 * @spec openspec/changes/archive/2026-11-24-publication-translations/specs/publications/spec.md#requirement-an-editor-writes-a-translation-on-the-edit-page-req-ptr-003
+		 */
+		async setEditLanguage(language) {
+			this.editLanguage = language
+			if (language === SOURCE_LANGUAGE) {
+				this.formData = editableFormData(this.currentObject)
+				return
+			}
+			this.formData = {}
+			try {
+				const { registerId, schemaId } = this.getRegisterSchemaIds(
+					this.currentObject,
+				)
+				const id = this.currentObject['@self']?.id || this.currentObject.id
+				const response = await fetch(
+					`/index.php/apps/openregister/api/objects/${registerId}/${schemaId}/${id}?_translations=all`,
+				)
+				this.allTranslations = await response.json()
+			} catch {
+				this.allTranslations = null
+			}
+		},
+
+		/**
+		 * Start a new object with an empty form, in the catalog of the route
+		 * (or the only catalog), with the register and schema picked when
+		 * there is only one of each.
+		 *
+		 * @return {Promise<void>}
+		 */
+		async initializeNewObject() {
+			this.formData = {}
+
+			const catalogs = objectStore.getCollection('catalog').results
+			const catalog = initialCatalog(catalogs, this.$route.params.catalogSlug)
+			if (catalog) {
+				this.selectedCatalog = { id: catalog.id, label: catalog.title }
 			}
 
-			// Ensure themes are properly initialized as an array of IDs
-			if (this.formData.themes && Array.isArray(this.formData.themes)) {
-				// Convert any theme objects back to IDs if needed
-				this.formData.themes = this.formData.themes.map((theme) =>
-					typeof theme === 'object' ? theme.id : theme,
-				)
+			await this.autoSelectSingleOptions()
+		},
+
+		/**
+		 * Pick the register and then the schema when only one option exists.
+		 * Existing watchers on selectedCatalog/selectedRegister handle the
+		 * cascading updates, so a single tick is sufficient.
+		 *
+		 * @return {Promise<void>}
+		 */
+		async autoSelectSingleOptions() {
+			await this.$nextTick()
+			if (this.registerOptions.length !== 1) return
+
+			this.selectedRegister = this.registerOptions[0]
+			await this.$nextTick()
+			if (this.schemaOptions.length === 1) {
+				this.selectedSchema = this.schemaOptions[0]
 			}
 		},
 
@@ -2012,84 +2266,149 @@ export default {
 			this.isSaving = true
 
 			try {
-				const isCreating = this.isNewObject
-
-				// For new objects, validate we have the required selections
-				if (
-					isCreating
-					&& (!this.selectedSchema
-						|| !this.selectedRegister
-						|| !this.selectedCatalog)
-				) {
-					return
-				}
-
-				let objectData
-				let endpoint
-				let method
-
-				if (isCreating) {
-					// Create a new object using openregister API
-					// For new objects, build complete object with all schema properties
-					objectData = this.buildCompleteObjectData()
-					endpoint = `/index.php/apps/openregister/api/objects/${this.selectedRegister.id}/${this.selectedSchema.id}`
-					method = 'POST'
-				} else {
-					// Update existing object using openregister API
-					// For existing objects, merge current object with all schema properties
-					objectData = this.buildCompleteObjectData()
-					// Get register and schema info from the current object
-					const { registerId, schemaId } = this.getRegisterSchemaIds(
-						this.currentObject,
-					)
-					const objectId =
-						this.currentObject['@self']?.id || this.currentObject.id
-					endpoint = `/index.php/apps/openregister/api/objects/${registerId}/${schemaId}/${objectId}`
-					method = 'PUT'
-				}
-
-				const response = await fetch(endpoint, {
-					method,
-					headers: {
-						'Content-Type': 'application/json',
-					},
-					body: JSON.stringify(objectData),
-				})
-
-				if (!response.ok) {
-					const errorText = await response.text()
-					throw new Error(
-						`Failed to ${isCreating ? 'create' : 'update'} publication: ${response.status} ${response.statusText} - ${errorText}`,
-					)
-				}
-
-				const result = await response.json()
-				const schema = objectStore.availableSchemas.find(
-					(schema) => schema.id === Number(result['@self'].schema),
-				)
-				// Set the newly created/updated object as active in the object store
-				objectStore.setActiveObject('publication', {
-					...result,
-					'@self': { ...result['@self'], schema },
-				})
-
-				// Clear form data since we now have the saved object
-				this.formData = {}
-
-				// Refresh the publications list
-				catalogStore.fetchPublications()
-
-				// Close modal for edit mode, keep open for create mode (which transitions to edit mode)
-				if (!isCreating) {
-					setTimeout(() => {
-						this.closeModal()
-					}, 1000)
-				}
+				await this.saveCurrentForm()
 			} catch (e) {
 				console.error('Save error:', e)
 			} finally {
 				this.isSaving = false
 			}
+		},
+
+		/**
+		 * Save the form: create the new object once its selections are made,
+		 * or update the current one and close the modal a second later. After a
+		 * create, focus moves to the dialog's first tab (REQ-OFA-002).
+		 *
+		 * @return {Promise<void>}
+		 * @spec openspec/changes/officer-flow-accessibility/specs/officer-accessibility/spec.md#requirement-the-officer-flow-works-from-the-keyboard-alone-req-ofa-002
+		 */
+		async saveCurrentForm() {
+			const isCreating = this.isNewObject
+
+			// For new objects, validate we have the required selections
+			if (isCreating && !this.hasCreateSelections()) {
+				return
+			}
+
+			const result = await this.sendSave(this.saveRequest(isCreating))
+			this.applySavedObject(result)
+			if (isCreating) {
+				// The walkthrough's add-publication step waits on this.
+				announceObjectCreated({
+					register: this.selectedRegister?.slug || '',
+					schema: this.selectedSchema?.slug || '',
+					object: result,
+				})
+				// The create form gives way to the edit tabs; keep focus in the dialog.
+				this.$nextTick(() => focusFirstTab(document))
+			}
+
+			// Close modal for edit mode, keep open for create mode (which transitions to edit mode)
+			if (!isCreating) {
+				setTimeout(() => {
+					this.closeModal()
+				}, 1000)
+			}
+		},
+
+		/**
+		 * Whether a new object has its schema, register and catalog chosen.
+		 *
+		 * @return {boolean} True when all three are chosen
+		 */
+		hasCreateSelections() {
+			return Boolean(
+				this.selectedSchema && this.selectedRegister && this.selectedCatalog,
+			)
+		},
+
+		/**
+		 * The save request: the complete object data with the endpoint and
+		 * method that create a new object or update the current one.
+		 *
+		 * @param {boolean} isCreating - Whether a new object is created
+		 * @return {{isCreating: boolean, objectData: object, endpoint: string, method: string, language?: string}} The request
+		 * @spec openspec/changes/archive/2026-11-24-publication-translations/specs/publications/spec.md#requirement-an-editor-writes-a-translation-on-the-edit-page-req-ptr-003
+		 */
+		saveRequest(isCreating) {
+			// Build the complete object with all schema properties
+			const objectData = this.buildCompleteObjectData()
+			if (isCreating) {
+				const endpoint = `/index.php/apps/openregister/api/objects/${this.selectedRegister.id}/${this.selectedSchema.id}`
+				return { isCreating, objectData, endpoint, method: 'POST' }
+			}
+
+			// Get register and schema info from the current object
+			const { registerId, schemaId } = this.getRegisterSchemaIds(
+				this.currentObject,
+			)
+			const objectId = this.currentObject['@self']?.id || this.currentObject.id
+			const endpoint = `/index.php/apps/openregister/api/objects/${registerId}/${schemaId}/${objectId}`
+			// An unset edit language is the source language: a PATCH needs a language to write.
+			if (this.editLanguage && this.editLanguage !== SOURCE_LANGUAGE) {
+				// REQ-PTR-003: another language writes only its translatable fields.
+				return {
+					isCreating,
+					objectData: translationPayload(this.formData),
+					endpoint,
+					method: 'PATCH',
+					language: this.editLanguage,
+				}
+			}
+			return { isCreating, objectData, endpoint, method: 'PUT' }
+		},
+
+		/**
+		 * Send a save request to the openregister API.
+		 *
+		 * @param {{isCreating: boolean, objectData: object, endpoint: string, method: string, language?: string}} request - The request
+		 * @return {Promise<object>} The saved object
+		 * @throws {Error} When the answer is not ok
+		 * @spec openspec/changes/archive/2026-11-24-publication-translations/specs/publications/spec.md#requirement-an-editor-writes-a-translation-on-the-edit-page-req-ptr-003
+		 */
+		async sendSave({ isCreating, objectData, endpoint, method, language }) {
+			const response = await fetch(
+				endpoint,
+				saveOptions({ objectData, method, language }),
+			)
+
+			if (!response.ok) {
+				const errorText = await response.text()
+				throw new Error(
+					`Failed to ${isCreating ? 'create' : 'update'} publication: ${response.status} ${response.statusText} - ${errorText}`,
+				)
+			}
+
+			return response.json()
+		},
+
+		/**
+		 * Make a saved object the active publication with its full schema,
+		 * clear the form, and tell the lists that it changed.
+		 *
+		 * @param {object} result - The saved object
+		 * @return {void}
+		 */
+		applySavedObject(result) {
+			const schema = objectStore.availableSchemas.find(
+				(schema) => schema.id === Number(result['@self'].schema),
+			)
+			// Set the newly created/updated object as active in the object store
+			objectStore.setActiveObject('publication', {
+				...result,
+				'@self': { ...result['@self'], schema },
+			})
+
+			// Clear form data since we now have the saved object
+			this.formData = {}
+
+			// Refresh the publications list
+			catalogStore.fetchPublications()
+			dispatchObjectsChanged({
+				register: result['@self'].register,
+				schema: result['@self'].schema,
+				id: result['@self'].id,
+			})
 		},
 
 		// Property validation and editing methods
@@ -2109,16 +2428,7 @@ export default {
 
 			// Return the title if it exists and is not empty or just "new" (placeholder)
 			const title = schemaProperty?.title
-			if (
-				title
-				&& typeof title === 'string'
-				&& title.trim() !== ''
-				&& title.trim().toLowerCase() !== 'new'
-			) {
-				return title
-			}
-
-			return key
+			return isUsableTitle(title) ? title : key
 		},
 
 		/**
@@ -2175,22 +2485,10 @@ export default {
 				if (editorEl) {
 					// Remove borders from all nested elements
 					const allElements = editorEl.querySelectorAll('*')
-					allElements.forEach((el) => {
-						el.style.border = 'none'
-						el.style.borderWidth = '0'
-						el.style.borderStyle = 'none'
-						el.style.borderColor = 'transparent'
-						el.style.outline = 'none'
-						el.style.boxShadow = 'none'
-					})
+					allElements.forEach(clearBorders)
 
 					// Also remove from the container itself
-					editorEl.style.border = 'none'
-					editorEl.style.borderWidth = '0'
-					editorEl.style.borderStyle = 'none'
-					editorEl.style.borderColor = 'transparent'
-					editorEl.style.outline = 'none'
-					editorEl.style.boxShadow = 'none'
+					clearBorders(editorEl)
 				}
 			} catch (error) {
 				console.warn('Could not remove borders from editor:', error)
@@ -2225,12 +2523,7 @@ export default {
 		 * @spec openspec/changes/retrofit-2026-05-26-object-modals/tasks.md#task-1
 		 */
 		formatFileSize(bytes) {
-			const sizes = ['Bytes', 'KB', 'MB', 'GB', 'TB']
-			if (bytes === 0) return 'n/a'
-			const i = parseInt(Math.floor(Math.log(bytes) / Math.log(1024)))
-			if (i === 0 && sizes[i] === 'Bytes') return '< 1 KB'
-			if (i === 0) return bytes + ' ' + sizes[i]
-			return (bytes / Math.pow(1024, i)).toFixed(1) + ' ' + sizes[i]
+			return fileSizeLabel(bytes)
 		},
 
 		/**
@@ -2293,24 +2586,112 @@ export default {
 		},
 
 		/**
-		 * @param params
+		 * Reload the file list, and whether search can read each file.
+		 *
+		 * @param {object} [params] The page and limit
+		 * @return {Promise<void>}
 		 * @spec openspec/changes/retrofit-2026-05-26-object-modals/tasks.md#task-1
+		 * @spec openspec/changes/archive/2026-11-29-scanned-attachments-become-searchable/specs/search/spec.md#requirement-the-file-list-shows-whether-search-can-read-each-attachment-req-socr-004
 		 */
 		async refreshFiles(params = {}) {
 			const { registerId, schemaId } = this.getRegisterSchemaIds(
 				this.currentObject,
 			)
-			await objectStore.fetchRelatedData(
-				'publication',
-				this.currentObject.id,
-				'files',
-				params,
-				{
-					source: 'openregister',
-					schema: schemaId,
-					register: registerId,
-				},
+			await Promise.all([
+				objectStore.fetchRelatedData({
+					type: 'publication',
+					id: this.currentObject.id,
+					dataType: 'files',
+					params,
+					publicationData: {
+						source: 'openregister',
+						schema: schemaId,
+						register: registerId,
+					},
+				}),
+				this.loadAttachmentReadings(),
+			])
+		},
+
+		/**
+		 * Read whether search can read each attachment of the publication. A
+		 * new object has no attachments, so nothing is read.
+		 *
+		 * @return {Promise<void>}
+		 * @spec openspec/changes/archive/2026-11-29-scanned-attachments-become-searchable/specs/search/spec.md#requirement-the-file-list-shows-whether-search-can-read-each-attachment-req-socr-004
+		 */
+		async loadAttachmentReadings() {
+			const id = this.isNewObject ? '' : this.currentObject?.id
+			const { readings, canReadAgain } = await fetchAttachmentReadings(id)
+			this.attachmentReadings = readings
+			this.canReadAgain = canReadAgain
+		},
+
+		/**
+		 * The Text column of one attachment.
+		 *
+		 * @param {object} attachment - The attachment
+		 * @return {string} The label
+		 * @spec openspec/changes/archive/2026-11-29-scanned-attachments-become-searchable/specs/search/spec.md#requirement-the-file-list-shows-whether-search-can-read-each-attachment-req-socr-004
+		 */
+		attachmentText(attachment) {
+			return readingLabel(this.attachmentReadings[String(attachment?.id)])
+		},
+
+		/**
+		 * The tooltip of the Text column: why, when the label alone does not say it.
+		 *
+		 * @param {object} attachment - The attachment
+		 * @return {string} The reason
+		 * @spec openspec/changes/archive/2026-11-29-scanned-attachments-become-searchable/specs/search/spec.md#requirement-the-file-list-shows-whether-search-can-read-each-attachment-req-socr-004
+		 */
+		attachmentTextReason(attachment) {
+			return readingReason(this.attachmentReadings[String(attachment?.id)])
+		},
+
+		/**
+		 * Whether "Read again" is offered: the editor may update the
+		 * publication and the attachment was read before.
+		 *
+		 * @param {object} attachment - The attachment
+		 * @return {boolean} Whether it is offered
+		 * @spec openspec/changes/archive/2026-11-29-scanned-attachments-become-searchable/specs/search/spec.md#requirement-the-file-list-shows-whether-search-can-read-each-attachment-req-socr-004
+		 */
+		canReadAttachmentAgain(attachment) {
+			return (
+				this.canReadAgain === true
+				&& this.attachmentReadings[String(attachment?.id)] !== undefined
 			)
+		},
+
+		/**
+		 * Queue a new reading of one attachment; the column reads "Reading"
+		 * until the job has written its answer.
+		 *
+		 * @param {object} attachment - The attachment
+		 * @return {Promise<void>}
+		 * @spec openspec/changes/archive/2026-11-29-scanned-attachments-become-searchable/specs/search/spec.md#requirement-the-file-list-shows-whether-search-can-read-each-attachment-req-socr-004
+		 */
+		async readAttachmentAgain(attachment) {
+			const key = String(attachment?.id)
+			const { ok, message } = await requestReadAgain(
+				this.currentObject.id,
+				attachment.id,
+				getRequestToken(),
+			)
+			if (!ok) {
+				showError(message)
+				return
+			}
+			this.attachmentReadings = {
+				...this.attachmentReadings,
+				[key]: {
+					...this.attachmentReadings[key],
+					state: 'waiting',
+					reason: '',
+				},
+			}
+			showSuccess(t('opencatalogi', 'The attachment will be read again.'))
 		},
 
 		/**
@@ -2345,25 +2726,10 @@ export default {
 		async deleteSelectedFiles() {
 			if (objectStore.selectedAttachments.length === 0) return
 
+			const run = { changed: null }
 			try {
 				this.fileIdsLoading = [...objectStore.selectedAttachments]
-
-				const selectedFiles = this.paginatedFiles.filter((item) =>
-					objectStore.selectedAttachments.includes(item.id),
-				)
-				const { registerId, schemaId } = this.getRegisterSchemaIds(
-					this.currentObject,
-				)
-
-				for (const file of selectedFiles) {
-					const endpoint = `/index.php/apps/openregister/api/objects/${registerId}/${schemaId}/${this.currentObject.id}/files/${file.id}`
-					const response = await fetch(endpoint, { method: 'DELETE' })
-					if (!response.ok) {
-						throw new Error(
-							`Failed to delete file ${file.title || file.name}: ${response.statusText}`,
-						)
-					}
-				}
+				await this.deleteFilesInTurn(run)
 
 				await this.refreshFiles()
 				catalogStore.fetchPublications()
@@ -2372,7 +2738,78 @@ export default {
 				console.error('Failed to delete selected files:', error)
 			} finally {
 				this.fileIdsLoading = []
+				// A partial delete still changes the file count.
+				if (run.changed) {
+					dispatchObjectsChanged(run.changed)
+				}
 			}
+		},
+
+		/**
+		 * Delete the selected files one after another, noting the object
+		 * change after each delete; stops at the first failure.
+		 *
+		 * @param {{changed: object|null}} run - The delete run, its change set after each delete
+		 * @return {Promise<void>}
+		 * @throws {Error} When a delete fails
+		 */
+		async deleteFilesInTurn(run) {
+			const selectedFiles = this.paginatedFiles.filter((item) =>
+				objectStore.selectedAttachments.includes(item.id),
+			)
+			const ids = this.getRegisterSchemaIds(this.currentObject)
+
+			for (const file of selectedFiles) {
+				const response = await this.sendFileAction(file, {
+					ids,
+					action: 'delete',
+				})
+				if (!response.ok) {
+					throw new Error(
+						`Failed to delete file ${file.title || file.name}: ${response.statusText}`,
+					)
+				}
+				run.changed = this.currentObjectChange(ids)
+			}
+		},
+
+		/**
+		 * The change notice for the current object.
+		 *
+		 * @param {{registerId: string, schemaId: string}} ids - The register and schema ids
+		 * @return {{register: string, schema: string, id: string}} The change
+		 */
+		currentObjectChange({ registerId, schemaId }) {
+			return {
+				register: registerId,
+				schema: schemaId,
+				id: this.currentObject.id,
+			}
+		},
+
+		/**
+		 * Send one file action of the current object: DELETE for a delete,
+		 * POST to the action's path otherwise.
+		 *
+		 * @param {object} file - The file
+		 * @param {{ids: object, action: string}} request - The register and schema ids and the action
+		 * @return {Promise<Response>} The response
+		 */
+		sendFileAction(file, { ids, action }) {
+			const base = generateUrl(
+				'/apps/openregister/api/objects/{registerId}/{schemaId}/{objectId}/files/{fileId}',
+				{
+					registerId: ids.registerId,
+					schemaId: ids.schemaId,
+					objectId: this.currentObject.id,
+					fileId: file.id,
+				},
+			)
+			const endpoint = action === 'delete' ? base : `${base}/${action}`
+			return fetch(endpoint, {
+				method: action === 'delete' ? 'DELETE' : 'POST',
+				headers: { requesttoken: getRequestToken() },
+			})
 		},
 
 		// action: 'publish' | 'depublish' | 'delete'
@@ -2386,26 +2823,35 @@ export default {
 				action === 'delete' ? 'fileIdsLoading' : `${action}Loading`
 			try {
 				this[loadingList].push(file.id)
-				const { registerId, schemaId } = this.getRegisterSchemaIds(
-					this.currentObject,
-				)
-				const base = `/index.php/apps/openregister/api/objects/${registerId}/${schemaId}/${this.currentObject.id}/files/${file.id}`
-				const endpoint = action === 'delete' ? base : `${base}/${action}`
-				const response = await fetch(endpoint, {
-					method: action === 'delete' ? 'DELETE' : 'POST',
-				})
+				const ids = this.getRegisterSchemaIds(this.currentObject)
+				const response = await this.sendFileAction(file, { ids, action })
 				if (!response.ok) {
 					throw new Error(
 						`Failed to ${action} file: ${response.statusText}`,
 					)
 				}
-				await this.refreshFiles()
-				catalogStore.fetchPublications()
+				await this.afterFileAction(ids, action)
 			} catch (error) {
 				console.error(`Failed to ${action} file:`, error)
 			} finally {
 				this[loadingList] = this[loadingList].filter((id) => id !== file.id)
 			}
+		},
+
+		/**
+		 * After a file action: report a delete, then refresh the files and
+		 * the publications list.
+		 *
+		 * @param {{registerId: string, schemaId: string}} ids - The register and schema ids
+		 * @param {string} action - The action that ran
+		 * @return {Promise<void>}
+		 */
+		async afterFileAction(ids, action) {
+			if (action === 'delete') {
+				dispatchObjectsChanged(this.currentObjectChange(ids))
+			}
+			await this.refreshFiles()
+			catalogStore.fetchPublications()
 		},
 
 		/**
@@ -2453,24 +2899,11 @@ export default {
 		 */
 		addNewTag(newTag) {
 			if (!newTag) return
-			if (
-				!this.labelOptionsEdit.options
-				|| !Array.isArray(this.labelOptionsEdit.options)
-			) {
-				this.labelOptionsEdit.options = []
-			}
-			if (!this.labelOptionsEdit.options.includes(newTag)) {
-				this.labelOptionsEdit.options = [
-					...this.labelOptionsEdit.options,
-					newTag,
-				]
-			}
-			if (!this.editedTags || !Array.isArray(this.editedTags)) {
-				this.editedTags = []
-			}
-			if (!this.editedTags.includes(newTag)) {
-				this.editedTags = [...this.editedTags, newTag]
-			}
+			this.labelOptionsEdit.options = withTag(
+				this.labelOptionsEdit.options,
+				newTag,
+			)
+			this.editedTags = withTag(this.editedTags, newTag)
 		},
 
 		/** @spec openspec/changes/retrofit-2026-05-26-object-modals/tasks.md#task-1 */
@@ -2513,6 +2946,7 @@ export default {
 					method: 'PUT',
 					headers: {
 						'Content-Type': 'application/json',
+						requesttoken: getRequestToken(),
 					},
 					body: JSON.stringify({
 						tags: editedTags,
@@ -2531,13 +2965,13 @@ export default {
 					schema: schemaId,
 					register: registerId,
 				}
-				await objectStore.fetchRelatedData(
-					'publication',
-					this.currentObject.id,
-					'files',
-					{},
+				await objectStore.fetchRelatedData({
+					type: 'publication',
+					id: this.currentObject.id,
+					dataType: 'files',
+					params: {},
 					publicationData,
-				)
+				})
 
 				this.editingTags = null
 				this.editedTags = []
@@ -2552,17 +2986,7 @@ export default {
 		 * @spec openspec/changes/retrofit-2026-05-26-object-modals/tasks.md#task-1
 		 */
 		getRegisterSchemaIds(publication) {
-			const registerId =
-				typeof publication['@self'].register === 'object'
-					? publication['@self'].register?.id
-						|| publication['@self'].register?.uuid
-					: publication['@self'].register
-			const schemaId =
-				typeof publication['@self'].schema === 'object'
-					? publication['@self'].schema?.id
-						|| publication['@self'].schema?.uuid
-					: publication['@self'].schema
-			return { registerId, schemaId }
+			return registerSchemaIdsOf(publication)
 		},
 
 		// Action button methods
@@ -2577,19 +3001,7 @@ export default {
 		 * @spec openspec/changes/retrofit-2026-05-26-object-modals/tasks.md#task-1
 		 */
 		shouldShowPublishAction(object) {
-			if (!object) return false
-			const now = new Date()
-			const published = object.publicationDate
-				? new Date(object.publicationDate)
-				: null
-			const depublished = object.depublicationDate
-				? new Date(object.depublicationDate)
-				: null
-
-			if (depublished && depublished < now) return true // currently depublished
-			if (!published && !depublished) return true // never published
-			if (!depublished && published && published > now) return true // scheduled but not yet live
-			return false
+			return offersPublishAction(object, new Date())
 		},
 
 		/**
@@ -2598,20 +3010,7 @@ export default {
 		 */
 		shouldShowDepublishAction(object) {
 			if (!object) return false
-			const now = new Date()
-			const published = object.publicationDate
-				? new Date(object.publicationDate)
-				: null
-			const depublished = object.depublicationDate
-				? new Date(object.depublicationDate)
-				: null
-
-			// Currently live: published in the past and not yet depublished
-			return !!(
-				published
-				&& published <= now
-				&& (!depublished || depublished > now)
-			)
+			return isLiveNow(object, new Date())
 		},
 
 		/**
@@ -2647,49 +3046,19 @@ export default {
 		// Schema handling methods
 		/** @spec openspec/changes/retrofit-2026-05-26-object-modals/tasks.md#task-1 */
 		getSchemaProperties() {
-			let properties = {}
-
-			const findSchema = (schemaId) =>
-				objectStore.availableSchemas.find(
-					(schema) =>
-						String(schema.id) === String(schemaId)
-						|| schema.uuid === schemaId
-						|| schema.slug === schemaId,
-				)
-
 			// For new objects, use the selected schema
 			if (this.isNewObject && this.selectedSchema) {
-				const fullSchema = findSchema(this.selectedSchema.id)
-				properties = fullSchema?.properties || {}
-			} else if (this.currentObject && this.currentObject['@self']?.schema) {
-				// For existing objects, try to get schema from the object's schema reference
-				const schemaRef = this.currentObject['@self'].schema
-
-				// If schema is already an extended object, use its properties directly
-				if (
-					typeof schemaRef === 'object'
-					&& schemaRef !== null
-					&& schemaRef.properties
-				) {
-					return schemaRef.properties
-				}
-
-				// Handle both object and string schema references
-				// @self.schema can be a UUID string, numeric ID, or slug — match against all
-				const schemaId =
-					typeof schemaRef === 'object' && schemaRef !== null
-						? schemaRef.id || schemaRef.uuid
-						: schemaRef
-
-				if (schemaId) {
-					const fullSchema = findSchema(schemaId)
-					if (fullSchema?.properties) {
-						properties = fullSchema.properties
-					}
-				}
+				const fullSchema = findSchemaByAnyId(
+					objectStore.availableSchemas,
+					this.selectedSchema.id,
+				)
+				return fullSchema?.properties || {}
 			}
-
-			return properties
+			const schemaRef = this.currentObject?.['@self']?.schema
+			return referencedSchemaProperties(
+				schemaRef,
+				objectStore.availableSchemas,
+			)
 		},
 
 		// Helper method to rebuild object with schema properties after API operations
@@ -2708,39 +3077,8 @@ export default {
 				},
 			}
 
-			// Get schema properties to ensure we don't lose any
-			const schemaProperties = this.getSchemaProperties()
-
-			// Add missing schema properties with default values
-			for (const [key, schemaProperty] of Object.entries(schemaProperties)) {
-				if (!Object.hasOwn(mergedObject, key)) {
-					// Add with appropriate default value based on type
-					let defaultValue = ''
-					switch (schemaProperty.type) {
-						case 'string':
-							defaultValue = schemaProperty.const || ''
-							break
-						case 'number':
-						case 'integer':
-							defaultValue = 0
-							break
-						case 'boolean':
-							defaultValue = false
-							break
-						case 'array':
-							defaultValue = []
-							break
-						case 'object':
-							defaultValue = {}
-							break
-						default:
-							defaultValue = ''
-					}
-					mergedObject[key] = defaultValue
-				}
-			}
-
-			return mergedObject
+			// Add the schema properties the result lacks, so none get lost
+			return withSchemaFillValues(mergedObject, this.getSchemaProperties())
 		},
 
 		/**
@@ -2750,33 +3088,7 @@ export default {
 		 */
 		/** @spec openspec/changes/retrofit-2026-05-26-object-modals/tasks.md#task-1 */
 		cleanFormData() {
-			const cleaned = {}
-
-			// If formData is somehow an array, convert it properly
-			if (Array.isArray(this.formData)) {
-				// This should never happen, but just in case
-				return {}
-			}
-
-			// Copy all valid properties from formData
-			for (const [key, value] of Object.entries(this.formData || {})) {
-				// Only include valid property names:
-				// - Must be a string
-				// - Must not be empty
-				// - Must not be purely numeric (array indices)
-				// - Must not be special Vue/internal keys
-				if (
-					typeof key === 'string'
-					&& key.length > 0
-					&& !/^\d+$/.test(key)
-					&& !key.startsWith('_')
-					&& !key.startsWith('$')
-				) {
-					cleaned[key] = value
-				}
-			}
-
-			return cleaned
+			return cleanFormValues(this.formData)
 		},
 
 		/**
@@ -2787,107 +3099,15 @@ export default {
 		/** @spec openspec/changes/retrofit-2026-05-26-object-modals/tasks.md#task-1 */
 		buildCompleteObjectData() {
 			const schemaProperties = this.getSchemaProperties()
-			const cleanedFormData = this.cleanFormData()
-			const currentObjectData = this.currentObject || {}
-
-			// Start with current object data (excluding id but keeping @self for updates)
-			const objectData = {}
-			for (const [key, value] of Object.entries(currentObjectData)) {
-				if (key !== 'id') {
-					objectData[key] = value
-				}
-			}
-
-			// Add all schema properties with appropriate values
-			for (const [propertyKey, schemaProperty] of Object.entries(
-				schemaProperties,
-			)) {
-				if (Object.hasOwn(cleanedFormData, propertyKey)) {
-					// Check if property was marked for deletion (undefined)
-					if (cleanedFormData[propertyKey] === undefined) {
-						// For schema properties, don't include undefined values - let backend handle defaults
-						// This effectively removes the property from the payload
-						delete objectData[propertyKey]
-					} else {
-						// Use edited value from formData; normalize arrays if schema type is array
-						const formValue = cleanedFormData[propertyKey]
-						if (schemaProperty.type === 'array') {
-							let normalized
-							if (Array.isArray(formValue)) {
-								normalized = formValue
-							} else if (typeof formValue === 'string') {
-								normalized = formValue
-									.split(/ *, */g)
-									.filter(Boolean)
-							} else if (formValue === null) {
-								normalized = null
-							} else if (formValue === false) {
-								// Edge case: some inputs may pass boolean false; treat as empty array
-								normalized = []
-							} else {
-								normalized = [String(formValue)].filter(Boolean)
-							}
-							objectData[propertyKey] = normalized
-						} else {
-							objectData[propertyKey] = formValue
-						}
-					}
-				} else if (Object.hasOwn(currentObjectData, propertyKey)) {
-					// Keep existing value from current object
-					objectData[propertyKey] = currentObjectData[propertyKey]
-				} else {
-					// Property doesn't exist, set appropriate default or null
-					let defaultValue = null
-
-					// Only set non-null defaults for specific cases
-					switch (schemaProperty.type) {
-						case 'string':
-							defaultValue = schemaProperty.const || null
-							break
-						case 'number':
-						case 'integer':
-							defaultValue = null // Let backend handle defaults
-							break
-						case 'boolean':
-							defaultValue = null // Let backend handle defaults
-							break
-						case 'array':
-							defaultValue = null // Let backend handle defaults
-							break
-						case 'object':
-							defaultValue = null // Let backend handle defaults
-							break
-						default:
-							defaultValue = null
-					}
-
-					objectData[propertyKey] = defaultValue
-				}
-			}
-
-			// Also include any edited properties that might not be in the schema
-			// But only include valid property names (not numeric indices) and not undefined values
-			for (const [key, value] of Object.entries(cleanedFormData)) {
-				if (
-					!Object.hasOwn(schemaProperties, key)
-					&& typeof key === 'string'
-					&& key.length > 0
-					&& !/^\d+$/.test(key)
-					&& value !== undefined
-				) {
-					// Don't include properties marked for deletion
-					objectData[key] = value
-				}
-			}
-
-			return objectData
+			const form = this.cleanFormData()
+			return buildObjectPayload(this.currentObject, { schemaProperties, form })
 		},
 
 		// Property dropping methods
 		/**
 		 * @param key
 		 * @param value
-		 * @spec openspec/changes/retrofit-2026-05-26-object-modals/tasks.md#task-1
+		 * @spec openspec/specs/retrofit-2026-05-26-object-modals/spec.md#requirement-schema-driven-form-editing-req-objm-002
 		 */
 		canDropProperty(key, value) {
 			// Don't show drop button for metadata properties
@@ -2903,15 +3123,7 @@ export default {
 			// Hide the X when there's effectively nothing to clear. Use the
 			// resolved value (formData override falls back to the persisted
 			// object value) so a property cleared in the form drops the X.
-			const resolved = Object.hasOwn(this.formData, key)
-				? this.formData[key]
-				: this.currentObject && this.currentObject[key]
-			if (resolved === null || resolved === undefined || resolved === '')
-				return false
-			if (Array.isArray(resolved) && resolved.length === 0) return false
-			if (typeof resolved === 'object' && Object.keys(resolved).length === 0)
-				return false
-			return true
+			return !isEmptyValue(formValue(this.formData, this.currentObject, key))
 		},
 
 		/**
@@ -2929,32 +3141,37 @@ export default {
 			const schemaProperty = schemaProperties[key]
 
 			// Check by property name patterns (case insensitive)
-			const immutablePatterns = ['immutable', 'readonly', 'constant']
-			const isImmutableByName = immutablePatterns.some((pattern) =>
-				key.toLowerCase().includes(pattern),
-			)
+			const isImmutableByName = hasImmutableName(key)
 
-			if (schemaProperty) {
-				const isConstant = schemaProperty.const !== undefined
-				const isImmutable =
-					schemaProperty.readOnly === true
-					|| schemaProperty.immutable === true
-
-				// Debug: Log all detection methods
-				if (process.env.NODE_ENV === 'development') {
-					// eslint-disable-next-line no-console
-					console.log(`Property ${key} detection:`, {
-						isConstant,
-						isImmutable,
-						isImmutableByName,
-						schemaProperty,
-					})
-				}
-
-				return isConstant || isImmutable || isImmutableByName
+			if (!schemaProperty) {
+				return isImmutableByName
 			}
 
-			return isImmutableByName
+			const isConstant = schemaProperty.const !== undefined
+			const isImmutable = isReadOnlyProperty(schemaProperty)
+			this.logImmutability(key, {
+				isConstant,
+				isImmutable,
+				isImmutableByName,
+				schemaProperty,
+			})
+
+			return isConstant || isImmutable || isImmutableByName
+		},
+
+		/**
+		 * Debug: log how a property's immutability was detected, in
+		 * development only.
+		 *
+		 * @param {string} key - The property key
+		 * @param {object} detection - The detection results
+		 * @return {void}
+		 */
+		logImmutability(key, detection) {
+			if (process.env.NODE_ENV === 'development') {
+				// eslint-disable-next-line no-console
+				console.log(`Property ${key} detection:`, detection)
+			}
 		},
 
 		/**
@@ -2978,42 +3195,40 @@ export default {
 		 */
 		dropProperty(key) {
 			const schemaProperties = this.getSchemaProperties()
-			const isSchemaProperty = Object.hasOwn(schemaProperties, key)
 
-			if (isSchemaProperty) {
+			if (Object.hasOwn(schemaProperties, key)) {
 				// Clear the value: null for primitives, empty container for
 				// arrays/objects. `null`/`''` is what the validator and the
 				// display logic both treat as empty, so the X-button gate
 				// (canDropProperty) hides itself afterward.
-				const schemaProperty = schemaProperties[key]
-				let cleared = null
-				switch (schemaProperty.type) {
-					case 'array':
-						cleared = []
-						break
-					case 'object':
-						cleared = {}
-						break
-					default:
-						cleared = null
-				}
-				this.formData[key] = cleared
+				this.formData[key] = clearedValue(schemaProperties[key])
 			} else {
-				// For non-schema properties, remove completely from formData
-				if (this.formData[key] !== undefined) {
-					delete this.formData[key]
-				}
-
-				// If it was in the original object, we need to track its removal
-				// We'll set it to a special marker that indicates deletion
-				if (this.currentObject && Object.hasOwn(this.currentObject, key)) {
-					this.formData[key] = undefined
-				}
+				this.removeExtraProperty(key)
 			}
 
 			// Clear selection if this property was selected
 			if (this.selectedProperty === key) {
 				this.selectedProperty = null
+			}
+		},
+
+		/**
+		 * Remove a property outside the schema from the form; one the object
+		 * holds is kept as undefined, which marks it for deletion.
+		 *
+		 * @param {string} key - The property key
+		 * @return {void}
+		 */
+		removeExtraProperty(key) {
+			// For non-schema properties, remove completely from formData
+			if (this.formData[key] !== undefined) {
+				delete this.formData[key]
+			}
+
+			// If it was in the original object, we need to track its removal
+			// We'll set it to a special marker that indicates deletion
+			if (this.currentObject && Object.hasOwn(this.currentObject, key)) {
+				this.formData[key] = undefined
 			}
 		},
 
@@ -3051,15 +3266,28 @@ export default {
 		applySchemaDefaults(schema) {
 			const props = schema?.properties || {}
 			for (const [key, prop] of Object.entries(props)) {
-				if (!prop) continue
-				if (prop.hideOnForm === true) continue
-				if (Object.hasOwn(this.formData, key)) continue
-				if (prop.default !== undefined) {
-					this.formData[key] = prop.default
-				} else if (prop.const !== undefined) {
-					this.formData[key] = prop.const
+				if (!this.takesSchemaDefault(key, prop)) continue
+				const value = prop.default !== undefined ? prop.default : prop.const
+				if (value !== undefined) {
+					this.formData[key] = value
 				}
 			}
+		},
+
+		/**
+		 * Whether a schema property gets its default: present, shown on the
+		 * form, and not filled in yet.
+		 *
+		 * @param {string} key - The property key
+		 * @param {object|null} prop - The schema property
+		 * @return {boolean} True when it gets its default
+		 */
+		takesSchemaDefault(key, prop) {
+			return (
+				Boolean(prop)
+				&& prop.hideOnForm !== true
+				&& !Object.hasOwn(this.formData, key)
+			)
 		},
 
 		/**
@@ -3108,22 +3336,100 @@ export default {
 		 */
 		getMarkdownContent(editorInstance) {
 			try {
-				if (
-					editorInstance
-					&& typeof editorInstance.getMarkdown === 'function'
-				) {
-					return editorInstance.getMarkdown()
-				}
-				if (editorInstance && typeof editorInstance.getHTML === 'function') {
-					return editorInstance.getHTML()
-				}
-				return typeof editorInstance === 'string' ? editorInstance : ''
+				return editorContent(editorInstance)
 			} catch (error) {
 				console.warn('Error getting content from markdown editor:', error)
 				return ''
 			}
 		},
 	},
+}
+
+/**
+ * Whether a schema's authorization has read rules: a non-empty `read` list.
+ *
+ * @param {object|undefined} auth The schema's authorization.
+ * @return {boolean} True when there are read rules.
+ */
+function hasReadRules(auth) {
+	return Boolean(
+		auth && auth.read && Array.isArray(auth.read) && auth.read.length !== 0,
+	)
+}
+
+/**
+ * Whether one read rule lets a user in `groups` read: a group name the user
+ * is in, an entry with match conditions whose group the user is in (only the
+ * group membership is checked), and any other entry.
+ *
+ * @param {string|object|null} entry The read rule.
+ * @param {Array<string>} groups The user's groups.
+ * @return {boolean} True when the rule allows reading.
+ */
+function readEntryAllows(entry, groups) {
+	if (typeof entry === 'string') {
+		return groups.includes(entry)
+	}
+	// Complex entry with match conditions — check group membership only
+	if (entry && typeof entry === 'object' && entry.group) {
+		return groups.includes(entry.group)
+	}
+	return true
+}
+
+/**
+ * Take every border, outline and shadow off an element.
+ *
+ * @param {HTMLElement} el The element.
+ * @return {void}
+ */
+function clearBorders(el) {
+	el.style.border = 'none'
+	el.style.borderWidth = '0'
+	el.style.borderStyle = 'none'
+	el.style.borderColor = 'transparent'
+	el.style.outline = 'none'
+	el.style.boxShadow = 'none'
+}
+
+/**
+ * A catalog's register ids as text.
+ *
+ * Catalog.registers arrives as a string array (`["1"]`) while `register.id`
+ * from OpenRegister is numeric — `.includes` uses strict equality so the raw
+ * check would drop every match and leave the modal stalled on the
+ * empty-state (WOO-527 followup).
+ *
+ * @param {object} catalog The catalog.
+ * @return {Array<string>} The register ids.
+ */
+function registerIdsOf(catalog) {
+	return (catalog.registers || []).map(String)
+}
+
+/**
+ * A register as an option of the register dropdown.
+ *
+ * @param {object} register The register.
+ * @return {{id: (string|number), label: string}} The option.
+ */
+function toRegisterOption(register) {
+	return {
+		id: register.id,
+		label: register.title,
+	}
+}
+
+/**
+ * The catalog with `catalogId` from the store's catalogs, matched as text.
+ *
+ * @param {string|number} catalogId The catalog id.
+ * @return {object|undefined} The catalog.
+ */
+function findCatalog(catalogId) {
+	return objectStore
+		.getCollection('catalog')
+		.results.find((catalog) => String(catalog.id) === String(catalogId))
 }
 </script>
 
@@ -3153,16 +3459,6 @@ export default {
 .viewTableRow {
 	cursor: pointer;
 	transition: background-color 0.2s ease;
-}
-
-/* WCAG 2.3.3. Both transitions in this component are decorative hover feedback
-   (row highlight, and the drop-property button fading from 0.3 to 1 opacity).
-   The end states still apply, so no affordance is lost. */
-@media (prefers-reduced-motion: reduce) {
-	.viewTableRow,
-	.drop-property-btn {
-		transition: none !important;
-	}
 }
 
 .viewTableRow:hover {
@@ -3656,6 +3952,10 @@ export default {
 	text-align: center;
 }
 
+.table-row-text {
+	white-space: nowrap;
+}
+
 .table-row-labels {
 	width: 315px;
 	max-width: 315px;
@@ -3670,5 +3970,21 @@ export default {
 .viewObjectDialog .viewTable th.table-row-title,
 .viewObjectDialog .viewTable td.table-row-title {
 	width: 100%;
+}
+/* WCAG 2.3.3. Both transitions in this component are decorative hover feedback
+   (row highlight, and the drop-property button fading from 0.3 to 1 opacity).
+   The end states still apply, so no affordance is lost.
+
+   This block sits at the END of the stylesheet on purpose. `.drop-property-btn`
+   declares its transition with `!important`; the fallback here has the same
+   specificity and is `!important` too, so the cascade is decided by source
+   order alone — and a fallback written ABOVE the rule it must override loses.
+   That is exactly what gate-45 (prefers-reduced-motion) measures since its
+   cascade-model fix of 2026-09-21 (.github@0c1c449a). */
+@media (prefers-reduced-motion: reduce) {
+	.viewTableRow,
+	.drop-property-btn {
+		transition: none !important;
+	}
 }
 </style>

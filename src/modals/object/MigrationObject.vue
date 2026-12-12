@@ -1,3 +1,7 @@
+<!--
+  - SPDX-FileCopyrightText: 2025 Conduction B.V. <info@conduction.nl>
+  - SPDX-License-Identifier: EUPL-1.2
+-->
 <script setup>
 import { navigationStore, objectStore } from '../../store/store.js'
 
@@ -5,7 +9,7 @@ import '../../css/json-highlight.css'
 </script>
 
 <template>
-	<NcDialog
+	<CnDialog
 		:name="
 			selectedObjects.length === 1
 				? t('opencatalogi', 'Migrate {count} object', {
@@ -16,7 +20,7 @@ import '../../css/json-highlight.css'
 					})
 		"
 		size="large"
-		:canClose="false">
+		@closing="closeModal">
 		<!-- Source and Target Information -->
 		<div class="migration-overview">
 			<div class="source-info">
@@ -335,41 +339,10 @@ import '../../css/json-highlight.css'
 				<div class="report-section">
 					<h4>{{ t('opencatalogi', 'Statistics') }}</h4>
 					<ul>
-						<li>
-							{{
-								t('opencatalogi', 'Objects migrated: {count}', {
-									count:
-										migrationResult.statistics?.objectsMigrated
-										|| 0,
-								})
-							}}
-						</li>
-						<li>
-							{{
-								t('opencatalogi', 'Objects failed: {count}', {
-									count:
-										migrationResult.statistics?.objectsFailed
-										|| 0,
-								})
-							}}
-						</li>
-						<li>
-							{{
-								t('opencatalogi', 'Properties mapped: {count}', {
-									count:
-										migrationResult.statistics?.propertiesMapped
-										|| 0,
-								})
-							}}
-						</li>
-						<li>
-							{{
-								t('opencatalogi', 'Properties discarded: {count}', {
-									count:
-										migrationResult.statistics
-											?.propertiesDiscarded || 0,
-								})
-							}}
+						<li
+							v-for="(line, index) in migrationStatisticLines"
+							:key="index">
+							{{ line }}
 						</li>
 					</ul>
 				</div>
@@ -491,13 +464,16 @@ import '../../css/json-highlight.css'
 				{{ t('opencatalogi', 'Migrate Objects') }}
 			</NcButton>
 		</template>
-	</NcDialog>
+	</CnDialog>
 </template>
 
 <script>
+import { CnDialog } from '@conduction/nextcloud-vue'
+import axios from '@nextcloud/axios'
+import { translate as t } from '@nextcloud/l10n'
+import { generateUrl } from '@nextcloud/router'
 import {
 	NcButton,
-	NcDialog,
 	NcEmptyContent,
 	NcLoadingIcon,
 	NcNoteCard,
@@ -519,7 +495,7 @@ export default {
 	name: 'MigrationObject',
 	components: {
 		NcButton,
-		NcDialog,
+		CnDialog,
 		NcEmptyContent,
 		NcLoadingIcon,
 		NcNoteCard,
@@ -543,6 +519,9 @@ export default {
 			targetRegister: null,
 			targetSchema: null,
 			sourceProperties: [],
+			// The source schema as OpenRegister answers it, fetched when the
+			// selected object names its schema by id only.
+			sourceSchemaDetail: null,
 			targetProperties: [],
 			mapping: {},
 			// Go-between variable for UI binding - maps source properties to selected target options
@@ -552,6 +531,30 @@ export default {
 	},
 
 	computed: {
+		/**
+		 * The Statistics lines of the migration report; a counter the result
+		 * leaves out counts as 0.
+		 *
+		 * @return {Array<string>} The lines.
+		 */
+		migrationStatisticLines() {
+			const count = (key) => this.migrationResult.statistics?.[key] || 0
+			return [
+				t('opencatalogi', 'Objects migrated: {count}', {
+					count: count('objectsMigrated'),
+				}),
+				t('opencatalogi', 'Objects failed: {count}', {
+					count: count('objectsFailed'),
+				}),
+				t('opencatalogi', 'Properties mapped: {count}', {
+					count: count('propertiesMapped'),
+				}),
+				t('opencatalogi', 'Properties discarded: {count}', {
+					count: count('propertiesDiscarded'),
+				}),
+			]
+		},
+
 		/** @spec openspec/changes/retrofit-2026-05-26-object-modals/tasks.md#task-7 */
 		sourceRegister() {
 			// Get register info from the first selected object
@@ -561,9 +564,15 @@ export default {
 			if (typeof register === 'object') {
 				return register
 			}
-			// If it's just an ID, try to find it in available registers
+			// If it's just an ID, find it among the registers this dialog
+			// loaded (OpenRegister may answer the id as a number or a string).
 			return (
-				objectStore.availableRegisters.find((r) => r.id === register) || {
+				this.availableRegisters.find(
+					(r) => String(r.id) === String(register),
+				)
+				|| objectStore.availableRegisters?.find(
+					(r) => String(r.id) === String(register),
+				) || {
 					id: register,
 					title: register,
 				}
@@ -572,6 +581,7 @@ export default {
 
 		/** @spec openspec/changes/retrofit-2026-05-26-object-modals/tasks.md#task-7 */
 		sourceSchema() {
+			if (this.sourceSchemaDetail) return this.sourceSchemaDetail
 			// Get schema info from the first selected object
 			if (this.selectedObjects.length === 0) return null
 			const firstObject = this.selectedObjects[0]
@@ -581,7 +591,9 @@ export default {
 			}
 			// If it's just an ID, try to find it in available schemas
 			return (
-				objectStore.availableSchemas.find((s) => s.id === schema) || {
+				objectStore.availableSchemas?.find(
+					(s) => String(s.id) === String(schema),
+				) || {
 					id: schema,
 					title: schema,
 				}
@@ -649,24 +661,42 @@ export default {
 		/** @spec openspec/changes/retrofit-2026-05-26-object-modals/tasks.md#task-7 */
 		async onRegisterChange() {
 			if (!this.targetRegister) {
-				this.availableSchemas = []
-				this.targetSchema = null
+				this.clearSchemaChoice()
 				return
 			}
 
 			this.loading = true
 			try {
-				const response = await fetch(
-					`/index.php/apps/openregister/api/schemas?register=${this.targetRegister.id}`,
-				)
-				const data = await response.json()
-				this.availableSchemas = data.results || []
+				this.availableSchemas = await this.fetchRegisterSchemas()
 			} catch (error) {
 				console.error('Error loading schemas:', error)
 				this.availableSchemas = []
 			} finally {
 				this.loading = false
 			}
+		},
+
+		/**
+		 * Forget the schemas and the chosen schema of the previous register.
+		 *
+		 * @return {void}
+		 */
+		clearSchemaChoice() {
+			this.availableSchemas = []
+			this.targetSchema = null
+		},
+
+		/**
+		 * The schemas of the chosen target register.
+		 *
+		 * @return {Promise<Array<object>>} The schemas.
+		 */
+		async fetchRegisterSchemas() {
+			const response = await fetch(
+				`/index.php/apps/openregister/api/schemas?register=${this.targetRegister.id}`,
+			)
+			const data = await response.json()
+			return data.results || []
 		},
 
 		/** @spec openspec/changes/retrofit-2026-05-26-object-modals/tasks.md#task-7 */
@@ -694,9 +724,18 @@ export default {
 		nextStep() {
 			if (this.step === 1 && this.selectedObjects.length > 0) {
 				this.step = 2
-			} else if (this.step === 2 && this.targetRegister && this.targetSchema) {
+			} else if (this.step === 2 && this.hasTargetSchema()) {
 				this.step = 3
 			}
+		},
+
+		/**
+		 * Whether a target register and schema are both chosen.
+		 *
+		 * @return {boolean} True when both are.
+		 */
+		hasTargetSchema() {
+			return Boolean(this.targetRegister && this.targetSchema)
 		},
 
 		/** @spec openspec/changes/retrofit-2026-05-26-object-modals/tasks.md#task-7 */
@@ -713,18 +752,7 @@ export default {
 			}
 
 			try {
-				// Load source schema properties
-				this.sourceProperties = this.extractSchemaProperties(
-					this.sourceSchema,
-				)
-
-				// Load target schema properties
-				const response = await fetch(
-					`/index.php/apps/openregister/api/schemas/${this.targetSchema.id}`,
-				)
-				const targetSchemaData = await response.json()
-				this.targetProperties =
-					this.extractSchemaProperties(targetSchemaData)
+				await this.loadPropertyLists()
 
 				// Initialize property mappings
 				this.initializePropertyMappings()
@@ -734,6 +762,39 @@ export default {
 			} catch (error) {
 				console.error('Error loading schema properties:', error)
 			}
+		},
+
+		/**
+		 * Read the source schema's properties, then fetch the target schema
+		 * and read its properties.
+		 *
+		 * @return {Promise<void>}
+		 */
+		async loadPropertyLists() {
+			// Load source schema properties. A selected object names its schema
+			// by id; without the schema definition there is nothing to map, so
+			// fetch it (as for the target).
+			// @spec openspec/specs/publication-merge-and-migration/spec.md
+			let source = this.sourceSchema
+			if (
+				!source?.properties
+				&& source?.id !== undefined
+				&& source?.id !== null
+			) {
+				const sourceResponse = await fetch(
+					`/index.php/apps/openregister/api/schemas/${source.id}`,
+				)
+				source = await sourceResponse.json()
+				this.sourceSchemaDetail = source
+			}
+			this.sourceProperties = this.extractSchemaProperties(source)
+
+			// Load target schema properties
+			const response = await fetch(
+				`/index.php/apps/openregister/api/schemas/${this.targetSchema.id}`,
+			)
+			const targetSchemaData = await response.json()
+			this.targetProperties = this.extractSchemaProperties(targetSchemaData)
 		},
 
 		/**
@@ -791,33 +852,13 @@ export default {
 
 			this.loading = true
 			try {
-				const response = await fetch(
-					'/index.php/apps/openregister/api/migrate',
-					{
-						method: 'POST',
-						headers: {
-							'Content-Type': 'application/json',
-						},
-						body: JSON.stringify({
-							sourceRegister: this.sourceRegister.id,
-							sourceSchema: this.sourceSchema.id,
-							targetRegister: this.targetRegister.id,
-							targetSchema: this.targetSchema.id,
-							objects: this.selectedObjects.map((obj) => obj.id),
-							mapping: this.mapping,
-						}),
-					},
+				const { data } = await axios.post(
+					generateUrl('/apps/openregister/api/migrate'),
+					this.migrationRequest(),
 				)
 
-				if (!response.ok) {
-					throw new Error(`HTTP error! status: ${response.status}`)
-				}
-
-				this.migrationResult = await response.json()
+				this.migrationResult = data
 				this.step = 4
-
-				// Refresh the object list
-				objectStore.refreshObjectList()
 			} catch (error) {
 				console.error('Error performing migration:', error)
 				this.migrationResult = {
@@ -827,6 +868,23 @@ export default {
 				this.step = 4
 			} finally {
 				this.loading = false
+			}
+		},
+
+		/**
+		 * The migration request: source and target register and schema, the
+		 * selected objects and the property mapping.
+		 *
+		 * @return {object} The request body
+		 */
+		migrationRequest() {
+			return {
+				sourceRegister: this.sourceRegister.id,
+				sourceSchema: this.sourceSchema.id,
+				targetRegister: this.targetRegister.id,
+				targetSchema: this.targetSchema.id,
+				objects: this.selectedObjects.map((obj) => obj.id),
+				mapping: this.mapping,
 			}
 		},
 

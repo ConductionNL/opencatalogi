@@ -32,36 +32,41 @@
 
 namespace OCA\OpenCatalogi\Controller;
 
-use OCA\OpenCatalogi\Service\RetentionService;
+use OCA\OpenCatalogi\Contract\RetentionServiceInterface;
 use OCA\OpenCatalogi\Settings\OpenCatalogiAdmin;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\Attribute\AuthorizedAdminSetting;
+use OCP\AppFramework\Http\Attribute\NoAdminRequired;
 use OCP\AppFramework\Http\DataDownloadResponse;
 use OCP\AppFramework\Http\JSONResponse;
 use OCP\IL10N;
 use OCP\IRequest;
-use OCP\IUserSession;
 
 /**
  * Controller for publication retention lifecycle operations.
  */
 class RetentionController extends Controller {
+
+	use CapabilityGuard;
+
 	/**
 	 * Constructor.
 	 *
 	 * @param string $appName The app name.
 	 * @param IRequest $request The request.
-	 * @param RetentionService $retentionService The retention service.
+	 * @param RetentionServiceInterface $retentionService The retention service.
 	 * @param IL10N $l10n The localization service.
-	 * @param IUserSession $userSession The user session.
+	 * @param CallerRights $caller The signed-in user and the capability rights they hold (REQ-WAB-004).
+	 *
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
 	public function __construct(
 		$appName,
 		IRequest $request,
-		private readonly RetentionService $retentionService,
+		private readonly RetentionServiceInterface $retentionService,
 		private readonly IL10N $l10n,
-		private readonly IUserSession $userSession,
+		private readonly CallerRights $caller,
 	) {
 		parent::__construct(appName: $appName, request: $request);
 
@@ -80,9 +85,10 @@ class RetentionController extends Controller {
 	 * @NoCSRFRequired
 	 *
 	 * @spec openspec/specs/publication-retention-lifecycle/spec.md#requirement-retention-review-queue-and-dashboard-widget-ret-007
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
 	public function queueSummary(): JSONResponse {
-		if ($this->userSession->getUser() === null) {
+		if ($this->caller->user() === null) {
 			return new JSONResponse(data: ['error' => $this->l10n->t('Not logged in')], statusCode: Http::STATUS_UNAUTHORIZED);
 		}
 
@@ -162,8 +168,13 @@ class RetentionController extends Controller {
 	 *
 	 * @spec openspec/specs/publication-retention-lifecycle/spec.md#requirement-retention-review-queue-and-dashboard-widget-ret-007
 	 */
-	#[AuthorizedAdminSetting(settings: OpenCatalogiAdmin::class)]
+	#[NoAdminRequired]
 	public function decide(string $id): JSONResponse {
+		$refusal = $this->requireCapability(verb: 'decideRetention');
+		if ($refusal !== null) {
+			return $refusal;
+		}
+
 		try {
 			$decision = (string)$this->request->getParam('decision', '');
 			$rationale = (string)$this->request->getParam('note', '');
@@ -198,24 +209,9 @@ class RetentionController extends Controller {
 	#[AuthorizedAdminSetting(settings: OpenCatalogiAdmin::class)]
 	public function exportReport(): DataDownloadResponse|JSONResponse {
 		try {
-			$catalog = $this->request->getParam('catalog', null);
-			$from = $this->request->getParam('from', null);
-			$to = $this->request->getParam('to', null);
-
-			$catalogSlug = null;
-			if ($catalog !== null) {
-				$catalogSlug = (string)$catalog;
-			}
-
-			$fromValue = null;
-			if ($from !== null) {
-				$fromValue = (string)$from;
-			}
-
-			$toValue = null;
-			if ($to !== null) {
-				$toValue = (string)$to;
-			}
+			$catalogSlug = $this->textParam(name: 'catalog');
+			$fromValue = $this->textParam(name: 'from');
+			$toValue = $this->textParam(name: 'to');
 
 			$rows = $this->retentionService->buildReport(
 				catalogSlug: $catalogSlug,
@@ -230,4 +226,20 @@ class RetentionController extends Controller {
 		}//end try
 
 	}//end exportReport()
+
+	/**
+	 * A request parameter as text, or null when it is not given.
+	 *
+	 * @param string $name The parameter.
+	 *
+	 * @return string|null
+	 */
+	private function textParam(string $name): ?string {
+		$value = $this->request->getParam($name, null);
+		if ($value === null) {
+			return null;
+		}
+
+		return (string)$value;
+	}//end textParam()
 }//end class

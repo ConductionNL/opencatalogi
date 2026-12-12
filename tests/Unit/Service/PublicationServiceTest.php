@@ -1,11 +1,17 @@
 <?php
 
+/**
+ * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
+ * SPDX-License-Identifier: EUPL-1.2
+ */
+
 declare(strict_types=1);
 
 namespace Unit\Service;
 
 use OCA\OpenCatalogi\Service\DirectoryService;
 use OCA\OpenCatalogi\Service\DownloadService;
+use OCA\OpenCatalogi\Service\Publication\CumulativeOrdering;
 use OCA\OpenCatalogi\Service\PublicationService;
 use OCP\App\IAppManager;
 use OCP\AppFramework\Db\DoesNotExistException;
@@ -20,6 +26,7 @@ use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use RuntimeException;
+use OCA\OpenCatalogi\Tests\Support\LegacyObjectArgs;
 
 class PublicationServiceTest extends TestCase {
 	private IAppConfig|MockObject $config;
@@ -114,6 +121,9 @@ class PublicationServiceTest extends TestCase {
 		// container as a collaborator. Visibility is enforced by OpenRegister RBAC, not by
 		// an app-side predicate, so only the catalog-scope helper needs stubbing here.
 		$queryService = $this->createMock(\OCA\OpenCatalogi\Service\PublicationQueryService::class);
+		// The SCH-PFTS-CAT-002 read-rule guard (WOO-581) is not what these tests
+		// are about: pass the schema scope through. The guard has its own tests.
+		$queryService->method('applySchemaScopeReadRuleGuard')->willReturnArgument(0);
 
 		// isObjectInCatalogScope() calls findObjectLocation() on the QueryService.
 		// Return a valid location so the scope check passes for all UUIDs in these tests.
@@ -361,15 +371,111 @@ class PublicationServiceTest extends TestCase {
 			'registers' => ['reg-specific'],
 			'schemas' => ['sch-specific'],
 		]);
+		$catalog->setRegister('register-1');
+		$catalog->setSchema('schema-1');
 
 		// searchObjects returns all, but find returns the specific one
 		$objectService->method('searchObjects')->willReturn([]);
-		$objectService->method('find')->with('catalog-42')->willReturn($catalog);
+		$objectService->expects($this->once())->method('find')
+			->with(...LegacyObjectArgs::with(method: 'find', expected: [
+				'id' => 'catalog-42',
+				'_extend' => [],
+				'files' => false,
+				'register' => 'register-1',
+				'schema' => 'schema-1',
+			]))
+			->willReturn($catalog);
 
 		$result = $this->service->getCatalogFilters('catalog-42');
 
 		$this->assertSame(['reg-specific'], $result['registers']);
 		$this->assertSame(['sch-specific'], $result['schemas']);
+	}
+
+	/**
+	 * An object outside the catalog register or schema does not act as a catalog.
+	 *
+	 * @return array<string, array{0: string, 1: string}>
+	 */
+	public static function provideObjectsOutsideTheCatalogSchema(): array {
+		return [
+			'other schema' => ['register-1', 'schema-2'],
+			'other register' => ['register-2', 'schema-1'],
+			'other register and schema' => ['register-2', 'schema-2'],
+		];
+	}
+
+	/**
+	 * @dataProvider provideObjectsOutsideTheCatalogSchema
+	 */
+	public function testGetCatalogFiltersIgnoresAnObjectOutsideTheCatalogSchema(string $register, string $schema): void {
+		$objectService = $this->createObjectServiceMock();
+		$this->mockObjectServiceAvailable($objectService);
+
+		$this->config->method('getValueString')
+			->willReturnMap([
+				['opencatalogi', 'catalog_schema', '', 'schema-1'],
+				['opencatalogi', 'catalog_register', '', 'register-1'],
+			]);
+
+		$other = $this->createSerializableObject([
+			'registers' => ['reg-other'],
+			'schemas' => ['sch-other'],
+		]);
+		$other->setRegister($register);
+		$other->setSchema($schema);
+
+		$objectService->method('searchObjects')->willReturn([]);
+		$objectService->method('find')->willReturn($other);
+
+		$result = $this->service->getCatalogFilters('not-a-catalog');
+
+		$this->assertSame(['registers' => [], 'schemas' => []], $result);
+		$this->assertSame([], $this->service->getAvailableRegisters());
+		$this->assertSame([], $this->service->getAvailableSchemas());
+	}
+
+	public function testGetCatalogFiltersIsEmptyWhenTheCatalogIsNotFound(): void {
+		$objectService = $this->createObjectServiceMock();
+		$this->mockObjectServiceAvailable($objectService);
+
+		$this->config->method('getValueString')
+			->willReturnMap([
+				['opencatalogi', 'catalog_schema', '', 'schema-1'],
+				['opencatalogi', 'catalog_register', '', 'register-1'],
+			]);
+
+		$objectService->method('searchObjects')->willReturn([]);
+		$objectService->method('find')->willReturn(null);
+
+		$this->assertSame(['registers' => [], 'schemas' => []], $this->service->getCatalogFilters('missing'));
+	}
+
+	public function testIndexWithAnObjectOutsideTheCatalogSchemaFindsNothing(): void {
+		$objectService = $this->createObjectServiceMock();
+		$this->mockObjectServiceAvailable($objectService);
+
+		$this->config->method('getValueString')
+			->willReturnMap([
+				['opencatalogi', 'catalog_schema', '', 'schema-1'],
+				['opencatalogi', 'catalog_register', '', 'register-1'],
+			]);
+
+		$other = $this->createSerializableObject([
+			'registers' => ['reg-other'],
+			'schemas' => ['sch-other'],
+		]);
+		$other->setRegister('register-9');
+		$other->setSchema('schema-9');
+
+		$objectService->method('searchObjects')->willReturn([]);
+		$objectService->method('find')->willReturn($other);
+		$objectService->expects($this->never())->method('searchObjectsPaginated');
+
+		$this->request->method('getParams')->willReturn([]);
+
+		$response = $this->service->index('not-a-catalog');
+		$this->assertSame(['results' => [], 'facets' => [], 'total' => 0], $response->getData());
 	}
 
 	public function testGetCatalogFiltersCachesResults(): void {
@@ -501,6 +607,8 @@ class PublicationServiceTest extends TestCase {
 			'registers' => ['reg-1'],
 			'schemas' => ['sch-1'],
 		]);
+		$catalog->setRegister('register-1');
+		$catalog->setSchema('schema-1');
 		$objectService->method('searchObjects')->willReturn([]);
 		$objectService->method('find')
 			->willReturn($catalog);
@@ -520,17 +628,23 @@ class PublicationServiceTest extends TestCase {
 		$objectService = $this->createObjectServiceMock();
 		$this->mockObjectServiceAvailable($objectService);
 
-		$this->config->method('getValueString')->willReturn('');
+		// A configured catalog scope: with none, searchPublications() fails closed
+		// before any parameter reaches the search (WOO-581), and this test would
+		// assert nothing.
+		$this->mockConfiguredCatalogScope();
 
 		$catalog = $this->createSerializableObject([
 			'registers' => ['reg-1'],
 			'schemas' => ['sch-1'],
 		]);
 		$objectService->method('searchObjects')->willReturn([$catalog]);
-		$objectService->method('searchObjectsPaginated')->willReturn([
-			'results' => [],
-			'total' => 0,
-		]);
+		$objectService->expects($this->once())
+			->method('searchObjectsPaginated')
+			->with($this->callback(static fn (array $q): bool => ($q['_limit'] ?? null) === 5 && ($q['_page'] ?? null) === 2))
+			->willReturn([
+				'results' => [],
+				'total' => 0,
+			]);
 
 		$customParams = ['_limit' => 5, '_page' => 2];
 		$response = $this->service->index(null, $customParams);
@@ -542,7 +656,8 @@ class PublicationServiceTest extends TestCase {
 		$objectService = $this->createObjectServiceMock();
 		$this->mockObjectServiceAvailable($objectService);
 
-		$this->config->method('getValueString')->willReturn('');
+		// A configured catalog scope: with none, searchPublications() now fails closed (WOO-581).
+		$this->mockConfiguredCatalogScope();
 
 		$catalog = $this->createSerializableObject([
 			'registers' => ['reg-1'],
@@ -567,7 +682,8 @@ class PublicationServiceTest extends TestCase {
 		$objectService = $this->createObjectServiceMock();
 		$this->mockObjectServiceAvailable($objectService);
 
-		$this->config->method('getValueString')->willReturn('');
+		// A configured catalog scope: with none, searchPublications() now fails closed (WOO-581).
+		$this->mockConfiguredCatalogScope();
 
 		$catalog = $this->createSerializableObject([
 			'registers' => ['reg-1'],
@@ -599,7 +715,10 @@ class PublicationServiceTest extends TestCase {
 
 		$objectEntity = $this->createSerializableObject(['id' => 'pub-1', 'title' => 'Found Publication']);
 		$objectService->method('find')
-			->with('pub-1', [])
+			->with(...LegacyObjectArgs::with(method: 'find', expected: [
+				'id' => 'pub-1',
+				'_extend' => [],
+			]))
 			->willReturn($objectEntity);
 
 		$this->request->method('getParams')->willReturn([]);
@@ -647,7 +766,10 @@ class PublicationServiceTest extends TestCase {
 
 		$objectEntity = $this->createSerializableObject(['id' => 'pub-1']);
 		$objectService->method('find')
-			->with('pub-1', ['@self.files'])
+			->with(...LegacyObjectArgs::with(method: 'find', expected: [
+				'id' => 'pub-1',
+				'_extend' => ['@self.files'],
+			]))
 			->willReturn($objectEntity);
 
 		$this->request->method('getParams')->willReturn([
@@ -672,7 +794,10 @@ class PublicationServiceTest extends TestCase {
 
 		$objectEntity = $this->createSerializableObject(['id' => 'pub-1']);
 		$objectService->method('find')
-			->with('pub-1', ['@self.metadata'])
+			->with(...LegacyObjectArgs::with(method: 'find', expected: [
+				'id' => 'pub-1',
+				'_extend' => ['@self.metadata'],
+			]))
 			->willReturn($objectEntity);
 
 		$this->request->method('getParams')->willReturn([
@@ -681,6 +806,26 @@ class PublicationServiceTest extends TestCase {
 
 		$response = $this->service->show('pub-1');
 		$this->assertSame(200, $response->getStatus());
+	}
+
+	public function testShowCapsTheExtendListAtFiveDistinctEntries(): void {
+		$this->mockConfiguredCatalogScope();
+		$objectService = $this->createObjectServiceMock();
+		$this->mockObjectServiceAvailable($objectService);
+		$objectService->method('searchObjects')->willReturn([$this->createSerializableObject(['registers' => [1], 'schemas' => [1]])]);
+
+		$objectService->method('find')
+			->with(...LegacyObjectArgs::with(method: 'find', expected: [
+				'id' => 'pub-1',
+				'_extend' => ['@self.a', '@self.b', '@self.c', '@self.d', '@self.e'],
+			]))
+			->willReturn($this->createSerializableObject(['id' => 'pub-1']));
+
+		$this->request->method('getParams')->willReturn([
+			'extend' => ['@self.a', '@self.a', '@self.b', '@self.c', '@self.d', '@self.e', '@self.f', '@self.g'],
+		]);
+
+		$this->assertSame(200, $this->service->show('pub-1')->getStatus());
 	}
 
 	public function testShowFiltersNonSelfExtend(): void {
@@ -695,7 +840,10 @@ class PublicationServiceTest extends TestCase {
 		// After filtering, only @self.files should remain; 'other.field' is stripped
 		$objectEntity = $this->createSerializableObject(['id' => 'pub-1']);
 		$objectService->method('find')
-			->with('pub-1', ['@self.files'])
+			->with(...LegacyObjectArgs::with(method: 'find', expected: [
+				'id' => 'pub-1',
+				'_extend' => ['@self.files'],
+			]))
 			->willReturn($objectEntity);
 
 		$this->request->method('getParams')->willReturn([
@@ -727,6 +875,9 @@ class PublicationServiceTest extends TestCase {
 
 		// The UUID cannot be located within that scope.
 		$queryService = $this->createMock(\OCA\OpenCatalogi\Service\PublicationQueryService::class);
+		// The SCH-PFTS-CAT-002 read-rule guard (WOO-581) is not what these tests
+		// are about: pass the schema scope through. The guard has its own tests.
+		$queryService->method('applySchemaScopeReadRuleGuard')->willReturnArgument(0);
 		$queryService->method('findObjectLocation')->willReturn(null);
 
 		$this->container->method('get')
@@ -782,6 +933,9 @@ class PublicationServiceTest extends TestCase {
 		// QueryService mock: confirm the object is in catalog scope so the C-1/C-3 scope
 		// gate passes. Object visibility is enforced by OpenRegister RBAC, not here.
 		$queryService = $this->createMock(\OCA\OpenCatalogi\Service\PublicationQueryService::class);
+		// The SCH-PFTS-CAT-002 read-rule guard (WOO-581) is not what these tests
+		// are about: pass the schema scope through. The guard has its own tests.
+		$queryService->method('applySchemaScopeReadRuleGuard')->willReturnArgument(0);
 		$queryService->method('findObjectLocation')->willReturn(['register' => 1, 'schema' => 1]);
 
 		// Provide a minimal catalog so getCatalogFilters() resolves a non-empty scope.
@@ -820,6 +974,214 @@ class PublicationServiceTest extends TestCase {
 		$this->assertArrayHasKey('results', $data);
 	}
 
+	/**
+	 * A publication held here answers with its own attachments and no peer is asked.
+	 *
+	 * @spec openspec/changes/federation-open-remote-publication/specs/federation/spec.md#requirement-the-attachments-of-a-remote-publication-are-listed-from-the-source-req-for-002
+	 */
+	public function testFederatedAttachmentsOfALocalPublicationStayLocal(): void {
+		$this->mockConfiguredCatalogScope();
+		$objectService = $this->createObjectServiceMock();
+		$fileService = $this->createFileServiceMock();
+		$this->appManager->method('getInstalledApps')->willReturn(['openregister']);
+
+		$queryService = $this->createMock(\OCA\OpenCatalogi\Service\PublicationQueryService::class);
+		$queryService->method('applySchemaScopeReadRuleGuard')->willReturnArgument(0);
+		$queryService->method('findObjectLocation')->willReturn(['register' => 1, 'schema' => 1]);
+		$objectService->method('searchObjects')->willReturn([$this->createSerializableObject(['registers' => [1], 'schemas' => [1]])]);
+		$this->container->method('get')
+			->willReturnCallback(function (string $class) use ($objectService, $fileService, $queryService) {
+				return match ($class) {
+					'OCA\OpenRegister\Service\ObjectService' => $objectService,
+					'OCA\OpenRegister\Service\FileService' => $fileService,
+					\OCA\OpenCatalogi\Service\PublicationQueryService::class => $queryService,
+					default => null,
+				};
+			});
+		$objectService->method('find')->willReturn($this->createSerializableObject(['id' => 'pub-1']));
+		$fileService->method('getFiles')->willReturn([['raw-file']]);
+		$fileService->method('formatFiles')->willReturn(['results' => [['name' => 'local.pdf']], 'total' => 1]);
+		$this->request->method('getParams')->willReturn([]);
+
+		$this->directoryService->expects($this->never())->method('getRemoteAttachments');
+
+		$response = $this->service->getFederatedAttachments('pub-1');
+
+		$this->assertSame(200, $response->getStatus());
+		// Each attachment carries its position (REQ-PDP-001).
+		$this->assertSame(['results' => [['name' => 'local.pdf', 'position' => 1]], 'total' => 1], $response->getData());
+	}
+
+	/**
+	 * The public and the federation attachment lists answer in the officer's order, with positions.
+	 *
+	 * @spec openspec/changes/archive/2026-11-24-publication-detail-for-the-portal/specs/publications/spec.md#requirement-an-officer-orders-a-publication-s-documents-and-the-public-list-keeps-that-order-req-pdp-001
+	 */
+	public function testAttachmentsFollowTheStoredOrderOnBothRoutes(): void {
+		$this->mockConfiguredCatalogScope();
+		$objectService = $this->createObjectServiceMock();
+		$fileService = $this->createFileServiceMock();
+		$this->appManager->method('getInstalledApps')->willReturn(['openregister']);
+
+		$queryService = $this->createMock(\OCA\OpenCatalogi\Service\PublicationQueryService::class);
+		$queryService->method('applySchemaScopeReadRuleGuard')->willReturnArgument(0);
+		$queryService->method('findObjectLocation')->willReturn(['register' => 1, 'schema' => 1]);
+		$objectService->method('searchObjects')->willReturn([$this->createSerializableObject(['registers' => [1], 'schemas' => [1]])]);
+		$this->container->method('get')
+			->willReturnCallback(function (string $class) use ($objectService, $fileService, $queryService) {
+				return match ($class) {
+					'OCA\OpenRegister\Service\ObjectService' => $objectService,
+					'OCA\OpenRegister\Service\FileService' => $fileService,
+					\OCA\OpenCatalogi\Service\PublicationQueryService::class => $queryService,
+					default => null,
+				};
+			});
+		$objectService->method('find')->willReturn(
+			$this->createSerializableObject(['id' => 'pub-1', 'attachmentOrder' => ['12', '13', '11']])
+		);
+
+		$files = [];
+		foreach ([[11, 'Bijlage 2', 100], [12, 'Besluit', 200], [13, 'Bijlage 1', 300]] as [$id, $name, $uploaded]) {
+			$file = $this->createMock(\OCP\Files\File::class);
+			$file->method('getId')->willReturn($id);
+			$file->method('getName')->willReturn($name);
+			$file->method('getUploadTime')->willReturn($uploaded);
+			$files[] = $file;
+		}
+		$fileService->method('getFiles')->willReturn($files);
+		// The formatter keeps the order it is given, as OpenRegister's does, and pages from offset 0.
+		$fileService->method('formatFiles')->willReturnCallback(
+			static fn (array $nodes): array => [
+				'results' => array_map(static fn ($node): array => ['title' => $node->getName()], $nodes),
+				'total' => count($nodes),
+				'offset' => 0,
+			]
+		);
+		$this->request->method('getParams')->willReturn([]);
+
+		foreach ([$this->service->attachments('pub-1'), $this->service->getFederatedAttachments('pub-1')] as $response) {
+			$this->assertSame(200, $response->getStatus());
+			$results = $response->getData()['results'];
+			$this->assertSame(['Besluit', 'Bijlage 1', 'Bijlage 2'], array_column($results, 'title'));
+			$this->assertSame([1, 2, 3], array_column($results, 'position'));
+		}
+	}
+
+	/**
+	 * A publication not held here is read from the instance that holds it.
+	 *
+	 * @spec openspec/changes/federation-open-remote-publication/specs/federation/spec.md#requirement-the-attachments-of-a-remote-publication-are-listed-from-the-source-req-for-002
+	 */
+	public function testFederatedAttachmentsOfARemotePublicationComeFromItsSource(): void {
+		$files = [
+			['id' => 'f1', 'downloadUrl' => 'https://peer.example.org/dav/f1', 'source' => ['instance' => 'https://peer.example.org']],
+			['id' => 'f2', 'downloadUrl' => 'https://peer.example.org/dav/f2', 'source' => ['instance' => 'https://peer.example.org']],
+		];
+		$this->directoryService->expects($this->once())
+			->method('getRemoteAttachments')
+			->with('remote-1', ['timeout' => 10, 'query_params' => ['timeout' => '10']])
+			->willReturn(['results' => $files, 'source' => ['peer.example.org' => 'https://peer.example.org/x']]);
+
+		$response = $this->service->getFederatedAttachments('remote-1', ['timeout' => '10']);
+
+		$this->assertSame(200, $response->getStatus());
+		$this->assertSame(
+			['results' => $files, 'total' => 2, 'page' => 1, 'pages' => 1, 'sources' => ['peer.example.org' => 'https://peer.example.org/x']],
+			$response->getData()
+		);
+	}
+
+	/**
+	 * Without a reachable source the answer is a 404 that says so.
+	 *
+	 * @spec openspec/changes/federation-open-remote-publication/specs/federation/spec.md#requirement-the-attachments-of-a-remote-publication-are-listed-from-the-source-req-for-002
+	 */
+	public function testFederatedAttachmentsWithoutAReachableSourceAre404(): void {
+		$this->directoryService->method('getRemoteAttachments')->willReturn(null);
+
+		$response = $this->service->getFederatedAttachments('remote-1');
+
+		$this->assertSame(404, $response->getStatus());
+		$this->assertSame(['error' => 'Not Found: no reachable source holds this publication'], $response->getData());
+	}
+
+	/**
+	 * A failing peer lookup is a 404 too, not an error page.
+	 *
+	 * @spec openspec/changes/federation-open-remote-publication/specs/federation/spec.md#requirement-the-attachments-of-a-remote-publication-are-listed-from-the-source-req-for-002
+	 */
+	public function testFederatedAttachmentsTreatAFailingLookupAsUnreachable(): void {
+		$this->directoryService->method('getRemoteAttachments')->willThrowException(new RuntimeException('directory down'));
+
+		$this->assertSame(404, $this->service->getFederatedAttachments('remote-1')->getStatus());
+	}
+
+	/**
+	 * A peer asking with _aggregate=false gets the local answer and no fan-out.
+	 *
+	 * @spec openspec/changes/federation-open-remote-publication/specs/federation/spec.md#requirement-the-attachments-of-a-remote-publication-are-listed-from-the-source-req-for-002
+	 */
+	public function testFederatedAttachmentsWithoutAggregationNeverAskPeers(): void {
+		$this->directoryService->expects($this->never())->method('getRemoteAttachments');
+
+		$this->assertSame(404, $this->service->getFederatedAttachments('remote-1', ['_aggregate' => 'false'])->getStatus());
+		$this->assertSame(404, $this->service->getFederatedAttachments('remote-1', ['_aggregate' => '0'])->getStatus());
+	}
+
+	/**
+	 * Wire a scoped object service whose find() answers null (the caller may not read the object).
+	 *
+	 * @param MockObject $fileService The file service the container answers.
+	 *
+	 * @return void
+	 */
+	private function wireUnreadableObject(MockObject $fileService): void {
+		$this->mockConfiguredCatalogScope();
+		$objectService = $this->createObjectServiceMock();
+		$this->appManager->method('getInstalledApps')->willReturn(['openregister']);
+		$queryService = $this->createMock(\OCA\OpenCatalogi\Service\PublicationQueryService::class);
+		$queryService->method('applySchemaScopeReadRuleGuard')->willReturnArgument(0);
+		$queryService->method('findObjectLocation')->willReturn(['register' => 1, 'schema' => 1]);
+		$objectService->method('searchObjects')->willReturn([$this->createSerializableObject(['registers' => [1], 'schemas' => [1]])]);
+		$objectService->method('find')->willReturn(null);
+		$this->container->method('get')
+			->willReturnCallback(function (string $class) use ($objectService, $fileService, $queryService) {
+				if ($class === \OCA\OpenCatalogi\Service\PublicationQueryService::class) {
+					return $queryService;
+				}
+
+				if ($class === 'OCA\OpenRegister\Service\ObjectService') {
+					return $objectService;
+				}
+
+				return $fileService;
+			});
+		$this->request->method('getParams')->willReturn([]);
+	}
+
+	public function testAttachmentsOfAnObjectTheCallerMayNotReadAre404AndListNoFiles(): void {
+		$fileService = $this->createFileServiceMock();
+		$fileService->expects($this->never())->method('getFiles');
+		$this->wireUnreadableObject($fileService);
+
+		$response = $this->service->attachments('pub-1');
+
+		$this->assertSame(404, $response->getStatus());
+		$this->assertSame(['error' => 'Not Found'], $response->getData());
+	}
+
+	public function testDownloadOfAnObjectTheCallerMayNotReadIs404AndBuildsNoZip(): void {
+		$fileService = $this->createFileServiceMock();
+		$fileService->expects($this->never())->method('createObjectFilesZip');
+		$this->wireUnreadableObject($fileService);
+
+		$response = $this->service->download('pub-1');
+
+		$this->assertInstanceOf(JSONResponse::class, $response);
+		$this->assertSame(404, $response->getStatus());
+		$this->assertSame(['error' => 'Not Found'], $response->getData());
+	}
+
 	public function testAttachmentsReturns404OnDoesNotExist(): void {
 		$objectService = $this->createObjectServiceMock();
 		$fileService = $this->createFileServiceMock();
@@ -828,6 +1190,9 @@ class PublicationServiceTest extends TestCase {
 			->willReturn(['openregister']);
 
 		$queryService = $this->createMock(\OCA\OpenCatalogi\Service\PublicationQueryService::class);
+		// The SCH-PFTS-CAT-002 read-rule guard (WOO-581) is not what these tests
+		// are about: pass the schema scope through. The guard has its own tests.
+		$queryService->method('applySchemaScopeReadRuleGuard')->willReturnArgument(0);
 		$queryService->method('findObjectLocation')->willReturn(['register' => 1, 'schema' => 1]);
 		$catalog = $this->createSerializableObject(['registers' => [1], 'schemas' => [1]]);
 		$objectService->method('searchObjects')->willReturn([$catalog]);
@@ -865,6 +1230,9 @@ class PublicationServiceTest extends TestCase {
 			->willReturn(['openregister']);
 
 		$queryService = $this->createMock(\OCA\OpenCatalogi\Service\PublicationQueryService::class);
+		// The SCH-PFTS-CAT-002 read-rule guard (WOO-581) is not what these tests
+		// are about: pass the schema scope through. The guard has its own tests.
+		$queryService->method('applySchemaScopeReadRuleGuard')->willReturnArgument(0);
 		$queryService->method('findObjectLocation')->willReturn(['register' => 1, 'schema' => 1]);
 		$catalog = $this->createSerializableObject(['registers' => [1], 'schemas' => [1]]);
 		$objectService->method('searchObjects')->willReturn([$catalog]);
@@ -904,6 +1272,9 @@ class PublicationServiceTest extends TestCase {
 		$this->appManager->method('getInstalledApps')->willReturn(['openregister']);
 
 		$queryService = $this->createMock(\OCA\OpenCatalogi\Service\PublicationQueryService::class);
+		// The SCH-PFTS-CAT-002 read-rule guard (WOO-581) is not what these tests
+		// are about: pass the schema scope through. The guard has its own tests.
+		$queryService->method('applySchemaScopeReadRuleGuard')->willReturnArgument(0);
 		$queryService->method('findObjectLocation')->willReturn(['register' => 1, 'schema' => 1]);
 		$catalog = $this->createSerializableObject(['registers' => [1], 'schemas' => [1]]);
 		$objectService->method('searchObjects')->willReturn([$catalog]);
@@ -938,6 +1309,9 @@ class PublicationServiceTest extends TestCase {
 		$this->appManager->method('getInstalledApps')->willReturn(['openregister']);
 
 		$queryService = $this->createMock(\OCA\OpenCatalogi\Service\PublicationQueryService::class);
+		// The SCH-PFTS-CAT-002 read-rule guard (WOO-581) is not what these tests
+		// are about: pass the schema scope through. The guard has its own tests.
+		$queryService->method('applySchemaScopeReadRuleGuard')->willReturnArgument(0);
 		$queryService->method('findObjectLocation')->willReturn(['register' => 1, 'schema' => 1]);
 		$catalog = $this->createSerializableObject(['registers' => [1], 'schemas' => [1]]);
 		$objectService->method('searchObjects')->willReturn([$catalog]);
@@ -995,6 +1369,7 @@ class PublicationServiceTest extends TestCase {
 		$this->assertSame(0, $data['total']);
 		$this->assertSame(1, $data['page']);
 		$this->assertSame(1, $data['pages']);
+		$this->assertSame(['results' => [], 'total' => 0, 'page' => 1, 'pages' => 1, 'facets' => []], $data);
 	}
 
 	public function testUsesReturnsRelatedObjects(): void {
@@ -1106,6 +1481,7 @@ class PublicationServiceTest extends TestCase {
 		$data = json_decode($response->render(), true);
 		$this->assertSame([], $data['results']);
 		$this->assertSame(0, $data['total']);
+		$this->assertSame(['results' => [], 'total' => 0, 'page' => 1, 'pages' => 1, 'facets' => []], $data);
 	}
 
 	public function testUsedReturnsReferencingObjects(): void {
@@ -1375,6 +1751,132 @@ class PublicationServiceTest extends TestCase {
 		$this->assertArrayHasKey('results', $result);
 	}
 
+	// =======================================================================
+	// A seeded catalogue whose scope OpenRegister refuses (WOO-585)
+	// =======================================================================
+
+	/**
+	 * Two catalogues: Componenten with ids, and the Applicatielandschap seed still on
+	 * slugs because stackiq is not installed. OpenRegister refuses the slug
+	 * (openregister#3996); the search runs again over the ids alone.
+	 */
+	public function testAnUnresolvedSeedSlugLeavesTheScopeWhenOpenRegisterRefusesIt(): void {
+		$objectService = $this->createObjectServiceMock();
+		$this->mockObjectServiceAvailable($objectService);
+		$this->mockConfiguredCatalogScope();
+		$objectService->method('searchObjects')->willReturn([
+			$this->createSerializableObject(['registers' => ['21'], 'schemas' => ['122']]),
+			$this->createSerializableObject(['registers' => ['stackiq'], 'schemas' => ['module', 'suite']]),
+		]);
+		$queries = [];
+		$objectService->method('searchObjectsPaginated')
+			->willReturnCallback(static function (array $query) use (&$queries): array {
+				$queries[] = $query;
+				if (count($queries) === 1) {
+					throw new \OCA\OpenRegister\Exception\RegisterNotFoundException(registerSlugOrId: 'stackiq');
+				}
+
+				return ['results' => [], 'total' => 0];
+			});
+		$this->request->method('getParams')->willReturn([]);
+		$this->directoryService->method('getUniqueDirectories')->willReturn([]);
+
+		$result = $this->service->getAggregatedPublications([], [], '');
+
+		$this->assertCount(2, $queries);
+		$this->assertSame(['21', 'stackiq'], $queries[0]['@self']['register']);
+		$this->assertSame('21', $queries[1]['@self']['register']);
+		$this->assertSame('122', $queries[1]['@self']['schema']);
+		$this->assertArrayNotHasKey('_registers', $queries[1]);
+		$this->assertArrayNotHasKey('_schemas', $queries[1]);
+		$this->assertSame(0, $result['total']);
+		$this->assertTrue($result['_performance']['ultra_fast_path']);
+	}
+
+	/**
+	 * The same refusal on the Fast path, where index() → searchPublications() searches
+	 * (`_include_catalogs` keeps a request off the ultra-fast path): the search runs
+	 * again over the ids there too.
+	 */
+	public function testTheFastPathAlsoRunsAgainWithoutTheRefusedSlug(): void {
+		$objectService = $this->createObjectServiceMock();
+		$this->mockObjectServiceAvailable($objectService);
+		$this->mockConfiguredCatalogScope();
+		$objectService->method('searchObjects')->willReturn([
+			$this->createSerializableObject(['registers' => ['21'], 'schemas' => ['122']]),
+			$this->createSerializableObject(['registers' => ['stackiq'], 'schemas' => ['module']]),
+		]);
+		$queries = [];
+		$objectService->method('searchObjectsPaginated')
+			->willReturnCallback(static function (array $query) use (&$queries): array {
+				$queries[] = $query;
+				if (count($queries) === 1) {
+					throw new \OCA\OpenRegister\Exception\SchemaNotFoundException(schemaSlugOrId: 'module');
+				}
+
+				return ['results' => [], 'total' => 0, 'facets' => []];
+			});
+		$this->request->method('getParams')->willReturn([]);
+
+		$result = $this->service->getAggregatedPublications(
+			['_aggregate' => 'false', '_include_catalogs' => 'true'],
+			[],
+			''
+		);
+
+		$this->assertFalse($result['_performance']['ultra_fast_path']);
+		$this->assertCount(2, $queries);
+		$this->assertSame(['21', 'stackiq'], $queries[0]['@self']['register']);
+		$this->assertSame('21', $queries[1]['@self']['register']);
+		$this->assertSame('122', $queries[1]['@self']['schema']);
+		$this->assertArrayNotHasKey('_registers', $queries[1]);
+		$this->assertArrayNotHasKey('_schemas', $queries[1]);
+		$this->assertSame(0, $result['total']);
+	}
+
+	/**
+	 * Only the seed is there and it is still on slugs: the empty page, not a 500
+	 * (WOO-581, fail closed), and OpenRegister is not asked a second time.
+	 */
+	public function testASeedOnlyScopeAnswersTheEmptyPage(): void {
+		$objectService = $this->createObjectServiceMock();
+		$this->mockObjectServiceAvailable($objectService);
+		$this->mockConfiguredCatalogScope();
+		$objectService->method('searchObjects')->willReturn([
+			$this->createSerializableObject(['registers' => ['stackiq'], 'schemas' => ['module']]),
+		]);
+		$objectService->expects($this->once())->method('searchObjectsPaginated')
+			->willThrowException(new \OCA\OpenRegister\Exception\RegisterNotFoundException(registerSlugOrId: 'stackiq'));
+		$this->request->method('getParams')->willReturn([]);
+		$this->directoryService->method('getUniqueDirectories')->willReturn([]);
+
+		$result = $this->service->getAggregatedPublications([], [], '');
+
+		$this->assertSame([], $result['results']);
+		$this->assertSame(0, $result['total']);
+	}
+
+	/**
+	 * A scope of ids that OpenRegister refuses is not a pending seed; the refusal travels
+	 * on, and OpenRegister is not asked a second time. With `_aggregate=false` the
+	 * ultra-fast path runs once, so a second call here means the rethrow is gone.
+	 */
+	public function testARefusedIdScopeIsNotHidden(): void {
+		$objectService = $this->createObjectServiceMock();
+		$this->mockObjectServiceAvailable($objectService);
+		$this->mockConfiguredCatalogScope();
+		$objectService->method('searchObjects')->willReturn([
+			$this->createSerializableObject(['registers' => ['21'], 'schemas' => ['122']]),
+		]);
+		$objectService->expects($this->once())->method('searchObjectsPaginated')
+			->willThrowException(new \OCA\OpenRegister\Exception\RegisterNotFoundException(registerSlugOrId: '21'));
+		$this->request->method('getParams')->willReturn([]);
+
+		$this->expectException(\OCA\OpenRegister\Exception\RegisterNotFoundException::class);
+
+		$this->service->getAggregatedPublications(['_aggregate' => 'false'], [], '');
+	}
+
 	public function testGetAggregatedPublicationsWithFederatedDirectories(): void {
 		$objectService = $this->createObjectServiceMock();
 		$this->mockObjectServiceAvailable($objectService);
@@ -1416,6 +1918,90 @@ class PublicationServiceTest extends TestCase {
 		$this->assertArrayHasKey('results', $result);
 		// Should include both local and federated
 		$this->assertSame(2, $result['total']);
+	}
+
+	/**
+	 * A federated page searches the local publications once: the first-page search
+	 * that feeds the merge also gives the local total (PERF-HANDOFF lever g).
+	 *
+	 * @spec openspec/specs/federation/spec.md
+	 *
+	 * @return void
+	 */
+	public function testAFederatedPageSearchesTheLocalPublicationsOnce(): void {
+		$objectService = $this->createObjectServiceMock();
+		$this->mockObjectServiceAvailable(objectService: $objectService);
+
+		$this->config->method('getValueString')
+			->willReturnMap([
+				['opencatalogi', 'catalog_schema', '', 'schema-1'],
+				['opencatalogi', 'catalog_register', '', 'register-1'],
+			]);
+
+		$objectService->method('searchObjects')->willReturn([
+			$this->createSerializableObject(data: ['registers' => ['reg-1'], 'schemas' => ['sch-1']]),
+		]);
+
+		$localSearches = [];
+		$localObj      = $this->createSerializableObject(data: ['@self' => ['id' => 'pub-local'], 'id' => 'pub-local']);
+		$objectService->method('searchObjectsPaginated')
+			->willReturnCallback(static function (array $query) use (&$localSearches, $localObj): array {
+				$localSearches[] = $query;
+
+				return ['results' => [$localObj], 'total' => 7];
+			});
+
+		$this->request->method('getParams')->willReturn([]);
+		$this->directoryService->method('getUniqueDirectories')
+			->willReturn(['https://external.example.com']);
+		$this->directoryService->method('getPublications')->willReturn([
+			'results' => [['id' => 'pub-federated', 'title' => 'Federated Pub']],
+			'total' => 3,
+		]);
+
+		$result = $this->service->getAggregatedPublications(['_page' => 2, '_limit' => 5], [], '');
+
+		$this->assertCount(expectedCount: 1, haystack: $localSearches);
+		$this->assertSame(expected: 10, actual: $result['total']);
+		$this->assertTrue(condition: $result['_performance']['federation']);
+	}
+
+	/**
+	 * When the federated sources fail, the local page is searched for and served.
+	 *
+	 * @spec openspec/specs/federation/spec.md
+	 *
+	 * @return void
+	 */
+	public function testAFailedFederationServesTheLocalPageWithItsTotal(): void {
+		$objectService = $this->createObjectServiceMock();
+		$this->mockObjectServiceAvailable(objectService: $objectService);
+
+		$this->config->method('getValueString')
+			->willReturnMap([
+				['opencatalogi', 'catalog_schema', '', 'schema-1'],
+				['opencatalogi', 'catalog_register', '', 'register-1'],
+			]);
+
+		$objectService->method('searchObjects')->willReturn([
+			$this->createSerializableObject(data: ['registers' => ['reg-1'], 'schemas' => ['sch-1']]),
+		]);
+		$objectService->method('searchObjectsPaginated')->willReturn([
+			'results' => [$this->createSerializableObject(data: ['@self' => ['id' => 'pub-local'], 'id' => 'pub-local'])],
+			'total' => 4,
+		]);
+
+		$this->request->method('getParams')->willReturn([]);
+		$this->directoryService->method('getUniqueDirectories')
+			->willReturn(['https://external.example.com']);
+		$this->directoryService->method('getPublications')
+			->willThrowException(new \Exception('Network error'));
+
+		$result = $this->service->getAggregatedPublications([], [], '');
+
+		$this->assertSame(expected: 4, actual: $result['total']);
+		$this->assertCount(expectedCount: 1, haystack: $result['results']);
+		$this->assertFalse(condition: $result['_performance']['federation']);
 	}
 
 	public function testGetAggregatedPublicationsDeduplicatesResults(): void {
@@ -1553,6 +2139,45 @@ class PublicationServiceTest extends TestCase {
 		$this->assertTrue($result['success']);
 		$this->assertSame(200, $result['status']);
 	}
+
+	/**
+	 * A withdrawn publication is not served to a federated peer: the local read runs under RBAC (RET-006).
+	 *
+	 * The double answers like OpenRegister's public read rules: under RBAC the withdrawn publication does not
+	 * exist, without RBAC it is found. So the test fails when the federated read turns RBAC off.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/archive/2026-11-25-publication-withdrawal-aftercare/tasks.md#task-2.3
+	 */
+	public function testAWithdrawnPublicationIsNotServedToTheFederation(): void {
+		$this->mockConfiguredCatalogScope();
+		$objectService = $this->createObjectServiceMock();
+		$this->mockObjectServiceAvailable(objectService: $objectService);
+		$catalog = $this->createSerializableObject(data: ['registers' => [1], 'schemas' => [1]]);
+		$objectService->method('searchObjects')->willReturn([$catalog]);
+
+		$reads = [];
+		$objectService->method('find')->willReturnCallback(
+			function (int|string $id, mixed $options = null, bool $_rbac = true) use (&$reads): object {
+				$reads[] = $_rbac;
+				if ($_rbac === true) {
+					throw new DoesNotExistException('Not found');
+				}
+
+				return $this->createSerializableObject(
+					data: ['id' => (string)$id, 'title' => 'Besluit ingetrokken', 'depublicationDate' => '2026-11-22T09:00:00+00:00']
+				);
+			}
+		);
+		$this->request->method('getParams')->willReturn([]);
+
+		$result = $this->service->getFederatedPublication(id: 'pub-withdrawn', queryParams: ['_aggregate' => 'false']);
+
+		$this->assertSame(expected: 404, actual: $result['status']);
+		$this->assertStringNotContainsString(needle: 'Besluit ingetrokken', haystack: (string)json_encode($result));
+		$this->assertSame(expected: [true], actual: $reads);
+	}//end testAWithdrawnPublicationIsNotServedToTheFederation()
 
 	public function testGetFederatedPublicationNotFoundLocallyNoAggregation(): void {
 		$objectService = $this->createObjectServiceMock();
@@ -1794,6 +2419,28 @@ class PublicationServiceTest extends TestCase {
 		$this->assertArrayNotHasKey('deleted', $self);
 	}
 
+	/**
+	 * REQ-PRS-003: the federation and catalogue reads keep only public source identifiers.
+	 *
+	 * @spec openspec/changes/publication-relations-place-and-source-ids/specs/publications/spec.md#requirement-a-publication-carries-its-source-identifiers-searchable-req-prs-003
+	 */
+	public function testFilterUnwantedPropertiesKeepsOnlyPublicSourceIdentifiers(): void {
+		$method = new \ReflectionMethod(PublicationService::class, 'filterUnwantedProperties');
+		$method->setAccessible(true);
+
+		$obj = $this->createSerializableObject([
+			'@self' => ['id' => 'pub-1'],
+			'sourceIdentifiers' => [
+				['system' => 'case', 'identifier' => 'c-1', 'public' => false],
+				['system' => 'raad', 'identifier' => 'RB-2026-17', 'public' => true],
+			],
+		]);
+
+		$result = $method->invoke($this->service, [$obj]);
+
+		$this->assertSame([['system' => 'raad', 'identifier' => 'RB-2026-17', 'public' => true]], $result[0]['sourceIdentifiers']);
+	}
+
 	public function testFilterUnwantedPropertiesFiltersFilesWithoutPublished(): void {
 		$method = new \ReflectionMethod(PublicationService::class, 'filterUnwantedProperties');
 		$method->setAccessible(true);
@@ -2011,35 +2658,35 @@ class PublicationServiceTest extends TestCase {
 	// =======================================================================
 
 	public function testExtractFieldValueSimplePath(): void {
-		$method = new \ReflectionMethod(PublicationService::class, 'extractFieldValue');
+		$method = new \ReflectionMethod(CumulativeOrdering::class, 'extractFieldValue');
 		$method->setAccessible(true);
 
 		$result = ['title' => 'Hello'];
-		$this->assertSame('Hello', $method->invoke($this->service, $result, 'title'));
+		$this->assertSame(expected: 'Hello', actual: $method->invoke(new CumulativeOrdering(), $result, 'title'));
 	}
 
 	public function testExtractFieldValueNestedPath(): void {
-		$method = new \ReflectionMethod(PublicationService::class, 'extractFieldValue');
+		$method = new \ReflectionMethod(CumulativeOrdering::class, 'extractFieldValue');
 		$method->setAccessible(true);
 
 		$result = ['@self' => ['published' => '2024-01-01']];
-		$this->assertSame('2024-01-01', $method->invoke($this->service, $result, '@self.published'));
+		$this->assertSame(expected: '2024-01-01', actual: $method->invoke(new CumulativeOrdering(), $result, '@self.published'));
 	}
 
 	public function testExtractFieldValueMissingPath(): void {
-		$method = new \ReflectionMethod(PublicationService::class, 'extractFieldValue');
+		$method = new \ReflectionMethod(CumulativeOrdering::class, 'extractFieldValue');
 		$method->setAccessible(true);
 
 		$result = ['title' => 'Hello'];
-		$this->assertNull($method->invoke($this->service, $result, 'nonexistent.path'));
+		$this->assertNull(actual: $method->invoke(new CumulativeOrdering(), $result, 'nonexistent.path'));
 	}
 
 	public function testExtractFieldValueDeeplyNested(): void {
-		$method = new \ReflectionMethod(PublicationService::class, 'extractFieldValue');
+		$method = new \ReflectionMethod(CumulativeOrdering::class, 'extractFieldValue');
 		$method->setAccessible(true);
 
 		$result = ['a' => ['b' => ['c' => 'deep']]];
-		$this->assertSame('deep', $method->invoke($this->service, $result, 'a.b.c'));
+		$this->assertSame(expected: 'deep', actual: $method->invoke(new CumulativeOrdering(), $result, 'a.b.c'));
 	}
 
 	// =======================================================================
@@ -2047,56 +2694,56 @@ class PublicationServiceTest extends TestCase {
 	// =======================================================================
 
 	public function testCompareValuesBothNull(): void {
-		$method = new \ReflectionMethod(PublicationService::class, 'compareValues');
+		$method = new \ReflectionMethod(CumulativeOrdering::class, 'compareValues');
 		$method->setAccessible(true);
 
-		$this->assertSame(0, $method->invoke($this->service, null, null));
+		$this->assertSame(expected: 0, actual: $method->invoke(new CumulativeOrdering(), null, null));
 	}
 
 	public function testCompareValuesFirstNull(): void {
-		$method = new \ReflectionMethod(PublicationService::class, 'compareValues');
+		$method = new \ReflectionMethod(CumulativeOrdering::class, 'compareValues');
 		$method->setAccessible(true);
 
-		$this->assertSame(-1, $method->invoke($this->service, null, 'value'));
+		$this->assertSame(expected: -1, actual: $method->invoke(new CumulativeOrdering(), null, 'value'));
 	}
 
 	public function testCompareValuesSecondNull(): void {
-		$method = new \ReflectionMethod(PublicationService::class, 'compareValues');
+		$method = new \ReflectionMethod(CumulativeOrdering::class, 'compareValues');
 		$method->setAccessible(true);
 
-		$this->assertSame(1, $method->invoke($this->service, 'value', null));
+		$this->assertSame(expected: 1, actual: $method->invoke(new CumulativeOrdering(), 'value', null));
 	}
 
 	public function testCompareValuesDateStrings(): void {
-		$method = new \ReflectionMethod(PublicationService::class, 'compareValues');
+		$method = new \ReflectionMethod(CumulativeOrdering::class, 'compareValues');
 		$method->setAccessible(true);
 
-		$result = $method->invoke($this->service, '2024-01-01', '2024-06-01');
+		$result = $method->invoke(new CumulativeOrdering(), '2024-01-01', '2024-06-01');
 		$this->assertLessThan(0, $result);
 
-		$result = $method->invoke($this->service, '2024-06-01', '2024-01-01');
+		$result = $method->invoke(new CumulativeOrdering(), '2024-06-01', '2024-01-01');
 		$this->assertGreaterThan(0, $result);
 
-		$result = $method->invoke($this->service, '2024-01-01', '2024-01-01');
+		$result = $method->invoke(new CumulativeOrdering(), '2024-01-01', '2024-01-01');
 		$this->assertSame(0, $result);
 	}
 
 	public function testCompareValuesNumeric(): void {
-		$method = new \ReflectionMethod(PublicationService::class, 'compareValues');
+		$method = new \ReflectionMethod(CumulativeOrdering::class, 'compareValues');
 		$method->setAccessible(true);
 
-		$this->assertLessThan(0, $method->invoke($this->service, 1, 2));
-		$this->assertGreaterThan(0, $method->invoke($this->service, 10, 5));
-		$this->assertSame(0, $method->invoke($this->service, 42, 42));
+		$this->assertLessThan(expected: 0, actual: $method->invoke(new CumulativeOrdering(), 1, 2));
+		$this->assertGreaterThan(expected: 0, actual: $method->invoke(new CumulativeOrdering(), 10, 5));
+		$this->assertSame(expected: 0, actual: $method->invoke(new CumulativeOrdering(), 42, 42));
 	}
 
 	public function testCompareValuesStrings(): void {
-		$method = new \ReflectionMethod(PublicationService::class, 'compareValues');
+		$method = new \ReflectionMethod(CumulativeOrdering::class, 'compareValues');
 		$method->setAccessible(true);
 
-		$this->assertLessThan(0, $method->invoke($this->service, 'apple', 'banana'));
-		$this->assertGreaterThan(0, $method->invoke($this->service, 'zebra', 'aardvark'));
-		$this->assertSame(0, $method->invoke($this->service, 'same', 'same'));
+		$this->assertLessThan(expected: 0, actual: $method->invoke(new CumulativeOrdering(), 'apple', 'banana'));
+		$this->assertGreaterThan(expected: 0, actual: $method->invoke(new CumulativeOrdering(), 'zebra', 'aardvark'));
+		$this->assertSame(expected: 0, actual: $method->invoke(new CumulativeOrdering(), 'same', 'same'));
 	}
 
 	// =======================================================================
@@ -2227,7 +2874,8 @@ class PublicationServiceTest extends TestCase {
 		$objectService = $this->createObjectServiceMock();
 		$this->mockObjectServiceAvailable($objectService);
 
-		$this->config->method('getValueString')->willReturn('');
+		// A configured catalog scope: with none, searchPublications() now fails closed (WOO-581).
+		$this->mockConfiguredCatalogScope();
 
 		$catalog = $this->createSerializableObject([
 			'registers' => ['reg-1'],
@@ -2250,7 +2898,8 @@ class PublicationServiceTest extends TestCase {
 		$objectService = $this->createObjectServiceMock();
 		$this->mockObjectServiceAvailable($objectService);
 
-		$this->config->method('getValueString')->willReturn('');
+		// A configured catalog scope: with none, searchPublications() now fails closed (WOO-581).
+		$this->mockConfiguredCatalogScope();
 
 		$catalog = $this->createSerializableObject([
 			'registers' => ['reg-1'],
@@ -2273,7 +2922,8 @@ class PublicationServiceTest extends TestCase {
 		$objectService = $this->createObjectServiceMock();
 		$this->mockObjectServiceAvailable($objectService);
 
-		$this->config->method('getValueString')->willReturn('');
+		// A configured catalog scope: with none, searchPublications() now fails closed (WOO-581).
+		$this->mockConfiguredCatalogScope();
 
 		$catalog = $this->createSerializableObject([
 			'registers' => ['reg-1'],
@@ -2304,7 +2954,8 @@ class PublicationServiceTest extends TestCase {
 		$objectService = $this->createObjectServiceMock();
 		$this->mockObjectServiceAvailable($objectService);
 
-		$this->config->method('getValueString')->willReturn('');
+		// A configured catalog scope: with none, searchPublications() now fails closed (WOO-581).
+		$this->mockConfiguredCatalogScope();
 
 		$catalog = $this->createSerializableObject([
 			'registers' => ['reg-1'],
@@ -2381,7 +3032,8 @@ class PublicationServiceTest extends TestCase {
 		$objectService = $this->createObjectServiceMock();
 		$this->mockObjectServiceAvailable($objectService);
 
-		$this->config->method('getValueString')->willReturn('');
+		// Configured scope, or the WOO-581 fail-closed returns before the mapping runs.
+		$this->mockConfiguredCatalogScope();
 
 		$catalog = $this->createSerializableObject([
 			'registers' => ['reg-1'],
@@ -2392,10 +3044,13 @@ class PublicationServiceTest extends TestCase {
 		$resultObj = $this->createSerializableObject([
 			'@self' => ['id' => 'obj-1'],
 		]);
-		$objectService->method('searchObjectsPaginated')->willReturn([
-			'results' => [$resultObj],
-			'total' => 1,
-		]);
+		$objectService->expects($this->once())
+			->method('searchObjectsPaginated')
+			->with($this->callback(static fn (array $q): bool => ($q['_extend'] ?? null) === '@self.files' && isset($q['extend']) === false))
+			->willReturn([
+				'results' => [$resultObj],
+				'total' => 1,
+			]);
 
 		// 'extend' should be mapped to '_extend'
 		$this->request->method('getParams')->willReturn([
@@ -2615,7 +3270,10 @@ class PublicationServiceTest extends TestCase {
 
 		$objectEntity = $this->createSerializableObject(['id' => 'pub-1']);
 		$objectService->method('find')
-			->with('pub-1', ['@self.attachments'])
+			->with(...LegacyObjectArgs::with(method: 'find', expected: [
+				'id' => 'pub-1',
+				'_extend' => ['@self.attachments'],
+			]))
 			->willReturn($objectEntity);
 
 		$this->request->method('getParams')->willReturn([
@@ -2809,7 +3467,8 @@ class PublicationServiceTest extends TestCase {
 		$objectService = $this->createObjectServiceMock();
 		$this->mockObjectServiceAvailable($objectService);
 
-		$this->config->method('getValueString')->willReturn('');
+		// A configured catalog scope: with none, searchPublications() now fails closed (WOO-581).
+		$this->mockConfiguredCatalogScope();
 
 		$catalog = $this->createSerializableObject([
 			'registers' => ['reg-1', 'reg-2'],
@@ -2842,7 +3501,8 @@ class PublicationServiceTest extends TestCase {
 		$objectService = $this->createObjectServiceMock();
 		$this->mockObjectServiceAvailable($objectService);
 
-		$this->config->method('getValueString')->willReturn('');
+		// A configured catalog scope: with none, searchPublications() now fails closed (WOO-581).
+		$this->mockConfiguredCatalogScope();
 
 		$catalog = $this->createSerializableObject([
 			'registers' => ['reg-1'],
@@ -2908,11 +3568,13 @@ class PublicationServiceTest extends TestCase {
 		$result = $method->invoke(
 			$this->service,
 			['_limit' => 10, '_page' => 1],
-			['_page' => 1],
-			'http://example.com/api',
-			true,  // includeCatalogs
-			true,  // reqDirFacets
-			true   // reqCatFacets
+			[
+				'requestParams' => ['_page' => 1],
+				'baseUrl' => 'http://example.com/api',
+				'includeCatalogs' => true,
+				'reqDirFacets' => true,
+				'reqCatFacets' => true,
+			]
 		);
 
 		$this->assertArrayHasKey('results', $result);
@@ -2951,11 +3613,13 @@ class PublicationServiceTest extends TestCase {
 		$result = $method->invoke(
 			$this->service,
 			['_limit' => 10, '_page' => 1],
-			[],
-			'',
-			false, // includeCatalogs
-			false, // reqDirFacets
-			false  // reqCatFacets
+			[
+				'requestParams' => [],
+				'baseUrl' => '',
+				'includeCatalogs' => false,
+				'reqDirFacets' => false,
+				'reqCatFacets' => false,
+			]
 		);
 
 		$this->assertArrayHasKey('results', $result);
@@ -3002,11 +3666,13 @@ class PublicationServiceTest extends TestCase {
 		$result = $method->invoke(
 			$this->service,
 			['_limit' => 10, '_page' => 2],
-			['_page' => 2],
-			'http://example.com/api',
-			true,  // includeCatalogs
-			false, // reqDirFacets
-			false  // reqCatFacets
+			[
+				'requestParams' => ['_page' => 2],
+				'baseUrl' => 'http://example.com/api',
+				'includeCatalogs' => true,
+				'reqDirFacets' => false,
+				'reqCatFacets' => false,
+			]
 		);
 
 		$this->assertArrayHasKey('next', $result);
@@ -3047,11 +3713,13 @@ class PublicationServiceTest extends TestCase {
 		$result = $method->invoke(
 			$this->service,
 			['_limit' => 0, '_page' => 1],
-			[],
-			'',
-			true,  // includeCatalogs
-			false, // reqDirFacets
-			true   // reqCatFacets
+			[
+				'requestParams' => [],
+				'baseUrl' => '',
+				'includeCatalogs' => true,
+				'reqDirFacets' => false,
+				'reqCatFacets' => true,
+			]
 		);
 
 		$this->assertSame(0, $result['limit']);
@@ -3089,11 +3757,13 @@ class PublicationServiceTest extends TestCase {
 		$result = $method->invoke(
 			$this->service,
 			['_limit' => 10, '_page' => 1],
-			[],
-			'',
-			false, // includeCatalogs
-			true,  // reqDirFacets
-			false  // reqCatFacets
+			[
+				'requestParams' => [],
+				'baseUrl' => '',
+				'includeCatalogs' => false,
+				'reqDirFacets' => true,
+				'reqCatFacets' => false,
+			]
 		);
 
 		$this->assertArrayHasKey('facets', $result);
@@ -3133,11 +3803,13 @@ class PublicationServiceTest extends TestCase {
 		$result = $method->invoke(
 			$this->service,
 			['_limit' => 10, '_page' => 1],
-			[],
-			'',
-			true,  // includeCatalogs
-			true,  // reqDirFacets
-			false  // reqCatFacets
+			[
+				'requestParams' => [],
+				'baseUrl' => '',
+				'includeCatalogs' => true,
+				'reqDirFacets' => true,
+				'reqCatFacets' => false,
+			]
 		);
 
 		$this->assertArrayHasKey('facets', $result);
@@ -3347,7 +4019,12 @@ class PublicationServiceTest extends TestCase {
 	// getLocalPublicationsUltraFast — catalog context fallback
 	// =======================================================================
 
-	public function testGetLocalPublicationsUltraFastCatalogContextFallback(): void {
+	/**
+	 * WOO-581 review f5: a failing catalog lookup used to fall back to the
+	 * configured catalog register/schema, unguarded, and search the CATALOG
+	 * schema on a public route. It now fails closed: an empty page, no search.
+	 */
+	public function testGetLocalPublicationsUltraFastFailsClosedWhenTheCatalogLookupThrows(): void {
 		$method = new \ReflectionMethod(PublicationService::class, 'getLocalPublicationsUltraFast');
 		$method->setAccessible(true);
 
@@ -3360,17 +4037,10 @@ class PublicationServiceTest extends TestCase {
 				['opencatalogi', 'catalog_register', '', 'register-1'],
 			]);
 
-		// searchObjects throws, should use fallback
+		// searchObjects throws: no fallback scope any more.
 		$objectService->method('searchObjects')
 			->willThrowException(new \Exception('DB unavailable'));
-
-		$resultObj = $this->createSerializableObject([
-			'@self' => ['id' => 'pub-1'],
-		]);
-		$objectService->method('searchObjectsPaginated')->willReturn([
-			'results' => [$resultObj],
-			'total' => 1,
-		]);
+		$objectService->expects($this->never())->method('searchObjectsPaginated');
 
 		$result = $method->invoke(
 			$this->service,
@@ -3380,8 +4050,8 @@ class PublicationServiceTest extends TestCase {
 			microtime(true)
 		);
 
-		$this->assertArrayHasKey('results', $result);
-		$this->assertTrue($result['_performance']['ultra_fast_path']);
+		$this->assertSame([], $result['results']);
+		$this->assertSame(0, $result['total']);
 	}
 
 	public function testGetLocalPublicationsUltraFastSkipFiltering(): void {
@@ -3713,6 +4383,78 @@ class PublicationServiceTest extends TestCase {
 		$this->assertContains('B', $titles);
 	}
 
+	public function testApplyCumulativeOrderingKeepsEqualRowsInPlace(): void {
+		$method = new \ReflectionMethod(PublicationService::class, 'applyCumulativeOrdering');
+		$method->setAccessible(true);
+
+		$results = [
+			['title' => 'B', 'score' => 1],
+			['title' => 'A', 'score' => 1],
+			['title' => 'C', 'score' => 1],
+		];
+
+		$ordered = $method->invoke($this->service, $results, [
+			'_order' => ['score' => 'DESC'],
+		]);
+
+		$this->assertSame(['B', 'A', 'C'], array_column($ordered, 'title'));
+	}
+
+	/**
+	 * Both ordering formats become field and direction pairs; an indexed entry
+	 * orders by its first field, and a non-string direction orders ascending.
+	 *
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-2.3
+	 *
+	 * @return void
+	 */
+	public function testOrderInstructionsReadBothFormats(): void {
+		$method = new \ReflectionMethod(objectOrMethod: CumulativeOrdering::class, method: 'orderInstructions');
+
+		$this->assertSame(
+			expected: [['field' => 'score', 'direction' => 'DESC'], ['field' => 'title', 'direction' => 'ASC']],
+			actual: $method->invoke(new CumulativeOrdering(), [0 => ['score' => 'desc', 'title' => 'ASC'], 1 => ['title' => 'asc']])
+		);
+		$this->assertSame(
+			expected: [['field' => 'title', 'direction' => 'ASC']],
+			actual: $method->invoke(new CumulativeOrdering(), ['title' => 123])
+		);
+		$this->assertSame(
+			expected: [['field' => 'score', 'direction' => 'ASC']],
+			actual: $method->invoke(new CumulativeOrdering(), [0 => ['score' => 5]])
+		);
+	}
+
+	/**
+	 * `DESC` reverses a comparison; any other direction keeps it.
+	 *
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-2.3
+	 *
+	 * @return void
+	 */
+	public function testADescendingDirectionReversesTheComparison(): void {
+		$method = new \ReflectionMethod(objectOrMethod: CumulativeOrdering::class, method: 'directed');
+
+		$this->assertSame(expected: -1, actual: $method->invoke(null, 1, 'DESC'));
+		$this->assertSame(expected: 1, actual: $method->invoke(null, 1, 'ASC'));
+	}
+
+	/**
+	 * The first field that differs decides; a tie falls through to the next field.
+	 *
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-2.3
+	 *
+	 * @return void
+	 */
+	public function testTheOrderComparatorFallsThroughToTheNextField(): void {
+		$method  = new \ReflectionMethod(objectOrMethod: CumulativeOrdering::class, method: 'orderComparator');
+		$compare = $method->invoke(new CumulativeOrdering(), [['field' => 'score', 'direction' => 'DESC'], ['field' => 'title', 'direction' => 'ASC']]);
+
+		$this->assertLessThan(expected: 0, actual: $compare(['score' => 2, 'title' => 'Banana'], ['score' => 1, 'title' => 'Apple']));
+		$this->assertLessThan(expected: 0, actual: $compare(['score' => 1, 'title' => 'Apple'], ['score' => 1, 'title' => 'Banana']));
+		$this->assertSame(expected: 0, actual: $compare(['score' => 1, 'title' => 'Apple'], ['score' => 1, 'title' => 'Apple']));
+	}
+
 	// =======================================================================
 	// download — success path
 	// =======================================================================
@@ -3725,6 +4467,9 @@ class PublicationServiceTest extends TestCase {
 		$this->appManager->method('getInstalledApps')->willReturn(['openregister']);
 
 		$queryService = $this->createMock(\OCA\OpenCatalogi\Service\PublicationQueryService::class);
+		// The SCH-PFTS-CAT-002 read-rule guard (WOO-581) is not what these tests
+		// are about: pass the schema scope through. The guard has its own tests.
+		$queryService->method('applySchemaScopeReadRuleGuard')->willReturnArgument(0);
 		$queryService->method('findObjectLocation')->willReturn(['register' => 1, 'schema' => 1]);
 		$catalog = $this->createSerializableObject(['registers' => [1], 'schemas' => [1]]);
 		$objectService->method('searchObjects')->willReturn([$catalog]);
@@ -3743,12 +4488,16 @@ class PublicationServiceTest extends TestCase {
 				return $fileService;
 			});
 
-		// Create a real ZIP fixture so the metadata PDF can be piped into it (DWN-OR-001).
+		// A real ZIP in OpenRegister's shape, files at the root, so the metadata PDF can be piped into it (DWN-OR-001).
 		$tmpFile = tempnam(sys_get_temp_dir(), 'test_zip_');
 		$fixture = new \ZipArchive();
 		$fixture->open($tmpFile, \ZipArchive::OVERWRITE);
-		$fixture->addFromString('Bijlagen/attachment1.txt', 'attachment content');
+		$fixture->addFromString('attachment1.txt', 'attachment content');
 		$fixture->close();
+
+		$sharedNode = $this->createMock(\OCP\Files\File::class);
+		$sharedNode->method('getName')->willReturn('attachment1.txt');
+		$fileService->method('getFiles')->willReturn([$sharedNode]);
 
 		$fileService->method('createObjectFilesZip')
 			->willReturn([
@@ -3783,6 +4532,8 @@ class PublicationServiceTest extends TestCase {
 		$this->assertContains('pub-1.pdf', $entries, 'The metadata PDF must be present in the download ZIP.');
 		$this->assertContains('Bijlagen/attachment1.txt', $entries);
 		$this->assertSame('%PDF-1.4 metadata', $pdfBytes);
+		// The temp ZIP is gone once read (readAndRemoveZip, maintainability-back-to-4.82 3.1).
+		$this->assertFileDoesNotExist(filename: $tmpFile, message: 'The ZIP temp file must be removed after it is read.');
 	}
 
 	public function testDownloadPropagatesMetadataPdfError(): void {
@@ -3793,6 +4544,9 @@ class PublicationServiceTest extends TestCase {
 		$this->appManager->method('getInstalledApps')->willReturn(['openregister']);
 
 		$queryService = $this->createMock(\OCA\OpenCatalogi\Service\PublicationQueryService::class);
+		// The SCH-PFTS-CAT-002 read-rule guard (WOO-581) is not what these tests
+		// are about: pass the schema scope through. The guard has its own tests.
+		$queryService->method('applySchemaScopeReadRuleGuard')->willReturnArgument(0);
 		$queryService->method('findObjectLocation')->willReturn(['register' => 1, 'schema' => 1]);
 		$catalog = $this->createSerializableObject(['registers' => [1], 'schemas' => [1]]);
 		$objectService->method('searchObjects')->willReturn([$catalog]);
@@ -3835,6 +4589,103 @@ class PublicationServiceTest extends TestCase {
 	}
 
 	// =======================================================================
+	// download — shared files only for anonymous callers
+	// =======================================================================
+
+	public function testDownloadGivesAnAnonymousCallerOnlySharedFiles(): void {
+		$entries = $this->downloadEntriesFor($this->service, ['shared.pdf']);
+
+		$this->assertContains('Bijlagen/shared.pdf', $entries);
+		$this->assertContains('pub-1.pdf', $entries, 'The metadata PDF must stay in the download ZIP.');
+		$this->assertNotContains('Bijlagen/unshared.pdf', $entries, 'An anonymous caller must not receive unshared files.');
+	}
+
+	public function testDownloadGivesASignedInCallerEveryReadableFile(): void {
+		$session = $this->createMock(IUserSession::class);
+		$session->method('getUser')->willReturn($this->createMock(IUser::class));
+
+		$entries = $this->downloadEntriesFor($this->serviceWithSession($session), ['shared.pdf']);
+
+		$this->assertContains('Bijlagen/shared.pdf', $entries);
+		$this->assertContains('Bijlagen/unshared.pdf', $entries);
+		$this->assertContains('pub-1.pdf', $entries);
+	}
+
+	public function testDownloadGivesAnAnonymousCallerOnlyTheMetadataWhenNoFileIsShared(): void {
+		$entries = $this->downloadEntriesFor($this->service, []);
+
+		$this->assertSame(['pub-1.pdf'], $entries);
+	}
+
+	/**
+	 * Run download() on an object whose files folder holds `shared.pdf` and
+	 * `unshared.pdf`, and return the entry names of the ZIP it hands back.
+	 *
+	 * @param PublicationService $service     The service under test.
+	 * @param list<string>       $sharedNames Names of the files that carry a share.
+	 *
+	 * @return list<string> Entry names of the returned archive.
+	 */
+	private function downloadEntriesFor(PublicationService $service, array $sharedNames): array {
+		$this->mockConfiguredCatalogScope();
+		$objectService = $this->createObjectServiceMock();
+		$fileService = $this->createFileServiceMock();
+		$this->appManager->method('getInstalledApps')->willReturn(['openregister']);
+
+		$queryService = $this->createMock(\OCA\OpenCatalogi\Service\PublicationQueryService::class);
+		$queryService->method('applySchemaScopeReadRuleGuard')->willReturnArgument(0);
+		$queryService->method('findObjectLocation')->willReturn(['register' => 1, 'schema' => 1]);
+		$objectService->method('searchObjects')->willReturn([$this->createSerializableObject(['registers' => [1], 'schemas' => [1]])]);
+		$objectService->method('find')->willReturn($this->createSerializableObject(['id' => 'pub-1']));
+
+		$this->container->method('get')
+			->willReturnCallback(fn (string $class) => match ($class) {
+				\OCA\OpenCatalogi\Service\PublicationQueryService::class => $queryService,
+				'OCA\OpenRegister\Service\ObjectService' => $objectService,
+				default => $fileService,
+			});
+
+		$sharedNodes = [];
+		foreach ($sharedNames as $sharedName) {
+			$node = $this->createMock(\OCP\Files\File::class);
+			$node->method('getName')->willReturn($sharedName);
+			$sharedNodes[] = $node;
+		}
+
+		$fileService->method('getFiles')
+			->willReturnCallback(fn ($object, ?bool $sharedFilesOnly = false): array => ($sharedFilesOnly === true) ? $sharedNodes : []);
+
+		$tmpFile = tempnam(sys_get_temp_dir(), 'test_zip_');
+		$fixture = new \ZipArchive();
+		$fixture->open($tmpFile, \ZipArchive::OVERWRITE);
+		$fixture->addFromString('shared.pdf', 'shared content');
+		$fixture->addFromString('unshared.pdf', 'unshared content');
+		$fixture->close();
+
+		$fileService->method('createObjectFilesZip')
+			->willReturn(['path' => $tmpFile, 'filename' => 'pub-1.zip', 'mimeType' => 'application/zip']);
+		$this->downloadService->method('createPublicationFile')
+			->willReturn(['filename' => 'pub-1.pdf', 'content' => '%PDF-1.4 metadata']);
+
+		$response = $service->download('pub-1');
+		$this->assertInstanceOf(DataDownloadResponse::class, $response);
+
+		$returnedPath = tempnam(sys_get_temp_dir(), 'returned_zip_');
+		file_put_contents($returnedPath, $response->render());
+		$returned = new \ZipArchive();
+		$this->assertTrue($returned->open($returnedPath) === true);
+		$entries = [];
+		for ($i = 0; $i < $returned->numFiles; $i++) {
+			$entries[] = $returned->getNameIndex($i);
+		}
+
+		$returned->close();
+		unlink($returnedPath);
+
+		return $entries;
+	}
+
+	// =======================================================================
 	// attachments — NotFoundException handling
 	// =======================================================================
 
@@ -3847,6 +4698,9 @@ class PublicationServiceTest extends TestCase {
 			->willReturn(['openregister']);
 
 		$queryService = $this->createMock(\OCA\OpenCatalogi\Service\PublicationQueryService::class);
+		// The SCH-PFTS-CAT-002 read-rule guard (WOO-581) is not what these tests
+		// are about: pass the schema scope through. The guard has its own tests.
+		$queryService->method('applySchemaScopeReadRuleGuard')->willReturnArgument(0);
 		$queryService->method('findObjectLocation')->willReturn(['register' => 1, 'schema' => 1]);
 		$catalog = $this->createSerializableObject(['registers' => [1], 'schemas' => [1]]);
 		$objectService->method('searchObjects')->willReturn([$catalog]);
@@ -3969,7 +4823,8 @@ class PublicationServiceTest extends TestCase {
 		$objectService = $this->createObjectServiceMock();
 		$this->mockObjectServiceAvailable($objectService);
 
-		$this->config->method('getValueString')->willReturn('');
+		// Configured scope, or the WOO-581 fail-closed returns before the mapping runs.
+		$this->mockConfiguredCatalogScope();
 
 		$catalog = $this->createSerializableObject([
 			'registers' => ['reg-1'],
@@ -3978,10 +4833,16 @@ class PublicationServiceTest extends TestCase {
 		$objectService->method('searchObjects')->willReturn([$catalog]);
 
 		$resultObj = $this->createSerializableObject(['@self' => ['id' => 'obj-1']]);
-		$objectService->method('searchObjectsPaginated')->willReturn([
-			'results' => [$resultObj],
-			'total' => 1,
-		]);
+		// Every mapped original is gone from the query and `_extend` is set. Which
+		// value `_extend` ends up with is the mapping's own (known-odd) business.
+		$objectService->expects($this->once())
+			->method('searchObjectsPaginated')
+			->with($this->callback(static fn (array $q): bool => isset($q['_extend']) === true
+				&& array_intersect(['fields', 'facets', 'order', 'page', 'limit'], array_keys($q)) === []))
+			->willReturn([
+				'results' => [$resultObj],
+				'total' => 1,
+			]);
 
 		// Multiple parameters that need mapping
 		$this->request->method('getParams')->willReturn([
@@ -4007,7 +4868,8 @@ class PublicationServiceTest extends TestCase {
 		$objectService = $this->createObjectServiceMock();
 		$this->mockObjectServiceAvailable($objectService);
 
-		$this->config->method('getValueString')->willReturn('');
+		// A configured catalog scope: with none, searchPublications() now fails closed (WOO-581).
+		$this->mockConfiguredCatalogScope();
 
 		$catalog = $this->createSerializableObject([
 			'registers' => ['reg-1'],
@@ -4153,11 +5015,476 @@ class PublicationServiceTest extends TestCase {
 	// =======================================================================
 
 	public function testCompareValuesNonDateStrings(): void {
-		$method = new \ReflectionMethod(PublicationService::class, 'compareValues');
+		$method = new \ReflectionMethod(CumulativeOrdering::class, 'compareValues');
 		$method->setAccessible(true);
 
 		// Strings that cannot be parsed as dates
-		$result = $method->invoke($this->service, 'abc', 'xyz');
+		$result = $method->invoke(new CumulativeOrdering(), 'abc', 'xyz');
 		$this->assertLessThan(0, $result);
+	}
+
+	// =======================================================================
+	// WOO-581 — the catalog-union scope is held to the read-rule guard
+	// =======================================================================
+
+	/**
+	 * Wire the container like mockObjectServiceAvailable(), but with a
+	 * query-service mock whose read-rule guard the test decides.
+	 *
+	 * @param MockObject $objectService The ObjectService mock.
+	 * @param \Closure $guard What applySchemaScopeReadRuleGuard() returns for its input.
+	 *
+	 * @return MockObject The query-service mock, for further expectations.
+	 */
+	private function mockObjectServiceWithGuard(MockObject $objectService, \Closure $guard): MockObject {
+		$this->appManager->method('getInstalledApps')->willReturn(['openregister']);
+
+		$queryService = $this->createMock(\OCA\OpenCatalogi\Service\PublicationQueryService::class);
+		$queryService->method('applySchemaScopeReadRuleGuard')->willReturnCallback($guard);
+
+		$this->container->method('get')->willReturnCallback(
+			static fn (string $id) => $id === \OCA\OpenCatalogi\Service\PublicationQueryService::class ? $queryService : $objectService
+		);
+
+		return $queryService;
+	}//end mockObjectServiceWithGuard()
+
+	/**
+	 * The union over every catalog — what `/api/federation/publications` searches
+	 * — goes through the SCH-PFTS-CAT-002 guard. Before WOO-581 an anonymous
+	 * caller read the full record of a schema without an `authorization` block
+	 * in ANY catalog, listed or not.
+	 *
+	 * @return void
+	 */
+	public function testGetCatalogFiltersRoutesTheSchemaUnionThroughTheReadRuleGuard(): void {
+		$objectService = $this->createObjectServiceMock();
+		$received = null;
+		$this->mockObjectServiceWithGuard(
+			$objectService,
+			static function (array $schemas) use (&$received): array {
+				$received = $schemas;
+				return array_values(array_diff($schemas, [56]));
+			}
+		);
+		$this->mockConfiguredCatalogScope();
+
+		$objectService->method('searchObjects')->willReturn([
+			$this->createSerializableObject(['registers' => [20], 'schemas' => [28]]),
+			$this->createSerializableObject(['registers' => [20], 'schemas' => [56]]),
+		]);
+
+		$result = $this->service->getCatalogFilters();
+
+		$this->assertSame([28, 56], array_values($received), 'de guard krijgt de volledige unie');
+		$this->assertSame([28], $result['schemas']);
+		$this->assertSame([28], array_values($this->service->getAvailableSchemas()));
+	}//end testGetCatalogFiltersRoutesTheSchemaUnionThroughTheReadRuleGuard()
+
+	/**
+	 * The ultra-fast federation path builds its own copy of the union. When the
+	 * guard drops every schema it answers with an EMPTY page and never searches
+	 * — an empty `@self.schema` is not "no schema filter".
+	 *
+	 * @return void
+	 */
+	public function testUltraFastPathFailsClosedWhenTheGuardEmptiesTheScope(): void {
+		$objectService = $this->createObjectServiceMock();
+		$this->mockObjectServiceWithGuard($objectService, static fn (array $schemas): array => []);
+		$this->mockConfiguredCatalogScope();
+
+		$objectService->method('searchObjects')->willReturn([
+			$this->createSerializableObject(['registers' => [20], 'schemas' => [56]]),
+		]);
+		$objectService->expects($this->never())->method('searchObjectsPaginated');
+
+		$result = $this->service->getAggregatedPublications(queryParams: ['_aggregate' => 'false', '_limit' => 10]);
+
+		$this->assertSame([], $result['results']);
+		$this->assertSame(0, $result['total']);
+	}//end testUltraFastPathFailsClosedWhenTheGuardEmptiesTheScope()
+
+	/**
+	 * `_include_catalogs` sends federation through index() → searchPublications()
+	 * instead of the ultra-fast path (which every request without it takes, even
+	 * with `_ultra_fast=false`); same fail-closed on an emptied scope. That branch
+	 * also serves `uses()` / `used()` and the MCP tool.
+	 *
+	 * @return void
+	 */
+	public function testSearchPublicationsFailsClosedWhenTheGuardEmptiesTheScope(): void {
+		$objectService = $this->createObjectServiceMock();
+		$this->mockObjectServiceWithGuard($objectService, static fn (array $schemas): array => []);
+		$this->mockConfiguredCatalogScope();
+		$this->request->method('getParams')->willReturn([]);
+
+		$objectService->method('searchObjects')->willReturn([
+			$this->createSerializableObject(['registers' => [20], 'schemas' => [56]]),
+		]);
+		$objectService->expects($this->never())->method('searchObjectsPaginated');
+
+		$result = $this->service->getAggregatedPublications(queryParams: ['_aggregate' => 'false', '_include_catalogs' => 'true', '_limit' => 10]);
+
+		$this->assertSame([], $result['results']);
+		$this->assertSame(0, $result['total'] ?? 0);
+	}//end testSearchPublicationsFailsClosedWhenTheGuardEmptiesTheScope()
+
+	/**
+	 * WOO-581 review f7: the single-object federation routes (`/{id}`, `/uses`,
+	 * `/used`, `/attachments`, `/download`) build their allowed set from
+	 * getCatalogFilters(), so the guard reaches them too: an object in a dropped
+	 * schema is a 404, and its location is never even looked up.
+	 *
+	 * @return void
+	 */
+	public function testShowIsA404WhenTheGuardDropsEverySchema(): void {
+		$objectService = $this->createObjectServiceMock();
+		$queryService = $this->mockObjectServiceWithGuard($objectService, static fn (array $schemas): array => []);
+		$this->mockConfiguredCatalogScope();
+		$this->request->method('getParams')->willReturn([]);
+
+		$objectService->method('searchObjects')->willReturn([
+			$this->createSerializableObject(['registers' => [20], 'schemas' => [56]]),
+		]);
+		$queryService->expects($this->never())->method('findObjectLocation');
+		$objectService->expects($this->never())->method('find');
+
+		$this->assertSame(404, $this->service->show('secret-object-uuid')->getStatus());
+	}//end testShowIsA404WhenTheGuardDropsEverySchema()
+
+	/**
+	 * Both federation list paths for {@see testFederationListStripsTheCallersScopeKeys()}.
+	 *
+	 * @return array<string, array{0: array<string, string>}>
+	 */
+	public static function federationListPaths(): array {
+		return [
+			'ultra-fast path' => [[]],
+			'searchPublications()' => [['_include_catalogs' => 'true']],
+		];
+	}
+
+	/**
+	 * WOO-581 review round 2 (f2): the rows followed the server's `@self.schema`,
+	 * but OR's facet path reads `@self.schemas ?? _schemas` first, so a caller's
+	 * `_schemas` / `@self[schemas]` (and `_registers`) steered the facets of
+	 * `/api/federation/publications` to any schema. None of them reaches OR now,
+	 * on either path; the guarded union does.
+	 *
+	 * @dataProvider federationListPaths
+	 *
+	 * @param array<string, string> $pathParams What selects the path.
+	 *
+	 * @return void
+	 */
+	public function testFederationListStripsTheCallersScopeKeys(array $pathParams): void {
+		$objectService = $this->createObjectServiceMock();
+		$this->mockObjectServiceWithGuard($objectService, static fn (array $schemas): array => $schemas);
+		$this->mockConfiguredCatalogScope();
+		$callerScope = [
+			'_schemas' => [56],
+			'_registers' => [99],
+			'_schema' => 56,
+			'@self' => ['schemas' => [56], 'registers' => [99]],
+		];
+		$this->request->method('getParams')->willReturn($callerScope);
+
+		$objectService->method('searchObjects')->willReturn([
+			$this->createSerializableObject(['registers' => [20], 'schemas' => [28]]),
+		]);
+		$objectService->expects($this->once())
+			->method('searchObjectsPaginated')
+			->with($this->callback(static fn (array $q): bool => array_intersect(['_schemas', '_registers', '_schema'], array_keys($q)) === []
+				&& ($q['@self']['schema'] ?? null) === 28
+				&& ($q['@self']['register'] ?? null) === 20
+				&& isset($q['@self']['schemas'], $q['@self']['registers']) === false))
+			->willReturn(['results' => [], 'total' => 0]);
+
+		$this->service->getAggregatedPublications(queryParams: $callerScope + $pathParams + ['_aggregate' => 'false', '_limit' => 10]);
+	}//end testFederationListStripsTheCallersScopeKeys()
+
+	/**
+	 * WOO-581 review round 3 (f1): one guarded schema over two registers. Both
+	 * federation paths wrote a scalar `@self.schema` next to the register list,
+	 * which sent OR to `find((int) [20, 21])` — register 1 — or past the scope to
+	 * the all-tables `_ids` lookup that uses()/used() rely on. The schema stays a
+	 * list, and both lists reach OR's routers as the top-level `_schemas` /
+	 * `_registers` (round 4: `@self.registers` is a column filter OR rejects).
+	 *
+	 * @dataProvider federationListPaths
+	 *
+	 * @param array<string, string> $pathParams What selects the path.
+	 *
+	 * @return void
+	 */
+	public function testFederationListKeepsTheSchemaAListOverSeveralRegisters(array $pathParams): void {
+		$objectService = $this->createObjectServiceMock();
+		$this->mockObjectServiceWithGuard($objectService, static fn (array $schemas): array => array_values(array_diff($schemas, [56])));
+		$this->mockConfiguredCatalogScope();
+		$this->request->method('getParams')->willReturn([]);
+
+		$objectService->method('searchObjects')->willReturn([
+			$this->createSerializableObject(['registers' => [20, 21], 'schemas' => [28, 56]]),
+		]);
+		$objectService->expects($this->once())
+			->method('searchObjectsPaginated')
+			->with($this->callback(static fn (array $q): bool => $q['@self']['schema'] === [28]
+				&& $q['_schemas'] === [28]
+				&& $q['_registers'] === [20, 21]
+				&& isset($q['@self']['registers']) === false))
+			->willReturn(['results' => [], 'total' => 0]);
+
+		$this->service->getAggregatedPublications(queryParams: $pathParams + ['_aggregate' => 'false', '_limit' => 10]);
+	}//end testFederationListKeepsTheSchemaAListOverSeveralRegisters()
+
+	/**
+	 * WOO-581 review round 4 (f3): a union without registers is an empty scope on
+	 * both paths — no search, which OR would otherwise run over every register
+	 * that owns one of the schemas.
+	 *
+	 * @dataProvider federationListPaths
+	 *
+	 * @param array<string, string> $pathParams What selects the path.
+	 *
+	 * @return void
+	 */
+	public function testFederationListFailsClosedWithoutARegisterScope(array $pathParams): void {
+		$objectService = $this->createObjectServiceMock();
+		$this->mockObjectServiceWithGuard($objectService, static fn (array $schemas): array => $schemas);
+		$this->mockConfiguredCatalogScope();
+		$this->request->method('getParams')->willReturn([]);
+
+		$objectService->method('searchObjects')->willReturn([
+			$this->createSerializableObject(['registers' => [], 'schemas' => [28]]),
+		]);
+		$objectService->expects($this->never())->method('searchObjectsPaginated');
+
+		$result = $this->service->getAggregatedPublications(queryParams: $pathParams + ['_aggregate' => 'false', '_limit' => 10]);
+		$this->assertSame(0, $result['total']);
+	}//end testFederationListFailsClosedWithoutARegisterScope()
+	// =======================================================================
+	// Catch branches and the SOLR-array root (coverage tail)
+	// =======================================================================
+
+	/**
+	 * Wire a configured scope, one catalog, the given query service and the given services.
+	 *
+	 * @param object $objectService The ObjectService the container answers.
+	 * @param object $queryService The PublicationQueryService the container answers.
+	 * @param object|null $fileService The FileService the container answers, if any.
+	 *
+	 * @return void
+	 */
+	private function wireScopedServices(object $objectService, object $queryService, ?object $fileService = null): void {
+		$this->mockConfiguredCatalogScope();
+		$this->appManager->method('getInstalledApps')->willReturn(['openregister']);
+		$this->container->method('get')
+			->willReturnCallback(
+				static function (string $class) use ($objectService, $fileService, $queryService) {
+					if ($class === \OCA\OpenCatalogi\Service\PublicationQueryService::class) {
+						return $queryService;
+					}
+
+					if ($class === 'OCA\OpenRegister\Service\FileService') {
+						return $fileService;
+					}
+
+					return $objectService;
+				}
+			);
+	}
+
+	/**
+	 * A query service whose catalog-scope lookup is the given callback.
+	 *
+	 * @param \Closure $findObjectLocation Answers findObjectLocation().
+	 *
+	 * @return MockObject The double.
+	 */
+	private function queryServiceLocating(\Closure $findObjectLocation): MockObject {
+		$queryService = $this->createMock(\OCA\OpenCatalogi\Service\PublicationQueryService::class);
+		$queryService->method('applySchemaScopeReadRuleGuard')->willReturnArgument(0);
+		$queryService->method('findObjectLocation')->willReturnCallback($findObjectLocation);
+
+		return $queryService;
+	}
+
+	/**
+	 * A scope lookup that throws fails closed: attachments() answers 404 and lists no files.
+	 *
+	 * @return void
+	 */
+	public function testAttachmentsFailClosedWhenTheScopeLookupThrows(): void {
+		$objectService = $this->createObjectServiceMock();
+		$objectService->method('searchObjects')->willReturn([$this->createSerializableObject(['registers' => [1], 'schemas' => [1]])]);
+		$objectService->expects($this->never())->method('find');
+		$fileService = $this->createFileServiceMock();
+		$fileService->expects($this->never())->method('getFiles');
+
+		$this->wireScopedServices(
+			objectService: $objectService,
+			queryService: $this->queryServiceLocating(static fn (): ?array => throw new RuntimeException('index unreachable')),
+			fileService: $fileService
+		);
+
+		$response = $this->service->attachments('pub-1');
+
+		$this->assertSame(404, $response->getStatus());
+		$this->assertSame(['error' => 'Not Found'], $response->getData());
+	}
+
+	/**
+	 * A context lookup that throws after the scope check passed is swallowed: find() still
+	 * runs without a register or schema, and a vanished files folder reads as "Object not found".
+	 *
+	 * @return void
+	 */
+	public function testAttachmentsKeepGoingWhenTheContextLookupThrowsAndAnswer404OnDoesNotExist(): void {
+		$lookups = 0;
+		$objectService = $this->createObjectServiceMock();
+		$objectService->method('searchObjects')->willReturn([$this->createSerializableObject(['registers' => [1], 'schemas' => [1]])]);
+		$objectService->expects($this->never())->method('setRegister');
+		$objectService->expects($this->never())->method('setSchema');
+		$objectService->expects($this->once())->method('find')->with('pub-1')
+			->willReturn($this->createSerializableObject(['id' => 'pub-1']));
+		$fileService = $this->createFileServiceMock();
+		$fileService->expects($this->once())->method('getFiles')->with('pub-1', true)
+			->willThrowException(new DoesNotExistException('gone'));
+		$fileService->expects($this->never())->method('formatFiles');
+
+		$this->wireScopedServices(
+			objectService: $objectService,
+			queryService: $this->queryServiceLocating(
+				static function () use (&$lookups): ?array {
+					$lookups++;
+					if ($lookups === 1) {
+						return ['register' => 1, 'schema' => 1];
+					}
+
+					throw new RuntimeException('index unreachable');
+				}
+			),
+			fileService: $fileService
+		);
+		$this->request->method('getParams')->willReturn([]);
+
+		$response = $this->service->attachments('pub-1');
+
+		$this->assertSame(2, $lookups, 'The scope gate and the context lookup each ask once.');
+		$this->assertSame(404, $response->getStatus());
+		$this->assertSame(['error' => 'Object not found'], $response->getData());
+	}
+
+	/**
+	 * A ZIP the file service cannot build for a vanished object answers "Object not found",
+	 * and no metadata PDF is rendered.
+	 *
+	 * @return void
+	 */
+	public function testDownloadAnswers404WhenTheZipFindsNoObject(): void {
+		$objectService = $this->createObjectServiceMock();
+		$objectService->method('searchObjects')->willReturn([$this->createSerializableObject(['registers' => [1], 'schemas' => [1]])]);
+		$objectService->method('find')->willReturn($this->createSerializableObject(['id' => 'pub-1']));
+		$fileService = $this->createFileServiceMock();
+		$fileService->method('getFiles')->willReturn([]);
+		$fileService->expects($this->once())->method('createObjectFilesZip')->with('pub-1')
+			->willThrowException(new DoesNotExistException('gone'));
+		$this->downloadService->expects($this->never())->method('createPublicationFile');
+
+		$this->wireScopedServices(
+			objectService: $objectService,
+			queryService: $this->queryServiceLocating(static fn (): array => ['register' => 1, 'schema' => 1]),
+			fileService: $fileService
+		);
+
+		$response = $this->service->download('pub-1');
+
+		$this->assertInstanceOf(JSONResponse::class, $response);
+		$this->assertSame(404, $response->getStatus());
+		$this->assertSame(['error' => 'Object not found'], $response->getData());
+	}
+
+	/**
+	 * Run a private ZIP helper of the service.
+	 *
+	 * @param string $method The helper.
+	 * @param array<string, mixed> $args Its arguments by name.
+	 *
+	 * @return mixed What it returns.
+	 */
+	private function zipHelper(string $method, array $args): mixed {
+		return (new \ReflectionMethod(PublicationService::class, $method))->invokeArgs($this->service, $args);
+	}
+
+	/**
+	 * A ZIP that cannot be read is refused, and the temporary path is still cleaned up.
+	 *
+	 * @return void
+	 */
+	public function testReadingAZipThatIsGoneThrows(): void {
+		$missing = sys_get_temp_dir() . '/oc-zip-missing-' . uniqid() . '.zip';
+		set_error_handler(static fn (): bool => true);
+		try {
+			$this->zipHelper(method: 'readAndRemoveZip', args: ['zipPath' => $missing]);
+			$this->fail('A missing ZIP must not read as empty.');
+		} catch (\Exception $e) {
+			$this->assertSame('Failed to read ZIP file content', $e->getMessage());
+		} finally {
+			restore_error_handler();
+		}
+
+		$this->assertFileDoesNotExist($missing);
+	}
+
+	/**
+	 * A file that is not a ZIP archive cannot take the metadata PDF.
+	 *
+	 * @return void
+	 */
+	public function testAddingToAFileThatIsNotAZipThrows(): void {
+		$path = tempnam(sys_get_temp_dir(), 'oc-notzip-');
+		file_put_contents($path, 'plain text, not an archive');
+		try {
+			$this->zipHelper(method: 'addFileToZip', args: ['zipPath' => $path, 'entryName' => 'pub.pdf', 'content' => '%PDF']);
+			$this->fail('A non-ZIP must be refused.');
+		} catch (\Exception $e) {
+			$this->assertSame('Failed to open ZIP archive to add the publication metadata PDF', $e->getMessage());
+		} finally {
+			unlink($path);
+		}
+	}
+
+	/**
+	 * Filtering the unshared files of an archive that is not there is refused.
+	 *
+	 * @return void
+	 */
+	public function testRemovingEntriesFromAMissingZipThrows(): void {
+		$this->expectExceptionMessage('Failed to open ZIP archive to remove unshared files');
+
+		$this->zipHelper(method: 'removeZipEntriesNotIn', args: ['zipPath' => sys_get_temp_dir() . '/oc-zip-missing-' . uniqid() . '.zip', 'keepNames' => []]);
+	}
+
+	/**
+	 * An entry whose Bijlagen/ name is already taken cannot be moved, and that is refused.
+	 *
+	 * @return void
+	 */
+	public function testMovingAnEntryOntoATakenAttachmentNameThrows(): void {
+		$path = tempnam(sys_get_temp_dir(), 'oc-zip-');
+		$zip = new \ZipArchive();
+		$zip->open($path, \ZipArchive::OVERWRITE);
+		$zip->addFromString('besluit.pdf', 'root copy');
+		$zip->addFromString('Bijlagen/besluit.pdf', 'folder copy');
+		$zip->close();
+
+		try {
+			$this->zipHelper(method: 'moveZipEntriesIntoAttachmentsFolder', args: ['zipPath' => $path]);
+			$this->fail('A rename onto a taken name must be refused.');
+		} catch (\Exception $e) {
+			$this->assertSame('Failed to move an attachment into the Bijlagen folder of the ZIP archive', $e->getMessage());
+		} finally {
+			unlink($path);
+		}
 	}
 }

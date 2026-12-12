@@ -1,5 +1,10 @@
 <?php
 
+/**
+ * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
+ * SPDX-License-Identifier: EUPL-1.2
+ */
+
 declare(strict_types=1);
 
 namespace Unit\Service;
@@ -21,6 +26,8 @@ use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use ReflectionClass;
 use RuntimeException;
+use OCA\OpenCatalogi\Tests\Support\LegacyObjectArgs;
+use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 
 /**
  * Unit tests for DirectoryService.
@@ -31,6 +38,7 @@ use RuntimeException;
  * phpunit-unit.xml). Run them with the network group in an environment that has DNS.
  *
  * @covers \OCA\OpenCatalogi\Service\DirectoryService
+ * @uses \OCA\OpenCatalogi\Service\Federation\OutboundUrlGuard
  */
 class DirectoryServiceTest extends TestCase {
 	private DirectoryService $service;
@@ -86,6 +94,13 @@ class DirectoryServiceTest extends TestCase {
 			'appManager' => $this->appManager,
 			'broadcastService' => $this->broadcastService,
 			'request' => $this->request,
+			// No reporter (adopt-connection-registry): doCronSync() reads it, and an
+			// uninitialised readonly property throws even behind `?->`.
+			'connectionReporter' => null,
+			// No staging recorder (instance-staging-mode REQ-STG-002): announcing to a
+			// peer reads it behind `?->`, which throws on an uninitialised property too.
+			'dryRuns' => null,
+			'logger' => null,
 		];
 
 		foreach ($props as $name => $value) {
@@ -329,6 +344,7 @@ class DirectoryServiceTest extends TestCase {
 
 		// Set cache manually
 		$this->setPrivateProperty('cachedUniqueDirs', ['https://cached.example.com/api']);
+		$this->setPrivateProperty(name: 'cachedDirsFlags', value: '0|0');
 		$this->setPrivateProperty('cacheTimestamp', time());
 
 		// searchObjects should NOT be called when cache is valid
@@ -360,6 +376,47 @@ class DirectoryServiceTest extends TestCase {
 		$result = $this->service->getUniqueDirectories();
 
 		$this->assertEquals(['https://fresh.example.com/api/publications'], $result);
+	}
+
+	/**
+	 * A list cached for one set of filters does not answer a call with other filters:
+	 * after every available listing was read, a call for the default listings reads
+	 * again and gets only those.
+	 *
+	 * @spec openspec/specs/federation/spec.md
+	 *
+	 * @return void
+	 */
+	public function testACachedListAnswersOnlyACallWithTheSameFilters(): void {
+		$objectService = $this->createMockObjectService();
+		$this->setupOpenRegisterAvailable(objectService: $objectService);
+		$this->setupListingConfig();
+
+		$defaultListing = $this->createFakeEntity(data: [
+			'object' => [
+				'publications' => 'https://default.example.com/api/publications',
+				'integrationLevel' => 'search',
+				'default' => true,
+			],
+		]);
+		$otherListing   = $this->createFakeEntity(data: [
+			'object' => [
+				'publications' => 'https://other.example.com/api/publications',
+				'integrationLevel' => 'search',
+			],
+		]);
+		$objectService->expects($this->exactly(count: 2))->method('searchObjects')->willReturn([$defaultListing, $otherListing]);
+
+		$available = $this->service->getUniqueDirectories(availableOnly: true);
+		$defaults  = $this->service->getUniqueDirectories(availableOnly: true, defaultOnly: true);
+		$again     = $this->service->getUniqueDirectories(availableOnly: true, defaultOnly: true);
+
+		$this->assertSame(
+			expected: ['https://default.example.com/api/publications', 'https://other.example.com/api/publications'],
+			actual: $available
+		);
+		$this->assertSame(expected: ['https://default.example.com/api/publications'], actual: $defaults);
+		$this->assertSame(expected: $defaults, actual: $again);
 	}
 
 	public function testGetUniqueDirectoriesSkipsListingsWithoutPublications(): void {
@@ -1808,7 +1865,7 @@ class DirectoryServiceTest extends TestCase {
 		$this->appManager->method('getInstalledApps')->willReturn([]);
 
 		// Should not throw, just return silently
-		$this->invokePrivateMethod('updateDirectoryStatusOnError', ['https://example.com', 500]);
+		$this->invokePrivateMethod(method: 'updateDirectoryStatusOnError', args: ['https://example.com', ['statusCode' => 500]]);
 		$this->assertTrue(true); // No exception thrown
 	}
 
@@ -1820,7 +1877,7 @@ class DirectoryServiceTest extends TestCase {
 		// Should not call saveObject
 		$objectService->expects($this->never())->method('saveObject');
 
-		$this->invokePrivateMethod('updateDirectoryStatusOnError', ['https://example.com', 500]);
+		$this->invokePrivateMethod(method: 'updateDirectoryStatusOnError', args: ['https://example.com', ['statusCode' => 500]]);
 	}
 
 	public function testUpdateDirectoryStatusOnErrorUpdatesExistingListings(): void {
@@ -1844,7 +1901,7 @@ class DirectoryServiceTest extends TestCase {
 				$savedData = $data;
 			});
 
-		$this->invokePrivateMethod('updateDirectoryStatusOnError', ['https://example.com', 503]);
+		$this->invokePrivateMethod(method: 'updateDirectoryStatusOnError', args: ['https://example.com', ['statusCode' => 503]]);
 
 		$this->assertEquals(503, $savedData['statusCode']);
 		$this->assertArrayHasKey('lastSync', $savedData);
@@ -1853,6 +1910,116 @@ class DirectoryServiceTest extends TestCase {
 	// =========================================================================
 	// Edge cases and integration-like scenarios
 	// =========================================================================
+
+	/**
+	 * OpenRegister serialises a listing flat, its fields at the top next to `@self`;
+	 * a failed sync keeps them and adds the error (REQ-FLS-001).
+	 *
+	 * @return void
+	 */
+	public function testUpdateDirectoryStatusOnErrorKeepsAListingInOpenRegistersShape(): void {
+		$objectService = $this->createMockObjectService();
+		$this->setupOpenRegisterAvailable($objectService);
+		$this->setupListingConfig();
+
+		$existingListing = $this->createFakeEntity([
+			'catalogusId' => '7f4b2c1e-0000-4000-8000-000000000001',
+			'title' => 'Peer',
+			'summary' => 'A peer',
+			'lastSuccessAt' => '2026-11-01T10:00:00+00:00',
+			'@self' => ['id' => 'existing-uuid'],
+			'id' => 'existing-uuid',
+		]);
+		$objectService->method('searchObjects')->willReturn([$existingListing]);
+
+		$savedData = null;
+		$objectService->expects($this->once())->method('saveObject')
+			->willReturnCallback(function ($data) use (&$savedData) {
+				$savedData = $data;
+			});
+
+		$this->invokePrivateMethod(method: 'updateDirectoryStatusOnError', args: ['https://example.com', ['statusCode' => 404, 'error' => 'Not found']]);
+
+		$this->assertSame('Peer', $savedData['title']);
+		$this->assertSame('7f4b2c1e-0000-4000-8000-000000000001', $savedData['catalogusId']);
+		$this->assertSame('2026-11-01T10:00:00+00:00', $savedData['lastSuccessAt']);
+		$this->assertSame('Not found', $savedData['lastError']);
+	}//end testUpdateDirectoryStatusOnErrorKeepsAListingInOpenRegistersShape()
+
+	/**
+	 * A failed listing sync keeps a stored listing in OpenRegister's flat shape and adds the error.
+	 *
+	 * @return void
+	 */
+	public function testRecordListingErrorKeepsAListingInOpenRegistersShape(): void {
+		$objectService = $this->createMockObjectService();
+		$existingListing = $this->createFakeEntity([
+			'catalogusId' => '7f4b2c1e-0000-4000-8000-000000000001',
+			'title' => 'Peer',
+			'summary' => 'A peer',
+			'@self' => ['id' => 'existing-uuid'],
+			'id' => 'existing-uuid',
+		]);
+
+		$savedData = null;
+		$objectService->expects($this->once())->method('saveObject')
+			->willReturnCallback(function ($data) use (&$savedData) {
+				$savedData = $data;
+			});
+
+		$target = ['objectService' => $objectService, 'register' => '1', 'schema' => '2'];
+		$this->invokePrivateMethod('recordListingError', [$target, [$existingListing], new \RuntimeException('Timed out')]);
+
+		$this->assertSame('Peer', $savedData['title']);
+		$this->assertSame('7f4b2c1e-0000-4000-8000-000000000001', $savedData['catalogusId']);
+		$this->assertSame('Timed out', $savedData['lastError']);
+	}//end testRecordListingErrorKeepsAListingInOpenRegistersShape()
+
+	/**
+	 * A sync keeps the administrator's default, status and integration level of a listing in OpenRegister's flat shape.
+	 *
+	 * @return void
+	 */
+	public function testSyncListingPreservesDefaultAndStatusOfAListingInOpenRegistersShape(): void {
+		$objectService = $this->createMockObjectService();
+		$this->setupOpenRegisterAvailable($objectService);
+		$this->setupListingConfig();
+
+		$existingListing = $this->createFakeEntity([
+			'id' => 'existing-uuid',
+			'title' => 'Old Title',
+			'catalog' => 'catalog-1',
+			'default' => true,
+			'status' => 'production',
+			'integrationLevel' => 'full',
+			'@self' => ['id' => 'existing-uuid'],
+		]);
+		$objectService->method('searchObjects')->willReturn([$existingListing]);
+
+		$savedData = null;
+		$objectService->method('saveObject')
+			->willReturnCallback(function ($data) use (&$savedData) {
+				$savedData = $data;
+			});
+
+		$this->service->syncListing(['id' => 'listing-1', 'title' => 'New Title', 'catalog' => 'catalog-1'], 'https://directory.example.com/api/directory');
+
+		$this->assertTrue($savedData['default']);
+		$this->assertSame('production', $savedData['status']);
+		$this->assertSame('full', $savedData['integrationLevel']);
+	}//end testSyncListingPreservesDefaultAndStatusOfAListingInOpenRegistersShape()
+
+	/**
+	 * Incoming data older than the last sync of a listing in OpenRegister's flat shape is outdated.
+	 *
+	 * @return void
+	 */
+	public function testIsListingDataOutdatedReadsAListingInOpenRegistersShape(): void {
+		$incoming = ['updated' => '2025-01-01T00:00:00+00:00'];
+		$existing = ['lastSync' => '2025-01-02T00:00:00+00:00', 'updated' => '2025-01-03T00:00:00+00:00', '@self' => []];
+
+		$this->assertTrue($this->invokePrivateMethod('isListingDataOutdated', [$incoming, $existing]));
+	}//end testIsListingDataOutdatedReadsAListingInOpenRegistersShape()
 
 	public function testSyncListingPreservesExistingDefaultAndStatus(): void {
 		$objectService = $this->createMockObjectService();
@@ -2956,6 +3123,24 @@ class DirectoryServiceTest extends TestCase {
 	// getPublication – additional coverage
 	// =========================================================================
 
+	/**
+	 * The first peer that answered gives the publication and is named as its source; no answer is null.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
+	 */
+	public function testTheFirstPeerThatAnsweredIsTheSource(): void {
+		$method  = new \ReflectionMethod(objectOrMethod: $this->service, method: 'firstAnswer');
+		$targets = [['name' => 'Peer A', 'url' => 'https://a.example'], ['name' => 'Peer B', 'url' => 'https://b.example']];
+
+		$this->assertSame(
+			expected: ['result' => ['id' => 'pub-123'], 'source' => ['Peer B' => 'https://b.example']],
+			actual: $method->invoke($this->service, [null, ['data' => ['id' => 'pub-123']]], $targets)
+		);
+		$this->assertNull(actual: $method->invoke($this->service, [null, null], $targets));
+	}//end testTheFirstPeerThatAnsweredIsTheSource()
+
 	public function testGetPublicationSkipsOwnDirectory(): void {
 		$objectService = $this->createMockObjectService();
 		$this->setupOpenRegisterAvailable($objectService);
@@ -3357,7 +3542,7 @@ class DirectoryServiceTest extends TestCase {
 			->willThrowException(new \Exception('DB connection lost'));
 
 		// Should not throw, just return silently
-		$this->invokePrivateMethod('updateDirectoryStatusOnError', ['https://example.com', 500]);
+		$this->invokePrivateMethod(method: 'updateDirectoryStatusOnError', args: ['https://example.com', ['statusCode' => 500]]);
 		$this->assertTrue(true);
 	}
 
@@ -3383,7 +3568,7 @@ class DirectoryServiceTest extends TestCase {
 				$savedDataList[] = $data;
 			});
 
-		$this->invokePrivateMethod('updateDirectoryStatusOnError', ['https://example.com', 404]);
+		$this->invokePrivateMethod(method: 'updateDirectoryStatusOnError', args: ['https://example.com', ['statusCode' => 404]]);
 
 		$this->assertCount(2, $savedDataList);
 		$this->assertEquals(404, $savedDataList[0]['statusCode']);
@@ -3828,7 +4013,11 @@ class DirectoryServiceTest extends TestCase {
 
 		$savedUuid = null;
 		$objectService->method('saveObject')
-			->willReturnCallback(function ($data, $extend, $register, $schema, $uuid) use (&$savedUuid) {
+			->willReturnCallback(function ($data, ObjectSaveOptions $options = new ObjectSaveOptions()) use (&$savedUuid) {
+				$extend = $options->extend;
+				$register = $options->target->register;
+				$schema = $options->target->schema;
+				$uuid = $options->uuid;
 				$savedUuid = $uuid;
 			});
 
@@ -3855,7 +4044,11 @@ class DirectoryServiceTest extends TestCase {
 
 		$savedUuid = null;
 		$objectService->method('saveObject')
-			->willReturnCallback(function ($data, $extend, $register, $schema, $uuid) use (&$savedUuid) {
+			->willReturnCallback(function ($data, ObjectSaveOptions $options = new ObjectSaveOptions()) use (&$savedUuid) {
+				$extend = $options->extend;
+				$register = $options->target->register;
+				$schema = $options->target->schema;
+				$uuid = $options->uuid;
 				$savedUuid = $uuid;
 			});
 
@@ -4320,7 +4513,6 @@ class DirectoryServiceTest extends TestCase {
 
 	}//end testPrivateAddressIsRefusedByDefault()
 
-
 	/**
 	 * With the allowance ON, a private address is permitted.
 	 *
@@ -4346,7 +4538,6 @@ class DirectoryServiceTest extends TestCase {
 		$this->addToAssertionCount(1);
 
 	}//end testPrivateAddressIsAllowedWhenExplicitlyEnabled()
-
 
 	/**
 	 * THE CLOUD-METADATA ENDPOINT STAYS BLOCKED, ALLOWANCE OR NOT.
@@ -4375,7 +4566,6 @@ class DirectoryServiceTest extends TestCase {
 
 	}//end testMetadataEndpointIsRefusedEvenWithTheAllowanceOn()
 
-
 	/**
 	 * Loopback IPv6 stays blocked with the allowance on, for the same reason.
 	 *
@@ -4397,4 +4587,657 @@ class DirectoryServiceTest extends TestCase {
 	}//end testIpv6LoopbackIsRefusedEvenWithTheAllowanceOn()
 
 
+	/**
+	 * Internal addresses written in another notation.
+	 *
+	 * @return array<string, array{0: string}>
+	 */
+	public static function internalUrlsInOtherNotations(): array {
+		return [
+			'ipv4-mapped loopback'        => ['http://[::ffff:127.0.0.1]/apps/opencatalogi/api/directory'],
+			'ipv4-mapped loopback in hex' => ['http://[::ffff:7f00:1]/apps/opencatalogi/api/directory'],
+			'ipv4-mapped private'         => ['http://[::ffff:10.0.0.1]/apps/opencatalogi/api/directory'],
+			'ipv4-mapped metadata'        => ['http://[::ffff:169.254.169.254]/latest/meta-data/'],
+			'ipv4-compatible loopback'    => ['http://[::127.0.0.1]/apps/opencatalogi/api/directory'],
+			'shared address space'        => ['http://100.64.0.1/apps/opencatalogi/api/directory'],
+		];
+
+	}//end internalUrlsInOtherNotations()
+
+
+	/**
+	 * An internal address is refused by default in any notation.
+	 *
+	 * @dataProvider internalUrlsInOtherNotations
+	 *
+	 * @param string $url The directory URL.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/federation/spec.md
+	 */
+	public function testInternalAddressInOtherNotationIsRefusedByDefault(string $url): void {
+		$this->config->method('getValueString')->willReturnCallback(
+			static fn (string $app, string $key, string $default = ''): string => $default
+		);
+
+		$this->expectException(\InvalidArgumentException::class);
+		$this->expectExceptionMessage('disallowed (internal) address');
+
+		$this->service->validateOutboundUrl($url);
+
+	}//end testInternalAddressInOtherNotationIsRefusedByDefault()
+
+
+	/**
+	 * Addresses that stay refused with the allowance on, in any notation.
+	 *
+	 * @return array<string, array{0: string}>
+	 */
+	public static function neverAllowedUrls(): array {
+		return [
+			'ipv4-mapped metadata' => ['http://[::ffff:169.254.169.254]/latest/meta-data/'],
+			'this-network ipv4'    => ['http://0.1.2.3/apps/opencatalogi/api/directory'],
+			'ipv4-mapped zero'     => ['http://[::ffff:0.0.0.0]/apps/opencatalogi/api/directory'],
+		];
+
+	}//end neverAllowedUrls()
+
+
+	/**
+	 * The never-allowed set holds with the allowance on, in any notation.
+	 *
+	 * @dataProvider neverAllowedUrls
+	 *
+	 * @param string $url The directory URL.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/federation/spec.md
+	 */
+	public function testNeverAllowedAddressIsRefusedWithTheAllowanceOn(string $url): void {
+		$this->config->method('getValueString')->willReturnCallback(
+			static function (string $app, string $key, string $default = ''): string {
+				return ($key === 'allow_internal_directories' ? 'yes' : $default);
+			}
+		);
+
+		$this->expectException(\InvalidArgumentException::class);
+		$this->expectExceptionMessage('disallowed (internal) address');
+
+		$this->service->validateOutboundUrl($url);
+
+	}//end testNeverAllowedAddressIsRefusedWithTheAllowanceOn()
+
+
+	/**
+	 * A mapped private address follows the allowance like its plain form.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/federation/spec.md
+	 */
+	public function testMappedPrivateAddressIsAllowedWhenExplicitlyEnabled(): void {
+		$this->config->method('getValueString')->willReturnCallback(
+			static function (string $app, string $key, string $default = ''): string {
+				return ($key === 'allow_internal_directories' ? 'yes' : $default);
+			}
+		);
+
+		$this->service->validateOutboundUrl('http://[::ffff:10.0.0.5]/apps/opencatalogi/api/directory');
+
+		$this->addToAssertionCount(1);
+
+	}//end testMappedPrivateAddressIsAllowedWhenExplicitlyEnabled()
+
+
+
+	// =========================================================================
+	// Last success apart from last attempt (REQ-FLS-001, issue #1647)
+	// =========================================================================
+
+	/**
+	 * Build an ObjectService double that records every object it is asked to save.
+	 *
+	 * @param array $saved Receives each saved object
+	 * @param array<\OCP\AppFramework\Db\Entity> $existing What searchObjects returns
+	 * @param integer $failFirst Number of initial saveObject calls that throw
+	 *
+	 * @return MockObject
+	 */
+	private function createRecordingObjectService(array &$saved, array $existing, int $failFirst = 0): MockObject {
+		$objectService = $this->createMock(\OCA\OpenRegister\Service\ObjectService::class);
+		$objectService->method('searchObjects')->willReturn($existing);
+		$calls = 0;
+		$objectService->method('saveObject')
+			->willReturnCallback(function (...$args) use (&$saved, &$calls, $failFirst) {
+				$args = LegacyObjectArgs::flatten(args: $args);
+				$calls++;
+				if ($calls <= $failFirst) {
+					throw new RuntimeException('Validation failed');
+				}
+
+				$saved[] = $args['object'] ?? $args[0];
+				return new \OCA\OpenRegister\Db\ObjectEntity();
+			});
+
+		return $objectService;
+	}
+
+	public function testSyncListingRecordsLastSuccessAtAndClearsLastError(): void {
+		$saved = [];
+		$existing = $this->createFakeEntity([
+			'id' => 'existing-uuid',
+			'object' => [
+				'id' => 'listing-1',
+				'title' => 'Old Title',
+				'catalog' => 'catalog-1',
+				'lastSuccessAt' => '2026-09-21T09:00:00+00:00',
+				'lastError' => 'Failed to fetch directory data: timeout',
+			],
+		]);
+		$this->setupOpenRegisterAvailable($this->createRecordingObjectService($saved, [$existing]));
+		$this->setupListingConfig();
+
+		$before = new DateTime('-1 minute');
+		$result = $this->service->syncListing(
+			['id' => 'listing-1', 'title' => 'New Title', 'catalog' => 'catalog-1'],
+			'https://directory.example.com/api/directory'
+		);
+
+		$this->assertTrue($result['success']);
+		$this->assertCount(1, $saved);
+		$this->assertArrayHasKey('lastSuccessAt', $saved[0]);
+		$this->assertGreaterThan($before, new DateTime($saved[0]['lastSuccessAt']));
+		$this->assertSame($saved[0]['lastSync'], $saved[0]['lastSuccessAt']);
+		$this->assertArrayHasKey('lastError', $saved[0]);
+		$this->assertSame('', $saved[0]['lastError']);
+	}
+
+	public function testDirectoryFailureKeepsLastSuccessAndRecordsTheError(): void {
+		$saved = [];
+		$existing = $this->createFakeEntity([
+			'id' => 'existing-uuid',
+			'object' => [
+				'id' => 'listing-1',
+				'title' => 'Listing',
+				'lastSync' => '2026-09-21T09:00:00+00:00',
+				'lastSuccessAt' => '2026-09-21T09:00:00+00:00',
+				'statusCode' => 200,
+			],
+		]);
+		$this->setupOpenRegisterAvailable($this->createRecordingObjectService($saved, [$existing]));
+		$this->setupListingConfig();
+
+		$this->invokePrivateMethod(
+			method: 'updateDirectoryStatusOnError',
+			args: [
+				'https://peer.example.com/api/directory',
+				[
+					'statusCode' => 504,
+					'error' => 'Failed to fetch directory data: cURL error 28: timed out for https://peer.example.com/api/directory',
+				],
+			]
+		);
+
+		$this->assertCount(1, $saved);
+		$this->assertSame(504, $saved[0]['statusCode']);
+		$this->assertSame('2026-09-21T09:00:00+00:00', $saved[0]['lastSuccessAt']);
+		$this->assertNotSame('2026-09-21T09:00:00+00:00', $saved[0]['lastSync']);
+		$this->assertStringContainsString('timed out', $saved[0]['lastError'] ?? '');
+	}
+
+	public function testListingSaveFailureKeepsLastSuccessAndRecordsTheError(): void {
+		$saved = [];
+		$existing = $this->createFakeEntity([
+			'id' => 'existing-uuid',
+			'object' => [
+				'id' => 'listing-1',
+				'title' => 'Old Title',
+				'catalog' => 'catalog-1',
+				'lastSuccessAt' => '2026-09-21T09:00:00+00:00',
+			],
+		]);
+		$this->setupOpenRegisterAvailable($this->createRecordingObjectService($saved, [$existing], 1));
+		$this->setupListingConfig();
+
+		$result = $this->service->syncListing(
+			['id' => 'listing-1', 'title' => 'New Title', 'catalog' => 'catalog-1'],
+			'https://directory.example.com/api/directory'
+		);
+
+		$this->assertFalse($result['success']);
+		$this->assertCount(1, $saved);
+		$this->assertSame(500, $saved[0]['statusCode']);
+		$this->assertSame('2026-09-21T09:00:00+00:00', $saved[0]['lastSuccessAt']);
+		$this->assertSame('Validation failed', $saved[0]['lastError'] ?? null);
+	}
+
+	public function testStoredSyncErrorCarriesNoCredentialsOrQueryString(): void {
+		$saved = [];
+		$existing = $this->createFakeEntity([
+			'id' => 'existing-uuid',
+			'object' => ['id' => 'listing-1', 'lastSuccessAt' => '2026-09-21T09:00:00+00:00'],
+		]);
+		$this->setupOpenRegisterAvailable($this->createRecordingObjectService($saved, [$existing]));
+		$this->setupListingConfig();
+
+		$this->invokePrivateMethod(
+			method: 'updateDirectoryStatusOnError',
+			args: [
+				'https://peer.example.com/api/directory?token=abc',
+				[
+					'statusCode' => 401,
+					'error' => 'Client error: `GET https://admin:s3cret@peer.example.com/api/directory?token=abc&x=1` resulted in a `401 Unauthorized` response',
+				],
+			]
+		);
+
+		$this->assertCount(1, $saved);
+		$error = $saved[0]['lastError'] ?? '';
+		$this->assertStringContainsString('https://peer.example.com/api/directory', $error);
+		$this->assertStringContainsString('401 Unauthorized', $error);
+		$this->assertStringNotContainsString('token=abc', $error);
+		$this->assertStringNotContainsString('?', $error);
+		$this->assertStringNotContainsString('s3cret', $error);
+		$this->assertStringNotContainsString('admin', $error);
+	}
+
+	public function testLastSuccessAndLastErrorAreNotSharedWithPeers(): void {
+		$filtered = $this->invokePrivateMethod(
+			'filterListingProperties',
+			[['id' => 'l1', 'lastSuccessAt' => '2026-09-21T09:00:00+00:00', 'lastError' => 'boom']]
+		);
+
+		$this->assertArrayNotHasKey('lastSuccessAt', $filtered);
+		$this->assertArrayNotHasKey('lastError', $filtered);
+	}
+
+	// =========================================================================
+	// Peer lookups go through the federation endpoint (REQ-FOR-002, issue #1648)
+	// =========================================================================
+
+	/**
+	 * Run a peer lookup against a fixed set of listing URLs and record every
+	 * request Guzzle would have sent.
+	 *
+	 * The peer host is a public IP literal so the SSRF guard needs no DNS; the
+	 * second entry is a loopback URL the guard must refuse.
+	 *
+	 * @param string $publicationsUrl The listing's `publications` URL
+	 * @param string $method getPublication or getUsed
+	 *
+	 * @return array{0: mixed, 1: array<int, \Psr\Http\Message\RequestInterface>}
+	 */
+	private function runPeerLookup(string $publicationsUrl, string $method): array {
+		$this->urlGenerator->method('getAbsoluteURL')
+			->willReturn('https://myserver.example.com/index.php/apps/opencatalogi/api/directory');
+		$this->urlGenerator->method('linkToRoute')->willReturn('/index.php/apps/opencatalogi/api/directory');
+		$this->setPrivateProperty('cachedUniqueDirs', [$publicationsUrl, 'https://127.0.0.1/index.php/apps/opencatalogi/api/federation/publications']);
+		$this->setPrivateProperty(name: 'cachedDirsFlags', value: '1|0');
+		$this->setPrivateProperty('cacheTimestamp', time());
+
+		$history = [];
+		$stack = \GuzzleHttp\HandlerStack::create(new \GuzzleHttp\Handler\MockHandler([
+			new Response(200, [], json_encode(['id' => 'pub-1', 'title' => 'Remote', 'results' => []])),
+		]));
+		$stack->push(\GuzzleHttp\Middleware::history($history));
+
+		$result = $this->service->{$method}('pub-1', ['handler' => $stack]);
+		$requests = array_map(static fn (array $entry) => $entry['request'], $history);
+
+		return [$result, $requests];
+	}
+
+	/**
+	 * @return array<string, array{0: string}>
+	 */
+	public static function peerListingUrlShapes(): array {
+		return [
+			'federation endpoint' => ['https://93.184.216.34/index.php/apps/opencatalogi/api/federation/publications'],
+			'catalogue slug endpoint' => ['https://93.184.216.34/index.php/apps/opencatalogi/api/publications'],
+			'directory endpoint' => ['https://93.184.216.34/index.php/apps/opencatalogi/api/directory'],
+			'trailing slash' => ['https://93.184.216.34/index.php/apps/opencatalogi/api/federation/publications/'],
+		];
+	}
+
+	/**
+	 * @dataProvider peerListingUrlShapes
+	 */
+	public function testGetPublicationAsksThePeersFederationEndpoint(string $publicationsUrl): void {
+		[$result, $requests] = $this->runPeerLookup($publicationsUrl, 'getPublication');
+
+		$this->assertCount(1, $requests, 'only the safe peer is asked; the loopback entry is refused');
+		$uri = $requests[0]->getUri();
+		$this->assertSame('93.184.216.34', $uri->getHost());
+		$this->assertSame('/index.php/apps/opencatalogi/api/federation/publications/pub-1', $uri->getPath());
+		parse_str($uri->getQuery(), $query);
+		$this->assertSame('false', $query['_aggregate'] ?? null);
+		$this->assertSame('Remote', $result['result']['title'] ?? null);
+	}
+
+	/**
+	 * @dataProvider peerListingUrlShapes
+	 */
+	public function testGetUsedAsksThePeersFederationEndpoint(string $publicationsUrl): void {
+		[, $requests] = $this->runPeerLookup($publicationsUrl, 'getUsed');
+
+		$this->assertCount(1, $requests);
+		$uri = $requests[0]->getUri();
+		$this->assertSame('/index.php/apps/opencatalogi/api/federation/publications/pub-1/used', $uri->getPath());
+		parse_str($uri->getQuery(), $query);
+		$this->assertSame('false', $query['_aggregate'] ?? null);
+	}
+
+	/**
+	 * A peer listing that names no directory is synced.
+	 *
+	 * @return void
+	 */
+	public function testAListingWithoutADirectoryIsSyncable(): void {
+		$this->assertTrue($this->invokePrivateMethod('isSyncableListing', [['id' => 'l-1']]));
+	}
+
+	/**
+	 * A listing without a title takes the name from its metadata.
+	 *
+	 * @return void
+	 */
+	public function testAListingWithoutATitleTakesItsMetadataName(): void {
+		$listing = $this->invokePrivateMethod('withListingIdentity', [['id' => 'l-1', '@self' => ['name' => 'Catalogus A']]]);
+
+		$this->assertSame('Catalogus A', $listing['title']);
+		$this->assertSame('l-1', $listing['catalog']);
+	}
+
+	/**
+	 * The attachments of a remote publication come from the peer's federation
+	 * endpoint, without further aggregation, keep the peer's download URL and
+	 * say which instance they came from; the loopback entry is never called.
+	 *
+	 * @dataProvider peerListingUrlShapes
+	 *
+	 * @spec openspec/changes/federation-open-remote-publication/specs/federation/spec.md#requirement-the-attachments-of-a-remote-publication-are-listed-from-the-source-req-for-002
+	 */
+	public function testGetRemoteAttachmentsAsksThePeersFederationEndpoint(string $publicationsUrl): void {
+		$this->urlGenerator->method('getAbsoluteURL')
+			->willReturn('https://myserver.example.com/index.php/apps/opencatalogi/api/directory');
+		$this->urlGenerator->method('linkToRoute')->willReturn('/index.php/apps/opencatalogi/api/directory');
+		$this->setPrivateProperty('cachedUniqueDirs', [$publicationsUrl, 'https://127.0.0.1/index.php/apps/opencatalogi/api/federation/publications']);
+		$this->setPrivateProperty(name: 'cachedDirsFlags', value: '1|0');
+		$this->setPrivateProperty('cacheTimestamp', time());
+
+		$files = [
+			['id' => 'f1', 'title' => 'besluit.pdf', 'downloadUrl' => 'https://93.184.216.34/remote.php/dav/f1'],
+			['id' => 'f2', 'title' => 'bijlage.pdf', 'downloadUrl' => 'https://93.184.216.34/remote.php/dav/f2'],
+		];
+		$history = [];
+		$stack = \GuzzleHttp\HandlerStack::create(new \GuzzleHttp\Handler\MockHandler([
+			new Response(200, [], json_encode(['results' => $files, 'total' => 2])),
+		]));
+		$stack->push(\GuzzleHttp\Middleware::history($history));
+
+		$result = $this->service->getRemoteAttachments('pub-1', ['handler' => $stack]);
+
+		$this->assertCount(1, $history, 'only the safe peer is asked; the loopback entry is refused');
+		$uri = $history[0]['request']->getUri();
+		$this->assertSame('93.184.216.34', $uri->getHost());
+		$this->assertSame('/index.php/apps/opencatalogi/api/federation/publications/pub-1/attachments', $uri->getPath());
+		parse_str($uri->getQuery(), $query);
+		$this->assertSame('false', $query['_aggregate'] ?? null);
+
+		$this->assertSame(
+			[
+				$files[0] + ['source' => ['instance' => 'https://93.184.216.34']],
+				$files[1] + ['source' => ['instance' => 'https://93.184.216.34']],
+			],
+			$result['results']
+		);
+		$this->assertSame(['93.184.216.34'], array_keys($result['source']));
+	}
+
+	/**
+	 * A peer that does not hold the publication is passed over, and with no
+	 * other peer there is no answer.
+	 *
+	 * @spec openspec/changes/federation-open-remote-publication/specs/federation/spec.md#requirement-the-attachments-of-a-remote-publication-are-listed-from-the-source-req-for-002
+	 */
+	public function testGetRemoteAttachmentsIsNullWhenNoPeerHoldsThePublication(): void {
+		$this->urlGenerator->method('getAbsoluteURL')
+			->willReturn('https://myserver.example.com/index.php/apps/opencatalogi/api/directory');
+		$this->urlGenerator->method('linkToRoute')->willReturn('/index.php/apps/opencatalogi/api/directory');
+		$this->setPrivateProperty('cachedUniqueDirs', ['https://93.184.216.34/index.php/apps/opencatalogi/api/federation/publications']);
+		$this->setPrivateProperty(name: 'cachedDirsFlags', value: '1|0');
+		$this->setPrivateProperty('cacheTimestamp', time());
+
+		$stack = \GuzzleHttp\HandlerStack::create(new \GuzzleHttp\Handler\MockHandler([
+			new Response(404, [], json_encode(['error' => 'Not Found'])),
+		]));
+
+		$this->assertNull($this->service->getRemoteAttachments('pub-1', ['handler' => $stack]));
+	}
+
+	/**
+	 * A directory on a private address is never called.
+	 *
+	 * @spec openspec/changes/federation-open-remote-publication/specs/federation/spec.md#requirement-the-attachments-of-a-remote-publication-are-listed-from-the-source-req-for-002
+	 */
+	public function testGetRemoteAttachmentsNeverCallsAPrivateAddress(): void {
+		$this->urlGenerator->method('getAbsoluteURL')
+			->willReturn('https://myserver.example.com/index.php/apps/opencatalogi/api/directory');
+		$this->urlGenerator->method('linkToRoute')->willReturn('/index.php/apps/opencatalogi/api/directory');
+		$this->setPrivateProperty('cachedUniqueDirs', ['https://10.0.0.5/index.php/apps/opencatalogi/api/federation/publications']);
+		$this->setPrivateProperty(name: 'cachedDirsFlags', value: '1|0');
+		$this->setPrivateProperty('cacheTimestamp', time());
+
+		$history = [];
+		$stack = \GuzzleHttp\HandlerStack::create(new \GuzzleHttp\Handler\MockHandler([
+			new Response(200, [], json_encode(['results' => [['id' => 'f1']]])),
+		]));
+		$stack->push(\GuzzleHttp\Middleware::history($history));
+
+		$this->assertNull($this->service->getRemoteAttachments('pub-1', ['handler' => $stack]));
+		$this->assertSame([], $history);
+	}
+
+	/**
+	 * Call a private static helper of DirectoryService.
+	 *
+	 * @param string       $method The helper.
+	 * @param array<mixed> $args   Its named arguments.
+	 *
+	 * @return mixed What it answers.
+	 */
+	private static function staticHelper(string $method, array $args): mixed {
+		return (new \ReflectionMethod(DirectoryService::class, $method))->invokeArgs(null, $args);
+	}
+
+	/**
+	 * An empty or hostless alias names no host; a host with a port names both.
+	 */
+	public function testAnAliasWithoutAHostIsNoAlias(): void {
+		$this->assertNull(self::staticHelper('hostAndPortFromAlias', ['alias' => '']));
+		$this->assertNull(self::staticHelper('hostAndPortFromAlias', ['alias' => 'x://']));
+		$this->assertNull(self::staticHelper('hostAndPortFromAlias', ['alias' => 'peer.example:']));
+		$this->assertSame(['peer.example', 9081], self::staticHelper('hostAndPortFromAlias', ['alias' => 'peer.example:9081']));
+	}
+
+	/**
+	 * A peer origin keeps an explicit port; a URL without /api/ is its own federation endpoint.
+	 */
+	public function testPeerUrlHelpersKeepThePortAndAnUnknownPath(): void {
+		$this->assertSame('http://peer.example:8080', self::staticHelper('peerOrigin', ['url' => 'http://peer.example:8080/api/directory']));
+		$this->assertSame('https://peer.example', self::staticHelper('peerOrigin', ['url' => 'https://peer.example/api/directory']));
+		$this->assertSame('https://peer.example/directory', self::staticHelper('peerFederationPublicationsUrl', ['url' => 'https://peer.example/directory/?x=1']));
+		$this->assertSame(
+			'https://peer.example/index.php/apps/opencatalogi/api/federation/publications',
+			self::staticHelper('peerFederationPublicationsUrl', ['url' => 'https://peer.example/index.php/apps/opencatalogi/api/directory'])
+		);
+	}
+
+	/**
+	 * An attachment that is not an array is passed on without a source.
+	 */
+	public function testAnAttachmentThatIsNoArrayGetsNoSource(): void {
+		$this->assertSame('raw', self::staticHelper('withAttachmentSource', ['attachment' => 'raw', 'instance' => 'https://peer.example']));
+		$this->assertSame(
+			['id' => 1, 'source' => ['instance' => 'https://peer.example']],
+			self::staticHelper('withAttachmentSource', ['attachment' => ['id' => 1], 'instance' => 'https://peer.example'])
+		);
+	}
+
+	/**
+	 * A listing whose catalog is set but empty is refused, even though it has an id.
+	 */
+	public function testAListingWithAnEmptyCatalogIsRefused(): void {
+		$this->expectException(InvalidArgumentException::class);
+		$this->expectExceptionMessage('Invalid listing data: missing catalog');
+
+		$this->invokePrivateMethod('withListingIdentity', [['id' => 'listing-1', 'catalog' => '']]);
+	}
+
+	/**
+	 * A stored listing identical to the incoming one is reported unchanged and not saved again.
+	 */
+	public function testAStoredListingIdenticalToTheIncomingOneIsUnchanged(): void {
+		$listing = ['id' => 'listing-1', 'title' => 'Same', 'default' => true, 'status' => 'published', 'integrationLevel' => 'full'];
+		$objectService = $this->createMock(\OCA\OpenRegister\Service\ObjectService::class);
+		$objectService->expects($this->never())->method('saveObject');
+		$target = ['objectService' => $objectService, 'register' => 'r', 'schema' => 's', 'uuid' => 'new-uuid'];
+
+		$result = $this->invokePrivateMethod('storeListing', [
+			['id' => 'listing-1', 'title' => 'Same', 'default' => false, 'status' => 'development', 'integrationLevel' => 'search'],
+			[$this->createFakeEntity(['id' => 'stored-uuid', 'object' => $listing])],
+			$target,
+		]);
+
+		$this->assertSame(['action' => 'unchanged', 'success' => true], $result);
+	}
+
+	/**
+	 * A `search` path segment is rewritten to `publications`; the other segments and the query stay.
+	 */
+	public function testASearchSegmentBecomesPublications(): void {
+		$this->assertSame(
+			'https://peer.example/api/publications?q=1',
+			$this->invokePrivateMethod('rebuildWithPublicationsSegment', ['https://peer.example/api/search?q=1'])
+		);
+	}
+
+	/**
+	 * A timestamp lookup that throws is treated as "not outdated", so the update goes ahead.
+	 */
+	public function testATimestampLookupThatThrowsCountsAsNotOutdated(): void {
+		$throwing = new class implements \ArrayAccess {
+			public function offsetExists(mixed $offset): bool {
+				throw new RuntimeException('unreadable');
+			}
+
+			public function offsetGet(mixed $offset): mixed {
+				return null;
+			}
+
+			public function offsetSet(mixed $offset, mixed $value): void {
+			}
+
+			public function offsetUnset(mixed $offset): void {
+			}
+		};
+
+		$this->assertFalse($this->invokePrivateMethod('isListingDataOutdated', [
+			['@self' => $throwing],
+			['object' => ['lastSync' => '2026-01-01T00:00:00+00:00', 'updated' => '2026-01-01T00:00:00+00:00']],
+		]));
+	}
+
+	/**
+	 * When the URL pattern cannot run (backtrack limit hit) the sanitised message is empty, never the raw one.
+	 */
+	public function testASyncErrorThatCannotBeSanitisedBecomesEmpty(): void {
+		$jit = ini_get('pcre.jit');
+		$limit = ini_get('pcre.backtrack_limit');
+		ini_set('pcre.jit', '0');
+		ini_set('pcre.backtrack_limit', '1');
+		try {
+			$clean = self::staticHelper('sanitizeSyncError', ['message' => 'failed https://user:secret@peer.example/x']);
+		} finally {
+			ini_set('pcre.jit', (string)$jit);
+			ini_set('pcre.backtrack_limit', (string)$limit);
+		}
+
+		$this->assertSame('', $clean);
+	}
+
+	/**
+	 * A peer answer that is neither a search result nor a list is unusable.
+	 */
+	public function testAPeerAnswerThatIsNoListIsUnusable(): void {
+		$this->assertNull($this->invokePrivateMethod('parsePeerResults', ['not a list']));
+		$this->assertSame([['id' => 1]], $this->invokePrivateMethod('parsePeerResults', [['results' => [['id' => 1]]]]));
+	}
+
+	/**
+	 * Without any available directory there is no peer to ask for a publication's attachments.
+	 */
+	public function testRemoteAttachmentsWithoutDirectoriesAreNull(): void {
+		$objectService = $this->createMockObjectService();
+		$this->setupOpenRegisterAvailable($objectService);
+		$this->setupListingConfig();
+		$objectService->method('searchObjects')->willReturn([]);
+
+		$this->client->expects($this->never())->method('request');
+
+		$this->assertNull($this->service->getRemoteAttachments('pub-id-123'));
+	}
+
+	/**
+	 * A peer URL with no parseable host is named by the URL itself.
+	 */
+	public function testAPeerWithoutAParseableHostIsNamedByItsUrl(): void {
+		$guard = $this->createMock(\OCA\OpenCatalogi\Service\Federation\OutboundUrlGuard::class);
+		$guard->method('hostOf')->willReturn('peer.example');
+		$guard->method('addressesOf')->willReturn(['93.184.216.34']);
+		$this->setPrivateProperty('urlGuard', $guard);
+		$this->urlGenerator->method('linkToRoute')->willReturn('/apps/opencatalogi/api/directory');
+		$this->urlGenerator->method('getAbsoluteURL')->willReturn('https://self.example/apps/opencatalogi/api/directory');
+
+		$targets = $this->invokePrivateMethod('peerTargets', [
+			['peer-without-host'],
+			['query' => ['a' => 'b'], 'endpointFor' => static fn (string $url): string => $url . '/x'],
+		]);
+
+		$this->assertSame([['url' => 'peer-without-host/x?a=b', 'name' => 'peer-without-host']], $targets);
+	}
+
+	/**
+	 * Without OpenRegister's language service no Accept-Language is forwarded.
+	 */
+	public function testNoLanguageServiceForwardsNoLanguage(): void {
+		$this->container->method('get')->willThrowException(new RuntimeException('no such service'));
+
+		$this->assertSame([], $this->invokePrivateMethod('peerLanguageHeaders'));
+	}
+
+	/**
+	 * A visitor who asked for a language that resolves to nothing gets no Accept-Language forwarded.
+	 */
+	public function testAnEmptyPreferredLanguageForwardsNoLanguage(): void {
+		$languages = new class {
+			public string $preferred = '';
+
+			public function getRequestedLanguageSource(): string {
+				return 'header';
+			}
+
+			public function getPreferredLanguage(): string {
+				return $this->preferred;
+			}
+		};
+		$this->container->method('get')->with('OCA\OpenRegister\Service\LanguageService')->willReturn($languages);
+
+		$this->assertSame([], $this->invokePrivateMethod('peerLanguageHeaders'));
+
+		$languages->preferred = 'en';
+		$this->assertSame(['Accept-Language' => 'en'], $this->invokePrivateMethod('peerLanguageHeaders'));
+	}
 }

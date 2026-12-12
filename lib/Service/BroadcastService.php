@@ -31,8 +31,12 @@ use GuzzleHttp\Client;
 use GuzzleHttp\Exception\GuzzleException;
 use GuzzleHttp\RequestOptions;
 use InvalidArgumentException;
+use OCA\OpenCatalogi\Contract\BroadcastServiceInterface;
 use OCA\OpenCatalogi\Service\Broadcast\BroadcastResult;
+use OCA\OpenCatalogi\Service\Broadcast\BroadcastWebhook;
+use OCA\OpenCatalogi\Service\Connection\ConnectionReporter;
 use OCA\OpenCatalogi\Service\Federation\FederationHostPolicy;
+use OCA\OpenCatalogi\Service\Federation\OutboundUrlGuard;
 use OCP\App\IAppManager;
 use OCP\AppFramework\Db\DoesNotExistException;
 use OCP\AppFramework\Db\MultipleObjectsReturnedException;
@@ -41,6 +45,7 @@ use OCP\IURLGenerator;
 use Psr\Container\ContainerExceptionInterface;
 use Psr\Container\ContainerInterface;
 use Psr\Container\NotFoundExceptionInterface;
+use Psr\Http\Message\ResponseInterface;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
 
@@ -56,7 +61,7 @@ use RuntimeException;
  * @SuppressWarnings(PHPMD.CouplingBetweenObjects)
  * @SuppressWarnings(PHPMD.ExcessiveClassComplexity)
  */
-class BroadcastService {
+class BroadcastService implements BroadcastServiceInterface {
 
 	/**
 	 * The name of the app.
@@ -66,56 +71,30 @@ class BroadcastService {
 	private string $appName = 'opencatalogi';
 
 	/**
-	 * The HTTP client for making requests.
+	 * The HTTP client for direct delivery, made on first use (see directClient()).
 	 *
-	 * @var Client The HTTP client for making requests
+	 * @var Client|null The HTTP client for making requests
 	 */
-	private Client $client;
+	private ?Client $client = null;
 
 	/**
-	 * Default maximum number of broadcast retries on failure.
+	 * Parses, resolves and classifies outbound URLs.
 	 *
-	 * Overridable via the `broadcast_max_retries` app-config key (see
-	 * getMaxRetries()). The constant is the shipped default only — operators
-	 * tune the live value without a code change (audit Stream 4).
-	 *
-	 * @var int Default maximum number of broadcast retries on failure
+	 * @var OutboundUrlGuard|null
 	 */
-	private const DEFAULT_MAX_RETRIES = 3;
+	private ?OutboundUrlGuard $urlGuard = null;
 
 	/**
-	 * App-config key that overrides DEFAULT_MAX_RETRIES.
+	 * Timeout in seconds of a direct delivery's single request.
 	 *
-	 * @var string
+	 * Fixed: a direct delivery is the fallback for a dev-allowlisted host and
+	 * for an OpenRegister without per-target delivery, and makes one attempt.
+	 * Retries, their timing and the dead letter belong to the retry policy of
+	 * OpenRegister's broadcast webhook row (FED-OR-001).
+	 *
+	 * @var int
 	 */
-	private const CONFIG_MAX_RETRIES = 'broadcast_max_retries';
-
-	/**
-	 * Default timeout for HTTP requests in seconds.
-	 *
-	 * Overridable via the `broadcast_request_timeout` app-config key (see
-	 * getRequestTimeout()).
-	 *
-	 * @var int Default timeout for HTTP requests in seconds
-	 */
-	private const DEFAULT_REQUEST_TIMEOUT = 30;
-
-	/**
-	 * App-config key that overrides DEFAULT_REQUEST_TIMEOUT.
-	 *
-	 * @var string
-	 */
-	private const CONFIG_REQUEST_TIMEOUT = 'broadcast_request_timeout';
-
-	/**
-	 * Maximum wall-clock seconds allowed for all retries to a single URL.
-	 *
-	 * Caps total blocking time per target so that a slow/hung upstream cannot
-	 * stall the entire broadcast loop indefinitely.
-	 *
-	 * @var int Maximum wall-clock seconds for all retries to a single broadcast target
-	 */
-	private const MAX_RETRY_WALL_SECONDS = 90;
+	private const DIRECT_REQUEST_TIMEOUT = 30;
 
 	/**
 	 * Constructor for BroadcastService.
@@ -126,6 +105,10 @@ class BroadcastService {
 	 * @param LoggerInterface $logger Logger for recording broadcast activities
 	 * @param IAppConfig $config App configuration (local-federation allowlist)
 	 * @param FederationHostPolicy $hostPolicy Decides whether a federation URL is reachable by a peer
+	 * @param ConnectionReporter|null $connectionReporter Tells integriq what a broadcast met, or nothing when absent.
+	 * @param DryRunRecorder|null     $dryRuns            Holds the broadcast as a dry run in staging (REQ-STG-002).
+	 *
+	 * @spec openspec/changes/adopt-connection-registry/specs/app-connections/spec.md#requirement-req-oc-conn-003-opencatalogi-reports-what-a-sync-a-broadcast-and-a-readiness-check-met
 	 */
 	public function __construct(
 		private readonly IURLGenerator $urlGenerator,
@@ -134,48 +117,33 @@ class BroadcastService {
 		private readonly LoggerInterface $logger,
 		private readonly IAppConfig $config,
 		private readonly FederationHostPolicy $hostPolicy,
+		// The integriq connection report (adopt-connection-registry). Nullable
+		// and last, so every existing construction site keeps working.
+		private readonly ?ConnectionReporter $connectionReporter = null,
+		// Holds the broadcast in staging (instance-staging-mode REQ-STG-002).
+		private readonly ?DryRunRecorder $dryRuns = null,
 	) {
-		// Initialize HTTP client; the per-request timeout is operator-tunable.
-		$this->client = new Client(
+
+	}//end __construct()
+
+	/**
+	 * The HTTP client for direct delivery: one attempt, fixed timeout, made on first use.
+	 *
+	 * @return Client The client.
+	 *
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
+	 */
+	private function directClient(): Client {
+		$this->client ??= new Client(
 			config: [
-				'timeout' => $this->getRequestTimeout(),
+				'timeout' => self::DIRECT_REQUEST_TIMEOUT,
 				'connect_timeout' => 10,
 				'verify' => true,
 			]
 		);
 
-	}//end __construct()
-
-	/**
-	 * Resolve the operator-configured maximum broadcast-retry count.
-	 *
-	 * Reads `broadcast_max_retries` from IAppConfig, falling back to
-	 * DEFAULT_MAX_RETRIES. Values below 1 are clamped to 1 so a broadcast is
-	 * always attempted at least once.
-	 *
-	 * @return int The effective maximum number of retries.
-	 *
-	 * @spec openspec/specs/opencatalogi-adopt-or-abstractions/spec.md (Requirement: Promote hardcoded constants)
-	 */
-	private function getMaxRetries(): int {
-		$value = $this->config->getValueInt($this->appName, self::CONFIG_MAX_RETRIES, self::DEFAULT_MAX_RETRIES);
-		return max(1, $value);
-	}//end getMaxRetries()
-
-	/**
-	 * Resolve the operator-configured per-request HTTP timeout in seconds.
-	 *
-	 * Reads `broadcast_request_timeout` from IAppConfig, falling back to
-	 * DEFAULT_REQUEST_TIMEOUT. Values below 1 are clamped to 1.
-	 *
-	 * @return int The effective request timeout in seconds.
-	 *
-	 * @spec openspec/specs/opencatalogi-adopt-or-abstractions/spec.md (Requirement: Promote hardcoded constants)
-	 */
-	private function getRequestTimeout(): int {
-		$value = $this->config->getValueInt($this->appName, self::CONFIG_REQUEST_TIMEOUT, self::DEFAULT_REQUEST_TIMEOUT);
-		return max(1, $value);
-	}//end getRequestTimeout()
+		return $this->client;
+	}//end directClient()
 
 	/**
 	 * Attempts to retrieve the OpenRegister ObjectService from the container.
@@ -272,35 +240,13 @@ class BroadcastService {
 				return [];
 			}//end if
 
-			// Retrieve all listing objects from OpenRegister via the canonical search API.
-			$query = [
-				'@self' => [
-					'register' => $listingRegister,
-					'schema' => $listingSchema,
-				],
-			];
-
 			// Directory data is public by design; RBAC is disabled for discovery (see ADR-002).
-			$listings = $this->getObjectService()->searchObjects($query, _rbac: false);
-
-			// Extract directory URLs from each listing's object data.
-			$directoryUrls = [];
-			foreach ($listings as $listing) {
-				$listingData = $listing->jsonSerialize();
-				$objectData = ($listingData['object'] ?? $listingData);
-				$url = ($objectData['directory'] ?? null);
-				if (empty($url) === false) {
-					$directoryUrls[] = $url;
-				}//end if
-			}//end foreach
-
-			// Filter to unique, valid URLs.
-			return array_filter(
-				array_unique($directoryUrls),
-				function ($url) {
-					return empty($url) === false && filter_var($url, FILTER_VALIDATE_URL) !== false;
-				}
+			$listings = $this->getObjectService()->searchObjects(
+				['@self' => ['register' => $listingRegister, 'schema' => $listingSchema]],
+				_rbac: false
 			);
+
+			return $this->uniqueDirectoryUrls(listings: $listings);
 		} catch (\Exception $e) {
 			// Log the error and re-throw for caller handling.
 			$this->logger->error('Failed to retrieve directory URLs: ' . $e->getMessage());
@@ -310,87 +256,137 @@ class BroadcastService {
 	}//end getDirectoryUrls()
 
 	/**
-	 * Send broadcast request to a specific URL with retry logic.
+	 * The unique, valid directory URLs the listings name, each under the
+	 * position of its first listing.
 	 *
-	 * This method handles the actual HTTP POST request with built-in retry logic
-	 * for handling temporary network failures or service unavailability.
-	 * The User-Agent header includes the current app version for identification.
+	 * @param iterable<object> $listings The listing objects.
+	 *
+	 * @return array<int, string> The directory URLs.
+	 */
+	private function uniqueDirectoryUrls(iterable $listings): array {
+		$directoryUrls = [];
+		foreach ($listings as $listing) {
+			$listingData = $listing->jsonSerialize();
+			$objectData = ($listingData['object'] ?? $listingData);
+			$url = ($objectData['directory'] ?? null);
+			if (empty($url) === false) {
+				$directoryUrls[] = $url;
+			}
+		}
+
+		// Filter to unique, valid URLs.
+		return array_filter(
+			array_unique($directoryUrls),
+			function ($url) {
+				return empty($url) === false && filter_var($url, FILTER_VALIDATE_URL) !== false;
+			}
+		);
+	}//end uniqueDirectoryUrls()
+
+	/**
+	 * Deliver the broadcast to one target directly, in a single attempt.
+	 *
+	 * The fallback for a dev-allowlisted host and for an OpenRegister without
+	 * per-target delivery. It makes one POST and does not retry: retries,
+	 * their timing and the dead letter belong to OpenRegister's webhook retry
+	 * policy (FED-OR-001), so no retry maths lives in this app.
 	 *
 	 * @param string $url The target URL to broadcast to
 	 * @param string $directoryUrl The URL of this directory to include in broadcast
 	 *
-	 * @return boolean True if broadcast was successful, false otherwise
+	 * @return boolean True when the target accepted the broadcast with a 2xx.
 	 *
-	 * @spec openspec/specs/dashboard/spec.md
+	 * @spec openspec/changes/archive/2026-12-05-opencatalogi-delegate-broadcast-to-or-webhooks/specs/federation/spec.md#requirement-no-app-local-retry-maths-fed-or-001
 	 */
-	private function sendBroadcastRequest(string $url, string $directoryUrl): bool {
-		$attempt = 0;
-		$startTime = time();
-		$maxRetries = $this->getMaxRetries();
+	private function deliverDirectly(string $url, string $directoryUrl): bool {
+		// In staging nothing leaves: the broadcast is kept as a dry run and the flow goes on as if it was accepted.
+		if ($this->dryRuns?->hold(channel: 'broadcast', payload: ['url' => $url, 'directoryUrl' => $directoryUrl]) !== null) {
+			return true;
+		}
 
-		// Retry loop with wall-clock cap to prevent indefinite blocking.
-		while ($attempt < $maxRetries) {
-			// Abort if we have exceeded the per-target wall-time budget.
-			if ((time() - $startTime) >= self::MAX_RETRY_WALL_SECONDS) {
-				$this->logger->warning(
-					"[BroadcastService] Wall-time cap reached for {$url}; aborting retries after {$attempt} attempt(s)"
-				);
-				return false;
-			}
+		try {
+			// SSRF hardening (WF4 / wave-12): disable automatic redirect following so that a
+			// broadcast target cannot redirect to cloud-metadata. The pre-flight
+			// assertSafeOutboundUrl() validates the initial URL; disabling redirects ensures
+			// Guzzle never silently follows a 302 to an unvalidated host.
+			$response = $this->postDirectory(url: $url, directoryUrl: $directoryUrl);
+		} catch (GuzzleException $e) {
+			$this->logger->error("Broadcast to {$url} failed: " . $e->getMessage());
+			return false;
+		}
 
-			$attempt++;
+		return $this->accepted(url: $url, response: $response);
+	}//end deliverDirectly()
 
-			try {
-				// Send POST request with directory URL payload.
-				// SSRF hardening (WF4 / wave-12): disable automatic redirect following so that a
-				// broadcast target cannot redirect to cloud-metadata. The pre-flight
-				// assertSafeOutboundUrl() validates the initial URL; disabling redirects ensures
-				// Guzzle never silently follows a 302 to an unvalidated host.
-				$response = $this->client->post(
-					uri: $url,
-					options: [
-						'json' => [
-							'directory' => $directoryUrl,
-							'timestamp' => (new DateTime())->format('c'),
-							'source' => $this->appName,
-						],
-						'headers' => [
-							'User-Agent' => 'OpenCatalogi-Broadcast/' . $this->getAppVersion(),
-							'Content-Type' => 'application/json',
-						],
-						RequestOptions::ALLOW_REDIRECTS => false,
-					]
-				);
+	/**
+	 * Whether the target accepted the broadcast with a 2xx; either way logged.
+	 *
+	 * @param string $url The target URL.
+	 * @param ResponseInterface $response The target's answer.
+	 *
+	 * @return bool
+	 *
+	 * @spec openspec/changes/archive/2026-12-05-opencatalogi-delegate-broadcast-to-or-webhooks/specs/federation/spec.md#requirement-no-app-local-retry-maths-fed-or-001
+	 */
+	private function accepted(string $url, ResponseInterface $response): bool {
+		if ($response->getStatusCode() >= 200 && $response->getStatusCode() < 300) {
+			$this->logger->info("Successfully broadcasted to {$url}");
+			return true;
+		}
 
-				// Check if the response indicates success.
-				if ($response->getStatusCode() >= 200 && $response->getStatusCode() < 300) {
-					$this->logger->info("Successfully broadcasted to {$url} on attempt {$attempt}");
-					return true;
-				}
-
-				// Log non-success status code.
-				$this->logger->warning(
-					"Broadcast to {$url} returned status {$response->getStatusCode()} on attempt {$attempt}"
-				);
-			} catch (GuzzleException $e) {
-				// Log the attempt failure.
-				$this->logger->warning("Broadcast attempt {$attempt} to {$url} failed: " . $e->getMessage());
-
-				// If this was the last attempt, log as error and stop.
-				if ($attempt === $maxRetries) {
-					$this->logger->error(
-						"All {$attempt} broadcast attempts to {$url} failed. Final error: " . $e->getMessage()
-					);
-					return false;
-				}
-
-				// Wait before retrying (exponential backoff).
-				sleep($attempt * 2);
-			}//end try
-		}//end while
-
+		$this->logger->warning("Broadcast to {$url} returned status {$response->getStatusCode()}");
 		return false;
-	}//end sendBroadcastRequest()
+	}//end accepted()
+
+	/**
+	 * POST this directory's URL to one broadcast target, without following redirects.
+	 *
+	 * @param string $url The target URL to broadcast to.
+	 * @param string $directoryUrl The URL of this directory to include in the broadcast.
+	 *
+	 * @return ResponseInterface The target's answer.
+	 *
+	 * @throws GuzzleException When the request fails.
+	 */
+	private function postDirectory(string $url, string $directoryUrl): ResponseInterface {
+		return $this->directClient()->post(
+			uri: $url,
+			options: [
+				'json' => $this->broadcastBody(directoryUrl: $directoryUrl),
+				'headers' => [
+					'User-Agent' => $this->userAgent(),
+					'Content-Type' => 'application/json',
+				],
+				RequestOptions::ALLOW_REDIRECTS => false,
+			]
+		);
+	}//end postDirectory()
+
+	/**
+	 * The body a peer receives: this directory's URL, when, and from which app.
+	 *
+	 * @param string $directoryUrl The URL of this directory.
+	 *
+	 * @return array{directory: string, timestamp: string, source: string}
+	 *
+	 * @spec openspec/changes/archive/2026-12-05-opencatalogi-delegate-broadcast-to-or-webhooks/specs/federation/spec.md#requirement-broadcast-delegates-to-or-webhooks-fed-or-001
+	 */
+	private function broadcastBody(string $directoryUrl): array {
+		return [
+			'directory' => $directoryUrl,
+			'timestamp' => (new DateTime())->format('c'),
+			'source' => $this->appName,
+		];
+	}//end broadcastBody()
+
+	/**
+	 * The User-Agent every broadcast carries.
+	 *
+	 * @return string `OpenCatalogi-Broadcast/<version>`.
+	 */
+	private function userAgent(): string {
+		return 'OpenCatalogi-Broadcast/' . $this->getAppVersion();
+	}//end userAgent()
 
 	/**
 	 * Broadcast this OpenCatalogi directory to one or more instances.
@@ -408,7 +404,12 @@ class BroadcastService {
 	 * @throws ContainerExceptionInterface When container access fails
 	 * @throws NotFoundExceptionInterface When service is not found in container
 	 *
+	 * The outcome is also reported to integriq's connection registry, at most
+	 * once an hour while it stays the same (adopt-connection-registry). The
+	 * report never changes the result.
+	 *
 	 * @spec openspec/specs/dashboard/spec.md
+	 * @spec openspec/changes/adopt-connection-registry/specs/app-connections/spec.md#requirement-req-oc-conn-003-opencatalogi-reports-what-a-sync-a-broadcast-and-a-readiness-check-met
 	 */
 	public function broadcast(?string $url = null): array {
 		// Get the URL of this directory to include in broadcast payload.
@@ -434,15 +435,50 @@ class BroadcastService {
 		// validates the TARGET, and the target (the national directory) is
 		// perfectly safe. It is the payload that is unroutable.
 		if ($this->hostPolicy->isLocalUrl(url: $directoryUrl) === true) {
-			$this->logger->warning(
-				'Refusing to broadcast: this instance advertises a local address (' . $directoryUrl
-				. '). Set overwrite.cli.url to a URL peers can resolve, or add the host to '
-				. 'the opencatalogi `local_federation_hosts` allowlist for a local rig.'
-			);
+			$this->refuseLocalBroadcast(directoryUrl: $directoryUrl);
 			return $results;
 		}
 
-		// Determine target URLs for broadcasting.
+		$targetUrls = $this->broadcastTargets(url: $url);
+
+		// If no target URLs found, log warning and return empty results.
+		if (empty($targetUrls) === true) {
+			$this->logger->warning('No target URLs found for broadcasting');
+			$this->connectionReporter?->reportBroadcast(results: $results);
+			return $results;
+		}
+
+		return $this->broadcastTo(targetUrls: $targetUrls, directoryUrl: $directoryUrl);
+	}//end broadcast()
+
+	/**
+	 * Log and report a broadcast refused because this instance advertises a
+	 * local address.
+	 *
+	 * @param string $directoryUrl The address this instance would advertise.
+	 *
+	 * @return void
+	 */
+	private function refuseLocalBroadcast(string $directoryUrl): void {
+		$this->logger->warning(
+			'Refusing to broadcast: this instance advertises a local address (' . $directoryUrl
+			. '). Set overwrite.cli.url to a URL peers can resolve, or add the host to '
+			. 'the opencatalogi `local_federation_hosts` allowlist for a local rig.'
+		);
+		$this->connectionReporter?->reportBroadcastFromLocalAddress();
+	}//end refuseLocalBroadcast()
+
+	/**
+	 * The URLs to broadcast to: the given one, or else every known directory.
+	 * The known directories are read either way.
+	 *
+	 * @param string|null $url The one instance to broadcast to, or null for all.
+	 *
+	 * @return array<string> The target URLs.
+	 *
+	 * @throws InvalidArgumentException When the given URL is not a URL.
+	 */
+	private function broadcastTargets(?string $url): array {
 		$targetUrls = $this->getDirectoryUrls();
 		if ($url !== null) {
 			// Validate the provided URL.
@@ -453,16 +489,22 @@ class BroadcastService {
 			$targetUrls = [$url];
 		}
 
-		// If no target URLs found, log warning and return empty results.
-		if (empty($targetUrls) === true) {
-			$this->logger->warning('No target URLs found for broadcasting');
-			return $results;
-		}
+		return $targetUrls;
+	}//end broadcastTargets()
 
-		// Log the start of broadcast operation.
+	/**
+	 * Broadcast this directory to every target but itself, then log and
+	 * report the outcome.
+	 *
+	 * @param array<string> $targetUrls The target URLs.
+	 * @param string $directoryUrl The URL of this directory.
+	 *
+	 * @return array<string, bool> Each target URL and whether it accepted the broadcast.
+	 */
+	private function broadcastTo(array $targetUrls, string $directoryUrl): array {
 		$this->logger->info('Starting broadcast to ' . count($targetUrls) . ' target(s)');
 
-		// Broadcast to each target URL.
+		$results = [];
 		foreach ($targetUrls as $targetUrl) {
 			// Skip broadcasting to self to avoid loops.
 			if ($targetUrl === $directoryUrl) {
@@ -470,37 +512,47 @@ class BroadcastService {
 				continue;
 			}
 
-			// Validate the outbound URL and deliver via the enqueueBroadcast adapter
-			// (SSRF pre-flight guard, then the synchronous retry loop).
-			try {
-				$results[$targetUrl] = $this->enqueueBroadcast(url: $targetUrl, directoryUrl: $directoryUrl)->isSuccessful();
-			} catch (InvalidArgumentException $e) {
-				$this->logger->warning("Skipping unsafe broadcast target: {$targetUrl}");
-				$results[$targetUrl] = false;
-			}
+			$results[$targetUrl] = $this->deliverTo(targetUrl: $targetUrl, directoryUrl: $directoryUrl);
 		}
 
 		// Log summary of broadcast operation.
 		$successCount = count(array_filter($results));
 		$totalCount = count($results);
 		$this->logger->info("Broadcast completed: {$successCount}/{$totalCount} successful");
+		$this->connectionReporter?->reportBroadcast(results: $results);
 
 		return $results;
-	}//end broadcast()
+	}//end broadcastTo()
+
+	/**
+	 * Validate one outbound URL and deliver via the enqueueBroadcast adapter
+	 * (SSRF pre-flight guard, then OpenRegister's queue or a direct delivery).
+	 *
+	 * @param string $targetUrl The target URL.
+	 * @param string $directoryUrl The URL of this directory.
+	 *
+	 * @return bool Whether the target accepted the broadcast; false for an unsafe target.
+	 */
+	private function deliverTo(string $targetUrl, string $directoryUrl): bool {
+		try {
+			return $this->enqueueBroadcast(url: $targetUrl, directoryUrl: $directoryUrl)->isSuccessful();
+		} catch (InvalidArgumentException $e) {
+			$this->logger->warning("Skipping unsafe broadcast target: {$targetUrl}");
+			return false;
+		}
+	}//end deliverTo()
 
 	/**
 	 * Send a broadcast to a single target and report the outcome as a
 	 * {@see BroadcastResult} instead of a bare boolean.
 	 *
-	 * This is the adapter phase of FED-OR-001 (design.md "Phase 1 — Adapter
-	 * method, no behaviour change yet"): the SSRF pre-flight guard
-	 * (assertSafeOutboundUrl) already runs before anything is dispatched, but
-	 * delivery itself still goes through the synchronous sendBroadcastRequest()
-	 * retry loop. {@see BroadcastService::broadcast()} delegates each target to
-	 * this method. Wiring this to OR's WebhookService (design.md Phase 2) is
-	 * deliberately not done here — it depends on confirming
-	 * WebhookService::triggerWebhookForEvent's signature against
-	 * OpenRegister's development HEAD, which this change could not verify.
+	 * The SSRF pre-flight guard (assertSafeOutboundUrl) runs before anything is
+	 * dispatched. {@see BroadcastService::broadcast()} delegates each target to
+	 * this method. When OpenRegister delivers per target (openregister change
+	 * `webhook-delivers-to-a-named-target`), the broadcast is queued there and
+	 * answers `enqueued`; OpenRegister then owns the job, the log and the
+	 * retries. Without it, or when the queue refuses, it is delivered directly
+	 * in one attempt, without retries (FED-OR-001).
 	 *
 	 * @param string $url The target URL to broadcast to.
 	 * @param string $directoryUrl The URL of this directory to include in the broadcast.
@@ -509,14 +561,20 @@ class BroadcastService {
 	 *
 	 * @throws InvalidArgumentException When the target URL fails the SSRF pre-flight guard.
 	 *
-	 * @spec openspec/changes/opencatalogi-delegate-broadcast-to-or-webhooks/specs/federation/spec.md#requirement-broadcast-pre-flight-ssrf-guard-fed-or-001
+	 * @spec openspec/changes/archive/2026-12-05-opencatalogi-delegate-broadcast-to-or-webhooks/specs/federation/spec.md#requirement-broadcast-pre-flight-ssrf-guard-fed-or-001
+	 * @spec openspec/changes/archive/2026-12-05-opencatalogi-delegate-broadcast-to-or-webhooks/specs/federation/spec.md#requirement-broadcast-delegates-to-or-webhooks-fed-or-001
+	 * @spec openspec/changes/archive/2026-12-05-opencatalogi-delegate-broadcast-to-or-webhooks/specs/federation/spec.md#requirement-no-app-local-retry-maths-fed-or-001
 	 */
 	public function enqueueBroadcast(string $url, string $directoryUrl): BroadcastResult {
 		// Pre-flight SSRF guard runs before any delivery attempt — see spec scenario
 		// "pre-flight SSRF guard short-circuits before delegation".
 		$this->assertSafeOutboundUrl(url: $url);
 
-		$delivered = $this->sendBroadcastRequest(url: $url, directoryUrl: $directoryUrl);
+		if ($this->queuedOnOpenRegister(url: $url, directoryUrl: $directoryUrl) === true) {
+			return new BroadcastResult(url: $url, status: BroadcastResult::STATUS_ENQUEUED);
+		}
+
+		$delivered = $this->deliverDirectly(url: $url, directoryUrl: $directoryUrl);
 
 		$status = BroadcastResult::STATUS_FAILED;
 		if ($delivered === true) {
@@ -528,6 +586,66 @@ class BroadcastService {
 			status: $status,
 		);
 	}//end enqueueBroadcast()
+
+	/**
+	 * Queue the broadcast on OpenRegister's webhook delivery, when that path is open.
+	 *
+	 * A host on the dev federation allowlist is delivered directly: OpenRegister's
+	 * outbound guard refuses the private address such a host has. A local rig
+	 * that sets `local_federation_delegate` hands those to OpenRegister too, on a
+	 * shared row that allows private targets. Without per-target delivery in
+	 * OpenRegister the direct delivery is deprecated, and the warning says so.
+	 *
+	 * @param string $url          The peer's directory URL (already through the SSRF pre-flight).
+	 * @param string $directoryUrl The URL of this directory.
+	 *
+	 * @return bool True when OpenRegister queued it; false to deliver directly.
+	 *
+	 * @spec openspec/changes/archive/2026-12-05-opencatalogi-delegate-broadcast-to-or-webhooks/specs/federation/spec.md#requirement-broadcast-delegates-to-or-webhooks-fed-or-001
+	 * @spec openspec/changes/archive/2026-12-05-opencatalogi-delegate-broadcast-to-or-webhooks/specs/federation/spec.md#requirement-dead-letter-visibility-fed-or-002
+	 */
+	private function queuedOnOpenRegister(string $url, string $directoryUrl): bool {
+		$host         = strtolower((string)parse_url($url, PHP_URL_HOST));
+		$allowPrivate = $this->hostPolicy->delegatesAllowlistedHosts();
+		if ($this->isAllowlistedFederationHost(host: $host) === true && $allowPrivate === false) {
+			return false;
+		}
+
+		$webhook = $this->broadcastWebhook();
+		if ($webhook === null || $webhook->available() === false) {
+			$this->logger->warning(
+				'Broadcast to ' . $url . ' is delivered by OpenCatalogi itself: OpenRegister does not offer '
+				. 'per-target webhook delivery. This path is deprecated and goes once OpenRegister ships it.'
+			);
+			return false;
+		}
+
+		return $webhook->enqueue(
+			url: $url,
+			payload: $this->broadcastBody(directoryUrl: $directoryUrl),
+			userAgent: $this->userAgent(),
+			allowPrivateTargets: $allowPrivate
+		);
+	}//end queuedOnOpenRegister()
+
+	/**
+	 * The adapter onto OpenRegister's webhook delivery, from the container; null when it cannot be had.
+	 *
+	 * @return BroadcastWebhook|null The adapter.
+	 */
+	private function broadcastWebhook(): ?BroadcastWebhook {
+		try {
+			$webhook = $this->container->get(BroadcastWebhook::class);
+		} catch (ContainerExceptionInterface | NotFoundExceptionInterface) {
+			return null;
+		}
+
+		if ($webhook instanceof BroadcastWebhook) {
+			return $webhook;
+		}
+
+		return null;
+	}//end broadcastWebhook()
 
 	/**
 	 * Check whether a host is on the dev-only local-federation allowlist.
@@ -549,30 +667,18 @@ class BroadcastService {
 	/**
 	 * Assert that a URL is safe for outbound HTTP requests.
 	 *
-	 * Performs DNS resolution and rejects URLs that resolve to private/loopback
-	 * address ranges to prevent SSRF attacks.
+	 * Performs DNS resolution and rejects URLs that resolve to an internal address,
+	 * in any IPv4 or IPv6 notation, and any URL that is not https. A host on the
+	 * dev federation allowlist skips both checks.
 	 *
 	 * @param string $url The URL to validate.
 	 *
 	 * @return void
 	 *
 	 * @throws InvalidArgumentException When the URL or its resolved host is not safe.
-	 *
-	 * @SuppressWarnings(PHPMD.CyclomaticComplexity)
-	 * @SuppressWarnings(PHPMD.NPathComplexity)
 	 */
 	private function assertSafeOutboundUrl(string $url): void {
-		$parsed = parse_url($url);
-		if ($parsed === false || isset($parsed['scheme']) === false || isset($parsed['host']) === false) {
-			throw new InvalidArgumentException('Invalid broadcast URL provided');
-		}
-
-		$scheme = strtolower($parsed['scheme']);
-		if (in_array($scheme, ['http', 'https'], true) === false) {
-			throw new InvalidArgumentException('Broadcast URL scheme must be http or https');
-		}
-
-		$host = strtolower($parsed['host']);
+		$host = $this->urlGuard()->hostOf(url: $url, label: 'Broadcast');
 
 		// Dev-only: explicitly allowlisted hosts skip the local/private-address guard so
 		// two local instances on a private network can federate. Empty by default, so a
@@ -581,128 +687,26 @@ class BroadcastService {
 			return;
 		}
 
-		// Reject obvious local hostnames outright.
-		if ($host === 'localhost' || str_ends_with($host, '.local') === true
-			|| str_ends_with($host, '.localhost') === true
-		) {
-			throw new InvalidArgumentException('Broadcast URL host is not allowed');
-		}
-
-		// Collect IPs to check: literal IP or DNS-resolved addresses.
-		$ipsToCheck = [];
-		if (filter_var($host, FILTER_VALIDATE_IP) !== false) {
-			$ipsToCheck[] = $host;
-		}
-
-		if (empty($ipsToCheck) === true) {
-			$lookupHost = trim($host, '[]');
-			if (filter_var($lookupHost, FILTER_VALIDATE_IP) !== false) {
-				$ipsToCheck[] = $lookupHost;
-			}
-
-			if (empty($ipsToCheck) === true) {
-				$records = dns_get_record($lookupHost, (DNS_A | DNS_AAAA));
-				if ($records !== false) {
-					foreach ($records as $record) {
-						if (isset($record['ip']) === true) {
-							$ipsToCheck[] = $record['ip'];
-						}
-
-						if (isset($record['ipv6']) === true) {
-							$ipsToCheck[] = $record['ipv6'];
-						}
-					}
-				}
-
-				if (empty($ipsToCheck) === true) {
-					$resolved = gethostbyname($lookupHost);
-					if ($resolved !== $lookupHost && filter_var($resolved, FILTER_VALIDATE_IP) !== false) {
-						$ipsToCheck[] = $resolved;
-					}
-				}
-			}//end if
-		}//end if
-
-		if (empty($ipsToCheck) === true) {
-			throw new InvalidArgumentException('Broadcast URL host could not be resolved');
-		}
-
-		foreach ($ipsToCheck as $ipAddress) {
-			if ($this->isBlockedIp(ipAddress: $ipAddress) === true) {
+		foreach ($this->urlGuard()->addressesOf(host: $host, label: 'Broadcast') as $ipAddress) {
+			if ($this->urlGuard()->isInternal(ipAddress: $ipAddress) === true) {
 				throw new InvalidArgumentException('Broadcast URL resolves to a disallowed (internal) address');
 			}
+		}
+
+		// FED-OR-001: outside the dev allowlist a broadcast travels over https only.
+		if (strtolower((string)parse_url($url, PHP_URL_SCHEME)) !== 'https') {
+			throw new InvalidArgumentException('Broadcast URL must use https');
 		}
 
 	}//end assertSafeOutboundUrl()
 
 	/**
-	 * Determine whether an IP address falls in a blocked range.
+	 * The outbound URL guard, created on first use.
 	 *
-	 * Checks private, loopback, link-local, and reserved ranges.
-	 *
-	 * @param string $ipAddress The IP address to check.
-	 *
-	 * @return boolean True if the IP is blocked, false if it is safe.
+	 * @return OutboundUrlGuard The guard.
 	 */
-	private function isBlockedIp(string $ipAddress): bool {
-		$blockedRanges = [
-			'10.0.0.0/8',
-			'172.16.0.0/12',
-			'192.168.0.0/16',
-			'127.0.0.0/8',
-			'169.254.0.0/16',
-			'::1/128',
-			'fc00::/7',
-			'fe80::/10',
-		];
-
-		foreach ($blockedRanges as $range) {
-			if ($this->ipInRange(ipAddress: $ipAddress, range: $range) === true) {
-				return true;
-			}
-		}
-
-		return false;
-	}//end isBlockedIp()
-
-	/**
-	 * Check if an IP address falls within a CIDR range.
-	 *
-	 * @param string $ipAddress The IP address to check.
-	 * @param string $range The CIDR range (e.g. 10.0.0.0/8).
-	 *
-	 * @return boolean True if the IP is in the range, false otherwise.
-	 */
-	private function ipInRange(string $ipAddress, string $range): bool {
-		[$subnet, $bits] = explode('/', $range);
-
-		if (filter_var(value: $ipAddress, filter: FILTER_VALIDATE_IP, options: FILTER_FLAG_IPV6) !== false
-			&& filter_var(value: $subnet, filter: FILTER_VALIDATE_IP, options: FILTER_FLAG_IPV6) !== false
-		) {
-			$ipBin = inet_pton($ipAddress);
-			$subnetBin = inet_pton($subnet);
-			if ($ipBin === false || $subnetBin === false) {
-				return false;
-			}
-
-			$mask = str_repeat("\xff", intdiv((int)$bits, 8));
-			if (((int)$bits % 8) !== 0) {
-				$mask .= chr(0xff & (0xff << (8 - ((int)$bits % 8))));
-			}
-
-			$mask = str_pad($mask, 16, "\x00");
-			return (($ipBin & $mask) === ($subnetBin & $mask));
-		}//end if
-
-		if (filter_var(value: $ipAddress, filter: FILTER_VALIDATE_IP, options: FILTER_FLAG_IPV4) !== false
-			&& filter_var(value: $subnet, filter: FILTER_VALIDATE_IP, options: FILTER_FLAG_IPV4) !== false
-		) {
-			$ipLong = ip2long($ipAddress);
-			$subnetLong = ip2long($subnet);
-			$maskLong = (~0 << (32 - (int)$bits));
-			return (($ipLong & $maskLong) === ($subnetLong & $maskLong));
-		}
-
-		return false;
-	}//end ipInRange()
+	private function urlGuard(): OutboundUrlGuard {
+		$this->urlGuard ??= new OutboundUrlGuard();
+		return $this->urlGuard;
+	}//end urlGuard()
 }//end class

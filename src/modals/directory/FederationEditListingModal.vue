@@ -6,10 +6,11 @@
 // the URL is create-time-only via /api/listings/add. Uses WOO-502's
 // partial-PUT semantics.
 
+import { CnDialog } from '@conduction/nextcloud-vue'
 import { translate as t } from '@nextcloud/l10n'
-import { generateUrl } from '@nextcloud/router'
-import { NcButton, NcModal, NcNoteCard, NcSelect } from '@nextcloud/vue'
+import { NcButton, NcNoteCard, NcSelect } from '@nextcloud/vue'
 import { navigationStore } from '../../store/store.js'
+import { updateListingLevel } from './listingRequests.js'
 
 // `value` = wire enum for ListingsController::UPDATABLE_LISTING_FIELDS;
 // `label` = the rendering also shown in the row's integrationLevel column.
@@ -26,7 +27,7 @@ function buildIntegrationLevels() {
 
 export default {
 	name: 'FederationEditListingModal',
-	components: { NcModal, NcButton, NcSelect, NcNoteCard },
+	components: { CnDialog, NcButton, NcSelect, NcNoteCard },
 	props: {
 		listing: {
 			type: Object,
@@ -101,29 +102,10 @@ export default {
 			this.submitting = true
 			this.error = null
 			try {
-				const endpoint = generateUrl(
-					`/apps/opencatalogi/api/listings/${this.listing.id}`,
+				const body = await updateListingLevel(
+					this.listing.id,
+					this.integrationLevel?.value,
 				)
-				const res = await fetch(endpoint, {
-					method: 'PUT',
-					headers: {
-						'OCS-APIRequest': 'true',
-						'Content-Type': 'application/json',
-						Accept: 'application/json',
-					},
-					body: JSON.stringify({
-						integrationLevel: this.integrationLevel?.value,
-					}),
-				})
-				const body = await res.json().catch(() => ({}))
-				if (!res.ok) {
-					throw new Error(
-						body?.data?.error
-							|| body?.error
-							|| body?.message
-							|| `HTTP ${res.status}`,
-					)
-				}
 				this.$emit('saved', body)
 				this.close()
 			} catch (e) {
@@ -137,15 +119,13 @@ export default {
 </script>
 
 <template>
-	<NcModal
+	<CnDialog
 		v-if="isOpen && listing"
-		labelId="federationEditListingModal"
-		@close="close">
+		size="normal"
+		:name="t('opencatalogi', 'Edit listing')"
+		:subtitle="listing.title"
+		@closing="close">
 		<div class="federation-edit-listing-modal">
-			<h2>{{ t('opencatalogi', 'Edit listing') }}</h2>
-			<p class="federation-edit-listing-modal__hint">
-				{{ listing.title }}
-			</p>
 
 			<!--
 				The directory URL is intentionally read-only. Changing it here
@@ -172,7 +152,7 @@ export default {
 					{{
 						t(
 							'opencatalogi',
-							'Directory URL is read-only. To point at a different peer, remove this listing and add the new URL — the cached sync-state belongs to the current peer identity.',
+							'Directory URL is read-only. To point at a different peer, remove this listing and add the new URL: the cached sync-state belongs to the current peer identity.',
 						)
 					}}
 				</span>
@@ -200,34 +180,26 @@ export default {
 				</p>
 				<p>{{ error }}</p>
 			</NcNoteCard>
-
-			<div class="federation-edit-listing-modal__actions">
-				<NcButton @click="close">
-					{{ t('opencatalogi', 'Cancel') }}
-				</NcButton>
-				<NcButton variant="primary" :disabled="submitting" @click="submit">
-					{{
-						submitting
-							? t('opencatalogi', 'Saving…')
-							: t('opencatalogi', 'Save')
-					}}
-				</NcButton>
-			</div>
 		</div>
-	</NcModal>
+		<template #actions>
+			<NcButton @click="close">
+				{{ t('opencatalogi', 'Cancel') }}
+			</NcButton>
+			<NcButton variant="primary" :disabled="submitting" @click="submit">
+				{{
+					submitting
+						? t('opencatalogi', 'Saving…')
+						: t('opencatalogi', 'Save')
+				}}
+			</NcButton>
+		</template>
+	</CnDialog>
 </template>
 
 <style scoped>
 .federation-edit-listing-modal {
 	padding: 24px;
 	min-width: 480px;
-}
-
-.federation-edit-listing-modal__hint {
-	color: var(--color-text-maxcontrast);
-	margin: 0 0 16px;
-	font-size: 13px;
-	word-break: break-all;
 }
 
 .federation-edit-listing-modal__field {
@@ -256,12 +228,5 @@ export default {
 	margin-top: 6px;
 	font-size: 12px;
 	color: var(--color-text-lighter);
-}
-
-.federation-edit-listing-modal__actions {
-	display: flex;
-	gap: 8px;
-	justify-content: flex-end;
-	margin-top: 24px;
 }
 </style>

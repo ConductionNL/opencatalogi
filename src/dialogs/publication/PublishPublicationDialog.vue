@@ -1,10 +1,14 @@
+<!--
+  - SPDX-FileCopyrightText: 2024 Conduction B.V. <info@conduction.nl>
+  - SPDX-License-Identifier: EUPL-1.2
+-->
 <script setup>
 import { computed, ref } from 'vue'
 import { navigationStore, objectStore } from '../../store/store.js'
 </script>
 
 <template>
-	<NcDialog
+	<CnDialog
 		v-if="navigationStore.dialog === 'publishPublication'"
 		ref="dialogRef"
 		class="publishPublicationDialog"
@@ -73,16 +77,17 @@ import { navigationStore, objectStore } from '../../store/store.js'
 				</NcButton>
 			</span>
 		</div>
-	</NcDialog>
+	</CnDialog>
 </template>
 
 <script>
+import { CnDialog } from '@conduction/nextcloud-vue'
 /**
  * PublishPublicationDialog — confirmation dialog for publishing/depublishing a publication.
  *
  * @spec openspec/specs/publications/spec.md
  */
-import { NcButton, NcDialog, NcLoadingIcon, NcNoteCard } from '@nextcloud/vue'
+import { NcButton, NcLoadingIcon, NcNoteCard } from '@nextcloud/vue'
 // icons
 import ContentCopy from 'vue-material-design-icons/ContentCopy.vue'
 
@@ -141,7 +146,7 @@ async function handleCopy() {
 export default {
 	name: 'PublishPublicationDialog',
 	components: {
-		NcDialog,
+		CnDialog,
 		NcButton,
 		NcNoteCard,
 		NcLoadingIcon,

@@ -12,9 +12,12 @@ on:
     - cron: "0 6 * * 1"
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   quality-strict:
-    name: check:strict (development)
+    name: check:strict (main)
     runs-on: ubuntu-latest
     # UNMEASURED: this weekly job has no executed run in the sampled history.
     # It is a composer install plus `composer check:strict`; the equivalent
@@ -25,13 +28,13 @@ jobs:
     timeout-minutes: 30
 
     steps:
-      - name: Checkout development branch
-        uses: actions/checkout@v4
+      - name: Checkout main branch
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
-          ref: development
+          ref: main
 
       - name: Set up PHP 8.3
-        uses: shivammathur/setup-php@v2
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
         with:
           php-version: "8.3"
           coverage: none

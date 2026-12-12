@@ -66,7 +66,7 @@ test.describe('app chrome (ADR-114)', () => {
 		await dismissSetupWizard(page)
 	})
 
-	test('the footer reads Documentation, Store, Reports, Features & roadmap, then Restart tutorial', async ({
+	test('the footer reads Documentation, Marketplace, Features & roadmap, then Restart tutorial', async ({
 		page,
 	}) => {
 		const footer = page.locator(
@@ -85,14 +85,14 @@ test.describe('app chrome (ADR-114)', () => {
 		// at the END: it is a re-entry into the walkthrough rather than a
 		// destination, so it does not belong among the three.
 		const seen = texts.filter((t) =>
-			/Documentation|Store|Reports|roadmap|tutorial/i.test(t),
+			/Documentation|Store|Marketplace|Reports|roadmap|tutorial/i.test(t),
 		)
-		expect(seen.length).toBe(5)
+		expect(seen.length).toBe(4)
 		expect(seen[0]).toMatch(/Documentation/i)
-		expect(seen[1]).toMatch(/Store/i)
-		expect(seen[2]).toMatch(/Reports/i)
-		expect(seen[3]).toMatch(/roadmap/i)
-		expect(seen[4]).toMatch(/tutorial/i)
+		// The manifest labels the Store route "Marketplace".
+		expect(seen[1]).toMatch(/Store|Marketplace/i)
+		expect(seen[2]).toMatch(/roadmap/i)
+		expect(seen[3]).toMatch(/tutorial/i)
 
 		for (const row of await rows.all()) {
 			await expect(
@@ -103,6 +103,8 @@ test.describe('app chrome (ADR-114)', () => {
 
 	test('Reports lists all three reports', async ({ page }) => {
 		const nav = page.locator('[data-testid="cn-nav"]')
+		// Reports sits in the Advanced foldout, so open it first.
+		await nav.locator('[data-testid="cn-nav-settings"]').click()
 		await nav
 			.locator('[data-testid="cn-nav-entry-ReportsMenu"] a')
 			.first()
@@ -153,9 +155,35 @@ test.describe('app chrome (ADR-114)', () => {
 		// Two rows on ONE day for ONE publication, 7 views and 4 downloads.
 		// That is the shape the metric turns on: SUM(count) reads 7 and 4,
 		// COUNT(rows) would read 1 and 1, so the assertion below separates them.
+		//
+		// The totals are instance-wide, and public reads by earlier specs add
+		// counters of their own, so the report is read once before seeding and
+		// must then show exactly 7 and 4 more.
 		const fx = new Fixtures()
 		await fx.init()
 		try {
+			const main = page.locator('main, .app-content').first()
+			const openReport = async (): Promise<void> => {
+				await page.goto(`${APP_BASE}/reports/usage`)
+				await expect(page.locator('[data-testid="cn-nav"]')).toBeVisible({
+					timeout: 30_000,
+				})
+				await expect(
+					main.getByText('Downloads', { exact: false }).first(),
+				).toBeVisible({ timeout: 30_000 })
+			}
+			const total = async (name: string): Promise<number> => {
+				const text = await main
+					.getByRole('region', { name, exact: true })
+					.innerText()
+				const digits = text.replace(name, '').replace(/[^\d]/g, '')
+				return digits === '' ? 0 : Number(digits)
+			}
+
+			await openReport()
+			const viewsBefore = await total('Views')
+			const downloadsBefore = await total('Downloads')
+
 			const publication = await fx.createPublication(
 				'Usage report',
 				{},
@@ -164,27 +192,23 @@ test.describe('app chrome (ADR-114)', () => {
 			await fx.createUsageCounter(publication.id, 'view', 7)
 			await fx.createUsageCounter(publication.id, 'download', 4)
 
-			await page.goto(`${APP_BASE}/reports/usage`)
-			await expect(page.locator('[data-testid="cn-nav"]')).toBeVisible({
-				timeout: 30_000,
-			})
-			const main = page.locator('main, .app-content').first()
-			await expect(
-				main.getByText('Downloads', { exact: false }).first(),
-			).toBeVisible({ timeout: 30_000 })
+			await openReport()
 
 			// SCOPE TO THE STAT CARDS. Unscoped, `toContainText('4')` is
 			// satisfied by the bar chart's y-axis ticks (12/10/8/6/4/2/0) and by
 			// the date column of the Most-recent table, so it would pass on a
 			// report whose totals both read an em-dash.
-			await expect(main.locator('[widget-id="use-views"]')).toContainText(
-				'7',
-				{ timeout: 30_000 },
-			)
-			await expect(main.locator('[widget-id="use-downloads"]')).toContainText(
-				'4',
-				{ timeout: 30_000 },
-			)
+			//
+			// Each card is the region its widget wrapper names after the
+			// manifest label. The `widget-id` attribute this read before was a
+			// fallthrough prop that nextcloud-vue 3.2.0 no longer renders, and
+			// `exact` keeps "Views against downloads" out of both matches.
+			await expect
+				.poll(() => total('Views'), { timeout: 30_000 })
+				.toBe(viewsBefore + 7)
+			await expect
+				.poll(() => total('Downloads'), { timeout: 30_000 })
+				.toBe(downloadsBefore + 4)
 		} finally {
 			await fx.cleanupAll()
 			await fx.dispose()
@@ -201,14 +225,14 @@ test.describe('app chrome (ADR-114)', () => {
 		).toBeVisible({ timeout: 30_000 })
 	})
 
-	test('Store opens the hosted store surface, which this app writes no backend for', async ({
+	test('Marketplace opens the hosted store surface, which this app writes no backend for', async ({
 		page,
 	}) => {
 		const footer = page.locator(
 			'[data-testid="cn-nav"] .cn-app-nav__footer-list',
 		)
 		await footer
-			.getByRole('link', { name: /^Store$/ })
+			.getByRole('link', { name: /^(Store|Marketplace)$/ })
 			.first()
 			.click()
 

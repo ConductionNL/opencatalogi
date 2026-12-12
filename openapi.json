@@ -1,9 +1,9 @@
 {
-  "openapi": "3.1.0",
+  "openapi": "3.0.3",
   "info": {
     "title": "OpenCatalogi",
-    "version": "2.1.64",
-    "description": "OpenCatalogi's public, anonymously-reachable API surface: full-text search, catalog and publication read access, DCAT-AP-NL and schema.org harvest feeds, DIWOO sitemaps/robots.txt, the federation read surface, the federated-directory sync endpoint, and the CMS read APIs (pages/menus/themes/glossary/listings). Every path in this document corresponds to a route in `appinfo/routes.php` whose controller method carries `@PublicPage` / `#[PublicPage]` — admin-gated and authenticated-only endpoints (settings, retention, Woo batches, setup, OOAPI 5.0 resource reads, DCAT/DIWOO/OOAPI validation reports) are out of scope; see the `public-api-openapi-document` OpenSpec change.",
+    "version": "2.2.0-dev.0",
+    "description": "OpenCatalogi's public, anonymously-reachable API surface: full-text search, catalog and publication read access, DCAT-AP-NL and schema.org harvest feeds, DIWOO sitemaps/robots.txt, the federation read surface, the federated-directory sync endpoint, and the CMS read APIs (pages/menus/themes/glossary/listings). Every path in this document corresponds to a route in `appinfo/routes.php` whose controller method carries `@PublicPage` / `#[PublicPage]` \u2014 admin-gated and authenticated-only endpoints (settings, retention, Woo batches, setup, OOAPI 5.0 resource reads, DCAT/DIWOO/OOAPI validation reports) are out of scope; see the `public-api-openapi-document` OpenSpec change.\n\nEvery path is served under `/api/v1/`, the version this document describes. The unversioned `/api/` paths keep working, are deprecated, and name their `/api/v1/` successor in a `Link` header next to a `Deprecation` header. Paths that implement an external standard (DCAT-AP, OOAPI, schema.org, sitemaps, robots.txt, Atom feeds, federation) keep their own URLs and formats; openapi.standards.json describes them.",
     "license": {
       "name": "EUPL-1.2",
       "url": "https://eupl.eu/1.2/en/"
@@ -16,8 +16,8 @@
   },
   "servers": [
     {
-      "url": "https://{host}/index.php/apps/opencatalogi",
-      "description": "OpenCatalogi app base path on a Nextcloud instance.",
+      "url": "https://{host}/index.php/apps/opencatalogi/api/v1",
+      "description": "OpenCatalogi app API, version 1, on a Nextcloud instance.",
       "variables": {
         "host": {
           "default": "your-nextcloud.example.org",
@@ -45,26 +45,6 @@
       "description": "Catalog-scoped publication read surface (wildcard `/api/{catalogSlug}` routes)."
     },
     {
-      "name": "DCAT",
-      "description": "DCAT-AP-NL harvest feeds with content negotiation."
-    },
-    {
-      "name": "Schema.org",
-      "description": "schema.org DataCatalog JSON-LD."
-    },
-    {
-      "name": "Sitemaps",
-      "description": "DIWOO sitemap XML output."
-    },
-    {
-      "name": "Robots",
-      "description": "robots.txt generation."
-    },
-    {
-      "name": "Federation",
-      "description": "Aggregated local + federated publication reads."
-    },
-    {
       "name": "Directory",
       "description": "Federated directory listing and peer sync."
     },
@@ -81,36 +61,27 @@
       "description": "Public themes."
     },
     {
-      "name": "Menus",
-      "description": "Public menus."
+      "name": "Community",
+      "description": "The public and community surface: the status page, its subscriptions, the catalogue feed, reader votes and the markup renderer."
     },
     {
-      "name": "Pages",
-      "description": "Public CMS pages."
+      "name": "Inspections",
+      "description": "Terinzagelegging: the documents that lie open for inspection, and for how long."
     },
     {
-      "name": "OOAPI",
-      "description": "OOAPI 5.0 CORS preflight — the resource endpoints themselves require consumer-credential authentication and are out of scope for this document."
+      "name": "Service catalogue",
+      "description": "The public request catalogue, the case types it publishes, and reader verdicts on knowledge articles."
+    },
+    {
+      "name": "Portal",
+      "description": "A resident's dossiers and saved searches. Called by portaliq's server-to-server forward with its signed X-Portal-Subject assertion."
     }
   ],
   "components": {
     "schemas": {
-      "Error": {
-        "type": "object",
-        "description": "Standard error envelope. Some endpoints use `error`, some `message`, a few both.",
-        "properties": {
-          "error": {
-            "type": "string"
-          },
-          "message": {
-            "type": "string"
-          }
-        },
-        "additionalProperties": true
-      },
       "SelfMeta": {
         "type": "object",
-        "description": "OpenRegister object metadata. The exact property set is register/schema dependent and MUST NOT be frozen here — additionalProperties covers it.",
+        "description": "OpenRegister object metadata. The exact property set is register/schema dependent and MUST NOT be frozen here \u2014 additionalProperties covers it.",
         "properties": {
           "id": {
             "type": "string"
@@ -119,30 +90,36 @@
             "type": "string"
           },
           "register": {
-            "type": [
-              "string",
-              "integer"
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "integer"
+              }
             ]
           },
           "schema": {
-            "type": [
-              "string",
-              "integer"
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "integer"
+              }
             ]
           },
           "published": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "format": "date-time"
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
           }
         },
         "additionalProperties": true
       },
       "ObjectRecord": {
         "type": "object",
-        "description": "A single register-defined object (publication, document, catalog, page, menu, theme, glossary term, listing, …). Properties beyond `@self` are defined by the instance's configured schema and are intentionally NOT frozen in this document (design decision D3) — additionalProperties: true.",
+        "description": "A single register-defined object (publication, document, catalog, page, menu, theme, glossary term, listing, \u2026). Properties beyond `@self` are defined by the instance's configured schema and are intentionally NOT frozen in this document (design decision D3) \u2014 additionalProperties: true.",
         "properties": {
           "@self": {
             "$ref": "#/components/schemas/SelfMeta"
@@ -177,12 +154,10 @@
             "description": "Total number of pages."
           },
           "facets": {
-            "type": [
-              "object",
-              "null"
-            ],
+            "type": "object",
             "description": "Facet counts, present when `_facets` was requested.",
-            "additionalProperties": true
+            "additionalProperties": true,
+            "nullable": true
           }
         },
         "additionalProperties": true
@@ -192,7 +167,8 @@
         "description": "Public full-text search result envelope (WOO-506). Flat mix of publication and document rows, discriminated by `@self.schema`.",
         "required": [
           "results",
-          "total"
+          "total",
+          "appliedFilters"
         ],
         "properties": {
           "results": {
@@ -203,11 +179,14 @@
           },
           "total": {
             "type": "integer"
+          },
+          "appliedFilters": {
+            "$ref": "#/components/schemas/AppliedFilters"
           }
         }
       },
       "CatalogPublicationsEnvelope": {
-        "description": "PaginatedEnvelope plus catalog-scoping metadata added by PublicationsController::index — `@catalog` (slug/title/schemas/registers) and resolved schema/register objects merged into `@self`.",
+        "description": "PaginatedEnvelope plus catalog-scoping metadata added by PublicationsController::index \u2014 `@catalog` (slug/title/schemas/registers) and resolved schema/register objects merged into `@self`.",
         "allOf": [
           {
             "$ref": "#/components/schemas/PaginatedEnvelope"
@@ -234,43 +213,49 @@
                   }
                 },
                 "additionalProperties": true
+              },
+              "appliedFilters": {
+                "$ref": "#/components/schemas/AppliedFilters"
               }
-            }
+            },
+            "required": [
+              "appliedFilters"
+            ]
           }
         ]
       },
-      "FederationEnvelope": {
-        "description": "Aggregated local + federated publication list with pagination links.",
-        "allOf": [
-          {
-            "$ref": "#/components/schemas/PaginatedEnvelope"
-          },
-          {
-            "type": "object",
-            "properties": {
-              "limit": {
-                "type": "integer"
-              },
-              "offset": {
-                "type": "integer"
-              },
-              "next": {
-                "type": "string",
-                "format": "uri",
-                "nullable": true
-              },
-              "prev": {
-                "type": "string",
-                "format": "uri",
-                "nullable": true
-              },
-              "facetable": {
-                "type": "object",
-                "additionalProperties": true
-              }
+      "AppliedFilters": {
+        "type": "array",
+        "description": "What the server filtered on its own for this answer, beyond the caller's own parameters: one entry per filter that applied, none for a filter that did not. A single `unknown` entry means the filters could not be read, not that nothing was filtered. The entry names are stable API.",
+        "items": {
+          "type": "object",
+          "required": [
+            "name",
+            "value",
+            "reason"
+          ],
+          "properties": {
+            "name": {
+              "type": "string",
+              "enum": [
+                "catalogScope",
+                "publicOnly",
+                "archivedExcluded",
+                "callerScopeIgnored",
+                "unknown"
+              ],
+              "description": "`catalogScope`: the catalogue's configured schemas and registers narrowed the query. `publicOnly`: the query ran as the anonymous public reader. `archivedExcluded`: rows with status archived were dropped. `callerScopeIgnored`: scope keys the caller sent were removed. `unknown`: the filters could not be read."
+            },
+            "value": {
+              "nullable": true,
+              "description": "`catalogScope`: `{schemas, registers}` as slugs. `publicOnly`: `true`. `archivedExcluded`: the number of rows dropped on this page. `callerScopeIgnored`: the removed key names. `unknown`: `null`."
+            },
+            "reason": {
+              "type": "string",
+              "description": "A short English sentence saying why the filter applied."
             }
           }
-        ]
+        }
       },
       "DirectoryListEnvelope": {
         "type": "object",
@@ -293,24 +278,442 @@
           }
         }
       },
-      "SchemaOrgDataCatalog": {
+      "WithheldEntry": {
         "type": "object",
-        "description": "A schema.org `DataCatalog` JSON-LD node (single document, no result envelope).",
+        "description": "A document withheld from publication: its position in the publication and the grounds, never its content (REQ-PDP-004, REQ-WDW-003).",
+        "required": [
+          "position",
+          "grounds",
+          "groundDetails"
+        ],
         "properties": {
-          "@context": {
+          "position": {
+            "type": "integer",
+            "description": "Position of the document in the publication, from 1."
+          },
+          "grounds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The refusal ground codes."
+          },
+          "groundDetails": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "code",
+                "article",
+                "label"
+              ],
+              "properties": {
+                "code": {
+                  "type": "string"
+                },
+                "article": {
+                  "type": "string",
+                  "description": "Empty when the code could not be resolved; never guessed."
+                },
+                "label": {
+                  "type": "string",
+                  "description": "Empty when the code could not be resolved; never guessed."
+                }
+              }
+            }
+          },
+          "title": {
+            "type": "string",
+            "description": "Only on an entry from a publication batch whose assessment has titlePublic true."
+          }
+        }
+      },
+      "PublicPublication": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/ObjectRecord"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "withheld": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/WithheldEntry"
+                },
+                "description": "Present only when the catalogue (on the federation route: every catalogue holding the publication) has showWithheld true and the list could be read and holds at least one entry; absent otherwise, including when nothing was recorded for the publication."
+              },
+              "commentPeriod": {
+                "$ref": "#/components/schemas/CommentPeriodView"
+              },
+              "commentPeriodError": {
+                "type": "string",
+                "enum": [
+                  "unreadable-dates"
+                ],
+                "description": "Present instead of commentPeriod when the period's dates cannot be read; no state is guessed."
+              }
+            },
+            "description": "commentPeriod is present only when the publication has a comment period whose dates can be read; commentPeriodError replaces it when they cannot."
+          }
+        ]
+      },
+      "Problem": {
+        "type": "object",
+        "description": "RFC 9457 problem details. The members the endpoint returned before, `error` and `message`, are kept.",
+        "required": [
+          "type",
+          "title",
+          "status"
+        ],
+        "properties": {
+          "type": {
+            "type": "string",
+            "description": "A URI that identifies the problem type.",
+            "example": "about:blank"
+          },
+          "title": {
+            "type": "string",
+            "description": "The HTTP reason phrase of the status."
+          },
+          "status": {
+            "type": "integer",
+            "description": "The HTTP status code."
+          },
+          "detail": {
+            "type": "string",
+            "description": "What went wrong, for this occurrence."
+          },
+          "error": {
             "type": "string"
           },
-          "@type": {
-            "type": "string",
-            "enum": [
-              "DataCatalog"
-            ]
+          "message": {
+            "type": "string"
           }
         },
         "additionalProperties": true
       },
-      "DcatDocument": {
-        "description": "DCAT-AP-NL RDF document. Serialization is content-negotiated via `?format=` (authoritative) or the `Accept` header; body shape depends on the negotiated media type (JSON-LD object, or a Turtle/RDF-XML string)."
+      "DocumentFacts": {
+        "type": "object",
+        "description": "The facts of one document of a publication (REQ-PDP-002). documentId is the Nextcloud file id as a string and does not change when the file is renamed.",
+        "required": [
+          "documentId",
+          "title"
+        ],
+        "properties": {
+          "documentId": {
+            "type": "string",
+            "description": "The Nextcloud file id, as a string."
+          },
+          "position": {
+            "type": "integer",
+            "description": "Position in the publication's document order, from 1."
+          },
+          "title": {
+            "type": "string"
+          },
+          "format": {
+            "type": "string",
+            "description": "The file extension in lower case, else its media type."
+          },
+          "size": {
+            "type": "integer"
+          },
+          "published": {
+            "type": "string",
+            "nullable": true,
+            "format": "date-time"
+          },
+          "downloadUrl": {
+            "type": "string",
+            "nullable": true
+          },
+          "documentsoort": {
+            "type": "string",
+            "description": "Present only when a document type is stored, the file's own first."
+          },
+          "creationDate": {
+            "type": "string",
+            "description": "Present only when the publication stores a creationDate."
+          },
+          "metadataUrl": {
+            "type": "string",
+            "description": "This document's metadata route. Absent on a list whose catalogue could not be resolved."
+          },
+          "diwooUrl": {
+            "type": "string",
+            "description": "This document's diwoo:Document route. Absent on a list whose catalogue could not be resolved."
+          }
+        }
+      },
+      "PublicDocument": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/DocumentFacts"
+          },
+          {
+            "type": "object",
+            "required": [
+              "publication"
+            ],
+            "properties": {
+              "publication": {
+                "type": "object",
+                "required": [
+                  "id",
+                  "title",
+                  "url"
+                ],
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "title": {
+                    "type": "string"
+                  },
+                  "url": {
+                    "type": "string"
+                  }
+                },
+                "description": "The publication the document belongs to."
+              }
+            }
+          }
+        ]
+      },
+      "ErrorReportRequest": {
+        "type": "object",
+        "required": [
+          "message"
+        ],
+        "properties": {
+          "message": {
+            "type": "string",
+            "maxLength": 2000,
+            "description": "What is wrong, at most 2,000 characters."
+          },
+          "contact": {
+            "type": "string",
+            "format": "email",
+            "description": "Optional address to answer the visitor."
+          }
+        }
+      },
+      "ErrorReportReceipt": {
+        "type": "object",
+        "required": [
+          "reference"
+        ],
+        "properties": {
+          "reference": {
+            "type": "string",
+            "description": "The reference of the stored report."
+          }
+        }
+      },
+      "CommentPeriodView": {
+        "type": "object",
+        "description": "The publication's comment period as a reader sees it (REQ-PDP-003, REQ-PCP-004).",
+        "required": [
+          "state"
+        ],
+        "properties": {
+          "publication": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "upcoming",
+              "open",
+              "closed"
+            ]
+          },
+          "startDate": {
+            "type": "string",
+            "nullable": true
+          },
+          "endDate": {
+            "type": "string",
+            "nullable": true
+          },
+          "termDays": {
+            "type": "integer"
+          },
+          "legalRemedy": {
+            "type": "string"
+          },
+          "reactionFormUrl": {
+            "type": "string",
+            "nullable": true,
+            "description": "Only while the period is open; null otherwise."
+          },
+          "announcementUrl": {
+            "type": "string"
+          },
+          "unrolledEndDate": {
+            "type": "string",
+            "nullable": true
+          },
+          "rolledBy": {
+            "nullable": true
+          },
+          "withdrawnAt": {
+            "type": "string",
+            "nullable": true
+          }
+        }
+      },
+      "AttachmentPage": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/PaginatedEnvelope"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "results": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/DocumentFacts"
+                },
+                "description": "The documents in the officer's order (REQ-PDP-001), then the rest by upload time."
+              }
+            }
+          }
+        ]
+      },
+      "ChangesEnvelope": {
+        "type": "object",
+        "required": [
+          "changed",
+          "withdrawn",
+          "since",
+          "until",
+          "next"
+        ],
+        "properties": {
+          "changed": {
+            "type": "array",
+            "description": "DCAT dataset nodes (JSON-LD) of the publications changed in the window.",
+            "items": {
+              "type": "object",
+              "additionalProperties": true
+            }
+          },
+          "withdrawn": {
+            "type": "array",
+            "description": "Publications withdrawn in the window. Id and date only.",
+            "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "withdrawnAt"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "withdrawnAt": {
+                  "type": "string",
+                  "format": "date-time"
+                }
+              }
+            }
+          },
+          "since": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "until": {
+            "type": "string",
+            "format": "date-time",
+            "description": "The moment of the read. Use it as the next `since`."
+          },
+          "next": {
+            "type": "string",
+            "format": "uri",
+            "nullable": true,
+            "description": "The next page, or null on the last."
+          }
+        }
+      },
+      "PublicationVersionList": {
+        "type": "object",
+        "description": "The earlier public versions of a publication, oldest first.",
+        "properties": {
+          "results": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "version": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "supersededAt": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "url": {
+                  "type": "string",
+                  "format": "uri"
+                }
+              }
+            }
+          },
+          "total": {
+            "type": "integer"
+          }
+        }
+      },
+      "PublicationVersion": {
+        "type": "object",
+        "description": "One earlier public version: the fields the public read returned before the correction, and its documents.",
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "supersededAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "superseded": {
+            "type": "boolean",
+            "enum": [
+              true
+            ]
+          },
+          "fields": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "documents": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "title": {
+                  "type": "string"
+                },
+                "format": {
+                  "type": "string"
+                },
+                "downloadUrl": {
+                  "type": "string",
+                  "format": "uri"
+                }
+              }
+            }
+          },
+          "current": {
+            "type": "string",
+            "format": "uri",
+            "description": "The URL of the current version of the publication."
+          }
+        }
       }
     },
     "parameters": {
@@ -345,7 +748,7 @@
       "ExtendParam": {
         "name": "_extend",
         "in": "query",
-        "description": "Comma-separated list (or repeated param) of relations to expand inline. Sanitised server-side on the public surface — anonymous callers cannot traverse to unrelated objects via arbitrary extend targets.",
+        "description": "Comma-separated list (or repeated param) of relations to expand inline. Sanitised server-side on the public surface \u2014 anonymous callers cannot traverse to unrelated objects via arbitrary extend targets.",
         "schema": {
           "oneOf": [
             {
@@ -389,39 +792,6 @@
           "default": false
         }
       },
-      "FormatParam": {
-        "name": "format",
-        "in": "query",
-        "description": "Explicit DCAT serialization format; overrides `Accept` header negotiation.",
-        "schema": {
-          "type": "string",
-          "enum": [
-            "jsonld",
-            "turtle",
-            "rdfxml"
-          ]
-        }
-      },
-      "DcatPageParam": {
-        "name": "page",
-        "in": "query",
-        "description": "1-based page number for harvester-grade pagination of the per-catalog DCAT feed.",
-        "schema": {
-          "type": "integer",
-          "default": 1,
-          "minimum": 1
-        }
-      },
-      "SitemapPageParam": {
-        "name": "page",
-        "in": "query",
-        "description": "1-based page number for the sitemap page document.",
-        "schema": {
-          "type": "integer",
-          "default": 1,
-          "minimum": 1
-        }
-      },
       "CatalogSlugPath": {
         "name": "catalogSlug",
         "in": "path",
@@ -433,31 +803,6 @@
       },
       "IdPath": {
         "name": "id",
-        "in": "path",
-        "required": true,
-        "schema": {
-          "type": "string"
-        }
-      },
-      "SlugPath": {
-        "name": "slug",
-        "in": "path",
-        "required": true,
-        "schema": {
-          "type": "string"
-        }
-      },
-      "CategoryCodePath": {
-        "name": "categoryCode",
-        "in": "path",
-        "required": true,
-        "description": "DIWOO information-category code (e.g. `infocat014`).",
-        "schema": {
-          "type": "string"
-        }
-      },
-      "CourseIdPath": {
-        "name": "courseId",
         "in": "path",
         "required": true,
         "schema": {
@@ -483,15 +828,22 @@
         "schema": {
           "type": "string"
         }
+      },
+      "APIVersion": {
+        "description": "The version of the API that answered, which is the installed app version.",
+        "schema": {
+          "type": "string",
+          "example": "1.0.0"
+        }
       }
     },
     "responses": {
       "NotFound": {
         "description": "The requested resource does not exist.",
         "content": {
-          "application/json": {
+          "application/problem+json": {
             "schema": {
-              "$ref": "#/components/schemas/Error"
+              "$ref": "#/components/schemas/Problem"
             }
           }
         }
@@ -499,9 +851,9 @@
       "InternalServerError": {
         "description": "Unexpected server error.",
         "content": {
-          "application/json": {
+          "application/problem+json": {
             "schema": {
-              "$ref": "#/components/schemas/Error"
+              "$ref": "#/components/schemas/Problem"
             }
           }
         }
@@ -509,9 +861,9 @@
       "ServiceUnavailable": {
         "description": "The search/data backend (OpenRegister) is not installed or not configured.",
         "content": {
-          "application/json": {
+          "application/problem+json": {
             "schema": {
-              "$ref": "#/components/schemas/Error"
+              "$ref": "#/components/schemas/Problem"
             }
           }
         }
@@ -527,13 +879,130 @@
           },
           "Access-Control-Allow-Headers": {
             "$ref": "#/components/headers/AccessControlAllowHeaders"
+          },
+          "API-Version": {
+            "$ref": "#/components/headers/APIVersion"
           }
         }
       }
     }
   },
   "paths": {
-    "/api/catalogi": {
+    "/woo/categories/public": {
+      "get": {
+        "operationId": "woo-categories-public",
+        "summary": "The visible Woo information categories, with the organisation's explanation",
+        "description": "Every information category this organisation has not hidden, as code, TOOI URI, label, the organisation's own explanation and its order, in the order the administrator set. This is what a portal's category filter reads. When the organisation's choices cannot be read, every category is answered in the list's own order and `choicesUnavailable` is true.",
+        "tags": [
+          "Portal"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "results": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "code": {
+                            "type": "string"
+                          },
+                          "uri": {
+                            "type": "string"
+                          },
+                          "label": {
+                            "type": "string"
+                          },
+                          "explanation": {
+                            "type": "string"
+                          },
+                          "order": {
+                            "type": "integer",
+                            "nullable": true
+                          }
+                        }
+                      }
+                    },
+                    "total": {
+                      "type": "integer"
+                    },
+                    "choicesUnavailable": {
+                      "type": "boolean"
+                    }
+                  }
+                }
+              }
+            },
+            "headers": {
+              "API-Version": {
+                "$ref": "#/components/headers/APIVersion"
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          }
+        }
+      }
+    },
+    "/value-lists": {
+      "get": {
+        "operationId": "value-lists-index",
+        "summary": "Every controlled-list entry",
+        "description": "Every entry of every controlled list OpenCatalogi uses (the TOOI and DiWoo lists, the DCAT lists and the Woo refusal grounds) as scheme, scheme URI, code, label, resource URI, status and the moment of the last refresh. A list that cannot be read is named in `unavailable` rather than answered empty.",
+        "tags": [
+          "Portal"
+        ],
+        "parameters": [
+          {
+            "name": "scheme",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "informatiecategorieen",
+                "soortHandeling",
+                "documentsoorten",
+                "talen",
+                "hvdCategories",
+                "dataThemes",
+                "weigeringsgronden"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "headers": {
+              "API-Version": {
+                "$ref": "#/components/headers/APIVersion"
+              }
+            }
+          },
+          "400": {
+            "description": "Unknown scheme"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          }
+        }
+      }
+    },
+    "/catalogi": {
       "get": {
         "operationId": "catalogi-index",
         "summary": "List catalogs",
@@ -567,6 +1036,11 @@
                   "$ref": "#/components/schemas/PaginatedEnvelope"
                 }
               }
+            },
+            "headers": {
+              "API-Version": {
+                "$ref": "#/components/headers/APIVersion"
+              }
             }
           }
         }
@@ -585,7 +1059,7 @@
         }
       }
     },
-    "/api/catalogi/{id}": {
+    "/catalogi/{id}": {
       "get": {
         "operationId": "catalogi-show",
         "summary": "Get a catalog",
@@ -606,6 +1080,11 @@
                 "schema": {
                   "$ref": "#/components/schemas/PaginatedEnvelope"
                 }
+              }
+            },
+            "headers": {
+              "API-Version": {
+                "$ref": "#/components/headers/APIVersion"
               }
             }
           },
@@ -633,353 +1112,7 @@
         }
       }
     },
-    "/api/catalogs/{catalogSlug}/dcat": {
-      "get": {
-        "operationId": "dcat-catalog",
-        "summary": "Per-catalog DCAT-AP-NL document",
-        "description": "DCAT-AP-NL document for one catalog. Only publicly-visible objects appear (DCAT-003). Supports conditional GET via ETag (304) and harvester-grade pagination via `page` (DCAT-008).",
-        "tags": [
-          "DCAT"
-        ],
-        "parameters": [
-          {
-            "$ref": "#/components/parameters/CatalogSlugPath"
-          },
-          {
-            "$ref": "#/components/parameters/FormatParam"
-          },
-          {
-            "$ref": "#/components/parameters/DcatPageParam"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/ld+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/DcatDocument"
-                }
-              },
-              "text/turtle": {
-                "schema": {
-                  "$ref": "#/components/schemas/DcatDocument"
-                }
-              },
-              "application/rdf+xml": {
-                "schema": {
-                  "$ref": "#/components/schemas/DcatDocument"
-                }
-              }
-            }
-          },
-          "304": {
-            "description": "Not modified (ETag matched `If-None-Match`)."
-          },
-          "404": {
-            "$ref": "#/components/responses/NotFound"
-          },
-          "406": {
-            "description": "Unsupported format requested."
-          }
-        }
-      },
-      "options": {
-        "operationId": "dcat-catalog-preflight",
-        "summary": "CORS preflight",
-        "description": "CORS preflight for the per-catalog DCAT document.",
-        "tags": [
-          "DCAT"
-        ],
-        "parameters": [
-          {
-            "$ref": "#/components/parameters/CatalogSlugPath"
-          }
-        ],
-        "responses": {
-          "200": {
-            "$ref": "#/components/responses/CorsPreflight"
-          }
-        }
-      }
-    },
-    "/api/catalogs/{catalogSlug}/ooapi/v5/courses": {
-      "options": {
-        "operationId": "ooapi-preflight-4",
-        "summary": "CORS preflight",
-        "description": "CORS preflight only (OOAPI-001/COR-001). The `GET` resource on this path requires OOAPI-008 consumer-credential authentication (`@NoAdminRequired`, not `@PublicPage`) — out of scope for this anonymous-public document.",
-        "tags": [
-          "OOAPI"
-        ],
-        "parameters": [
-          {
-            "$ref": "#/components/parameters/CatalogSlugPath"
-          }
-        ],
-        "responses": {
-          "200": {
-            "$ref": "#/components/responses/CorsPreflight"
-          }
-        }
-      }
-    },
-    "/api/catalogs/{catalogSlug}/ooapi/v5/courses/{courseId}/offerings": {
-      "options": {
-        "operationId": "ooapi-preflight-6",
-        "summary": "CORS preflight",
-        "description": "CORS preflight only (OOAPI-001/COR-001). The `GET` resource on this path requires OOAPI-008 consumer-credential authentication (`@NoAdminRequired`, not `@PublicPage`) — out of scope for this anonymous-public document.",
-        "tags": [
-          "OOAPI"
-        ],
-        "parameters": [
-          {
-            "$ref": "#/components/parameters/CatalogSlugPath"
-          },
-          {
-            "$ref": "#/components/parameters/CourseIdPath"
-          }
-        ],
-        "responses": {
-          "200": {
-            "$ref": "#/components/responses/CorsPreflight"
-          }
-        }
-      }
-    },
-    "/api/catalogs/{catalogSlug}/ooapi/v5/courses/{id}": {
-      "options": {
-        "operationId": "ooapi-preflight-5",
-        "summary": "CORS preflight",
-        "description": "CORS preflight only (OOAPI-001/COR-001). The `GET` resource on this path requires OOAPI-008 consumer-credential authentication (`@NoAdminRequired`, not `@PublicPage`) — out of scope for this anonymous-public document.",
-        "tags": [
-          "OOAPI"
-        ],
-        "parameters": [
-          {
-            "$ref": "#/components/parameters/CatalogSlugPath"
-          },
-          {
-            "$ref": "#/components/parameters/IdPath"
-          }
-        ],
-        "responses": {
-          "200": {
-            "$ref": "#/components/responses/CorsPreflight"
-          }
-        }
-      }
-    },
-    "/api/catalogs/{catalogSlug}/ooapi/v5/offerings/{id}": {
-      "options": {
-        "operationId": "ooapi-preflight-7",
-        "summary": "CORS preflight",
-        "description": "CORS preflight only (OOAPI-001/COR-001). The `GET` resource on this path requires OOAPI-008 consumer-credential authentication (`@NoAdminRequired`, not `@PublicPage`) — out of scope for this anonymous-public document.",
-        "tags": [
-          "OOAPI"
-        ],
-        "parameters": [
-          {
-            "$ref": "#/components/parameters/CatalogSlugPath"
-          },
-          {
-            "$ref": "#/components/parameters/IdPath"
-          }
-        ],
-        "responses": {
-          "200": {
-            "$ref": "#/components/responses/CorsPreflight"
-          }
-        }
-      }
-    },
-    "/api/catalogs/{catalogSlug}/ooapi/v5/organizations": {
-      "options": {
-        "operationId": "ooapi-preflight-0",
-        "summary": "CORS preflight",
-        "description": "CORS preflight only (OOAPI-001/COR-001). The `GET` resource on this path requires OOAPI-008 consumer-credential authentication (`@NoAdminRequired`, not `@PublicPage`) — out of scope for this anonymous-public document.",
-        "tags": [
-          "OOAPI"
-        ],
-        "parameters": [
-          {
-            "$ref": "#/components/parameters/CatalogSlugPath"
-          }
-        ],
-        "responses": {
-          "200": {
-            "$ref": "#/components/responses/CorsPreflight"
-          }
-        }
-      }
-    },
-    "/api/catalogs/{catalogSlug}/ooapi/v5/organizations/{id}": {
-      "options": {
-        "operationId": "ooapi-preflight-1",
-        "summary": "CORS preflight",
-        "description": "CORS preflight only (OOAPI-001/COR-001). The `GET` resource on this path requires OOAPI-008 consumer-credential authentication (`@NoAdminRequired`, not `@PublicPage`) — out of scope for this anonymous-public document.",
-        "tags": [
-          "OOAPI"
-        ],
-        "parameters": [
-          {
-            "$ref": "#/components/parameters/CatalogSlugPath"
-          },
-          {
-            "$ref": "#/components/parameters/IdPath"
-          }
-        ],
-        "responses": {
-          "200": {
-            "$ref": "#/components/responses/CorsPreflight"
-          }
-        }
-      }
-    },
-    "/api/catalogs/{catalogSlug}/ooapi/v5/programs": {
-      "options": {
-        "operationId": "ooapi-preflight-2",
-        "summary": "CORS preflight",
-        "description": "CORS preflight only (OOAPI-001/COR-001). The `GET` resource on this path requires OOAPI-008 consumer-credential authentication (`@NoAdminRequired`, not `@PublicPage`) — out of scope for this anonymous-public document.",
-        "tags": [
-          "OOAPI"
-        ],
-        "parameters": [
-          {
-            "$ref": "#/components/parameters/CatalogSlugPath"
-          }
-        ],
-        "responses": {
-          "200": {
-            "$ref": "#/components/responses/CorsPreflight"
-          }
-        }
-      }
-    },
-    "/api/catalogs/{catalogSlug}/ooapi/v5/programs/{id}": {
-      "options": {
-        "operationId": "ooapi-preflight-3",
-        "summary": "CORS preflight",
-        "description": "CORS preflight only (OOAPI-001/COR-001). The `GET` resource on this path requires OOAPI-008 consumer-credential authentication (`@NoAdminRequired`, not `@PublicPage`) — out of scope for this anonymous-public document.",
-        "tags": [
-          "OOAPI"
-        ],
-        "parameters": [
-          {
-            "$ref": "#/components/parameters/CatalogSlugPath"
-          },
-          {
-            "$ref": "#/components/parameters/IdPath"
-          }
-        ],
-        "responses": {
-          "200": {
-            "$ref": "#/components/responses/CorsPreflight"
-          }
-        }
-      }
-    },
-    "/api/catalogs/{catalogSlug}/schema": {
-      "get": {
-        "operationId": "schemaorg-catalog",
-        "summary": "schema.org DataCatalog document",
-        "description": "A single schema.org `DataCatalog` JSON-LD node for the given catalog. Only publicly-visible publications are listed.",
-        "tags": [
-          "Schema.org"
-        ],
-        "parameters": [
-          {
-            "$ref": "#/components/parameters/CatalogSlugPath"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/ld+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/SchemaOrgDataCatalog"
-                }
-              }
-            }
-          },
-          "404": {
-            "$ref": "#/components/responses/NotFound"
-          }
-        }
-      },
-      "options": {
-        "operationId": "schemaorg-catalog-preflight",
-        "summary": "CORS preflight",
-        "description": "CORS preflight.",
-        "tags": [
-          "Schema.org"
-        ],
-        "parameters": [
-          {
-            "$ref": "#/components/parameters/CatalogSlugPath"
-          }
-        ],
-        "responses": {
-          "200": {
-            "$ref": "#/components/responses/CorsPreflight"
-          }
-        }
-      }
-    },
-    "/api/dcat": {
-      "get": {
-        "operationId": "dcat-instance",
-        "summary": "Instance-level DCAT-AP-NL catalog document",
-        "description": "DCAT-AP-NL document listing every DCAT-enabled catalog on this instance.",
-        "tags": [
-          "DCAT"
-        ],
-        "parameters": [
-          {
-            "$ref": "#/components/parameters/FormatParam"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/ld+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/DcatDocument"
-                }
-              },
-              "text/turtle": {
-                "schema": {
-                  "$ref": "#/components/schemas/DcatDocument"
-                }
-              },
-              "application/rdf+xml": {
-                "schema": {
-                  "$ref": "#/components/schemas/DcatDocument"
-                }
-              }
-            }
-          },
-          "406": {
-            "description": "Unsupported format requested."
-          }
-        }
-      },
-      "options": {
-        "operationId": "dcat-instance-preflight",
-        "summary": "CORS preflight",
-        "description": "CORS preflight for `/api/dcat`.",
-        "tags": [
-          "DCAT"
-        ],
-        "responses": {
-          "200": {
-            "$ref": "#/components/responses/CorsPreflight"
-          }
-        }
-      }
-    },
-    "/api/directory": {
+    "/directory": {
       "get": {
         "operationId": "directory-index",
         "summary": "List directory entries",
@@ -996,6 +1129,11 @@
                   "$ref": "#/components/schemas/DirectoryListEnvelope"
                 }
               }
+            },
+            "headers": {
+              "API-Version": {
+                "$ref": "#/components/headers/APIVersion"
+              }
             }
           }
         }
@@ -1003,7 +1141,7 @@
       "post": {
         "operationId": "directory-update",
         "summary": "Sync a federated directory",
-        "description": "Peer broadcast-receive endpoint — federated instances POST here (via BroadcastService) to announce themselves. Not for admin UI use; admin-initiated syncs go through `POST /api/listings/add`.",
+        "description": "Peer broadcast-receive endpoint \u2014 federated instances POST here (via BroadcastService) to announce themselves. Not for admin UI use; admin-initiated syncs go through `POST /api/listings/add`.",
         "tags": [
           "Directory"
         ],
@@ -1036,14 +1174,19 @@
                   "$ref": "#/components/schemas/DirectorySyncResult"
                 }
               }
+            },
+            "headers": {
+              "API-Version": {
+                "$ref": "#/components/headers/APIVersion"
+              }
             }
           },
           "400": {
             "description": "Missing or invalid `directory` URL.",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Error"
+                  "$ref": "#/components/schemas/Problem"
                 }
               }
             }
@@ -1064,197 +1207,7 @@
         }
       }
     },
-    "/api/federation/publications": {
-      "get": {
-        "operationId": "federation-publications",
-        "summary": "List aggregated publications",
-        "description": "Local + federated publications, aggregated and paginated across sources.",
-        "tags": [
-          "Federation"
-        ],
-        "parameters": [
-          {
-            "$ref": "#/components/parameters/LimitParam"
-          },
-          {
-            "$ref": "#/components/parameters/PageParam"
-          },
-          {
-            "$ref": "#/components/parameters/SearchParam"
-          },
-          {
-            "$ref": "#/components/parameters/FacetsParam"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/FederationEnvelope"
-                }
-              }
-            }
-          },
-          "500": {
-            "$ref": "#/components/responses/InternalServerError"
-          }
-        }
-      }
-    },
-    "/api/federation/publications/{id}": {
-      "get": {
-        "operationId": "federation-publication",
-        "summary": "Get an aggregated publication",
-        "description": "Retrieve one publication by id from local or federated sources.",
-        "tags": [
-          "Federation"
-        ],
-        "parameters": [
-          {
-            "$ref": "#/components/parameters/IdPath"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ObjectRecord"
-                }
-              }
-            }
-          },
-          "404": {
-            "$ref": "#/components/responses/NotFound"
-          }
-        }
-      }
-    },
-    "/api/federation/publications/{id}/attachments": {
-      "get": {
-        "operationId": "federation-publication-attachments",
-        "summary": "Federated publication attachments",
-        "description": "List a federated publication's attachments.",
-        "tags": [
-          "Federation"
-        ],
-        "parameters": [
-          {
-            "$ref": "#/components/parameters/IdPath"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/PaginatedEnvelope"
-                }
-              }
-            }
-          },
-          "404": {
-            "$ref": "#/components/responses/NotFound"
-          }
-        }
-      }
-    },
-    "/api/federation/publications/{id}/download": {
-      "get": {
-        "operationId": "federation-publication-download",
-        "summary": "Download a federated publication attachment",
-        "description": "Stream a federated publication's file content.",
-        "tags": [
-          "Federation"
-        ],
-        "parameters": [
-          {
-            "$ref": "#/components/parameters/IdPath"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "The file content.",
-            "content": {
-              "application/octet-stream": {
-                "schema": {
-                  "type": "string",
-                  "format": "binary"
-                }
-              }
-            }
-          },
-          "404": {
-            "$ref": "#/components/responses/NotFound"
-          }
-        }
-      }
-    },
-    "/api/federation/publications/{id}/used": {
-      "get": {
-        "operationId": "federation-publication-used",
-        "summary": "Federated publication relations (used by)",
-        "description": "Objects that reference this publication.",
-        "tags": [
-          "Federation"
-        ],
-        "parameters": [
-          {
-            "$ref": "#/components/parameters/IdPath"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/PaginatedEnvelope"
-                }
-              }
-            }
-          },
-          "404": {
-            "$ref": "#/components/responses/NotFound"
-          }
-        }
-      }
-    },
-    "/api/federation/publications/{id}/uses": {
-      "get": {
-        "operationId": "federation-publication-uses",
-        "summary": "Federated publication relations (uses)",
-        "description": "Objects this publication references.",
-        "tags": [
-          "Federation"
-        ],
-        "parameters": [
-          {
-            "$ref": "#/components/parameters/IdPath"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/PaginatedEnvelope"
-                }
-              }
-            }
-          },
-          "404": {
-            "$ref": "#/components/responses/NotFound"
-          }
-        }
-      }
-    },
-    "/api/glossary": {
+    "/glossary": {
       "get": {
         "operationId": "glossary-index",
         "summary": "List glossary",
@@ -1285,6 +1238,11 @@
                   "$ref": "#/components/schemas/PaginatedEnvelope"
                 }
               }
+            },
+            "headers": {
+              "API-Version": {
+                "$ref": "#/components/headers/APIVersion"
+              }
             }
           }
         }
@@ -1303,7 +1261,7 @@
         }
       }
     },
-    "/api/glossary/{id}": {
+    "/glossary/{id}": {
       "get": {
         "operationId": "glossary-show",
         "summary": "Get a glossary term",
@@ -1324,6 +1282,11 @@
                 "schema": {
                   "$ref": "#/components/schemas/ObjectRecord"
                 }
+              }
+            },
+            "headers": {
+              "API-Version": {
+                "$ref": "#/components/headers/APIVersion"
               }
             }
           },
@@ -1351,11 +1314,11 @@
         }
       }
     },
-    "/api/listings": {
+    "/listings": {
       "options": {
         "operationId": "listings-index-preflight",
         "summary": "CORS preflight",
-        "description": "CORS preflight for `/api/listings`. `GET`/`POST` on this exact path require an authenticated (non-admin) session — out of scope for this anonymous-public document.",
+        "description": "CORS preflight for `/api/listings`. `GET`/`POST` on this exact path require an authenticated (non-admin) session \u2014 out of scope for this anonymous-public document.",
         "tags": [
           "Listings"
         ],
@@ -1366,11 +1329,11 @@
         }
       }
     },
-    "/api/listings/add": {
+    "/listings/add": {
       "options": {
         "operationId": "listings-add-preflight",
         "summary": "CORS preflight",
-        "description": "CORS preflight for `/api/listings/add`. The `POST` action is admin-authenticated — out of scope here.",
+        "description": "CORS preflight for `/api/listings/add`. The `POST` action is admin-authenticated \u2014 out of scope here.",
         "tags": [
           "Listings"
         ],
@@ -1381,11 +1344,11 @@
         }
       }
     },
-    "/api/listings/sync": {
+    "/listings/sync": {
       "options": {
         "operationId": "listings-sync-preflight",
         "summary": "CORS preflight",
-        "description": "CORS preflight for `/api/listings/sync`. The `POST` action is admin-authenticated — out of scope here.",
+        "description": "CORS preflight for `/api/listings/sync`. The `POST` action is admin-authenticated \u2014 out of scope here.",
         "tags": [
           "Listings"
         ],
@@ -1396,7 +1359,7 @@
         }
       }
     },
-    "/api/listings/{id}": {
+    "/listings/{id}": {
       "get": {
         "operationId": "listings-show",
         "summary": "Get a listing",
@@ -1417,6 +1380,11 @@
                 "schema": {
                   "$ref": "#/components/schemas/ObjectRecord"
                 }
+              }
+            },
+            "headers": {
+              "API-Version": {
+                "$ref": "#/components/headers/APIVersion"
               }
             }
           }
@@ -1441,7 +1409,7 @@
         }
       }
     },
-    "/api/openapi.json": {
+    "/openapi.json": {
       "get": {
         "operationId": "openapi-document",
         "summary": "Fetch this OpenAPI document",
@@ -1451,48 +1419,31 @@
         ],
         "responses": {
           "200": {
-            "description": "The OpenAPI 3.1 document.",
+            "description": "The OpenAPI 3.0 document.",
             "content": {
               "application/json": {
                 "schema": {
                   "type": "object"
                 }
               }
-            }
-          }
-        }
-      }
-    },
-    "/api/robots.txt": {
-      "get": {
-        "operationId": "robots-index",
-        "summary": "robots.txt",
-        "description": "Generated robots.txt referencing every catalog/category sitemap.",
-        "tags": [
-          "Robots"
-        ],
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "text/plain": {
-                "schema": {
-                  "type": "string"
-                }
+            },
+            "headers": {
+              "API-Version": {
+                "$ref": "#/components/headers/APIVersion"
+              },
+              "access-control-allow-origin": {
+                "$ref": "#/components/headers/AccessControlAllowOrigin"
               }
             }
-          },
-          "500": {
-            "$ref": "#/components/responses/InternalServerError"
           }
         }
       }
     },
-    "/api/search": {
+    "/search": {
       "get": {
         "operationId": "search-index",
         "summary": "Public full-text search",
-        "description": "Anonymous-reachable full-text search across publications and documents (WOO-506). Metadata matching always runs; pass `_content=true` to also match OR-extracted document body text (WOO-517). Only publicly-visible rows are ever returned, regardless of caller identity.",
+        "description": "Anonymous-reachable full-text search across publications and documents (WOO-506). Metadata matching always runs; pass `_content=true` to also match OR-extracted document body text (WOO-517). Only publicly-visible rows are ever returned, regardless of caller identity. Property filters are forwarded to OpenRegister: `documentType=minutes` and `bodyName=Gemeenteraad` match exactly, and `meetingDate[gte]` / `meetingDate[lte]` select a date range, both ends included. A range bound that is not a date or a number answers 400 and names the parameter.",
         "tags": [
           "Search"
         ],
@@ -1514,6 +1465,44 @@
           },
           {
             "$ref": "#/components/parameters/FacetsParam"
+          },
+          {
+            "name": "documentType",
+            "in": "query",
+            "required": false,
+            "description": "Council documents: agenda, decision, minutes or activity.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "bodyName",
+            "in": "query",
+            "required": false,
+            "description": "Council documents: the name of the council or committee.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "meetingDate[gte]",
+            "in": "query",
+            "required": false,
+            "description": "Council documents: meetings on or after this date.",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "meetingDate[lte]",
+            "in": "query",
+            "required": false,
+            "description": "Council documents: meetings on or before this date.",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
           }
         ],
         "responses": {
@@ -1525,6 +1514,21 @@
                   "$ref": "#/components/schemas/SearchEnvelope"
                 }
               }
+            },
+            "headers": {
+              "API-Version": {
+                "$ref": "#/components/headers/APIVersion"
+              }
+            }
+          },
+          "400": {
+            "description": "A range bound is not a date or a number.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
             }
           },
           "503": {
@@ -1534,9 +1538,122 @@
             "$ref": "#/components/responses/InternalServerError"
           }
         }
+      },
+      "options": {
+        "operationId": "search-preflight",
+        "summary": "CORS preflight",
+        "description": "CORS preflight for `/api/search`.",
+        "tags": [
+          "Search"
+        ],
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/CorsPreflight"
+          }
+        }
       }
     },
-    "/api/themes": {
+    "/search/{id}": {
+      "options": {
+        "operationId": "search-show-preflight",
+        "summary": "CORS preflight",
+        "description": "CORS preflight for `/api/search/{id}`.",
+        "tags": [
+          "Search"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdPath"
+          }
+        ],
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/CorsPreflight"
+          }
+        }
+      }
+    },
+    "/search/{id}/attachments": {
+      "options": {
+        "operationId": "search-attachments-preflight",
+        "summary": "CORS preflight",
+        "description": "CORS preflight for `/api/search/{id}/attachments`.",
+        "tags": [
+          "Search"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdPath"
+          }
+        ],
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/CorsPreflight"
+          }
+        }
+      }
+    },
+    "/search/{id}/download": {
+      "options": {
+        "operationId": "search-download-preflight",
+        "summary": "CORS preflight",
+        "description": "CORS preflight for `/api/search/{id}/download`.",
+        "tags": [
+          "Search"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdPath"
+          }
+        ],
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/CorsPreflight"
+          }
+        }
+      }
+    },
+    "/search/{id}/uses": {
+      "options": {
+        "operationId": "search-uses-preflight",
+        "summary": "CORS preflight",
+        "description": "CORS preflight for `/api/search/{id}/uses`.",
+        "tags": [
+          "Search"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdPath"
+          }
+        ],
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/CorsPreflight"
+          }
+        }
+      }
+    },
+    "/search/{id}/used": {
+      "options": {
+        "operationId": "search-used-preflight",
+        "summary": "CORS preflight",
+        "description": "CORS preflight for `/api/search/{id}/used`.",
+        "tags": [
+          "Search"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdPath"
+          }
+        ],
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/CorsPreflight"
+          }
+        }
+      }
+    },
+    "/themes": {
       "get": {
         "operationId": "themes-index",
         "summary": "List themes",
@@ -1564,8 +1681,28 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/PaginatedEnvelope"
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/PaginatedEnvelope"
+                    },
+                    {
+                      "type": "object",
+                      "required": [
+                        "appliedFilters"
+                      ],
+                      "properties": {
+                        "appliedFilters": {
+                          "$ref": "#/components/schemas/AppliedFilters"
+                        }
+                      }
+                    }
+                  ]
                 }
+              }
+            },
+            "headers": {
+              "API-Version": {
+                "$ref": "#/components/headers/APIVersion"
               }
             }
           }
@@ -1585,7 +1722,7 @@
         }
       }
     },
-    "/api/themes/{id}": {
+    "/themes/{id}": {
       "get": {
         "operationId": "themes-show",
         "summary": "Get a theme",
@@ -1606,6 +1743,11 @@
                 "schema": {
                   "$ref": "#/components/schemas/ObjectRecord"
                 }
+              }
+            },
+            "headers": {
+              "API-Version": {
+                "$ref": "#/components/headers/APIVersion"
               }
             }
           },
@@ -1633,7 +1775,66 @@
         }
       }
     },
-    "/api/{catalogSlug}": {
+    "/themes/{id}/publications": {
+      "get": {
+        "operationId": "themes-publications",
+        "summary": "List what is filed under a theme",
+        "description": "The publications filed under a theme, newest first, as an anonymous reader sees them. `{id}` is the theme's id, uuid or slug.",
+        "tags": [
+          "Themes"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdPath"
+          },
+          {
+            "$ref": "#/components/parameters/LimitParam"
+          },
+          {
+            "$ref": "#/components/parameters/PageParam"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaginatedEnvelope"
+                }
+              }
+            },
+            "headers": {
+              "API-Version": {
+                "$ref": "#/components/headers/APIVersion"
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      },
+      "options": {
+        "operationId": "themes-publications-preflight",
+        "summary": "CORS preflight",
+        "description": "CORS preflight for `/api/themes/{id}/publications`.",
+        "tags": [
+          "Themes"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdPath"
+          }
+        ],
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/CorsPreflight"
+          }
+        }
+      }
+    },
+    "/{catalogSlug}": {
       "get": {
         "operationId": "publications-index",
         "summary": "List publications in a catalog",
@@ -1673,6 +1874,11 @@
                   "$ref": "#/components/schemas/CatalogPublicationsEnvelope"
                 }
               }
+            },
+            "headers": {
+              "API-Version": {
+                "$ref": "#/components/headers/APIVersion"
+              }
             }
           },
           "404": {
@@ -1702,70 +1908,7 @@
         }
       }
     },
-    "/api/{catalogSlug}/sitemaps/{categoryCode}": {
-      "get": {
-        "operationId": "sitemap-index",
-        "summary": "DIWOO sitemap index",
-        "description": "Sitemap index (list of sitemap page URLs) for a catalog and Woo information category.",
-        "tags": [
-          "Sitemaps"
-        ],
-        "parameters": [
-          {
-            "$ref": "#/components/parameters/CatalogSlugPath"
-          },
-          {
-            "$ref": "#/components/parameters/CategoryCodePath"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/xml": {
-                "schema": {
-                  "type": "string"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/{catalogSlug}/sitemaps/{categoryCode}/publications": {
-      "get": {
-        "operationId": "sitemap-page",
-        "summary": "DIWOO sitemap page",
-        "description": "One page of the DIWOO sitemap for a catalog and Woo information category.",
-        "tags": [
-          "Sitemaps"
-        ],
-        "parameters": [
-          {
-            "$ref": "#/components/parameters/CatalogSlugPath"
-          },
-          {
-            "$ref": "#/components/parameters/CategoryCodePath"
-          },
-          {
-            "$ref": "#/components/parameters/SitemapPageParam"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/xml": {
-                "schema": {
-                  "type": "string"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/{catalogSlug}/{id}": {
+    "/{catalogSlug}/{id}": {
       "get": {
         "operationId": "publications-show",
         "summary": "Get a publication",
@@ -1790,8 +1933,13 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ObjectRecord"
+                  "$ref": "#/components/schemas/PublicPublication"
                 }
+              }
+            },
+            "headers": {
+              "API-Version": {
+                "$ref": "#/components/headers/APIVersion"
               }
             }
           },
@@ -1822,7 +1970,7 @@
         }
       }
     },
-    "/api/{catalogSlug}/{id}/attachments": {
+    "/{catalogSlug}/{id}/attachments": {
       "get": {
         "operationId": "publications-attachments",
         "summary": "Publication attachments",
@@ -1844,8 +1992,13 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/PaginatedEnvelope"
+                  "$ref": "#/components/schemas/AttachmentPage"
                 }
+              }
+            },
+            "headers": {
+              "API-Version": {
+                "$ref": "#/components/headers/APIVersion"
               }
             }
           },
@@ -1876,7 +2029,7 @@
         }
       }
     },
-    "/api/{catalogSlug}/{id}/download": {
+    "/{catalogSlug}/{id}/download": {
       "get": {
         "operationId": "publications-download",
         "summary": "Download a publication attachment",
@@ -1901,6 +2054,11 @@
                   "type": "string",
                   "format": "binary"
                 }
+              }
+            },
+            "headers": {
+              "API-Version": {
+                "$ref": "#/components/headers/APIVersion"
               }
             }
           },
@@ -1931,11 +2089,11 @@
         }
       }
     },
-    "/api/{catalogSlug}/{id}/used": {
+    "/{catalogSlug}/{id}/used": {
       "get": {
         "operationId": "publications-used",
         "summary": "Publication relations (used by)",
-        "description": "Objects that reference (use) this publication (B → A).",
+        "description": "Objects that reference (use) this publication (B \u2192 A).",
         "tags": [
           "Publications"
         ],
@@ -1955,6 +2113,11 @@
                 "schema": {
                   "$ref": "#/components/schemas/PaginatedEnvelope"
                 }
+              }
+            },
+            "headers": {
+              "API-Version": {
+                "$ref": "#/components/headers/APIVersion"
               }
             }
           },
@@ -1985,11 +2148,11 @@
         }
       }
     },
-    "/api/{catalogSlug}/{id}/uses": {
+    "/{catalogSlug}/{id}/uses": {
       "get": {
         "operationId": "publications-uses",
         "summary": "Publication relations (uses)",
-        "description": "Objects this publication references (A → B).",
+        "description": "Objects this publication references (A \u2192 B).",
         "tags": [
           "Publications"
         ],
@@ -2009,6 +2172,11 @@
                 "schema": {
                   "$ref": "#/components/schemas/PaginatedEnvelope"
                 }
+              }
+            },
+            "headers": {
+              "API-Version": {
+                "$ref": "#/components/headers/APIVersion"
               }
             }
           },
@@ -2030,6 +2198,2271 @@
           },
           {
             "$ref": "#/components/parameters/IdPath"
+          }
+        ],
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/CorsPreflight"
+          }
+        }
+      }
+    },
+    "/status": {
+      "get": {
+        "operationId": "community-status-page",
+        "summary": "Read the status page",
+        "description": "The state of every component this instance reports on. A component nobody has touched inside the staleness window is marked stale rather than reported as fine, so an unattended page cannot read as a confident green.",
+        "tags": [
+          "Community"
+        ],
+        "responses": {
+          "200": {
+            "description": "The components and their states.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            },
+            "headers": {
+              "API-Version": {
+                "$ref": "#/components/headers/APIVersion"
+              }
+            }
+          },
+          "503": {
+            "$ref": "#/components/responses/ServiceUnavailable"
+          }
+        }
+      },
+      "options": {
+        "operationId": "community-status-preflight",
+        "summary": "CORS preflight",
+        "description": "CORS preflight for `/api/status`.",
+        "tags": [
+          "Community"
+        ],
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/CorsPreflight"
+          }
+        }
+      }
+    },
+    "/markup/render": {
+      "post": {
+        "operationId": "community-render-markup",
+        "summary": "Render markup",
+        "description": "Render this app's markup the way this app renders it, so a portal shows the same result. Nothing is stored and nothing is read: the request carries the markup and the response carries the rendering.",
+        "tags": [
+          "Community"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "markup"
+                ],
+                "properties": {
+                  "markup": {
+                    "type": "string",
+                    "description": "The markup to render."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The rendering.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            },
+            "headers": {
+              "API-Version": {
+                "$ref": "#/components/headers/APIVersion"
+              }
+            }
+          },
+          "400": {
+            "description": "No markup was sent.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "options": {
+        "operationId": "community-render-markup-preflight",
+        "summary": "CORS preflight",
+        "description": "CORS preflight for `/api/markup/render`.",
+        "tags": [
+          "Community"
+        ],
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/CorsPreflight"
+          }
+        }
+      }
+    },
+    "/publications/search": {
+      "post": {
+        "operationId": "publication-public-search",
+        "summary": "Search published information in plain words",
+        "description": "Search what is actively published, without an account. The search runs over the anonymous permission set and no further, so a property a rule withholds is not searchable and not returned.",
+        "tags": [
+          "Publications"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "q"
+                ],
+                "properties": {
+                  "q": {
+                    "type": "string",
+                    "description": "The words to search for."
+                  },
+                  "records": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": true
+                    },
+                    "description": "The records to search, when the caller supplies them."
+                  },
+                  "rules": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": true
+                    },
+                    "description": "The publication rules to apply."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The matching views.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            },
+            "headers": {
+              "API-Version": {
+                "$ref": "#/components/headers/APIVersion"
+              }
+            }
+          },
+          "400": {
+            "description": "No search term was sent.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "$ref": "#/components/responses/ServiceUnavailable"
+          }
+        }
+      },
+      "options": {
+        "operationId": "publication-public-search-preflight",
+        "summary": "CORS preflight",
+        "description": "CORS preflight for `/api/publications/search`.",
+        "tags": [
+          "Publications"
+        ],
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/CorsPreflight"
+          }
+        }
+      }
+    },
+    "/inspections/{id}": {
+      "get": {
+        "operationId": "inspection-follow",
+        "summary": "Follow an inspection link",
+        "description": "The documents that lie open for inspection, for whoever holds the link. The window is checked at the read, not by a job, so a link stops working the moment the statutory period ends. A closed window answers 410 with its end date, so a reader learns the period is over rather than that something is broken.",
+        "tags": [
+          "Inspections"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdPath"
+          },
+          {
+            "name": "token",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The unguessable part of the link."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The chosen documents and the window.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            },
+            "headers": {
+              "API-Version": {
+                "$ref": "#/components/headers/APIVersion"
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "410": {
+            "description": "The inspection period for these documents has ended.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "$ref": "#/components/responses/ServiceUnavailable"
+          }
+        }
+      },
+      "options": {
+        "operationId": "inspection-follow-preflight",
+        "summary": "CORS preflight",
+        "description": "CORS preflight for `/api/inspections/{id}`.",
+        "tags": [
+          "Inspections"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdPath"
+          }
+        ],
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/CorsPreflight"
+          }
+        }
+      }
+    },
+    "/comment-periods/{id}": {
+      "get": {
+        "operationId": "comment-period-show",
+        "summary": "Read a public comment period",
+        "description": "The state of a comment period, its legal remedy, its reaction form and its official announcement. The state is derived at the read rather than stored, so a scheduler that has not fired yet cannot leave a closed period inviting comment. The reaction form is answered only while the period is open.",
+        "tags": [
+          "Inspections"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdPath"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The period, with one of the three states: upcoming, open or closed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            },
+            "headers": {
+              "API-Version": {
+                "$ref": "#/components/headers/APIVersion"
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "503": {
+            "$ref": "#/components/responses/ServiceUnavailable"
+          }
+        }
+      }
+    },
+    "/service-catalogue": {
+      "get": {
+        "operationId": "service-catalogue-index",
+        "summary": "List what can be requested",
+        "description": "The public request catalogue: every service a resident or a company can ask for, grouped as the catalogue groups them. An entry whose case type cannot be read is counted as unavailable rather than left out, so a short list is never mistaken for a complete one.",
+        "tags": [
+          "Service catalogue"
+        ],
+        "responses": {
+          "200": {
+            "description": "The entries, their groups and the unavailable count.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            },
+            "headers": {
+              "API-Version": {
+                "$ref": "#/components/headers/APIVersion"
+              }
+            }
+          },
+          "503": {
+            "$ref": "#/components/responses/ServiceUnavailable"
+          }
+        }
+      },
+      "options": {
+        "operationId": "service-catalogue-index-preflight",
+        "summary": "CORS preflight",
+        "description": "CORS preflight for `/api/service-catalogue`.",
+        "tags": [
+          "Service catalogue"
+        ],
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/CorsPreflight"
+          }
+        }
+      }
+    },
+    "/case-types/{id}": {
+      "get": {
+        "operationId": "service-catalogue-case-type",
+        "summary": "Read a published case type",
+        "description": "One case type with the links it publishes: the form that starts it and the description of its API. A case type that is not published is not readable here.",
+        "tags": [
+          "Service catalogue"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdPath"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The case type and its links.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            },
+            "headers": {
+              "API-Version": {
+                "$ref": "#/components/headers/APIVersion"
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "503": {
+            "$ref": "#/components/responses/ServiceUnavailable"
+          }
+        }
+      },
+      "options": {
+        "operationId": "service-catalogue-case-type-preflight",
+        "summary": "CORS preflight",
+        "description": "CORS preflight for `/api/case-types/{id}`.",
+        "tags": [
+          "Service catalogue"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdPath"
+          }
+        ],
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/CorsPreflight"
+          }
+        }
+      }
+    },
+    "/portal/collections/items": {
+      "post": {
+        "operationId": "portal-collection-add-item",
+        "summary": "Add to a dossier",
+        "description": "Adds a public publication, or one of its documents, to the resident's dossier, or to a new dossier when no collection is given.",
+        "tags": [
+          "Portal"
+        ],
+        "parameters": [
+          {
+            "name": "X-Portal-Subject",
+            "in": "header",
+            "required": true,
+            "description": "portaliq's signed HS256 assertion. The subject in it is the owner every call is checked against.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "collection": {
+                    "type": "string"
+                  },
+                  "title": {
+                    "type": "string"
+                  },
+                  "publication": {
+                    "type": "string"
+                  },
+                  "attachment": {
+                    "type": "string"
+                  },
+                  "note": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "headers": {
+              "API-Version": {
+                "$ref": "#/components/headers/APIVersion"
+              }
+            }
+          },
+          "401": {
+            "description": "No valid X-Portal-Subject assertion."
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "422": {
+            "description": "The input is refused; the message says why."
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          }
+        }
+      }
+    },
+    "/portal/collections/items/remove": {
+      "post": {
+        "operationId": "portal-collection-remove-item",
+        "summary": "Remove from a dossier",
+        "description": "Removes one item from the resident's dossier.",
+        "tags": [
+          "Portal"
+        ],
+        "parameters": [
+          {
+            "name": "X-Portal-Subject",
+            "in": "header",
+            "required": true,
+            "description": "portaliq's signed HS256 assertion. The subject in it is the owner every call is checked against.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "collection": {
+                    "type": "string"
+                  },
+                  "itemId": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "headers": {
+              "API-Version": {
+                "$ref": "#/components/headers/APIVersion"
+              }
+            }
+          },
+          "401": {
+            "description": "No valid X-Portal-Subject assertion."
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "422": {
+            "description": "The input is refused; the message says why."
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          }
+        }
+      }
+    },
+    "/portal/collections/view": {
+      "post": {
+        "operationId": "portal-collection-view",
+        "summary": "Open a dossier",
+        "description": "The resident's own view of a dossier, each item marked public or not.",
+        "tags": [
+          "Portal"
+        ],
+        "parameters": [
+          {
+            "name": "X-Portal-Subject",
+            "in": "header",
+            "required": true,
+            "description": "portaliq's signed HS256 assertion. The subject in it is the owner every call is checked against.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "collection": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "headers": {
+              "API-Version": {
+                "$ref": "#/components/headers/APIVersion"
+              }
+            }
+          },
+          "401": {
+            "description": "No valid X-Portal-Subject assertion."
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "422": {
+            "description": "The input is refused; the message says why."
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          }
+        }
+      }
+    },
+    "/portal/collections/note": {
+      "post": {
+        "operationId": "portal-collection-note",
+        "summary": "Write a note",
+        "description": "Sets the note of one item, or of the dossier when no item is given.",
+        "tags": [
+          "Portal"
+        ],
+        "parameters": [
+          {
+            "name": "X-Portal-Subject",
+            "in": "header",
+            "required": true,
+            "description": "portaliq's signed HS256 assertion. The subject in it is the owner every call is checked against.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "collection": {
+                    "type": "string"
+                  },
+                  "note": {
+                    "type": "string"
+                  },
+                  "itemId": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "headers": {
+              "API-Version": {
+                "$ref": "#/components/headers/APIVersion"
+              }
+            }
+          },
+          "401": {
+            "description": "No valid X-Portal-Subject assertion."
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "422": {
+            "description": "The input is refused; the message says why."
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          }
+        }
+      }
+    },
+    "/portal/collections/share": {
+      "post": {
+        "operationId": "portal-collection-share",
+        "summary": "Make a share link",
+        "description": "Makes a new read-only link to the dossier. An earlier link stops working.",
+        "tags": [
+          "Portal"
+        ],
+        "parameters": [
+          {
+            "name": "X-Portal-Subject",
+            "in": "header",
+            "required": true,
+            "description": "portaliq's signed HS256 assertion. The subject in it is the owner every call is checked against.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "collection": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "headers": {
+              "API-Version": {
+                "$ref": "#/components/headers/APIVersion"
+              }
+            }
+          },
+          "401": {
+            "description": "No valid X-Portal-Subject assertion."
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "422": {
+            "description": "The input is refused; the message says why."
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          }
+        }
+      }
+    },
+    "/portal/collections/unshare": {
+      "post": {
+        "operationId": "portal-collection-unshare",
+        "summary": "Revoke the share link",
+        "description": "Revokes the read-only link.",
+        "tags": [
+          "Portal"
+        ],
+        "parameters": [
+          {
+            "name": "X-Portal-Subject",
+            "in": "header",
+            "required": true,
+            "description": "portaliq's signed HS256 assertion. The subject in it is the owner every call is checked against.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "collection": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "headers": {
+              "API-Version": {
+                "$ref": "#/components/headers/APIVersion"
+              }
+            }
+          },
+          "401": {
+            "description": "No valid X-Portal-Subject assertion."
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "422": {
+            "description": "The input is refused; the message says why."
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          }
+        }
+      }
+    },
+    "/portal/collections/delete": {
+      "post": {
+        "operationId": "portal-collection-delete",
+        "summary": "Delete a dossier",
+        "description": "Deletes the resident's dossier.",
+        "tags": [
+          "Portal"
+        ],
+        "parameters": [
+          {
+            "name": "X-Portal-Subject",
+            "in": "header",
+            "required": true,
+            "description": "portaliq's signed HS256 assertion. The subject in it is the owner every call is checked against.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "collection": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "headers": {
+              "API-Version": {
+                "$ref": "#/components/headers/APIVersion"
+              }
+            }
+          },
+          "401": {
+            "description": "No valid X-Portal-Subject assertion."
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "422": {
+            "description": "The input is refused; the message says why."
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          }
+        }
+      }
+    },
+    "/portal/saved-searches": {
+      "post": {
+        "operationId": "portal-saved-search-save",
+        "summary": "Save a search",
+        "description": "Saves a search for the resident, daily by default.",
+        "tags": [
+          "Portal"
+        ],
+        "parameters": [
+          {
+            "name": "X-Portal-Subject",
+            "in": "header",
+            "required": true,
+            "description": "portaliq's signed HS256 assertion. The subject in it is the owner every call is checked against.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "title": {
+                    "type": "string"
+                  },
+                  "query": {
+                    "type": "object"
+                  },
+                  "frequency": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "headers": {
+              "API-Version": {
+                "$ref": "#/components/headers/APIVersion"
+              }
+            }
+          },
+          "401": {
+            "description": "No valid X-Portal-Subject assertion."
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "422": {
+            "description": "The input is refused; the message says why."
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          }
+        }
+      }
+    },
+    "/portal/saved-searches/pause": {
+      "post": {
+        "operationId": "portal-saved-search-pause",
+        "summary": "Stop notices",
+        "description": "Stops the notices of a saved search.",
+        "tags": [
+          "Portal"
+        ],
+        "parameters": [
+          {
+            "name": "X-Portal-Subject",
+            "in": "header",
+            "required": true,
+            "description": "portaliq's signed HS256 assertion. The subject in it is the owner every call is checked against.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "savedSearch": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "headers": {
+              "API-Version": {
+                "$ref": "#/components/headers/APIVersion"
+              }
+            }
+          },
+          "401": {
+            "description": "No valid X-Portal-Subject assertion."
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "422": {
+            "description": "The input is refused; the message says why."
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          }
+        }
+      }
+    },
+    "/portal/saved-searches/delete": {
+      "post": {
+        "operationId": "portal-saved-search-delete",
+        "summary": "Delete a saved search",
+        "description": "Deletes the resident's saved search.",
+        "tags": [
+          "Portal"
+        ],
+        "parameters": [
+          {
+            "name": "X-Portal-Subject",
+            "in": "header",
+            "required": true,
+            "description": "portaliq's signed HS256 assertion. The subject in it is the owner every call is checked against.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "savedSearch": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "headers": {
+              "API-Version": {
+                "$ref": "#/components/headers/APIVersion"
+              }
+            }
+          },
+          "401": {
+            "description": "No valid X-Portal-Subject assertion."
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "422": {
+            "description": "The input is refused; the message says why."
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          }
+        }
+      }
+    },
+    "/collections/shared/{token}": {
+      "get": {
+        "operationId": "shared-collection-show",
+        "summary": "A shared dossier",
+        "description": "The title, description and the items that are public at this moment, with their notes. Never the owner. A revoked or unknown token answers 404.",
+        "tags": [
+          "Portal"
+        ],
+        "parameters": [
+          {
+            "name": "token",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "headers": {
+              "API-Version": {
+                "$ref": "#/components/headers/APIVersion"
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          }
+        }
+      }
+    },
+    "/{catalogSlug}/{publicationId}/tables/{tableId}/rows": {
+      "get": {
+        "operationId": "published-table-rows",
+        "summary": "Rows of a published table",
+        "description": "One page of the rows of a CSV published as a table, for anyone who may read the publication. Filter with column=value on declared columns, search with _search, sort with _order[column]=asc|desc, page with _limit (at most 1000) and _page. A filter on a column the table does not declare answers 400.",
+        "tags": [
+          "Publications"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/CatalogSlugPath"
+          },
+          {
+            "name": "publicationId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The publication the table belongs to."
+          },
+          {
+            "name": "tableId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The published table."
+          },
+          {
+            "$ref": "#/components/parameters/SearchParam"
+          },
+          {
+            "$ref": "#/components/parameters/LimitParam"
+          },
+          {
+            "$ref": "#/components/parameters/PageParam"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "API-Version": {
+                "$ref": "#/components/headers/APIVersion"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "results": {
+                      "type": "array",
+                      "items": {
+                        "type": "object"
+                      }
+                    },
+                    "total": {
+                      "type": "integer"
+                    },
+                    "page": {
+                      "type": "integer"
+                    },
+                    "pages": {
+                      "type": "integer"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "A filter names a column the table does not have."
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      },
+      "options": {
+        "operationId": "published-table-rows-preflight",
+        "summary": "CORS preflight",
+        "description": "CORS preflight.",
+        "tags": [
+          "Publications"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/CatalogSlugPath"
+          },
+          {
+            "name": "publicationId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The publication the table belongs to."
+          },
+          {
+            "name": "tableId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The published table."
+          }
+        ],
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/CorsPreflight"
+          }
+        }
+      }
+    },
+    "/{catalogSlug}/{publicationId}/tables/{tableId}/dictionary": {
+      "get": {
+        "operationId": "published-table-dictionary",
+        "summary": "Data dictionary of a published table",
+        "description": "Each column's name, title, description and type.",
+        "tags": [
+          "Publications"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/CatalogSlugPath"
+          },
+          {
+            "name": "publicationId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The publication the table belongs to."
+          },
+          {
+            "name": "tableId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The published table."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "API-Version": {
+                "$ref": "#/components/headers/APIVersion"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "table": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "columns": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "name": {
+                            "type": "string"
+                          },
+                          "title": {
+                            "type": "string"
+                          },
+                          "description": {
+                            "type": "string"
+                          },
+                          "type": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      },
+      "options": {
+        "operationId": "published-table-dictionary-preflight",
+        "summary": "CORS preflight",
+        "description": "CORS preflight.",
+        "tags": [
+          "Publications"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/CatalogSlugPath"
+          },
+          {
+            "name": "publicationId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The publication the table belongs to."
+          },
+          {
+            "name": "tableId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The published table."
+          }
+        ],
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/CorsPreflight"
+          }
+        }
+      }
+    },
+    "/{catalogSlug}/{publicationId}/tables/{tableId}/views": {
+      "get": {
+        "operationId": "dataset-views",
+        "summary": "Views of a published table",
+        "description": "The table, chart and map views of a published table, each with its data URL, while the publication is public.",
+        "tags": [
+          "Publications"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/CatalogSlugPath"
+          },
+          {
+            "name": "publicationId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The publication the table belongs to."
+          },
+          {
+            "name": "tableId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The published table."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "API-Version": {
+                "$ref": "#/components/headers/APIVersion"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "table": {
+                      "type": "string"
+                    },
+                    "results": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "table",
+                              "bar",
+                              "line",
+                              "map"
+                            ]
+                          },
+                          "title": {
+                            "type": "string"
+                          },
+                          "position": {
+                            "type": "integer"
+                          },
+                          "dataUrl": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      },
+      "options": {
+        "operationId": "dataset-views-preflight",
+        "summary": "CORS preflight",
+        "description": "CORS preflight.",
+        "tags": [
+          "Publications"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/CatalogSlugPath"
+          },
+          {
+            "name": "publicationId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The publication the table belongs to."
+          },
+          {
+            "name": "tableId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The published table."
+          }
+        ],
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/CorsPreflight"
+          }
+        }
+      }
+    },
+    "/{catalogSlug}/{publicationId}/tables/{tableId}/views/{viewId}/data": {
+      "get": {
+        "operationId": "dataset-view-data",
+        "summary": "Data of a dataset view",
+        "description": "Rows for a table view, grouped values for a chart (at most 200 groups), or a GeoJSON FeatureCollection of at most 5,000 points for a map. 404 unless the publication is public.",
+        "tags": [
+          "Publications"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/CatalogSlugPath"
+          },
+          {
+            "name": "publicationId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The publication the table belongs to."
+          },
+          {
+            "name": "tableId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The published table."
+          },
+          {
+            "name": "viewId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The view of the table."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "API-Version": {
+                "$ref": "#/components/headers/APIVersion"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "description": "A table view answers `columns` and a page of `results`; a bar or line chart `points` of `{x, value}` with `truncated`; a map a GeoJSON FeatureCollection with `skipped` and `truncated`.",
+                  "properties": {
+                    "view": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "kind": {
+                      "type": "string",
+                      "enum": [
+                        "table",
+                        "bar",
+                        "line",
+                        "map"
+                      ]
+                    },
+                    "columns": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "results": {
+                      "type": "array",
+                      "items": {
+                        "type": "object"
+                      }
+                    },
+                    "points": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "x": {},
+                          "value": {
+                            "type": "number"
+                          }
+                        }
+                      }
+                    },
+                    "truncated": {
+                      "type": "boolean"
+                    },
+                    "type": {
+                      "type": "string"
+                    },
+                    "features": {
+                      "type": "array",
+                      "items": {
+                        "type": "object"
+                      }
+                    },
+                    "skipped": {
+                      "type": "integer"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "500": {
+            "description": "The data of the view could not be read."
+          }
+        }
+      },
+      "options": {
+        "operationId": "dataset-view-data-preflight",
+        "summary": "CORS preflight",
+        "description": "CORS preflight.",
+        "tags": [
+          "Publications"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/CatalogSlugPath"
+          },
+          {
+            "name": "publicationId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The publication the table belongs to."
+          },
+          {
+            "name": "tableId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The published table."
+          },
+          {
+            "name": "viewId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The view of the table."
+          }
+        ],
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/CorsPreflight"
+          }
+        }
+      }
+    },
+    "/{catalogSlug}/{id}/documents/{documentId}": {
+      "get": {
+        "operationId": "publications-document",
+        "summary": "One document",
+        "description": "One document's metadata with the publication it belongs to. 404 unless the document is a shared, not withdrawn attachment of a published publication in the catalogue.",
+        "tags": [
+          "Publications"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/CatalogSlugPath"
+          },
+          {
+            "$ref": "#/components/parameters/IdPath"
+          },
+          {
+            "name": "documentId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9]+$"
+            },
+            "description": "The documentId of an attachment."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicDocument"
+                }
+              }
+            },
+            "headers": {
+              "API-Version": {
+                "$ref": "#/components/headers/APIVersion"
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      },
+      "options": {
+        "operationId": "publications-document-preflight",
+        "summary": "CORS preflight",
+        "description": "CORS preflight.",
+        "tags": [
+          "Publications"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/CatalogSlugPath"
+          },
+          {
+            "$ref": "#/components/parameters/IdPath"
+          },
+          {
+            "name": "documentId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9]+$"
+            },
+            "description": "The documentId of an attachment."
+          }
+        ],
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/CorsPreflight"
+          }
+        }
+      }
+    },
+    "/{catalogSlug}/{id}/documents/{documentId}/diwoo": {
+      "get": {
+        "operationId": "publications-document-diwoo",
+        "summary": "One document as DiWoo",
+        "description": "One document as a single diwoo:Document element, as the DiWoo sitemap renders it. 404 as the metadata route.",
+        "tags": [
+          "Publications"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/CatalogSlugPath"
+          },
+          {
+            "$ref": "#/components/parameters/IdPath"
+          },
+          {
+            "name": "documentId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9]+$"
+            },
+            "description": "The documentId of an attachment."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/xml": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "headers": {
+              "API-Version": {
+                "$ref": "#/components/headers/APIVersion"
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      },
+      "options": {
+        "operationId": "publications-document-diwoo-preflight",
+        "summary": "CORS preflight",
+        "description": "CORS preflight.",
+        "tags": [
+          "Publications"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/CatalogSlugPath"
+          },
+          {
+            "$ref": "#/components/parameters/IdPath"
+          },
+          {
+            "name": "documentId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9]+$"
+            },
+            "description": "The documentId of an attachment."
+          }
+        ],
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/CorsPreflight"
+          }
+        }
+      }
+    },
+    "/publications/{id}/error-reports": {
+      "post": {
+        "operationId": "publications-error-report",
+        "summary": "Report an error",
+        "description": "Report an error in a publication (REQ-PDP-005). Answers 404 unless the publication is published and its catalogue has acceptErrorReports true and names a moderator group. Rate limited to 5 reports an hour per address. The report is never published and stores no IP address.",
+        "tags": [
+          "Publications"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdPath"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ErrorReportRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Stored",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorReportReceipt"
+                }
+              }
+            },
+            "headers": {
+              "API-Version": {
+                "$ref": "#/components/headers/APIVersion"
+              }
+            }
+          },
+          "400": {
+            "description": "The message is empty or longer than 2,000 characters, or the contact is not an e-mail address (error: message-required, message-too-long, invalid-contact).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "description": "Too many reports from this address."
+          },
+          "503": {
+            "description": "The error report schema is not configured.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "options": {
+        "operationId": "publications-error-report-preflight",
+        "summary": "CORS preflight",
+        "description": "CORS preflight.",
+        "tags": [
+          "Publications"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdPath"
+          }
+        ],
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/CorsPreflight"
+          }
+        }
+      }
+    },
+    "/{catalogSlug}/changes": {
+      "get": {
+        "operationId": "changes-since",
+        "summary": "What changed in a catalog since a moment",
+        "description": "For a re-user who keeps a copy of a catalog. Lists the publications an anonymous visitor may read whose last change is at or after `since`, as DCAT dataset nodes ordered by last change and then id, and the publications withdrawn since then by id and date only. A withdrawn publication is listed only when a depublication record shows it was public once. Use `until` as the next `since`. Pages hold at most 100 entries; follow `next` while it is set.",
+        "tags": [
+          "Publications"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/CatalogSlugPath"
+          },
+          {
+            "name": "since",
+            "in": "query",
+            "required": true,
+            "description": "An ISO 8601 date or date and time, such as 2026-04-01T00:00:00Z.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "description": "The cursor of a next page, as `next` carries it.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChangesEnvelope"
+                }
+              }
+            },
+            "headers": {
+              "API-Version": {
+                "$ref": "#/components/headers/APIVersion"
+              }
+            }
+          },
+          "400": {
+            "description": "`since` or `cursor` cannot be read; `parameter` names which.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "parameter": {
+                          "type": "string",
+                          "enum": [
+                            "since",
+                            "cursor"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          },
+          "503": {
+            "$ref": "#/components/responses/ServiceUnavailable"
+          }
+        }
+      },
+      "options": {
+        "operationId": "changes-preflight",
+        "summary": "CORS preflight",
+        "description": "CORS preflight for the changed-since read.",
+        "tags": [
+          "Publications"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/CatalogSlugPath"
+          }
+        ],
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/CorsPreflight"
+          }
+        }
+      }
+    },
+    "/{catalogSlug}/{id}/versions": {
+      "get": {
+        "operationId": "publications-versions",
+        "summary": "Earlier versions",
+        "description": "The earlier public versions of a corrected publication. 404 unless the publication itself is public now.",
+        "tags": [
+          "Publications"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/CatalogSlugPath"
+          },
+          {
+            "$ref": "#/components/parameters/IdPath"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicationVersionList"
+                }
+              }
+            },
+            "headers": {
+              "API-Version": {
+                "$ref": "#/components/headers/APIVersion"
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      },
+      "options": {
+        "operationId": "publications-versions-preflight",
+        "summary": "CORS preflight",
+        "description": "CORS preflight.",
+        "tags": [
+          "Publications"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/CatalogSlugPath"
+          },
+          {
+            "$ref": "#/components/parameters/IdPath"
+          }
+        ],
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/CorsPreflight"
+          }
+        }
+      }
+    },
+    "/{catalogSlug}/{id}/versions/{version}": {
+      "get": {
+        "operationId": "publications-version",
+        "summary": "One earlier version",
+        "description": "One earlier public version with its documents and the URL of the current version. 404 unless the publication itself is public now.",
+        "tags": [
+          "Publications"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/CatalogSlugPath"
+          },
+          {
+            "$ref": "#/components/parameters/IdPath"
+          },
+          {
+            "name": "version",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9]+$"
+            },
+            "description": "The version number, from 1."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicationVersion"
+                }
+              }
+            },
+            "headers": {
+              "API-Version": {
+                "$ref": "#/components/headers/APIVersion"
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      },
+      "options": {
+        "operationId": "publications-version-preflight",
+        "summary": "CORS preflight",
+        "description": "CORS preflight.",
+        "tags": [
+          "Publications"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/CatalogSlugPath"
+          },
+          {
+            "$ref": "#/components/parameters/IdPath"
+          },
+          {
+            "name": "version",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9]+$"
+            },
+            "description": "The version number, from 1."
+          }
+        ],
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/CorsPreflight"
+          }
+        }
+      }
+    },
+    "/{catalogSlug}/{id}/versions/{version}/documents/{fileId}": {
+      "get": {
+        "operationId": "publications-version-document",
+        "summary": "A document of an earlier version",
+        "description": "Downloads a document as it was in an earlier public version. 404 unless the publication itself is public now and the version lists the document.",
+        "tags": [
+          "Publications"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/CatalogSlugPath"
+          },
+          {
+            "$ref": "#/components/parameters/IdPath"
+          },
+          {
+            "name": "version",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9]+$"
+            },
+            "description": "The version number, from 1."
+          },
+          {
+            "name": "fileId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9]+$"
+            },
+            "description": "The id of a document kept on the version."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The file.",
+            "content": {
+              "application/octet-stream": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            },
+            "headers": {
+              "API-Version": {
+                "$ref": "#/components/headers/APIVersion"
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      },
+      "options": {
+        "operationId": "publications-version-document-preflight",
+        "summary": "CORS preflight",
+        "description": "CORS preflight.",
+        "tags": [
+          "Publications"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/CatalogSlugPath"
+          },
+          {
+            "$ref": "#/components/parameters/IdPath"
+          },
+          {
+            "name": "version",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9]+$"
+            },
+            "description": "The version number, from 1."
+          },
+          {
+            "name": "fileId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9]+$"
+            },
+            "description": "The id of a document kept on the version."
           }
         ],
         "responses": {
