@@ -51,6 +51,8 @@ use Psr\Log\LoggerInterface;
 /**
  * The information categories a sitemap, a robots.txt and the editor are built from.
  *
+ * @SuppressWarnings(PHPMD.TooManyPublicMethods) mayDeclare() answers from the stored categories this class already reads and memoises; a separate class would search them a second time per request.
+ *
  * @spec openspec/specs/woo-compliance/spec.md
  */
 class WooCategoryRegistry implements InformationCategoryRegistryInterface, CategorySchemaDeclarationsInterface {

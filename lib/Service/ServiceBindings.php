@@ -89,6 +89,7 @@ use OCA\OpenCatalogi\Contract\EventServiceInterface;
 use OCA\OpenCatalogi\Contract\FeedConsumerServiceInterface;
 use OCA\OpenCatalogi\Contract\HarvesterReadinessServiceInterface;
 use OCA\OpenCatalogi\Contract\IndexRegistrationServiceInterface;
+use OCA\OpenCatalogi\Contract\CategorySchemaDeclarationsInterface;
 use OCA\OpenCatalogi\Contract\InformationCategoryRegistryInterface;
 use OCA\OpenCatalogi\Contract\InformationRequestStoreInterface;
 use OCA\OpenCatalogi\Contract\HandoverStateInterface;
@@ -256,6 +257,7 @@ final class ServiceBindings {
 		AttachmentMigrationServiceInterface::class => AttachmentMigrationService::class,
 		ServiceCatalogueServiceInterface::class => ServiceCatalogueService::class,
 		InformationCategoryRegistryInterface::class => CuratedCategoryRegistry::class,
+		CategorySchemaDeclarationsInterface::class => CuratedCategoryRegistry::class,
 		DocumentTypeVocabularyInterface::class => TooiVocabularyService::class,
 		CuratedDocumentTypesInterface::class => CuratedDocumentTypes::class,
 		CuratedHandlingTypesInterface::class => CuratedHandlingTypes::class,
