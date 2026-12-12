@@ -131,6 +131,8 @@ class ListenerRegistrar {
 		// Register catalog cache event listeners.
 		foreach ([ObjectCreatedEvent::class, ObjectUpdatedEvent::class, ObjectDeletedEvent::class] as $cacheEvent) {
 			$context->registerEventListener($cacheEvent, CatalogCacheEventListener::class);
+			// A category write may change which schemas mayDeclare() answers for.
+			$context->registerEventListener($cacheEvent, StoredCategorySchemaSlugsListener::class);
 		}
 
 		// Register catalog rewrite event listeners on the *pre-save* events so the
