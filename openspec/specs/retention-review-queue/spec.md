@@ -14,8 +14,6 @@ extra months, and SHALL show each publication's current and new end date. The
 dialog MUST send one decision per publication, so each keeps its own history
 entry, and MUST name every publication the server refused.
 
-@e2e exclude The decision endpoint and its audit are covered by RetentionControllerTest; RetentionDecisionDialog.spec.js drives the dialog against that contract.
-
 #### Scenario: Extending two terms
 
 - **GIVEN** "Woo-besluit over de parkeervergunningen van 2021" ending 4 October 2026 and "Convenant leerlingenvervoer 2016 tot 2026" ending 1 October 2026, both selected
@@ -33,8 +31,6 @@ entry, and MUST name every publication the server refused.
 The page SHALL list the publications whose retention term ends within 30 days
 or has ended, with tabs Expiring soon, Review needed, Both and Archived, and
 the dashboard widget's counts MUST open it.
-
-@e2e exclude Manifest configuration over the library's index page, validated against the app-manifest-v2 schema; the tabs are its quick filters.
 
 #### Scenario: The dashboard count opens the queue
 

@@ -13,8 +13,6 @@ Features and roadmap page shows the features the installed release ships. When
 the file is missing, or does not hold a JSON list, the app MUST provide no
 list, and the page MUST show its empty state rather than an error.
 
-> @e2e exclude Server-side initial-state provision, asserted by PHPUnit over ProvideManifestConfigStateListener (the shipped file, a missing file, a file that is not a list); the page rendering itself is covered by tests/e2e/spec-coverage/features-roadmap-page.spec.ts.
-
 #### Scenario: The page lists the shipped features
 
 - **GIVEN** a release package that contains `docs/features.json`
