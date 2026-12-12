@@ -193,4 +193,52 @@ test.describe('woo refusal grounds', () => {
 			['5.1.2.e', policyCode].sort(),
 		)
 	})
+
+	// @e2e woo-transparency::queue-progress-summary-deck-widget
+	test('the batch page counts each column and shows how many are assessed', async ({
+		page,
+		request,
+	}) => {
+		const reference = `WOO-PROGRESS-${Date.now()}`
+		const names = ['a.pdf', 'b.pdf', 'c.pdf', 'd.pdf', 'e.pdf']
+		const created = await request.post(`${API_BASE}/woo/batches`, {
+			data: {
+				caseReference: reference,
+				documents: names.map((fileName, i) => ({
+					documentReference: `${reference}-${i}`,
+					fileName,
+					fileType: 'application/pdf',
+				})),
+			},
+		})
+		expect(created.status()).toBe(201)
+		const body = await created.json()
+		const batchId = String(body.id ?? body.uuid ?? body['@self']?.id)
+		const plan: Array<[string, string, string[]]> = [
+			['a.pdf', 'openbaar', []],
+			['b.pdf', 'deels_openbaar', ['5.1.2.e']],
+			['c.pdf', 'niet_openbaar', ['5.1.2.e']],
+		]
+		for (const [fileName, assessment, weigeringsgronden] of plan) {
+			const row = await assessmentOf(request, reference, fileName)
+			const put = await request.put(
+				`${API_BASE}/woo/batches/${batchId}/documents/${row.id ?? row['@self']?.id}`,
+				{ data: { assessment, weigeringsgronden } },
+			)
+			expect(put.ok(), `assessing ${fileName}`).toBeTruthy()
+		}
+
+		await page.goto(`${APP_BASE}/woo/${batchId}`, {
+			waitUntil: 'domcontentloaded',
+		})
+		const count = (key: string) =>
+			page.locator(`.woo-batch__column[data-column="${key}"] .woo-batch__count`)
+		await expect(count('te_beoordelen')).toHaveText('2', { timeout: 15_000 })
+		await expect(count('openbaar')).toHaveText('1')
+		await expect(count('deels_openbaar')).toHaveText('1')
+		await expect(count('niet_openbaar')).toHaveText('1')
+		await expect(page.locator('.woo-batch__progress')).toHaveText(
+			'Assessed: 3/5',
+		)
+	})
 })
