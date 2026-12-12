@@ -18,8 +18,6 @@ audit_ref: .claude/audit-2026-05-03/02-spec-rewrite.md
 
 ## Purpose
 
-@e2e exclude OR-abstraction-consumer spec — admin-config conventions delegated to OpenRegister's IAppConfig and verified by unit/Newman tests, not browser-UI observable.
-
 The admin settings module provides the configuration interface for
 opencatalogi. After the Phase 7 rewrite, this spec cites OR's `IAppConfig`
 conventions as the authoritative source for key naming, validation,
@@ -106,6 +104,7 @@ implement its own register-slug-matching logic if OR's service provides
 equivalent discovery.
 
 #### Scenario: auto-configuration discovers registers via OR
+<!-- @e2e exclude autoConfigure() calls OpenRegister's ConfigurationService on the server, not observable in a page -->
 
 - **GIVEN** the auto-configuration path runs,
 - **WHEN** `autoConfigure()` resolves registers and schemas,
@@ -185,6 +184,7 @@ A middleware, `OCA\OpenCatalogi\Middleware\StagingMiddleware`, registered in `Ap
 - **AND** robots.txt disallows everything
 
 #### Scenario: The officer checks the public view
+<!-- @e2e exclude THEN is the anonymous public API answer (HTTP), not a page -->
 
 - **GIVEN** an instance in staging and a signed-in officer
 - **WHEN** the officer opens the public publications API for a publication they published
