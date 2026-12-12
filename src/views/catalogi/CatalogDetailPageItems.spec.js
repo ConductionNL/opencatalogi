@@ -13,7 +13,11 @@ jest.mock('@nextcloud/l10n', () => ({
 	t: (app, text) => text,
 }))
 jest.mock('@nextcloud/vue', () => ({}))
-jest.mock('../../composables/useIsAdmin.js', () => ({ useIsAdmin: () => ({}) }))
+// Whether the viewer is an administrator, as the composable answers it.
+let mockAdmin = false
+jest.mock('../../composables/useIsAdmin.js', () => ({
+	useIsAdmin: () => ({ isAdmin: { value: mockAdmin }, loaded: { value: true } }),
+}))
 jest.mock('../../store/store.js', () => ({ navigationStore: {}, objectStore: {} }))
 
 /**
@@ -59,6 +63,21 @@ describe('CatalogDetailPage configItems', () => {
 })
 
 describe('CatalogDetailPage widgetDefs', () => {
+	afterEach(() => {
+		mockAdmin = false
+	})
+
+	it('adds Feed consumers for an administrator, from the composable and not from `this`', () => {
+		mockAdmin = true
+		expect(computed('widgetDefs', null).map((def) => def.id)).toEqual([
+			'metadata',
+			'configuration',
+			'description',
+			'raw-data',
+			'feed-consumers',
+		])
+	})
+
 	it('lists the four custom widgets in order', () => {
 		expect(computed('widgetDefs', null)).toEqual([
 			{ id: 'metadata', title: 'Metadata', type: 'custom' },
