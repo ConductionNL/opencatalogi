@@ -44,7 +44,6 @@
         "The redaction status is %s, not verified.": "De lakstatus is %s, niet geverifieerd.",
         "none": "geen",
         "The redacted file no longer matches the version that was verified.": "Het gelakte bestand komt niet meer overeen met de geverifieerde versie.",
-        "attachments": "bijlagen",
         "available": "beschikbaar",
         "Catalog": "Catalogus",
         "degraded": "verminderd",

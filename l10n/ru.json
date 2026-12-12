@@ -32,7 +32,6 @@
         "The publication with ID \"%s\" does not exist.": "Публикация с идентификатором «%s» не существует.",
         "Unknown": "Неизвестно",
         "Not logged in": "Вы не вошли в систему",
-        "attachments": "вложения",
         "Catalog": "Каталог",
         "folder": "папка",
         "Publication": "Публикация",

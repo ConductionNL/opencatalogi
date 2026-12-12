@@ -32,7 +32,6 @@
         "The publication with ID \"%s\" does not exist.": "Julkaisua, jonka tunnus on \"%s\", ei ole olemassa.",
         "Unknown": "Tuntematon",
         "Not logged in": "Ei kirjautunut sisään",
-        "attachments": "liitteet",
         "Catalog": "Luettelo",
         "folder": "kansio",
         "Publication": "Julkaisu",
