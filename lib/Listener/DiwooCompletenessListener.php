@@ -49,6 +49,11 @@ use Psr\Log\LoggerInterface;
  *
  * @spec openspec/changes/archive/2026-11-25-diwoo-metadata-on-the-publication/specs/woo-compliance/spec.md#requirement-a-woo-publication-without-the-metadata-the-woo-index-requires-does-not-go-public-req-dwp-003
  *
+ * The category registry's optional CategorySchemaDeclarationsInterface lets a write skip
+ * building the category set; that one extra type is what lifts the coupling count.
+ *
+ * @SuppressWarnings(PHPMD.CouplingBetweenObjects)
+ *
  * @template-implements IEventListener<Event>
  */
 class DiwooCompletenessListener implements IEventListener {

@@ -51,7 +51,10 @@ use Psr\Log\LoggerInterface;
 /**
  * The information categories a sitemap, a robots.txt and the editor are built from.
  *
- * @SuppressWarnings(PHPMD.TooManyPublicMethods) mayDeclare() and mayDeclareAny() answer from the stored categories this class already reads and memoises; a separate class would search them a second time per request.
+ * mayDeclare() and mayDeclareAny() answer from the stored categories this class
+ * already reads and memoises; a separate class would search them a second time per request.
+ *
+ * @SuppressWarnings(PHPMD.TooManyPublicMethods)
  *
  * @spec openspec/specs/woo-compliance/spec.md
  */
@@ -326,24 +329,8 @@ class WooCategoryRegistry implements InformationCategoryRegistryInterface, Categ
 	 * @spec openspec/changes/archive/2026-12-07-woo-metadata-suggestions/specs/woo-metadata-suggestions/spec.md#requirement-a-field-with-one-lawful-value-for-this-officer-fills-itself-req-wms-004
 	 */
 	public function mayDeclare(string $schemaSlug): bool {
-		// The admission drops an empty slug, so no category declares ''.
-		if (trim($schemaSlug) === '') {
-			return false;
-		}
-
-		if ($this->categories !== null) {
-			return true;
-		}
-
-		foreach ($this->storedCategories() as $stored) {
-			foreach ((array)($stored['schemas'] ?? []) as $slug) {
-				if (is_string($slug) === true && trim($slug) === $schemaSlug) {
-					return true;
-				}
-			}
-		}
-
-		return false;
+		// The slugs are trimmed and non-empty, as the admission keeps them, so '' is never declared.
+		return in_array($schemaSlug, $this->storedSchemaSlugs(), true) === true;
 	}//end mayDeclare()
 
 	/**
@@ -357,20 +344,28 @@ class WooCategoryRegistry implements InformationCategoryRegistryInterface, Categ
 	 * @spec openspec/specs/woo-compliance/spec.md#requirement-a-category-names-the-schemas-its-sitemap-lists-req-wic-003
 	 */
 	public function mayDeclareAny(): bool {
-		if ($this->categories !== null) {
-			return true;
-		}
+		return $this->storedSchemaSlugs() !== [];
+	}//end mayDeclareAny()
 
+	/**
+	 * The trimmed, non-empty schema slugs the stored categories name.
+	 *
+	 * @return array<int, string> The slugs.
+	 *
+	 * @spec exclude Input normalisation for mayDeclare() and mayDeclareAny().
+	 */
+	private function storedSchemaSlugs(): array {
+		$slugs = [];
 		foreach ($this->storedCategories() as $stored) {
 			foreach ((array)($stored['schemas'] ?? []) as $slug) {
 				if (is_string($slug) === true && trim($slug) !== '') {
-					return true;
+					$slugs[] = trim($slug);
 				}
 			}
 		}
 
-		return false;
-	}//end mayDeclareAny()
+		return $slugs;
+	}//end storedSchemaSlugs()
 
 	/**
 	 * The waardelijst member a stored category value publishes as.

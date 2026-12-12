@@ -516,7 +516,8 @@ class WooCategoryRegistryTest extends TestCase {
 		$this->assertTrue($registry->mayDeclare(schemaSlug: 'shadowed'));
 		$this->assertSame(['tender'], $registry->schemasFor(code: 'aanbestedingen'));
 		$this->assertSame([], $registry->schemasFor(code: 'infocat012'));
-		$this->assertTrue($registry->mayDeclare(schemaSlug: 'publication'));
+		// Building the set changes nothing: only a stored category names a schema.
+		$this->assertFalse($registry->mayDeclare(schemaSlug: 'publication'));
 		$this->assertTrue($registry->mayDeclareAny());
 	}
 
