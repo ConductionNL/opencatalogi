@@ -166,4 +166,22 @@ class OoapiMappingServiceTest extends TestCase {
 
 		$this->assertSame('plain-id-1', $resource['organizationId']);
 	}
+
+	/**
+	 * OpenRegister serialises a stored schema's `x-ooapi` under `configuration`
+	 * (it folds the register file's top-level annotation there); that form is
+	 * annotated too, with its resource type and mapping.
+	 *
+	 * @return void
+	 */
+	public function testAnnotationUnderConfigurationAsOpenRegisterStoresIt(): void {
+		$stored = ['id' => 151, 'configuration' => ['autoPublish' => false, 'x-ooapi' => ['resource' => 'course']]];
+		$this->assertTrue($this->service->isAnnotated($stored));
+		$this->assertSame('course', $this->service->resolveResourceType($stored));
+		$this->assertNull($this->service->resolveMapping($stored));
+
+		$mapped = ['configuration' => ['x-ooapi' => ['resource' => 'organization', 'mapping' => ['name' => 'title']]]];
+		$this->assertSame(['name' => 'title'], $this->service->resolveMapping($mapped));
+		$this->assertFalse($this->service->isAnnotated(['configuration' => ['autoPublish' => false]]));
+	}//end testAnnotationUnderConfigurationAsOpenRegisterStoresIt()
 }

@@ -174,7 +174,9 @@ class SchemaOrgService implements SchemaOrgServiceInterface {
 		}
 
 		try {
-			$marker = (string)($this->toArray(item: $schemaMapper->find($schemaId))['x-schema-org'] ?? '');
+			// OpenRegister stores the marker under configuration (it folds a top-level one there).
+			$schema = $this->toArray(item: $schemaMapper->find($schemaId));
+			$marker = (string)($schema['x-schema-org'] ?? ($schema['configuration']['x-schema-org'] ?? ''));
 		} catch (\Throwable $e) {
 			$this->logger->debug('[SchemaOrgService] Could not resolve schema marker', ['schema' => $schemaId, 'error' => $e->getMessage()]);
 			return self::DEFAULT_TYPE;

@@ -1,379 +1,2395 @@
 {
   "info": {
     "_postman_id": "opencatalogi-ooapi-catalog-publication",
-    "name": "OpenCatalogi - OOAPI 5.0 Catalog Publication API",
-    "description": "API-only contract tests for the OOAPI 5.0 (Open Onderwijs API) catalog-publication surface (ooapi-catalog-publication change, OOAPI-001..010). Covers the consumer-credential auth gate (anonymous 401, authenticated 200/404), organizations/programs/courses/offerings resource endpoints, offering nesting under a course, pagination envelope shape, the admin-only feed validation action, and the federation directory ooapiEndpoint advertisement. Per the Playwright-UI-only / Newman-API convention this surface has no browser UI and is asserted here.\n\nVariables:\n- baseUrl: instance base URL (default http://localhost:8080)\n- catalogSlug: an OOAPI-enabled catalog slug (set per environment)\n- ooapiUsername / ooapiPassword: a Nextcloud account authorized as an OOAPI consumer (app-password recommended, D3 — no bespoke credential framework)\n- adminUsername / adminPassword: a Nextcloud admin account, for the AuthorizedAdminSetting-gated validate action\n\nNote: the `course`/`program`/`offering` resources are materialized by a sibling OpenConnector Synchronization (not built in this change, OOAPI-003) — until that sync exists on an environment, list endpoints return an empty `items` array (still 200) rather than data. The 200/404/401/403 contract asserted here holds regardless.",
+    "name": "OpenCatalogi — OOAPI 5.0 catalog publication (OOAPI-001..010)",
+    "description": "The per-catalogue OOAPI 5.0 feed against an OOAPI-enabled catalogue with one course and a catalogue without OOAPI, both seeded by this collection. The organisation resource stays empty: the catalogue owner lives in OpenRegister's directory/nc-organisation schema, which carries no x-ooapi annotation (README.md).",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
-  "variable": [
-    { "key": "baseUrl", "value": "http://localhost:8080" },
-    { "key": "catalogSlug", "value": "hva-onderwijs" },
-    { "key": "ooapiUsername", "value": "admin" },
-    { "key": "ooapiPassword", "value": "admin" },
-    { "key": "adminUsername", "value": "admin" },
-    { "key": "adminPassword", "value": "admin" }
-  ],
   "item": [
     {
-      "name": "OOAPI-008 Anonymous request is rejected (401)",
-      "request": {
-        "method": "GET",
-        "header": [],
-        "url": {
-          "raw": "{{baseUrl}}/apps/opencatalogi/api/catalogs/{{catalogSlug}}/ooapi/v5/courses",
-          "host": ["{{baseUrl}}"],
-          "path": ["apps", "opencatalogi", "api", "catalogs", "{{catalogSlug}}", "ooapi", "v5", "courses"]
-        }
-      },
-      "event": [
+      "name": "00 setup",
+      "item": [
         {
-          "listen": "test",
-          "script": {
-            "type": "text/javascript",
-            "exec": [
-              "pm.test('401 Unauthorized (or 404 for a genuinely unknown catalog before auth is even relevant)', () => pm.expect([401, 404].includes(pm.response.code), '401 Unauthorized (or 404 for a genuinely unknown catalog before auth is even relevant)').to.be.true);",
-              "pm.test('never 200 with resource data', () => pm.expect(pm.response.code !== 200, 'never 200 with resource data').to.be.true);"
-            ]
-          }
-        }
-      ]
-    },
-    {
-      "name": "OOAPI-001/OOAPI-007 Courses list (authenticated, paginated)",
-      "request": {
-        "method": "GET",
-        "header": [],
-        "auth": {
-          "type": "basic",
-          "basic": [
-            { "key": "username", "value": "{{ooapiUsername}}" },
-            { "key": "password", "value": "{{ooapiPassword}}" }
+          "name": "create the non-admin test user",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "OCS-APIRequest",
+                "value": "true"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/ocs/v2.php/cloud/users?format=json",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "ocs",
+                "v2.php",
+                "cloud",
+                "users"
+              ],
+              "query": [
+                {
+                  "key": "format",
+                  "value": "json"
+                }
+              ]
+            },
+            "auth": {
+              "type": "basic",
+              "basic": [
+                {
+                  "key": "username",
+                  "value": "{{admin_user}}",
+                  "type": "string"
+                },
+                {
+                  "key": "password",
+                  "value": "{{admin_password}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"userid\": \"{{user_name}}\", \"password\": \"{{user_password}}\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('the non-admin user exists (created now or by an earlier run)', function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 400]);",
+                  "    pm.expect([100, 200, 102]).to.include(pm.response.json().ocs.meta.statuscode);",
+                  "});"
+                ]
+              }
+            }
           ]
         },
-        "url": {
-          "raw": "{{baseUrl}}/apps/opencatalogi/api/catalogs/{{catalogSlug}}/ooapi/v5/courses?pageNumber=1&pageSize=50",
-          "host": ["{{baseUrl}}"],
-          "path": ["apps", "opencatalogi", "api", "catalogs", "{{catalogSlug}}", "ooapi", "v5", "courses"],
-          "query": [
-            { "key": "pageNumber", "value": "1" },
-            { "key": "pageSize", "value": "50" }
-          ]
-        }
-      },
-      "event": [
         {
-          "listen": "test",
-          "script": {
-            "type": "text/javascript",
-            "exec": [
-              "pm.test('200 (enabled) or 404 (disabled/unknown) or 503 (register not configured yet)', () => pm.expect([200, 404, 503].includes(pm.response.code), '200 (enabled) or 404 (disabled/unknown) or 503 (register not configured yet)').to.be.true);",
-              "if (pm.response.code === 200) {",
-              "  const doc = pm.response.json();",
-              "  pm.test('has pageNumber/pageSize/hasNext/items envelope', () => pm.expect('pageNumber' in doc && 'pageSize' in doc && 'hasNext' in doc && Array.isArray(doc.items), 'has pageNumber/pageSize/hasNext/items envelope').to.be.true);",
-              "  pm.test('items never exceed the requested page size', () => pm.expect(doc.items.length <= 50, 'items never exceed the requested page size').to.be.true);",
-              "  pm.test('CORS allow-origin present', () => pm.expect(pm.response.headers.has('Access-Control-Allow-Origin'), 'CORS allow-origin present').to.be.true);",
-              "  if (doc.items.length > 0) {",
-              "    pm.test('course resource has courseId/code/name', () => pm.expect('courseId' in doc.items[0] && 'code' in doc.items[0] && 'name' in doc.items[0], 'course resource has courseId/code/name').to.be.true);",
-              "    pm.test('RIO identifier omitted, never null, when absent (OOAPI-005)', () => {",
-              "      const withoutRio = doc.items.find(c => c.rioOpleidingseenheidId === null);",
-              "      pm.expect(withoutRio === undefined, 'RIO identifier omitted, never null, when absent (OOAPI-005)').to.be.true;",
-              "    });",
-              "    pm.collectionVariables.set('firstCourseId', doc.items[0].courseId);",
-              "  }",
-              "}"
-            ]
-          }
-        }
-      ]
-    },
-    {
-      "name": "OOAPI-003 Single course by id (materialized or 404)",
-      "request": {
-        "method": "GET",
-        "header": [],
-        "auth": {
-          "type": "basic",
-          "basic": [
-            { "key": "username", "value": "{{ooapiUsername}}" },
-            { "key": "password", "value": "{{ooapiPassword}}" }
-          ]
-        },
-        "url": {
-          "raw": "{{baseUrl}}/apps/opencatalogi/api/catalogs/{{catalogSlug}}/ooapi/v5/courses/{{firstCourseId}}",
-          "host": ["{{baseUrl}}"],
-          "path": ["apps", "opencatalogi", "api", "catalogs", "{{catalogSlug}}", "ooapi", "v5", "courses", "{{firstCourseId}}"]
-        }
-      },
-      "event": [
-        {
-          "listen": "test",
-          "script": {
-            "type": "text/javascript",
-            "exec": [
-              "pm.test('200 or 404', () => pm.expect([200, 404, 503].includes(pm.response.code), '200 or 404').to.be.true);",
-              "if (pm.response.code === 200) {",
-              "  const doc = pm.response.json();",
-              "  pm.test('resource carries its own courseId', () => pm.expect(doc.courseId === pm.collectionVariables.get('firstCourseId'), 'resource carries its own courseId').to.be.true);",
-              "}"
-            ]
-          }
-        }
-      ]
-    },
-    {
-      "name": "OOAPI-001 Unknown course id returns 404",
-      "request": {
-        "method": "GET",
-        "header": [],
-        "auth": {
-          "type": "basic",
-          "basic": [
-            { "key": "username", "value": "{{ooapiUsername}}" },
-            { "key": "password", "value": "{{ooapiPassword}}" }
+          "name": "app password for {{admin_user}}",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "OCS-APIRequest",
+                "value": "true"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/ocs/v2.php/core/getapppassword?format=json",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "ocs",
+                "v2.php",
+                "core",
+                "getapppassword"
+              ],
+              "query": [
+                {
+                  "key": "format",
+                  "value": "json"
+                }
+              ]
+            },
+            "auth": {
+              "type": "basic",
+              "basic": [
+                {
+                  "key": "username",
+                  "value": "{{admin_user}}",
+                  "type": "string"
+                },
+                {
+                  "key": "password",
+                  "value": "{{admin_password}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('an app password is issued for {{admin_user}}', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    const pw = pm.response.json().ocs.data.apppassword;",
+                  "    pm.expect(pw).to.be.a('string').and.not.empty;",
+                  "    pm.collectionVariables.set('admin_token', pw);",
+                  "});"
+                ]
+              }
+            }
           ]
         },
-        "url": {
-          "raw": "{{baseUrl}}/apps/opencatalogi/api/catalogs/{{catalogSlug}}/ooapi/v5/courses/does-not-exist",
-          "host": ["{{baseUrl}}"],
-          "path": ["apps", "opencatalogi", "api", "catalogs", "{{catalogSlug}}", "ooapi", "v5", "courses", "does-not-exist"]
-        }
-      },
-      "event": [
         {
-          "listen": "test",
-          "script": {
-            "type": "text/javascript",
-            "exec": [
-              "pm.test('404 or 503 (register not configured)', () => pm.expect([404, 503].includes(pm.response.code), '404 or 503 (register not configured)').to.be.true);"
-            ]
-          }
+          "name": "app password for {{user_name}}",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "OCS-APIRequest",
+                "value": "true"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/ocs/v2.php/core/getapppassword?format=json",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "ocs",
+                "v2.php",
+                "core",
+                "getapppassword"
+              ],
+              "query": [
+                {
+                  "key": "format",
+                  "value": "json"
+                }
+              ]
+            },
+            "auth": {
+              "type": "basic",
+              "basic": [
+                {
+                  "key": "username",
+                  "value": "{{user_name}}",
+                  "type": "string"
+                },
+                {
+                  "key": "password",
+                  "value": "{{user_password}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('an app password is issued for {{user_name}}', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    const pw = pm.response.json().ocs.data.apppassword;",
+                  "    pm.expect(pw).to.be.a('string').and.not.empty;",
+                  "    pm.collectionVariables.set('user_token', pw);",
+                  "});"
+                ]
+              }
+            }
+          ]
         }
       ]
     },
     {
-      "name": "OOAPI-006 Course offerings list (nested under course)",
-      "request": {
-        "method": "GET",
-        "header": [],
-        "auth": {
-          "type": "basic",
-          "basic": [
-            { "key": "username", "value": "{{ooapiUsername}}" },
-            { "key": "password", "value": "{{ooapiPassword}}" }
+      "name": "10 seed an OOAPI catalogue with a course and a plain catalogue",
+      "item": [
+        {
+          "name": "look up the publication register",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "OCS-APIRequest",
+                "value": "true"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/index.php/apps/openregister/api/registers/publication",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "index.php",
+                "apps",
+                "openregister",
+                "api",
+                "registers",
+                "publication"
+              ]
+            },
+            "auth": {
+              "type": "basic",
+              "basic": [
+                {
+                  "key": "username",
+                  "value": "{{admin_user}}",
+                  "type": "string"
+                },
+                {
+                  "key": "password",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('run', String(Date.now()));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"answers 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"the register is OpenCatalogi's publication register\", function () {",
+                  "    const b = pm.response.json();",
+                  "    pm.expect(b.slug).to.eql('publication');",
+                  "    pm.collectionVariables.set('register_id', String(b.id));",
+                  "});"
+                ]
+              }
+            }
           ]
         },
-        "url": {
-          "raw": "{{baseUrl}}/apps/opencatalogi/api/catalogs/{{catalogSlug}}/ooapi/v5/courses/{{firstCourseId}}/offerings",
-          "host": ["{{baseUrl}}"],
-          "path": ["apps", "opencatalogi", "api", "catalogs", "{{catalogSlug}}", "ooapi", "v5", "courses", "{{firstCourseId}}", "offerings"]
-        }
-      },
-      "event": [
         {
-          "listen": "test",
-          "script": {
-            "type": "text/javascript",
-            "exec": [
-              "pm.test('200, 404 or 503', () => pm.expect([200, 404, 503].includes(pm.response.code), '200, 404 or 503').to.be.true);",
-              "if (pm.response.code === 200) {",
-              "  const doc = pm.response.json();",
-              "  pm.test('every returned offering references the requested course', () => pm.expect(doc.items.every(o => o.courseId === pm.collectionVariables.get('firstCourseId')), 'every returned offering references the requested course').to.be.true);",
-              "}"
-            ]
-          }
-        }
-      ]
-    },
-    {
-      "name": "OOAPI-001 Programs list (authenticated)",
-      "request": {
-        "method": "GET",
-        "header": [],
-        "auth": {
-          "type": "basic",
-          "basic": [
-            { "key": "username", "value": "{{ooapiUsername}}" },
-            { "key": "password", "value": "{{ooapiPassword}}" }
+          "name": "look up the publication schema",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "OCS-APIRequest",
+                "value": "true"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/index.php/apps/openregister/api/schemas/publication",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "index.php",
+                "apps",
+                "openregister",
+                "api",
+                "schemas",
+                "publication"
+              ]
+            },
+            "auth": {
+              "type": "basic",
+              "basic": [
+                {
+                  "key": "username",
+                  "value": "{{admin_user}}",
+                  "type": "string"
+                },
+                {
+                  "key": "password",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"answers 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"the schema is the publication schema\", function () {",
+                  "    const b = pm.response.json();",
+                  "    pm.expect(b.slug).to.eql('publication');",
+                  "    pm.collectionVariables.set('publication_schema_id', String(b.id));",
+                  "});"
+                ]
+              }
+            }
           ]
         },
-        "url": {
-          "raw": "{{baseUrl}}/apps/opencatalogi/api/catalogs/{{catalogSlug}}/ooapi/v5/programs",
-          "host": ["{{baseUrl}}"],
-          "path": ["apps", "opencatalogi", "api", "catalogs", "{{catalogSlug}}", "ooapi", "v5", "programs"]
-        }
-      },
-      "event": [
         {
-          "listen": "test",
-          "script": {
-            "type": "text/javascript",
-            "exec": [
-              "pm.test('200, 404 or 503', () => pm.expect([200, 404, 503].includes(pm.response.code), '200, 404 or 503').to.be.true);",
-              "if (pm.response.code === 200) {",
-              "  const doc = pm.response.json();",
-              "  pm.test('has pageNumber/pageSize/hasNext/items envelope', () => pm.expect('pageNumber' in doc && Array.isArray(doc.items), 'has pageNumber/pageSize/hasNext/items envelope').to.be.true);",
-              "}"
-            ]
-          }
-        }
-      ]
-    },
-    {
-      "name": "OOAPI-002 Organizations list renders the catalog's own owning Organisation live",
-      "request": {
-        "method": "GET",
-        "header": [],
-        "auth": {
-          "type": "basic",
-          "basic": [
-            { "key": "username", "value": "{{ooapiUsername}}" },
-            { "key": "password", "value": "{{ooapiPassword}}" }
+          "name": "read where courses are stored (OpenCatalogi settings)",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "OCS-APIRequest",
+                "value": "true"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/index.php/apps/opencatalogi/api/settings",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "index.php",
+                "apps",
+                "opencatalogi",
+                "api",
+                "settings"
+              ]
+            },
+            "auth": {
+              "type": "basic",
+              "basic": [
+                {
+                  "key": "username",
+                  "value": "{{admin_user}}",
+                  "type": "string"
+                },
+                {
+                  "key": "password",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"answers 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"the course register and schema are configured\", function () {",
+                  "    const c = pm.response.json().configuration;",
+                  "    pm.expect(String(c.ooapi_courses_register)).to.match(/^\\d+$/);",
+                  "    pm.expect(String(c.ooapi_courses_schema)).to.match(/^\\d+$/);",
+                  "    pm.collectionVariables.set('course_register', String(c.ooapi_courses_register));",
+                  "    pm.collectionVariables.set('course_schema', String(c.ooapi_courses_schema));",
+                  "});"
+                ]
+              }
+            }
           ]
         },
-        "url": {
-          "raw": "{{baseUrl}}/apps/opencatalogi/api/catalogs/{{catalogSlug}}/ooapi/v5/organizations",
-          "host": ["{{baseUrl}}"],
-          "path": ["apps", "opencatalogi", "api", "catalogs", "{{catalogSlug}}", "ooapi", "v5", "organizations"]
-        }
-      },
-      "event": [
         {
-          "listen": "test",
-          "script": {
-            "type": "text/javascript",
-            "exec": [
-              "pm.test('200, 404 or 503', () => pm.expect([200, 404, 503].includes(pm.response.code), '200, 404 or 503').to.be.true);",
-              "if (pm.response.code === 200) {",
-              "  const doc = pm.response.json();",
-              "  pm.test('0 or 1 organizations (the catalog\\'s own owning Organisation)', () => pm.expect(doc.items.length <= 1, '0 or 1 organizations (the catalog\\'s own owning Organisation)').to.be.true);",
-              "  if (doc.items.length === 1) {",
-              "    pm.test('organization has organizationId and name', () => pm.expect('organizationId' in doc.items[0] && 'name' in doc.items[0], 'organization has organizationId and name').to.be.true);",
-              "    pm.collectionVariables.set('firstOrganizationId', doc.items[0].organizationId);",
-              "  }",
-              "}"
-            ]
-          }
-        }
-      ]
-    },
-    {
-      "name": "OOAPI-002 Single organization by id",
-      "request": {
-        "method": "GET",
-        "header": [],
-        "auth": {
-          "type": "basic",
-          "basic": [
-            { "key": "username", "value": "{{ooapiUsername}}" },
-            { "key": "password", "value": "{{ooapiPassword}}" }
+          "name": "create the OOAPI catalogue of this run",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "OCS-APIRequest",
+                "value": "true"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/index.php/apps/openregister/api/objects/publication/catalog",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "index.php",
+                "apps",
+                "openregister",
+                "api",
+                "objects",
+                "publication",
+                "catalog"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"title\": \"Newman OOAPI {{run}}\", \"slug\": \"newman-ooapi-{{run}}\", \"summary\": \"Seeded by Newman\", \"registers\": [\"{{register_id}}\"], \"schemas\": [\"{{publication_schema_id}}\"], \"listed\": true, \"published\": \"2026-01-01T00:00:00+00:00\", \"hasOoapi\": true}"
+            },
+            "auth": {
+              "type": "basic",
+              "basic": [
+                {
+                  "key": "username",
+                  "value": "{{admin_user}}",
+                  "type": "string"
+                },
+                {
+                  "key": "password",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"answers 201\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "pm.test(\"the catalogue is stored with its slug\", function () {",
+                  "    const b = pm.response.json();",
+                  "    pm.expect(b.id).to.be.a('string').and.not.empty;",
+                  "    pm.expect(b.slug).to.eql('newman-ooapi-' + pm.collectionVariables.get('run'));",
+                  "    pm.collectionVariables.set('ooapi_catalog_id', b.id);",
+                  "    pm.collectionVariables.set('ooapi_catalog_slug', b.slug);",
+                  "});"
+                ]
+              }
+            }
           ]
         },
-        "url": {
-          "raw": "{{baseUrl}}/apps/opencatalogi/api/catalogs/{{catalogSlug}}/ooapi/v5/organizations/{{firstOrganizationId}}",
-          "host": ["{{baseUrl}}"],
-          "path": ["apps", "opencatalogi", "api", "catalogs", "{{catalogSlug}}", "ooapi", "v5", "organizations", "{{firstOrganizationId}}"]
-        }
-      },
-      "event": [
         {
-          "listen": "test",
-          "script": {
-            "type": "text/javascript",
-            "exec": [
-              "pm.test('200 or 404', () => pm.expect([200, 404, 503].includes(pm.response.code), '200 or 404').to.be.true);"
-            ]
-          }
-        }
-      ]
-    },
-    {
-      "name": "CORS preflight",
-      "request": {
-        "method": "OPTIONS",
-        "header": [],
-        "url": {
-          "raw": "{{baseUrl}}/apps/opencatalogi/api/catalogs/{{catalogSlug}}/ooapi/v5/courses",
-          "host": ["{{baseUrl}}"],
-          "path": ["apps", "opencatalogi", "api", "catalogs", "{{catalogSlug}}", "ooapi", "v5", "courses"]
-        }
-      },
-      "event": [
-        {
-          "listen": "test",
-          "script": {
-            "type": "text/javascript",
-            "exec": [
-              "pm.test('CORS headers present', () => pm.expect(pm.response.headers.has('Access-Control-Allow-Origin') && pm.response.headers.has('Access-Control-Allow-Methods'), 'CORS headers present').to.be.true);"
-            ]
-          }
-        }
-      ]
-    },
-    {
-      "name": "OOAPI-010 Validate OOAPI feed (admin-only, advisory)",
-      "request": {
-        "method": "GET",
-        "header": [],
-        "auth": {
-          "type": "basic",
-          "basic": [
-            { "key": "username", "value": "{{adminUsername}}" },
-            { "key": "password", "value": "{{adminPassword}}" }
+          "name": "create the plain catalogue of this run",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "OCS-APIRequest",
+                "value": "true"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/index.php/apps/openregister/api/objects/publication/catalog",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "index.php",
+                "apps",
+                "openregister",
+                "api",
+                "objects",
+                "publication",
+                "catalog"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"title\": \"Newman plain {{run}}\", \"slug\": \"newman-plain-{{run}}\", \"summary\": \"Seeded by Newman\", \"registers\": [\"{{register_id}}\"], \"schemas\": [\"{{publication_schema_id}}\"], \"listed\": true, \"published\": \"2026-01-01T00:00:00+00:00\"}"
+            },
+            "auth": {
+              "type": "basic",
+              "basic": [
+                {
+                  "key": "username",
+                  "value": "{{admin_user}}",
+                  "type": "string"
+                },
+                {
+                  "key": "password",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"answers 201\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "pm.test(\"the catalogue is stored with its slug\", function () {",
+                  "    const b = pm.response.json();",
+                  "    pm.expect(b.id).to.be.a('string').and.not.empty;",
+                  "    pm.expect(b.slug).to.eql('newman-plain-' + pm.collectionVariables.get('run'));",
+                  "    pm.collectionVariables.set('plain_catalog_id', b.id);",
+                  "    pm.collectionVariables.set('plain_catalog_slug', b.slug);",
+                  "});"
+                ]
+              }
+            }
           ]
         },
-        "url": {
-          "raw": "{{baseUrl}}/apps/opencatalogi/api/catalogs/{{catalogSlug}}/ooapi/validate",
-          "host": ["{{baseUrl}}"],
-          "path": ["apps", "opencatalogi", "api", "catalogs", "{{catalogSlug}}", "ooapi", "validate"]
-        }
-      },
-      "event": [
         {
-          "listen": "test",
-          "script": {
-            "type": "text/javascript",
-            "exec": [
-              "pm.test('200 or 404', () => pm.expect([200, 404].includes(pm.response.code), '200 or 404').to.be.true);",
-              "if (pm.response.code === 200) {",
-              "  const doc = pm.response.json();",
-              "  pm.test('has valid/violations shape', () => pm.expect('valid' in doc && Array.isArray(doc.violations), 'has valid/violations shape').to.be.true);",
-              "}"
-            ]
-          }
+          "name": "create a course in the OOAPI catalogue",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "OCS-APIRequest",
+                "value": "true"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/index.php/apps/openregister/api/objects/{{course_register}}/{{course_schema}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "index.php",
+                "apps",
+                "openregister",
+                "api",
+                "objects",
+                "{{course_register}}",
+                "{{course_schema}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"code\": \"NM-{{run}}\", \"name\": \"Newman course\", \"language\": \"nl-NL\", \"catalog\": \"{{ooapi_catalog_id}}\"}"
+            },
+            "auth": {
+              "type": "basic",
+              "basic": [
+                {
+                  "key": "username",
+                  "value": "{{admin_user}}",
+                  "type": "string"
+                },
+                {
+                  "key": "password",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"answers 201\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "pm.test(\"the course is stored in the catalogue\", function () {",
+                  "    const b = pm.response.json();",
+                  "    pm.expect(b.catalog).to.eql(pm.collectionVariables.get('ooapi_catalog_id'));",
+                  "    pm.collectionVariables.set('course_id', b.id);",
+                  "});"
+                ]
+              }
+            }
+          ]
         }
       ]
     },
     {
-      "name": "OOAPI-009 Directory advertises ooapiEndpoint for enabled catalogs",
-      "request": {
-        "method": "GET",
-        "header": [],
-        "url": {
-          "raw": "{{baseUrl}}/apps/opencatalogi/api/directory",
-          "host": ["{{baseUrl}}"],
-          "path": ["apps", "opencatalogi", "api", "directory"]
-        }
-      },
-      "event": [
+      "name": "20 OOAPI resources",
+      "item": [
         {
-          "listen": "test",
-          "script": {
-            "type": "text/javascript",
-            "exec": [
-              "pm.test('200 OK', () => pm.expect(pm.response.code === 200, '200 OK').to.be.true);",
-              "if (pm.response.code === 200) {",
-              "  const doc = pm.response.json();",
-              "  const listings = Array.isArray(doc) ? doc : (doc.results || doc.items || []);",
-              "  const ooapiEnabled = listings.find(l => l.catalogusId && l.ooapiEndpoint);",
-              "  pm.test('when present, ooapiEndpoint is an absolute URL under .../ooapi/v5', () => {",
-              "    if (!ooapiEnabled) { return; }",
-              "    pm.expect(/\\/ooapi\\/v5$/.test(ooapiEnabled.ooapiEndpoint), 'when present, ooapiEndpoint is an absolute URL under .../ooapi/v5').to.be.true;",
-              "  });",
-              "}"
-            ]
-          }
+          "name": "OOAPI-008 Anonymous request is rejected (401)",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "OCS-APIRequest",
+                "value": "true"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/index.php/apps/opencatalogi/api/catalogs/{{ooapi_catalog_slug}}/ooapi/v5/courses",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "index.php",
+                "apps",
+                "opencatalogi",
+                "api",
+                "catalogs",
+                "{{ooapi_catalog_slug}}",
+                "ooapi",
+                "v5",
+                "courses"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"answers 401 with a problem body naming \\\"Authentication required\\\"\", function () {",
+                  "    pm.response.to.have.status(401);",
+                  "    const b = pm.response.json();",
+                  "    pm.expect(b.status).to.eql(401);",
+                  "    pm.expect(b.detail).to.include(\"Authentication required\");",
+                  "});",
+                  "pm.test(\"never resource data\", function () {",
+                  "    pm.expect(pm.response.json()).to.not.have.property('items');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "OOAPI-001/OOAPI-007 Courses list (authenticated, paginated)",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "OCS-APIRequest",
+                "value": "true"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/index.php/apps/opencatalogi/api/catalogs/{{ooapi_catalog_slug}}/ooapi/v5/courses?pageNumber=1&pageSize=50",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "index.php",
+                "apps",
+                "opencatalogi",
+                "api",
+                "catalogs",
+                "{{ooapi_catalog_slug}}",
+                "ooapi",
+                "v5",
+                "courses"
+              ],
+              "query": [
+                {
+                  "key": "pageNumber",
+                  "value": "1"
+                },
+                {
+                  "key": "pageSize",
+                  "value": "50"
+                }
+              ]
+            },
+            "auth": {
+              "type": "basic",
+              "basic": [
+                {
+                  "key": "username",
+                  "value": "{{admin_user}}",
+                  "type": "string"
+                },
+                {
+                  "key": "password",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"answers 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"an OOAPI page\", function () {",
+                  "    const b = pm.response.json();",
+                  "    pm.expect(b.pageNumber).to.eql(1);",
+                  "    pm.expect(b.pageSize).to.eql(50);",
+                  "    pm.expect(b.hasNext).to.eql(false);",
+                  "    pm.expect(b.items).to.be.an('array');",
+                  "});",
+                  "pm.test(\"the seeded course is listed in its OOAPI shape\", function () {",
+                  "    const b = pm.response.json();",
+                  "    pm.expect(b.items.length).to.eql(1);",
+                  "    const c = b.items[0];",
+                  "    pm.expect(c.courseId).to.eql(pm.collectionVariables.get('course_id'));",
+                  "    pm.expect(c.code).to.eql('NM-' + pm.collectionVariables.get('run'));",
+                  "    pm.expect(c.name).to.eql('Newman course');",
+                  "    pm.expect(c.language).to.eql('nl-NL');",
+                  "    pm.expect(c).to.not.have.any.keys('@self', 'catalog', 'id');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "OOAPI-001 Courses list for a non-admin consumer",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "OCS-APIRequest",
+                "value": "true"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/index.php/apps/opencatalogi/api/catalogs/{{ooapi_catalog_slug}}/ooapi/v5/courses",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "index.php",
+                "apps",
+                "opencatalogi",
+                "api",
+                "catalogs",
+                "{{ooapi_catalog_slug}}",
+                "ooapi",
+                "v5",
+                "courses"
+              ]
+            },
+            "auth": {
+              "type": "basic",
+              "basic": [
+                {
+                  "key": "username",
+                  "value": "{{user_name}}",
+                  "type": "string"
+                },
+                {
+                  "key": "password",
+                  "value": "{{user_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"answers 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"the same course\", function () {",
+                  "    pm.expect(pm.response.json().items.map(i => i.courseId)).to.eql([pm.collectionVariables.get('course_id')]);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "OOAPI-007 a page size above the cap is clamped to 250",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "OCS-APIRequest",
+                "value": "true"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/index.php/apps/opencatalogi/api/catalogs/{{ooapi_catalog_slug}}/ooapi/v5/courses?pageSize=1000&pageNumber=0",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "index.php",
+                "apps",
+                "opencatalogi",
+                "api",
+                "catalogs",
+                "{{ooapi_catalog_slug}}",
+                "ooapi",
+                "v5",
+                "courses"
+              ],
+              "query": [
+                {
+                  "key": "pageSize",
+                  "value": "1000"
+                },
+                {
+                  "key": "pageNumber",
+                  "value": "0"
+                }
+              ]
+            },
+            "auth": {
+              "type": "basic",
+              "basic": [
+                {
+                  "key": "username",
+                  "value": "{{admin_user}}",
+                  "type": "string"
+                },
+                {
+                  "key": "password",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"answers 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"an OOAPI page\", function () {",
+                  "    const b = pm.response.json();",
+                  "    pm.expect(b.pageNumber).to.eql(1);",
+                  "    pm.expect(b.pageSize).to.eql(250);",
+                  "    pm.expect(b.hasNext).to.eql(false);",
+                  "    pm.expect(b.items).to.be.an('array');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "OOAPI-003 Single course by id",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "OCS-APIRequest",
+                "value": "true"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/index.php/apps/opencatalogi/api/catalogs/{{ooapi_catalog_slug}}/ooapi/v5/courses/{{course_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "index.php",
+                "apps",
+                "opencatalogi",
+                "api",
+                "catalogs",
+                "{{ooapi_catalog_slug}}",
+                "ooapi",
+                "v5",
+                "courses",
+                "{{course_id}}"
+              ]
+            },
+            "auth": {
+              "type": "basic",
+              "basic": [
+                {
+                  "key": "username",
+                  "value": "{{admin_user}}",
+                  "type": "string"
+                },
+                {
+                  "key": "password",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"answers 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"the course in its OOAPI shape\", function () {",
+                  "    const c = pm.response.json();",
+                  "    pm.expect(c.courseId).to.eql(pm.collectionVariables.get('course_id'));",
+                  "    pm.expect(c.code).to.eql('NM-' + pm.collectionVariables.get('run'));",
+                  "    pm.expect(c.name).to.eql('Newman course');",
+                  "    pm.expect(c.language).to.eql('nl-NL');",
+                  "    pm.expect(c).to.not.have.any.keys('@self', 'catalog', 'id');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "OOAPI-001 Unknown course id returns 404",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "OCS-APIRequest",
+                "value": "true"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/index.php/apps/opencatalogi/api/catalogs/{{ooapi_catalog_slug}}/ooapi/v5/courses/does-not-exist",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "index.php",
+                "apps",
+                "opencatalogi",
+                "api",
+                "catalogs",
+                "{{ooapi_catalog_slug}}",
+                "ooapi",
+                "v5",
+                "courses",
+                "does-not-exist"
+              ]
+            },
+            "auth": {
+              "type": "basic",
+              "basic": [
+                {
+                  "key": "username",
+                  "value": "{{admin_user}}",
+                  "type": "string"
+                },
+                {
+                  "key": "password",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"answers 404 with a problem body naming \\\"Course not found\\\"\", function () {",
+                  "    pm.response.to.have.status(404);",
+                  "    const b = pm.response.json();",
+                  "    pm.expect(b.status).to.eql(404);",
+                  "    pm.expect(b.detail).to.include(\"Course not found\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "OOAPI-006 Course offerings list (nested under course)",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "OCS-APIRequest",
+                "value": "true"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/index.php/apps/opencatalogi/api/catalogs/{{ooapi_catalog_slug}}/ooapi/v5/courses/{{course_id}}/offerings",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "index.php",
+                "apps",
+                "opencatalogi",
+                "api",
+                "catalogs",
+                "{{ooapi_catalog_slug}}",
+                "ooapi",
+                "v5",
+                "courses",
+                "{{course_id}}",
+                "offerings"
+              ]
+            },
+            "auth": {
+              "type": "basic",
+              "basic": [
+                {
+                  "key": "username",
+                  "value": "{{admin_user}}",
+                  "type": "string"
+                },
+                {
+                  "key": "password",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"answers 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"an OOAPI page\", function () {",
+                  "    const b = pm.response.json();",
+                  "    pm.expect(b.pageNumber).to.eql(1);",
+                  "    pm.expect(b.pageSize).to.eql(50);",
+                  "    pm.expect(b.hasNext).to.eql(false);",
+                  "    pm.expect(b.items).to.be.an('array');",
+                  "});",
+                  "pm.test(\"the course has no offerings\", function () {",
+                  "    pm.expect(pm.response.json().items).to.eql([]);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "OOAPI-001 Programs list (authenticated)",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "OCS-APIRequest",
+                "value": "true"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/index.php/apps/opencatalogi/api/catalogs/{{ooapi_catalog_slug}}/ooapi/v5/programs",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "index.php",
+                "apps",
+                "opencatalogi",
+                "api",
+                "catalogs",
+                "{{ooapi_catalog_slug}}",
+                "ooapi",
+                "v5",
+                "programs"
+              ]
+            },
+            "auth": {
+              "type": "basic",
+              "basic": [
+                {
+                  "key": "username",
+                  "value": "{{admin_user}}",
+                  "type": "string"
+                },
+                {
+                  "key": "password",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"answers 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"an OOAPI page\", function () {",
+                  "    const b = pm.response.json();",
+                  "    pm.expect(b.pageNumber).to.eql(1);",
+                  "    pm.expect(b.pageSize).to.eql(50);",
+                  "    pm.expect(b.hasNext).to.eql(false);",
+                  "    pm.expect(b.items).to.be.an('array');",
+                  "});",
+                  "pm.test(\"the catalogue has no programs\", function () {",
+                  "    pm.expect(pm.response.json().items).to.eql([]);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "OOAPI-002 Organizations list",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "OCS-APIRequest",
+                "value": "true"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/index.php/apps/opencatalogi/api/catalogs/{{ooapi_catalog_slug}}/ooapi/v5/organizations",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "index.php",
+                "apps",
+                "opencatalogi",
+                "api",
+                "catalogs",
+                "{{ooapi_catalog_slug}}",
+                "ooapi",
+                "v5",
+                "organizations"
+              ]
+            },
+            "auth": {
+              "type": "basic",
+              "basic": [
+                {
+                  "key": "username",
+                  "value": "{{admin_user}}",
+                  "type": "string"
+                },
+                {
+                  "key": "password",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"answers 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"an OOAPI page\", function () {",
+                  "    const b = pm.response.json();",
+                  "    pm.expect(b.pageNumber).to.eql(1);",
+                  "    pm.expect(b.items).to.be.an('array');",
+                  "    pm.expect(b.pageSize).to.eql(b.items.length);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "OOAPI-002 Unknown organization id returns 404",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "OCS-APIRequest",
+                "value": "true"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/index.php/apps/opencatalogi/api/catalogs/{{ooapi_catalog_slug}}/ooapi/v5/organizations/00000000-0000-4000-8000-000000000000",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "index.php",
+                "apps",
+                "opencatalogi",
+                "api",
+                "catalogs",
+                "{{ooapi_catalog_slug}}",
+                "ooapi",
+                "v5",
+                "organizations",
+                "00000000-0000-4000-8000-000000000000"
+              ]
+            },
+            "auth": {
+              "type": "basic",
+              "basic": [
+                {
+                  "key": "username",
+                  "value": "{{admin_user}}",
+                  "type": "string"
+                },
+                {
+                  "key": "password",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"answers 404 with a problem body naming \\\"Organization not found\\\"\", function () {",
+                  "    pm.response.to.have.status(404);",
+                  "    const b = pm.response.json();",
+                  "    pm.expect(b.status).to.eql(404);",
+                  "    pm.expect(b.detail).to.include(\"Organization not found\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "CORS preflight",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "request": {
+            "method": "OPTIONS",
+            "header": [
+              {
+                "key": "OCS-APIRequest",
+                "value": "true"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "https://ooapi-consumer.example"
+              },
+              {
+                "key": "Access-Control-Request-Method",
+                "value": "GET"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/index.php/apps/opencatalogi/api/catalogs/{{ooapi_catalog_slug}}/ooapi/v5/courses",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "index.php",
+                "apps",
+                "opencatalogi",
+                "api",
+                "catalogs",
+                "{{ooapi_catalog_slug}}",
+                "ooapi",
+                "v5",
+                "courses"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"preflight succeeds\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 204]);",
+                  "});",
+                  "pm.test(\"CORS headers present\", function () {",
+                  "    pm.expect(pm.response.headers.has('Access-Control-Allow-Origin')).to.be.true;",
+                  "    pm.expect(pm.response.headers.get('Access-Control-Allow-Methods') || '').to.include('GET');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "OOAPI-010 Validate OOAPI feed (admin-only, advisory)",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "OCS-APIRequest",
+                "value": "true"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/index.php/apps/opencatalogi/api/catalogs/{{ooapi_catalog_slug}}/ooapi/validate",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "index.php",
+                "apps",
+                "opencatalogi",
+                "api",
+                "catalogs",
+                "{{ooapi_catalog_slug}}",
+                "ooapi",
+                "validate"
+              ]
+            },
+            "auth": {
+              "type": "basic",
+              "basic": [
+                {
+                  "key": "username",
+                  "value": "{{admin_user}}",
+                  "type": "string"
+                },
+                {
+                  "key": "password",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"answers 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"the report names the catalogue and lists its violations\", function () {",
+                  "    const b = pm.response.json();",
+                  "    pm.expect(b.catalogSlug).to.eql(pm.collectionVariables.get('ooapi_catalog_slug'));",
+                  "    pm.expect(b.valid).to.be.a('boolean');",
+                  "    pm.expect(b.violations).to.be.an('array');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "OOAPI-010 Validate is refused for a non-admin",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "OCS-APIRequest",
+                "value": "true"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/index.php/apps/opencatalogi/api/catalogs/{{ooapi_catalog_slug}}/ooapi/validate",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "index.php",
+                "apps",
+                "opencatalogi",
+                "api",
+                "catalogs",
+                "{{ooapi_catalog_slug}}",
+                "ooapi",
+                "validate"
+              ]
+            },
+            "auth": {
+              "type": "basic",
+              "basic": [
+                {
+                  "key": "username",
+                  "value": "{{user_name}}",
+                  "type": "string"
+                },
+                {
+                  "key": "password",
+                  "value": "{{user_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"answers 403 with a problem body naming \\\"must be an admin\\\"\", function () {",
+                  "    pm.response.to.have.status(403);",
+                  "    const b = pm.response.json();",
+                  "    pm.expect(b.status).to.eql(403);",
+                  "    pm.expect(b.message).to.include(\"must be an admin\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "OOAPI-010 Validate is refused for an anonymous caller",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "OCS-APIRequest",
+                "value": "true"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/index.php/apps/opencatalogi/api/catalogs/{{ooapi_catalog_slug}}/ooapi/validate",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "index.php",
+                "apps",
+                "opencatalogi",
+                "api",
+                "catalogs",
+                "{{ooapi_catalog_slug}}",
+                "ooapi",
+                "validate"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"answers 401 for an anonymous caller\", function () {",
+                  "    pm.response.to.have.status(401);",
+                  "    pm.expect(pm.response.json().message || pm.response.json().detail).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "OOAPI-001 a catalogue without OOAPI answers 404",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "OCS-APIRequest",
+                "value": "true"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/index.php/apps/opencatalogi/api/catalogs/{{plain_catalog_slug}}/ooapi/v5/courses",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "index.php",
+                "apps",
+                "opencatalogi",
+                "api",
+                "catalogs",
+                "{{plain_catalog_slug}}",
+                "ooapi",
+                "v5",
+                "courses"
+              ]
+            },
+            "auth": {
+              "type": "basic",
+              "basic": [
+                {
+                  "key": "username",
+                  "value": "{{admin_user}}",
+                  "type": "string"
+                },
+                {
+                  "key": "password",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"answers 404 with a problem body naming \\\"OOAPI 5.0 publication is not enabled for this catalog\\\"\", function () {",
+                  "    pm.response.to.have.status(404);",
+                  "    const b = pm.response.json();",
+                  "    pm.expect(b.status).to.eql(404);",
+                  "    pm.expect(b.detail).to.include(\"OOAPI 5.0 publication is not enabled for this catalog\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "OOAPI-001 an unknown catalogue answers 404",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "OCS-APIRequest",
+                "value": "true"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/index.php/apps/opencatalogi/api/catalogs/newman-ooapi-missing-catalogue/ooapi/v5/courses",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "index.php",
+                "apps",
+                "opencatalogi",
+                "api",
+                "catalogs",
+                "newman-ooapi-missing-catalogue",
+                "ooapi",
+                "v5",
+                "courses"
+              ]
+            },
+            "auth": {
+              "type": "basic",
+              "basic": [
+                {
+                  "key": "username",
+                  "value": "{{admin_user}}",
+                  "type": "string"
+                },
+                {
+                  "key": "password",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"answers 404 with a problem body naming \\\"Catalog not found\\\"\", function () {",
+                  "    pm.response.to.have.status(404);",
+                  "    const b = pm.response.json();",
+                  "    pm.expect(b.status).to.eql(404);",
+                  "    pm.expect(b.detail).to.include(\"Catalog not found\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "OOAPI-009 Directory advertises ooapiEndpoint for enabled catalogs",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "OCS-APIRequest",
+                "value": "true"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/index.php/apps/opencatalogi/api/directory?_limit=1000",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "index.php",
+                "apps",
+                "opencatalogi",
+                "api",
+                "directory"
+              ],
+              "query": [
+                {
+                  "key": "_limit",
+                  "value": "1000"
+                }
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"answers 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"the OOAPI catalogue advertises its endpoint, the plain one none\", function () {",
+                  "    const s = JSON.stringify(pm.response.json());",
+                  "    const slug = pm.collectionVariables.get('ooapi_catalog_slug');",
+                  "    pm.expect(s).to.match(new RegExp('\"ooapiEndpoint\":\"https?:[^\"]*/apps/opencatalogi/api/catalogs/' + slug + '/ooapi/v5\"'));",
+                  "    pm.expect(s).to.not.include('/catalogs/' + pm.collectionVariables.get('plain_catalog_slug') + '/ooapi/v5');",
+                  "});"
+                ]
+              }
+            }
+          ]
         }
       ]
+    },
+    {
+      "name": "30 cleanup",
+      "item": [
+        {
+          "name": "delete the course",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "OCS-APIRequest",
+                "value": "true"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/index.php/apps/openregister/api/objects/{{course_register}}/{{course_schema}}/{{course_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "index.php",
+                "apps",
+                "openregister",
+                "api",
+                "objects",
+                "{{course_register}}",
+                "{{course_schema}}",
+                "{{course_id}}"
+              ]
+            },
+            "auth": {
+              "type": "basic",
+              "basic": [
+                {
+                  "key": "username",
+                  "value": "{{admin_user}}",
+                  "type": "string"
+                },
+                {
+                  "key": "password",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"answers 204 or 200\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 204]);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "OOAPI-003 the deleted course answers 404",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "OCS-APIRequest",
+                "value": "true"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/index.php/apps/opencatalogi/api/catalogs/{{ooapi_catalog_slug}}/ooapi/v5/courses/{{course_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "index.php",
+                "apps",
+                "opencatalogi",
+                "api",
+                "catalogs",
+                "{{ooapi_catalog_slug}}",
+                "ooapi",
+                "v5",
+                "courses",
+                "{{course_id}}"
+              ]
+            },
+            "auth": {
+              "type": "basic",
+              "basic": [
+                {
+                  "key": "username",
+                  "value": "{{admin_user}}",
+                  "type": "string"
+                },
+                {
+                  "key": "password",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"answers 404 with a problem body naming \\\"Course not found\\\"\", function () {",
+                  "    pm.response.to.have.status(404);",
+                  "    const b = pm.response.json();",
+                  "    pm.expect(b.status).to.eql(404);",
+                  "    pm.expect(b.detail).to.include(\"Course not found\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "delete the plain catalogue",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "OCS-APIRequest",
+                "value": "true"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/index.php/apps/openregister/api/objects/publication/catalog/{{plain_catalog_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "index.php",
+                "apps",
+                "openregister",
+                "api",
+                "objects",
+                "publication",
+                "catalog",
+                "{{plain_catalog_id}}"
+              ]
+            },
+            "auth": {
+              "type": "basic",
+              "basic": [
+                {
+                  "key": "username",
+                  "value": "{{admin_user}}",
+                  "type": "string"
+                },
+                {
+                  "key": "password",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"answers 204 or 200\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 204]);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "delete the OOAPI catalogue",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "OCS-APIRequest",
+                "value": "true"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/index.php/apps/openregister/api/objects/publication/catalog/{{ooapi_catalog_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "index.php",
+                "apps",
+                "openregister",
+                "api",
+                "objects",
+                "publication",
+                "catalog",
+                "{{ooapi_catalog_id}}"
+              ]
+            },
+            "auth": {
+              "type": "basic",
+              "basic": [
+                {
+                  "key": "username",
+                  "value": "{{admin_user}}",
+                  "type": "string"
+                },
+                {
+                  "key": "password",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"answers 204 or 200\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 204]);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "the removed OOAPI catalogue answers 404",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "OCS-APIRequest",
+                "value": "true"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/index.php/apps/opencatalogi/api/catalogs/{{ooapi_catalog_slug}}/ooapi/v5/courses",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "index.php",
+                "apps",
+                "opencatalogi",
+                "api",
+                "catalogs",
+                "{{ooapi_catalog_slug}}",
+                "ooapi",
+                "v5",
+                "courses"
+              ]
+            },
+            "auth": {
+              "type": "basic",
+              "basic": [
+                {
+                  "key": "username",
+                  "value": "{{admin_user}}",
+                  "type": "string"
+                },
+                {
+                  "key": "password",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"answers 404 with a problem body naming \\\"Catalog not found\\\"\", function () {",
+                  "    pm.response.to.have.status(404);",
+                  "    const b = pm.response.json();",
+                  "    pm.expect(b.status).to.eql(404);",
+                  "    pm.expect(b.detail).to.include(\"Catalog not found\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "99 teardown",
+      "item": [
+        {
+          "name": "revoke the app password of {{admin_user}}",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "OCS-APIRequest",
+                "value": "true"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/ocs/v2.php/core/apppassword?format=json",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "ocs",
+                "v2.php",
+                "core",
+                "apppassword"
+              ],
+              "query": [
+                {
+                  "key": "format",
+                  "value": "json"
+                }
+              ]
+            },
+            "auth": {
+              "type": "basic",
+              "basic": [
+                {
+                  "key": "username",
+                  "value": "{{admin_user}}",
+                  "type": "string"
+                },
+                {
+                  "key": "password",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('the app password is revoked', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"the body has the recorded shape\", function () {",
+                  "    if (pm.response.code !== 200) { return; }",
+                  "    const b = pm.response.json();",
+                  "    pm.expect(b.ocs.meta).to.be.an('object');",
+                  "    pm.expect(b.ocs.meta.status).to.eql(\"ok\");",
+                  "    pm.expect(b.ocs.meta.statuscode).to.eql(200);",
+                  "    pm.expect(b.ocs.meta.message).to.be.a('string').and.not.empty;",
+                  "    pm.expect(b.ocs.data).to.be.an(\"array\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "revoke the app password of {{user_name}}",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "OCS-APIRequest",
+                "value": "true"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/ocs/v2.php/core/apppassword?format=json",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "ocs",
+                "v2.php",
+                "core",
+                "apppassword"
+              ],
+              "query": [
+                {
+                  "key": "format",
+                  "value": "json"
+                }
+              ]
+            },
+            "auth": {
+              "type": "basic",
+              "basic": [
+                {
+                  "key": "username",
+                  "value": "{{user_name}}",
+                  "type": "string"
+                },
+                {
+                  "key": "password",
+                  "value": "{{user_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('the app password is revoked', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"the body has the recorded shape\", function () {",
+                  "    if (pm.response.code !== 200) { return; }",
+                  "    const b = pm.response.json();",
+                  "    pm.expect(b.ocs.meta).to.be.an('object');",
+                  "    pm.expect(b.ocs.meta.status).to.eql(\"ok\");",
+                  "    pm.expect(b.ocs.meta.statuscode).to.eql(200);",
+                  "    pm.expect(b.ocs.meta.message).to.be.a('string').and.not.empty;",
+                  "    pm.expect(b.ocs.data).to.be.an(\"array\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://localhost:8080"
+    },
+    {
+      "key": "admin_user",
+      "value": "admin"
+    },
+    {
+      "key": "admin_password",
+      "value": "admin"
+    },
+    {
+      "key": "user_name",
+      "value": "newman-reach-user"
+    },
+    {
+      "key": "user_password",
+      "value": "Newman-Reach-User-2026!"
+    },
+    {
+      "key": "admin_token",
+      "value": ""
+    },
+    {
+      "key": "user_token",
+      "value": ""
+    },
+    {
+      "key": "run",
+      "value": ""
+    },
+    {
+      "key": "register_id",
+      "value": ""
+    },
+    {
+      "key": "publication_schema_id",
+      "value": ""
+    },
+    {
+      "key": "ooapi_catalog_id",
+      "value": ""
+    },
+    {
+      "key": "ooapi_catalog_slug",
+      "value": ""
+    },
+    {
+      "key": "plain_catalog_id",
+      "value": ""
+    },
+    {
+      "key": "plain_catalog_slug",
+      "value": ""
+    },
+    {
+      "key": "course_register",
+      "value": ""
+    },
+    {
+      "key": "course_schema",
+      "value": ""
+    },
+    {
+      "key": "course_id",
+      "value": ""
     }
   ]
 }

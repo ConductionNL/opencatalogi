@@ -49,6 +49,24 @@ class OoapiMappingService {
 	private const ENVELOPE_FIELDS = ['@self', 'id', 'catalog'];
 
 	/**
+	 * The schema's `x-ooapi` annotation: top-level, or under `configuration`.
+	 *
+	 * OpenRegister folds a top-level `x-ooapi` into the schema's configuration
+	 * when it stores the schema, the way it folds `x-schema-org`, so a stored
+	 * schema serialises it as `configuration['x-ooapi']`; the register file and
+	 * a schema array built in code carry it at the top level.
+	 *
+	 * @param array<string, mixed>|null $schema The OpenRegister schema array (jsonSerialize shape).
+	 *
+	 * @return mixed The annotation, or null when the schema declares none.
+	 *
+	 * @spec openspec/specs/ooapi-catalog-publication/spec.md#requirement-schema-driven-x-ooapi-mapping-annotation-no-php-hardcoded-resource-shape-ooapi-004
+	 */
+	private static function annotation(?array $schema): mixed {
+		return ($schema['x-ooapi'] ?? ($schema['configuration']['x-ooapi'] ?? null));
+	}//end annotation()
+
+	/**
 	 * Determine whether a schema declares an `x-ooapi` annotation at all.
 	 *
 	 * A schema without this annotation MUST NOT be offered as an OOAPI
@@ -61,7 +79,7 @@ class OoapiMappingService {
 	 * @spec openspec/specs/ooapi-catalog-publication/spec.md#requirement-schema-driven-x-ooapi-mapping-annotation-no-php-hardcoded-resource-shape-ooapi-004
 	 */
 	public function isAnnotated(?array $schema): bool {
-		$annotation = ($schema['x-ooapi'] ?? null);
+		$annotation = self::annotation(schema: $schema);
 		return (is_array($annotation) === true && isset($annotation['resource']) === true && $annotation['resource'] !== '');
 	}//end isAnnotated()
 
@@ -80,7 +98,7 @@ class OoapiMappingService {
 			return null;
 		}
 
-		return (string)$schema['x-ooapi']['resource'];
+		return (string)self::annotation(schema: $schema)['resource'];
 	}//end resolveResourceType()
 
 	/**
@@ -104,7 +122,7 @@ class OoapiMappingService {
 			return null;
 		}
 
-		$mapping = ($schema['x-ooapi']['mapping'] ?? null);
+		$mapping = (self::annotation(schema: $schema)['mapping'] ?? null);
 		if (is_array($mapping) === true && empty($mapping) === false) {
 			return $mapping;
 		}

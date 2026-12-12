@@ -226,6 +226,29 @@ class SchemaOrgServiceTest extends TestCase {
 	}//end testMarkerTypeStripsCurie()
 
 	/**
+	 * OpenRegister serialises a stored schema's marker under `configuration`
+	 * (it folds the register file's top-level marker there); that marker is read
+	 * too, not silently replaced by the CreativeWork default.
+	 *
+	 * @return void
+	 */
+	public function testMarkerTypeReadsTheConfigurationAsOpenRegisterStoresIt(): void {
+		$this->services['OCA\OpenRegister\Db\SchemaMapper'] = new class {
+			/**
+			 * @param int|string $id
+			 *
+			 * @return array<string, mixed>
+			 */
+			public function find(int|string $id): array {
+				return ['id' => 11, 'title' => 'Dataset', 'configuration' => ['autoPublish' => false, 'x-schema-org' => 'schema:Dataset']];
+			}
+		};
+
+		$this->assertSame('Dataset', $this->service()->markerTypeForSchema(11));
+
+	}//end testMarkerTypeReadsTheConfigurationAsOpenRegisterStoresIt()
+
+	/**
 	 * A non-elected catalog renders the publication with its marker type and no
 	 * dataset-only fields.
 	 *

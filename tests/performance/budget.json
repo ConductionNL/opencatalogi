@@ -175,6 +175,24 @@
 			"budgetMs": 120,
 			"reason": "Newman cleanup only: OpenRegister deletes the seeded object; not an opencatalogi route; measured 141-224 ms at the 300 ms PR budget (opencatalogi-api-flows, 6 runs, 7 Dec 2026, NC34+PG16 php -S). Needs a speed pass.",
 			"expires": "2027-03-01"
+		},
+		{
+			"request": "SDD-001 Publication as schema.org JSON-LD (Accept header)",
+			"budgetMs": 200,
+			"reason": "First measured 12 Dec 2026, when structured-data-discoverability started seeding a publication (it only reached 404s before): 350-480 ms over 3 runs at the 300 ms PR budget (NC34+PG16 php -S). Needs a speed pass.",
+			"expires": "2027-03-01"
+		},
+		{
+			"request": "SDD-001 Publication as schema.org JSON-LD (?format=schema fallback)",
+			"budgetMs": 200,
+			"reason": "The same rendering as the Accept-header request, selected by the query parameter.",
+			"expires": "2027-03-01"
+		},
+		{
+			"request": "GET /index.php/apps/opencatalogi/api/catalogs/*/ooapi/v5/courses/*",
+			"budgetMs": 150,
+			"reason": "First measured 12 Dec 2026, when ooapi-catalog-publication started seeding a course: the single-course read answers its not-found path (an unknown or just-deleted id) in 270-345 ms over 3 runs at the 300 ms PR budget (NC34+PG16 php -S); a live course stays under it. Needs a speed pass.",
+			"expires": "2027-03-01"
 		}
 	]
 }

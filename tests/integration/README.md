@@ -76,6 +76,33 @@ OpenRegister main: 76 requests, 136 assertions, green 3 times with the
 - Deleting a listing that was already deleted answers 200 "Listing removed"
   again (the made-up id answers 404).
 
+## Feature collections that seed their own catalogue
+
+`structured-data-discoverability`, `diwoo-tooi-vocabulary-binding` and `ooapi-catalog-publication` used to call
+catalogues CI never creates (`woo-besluiten`, `hva-onderwijs`, `open-data`), so every request took its "or 404 / or 400"
+branch and no success path ran. Since 12 Dec 2026 each seeds what it reads (setup and teardown as in
+`opencatalogi-api-flows`, a per-run suffix on every slug) and removes it again:
+
+- **structured-data-discoverability**: a catalogue and a draft publication. The publication renders as a schema.org
+  `CreativeWork` (Accept header and `?format=schema`) for the admin; an anonymous reader gets 404, and the catalogue's
+  anonymous `DataCatalog` does not list the draft. Unknown publication and unknown catalogue answer 404.
+- **diwoo-tooi-vocabulary-binding**: a catalogue with `hasWooSitemap`, a plain catalogue and a draft. The DIWOO sitemap
+  answers an XML urlset without the draft; the validator answers the admin a report and refuses a non-admin (403) and an
+  anonymous caller (401); an unknown category code, the plain catalogue and an unknown catalogue each answer 400.
+- **ooapi-catalog-publication**: a catalogue with `hasOoapi`, a plain catalogue and one course. The course is listed and
+  read in its OOAPI shape by the admin and by a non-admin consumer, an anonymous caller gets 401, a page size of 1000 is
+  clamped to 250, unknown course and organisation ids answer 404, the plain and unknown catalogues answer 404, the
+  directory advertises the endpoint of the OOAPI catalogue only, and the validator refuses non-admin and anonymous calls.
+  Seeding the course found that no OOAPI list had ever shown one: OpenRegister dropped the schemas' `x-ooapi`
+  annotation (fixed in openregister `TopLevelAnnotationFold`, read from `configuration` here).
+
+Not seeded, so not asserted: the elected `Dataset` shape with a `DataDownload` (SDD-003) and a sitemap entry for a
+published publication both need a publication with a file, which a clean instance cannot upload (see above); the
+`organizations` resource stays an empty page because the catalogue owner lives in OpenRegister's
+`directory/nc-organisation` schema, which carries no `x-ooapi` annotation. Measured against an unknown course id,
+`GET .../courses/{id}/offerings` answers 200 with an empty page instead of 404 (not asserted). Generator:
+`cov/tools/newman-flows/gen_oc_seeded.py` on the `sig-pipeline/state` branch of openregister.
+
 ## A pm.test must throw to fail
 
 Newman fails a `pm.test` only when its callback throws. `pm.test('200 or 404', () => [200, 404].includes(pm.response.code))`
@@ -83,6 +110,3 @@ returns a boolean that is ignored, so it passes on any status. Write `pm.expect(
 callback. On 12 Dec 2026 106 such tests in six collections were rewritten and 13 of them turned out to be failing all along
 (the OOAPI collection had no credentials, the schema.org collection called a malformed URL). Check with
 `cov/tools/newman-vacuous/vacuous.py` on the `sig-pipeline/state` branch of openregister.
-
-The DIWOO sitemap requests target a catalog that is not a Woo catalog in CI (no Woo catalog is seeded), so they assert the
-documented `400 Invalid Woo catalog`; seed one to exercise the 200 path.
