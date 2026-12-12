@@ -59,7 +59,6 @@ Opening a conflict SHALL open `src/modals/HarvestConflictModal.vue`, which lists
 - **AND** the conflict leaves the queue
 
 #### Scenario: A refused resolution keeps the conflict
-<!-- @e2e exclude Error path; proven by a vitest on HarvestConflictModal with a 403 response. -->
 - **GIVEN** a conflict whose publication the editor lost the right to update after opening it
 - **WHEN** the editor saves "Use the harvested version"
 - **THEN** the modal says "You may not change this publication" and the conflict is still listed
@@ -74,7 +73,6 @@ The review page SHALL let the user select several conflicts and apply "Keep ours
 - **THEN** both leave the queue and both publications are unchanged
 
 #### Scenario: One failing item does not stop the rest
-<!-- @e2e exclude Partial failure is OpenRegister's bulk contract; the page's display is proven by a vitest with a mixed response. -->
 - **GIVEN** three selected conflicts, one on a publication the user may not update
 - **WHEN** the user applies "Use the harvested version"
 - **THEN** two leave the queue and the third stays, named with its reason
