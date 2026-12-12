@@ -10,8 +10,6 @@ retrofit_extensions:
 
 ## Purpose
 
-@e2e exclude retrofit spec — public publications HTTP API contract (catalog-scoped lists, detail, attachments, downloads, relations) verified by Newman API tests, not browser-UI observable.
-
 Publications are the core content objects in OpenCatalogi. They represent individual published documents, records, or data entries within a catalog. The publications API provides public, read-only access to publications scoped by catalog slug, including support for attachments, file downloads, and object relation traversal (uses/used-by). Publications are consumed by external frontends like tilburg-woo-ui.
 
 ## Requirements
@@ -22,6 +20,7 @@ The system MUST list publications scoped to a catalog slug with pagination and f
 **Priority:** Must **Status:** Implemented
 
 #### Scenario: List publications in a catalog
+<!-- @e2e exclude HTTP contract of the public list endpoint (catalog resolution, pagination, facets), read by outside portals; no page of its own -->
 - GIVEN a catalog with slug "publications" with schemas [1, 2] and registers [1]
 - WHEN a GET request is made to `/api/publications`
 - THEN the catalog MUST be resolved by slug and publications returned scoped to its schemas/registers with pagination and facets
@@ -38,12 +37,14 @@ returned by either route.
 **Priority:** Must **Status:** Implemented
 
 #### Scenario: Get a single publication by UUID
+<!-- @e2e exclude HTTP contract of the public single-publication endpoint (UUID/slug lookup, normalisation, 404 body); no page of its own -->
 
 - GIVEN a publication with UUID "xyz-789" within a catalog
 - WHEN a GET request is made to `/api/{catalogSlug}/xyz-789`
 - THEN the matching publication MUST be rendered and returned
 
 #### Scenario: Get a single publication by slug
+<!-- @e2e exclude HTTP contract of the public single-publication endpoint (UUID/slug lookup, normalisation, 404 body); no page of its own -->
 
 - GIVEN a publication with slug "2026-0042" within catalog "woo"
 - WHEN a GET request is made to `/api/woo/2026-0042`
@@ -51,6 +52,7 @@ returned by either route.
 - AND the response MUST have the same shape as a lookup by its UUID
 
 #### Scenario: The URL id is normalised before the slug lookup
+<!-- @e2e exclude HTTP contract of the public single-publication endpoint (UUID/slug lookup, normalisation, 404 body); no page of its own -->
 
 - GIVEN a publication stored with slug "zaak-2026-0042" within catalog "woo"
 - WHEN a GET request is made to `/api/woo/Zaak_2026-0042`
@@ -59,12 +61,14 @@ returned by either route.
 - AND an identifier with nothing left after normalising MUST NOT run a slug search (HTTP 404)
 
 #### Scenario: Slug of a publication in another catalog
+<!-- @e2e exclude HTTP contract of the public single-publication endpoint (UUID/slug lookup, normalisation, 404 body); no page of its own -->
 
 - GIVEN a publication with slug "2026-0042" in catalog "archive" only
 - WHEN a GET request is made to `/api/woo/2026-0042`
 - THEN the response MUST be HTTP 404
 
 #### Scenario: Unknown slug
+<!-- @e2e exclude HTTP contract of the public single-publication endpoint (UUID/slug lookup, normalisation, 404 body); no page of its own -->
 
 - GIVEN no publication in catalog "woo" holds slug "does-not-exist"
 - WHEN a GET request is made to `/api/woo/does-not-exist`
@@ -76,6 +80,7 @@ The publication list endpoint MUST filter by the catalog's configured registers 
 **Priority:** Must **Status:** Implemented
 
 #### Scenario: List filtered by catalog registers and schemas
+<!-- @e2e exclude server-side search scoping (searchObjectsPaginated arguments), not observable in a page -->
 - GIVEN a catalog configured with specific registers and schemas
 - WHEN its publications are listed
 - THEN searchObjectsPaginated MUST be called with the catalog's `_schemas` and `_register`
@@ -86,6 +91,7 @@ The system MUST support multi-schema catalogs with UNION-based search across mul
 **Priority:** Must **Status:** Implemented
 
 #### Scenario: Multi-schema catalog strips non-universal ordering
+<!-- @e2e exclude server-side UNION ordering rule of the public API, not observable in a page -->
 - GIVEN a catalog spanning schemas with different property names
 - WHEN ordering by a non-universal field is requested
 - THEN only universal order fields (uuid, created, updated, published, depublished) MUST be allowed and non-universal order fields stripped
@@ -99,6 +105,7 @@ The system SHALL support the `_extend` parameter for including related object da
 **Priority:** Should **Status:** Implemented
 
 #### Scenario: Extend a publication with related data
+<!-- @e2e exclude HTTP contract of the public API _extend parameter; no page of its own -->
 - GIVEN a request including an `_extend` parameter
 - WHEN the publication is rendered
 - THEN the requested related object data MUST be included in the response
@@ -109,6 +116,7 @@ The system MUST retrieve publication attachments (files linked to a publication)
 **Priority:** Must **Status:** Implemented
 
 #### Scenario: Get publication attachments
+<!-- @e2e exclude HTTP contract of the public attachments endpoint; no page of its own -->
 - GIVEN a published publication with attached files
 - WHEN a GET request is made to `/api/{catalogSlug}/{id}/attachments`
 - THEN the publication MUST be verified in the catalog and its file metadata returned
@@ -119,6 +127,7 @@ The system MUST allow downloading publication files.
 **Priority:** Must **Status:** Implemented
 
 #### Scenario: Download a publication file
+<!-- @e2e exclude HTTP contract of the public download endpoint (file bytes); no page of its own -->
 - GIVEN a publication with downloadable files
 - WHEN a GET request is made to `/api/{catalogSlug}/{id}/download`
 - THEN the file content MUST be returned for download
@@ -129,6 +138,7 @@ The system MUST retrieve outgoing relations (objects this publication references
 **Priority:** Must **Status:** Implemented
 
 #### Scenario: Traverse outgoing relations
+<!-- @e2e exclude HTTP contract of the public /uses endpoint; no page of its own -->
 - GIVEN a publication "abc" that references objects "def" and "ghi"
 - WHEN a GET request is made to `/api/{catalogSlug}/abc/uses`
 - THEN the referenced objects MUST be returned with RBAC enabled
@@ -139,6 +149,7 @@ The system MUST retrieve incoming relations (objects that reference this publica
 **Priority:** Must **Status:** Implemented
 
 #### Scenario: Traverse incoming relations
+<!-- @e2e exclude HTTP contract of the public /used endpoint; no page of its own -->
 - GIVEN objects that reference publication "abc"
 - WHEN a GET request is made to `/api/{catalogSlug}/abc/used`
 - THEN the referencing objects MUST be returned
@@ -149,11 +160,13 @@ All public endpoints MUST include CORS headers.
 **Priority:** Must **Status:** Implemented
 
 #### Scenario: CORS headers on publication endpoints
+<!-- @e2e exclude CORS response headers, not observable in a page -->
 - GIVEN a cross-origin frontend
 - WHEN it requests any public publication endpoint
 - THEN the response MUST include CORS headers
 
 #### Scenario: Error answers carry CORS headers too
+<!-- @e2e exclude CORS response headers, not observable in a page -->
 - GIVEN a cross-origin frontend
 - WHEN a public publication endpoint answers 404 (unknown catalogue or publication), 410 (tombstone), 500 or a refusal
 - THEN that answer MUST carry `Access-Control-Allow-Origin` as well, so the browser reads the status instead of a network error
@@ -166,6 +179,7 @@ The system MUST return 404 with a descriptive error when the catalog slug or pub
 **Priority:** Must **Status:** Implemented
 
 #### Scenario: Unknown catalog slug or publication returns 404
+<!-- @e2e exclude HTTP 404 contract of the public API; no page of its own -->
 - GIVEN a request for an unknown catalog slug or publication ID
 - WHEN the endpoint resolves it
 - THEN the system MUST return HTTP 404 with a descriptive error message
@@ -179,6 +193,7 @@ Publication endpoints MUST use wildcard `{catalogSlug}` routes, which MUST be pl
 **Priority:** Must **Status:** Implemented
 
 #### Scenario: Wildcard routes registered last
+<!-- @e2e exclude route registration order in appinfo/routes.php, not observable in a page -->
 - GIVEN the `{catalogSlug}` wildcard routes with requirement `[a-z0-9-]+`
 - WHEN routes are registered
 - THEN they MUST be placed last so they do not shadow named routes like `/api/themes` or `/api/glossary`
@@ -192,6 +207,7 @@ The register and schema scope of a publication list SHALL come from the resolved
 **Priority:** Should **Status:** Implemented
 
 #### Scenario: A caller's schema filter does not change the scope
+<!-- @e2e exclude server-side scope rule of the public list endpoint, not observable in a page -->
 - GIVEN a catalog configured with schemas [1, 2]
 - WHEN a request carries `?schemas[or]=1,2,3` or `?schema=3`
 - THEN the list MUST be searched on schemas [1, 2] only
@@ -205,11 +221,13 @@ When a publication is read by id, the system SHALL locate the register and schem
 **Priority:** Should **Status:** Implemented
 
 #### Scenario: Location lookup within the catalog's pairs
+<!-- @e2e exclude server-side location lookup (PublicationQueryService), not observable in a page -->
 - GIVEN a catalog configured with registers [1] and schemas [2, 3], and a publication stored in register 1, schema 3
 - WHEN the single-publication endpoint resolves it
 - THEN `PublicationQueryService::findObjectLocation()` MUST return register 1, schema 3
 
 #### Scenario: An object outside the catalog is not found
+<!-- @e2e exclude server-side location lookup (PublicationQueryService), not observable in a page -->
 - GIVEN an object stored in a register or schema the catalog does not configure
 - WHEN the single-publication endpoint resolves its id
 - THEN the lookup MUST return null and the endpoint MUST answer 404
@@ -222,6 +240,7 @@ Schema authorization (RBAC) SHALL be enabled on the publication list so conditio
 **Priority:** Should **Status:** Implemented
 
 #### Scenario: RBAC applied on the publication list
+<!-- @e2e exclude server-side RBAC flag on the public list query, not observable in a page -->
 - GIVEN schemas with conditional access rules
 - WHEN the publication list is served
 - THEN schema authorization MUST be enabled so conditional access rules are evaluated
@@ -379,18 +398,21 @@ availability; neither placement MUST block the maps (PUB-MAP-001) or contacts
 `GET /api/publications/{id}/visibility` SHALL answer the publication's state as one of draft, in_review, approved, scheduled, public, withdrawn or archived, computed by `PublicationStateService::stateOf()` from its stored lifecycle state and, while that state is `published`, its publication date and depublication date (REQ-PLC-002). It SHALL refuse a user who cannot read the publication.
 
 #### Scenario: A publication with a past publication date
+<!-- @e2e exclude HTTP contract of GET /api/publications/{id}/visibility; the on-screen publish state is REQ-PPW-002 and REQ-PLC-002 -->
 
 - **GIVEN** a publication in stored state `published` with a publication date last week and no depublication date
 - **WHEN** an editor's page calls `GET /api/publications/{id}/visibility`
 - **THEN** the answer is public
 
 #### Scenario: A withdrawn publication
+<!-- @e2e exclude HTTP contract of GET /api/publications/{id}/visibility; the on-screen publish state is REQ-PPW-002 and REQ-PLC-002 -->
 
 - **GIVEN** a publication in stored state `published` whose depublication date has passed
 - **WHEN** the page asks for its visibility
 - **THEN** the answer is withdrawn
 
 #### Scenario: A publication in review
+<!-- @e2e exclude HTTP contract of GET /api/publications/{id}/visibility; the on-screen publish state is REQ-PPW-002 and REQ-PLC-002 -->
 
 - **GIVEN** a publication in stored state `in_review` with a publication date last week
 - **WHEN** the page asks for its visibility
@@ -409,6 +431,7 @@ The publication page SHALL offer Publish now for a draft or approved publication
 - **AND** the message names any channel that did not confirm
 
 #### Scenario: A reader without update rights
+<!-- @e2e exclude direct POST refusal for a caller without rights, an API authorization check -->
 
 - **GIVEN** a user who can read but not update a public publication
 - **WHEN** they call `POST /api/publications/{id}/withdraw`
@@ -436,6 +459,7 @@ A withdrawn publication SHALL offer Publish again, which makes it public at once
 An editor SHALL be able to withdraw one document of a publication with a reason. The document SHALL leave the public API and the DiWoo sitemap at once, the rest of the publication SHALL stay public, and a depublication naming the document SHALL be stored.
 
 #### Scenario: An annex with personal data
+<!-- @e2e exclude THEN is the category sitemap XML read by harvesters, not a page -->
 
 - **GIVEN** a public publication with a decision and two annexes
 - **WHEN** the editor withdraws one annex with the reason "Contains a home address"
@@ -450,12 +474,14 @@ Implements hydra `woo-citizen-journey`: Both publishing paths MUST create a publ
 The `publication` schema SHALL accept `publicationKind` (`woo-besluit` or `actief`), `caseReference` and `period` (`{ from, to }`). `wooCategory` SHALL be the publication's information category. All three new properties SHALL be optional, so existing publications stay valid.
 
 #### Scenario: A decision published from a case
+<!-- @e2e exclude schema validation of the publication register, no page involved -->
 
 - **GIVEN** a publication payload with `publicationKind: woo-besluit`, `wooCategory: infocat014`, `caseReference` and `period`
 - **WHEN** it is validated against the publication schema
 - **THEN** it passes
 
 #### Scenario: An unknown kind
+<!-- @e2e exclude schema validation of the publication register, no page involved -->
 
 - **GIVEN** a payload with `publicationKind: concept`
 - **WHEN** it is validated
@@ -468,12 +494,14 @@ Implements hydra `woo-citizen-journey` journey step J2.2 (narrow by information 
 `GET /api/search` SHALL accept `informatiecategorie[]`, `organisation[]`, `periodFrom` and `periodTo`, and SHALL filter on `wooCategory`, `organization` and the `publicationDate` range. A malformed `periodFrom` or `periodTo` SHALL answer 400 with the parameter named, as other malformed range bounds do.
 
 #### Scenario: Narrow by information category and period
+<!-- @e2e exclude query-parameter mapping of the public search API, read by outside portals; no page of its own -->
 
 - **GIVEN** publications in categories infocat014 and infocat010
 - **WHEN** a visitor searches with `informatiecategorie[]=infocat014&periodFrom=2026-01-01`
 - **THEN** the search asks OpenRegister for `wooCategory` infocat014 and `publicationDate[gte]` 2026-01-01
 
 #### Scenario: A malformed period
+<!-- @e2e exclude query-parameter mapping of the public search API, read by outside portals; no page of its own -->
 
 - **GIVEN** a visitor on the search page
 - **WHEN** they search with `periodFrom=yesterday`
@@ -543,6 +571,7 @@ UUIDs.
 **Priority:** Must **Status:** Implemented
 
 #### Scenario: Two schemas of one catalogue share a slug
+<!-- @e2e exclude HTTP contract of the public slug lookup; no page of its own -->
 
 - GIVEN catalog "woo" spans schemas "convenanten" and "adviezen"
 - AND a publication in each holds slug "2026-0042"
@@ -552,6 +581,7 @@ UUIDs.
 - AND the response body MUST NOT contain either UUID
 
 #### Scenario: The UUID of one of them still resolves
+<!-- @e2e exclude HTTP contract of the public slug lookup; no page of its own -->
 
 - GIVEN the two publications above
 - WHEN a GET request is made to `/api/woo/{uuid of the first}`
@@ -564,12 +594,14 @@ Resolving by slug MUST NOT change any behaviour for a UUID URL, for a publicatio
 **Priority:** Must **Status:** Implemented
 
 #### Scenario: UUID URL unchanged
+<!-- @e2e exclude backwards compatibility of public API URLs; no page of its own -->
 
 - GIVEN a publication reachable at `/api/{catalogSlug}/{uuid}` before this change
 - WHEN the same URL is requested after this change
 - THEN the response MUST be identical in status and body
 
 #### Scenario: A numeric slug is never treated as an object id
+<!-- @e2e exclude backwards compatibility of public API URLs; no page of its own -->
 
 - GIVEN a publication whose slug is "123456" and another object with numeric id 123456 in the same register
 - WHEN a GET request is made to `/api/{catalogSlug}/123456`
@@ -577,12 +609,14 @@ Resolving by slug MUST NOT change any behaviour for a UUID URL, for a publicatio
 - AND the object with numeric id 123456 MUST NOT be returned through the slug route
 
 #### Scenario: Publication without a slug
+<!-- @e2e exclude backwards compatibility of public API URLs; no page of its own -->
 
 - GIVEN a publication without a slug (its source has no `kenmerk`, or it was not backfilled)
 - WHEN it is requested by its UUID
 - THEN it MUST be returned as before
 
 #### Scenario: Catalogue without registers or schemas
+<!-- @e2e exclude backwards compatibility of public API URLs; no page of its own -->
 
 - GIVEN a catalogue with no registers or no schemas configured
 - WHEN any identifier is requested
@@ -654,6 +688,7 @@ Changing `publicationDate` or `depublicationDate` on a publication SHALL be allo
 `POST /api/publications/{id}/publish` and `POST /api/publications/{id}/withdraw` SHALL answer 403 for a caller who is neither a publisher nor an administrator, with a message that names the group.
 
 #### Scenario: A direct call by an editor
+<!-- @e2e exclude direct POST refusal (403), an API authorization check -->
 
 - **GIVEN** an editor outside the group
 - **WHEN** the editor calls `POST /api/publications/{id}/withdraw`
@@ -664,6 +699,7 @@ Changing `publicationDate` or `depublicationDate` on a publication SHALL be allo
 The app SHALL create the group `opencatalogi-publishers` when it is missing, on install and on repair, without adding members. The Woo section of the admin settings SHALL show the group and its member count.
 
 #### Scenario: A repair on an existing instance
+<!-- @e2e exclude repair step run twice on install/upgrade, no page involved -->
 
 - **GIVEN** an instance without the group
 - **WHEN** the repair step runs twice
@@ -684,6 +720,7 @@ The `publication` and `catalog` schemas SHALL declare `title`, `summary` and `de
 The public publication and catalogue endpoints SHALL pass the language from `_lang` or `Accept-Language` to OpenRegister, SHALL answer each translatable field in that language when a translation exists and in Dutch when it does not, and SHALL set `Content-Language`. An invalid language tag SHALL be served in Dutch, not refused. The DCAT feed SHALL write each language present as its own language-tagged literal.
 
 #### Scenario: An English visitor reads a partly translated publication
+<!-- @e2e exclude Accept-Language negotiation on the public API; no page of its own -->
 - **GIVEN** a public publication with an English title and summary and only a Dutch description
 - **WHEN** a visitor requests it with `Accept-Language: en`
 - **THEN** the title and summary are English and the description is Dutch
@@ -827,6 +864,7 @@ The catalogue schema SHALL gain `showWithheld` (boolean, default `false`). `wooA
 The catalogue schema SHALL gain `acceptErrorReports` (boolean, default `false`) and `errorReportModerators` (Nextcloud group ids). A schema `errorReport` SHALL hold `publication`, `message` (at most 2,000 characters), `contact` (optional e-mail), `status` (`new`, `handled`, `dismissed`) and `createdAt`, with no public read rule. `POST /api/publications/{id}/error-reports` (public, `#[AnonRateLimit(limit: 5, period: 3600)]`) SHALL store a report and answer `{reference}` when the publication is publicly readable and its catalogue has `acceptErrorReports` true with at least one moderator group; otherwise it SHALL answer 404. It SHALL store no IP address. The `errorReport` schema SHALL declare an `x-openregister-notifications` rule on `created` to the moderator groups. The officer side SHALL list reports per catalogue with their status. This is the contract `portaliq/publication-error-reports-and-withheld-notices` posts to for 6.15.
 
 #### Scenario: A report reaches the moderators
+<!-- @e2e exclude public POST route used by outside portals; OpenCatalogi has no form that posts an error report -->
 
 - **GIVEN** a catalogue that accepts error reports with moderator group `woo-redactie`
 - **WHEN** an anonymous visitor posts "De bijlage hoort bij een ander besluit" on a public publication
@@ -1102,6 +1140,7 @@ as `dct:identifier`, and `GET /api/{catalogSlug}/{uuid}` MUST keep answering for
 it after the publication's title, slug or other fields are edited.
 
 #### Scenario: A citation survives an edit
+<!-- @e2e exclude HTTP contract of GET /api/woo-requests/{id} after an edit; no page of its own -->
 - **GIVEN** a public publication with UUID "4f2c9a1e-7b3d-4e8a-9c51-2d6f0b8e3a17" in catalogue `woo-requests`
 - **WHEN** an editor changes its title and slug
 - **THEN** `GET /api/woo-requests/4f2c9a1e-7b3d-4e8a-9c51-2d6f0b8e3a17` still returns it with the same `id`
@@ -1221,6 +1260,7 @@ The publication schema SHALL declare `x-openregister-relation-types` with these 
 It SHALL declare one array property per key (`replaces`, `amends`, `implements`, `relatedTo`), each item a `$ref` to `#/components/schemas/publication` with `x-openregister-relation: {type: <key>}`. OpenRegister SHALL refuse an item that is not a publication. A publication SHALL NOT relate to itself; a pre-save check SHALL refuse it naming the property.
 
 #### Scenario: Both sides read the relation
+<!-- @e2e exclude THEN is the public API response body (relations), read by outside portals -->
 
 - **GIVEN** publication B "Parkeerbesluit 2027" whose `replaces` holds publication A "Parkeerbesluit 2024", both public
 - **WHEN** a reader opens B's public detail, and then A's
