@@ -544,10 +544,12 @@
 									"pm.test(\"answers 200\", function () {",
 									"    pm.response.to.have.status(200);",
 									"});",
-									"pm.test(\"an empty publication listing of the catalogue\", function () {",
+									"pm.test(\"the publication listing of the catalogue holds only published publications\", function () {",
 									"    const b = pm.response.json();",
 									"    pm.expect(b.results).to.be.an('array');",
-									"    pm.expect(b.total).to.eql(0);",
+									"    // ci-seed.sh publishes one publication in the shared publication register, so the list need not be empty.",
+									"    pm.expect(b.results.every(p => p.status === 'published'), 'only published publications').to.be.true;",
+									"    pm.expect(b.total).to.eql(b.results.length);",
 									"});"
 								]
 							}

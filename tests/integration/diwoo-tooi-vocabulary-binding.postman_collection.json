@@ -25,7 +25,7 @@
 					"script": {
 						"type": "text/javascript",
 						"exec": [
-							"pm.test('200 or 404, or 400 Invalid Woo catalog when the catalog is not a Woo catalog (CI seeds none)', () => pm.expect([200, 404].includes(pm.response.code) || (pm.response.code === 400 && pm.response.text().includes('Invalid Woo catalog')), 'sitemap status').to.be.true);",
+							"pm.test('200: ci-seed.sh seeds woo-besluiten as a Woo catalog', () => pm.expect(pm.response.code, 'sitemap status').to.eql(200));",
 							"if (pm.response.code === 200) {",
 							"  const xml = pm.response.text();",
 							"  // WOO-TOOI-001: any emitted informatiecategorie @resource MUST be an official TOOI kern URI.",
@@ -61,7 +61,7 @@
 					"script": {
 						"type": "text/javascript",
 						"exec": [
-							"pm.test('200 (admin) or 401/403 (unauthorized)', () => pm.expect([200, 401, 403].includes(pm.response.code), '200 (admin) or 401/403 (unauthorized)').to.be.true);",
+							"pm.test('200 for the admin', () => pm.expect(pm.response.code, 'validate status').to.eql(200));",
 							"if (pm.response.code === 200) {",
 							"  const doc = pm.response.json();",
 							"  pm.test('report has valid flag + violations array', () => pm.expect(typeof doc.valid === 'boolean' && Array.isArray(doc.violations), 'report has valid flag + violations array').to.be.true);",
@@ -85,9 +85,9 @@
 					"script": {
 						"type": "text/javascript",
 						"exec": [
-							"pm.test('sitemap is served regardless of validator findings (400 Invalid Woo catalog when the catalog is not a Woo catalog)', () => pm.expect([200, 404].includes(pm.response.code) || (pm.response.code === 400 && pm.response.text().includes('Invalid Woo catalog')), 'sitemap status').to.be.true);",
+							"pm.test('sitemap is served regardless of validator findings', () => pm.expect(pm.response.code, 'sitemap status').to.eql(200));",
 							"pm.test(\"the body has the recorded shape\", function () {",
-							"    if (pm.response.code !== 400) { return; }",
+							"    if (pm.response.code !== 200) { return; }",
 							"    pm.expect((pm.response.headers.get('Content-Type') || '').split(';')[0].trim().toLowerCase()).to.eql(\"application/xml\");",
 							"});"
 						]

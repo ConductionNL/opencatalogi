@@ -14,6 +14,28 @@
 	],
 	"item": [
 		{
+			"name": "00 find the publication ci-seed.sh published",
+			"request": {
+				"method": "GET",
+				"header": [],
+				"url": { "raw": "{{baseUrl}}/apps/opencatalogi/api/{{catalogSlug}}?_limit=100", "host": ["{{baseUrl}}"], "path": ["apps", "opencatalogi", "api", "{{catalogSlug}}"], "query": [{ "key": "_limit", "value": "100" }] }
+			},
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"type": "text/javascript",
+						"exec": [
+							"pm.test('200 anonymous catalog listing', () => pm.expect(pm.response.code, 'listing status').to.eql(200));",
+							"const seeded = (pm.response.json().results || []).find(p => p.title === 'Newman seeded publication');",
+							"pm.test('ci-seed.sh published Newman seeded publication in this catalog', () => pm.expect(seeded, 'seeded publication').to.be.an('object'));",
+							"if (seeded) { pm.collectionVariables.set('publicationId', seeded.id); }"
+						]
+					}
+				}
+			]
+		},
+		{
 			"name": "SDD-001 Publication as schema.org JSON-LD (Accept header)",
 			"request": {
 				"method": "GET",
@@ -26,7 +48,7 @@
 					"script": {
 						"type": "text/javascript",
 						"exec": [
-							"pm.test('200 (visible) or 404 (not found)', () => pm.expect([200, 404].includes(pm.response.code), '200 (visible) or 404 (not found)').to.be.true);",
+							"pm.test('200: the publication ci-seed.sh published is visible', () => pm.expect(pm.response.code, 'status').to.eql(200));",
 							"if (pm.response.code === 200) {",
 							"  pm.test('Content-Type is JSON-LD', () => pm.expect(pm.response.headers.get('Content-Type').includes('application/ld+json'), 'Content-Type is JSON-LD').to.be.true);",
 							"  const doc = pm.response.json();",
@@ -54,7 +76,7 @@
 					"script": {
 						"type": "text/javascript",
 						"exec": [
-							"pm.test('200 or 404', () => pm.expect([200, 404].includes(pm.response.code), '200 or 404').to.be.true);",
+							"pm.test('200: the ?format=schema fallback serves the seeded publication', () => pm.expect(pm.response.code, 'status').to.eql(200));",
 							"if (pm.response.code === 200) {",
 							"  const doc = pm.response.json();",
 							"  pm.test('@context is schema.org', () => pm.expect(doc['@context'] === 'https://schema.org', '@context is schema.org').to.be.true);",
@@ -77,7 +99,7 @@
 					"script": {
 						"type": "text/javascript",
 						"exec": [
-							"pm.test('200 (known) or 404 (unknown)', () => pm.expect([200, 404].includes(pm.response.code), '200 (known) or 404 (unknown)').to.be.true);",
+							"pm.test('200: ci-seed.sh seeds the catalog', () => pm.expect(pm.response.code, 'status').to.eql(200));",
 							"if (pm.response.code === 200) {",
 							"  pm.test('Content-Type is JSON-LD', () => pm.expect(pm.response.headers.get('Content-Type').includes('application/ld+json'), 'Content-Type is JSON-LD').to.be.true);",
 							"  const doc = pm.response.json();",
