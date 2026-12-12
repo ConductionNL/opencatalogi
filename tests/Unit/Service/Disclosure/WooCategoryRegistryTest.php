@@ -34,6 +34,8 @@ use OCA\OpenCatalogi\Service\Vocabulary\TooiValueListGraph;
 use OCA\OpenCatalogi\Service\Disclosure\LocalCategoryAdmission;
 use OCA\OpenCatalogi\Service\Disclosure\WooCategoryRegistry;
 use OCA\OpenRegister\Db\ObjectEntity;
+use OCA\OpenRegister\Db\Register;
+use OCA\OpenRegister\Db\RegisterMapper;
 use OCA\OpenRegister\Db\Schema;
 use OCA\OpenRegister\Db\SchemaMapper;
 use OCA\OpenRegister\Service\ObjectService;
@@ -462,6 +464,39 @@ class WooCategoryRegistryTest extends TestCase {
 		$this->assertFalse($registry->mayDeclare(schemaSlug: 'publication'));
 		$this->assertFalse($registry->mayDeclare(schemaSlug: ''));
 		$this->assertTrue($registry->mayDeclareAny());
+	}
+
+	/**
+	 * The stored categories are searched by the publication register's numeric id, so
+	 * OpenRegister's search does not resolve the slug again on every publication create.
+	 *
+	 * @return void
+	 *
+	 * @spec exclude Lookup detail: the same rows, searched by register id.
+	 */
+	public function testStoredCategoriesAreSearchedByRegisterId(): void {
+		$row = $this->createMock(ObjectEntity::class);
+		$row->method('jsonSerialize')->willReturn(['code' => 'aanbestedingen', 'mapsTo' => 'infocat018', 'schemas' => ['tender']]);
+		$schema = $this->environmentAwareDouble(Schema::class, ['getId']);
+		$schema->method('getId')->willReturn(42);
+		$schemaMapper = $this->createMock(SchemaMapper::class);
+		$schemaMapper->method('find')->willReturn($schema);
+		$register = $this->environmentAwareDouble(Register::class, ['getId']);
+		$register->method('getId')->willReturn(28);
+		$registerMapper = $this->createMock(RegisterMapper::class);
+		$registerMapper->expects($this->once())->method('find')
+			->with(WooCategoryRegistry::REGISTER_SLUG, false, false)
+			->willReturn($register);
+		$objectService = $this->createMock(ObjectService::class);
+		$objectService->expects($this->once())->method('searchObjectsPaginated')
+			->with(['@self' => ['register' => 28, 'schema' => 42], '_limit' => 500], false, false)
+			->willReturn(['results' => [$row], 'total' => 1]);
+		$settings = $this->createMock(SettingsService::class);
+		$settings->method('getObjectService')->willReturn($objectService);
+		$settings->method('getSchemaMapper')->willReturn($schemaMapper);
+		$settings->method('getRegisterMapper')->willReturn($registerMapper);
+
+		$this->assertTrue($this->registryOver(settings: $settings)->mayDeclare(schemaSlug: 'tender'));
 	}
 
 	/**

@@ -550,9 +550,14 @@ class WooCategoryRegistry implements InformationCategoryRegistryInterface, Categ
 		}
 
 		$schema = $schemaMapper->find(self::SCHEMA_SLUG, _rbac: false, _multitenancy: false);
+		// The register by numeric id: handed the slug, OpenRegister's search resolves it
+		// again and logs a warning on every publication create. The register mapper keeps
+		// the register for the request, so this costs no extra query; the rows are the same.
+		$registerMapper = $this->settingsService->getRegisterMapper();
+		$register = ($registerMapper?->find(self::REGISTER_SLUG, _rbac: false, _multitenancy: false)->getId() ?? self::REGISTER_SLUG);
 
 		return $objectService->searchObjectsPaginated(
-			query: ['@self' => ['register' => self::REGISTER_SLUG, 'schema' => $schema->getId()], '_limit' => 500],
+			query: ['@self' => ['register' => $register, 'schema' => $schema->getId()], '_limit' => 500],
 			_rbac: false,
 			_multitenancy: false
 		);
