@@ -20,8 +20,8 @@ declare(strict_types=1);
 
 namespace Unit\Service\Publication;
 
-use OCA\OpenCatalogi\Service\CatalogiService;
 use OCA\OpenCatalogi\Service\Portal\PublicationLinker;
+use OCA\OpenCatalogi\Service\Publication\CatalogSchemaSlugs;
 use OCA\OpenCatalogi\Service\Publication\PublicationLinks;
 use OCP\IAppConfig;
 use OCP\IURLGenerator;
@@ -38,8 +38,8 @@ class PublicationLinksTest extends TestCase {
 	/** @var PublicationLinker&MockObject */
 	private PublicationLinker $linker;
 
-	/** @var CatalogiService&MockObject */
-	private CatalogiService $catalogs;
+	/** @var CatalogSchemaSlugs&MockObject */
+	private CatalogSchemaSlugs $catalogs;
 
 	/** @var IURLGenerator&MockObject */
 	private IURLGenerator $urls;
@@ -56,7 +56,7 @@ class PublicationLinksTest extends TestCase {
 	 */
 	protected function setUp(): void {
 		$this->linker = $this->createMock(PublicationLinker::class);
-		$this->catalogs = $this->createMock(CatalogiService::class);
+		$this->catalogs = $this->createMock(CatalogSchemaSlugs::class);
 		$this->urls = $this->createMock(IURLGenerator::class);
 		$this->config = $this->createMock(IAppConfig::class);
 		$this->urls->method('linkToRouteAbsolute')->willReturnCallback(
@@ -101,6 +101,56 @@ class PublicationLinksTest extends TestCase {
 	 *
 	 * @return void
 	 */
+	/**
+	 * The officer page is the router's page for fixed placeholders with the slug and uuid put in,
+	 * so the router answers from its cache instead of loading this app's routes per create.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/archive/2026-11-25-publication-tells-its-source/specs/publications/spec.md#requirement-a-publication-carries-its-public-page-and-its-officer-page-req-pts-001
+	 */
+	public function testTheOfficerPageIsBuiltFromTheRoutersPlaceholderPage(): void {
+		$urls = $this->createMock(IURLGenerator::class);
+		$asked = [];
+		$urls->method('linkToRouteAbsolute')->willReturnCallback(
+			static function (string $route, array $params) use (&$asked): string {
+				$asked[] = $params;
+				return 'https://nc.test/index.php/apps/opencatalogi/publications/' . $params['catalogSlug'] . '/' . $params['id'];
+			}
+		);
+		$this->catalogs->method('getCatalogSlugForSchema')->willReturn('woo-2');
+		$links = new PublicationLinks(linker: $this->linker, catalogs: $this->catalogs, urls: $urls, config: $this->config);
+
+		$this->assertSame(
+			'https://nc.test/index.php/apps/opencatalogi/publications/woo-2/9f1c2d3e-0000-4000-8000-00000000abcd',
+			$links->for(uuid: '9f1c2d3e-0000-4000-8000-00000000abcd', schema: '7')['officerUrl']
+		);
+		$this->assertSame('https://nc.test/index.php/apps/opencatalogi/publications/woo-2/u-2', $links->for(uuid: 'u-2', schema: '7')['officerUrl']);
+		// Only the placeholder page was asked, the same both times.
+		$this->assertSame(
+			[['catalogSlug' => 'catalog-slug-placeholder', 'id' => 'publication-id-placeholder'], ['catalogSlug' => 'catalog-slug-placeholder', 'id' => 'publication-id-placeholder']],
+			$asked
+		);
+	}//end testTheOfficerPageIsBuiltFromTheRoutersPlaceholderPage()
+
+	/**
+	 * A slug or uuid with characters the router would write differently goes through the router itself.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/archive/2026-11-25-publication-tells-its-source/specs/publications/spec.md#requirement-a-publication-carries-its-public-page-and-its-officer-page-req-pts-001
+	 */
+	public function testAnUnusualSlugGoesThroughTheRouter(): void {
+		$urls = $this->createMock(IURLGenerator::class);
+		$urls->expects($this->once())->method('linkToRouteAbsolute')
+			->with('opencatalogi.ui.publicationsPage', ['catalogSlug' => 'wöo cat', 'id' => 'u-1'])
+			->willReturn('https://nc.test/router-answer');
+		$this->catalogs->method('getCatalogSlugForSchema')->willReturn('wöo cat');
+		$links = new PublicationLinks(linker: $this->linker, catalogs: $this->catalogs, urls: $urls, config: $this->config);
+
+		$this->assertSame('https://nc.test/router-answer', $links->for(uuid: 'u-1', schema: '7')['officerUrl']);
+	}//end testAnUnusualSlugGoesThroughTheRouter()
+
 	public function testWithoutAListingCatalogueTheDefaultCatalogueOpens(): void {
 		$this->linker->method('publicUrl')->willReturn('https://portal.test/publicaties/u-1');
 		$this->catalogs->method('getCatalogSlugForSchema')->willReturn(null);
