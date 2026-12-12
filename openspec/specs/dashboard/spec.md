@@ -22,8 +22,6 @@ retrofit_extensions:
 
 ## Purpose
 
-@e2e exclude retrofit spec — listing/directory CRUD *data-shape* behaviours, SPA-serving, CSP, bootstrap registration, and aggregation data-sourcing are backend/HTTP-contract behaviours covered by Newman API tests and PHPUnit, not browser-UI observable; the frontend shell/views named here are already real-UI covered by the dedicated dashboard SPA e2e scenarios. The admin-vs-non-admin authorization boundary on listing writes is NOT implied by this exclusion — it is covered separately by the non-admin-rejection Newman requests added in `e2e-verify-listings-admin-gates` (Phase 4: Listing CRUD, requests 4.7/4.8).
-
 The dashboard provides the main entry point for the OpenCatalogi Nextcloud app,
 serving the Vue SPA for all internal views. The directory system manages the
 network of interconnected OpenCatalogi instances, enabling federation through
@@ -89,6 +87,7 @@ HTTP requests).
 **Priority:** Must **Status:** Implemented
 
 #### Scenario: CSP permits federation connect targets
+<!-- @e2e exclude needs a second, external OpenCatalogi instance to connect to (external system) -->
 - GIVEN the app emits its Content Security Policy
 - WHEN the SPA makes a federation HTTP request to an external instance
 - THEN the CSP MUST allow the connect so the cross-instance request is not blocked
@@ -102,6 +101,7 @@ once attachments are modeled as a first-class OR-backed schema (see DSH-011).
 **Priority:** Must **Status:** Widgets registered (Implemented); aggregation-sourcing for the two Unpublished* widgets NOT yet implemented — see DSH-011
 
 #### Scenario: dashboard widgets are registered at bootstrap
+<!-- @e2e exclude Application.php bootstrap registration, not observable in a page -->
 - GIVEN the app is bootstrapped via Application.php
 - WHEN registration runs
 - THEN CatalogWidget, UnpublishedPublicationsWidget, and UnpublishedAttachmentsWidget MUST be registered as dashboard widgets
@@ -112,6 +112,7 @@ Application.php bootstrap MUST register event listeners for OpenRegister events.
 **Priority:** Must **Status:** Implemented
 
 #### Scenario: OR event listeners are wired at bootstrap
+<!-- @e2e exclude Application.php bootstrap registration of event listeners, server plumbing -->
 - GIVEN the app is bootstrapped via Application.php
 - WHEN registration runs
 - THEN the OpenRegister event listeners MUST be registered so OR events reach the app
@@ -122,6 +123,7 @@ Application.php bootstrap MUST register the tool registration listener for AI ag
 **Priority:** Must **Status:** Implemented
 
 #### Scenario: tool registration listener is wired at bootstrap
+<!-- @e2e exclude Application.php bootstrap registration of the AI tool listener, server plumbing -->
 - GIVEN the app is bootstrapped via Application.php
 - WHEN registration runs
 - THEN the AI-agent tool registration listener MUST be registered so the app can expose its tools
@@ -132,6 +134,7 @@ Application.php bootstrap MUST load vendor autoload for Composer dependencies.
 **Priority:** Must **Status:** Implemented
 
 #### Scenario: vendor autoload is loaded at bootstrap
+<!-- @e2e exclude Composer autoload at boot, server plumbing -->
 - GIVEN the app is bootstrapped via Application.php
 - WHEN the app boots
 - THEN the Composer vendor autoload MUST be loaded so third-party dependencies resolve
@@ -142,6 +145,7 @@ The system MUST list all listings with pagination.
 **Priority:** Must **Status:** Implemented
 
 #### Scenario: list listings with pagination
+<!-- @e2e exclude HTTP contract of GET /api/listings; no page -->
 - GIVEN multiple listings exist
 - WHEN a GET request is made to `/api/listings`
 - THEN the response MUST return the listings as a paginated collection
@@ -152,6 +156,7 @@ The system MUST get a single listing by ID (public endpoint).
 **Priority:** Must **Status:** Implemented
 
 #### Scenario: fetch a single listing by ID
+<!-- @e2e exclude HTTP contract of the anonymous GET /api/listings/{id}; no page -->
 - GIVEN a listing with a known ID exists
 - WHEN an unauthenticated GET request is made to `/api/listings/{id}`
 - THEN the response MUST return that listing without requiring authentication
@@ -169,22 +174,26 @@ same outbound-safety validation (`FILTER_VALIDATE_URL` +
 be rejected with `400` when it does not.
 
 #### Scenario: admin creates a listing
+<!-- @e2e exclude HTTP contract of POST /api/listings (admin guard, field allow-list, SSRF check); API only -->
 - GIVEN an authenticated admin with allow-listed listing data
 - WHEN a POST request is made to `/api/listings`
 - THEN a new listing MUST be created and returned
 
 #### Scenario: non-admin creation is rejected
+<!-- @e2e exclude HTTP contract of POST /api/listings (admin guard, field allow-list, SSRF check); API only -->
 - GIVEN an authenticated non-admin user
 - WHEN a POST request is made to `/api/listings`
 - THEN the request MUST be rejected by the admin guard
 - AND no listing MUST be created
 
 #### Scenario: off-list fields are dropped
+<!-- @e2e exclude HTTP contract of POST /api/listings (admin guard, field allow-list, SSRF check); API only -->
 - GIVEN an authenticated admin
 - WHEN a POST request is made to `/api/listings` including `statusCode`, `lastSync` or `available`
 - THEN those fields MUST NOT be persisted on the created listing
 
 #### Scenario: unsafe directory URL is rejected
+<!-- @e2e exclude HTTP contract of POST /api/listings (admin guard, field allow-list, SSRF check); API only -->
 - GIVEN an authenticated admin
 - WHEN a POST request is made to `/api/listings` with a `directory` URL that resolves to a private, loopback, link-local or metadata address
 - THEN the response MUST be `400`
@@ -201,12 +210,14 @@ Newman requests added in `e2e-verify-listings-admin-gates`.
 **Priority:** Must **Status:** Implemented
 
 #### Scenario: update a listing
+<!-- @e2e exclude HTTP contract of PUT /api/listings/{id} incl. 403; API only -->
 - GIVEN an existing listing
 - AND an authenticated admin session
 - WHEN a PUT request is made to `/api/listings/{id}` with changed fields
 - THEN the listing MUST be updated and the updated representation returned
 
 #### Scenario: non-admin update is rejected
+<!-- @e2e exclude HTTP contract of PUT /api/listings/{id} incl. 403; API only -->
 - GIVEN an existing listing
 - AND an authenticated non-admin session
 - WHEN a PUT request is made to `/api/listings/{id}` with changed fields
@@ -224,12 +235,14 @@ added in `e2e-verify-listings-admin-gates`.
 **Priority:** Must **Status:** Implemented
 
 #### Scenario: delete a listing
+<!-- @e2e exclude HTTP contract of DELETE /api/listings/{id} incl. 403; API only -->
 - GIVEN an existing listing
 - AND an authenticated admin session
 - WHEN a DELETE request is made to `/api/listings/{id}`
 - THEN the listing MUST be removed and no longer appear in the listings collection
 
 #### Scenario: non-admin delete is rejected
+<!-- @e2e exclude HTTP contract of DELETE /api/listings/{id} incl. 403; API only -->
 - GIVEN an existing listing
 - AND an authenticated non-admin session
 - WHEN a DELETE request is made to `/api/listings/{id}`
@@ -244,6 +257,7 @@ Listing configuration MUST be stored in IAppConfig as `listing_schema` and
 **Priority:** Must **Status:** Implemented
 
 #### Scenario: listing config persisted under IAppConfig keys
+<!-- @e2e exclude IAppConfig keys on the server, not observable in a page -->
 - GIVEN listing configuration is set
 - WHEN it is stored
 - THEN it MUST be persisted in IAppConfig as `listing_schema` and `listing_register`
@@ -254,6 +268,7 @@ The system MUST get combined directory data from all listings.
 **Priority:** Must **Status:** Implemented
 
 #### Scenario: combined directory data is returned
+<!-- @e2e exclude HTTP contract of GET /api/directory; no page -->
 - GIVEN several listings exist
 - WHEN a GET request is made to `/api/directory`
 - THEN the response MUST return the combined directory data aggregated from all listings
@@ -265,6 +280,7 @@ parameter).
 **Priority:** Must **Status:** Implemented
 
 #### Scenario: synchronize with an external directory URL
+<!-- @e2e exclude server-to-server sync with an external directory URL (external system) -->
 - GIVEN an external directory URL
 - WHEN a POST request is made to `/api/directory` with the directory parameter
 - THEN the system MUST synchronize listings from that external directory
@@ -279,12 +295,14 @@ provided by the hourly cron (DIR-004), which does not pass through this
 endpoint.
 
 #### Scenario: admin syncs a listing's directory
+<!-- @e2e exclude HTTP contract of POST /api/listings/sync incl. admin guard; API only -->
 - GIVEN an existing listing with a directory URL
 - AND an authenticated admin session
 - WHEN a POST request is made to `/api/listings/sync` with the listing id
 - THEN that directory MUST be synchronised and the results returned
 
 #### Scenario: non-admin sync is rejected
+<!-- @e2e exclude HTTP contract of POST /api/listings/sync incl. admin guard; API only -->
 - GIVEN an authenticated non-admin session
 - WHEN a POST request is made to `/api/listings/sync`
 - THEN the request MUST be rejected by the admin guard
@@ -296,6 +314,7 @@ The system MUST synchronize all directories via cron (every hour).
 **Priority:** Must **Status:** Implemented
 
 #### Scenario: hourly cron synchronizes all directories
+<!-- @e2e exclude hourly background job -->
 - GIVEN the directory sync cron job is registered
 - WHEN the hourly schedule fires
 - THEN all directories MUST be synchronized
@@ -310,12 +329,14 @@ cross-instance broadcast-receive path remains the separate public
 `POST /api/directory` endpoint (DIR-008); do not merge the two.
 
 #### Scenario: admin adds a listing from a URL
+<!-- @e2e exclude HTTP contract of POST /api/listings/add incl. 403; API only -->
 - GIVEN a directory or publications URL
 - AND an authenticated admin session
 - WHEN a POST request is made to `/api/listings/add` with that URL
 - THEN a listing MUST be created from the URL
 
 #### Scenario: non-admin caller is rejected
+<!-- @e2e exclude HTTP contract of POST /api/listings/add incl. 403; API only -->
 - GIVEN a directory or publications URL
 - AND an authenticated non-admin session
 - WHEN a POST request is made to `/api/listings/add` with that URL
@@ -323,6 +344,7 @@ cross-instance broadcast-receive path remains the separate public
 - AND no listing MUST be created
 
 #### Scenario: unauthenticated caller is rejected
+<!-- @e2e exclude HTTP contract of POST /api/listings/add incl. 403; API only -->
 - GIVEN a directory or publications URL
 - AND no user session
 - WHEN a POST request is made to `/api/listings/add` with that URL
@@ -335,6 +357,7 @@ The system MUST provide anti-loop protection during broadcast sync cycles.
 **Priority:** Should **Status:** Implemented
 
 #### Scenario: broadcast cycle does not loop
+<!-- @e2e exclude anti-loop rule inside the background broadcast sync -->
 - GIVEN two instances broadcasting to each other
 - WHEN a broadcast sync cycle runs
 - THEN anti-loop protection MUST prevent the sync from re-triggering itself indefinitely
@@ -345,6 +368,7 @@ The system MUST broadcast this directory to external instances on a cron every 4
 **Priority:** Should **Status:** Implemented
 
 #### Scenario: directory is broadcast to external instances
+<!-- @e2e exclude background job broadcasting to external instances -->
 - GIVEN the broadcast cron job is scheduled every 4 hours
 - WHEN the schedule fires
 - THEN this directory MUST be broadcast to the known external instances
@@ -355,6 +379,7 @@ The system MUST support CORS on directory endpoints.
 **Priority:** Must **Status:** Implemented
 
 #### Scenario: directory endpoints answer cross-origin requests
+<!-- @e2e exclude CORS response headers, not observable in a page -->
 - GIVEN an external instance calls a directory endpoint cross-origin
 - WHEN the request is made to `/api/directory`
 - THEN the response MUST include CORS headers so the cross-origin call succeeds
@@ -365,6 +390,7 @@ The system MUST support publication endpoint auto-detection from directory URLs.
 **Priority:** Should **Status:** Implemented
 
 #### Scenario: publication endpoint is auto-detected
+<!-- @e2e exclude endpoint detection inside the background directory sync -->
 - GIVEN a directory URL that exposes a publications endpoint
 - WHEN the directory is synchronized
 - THEN the system MUST auto-detect and record the publications endpoint URL
@@ -375,6 +401,7 @@ The system MUST perform listing staleness checking during directory sync.
 **Priority:** Should **Status:** Implemented
 
 #### Scenario: stale listings are detected during sync
+<!-- @e2e exclude staleness check inside the background directory sync -->
 - GIVEN listings that have not been refreshed within the staleness window
 - WHEN a directory sync runs
 - THEN the system MUST check and flag the stale listings
@@ -385,6 +412,7 @@ The system MUST perform catalog-to-listing conversion during sync.
 **Priority:** Should **Status:** Implemented
 
 #### Scenario: catalogs are converted to listings on sync
+<!-- @e2e exclude catalog-to-listing conversion inside the background directory sync -->
 - GIVEN a synced directory exposes catalogs
 - WHEN the sync runs
 - THEN each catalog MUST be converted into a corresponding listing
