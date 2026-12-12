@@ -51,7 +51,7 @@ use Psr\Log\LoggerInterface;
 /**
  * The information categories a sitemap, a robots.txt and the editor are built from.
  *
- * mayDeclare() and mayDeclareAny() answer from the stored categories this class
+ * Both mayDeclare() and mayDeclareAny() answer from the stored categories this class
  * already reads and memoises; a separate class would search them a second time per request.
  *
  * @SuppressWarnings(PHPMD.TooManyPublicMethods)
