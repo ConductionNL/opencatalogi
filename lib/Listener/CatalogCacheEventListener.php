@@ -27,6 +27,7 @@
 namespace OCA\OpenCatalogi\Listener;
 
 use OCA\OpenCatalogi\Contract\CatalogiServiceInterface;
+use OCA\OpenCatalogi\Service\Publication\CatalogSchemaSlugs;
 use OCA\OpenRegister\Event\ObjectCreatedEvent;
 use OCA\OpenRegister\Event\ObjectDeletedEvent;
 use OCA\OpenRegister\Event\ObjectUpdatedEvent;
@@ -56,11 +57,13 @@ class CatalogCacheEventListener implements IEventListener {
 	 * @param CatalogiServiceInterface $catalogiService Owns the catalog cache.
 	 * @param IAppConfig $appConfig Holds the catalog schema and register ids.
 	 * @param LoggerInterface $logger Logger for cache operations and failures.
+	 * @param CatalogSchemaSlugs $schemaSlugs Forgets which catalogue lists which schema on every catalogue write.
 	 */
 	public function __construct(
 		private readonly CatalogiServiceInterface $catalogiService,
 		private readonly IAppConfig $appConfig,
 		private readonly LoggerInterface $logger,
+		private readonly CatalogSchemaSlugs $schemaSlugs,
 	) {
 
 	}//end __construct()
@@ -134,7 +137,7 @@ class CatalogCacheEventListener implements IEventListener {
 		}
 
 		// Any catalogue write may change which catalogue lists which schema.
-		$this->catalogiService->forgetCatalogSchemas();
+		$this->schemaSlugs->forget();
 
 		$catalogData = $objectEntity->jsonSerialize();
 		if (isset($catalogData['slug']) === false) {

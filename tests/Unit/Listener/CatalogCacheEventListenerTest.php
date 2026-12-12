@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace Unit\Listener;
 
 use OCA\OpenCatalogi\Listener\CatalogCacheEventListener;
+use OCA\OpenCatalogi\Service\Publication\CatalogSchemaSlugs;
 use OCA\OpenCatalogi\Service\CatalogiService;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Event\ObjectCreatedEvent;
@@ -33,6 +34,7 @@ class CatalogCacheEventListenerTest extends TestCase {
 			$this->createMock(CatalogiService::class),
 			$this->createMock(IAppConfig::class),
 			$this->createMock(LoggerInterface::class),
+			$this->createMock(CatalogSchemaSlugs::class),
 		);
 	}
 
@@ -79,8 +81,9 @@ class CatalogCacheEventListenerTest extends TestCase {
 		CatalogiService $catalogiService,
 		IAppConfig $appConfig,
 		LoggerInterface $logger,
+		?CatalogSchemaSlugs $schemaSlugs = null,
 	): void {
-		$this->listener = new CatalogCacheEventListener($catalogiService, $appConfig, $logger);
+		$this->listener = new CatalogCacheEventListener($catalogiService, $appConfig, $logger, $schemaSlugs ?? $this->createMock(CatalogSchemaSlugs::class));
 	}
 
 	/**
@@ -116,9 +119,9 @@ class CatalogCacheEventListenerTest extends TestCase {
 	 * @spec openspec/changes/archive/2026-11-25-publication-tells-its-source/specs/publications/spec.md#requirement-a-publication-carries-its-public-page-and-its-officer-page-req-pts-001
 	 */
 	public function testACatalogueWriteForgetsTheCatalogueSchemas(): void {
-		$catalogiService = $this->createMock(CatalogiService::class);
-		$catalogiService->expects($this->exactly(4))->method('forgetCatalogSchemas');
-		$this->buildListener($catalogiService, $this->createMockAppConfig('cat-schema', 'cat-reg'), $this->createMock(LoggerInterface::class));
+		$schemaSlugs = $this->createMock(CatalogSchemaSlugs::class);
+		$schemaSlugs->expects($this->exactly(4))->method('forget');
+		$this->buildListener($this->createMock(CatalogiService::class), $this->createMockAppConfig('cat-schema', 'cat-reg'), $this->createMock(LoggerInterface::class), $schemaSlugs);
 
 		$this->listener->handle(new ObjectCreatedEvent($this->createObjectEntityMock('cat-schema', 'cat-reg', 'u1', 'a')));
 		$this->listener->handle(new ObjectUpdatedEvent($this->createObjectEntityMock('cat-schema', 'cat-reg', 'u1', 'a'), null));

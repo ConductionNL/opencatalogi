@@ -29,7 +29,6 @@ declare(strict_types=1);
 
 namespace OCA\OpenCatalogi\Service\Publication;
 
-use OCA\OpenCatalogi\Service\CatalogiService;
 use OCA\OpenCatalogi\Service\Portal\PublicationLinker;
 use OCP\IAppConfig;
 use OCP\IURLGenerator;
@@ -51,16 +50,16 @@ class PublicationLinks {
 	/**
 	 * Constructor.
 	 *
-	 * @param PublicationLinker $linker   Builds the public page.
-	 * @param CatalogiService   $catalogs Finds the catalogue that lists the publication's schema.
-	 * @param IURLGenerator     $urls     Builds the officer page.
-	 * @param IAppConfig        $config   Holds the default catalogue.
+	 * @param PublicationLinker  $linker   Builds the public page.
+	 * @param CatalogSchemaSlugs $catalogs Finds the catalogue that lists the publication's schema.
+	 * @param IURLGenerator      $urls     Builds the officer page.
+	 * @param IAppConfig         $config   Holds the default catalogue.
 	 *
 	 * @spec openspec/changes/archive/2026-11-25-publication-tells-its-source/specs/publications/spec.md#requirement-a-publication-carries-its-public-page-and-its-officer-page-req-pts-001
 	 */
 	public function __construct(
 		private readonly PublicationLinker $linker,
-		private readonly CatalogiService $catalogs,
+		private readonly CatalogSchemaSlugs $catalogs,
 		private readonly IURLGenerator $urls,
 		private readonly IAppConfig $config,
 	) {

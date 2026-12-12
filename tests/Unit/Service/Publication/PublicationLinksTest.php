@@ -20,8 +20,8 @@ declare(strict_types=1);
 
 namespace Unit\Service\Publication;
 
-use OCA\OpenCatalogi\Service\CatalogiService;
 use OCA\OpenCatalogi\Service\Portal\PublicationLinker;
+use OCA\OpenCatalogi\Service\Publication\CatalogSchemaSlugs;
 use OCA\OpenCatalogi\Service\Publication\PublicationLinks;
 use OCP\IAppConfig;
 use OCP\IURLGenerator;
@@ -38,8 +38,8 @@ class PublicationLinksTest extends TestCase {
 	/** @var PublicationLinker&MockObject */
 	private PublicationLinker $linker;
 
-	/** @var CatalogiService&MockObject */
-	private CatalogiService $catalogs;
+	/** @var CatalogSchemaSlugs&MockObject */
+	private CatalogSchemaSlugs $catalogs;
 
 	/** @var IURLGenerator&MockObject */
 	private IURLGenerator $urls;
@@ -56,7 +56,7 @@ class PublicationLinksTest extends TestCase {
 	 */
 	protected function setUp(): void {
 		$this->linker = $this->createMock(PublicationLinker::class);
-		$this->catalogs = $this->createMock(CatalogiService::class);
+		$this->catalogs = $this->createMock(CatalogSchemaSlugs::class);
 		$this->urls = $this->createMock(IURLGenerator::class);
 		$this->config = $this->createMock(IAppConfig::class);
 		$this->urls->method('linkToRouteAbsolute')->willReturnCallback(
