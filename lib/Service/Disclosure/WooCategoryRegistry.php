@@ -324,6 +324,11 @@ class WooCategoryRegistry implements InformationCategoryRegistryInterface, Categ
 	 * @spec openspec/changes/archive/2026-12-07-woo-metadata-suggestions/specs/woo-metadata-suggestions/spec.md#requirement-a-field-with-one-lawful-value-for-this-officer-fills-itself-req-wms-004
 	 */
 	public function mayDeclare(string $schemaSlug): bool {
+		// The admission drops an empty slug, so no category declares ''.
+		if (trim($schemaSlug) === '') {
+			return false;
+		}
+
 		if ($this->categories !== null) {
 			return true;
 		}
