@@ -9,8 +9,11 @@
  *     even from a browser that forgot the local mirror (the per-user
  *     preference is the record);
  *   - the "Restart tutorial" menu entry starts it again from its first step;
- *   - on the `create-catalog` step, creating a catalog through the Add
- *     Catalog dialog moves the tour on to the next step by itself.
+ *   - a new user follows the whole journey: creating a catalog through the
+ *     Add Catalog dialog moves the tour on by itself, opening the catalog's
+ *     publications does too, creating a publication does too, the publish
+ *     step explains schema-RBAC and is advanced by hand, opening the
+ *     Directory moves on, and the last step names DCAT-AP.
  *
  * Every test signs in as its own fresh Nextcloud user, created through the
  * provisioning API as the admin and deleted afterwards, so "first visit" is
@@ -28,6 +31,7 @@ import type { APIRequestContext, Locator, Page } from '@playwright/test'
 
 import { expect, request, test } from '@playwright/test'
 import { resolveBaseUrl } from './base-url.ts'
+import { fillField } from './workflows/_crud.ts'
 
 const BASE = resolveBaseUrl()
 const APP = `${BASE}/index.php/apps/opencatalogi/`
@@ -164,13 +168,19 @@ test('the tour opens on a first visit, stays away once closed, and restarts from
 	await expect(welcome).toContainText('1 / 9')
 })
 
-test('creating a catalog on the create-catalog step moves the tour on', async ({
+test('the tour walks a new user from a catalog to a publication and on to discovery', async ({
 	page,
 }) => {
+	// Nine steps through five pages and two create forms.
+	test.setTimeout(180_000)
 	// @e2e first-time-onboarding::create-catalog-step-advances-when-a-catalog-is-created
+	// @e2e first-time-onboarding::add-publication-step-advances-when-a-publication-is-created
+	// @e2e first-time-onboarding::publish-step-explains-schema-rbac-and-allows-manual-advance
+	// @e2e first-time-onboarding::discover-step-lands-on-the-directory-and-the-tour-ends-on-dcat-ap
 	const stamp = Date.now()
 	const uid = `e2e-tour-b-${stamp}`
 	const slug = `e2e-tour-${stamp}`
+	const publicationTitle = `Tour publication ${stamp}`
 	users.push(uid)
 	const api = await adminApi()
 	await createUser(api, uid)
@@ -204,7 +214,70 @@ test('creating a catalog on the create-catalog step moves the tour on', async ({
 		await expect(form).toBeHidden({ timeout: 15_000 })
 		await expect(card).toContainText('4 / 9')
 		await expect(card).toContainText('Open your catalog')
+
+		// open-catalog: the catalog, then its publications.
+		await page
+			.getByRole('row', { name: new RegExp(`Tour catalog ${stamp}`) })
+			.getByRole('button', { name: 'Actions' })
+			.click()
+		await page.getByRole('menuitem', { name: 'View', exact: true }).click()
+		await expect(
+			page.getByRole('heading', { name: `Tour catalog ${stamp}`, level: 2 }),
+		).toBeVisible()
+		await expect(card).toContainText('4 / 9')
+		await page.getByRole('button', { name: 'View Publications' }).click()
+		await expect(page).toHaveURL(new RegExp(`/publications/${slug}$`))
+		await expect(card).toContainText('5 / 9')
+		await expect(card).toContainText('Add a publication')
+
+		// add-publication: creating one moves the tour on.
+		await page.locator('[data-walkthrough-id="index-add"]').first().click()
+		const create = page.getByRole('dialog', { name: 'Create Publication' })
+		await expect(create).toBeVisible()
+		await fillField(create, 'Title', publicationTitle)
+		await expect(card).toContainText('5 / 9')
+		await create
+			.getByRole('button', { name: /^(create|save)$/i })
+			.first()
+			.click()
+		await expect(card).toContainText('6 / 9', { timeout: 15_000 })
+		// Saved, the dialog carries the publication's title and stays open.
+		const saved = page.getByRole('dialog', { name: new RegExp(publicationTitle) })
+		await saved.getByRole('button', { name: 'Close', exact: true }).last().click()
+		await expect(saved).toBeHidden({ timeout: 15_000 })
+
+		// publish: schema-RBAC and the catalog scope, advanced by hand.
+		await expect(card).toContainText('Publishing is access-controlled')
+		await expect(card).toContainText('schema-RBAC')
+		await expect(card).toContainText("catalog's scope")
+		await card.getByRole('button', { name: 'Next' }).click()
+		await expect(card).toContainText('7 / 9')
+		await expect(card).toContainText('Open the Directory')
+
+		// discover: opening the Directory moves on; the tour ends on DCAT-AP.
+		await page
+			.locator('[data-testid="cn-nav"]')
+			.getByRole('link', { name: 'Directory', exact: true })
+			.click()
+		await expect(card).toContainText('8 / 9')
+		await page
+			.locator('[data-testid="cn-nav"]')
+			.getByRole('link', { name: 'Flows', exact: true })
+			.click()
+		await expect(card).toContainText('9 / 9')
+		await expect(card).toContainText("You're publishing")
+		await expect(card).toContainText('harvested as DCAT-AP')
 	} finally {
+		const pubs = await api.get(
+			`${OBJECTS}/publication/publication?_search=${encodeURIComponent(publicationTitle)}&_source=database`,
+		)
+		for (const row of (await pubs.json()).results ?? []) {
+			if (row.title === publicationTitle) {
+				await api.delete(
+					`${OBJECTS}/publication/publication/${row['@self']?.id ?? row.id}`,
+				)
+			}
+		}
 		const found = await api.get(
 			`${OBJECTS}/publication/catalog?slug=${encodeURIComponent(slug)}&_source=database`,
 		)

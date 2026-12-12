@@ -1018,6 +1018,7 @@ import {
 } from '../../services/publicationTranslations.js'
 import { registerSchemaIdsOf } from '../../services/registerSchemaIds.js'
 import { sortOptionsByLabel } from '../../services/sortOptionsByLabel.js'
+import { announceObjectCreated } from '../../services/walkthroughSignals.js'
 import { editableFormData, initialCatalog } from './objectFormCopy.js'
 import {
 	findSchemaByAnyId,
@@ -2292,6 +2293,12 @@ export default {
 			const result = await this.sendSave(this.saveRequest(isCreating))
 			this.applySavedObject(result)
 			if (isCreating) {
+				// The walkthrough's add-publication step waits on this.
+				announceObjectCreated({
+					register: this.selectedRegister?.slug || '',
+					schema: this.selectedSchema?.slug || '',
+					object: result,
+				})
 				// The create form gives way to the edit tabs; keep focus in the dialog.
 				this.$nextTick(() => focusFirstTab(document))
 			}
