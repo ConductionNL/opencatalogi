@@ -3,7 +3,7 @@
   "info": {
     "title": "Publication Register (Magic Mapper)",
     "description": "Magic Mapper version - Uses dedicated SQL tables for high-performance schema storage. The publication register is the core register of the OpenCatalogi application. It manages all content types needed for creating and maintaining a catalog website.",
-    "version": "0.7.4"
+    "version": "0.7.5"
   },
   "x-openregister": {
     "type": "application",
@@ -610,7 +610,7 @@
           }
         },
         "title": "Catalog",
-        "version": "0.6.1",
+        "version": "0.6.2",
         "published": "2025-01-01T00:00:00+00:00",
         "summary": "A collection of publications organized by theme and schema",
         "description": "A catalog represents a curated collection of publications that can be organized by themes and schemas. It serves as the main organizational unit for content, allowing administrators to group related publications together and make them accessible through a unified interface. Catalogs can be public or private and can be associated with specific organizations.",
@@ -754,6 +754,13 @@
             "default": false,
             "facetable": false,
             "title": "Has DCAT feed"
+          },
+          "schemaOrgDataset": {
+            "type": "boolean",
+            "description": "Adds schema.org Dataset markup to this catalog's public pages, so search engines can find its publications as datasets.",
+            "default": false,
+            "facetable": false,
+            "title": "Publish as schema.org Dataset"
           },
           "published": {
             "type": "string",

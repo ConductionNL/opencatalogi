@@ -2816,7 +2816,9 @@ OC.L10N.register(
         "Trending down": "Dalend",
         "Trending up": "Stijgend",
         "Publish {count} of {total} publication": "{count} van {total} publicatie publiceren",
-        "Publish {count} of {total} publications": "{count} van {total} publicaties publiceren"
+        "Publish {count} of {total} publications": "{count} van {total} publicaties publiceren",
+        "Publish as schema.org Dataset": "Publiceren als schema.org-dataset",
+        "Adds schema.org Dataset markup to this catalog's public pages, so search engines can find its publications as datasets.": "Voegt schema.org-datasetopmaak toe aan de openbare pagina's van deze catalogus, zodat zoekmachines de publicaties als datasets kunnen vinden."
     },
     "nplurals=2; plural=(n != 1);"
 )
