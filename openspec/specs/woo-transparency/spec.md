@@ -14,8 +14,6 @@ workflow-integration triggers, and audit immutability is OpenRegister's audit
 trail; only the WOO-specific domain (weigeringsgronden, redaction metadata,
 inventarislijst, reading-room rendering) lives in OpenCatalogi.
 
-@e2e exclude WOO-specific logic is verified by the WooService PHPUnit suite (batch/assessment/inventarislijst/publish, 13 tests) and the wooHelpers vitest suite (redaction-instruction + progress derivation, 10 tests); the queue/board UI is the consumed OpenRegister deck-leaf widget (its own e2e coverage, ADR-022) and notifications are workflow-integration triggers (not an OpenCatalogi UI surface). No bespoke Playwright e2e is owned by this change.
-
 ## Requirements
 
 ### Requirement: WOO document queue (consumes the OpenRegister deck leaf)
@@ -104,6 +102,9 @@ The system MUST support tagging documents with legal grounds for withholding, co
 The system MUST store WOO batch and document assessment data in OpenRegister using well-defined schemas.
 
 #### Scenario: WOO batch schema fields
+
+@e2e exclude pure data rule: what the register stores (schema, seed, import, version), no screen of its own
+
 - GIVEN a new WOO processing batch
 - THEN the batch object MUST contain at least:
   - `id`: unique batch identifier (UUID)
@@ -117,6 +118,9 @@ The system MUST store WOO batch and document assessment data in OpenRegister usi
   - `createdBy`: user who created the batch
 
 #### Scenario: Document assessment schema fields
+
+@e2e exclude pure data rule: what the register stores (schema, seed, import, version), no screen of its own
+
 - GIVEN a document in the WOO queue
 - THEN the assessment object MUST contain at least:
   - `id`: unique assessment identifier (UUID)
@@ -232,6 +236,9 @@ The system MUST support publishing WOO documents to a public reading room using 
 The system MUST expose API endpoints for WOO batch management, document assessment, and publication. Queue/board mechanics MUST be delegated to the deck leaf and workflow gating to approval-workflow / workflow-integration (ADR-022); the WOO endpoints orchestrate those leaves and own only the WOO-specific metadata.
 
 #### Scenario: Create WOO batch endpoint (provisions a deck board)
+
+@e2e exclude API-only: an HTTP endpoint contract (status, body, refusal) that no screen exposes; belongs to Newman
+
 - GIVEN authenticated admin user
 - WHEN `POST /api/woo/batches` is called with case reference and documents
 - THEN a new WOO batch MUST be created and a corresponding Deck board provisioned via the deck leaf
@@ -239,6 +246,9 @@ The system MUST expose API endpoints for WOO batch management, document assessme
 - AND the response MUST include the batch ID, the deck board reference, and initial document assessments
 
 #### Scenario: Update document assessment endpoint (moves the deck card)
+
+@e2e exclude API-only: an HTTP endpoint contract (status, body, refusal) that no screen exposes; belongs to Newman
+
 - GIVEN a WOO batch with document ID "doc-123"
 - WHEN `PUT /api/woo/batches/{batchId}/documents/{docId}` is called with assessment data
 - THEN the document assessment MUST be updated and the linked Deck card moved to the matching stack via the deck leaf
@@ -246,6 +256,9 @@ The system MUST expose API endpoints for WOO batch management, document assessme
 - AND OpenCatalogi MUST NOT maintain a parallel queue-state store separate from the deck links + assessment object
 
 #### Scenario: Get batch status endpoint
+
+@e2e exclude API-only: an HTTP endpoint contract (status, body, refusal) that no screen exposes; belongs to Newman
+
 - GIVEN a WOO batch ID
 - WHEN `GET /api/woo/batches/{batchId}` is called
 - THEN the response MUST include:
@@ -254,12 +267,18 @@ The system MUST expose API endpoints for WOO batch management, document assessme
   - Links to the inventarislijst and besluit if generated
 
 #### Scenario: Generate inventarislijst endpoint
+
+@e2e exclude API-only: an HTTP endpoint contract (status, body, refusal) that no screen exposes; belongs to Newman
+
 - GIVEN a WOO batch with all documents assessed
 - WHEN `POST /api/woo/batches/{batchId}/inventarislijst` is called
 - THEN the inventarislijst MUST be generated and stored
 - AND the response MUST include a download link
 
 #### Scenario: Publish batch endpoint
+
+@e2e exclude API-only: an HTTP endpoint contract (status, body, refusal) that no screen exposes; belongs to Newman
+
 - GIVEN a completed WOO batch ready for publication
 - WHEN `POST /api/woo/batches/{batchId}/publish` is called
 - THEN the WOO reading room MUST be created

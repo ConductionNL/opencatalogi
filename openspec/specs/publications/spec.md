@@ -602,7 +602,6 @@ The publication register imported on install MUST NOT carry example publications
 - GIVEN an administrator installed the demo data
 - WHEN they open the withdrawn example publication
 - THEN it is withdrawn, has its depublication, and offers Publish again
-- @e2e exclude pinned by `PublicationStateServiceTest::testTheDemoDataCarriesAWithdrawnPublicationAndItsDepublication`
 
 ### Requirement: A field an administrator adds to the publication schema shows on the publication form (REQ-CVS-001)
 
