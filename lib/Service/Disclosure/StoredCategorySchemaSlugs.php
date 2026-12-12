@@ -92,16 +92,20 @@ class StoredCategorySchemaSlugs {
 	}//end get()
 
 	/**
-	 * Keep the slugs read from the category schema with this id.
+	 * Keep the slugs read from the category schema with this id; without an id nothing is kept.
 	 *
-	 * @param string             $schemaId The id of the schema the categories were read from.
+	 * @param string|null        $schemaId The id of the schema the categories were read from, null when the read failed.
 	 * @param array<int, string> $slugs    The slugs.
 	 *
 	 * @return void
 	 *
 	 * @spec openspec/specs/woo-compliance/spec.md#requirement-a-category-names-the-schemas-its-sitemap-lists-req-wic-003
 	 */
-	public function put(string $schemaId, array $slugs): void {
+	public function put(?string $schemaId, array $slugs): void {
+		if ($schemaId === null) {
+			return;
+		}
+
 		$this->cache->set(self::KEY, ['schemaId' => $schemaId, 'slugs' => array_values($slugs)], self::TTL);
 
 	}//end put()

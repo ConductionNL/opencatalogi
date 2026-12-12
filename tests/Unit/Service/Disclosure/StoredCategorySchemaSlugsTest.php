@@ -86,8 +86,8 @@ final class StoredCategorySchemaSlugsTest extends TestCase {
 	 * @return ObjectEntity
 	 */
 	private function objectIn(string $schemaId): ObjectEntity {
-		$object = $this->getMockBuilder(ObjectEntity::class)->disableOriginalConstructor()->addMethods(['getSchema'])->getMock();
-		$object->method('getSchema')->willReturn($schemaId);
+		$object = new ObjectEntity();
+		$object->setSchema($schemaId);
 
 		return $object;
 	}//end objectIn()
@@ -100,6 +100,8 @@ final class StoredCategorySchemaSlugsTest extends TestCase {
 	public function testAPutIsReadBack(): void {
 		$slugs = $this->slugs();
 
+		$this->assertNull($slugs->get());
+		$slugs->put(schemaId: null, slugs: ['tender']);
 		$this->assertNull($slugs->get());
 		$slugs->put(schemaId: '42', slugs: ['tender', 'award']);
 		$this->assertSame(['tender', 'award'], $slugs->get());

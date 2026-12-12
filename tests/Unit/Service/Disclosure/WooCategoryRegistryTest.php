@@ -598,7 +598,8 @@ class WooCategoryRegistryTest extends TestCase {
 		$settings->method('getSchemaMapper')->willReturn($schemaMapper);
 		$kept = $this->createMock(StoredCategorySchemaSlugs::class);
 		$kept->method('get')->willReturn(null);
-		$kept->expects($this->never())->method('put');
+		// No schema id: the cache keeps nothing (StoredCategorySchemaSlugsTest).
+		$kept->expects($this->once())->method('put')->with(null, []);
 		$tooi = \Unit\Support\RecordedTooiRegister::service();
 		$registry = new WooCategoryRegistry($tooi, $settings, $this->createMock(LoggerInterface::class), new LocalCategoryAdmission($tooi), $kept);
 

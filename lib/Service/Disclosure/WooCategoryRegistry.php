@@ -375,45 +375,31 @@ class WooCategoryRegistry implements InformationCategoryRegistryInterface, Categ
 	 * @spec openspec/specs/woo-compliance/spec.md#requirement-a-category-names-the-schemas-its-sitemap-lists-req-wic-003
 	 */
 	private function storedSchemaSlugs(): array {
-		if ($this->storedSlugs !== null) {
-			return $this->storedSlugs;
-		}
-
-		$kept = $this->slugCache?->get();
-		if ($kept !== null) {
-			$this->storedSlugs = $kept;
-			return $this->storedSlugs;
-		}
-
-		$this->storedSlugs = $this->slugsOf(stored: $this->storedCategories());
-		if ($this->storedSchemaId !== null) {
-			$this->slugCache?->put(schemaId: $this->storedSchemaId, slugs: $this->storedSlugs);
-		}
-
-		return $this->storedSlugs;
+		return $this->storedSlugs ??= ($this->slugCache?->get() ?? $this->searchedSchemaSlugs());
 	}//end storedSchemaSlugs()
 
 	/**
-	 * The trimmed, non-empty schema slugs some stored categories name.
-	 *
-	 * @param array<int, array<string, mixed>> $stored The stored categories.
+	 * The schema slugs the stored categories name, searched now and kept for later requests.
 	 *
 	 * @return array<int, string> The slugs.
 	 *
-	 * @spec exclude Input normalisation for mayDeclare() and mayDeclareAny().
+	 * @spec openspec/specs/woo-compliance/spec.md#requirement-a-category-names-the-schemas-its-sitemap-lists-req-wic-003
 	 */
-	private function slugsOf(array $stored): array {
+	private function searchedSchemaSlugs(): array {
 		$slugs = [];
-		foreach ($stored as $category) {
-			foreach ((array)($category['schemas'] ?? []) as $slug) {
+		foreach ($this->storedCategories() as $stored) {
+			foreach ((array)($stored['schemas'] ?? []) as $slug) {
 				if (is_string($slug) === true && trim($slug) !== '') {
 					$slugs[] = trim($slug);
 				}
 			}
 		}
 
+		// Only a successful search is kept; storedSchemaId stays null otherwise.
+		$this->slugCache?->put(schemaId: $this->storedSchemaId, slugs: $slugs);
+
 		return $slugs;
-	}//end slugsOf()
+	}//end searchedSchemaSlugs()
 
 	/**
 	 * The waardelijst member a stored category value publishes as.
