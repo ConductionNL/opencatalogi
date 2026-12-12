@@ -166,6 +166,7 @@ test.describe('woo-review-surface', () => {
 		}
 	})
 
+	// @e2e woo-transparency::the-reviewer-sees-each-document-as-the-public-will
 	test('the reviewer sees each document as the public will', async ({
 		page,
 		request,
@@ -196,6 +197,7 @@ test.describe('woo-review-surface', () => {
 		await expect(approve).toBeEnabled()
 	})
 
+	// @e2e woo-transparency::a-rejected-batch-goes-back-to-its-author-with-the-reason
 	test('a rejected batch goes back to its author with the reason', async ({
 		page,
 		request,
@@ -228,6 +230,7 @@ test.describe('woo-review-surface', () => {
 		expect(String(stored.assignee ?? '')).toBe(uid)
 	})
 
+	// @e2e woo-transparency::the-reviewer-reads-the-log
 	test('the reviewer reads the log', async ({ page, request }) => {
 		const batch = await seedBatchInReview(request, uid)
 		batches.push(batch.id)

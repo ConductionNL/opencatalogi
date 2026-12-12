@@ -169,6 +169,7 @@ test.describe('Publish and withdraw in one action', () => {
 	// whose own window has ended as withdrawn, with that date and the reason
 	// the withdrawal kept on the file (OpenRegister turns the
 	// `withdrawn-reason:` label into the `withdrawn-reason` field).
+	// @e2e publication-attachments::the-editor-sees-it
 	test('the editor sees it: a withdrawn annex carries its date and reason', async ({
 		request: admin,
 	}) => {

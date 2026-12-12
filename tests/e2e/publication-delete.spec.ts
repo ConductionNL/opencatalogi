@@ -85,6 +85,7 @@ test.afterAll(async () => {
 })
 
 test.describe('deleting one publication', () => {
+	// @e2e publication-delete::the-editor-reads-the-consequence-before-deleting
 	test('the dialog says what disappears from the public side', async ({
 		page,
 	}) => {
@@ -103,6 +104,7 @@ test.describe('deleting one publication', () => {
 		).toContainText(CONSEQUENCE)
 	})
 
+	// @e2e publication-delete::cancel-keeps-the-publication
 	test('Cancel keeps the publication in the list', async ({ page }) => {
 		await openPublications(page)
 		await rowAction(page, publication.title, 'delete')
@@ -121,6 +123,7 @@ test.describe('deleting one publication', () => {
 		expect(stored, 'the publication is still stored').toBeTruthy()
 	})
 
+	// @e2e publication-delete::a-publiccode-record-gets-the-generic-text
 	test('a publiccode record in the same catalog gets the generic dialog', async ({
 		page,
 	}) => {
