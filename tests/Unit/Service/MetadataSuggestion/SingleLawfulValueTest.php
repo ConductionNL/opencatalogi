@@ -15,6 +15,7 @@ declare(strict_types=1);
 
 namespace Unit\Service\MetadataSuggestion;
 
+use OCA\OpenCatalogi\Contract\CategorySchemaDeclarationsInterface;
 use OCA\OpenCatalogi\Contract\InformationCategoryRegistryInterface;
 use OCA\OpenCatalogi\Service\OpenRegisterLookup;
 use OCA\OpenCatalogi\Service\MetadataSuggestion\SingleLawfulValue;
@@ -301,6 +302,54 @@ final class SingleLawfulValueTest extends TestCase {
 		$publication = $this->publication();
 		$this->assertSame($publication, $this->wired($organisations, $this->schemasWithSlug('besluit'), $registry, $logger)
 			->fill(publication: $publication, officer: $this->officer()));
+	}
+
+	/**
+	 * A registry that says no category can declare the schema is not asked for its whole set.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/archive/2026-12-07-woo-metadata-suggestions/specs/woo-metadata-suggestions/spec.md#requirement-a-field-with-one-lawful-value-for-this-officer-fills-itself-req-wms-004
+	 */
+	public function testNoCategoryThatMayDeclareTheSchemaSkipsTheCategorySet(): void {
+		$organisations = new class {
+			public function findByUserId(string $userId): array {
+				return [];
+			}
+		};
+		$registry = $this->createMockForIntersectionOfInterfaces([InformationCategoryRegistryInterface::class, CategorySchemaDeclarationsInterface::class]);
+		$registry->expects($this->once())->method('mayDeclare')->with('besluit')->willReturn(false);
+		$registry->expects($this->never())->method('all');
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->expects($this->never())->method('warning');
+
+		$publication = $this->publication();
+		$this->assertSame($publication, $this->wired($organisations, $this->schemasWithSlug('besluit'), $registry, $logger)
+			->fill(publication: $publication, officer: $this->officer()));
+	}
+
+	/**
+	 * A registry that says a category may declare the schema is asked which one does, as before.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/archive/2026-12-07-woo-metadata-suggestions/specs/woo-metadata-suggestions/spec.md#requirement-a-field-with-one-lawful-value-for-this-officer-fills-itself-req-wms-004
+	 */
+	public function testACategoryThatMayDeclareTheSchemaIsLookedUp(): void {
+		$organisations = new class {
+			public function findByUserId(string $userId): array {
+				return [];
+			}
+		};
+		$registry = $this->createMockForIntersectionOfInterfaces([InformationCategoryRegistryInterface::class, CategorySchemaDeclarationsInterface::class]);
+		$registry->method('mayDeclare')->willReturn(true);
+		$registry->method('all')->willReturn(['infocat001' => [], 'infocat002' => []]);
+		$registry->method('schemasFor')->willReturnCallback(static fn (string $code): array => ['infocat001' => ['besluit']][$code] ?? []);
+
+		$filled = $this->wired($organisations, $this->schemasWithSlug('besluit'), $registry, $this->createMock(LoggerInterface::class))
+			->fill(publication: $this->publication(), officer: $this->officer());
+
+		$this->assertSame('infocat001', $filled['wooCategory']);
 	}
 
 	public function testAnUnreadableOrEmptySchemaSlugLeavesThePublicationAlone(): void {

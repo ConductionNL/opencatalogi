@@ -32,6 +32,7 @@ declare(strict_types=1);
 namespace OCA\OpenCatalogi\Listener;
 
 use OCA\OpenCatalogi\Contract\CatalogiServiceInterface;
+use OCA\OpenCatalogi\Contract\CategorySchemaDeclarationsInterface;
 use OCA\OpenCatalogi\Contract\DiwooCompletenessInterface;
 use OCA\OpenCatalogi\Contract\DocumentTypeVocabularyInterface;
 use OCA\OpenCatalogi\Contract\InformationCategoryRegistryInterface;
@@ -47,6 +48,11 @@ use Psr\Log\LoggerInterface;
  * Normalises and checks a publication's DiWoo metadata before it is saved.
  *
  * @spec openspec/changes/archive/2026-11-25-diwoo-metadata-on-the-publication/specs/woo-compliance/spec.md#requirement-a-woo-publication-without-the-metadata-the-woo-index-requires-does-not-go-public-req-dwp-003
+ *
+ * The category registry's optional CategorySchemaDeclarationsInterface lets a write skip
+ * building the category set; that one extra type is what lifts the coupling count.
+ *
+ * @SuppressWarnings(PHPMD.CouplingBetweenObjects)
  *
  * @template-implements IEventListener<Event>
  */
@@ -243,6 +249,14 @@ class DiwooCompletenessListener implements IEventListener {
 	 * @return array<int, string> The slugs.
 	 */
 	private function declaredSlugs(): array {
+		// Only a stored category declares a schema: when none names any, the answer is
+		// "none" without building the category set (vocabulary register, every write).
+		if ($this->categories instanceof CategorySchemaDeclarationsInterface === true
+			&& $this->categories->mayDeclareAny() === false
+		) {
+			return [];
+		}
+
 		$declared = [];
 		foreach (array_keys($this->categories->all()) as $code) {
 			foreach ($this->categories->schemasFor(code: (string)$code) as $slug) {

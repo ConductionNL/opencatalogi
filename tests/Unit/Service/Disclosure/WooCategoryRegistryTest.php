@@ -431,6 +431,96 @@ class WooCategoryRegistryTest extends TestCase {
 		$this->assertSame([], $registry->schemasFor(code: 'nonexistent'));
 	}
 
+	/**
+	 * Whether a category may declare a schema is read from the stored categories alone:
+	 * the vocabulary register is not read, and the stored categories are searched once.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/archive/2026-12-07-woo-metadata-suggestions/specs/woo-metadata-suggestions/spec.md#requirement-a-field-with-one-lawful-value-for-this-officer-fills-itself-req-wms-004
+	 */
+	public function testMayDeclareReadsOnlyTheStoredCategories(): void {
+		$row = $this->createMock(ObjectEntity::class);
+		$row->method('jsonSerialize')->willReturn(['code' => 'aanbestedingen', 'mapsTo' => 'infocat018', 'schemas' => ['tender', ' award ', '']]);
+		$schema = $this->environmentAwareDouble(Schema::class, ['getId']);
+		$schema->method('getId')->willReturn(42);
+		$schemaMapper = $this->createMock(SchemaMapper::class);
+		$schemaMapper->method('find')->willReturn($schema);
+		$objectService = $this->createMock(ObjectService::class);
+		$objectService->expects($this->once())->method('searchObjectsPaginated')->willReturn(['results' => [$row], 'total' => 1]);
+		$settings = $this->createMock(SettingsService::class);
+		$settings->method('getObjectService')->willReturn($objectService);
+		$settings->method('getSchemaMapper')->willReturn($schemaMapper);
+		// An unreadable vocabulary register logs a warning when it is read; it must not be.
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->expects($this->never())->method('warning');
+		$tooi = \Unit\Support\RecordedTooiRegister::unreadableService();
+		$registry = new WooCategoryRegistry($tooi, $settings, $logger, new LocalCategoryAdmission($tooi));
+
+		$this->assertTrue($registry->mayDeclare(schemaSlug: 'tender'));
+		$this->assertTrue($registry->mayDeclare(schemaSlug: 'award'));
+		$this->assertFalse($registry->mayDeclare(schemaSlug: 'publication'));
+		$this->assertFalse($registry->mayDeclare(schemaSlug: ''));
+		$this->assertTrue($registry->mayDeclareAny());
+	}
+
+	/**
+	 * mayDeclareAny is false when no stored category names a schema, without reading
+	 * the vocabulary register.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/woo-compliance/spec.md#requirement-a-category-names-the-schemas-its-sitemap-lists-req-wic-003
+	 */
+	public function testMayDeclareAnyIsFalseWhenNoStoredCategoryNamesASchema(): void {
+		$row = $this->createMock(ObjectEntity::class);
+		$row->method('jsonSerialize')->willReturn(['code' => 'aanbestedingen', 'mapsTo' => 'infocat018', 'schemas' => ['', '  ']]);
+		$schema = $this->environmentAwareDouble(Schema::class, ['getId']);
+		$schema->method('getId')->willReturn(42);
+		$schemaMapper = $this->createMock(SchemaMapper::class);
+		$schemaMapper->method('find')->willReturn($schema);
+		$objectService = $this->createMock(ObjectService::class);
+		$objectService->expects($this->once())->method('searchObjectsPaginated')->willReturn(['results' => [$row], 'total' => 1]);
+		$settings = $this->createMock(SettingsService::class);
+		$settings->method('getObjectService')->willReturn($objectService);
+		$settings->method('getSchemaMapper')->willReturn($schemaMapper);
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->expects($this->never())->method('warning');
+		$tooi = \Unit\Support\RecordedTooiRegister::unreadableService();
+		$registry = new WooCategoryRegistry($tooi, $settings, $logger, new LocalCategoryAdmission($tooi));
+
+		$this->assertFalse($registry->mayDeclareAny());
+		// The stored categories are read once per request.
+		$this->assertFalse($registry->mayDeclareAny());
+	}
+
+	/**
+	 * mayDeclare never says no where schemasFor names the schema, and the stored
+	 * categories it read are not searched again when the whole set is built.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/archive/2026-12-07-woo-metadata-suggestions/specs/woo-metadata-suggestions/spec.md#requirement-a-field-with-one-lawful-value-for-this-officer-fills-itself-req-wms-004
+	 */
+	public function testMayDeclareAgreesWithTheCategorySet(): void {
+		$registry = $this->registry(
+			[
+				['code' => 'aanbestedingen', 'title' => 'Aanbestedingen', 'mapsTo' => 'infocat018', 'schemas' => ['tender']],
+				['code' => 'infocat012', 'title' => 'Shadow', 'mapsTo' => 'infocat012', 'schemas' => ['shadowed']],
+			]
+		);
+
+		$this->assertTrue($registry->mayDeclare(schemaSlug: 'tender'));
+		$this->assertFalse($registry->mayDeclare(schemaSlug: 'publication'));
+		// A refused category may name a schema; true then only sends the caller to the set.
+		$this->assertTrue($registry->mayDeclare(schemaSlug: 'shadowed'));
+		$this->assertSame(['tender'], $registry->schemasFor(code: 'aanbestedingen'));
+		$this->assertSame([], $registry->schemasFor(code: 'infocat012'));
+		// Building the set changes nothing: only a stored category names a schema.
+		$this->assertFalse($registry->mayDeclare(schemaSlug: 'publication'));
+		$this->assertTrue($registry->mayDeclareAny());
+	}
+
 	public function testALocalCategoryAlsoResolvesByItsOwnNameForADocument(): void {
 		// A record written before the code existed can hold the category's name
 		// rather than its code, so the name resolves too.

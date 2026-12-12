@@ -228,6 +228,7 @@ class DiwooCompletenessListenerTest extends TestCase {
 		$categories = $this->createMock(WooCategoryRegistry::class);
 		$categories->method('all')->willReturn(['infocat014' => ['code' => 'infocat014']]);
 		$categories->method('schemasFor')->willReturn(['publication']);
+		$categories->method('mayDeclareAny')->willReturn(true);
 		$schema = $this->environmentAwareDouble(\OCA\OpenRegister\Db\Schema::class, ['getSlug']);
 		$schema->method('getSlug')->willReturn('publication');
 		$schemas = $this->environmentAwareDouble(\OCA\OpenRegister\Db\SchemaMapper::class, ['find']);
@@ -446,6 +447,29 @@ class DiwooCompletenessListenerTest extends TestCase {
 	}//end testAnObjectOfAnotherSchemaIsLeftAlone()
 
 	/**
+	 * When no stored category names any schema, a write builds no category set and
+	 * reads no schema: the object of another schema is left alone as before.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/woo-compliance/spec.md#requirement-a-category-names-the-schemas-its-sitemap-lists-req-wic-003
+	 */
+	public function testNoCategorySetIsBuiltWhenNoCategoryNamesASchema(): void {
+		$categories = $this->createMock(WooCategoryRegistry::class);
+		$categories->expects($this->atLeastOnce())->method('mayDeclareAny')->willReturn(false);
+		$categories->expects($this->never())->method('all');
+		$categories->expects($this->never())->method('schemasFor');
+		$catalogi = $this->createMock(CatalogiServiceInterface::class);
+		$catalogi->expects($this->never())->method('getSchemaMapper');
+
+		$event = $this->creating(data: self::publication(['wooCategory' => null]), schema: self::OTHER_SCHEMA);
+		$this->listener(categories: $categories, catalogi: $catalogi)->handle($event);
+
+		$this->assertFalse($event->isPropagationStopped());
+		$this->assertSame([], $event->getModifiedData());
+	}//end testNoCategorySetIsBuiltWhenNoCategoryNamesASchema()
+
+	/**
 	 * The listener over doubles for the completeness check, the categories and the schema mapper.
 	 *
 	 * @param \OCA\OpenCatalogi\Contract\DiwooCompletenessInterface $documents The completeness check.
@@ -458,6 +482,7 @@ class DiwooCompletenessListenerTest extends TestCase {
 		$categories = $this->createMock(WooCategoryRegistry::class);
 		$categories->method('all')->willReturn(['infocat014' => ['code' => 'infocat014']]);
 		$categories->method('schemasFor')->willReturn(['publication']);
+		$categories->method('mayDeclareAny')->willReturn(true);
 		$config = $this->createMock(IAppConfig::class);
 		$config->method('getValueString')->willReturnCallback(
 			static fn (string $app, string $key, string $default = ''): string => ($key === 'publication_schema' ? self::PUBLICATION_SCHEMA : $default)
