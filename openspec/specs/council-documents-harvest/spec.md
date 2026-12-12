@@ -10,7 +10,6 @@ TBD - created by archiving change council-documents-from-notubiz-and-ibabs. Upda
 OpenCatalogi SHALL declare a flow "Council documents harvest" on the publication schema in `lib/Settings/register.d/council-documents-harvest.json`, shipped `enabled: false`, with a nightly schedule and a manual trigger. The admin settings SHALL show a "Council documents" section with Source, Publish on arrival, Last run, Set up, Run now, Switch off and Open the source in integriq. `setUp()` MUST refuse, naming the missing piece, when a piece it needs is missing.
 
 #### Scenario: Setting up from a Notubiz source
-<!-- @e2e exclude Settings section not yet on the canvas board; proven by tests/e2e/council-documents-harvest.spec.ts once task 3.1 lands, and by CouncilHarvestServiceTest::testSetUpWritesTheSynchronizationAndRuleForNotubiz. -->
 
 - **GIVEN** integriq with the source `notubiz-ris-v1` filled in for the organisation
 - **WHEN** an administrator picks it in the Council documents section and presses Set up
