@@ -65,8 +65,37 @@ same instance. Measured 7 Dec 2026 on Nextcloud 34 + PostgreSQL 16 with
 OpenRegister main: 76 requests, 136 assertions, green 3 times with the
 300 ms budget injected (dated exceptions in `tests/performance/budget.json`).
 
+## Feature catalogs seeded by ci-seed.sh
+
+In Newman mode (`CI_SEED_API_ONLY=1`) `ci-seed.sh` also creates, once per
+instance, the catalogs three feature collections name, plus one published
+publication in the shared publication register:
+
+- `woo-besluiten` (`hasWooSitemap`): diwoo-tooi-vocabulary-binding's sitemap
+  and validator answer 200;
+- `hva-onderwijs` (`hasOoapi`): ooapi-catalog-publication's course, program
+  and organization lists and its validator answer 200, and the directory
+  advertises its `ooapiEndpoint`;
+- `open-data`: the catalog structured-data-discoverability names for SDD-003;
+- `Newman seeded publication`, published without a document
+  (`confirmNoDocuments`); structured-data-discoverability looks it up and
+  SDD-001 serves it as JSON-LD.
+
+So opencatalogi-api-flows no longer asserts an empty listing for its own
+catalogue: it asserts every listed publication is published.
+
 ## What is left
 
+- SDD-003 (an elected `schema:Dataset` publication) stays on its 404 path:
+  `SchemaOrgService::isDatasetElected()` reads `schemaOrgDataset` from the
+  catalog, but the catalog schema does not declare it, so OpenRegister drops
+  it on save; and a `distribution` needs an uploaded file (above).
+- The seeded OOAPI catalog lists no courses, so the single-course and
+  offering requests stay on their 404 paths.
+- A Woo publication (with `wooCategory`) cannot be published on a clean
+  instance: the DiWoo completeness check wants a publisher, which needs an
+  organisation with a TOOI identifier. The Woo sitemap therefore answers 200
+  with no entries.
 - Publishing and withdrawing a publication that has a document, and the
   file withdraw/republish moves: OpenRegister refuses uploads until
   `files_antivirus` has a working scanner (503 `malware-scan-unavailable`),

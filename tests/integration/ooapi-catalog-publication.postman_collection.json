@@ -66,7 +66,7 @@
           "script": {
             "type": "text/javascript",
             "exec": [
-              "pm.test('200 (enabled) or 404 (disabled/unknown) or 503 (register not configured yet)', () => pm.expect([200, 404, 503].includes(pm.response.code), '200 (enabled) or 404 (disabled/unknown) or 503 (register not configured yet)').to.be.true);",
+              "pm.test('200: ci-seed.sh enables OOAPI on hva-onderwijs', () => pm.expect(pm.response.code, 'courses status').to.eql(200));",
               "if (pm.response.code === 200) {",
               "  const doc = pm.response.json();",
               "  pm.test('has pageNumber/pageSize/hasNext/items envelope', () => pm.expect('pageNumber' in doc && 'pageSize' in doc && 'hasNext' in doc && Array.isArray(doc.items), 'has pageNumber/pageSize/hasNext/items envelope').to.be.true);",
@@ -208,7 +208,7 @@
           "script": {
             "type": "text/javascript",
             "exec": [
-              "pm.test('200, 404 or 503', () => pm.expect([200, 404, 503].includes(pm.response.code), '200, 404 or 503').to.be.true);",
+              "pm.test('200: programs of an OOAPI catalog', () => pm.expect(pm.response.code, 'programs status').to.eql(200));",
               "if (pm.response.code === 200) {",
               "  const doc = pm.response.json();",
               "  pm.test('has pageNumber/pageSize/hasNext/items envelope', () => pm.expect('pageNumber' in doc && Array.isArray(doc.items), 'has pageNumber/pageSize/hasNext/items envelope').to.be.true);",
@@ -242,7 +242,7 @@
           "script": {
             "type": "text/javascript",
             "exec": [
-              "pm.test('200, 404 or 503', () => pm.expect([200, 404, 503].includes(pm.response.code), '200, 404 or 503').to.be.true);",
+              "pm.test('200: organizations of an OOAPI catalog', () => pm.expect(pm.response.code, 'organizations status').to.eql(200));",
               "if (pm.response.code === 200) {",
               "  const doc = pm.response.json();",
               "  pm.test('0 or 1 organizations (the catalog\\'s own owning Organisation)', () => pm.expect(doc.items.length <= 1, '0 or 1 organizations (the catalog\\'s own owning Organisation)').to.be.true);",
@@ -333,7 +333,7 @@
           "script": {
             "type": "text/javascript",
             "exec": [
-              "pm.test('200 or 404', () => pm.expect([200, 404].includes(pm.response.code), '200 or 404').to.be.true);",
+              "pm.test('200 for the admin', () => pm.expect(pm.response.code, 'validate status').to.eql(200));",
               "if (pm.response.code === 200) {",
               "  const doc = pm.response.json();",
               "  pm.test('has valid/violations shape', () => pm.expect('valid' in doc && Array.isArray(doc.violations), 'has valid/violations shape').to.be.true);",
@@ -365,6 +365,7 @@
               "  const doc = pm.response.json();",
               "  const listings = Array.isArray(doc) ? doc : (doc.results || doc.items || []);",
               "  const ooapiEnabled = listings.find(l => l.catalogusId && l.ooapiEndpoint);",
+              "  pm.test('the directory advertises hva-onderwijs, which ci-seed.sh enables', () => pm.expect(ooapiEnabled, 'an ooapiEndpoint listing').to.be.an('object'));",
               "  pm.test('when present, ooapiEndpoint is an absolute URL under .../ooapi/v5', () => {",
               "    if (!ooapiEnabled) { return; }",
               "    pm.expect(/\\/ooapi\\/v5$/.test(ooapiEnabled.ooapiEndpoint), 'when present, ooapiEndpoint is an absolute URL under .../ooapi/v5').to.be.true;",
