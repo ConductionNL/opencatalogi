@@ -98,6 +98,7 @@ test.describe('Subjects', () => {
 		}
 	})
 
+	// @e2e subjects::an-administrator-features-a-subject
 	test('an administrator features a subject', async ({
 		request,
 		playwright,
@@ -156,6 +157,7 @@ test.describe('Subjects', () => {
 		).toBeVisible()
 	})
 
+	// @e2e subjects::a-subject-lists-what-is-filed-under-it
 	test('a subject lists what is filed under it', async ({
 		request,
 		playwright,

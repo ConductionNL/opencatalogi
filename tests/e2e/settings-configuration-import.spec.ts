@@ -27,6 +27,7 @@ const IMPORT = '/apps/opencatalogi/api/settings/import'
 test.describe('Configuration import on the settings page', () => {
 	test.setTimeout(180_000)
 
+	// @e2e retrofit-2026-05-26-app-shell-settings::an-administrator-forces-the-import
 	test('An administrator forces the import', async ({ page }) => {
 		await page.goto(SETTINGS)
 		await dismissOverlays(page)

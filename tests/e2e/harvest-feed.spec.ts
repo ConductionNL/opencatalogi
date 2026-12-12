@@ -412,6 +412,7 @@ test.describe('Harvest feeds', () => {
 		await fx.dispose()
 	})
 
+	// @e2e harvest-feed-intake::a-valid-feed-is-saved
 	test('a valid feed is saved as an OpenCatalogi source and gets a card', async ({
 		page,
 		request,

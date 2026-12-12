@@ -211,6 +211,7 @@ test.describe('woo-redaction-scans', () => {
 		}
 	})
 
+	// @e2e woo-transparency::the-officer-sees-the-state-per-document
 	test('the officer sees the state per document', async ({ page, request }) => {
 		batchId = await seedBatch(request, uid)
 

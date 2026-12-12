@@ -146,6 +146,7 @@ test.describe('Publications merge and migrate', () => {
 		await expect(row(page, migrateTitles[0])).toBeVisible({ timeout: 30_000 })
 	}
 
+	// @e2e publication-merge-and-migration::merge-needs-exactly-two
 	test('Merge needs exactly two', async ({ page }) => {
 		await openList(page)
 		await select(page, migrateTitles)
@@ -160,6 +161,7 @@ test.describe('Publications merge and migrate', () => {
 		).toBeVisible()
 	})
 
+	// @e2e publication-merge-and-migration::merging-a-draft-into-its-final-version
 	test('Merging a draft into its final version', async ({ page }) => {
 		await openList(page)
 		await select(page, mergeTitles)
@@ -214,6 +216,7 @@ test.describe('Publications merge and migrate', () => {
 		created.delete(sourceTitle)
 	})
 
+	// @e2e publication-merge-and-migration::no-mapping-no-migration
 	test('No mapping, no migration', async ({ page }) => {
 		await openList(page)
 		await select(page, migrateTitles)
@@ -245,6 +248,7 @@ test.describe('Publications merge and migrate', () => {
 		).toBeDisabled()
 	})
 
+	// @e2e publication-merge-and-migration::migrating-old-imports-to-the-current-schema
 	test('Migrating old imports to the current schema', async ({ page }) => {
 		await openList(page)
 		await select(page, migrateTitles)

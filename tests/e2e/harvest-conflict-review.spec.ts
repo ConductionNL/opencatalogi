@@ -239,6 +239,7 @@ test.describe('Harvest conflicts', () => {
 		await fx.dispose()
 	})
 
+	// @e2e harvest-conflict-policies::an-administrator-picks-a-policy
 	test('an administrator picks a policy and OpenRegister stores its strategy', async ({
 		page,
 		request,
@@ -256,6 +257,7 @@ test.describe('Harvest conflicts', () => {
 		expect(source.conflictRules ?? null).toBeNull()
 	})
 
+	// @e2e harvest-conflict-policies::an-editor-merges-one-field
 	test('an editor merges one field and the item leaves the queue', async ({
 		page,
 		request,
@@ -310,6 +312,7 @@ test.describe('Harvest conflicts', () => {
 		).not.toContain(externalId)
 	})
 
+	// @e2e harvest-conflict-policies::a-bulk-keep-ours-over-two-items
 	test('a bulk keep-ours over two items empties the queue', async ({
 		page,
 		request,
