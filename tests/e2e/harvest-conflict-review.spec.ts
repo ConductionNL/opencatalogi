@@ -21,8 +21,8 @@
  * the build that adds them has its acceptance test waiting.
  *
  * @e2e openspec/changes/archive/2026-11-29-harvest-conflict-policies/specs/harvest-conflict-policies/spec.md#scenario-an-administrator-picks-a-policy
- * @e2e openspec/changes/archive/2026-11-29-harvest-conflict-policies/specs/harvest-conflict-policies/spec.md#scenario-an-editor-merges-one-field
- * @e2e openspec/changes/archive/2026-11-29-harvest-conflict-policies/specs/harvest-conflict-policies/spec.md#scenario-a-bulk-keep-ours-over-two-items
+ * @e2e harvest-conflict-policies::an-editor-merges-one-field
+ * @e2e harvest-conflict-policies::a-bulk-keep-ours-over-two-items
  */
 import type { APIRequestContext, Page } from '@playwright/test'
 

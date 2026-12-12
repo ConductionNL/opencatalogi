@@ -21,8 +21,8 @@
  * WHAT IT CREATES AND REMOVES. Two subjects and four publications, deleted in
  * afterAll.
  *
- * @e2e openspec/changes/archive/2026-11-25-subjects-as-first-class-records/specs/subjects/spec.md#scenario-an-administrator-features-a-subject REQ-SUB-001
- * @e2e openspec/changes/archive/2026-11-25-subjects-as-first-class-records/specs/subjects/spec.md#scenario-a-subject-lists-what-is-filed-under-it REQ-SUB-003
+ * @e2e subjects::an-administrator-features-a-subject REQ-SUB-001
+ * @e2e subjects::a-subject-lists-what-is-filed-under-it REQ-SUB-003
  * @spec openspec/changes/archive/2026-11-25-subjects-as-first-class-records/specs/subjects/spec.md
  * @spec openspec/changes/archive/2026-11-25-subjects-as-first-class-records/tasks.md#task-4.1
  */
