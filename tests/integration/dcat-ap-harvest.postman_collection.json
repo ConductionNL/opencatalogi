@@ -23,13 +23,13 @@
 					"script": {
 						"type": "text/javascript",
 						"exec": [
-							"pm.test('200 OK', () => pm.response.code === 200 || pm.response.code === 500);",
+							"pm.test('200 OK', () => pm.expect(pm.response.code === 200 || pm.response.code === 500, '200 OK').to.be.true);",
 							"if (pm.response.code === 200) {",
-							"  pm.test('Content-Type is JSON-LD', () => pm.response.headers.get('Content-Type').includes('application/ld+json'));",
+							"  pm.test('Content-Type is JSON-LD', () => pm.expect(pm.response.headers.get('Content-Type').includes('application/ld+json'), 'Content-Type is JSON-LD').to.be.true);",
 							"  const doc = pm.response.json();",
-							"  pm.test('has @context', () => doc['@context'] !== undefined);",
-							"  pm.test('has @graph', () => Array.isArray(doc['@graph']));",
-							"  pm.test('root is a dcat:Catalog', () => doc['@graph'].some(n => n['@type'] === 'dcat:Catalog'));",
+							"  pm.test('has @context', () => pm.expect(doc['@context'] !== undefined, 'has @context').to.be.true);",
+							"  pm.test('has @graph', () => pm.expect(Array.isArray(doc['@graph']), 'has @graph').to.be.true);",
+							"  pm.test('root is a dcat:Catalog', () => pm.expect(doc['@graph'].some(n => n['@type'] === 'dcat:Catalog'), 'root is a dcat:Catalog').to.be.true);",
 							"}"
 						]
 					}
@@ -49,15 +49,15 @@
 					"script": {
 						"type": "text/javascript",
 						"exec": [
-							"pm.test('200 (enabled) or 404 (disabled/unknown)', () => [200, 404].includes(pm.response.code));",
+							"pm.test('200 (enabled) or 404 (disabled/unknown)', () => pm.expect([200, 404].includes(pm.response.code), '200 (enabled) or 404 (disabled/unknown)').to.be.true);",
 							"if (pm.response.code === 200) {",
-							"  pm.test('Content-Type is JSON-LD', () => pm.response.headers.get('Content-Type').includes('application/ld+json'));",
+							"  pm.test('Content-Type is JSON-LD', () => pm.expect(pm.response.headers.get('Content-Type').includes('application/ld+json'), 'Content-Type is JSON-LD').to.be.true);",
 							"  const doc = pm.response.json();",
-							"  pm.test('has dcat:Catalog node', () => doc['@graph'].some(n => n['@type'] === 'dcat:Catalog'));",
-							"  pm.test('declares DCAT-AP-NL profile in context', () => JSON.stringify(doc['@context']).includes('dcat-ap-nl'));",
-							"  pm.test('Last-Modified header present', () => pm.response.headers.has('Last-Modified'));",
-							"  pm.test('ETag header present', () => pm.response.headers.has('ETag'));",
-							"  pm.test('CORS allow-origin present', () => pm.response.headers.has('Access-Control-Allow-Origin'));",
+							"  pm.test('has dcat:Catalog node', () => pm.expect(doc['@graph'].some(n => n['@type'] === 'dcat:Catalog'), 'has dcat:Catalog node').to.be.true);",
+							"  pm.test('declares DCAT-AP-NL profile in context', () => pm.expect(JSON.stringify(doc['@context']).includes('dcat-ap-nl'), 'declares DCAT-AP-NL profile in context').to.be.true);",
+							"  pm.test('Last-Modified header present', () => pm.expect(pm.response.headers.has('Last-Modified'), 'Last-Modified header present').to.be.true);",
+							"  pm.test('ETag header present', () => pm.expect(pm.response.headers.has('ETag'), 'ETag header present').to.be.true);",
+							"  pm.test('CORS allow-origin present', () => pm.expect(pm.response.headers.has('Access-Control-Allow-Origin'), 'CORS allow-origin present').to.be.true);",
 							"  pm.collectionVariables.set('lastEtag', pm.response.headers.get('ETag'));",
 							"}"
 						]
@@ -78,10 +78,10 @@
 					"script": {
 						"type": "text/javascript",
 						"exec": [
-							"pm.test('200 or 404', () => [200, 404].includes(pm.response.code));",
+							"pm.test('200 or 404', () => pm.expect([200, 404].includes(pm.response.code), '200 or 404').to.be.true);",
 							"if (pm.response.code === 200) {",
-							"  pm.test('Content-Type is Turtle', () => pm.response.headers.get('Content-Type').includes('text/turtle'));",
-							"  pm.test('body declares @prefix dcat', () => pm.response.text().includes('@prefix dcat:'));",
+							"  pm.test('Content-Type is Turtle', () => pm.expect(pm.response.headers.get('Content-Type').includes('text/turtle'), 'Content-Type is Turtle').to.be.true);",
+							"  pm.test('body declares @prefix dcat', () => pm.expect(pm.response.text().includes('@prefix dcat:'), 'body declares @prefix dcat').to.be.true);",
 							"}"
 						]
 					}
@@ -101,10 +101,10 @@
 					"script": {
 						"type": "text/javascript",
 						"exec": [
-							"pm.test('200 or 404', () => [200, 404].includes(pm.response.code));",
+							"pm.test('200 or 404', () => pm.expect([200, 404].includes(pm.response.code), '200 or 404').to.be.true);",
 							"if (pm.response.code === 200) {",
-							"  pm.test('Content-Type is RDF/XML', () => pm.response.headers.get('Content-Type').includes('application/rdf+xml'));",
-							"  pm.test('body is RDF/XML', () => pm.response.text().includes('<rdf:RDF'));",
+							"  pm.test('Content-Type is RDF/XML', () => pm.expect(pm.response.headers.get('Content-Type').includes('application/rdf+xml'), 'Content-Type is RDF/XML').to.be.true);",
+							"  pm.test('body is RDF/XML', () => pm.expect(pm.response.text().includes('<rdf:RDF'), 'body is RDF/XML').to.be.true);",
 							"}"
 						]
 					}
@@ -124,10 +124,10 @@
 					"script": {
 						"type": "text/javascript",
 						"exec": [
-							"pm.test('406 Not Acceptable', () => pm.response.code === 406);",
+							"pm.test('406 Not Acceptable', () => pm.expect(pm.response.code === 406, '406 Not Acceptable').to.be.true);",
 							"pm.test('lists supported serializations', () => {",
 							"  const body = pm.response.json();",
-							"  return Array.isArray(body.supported) && body.supported.includes('jsonld');",
+							"  pm.expect(Array.isArray(body.supported) && body.supported.includes('jsonld'), 'lists supported serializations').to.be.true;",
 							"});"
 						]
 					}
@@ -147,8 +147,8 @@
 					"script": {
 						"type": "text/javascript",
 						"exec": [
-							"pm.test('404 Not Found', () => pm.response.code === 404);",
-							"pm.test('has descriptive error body', () => pm.response.json().error !== undefined);"
+							"pm.test('404 Not Found', () => pm.expect(pm.response.code === 404, '404 Not Found').to.be.true);",
+							"pm.test('has descriptive error body', () => pm.expect(pm.response.json().error !== undefined, 'has descriptive error body').to.be.true);"
 						]
 					}
 				}
@@ -170,9 +170,9 @@
 					"script": {
 						"type": "text/javascript",
 						"exec": [
-							"pm.test('304 when ETag matches, else 200/404', () => [200, 304, 404].includes(pm.response.code));",
+							"pm.test('304 when ETag matches, else 200/404', () => pm.expect([200, 304, 404].includes(pm.response.code), '304 when ETag matches, else 200/404').to.be.true);",
 							"if (pm.collectionVariables.get('lastEtag') && pm.response.code === 304) {",
-							"  pm.test('304 carries no body', () => pm.response.text().length === 0);",
+							"  pm.test('304 carries no body', () => pm.expect(pm.response.text().length === 0, '304 carries no body').to.be.true);",
 							"}"
 						]
 					}
@@ -192,9 +192,9 @@
 					"script": {
 						"type": "text/javascript",
 						"exec": [
-							"pm.test('preflight succeeds', () => [200, 204].includes(pm.response.code));",
-							"pm.test('Access-Control-Allow-Origin present', () => pm.response.headers.has('Access-Control-Allow-Origin'));",
-							"pm.test('Access-Control-Allow-Methods includes GET', () => pm.response.headers.get('Access-Control-Allow-Methods').includes('GET'));"
+							"pm.test('preflight succeeds', () => pm.expect([200, 204].includes(pm.response.code), 'preflight succeeds').to.be.true);",
+							"pm.test('Access-Control-Allow-Origin present', () => pm.expect(pm.response.headers.has('Access-Control-Allow-Origin'), 'Access-Control-Allow-Origin present').to.be.true);",
+							"pm.test('Access-Control-Allow-Methods includes GET', () => pm.expect(pm.response.headers.get('Access-Control-Allow-Methods').includes('GET'), 'Access-Control-Allow-Methods includes GET').to.be.true);"
 						]
 					}
 				}

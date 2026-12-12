@@ -29,12 +29,12 @@
 					"script": {
 						"type": "text/javascript",
 						"exec": [
-							"pm.test('200 (authed) or 404 (unknown)', () => [200, 404].includes(pm.response.code));",
+							"pm.test('200 (authed) or 404 (unknown)', () => pm.expect([200, 404].includes(pm.response.code), '200 (authed) or 404 (unknown)').to.be.true);",
 							"if (pm.response.code === 200) {",
 							"  const doc = pm.response.json();",
-							"  pm.test('has average (0-100)', () => typeof doc.average === 'number' && doc.average >= 0 && doc.average <= 100);",
-							"  pm.test('has distribution + worst + missingBreakdown', () => doc.distribution && Array.isArray(doc.worst) && doc.missingBreakdown !== undefined);",
-							"  pm.test('worst entries carry a dimension breakdown', () => doc.worst.every(w => w.dimensions && typeof w.total === 'number'));",
+							"  pm.test('has average (0-100)', () => pm.expect(typeof doc.average === 'number' && doc.average >= 0 && doc.average <= 100, 'has average (0-100)').to.be.true);",
+							"  pm.test('has distribution + worst + missingBreakdown', () => pm.expect(doc.distribution && Array.isArray(doc.worst) && doc.missingBreakdown !== undefined, 'has distribution + worst + missingBreakdown').to.be.true);",
+							"  pm.test('worst entries carry a dimension breakdown', () => pm.expect(doc.worst.every(w => w.dimensions && typeof w.total === 'number'), 'worst entries carry a dimension breakdown').to.be.true);",
 							"}"
 						]
 					}
@@ -54,7 +54,18 @@
 					"script": {
 						"type": "text/javascript",
 						"exec": [
-							"pm.test('anonymous is rejected (401/403), never 200 data', () => [401, 403].includes(pm.response.code));"
+							"pm.test('anonymous is rejected (401/403), never 200 data', () => pm.expect([401, 403].includes(pm.response.code), 'anonymous is rejected (401/403), never 200 data').to.be.true);",
+							"pm.test(\"the body has the recorded shape\", function () {",
+							"    if (pm.response.code !== 401) { return; }",
+							"    const b = pm.response.json();",
+							"    pm.expect(b).to.be.an('object');",
+							"    pm.expect(b.error || b.message).to.be.a('string').and.not.empty;",
+							"    pm.expect(b[\"detail\"]).to.be.a(\"string\");",
+							"    pm.expect(b[\"message\"]).to.be.a(\"string\");",
+							"    pm.expect(b[\"status\"]).to.be.a(\"number\");",
+							"    pm.expect(b[\"title\"]).to.be.a(\"string\");",
+							"    pm.expect(b[\"type\"]).to.be.a(\"string\");",
+							"});"
 						]
 					}
 				}
@@ -73,14 +84,14 @@
 					"script": {
 						"type": "text/javascript",
 						"exec": [
-							"pm.test('200 or 404', () => [200, 404].includes(pm.response.code));",
+							"pm.test('200 or 404', () => pm.expect([200, 404].includes(pm.response.code), '200 or 404').to.be.true);",
 							"if (pm.response.code === 200) {",
 							"  const doc = pm.response.json();",
 							"  const datasets = (doc['@graph'] || []).filter(n => n['@type'] === 'dcat:Dataset');",
 							"  // When DQV exposure is on, datasets carry dqv:hasQualityMeasurement nodes.",
 							"  datasets.forEach(d => {",
 							"    if (d['dqv:hasQualityMeasurement']) {",
-							"      pm.test('DQV measurements are QualityMeasurement nodes with a value', () => d['dqv:hasQualityMeasurement'].every(m => m['@type'] === 'dqv:QualityMeasurement' && m['dqv:value'] !== undefined));",
+							"      pm.test('DQV measurements are QualityMeasurement nodes with a value', () => pm.expect(d['dqv:hasQualityMeasurement'].every(m => m['@type'] === 'dqv:QualityMeasurement' && m['dqv:value'] !== undefined), 'DQV measurements are QualityMeasurement nodes with a value').to.be.true);",
 							"    }",
 							"  });",
 							"}"
@@ -102,10 +113,10 @@
 					"script": {
 						"type": "text/javascript",
 						"exec": [
-							"pm.test('200 or 404', () => [200, 404].includes(pm.response.code));",
+							"pm.test('200 or 404', () => pm.expect([200, 404].includes(pm.response.code), '200 or 404').to.be.true);",
 							"if (pm.response.code === 200) {",
 							"  const datasets = (pm.response.json()['@graph'] || []).filter(n => n['@type'] === 'dcat:Dataset');",
-							"  pm.test('no dqv:hasQualityMeasurement when exposure off (default)', () => datasets.every(d => d['dqv:hasQualityMeasurement'] === undefined));",
+							"  pm.test('no dqv:hasQualityMeasurement when exposure off (default)', () => pm.expect(datasets.every(d => d['dqv:hasQualityMeasurement'] === undefined), 'no dqv:hasQualityMeasurement when exposure off (default)').to.be.true);",
 							"}"
 						]
 					}
