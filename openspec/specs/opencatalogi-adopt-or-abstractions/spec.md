@@ -693,7 +693,6 @@ reads stay unscoped, because published content is meant for everyone.
 
 #### Scenario: two organisations on one installation
 
-@e2e exclude code-contract structure with no page of its own (resolver wiring, store wrapper, OR file/share APIs, schema annotations, admin-config naming, dependency order); proven by PHPUnit, vitest and grep-based structure checks
 
 - **GIVEN** organisation A and organisation B each own one catalogue on the same installation
 - **WHEN** a staff member whose active organisation is A opens the catalogues page
