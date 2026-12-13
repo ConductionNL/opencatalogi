@@ -9,7 +9,7 @@ retrofit: true
 
 The OpenCatalogi front-end is a single-page application that uses HTML5 history-mode
 routing (clean URLs without a `#` fragment). When a user opens or refreshes a deep link
-such as `/dashboard`, `/catalogi`, `/publications/123`, `/search` or `/directory`, the
+such as `/catalogi`, `/publications/123`, `/search` or `/directory`, the
 browser issues a full page request to the server for that path. The server must answer
 each of those paths by serving the SPA shell so the front-end router can take over and
 resolve the route client-side. `UiController` provides one action per top-level route that
@@ -19,7 +19,7 @@ renders the SPA `index` template; without these actions the deep links would 404
 
 ### Requirement: Serve the SPA shell for every top-level deep-link route (SPA-001)
 `UiController` SHALL expose one `@NoAdminRequired` / `@NoCSRFRequired` action per
-top-level front-end route — `dashboard`, `catalogi`, `publicationsIndex`,
+top-level front-end route — `catalogi`, `publicationsIndex`,
 `publicationsPage`, `search`, `organizations`, `themes`, `glossary`, `pages`, `menus` and
 `directory` — each returning a `TemplateResponse` that renders the app's `index` template.
 The response sets a Content Security Policy permitting outbound API connections
@@ -39,6 +39,9 @@ The response sets a Content Security Policy permitting outbound API connections
 - WHEN the shared `makeSpaResponse()` helper catches the exception
 - THEN it MUST return the `error` template with HTTP status `500` and the exception message
 
-> **Notes:** All eleven actions delegate to a single private `makeSpaResponse()` helper, so
+> **Notes:** The app root `/` is served by the AppHost `GenericDashboard#page` route,
+> declared once; the former `ui#dashboard` entry for the same path was never reached
+> (Nextcloud takes the first matching route) and was removed (#2411).
+> All the actions delegate to a single private `makeSpaResponse()` helper, so
 > they share identical CSP and error-handling behaviour. The actions carry no per-route
 > server-side logic — route resolution happens entirely in the front-end router.
