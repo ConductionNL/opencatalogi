@@ -45,12 +45,16 @@ class Inventarislijst implements InventarislijstInterface {
 	/**
 	 * Constructor.
 	 *
-	 * @param Closure $batch Loads a batch by its uuid.
-	 * @param Closure $assessments Loads the assessments of a loaded batch.
+	 * @param Closure      $batch           Loads a batch by its uuid.
+	 * @param Closure      $assessments     Loads the assessments of a loaded batch.
+	 * @param Closure|null $bestuursorgaan  Names the bestuursorgaan the list is issued by (header).
+	 * @param Closure|null $store           Stores a generated list on its batch: (batchId, payload) => stored payload.
 	 */
 	public function __construct(
 		private readonly Closure $batch,
 		private readonly Closure $assessments,
+		private readonly ?Closure $bestuursorgaan = null,
+		private readonly ?Closure $store = null,
 	) {
 	}//end __construct()
 
@@ -124,6 +128,7 @@ class Inventarislijst implements InventarislijstInterface {
 	public function renderInventarislijstHtml(string $batchId, array $rows): string {
 		$generatedAt = (new DateTimeImmutable('now', new DateTimeZone('UTC')))->format('Y-m-d');
 		$count = count($rows);
+		$header = $this->header(batchId: $batchId);
 
 		$body = '';
 		foreach ($rows as $row) {
@@ -136,17 +141,97 @@ class Inventarislijst implements InventarislijstInterface {
 				. '</tr>';
 		}
 
+		$titleReference = $header['request'];
+		if ($titleReference === '') {
+			$titleReference = $batchId;
+		}
+
+		$organ = '';
+		if ($header['organ'] !== '') {
+			$organ = '<p class="bestuursorgaan">Bestuursorgaan: ' . htmlspecialchars($header['organ']) . '</p>';
+		}
+
+		$request = '';
+		if ($header['request'] !== '') {
+			$request = '<p class="woo-request">WOO-verzoek: ' . htmlspecialchars($header['request']) . '</p>';
+		}
+
 		return '<!DOCTYPE html><html lang="nl"><head><meta charset="utf-8">'
-			. '<title>Inventarislijst ' . htmlspecialchars($batchId) . '</title></head><body>'
+			. '<title>Inventarislijst ' . htmlspecialchars($titleReference) . '</title></head><body>'
 			. '<h1>Inventarislijst WOO-verzoek</h1>'
-			. '<p>Batch: ' . htmlspecialchars($batchId) . '</p>'
+			. $organ
+			. $request
+			. '<p class="batch">Batch: ' . htmlspecialchars($batchId) . '</p>'
 			. '<table border="1"><thead><tr>'
 			. '<th>Nr.</th><th>Document</th><th>Datum</th><th>Beoordeling</th><th>Weigeringsgrond(en)</th>'
 			. '</tr></thead><tbody>' . $body . '</tbody></table>'
-			. '<footer><p>Gegenereerd op ' . $generatedAt . ' — ' . $count . ' documenten</p></footer>'
+			. '<footer><p>Gegenereerd op ' . $generatedAt . ', ' . $count . ' documenten</p></footer>'
 			. '</body></html>';
 
 	}//end renderInventarislijstHtml()
+
+	/**
+	 * The header facts of a batch's list: the bestuursorgaan and the WOO request reference.
+	 *
+	 * A batch that cannot be loaded, or an organ that cannot be named, leaves that fact
+	 * out rather than failing the export.
+	 *
+	 * @param string $batchId The batch uuid.
+	 *
+	 * @return array{organ: string, request: string} The header facts.
+	 *
+	 * @spec openspec/specs/woo-transparency/spec.md#requirement-inventarislijst-generation
+	 */
+	private function header(string $batchId): array {
+		$request = '';
+		try {
+			$batch = ($this->batch)($batchId);
+			$request = trim((string)($batch['caseReference'] ?? ''));
+		} catch (\Throwable $e) {
+			$request = '';
+		}
+
+		$organ = '';
+		if ($this->bestuursorgaan !== null) {
+			try {
+				$organ = trim((string)($this->bestuursorgaan)());
+			} catch (\Throwable $e) {
+				$organ = '';
+			}
+		}
+
+		return ['organ' => $organ, 'request' => $request];
+	}//end header()
+
+	/**
+	 * Generate and store the inventarislijst of a batch.
+	 *
+	 * The list is stored on its batch (`inventoryList`); a list whose rows differ from
+	 * the stored one becomes a new version, so the earlier one stays in the batch's
+	 * version history (OpenRegister audit trail). Regenerating unchanged rows keeps
+	 * the current version.
+	 *
+	 * @param string $batchId The batch uuid.
+	 *
+	 * @return array<string, mixed> The stored list: version, generatedAt, documentCount, rows.
+	 *
+	 * @throws RuntimeException When the batch cannot be loaded or no store is wired.
+	 *
+	 * @spec openspec/specs/woo-transparency/spec.md#requirement-inventarislijst-generation
+	 */
+	public function storeInventarislijst(string $batchId): array {
+		if ($this->store === null) {
+			throw new RuntimeException('Inventarislijst store unavailable');
+		}
+
+		$rows = $this->buildInventarislijst(batchId: $batchId);
+
+		return ($this->store)($batchId, [
+			'generatedAt' => (new DateTimeImmutable('now', new DateTimeZone('UTC')))->format(DATE_ATOM),
+			'documentCount' => count($rows),
+			'rows' => $rows,
+		]);
+	}//end storeInventarislijst()
 
 	/**
 	 * Render the inventarislijst as a PDF/A document.

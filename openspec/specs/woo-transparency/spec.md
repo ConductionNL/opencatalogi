@@ -166,7 +166,7 @@ The system MUST generate a document inventory (inventarislijst) for the WOO deci
 #### Scenario: Inventarislijst PDF follows standard format
 - GIVEN a generated inventarislijst PDF
 - THEN it MUST include:
-  - A header with the bestuursorgaan name and WOO request reference
+  - A header with the bestuursorgaan name (the instance's theming name) and WOO request reference (the batch's case reference)
   - A table with columns: Nr., Document, Datum, Beoordeling, Weigeringsgrond(en)
   - A footer with the generation date and total document count
 - AND the PDF MUST be PDF/A compliant for archival
@@ -182,7 +182,7 @@ The system MUST generate a document inventory (inventarislijst) for the WOO deci
 - GIVEN a previously generated inventarislijst
 - WHEN a document's assessment is changed
 - THEN the inventarislijst MUST be regenerable with the updated assessments
-- AND the previous version MUST be preserved (versioned)
+- AND the previous version MUST be preserved (versioned): the generated list is stored on its batch with a version number, changed rows store the next version, and the earlier one stays in the batch's version history
 
 ### Requirement: Reading room publication
 The system MUST support publishing WOO documents to a public reading room using OpenCatalogi's existing Catalog and Publication infrastructure.

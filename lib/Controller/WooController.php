@@ -439,6 +439,49 @@ class WooController extends Controller {
 	}//end inventarislijst()
 
 	/**
+	 * Generate and store the inventarislijst of a batch (POST).
+	 *
+	 * The list is stored on the batch; rows that changed since the last list become
+	 * a new version, and the earlier one stays in the batch's version history. The
+	 * response names the version and the download links.
+	 *
+	 * @param string $batchId The batch uuid.
+	 *
+	 * @return JSONResponse The stored list's version, counts and download links, or an error.
+	 *
+	 * @spec openspec/specs/woo-transparency/spec.md#requirement-woo-api-endpoints
+	 * @spec openspec/specs/woo-transparency/spec.md#requirement-inventarislijst-generation
+	 */
+	#[NoAdminRequired]
+	public function generateInventarislijst(string $batchId): JSONResponse {
+		$refusal = $this->requireCapability(verb: 'processWooBatch');
+		if ($refusal !== null) {
+			return $refusal;
+		}
+
+		try {
+			$stored = $this->wooService->getInventarislijst()->storeInventarislijst($batchId);
+		} catch (\Throwable $e) {
+			return new JSONResponse(data: ['error' => $e->getMessage()], statusCode: Http::STATUS_BAD_REQUEST);
+		}
+
+		$download = '/index.php/apps/opencatalogi/api/woo/batches/' . rawurlencode($batchId) . '/inventarislijst';
+
+		return new JSONResponse(
+			data: [
+				'version' => (int)($stored['version'] ?? 0),
+				'generatedAt' => (string)($stored['generatedAt'] ?? ''),
+				'documentCount' => (int)($stored['documentCount'] ?? 0),
+				'download' => [
+					'csv' => $download,
+					'pdf' => $download . '?format=pdf',
+				],
+			],
+			statusCode: Http::STATUS_CREATED
+		);
+	}//end generateInventarislijst()
+
+	/**
 	 * Publish a completed WOO batch to a public reading room.
 	 *
 	 * Admin-only (no @NoAdminRequired → NC SecurityMiddleware default). The batch

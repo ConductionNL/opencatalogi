@@ -48,4 +48,67 @@ final class InventarislijstTest extends TestCase {
 		$this->assertSame('Te beoordelen', $rows[1]['beoordeling']);
 		$this->assertSame('5.1.1c; 5.1.2e', $rows[1]['weigeringsgronden']);
 	}
+
+	public function testThePdfHeaderNamesTheBestuursorgaanAndTheWooRequest(): void {
+		$list = new Inventarislijst(
+			batch: static fn (string $id): array => ['id' => $id, 'caseReference' => 'WOO-2026-0042'],
+			assessments: static fn (array $batch): array => [],
+			bestuursorgaan: static fn (): string => 'Gemeente Zuiddrecht'
+		);
+
+		$html = $list->renderInventarislijstHtml(batchId: 'batch-1', rows: [['volgnummer' => '1']]);
+
+		$this->assertStringContainsString('Bestuursorgaan: Gemeente Zuiddrecht', $html);
+		$this->assertStringContainsString('WOO-verzoek: WOO-2026-0042', $html);
+		$this->assertStringContainsString('<title>Inventarislijst WOO-2026-0042</title>', $html);
+		$this->assertStringContainsString(', 1 documenten</p></footer>', $html);
+		$this->assertStringNotContainsString('—', $html);
+	}
+
+	public function testAHeaderFactThatCannotBeReadIsLeftOut(): void {
+		$list = new Inventarislijst(
+			batch: static function (string $id): array {
+				throw new \RuntimeException('gone');
+			},
+			assessments: static fn (array $batch): array => [],
+			bestuursorgaan: static function (): string {
+				throw new \RuntimeException('no theming');
+			}
+		);
+
+		$html = $list->renderInventarislijstHtml(batchId: 'batch-1', rows: []);
+
+		$this->assertStringNotContainsString('Bestuursorgaan:', $html);
+		$this->assertStringNotContainsString('WOO-verzoek:', $html);
+		$this->assertStringContainsString('<title>Inventarislijst batch-1</title>', $html);
+	}
+
+	public function testStoringHandsTheGeneratedRowsToTheStore(): void {
+		$handed = [];
+		$list = new Inventarislijst(
+			batch: static fn (string $id): array => ['id' => $id],
+			assessments: static fn (array $batch): array => [['fileName' => 'a.pdf', 'assessment' => 'openbaar']],
+			store: static function (string $batchId, array $payload) use (&$handed): array {
+				$handed = [$batchId, $payload];
+				return ['version' => 2] + $payload;
+			}
+		);
+
+		$stored = $list->storeInventarislijst(batchId: 'batch-1');
+
+		$this->assertSame('batch-1', $handed[0]);
+		$this->assertSame(1, $handed[1]['documentCount']);
+		$this->assertSame('a.pdf', $handed[1]['rows'][0]['document']);
+		$this->assertSame(2, $stored['version']);
+	}
+
+	public function testStoringWithoutAStoreIsRefused(): void {
+		$list = new Inventarislijst(
+			batch: static fn (string $id): array => ['id' => $id],
+			assessments: static fn (array $batch): array => []
+		);
+
+		$this->expectException(\RuntimeException::class);
+		$list->storeInventarislijst(batchId: 'batch-1');
+	}
 }//end class
