@@ -526,7 +526,6 @@ that holds no documents. The batch page SHALL offer the action only when the
 batch passes this check.
 
 #### Scenario: An unassessed document blocks the review
-<!-- @e2e exclude Server-side refusal; covered by PHPUnit WooServiceTest::testCanMarkReadyForReviewFalseWhenUnassessed, and the hidden action by vitest wooHelpers.spec.js canMarkReadyForReview, which WooBatchDetail.vue uses to offer it. -->
 
 - **GIVEN** a batch with three documents, two assessed and one still to be assessed
 - **WHEN** the officer marks the batch ready for review
