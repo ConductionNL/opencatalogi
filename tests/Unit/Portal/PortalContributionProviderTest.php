@@ -19,6 +19,10 @@ declare(strict_types=1);
 namespace Unit\Portal;
 
 use OCA\OpenCatalogi\Portal\PortalContributionProvider;
+use OCA\OpenCatalogi\Service\Disclosure\DossiqRequestForward;
+use OCP\App\IAppManager;
+use Psr\Container\ContainerInterface;
+use Psr\Log\LoggerInterface;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -132,6 +136,23 @@ class PortalContributionProviderTest extends TestCase {
 	/**
 	 * @spec openspec/changes/saved-searches-and-alerts/specs/saved-searches/spec.md#requirement-the-notice-reaches-the-resident-through-portaliq-and-a-crash-sends-late-not-never-req-ssa-004
 	 */
+	/**
+	 * The whole manifest, key order included, matches the recording in
+	 * fixtures/portal-contribution-golden.json.
+	 *
+	 * @return void
+	 */
+	public function testTheManifestMatchesTheRecording(): void {
+		$fixture = __DIR__ . '/fixtures/portal-contribution-golden.json';
+		$actual = $this->manifest('citizen');
+		if (getenv('GOLDEN_RECORD') === '1') {
+			file_put_contents($fixture, json_encode($actual, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) . "\n");
+		}
+
+		$this->assertSame(json_decode((string)file_get_contents($fixture), true), $actual);
+
+	}//end testTheManifestMatchesTheRecording()
+
 	public function testTheSavedSearchNoticeIsADeclaredRuleKeyNotAChangeRule(): void {
 		// opencatalogi writes the match message itself; a change rule on the
 		// saved search would add portaliq's generic "has been updated" notice.
@@ -167,7 +188,7 @@ class PortalContributionProviderTest extends TestCase {
 	public function testTheDossierPageShowsTheSelectedDossier(): void {
 		$manifest = $this->manifest('citizen');
 		$blocks = $this->byId($manifest['pages'])['dossiers']['blocks'];
-		$types = array_map(static fn (array $block): string => $block['type'].':'.($block['collection'] ?? ($block['action'] ?? '')), $blocks);
+		$types = array_map(static fn (array $block): string => $block['type'] . ':' . ($block['collection'] ?? ($block['action'] ?? '')), $blocks);
 		$this->assertSame(['richText:', 'action:createDossier', 'collection:myDossiers', 'detail:myDossiers'], $types);
 
 		$dossiers = $this->byId($manifest['collections'])['myDossiers'];
@@ -203,7 +224,7 @@ class PortalContributionProviderTest extends TestCase {
 			$words = explode(' ', $label);
 			array_shift($words);
 			foreach ($words as $word) {
-				$this->assertFalse(ctype_upper(mb_substr($word, 0, 1)) && $word !== 'Woo', 'Title Case in: '.$label);
+				$this->assertFalse(ctype_upper(mb_substr($word, 0, 1)) && $word !== 'Woo', 'Title Case in: ' . $label);
 			}
 		}
 	}
@@ -242,4 +263,104 @@ class PortalContributionProviderTest extends TestCase {
 		$options = $this->byId($manifest['actions'])['updateSavedSearch']['optionsProviders']['frequency']['options'];
 		$this->assertSame($words, array_column($options, 'label', 'value'));
 	}
+
+	/**
+	 * While dossiq is installed the portal request goes there with origin
+	 * portal-form, OpenCatalogi's own intake is never called, and the answer
+	 * carries dossiq's five contract keys.
+	 *
+	 * @return void
+	 */
+	public function testReceiveWooRequestForwardsToDossiq(): void {
+		$calls = [];
+		$intake = new class($calls) {
+			/**
+			 * Constructor.
+			 *
+			 * @param array $calls Receives the calls.
+			 */
+			public function __construct(private array &$calls) {
+			}
+
+			/**
+			 * Records the call and answers armed.
+			 *
+			 * @param array  $answers    Answers.
+			 * @param string $receivedAt Moment.
+			 * @param string $origin     Origin.
+			 *
+			 * @return array
+			 */
+			public function receive(array $answers, string $receivedAt = '', string $origin = 'portal-form'): array {
+				$this->calls[] = [$answers, $receivedAt, $origin];
+				return ['outcome' => 'armed', 'requestId' => 'c1', 'reference' => 'WOO-1', 'dueAt' => '2026-12-28', 'message' => 'ok', 'caseUrl' => 'https://x/cases/c1'];
+			}
+		};
+
+		$provider = new PortalContributionProvider(dossiqForward: $this->dossiqForward(enabled: true, intake: $intake));
+		$answer = $provider->receiveWooRequest(['requestedInformation' => 'Alle adviezen'], '2026-11-27T10:15:00+01:00');
+
+		$this->assertSame([[['requestedInformation' => 'Alle adviezen'], '2026-11-27T10:15:00+01:00', 'portal-form']], $calls);
+		$this->assertSame(['outcome' => 'armed', 'requestId' => 'c1', 'reference' => 'WOO-1', 'dueAt' => '2026-12-28', 'message' => 'ok'], $answer);
+	}//end testReceiveWooRequestForwardsToDossiq()
+
+	/**
+	 * Without dossiq OpenCatalogi takes no Woo request (REQ-WHD-005); it has no intake of its own left (REQ-WHD-006).
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/archive/2026-12-07-woo-request-intake-hands-over-to-dossiq/tasks.md#task-5.1
+	 */
+	public function testWithoutDossiqTheIntakeIsUnavailable(): void {
+
+		$provider = new PortalContributionProvider(dossiqForward: $this->dossiqForward(enabled: false, intake: null));
+
+		$this->assertSame(
+			[
+				'outcome' => 'unavailable',
+				'requestId' => '',
+				'reference' => '',
+				'dueAt' => '',
+				'message' => 'Woo requests are handled by dossiq, which is not installed.',
+			],
+			$provider->receiveWooRequest(['requestedInformation' => 'x'])
+		);
+	}//end testWithoutDossiqTheIntakeIsUnavailable()
+
+	/**
+	 * With no forward wired at all the intake is unavailable too: OpenCatalogi mints nothing itself (REQ-WHD-006).
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/archive/2026-12-07-woo-request-intake-hands-over-to-dossiq/tasks.md#task-6.1
+	 */
+	public function testWithoutAForwardTheIntakeIsUnavailable(): void {
+		$this->assertSame(
+			expected: [
+				'outcome' => 'unavailable',
+				'requestId' => '',
+				'reference' => '',
+				'dueAt' => '',
+				'message' => 'The Woo request intake is not available.',
+			],
+			actual: (new PortalContributionProvider())->receiveWooRequest(answers: ['requestedInformation' => 'x'])
+		);
+	}//end testWithoutAForwardTheIntakeIsUnavailable()
+
+	/**
+	 * A forward over a container holding the given dossiq intake.
+	 *
+	 * @param bool        $enabled Whether dossiq is enabled.
+	 * @param object|null $intake  The dossiq intake double.
+	 *
+	 * @return DossiqRequestForward
+	 */
+	private function dossiqForward(bool $enabled, ?object $intake): DossiqRequestForward {
+		$apps = $this->createMock(IAppManager::class);
+		$apps->method('isEnabledForAnyone')->willReturn($enabled);
+		$container = $this->createMock(ContainerInterface::class);
+		$container->method('get')->willReturn($intake);
+
+		return new DossiqRequestForward(appManager: $apps, container: $container, logger: $this->createMock(originalClassName: LoggerInterface::class));
+	}//end dossiqForward()
 }

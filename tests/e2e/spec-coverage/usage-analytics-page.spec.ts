@@ -247,7 +247,7 @@ test.describe('usage-analytics', () => {
 				}
 
 				// The NC dashboard must render the widget panel and the widget's
-				// own root element (mounted by src/mostViewedPublicationsWidget.js).
+				// own root element (mounted by src/dashboardWidgetsApp.js).
 				await page.goto('/index.php/apps/dashboard/', {
 					waitUntil: 'domcontentloaded',
 				})

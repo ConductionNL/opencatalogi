@@ -6,7 +6,7 @@
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
  *
- * @spec openspec/changes/publication-detail-for-the-portal/specs/publications/spec.md#requirement-a-catalogue-may-show-that-documents-were-withheld-and-why-req-pdp-004
+ * @spec openspec/changes/archive/2026-11-24-publication-detail-for-the-portal/specs/publications/spec.md#requirement-a-catalogue-may-show-that-documents-were-withheld-and-why-req-pdp-004
  */
 
 declare(strict_types=1);
@@ -28,6 +28,9 @@ use Psr\Log\NullLogger;
  *
  * @covers \OCA\OpenCatalogi\Service\Withheld\WithheldFromPublication
  * @covers \OCA\OpenCatalogi\Service\Withheld\WithheldFromPublicationStore
+ * @uses \OCA\OpenCatalogi\Service\JsonList
+ * @uses \OCA\OpenCatalogi\Service\ReadsObjectProperties
+ * @uses \OCA\OpenCatalogi\Service\OpenRegisterLookup
  */
 class WithheldDocumentsTest extends TestCase {
 
@@ -76,7 +79,7 @@ class WithheldDocumentsTest extends TestCase {
 		$appManager->method('isInstalled')->willReturn(true);
 
 		return new WithheldFromPublication(
-			store: new WithheldFromPublicationStore(config: $config, container: $container, appManager: $appManager),
+			store: new WithheldFromPublicationStore(config: $config, openRegister: new \OCA\OpenCatalogi\Service\OpenRegisterLookup($container, $appManager)),
 			logger: new NullLogger(),
 		);
 	}//end service()

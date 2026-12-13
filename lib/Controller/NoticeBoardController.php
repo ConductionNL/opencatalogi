@@ -33,102 +33,72 @@
  *
  * @link https://www.OpenCatalogi.nl
  *
- * @spec openspec/changes/the-public-and-community-surface/specs/public-and-community-surface/spec.md
+ * @spec openspec/specs/public-and-community-surface/spec.md
  */
 
 declare(strict_types=1);
 
 namespace OCA\OpenCatalogi\Controller;
 
+use OCA\OpenCatalogi\Contract\NoticeBoardServiceInterface;
 use OCA\OpenCatalogi\Service\Catalogue\CatalogueUnreadableException;
-use OCA\OpenCatalogi\Service\Community\BannerService;
-use OCA\OpenCatalogi\Service\Community\NoticeBoardService;
-use OCA\OpenCatalogi\Service\ServiceCatalogueService;
 use OCA\OpenCatalogi\Settings\OpenCatalogiAdmin;
+use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
+use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\Attribute\AuthorizedAdminSetting;
 use OCP\AppFramework\Http\JSONResponse;
-use OCP\IAppConfig;
 use OCP\IRequest;
 use OCP\IUserSession;
-use Psr\Container\ContainerInterface;
 
 /**
  * The banners and the notice boards.
  *
+ * The board and notice schemas name group admin, which leaves out the delegated
+ * administrators the saves' admin-setting check lets in. That check is the gate,
+ * so the saves skip RBAC.
+ *
  * @SuppressWarnings(PHPMD.CouplingBetweenObjects)
  *
- * @spec openspec/changes/the-public-and-community-surface/specs/public-and-community-surface/spec.md
+ * @spec openspec/specs/public-and-community-surface/spec.md
  */
 class NoticeBoardController extends Controller {
 	use ReadsOpenRegisterResults;
 	use ResolvesRegisterConfiguration;
+	use ReadsPublicationRegister;
+
+	/**
+	 * The error code a save answers when the register behind its schema cannot be reached.
+	 *
+	 * @var array<string, string>
+	 */
+	private const UNREADABLE = [
+		'notice_board_schema' => 'board-unreadable',
+		'notice_schema' => 'notice-unreadable',
+	];
 
 	/**
 	 * Constructor.
 	 *
 	 * @param string $appName The app name.
 	 * @param IRequest $request The request.
-	 * @param IAppConfig $config App configuration.
-	 * @param ContainerInterface $container Server container.
 	 * @param IUserSession $userSession The current session.
-	 * @param BannerService $bannerService The instance banner.
-	 * @param NoticeBoardService $noticeService The notice boards.
-	 * @param ServiceCatalogueService $objects The OpenRegister reader that refuses rather than defaulting.
+	 * @param BannerDismissals $banners The banners per user and their dismissals.
+	 * @param NoticeBoardServiceInterface $noticeService The notice boards.
+	 * @param RegisterAccess $registers Resolves the configured register pairs and reaches the ObjectService, refusing rather than defaulting.
 	 */
 	public function __construct(
 		$appName,
 		IRequest $request,
-		private readonly IAppConfig $config,
-		private readonly ContainerInterface $container,
 		private readonly IUserSession $userSession,
-		private readonly BannerService $bannerService,
-		private readonly NoticeBoardService $noticeService,
-		private readonly ServiceCatalogueService $objects,
+		private readonly BannerDismissals $banners,
+		private readonly NoticeBoardServiceInterface $noticeService,
+		private readonly RegisterAccess $registers,
 	) {
 		parent::__construct(appName: $appName, request: $request);
 
 	}//end __construct()
-
-	/**
-	 * Resolve a register and schema pair for one of this change's schemas.
-	 *
-	 * @param string $schemaKey The `<thing>_schema` config key.
-	 *
-	 * @return array<string, string> The register and schema identifiers.
-	 */
-	private function configurationFor(string $schemaKey): array {
-		return $this->resolveRegisterConfiguration(registerKey: 'publication_register', schemaKey: $schemaKey);
-
-	}//end configurationFor()
-
-	/**
-	 * Read every object of one schema.
-	 *
-	 * @param string $schemaKey The `<thing>_schema` config key.
-	 * @param array<string, mixed> $filters Extra filters.
-	 *
-	 * @return array<int, array<string, mixed>> The objects.
-	 *
-	 * @throws CatalogueUnreadableException When OpenRegister cannot be reached.
-	 */
-	private function readAll(string $schemaKey, array $filters = []): array {
-		$config = $this->configurationFor(schemaKey: $schemaKey);
-		$query = $filters;
-		$query['@self'] = ['register' => $config['register'], 'schema' => $config['schema']];
-		$query['_limit'] = ($filters['_limit'] ?? 500);
-
-		$result = $this->objects->getObjectService()->searchObjectsPaginated($query, _rbac: false, _multitenancy: false);
-
-		$objects = [];
-		foreach (($result['results'] ?? []) as $object) {
-			$objects[] = $this->asArray(object: $object);
-		}
-
-		return $objects;
-
-	}//end readAll()
 
 	/**
 	 * The banners the signed-in user should see right now.
@@ -137,7 +107,7 @@ class NoticeBoardController extends Controller {
 	 *
 	 * @NoAdminRequired
 	 *
-	 * @spec openspec/changes/the-public-and-community-surface/specs/public-and-community-surface/spec.md#requirement-an-administrator-shows-a-dated-banner-to-every-user-req-pcs-103
+	 * @spec openspec/specs/public-and-community-surface/spec.md#requirement-an-administrator-shows-a-dated-banner-to-every-user-req-pcs-103
 	 */
 	public function banners(): JSONResponse {
 		$user = $this->userSession->getUser();
@@ -153,23 +123,7 @@ class NoticeBoardController extends Controller {
 			return $this->registerConfigErrorResponse(e: $e);
 		}
 
-		$dismissed = json_decode(
-			$this->config->getValueString($this->appName, 'banner_dismissals_' . $user->getUID(), '[]'),
-			true
-		);
-		if (is_array($dismissed) === false) {
-			$dismissed = [];
-		}
-
-		return new JSONResponse(
-			[
-				'banners' => $this->bannerService->forUser(
-					banners: $banners,
-					dismissedIds: array_map('strval', $dismissed)
-				),
-			]
-		);
-
+		return new JSONResponse(['banners' => $this->banners->forUser(banners: $banners, uid: $user->getUID())]);
 	}//end banners()
 
 	/**
@@ -179,7 +133,7 @@ class NoticeBoardController extends Controller {
 	 *
 	 * @NoAdminRequired
 	 *
-	 * @spec openspec/changes/the-public-and-community-surface/specs/public-and-community-surface/spec.md#requirement-an-administrator-shows-a-dated-banner-to-every-user-req-pcs-103
+	 * @spec openspec/specs/public-and-community-surface/spec.md#requirement-an-administrator-shows-a-dated-banner-to-every-user-req-pcs-103
 	 */
 	public function dismissBanner(): JSONResponse {
 		$user = $this->userSession->getUser();
@@ -192,21 +146,9 @@ class NoticeBoardController extends Controller {
 			return new JSONResponse(data: ['error' => 'missing-banner'], statusCode: Http::STATUS_BAD_REQUEST);
 		}
 
-		$key = 'banner_dismissals_' . $user->getUID();
-		$dismissed = json_decode($this->config->getValueString($this->appName, $key, '[]'), true);
-		if (is_array($dismissed) === false) {
-			$dismissed = [];
-		}
-
-		$dismissed[] = $bannerId;
-		$this->config->setValueString(
-			$this->appName,
-			$key,
-			(string)json_encode(array_values(array_unique(array_map('strval', $dismissed))))
-		);
+		$this->banners->dismiss(uid: $user->getUID(), bannerId: $bannerId);
 
 		return new JSONResponse(['dismissed' => true]);
-
 	}//end dismissBanner()
 
 	/**
@@ -214,46 +156,28 @@ class NoticeBoardController extends Controller {
 	 *
 	 * @return JSONResponse The board, or the refusal.
 	 *
-	 * @spec openspec/changes/the-public-and-community-surface/specs/public-and-community-surface/spec.md#requirement-a-catalogue-carries-a-notice-board-req-pcs-104
+	 * @spec openspec/specs/public-and-community-surface/spec.md#requirement-a-catalogue-carries-a-notice-board-req-pcs-104
 	 */
 	#[AuthorizedAdminSetting(settings: OpenCatalogiAdmin::class)]
 	public function saveNoticeBoard(): JSONResponse {
-		$board = $this->request->getParam('board', []);
-		if (is_array($board) === false || $board === []) {
+		$board = $this->requestedObject(param: 'board');
+		if ($board === []) {
 			return new JSONResponse(data: ['error' => 'missing-board'], statusCode: Http::STATUS_BAD_REQUEST);
 		}
 
 		try {
 			$checked = $this->noticeService->validateBoard(board: $board);
 		} catch (\DomainException $e) {
-			return new JSONResponse(
-				data: ['error' => 'board-refused', 'message' => $e->getMessage()],
-				statusCode: Http::STATUS_BAD_REQUEST
-			);
+			return $this->refusal(error: 'board-refused', e: $e);
 		}
 
-		try {
-			$config = $this->configurationFor(schemaKey: 'notice_board_schema');
-			$saved = $this->objects->getObjectService()->saveObject(
-				object: $checked,
-				extend: [],
-				register: $config['register'],
-				schema: $config['schema'],
-				uuid: (string)($board['id'] ?? '')
-			);
-		} catch (CatalogueUnreadableException $e) {
-			return new JSONResponse(data: ['error' => 'board-unreadable'], statusCode: Http::STATUS_SERVICE_UNAVAILABLE);
-		} catch (\Throwable $e) {
-			return $this->registerConfigErrorResponse(e: $e);
+		$stored = $this->storeAsSystem(schemaKey: 'notice_board_schema', object: $checked);
+		if ($stored instanceof JSONResponse) {
+			return $stored;
 		}
-
-		$storedBoard = $this->asArray(object: $saved);
 
 		return new JSONResponse(
-			array_merge(
-				$storedBoard,
-				['commentsOffered' => $this->noticeService->commentsOffered(board: $storedBoard)]
-			),
+			array_merge($stored, ['commentsOffered' => $this->noticeService->commentsOffered(board: $stored)]),
 			Http::STATUS_CREATED
 		);
 
@@ -268,40 +192,25 @@ class NoticeBoardController extends Controller {
 	 *
 	 * @return JSONResponse The stored notice, or the refusal.
 	 *
-	 * @spec openspec/changes/the-public-and-community-surface/specs/public-and-community-surface/spec.md#requirement-a-catalogue-carries-a-notice-board-req-pcs-104
+	 * @spec openspec/specs/public-and-community-surface/spec.md#requirement-a-catalogue-carries-a-notice-board-req-pcs-104
 	 */
 	#[AuthorizedAdminSetting(settings: OpenCatalogiAdmin::class)]
 	public function saveNotice(): JSONResponse {
-		$notice = $this->request->getParam('notice', []);
-		if (is_array($notice) === false || $notice === []) {
+		$notice = $this->requestedObject(param: 'notice');
+		if ($notice === []) {
 			return new JSONResponse(data: ['error' => 'missing-notice'], statusCode: Http::STATUS_BAD_REQUEST);
 		}
 
 		try {
 			$checked = $this->noticeService->validateNotice(notice: $notice);
 		} catch (\DomainException $e) {
-			return new JSONResponse(
-				data: ['error' => 'notice-refused', 'message' => $e->getMessage()],
-				statusCode: Http::STATUS_BAD_REQUEST
-			);
+			return $this->refusal(error: 'notice-refused', e: $e);
 		}
 
-		try {
-			$config = $this->configurationFor(schemaKey: 'notice_schema');
-			$saved = $this->objects->getObjectService()->saveObject(
-				object: $checked,
-				extend: [],
-				register: $config['register'],
-				schema: $config['schema'],
-				uuid: (string)($notice['id'] ?? '')
-			);
-		} catch (CatalogueUnreadableException $e) {
-			return new JSONResponse(data: ['error' => 'notice-unreadable'], statusCode: Http::STATUS_SERVICE_UNAVAILABLE);
-		} catch (\Throwable $e) {
-			return $this->registerConfigErrorResponse(e: $e);
+		$stored = $this->storeAsSystem(schemaKey: 'notice_schema', object: $checked);
+		if ($stored instanceof JSONResponse) {
+			return $stored;
 		}
-
-		$stored = $this->asArray(object: $saved);
 
 		return new JSONResponse(
 			array_merge($stored, ['current' => $this->noticeService->isCurrent(notice: $stored)]),
@@ -309,4 +218,72 @@ class NoticeBoardController extends Controller {
 		);
 
 	}//end saveNotice()
+
+	/**
+	 * The object a save request carries under one parameter; anything but a non-empty array is none.
+	 *
+	 * @param string $param The request parameter.
+	 *
+	 * @return array<string, mixed> The object, or an empty array.
+	 *
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#3-unit-size-450---468
+	 */
+	private function requestedObject(string $param): array {
+		$object = $this->request->getParam($param, []);
+		if (is_array($object) === false) {
+			return [];
+		}
+
+		return $object;
+
+	}//end requestedObject()
+
+	/**
+	 * The 400 for an object its checks refused, with their reason.
+	 *
+	 * @param string $error The error code.
+	 * @param \DomainException $e The refusal.
+	 *
+	 * @return JSONResponse The refusal.
+	 *
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#3-unit-size-450---468
+	 */
+	private function refusal(string $error, \DomainException $e): JSONResponse {
+		return new JSONResponse(
+			data: ['error' => $error, 'message' => $e->getMessage()],
+			statusCode: Http::STATUS_BAD_REQUEST
+		);
+
+	}//end refusal()
+
+	/**
+	 * Store a checked object past RBAC (the admin-setting check is the gate), keeping its own id.
+	 *
+	 * @param string $schemaKey The `<thing>_schema` config key.
+	 * @param array<string, mixed> $object The checked object.
+	 *
+	 * @return array<string, mixed>|JSONResponse The stored object, or the 503 or configuration refusal.
+	 *
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#3-unit-size-450---468
+	 */
+	private function storeAsSystem(string $schemaKey, array $object): array|JSONResponse {
+		try {
+			$config = $this->configurationFor(schemaKey: $schemaKey);
+			$saved  = $this->registers->getObjectService()->saveObject(
+				object: $object,
+				options: new ObjectSaveOptions(
+					target: new ObjectFindTarget(register: $config['register'], schema: $config['schema']),
+					uuid: (string)($object['id'] ?? '')
+				),
+				_rbac: false
+			);
+		} catch (CatalogueUnreadableException $e) {
+			return new JSONResponse(data: ['error' => self::UNREADABLE[$schemaKey]], statusCode: Http::STATUS_SERVICE_UNAVAILABLE);
+		} catch (\Throwable $e) {
+			return $this->registerConfigErrorResponse(e: $e);
+		}
+
+		return $this->asArray(object: $saved);
+
+	}//end storeAsSystem()
 }//end class

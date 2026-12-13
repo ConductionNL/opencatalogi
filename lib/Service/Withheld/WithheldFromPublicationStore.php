@@ -19,7 +19,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/woo-decision-shows-what-was-withheld/specs/publications/spec.md#requirement-the-public-read-of-a-woo-decision-names-what-was-withheld-and-why-req-wdw-003
+ * @spec openspec/changes/archive/2026-12-05-woo-decision-shows-what-was-withheld/specs/publications/spec.md#requirement-the-public-read-of-a-woo-decision-names-what-was-withheld-and-why-req-wdw-003
  *
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
@@ -29,19 +29,22 @@ declare(strict_types=1);
 
 namespace OCA\OpenCatalogi\Service\Withheld;
 
+use OCA\OpenCatalogi\Service\JsonList;
+use OCA\OpenCatalogi\Service\OpenRegisterLookup;
+use OCA\OpenCatalogi\Service\ReadsObjectProperties;
 use OCA\OpenCatalogi\Service\WooService;
-use OCP\App\IAppManager;
+use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
 use OCP\IAppConfig;
-use Psr\Container\ContainerInterface;
 use RuntimeException;
 use Throwable;
 
 /**
  * Reads the stored withheld entries, a publication's batch assessments and the catalogues holding it.
  *
- * @spec openspec/changes/woo-decision-shows-what-was-withheld/specs/publications/spec.md#requirement-the-public-read-of-a-woo-decision-names-what-was-withheld-and-why-req-wdw-003
+ * @spec openspec/changes/archive/2026-12-05-woo-decision-shows-what-was-withheld/specs/publications/spec.md#requirement-the-public-read-of-a-woo-decision-names-what-was-withheld-and-why-req-wdw-003
  */
 class WithheldFromPublicationStore {
+	use ReadsObjectProperties;
 
 	/**
 	 * Rows read per OpenRegister search.
@@ -56,14 +59,12 @@ class WithheldFromPublicationStore {
 	/**
 	 * Constructor.
 	 *
-	 * @param IAppConfig         $config     Holds the register and schema ids.
-	 * @param ContainerInterface $container  Resolves OpenRegister's ObjectService.
-	 * @param IAppManager        $appManager Says whether OpenRegister is there.
+	 * @param IAppConfig $config Holds the register and schema ids.
+	 * @param OpenRegisterLookup $openRegister Whether OpenRegister is installed, and its ObjectService.
 	 */
 	public function __construct(
 		private readonly IAppConfig $config,
-		private readonly ContainerInterface $container,
-		private readonly IAppManager $appManager,
+		private readonly OpenRegisterLookup $openRegister,
 	) {
 	}//end __construct()
 
@@ -76,7 +77,7 @@ class WithheldFromPublicationStore {
 	 *
 	 * @throws RuntimeException When OpenRegister or the configuration is not there.
 	 *
-	 * @spec openspec/changes/woo-decision-shows-what-was-withheld/specs/publications/spec.md#requirement-the-public-read-of-a-woo-decision-names-what-was-withheld-and-why-req-wdw-003
+	 * @spec openspec/changes/archive/2026-12-05-woo-decision-shows-what-was-withheld/specs/publications/spec.md#requirement-the-public-read-of-a-woo-decision-names-what-was-withheld-and-why-req-wdw-003
 	 */
 	public function storedEntries(string $publicationId): array {
 		$register = $this->configured(key: 'publication_register');
@@ -84,7 +85,7 @@ class WithheldFromPublicationStore {
 
 		return array_values(
 			array_filter(
-				$this->search(register: $register, schema: $schema, filters: ['publication' => $publicationId]),
+				$this->search(target: new ObjectFindTarget(register: $register, schema: $schema), filters: ['publication' => $publicationId]),
 				static fn (array $row): bool => (string)($row['publication'] ?? '') === $publicationId
 			)
 		);
@@ -103,7 +104,7 @@ class WithheldFromPublicationStore {
 	 *
 	 * @throws RuntimeException When OpenRegister is not there, an assessment cannot be read, or the batch register is too large to scan.
 	 *
-	 * @spec openspec/changes/publication-detail-for-the-portal/specs/publications/spec.md#requirement-a-catalogue-may-show-that-documents-were-withheld-and-why-req-pdp-004
+	 * @spec openspec/changes/archive/2026-11-24-publication-detail-for-the-portal/specs/publications/spec.md#requirement-a-catalogue-may-show-that-documents-were-withheld-and-why-req-pdp-004
 	 */
 	public function batchAssessments(string $publicationId): array {
 		$register = $this->optional(key: WooService::CONFIG_BATCH_REGISTER);
@@ -112,18 +113,31 @@ class WithheldFromPublicationStore {
 			return [];
 		}
 
-		$batch = $this->findBatch(register: $register, schema: $schema, publicationId: $publicationId);
+		$batch = $this->findBatch(target: new ObjectFindTarget(register: $register, schema: $schema), publicationId: $publicationId);
 		if ($batch === null) {
 			return [];
 		}
 
+		return $this->assessmentsOf(batch: $batch);
+	}//end batchAssessments()
+
+	/**
+	 * The assessment of every document a batch lists, in the batch's order.
+	 *
+	 * @param array<string, mixed> $batch The batch.
+	 *
+	 * @return list<array<string, mixed>>
+	 *
+	 * @throws RuntimeException When an assessment cannot be read.
+	 */
+	private function assessmentsOf(array $batch): array {
 		$assessments = [];
 		foreach (array_values((array)($batch['documents'] ?? [])) as $ref) {
 			$assessments[] = $this->assessment(id: (string)$ref);
 		}
 
 		return $assessments;
-	}//end batchAssessments()
+	}//end assessmentsOf()
 
 	/**
 	 * The batch a publication was made from, scanning the batch register page by page.
@@ -134,25 +148,24 @@ class WithheldFromPublicationStore {
 	 * first, so a batch created while the scan runs lands after the pages already read and
 	 * cannot shift a batch past the scan.
 	 *
-	 * @param string $register      The batch register.
-	 * @param string $schema        The batch schema.
-	 * @param string $publicationId The publication.
+	 * @param ObjectFindTarget $target        The batch register and schema.
+	 * @param string           $publicationId The publication.
 	 *
 	 * @return array<string, mixed>|null The batch, or null when none names the publication.
 	 *
 	 * @throws RuntimeException When OpenRegister is not there, or the register is larger than the scan cap.
+	 *
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing
 	 */
-	private function findBatch(string $register, string $schema, string $publicationId): ?array {
+	private function findBatch(ObjectFindTarget $target, string $publicationId): ?array {
 		for ($page = 1; $page <= self::MAX_BATCH_PAGES; $page++) {
 			$batches = $this->search(
-				register: $register,
-				schema: $schema,
+				target: $target,
 				filters: ['_page' => $page, '_order' => ['@self.created' => 'asc', '_uuid' => 'asc']]
 			);
-			foreach ($batches as $batch) {
-				if ((string)($batch['wooPublication']['publication'] ?? '') === $publicationId) {
-					return $batch;
-				}
+			$batch = $this->batchIn(batches: $batches, publicationId: $publicationId);
+			if ($batch !== null) {
+				return $batch;
 			}
 
 			if (count($batches) < self::SEARCH_LIMIT) {
@@ -164,21 +177,38 @@ class WithheldFromPublicationStore {
 	}//end findBatch()
 
 	/**
+	 * The first batch of a page that names the publication, or null.
+	 *
+	 * @param list<array<string, mixed>> $batches One page of batches.
+	 * @param string $publicationId The publication.
+	 *
+	 * @return array<string, mixed>|null
+	 */
+	private function batchIn(array $batches, string $publicationId): ?array {
+		foreach ($batches as $batch) {
+			if ((string)($batch['wooPublication']['publication'] ?? '') === $publicationId) {
+				return $batch;
+			}
+		}
+
+		return null;
+	}//end batchIn()
+
+	/**
 	 * The catalogues whose registers and schemas hold the given register and schema.
 	 *
 	 * @param string $register The publication's register.
-	 * @param string $schema   The publication's schema.
+	 * @param string $schema The publication's schema.
 	 *
 	 * @return list<array<string, mixed>>
 	 *
 	 * @throws RuntimeException When OpenRegister or the catalogue configuration is not there.
 	 *
-	 * @spec openspec/changes/woo-decision-shows-what-was-withheld/specs/publications/spec.md#requirement-the-public-read-of-a-woo-decision-names-what-was-withheld-and-why-req-wdw-003
+	 * @spec openspec/changes/archive/2026-12-05-woo-decision-shows-what-was-withheld/specs/publications/spec.md#requirement-the-public-read-of-a-woo-decision-names-what-was-withheld-and-why-req-wdw-003
 	 */
 	public function catalogsHolding(string $register, string $schema): array {
 		$catalogs = $this->search(
-			register: $this->configured(key: 'catalog_register'),
-			schema: $this->configured(key: 'catalog_schema'),
+			target: new ObjectFindTarget(register: $this->configured(key: 'catalog_register'), schema: $this->configured(key: 'catalog_schema')),
 			filters: []
 		);
 
@@ -194,22 +224,23 @@ class WithheldFromPublicationStore {
 	/**
 	 * Search one register and schema on the server's behalf.
 	 *
-	 * @param string               $register The register.
-	 * @param string               $schema   The schema.
-	 * @param array<string, mixed> $filters  Property filters.
+	 * @param ObjectFindTarget     $target  The register and schema.
+	 * @param array<string, mixed> $filters Property filters.
 	 *
 	 * @return list<array<string, mixed>>
 	 *
 	 * @throws RuntimeException When OpenRegister is not there.
+	 *
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing
 	 */
-	private function search(string $register, string $schema, array $filters): array {
+	private function search(ObjectFindTarget $target, array $filters): array {
 		$result = $this->objects()->searchObjectsPaginated(
-			query: array_merge(['@self' => ['register' => $register, 'schema' => $schema], '_limit' => self::SEARCH_LIMIT], $filters),
+			query: array_merge(['@self' => ['register' => $target->register, 'schema' => $target->schema], '_limit' => self::SEARCH_LIMIT], $filters),
 			_rbac: false,
 			_multitenancy: false
 		);
 
-		return array_map(fn (mixed $row): array => $this->asArray(object: $row), array_values((array)($result['results'] ?? [])));
+		return array_map(fn (mixed $row): array => $this->asRecord(object: $row), array_values((array)($result['results'] ?? [])));
 	}//end search()
 
 	/**
@@ -224,7 +255,7 @@ class WithheldFromPublicationStore {
 	 */
 	private function assessment(string $id): array {
 		try {
-			$assessment = $this->asArray(object: $this->objects()->find(id: $id, _rbac: false, _multitenancy: false));
+			$assessment = $this->asRecord(object: $this->objects()->find(id: $id, _rbac: false, _multitenancy: false));
 		} catch (Throwable $e) {
 			throw new RuntimeException('An assessment of the batch could not be read: ' . $e->getMessage(), 0, $e);
 		}
@@ -244,11 +275,11 @@ class WithheldFromPublicationStore {
 	 * @throws RuntimeException When OpenRegister is not available.
 	 */
 	private function objects(): object {
-		if ($this->appManager->isInstalled('openregister') === false) {
+		if ($this->openRegister->isInstalled() === false) {
 			throw new RuntimeException('OpenRegister is not available, so the withheld documents cannot be read.');
 		}
 
-		$objects = $this->container->get('OCA\OpenRegister\Service\ObjectService');
+		$objects = $this->openRegister->objectService();
 		if (is_object($objects) === false) {
 			throw new RuntimeException('OpenRegister is not available, so the withheld documents cannot be read.');
 		}
@@ -291,42 +322,10 @@ class WithheldFromPublicationStore {
 	 * @param mixed $raw The field: a list, or a JSON string of one.
 	 *
 	 * @return list<string>
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) JsonList::fromField() is a pure static function.
 	 */
 	private function ids(mixed $raw): array {
-		if (is_string($raw) === true) {
-			$raw = json_decode($raw, true);
-		}
-
-		if (is_array($raw) === false) {
-			return [];
-		}
-
-		return array_values(array_map(static fn (mixed $id): string => (string)$id, $raw));
+		return array_values(array_map(static fn (mixed $id): string => (string)$id, JsonList::fromField(raw: $raw)));
 	}//end ids()
-
-	/**
-	 * An OpenRegister object as a flat array with its id.
-	 *
-	 * @param mixed $object The object.
-	 *
-	 * @return array<string, mixed>
-	 */
-	private function asArray(mixed $object): array {
-		if (is_object($object) === true && method_exists($object, 'jsonSerialize') === true) {
-			$object = $object->jsonSerialize();
-		}
-
-		if (is_array($object) === false) {
-			return [];
-		}
-
-		$id = ($object['id'] ?? ($object['@self']['id'] ?? ($object['uuid'] ?? null)));
-		if (isset($object['object']) === true && is_array($object['object']) === true) {
-			$object = $object['object'];
-		}
-
-		$object['id'] = $id;
-
-		return $object;
-	}//end asArray()
 }//end class

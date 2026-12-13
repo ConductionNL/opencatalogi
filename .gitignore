@@ -10,6 +10,10 @@
 
 # Build artifacts
 /js/
+# nextcloud-vue's stylesheet, copied by webpack.config.js (LibraryStylesheetCopy)
+/css/nextcloud-vue.css
+# The bundles' extracted component styles (webpack.config.js, MiniCssExtractPlugin)
+/css/opencatalogi-*.css
 
 # Documentation
 /docs/node_modules/
@@ -47,8 +51,7 @@ Thumbs.db
 # Repo-specific
 /.nextcloud/certificates/opencatalogi.key
 
-# SBOM is published as release asset (see SECURITY.md), not stored in repo
-sbom.cdx.json
+# Intermediate SBOM files. The merged sbom.cdx.json at the root is committed.
 bom-php.cdx.json
 bom-npm.cdx.json
 
@@ -85,3 +88,8 @@ tests/e2e/test-results/
 # Added by the 2026-08-25 fleet hygiene sweep (ADR-100 Decision 2).
 .stale/
 /.e2e-state/
+
+# Generated reports and agent work files. They are rebuilt on demand and do not belong in the tree.
+/coverage.txt
+/phpcs-output*.json
+/task-audit.json

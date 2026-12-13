@@ -33,51 +33,45 @@ declare(strict_types=1);
 
 namespace OCA\OpenCatalogi\Controller;
 
-use OCA\OpenCatalogi\Service\Publication\DepublicationService;
-use OCA\OpenCatalogi\Service\Publication\PublicationRights;
-use OCA\OpenCatalogi\Service\Publication\PublicationStateService;
-use OCA\OpenCatalogi\Service\ServiceCatalogueService;
+use OCA\OpenCatalogi\Contract\PublicationRightsInterface;
+use OCA\OpenCatalogi\Service\Publication\PublishTransition;
 use OCP\AppFramework\Controller;
-use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\Attribute\NoAdminRequired;
 use OCP\AppFramework\Http\JSONResponse;
 use OCP\IL10N;
 use OCP\IRequest;
 use OCP\IUserSession;
-use Psr\Container\ContainerInterface;
 
 /**
  * The publication's visibility, and the three moves an editor makes on it.
  *
+ * Each endpoint loads the publication through the guard and hands the move to
+ * its own class: PublicationVisibility, PublishMove, WithdrawMove and FileWithdrawal.
+ *
  * @spec openspec/specs/publications/spec.md#requirement-an-editor-publishes-or-withdraws-a-publication-in-one-action-req-ppw-002
  */
 class PublicationStateController extends Controller {
-	use ReadsOpenRegisterResults;
-	use ResolvesRegisterConfiguration;
 
 	/**
 	 * Constructor.
 	 *
-	 * @param string                  $appName      The app name.
-	 * @param IRequest                $request      The request.
-	 * @param IL10N                   $l10n         Localisation.
-	 * @param IUserSession            $userSession  The current session.
-	 * @param PublicationStateService $states       The visibility state and the record per move.
-	 * @param PublicationRights       $rights       The update right on one publication.
-	 * @param DepublicationService    $depublisher  Sends the withdrawals.
-	 * @param ContainerInterface      $container    Server container, for the register resolver and OpenRegister's file service.
-	 * @param ServiceCatalogueService $objects      The OpenRegister reader.
+	 * @param string $appName The app name.
+	 * @param IRequest $request The request.
+	 * @param IL10N $l10n Localisation.
+	 * @param IUserSession $userSession The current session.
+	 * @param PublicationRightsInterface $rights The update right on one publication, and the publish right.
+	 * @param PublicationTransitions $registers The state per move, the withdrawals, a file's withdrawal, and the register pairs and ObjectService.
+	 * @param PublishTransition $publisher Runs the lifecycle transition that publishes (REQ-PLC-003), says whether an embargo
+	 *                                     holds (REQ-PSG-001) and counts the documents (REQ-PSG-004).
 	 */
 	public function __construct(
 		$appName,
 		IRequest $request,
 		private readonly IL10N $l10n,
 		private readonly IUserSession $userSession,
-		private readonly PublicationStateService $states,
-		private readonly PublicationRights $rights,
-		private readonly DepublicationService $depublisher,
-		private readonly ContainerInterface $container,
-		private readonly ServiceCatalogueService $objects,
+		private readonly PublicationRightsInterface $rights,
+		private readonly PublicationTransitions $registers,
+		private readonly PublishTransition $publisher,
 	) {
 		parent::__construct(appName: $appName, request: $request);
 
@@ -88,61 +82,81 @@ class PublicationStateController extends Controller {
 	 *
 	 * @param string $id The publication id.
 	 *
-	 * @return JSONResponse `{state}`, or 404 when the caller cannot read it.
+	 * @return JSONResponse `{state, canPublish, canLiftEmbargo}`, plus `sourceAbsence` when its source no
+	 *                      longer carries it, `archiveHotspot` (the subject's title) when an archive
+	 *                      hotspot keeps it, and `documents` for a publisher before publishing; 404 when the caller cannot read it.
 	 *
 	 * @spec openspec/specs/publications/spec.md#requirement-the-server-tells-the-page-whether-a-publication-is-public-req-ppw-001
+	 * @spec openspec/changes/archive/2026-11-24-operations-publish-rights/specs/publications/spec.md#requirement-the-screen-offers-publish-actions-only-to-publishers-req-opr-002
+	 * @spec openspec/changes/archive/2026-11-24-capability-rows-close-gaps/tasks.md
+	 * @spec openspec/changes/publication-schedule-guards/tasks.md#task-2.2
+	 * @spec openspec/changes/archive/2026-11-25-theme-archive-hotspot/tasks.md#task-3.2
+	 * @spec openspec/changes/publication-schedule-guards/tasks.md#task-4.2
 	 */
 	#[NoAdminRequired]
 	public function visibility(string $id): JSONResponse {
-		$denied = $this->requireUser();
-		if ($denied !== null) {
-			return $denied;
+		$guard = $this->guard();
+		[$publication, $refusal] = $guard->forRead(id: $id);
+		if ($refusal !== null) {
+			return $refusal;
 		}
 
-		try {
-			$publication = $this->load(id: $id);
-		} catch (\Throwable $e) {
-			return $this->registerConfigErrorResponse(e: $e);
-		}
-
-		if ($publication === null) {
-			return $this->notFound();
-		}
-
-		return new JSONResponse(['state' => $this->states->stateOf(publication: $this->asArray(object: $publication))]);
-
+		return (new PublicationVisibility(registers: $this->registers, publisher: $this->publisher, rights: $this->rights, guard: $guard))
+			->answer(id: $id, publication: $publication);
 	}//end visibility()
+
+	/**
+	 * Unlist a publication: it stays readable at its own link and leaves search, feeds and sitemaps (REQ-PLC-006).
+	 *
+	 * @param string $id The publication id.
+	 *
+	 * @return JSONResponse `{unlisted: true}`, 403 without the update right.
+	 *
+	 * @spec openspec/changes/publication-lifecycle-on-or/specs/publications/spec.md#requirement-a-public-publication-can-be-unlisted-and-put-back-req-plc-006
+	 */
+	#[NoAdminRequired]
+	public function unlist(string $id): JSONResponse {
+		return $this->guard()->setUnlisted(id: $id, unlisted: true);
+	}//end unlist()
+
+	/**
+	 * Put an unlisted publication back on every surface (REQ-PLC-006).
+	 *
+	 * @param string $id The publication id.
+	 *
+	 * @return JSONResponse `{unlisted: false}`, 403 without the update right.
+	 *
+	 * @spec openspec/changes/publication-lifecycle-on-or/specs/publications/spec.md#requirement-a-public-publication-can-be-unlisted-and-put-back-req-plc-006
+	 */
+	#[NoAdminRequired]
+	public function relist(string $id): JSONResponse {
+		return $this->guard()->setUnlisted(id: $id, unlisted: false);
+	}//end relist()
 
 	/**
 	 * Publish now, or publish again after a withdrawal.
 	 *
 	 * @param string $id The publication id.
 	 *
-	 * @return JSONResponse `{state: public}`, 403 without the update right, 409 when it is already public or archived.
+	 * @return JSONResponse `{state: public}`, 403 without the update right or the publish right, 409 when it is already public or archived,
+	 *                      423 `embargo-holds` while its publication date lies ahead and the caller may not lift the embargo,
+	 *                      409 `no-documents` when it carries no file or reference and the call does not carry `confirmNoDocuments: true`.
 	 *
 	 * @spec openspec/specs/publications/spec.md#requirement-a-withdrawn-publication-can-be-published-again-req-ppw-003
+	 * @spec openspec/changes/archive/2026-11-24-operations-publish-rights/specs/publications/spec.md#requirement-the-publish-endpoints-refuse-a-caller-without-the-right-req-opr-003
+	 * @spec openspec/changes/publication-schedule-guards/tasks.md#task-1.2
+	 * @spec openspec/changes/publication-schedule-guards/tasks.md#task-4.1
 	 */
 	#[NoAdminRequired]
 	public function publish(string $id): JSONResponse {
-		[$publication, $refusal] = $this->guardWrite(id: $id);
+		$guard = $this->guard();
+		[$publication, $refusal] = $guard->forPublish(id: $id);
 		if ($refusal !== null) {
 			return $refusal;
 		}
 
-		$properties = $this->asArray(object: $publication);
-		$state = $this->states->stateOf(publication: $properties);
-		if ($state === PublicationStateService::STATE_PUBLIC || $state === PublicationStateService::STATE_ARCHIVED) {
-			return $this->conflict(state: $state);
-		}
-
-		try {
-			$this->save(id: $id, record: $this->states->publishedRecord(publication: $properties));
-		} catch (\Throwable $e) {
-			return $this->refused(e: $e);
-		}
-
-		return new JSONResponse(['state' => PublicationStateService::STATE_PUBLIC]);
-
+		return (new PublishMove(registers: $this->registers, publisher: $this->publisher, guard: $guard, request: $this->request))
+			->publish(id: $id, publication: $publication);
 	}//end publish()
 
 	/**
@@ -150,52 +164,20 @@ class PublicationStateController extends Controller {
 	 *
 	 * @param string $id The publication id.
 	 *
-	 * @return JSONResponse The stored depublication and the channels still outstanding.
+	 * @return JSONResponse The stored depublication and the channels still outstanding, 403 without the publish right.
 	 *
 	 * @spec openspec/specs/publications/spec.md#requirement-an-editor-publishes-or-withdraws-a-publication-in-one-action-req-ppw-002
+	 * @spec openspec/changes/archive/2026-11-24-operations-publish-rights/specs/publications/spec.md#requirement-the-publish-endpoints-refuse-a-caller-without-the-right-req-opr-003
 	 */
 	#[NoAdminRequired]
 	public function withdraw(string $id): JSONResponse {
-		[$publication, $refusal] = $this->guardWrite(id: $id);
+		$guard = $this->guard();
+		[$publication, $refusal] = $guard->forPublish(id: $id);
 		if ($refusal !== null) {
 			return $refusal;
 		}
 
-		$reason = trim((string)$this->request->getParam('reason', ''));
-		if ($reason === '') {
-			return $this->reasonMissing();
-		}
-
-		$properties = $this->asArray(object: $publication);
-		$state = $this->states->stateOf(publication: $properties);
-		if ($state !== PublicationStateService::STATE_PUBLIC && $state !== PublicationStateService::STATE_SCHEDULED) {
-			return $this->conflict(state: $state);
-		}
-
-		// Down first: the mistake leaves the public API now, whatever the
-		// channels answer after.
-		try {
-			$this->save(id: $id, record: $this->states->withdrawnRecord(publication: $properties));
-		} catch (\Throwable $e) {
-			return $this->refused(e: $e);
-		}
-
-		$channels = [];
-		if ($state === PublicationStateService::STATE_PUBLIC) {
-			$channels = $this->states->channelsReached(publication: $properties);
-		}
-
-		$properties['id'] = $id;
-
-		return $this->record(
-			depublication: $this->depublisher->depublish(
-				publication: $properties,
-				reason: $reason,
-				depublishedBy: $this->actor(),
-				channels: $channels
-			)
-		);
-
+		return (new WithdrawMove(guard: $guard, request: $this->request))->withdraw(id: $id, publication: $publication);
 	}//end withdraw()
 
 	/**
@@ -205,272 +187,69 @@ class PublicationStateController extends Controller {
 	 * it leaves the public API and the DiWoo sitemap; the rest of the
 	 * publication stays public.
 	 *
-	 * @param string $id     The publication id.
+	 * @param string $id The publication id.
 	 * @param string $fileId The file id.
 	 *
 	 * @return JSONResponse The stored depublication naming the document.
 	 *
 	 * @spec openspec/specs/publications/spec.md#requirement-one-document-comes-down-without-its-publication-req-ppw-004
+	 * @spec openspec/changes/archive/2026-11-25-publication-withdrawal-aftercare/tasks.md#task-3.2
+	 * @spec openspec/changes/archive/2026-11-25-publication-withdrawal-aftercare/tasks.md#task-3.3
 	 */
 	#[NoAdminRequired]
 	public function withdrawFile(string $id, string $fileId): JSONResponse {
-		[$publication, $refusal] = $this->guardWrite(id: $id);
+		$guard = $this->guard();
+		[$publication, $refusal] = $guard->forWrite(id: $id);
 		if ($refusal !== null) {
 			return $refusal;
 		}
 
-		$reason = trim((string)$this->request->getParam('reason', ''));
-		if ($reason === '') {
-			return $this->reasonMissing();
-		}
-
-		try {
-			$this->container->get('OCA\OpenRegister\Service\FileService')->unpublishFile(object: $publication, filePath: (int)$fileId);
-		} catch (\Throwable $e) {
-			return new JSONResponse(
-				data: ['error' => 'file-not-withdrawn', 'message' => $e->getMessage()],
-				statusCode: Http::STATUS_NOT_FOUND
-			);
-		}
-
-		$depublication = $this->depublisher->depublish(
-			publication: ['id' => $id],
-			reason: $reason,
-			depublishedBy: $this->actor(),
-			channels: []
-		);
-		$depublication['file'] = $fileId;
-
-		return $this->record(depublication: $depublication);
-
+		return $this->files(guard: $guard)->withdraw(fileId: $fileId, loaded: ['id' => $id, 'publication' => $publication]);
 	}//end withdrawFile()
 
 	/**
-	 * Load the publication for a write, or the answer that refuses it.
+	 * Put a withdrawn document of a publication back, on purpose, with a reason.
 	 *
-	 * Refuses a caller without a session (401), a publication the caller
-	 * cannot read (404) and one the caller may not update (403), in that
-	 * order and before anything is sent or saved.
+	 * Only this action reopens a withdrawn file (REQ-ATT-104): the file is
+	 * shared again through OpenRegister's file service (which finds it on THIS
+	 * publication or refuses), its own window's end is cleared and the reason
+	 * and editor are recorded as a depublication record marked `republished`.
 	 *
-	 * @param string $id The publication id.
+	 * @param string $id     The publication id.
+	 * @param string $fileId The file id.
 	 *
-	 * @return array{0: object|null, 1: JSONResponse|null} The publication, or the refusal.
+	 * @return JSONResponse The recorded republication, or the refusal.
+	 *
+	 * @spec openspec/changes/archive/2026-12-07-attachments-are-files/specs/publication-attachments/spec.md#requirement-a-withdrawn-attachment-stays-withdrawn-req-att-104
 	 */
-	private function guardWrite(string $id): array {
-		$denied = $this->requireUser();
-		if ($denied !== null) {
-			return [null, $denied];
+	#[NoAdminRequired]
+	public function republishFile(string $id, string $fileId): JSONResponse {
+		$guard = $this->guard();
+		[$publication, $refusal] = $guard->forWrite(id: $id);
+		if ($refusal !== null) {
+			return $refusal;
 		}
 
-		try {
-			$publication = $this->load(id: $id);
-		} catch (\Throwable $e) {
-			return [null, $this->registerConfigErrorResponse(e: $e)];
-		}
-
-		if ($publication === null) {
-			return [null, $this->notFound()];
-		}
-
-		if ($this->rights->mayUpdate(publication: $publication) === false) {
-			return [null, $this->forbidden()];
-		}
-
-		return [$publication, null];
-
-	}//end guardWrite()
+		return $this->files(guard: $guard)->republish(fileId: $fileId, loaded: ['id' => $id, 'publication' => $publication]);
+	}//end republishFile()
 
 	/**
-	 * Store the depublication and answer it with the outstanding channels.
+	 * The guard that loads a publication for a move, or refuses it.
 	 *
-	 * @param array<string, mixed> $depublication The depublication.
-	 *
-	 * @return JSONResponse The stored depublication, or 503 when it could not be stored.
+	 * @return PublicationGuard The guard.
 	 */
-	private function record(array $depublication): JSONResponse {
-		try {
-			$configuration = $this->resolveRegisterConfiguration(
-				registerKey: 'publication_register',
-				schemaKey: 'depublication_schema'
-			);
-			$saved = $this->objects->getObjectService()->saveObject(
-				object: $this->states->storable(depublication: $depublication),
-				extend: [],
-				register: $configuration['register'],
-				schema: $configuration['schema']
-			);
-		} catch (\Throwable $e) {
-			return new JSONResponse(
-				data: [
-					'state' => PublicationStateService::STATE_WITHDRAWN,
-					'error' => 'depublication-unstored',
-					'message' => $this->l10n->t('It was taken down, but the record of why could not be stored.'),
-				],
-				statusCode: Http::STATUS_SERVICE_UNAVAILABLE
-			);
-		}
-
-		$stored = $this->asArray(object: $saved);
-		$outstanding = $this->depublisher->outstandingChannels(depublication: $depublication);
-
-		return new JSONResponse(
-			[
-				'state' => PublicationStateService::STATE_WITHDRAWN,
-				'depublication' => $stored,
-				'outstandingChannels' => $outstanding,
-				'complete' => ($outstanding === []),
-			]
-		);
-
-	}//end record()
+	private function guard(): PublicationGuard {
+		return new PublicationGuard(userSession: $this->userSession, rights: $this->rights, registers: $this->registers, l10n: $this->l10n);
+	}//end guard()
 
 	/**
-	 * Load a publication by id with RBAC on.
+	 * The withdrawal and the putting back of one document.
 	 *
-	 * @param string $id The publication id.
+	 * @param PublicationGuard $guard The guard that loaded the publication.
 	 *
-	 * @return object|null The publication, or null when the caller cannot read it.
+	 * @return FileWithdrawal The file moves.
 	 */
-	private function load(string $id): ?object {
-		$configuration = $this->resolveRegisterConfiguration(
-			registerKey: 'publication_register',
-			schemaKey: 'publication_schema'
-		);
-
-		try {
-			return $this->objects->getObjectService()->find(
-				id: $id,
-				register: $configuration['register'],
-				schema: $configuration['schema'],
-				_rbac: true
-			);
-		} catch (\Throwable $e) {
-			// Not there, or not readable by this caller: both answer 404, so
-			// an id nobody may read does not confirm that it exists.
-			if (str_ends_with(get_class($e), 'DoesNotExistException') === true || str_ends_with(get_class($e), 'NotAuthorizedException') === true) {
-				return null;
-			}
-
-			throw $e;
-		}
-
-	}//end load()
-
-	/**
-	 * Save the publication's record, with RBAC on.
-	 *
-	 * @param string               $id     The publication id.
-	 * @param array<string, mixed> $record The properties.
-	 *
-	 * @return void
-	 */
-	private function save(string $id, array $record): void {
-		$configuration = $this->resolveRegisterConfiguration(
-			registerKey: 'publication_register',
-			schemaKey: 'publication_schema'
-		);
-		unset($record['id']);
-
-		$this->objects->getObjectService()->saveObject(
-			object: $record,
-			register: $configuration['register'],
-			schema: $configuration['schema'],
-			uuid: $id,
-			_rbac: true
-		);
-
-	}//end save()
-
-	/**
-	 * Refuse a caller without a session.
-	 *
-	 * @return JSONResponse|null 401 without a user, null otherwise.
-	 */
-	private function requireUser(): ?JSONResponse {
-		if ($this->userSession->getUser() === null) {
-			return new JSONResponse(data: ['error' => 'not-logged-in'], statusCode: Http::STATUS_UNAUTHORIZED);
-		}
-
-		return null;
-
-	}//end requireUser()
-
-	/**
-	 * Who is acting, for the record.
-	 *
-	 * @return string The user id.
-	 */
-	private function actor(): string {
-		$user = $this->userSession->getUser();
-		if ($user === null) {
-			return '';
-		}
-
-		return $user->getUID();
-
-	}//end actor()
-
-	/**
-	 * The answer for a publication the caller may not update.
-	 *
-	 * @return JSONResponse 403.
-	 */
-	private function forbidden(): JSONResponse {
-		return new JSONResponse(
-			data: ['error' => 'forbidden', 'message' => $this->l10n->t('You may not change this publication.')],
-			statusCode: Http::STATUS_FORBIDDEN
-		);
-
-	}//end forbidden()
-
-	/**
-	 * The answer for a publication the caller cannot read.
-	 *
-	 * @return JSONResponse 404.
-	 */
-	private function notFound(): JSONResponse {
-		return new JSONResponse(data: ['error' => 'not-found'], statusCode: Http::STATUS_NOT_FOUND);
-
-	}//end notFound()
-
-	/**
-	 * The answer when the move does not apply to the current state.
-	 *
-	 * @param string $state The current state.
-	 *
-	 * @return JSONResponse 409 naming the state.
-	 */
-	private function conflict(string $state): JSONResponse {
-		return new JSONResponse(data: ['error' => 'wrong-state', 'state' => $state], statusCode: Http::STATUS_CONFLICT);
-
-	}//end conflict()
-
-	/**
-	 * The answer for a withdrawal without a reason.
-	 *
-	 * @return JSONResponse 400.
-	 */
-	private function reasonMissing(): JSONResponse {
-		return new JSONResponse(
-			data: ['error' => 'reason-missing', 'message' => $this->l10n->t('Say why it is being withdrawn.')],
-			statusCode: Http::STATUS_BAD_REQUEST
-		);
-
-	}//end reasonMissing()
-
-	/**
-	 * The answer when OpenRegister refused the save.
-	 *
-	 * @param \Throwable $e What OpenRegister threw.
-	 *
-	 * @return JSONResponse 403 for a permission refusal, 400 otherwise.
-	 */
-	private function refused(\Throwable $e): JSONResponse {
-		if (str_ends_with(get_class($e), 'NotAuthorizedException') === true) {
-			return $this->forbidden();
-		}
-
-		return new JSONResponse(data: ['error' => 'not-saved', 'message' => $e->getMessage()], statusCode: Http::STATUS_BAD_REQUEST);
-
-	}//end refused()
+	private function files(PublicationGuard $guard): FileWithdrawal {
+		return new FileWithdrawal(registers: $this->registers, guard: $guard, request: $this->request, l10n: $this->l10n);
+	}//end files()
 }//end class

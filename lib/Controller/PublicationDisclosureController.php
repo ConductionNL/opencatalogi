@@ -33,43 +33,51 @@
  *
  * @link https://www.OpenCatalogi.nl
  *
- * @spec openspec/changes/publication-inspection-and-the-national-indexes/specs/publication-inspection-and-the-national-indexes/spec.md
+ * @spec openspec/specs/publication-inspection-and-the-national-indexes/spec.md
  */
 
 declare(strict_types=1);
 
 namespace OCA\OpenCatalogi\Controller;
 
+use OCA\OpenCatalogi\Contract\NationalIndexServiceInterface;
+use OCA\OpenCatalogi\Contract\PublishedCollectionsServiceInterface;
 use OCA\OpenCatalogi\Service\Publication\IndexUnreachableException;
-use OCA\OpenCatalogi\Service\Publication\NationalIndexService;
-use OCA\OpenCatalogi\Service\Publication\PublishedCollectionsService;
 use OCA\OpenCatalogi\Service\Publication\UnreadableRuleException;
 use OCA\OpenCatalogi\Settings\OpenCatalogiAdmin;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\Attribute\AuthorizedAdminSetting;
+use OCP\AppFramework\Http\Attribute\NoAdminRequired;
 use OCP\AppFramework\Http\JSONResponse;
 use OCP\IRequest;
 
 /**
  * What is published outward, how it is announced, and how a reader checks it.
  *
- * @spec openspec/changes/publication-inspection-and-the-national-indexes/specs/publication-inspection-and-the-national-indexes/spec.md
+ * @spec openspec/specs/publication-inspection-and-the-national-indexes/spec.md
  */
 class PublicationDisclosureController extends Controller {
+
+	use CapabilityGuard;
+
 	/**
 	 * Constructor.
 	 *
 	 * @param string $appName The app name.
 	 * @param IRequest $request The request.
-	 * @param NationalIndexService $indexService The national channels.
-	 * @param PublishedCollectionsService $collectionsService The configured published set.
+	 * @param NationalIndexServiceInterface $indexService The national channels.
+	 * @param PublishedCollectionsServiceInterface $collectionsService The configured published set.
+	 * @param CallerRights $caller The signed-in user and the capability rights they hold (REQ-WAB-004).
+	 *
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
 	public function __construct(
 		$appName,
 		IRequest $request,
-		private readonly NationalIndexService $indexService,
-		private readonly PublishedCollectionsService $collectionsService,
+		private readonly NationalIndexServiceInterface $indexService,
+		private readonly PublishedCollectionsServiceInterface $collectionsService,
+		private readonly CallerRights $caller=new CallerRights(),
 	) {
 		parent::__construct(appName: $appName, request: $request);
 
@@ -80,56 +88,81 @@ class PublicationDisclosureController extends Controller {
 	 *
 	 * @return JSONResponse What was composed and what each destination answered.
 	 *
-	 * @spec openspec/changes/publication-inspection-and-the-national-indexes/specs/publication-inspection-and-the-national-indexes/spec.md#requirement-official-notices-reach-the-national-platform-and-the-local-channel-req-pin-107
+	 * @spec openspec/specs/publication-inspection-and-the-national-indexes/spec.md#requirement-official-notices-reach-the-national-platform-and-the-local-channel-req-pin-107
 	 */
-	#[AuthorizedAdminSetting(settings: OpenCatalogiAdmin::class)]
+	#[NoAdminRequired]
 	public function announce(): JSONResponse {
+		$refusal = $this->requireCapability(verb: 'announceNationally');
+		if ($refusal !== null) {
+			return $refusal;
+		}
+
 		$decision = $this->request->getParam('decision', []);
 		if (is_array($decision) === false || $decision === []) {
 			return new JSONResponse(data: ['error' => 'missing-decision'], statusCode: Http::STATUS_BAD_REQUEST);
 		}
 
 		$notices = $this->indexService->composeNotices(decision: $decision);
-		$deliveries = [];
-		$unreachable = [];
 
+		return $this->announcementAnswer(notices: $notices, outcome: $this->deliverAll(notices: $notices));
+
+	}//end announce()
+
+	/**
+	 * Hand every notice to the gateway: what each destination answered, and
+	 * each channel that could not be reached with why.
+	 *
+	 * @param array<int, array<string, mixed>> $notices The composed notices.
+	 *
+	 * @return array<string, array<int, array<string, mixed>>> The `delivered` answers and the `unreachable` channels.
+	 */
+	private function deliverAll(array $notices): array {
+		$outcome = ['delivered' => [], 'unreachable' => []];
 		foreach ($notices as $notice) {
 			try {
-				$deliveries[] = $this->indexService->deliver(notice: $notice);
+				$outcome['delivered'][] = $this->indexService->deliver(notice: $notice);
 			} catch (IndexUnreachableException $e) {
-				$unreachable[] = [
+				$outcome['unreachable'][] = [
 					'channel' => (string)($notice['channel'] ?? ''),
 					'reason' => $e->getMessage(),
 				];
 			}
 		}
 
-		// The notices are returned whether or not they were delivered, and an
-		// undelivered channel is named. Answering 200 with only the deliveries
-		// would let an operator read a partial announcement as a complete one.
+		return $outcome;
+	}//end deliverAll()
+
+	/**
+	 * The answer to an announcement.
+	 *
+	 * The notices are returned whether or not they were delivered, and an
+	 * undelivered channel is named. Answering 200 with only the deliveries
+	 * would let an operator read a partial announcement as a complete one.
+	 *
+	 * @param array<int, array<string, mixed>> $notices The composed notices.
+	 * @param array<string, array<int, array<string, mixed>>> $outcome What the deliveries did: `delivered` and `unreachable`.
+	 *
+	 * @return JSONResponse 200 when every channel was reached, else 502.
+	 */
+	private function announcementAnswer(array $notices, array $outcome): JSONResponse {
+		$complete = ($outcome['unreachable'] === []);
 		$statusCode = Http::STATUS_BAD_GATEWAY;
-		if ($unreachable === []) {
+		if ($complete === true) {
 			$statusCode = Http::STATUS_OK;
 		}
 
 		return new JSONResponse(
-			data: [
-				'notices' => $notices,
-				'delivered' => $deliveries,
-				'unreachable' => $unreachable,
-				'complete' => ($unreachable === []),
-			],
+			data: ['notices' => $notices] + $outcome + ['complete' => $complete],
 			statusCode: $statusCode
 		);
-
-	}//end announce()
+	}//end announcementAnswer()
 
 	/**
 	 * Read or write which collections publish, and on what conditions.
 	 *
 	 * @return JSONResponse The configured set.
 	 *
-	 * @spec openspec/changes/publication-inspection-and-the-national-indexes/specs/publication-inspection-and-the-national-indexes/spec.md#requirement-which-collections-are-published-and-on-what-conditions-is-configured-req-pin-108
+	 * @spec openspec/specs/publication-inspection-and-the-national-indexes/spec.md#requirement-which-collections-are-published-and-on-what-conditions-is-configured-req-pin-108
 	 */
 	#[AuthorizedAdminSetting(settings: OpenCatalogiAdmin::class)]
 	public function publishedCollections(): JSONResponse {
@@ -149,7 +182,7 @@ class PublicationDisclosureController extends Controller {
 	 *
 	 * @return JSONResponse The outcome.
 	 *
-	 * @spec openspec/changes/publication-inspection-and-the-national-indexes/specs/publication-inspection-and-the-national-indexes/spec.md#requirement-which-collections-are-published-and-on-what-conditions-is-configured-req-pin-108
+	 * @spec openspec/specs/publication-inspection-and-the-national-indexes/spec.md#requirement-which-collections-are-published-and-on-what-conditions-is-configured-req-pin-108
 	 */
 	#[AuthorizedAdminSetting(settings: OpenCatalogiAdmin::class)]
 	public function savePublishedCollections(): JSONResponse {
@@ -168,7 +201,6 @@ class PublicationDisclosureController extends Controller {
 		}
 
 		return new JSONResponse(['saved' => true]);
-
 	}//end savePublishedCollections()
 
 }//end class

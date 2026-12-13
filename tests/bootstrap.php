@@ -13,6 +13,9 @@
  * @version GIT: <git-id>
  *
  * @link https://OpenCatalogi.app
+ *
+ * SPDX-FileCopyrightText: 2024 Conduction B.V. <info@conduction.nl>
+ * SPDX-License-Identifier: EUPL-1.2
  */
 
 declare(strict_types=1);
@@ -132,11 +135,11 @@ if (!defined('OC_CONSOLE')) {
 	unset($opencatalogiNcRoot);
 }
 
-// IMcpToolProvider stub — loaded when the openregister runtime (PR #1466) is absent.
-// OpenCatalogiToolProvider implements this interface in production; the stub keeps the
-// class loadable in bare CI containers until the real interface ships.
-if (interface_exists('OCA\\OpenRegister\\Mcp\\IMcpToolProvider') === false) {
-	require_once __DIR__ . '/Stubs/Mcp/IMcpToolProvider.php';
+// IMcpScannableServices stub — loaded when the openregister runtime is absent.
+// OpenCatalogiScannableServices implements this interface in production; the stub keeps the
+// class loadable in bare CI containers.
+if (interface_exists('OCA\\OpenRegister\\Mcp\\IMcpScannableServices') === false) {
+	require_once __DIR__ . '/Stubs/Mcp/IMcpScannableServices.php';
 }
 
 // AppHost observability stubs — loaded when the openregister runtime is absent.
@@ -148,6 +151,10 @@ if (class_exists('OCA\\OpenRegister\\AppHost\\Observability\\MetricSample') === 
 
 if (interface_exists('OCA\\OpenRegister\\AppHost\\IMetricsProvider') === false) {
 	require_once __DIR__ . '/Stubs/AppHost/IMetricsProvider.php';
+}
+
+if (interface_exists('OCA\\OpenRegister\\AppHost\\IHealthCheckProvider') === false) {
+	require_once __DIR__ . '/Stubs/AppHost/IHealthCheckProvider.php';
 }
 
 // Integriq's connection-registry events (adopt-connection-registry).
@@ -184,3 +191,13 @@ spl_autoload_register(
 		}
 	}
 );
+
+// IRequest double base and the capability-rights double for the controller
+// tests, loaded as tests/bootstrap-unit.php loads them: the tests carry no
+// PSR-4 test namespace, so without this every test that mocks them fails on
+// "Unit\Support\... does not exist" under this (phpunit.xml) bootstrap.
+require_once __DIR__ . '/Unit/Support/ServerAwareRequest.php';
+require_once __DIR__ . '/Unit/Support/AllowingCapabilityRights.php';
+require_once __DIR__ . '/Unit/Support/RecordedTooiRegister.php';
+require_once __DIR__ . '/Unit/Support/ServedCategories.php';
+require_once __DIR__ . '/Unit/Support/InstalledOpenRegister.php';

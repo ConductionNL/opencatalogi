@@ -31,16 +31,17 @@
  *
  * @link https://www.OpenCatalogi.nl
  *
- * @spec openspec/changes/publication-inspection-and-the-national-indexes/specs/publication-inspection-and-the-national-indexes/spec.md#requirement-official-notices-reach-the-national-platform-and-the-local-channel-req-pin-107
+ * @spec openspec/specs/publication-inspection-and-the-national-indexes/spec.md#requirement-official-notices-reach-the-national-platform-and-the-local-channel-req-pin-107
  */
 
 declare(strict_types=1);
 
 namespace OCA\OpenCatalogi\Service\Publication;
 
-use DateTimeImmutable;
 use DateTimeInterface;
-use DateTimeZone;
+use OCA\OpenCatalogi\Contract\NationalIndexServiceInterface;
+use OCA\OpenCatalogi\Service\DryRunRecorder;
+use OCA\OpenCatalogi\Service\Disclosure\PipelineIncidents;
 use OCP\EventDispatcher\Event;
 use OCP\EventDispatcher\IEventDispatcher;
 use OCP\IAppConfig;
@@ -50,9 +51,9 @@ use Psr\Log\LoggerInterface;
 /**
  * Composes official notices and hands them to the gateway.
  *
- * @spec openspec/changes/publication-inspection-and-the-national-indexes/specs/publication-inspection-and-the-national-indexes/spec.md#requirement-official-notices-reach-the-national-platform-and-the-local-channel-req-pin-107
+ * @spec openspec/specs/publication-inspection-and-the-national-indexes/spec.md#requirement-official-notices-reach-the-national-platform-and-the-local-channel-req-pin-107
  */
-class NationalIndexService {
+class NationalIndexService implements NationalIndexServiceInterface {
 
 	/**
 	 * The national publication platform, as a channel name.
@@ -112,29 +113,6 @@ class NationalIndexService {
 	private const PUBLICATION_GATEWAY = 'publicatie';
 
 	/**
-	 * The gateway services this app will accept, in order.
-	 *
-	 * Both names are tried because the app id moves per app. Pointing at one
-	 * name nothing answers to would turn every delivery into a silent no-op.
-	 *
-	 * @var array<int, string>
-	 */
-	private const GATEWAY_SERVICES = [
-		'OCA\Integriq\Service\CallService',
-		'OCA\OpenConnector\Service\CallService',
-	];
-
-	/**
-	 * The source stores this app will accept, in order, for the same reason.
-	 *
-	 * @var array<int, string>
-	 */
-	private const SOURCE_STORES = [
-		'OCA\Integriq\Service\ConnectionStore',
-		'OCA\OpenConnector\Service\ConnectionStore',
-	];
-
-	/**
 	 * The gateway delivery event classes this app will accept, in order.
 	 *
 	 * @var array<int, string>
@@ -151,12 +129,19 @@ class NationalIndexService {
 	 * @param IAppConfig $config App configuration, for the channel sources.
 	 * @param IEventDispatcher $dispatcher Dispatcher for the gateway delivery request.
 	 * @param LoggerInterface $logger Logger.
+	 * @param DryRunRecorder|null $dryRuns Holds every hand-over as a dry run in staging (REQ-STG-002).
+	 * @param PipelineIncidents|null $incidents Tells the incident group about a failure (REQ-WNO-004).
 	 */
 	public function __construct(
 		private readonly ContainerInterface $container,
 		private readonly IAppConfig $config,
 		private readonly IEventDispatcher $dispatcher,
 		private readonly LoggerInterface $logger,
+		// Holds every hand-over in staging (instance-staging-mode REQ-STG-002).
+		// Nullable and last, so every existing construction site keeps working.
+		private readonly ?DryRunRecorder $dryRuns = null,
+		// Tells the incident group about a failed hand-over (REQ-WNO-004). Nullable and last.
+		private readonly ?PipelineIncidents $incidents = null,
 	) {
 
 	}//end __construct()
@@ -174,13 +159,11 @@ class NationalIndexService {
 	 *
 	 * @return array<string, mixed> The notice.
 	 *
-	 * @spec openspec/changes/publication-inspection-and-the-national-indexes/specs/publication-inspection-and-the-national-indexes/spec.md#requirement-official-notices-reach-the-national-platform-and-the-local-channel-req-pin-107
+	 * @spec openspec/specs/publication-inspection-and-the-national-indexes/spec.md#requirement-official-notices-reach-the-national-platform-and-the-local-channel-req-pin-107
 	 */
 	public function composeNotice(array $decision, string $channel, ?DateTimeInterface $now = null): array {
-		$moment = new DateTimeImmutable('now', new DateTimeZone('UTC'));
-		if ($now !== null) {
-			$moment = new DateTimeImmutable($now->format('Y-m-d\\TH:i:s.uP'));
-		}
+		// The day it takes effect: the editor's, else the stored validFrom (REQ-DWP-001), else the publication date.
+		$given = array_filter([$decision['effectiveDate'] ?? null, $decision['validFrom'] ?? null, $decision['publicationDate'] ?? null], 'is_string');
 
 		return [
 			'channel' => $channel,
@@ -192,8 +175,8 @@ class NationalIndexService {
 			'organisation' => (string)($decision['organisation'] ?? ''),
 			'url' => (string)($decision['url'] ?? ''),
 			'publicationType' => (string)($decision['publicationType'] ?? ''),
-			'effectiveDate' => (string)($decision['effectiveDate'] ?? ($decision['publicationDate'] ?? '')),
-			'composedAt' => $moment->format(DateTimeInterface::ATOM),
+			'effectiveDate' => (string)(array_values(array_filter(array_map('trim', $given)))[0] ?? ''),
+			'composedAt' => $this->stamp(now: $now),
 		];
 
 	}//end composeNotice()
@@ -206,7 +189,7 @@ class NationalIndexService {
 	 *
 	 * @return array<int, array<string, mixed>> The two notices.
 	 *
-	 * @spec openspec/changes/publication-inspection-and-the-national-indexes/specs/publication-inspection-and-the-national-indexes/spec.md#requirement-official-notices-reach-the-national-platform-and-the-local-channel-req-pin-107
+	 * @spec openspec/specs/publication-inspection-and-the-national-indexes/spec.md#requirement-official-notices-reach-the-national-platform-and-the-local-channel-req-pin-107
 	 */
 	public function composeNotices(array $decision, ?DateTimeInterface $now = null): array {
 		return [
@@ -215,30 +198,6 @@ class NationalIndexService {
 		];
 
 	}//end composeNotices()
-
-	/**
-	 * Resolve one of integriq's services, or say the destination is unreachable.
-	 *
-	 * @param array<int, string> $services The class names to try, in order.
-	 *
-	 * @return object The service.
-	 *
-	 * @throws IndexUnreachableException When no gateway is installed.
-	 */
-	private function gateway(array $services=self::GATEWAY_SERVICES): object {
-		foreach ($services as $service) {
-			try {
-				return $this->container->get($service);
-			} catch (\Throwable $e) {
-				continue;
-			}
-		}
-
-		throw new IndexUnreachableException(
-			message: 'No gateway is installed, so nothing can be delivered to a national channel from here.'
-		);
-
-	}//end gateway()
 
 	/**
 	 * Hand a notice to the gateway and record what the destination answered.
@@ -250,7 +209,7 @@ class NationalIndexService {
 	 * `publicatie` gateway by reference; every other channel is called through
 	 * its configured source.
 	 *
-	 * @return array{channel: string, deliveredAt: string, answer: string, delivery?: array<string, mixed>}
+	 * @return array{channel: string, deliveredAt: ?string, answer: string, delivery?: array<string, mixed>, dryRun?: true, reason?: string}
 	 *
 	 * @throws IndexUnreachableException When the delivery could not be made.
 	 *
@@ -258,25 +217,17 @@ class NationalIndexService {
 	 */
 	public function deliver(array $notice, ?DateTimeInterface $now = null): array {
 		$channel = (string)($notice['channel'] ?? '');
-		$delivery = null;
-		$answer = '';
-		if ($channel === self::CHANNEL_NATIONAL) {
-			$delivery = $this->deliverThroughPublicationGateway(notice: $notice);
-			$answer = (string)json_encode($delivery);
+		// In staging nothing leaves: the notice is kept as a dry run and nothing claims it was delivered.
+		$held = $this->dryRuns?->hold(channel: 'national-index', payload: $notice);
+		if ($held !== null) {
+			return ['channel' => $channel, 'deliveredAt' => null] + self::dryRunAnswer(held: $held);
 		}
 
-		if ($channel !== self::CHANNEL_NATIONAL) {
-			$answer = $this->handOver(channel: $channel, endpoint: 'notices', payload: $notice);
-		}
-
-		$moment = new DateTimeImmutable('now', new DateTimeZone('UTC'));
-		if ($now !== null) {
-			$moment = new DateTimeImmutable($now->format('Y-m-d\\TH:i:s.uP'));
-		}
+		[$answer, $delivery] = $this->handOverNotice(channel: $channel, notice: $notice);
 
 		$result = [
 			'channel' => $channel,
-			'deliveredAt' => $moment->format(DateTimeInterface::ATOM),
+			'deliveredAt' => $this->stamp(now: $now),
 			'answer' => $answer,
 		];
 		if ($delivery !== null) {
@@ -284,8 +235,37 @@ class NationalIndexService {
 		}
 
 		return $result;
-
 	}//end deliver()
+
+	/**
+	 * Hand a notice over on its channel: the national one through the publication gateway, any other as a notice.
+	 *
+	 * A failed hand-over raises an incident and is thrown on, so nothing claims it was delivered.
+	 *
+	 * @param string $channel The channel.
+	 * @param array<string, mixed> $notice The notice.
+	 *
+	 * @return array{0: string, 1: array<string, mixed>|null} The channel's answer and the gateway delivery, if any.
+	 *
+	 * @throws IndexUnreachableException When the channel cannot be reached.
+	 *
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#3-unit-size-450---468
+	 */
+	private function handOverNotice(string $channel, array $notice): array {
+		try {
+			if ($channel === self::CHANNEL_NATIONAL) {
+				$delivery = $this->deliverThroughPublicationGateway(notice: $notice);
+				return [(string)json_encode($delivery), $delivery];
+			}
+
+			return [$this->handOver(channel: $channel, endpoint: 'notices', payload: $notice), null];
+		} catch (IndexUnreachableException $e) {
+			$message = 'The hand-over to ' . $channel . ' failed: ' . $e->getMessage();
+			$this->incidents?->raise(kind: 'national-delivery', subject: $channel, message: $message);
+			throw $e;
+		}
+
+	}//end handOverNotice()
 
 	/**
 	 * Read the channel-to-source map from the app configuration.
@@ -308,7 +288,6 @@ class NationalIndexService {
 		}
 
 		return $sources;
-
 	}//end channelSources()
 
 	/**
@@ -329,7 +308,6 @@ class NationalIndexService {
 		}
 
 		return $slug;
-
 	}//end sourceSlugFor()
 
 	/**
@@ -350,7 +328,6 @@ class NationalIndexService {
 		}
 
 		return null;
-
 	}//end resolveDeliveryEvent()
 
 	/**
@@ -381,48 +358,36 @@ class NationalIndexService {
 		 */
 		$event = new $eventClass(
 			gatewayId: self::PUBLICATION_GATEWAY,
-			request: [
-				'reference' => [
-					'app' => 'opencatalogi',
-					'id' => (string)($notice['reference'] ?? ''),
-					'url' => (string)($notice['url'] ?? ''),
-				],
-				'instruction' => [
-					'publicationType' => (string)($notice['publicationType'] ?? ''),
-					'effectiveDate' => (string)($notice['effectiveDate'] ?? ''),
-				],
-			],
+			request: $this->publicationRequest(notice: $notice),
 			sourceApp: 'opencatalogi',
 			config: ['source' => $slug]
 		);
 		$this->dispatcher->dispatchTyped($event);
 
-		$refusal = $event->getRefusal();
-		if (is_array($refusal) === true) {
-			throw new IndexUnreachableException(
-				message: 'The channel "' . self::CHANNEL_NATIONAL . '" refused the notice ('
-					. (string)($refusal['code'] ?? '') . '): ' . (string)($refusal['reason'] ?? '')
-			);
-		}
-
-		$delivery = $event->getDelivery();
-		if (is_array($delivery) === false) {
-			// Nobody took the request. That is an unreachable channel, never an
-			// acknowledged one.
-			throw new IndexUnreachableException(
-				message: 'No integriq gateway took the notice, so the channel "' . self::CHANNEL_NATIONAL . '" could not be reached.'
-			);
-		}
-
-		if (($delivery['delivered'] ?? false) !== true) {
-			throw new IndexUnreachableException(
-				message: 'The channel "' . self::CHANNEL_NATIONAL . '" did not take the notice: ' . (string)($delivery['reason'] ?? '')
-			);
-		}
-
-		return $delivery;
-
+		return $this->channelGateway()->acknowledgedDelivery(event: $event);
 	}//end deliverThroughPublicationGateway()
+
+	/**
+	 * The `publicatie` gateway request: the notice by reference, and the
+	 * publication instruction.
+	 *
+	 * @param array<string, mixed> $notice The composed notice.
+	 *
+	 * @return array{reference: array{app: string, id: string, url: string}, instruction: array{publicationType: string, effectiveDate: string}}
+	 */
+	private function publicationRequest(array $notice): array {
+		return [
+			'reference' => [
+				'app' => 'opencatalogi',
+				'id' => (string)($notice['reference'] ?? ''),
+				'url' => (string)($notice['url'] ?? ''),
+			],
+			'instruction' => [
+				'publicationType' => (string)($notice['publicationType'] ?? ''),
+				'effectiveDate' => (string)($notice['effectiveDate'] ?? ''),
+			],
+		];
+	}//end publicationRequest()
 
 	/**
 	 * Register this instance with the national Woo index.
@@ -433,27 +398,27 @@ class NationalIndexService {
 	 * @param array<string, mixed> $request The composed registration request.
 	 * @param DateTimeInterface|null $now The moment.
 	 *
-	 * @return array{channel: string, registeredAt: string, answer: string}
+	 * @return array{channel: string, registeredAt: ?string, answer: string, dryRun?: true, reason?: string}
 	 *
 	 * @throws IndexUnreachableException When the index could not be asked.
 	 *
-	 * @spec openspec/changes/publication-inspection-and-the-national-indexes/specs/publication-inspection-and-the-national-indexes/spec.md#requirement-official-notices-reach-the-national-platform-and-the-local-channel-req-pin-107
+	 * @spec openspec/specs/publication-inspection-and-the-national-indexes/spec.md#requirement-official-notices-reach-the-national-platform-and-the-local-channel-req-pin-107
 	 */
 	public function registerWithWooIndex(array $request, ?DateTimeInterface $now = null): array {
+		$held = $this->dryRuns?->hold(channel: 'woo-registration', payload: $request);
+		if ($held !== null) {
+			return ['channel' => self::CHANNEL_WOO_INDEX, 'registeredAt' => null] + self::dryRunAnswer(held: $held);
+		}
+
 		$answer = $this->handOver(
 			channel: self::CHANNEL_WOO_INDEX,
 			endpoint: 'registrations',
 			payload: $request
 		);
 
-		$moment = new DateTimeImmutable('now', new DateTimeZone('UTC'));
-		if ($now !== null) {
-			$moment = new DateTimeImmutable($now->format('Y-m-d\\TH:i:s.uP'));
-		}
-
 		return [
 			'channel' => self::CHANNEL_WOO_INDEX,
-			'registeredAt' => $moment->format(DateTimeInterface::ATOM),
+			'registeredAt' => $this->stamp(now: $now),
 			'answer' => $answer,
 		];
 
@@ -469,21 +434,26 @@ class NationalIndexService {
 	 * @throws IndexUnreachableException When PLOOI has no source, could not be reached, or refused.
 	 *
 	 * @spec openspec/specs/woo-compliance/spec.md#requirement-a-publication-that-turns-public-is-delivered-to-plooi-when-the-catalogue-asks-for-it-req-wnd-003
+	 * @SuppressWarnings(PHPMD.StaticAccess) PipelineIncidents::plooiFailure() is a pure message helper.
 	 */
 	public function deliverToPlooi(array $document): array {
-		$answer = $this->handOver(channel: self::CHANNEL_PLOOI, endpoint: '', payload: $document);
-
-		$identifier = null;
-		$decoded = json_decode($answer, true);
-		if (is_array($decoded) === true) {
-			$found = ($decoded['identificatie'] ?? $decoded['identifier'] ?? $decoded['id'] ?? null);
-			if (is_scalar($found) === true && (string)$found !== '') {
-				$identifier = (string)$found;
-			}
+		$held = $this->dryRuns?->hold(channel: 'plooi', payload: $document);
+		if ($held !== null) {
+			return ['identifier' => null] + self::dryRunAnswer(held: $held);
 		}
 
-		return ['answer' => $answer, 'identifier' => $identifier];
+		try {
+			$answer = $this->handOver(channel: self::CHANNEL_PLOOI, endpoint: '', payload: $document);
+		} catch (IndexUnreachableException $e) {
+			$this->incidents?->raise(
+				kind: PipelineIncidents::KIND_PLOOI,
+				subject: (string)($document['identifier'] ?? ''),
+				message: PipelineIncidents::plooiFailure(title: (string)($document['title'] ?? ''), reason: $e->getMessage())
+			);
+			throw $e;
+		}
 
+		return ['answer' => $answer, 'identifier' => $this->channelGateway()->identifierOf(answer: $answer)];
 	}//end deliverToPlooi()
 
 	/**
@@ -494,27 +464,27 @@ class NationalIndexService {
 	 * @param string $reason Why it is coming down.
 	 * @param DateTimeInterface|null $now The moment.
 	 *
-	 * @return array{channel: string, acknowledgedAt: string, answer: string}
+	 * @return array{channel: string, acknowledgedAt: ?string, answer: string, dryRun?: true, reason?: string}
 	 *
 	 * @throws IndexUnreachableException When the channel could not be reached.
 	 *
-	 * @spec openspec/changes/publication-inspection-and-the-national-indexes/specs/publication-inspection-and-the-national-indexes/spec.md#requirement-something-published-in-error-is-depublished-with-one-action-req-pin-106
+	 * @spec openspec/specs/publication-inspection-and-the-national-indexes/spec.md#requirement-something-published-in-error-is-depublished-with-one-action-req-pin-106
 	 */
 	public function withdraw(string $channel, string $publicationId, string $reason, ?DateTimeInterface $now = null): array {
+		$held = $this->dryRuns?->hold(channel: 'national-index', payload: ['channel' => $channel, 'reference' => $publicationId, 'reason' => $reason]);
+		if ($held !== null) {
+			return ['channel' => $channel, 'acknowledgedAt' => null] + self::dryRunAnswer(held: $held);
+		}
+
 		$answer = $this->handOver(
 			channel: $channel,
 			endpoint: 'withdrawals',
 			payload: ['reference' => $publicationId, 'reason' => $reason]
 		);
 
-		$moment = new DateTimeImmutable('now', new DateTimeZone('UTC'));
-		if ($now !== null) {
-			$moment = new DateTimeImmutable($now->format('Y-m-d\\TH:i:s.uP'));
-		}
-
 		return [
 			'channel' => $channel,
-			'acknowledgedAt' => $moment->format(DateTimeInterface::ATOM),
+			'acknowledgedAt' => $this->stamp(now: $now),
 			'answer' => $answer,
 		];
 
@@ -539,60 +509,49 @@ class NationalIndexService {
 	 * @spec openspec/specs/woo-compliance/spec.md#requirement-a-hand-over-to-a-national-channel-calls-the-gateway-with-a-real-source-req-wnd-001
 	 */
 	private function handOver(string $channel, string $endpoint, array $payload): string {
-		$slug = $this->sourceSlugFor(channel: $channel);
-		$source = $this->gateway(services: self::SOURCE_STORES)->findSourceBySlug(slug: $slug);
-		if ($source === null) {
-			throw new IndexUnreachableException(
-				message: 'The integriq source "' . $slug . '" set for the channel "' . $channel . '" does not exist.'
-			);
-		}
+		$handOver = new ChannelHandOver();
+		$handOver->channel = $channel;
+		$handOver->endpoint = $endpoint;
+		$handOver->payload = $payload;
+		$handOver->source = $this->channelGateway()->channelSource(channel: $channel, slug: $this->sourceSlugFor(channel: $channel));
 
-		$gateway = $this->gateway();
-
-		try {
-			$response = $gateway->call(
-				source: $source,
-				endpoint: $endpoint,
-				method: 'POST',
-				config: [
-					'body' => json_encode($payload),
-					'headers' => ['Content-Type' => 'application/json'],
-				]
-			);
-		} catch (\Throwable $e) {
-			$this->logger->warning('[NationalIndexService] The delivery to "' . $channel . '" failed: ' . $e->getMessage());
-			throw new IndexUnreachableException(
-				message: 'The channel "' . $channel . '" could not be reached: ' . $e->getMessage(),
-				code: 0,
-				previous: $e
-			);
-		}
-
-		// The gateway returns its call log. Its object carries the status and the
-		// response the destination gave.
-		$status = 0;
-		if (is_object($response) === true && method_exists($response, 'getObject') === true) {
-			$log = $response->getObject();
-			$status = (int)($log['statusCode'] ?? ($log['response']['statusCode'] ?? 0));
-			$response = ($log['response']['body'] ?? '');
-		}
-
-		if ($status >= 300) {
-			throw new IndexUnreachableException(
-				message: 'The channel "' . $channel . '" answered HTTP ' . $status . ', so the delivery cannot be called acknowledged: ' . (string)$response
-			);
-		}
-
-		if (is_string($response) === false || trim($response) === '') {
-			// A delivery that answered nothing is not a delivery that was
-			// acknowledged. Returning an empty string here would let the caller
-			// record it as done.
-			throw new IndexUnreachableException(
-				message: 'The channel "' . $channel . '" answered nothing, so the delivery cannot be called acknowledged.'
-			);
-		}
-
-		return $response;
-
+		return $this->channelGateway()->acknowledgedAnswer(handOver: $handOver, response: $this->channelGateway()->callGateway(handOver: $handOver));
 	}//end handOver()
+
+	/**
+	 * The answer a held hand-over gives: marked as a dry run, with why, and no destination answer.
+	 *
+	 * @param array<string, mixed> $held What DryRunRecorder::hold() answered.
+	 *
+	 * @return array{answer: string, dryRun: true, reason: string}
+	 *
+	 * @spec openspec/changes/archive/2026-11-25-instance-staging-mode/specs/admin-settings/spec.md#requirement-nothing-leaves-the-instance-in-staging-req-stg-002
+	 */
+	private static function dryRunAnswer(array $held): array {
+		return ['answer' => '', 'dryRun' => true, 'reason' => (string)($held['reason'] ?? '')];
+	}//end dryRunAnswer()
+
+	/**
+	 * A moment as ATOM: the one given, or now in UTC.
+	 *
+	 * @param DateTimeInterface|null $now The moment, now when omitted.
+	 *
+	 * @return string The moment.
+	 */
+	private function stamp(?DateTimeInterface $now): string {
+		if ($now === null) {
+			return gmdate(DATE_ATOM);
+		}
+
+		return $now->format(DATE_ATOM);
+	}//end stamp()
+
+	/**
+	 * The gateway the national channels are reached through.
+	 *
+	 * @return ChannelGateway The gateway.
+	 */
+	private function channelGateway(): ChannelGateway {
+		return new ChannelGateway(container: $this->container, logger: $this->logger);
+	}//end channelGateway()
 }//end class

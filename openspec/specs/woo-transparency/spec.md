@@ -14,8 +14,6 @@ workflow-integration triggers, and audit immutability is OpenRegister's audit
 trail; only the WOO-specific domain (weigeringsgronden, redaction metadata,
 inventarislijst, reading-room rendering) lives in OpenCatalogi.
 
-@e2e exclude WOO-specific logic is verified by the WooService PHPUnit suite (batch/assessment/inventarislijst/publish, 13 tests) and the wooHelpers vitest suite (redaction-instruction + progress derivation, 10 tests); the queue/board UI is the consumed OpenRegister deck-leaf widget (its own e2e coverage, ADR-022) and notifications are workflow-integration triggers (not an OpenCatalogi UI surface). No bespoke Playwright e2e is owned by this change.
-
 ## Requirements
 
 ### Requirement: WOO document queue (consumes the OpenRegister deck leaf)
@@ -104,6 +102,9 @@ The system MUST support tagging documents with legal grounds for withholding, co
 The system MUST store WOO batch and document assessment data in OpenRegister using well-defined schemas.
 
 #### Scenario: WOO batch schema fields
+
+@e2e exclude pure data rule: what the register stores (schema, seed, import, version), no screen of its own
+
 - GIVEN a new WOO processing batch
 - THEN the batch object MUST contain at least:
   - `id`: unique batch identifier (UUID)
@@ -117,6 +118,9 @@ The system MUST store WOO batch and document assessment data in OpenRegister usi
   - `createdBy`: user who created the batch
 
 #### Scenario: Document assessment schema fields
+
+@e2e exclude pure data rule: what the register stores (schema, seed, import, version), no screen of its own
+
 - GIVEN a document in the WOO queue
 - THEN the assessment object MUST contain at least:
   - `id`: unique assessment identifier (UUID)
@@ -162,7 +166,7 @@ The system MUST generate a document inventory (inventarislijst) for the WOO deci
 #### Scenario: Inventarislijst PDF follows standard format
 - GIVEN a generated inventarislijst PDF
 - THEN it MUST include:
-  - A header with the bestuursorgaan name and WOO request reference
+  - A header with the bestuursorgaan name (the instance's theming name) and WOO request reference (the batch's case reference)
   - A table with columns: Nr., Document, Datum, Beoordeling, Weigeringsgrond(en)
   - A footer with the generation date and total document count
 - AND the PDF MUST be PDF/A compliant for archival
@@ -178,7 +182,7 @@ The system MUST generate a document inventory (inventarislijst) for the WOO deci
 - GIVEN a previously generated inventarislijst
 - WHEN a document's assessment is changed
 - THEN the inventarislijst MUST be regenerable with the updated assessments
-- AND the previous version MUST be preserved (versioned)
+- AND the previous version MUST be preserved (versioned): the generated list is stored on its batch with a version number, changed rows store the next version, and the earlier one stays in the batch's version history
 
 ### Requirement: Reading room publication
 The system MUST support publishing WOO documents to a public reading room using OpenCatalogi's existing Catalog and Publication infrastructure.
@@ -232,6 +236,9 @@ The system MUST support publishing WOO documents to a public reading room using 
 The system MUST expose API endpoints for WOO batch management, document assessment, and publication. Queue/board mechanics MUST be delegated to the deck leaf and workflow gating to approval-workflow / workflow-integration (ADR-022); the WOO endpoints orchestrate those leaves and own only the WOO-specific metadata.
 
 #### Scenario: Create WOO batch endpoint (provisions a deck board)
+
+@e2e exclude API-only: an HTTP endpoint contract (status, body, refusal) that no screen exposes; belongs to Newman
+
 - GIVEN authenticated admin user
 - WHEN `POST /api/woo/batches` is called with case reference and documents
 - THEN a new WOO batch MUST be created and a corresponding Deck board provisioned via the deck leaf
@@ -239,6 +246,9 @@ The system MUST expose API endpoints for WOO batch management, document assessme
 - AND the response MUST include the batch ID, the deck board reference, and initial document assessments
 
 #### Scenario: Update document assessment endpoint (moves the deck card)
+
+@e2e exclude API-only: an HTTP endpoint contract (status, body, refusal) that no screen exposes; belongs to Newman
+
 - GIVEN a WOO batch with document ID "doc-123"
 - WHEN `PUT /api/woo/batches/{batchId}/documents/{docId}` is called with assessment data
 - THEN the document assessment MUST be updated and the linked Deck card moved to the matching stack via the deck leaf
@@ -246,6 +256,9 @@ The system MUST expose API endpoints for WOO batch management, document assessme
 - AND OpenCatalogi MUST NOT maintain a parallel queue-state store separate from the deck links + assessment object
 
 #### Scenario: Get batch status endpoint
+
+@e2e exclude API-only: an HTTP endpoint contract (status, body, refusal) that no screen exposes; belongs to Newman
+
 - GIVEN a WOO batch ID
 - WHEN `GET /api/woo/batches/{batchId}` is called
 - THEN the response MUST include:
@@ -254,12 +267,18 @@ The system MUST expose API endpoints for WOO batch management, document assessme
   - Links to the inventarislijst and besluit if generated
 
 #### Scenario: Generate inventarislijst endpoint
+
+@e2e exclude API-only: an HTTP endpoint contract (status, body, refusal) that no screen exposes; belongs to Newman
+
 - GIVEN a WOO batch with all documents assessed
 - WHEN `POST /api/woo/batches/{batchId}/inventarislijst` is called
 - THEN the inventarislijst MUST be generated and stored
 - AND the response MUST include a download link
 
 #### Scenario: Publish batch endpoint
+
+@e2e exclude API-only: an HTTP endpoint contract (status, body, refusal) that no screen exposes; belongs to Newman
+
 - GIVEN a completed WOO batch ready for publication
 - WHEN `POST /api/woo/batches/{batchId}/publish` is called
 - THEN the WOO reading room MUST be created
@@ -498,3 +517,240 @@ The batch SHALL list every `deels_openbaar` document without a verified redacted
 - **GIVEN** a batch with a `deels_openbaar` document whose redaction failed
 - **WHEN** the officer opens the batch
 - **THEN** the page names that document and the reason
+
+### Requirement: A batch goes to review only once every document in it is assessed (REQ-CRG-001)
+
+The system MUST refuse to mark a Woo batch ready for review while any of its
+documents is still to be assessed (`te_beoordelen`), and MUST refuse a batch
+that holds no documents. The batch page SHALL offer the action only when the
+batch passes this check.
+
+#### Scenario: An unassessed document blocks the review
+<!-- @e2e exclude Server-side refusal; covered by PHPUnit WooServiceTest::testCanMarkReadyForReviewFalseWhenUnassessed, and the hidden action by vitest wooHelpers.spec.js canMarkReadyForReview, which WooBatchDetail.vue uses to offer it. -->
+
+- **GIVEN** a batch with three documents, two assessed and one still to be assessed
+- **WHEN** the officer marks the batch ready for review
+- **THEN** the request is refused and the batch stays in progress
+- **AND** the batch page does not offer the action
+
+#### Scenario: Every document assessed
+<!-- @e2e exclude Server-side state change; covered by PHPUnit WooServiceTest::testMarkReadyForReviewWhenAllAssessed. -->
+
+- **GIVEN** the same batch after the third document is assessed as public
+- **WHEN** the officer marks the batch ready for review
+- **THEN** the batch is ready for review
+
+#### Scenario: An empty batch
+<!-- @e2e exclude Server-side refusal; covered by PHPUnit WooServiceTest::testAnEmptyBatchIsRefusedForReview. -->
+
+- **GIVEN** a batch without documents
+- **WHEN** the officer marks it ready for review
+- **THEN** the request is refused
+
+### Requirement: Opening a batch gathers the documents of the Woo request (REQ-CVS-004)
+
+An officer MUST be able to open a disclosure batch from the Woo batches page for
+one Woo request, named by its case reference. Opening it MUST gather the
+documents delivered for that case into the batch, each as one assessment with
+status to assess, and the batch MUST show how many documents it holds. A
+batch MUST NOT be created for a case reference that already has an open batch.
+
+#### Scenario: A batch starts with the case's documents
+- **GIVEN** Woo case WOO-2026-031 with 28 delivered documents
+- **WHEN** the officer chooses Add on the Woo batches page and enters WOO-2026-031
+- **THEN** a batch for WOO-2026-031 exists with 28 documents to assess
+- **AND** the batches list shows 28 documents and 0% assessed for it
+
+#### Scenario: A second batch for the same request
+- **GIVEN** an open batch for WOO-2026-031
+- **WHEN** the officer adds another batch for WOO-2026-031
+- **THEN** the request is refused and names the open batch
+
+### Requirement: The reviewer sees each document as the public will (REQ-WRV-001)
+
+`GET /api/woo/batches/{id}/public-preview` SHALL answer, per document of the batch, `{documentId, assessment, viewerUrl, publicMetadata}`, where `viewerUrl` opens the file that will be published (the verified redacted file for `deels_openbaar`, the original for `openbaar`, nothing for `niet_openbaar`) and `publicMetadata` is the publication payload `BatchPublicationWriter::payload()` will write, reduced to the fields the public read of a publication returns. The batch review page SHALL show this per document in place of the assessment form while the batch is `ready_for_review`. `POST /api/woo/batches/{id}/preview-seen` with `{documentId}` SHALL record per reviewer which previews were opened. Approve SHALL be enabled, and `approve` SHALL be accepted, only when the approving user has opened the preview of every `openbaar` and `deels_openbaar` document.
+
+#### Scenario: The reviewer sees each document as the public will
+
+- **GIVEN** a batch ready for review with one `openbaar` and one `deels_openbaar` document
+- **WHEN** the reviewer opens the batch
+- **THEN** each document shows its public view: the file that will be published and its public metadata
+- **AND** Approve is enabled only after both public views were opened
+
+#### Scenario: Approving without having seen a document
+<!-- @e2e exclude Server-side guard; proven by BatchReviewTest::testApproveIsRefusedUntilEveryPreviewWasSeen, which fails on today's code because no approve step exists. -->
+
+- **GIVEN** a reviewer who opened one of two previews
+- **WHEN** the reviewer calls `approve`
+- **THEN** it is refused naming the unseen document
+
+### Requirement: A rejected batch or document goes back to its author with the reason (REQ-WRV-002)
+
+The `wooBatch` schema SHALL declare `x-openregister-lifecycle` on `status` with the states `in_progress`, `ready_for_review`, `approved`, `published` and the transitions `submit` (in_progress to ready_for_review), `approve` (ready_for_review to approved), `reject` (ready_for_review to in_progress, required input `reason`) and `publish` (approved to published), and `x-openregister-approval-chains: {batchReview: {transition: "approve", approvers: [{role: "woo-reviewer", min: 1}]}}`. `WooService::markReadyForReview()` SHALL run `submit`. `WooService::publishBatch()` SHALL refuse a batch that is not `approved`. A listener on OpenRegister's `TaskTerminalEvent` for a `batchReview` task that ended rejected SHALL run `reject` with the task's comment as `reason`. `reject` SHALL store `{reason, by, at}` in the batch's `rejections`, set `assignee` to the batch's `createdBy`, and the `wooBatch` schema SHALL declare an `x-openregister-notifications` rule on the `reject` transition to the assignee naming the batch and the reason. `POST /api/woo/assessments/{id}/send-back` with `{reason}` SHALL set the assessment back to `te_beoordelen` and store the reason as `sentBackReason` with who and when, and SHALL be allowed only while its batch is `ready_for_review`.
+
+#### Scenario: A rejected batch goes back to its author with the reason
+
+- **GIVEN** a batch created by Anna and ready for review
+- **WHEN** the reviewer rejects it with the reason "Bijlage 3 bevat nog een BSN"
+- **THEN** the batch is `in_progress` and assigned to Anna
+- **AND** Anna has a notification naming the batch and the reason
+- **AND** the batch page shows the reason with the reviewer and the date
+
+#### Scenario: An unapproved batch is not published
+<!-- @e2e exclude Fail-closed path; proven by WooServiceTest::testAnUnapprovedBatchIsNotPublished, which fails on today's code because publishBatch accepts ready_for_review. -->
+
+- **GIVEN** a batch in `ready_for_review`
+- **WHEN** `publishBatch()` is called
+- **THEN** it is refused and no publication is created
+
+#### Scenario: A rejection in OpenRegister's task list reaches the batch
+<!-- @e2e exclude Cross-component wiring; proven by BatchReviewTaskListenerTest::testARejectedReviewTaskRejectsTheBatchWithItsComment, built on the real TaskTerminalEvent. -->
+
+- **GIVEN** a `batchReview` task for a batch
+- **WHEN** the reviewer rejects the task in OpenRegister with a comment
+- **THEN** the batch runs `reject` with that comment as the reason
+
+### Requirement: The redaction log records what was removed and on which ground (REQ-WRV-003)
+
+`wooAssessment` SHALL gain `redactionLog`: a list of `{relationId, entityType, positionStart, positionEnd, value, grounds}`. After `DocumentRedactor` produced a verified redacted file for a `deels_openbaar` document, it SHALL fill `redactionLog` from OpenRegister's `EntityRelationMapper::findAnonymisedEntitiesWithBasesForFile(<original file id>)`, with `grounds` from each row's `bases`. `DocumentRedactor::assertPublishable()` SHALL block the publish, naming the document, when a `deels_openbaar` document's `redactionLog` is empty, unreadable, or has an entry with no ground. The batch review page and the assessment page SHALL show the log per document. The log SHALL NOT appear in any public response.
+
+#### Scenario: The log says what was removed and why
+<!-- @e2e exclude Server-side record; proven by DocumentRedactorTest::testTheRedactionLogListsEachPassageWithItsGrounds, which fails on today's code because no log is stored. -->
+
+- **GIVEN** a `deels_openbaar` document in which a person's name and a phone number were redacted, with grounds art. 5.1 lid 2 sub e on both
+- **WHEN** the redaction is verified
+- **THEN** its `redactionLog` holds two entries with their types, positions and that ground
+
+#### Scenario: A passage without a ground blocks publishing
+<!-- @e2e exclude Fail-closed path; proven by DocumentRedactorTest::testAPassageWithoutAGroundBlocksThePublish and DocumentRedactorTest::testAnEmptyLogForARedactedDocumentBlocksThePublish. -->
+
+- **GIVEN** a `deels_openbaar` document whose log has one entry without a ground
+- **WHEN** the batch is published
+- **THEN** the publish is refused naming the document
+
+#### Scenario: The reviewer reads the log
+
+- **GIVEN** a batch ready for review with a `deels_openbaar` document
+- **WHEN** the reviewer opens that document
+- **THEN** the page lists each redacted passage with its type and its ground
+
+### Requirement: A batch opens from the Woo index (REQ-WDA-001)
+
+The `WooBatches` index page SHALL open a batch's detail page at `/woo/:id` when its row is clicked.
+
+#### Scenario: An officer opens a batch
+- **GIVEN** a Woo batch with case reference WOO-2026-031
+- **WHEN** the officer clicks its row on the Woo batches page
+- **THEN** the batch page for WOO-2026-031 opens
+
+### Requirement: The batch page shows the document queue and saves an assessment (REQ-WDA-002)
+
+The batch page SHALL show every assessment of the batch in four columns, To assess, Public, Partly public and Not public, each with its count, and each card SHALL show the file name, type and size, and the refusal grounds when set. Moving a card to another column SHALL save the new assessment through `PUT /api/woo/batches/{batchId}/documents/{docId}`. A move into Partly public or Not public SHALL first ask for at least one refusal ground in a dialog, and SHALL NOT save without one. A refused save SHALL return the card to its column and show the refusal. Every move MUST be possible from the keyboard through the card's action menu.
+
+#### Scenario: Assessing a document as partly public runs the redaction
+- **GIVEN** a batch with a document "Email thread with residents" in To assess
+- **WHEN** the officer moves it to Partly public and picks the ground 5.1 lid 2 sub e
+- **THEN** the assessment is saved as `deels_openbaar` with that ground
+- **AND** the card shows the redaction state the save returned
+
+#### Scenario: No ground, no save
+- **GIVEN** a document in To assess
+- **WHEN** the officer moves it to Not public and closes the dialog without a ground
+- **THEN** nothing is saved and the card is back in To assess
+
+#### Scenario: A keyboard user moves a card
+- **GIVEN** a document in To assess with focus on its card
+- **WHEN** the officer opens the card's action menu and chooses Move to Public
+- **THEN** the assessment is saved as `openbaar` and the move is announced
+
+### Requirement: A partly public document has a redaction page (REQ-WDA-003)
+
+A partly public card SHALL offer Redact, which opens `/woo/:id/documents/:docId`. That page SHALL show the redacted version and the original, switchable, the redactions with their ground and who decided them, the counts of kept and rejected findings, and the three steps original kept, redacted version generated and verified. It SHALL link each finding to OpenRegister, where findings are decided, and SHALL NOT decide findings itself.
+
+#### Scenario: The officer compares the two versions
+- **GIVEN** a partly public document whose redacted version was generated with six kept findings and one rejected
+- **WHEN** the officer opens its redaction page
+- **THEN** the page shows the redacted version, "6 kept · 1 rejected" and six rows with their grounds
+- **AND** choosing Original shows the original file
+
+### Requirement: A person marks a redaction verified before it can be published (REQ-WDA-004)
+
+The system SHALL store `redactionVerifiedBy` and `redactionVerifiedAt` on a `wooAssessment` when an officer chooses Mark redaction verified, and only when its `redactionStatus` is `verified` and the stored hash still matches the redacted file. A later assessment save that changes the redaction SHALL clear both. Publishing a batch SHALL be refused while a partly public document has no `redactionVerifiedBy`, and the refusal SHALL name the document.
+
+#### Scenario: An unchecked redaction blocks the batch
+<!-- @e2e exclude Fail-closed publish path; proven by DocumentRedactorTest::testAnUncheckedRedactionBlocksThePublish. -->
+- **GIVEN** a batch whose only partly public document has a mechanically verified redaction nobody marked verified
+- **WHEN** the batch is published
+- **THEN** the publish is refused and names that document with "redaction not checked by a person"
+
+#### Scenario: Marking a failed redaction verified is refused
+<!-- @e2e exclude API refusal; proven by WooControllerTest::testVerifyRedactionNeedsAVerifiedFile. -->
+- **GIVEN** a partly public document whose `redactionStatus` is `failed`
+- **WHEN** an officer asks to mark its redaction verified
+- **THEN** the answer is 409 naming the redaction status and nothing is stored
+
+#### Scenario: The officer verifies and the batch can go out
+- **GIVEN** a partly public document with a verified redacted file
+- **WHEN** the officer chooses Mark redaction verified on its redaction page
+- **THEN** the page shows the officer's name and the time under Verified
+- **AND** the document leaves the list of documents that cannot be published yet
+
+### Requirement: A scan is read before it is redacted (REQ-WRT-001)
+
+Before `DocumentRedactor` asks OpenRegister to detect and redact a `deels_openbaar` document, it SHALL determine whether the file has a text layer (PDF text on every page, or an office file with text). When it has none, `OCA\OpenCatalogi\Service\Redaction\ScanReader::read(File $file)`, called through `RedactionSetup` before `DocumentRedactor` reads the findings, SHALL call filinq's `OCA\FilinQ\Service\OcrService::processFile($fileId)` and, when the answer carries `ocrProcessed` true and a `words` list, pass `text` and `words` to OpenRegister's `TextExtractionService::extractFromProvidedText()` with `method` `ocr`, then run detection. The assessment SHALL record `redactionOcr: {ran, confidence, words}` (the word count, never the words). When filinq is not installed, `processFile()` throws, `ocrProcessed` is false, or `words` is missing, the document SHALL be marked `redactionStatus` failed with the reason, and the publish SHALL be blocked naming it.
+
+#### Scenario: A name in a scanned letter is found and burned out
+<!-- @e2e exclude Server-side pipeline across three apps; proven by ScanReaderTest::testAScanIsReadAndItsWordsReachDetection (fails on today's code because nothing OCRs) and by the live check in tasks 2.3. -->
+
+- **GIVEN** a `deels_openbaar` document that is a scanned letter naming "Jan de Vries", with filinq and Tesseract installed
+- **WHEN** the officer redacts it and a person decides the finding
+- **THEN** filinq's OCR ran, the name was detected with its position, and the redacted output has the name burned into the pixels
+
+#### Scenario: No OCR, no redaction
+<!-- @e2e exclude Fail-closed path; proven by ScanReaderTest::testWithoutFilinqAScanIsBlocked and ::testOcrWithoutWordPositionsIsBlocked. -->
+
+- **GIVEN** a scanned document and filinq not installed
+- **WHEN** the officer redacts it
+- **THEN** it is marked failed with "this document is a scan and no OCR is available", and the batch cannot be published
+
+### Requirement: The Woo pipeline trusts only the engine's verdict and its human gate (REQ-WRT-002)
+
+`DocumentRedactor` SHALL store the `verification` OpenRegister's `anonymizeDocument()` returns (REQ-RRS-001) on the assessment and SHALL set `redactionStatus` verified only when `verification.verdict` is `clean`. `DocumentRedactor::isVerified()` SHALL additionally require the stored verdict `clean`, besides the hash check of REQ-WRP-001. A 409 from OpenRegister's review gate (REQ-RRS-002) SHALL be stored as `redactionStatus` `awaiting-review` with OpenRegister's message, and the assessment page SHALL say a person must check the findings first. A verdict of `leaking` or `unverifiable` SHALL be stored as failed with the routes and counts, never with the values.
+
+#### Scenario: Changed bytes are not enough
+<!-- @e2e exclude Server-side gate; proven by DocumentRedactorTest::testAnUnverifiableVerdictIsNotVerifiedEvenWhenTheBytesChanged, which fails on today's code because changed bytes count as verified. -->
+
+- **GIVEN** an anonymise answer whose bytes changed and whose `verification.verdict` is `unverifiable`
+- **WHEN** the redaction completes
+- **THEN** the document is not verified and publishing is blocked
+
+#### Scenario: A person must check first
+<!-- @e2e exclude Server-side gate; proven by DocumentRedactorTest::testAReviewGateRefusalIsAwaitingReview. -->
+
+- **GIVEN** `anonymisation.requireReview` on and undecided findings
+- **WHEN** the officer redacts the document
+- **THEN** its status is `awaiting-review` with OpenRegister's message and nothing was written
+
+### Requirement: A redacted file keeps a searchable text layer, or it is not released (REQ-WRT-003)
+
+After a verified redaction of a document that had no text layer, `RedactedTextLayer` SHALL call filinq's `OcrService::addTextLayer(int $fileId)` on the output, then run OpenRegister's verifier again on the final bytes with the redacted values, and store the second verdict. Every published redacted file, born-digital or scanned, SHALL pass a text check: text extractable on every page that had text or OCR words before redaction. `DocumentRedactor::assertPublishable()` SHALL block a document that fails the text check, that lacks the second verdict where one is required, or whose second verdict is not `clean`. `EmbeddedTitleWriter` (from `published-file-carries-its-facts`), when present, SHALL write before this final verification.
+
+#### Scenario: A redacted scan can be searched
+<!-- @e2e exclude File bytes; proven by ScanReaderTest::testTheRedactedScanGetsATextLayerAndASecondCleanVerdict, which fails on today's code because no text layer is added. -->
+
+- **GIVEN** a scanned three-page document redacted on page two
+- **WHEN** the redaction completes
+- **THEN** text is extractable on all three pages, the redacted name is not, and the second verdict is `clean`
+
+#### Scenario: No text layer, no release
+<!-- @e2e exclude Fail-closed path; proven by DocumentRedactorTest::testARedactedFileWithoutTextIsNotPublishable. -->
+
+- **GIVEN** a redacted output with text on one of three pages
+- **WHEN** the batch is published
+- **THEN** the publish is refused naming the document and "no searchable text on pages 2 and 3"
+
+#### Scenario: The officer sees the state per document
+
+- **GIVEN** a batch with a scanned and a born-digital document
+- **WHEN** the officer opens the batch
+- **THEN** each document shows whether OCR ran, the verdict, and whether its text can be searched

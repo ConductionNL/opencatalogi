@@ -26,7 +26,7 @@
 
 namespace OCA\OpenCatalogi\Listener;
 
-use OCA\OpenCatalogi\Service\CatalogiService;
+use OCA\OpenCatalogi\Contract\CatalogiServiceInterface;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Event\ObjectCreatingEvent;
 use OCA\OpenRegister\Event\ObjectUpdatingEvent;
@@ -51,12 +51,12 @@ class CatalogSchemaEventListener implements IEventListener {
 	/**
 	 * Constructor.
 	 *
-	 * @param CatalogiService $catalogiService Service used to compute rewritten registers/schemas.
+	 * @param CatalogiServiceInterface $catalogiService Service used to compute rewritten registers/schemas.
 	 * @param LoggerInterface $logger Logger for event-handling diagnostics.
 	 * @param IAppConfig $appConfig App configuration for catalog schema/register routing.
 	 */
 	public function __construct(
-		private readonly CatalogiService $catalogiService,
+		private readonly CatalogiServiceInterface $catalogiService,
 		private readonly LoggerInterface $logger,
 		private readonly IAppConfig $appConfig,
 	) {
@@ -72,6 +72,7 @@ class CatalogSchemaEventListener implements IEventListener {
 	 * @psalm-suppress InvalidArgument OpenRegister events extend OCP Event.
 	 *
 	 * @spec openspec/specs/catalogs/spec.md
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	public function handle(Event $event): void {
 		if ($event instanceof ObjectCreatingEvent === false
@@ -81,31 +82,7 @@ class CatalogSchemaEventListener implements IEventListener {
 		}
 
 		try {
-			$objectEntity = $this->getEntityFromEvent(event: $event);
-			if ($objectEntity === null) {
-				return;
-			}
-
-			$catalogSchema = $this->appConfig->getValueString('opencatalogi', 'catalog_schema', '');
-			$catalogRegister = $this->appConfig->getValueString('opencatalogi', 'catalog_register', '');
-
-			if ($objectEntity->getSchema() !== $catalogSchema
-				|| $objectEntity->getRegister() !== $catalogRegister
-			) {
-				return;
-			}
-
-			$object = $objectEntity->getObject() ?? [];
-			$modified = $this->catalogiService->computeRewrittenRegistersAndSchemas($object);
-
-			if ($modified === []) {
-				return;
-			}
-
-			// Merge with any previously-set modifications from other listeners on the
-			// same event, then publish the combined payload back to the event so the
-			// mapper picks it up before the row is written.
-			$event->setModifiedData(array_merge($event->getModifiedData(), $modified));
+			$this->applyRewrites(event: $event, modified: $this->catalogRewrites(event: $event));
 		} catch (\Exception $e) {
 			// Pre-save listeners must NOT block the user's save: log and let
 			// the original (un-rewritten) payload flow through.
@@ -116,6 +93,60 @@ class CatalogSchemaEventListener implements IEventListener {
 		}//end try
 
 	}//end handle()
+
+	/**
+	 * Add the catalogue's rewrites to the data the save writes.
+	 *
+	 * @param ObjectCreatingEvent|ObjectUpdatingEvent $event    The pre-save event.
+	 * @param array<string, mixed>                    $modified The keys to rewrite, none when the object is no catalog.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/catalogs/spec.md
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
+	 */
+	private function applyRewrites(ObjectCreatingEvent|ObjectUpdatingEvent $event, array $modified): void {
+		if ($modified === []) {
+			return;
+		}
+
+		// Merge with any previously-set modifications from other listeners on the
+		// same event, then publish the combined payload back to the event so the
+		// mapper picks it up before the row is written.
+		$event->setModifiedData(array_merge($event->getModifiedData(), $modified));
+	}//end applyRewrites()
+
+	/**
+	 * The rewritten registers and schemas of the catalog an event saves.
+	 *
+	 * @param Event $event The pre-save event.
+	 *
+	 * @return array<string, mixed> The keys to rewrite, or none when the object is no catalog.
+	 */
+	private function catalogRewrites(Event $event): array {
+		$objectEntity = $this->getEntityFromEvent(event: $event);
+		if ($objectEntity === null || $this->isCatalog(objectEntity: $objectEntity) === false) {
+			return [];
+		}
+
+		return $this->catalogiService->computeRewrittenRegistersAndSchemas($objectEntity->getObject() ?? []);
+	}//end catalogRewrites()
+
+	/**
+	 * Whether an object lives in the configured catalog schema and register.
+	 *
+	 * @param ObjectEntity $objectEntity The object.
+	 *
+	 * @return bool
+	 */
+	private function isCatalog(ObjectEntity $objectEntity): bool {
+		$catalogSchema = $this->appConfig->getValueString('opencatalogi', 'catalog_schema', '');
+		$catalogRegister = $this->appConfig->getValueString('opencatalogi', 'catalog_register', '');
+
+		return $objectEntity->getSchema() === $catalogSchema
+			&& $objectEntity->getRegister() === $catalogRegister;
+
+	}//end isCatalog()
 
 	/**
 	 * Pull the catalog entity out of either supported pre-save event.

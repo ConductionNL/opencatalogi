@@ -136,4 +136,124 @@ class DcatSerializerTest extends TestCase {
 		$this->assertSame(['jsonld', 'turtle', 'rdfxml'], array_keys(DcatSerializer::FORMATS));
 		$this->assertSame('application/ld+json', DcatSerializer::FORMATS['jsonld']);
 	}
-}//end class
+
+	/**
+	 * A language-tagged literal is written with its tag in Turtle and with
+	 * xml:lang in RDF/XML, once per language (publication-translations REQ-PTR-002).
+	 *
+	 * @spec openspec/changes/archive/2026-11-24-publication-translations/specs/publications/spec.md#requirement-the-public-api-answers-in-the-visitor-s-language-req-ptr-002
+	 */
+	public function testALanguageTaggedLiteralKeepsItsLanguage(): void {
+		$document = [
+			'@context' => ['dct' => 'http://purl.org/dc/terms/', 'dcat' => 'http://www.w3.org/ns/dcat#'],
+			'@graph' => [
+				[
+					'@id' => 'https://host/d/1',
+					'@type' => 'dcat:Dataset',
+					'dct:title' => [['@value' => 'Jaarverslag', '@language' => 'nl'], ['@value' => 'Annual "report"', '@language' => 'en']],
+				],
+			],
+		];
+
+		$turtle = $this->serializer->toTurtle($document);
+		$this->assertStringContainsString('dct:title "Jaarverslag"@nl , "Annual \"report\""@en', $turtle);
+
+		$xml = $this->serializer->toRdfXml($document);
+		$this->assertStringContainsString('<dct:title xml:lang="nl">Jaarverslag</dct:title>', $xml);
+		$this->assertStringContainsString('<dct:title xml:lang="en">Annual &quot;report&quot;</dct:title>', $xml);
+		$this->assertStringNotContainsString('@value', $xml);
+	}
+
+	public function testALanguageTaggedLiteralKeepsItsLanguageInEveryFormat(): void {
+		$document = [
+			'@context' => ['dcat' => 'http://www.w3.org/ns/dcat#', 'dct' => 'http://purl.org/dc/terms/'],
+			'@graph' => [
+				[
+					'@id' => 'https://host/api/woo/u1',
+					'@type' => 'dcat:Dataset',
+					'dct:abstract' => ['@value' => 'U kreeg "geen" vergunning & bezwaar.', '@language' => 'nl'],
+				],
+			],
+		];
+
+		$this->assertStringContainsString('dct:abstract "U kreeg \\"geen\\" vergunning & bezwaar."@nl', $this->serializer->toTurtle($document));
+		$this->assertStringContainsString(
+			'<dct:abstract xml:lang="nl">U kreeg &quot;geen&quot; vergunning &amp; bezwaar.</dct:abstract>',
+			$this->serializer->toRdfXml($document)
+		);
+		$this->assertStringContainsString('"@language": "nl"', $this->serializer->toJsonLd($document));
+	}
+
+
+	/**
+	 * A document json_encode() cannot encode serialises as an empty JSON-LD object.
+	 *
+	 * @return void
+	 */
+	public function testUnencodableDocumentSerialisesAsEmptyObject(): void {
+		$this->assertSame('{}', $this->serializer->toJsonLd(['title' => "\xB1\x31"]));
+	}
+
+	/**
+	 * A bare node document (no @graph) is one node, without its @context.
+	 *
+	 * @return void
+	 */
+	public function testBareNodeDocumentIsOneNodeWithoutContext(): void {
+		$nodes = $this->serializer->graphNodes(['@context' => ['dct' => 'http://purl.org/dc/terms/'], '@id' => 'https://x/1', 'dct:title' => 'T']);
+
+		$this->assertSame([['@id' => 'https://x/1', 'dct:title' => 'T']], $nodes);
+	}
+
+	/**
+	 * Turtle renders scalars, booleans, lists, empty lists and an id-only node.
+	 *
+	 * @return void
+	 */
+	public function testTurtleRendersScalarsListsAndAnIdOnlyNode(): void {
+		$turtle = $this->serializer->toTurtle([
+			'@context' => ['ex' => 'https://ex/'],
+			'@graph' => [
+				['@id' => 'https://x/empty'],
+				[
+					'@id' => 'https://x/full',
+					'ex:count' => 3,
+					'ex:ratio' => 1.5,
+					'ex:open' => true,
+					'ex:closed' => false,
+					'ex:tags' => ['a', 'b'],
+					'ex:none' => [],
+					'ex:label' => ['@value' => 'Hallo', '@language' => 'not a tag!'],
+				],
+			],
+		]);
+
+		$this->assertStringContainsString('<https://x/empty> .', $turtle);
+		$this->assertStringContainsString('ex:count 3 ;', $turtle);
+		$this->assertStringContainsString('ex:ratio 1.5 ;', $turtle);
+		$this->assertStringContainsString('ex:open true ;', $turtle);
+		$this->assertStringContainsString('ex:closed false ;', $turtle);
+		$this->assertStringContainsString('ex:tags "a" , "b" ;', $turtle);
+		$this->assertStringContainsString('ex:none  ;', $turtle);
+		$this->assertStringContainsString('ex:label "Hallo" .', $turtle);
+	}
+
+	/**
+	 * RDF/XML renders a value object that is not a strict language literal as a literal element.
+	 *
+	 * @return void
+	 */
+	public function testRdfXmlRendersALooseValueObjectAsALiteral(): void {
+		$xml = $this->serializer->toRdfXml([
+			'@context' => ['ex' => 'https://ex/'],
+			'@graph' => [[
+				'@id' => 'https://x/1',
+				'ex:upper' => ['@value' => 'Hello', '@language' => 'EN'],
+				'ex:plain' => ['@value' => 'Bare'],
+			]],
+		]);
+
+		$this->assertStringContainsString('<ex:upper xml:lang="EN">Hello</ex:upper>', $xml);
+		$this->assertStringContainsString('<ex:plain>Bare</ex:plain>', $xml);
+	}
+}

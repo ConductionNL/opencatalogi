@@ -28,7 +28,7 @@ declare(strict_types=1);
 
 namespace OCA\OpenCatalogi\BackgroundJob;
 
-use OCA\OpenCatalogi\Service\Publication\PlooiDeliveryService;
+use OCA\OpenCatalogi\Contract\PlooiDeliveryServiceInterface;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\BackgroundJob\QueuedJob;
 use Psr\Log\LoggerInterface;
@@ -41,15 +41,29 @@ use Psr\Log\LoggerInterface;
 class PlooiDelivery extends QueuedJob {
 
 	/**
+	 * Deliver the changed publication again (REQ-WNO-001).
+	 *
+	 * @var string
+	 */
+	public const MODE_UPDATE = 'update';
+
+	/**
+	 * Withdraw the whole record from PLOOI (REQ-WNO-001).
+	 *
+	 * @var string
+	 */
+	public const MODE_WITHDRAW = 'withdraw';
+
+	/**
 	 * Constructor.
 	 *
 	 * @param ITimeFactory $time Time factory.
-	 * @param PlooiDeliveryService $deliveryService The PLOOI delivery.
+	 * @param PlooiDeliveryServiceInterface $deliveryService The PLOOI delivery.
 	 * @param LoggerInterface $logger Logger.
 	 */
 	public function __construct(
 		ITimeFactory $time,
-		private readonly PlooiDeliveryService $deliveryService,
+		private readonly PlooiDeliveryServiceInterface $deliveryService,
 		private readonly LoggerInterface $logger,
 	) {
 		parent::__construct(time: $time);
@@ -70,12 +84,16 @@ class PlooiDelivery extends QueuedJob {
 			return;
 		}
 
+		$uuid = (string)$argument['uuid'];
+		$register = (string)($argument['register'] ?? '');
+		$schema = (string)($argument['schema'] ?? '');
 		try {
-			$this->deliveryService->deliver(
-				uuid: (string)$argument['uuid'],
-				register: (string)($argument['register'] ?? ''),
-				schema: (string)($argument['schema'] ?? '')
-			);
+			if ((string)($argument['mode'] ?? '') === self::MODE_WITHDRAW) {
+				$this->deliveryService->withdraw(uuid: $uuid, register: $register, schema: $schema);
+				return;
+			}
+
+			$this->deliveryService->deliver(uuid: $uuid, register: $register, schema: $schema);
 		} catch (\Throwable $e) {
 			$this->logger->error('[PlooiDelivery] Delivery of ' . (string)$argument['uuid'] . ' failed: ' . $e->getMessage());
 		}

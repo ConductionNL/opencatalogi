@@ -150,6 +150,20 @@ class UiController extends Controller {
 	}//end search()
 
 	/**
+	 * Serve the page of a publication another instance holds, so a reload or a shared link works.
+	 *
+	 * @return TemplateResponse
+	 *
+	 * @NoAdminRequired
+	 * @NoCSRFRequired
+	 *
+	 * @spec openspec/changes/federation-open-remote-publication/specs/federation/spec.md#requirement-a-federated-result-opens-inside-the-app-req-for-001
+	 */
+	public function federatedPublication(): TemplateResponse {
+		return $this->makeSpaResponse();
+	}//end federatedPublication()
+
+	/**
 	 * Serve organizations page.
 	 *
 	 * @return TemplateResponse
@@ -190,34 +204,6 @@ class UiController extends Controller {
 	public function glossary(): TemplateResponse {
 		return $this->makeSpaResponse();
 	}//end glossary()
-
-	/**
-	 * Serve pages page.
-	 *
-	 * @return TemplateResponse
-	 *
-	 * @NoAdminRequired
-	 * @NoCSRFRequired
-	 *
-	 * @spec openspec/specs/spa-deep-link-routing/spec.md#requirement-serve-the-spa-shell-for-every-top-level-deep-link-route-spa-001
-	 */
-	public function pages(): TemplateResponse {
-		return $this->makeSpaResponse();
-	}//end pages()
-
-	/**
-	 * Serve menus page.
-	 *
-	 * @return TemplateResponse
-	 *
-	 * @NoAdminRequired
-	 * @NoCSRFRequired
-	 *
-	 * @spec openspec/specs/spa-deep-link-routing/spec.md#requirement-serve-the-spa-shell-for-every-top-level-deep-link-route-spa-001
-	 */
-	public function menus(): TemplateResponse {
-		return $this->makeSpaResponse();
-	}//end menus()
 
 	/**
 	 * Serve directory page.

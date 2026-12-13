@@ -26,25 +26,38 @@
  *
  * @link https://www.OpenCatalogi.nl
  *
- * @spec openspec/changes/publication-inspection-and-the-national-indexes/specs/publication-inspection-and-the-national-indexes/spec.md#requirement-documents-go-on-public-inspection-for-exactly-the-statutory-period-req-pin-103
+ * @spec openspec/specs/publication-inspection-and-the-national-indexes/spec.md#requirement-documents-go-on-public-inspection-for-exactly-the-statutory-period-req-pin-103
  */
 
 declare(strict_types=1);
 
 namespace OCA\OpenCatalogi\Service\Publication;
 
-use DateInterval;
 use DateTimeImmutable;
 use DateTimeInterface;
 use DateTimeZone;
 use DomainException;
+use OCA\OpenCatalogi\Contract\InspectionServiceInterface;
 
 /**
  * Opens inspection windows and refuses the link once one closes.
  *
- * @spec openspec/changes/publication-inspection-and-the-national-indexes/specs/publication-inspection-and-the-national-indexes/spec.md#requirement-documents-go-on-public-inspection-for-exactly-the-statutory-period-req-pin-103
+ * @spec openspec/specs/publication-inspection-and-the-national-indexes/spec.md#requirement-documents-go-on-public-inspection-for-exactly-the-statutory-period-req-pin-103
  */
-class InspectionService {
+class InspectionService implements InspectionServiceInterface {
+
+	/**
+	 * Constructor.
+	 *
+	 * @param TermRoll $roll Rolls the end date off a non-working day, through OpenRegister.
+	 *
+	 * @spec openspec/changes/archive/2026-11-21-inspection-period-rolls-on-the-calendar/specs/publication-inspection-and-the-national-indexes/spec.md#requirement-an-inspection-period-ends-on-a-working-day-req-ipr-001
+	 */
+	public function __construct(
+		private readonly TermRoll $roll,
+	) {
+
+	}//end __construct()
 
 	/**
 	 * Open an inspection on a record, for the term its type declares.
@@ -62,8 +75,11 @@ class InspectionService {
 	 * @return array<string, mixed> The inspection to save.
 	 *
 	 * @throws DomainException When the type declares no term, or no document was chosen.
+	 * @throws TermRollUnavailableException When the end date cannot be rolled off a non-working day.
 	 *
-	 * @spec openspec/changes/publication-inspection-and-the-national-indexes/specs/publication-inspection-and-the-national-indexes/spec.md#requirement-documents-go-on-public-inspection-for-exactly-the-statutory-period-req-pin-103
+	 * @spec openspec/specs/publication-inspection-and-the-national-indexes/spec.md#requirement-documents-go-on-public-inspection-for-exactly-the-statutory-period-req-pin-103
+	 * @spec openspec/changes/archive/2026-11-21-inspection-period-rolls-on-the-calendar/specs/publication-inspection-and-the-national-indexes/spec.md#requirement-an-inspection-period-ends-on-a-working-day-req-ipr-001
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
 	public function open(
 		array $record,
@@ -72,6 +88,99 @@ class InspectionService {
 		string $openedBy,
 		?DateTimeInterface $start = null,
 	): array {
+		return $this->opened(
+			opening: ['record' => $record, 'recordType' => $recordType, 'documents' => $documents, 'openedBy' => $openedBy],
+			start: $start
+		);
+
+	}//end open()
+
+	/**
+	 * The inspection opened for the term its record type declares, its end rolled off a non-working day.
+	 *
+	 * @param array<string, mixed>   $opening The record, its type (`recordType`), the `documents` chosen and who opened it (`openedBy`).
+	 * @param DateTimeInterface|null $start   When the window opens; null for now.
+	 *
+	 * @return array<string, mixed> The inspection to save.
+	 *
+	 * @throws DomainException When the type declares no term, or no document was chosen.
+	 * @throws TermRollUnavailableException When the end date cannot be rolled off a non-working day.
+	 *
+	 * @spec openspec/changes/archive/2026-11-21-inspection-period-rolls-on-the-calendar/specs/publication-inspection-and-the-national-indexes/spec.md#requirement-an-inspection-period-ends-on-a-working-day-req-ipr-001
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
+	 */
+	private function opened(array $opening, ?DateTimeInterface $start): array {
+		$termDays = $this->termDays(recordType: $opening['recordType']);
+		$opening['documents'] = $this->chosenDocuments(documents: $opening['documents']);
+		$startsAt = $this->windowStart(start: $start);
+		$end = $this->roll->endDate(start: $startsAt, days: $termDays);
+
+		$inspection = self::newInspection(
+			opening: $opening,
+			window: ['startsAt' => $startsAt, 'end' => $end['at'], 'termDays' => $termDays]
+		);
+
+		return $this->withRoll(inspection: $inspection, end: $end);
+
+	}//end opened()
+
+	/**
+	 * The inspection to save: its record, type, documents and window, with a fresh token.
+	 *
+	 * @param array<string, mixed> $opening The record, its type, the chosen documents and who opened it.
+	 * @param array<string, mixed> $window  The window's start and (rolled) end moments and its term in days.
+	 *
+	 * @return array<string, mixed> The inspection, before the roll is noted.
+	 *
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
+	 */
+	private static function newInspection(array $opening, array $window): array {
+		$recordType = $opening['recordType'];
+
+		return [
+			'record' => (string)($opening['record']['id'] ?? ''),
+			'recordType' => (string)($recordType['slug'] ?? ($recordType['recordType'] ?? '')),
+			'documents' => $opening['documents'],
+			'startDate' => $window['startsAt']->format(DateTimeInterface::ATOM),
+			'endDate' => $window['end']->format(DateTimeInterface::ATOM),
+			'termDays' => $window['termDays'],
+			'token' => bin2hex(random_bytes(16)),
+			'openedBy' => $opening['openedBy'],
+		];
+	}//end newInspection()
+
+	/**
+	 * Add where the end date landed before the roll, and why it moved, when the roll moved it.
+	 *
+	 * @param array<string, mixed> $inspection The inspection.
+	 * @param array{at: DateTimeImmutable, unrolledAt: ?DateTimeImmutable, rolledBy: ?string} $end The rolled end.
+	 *
+	 * @return array<string, mixed> The inspection.
+	 *
+	 * @spec openspec/changes/archive/2026-11-21-inspection-period-rolls-on-the-calendar/specs/publication-inspection-and-the-national-indexes/spec.md#requirement-an-inspection-period-ends-on-a-working-day-req-ipr-001
+	 */
+	private function withRoll(array $inspection, array $end): array {
+		if ($end['unrolledAt'] !== null) {
+			$inspection['unrolledEndDate'] = $end['unrolledAt']->format(DateTimeInterface::ATOM);
+		}
+
+		if ($end['rolledBy'] !== null) {
+			$inspection['rolledBy'] = $end['rolledBy'];
+		}
+
+		return $inspection;
+	}//end withRoll()
+
+	/**
+	 * The inspection term the record type declares.
+	 *
+	 * @param array<string, mixed> $recordType The type, declaring `inspectionTermDays`.
+	 *
+	 * @return int The term in days.
+	 *
+	 * @throws DomainException When the type declares no term.
+	 */
+	private function termDays(array $recordType): int {
 		$termDays = (int)($recordType['inspectionTermDays'] ?? 0);
 		if ($termDays <= 0) {
 			throw new DomainException(
@@ -79,6 +188,19 @@ class InspectionService {
 			);
 		}
 
+		return $termDays;
+	}//end termDays()
+
+	/**
+	 * The chosen documents, each once, as strings.
+	 *
+	 * @param array<int, mixed> $documents The documents chosen for the inspection.
+	 *
+	 * @return array<int, string> The documents.
+	 *
+	 * @throws DomainException When no document was chosen.
+	 */
+	private function chosenDocuments(array $documents): array {
 		$chosen = array_values(array_unique(array_map('strval', $documents)));
 		if ($chosen === []) {
 			throw new DomainException(
@@ -86,24 +208,23 @@ class InspectionService {
 			);
 		}
 
-		$startsAt = new DateTimeImmutable('now', new DateTimeZone('UTC'));
-		if ($start !== null) {
-			$startsAt = new DateTimeImmutable($start->format('Y-m-d\\TH:i:s.uP'));
+		return $chosen;
+	}//end chosenDocuments()
+
+	/**
+	 * When the window opens: the given moment, or now in UTC.
+	 *
+	 * @param DateTimeInterface|null $start When the window opens.
+	 *
+	 * @return DateTimeImmutable The start.
+	 */
+	private function windowStart(?DateTimeInterface $start): DateTimeImmutable {
+		if ($start === null) {
+			return new DateTimeImmutable('now', new DateTimeZone('UTC'));
 		}
-		$endsAt = $startsAt->add(new DateInterval('P' . $termDays . 'D'));
 
-		return [
-			'record' => (string)($record['id'] ?? ''),
-			'recordType' => (string)($recordType['slug'] ?? ($recordType['recordType'] ?? '')),
-			'documents' => $chosen,
-			'startDate' => $startsAt->format(DateTimeInterface::ATOM),
-			'endDate' => $endsAt->format(DateTimeInterface::ATOM),
-			'termDays' => $termDays,
-			'token' => bin2hex(random_bytes(16)),
-			'openedBy' => $openedBy,
-		];
-
-	}//end open()
+		return new DateTimeImmutable($start->format('Y-m-d\\TH:i:s.uP'));
+	}//end windowStart()
 
 	/**
 	 * Whether the window is open at a moment.
@@ -115,7 +236,7 @@ class InspectionService {
 	 *
 	 * @throws DomainException When the window's dates cannot be read.
 	 *
-	 * @spec openspec/changes/publication-inspection-and-the-national-indexes/specs/publication-inspection-and-the-national-indexes/spec.md#requirement-documents-go-on-public-inspection-for-exactly-the-statutory-period-req-pin-103
+	 * @spec openspec/specs/publication-inspection-and-the-national-indexes/spec.md#requirement-documents-go-on-public-inspection-for-exactly-the-statutory-period-req-pin-103
 	 */
 	public function isOpen(array $inspection, ?DateTimeInterface $now = null): bool {
 		$moment = new DateTimeImmutable('now', new DateTimeZone('UTC'));
@@ -139,7 +260,6 @@ class InspectionService {
 		}
 
 		return ($moment >= $start && $moment <= $end);
-
 	}//end isOpen()
 
 	/**
@@ -156,41 +276,72 @@ class InspectionService {
 	 *
 	 * @return array{readable: boolean, documents: array<int, string>, reason: string|null, endDate: string|null}
 	 *
-	 * @spec openspec/changes/publication-inspection-and-the-national-indexes/specs/publication-inspection-and-the-national-indexes/spec.md#requirement-documents-go-on-public-inspection-for-exactly-the-statutory-period-req-pin-103
+	 * @spec openspec/specs/publication-inspection-and-the-national-indexes/spec.md#requirement-documents-go-on-public-inspection-for-exactly-the-statutory-period-req-pin-103
 	 */
 	public function resolveLink(array $inspection, string $token, ?DateTimeInterface $now = null): array {
-		$expected = (string)($inspection['token'] ?? '');
-		if ($expected === '' || hash_equals($expected, $token) === false) {
-			return [
-				'readable' => false,
-				'documents' => [],
-				'reason' => 'unknown-inspection',
-				'endDate' => null,
-			];
+		if ($this->tokenMatches(inspection: $inspection, token: $token) === false) {
+			return $this->unreadable(reason: 'unknown-inspection', endDate: null);
 		}
 
 		$endDate = (string)($inspection['endDate'] ?? '');
 
 		if ($this->isOpen(inspection: $inspection, now: $now) === false) {
-			return [
-				'readable' => false,
-				'documents' => [],
-				'reason' => 'window-closed',
-				'endDate' => $endDate,
-			];
-		}
-
-		$documents = ($inspection['documents'] ?? []);
-		if (is_array($documents) === false) {
-			$documents = [];
+			return $this->unreadable(reason: 'window-closed', endDate: $endDate);
 		}
 
 		return [
 			'readable' => true,
-			'documents' => array_values(array_map('strval', $documents)),
+			'documents' => $this->inspectionDocuments(inspection: $inspection),
 			'reason' => null,
 			'endDate' => $endDate,
 		];
 
 	}//end resolveLink()
+
+	/**
+	 * Whether a presented token is the inspection's own. An inspection without
+	 * a token opens for nobody.
+	 *
+	 * @param array<string, mixed> $inspection The inspection.
+	 * @param string $token The token from the link.
+	 *
+	 * @return bool
+	 */
+	private function tokenMatches(array $inspection, string $token): bool {
+		$expected = (string)($inspection['token'] ?? '');
+		return $expected !== '' && hash_equals($expected, $token) === true;
+	}//end tokenMatches()
+
+	/**
+	 * A link answer that reads nothing.
+	 *
+	 * @param string $reason Why: unknown-inspection or window-closed.
+	 * @param string|null $endDate The window's end, when the link was genuine.
+	 *
+	 * @return array{readable: boolean, documents: array<int, string>, reason: string|null, endDate: string|null}
+	 */
+	private function unreadable(string $reason, ?string $endDate): array {
+		return [
+			'readable' => false,
+			'documents' => [],
+			'reason' => $reason,
+			'endDate' => $endDate,
+		];
+	}//end unreadable()
+
+	/**
+	 * The inspection's chosen documents, as a list of strings.
+	 *
+	 * @param array<string, mixed> $inspection The inspection.
+	 *
+	 * @return array<int, string> The documents.
+	 */
+	private function inspectionDocuments(array $inspection): array {
+		$documents = ($inspection['documents'] ?? []);
+		if (is_array($documents) === false) {
+			return [];
+		}
+
+		return array_values(array_map('strval', $documents));
+	}//end inspectionDocuments()
 }//end class

@@ -1,3 +1,7 @@
+/**
+ * SPDX-FileCopyrightText: 2024 Conduction B.V. <info@conduction.nl>
+ * SPDX-License-Identifier: EUPL-1.2
+ */
 import type { TPublication } from './publication.types'
 
 import { Publication } from './publication'
@@ -19,7 +23,6 @@ export function mockPublicationsData(): TPublication[] {
 			portal: 'https://google.com',
 			catalog: '2',
 			register: 4,
-			published: '2024-09-04T12:36:39Z',
 			modified: '2024-09-04T12:36:39Z',
 			organization: '1',
 			featured: true,
@@ -67,7 +70,6 @@ export function mockPublicationsData(): TPublication[] {
 			portal: '',
 			catalog: '2',
 			register: 4,
-			published: '2024-09-04T12:36:39Z',
 			modified: '2024-09-04T12:36:39Z',
 			featured: true,
 			organization: '1',
@@ -110,7 +112,6 @@ export function mockPublicationsData(): TPublication[] {
 			portal: '',
 			catalog: 3,
 			metaData: '3',
-			published: '2024-09-04T12:36:39Z',
 			modified: '2024-09-04T12:36:39Z',
 			featured: true,
 			data: {

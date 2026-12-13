@@ -117,10 +117,47 @@ export async function sessionRequestToken(baseURL: string): Promise<string> {
  *
  * @return The context. The caller disposes it.
  */
+/** Renews the session's password confirmation (core LoginController::confirmPassword). */
+const CONFIRM_URL = '/index.php/login/confirm'
+
+/**
+ * Confirm the admin password on the shared session.
+ *
+ * Nextcloud refuses user and group administration ("Password confirmation is
+ * required", 403) once the session's last password confirmation is more than
+ * 30 minutes old. Every spec shares the ONE session globalSetup signed in, and
+ * the suite runs well past 30 minutes, so the specs that provision users late in
+ * the run went red on the session's age, not on the app. Confirming is what the
+ * browser's password dialog does; it renews the window for every context on
+ * that session.
+ *
+ * @param baseURL The instance the suite runs against.
+ */
+export async function confirmAdminPassword(baseURL: string): Promise<void> {
+	const requesttoken = await sessionRequestToken(baseURL)
+	const probe = await request.newContext({ baseURL, storageState: STORAGE_STATE })
+	try {
+		const response = await probe.post(CONFIRM_URL, {
+			headers: { requesttoken },
+			data: { password: process.env.NC_ADMIN_PASS ?? 'admin' },
+		})
+		if (response.ok() === false) {
+			throw new Error(
+				`[authenticated-request] ${CONFIRM_URL} answered ${response.status()}: the admin `
+					+ 'password was not confirmed, so user provisioning will be refused with 403. '
+					+ 'Check NC_ADMIN_PASS.',
+			)
+		}
+	} finally {
+		await probe.dispose()
+	}
+}
+
 export async function authenticatedContext(
 	baseURL: string,
 ): Promise<APIRequestContext> {
 	const requesttoken = await sessionRequestToken(baseURL)
+	await confirmAdminPassword(baseURL)
 
 	return await request.newContext({
 		baseURL,

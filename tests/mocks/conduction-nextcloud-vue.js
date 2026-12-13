@@ -1,4 +1,8 @@
 /**
+ * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
+ * SPDX-License-Identifier: EUPL-1.2
+ */
+/**
  * Jest mock for `@conduction/nextcloud-vue`.
  *
  * The real barrel pulls in `@nextcloud/vue` (CSS + ESM modules) which Jest
@@ -174,7 +178,8 @@ const CnAppNav = {
 
 // Stub of CnIndexPage with the props a wrapper sets; everything else lands in
 // `$attrs`. Renders the `#below-header` slot so a wrapper's header content
-// can be asserted.
+// can be asserted. `selectedObjects`, `onSelect` and `onRefreshEvent` stand in
+// for the selection and reload a wrapper drives.
 const CnIndexPage = {
 	name: 'CnIndexPage',
 	props: {
@@ -189,11 +194,25 @@ const CnIndexPage = {
 	},
 	emits: ['row-click', 'row-aux-click', 'view', 'edit-open'],
 	data() {
-		return { formDialogItem: null }
+		return {
+			formDialogItem: null,
+			// The row the single-delete dialog is for, set by the Delete row action.
+			actionTargetItem: null,
+			selectedObjects: [],
+			refreshCount: 0,
+		}
 	},
 	methods: {
 		openFormDialog(item) {
 			this.formDialogItem = item
+		},
+		onSelect(ids) {
+			this.selectedObjects = this.selectedObjects.filter((row) =>
+				ids.includes(row.id),
+			)
+		},
+		onRefreshEvent() {
+			this.refreshCount += 1
 		},
 	},
 	render() {
@@ -221,11 +240,176 @@ function openRowTarget(event, target, router) {
 	return true
 }
 
+/**
+ * A presentational stand-in that renders its default slot.
+ *
+ * @param {string} name The component name.
+ * @return {object} The stub component.
+ */
+function slotStub(name) {
+	return {
+		name,
+		inheritAttrs: false,
+		render() {
+			return h('div', { class: `${name}-stub` }, this.$slots.default?.())
+		},
+	}
+}
+
+/**
+ * A status badge stand-in that renders its label, so a spec can read it.
+ */
+const CnStatusBadge = {
+	name: 'CnStatusBadge',
+	props: {
+		label: { type: String, default: '' },
+		variant: { type: String, default: 'default' },
+	},
+	render() {
+		return h(
+			'span',
+			{ class: 'CnStatusBadge-stub', 'data-variant': this.variant },
+			this.label,
+		)
+	},
+}
+
+/**
+ * A stand-in for CnFormDialog with its host contract: the `#form` slot while no
+ * result is shown, the result as a note, Cancel/Close and the confirm button,
+ * `setResult()` (a success emits `close` after two seconds, as the library does)
+ * and `setValidationErrors()` (keeps the form, shows the message).
+ */
+const CnFormDialog = {
+	name: 'CnFormDialog',
+	props: {
+		item: { type: Object, default: null },
+		schema: { type: Object, default: () => ({}) },
+		dialogTitle: { type: String, default: '' },
+		successText: { type: String, default: '' },
+		confirmLabel: { type: String, default: '' },
+		cancelLabel: { type: String, default: 'Cancel' },
+		closeLabel: { type: String, default: 'Close' },
+		confirmDisabled: { type: Boolean, default: false },
+		feedback: { type: Boolean, default: true },
+		cancelIcon: { type: String, default: '' },
+	},
+	emits: ['confirm', 'close'],
+	data() {
+		return { result: null, loading: false, formError: null }
+	},
+	methods: {
+		setResult(result) {
+			this.loading = false
+			this.result = result
+			if (result && result.success) {
+				setTimeout(() => this.$emit('close'), 2000)
+			}
+		},
+		setValidationErrors(fieldErrors = {}, message = null) {
+			void fieldErrors
+			this.loading = false
+			this.formError = message
+		},
+		confirm() {
+			this.loading = true
+			this.$emit('confirm', {})
+		},
+	},
+	render() {
+		const body = []
+		if (this.result !== null) {
+			if (this.result.success) {
+				body.push(
+					h(
+						'div',
+						{ class: 'cn-form-dialog-result', 'data-type': 'success' },
+						this.successText,
+					),
+				)
+			}
+			if (this.result.error) {
+				body.push(
+					h(
+						'div',
+						{ class: 'cn-form-dialog-result', 'data-type': 'error' },
+						this.result.error,
+					),
+				)
+			}
+		} else {
+			if (this.formError) {
+				body.push(
+					h('div', { class: 'cn-form-dialog-error' }, this.formError),
+				)
+			}
+			body.push(this.$slots.form?.())
+		}
+		const actions = [
+			h(
+				'button',
+				{
+					class: 'cn-form-dialog-dismiss',
+					onClick: () => this.$emit('close'),
+				},
+				this.result !== null ? this.closeLabel : this.cancelLabel,
+			),
+		]
+		if (this.result === null) {
+			actions.push(
+				h(
+					'button',
+					{
+						class: 'cn-form-dialog-confirm',
+						disabled: this.loading || this.confirmDisabled,
+						onClick: () => this.confirm(),
+					},
+					this.confirmLabel,
+				),
+			)
+		}
+		return h(
+			'div',
+			{ class: 'cn-form-dialog-stub', 'data-name': this.dialogTitle },
+			[...body, h('div', { class: 'cn-form-dialog-actions' }, actions)],
+		)
+	},
+}
+
+const CnDialogStub = {
+	name: 'CnDialog',
+	inheritAttrs: false,
+	props: ['name', 'kicker', 'subtitle'],
+	emits: ['closing'],
+	// The shell draws the title (and kicker/subtitle) in its own header.
+	render() {
+		return h('div', { class: 'NcDialog-stub' }, [
+			this.kicker ? h('p', { class: 'cn-dialog-kicker' }, this.kicker) : null,
+			this.name ? h('h2', this.name) : null,
+			this.subtitle ? h('p', { class: 'cn-dialog-subtitle' }, this.subtitle) : null,
+			this.$slots.default?.(),
+			this.$slots.actions?.(),
+		])
+	},
+}
+
 module.exports = {
+	// The real barrel ends in `export * from '@nextcloud/vue'`, so an Nc* component
+	// imported from '@conduction/nextcloud-vue' resolves to the same stub here.
+	...require('./nextcloud-vue.js'),
+	// CnDialog wraps NcDialog: same NcDialog-stub frame, body then #actions.
+	// A spec that jest.mocks '@nextcloud/vue' with its own CnDialog stub gets that one.
+	get CnDialog() {
+		return require('@nextcloud/vue').CnDialog || CnDialogStub
+	},
+	CnDetailCard: slotStub('CnDetailCard'),
+	CnDetailGrid: slotStub('CnDetailGrid'),
+	CnStatusBadge,
 	createObjectStore,
 	useObjectStore: createObjectStore('conduction-objects'),
 	CnAppNav,
 	CnIndexPage,
+	CnFormDialog,
 	dispatchObjectsChanged,
 	isNewTabHandled,
 	openRowTarget,

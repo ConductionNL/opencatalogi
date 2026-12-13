@@ -9,6 +9,18 @@
 import { mount } from '@vue/test-utils'
 import CatalogModal from './CatalogModal.vue'
 
+// The staff access fields show for administrators only.
+jest.mock('@nextcloud/axios', () => ({
+	get: jest.fn(() => Promise.resolve({ data: {} })),
+	post: jest.fn(() => Promise.resolve({ data: {} })),
+}))
+jest.mock('../../composables/useIsAdmin.js', () => ({
+	useIsAdmin: () => ({ isAdmin: { value: false }, loaded: { value: true } }),
+}))
+jest.mock('../../services/nextcloudGroups.js', () => ({
+	getNextcloudGroups: () => Promise.resolve([]),
+}))
+
 jest.mock('../../store/store.js', () => ({
 	navigationStore: { modal: 'catalog', setModal: jest.fn() },
 	objectStore: {
@@ -17,10 +29,20 @@ jest.mock('../../store/store.js', () => ({
 			{ id: 2, title: 'Register B', schemas: [{ id: 12 }, { id: 13 }] },
 		],
 		availableSchemas: [
-			{ id: 12, title: 'Schema 10', registerTitle: 'Register B' },
-			{ id: 10, title: 'beta', registerTitle: 'Register A' },
-			{ id: 13, title: 'Schema 2', registerTitle: 'Register B' },
-			{ id: 11, title: 'Alpha', registerTitle: 'Register A' },
+			{
+				id: 12,
+				title: 'Schema 10',
+				registerId: 2,
+				registerTitle: 'Register B',
+			},
+			{ id: 10, title: 'beta', registerId: 1, registerTitle: 'Register A' },
+			{
+				id: 13,
+				title: 'Schema 2',
+				registerId: 2,
+				registerTitle: 'Register B',
+			},
+			{ id: 11, title: 'Alpha', registerId: 1, registerTitle: 'Register A' },
 		],
 		getActiveObject: () => null,
 		getCollection: () => ({ results: [] }),

@@ -33,6 +33,7 @@ namespace OCA\OpenCatalogi\Service\Catalogue;
 
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
+use RuntimeException;
 
 /**
  * The gateway-backed reader for an external case type catalogue.
@@ -53,6 +54,19 @@ class GatewayCaseTypeSourceReader implements CaseTypeSourceReader {
 	private const GATEWAY_SERVICES = [
 		'OCA\Integriq\Service\CallService',
 		'OCA\OpenConnector\Service\CallService',
+	];
+
+	/**
+	 * The integriq stores that find a registered source, in the same order.
+	 *
+	 * The call service takes the source object, not its name, so the name
+	 * is resolved here first.
+	 *
+	 * @var array<int, string>
+	 */
+	private const SOURCE_STORES = [
+		'OCA\Integriq\Service\ConnectionStore',
+		'OCA\OpenConnector\Service\ConnectionStore',
 	];
 
 	/**
@@ -118,7 +132,6 @@ class GatewayCaseTypeSourceReader implements CaseTypeSourceReader {
 		}
 
 		return $answer;
-
 	}//end fetchDefinition()
 
 	/**
@@ -143,7 +156,6 @@ class GatewayCaseTypeSourceReader implements CaseTypeSourceReader {
 		}
 
 		return array_values(array_filter($results, 'is_array'));
-
 	}//end listDefinitions()
 
 	/**
@@ -155,12 +167,14 @@ class GatewayCaseTypeSourceReader implements CaseTypeSourceReader {
 	 * @return array<string, mixed> The decoded answer.
 	 *
 	 * @throws ExternalCatalogueUnreachableException When the call fails.
+	 *
+	 * @spec openspec/changes/archive/2026-11-29-harvest-feed-intake/tasks.md#task-1.3
 	 */
 	private function call(string $sourceId, string $endpoint): array {
 		$gateway = $this->gateway();
 
 		try {
-			$response = $gateway->call(source: $sourceId, endpoint: $endpoint, method: 'GET');
+			$response = $gateway->call(source: $this->sourceObject(sourceId: $sourceId), endpoint: $endpoint, method: 'GET');
 		} catch (\Throwable $e) {
 			$this->logger->warning('[GatewayCaseTypeSourceReader] The gateway call failed: ' . $e->getMessage());
 			throw new ExternalCatalogueUnreachableException(
@@ -170,13 +184,77 @@ class GatewayCaseTypeSourceReader implements CaseTypeSourceReader {
 			);
 		}
 
-		if (is_object($response) === true && method_exists($response, 'getResponse') === true) {
-			$response = $response->getResponse();
+		return $this->decode(response: $this->answerOf(response: $response));
+	}//end call()
+
+	/**
+	 * The registered source object a source id names: a uuid, or a slug.
+	 *
+	 * @param string $sourceId The registered external catalogue.
+	 *
+	 * @return object The source object integriq's call service takes.
+	 *
+	 * @throws RuntimeException When no store is installed or it has no such source.
+	 *
+	 * @spec openspec/changes/archive/2026-11-29-harvest-feed-intake/tasks.md#task-1.3
+	 */
+	private function sourceObject(string $sourceId): object {
+		$store = null;
+		foreach (self::SOURCE_STORES as $service) {
+			try {
+				$store = $this->container->get($service);
+				break;
+			} catch (\Throwable) {
+				continue;
+			}
 		}
 
-		return $this->decode(response: $response);
+		if ($store === null) {
+			throw new RuntimeException('the gateway has no source store to find "' . $sourceId . '" in');
+		}
 
-	}//end call()
+		$source = $store->findSourceBySlug(slug: $sourceId);
+		if (preg_match('/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i', $sourceId) === 1) {
+			$source = $store->findSource(uuid: $sourceId);
+		}
+
+		if (is_object($source) === false) {
+			throw new RuntimeException('the gateway has no source "' . $sourceId . '"');
+		}
+
+		return $source;
+	}//end sourceObject()
+
+	/**
+	 * What the gateway's call answered: the response body of integriq's call log, or an older gateway's response.
+	 *
+	 * @param mixed $response What the call returned.
+	 *
+	 * @return mixed The answer to decode.
+	 *
+	 * @throws ExternalCatalogueUnreachableException When the source answered an error status.
+	 *
+	 * @spec openspec/changes/archive/2026-11-29-harvest-feed-intake/tasks.md#task-1.3
+	 */
+	private function answerOf(mixed $response): mixed {
+		if (is_object($response) === true && method_exists($response, 'getObject') === true) {
+			$log    = $response->getObject();
+			$status = (int) ($log['statusCode'] ?? ($log['response']['statusCode'] ?? 0));
+			if ($status >= 400) {
+				throw new ExternalCatalogueUnreachableException(
+					message: 'The external case type catalogue could not be reached: it answered with status ' . $status . '.'
+				);
+			}
+
+			return ($log['response']['body'] ?? null);
+		}
+
+		if (is_object($response) === true && method_exists($response, 'getResponse') === true) {
+			return $response->getResponse();
+		}
+
+		return $response;
+	}//end answerOf()
 
 	/**
 	 * Read what the gateway handed back, in whichever of its shapes it came.
@@ -197,30 +275,62 @@ class GatewayCaseTypeSourceReader implements CaseTypeSourceReader {
 	 */
 	private function decode(mixed $response): array {
 		if (is_string($response) === true) {
-			$decoded = json_decode($response, true);
-			if (is_array($decoded) === false) {
-				throw new ExternalCatalogueUnreachableException(
-					message: 'The external case type catalogue answered something this app cannot read.'
-				);
-			}
-
-			return $decoded;
+			return $this->decodeJson(json: $response);
 		}
 
 		if (is_array($response) === true) {
-			if (isset($response['body']) === true && is_string($response['body']) === true) {
-				$decoded = json_decode($response['body'], true);
-				if (is_array($decoded) === true) {
-					return $decoded;
-				}
-			}
-
-			return $response;
+			return $this->bodyOrAnswer(response: $response);
 		}
 
-		throw new ExternalCatalogueUnreachableException(
-			message: 'The external case type catalogue answered something this app cannot read.'
-		);
+		throw $this->unreadableAnswer();
 
 	}//end decode()
+
+	/**
+	 * A raw JSON answer, decoded.
+	 *
+	 * @param string $json The answer.
+	 *
+	 * @return array<string, mixed> The decoded answer.
+	 *
+	 * @throws ExternalCatalogueUnreachableException When it is not a JSON object or list.
+	 */
+	private function decodeJson(string $json): array {
+		$decoded = json_decode($json, true);
+		if (is_array($decoded) === false) {
+			throw $this->unreadableAnswer();
+		}
+
+		return $decoded;
+	}//end decodeJson()
+
+	/**
+	 * An array answer: its JSON `body` decoded when it carries one, else the
+	 * answer itself.
+	 *
+	 * @param array<string, mixed> $response The answer.
+	 *
+	 * @return array<string, mixed> The decoded answer.
+	 */
+	private function bodyOrAnswer(array $response): array {
+		if (isset($response['body']) === true && is_string($response['body']) === true) {
+			$decoded = json_decode($response['body'], true);
+			if (is_array($decoded) === true) {
+				return $decoded;
+			}
+		}
+
+		return $response;
+	}//end bodyOrAnswer()
+
+	/**
+	 * The refusal of an answer this app cannot read.
+	 *
+	 * @return ExternalCatalogueUnreachableException The refusal.
+	 */
+	private function unreadableAnswer(): ExternalCatalogueUnreachableException {
+		return new ExternalCatalogueUnreachableException(
+			message: 'The external case type catalogue answered something this app cannot read.'
+		);
+	}//end unreadableAnswer()
 }//end class

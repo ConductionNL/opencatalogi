@@ -1,14 +1,18 @@
+<!--
+  - SPDX-FileCopyrightText: 2025 Conduction B.V. <info@conduction.nl>
+  - SPDX-License-Identifier: EUPL-1.2
+-->
 <script setup>
 import { navigationStore, objectStore } from '../../store/store.js'
 </script>
 
 <template>
-	<NcModal
+	<CnDialog
 		v-if="navigationStore.modal === 'addPublicationTheme'"
 		ref="modalRef"
 		:name="t('opencatalogi', 'Add publication theme')"
-		labelId="addPublicationThemeModal"
-		@close="closeModal">
+		size="normal"
+		@closing="closeModal">
 		<div class="modal__content">
 			<NcNoteCard v-if="successState" type="success">
 				<p>{{ t('opencatalogi', 'Theme successfully saved') }}</p>
@@ -39,14 +43,14 @@ import { navigationStore, objectStore } from '../../store/store.js'
 				{{ t('opencatalogi', 'Save') }}
 			</NcButton>
 		</div>
-	</NcModal>
+	</CnDialog>
 </template>
 
 <script>
+import { CnDialog } from '@conduction/nextcloud-vue'
 import {
 	NcButton,
 	NcLoadingIcon,
-	NcModal,
 	NcNoteCard,
 	NcSelect,
 } from '@nextcloud/vue'
@@ -60,7 +64,7 @@ import ContentSaveOutline from 'vue-material-design-icons/ContentSaveOutline.vue
 export default {
 	name: 'AddPublicationThemeModal',
 	components: {
-		NcModal,
+		CnDialog,
 		NcSelect,
 		NcButton,
 		NcLoadingIcon,
@@ -115,16 +119,7 @@ export default {
 				return
 			}
 			try {
-				const updatedPublication = {
-					...publication,
-					theme: this.selectedTheme,
-				}
-				await objectStore.updateObject(
-					'publication',
-					publication.id,
-					updatedPublication,
-				)
-				await objectStore.fetchCollection('theme')
+				await this.storePublicationTheme(publication)
 				this.successState = true
 				this.errorState = null
 				setTimeout(this.closeModal, 1500)
@@ -134,6 +129,25 @@ export default {
 			} finally {
 				this.isSaving = false
 			}
+		},
+
+		/**
+		 * Save the selected theme on the publication and refresh the themes.
+		 *
+		 * @param {object} publication - The publication
+		 * @return {Promise<void>}
+		 */
+		async storePublicationTheme(publication) {
+			const updatedPublication = {
+				...publication,
+				theme: this.selectedTheme,
+			}
+			await objectStore.updateObject(
+				'publication',
+				publication.id,
+				updatedPublication,
+			)
+			await objectStore.fetchCollection('theme')
 		},
 	},
 }

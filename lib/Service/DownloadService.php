@@ -3,8 +3,8 @@
 /**
  * Service for managing download-related operations.
  *
- * Renders the publication metadata PDF that is piped into the download ZIP and
- * enumerates a publication's attachments. Per DWN-OR-003 the rendered PDF is an
+ * Renders the publication metadata PDF that is piped into the download ZIP; the
+ * attachments themselves come from OpenRegister. Per DWN-OR-003 the rendered PDF is an
  * on-demand artefact — it is never saved to Nextcloud user storage by this service.
  *
  * @category Service
@@ -32,14 +32,15 @@
 namespace OCA\OpenCatalogi\Service;
 
 use Exception;
+use Mpdf\Mpdf;
 use Mpdf\MpdfException;
 use Mpdf\Output\Destination;
 use OCA\OpenRegister\Service\ObjectService;
 use OCP\AppFramework\Db\DoesNotExistException;
 use OCP\AppFramework\Db\MultipleObjectsReturnedException;
 use OCP\AppFramework\Http\JSONResponse;
+use OCP\IL10N;
 use Psr\Container\ContainerExceptionInterface;
-use Psr\Container\NotFoundExceptionInterface;
 use Twig\Error\LoaderError;
 use Twig\Error\RuntimeError;
 use Twig\Error\SyntaxError;
@@ -47,20 +48,23 @@ use Twig\Error\SyntaxError;
 /**
  * Service for managing download-related operations.
  *
- * Renders the publication metadata PDF that is piped into the download ZIP and
- * enumerates a publication's attachments. Per DWN-OR-003 the rendered PDF is an
+ * Renders the publication metadata PDF that is piped into the download ZIP; the
+ * attachments themselves come from OpenRegister. Per DWN-OR-003 the rendered PDF is an
  * on-demand artefact — it is never saved to Nextcloud user storage by this service.
  *
  * @spec openspec/changes/migrate-share-links-to-shares-leaf/tasks.md#task-2
+ * @spec openspec/changes/archive/2026-11-24-download-service/tasks.md#2.1
  */
 class DownloadService {
 	/**
 	 * Constructor for DownloadService.
 	 *
 	 * @param FileService $fileService The file service for handling file operations
+	 * @param IL10N       $l10n        Translates the error messages.
 	 */
 	public function __construct(
 		private readonly FileService $fileService,
+		private readonly IL10N $l10n,
 	) {
 
 	}//end __construct()
@@ -96,7 +100,7 @@ class DownloadService {
 		// Validate options before generating any file content (DWN-OR-004).
 		if (($options['download'] ?? true) === false) {
 			return new JSONResponse(
-				data: ['error' => 'At least one output option must be enabled; "download" was false'],
+				data: ['error' => $this->l10n->t('At least one output option must be enabled; "download" was false')],
 				statusCode: 400
 			);
 		}
@@ -107,6 +111,21 @@ class DownloadService {
 			return $publication;
 		}
 
+		return $this->publicationPdf(publication: $publication);
+	}//end createPublicationFile()
+
+	/**
+	 * The metadata PDF of a publication, named after its title.
+	 *
+	 * @param array<string, mixed> $publication The publication data.
+	 *
+	 * @return array{filename: string, content: string}|JSONResponse The file, or a 500 when it cannot be read back.
+	 *
+	 * @throws LoaderError|RuntimeError|SyntaxError|MpdfException When the template cannot be rendered.
+	 *
+	 * @spec openspec/specs/download-service/spec.md
+	 */
+	private function publicationPdf(array $publication): array|JSONResponse {
 		// Create the PDF file using a twig template and publication data.
 		$mpdf = $this->fileService->createPdf('publication.html.twig', ['publication' => $publication]);
 
@@ -115,28 +134,10 @@ class DownloadService {
 		$title = ($publication['title'] ?? 'publication');
 		$filename = "$title.pdf";
 
-		// Render to a temporary location, read it back, and remove the temporary file.
-		// The metadata PDF is an on-demand artefact — it MUST NOT be written to
-		// Nextcloud user storage by this service (DWN-OR-003).
-		$tempDir = sys_get_temp_dir() . '/mpdf';
-		if (is_dir($tempDir) === false) {
-			mkdir(directory: $tempDir, permissions: 0777, recursive: true);
-		}
-
-		$tempPath = $tempDir . '/' . bin2hex(random_bytes(16)) . '.pdf';
-
-		try {
-			$mpdf->Output($tempPath, Destination::FILE);
-			$content = file_get_contents($tempPath);
-		} finally {
-			if (file_exists($tempPath) === true) {
-				unlink($tempPath);
-			}
-		}
-
+		$content = $this->renderToString(mpdf: $mpdf);
 		if ($content === false) {
 			return new JSONResponse(
-				data: ['error' => 'Failed to read the rendered publication metadata PDF'],
+				data: ['error' => $this->l10n->t('Failed to read the rendered publication metadata PDF')],
 				statusCode: 500
 			);
 		}
@@ -146,7 +147,38 @@ class DownloadService {
 			'content' => $content,
 		];
 
-	}//end createPublicationFile()
+	}//end publicationPdf()
+
+	/**
+	 * Render a PDF to a temporary file, read it back, and remove the file.
+	 *
+	 * The metadata PDF is an on-demand artefact: it MUST NOT be written to
+	 * Nextcloud user storage by this service (DWN-OR-003).
+	 *
+	 * @param Mpdf $mpdf The PDF to render.
+	 *
+	 * @return string|false The PDF bytes, or false when they cannot be read back.
+	 *
+	 * @spec openspec/specs/download-service/spec.md
+	 */
+	private function renderToString(Mpdf $mpdf): string|false {
+		$tempDir = sys_get_temp_dir() . '/mpdf';
+		if (is_dir($tempDir) === false) {
+			mkdir(directory: $tempDir, permissions: 0777, recursive: true);
+		}
+
+		$tempPath = $tempDir . '/' . bin2hex(random_bytes(16)) . '.pdf';
+
+		try {
+			$mpdf->Output($tempPath, Destination::FILE);
+			return file_get_contents($tempPath);
+		} finally {
+			if (file_exists($tempPath) === true) {
+				unlink($tempPath);
+			}
+		}
+
+	}//end renderToString()
 
 	/**
 	 * Gets a publication and returns it as serialized array.
@@ -154,80 +186,30 @@ class DownloadService {
 	 * @param string|integer $id The id of a publication.
 	 * @param ObjectService $objectService The objectService.
 	 *
-	 * @return array|JSONResponse The publication found as array or an error JSONResponse.
+	 * @return array|JSONResponse The publication found as array, a 404 when it cannot be
+	 *                            resolved, or a 500 when the lookup itself fails.
 	 *
 	 * @spec openspec/specs/download-service/spec.md
+	 * @spec openspec/changes/archive/2026-11-24-download-service/tasks.md#7.2
 	 */
 	private function getPublicationData(string|int $id, ObjectService $objectService): array|JSONResponse {
 		try {
 			$entity = $objectService->find($id);
-			if ($entity !== null) {
-				return $entity->jsonSerialize();
-			}
+		} catch (DoesNotExistException) {
+			$entity = null;
+		} catch (ContainerExceptionInterface|MultipleObjectsReturnedException $e) {
+			return new JSONResponse(data: ['error' => $e->getMessage()], statusCode: 500);
+		}
 
-			return new JSONResponse(
-				data: ['error' => 'Publication not found'],
-				statusCode: 404
-			);
-		} catch (NotFoundExceptionInterface|MultipleObjectsReturnedException $e) {
-			return new JSONResponse(
-				data: ['error' => $e->getMessage()],
-				statusCode: 500
-			);
-		} catch (ContainerExceptionInterface|DoesNotExistException $e) {
-			return new JSONResponse(
-				data: ['error' => $e->getMessage()],
-				statusCode: 500
-			);
-		}//end try
+		if ($entity !== null) {
+			return $entity->jsonSerialize();
+		}
+
+		// DWN-OR-005: an unresolvable publication is a 404, however the store says so.
+		return new JSONResponse(
+			data: ['error' => $this->l10n->t('Publication not found')],
+			statusCode: 404
+		);
 
 	}//end getPublicationData()
-
-	/**
-	 * Gets all attachments for a publication.
-	 *
-	 * @param string|integer $id The id of a publication.
-	 * @param ObjectService $objectService The objectService.
-	 *
-	 * @return array|JSONResponse All attachments for the publication or an error JSONResponse.
-	 *
-	 * @spec openspec/specs/download-service/spec.md
-	 */
-	public function publicationAttachments(string|int $id, ObjectService $objectService): array|JSONResponse {
-		// Fetch attachment objects.
-		try {
-			// Fetch the publication object by its ID.
-			$entity = $objectService->find($id);
-			$object = null;
-			if ($entity !== null) {
-				$object = $entity->jsonSerialize();
-			}
-
-			if ($object === null) {
-				return new JSONResponse(data: ['error' => 'Publication not found'], statusCode: 500);
-			}
-
-			// Fetch attachment objects by their IDs.
-			$attachments = [];
-			foreach (($object['attachments'] ?? []) as $attId) {
-				$attEntity = $objectService->find($attId);
-				if ($attEntity !== null) {
-					$attachments[] = $attEntity->jsonSerialize();
-				}
-			}
-
-			return $attachments;
-		} catch (NotFoundExceptionInterface|MultipleObjectsReturnedException $e) {
-			return new JSONResponse(
-				data: ['error' => $e->getMessage()],
-				statusCode: 500
-			);
-		} catch (ContainerExceptionInterface|DoesNotExistException $e) {
-			return new JSONResponse(
-				data: ['error' => $e->getMessage()],
-				statusCode: 500
-			);
-		}//end try
-
-	}//end publicationAttachments()
 }//end class

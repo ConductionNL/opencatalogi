@@ -22,7 +22,7 @@
 
 namespace OCA\OpenCatalogi\Dashboard;
 
-use OCA\OpenCatalogi\AppInfo\Application;
+use OCA\OpenCatalogi\Contract\AppIdentity;
 use OCP\Dashboard\IWidget;
 use OCP\IL10N;
 use OCP\Util;
@@ -95,12 +95,16 @@ class RetentionWidget implements IWidget {
 	 * @SuppressWarnings(PHPMD.StaticAccess) — Nextcloud Util API is static by design
 	 *
 	 * @spec openspec/specs/publication-retention-lifecycle/spec.md#requirement-retention-review-queue-and-dashboard-widget-ret-007
+	 * @spec openspec/specs/dashboard/spec.md
 	 */
 	public function load(): void {
-		Util::addScript(application: Application::APP_ID, file: Application::APP_ID . '-shared-vendor');
-		Util::addScript(application: Application::APP_ID, file: Application::APP_ID . '-shared-nc-vue');
-		Util::addScript(application: Application::APP_ID, file: Application::APP_ID . '-retentionWidget');
-		Util::addStyle(application: Application::APP_ID, file: 'dashboardWidgets');
+		// Only the registrar: Nextcloud runs load() for every enabled widget on every
+		// Dashboard, shown or not. The widget components, Vue, the nextcloud-vue code
+		// and its stylesheet load on the first OpenCatalogi widget the Dashboard draws
+		// (src/dashboardWidgets.js). All five widgets add the same script; Nextcloud
+		// queues it once.
+		Util::addScript(application: AppIdentity::APP_ID, file: AppIdentity::APP_ID . '-dashboardWidgets');
+		Util::addStyle(application: AppIdentity::APP_ID, file: 'dashboardWidgets');
 
 	}//end load()
 }//end class

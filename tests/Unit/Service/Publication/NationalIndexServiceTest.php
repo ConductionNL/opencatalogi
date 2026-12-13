@@ -16,6 +16,9 @@
  * @license   EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
  *
  * @link https://www.OpenCatalogi.nl
+ *
+ * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
+ * SPDX-License-Identifier: EUPL-1.2
  */
 
 declare(strict_types=1);
@@ -37,6 +40,7 @@ use Psr\Log\LoggerInterface;
 
 /**
  * @covers \OCA\OpenCatalogi\Service\Publication\NationalIndexService
+ * @covers \OCA\OpenCatalogi\Service\Publication\ChannelGateway
  */
 class NationalIndexServiceTest extends TestCase {
 
@@ -149,6 +153,23 @@ class NationalIndexServiceTest extends TestCase {
 		$this->service(['national-woo-index' => 'woo-index'])->registerWithWooIndex(request: ['robotsTxt' => 'https://woo.example.nl/robots.txt']);
 	}
 
+	/**
+	 * REQ-DWP-001: without an effective date from the editor, the notice takes the stored
+	 * validFrom; the editor's own date still wins, and without either it is the publication date.
+	 *
+	 * @spec openspec/changes/archive/2026-11-25-diwoo-metadata-on-the-publication/specs/woo-compliance/spec.md#requirement-the-publication-stores-its-diwoo-metadata-req-dwp-001
+	 */
+	public function testTheNoticeTakesTheStoredValidFromAsItsEffectiveDate(): void {
+		$service = $this->service([]);
+		$decision = ['id' => 'dec-1', 'title' => 'Besluit', 'publicationDate' => '2026-11-02', 'validFrom' => '2027-01-01'];
+
+		$this->assertSame('2027-01-01', $service->composeNotice(decision: $decision + ['effectiveDate' => ''], channel: NationalIndexService::CHANNEL_NATIONAL)['effectiveDate']);
+		$this->assertSame('2027-01-01', $service->composeNotice(decision: $decision, channel: NationalIndexService::CHANNEL_LOCAL)['effectiveDate']);
+		$this->assertSame('2027-02-01', $service->composeNotice(decision: $decision + ['effectiveDate' => '2027-02-01'], channel: NationalIndexService::CHANNEL_NATIONAL)['effectiveDate']);
+		unset($decision['validFrom']);
+		$this->assertSame('2026-11-02', $service->composeNotice(decision: $decision, channel: NationalIndexService::CHANNEL_NATIONAL)['effectiveDate']);
+	}
+
 	/** REQ-WND-002: a notice for the national platform is a `publicatie` delivery request by reference. */
 	public function testANoticeIsDispatchedToThePublicationGatewayByReference(): void {
 		$this->callService->expects($this->never())->method('call');
@@ -182,6 +203,7 @@ class NationalIndexServiceTest extends TestCase {
 		$this->dispatcher->method('dispatchTyped');
 
 		$this->expectException(IndexUnreachableException::class);
+		$this->expectExceptionMessage('No integriq gateway took the notice, so the channel "' . NationalIndexService::CHANNEL_NATIONAL . '" could not be reached.');
 		$this->service([NationalIndexService::CHANNEL_NATIONAL => 'officielebekendmakingen'])
 			->deliver(notice: ['channel' => NationalIndexService::CHANNEL_NATIONAL, 'reference' => 'dec-1']);
 	}
@@ -223,4 +245,59 @@ class NationalIndexServiceTest extends TestCase {
 
 		$this->assertSame('plooi-42', $result['identifier']);
 	}
+
+	/**
+	 * A delivery on a notice channel answers the channel's body, no gateway delivery, and the moment in the offset it was given.
+	 *
+	 * @return void
+	 */
+	public function testANoticeDeliveryIsStampedWithTheGivenMomentInItsOwnOffset(): void {
+		$this->connectionStore->method('findSourceBySlug')->willReturn($this->source(slug: 'woo-index'));
+		$this->callService->method('call')->willReturn($this->callLog(status: 201, body: '{"id":"n-1"}'));
+
+		$result = $this->service(channelSources: [NationalIndexService::CHANNEL_WOO_INDEX => 'woo-index'])->deliver(
+			notice: ['channel' => NationalIndexService::CHANNEL_WOO_INDEX, 'reference' => 'dec-1'],
+			now: new \DateTimeImmutable(datetime: '2026-10-01T12:00:00+02:00')
+		);
+
+		$this->assertSame(expected: '2026-10-01T12:00:00+02:00', actual: $result['deliveredAt']);
+		$this->assertSame(expected: '{"id":"n-1"}', actual: $result['answer']);
+		$this->assertArrayNotHasKey(key: 'delivery', array: $result);
+
+	}//end testANoticeDeliveryIsStampedWithTheGivenMomentInItsOwnOffset()
+
+	/**
+	 * Without a given moment the answer is stamped now, in UTC.
+	 *
+	 * @return void
+	 */
+	public function testWithoutAMomentTheAnswerIsStampedNowInUtc(): void {
+		$this->connectionStore->method('findSourceBySlug')->willReturn($this->source(slug: 'woo-index'));
+		$this->callService->method('call')->willReturn($this->callLog(status: 201, body: '{"id":"idx-9"}'));
+
+		$result = $this->service(channelSources: ['national-woo-index' => 'woo-index'])
+			->registerWithWooIndex(request: ['robotsTxt' => 'https://woo.example.nl/robots.txt']);
+
+		$this->assertStringEndsWith(suffix: '+00:00', string: $result['registeredAt']);
+
+	}//end testWithoutAMomentTheAnswerIsStampedNowInUtc()
+
+	/**
+	 * The platform identifier is read from the answer's identificatie, identifier or id; anything else names none.
+	 *
+	 * @return void
+	 */
+	public function testTheIdentifierIsReadFromTheAnswerOrIsNone(): void {
+		$gateway = new \OCA\OpenCatalogi\Service\Publication\ChannelGateway(
+			container: $this->createMock(ContainerInterface::class),
+			logger: $this->createMock(LoggerInterface::class)
+		);
+
+		$this->assertSame('plooi-1', $gateway->identifierOf(answer: '{"identificatie":"plooi-1","id":"x"}'));
+		$this->assertSame('42', $gateway->identifierOf(answer: '{"id":42}'));
+		$this->assertNull($gateway->identifierOf(answer: 'not json'));
+		$this->assertNull($gateway->identifierOf(answer: '"a string"'));
+		$this->assertNull($gateway->identifierOf(answer: '{"identifier":""}'));
+		$this->assertNull($gateway->identifierOf(answer: '{"id":{"nested":true}}'));
+	}//end testTheIdentifierIsReadFromTheAnswerOrIsNone()
 }

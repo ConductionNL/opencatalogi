@@ -18,8 +18,8 @@ declare(strict_types=1);
 
 namespace Unit\Controller;
 
-require_once __DIR__.'/../Service/Portal/FakePortalObjectStore.php';
-require_once __DIR__.'/../Portal/PortalAssertionVerifierTest.php';
+require_once __DIR__ . '/../Service/Portal/FakePortalObjectStore.php';
+require_once __DIR__ . '/../Portal/PortalAssertionVerifierTest.php';
 
 use OCA\OpenCatalogi\Controller\PortalCollectionController;
 use OCA\OpenCatalogi\Controller\PortalSavedSearchController;
@@ -63,7 +63,7 @@ class PortalCollectionControllerTest extends TestCase {
 	 * A controller for a request with these params and assertion header.
 	 *
 	 * @param array<string, mixed> $params The params.
-	 * @param string|null          $header The X-Portal-Subject header.
+	 * @param string|null $header The X-Portal-Subject header.
 	 *
 	 * @return PortalCollectionController
 	 */
@@ -82,7 +82,7 @@ class PortalCollectionControllerTest extends TestCase {
 	 * A saved-search controller for a request.
 	 *
 	 * @param array<string, mixed> $params The params.
-	 * @param string|null          $header The X-Portal-Subject header.
+	 * @param string|null $header The X-Portal-Subject header.
 	 *
 	 * @return PortalSavedSearchController
 	 */
@@ -91,7 +91,7 @@ class PortalCollectionControllerTest extends TestCase {
 			appName: 'opencatalogi',
 			request: $this->request(params: $params, header: $header),
 			verifier: new PortalAssertionVerifier(secretOverride: self::SECRET),
-			searches: new SavedSearchService(store: $this->store),
+			searches: new SavedSearchService(store: $this->store, categories: new \Unit\Support\ServedCategories()),
 			logger: new NullLogger()
 		);
 	}
@@ -100,13 +100,13 @@ class PortalCollectionControllerTest extends TestCase {
 	 * A request with params and the assertion header.
 	 *
 	 * @param array<string, mixed> $params The params.
-	 * @param string|null          $header The X-Portal-Subject header.
+	 * @param string|null $header The X-Portal-Subject header.
 	 *
 	 * @return IRequest
 	 */
 	private function request(array $params, ?string $header): IRequest {
 		$request = $this->createMock(IRequest::class);
-		$request->method('getParam')->willReturnCallback(static fn (string $name, $default=null) => ($params[$name] ?? $default));
+		$request->method('getParam')->willReturnCallback(static fn (string $name, $default = null) => ($params[$name] ?? $default));
 		$request->method('getHeader')->willReturnCallback(static fn (string $name): string => ($name === 'X-Portal-Subject' ? (string)$header : ''));
 
 		return $request;
@@ -148,8 +148,8 @@ class PortalCollectionControllerTest extends TestCase {
 		$owner = PortalAssertionVerifierTest::mint(['sub' => 'subject-1']);
 		$made = $this->controller(['title' => 'Windpark', 'publication' => self::PUB], $owner)->addItem()->getData();
 		$share = $this->controller(['collection' => $made['id']], $owner)->share()->getData();
-		$this->assertSame('/index.php/apps/portaliq/site?route=/gedeeld-dossier/'.$share['token'], $share['link']);
-		$this->assertSame('/index.php/apps/opencatalogi/api/collections/shared/'.$share['token'], $share['url']);
+		$this->assertSame('/index.php/apps/portaliq/site?route=/gedeeld-dossier/' . $share['token'], $share['link']);
+		$this->assertSame('/index.php/apps/opencatalogi/api/collections/shared/' . $share['token'], $share['url']);
 
 		$removed = $this->controller(['collection' => $made['id'], 'itemId' => $made['items'][0]['id']], PortalAssertionVerifierTest::mint(['sub' => 'subject-2']))->removeItem();
 		$this->assertSame(404, $removed->getStatus());
@@ -162,6 +162,23 @@ class PortalCollectionControllerTest extends TestCase {
 
 		$this->controller(['collection' => $made['id']], $owner)->unshare();
 		$this->assertSame(404, $shared->show(token: $share['token'])->getStatus());
+	}
+
+	/**
+	 * @spec openspec/changes/citizen-collections/specs/citizen-collections/spec.md#requirement-a-resident-removes-items-and-writes-notes-req-ccol-003
+	 */
+	public function testTheOwnerWritesANoteOnAnItemAndAnotherSubjectGets404(): void {
+		$owner = PortalAssertionVerifierTest::mint(['sub' => 'subject-1']);
+		$made = $this->controller(['title' => 'Windpark', 'publication' => self::PUB], $owner)->addItem()->getData();
+		$itemId = $made['items'][0]['id'];
+
+		$noted = $this->controller(['collection' => $made['id'], 'itemId' => $itemId, 'note' => 'Lees paragraaf 3'], $owner)->note();
+		$this->assertSame(200, $noted->getStatus());
+		$this->assertSame('Lees paragraaf 3', $this->store->objects['collection'][$made['id']]['items'][0]['note']);
+
+		$foreign = $this->controller(['collection' => $made['id'], 'itemId' => $itemId, 'note' => 'x'], PortalAssertionVerifierTest::mint(['sub' => 'subject-2']))->note();
+		$this->assertSame(404, $foreign->getStatus());
+		$this->assertSame('Lees paragraaf 3', $this->store->objects['collection'][$made['id']]['items'][0]['note']);
 	}
 
 	public function testSaveAndPauseASearch(): void {
@@ -177,5 +194,45 @@ class PortalCollectionControllerTest extends TestCase {
 		$this->assertSame(404, $this->searches(['savedSearch' => $id], PortalAssertionVerifierTest::mint(['sub' => 'subject-2']))->delete()->getStatus());
 		$this->assertSame(200, $this->searches(['savedSearch' => $id], $owner)->delete()->getStatus());
 		$this->assertSame([], $this->store->objects['savedSearch']);
+	}
+	/**
+	 * A share store that fails for another reason answers 500 and logs why,
+	 * without leaking the reason to the reader.
+	 */
+	public function testASharedDossierThatFailsToLoadAnswers500AndIsLogged(): void {
+		$shares = $this->createMock(\OCA\OpenCatalogi\Contract\CollectionShareServiceInterface::class);
+		$shares->method('shared')->with('tok-1')->willThrowException(new \RuntimeException('store down'));
+		$logger = $this->createMock(\Psr\Log\LoggerInterface::class);
+		$logger->expects($this->once())->method('error')->with('OpenCatalogi: shared dossier failed', ['reason' => 'store down']);
+
+		$response = (new SharedCollectionController(appName: 'opencatalogi', request: $this->createMock(IRequest::class), shares: $shares, logger: $logger))
+			->show(token: 'tok-1');
+
+		$this->assertSame(500, $response->getStatus());
+		$this->assertSame(['error' => 'failed'], $response->getData());
+	}
+
+	/**
+	 * An action that fails for an unexpected reason answers 500 and logs why;
+	 * a non-scalar parameter reaches the service as an empty string.
+	 */
+	public function testAFailingActionAnswers500AndANonScalarParamIsEmpty(): void {
+		$collections = $this->createMock(\OCA\OpenCatalogi\Contract\CitizenCollectionServiceInterface::class);
+		$collections->expects($this->once())->method('view')->with('subject-1', '')->willThrowException(new \RuntimeException('store down'));
+		$logger = $this->createMock(\Psr\Log\LoggerInterface::class);
+		$logger->expects($this->once())->method('error')->with('OpenCatalogi: portal action failed', ['reason' => 'store down']);
+
+		$controller = new PortalCollectionController(
+			appName: 'opencatalogi',
+			request: $this->request(params: ['collection' => ['not', 'a', 'string']], header: PortalAssertionVerifierTest::mint(['sub' => 'subject-1'])),
+			verifier: new PortalAssertionVerifier(secretOverride: self::SECRET),
+			collections: $collections,
+			shares: $this->shares,
+			logger: $logger
+		);
+
+		$response = $controller->view();
+		$this->assertSame(500, $response->getStatus());
+		$this->assertSame(['error' => 'failed'], $response->getData());
 	}
 }

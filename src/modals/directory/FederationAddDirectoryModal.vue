@@ -11,19 +11,20 @@
 // reintroduce Modals.vue as a global side-mount — a bigger surface change —
 // this file provides the minimal isolated modal needed by the new page.
 // Isolation lives under src/modals/ so hydra-gate-modal-isolation is
-// satisfied (no inline <NcModal> in the parent view).
+// satisfied (no inline <CnDialog> in the parent view).
 //
 // References:
 //   - WOO-510 — parent fix.
 
+import { CnDialog } from '@conduction/nextcloud-vue'
 import { translate as t } from '@nextcloud/l10n'
-import { generateUrl } from '@nextcloud/router'
-import { NcButton, NcModal, NcNoteCard, NcTextField } from '@nextcloud/vue'
+import { NcButton, NcNoteCard, NcTextField } from '@nextcloud/vue'
 import { navigationStore } from '../../store/store.js'
+import { addDirectory } from './listingRequests.js'
 
 export default {
 	name: 'FederationAddDirectoryModal',
-	components: { NcModal, NcButton, NcTextField, NcNoteCard },
+	components: { CnDialog, NcButton, NcTextField, NcNoteCard },
 	data() {
 		return {
 			url: '',
@@ -104,21 +105,7 @@ export default {
 			this.submitting = true
 			this.error = null
 			try {
-				const endpoint = generateUrl('/apps/opencatalogi/api/listings/add')
-				const res = await fetch(endpoint, {
-					method: 'POST',
-					headers: {
-						'OCS-APIRequest': 'true',
-						'Content-Type': 'application/json',
-						Accept: 'application/json',
-					},
-					body: JSON.stringify({ url: trimmed }),
-				})
-				const body = await res.json().catch(() => ({}))
-				if (!res.ok) {
-					throw new Error(body.message || `HTTP ${res.status}`)
-				}
-				this.result = body
+				this.result = await addDirectory(trimmed)
 			} catch (e) {
 				this.error = e.message || String(e)
 			} finally {
@@ -130,9 +117,12 @@ export default {
 </script>
 
 <template>
-	<NcModal v-if="isOpen" labelId="federationAddDirectoryModal" @close="close">
+	<CnDialog
+		v-if="isOpen"
+		size="normal"
+		:name="t('opencatalogi', 'Add directory')"
+		@closing="close">
 		<div class="federation-add-directory-modal">
-			<h2>{{ t('opencatalogi', 'Add directory') }}</h2>
 			<p class="federation-add-directory-modal__hint">
 				{{
 					t(
@@ -170,29 +160,28 @@ export default {
 					{{ result.listings_failed }}
 				</p>
 			</NcNoteCard>
-
-			<div class="federation-add-directory-modal__actions">
-				<NcButton @click="close">
-					{{
-						result
-							? t('opencatalogi', 'Close')
-							: t('opencatalogi', 'Cancel')
-					}}
-				</NcButton>
-				<NcButton
-					v-if="!result"
-					variant="primary"
-					:disabled="!url.trim() || submitting"
-					@click="submit">
-					{{
-						submitting
-							? t('opencatalogi', 'Adding…')
-							: t('opencatalogi', 'Add')
-					}}
-				</NcButton>
-			</div>
 		</div>
-	</NcModal>
+		<template #actions>
+			<NcButton @click="close">
+				{{
+					result
+						? t('opencatalogi', 'Close')
+						: t('opencatalogi', 'Cancel')
+				}}
+			</NcButton>
+			<NcButton
+				v-if="!result"
+				variant="primary"
+				:disabled="!url.trim() || submitting"
+				@click="submit">
+				{{
+					submitting
+						? t('opencatalogi', 'Adding…')
+						: t('opencatalogi', 'Add')
+				}}
+			</NcButton>
+		</template>
+	</CnDialog>
 </template>
 
 <style scoped>
@@ -204,12 +193,5 @@ export default {
 .federation-add-directory-modal__hint {
 	color: var(--color-text-maxcontrast);
 	margin: 0 0 16px;
-}
-
-.federation-add-directory-modal__actions {
-	display: flex;
-	gap: 8px;
-	justify-content: flex-end;
-	margin-top: 24px;
 }
 </style>

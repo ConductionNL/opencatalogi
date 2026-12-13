@@ -1,0 +1,87 @@
+{
+	"$comment": "openspec/changes/harvest-protocol-plugins, task 2.2. One OpenRegister mapping per harvest protocol, each turning one item as its fetcher hands it over into a draft publication: a title and a description. None writes a protected field (publicationDate, depublicationDate, status), and OpenRegister keeps those out of every harvest write as well. A value the item lacks is dropped by the cast. Administrators edit or replace them with OpenRegister's mapping editor.",
+	"components": {
+		"mappings": {
+			"ckan-package-to-publication": {
+				"slug": "ckan-package-to-publication",
+				"name": "CKAN package to publication (draft)",
+				"description": "Turns one CKAN package from package_search into a draft publication: its title (or its name when it has none) and its notes as the description.",
+				"version": "1.0.0",
+				"passThrough": false,
+				"mapping": {
+					"title": "{{ (title ?? name ?? '')|trim }}",
+					"description": "{{ (notes ?? '')|trim }}"
+				},
+				"cast": {
+					"title": [
+						"unsetIfValue=="
+					],
+					"description": [
+						"unsetIfValue=="
+					]
+				},
+				"unset": []
+			},
+			"oai-dc-to-publication": {
+				"slug": "oai-dc-to-publication",
+				"name": "OAI-PMH Dublin Core record to publication (draft)",
+				"description": "Turns one OAI-PMH record in oai_dc into a draft publication: its first dc:title and its first dc:description.",
+				"version": "1.0.0",
+				"passThrough": false,
+				"mapping": {
+					"title": "{{ (metadata.title|default([])|first ?: '')|trim }}",
+					"description": "{{ (metadata.description|default([])|first ?: '')|trim }}"
+				},
+				"cast": {
+					"title": [
+						"unsetIfValue=="
+					],
+					"description": [
+						"unsetIfValue=="
+					]
+				},
+				"unset": []
+			},
+			"wordpress-post-to-publication": {
+				"slug": "wordpress-post-to-publication",
+				"name": "WordPress post or page to publication (draft)",
+				"description": "Turns one WordPress post or page from the REST API into a draft publication: its rendered title and its rendered excerpt as the description, without the paragraph and line-break markup WordPress wraps an excerpt in. OpenRegister's mapping sandbox has no tag filter, so other markup in an excerpt stays; edit the mapping for a site that writes richer excerpts.",
+				"version": "1.0.0",
+				"passThrough": false,
+				"mapping": {
+					"title": "{{ (title.rendered ?? '')|trim }}",
+					"description": "{{ (excerpt.rendered ?? '')|replace({'<p>': '', '</p>': ' ', '<br>': ' ', '<br />': ' ', '<br/>': ' ', ' [&hellip;]': '', '&hellip;': ''})|trim }}"
+				},
+				"cast": {
+					"title": [
+						"unsetIfValue=="
+					],
+					"description": [
+						"unsetIfValue=="
+					]
+				},
+				"unset": []
+			},
+			"schema-org-to-publication": {
+				"slug": "schema-org-to-publication",
+				"name": "schema.org page or dataset to publication (draft)",
+				"description": "Turns one schema.org JSON-LD node read from a website page (a service, an article, a dataset) into a draft publication: its name (or headline) and its description.",
+				"version": "1.0.0",
+				"passThrough": false,
+				"mapping": {
+					"title": "{{ (name ?? headline ?? '')|trim }}",
+					"description": "{{ (description ?? '')|trim }}"
+				},
+				"cast": {
+					"title": [
+						"unsetIfValue=="
+					],
+					"description": [
+						"unsetIfValue=="
+					]
+				},
+				"unset": []
+			}
+		}
+	}
+}

@@ -70,6 +70,13 @@ class WooRegisterSchemasTest extends TestCase {
 		// (woo-batch-creates-publications, REQ-WBP-001).
 		'title',
 		'wooCategory',
+		// Written by RecordBatchRejectionAction on the `reject` transition
+		// (woo-review-surface REQ-WRV-002).
+		'assignee',
+		'rejections',
+		'lastRejectionReason',
+		// Written by BatchReview::markPreviewSeen(): per reviewer, the public views opened (REQ-WRV-001).
+		'previewsSeen',
 	];
 
 	/**
@@ -83,13 +90,33 @@ class WooRegisterSchemasTest extends TestCase {
 		'documentReference',
 		'fileName',
 		'fileType',
+		// The caller's type when it differs from the bytes' (REQ-PFF-001).
+		'fileTypeClaimed',
 		'assessment',
 		'weigeringsgronden',
+		// Written by updateAssessment() and MapStoredRefusalGrounds: which list the codes are from,
+		// and the earlier codes that could not be mapped (woo-value-lists-on-the-concept-register, REQ-WVC-003).
+		'groundsListVersion',
+		'unmappedGrounds',
 		'redactionInstructions',
 		'anonymizedDocument',
 		'anonymizedDocumentHash',
 		'redactionStatus',
 		'redactionMessage',
+		// The redaction log: what was removed and on which grounds (woo-review-surface, REQ-WRV-003).
+		'redactionLog',
+		// OpenRegister's verdict on the redacted file, routes and counts only (REQ-WRT-002).
+		'redactionVerification',
+		// Written by DocumentRedactor: whether OCR ran, its confidence and word count (REQ-WRT-001).
+		'redactionOcr',
+		// Written by RedactionSetup: whether the redacted file's text can be searched, and the
+		// second verdict on the text layer (REQ-WRT-003).
+		'redactionText',
+		// Written by BatchReview::sendBack(): why a reviewer sent the document back (REQ-WRV-002).
+		'sentBackReason',
+		// Set by verifyRedaction() when a person checked the redaction (REQ-WDA-004).
+		'redactionVerifiedBy',
+		'redactionVerifiedAt',
 		'caseReference',
 		'assessedBy',
 		'assessedAt',
@@ -264,4 +291,29 @@ class WooRegisterSchemasTest extends TestCase {
 		}
 
 	}//end testWooSchemasShipAsARegisterFragmentNotInTheMonolith()
+
+	/**
+	 * The redaction log lives only on `wooAssessment`, which no public reader may read,
+	 * and no public schema carries it (REQ-WRV-003).
+	 *
+	 * @spec openspec/changes/archive/2026-11-29-woo-review-surface/specs/woo-transparency/spec.md#requirement-the-redaction-log-records-what-was-removed-and-on-which-ground-req-wrv-003
+	 *
+	 * @return void
+	 */
+	public function testNoPublicResponseCarriesARedactionLog(): void {
+		$schemas = $this->effectiveRegister()['components']['schemas'];
+
+		$assessment = $schemas['wooAssessment'];
+		$this->assertSame('array', $assessment['properties']['redactionLog']['type']);
+		$this->assertSame(['admin'], $assessment['authorization']['read']);
+
+		$carriers = [];
+		foreach ($schemas as $slug => $schema) {
+			if (array_key_exists('redactionLog', ($schema['properties'] ?? [])) === true) {
+				$carriers[] = $slug;
+			}
+		}
+
+		$this->assertSame(['wooAssessment'], $carriers);
+	}//end testNoPublicResponseCarriesARedactionLog()
 }//end class

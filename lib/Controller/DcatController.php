@@ -25,16 +25,19 @@
 
 namespace OCA\OpenCatalogi\Controller;
 
+use OCA\OpenCatalogi\Contract\CatalogiServiceInterface;
+use OCA\OpenCatalogi\Contract\DcatSerializerInterface;
+use OCA\OpenCatalogi\Contract\DcatServiceInterface;
+use OCA\OpenCatalogi\Contract\DonlRegistrationServiceInterface;
+use OCA\OpenCatalogi\Contract\PublicationQueryServiceInterface;
+use OCA\OpenCatalogi\Contract\StandardsVersionServiceInterface;
 use OCA\OpenCatalogi\Http\DcatResponse;
-use OCA\OpenCatalogi\Service\CatalogiService;
-use OCA\OpenCatalogi\Service\DcatSerializer;
-use OCA\OpenCatalogi\Service\DcatService;
-use OCA\OpenCatalogi\Service\PublicationQueryService;
-use OCA\OpenCatalogi\Service\StandardsVersionService;
 use OCA\OpenCatalogi\Settings\OpenCatalogiAdmin;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Http\Attribute\AnonRateLimit;
 use OCP\AppFramework\Http\Attribute\AuthorizedAdminSetting;
+use OCP\AppFramework\Http\Attribute\NoAdminRequired;
+use OCP\AppFramework\Http\Attribute\NoCSRFRequired;
 use OCP\AppFramework\Http\JSONResponse;
 use OCP\AppFramework\Http\Response;
 use OCP\IAppConfig;
@@ -50,88 +53,41 @@ use Psr\Log\LoggerInterface;
  * @spec openspec/changes/dcat-ap-harvest/tasks.md#task-3-serializer-public-endpoints
  */
 class DcatController extends Controller {
+	use AnswersCrossOriginReadRequests;
+
 	/**
 	 * DcatController constructor.
 	 *
 	 * @param string $appName The app name.
 	 * @param IRequest $request The request object.
-	 * @param DcatService $dcatService The DCAT orchestration service.
-	 * @param DcatSerializer $serializer The DCAT serializer.
-	 * @param CatalogiService $catalogiService Catalog resolution (slug → catalog).
-	 * @param PublicationQueryService $queryService SCH-PFTS-CAT-002 read-rule guard (WOO-581).
+	 * @param DcatServiceInterface $dcatService The DCAT orchestration service.
+	 * @param DcatSerializerInterface $serializer The DCAT serializer.
+	 * @param CatalogiServiceInterface $catalogiService Catalog resolution (slug → catalog).
+	 * @param PublicationQueryServiceInterface $queryService SCH-PFTS-CAT-002 read-rule guard (WOO-581).
 	 * @param IL10N $l10n Localization service.
 	 * @param LoggerInterface $logger PSR-3 logger.
-	 * @param StandardsVersionService $standardsVersions The declared DCAT-AP-NL profile version, and the published one.
+	 * @param StandardsVersionServiceInterface $standardsVersions The declared DCAT-AP-NL profile version, and the published one.
 	 * @param IAppConfig|null $appConfig App config for the CORS allowlist.
+	 * @param DonlRegistrationServiceInterface|null $donl The data.overheid.nl registration and its harvest evidence.
 	 *
 	 * @SuppressWarnings(PHPMD.ExcessiveParameterList)
 	 */
 	public function __construct(
 		$appName,
 		IRequest $request,
-		private readonly DcatService $dcatService,
-		private readonly DcatSerializer $serializer,
-		private readonly CatalogiService $catalogiService,
-		private readonly PublicationQueryService $queryService,
+		private readonly DcatServiceInterface $dcatService,
+		private readonly DcatSerializerInterface $serializer,
+		private readonly CatalogiServiceInterface $catalogiService,
+		private readonly PublicationQueryServiceInterface $queryService,
 		private readonly IL10N $l10n,
 		private readonly LoggerInterface $logger,
-		private readonly StandardsVersionService $standardsVersions,
+		private readonly StandardsVersionServiceInterface $standardsVersions,
 		private readonly ?IAppConfig $appConfig = null,
+		private readonly ?DonlRegistrationServiceInterface $donl = null,
 	) {
 		parent::__construct(appName: $appName, request: $request);
 
 	}//end __construct()
-
-	/**
-	 * Resolve the Access-Control-Allow-Origin header value for the current request.
-	 *
-	 * Reads the configured allowlist from IAppConfig key 'cors_allowed_origins' (CSV).
-	 * '*' (the default) emits a literal '*'; an unvetted caller Origin is never echoed
-	 * back unless explicitly allowlisted — mirroring PublicationsController (#735).
-	 *
-	 * @return string The Access-Control-Allow-Origin value.
-	 *
-	 * @spec exclude CORS-policy plumbing mirroring PublicationsController; fail-closed on
-	 *       Origin reflection, no domain behaviour.
-	 */
-	private function resolveAllowedOrigin(): string {
-		$configured = '*';
-		if ($this->appConfig !== null) {
-			$configured = trim($this->appConfig->getValueString($this->appName, 'cors_allowed_origins', '*'));
-		}
-
-		if ($configured === '' || $configured === '*') {
-			return '*';
-		}
-
-		$allowlist = array_values(
-			array_filter(
-				array_map('trim', explode(',', $configured)),
-				static fn (string $entry): bool => $entry !== ''
-			)
-		);
-
-		$callerOrigin = $this->request->getHeader('Origin');
-		if ($callerOrigin !== '' && in_array($callerOrigin, $allowlist, true) === true) {
-			return $callerOrigin;
-		}
-
-		return ($allowlist[0] ?? '*');
-	}//end resolveAllowedOrigin()
-
-	/**
-	 * Build the standard public-CORS header set for DCAT responses.
-	 *
-	 * @return array<string, string> The header map.
-	 */
-	private function corsHeaders(): array {
-		return [
-			'Access-Control-Allow-Origin' => $this->resolveAllowedOrigin(),
-			'Access-Control-Allow-Methods' => 'GET, OPTIONS',
-			'Access-Control-Allow-Headers' => 'Authorization, Content-Type, Accept',
-		];
-
-	}//end corsHeaders()
 
 	/**
 	 * Preflighted CORS response for the public DCAT OPTIONS routes.
@@ -145,14 +101,7 @@ class DcatController extends Controller {
 	 */
 	#[AnonRateLimit(limit: 240, period: 60)]
 	public function preflightedCors(): Response {
-		$response = new Response();
-		foreach ($this->corsHeaders() as $name => $value) {
-			$response->addHeader($name, $value);
-		}
-
-		$response->addHeader('Access-Control-Max-Age', '1728000');
-		$response->addHeader('Access-Control-Allow-Credentials', 'false');
-		return $response;
+		return $this->readOnlyPreflight();
 	}//end preflightedCors()
 
 	/**
@@ -176,6 +125,7 @@ class DcatController extends Controller {
 				return $this->unsupportedFormat();
 			}
 
+			$this->recordHarvesterFetch();
 			$document = $this->dcatService->buildInstanceDocument();
 			return $this->respond(document: $document, format: $format);
 		} catch (\Throwable $e) {
@@ -196,13 +146,15 @@ class DcatController extends Controller {
 	 * @NoCSRFRequired
 	 * @PublicPage
 	 *
-	 * @SuppressWarnings(PHPMD.CyclomaticComplexity)
-	 * @SuppressWarnings(PHPMD.NPathComplexity)
+	 * @SuppressWarnings(PHPMD.CyclomaticComplexity) Lookup, visibility, format and conditional GET are each one guard.
+	 * @SuppressWarnings(PHPMD.NPathComplexity) Same guards as above.
 	 *
+	 * @spec openspec/changes/archive/2026-11-28-file-management/tasks.md#task-6.5
 	 * @spec openspec/specs/dcat-ap-harvest/spec.md#requirement-per-catalog-dcat-ap-nl-document-endpoint-dcat-001
 	 * @spec openspec/specs/dcat-ap-harvest/spec.md#requirement-only-publicly-visible-objects-appear-in-the-feed-dcat-003
 	 * @spec openspec/specs/dcat-ap-harvest/spec.md#requirement-content-negotiation-across-rdf-serializations-dcat-007
 	 * @spec openspec/specs/dcat-ap-harvest/spec.md#requirement-harvester-grade-pagination-and-caching-dcat-008
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	#[AnonRateLimit(limit: 120, period: 60)]
 	public function catalog(string $catalogSlug): Response {
@@ -215,46 +167,118 @@ class DcatController extends Controller {
 				return $this->unsupportedFormat();
 			}
 
-			$catalog = $this->catalogiService->getCatalogBySlug($catalogSlug);
-			if ($catalog === null) {
-				return new JSONResponse(['error' => $this->l10n->t('Catalog not found')], 404);
-			}
-
-			if ($this->dcatService->isDcatEnabled($catalog) === false) {
-				return new JSONResponse(['error' => $this->l10n->t('DCAT harvesting is not enabled for this catalog')], 404);
-			}
-
-			// SCH-PFTS-CAT-002 (WOO-581): an anonymous harvester must not reach a
-			// schema without `authorization.read` rules through this feed — the
-			// same guard `/api/{catalogSlug}` applies since WOO-580. A harvest feed
-			// is the worst place to leak: it is crawled and cached by third parties.
-			$catalog = $this->queryService->applyCatalogReadRuleGuard(catalog: $catalog);
-
-			$page = max(1, (int)$this->request->getParam('page', 1));
-			$document = $this->dcatService->buildCatalogDocument(catalog: $catalog, catalogSlug: $catalogSlug, page: $page);
-
-			// Conditional GET — return 304 when the harvester's ETag still matches.
-			$ifNoneMatch = $this->request->getHeader('If-None-Match');
-			$etag = ($document['_meta']['etag'] ?? '');
-			if ($ifNoneMatch !== '' && $etag !== '' && trim($ifNoneMatch) === $etag) {
-				return new DcatResponse(
-					body: '',
-					contentType: DcatSerializer::FORMATS[$format],
-					status: 304,
-					headers: $this->cachingHeaders(document: $document)
-				);
-			}
-
-			return $this->respond(document: $document, format: $format);
+			return $this->harvestedCatalog(catalogSlug: $catalogSlug, format: $format);
 		} catch (\Throwable $e) {
-			$this->logger->error(
-				'[DcatController::catalog] Failed to build catalog DCAT document',
-				['catalogSlug' => $catalogSlug, 'error' => $e->getMessage()]
-			);
-			return new JSONResponse(['error' => $this->l10n->t('Internal server error')], 500);
-		}//end try
+			return $this->catalogFailed(catalogSlug: $catalogSlug, exception: $e);
+		}
 
 	}//end catalog()
+
+	/**
+	 * Log a catalog document that could not be built and answer 500.
+	 *
+	 * @param string     $catalogSlug The catalog slug.
+	 * @param \Throwable $exception   What failed.
+	 *
+	 * @return JSONResponse The 500.
+	 *
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
+	 */
+	private function catalogFailed(string $catalogSlug, \Throwable $exception): JSONResponse {
+		$this->logger->error(
+			'[DcatController::catalog] Failed to build catalog DCAT document',
+			['catalogSlug' => $catalogSlug, 'error' => $exception->getMessage()]
+		);
+		return new JSONResponse(['error' => $this->l10n->t('Internal server error')], 500);
+	}//end catalogFailed()
+
+	/**
+	 * The DCAT document of a harvestable catalog, in the negotiated format.
+	 *
+	 * SCH-PFTS-CAT-002 (WOO-581): an anonymous harvester must not reach a schema
+	 * without `authorization.read` rules through this feed, the same guard
+	 * `/api/{catalogSlug}` applies since WOO-580. A harvest feed is the worst
+	 * place to leak: it is crawled and cached by third parties.
+	 *
+	 * @param string $catalogSlug The catalog slug.
+	 * @param string $format      The negotiated serialization.
+	 *
+	 * @return Response The document, or the harvest refusal.
+	 *
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
+	 * @spec openspec/specs/dcat-ap-harvest/spec.md#requirement-only-publicly-visible-objects-appear-in-the-feed-dcat-003
+	 */
+	private function harvestedCatalog(string $catalogSlug, string $format): Response {
+		$catalog = $this->catalogiService->getCatalogBySlug($catalogSlug);
+		$refusal = $this->harvestRefusal(catalog: $catalog);
+		if ($refusal !== null) {
+			return $refusal;
+		}
+
+		$catalog = $this->queryService->applyCatalogReadRuleGuard(catalog: $catalog);
+		$this->recordHarvesterFetch();
+		$page = max(1, (int)$this->request->getParam('page', 1));
+		$document = $this->dcatService->buildCatalogDocument(catalog: $catalog, catalogSlug: $catalogSlug, page: $page);
+
+		return $this->catalogResponse(document: $document, format: $format);
+	}//end harvestedCatalog()
+
+	/**
+	 * Why a catalog cannot be harvested, or null when it can.
+	 *
+	 * @param array<string, mixed>|null $catalog The catalog, or null when the slug is unknown.
+	 *
+	 * @return JSONResponse|null 404 for an unknown catalog or one without DCAT harvesting.
+	 */
+	private function harvestRefusal(?array $catalog): ?JSONResponse {
+		if ($catalog === null) {
+			return new JSONResponse(['error' => $this->l10n->t('Catalog not found')], 404);
+		}
+
+		if ($this->dcatService->isDcatEnabled($catalog) === false) {
+			return new JSONResponse(['error' => $this->l10n->t('DCAT harvesting is not enabled for this catalog')], 404);
+		}
+
+		return null;
+
+	}//end harvestRefusal()
+
+	/**
+	 * Answer a catalog document, or 304 when the harvester's ETag still matches.
+	 *
+	 * @param array<string, mixed> $document The DCAT document with its `_meta`.
+	 * @param string $format The negotiated format.
+	 *
+	 * @return DcatResponse The feed or the empty 304.
+	 */
+	private function catalogResponse(array $document, string $format): DcatResponse {
+		if ($this->etagStillMatches(document: $document) === true) {
+			return new DcatResponse(
+				body: '',
+				contentType: DcatSerializerInterface::FORMATS[$format],
+				status: 304,
+				headers: $this->cachingHeaders(document: $document)
+			);
+		}
+
+		return $this->respond(document: $document, format: $format);
+
+	}//end catalogResponse()
+
+	/**
+	 * Whether the request's If-None-Match names the document's ETag (conditional GET).
+	 *
+	 * @param array<string, mixed> $document The DCAT document with its `_meta`.
+	 *
+	 * @return bool
+	 */
+	private function etagStillMatches(array $document): bool {
+		$ifNoneMatch = $this->request->getHeader('If-None-Match');
+		$etag = ($document['_meta']['etag'] ?? '');
+
+		return $ifNoneMatch !== '' && $etag !== '' && trim($ifNoneMatch) === $etag;
+
+	}//end etagStillMatches()
 
 	/**
 	 * Validate a catalog's DCAT feed against the DCAT-AP-NL mandatory-property checklist.
@@ -285,6 +309,7 @@ class DcatController extends Controller {
 					'valid' => empty($violations),
 					'violations' => $violations,
 					'profile' => $this->standardsVersions->dcatApNlVersion(),
+					'checked' => DcatServiceInterface::MANDATORY_DATASET_PROPERTIES,
 				],
 				200
 			);
@@ -329,6 +354,83 @@ class DcatController extends Controller {
 	}//end donlReport()
 
 	/**
+	 * The licences the licence pickers offer: the EU licences authority list.
+	 *
+	 * Read-only for any signed-in user (the catalogue form and the admin
+	 * settings read it); the same list a save is held to (REQ-DCC-001).
+	 *
+	 * @return JSONResponse The licences, their count, and where the list comes from.
+	 *
+	 * @spec openspec/changes/archive/2026-11-29-dcat-catalogue-completion/tasks.md#task-1.4
+	 *
+	 * @no-admin-idor-exempt Returns the EU licences authority list bundled with
+	 *   the app, the same rows for every caller. The endpoint takes no
+	 *   parameter, so there is no object id to scope.
+	 */
+	#[NoAdminRequired]
+	#[NoCSRFRequired]
+	public function licences(): JSONResponse {
+		return new JSONResponse(data: $this->dcatService->licences());
+	}//end licences()
+
+	/**
+	 * The data.overheid.nl registration, its harvest evidence and whether it reads harvested.
+	 *
+	 * Admin-only.
+	 *
+	 * @return JSONResponse The status.
+	 *
+	 * @NoCSRFRequired
+	 *
+	 * @spec openspec/changes/archive/2026-11-29-dcat-catalogue-completion/specs/dcat-ap-harvest/spec.md#requirement-the-data-overheid-nl-registration-and-its-harvest-are-tracked-req-dcc-002
+	 */
+	#[AuthorizedAdminSetting(settings: OpenCatalogiAdmin::class)]
+	public function donlRegistration(): JSONResponse {
+		if ($this->donl === null) {
+			return new JSONResponse(['error' => $this->l10n->t('Internal server error')], 500);
+		}
+
+		return new JSONResponse($this->donl->status());
+	}//end donlRegistration()
+
+	/**
+	 * Record the operator's data.overheid.nl registration status and settings.
+	 *
+	 * Admin-only. DCAT-NPF-001: the registration itself stays operator-driven.
+	 *
+	 * @return JSONResponse The status after recording, or 400 on a value it refuses.
+	 *
+	 * @spec openspec/changes/archive/2026-11-29-dcat-catalogue-completion/specs/dcat-ap-harvest/spec.md#requirement-the-data-overheid-nl-registration-and-its-harvest-are-tracked-req-dcc-002
+	 */
+	#[AuthorizedAdminSetting(settings: OpenCatalogiAdmin::class)]
+	public function recordDonlRegistration(): JSONResponse {
+		if ($this->donl === null) {
+			return new JSONResponse(['error' => $this->l10n->t('Internal server error')], 500);
+		}
+
+		try {
+			return new JSONResponse($this->donl->record(input: $this->request->getParams()));
+		} catch (\InvalidArgumentException $e) {
+			return new JSONResponse(['error' => $this->l10n->t('The data.overheid.nl registration could not be saved: %s', [$e->getMessage()])], 400);
+		}
+	}//end recordDonlRegistration()
+
+	/**
+	 * Record this feed request when it comes from the data.overheid.nl harvester; never fails the feed.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/archive/2026-11-29-dcat-catalogue-completion/specs/dcat-ap-harvest/spec.md#requirement-the-data-overheid-nl-registration-and-its-harvest-are-tracked-req-dcc-002
+	 */
+	private function recordHarvesterFetch(): void {
+		try {
+			$this->donl?->recordFetch(userAgent: $this->request->getHeader('User-Agent'));
+		} catch (\Throwable $e) {
+			$this->logger->warning('[DcatController] the harvester fetch was not recorded', ['error' => $e->getMessage()]);
+		}
+	}//end recordHarvesterFetch()
+
+	/**
 	 * Serialize a document and wrap it in a CORS- and cache-headed DcatResponse.
 	 *
 	 * @param array<string, mixed> $document The JSON-LD document (with `_meta`).
@@ -345,7 +447,7 @@ class DcatController extends Controller {
 
 		return new DcatResponse(
 			body: $body,
-			contentType: DcatSerializer::FORMATS[$format],
+			contentType: DcatSerializerInterface::FORMATS[$format],
 			status: 200,
 			headers: $headers
 		);
@@ -384,7 +486,7 @@ class DcatController extends Controller {
 		return new JSONResponse(
 			[
 				'error' => $this->l10n->t('Unsupported serialization format'),
-				'supported' => array_keys(DcatSerializer::FORMATS),
+				'supported' => array_keys(DcatSerializerInterface::FORMATS),
 			],
 			406
 		);

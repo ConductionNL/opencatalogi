@@ -25,15 +25,19 @@ declare(strict_types=1);
 
 namespace Unit\Service;
 
+use OCA\OpenCatalogi\Service\DcatAssurance;
 use OCA\OpenCatalogi\Service\DcatMappingService;
 use OCA\OpenCatalogi\Service\DcatSerializer;
 use OCA\OpenCatalogi\Service\DcatService;
+use OCA\OpenCatalogi\Service\InstanceSettings;
+use OCA\OpenCatalogi\Service\OpenRegisterLookup;
 use OCA\OpenCatalogi\Service\StandardsVersionService;
 use OCA\OpenRegister\Db\SchemaMapper;
 use OCA\OpenRegister\Service\FileService;
 use OCA\OpenRegister\Service\ObjectService;
 use OCP\App\IAppManager;
 use OCP\IAppConfig;
+use OCA\OpenCatalogi\Contract\PublishedTableServiceInterface;
 use OCP\IURLGenerator;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
@@ -71,14 +75,12 @@ class DcatServiceTest extends TestCase {
 		);
 
 		$this->service = new DcatService(
-			$this->container,
-			$this->appManager,
+			new OpenRegisterLookup($this->container, $this->appManager),
 			new DcatMappingService(new \OCA\OpenCatalogi\Service\DcatVocabularyService()),
 			new DcatSerializer(),
-			$this->urlGenerator,
-			$this->appConfig,
+			new InstanceSettings($this->urlGenerator, $this->appConfig),
 			$this->createMock(LoggerInterface::class),
-			$this->standardsVersions
+			new DcatAssurance($this->standardsVersions)
 		);
 	}
 
@@ -119,6 +121,26 @@ class DcatServiceTest extends TestCase {
 
 		$this->assertSame('Gemeente Tilburg', $defaults['publisherName']);
 		$this->assertSame('https://custom-license', $defaults['license']);
+	}
+
+	/**
+	 * A catalogue whose licence picker was left empty takes the instance default.
+	 *
+	 * @spec openspec/changes/archive/2026-11-29-dcat-catalogue-completion/tasks.md#task-1.4
+	 *
+	 * @return void
+	 */
+	public function testAnEmptyCatalogueLicenceFallsBackToTheInstanceDefault(): void {
+		$this->appConfig->method('getValueString')->willReturnCallback(
+			static function ($app, $key, $default = '') {
+				$stored = ['dcat_default_license' => 'https://cc0'];
+				return ($stored[$key] ?? $default);
+			}
+		);
+
+		foreach (['', '  ', null] as $empty) {
+			$this->assertSame(expected: 'https://cc0', actual: $this->service->resolveDefaults(catalog: ['dcatLicense' => $empty])['license']);
+		}
 	}
 
 	public function testResolveDefaultsFallsBackToAppConfig(): void {
@@ -214,14 +236,12 @@ class DcatServiceTest extends TestCase {
 		);
 
 		$service = new DcatService(
-			$this->container,
-			$this->appManager,
+			new OpenRegisterLookup($this->container, $this->appManager),
 			new DcatMappingService(new \OCA\OpenCatalogi\Service\DcatVocabularyService()),
 			new DcatSerializer(),
-			$this->urlGenerator,
-			$this->appConfig,
+			new InstanceSettings($this->urlGenerator, $this->appConfig),
 			$this->createMock(LoggerInterface::class),
-			$versions
+			new DcatAssurance($versions)
 		);
 
 		$this->wireOpenRegister();
@@ -334,4 +354,155 @@ class DcatServiceTest extends TestCase {
 
 		$this->assertSame([], $document['@graph'][0]['dcat:dataset']);
 	}//end testBuildCatalogDocumentWithoutARegisterScopeDoesNotSearch()
+
+	/**
+	 * Without OpenRegister each OpenRegister dependency refuses with its own message.
+	 *
+	 * @return void
+	 */
+	public function testOpenRegisterDependenciesRefuseWithTheirOwnMessage(): void {
+		$this->appManager->method('getInstalledApps')->willReturn(['files']);
+
+		$expected = [
+			'getObjectService' => 'OpenRegister service is not available.',
+			'getFileService' => 'OpenRegister FileService is not available.',
+			'getSchemaMapper' => 'OpenRegister SchemaMapper is not available.',
+		];
+		foreach ($expected as $method => $message) {
+			try {
+				(new \ReflectionMethod(DcatService::class, $method))->invoke($this->service);
+				$this->fail($method . ' did not refuse');
+			} catch (\RuntimeException $e) {
+				$this->assertSame($message, $e->getMessage(), $method);
+			}
+		}
+
+	}//end testOpenRegisterDependenciesRefuseWithTheirOwnMessage()
+
+	/**
+	 * A CSV published as a table is handed to the table service, and its
+	 * distribution in the feed conforms to the table's data dictionary (REQ-ODT-003).
+	 *
+	 * @return void
+	 */
+	public function testATableCsvDistributionConformsToItsDictionary(): void {
+		$this->appManager->method('getInstalledApps')->willReturn(['openregister']);
+		$this->appConfig->method('getValueString')->willReturnCallback(static fn ($app, $key, $default = '') => $default);
+
+		$csv = ['id' => 77, 'title' => 'speeltuinen.csv', 'accessUrl' => 'https://host/f/77', 'downloadUrl' => 'https://host/f/77/download', 'type' => 'text/csv', 'published' => '2026-01-01T00:00:00+00:00'];
+		$objectService = $this->createMock(ObjectService::class);
+		$objectService->method('searchObjectsPaginated')->willReturn(
+			[
+				'results' => [['@self' => ['uuid' => 'u1', 'schema' => 28, 'updated' => '2026-01-01T00:00:00+00:00'], 'id' => 'u1', 'title' => 'Speeltuinen']],
+				'next' => null,
+			]
+		);
+		$fileService = $this->createMock(FileService::class);
+		$fileService->method('getFiles')->willReturn([]);
+		$fileService->method('formatFiles')->willReturn(['results' => [$csv]]);
+		$schemaMapper = $this->createMock(SchemaMapper::class);
+		$schemaMapper->method('find')->willThrowException(new \RuntimeException('not needed'));
+		$this->container->method('get')->willReturnCallback(
+			static fn (string $id) => match ($id) {
+				'OCA\\OpenRegister\\Service\\ObjectService' => $objectService,
+				'OCA\\OpenRegister\\Service\\FileService' => $fileService,
+				'OCA\\OpenRegister\\Db\\SchemaMapper' => $schemaMapper,
+			}
+		);
+
+		$tables = $this->createMock(PublishedTableServiceInterface::class);
+		$listing = $this->createMock(\OCA\OpenCatalogi\Service\Table\PublishedTableListing::class);
+		$tables->method('getListing')->willReturn($listing);
+		$listing->expects($this->once())
+			->method('withDictionaryUrls')
+			->with([$csv], 'u1', 'woo')
+			->willReturn([$csv + ['dataDictionaryUrl' => 'https://host/apps/opencatalogi/api/woo/u1/tables/t1/dictionary']]);
+
+		$service = new DcatService(
+			new OpenRegisterLookup($this->container, $this->appManager),
+			new DcatMappingService(new \OCA\OpenCatalogi\Service\DcatVocabularyService()),
+			new DcatSerializer(),
+			new InstanceSettings($this->urlGenerator, $this->appConfig),
+			$this->createMock(LoggerInterface::class),
+			new DcatAssurance($this->standardsVersions),
+			tables: $tables
+		);
+
+		$document = $service->buildCatalogDocument(
+			catalog: ['id' => 'c1', 'title' => 'WOO', 'registers' => [20], 'schemas' => [28]],
+			catalogSlug: 'woo'
+		);
+
+		$conforms = [];
+		array_walk_recursive(
+			$document,
+			static function (mixed $value, mixed $key) use (&$conforms): void {
+				if ($key === '@id' && is_string($value) === true && str_ends_with($value, '/dictionary') === true) {
+					$conforms[] = $value;
+				}
+			}
+		);
+		$this->assertSame(['https://host/apps/opencatalogi/api/woo/u1/tables/t1/dictionary'], $conforms);
+	}//end testATableCsvDistributionConformsToItsDictionary()
+
+	/**
+	 * The feed reads publications with all their translations and resets that
+	 * afterwards, so each language becomes its own literal and later reads in
+	 * the request are not affected (publication-translations REQ-PTR-002).
+	 *
+	 * @spec openspec/changes/archive/2026-11-24-publication-translations/specs/publications/spec.md#requirement-the-public-api-answers-in-the-visitor-s-language-req-ptr-002
+	 */
+	public function testTheFeedReadsEveryTranslationAndResetsItAfter(): void {
+		$this->appManager->method('getInstalledApps')->willReturn(['openregister']);
+		$this->appConfig->method('getValueString')->willReturnCallback(
+			static fn ($app, $key, $default = '') => $default
+		);
+		$languageService = new class {
+			/** @var list<bool> */
+			public array $calls = [];
+
+			public function setReturnAllTranslations(bool $returnAll): void {
+				$this->calls[] = $returnAll;
+			}
+		};
+		$seenDuringSearch = null;
+		$objectService = $this->createMock(ObjectService::class);
+		$objectService->method('searchObjectsPaginated')
+			->willReturnCallback(static function () use ($languageService, &$seenDuringSearch): array {
+				$seenDuringSearch = $languageService->calls;
+				return [
+					'results' => [[
+						'@self' => ['uuid' => 'u1', 'schema' => 28],
+						'id' => 'u1',
+						'title' => ['nl' => 'Besluit', 'en' => 'Decision'],
+					]],
+					'next' => null,
+				];
+			});
+		$fileService = $this->createMock(FileService::class);
+		$fileService->method('getFiles')->willReturn([]);
+		$fileService->method('formatFiles')->willReturn(['results' => []]);
+		$schemaMapper = $this->createMock(SchemaMapper::class);
+		$schemaMapper->method('find')->willThrowException(new \RuntimeException('not needed'));
+		$this->container->method('get')->willReturnCallback(
+			static fn (string $id) => match ($id) {
+				'OCA\\OpenRegister\\Service\\ObjectService' => $objectService,
+				'OCA\\OpenRegister\\Service\\FileService' => $fileService,
+				'OCA\\OpenRegister\\Db\\SchemaMapper' => $schemaMapper,
+				'OCA\\OpenRegister\\Service\\LanguageService' => $languageService,
+			}
+		);
+
+		$document = $this->service->buildCatalogDocument(
+			catalog: ['id' => 'c1', 'title' => 'WOO', 'registers' => [20], 'schemas' => [28]],
+			catalogSlug: 'woo'
+		);
+
+		$this->assertSame([true], $seenDuringSearch);
+		$this->assertSame([true, false], $languageService->calls);
+		$this->assertSame(
+			[['@value' => 'Besluit', '@language' => 'nl'], ['@value' => 'Decision', '@language' => 'en']],
+			$document['@graph'][1]['dct:title']
+		);
+	}//end testTheFeedReadsEveryTranslationAndResetsItAfter()
 }//end class

@@ -27,7 +27,7 @@
  *
  * @link https://www.OpenCatalogi.nl
  *
- * @spec openspec/changes/publication-inspection-and-the-national-indexes/specs/publication-inspection-and-the-national-indexes/spec.md
+ * @spec openspec/specs/publication-inspection-and-the-national-indexes/spec.md
  */
 
 declare(strict_types=1);
@@ -35,13 +35,15 @@ declare(strict_types=1);
 namespace OCA\OpenCatalogi\Service\Publication;
 
 use DateTimeImmutable;
+use OCA\OpenCatalogi\Contract\PublicationRuleServiceInterface;
+use OCA\OpenCatalogi\Service\TooiVocabularyService;
 
 /**
  * Decides what publishes and what an anonymous reader may read of it.
  *
- * @spec openspec/changes/publication-inspection-and-the-national-indexes/specs/publication-inspection-and-the-national-indexes/spec.md
+ * @spec openspec/specs/publication-inspection-and-the-national-indexes/spec.md
  */
-class PublicationRuleService {
+class PublicationRuleService implements PublicationRuleServiceInterface {
 
 	/**
 	 * The operators a condition may use.
@@ -62,35 +64,10 @@ class PublicationRuleService {
 	 *
 	 * @return array{valid: boolean, errors: array<int, string>}
 	 *
-	 * @spec openspec/changes/publication-inspection-and-the-national-indexes/specs/publication-inspection-and-the-national-indexes/spec.md#requirement-a-record-type-is-readable-without-an-account-with-the-visible-parts-chosen-req-pin-101
+	 * @spec openspec/specs/publication-inspection-and-the-national-indexes/spec.md#requirement-a-record-type-is-readable-without-an-account-with-the-visible-parts-chosen-req-pin-101
 	 */
 	public function validateRule(array $rule): array {
-		$errors = [];
-
-		if (trim((string)($rule['recordType'] ?? '')) === '') {
-			$errors[] = 'A publication rule must name the record type it governs.';
-		}
-
-		$properties = ($rule['anonymousProperties'] ?? null);
-		if (is_array($properties) === false || $properties === []) {
-			$errors[] = 'A publication rule must name the properties an anonymous reader may read, even if that is none.';
-		}
-
-		foreach (($rule['conditions'] ?? []) as $index => $condition) {
-			if (is_array($condition) === false) {
-				$errors[] = 'Condition ' . $index . ' cannot be read.';
-				continue;
-			}
-
-			if (trim((string)($condition['property'] ?? '')) === '') {
-				$errors[] = 'Condition ' . $index . ' names no property.';
-			}
-
-			$operator = (string)($condition['operator'] ?? '');
-			if (in_array($operator, self::OPERATORS, true) === false) {
-				$errors[] = 'Condition ' . $index . ' uses an operator this app does not know: "' . $operator . '".';
-			}
-		}
+		$errors = (new PublicationRuleValidator())->errors(rule: $rule, category: self::categoryOf(rule: $rule));
 
 		return [
 			'valid' => ($errors === []),
@@ -98,6 +75,39 @@ class PublicationRuleService {
 		];
 
 	}//end validateRule()
+
+	/**
+	 * The Woo information category a rule files its records under, or null when it names none this app serves.
+	 *
+	 * @param array<string, mixed> $rule The publication rule.
+	 *
+	 * @return string|null The category code, such as `infocat004`.
+	 *
+	 * @spec openspec/changes/archive/2026-11-24-capability-rows-verify-scenarios/specs/woo-compliance/spec.md#requirement-a-publication-rule-names-the-information-category-its-records-are-filed-under-req-cvs-003
+	 * @spec openspec/changes/archive/2026-11-29-woo-value-lists-on-the-concept-register/tasks.md#task-2.3
+	 */
+	public static function categoryOf(array $rule): ?string {
+		$code = ($rule['wooCategory'] ?? null);
+		if (is_string($code) === false || isset(TooiVocabularyService::INFORMATIECATEGORIEEN[$code]) === false) {
+			return null;
+		}
+
+		return $code;
+	}//end categoryOf()
+
+	/**
+	 * How a preview names a rule's category: its Dutch name with the code, as in "Adviezen (infocat010)".
+	 *
+	 * @param string $code The category code.
+	 *
+	 * @return string The label.
+	 *
+	 * @spec openspec/changes/archive/2026-11-24-capability-rows-verify-scenarios/specs/woo-compliance/spec.md#requirement-a-publication-rule-names-the-information-category-its-records-are-filed-under-req-cvs-003
+	 * @spec openspec/changes/archive/2026-11-29-woo-value-lists-on-the-concept-register/tasks.md#task-2.3
+	 */
+	public static function categoryLabel(string $code): string {
+		return TooiVocabularyService::INFORMATIECATEGORIEEN[$code]['label'] . ' (' . $code . ')';
+	}//end categoryLabel()
 
 	/**
 	 * Whether one record meets one condition.
@@ -121,8 +131,8 @@ class PublicationRuleService {
 			'exists' => array_key_exists($property, $record),
 			'notEmpty' => ($actual !== null && $actual !== '' && $actual !== []),
 			'in' => (is_array($expected) === true && in_array($actual, $expected, true) === true),
-			'before' => $this->compareDates(actual: $actual, expected: $expected, before: true),
-			'after' => $this->compareDates(actual: $actual, expected: $expected, before: false),
+			'before' => $this->compareDates(sides: [$actual, $expected], before: true),
+			'after' => $this->compareDates(sides: [$actual, $expected], before: false),
 			default => throw new UnreadableRuleException(
 				message: 'This rule uses an operator this app does not know: "' . $operator . '".'
 			),
@@ -133,18 +143,18 @@ class PublicationRuleService {
 	/**
 	 * Compare two dates, refusing rather than guessing when either will not parse.
 	 *
-	 * @param mixed $actual The record's value.
-	 * @param mixed $expected The condition's value.
-	 * @param boolean $before True for before, false for after.
+	 * @param array{0: mixed, 1: mixed} $sides  The record's value and the condition's value.
+	 * @param boolean                   $before True for before, false for after.
 	 *
 	 * @return boolean The comparison.
 	 *
 	 * @throws UnreadableRuleException When either side is not a date.
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
-	private function compareDates(mixed $actual, mixed $expected, bool $before): bool {
+	private function compareDates(array $sides, bool $before): bool {
 		try {
-			$left = new DateTimeImmutable((string)$actual);
-			$right = new DateTimeImmutable((string)$expected);
+			$left = new DateTimeImmutable((string)$sides[0]);
+			$right = new DateTimeImmutable((string)$sides[1]);
 		} catch (\Throwable $e) {
 			throw new UnreadableRuleException(
 				message: 'This rule compares dates, and one of them cannot be read as a date.',
@@ -158,7 +168,6 @@ class PublicationRuleService {
 		}
 
 		return ($left > $right);
-
 	}//end compareDates()
 
 	/**
@@ -175,7 +184,7 @@ class PublicationRuleService {
 	 *
 	 * @throws UnreadableRuleException When a condition cannot be evaluated.
 	 *
-	 * @spec openspec/changes/publication-inspection-and-the-national-indexes/specs/publication-inspection-and-the-national-indexes/spec.md#requirement-a-record-type-is-readable-without-an-account-with-the-visible-parts-chosen-req-pin-101
+	 * @spec openspec/specs/publication-inspection-and-the-national-indexes/spec.md#requirement-a-record-type-is-readable-without-an-account-with-the-visible-parts-chosen-req-pin-101
 	 */
 	public function publishes(array $record, array $rule): bool {
 		if ((bool)($rule['enabled'] ?? false) === false) {
@@ -198,7 +207,6 @@ class PublicationRuleService {
 		}
 
 		return true;
-
 	}//end publishes()
 
 	/**
@@ -213,7 +221,7 @@ class PublicationRuleService {
 	 *
 	 * @return array<string, mixed> The properties the set allows, and no others.
 	 *
-	 * @spec openspec/changes/publication-inspection-and-the-national-indexes/specs/publication-inspection-and-the-national-indexes/spec.md#requirement-a-record-type-is-readable-without-an-account-with-the-visible-parts-chosen-req-pin-101
+	 * @spec openspec/specs/publication-inspection-and-the-national-indexes/spec.md#requirement-a-record-type-is-readable-without-an-account-with-the-visible-parts-chosen-req-pin-101
 	 */
 	public function projectForAnonymous(array $record, array $rule): array {
 		$allowed = ($rule['anonymousProperties'] ?? []);
@@ -234,8 +242,13 @@ class PublicationRuleService {
 			$projected['publicationText'] = $publicationText;
 		}
 
-		return $projected;
+		// REQ-CVS-003: a record the rule publishes is filed under the rule's category.
+		$category = self::categoryOf(rule: $rule);
+		if ($category !== null) {
+			$projected['wooCategory'] = $category;
+		}
 
+		return $projected;
 	}//end projectForAnonymous()
 
 	/**
@@ -257,7 +270,7 @@ class PublicationRuleService {
 	 *     sampleSize: integer
 	 * }
 	 *
-	 * @spec openspec/changes/publication-inspection-and-the-national-indexes/specs/publication-inspection-and-the-national-indexes/spec.md#requirement-a-record-type-is-readable-without-an-account-with-the-visible-parts-chosen-req-pin-101
+	 * @spec openspec/specs/publication-inspection-and-the-national-indexes/spec.md#requirement-a-record-type-is-readable-without-an-account-with-the-visible-parts-chosen-req-pin-101
 	 */
 	public function preview(array $rule, array $sample): array {
 		$validation = $this->validateRule(rule: $rule);
@@ -279,34 +292,65 @@ class PublicationRuleService {
 		$asSaved = $rule;
 		$asSaved['enabled'] = true;
 
+		return ['valid' => true, 'errors' => []] + $this->sampleOutcome(rule: $asSaved, sample: $sample);
+
+	}//end preview()
+
+	/**
+	 * What a rule publishes of a sample: the anonymous view of each record it
+	 * publishes, how many it does not, and every property it exposes.
+	 *
+	 * @param array<string, mixed> $rule The rule, as it would be saved.
+	 * @param array<int, array<string, mixed>> $sample A sample of existing records.
+	 *
+	 * @return array{
+	 *     wouldPublish: array<int, array<string, mixed>>,
+	 *     wouldNotPublish: integer,
+	 *     exposedProperties: array<int, string>,
+	 *     sampleSize: integer
+	 * }
+	 */
+	private function sampleOutcome(array $rule, array $sample): array {
 		$wouldPublish = [];
 		$wouldNot = 0;
-		$exposed = [];
-
 		foreach ($sample as $record) {
-			if ($this->publishes(record: $record, rule: $asSaved) === false) {
+			if ($this->publishes(record: $record, rule: $rule) === false) {
 				$wouldNot++;
 				continue;
 			}
 
-			$projected = $this->projectForAnonymous(record: $record, rule: $asSaved);
-			$wouldPublish[] = $projected;
+			$wouldPublish[] = $this->projectForAnonymous(record: $record, rule: $rule);
+		}
+
+		// REQ-CVS-003: each record is shown with the category it would be filed under.
+		$label = self::categoryLabel(code: (string)self::categoryOf(rule: $rule));
+
+		return [
+			'wouldPublish' => array_map(static fn (array $view): array => $view + ['wooCategoryLabel' => $label], $wouldPublish),
+			'wouldNotPublish' => $wouldNot,
+			'exposedProperties' => $this->exposedProperties(projections: $wouldPublish),
+			'sampleSize' => count($sample),
+		];
+	}//end sampleOutcome()
+
+	/**
+	 * Every property the anonymous views expose, once, sorted.
+	 *
+	 * @param array<int, array<string, mixed>> $projections The anonymous views.
+	 *
+	 * @return array<int, string> The properties.
+	 */
+	private function exposedProperties(array $projections): array {
+		$exposed = [];
+		foreach ($projections as $projected) {
 			$exposed = array_merge($exposed, array_keys($projected));
 		}
 
 		$exposed = array_values(array_unique($exposed));
 		sort($exposed);
 
-		return [
-			'valid' => true,
-			'errors' => [],
-			'wouldPublish' => $wouldPublish,
-			'wouldNotPublish' => $wouldNot,
-			'exposedProperties' => $exposed,
-			'sampleSize' => count($sample),
-		];
-
-	}//end preview()
+		return $exposed;
+	}//end exposedProperties()
 
 	/**
 	 * The anonymous view of a list of records, with anything unpublished removed.
@@ -321,7 +365,7 @@ class PublicationRuleService {
 	 *
 	 * @return array<int, array<string, mixed>> The anonymous views.
 	 *
-	 * @spec openspec/changes/publication-inspection-and-the-national-indexes/specs/publication-inspection-and-the-national-indexes/spec.md#requirement-the-public-searches-published-information-in-plain-words-req-pin-111
+	 * @spec openspec/specs/publication-inspection-and-the-national-indexes/spec.md#requirement-the-public-searches-published-information-in-plain-words-req-pin-111
 	 */
 	public function projectList(array $records, array $rulesByType): array {
 		$projected = [];
@@ -351,7 +395,6 @@ class PublicationRuleService {
 		}
 
 		return $projected;
-
 	}//end projectList()
 
 	/**
@@ -366,7 +409,7 @@ class PublicationRuleService {
 	 *
 	 * @return array<int, array<string, mixed>> The matching anonymous views.
 	 *
-	 * @spec openspec/changes/publication-inspection-and-the-national-indexes/specs/publication-inspection-and-the-national-indexes/spec.md#requirement-the-public-searches-published-information-in-plain-words-req-pin-111
+	 * @spec openspec/specs/publication-inspection-and-the-national-indexes/spec.md#requirement-the-public-searches-published-information-in-plain-words-req-pin-111
 	 */
 	public function searchPublic(array $records, array $rulesByType, string $terms): array {
 		$needle = trim(mb_strtolower($terms));
@@ -396,7 +439,7 @@ class PublicationRuleService {
 	 *
 	 * @return array<string, array<string, mixed>> The rules keyed by record type.
 	 *
-	 * @spec openspec/changes/publication-inspection-and-the-national-indexes/specs/publication-inspection-and-the-national-indexes/spec.md#requirement-a-record-type-is-readable-without-an-account-with-the-visible-parts-chosen-req-pin-101
+	 * @spec openspec/specs/publication-inspection-and-the-national-indexes/spec.md#requirement-a-record-type-is-readable-without-an-account-with-the-visible-parts-chosen-req-pin-101
 	 */
 	public function indexByRecordType(array $rules): array {
 		$indexed = [];
@@ -410,6 +453,5 @@ class PublicationRuleService {
 		}
 
 		return $indexed;
-
 	}//end indexByRecordType()
 }//end class

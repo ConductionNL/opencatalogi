@@ -32,8 +32,8 @@ class PublicationLinkerTest extends TestCase {
 	/**
 	 * A linker over a config holding `$values`, a site on a port, and portaliq installed or not.
 	 *
-	 * @param array<string, string> $values    The opencatalogi app config.
-	 * @param bool                  $portaliq  Whether portaliq is installed.
+	 * @param array<string, string> $values The opencatalogi app config.
+	 * @param bool $portaliq Whether portaliq is installed.
 	 *
 	 * @return PublicationLinker
 	 */
@@ -43,7 +43,7 @@ class PublicationLinkerTest extends TestCase {
 			fn (string $app, string $key, string $default = ''): string => $values[$key] ?? $default
 		);
 		$urls = $this->createMock(IURLGenerator::class);
-		$urls->method('getAbsoluteURL')->willReturnCallback(fn (string $path): string => 'http://localhost:8080'.$path);
+		$urls->method('getAbsoluteURL')->willReturnCallback(fn (string $path): string => 'http://localhost:8080' . $path);
 		$apps = $this->createMock(IAppManager::class);
 		$apps->method('isInstalled')->willReturnCallback(fn (string $app): bool => $app === 'portaliq' && $portaliq);
 
@@ -77,6 +77,43 @@ class PublicationLinkerTest extends TestCase {
 		$this->assertSame(
 			'http://localhost:8080/index.php/apps/opencatalogi/api/woo/pub-1',
 			$this->linker(values: ['publication_url_catalog' => 'woo'], portaliq: false)->url(id: 'pub-1')
+		);
+	}
+
+	/**
+	 * A blank catalogue setting falls back to the `publications` catalogue the app ships.
+	 */
+	public function testABlankCatalogueFallsBackToTheShippedCatalogue(): void {
+		$this->assertSame(
+			'http://localhost:8080/index.php/apps/opencatalogi/api/publications/pub%2F1',
+			$this->linker(values: ['publication_url_catalog' => '  ', 'publication_url_template' => 'https://x/no-placeholder'], portaliq: false)->url(id: 'pub/1')
+		);
+	}
+
+	/**
+	 * REQ-PTS-001: publicUrl() is empty when no template, no portaliq and an empty default catalogue leave no public page.
+	 */
+	public function testPublicUrlIsEmptyWhenNoPublicPageCanBeBuilt(): void {
+		$this->assertSame('', $this->linker(values: ['publication_url_catalog' => ' '], portaliq: false)->publicUrl(id: 'pub-1'));
+		$this->assertSame('', $this->linker(values: ['publication_url_catalog' => '', 'publication_url_template' => 'https://x/no-placeholder'], portaliq: false)->publicUrl(id: 'pub-1'));
+		$this->assertSame('', $this->linker(values: [], portaliq: true)->publicUrl(id: ''));
+	}
+
+	/**
+	 * REQ-PTS-001: otherwise publicUrl() is the same link url() builds.
+	 */
+	public function testPublicUrlFollowsUrlWhenAPageExists(): void {
+		$this->assertSame(
+			'https://open.gemeente.nl/publicaties/pub-1',
+			$this->linker(values: ['publication_url_template' => 'https://open.gemeente.nl/publicaties/{id}', 'publication_url_catalog' => ''], portaliq: false)->publicUrl(id: 'pub-1')
+		);
+		$this->assertSame(
+			'http://localhost:8080/index.php/apps/portaliq/site?route=/publicatie/pub-1',
+			$this->linker(values: ['publication_url_catalog' => ''], portaliq: true)->publicUrl(id: 'pub-1')
+		);
+		$this->assertSame(
+			'http://localhost:8080/index.php/apps/opencatalogi/api/publications/pub-1',
+			$this->linker(values: [], portaliq: false)->publicUrl(id: 'pub-1')
 		);
 	}
 }

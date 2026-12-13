@@ -30,6 +30,8 @@ declare(strict_types=1);
 
 namespace OCA\OpenCatalogi\Service\Publication;
 
+use OCA\OpenCatalogi\Contract\PublicationRightsInterface;
+use OCA\OpenCatalogi\Service\PermissionQuestion;
 use OCA\OpenCatalogi\Service\ServiceCatalogueService;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
@@ -39,22 +41,36 @@ use Psr\Log\LoggerInterface;
  *
  * @spec openspec/specs/publications/spec.md#requirement-an-editor-publishes-or-withdraws-a-publication-in-one-action-req-ppw-002
  */
-class PublicationRights {
+class PublicationRights implements PublicationRightsInterface {
 
 	/**
 	 * Constructor.
 	 *
-	 * @param ContainerInterface      $container Server container, for OpenRegister's schema mapper.
-	 * @param ServiceCatalogueService $objects   The OpenRegister reader.
-	 * @param LoggerInterface         $logger    Logger.
+	 * @param ContainerInterface $container Server container, for OpenRegister's schema mapper.
+	 * @param ServiceCatalogueService $objects The OpenRegister reader.
+	 * @param LoggerInterface $logger Logger.
+	 * @param PublishRight|null $publishRight The publish right: publishers and administrators only. Without it nobody may publish.
 	 */
 	public function __construct(
 		private readonly ContainerInterface $container,
 		private readonly ServiceCatalogueService $objects,
 		private readonly LoggerInterface $logger,
+		private readonly ?PublishRight $publishRight=null,
 	) {
 
 	}//end __construct()
+
+	/**
+	 * Whether the current user may publish and withdraw: a publisher or an
+	 * administrator. Fails closed when the publish right is not wired.
+	 *
+	 * @return boolean
+	 *
+	 * @spec openspec/changes/archive/2026-11-24-operations-publish-rights/specs/publications/spec.md#requirement-the-publish-endpoints-refuse-a-caller-without-the-right-req-opr-003
+	 */
+	public function mayPublish(): bool {
+		return $this->publishRight?->mayPublish() === true;
+	}//end mayPublish()
 
 	/**
 	 * Whether the current user may update this publication.
@@ -76,12 +92,8 @@ class PublicationRights {
 				$owner = null;
 			}
 
-			return $this->objects->getObjectService()->getPermissionHandler()->hasPermission(
-				schema: $schema,
-				action: 'update',
-				objectOwner: $owner,
-				object: $publication
-			);
+			$question = (new PermissionQuestion(schema: $schema, action: 'update'))->askedBy(userId: null, objectOwner: $owner)->about(object: $publication);
+			return $question->answerOf(handler: $this->objects->getObjectService()->getPermissionHandler());
 		} catch (\Throwable $e) {
 			$this->logger->warning('[PublicationRights] The update right could not be checked: ' . $e->getMessage());
 			return false;

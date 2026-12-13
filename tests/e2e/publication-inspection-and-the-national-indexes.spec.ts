@@ -19,15 +19,15 @@
  * registers were never configured on this instance: run the setup wizard, or
  * POST to /api/settings/load. That is the app refusing correctly, not failing.
  *
- * @e2e openspec/changes/publication-inspection-and-the-national-indexes/specs/publication-inspection-and-the-national-indexes/spec.md#scenario-a-property-outside-the-set-is-absent-from-the-api
- * @e2e openspec/changes/publication-inspection-and-the-national-indexes/specs/publication-inspection-and-the-national-indexes/spec.md#scenario-a-rule-is-previewed-before-it-is-saved
- * @e2e openspec/changes/publication-inspection-and-the-national-indexes/specs/publication-inspection-and-the-national-indexes/spec.md#scenario-a-decision-without-a-publication-date-is-refused
- * @e2e openspec/changes/publication-inspection-and-the-national-indexes/specs/publication-inspection-and-the-national-indexes/spec.md#scenario-the-response-date-is-computed-not-typed
- * @e2e openspec/changes/publication-inspection-and-the-national-indexes/specs/publication-inspection-and-the-national-indexes/spec.md#scenario-the-link-works-inside-the-window
- * @e2e openspec/changes/publication-inspection-and-the-national-indexes/specs/publication-inspection-and-the-national-indexes/spec.md#scenario-the-link-stops-when-the-window-closes
- * @e2e openspec/changes/publication-inspection-and-the-national-indexes/specs/publication-inspection-and-the-national-indexes/spec.md#scenario-an-unacknowledged-withdrawal-is-not-done
- * @e2e openspec/changes/publication-inspection-and-the-national-indexes/specs/publication-inspection-and-the-national-indexes/spec.md#scenario-the-app-holds-no-transport
- * @e2e openspec/changes/publication-inspection-and-the-national-indexes/specs/publication-inspection-and-the-national-indexes/spec.md#scenario-search-respects-the-anonymous-set
+ * @e2e openspec/specs/publication-inspection-and-the-national-indexes/spec.md#scenario-a-property-outside-the-set-is-absent-from-the-api
+ * @e2e openspec/specs/publication-inspection-and-the-national-indexes/spec.md#scenario-a-rule-is-previewed-before-it-is-saved
+ * @e2e openspec/specs/publication-inspection-and-the-national-indexes/spec.md#scenario-a-decision-without-a-publication-date-is-refused
+ * @e2e openspec/specs/publication-inspection-and-the-national-indexes/spec.md#scenario-the-response-date-is-computed-not-typed
+ * @e2e openspec/specs/publication-inspection-and-the-national-indexes/spec.md#scenario-the-link-works-inside-the-window
+ * @e2e openspec/specs/publication-inspection-and-the-national-indexes/spec.md#scenario-the-link-stops-when-the-window-closes
+ * @e2e openspec/specs/publication-inspection-and-the-national-indexes/spec.md#scenario-an-unacknowledged-withdrawal-is-not-done
+ * @e2e openspec/specs/publication-inspection-and-the-national-indexes/spec.md#scenario-the-app-holds-no-transport
+ * @e2e openspec/specs/publication-inspection-and-the-national-indexes/spec.md#scenario-search-respects-the-anonymous-set
  */
 import type { APIRequestContext } from '@playwright/test'
 
@@ -52,6 +52,49 @@ async function anonymous(baseURL: string): Promise<APIRequestContext> {
 	return await request.newContext({ baseURL, storageState: undefined })
 }
 
+/**
+ * A real, published publication to take down. The depublish endpoint refuses an
+ * id it cannot find (404 publication-not-found) and one it cannot take down, so
+ * the withdrawal tests start from a publication that went through the lifecycle.
+ *
+ * @param admin The signed-in request context.
+ * @param label A word for the title.
+ * @return The publication id.
+ */
+async function publishedPublication(
+	admin: APIRequestContext,
+	label: string,
+): Promise<string> {
+	const created = await admin.post(
+		'/index.php/apps/openregister/api/objects/publication/publication',
+		{
+			data: {
+				title: `E2E depublish ${label} ${Date.now().toString(36)}`,
+				summary:
+					'Published to be taken down by the national-channels e2e tests.',
+				description:
+					'Created by publication-inspection-and-the-national-indexes.spec.ts.',
+			},
+		},
+	)
+	expect(created.ok(), `create: ${await created.text()}`).toBe(true)
+	const id = String((await created.json()).id)
+	for (const action of ['submit', 'approve']) {
+		const moved = await admin.post(
+			`/index.php/apps/openregister/api/objects/${id}/transition`,
+			{
+				data: { action, data: {} },
+			},
+		)
+		expect(moved.ok(), `${action}: ${await moved.text()}`).toBe(true)
+	}
+	const published = await admin.post(`${API_BASE}/publications/${id}/publish`, {
+		data: { confirmNoDocuments: true },
+	})
+	expect(published.ok(), `publish: ${await published.text()}`).toBe(true)
+	return id
+}
+
 /** A besluit with a property no anonymous reader may read. */
 const RECORD_WITH_A_SECRET = {
 	'@type': 'besluit',
@@ -65,6 +108,8 @@ const RECORD_WITH_A_SECRET = {
 /** The rule that publishes it, exposing only the title and the date. */
 const NARROW_RULE = {
 	recordType: 'besluit',
+	// A rule names the Woo information category its publications go under.
+	wooCategory: 'infocat016',
 	enabled: true,
 	anonymousProperties: ['title', 'publicationDate'],
 	conditions: [{ property: 'status', operator: 'equals', value: 'definitief' }],
@@ -300,7 +345,9 @@ test.describe('The national channels', () => {
 	}) => {
 		const response = await admin.post(`${API_BASE}/publications/depublish`, {
 			data: {
-				publication: { id: 'e2e-p1' },
+				publication: {
+					id: await publishedPublication(admin, 'outstanding'),
+				},
 				reason: 'E2E: publicatiefout.',
 				channels: ['national-woo-index'],
 			},
@@ -345,7 +392,9 @@ test.describe('The national channels', () => {
 	}) => {
 		const made = await admin.post(`${API_BASE}/publications/depublish`, {
 			data: {
-				publication: { id: 'e2e-p-ack' },
+				publication: {
+					id: await publishedPublication(admin, 'acknowledged'),
+				},
 				reason: 'E2E: publicatiefout.',
 				channels: ['local-channel'],
 			},
@@ -384,7 +433,9 @@ test.describe('The national channels', () => {
 	}) => {
 		const made = await admin.post(`${API_BASE}/publications/depublish`, {
 			data: {
-				publication: { id: 'e2e-p-ack2' },
+				publication: {
+					id: await publishedPublication(admin, 'unknown-channel'),
+				},
 				reason: 'E2E: publicatiefout.',
 				channels: ['local-channel'],
 			},

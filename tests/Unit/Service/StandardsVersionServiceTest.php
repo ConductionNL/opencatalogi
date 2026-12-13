@@ -1,5 +1,10 @@
 <?php
 
+/**
+ * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
+ * SPDX-License-Identifier: EUPL-1.2
+ */
+
 declare(strict_types=1);
 
 namespace Unit\Service;
@@ -89,6 +94,7 @@ HTML;
 
 	public function testDiwooVersionIsNullWhenThePublisherStatesNone(): void {
 		$this->assertNull(StandardsVersionService::parseDiwooVersion('<p>niets hier</p>'));
+		$this->assertNull(StandardsVersionService::parseDiwooVersion('<p>De huidige versie wordt binnenkort bekendgemaakt.</p>'));
 	}
 
 	public function testDcatVersionIgnoresConsultationRounds(): void {

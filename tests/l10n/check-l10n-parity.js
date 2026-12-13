@@ -2,6 +2,9 @@
 /**
  * l10n translation-PARITY gate.
  *
+ * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
+ * SPDX-License-Identifier: EUPL-1.2
+ *
  * Guards that every REQUIRED locale carries a real translation for every
  * English source key. Without this, a new English string ships and the other
  * languages silently fall back to English with a green pipeline — the app
@@ -12,7 +15,7 @@
  *
  * For BOTH translation sets that exist in the app:
  *   • frontend  l10n/en.js   (OC.L10N.register)  -> l10n/<locale>.js
- *   • backend   l10n/en.json ({ translations })  -> l10n/<locale>.json
+ *   • backend   l10n/source/en.json ({ translations }) -> l10n/source/<locale>.json
  * it asserts, for every required locale:
  *   1. the locale file exists,
  *   2. it contains every key present in the English source (no MISSING keys),
@@ -30,9 +33,6 @@
  * Exit codes:
  *   0  every required locale is at full parity for every existing source set
  *   1  one or more locales are missing keys, missing files, or empty values
- *
- * SPDX-License-Identifier: EUPL-1.2
- * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  */
 
 'use strict'
@@ -98,17 +98,31 @@ function isEmpty (v) {
 	return typeof v !== 'string' || v.trim() === ''
 }
 
+/**
+ * The frontend English source: en.js leaves out the entries that map a string
+ * to itself (scripts/build-l10n-js.js), so its keys are source/en.json's plus en.js's.
+ * Read from en.js alone, every locale .js would be checked against one key.
+ */
+function loadFrontendSource (file) {
+	const json = path.join(L10N_DIR, 'source', 'en.json')
+	return { ...(fs.existsSync(json) ? loadJsonSet(json) : {}), ...loadJs(file) }
+}
+
 const sets = [
 	{
 		kind: 'frontend (.js)',
 		enFile: path.join(L10N_DIR, 'en.js'),
 		file: (loc) => path.join(L10N_DIR, `${loc}.js`),
 		load: loadJs,
+		loadSource: loadFrontendSource,
 	},
 	{
+		// The source catalogues: scripts/build-l10n-js.js generates the
+		// server's l10n/<locale>.json from them (backend keys only), so the
+		// set keeps its name.
 		kind: 'backend (.json)',
-		enFile: path.join(L10N_DIR, 'en.json'),
-		file: (loc) => path.join(L10N_DIR, `${loc}.json`),
+		enFile: path.join(L10N_DIR, 'source', 'en.json'),
+		file: (loc) => path.join(L10N_DIR, 'source', `${loc}.json`),
 		load: loadJsonSet,
 	},
 ]
@@ -121,7 +135,7 @@ for (const set of sets) {
 		continue // this app does not ship this translation set
 	}
 	checkedSets++
-	const enKeys = Object.keys(set.load(set.enFile))
+	const enKeys = Object.keys((set.loadSource || set.load)(set.enFile))
 	for (const loc of REQUIRED) {
 		const locFile = set.file(loc)
 		if (!fs.existsSync(locFile)) {

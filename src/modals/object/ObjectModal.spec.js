@@ -9,6 +9,7 @@
 import { mount } from '@vue/test-utils'
 import ObjectModal from './ObjectModal.vue'
 
+jest.mock('@nextcloud/auth', () => ({ getRequestToken: () => 'test-request-token' }))
 jest.mock('@codemirror/lang-json', () => ({
 	json: () => ({}),
 	jsonParseLinter: () => () => [],
@@ -74,5 +75,68 @@ describe('ObjectModal schema dropdown', () => {
 			.map((li) => li.text())
 
 		expect(labels).toEqual(['Alpha', 'beta', 'Schema 2', 'Schema 10'])
+	})
+})
+
+describe('ObjectModal and the fields required to publish', () => {
+	// publication-required-at-publish REQ-PRP-003: the hint follows the schema's lifecycle.
+	it('marks the fields the lifecycle requires in state published', () => {
+		const schema = {
+			properties: {
+				title: { type: 'string' },
+				summary: { type: 'string' },
+				description: { type: 'string' },
+			},
+			'x-openregister-lifecycle': {
+				states: {
+					published: {
+						fields: {
+							required: [
+								{
+									fields: [
+										'summary',
+										'description',
+										'organization',
+									],
+								},
+							],
+						},
+					},
+				},
+			},
+		}
+		expect(
+			ObjectModal.computed.requiredToPublish.call({
+				fullSelectedSchema: schema,
+			}),
+		).toEqual(['summary', 'description', 'organization'])
+	})
+
+	it('marks nothing when the schema declares no rule', () => {
+		expect(
+			ObjectModal.computed.requiredToPublish.call({
+				fullSelectedSchema: { properties: {} },
+			}),
+		).toEqual([])
+		expect(
+			ObjectModal.computed.requiredToPublish.call({
+				fullSelectedSchema: undefined,
+			}),
+		).toEqual([])
+	})
+})
+
+describe('ObjectModal and the licence field', () => {
+	it('offers the licence picker for a field that takes the EU licences list', () => {
+		const { isLicenceField } = ObjectModal.methods
+		expect(isLicenceField({ type: 'string', 'x-value-list': 'licence' })).toBe(
+			true,
+		)
+		expect(isLicenceField({ type: 'string', format: 'uri' })).toBe(false)
+		expect(isLicenceField(undefined)).toBe(false)
+	})
+
+	it('registers the picker it renders', () => {
+		expect(Object.keys(ObjectModal.components)).toContain('LicencePicker')
 	})
 })

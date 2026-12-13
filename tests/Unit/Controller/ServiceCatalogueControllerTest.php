@@ -29,7 +29,9 @@ use OCA\OpenCatalogi\Controller\ServiceCatalogueController;
 use OCA\OpenCatalogi\Service\CaseTypeCatalogueService;
 use OCA\OpenCatalogi\Service\Catalogue\CatalogueUnreadableException;
 use OCA\OpenCatalogi\Service\Catalogue\ExternalCatalogueUnreachableException;
+use OCA\OpenCatalogi\Service\OpenRegisterLookup;
 use OCA\OpenCatalogi\Service\ServiceCatalogueService;
+use OCP\App\IAppManager;
 use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\JSONResponse;
 use OCP\IAppConfig;
@@ -39,6 +41,8 @@ use OCP\IUserSession;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
+use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
+use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 
 /**
  * Unit tests for ServiceCatalogueController.
@@ -98,7 +102,7 @@ class ServiceCatalogueControllerTest extends TestCase {
 			'opencatalogi',
 			$this->request,
 			$this->config,
-			$this->container,
+			new OpenRegisterLookup($this->container, $this->createMock(IAppManager::class)),
 			$this->l10n,
 			$this->catalogueService,
 			$this->caseTypeService
@@ -160,6 +164,28 @@ class ServiceCatalogueControllerTest extends TestCase {
 	}//end testAnUnavailableEntryIsServedRatherThanDropped()
 
 	/**
+	 * The entries are answered again as `results`, the list a list page reads,
+	 * each with its availability.
+	 */
+	public function testTheEntriesAreAnsweredAsResultsWithTheirAvailability(): void {
+		$this->request->method('getParams')->willReturn(['_page' => 1, '_limit' => 20]);
+		$entries = [
+			['id' => 'a', 'title' => 'Parkeervergunning voor bewoners', 'available' => true],
+			['id' => 'b', 'title' => 'Afvalcontainer voor inwoners', 'available' => false, 'unavailableReason' => 'unpublished-case-type'],
+		];
+		$this->catalogueService->method('readCatalogue')->willReturn(
+			['entries' => $entries, 'groups' => [], 'unavailable' => 1, 'total' => 2]
+		);
+
+		$data = $this->controller->index()->getData();
+
+		$this->assertSame($entries, $data['results']);
+		$this->assertSame(2, $data['total']);
+		$this->assertFalse($data['results'][1]['available']);
+
+	}//end testTheEntriesAreAnsweredAsResultsWithTheirAvailability()
+
+	/**
 	 * The national catalogue we could not ask is reported as unreachable.
 	 *
 	 * A 200 with an empty body here is the reading that sends an administrator
@@ -204,10 +230,14 @@ class ServiceCatalogueControllerTest extends TestCase {
 	public function testAPublishedCaseTypeIsAnsweredWithItsLinks(): void {
 		$definition = ['identifier' => 'vergunning', 'title' => 'Vergunning', 'published' => true];
 		$objectService = new class($definition) {
-			public function __construct(private readonly array $definition) {
+			public function __construct(
+				private readonly array $definition,
+			) {
 			}
 
-			public function find(string $id, string $register, string $schema): array {
+			public function find(string $id, ?ObjectFindOptions $options = null, bool $_rbac = true, bool $_multitenancy = true): array {
+				$register = $options?->register;
+				$schema = $options?->schema;
 				return $this->definition;
 			}
 		};
@@ -248,8 +278,8 @@ class ServiceCatalogueControllerTest extends TestCase {
 	 * endpoints must not have, so the saves are observable rather than
 	 * discarded.
 	 *
-	 * @param array<string, mixed> $stored  The object `find()` answers with.
-	 * @param array<int, mixed>    $results The rows `searchObjects()` answers with.
+	 * @param array<string, mixed> $stored The object `find()` answers with.
+	 * @param array<int, mixed> $results The rows `searchObjects()` answers with.
 	 *
 	 * @return object The stand-in.
 	 */
@@ -270,13 +300,18 @@ class ServiceCatalogueControllerTest extends TestCase {
 			public array $queries = [];
 
 			/**
-			 * @param array<string, mixed> $stored  The object to answer with.
-			 * @param array<int, mixed>    $results The search rows.
+			 * @param array<string, mixed> $stored The object to answer with.
+			 * @param array<int, mixed> $results The search rows.
 			 */
-			public function __construct(private array $stored, private array $results) {
+			public function __construct(
+				private array $stored,
+				private array $results,
+			) {
 			}
 
-			public function find(string $id, string $register, string $schema): array {
+			public function find(string $id, ?ObjectFindOptions $options = null, bool $_rbac = true, bool $_multitenancy = true): array {
+				$register = $options?->register;
+				$schema = $options?->schema;
 				if ($this->stored === []) {
 					throw new \RuntimeException('no such object: ' . $id);
 				}
@@ -297,17 +332,20 @@ class ServiceCatalogueControllerTest extends TestCase {
 
 			/**
 			 * @param array<string, mixed> $object The object to store.
-			 * @param array<int, string>   $extend Unused here.
+			 * @param array<int, string> $extend Unused here.
 			 *
 			 * @return array<string, mixed> The stored object.
 			 */
 			public function saveObject(
 				array $object,
-				array $extend = [],
-				string $register = '',
-				string $schema = '',
-				string $uuid = '',
+				ObjectSaveOptions $options = new ObjectSaveOptions(),
+				bool $_rbac = true,
+				bool $_multitenancy = true
 			): array {
+				$extend = $options->extend ?? [];
+				$register = $options->target->register ?? '';
+				$schema = $options->target->schema ?? '';
+				$uuid = $options->uuid ?? '';
 				if ($uuid !== '') {
 					$object['id'] = $uuid;
 				}
@@ -377,6 +415,53 @@ class ServiceCatalogueControllerTest extends TestCase {
 		$this->assertSame([], $store->saved);
 
 	}//end testAPreviewOfADefinitionThatWasNeverImportedIsRefused()
+
+	/**
+	 * A definition that does not exist answers 404 on a preview, and nothing is asked of the source.
+	 */
+	public function testAPreviewOfAMissingDefinitionAnswers404(): void {
+		$objects = $this->createMock(\OCA\OpenRegister\Service\ObjectService::class);
+		$objects->method('find')->willThrowException(new \OCP\AppFramework\Db\DoesNotExistException('gone'));
+		$this->catalogueService->method('getObjectService')->willReturn($objects);
+		$this->caseTypeService->expects($this->never())->method('diffAgainstSource');
+
+		$response = $this->controller->previewResync('gone');
+
+		$this->assertSame(Http::STATUS_NOT_FOUND, $response->getStatus());
+		$this->assertSame('not-found', $response->getData()['error']);
+
+	}//end testAPreviewOfAMissingDefinitionAnswers404()
+
+	/**
+	 * Without a configured case type register an import answers 503 before the source is asked.
+	 */
+	public function testAnImportWithoutAConfiguredRegisterAnswers503(): void {
+		$this->importParameters();
+		$config = $this->createMock(IAppConfig::class);
+		$config->method('getValueString')->willReturnCallback(
+			static fn (string $app, string $key, string $default = ''): string => ($key === 'cors_allowed_origins' ? '*' : '')
+		);
+		$container = $this->createMock(ContainerInterface::class);
+		$container->method('get')->willReturnCallback(
+			static fn (string $id) => ($id === IAppConfig::class ? $config : throw new \RuntimeException('not available: ' . $id))
+		);
+		$this->caseTypeService->expects($this->never())->method('importDefinition');
+		$controller = new ServiceCatalogueController(
+			'opencatalogi',
+			$this->request,
+			$config,
+			new OpenRegisterLookup($container, $this->createMock(IAppManager::class)),
+			$this->l10n,
+			$this->catalogueService,
+			$this->caseTypeService
+		);
+
+		$response = $controller->importCaseType();
+
+		$this->assertSame(Http::STATUS_SERVICE_UNAVAILABLE, $response->getStatus());
+		$this->assertSame('register_not_configured', $response->getData()['error']);
+
+	}//end testAnImportWithoutAConfiguredRegisterAnswers503()
 
 	/**
 	 * The preview hands back the difference and writes nothing.
@@ -465,6 +550,112 @@ class ServiceCatalogueControllerTest extends TestCase {
 		$this->assertSame([], $store->saved);
 
 	}//end testApplyingAResyncToADefinitionThatWasNeverImportedWritesNothing()
+
+	/**
+	 * The request parameters of an import that names its source.
+	 *
+	 * @return void
+	 */
+	private function importParameters(): void {
+		$this->request->method('getParam')->willReturnCallback(
+			static function (string $key, $default = null) {
+				return match ($key) {
+					'sourceId' => ' i-navigator ',
+					'externalId' => 'verhuizing',
+					default => $default,
+				};
+			}
+		);
+
+	}//end importParameters()
+
+	/**
+	 * An imported definition is stored once, with its source trimmed, and answered 201.
+	 *
+	 * @return void
+	 */
+	public function testAnImportedDefinitionIsStoredAndAnswered201(): void {
+		$this->importParameters();
+		$store = $this->objectStore();
+		$this->catalogueService->method('getObjectService')->willReturn($store);
+		$this->caseTypeService->expects($this->once())->method('importDefinition')
+			->with('i-navigator', 'verhuizing')
+			->willReturn(['identifier' => 'verhuizing', 'source' => ['sourceId' => 'i-navigator']]);
+
+		$response = $this->controller->importCaseType();
+
+		$this->assertSame(expected: Http::STATUS_CREATED, actual: $response->getStatus());
+		$this->assertSame(expected: 'verhuizing', actual: $response->getData()['identifier']);
+		$this->assertCount(expectedCount: 1, haystack: $store->saved);
+
+	}//end testAnImportedDefinitionIsStoredAndAnswered201()
+
+	/**
+	 * A definition read from its source but not stored answers 503, never 201.
+	 *
+	 * @return void
+	 */
+	public function testAnImportThatCannotBeStoredAnswers503(): void {
+		$this->importParameters();
+		$this->caseTypeService->method('importDefinition')->willReturn(['identifier' => 'verhuizing']);
+		$this->catalogueService->method('getObjectService')
+			->willThrowException(new CatalogueUnreadableException('OpenRegister is unavailable'));
+
+		$response = $this->controller->importCaseType();
+
+		$this->assertSame(expected: Http::STATUS_SERVICE_UNAVAILABLE, actual: $response->getStatus());
+		$this->assertSame(expected: 'catalogue-unreadable', actual: $response->getData()['error']);
+		$this->assertSame(expected: 'The definition was read but could not be stored.', actual: $response->getData()['message']);
+
+	}//end testAnImportThatCannotBeStoredAnswers503()
+
+	/**
+	 * An unknown case type answers 404 with the CORS headers a public read carries.
+	 *
+	 * @return void
+	 */
+	public function testAnUnknownCaseTypeAnswers404WithCors(): void {
+		$this->request->method('getHeader')->willReturn('https://portal.example.org');
+		$this->catalogueService->method('getObjectService')->willReturn($this->objectStore());
+
+		$response = $this->controller->caseType('unknown');
+
+		$this->assertSame(expected: Http::STATUS_NOT_FOUND, actual: $response->getStatus());
+		$this->assertSame(expected: 'not-found', actual: $response->getData()['error']);
+		$this->assertArrayHasKey(key: 'Access-Control-Allow-Origin', array: $response->getHeaders());
+
+	}//end testAnUnknownCaseTypeAnswers404WithCors()
+
+	/**
+	 * An `accepted` that is not a list accepts nothing, rather than failing.
+	 *
+	 * @return void
+	 */
+	public function testAnAcceptedThatIsNotAListAcceptsNothing(): void {
+		$store = $this->objectStore(
+			stored: ['identifier' => 'vergunning', 'source' => ['sourceId' => 'vng', 'externalId' => 'ext-1']]
+		);
+		$this->catalogueService->method('getObjectService')->willReturn($store);
+		$this->request->method('getParam')->willReturnCallback(
+			static function (string $key, $default = null) {
+				if ($key === 'accepted') {
+					return 'title';
+				}
+
+				return $default;
+			}
+		);
+		$this->caseTypeService->method('diffAgainstSource')->willReturn(['changed' => ['title']]);
+		$this->caseTypeService->expects($this->once())->method('applyResync')
+			->with($this->anything(), $this->anything(), [])
+			->willReturn(['identifier' => 'vergunning']);
+
+		$response = $this->controller->applyResync('vergunning');
+
+		$this->assertSame(expected: Http::STATUS_OK, actual: $response->getStatus());
+		$this->assertSame(expected: 'vergunning', actual: $store->saved[0]['id']);
+
+	}//end testAnAcceptedThatIsNotAListAcceptsNothing()
 
 	/**
 	 * The preflight answers the browser without touching the catalogue.

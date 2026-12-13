@@ -26,7 +26,7 @@
  *
  * @link https://www.OpenCatalogi.nl
  *
- * @spec openspec/changes/publication-inspection-and-the-national-indexes/specs/publication-inspection-and-the-national-indexes/spec.md#requirement-documents-go-on-public-inspection-for-exactly-the-statutory-period-req-pin-103
+ * @spec openspec/specs/publication-inspection-and-the-national-indexes/spec.md#requirement-documents-go-on-public-inspection-for-exactly-the-statutory-period-req-pin-103
  */
 
 declare(strict_types=1);
@@ -34,30 +34,29 @@ declare(strict_types=1);
 namespace OCA\OpenCatalogi\Controller;
 
 use OCA\OpenCatalogi\Service\Catalogue\CatalogueUnreadableException;
-use OCA\OpenCatalogi\Service\Publication\InspectionService;
-use OCA\OpenCatalogi\Service\ServiceCatalogueService;
-use OCA\OpenCatalogi\Settings\OpenCatalogiAdmin;
+use OCA\OpenCatalogi\Service\Publication\TermRollUnavailableException;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\Attribute\AnonRateLimit;
-use OCP\AppFramework\Http\Attribute\AuthorizedAdminSetting;
+use OCP\AppFramework\Http\Attribute\NoAdminRequired;
 use OCP\AppFramework\Http\JSONResponse;
 use OCP\AppFramework\Http\Response;
 use OCP\IAppConfig;
 use OCP\IL10N;
 use OCP\IRequest;
-use OCP\IUserSession;
-use Psr\Container\ContainerInterface;
 
 /**
  * Opens inspection windows and answers the inspection link.
  *
  * @SuppressWarnings(PHPMD.CouplingBetweenObjects)
  *
- * @spec openspec/changes/publication-inspection-and-the-national-indexes/specs/publication-inspection-and-the-national-indexes/spec.md#requirement-documents-go-on-public-inspection-for-exactly-the-statutory-period-req-pin-103
+ * @spec openspec/specs/publication-inspection-and-the-national-indexes/spec.md#requirement-documents-go-on-public-inspection-for-exactly-the-statutory-period-req-pin-103
  */
 class InspectionController extends Controller {
+	use CapabilityGuard;
+	use AnswersCrossOriginRequests;
 	use ResolvesRegisterConfiguration;
+	use ReadsOpenRegisterResults;
 
 	/**
 	 * Constructor.
@@ -65,50 +64,23 @@ class InspectionController extends Controller {
 	 * @param string $appName The app name.
 	 * @param IRequest $request The request.
 	 * @param IAppConfig $config App configuration.
-	 * @param ContainerInterface $container Server container.
 	 * @param IL10N $l10n Localisation.
-	 * @param IUserSession $userSession The current session.
-	 * @param InspectionService $inspectionService The inspection windows.
-	 * @param ServiceCatalogueService $objects The OpenRegister reader that refuses rather than defaulting.
+	 * @param CallerRights $caller The signed-in user and the capability rights they hold (REQ-WAB-004).
+	 * @param InspectionRecords $registers The inspection windows, and their records in the configured register pair.
 	 *
-	 * @SuppressWarnings(PHPMD.ExcessiveParameterList)
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
 	public function __construct(
 		$appName,
 		IRequest $request,
 		private readonly IAppConfig $config,
-		private readonly ContainerInterface $container,
 		private readonly IL10N $l10n,
-		private readonly IUserSession $userSession,
-		private readonly InspectionService $inspectionService,
-		private readonly ServiceCatalogueService $objects,
+		private readonly CallerRights $caller,
+		private readonly InspectionRecords $registers,
 	) {
 		parent::__construct(appName: $appName, request: $request);
 
 	}//end __construct()
-
-	/**
-	 * Resolve the Access-Control-Allow-Origin header value.
-	 *
-	 * @return string The header value.
-	 */
-	private function resolveAllowedOrigin(): string {
-		$configured = trim($this->config->getValueString($this->appName, 'cors_allowed_origins', '*'));
-		if ($configured === '' || $configured === '*') {
-			return '*';
-		}
-
-		$allowlist = array_values(
-			array_filter(array_map('trim', explode(',', $configured)), static fn (string $e): bool => $e !== '')
-		);
-		$callerOrigin = $this->request->getHeader('Origin');
-		if ($callerOrigin !== '' && in_array($callerOrigin, $allowlist, true) === true) {
-			return $callerOrigin;
-		}
-
-		return ($allowlist[0] ?? '*');
-
-	}//end resolveAllowedOrigin()
 
 	/**
 	 * Answer a CORS preflight.
@@ -123,74 +95,98 @@ class InspectionController extends Controller {
 	#[AnonRateLimit(limit: 240, period: 60)]
 	public function preflightedCors(): Response {
 		$response = new Response();
-		$response->addHeader('Access-Control-Allow-Origin', $this->resolveAllowedOrigin());
+		$this->addAllowedOriginHeaders(response: $response);
 		$response->addHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
 		$response->addHeader('Access-Control-Max-Age', '1728000');
 		$response->addHeader('Access-Control-Allow-Headers', 'Authorization, Content-Type, Accept');
 		$response->addHeader('Access-Control-Allow-Credentials', 'false');
 
 		return $response;
-
 	}//end preflightedCors()
-
-	/**
-	 * The register and schema the inspections live in.
-	 *
-	 * @return array<string, string> The register and schema identifiers.
-	 */
-	private function inspectionConfiguration(): array {
-		return $this->resolveRegisterConfiguration(
-			registerKey: 'publication_register',
-			schemaKey: 'inspection_schema'
-		);
-
-	}//end inspectionConfiguration()
 
 	/**
 	 * Open an inspection on a record, choosing its documents.
 	 *
 	 * @return JSONResponse The inspection, or the refusal.
 	 *
-	 * @spec openspec/changes/publication-inspection-and-the-national-indexes/specs/publication-inspection-and-the-national-indexes/spec.md#requirement-documents-go-on-public-inspection-for-exactly-the-statutory-period-req-pin-103
+	 * @spec openspec/specs/publication-inspection-and-the-national-indexes/spec.md#requirement-documents-go-on-public-inspection-for-exactly-the-statutory-period-req-pin-103
+	 * @spec openspec/changes/archive/2026-11-21-inspection-period-rolls-on-the-calendar/specs/publication-inspection-and-the-national-indexes/spec.md#requirement-an-inspection-period-ends-on-a-working-day-req-ipr-001
 	 */
-	#[AuthorizedAdminSetting(settings: OpenCatalogiAdmin::class)]
+	#[NoAdminRequired]
 	public function open(): JSONResponse {
-		$record = $this->request->getParam('record', []);
-		$recordType = $this->request->getParam('recordType', []);
-		$documents = $this->request->getParam('documents', []);
+		$refusal = $this->requireCapability(verb: 'openInspection');
+		if ($refusal !== null) {
+			return $refusal;
+		}
 
-		if (is_array($record) === false || is_array($recordType) === false || is_array($documents) === false) {
+		$parameters = $this->openParameters();
+		if ($parameters === null) {
 			return new JSONResponse(data: ['error' => 'missing-parameters'], statusCode: Http::STATUS_BAD_REQUEST);
 		}
 
-		$user = $this->userSession->getUser();
-		$openedBy = '';
-		if ($user !== null) {
-			$openedBy = $user->getUID();
-		}
-
 		try {
-			$inspection = $this->inspectionService->open(
-				record: $record,
-				recordType: $recordType,
-				documents: array_map('strval', $documents),
-				openedBy: $openedBy
-			);
+			$inspection = $this->registers->open(parameters: $parameters, openedBy: $this->openerId());
 		} catch (\DomainException $e) {
 			return new JSONResponse(
 				data: ['error' => 'inspection-refused', 'message' => $e->getMessage()],
 				statusCode: Http::STATUS_BAD_REQUEST
 			);
+		} catch (TermRollUnavailableException $e) {
+			// A statutory end is never stored unrolled because the engine was down.
+			return new JSONResponse(
+				data: ['error' => 'term-engine-unavailable', 'message' => $e->getMessage()],
+				statusCode: Http::STATUS_SERVICE_UNAVAILABLE
+			);
 		}
 
+		return $this->storedAnswer(inspection: $inspection);
+	}//end open()
+
+	/**
+	 * The record, its type and the chosen documents the request posts, or
+	 * null when any of them is not an array.
+	 *
+	 * @return array{record: array<string, mixed>, recordType: array<string, mixed>, documents: array<int, string>}|null
+	 */
+	private function openParameters(): ?array {
+		$record = $this->request->getParam('record', []);
+		$recordType = $this->request->getParam('recordType', []);
+		$documents = $this->request->getParam('documents', []);
+
+		if (is_array($record) === false || is_array($recordType) === false || is_array($documents) === false) {
+			return null;
+		}
+
+		return ['record' => $record, 'recordType' => $recordType, 'documents' => $documents];
+	}//end openParameters()
+
+	/**
+	 * Who opens the inspection: the session user, or '' without a session.
+	 *
+	 * @return string The user id.
+	 *
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
+	 */
+	private function openerId(): string {
+		$user = $this->caller->user();
+		if ($user === null) {
+			return '';
+		}
+
+		return $user->getUID();
+	}//end openerId()
+
+	/**
+	 * Store an opened inspection and answer with it, or with why it could not
+	 * be stored.
+	 *
+	 * @param array<string, mixed> $inspection The opened inspection.
+	 *
+	 * @return JSONResponse The stored inspection (201), or the refusal.
+	 */
+	private function storedAnswer(array $inspection): JSONResponse {
 		try {
-			$config = $this->inspectionConfiguration();
-			$saved = $this->objects->getObjectService()->saveObject(
-				object: $inspection,
-				extend: [],
-				register: $config['register'],
-				schema: $config['schema']
-			);
+			$saved = $this->registers->store(inspection: $inspection);
 		} catch (CatalogueUnreadableException $e) {
 			return new JSONResponse(
 				data: ['error' => 'register-unreadable', 'message' => $this->l10n->t('The inspection could not be stored.')],
@@ -200,12 +196,14 @@ class InspectionController extends Controller {
 			return $this->registerConfigErrorResponse(e: $e);
 		}
 
-		return new JSONResponse($this->asArray(object: $saved), Http::STATUS_CREATED);
-
-	}//end open()
+		return new JSONResponse($this->registers->toArray(object: $saved), Http::STATUS_CREATED);
+	}//end storedAnswer()
 
 	/**
 	 * Follow an inspection link.
+	 *
+	 * A request without a token reads nothing. The inspection is read without
+	 * RBAC and answers nothing until the presented token matched it.
 	 *
 	 * @param string $id The inspection.
 	 *
@@ -214,77 +212,126 @@ class InspectionController extends Controller {
 	 * @NoCSRFRequired
 	 * @PublicPage
 	 *
-	 * @spec openspec/changes/publication-inspection-and-the-national-indexes/specs/publication-inspection-and-the-national-indexes/spec.md#requirement-documents-go-on-public-inspection-for-exactly-the-statutory-period-req-pin-103
+	 * @spec openspec/specs/publication-inspection-and-the-national-indexes/spec.md#requirement-documents-go-on-public-inspection-for-exactly-the-statutory-period-req-pin-103
 	 */
 	#[AnonRateLimit(limit: 60, period: 60)]
 	public function follow(string $id): JSONResponse {
 		$token = (string)$this->request->getParam('token', '');
 
-		try {
-			$config = $this->inspectionConfiguration();
-			$inspection = $this->asArray(
-				object: $this->objects->getObjectService()->find(
-					id: $id,
-					register: $config['register'],
-					schema: $config['schema']
-				)
-			);
-		} catch (CatalogueUnreadableException $e) {
-			return $this->withCors(
-				response: new JSONResponse(
-					data: ['error' => 'register-unreadable'],
-					statusCode: Http::STATUS_SERVICE_UNAVAILABLE
-				)
-			);
-		} catch (\Throwable $e) {
-			return $this->withCors(
-				response: new JSONResponse(data: ['error' => 'unknown-inspection'], statusCode: Http::STATUS_NOT_FOUND)
-			);
+		return $this->withCors(response: $this->linkResponse(id: $id, token: $token));
+	}//end follow()
+
+	/**
+	 * Read the inspection a link names and answer it, or refuse.
+	 *
+	 * @param string $id The inspection.
+	 * @param string $token The token the reader presented.
+	 *
+	 * @return JSONResponse The answer, without its CORS headers.
+	 */
+	private function linkResponse(string $id, string $token): JSONResponse {
+		if ($token === '') {
+			return $this->unknownInspection();
 		}
 
 		try {
-			$outcome = $this->inspectionService->resolveLink(inspection: $inspection, token: $token);
+			$inspection = $this->registers->find(id: $id);
+		} catch (CatalogueUnreadableException $e) {
+			return new JSONResponse(data: ['error' => 'register-unreadable'], statusCode: Http::STATUS_SERVICE_UNAVAILABLE);
+		} catch (\Throwable $e) {
+			return $this->unknownInspection();
+		}
+
+		return $this->outcomeResponse(inspection: $inspection, token: $token);
+	}//end linkResponse()
+
+	/**
+	 * Answer a stored inspection for the presented token.
+	 *
+	 * Nothing from the inspection is answered before the token matched it.
+	 *
+	 * @param array<string, mixed> $inspection The stored inspection.
+	 * @param string $token The token the reader presented.
+	 *
+	 * @return JSONResponse The chosen documents, or the refusal.
+	 */
+	private function outcomeResponse(array $inspection, string $token): JSONResponse {
+		try {
+			$outcome = $this->registers->resolveLink(inspection: $inspection, token: $token);
 		} catch (\DomainException $e) {
-			// An unreadable window refuses rather than defaulting either way.
-			return $this->withCors(
-				response: new JSONResponse(
-					data: ['error' => 'unreadable-window', 'message' => $e->getMessage()],
-					statusCode: Http::STATUS_SERVICE_UNAVAILABLE
-				)
-			);
+			return $this->unreadableWindow(e: $e);
 		}
 
 		if ($outcome['readable'] === false && $outcome['reason'] === 'window-closed') {
-			return $this->withCors(
-				response: new JSONResponse(
-					data: [
-						'error' => 'window-closed',
-						'message' => $this->l10n->t('The inspection period for these documents has ended.'),
-						'endDate' => $outcome['endDate'],
-					],
-					statusCode: Http::STATUS_GONE
-				)
-			);
+			return $this->windowClosed(endDate: (string)$outcome['endDate']);
 		}
 
 		if ($outcome['readable'] === false) {
-			return $this->withCors(
-				response: new JSONResponse(data: ['error' => 'unknown-inspection'], statusCode: Http::STATUS_NOT_FOUND)
-			);
+			return $this->unknownInspection();
 		}
 
-		return $this->withCors(
-			response: new JSONResponse(
-				[
-					'record' => ($inspection['record'] ?? null),
-					'documents' => $outcome['documents'],
-					'startDate' => ($inspection['startDate'] ?? null),
-					'endDate' => $outcome['endDate'],
-				]
-			)
-		);
+		return $this->documentsResponse(inspection: $inspection, outcome: $outcome);
+	}//end outcomeResponse()
 
-	}//end follow()
+	/**
+	 * The answer for a link that is open: the chosen documents and the window.
+	 *
+	 * @param array<string, mixed> $inspection The stored inspection.
+	 * @param array{readable: boolean, documents: array<int, string>, reason: string|null, endDate: string|null} $outcome The resolved link.
+	 *
+	 * @return JSONResponse 200 with the documents.
+	 */
+	private function documentsResponse(array $inspection, array $outcome): JSONResponse {
+		return new JSONResponse(
+			[
+				'record' => ($inspection['record'] ?? null),
+				'documents' => $outcome['documents'],
+				'startDate' => ($inspection['startDate'] ?? null),
+				'endDate' => $outcome['endDate'],
+			]
+		);
+	}//end documentsResponse()
+
+	/**
+	 * The answer for a window that cannot be read: it refuses rather than defaulting either way.
+	 *
+	 * @param \DomainException $e Why the window cannot be read.
+	 *
+	 * @return JSONResponse 503 with the reason.
+	 */
+	private function unreadableWindow(\DomainException $e): JSONResponse {
+		return new JSONResponse(
+			data: ['error' => 'unreadable-window', 'message' => $e->getMessage()],
+			statusCode: Http::STATUS_SERVICE_UNAVAILABLE
+		);
+	}//end unreadableWindow()
+
+	/**
+	 * The answer for a link whose inspection period has ended.
+	 *
+	 * @param string $endDate The end of the period.
+	 *
+	 * @return JSONResponse 410 with the end date.
+	 */
+	private function windowClosed(string $endDate): JSONResponse {
+		return new JSONResponse(
+			data: [
+				'error' => 'window-closed',
+				'message' => $this->l10n->t('The inspection period for these documents has ended.'),
+				'endDate' => $endDate,
+			],
+			statusCode: Http::STATUS_GONE
+		);
+	}//end windowClosed()
+
+	/**
+	 * The answer for an unknown inspection, a wrong token, or no token.
+	 *
+	 * @return JSONResponse 404.
+	 */
+	private function unknownInspection(): JSONResponse {
+		return new JSONResponse(data: ['error' => 'unknown-inspection'], statusCode: Http::STATUS_NOT_FOUND);
+	}//end unknownInspection()
 
 	/**
 	 * Add the CORS headers a public endpoint answers with.
@@ -294,37 +341,10 @@ class InspectionController extends Controller {
 	 * @return JSONResponse The response, with its headers.
 	 */
 	private function withCors(JSONResponse $response): JSONResponse {
-		$response->addHeader('Access-Control-Allow-Origin', $this->resolveAllowedOrigin());
+		$this->addAllowedOriginHeaders(response: $response);
 		$response->addHeader('Access-Control-Allow-Credentials', 'false');
 
 		return $response;
-
 	}//end withCors()
 
-	/**
-	 * Normalise an OpenRegister result to a plain array.
-	 *
-	 * @param mixed $object The result.
-	 *
-	 * @return array<string, mixed> The properties.
-	 */
-	private function asArray(mixed $object): array {
-		if (is_object($object) === true && method_exists($object, 'jsonSerialize') === true) {
-			$object = $object->jsonSerialize();
-		}
-
-		if (is_array($object) === false) {
-			return [];
-		}
-
-		if (isset($object['object']) === true && is_array($object['object']) === true) {
-			$properties = $object['object'];
-			$properties['id'] = ($object['id'] ?? ($properties['id'] ?? null));
-
-			return $properties;
-		}
-
-		return $object;
-
-	}//end asArray()
 }//end class

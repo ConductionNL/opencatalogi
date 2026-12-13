@@ -11,12 +11,16 @@
  * @license   EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
  *
  * @link https://www.OpenCatalogi.nl
+ *
+ * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
+ * SPDX-License-Identifier: EUPL-1.2
  */
 
 declare(strict_types=1);
 
 namespace Unit\Controller;
 
+use OCA\OpenCatalogi\Controller\CallerRights;
 use OCA\OpenCatalogi\Controller\WooRegistrationController;
 use OCA\OpenCatalogi\Service\WooRegistrationService;
 use OCP\AppFramework\Http;
@@ -40,7 +44,12 @@ class WooRegistrationControllerTest extends TestCase {
 			->getMock();
 		$service->method('request')->willReturn($result);
 
-		return new WooRegistrationController('opencatalogi', $this->createMock(IRequest::class), $service);
+		return new WooRegistrationController(
+			appName: 'opencatalogi',
+			request: $this->createMock(originalClassName: IRequest::class),
+			registration: $service,
+			caller: new CallerRights(capabilities: new \Unit\Support\AllowingCapabilityRights())
+		);
 	}
 
 	/** REQ-WIH-003: the gateway takes the request. */

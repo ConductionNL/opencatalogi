@@ -38,9 +38,9 @@ class CacheablyHost {
 	use AnswersCacheably;
 
 	/**
-	 * @param IRequest           $request   The request.
+	 * @param IRequest $request The request.
 	 * @param ContainerInterface $container The container the controllers resolve from.
-	 * @param string             $appName   The app name.
+	 * @param string $appName The app name.
 	 */
 	public function __construct(
 		public IRequest $request,
@@ -69,11 +69,11 @@ class AnswersCacheablyTest extends TestCase {
 	/**
 	 * Build a host for a caller.
 	 *
-	 * @param boolean     $signedIn     Whether the caller is signed in.
-	 * @param string      $ifNoneMatch  The If-None-Match header.
+	 * @param boolean $signedIn Whether the caller is signed in.
+	 * @param string $ifNoneMatch The If-None-Match header.
 	 * @param string|null $cacheSeconds The configured cache time, or null for the default.
-	 * @param boolean     $brokenConfig Whether the container cannot answer.
-	 * @param array       $headers      Further request headers, by lower-case name.
+	 * @param boolean $brokenConfig Whether the container cannot answer.
+	 * @param array $headers Further request headers, by lower-case name.
 	 *
 	 * @return CacheablyHost The host.
 	 */
@@ -156,6 +156,26 @@ class AnswersCacheablyTest extends TestCase {
 		$tag = $this->host(signedIn: false)->answer(new JSONResponse(['a' => 1]))->getHeaders()['ETag'];
 
 		$response = $this->host(signedIn: false, ifNoneMatch: substr($tag, 2))->answer(new JSONResponse(['a' => 1]));
+
+		$this->assertSame(Http::STATUS_NOT_MODIFIED, $response->getStatus());
+	}
+
+	/**
+	 * An If-None-Match that names only other tags answers the full body with its tag.
+	 */
+	public function testANonMatchingIfNoneMatchAnswersTheBody(): void {
+		$response = $this->host(signedIn: false, ifNoneMatch: 'W/"stale", "older"')->answer(new JSONResponse(['a' => 1]));
+
+		$this->assertSame(Http::STATUS_OK, $response->getStatus());
+		$this->assertSame(['a' => 1], $response->getData());
+		$this->assertMatchesRegularExpression('/^W\/"[0-9a-f]{40}"$/', $response->getHeaders()['ETag']);
+	}
+
+	/**
+	 * A wildcard If-None-Match matches any answer.
+	 */
+	public function testAWildcardIfNoneMatchAnswers304(): void {
+		$response = $this->host(signedIn: false, ifNoneMatch: '*')->answer(new JSONResponse(['a' => 1]));
 
 		$this->assertSame(Http::STATUS_NOT_MODIFIED, $response->getStatus());
 	}

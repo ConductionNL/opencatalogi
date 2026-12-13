@@ -11,6 +11,9 @@
  * @license   EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
  *
  * @link https://www.OpenCatalogi.nl
+ *
+ * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
+ * SPDX-License-Identifier: EUPL-1.2
  */
 
 declare(strict_types=1);
@@ -53,7 +56,7 @@ class WooReadinessTriggerListenerTest extends TestCase {
 	/**
 	 * A catalogue entity.
 	 *
-	 * @param bool   $woo    Whether it publishes a Woo sitemap.
+	 * @param bool $woo Whether it publishes a Woo sitemap.
 	 * @param string $schema The schema id.
 	 */
 	private function catalogue(bool $woo, string $schema = '5'): ObjectEntity {
@@ -82,5 +85,14 @@ class WooReadinessTriggerListenerTest extends TestCase {
 		$this->listener->handle(new ObjectUpdatedEvent($this->catalogue(true), $this->catalogue(true)));
 		$this->listener->handle(new ObjectUpdatedEvent($this->catalogue(false), $this->catalogue(true)));
 		$this->listener->handle(new ObjectUpdatedEvent($this->catalogue(true, '9'), $this->catalogue(false, '9')));
+	}
+	/** Any other event, or an unconfigured catalogue schema, queues nothing. */
+	public function testAnotherEventOrNoCatalogueSettingQueuesNothing(): void {
+		$this->jobList->expects($this->never())->method('add');
+		$this->listener->handle(new \OCP\EventDispatcher\Event());
+
+		$config = $this->createMock(IAppConfig::class);
+		$config->method('getValueString')->willReturn('');
+		(new WooReadinessTriggerListener($config, $this->jobList))->handle(new ObjectCreatedEvent($this->catalogue(true)));
 	}
 }

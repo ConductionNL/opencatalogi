@@ -1,0 +1,180 @@
+{
+	"app": "opencatalogi",
+	"pages": [
+		{ "name": "Dashboard", "path": "/index.php/apps/opencatalogi/" },
+		{ "name": "Search", "path": "/index.php/apps/opencatalogi/search" },
+		{ "name": "Catalogs", "path": "/index.php/apps/opencatalogi/catalogi" },
+		{ "name": "Directory", "path": "/index.php/apps/opencatalogi/directory" },
+		{ "name": "Flows", "path": "/index.php/apps/opencatalogi/flows" }
+	],
+	"exceptions": [
+		{
+			"request": "GET /index.php/apps/opencatalogi/api/metrics",
+			"budgetMs": 400,
+			"reason": "The Prometheus metrics count every register and federation peer on each scrape; they are not cached yet.",
+			"expires": "2027-02-26"
+		},
+		{
+			"request": "GET /index.php/apps/opencatalogi/api/settings",
+			"budgetMs": 200,
+			"reason": "The settings answer resolves every configured register and schema; it sits on the budget line on shared runners.",
+			"expires": "2027-02-26"
+		},
+		{
+			"request": "GET /apps/opencatalogi/api/*/sitemaps/*/validate",
+			"budgetMs": 200,
+			"reason": "The DIWOO sitemap validator builds the sitemap and checks it against the XSD in one request.",
+			"expires": "2027-02-26"
+		},
+		{
+			"request": "GET /apps/opencatalogi/api/catalogs/*/dcat/donl-validate",
+			"budgetMs": 200,
+			"reason": "The data.overheid.nl report builds the whole DCAT document before it validates it.",
+			"expires": "2027-02-26"
+		},
+		{
+			"request": "GET /apps/opencatalogi/api/catalogs/*/ooapi/validate",
+			"budgetMs": 200,
+			"reason": "The OOAPI validator builds the feed before it checks it, in one request.",
+			"expires": "2027-02-26"
+		},
+		{
+			"request": "GET /apps/opencatalogi/api/catalogs/*/quality",
+			"budgetMs": 200,
+			"reason": "The quality roll-up reads every publication of the catalog to score it.",
+			"expires": "2027-02-26"
+		},
+		{
+			"request": "POST /*apps/openregister/api/objects/*",
+			"budgetMs": 600,
+			"reason": "The collections create their fixtures through OpenRegister, whose object save runs its own validation and audit trail.",
+			"expires": "2027-02-26"
+		},
+		{
+			"request": "PUT /*apps/openregister/api/objects/*",
+			"budgetMs": 350,
+			"reason": "The collections edit their fixtures through OpenRegister, whose object save runs its own validation and audit trail.",
+			"expires": "2027-02-26"
+		},
+		{
+			"request": "PATCH /*apps/openregister/api/objects/*",
+			"budgetMs": 350,
+			"reason": "The collections edit their fixtures through OpenRegister, whose object save runs its own validation and audit trail.",
+			"expires": "2027-02-26"
+		},
+		{
+			"request": "DELETE /*apps/openregister/api/objects/*",
+			"budgetMs": 350,
+			"reason": "The collections remove their fixtures through OpenRegister, which writes an audit trail row for each delete.",
+			"expires": "2027-02-26"
+		},
+		{
+			"request": "GET /ocs/v2.php/core/getapppassword",
+			"budgetMs": 500,
+			"reason": "Newman setup only: Nextcloud core verifies the login password (a deliberate slow hash) once to issue the app password every later request uses; not an opencatalogi route.",
+			"expires": "2027-03-01"
+		},
+		{
+			"request": "POST /ocs/v2.php/cloud/users",
+			"budgetMs": 250,
+			"reason": "Newman setup only: Nextcloud core hashes the new test user's password; not an opencatalogi route and not on any page.",
+			"expires": "2027-03-01"
+		},
+		{
+			"request": "GET /index.php/apps/opencatalogi/api/federation/publications/*",
+			"budgetMs": 150,
+			"reason": "A federated publication read asks every configured peer catalog before it answers not found; measured 260-312 ms at the 300 ms PR budget on the sandbox reference stack (NC34, PG16, php -S).",
+			"expires": "2027-03-01"
+		},
+		{
+			"request": "GET /index.php/apps/opencatalogi/api/search/*",
+			"budgetMs": 150,
+			"reason": "A search-detail read resolves the publication across the local register and the federation directory; measured 250-337 ms at the 300 ms PR budget on the sandbox reference stack.",
+			"expires": "2027-03-01"
+		},
+		{
+			"request": "GET /index.php/apps/opencatalogi/api/settings/load",
+			"budgetMs": 150,
+			"reason": "Loading settings resolves every configured register and schema (as /api/settings, which has its own exception); measured 289 ms at the 300 ms PR budget on the sandbox reference stack.",
+			"expires": "2027-03-01"
+		},
+		{
+			"request": "POST /index.php/apps/opencatalogi/api/catalogs/*/consumers",
+			"budgetMs": 340,
+			"reason": "Creating a feed consumer also creates its Nextcloud account and stores the consumer object; measured 468-626 ms at the 300 ms PR budget (opencatalogi-api-flows, 6 runs, 7 Dec 2026, NC34+PG16 php -S). Needs a speed pass.",
+			"expires": "2027-03-01"
+		},
+		{
+			"request": "POST /index.php/apps/opencatalogi/api/catalogs/*/consumers/*/keys",
+			"budgetMs": 260,
+			"reason": "Issuing a consumer key hashes the secret and rewrites the consumer object; measured 362-487 ms at the 300 ms PR budget (opencatalogi-api-flows, 6 runs, 7 Dec 2026, NC34+PG16 php -S). Needs a speed pass.",
+			"expires": "2027-03-01"
+		},
+		{
+			"request": "POST /index.php/apps/opencatalogi/api/catalogs/*/consumers/*/keys/*/revoke",
+			"budgetMs": 150,
+			"reason": "Revoking a key rewrites the consumer object; measured 189-281 ms at the 300 ms PR budget (opencatalogi-api-flows, 6 runs, 7 Dec 2026, NC34+PG16 php -S). Needs a speed pass.",
+			"expires": "2027-03-01"
+		},
+		{
+			"request": "POST /index.php/apps/opencatalogi/api/catalogs/*/consumers/*/disable",
+			"budgetMs": 140,
+			"reason": "Disabling a consumer rewrites the consumer object and its account; measured 192-260 ms at the 300 ms PR budget (opencatalogi-api-flows, 6 runs, 7 Dec 2026, NC34+PG16 php -S). Needs a speed pass.",
+			"expires": "2027-03-01"
+		},
+		{
+			"request": "PUT /index.php/apps/opencatalogi/api/catalogs/*/consumers/*/signed-in-readers",
+			"budgetMs": 120,
+			"reason": "The switch rewrites the consumer object; measured 170-213 ms at the 300 ms PR budget (opencatalogi-api-flows, 6 runs, 7 Dec 2026, NC34+PG16 php -S). Needs a speed pass.",
+			"expires": "2027-03-01"
+		},
+		{
+			"request": "POST /index.php/apps/opencatalogi/api/publications/*/list",
+			"budgetMs": 170,
+			"reason": "Relisting rewrites the publication object through OpenRegister; measured 184-307 ms at the 300 ms PR budget (opencatalogi-api-flows, 6 runs, 7 Dec 2026, NC34+PG16 php -S). Needs a speed pass.",
+			"expires": "2027-03-01"
+		},
+		{
+			"request": "POST /index.php/apps/opencatalogi/api/publications/*/unlist",
+			"budgetMs": 130,
+			"reason": "Unlisting rewrites the publication object through OpenRegister; measured 194-236 ms at the 300 ms PR budget (opencatalogi-api-flows, 6 runs, 7 Dec 2026, NC34+PG16 php -S). Needs a speed pass.",
+			"expires": "2027-03-01"
+		},
+		{
+			"request": "GET /index.php/apps/opencatalogi/api/publications/*/visibility",
+			"budgetMs": 130,
+			"reason": "The visibility answer reads the publication, its documents and the caller's rights; measured 94-235 ms at the 300 ms PR budget (opencatalogi-api-flows, 6 runs, 7 Dec 2026, NC34+PG16 php -S). Needs a speed pass.",
+			"expires": "2027-03-01"
+		},
+		{
+			"request": "DELETE /index.php/apps/opencatalogi/api/publications/*/draft",
+			"budgetMs": 130,
+			"reason": "Purging a draft removes the publication and its attachments; measured 165-235 ms at the 300 ms PR budget (opencatalogi-api-flows, 6 runs, 7 Dec 2026, NC34+PG16 php -S). Needs a speed pass.",
+			"expires": "2027-03-01"
+		},
+		{
+			"request": "DELETE /index.php/apps/opencatalogi/api/listings/*",
+			"budgetMs": 120,
+			"reason": "Removing a listing deletes the OpenRegister object; measured 143-224 ms at the 300 ms PR budget (opencatalogi-api-flows, 6 runs, 7 Dec 2026, NC34+PG16 php -S). Needs a speed pass.",
+			"expires": "2027-03-01"
+		},
+		{
+			"request": "POST /index.php/apps/opencatalogi/api/harvest/feeds",
+			"budgetMs": 130,
+			"reason": "Creating a feed stores an OpenRegister source and resolves the catalogue target; measured 79-235 ms at the 300 ms PR budget (opencatalogi-api-flows, 6 runs, 7 Dec 2026, NC34+PG16 php -S). Needs a speed pass.",
+			"expires": "2027-03-01"
+		},
+		{
+			"request": "POST /index.php/apps/openregister/api/objects/publication/*",
+			"budgetMs": 180,
+			"reason": "Newman seed only: OpenRegister stores the catalogue, publication, theme or term the flows collection walks; not an opencatalogi route; measured 152-322 ms at the 300 ms PR budget (opencatalogi-api-flows, 6 runs, 7 Dec 2026, NC34+PG16 php -S). Needs a speed pass.",
+			"expires": "2027-03-01"
+		},
+		{
+			"request": "DELETE /index.php/apps/openregister/api/objects/publication/*",
+			"budgetMs": 120,
+			"reason": "Newman cleanup only: OpenRegister deletes the seeded object; not an opencatalogi route; measured 141-224 ms at the 300 ms PR budget (opencatalogi-api-flows, 6 runs, 7 Dec 2026, NC34+PG16 php -S). Needs a speed pass.",
+			"expires": "2027-03-01"
+		}
+	]
+}

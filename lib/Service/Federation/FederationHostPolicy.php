@@ -22,7 +22,7 @@ declare(strict_types=1);
 
 namespace OCA\OpenCatalogi\Service\Federation;
 
-use OCA\OpenCatalogi\AppInfo\Application;
+use OCA\OpenCatalogi\Contract\AppIdentity;
 use OCP\IAppConfig;
 
 /**
@@ -57,6 +57,11 @@ class FederationHostPolicy {
 	private const CONFIG_ALLOWLIST = 'local_federation_hosts';
 
 	/**
+	 * The app-config key that hands broadcasts to allowlisted hosts to OpenRegister too (dev rig only).
+	 */
+	private const CONFIG_DELEGATE = 'local_federation_delegate';
+
+	/**
 	 * Constructor.
 	 *
 	 * @param IAppConfig $config App configuration, for the local-federation allowlist.
@@ -65,7 +70,6 @@ class FederationHostPolicy {
 		private readonly IAppConfig $config,
 	) {
 	}//end __construct()
-
 
 	/**
 	 * Whether a host is explicitly allowlisted for local federation.
@@ -82,7 +86,7 @@ class FederationHostPolicy {
 	 *       each held a private copy; no new domain behaviour.
 	 */
 	public function isAllowlistedFederationHost(string $host): bool {
-		$allowlist = $this->config->getValueString(Application::APP_ID, self::CONFIG_ALLOWLIST, '');
+		$allowlist = $this->config->getValueString(AppIdentity::APP_ID, self::CONFIG_ALLOWLIST, '');
 		if ($allowlist === '') {
 			return false;
 		}
@@ -92,6 +96,30 @@ class FederationHostPolicy {
 		return in_array($host, $allowedHosts, true);
 	}//end isAllowlistedFederationHost()
 
+	/**
+	 * Whether a broadcast to an allowlisted host goes through OpenRegister's delivery as well.
+	 *
+	 * By default an allowlisted host is delivered directly, because OpenRegister's
+	 * outbound guard refuses the private address such a host has. A local rig that
+	 * wants to see OpenRegister deliver, retry and log those broadcasts (the
+	 * federation suite's dead-letter phase) sets `local_federation_delegate` to
+	 * `true`; the shared broadcast webhook then allows private targets. The flag
+	 * counts only while the allowlist itself is set, so a production instance,
+	 * whose allowlist is empty, never opens private targets through it.
+	 *
+	 * @return boolean True when allowlisted hosts are delegated too.
+	 *
+	 * @spec openspec/changes/archive/2026-12-05-opencatalogi-delegate-broadcast-to-or-webhooks/specs/federation/spec.md#requirement-dead-letter-visibility-fed-or-002
+	 */
+	public function delegatesAllowlistedHosts(): bool {
+		if (trim($this->config->getValueString(AppIdentity::APP_ID, self::CONFIG_ALLOWLIST, '')) === '') {
+			return false;
+		}
+
+		$flag = strtolower(trim($this->config->getValueString(AppIdentity::APP_ID, self::CONFIG_DELEGATE, '')));
+
+		return in_array($flag, ['1', 'true', 'yes', 'on'], true);
+	}//end delegatesAllowlistedHosts()
 
 	/**
 	 * Whether a URL names an address no other instance could reach.
@@ -118,26 +146,41 @@ class FederationHostPolicy {
 			return false;
 		}
 
-		if (in_array($host, self::LOCAL_HOSTS, true) === true) {
-			return true;
-		}
-
-		// Private, loopback and reserved IP ranges.
-		if (filter_var(value: $host, filter: FILTER_VALIDATE_IP) !== false) {
-			$isPublicIp = filter_var(
-				value: $host,
-				filter: FILTER_VALIDATE_IP,
-				options: (FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE)
-			);
-			if ($isPublicIp === false) {
-				return true;
-			}
-		}
-
-		if (str_ends_with($host, '.local') === true) {
-			return true;
-		}
-
-		return false;
+		return $this->isLocalHost(host: $host);
 	}//end isLocalUrl()
+
+	/**
+	 * Whether a lower-cased host names a local machine: a local name, a
+	 * private, loopback or reserved IP address, or an mDNS `.local` name.
+	 *
+	 * @param string $host The host.
+	 *
+	 * @return boolean True when no other instance could reach it.
+	 */
+	private function isLocalHost(string $host): bool {
+		return in_array($host, self::LOCAL_HOSTS, true) === true
+			|| $this->isNonPublicIp(host: $host) === true
+			|| str_ends_with($host, '.local') === true;
+	}//end isLocalHost()
+
+	/**
+	 * Whether a host is an IP address in a private, loopback or reserved range.
+	 *
+	 * @param string $host The host.
+	 *
+	 * @return boolean True for such an address; false for a public one or a name.
+	 */
+	private function isNonPublicIp(string $host): bool {
+		if (filter_var(value: $host, filter: FILTER_VALIDATE_IP) === false) {
+			return false;
+		}
+
+		$isPublicIp = filter_var(
+			value: $host,
+			filter: FILTER_VALIDATE_IP,
+			options: (FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE)
+		);
+
+		return $isPublicIp === false;
+	}//end isNonPublicIp()
 }//end class

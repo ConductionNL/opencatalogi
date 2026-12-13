@@ -1,5 +1,10 @@
 <?php
 
+/**
+ * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
+ * SPDX-License-Identifier: EUPL-1.2
+ */
+
 declare(strict_types=1);
 
 namespace Unit\Service;
@@ -90,9 +95,7 @@ class BroadcastServiceTest extends \PHPUnit\Framework\TestCase {
 				}
 			);
 
-		// Retry count and request timeout are now operator-tunable app-config
-		// keys (`broadcast_max_retries` / `broadcast_request_timeout`); honour the
-		// production defaults the service passes (3 retries, 30s timeout).
+		// Any integer setting the service reads answers its default.
 		$this->configMock->method('getValueInt')
 			->willReturnCallback(
 				static fn (string $app, string $key, int $default = 0): int => $default
@@ -365,13 +368,45 @@ class BroadcastServiceTest extends \PHPUnit\Framework\TestCase {
 
 	}//end testGetDirectoryUrlsFiltersInvalid()
 
-	// ===== sendBroadcastRequest tests =====
+	/**
+	 * Test getDirectoryUrls reads a listing's nested `object` before its own
+	 * fields, and answers the unique valid URLs under their first position.
+	 */
+	public function testGetDirectoryUrlsReadsTheNestedObjectAndKeepsPositions(): void {
+		$this->appManagerMock->method('getInstalledApps')
+			->willReturn(['openregister']);
+
+		$listings = [
+			['object' => ['directory' => 'https://nested.example/api/directory'], 'directory' => 'https://outer.example/api/directory'],
+			['directory' => 'not-a-url'],
+			['object' => ['title' => 'no directory'], 'directory' => 'https://ignored.example/api/directory'],
+			['directory' => 'https://flat.example/api/directory'],
+			['object' => ['directory' => 'https://nested.example/api/directory']],
+		];
+
+		$mockObjectService = $this->createMockObjectService($listings);
+
+		$this->containerMock->method('get')
+			->willReturn($mockObjectService);
+
+		$result = $this->invokePrivateMethod($this->broadcastService, 'getDirectoryUrls');
+
+		$this->assertSame([0 => 'https://nested.example/api/directory', 2 => 'https://flat.example/api/directory'], $result);
+
+	}//end testGetDirectoryUrlsReadsTheNestedObjectAndKeepsPositions()
+
+	// ===== deliverDirectly tests =====
+	//
+	// A direct delivery makes ONE attempt: retries belong to OpenRegister's
+	// webhook retry policy (FED-OR-001, requirement "no app-local retry maths").
 
 	/**
-	 * Test sendBroadcastRequest succeeds on first attempt.
+	 * A direct delivery accepted with a 200 is a success.
+	 *
+	 * @spec openspec/changes/archive/2026-12-05-opencatalogi-delegate-broadcast-to-or-webhooks/specs/federation/spec.md#requirement-no-app-local-retry-maths-fed-or-001
 	 */
-	public function testSendBroadcastRequestSuccessFirstAttempt(): void {
-		$this->clientMock->method('post')
+	public function testDeliverDirectlySucceedsOnA200(): void {
+		$this->clientMock->expects($this->once())->method('post')
 			->willReturn(new Response(200));
 
 		$this->appManagerMock->method('getAppInfo')
@@ -383,18 +418,20 @@ class BroadcastServiceTest extends \PHPUnit\Framework\TestCase {
 
 		$result = $this->invokePrivateMethod(
 			$this->broadcastService,
-			'sendBroadcastRequest',
+			'deliverDirectly',
 			['https://target.example.com/api/directory', 'https://self.example.com/api/directory']
 		);
 
 		$this->assertTrue($result);
 
-	}//end testSendBroadcastRequestSuccessFirstAttempt()
+	}//end testDeliverDirectlySucceedsOnA200()
 
 	/**
-	 * Test sendBroadcastRequest succeeds with 201 status code.
+	 * A direct delivery accepted with a 201 is a success.
+	 *
+	 * @spec openspec/changes/archive/2026-12-05-opencatalogi-delegate-broadcast-to-or-webhooks/specs/federation/spec.md#requirement-no-app-local-retry-maths-fed-or-001
 	 */
-	public function testSendBroadcastRequestSuccess201(): void {
+	public function testDeliverDirectlySucceedsOnA201(): void {
 		$this->clientMock->method('post')
 			->willReturn(new Response(201));
 
@@ -403,95 +440,131 @@ class BroadcastServiceTest extends \PHPUnit\Framework\TestCase {
 
 		$result = $this->invokePrivateMethod(
 			$this->broadcastService,
-			'sendBroadcastRequest',
+			'deliverDirectly',
 			['https://target.example.com/api', 'https://self.example.com/api']
 		);
 
 		$this->assertTrue($result);
 
-	}//end testSendBroadcastRequestSuccess201()
+	}//end testDeliverDirectlySucceedsOnA201()
 
 	/**
-	 * Test sendBroadcastRequest returns false after all retries fail.
+	 * A failed request is tried once, logged once, and not retried.
+	 *
+	 * @spec openspec/changes/archive/2026-12-05-opencatalogi-delegate-broadcast-to-or-webhooks/specs/federation/spec.md#requirement-no-app-local-retry-maths-fed-or-001
 	 */
-	public function testSendBroadcastRequestAllRetriesFail(): void {
+	public function testDeliverDirectlyMakesOneAttemptAndDoesNotRetry(): void {
 		$request = new Request('POST', 'https://target.example.com/api');
 		$exception = new RequestException('Connection refused', $request);
 
-		$this->clientMock->method('post')
+		$this->clientMock->expects($this->once())->method('post')
 			->willThrowException($exception);
 
 		$this->appManagerMock->method('getAppInfo')
 			->willReturn(['version' => '1.0.0']);
 
-		$this->loggerMock->expects($this->exactly(3))
-			->method('warning');
-
 		$this->loggerMock->expects($this->once())
 			->method('error')
-			->with($this->stringContains('All 3 broadcast attempts'));
+			->with($this->stringContains(string: 'Connection refused'));
 
 		$result = $this->invokePrivateMethod(
 			$this->broadcastService,
-			'sendBroadcastRequest',
+			'deliverDirectly',
 			['https://target.example.com/api', 'https://self.example.com/api']
 		);
 
 		$this->assertFalse($result);
 
-	}//end testSendBroadcastRequestAllRetriesFail()
+	}//end testDeliverDirectlyMakesOneAttemptAndDoesNotRetry()
 
 	/**
-	 * Test sendBroadcastRequest returns false on non-success status codes.
+	 * A non-2xx answer is a failure, after one attempt.
+	 *
+	 * @spec openspec/changes/archive/2026-12-05-opencatalogi-delegate-broadcast-to-or-webhooks/specs/federation/spec.md#requirement-no-app-local-retry-maths-fed-or-001
 	 */
-	public function testSendBroadcastRequestNonSuccessStatus(): void {
-		$this->clientMock->method('post')
+	public function testDeliverDirectlyFailsOnANon2xxAnswer(): void {
+		$this->clientMock->expects($this->once())->method('post')
 			->willReturn(new Response(500));
 
 		$this->appManagerMock->method('getAppInfo')
 			->willReturn(['version' => '1.0.0']);
 
+		$this->loggerMock->expects($this->once())
+			->method('warning')
+			->with($this->stringContains(string: 'returned status 500'));
+
 		$result = $this->invokePrivateMethod(
 			$this->broadcastService,
-			'sendBroadcastRequest',
+			'deliverDirectly',
 			['https://target.example.com/api', 'https://self.example.com/api']
 		);
 
 		$this->assertFalse($result);
 
-	}//end testSendBroadcastRequestNonSuccessStatus()
+	}//end testDeliverDirectlyFailsOnANon2xxAnswer()
 
 	/**
-	 * Test sendBroadcastRequest succeeds on retry after initial failure.
+	 * The legacy retry settings, constants and getters are gone, and no
+	 * integer setting is read for a broadcast (FED-OR-001 "legacy constants
+	 * are removed"; a fresh install reads no `broadcast_max_retries`).
+	 *
+	 * @spec openspec/changes/archive/2026-12-05-opencatalogi-delegate-broadcast-to-or-webhooks/specs/federation/spec.md#requirement-no-app-local-retry-maths-fed-or-001
 	 */
-	public function testSendBroadcastRequestSuccessOnRetry(): void {
-		$request = new Request('POST', 'https://target.example.com/api');
-		$exception = new RequestException('Timeout', $request);
+	public function testNoAppLocalRetrySettingsRemain(): void {
+		$reflection = new \ReflectionClass(BroadcastService::class);
+		foreach (['DEFAULT_MAX_RETRIES', 'MAX_RETRY_WALL_SECONDS', 'CONFIG_MAX_RETRIES', 'CONFIG_REQUEST_TIMEOUT'] as $constant) {
+			$this->assertFalse(condition: $reflection->hasConstant($constant), message: $constant . ' is still defined');
+		}
 
-		$this->clientMock->method('post')
-			->willReturnOnConsecutiveCalls(
-				$this->throwException($exception),
-				new Response(200)
-			);
+		foreach (['sendBroadcastRequest', 'getMaxRetries', 'getRequestTimeout', 'wallTimeSpent', 'mayRetry'] as $method) {
+			$this->assertFalse(condition: $reflection->hasMethod($method), message: $method . '() is still defined');
+		}
 
-		$this->appManagerMock->method('getAppInfo')
-			->willReturn(['version' => '1.0.0']);
+		$source = (string) file_get_contents((string) $reflection->getFileName());
+		$this->assertStringNotContainsString(needle: 'broadcast_max_retries', haystack: $source);
+		$this->assertStringNotContainsString(needle: 'broadcast_request_timeout', haystack: $source);
+		$this->assertDoesNotMatchRegularExpression(pattern: '/\bsleep\s*\(/', string: $source);
 
-		$result = $this->invokePrivateMethod(
-			$this->broadcastService,
-			'sendBroadcastRequest',
-			['https://target.example.com/api', 'https://self.example.com/api']
+		$config = $this->createMock(originalClassName: IAppConfig::class);
+		$config->method('getValueString')->willReturnArgument(2);
+		$config->expects($this->never())->method('getValueInt');
+		new BroadcastService(
+			$this->urlGeneratorMock,
+			$this->containerMock,
+			$this->appManagerMock,
+			$this->loggerMock,
+			$config,
+			new FederationHostPolicy($config)
 		);
 
-		$this->assertTrue($result);
-
-	}//end testSendBroadcastRequestSuccessOnRetry()
+	}//end testNoAppLocalRetrySettingsRemain()
 
 	// ===== broadcast tests =====
 
 	/**
 	 * Test broadcast with a specific valid URL.
 	 */
+	/**
+	 * Test broadcast counts an unsafe target as not reached, without calling it.
+	 */
+	public function testBroadcastToAnUnsafeTargetIsNotASuccess(): void {
+		$this->urlGeneratorMock->method('linkToRoute')
+			->willReturn('/apps/opencatalogi/api/directory');
+		$this->urlGeneratorMock->method('getAbsoluteURL')
+			->willReturn('https://self.example.com/apps/opencatalogi/api/directory');
+		$this->appManagerMock->method('getInstalledApps')
+			->willReturn(['openregister']);
+		$this->containerMock->method('get')
+			->willReturn($this->createMockObjectService([]));
+		$this->clientMock->expects($this->never())
+			->method('post');
+
+		$result = $this->broadcastService->broadcast('http://169.254.169.254/latest/meta-data');
+
+		$this->assertSame(['http://169.254.169.254/latest/meta-data' => false], $result);
+
+	}//end testBroadcastToAnUnsafeTargetIsNotASuccess()
+
 	/**
 	 * @group network
 	 */
@@ -762,67 +835,12 @@ class BroadcastServiceTest extends \PHPUnit\Framework\TestCase {
 
 	}//end testBroadcastSpecificUrlEqualsSelf()
 
-	/**
-	 * getMaxRetries() / getRequestTimeout() honour the operator-configured
-	 * app-config keys and fall back to the shipped defaults otherwise.
-	 *
-	 * @return void
-	 */
-	public function testRetryAndTimeoutAreOperatorTunable(): void {
-		$config = $this->createMock(IAppConfig::class);
-		$config->method('getValueString')->willReturnArgument(2);
-		$config->method('getValueInt')->willReturnMap(
-			[
-				['opencatalogi', 'broadcast_max_retries', 3, 7],
-				['opencatalogi', 'broadcast_request_timeout', 30, 12],
-			]
-		);
-
-		$service = new BroadcastService(
-			$this->urlGeneratorMock,
-			$this->containerMock,
-			$this->appManagerMock,
-			$this->loggerMock,
-			$config,
-			new FederationHostPolicy($config)
-		);
-
-		$this->assertSame(7, $this->invokePrivateMethod($service, 'getMaxRetries'));
-		$this->assertSame(12, $this->invokePrivateMethod($service, 'getRequestTimeout'));
-
-	}//end testRetryAndTimeoutAreOperatorTunable()
-
-	/**
-	 * Out-of-range config values are clamped so the loop always runs at least
-	 * once and the timeout is never below one second.
-	 *
-	 * @return void
-	 */
-	public function testRetryAndTimeoutClampInvalidValues(): void {
-		$config = $this->createMock(IAppConfig::class);
-		$config->method('getValueString')->willReturnArgument(2);
-		$config->method('getValueInt')->willReturn(0);
-
-		$service = new BroadcastService(
-			$this->urlGeneratorMock,
-			$this->containerMock,
-			$this->appManagerMock,
-			$this->loggerMock,
-			$config,
-			new FederationHostPolicy($config)
-		);
-
-		$this->assertSame(1, $this->invokePrivateMethod($service, 'getMaxRetries'));
-		$this->assertSame(1, $this->invokePrivateMethod($service, 'getRequestTimeout'));
-
-	}//end testRetryAndTimeoutClampInvalidValues()
-
 	// ===== enqueueBroadcast tests =====
 	//
-	// enqueueBroadcast() is the Phase 1 adapter from
-	// openspec/changes/opencatalogi-delegate-broadcast-to-or-webhooks: it wraps
-	// the existing synchronous sendBroadcastRequest() in a BroadcastResult
-	// without changing dispatch behaviour, so these targets are literal IPs
+	// enqueueBroadcast() from
+	// openspec/changes/archive/2026-12-05-opencatalogi-delegate-broadcast-to-or-webhooks: without
+	// OpenRegister's per-target delivery it delivers directly, in one attempt,
+	// and answers a BroadcastResult, so these targets are literal IPs
 	// (no DNS lookup) rather than the `@group network`-tagged hostnames used
 	// by the broadcast() tests above.
 
@@ -875,6 +893,95 @@ class BroadcastServiceTest extends \PHPUnit\Framework\TestCase {
 
 	}//end testEnqueueBroadcastRejectsUnsafeUrlBeforeDelivery()
 
+	/**
+	 * FED-OR-001: an http URL to a public host that is not allowlisted is refused before delivery.
+	 *
+	 * @return void
+	 */
+	public function testEnqueueBroadcastRefusesPlainHttpToAPublicHost(): void {
+		$this->clientMock->expects($this->never())->method('post');
+
+		$this->expectException(InvalidArgumentException::class);
+		$this->expectExceptionMessage('Broadcast URL must use https');
+
+		$this->broadcastService->enqueueBroadcast('http://203.0.113.10/directory', 'https://self.example.com/api/directory');
+	}//end testEnqueueBroadcastRefusesPlainHttpToAPublicHost()
+
+	/**
+	 * FED-OR-001: an allowlisted dev host passes the pre-flight on http and is delivered to.
+	 *
+	 * @return void
+	 */
+	public function testEnqueueBroadcastLetsAnAllowlistedDevHostThroughOnHttp(): void {
+		$config = $this->createMock(IAppConfig::class);
+		$config->method('getValueString')->willReturnCallback(
+			static fn (string $app, string $key, string $default = ''): string => match ($key) {
+				'local_federation_hosts' => 'nc-fed-2',
+				default => $default,
+			}
+		);
+		$config->method('getValueInt')->willReturnCallback(static fn (string $app, string $key, int $default = 0): int => $default);
+		$service = new BroadcastService(
+			$this->urlGeneratorMock,
+			$this->containerMock,
+			$this->appManagerMock,
+			$this->loggerMock,
+			$config,
+			new FederationHostPolicy($config)
+		);
+		$client = $this->createMock(Client::class);
+		$client->expects($this->once())->method('post')->with('http://nc-fed-2/apps/opencatalogi/api/directory')->willReturn(new Response(200));
+		$property = (new \ReflectionClass($service))->getProperty('client');
+		$property->setAccessible(true);
+		$property->setValue($service, $client);
+		$this->appManagerMock->method('getAppInfo')->willReturn(['version' => '1.0.0']);
+
+		$result = $service->enqueueBroadcast('http://nc-fed-2/apps/opencatalogi/api/directory', 'https://self.example.com/api/directory');
+
+		$this->assertSame(BroadcastResult::STATUS_DELIVERED, $result->status);
+	}//end testEnqueueBroadcastLetsAnAllowlistedDevHostThroughOnHttp()
+
+	/**
+	 * Internal targets written in another notation are refused before delivery.
+	 *
+	 * @return array<string, array{0: string}>
+	 */
+	public static function internalTargetsInOtherNotations(): array {
+		return [
+			'ipv4-mapped loopback'        => ['http://[::ffff:127.0.0.1]/directory'],
+			'ipv4-mapped loopback in hex' => ['http://[::ffff:7f00:1]/directory'],
+			'ipv4-mapped private'         => ['http://[::ffff:10.0.0.1]/directory'],
+			'ipv4-mapped metadata'        => ['http://[::ffff:169.254.169.254]/latest/meta-data'],
+			'ipv4-compatible loopback'    => ['http://[::127.0.0.1]/directory'],
+			'unspecified ipv4'            => ['http://0.0.0.0/directory'],
+			'this-network ipv4'           => ['http://0.1.2.3/directory'],
+			'shared address space'        => ['http://100.64.0.1/directory'],
+			'limited broadcast'           => ['http://255.255.255.255/directory'],
+		];
+
+	}//end internalTargetsInOtherNotations()
+
+
+	/**
+	 * Test enqueueBroadcast refuses an internal target in any notation.
+	 *
+	 * @dataProvider internalTargetsInOtherNotations
+	 *
+	 * @param string $url The broadcast target.
+	 *
+	 * @return void
+	 */
+	public function testEnqueueBroadcastRejectsInternalTargetInOtherNotation(string $url): void {
+		$this->clientMock->expects($this->never())
+			->method('post');
+
+		$this->expectException(InvalidArgumentException::class);
+		$this->expectExceptionMessage('disallowed (internal) address');
+
+		$this->broadcastService->enqueueBroadcast($url, 'https://self.example.com/api/directory');
+
+	}//end testEnqueueBroadcastRejectsInternalTargetInOtherNotation()
+
 
 	/**
 	 * A localhost instance must not advertise itself to a real directory.
@@ -898,7 +1005,6 @@ class BroadcastServiceTest extends \PHPUnit\Framework\TestCase {
 		$this->assertSame([], $results);
 
 	}//end testBroadcastRefusesWhenThisInstanceAdvertisesALocalAddress()
-
 
 	/**
 	 * The `local_federation_hosts` allowlist re-enables a local docker rig.

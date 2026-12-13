@@ -6,13 +6,14 @@
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
  *
- * @spec openspec/changes/woo-decision-shows-what-was-withheld/specs/publications/spec.md#requirement-the-public-read-of-a-woo-decision-names-what-was-withheld-and-why-req-wdw-003
+ * @spec openspec/changes/archive/2026-12-05-woo-decision-shows-what-was-withheld/specs/publications/spec.md#requirement-the-public-read-of-a-woo-decision-names-what-was-withheld-and-why-req-wdw-003
  */
 
 declare(strict_types=1);
 
 namespace Unit\Service;
 
+use OCA\OpenCatalogi\Contract\WithheldFromPublicationInterface;
 use OCA\OpenCatalogi\Controller\FederationController;
 use OCA\OpenCatalogi\Controller\PublicationsController;
 use OCA\OpenCatalogi\Service\CatalogiService;
@@ -29,6 +30,7 @@ use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\NullLogger;
 use RuntimeException;
+use OCA\OpenCatalogi\Tests\Support\LegacyObjectArgs;
 
 /**
  * OpenRegister as the public read sees it: rows per schema, objects by id.
@@ -67,6 +69,7 @@ class PublicReadObjectService {
 	}//end searchObjectsPaginated()
 
 	public function find(string $id, mixed ...$rest): array {
+		$rest = LegacyObjectArgs::flatten(args: $rest);
 		if (isset($this->objects[$id]) === false) {
 			throw new RuntimeException('not found');
 		}
@@ -88,8 +91,29 @@ class PublicReadObjectService {
  *
  * @covers \OCA\OpenCatalogi\Service\Withheld\WithheldFromPublication
  * @covers \OCA\OpenCatalogi\Service\Withheld\WithheldFromPublicationStore
+ * @uses \OCA\OpenCatalogi\Service\Disclosure\RefusalGrounds
+ * @uses \OCA\OpenCatalogi\Service\JsonList
+ * @uses \OCA\OpenCatalogi\Service\ReadsObjectProperties
  * @covers \OCA\OpenCatalogi\Controller\PublicationsController
  * @covers \OCA\OpenCatalogi\Controller\FederationController
+ * @covers \OCA\OpenCatalogi\Controller\FederationReads
+ * @covers \OCA\OpenCatalogi\Controller\FederationUsage
+ * @covers \OCA\OpenCatalogi\Controller\OptionalServices
+ * @uses \OCA\OpenCatalogi\Controller\CorsSettings
+ * @uses \OCA\OpenCatalogi\Service\Publication\PublicationLinkRules
+ * @uses \OCA\OpenCatalogi\Service\Publication\PublicationRelations
+ * @uses \OCA\OpenCatalogi\Controller\CatalogSlugQuery
+ * @uses \OCA\OpenCatalogi\Controller\FoundPublication
+ * @uses \OCA\OpenCatalogi\Controller\PublicationRead
+ * @uses \OCA\OpenCatalogi\Service\OpenRegisterLookup
+ * @uses \OCA\OpenCatalogi\Contract\PublicationUsage
+ * @uses \OCA\OpenCatalogi\Controller\AnswersCrossOriginSearchRequests
+ * @uses \OCA\OpenCatalogi\Controller\ResolvesAllowedOrigin
+ * @uses \OCA\OpenCatalogi\Controller\ChangesController
+ * @uses \OCA\OpenCatalogi\Controller\CorsAllowlist
+ * @uses \OCA\OpenCatalogi\Http\DcatNegotiation
+ * @uses \OCA\OpenCatalogi\Service\Publication\LocalPublicationState
+ * @uses \OCA\OpenCatalogi\Controller\AnswersCrossOriginReadRequests
  */
 class WithheldOnThePublicReadTest extends TestCase {
 
@@ -131,7 +155,7 @@ class WithheldOnThePublicReadTest extends TestCase {
 		$appManager->method('isInstalled')->willReturn(true);
 
 		$this->withheld = new WithheldFromPublication(
-			store: new WithheldFromPublicationStore(config: $config, container: $container, appManager: $appManager),
+			store: new WithheldFromPublicationStore(config: $config, openRegister: new \OCA\OpenCatalogi\Service\OpenRegisterLookup($container, $appManager)),
 			logger: new NullLogger(),
 		);
 	}//end setUp()
@@ -175,7 +199,7 @@ class WithheldOnThePublicReadTest extends TestCase {
 		$appManager->method('getInstalledApps')->willReturn(['openregister']);
 		$container = $this->createMock(ContainerInterface::class);
 		$container->method('get')->willReturnCallback(
-			fn (string $id): object => ($id === WithheldFromPublication::class ? $this->withheld : $this->objects)
+			fn (string $id): object => ($id === WithheldFromPublicationInterface::class ? $this->withheld : $this->objects)
 		);
 		$request = $this->createMock(IRequest::class);
 		$request->method('getParams')->willReturn([]);
@@ -210,7 +234,7 @@ class WithheldOnThePublicReadTest extends TestCase {
 		$request = $this->createMock(IRequest::class);
 		$request->method('getParams')->willReturn([]);
 
-		$controller = new FederationController('opencatalogi', $request, $publications, $this->createMock(IL10N::class), new NullLogger(), $this->withheld);
+		$controller = new FederationController($request, $publications, $this->createMock(IL10N::class), new NullLogger(), new \OCA\OpenCatalogi\Service\Publication\LocalPublicationState($this->withheld));
 
 		return (array)$controller->publication('pub-1')->getData();
 	}//end federation()
@@ -262,7 +286,7 @@ class WithheldOnThePublicReadTest extends TestCase {
 		);
 		$request = $this->createMock(IRequest::class);
 		$request->method('getParams')->willReturn([]);
-		$controller = new FederationController('opencatalogi', $request, $publications, $this->createMock(IL10N::class), new NullLogger(), $this->withheld);
+		$controller = new FederationController($request, $publications, $this->createMock(IL10N::class), new NullLogger(), new \OCA\OpenCatalogi\Service\Publication\LocalPublicationState($this->withheld));
 
 		$data = (array)$controller->publication('pub-1')->getData();
 
@@ -274,7 +298,7 @@ class WithheldOnThePublicReadTest extends TestCase {
 		$publications->method('getFederatedPublication')->willReturn(
 			['success' => true, 'data' => ($this->objects->rendered + ['sources' => []]), 'status' => 200]
 		);
-		$controller = new FederationController('opencatalogi', $request, $publications, $this->createMock(IL10N::class), new NullLogger(), $this->withheld);
+		$controller = new FederationController($request, $publications, $this->createMock(IL10N::class), new NullLogger(), new \OCA\OpenCatalogi\Service\Publication\LocalPublicationState($this->withheld));
 
 		$this->assertArrayNotHasKey('withheld', (array)$controller->publication('pub-1')->getData());
 	}//end testAPeersPublicationGetsNoWithheldKeyEvenWhenTheIdsMatchALocalOptedInCatalogue()
@@ -324,7 +348,7 @@ class WithheldOnThePublicReadTest extends TestCase {
 		$config = $this->createMock(IAppConfig::class);
 		$config->method('getValueString')->willReturn('');
 		$this->withheld = new WithheldFromPublication(
-			store: new WithheldFromPublicationStore(config: $config, container: $this->createMock(ContainerInterface::class), appManager: $this->createMock(IAppManager::class)),
+			store: new WithheldFromPublicationStore(config: $config, openRegister: new \OCA\OpenCatalogi\Service\OpenRegisterLookup($this->createMock(ContainerInterface::class), $this->createMock(IAppManager::class))),
 			logger: new NullLogger(),
 		);
 
@@ -333,4 +357,94 @@ class WithheldOnThePublicReadTest extends TestCase {
 		$this->assertSame(200, $status);
 		$this->assertArrayNotHasKey('withheld', $data);
 	}//end testAnUnreadableListGivesNoKeyRatherThanAnEmptyOne()
+
+	/**
+	 * The service over the same OpenRegister, with batch entries resolved through a grounds snapshot.
+	 *
+	 * @param string $snapshotPath The snapshot RefusalGrounds reads (dossiq is not installed here).
+	 *
+	 * @return void
+	 */
+	private function resolvingThrough(string $snapshotPath): void {
+		// Pub-1 was also published from a Woo batch: the first document withheld on 5.1.2.e,
+		// the second on a code the grounds list does not hold.
+		$this->objects->rows['sch-withheld'] = [];
+		$this->objects->rows['sch-batch'] = [
+			['id' => 'b-1', 'documents' => ['a-1', 'a-2'], 'wooPublication' => ['publication' => 'pub-1']],
+		];
+		$this->objects->objects = [
+			'a-1' => ['id' => 'a-1', 'assessment' => 'niet_openbaar', 'weigeringsgronden' => ['5.1.2.e']],
+			'a-2' => ['id' => 'a-2', 'assessment' => 'niet_openbaar', 'weigeringsgronden' => ['9.9.9']],
+		];
+		$config = $this->createMock(originalClassName: IAppConfig::class);
+		$config->method('getValueString')->willReturnCallback(
+			static fn (string $app, string $key, string $default = ''): string => (self::CONFIG[$key] ?? $default)
+		);
+		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container->method('get')->willReturn($this->objects);
+		$appManager = $this->createMock(originalClassName: IAppManager::class);
+		$appManager->method('isInstalled')->willReturn(true);
+
+		$this->withheld = new WithheldFromPublication(
+			store: new WithheldFromPublicationStore(config: $config, openRegister: new \OCA\OpenCatalogi\Service\OpenRegisterLookup($container, $appManager)),
+			logger: new NullLogger(),
+			refusalGrounds: new \OCA\OpenCatalogi\Service\Disclosure\RefusalGrounds(snapshotPath: $snapshotPath),
+		);
+	}//end resolvingThrough()
+
+	/**
+	 * A batch entry's codes get the article and label of the grounds list; an unknown code gets neither.
+	 *
+	 * @return void
+	 */
+	public function testBatchEntriesGainGroundDetailsAndUnknownCodesAreNotGuessed(): void {
+		$snapshot = tempnam(sys_get_temp_dir(), 'grounds');
+		file_put_contents(
+			$snapshot,
+			json_encode(
+				[
+					'version' => 'test',
+					'grounds' => [
+						['code' => '5.1.2', 'article' => '5.1', 'label' => '', 'status' => 'active', 'citable' => false],
+						['code' => '5.1.2.e', 'article' => '5.1', 'label' => 'Eerbiediging van de persoonlijke levenssfeer', 'status' => 'active'],
+						['code' => '5.1.2.f', 'article' => '5.1', 'label' => 'Bedrijfsgegevens', 'status' => 'retired'],
+					],
+				]
+			)
+		);
+		$this->resolvingThrough(snapshotPath: $snapshot);
+
+		try {
+			[$status, $data] = $this->show(optIn: true);
+		} finally {
+			unlink($snapshot);
+		}
+
+		$this->assertSame(expected: 200, actual: $status);
+		$privacy = ['code' => '5.1.2.e', 'article' => '5.1', 'label' => 'Eerbiediging van de persoonlijke levenssfeer'];
+		$this->assertSame(
+			expected: [
+				['position' => 1, 'grounds' => ['5.1.2.e'], 'groundDetails' => [$privacy]],
+				['position' => 2, 'grounds' => ['9.9.9'], 'groundDetails' => [['code' => '9.9.9', 'article' => '', 'label' => '']]],
+			],
+			actual: $data['withheld']
+		);
+	}//end testBatchEntriesGainGroundDetailsAndUnknownCodesAreNotGuessed()
+
+	/**
+	 * An unreadable grounds list leaves every batch code unlabelled, and the withheld list still answers.
+	 *
+	 * @return void
+	 */
+	public function testAnUnreadableGroundsListLeavesTheBatchCodesUnlabelledAndTheListReadable(): void {
+		$this->resolvingThrough(snapshotPath: sys_get_temp_dir() . '/no-such-grounds-' . uniqid() . '.json');
+
+		[$status, $data] = $this->show(optIn: true);
+
+		$this->assertSame(expected: 200, actual: $status);
+		$this->assertSame(
+			expected: [[['code' => '5.1.2.e', 'article' => '', 'label' => '']], [['code' => '9.9.9', 'article' => '', 'label' => '']]],
+			actual: array_column($data['withheld'], 'groundDetails')
+		);
+	}//end testAnUnreadableGroundsListLeavesTheBatchCodesUnlabelledAndTheListReadable()
 }//end class

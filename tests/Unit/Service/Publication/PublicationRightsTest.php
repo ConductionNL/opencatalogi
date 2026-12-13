@@ -11,6 +11,9 @@
  * @license   EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
  *
  * @link https://www.OpenCatalogi.nl
+ *
+ * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
+ * SPDX-License-Identifier: EUPL-1.2
  */
 
 declare(strict_types=1);
@@ -18,10 +21,12 @@ declare(strict_types=1);
 namespace Unit\Service\Publication;
 
 use OCA\OpenCatalogi\Service\Publication\PublicationRights;
+use OCA\OpenCatalogi\Service\Publication\PublishRight;
 use OCA\OpenCatalogi\Service\ServiceCatalogueService;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Db\Schema;
 use OCA\OpenRegister\Db\SchemaMapper;
+use OCA\OpenCatalogi\Tests\Support\PermissionArgs;
 use OCA\OpenRegister\Service\Object\PermissionHandler;
 use OCA\OpenRegister\Service\ObjectService;
 use PHPUnit\Framework\TestCase;
@@ -36,7 +41,7 @@ class PublicationRightsTest extends TestCase {
 	/**
 	 * The rights service over the given mapper and handler.
 	 *
-	 * @param SchemaMapper      $mapper  The schema mapper.
+	 * @param SchemaMapper $mapper The schema mapper.
 	 * @param PermissionHandler $handler The permission handler.
 	 */
 	private function rights(SchemaMapper $mapper, PermissionHandler $handler): PublicationRights {
@@ -86,14 +91,12 @@ class PublicationRightsTest extends TestCase {
 
 		$publication = $this->publication('eigenaar');
 		$handler = $this->getMockBuilder(PermissionHandler::class)->disableOriginalConstructor()->onlyMethods(['hasPermission'])->getMock();
-		$handler->expects($this->once())->method('hasPermission')->with(
-			$schema,
-			'update',
-			null,
-			'eigenaar',
-			true,
-			$publication
-		)->willReturn(true);
+		$handler->expects($this->once())->method('hasPermission')->willReturnCallback(
+			function (mixed ...$args) use ($schema, $publication): bool {
+				$this->assertSame(expected: [$schema, 'update', null, 'eigenaar', true, $publication], actual: PermissionArgs::release(args: $args));
+				return true;
+			}
+		);
 
 		$this->assertTrue($this->rights($mapper, $handler)->mayUpdate($publication));
 	}
@@ -116,5 +119,24 @@ class PublicationRightsTest extends TestCase {
 		$handler->expects($this->never())->method('hasPermission');
 
 		$this->assertFalse($this->rights($mapper, $handler)->mayUpdate($this->publication('eigenaar')));
+	}
+
+	/**
+	 * The publish right answers through PublicationRights, and nobody may publish when it is not wired.
+	 *
+	 * @return void
+	 */
+	public function testMayPublishFollowsThePublishRightAndFailsClosedWithoutIt(): void {
+		$objects = $this->getMockBuilder(ServiceCatalogueService::class)->disableOriginalConstructor()->getMock();
+		$container = $this->createMock(ContainerInterface::class);
+		$logger = $this->createMock(LoggerInterface::class);
+
+		foreach ([true, false] as $holds) {
+			$publishRight = $this->createMock(PublishRight::class);
+			$publishRight->expects($this->once())->method('mayPublish')->willReturn($holds);
+			$this->assertSame($holds, (new PublicationRights($container, $objects, $logger, $publishRight))->mayPublish());
+		}
+
+		$this->assertFalse((new PublicationRights($container, $objects, $logger))->mayPublish());
 	}
 }

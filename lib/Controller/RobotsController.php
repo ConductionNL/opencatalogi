@@ -24,56 +24,55 @@
 
 namespace OCA\OpenCatalogi\Controller;
 
+use OCA\OpenCatalogi\Contract\SettingsServiceInterface;
 use OCA\OpenCatalogi\Http\TextResponse;
-use OCA\OpenCatalogi\Service\SettingsService;
-use OCA\OpenCatalogi\Service\Woo\WooCategoryRegistry;
-use OCP\App\IAppManager;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Http\Attribute\AnonRateLimit;
 use OCP\IL10N;
 use OCP\IRequest;
 use OCP\IURLGenerator;
 use Psr\Container\ContainerExceptionInterface;
-use Psr\Container\ContainerInterface;
 use Psr\Container\NotFoundExceptionInterface;
-use RuntimeException;
 
 /**
  * Controller for generating robots.txt content.
  *
  * @psalm-suppress                                 UnusedClass
  * @SuppressWarnings(PHPMD.CouplingBetweenObjects)
+ *
+ * @spec openspec/specs/woo-compliance/spec.md
  */
 class RobotsController extends Controller {
 
 	/**
-	 * The object service instance.
+	 * The officer paths robots.txt disallows: the app pages and its settings pages.
 	 *
-	 * @var object|null
+	 * @var list<string>
 	 */
-	private ?object $objectService = null;
+	public const OFFICER_PATHS = [
+		'/apps/opencatalogi/',
+		'/index.php/apps/opencatalogi/',
+		'/settings/admin/opencatalogi',
+		'/index.php/settings/admin/opencatalogi',
+	];
 
 	/**
 	 * RobotsController constructor.
 	 *
 	 * @param string $appName The name of the app.
 	 * @param IRequest $request The request object.
-	 * @param SettingsService $settingsService The settings service.
-	 * @param ContainerInterface $container The container for DI.
-	 * @param IAppManager $appManager The app manager.
+	 * @param SettingsServiceInterface $settingsService The settings service.
 	 * @param IURLGenerator $urlGenerator The URL generator.
 	 * @param IL10N $l10n The localization service.
-	 * @param WooCategoryRegistry $categories The information categories, bundled plus local.
+	 * @param SitemapDirectives $directives The catalogues that publish a Woo sitemap and their sitemap lines.
 	 */
 	public function __construct(
 		$appName,
 		IRequest $request,
-		private readonly SettingsService $settingsService,
-		private readonly ContainerInterface $container,
-		private readonly IAppManager $appManager,
+		private readonly SettingsServiceInterface $settingsService,
 		private readonly IURLGenerator $urlGenerator,
 		private readonly IL10N $l10n,
-		private readonly WooCategoryRegistry $categories,
+		private readonly SitemapDirectives $directives,
 	) {
 		parent::__construct(appName: $appName, request: $request);
 
@@ -90,10 +89,16 @@ class RobotsController extends Controller {
 	 * @PublicPage
 	 *
 	 * @spec openspec/specs/woo-compliance/spec.md
+	 * @spec openspec/changes/archive/2026-11-20-woo-compliance/tasks.md#task-2
 	 */
 	#[AnonRateLimit(limit: 240, period: 60)]
 	public function index(): TextResponse {
 		$settings = $this->settingsService->getSettings();
+
+		// An acceptance or test install keeps every crawler out (REQ-WAB-003).
+		if (($settings['configuration']['search_indexing'] ?? null) === 'blocked') {
+			return new TextResponse(text: "User-agent: *\nDisallow: /\n");
+		}
 
 		if (isset($settings['configuration']['catalog_register']) === false
 			|| isset($settings['configuration']['catalog_schema']) === false
@@ -104,64 +109,20 @@ class RobotsController extends Controller {
 			);
 		}
 
-		$searchQuery = [];
-		$searchQuery['@self']['register'] = $settings['configuration']['catalog_register'];
-		$searchQuery['@self']['schema'] = $settings['configuration']['catalog_schema'];
-		// Only catalogues that publish a Woo sitemap (REQ-WIH-001).
-		$searchQuery['hasWooSitemap'] = true;
-
-		// Rbac=true enforces schema authorization; multi=false for public robots.txt.
-		$catalogResult = $this->getObjectService()->searchObjectsPaginated(
-			query: $searchQuery,
-			_rbac: true,
-			_multitenancy: false,
-			deleted: false
-		);
-
-		// Visibility governed by RBAC on the search above (_rbac: true) — robots.txt
-		// references only catalogs the public group may read.
-		$catalogs = ($catalogResult['results'] ?? []);
-
+		$catalogs = $this->directives->sitemapCatalogs(configuration: $settings['configuration']);
 		$baseUrl = rtrim($this->urlGenerator->getBaseUrl(), '/');
 
 		// A crawler that honours robots may fetch the sitemaps and the documents
 		// they list; every line ends in a real line break (REQ-WIH-001).
+		// The officer side and the settings pages stay out; the longer API allow wins (REQ-WAB-003).
 		$text = "User-agent: *\nAllow: /apps/opencatalogi/api/\nAllow: /index.php/apps/opencatalogi/api/\n";
+		$text .= implode('', array_map(static fn (string $path): string => 'Disallow: '.$path."\n", self::OFFICER_PATHS));
 		foreach ($catalogs as $catalog) {
-			$slug = $catalog->getSlug();
-			if (is_string($slug) === false || $slug === '' || $this->publishesWoo(catalog: $catalog) === false) {
-				continue;
-			}
-
-			// One line per category the registry serves, so a category an operator
-			// added as data is crawled without a code change (REQ-WIC-001).
-			foreach (array_keys($this->categories->sitemapFiles()) as $categoryCode) {
-				$text .= "Sitemap: $baseUrl/apps/opencatalogi/api/$slug/sitemaps/$categoryCode\n";
-			}
+			$text .= $this->directives->sitemapLines(catalog: $catalog, baseUrl: $baseUrl);
 		}
 
 		return new TextResponse(text: $text);
 	}//end index()
-
-	/**
-	 * Whether a catalogue publishes a Woo sitemap.
-	 *
-	 * The query already asks OpenRegister for these only; this second look keeps
-	 * a catalogue out when a filter is not honoured.
-	 *
-	 * @param object $catalog The catalogue.
-	 *
-	 * @return boolean True when `hasWooSitemap` is true.
-	 */
-	private function publishesWoo(object $catalog): bool {
-		$data = [];
-		if (method_exists($catalog, 'getObject') === true) {
-			$data = (array)$catalog->getObject();
-		}
-
-		return (($data['hasWooSitemap'] ?? false) === true);
-
-	}//end publishesWoo()
 
 	/**
 	 * Attempts to retrieve the OpenRegister service from the container.
@@ -174,12 +135,6 @@ class RobotsController extends Controller {
 	 *       ObjectService from the container; pure framework plumbing, no domain behavior.
 	 */
 	public function getObjectService(): ?\OCA\OpenRegister\Service\ObjectService {
-		if (in_array(needle: 'openregister', haystack: $this->appManager->getInstalledApps()) === true) {
-			$this->objectService = $this->container->get('OCA\OpenRegister\Service\ObjectService');
-
-			return $this->objectService;
-		}
-
-		throw new RuntimeException('OpenRegister service is not available.');
+		return $this->directives->getObjectService();
 	}//end getObjectService()
 }//end class

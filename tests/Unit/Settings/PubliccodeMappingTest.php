@@ -22,6 +22,9 @@
  * @license   EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
  *
  * @spec openspec/changes/publiccode-github-harvest/specs/publiccode-github-harvest/spec.md#requirement-req-pgh-003-each-harvested-file-becomes-one-publiccode-object-and-a-re-harvest-updates-it
+ *
+ * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
+ * SPDX-License-Identifier: EUPL-1.2
  */
 
 declare(strict_types=1);
@@ -131,7 +134,8 @@ class PubliccodeMappingTest extends TestCase {
 	 * @return string
 	 */
 	private function ownPubliccode(): string {
-		return (string)file_get_contents(__DIR__ . '/../../../publiccode.yml');
+		// A frozen copy of this app's publiccode.yml (0.7.34), so updating the real file does not move the fixture.
+		return (string)file_get_contents(__DIR__ . '/../../Fixtures/publiccode/opencatalogi-0.7.34.yml');
 	}//end ownPubliccode()
 
 	/**
@@ -185,8 +189,14 @@ class PubliccodeMappingTest extends TestCase {
 		$this->assertSame('2026-05-26', $component['releaseDate']);
 		$this->assertSame(['nextcloud'], $component['platforms']);
 		$this->assertSame(['nl', 'en'], $component['localisationAvailableLanguages']);
-		$this->assertSame('internal', $component['maintenanceType']);
-		$this->assertSame('Conduction Development Team', $component['maintainers'][0]['name']);
+		// The frozen file declares `maintenance.type: contract` and `softwareType: addon`.
+		$this->assertSame(expected: 'contract', actual: $component['maintenanceType']);
+		$this->assertSame(expected: 'addon', actual: $component['softwareType']);
+		// Contractors first, then contacts, as the mapping merges them.
+		$this->assertSame(
+			expected: ['Conduction B.V.', 'Conduction Development Team'],
+			actual: array_column(array: $component['maintainers'], column_key: 'name')
+		);
 		$this->assertSame('Framework for federated catalogs in Nextcloud', $component['description']['en']['shortDescription']);
 		$this->assertSame('github.com', $component['harvestedFrom']);
 		$this->assertSame('OpenCatalogi', $component['rawPubliccode']['name']);
@@ -201,7 +211,7 @@ class PubliccodeMappingTest extends TestCase {
 	public function testAnUndeclaredFieldIsAbsentNotItsPath(): void {
 		$component = $this->map(item: $this->item(yaml: $this->ownPubliccode()));
 
-		foreach (['applicationSuite', 'landingURL', 'logo', 'softwareType', 'legalRepoOwner', 'itConformsTo'] as $absent) {
+		foreach (['applicationSuite', 'landingURL', 'logo', 'legalRepoOwner', 'itConformsTo'] as $absent) {
 			$this->assertArrayNotHasKey($absent, $component, $absent . ' is not in the file, so it must not be in the object.');
 		}
 

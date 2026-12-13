@@ -1,3 +1,7 @@
+/**
+ * SPDX-FileCopyrightText: 2024 Conduction B.V. <info@conduction.nl>
+ * SPDX-License-Identifier: EUPL-1.2
+ */
 module.exports = {
 	transform: {
 		// `@vue/vue2-jest` compiles SFCs with `vue-template-compiler`, which was
@@ -52,6 +56,12 @@ module.exports = {
 		// widget specs so Jest never has to parse @nextcloud/vue's CSS-bearing
 		// dist bundle.
 		'^@nextcloud/vue$': '<rootDir>/tests/mocks/nextcloud-vue.js',
+		// @nextcloud/dialogs ships ESM only; stub the toasts so a component
+		// that shows one can still be imported by its specs.
+		'^@nextcloud/dialogs$': '<rootDir>/tests/mocks/nextcloud-dialogs.js',
+		// ESM only; @nextcloud/auth's CommonJS build requires it.
+		'^@nextcloud/browser-storage$':
+			'<rootDir>/tests/mocks/nextcloud-browser-storage.js',
 		// Untranspiled .vue SFCs inside node_modules — see the mock's docblock.
 		'^vue-material-design-icons/(.*)\\.vue$':
 			'<rootDir>/tests/mocks/vue-material-design-icon.js',

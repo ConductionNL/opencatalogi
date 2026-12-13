@@ -24,7 +24,9 @@ declare(strict_types=1);
 
 namespace Unit\Controller;
 
+use OCA\OpenCatalogi\Controller\CallerRights;
 use OCA\OpenCatalogi\Controller\CommentPeriodController;
+use OCA\OpenCatalogi\Service\OpenRegisterLookup;
 use OCA\OpenCatalogi\Service\Publication\CommentPeriodService;
 use OCA\OpenCatalogi\Service\Publication\TermRoll;
 use OCP\App\IAppManager;
@@ -38,6 +40,8 @@ use OCP\IUserSession;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
+use OCA\OpenCatalogi\Tests\Support\LegacyObjectArgs;
+use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 
 /**
  * A duck-typed fake of the consumed OpenRegister ObjectService.
@@ -50,6 +54,7 @@ class CommentPeriodFakeObjectService {
 	public int $counter = 0;
 
 	public function find(string $id, mixed ...$rest): array {
+		$rest = LegacyObjectArgs::flatten(args: $rest);
 		if (isset($this->objects[$id]) === false) {
 			throw new \RuntimeException('not found');
 		}
@@ -59,13 +64,15 @@ class CommentPeriodFakeObjectService {
 
 	public function saveObject(
 		array $object,
-		?array $extend = [],
-		$register = null,
-		$schema = null,
-		?string $uuid = null,
+		ObjectSaveOptions $options = new ObjectSaveOptions(),
 		bool $_rbac = true,
 		bool $_multitenancy = true
 	): array {
+		$extend = $options->extend ?? [];
+		$register = $options->target->register;
+		$schema = $options->target->schema;
+		$uuid = $options->uuid;
+		$_unowned = $options->actor->unowned ?? false;
 		$this->counter++;
 		$object['id'] = 'period-' . $this->counter;
 		$this->objects[$object['id']] = $object;
@@ -98,16 +105,16 @@ class CommentPeriodControllerTest extends TestCase {
 	/**
 	 * Build the controller.
 	 *
-	 * @param bool   $registerAvailable Whether the container binds the ObjectService.
-	 * @param string $configured        What the register and schema keys answer.
-	 * @param bool   $signedIn          Whether a user is signed in.
+	 * @param bool $registerAvailable Whether the container binds the ObjectService.
+	 * @param string $configured What the register and schema keys answer.
+	 * @param bool $signedIn Whether a user is signed in.
 	 *
 	 * @return CommentPeriodController The controller.
 	 */
 	private function build(
 		bool $registerAvailable = true,
 		string $configured = '42',
-		bool $signedIn = true
+		bool $signedIn = true,
 	): CommentPeriodController {
 		$config = $this->createMock(IAppConfig::class);
 		$config->method('getValueString')->willReturn($configured);
@@ -171,9 +178,9 @@ class CommentPeriodControllerTest extends TestCase {
 		return new CommentPeriodController(
 			'opencatalogi',
 			$this->request,
-			$container,
+			new OpenRegisterLookup($container, $this->createMock(IAppManager::class)),
 			$l10n,
-			$userSession,
+			new CallerRights(userSession: $userSession, capabilities: new \Unit\Support\AllowingCapabilityRights()),
 			$periods
 		);
 
@@ -318,9 +325,9 @@ class CommentPeriodControllerTest extends TestCase {
 		$controller = new CommentPeriodController(
 			'opencatalogi',
 			$this->request,
-			$container,
+			new OpenRegisterLookup($container, $this->createMock(IAppManager::class)),
 			$l10n,
-			$userSession,
+			new CallerRights(userSession: $userSession, capabilities: new \Unit\Support\AllowingCapabilityRights()),
 			new CommentPeriodService(new TermRoll($engineless, $appManager), $config, $urls)
 		);
 		$this->params($this->openParams());

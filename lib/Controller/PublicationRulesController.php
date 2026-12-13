@@ -3,6 +3,9 @@
 /**
  * OpenCatalogi Publication Rules Controller.
  *
+ * SPDX-FileCopyrightText: 2024 Conduction B.V. <info@conduction.nl>
+ * SPDX-License-Identifier: EUPL-1.2
+ *
  * The admin side of active publication: the rules that decide what publishes
  * and what an anonymous reader may read of it, the preview that shows both
  * halves before a rule is saved, the walked process around a publication, and
@@ -14,12 +17,10 @@
  * 2026-09-19 and this paragraph names them, because a docblock that still
  * advertises a surface is what stops the next person looking for it.
  *
- * There is NO obligation overview here, and this sentence says so because the
- * previous one claimed there was. `ObligationOverviewService` assembles an
- * overview from what it is given, and nothing gives it anything yet: the
- * per-source readers and the harvest intake it reads from are
- * `harvest-feed-intake`. REQ-PIN-110 is unmet until that lands, and a docblock
- * advertising the surface is what stops the next person checking.
+ * The obligation overview is not here: it is ObligationController
+ * (`GET /api/obligations`), which asks every registered source through
+ * ObligationReadService. The harvest intake is not a source yet; it waits on
+ * `harvest-feed-intake`.
  *
  * Every write here is admin-gated. The two public surfaces of this change live
  * in InspectionController (the inspection link) and in the public search
@@ -32,22 +33,17 @@
  * @copyright 2024 Conduction B.V.
  * @license   EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
  *
- * SPDX-License-Identifier: EUPL-1.2
- * SPDX-FileCopyrightText: 2024 Conduction B.V. <info@conduction.nl>
- *
  * @version GIT: <git_id>
  *
  * @link https://www.OpenCatalogi.nl
  *
- * @spec openspec/changes/publication-inspection-and-the-national-indexes/specs/publication-inspection-and-the-national-indexes/spec.md
+ * @spec openspec/specs/publication-inspection-and-the-national-indexes/spec.md
  */
 
 declare(strict_types=1);
 
 namespace OCA\OpenCatalogi\Controller;
 
-use OCA\OpenCatalogi\Service\Publication\DecisionPublicationValidator;
-use OCA\OpenCatalogi\Service\Publication\PublicationRuleService;
 use OCA\OpenCatalogi\Service\Publication\UnreadableRuleException;
 use OCA\OpenCatalogi\Settings\OpenCatalogiAdmin;
 use OCP\AppFramework\Controller;
@@ -66,7 +62,7 @@ use OCP\IUserSession;
  *
  * @SuppressWarnings(PHPMD.CouplingBetweenObjects)
  *
- * @spec openspec/changes/publication-inspection-and-the-national-indexes/specs/publication-inspection-and-the-national-indexes/spec.md
+ * @spec openspec/specs/publication-inspection-and-the-national-indexes/spec.md
  */
 class PublicationRulesController extends Controller {
 	use AnswersCrossOriginRequests;
@@ -79,10 +75,7 @@ class PublicationRulesController extends Controller {
 	 * @param IAppConfig $config App configuration.
 	 * @param IL10N $l10n Localisation.
 	 * @param IUserSession $userSession The current session.
-	 * @param PublicationRuleService $ruleService The rule evaluator.
-	 * @param DecisionPublicationValidator $decisionValidator The decision type validation.
-	 *
-	 * @SuppressWarnings(PHPMD.ExcessiveParameterList)
+	 * @param PublicationRuleChecks $rules The rule evaluator and the decision type validation.
 	 */
 	public function __construct(
 		$appName,
@@ -90,8 +83,7 @@ class PublicationRulesController extends Controller {
 		private readonly IAppConfig $config,
 		private readonly IL10N $l10n,
 		private readonly IUserSession $userSession,
-		private readonly PublicationRuleService $ruleService,
-		private readonly DecisionPublicationValidator $decisionValidator,
+		private readonly PublicationRuleChecks $rules,
 	) {
 		parent::__construct(appName: $appName, request: $request);
 
@@ -109,15 +101,7 @@ class PublicationRulesController extends Controller {
 	 */
 	#[AnonRateLimit(limit: 240, period: 60)]
 	public function preflightedCors(): Response {
-		$response = new Response();
-		$response->addHeader('Access-Control-Allow-Origin', $this->resolveAllowedOrigin());
-		$response->addHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
-		$response->addHeader('Access-Control-Max-Age', '1728000');
-		$response->addHeader('Access-Control-Allow-Headers', 'Authorization, Content-Type, Accept');
-		$response->addHeader('Access-Control-Allow-Credentials', 'false');
-
-		return $response;
-
+		return $this->readWritePreflight();
 	}//end preflightedCors()
 
 	/**
@@ -130,7 +114,7 @@ class PublicationRulesController extends Controller {
 	 *
 	 * @return JSONResponse The preview.
 	 *
-	 * @spec openspec/changes/publication-inspection-and-the-national-indexes/specs/publication-inspection-and-the-national-indexes/spec.md#requirement-a-record-type-is-readable-without-an-account-with-the-visible-parts-chosen-req-pin-101
+	 * @spec openspec/specs/publication-inspection-and-the-national-indexes/spec.md#requirement-a-record-type-is-readable-without-an-account-with-the-visible-parts-chosen-req-pin-101
 	 */
 	#[AuthorizedAdminSetting(settings: OpenCatalogiAdmin::class)]
 	public function previewRule(): JSONResponse {
@@ -149,7 +133,7 @@ class PublicationRulesController extends Controller {
 		}
 
 		try {
-			$preview = $this->ruleService->preview(rule: $rule, sample: array_values(array_filter($sample, 'is_array')));
+			$preview = $this->rules->preview(rule: $rule, sample: $sample);
 		} catch (UnreadableRuleException $e) {
 			return new JSONResponse(
 				data: ['error' => 'unreadable-rule', 'message' => $e->getMessage()],
@@ -158,7 +142,6 @@ class PublicationRulesController extends Controller {
 		}
 
 		return new JSONResponse($preview);
-
 	}//end previewRule()
 
 	/**
@@ -177,7 +160,8 @@ class PublicationRulesController extends Controller {
 	 * stored, and an unauthenticated caller is refused above, so there is no
 	 * object reference to substitute.
 	 *
-	 * @spec openspec/changes/publication-inspection-and-the-national-indexes/specs/publication-inspection-and-the-national-indexes/spec.md#requirement-the-type-declares-publication-and-the-decision-types-rules-are-validated-req-pin-102
+	 * @spec openspec/specs/publication-inspection-and-the-national-indexes/spec.md#requirement-the-type-declares-publication-and-the-decision-types-rules-are-validated-req-pin-102
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	public function validateDecision(): JSONResponse {
 		if ($this->userSession->getUser() === null) {
@@ -194,21 +178,28 @@ class PublicationRulesController extends Controller {
 			);
 		}
 
-		$validation = $this->decisionValidator->validate(decision: $decision, decisionType: $decisionType);
+		return self::validationAnswer(validation: $this->rules->validateDecision(decision: $decision, decisionType: $decisionType));
+	}//end validateDecision()
 
+	/**
+	 * The validation as an answer: 422 with the reasons when the decision is not publishable, else the validation.
+	 *
+	 * @param array<string, mixed> $validation The rules' validation.
+	 *
+	 * @return JSONResponse The answer.
+	 *
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
+	 */
+	private static function validationAnswer(array $validation): JSONResponse {
 		if ($validation['publishable'] === false) {
 			return new JSONResponse(
-				data: [
-					'error' => 'not-publishable',
-					'reasons' => $validation['reasons'],
-				],
+				data: ['error' => 'not-publishable', 'reasons' => $validation['reasons']],
 				statusCode: Http::STATUS_UNPROCESSABLE_ENTITY
 			);
 		}
 
 		return new JSONResponse($validation);
-
-	}//end validateDecision()
+	}//end validationAnswer()
 
 	/**
 	 * Search published information in plain words, without an account.
@@ -217,31 +208,33 @@ class PublicationRulesController extends Controller {
 	 * so a word that occurs only in a withheld property cannot return the
 	 * record. Every result names the dossier the document belongs to.
 	 *
+	 * Without posted `records` the search reads the stored records of every
+	 * configured published collection, under that collection's conditions and
+	 * anonymous set. Posted records and rules are searched as before.
+	 *
 	 * @return JSONResponse The results.
 	 *
 	 * @NoCSRFRequired
 	 * @PublicPage
 	 *
-	 * @spec openspec/changes/publication-inspection-and-the-national-indexes/specs/publication-inspection-and-the-national-indexes/spec.md#requirement-the-public-searches-published-information-in-plain-words-req-pin-111
+	 * @no-admin-idor-exempt Takes no object id. It searches the anonymous projections of the configured published
+	 *                       collections under their own conditions, or the records the caller posts; no record is
+	 *                       looked up by a reference the caller supplies.
+	 *
+	 * @spec openspec/specs/publication-inspection-and-the-national-indexes/spec.md#requirement-the-public-searches-published-information-in-plain-words-req-pin-111
 	 */
 	#[AnonRateLimit(limit: 60, period: 60)]
 	public function publicSearch(): JSONResponse {
-		$records = $this->request->getParam('records', []);
+		$records = $this->request->getParam('records', null);
 		$rules = $this->request->getParam('rules', []);
 		$terms = (string)$this->request->getParam('q', '');
 
-		if (is_array($records) === false || is_array($rules) === false) {
+		if (is_array($records ?? []) === false || is_array($rules) === false) {
 			return new JSONResponse(data: ['error' => 'missing-parameters'], statusCode: Http::STATUS_BAD_REQUEST);
 		}
 
 		try {
-			$results = $this->ruleService->searchPublic(
-				records: array_values(array_filter($records, 'is_array')),
-				rulesByType: $this->ruleService->indexByRecordType(
-					rules: array_values(array_filter($rules, 'is_array'))
-				),
-				terms: $terms
-			);
+			$results = $this->rules->search(query: ['records' => $records, 'rules' => $rules, 'terms' => $terms]);
 		} catch (UnreadableRuleException $e) {
 			// A rule this app cannot evaluate refuses. Answering the empty set
 			// would read as "nothing published matches", which is a claim
@@ -253,9 +246,8 @@ class PublicationRulesController extends Controller {
 		}
 
 		$response = new JSONResponse(['results' => $results, 'total' => count($results)]);
-		$response->addHeader('Access-Control-Allow-Origin', $this->resolveAllowedOrigin());
+		$this->addAllowedOriginHeaders(response: $response);
 
 		return $response;
-
 	}//end publicSearch()
 }//end class

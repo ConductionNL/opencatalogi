@@ -172,6 +172,96 @@ echo "[ci-seed] OpenCatalogi register + schemas provisioned."
 # So the setup wizard, the warm-up and the bundle gate below are skipped.
 if [ "${CI_SEED_API_ONLY:-}" = "1" ]; then
 	echo "[ci-seed] CI_SEED_API_ONLY=1: register verified, skipping setup, warm-up and bundle gate."
+
+	# ── 2a. Feature catalogs the Newman collections name ──────────────────────
+	# Without these, diwoo-tooi-vocabulary-binding, ooapi-catalog-publication and
+	# structured-data-discoverability only ever reach their 400/404 paths:
+	#   - `woo-besluiten`  hasWooSitemap: the DIWOO sitemap and its validator answer 200;
+	#   - `hva-onderwijs`  hasOoapi: the OOAPI v5 lists answer 200 for the allow-listed
+	#                      admin and the directory advertises its ooapiEndpoint;
+	#   - `open-data`      the slug structured-data-discoverability names for SDD-003;
+	#   - one published publication in their shared scope, for SDD-001.
+	# The publication has no document: a clean instance refuses uploads without a
+	# working virus scanner, so it is published with `confirmNoDocuments`. It is not
+	# a Woo publication (wooCategory unset), because a Woo one needs a publisher
+	# with a TOOI identifier, which a clean instance has none of.
+	# Idempotent: an existing slug or a published seed publication is left alone.
+	python3 - "$BASE" "$USER_NAME" "$USER_PASS" <<'PY'
+import base64, json, sys, urllib.error, urllib.parse, urllib.request
+
+base, user, password = sys.argv[1], sys.argv[2], sys.argv[3]
+auth = 'Basic ' + base64.b64encode(f'{user}:{password}'.encode()).decode()
+objects = f'{base}/index.php/apps/openregister/api/objects/publication'
+
+
+def call(method, url, body=None):
+    data = None if body is None else json.dumps(body).encode()
+    req = urllib.request.Request(url, data=data, method=method, headers={
+        'Authorization': auth, 'OCS-APIRequest': 'true', 'Content-Type': 'application/json'})
+    try:
+        with urllib.request.urlopen(req) as res:
+            return res.status, json.loads(res.read() or b'null')
+    except urllib.error.HTTPError as err:
+        return err.code, err.read()[:500]
+
+
+def items(url):
+    status, body = call('GET', url)
+    if status != 200:
+        sys.exit(f'::error::[ci-seed] GET {url} answered {status}: {body}')
+    return body if isinstance(body, list) else body.get('results', [])
+
+
+def by_slug(rows, slug):
+    return next(r['id'] for r in rows if r.get('slug') == slug)
+
+
+register = by_slug(items(f'{base}/index.php/apps/openregister/api/registers?_limit=300'), 'publication')
+schema = by_slug(items(f'{base}/index.php/apps/openregister/api/schemas?_limit=10000'), 'publication')
+
+catalogs = {
+    'woo-besluiten': {'title': 'Woo besluiten', 'hasWooSitemap': True},
+    'hva-onderwijs': {'title': 'HvA onderwijs', 'hasOoapi': True},
+    'open-data': {'title': 'Open data'},
+}
+for slug, extra in catalogs.items():
+    found = items(f'{objects}/catalog?slug={urllib.parse.quote(slug)}&_limit=5')
+    if any(c.get('slug') == slug for c in found):
+        print(f'[ci-seed] catalog {slug} present')
+        continue
+    body = {'slug': slug, 'summary': 'Seeded by ci-seed.sh for the Newman collections',
+            'registers': [str(register)], 'schemas': [str(schema)], 'listed': True,
+            'published': '2026-01-01T00:00:00+00:00', **extra}
+    status, answer = call('POST', f'{objects}/catalog', body)
+    if status not in (200, 201):
+        sys.exit(f'::error::[ci-seed] creating catalog {slug} answered {status}: {answer}')
+    print(f'[ci-seed] catalog {slug} created')
+
+title = 'Newman seeded publication'
+seeded = [p for p in items(f'{objects}/publication?title={urllib.parse.quote(title)}&_limit=20') if p.get('title') == title]
+if any(p.get('status') == 'published' for p in seeded):
+    print('[ci-seed] published publication present')
+    sys.exit(0)
+if seeded:
+    pub = seeded[0]['id']
+else:
+    status, answer = call('POST', f'{objects}/publication', {
+        'title': title, 'summary': 'Seeded by ci-seed.sh',
+        'description': 'A published publication without documents, for the Newman collections'})
+    if status not in (200, 201):
+        sys.exit(f'::error::[ci-seed] creating the publication answered {status}: {answer}')
+    pub = answer['id']
+# The lifecycle: draft -> in_review -> approved, then the publish move.
+for state in ('in_review', 'approved'):
+    status, answer = call('PATCH', f'{objects}/publication/{pub}', {'status': state})
+    if status != 200:
+        sys.exit(f'::error::[ci-seed] moving the publication to {state} answered {status}: {answer}')
+status, answer = call('POST', f'{base}/index.php/apps/opencatalogi/api/publications/{pub}/publish', {'confirmNoDocuments': True})
+if status != 200:
+    sys.exit(f'::error::[ci-seed] publishing the publication answered {status}: {answer}')
+print(f'[ci-seed] publication {pub} published')
+PY
+
 	echo "[ci-seed] done."
 	exit 0
 fi
@@ -265,6 +355,194 @@ else
 	echo "[ci-seed] manifest declares no enabled setup wizard — nothing to complete."
 fi
 
+# ── 2c. One record of every non-public kind (REQ-WAB-002) ────────────────────
+# woo-access-boundary-hardening task 2.1. `tests/e2e/public-boundary.spec.ts`
+# calls every public route anonymously and fails when a response carries one of
+# these records' ids or titles. It finds them by their fixed `Boundary fixture:`
+# title through the admin API, so nothing has to be handed over from here.
+# Idempotent: a fixture that already exists (by title) is left as it is.
+#
+#   publication  draft      no publicationDate
+#   publication  scheduled  publicationDate a year ahead
+#   publication  withdrawn  depublicationDate in the past
+#   publication  archived   status archived, published in the past
+#   wooAssessment, wooBatch, depublication, wooRequest (admin-only schemas)
+#   a file that is not shared, on a publication that is public
+#
+# The publication schema has no "unlisted" property, so there is no such kind.
+seed_boundary_fixture () {
+	# $1 schema slug, $2 JSON body (must carry the title field named in $3)
+	local schema="$1" body="$2" field="$3" title found
+	title="$(printf '%s' "$body" | python3 -c "import json,sys; print(json.load(sys.stdin)['$field'])")"
+	# Full-text search, then the exact field: a translatable string is stored as a
+	# language map, so an exact `field=` filter never finds it and every run would
+	# add another copy.
+	found="$(curl -sS -G -u "${USER_NAME}:${USER_PASS}" -H 'OCS-APIRequest: true' \
+		--data-urlencode "_search=${title}" --data-urlencode '_limit=50' \
+		"${BASE}/index.php/apps/openregister/api/objects/publication/${schema}" \
+		| FIELD="$field" TITLE="$title" python3 -c 'import json,os,sys
+try:
+    d=json.load(sys.stdin); rows=d.get("results", d if isinstance(d,list) else [])
+    rows=[r for r in rows if r.get(os.environ["FIELD"]) == os.environ["TITLE"]]
+    print((rows[0].get("id") or rows[0].get("@self",{}).get("id") or "") if rows else "")
+except Exception:
+    print("")' 2>/dev/null || true)"
+	BOUNDARY_CREATED=0
+	if [ -n "$found" ]; then
+		echo "[ci-seed] boundary fixture ${schema} '${title}' -> ${found} (already there)"
+		BOUNDARY_LAST_ID="$found"
+		return 0
+	fi
+	BOUNDARY_LAST_ID="$(curl -sS -X POST -u "${USER_NAME}:${USER_PASS}" -H 'OCS-APIRequest: true' \
+		-H 'Content-Type: application/json' --data "$body" \
+		"${BASE}/index.php/apps/openregister/api/objects/publication/${schema}" \
+		| python3 -c 'import json,sys
+try:
+    d=json.load(sys.stdin); print(d.get("id") or d.get("@self",{}).get("id") or "")
+except Exception:
+    print("")' 2>/dev/null || true)"
+	if [ -z "$BOUNDARY_LAST_ID" ]; then
+		echo "::error::Could not create the boundary fixture ${schema} '${title}'; public-boundary.spec.ts needs it."
+		exit 1
+	fi
+	BOUNDARY_CREATED=1
+	echo "[ci-seed] boundary fixture ${schema} '${title}' -> ${BOUNDARY_LAST_ID}"
+}
+
+# A publication starts in draft (OpenRegister refuses any other initial state), so a
+# fixture that must be published or archived is walked there through the lifecycle's
+# own transition route, as an editor would. Only a fixture made in this run is walked.
+# $1 object id, $2 transition, $3 optional JSON `data` (the transition's inputs).
+boundary_transition () {
+	local id="$1" action="$2" data="${3:-{\}}" code
+	code="$(curl -sS -o /dev/null -w '%{http_code}' -X POST -u "${USER_NAME}:${USER_PASS}" \
+		-H 'OCS-APIRequest: true' -H 'Content-Type: application/json' \
+		--data "{\"action\":\"${action}\",\"data\":${data}}" \
+		"${BASE}/index.php/apps/openregister/api/objects/${id}/transition" || echo 000)"
+	case "$code" in
+		2??) echo "[ci-seed] boundary fixture ${id}: ${action} -> HTTP ${code}" ;;
+		*)
+			echo "::error::The boundary fixture ${id} could not take '${action}' (HTTP ${code}); public-boundary.spec.ts needs it."
+			exit 1
+			;;
+	esac
+}
+
+# Draft -> submit -> approve -> publish with the given date.
+# $1 object id, $2 publication date.
+boundary_publish () {
+	boundary_transition "$1" submit
+	boundary_transition "$1" approve
+	boundary_transition "$1" publish "{\"publicationDate\":\"$2\"}"
+}
+
+PAST="$(date -u -d '-30 days' +%Y-%m-%dT%H:%M:%SZ)"
+LONG_PAST="$(date -u -d '-60 days' +%Y-%m-%dT%H:%M:%SZ)"
+FUTURE="$(date -u -d '+365 days' +%Y-%m-%dT%H:%M:%SZ)"
+
+seed_boundary_fixture publication '{"title":"Boundary fixture: draft publication","summary":"Not published yet."}' title
+seed_boundary_fixture publication "{\"title\":\"Boundary fixture: scheduled publication\",\"publicationDate\":\"${FUTURE}\"}" title
+seed_boundary_fixture publication "{\"title\":\"Boundary fixture: withdrawn publication\",\"publicationDate\":\"${LONG_PAST}\",\"depublicationDate\":\"${PAST}\"}" title
+WITHDRAWN_ID="$BOUNDARY_LAST_ID"
+# The archived fixture is walked through review, so it carries what the publication schema
+# requires from in_review on (publication-required-at-publish: summary and description;
+# OpenRegister fills organization from the admin's active organisation).
+seed_boundary_fixture publication '{"title":"Boundary fixture: archived publication","summary":"Archived boundary fixture.","description":"Walked to archived by the CI seed so public-boundary.spec.ts can prove an archived publication is never public.","audience":"public"}' title
+if [ "$BOUNDARY_CREATED" = 1 ]; then
+	boundary_publish "$BOUNDARY_LAST_ID" "$LONG_PAST"
+	boundary_transition "$BOUNDARY_LAST_ID" archive
+fi
+seed_boundary_fixture wooAssessment '{"documentReference":"Boundary fixture: woo assessment","assessment":"niet_openbaar"}' documentReference
+seed_boundary_fixture wooBatch '{"caseReference":"Boundary fixture: woo batch","status":"in_progress"}' caseReference
+seed_boundary_fixture wooRequest "{\"reference\":\"Boundary fixture: woo request\",\"receivedAt\":\"${PAST}\",\"requestedInformation\":\"Boundary fixture: what was asked\",\"status\":\"received\"}" reference
+# officer-accessibility.spec.ts opens every manifest detail page on an object
+# the instance holds; nothing else seeds a glossary term. A glossary term is
+# public, so its title stays clear of the `Boundary fixture:` prefix the
+# public-boundary check looks for.
+seed_boundary_fixture glossary '{"title":"Accessibility fixture: glossary term","summary":"A term the accessibility check opens."}' title
+seed_boundary_fixture publication '{"title":"Boundary fixture: public publication with a withdrawn file","summary":"Public boundary fixture with a withdrawn file.","description":"Published by the CI seed so public-boundary.spec.ts can prove a withdrawn file stays private on a public publication.","audience":"public"}' title
+PUBLIC_WITH_FILE="$BOUNDARY_LAST_ID"
+if [ "$BOUNDARY_CREATED" = 1 ]; then
+	boundary_publish "$PUBLIC_WITH_FILE" "$LONG_PAST"
+fi
+seed_boundary_fixture depublication "{\"publication\":\"${WITHDRAWN_ID}\",\"reason\":\"Boundary fixture: depublication\",\"depublishedBy\":\"admin\",\"depublishedAt\":\"${PAST}\"}" reason
+
+# OpenRegister refuses every upload with 503 until files_antivirus is enabled
+# with a working scanner (no scan, no upload). A CI rig has no virus engine, so
+# the rig installs files_antivirus from its release and points it at a stand-in
+# executable that reads the bytes and answers clean (exit 0). This is test-rig
+# only: it runs here, never in the app, and only when files_antivirus is absent.
+# An instance that already has files_antivirus keeps its own scanner.
+AV_VERSION="${CI_FILES_ANTIVIRUS_VERSION:-v6.5.1}"
+if [ -f ./occ ] && ! php occ app:list --enabled --output=json 2>/dev/null | grep -q '"files_antivirus"'; then
+	if [ ! -f apps/files_antivirus/appinfo/info.xml ]; then
+		AV_TGZ="$(mktemp)"
+		if ! curl -sSfL -o "$AV_TGZ" "https://github.com/nextcloud-releases/files_antivirus/releases/download/${AV_VERSION}/files_antivirus-${AV_VERSION}.tar.gz" \
+			|| ! tar -xzf "$AV_TGZ" -C apps; then
+			echo "::error::Could not install files_antivirus ${AV_VERSION}; OpenRegister refuses uploads without it and public-boundary.spec.ts needs a file."
+			exit 1
+		fi
+		rm -f "$AV_TGZ"
+	fi
+	AV_ENGINE="$(mktemp --suffix=.sh)"
+	printf '#!/bin/sh\n# CI stand-in engine: reads the upload, answers clean.\ncat >/dev/null\nexit 0\n' > "$AV_ENGINE"
+	chmod 755 "$AV_ENGINE"
+	php occ app:enable files_antivirus >/dev/null
+	php occ config:app:set files_antivirus av_mode --value=executable >/dev/null
+	php occ config:app:set files_antivirus av_path --value="$AV_ENGINE" >/dev/null
+	echo "[ci-seed] files_antivirus ${AV_VERSION} enabled with the CI stand-in engine ${AV_ENGINE}"
+fi
+
+# The file is added unshared (`share: false`), which is how a withdrawn file
+# stands: on the object, never on a public link. Re-runs see it and skip.
+FILE_NAME='boundary-fixture-withdrawn-file.txt'
+FILES_URL="${BASE}/index.php/apps/openregister/api/objects/publication/publication/${PUBLIC_WITH_FILE}/files"
+if curl -sS -u "${USER_NAME}:${USER_PASS}" -H 'OCS-APIRequest: true' "$FILES_URL" | grep -q "$FILE_NAME"; then
+	echo "[ci-seed] boundary fixture file '${FILE_NAME}' (already there)"
+else
+	FILE_CODE="$(curl -sS -o /dev/null -w '%{http_code}' -X POST -u "${USER_NAME}:${USER_PASS}" \
+		-H 'OCS-APIRequest: true' -H 'Content-Type: application/json' \
+		--data "{\"name\":\"${FILE_NAME}\",\"content\":\"Boundary fixture: withdrawn file\",\"share\":false}" \
+		"$FILES_URL" || echo 000)"
+	echo "[ci-seed] boundary fixture file '${FILE_NAME}' -> HTTP ${FILE_CODE}"
+	case "$FILE_CODE" in
+		2??) ;;
+		*) echo "::error::Could not add the withdrawn file fixture; public-boundary.spec.ts needs it."; exit 1 ;;
+	esac
+fi
+
+# One harvest feed, so officer-accessibility.spec.ts can open the HarvestFeed
+# page (/settings/harvest/:sourceId) on a real source. It is never run: sync is
+# off and it has no schedule, so no flow fires. It targets the first catalogue
+# and that catalogue's first schema. Re-runs find it by its title and skip.
+FEED_TITLE='Accessibility fixture: harvest feed'
+FEEDS_URL="${BASE}/index.php/apps/opencatalogi/api/harvest/feeds"
+if curl -sS -u "${USER_NAME}:${USER_PASS}" -H 'OCS-APIRequest: true' "$FEEDS_URL" | grep -q "$FEED_TITLE"; then
+	echo "[ci-seed] accessibility fixture '${FEED_TITLE}' (already there)"
+else
+	FEED_BODY="$(curl -sS -u "${USER_NAME}:${USER_PASS}" -H 'OCS-APIRequest: true' \
+		"${BASE}/index.php/apps/openregister/api/objects/publication/catalog?_limit=1" \
+		| TITLE="$FEED_TITLE" python3 -c 'import json,os,sys
+try:
+    row=json.load(sys.stdin)["results"][0]
+    schemas=row.get("schemas") or []
+    print(json.dumps({"title":os.environ["TITLE"],"syncEnabled":False,"targetSchema":str(schemas[0]),"config":{"sourceUrl":"https://raw.githubusercontent.com/ConductionNL/opencatalogi/development/tests/fixtures/harvest/dcat-catalog.jsonld","targetCatalog":str(row["id"])}}) if schemas else "")
+except Exception:
+    print("")' 2>/dev/null || true)"
+	if [ -z "$FEED_BODY" ]; then
+		echo "::error::No catalogue with a schema to point the harvest feed fixture at; officer-accessibility.spec.ts needs one."
+		exit 1
+	fi
+	FEED_CODE="$(curl -sS -o /dev/null -w '%{http_code}' -X POST -u "${USER_NAME}:${USER_PASS}" \
+		-H 'OCS-APIRequest: true' -H 'Content-Type: application/json' \
+		--data "$FEED_BODY" "$FEEDS_URL" || echo 000)"
+	echo "[ci-seed] accessibility fixture '${FEED_TITLE}' -> HTTP ${FEED_CODE}"
+	case "$FEED_CODE" in
+		2??) ;;
+		*) echo "::error::Could not add the harvest feed fixture; officer-accessibility.spec.ts needs it."; exit 1 ;;
+	esac
+fi
+
 # ── 3. Warm the SPA so the first spec doesn't pay the cold start ─────────────
 # The shared workflow serves Nextcloud with `php -S 0.0.0.0:8080` and does not
 # set PHP_CLI_SERVER_WORKERS, so the built-in server runs ONE worker: every
@@ -351,6 +629,78 @@ if [ "${GITHUB_ACTIONS:-}" = "true" ] || [ "${CI:-}" = "true" ]; then
 			exit 1
 			;;
 	esac
+fi
+
+# ── Fill the TOOI value lists once, as the first cron run would ─────────────
+# The 18 Woo information categories, the documenthandelingen, documentsoorten and
+# talen are read from OpenRegister's vocabulary register, and the daily
+# TooiSchemeRefresh job is what downloads them into it. On a fresh instance that
+# job has not run yet: the category list then holds one member instead of 18 and
+# woo-category, value-lists and value-list-curation fail on an empty list, not on
+# what they test. Measured live 29 Nov 2026 (NC 34 + MariaDB): 1 member before the
+# job ran, 18 after, and those specs green once it had.
+#
+# Runs the job through occ (this script's cwd is the server root). Tolerant: a rig
+# without a local occ, or a source host the network refuses, only warns.
+TOOI_JOB_CLASS='OCA\OpenCatalogi\BackgroundJob\TooiSchemeRefresh'
+# The lookup must not end the script: under `set -euo pipefail` a failing occ
+# (for one, "Console has to be executed with the user that owns the file
+# config/config.php" on a rig where the seed runs as another user) fails the
+# assignment, and errexit then stopped the seed silently after the bundle check,
+# so Playwright never ran (Code Quality on development, 1 Dec 2026, run
+# 46567372674: "Seed command failed with exit 1" with no message after
+# "bundle verified as JavaScript.").
+if [ -f ./occ ]; then
+	TOOI_LIST_ERR="$(mktemp)"
+	TOOI_LIST_JSON="$(php occ background-job:list --class="$TOOI_JOB_CLASS" --output=json 2>"$TOOI_LIST_ERR")" || {
+		echo "::warning::occ background-job:list failed: $(head -c 300 "$TOOI_LIST_ERR") ${TOOI_LIST_JSON:0:300}"
+		TOOI_LIST_JSON=''
+	}
+	rm -f "$TOOI_LIST_ERR"
+	TOOI_JOB_ID="$(printf '%s' "$TOOI_LIST_JSON" \
+		| php -r '$j = json_decode(stream_get_contents(STDIN), true); echo is_array($j) && isset($j[0]["id"]) ? $j[0]["id"] : "";' || true)"
+	if [ -n "$TOOI_JOB_ID" ]; then
+		if php occ background-job:execute --force-execute "$TOOI_JOB_ID" >/dev/null 2>&1; then
+			echo "[ci-seed] TooiSchemeRefresh ran (job ${TOOI_JOB_ID})."
+		else
+			echo "::warning::TooiSchemeRefresh (job ${TOOI_JOB_ID}) failed; the Woo category specs will read an empty value list."
+		fi
+	else
+		echo "::warning::No TooiSchemeRefresh job is registered; the Woo category specs will read an empty value list."
+	fi
+else
+	echo "::warning::No ./occ in $(pwd); TooiSchemeRefresh not run, so the Woo category specs depend on cron having run it."
+fi
+
+# ── Give the suite's one admin room for its notifications ───────────────────
+# OpenRegister limits notifications to 10 per recipient per minute (a shared
+# per-recipient token bucket, refilled one per 60 s), and the limiter only
+# runs where Nextcloud has a distributed cache. The suite signs in as ONE
+# admin who imports, publishes and is named on almost everything, so on a rig
+# with Redis the admin's budget runs out within minutes and the notifications
+# that data-file-import-failure-alert and woo-national-output-assurance wait
+# for are dropped ("[NotificationRateLimiter] dropped rule=table-import-failed
+# recipient=admin by the shared per-recipient budget bucket=10"). Measured
+# live 30 Nov 2026 (NC 34 + MariaDB + Redis): green twice, then red on every
+# repeat; green again with the limiter off and nothing else changed. Without a
+# distributed cache the limiter fails open, which is why the php -S CI job never
+# saw it. This raises the default bucket on the test rig only; the limiter
+# itself stays on. Tolerant: a rig without a local occ only warns.
+# The refill goes to one token per second as well: a bucket the admin already
+# drained (an earlier run, the seed's own imports) keeps its empty state in the
+# distributed cache, and a bigger size alone does not fill it, so at one token
+# per 60 s the next table-import-failed notification was still held
+# ('rate-limited' in openregister_notification_history; live 30 Nov 2026,
+# NC 34 + MariaDB + Redis, red 2/2 alone, green 2/2 with the faster refill).
+if [ -f ./occ ]; then
+	if php occ config:app:set openregister notification_rate_limit_default_bucket_size --value=10000 --type=integer >/dev/null 2>&1 \
+		&& php occ config:app:set openregister notification_rate_limit_default_refill_seconds --value=1 --type=integer >/dev/null 2>&1; then
+		echo "[ci-seed] OpenRegister notification budget per recipient raised to 10000 for the suite, refilled one per second."
+	else
+		echo "::warning::Could not raise OpenRegister's notification budget; notification specs may lose messages on a rig with a distributed cache."
+	fi
+else
+	echo "::warning::No ./occ in $(pwd); OpenRegister's notification budget left at its default."
 fi
 
 # ── Settle the demo-data decision ────────────────────────────────────────────

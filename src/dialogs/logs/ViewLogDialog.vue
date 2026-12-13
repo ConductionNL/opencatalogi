@@ -1,12 +1,16 @@
+<!--
+  - SPDX-FileCopyrightText: 2024 Conduction B.V. <info@conduction.nl>
+  - SPDX-License-Identifier: EUPL-1.2
+-->
 <script setup>
 import { navigationStore, objectStore } from '../../store/store.js'
 </script>
 
 <template>
-	<NcDialog
+	<CnDialog
 		v-if="navigationStore.dialog === 'viewLog'"
 		:name="t('opencatalogi', 'View Log')"
-		:canClose="false">
+		@closing="navigationStore.setDialog(false)">
 		<div
 			v-if="
 				objectStore.getState('log').success !== null
@@ -49,11 +53,12 @@ import { navigationStore, objectStore } from '../../store/store.js'
 				{{ t('opencatalogi', 'Close') }}
 			</NcButton>
 		</template>
-	</NcDialog>
+	</CnDialog>
 </template>
 
 <script>
-import { NcButton, NcDialog, NcLoadingIcon, NcNoteCard } from '@nextcloud/vue'
+import { CnDialog } from '@conduction/nextcloud-vue'
+import { NcButton, NcLoadingIcon, NcNoteCard } from '@nextcloud/vue'
 import Cancel from 'vue-material-design-icons/Cancel.vue'
 
 /**
@@ -71,7 +76,7 @@ import Cancel from 'vue-material-design-icons/Cancel.vue'
 export default {
 	name: 'ViewLogDialog',
 	components: {
-		NcDialog,
+		CnDialog,
 		NcButton,
 		NcNoteCard,
 		NcLoadingIcon,

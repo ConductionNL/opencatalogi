@@ -6,16 +6,17 @@
 // earlier browser `window.confirm`). Same pattern as
 // src/modals/menuItem/DeleteMenuItemModal.vue.
 
+import { CnDialog } from '@conduction/nextcloud-vue'
 import { translate as t } from '@nextcloud/l10n'
-import { generateUrl } from '@nextcloud/router'
-import { NcButton, NcLoadingIcon, NcModal, NcNoteCard } from '@nextcloud/vue'
+import { NcButton, NcLoadingIcon, NcNoteCard } from '@nextcloud/vue'
 import Cancel from 'vue-material-design-icons/Cancel.vue'
 import Delete from 'vue-material-design-icons/Delete.vue'
 import { navigationStore } from '../../store/store.js'
+import { deleteListing } from './listingRequests.js'
 
 export default {
 	name: 'FederationDeleteListingModal',
-	components: { NcModal, NcButton, NcNoteCard, NcLoadingIcon, Cancel, Delete },
+	components: { CnDialog, NcButton, NcNoteCard, NcLoadingIcon, Cancel, Delete },
 	props: {
 		listing: {
 			type: Object,
@@ -102,33 +103,10 @@ export default {
 			this.loading = true
 			this.error = null
 			try {
-				const endpoint = generateUrl(
-					`/apps/opencatalogi/api/listings/${this.listing.id}`,
-				)
-				const res = await fetch(endpoint, {
-					method: 'DELETE',
-					headers: {
-						'OCS-APIRequest': 'true',
-						Accept: 'application/json',
-					},
-				})
-				if (!res.ok) {
-					const body = await res.json().catch(() => ({}))
-					throw new Error(
-						body?.data?.error
-							|| body?.error
-							|| body?.message
-							|| `HTTP ${res.status}`,
-					)
-				}
+				await deleteListing(this.listing.id)
 				this.success = true
 				this.$emit('deleted', this.listing)
-				// Delay close so the success note is visible; timer handle is
-				// tracked so beforeUnmount() can cancel it (PR #79 review).
-				this.closeTimer = setTimeout(() => {
-					this.closeTimer = null
-					this.close()
-				}, 800)
+				this.scheduleClose()
 			} catch (e) {
 				this.success = false
 				this.error = e.message || String(e)
@@ -136,16 +114,29 @@ export default {
 				this.loading = false
 			}
 		},
+
+		/**
+		 * Close a moment later so the success note is visible; the timer
+		 * handle is tracked so beforeUnmount() can cancel it (PR #79 review).
+		 *
+		 * @return {void}
+		 */
+		scheduleClose() {
+			this.closeTimer = setTimeout(() => {
+				this.closeTimer = null
+				this.close()
+			}, 800)
+		},
 	},
 }
 </script>
 
 <template>
-	<NcModal
+	<CnDialog
 		v-if="isOpen && listing"
-		labelId="federationDeleteListingModal"
+		size="normal"
 		:name="t('opencatalogi', 'Remove from directory')"
-		@close="close">
+		@closing="close">
 		<div class="federation-delete-listing-modal">
 			<div v-if="success !== null || error">
 				<NcNoteCard v-if="success" type="success">
@@ -173,32 +164,31 @@ export default {
 				<NcLoadingIcon :size="20" />
 				<span>{{ t('opencatalogi', 'Removing…') }}</span>
 			</div>
-
-			<div class="federation-delete-listing-modal__actions">
-				<NcButton @click="close">
-					<template #icon>
-						<Cancel :size="20" />
-					</template>
-					{{
-						success
-							? t('opencatalogi', 'Close')
-							: t('opencatalogi', 'Cancel')
-					}}
-				</NcButton>
-				<NcButton
-					v-if="success === null"
-					variant="error"
-					:disabled="loading"
-					@click="handleDelete">
-					<template #icon>
-						<NcLoadingIcon v-if="loading" :size="20" />
-						<Delete v-else :size="20" />
-					</template>
-					{{ t('opencatalogi', 'Remove') }}
-				</NcButton>
-			</div>
 		</div>
-	</NcModal>
+		<template #actions>
+			<NcButton @click="close">
+				<template #icon>
+					<Cancel :size="20" />
+				</template>
+				{{
+					success
+						? t('opencatalogi', 'Close')
+						: t('opencatalogi', 'Cancel')
+				}}
+			</NcButton>
+			<NcButton
+				v-if="success === null"
+				variant="error"
+				:disabled="loading"
+				@click="handleDelete">
+				<template #icon>
+					<NcLoadingIcon v-if="loading" :size="20" />
+					<Delete v-else :size="20" />
+				</template>
+				{{ t('opencatalogi', 'Remove') }}
+			</NcButton>
+		</template>
+	</CnDialog>
 </template>
 
 <style scoped>
@@ -213,12 +203,5 @@ export default {
 	gap: 8px;
 	color: var(--color-text-maxcontrast);
 	margin: 16px 0;
-}
-
-.federation-delete-listing-modal__actions {
-	display: flex;
-	gap: 8px;
-	justify-content: flex-end;
-	margin-top: 24px;
 }
 </style>

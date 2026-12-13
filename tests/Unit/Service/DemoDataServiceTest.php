@@ -44,7 +44,7 @@ class DemoDataServiceTest extends TestCase {
 		mkdir($this->appDir . '/lib/Settings', 0777, true);
 
 		$this->appManager = $this->createMock(IAppManager::class);
-		$this->container  = $this->createMock(ContainerInterface::class);
+		$this->container = $this->createMock(ContainerInterface::class);
 
 		$this->appManager->method('getAppPath')->willReturn($this->appDir);
 		$this->appManager->method('getAppVersion')->willReturn('1.2.3');
@@ -94,10 +94,10 @@ class DemoDataServiceTest extends TestCase {
 			public array $seen = [];
 
 			/**
-			 * @param string               $appId   Config identity.
-			 * @param array<string, mixed> $data    Descriptor.
-			 * @param string               $version App version.
-			 * @param boolean              $force   Whether the version gate is bypassed.
+			 * @param string $appId Config identity.
+			 * @param array<string, mixed> $data Descriptor.
+			 * @param string $version App version.
+			 * @param boolean $force Whether the version gate is bypassed.
 			 *
 			 * @return array<string, mixed>
 			 */
@@ -225,6 +225,27 @@ class DemoDataServiceTest extends TestCase {
 
 		$this->expectException(RuntimeException::class);
 		$this->service->install();
+	}
+
+	public function testAnUnreadableDescriptorThrowsRatherThanImportingNothing(): void {
+		$file = $this->appDir . '/lib/Settings/opencatalogi_mock_register.json';
+		$this->shipDescriptor();
+		chmod($file, 0000);
+		if (is_readable($file) === true) {
+			$this->markTestSkipped('This user can read a file with no permissions (root).');
+		}
+
+		$this->container->expects($this->never())->method('get');
+
+		set_error_handler(static fn (): bool => true);
+		try {
+			$this->service->install();
+			$this->fail('An unreadable descriptor must not import.');
+		} catch (RuntimeException $e) {
+			$this->assertSame('The demo dataset could not be read: ' . $file, $e->getMessage());
+		} finally {
+			restore_error_handler();
+		}
 	}
 
 	public function testUnparsableJsonThrowsRatherThanImportingNothing(): void {

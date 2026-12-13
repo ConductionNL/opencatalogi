@@ -1,4 +1,8 @@
 /**
+ * SPDX-FileCopyrightText: 2024 Conduction B.V. <info@conduction.nl>
+ * SPDX-License-Identifier: EUPL-1.2
+ */
+/**
  * Mock data for Catalogi entity testing
  *
  * @module Entities
@@ -30,6 +34,8 @@ export const mockCatalogi: TCatalogi = {
 	slug: 'test-catalogi',
 	hasWooSitemap: false,
 	hasOoapi: false,
+	hasDcat: false,
+	dcatLicense: '',
 	showWithheld: false,
 }
 
@@ -52,6 +58,8 @@ export const mockCatalogiList: TCatalogi[] = [
 		slug: 'another-catalogi',
 		hasWooSitemap: true,
 		hasOoapi: false,
+		hasDcat: false,
+		dcatLicense: '',
 		showWithheld: false,
 	},
 ]

@@ -1,0 +1,119 @@
+{
+	"$comment": "The Notubiz /events endpoint for organisation 262 (Vlaardingen), API version 1.21.1, format json, recorded on 7 December 2026 and trimmed to three events: the public meeting 1396438, a meeting for members only and a public assembly. Used by tests/Unit/Flow/CouncilHarvestFlowTest.php.",
+	"pagination": {
+		"page": 1,
+		"per_page": 200,
+		"total_pages": 1,
+		"items_on_page": 3,
+		"total_items": 3,
+		"has_more_pages": false
+	},
+	"events": [
+		{
+			"id": 1396438,
+			"self": "api.notubiz.nl/events/1396438",
+			"type": "meeting",
+			"permission_group": "public",
+			"body": "council",
+			"confidential": 0,
+			"canceled": false,
+			"event_type_data": {
+				"self": "api.notubiz.nl/events/meetings/1396438",
+				"agenda_item_count": 14,
+				"document_count": 5
+			},
+			"attributes": [
+				{
+					"id": 1,
+					"reference_model": null,
+					"value": "Raadsvergadering"
+				},
+				{
+					"id": 50,
+					"reference_model": null,
+					"value": "Raadszaal"
+				}
+			],
+			"plannings": [
+				{
+					"start_date": "2026-11-03 19:00:00",
+					"end_date": null
+				}
+			]
+		},
+		{
+			"id": 1396501,
+			"self": "api.notubiz.nl/events/1396501",
+			"type": "meeting",
+			"permission_group": "members",
+			"body": "council",
+			"confidential": 0,
+			"canceled": false,
+			"event_type_data": {
+				"self": "api.notubiz.nl/events/meetings/1396501",
+				"agenda_item_count": 0,
+				"document_count": 0
+			},
+			"attributes": [
+				{
+					"id": 1,
+					"reference_model": null,
+					"value": "Presidium"
+				},
+				{
+					"id": 50,
+					"reference_model": null,
+					"value": "Koffiekamer"
+				},
+				{
+					"id": 68,
+					"reference_model": null,
+					"value": "Dhr. R. Pfoster"
+				},
+				{
+					"id": 72,
+					"reference_model": null,
+					"value": "Dhr. E.F.A. Zevenbergen"
+				}
+			],
+			"plannings": [
+				{
+					"start_date": "2026-11-16 19:30:00",
+					"end_date": null
+				}
+			]
+		},
+		{
+			"id": 1396504,
+			"self": "api.notubiz.nl/events/1396504",
+			"type": "assembly",
+			"permission_group": "public",
+			"body": "council",
+			"confidential": 0,
+			"canceled": false,
+			"event_type_data": {
+				"self": "api.notubiz.nl/events/assemblies/1396504",
+				"meetings_count": 2,
+				"document_count": 0
+			},
+			"attributes": [
+				{
+					"id": 1,
+					"reference_model": null,
+					"value": "Raadscommissie"
+				},
+				{
+					"id": 50,
+					"reference_model": null,
+					"value": "Raadszaal/Burgerzaal"
+				}
+			],
+			"plannings": [
+				{
+					"start_date": "2026-11-19 20:00:00",
+					"end_date": null
+				}
+			]
+		}
+	]
+}

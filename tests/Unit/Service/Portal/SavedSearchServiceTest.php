@@ -18,7 +18,7 @@ declare(strict_types=1);
 
 namespace Unit\Service\Portal;
 
-require_once __DIR__.'/FakePortalObjectStore.php';
+require_once __DIR__ . '/FakePortalObjectStore.php';
 
 use OCA\OpenCatalogi\Exception\PortalInputException;
 use OCA\OpenCatalogi\Exception\PortalNotFoundException;
@@ -37,7 +37,7 @@ class SavedSearchServiceTest extends TestCase {
 
 	protected function setUp(): void {
 		$this->store = new FakePortalObjectStore();
-		$this->service = new SavedSearchService(store: $this->store);
+		$this->service = new SavedSearchService(store: $this->store, categories: new \Unit\Support\ServedCategories());
 	}
 
 	/**
@@ -49,7 +49,7 @@ class SavedSearchServiceTest extends TestCase {
 	 */
 	private function assertStoredIsValid(string $id): void {
 		$root = dirname(__DIR__, 4);
-		$fragment = json_decode((string)file_get_contents($root.'/lib/Settings/register.d/saved-searches-and-alerts.json'), true)['components']['schemas']['savedSearch'];
+		$fragment = json_decode((string)file_get_contents($root . '/lib/Settings/register.d/saved-searches-and-alerts.json'), true)['components']['schemas']['savedSearch'];
 		$data = $this->store->objects['savedSearch'][$id];
 		unset($data['id']);
 		$result = (new Validator())->validate(
@@ -94,7 +94,7 @@ class SavedSearchServiceTest extends TestCase {
 		] as $input) {
 			try {
 				$this->service->save(owner: 'subject-1', input: $input);
-				$this->fail('Expected refusal: '.json_encode($input));
+				$this->fail('Expected refusal: ' . json_encode($input));
 			} catch (PortalInputException) {
 				$this->addToAssertionCount(1);
 			}
@@ -125,10 +125,70 @@ class SavedSearchServiceTest extends TestCase {
 
 	public function testAResidentKeepsAtMostTwentyFive(): void {
 		for ($i = 0; $i < SavedSearchService::MAX_PER_OWNER; $i++) {
-			$this->store->objects['savedSearch']['s'.$i] = ['id' => 's'.$i, 'owner' => 'subject-1'];
+			$this->store->objects['savedSearch']['s' . $i] = ['id' => 's' . $i, 'owner' => 'subject-1'];
 		}
 
 		$this->expectException(PortalInputException::class);
 		$this->service->save(owner: 'subject-1', input: ['title' => 'x', 'query' => ['text' => 'x']]);
+	}
+
+	public function testANullQueryTextOrCatalogIsStoredEmpty(): void {
+		$saved = $this->service->save(owner: 'subject-1', input: ['title' => 'x', 'query' => ['text' => null, 'catalog' => null, 'filters' => ['periodTo' => null]]]);
+
+		$stored = $this->store->objects['savedSearch'][$saved['id']];
+		$this->assertSame('', $stored['query']['text']);
+		$this->assertSame('', $stored['query']['catalog']);
+		$this->assertSame('', $stored['query']['filters']['periodTo']);
+	}
+
+	public function testAQueryTextThatIsNotTextIsRefusedWithItsLimit(): void {
+		foreach ([
+			[['title' => 'x', 'query' => ['text' => ['wind']]], 'query.text must be text of at most 500 characters'],
+			[['title' => 'x', 'query' => ['text' => 'x', 'catalog' => str_repeat('c', 256)]], 'query.catalog must be text of at most 255 characters'],
+		] as [$input, $message]) {
+			try {
+				$this->service->save(owner: 'subject-1', input: $input);
+				$this->fail('Expected refusal: ' . $message);
+			} catch (PortalInputException $e) {
+				$this->assertSame($message, $e->getMessage());
+			}
+		}
+
+		$this->assertSame([], ($this->store->objects['savedSearch'] ?? []));
+	}
+
+	/**
+	 * An operator-added category is a known filter, because the registry serves it.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/archive/2026-11-29-woo-value-lists-on-the-concept-register/tasks.md#task-2.3
+	 */
+	public function testAnOperatorAddedCategoryIsAKnownFilter(): void {
+		$service = new SavedSearchService(store: $this->store, categories: new \Unit\Support\ServedCategories(added: ['aanbestedingen']));
+		$saved = $service->save(
+			owner: 'subject-1',
+			input: ['title' => 'x', 'query' => ['filters' => ['informatiecategorie' => ['aanbestedingen', 'infocat014']]]]
+		);
+
+		$this->assertSame(
+			expected: ['aanbestedingen', 'infocat014'],
+			actual: $this->store->objects['savedSearch'][$saved['id']]['query']['filters']['informatiecategorie']
+		);
+	}
+
+	/**
+	 * Without a readable vocabulary register no category is known, so a category filter is refused.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/archive/2026-11-29-woo-value-lists-on-the-concept-register/tasks.md#task-2.3
+	 */
+	public function testWithoutTheRegisterACategoryFilterIsRefused(): void {
+		$service = new SavedSearchService(store: $this->store, categories: new \Unit\Support\ServedCategories(unreadable: true));
+
+		$this->expectException(exception: PortalInputException::class);
+		$this->expectExceptionMessage(message: 'Unknown information category: infocat014');
+		$service->save(owner: 'subject-1', input: ['title' => 'x', 'query' => ['filters' => ['informatiecategorie' => ['infocat014']]]]);
 	}
 }

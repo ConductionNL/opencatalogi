@@ -1,15 +1,20 @@
-<script setup>
-import { catalogStore, navigationStore, objectStore } from '../../store/store.js'
-</script>
-
+<!--
+  - SPDX-FileCopyrightText: 2025 Conduction B.V. <info@conduction.nl>
+  - SPDX-License-Identifier: EUPL-1.2
+-->
 <template>
-	<NcDialog
-		:name="dialogTitle"
-		:canClose="true"
-		size="normal"
-		class="mass-action-dialog"
-		@update:open="handleDialogClose">
-		<div v-if="success === null" class="publish-step">
+	<MassObjectActionDialog
+		:title="dialogTitle"
+		:confirmLabel="confirmLabel"
+		confirmVariant="primary"
+		:confirmDisabled="submitDisabled"
+		:loading="loading"
+		:success="success"
+		:error="error"
+		:successMessage="successMessage"
+		@close="closeDialog"
+		@confirm="publishObjects()">
+		<div class="publish-step">
 			<div class="mode-row">
 				<div class="mode-row__mode">
 					<span
@@ -66,64 +71,53 @@ import { catalogStore, navigationStore, objectStore } from '../../store/store.js
 				:disabledReason="unsupportedReason" />
 		</div>
 
-		<NcNoteCard type="info">
-			{{ infoText }}
-		</NcNoteCard>
-		<NcNoteCard
-			v-if="alreadyPublishedCount > 0 && mode !== 'retroactive'"
-			type="warning">
-			{{ alreadyPublishedWarning }}
-		</NcNoteCard>
-		<NcNoteCard v-if="unsupportedCount > 0" type="warning">
-			{{ unsupportedWarning }}
-		</NcNoteCard>
-
-		<NcNoteCard v-if="success" type="success">
-			<p>{{ successMessage }}</p>
-		</NcNoteCard>
-		<NcNoteCard v-if="error" type="error">
-			<p>{{ error }}</p>
-		</NcNoteCard>
-
-		<template #actions>
-			<NcButton @click="closeDialog">
-				<template #icon>
-					<Cancel :size="20" />
-				</template>
-				{{
-					success === null
-						? t('opencatalogi', 'Cancel')
-						: t('opencatalogi', 'Close')
-				}}
-			</NcButton>
-			<NcButton
-				v-if="success === null"
-				:disabled="submitDisabled"
-				variant="primary"
-				@click="publishObjects()">
-				<template #icon>
-					<NcLoadingIcon v-if="loading" :size="20" />
-					<Publish v-if="!loading" :size="20" />
-				</template>
-				{{ t('opencatalogi', 'Publish') }}
-			</NcButton>
+		<template #notes>
+			<NcNoteCard type="info">
+				{{ infoText }}
+			</NcNoteCard>
+			<NcNoteCard
+				v-if="alreadyPublishedCount > 0 && mode !== 'retroactive'"
+				type="warning">
+				{{ alreadyPublishedWarning }}
+			</NcNoteCard>
+			<NcNoteCard v-if="unsupportedCount > 0" type="warning">
+				{{ unsupportedWarning }}
+			</NcNoteCard>
+			<NcNoteCard
+				v-if="incompleteObjects.length > 0"
+				type="warning"
+				data-testid="publish-incomplete">
+				<p>{{ incompleteWarning }}</p>
+				<ul>
+					<li v-for="entry in incompleteObjects" :key="entry.key">
+						{{ entry.title }}: {{ entry.missing.join(', ') }}
+					</li>
+				</ul>
+			</NcNoteCard>
 		</template>
-	</NcDialog>
+
+		<template #icon>
+			<Publish :size="20" />
+		</template>
+	</MassObjectActionDialog>
 </template>
 
 <script>
-import {
-	NcButton,
-	NcDateTimePicker,
-	NcDialog,
-	NcLoadingIcon,
-	NcNoteCard,
-	NcSelect,
-} from '@nextcloud/vue'
-import Cancel from 'vue-material-design-icons/Cancel.vue'
+import { NcDateTimePicker, NcNoteCard, NcSelect } from '@nextcloud/vue'
 import Publish from 'vue-material-design-icons/Publish.vue'
 import SelectedObjectsList from '../../components/SelectedObjectsList.vue'
+import MassObjectActionDialog from './MassObjectActionDialog.vue'
+import {
+	publishesThroughLifecycle,
+	publishThroughLifecycle,
+} from '../../services/publicationTransition.js'
+import {
+	missingToPublish,
+	refusalMessage,
+} from '../../services/requiredToPublish.js'
 import { schemaHasPublicationDateFields } from '../../services/schemaHelpers.js'
+import { objectStore } from '../../store/store.js'
+import massObjectAction from './massObjectAction.js'
 
 /**
  * @spec openspec/specs/generic-object-modals/spec.md
@@ -131,26 +125,20 @@ import { schemaHasPublicationDateFields } from '../../services/schemaHelpers.js'
 export default {
 	name: 'MassPublishObjects',
 	components: {
-		NcDialog,
-		NcButton,
+		MassObjectActionDialog,
 		NcDateTimePicker,
-		NcLoadingIcon,
 		NcNoteCard,
 		NcSelect,
 		SelectedObjectsList,
 		Publish,
-		Cancel,
 	},
+
+	mixins: [massObjectAction],
 
 	data() {
 		return {
 			selectedMode: null,
 			publishDate: null,
-			success: null,
-			loading: false,
-			error: false,
-			closeModalTimeout: null,
-			originalSelectedCount: 0,
 		}
 	},
 
@@ -242,6 +230,79 @@ export default {
 			)
 		},
 
+		/**
+		 * The selected publications this publish would move but that miss a field
+		 * the schema's lifecycle requires to publish, each with those fields.
+		 *
+		 * @spec openspec/changes/archive/2026-11-25-publication-required-at-publish/specs/publications/spec.md#requirement-the-forms-say-what-is-needed-to-publish-req-prp-003
+		 */
+		incompleteObjects() {
+			if (this.mode === 'retroactive') return []
+			return this.selectedObjects
+				.filter(
+					(obj) =>
+						schemaHasPublicationDateFields(obj)
+						&& !this.isAlreadyPublished(obj),
+				)
+				.map((obj) => ({
+					key: obj?.['@self']?.id ?? obj?.id ?? obj?.title,
+					title: obj?.title || obj?.['@self']?.name || obj?.id,
+					object: obj,
+					missing: missingToPublish(obj),
+				}))
+				.filter((entry) => entry.missing.length > 0)
+		},
+
+		/**
+		 * How many selected publications this publish actually moves.
+		 *
+		 * @spec openspec/changes/archive/2026-11-25-publication-required-at-publish/specs/publications/spec.md#requirement-the-forms-say-what-is-needed-to-publish-req-prp-003
+		 */
+		publishableCount() {
+			return (
+				this.selectedObjects.filter(
+					(obj) =>
+						schemaHasPublicationDateFields(obj)
+						&& (this.mode === 'retroactive'
+							|| !this.isAlreadyPublished(obj)),
+				).length - this.incompleteObjects.length
+			)
+		},
+
+		/**
+		 * The confirm button: "Publish", or "Publish 1 of 2 publications" when incomplete ones are left out.
+		 *
+		 * @spec openspec/changes/archive/2026-11-25-publication-required-at-publish/specs/publications/spec.md#requirement-the-forms-say-what-is-needed-to-publish-req-prp-003
+		 */
+		confirmLabel() {
+			if (this.incompleteObjects.length === 0) {
+				return t('opencatalogi', 'Publish')
+			}
+			// The noun follows the total ("Publish 1 of 2 publications"), so n() counts on it.
+			return n(
+				'opencatalogi',
+				'Publish {count} of {total} publication',
+				'Publish {count} of {total} publications',
+				this.selectedObjects.length,
+				{
+					count: this.publishableCount,
+					total: this.selectedObjects.length,
+				},
+			)
+		},
+
+		/**
+		 * The note above the list of incomplete publications.
+		 *
+		 * @spec openspec/changes/archive/2026-11-25-publication-required-at-publish/specs/publications/spec.md#requirement-the-forms-say-what-is-needed-to-publish-req-prp-003
+		 */
+		incompleteWarning() {
+			return t(
+				'opencatalogi',
+				'These publications miss a field required to publish and will be skipped:',
+			)
+		},
+
 		/** @spec openspec/changes/retrofit-2026-05-26-mass-object-actions/tasks.md#task-1 */
 		modeOptions() {
 			const options = [
@@ -270,7 +331,13 @@ export default {
 			if (count === 1) {
 				return t('opencatalogi', 'Publish publication')
 			}
-			return t('opencatalogi', 'Publish {count} publications', { count })
+			return n(
+				'opencatalogi',
+				'Publish {count} publication',
+				'Publish {count} publications',
+				count,
+				{ count },
+			)
 		},
 
 		/** @spec openspec/changes/retrofit-2026-05-26-mass-object-actions/tasks.md#task-1 */
@@ -307,6 +374,9 @@ export default {
 				this.mode !== 'retroactive'
 				&& this.alreadyPublishedCount === this.selectedObjects.length
 			) {
+				return true
+			}
+			if (this.publishableCount <= 0) {
 				return true
 			}
 			return false
@@ -351,7 +421,8 @@ export default {
 
 	/** @spec openspec/changes/retrofit-2026-05-26-mass-object-actions/tasks.md#task-1 */
 	mounted() {
-		this.originalSelectedCount = this.selectedObjects.length
+		// The publication-date check reads the schema's properties: load the full schemas (the page boot reads summaries).
+		objectStore.ensureFullSchemas?.()
 		this.selectedMode = this.modeOptions[0]
 	},
 
@@ -489,23 +560,51 @@ export default {
 			this.publishDate = `${year}-${month}-${day}`
 		},
 
-		/** @spec openspec/changes/retrofit-2026-05-26-mass-object-actions/tasks.md#task-1 */
-		closeDialog() {
-			if (this.closeModalTimeout) {
-				clearTimeout(this.closeModalTimeout)
-				this.closeModalTimeout = null
+		/**
+		 * Whether this publish leaves a selected object alone: its schema has no
+		 * publication date fields, it is already published (outside retroactive
+		 * mode, so its date is not overwritten), or it misses a field required to
+		 * publish (REQ-PRP-003).
+		 *
+		 * @param {object} obj The selected object.
+		 * @param {object[]} incomplete The selected objects missing a required field.
+		 * @return {boolean} True when the object is skipped.
+		 * @spec openspec/changes/archive/2026-11-25-publication-required-at-publish/specs/publications/spec.md#requirement-the-forms-say-what-is-needed-to-publish-req-prp-003
+		 */
+		skipsPublish(obj, incomplete) {
+			if (!schemaHasPublicationDateFields(obj)) return true
+			if (this.mode !== 'retroactive' && this.isAlreadyPublished(obj)) {
+				return true
 			}
-			navigationStore.setDialog(false)
+			return incomplete.includes(obj)
 		},
 
 		/**
-		 * @param isOpen
+		 * Publish one object. A publication that is not yet published moves
+		 * through its lifecycle, so a refused move writes no date (REQ-PLC-003);
+		 * anything else gets its dates saved.
+		 *
+		 * @param {object} obj The selected object.
+		 * @param {string} targetDate The publication date to write.
+		 * @return {Promise<void>} Rejects when the publish is refused.
 		 * @spec openspec/changes/retrofit-2026-05-26-mass-object-actions/tasks.md#task-1
 		 */
-		handleDialogClose(isOpen) {
-			if (!isOpen) {
-				this.closeDialog()
+		async publishOne(obj, targetDate) {
+			if (this.mode !== 'retroactive' && publishesThroughLifecycle(obj)) {
+				await publishThroughLifecycle(obj, targetDate)
+				return
 			}
+
+			const clone = JSON.parse(JSON.stringify(obj))
+			// In retroactive mode the publicationDate is left unchanged on purpose.
+			if (this.mode !== 'retroactive') {
+				clone.publicationDate = targetDate
+			}
+			clone.depublicationDate = null
+
+			const register = clone['@self']?.register ?? clone.register
+			const schema = clone['@self']?.schema ?? clone.schema
+			await objectStore.saveObject(clone, { register, schema })
 		},
 
 		/** @spec openspec/changes/retrofit-2026-05-26-mass-object-actions/tasks.md#task-1 */
@@ -515,64 +614,33 @@ export default {
 			this.error = false
 
 			const targetDate = this.mode === 'later' ? this.publishDate : this.today
-			const objectsToProcess = [...this.selectedObjects]
 			const successful = []
 			const failed = []
+			const refusals = []
+			const incomplete = this.incompleteObjects.map((entry) => entry.object)
 
-			for (const obj of objectsToProcess) {
+			for (const obj of [...this.selectedObjects]) {
+				if (this.skipsPublish(obj, incomplete)) continue
 				try {
-					// Skip publications whose schema lacks the publication date
-					// fields the publish flow writes to.
-					if (!schemaHasPublicationDateFields(obj)) {
-						continue
-					}
-					// Skip already-published items in publish-now / publish-later modes:
-					// their publicationDate must not be overwritten.
-					if (
-						this.mode !== 'retroactive'
-						&& this.isAlreadyPublished(obj)
-					) {
-						continue
-					}
-
-					const clone = JSON.parse(JSON.stringify(obj))
-					if (this.mode === 'retroactive') {
-						// publicationDate is left unchanged on purpose
-						clone.depublicationDate = null
-					} else {
-						clone.publicationDate = targetDate
-						clone.depublicationDate = null
-					}
-
-					const register = clone['@self']?.register ?? clone.register
-					const schema = clone['@self']?.schema ?? clone.schema
-
-					await objectStore.saveObject(clone, { register, schema })
+					await this.publishOne(obj, targetDate)
 					successful.push(obj)
 				} catch (err) {
 					console.error('Error publishing object:', err)
 					failed.push({ object: obj, error: err })
+					// OpenRegister's refusal names the publication's missing fields (REQ-PRP-003).
+					if (err?.response?.status === 422) {
+						refusals.push(
+							`${obj?.title || obj?.id}: ${refusalMessage(err)}`,
+						)
+					}
 				}
 			}
 
-			if (successful.length > 0) {
-				catalogStore.fetchPublications()
-			}
-
-			if (failed.length === 0 && successful.length > 0) {
-				this.success = true
-				this.closeModalTimeout = setTimeout(() => {
-					this.closeDialog()
-				}, 2000)
-			} else if (failed.length > 0) {
-				this.error = t(
-					'opencatalogi',
-					'Failed to publish {count} object(s)',
-					{ count: failed.length },
-				)
-				if (successful.length > 0) {
-					this.success = true
-				}
+			this.finishMassAction({ successful, failed }, (count) =>
+				n('opencatalogi', 'Failed to publish {count} object', 'Failed to publish {count} objects', count, { count }),
+			)
+			if (refusals.length > 0) {
+				this.error = refusals.join('\n')
 			}
 
 			this.loading = false

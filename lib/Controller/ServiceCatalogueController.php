@@ -34,12 +34,18 @@ declare(strict_types=1);
 
 namespace OCA\OpenCatalogi\Controller;
 
-use OCA\OpenCatalogi\Service\CaseTypeCatalogueService;
+use OCA\OpenCatalogi\Contract\CaseTypeCatalogueServiceInterface;
+use OCA\OpenCatalogi\Contract\OpenRegisterLookupInterface;
+use OCA\OpenCatalogi\Contract\ServiceCatalogueServiceInterface;
 use OCA\OpenCatalogi\Service\Catalogue\CatalogueUnreadableException;
 use OCA\OpenCatalogi\Service\Catalogue\ExternalCatalogueUnreachableException;
-use OCA\OpenCatalogi\Service\ServiceCatalogueService;
+use OCA\OpenCatalogi\Service\ObjectInPair;
 use OCA\OpenCatalogi\Settings\OpenCatalogiAdmin;
+use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
+use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
+use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 use OCP\AppFramework\Controller;
+use OCP\AppFramework\Db\DoesNotExistException;
 use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\Attribute\AnonRateLimit;
 use OCP\AppFramework\Http\Attribute\AuthorizedAdminSetting;
@@ -48,10 +54,13 @@ use OCP\AppFramework\Http\Response;
 use OCP\IAppConfig;
 use OCP\IL10N;
 use OCP\IRequest;
-use Psr\Container\ContainerInterface;
 
 /**
  * Serves the published service catalogue and the case type catalogue.
+ *
+ * The case type schema's writes and its stored snapshot name group admin, which
+ * leaves out the delegated administrators the admin-setting check lets in. That
+ * check is the gate, so the import and the resynchronisation skip RBAC.
  *
  * @SuppressWarnings(PHPMD.CouplingBetweenObjects)
  *
@@ -61,6 +70,7 @@ class ServiceCatalogueController extends Controller {
 	use AnswersCrossOriginRequests;
 	use ReadsOpenRegisterResults;
 	use ResolvesRegisterConfiguration;
+	use SendsListCorsHeaders;
 
 	/**
 	 * Constructor.
@@ -68,13 +78,11 @@ class ServiceCatalogueController extends Controller {
 	 * @param string $appName The app name.
 	 * @param IRequest $request The request.
 	 * @param IAppConfig $config App configuration.
-	 * @param ContainerInterface $container Server container.
+	 * @param OpenRegisterLookupInterface $registers Resolves the configured register pairs and OpenRegister's ObjectService.
 	 * @param IL10N $l10n Localisation.
-	 * @param ServiceCatalogueService $catalogueService The catalogue reader.
-	 * @param CaseTypeCatalogueService $caseTypeService The case type importer.
-	 * @param string $corsMethods Allowed CORS methods.
-	 * @param string $corsAllowedHeaders Allowed CORS headers.
-	 * @param integer $corsMaxAge CORS max age.
+	 * @param ServiceCatalogueServiceInterface $catalogueService The catalogue reader.
+	 * @param CaseTypeCatalogueServiceInterface $caseTypeService The case type importer.
+	 * @param CorsSettings $cors Allowed CORS methods, headers and max age.
 	 *
 	 * @SuppressWarnings(PHPMD.ExcessiveParameterList)
 	 */
@@ -82,13 +90,11 @@ class ServiceCatalogueController extends Controller {
 		$appName,
 		IRequest $request,
 		private readonly IAppConfig $config,
-		private readonly ContainerInterface $container,
+		private readonly OpenRegisterLookupInterface $registers,
 		private readonly IL10N $l10n,
-		private readonly ServiceCatalogueService $catalogueService,
-		private readonly CaseTypeCatalogueService $caseTypeService,
-		private readonly string $corsMethods = 'PUT, POST, GET, DELETE, PATCH',
-		private readonly string $corsAllowedHeaders = 'Authorization, Content-Type, Accept',
-		private readonly int $corsMaxAge = 1728000,
+		private readonly ServiceCatalogueServiceInterface $catalogueService,
+		private readonly CaseTypeCatalogueServiceInterface $caseTypeService,
+		private readonly CorsSettings $cors = new CorsSettings(),
 	) {
 		parent::__construct(appName: $appName, request: $request);
 
@@ -102,14 +108,7 @@ class ServiceCatalogueController extends Controller {
 	 * @return JSONResponse The response, with its headers.
 	 */
 	private function withCors(JSONResponse $response): JSONResponse {
-		$response->addHeader('Access-Control-Allow-Origin', $this->resolveAllowedOrigin());
-		$response->addHeader('Access-Control-Allow-Methods', $this->corsMethods);
-		$response->addHeader('Access-Control-Max-Age', (string)$this->corsMaxAge);
-		$response->addHeader('Access-Control-Allow-Headers', $this->corsAllowedHeaders);
-		$response->addHeader('Access-Control-Allow-Credentials', 'false');
-
-		return $response;
-
+		return $this->withListPreflightHeaders(response: $response);
 	}//end withCors()
 
 	/**
@@ -124,15 +123,7 @@ class ServiceCatalogueController extends Controller {
 	 */
 	#[AnonRateLimit(limit: 240, period: 60)]
 	public function preflightedCors(): Response {
-		$response = new Response();
-		$response->addHeader('Access-Control-Allow-Origin', $this->resolveAllowedOrigin());
-		$response->addHeader('Access-Control-Allow-Methods', $this->corsMethods);
-		$response->addHeader('Access-Control-Max-Age', (string)$this->corsMaxAge);
-		$response->addHeader('Access-Control-Allow-Headers', $this->corsAllowedHeaders);
-		$response->addHeader('Access-Control-Allow-Credentials', 'false');
-
-		return $response;
-
+		return $this->withListPreflightHeaders(response: new Response());
 	}//end preflightedCors()
 
 	/**
@@ -161,44 +152,37 @@ class ServiceCatalogueController extends Controller {
 	 * a reason, because an obligation that is hidden reads as an obligation
 	 * that does not exist.
 	 *
-	 * @return JSONResponse The catalogue, grouped.
+	 * @return JSONResponse The catalogue, grouped, and its entries again as `results`.
 	 *
 	 * @NoCSRFRequired
 	 * @PublicPage
 	 *
 	 * @spec openspec/changes/published-service-and-case-type-catalogue/specs/published-service-and-case-type-catalogue/spec.md#requirement-a-public-catalogue-lists-everything-that-can-be-requested-req-psc-101
+	 * @spec openspec/specs/service-catalogue-admin-screens/spec.md#requirement-an-administrator-lists-the-catalogue-entries-with-their-availability-sca-001
 	 */
 	#[AnonRateLimit(limit: 120, period: 60)]
 	public function index(): JSONResponse {
-		try {
-			$entryConfig = $this->configurationFor(schemaKey: 'service_catalogue_entry_schema');
-			$caseTypeConfig = $this->configurationFor(schemaKey: 'case_type_definition_schema');
-		} catch (\Throwable $e) {
-			return $this->registerConfigErrorResponse(e: $e);
-		}
-
 		$filters = $this->request->getParams();
 		unset($filters['_route'], $filters['id']);
 
 		try {
-			$catalogue = $this->catalogueService->readCatalogue(
-				entryConfig: $entryConfig,
-				caseTypeConfig: $caseTypeConfig,
-				filters: $filters
-			);
+			$catalogue = $this->catalogueOrConfigRefusal(filters: $filters);
 		} catch (CatalogueUnreadableException $e) {
 			return $this->withCors(
-				response: new JSONResponse(
-					data: [
-						'error' => 'catalogue-unreadable',
-						'message' => $this->l10n->t('The catalogue could not be read, so this is not a list of nothing. Try again later.'),
-					],
-					statusCode: Http::STATUS_SERVICE_UNAVAILABLE
+				response: $this->unreadableResponse(
+					message: $this->l10n->t('The catalogue could not be read, so this is not a list of nothing. Try again later.')
 				)
 			);
 		}
 
-		return $this->withCors(response: new JSONResponse($catalogue));
+		if ($catalogue instanceof JSONResponse) {
+			return $catalogue;
+		}
+
+		// `results` repeats the flat entry list under the key a list page reads.
+		return $this->withCors(
+			response: new JSONResponse(array_merge($catalogue, ['results' => $catalogue['entries']]))
+		);
 
 	}//end index()
 
@@ -212,34 +196,18 @@ class ServiceCatalogueController extends Controller {
 	#[AuthorizedAdminSetting(settings: OpenCatalogiAdmin::class)]
 	public function unavailableEntries(): JSONResponse {
 		try {
-			$entryConfig = $this->configurationFor(schemaKey: 'service_catalogue_entry_schema');
-			$caseTypeConfig = $this->configurationFor(schemaKey: 'case_type_definition_schema');
-		} catch (\Throwable $e) {
-			return $this->registerConfigErrorResponse(e: $e);
-		}
-
-		try {
-			$catalogue = $this->catalogueService->readCatalogue(
-				entryConfig: $entryConfig,
-				caseTypeConfig: $caseTypeConfig,
-				filters: ['_limit' => 1000]
-			);
+			$catalogue = $this->catalogueOrConfigRefusal(filters: ['_limit' => 1000]);
 		} catch (CatalogueUnreadableException $e) {
-			return new JSONResponse(
-				data: [
-					'error' => 'catalogue-unreadable',
-					'message' => $this->l10n->t('The catalogue could not be read, so this is not a list of nothing.'),
-				],
-				statusCode: Http::STATUS_SERVICE_UNAVAILABLE
+			return $this->unreadableResponse(
+				message: $this->l10n->t('The catalogue could not be read, so this is not a list of nothing.')
 			);
 		}
 
-		$unavailable = array_values(
-			array_filter(
-				$catalogue['entries'],
-				static fn (array $entry): bool => $entry['available'] === false
-			)
-		);
+		if ($catalogue instanceof JSONResponse) {
+			return $catalogue;
+		}
+
+		$unavailable = $this->unavailableOf(entries: $catalogue['entries']);
 
 		return new JSONResponse(
 			[
@@ -249,6 +217,69 @@ class ServiceCatalogueController extends Controller {
 		);
 
 	}//end unavailableEntries()
+
+	/**
+	 * The catalogue read with the entry and case type schemas, or the configuration refusal.
+	 *
+	 * @param array<string, mixed> $filters The filters the catalogue reader takes.
+	 *
+	 * @return array<string, mixed>|JSONResponse The catalogue, or the answer for a register that is not configured.
+	 *
+	 * @throws CatalogueUnreadableException When the catalogue cannot be read.
+	 *
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#3-unit-size-450---468
+	 */
+	private function catalogueOrConfigRefusal(array $filters): array|JSONResponse {
+		try {
+			$entryConfig    = $this->configurationFor(schemaKey: 'service_catalogue_entry_schema');
+			$caseTypeConfig = $this->configurationFor(schemaKey: 'case_type_definition_schema');
+		} catch (\Throwable $e) {
+			return $this->registerConfigErrorResponse(e: $e);
+		}
+
+		return $this->catalogueService->readCatalogue(
+			entryConfig: $entryConfig,
+			caseTypeConfig: $caseTypeConfig,
+			filters: $filters
+		);
+
+	}//end catalogueOrConfigRefusal()
+
+	/**
+	 * The entries whose form binding does not resolve.
+	 *
+	 * @param array<int, array<string, mixed>> $entries The catalogue entries.
+	 *
+	 * @return array<int, array<string, mixed>> The unavailable entries, reindexed.
+	 *
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#3-unit-size-450---468
+	 */
+	private function unavailableOf(array $entries): array {
+		return array_values(
+			array_filter(
+				$entries,
+				static fn (array $entry): bool => $entry['available'] === false
+			)
+		);
+
+	}//end unavailableOf()
+
+	/**
+	 * The 503 for a catalogue this app could not read: never an empty answer.
+	 *
+	 * @param string $message The translated explanation.
+	 *
+	 * @return JSONResponse The refusal.
+	 *
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#3-unit-size-450---468
+	 */
+	private function unreadableResponse(string $message): JSONResponse {
+		return new JSONResponse(
+			data: ['error' => 'catalogue-unreadable', 'message' => $message],
+			statusCode: Http::STATUS_SERVICE_UNAVAILABLE
+		);
+
+	}//end unreadableResponse()
 
 	/**
 	 * The links a published case type carries, and when it was last synchronised.
@@ -264,33 +295,10 @@ class ServiceCatalogueController extends Controller {
 	 */
 	#[AnonRateLimit(limit: 120, period: 60)]
 	public function caseType(string $id): JSONResponse {
-		try {
-			$caseTypeConfig = $this->configurationFor(schemaKey: 'case_type_definition_schema');
-		} catch (\Throwable $e) {
-			return $this->registerConfigErrorResponse(e: $e);
+		$definition = $this->publishedCaseType(id: $id);
+		if ($definition instanceof JSONResponse) {
+			return $definition;
 		}
-
-		try {
-			$objectService = $this->catalogueService->getObjectService();
-			$found = $objectService->find(
-				id: $id,
-				register: $caseTypeConfig['register'],
-				schema: $caseTypeConfig['schema']
-			);
-		} catch (CatalogueUnreadableException $e) {
-			return $this->withCors(
-				response: new JSONResponse(
-					data: ['error' => 'catalogue-unreadable', 'message' => $this->l10n->t('The catalogue could not be read.')],
-					statusCode: Http::STATUS_SERVICE_UNAVAILABLE
-				)
-			);
-		} catch (\Throwable $e) {
-			return $this->withCors(
-				response: new JSONResponse(data: ['error' => 'not-found'], statusCode: Http::STATUS_NOT_FOUND)
-			);
-		}
-
-		$definition = $this->asArray(object: $found);
 
 		return $this->withCors(
 			response: new JSONResponse(
@@ -307,6 +315,39 @@ class ServiceCatalogueController extends Controller {
 	}//end caseType()
 
 	/**
+	 * One case type definition as an array, or the answer when it cannot be read.
+	 *
+	 * @param string $id The case type definition id.
+	 *
+	 * @return array<string, mixed>|JSONResponse The definition, or the 503, 404 or configuration refusal.
+	 *
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#3-unit-size-450---468
+	 */
+	private function publishedCaseType(string $id): array|JSONResponse {
+		try {
+			$caseTypeConfig = $this->configurationFor(schemaKey: 'case_type_definition_schema');
+		} catch (\Throwable $e) {
+			return $this->registerConfigErrorResponse(e: $e);
+		}
+
+		try {
+			$found = $this->catalogueService->getObjectService()->find(
+				id: $id,
+				options: new ObjectFindOptions(register: $caseTypeConfig['register'], schema: $caseTypeConfig['schema'])
+			);
+		} catch (CatalogueUnreadableException $e) {
+			return $this->withCors(response: $this->unreadableResponse(message: $this->l10n->t('The catalogue could not be read.')));
+		} catch (\Throwable $e) {
+			return $this->withCors(
+				response: new JSONResponse(data: ['error' => 'not-found'], statusCode: Http::STATUS_NOT_FOUND)
+			);
+		}
+
+		return $this->asArray(object: $found);
+
+	}//end publishedCaseType()
+
+	/**
 	 * Import a case type definition from a registered external catalogue.
 	 *
 	 * @return JSONResponse The imported definition, or why the source could not be asked.
@@ -315,14 +356,9 @@ class ServiceCatalogueController extends Controller {
 	 */
 	#[AuthorizedAdminSetting(settings: OpenCatalogiAdmin::class)]
 	public function importCaseType(): JSONResponse {
-		$sourceId = trim((string)$this->request->getParam('sourceId', ''));
-		$externalId = trim((string)$this->request->getParam('externalId', ''));
-
-		if ($sourceId === '' || $externalId === '') {
-			return new JSONResponse(
-				data: ['error' => 'missing-parameters', 'message' => $this->l10n->t('Name the external catalogue and the definition to import.')],
-				statusCode: Http::STATUS_BAD_REQUEST
-			);
+		$source = $this->importSource();
+		if ($source instanceof JSONResponse) {
+			return $source;
 		}
 
 		try {
@@ -332,29 +368,65 @@ class ServiceCatalogueController extends Controller {
 		}
 
 		try {
-			$definition = $this->caseTypeService->importDefinition(sourceId: $sourceId, externalId: $externalId);
+			$definition = $this->caseTypeService->importDefinition(
+				sourceId: $source['sourceId'],
+				externalId: $source['externalId']
+			);
 		} catch (ExternalCatalogueUnreachableException $e) {
 			return $this->unreachableResponse(e: $e);
 		}
 
+		return $this->storeImported(definition: $definition, caseTypeConfig: $caseTypeConfig);
+	}//end importCaseType()
+
+	/**
+	 * The external catalogue and definition an import names, or the 400 when either is missing.
+	 *
+	 * @return array{sourceId: string, externalId: string}|JSONResponse The source, or the refusal.
+	 *
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#3-unit-size-450---468
+	 */
+	private function importSource(): array|JSONResponse {
+		$sourceId   = trim((string)$this->request->getParam('sourceId', ''));
+		$externalId = trim((string)$this->request->getParam('externalId', ''));
+
+		if ($sourceId === '' || $externalId === '') {
+			return new JSONResponse(
+				data: ['error' => 'missing-parameters', 'message' => $this->l10n->t('Name the external catalogue and the definition to import.')],
+				statusCode: Http::STATUS_BAD_REQUEST
+			);
+		}
+
+		return ['sourceId' => $sourceId, 'externalId' => $externalId];
+
+	}//end importSource()
+
+	/**
+	 * Store an imported definition past RBAC (the admin-setting check is the gate) and answer 201.
+	 *
+	 * @param array<string, mixed> $definition The definition read from the source.
+	 * @param array<string, mixed> $caseTypeConfig The case type register and schema.
+	 *
+	 * @return JSONResponse The stored definition, or the 503 when it could not be stored.
+	 *
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#3-unit-size-450---468
+	 */
+	private function storeImported(array $definition, array $caseTypeConfig): JSONResponse {
 		try {
-			$objectService = $this->catalogueService->getObjectService();
-			$saved = $objectService->saveObject(
+			$saved = $this->catalogueService->getObjectService()->saveObject(
 				object: $definition,
-				extend: [],
-				register: $caseTypeConfig['register'],
-				schema: $caseTypeConfig['schema']
+				options: new ObjectSaveOptions(
+					target: new ObjectFindTarget(register: $caseTypeConfig['register'], schema: $caseTypeConfig['schema'])
+				),
+				_rbac: false
 			);
 		} catch (CatalogueUnreadableException $e) {
-			return new JSONResponse(
-				data: ['error' => 'catalogue-unreadable', 'message' => $this->l10n->t('The definition was read but could not be stored.')],
-				statusCode: Http::STATUS_SERVICE_UNAVAILABLE
-			);
+			return $this->unreadableResponse(message: $this->l10n->t('The definition was read but could not be stored.'));
 		}
 
 		return new JSONResponse($this->asArray(object: $saved), Http::STATUS_CREATED);
 
-	}//end importCaseType()
+	}//end storeImported()
 
 	/**
 	 * Show what a resynchronisation would change, before anything applies.
@@ -367,45 +439,24 @@ class ServiceCatalogueController extends Controller {
 	 */
 	#[AuthorizedAdminSetting(settings: OpenCatalogiAdmin::class)]
 	public function previewResync(string $id): JSONResponse {
-		try {
-			$caseTypeConfig = $this->configurationFor(schemaKey: 'case_type_definition_schema');
-			$objectService = $this->catalogueService->getObjectService();
-			$local = $this->asArray(
-				object: $objectService->find(
-					id: $id,
-					register: $caseTypeConfig['register'],
-					schema: $caseTypeConfig['schema']
-				)
-			);
-		} catch (CatalogueUnreadableException $e) {
-			return new JSONResponse(
-				data: ['error' => 'catalogue-unreadable'],
-				statusCode: Http::STATUS_SERVICE_UNAVAILABLE
-			);
-		} catch (\Throwable $e) {
-			return $this->registerConfigErrorResponse(e: $e);
+		$target = $this->resyncTarget(id: $id);
+		if ($target instanceof JSONResponse) {
+			return $target;
 		}
 
-		$source = ($local['source'] ?? []);
-		if (is_array($source) === false || ($source['sourceId'] ?? '') === '') {
+		if ($this->isImported(local: $target['local']) === false) {
 			return new JSONResponse(
 				data: ['error' => 'not-imported', 'message' => $this->l10n->t('This definition was not imported, so there is no source to compare it with.')],
 				statusCode: Http::STATUS_BAD_REQUEST
 			);
 		}
 
-		try {
-			$diff = $this->caseTypeService->diffAgainstSource(
-				local: $local,
-				sourceId: (string)$source['sourceId'],
-				externalId: (string)($source['externalId'] ?? '')
-			);
-		} catch (ExternalCatalogueUnreachableException $e) {
-			return $this->unreachableResponse(e: $e);
+		$diff = $this->sourceDiff(local: $target['local']);
+		if ($diff instanceof JSONResponse) {
+			return $diff;
 		}
 
 		return new JSONResponse($diff);
-
 	}//end previewResync()
 
 	/**
@@ -419,62 +470,144 @@ class ServiceCatalogueController extends Controller {
 	 */
 	#[AuthorizedAdminSetting(settings: OpenCatalogiAdmin::class)]
 	public function applyResync(string $id): JSONResponse {
-		$accepted = $this->request->getParam('accepted', []);
-		if (is_array($accepted) === false) {
-			$accepted = [];
+		$target = $this->resyncTarget(id: $id);
+		if ($target instanceof JSONResponse) {
+			return $target;
 		}
 
+		if ($this->isImported(local: $target['local']) === false) {
+			return new JSONResponse(data: ['error' => 'not-imported'], statusCode: Http::STATUS_BAD_REQUEST);
+		}
+
+		$diff = $this->sourceDiff(local: $target['local']);
+		if ($diff instanceof JSONResponse) {
+			return $diff;
+		}
+
+		$updated = $this->caseTypeService->applyResync(
+			local: $target['local'],
+			diff: $diff,
+			accepted: $this->acceptedProperties()
+		);
+
+		return new JSONResponse($this->asArray(object: $this->saveResynced(target: $target, updated: $updated, id: $id)));
+	}//end applyResync()
+
+	/**
+	 * The property names an administrator accepted; anything but a list accepts nothing.
+	 *
+	 * @return array<int, string> The accepted property names.
+	 *
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#3-unit-size-450---468
+	 */
+	private function acceptedProperties(): array {
+		$accepted = $this->request->getParam('accepted', []);
+		if (is_array($accepted) === false) {
+			return [];
+		}
+
+		return array_values(array_map('strval', $accepted));
+
+	}//end acceptedProperties()
+
+	/**
+	 * Store a resynchronised definition over the local one, past RBAC.
+	 *
+	 * @param array{config: array<string, mixed>, objectService: object, local: array<string, mixed>} $target The resync target.
+	 * @param array<string, mixed> $updated The definition with the accepted changes.
+	 * @param string $id The local case type definition id.
+	 *
+	 * @return mixed The saved definition, as the object service answers it.
+	 *
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#3-unit-size-450---468
+	 */
+	private function saveResynced(array $target, array $updated, string $id) {
+		return $target['objectService']->saveObject(
+			object: $updated,
+			options: new ObjectSaveOptions(
+				target: new ObjectFindTarget(register: $target['config']['register'], schema: $target['config']['schema']),
+				uuid: $id
+			),
+			_rbac: false
+		);
+
+	}//end saveResynced()
+
+	/**
+	 * The stored case type definition a resynchronisation works on.
+	 *
+	 * Answers the configuration, the store and the definition, or the refusal when it cannot be read.
+	 *
+	 * @param string $id The local case type definition id.
+	 *
+	 * @return array{config: array<string, mixed>, objectService: object, local: array<string, mixed>}|JSONResponse
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) ObjectInPair::require() is a pure check of the found object's register and schema.
+	 *
+	 * @spec openspec/changes/published-service-and-case-type-catalogue/specs/published-service-and-case-type-catalogue/spec.md#requirement-case-types-are-imported-from-a-published-external-catalogue-and-resynchronised-req-psc-103
+	 */
+	private function resyncTarget(string $id): array|JSONResponse {
 		try {
 			$caseTypeConfig = $this->configurationFor(schemaKey: 'case_type_definition_schema');
 			$objectService = $this->catalogueService->getObjectService();
 			$local = $this->asArray(
-				object: $objectService->find(
-					id: $id,
-					register: $caseTypeConfig['register'],
-					schema: $caseTypeConfig['schema']
+				object: ObjectInPair::require(
+					found: $objectService->find(
+						id: $id,
+						options: new ObjectFindOptions(
+							register: $caseTypeConfig['register'],
+							schema: $caseTypeConfig['schema']
+						),
+						_rbac: false
+					),
+					config: $caseTypeConfig
 				)
 			);
 		} catch (CatalogueUnreadableException $e) {
 			return new JSONResponse(data: ['error' => 'catalogue-unreadable'], statusCode: Http::STATUS_SERVICE_UNAVAILABLE);
+		} catch (DoesNotExistException $e) {
+			return new JSONResponse(data: ['error' => 'not-found'], statusCode: Http::STATUS_NOT_FOUND);
 		} catch (\Throwable $e) {
 			return $this->registerConfigErrorResponse(e: $e);
 		}
 
-		$source = ($local['source'] ?? []);
-		if (is_array($source) === false || ($source['sourceId'] ?? '') === '') {
-			return new JSONResponse(
-				data: ['error' => 'not-imported'],
-				statusCode: Http::STATUS_BAD_REQUEST
-			);
-		}
+		return ['config' => $caseTypeConfig, 'objectService' => $objectService, 'local' => $local];
+	}//end resyncTarget()
 
+	/**
+	 * Whether a definition was imported, so it has a source to resynchronise against.
+	 *
+	 * @param array<string, mixed> $local The local definition.
+	 *
+	 * @return bool True when it names a source id.
+	 *
+	 * @spec openspec/changes/published-service-and-case-type-catalogue/specs/published-service-and-case-type-catalogue/spec.md#requirement-case-types-are-imported-from-a-published-external-catalogue-and-resynchronised-req-psc-103
+	 */
+	private function isImported(array $local): bool {
+		$source = ($local['source'] ?? []);
+		return is_array($source) === true && ($source['sourceId'] ?? '') !== '';
+	}//end isImported()
+
+	/**
+	 * The difference between an imported definition and its source.
+	 *
+	 * @param array<string, mixed> $local The imported local definition.
+	 *
+	 * @return array<string, mixed>|JSONResponse The difference, or the 502 when the source cannot be reached.
+	 *
+	 * @spec openspec/changes/published-service-and-case-type-catalogue/specs/published-service-and-case-type-catalogue/spec.md#requirement-case-types-are-imported-from-a-published-external-catalogue-and-resynchronised-req-psc-103
+	 */
+	private function sourceDiff(array $local): array|JSONResponse {
 		try {
-			$diff = $this->caseTypeService->diffAgainstSource(
+			return $this->caseTypeService->diffAgainstSource(
 				local: $local,
-				sourceId: (string)$source['sourceId'],
-				externalId: (string)($source['externalId'] ?? '')
+				sourceId: (string)$local['source']['sourceId'],
+				externalId: (string)($local['source']['externalId'] ?? '')
 			);
 		} catch (ExternalCatalogueUnreachableException $e) {
 			return $this->unreachableResponse(e: $e);
 		}
-
-		$updated = $this->caseTypeService->applyResync(
-			local: $local,
-			diff: $diff,
-			accepted: array_values(array_map('strval', $accepted))
-		);
-
-		$saved = $objectService->saveObject(
-			object: $updated,
-			extend: [],
-			register: $caseTypeConfig['register'],
-			schema: $caseTypeConfig['schema'],
-			uuid: $id
-		);
-
-		return new JSONResponse($this->asArray(object: $saved));
-
-	}//end applyResync()
+	}//end sourceDiff()
 
 	/**
 	 * The unreachable answer for an external catalogue we could not ask.

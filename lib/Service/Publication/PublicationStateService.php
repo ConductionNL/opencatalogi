@@ -32,19 +32,37 @@ namespace OCA\OpenCatalogi\Service\Publication;
 use DateTimeImmutable;
 use DateTimeInterface;
 use DateTimeZone;
+use OCA\OpenCatalogi\Contract\PublicationStateServiceInterface;
 
 /**
  * The visibility state of a publication, and the record for each move.
  *
  * @spec openspec/specs/publications/spec.md#requirement-the-server-tells-the-page-whether-a-publication-is-public-req-ppw-001
  */
-class PublicationStateService {
+class PublicationStateService implements PublicationStateServiceInterface {
 
 	public const STATE_DRAFT = 'draft';
-	public const STATE_SCHEDULED = 'scheduled';
-	public const STATE_PUBLIC = 'public';
-	public const STATE_WITHDRAWN = 'withdrawn';
-	public const STATE_ARCHIVED = 'archived';
+
+	/**
+	 * Stored lifecycle state: offered for review (publication-lifecycle-on-or REQ-PLC-002).
+	 *
+	 * @var string
+	 */
+	public const STATE_IN_REVIEW = 'in_review';
+
+	/**
+	 * Stored lifecycle state: approved, ready to publish.
+	 *
+	 * @var string
+	 */
+	public const STATE_APPROVED = 'approved';
+
+	/**
+	 * The stored states answered as they are stored.
+	 *
+	 * @var list<string>
+	 */
+	private const STORED_AS_IS = [self::STATE_DRAFT, self::STATE_IN_REVIEW, self::STATE_APPROVED];
 
 	/**
 	 * The state of a publication at a moment.
@@ -54,24 +72,61 @@ class PublicationStateService {
 	 * that has passed wins over a publication date, because that is how
 	 * OpenRegister's published predicate reads the pair.
 	 *
-	 * @param array<string, mixed>   $publication The publication's properties.
-	 * @param DateTimeInterface|null $now         The moment, now when omitted.
+	 * @param array<string, mixed> $publication The publication's properties.
+	 * @param DateTimeInterface|null $now The moment, now when omitted.
 	 *
 	 * @return string One of the STATE_ constants.
 	 *
 	 * @spec openspec/specs/publications/spec.md#requirement-the-server-tells-the-page-whether-a-publication-is-public-req-ppw-001
 	 */
 	public function stateOf(array $publication, ?DateTimeInterface $now = null): string {
-		if (($publication['status'] ?? '') === 'archived') {
+		$stored = (string)($publication['status'] ?? '');
+		if ($stored === 'archived') {
 			return self::STATE_ARCHIVED;
 		}
 
+		// Publication-lifecycle-on-or REQ-PLC-002: only a stored `published` reads its
+		// dates. Draft, in review and approved are answered as stored, an empty status
+		// is a draft, and a value the lifecycle does not know is a draft too (fail closed).
+		if (in_array($stored, self::STORED_AS_IS, true) === true) {
+			return $stored;
+		}
+
+		if ($stored !== 'published') {
+			return self::STATE_DRAFT;
+		}
+
 		$moment = $this->moment(now: $now);
-		$depublished = $this->parse(value: ($publication['depublicationDate'] ?? null));
-		if ($depublished !== null && $depublished <= $moment) {
+		if ($this->isWithdrawnBy(publication: $publication, moment: $moment) === true) {
 			return self::STATE_WITHDRAWN;
 		}
 
+		return $this->releaseState(publication: $publication, moment: $moment);
+	}//end stateOf()
+
+	/**
+	 * Whether the publication's withdrawal date has come.
+	 *
+	 * @param array<string, mixed> $publication The publication.
+	 * @param DateTimeImmutable $moment The moment.
+	 *
+	 * @return bool
+	 */
+	private function isWithdrawnBy(array $publication, DateTimeImmutable $moment): bool {
+		$depublished = $this->parse(value: ($publication['depublicationDate'] ?? null));
+
+		return $depublished !== null && $depublished <= $moment;
+	}//end isWithdrawnBy()
+
+	/**
+	 * Draft without a readable publication date, scheduled before it, public from it.
+	 *
+	 * @param array<string, mixed> $publication The publication.
+	 * @param DateTimeImmutable $moment The moment.
+	 *
+	 * @return string The state.
+	 */
+	private function releaseState(array $publication, DateTimeImmutable $moment): string {
 		$published = $this->parse(value: ($publication['publicationDate'] ?? null));
 		if ($published === null) {
 			return self::STATE_DRAFT;
@@ -82,8 +137,7 @@ class PublicationStateService {
 		}
 
 		return self::STATE_PUBLIC;
-
-	}//end stateOf()
+	}//end releaseState()
 
 	/**
 	 * The record once it is published now.
@@ -93,8 +147,8 @@ class PublicationStateService {
 	 * null would be refused, and OpenRegister's update replaces the record, so
 	 * leaving it out clears it.
 	 *
-	 * @param array<string, mixed>   $publication The stored properties.
-	 * @param DateTimeInterface|null $now         The moment, now when omitted.
+	 * @param array<string, mixed> $publication The stored properties.
+	 * @param DateTimeInterface|null $now The moment, now when omitted.
 	 *
 	 * @return array<string, mixed> The properties to save.
 	 *
@@ -106,14 +160,13 @@ class PublicationStateService {
 		$record['publicationDate'] = $this->moment(now: $now)->format(DateTimeInterface::ATOM);
 
 		return $record;
-
 	}//end publishedRecord()
 
 	/**
 	 * The record once it is withdrawn now.
 	 *
-	 * @param array<string, mixed>   $publication The stored properties.
-	 * @param DateTimeInterface|null $now         The moment, now when omitted.
+	 * @param array<string, mixed> $publication The stored properties.
+	 * @param DateTimeInterface|null $now The moment, now when omitted.
 	 *
 	 * @return array<string, mixed> The properties to save.
 	 *
@@ -124,7 +177,6 @@ class PublicationStateService {
 		$record['depublicationDate'] = $this->moment(now: $now)->format(DateTimeInterface::ATOM);
 
 		return $record;
-
 	}//end withdrawnRecord()
 
 	/**
@@ -147,7 +199,6 @@ class PublicationStateService {
 		}
 
 		return $channels;
-
 	}//end channelsReached()
 
 	/**
@@ -174,7 +225,6 @@ class PublicationStateService {
 		$depublication['withdrawals'] = $withdrawals;
 
 		return array_filter($depublication, static fn ($value): bool => $value !== null);
-
 	}//end storable()
 
 	/**
@@ -188,7 +238,6 @@ class PublicationStateService {
 		unset($publication['@self']);
 
 		return $publication;
-
 	}//end writable()
 
 	/**
@@ -204,7 +253,6 @@ class PublicationStateService {
 		}
 
 		return new DateTimeImmutable($now->format('Y-m-d\TH:i:s.uP'));
-
 	}//end moment()
 
 	/**
