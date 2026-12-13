@@ -1246,7 +1246,12 @@ class WooService implements TransparencyWorkflowServiceInterface {
 			throw new RuntimeException('Batch not found: ' . $batchId);
 		}
 
-		$stored = json_decode((string)($batch['inventoryList'] ?? ''), true);
+		// OpenRegister may hand a stored JSON string back decoded.
+		$stored = ($batch['inventoryList'] ?? null);
+		if (is_string($stored) === true) {
+			$stored = json_decode($stored, true);
+		}
+
 		if (is_array($stored) === true && ($stored['rows'] ?? null) === $payload['rows']) {
 			return $stored;
 		}
