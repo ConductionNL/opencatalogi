@@ -32,7 +32,18 @@
             "type": "text/javascript",
             "exec": [
               "pm.test('401 Unauthorized (or 404 for a genuinely unknown catalog before auth is even relevant)', () => pm.expect([401, 404].includes(pm.response.code), '401 Unauthorized (or 404 for a genuinely unknown catalog before auth is even relevant)').to.be.true);",
-              "pm.test('never 200 with resource data', () => pm.expect(pm.response.code !== 200, 'never 200 with resource data').to.be.true);"
+              "pm.test('never 200 with resource data', () => pm.expect(pm.response.code !== 200, 'never 200 with resource data').to.be.true);",
+              "pm.test(\"the body has the recorded shape\", function () {",
+              "    if (pm.response.code !== 401) { return; }",
+              "    const b = pm.response.json();",
+              "    pm.expect(b).to.be.an('object');",
+              "    pm.expect(b.error || b.message).to.be.a('string').and.not.empty;",
+              "    pm.expect(b[\"detail\"]).to.be.a(\"string\");",
+              "    pm.expect(b[\"error\"]).to.be.a(\"string\");",
+              "    pm.expect(b[\"status\"]).to.be.a(\"number\");",
+              "    pm.expect(b[\"title\"]).to.be.a(\"string\");",
+              "    pm.expect(b[\"type\"]).to.be.a(\"string\");",
+              "});"
             ]
           }
         }
@@ -144,7 +155,18 @@
           "script": {
             "type": "text/javascript",
             "exec": [
-              "pm.test('404 or 503 (register not configured)', () => pm.expect([404, 503].includes(pm.response.code), '404 or 503 (register not configured)').to.be.true);"
+              "pm.test('404 or 503 (register not configured)', () => pm.expect([404, 503].includes(pm.response.code), '404 or 503 (register not configured)').to.be.true);",
+              "pm.test(\"the body has the recorded shape\", function () {",
+              "    if (pm.response.code !== 404) { return; }",
+              "    const b = pm.response.json();",
+              "    pm.expect(b).to.be.an('object');",
+              "    pm.expect(b.error || b.message).to.be.a('string').and.not.empty;",
+              "    pm.expect(b[\"detail\"]).to.be.a(\"string\");",
+              "    pm.expect(b[\"error\"]).to.be.a(\"string\");",
+              "    pm.expect(b[\"status\"]).to.be.a(\"number\");",
+              "    pm.expect(b[\"title\"]).to.be.a(\"string\");",
+              "    pm.expect(b[\"type\"]).to.be.a(\"string\");",
+              "});"
             ]
           }
         }
@@ -280,7 +302,18 @@
           "script": {
             "type": "text/javascript",
             "exec": [
-              "pm.test('200 or 404', () => pm.expect([200, 404, 503].includes(pm.response.code), '200 or 404').to.be.true);"
+              "pm.test('200 or 404', () => pm.expect([200, 404, 503].includes(pm.response.code), '200 or 404').to.be.true);",
+              "pm.test(\"the body has the recorded shape\", function () {",
+              "    if (pm.response.code !== 404) { return; }",
+              "    const b = pm.response.json();",
+              "    pm.expect(b).to.be.an('object');",
+              "    pm.expect(b.error || b.message).to.be.a('string').and.not.empty;",
+              "    pm.expect(b[\"detail\"]).to.be.a(\"string\");",
+              "    pm.expect(b[\"error\"]).to.be.a(\"string\");",
+              "    pm.expect(b[\"status\"]).to.be.a(\"number\");",
+              "    pm.expect(b[\"title\"]).to.be.a(\"string\");",
+              "    pm.expect(b[\"type\"]).to.be.a(\"string\");",
+              "});"
             ]
           }
         }
@@ -303,7 +336,12 @@
           "script": {
             "type": "text/javascript",
             "exec": [
-              "pm.test('CORS headers present', () => pm.expect(pm.response.headers.has('Access-Control-Allow-Origin') && pm.response.headers.has('Access-Control-Allow-Methods'), 'CORS headers present').to.be.true);"
+              "pm.test('CORS headers present', () => pm.expect(pm.response.headers.has('Access-Control-Allow-Origin') && pm.response.headers.has('Access-Control-Allow-Methods'), 'CORS headers present').to.be.true);",
+              "pm.test(\"the body has the recorded shape\", function () {",
+              "    if (pm.response.code !== 200) { return; }",
+              "    pm.expect((pm.response.headers.get('Content-Type') || '').split(';')[0].trim().toLowerCase()).to.eql(\"text/html\");",
+              "    pm.expect(pm.response.text(), 'an empty body, no page or trace').to.eql('');",
+              "});"
             ]
           }
         }
