@@ -84,4 +84,15 @@ interface InventarislijstInterface {
 	 * @spec openspec/specs/woo-transparency/spec.md#requirement-inventarislijst-generation
 	 */
 	public function renderInventarislijstPdf(string $batchId, array $rows): string;
+
+	/**
+	 * Generate and store the inventarislijst of a batch; changed rows become a new version.
+	 *
+	 * @param string $batchId The batch uuid.
+	 *
+	 * @return array<string, mixed> The stored list: version, generatedAt, documentCount, rows.
+	 *
+	 * @spec openspec/specs/woo-transparency/spec.md#requirement-inventarislijst-generation
+	 */
+	public function storeInventarislijst(string $batchId): array;
 }//end interface

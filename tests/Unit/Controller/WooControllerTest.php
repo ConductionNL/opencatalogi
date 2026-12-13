@@ -128,6 +128,30 @@ class WooControllerTest extends TestCase {
 
 	}//end testInventarislijstDefaultsToCsv()
 
+	public function testGenerateInventarislijstStoresItAndNamesTheVersionAndDownloads(): void {
+		$this->inventarislijst->expects($this->once())
+			->method('storeInventarislijst')
+			->with('batch-1')
+			->willReturn(['version' => 3, 'generatedAt' => '2026-12-13T03:00:00+00:00', 'documentCount' => 4, 'rows' => []]);
+
+		$response = $this->controller->generateInventarislijst('batch-1');
+
+		$this->assertSame(201, $response->getStatus());
+		$data = $response->getData();
+		$this->assertSame(3, $data['version']);
+		$this->assertSame(4, $data['documentCount']);
+		$this->assertSame('/index.php/apps/opencatalogi/api/woo/batches/batch-1/inventarislijst?format=pdf', $data['download']['pdf']);
+	}//end testGenerateInventarislijstStoresItAndNamesTheVersionAndDownloads()
+
+	public function testGenerateInventarislijstReportsAStoreFailure(): void {
+		$this->inventarislijst->method('storeInventarislijst')->willThrowException(new \RuntimeException('Batch not found: x'));
+
+		$response = $this->controller->generateInventarislijst('x');
+
+		$this->assertSame(400, $response->getStatus());
+		$this->assertSame('Batch not found: x', $response->getData()['error']);
+	}//end testGenerateInventarislijstReportsAStoreFailure()
+
 	public function testInventarislijstHonoursHtmlFormat(): void {
 		$this->withParams(['format' => 'html']);
 

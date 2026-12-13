@@ -55,6 +55,7 @@ use OCA\OpenCatalogi\Service\Disclosure\RefusalGrounds;
 use OCA\OpenCatalogi\Service\Disclosure\RefusalGroundsUnavailableException;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
+use OCP\Defaults;
 use OCP\IL10N;
 use OCP\IUserSession;
 use Psr\Log\LoggerInterface;
@@ -174,6 +175,7 @@ class WooService implements TransparencyWorkflowServiceInterface {
 	 * @param FileFacts|null $fileFacts Reads a document's type from its stored bytes (REQ-PFF-001).
 	 * @param RefusalGrounds|null $refusalGrounds The Woo refusal grounds (dossiq's list or the vendored snapshot).
 	 * @param PipelineIncidents|null $incidents Tells the incident group about a failure (REQ-WNO-004).
+	 * @param Defaults|null $defaults Names the bestuursorgaan in the inventarislijst header.
 	 */
 	public function __construct(
 		private readonly RegisterBindings $bindings,
@@ -186,6 +188,8 @@ class WooService implements TransparencyWorkflowServiceInterface {
 		?RefusalGrounds $refusalGrounds = null,
 		// Tells the incident group about a batch that failed to publish (REQ-WNO-004).
 		private readonly ?PipelineIncidents $incidents = null,
+		// Names the bestuursorgaan in the inventarislijst header (the instance's theming name).
+		private readonly ?Defaults $defaults = null,
 	) {
 		$this->refusalGrounds = ($refusalGrounds ?? new RefusalGrounds());
 	}//end __construct()
@@ -1210,6 +1214,54 @@ class WooService implements TransparencyWorkflowServiceInterface {
 	 * @spec openspec/specs/woo-transparency/spec.md#requirement-inventarislijst-generation
 	 */
 	public function getInventarislijst(): Inventarislijst {
-		return new Inventarislijst(batch: $this->getBatch(...), assessments: $this->loadAssessments(...));
+		return new Inventarislijst(
+			batch: $this->getBatch(...),
+			assessments: $this->loadAssessments(...),
+			bestuursorgaan: fn (): string => (string)$this->defaults?->getName(),
+			store: $this->storeInventoryList(...)
+		);
 	}//end getInventarislijst()
+
+	/**
+	 * Store a generated inventarislijst on its batch (`inventoryList`, JSON).
+	 *
+	 * Rows equal to the stored list keep its version and write nothing; changed rows
+	 * are saved as the next version, and the batch's earlier state, with the earlier
+	 * list, stays in OpenRegister's audit trail of the batch.
+	 *
+	 * @param string $batchId The batch uuid.
+	 * @param array<string, mixed> $payload The generated list: generatedAt, documentCount, rows.
+	 *
+	 * @return array<string, mixed> The stored list, with its version.
+	 *
+	 * @throws RuntimeException When OpenRegister or the batch is unavailable.
+	 *
+	 * @spec openspec/specs/woo-transparency/spec.md#requirement-inventarislijst-generation
+	 */
+	private function storeInventoryList(string $batchId, array $payload): array {
+		[$objectService, $register, $batchSchema] = $this->publishStore();
+		try {
+			$batch = $this->plainArray(object: $objectService->find($batchId));
+		} catch (\Throwable $e) {
+			throw new RuntimeException('Batch not found: ' . $batchId);
+		}
+
+		$stored = json_decode((string)($batch['inventoryList'] ?? ''), true);
+		if (is_array($stored) === true && ($stored['rows'] ?? null) === $payload['rows']) {
+			return $stored;
+		}
+
+		$version = 1;
+		if (is_array($stored) === true) {
+			$version = ((int)($stored['version'] ?? 0) + 1);
+		}
+
+		$list = ['version' => $version] + $payload;
+		$batch['inventoryList'] = (string)json_encode($list, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+		$batch['updatedAt'] = (string)$payload['generatedAt'];
+		unset($batch['documentSummary']);
+		$this->save(objectService: $objectService, register: $register, schema: $batchSchema, data: $batch);
+
+		return $list;
+	}//end storeInventoryList()
 }//end class
