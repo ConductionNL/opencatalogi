@@ -487,9 +487,16 @@ if [ -f ./occ ] && ! php occ app:list --enabled --output=json 2>/dev/null | grep
 	AV_ENGINE="$(mktemp --suffix=.sh)"
 	printf '#!/bin/sh\n# CI stand-in engine: reads the upload, answers clean.\ncat >/dev/null\nexit 0\n' > "$AV_ENGINE"
 	chmod 755 "$AV_ENGINE"
-	php occ app:enable files_antivirus >/dev/null
-	php occ config:app:set files_antivirus av_mode --value=executable >/dev/null
-	php occ config:app:set files_antivirus av_path --value="$AV_ENGINE" >/dev/null
+	# Each occ call keeps its output: under `set -e` a quiet failure here ended the
+	# seed with no message (nightly 12 and 13 Dec, right after the depublication).
+	for AV_ARGS in "app:enable files_antivirus" "config:app:set files_antivirus av_mode --value=executable" "config:app:set files_antivirus av_path --value=${AV_ENGINE}"; do
+		# shellcheck disable=SC2086 # word splitting of the occ arguments is intended
+		if ! AV_OUT="$(php occ $AV_ARGS 2>&1)"; then
+			echo "::error::php occ ${AV_ARGS} failed; OpenRegister refuses uploads without files_antivirus and public-boundary.spec.ts needs a file. occ said:"
+			printf '%s\n' "$AV_OUT" | head -n 20
+			exit 1
+		fi
+	done
 	echo "[ci-seed] files_antivirus ${AV_VERSION} enabled with the CI stand-in engine ${AV_ENGINE}"
 fi
 
