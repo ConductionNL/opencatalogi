@@ -18,6 +18,8 @@
  *
  * @e2e openspec/changes/archive/2026-11-25-instance-staging-mode/specs/admin-settings/spec.md#scenario-an-administrator-turns-staging-on
  * @e2e openspec/changes/archive/2026-11-25-instance-staging-mode/specs/admin-settings/spec.md#scenario-the-officer-reviews-what-would-have-gone-out
+ * @e2e admin-settings::an-administrator-turns-staging-on
+ * @e2e admin-settings::the-officer-reviews-what-would-have-gone-out
  * @spec openspec/changes/archive/2026-11-25-instance-staging-mode/specs/admin-settings/spec.md
  */
 
