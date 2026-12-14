@@ -72,7 +72,9 @@ async function batchesFor(
 	})
 	expect(listed.ok(), await listed.text()).toBe(true)
 	const body = await listed.json()
-	const rows = (Array.isArray(body) ? body : body.results ?? []) as Array<Record<string, any>>
+	const rows = (Array.isArray(body) ? body : (body.results ?? [])) as Array<
+		Record<string, any>
+	>
 	return rows.filter((row) => row.caseReference === reference)
 }
 
@@ -119,7 +121,9 @@ test.describe('woo batch: Add on the batches page', () => {
 		await expect(page.locator('.woo-batch__card')).toHaveCount(FILES.length, {
 			timeout: 15_000,
 		})
-		const toAssess = page.locator('.woo-batch__column[data-column="te_beoordelen"]')
+		const toAssess = page.locator(
+			'.woo-batch__column[data-column="te_beoordelen"]',
+		)
 		await expect(toAssess.locator('.woo-batch__card')).toHaveCount(FILES.length)
 		for (const name of FILES) {
 			await expect(toAssess.getByText(name, { exact: true })).toBeVisible()
@@ -145,7 +149,9 @@ test.describe('woo batch: Add on the batches page', () => {
 		const dialog = await addBatch(page, reference)
 		// The refusal is shown and names the open batch; the dialog stays.
 		await expect(dialog.getByText(openId)).toBeVisible({ timeout: 15_000 })
-		await expect(dialog.getByText(`Woo request ${reference} already has an open batch`)).toBeVisible()
+		await expect(
+			dialog.getByText(`Woo request ${reference} already has an open batch`),
+		).toBeVisible()
 		await expect(dialog).toBeVisible()
 
 		// Still exactly one batch for the request.

@@ -34,7 +34,7 @@ let termId = ''
  * @param box A bounding box.
  * @return The y of its middle.
  */
-function middle(box: { y: number, height: number }): number {
+function middle(box: { y: number; height: number }): number {
 	return box.y + box.height / 2
 }
 
@@ -46,7 +46,11 @@ function middle(box: { y: number, height: number }): number {
  * @param dialog The open dialog.
  * @param name The expected title.
  */
-async function expectShellHeader(page: Page, dialog: Locator, name: string): Promise<void> {
+async function expectShellHeader(
+	page: Page,
+	dialog: Locator,
+	name: string,
+): Promise<void> {
 	const title = dialog.getByTestId('cn-dialog-title')
 	await expect(title).toHaveText(name)
 	const close = dialog.locator('.cn-dialog-header__close')
@@ -67,7 +71,11 @@ async function expectShellHeader(page: Page, dialog: Locator, name: string): Pro
  * @param cancel The Cancel button.
  * @param primary The primary button.
  */
-async function expectFooterOrder(page: Page, cancel: Locator, primary: Locator): Promise<void> {
+async function expectFooterOrder(
+	page: Page,
+	cancel: Locator,
+	primary: Locator,
+): Promise<void> {
 	const cancelBox = await cancel.boundingBox()
 	const primaryBox = await primary.boundingBox()
 	const dialogBox = await page.locator('.modal-container').last().boundingBox()
@@ -76,13 +84,18 @@ async function expectFooterOrder(page: Page, cancel: Locator, primary: Locator):
 	expect(dialogBox).not.toBeNull()
 	expect(cancelBox!.x + cancelBox!.width).toBeLessThanOrEqual(primaryBox!.x + 1)
 	expect(Math.abs(middle(cancelBox!) - middle(primaryBox!))).toBeLessThan(2)
-	expect(dialogBox!.x + dialogBox!.width - (primaryBox!.x + primaryBox!.width)).toBeLessThan(48)
+	expect(
+		dialogBox!.x + dialogBox!.width - (primaryBox!.x + primaryBox!.width),
+	).toBeLessThan(48)
 }
 
 test.describe.serial('dialog shell (nextcloud-vue dialog-shell 4.3)', () => {
 	test.beforeAll(async ({ request }) => {
 		const response = await request.post(OBJECTS, {
-			data: { title: TERM, summary: 'Een term om de verwijderbevestiging op te openen.' },
+			data: {
+				title: TERM,
+				summary: 'Een term om de verwijderbevestiging op te openen.',
+			},
 		})
 		expect(response.ok()).toBe(true)
 		const body = await response.json()
@@ -97,20 +110,32 @@ test.describe.serial('dialog shell (nextcloud-vue dialog-shell 4.3)', () => {
 
 	test.beforeEach(async ({ page }) => {
 		await page.goto(GLOSSARY, { waitUntil: 'domcontentloaded' })
-		await expect(page.locator('[data-testid="cn-nav"]')).toBeVisible({ timeout: 30_000 })
+		await expect(page.locator('[data-testid="cn-nav"]')).toBeVisible({
+			timeout: 30_000,
+		})
 		await dismissOverlays(page)
-		await expect(page.locator('tbody tr').first()).toBeVisible({ timeout: 30_000 })
+		await expect(page.locator('tbody tr').first()).toBeVisible({
+			timeout: 30_000,
+		})
 	})
 
-	test('the Add form is the shell: header, title name, Cancel then the primary', async ({ page }) => {
-		await page.getByRole('button', { name: /^(Add|Create|New)\b/ }).first().click()
+	test('the Add form is the shell: header, title name, Cancel then the primary', async ({
+		page,
+	}) => {
+		await page
+			.getByRole('button', { name: /^(Add|Create|New)\b/ })
+			.first()
+			.click()
 		const dialog = page.getByRole('dialog')
 		await expect(dialog).toBeVisible()
-		const title = (await dialog.getByTestId('cn-dialog-title').textContent())?.trim() ?? ''
+		const title =
+			(await dialog.getByTestId('cn-dialog-title').textContent())?.trim() ?? ''
 		expect(title).toMatch(/glossary|term/i)
 		await expectShellHeader(page, dialog, title)
 
-		const cancel = dialog.locator('.dialog__actions').getByRole('button', { name: 'Cancel', exact: true })
+		const cancel = dialog
+			.locator('.dialog__actions')
+			.getByRole('button', { name: 'Cancel', exact: true })
 		const primary = dialog.locator('.dialog__actions button').last()
 		await expect(cancel).toBeVisible()
 		await expect(primary).toBeVisible()
@@ -120,7 +145,9 @@ test.describe.serial('dialog shell (nextcloud-vue dialog-shell 4.3)', () => {
 		await expect(dialog).toHaveCount(0)
 	})
 
-	test('Delete opens on Cancel with the error fill and cancels without deleting', async ({ page }) => {
+	test('Delete opens on Cancel with the error fill and cancels without deleting', async ({
+		page,
+	}) => {
 		const row = page.locator('tbody tr').filter({ hasText: TERM })
 		await expect(row).toHaveCount(1)
 		await row.getByRole('button', { name: 'Actions' }).click()
@@ -128,7 +155,8 @@ test.describe.serial('dialog shell (nextcloud-vue dialog-shell 4.3)', () => {
 
 		const dialog = page.getByRole('dialog')
 		await expect(dialog).toBeVisible()
-		const title = (await dialog.getByTestId('cn-dialog-title').textContent())?.trim() ?? ''
+		const title =
+			(await dialog.getByTestId('cn-dialog-title').textContent())?.trim() ?? ''
 		expect(title).not.toBe('')
 		await expectShellHeader(page, dialog, title)
 

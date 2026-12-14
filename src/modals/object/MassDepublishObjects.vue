@@ -407,9 +407,15 @@ export default {
 			}
 
 			this.finishMassAction({ successful, failed }, (count) =>
-				n('opencatalogi', 'Failed to depublish {count} object', 'Failed to depublish {count} objects', count, {
+				n(
+					'opencatalogi',
+					'Failed to depublish {count} object',
+					'Failed to depublish {count} objects',
 					count,
-				}),
+					{
+						count,
+					},
+				),
 			)
 
 			this.loading = false

@@ -2003,13 +2003,18 @@ export const useObjectStore = defineStore('object', {
 		 */
 		async _fetchCollection(type, params = {}, append = false) {
 			const fetchStarted = ++menuCatalogsSequence
-			const refreshesMenu = type === 'catalog' && !append && isBareFetch(params)
+			const refreshesMenu =
+				type === 'catalog' && !append && isBareFetch(params)
 			let settleMenu = null
 			if (refreshesMenu) {
 				const menu = new Promise((resolve) => {
 					settleMenu = resolve
 				})
-				pendingBareCatalogRead = { started: fetchStarted, menu, joined: false }
+				pendingBareCatalogRead = {
+					started: fetchStarted,
+					menu,
+					joined: false,
+				}
 			}
 			// Settle the joined menu load once: with the refresh this read starts,
 			// or with nothing when it has none to give.
@@ -2017,7 +2022,8 @@ export const useObjectStore = defineStore('object', {
 				if (settleMenu === null) return
 				const settle = settleMenu
 				settleMenu = null
-				if (pendingBareCatalogRead?.started === fetchStarted) pendingBareCatalogRead = null
+				if (pendingBareCatalogRead?.started === fetchStarted)
+					pendingBareCatalogRead = null
 				settle(refresh ? refresh() : undefined)
 			}
 			this.setLoading(type, true)
@@ -2064,13 +2070,17 @@ export const useObjectStore = defineStore('object', {
 				// source too, so the menu walk is not sent (PERF-HANDOFF lever e).
 				if (refreshesMenu) {
 					const known = holdsEveryCatalog(data) ? data.results : null
-					handOverMenu(() => this.fetchMenuCatalogs(fetchStarted, known).catch((error) => {
-						// eslint-disable-next-line no-console
-						console.warn(
-							'Failed to refresh the catalog menu entries:',
-							error,
-						)
-					}))
+					handOverMenu(() =>
+						this.fetchMenuCatalogs(fetchStarted, known).catch(
+							(error) => {
+								// eslint-disable-next-line no-console
+								console.warn(
+									'Failed to refresh the catalog menu entries:',
+									error,
+								)
+							},
+						),
+					)
 				}
 			} catch (error) {
 				console.error(`Error fetching ${type} collection:`, error)
@@ -2081,8 +2091,17 @@ export const useObjectStore = defineStore('object', {
 				if (refreshesMenu) {
 					// Failed before the menu was refreshed: a menu load that joined
 					// this read walks the list itself, as it would have.
-					const joined = pendingBareCatalogRead?.started === fetchStarted && pendingBareCatalogRead.joined
-					handOverMenu(joined ? () => this.fetchMenuCatalogs(fetchStarted).catch(() => {}) : null)
+					const joined =
+						pendingBareCatalogRead?.started === fetchStarted
+						&& pendingBareCatalogRead.joined
+					handOverMenu(
+						joined
+							? () =>
+									this.fetchMenuCatalogs(fetchStarted).catch(
+										() => {},
+									)
+							: null,
+					)
 				}
 			}
 		},
@@ -2113,7 +2132,11 @@ export const useObjectStore = defineStore('object', {
 			if (menuCatalogsWalk && menuCatalogsWalk.started > freshAfter) {
 				return menuCatalogsWalk.promise
 			}
-			if (known === null && pendingBareCatalogRead && pendingBareCatalogRead.started > freshAfter) {
+			if (
+				known === null
+				&& pendingBareCatalogRead
+				&& pendingBareCatalogRead.started > freshAfter
+			) {
 				pendingBareCatalogRead.joined = true
 				return pendingBareCatalogRead.menu
 			}

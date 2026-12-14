@@ -23,19 +23,26 @@ describe('component styles are linked sheets', () => {
 	})
 
 	it('fails the build when a linked sheet is not emitted', () => {
-		expect(webpackConfig).toMatch(/LINKED_STYLES = \['main', 'adminSettings', 'shared-nc-vue'\]/)
+		expect(webpackConfig).toMatch(
+			/LINKED_STYLES = \['main', 'adminSettings', 'shared-nc-vue'\]/,
+		)
 	})
 
 	it.each([
 		['templates/index.php', 'main'],
 		['templates/settings/admin.php', 'adminSettings'],
-	])('%s links the shared chunk sheet and the %s sheet after nextcloud-vue', (template, entry) => {
-		const source = read(template)
-		const library = source.indexOf("addStyle($appId, 'nextcloud-vue')")
-		const shared = source.indexOf("addStyle($appId, $appId . '-shared-nc-vue')")
-		const own = source.indexOf(`addStyle($appId, $appId . '-${entry}')`)
-		expect(library).toBeGreaterThan(-1)
-		expect(shared).toBeGreaterThan(library)
-		expect(own).toBeGreaterThan(shared)
-	})
+	])(
+		'%s links the shared chunk sheet and the %s sheet after nextcloud-vue',
+		(template, entry) => {
+			const source = read(template)
+			const library = source.indexOf("addStyle($appId, 'nextcloud-vue')")
+			const shared = source.indexOf(
+				"addStyle($appId, $appId . '-shared-nc-vue')",
+			)
+			const own = source.indexOf(`addStyle($appId, $appId . '-${entry}')`)
+			expect(library).toBeGreaterThan(-1)
+			expect(shared).toBeGreaterThan(library)
+			expect(own).toBeGreaterThan(shared)
+		},
+	)
 })

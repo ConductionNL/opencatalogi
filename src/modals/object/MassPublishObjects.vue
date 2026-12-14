@@ -637,7 +637,13 @@ export default {
 			}
 
 			this.finishMassAction({ successful, failed }, (count) =>
-				n('opencatalogi', 'Failed to publish {count} object', 'Failed to publish {count} objects', count, { count }),
+				n(
+					'opencatalogi',
+					'Failed to publish {count} object',
+					'Failed to publish {count} objects',
+					count,
+					{ count },
+				),
 			)
 			if (refusals.length > 0) {
 				this.error = refusals.join('\n')

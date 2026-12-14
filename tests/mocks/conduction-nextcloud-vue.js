@@ -386,7 +386,9 @@ const CnDialogStub = {
 		return h('div', { class: 'NcDialog-stub' }, [
 			this.kicker ? h('p', { class: 'cn-dialog-kicker' }, this.kicker) : null,
 			this.name ? h('h2', this.name) : null,
-			this.subtitle ? h('p', { class: 'cn-dialog-subtitle' }, this.subtitle) : null,
+			this.subtitle
+				? h('p', { class: 'cn-dialog-subtitle' }, this.subtitle)
+				: null,
 			this.$slots.default?.(),
 			this.$slots.actions?.(),
 		])

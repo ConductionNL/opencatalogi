@@ -136,11 +136,12 @@ describe('federation search store state', () => {
 	it('loads the first page without a separate facet discovery, facets busy meanwhile', async () => {
 		const discover = vi.spyOn(store, 'discoverFacetableFields')
 		let finishSearch: () => void = () => {}
-		const search = vi
-			.spyOn(store, 'searchPublications')
-			.mockImplementation(() => new Promise<void>((resolve) => {
-				finishSearch = resolve
-			}))
+		const search = vi.spyOn(store, 'searchPublications').mockImplementation(
+			() =>
+				new Promise<void>((resolve) => {
+					finishSearch = resolve
+				}),
+		)
 
 		const loading = store.loadInitialResults()
 		// The first page's answer fills the facetable fields, so the facets show busy until it lands.

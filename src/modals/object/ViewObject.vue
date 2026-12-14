@@ -956,7 +956,12 @@ import { catalogStore, navigationStore, objectStore } from '../../store/store.js
 </template>
 
 <script>
-import { CnDialog, CnMetadataTab, dispatchObjectsChanged, validateValue } from '@conduction/nextcloud-vue'
+import {
+	CnDialog,
+	CnMetadataTab,
+	dispatchObjectsChanged,
+	validateValue,
+} from '@conduction/nextcloud-vue'
 import { getRequestToken } from '@nextcloud/auth'
 import { showError, showSuccess } from '@nextcloud/dialogs'
 import { translate as t } from '@nextcloud/l10n'
