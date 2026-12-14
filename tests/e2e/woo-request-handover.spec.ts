@@ -20,6 +20,7 @@ const API_BASE = '/index.php/apps/opencatalogi/api'
 const SETTINGS_PAGE = '/index.php/settings/admin/opencatalogi#harvest'
 
 test.describe('Woo requests without dossiq @e2e REQ-WHD-005', () => {
+	// @e2e woo-request-intake::an-installation-without-dossiq
 	test('an installation without dossiq', async ({ page, request }) => {
 		await page.goto(SETTINGS_PAGE)
 		const dossiqEnabled = await page.evaluate(() =>

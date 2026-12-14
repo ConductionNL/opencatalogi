@@ -83,6 +83,7 @@ test.describe('Federation directory: last successful sync', () => {
 		expect(String(data.lastError)).not.toContain('?e2e=')
 	})
 
+	// @e2e federation::a-new-peer-that-never-answered
 	test('an administrator sees that the peer never synchronised, the attempt and the error, and can sync now', async ({
 		page,
 	}) => {

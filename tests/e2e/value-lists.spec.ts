@@ -108,6 +108,7 @@ test.describe('Value lists for integrators', () => {
 })
 
 test.describe('Refusal grounds without dossiq', () => {
+	// @e2e woo-compliance::without-dossiq-grounds-can-be-picked-for-redaction-and-not-edited
 	test('the settings say the grounds are a fixed copy, and 5.1.2.e can be cited', async ({
 		page,
 		request: admin,

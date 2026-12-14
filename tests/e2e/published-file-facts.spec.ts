@@ -37,6 +37,7 @@ test.describe('published-file-facts', () => {
 		}
 	})
 
+	// @e2e woo-compliance::the-officer-sees-what-was-written
 	test('the officer sees what was written', async ({ page, request }) => {
 		const reference = `WOO-E2E-PFF-${Date.now()}`
 		const created = await request.post(`${API_BASE}/woo/batches`, {
