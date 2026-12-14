@@ -85,6 +85,7 @@ test.describe.serial('Glossary page', () => {
 		}
 	})
 
+	// @e2e content-management::an-editor-adds-a-term
 	test('an editor adds a term', async ({ page, request }) => {
 		await page.goto(`${APP}/glossary`)
 		await dismissOverlays(page)

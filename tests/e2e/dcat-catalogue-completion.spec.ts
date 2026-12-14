@@ -30,6 +30,7 @@ const OR_API = '/index.php/apps/openregister/api'
 const KEY = 'dcat_default_license'
 
 test.describe('DCAT catalogue completion', () => {
+	// @e2e dcat-ap-harvest::an-editor-picks-a-licence
 	test('an editor picks a licence', async ({ request: admin, page }) => {
 		const before = await admin.get(`${API_BASE}/settings`)
 		expect(before.ok()).toBe(true)

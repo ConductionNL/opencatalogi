@@ -65,6 +65,7 @@ test.describe('Value list curation (REQ-WVL-002)', () => {
 		}
 	})
 
+	// @e2e woo-compliance::an-administrator-puts-the-most-used-category-first
 	test('an administrator puts the most used category first', async ({
 		page,
 		request: admin,
@@ -183,6 +184,7 @@ test.describe('Organisation type proposal (REQ-WVL-004)', () => {
 		}
 	})
 
+	// @e2e woo-compliance::a-water-board-hides-the-categories-it-never-publishes
 	test('a water board hides the categories it never publishes', async ({
 		page,
 		request: admin,
@@ -261,6 +263,7 @@ test.describe('Activated organisations (REQ-WVL-005)', () => {
 		}
 	})
 
+	// @e2e woo-compliance::only-activated-organisations-are-offered
 	test('only activated organisations are offered', async ({
 		page,
 		request: admin,

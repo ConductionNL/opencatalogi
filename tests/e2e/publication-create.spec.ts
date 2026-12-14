@@ -61,6 +61,7 @@ test.describe('Creating a publication', () => {
 		}
 	})
 
+	// @e2e publications::an-editor-adds-a-publication
 	test('An editor adds a publication', async ({ page, request }) => {
 		await page.goto(`${APP}${path}`)
 		await dismissOverlays(page)
@@ -115,6 +116,7 @@ test.describe('Creating a publication', () => {
 		expect((saved?.themes as unknown[]).map(String)).toContain(themeId)
 	})
 
+	// @e2e publications::a-publication-without-a-title-is-not-saved
 	test('A publication without a title is not saved', async ({ page }) => {
 		await page.goto(`${APP}${path}`)
 		await dismissOverlays(page)

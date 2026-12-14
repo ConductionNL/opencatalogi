@@ -79,6 +79,7 @@ test.describe('Value lists for integrators', () => {
 		await anonymous.dispose()
 	})
 
+	// @e2e woo-compliance::an-integrator-copies-a-uri
 	test('the public value-lists page shows a copy button per URI', async ({
 		browser,
 	}) => {
