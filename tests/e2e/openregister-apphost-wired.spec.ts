@@ -33,19 +33,27 @@ test('a current OpenRegister wires the AppHost services and shows no version not
 }) => {
 	// @e2e first-time-onboarding::compatible-openregister-wires-apphost-unchanged
 	await page.goto(`${APP}/`)
-	await expect(page.getByRole('heading', { name: 'Dashboard', level: 2 })).toBeVisible()
+	await expect(
+		page.getByRole('heading', { name: 'Dashboard', level: 2 }),
+	).toBeVisible()
 	await expect(page.getByText(NOTICE)).toHaveCount(0)
 
 	await page.goto(`${APP}/catalogi`)
-	await expect(page.getByRole('heading', { name: 'Catalogs' }).first()).toBeVisible()
+	await expect(
+		page.getByRole('heading', { name: 'Catalogs' }).first(),
+	).toBeVisible()
 	await expect(page.getByRole('button', { name: 'Add Catalog' })).toBeVisible()
 	await expect(page.getByText(NOTICE)).toHaveCount(0)
 
 	// The AppHost services, called with the browser's own session.
 	const answers = await page.evaluate(async (app) => {
-		const token = (window as unknown as { OC?: { requestToken?: string } }).OC?.requestToken ?? ''
+		const token =
+			(window as unknown as { OC?: { requestToken?: string } }).OC
+				?.requestToken ?? ''
 		const get = async (path: string) => {
-			const r = await fetch(`${app}${path}`, { headers: { requesttoken: token, Accept: 'application/json' } })
+			const r = await fetch(`${app}${path}`, {
+				headers: { requesttoken: token, Accept: 'application/json' },
+			})
 			return { status: r.status, body: await r.text() }
 		}
 		return {

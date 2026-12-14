@@ -93,7 +93,12 @@ export async function openProperty(
 		.filter({ hasText: new RegExp(`^\\s*${label}\\s*$`, 'i') })
 		.first()
 	// The table renders a moment after the dialog itself.
-	if (!(await name.waitFor({ timeout: 5000 }).then(() => true, () => false))) {
+	if (
+		!(await name.waitFor({ timeout: 5000 }).then(
+			() => true,
+			() => false,
+		))
+	) {
 		return
 	}
 	if ((await name.getAttribute('aria-expanded')) !== 'true') {

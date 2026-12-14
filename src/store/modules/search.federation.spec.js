@@ -273,7 +273,10 @@ describe('Federation search store (search.ts)', () => {
 	})
 
 	it('loads initial results and the facetable fields in one request', async () => {
-		const facetable = { '@self': { register: { type: 'terms' } }, object_fields: { status: { type: 'terms' } } }
+		const facetable = {
+			'@self': { register: { type: 'terms' } },
+			object_fields: { status: { type: 'terms' } },
+		}
 		const fetch = answerWith({ results: [{ id: 'p' }], facetable })
 		await store.loadInitialResults()
 		expect(fetch).toHaveBeenCalledTimes(1)

@@ -42,7 +42,9 @@ describe('statusListFilter', () => {
 	})
 
 	it('refuses an unknown status', () => {
-		expect(() => statusListFilter('archived', NOW)).toThrow('Unknown publication status')
+		expect(() => statusListFilter('archived', NOW)).toThrow(
+			'Unknown publication status',
+		)
 	})
 })
 
@@ -71,10 +73,18 @@ describe('fetchNewestPerStatus', () => {
 			}
 			return ok({ results: [], total: 0 })
 		})
-		const lists = await fetchNewestPerStatus({ prefix: '/index.php', now: new Date(NOW), fetchFn })
+		const lists = await fetchNewestPerStatus({
+			prefix: '/index.php',
+			now: new Date(NOW),
+			fetchFn,
+		})
 		expect(fetchFn).toHaveBeenCalledTimes(LISTED_STATUSES.length)
-		expect(fetchFn.mock.calls[0][0]).toMatch(/^\/index\.php\/apps\/opencatalogi\/api\/publications\?/)
-		expect(fetchFn.mock.calls.every(([url]) => url.includes('_limit=10'))).toBe(true)
+		expect(fetchFn.mock.calls[0][0]).toMatch(
+			/^\/index\.php\/apps\/opencatalogi\/api\/publications\?/,
+		)
+		expect(fetchFn.mock.calls.every(([url]) => url.includes('_limit=10'))).toBe(
+			true,
+		)
 		expect(lists).toEqual({
 			concept: { results: [{ id: 'c1' }], total: 206 },
 			published: { results: [{ id: 'p1' }, { id: 'p2' }], total: 608 },

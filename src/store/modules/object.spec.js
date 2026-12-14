@@ -774,7 +774,14 @@ describe('ObjectStore', () => {
 						answer = () =>
 							resolve(
 								respond({
-									results: [{ id: '1', slug: 'woo', title: 'Woo', registers: [19] }],
+									results: [
+										{
+											id: '1',
+											slug: 'woo',
+											title: 'Woo',
+											registers: [19],
+										},
+									],
 									total: 1,
 									pages: 1,
 								}),
@@ -794,7 +801,9 @@ describe('ObjectStore', () => {
 			await Promise.all([read, joined])
 
 			expect(fetch).toHaveBeenCalledTimes(1)
-			expect(fetch.mock.calls.some(([url]) => url.includes('_limit=100'))).toBe(false)
+			expect(
+				fetch.mock.calls.some(([url]) => url.includes('_limit=100')),
+			).toBe(false)
 			expect(store.menuCatalogs).toEqual([entry('1', 'woo', 'Woo', [19], [])])
 		})
 
@@ -803,8 +812,20 @@ describe('ObjectStore', () => {
 				Promise.resolve(
 					respond(
 						url.includes('_limit=100')
-							? { results: [{ id: '1', slug: 'woo', title: 'Woo' }, { id: '2', slug: 'data', title: 'Data' }], pages: 1 }
-							: { results: [{ id: '1', slug: 'woo', title: 'Woo' }], total: 2, pages: 1 },
+							? {
+									results: [
+										{ id: '1', slug: 'woo', title: 'Woo' },
+										{ id: '2', slug: 'data', title: 'Data' },
+									],
+									pages: 1,
+								}
+							: {
+									results: [
+										{ id: '1', slug: 'woo', title: 'Woo' },
+									],
+									total: 2,
+									pages: 1,
+								},
 					),
 				),
 			)
@@ -813,15 +834,23 @@ describe('ObjectStore', () => {
 			const joined = store.fetchMenuCatalogs(0)
 			await Promise.all([read, joined])
 
-			expect(fetch.mock.calls.filter(([url]) => url.includes('_limit=100'))).toHaveLength(1)
-			expect(store.menuCatalogs).toEqual([entry('1', 'woo', 'Woo'), entry('2', 'data', 'Data')])
+			expect(
+				fetch.mock.calls.filter(([url]) => url.includes('_limit=100')),
+			).toHaveLength(1)
+			expect(store.menuCatalogs).toEqual([
+				entry('1', 'woo', 'Woo'),
+				entry('2', 'data', 'Data'),
+			])
 		})
 
 		it('a joined menu load walks the list itself when the boot read fails', async () => {
 			fetch.mockImplementation((url) =>
 				Promise.resolve(
 					url.includes('_limit=100')
-						? respond({ results: [{ id: '1', slug: 'woo', title: 'Woo' }], pages: 1 })
+						? respond({
+								results: [{ id: '1', slug: 'woo', title: 'Woo' }],
+								pages: 1,
+							})
 						: { ok: false, status: 500, json: async () => ({}) },
 				),
 			)
@@ -832,7 +861,9 @@ describe('ObjectStore', () => {
 			expect(await read).toBe('failed')
 			await joined
 
-			expect(fetch.mock.calls.filter(([url]) => url.includes('_limit=100'))).toHaveLength(1)
+			expect(
+				fetch.mock.calls.filter(([url]) => url.includes('_limit=100')),
+			).toHaveLength(1)
 			expect(store.menuCatalogs).toEqual([entry('1', 'woo', 'Woo')])
 			console.error.mockRestore()
 		})

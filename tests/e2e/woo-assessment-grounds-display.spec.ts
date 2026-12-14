@@ -165,8 +165,9 @@ test.describe('woo assessment grounds', () => {
 		await page.getByRole('button', { name: 'Actions for Nota.pdf' }).click()
 		await page.getByRole('menuitem', { name: 'Move to Public' }).click()
 
-		const publicColumn = page
-			.locator('.woo-batch__column[data-column="openbaar"]')
+		const publicColumn = page.locator(
+			'.woo-batch__column[data-column="openbaar"]',
+		)
 		await expect(publicColumn.locator('.woo-batch__card')).toContainText(
 			'Nota.pdf',
 		)

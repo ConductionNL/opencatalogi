@@ -126,7 +126,6 @@ export default {
 		:subtitle="listing.title"
 		@closing="close">
 		<div class="federation-edit-listing-modal">
-
 			<!--
 				The directory URL is intentionally read-only. Changing it here
 				would make this listing point at a different peer while

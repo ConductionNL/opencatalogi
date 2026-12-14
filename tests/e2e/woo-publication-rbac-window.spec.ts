@@ -13,7 +13,12 @@
  * the ones inside their window, the administrator all four.
  */
 import { expect, test } from './authenticated-request.ts'
-import { BASE, Fixtures, REG_PUBLICATION, SCHEMA_PUBLICATION } from './workflows/_fixtures.ts'
+import {
+	BASE,
+	Fixtures,
+	REG_PUBLICATION,
+	SCHEMA_PUBLICATION,
+} from './workflows/_fixtures.ts'
 
 /** A moment relative to now, in days. */
 function daysFromNow(days: number): string {
@@ -32,36 +37,74 @@ test.describe('Woo publication visibility by its own dates', () => {
 		await fx.dispose()
 	})
 
-	test('an anonymous caller reads exactly the publications inside their window', async ({ request: admin, playwright }) => {
+	test('an anonymous caller reads exactly the publications inside their window', async ({
+		request: admin,
+		playwright,
+	}) => {
 		const seeded = {
-			open: await fx.createPublication('rbac-open', { status: 'published', publicationDate: daysFromNow(-7) }, REG_PUBLICATION),
-			window: await fx.createPublication(
-				'rbac-window',
-				{ status: 'published', publicationDate: daysFromNow(-7), depublicationDate: daysFromNow(7) },
+			open: await fx.createPublication(
+				'rbac-open',
+				{ status: 'published', publicationDate: daysFromNow(-7) },
 				REG_PUBLICATION,
 			),
-			scheduled: await fx.createPublication('rbac-scheduled', { status: 'published', publicationDate: daysFromNow(7) }, REG_PUBLICATION),
+			window: await fx.createPublication(
+				'rbac-window',
+				{
+					status: 'published',
+					publicationDate: daysFromNow(-7),
+					depublicationDate: daysFromNow(7),
+				},
+				REG_PUBLICATION,
+			),
+			scheduled: await fx.createPublication(
+				'rbac-scheduled',
+				{ status: 'published', publicationDate: daysFromNow(7) },
+				REG_PUBLICATION,
+			),
 			withdrawn: await fx.createPublication(
 				'rbac-withdrawn',
-				{ status: 'published', publicationDate: daysFromNow(-30), depublicationDate: daysFromNow(-1) },
+				{
+					status: 'published',
+					publicationDate: daysFromNow(-30),
+					depublicationDate: daysFromNow(-1),
+				},
 				REG_PUBLICATION,
 			),
 		}
-		const expected: Record<keyof typeof seeded, boolean> = { open: true, window: true, scheduled: false, withdrawn: false }
+		const expected: Record<keyof typeof seeded, boolean> = {
+			open: true,
+			window: true,
+			scheduled: false,
+			withdrawn: false,
+		}
 
-		const anonymous = await playwright.request.newContext({ baseURL: BASE, storageState: { cookies: [], origins: [] } })
+		const anonymous = await playwright.request.newContext({
+			baseURL: BASE,
+			storageState: { cookies: [], origins: [] },
+		})
 		try {
-			for (const [name, publication] of Object.entries(seeded) as Array<[keyof typeof seeded, { id: string }]>) {
+			for (const [name, publication] of Object.entries(seeded) as Array<
+				[keyof typeof seeded, { id: string }]
+			>) {
 				const path = `/index.php/apps/openregister/api/objects/${REG_PUBLICATION}/${SCHEMA_PUBLICATION}/${publication.id}`
 
 				const asAdmin = await admin.get(path)
-				expect(asAdmin.status(), `the administrator reads the ${name} publication`).toBe(200)
+				expect(
+					asAdmin.status(),
+					`the administrator reads the ${name} publication`,
+				).toBe(200)
 
 				const asAnyone = await anonymous.get(path)
 				if (expected[name] === true) {
-					expect(asAnyone.status(), `an anonymous caller reads the ${name} publication`).toBe(200)
+					expect(
+						asAnyone.status(),
+						`an anonymous caller reads the ${name} publication`,
+					).toBe(200)
 				} else {
-					expect(asAnyone.status(), `an anonymous caller does not read the ${name} publication`).toBeGreaterThanOrEqual(400)
+					expect(
+						asAnyone.status(),
+						`an anonymous caller does not read the ${name} publication`,
+					).toBeGreaterThanOrEqual(400)
 				}
 			}
 		} finally {

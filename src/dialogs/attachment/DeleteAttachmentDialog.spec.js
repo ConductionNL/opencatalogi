@@ -26,7 +26,10 @@ jest.mock('../../store/store.js', () => ({
 	catalogStore: { getPublicationAttachments: jest.fn() },
 }))
 
-jest.mock('@conduction/nextcloud-vue', () => ({ CnDialog: { name: 'CnDialog', render: () => null }, dispatchObjectsChanged: jest.fn() }))
+jest.mock('@conduction/nextcloud-vue', () => ({
+	CnDialog: { name: 'CnDialog', render: () => null },
+	dispatchObjectsChanged: jest.fn(),
+}))
 
 jest.mock('@nextcloud/auth', () => ({ getRequestToken: () => 'csrf-token' }))
 

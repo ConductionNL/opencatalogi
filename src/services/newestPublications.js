@@ -30,18 +30,24 @@ export const LISTED_STATUSES = ['concept', 'published', 'depublished']
  */
 export function statusListFilter(status, nowIso) {
 	switch (status) {
-	case 'concept':
-		return { 'publicationDate[gt]': nowIso, 'publicationDate[orNull]': 'true' }
-	case 'published':
-		return {
-			'publicationDate[lte]': nowIso,
-			'depublicationDate[gt]': nowIso,
-			'depublicationDate[orNull]': 'true',
-		}
-	case 'depublished':
-		return { 'publicationDate[lte]': nowIso, 'depublicationDate[lte]': nowIso }
-	default:
-		throw new Error(`Unknown publication status: ${status}`)
+		case 'concept':
+			return {
+				'publicationDate[gt]': nowIso,
+				'publicationDate[orNull]': 'true',
+			}
+		case 'published':
+			return {
+				'publicationDate[lte]': nowIso,
+				'depublicationDate[gt]': nowIso,
+				'depublicationDate[orNull]': 'true',
+			}
+		case 'depublished':
+			return {
+				'publicationDate[lte]': nowIso,
+				'depublicationDate[lte]': nowIso,
+			}
+		default:
+			throw new Error(`Unknown publication status: ${status}`)
 	}
 }
 
