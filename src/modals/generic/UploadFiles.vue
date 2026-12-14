@@ -311,10 +311,16 @@ import { catalogStore, navigationStore, objectStore } from '../../store/store.js
 						t('opencatalogi', 'No files selected')
 					}}</span>
 					<span v-if="files" class="uploadSummary">{{
-						n('opencatalogi', '{uploaded} / {total} file uploaded', '{uploaded} / {total} files uploaded', files.length, {
-							uploaded: uploadedCount,
-							total: files.length,
-						})
+						n(
+							'opencatalogi',
+							'{uploaded} / {total} file uploaded',
+							'{uploaded} / {total} files uploaded',
+							files.length,
+							{
+								uploaded: uploadedCount,
+								total: files.length,
+							},
+						)
 					}}</span>
 				</div>
 				<div class="buttonContainer">
@@ -861,12 +867,18 @@ export default {
 		focusLabelsOnOpen() {
 			this.stopLabelsFocus()
 			const started = Date.now()
-			const input = () => this.$refs.labelsSelect?.$el?.querySelector?.('input') ?? null
-			const outsideContent = (element) => !element?.closest?.('.modal__content')
+			const input = () =>
+				this.$refs.labelsSelect?.$el?.querySelector?.('input') ?? null
+			const outsideContent = (element) =>
+				!element?.closest?.('.modal__content')
 			const redirect = (event) => {
 				const target = input()
 				const dialog = target?.closest('[role="dialog"]')
-				if (target && dialog?.contains(event.target) && outsideContent(event.target)) {
+				if (
+					target
+					&& dialog?.contains(event.target)
+					&& outsideContent(event.target)
+				) {
 					this.stopLabelsFocus()
 					// After this focusin has reached every listener, so a screen
 					// reader announces the select last, not the Close button.
@@ -875,7 +887,10 @@ export default {
 			}
 			const attempt = () => {
 				const target = input()
-				if (navigationStore.dialog !== 'uploadFiles' || Date.now() - started > 5000) {
+				if (
+					navigationStore.dialog !== 'uploadFiles'
+					|| Date.now() - started > 5000
+				) {
 					this.stopLabelsFocus()
 					return
 				}
@@ -887,8 +902,12 @@ export default {
 					target.focus()
 				}
 				document.addEventListener('focusin', redirect, true)
-				this._labelsFocusCleanup = () => document.removeEventListener('focusin', redirect, true)
-				this._labelsFocusTimer = setTimeout(() => this.stopLabelsFocus(), 1000)
+				this._labelsFocusCleanup = () =>
+					document.removeEventListener('focusin', redirect, true)
+				this._labelsFocusTimer = setTimeout(
+					() => this.stopLabelsFocus(),
+					1000,
+				)
 			}
 			this._labelsFocusTimer = setTimeout(attempt, 0)
 		},

@@ -153,8 +153,8 @@ test.describe('woo refusal grounds', () => {
 		const options = page.getByRole('option')
 		await expect(options.first()).toBeVisible()
 		// The list offers the article 5.1 and the article 5.2 grounds.
-		const codes = (await options.allInnerTexts()).map((text) =>
-			text.trim().split(/\s+/)[0],
+		const codes = (await options.allInnerTexts()).map(
+			(text) => text.trim().split(/\s+/)[0],
 		)
 		expect(codes.some((code) => code.startsWith('5.1.1'))).toBeTruthy()
 		expect(codes.some((code) => code.startsWith('5.1.2'))).toBeTruthy()
@@ -232,7 +232,9 @@ test.describe('woo refusal grounds', () => {
 			waitUntil: 'domcontentloaded',
 		})
 		const count = (key: string) =>
-			page.locator(`.woo-batch__column[data-column="${key}"] .woo-batch__count`)
+			page.locator(
+				`.woo-batch__column[data-column="${key}"] .woo-batch__count`,
+			)
 		await expect(count('te_beoordelen')).toHaveText('2', { timeout: 15_000 })
 		await expect(count('openbaar')).toHaveText('1')
 		await expect(count('deels_openbaar')).toHaveText('1')

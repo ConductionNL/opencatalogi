@@ -188,7 +188,15 @@ import { navigationStore, objectStore } from '../../store/store.js'
 </template>
 
 <script>
-import { CnDetailCard, CnDetailGrid, CnDialog, NcActionButton, NcActions, NcButton, NcEmptyContent } from '@conduction/nextcloud-vue'
+import {
+	CnDetailCard,
+	CnDetailGrid,
+	CnDialog,
+	NcActionButton,
+	NcActions,
+	NcButton,
+	NcEmptyContent,
+} from '@conduction/nextcloud-vue'
 import Cancel from 'vue-material-design-icons/Cancel.vue'
 import DatabaseOutline from 'vue-material-design-icons/DatabaseOutline.vue'
 import FileTreeOutline from 'vue-material-design-icons/FileTreeOutline.vue'

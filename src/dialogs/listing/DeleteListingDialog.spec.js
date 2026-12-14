@@ -13,21 +13,38 @@ import DeleteListingDialog from './DeleteListingDialog.vue'
 
 jest.mock('../../store/store.js', () => ({
 	navigationStore: { dialog: 'deleteListing', setDialog: jest.fn() },
-	objectStore: { getActiveObject: () => ({ id: 'listing-1', title: 'Zuiddrecht catalogue' }), deleteObject: jest.fn() },
+	objectStore: {
+		getActiveObject: () => ({ id: 'listing-1', title: 'Zuiddrecht catalogue' }),
+		deleteObject: jest.fn(),
+	},
 }))
 
-jest.mock('@conduction/nextcloud-vue', () => ({ CnDialog: { name: 'CnDialog', props: ['name'], template: '<div><slot /></div>' } }))
+jest.mock('@conduction/nextcloud-vue', () => ({
+	CnDialog: { name: 'CnDialog', props: ['name'], template: '<div><slot /></div>' },
+}))
 
 describe('DeleteListingDialog', () => {
 	it('gives the shell its title and draws none of its own', () => {
 		const wrapper = shallowMount(DeleteListingDialog, {
 			global: {
-				mocks: { t: (app, text, vars) => text.replace('{name}', vars?.name ?? '') },
-				stubs: { CnDialog: { name: 'CnDialog', props: ['name'], template: '<div class="cn-dialog"><slot /></div>' } },
+				mocks: {
+					t: (app, text, vars) => text.replace('{name}', vars?.name ?? ''),
+				},
+				stubs: {
+					CnDialog: {
+						name: 'CnDialog',
+						props: ['name'],
+						template: '<div class="cn-dialog"><slot /></div>',
+					},
+				},
 			},
 		})
-		expect(wrapper.findComponent({ name: 'CnDialog' }).props('name')).toBe('Delete Listing')
+		expect(wrapper.findComponent({ name: 'CnDialog' }).props('name')).toBe(
+			'Delete Listing',
+		)
 		expect(wrapper.find('h2').exists()).toBe(false)
-		expect(wrapper.text()).toContain('Do you want to delete the listing Zuiddrecht catalogue?')
+		expect(wrapper.text()).toContain(
+			'Do you want to delete the listing Zuiddrecht catalogue?',
+		)
 	})
 })

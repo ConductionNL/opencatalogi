@@ -23,7 +23,7 @@ import path from 'node:path'
 import { bootApp, content, fatalErrors, navTo, trackPageErrors } from './_nav.ts'
 
 /** The features this release ships: the file the app hands the page. */
-const FEATURES: Array<{ title: string, summary: string }> = JSON.parse(
+const FEATURES: Array<{ title: string; summary: string }> = JSON.parse(
 	readFileSync(path.resolve(__dirname, '../../../docs/features.json'), 'utf8'),
 )
 
@@ -59,7 +59,9 @@ test.describe('features-roadmap-page', () => {
 		const main = content(page)
 		// Every feature the file ships is on the page, title and summary.
 		for (const feature of FEATURES) {
-			await expect(main.getByText(feature.title, { exact: true }).first()).toBeVisible()
+			await expect(
+				main.getByText(feature.title, { exact: true }).first(),
+			).toBeVisible()
 		}
 		await expect(main.getByText(FEATURES[0].summary).first()).toBeVisible()
 		await expect(main.getByText('No features documented yet')).toHaveCount(0)
@@ -91,10 +93,16 @@ test.describe('features-roadmap-page', () => {
 		await navTo(page, 'FeaturesRoadmapMenu')
 
 		const main = content(page)
-		await expect(main.getByText('No features documented yet')).toBeVisible({ timeout: 15000 })
-		await expect(main.getByText(FEATURES[0].title, { exact: true })).toHaveCount(0)
+		await expect(main.getByText('No features documented yet')).toBeVisible({
+			timeout: 15000,
+		})
+		await expect(main.getByText(FEATURES[0].title, { exact: true })).toHaveCount(
+			0,
+		)
 		// The page itself still stands: no error, the toggle is there.
-		await expect(main.getByRole('button', { name: /show roadmap/i })).toBeVisible()
+		await expect(
+			main.getByRole('button', { name: /show roadmap/i }),
+		).toBeVisible()
 
 		expect(fatalErrors(errors)).toHaveLength(0)
 	})

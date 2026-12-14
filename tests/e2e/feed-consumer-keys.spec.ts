@@ -106,7 +106,9 @@ test.afterAll(async () => {
  */
 async function feedConsumers(page: Page): Promise<Locator> {
 	await page.goto(`${APP}/catalogi/${catalogId}`)
-	await expect(page.getByRole('heading', { level: 3, name: 'Metadata' })).toBeVisible({ timeout: 60_000 })
+	await expect(
+		page.getByRole('heading', { level: 3, name: 'Metadata' }),
+	).toBeVisible({ timeout: 60_000 })
 	// A grid cell mounts its widget only once it nears the viewport, and the
 	// Feed consumers cell is the last one: bring its cell into view.
 	const cell = page.locator('.grid-stack-item').last()
@@ -157,9 +159,12 @@ async function generateKey(panel: Locator, entry: Locator): Promise<string> {
  * @return the status
  */
 async function partnerReads(key: string): Promise<number> {
-	const answer = await partner.get(`${APP}/api/catalogs/${SLUG}/ooapi/v5/courses`, {
-		headers: { Authorization: `Bearer ${key}` },
-	})
+	const answer = await partner.get(
+		`${APP}/api/catalogs/${SLUG}/ooapi/v5/courses`,
+		{
+			headers: { Authorization: `Bearer ${key}` },
+		},
+	)
 	return answer.status()
 }
 
@@ -175,7 +180,9 @@ test('an administrator onboards an education partner: the key once, with a warni
 
 	// Shown once, with the warning and a copy button that copies this key.
 	const note = panel.locator('code.feed-consumers__key').locator('..')
-	await expect(note).toContainText('This key is shown once. Copy it now: it cannot be shown again.')
+	await expect(note).toContainText(
+		'This key is shown once. Copy it now: it cannot be shown again.',
+	)
 	await note.getByRole('button', { name: 'Copy' }).click()
 	await expect(note.getByRole('button', { name: 'Copied' })).toBeVisible()
 	expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(key)
@@ -184,7 +191,9 @@ test('an administrator onboards an education partner: the key once, with a warni
 	expect(await partnerReads(key)).toBe(200)
 
 	// The consumer as OpenRegister stores it carries no key, in no field.
-	const listing = await (await admin.get(`${APP}/api/catalogs/${SLUG}/consumers`)).json()
+	const listing = await (
+		await admin.get(`${APP}/api/catalogs/${SLUG}/consumers`)
+	).json()
 	const consumer = (listing.results ?? []).find(
 		(c: { name: string }) => c.name === `Studiekeuzeportaal ${STAMP}`,
 	)
@@ -201,12 +210,19 @@ test('an administrator onboards an education partner: the key once, with a warni
 	// Not shown again: a reload lists the key without its value.
 	const again = await feedConsumers(page)
 	await expect(again.locator('code.feed-consumers__key')).toHaveCount(0)
-	await expect(again.locator('li.feed-consumers__consumer', { hasText: `Studiekeuzeportaal ${STAMP}` })
-		.locator('.feed-consumers__keys > li')).toHaveCount(1)
+	await expect(
+		again
+			.locator('li.feed-consumers__consumer', {
+				hasText: `Studiekeuzeportaal ${STAMP}`,
+			})
+			.locator('.feed-consumers__keys > li'),
+	).toHaveCount(1)
 	await expect(again).not.toContainText(key)
 })
 
-test("an administrator rotates a partner's key without an outage", async ({ page }) => {
+test("an administrator rotates a partner's key without an outage", async ({
+	page,
+}) => {
 	// @e2e ooapi-catalog-publication::an-administrator-rotates-a-partners-key
 	const name = `Leerplatform ${STAMP}`
 	let panel = await feedConsumers(page)

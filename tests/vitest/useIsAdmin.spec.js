@@ -14,7 +14,9 @@ const mocks = vi.hoisted(() => ({
 }))
 
 vi.mock('@nextcloud/auth', () => ({ getCurrentUser: mocks.getCurrentUser }))
-vi.mock('../../src/services/nextcloudGroups.js', () => ({ getCurrentUserGroups: mocks.getCurrentUserGroups }))
+vi.mock('../../src/services/nextcloudGroups.js', () => ({
+	getCurrentUserGroups: mocks.getCurrentUserGroups,
+}))
 
 /**
  * A fresh copy of the composable, so its module-level state starts empty.
@@ -33,7 +35,11 @@ describe('useIsAdmin', () => {
 	})
 
 	it('takes an admin from the page without asking for the groups', async () => {
-		mocks.getCurrentUser.mockReturnValue({ uid: 'admin', displayName: 'Admin', isAdmin: true })
+		mocks.getCurrentUser.mockReturnValue({
+			uid: 'admin',
+			displayName: 'Admin',
+			isAdmin: true,
+		})
 		const { isAdmin, loaded } = (await freshUseIsAdmin())()
 		expect(isAdmin.value).toBe(true)
 		expect(loaded.value).toBe(true)
@@ -41,7 +47,11 @@ describe('useIsAdmin', () => {
 	})
 
 	it('takes a non-admin from the page without asking for the groups', async () => {
-		mocks.getCurrentUser.mockReturnValue({ uid: 'pieter', displayName: 'Pieter', isAdmin: false })
+		mocks.getCurrentUser.mockReturnValue({
+			uid: 'pieter',
+			displayName: 'Pieter',
+			isAdmin: false,
+		})
 		const { isAdmin, loaded } = (await freshUseIsAdmin())()
 		expect(isAdmin.value).toBe(false)
 		expect(loaded.value).toBe(true)

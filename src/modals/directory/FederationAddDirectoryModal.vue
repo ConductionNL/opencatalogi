@@ -164,9 +164,7 @@ export default {
 		<template #actions>
 			<NcButton @click="close">
 				{{
-					result
-						? t('opencatalogi', 'Close')
-						: t('opencatalogi', 'Cancel')
+					result ? t('opencatalogi', 'Close') : t('opencatalogi', 'Cancel')
 				}}
 			</NcButton>
 			<NcButton

@@ -88,7 +88,10 @@ async function signInAndOpen(page: Page, uid: string): Promise<void> {
 	await page.addInitScript(() => {
 		window.localStorage.setItem('cn-support-dialog-shown:opencatalogi', '1')
 		for (let v = 0; v <= 20; v++) {
-			window.localStorage.setItem(`cn-setup-wizard-dismissed:opencatalogi:${v}`, '1')
+			window.localStorage.setItem(
+				`cn-setup-wizard-dismissed:opencatalogi:${v}`,
+				'1',
+			)
 		}
 	})
 	await page.goto(`${BASE}/index.php/login`)
@@ -135,7 +138,9 @@ test('the tour opens on a first visit, stays away once closed, and restarts from
 	await expect(welcome).toBeVisible()
 	await expect(welcome).toContainText('1 / 9')
 	// Non-gating: the shell behind it is there.
-	await expect(page.getByRole('heading', { name: 'Dashboard', level: 2 })).toBeVisible()
+	await expect(
+		page.getByRole('heading', { name: 'Dashboard', level: 2 }),
+	).toBeVisible()
 
 	const saved = page.waitForResponse(
 		(r) => r.request().method() !== 'GET' && /walkthrough/.test(r.url()),
@@ -153,7 +158,9 @@ test('the tour opens on a first visit, stays away once closed, and restarts from
 		}
 	})
 	await page.reload()
-	await expect(page.getByRole('heading', { name: 'Dashboard', level: 2 })).toBeVisible()
+	await expect(
+		page.getByRole('heading', { name: 'Dashboard', level: 2 }),
+	).toBeVisible()
 	// The preference is preloaded or read right after boot; on the first visit
 	// the overlay was up well within this.
 	await page.waitForLoadState('networkidle')
@@ -203,7 +210,9 @@ test('the tour walks a new user from a catalog to a publication and on to discov
 		await page.locator('[data-walkthrough-id="index-add"]').first().click()
 		const form = page.getByRole('dialog', { name: 'Add Catalog' })
 		await expect(form).toBeVisible()
-		await form.getByLabel('Title*', { exact: true }).fill(`Tour catalog ${stamp}`)
+		await form
+			.getByLabel('Title*', { exact: true })
+			.fill(`Tour catalog ${stamp}`)
 		await form.getByLabel('Slug*', { exact: true }).fill(slug)
 		await pick(page, form, 'Registers*', 'Publication')
 		await pick(page, form, 'Schemas*', 'Publication (Publication)')
@@ -242,8 +251,13 @@ test('the tour walks a new user from a catalog to a publication and on to discov
 			.click()
 		await expect(card).toContainText('6 / 9', { timeout: 15_000 })
 		// Saved, the dialog carries the publication's title and stays open.
-		const saved = page.getByRole('dialog', { name: new RegExp(publicationTitle) })
-		await saved.getByRole('button', { name: 'Close', exact: true }).last().click()
+		const saved = page.getByRole('dialog', {
+			name: new RegExp(publicationTitle),
+		})
+		await saved
+			.getByRole('button', { name: 'Close', exact: true })
+			.last()
+			.click()
 		await expect(saved).toBeHidden({ timeout: 15_000 })
 
 		// publish: schema-RBAC and the catalog scope, advanced by hand.

@@ -223,12 +223,20 @@ describe('object store fetchCollection', () => {
 		store.collections.theme = { results: [{ id: 'a' }] }
 		fetchMock.mockResolvedValue(answer({ results: [{ id: 'b' }] }))
 
-		await store.fetchCollection('theme', { _page: 2 }, { append: true, isCurrent: () => true })
+		await store.fetchCollection(
+			'theme',
+			{ _page: 2 },
+			{ append: true, isCurrent: () => true },
+		)
 		expect(store.collections.theme.results).toEqual([{ id: 'a' }, { id: 'b' }])
 
 		// useListView's first-page read passes { outcome }: page 1 replaces the list.
 		fetchMock.mockResolvedValue(answer({ results: [{ id: 'c' }] }))
-		await store.fetchCollection('theme', { _page: 1, _limit: 20 }, { outcome: {} })
+		await store.fetchCollection(
+			'theme',
+			{ _page: 1, _limit: 20 },
+			{ outcome: {} },
+		)
 		expect(store.collections.theme.results).toEqual([{ id: 'c' }])
 	})
 

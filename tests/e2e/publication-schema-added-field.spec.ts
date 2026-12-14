@@ -133,7 +133,10 @@ test.describe('A field added to the publication schema', () => {
 		// A created publication stays open in the dialog, now in edit mode under
 		// its own title (as in publication-create.spec.ts); close it.
 		await expect(form).toContainText(title, { timeout: 15_000 })
-		await form.getByRole('button', { name: /^(close|sluiten)$/i }).first().click()
+		await form
+			.getByRole('button', { name: /^(close|sluiten)$/i })
+			.first()
+			.click()
 		await expect(form).toBeHidden({ timeout: 15_000 })
 
 		// The search can answer before the new object is in it; ask until it is.
@@ -145,7 +148,9 @@ test.describe('A field added to the publication schema', () => {
 						`${OR_API}/objects/${scope.register}/${scope.schema}?_search=${encodeURIComponent(RUN_ID)}`,
 					)
 					saved = (
-						((await found.json()).results ?? []) as Array<Record<string, unknown>>
+						((await found.json()).results ?? []) as Array<
+							Record<string, unknown>
+						>
 					).find((r) => r.title === title)
 					return saved?.[FIELD]
 				},

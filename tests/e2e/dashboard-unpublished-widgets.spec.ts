@@ -16,7 +16,11 @@ import type { APIRequestContext, Page } from '@playwright/test'
 
 import { expect, test } from './authenticated-request.ts'
 import { publicationCatalog } from './publication-catalog.ts'
-import { Fixtures, REG_PUBLICATION, SCHEMA_PUBLICATION } from './workflows/_fixtures.ts'
+import {
+	Fixtures,
+	REG_PUBLICATION,
+	SCHEMA_PUBLICATION,
+} from './workflows/_fixtures.ts'
 
 const API_BASE = '/index.php/apps/opencatalogi/api'
 
@@ -65,10 +69,7 @@ test.describe('Dashboard: unpublished publications widget', () => {
 		await fx.dispose()
 	})
 
-	test('a scheduled publication shows up', async ({
-		request: admin,
-		page,
-	}) => {
+	test('a scheduled publication shows up', async ({ request: admin, page }) => {
 		await publicationCatalog(admin, 'e2e-dash-scheduled')
 		const nextWeek = new Date(Date.now() + 7 * 86_400_000).toISOString()
 		const scheduled = await fx.createPublication(
@@ -76,7 +77,9 @@ test.describe('Dashboard: unpublished publications widget', () => {
 			{ publicationDate: nextWeek },
 			REG_PUBLICATION,
 		)
-		const title = String(scheduled.raw?.title ?? scheduled.raw?.['@self']?.name ?? '')
+		const title = String(
+			scheduled.raw?.title ?? scheduled.raw?.['@self']?.name ?? '',
+		)
 		expect(title).not.toBe('')
 
 		const widget = await openWidget(page, admin)
@@ -118,7 +121,9 @@ test.describe('Dashboard: unpublished publications widget', () => {
 		await expect(widget.getByText(controlTitle, { exact: true })).toBeVisible({
 			timeout: 30_000,
 		})
-		await expect(widget.getByText(withdrawnTitle, { exact: true })).toHaveCount(0)
+		await expect(widget.getByText(withdrawnTitle, { exact: true })).toHaveCount(
+			0,
+		)
 	})
 
 	test('a document not yet published', async ({ request: admin, page }) => {
