@@ -391,6 +391,7 @@ test.describe('Publication schedule guards', () => {
 		}
 	})
 
+	// @e2e publications::automatic-depublication-is-shown
 	test('automatic depublication is shown', async ({ page, request }) => {
 		const title = `E2E schedule auto-depublication ${RUN}`
 		const id = await publication(request, 'auto-depublication', {
@@ -414,6 +415,7 @@ test.describe('Publication schedule guards', () => {
 		).toContainText('Automatic depublication on')
 	})
 
+	// @e2e publications::the-officer-is-warned-at-save
 	test('the officer is warned at save', async ({ page, request }) => {
 		const id = await publication(request, 'warned-at-save', {
 			publicationDate: new Date(Date.now() - 24 * 3600 * 1000).toISOString(),

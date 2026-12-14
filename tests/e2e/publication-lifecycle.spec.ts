@@ -77,6 +77,7 @@ test.describe('Publication lifecycle', () => {
 		await fx.dispose()
 	})
 
+	// @e2e publications::one-state-on-the-list-and-the-page
 	test('one state on the list and the page', async ({ request: admin, page }) => {
 		const catalog = await publicationCatalog(admin, 'e2e-lifecycle')
 		const seeded = {
