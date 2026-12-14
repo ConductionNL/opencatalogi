@@ -27,7 +27,7 @@
 import type { APIRequestContext, Page } from '@playwright/test'
 
 import { expect, request, test } from '@playwright/test'
-import { BASE_URL } from './base-url'
+import { BASE_URL } from './base-url.ts'
 
 test.use({
 	storageState: { cookies: [], origins: [] },
