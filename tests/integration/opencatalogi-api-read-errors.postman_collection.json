@@ -1,0 +1,899 @@
+{
+	"info": {
+		"name": "OpenCatalogi API: read routes, unknown ids and anonymous refusals",
+		"description": "Depth for read routes: per route an unknown-id 404 with its exact error text, an anonymous 401, and the admin body shape. No writes.",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"variable": [
+		{
+			"key": "base_url",
+			"value": "http://localhost:8080"
+		},
+		{
+			"key": "admin_user",
+			"value": "admin"
+		},
+		{
+			"key": "admin_password",
+			"value": "admin"
+		}
+	],
+	"item": [
+		{
+			"name": "case-types unknown id",
+			"protocolProfileBehavior": {
+				"disableCookies": true
+			},
+			"request": {
+				"method": "GET",
+				"header": [
+					{
+						"key": "OCS-APIRequest",
+						"value": "true"
+					},
+					{
+						"key": "Accept",
+						"value": "application/json"
+					}
+				],
+				"url": "{{base_url}}/index.php/apps/opencatalogi/api/case-types/nope",
+				"auth": {
+					"type": "noauth"
+				}
+			},
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"type": "text/javascript",
+						"exec": [
+							"pm.test('status 404', () => pm.response.to.have.status(404));",
+							"const b = pm.response.json();",
+							"pm.test('error says not-found', () => pm.expect(b.error).to.equal(\"not-found\"));"
+						]
+					}
+				}
+			]
+		},
+		{
+			"name": "comment-periods unknown catalog",
+			"protocolProfileBehavior": {
+				"disableCookies": true
+			},
+			"request": {
+				"method": "GET",
+				"header": [
+					{
+						"key": "OCS-APIRequest",
+						"value": "true"
+					},
+					{
+						"key": "Accept",
+						"value": "application/json"
+					}
+				],
+				"url": "{{base_url}}/index.php/apps/opencatalogi/api/comment-periods",
+				"auth": {
+					"type": "noauth"
+				}
+			},
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"type": "text/javascript",
+						"exec": [
+							"pm.test('status 404', () => pm.response.to.have.status(404));",
+							"const b = pm.response.json();",
+							"pm.test('error says Catalog not found', () => pm.expect(b.error).to.equal(\"Catalog not found\"));"
+						]
+					}
+				}
+			]
+		},
+		{
+			"name": "inspections unknown catalog",
+			"protocolProfileBehavior": {
+				"disableCookies": true
+			},
+			"request": {
+				"method": "GET",
+				"header": [
+					{
+						"key": "OCS-APIRequest",
+						"value": "true"
+					},
+					{
+						"key": "Accept",
+						"value": "application/json"
+					}
+				],
+				"url": "{{base_url}}/index.php/apps/opencatalogi/api/inspections",
+				"auth": {
+					"type": "basic",
+					"basic": [
+						{
+							"key": "username",
+							"value": "{{admin_user}}",
+							"type": "string"
+						},
+						{
+							"key": "password",
+							"value": "{{admin_password}}",
+							"type": "string"
+						}
+					]
+				}
+			},
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"type": "text/javascript",
+						"exec": [
+							"pm.test('status 404', () => pm.response.to.have.status(404));",
+							"const b = pm.response.json();",
+							"pm.test('error says Catalog not found', () => pm.expect(b.error).to.equal(\"Catalog not found\"));"
+						]
+					}
+				}
+			]
+		},
+		{
+			"name": "notices unknown catalog",
+			"protocolProfileBehavior": {
+				"disableCookies": true
+			},
+			"request": {
+				"method": "GET",
+				"header": [
+					{
+						"key": "OCS-APIRequest",
+						"value": "true"
+					},
+					{
+						"key": "Accept",
+						"value": "application/json"
+					}
+				],
+				"url": "{{base_url}}/index.php/apps/opencatalogi/api/notices",
+				"auth": {
+					"type": "noauth"
+				}
+			},
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"type": "text/javascript",
+						"exec": [
+							"pm.test('status 404', () => pm.response.to.have.status(404));",
+							"const b = pm.response.json();",
+							"pm.test('error says Catalog not found', () => pm.expect(b.error).to.equal(\"Catalog not found\"));"
+						]
+					}
+				}
+			]
+		},
+		{
+			"name": "notice-boards unknown catalog",
+			"protocolProfileBehavior": {
+				"disableCookies": true
+			},
+			"request": {
+				"method": "GET",
+				"header": [
+					{
+						"key": "OCS-APIRequest",
+						"value": "true"
+					},
+					{
+						"key": "Accept",
+						"value": "application/json"
+					}
+				],
+				"url": "{{base_url}}/index.php/apps/opencatalogi/api/notice-boards",
+				"auth": {
+					"type": "basic",
+					"basic": [
+						{
+							"key": "username",
+							"value": "{{admin_user}}",
+							"type": "string"
+						},
+						{
+							"key": "password",
+							"value": "{{admin_password}}",
+							"type": "string"
+						}
+					]
+				}
+			},
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"type": "text/javascript",
+						"exec": [
+							"pm.test('status 404', () => pm.response.to.have.status(404));",
+							"const b = pm.response.json();",
+							"pm.test('error says Catalog not found', () => pm.expect(b.error).to.equal(\"Catalog not found\"));"
+						]
+					}
+				}
+			]
+		},
+		{
+			"name": "catalogi unknown id",
+			"protocolProfileBehavior": {
+				"disableCookies": true
+			},
+			"request": {
+				"method": "GET",
+				"header": [
+					{
+						"key": "OCS-APIRequest",
+						"value": "true"
+					},
+					{
+						"key": "Accept",
+						"value": "application/json"
+					}
+				],
+				"url": "{{base_url}}/index.php/apps/opencatalogi/api/catalogi/nope",
+				"auth": {
+					"type": "noauth"
+				}
+			},
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"type": "text/javascript",
+						"exec": [
+							"pm.test('status 404', () => pm.response.to.have.status(404));",
+							"const b = pm.response.json();",
+							"pm.test('message says Catalog not found', () => pm.expect(b.message).to.equal(\"Catalog not found\"));"
+						]
+					}
+				}
+			]
+		},
+		{
+			"name": "federation publication unknown id",
+			"protocolProfileBehavior": {
+				"disableCookies": true
+			},
+			"request": {
+				"method": "GET",
+				"header": [
+					{
+						"key": "OCS-APIRequest",
+						"value": "true"
+					},
+					{
+						"key": "Accept",
+						"value": "application/json"
+					}
+				],
+				"url": "{{base_url}}/index.php/apps/opencatalogi/api/federation/publications/nope",
+				"auth": {
+					"type": "noauth"
+				}
+			},
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"type": "text/javascript",
+						"exec": [
+							"pm.test('status 404', () => pm.response.to.have.status(404));",
+							"const b = pm.response.json();",
+							"pm.test('error says Publication not found', () => pm.expect(b.error).to.equal(\"Publication not found\"));"
+						]
+					}
+				}
+			]
+		},
+		{
+			"name": "glossary unknown term",
+			"protocolProfileBehavior": {
+				"disableCookies": true
+			},
+			"request": {
+				"method": "GET",
+				"header": [
+					{
+						"key": "OCS-APIRequest",
+						"value": "true"
+					},
+					{
+						"key": "Accept",
+						"value": "application/json"
+					}
+				],
+				"url": "{{base_url}}/index.php/apps/opencatalogi/api/glossary/nope",
+				"auth": {
+					"type": "noauth"
+				}
+			},
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"type": "text/javascript",
+						"exec": [
+							"pm.test('status 404', () => pm.response.to.have.status(404));",
+							"const b = pm.response.json();",
+							"pm.test('error says Glossary term not found', () => pm.expect(b.error).to.equal(\"Glossary term not found\"));"
+						]
+					}
+				}
+			]
+		},
+		{
+			"name": "comment-period unknown id",
+			"protocolProfileBehavior": {
+				"disableCookies": true
+			},
+			"request": {
+				"method": "GET",
+				"header": [
+					{
+						"key": "OCS-APIRequest",
+						"value": "true"
+					},
+					{
+						"key": "Accept",
+						"value": "application/json"
+					}
+				],
+				"url": "{{base_url}}/index.php/apps/opencatalogi/api/comment-periods/nope",
+				"auth": {
+					"type": "noauth"
+				}
+			},
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"type": "text/javascript",
+						"exec": [
+							"pm.test('status 404', () => pm.response.to.have.status(404));",
+							"const b = pm.response.json();",
+							"pm.test('error says unknown-period', () => pm.expect(b.error).to.equal(\"unknown-period\"));"
+						]
+					}
+				}
+			]
+		},
+		{
+			"name": "inspection unknown id",
+			"protocolProfileBehavior": {
+				"disableCookies": true
+			},
+			"request": {
+				"method": "GET",
+				"header": [
+					{
+						"key": "OCS-APIRequest",
+						"value": "true"
+					},
+					{
+						"key": "Accept",
+						"value": "application/json"
+					}
+				],
+				"url": "{{base_url}}/index.php/apps/opencatalogi/api/inspections/nope",
+				"auth": {
+					"type": "noauth"
+				}
+			},
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"type": "text/javascript",
+						"exec": [
+							"pm.test('status 404', () => pm.response.to.have.status(404));",
+							"const b = pm.response.json();",
+							"pm.test('error says unknown-inspection', () => pm.expect(b.error).to.equal(\"unknown-inspection\"));"
+						]
+					}
+				}
+			]
+		},
+		{
+			"name": "listing unknown id as admin",
+			"protocolProfileBehavior": {
+				"disableCookies": true
+			},
+			"request": {
+				"method": "GET",
+				"header": [
+					{
+						"key": "OCS-APIRequest",
+						"value": "true"
+					},
+					{
+						"key": "Accept",
+						"value": "application/json"
+					}
+				],
+				"url": "{{base_url}}/index.php/apps/opencatalogi/api/listings/nope",
+				"auth": {
+					"type": "basic",
+					"basic": [
+						{
+							"key": "username",
+							"value": "{{admin_user}}",
+							"type": "string"
+						},
+						{
+							"key": "password",
+							"value": "{{admin_password}}",
+							"type": "string"
+						}
+					]
+				}
+			},
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"type": "text/javascript",
+						"exec": [
+							"pm.test('status 404', () => pm.response.to.have.status(404));",
+							"const b = pm.response.json();",
+							"pm.test('message says Listing not found in scope', () => pm.expect(b.message).to.equal(\"Listing not found in scope\"));"
+						]
+					}
+				}
+			]
+		},
+		{
+			"name": "obligations anonymous refused",
+			"protocolProfileBehavior": {
+				"disableCookies": true
+			},
+			"request": {
+				"method": "GET",
+				"header": [
+					{
+						"key": "OCS-APIRequest",
+						"value": "true"
+					},
+					{
+						"key": "Accept",
+						"value": "application/json"
+					}
+				],
+				"url": "{{base_url}}/index.php/apps/opencatalogi/api/obligations",
+				"auth": {
+					"type": "noauth"
+				}
+			},
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"type": "text/javascript",
+						"exec": [
+							"pm.test('status 401', () => pm.response.to.have.status(401));",
+							"const b = pm.response.json();",
+							"pm.test('detail says Current user is not logged in', () => pm.expect(b.detail).to.equal(\"Current user is not logged in\"));"
+						]
+					}
+				}
+			]
+		},
+		{
+			"name": "harvest feeds anonymous refused",
+			"protocolProfileBehavior": {
+				"disableCookies": true
+			},
+			"request": {
+				"method": "GET",
+				"header": [
+					{
+						"key": "OCS-APIRequest",
+						"value": "true"
+					},
+					{
+						"key": "Accept",
+						"value": "application/json"
+					}
+				],
+				"url": "{{base_url}}/index.php/apps/opencatalogi/api/harvest/feeds",
+				"auth": {
+					"type": "noauth"
+				}
+			},
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"type": "text/javascript",
+						"exec": [
+							"pm.test('status 401', () => pm.response.to.have.status(401));",
+							"const b = pm.response.json();",
+							"pm.test('detail says Current user is not logged in', () => pm.expect(b.detail).to.equal(\"Current user is not logged in\"));"
+						]
+					}
+				}
+			]
+		},
+		{
+			"name": "listings anonymous refused",
+			"protocolProfileBehavior": {
+				"disableCookies": true
+			},
+			"request": {
+				"method": "GET",
+				"header": [
+					{
+						"key": "OCS-APIRequest",
+						"value": "true"
+					},
+					{
+						"key": "Accept",
+						"value": "application/json"
+					}
+				],
+				"url": "{{base_url}}/index.php/apps/opencatalogi/api/listings",
+				"auth": {
+					"type": "noauth"
+				}
+			},
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"type": "text/javascript",
+						"exec": [
+							"pm.test('status 401', () => pm.response.to.have.status(401));",
+							"const b = pm.response.json();",
+							"pm.test('detail says Current user is not logged in', () => pm.expect(b.detail).to.equal(\"Current user is not logged in\"));"
+						]
+					}
+				}
+			]
+		},
+		{
+			"name": "preferences anonymous refused",
+			"protocolProfileBehavior": {
+				"disableCookies": true
+			},
+			"request": {
+				"method": "GET",
+				"header": [
+					{
+						"key": "OCS-APIRequest",
+						"value": "true"
+					},
+					{
+						"key": "Accept",
+						"value": "application/json"
+					}
+				],
+				"url": "{{base_url}}/index.php/apps/opencatalogi/api/preferences/zzz",
+				"auth": {
+					"type": "noauth"
+				}
+			},
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"type": "text/javascript",
+						"exec": [
+							"pm.test('status 401', () => pm.response.to.have.status(401));",
+							"const b = pm.response.json();",
+							"pm.test('detail says Current user is not logged in', () => pm.expect(b.detail).to.equal(\"Current user is not logged in\"));"
+						]
+					}
+				}
+			]
+		},
+		{
+			"name": "dashboard unpublished anonymous refused",
+			"protocolProfileBehavior": {
+				"disableCookies": true
+			},
+			"request": {
+				"method": "GET",
+				"header": [
+					{
+						"key": "OCS-APIRequest",
+						"value": "true"
+					},
+					{
+						"key": "Accept",
+						"value": "application/json"
+					}
+				],
+				"url": "{{base_url}}/index.php/apps/opencatalogi/api/dashboard/unpublished",
+				"auth": {
+					"type": "noauth"
+				}
+			},
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"type": "text/javascript",
+						"exec": [
+							"pm.test('status 401', () => pm.response.to.have.status(401));",
+							"const b = pm.response.json();",
+							"pm.test('detail says Current user is not logged in', () => pm.expect(b.detail).to.equal(\"Current user is not logged in\"));"
+						]
+					}
+				}
+			]
+		},
+		{
+			"name": "harvest feed unknown id anonymous refused",
+			"protocolProfileBehavior": {
+				"disableCookies": true
+			},
+			"request": {
+				"method": "GET",
+				"header": [
+					{
+						"key": "OCS-APIRequest",
+						"value": "true"
+					},
+					{
+						"key": "Accept",
+						"value": "application/json"
+					}
+				],
+				"url": "{{base_url}}/index.php/apps/opencatalogi/api/harvest/feeds/nope",
+				"auth": {
+					"type": "noauth"
+				}
+			},
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"type": "text/javascript",
+						"exec": [
+							"pm.test('status 401', () => pm.response.to.have.status(401));",
+							"const b = pm.response.json();",
+							"pm.test('detail says Current user is not logged in', () => pm.expect(b.detail).to.equal(\"Current user is not logged in\"));"
+						]
+					}
+				}
+			]
+		},
+		{
+			"name": "portal collections items anonymous refused",
+			"protocolProfileBehavior": {
+				"disableCookies": true
+			},
+			"request": {
+				"method": "GET",
+				"header": [
+					{
+						"key": "OCS-APIRequest",
+						"value": "true"
+					},
+					{
+						"key": "Accept",
+						"value": "application/json"
+					}
+				],
+				"url": "{{base_url}}/index.php/apps/opencatalogi/api/portal/collections/items",
+				"auth": {
+					"type": "noauth"
+				}
+			},
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"type": "text/javascript",
+						"exec": [
+							"pm.test('status 401', () => pm.response.to.have.status(401));",
+							"const b = pm.response.json();",
+							"pm.test('detail says Current user is not logged in', () => pm.expect(b.detail).to.equal(\"Current user is not logged in\"));"
+						]
+					}
+				}
+			]
+		},
+		{
+			"name": "obligations admin shape",
+			"protocolProfileBehavior": {
+				"disableCookies": true
+			},
+			"request": {
+				"method": "GET",
+				"header": [
+					{
+						"key": "OCS-APIRequest",
+						"value": "true"
+					},
+					{
+						"key": "Accept",
+						"value": "application/json"
+					}
+				],
+				"url": "{{base_url}}/index.php/apps/opencatalogi/api/obligations",
+				"auth": {
+					"type": "basic",
+					"basic": [
+						{
+							"key": "username",
+							"value": "{{admin_user}}",
+							"type": "string"
+						},
+						{
+							"key": "password",
+							"value": "{{admin_password}}",
+							"type": "string"
+						}
+					]
+				}
+			},
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"type": "text/javascript",
+						"exec": [
+							"pm.test('status 200', () => pm.response.to.have.status(200));",
+							"const b = pm.response.json();",
+							"pm.test('obligations is an array', () => pm.expect(b.obligations).to.be.an('array'));"
+						]
+					}
+				}
+			]
+		},
+		{
+			"name": "harvest feeds admin shape",
+			"protocolProfileBehavior": {
+				"disableCookies": true
+			},
+			"request": {
+				"method": "GET",
+				"header": [
+					{
+						"key": "OCS-APIRequest",
+						"value": "true"
+					},
+					{
+						"key": "Accept",
+						"value": "application/json"
+					}
+				],
+				"url": "{{base_url}}/index.php/apps/opencatalogi/api/harvest/feeds",
+				"auth": {
+					"type": "basic",
+					"basic": [
+						{
+							"key": "username",
+							"value": "{{admin_user}}",
+							"type": "string"
+						},
+						{
+							"key": "password",
+							"value": "{{admin_password}}",
+							"type": "string"
+						}
+					]
+				}
+			},
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"type": "text/javascript",
+						"exec": [
+							"pm.test('status 200', () => pm.response.to.have.status(200));",
+							"const b = pm.response.json();",
+							"pm.test('results is an array', () => pm.expect(b.results).to.be.an('array'));"
+						]
+					}
+				}
+			]
+		},
+		{
+			"name": "preferences admin unset key is null",
+			"protocolProfileBehavior": {
+				"disableCookies": true
+			},
+			"request": {
+				"method": "GET",
+				"header": [
+					{
+						"key": "OCS-APIRequest",
+						"value": "true"
+					},
+					{
+						"key": "Accept",
+						"value": "application/json"
+					}
+				],
+				"url": "{{base_url}}/index.php/apps/opencatalogi/api/preferences/zzz",
+				"auth": {
+					"type": "basic",
+					"basic": [
+						{
+							"key": "username",
+							"value": "{{admin_user}}",
+							"type": "string"
+						},
+						{
+							"key": "password",
+							"value": "{{admin_password}}",
+							"type": "string"
+						}
+					]
+				}
+			},
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"type": "text/javascript",
+						"exec": [
+							"pm.test('status 200', () => pm.response.to.have.status(200));",
+							"const b = pm.response.json();",
+							"pm.test('value is null', () => pm.expect(b.value).to.equal(null));"
+						]
+					}
+				}
+			]
+		},
+		{
+			"name": "dashboard unpublished admin shape",
+			"protocolProfileBehavior": {
+				"disableCookies": true
+			},
+			"request": {
+				"method": "GET",
+				"header": [
+					{
+						"key": "OCS-APIRequest",
+						"value": "true"
+					},
+					{
+						"key": "Accept",
+						"value": "application/json"
+					}
+				],
+				"url": "{{base_url}}/index.php/apps/opencatalogi/api/dashboard/unpublished",
+				"auth": {
+					"type": "basic",
+					"basic": [
+						{
+							"key": "username",
+							"value": "{{admin_user}}",
+							"type": "string"
+						},
+						{
+							"key": "password",
+							"value": "{{admin_password}}",
+							"type": "string"
+						}
+					]
+				}
+			},
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"type": "text/javascript",
+						"exec": [
+							"pm.test('status 200', () => pm.response.to.have.status(200));",
+							"const b = pm.response.json();",
+							"pm.test('items is an array', () => pm.expect(b.items).to.be.an('array'));"
+						]
+					}
+				}
+			]
+		}
+	]
+}
