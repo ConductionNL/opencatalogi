@@ -81,8 +81,8 @@ class CatalogLicenceSchemaTest extends TestCase {
 	 * @return void
 	 */
 	public function testTheCatalogueVersionMoved(): void {
-		$this->assertSame(expected: '0.6.1', actual: self::catalog(file: 'publication_register.json')['version']);
-		$this->assertSame(expected: '0.6.1', actual: self::catalog(file: 'register.d/woo-publication-translations.json')['version']);
+		$this->assertSame(expected: '0.6.2', actual: self::catalog(file: 'publication_register.json')['version']);
+		$this->assertSame(expected: '0.6.2', actual: self::catalog(file: 'register.d/woo-publication-translations.json')['version']);
 	}//end testTheCatalogueVersionMoved()
 
 	/**

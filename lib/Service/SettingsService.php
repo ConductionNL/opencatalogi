@@ -746,7 +746,7 @@ class SettingsService implements SettingsServiceInterface {
 			$registerMapper = $this->getRegisterMapper();
 			if ($registerMapper !== null) {
 				$availability['openRegisters'] = true;
-				$registers = $registerMapper->findAll(_rbac: false, _multitenancy: false);
+				$registers = $registerMapper->findAll(_multitenancy: false);
 				$availability['availableRegisters'] = $this->enrichRegistersWithSchemas(registers: $registers);
 			}
 		} catch (\RuntimeException $e) {
