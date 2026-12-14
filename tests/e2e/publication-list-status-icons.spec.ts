@@ -113,6 +113,7 @@ test.afterAll(async () => {
 })
 
 test.describe('the status icon a publication row starts with', () => {
+	// @e2e publications::a-public-publication-starts-with-a-green-list-icon
 	test('a public publication starts with a green list icon', async ({ page }) => {
 		await openTable(page)
 		expect(
@@ -123,6 +124,7 @@ test.describe('the status icon a publication row starts with', () => {
 		})
 	})
 
+	// @e2e publications::a-draft-starts-with-an-orange-pencil-whatever-its-dates
 	test('a draft with a past publication date starts with an orange pencil', async ({
 		page,
 	}) => {
@@ -133,6 +135,7 @@ test.describe('the status icon a publication row starts with', () => {
 		})
 	})
 
+	// @e2e publications::a-withdrawn-publication-starts-with-a-red-alert
 	test('a withdrawn publication starts with a red alert', async ({ page }) => {
 		await openTable(page)
 		expect(
