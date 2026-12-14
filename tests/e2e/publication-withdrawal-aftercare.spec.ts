@@ -138,6 +138,7 @@ test.describe('Publication withdrawal aftercare', () => {
 			await anonymous.dispose()
 		}
 	})
+	// @e2e publications::the-page-says-why
 	test('the page says why', async ({ request: admin, page }) => {
 		const catalog = await publicationCatalog(admin, 'e2e-frozen-page')
 		const publication = await fx.createPublication(

@@ -131,6 +131,7 @@ test.afterAll(async () => {
 })
 
 test.describe('the Text column of the file list', () => {
+	// @e2e search::an-editor-sees-which-scan-search-cannot-read
 	test('an editor sees which scan search cannot read', async ({ page }) => {
 		const modal = await openFileList(page)
 

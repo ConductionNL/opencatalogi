@@ -122,6 +122,7 @@ test.describe('Archive hotspot', () => {
 		await expect(page.getByText(REASON).first()).toBeVisible()
 	})
 
+	// @e2e publication-retention-lifecycle::the-officer-sees-why
 	test('the officer sees why', async ({ request, page }) => {
 		const catalogSlug = (await publicationCatalog(request, `tha-${RUN}`)).slug
 		const res = await request.post(PUBLICATIONS, {

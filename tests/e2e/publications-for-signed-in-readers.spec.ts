@@ -76,6 +76,7 @@ test.describe('Publications for signed-in readers (REQ-PSR-001)', () => {
 		await fx.dispose()
 	})
 
+	// @e2e publications::an-editor-limits-a-publication-to-signed-in-readers
 	test('an editor limits a publication to signed-in readers', async ({
 		page,
 		request: admin,
