@@ -10,12 +10,13 @@
  *
  * @e2e dashboard::a-scheduled-publication-shows-up
  * @e2e dashboard::a-withdrawn-publication-is-not-listed
+ * @e2e dashboard::a-document-not-yet-published
  */
 import type { APIRequestContext, Page } from '@playwright/test'
 
 import { expect, test } from './authenticated-request.ts'
 import { publicationCatalog } from './publication-catalog.ts'
-import { Fixtures, REG_PUBLICATION } from './workflows/_fixtures.ts'
+import { Fixtures, REG_PUBLICATION, SCHEMA_PUBLICATION } from './workflows/_fixtures.ts'
 
 const API_BASE = '/index.php/apps/opencatalogi/api'
 
@@ -118,5 +119,36 @@ test.describe('Dashboard: unpublished publications widget', () => {
 			timeout: 30_000,
 		})
 		await expect(widget.getByText(withdrawnTitle, { exact: true })).toHaveCount(0)
+	})
+
+	test('a document not yet published', async ({ request: admin, page }) => {
+		await publicationCatalog(admin, 'e2e-dash-document')
+		const publication = await fx.createPublication(
+			'dash-document',
+			{ status: 'published', publicationDate: '2026-01-05T09:00:00+00:00' },
+			REG_PUBLICATION,
+		)
+		const publicationTitle = String(publication.raw?.title ?? '')
+		expect(publicationTitle).not.toBe('')
+		// Attached without sharing: the file has no published time.
+		const fileName = `${fx.label('unpublished-file')}.txt`
+		await fx.attachFile(
+			REG_PUBLICATION,
+			SCHEMA_PUBLICATION,
+			publication.id,
+			fileName,
+			'Not public yet.',
+			false,
+		)
+
+		await openWidget(page, admin)
+		const documents = page
+			.locator('.panel')
+			.filter({ hasText: 'Unpublished documents' })
+			.first()
+		await expect(documents).toBeVisible({ timeout: 30_000 })
+		const row = documents.getByRole('row').filter({ hasText: fileName })
+		await expect(row).toHaveCount(1, { timeout: 30_000 })
+		await expect(row).toContainText(publicationTitle)
 	})
 })
