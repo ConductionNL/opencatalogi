@@ -17,6 +17,7 @@ import { expect, test } from './authenticated-request.ts'
 
 /** Requests that belong to the widgets' deferred code. */
 const HEAVY = [
+	'opencatalogi-dashboard-widgets-app.js',
 	'opencatalogi-shared-nc-vue.js',
 	'opencatalogi-shared-vendor.js',
 	'/opencatalogi/css/nextcloud-vue.css',
@@ -61,7 +62,7 @@ async function heavyRequests(page: Page, ready: () => ReturnType<Page['locator']
 }
 
 test.describe('Dashboard: OpenCatalogi widgets load on demand', () => {
-	test('no OpenCatalogi widget on the layout', async ({ page, admin }) => {
+	test('no OpenCatalogi widget on the layout', async ({ page, request: admin }) => {
 		await saveLayout(admin, ['status'])
 		const seen = await heavyRequests(page, () => page.locator('#app-dashboard'))
 
@@ -71,22 +72,23 @@ test.describe('Dashboard: OpenCatalogi widgets load on demand', () => {
 		).toHaveCount(0)
 	})
 
-	test('an OpenCatalogi widget on the layout', async ({ page, admin }) => {
+	test('an OpenCatalogi widget on the layout', async ({ page, request: admin }) => {
 		await saveLayout(admin, ['opencatalogi_catalogi_widget'])
 		const seen = await heavyRequests(page, () =>
 			page.locator('.panel').first(),
 		)
 
 		expect(
-			seen.some((url) => url.includes('opencatalogi-shared-nc-vue.js')),
-			'the widgets module loads the shared chunk',
+			seen.some((url) => url.includes('opencatalogi-dashboard-widgets-app.js')),
+			'the widgets module loads',
 		).toBe(true)
 		const sheets = page.locator(
 			'link[rel="stylesheet"][href*="/opencatalogi/css/nextcloud-vue.css"]',
 		)
 		await expect(sheets, 'the library stylesheet is linked exactly once').toHaveCount(1)
 		await expect(
-			page.locator('.panel').filter({ has: page.locator('.empty-content, li, .widget-list, .opencatalogi-widget, [class*="widget"]') }).first(),
+			page.locator('.panel').filter({ hasText: 'Catalogi Overview' }),
+			'the widget is drawn in its panel',
 		).toBeVisible()
 	})
 })
