@@ -526,17 +526,25 @@ class DownloadServiceTest extends \PHPUnit\Framework\TestCase {
 	/**
 	 * The render directory under the system temp dir is created when it does not exist yet.
 	 *
-	 * Runs in its own process: PHP fixes sys_get_temp_dir() on first use, so only a fresh
-	 * process can point it at an empty directory through TMPDIR.
+	 * Runs in its own process: PHP fixes sys_get_temp_dir() on first use, so a fresh
+	 * process can point it at an empty directory through TMPDIR. Under the Nextcloud
+	 * bootstrap (CI) the process has read the temp dir before the test runs; there an
+	 * existing render directory is moved aside for the test and put back after it.
 	 *
 	 * @return void
 	 */
 	#[\PHPUnit\Framework\Attributes\RunInSeparateProcess]
 	public function testTheRenderDirectoryIsCreatedWhenMissing(): void {
-		$tmp = rtrim(((string)getenv('TMPDIR') ?: '/tmp'), '/') . '/oc-download-' . bin2hex(random_bytes(6));
-		mkdir($tmp);
-		putenv('TMPDIR=' . $tmp);
-		$this->assertSame($tmp, sys_get_temp_dir(), 'The fresh process reads TMPDIR.');
+		$fresh = rtrim(((string)getenv('TMPDIR') ?: '/tmp'), '/') . '/oc-download-' . bin2hex(random_bytes(6));
+		mkdir($fresh);
+		putenv('TMPDIR=' . $fresh);
+		$tmp   = rtrim(sys_get_temp_dir(), '/');
+		$aside = null;
+		if ($tmp !== $fresh && is_dir($tmp . '/mpdf') === true) {
+			$aside = $tmp . '/mpdf-aside-' . bin2hex(random_bytes(6));
+			rename($tmp . '/mpdf', $aside);
+		}
+
 		$this->assertDirectoryDoesNotExist($tmp . '/mpdf');
 
 		$mpdf = $this->createMock(\Mpdf\Mpdf::class);
@@ -555,7 +563,11 @@ class DownloadServiceTest extends \PHPUnit\Framework\TestCase {
 			$this->assertSame([], array_values(array_diff((array)scandir($tmp . '/mpdf'), ['.', '..'])), 'The render file is removed.');
 		} finally {
 			@rmdir($tmp . '/mpdf');
-			@rmdir($tmp);
+			if ($aside !== null) {
+				rename($aside, $tmp . '/mpdf');
+			}
+
+			@rmdir($fresh);
 		}
 
 	}//end testTheRenderDirectoryIsCreatedWhenMissing()
