@@ -104,9 +104,9 @@ async function seedAssessedBatch(
  * @return The downloaded bytes.
  */
 async function download(page: Page, name: string): Promise<Buffer> {
-	const button = page.getByRole('link', { name }).or(
-		page.getByRole('button', { name }),
-	)
+	const button = page
+		.getByRole('link', { name })
+		.or(page.getByRole('button', { name }))
 	await expect(button.first()).toBeVisible({ timeout: 15_000 })
 	const [file] = await Promise.all([
 		page.waitForEvent('download'),

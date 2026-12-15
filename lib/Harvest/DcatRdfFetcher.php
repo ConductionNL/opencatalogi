@@ -114,7 +114,9 @@ class DcatRdfFetcher extends PagedBatchFetcher {
 			if ($format === 'rdfxml') {
 				// EasyRdf's own RDF/XML parser fails on PHP 8.4; see RdfXmlParser.
 				(new RdfXmlParser())->parse($graph, $body, $format, $url);
-			} else {
+			}
+
+			if ($format !== 'rdfxml') {
 				$graph->parse($body, $format, $url);
 			}
 		} catch (\Throwable $e) {

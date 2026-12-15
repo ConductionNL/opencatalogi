@@ -58,6 +58,20 @@ function t(app, text, vars = {}) {
 	return text.replace(/\{(\w+)\}/g, (m, key) => String(vars[key]))
 }
 
+/**
+ * The Nextcloud plural global: the singular for one, else the plural.
+ *
+ * @param {string} app The app id.
+ * @param {string} singular The singular form.
+ * @param {string} plural The plural form.
+ * @param {number} count The count.
+ * @param {object} vars The placeholders.
+ * @return {string}
+ */
+function n(app, singular, plural, count, vars = {}) {
+	return t(app, count === 1 ? singular : plural, vars)
+}
+
 const status = {
 	feed: {
 		id: 7,
@@ -149,7 +163,7 @@ function answer(answers = {}) {
  */
 async function mountPage() {
 	const wrapper = mount(HarvestFeedDetail, {
-		global: { mocks: { t, $route: { params: { sourceId: '7' } } } },
+		global: { mocks: { t, n, $route: { params: { sourceId: '7' } } } },
 	})
 	await flushPromises()
 	return wrapper
@@ -198,7 +212,7 @@ describe('HarvestFeedDetail', () => {
 			.map((li) => li.text())
 		expect(trend).toHaveLength(2)
 		expect(trend[0]).toMatch(/: 0 errors$/)
-		expect(trend[1]).toMatch(/: 1 errors$/)
+		expect(trend[1]).toMatch(/: 1 error$/)
 
 		await rows[0].trigger('click')
 		const dialog = wrapper.find('[data-testid="harvest-feed-detail-run-dialog"]')

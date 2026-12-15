@@ -80,17 +80,32 @@ describe('Dashboard statusPublicationLists', () => {
 			publishedPublications: [],
 			depublishedPublications: [],
 		})
-		expect(kpis).toEqual(expect.objectContaining({
-			publicationCount: 1020,
-			conceptPublicationCount: 206,
-			publishedPublicationCount: 608,
-			depublishedPublicationCount: 206,
-		}))
+		expect(kpis).toEqual(
+			expect.objectContaining({
+				publicationCount: 1020,
+				conceptPublicationCount: 206,
+				publishedPublicationCount: 608,
+				depublishedPublicationCount: 206,
+			}),
+		)
 	})
 
 	it('sums the status totals only when every one is known', () => {
-		const listedTotal = (newest) => Dashboard.computed.listedTotal.call({ newest })
-		expect(listedTotal({ concept: { total: 2 }, published: { total: 3 }, depublished: { total: 0 } })).toBe(5)
-		expect(listedTotal({ concept: { total: 2 }, published: { total: null }, depublished: { total: 0 } })).toBeNull()
+		const listedTotal = (newest) =>
+			Dashboard.computed.listedTotal.call({ newest })
+		expect(
+			listedTotal({
+				concept: { total: 2 },
+				published: { total: 3 },
+				depublished: { total: 0 },
+			}),
+		).toBe(5)
+		expect(
+			listedTotal({
+				concept: { total: 2 },
+				published: { total: null },
+				depublished: { total: 0 },
+			}),
+		).toBeNull()
 	})
 })

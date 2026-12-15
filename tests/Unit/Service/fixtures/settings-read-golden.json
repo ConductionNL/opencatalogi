@@ -147,7 +147,6 @@
             [
                 "findAll",
                 {
-                    "_rbac": false,
                     "_multitenancy": false
                 }
             ]
@@ -225,7 +224,6 @@
             [
                 "findAll",
                 {
-                    "_rbac": false,
                     "_multitenancy": false
                 }
             ]
@@ -241,7 +239,6 @@
             [
                 "findAll",
                 {
-                    "_rbac": false,
                     "_multitenancy": false
                 }
             ]
@@ -281,7 +278,6 @@
             [
                 "findAll",
                 {
-                    "_rbac": false,
                     "_multitenancy": false
                 }
             ]
@@ -311,7 +307,6 @@
             [
                 "findAll",
                 {
-                    "_rbac": false,
                     "_multitenancy": false
                 }
             ]
@@ -328,7 +323,6 @@
             [
                 "findAll",
                 {
-                    "_rbac": false,
                     "_multitenancy": false
                 }
             ]
@@ -355,7 +349,6 @@
             [
                 "findAll",
                 {
-                    "_rbac": false,
                     "_multitenancy": false
                 }
             ]
@@ -382,7 +375,6 @@
             [
                 "findAll",
                 {
-                    "_rbac": false,
                     "_multitenancy": false
                 }
             ]
@@ -529,7 +521,6 @@
             [
                 "findAll",
                 {
-                    "_rbac": false,
                     "_multitenancy": false
                 }
             ],

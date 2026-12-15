@@ -287,11 +287,18 @@
 						</div>
 					</div>
 					<NcButton
-						v-if="loaded.publications && list.total > list.publications.length"
+						v-if="
+							loaded.publications
+							&& list.total > list.publications.length
+						"
 						variant="tertiary"
 						class="status-list-show-all"
 						@click="showAllPublications">
-						{{ t('opencatalogi', 'Show all ({count})', { count: list.total }) }}
+						{{
+							t('opencatalogi', 'Show all ({count})', {
+								count: list.total,
+							})
+						}}
 					</NcButton>
 				</div>
 			</template>
@@ -852,7 +859,8 @@ export default {
 			return {
 				catalogCount: this.catalogs.length,
 				publicationCount:
-					this.publicationTotal || (this.listedTotal ?? this.allPublications.length),
+					this.publicationTotal
+					|| (this.listedTotal ?? this.allPublications.length),
 
 				conceptPublicationCount:
 					this.statusCounts?.concept
@@ -893,9 +901,11 @@ export default {
 
 		/** @spec openspec/changes/retrofit-2026-05-26-dashboard-widgets/tasks.md#task-1 */
 		hasData() {
-			return this.catalogs.length > 0
+			return (
+				this.catalogs.length > 0
 				|| this.allPublications.length > 0
 				|| this.publicationTotal > 0
+			)
 		},
 
 		/**
@@ -1109,7 +1119,10 @@ export default {
 		 */
 		showAllPublications() {
 			if (this.firstCatalogSlug) {
-				this.$router.push({ name: 'Publications', params: { catalogSlug: this.firstCatalogSlug } })
+				this.$router.push({
+					name: 'Publications',
+					params: { catalogSlug: this.firstCatalogSlug },
+				})
 			} else {
 				this.$router.push({ name: 'Catalogs' })
 			}
