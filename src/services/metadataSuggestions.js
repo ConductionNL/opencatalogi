@@ -147,20 +147,13 @@ export function filledByRule(publication, t) {
  * @spec openspec/changes/archive/2026-12-07-woo-metadata-suggestions/specs/woo-metadata-suggestions/spec.md#requirement-a-citizen-summary-is-suggested-in-plain-language-labelled-as-ai-made-req-wms-006
  */
 export function aiSummaryLabel(suggestions, publication, t) {
-	const summary =
-		publication && typeof publication.summary === 'string'
-			? publication.summary.trim()
-			: ''
+	const summary = trimmedSummary(publication)
 	if (summary === '') {
 		return ''
 	}
-	const accepted = (Array.isArray(suggestions) ? suggestions : []).find(
-		(suggestion) =>
-			suggestion
-			&& suggestion.field === 'summary'
-			&& suggestion.source === 'hermiq'
-			&& suggestion.status === 'accepted'
-			&& String(suggestion.value ?? '').trim() === summary,
+	const list = Array.isArray(suggestions) ? suggestions : []
+	const accepted = list.find((suggestion) =>
+		isAcceptedHermiqSummary(suggestion, summary),
 	)
 	if (!accepted) {
 		return ''
@@ -168,4 +161,38 @@ export function aiSummaryLabel(suggestions, publication, t) {
 	return t('opencatalogi', 'Written with AI, checked by {editor}', {
 		editor: accepted.decidedBy || '?',
 	})
+}
+
+/**
+ * The publication's summary, trimmed; empty when it has none.
+ *
+ * @param {object} publication The publication as the page holds it.
+ * @return {string} The trimmed summary.
+ */
+function trimmedSummary(publication) {
+	if (publication && typeof publication.summary === 'string') {
+		return publication.summary.trim()
+	}
+	return ''
+}
+
+/**
+ * Whether a suggestion is the summary Hermiq wrote, an editor accepted, and the
+ * publication still carries.
+ *
+ * @param {object} suggestion One suggestion on the publication.
+ * @param {string} summary The publication's trimmed summary.
+ * @return {boolean} True when it matches.
+ */
+function isAcceptedHermiqSummary(suggestion, summary) {
+	if (!suggestion) {
+		return false
+	}
+	const fromHermiq =
+		suggestion.field === 'summary' && suggestion.source === 'hermiq'
+	return (
+		fromHermiq
+		&& suggestion.status === 'accepted'
+		&& String(suggestion.value ?? '').trim() === summary
+	)
 }
