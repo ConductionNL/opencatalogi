@@ -34,6 +34,8 @@ namespace OCA\OpenCatalogi\Service;
 use OCA\OpenCatalogi\Contract\StandardsVersionServiceInterface;
 use OCP\Http\Client\IClientService;
 use OCP\Http\Client\IResponse;
+use OCP\ICache;
+use OCP\ICacheFactory;
 
 /**
  * Declares the emitted standard versions and compares them with the published ones.
@@ -148,6 +150,33 @@ class StandardsVersionService implements StandardsVersionServiceInterface {
 	private const TIMEOUT_SECONDS = 10;
 
 	/**
+	 * How long a read published version is reused, in seconds (6 hours).
+	 *
+	 * The publishers change these indexes a few times a year, so a read every few
+	 * hours keeps `behind` timely without an outbound request on every validation.
+	 *
+	 * @var int
+	 */
+	public const CACHE_TTL_SECONDS = 21600;
+
+	/**
+	 * How long an unreadable index is remembered, in seconds (15 minutes).
+	 *
+	 * Short, so `unknown` clears soon after the publisher is reachable again, but
+	 * long enough that an unreachable index does not cost every request its timeout.
+	 *
+	 * @var int
+	 */
+	public const CACHE_TTL_UNREADABLE_SECONDS = 900;
+
+	/**
+	 * The value cached for an index that yielded no version.
+	 *
+	 * @var string
+	 */
+	private const UNREADABLE = '';
+
+	/**
 	 * Memoised fetch bodies, keyed by URL, so one request never fetches an index twice.
 	 *
 	 * @var array<string, string|null>
@@ -155,15 +184,25 @@ class StandardsVersionService implements StandardsVersionServiceInterface {
 	private array $fetched = [];
 
 	/**
+	 * Published versions shared across requests, or null when no cache factory was given.
+	 *
+	 * @var ICache|null
+	 */
+	private readonly ?ICache $cache;
+
+	/**
 	 * Constructor for StandardsVersionService.
 	 *
 	 * @param IClientService $clientService The Nextcloud HTTP client factory.
 	 * @param DirectoryService $directoryService The directory service, reused for its SSRF outbound-URL guard.
+	 * @param ICacheFactory|null $cacheFactory The cache factory; without one every request reads the publisher.
 	 */
 	public function __construct(
 		private readonly IClientService $clientService,
 		private readonly DirectoryService $directoryService,
+		?ICacheFactory $cacheFactory = null,
 	) {
+		$this->cache = $cacheFactory?->createDistributed('opencatalogi_standards_versions');
 
 	}//end __construct()
 
@@ -285,12 +324,10 @@ class StandardsVersionService implements StandardsVersionServiceInterface {
 	 * @spec openspec/specs/woo-compliance/spec.md
 	 */
 	public function publishedDiwooVersion(): ?string {
-		$body = $this->fetch(url: self::DIWOO_VERSION_INDEX);
-		if ($body === null) {
-			return null;
-		}
-
-		return self::parseDiwooVersion(html: $body);
+		return $this->publishedVersion(
+			url: self::DIWOO_VERSION_INDEX,
+			parse: static fn (string $body): ?string => self::parseDiwooVersion(html: $body)
+		);
 	}//end publishedDiwooVersion()
 
 	/**
@@ -301,13 +338,52 @@ class StandardsVersionService implements StandardsVersionServiceInterface {
 	 * @spec openspec/specs/dcat-ap-harvest/spec.md
 	 */
 	public function publishedDcatApNlVersion(): ?string {
-		$body = $this->fetch(url: self::DCAT_AP_NL_VERSION_INDEX);
-		if ($body === null) {
+		return $this->publishedVersion(
+			url: self::DCAT_AP_NL_VERSION_INDEX,
+			parse: static fn (string $body): ?string => self::parseDcatApNlVersion(html: $body)
+		);
+	}//end publishedDcatApNlVersion()
+
+	/**
+	 * The version an index publishes, read from the shared cache or fetched and parsed.
+	 *
+	 * The DONL report and the sitemap validator call this on every request; without
+	 * the cache each of them waited on the publisher's site (about 0.7 s in CI).
+	 * An unreadable index is cached too, for a shorter time, and still reads as null
+	 * (so `unknown`, never `current`).
+	 *
+	 * @param string $url The version index.
+	 * @param callable(string): (string|null) $parse Reads the version from the index body.
+	 *
+	 * @return string|null The published version, or null when it could not be read.
+	 *
+	 * @spec exclude Caching plumbing around fetch(); the parsers and compare() carry the behavior.
+	 */
+	private function publishedVersion(string $url, callable $parse): ?string {
+		$key = 'published_' . md5($url);
+		$cached = $this->cache?->get($key);
+		if ($cached === self::UNREADABLE) {
 			return null;
 		}
 
-		return self::parseDcatApNlVersion(html: $body);
-	}//end publishedDcatApNlVersion()
+		if (is_string($cached) === true) {
+			return $cached;
+		}
+
+		$version = null;
+		$body = $this->fetch(url: $url);
+		if ($body !== null) {
+			$version = $parse($body);
+		}
+
+		if ($version === null) {
+			$this->cache?->set($key, self::UNREADABLE, self::CACHE_TTL_UNREADABLE_SECONDS);
+			return null;
+		}
+
+		$this->cache?->set($key, $version, self::CACHE_TTL_SECONDS);
+		return $version;
+	}//end publishedVersion()
 
 	/**
 	 * Build the comparison result for one standard.
