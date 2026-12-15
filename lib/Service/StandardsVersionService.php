@@ -348,7 +348,7 @@ class StandardsVersionService implements StandardsVersionServiceInterface {
 	 * The version an index publishes, read from the shared cache or fetched and parsed.
 	 *
 	 * The DONL report and the sitemap validator call this on every request; without
-	 * the cache each of them waited on the publisher's site (about 0.7 s in CI).
+	 * the cache each of them waited on the publisher's site.
 	 * An unreadable index is cached too, for a shorter time, and still reads as null
 	 * (so `unknown`, never `current`).
 	 *
