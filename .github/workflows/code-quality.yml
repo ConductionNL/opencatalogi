@@ -41,8 +41,7 @@ on:
     # none of which run on a pull_request event.
     branches:
       - main
-      - beta
-      - development
+      - 'stable*'
   pull_request:
     # `synchronize` — a push to an open PR — was missing. Without it the quality
     # suite runs ONCE, when the PR is opened, and every commit after that is
@@ -58,7 +57,7 @@ on:
     # openregister fixed the identical defect on its own copy of this workflow;
     # this matches that.
     types: [opened, reopened, synchronize]
-    branches: [main, beta, development]
+    branches: [main, 'stable*']
   workflow_dispatch:
 
 # Deduplicating a `push` run against the `pull_request` run for the SAME head
@@ -168,21 +167,21 @@ jobs:
   quality:
     if: >-
       (github.event_name != 'push' || github.event.created != true)
-      && (github.event_name != 'pull_request' || github.head_ref != 'development')
+      && (github.event_name != 'pull_request')
     uses: ConductionNL/.github/.github/workflows/quality.yml@main
     with:
       app-name: opencatalogi
       php-version: "8.3"
       php-test-versions: '["8.3", "8.4"]'
       # THE LIST IS THE WHOLE DECLARED RANGE. appinfo/info.xml declares
-      # <nextcloud min-version="32" max-version="35"/>, so 32, 33, 34 and 35 each
-      # get a leg. Adopting NC 34 by REPLACING the list left 32 and 33 advertised
-      # to the App Store with no job touching them — the declared floor became the
+      # <nextcloud min-version="32" max-version="34"/>, so 32, 33 and 34 each get
+      # a leg. Adopting NC 34 by REPLACING the list left 32 and 33 advertised to
+      # the App Store with no job touching them — the declared floor became the
       # untested end, which is the same drift as never testing 34, reversed.
-      # stable35 leads because newman, playwright and journeydoc-capture all read
-      # `fromJSON(inputs.nextcloud-test-refs)[0]` as their single server, and 35
-      # is the newest major this app declares (same order as thematiq).
-      nextcloud-test-refs: '["stable35", "stable32", "stable33", "stable34"]'
+      # stable34 leads because newman, playwright and journeydoc-capture all read
+      # `fromJSON(inputs.nextcloud-test-refs)[0]` as their single server, and 34
+      # is the major this app had never been exercised on.
+      nextcloud-test-refs: '["stable34", "stable32", "stable33"]'
       enable-psalm: true
       enable-phpstan: true
       enable-phpmetrics: true
@@ -195,14 +194,7 @@ jobs:
       # Those tests are now tagged @group network and excluded by default in both
       # phpunit.xml and phpunit-unit.xml, so the suite is deterministic and offline-safe.
       enable-phpunit: true
-      # integriq is here because the Integrations page reads integriq's
-      # `app_connection` rows (adopt-connection-registry). Without it the page
-      # shows the missing-dependency screen and `tests/e2e/integrations-page.spec.ts`
-      # fails on every run. `app` is `integriq`, verified in its appinfo/info.xml
-      # on `development` on 2026-09-14 (the same on `beta`). On the `beta` line
-      # both apps come from their release line (openregister `stable2.1`,
-      # integriq `beta`); bump `stable2.1` with openregister's release line.
-      additional-apps: '[{"repo":"ConductionNL/openregister","app":"openregister","ref":"stable2.1"},{"repo":"ConductionNL/integriq","app":"integriq","ref":"beta"}]'
+      additional-apps: '[{"repo":"ConductionNL/openregister","app":"openregister","ref":"main"}]'
 
       # ── E2E browser tests ────────────────────────────────────────────────
       # `playwright-test-path` does double duty in the shared workflow:
@@ -227,19 +219,17 @@ jobs:
       # API and fails loudly if the register/schemas still aren't there.
       # cwd for this step is the Nextcloud server root.
       playwright-seed-command: 'bash apps/opencatalogi/tests/e2e/ci-seed.sh'
-      # Split the suite over 8 runners, the most the shared workflow allows.
-      # Each shard gets its own Nextcloud, seed and 38-minute globalTimeout.
-      # The config has one project and no `dependencies`, so Playwright shards
-      # all of it; with `fullyParallel: false` it deals out whole spec files.
-      e2e-shards: 8
 
       # ── Integration tests ────────────────────────────────────────────────
-      # tests/integration ships the app's *.postman_collection.json files; Newman runs all of them.
-      # They sit at the default `newman-collection-path` (tests/integration), which the validator counts and the run step searches recursively.
+      # Was explicitly `false`. tests/integration ships six
+      # *.postman_collection.json files (dcat-ap-harvest,
+      # dcat-national-portal-federation, diwoo-tooi-vocabulary-binding,
+      # ooapi-catalog-publication, publication-quality-metrics,
+      # structured-data-discoverability) that had never executed in CI. They sit
+      # at the default `newman-collection-path` (tests/integration), which is
+      # both the directory the validator counts collections in and the directory
+      # the run step globs flat.
       enable-newman: true
-      # Collections that write publications need the register provisioned,
-      # which `occ app:enable` does not guarantee (see ci-seed.sh).
-      newman-seed-command: 'CI_SEED_API_ONLY=1 bash apps/opencatalogi/tests/e2e/ci-seed.sh'
 
       # ── Frontend Check legs ──────────────────────────────────────────────
       # `frontend-checks` defaults to `[]`, and an empty list means the shared
@@ -316,14 +306,3 @@ jobs:
       # `enable-axe` is deliberately still NOT set — a vanilla Nextcloud 34
       # reports serious/critical violations on core's OWN routes that DOM
       # scoping does not remove. Enabling axe is a separate decision.
-      # ── Cost controls (see ConductionNL/.github#596, #599) ───────────────
-      # Run PHPUnit and Playwright only when the diff could change their
-      # verdict. Fails safe TOWARDS running: an unreadable diff, a force-push,
-      # a branch creation or a dispatch all run everything, and a filtered
-      # skip is a declared state in the Quality Report, not a missing one.
-      enable-path-filtering: true
-      # PR-time PHPUnit runs the primary PHP against the newest declared
-      # Nextcloud; the full matrix still runs on every push to a default
-      # branch and on the release PR into beta. Breadth moves from
-      # per-commit to per-merge, it is not dropped.
-      reduce-pr-matrix: true

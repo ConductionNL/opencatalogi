@@ -2,7 +2,7 @@ name: Release
 
 on:
   push:
-    branches: [main, beta, development]
+    branches: [main]
   # Lets a human force a release without pushing — the shared workflow already
   # expects this: its skip guard is written `github.event_name != 'push' || …`
   # precisely so a dispatch is "deliberately never skipped … including of a
@@ -10,6 +10,12 @@ on:
   # this repo was one of the three that did not, so the only way to trigger a
   # release here was to push.
   workflow_dispatch:
+    inputs:
+      release-type:
+        description: "beta (main or stableX.Y), rc or stable (stableX.Y only)"
+        required: true
+        type: choice
+        options: [beta, rc, stable]
 
 # Node 24, not the shared workflow's default of 22, and the reason is npm.
 #
@@ -46,28 +52,27 @@ on:
 
 jobs:
   unstable:
-    if: github.ref == 'refs/heads/development'
+    if: github.event_name == 'push'
+    permissions:
+      contents: write
+      pull-requests: write
     uses: ConductionNL/.github/.github/workflows/release.yml@main
     with:
       release-type: unstable
+      branch-model: main
       app-name: opencatalogi
       node-version: "24"
     secrets: inherit
 
-  beta:
-    if: github.ref == 'refs/heads/beta'
+  release:
+    if: github.event_name == 'workflow_dispatch'
+    permissions:
+      contents: write
+      pull-requests: write
     uses: ConductionNL/.github/.github/workflows/release.yml@main
     with:
-      release-type: beta
-      app-name: opencatalogi
-      node-version: "24"
-    secrets: inherit
-
-  stable:
-    if: github.ref == 'refs/heads/main'
-    uses: ConductionNL/.github/.github/workflows/release.yml@main
-    with:
-      release-type: stable
+      release-type: ${{ inputs.release-type }}
+      branch-model: main
       app-name: opencatalogi
       node-version: "24"
     secrets: inherit
