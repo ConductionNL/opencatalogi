@@ -7,8 +7,7 @@
  * root, with it, sits two directories up.
  */
 import { existsSync } from 'node:fs'
-import { dirname, resolve } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { resolve } from 'node:path'
 
 /**
  * The server root holding `occ`, or undefined when this checkout is not inside one.
@@ -16,6 +15,6 @@ import { fileURLToPath } from 'node:url'
  * @return The absolute path of the server root, if there is one.
  */
 export function occCwd(): string | undefined {
-	const root = resolve(dirname(fileURLToPath(import.meta.url)), '../../../..')
+	const root = resolve(__dirname, '../../../..')
 	return existsSync(resolve(root, 'occ')) ? root : undefined
 }
