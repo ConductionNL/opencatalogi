@@ -163,7 +163,7 @@ test('the tour opens on a first visit, stays away once closed, and restarts from
 	).toBeVisible()
 	// The preference is preloaded or read right after boot; on the first visit
 	// the overlay was up well within this.
-	await page.waitForLoadState('networkidle')
+	await page.waitForLoadState('domcontentloaded')
 	await page.waitForTimeout(2000)
 	await expect(tourCard(page)).toHaveCount(0)
 

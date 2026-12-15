@@ -93,6 +93,9 @@ interface InventarislijstInterface {
 	 * @return array<string, mixed> The stored list: version, generatedAt, documentCount, rows.
 	 *
 	 * @spec openspec/specs/woo-transparency/spec.md#requirement-inventarislijst-generation
+	 *
+	 * @contract-shift internal-only — Inventarislijst, in this app, is the only implementer, reached through
+	 *     TransparencyWorkflowServiceInterface::getInventarislijst(); a ConductionNL code search finds no double.
 	 */
 	public function storeInventarislijst(string $batchId): array;
 }//end interface

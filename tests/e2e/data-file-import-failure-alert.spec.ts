@@ -25,6 +25,7 @@ import type { SeededObject } from './workflows/_fixtures.ts'
 import { execFile } from 'node:child_process'
 import { promisify } from 'node:util'
 import { expect, test } from './authenticated-request.ts'
+import { occCwd } from './occ-cwd.ts'
 import { occPrefix } from './shared-instance.ts'
 import { bootApp, navToRoute } from './spec-coverage/_nav.ts'
 import {
@@ -129,7 +130,7 @@ test.describe('a table import that fails', () => {
 				'--stop_after=30s',
 				'OCA\\OpenRegister\\BackgroundJob\\AnnotationNotificationDispatchJob',
 			],
-			{ timeout: 120_000 },
+			{ timeout: 120_000, cwd: occCwd() },
 		)
 
 		// The notification names the table and carries the refused row.
