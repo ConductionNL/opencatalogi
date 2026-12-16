@@ -56,7 +56,7 @@ on:
     #
     # openregister fixed the identical defect on its own copy of this workflow;
     # this matches that.
-    types: [opened, reopened, synchronize]
+    types: [opened, synchronize, reopened, ready_for_review]
     branches: [main, 'stable*']
   workflow_dispatch:
 
@@ -154,9 +154,7 @@ permissions:
 
 jobs:
   quality:
-    if: >-
-      (github.event_name != 'push' || github.event.created != true)
-      && (github.event_name != 'pull_request' || github.head_ref != 'development')
+    if: (github.event_name != 'pull_request' || github.event.pull_request.draft == false) && ((github.event_name != 'push' || github.event.created != true) && (github.event_name != 'pull_request' || github.head_ref != 'development'))
     # Permission CEILING for the called quality pipeline. GitHub statically
     # validates the called workflow's declared job permissions against this
     # grant, even for jobs that are disabled, so capping any of these at
