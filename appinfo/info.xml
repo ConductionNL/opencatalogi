@@ -108,7 +108,7 @@ Doe een [featureverzoek](https://github.com/OpenCatalogi/.github/issues/new/choo
         Same class of defect as openconnector#1173: an App Store listing that
         promises a range the app cannot deliver.
         -->
-        <php min-version="8.3" min-int-size="64"/>
+        <php min-version="8.4" min-int-size="64"/>
         <database min-version="10">pgsql</database>
         <database>sqlite</database>
         <database min-version="8.0">mysql</database>

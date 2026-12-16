@@ -174,8 +174,8 @@ jobs:
     uses: ConductionNL/.github/.github/workflows/quality.yml@main
     with:
       app-name: opencatalogi
-      php-version: "8.3"
-      php-test-versions: '["8.3", "8.4"]'
+      php-version: "8.4"
+      php-test-versions: '["8.4"]'
       # THE LIST IS THE WHOLE DECLARED RANGE. appinfo/info.xml declares
       # <nextcloud min-version="32" max-version="35"/>, so 32, 33, 34 and 35 each
       # get a leg. Adopting NC 34 by REPLACING the list left 32 and 33 advertised
