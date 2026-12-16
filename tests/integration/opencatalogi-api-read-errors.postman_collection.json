@@ -16,9 +16,81 @@
 		{
 			"key": "admin_password",
 			"value": "admin"
+		},
+		{
+			"key": "admin_token",
+			"value": ""
 		}
 	],
 	"item": [
+		{
+			"name": "app password for {{admin_user}}",
+			"protocolProfileBehavior": {
+				"disableCookies": true
+			},
+			"request": {
+				"method": "GET",
+				"header": [
+					{
+						"key": "OCS-APIRequest",
+						"value": "true"
+					},
+					{
+						"key": "Accept",
+						"value": "application/json"
+					}
+				],
+				"url": {
+					"raw": "{{base_url}}/ocs/v2.php/core/getapppassword?format=json",
+					"host": [
+						"{{base_url}}"
+					],
+					"path": [
+						"ocs",
+						"v2.php",
+						"core",
+						"getapppassword"
+					],
+					"query": [
+						{
+							"key": "format",
+							"value": "json"
+						}
+					]
+				},
+				"auth": {
+					"type": "basic",
+					"basic": [
+						{
+							"key": "username",
+							"value": "{{admin_user}}",
+							"type": "string"
+						},
+						{
+							"key": "password",
+							"value": "{{admin_password}}",
+							"type": "string"
+						}
+					]
+				}
+			},
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"type": "text/javascript",
+						"exec": [
+							"pm.test('an app password is issued for {{admin_user}}', function () {",
+							"    pm.response.to.have.status(200);",
+							"    const pw = pm.response.json().ocs.data.apppassword;",
+							"    pm.expect(pw).to.be.a('string').and.not.empty;",
+							"    pm.collectionVariables.set('admin_token', pw);",
+							"});"
+						]
+					}
+				}
+			]
+		},
 		{
 			"name": "case-types unknown id",
 			"protocolProfileBehavior": {
@@ -119,7 +191,7 @@
 						},
 						{
 							"key": "password",
-							"value": "{{admin_password}}",
+							"value": "{{admin_token}}",
 							"type": "string"
 						}
 					]
@@ -203,7 +275,7 @@
 						},
 						{
 							"key": "password",
-							"value": "{{admin_password}}",
+							"value": "{{admin_token}}",
 							"type": "string"
 						}
 					]
@@ -431,7 +503,7 @@
 						},
 						{
 							"key": "password",
-							"value": "{{admin_password}}",
+							"value": "{{admin_token}}",
 							"type": "string"
 						}
 					]
@@ -731,7 +803,7 @@
 						},
 						{
 							"key": "password",
-							"value": "{{admin_password}}",
+							"value": "{{admin_token}}",
 							"type": "string"
 						}
 					]
@@ -779,7 +851,7 @@
 						},
 						{
 							"key": "password",
-							"value": "{{admin_password}}",
+							"value": "{{admin_token}}",
 							"type": "string"
 						}
 					]
@@ -827,7 +899,7 @@
 						},
 						{
 							"key": "password",
-							"value": "{{admin_password}}",
+							"value": "{{admin_token}}",
 							"type": "string"
 						}
 					]
@@ -875,7 +947,7 @@
 						},
 						{
 							"key": "password",
-							"value": "{{admin_password}}",
+							"value": "{{admin_token}}",
 							"type": "string"
 						}
 					]
@@ -890,6 +962,80 @@
 							"pm.test('status 200', () => pm.response.to.have.status(200));",
 							"const b = pm.response.json();",
 							"pm.test('items is an array', () => pm.expect(b.items).to.be.an('array'));"
+						]
+					}
+				}
+			]
+		},
+		{
+			"name": "revoke the app password of {{admin_user}}",
+			"protocolProfileBehavior": {
+				"disableCookies": true
+			},
+			"request": {
+				"method": "DELETE",
+				"header": [
+					{
+						"key": "OCS-APIRequest",
+						"value": "true"
+					},
+					{
+						"key": "Accept",
+						"value": "application/json"
+					}
+				],
+				"url": {
+					"raw": "{{base_url}}/ocs/v2.php/core/apppassword?format=json",
+					"host": [
+						"{{base_url}}"
+					],
+					"path": [
+						"ocs",
+						"v2.php",
+						"core",
+						"apppassword"
+					],
+					"query": [
+						{
+							"key": "format",
+							"value": "json"
+						}
+					]
+				},
+				"auth": {
+					"type": "basic",
+					"basic": [
+						{
+							"key": "username",
+							"value": "{{admin_user}}",
+							"type": "string"
+						},
+						{
+							"key": "password",
+							"value": "{{admin_token}}",
+							"type": "string"
+						}
+					]
+				}
+			},
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"type": "text/javascript",
+						"exec": [
+							"pm.test('the app password is revoked', function () {",
+							"    pm.response.to.have.status(200);",
+							"});",
+							"pm.test(\"the body has the recorded shape\", function () {",
+							"    if (pm.response.code !== 200) { return; }",
+							"    const b = pm.response.json();",
+							"    pm.expect(b.ocs.meta).to.be.an('object');",
+							"    pm.expect(b.ocs.meta.status).to.eql(\"ok\");",
+							"    pm.expect(b.ocs.meta.statuscode).to.eql(200);",
+							"    pm.expect(b.ocs.meta.message).to.be.a('string').and.not.empty;",
+							"    pm.expect(b.ocs.data).to.be.an(\"array\");",
+							"});"
 						]
 					}
 				}
