@@ -361,7 +361,7 @@ class StandardsVersionService implements StandardsVersionServiceInterface {
 	 */
 	private function publishedVersion(string $url, callable $parse): ?string {
 		$key = 'published_' . md5($url);
-		$cached = $this->cache?->get($key);
+		$cached = $this->cached(key: $key);
 		if ($cached === self::UNREADABLE) {
 			return null;
 		}
@@ -370,20 +370,44 @@ class StandardsVersionService implements StandardsVersionServiceInterface {
 			return $cached;
 		}
 
-		$version = null;
 		$body = $this->fetch(url: $url);
+		$version = null;
 		if ($body !== null) {
 			$version = $parse($body);
 		}
 
+		$this->remember(key: $key, version: $version);
+
+		return $version;
+	}//end publishedVersion()
+
+	/**
+	 * The cached value under a key, null when there is no cache or nothing under it.
+	 *
+	 * @param string $key The cache key.
+	 *
+	 * @return mixed The cached value.
+	 */
+	private function cached(string $key): mixed {
+		return $this->cache?->get($key);
+	}//end cached()
+
+	/**
+	 * Cache a read version, or the fact that it was unreadable (for a shorter time).
+	 *
+	 * @param string      $key     The cache key.
+	 * @param string|null $version The version, null when unreadable.
+	 *
+	 * @return void
+	 */
+	private function remember(string $key, ?string $version): void {
 		if ($version === null) {
 			$this->cache?->set($key, self::UNREADABLE, self::CACHE_TTL_UNREADABLE_SECONDS);
-			return null;
+			return;
 		}
 
 		$this->cache?->set($key, $version, self::CACHE_TTL_SECONDS);
-		return $version;
-	}//end publishedVersion()
+	}//end remember()
 
 	/**
 	 * Build the comparison result for one standard.

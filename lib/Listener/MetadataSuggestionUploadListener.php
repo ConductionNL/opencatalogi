@@ -87,11 +87,7 @@ class MetadataSuggestionUploadListener implements IEventListener {
 	public function handle(Event $event): void {
 		// OpenRegister may be absent, so its event is named, not imported; asking for the methods
 		// keeps a renamed or reshaped event from being read as one.
-		if (is_a($event, self::FILE_ADDED_EVENT) === false
-			|| method_exists($event, 'getData') === false
-			|| method_exists($event, 'getObjectUuid') === false
-			|| method_exists($event, 'getFileId') === false
-		) {
+		if ($this->isFileAddedEvent(event: $event) === false) {
 			return;
 		}
 
@@ -106,6 +102,20 @@ class MetadataSuggestionUploadListener implements IEventListener {
 		}
 
 	}//end handle()
+
+	/**
+	 * Whether the event is OpenRegister's file-added event, with the methods this listener reads.
+	 *
+	 * @param Event $event The event.
+	 *
+	 * @return bool True when it can be read as one.
+	 */
+	private function isFileAddedEvent(Event $event): bool {
+		return is_a($event, self::FILE_ADDED_EVENT) === true
+			&& method_exists($event, 'getData') === true
+			&& method_exists($event, 'getObjectUuid') === true
+			&& method_exists($event, 'getFileId') === true;
+	}//end isFileAddedEvent()
 
 	/**
 	 * Queue the job when the file went to a publication, an editor added it and Hermiq can be asked.
@@ -126,12 +136,23 @@ class MetadataSuggestionUploadListener implements IEventListener {
 		}
 
 		$userId = (string)($this->userSession->getUser()?->getUID() ?? '');
-		if ($userId === '' || $this->uploads->isAvailable() === false) {
+		if ($this->canAsk(userId: $userId) === false) {
 			return;
 		}
 
 		$this->queue->queueHermiqForFile(register: $register, schema: $schema, id: $uuid, fileId: $fileId, userId: $userId);
 	}//end queueFor()
+
+	/**
+	 * Whether an editor is signed in and Hermiq can be asked.
+	 *
+	 * @param string $userId The signed-in user, '' for none.
+	 *
+	 * @return bool True when suggestions can be queued.
+	 */
+	private function canAsk(string $userId): bool {
+		return $userId !== '' && $this->uploads->isAvailable() === true;
+	}//end canAsk()
 
 	/**
 	 * Whether the object is in the publication register and is no suggestion or catalogue.
