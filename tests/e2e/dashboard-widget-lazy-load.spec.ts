@@ -56,8 +56,11 @@ async function heavyRequests(page: Page, ready: () => ReturnType<Page['locator']
 	})
 	await page.goto('/index.php/apps/dashboard/', { waitUntil: 'domcontentloaded' })
 	await expect(ready()).toBeVisible({ timeout: 30_000 })
-	// Give a deferred import the time it would need to start.
-	await page.waitForLoadState('networkidle')
+	// Give a deferred import the time it would need to start. Not
+	// `networkidle`: Nextcloud's notification poll keeps the network busy,
+	// so it never settles (ADR-074 rule 4).
+	await page.waitForLoadState('load')
+	await page.waitForTimeout(3_000)
 	return seen
 }
 
