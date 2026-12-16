@@ -50,6 +50,7 @@ export function announceObjectCreated({ register, schema, object }) {
  * @param {string|number|object|null} ref - The reference
  * @param {Array<object>} list - The loaded registers or schemas
  * @return {string} The slug, the reference itself, or ''
+ * @spec openspec/specs/first-time-onboarding/spec.md#requirement-walkthrough-auto-starts-on-a-users-first-visit-and-teaches-the-publishing-journey-onb-003
  */
 export function slugOf(ref, list) {
 	if (ref && typeof ref === 'object') {
