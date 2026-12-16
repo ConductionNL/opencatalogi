@@ -10765,16 +10765,16 @@
         },
         {
             "name": "symfony/cache",
-            "version": "v7.4.26",
+            "version": "v7.4.27",
             "source": {
                 "type": "git",
                 "url": "https://github.com/symfony/cache.git",
-                "reference": "062a3bf80ed2ac44f837e164549c731fb1769c86"
+                "reference": "3c9eab0b094f9eb899272342fc7cef9be2593427"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/symfony/cache/zipball/062a3bf80ed2ac44f837e164549c731fb1769c86",
-                "reference": "062a3bf80ed2ac44f837e164549c731fb1769c86",
+                "url": "https://api.github.com/repos/symfony/cache/zipball/3c9eab0b094f9eb899272342fc7cef9be2593427",
+                "reference": "3c9eab0b094f9eb899272342fc7cef9be2593427",
                 "shasum": ""
             },
             "require": {
@@ -10844,7 +10844,7 @@
                 "psr6"
             ],
             "support": {
-                "source": "https://github.com/symfony/cache/tree/v7.4.26"
+                "source": "https://github.com/symfony/cache/tree/v7.4.27"
             },
             "funding": [
                 {
@@ -10864,7 +10864,7 @@
                     "type": "tidelift"
                 }
             ],
-            "time": "2026-12-10T10:32:46+00:00"
+            "time": "2026-12-16T07:05:10+00:00"
         },
         {
             "name": "symfony/cache-contracts",
