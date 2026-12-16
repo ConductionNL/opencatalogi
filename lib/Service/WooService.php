@@ -1225,7 +1225,11 @@ class WooService implements TransparencyWorkflowServiceInterface {
 			throw new RuntimeException('Batch not found: ' . $batchId);
 		}
 
-		$stored = $this->storedInventoryList(batch: $batch);
+		// OpenRegister may hand a stored JSON string back decoded.
+		$stored = ($batch['inventoryList'] ?? null);
+		if (is_string($stored) === true) {
+			$stored = json_decode($stored, true);
+		}
 
 		if (is_array($stored) === true && ($stored['rows'] ?? null) === $payload['rows']) {
 			return $stored;
@@ -1244,20 +1248,4 @@ class WooService implements TransparencyWorkflowServiceInterface {
 
 		return $list;
 	}//end storeInventoryList()
-
-	/**
-	 * The inventory list stored on a batch; OpenRegister may hand a stored JSON string back decoded.
-	 *
-	 * @param array<string, mixed> $batch The batch.
-	 *
-	 * @return mixed The stored list, null when none.
-	 */
-	private function storedInventoryList(array $batch): mixed {
-		$stored = ($batch['inventoryList'] ?? null);
-		if (is_string($stored) === true) {
-			return json_decode($stored, true);
-		}
-
-		return $stored;
-	}//end storedInventoryList()
 }//end class
