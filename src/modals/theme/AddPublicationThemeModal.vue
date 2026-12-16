@@ -2,6 +2,7 @@
 import { navigationStore, objectStore } from '../../store/store.js'
 </script>
 
+<!-- @dialog-shell exclude: still renders NcDialog/NcModal itself; moves to CnDialog after the release freeze (openspec dialogs-move-to-cndialog). -->
 <template>
 	<NcModal
 		v-if="navigationStore.modal === 'addPublicationTheme'"

@@ -1,0 +1,18 @@
+{
+	"components": {
+		"schemas": {
+			"catalog": {
+				"properties": {
+					"tableLayout": {
+						"type": "string",
+						"title": "Table layout",
+						"description": "Which columns the catalogue's publications table shows. Without a choice, a catalogue whose schemas have a publication date shows name, status, files and updated, and any other catalogue name, summary and updated.",
+						"x-notes": "REQ-PSI-002. `publications` takes the columns of the manifest's publicationPairConfig, `simple` those of otherPairConfig; unset, CatalogPublicationsIndex picks `publications` for a catalogue with a schema that has publicationDate/publicatiedatum.",
+						"enum": ["publications", "simple"],
+						"facetable": false
+					}
+				}
+			}
+		}
+	}
+}

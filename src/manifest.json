@@ -21,25 +21,10 @@
 				"display": "cards",
 				"optionsSource": "datasets",
 				"configKey": "demo_dataset",
+				"loadAction": "load-demo-data",
 				"title": "Load example data?",
 				"required": false,
-				"body": "Example data fills the lists, detail pages and dashboards so you can see the app working straight away. Pick \"None\" on a production install."
-			},
-			{
-				"id": "load-demo-data",
-				"type": "run-action",
-				"action": "load-demo-data",
-				"title": "Load the example data",
-				"required": false,
-				"body": "Loads what you picked. The data is obviously sample data, it is safe to run more than once, and you can delete it afterwards."
-			},
-			{
-				"id": "config-check",
-				"type": "run-action",
-				"action": "reload-settings",
-				"title": "Publishing prerequisites",
-				"required": true,
-				"body": "OpenCatalogi publishes from OpenRegister. The catalog, publication and listing registers are configured automatically on install, so this step just verifies them. If OpenRegister was enabled after OpenCatalogi, running this re-imports the configuration."
+				"body": "Example data fills the lists, detail pages and dashboards so you can see the app working straight away. Each card has its own Load button. Pick \"None\" on a production install."
 			},
 			{
 				"id": "catalog-scope",
@@ -110,60 +95,25 @@
 						"placement": "center",
 						"sinceVersion": "2.4.0",
 						"title": "Welcome to OpenCatalogi",
-						"body": "Let's walk the publishing journey together, from an empty install to a catalog the world can discover. You'll create each record yourself, in your own workspace.",
+						"body": "This tour shows the daily work: adding publications, editing them, and publishing or depublishing them.",
 						"target": {
 							"kind": "page",
-							"ref": "Catalogs"
+							"ref": "Publications"
 						},
 						"advanceOn": {
 							"type": "manual"
 						}
 					},
 					{
-						"id": "go-catalogs",
-						"sinceVersion": "2.4.0",
+						"id": "open-catalog",
+						"sinceVersion": "2.5.0",
 						"placement": "right",
-						"body": "Everything you publish lives in a catalog. Open Catalogs from the menu.",
-						"task": "Open Catalogs",
+						"allowManualNext": true,
+						"body": "Your publications are kept in catalogs. Open one from the menu.",
+						"task": "Open a catalog",
 						"target": {
 							"kind": "nav-item",
-							"ref": "Catalogs"
-						},
-						"advanceOn": {
-							"type": "route-match",
-							"route": "Catalogs"
-						}
-					},
-					{
-						"id": "create-catalog",
-						"sinceVersion": "2.4.0",
-						"placement": "bottom",
-						"allowManualNext": true,
-						"body": "Create your first catalog. It's the container your publications will live in.",
-						"task": "Create your first catalog",
-						"target": {
-							"kind": "element",
-							"ref": "index-add"
-						},
-						"advanceOn": {
-							"type": "object-created",
-							"register": "publication",
-							"schema": "catalog",
-							"capture": {
-								"catalogId": ":id"
-							}
-						}
-					},
-					{
-						"id": "open-catalog",
-						"sinceVersion": "2.4.0",
-						"placement": "bottom",
-						"allowManualNext": true,
-						"body": "Open the catalog you just created to manage what it publishes. Its publications open inside it.",
-						"task": "Open your catalog and view its Publications",
-						"target": {
-							"kind": "page",
-							"ref": "CatalogDetail"
+							"ref": "Publications"
 						},
 						"advanceOn": {
 							"type": "route-match",
@@ -175,7 +125,7 @@
 						"sinceVersion": "2.4.0",
 						"placement": "bottom",
 						"allowManualNext": true,
-						"body": "A publication is a single thing you make open: a document, dataset or record. Add your first one.",
+						"body": "A publication is one thing you make public, such as a decision or a report, together with its documents. Add one.",
 						"task": "Add a publication",
 						"target": {
 							"kind": "element",
@@ -183,52 +133,48 @@
 						},
 						"advanceOn": {
 							"type": "object-created",
-							"register": "publication",
-							"schema": "publication",
 							"capture": {
 								"publicationId": ":id"
 							}
 						}
 					},
 					{
-						"id": "publish",
-						"sinceVersion": "2.4.0",
-						"placement": "auto",
-						"allowManualNext": true,
-						"title": "Publishing is access-controlled",
-						"body": "OpenCatalogi has no separate 'publish' switch. Visibility is governed by schema-RBAC and the catalog's scope. Grant the public (or a group) read access on the publication schema, within the catalog scope you chose, and the publication becomes discoverable.",
+						"id": "edit-publication",
+						"sinceVersion": "2.5.0",
+						"placement": "bottom",
+						"title": "Editing and deleting",
+						"body": "Each row is an item in this catalog, such as a publication. Click it to open and edit it. Its menu also has Edit and Delete.",
 						"target": {
-							"kind": "page",
-							"ref": "Publications"
+							"kind": "selector",
+							"selector": "[data-testid=\"cn-object-row\"], .cn-object-card"
 						},
 						"advanceOn": {
 							"type": "manual"
 						}
 					},
 					{
-						"id": "discover",
-						"sinceVersion": "2.4.0",
-						"placement": "right",
-						"body": "Published catalogs are found through the Directory, both your own and federated ones. Open it to see the discovery side.",
-						"task": "Open the Directory",
+						"id": "publish",
+						"sinceVersion": "2.5.0",
+						"placement": "bottom",
+						"title": "Publishing and depublishing",
+						"body": "Publish makes a publication public, now or from a date you choose. Depublish takes it offline again. Both are in a publication's menu, and in the bar that appears when you select several publications.",
 						"target": {
-							"kind": "nav-item",
-							"ref": "Directory"
+							"kind": "selector",
+							"selector": "[data-testid=\"cn-object-row\"], .cn-object-card"
 						},
 						"advanceOn": {
-							"type": "route-match",
-							"route": "Directory"
+							"type": "manual"
 						}
 					},
 					{
-						"id": "see-flows",
-						"sinceVersion": "1.1.0",
-						"placement": "right",
+						"id": "flows",
+						"sinceVersion": "2.6.0",
 						"optional": true,
+						"placement": "right",
 						"allowManualNext": true,
-						"title": "Where the automation lives",
-						"body": "Flows are what happens without anyone clicking: a reminder before a deadline passes, a confirmation sent on submission. This is where you read and edit them. Nothing to build now.",
-						"task": "Open Flows in the menu",
+						"title": "Automate with flows",
+						"body": "Flows do work for you when something happens, such as when a publication is published. You find them under Advanced at the bottom of the menu.",
+						"task": "Open Flows, or go on",
 						"target": {
 							"kind": "nav-item",
 							"ref": "Flows"
@@ -243,7 +189,7 @@
 						"sinceVersion": "2.4.0",
 						"placement": "center",
 						"title": "You're publishing",
-						"body": "That is the full loop: catalog, publication, schema-RBAC publishing, discovery. Published catalogs are harvested as DCAT-AP, so registers and portals re-list them automatically.",
+						"body": "That is the daily work. The documentation covers the rest.",
 						"task": "Open the documentation to keep going",
 						"target": {
 							"kind": "nav-item",
@@ -377,13 +323,6 @@
 					"icon": "Folder",
 					"route": "Directory",
 					"order": 97
-				},
-				{
-					"id": "SettingsMenu",
-					"label": "Settings",
-					"icon": "CogOutline",
-					"action": "user-settings",
-					"order": 99
 				}
 			]
 		},
@@ -392,7 +331,7 @@
 			"label": "Documentation",
 			"icon": "BookOpenVariantOutline",
 			"href": "https://opencatalogi.conduction.nl",
-			"section": "footer",
+			"section": "settings",
 			"order": 90
 		},
 		{
@@ -400,7 +339,7 @@
 			"label": "Store",
 			"icon": "StoreOutline",
 			"route": "Store",
-			"section": "footer",
+			"section": "settings",
 			"order": 92
 		},
 		{
@@ -408,7 +347,7 @@
 			"label": "Reports",
 			"icon": "ChartBoxOutline",
 			"route": "Reports",
-			"section": "footer",
+			"section": "settings",
 			"order": 95
 		},
 		{
@@ -416,17 +355,8 @@
 			"label": "Features & roadmap",
 			"icon": "MapMarkerPath",
 			"route": "FeaturesRoadmap",
-			"section": "footer",
+			"section": "settings",
 			"order": 100
-		},
-		{
-			"id": "RestartTutorial",
-			"label": "Restart tutorial",
-			"icon": "PlayCircleOutline",
-			"action": "replay-walkthrough",
-			"tourId": "opencatalogi:getting-started",
-			"section": "footer",
-			"order": 105
 		},
 		{
 			"id": "FlowsMenu",
@@ -434,7 +364,7 @@
 			"icon": "Sitemap",
 			"route": "Flows",
 			"section": "settings",
-			"order": 96
+			"order": 101
 		}
 	],
 	"pages": [
@@ -522,21 +452,297 @@
 		{
 			"id": "Publications",
 			"route": "/publications/:catalogSlug",
-			"type": "index",
+			"type": "custom",
+			"component": "CatalogPublicationsIndex",
 			"title": "Publications",
-			"_note": "The `filter: { catalog: @route.catalogSlug }` clause used to sit here, but the publication schema declares NO `catalog` property (see openregister schemas/1) — publications are catalog-scoped structurally via the catalog's own `registers`/`schemas` arrays, exactly like the /api/federation/publications endpoint resolves them. With the filter active every publication was dropped by the OpenRegister query and the page rendered empty even after successful create. KNOWN LIMITATION (WOO-527b tracking): with the filter removed the page shows publications across ALL catalogs, not scoped to `:catalogSlug`. Two fix paths, both out-of-scope here — (1) grow the publication schema an explicit `catalog` FK so a schema-supported filter can be reinstated, or (2) rehost the page on the bespoke `/api/{catalogSlug}` endpoint (which already resolves the same scope correctly). Neither the current manifest resolvers (`@resolve:catalog_register`, `@resolve:catalog_schema`, `@resolve:listing_register`, `@resolve:woo_register`) target per-catalog publication registers, so the `@resolve` route also needs a new resolver.",
+			"_note": "Lists the publications of the catalog named by `:catalogSlug`, scoped like the backend's `/api/{catalogSlug}`: the catalog's numeric `registers` × `schemas` (slugs and free text in those arrays are ignored). A publication carries no catalog property, so the scope cannot be a manifest `filter`, and a type:\"index\" page lists exactly one register + schema. CatalogPublicationsIndex resolves the catalog by slug and renders CnIndexPage over all of its pairs at once: the list comes from `/api/{catalogSlug}` through CnIndexPage's `collectionUrl`, newest first, while `register`/`schema` below name the page's own pair (the publication pair, which drives the columns, Add and the form). It shows an empty state for an unknown slug and for a catalog without numeric registers or schemas. A row click selects the row and opens no page (PTD-001): PublicationDetail and CatalogObjectDetail are not linked from this list in this release. Edit opens every row in the app's object modal (viewObject), with its Properties, Metadata and Files tabs; save, copy and delete go to their own pair. There is no View action: it opened the same modal as Edit, so `showViewAction` is off and no `builtin:view` is placed. A row whose `@self` register or schema is not numeric opens in CnIndexPage's form. `sidebar` turns on CnIndexPage's search, filter and columns sidebar. Config for a catalog WITHOUT the publication pair goes in `otherPairConfig`, applied only then: its Name, Summary and Updated columns replace the every-scalar-property default, and the other properties stay available in the sidebar's Columns tab. The COLUMNS of either config follow the catalog's `tableLayout` (REQ-PSI-002): `publications` takes the columns of `publicationPairConfig`, `simple` those of `otherPairConfig`, and the actions stay the page pair's; unset, a catalog with a schema that has a publication date (every Woo schema) takes `publications`; the layout and the status follow the schemas' dates alone, whatever the schema. Status is an object column so it is labelled and only sorts where the page's schema has a `status` property. `actionToggles` is flattened onto CnIndexPage the way CnPageRenderer does for type:\"index\" pages, and `documentationUrl` is passed through. Config that only fits the publication schema, such as `columns` and `actions` with a publication handler, goes in `publicationPairConfig`, applied when the page's pair is the publication pair; its custom actions show on the rows that have a status, those of a schema with a publication date. Mass export and import stay off because they would cover the page's own pair only. SORT: newest first by default, on every pair; `_uuid` is a hidden tie-break so equal timestamps page stably in the default view (a header click replaces it with a single key). COLUMNS: Name, Status, Files, Updated, the set the list had before the CnIndexPage migration. Name is `@self.name`, which every schema has. Files counts `@self.files` (file IDs) with the library's `count` formatter; it is not sortable. Metadata columns use `@self.<field>` keys because OpenRegister sorts on those and ignores a bare `created`. BULK: the `bulkActions` of either pair config name handlers in the app's handler map; the page calls them with the selected rows and the action's own `props` (`openSelectionDialog` opens the mass dialog `props.dialog` names), and reloads the list and clears the selection when that dialog closes. The bulk actions follow `showDeleteAction`: off, they are hidden. Publish and Depublish are in both configs, because they work on any schema with a publication date (`publicationDate`, else `publicatiedatum`) or a depublication date (`depublicationDate`, else `depublicatiedatum`); the bar offers each only while a selected row can be published or depublished. PUBLISH/DEPUBLISH ROW ACTIONS: a row action whose handler is `openSelectionDialog` opens that dialog on its own row, on a row of any schema, and shows only where it applies: Publish on a row not yet published, Depublish on a published or scheduled one; the list reloads when the dialog closes, and the selection stays.",
 			"config": {
-				"register": "publication",
-				"schema": "publication",
+				"register": "@resolve:publication_register",
+				"schema": "@resolve:publication_schema",
+				"sortKeys": [
+					{
+						"key": "@self.created",
+						"order": "desc"
+					},
+					{
+						"key": "_uuid",
+						"order": "asc"
+					}
+				],
+				"sortKey": "@self.created",
+				"sortOrder": "desc",
+				"publicationPairConfig": {
+					"columns": [
+						{
+							"key": "@self.name",
+							"label": "Name",
+							"filterField": "@self.name",
+							"sortable": true
+						},
+						{
+							"key": "status",
+							"label": "Status",
+							"filterField": "_status",
+							"enum": ["concept", "scheduled", "published", "depublished", "invalid"]
+						},
+						{
+							"key": "@self.files",
+							"label": "Files",
+							"formatter": "count",
+							"formatterOptions": {
+								"zero": "0"
+							}
+						},
+						{
+							"key": "@self.updated",
+							"label": "Updated",
+							"filterField": "@self.updated",
+							"format": "date-time",
+							"sortable": true
+						}
+					],
+					"actions": [
+						"builtin:edit",
+						{
+							"id": "file-list",
+							"label": "File list",
+							"icon": "FormatListBulleted",
+							"handler": "openPublicationFiles"
+						},
+						{
+							"id": "publish",
+							"label": "Publish",
+							"icon": "Publish",
+							"handler": "openSelectionDialog",
+							"props": {
+								"dialog": "massPublishObjects"
+							}
+						},
+						{
+							"id": "depublish",
+							"label": "Depublish",
+							"icon": "PublishOff",
+							"handler": "openSelectionDialog",
+							"props": {
+								"dialog": "massDepublishObjects"
+							}
+						},
+						"builtin:copy",
+						"builtin:delete"
+					],
+					"bulkActions": [
+						{
+							"id": "publish",
+							"label": "Publish",
+							"icon": "Publish",
+							"handler": "openSelectionDialog",
+							"props": {
+								"dialog": "massPublishObjects"
+							}
+						},
+						{
+							"id": "depublish",
+							"label": "Depublish",
+							"icon": "PublishOff",
+							"handler": "openSelectionDialog",
+							"props": {
+								"dialog": "massDepublishObjects"
+							}
+						},
+						{
+							"id": "lock",
+							"label": "Lock",
+							"icon": "Lock",
+							"handler": "openSelectionDialog",
+							"props": {
+								"dialog": "massLockObjects"
+							}
+						},
+						{
+							"id": "unlock",
+							"label": "Unlock",
+							"icon": "LockOpen",
+							"handler": "openSelectionDialog",
+							"props": {
+								"dialog": "massUnlockObjects"
+							}
+						},
+						{
+							"id": "validate",
+							"label": "Validate",
+							"icon": "CheckDecagram",
+							"handler": "openSelectionDialog",
+							"props": {
+								"dialog": "massValidateObjects"
+							}
+						},
+						{
+							"id": "merge",
+							"label": "Merge",
+							"icon": "CallMerge",
+							"handler": "openPublicationMerge"
+						},
+						{
+							"id": "migrate",
+							"label": "Migrate",
+							"icon": "DatabaseArrowRight",
+							"handler": "openPublicationMigration"
+						}
+					]
+				},
 				"actionToggles": {
 					"showAdd": true,
+					"showViewAction": false,
 					"showEditAction": true,
 					"showCopyAction": true,
 					"showDeleteAction": true,
 					"showViewToggle": true,
-					"selectable": true
+					"selectable": true,
+					"showMassExport": false,
+					"showMassImport": false
+				},
+				"inlineSearch": true,
+				"showCountWithSearch": true,
+				"emptyText": "No publications found",
+				"otherPairConfig": {
+					"columns": [
+						{
+							"key": "@self.name",
+							"label": "Name",
+							"filterField": "@self.name",
+							"sortable": true
+						},
+						{
+							"key": "@self.summary",
+							"label": "Summary",
+							"sortable": true
+						},
+						{
+							"key": "@self.updated",
+							"label": "Updated",
+							"filterField": "@self.updated",
+							"format": "date-time",
+							"sortable": true
+						}
+					],
+					"actions": [
+						"builtin:edit",
+						{
+							"id": "publish",
+							"label": "Publish",
+							"icon": "Publish",
+							"handler": "openSelectionDialog",
+							"props": {
+								"dialog": "massPublishObjects"
+							}
+						},
+						{
+							"id": "depublish",
+							"label": "Depublish",
+							"icon": "PublishOff",
+							"handler": "openSelectionDialog",
+							"props": {
+								"dialog": "massDepublishObjects"
+							}
+						},
+						"builtin:copy",
+						"builtin:delete"
+					],
+					"bulkActions": [
+						{
+							"id": "publish",
+							"label": "Publish",
+							"icon": "Publish",
+							"handler": "openSelectionDialog",
+							"props": {
+								"dialog": "massPublishObjects"
+							}
+						},
+						{
+							"id": "depublish",
+							"label": "Depublish",
+							"icon": "PublishOff",
+							"handler": "openSelectionDialog",
+							"props": {
+								"dialog": "massDepublishObjects"
+							}
+						}
+					]
+				},
+				"sidebar": {
+					"enabled": true,
+					"showMetadata": true
 				},
 				"documentationUrl": "https://opencatalogi.conduction.nl"
+			}
+		},
+		{
+			"id": "CatalogObjectDetail",
+			"route": "/publications/:catalogSlug/:register/:schema/:id",
+			"type": "detail",
+			"title": "Details",
+			"_note": "Generic detail page for an object of any schema in a catalog other than the publication schema, e.g. a harvested publiccode component in the Componenten catalog. Not linked from CatalogPublicationsIndex in this release (PTD-001); it opens by its URL. Register and schema come from the route. The Data card is read-only because its inline editor cannot edit free-form object properties such as publiccode's per-language `description` (it would write back a string); edits go through the header Edit button, whose form renders those properties with their schema `widget`. Related lists the object's references; the audit trail lives in the sidebar.",
+			"config": {
+				"register": "@route.register",
+				"schema": "@route.schema",
+				"idParam": "@route.id",
+				"notFoundRoute": {
+					"name": "Publications"
+				},
+				"notFoundRouteLabel": "Publications",
+				"documentationUrl": "https://opencatalogi.conduction.nl",
+				"widgets": [
+					{
+						"id": "object-data",
+						"type": "data",
+						"title": "Data",
+						"icon": "FileDocument",
+						"content": {
+							"columns": 2,
+							"editable": false
+						}
+					},
+					{
+						"id": "object-related",
+						"type": "related",
+						"title": "Related",
+						"icon": "LinkVariant"
+					}
+				],
+				"layout": [
+					{
+						"id": "1",
+						"widgetId": "object-data",
+						"gridX": 0,
+						"gridY": 0,
+						"gridWidth": 12,
+						"gridHeight": 10
+					},
+					{
+						"id": "2",
+						"widgetId": "object-related",
+						"gridX": 0,
+						"gridY": 10,
+						"gridWidth": 12,
+						"gridHeight": 4
+					}
+				],
+				"sidebar": {
+					"enabled": true,
+					"showMetadata": true,
+					"tabs": [
+						{
+							"id": "audit",
+							"label": "History",
+							"icon": "History",
+							"widgets": [
+								{
+									"type": "audit"
+								}
+							]
+						}
+					]
+				}
 			}
 		},
 		{
@@ -549,6 +755,10 @@
 				"register": "publication",
 				"schema": "publication",
 				"idParam": "@route.id",
+				"notFoundRoute": {
+					"name": "Publications"
+				},
+				"notFoundRouteLabel": "Publications",
 				"documentationUrl": "https://opencatalogi.conduction.nl",
 				"widgets": [
 					{
@@ -564,6 +774,7 @@
 								"description",
 								"publicationDate",
 								"depublicationDate",
+								"wooCategory",
 								"status"
 							],
 							"overrides": {
@@ -648,10 +859,12 @@
 					},
 					{
 						"id": "pub-files",
-						"type": "integration",
-						"integrationId": "files",
+						"type": "publication-attachments",
 						"title": "Attachments",
-						"icon": "FolderOutline"
+						"icon": "FolderOutline",
+						"content": {
+							"maxDisplay": 100
+						}
 					},
 					{
 						"id": "pub-photos",
@@ -666,6 +879,47 @@
 						"integrationId": "bookmarks",
 						"title": "Links",
 						"icon": "LinkVariant"
+					},
+					{
+						"id": "pub-announce",
+						"type": "national-announce",
+						"title": "Official notice",
+						"icon": "Bullhorn"
+					},
+					{
+						"id": "pub-plooi",
+						"type": "data",
+						"title": "PLOOI delivery",
+						"icon": "Bullhorn",
+						"content": {
+							"columns": 2,
+							"include": [
+								"plooiStatus",
+								"plooiDeliveredAt",
+								"plooiIdentifier",
+								"plooiReason"
+							],
+							"overrides": {
+								"plooiStatus": {
+									"editable": false
+								},
+								"plooiDeliveredAt": {
+									"editable": false
+								},
+								"plooiIdentifier": {
+									"editable": false
+								},
+								"plooiReason": {
+									"editable": false
+								}
+							}
+						}
+					},
+					{
+						"id": "pub-visibility",
+						"type": "publication-visibility",
+						"title": "Publication status",
+						"icon": "EyeOutline"
 					}
 				],
 				"layout": [
@@ -732,6 +986,30 @@
 						"gridY": 15,
 						"gridWidth": 6,
 						"gridHeight": 4
+					},
+					{
+						"id": "10",
+						"widgetId": "pub-announce",
+						"gridX": 0,
+						"gridY": 19,
+						"gridWidth": 12,
+						"gridHeight": 4
+					},
+					{
+						"id": "11",
+						"widgetId": "pub-plooi",
+						"gridX": 0,
+						"gridY": 23,
+						"gridWidth": 12,
+						"gridHeight": 3
+					},
+					{
+						"id": "12",
+						"widgetId": "pub-visibility",
+						"gridX": 0,
+						"gridY": 26,
+						"gridWidth": 12,
+						"gridHeight": 3
 					}
 				],
 				"lifecycleActions": {

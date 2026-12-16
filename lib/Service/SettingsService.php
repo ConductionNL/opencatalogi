@@ -35,8 +35,12 @@
 
 namespace OCA\OpenCatalogi\Service;
 
-use OC_App;
-use OCA\OpenCatalogi\AppInfo\Application;
+use DateTimeImmutable;
+use DateTimeZone;
+use OCA\OpenCatalogi\Contract\AppIdentity;
+use OCA\OpenCatalogi\Contract\SettingsServiceInterface;
+use OCA\OpenCatalogi\Service\Publication\NationalIndexService;
+use OCA\OpenCatalogi\Settings\OpenCatalogiAdmin;
 use OCP\App\IAppManager;
 use OCP\IAppConfig;
 use Psr\Container\ContainerInterface;
@@ -75,8 +79,9 @@ use RuntimeException;
  * configuration vs sync options), which is out of scope for this change.
  *
  * @SuppressWarnings(PHPMD.CouplingBetweenObjects)
+ * @SuppressWarnings(PHPMD.TooManyMethods) Object type configuration is split into small private steps to stay under the unit limits.
  */
-class SettingsService {
+class SettingsService implements SettingsServiceInterface {
 
 	/**
 	 * The OpenRegister register the shared organisation projection lives on.
@@ -96,33 +101,113 @@ class SettingsService {
 	private const SHARED_ORGANISATION_SCHEMA = 'nc-organisation';
 
 	/**
-	 * Minimum allowed federation sync interval in seconds (15 minutes).
+	 * Object types whose config keys are `<type>_source`, `<type>_schema` and `<type>_register`,
+	 * with the schema slug equal to the type.
 	 *
-	 * The interval bounds live here rather than on the cron job because this is
-	 * the class that PUBLISHES them (getSyncOptions) and ENFORCES them
-	 * (updateSyncOptions clamps a submitted value against them). Holding them on
-	 * DirectorySync meant a service referenced a cron class purely to read three
-	 * numbers — which pushed this class over PHPMD's coupling threshold — and
-	 * left the same clamp expressed in two places. DirectorySync now aliases
-	 * these, so `self::MIN_INTERVAL_SECONDS` still resolves.
-	 *
-	 * @var integer
+	 * 'publication' resolves publication_register/publication_schema for retention
+	 * evaluation (RET-005). 'document' was retired: attachments are files on the
+	 * publication. 'organization' is absent because its schema is OpenRegister's
+	 * `nc-organisation` projection, resolved by resolveSharedOrganisationConfiguration().
 	 */
-	public const MIN_INTERVAL_SECONDS = 900;
+	private const OBJECT_TYPES = [
+		'catalog',
+		'listing',
+		'publication',
+		'theme',
+		'glossary',
+	];
 
 	/**
-	 * Maximum allowed federation sync interval in seconds (24 hours).
+	 * OOAPI types (OOAPI-003/OOAPI-010): config prefix => schema slug.
 	 *
-	 * @var integer
+	 * The course/program/offering schemas live in the shared publication register
+	 * (a register.d fragment, ADR-037). The OOAPI-010 config prefixes differ from
+	 * the slugs, hence the map.
 	 */
-	public const MAX_INTERVAL_SECONDS = 86400;
+	private const OOAPI_TYPE_MAP = [
+		'ooapi_courses' => 'course',
+		'ooapi_programs' => 'program',
+		'ooapi_offerings' => 'offering',
+	];
 
 	/**
-	 * Default federation sync interval in seconds (1 hour).
+	 * Schemas in the shared publication register whose config keys differ from their
+	 * slugs, grouped with the register key a group writes first (or null).
 	 *
-	 * @var integer
+	 * An unset key makes the matching controller answer 503: an unconfigured
+	 * capability is refused, not shown as empty.
+	 * - Woo transparency (WOO-PROV-002), including dossiq's withheld documents.
+	 * - The published service and case type catalogue.
+	 * - Active publication, inspection and the national indexes.
+	 * - Woo request intake and the comment period.
+	 * - The public and community surface; a notice is its own schema so it never
+	 *   enters the sitemap.
 	 */
-	public const DEFAULT_INTERVAL_SECONDS = 3600;
+	private const KEYED_SCHEMA_GROUPS = [
+		[
+			'register' => 'woo_register',
+			'schemas' => [
+				'woo_batch_schema' => 'wooBatch',
+				'woo_assessment_schema' => 'wooAssessment',
+				'withheld_document_schema' => 'withheldDocument',
+			],
+		],
+		[
+			'register' => 'service_catalogue_register',
+			'schemas' => [
+				'service_catalogue_entry_schema' => 'serviceCatalogueEntry',
+				'case_type_definition_schema' => 'caseTypeDefinition',
+				'knowledge_article_schema' => 'knowledgeArticle',
+				'article_verdict_schema' => 'articleVerdict',
+			],
+		],
+		[
+			'register' => null,
+			'schemas' => [
+				'publication_rule_schema' => 'publicationRule',
+				'inspection_schema' => 'inspection',
+				'publication_process_schema' => 'publicationProcess',
+				'zienswijze_ask_schema' => 'zienswijzeAsk',
+				'depublication_schema' => 'depublication',
+				'obligation_source_schema' => 'obligationSource',
+			],
+		],
+		[
+			'register' => null,
+			'schemas' => [
+				'woo_request_schema' => 'wooRequest',
+				'comment_period_schema' => 'commentPeriod',
+			],
+		],
+		[
+			'register' => null,
+			'schemas' => [
+				'service_status_schema' => 'serviceStatus',
+				'status_subscription_schema' => 'statusSubscription',
+				'instance_banner_schema' => 'instanceBanner',
+				'notice_board_schema' => 'noticeBoard',
+				'notice_schema' => 'notice',
+				'record_vote_schema' => 'recordVote',
+			],
+		],
+	];
+
+
+
+
+
+
+	/**
+	 * Seeded catalogues that ship unpublished and are published once their scope resolves.
+	 *
+	 * @var list<string>
+	 */
+	private const PUBLISH_WHEN_RESOLVED = ['applicatielandschap'];
+
+	/**
+	 * App config key listing the seeded catalogues already published automatically.
+	 */
+	private const SEEDS_PUBLISHED_KEY = 'catalog_seeds_published';
 
 	/**
 	 * This property holds the name of the application, which is used for identification and configuration purposes.
@@ -140,14 +225,6 @@ class SettingsService {
 	 */
 	private const OPENREGISTER_APP_ID = 'openregister';
 
-	/**
-	 * This constant defines the minimum version of the OpenRegister
-	 * application that is required for compatibility and
-	 * functionality.
-	 *
-	 * @var string $minORVersion The minimum required version of OpenRegister.
-	 */
-	private const MIN_OPENREGISTER_VERSION = '0.1.7';
 
 	/**
 	 * SettingsService constructor.
@@ -208,56 +285,52 @@ class SettingsService {
 	}//end isOpenRegisterEnabled()
 
 	/**
-	 * Attempts to install or update OpenRegister.
+	 * Attempts to make a compatible OpenRegister available.
+	 *
+	 * Uses only the public app manager. An OpenRegister that is installed but
+	 * disabled is enabled with IAppManager::enableApp(). Downloading/installing
+	 * an app from the App Store or upgrading an installed one has no public API,
+	 * so a missing or too-old OpenRegister yields a RuntimeException that tells
+	 * the administrator what to do instead.
+	 *
+	 * This used to call \OC_App::installApp(), \OC_App::enable() and
+	 * \OC_App::updateApp(). Those are private API and installApp()/enable() do
+	 * not exist on Nextcloud 34 or 35, so the call ended in an \Error that the
+	 * `catch (\Exception)` below could not catch.
 	 *
 	 * @param string|null $minVersion Minimum required version.
 	 *
-	 * @return boolean True if installation/update was successful.
-	 * @throws \RuntimeException If installation/update fails.
-	 *
-	 * @SuppressWarnings(PHPMD.CyclomaticComplexity)
-	 * @SuppressWarnings(PHPMD.StaticAccess)         — OC_App is Nextcloud's legacy static API
+	 * @return boolean True when a compatible OpenRegister is enabled.
+	 * @throws \RuntimeException If OpenRegister is missing, too old or cannot be enabled.
 	 *
 	 * @spec openspec/specs/admin-settings/spec.md
 	 */
 	public function installOrUpdateOpenRegister(?string $minVersion = self::MIN_OPENREGISTER_VERSION): bool {
-		try {
-			if ($this->isOpenRegisterInstalled(minVersion: $minVersion) === false) {
-				// Removed problematic download functionality
-				// Then install the downloaded app.
-				if (OC_App::installApp(self::OPENREGISTER_APP_ID) === false) {
-					throw new RuntimeException('Failed to install OpenRegister');
-				}
+		if ($this->isOpenRegisterInstalled(minVersion: null) === false) {
+			try {
+				// Throws when the app is not on disk or was never installed.
+				$this->appManager->enableApp(self::OPENREGISTER_APP_ID);
+			} catch (\Exception $e) {
+				throw new RuntimeException(
+					'Failed to install/update OpenRegister: OpenRegister is not installed on this server and cannot be '
+					. 'installed by OpenCatalogi. Install it from the Nextcloud App Store (or `occ app:install openregister`). '
+					. 'Reason: ' . $e->getMessage()
+				);
+			}//end try
+		}//end if
 
-				// Enable the app after installation.
-				if (OC_App::enable(self::OPENREGISTER_APP_ID) === false) {
-					throw new RuntimeException('Failed to enable OpenRegister');
-				}
-			}
+		if ($this->isOpenRegisterInstalled(minVersion: $minVersion) === false) {
+			throw new RuntimeException(
+				sprintf(
+					'Failed to install/update OpenRegister: version %s is older than the required %s. '
+					. 'Update it from the Nextcloud App Store (or `occ app:update openregister`).',
+					$this->appManager->getAppVersion(self::OPENREGISTER_APP_ID),
+					(string) $minVersion
+				)
+			);
+		}
 
-			if ($this->isOpenRegisterInstalled(minVersion: $minVersion) === true && $minVersion !== null) {
-				// Check if update is needed.
-				$currentVersion = $this->appManager->getAppVersion(self::OPENREGISTER_APP_ID);
-				if (version_compare(version1: $currentVersion, version2: $minVersion, operator: '<') === true) {
-					// Removed problematic download functionality
-					// Then update the app.
-					if (OC_App::updateApp(self::OPENREGISTER_APP_ID) === false) {
-						throw new RuntimeException('Failed to update OpenRegister');
-					}
-				}
-
-				// Ensure the app is enabled after update.
-				if ($this->isOpenRegisterEnabled() === false) {
-					if (OC_App::enable(self::OPENREGISTER_APP_ID) === false) {
-						throw new RuntimeException('Failed to enable OpenRegister after update');
-					}
-				}
-			}
-
-			return true;
-		} catch (\Exception $e) {
-			throw new RuntimeException('Failed to install/update OpenRegister: ' . $e->getMessage());
-		}//end try
+		return true;
 
 	}//end installOrUpdateOpenRegister()
 
@@ -404,6 +477,71 @@ class SettingsService {
 	}//end getRegisterMapper()
 
 	/**
+	 * The registers the settings view lists for the current caller.
+	 *
+	 * GET /api/settings is open to every signed-in user (the app's editors pick
+	 * registers and schemas from this list), so only an administrator gets the
+	 * instance-wide inventory; everyone else gets the registers of their own
+	 * organisation, as OpenRegister's register API would give them.
+	 *
+	 * @param object $registerMapper The OpenRegister RegisterMapper.
+	 *
+	 * @return array The registers.
+	 *
+	 * @spec exclude Authorization scoping of the settings register inventory; no domain behaviour.
+	 */
+	private function findCallerRegisters(object $registerMapper): array {
+		if ($this->isCallerAdmin() === false) {
+			return $registerMapper->findAll();
+		}
+
+		// phpcs:disable Squiz.Commenting.InlineComment.NotCapital
+		return $registerMapper->findAll(
+			_rbac: false, // rbac-bypass: administrator, the instance-wide settings view.
+			_multitenancy: false // rbac-bypass: administrator, across organisations.
+		);
+		// phpcs:enable Squiz.Commenting.InlineComment.NotCapital
+
+	}//end findCallerRegisters()
+
+	/**
+	 * Whether the current caller administers OpenCatalogi: a Nextcloud administrator,
+	 * or a user an administrator delegated the OpenCatalogi admin settings to (the same
+	 * rule `#[AuthorizedAdminSetting(settings: OpenCatalogiAdmin::class)]` applies).
+	 * Fails closed to false.
+	 *
+	 * @return bool True for a signed-in administrator or delegated OpenCatalogi admin.
+	 *
+	 * @spec exclude Authorization helper for the settings register inventory; no domain behaviour.
+	 */
+	private function isCallerAdmin(): bool {
+		try {
+			$user = $this->container->get(\OCP\IUserSession::class)->getUser();
+			if ($user === null) {
+				return false;
+			}
+
+			if ($this->container->get(\OCP\IGroupManager::class)->isAdmin($user->getUID()) === true) {
+				return true;
+			}
+
+			$allowed = $this->container->get(\OCP\Settings\IManager::class)->getAllowedAdminSettings('opencatalogi', $user);
+			foreach ($allowed as $settings) {
+				foreach ($settings as $setting) {
+					if ($setting instanceof OpenCatalogiAdmin) {
+						return true;
+					}
+				}
+			}
+
+			return false;
+		} catch (\Throwable $e) {
+			return false;
+		}
+
+	}//end isCallerAdmin()
+
+	/**
 	 * Attempts to retrieve the Schema mapper from the container.
 	 *
 	 * @return \OCA\OpenRegister\Db\SchemaMapper|null The Schema mapper if available, null otherwise.
@@ -470,10 +608,7 @@ class SettingsService {
 			$registerMapper = $this->getRegisterMapper();
 			if ($registerMapper !== null) {
 				$data['openRegisters'] = true;
-				$registers = $registerMapper->findAll(
-					_rbac: false,
-					_multitenancy: false
-				);
+				$registers = $this->findCallerRegisters(registerMapper: $registerMapper);
 
 				// Enrich registers with full schema objects instead of just IDs.
 				$data['availableRegisters'] = $this->enrichRegistersWithSchemas(registers: $registers);
@@ -521,6 +656,16 @@ class SettingsService {
 		$defaults['woo_index_registration_status'] = 'not_registered';
 		$defaults['woo_index_registration_url'] = '';
 		$defaults['woo_index_registration_at'] = '';
+		$defaults['woo_index_registration_answer'] = '';
+
+		// National channel sources (woo-national-delivery-repair, REQ-WND-001): a
+		// JSON map from channel to the slug of the integriq source it is sent through.
+		$defaults['channel_sources'] = '{}';
+
+		// Public API cache time in seconds (operations-public-api-cache-headers,
+		// REQ-PAC-003): how long a CDN or browser may keep an anonymous answer.
+		// 0 switches the public cache headers off.
+		$defaults['public_api_cache_seconds'] = '60';
 
 		// Get the current values for the object types from the configuration.
 		try {
@@ -647,6 +792,36 @@ class SettingsService {
 	}//end enrichRegistersWithSchemas()
 
 	/**
+	 * Keep only the known national channels that name a source slug.
+	 *
+	 * @param mixed $value The submitted map, as an array or as a JSON string.
+	 *
+	 * @return string The map as JSON.
+	 *
+	 * @spec openspec/specs/woo-compliance/spec.md#requirement-a-hand-over-to-a-national-channel-calls-the-gateway-with-a-real-source-req-wnd-001
+	 */
+	private function normaliseChannelSources(mixed $value): string {
+		if (is_string($value) === true) {
+			$value = json_decode($value, true);
+		}
+
+		$sources = [];
+		foreach (NationalIndexService::CONFIGURABLE_CHANNELS as $channel) {
+			$slug = '';
+			if (is_array($value) === true && is_string($value[$channel] ?? null) === true) {
+				$slug = trim($value[$channel]);
+			}
+
+			if ($slug !== '') {
+				$sources[$channel] = $slug;
+			}
+		}
+
+		return (string)json_encode((object)$sources);
+
+	}//end normaliseChannelSources()
+
+	/**
 	 * Update the settings configuration.
 	 *
 	 * Only keys that belong to the canonical settings allowlist (the same set
@@ -702,13 +877,37 @@ class SettingsService {
 			$allowedKeys[] = 'woo_index_registration_status';
 			$allowedKeys[] = 'woo_index_registration_url';
 			$allowedKeys[] = 'woo_index_registration_at';
+			$allowedKeys[] = 'woo_index_registration_answer';
+
+			// National channel sources (REQ-WND-001).
+			$allowedKeys[] = 'channel_sources';
+
+			// Public API cache time in seconds (REQ-PAC-003).
+			$allowedKeys[] = 'public_api_cache_seconds';
 
 			$updated = [];
 
 			// Only persist keys that are explicitly allowed.
 			foreach ($allowedKeys as $key) {
 				if (array_key_exists($key, $data) === true) {
-					$this->config->setValueString($this->appName, $key, (string)$data[$key]);
+					$value = $data[$key];
+					if ($key === 'channel_sources') {
+						$value = $this->normaliseChannelSources(value: $value);
+					}
+
+					if ($key === 'public_api_cache_seconds') {
+						// A negative or unreadable time switches caching off rather than
+						// storing something the cache headers cannot use; more than an
+						// hour is stored as an hour, the ceiling the headers apply too.
+						$seconds = 0;
+						if (is_numeric($value) === true) {
+							$seconds = min(self::PUBLIC_API_CACHE_MAX_SECONDS, max(0, (int)$value));
+						}
+
+						$value = $seconds;
+					}
+
+					$this->config->setValueString($this->appName, $key, (string)$value);
 					// Retrieve the persisted value to confirm the change.
 					$updated[$key] = $this->config->getValueString($this->appName, $key);
 				}
@@ -895,7 +1094,7 @@ class SettingsService {
 	public function loadSettings(bool $force = false): array {
 		try {
 			// Get the absolute path to the app directory.
-			$appPath = $this->appManager->getAppPath(Application::APP_ID);
+			$appPath = $this->appManager->getAppPath(AppIdentity::APP_ID);
 
 			// Build absolute path to the configuration file.
 			$absoluteFilePath = $appPath . '/lib/Settings/publication_register.json';
@@ -982,7 +1181,7 @@ class SettingsService {
 			$configurationService = $this->getConfigurationService();
 
 			// Get the current app version. dynamically.
-			$currentAppVersion = $this->appManager->getAppVersion(Application::APP_ID);
+			$currentAppVersion = $this->appManager->getAppVersion(AppIdentity::APP_ID);
 
 			// The fragment digest is NOT folded into the version any more.
 			//
@@ -1002,7 +1201,7 @@ class SettingsService {
 			// Use importFromApp to import the configuration data directly.
 			// This avoids the file path resolution issue in importFromFilePath.
 			$result = $configurationService->importFromApp(
-				appId: Application::APP_ID,
+				appId: AppIdentity::APP_ID,
 				data: $data,
 				version: $currentAppVersion,
 				force: $force
@@ -1159,213 +1358,229 @@ class SettingsService {
 	 *
 	 * @return void
 	 *
-	 * @SuppressWarnings(PHPMD.CyclomaticComplexity)
-	 * @SuppressWarnings(PHPMD.NPathComplexity)
-	 *
 	 * @spec openspec/specs/admin-settings/spec.md
 	 * @spec openspec/changes/fix-woo-capability-provisioning/specs/woo-transparency/spec.md#requirement-woo-config-keys-are-auto-configured-on-install-and-repair-woo-prov-002
 	 */
 	private function updateObjectTypeConfiguration(array $importResult): void {
-		// Get the object types that need configuration.
-		// 'publication' is included so publication_register/publication_schema
-		// resolve for retention evaluation (RET-005); it was previously omitted.
-		// 'document' was retired: attachments are files on the publication, so
-		// there is no document_register/document_schema left to resolve. The
-		// public full-text search assembly (SCH-PFTS-005/SCH-PFTS-002) resolves
-		// the document schema by slug when a legacy instance still has one, and
-		// finds nothing once it does not.
-		//
-		// 'organization' is absent for a different reason: the schema is
-		// OpenRegister's `nc-organisation` projection now, not one this app
-		// ships, so it cannot be resolved from this app's own import result.
-		// resolveSharedOrganisationConfiguration() points the same three config
-		// keys at OpenRegister's directory register instead, which is why the
-		// frontend picker needs no change at all.
-		$objectTypes = [
-			'catalog',
-			'listing',
-			'publication',
-			'theme',
-			'glossary',
-		];
-
-		// OOAPI-catalog-publication (OOAPI-003/OOAPI-010): the course/program/offering
-		// schemas are added to the SAME shared 'publication' register via a register.d
-		// fragment (ADR-037) — this app's loadSettings()/importFromApp() pipeline only
-		// ever creates one OpenRegister register, so a genuinely separate "dedicated"
-		// register (design.md D6) is not achievable without a larger SettingsService
-		// rearchitecture; the config-key prefix (`ooapi_courses` etc.) intentionally
-		// differs from the schema slug (`course` etc.) to match the OOAPI-010 config
-		// key names, so it is resolved via this explicit map rather than the direct
-		// type === slug convention used by $objectTypes above.
-		$ooapiTypeMap = [
-			'ooapi_courses' => 'course',
-			'ooapi_programs' => 'program',
-			'ooapi_offerings' => 'offering',
-		];
-
-		// WOO transparency (fix-woo-capability-provisioning / WOO-PROV-002): the WOO
-		// config-key prefixes deliberately differ from their schema slugs (`woo_batch_schema`
-		// for `wooBatch`, `woo_assessment_schema` for `wooAssessment`) — same rationale as
-		// $ooapiTypeMap above. `woo_register` has no matching schema slug at all (both
-		// wooBatch and wooAssessment live in the SAME shared publication register, D1), so
-		// it is set directly from $registerId alongside this map rather than inside it.
-		$wooSchemaMap = [
-			'woo_batch_schema' => 'wooBatch',
-			'woo_assessment_schema' => 'wooAssessment',
-		];
-
-		// Build a map of schema slugs to schema IDs.
-		$schemaMap = [];
-		foreach (($importResult['schemas'] ?? []) as $schema) {
-			// Handle both object and array formats.
-			if (is_object($schema) === true) {
-				// Nextcloud entities have jsonSerialize() method to convert to array.
-				if (method_exists($schema, 'jsonSerialize') === true) {
-					$schemaArray = $schema->jsonSerialize();
-					if (isset($schemaArray['slug']) === true && isset($schemaArray['id']) === true) {
-						$schemaMap[$schemaArray['slug']] = $schemaArray['id'];
-					}
-				}
-
-				continue;
-			}
-
-			if (is_array($schema) === true && isset($schema['slug']) === true) {
-				$schemaMap[$schema['slug']] = ($schema['id'] ?? $schema['uuid'] ?? null);
-			}
-		}
-
-		// Get the register ID (all schemas share the same publication register).
-		$registerId = null;
-		foreach (($importResult['registers'] ?? []) as $register) {
-			// Handle both object and array formats.
-			if (is_object($register) === true) {
-				// Nextcloud entities have jsonSerialize() method to convert to array.
-				if (method_exists($register, 'jsonSerialize') === true) {
-					$registerArray = $register->jsonSerialize();
-					if (isset($registerArray['slug']) === true && $registerArray['slug'] === 'publication') {
-						$registerId = ($registerArray['id'] ?? $registerArray['uuid'] ?? null);
-						break;
-					}
-				}
-
-				continue;
-			}
-
-			// Already an array.
-			if (is_array($register) === true && isset($register['slug']) === true
-				&& $register['slug'] === 'publication'
-			) {
-				$registerId = ($register['id'] ?? $register['uuid'] ?? null);
-				break;
-			}
-		}//end foreach
-
-		// Fallback: `importFromApp(force: false)` version-skips when the app
-		// version has not changed since the previous successful import, and
-		// returns an empty `schemas`/`registers` array in that case. If any
-		// config-app key we depend on (catalog_register, publication_schema,
-		// etc.) has been cleared manually (setup-wizard test reset, admin
-		// troubleshooting) between imports, the version-skip leaves the keys
-		// unset — surfaces as the setup wizard's "Publishing registers are
-		// still not configured" error even though every schema exists in the
-		// OpenRegister database. Fill in any expected slug not present in the
-		// import result by looking it up directly, scoped to this app so a
-		// slug collision with another app's register never leaks.
-		$expectedSlugs = array_merge(
-			$objectTypes,
-			array_values($ooapiTypeMap),
-			array_values($wooSchemaMap)
-		);
-		$missingSlugs = array_diff($expectedSlugs, array_keys($schemaMap));
-		if (empty($missingSlugs) === false) {
-			try {
-				$schemaMapper = $this->container->get(\OCA\OpenRegister\Db\SchemaMapper::class);
-				foreach ($missingSlugs as $slug) {
-					$found = $schemaMapper->findByApplicationAndSlug($slug, Application::APP_ID);
-					if ($found !== null) {
-						$schemaMap[$slug] = $found->getId();
-					}
-				}
-			} catch (\Throwable $e) {
-				// OpenRegister may be temporarily unavailable during boot; the
-				// caller (reload-settings, cron, tests) surfaces the missing
-				// config via registersConfigured() so we swallow the fallback
-				// failure rather than fatal the whole import path.
-				$this->logger->warning(
-					'Schema slug fallback lookup failed: ' . $e->getMessage(),
-					['app' => Application::APP_ID]
-				);
-			}
-		}
-
+		$schemaMap = $this->fillMissingSchemaIds(schemaMap: $this->mapImportedSchemaIds(schemas: ($importResult['schemas'] ?? [])));
+		$registerId = $this->findImportedPublicationRegisterId(registers: ($importResult['registers'] ?? []));
 		if ($registerId === null) {
-			try {
-				$registerMapper = $this->container->get(\OCA\OpenRegister\Db\RegisterMapper::class);
-				// `RegisterMapper::find()` accepts a slug/uuid/id and returns
-				// a Register entity — safer than `findIdsBySlugs()` which
-				// returns `array<slug, array<id>>` and needs two-step nav.
-				$register = $registerMapper->find('publication');
-				$registerId = $register->getId();
-			} catch (\Throwable $e) {
-				$this->logger->warning(
-					'Register slug fallback lookup failed: ' . $e->getMessage(),
-					['app' => Application::APP_ID]
-				);
-			}
+			$registerId = $this->lookUpPublicationRegisterId();
 		}
 
-		// Update configuration for each object type.
-		foreach ($objectTypes as $type) {
-			// Set source to openregister.
-			$this->config->setValueString($this->appName, "{$type}_source", 'openregister');
-
-			// Set schema ID if found in the import result.
-			// `isset()` is already false for a null value, so a following
-			// `!== null` can never be false. PHPStan 2 reports it as
-			// notIdentical.alwaysTrue.
-			if (isset($schemaMap[$type]) === true) {
-				$this->config->setValueString($this->appName, "{$type}_schema", (string)$schemaMap[$type]);
-			}
-
-			// Set register ID if found.
-			if ($registerId !== null) {
-				$this->config->setValueString($this->appName, "{$type}_register", (string)$registerId);
-			}
+		foreach (self::OBJECT_TYPES as $type) {
+			$this->writeObjectTypeConfiguration(prefix: $type, schemaId: ($schemaMap[$type] ?? null), registerId: $registerId);
 		}
 
-		// OOAPI-catalog-publication: same two steps, keyed by the OOAPI-010 config
-		// prefix rather than the schema slug (see $ooapiTypeMap comment above).
-		foreach ($ooapiTypeMap as $configPrefix => $schemaSlug) {
-			$this->config->setValueString($this->appName, "{$configPrefix}_source", 'openregister');
-
-			if (isset($schemaMap[$schemaSlug]) === true) {
-				$this->config->setValueString($this->appName, "{$configPrefix}_schema", (string)$schemaMap[$schemaSlug]);
-			}
-
-			if ($registerId !== null) {
-				$this->config->setValueString($this->appName, "{$configPrefix}_register", (string)$registerId);
-			}
+		foreach (self::OOAPI_TYPE_MAP as $configPrefix => $schemaSlug) {
+			$this->writeObjectTypeConfiguration(prefix: $configPrefix, schemaId: ($schemaMap[$schemaSlug] ?? null), registerId: $registerId);
 		}
 
-		// WOO transparency: the shared publication register id, plus the two
-		// explicitly-mapped schema ids. Idempotent + never overwrite an existing
-		// value with an empty one — mirrors the conditional writes above (D5).
-		if ($registerId !== null) {
-			$this->config->setValueString($this->appName, 'woo_register', (string)$registerId);
-		}
-
-		foreach ($wooSchemaMap as $configKey => $schemaSlug) {
-			if (isset($schemaMap[$schemaSlug]) === true) {
-				$this->config->setValueString($this->appName, $configKey, (string)$schemaMap[$schemaSlug]);
-			}
+		foreach (self::KEYED_SCHEMA_GROUPS as $group) {
+			$this->writeKeyedSchemaGroup(group: $group, schemaMap: $schemaMap, registerId: $registerId);
 		}
 
 		// The organisation is OpenRegister's, so its keys come from there.
 		$this->resolveSharedOrganisationConfiguration();
-
 	}//end updateObjectTypeConfiguration()
+
+	/**
+	 * Map schema slugs to ids from an import result, in the entity or the array shape.
+	 *
+	 * An entity counts only with both slug and id; an array row needs a slug and
+	 * falls back from id to uuid.
+	 *
+	 * @param iterable $schemas The imported schemas.
+	 *
+	 * @return array<string, mixed> Schema id by slug.
+	 *
+	 * @spec openspec/specs/admin-settings/spec.md
+	 */
+	private function mapImportedSchemaIds(iterable $schemas): array {
+		$schemaMap = [];
+		foreach ($schemas as $schema) {
+			$data = $this->importedEntityData(entity: $schema);
+			if ($data === null || isset($data['slug']) === false) {
+				continue;
+			}
+
+			if (is_object($schema) === true && isset($data['id']) === false) {
+				continue;
+			}
+
+			$schemaMap[$data['slug']] = ($data['id'] ?? $data['uuid'] ?? null);
+		}
+
+		return $schemaMap;
+	}//end mapImportedSchemaIds()
+
+	/**
+	 * The id of the `publication` register in an import result, or null.
+	 *
+	 * @param iterable $registers The imported registers.
+	 *
+	 * @return mixed
+	 *
+	 * @spec openspec/specs/admin-settings/spec.md
+	 */
+	private function findImportedPublicationRegisterId(iterable $registers) {
+		foreach ($registers as $register) {
+			$data = $this->importedEntityData(entity: $register);
+			if (isset($data['slug']) === true && $data['slug'] === 'publication') {
+				return ($data['id'] ?? $data['uuid'] ?? null);
+			}
+		}
+
+		return null;
+	}//end findImportedPublicationRegisterId()
+
+	/**
+	 * An imported register or schema as an array: entities through jsonSerialize(), arrays as they are.
+	 *
+	 * @param mixed $entity The imported row.
+	 *
+	 * @return array|null Null when the row has neither shape.
+	 *
+	 * @spec openspec/specs/admin-settings/spec.md
+	 */
+	private function importedEntityData($entity): ?array {
+		if (is_object($entity) === true) {
+			if (method_exists($entity, 'jsonSerialize') === false) {
+				return null;
+			}
+
+			$entity = $entity->jsonSerialize();
+		}
+
+		if (is_array($entity) === false) {
+			return null;
+		}
+
+		return $entity;
+	}//end importedEntityData()
+
+	/**
+	 * Look up, scoped to this app, every expected schema slug the import result did not carry.
+	 *
+	 * `importFromApp(force: false)` skips an unchanged app version and then returns no
+	 * schemas, so keys cleared by hand since the last import (a setup wizard reset)
+	 * would stay unset although the schemas exist. A failing lookup is logged: the
+	 * missing configuration surfaces through registersConfigured().
+	 *
+	 * @param array $schemaMap Schema id by slug from the import result.
+	 *
+	 * @return array Schema id by slug, completed where the lookup found one.
+	 *
+	 * @spec openspec/specs/admin-settings/spec.md
+	 */
+	private function fillMissingSchemaIds(array $schemaMap): array {
+		$missingSlugs = array_diff($this->expectedSchemaSlugs(), array_keys($schemaMap));
+		if (empty($missingSlugs) === true) {
+			return $schemaMap;
+		}
+
+		try {
+			$schemaMapper = $this->container->get(\OCA\OpenRegister\Db\SchemaMapper::class);
+			foreach ($missingSlugs as $slug) {
+				$found = $schemaMapper->findByApplicationAndSlug($slug, AppIdentity::APP_ID);
+				if ($found !== null) {
+					$schemaMap[$slug] = $found->getId();
+				}
+			}
+		} catch (\Throwable $e) {
+			$this->logger->warning(
+				'Schema slug fallback lookup failed: ' . $e->getMessage(),
+				['app' => AppIdentity::APP_ID]
+			);
+		}
+
+		return $schemaMap;
+	}//end fillMissingSchemaIds()
+
+	/**
+	 * Every schema slug this app configures, in configuration order.
+	 *
+	 * @return array<int, string>
+	 *
+	 * @spec openspec/specs/admin-settings/spec.md
+	 */
+	private function expectedSchemaSlugs(): array {
+		$slugs = array_merge(self::OBJECT_TYPES, array_values(self::OOAPI_TYPE_MAP));
+		foreach (self::KEYED_SCHEMA_GROUPS as $group) {
+			$slugs = array_merge($slugs, array_values($group['schemas']));
+		}
+
+		return $slugs;
+	}//end expectedSchemaSlugs()
+
+	/**
+	 * Look up the `publication` register by slug when the import result did not carry it.
+	 *
+	 * @return mixed The register id, or null when the lookup fails (logged).
+	 *
+	 * @spec openspec/specs/admin-settings/spec.md
+	 */
+	private function lookUpPublicationRegisterId() {
+		try {
+			// The find() call accepts a slug and returns the entity, unlike findIdsBySlugs().
+			$registerMapper = $this->container->get(\OCA\OpenRegister\Db\RegisterMapper::class);
+			return $registerMapper->find('publication')->getId();
+		} catch (\Throwable $e) {
+			$this->logger->warning(
+				'Register slug fallback lookup failed: ' . $e->getMessage(),
+				['app' => AppIdentity::APP_ID]
+			);
+			return null;
+		}
+	}//end lookUpPublicationRegisterId()
+
+	/**
+	 * Write `<prefix>_source`, and `<prefix>_schema` and `<prefix>_register` when known.
+	 *
+	 * @param string $prefix     The config key prefix.
+	 * @param mixed  $schemaId   The schema id, or null.
+	 * @param mixed  $registerId The register id, or null.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/admin-settings/spec.md
+	 */
+	private function writeObjectTypeConfiguration(string $prefix, $schemaId, $registerId): void {
+		$this->config->setValueString($this->appName, "{$prefix}_source", 'openregister');
+
+		if ($schemaId !== null) {
+			$this->config->setValueString($this->appName, "{$prefix}_schema", (string)$schemaId);
+		}
+
+		if ($registerId !== null) {
+			$this->config->setValueString($this->appName, "{$prefix}_register", (string)$registerId);
+		}
+	}//end writeObjectTypeConfiguration()
+
+	/**
+	 * Write a group's register key (when it has one and the id is known) and each known schema id.
+	 *
+	 * A value is never overwritten with an empty one.
+	 *
+	 * @param array $group      The group: `register` (key or null) and `schemas` (key => slug).
+	 * @param array $schemaMap  Schema id by slug.
+	 * @param mixed $registerId The register id, or null.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/admin-settings/spec.md
+	 */
+	private function writeKeyedSchemaGroup(array $group, array $schemaMap, $registerId): void {
+		if ($group['register'] !== null && $registerId !== null) {
+			$this->config->setValueString($this->appName, $group['register'], (string)$registerId);
+		}
+
+		foreach ($group['schemas'] as $configKey => $schemaSlug) {
+			if (isset($schemaMap[$schemaSlug]) === true) {
+				$this->config->setValueString($this->appName, $configKey, (string)$schemaMap[$schemaSlug]);
+			}
+		}
+	}//end writeKeyedSchemaGroup()
 
 	/**
 	 * Point the `organization_*` keys at OpenRegister's shared organisation.
@@ -1434,105 +1649,35 @@ class SettingsService {
 	 * Idempotent — a catalog that already has a non-empty array is skipped so
 	 * admin-configured multi-register catalogs are never touched.
 	 *
+	 * Public because CatalogScopePendingListener runs it again when a register a
+	 * seeded catalogue names by slug appears later (stackiq installed after
+	 * OpenCatalogi).
+	 *
 	 * @return void
+	 *
+	 * @spec openspec/changes/publish-from-stackiq/specs/publish-from-stackiq/spec.md#requirement-req-pfs-004-installing-stackiq-after-opencatalogi-completes-the-scope
 	 */
-	private function backfillCatalogScopes(): void {
+	public function backfillCatalogScopes(): void {
 		try {
-			$publicationRegister = $this->config->getValueString($this->appName, 'publication_register', '');
-			$publicationSchema = $this->config->getValueString($this->appName, 'publication_schema', '');
-			$catalogRegister = $this->config->getValueString($this->appName, 'catalog_register', '');
-			$catalogSchema = $this->config->getValueString($this->appName, 'catalog_schema', '');
-
-			if ($publicationRegister === '' || $publicationSchema === ''
-				|| $catalogRegister === '' || $catalogSchema === ''
-			) {
-				// Nothing to backfill against — the caller will surface the
-				// config gap via the setup wizard's reload-settings step.
+			$run = $this->catalogScopeBackfillRun();
+			if ($run === null) {
 				return;
 			}
 
-			if (in_array('openregister', $this->appManager->getInstalledApps(), true) === false) {
-				return;
+			foreach ($this->catalogsToBackfill(run: $run) as $catalog) {
+				$catalogData = $this->catalogArray(catalog: $catalog);
+				if ($catalogData !== null) {
+					$this->backfillCatalogScope(run: $run, catalogData: $catalogData);
+				}
 			}
 
-			$objectService = $this->container->get('OCA\OpenRegister\Service\ObjectService');
-			$catalogs = $objectService->searchObjects(
-				query: [
-					'@self' => [
-						'register' => $catalogRegister,
-						'schema' => $catalogSchema,
-					],
-				]
+			// What a later register event can still complete (stackiq installed
+			// after OpenCatalogi). CatalogScopePendingListener reads this.
+			$this->config->setValueString(
+				$this->appName,
+				self::CATALOG_SCOPE_PENDING_KEY,
+				(string)json_encode(array_values(array_unique($run->pending)))
 			);
-
-			foreach ($catalogs as $catalog) {
-				$catalogData = $catalog;
-				if (is_object($catalog) === true && method_exists($catalog, 'jsonSerialize') === true) {
-					$catalogData = $catalog->jsonSerialize();
-				}
-
-				if (is_array($catalogData) === false) {
-					continue;
-				}
-
-				$registers = ($catalogData['registers'] ?? null);
-				$schemas = ($catalogData['schemas'] ?? null);
-				$needsRegisters = ($registers === null || (is_array($registers) === true && count($registers) === 0));
-				$needsSchemas = ($schemas === null || (is_array($schemas) === true && count($schemas) === 0));
-
-				if ($needsRegisters === false && $needsSchemas === false) {
-					// Admin has already configured a scope; leave it alone.
-					continue;
-				}
-
-				$catalogId = ($catalogData['@self']['id'] ?? ($catalogData['id'] ?? null));
-				if ($catalogId === null) {
-					continue;
-				}
-
-				// OpenRegister's saveObject re-validates against the full schema,
-				// so we can't send a partial diff — start from the current object
-				// (minus `@self`, which is server-owned) and merge the missing
-				// scope arrays on top.
-				$merged = $catalogData;
-				unset($merged['@self']);
-				if ($needsRegisters === true) {
-					$merged['registers'] = [$publicationRegister];
-				}
-
-				if ($needsSchemas === true) {
-					$merged['schemas'] = [$publicationSchema];
-				}
-
-				// Persisted date-time fields can come back in the SQL-style
-				// "YYYY-MM-DD HH:MM:SS" shape (no `T`, no timezone) that fails
-				// the schema's ISO 8601 format validator on re-save. Normalise
-				// any string field looking like that back to full ISO 8601 so
-				// the update passes validation without touching the intent of
-				// the value. Non-string / already-ISO values are left alone.
-				foreach ($merged as $key => $value) {
-					if (is_string($value) === true
-						&& preg_match('/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/', $value) === 1
-					) {
-						$merged[$key] = str_replace(' ', 'T', $value) . '+00:00';
-					}
-				}
-
-				try {
-					$objectService->saveObject(
-						object: $merged,
-						register: $catalogRegister,
-						schema: $catalogSchema,
-						uuid: (string)$catalogId,
-						_rbac: false,
-						_multitenancy: false,
-					);
-				} catch (\Exception) {
-					// Per-catalog failure must not abort the whole settings
-					// import; the admin can retro-fit via the catalog edit view.
-					continue;
-				}
-			}//end foreach
 		} catch (\Exception) {
 			// Never let backfill failure sink the settings import — the wizard
 			// still needs to declare success so the app is at least usable.
@@ -1540,6 +1685,333 @@ class SettingsService {
 		}//end try
 
 	}//end backfillCatalogScopes()
+
+	/**
+	 * Start a backfill run, or null when there is nothing to backfill against.
+	 *
+	 * A config gap is surfaced by the setup wizard's reload-settings step.
+	 *
+	 * @return CatalogScopeBackfill|null
+	 *
+	 * @spec openspec/changes/publish-from-stackiq/specs/publish-from-stackiq/spec.md#requirement-req-pfs-004-installing-stackiq-after-opencatalogi-completes-the-scope
+	 */
+	private function catalogScopeBackfillRun(): ?CatalogScopeBackfill {
+		$run = new CatalogScopeBackfill(config: $this->config, appName: $this->appName);
+		if ($run->isConfigured() === false
+			|| in_array('openregister', $this->appManager->getInstalledApps(), true) === false
+		) {
+			return null;
+		}
+
+		$run->objectService = $this->container->get('OCA\OpenRegister\Service\ObjectService');
+		return $run;
+	}//end catalogScopeBackfillRun()
+
+	/**
+	 * Every catalogue, published or not.
+	 *
+	 * This runs from the import and from register events, often without a user
+	 * session, and an unpublished seeded catalogue still needs its scope resolved.
+	 *
+	 * @param CatalogScopeBackfill $run The backfill run.
+	 *
+	 * @return array<int, mixed>
+	 *
+	 * @spec openspec/changes/publish-from-stackiq/specs/publish-from-stackiq/spec.md#requirement-req-pfs-004-installing-stackiq-after-opencatalogi-completes-the-scope
+	 */
+	private function catalogsToBackfill(CatalogScopeBackfill $run): array {
+		$catalogs = $run->objectService->searchObjects(
+			query: $run->catalogQuery(),
+			_rbac: false,
+			_multitenancy: false
+		);
+		if (is_array($catalogs) === false) {
+			return [];
+		}
+
+		return $catalogs;
+	}//end catalogsToBackfill()
+
+	/**
+	 * A catalogue as an array, or null when it is neither an array nor serialises to one.
+	 *
+	 * @param mixed $catalog The catalogue as the search returned it.
+	 *
+	 * @return array<string, mixed>|null
+	 *
+	 * @spec exclude Type-narrowing plumbing.
+	 */
+	private function catalogArray(mixed $catalog): ?array {
+		if (is_object($catalog) === true && method_exists($catalog, 'jsonSerialize') === true) {
+			$catalog = $catalog->jsonSerialize();
+		}
+
+		if (is_array($catalog) === false) {
+			return null;
+		}
+
+		return $catalog;
+	}//end catalogArray()
+
+	/**
+	 * Resolve one catalogue's scope slugs, patch a missing scope, and save it.
+	 *
+	 * A catalogue whose scope is already set, holds no slugs and is not due its
+	 * one automatic publication is left alone. A failed save is skipped: the
+	 * admin can retro-fit it via the catalog edit view.
+	 *
+	 * @param CatalogScopeBackfill $run The backfill run.
+	 * @param array<string, mixed> $catalogData The catalogue as stored.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/publish-from-stackiq/specs/publish-from-stackiq/spec.md#requirement-req-pfs-004-installing-stackiq-after-opencatalogi-completes-the-scope
+	 */
+	private function backfillCatalogScope(CatalogScopeBackfill $run, array $catalogData): void {
+		$scope = $this->resolvedCatalogScope(run: $run, catalogData: $catalogData);
+		$patch = $this->catalogScopePatch(run: $run, scope: $scope);
+		if ($patch === null) {
+			return;
+		}
+
+		try {
+			$run->objectService->saveObject(
+				object: $patch['object'],
+				register: $run->catalogRegister,
+				schema: $run->catalogSchema,
+				uuid: $patch['uuid'],
+				_rbac: false,
+				_multitenancy: false,
+			);
+			if ($patch['publishedSlug'] !== null) {
+				$this->markSeedPublished(slug: $patch['publishedSlug']);
+			}
+		} catch (\Exception) {
+			return;
+		}
+
+	}//end backfillCatalogScope()
+
+	/**
+	 * One catalogue with the slugs in its scope resolved to ids where they can be.
+	 *
+	 * A seeded catalogue names its scope by slug (the ids only exist after the
+	 * import). Schema slugs resolve only inside the catalogue's own registers: a
+	 * bare slug like `module` can name another app's schema. What cannot resolve
+	 * yet is added to the run's pending list.
+	 *
+	 * @param CatalogScopeBackfill $run The backfill run.
+	 * @param array<string, mixed> $catalogData The catalogue as stored.
+	 *
+	 * @return array{data: array<string, mixed>, registers: mixed, schemas: mixed, changed: bool}
+	 *
+	 * @spec openspec/changes/publish-from-stackiq/specs/publish-from-stackiq/spec.md#requirement-req-pfs-002-a-schema-slug-resolves-only-inside-the-catalogues-own-registers
+	 */
+	private function resolvedCatalogScope(CatalogScopeBackfill $run, array $catalogData): array {
+		$scope = [
+			'data' => $catalogData,
+			'registers' => ($catalogData['registers'] ?? null),
+			'schemas' => ($catalogData['schemas'] ?? null),
+			'changed' => false,
+		];
+		if (is_array($scope['registers']) === false || is_array($scope['schemas']) === false) {
+			return $scope;
+		}
+
+		$resolved = $this->resolveScopeSlugs(registers: $scope['registers'], schemas: $scope['schemas']);
+		$run->pending = array_merge($run->pending, $resolved['pending']);
+		$scope['registers'] = $resolved['registers'];
+		$scope['schemas'] = $resolved['schemas'];
+		$scope['changed'] = $resolved['changed'];
+		if ($resolved['changed'] === true) {
+			$scope['data']['registers'] = $resolved['registers'];
+			$scope['data']['schemas'] = $resolved['schemas'];
+		}
+
+		return $scope;
+	}//end resolvedCatalogScope()
+
+	/**
+	 * The object to save for one catalogue, or null when it needs no save.
+	 *
+	 * OpenRegister's saveObject re-validates against the full schema, so the
+	 * patch is the whole current object (minus the server-owned `@self`) with
+	 * an empty scope filled from the publication register and schema. A seeded
+	 * catalogue due its one automatic publication gets a `published` date.
+	 *
+	 * @param CatalogScopeBackfill $run The backfill run.
+	 * @param array{data: array<string, mixed>, registers: mixed, schemas: mixed, changed: bool} $scope The resolved catalogue.
+	 *
+	 * @return array{object: array<string, mixed>, uuid: string, publishedSlug: string|null}|null
+	 *
+	 * @spec openspec/changes/publish-from-stackiq/specs/publish-from-stackiq/spec.md#requirement-req-pfs-001-opencatalogi-seeds-an-unpublished-applicatielandschap-catalogue-over-stackiq
+	 */
+	private function catalogScopePatch(CatalogScopeBackfill $run, array $scope): ?array {
+		$data = $scope['data'];
+		$needsRegisters = $this->isEmptyScopeList(value: $scope['registers']);
+		$needsSchemas = $this->isEmptyScopeList(value: $scope['schemas']);
+		$publishNow = $this->shouldPublishResolvedSeed(scope: $scope);
+		$catalogId = ($data['@self']['id'] ?? ($data['id'] ?? null));
+		if (($needsRegisters === false && $needsSchemas === false && $scope['changed'] === false && $publishNow === false)
+			|| $catalogId === null
+		) {
+			return null;
+		}
+
+		$merged = $data;
+		unset($merged['@self']);
+		if ($needsRegisters === true) {
+			$merged['registers'] = [$run->publicationRegister];
+		}
+
+		if ($needsSchemas === true) {
+			$merged['schemas'] = [$run->publicationSchema];
+		}
+
+		$publishedSlug = null;
+		if ($publishNow === true) {
+			$merged['published'] = (new DateTimeImmutable('now', new DateTimeZone('UTC')))->format(DATE_ATOM);
+			$publishedSlug = (string)$data['slug'];
+		}
+
+		return [
+			'object' => $this->withIsoDateTimes(object: $merged),
+			'uuid' => (string)$catalogId,
+			'publishedSlug' => $publishedSlug,
+		];
+	}//end catalogScopePatch()
+
+	/**
+	 * Whether a scope list is missing or empty.
+	 *
+	 * @param mixed $value The registers or schemas of a scope.
+	 *
+	 * @return bool
+	 *
+	 * @spec exclude Type-narrowing plumbing.
+	 */
+	private function isEmptyScopeList(mixed $value): bool {
+		return $value === null || (is_array($value) === true && count($value) === 0);
+	}//end isEmptyScopeList()
+
+	/**
+	 * The object with every SQL-style "YYYY-MM-DD HH:MM:SS" string as full ISO 8601.
+	 *
+	 * Persisted date-time fields can come back in that shape, which fails the
+	 * schema's ISO 8601 format validator on re-save. Other values are kept.
+	 *
+	 * @param array<string, mixed> $object The object to save.
+	 *
+	 * @return array<string, mixed>
+	 *
+	 * @spec openspec/changes/publish-from-stackiq/specs/publish-from-stackiq/spec.md#requirement-req-pfs-004-installing-stackiq-after-opencatalogi-completes-the-scope
+	 */
+	private function withIsoDateTimes(array $object): array {
+		foreach ($object as $key => $value) {
+			if (is_string($value) === true
+				&& preg_match('/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/', $value) === 1
+			) {
+				$object[$key] = str_replace(' ', 'T', $value) . '+00:00';
+			}
+		}
+
+		return $object;
+	}//end withIsoDateTimes()
+
+	/**
+	 * Whether a seeded catalogue is due its one automatic publication.
+	 *
+	 * True only for a slug in PUBLISH_WHEN_RESOLVED that has no `published`
+	 * date, whose scope holds ids only, and that was never published this way
+	 * before. The last condition keeps an administrator's later unpublish.
+	 *
+	 * @param array{data: array<string, mixed>, registers: mixed, schemas: mixed, changed: bool} $scope The resolved catalogue.
+	 *
+	 * @return bool
+	 *
+	 * @spec openspec/changes/publish-from-stackiq/specs/publish-from-stackiq/spec.md#requirement-req-pfs-001-opencatalogi-seeds-an-unpublished-applicatielandschap-catalogue-over-stackiq
+	 */
+	private function shouldPublishResolvedSeed(array $scope): bool {
+		$catalog = $scope['data'];
+		$registers = $scope['registers'];
+		$schemas = $scope['schemas'];
+		$slug = ($catalog['slug'] ?? null);
+		$scopeResolver = new CatalogScopeSlugResolver();
+		if (in_array($slug, self::PUBLISH_WHEN_RESOLVED, true) === false
+			|| empty($catalog['published']) === false
+			|| is_array($registers) === false || $registers === []
+			|| is_array($schemas) === false || $schemas === []
+			|| $scopeResolver->hasSlug(entries: $registers) === true
+			|| $scopeResolver->hasSlug(entries: $schemas) === true
+		) {
+			return false;
+		}
+
+		return in_array($slug, $this->publishedSeeds(), true) === false;
+	}//end shouldPublishResolvedSeed()
+
+	/**
+	 * The seeded catalogues already published automatically once.
+	 *
+	 * @return list<string>
+	 */
+	private function publishedSeeds(): array {
+		$done = json_decode($this->config->getValueString($this->appName, self::SEEDS_PUBLISHED_KEY, '[]'), true);
+		if (is_array($done) === false) {
+			return [];
+		}
+
+		return array_values(array_filter($done, 'is_string'));
+	}//end publishedSeeds()
+
+	/**
+	 * Remember that a seeded catalogue had its one automatic publication.
+	 *
+	 * @param string $slug The catalogue slug.
+	 *
+	 * @return void
+	 */
+	private function markSeedPublished(string $slug): void {
+		$done = $this->publishedSeeds();
+		$done[] = $slug;
+		$this->config->setValueString(
+			$this->appName,
+			self::SEEDS_PUBLISHED_KEY,
+			(string)json_encode(array_values(array_unique($done)))
+		);
+	}//end markSeedPublished()
+
+	/**
+	 * Resolve the slugs in one catalogue scope against OpenRegister.
+	 *
+	 * Registers resolve by slug. Schemas resolve only among the schemas those
+	 * registers list (see CatalogScopeSlugResolver::resolveScope()). Lookups
+	 * bypass RBAC and multitenancy: this runs from the import and from register
+	 * events, where there is often no user session.
+	 *
+	 * @param array<int, mixed> $registers The scope's registers as stored.
+	 * @param array<int, mixed> $schemas The scope's schemas as stored.
+	 *
+	 * @return array{registers: array<int, mixed>, schemas: array<int, mixed>, changed: bool, pending: list<string>}
+	 *
+	 * @spec openspec/changes/publish-from-stackiq/specs/publish-from-stackiq/spec.md#requirement-req-pfs-002-a-schema-slug-resolves-only-inside-the-catalogues-own-registers
+	 */
+	private function resolveScopeSlugs(array $registers, array $schemas): array {
+		$registerMapper = $this->getRegisterMapper();
+		$schemaMapper = $this->getSchemaMapper();
+
+		return (new CatalogScopeSlugResolver())->resolveScope(
+			registers: $registers,
+			schemas: $schemas,
+			lookups: new CatalogScopeLookups(
+				findRegisterId: static fn (string $slug) => $registerMapper?->find($slug, _rbac: false, _multitenancy: false)?->getId(),
+				schemaIdsOfRegister: static fn (int $registerId): array => (
+					$registerMapper?->find($registerId, _rbac: false, _multitenancy: false)?->getSchemas() ?? []
+				),
+				schemaSlugOf: static fn (int $schemaId): ?string => $schemaMapper?->find($schemaId, _rbac: false, _multitenancy: false)?->getSlug()
+			)
+		);
+	}//end resolveScopeSlugs()
 
 	/**
 	 * Check if settings should be loaded based on version comparison.
@@ -1555,11 +2027,11 @@ class SettingsService {
 	private function shouldLoadSettings(): bool {
 		try {
 			// Get the current app version.
-			$currentAppVersion = $this->appManager->getAppVersion(Application::APP_ID);
+			$currentAppVersion = $this->appManager->getAppVersion(AppIdentity::APP_ID);
 
 			// Get the configuration service. to check stored version.
 			$configurationService = $this->getConfigurationService();
-			$storedVersion = $configurationService->getConfiguredAppVersion(Application::APP_ID);
+			$storedVersion = $configurationService->getConfiguredAppVersion(AppIdentity::APP_ID);
 
 			// If no stored version exists, we need to load settings.
 			if ($storedVersion === null) {
@@ -1590,11 +2062,11 @@ class SettingsService {
 	public function getVersionInfo(): array {
 		try {
 			// Get the current app version.
-			$currentAppVersion = $this->appManager->getAppVersion(Application::APP_ID);
+			$currentAppVersion = $this->appManager->getAppVersion(AppIdentity::APP_ID);
 
 			// Get the configuration service. to check stored version.
 			$configurationService = $this->getConfigurationService();
-			$storedConfigVersion = $configurationService->getConfiguredAppVersion(Application::APP_ID);
+			$storedConfigVersion = $configurationService->getConfiguredAppVersion(AppIdentity::APP_ID);
 
 			// Determine if versions match.
 			$versionsMatch = $storedConfigVersion !== null

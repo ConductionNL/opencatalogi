@@ -441,6 +441,106 @@ class SettingsServiceTest extends \PHPUnit\Framework\TestCase {
 
 	}//end testGetSettingsWithOpenRegisterAvailable()
 
+	/**
+	 * Wire the container for the register-inventory tests (oc-f8).
+	 *
+	 * @param RegisterMapper|MockObject $registerMapper The register mapper.
+	 * @param bool|null $admin True/false for a signed-in (admin) user, null for no session.
+	 * @param array<int, list<\OCP\Settings\ISettings>> $allowedSettings The admin settings delegated to the user.
+	 *
+	 * @return void
+	 */
+	private function wireInventoryContainer(RegisterMapper|MockObject $registerMapper, ?bool $admin, array $allowedSettings = []): void {
+		$userSession = $this->createMock(\OCP\IUserSession::class);
+		$user = null;
+		if ($admin !== null) {
+			$user = $this->createMock(\OCP\IUser::class);
+			$user->method('getUID')->willReturn('someone');
+		}
+
+		$userSession->method('getUser')->willReturn($user);
+		$groupManager = $this->createMock(\OCP\IGroupManager::class);
+		$groupManager->method('isAdmin')->willReturn($admin === true);
+		$settingsManager = $this->createMock(\OCP\Settings\IManager::class);
+		$settingsManager->method('getAllowedAdminSettings')->with('opencatalogi')->willReturn($allowedSettings);
+
+		$this->appManager->method('getInstalledApps')->willReturn(['openregister']);
+		$this->config->method('getValueString')->willReturnCallback(
+			static fn (string $app, string $key, string $default = ''): string => $default
+		);
+		$schemaMapper = $this->createSchemaMapperMock();
+		$this->container->method('get')->willReturnCallback(
+			static fn (string $class) => match ($class) {
+				'OCA\OpenRegister\Db\RegisterMapper' => $registerMapper,
+				'OCA\OpenRegister\Db\SchemaMapper' => $schemaMapper,
+				\OCP\IUserSession::class => $userSession,
+				\OCP\IGroupManager::class => $groupManager,
+				\OCP\Settings\IManager::class => $settingsManager,
+				default => null,
+			}
+		);
+	}//end wireInventoryContainer()
+
+	/**
+	 * oc-f8: a signed-in non-admin gets the registers OpenRegister scopes to them,
+	 * not the instance-wide inventory.
+	 */
+	public function testGetSettingsForANonAdminListsOnlyTheirScopedRegisters(): void {
+		$registerMapper = $this->createMock(RegisterMapper::class);
+		$registerMapper->expects($this->once())
+			->method('findAll')
+			->with(null, null, [], [], [], true, true)
+			->willReturn([]);
+		$this->wireInventoryContainer($registerMapper, false);
+
+		$this->service->getSettings();
+	}//end testGetSettingsForANonAdminListsOnlyTheirScopedRegisters()
+
+	/**
+	 * oc-f8: an administrator keeps the instance-wide inventory.
+	 */
+	public function testGetSettingsForAnAdminListsEveryRegister(): void {
+		$registerMapper = $this->createMock(RegisterMapper::class);
+		$registerMapper->expects($this->once())
+			->method('findAll')
+			->with(null, null, [], [], [], false, false)
+			->willReturn([]);
+		$this->wireInventoryContainer($registerMapper, true);
+
+		$this->service->getSettings();
+	}//end testGetSettingsForAnAdminListsEveryRegister()
+
+	/**
+	 * pub-f2: a user an administrator delegated the OpenCatalogi admin settings to
+	 * keeps the instance-wide inventory, as the settings page they may open needs it.
+	 */
+	public function testGetSettingsForADelegatedOpenCatalogiAdminListsEveryRegister(): void {
+		$registerMapper = $this->createMock(RegisterMapper::class);
+		$registerMapper->expects($this->once())
+			->method('findAll')
+			->with(null, null, [], [], [], false, false)
+			->willReturn([]);
+		$delegated = $this->createMock(\OCA\OpenCatalogi\Settings\OpenCatalogiAdmin::class);
+		$this->wireInventoryContainer($registerMapper, false, [10 => [$delegated]]);
+
+		$this->service->getSettings();
+	}//end testGetSettingsForADelegatedOpenCatalogiAdminListsEveryRegister()
+
+	/**
+	 * pub-f2: another app's delegated settings do not unlock OpenCatalogi's inventory.
+	 */
+	public function testGetSettingsForAnOtherDelegatedSettingStaysScoped(): void {
+		$registerMapper = $this->createMock(RegisterMapper::class);
+		$registerMapper->expects($this->once())
+			->method('findAll')
+			->with(null, null, [], [], [], true, true)
+			->willReturn([]);
+		$other = $this->createMock(\OCP\Settings\IDelegatedSettings::class);
+		$this->wireInventoryContainer($registerMapper, false, [10 => [$other]]);
+
+		$this->service->getSettings();
+	}//end testGetSettingsForAnOtherDelegatedSettingStaysScoped()
+
 	public function testGetSettingsWithoutOpenRegister(): void {
 		$this->appManager->method('getInstalledApps')
 			->willReturn([]);
@@ -616,6 +716,28 @@ class SettingsServiceTest extends \PHPUnit\Framework\TestCase {
 		$this->assertSame([], $result);
 
 	}//end testUpdateSettingsUnknownKeyIsSilentlyFiltered()
+
+	/**
+	 * The channel sources keep only known channels with a source slug (REQ-WND-001).
+	 *
+	 * @return void
+	 */
+	public function testChannelSourcesKeepOnlyKnownChannelsWithASlug(): void {
+		$stored = null;
+		$this->config->expects($this->once())->method('setValueString')->willReturnCallback(
+			function (string $app, string $key, string $value) use (&$stored): bool {
+				$stored = [$key, $value];
+				return true;
+			}
+		);
+
+		$this->service->updateSettings(
+			['channel_sources' => ['plooi' => ' plooi-api ', 'national-woo-index' => '', 'somewhere-else' => 'x']]
+		);
+
+		$this->assertSame(['channel_sources', '{"plooi":"plooi-api"}'], $stored);
+
+	}//end testChannelSourcesKeepOnlyKnownChannelsWithASlug()
 
 	/**
 	 * Returns empty array when no settings are passed.
@@ -1502,7 +1624,16 @@ class SettingsServiceTest extends \PHPUnit\Framework\TestCase {
 	}//end testInitializeSuccess()
 
 	public function testInitializeWithPartialFailure(): void {
-		$this->markTestSkipped('OC_App::installApp() is not available in unit test context');
+		$this->appManager->method('isInstalled')->willReturn(false);
+		$this->appManager->method('enableApp')
+			->willThrowException(new \InvalidArgumentException('openregister is not installed, cannot be enabled.'));
+
+		$result = $this->service->initialize();
+
+		$this->assertFalse($result['openRegister']);
+		$this->assertFalse($result['autoConfigured']);
+		$this->assertCount(1, $result['errors']);
+		$this->assertStringContainsString('App Store', $result['errors'][0]);
 
 	}//end testInitializeWithPartialFailure()
 
@@ -2301,4 +2432,124 @@ class SettingsServiceTest extends \PHPUnit\Framework\TestCase {
 		$this->assertArrayNotHasKey('woo_assessment_schema', $stored);
 
 	}//end testUpdateObjectTypeConfigurationLeavesMissingWooAssessmentSchemaUntouched()
+
+	/**
+	 * A disabled-but-installed OpenRegister is enabled through the public app manager.
+	 *
+	 * @return void
+	 */
+	public function testInstallOrUpdateOpenRegisterEnablesAnInstalledButDisabledApp(): void {
+		$enabled = false;
+		$this->appManager->method('isInstalled')
+			->willReturnCallback(
+				function () use (&$enabled): bool {
+					return $enabled;
+				}
+			);
+		$this->appManager->method('getAppVersion')->willReturn('1.0.0');
+		$this->appManager->expects($this->once())
+			->method('enableApp')
+			->with('openregister')
+			->willReturnCallback(
+				function () use (&$enabled): void {
+					$enabled = true;
+				}
+			);
+
+		$this->assertTrue($this->service->installOrUpdateOpenRegister('0.1.7'));
+
+	}//end testInstallOrUpdateOpenRegisterEnablesAnInstalledButDisabledApp()
+
+	/**
+	 * A missing OpenRegister cannot be installed through public API: a clear RuntimeException.
+	 *
+	 * @return void
+	 */
+	public function testInstallOrUpdateOpenRegisterThrowsClearErrorWhenMissing(): void {
+		$this->appManager->method('isInstalled')->willReturn(false);
+		$this->appManager->method('enableApp')
+			->willThrowException(new \OCP\App\AppPathNotFoundException('Could not find path for openregister'));
+
+		$this->expectException(RuntimeException::class);
+		$this->expectExceptionMessage('Install it from the Nextcloud App Store');
+
+		$this->service->installOrUpdateOpenRegister();
+
+	}//end testInstallOrUpdateOpenRegisterThrowsClearErrorWhenMissing()
+
+	/**
+	 * A too-old OpenRegister cannot be upgraded through public API: a clear RuntimeException.
+	 *
+	 * @return void
+	 */
+	public function testInstallOrUpdateOpenRegisterThrowsClearErrorWhenTooOld(): void {
+		$this->appManager->method('isInstalled')->willReturn(true);
+		$this->appManager->method('getAppVersion')->willReturn('0.1.0');
+		$this->appManager->expects($this->never())->method('enableApp');
+
+		$this->expectException(RuntimeException::class);
+		$this->expectExceptionMessage('version 0.1.0 is older than the required 0.2.0');
+
+		$this->service->installOrUpdateOpenRegister('0.2.0');
+
+	}//end testInstallOrUpdateOpenRegisterThrowsClearErrorWhenTooOld()
+
+	/**
+	 * The method no longer references the private OC_App API.
+	 *
+	 * @return void
+	 */
+	public function testSettingsServiceUsesNoPrivateOcAppApi(): void {
+		$source = (string) file_get_contents(__DIR__ . '/../../../lib/Service/SettingsService.php');
+		$code   = (string) preg_replace('#/\*.*?\*/|//[^\n]*#s', '', $source);
+		$this->assertStringNotContainsString('OC_App', $code);
+
+	}//end testSettingsServiceUsesNoPrivateOcAppApi()
+	/**
+	 * The public cache time defaults to 60 seconds (REQ-PAC-003).
+	 *
+	 * @spec openspec/changes/operations-public-api-cache-headers/specs/public-api-caching/spec.md#requirement-the-administrator-sets-the-cache-time-req-pac-003
+	 *
+	 * @return void
+	 */
+	public function testThePublicCacheTimeDefaultsToSixtySeconds(): void {
+		$this->appManager->method('getInstalledApps')->willReturn([]);
+		$this->config->method('getValueString')->willReturnCallback(
+			static fn (string $app, string $key, string $default = '') => $default
+		);
+
+		$result = $this->service->getSettings();
+
+		$this->assertSame('60', $result['configuration']['public_api_cache_seconds']);
+
+	}//end testThePublicCacheTimeDefaultsToSixtySeconds()
+
+	/**
+	 * The administrator sets the cache time; zero is kept, a negative or unreadable value becomes zero (REQ-PAC-003).
+	 *
+	 * @spec openspec/changes/operations-public-api-cache-headers/specs/public-api-caching/spec.md#requirement-the-administrator-sets-the-cache-time-req-pac-003
+	 *
+	 * @return void
+	 */
+	public function testTheAdministratorSetsThePublicCacheTime(): void {
+		$stored = [];
+		$this->config->method('setValueString')->willReturnCallback(
+			function (string $app, string $key, string $value) use (&$stored) {
+				$stored[$key] = $value;
+				return true;
+			}
+		);
+		$this->config->method('getValueString')->willReturnCallback(
+			function (string $app, string $key, string $default = '') use (&$stored) {
+				return ($stored[$key] ?? $default);
+			}
+		);
+
+		$this->assertSame('300', $this->service->updateSettings(['public_api_cache_seconds' => 300])['public_api_cache_seconds']);
+		$this->assertSame('0', $this->service->updateSettings(['public_api_cache_seconds' => '0'])['public_api_cache_seconds']);
+		$this->assertSame('0', $this->service->updateSettings(['public_api_cache_seconds' => '-5'])['public_api_cache_seconds']);
+		$this->assertSame('0', $this->service->updateSettings(['public_api_cache_seconds' => 'soon'])['public_api_cache_seconds']);
+		$this->assertSame('3600', $this->service->updateSettings(['public_api_cache_seconds' => 31536000])['public_api_cache_seconds']);
+
+	}//end testTheAdministratorSetsThePublicCacheTime()
 }//end class

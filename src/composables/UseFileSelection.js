@@ -5,7 +5,8 @@ import { objectStore } from './../store/store.js'
 /**
  * File selection composable
  *
- * @param {Array} options
+ * @param {Array} options `namesReady` may return a promise of the attached
+ *   files being read; a drop then waits for it before the duplicate check.
  *
  * Special thanks to Github user adamreisnz for creating most of this file
  * https://github.com/adamreisnz
@@ -15,8 +16,14 @@ import { objectStore } from './../store/store.js'
  */
 export function useFileSelection(options) {
 	// Extract options
-	const { dropzone, allowMultiple, allowedFileTypes, onFileDrop, onFileSelect } =
-		options
+	const {
+		dropzone,
+		allowMultiple,
+		allowedFileTypes,
+		onFileDrop,
+		onFileSelect,
+		namesReady,
+	} = options
 
 	// Data types computed ref
 	const dataTypes = computed(() => {
@@ -108,21 +115,10 @@ export function useFileSelection(options) {
 		return newFile
 	}
 
-	// Handling of files drop
-	const onDrop = (files) => {
-		if (!files || files.length === 0) {
-			return
-		}
-		if (files instanceof FileList) {
-			files = Array.from(files)
-		}
-
-		if (files.length > 1 && !allowMultiple) {
-			files = [files[0]]
-		}
-
-		// Cross-session + within-session duplicate filter. Applies to every
-		// drop path (initial, additive, single-file) so the rule is uniform.
+	// Cross-session + within-session duplicate filter, then queue the rest.
+	// Applies to every drop path (initial, additive, single-file) so the rule
+	// is uniform.
+	const acceptDrop = (files) => {
 		const existingNames = getExistingNames()
 		const rejected = []
 		const accepted = []
@@ -155,6 +151,28 @@ export function useFileSelection(options) {
 
 		onFileDrop && onFileDrop()
 		onFileSelect && onFileSelect()
+	}
+
+	// Handling of files drop. When `namesReady` returns a pending read of the
+	// attached files, the duplicate check waits for it.
+	const onDrop = (files) => {
+		if (!files || files.length === 0) {
+			return undefined
+		}
+		// Copied now: the file dialog clears its input as soon as this returns.
+		let dropped = Array.from(files)
+		if (dropped.length > 1 && !allowMultiple) {
+			dropped = [dropped[0]]
+		}
+
+		const pending = namesReady && namesReady()
+		if (pending) {
+			return Promise.resolve(pending)
+				.catch(() => {})
+				.then(() => acceptDrop(dropped))
+		}
+		acceptDrop(dropped)
+		return undefined
 	}
 
 	const reset = (name = null) => {

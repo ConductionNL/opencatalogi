@@ -24,56 +24,39 @@ declare(strict_types=1);
 
 namespace OCA\OpenCatalogi\AppInfo;
 
-use OCA\OpenCatalogi\Dashboard\CatalogWidget;
-use OCA\OpenCatalogi\Dashboard\MostViewedPublicationsWidget;
-use OCA\OpenCatalogi\Dashboard\RetentionWidget;
-use OCA\OpenCatalogi\Dashboard\UnpublishedAttachmentsWidget;
-use OCA\OpenCatalogi\Dashboard\UnpublishedPublicationsWidget;
-use OCA\OpenCatalogi\Listener\CatalogCacheEventListener;
-use OCA\OpenCatalogi\Listener\CatalogSchemaEventListener;
-use OCA\OpenCatalogi\Listener\ObjectCreatedEventListener;
-use OCA\OpenCatalogi\Listener\ObjectUpdatedEventListener;
-use OCA\OpenCatalogi\Listener\ProvideManifestConfigStateListener;
-use OCA\OpenCatalogi\Listener\ToolRegistrationListener;
-use OCA\OpenCatalogi\Mcp\OpenCatalogiToolProvider;
-use OCA\OpenCatalogi\Observability\OpenCatalogiMetricsProvider;
+use OCA\OpenCatalogi\Contract\AppIdentity;
+use OCA\OpenCatalogi\Dashboard\DashboardRegistrar;
+use OCA\OpenCatalogi\Listener\ListenerRegistrar;
+use OCA\OpenCatalogi\Mcp\McpRegistrar;
+use OCA\OpenCatalogi\Observability\ObservabilityRegistrar;
+use OCA\OpenCatalogi\Portal\PortalRegistrar;
+use OCA\OpenCatalogi\Service\ServiceRegistrar;
+use OCA\OpenCatalogi\Tool\ToolRegistrar;
 use OCA\OpenRegister\AppHost\Controller\GenericDashboardController;
 use OCA\OpenRegister\AppHost\Controller\GenericHealthController;
 use OCA\OpenRegister\AppHost\Controller\GenericMetricsController;
 use OCA\OpenRegister\AppHost\Controller\GenericPreferencesController;
-use OCA\OpenRegister\AppHost\IMetricsProvider;
-use OCA\OpenRegister\Event\ObjectCreatedEvent;
-use OCA\OpenRegister\Event\ObjectCreatingEvent;
-use OCA\OpenRegister\Event\ObjectDeletedEvent;
-use OCA\OpenRegister\Event\ObjectUpdatedEvent;
-use OCA\OpenRegister\Event\ObjectUpdatingEvent;
-use OCA\OpenRegister\Event\ToolRegistrationEvent;
 use OCP\AppFramework\App;
 use OCP\AppFramework\Bootstrap\IBootContext;
 use OCP\AppFramework\Bootstrap\IBootstrap;
 use OCP\AppFramework\Bootstrap\IRegistrationContext;
-use OCP\AppFramework\Http\Events\BeforeTemplateRenderedEvent;
 
 /**
  * Main Application class for OpenCatalogi.
  *
  * @SuppressWarnings(PHPMD.CouplingBetweenObjects)
+ *
+ * @spec exclude App bootstrap; wires the component registrars, no behaviour of its own.
  */
 class Application extends App implements IBootstrap {
-	public const APP_ID = 'opencatalogi';
+	public const APP_ID = AppIdentity::APP_ID;
 
 	/**
-	 * Canonical national OpenCatalogi directory URL.
-	 *
-	 * Single source of truth for the federated-network endpoint that
-	 * DirectoryService, the Add-Directory modal and the first-time-setup
-	 * `connect-federation` action all default to. An instance may override it
-	 * with the `default_directory_url` app-config key (see
-	 * DirectoryService::getDefaultDirectoryUrl()).
+	 * Canonical national OpenCatalogi directory URL, see AppIdentity.
 	 *
 	 * @var string
 	 */
-	public const DEFAULT_DIRECTORY_URL = 'https://directory.opencatalogi.nl/apps/opencatalogi/api/directory';
+	public const DEFAULT_DIRECTORY_URL = AppIdentity::DEFAULT_DIRECTORY_URL;
 
 	/**
 	 * Constructor.
@@ -99,71 +82,14 @@ class Application extends App implements IBootstrap {
 	public function register(IRegistrationContext $context): void {
 		include_once __DIR__ . '/../../vendor/autoload.php';
 
-		// Register dashboard widgets.
-		$context->registerDashboardWidget(CatalogWidget::class);
-		$context->registerDashboardWidget(UnpublishedPublicationsWidget::class);
-		$context->registerDashboardWidget(UnpublishedAttachmentsWidget::class);
-		$context->registerDashboardWidget(MostViewedPublicationsWidget::class);
-		$context->registerDashboardWidget(RetentionWidget::class);
-
-		// Register event listeners for OpenRegister events.
-		$context->registerEventListener(
-			event: ObjectCreatedEvent::class,
-			listener: ObjectCreatedEventListener::class
-		);
-		$context->registerEventListener(
-			event: ObjectUpdatedEvent::class,
-			listener: ObjectUpdatedEventListener::class
-		);
-
-		// Register catalog cache event listeners.
-		$context->registerEventListener(
-			event: ObjectCreatedEvent::class,
-			listener: CatalogCacheEventListener::class
-		);
-		$context->registerEventListener(
-			event: ObjectUpdatedEvent::class,
-			listener: CatalogCacheEventListener::class
-		);
-		$context->registerEventListener(
-			event: ObjectDeletedEvent::class,
-			listener: CatalogCacheEventListener::class
-		);
-
-		// Register catalog rewrite event listeners on the *pre-save* events so the
-		// listener can mutate the in-flight payload via `setModifiedData(...)` instead
-		// of issuing a second save. Subscribing to the post-save events caused an
-		// infinite event loop on every catalog update/soft-delete.
-		$context->registerEventListener(ObjectCreatingEvent::class, CatalogSchemaEventListener::class);
-		$context->registerEventListener(ObjectUpdatingEvent::class, CatalogSchemaEventListener::class);
-
-		// Register tool registration listener for OpenRegister agents.
-		$context->registerEventListener(
-			event: ToolRegistrationEvent::class,
-			listener: ToolRegistrationListener::class
-		);
-
-		// Provide the manifest-config initial state on every SPA `index` render,
-		// controller-independent. After the AppHost adoption (ADR-040) the `/`
-		// index route resolves to OpenRegister's shared AppHost dashboard
-		// controller, which serves templates/index.php without OpenCatalogi's
-		// register/schema config — a clean install then rendered no SPA. Hooking
-		// the provision to BeforeTemplateRenderedEvent restores it for both the
-		// AppHost `/` page and the UiController-served deep-link routes.
-		$context->registerEventListener(
-			event: BeforeTemplateRenderedEvent::class,
-			listener: ProvideManifestConfigStateListener::class
-		);
-
-		// Register OpenCatalogiToolProvider as the MCP tool provider for the AI Chat Companion.
-		// The alias key 'OCA\OpenRegister\Mcp\IMcpToolProvider::opencatalogi' is the format
-		// that OR's McpToolsService enumerates to discover per-app providers (hydra ADR-034/035).
-		// The interface ships in openregister PR #1466 (ai-chat-companion-orchestrator); until
-		// then apps implement the test stub in tests/Stubs/Mcp/IMcpToolProvider.php.
-		$context->registerServiceAlias(
-			'OCA\\OpenRegister\\Mcp\\IMcpToolProvider::opencatalogi',
-			OpenCatalogiToolProvider::class
-		);
+		// Each component registers its own classes.
+		(new DashboardRegistrar())->register($context);
+		(new ListenerRegistrar())->register($context);
+		(new McpRegistrar())->register($context);
+		(new ObservabilityRegistrar())->register($context);
+		(new PortalRegistrar())->register($context);
+		(new ServiceRegistrar(appName: self::APP_ID))->register($context);
+		(new ToolRegistrar())->register($context);
 
 		// AppHost observability adoption (ADR-040). The /api/health and
 		// /api/metrics routes resolve to leaf-namespaced controller class names
@@ -200,15 +126,6 @@ class Application extends App implements IBootstrap {
 					engine: $c->get('OCA\\OpenRegister\\AppHost\\Observability\\MetricsEngine')
 				);
 			}
-		);
-
-		// Register the domain-metrics escape hatch under the ADR-035 alias the
-		// engine's ProviderMetricSource enumerates. The {kind:provider} metric
-		// descriptor in the manifest merges this provider's samples into the
-		// /api/metrics response, preserving the pre-adoption contract.
-		$context->registerServiceAlias(
-			IMetricsProvider::class . '::opencatalogi',
-			OpenCatalogiMetricsProvider::class
 		);
 
 		// AppHost boilerplate adoption (ADR-040). The Dashboard (SPA page +

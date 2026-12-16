@@ -3,12 +3,13 @@ import { EventBus } from '../../eventBus.js'
 import { catalogStore, navigationStore, objectStore } from '../../store/store.js'
 </script>
 
+<!-- @dialog-shell exclude: still renders NcDialog/NcModal itself; moves to CnDialog after the release freeze (openspec dialogs-move-to-cndialog). -->
 <template>
 	<NcDialog
 		v-if="navigationStore.modal === 'viewObject'"
 		:name="getModalTitle()"
 		size="large"
-		:canClose="true"
+		:canClose="!isLocked"
 		@update:open="handleDialogClose">
 		<template #name>
 			<div class="dialog__name">
@@ -21,7 +22,12 @@ import { catalogStore, navigationStore, objectStore } from '../../store/store.js
 				<span>{{ getModalTitle() }}</span>
 			</div>
 		</template>
-		<div class="formContainer viewObjectDialog">
+		<!-- While a save runs, and until the dialog closes after it, nothing in the body can be changed. -->
+		<div
+			class="formContainer viewObjectDialog"
+			:class="{ 'viewObjectDialog--locked': isLocked }"
+			:inert="isLocked || null"
+			:aria-busy="isLocked ? 'true' : 'false'">
 			<!-- Display Object -->
 			<div v-if="objectStore.getActiveObject('publication') || isNewObject">
 				<!-- For new objects, show catalog/register/schema selection first -->
@@ -849,13 +855,14 @@ import { catalogStore, navigationStore, objectStore } from '../../store/store.js
 		</div>
 
 		<template #actions>
-			<NcButton @click="closeModal">
+			<!-- Closed while a save runs, its close timer would close whatever dialog is open by then. -->
+			<NcButton :disabled="isLocked" @click="closeModal">
 				<template #icon>
 					<Cancel :size="20" />
 				</template>
 				{{ t('opencatalogi', 'Close') }}
 			</NcButton>
-			<NcButton v-if="!isNewObject" @click="uploadFiles">
+			<NcButton v-if="!isNewObject" :disabled="isLocked" @click="uploadFiles">
 				<template #icon>
 					<Upload :size="20" />
 				</template>
@@ -863,6 +870,7 @@ import { catalogStore, navigationStore, objectStore } from '../../store/store.js
 			</NcButton>
 			<NcButton
 				v-if="shouldShowPublishAction(currentObject)"
+				:disabled="isLocked"
 				@click="singlePublishObject">
 				<template #icon>
 					<Publish :size="20" />
@@ -871,6 +879,7 @@ import { catalogStore, navigationStore, objectStore } from '../../store/store.js
 			</NcButton>
 			<NcButton
 				v-if="shouldShowDepublishAction(currentObject)"
+				:disabled="isLocked"
 				@click="singleDepublishObject">
 				<template #icon>
 					<PublishOff :size="20" />
@@ -880,6 +889,7 @@ import { catalogStore, navigationStore, objectStore } from '../../store/store.js
 			<NcButton
 				v-if="!isNewObject"
 				variant="error"
+				:disabled="isLocked"
 				@click="singleDeleteObject">
 				<template #icon>
 					<Delete :size="20" />
@@ -889,7 +899,7 @@ import { catalogStore, navigationStore, objectStore } from '../../store/store.js
 			<NcButton
 				variant="primary"
 				:title="saveButtonTooltip"
-				:disabled="isSaving || !canSave"
+				:disabled="isLocked || !canSave"
 				@click="saveObject">
 				<template #icon>
 					<NcLoadingIcon v-if="isSaving" :size="20" />
@@ -910,7 +920,13 @@ import { catalogStore, navigationStore, objectStore } from '../../store/store.js
 </template>
 
 <script>
-import { CnMetadataTab, validateValue } from '@conduction/nextcloud-vue'
+import {
+	CnMetadataTab,
+	dispatchObjectsChanged,
+	validateValue,
+} from '@conduction/nextcloud-vue'
+import { translate as t } from '@nextcloud/l10n'
+import { generateUrl } from '@nextcloud/router'
 import {
 	NcActionButton,
 	NcActions,
@@ -944,6 +960,8 @@ import PropertiesPanel from '../../components/PropertiesPanel.vue'
 import PublishedIcon from '../../components/PublishedIcon.vue'
 import AppTab from '../../components/tabs/AppTab.vue'
 import AppTabs from '../../components/tabs/AppTabs.vue'
+import { formValue } from '../../services/formValue.js'
+import { sortOptionsByLabel } from '../../services/sortOptionsByLabel.js'
 
 import '@toast-ui/editor/dist/toastui-editor.css'
 
@@ -993,6 +1011,8 @@ export default {
 			formData: {}, // Ensure this is always an object, never an array
 			selectedProperty: null,
 			isSaving: false,
+			// A saved edit closes the dialog a moment later; until then it stays locked.
+			closingAfterSave: false,
 
 			// Markdown editors instances
 			markdownEditors: {},
@@ -1320,19 +1340,21 @@ export default {
 			// register AND the `opencatalogi` magic-mapper register). Keep
 			// the first match per id.
 			const seenIds = new Set()
-			return objectStore.availableSchemas
-				.filter((schema) => validSchemaIds.includes(String(schema.id)))
-				.filter((schema) => this.hasSchemaReadRight(schema))
-				.filter((schema) => {
-					const key = String(schema.id)
-					if (seenIds.has(key)) return false
-					seenIds.add(key)
-					return true
-				})
-				.map((schema) => ({
-					id: schema.id,
-					label: schema.title,
-				}))
+			return sortOptionsByLabel(
+				objectStore.availableSchemas
+					.filter((schema) => validSchemaIds.includes(String(schema.id)))
+					.filter((schema) => this.hasSchemaReadRight(schema))
+					.filter((schema) => {
+						const key = String(schema.id)
+						if (seenIds.has(key)) return false
+						seenIds.add(key)
+						return true
+					})
+					.map((schema) => ({
+						id: schema.id,
+						label: schema.title,
+					})),
+			)
 		},
 
 		hasSelectedSchema() {
@@ -1424,6 +1446,16 @@ export default {
 				.filter((f) => f.accessUrl || f.downloadUrl).length
 		},
 
+		/**
+		 * Whether the dialog is locked: a save is running, or a saved edit is about to close the dialog.
+		 *
+		 * @return {boolean} True while nothing may be changed.
+		 * @spec openspec/changes/object-modal-locks-while-saving/specs/generic-object-modals/spec.md#requirement-the-object-dialog-locks-while-it-saves-gom-006
+		 */
+		isLocked() {
+			return this.isSaving || this.closingAfterSave
+		},
+
 		/** @spec openspec/changes/retrofit-2026-05-26-object-modals/tasks.md#task-1 */
 		propertiesPanelBindings() {
 			return {
@@ -1460,14 +1492,11 @@ export default {
 		 * Required keys whose effective value (formData override or current object value)
 		 * is empty. Used to disable Save and surface an inline error.
 		 */
-		/** @spec openspec/changes/retrofit-2026-05-26-object-modals/tasks.md#task-1 */
+		/** @spec openspec/specs/retrofit-2026-05-26-object-modals/spec.md#requirement-schema-driven-form-editing-req-objm-002 */
 		missingRequiredKeys() {
 			const result = []
-			const obj = this.currentObject || {}
 			for (const key of this.requiredPropertyKeys) {
-				const value = Object.hasOwn(this.formData, key)
-					? this.formData[key]
-					: obj[key]
+				const value = formValue(this.formData, this.currentObject, key)
 				if (value === null || value === undefined || value === '') {
 					result.push(key)
 					continue
@@ -1497,19 +1526,16 @@ export default {
 		 *
 		 * @return {Array<{ key: string, label: string, error: string }>}
 		 */
-		/** @spec openspec/changes/retrofit-2026-05-26-object-modals/tasks.md#task-1 */
+		/** @spec openspec/specs/retrofit-2026-05-26-object-modals/spec.md#requirement-schema-driven-form-editing-req-objm-002 */
 		fieldErrors() {
 			const schema = this.resolvedSchema
 			if (!schema) return []
 			const props = schema.properties || {}
-			const obj = this.currentObject || {}
 			const errors = []
 			for (const [key, prop] of Object.entries(props)) {
 				if (!prop || prop.hideOnForm === true) continue
 				if (key === '@self' || key === 'id') continue
-				const value = Object.hasOwn(this.formData, key)
-					? this.formData[key]
-					: obj[key]
+				const value = formValue(this.formData, this.currentObject, key)
 				if (value === null || value === undefined || value === '') continue
 				const err = validateValue(value, prop)
 				if (err) {
@@ -1794,10 +1820,10 @@ export default {
 		getModalTitle() {
 			// For new objects, show "Create Publication"
 			if (this.isNewObject) {
-				return 'Create Publication'
+				return t('opencatalogi', 'Create Publication')
 			}
 
-			if (!this.currentObject) return 'View Object'
+			if (!this.currentObject) return t('opencatalogi', 'View Object')
 
 			const name =
 				this.currentObject['@self']?.name
@@ -1827,11 +1853,15 @@ export default {
 			return `${name} (${schemaName})`
 		},
 
-		/** @spec openspec/changes/retrofit-2026-05-26-object-modals/tasks.md#task-1 */
+		/**
+		 * @spec openspec/changes/retrofit-2026-05-26-object-modals/tasks.md#task-1
+		 * @spec openspec/changes/object-modal-locks-while-saving/specs/generic-object-modals/spec.md#requirement-the-object-dialog-locks-while-it-saves-gom-006
+		 */
 		closeModal() {
 			// Clear state first
 			this.activeTab = 0
 			this.selectedProperty = null
+			this.closingAfterSave = false
 
 			// Clear Files tab state
 			this.activeAttachment = null
@@ -1855,11 +1885,14 @@ export default {
 		},
 
 		/**
-		 * @param isOpen
+		 * Close the dialog when it asks to be closed, unless it is locked: a save that is running would then set the object, lock and close timer of the next dialog opened.
+		 *
+		 * @param {boolean} isOpen Whether the dialog stays open.
 		 * @spec openspec/changes/retrofit-2026-05-26-object-modals/tasks.md#task-1
+		 * @spec openspec/changes/object-modal-locks-while-saving/specs/generic-object-modals/spec.md#requirement-the-object-dialog-locks-while-it-saves-gom-006
 		 */
 		handleDialogClose(isOpen) {
-			if (!isOpen) {
+			if (!isOpen && !this.isLocked) {
 				this.closeModal()
 			}
 		},
@@ -2000,7 +2033,10 @@ export default {
 			}
 		},
 
-		/** @spec openspec/changes/retrofit-2026-05-26-object-modals/tasks.md#task-1 */
+		/**
+		 * @spec openspec/changes/retrofit-2026-05-26-object-modals/tasks.md#task-1
+		 * @spec openspec/changes/object-modal-locks-while-saving/specs/generic-object-modals/spec.md#requirement-the-object-dialog-locks-while-it-saves-gom-006
+		 */
 		async saveObject() {
 			// Block saving while required schema fields are still empty,
 			// or any populated field has an active validation error.
@@ -2078,9 +2114,29 @@ export default {
 
 				// Refresh the publications list
 				catalogStore.fetchPublications()
+				dispatchObjectsChanged({
+					register: result['@self'].register,
+					schema: result['@self'].schema,
+					id: result['@self'].id,
+				})
+
+				// This save bypasses the library's object store, which is what
+				// normally tells the walkthrough an object was created.
+				if (isCreating) {
+					window.dispatchEvent(
+						new CustomEvent('cn-walkthrough:object-created', {
+							detail: {
+								register: this.selectedRegister.slug,
+								schema: this.selectedSchema.slug,
+								object: result,
+							},
+						}),
+					)
+				}
 
 				// Close modal for edit mode, keep open for create mode (which transitions to edit mode)
 				if (!isCreating) {
+					this.closingAfterSave = true
 					setTimeout(() => {
 						this.closeModal()
 					}, 1000)
@@ -2345,6 +2401,7 @@ export default {
 		async deleteSelectedFiles() {
 			if (objectStore.selectedAttachments.length === 0) return
 
+			let changed = null
 			try {
 				this.fileIdsLoading = [...objectStore.selectedAttachments]
 
@@ -2356,12 +2413,25 @@ export default {
 				)
 
 				for (const file of selectedFiles) {
-					const endpoint = `/index.php/apps/openregister/api/objects/${registerId}/${schemaId}/${this.currentObject.id}/files/${file.id}`
+					const endpoint = generateUrl(
+						'/apps/openregister/api/objects/{registerId}/{schemaId}/{objectId}/files/{fileId}',
+						{
+							registerId,
+							schemaId,
+							objectId: this.currentObject.id,
+							fileId: file.id,
+						},
+					)
 					const response = await fetch(endpoint, { method: 'DELETE' })
 					if (!response.ok) {
 						throw new Error(
 							`Failed to delete file ${file.title || file.name}: ${response.statusText}`,
 						)
+					}
+					changed = {
+						register: registerId,
+						schema: schemaId,
+						id: this.currentObject.id,
 					}
 				}
 
@@ -2372,6 +2442,10 @@ export default {
 				console.error('Failed to delete selected files:', error)
 			} finally {
 				this.fileIdsLoading = []
+				// A partial delete still changes the file count.
+				if (changed) {
+					dispatchObjectsChanged(changed)
+				}
 			}
 		},
 
@@ -2389,7 +2463,15 @@ export default {
 				const { registerId, schemaId } = this.getRegisterSchemaIds(
 					this.currentObject,
 				)
-				const base = `/index.php/apps/openregister/api/objects/${registerId}/${schemaId}/${this.currentObject.id}/files/${file.id}`
+				const base = generateUrl(
+					'/apps/openregister/api/objects/{registerId}/{schemaId}/{objectId}/files/{fileId}',
+					{
+						registerId,
+						schemaId,
+						objectId: this.currentObject.id,
+						fileId: file.id,
+					},
+				)
 				const endpoint = action === 'delete' ? base : `${base}/${action}`
 				const response = await fetch(endpoint, {
 					method: action === 'delete' ? 'DELETE' : 'POST',
@@ -2398,6 +2480,13 @@ export default {
 					throw new Error(
 						`Failed to ${action} file: ${response.statusText}`,
 					)
+				}
+				if (action === 'delete') {
+					dispatchObjectsChanged({
+						register: registerId,
+						schema: schemaId,
+						id: this.currentObject.id,
+					})
 				}
 				await this.refreshFiles()
 				catalogStore.fetchPublications()
@@ -2887,7 +2976,7 @@ export default {
 		/**
 		 * @param key
 		 * @param value
-		 * @spec openspec/changes/retrofit-2026-05-26-object-modals/tasks.md#task-1
+		 * @spec openspec/specs/retrofit-2026-05-26-object-modals/spec.md#requirement-schema-driven-form-editing-req-objm-002
 		 */
 		canDropProperty(key, value) {
 			// Don't show drop button for metadata properties
@@ -2903,9 +2992,7 @@ export default {
 			// Hide the X when there's effectively nothing to clear. Use the
 			// resolved value (formData override falls back to the persisted
 			// object value) so a property cleared in the form drops the X.
-			const resolved = Object.hasOwn(this.formData, key)
-				? this.formData[key]
-				: this.currentObject && this.currentObject[key]
+			const resolved = formValue(this.formData, this.currentObject, key)
 			if (resolved === null || resolved === undefined || resolved === '')
 				return false
 			if (Array.isArray(resolved) && resolved.length === 0) return false
@@ -3153,16 +3240,6 @@ export default {
 .viewTableRow {
 	cursor: pointer;
 	transition: background-color 0.2s ease;
-}
-
-/* WCAG 2.3.3. Both transitions in this component are decorative hover feedback
-   (row highlight, and the drop-property button fading from 0.3 to 1 opacity).
-   The end states still apply, so no affordance is lost. */
-@media (prefers-reduced-motion: reduce) {
-	.viewTableRow,
-	.drop-property-btn {
-		transition: none !important;
-	}
 }
 
 .viewTableRow:hover {
@@ -3594,6 +3671,10 @@ export default {
 	margin-inline-start: 2px;
 }
 
+.viewObjectDialog--locked {
+	opacity: 0.6;
+}
+
 .viewObjectDialog .viewTable {
 	table-layout: fixed;
 }
@@ -3670,5 +3751,21 @@ export default {
 .viewObjectDialog .viewTable th.table-row-title,
 .viewObjectDialog .viewTable td.table-row-title {
 	width: 100%;
+}
+/* WCAG 2.3.3. Both transitions in this component are decorative hover feedback
+   (row highlight, and the drop-property button fading from 0.3 to 1 opacity).
+   The end states still apply, so no affordance is lost.
+
+   This block sits at the END of the stylesheet on purpose. `.drop-property-btn`
+   declares its transition with `!important`; the fallback here has the same
+   specificity and is `!important` too, so the cascade is decided by source
+   order alone — and a fallback written ABOVE the rule it must override loses.
+   That is exactly what gate-45 (prefers-reduced-motion) measures since its
+   cascade-model fix of 2026-09-21 (.github@0c1c449a). */
+@media (prefers-reduced-motion: reduce) {
+	.viewTableRow,
+	.drop-property-btn {
+		transition: none !important;
+	}
 }
 </style>

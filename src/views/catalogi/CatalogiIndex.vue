@@ -294,8 +294,19 @@ export default {
 			)
 		},
 
+		/**
+		 * Open the catalog dialog on the catalog as the list holds it now. The row menu can hand over a copy of the row from before the last save or publish, which would reopen the dialog on the old values.
+		 *
+		 * @param {object} catalog The catalog row payload.
+		 * @return {void}
+		 * @spec openspec/changes/catalog-modal-publish-and-saving/specs/catalogs/spec.md#requirement-the-catalog-dialog-publishes-and-depublishes-the-catalog-cmp-001
+		 */
 		editCatalog(catalog) {
-			objectStore.setActiveObject('catalog', catalog)
+			const id = catalog?.id ?? catalog?.['@self']?.id
+			const current = this.currentObjects.find(
+				(row) => (row?.id ?? row?.['@self']?.id) === id,
+			)
+			objectStore.setActiveObject('catalog', current ?? catalog)
 			navigationStore.setModal('catalog')
 		},
 

@@ -31,7 +31,7 @@
 namespace OCA\OpenCatalogi\Controller;
 
 use GuzzleHttp\Exception\GuzzleException;
-use OCA\OpenCatalogi\Service\DirectoryService;
+use OCA\OpenCatalogi\Contract\DirectoryServiceInterface;
 use OCA\OpenCatalogi\Settings\OpenCatalogiAdmin;
 use OCP\App\IAppManager;
 use OCP\AppFramework\Controller;
@@ -58,6 +58,7 @@ use RuntimeException;
  * @SuppressWarnings(PHPMD.CouplingBetweenObjects)
  */
 class ListingsController extends Controller {
+	use AnswersCrossOriginListRequests;
 	use ResolvesRegisterConfiguration;
 
 	/**
@@ -68,7 +69,7 @@ class ListingsController extends Controller {
 	 * @param IAppConfig $config The app configuration
 	 * @param ContainerInterface $container Server container for dependency injection
 	 * @param IAppManager $appManager App manager for checking installed apps
-	 * @param DirectoryService $directoryService The directory service
+	 * @param DirectoryServiceInterface $directoryService The directory service
 	 * @param IL10N $l10n Localization service
 	 * @param IUserSession $userSession The user session
 	 * @param LoggerInterface $logger PSR-3 logger
@@ -79,7 +80,7 @@ class ListingsController extends Controller {
 		private readonly IAppConfig $config,
 		private readonly ContainerInterface $container,
 		private readonly IAppManager $appManager,
-		private readonly DirectoryService $directoryService,
+		private readonly DirectoryServiceInterface $directoryService,
 		private readonly IL10N $l10n,
 		private readonly IUserSession $userSession,
 		private readonly ?LoggerInterface $logger = null,
@@ -122,38 +123,6 @@ class ListingsController extends Controller {
 	}//end getListingConfiguration()
 
 	/**
-	 * Resolve the Access-Control-Allow-Origin header value for the current request.
-	 *
-	 * Reads the configured allowlist from IAppConfig key 'cors_allowed_origins' (CSV).
-	 * Special value '*' (the default) means "any origin allowed" and emits a literal '*'
-	 * — the caller's Origin is NEVER echoed back unless it appears on the allowlist (#735).
-	 *
-	 * @return string The header value to use for Access-Control-Allow-Origin.
-	 */
-	private function resolveAllowedOrigin(): string {
-		$configured = trim($this->config->getValueString($this->appName, 'cors_allowed_origins', '*'));
-		if ($configured === '' || $configured === '*') {
-			return '*';
-		}
-
-		$allowlist = array_filter(
-			array_map('trim', explode(',', $configured)),
-			static fn (string $entry): bool => $entry !== ''
-		);
-
-		$callerOrigin = $this->request->getHeader('Origin');
-		if ($callerOrigin === '') {
-			$callerOrigin = ($this->request->server['HTTP_ORIGIN'] ?? '');
-		}
-
-		if ($callerOrigin !== '' && in_array($callerOrigin, $allowlist, true) === true) {
-			return $callerOrigin;
-		}
-
-		return ($allowlist[0] ?? '*');
-	}//end resolveAllowedOrigin()
-
-	/**
 	 * Implements a preflighted CORS response for OPTIONS requests.
 	 *
 	 * @return Response The CORS response.
@@ -167,7 +136,7 @@ class ListingsController extends Controller {
 	#[AnonRateLimit(limit: 240, period: 60)]
 	public function preflightedCors(): Response {
 		$response = new Response();
-		$response->addHeader('Access-Control-Allow-Origin', $this->resolveAllowedOrigin());
+		$this->addAllowedOriginHeaders(response: $response);
 		$response->addHeader('Access-Control-Allow-Methods', 'PUT, POST, GET, DELETE, PATCH');
 		$response->addHeader('Access-Control-Max-Age', '1728000');
 		$response->addHeader('Access-Control-Allow-Headers', 'Authorization, Content-Type, Accept');
@@ -377,16 +346,82 @@ class ListingsController extends Controller {
 		$listingSchema = $listingConfig['schema'];
 
 		// Save the new listing object.
-		$object = $this->getObjectService()->saveObject(
-			object: $allowed,
-			extend: [],
-			register: $listingRegister,
-			schema: $listingSchema
-		);
+		$saved = $this->saveNewListing(listing: $allowed, register: $listingRegister, schema: $listingSchema);
+		if ($saved instanceof JSONResponse) {
+			return $saved;
+		}
+
+		$this->trustCreatedListingDirectory(directory: (string)($allowed['directory'] ?? ''));
 
 		// Return the created object as a JSON response.
-		return new JSONResponse($object);
+		return new JSONResponse($saved);
 	}//end create()
+
+	/**
+	 * Save a new listing, or answer why the listing schema refuses it.
+	 *
+	 * OpenRegister refuses a listing its schema does not accept, such as one without a required field; that is
+	 * answered as a 400 that says which, rather than as Nextcloud's HTML error page. Any other failure is thrown on.
+	 *
+	 * @param array $listing  The listing's allowed fields.
+	 * @param mixed $register The listing register.
+	 * @param mixed $schema   The listing schema.
+	 *
+	 * @return mixed The saved listing, or the 400 response.
+	 *
+	 * @throws \Throwable When saving fails for another reason.
+	 *
+	 * @spec openspec/changes/harden-listings-admin-write-surface/tasks.md#task-1
+	 */
+	private function saveNewListing(array $listing, mixed $register, mixed $schema): mixed {
+		try {
+			return $this->getObjectService()->saveObject(
+				object: $listing,
+				extend: [],
+				register: $register,
+				schema: $schema
+			);
+		} catch (\Throwable $e) {
+			// OpenRegister is reached through the container, so its exception is recognised by name.
+			if (str_ends_with(get_class($e), 'ValidationException') === false) {
+				throw $e;
+			}
+
+			return new JSONResponse(
+				data: [
+					'message' => $this->l10n->t('The listing is not valid.'),
+					'error' => $e->getMessage(),
+				],
+				statusCode: 400
+			);
+		}//end try
+
+	}//end saveNewListing()
+
+	/**
+	 * Add the directory of an admin-registered listing to the cron sync.
+	 *
+	 * A directory that cannot be synced (this instance itself) keeps its listing but
+	 * is not crawled; that refusal is logged, not returned.
+	 *
+	 * @param string $directory The listing's directory URL, empty when it has none.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/dashboard/spec.md#requirement-synchronize-all-directories-via-cron-every-hour-dir-004
+	 */
+	private function trustCreatedListingDirectory(string $directory): void {
+		if ($directory === '') {
+			return;
+		}
+
+		try {
+			$this->directoryService->trustDirectory($directory);
+		} catch (\InvalidArgumentException $exception) {
+			$this->logger?->info('[ListingsController::create] Directory not added to the cron sync', ['error' => $exception->getMessage()]);
+		}
+
+	}//end trustCreatedListingDirectory()
 
 	/**
 	 * PUT /api/listings/{id} allow-list. Directory-identity URLs and server-managed
@@ -406,7 +441,8 @@ class ListingsController extends Controller {
 	/**
 	 * POST /api/listings allow-list (harden-listings-admin-write-surface). The
 	 * UPDATABLE set plus the identity fields legitimately set at registration time:
-	 * `directory` (validated against the SSRF guard below), `catalog`, `slug`, `status`.
+	 * `directory` (validated against the SSRF guard below), `catalogusId` (the catalog the
+	 * listing is of, which the listing schema requires), `catalog`, `slug`, `status`.
 	 *
 	 * @var list<string>
 	 */
@@ -417,6 +453,7 @@ class ListingsController extends Controller {
 		'integrationLevel',
 		'default',
 		'directory',
+		'catalogusId',
 		'catalog',
 		'slug',
 		'status',
@@ -577,8 +614,9 @@ class ListingsController extends Controller {
 	 * through this controller.
 	 *
 	 * When an ID is provided, the corresponding listing is looked up and its
-	 * directory URL is synced. When no ID is provided, all known directories
-	 * are synced (equivalent to a cron sync).
+	 * directory URL is synced. When no ID is provided, the directories an admin
+	 * added plus the default directory are synced (equivalent to a cron sync, with
+	 * the admin's own rights).
 	 *
 	 * @param string|null $id The ID of the listing whose directory to synchronize (optional).
 	 *
@@ -627,7 +665,7 @@ class ListingsController extends Controller {
 			}//end if
 
 			if ($id === null) {
-				// Sync all known directories.
+				// Sync the admin-added directories and the default one.
 				$result = $this->directoryService->doCronSync();
 			}
 
@@ -712,6 +750,17 @@ class ListingsController extends Controller {
 				statusCode: 500
 			);
 		}//end try
+
+		// Once it synced, the cron sync keeps crawling it (only admin-added directories
+		// are crawled). A failure here does not undo the completed sync, so it is logged.
+		try {
+			$this->directoryService->trustDirectory($url);
+		} catch (\Exception $exception) {
+			$this->logger?->warning(
+				'[ListingsController::add] Directory synced but not added to the cron sync',
+				['error' => $exception->getMessage()]
+			);
+		}
 
 		// Return the result as a JSON response.
 		return new JSONResponse($result);

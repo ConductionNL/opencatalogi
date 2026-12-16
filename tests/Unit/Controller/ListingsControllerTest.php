@@ -581,6 +581,56 @@ class ListingsControllerTest extends TestCase {
 	}//end testCreateAllowListsFieldsAndDropsOffListFields()
 
 	/**
+	 * Create() persists the catalog a listing is of: the listing schema requires
+	 * `catalogusId`, so without it on the allow-list no listing could be created.
+	 *
+	 * @return void
+	 */
+	public function testCreateKeepsTheCatalogTheSchemaRequires(): void {
+		$mockObjService = $this->mockObjectService();
+
+		$captured = null;
+		$mockObjService->method('saveObject')
+			->willReturnCallback(
+				function (...$args) use (&$captured) {
+					$captured = $args['object'] ?? $args[0];
+					return $this->createMock(\OCA\OpenRegister\Db\ObjectEntity::class);
+				}
+			);
+
+		$this->configureListingScope();
+
+		$this->request->method('getParams')
+			->willReturn(['title' => 'Peer', 'summary' => 'A peer', 'catalogusId' => '0b6f4a7e-1d2c-4b3a-9e8f-7a6b5c4d3e2f']);
+
+		$this->controller->create();
+
+		$this->assertSame('0b6f4a7e-1d2c-4b3a-9e8f-7a6b5c4d3e2f', $captured['catalogusId']);
+	}//end testCreateKeepsTheCatalogTheSchemaRequires()
+
+	/**
+	 * Create() answers a listing the schema refuses with a 400 that says why, not
+	 * with Nextcloud's HTML error page.
+	 *
+	 * @return void
+	 */
+	public function testCreateAnswersAListingTheSchemaRefusesWith400(): void {
+		$mockObjService = $this->mockObjectService();
+		$mockObjService->method('saveObject')
+			->willThrowException(new \OCA\OpenRegister\Exception\ValidationException('The required properties (summary) are missing.'));
+
+		$this->configureListingScope();
+
+		$this->request->method('getParams')
+			->willReturn(['title' => 'Peer']);
+
+		$response = $this->controller->create();
+
+		$this->assertSame(400, $response->getStatus());
+		$this->assertSame('The required properties (summary) are missing.', $response->getData()['error']);
+	}//end testCreateAnswersAListingTheSchemaRefusesWith400()
+
+	/**
 	 * Create() rejects a `directory` URL that fails the SSRF guard with a 400
 	 * and never persists the listing.
 	 *
@@ -641,6 +691,10 @@ class ListingsControllerTest extends TestCase {
 			->willReturn(['title' => 'New Listing', 'directory' => 'https://federated-peer.example.com']);
 
 		$this->directoryService->method('validateOutboundUrl')
+			->with('https://federated-peer.example.com');
+		// aud-f1: an admin-registered directory joins the cron crawl set.
+		$this->directoryService->expects($this->once())
+			->method('trustDirectory')
 			->with('https://federated-peer.example.com');
 
 		$response = $this->controller->create();
@@ -714,6 +768,22 @@ class ListingsControllerTest extends TestCase {
 		$this->assertInstanceOf(JSONResponse::class, $response);
 		$this->assertEquals(200, $response->getStatus());
 	}//end testDestroyReturnsSuccessOnDeletion()
+
+	/**
+	 * pp-f7: deleting one catalog's listing does not stop the crawl of the
+	 * directory's other catalogs; untrusting is not a side effect of a delete.
+	 *
+	 * @return void
+	 */
+	public function testDestroyDoesNotUntrustTheListingsDirectory(): void {
+		$this->mockListingConfig();
+		$mockObjService = $this->mockObjectService();
+		$mockObjService->method('deleteObject')->willReturn(true);
+
+		$this->directoryService->expects($this->never())->method('untrustDirectory');
+
+		$this->assertEquals(200, $this->controller->destroy('123')->getStatus());
+	}//end testDestroyDoesNotUntrustTheListingsDirectory()
 
 	/**
 	 * Destroy() returns 404 with a message when the listing is not found.
@@ -875,12 +945,34 @@ class ListingsControllerTest extends TestCase {
 		$this->directoryService->method('syncDirectory')
 			->with('https://example.com/directory')
 			->willReturn(['synced' => 3]);
+		// aud-f1: a directory the admin added is crawled by the cron sync from now on.
+		$this->directoryService->expects($this->once())
+			->method('trustDirectory')
+			->with('https://example.com/directory');
 
 		$response = $this->controller->add();
 
 		$this->assertInstanceOf(JSONResponse::class, $response);
 		$this->assertEquals(200, $response->getStatus());
 	}//end testAddReturnsSuccessWithValidUrl()
+
+	/**
+	 * pp-f4: when trusting the directory fails after a completed sync, the sync
+	 * result is still returned with 200.
+	 *
+	 * @return void
+	 */
+	public function testAddKeeps200WhenTrustingTheDirectoryFails(): void {
+		$this->request->method('getParam')->with('url')->willReturn('https://example.com/directory');
+		$this->directoryService->method('syncDirectory')->willReturn(['synced' => 3]);
+		$this->directoryService->method('trustDirectory')
+			->willThrowException(new \InvalidArgumentException('Directory URL host could not be resolved'));
+
+		$response = $this->controller->add();
+
+		$this->assertEquals(200, $response->getStatus());
+		$this->assertSame(['synced' => 3], $response->getData());
+	}//end testAddKeeps200WhenTrustingTheDirectoryFails()
 
 	/**
 	 * Add() returns 400 when syncDirectory() throws InvalidArgumentException.
@@ -894,6 +986,7 @@ class ListingsControllerTest extends TestCase {
 
 		$this->directoryService->method('syncDirectory')
 			->willThrowException(new \InvalidArgumentException('Invalid URL'));
+		$this->directoryService->expects($this->never())->method('trustDirectory');
 
 		$response = $this->controller->add();
 

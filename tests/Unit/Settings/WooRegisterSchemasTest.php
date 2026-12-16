@@ -66,6 +66,10 @@ class WooRegisterSchemasTest extends TestCase {
 		'createdAt',
 		'updatedAt',
 		'createdBy',
+		// Read by publishBatch() for the publication it creates
+		// (woo-batch-creates-publications, REQ-WBP-001).
+		'title',
+		'wooCategory',
 	];
 
 	/**
@@ -83,9 +87,15 @@ class WooRegisterSchemasTest extends TestCase {
 		'weigeringsgronden',
 		'redactionInstructions',
 		'anonymizedDocument',
+		'anonymizedDocumentHash',
+		'redactionStatus',
+		'redactionMessage',
 		'caseReference',
 		'assessedBy',
 		'assessedAt',
+		// Not written by WooService: set by an administrator through OpenRegister's
+		// object API and read by the public withheld list (REQ-PDP-004).
+		'titlePublic',
 	];
 
 	/**

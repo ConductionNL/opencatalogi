@@ -8,6 +8,8 @@ import {
 	selectionPlugin,
 } from '@conduction/nextcloud-vue'
 import { defineStore } from 'pinia'
+import { normaliseIdList } from '../../services/catalogScope.js'
+import { withEmptyDatesAsNull } from '../../services/publicationStatus.js'
 
 /**
  * @typedef {object} Schema
@@ -66,6 +68,198 @@ const useInnerObjectStore = createObjectStore('opencatalogi-objects-inner', {
 		liveUpdatesPlugin(),
 	],
 })
+
+const MENU_CATALOGS_PAGE_SIZE = 100
+const MENU_CATALOGS_MAX_PAGES = 50
+let menuCatalogsSequence = 0
+/** @type {{started: number, promise: Promise<void>}|null} */
+let menuCatalogsWalk = null
+
+/**
+ * The query for a related-data request: the caller's params, and for `uses`
+ * and `used` an `_extend` that defaults to the schema.
+ *
+ * @param {string} dataType - The kind of related data
+ * @param {object} params - The caller's params
+ * @return {object} The query params
+ */
+function relatedQueryParams(dataType, params) {
+	if (dataType !== 'uses' && dataType !== 'used') {
+		return { ...params }
+	}
+
+	return {
+		...params,
+		_extend: params._extend || params.extend || '@self.schema',
+	}
+}
+
+/**
+ * The pagination of a related-data answer. The limit is the API's, else the
+ * requested one, else 500 for files and 20 for anything else.
+ *
+ * @param {object} data - The API answer
+ * @param {object} params - The caller's params
+ * @param {string} dataType - The kind of related data
+ * @return {object} The pagination info
+ */
+function relatedPagination(data, params, dataType) {
+	const apiLimit = data.limit ? parseInt(data.limit, 10) : null
+	const limit =
+		apiLimit
+		|| params._limit
+		|| params.limit
+		|| (dataType === 'files' ? 500 : 20)
+	const total = data.total || 0
+
+	return {
+		total,
+		page: data.page || 1,
+		pages: data.pages || Math.ceil(total / limit),
+		limit,
+		next: data.next || null,
+		prev: data.prev || null,
+	}
+}
+
+/**
+ * Whether a collection fetch reloads the whole collection rather than one
+ * paged, sorted or searched slice of it.
+ *
+ * @param {object|string|null|undefined} params The fetch params.
+ * @return {boolean} True when no params were given.
+ */
+function isBareFetch(params) {
+	return (
+		params === null
+		|| params === undefined
+		|| (typeof params === 'object' && Object.keys(params).length === 0)
+	)
+}
+
+/**
+ * A catalog as the navigation and the publications page use it.
+ *
+ * @param {object} catalog A catalog object from the API.
+ * @return {{id: string|null, slug: string, title: string, registers: Array<number>, schemas: Array<number>}} The entry.
+ */
+function toMenuCatalog(catalog) {
+	return {
+		id: catalog.id ?? catalog['@self']?.id ?? null,
+		slug: String(catalog.slug),
+		title: typeof catalog.title === 'string' ? catalog.title : '',
+		registers: normaliseIdList(catalog.registers),
+		schemas: normaliseIdList(catalog.schemas),
+		...(typeof catalog.tableLayout === 'string'
+			? { tableLayout: catalog.tableLayout }
+			: {}),
+	}
+}
+
+/**
+ * The id of an object, from its top level or its `@self` metadata.
+ *
+ * @param {object} obj - The object
+ * @return {string|undefined} The id
+ */
+function objectIdOf(obj) {
+	return obj.id || obj['@self']?.id
+}
+
+/**
+ * Split settled per-item outcomes into the ones that succeeded and the ones that did not.
+ *
+ * @param {Array<PromiseSettledResult<object>>} results - The outcomes, each `{ success, id, ... }` when fulfilled
+ * @return {{successful: Array, failed: Array}} The outcomes by result
+ */
+function splitSettled(results) {
+	const successful = results
+		.filter((r) => r.status === 'fulfilled' && r.value.success)
+		.map((r) => r.value)
+	const failed = results
+		.filter(
+			(r) =>
+				r.status === 'rejected'
+				|| (r.status === 'fulfilled' && !r.value.success),
+		)
+		.map((r) => r.value || unknownFailure())
+
+	return { successful, failed }
+}
+
+/**
+ * The outcome recorded for an item whose action rejected without one.
+ *
+ * @return {{success: boolean, error: string}} The outcome
+ */
+function unknownFailure() {
+	return { success: false, error: 'Unknown error' }
+}
+
+/**
+ * Run one store action on every object at once. Each failure is recorded on
+ * its object, the progress callback hears about every object, and the objects
+ * that succeeded leave the selection.
+ *
+ * @param {object} store - The object store
+ * @param {Array<object|string>} objects - The objects to act on
+ * @param {object} options - What to do
+ * @param {string} options.verb - The action's name, for the console
+ * @param {Function} options.act - Performs the action on one object
+ * @param {Function} [options.idOf] - Reads the id of an object, before acting on it
+ * @param {Function|null} [options.onProgress] - Called after each object
+ * @return {Promise<{successful: Array, failed: Array}>} Results of the operation
+ */
+async function applyToEach(
+	store,
+	objects,
+	{ verb, act, idOf = objectIdOf, onProgress = null },
+) {
+	store.clearAllObjectErrors()
+
+	const results = await Promise.allSettled(
+		objects.map(async (obj) => {
+			try {
+				const objectId = idOf(obj)
+
+				await act(obj)
+
+				store.clearObjectError(objectId)
+
+				if (onProgress) onProgress(obj, true)
+
+				return { success: true, id: objectId, object: obj }
+			} catch (error) {
+				const objectId = objectIdOf(obj)
+				const errorMessage = error.message || 'Unknown error'
+
+				console.error(`Failed to ${verb} object ${objectId}:`, error)
+
+				store.setObjectError(objectId, errorMessage)
+
+				if (onProgress) onProgress(obj, false, errorMessage)
+
+				return {
+					success: false,
+					id: objectId,
+					object: obj,
+					error: errorMessage,
+				}
+			}
+		}),
+	)
+
+	const { successful, failed } = splitSettled(results)
+
+	if (successful.length > 0) {
+		const successfulIds = successful.map((r) => r.id)
+		store.setSelectedObjects(
+			store.selectedObjects.filter((id) => !successfulIds.includes(id)),
+		)
+	}
+
+	return { successful, failed }
+}
 
 /**
  * Store for managing objects in OpenCatalogi.
@@ -261,6 +455,8 @@ export const useObjectStore = defineStore('object', {
 		properties: {},
 		/** @type {{[key: string]: boolean}} */
 		columnFilters: {},
+		/** @type {Array<{id: string|null, slug: string, title: string}>} */
+		menuCatalogs: [],
 	}),
 
 	getters: {
@@ -947,6 +1143,7 @@ export const useObjectStore = defineStore('object', {
 		 * @spec openspec/specs/generic-object-modals/spec.md
 		 */
 		async fetchCollection(type, params = {}, append = false) {
+			const fetchStarted = ++menuCatalogsSequence
 			this.setLoading(type, true)
 			this.setState(type, { success: null, error: null })
 
@@ -1059,6 +1256,19 @@ export const useObjectStore = defineStore('object', {
 				data.results.forEach((item) => {
 					this.objects[type][item.id] = { ...item }
 				})
+
+				// Boot and every catalog write reload this collection without
+				// params, so a bare reload refreshes the navigation's catalog
+				// entries. Paged and searched list fetches leave them alone.
+				if (type === 'catalog' && !append && isBareFetch(params)) {
+					this.fetchMenuCatalogs(fetchStarted).catch((error) => {
+						// eslint-disable-next-line no-console
+						console.warn(
+							'Failed to refresh the catalog menu entries:',
+							error,
+						)
+					})
+				}
 			} catch (error) {
 				console.error(`Error fetching ${type} collection:`, error)
 				this.setState(type, { success: false, error: error.message })
@@ -1066,6 +1276,121 @@ export const useObjectStore = defineStore('object', {
 			} finally {
 				this.setLoading(type, false)
 			}
+		},
+
+		/**
+		 * Load every catalog the user can access into `menuCatalogs`, which the
+		 * navigation renders one entry per catalog from.
+		 *
+		 * Kept apart from `collections.catalog` because the Catalogs page
+		 * overwrites that collection with one searched, paged slice. This walks
+		 * every page and keeps only catalogs with a slug (the publications route
+		 * needs one).
+		 *
+		 * A call joins a walk already in flight when that walk started after
+		 * `freshAfter`, so concurrent reloads share one walk. Otherwise it starts
+		 * a new walk, and a walk that a newer one has overtaken is discarded.
+		 *
+		 * @param {number} [freshAfter] Sequence number the joined walk must have started after; by default the call always starts a new walk.
+		 * @return {Promise<void>}
+		 *
+		 * @spec openspec/specs/retrofit-2026-05-26-app-shell-settings/spec.md#requirement-catalog-driven-main-menu-req-shell-004
+		 */
+		fetchMenuCatalogs(freshAfter = ++menuCatalogsSequence) {
+			if (menuCatalogsWalk && menuCatalogsWalk.started > freshAfter) {
+				return menuCatalogsWalk.promise
+			}
+
+			const started = ++menuCatalogsSequence
+			const isCurrent = () => menuCatalogsWalk?.started === started
+			const promise = this._walkMenuCatalogs()
+				.then((catalogs) => {
+					if (isCurrent()) {
+						this.menuCatalogs = catalogs
+					}
+				})
+				.finally(() => {
+					if (isCurrent()) {
+						menuCatalogsWalk = null
+					}
+				})
+			menuCatalogsWalk = { started, promise }
+			return promise
+		},
+
+		/**
+		 * Fetch every page of the catalog list, as menu entries' source data.
+		 *
+		 * @return {Promise<Array<{id: string|null, slug: string, title: string, registers: Array<number>, schemas: Array<number>}>>}
+		 * @private
+		 *
+		 * @spec openspec/specs/retrofit-2026-05-26-app-shell-settings/spec.md#requirement-catalog-driven-main-menu-req-shell-004
+		 */
+		async _walkMenuCatalogs() {
+			if (!this.settings) {
+				await this.fetchSettings()
+			}
+
+			const results = []
+			let page = 1
+			let pages
+			do {
+				const response = await fetch(
+					this._constructApiUrl('catalog', null, null, {
+						_limit: MENU_CATALOGS_PAGE_SIZE,
+						_page: page,
+						_source: 'database',
+					}),
+				)
+				if (!response.ok) throw new Error('Failed to fetch menu catalogs')
+
+				const data = await response.json()
+				const pageResults = Array.isArray(data.results) ? data.results : []
+				results.push(...pageResults)
+				pages =
+					data.pages
+					|| Math.ceil((data.total || 0) / MENU_CATALOGS_PAGE_SIZE)
+					|| 1
+				if (pageResults.length === 0) break
+				page++
+			} while (page <= pages && page <= MENU_CATALOGS_MAX_PAGES)
+
+			return results
+				.filter((catalog) => catalog && catalog.slug)
+				.map(toMenuCatalog)
+		},
+
+		/**
+		 * Look up one catalog by slug, in the shape of a `menuCatalogs` entry.
+		 *
+		 * For a catalog the menu list does not hold (yet). Leaves `menuCatalogs`
+		 * alone.
+		 *
+		 * @param {string} slug The catalog slug.
+		 * @return {Promise<{id: string|null, slug: string, title: string, registers: Array<number>, schemas: Array<number>}|null>} The catalog, or null when no catalog has this slug.
+		 *
+		 * @spec openspec/specs/publications/spec.md#requirement-publication-list-endpoint-must-filter-by-the-catalogs-configured-registers-and-schemas-pub-003
+		 */
+		async fetchMenuCatalogBySlug(slug) {
+			if (!this.settings) {
+				await this.fetchSettings()
+			}
+
+			const response = await fetch(
+				this._constructApiUrl('catalog', null, null, {
+					slug,
+					_limit: 2,
+					_source: 'database',
+				}),
+			)
+			if (!response.ok) throw new Error('Failed to fetch the catalog')
+
+			const data = await response.json()
+			const results = Array.isArray(data.results) ? data.results : []
+			const catalog = results.find(
+				(candidate) => candidate && String(candidate.slug) === String(slug),
+			)
+			return catalog ? toMenuCatalog(catalog) : null
 		},
 
 		/**
@@ -1153,17 +1478,7 @@ export const useObjectStore = defineStore('object', {
 					await this.fetchSettings()
 				}
 
-				const queryParams = {
-					...params,
-					...(dataType === 'uses' || dataType === 'used'
-						? {
-								_extend:
-									params._extend
-									|| params.extend
-									|| '@self.schema',
-							}
-						: {}),
-				}
+				const queryParams = relatedQueryParams(dataType, params)
 
 				const response = await fetch(
 					this._constructApiUrl(
@@ -1184,23 +1499,10 @@ export const useObjectStore = defineStore('object', {
 
 				// Update pagination info for related data
 				if (data.total !== undefined || data.page !== undefined) {
-					const paginationKey = `${type}_${dataType}`
-					const requestedLimit = params._limit || params.limit
-					const apiLimit = data.limit ? parseInt(data.limit, 10) : null
-					const actualLimit =
-						apiLimit
-						|| requestedLimit
-						|| (dataType === 'files' ? 500 : 20)
-					const paginationInfo = {
-						total: data.total || 0,
-						page: data.page || 1,
-						pages:
-							data.pages || Math.ceil((data.total || 0) / actualLimit),
-						limit: actualLimit,
-						next: data.next || null,
-						prev: data.prev || null,
-					}
-					this.setPagination(paginationKey, paginationInfo)
+					this.setPagination(
+						`${type}_${dataType}`,
+						relatedPagination(data, params, dataType),
+					)
 				}
 
 				// For audit trails, store the results array
@@ -1268,7 +1570,7 @@ export const useObjectStore = defineStore('object', {
 					{
 						method: 'POST',
 						headers: { 'Content-Type': 'application/json' },
-						body: JSON.stringify(data),
+						body: JSON.stringify(withEmptyDatesAsNull(data)),
 					},
 				)
 				if (!response.ok) throw new Error(`Failed to create ${type} object`)
@@ -1344,7 +1646,7 @@ export const useObjectStore = defineStore('object', {
 				const response = await fetch(endpoint, {
 					method: isNewObject ? 'POST' : 'PUT',
 					headers: { 'Content-Type': 'application/json' },
-					body: JSON.stringify(objectItem),
+					body: JSON.stringify(withEmptyDatesAsNull(objectItem)),
 				})
 
 				if (!response.ok) {
@@ -1388,7 +1690,7 @@ export const useObjectStore = defineStore('object', {
 				const response = await fetch(this._constructApiUrl(type, id), {
 					method: 'PUT',
 					headers: { 'Content-Type': 'application/json' },
-					body: JSON.stringify(data),
+					body: JSON.stringify(withEmptyDatesAsNull(data)),
 				})
 				if (!response.ok) throw new Error(`Failed to update ${type} object`)
 
@@ -1413,6 +1715,43 @@ export const useObjectStore = defineStore('object', {
 			} finally {
 				this.setLoading(`${type}_${id}`, false)
 			}
+		},
+
+		/**
+		 * Change some properties of an existing object and leave the rest as stored. A property sent as null is cleared. Unlike updateObject it leaves the type's success state alone, so a dialog that sets one property stays open on its form. It resolves once the change is stored: the list is reloaded after it, and a reload that fails is logged and leaves the success state as it was, since the change itself went through.
+		 *
+		 * @param {string} type Object type
+		 * @param {string} id Object ID
+		 * @param {object} data The properties to change
+		 * @return {Promise<object>} The object as stored after the change
+		 * @spec openspec/changes/catalog-modal-publish-and-saving/specs/catalogs/spec.md#requirement-the-catalog-dialog-publishes-and-depublishes-the-catalog-cmp-001
+		 */
+		async patchObject(type, id, data) {
+			const response = await fetch(this._constructApiUrl(type, id), {
+				method: 'PATCH',
+				headers: { 'Content-Type': 'application/json' },
+				body: JSON.stringify(withEmptyDatesAsNull(data)),
+			})
+			if (!response.ok) throw new Error(`Failed to patch ${type} object`)
+
+			const patchedObject = await response.json()
+			if (!this.objects[type]) this.objects[type] = {}
+			this.objects[type][id] = patchedObject
+			if (this.activeObjects[type]?.id === id) {
+				this.activeObjects = { ...this.activeObjects, [type]: patchedObject }
+			}
+
+			// fetchCollection resets the success state when it starts and sets it on a failure, which it logs; keep the
+			// state as it was, and resolve, since the change itself is stored.
+			const state = {
+				success: this.success[type] ?? null,
+				error: this.errors[type] ?? null,
+			}
+			await this.fetchCollection(type)
+				.catch(() => {})
+				.finally(() => this.setState(type, state))
+
+			return patchedObject
 		},
 
 		/**
@@ -2379,72 +2718,16 @@ export const useObjectStore = defineStore('object', {
 		 * @param {Array<object|string>} objects - Array of objects or object IDs to delete
 		 * @param {Function} onProgress - Callback function called after each deletion (optional)
 		 * @return {Promise<{successful: Array, failed: Array}>} Results of the operation
-		 */
-		/**
-		 * @param objects
-		 * @param onProgress
 		 * @spec openspec/specs/generic-object-modals/spec.md
 		 */
 		async massDeleteObjects(objects, onProgress = null) {
-			this.clearAllObjectErrors()
-
-			const results = await Promise.allSettled(
-				objects.map(async (obj) => {
-					try {
-						const objectId =
-							typeof obj === 'string'
-								? obj
-								: obj.id || obj['@self']?.id
-						const objectToDelete =
-							typeof obj === 'string' ? { id: obj } : obj
-
-						await this.deleteObject(objectToDelete)
-
-						this.clearObjectError(objectId)
-
-						if (onProgress) onProgress(obj, true)
-
-						return { success: true, id: objectId, object: obj }
-					} catch (error) {
-						const objectId = obj.id || obj['@self']?.id
-						const errorMessage = error.message || 'Unknown error'
-
-						console.error(`Failed to delete object ${objectId}:`, error)
-
-						this.setObjectError(objectId, errorMessage)
-
-						if (onProgress) onProgress(obj, false, errorMessage)
-
-						return {
-							success: false,
-							id: objectId,
-							object: obj,
-							error: errorMessage,
-						}
-					}
-				}),
-			)
-
-			const successful = results
-				.filter((r) => r.status === 'fulfilled' && r.value.success)
-				.map((r) => r.value)
-			const failed = results
-				.filter(
-					(r) =>
-						r.status === 'rejected'
-						|| (r.status === 'fulfilled' && !r.value.success),
-				)
-				.map((r) => r.value || { success: false, error: 'Unknown error' })
-
-			if (successful.length > 0) {
-				const successfulIds = successful.map((r) => r.id)
-				const remainingSelected = this.selectedObjects.filter(
-					(id) => !successfulIds.includes(id),
-				)
-				this.setSelectedObjects(remainingSelected)
-			}
-
-			return { successful, failed }
+			return applyToEach(this, objects, {
+				verb: 'delete',
+				act: (obj) =>
+					this.deleteObject(typeof obj === 'string' ? { id: obj } : obj),
+				idOf: (obj) => (typeof obj === 'string' ? obj : objectIdOf(obj)),
+				onProgress,
+			})
 		},
 
 		/**
@@ -2453,67 +2736,14 @@ export const useObjectStore = defineStore('object', {
 		 * @param {Array<object>} objects - Array of objects to publish
 		 * @param {Function} onProgress - Callback function called after each publication (optional)
 		 * @return {Promise<{successful: Array, failed: Array}>} Results of the operation
-		 */
-		/**
-		 * @param objects
-		 * @param onProgress
 		 * @spec openspec/specs/generic-object-modals/spec.md
 		 */
 		async massPublishObjects(objects, onProgress = null) {
-			this.clearAllObjectErrors()
-
-			const results = await Promise.allSettled(
-				objects.map(async (obj) => {
-					try {
-						const objectId = obj.id || obj['@self']?.id
-
-						await this.publishObject(obj)
-
-						this.clearObjectError(objectId)
-
-						if (onProgress) onProgress(obj, true)
-
-						return { success: true, id: objectId, object: obj }
-					} catch (error) {
-						const objectId = obj.id || obj['@self']?.id
-						const errorMessage = error.message || 'Unknown error'
-
-						console.error(`Failed to publish object ${objectId}:`, error)
-
-						this.setObjectError(objectId, errorMessage)
-
-						if (onProgress) onProgress(obj, false, errorMessage)
-
-						return {
-							success: false,
-							id: objectId,
-							object: obj,
-							error: errorMessage,
-						}
-					}
-				}),
-			)
-
-			const successful = results
-				.filter((r) => r.status === 'fulfilled' && r.value.success)
-				.map((r) => r.value)
-			const failed = results
-				.filter(
-					(r) =>
-						r.status === 'rejected'
-						|| (r.status === 'fulfilled' && !r.value.success),
-				)
-				.map((r) => r.value || { success: false, error: 'Unknown error' })
-
-			if (successful.length > 0) {
-				const successfulIds = successful.map((r) => r.id)
-				const remainingSelected = this.selectedObjects.filter(
-					(id) => !successfulIds.includes(id),
-				)
-				this.setSelectedObjects(remainingSelected)
-			}
-
-			return { successful, failed }
+			return applyToEach(this, objects, {
+				verb: 'publish',
+				act: (obj) => this.publishObject(obj),
+				onProgress,
+			})
 		},
 
 		/**
@@ -2522,70 +2752,14 @@ export const useObjectStore = defineStore('object', {
 		 * @param {Array<object>} objects - Array of objects to depublish
 		 * @param {Function} onProgress - Callback function called after each depublication (optional)
 		 * @return {Promise<{successful: Array, failed: Array}>} Results of the operation
-		 */
-		/**
-		 * @param objects
-		 * @param onProgress
 		 * @spec openspec/specs/generic-object-modals/spec.md
 		 */
 		async massDepublishObjects(objects, onProgress = null) {
-			this.clearAllObjectErrors()
-
-			const results = await Promise.allSettled(
-				objects.map(async (obj) => {
-					try {
-						const objectId = obj.id || obj['@self']?.id
-
-						await this.depublishObject(obj)
-
-						this.clearObjectError(objectId)
-
-						if (onProgress) onProgress(obj, true)
-
-						return { success: true, id: objectId, object: obj }
-					} catch (error) {
-						const objectId = obj.id || obj['@self']?.id
-						const errorMessage = error.message || 'Unknown error'
-
-						console.error(
-							`Failed to depublish object ${objectId}:`,
-							error,
-						)
-
-						this.setObjectError(objectId, errorMessage)
-
-						if (onProgress) onProgress(obj, false, errorMessage)
-
-						return {
-							success: false,
-							id: objectId,
-							object: obj,
-							error: errorMessage,
-						}
-					}
-				}),
-			)
-
-			const successful = results
-				.filter((r) => r.status === 'fulfilled' && r.value.success)
-				.map((r) => r.value)
-			const failed = results
-				.filter(
-					(r) =>
-						r.status === 'rejected'
-						|| (r.status === 'fulfilled' && !r.value.success),
-				)
-				.map((r) => r.value || { success: false, error: 'Unknown error' })
-
-			if (successful.length > 0) {
-				const successfulIds = successful.map((r) => r.id)
-				const remainingSelected = this.selectedObjects.filter(
-					(id) => !successfulIds.includes(id),
-				)
-				this.setSelectedObjects(remainingSelected)
-			}
-
-			return { successful, failed }
+			return applyToEach(this, objects, {
+				verb: 'depublish',
+				act: (obj) => this.depublishObject(obj),
+				onProgress,
+			})
 		},
 
 		/**
@@ -2594,70 +2768,14 @@ export const useObjectStore = defineStore('object', {
 		 * @param {Array<object>} objects - Array of objects to validate
 		 * @param {Function} onProgress - Callback function called after each validation (optional)
 		 * @return {Promise<{successful: Array, failed: Array}>} Results of the operation
-		 */
-		/**
-		 * @param objects
-		 * @param onProgress
 		 * @spec openspec/specs/generic-object-modals/spec.md
 		 */
 		async massValidateObjects(objects, onProgress = null) {
-			this.clearAllObjectErrors()
-
-			const results = await Promise.allSettled(
-				objects.map(async (obj) => {
-					try {
-						const objectId = obj.id || obj['@self']?.id
-
-						await this.validateObject(obj)
-
-						this.clearObjectError(objectId)
-
-						if (onProgress) onProgress(obj, true)
-
-						return { success: true, id: objectId, object: obj }
-					} catch (error) {
-						const objectId = obj.id || obj['@self']?.id
-						const errorMessage = error.message || 'Unknown error'
-
-						console.error(
-							`Failed to validate object ${objectId}:`,
-							error,
-						)
-
-						this.setObjectError(objectId, errorMessage)
-
-						if (onProgress) onProgress(obj, false, errorMessage)
-
-						return {
-							success: false,
-							id: objectId,
-							object: obj,
-							error: errorMessage,
-						}
-					}
-				}),
-			)
-
-			const successful = results
-				.filter((r) => r.status === 'fulfilled' && r.value.success)
-				.map((r) => r.value)
-			const failed = results
-				.filter(
-					(r) =>
-						r.status === 'rejected'
-						|| (r.status === 'fulfilled' && !r.value.success),
-				)
-				.map((r) => r.value || { success: false, error: 'Unknown error' })
-
-			if (successful.length > 0) {
-				const successfulIds = successful.map((r) => r.id)
-				const remainingSelected = this.selectedObjects.filter(
-					(id) => !successfulIds.includes(id),
-				)
-				this.setSelectedObjects(remainingSelected)
-			}
-
-			return { successful, failed }
+			return applyToEach(this, objects, {
+				verb: 'validate',
+				act: (obj) => this.validateObject(obj),
+				onProgress,
+			})
 		},
 
 		/**
@@ -2668,12 +2786,6 @@ export const useObjectStore = defineStore('object', {
 		 * @param {number} duration - Duration in seconds (optional)
 		 * @param {Function} onProgress - Callback function called after each lock operation (optional)
 		 * @return {Promise<{successful: Array, failed: Array}>} Results of the operation
-		 */
-		/**
-		 * @param objects
-		 * @param process
-		 * @param duration
-		 * @param onProgress
 		 * @spec openspec/specs/generic-object-modals/spec.md
 		 */
 		async massLockObjects(
@@ -2682,60 +2794,11 @@ export const useObjectStore = defineStore('object', {
 			duration = null,
 			onProgress = null,
 		) {
-			this.clearAllObjectErrors()
-
-			const results = await Promise.allSettled(
-				objects.map(async (obj) => {
-					try {
-						const objectId = obj.id || obj['@self']?.id
-
-						await this.lockObject(obj, process, duration)
-
-						this.clearObjectError(objectId)
-
-						if (onProgress) onProgress(obj, true)
-
-						return { success: true, id: objectId, object: obj }
-					} catch (error) {
-						const objectId = obj.id || obj['@self']?.id
-						const errorMessage = error.message || 'Unknown error'
-
-						console.error(`Failed to lock object ${objectId}:`, error)
-
-						this.setObjectError(objectId, errorMessage)
-
-						if (onProgress) onProgress(obj, false, errorMessage)
-
-						return {
-							success: false,
-							id: objectId,
-							object: obj,
-							error: errorMessage,
-						}
-					}
-				}),
-			)
-
-			const successful = results
-				.filter((r) => r.status === 'fulfilled' && r.value.success)
-				.map((r) => r.value)
-			const failed = results
-				.filter(
-					(r) =>
-						r.status === 'rejected'
-						|| (r.status === 'fulfilled' && !r.value.success),
-				)
-				.map((r) => r.value || { success: false, error: 'Unknown error' })
-
-			if (successful.length > 0) {
-				const successfulIds = successful.map((r) => r.id)
-				const remainingSelected = this.selectedObjects.filter(
-					(id) => !successfulIds.includes(id),
-				)
-				this.setSelectedObjects(remainingSelected)
-			}
-
-			return { successful, failed }
+			return applyToEach(this, objects, {
+				verb: 'lock',
+				act: (obj) => this.lockObject(obj, process, duration),
+				onProgress,
+			})
 		},
 
 		/**
@@ -2744,67 +2807,14 @@ export const useObjectStore = defineStore('object', {
 		 * @param {Array<object>} objects - Array of objects to unlock
 		 * @param {Function} onProgress - Callback function called after each unlock operation (optional)
 		 * @return {Promise<{successful: Array, failed: Array}>} Results of the operation
-		 */
-		/**
-		 * @param objects
-		 * @param onProgress
 		 * @spec openspec/specs/generic-object-modals/spec.md
 		 */
 		async massUnlockObjects(objects, onProgress = null) {
-			this.clearAllObjectErrors()
-
-			const results = await Promise.allSettled(
-				objects.map(async (obj) => {
-					try {
-						const objectId = obj.id || obj['@self']?.id
-
-						await this.unlockObject(obj)
-
-						this.clearObjectError(objectId)
-
-						if (onProgress) onProgress(obj, true)
-
-						return { success: true, id: objectId, object: obj }
-					} catch (error) {
-						const objectId = obj.id || obj['@self']?.id
-						const errorMessage = error.message || 'Unknown error'
-
-						console.error(`Failed to unlock object ${objectId}:`, error)
-
-						this.setObjectError(objectId, errorMessage)
-
-						if (onProgress) onProgress(obj, false, errorMessage)
-
-						return {
-							success: false,
-							id: objectId,
-							object: obj,
-							error: errorMessage,
-						}
-					}
-				}),
-			)
-
-			const successful = results
-				.filter((r) => r.status === 'fulfilled' && r.value.success)
-				.map((r) => r.value)
-			const failed = results
-				.filter(
-					(r) =>
-						r.status === 'rejected'
-						|| (r.status === 'fulfilled' && !r.value.success),
-				)
-				.map((r) => r.value || { success: false, error: 'Unknown error' })
-
-			if (successful.length > 0) {
-				const successfulIds = successful.map((r) => r.id)
-				const remainingSelected = this.selectedObjects.filter(
-					(id) => !successfulIds.includes(id),
-				)
-				this.setSelectedObjects(remainingSelected)
-			}
-
-			return { successful, failed }
+			return applyToEach(this, objects, {
+				verb: 'unlock',
+				act: (obj) => this.unlockObject(obj),
+				onProgress,
+			})
 		},
 
 		/**
@@ -2962,16 +2972,7 @@ export const useObjectStore = defineStore('object', {
 				}),
 			)
 
-			const successful = results
-				.filter((r) => r.status === 'fulfilled' && r.value.success)
-				.map((r) => r.value)
-			const failed = results
-				.filter(
-					(r) =>
-						r.status === 'rejected'
-						|| (r.status === 'fulfilled' && !r.value.success),
-				)
-				.map((r) => r.value || { success: false, error: 'Unknown error' })
+			const { successful, failed } = splitSettled(results)
 
 			if (successful.length > 0) {
 				const successfulIds = successful.map((r) => r.id)
@@ -3014,16 +3015,7 @@ export const useObjectStore = defineStore('object', {
 				}),
 			)
 
-			const successful = results
-				.filter((r) => r.status === 'fulfilled' && r.value.success)
-				.map((r) => r.value)
-			const failed = results
-				.filter(
-					(r) =>
-						r.status === 'rejected'
-						|| (r.status === 'fulfilled' && !r.value.success),
-				)
-				.map((r) => r.value || { success: false, error: 'Unknown error' })
+			const { successful, failed } = splitSettled(results)
 
 			if (successful.length > 0) {
 				const successfulIds = successful.map((r) => r.id)

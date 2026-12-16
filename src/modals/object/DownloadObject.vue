@@ -4,6 +4,7 @@ import { navigationStore, objectStore } from '../../store/store.js'
 import '../../css/json-highlight.css'
 </script>
 
+<!-- @dialog-shell exclude: still renders NcDialog/NcModal itself; moves to CnDialog after the release freeze (openspec dialogs-move-to-cndialog). -->
 <template>
 	<NcDialog
 		v-if="navigationStore.modal === 'downloadObject'"

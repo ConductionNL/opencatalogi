@@ -13,12 +13,6 @@ import {
 	registerIcons,
 	registerTranslations,
 } from '@conduction/nextcloud-vue'
-// Font Awesome setup
-import { library } from '@fortawesome/fontawesome-svg-core'
-import { fab } from '@fortawesome/free-brands-svg-icons'
-import { far } from '@fortawesome/free-regular-svg-icons'
-import { fas } from '@fortawesome/free-solid-svg-icons'
-import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome'
 import VueMarkdownEditor from '@kangc/v-md-editor'
 import enUS from '@kangc/v-md-editor/lib/lang/en-US.js'
 import githubTheme from '@kangc/v-md-editor/lib/theme/github.js'
@@ -34,12 +28,16 @@ import { createApp, h } from 'vue'
 import { createRouter, createWebHistory } from 'vue-router'
 import App from './App.vue'
 import AuditTrailWidget from './components/widgets/AuditTrailWidget.vue'
+import NationalAnnounceWidget from './components/widgets/NationalAnnounceWidget.vue'
+import PublicationAttachmentsWidget from './components/widgets/PublicationAttachmentsWidget.vue'
+import PublicationVisibilityWidget from './components/widgets/PublicationVisibilityWidget.vue'
 import ThemePreviewWidget from './components/widgets/ThemePreviewWidget.vue'
 import appIcons from './icons.js'
 import bundledManifest from './manifest.json'
 import menuLayout from './menu-layout.json'
 import pinia from './pinia.js'
 import customComponents from './registry.js'
+import { translateActionLabels } from './services/translateActionLabels.js'
 
 // gridstack v12 sizes dashboard items with `width: var(--gs-column-width)`.
 // Without this stylesheet every dashboard item renders 0 px wide, with no
@@ -47,13 +45,8 @@ import customComponents from './registry.js'
 import 'gridstack/dist/gridstack.min.css'
 // Library CSS — must be explicit import (webpack tree-shakes side-effect imports from aliased packages)
 import '@conduction/nextcloud-vue/css/index.css'
-// Bump vue-select's dropdown z-index above NcDialog's modal — see the file's
-// own comment for the upstream stacking-order bug this compensates for.
-import './css/vue-select-dialog-z-fix.css'
 import '@kangc/v-md-editor/lib/style/base-editor.css'
 import '@kangc/v-md-editor/lib/theme/style/github.css'
-library.add(fas, fab, far)
-
 // The runtime public path is now set by webpack itself (`output.publicPath:
 // 'auto'` in webpack.config.js), which derives it from the loading script's own
 // URL. That covers ALL SEVEN entry points; the previous
@@ -83,6 +76,37 @@ registerDashboardWidget('audit-trail', {
 	defaultContent: {},
 	displayName: 'Audit trail',
 	icon: 'History',
+	surfaces: ['detail-page'],
+})
+// The Announce action on the publication page (woo-national-delivery-repair,
+// REQ-WND-004): the only screen that calls POST /api/publications/announce.
+registerDashboardWidget('national-announce', {
+	renderer: NationalAnnounceWidget,
+	form: null,
+	defaultContent: {},
+	displayName: 'Official notice',
+	icon: 'Bullhorn',
+	surfaces: ['detail-page'],
+})
+// Publish now, withdraw with a reason, publish again
+// (publications-publish-and-withdraw-action, REQ-PPW-001..004): the screen
+// for GET .../visibility and POST .../publish, .../withdraw.
+registerDashboardWidget('publication-visibility', {
+	renderer: PublicationVisibilityWidget,
+	form: null,
+	defaultContent: {},
+	displayName: 'Publication status',
+	icon: 'EyeOutline',
+	surfaces: ['detail-page'],
+})
+// The publication's attachments with Add attachment, which opens the app's
+// upload dialog (publication-attachment-upload-dialog, board OcBijlageToevoegen).
+registerDashboardWidget('publication-attachments', {
+	renderer: PublicationAttachmentsWidget,
+	form: null,
+	defaultContent: { maxDisplay: 100 },
+	displayName: 'Attachments',
+	icon: 'FolderOutline',
 	surfaces: ['detail-page'],
 })
 // `theme-preview` is registered with the local `ThemePreviewWidget` adapter,
@@ -256,7 +280,39 @@ function resolveManifestSentinelsSync(manifest) {
 	}
 }
 
-const resolvedManifest = resolveManifestSentinelsSync(mergedManifest)
+/**
+ * Translate each page's `config.notFoundRouteLabel`. CnPageRenderer spreads
+ * config onto the page as is, so a label set there would otherwise stay in
+ * English inside the library's translated "Back to {page}".
+ *
+ * @param {object} manifest The manifest.
+ * @return {object} A new manifest with the labels translated.
+ */
+function translateNotFoundRouteLabels(manifest) {
+	const pages = Array.isArray(manifest.pages) ? manifest.pages : []
+	return {
+		...manifest,
+		pages: pages.map((page) =>
+			typeof page?.config?.notFoundRouteLabel === 'string'
+				? {
+						...page,
+						config: {
+							...page.config,
+							notFoundRouteLabel: t(
+								'opencatalogi',
+								page.config.notFoundRouteLabel,
+							),
+						},
+					}
+				: page,
+		),
+	}
+}
+
+const resolvedManifest = translateActionLabels(
+	translateNotFoundRouteLabels(resolveManifestSentinelsSync(mergedManifest)),
+	(key) => t('opencatalogi', key),
+)
 
 /**
  * Build the vue-router config from the manifest. Each manifest page becomes
@@ -342,7 +398,6 @@ app.mixin({ methods: { t, n } })
 app.use(VueMarkdownEditor)
 app.use(pinia)
 app.use(router)
-app.component('FontAwesomeIcon', FontAwesomeIcon)
 
 // ⚠️ Vue 2's `$mount('#content')` REPLACED the matched element; Vue 3's
 // `mount()` renders INSIDE it. `templates/index.php` emits

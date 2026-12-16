@@ -3,7 +3,7 @@
 
 	Nothing imports this file: `src/registry.js` is the only place page
 	components are handed to CnAppRoot, and it does not list it. The settings
-	dialog a user actually opens from the `SettingsMenu` nav entry is rendered by
+	dialog a user actually opens from the 'Personal settings' nav entry is rendered by
 	the manifest app shell, not by this file.
 
 	Bundle check, with a positive control: `"UserSettings"` occurs **0** times in

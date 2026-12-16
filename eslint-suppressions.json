@@ -44,11 +44,6 @@
       "count": 3
     }
   },
-  "src/components/PublicationCard.vue": {
-    "jsdoc/require-param-type": {
-      "count": 1
-    }
-  },
   "src/components/SelectAttachmentsList.vue": {
     "jsdoc/require-param-type": {
       "count": 4
@@ -349,12 +344,6 @@
     }
   },
   "src/modals/catalog/CatalogModal.vue": {
-    "@nextcloud/l10n-enforce-ellipsis": {
-      "count": 2
-    },
-    "@typescript-eslint/no-this-alias": {
-      "count": 2
-    },
     "vue/prefer-define-options": {
       "count": 1
     }
@@ -415,7 +404,7 @@
       "count": 12
     },
     "jsdoc/require-param-type": {
-      "count": 16
+      "count": 15
     },
     "no-console": {
       "count": 4
@@ -519,11 +508,8 @@
     "@nextcloud/no-deprecated-library-props": {
       "count": 1
     },
-    "eqeqeq": {
-      "count": 1
-    },
     "jsdoc/require-param-type": {
-      "count": 5
+      "count": 3
     },
     "no-console": {
       "count": 1
@@ -547,11 +533,8 @@
     "@nextcloud/no-deprecated-library-props": {
       "count": 1
     },
-    "eqeqeq": {
-      "count": 1
-    },
     "jsdoc/require-param-type": {
-      "count": 6
+      "count": 3
     },
     "no-console": {
       "count": 1
@@ -679,7 +662,7 @@
       "count": 1
     },
     "jsdoc/require-param-type": {
-      "count": 55
+      "count": 54
     },
     "no-console": {
       "count": 12
@@ -741,14 +724,6 @@
   },
   "src/modals/theme/ViewThemeModal.vue": {
     "vue/prefer-define-options": {
-      "count": 1
-    }
-  },
-  "src/navigation/MainMenu.vue": {
-    "jsdoc/require-param-type": {
-      "count": 2
-    },
-    "vue/custom-event-name-casing": {
       "count": 1
     }
   },
@@ -829,7 +804,7 @@
   },
   "src/store/modules/object.js": {
     "no-console": {
-      "count": 26
+      "count": 21
     },
     "no-unused-vars": {
       "count": 10
@@ -869,7 +844,7 @@
   },
   "src/views/dashboard/Dashboard.vue": {
     "jsdoc/require-param-type": {
-      "count": 3
+      "count": 2
     },
     "no-console": {
       "count": 6

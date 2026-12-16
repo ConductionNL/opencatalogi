@@ -174,6 +174,24 @@ if ($openRegisterRoot !== null) {
 	);
 }//end if
 
+// Integriq's gateway surface (woo-national-delivery-repair): CallService,
+// ConnectionStore and GatewayDeliveryRequestedEvent. Appended as the LAST
+// autoloader, so the real integriq classes win whenever integriq is installed
+// (CI installs it); the stubs mirror integriq `development` and only fill the gap.
+spl_autoload_register(
+	static function (string $class): void {
+		$prefix = 'OCA\\Integriq\\';
+		if (str_starts_with($class, $prefix) === false) {
+			return;
+		}
+
+		$stub = __DIR__ . '/Stubs/Integriq/' . str_replace('\\', DIRECTORY_SEPARATOR, substr($class, strlen($prefix))) . '.php';
+		if (file_exists($stub) === true) {
+			include_once $stub;
+		}
+	}
+);
+
 // Register the Nextcloud server autoloader so OC\ / Doctrine / Symfony classes referenced
 // by OpenRegister (and transitively by OpenCatalogi services) are resolvable. The server
 // autoloader is optional: when running in a bare CI container without a full NC tree, the
@@ -190,7 +208,9 @@ if (class_exists('OC_Util') === false) {
 	require_once __DIR__ . '/Stubs/OC/Util.php';
 }
 
-// Minimal OC stub used by CatalogCacheEventListener tests that call \OC::$server->get().
+// Minimal OC stub. No test registers services on it any more (the listeners take
+// their collaborators through the constructor), but the real OCP\AppFramework\Http
+// responses and OCP\Util still resolve framework services through \OC::$server.
 if (class_exists('OC') === false) {
 	class OC {
 
@@ -316,3 +336,16 @@ if (class_exists('OCA\\OpenRegister\\AppHost\\Observability\\MetricSample') === 
 if (interface_exists('OCA\\OpenRegister\\AppHost\\IMetricsProvider') === false) {
 	require_once __DIR__ . '/Stubs/AppHost/IMetricsProvider.php';
 }
+
+// Integriq's connection-registry events (adopt-connection-registry).
+// ConnectionReporter sends them by string class name behind class_exists
+// (ADR-041), so OpenCatalogi stays installable without integriq. The stubs
+// mirror hydra connection-registry design D6 and integriq's own classes on
+// `development`, and load only when the real classes are absent.
+foreach (['ConnectionStatusReportedEvent', 'ConnectionRefreshRequestedEvent'] as $integriqStubEvent) {
+	if (class_exists('\\OCA\\Integriq\\Event\\' . $integriqStubEvent) === false) {
+		require_once __DIR__ . '/Stubs/Integriq/Event/' . $integriqStubEvent . '.php';
+	}
+}
+
+unset($integriqStubEvent);

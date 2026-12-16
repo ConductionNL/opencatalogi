@@ -32,6 +32,7 @@ namespace OCA\OpenCatalogi\Service;
 
 use DateTime;
 use DOMDocument;
+use OCA\OpenCatalogi\Contract\WooReadinessServiceInterface;
 use OCP\Http\Client\IClientService;
 use OCP\IAppConfig;
 use OCP\IURLGenerator;
@@ -44,7 +45,7 @@ use OCP\IURLGenerator;
  *
  * @spec openspec/changes/woo-index-harvester-readiness/specs/woo-compliance/spec.md
  */
-class WooReadinessService {
+class WooReadinessService implements WooReadinessServiceInterface {
 
 	/**
 	 * The app id used for IAppConfig reads/writes.
@@ -89,6 +90,13 @@ class WooReadinessService {
 	private int $requestCount = 0;
 
 	/**
+	 * The DiWoo version comparison for the current run, resolved once per run.
+	 *
+	 * @var array{declared: string, published: string|null, status: string}|null
+	 */
+	private ?array $diwooVersion = null;
+
+	/**
 	 * Constructor for WooReadinessService.
 	 *
 	 * @param IClientService $clientService The Nextcloud HTTP client factory used for outbound checks.
@@ -97,6 +105,7 @@ class WooReadinessService {
 	 * @param SettingsService $settingsService The settings service, used to resolve WOO-enabled catalogs.
 	 * @param IAppConfig $config App configuration (report persistence + registration status).
 	 * @param IURLGenerator $urlGenerator The Nextcloud URL generator (public base URL).
+	 * @param StandardsVersionService $standardsVersions Compares the emitted DiWoo version with the published one.
 	 */
 	public function __construct(
 		private readonly IClientService $clientService,
@@ -105,6 +114,7 @@ class WooReadinessService {
 		private readonly SettingsService $settingsService,
 		private readonly IAppConfig $config,
 		private readonly IURLGenerator $urlGenerator,
+		private readonly StandardsVersionService $standardsVersions,
 	) {
 
 	}//end __construct()
@@ -125,6 +135,26 @@ class WooReadinessService {
 	}//end hasWooEnabledCatalogs()
 
 	/**
+	 * Run the check only while at least one catalogue is Woo-enabled.
+	 *
+	 * With none, no outbound request is made and the stored report stays as
+	 * it is (WOO-HR-004). Used by the daily job and by the one queued when a
+	 * catalogue is switched on.
+	 *
+	 * @return array<string, mixed>|null The report, or null when nothing is Woo-enabled.
+	 *
+	 * @spec openspec/specs/woo-compliance/spec.md#requirement-the-readiness-verdict-stays-current-without-anyone-running-it-req-wih-004
+	 */
+	public function runWhenEnabled(): ?array {
+		if ($this->hasWooEnabledCatalogs() === false) {
+			return null;
+		}
+
+		return $this->runCheck();
+
+	}//end runWhenEnabled()
+
+	/**
 	 * Run the full outside-in harvester-readiness self-check and persist the report.
 	 *
 	 * Caller MUST have already verified {@see hasWooEnabledCatalogs()} (WOO-HR-004) —
@@ -138,11 +168,13 @@ class WooReadinessService {
 	 */
 	public function runCheck(): array {
 		$this->requestCount = 0;
+		$this->diwooVersion = null;
 
 		$catalogs = $this->getWooEnabledCatalogs();
 		$baseUrl = rtrim($this->urlGenerator->getBaseUrl(), '/');
 
 		$checks = [];
+		$checks[] = $this->checkDiwooStandardVersion();
 		$robotsOk = $this->checkRobotsTxt(baseUrl: $baseUrl, checks: $checks);
 
 		foreach ($catalogs as $catalog) {
@@ -151,12 +183,15 @@ class WooReadinessService {
 				continue;
 			}
 
+			$catalogChecks = new CatalogReadinessChecks(slug: $slug);
 			if ($robotsOk === false) {
-				$this->skipCatalogChecks(slug: $slug, checks: $checks, reason: 'robots-txt-unreachable');
+				$this->skipCatalogChecks(catalog: $catalogChecks, reason: 'robots-txt-unreachable');
+				array_push($checks, ...$catalogChecks->all());
 				continue;
 			}
 
-			$this->checkCatalog(baseUrl: $baseUrl, slug: $slug, checks: $checks);
+			$this->checkCatalog(baseUrl: $baseUrl, catalog: $catalogChecks);
+			array_push($checks, ...$catalogChecks->all());
 		}
 
 		$registration = $this->getRegistrationConfig();
@@ -221,7 +256,7 @@ class WooReadinessService {
 	 *
 	 * @spec exclude Local catalog-lookup plumbing shared by hasWooEnabledCatalogs() and runCheck(); no outbound behavior.
 	 */
-	private function getWooEnabledCatalogs(): array {
+	public function getWooEnabledCatalogs(): array {
 		try {
 			$settings = $this->settingsService->getSettings();
 		} catch (\Throwable $e) {
@@ -298,42 +333,42 @@ class WooReadinessService {
 	 * checks for a single WOO-enabled catalog (checks 2-5, D5 bounded sampling).
 	 *
 	 * @param string $baseUrl The instance's public base URL.
-	 * @param string $slug The catalog slug.
-	 * @param array<int, array<string, mixed>> $checks The checks list (by reference).
+	 * @param CatalogReadinessChecks $catalog The catalog and the checks recorded for it.
 	 *
 	 * @return void
 	 *
 	 * @spec openspec/changes/woo-index-harvester-readiness/specs/woo-compliance/spec.md
 	 */
-	private function checkCatalog(string $baseUrl, string $slug, array &$checks): void {
-		$categoryCode = (string)array_key_first(SitemapService::INFO_CAT);
+	private function checkCatalog(string $baseUrl, CatalogReadinessChecks $catalog): void {
+		$slug = $catalog->slug;
+		$categoryCode = (string)array_key_first($this->sitemapService->sitemapFiles());
 		$sitemapIndexUrl = "$baseUrl/apps/opencatalogi/api/$slug/sitemaps/$categoryCode";
 		$checkId = "sitemapindex:$slug";
 
 		$response = $this->safeFetch(url: $sitemapIndexUrl);
 		if ($response['ok'] === false) {
-			$checks[] = $this->buildCheck(id: $checkId, status: 'fail', reason: $response['reason'], catalogSlug: $slug);
-			$this->skipDependentChecks(slug: $slug, checks: $checks, reason: 'sitemapindex-unreachable');
+			$catalog->fail(id: $checkId, reason: $response['reason']);
+			$this->skipDependentChecks(catalog: $catalog, reason: 'sitemapindex-unreachable');
 			return;
 		}
 
 		if ($this->isWellFormedXml(xml: $response['body']) === false) {
-			$checks[] = $this->buildCheck(id: $checkId, status: 'fail', reason: 'invalid-xml', catalogSlug: $slug);
-			$this->skipDependentChecks(slug: $slug, checks: $checks, reason: 'sitemapindex-invalid');
+			$catalog->fail(id: $checkId, reason: 'invalid-xml');
+			$this->skipDependentChecks(catalog: $catalog, reason: 'sitemapindex-invalid');
 			return;
 		}
 
-		$checks[] = $this->buildCheck(id: $checkId, status: 'pass', catalogSlug: $slug);
+		$catalog->pass(id: $checkId);
 
 		$pageUrls = array_slice($this->extractLocs(xml: $response['body']), 0, self::MAX_SAMPLED_PAGES);
 		if (empty($pageUrls) === true) {
-			$this->skipDependentChecks(slug: $slug, checks: $checks, reason: 'no-sitemap-pages');
+			$this->skipDependentChecks(catalog: $catalog, reason: 'no-sitemap-pages');
 			return;
 		}
 
-		$firstDocumentUrl = $this->checkCategorySitemapPages(slug: $slug, pageUrls: $pageUrls, checks: $checks);
-		$this->checkDiwooXsd(slug: $slug, categoryCode: $categoryCode, checks: $checks);
-		$this->checkPublicationSample(slug: $slug, publicationUrl: $firstDocumentUrl, checks: $checks);
+		$firstDocumentUrl = $this->checkCategorySitemapPages(catalog: $catalog, pageUrls: $pageUrls);
+		$this->checkDiwooXsd(catalog: $catalog, categoryCode: $categoryCode);
+		$this->checkPublicationSample(catalog: $catalog, publicationUrl: $firstDocumentUrl);
 
 	}//end checkCatalog()
 
@@ -341,37 +376,36 @@ class WooReadinessService {
 	 * Check 3: fetch up to MAX_SAMPLED_PAGES category-sitemap pages, verifying reachability,
 	 * well-formedness, and the presence of `diwoo:` metadata extension elements.
 	 *
-	 * @param string $slug The catalog slug.
+	 * @param CatalogReadinessChecks $catalog The catalog and the checks recorded for it.
 	 * @param array<int, string> $pageUrls The sampled page URLs (from the sitemapindex).
-	 * @param array<int, array<string, mixed>> $checks The checks list (by reference).
 	 *
 	 * @return string|null The first publication document URL found, or null when none was found.
 	 *
 	 * @spec openspec/changes/woo-index-harvester-readiness/specs/woo-compliance/spec.md
 	 */
-	private function checkCategorySitemapPages(string $slug, array $pageUrls, array &$checks): ?string {
+	private function checkCategorySitemapPages(CatalogReadinessChecks $catalog, array $pageUrls): ?string {
 		$firstDocumentUrl = null;
 
 		foreach ($pageUrls as $index => $pageUrl) {
-			$pageCheckId = 'category-sitemap:' . $slug . ':' . ($index + 1);
+			$pageCheckId = 'category-sitemap:' . $catalog->slug . ':' . ($index + 1);
 			$response = $this->safeFetch(url: $pageUrl);
 
 			if ($response['ok'] === false) {
-				$checks[] = $this->buildCheck(id: $pageCheckId, status: 'fail', reason: $response['reason'], catalogSlug: $slug);
+				$catalog->fail(id: $pageCheckId, reason: $response['reason']);
 				continue;
 			}
 
 			if ($this->isWellFormedXml(xml: $response['body']) === false) {
-				$checks[] = $this->buildCheck(id: $pageCheckId, status: 'fail', reason: 'invalid-xml', catalogSlug: $slug);
+				$catalog->fail(id: $pageCheckId, reason: 'invalid-xml');
 				continue;
 			}
 
 			if (str_contains($response['body'], '<diwoo:Document') === false) {
-				$checks[] = $this->buildCheck(id: $pageCheckId, status: 'fail', reason: 'no-diwoo-elements', catalogSlug: $slug);
+				$catalog->fail(id: $pageCheckId, reason: 'no-diwoo-elements');
 				continue;
 			}
 
-			$checks[] = $this->buildCheck(id: $pageCheckId, status: 'pass', catalogSlug: $slug);
+			$catalog->pass(id: $pageCheckId);
 
 			if ($firstDocumentUrl === null) {
 				$locs = $this->extractLocs(xml: $response['body']);
@@ -386,68 +420,152 @@ class WooReadinessService {
 	 * Check 4: DIWOO metadata validation, reusing the existing admin DIWOO validator (D1)
 	 * instead of re-implementing XSD validation.
 	 *
-	 * @param string $slug The catalog slug.
+	 * @param CatalogReadinessChecks $catalog The catalog and the checks recorded for it.
 	 * @param string $categoryCode The DIWOO category code that was sampled.
-	 * @param array<int, array<string, mixed>> $checks The checks list (by reference).
 	 *
 	 * @return void
 	 *
 	 * @spec openspec/changes/woo-index-harvester-readiness/specs/woo-compliance/spec.md
 	 */
-	private function checkDiwooXsd(string $slug, string $categoryCode, array &$checks): void {
-		$checkId = "diwoo-xsd:$slug";
+	private function checkDiwooXsd(CatalogReadinessChecks $catalog, string $categoryCode): void {
+		$checkId = 'diwoo-xsd:' . $catalog->slug;
+
+		// A pass here means "our output conforms to the DiWoo version we emit". That is
+		// only worth reporting when the version we emit is the version the publisher
+		// publishes. When it is not, or when we could not find out, this check must not
+		// report a pass, because the rules it validated against are the wrong ones.
+		if ($this->recordedVersionMismatch(catalog: $catalog, checkId: $checkId) === true) {
+			return;
+		}
 
 		try {
 			$report = $this->sitemapService->validateDiwooOutput(
-				catalogSlug: $slug,
+				catalogSlug: $catalog->slug,
 				categoryCode: $categoryCode,
 				page: 1
 			);
 		} catch (\Throwable $e) {
-			$checks[] = $this->buildCheck(id: $checkId, status: 'fail', reason: 'diwoo-validation-error', catalogSlug: $slug);
+			$catalog->fail(id: $checkId, reason: 'diwoo-validation-error');
 			return;
 		}
 
 		if (isset($report['error']) === true) {
-			$checks[] = $this->buildCheck(id: $checkId, status: 'fail', reason: 'diwoo-validation-error', catalogSlug: $slug);
+			$catalog->fail(id: $checkId, reason: 'diwoo-validation-error');
 			return;
 		}
 
 		if ($report['valid'] === true) {
-			$checks[] = $this->buildCheck(id: $checkId, status: 'pass', catalogSlug: $slug);
+			$catalog->pass(id: $checkId);
 			return;
 		}
 
-		$checks[] = $this->buildCheck(id: $checkId, status: 'fail', reason: 'diwoo-xsd-invalid', catalogSlug: $slug);
+		$catalog->fail(id: $checkId, reason: 'diwoo-xsd-invalid');
 
 	}//end checkDiwooXsd()
 
 	/**
+	 * Record the DiWoo check as failed when we emit a superseded version, or as
+	 * skipped when the published version could not be read.
+	 *
+	 * @param CatalogReadinessChecks $catalog The catalog and the checks recorded for it.
+	 * @param string $checkId The DiWoo check id.
+	 *
+	 * @return bool True when a mismatch was recorded and the check must not run.
+	 *
+	 * @spec openspec/changes/woo-index-harvester-readiness/specs/woo-compliance/spec.md
+	 */
+	private function recordedVersionMismatch(CatalogReadinessChecks $catalog, string $checkId): bool {
+		$version = $this->resolveDiwooVersion();
+		if ($version['status'] === StandardsVersionService::STATUS_BEHIND) {
+			$catalog->fail(id: $checkId, reason: 'diwoo-version-behind:' . $version['published']);
+			return true;
+		}
+
+		if ($version['status'] === StandardsVersionService::STATUS_UNKNOWN) {
+			$catalog->skip(id: $checkId, reason: 'diwoo-version-unknown');
+			return true;
+		}
+
+		return false;
+	}//end recordedVersionMismatch()
+
+	/**
+	 * Check 0: the DiWoo version this instance emits is the version the publisher publishes.
+	 *
+	 * This is the check that makes the DIWOO conformance report able to fail. The
+	 * expected version comes from the standard's own version index, not from our
+	 * renderer, so a superseded release is detected instead of validated against.
+	 * It is fail-closed in both directions: unreachable reports `skipped`, never
+	 * `pass`, and behind reports `fail` with the published version in the reason.
+	 *
+	 * @return array<string, mixed> The check entry.
+	 *
+	 * @spec openspec/specs/woo-compliance/spec.md
+	 */
+	private function checkDiwooStandardVersion(): array {
+		$version = $this->resolveDiwooVersion();
+
+		if ($version['status'] === StandardsVersionService::STATUS_BEHIND) {
+			return $this->buildCheck(
+				id: 'diwoo-standard-version',
+				status: 'fail',
+				reason: 'declared-' . $version['declared'] . '-published-' . $version['published']
+			);
+		}
+
+		if ($version['status'] === StandardsVersionService::STATUS_UNKNOWN) {
+			return $this->buildCheck(
+				id: 'diwoo-standard-version',
+				status: 'skipped',
+				reason: 'standard-version-unreadable'
+			);
+		}
+
+		return $this->buildCheck(id: 'diwoo-standard-version', status: 'pass');
+
+	}//end checkDiwooStandardVersion()
+
+	/**
+	 * Resolve the DiWoo version comparison once per run.
+	 *
+	 * @return array{declared: string, published: string|null, status: string} The comparison.
+	 *
+	 * @spec exclude Per-run memoisation around StandardsVersionService::diwooVersion().
+	 */
+	private function resolveDiwooVersion(): array {
+		if ($this->diwooVersion === null) {
+			$this->diwooVersion = $this->standardsVersions->diwooVersion();
+		}
+
+		return $this->diwooVersion;
+
+	}//end resolveDiwooVersion()
+
+	/**
 	 * Check 5: fetch a single sampled publication URL and verify it resolves publicly with HTTP 200.
 	 *
-	 * @param string $slug The catalog slug.
+	 * @param CatalogReadinessChecks $catalog The catalog and the checks recorded for it.
 	 * @param string|null $publicationUrl The sampled publication URL, or null when none was found.
-	 * @param array<int, array<string, mixed>> $checks The checks list (by reference).
 	 *
 	 * @return void
 	 *
 	 * @spec openspec/changes/woo-index-harvester-readiness/specs/woo-compliance/spec.md
 	 */
-	private function checkPublicationSample(string $slug, ?string $publicationUrl, array &$checks): void {
-		$checkId = "publication-sample:$slug";
+	private function checkPublicationSample(CatalogReadinessChecks $catalog, ?string $publicationUrl): void {
+		$checkId = 'publication-sample:' . $catalog->slug;
 
 		if ($publicationUrl === null) {
-			$checks[] = $this->buildCheck(id: $checkId, status: 'skipped', reason: 'no-publications-found', catalogSlug: $slug);
+			$catalog->skip(id: $checkId, reason: 'no-publications-found');
 			return;
 		}
 
 		$response = $this->safeFetch(url: $publicationUrl);
 		if ($response['ok'] === false) {
-			$checks[] = $this->buildCheck(id: $checkId, status: 'fail', reason: $response['reason'], catalogSlug: $slug);
+			$catalog->fail(id: $checkId, reason: $response['reason']);
 			return;
 		}
 
-		$checks[] = $this->buildCheck(id: $checkId, status: 'pass', catalogSlug: $slug);
+		$catalog->pass(id: $checkId);
 
 	}//end checkPublicationSample()
 
@@ -455,8 +573,7 @@ class WooReadinessService {
 	 * Append `skipped` entries for the sitemapindex + all its dependent checks (used when
 	 * robots.txt itself failed, so no per-catalog check even attempted a fetch).
 	 *
-	 * @param string $slug The catalog slug.
-	 * @param array<int, array<string, mixed>> $checks The checks list (by reference).
+	 * @param CatalogReadinessChecks $catalog The catalog and the checks recorded for it.
 	 * @param string $reason The skip reason shared by every entry.
 	 *
 	 * @return void
@@ -464,9 +581,9 @@ class WooReadinessService {
 	 * @spec exclude Skip-bookkeeping helper — prerequisite-failed checks must report `skipped`,
 	 *       never `pass`, per WOO-HR-001; no independent domain behavior of its own.
 	 */
-	private function skipCatalogChecks(string $slug, array &$checks, string $reason): void {
-		$checks[] = $this->buildCheck(id: "sitemapindex:$slug", status: 'skipped', reason: $reason, catalogSlug: $slug);
-		$this->skipDependentChecks(slug: $slug, checks: $checks, reason: $reason);
+	private function skipCatalogChecks(CatalogReadinessChecks $catalog, string $reason): void {
+		$catalog->skip(id: 'sitemapindex:' . $catalog->slug, reason: $reason);
+		$this->skipDependentChecks(catalog: $catalog, reason: $reason);
 
 	}//end skipCatalogChecks()
 
@@ -474,8 +591,7 @@ class WooReadinessService {
 	 * Append `skipped` entries for the category-sitemap, DIWOO-validation, and
 	 * publication-sample checks of one catalog (used when the sitemapindex check itself failed).
 	 *
-	 * @param string $slug The catalog slug.
-	 * @param array<int, array<string, mixed>> $checks The checks list (by reference).
+	 * @param CatalogReadinessChecks $catalog The catalog and the checks recorded for it.
 	 * @param string $reason The skip reason shared by every entry.
 	 *
 	 * @return void
@@ -483,10 +599,10 @@ class WooReadinessService {
 	 * @spec exclude Skip-bookkeeping helper — prerequisite-failed checks must report `skipped`,
 	 *       never `pass`, per WOO-HR-001; no independent domain behavior of its own.
 	 */
-	private function skipDependentChecks(string $slug, array &$checks, string $reason): void {
-		$checks[] = $this->buildCheck(id: "category-sitemap:$slug", status: 'skipped', reason: $reason, catalogSlug: $slug);
-		$checks[] = $this->buildCheck(id: "diwoo-xsd:$slug", status: 'skipped', reason: $reason, catalogSlug: $slug);
-		$checks[] = $this->buildCheck(id: "publication-sample:$slug", status: 'skipped', reason: $reason, catalogSlug: $slug);
+	private function skipDependentChecks(CatalogReadinessChecks $catalog, string $reason): void {
+		foreach (['category-sitemap', 'diwoo-xsd', 'publication-sample'] as $check) {
+			$catalog->skip(id: $check . ':' . $catalog->slug, reason: $reason);
+		}
 
 	}//end skipDependentChecks()
 

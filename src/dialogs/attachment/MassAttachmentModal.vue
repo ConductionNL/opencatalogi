@@ -2,6 +2,7 @@
 import { catalogStore, navigationStore, objectStore } from '../../store/store.js'
 </script>
 
+<!-- @dialog-shell exclude: still renders NcDialog/NcModal itself; moves to CnDialog after the release freeze (openspec dialogs-move-to-cndialog). -->
 <template>
 	<NcDialog
 		:name="dialogTitle"
@@ -271,12 +272,5 @@ export default {
 	margin-top: 0 !important;
 	margin-bottom: 16px;
 	color: var(--color-main-text);
-}
-</style>
-
-<style>
-/* Ensure mass action dialogs appear on top of other modals */
-.mass-action-dialog {
-	z-index: 10000 !important;
 }
 </style>

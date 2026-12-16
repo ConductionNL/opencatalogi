@@ -5,7 +5,8 @@
  *
  * Surfaces the configured register/schema ids (and the national-directory URL)
  * as frontend initial state whenever the OpenCatalogi SPA `index` template is
- * rendered — regardless of which controller served the page.
+ * rendered — regardless of which controller served the page. It also provides
+ * the Features and roadmap list from the shipped docs/features.json.
  *
  * Before this listener the manifest-config initial state was provided inline by
  * UiController::makeSpaResponse. After the AppHost adoption (ADR-040) the `/`
@@ -35,7 +36,7 @@ declare(strict_types=1);
 
 namespace OCA\OpenCatalogi\Listener;
 
-use OCA\OpenCatalogi\AppInfo\Application;
+use OCA\OpenCatalogi\Contract\AppIdentity;
 use OCP\AppFramework\Http\Events\BeforeTemplateRenderedEvent;
 use OCP\AppFramework\Services\IInitialState;
 use OCP\EventDispatcher\Event;
@@ -85,17 +86,23 @@ class ProvideManifestConfigStateListener implements IEventListener {
 		'woo_register',
 		'woo_batch_schema',
 		'woo_assessment_schema',
+		'service_catalogue_register',
+		'service_catalogue_entry_schema',
+		'case_type_definition_schema',
+		'knowledge_article_schema',
 	];
 
 	/**
 	 * Constructor.
 	 *
-	 * @param IAppConfig $appConfig App configuration interface.
+	 * @param IAppConfig    $appConfig    App configuration interface.
 	 * @param IInitialState $initialState Initial-state service.
+	 * @param string        $featuresFile The Features and roadmap list the release package ships.
 	 */
 	public function __construct(
 		private readonly IAppConfig $appConfig,
 		private readonly IInitialState $initialState,
+		private readonly string $featuresFile = __DIR__ . '/../../docs/features.json',
 	) {
 	}//end __construct()
 
@@ -111,6 +118,7 @@ class ProvideManifestConfigStateListener implements IEventListener {
 	 *
 	 * @spec exclude ADR-040 AppHost gap fix; relocates UiController's specced initial-state provision, controller-independent.
 	 * @spec openspec/changes/fix-woo-capability-provisioning/specs/woo-transparency/spec.md#requirement-every-manifest-resolve-sentinel-is-backed-by-provided-initial-state-woo-prov-003
+	 * @spec openspec/specs/features-roadmap/spec.md#requirement-the-features-and-roadmap-page-lists-the-shipped-features-frm-001
 	 */
 	public function handle(Event $event): void {
 		if (($event instanceof BeforeTemplateRenderedEvent) === false) {
@@ -118,14 +126,14 @@ class ProvideManifestConfigStateListener implements IEventListener {
 		}
 
 		$response = $event->getResponse();
-		if ($response->getApp() !== Application::APP_ID
+		if ($response->getApp() !== AppIdentity::APP_ID
 			|| $response->getTemplateName() !== self::SPA_TEMPLATE
 		) {
 			return;
 		}
 
 		foreach (self::MANIFEST_CONFIG_KEYS as $key) {
-			$value = $this->appConfig->getValueString(Application::APP_ID, $key, '');
+			$value = $this->appConfig->getValueString(AppIdentity::APP_ID, $key, '');
 			if ($value !== '') {
 				$this->initialState->provideInitialState($key, $value);
 			}
@@ -137,11 +145,36 @@ class ProvideManifestConfigStateListener implements IEventListener {
 		$this->initialState->provideInitialState(
 			'default_directory_url',
 			$this->appConfig->getValueString(
-				Application::APP_ID,
+				AppIdentity::APP_ID,
 				'default_directory_url',
-				Application::DEFAULT_DIRECTORY_URL
+				AppIdentity::DEFAULT_DIRECTORY_URL
 			)
 		);
 
+		$features = $this->roadmapFeatures();
+		if ($features !== null) {
+			$this->initialState->provideInitialState('features_roadmap_features', $features);
+		}
+
 	}//end handle()
+
+	/**
+	 * The features the Features and roadmap page lists, or null when the file is missing or not a list.
+	 *
+	 * @return array<int, array<string, mixed>>|null
+	 *
+	 * @spec openspec/specs/features-roadmap/spec.md#requirement-the-features-and-roadmap-page-lists-the-shipped-features-frm-001
+	 */
+	private function roadmapFeatures(): ?array {
+		if (is_file($this->featuresFile) === false) {
+			return null;
+		}
+
+		$features = json_decode((string) file_get_contents($this->featuresFile), associative: true);
+		if (is_array($features) === false || array_is_list($features) === false) {
+			return null;
+		}
+
+		return $features;
+	}//end roadmapFeatures()
 }//end class

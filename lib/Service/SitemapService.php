@@ -28,7 +28,9 @@
 
 namespace OCA\OpenCatalogi\Service;
 
+use OCA\OpenCatalogi\Contract\SitemapServiceInterface;
 use OCA\OpenCatalogi\Http\XMLResponse;
+use OCA\OpenCatalogi\Service\Woo\WooCategoryRegistry;
 use OCP\App\IAppManager;
 use OCP\IAppConfig;
 use OCP\IURLGenerator;
@@ -46,7 +48,7 @@ use RuntimeException;
  * @SuppressWarnings(PHPMD.CouplingBetweenObjects)
  * @SuppressWarnings(PHPMD.ExcessiveClassComplexity)
  */
-class SitemapService {
+class SitemapService implements SitemapServiceInterface {
 
 	/**
 	 * Default maximum number of publications fetched per sitemap page.
@@ -73,26 +75,6 @@ class SitemapService {
 	 */
 	private const APP_NAME = 'opencatalogi';
 
-	public const INFO_CAT = [
-		'sitemapindex-diwoo-infocat001.xml' => 'Wetten en algemeen verbindende voorschriften',
-		'sitemapindex-diwoo-infocat002.xml' => 'Overige besluiten van algemene strekking',
-		'sitemapindex-diwoo-infocat003.xml' => 'Ontwerpen van wet- en regelgeving met adviesaanvraag',
-		'sitemapindex-diwoo-infocat004.xml' => 'Organisatie en werkwijze',
-		'sitemapindex-diwoo-infocat005.xml' => 'Bereikbaarheidsgegevens',
-		'sitemapindex-diwoo-infocat006.xml' => 'Bij vertegenwoordigende organen ingekomen stukken',
-		'sitemapindex-diwoo-infocat007.xml' => 'Vergaderstukken Staten-Generaal',
-		'sitemapindex-diwoo-infocat008.xml' => 'Vergaderstukken decentrale overheden',
-		'sitemapindex-diwoo-infocat009.xml' => "Agenda's en besluitenlijsten bestuurscolleges",
-		'sitemapindex-diwoo-infocat010.xml' => 'Adviezen',
-		'sitemapindex-diwoo-infocat011.xml' => 'Convenanten',
-		'sitemapindex-diwoo-infocat012.xml' => 'Jaarplannen en jaarverslagen',
-		'sitemapindex-diwoo-infocat013.xml' => 'Subsidieverplichtingen anders dan met beschikking',
-		'sitemapindex-diwoo-infocat014.xml' => 'Woo-verzoeken en -besluiten',
-		'sitemapindex-diwoo-infocat015.xml' => 'Onderzoeksrapporten',
-		'sitemapindex-diwoo-infocat016.xml' => 'Beschikkingen',
-		'sitemapindex-diwoo-infocat017.xml' => 'Klachtoordelen',
-	];
-
 	/**
 	 * Constructor for SitemapService.
 	 *
@@ -102,6 +84,8 @@ class SitemapService {
 	 * @param IURLGenerator $urlGenerator The Nextcloud URL generator
 	 * @param IAppConfig $config App configuration (operator-tunable page size)
 	 * @param TooiVocabularyService $tooiVocabulary The TOOI value-list resolver
+	 * @param PublicationQueryService $queryService The SCH-PFTS-CAT-002 read-rule guard
+	 * @param WooCategoryRegistry $categories The information categories, bundled plus local
 	 */
 	public function __construct(
 		private readonly ContainerInterface $container,
@@ -110,6 +94,8 @@ class SitemapService {
 		private readonly IURLGenerator $urlGenerator,
 		private readonly IAppConfig $config,
 		private readonly TooiVocabularyService $tooiVocabulary,
+		private readonly PublicationQueryService $queryService,
+		private readonly WooCategoryRegistry $categories,
 	) {
 
 	}//end __construct()
@@ -120,6 +106,22 @@ class SitemapService {
 	 * @var array<string, string|null>
 	 */
 	private array $orgTooiCache = [];
+
+	/**
+	 * The sitemap file names this instance serves, and the title each one carries.
+	 *
+	 * The categories are data (REQ-WIC-001), so this is a method over
+	 * {@see WooCategoryRegistry} rather than the former `INFO_CAT` constant. A
+	 * category an operator added appears here without a code change, and one the
+	 * registry refused does not appear at all.
+	 *
+	 * @return array<string, string> File name → category title.
+	 *
+	 * @spec openspec/specs/woo-compliance/spec.md#requirement-the-information-categories-are-data-not-code-req-wic-001
+	 */
+	public function sitemapFiles(): array {
+		return $this->categories->sitemapFiles();
+	}//end sitemapFiles()
 
 	/**
 	 * Resolve the operator-configured maximum publications per sitemap page.
@@ -167,120 +169,42 @@ class SitemapService {
 	/**
 	 * Build sitemap index based on woo category.
 	 *
+	 * Visibility is governed by RBAC in every search (_rbac: true): sitemaps
+	 * expose only the published objects the public group may read.
+	 *
 	 * @param string $catalogSlug The catalog slug identifier.
 	 * @param string $categoryCode The DIWOO category code.
 	 *
 	 * @return XMLResponse The sitemap index XML response.
 	 *
-	 * @SuppressWarnings(PHPMD.ExcessiveMethodLength)
-	 *
 	 * @spec openspec/specs/woo-compliance/spec.md
 	 */
 	public function buildSitemapIndex(string $catalogSlug, string $categoryCode): XMLResponse {
-		$catalog = (object)[];
-		// Create reference for $catalog.
-		$registerId = null;
-		// Create reference for $registerId.
-		$schemaId = null;
-		// Create reference for $catalogId.
 		$objectService = $this->getObjectService();
-		$isValid = $this->isValidSitemapRequest(
-			catalogSlug: $catalogSlug,
-			categoryCode: $categoryCode,
-			objectService: $objectService,
-			catalog: $catalog,
-			registerId: $registerId,
-			schemaId: $schemaId
-		);
-		if ($isValid instanceof XMLResponse === true) {
-			return $isValid;
+		$request = new SitemapRequest(catalogSlug: $catalogSlug, categoryCode: $categoryCode);
+		$error = $this->resolveSitemapRequest(request: $request, objectService: $objectService);
+		if ($error !== null) {
+			return $error;
 		}
 
-		$searchQuery = [];
-		$searchQuery['@self']['register'] = $registerId;
-		$searchQuery['@self']['schema'] = $schemaId;
-		$searchQuery['_order']['updated'] = 'desc';
-		$searchQuery['_limit'] = $this->getMaxPerPage();
-		$page = 1;
-
-		// First call: only to retrieve total publications count.
-		$firstPage = $objectService->searchObjectsPaginated(
-			query: $searchQuery,
-			_rbac: true,
-			_multitenancy: false,
-			deleted: false
+		$request->queries = $this->sitemapQueries(
+			registerId: $request->registerId,
+			schemaId: $request->schemaId,
+			catalog: $request->catalog,
+			categoryCode: $categoryCode
 		);
+		$builder = new SitemapIndexBuilder(objectService: $objectService, perPage: $this->getMaxPerPage());
+		if ($request->queries === []) {
+			return $builder->response(sitemaps: []);
+		}
 
-		// Visibility is governed by RBAC above (_rbac: true) — sitemaps expose only the
-		// published objects the public group may read.
 		$baseUrl = rtrim($this->urlGenerator->getBaseUrl(), '/');
-
-		if (empty($firstPage['results']) === true) {
-			return new XMLResponse(
-				data: [
-					'@root' => 'sitemapindex',
-					'@attributes' => ['xmlns' => 'http://www.sitemaps.org/schemas/sitemap/0.9'],
-					'sitemap' => [],
-				]
-			);
-		}
-
-		// Determine lastMod for this specific batch.
-		$lastModObject = $firstPage['results'][0];
-		// First item, sorted DESC.
-		$lastMod = $lastModObject->jsonSerialize()['@self']['updated'] ?? null;
-
-		$sitemaps = [];
-		$sitemapBaseUri = "$baseUrl/apps/opencatalogi/api/{$catalog->getSlug()}/sitemaps/$categoryCode/publications";
-		// Add sitemap entry.
-		$sitemaps[] = [
-			'loc' => "$sitemapBaseUri?page=$page",
-			'lastmod' => $lastMod,
-		];
-
-		$next = $firstPage['next'] ?? null;
-
-		while ($next !== null) {
-			$page++;
-
-			// Fetch the current 1000-publication batch.
-			$searchQuery['_page'] = $page;
-
-			$batch = $objectService->searchObjectsPaginated(
-				query: $searchQuery,
-				_rbac: true,
-				_multitenancy: false,
-				deleted: false
-			);
-
-			// Visibility governed by RBAC on the paginated search above (_rbac: true).
-			$next = $batch['next'] ?? null;
-			$results = ($batch['results'] ?? []);
-
-			// Determine lastMod for this specific batch.
-			$lastMod = null;
-			if (empty($results) === true) {
-				break;
-			}
-
-			$lastModObject = $results[0];
-			$lastMod = $lastModObject->jsonSerialize()['@self']['updated'] ?? null;
-
-			// Add sitemap entry.
-			$sitemaps[] = [
-				'loc' => "$sitemapBaseUri?page=$page",
-				'lastmod' => $lastMod,
-			];
-		}//end while
-
-		return new XMLResponse(
-			data: [
-				'@root' => 'sitemapindex',
-				'@attributes' => ['xmlns' => 'http://www.sitemaps.org/schemas/sitemap/0.9'],
-				'sitemap' => $sitemaps,
-			]
+		return $builder->response(
+			sitemaps: $builder->entries(
+				queries: $request->queries,
+				baseUri: "$baseUrl/apps/opencatalogi/api/{$request->catalog->getSlug()}/sitemaps/{$request->categoryCode}/publications"
+			)
 		);
-
 	}//end buildSitemapIndex()
 
 	/**
@@ -292,40 +216,28 @@ class SitemapService {
 	 *
 	 * @return XMLResponse The publications sitemap XML response.
 	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) StandardsVersionService::diwooSchemaLocation()
+	 *                is a pure static builder over constants, like CallerScope::writeScope().
+	 *
 	 * @spec openspec/specs/woo-compliance/spec.md
 	 */
 	public function buildSitemap(string $catalogSlug, string $categoryCode, int $page): XMLResponse {
-		$registerId = null;
-		// Create reference for $registerId.
-		$schemaId = null;
-		// Create reference for $catalogId.
 		$objectService = $this->getObjectService();
-		$isValid = $this->isValidSitemapRequest(
-			catalogSlug: $catalogSlug,
-			categoryCode: $categoryCode,
-			objectService: $objectService,
-			registerId: $registerId,
-			schemaId: $schemaId
-		);
-		if ($isValid instanceof XMLResponse === true) {
-			return $isValid;
+		$request = new SitemapRequest(catalogSlug: $catalogSlug, categoryCode: $categoryCode);
+		$error = $this->resolveSitemapRequest(request: $request, objectService: $objectService);
+		if ($error !== null) {
+			return $error;
 		}
 
-		$searchQuery = [];
-		$searchQuery['@self']['register'] = $registerId;
-		$searchQuery['@self']['schema'] = $schemaId;
-		$searchQuery['_limit'] = $this->getMaxPerPage();
-		$searchQuery['_page'] = $page;
+		$catalog = $request->catalog;
+		$registerId = $request->registerId;
+		$schemaId = $request->schemaId;
 
-		$publicationResult = $objectService->searchObjectsPaginated(
-			query: $searchQuery,
-			_rbac: true,
-			_multitenancy: false,
-			deleted: false
-		);
-
-		// Visibility governed by RBAC on the search above (_rbac: true).
-		$publications = ($publicationResult['results'] ?? []);
+		// Fail closed: a schema the read-rule guard drops yields a valid, empty
+		// document list, never a search (see isDroppedByReadRuleGuard()).
+		$queries = $this->sitemapQueries(registerId: $registerId, schemaId: $schemaId, catalog: $catalog, categoryCode: $categoryCode);
+		$builder = new SitemapIndexBuilder(objectService: $objectService, perPage: $this->getMaxPerPage());
+		$publications = $builder->page(queries: $queries, page: $page)['results'];
 
 		$fileService = $this->getFileService();
 
@@ -350,18 +262,16 @@ class SitemapService {
 			}
 		}
 
-		$schemaLoc = 'http://www.sitemaps.org/schemas/sitemap/0.9 ';
-		$schemaLoc .= 'http://www.sitemaps.org/schemas/sitemap/0.9/sitemap.xsd ';
-		$schemaLoc .= 'https://standaarden.overheid.nl/diwoo/metadata/ ';
-		$schemaLoc .= 'https://standaarden.overheid.nl/diwoo/metadata/0.9.1/xsd/diwoo-metadata.xsd';
-
+		// The emitted DiWoo version is declared once, on StandardsVersionService, so the
+		// readiness self-check can compare it with the version the publisher publishes.
+		// It used to be a literal here, which made that comparison impossible.
 		$xmlContent = [
 			'@root' => 'diwoo:Documents',
 			'@attributes' => [
-				'xmlns' => 'http://www.sitemaps.org/schemas/sitemap/0.9',
+				'xmlns' => StandardsVersionService::SITEMAP_NAMESPACE,
 				'xmlns:xsi' => 'http://www.w3.org/2001/XMLSchema-instance',
-				'xmlns:diwoo' => 'https://standaarden.overheid.nl/diwoo/metadata/',
-				'xsi:schemaLocation' => $schemaLoc,
+				'xmlns:diwoo' => StandardsVersionService::DIWOO_NAMESPACE,
+				'xsi:schemaLocation' => StandardsVersionService::diwooSchemaLocation(),
 				'xmlns:xhtml' => 'http://www.w3.org/1999/xhtml',
 				'xmlns:image' => 'http://www.google.com/schemas/sitemap-image/1.1',
 				'xmlns:video' => 'http://www.google.com/schemas/sitemap-video/1.1',
@@ -374,113 +284,280 @@ class SitemapService {
 	}//end buildSitemap()
 
 	/**
-	 * Validates a sitemap request and resolves catalog, schema, and register IDs.
+	 * The searches that feed one category sitemap (REQ-WPC-002).
 	 *
-	 * Ensures the requested category and catalog exist, resolves the Woo catalog,
-	 * verifies the schema belongs to the configured catalog, and returns either:
-	 * - true on success
-	 * - XMLResponse with error details on failure
+	 * First the publications of the catalogue filed under the category: every
+	 * register and schema of the catalogue, filtered on `wooCategory`. Then, on
+	 * an instance that still runs a register titled `woo`, the schema whose title
+	 * names the category, as before. Each schema passes the read-rule guard
+	 * first; a source with nothing left is not searched.
 	 *
-	 * @param string $catalogSlug The slug of the Woo catalog
-	 * @param string $categoryCode The sitemap category code
+	 * @param mixed $registerId The `woo` register, or null.
+	 * @param mixed $schemaId The title-matched schema in it, or null.
+	 * @param object $catalog The catalogue object.
+	 * @param string $categoryCode The sitemap file name, e.g. sitemapindex-diwoo-infocat012.xml.
+	 *
+	 * @return array<int, array<string, mixed>> The search queries, without paging.
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) CallerScope::writeScope() is a pure static function.
+	 *
+	 * @spec openspec/specs/woo-compliance/spec.md#requirement-each-category-sitemap-lists-the-publications-filed-under-it-req-wpc-002
+	 */
+	private function sitemapQueries(mixed $registerId, mixed $schemaId, object $catalog, string $categoryCode): array {
+		$queries = [];
+
+		$scope = $this->catalogScope(catalog: $catalog);
+		$schemas = [];
+		if ($scope['schemas'] !== []) {
+			$schemas = array_values($this->queryService->applySchemaScopeReadRuleGuard(schemaIds: $scope['schemas']));
+		}
+
+		$code = WooCategoryRegistry::codeOf(sitemapFile: $categoryCode);
+		if ($code !== null && $this->categories->schemasFor(code: $code) !== []) {
+			// A category may name the schemas its own sitemap lists (REQ-WIC-003).
+			// Whether a named slug RESOLVES is not the test: the test is whether the
+			// category named any. A slug no register declares resolves to no id and
+			// must leave the search empty, because reading "resolved to nothing" as
+			// "names nothing" would widen the sitemap back to the whole catalogue —
+			// the opposite of the instruction, and silently.
+			$schemas = array_values(array_intersect($schemas, $this->declaredSchemaIds(code: $code)));
+		}
+
+		if ($code !== null && $scope['registers'] !== [] && $schemas !== []) {
+			$queries[] = CallerScope::writeScope(query: ['wooCategory' => $code], registers: $scope['registers'], schemas: $schemas);
+		}
+
+		if ($registerId !== null && $this->isDroppedByReadRuleGuard(schemaId: $schemaId) === false) {
+			$queries[] = ['@self' => ['register' => $registerId, 'schema' => $schemaId]];
+		}
+
+		return $queries;
+	}//end sitemapQueries()
+
+	/**
+	 * The schema ids a category names for its own sitemap (REQ-WIC-003).
+	 *
+	 * The category stores schema slugs, because a slug is what an operator writes
+	 * and what survives a reinstall; the search needs ids. Every register in the
+	 * settings carries its schemas as full objects, so the slugs resolve from data
+	 * already loaded. A slug no register declares resolves to nothing and is
+	 * therefore absent from the result. The caller asks this only of a category that
+	 * named slugs, and treats an empty answer as "no schema to search", never as
+	 * "every schema".
+	 *
+	 * @param string $code The category code.
+	 *
+	 * @return array<int, mixed> The schema ids the named slugs resolved to.
+	 *
+	 * @spec openspec/specs/woo-compliance/spec.md#requirement-a-category-names-the-schemas-its-sitemap-lists-req-wic-003
+	 */
+	private function declaredSchemaIds(string $code): array {
+		$wanted = array_map('strtolower', $this->categories->schemasFor(code: $code));
+		$ids = [];
+		foreach (($this->settingsService->getSettings()['availableRegisters'] ?? []) as $register) {
+			foreach (($register['schemas'] ?? []) as $schema) {
+				if (is_array($schema) === false) {
+					continue;
+				}
+
+				$slug = strtolower(trim((string)($schema['slug'] ?? '')));
+				if ($slug === '' || in_array($slug, $wanted, true) === false) {
+					continue;
+				}
+
+				$ids[] = ($schema['id'] ?? null);
+			}
+		}
+
+		return array_values(array_filter($ids, static fn (mixed $id): bool => $id !== null));
+	}//end declaredSchemaIds()
+
+	/**
+	 * The registers and schemas a catalogue publishes from.
+	 *
+	 * @param object $catalog The catalogue object.
+	 *
+	 * @return array{registers: array<int, mixed>, schemas: array<int, mixed>}
+	 *
+	 * @spec openspec/specs/woo-compliance/spec.md#requirement-each-category-sitemap-lists-the-publications-filed-under-it-req-wpc-002
+	 */
+	private function catalogScope(object $catalog): array {
+		$object = [];
+		if (method_exists($catalog, 'getObject') === true) {
+			$object = $catalog->getObject();
+		}
+
+		$clean = static fn (mixed $ids): array => array_values(
+			array_filter((array)$ids, static fn (mixed $id): bool => $id !== null && $id !== '')
+		);
+
+		return [
+			'registers' => $clean($object['registers'] ?? []),
+			'schemas' => $clean($object['schemas'] ?? []),
+		];
+	}//end catalogScope()
+
+	/**
+	 * Whether the SCH-PFTS-CAT-002 read-rule guard drops the sitemap's schema.
+	 *
+	 * The sitemap picks its schema by woo-register category, but admits it on
+	 * membership of the catalog's `schemas` list ({@see resolveSitemapRequest()})
+	 * — the same scope source as every other public catalog reader — and then
+	 * searches it with `_rbac: true`. A schema without an `authorization` block
+	 * is open to every non-private row there, and the sitemap also emits each
+	 * row's document URLs to the national Woo index. So it gets the same
+	 * anonymous-only guard as `/api/{catalogSlug}` (WOO-581 review). A signed-in
+	 * caller is untouched; the admin-only diwooReport keeps session RBAC.
+	 *
+	 * @param int|string|null $schemaId The schema the request resolved to.
+	 *
+	 * @return bool True when the caller must get an empty sitemap.
+	 *
+	 * @spec openspec/changes/archive/2026-08-28-fix-fts-catalog-model-alignment/specs/search/spec.md
+	 */
+	private function isDroppedByReadRuleGuard(int|string|null $schemaId): bool {
+		if ($schemaId === null) {
+			return true;
+		}
+
+		return $this->queryService->applySchemaScopeReadRuleGuard(schemaIds: [$schemaId]) === [];
+	}//end isDroppedByReadRuleGuard()
+
+	/**
+	 * Validates a sitemap request and resolves its catalog, schema and register.
+	 *
+	 * Ensures the requested category and catalog exist, resolves the Woo catalog
+	 * and verifies the schema belongs to it. The catalog, register and schema are
+	 * set on the request.
+	 *
+	 * @param SitemapRequest $request The request; receives the resolved catalog, register and schema.
 	 * @param object $objectService The OpenRegister ObjectService
-	 * @param object|null $catalog Resolved catalog object (output reference)
-	 * @param string|null $schemaId Resolved schema ID (output reference)
-	 * @param string|null $registerId Resolved register ID (output reference)
 	 *
-	 * @return boolean|XMLResponse Returns true if the request is valid, otherwise an XMLResponse error.
-	 *
-	 * @psalm-suppress InvalidArrayOffset Array offset types are runtime-determined.
-	 *
-	 * @SuppressWarnings(PHPMD.CyclomaticComplexity)
-	 * @SuppressWarnings(PHPMD.NPathComplexity)
+	 * @return XMLResponse|null Null when the request is valid, otherwise the error response.
 	 *
 	 * @spec openspec/specs/woo-compliance/spec.md
 	 */
-	private function isValidSitemapRequest(
-		string $catalogSlug,
-		string $categoryCode,
-		$objectService,
-		&$catalog = null,
-		&$schemaId = null,
-		&$registerId = null,
-	) {
+	private function resolveSitemapRequest(SitemapRequest $request, $objectService): ?XMLResponse {
 		$settings = $this->settingsService->getSettings();
 
 		if (isset($settings['availableRegisters']) === false) {
 			return new XMLResponse(data: 'Could net fetch settings', status: 500);
 		}
 
-		$schemas = [];
-		foreach ($settings['availableRegisters'] as $register) {
-			if (strcasecmp(($register['title'] ?? ''), 'woo') === 0) {
-				$registerId = $register['id'];
-				$schemas = $register['schemas'];
-			}
+		$wooRegister = $this->wooRegister(registers: $settings['availableRegisters']);
+		if ($wooRegister !== null) {
+			$request->registerId = $wooRegister['id'];
 		}
 
-		if (isset($this::INFO_CAT[$categoryCode]) === false) {
+		// The categories are data (REQ-WIC-001): a file name nothing is served at,
+		// and a local category the registry refused for want of a waardelijst
+		// member, are the same 400 here. That is the guarantee an unmapped local
+		// category cannot reach a sitemap: it has no record, so it has no route.
+		$category = $this->categories->findBySitemapFile(sitemapFile: $request->categoryCode);
+		if ($category === null) {
 			return new XMLResponse(data: 'Invalid category code', status: 400);
 		}
 
-		// Off case because our schema does not follow the woo category precisely.
-		$schemas = array_map(
-			function ($schema) {
-				if (trim($schema['title']) === 'Jaarplan of jaarverslag') {
-					$schema['title'] = 'Jaarplannen en jaarverslagen';
-				}
+		$request->schemaId = $this->titleMatchedSchemaId(schemas: ($wooRegister['schemas'] ?? []), category: $category);
 
-				return $schema;
-			},
-			$schemas
-		);
-
-		// Have to trim whitespace because of typo in schema title definition.
-		$needle = trim($this::INFO_CAT[$categoryCode]);
-		$haystack = array_map(
-			function ($sch) {
-				return trim($sch['title']);
-			},
-			$schemas
-		);
-
-		// Get current schema belonging to requested category code.
-		$index = array_search(needle: $needle, haystack: $haystack);
-		$schemaId = null;
-		if ($index !== false && isset($schemas[$index]) === true) {
-			$schemaId = $schemas[$index]['id'];
-		}
-
-		$searchQuery = [
-			'@self' => [
-				'register' => $settings['configuration']['catalog_register'],
-				'schema' => $settings['configuration']['catalog_schema'],
-			],
-			'slug' => $catalogSlug,
-			'hasWooSitemap' => true,
-		];
-
+		// Visibility governed by RBAC on the search (_rbac: true).
 		$catalogResult = $objectService->searchObjectsPaginated(
-			query: $searchQuery,
+			query: $request->catalogQuery(configuration: $settings['configuration']),
 			_rbac: true,
 			_multitenancy: false,
 			deleted: false
 		);
+		$request->catalog = ($catalogResult['results'][0] ?? []);
 
-		// Visibility governed by RBAC on the search above (_rbac: true).
-		$catalog = ($catalogResult['results'][0] ?? []);
+		return $this->catalogScopeError(request: $request);
+	}//end resolveSitemapRequest()
 
-		if (empty($catalog) === true) {
+	/**
+	 * Check the resolved catalog and keep the title-matched schema only inside it.
+	 *
+	 * @param SitemapRequest $request The request with its catalog; loses its schema
+	 *                                and register when the schema lies outside the catalog.
+	 *
+	 * @return XMLResponse|null Null when the catalog can list the category, otherwise the error response.
+	 *
+	 * @spec openspec/specs/woo-compliance/spec.md
+	 */
+	private function catalogScopeError(SitemapRequest $request): ?XMLResponse {
+		if (empty($request->catalog) === true) {
 			return new XMLResponse(data: 'Invalid Woo catalog', status: 400);
 		}
 
-		// Check if schema in catalog.
-		if (in_array(needle: $schemaId, haystack: $catalog->getObject()['schemas']) === false) {
+		// A title-matched schema outside the catalogue contributes nothing.
+		$scope = $this->catalogScope(catalog: $request->catalog);
+		if (in_array(needle: $request->schemaId, haystack: $scope['schemas']) === false) {
+			$request->schemaId = null;
+			$request->registerId = null;
+		}
+
+		// With neither a filed-category source nor a title-matched schema there
+		// is nothing this catalogue can list for the category.
+		if ($request->schemaId === null && ($scope['registers'] === [] || $scope['schemas'] === [])) {
 			return new XMLResponse(data: 'Schema not configured in catalog', status: 400);
 		}
 
-		return true;
-	}//end isValidSitemapRequest()
+		return null;
+	}//end catalogScopeError()
+
+	/**
+	 * The register titled `woo` (any case); the last one when there are several.
+	 *
+	 * @param array<int, array<string, mixed>> $registers The available registers.
+	 *
+	 * @return array<string, mixed>|null The register, or null when there is none.
+	 *
+	 * @spec openspec/specs/woo-compliance/spec.md
+	 */
+	private function wooRegister(array $registers): ?array {
+		$wooRegister = null;
+		foreach ($registers as $register) {
+			if (strcasecmp(($register['title'] ?? ''), 'woo') === 0) {
+				$wooRegister = $register;
+			}
+		}
+
+		return $wooRegister;
+	}//end wooRegister()
+
+	/**
+	 * The `woo` register schema whose title matches the category label.
+	 *
+	 * Titles and label are compared trimmed, with `Jaarplan of jaarverslag` read as
+	 * `Jaarplannen en jaarverslagen` because the schema does not follow the Woo
+	 * category name. A category that names its own schemas (REQ-WIC-003) does not
+	 * also get a title-matched schema: the named list is the whole answer.
+	 *
+	 * @param array<int, array<string, mixed>> $schemas The `woo` register schemas.
+	 * @param array<string, mixed> $category The category.
+	 *
+	 * @return mixed The schema id, or null.
+	 *
+	 * @spec openspec/specs/woo-compliance/spec.md
+	 */
+	private function titleMatchedSchemaId(array $schemas, array $category): mixed {
+		$haystack = array_map(
+			static function ($schema) {
+				$title = trim($schema['title']);
+				if ($title === 'Jaarplan of jaarverslag') {
+					return 'Jaarplannen en jaarverslagen';
+				}
+
+				return $title;
+			},
+			$schemas
+		);
+
+		$index = array_search(needle: trim($category['label']), haystack: $haystack);
+		if ($index !== false && isset($schemas[$index]) === true && $category['schemas'] === []) {
+			return $schemas[$index]['id'];
+		}
+
+		return null;
+	}//end titleMatchedSchemaId()
 
 	/**
 	 * Maps publication + file metadata into a DIWOO Document XML array structure.
@@ -500,16 +577,12 @@ class SitemapService {
 	 *
 	 * @return array A DIWOO metadata array ready for XMLResponse
 	 *
-	 * @SuppressWarnings(PHPMD.CyclomaticComplexity)
-	 * @SuppressWarnings(PHPMD.NPathComplexity)
-	 *
 	 * @spec openspec/specs/woo-compliance/spec.md
 	 */
 	private function mapDiwooDocument(array $publication, array $file, array &$violations = []): array {
 		$created = ($publication['@self']['created'] ?? 'now');
 		$updated = ($publication['@self']['updated'] ?? 'now');
 		$published = ($file['published'] ?? $updated);
-		$owner = ($file['owner'] ?? $publication['@self']['owner'] ?? '');
 		$loc = ($file['downloadUrl'] ?? '');
 
 		$formatUri = 'http://publications.europa.eu/resource/authority/file-type/';
@@ -525,68 +598,120 @@ class SitemapService {
 			'loc' => $loc,
 			'lastmod' => date('Y-m-d H:i:s', strtotime($published)),
 			'diwoo:creatiedatum' => date('Y-m-d', strtotime($created)),
+			'diwoo:publisher' => $this->publisherElement(publication: $publication, file: $file),
 		];
-
-		// Publisher: bind @resource to a valid TOOI organisatie URI, or omit it.
-		$publisher = ['#text' => $owner];
-		$orgUri = $this->tooiVocabulary->resolveOrganisatie($this->resolveOrganisationTooiIdentifier(publication: $publication));
-		if ($orgUri !== null) {
-			$publisher['@resource'] = $orgUri;
-		} else {
+		if (isset($diwoo['diwoo:publisher']['@resource']) === false) {
 			$this->addViolation(violations: $violations, loc: $loc, axis: 'publisher', reason: 'organisation has no TOOI identifier');
 		}
-
-		$diwoo['diwoo:publisher'] = $publisher;
 
 		$diwoo['diwoo:format'] = [
 			'@resource' => $formatUri,
 			'#text' => strtolower($file['extension']),
 		];
 
-		// Informatiecategorie: bind to an official TOOI category URI, or omit.
-		$categoryRaw = ($publication['category'] ?? $publication['tooiCategorieUri'] ?? $publication['tooiCategorieNaam'] ?? null);
-		$category = $this->tooiVocabulary->resolveInformatiecategorie($this->stringOrNull(value: $categoryRaw));
-		if ($category !== null) {
-			$diwoo['diwoo:classificatiecollectie'] = [
-				'diwoo:informatiecategorieen' => [
-					'diwoo:informatiecategorie' => [
-						'#text' => $category['label'],
-						'@resource' => $category['uri'],
-					],
-				],
-			];
-		} else {
-			$this->addViolation(
-				violations: $violations,
-				loc: $loc,
-				axis: 'informatiecategorie',
-				reason: 'category does not resolve to a TOOI value-list member'
-			);
-		}
+		// Each optional axis is its element, or null with the violation that omits it.
+		$optionalAxes = [
+			'diwoo:classificatiecollectie' => [
+				$this->categoryElement(publication: $publication),
+				'informatiecategorie',
+				'category resolves to no member of the informatiecategorieen waardelijst',
+			],
+			'diwoo:documenthandelingen' => [
+				$this->handlingElement(publication: $publication, handlingTime: $handlingTime),
+				'soortHandeling',
+				'handling type does not resolve to a DiWoo value-list member',
+			],
+		];
+		foreach ($optionalAxes as $key => [$element, $axis, $reason]) {
+			if ($element !== null) {
+				$diwoo[$key] = $element;
+				continue;
+			}
 
-		// SoortHandeling: resolve through the DiWoo value list (default: ontvangst).
-		$handling = $this->tooiVocabulary->resolveSoortHandeling($this->stringOrNull(value: $publication['soortHandeling'] ?? null));
-		if ($handling !== null) {
-			$diwoo['diwoo:documenthandelingen'] = [
-				'diwoo:documenthandeling' => [
-					'diwoo:soortHandeling' => [
-						'#text' => $handling['label'],
-						'@resource' => $handling['uri'],
-					],
-					'diwoo:atTime' => $handlingTime,
-				],
-			];
-		} else {
-			$this->addViolation(
-				violations: $violations,
-				loc: $loc,
-				axis: 'soortHandeling',
-				reason: 'handling type does not resolve to a DiWoo value-list member'
-			);
+			$this->addViolation(violations: $violations, loc: $loc, axis: $axis, reason: $reason);
 		}
 
 		return ['diwoo:Document' => ['diwoo:DiWoo' => $diwoo]];
 	}//end mapDiwooDocument()
+
+	/**
+	 * The publisher element: the owner as text, with `@resource` bound to a valid
+	 * TOOI organisatie URI, or without `@resource` when there is none.
+	 *
+	 * @param array $publication The publication as returned from ObjectService
+	 * @param array $file        The file metadata belonging to that publication
+	 *
+	 * @return array{'#text': mixed, '@resource'?: string} The publisher element.
+	 *
+	 * @spec openspec/specs/woo-compliance/spec.md
+	 */
+	private function publisherElement(array $publication, array $file): array {
+		$publisher = ['#text' => ($file['owner'] ?? $publication['@self']['owner'] ?? '')];
+		$orgUri = $this->tooiVocabulary->resolveOrganisatie($this->resolveOrganisationTooiIdentifier(publication: $publication));
+		if ($orgUri !== null) {
+			$publisher['@resource'] = $orgUri;
+		}
+
+		return $publisher;
+	}//end publisherElement()
+
+	/**
+	 * The informatiecategorie element, bound to an official TOOI category URI,
+	 * or null when the publication's category resolves to none.
+	 *
+	 * @param array $publication The publication as returned from ObjectService
+	 *
+	 * @return array|null The classificatiecollectie element, or null.
+	 *
+	 * @spec openspec/specs/woo-compliance/spec.md
+	 */
+	private function categoryElement(array $publication): ?array {
+		$categoryRaw = (
+			$publication['wooCategory'] ?? $publication['category']
+			?? $publication['tooiCategorieUri'] ?? $publication['tooiCategorieNaam'] ?? null
+		);
+		$category = $this->categories->resolveForDocument($this->stringOrNull(value: $categoryRaw));
+		if ($category === null) {
+			return null;
+		}
+
+		return [
+			'diwoo:informatiecategorieen' => [
+				'diwoo:informatiecategorie' => [
+					'#text' => $category['label'],
+					'@resource' => $category['uri'],
+				],
+			],
+		];
+	}//end categoryElement()
+
+	/**
+	 * The documenthandeling element, resolved through the DiWoo value list
+	 * (default: ontvangst), or null when the handling type resolves to none.
+	 *
+	 * @param array  $publication  The publication as returned from ObjectService
+	 * @param mixed  $handlingTime The moment the document was made public.
+	 *
+	 * @return array|null The documenthandelingen element, or null.
+	 *
+	 * @spec openspec/specs/woo-compliance/spec.md
+	 */
+	private function handlingElement(array $publication, mixed $handlingTime): ?array {
+		$handling = $this->tooiVocabulary->resolveSoortHandeling($this->stringOrNull(value: $publication['soortHandeling'] ?? null));
+		if ($handling === null) {
+			return null;
+		}
+
+		return [
+			'diwoo:documenthandeling' => [
+				'diwoo:soortHandeling' => [
+					'#text' => $handling['label'],
+					'@resource' => $handling['uri'],
+				],
+				'diwoo:atTime' => $handlingTime,
+			],
+		];
+	}//end handlingElement()
 
 	/**
 	 * Return the value as a string, or null when it is not a non-empty string.
@@ -743,42 +868,56 @@ class SitemapService {
 	 * @spec openspec/specs/woo-compliance/spec.md
 	 */
 	public function validateDiwooOutput(string $catalogSlug, string $categoryCode, int $page = 1): array {
-		$registerId = null;
-		$schemaId = null;
-
+		$request = new SitemapRequest(catalogSlug: $catalogSlug, categoryCode: $categoryCode);
 		try {
 			$objectService = $this->getObjectService();
 		} catch (\Throwable $e) {
-			return $this->diwooError(catalogSlug: $catalogSlug, categoryCode: $categoryCode, error: 'OpenRegister is not available');
+			return $this->diwooError(request: $request, error: 'OpenRegister is not available');
 		}
 
-		$isValid = $this->isValidSitemapRequest(
-			catalogSlug: $catalogSlug,
-			categoryCode: $categoryCode,
-			objectService: $objectService,
-			registerId: $registerId,
-			schemaId: $schemaId
-		);
-		if ($isValid instanceof XMLResponse === true) {
-			return $this->diwooError(catalogSlug: $catalogSlug, categoryCode: $categoryCode, error: 'Unknown catalog or category');
+		if ($this->resolveSitemapRequest(request: $request, objectService: $objectService) !== null) {
+			return $this->diwooError(request: $request, error: 'Unknown catalog or category');
 		}
-
-		$searchQuery = [];
-		$searchQuery['@self']['register'] = $registerId;
-		$searchQuery['@self']['schema'] = $schemaId;
-		$searchQuery['_limit'] = $this->getMaxPerPage();
-		$searchQuery['_page'] = max(1, $page);
 
 		$publicationResult = $objectService->searchObjectsPaginated(
-			query: $searchQuery,
+			query: [
+				'@self' => ['register' => $request->registerId, 'schema' => $request->schemaId],
+				'_limit' => $this->getMaxPerPage(),
+				'_page' => max(1, $page),
+			],
 			_rbac: true,
 			_multitenancy: false,
 			deleted: false
 		);
 
+		$violations = $this->collectDiwooViolations(
+			publications: $this->publicationsWithFiles(rows: ($publicationResult['results'] ?? []))
+		);
+
+		return [
+			'catalogSlug' => $catalogSlug,
+			'categoryCode' => $categoryCode,
+			'valid' => ($violations === []),
+			'violations' => $violations,
+		];
+
+	}//end validateDiwooOutput()
+
+	/**
+	 * The publications as arrays, each with its files under `@self.files`.
+	 *
+	 * The search does not return files, so they are fetched per publication.
+	 *
+	 * @param iterable<mixed> $rows The search rows, arrays or serialisable objects.
+	 *
+	 * @return array<int, array<string, mixed>>
+	 *
+	 * @spec openspec/specs/woo-compliance/spec.md
+	 */
+	private function publicationsWithFiles(iterable $rows): array {
 		$fileService = $this->getFileService();
 		$publications = [];
-		foreach (($publicationResult['results'] ?? []) as $publication) {
+		foreach ($rows as $publication) {
 			if (is_array($publication) === false) {
 				$publication = $publication->jsonSerialize();
 			}
@@ -791,32 +930,23 @@ class SitemapService {
 			$publications[] = $publication;
 		}
 
-		$violations = $this->collectDiwooViolations(publications: $publications);
-
-		return [
-			'catalogSlug' => $catalogSlug,
-			'categoryCode' => $categoryCode,
-			'valid' => ($violations === []),
-			'violations' => $violations,
-		];
-
-	}//end validateDiwooOutput()
+		return $publications;
+	}//end publicationsWithFiles()
 
 	/**
 	 * Build a DIWOO validator error report.
 	 *
-	 * @param string $catalogSlug The catalog slug.
-	 * @param string $categoryCode The category code.
+	 * @param SitemapRequest $request The catalog slug and category code asked for.
 	 * @param string $error The error message.
 	 *
 	 * @return array{catalogSlug: string, categoryCode: string, valid: bool, violations: array<int, array<string, string>>, error: string}
 	 *
 	 * @spec exclude Error-shape plumbing for the DIWOO validator.
 	 */
-	private function diwooError(string $catalogSlug, string $categoryCode, string $error): array {
+	private function diwooError(SitemapRequest $request, string $error): array {
 		return [
-			'catalogSlug' => $catalogSlug,
-			'categoryCode' => $categoryCode,
+			'catalogSlug' => $request->catalogSlug,
+			'categoryCode' => $request->categoryCode,
 			'valid' => false,
 			'violations' => [],
 			'error' => $error,

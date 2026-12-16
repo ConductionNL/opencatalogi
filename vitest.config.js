@@ -25,6 +25,7 @@ const path = require('path')
 module.exports = {
 	test: {
 		environment: 'node',
+		setupFiles: ['tests/vitest/setup-node-window.js'],
 		globals: false,
 		include: ['tests/vitest/**/*.spec.{js,ts}'],
 		exclude: [
@@ -63,6 +64,13 @@ module.exports = {
 				replacement: path.resolve(
 					__dirname,
 					'tests/vitest/stubs/nextcloud-axios.js',
+				),
+			},
+			{
+				find: /^vue-material-design-icons\/.+\.vue$/,
+				replacement: path.resolve(
+					__dirname,
+					'tests/vitest/stubs/vue-material-design-icon.js',
 				),
 			},
 		],

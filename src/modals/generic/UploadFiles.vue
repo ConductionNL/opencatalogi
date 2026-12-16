@@ -2,6 +2,7 @@
 import { catalogStore, navigationStore, objectStore } from '../../store/store.js'
 </script>
 
+<!-- @dialog-shell exclude: still renders NcDialog/NcModal itself; moves to CnDialog after the release freeze (openspec dialogs-move-to-cndialog). -->
 <template>
 	<NcModal
 		v-if="navigationStore.dialog === 'uploadFiles'"
@@ -13,14 +14,14 @@ import { catalogStore, navigationStore, objectStore } from '../../store/store.js
 
 			<div class="labelAndShareContainer">
 				<NcSelect
-					v-bind="labelOptions"
-					v-model="labelOptions.value"
+					:modelValue="labelOptions.value"
+					:options="labelOptions.options"
 					:inputLabel="t('opencatalogi', 'Labels')"
 					:disabled="loading || retryLoading || tagsLoading"
 					:loading="tagsLoading"
 					:taggable="true"
 					:multiple="true"
-					:selectable="(option) => isSelectable(option)" />
+					@update:modelValue="onLabelSelectionChange" />
 				<NcCheckboxRadioSwitch
 					v-model="share"
 					:disabled="loading || retryLoading"
@@ -468,6 +469,8 @@ import { catalogStore, navigationStore, objectStore } from '../../store/store.js
 </template>
 
 <script>
+import { dispatchObjectsChanged } from '@conduction/nextcloud-vue'
+import { generateUrl } from '@nextcloud/router'
 import {
 	NcButton,
 	NcCheckboxRadioSwitch,
@@ -495,11 +498,24 @@ import { useFileSelection } from './../../composables/UseFileSelection.js'
 
 const dropZoneRef = ref()
 
+// The read of the attached files started when the dialog opened; a drop
+// waits for it, so it is not checked against the files of before.
+let attachmentsRead = null
+
 const { openFileUpload, files, reset, setTags, rejectedDuplicates } =
 	useFileSelection({
 		allowMultiple: true,
 		dropzone: dropZoneRef,
+		namesReady: () => attachmentsRead,
 	})
+
+/**
+ * The labels-select option that uploads files without tags. Options are plain
+ * strings, so this translated text is also the option's identity.
+ *
+ * @return {string}
+ */
+const noLabelOption = () => t('opencatalogi', 'No label')
 
 /**
  * UploadFiles — upload files to a publication's OpenRegister files endpoint.
@@ -536,8 +552,8 @@ export default {
 			editingTags: null,
 			editedTags: [],
 			labelOptions: {
-				inputLabel: 'Labels',
-				multiple: true,
+				options: [noLabelOption()],
+				value: [],
 			},
 
 			labelOptionsEdit: {
@@ -726,17 +742,7 @@ export default {
 				objectStore.getActiveObject('publication'),
 			)
 			catalogStore.fetchPublications()
-			this.success = null
-			this.error = null
-			this.duplicateWarning = null
-			if (this._duplicateWarningTimer) {
-				clearTimeout(this._duplicateWarningTimer)
-				this._duplicateWarningTimer = null
-			}
-			reset()
-			this.initialTags = []
-			this.latestTags = []
-			this.newTags = []
+			this.resetDialogState()
 			setTimeout(() => {
 				this.__uploadFilesClosingInternally = false
 			}, 0)
@@ -788,29 +794,29 @@ export default {
 		},
 
 		/**
-		 * @param option
+		 * Apply a labels-select change. "No label" and real labels exclude each
+		 * other: picking "No label" clears the labels, and picking a label while
+		 * "No label" is selected replaces it.
+		 *
+		 * @param {Array<string>|null} selected The select's new value.
+		 * @return {void}
 		 * @spec openspec/changes/retrofit-2026-05-26-object-modals/tasks.md#task-4
 		 */
-		isSelectable(option) {
-			if (
-				this.labelOptions.value?.includes('No label')
-				&& option !== 'No label'
-			) {
-				return false
+		onLabelSelectionChange(selected) {
+			const noLabel = noLabelOption()
+			const list = Array.isArray(selected) ? selected : []
+			if (list.includes(noLabel) && list.length > 1) {
+				this.labelOptions.value = this.labelOptions.value?.includes(noLabel)
+					? list.filter((label) => label !== noLabel)
+					: [noLabel]
+				return
 			}
-			if (
-				this.labelOptions.value?.length >= 1
-				&& !this.labelOptions.value?.includes('No label')
-				&& option === 'No label'
-			) {
-				return false
-			}
-			return true
+			this.labelOptions.value = list
 		},
 
 		/** @spec openspec/changes/retrofit-2026-05-26-object-modals/tasks.md#task-4 */
 		getLabels() {
-			if (this.labelOptions.value?.includes('No label')) {
+			if (this.labelOptions.value?.includes(noLabelOption())) {
 				return null
 			} else {
 				return this.labelOptions.value
@@ -857,7 +863,11 @@ export default {
 
 				const tags = Array.from(tagSet).sort()
 
-				const newLabelOptions = ['No label', ...tags]
+				const noLabel = noLabelOption()
+				const newLabelOptions = [
+					noLabel,
+					...tags.filter((tag) => tag !== noLabel),
+				]
 				const newLabelOptionsEdit = [...tags]
 
 				this.labelOptions.options = newLabelOptions
@@ -891,9 +901,48 @@ export default {
 			this.initialTags = []
 			this.latestTags = []
 			this.newTags = []
+			this.labelOptions.value = []
 			EventBus.$emit('upload-files:opened')
 			this.getAllTags()
 			this.applySchemaDefaults()
+			this.refreshAttachments()
+		},
+
+		/**
+		 * Store the active publication's current files, so the duplicate-name check does not block a file that was deleted after an earlier upload. A drop waits for this read. When the files cannot be read, the stored files are kept.
+		 *
+		 * @return {Promise<void>}
+		 * @spec openspec/specs/file-management/spec.md
+		 */
+		refreshAttachments() {
+			const publication = objectStore.getActiveObject('publication')
+			attachmentsRead = publication?.id
+				? this.readAttachments(publication).catch(() => {})
+				: null
+			return attachmentsRead ?? Promise.resolve()
+		},
+
+		/**
+		 * Store the publication's files. When they cannot be read, the stored files are kept.
+		 *
+		 * @param {object} publication - The publication
+		 * @return {Promise<void>}
+		 * @spec openspec/specs/file-management/spec.md
+		 */
+		async readAttachments(publication) {
+			const { registerId, schemaId } = this.getRegisterSchemaIds(publication)
+			const response = await fetch(
+				generateUrl(
+					'/apps/openregister/api/objects/{registerId}/{schemaId}/{objectId}/files',
+					{ registerId, schemaId, objectId: publication.id },
+				),
+			)
+			if (!response.ok) return
+			const attachments = await response.json()
+			objectStore.setCollection(
+				'publicationAttachments',
+				attachments?.results || [],
+			)
 		},
 
 		/**
@@ -956,7 +1005,7 @@ export default {
 					objectStore.getCollection && objectStore.getCollection('tags')
 				if (Array.isArray(stored) && stored.length > 0) tagsToEmit = stored
 			}
-			// mirror close behavior when dialog is toggled from outside
+			// emit the same close events as closeDialog
 			EventBus.$emit('upload-files:closed', {
 				tags: tagsToEmit,
 				newTags: this.newTags || [],
@@ -967,6 +1016,28 @@ export default {
 					newTags: this.newTags || [],
 				})
 			}
+			this.resetDialogState()
+		},
+
+		/**
+		 * Clear the file selection, messages, label selection, per-file label editing and tag bookkeeping.
+		 * The fetched label options are kept.
+		 *
+		 * @return {void}
+		 * @spec openspec/specs/file-management/spec.md
+		 */
+		resetDialogState() {
+			this.success = null
+			this.error = null
+			this.duplicateWarning = null
+			if (this._duplicateWarningTimer) {
+				clearTimeout(this._duplicateWarningTimer)
+				this._duplicateWarningTimer = null
+			}
+			reset()
+			this.labelOptions.value = []
+			this.editingTags = null
+			this.editedTags = []
 			this.initialTags = []
 			this.latestTags = []
 			this.newTags = []
@@ -1163,13 +1234,25 @@ export default {
 
 				const results = await Promise.allSettled(uploadPromises)
 
-				await this.getAllTags()
-
 				const publication = objectStore.getActiveObject('publication')
 				const { registerId, schemaId } =
 					this.getRegisterSchemaIds(publication)
+				// Refresh the list before the follow-up fetches below can fail.
+				if (results.some((r) => r.status === 'fulfilled')) {
+					dispatchObjectsChanged({
+						register: registerId,
+						schema: schemaId,
+						id: publication.id,
+					})
+				}
+
+				await this.getAllTags()
+
 				const getAttachments = await fetch(
-					`/index.php/apps/openregister/api/objects/${registerId}/${schemaId}/${publication.id}/files`,
+					generateUrl(
+						'/apps/openregister/api/objects/{registerId}/{schemaId}/{objectId}/files',
+						{ registerId, schemaId, objectId: publication.id },
+					),
 				)
 				const attachments = await getAttachments.json()
 				objectStore.setCollection(
@@ -1181,9 +1264,7 @@ export default {
 
 				const rejected = results.filter((r) => r.status === 'rejected')
 				if (rejected.length > 0) {
-					const firstError = rejected[0].reason
-					this.error =
-						firstError?.response?.data?.error ?? String(firstError)
+					this.error = this.uploadErrorMessage(rejected[0].reason)
 				} else {
 					this.success = true
 				}
@@ -1198,11 +1279,28 @@ export default {
 				this.updateUploadCounts()
 				if (specificFile) return idMap
 			} catch (err) {
-				this.error = err.response?.data?.error ?? err
+				this.error = this.uploadErrorMessage(err)
 			} finally {
 				this.loading = false
 				this.tagsLoading = false
 			}
+		},
+
+		/**
+		 * What the dialog says about a failed upload: a rate limit (429) in words, else the server's own error, else the error itself.
+		 *
+		 * @param {object} error - The failed upload's error
+		 * @return {string} The message
+		 * @spec openspec/changes/archive/2026-05-31-retrofit-2026-05-26-object-modals/tasks.md#task-4
+		 */
+		uploadErrorMessage(error) {
+			if (error?.response?.status === 429) {
+				return t(
+					'opencatalogi',
+					'Too many uploads in a short time: the server allows a limited number per minute. Wait a minute, then retry the files that failed.',
+				)
+			}
+			return error?.response?.data?.error ?? String(error)
 		},
 
 		// Utility method to get register and schema IDs from publication object
@@ -1322,8 +1420,16 @@ export default {
 					try {
 						const { registerId, schemaId } =
 							this.getRegisterSchemaIds(publication)
+						dispatchObjectsChanged({
+							register: registerId,
+							schema: schemaId,
+							id: publication.id,
+						})
 						const getAttachments = await fetch(
-							`/index.php/apps/openregister/api/objects/${registerId}/${schemaId}/${publication.id}/files`,
+							generateUrl(
+								'/apps/openregister/api/objects/{registerId}/{schemaId}/{objectId}/files',
+								{ registerId, schemaId, objectId: publication.id },
+							),
 						)
 						const attachments = await getAttachments
 							.json()
@@ -1377,16 +1483,6 @@ div[class='modal-container']:has(.TestMappingMainModal) .modal-mask {
 div[class='modal-container']:has(.TestMappingMainModal) .modal,
 div[class='modal-container']:has(.TestMappingMainModal) .modal__content {
 	z-index: 13000 !important;
-}
-
-.modal-mask[aria-labelledby='AddAttachmentModal'] {
-	z-index: 13020 !important;
-}
-
-.modal-mask[aria-labelledby='AddAttachmentModal'] .modal-container,
-.modal-mask[aria-labelledby='AddAttachmentModal'] .modal,
-.modal-mask[aria-labelledby='AddAttachmentModal'] .modal__content {
-	z-index: 13021 !important;
 }
 </style>
 

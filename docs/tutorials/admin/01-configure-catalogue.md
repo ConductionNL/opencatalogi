@@ -20,7 +20,7 @@ By the end you will have one catalogue ready for publication: schemas attached, 
 
 ## Steps
 
-1. Open **Catalogi** in the navigation and click **Add Catalogue**. The *Create Catalogue* dialog asks for **title**, **slug** (auto-suggested from the title), **summary**, **organisation** (the owning org, picked from the *Organisations* list), and an optional **logo**. Fill them in and save.
+1. Open **Geavanceerd** at the bottom of the navigation, click **Catalogi**, then click **Add Catalogue**. The *Create Catalogue* dialog asks for **title**, **slug** (auto-suggested from the title), **summary**, **organisation** (the owning org, picked from the *Organisations* list), and an optional **logo**. Fill them in and save.
 
    ![Create Catalogue dialog](/screenshots/tutorials/admin/01-configure-catalogue-01.png)
 
@@ -36,7 +36,7 @@ By the end you will have one catalogue ready for publication: schemas attached, 
 
    ![Members assigned to roles](/screenshots/tutorials/admin/01-configure-catalogue-04.png)
 
-5. Save. Log out and back in as a user assigned the *editor* role — they can read the catalogue, add publications, edit existing ones, but the **Settings** tab is hidden. As a *viewer* the **Add publication** button is greyed out.
+5. Save. Log out and back in as a user assigned the *editor* role — they can read the catalogue, add publications, edit existing ones, but the **Settings** tab is hidden. As a *viewer* the **New Publication** button is greyed out.
 
    ![Editor view of the catalogue](/screenshots/tutorials/admin/01-configure-catalogue-05.png)
 

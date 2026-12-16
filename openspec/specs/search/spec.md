@@ -38,7 +38,9 @@ is responsible only for:
 opencatalogi MUST NOT re-implement query string parsing, bracket-notation
 parsing, facet generation, score computation, or pagination arithmetic.
 Those are owned upstream by OR `zoeken-filteren`.
+
 ## Requirements
+
 ### Requirement: single-catalog search delegates to OR `zoeken-filteren` (SCH-OR-001)
 
 When a user issues a search query within a single catalog, opencatalogi MUST delegate the full query — including `_search`, `_order`, `_limit`,
@@ -206,6 +208,16 @@ Every document row in the result envelope MUST include an embedded `publication`
 
 The SQL-side enforcement means visibility is a WHERE-clause predicate on the underlying query, not a post-filter, so `total`, `facets`, and `facetable` reflect the true visible count without undercount workarounds. For documents, transitive visibility is realised by looking up the linked publication via `_relations_contains` with the same `_rbac_as_public: true` flag — a document surfaces only when its linked publication itself passes the `public` group's read rules.
 
+**Legacy installations (WOO-573).** A 1.x installation keeps the Dutch property names `publicatiedatum` / `depublicatiedatum` in its schema `authorization` rules after `RenameDutchPublicationColumns` renamed the object columns to English. The repair step `OCA\OpenCatalogi\Repair\WOO536RepairReadRules` MUST therefore, on every schema, translate those two keys to `publicationDate` / `depublicationDate` in every action's match-clauses (only those two keys; an already-present English key wins and the dropped Dutch duplicate is reported to the operator), and MUST then apply the single-rule → two-rule read upgrade on the bundled `publication` and `document` schemas. The step MUST be idempotent and MUST leave admin-customised rule structures intact.
+
+#### Scenario: Dutch read-rule keys are translated on upgrade
+
+- **GIVEN** a schema whose `authorization.read` still uses `publicatiedatum` after the column rename,
+- **WHEN** `occ upgrade` (or `occ maintenance:repair`) runs `WOO536RepairReadRules`,
+- **THEN** the rule keys MUST read `publicationDate` / `depublicationDate`,
+- **AND** anonymous `GET /apps/opencatalogi/api/search` MUST return HTTP 200 for a scope that includes that schema,
+- **AND** a second run MUST change nothing.
+
 #### Scenario: admin caller sees identical result set to anonymous caller
 
 - **GIVEN** an authenticated Nextcloud admin,
@@ -352,7 +364,52 @@ New properties added to a schema in future changes (e.g. a `kenmerk` field added
 - **THEN** results from all three schemas MUST be present in the response,
 - **AND** each result MUST carry `@self.schema` set to the correct schema slug.
 
-## REMOVED Requirements
+### Requirement: The public search filters and counts council documents by type and body (REQ-SCF-001)
+
+`GET /api/search` SHALL accept `documentType` and `bodyName` as exact filters on publications that carry them, and SHALL return facet counts for both in the response.
+
+#### Scenario: A citizen filters by document type
+
+- **GIVEN** three council publications, two with `documentType` minutes and one with agenda
+- **WHEN** a client requests `GET /api/search?documentType=minutes`
+- **THEN** the response lists the two minutes
+- **AND** the facet counts show minutes 2 for the unfiltered request
+
+> @e2e exclude Public API contract with no screen of its own (the citizen page is portaliq's); PHPUnit runs decidiq's real schema through the search (PublicationQuerySearchContractTest::testACitizenFiltersByDocumentType).
+
+### Requirement: The public search filters council documents by meeting date range (REQ-SCF-002)
+
+`GET /api/search` SHALL accept `meetingDate[gte]` and `meetingDate[lte]` and return only publications whose `meetingDate` falls in the range, endpoints included. A value that is not a date SHALL be answered with 400 and a message that names the parameter.
+
+#### Scenario: A citizen searches one quarter
+
+- **GIVEN** publications with meeting dates in January, April and May
+- **WHEN** a client requests `GET /api/search?meetingDate[gte]=2026-04-01&meetingDate[lte]=2026-06-30`
+- **THEN** the response lists only the April and May publications
+
+> @e2e exclude Public API contract with no screen of its own; PHPUnit (PublicationQuerySearchContractTest::testACitizenSearchesOneQuarter).
+
+#### Scenario: A bad date
+
+- **GIVEN** a request with `meetingDate[gte]=tomorrow-ish`
+- **WHEN** the request reaches the endpoint
+- **THEN** the response is 400 and names `meetingDate[gte]`
+
+> @e2e exclude Public API contract with no screen of its own; PHPUnit (SearchControllerTest::testIndexReturns400NamingAMalformedRangeBound, PublicationQuerySearchContractTest::testABadDateNamesTheParameter).
+
+### Requirement: The contract is tested against the real council fragment (REQ-SCF-003)
+
+A test SHALL run the real `PublicationPayload` fragment from decidiq through the public search and assert filters, range and facets, so a change to either app that breaks the contract fails a test.
+
+#### Scenario: The fragment changes shape
+
+- **GIVEN** the copied fragment no longer marks `bodyName` as facetable
+- **WHEN** the contract test runs
+- **THEN** it fails and names `bodyName`
+
+> @e2e exclude A test about a test fixture; PHPUnit (PublicationQuerySearchContractTest::testTheFragmentMarksTheThreeFiltersFacetable).
+
+## Change history
 
 The following requirements described bespoke implementations that OR's
 `zoeken-filteren` capability now owns. They are retained for traceability;

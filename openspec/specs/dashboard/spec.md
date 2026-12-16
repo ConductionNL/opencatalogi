@@ -34,7 +34,7 @@ by status, attachment counts, etc.) MUST source those counts from OR schema
 aggregations (`x-openregister-aggregations`) rather than from hand-rolled PHP
 count queries.
 
-## ADDED Requirements
+## Requirements
 
 ### Requirement: dashboard widgets consume OR aggregations (DSH-OR-001)
 
@@ -60,8 +60,6 @@ results in PHP.
 - **WHEN** the widget loads,
 - **THEN** the widget degrades gracefully (e.g. shows "N/A") rather than
   falling back to a bespoke PHP count query.
-
-## Requirements
 
 ### Requirement: Serve the Vue SPA template for the main app page (DSH-001)
 The system MUST serve the Vue SPA template for the main app page.
@@ -159,6 +157,7 @@ The system MUST get a single listing by ID (public endpoint).
 - THEN the response MUST return that listing without requiring authentication
 
 ### Requirement: Create a new listing (admin-only, allow-listed) (LST-003)
+
 The system MUST allow creating a new listing. Creating a listing is a
 federation-topology change: the endpoint MUST be admin-gated via
 `#[AuthorizedAdminSetting]` (delegated-admin auditable), and the payload MUST
@@ -168,8 +167,6 @@ caller. When the payload contains a `directory` URL, the URL MUST pass the
 same outbound-safety validation (`FILTER_VALIDATE_URL` +
 `assertSafeOutboundUrl`) that `syncDirectory()` applies, and the request MUST
 be rejected with `400` when it does not.
-
-**Priority:** Must **Status:** Implemented
 
 #### Scenario: admin creates a listing
 - GIVEN an authenticated admin with allow-listed listing data
@@ -273,14 +270,16 @@ parameter).
 - THEN the system MUST synchronize listings from that external directory
 
 ### Requirement: Synchronize a specific listing's directory (admin-only) (DIR-003)
-The system MUST allow synchronising a specific listing's directory (or all
-directories when no id is given) via `POST /api/listings/sync`. On-demand
+
+The system MUST allow synchronising a specific listing's directory (or the
+trusted directories plus the default directory when no id is given, as in
+DIR-004) via `POST /api/listings/sync`. As in DIR-004, a trusted directory
+that relays listings of a directory this instance does not crawl can still
+update those listings (known limitation, tracked separately). On-demand
 synchronisation triggers outbound HTTP fetches and MUST be admin-gated via
 `#[AuthorizedAdminSetting]`; scheduled synchronisation for all users is
 provided by the hourly cron (DIR-004), which does not pass through this
 endpoint.
-
-**Priority:** Must **Status:** Implemented
 
 #### Scenario: admin syncs a listing's directory
 - GIVEN an existing listing with a directory URL
@@ -295,29 +294,56 @@ endpoint.
 - AND no outbound fetch MUST be made
 
 ### Requirement: Synchronize all directories via cron (every hour) (DIR-004)
-The system MUST synchronize all directories via cron (every hour).
+The system MUST synchronize, via cron (every hour), the trusted directories
+plus the default directory. A directory is trusted when an administrator added
+it (`POST /api/listings/add`, or a listing created with a directory URL); it
+stops being trusted only through an explicit administrator action on the
+trusted list (the `trusted_directory_urls` app setting), never as a side effect
+of deleting one of its listings. A directory URL
+learned only from peer data (the `directory` field of a synced listing) MUST be
+stored but MUST NOT be crawled by the cron; its listings are accepted from the
+trusted directory that relays them. Only the listing register reads and writes
+of the cron sync run with system rights. On the first upgrade to this
+behaviour, a one-time repair step MUST trust every directory the cron crawled
+before (each passing the syncable-URL and SSRF checks), so the crawl set is
+unchanged on day one; a fresh install trusts nothing. The seed reads every
+organisation's listings; when that read fails it MUST NOT mark itself done, so
+the next repair run retries it. A directory that fails its checks during the
+seed MUST be retried once by the next cron sync; when no listing register is
+configured there is nothing to grandfather and the seed is done. A peer
+timestamp more than five minutes in the future MUST NOT count as newer.
+
+Known limitation (tracked separately): any trusted directory that relays a
+listing of a directory this instance does not crawl can update that listing;
+relay ownership is not recorded.
 
 **Priority:** Must **Status:** Implemented
 
-#### Scenario: hourly cron synchronizes all directories
+#### Scenario: hourly cron synchronizes the trusted directories
 - GIVEN the directory sync cron job is registered
 - WHEN the hourly schedule fires
-- THEN all directories MUST be synchronized
+- THEN every trusted directory and the default directory MUST be synchronized
+
+#### Scenario: a peer-learned directory is not crawled
+- GIVEN a synced listing names a directory that no administrator added
+- WHEN the hourly schedule fires
+- THEN that directory MUST NOT be fetched
+- AND a listing for it relayed by a trusted directory MUST still be updated
+
+#### Scenario: upgrade keeps the previous crawl set
+- GIVEN an instance that crawled directories before trusted directories existed
+- WHEN the app is upgraded
+- THEN every directory it crawled before MUST be trusted, once
+- AND directories learned from peer data after the upgrade MUST NOT become trusted
 
 ### Requirement: Add a new listing from a URL (admin-only) (DIR-005)
+
 The system MUST allow an authenticated admin to add a new listing from a URL.
 The admin requirement MUST be enforced by the controller via
 `#[AuthorizedAdminSetting]` — a session-only guard (any authenticated user) is
-NOT sufficient.
-
-**Priority:** Must **Status:** Implemented
-
-Anonymous / unauthenticated requests MUST be rejected with `403` — federation
-peer-registration must not be anonymous (SB1 / WF1 SSRF hardening, wave-12,
-tightened via `ListingsController::add()` dropping `@PublicPage` and adding an
-explicit auth guard). The cross-instance broadcast-receive path uses the
-separate `POST /api/directory` endpoint (see DIR-008), which is public because
-that's the federation gossip channel — do not merge the two.
+NOT sufficient. Anonymous requests MUST be rejected with `403`. The
+cross-instance broadcast-receive path remains the separate public
+`POST /api/directory` endpoint (DIR-008); do not merge the two.
 
 #### Scenario: admin adds a listing from a URL
 - GIVEN a directory or publications URL
@@ -413,27 +439,43 @@ components, page types, a per-app translate closure, and a computed
 - THEN it MUST render through `CnAppRoot` passing the manifest, custom components, page types, translate closure, and computed permissions
 
 ### Requirement: Dashboard overview view (DSH-010)
-The system SHALL provide a `Dashboard.vue` overview. The total publication
-count MUST be sourced from OR's generic ad-hoc aggregation endpoint
-(`GET /api/objects/aggregations/{register}/{schema}/value?metric=count`), NOT
-from a bespoke, page-capped count query — landed via
-`dashboard-consume-or-aggregations`.
+The system SHALL provide a `Dashboard.vue` overview whose counts do not stop at the page it loads. The total and the status KPIs MUST come from OpenRegister's ad-hoc count (`GET /api/objects/aggregations/{register}/{schema}/value?metric=count`), not from a page-capped query. They cover the publications the dashboard shows: every register/schema pair of the `publications` catalog (each of its registers with each of its schemas, as its search crosses them), counted per pair and added up. A pair OpenRegister answers with 404, a schema the register does not carry, holds none of them. Each pair is filtered on the date properties its schema declares, `publicationDate` / `depublicationDate`, else the Woo names `publicatiedatum` / `depublicatiedatum`, as the page reads them. A pair whose schema declares no publication date has no status, as in the list's Status filter: it counts toward the total only. A schema that cannot be read leaves only its own pairs out, named in the console; the counts fall back to the loaded page only when no schema can be read. The dashboard MUST have at most five count requests open at once, and ask a count the server refuses (5xx, such as a count shed under load) once more before it falls back. The total tile SHALL name the publications without a status, those of a schema without a publication date, as it names the ones that never go live. The counts MUST be measured at the server's moment, read from the `Date` header of the catalog request, at the start of its minute, so a tile counts what the Status filter of its list finds; the browser's clock is used only when the server gives none.
 
-The three status-breakdown KPIs (concept/published/depublished) remain
-list-derived from a bounded publication fetch: that status is COMPUTED from a
-date comparison against "now" (`publicatiedatum`/`depublicatiedatum`), not a
-stored field, so it cannot be grouped by via OR's field-based aggregation
-without either a materialized status field or confirmed null-safe date-range
-filter support (unconfirmed — see the implementation note in
-`openspec/changes/dashboard-consume-or-aggregations/tasks.md`). This is a
-known, tracked gap, not an oversight.
+The status KPIs count each publication under one status. The status is COMPUTED from `publicationDate` (P) and `depublicationDate` (D) against "now" (`services/publicationStatus.js`), not stored:
 
-**Priority:** Should **Status:** Partially implemented — total count fixed via ad-hoc aggregation; status-breakdown KPIs remain list-derived (tracked gap)
+- **Concept**: P not set, and D not set or after now
+- **Scheduled**: P after now, and D not set or after P
+- **Published**: P on or before now, and D not set or after now
+- **Depublished**: D on or before now, whatever P is
+- **Invalid window**: P after now and D on or before P, while D is after now. It never goes live. The dashboard counts it in no status KPI and names how many there are on the total tile ("Never go live"); the publication's Visibility card shows it as an error, and the Publications list marks its row as an error.
+
+The stored `status` field plays no part in these statuses.
+
+The KPIs are differences of ad-hoc counts with `lte` / `gt` / `isnull` date filters, all taken at the start of the current minute, so the counts share one moment and OpenRegister's 60-second count cache can answer a reload within that minute. Publish now and Withdraw write the exact current time, so a publication published or withdrawn in the current minute moves to its new tile from the next minute. On PostgreSQL OpenRegister counts in SQL, without a row cap; on MySQL and SQLite it counts in PHP over at most 10,000 rows per count. An invalid window compares two fields, which no filter can, so the publications with both dates ahead are read and checked in the browser; that read stops after 20 pages of 500. When a count fails, or the statuses do not add up to the total (a date the filters cannot place, such as an empty one), the KPIs fall back to the bounded publication fetch. When only the invalid-window read fails, only Scheduled and the invalid windows fall back to it.
+
+**Priority:** Should **Status:** Implemented
 
 #### Scenario: dashboard overview shows the publication count
-- GIVEN `Dashboard.vue` renders the overview
-- WHEN it displays the total publication count
-- THEN the count MUST be sourced from OR's ad-hoc aggregation `value` endpoint, not a bespoke `_limit`-capped count query
+<!-- @e2e exclude Count source; proven by src/views/dashboard/DashboardStatusCounts.spec.js "counts every status with OpenRegister, the invalid window in none". -->
+
+- **GIVEN** `Dashboard.vue` renders the overview, and the `publications` catalog names its registers and schemas
+- **WHEN** it displays the total and the per-status KPI tiles (Concept, Scheduled, Published, Depublished)
+- **THEN** each count is read from OpenRegister's ad-hoc `value?metric=count` endpoint, per register/schema pair of the catalog, and added up
+- **AND** a zero count stays zero rather than falling back to the page
+
+#### Scenario: a publication whose window never opens
+<!-- @e2e exclude Status rule; proven by tests/vitest/services.spec.js "row 6" and src/views/dashboard/DashboardStatusCounts.spec.js "names the publications that never go live on the total tile". -->
+
+- **GIVEN** a publication whose publication date lies ahead and whose depublication date lies ahead but on or before it
+- **WHEN** the dashboard loads
+- **THEN** it is in no status KPI and the total tile shows "Never go live: 1"
+
+#### Scenario: a count cannot be read
+<!-- @e2e exclude Failure path; proven by DashboardStatusCounts.spec.js "drops the status counts when a count is refused" and "counts the fetched page without status counts". -->
+
+- **GIVEN** the `publications` catalog names no register or schema OpenRegister can count, or OpenRegister refuses a count
+- **WHEN** the dashboard loads
+- **THEN** the KPI tiles count the bounded page instead
 
 ### Requirement: Unpublished-content dashboard widgets (DSH-011)
 The system SHALL provide two Nextcloud dashboard widgets —
@@ -477,7 +519,7 @@ a `DeleteListingDialog`.
 - WHEN they edit or delete it
 - THEN the `EditListingModal` and `DeleteListingDialog` MUST be available to perform those actions
 
-## REMOVED Requirements
+## Change history
 
 | ID | Title | Reason removed |
 |----|-------|----------------|
