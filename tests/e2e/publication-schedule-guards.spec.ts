@@ -226,6 +226,7 @@ test.describe('Publication schedule guards', () => {
 		await publisher?.ctx.dispose()
 	})
 
+	// @e2e publications::a-lift-is-logged
 	test('a lift is logged', async ({ request, playwright, baseURL }) => {
 		const id = await publication(request, 'lifted', {
 			publicationDate: NEXT_WEEK,
@@ -268,6 +269,7 @@ test.describe('Publication schedule guards', () => {
 		expect(JSON.stringify(lifted[0])).toContain(reason)
 	})
 
+	// @e2e publications::a-scheduled-publication-without-the-lift-right
 	test('a scheduled publication without the lift right', async ({
 		playwright,
 		baseURL,
