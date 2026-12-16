@@ -115,11 +115,7 @@ class SuggestMetadataOnUpload extends QueuedJob {
 			userId: (string)($argument['userId'] ?? ''),
 			attempt: (int)($argument['attempt'] ?? 0)
 		);
-		if (in_array('', [$ref['register'], $ref['schema'], $ref['id'], $ref['userId']], true) === true || $ref['fileId'] <= 0) {
-			return;
-		}
-
-		if ($this->uploads->isAvailable() === false) {
+		if ($this->canRun(ref: $ref) === false) {
 			return;
 		}
 
@@ -128,6 +124,33 @@ class SuggestMetadataOnUpload extends QueuedJob {
 			return;
 		}
 
+		$this->suggest(ref: $ref);
+
+	}//end run()
+
+	/**
+	 * Whether the argument is complete and the suggestion service is available.
+	 *
+	 * @param array{register: string, schema: string, id: string, fileId: int, userId: string, attempt: int} $ref The argument of this run.
+	 *
+	 * @return bool True when the job can go on.
+	 */
+	private function canRun(array $ref): bool {
+		if (in_array('', [$ref['register'], $ref['schema'], $ref['id'], $ref['userId']], true) === true || $ref['fileId'] <= 0) {
+			return false;
+		}
+
+		return $this->uploads->isAvailable();
+	}//end canRun()
+
+	/**
+	 * Ask for the suggestions; a failure is logged, not thrown.
+	 *
+	 * @param array{register: string, schema: string, id: string, fileId: int, userId: string, attempt: int} $ref The argument of this run.
+	 *
+	 * @return void
+	 */
+	private function suggest(array $ref): void {
 		try {
 			$this->uploads->suggest(register: $ref['register'], schema: $ref['schema'], id: $ref['id'], userId: $ref['userId']);
 		} catch (\Throwable $e) {
@@ -136,8 +159,7 @@ class SuggestMetadataOnUpload extends QueuedJob {
 				context: ['exception' => $e]
 			);
 		}
-
-	}//end run()
+	}//end suggest()
 
 	/**
 	 * Queue the job once more while the file's text is not extracted yet, until MAX_ATTEMPTS.

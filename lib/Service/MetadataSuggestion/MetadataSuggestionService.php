@@ -170,19 +170,19 @@ class MetadataSuggestionService implements MetadataRuleSuggesterInterface {
 	 */
 	public function hermiqFields(array $publication): array {
 		$fields = [];
-		$categories = array_keys($this->categoriesByLabel());
-		if ($this->isSet(value: ($publication['wooCategory'] ?? null)) === false && $categories !== []) {
-			$fields[] = ['key' => 'wooCategory', 'label' => 'Woo information category', 'type' => 'select', 'options' => $categories];
-		}
-
-		$handlings = $this->handlingLabels();
-		if ($this->isSet(value: ($publication['soortHandeling'] ?? null)) === false && $handlings !== []) {
-			$fields[] = [
-				'key' => 'soortHandeling',
-				'label' => 'Handling type of the document',
-				'type' => 'select',
-				'options' => $handlings,
-			];
+		$selects = [
+			$this->missingSelect(
+				publication: $publication,
+				key: 'wooCategory',
+				label: 'Woo information category',
+				options: array_keys($this->categoriesByLabel())
+			),
+			$this->missingSelect(publication: $publication, key: 'soortHandeling', label: 'Handling type of the document', options: $this->handlingLabels()),
+		];
+		foreach ($selects as $select) {
+			if ($select !== null) {
+				$fields[] = $select;
+			}
 		}
 
 		if ($this->isSet(value: ($publication['summary'] ?? null)) === false) {
@@ -199,6 +199,24 @@ class MetadataSuggestionService implements MetadataRuleSuggesterInterface {
 
 		return $fields;
 	}//end hermiqFields()
+
+	/**
+	 * The select field for a property the publication has not set, or null when it is set or has no options.
+	 *
+	 * @param array<string, mixed> $publication The publication.
+	 * @param string               $key         The property.
+	 * @param string               $label       What Hermiq is told the field is.
+	 * @param array<int, string>   $options     The allowed values.
+	 *
+	 * @return array<string, mixed>|null The field.
+	 */
+	private function missingSelect(array $publication, string $key, string $label, array $options): ?array {
+		if ($this->isSet(value: ($publication[$key] ?? null)) === false && $options !== []) {
+			return ['key' => $key, 'label' => $label, 'type' => 'select', 'options' => $options];
+		}
+
+		return null;
+	}//end missingSelect()
 
 	/**
 	 * Hermiq's values as proposals, checked against the same value lists as the rules floor.

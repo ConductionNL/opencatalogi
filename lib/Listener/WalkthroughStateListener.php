@@ -143,28 +143,48 @@ class WalkthroughStateListener implements IEventListener {
 			return null;
 		}
 
-		$values = [];
-		$bytes  = 0;
-		foreach ($this->config->getUserKeys(userId: $user->getUID(), appName: AppIdentity::APP_ID) as $stored) {
-			if (str_starts_with($stored, 'pref_') === false) {
-				continue;
-			}
-
-			$value = $this->config->getUserValue(userId: $user->getUID(), appName: AppIdentity::APP_ID, key: $stored, default: '');
-			if ($value === '') {
-				continue;
-			}
-
-			$bytes += strlen($value);
-			if ($bytes > self::CARRIED_MAX_BYTES) {
-				return null;
-			}
-
-			$values[substr($stored, offset: 5)] = $value;
-		}//end foreach
+		$values = $this->storedPreferences(userId: $user->getUID());
+		if (array_sum(array_map('strlen', $values)) > self::CARRIED_MAX_BYTES) {
+			return null;
+		}
 
 		return ['values' => (object) $values];
 	}//end carriedPreferences()
+
+	/**
+	 * The user's non-empty `pref_` values, by preference name.
+	 *
+	 * @param string $userId The user.
+	 *
+	 * @return array<string, string> The values.
+	 */
+	private function storedPreferences(string $userId): array {
+		$values = [];
+		foreach ($this->config->getUserKeys(userId: $userId, appName: AppIdentity::APP_ID) as $stored) {
+			$value = $this->storedPreferenceValue(userId: $userId, stored: $stored);
+			if ($value !== '') {
+				$values[substr($stored, offset: 5)] = $value;
+			}
+		}
+
+		return $values;
+	}//end storedPreferences()
+
+	/**
+	 * The value of a stored `pref_` key of the user, or '' for any other key or an unset one.
+	 *
+	 * @param string $userId The user.
+	 * @param string $stored The stored config key.
+	 *
+	 * @return string The value.
+	 */
+	private function storedPreferenceValue(string $userId, string $stored): string {
+		if (str_starts_with($stored, 'pref_') === false) {
+			return '';
+		}
+
+		return (string) $this->config->getUserValue(userId: $userId, appName: AppIdentity::APP_ID, key: $stored, default: '');
+	}//end storedPreferenceValue()
 
 	/**
 	 * One stored preference of the user, under the key the preferences API stores it as, or null when unset.
