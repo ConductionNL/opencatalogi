@@ -63,7 +63,9 @@ async function seedReadyBatch(
 		expect(saved.ok(), await saved.text()).toBe(true)
 	}
 
-	const ready = await request.post(`${API_BASE}/woo/batches/${id}/ready-for-review`)
+	const ready = await request.post(
+		`${API_BASE}/woo/batches/${id}/ready-for-review`,
+	)
 	expect(ready.ok(), await ready.text()).toBe(true)
 
 	return { id, reference }
@@ -76,11 +78,19 @@ test.describe('woo publish gate', () => {
 	}) => {
 		const batch = await seedReadyBatch(request)
 
-		const published = await request.post(`${API_BASE}/woo/batches/${batch.id}/publish`)
-		expect(published.status(), 'the publish must be refused').toBeGreaterThanOrEqual(400)
+		const published = await request.post(
+			`${API_BASE}/woo/batches/${batch.id}/publish`,
+		)
+		expect(
+			published.status(),
+			'the publish must be refused',
+		).toBeGreaterThanOrEqual(400)
 		expect(published.status()).toBeLessThan(500)
 		const body = await published.json()
-		expect(String(body.error ?? ''), 'the refusal names the missing approval').toMatch(/approv/i)
+		expect(
+			String(body.error ?? ''),
+			'the refusal names the missing approval',
+		).toMatch(/approv/i)
 
 		// No publication was created for this batch.
 		const publications = await request.get(`${OBJECTS}/publication`, {

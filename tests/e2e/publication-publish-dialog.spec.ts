@@ -15,7 +15,7 @@
  *
  * @spec openspec/specs/publications/spec.md
  */
-import type { Page } from '@playwright/test'
+import type { APIRequestContext, Page } from '@playwright/test'
 
 import { expect, test } from './authenticated-request.ts'
 import { publicationCatalog } from './publication-catalog.ts'
@@ -60,7 +60,7 @@ test.describe('Publish now from the publication page', () => {
 	 * @return The publication id.
 	 */
 	async function approved(
-		request: import('@playwright/test').APIRequestContext,
+		request: APIRequestContext,
 		name: string,
 	): Promise<string> {
 		const res = await request.post(OBJECTS, {
@@ -75,8 +75,12 @@ test.describe('Publish now from the publication page', () => {
 		const id = String(body.id ?? body['@self']?.id ?? '')
 		created.push(id)
 		for (const status of ['in_review', 'approved']) {
-			const moved = await request.patch(`${OBJECTS}/${id}`, { data: { status } })
-			expect(moved.ok(), `${name} to ${status}: ${await moved.text()}`).toBe(true)
+			const moved = await request.patch(`${OBJECTS}/${id}`, {
+				data: { status },
+			})
+			expect(moved.ok(), `${name} to ${status}: ${await moved.text()}`).toBe(
+				true,
+			)
 		}
 		return id
 	}
@@ -112,7 +116,10 @@ test.describe('Publish now from the publication page', () => {
 			dialog.getByTestId('publish-without-documents-warning'),
 		).toContainText('has no documents')
 		const confirm = dialog.getByTestId('publish-without-documents-confirm')
-		await expect(confirm, 'Publish stays off until the tick is set').toBeDisabled()
+		await expect(
+			confirm,
+			'Publish stays off until the tick is set',
+		).toBeDisabled()
 		const stored = await (await request.get(`${OBJECTS}/${id}`)).json()
 		expect(stored.status, 'nothing is published yet').toBe('approved')
 
@@ -122,9 +129,13 @@ test.describe('Publish now from the publication page', () => {
 		await expect(confirm).toBeEnabled()
 		await confirm.click()
 
-		await expect(page.getByTestId('publication-visibility-state')).toHaveText('Public.')
+		await expect(page.getByTestId('publication-visibility-state')).toHaveText(
+			'Public.',
+		)
 		const after = await (await request.get(`${OBJECTS}/${id}`)).json()
-		expect(after.status, 'after confirming, the publication is public').toBe('published')
+		expect(after.status, 'after confirming, the publication is public').toBe(
+			'published',
+		)
 	})
 
 	// @e2e publications::a-reference-counts-as-a-document
@@ -150,13 +161,15 @@ test.describe('Publish now from the publication page', () => {
 			page,
 			`${APP_BASE}/publications/${encodeURIComponent(catalogSlug)}/${id}`,
 		)
-		await expect(page.getByTestId('publication-visibility-documents')).toHaveText(
-			'Documents to publish: 1',
-		)
+		await expect(
+			page.getByTestId('publication-visibility-documents'),
+		).toHaveText('Documents to publish: 1')
 
 		await page.getByTestId('publication-publish-now').click()
 
-		await expect(page.getByTestId('publication-visibility-state')).toHaveText('Public.')
+		await expect(page.getByTestId('publication-visibility-state')).toHaveText(
+			'Public.',
+		)
 		await expect(
 			page.getByTestId('publish-without-documents-dialog'),
 			'no warning for a publication with a reference',
