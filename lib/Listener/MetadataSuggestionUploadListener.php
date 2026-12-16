@@ -83,18 +83,17 @@ class MetadataSuggestionUploadListener implements IEventListener {
 	 * @return void
 	 *
 	 * @spec openspec/changes/archive/2026-12-07-woo-metadata-suggestions/specs/woo-metadata-suggestions/spec.md#requirement-suggestions-are-made-when-a-document-is-uploaded-req-wms-005
-	 *
-	 * @psalm-suppress UndefinedMethod isFileAddedEvent() checked the methods; psalm cannot follow that through the helper.
 	 */
 	public function handle(Event $event): void {
 		// OpenRegister may be absent, so its event is named, not imported; asking for the methods
 		// keeps a renamed or reshaped event from being read as one.
-		if ($this->isFileAddedEvent(event: $event) === false) {
+		$payload = $this->fileAddedPayload(event: $event);
+		if ($payload === null) {
 			return;
 		}
 
 		try {
-			$this->queueFor(data: (array)$event->getData(), uuid: (string)$event->getObjectUuid(), fileId: (int)$event->getFileId());
+			$this->queueFor(data: $payload['data'], uuid: $payload['uuid'], fileId: $payload['fileId']);
 		} catch (\Throwable $e) {
 			// The upload goes on whatever happens here.
 			$this->logger->error(
@@ -104,6 +103,25 @@ class MetadataSuggestionUploadListener implements IEventListener {
 		}
 
 	}//end handle()
+
+	/**
+	 * What OpenRegister's file-added event carries, or null when the event is not one or lacks the methods this listener reads.
+	 *
+	 * @param Event $event The event.
+	 *
+	 * @return array{data: array<string, mixed>, uuid: string, fileId: int}|null The payload.
+	 */
+	private function fileAddedPayload(Event $event): ?array {
+		if ($this->isFileAddedEvent(event: $event) === false) {
+			return null;
+		}
+
+		return [
+			'data'   => (array)$this->read(event: $event, method: 'getData'),
+			'uuid'   => (string)$this->read(event: $event, method: 'getObjectUuid'),
+			'fileId' => (int)$this->read(event: $event, method: 'getFileId'),
+		];
+	}//end fileAddedPayload()
 
 	/**
 	 * Whether the event is OpenRegister's file-added event, with the methods this listener reads.
@@ -118,6 +136,18 @@ class MetadataSuggestionUploadListener implements IEventListener {
 			&& method_exists($event, 'getObjectUuid') === true
 			&& method_exists($event, 'getFileId') === true;
 	}//end isFileAddedEvent()
+
+	/**
+	 * Call a getter that OpenRegister's event has and Nextcloud's base event does not.
+	 *
+	 * @param Event  $event  The event, checked by isFileAddedEvent().
+	 * @param string $method The getter.
+	 *
+	 * @return mixed What the getter returns.
+	 */
+	private function read(Event $event, string $method): mixed {
+		return $event->$method();
+	}//end read()
 
 	/**
 	 * Queue the job when the file went to a publication, an editor added it and Hermiq can be asked.
