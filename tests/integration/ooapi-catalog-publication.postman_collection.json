@@ -11,9 +11,50 @@
     { "key": "ooapiUsername", "value": "admin" },
     { "key": "ooapiPassword", "value": "admin" },
     { "key": "adminUsername", "value": "admin" },
-    { "key": "adminPassword", "value": "admin" }
+    { "key": "adminPassword", "value": "admin" },
+    { "key": "ooapiToken", "value": "" }
   ],
   "item": [
+    {
+      "name": "setup: app password for {{ooapiUsername}}",
+      "protocolProfileBehavior": { "disableCookies": true },
+      "request": {
+        "method": "GET",
+        "header": [
+          { "key": "OCS-APIRequest", "value": "true" },
+          { "key": "Accept", "value": "application/json" }
+        ],
+        "auth": {
+          "type": "basic",
+          "basic": [
+            { "key": "username", "value": "{{ooapiUsername}}" },
+            { "key": "password", "value": "{{ooapiPassword}}" }
+          ]
+        },
+        "url": {
+          "raw": "{{baseUrl}}/ocs/v2.php/core/getapppassword?format=json",
+          "host": ["{{baseUrl}}"],
+          "path": ["ocs", "v2.php", "core", "getapppassword"],
+          "query": [{ "key": "format", "value": "json" }]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('an app password is issued for {{ooapiUsername}}', function () {",
+              "    pm.response.to.have.status(200);",
+              "    const pw = pm.response.json().ocs.data.apppassword;",
+              "    pm.expect(pw).to.be.a('string').and.not.empty;",
+              "    pm.collectionVariables.set('ooapiToken', pw);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
     {
       "name": "OOAPI-008 Anonymous request is rejected (401)",
       "request": {
@@ -58,7 +99,7 @@
           "type": "basic",
           "basic": [
             { "key": "username", "value": "{{ooapiUsername}}" },
-            { "key": "password", "value": "{{ooapiPassword}}" }
+            { "key": "password", "value": "{{ooapiToken}}" }
           ]
         },
         "url": {
@@ -108,7 +149,7 @@
           "type": "basic",
           "basic": [
             { "key": "username", "value": "{{ooapiUsername}}" },
-            { "key": "password", "value": "{{ooapiPassword}}" }
+            { "key": "password", "value": "{{ooapiToken}}" }
           ]
         },
         "url": {
@@ -142,7 +183,7 @@
           "type": "basic",
           "basic": [
             { "key": "username", "value": "{{ooapiUsername}}" },
-            { "key": "password", "value": "{{ooapiPassword}}" }
+            { "key": "password", "value": "{{ooapiToken}}" }
           ]
         },
         "url": {
@@ -183,7 +224,7 @@
           "type": "basic",
           "basic": [
             { "key": "username", "value": "{{ooapiUsername}}" },
-            { "key": "password", "value": "{{ooapiPassword}}" }
+            { "key": "password", "value": "{{ooapiToken}}" }
           ]
         },
         "url": {
@@ -217,7 +258,7 @@
           "type": "basic",
           "basic": [
             { "key": "username", "value": "{{ooapiUsername}}" },
-            { "key": "password", "value": "{{ooapiPassword}}" }
+            { "key": "password", "value": "{{ooapiToken}}" }
           ]
         },
         "url": {
@@ -251,7 +292,7 @@
           "type": "basic",
           "basic": [
             { "key": "username", "value": "{{ooapiUsername}}" },
-            { "key": "password", "value": "{{ooapiPassword}}" }
+            { "key": "password", "value": "{{ooapiToken}}" }
           ]
         },
         "url": {
@@ -289,7 +330,7 @@
           "type": "basic",
           "basic": [
             { "key": "username", "value": "{{ooapiUsername}}" },
-            { "key": "password", "value": "{{ooapiPassword}}" }
+            { "key": "password", "value": "{{ooapiToken}}" }
           ]
         },
         "url": {
@@ -411,6 +452,43 @@
               "    pm.expect(/\\/ooapi\\/v5$/.test(ooapiEnabled.ooapiEndpoint), 'when present, ooapiEndpoint is an absolute URL under .../ooapi/v5').to.be.true;",
               "  });",
               "}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "teardown: revoke the app password of {{ooapiUsername}}",
+      "protocolProfileBehavior": { "disableCookies": true },
+      "request": {
+        "method": "DELETE",
+        "header": [
+          { "key": "OCS-APIRequest", "value": "true" },
+          { "key": "Accept", "value": "application/json" }
+        ],
+        "auth": {
+          "type": "basic",
+          "basic": [
+            { "key": "username", "value": "{{ooapiUsername}}" },
+            { "key": "password", "value": "{{ooapiToken}}" }
+          ]
+        },
+        "url": {
+          "raw": "{{baseUrl}}/ocs/v2.php/core/apppassword?format=json",
+          "host": ["{{baseUrl}}"],
+          "path": ["ocs", "v2.php", "core", "apppassword"],
+          "query": [{ "key": "format", "value": "json" }]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('the app password is revoked', function () {",
+              "    pm.response.to.have.status(200);",
+              "});"
             ]
           }
         }
