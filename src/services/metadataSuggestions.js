@@ -188,11 +188,19 @@ function isAcceptedHermiqSummary(suggestion, summary) {
 	if (!suggestion) {
 		return false
 	}
-	const fromHermiq =
-		suggestion.field === 'summary' && suggestion.source === 'hermiq'
 	return (
-		fromHermiq
+		isHermiqSummary(suggestion)
 		&& suggestion.status === 'accepted'
 		&& String(suggestion.value ?? '').trim() === summary
 	)
+}
+
+/**
+ * Whether the suggestion is a summary written by Hermiq.
+ *
+ * @param {object} suggestion The suggestion.
+ * @return {boolean} True for a Hermiq summary.
+ */
+function isHermiqSummary(suggestion) {
+	return suggestion.field === 'summary' && suggestion.source === 'hermiq'
 }
