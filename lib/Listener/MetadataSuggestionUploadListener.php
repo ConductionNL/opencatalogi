@@ -83,6 +83,8 @@ class MetadataSuggestionUploadListener implements IEventListener {
 	 * @return void
 	 *
 	 * @spec openspec/changes/archive/2026-12-07-woo-metadata-suggestions/specs/woo-metadata-suggestions/spec.md#requirement-suggestions-are-made-when-a-document-is-uploaded-req-wms-005
+	 *
+	 * @psalm-suppress UndefinedMethod isFileAddedEvent() checked the methods; psalm cannot follow that through the helper.
 	 */
 	public function handle(Event $event): void {
 		// OpenRegister may be absent, so its event is named, not imported; asking for the methods
