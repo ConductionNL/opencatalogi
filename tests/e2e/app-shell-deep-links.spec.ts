@@ -17,7 +17,9 @@ import { APP, dismissOverlays } from './spec-coverage/_nav.ts'
 
 test.describe('App shell', () => {
 	test('the app root serves the single-page app', async ({ page }) => {
-		const response = await page.goto(`${APP}/`, { waitUntil: 'domcontentloaded' })
+		const response = await page.goto(`${APP}/`, {
+			waitUntil: 'domcontentloaded',
+		})
 		expect(response?.status()).toBe(200)
 		await dismissOverlays(page)
 		await expect(page.locator('#content-vue, #content').first()).toBeVisible()
@@ -37,7 +39,9 @@ test.describe('App shell', () => {
 			expect(response?.status(), 'no server-side 404').toBe(200)
 			await dismissOverlays(page)
 			await expect(page).toHaveURL(new RegExp(`/${route}`))
-			await expect(page.locator('main').first()).toBeVisible({ timeout: 30_000 })
+			await expect(page.locator('main').first()).toBeVisible({
+				timeout: 30_000,
+			})
 			await expect(page.locator('main').first()).not.toContainText(
 				/page not found|404/i,
 			)

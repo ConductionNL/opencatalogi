@@ -36,10 +36,7 @@ test.describe('Mass lock dialog', () => {
 		await fx.dispose()
 	})
 
-	test('lock applies to every selected publication', async ({
-		page,
-		request,
-	}) => {
+	test('lock applies to every selected publication', async ({ page, request }) => {
 		const path = (await publicationCatalog(request, `${fx.prefix}-lock`)).path
 		const one = await fx.createPublication('lock one', {}, REG_PUBLICATION)
 		const two = await fx.createPublication('lock two', {}, REG_PUBLICATION)

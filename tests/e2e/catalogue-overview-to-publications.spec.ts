@@ -53,25 +53,31 @@ test.describe('Catalogues overview', () => {
 	})
 
 	test.afterAll(async ({ request }) => {
-		await request.delete(`${OR_API}/objects/${scope.register}/${scope.schema}/${id}`)
+		await request.delete(
+			`${OR_API}/objects/${scope.register}/${scope.schema}/${id}`,
+		)
 	})
 
 	test("a catalogue's publications open from the overview and stay in its register and schema", async ({
 		page,
 	}) => {
 		await openCatalogue(page, 'Publications')
-		await page.getByRole('button', { name: 'View Publications' }).or(
-			page.getByRole('link', { name: 'View Publications' }),
-		).first().click()
+		await page
+			.getByRole('button', { name: 'View Publications' })
+			.or(page.getByRole('link', { name: 'View Publications' }))
+			.first()
+			.click()
 		await expect(page).toHaveURL(/\/publications\/publications/)
 		await expect(
 			page.locator('main tbody tr').filter({ hasText: title }),
 		).toBeVisible({ timeout: 30_000 })
 
 		await openCatalogue(page, 'Componenten')
-		await page.getByRole('button', { name: 'View Publications' }).or(
-			page.getByRole('link', { name: 'View Publications' }),
-		).first().click()
+		await page
+			.getByRole('button', { name: 'View Publications' })
+			.or(page.getByRole('link', { name: 'View Publications' }))
+			.first()
+			.click()
 		await expect(page).toHaveURL(/\/publications\/componenten/)
 		await expect(page.locator('main')).toContainText(
 			/Showing \d+ of \d+|No publications/,

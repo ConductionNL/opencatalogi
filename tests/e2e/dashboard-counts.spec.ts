@@ -36,7 +36,12 @@ async function blockCount(page: Page, title: string): Promise<number> {
 			timeout: 30_000,
 		})
 		.toBe(true)
-	return Number(((await block.textContent()) ?? '').replace(/\D+/g, ' ').trim().split(' ')[0])
+	return Number(
+		((await block.textContent()) ?? '')
+			.replace(/\D+/g, ' ')
+			.trim()
+			.split(' ')[0],
+	)
 }
 
 test.describe('Dashboard counts', () => {
@@ -55,7 +60,10 @@ test.describe('Dashboard counts', () => {
 		}
 	})
 
-	test('the blocks show the publications that exist', async ({ page, request }) => {
+	test('the blocks show the publications that exist', async ({
+		page,
+		request,
+	}) => {
 		await page.goto(`${APP}/`)
 		await dismissOverlays(page)
 		const before = await blockCount(page, 'Publications')
@@ -63,7 +71,12 @@ test.describe('Dashboard counts', () => {
 		for (const n of [1, 2]) {
 			const res = await request.post(
 				`${OR_API}/objects/${scope.register}/${scope.schema}`,
-				{ data: { title: `${RUN_ID} publication ${n}`, summary: 'Count fixture' } },
+				{
+					data: {
+						title: `${RUN_ID} publication ${n}`,
+						summary: 'Count fixture',
+					},
+				},
 			)
 			expect(res.ok(), 'seed publication').toBe(true)
 			created.push(String((await res.json()).id))
@@ -76,7 +89,9 @@ test.describe('Dashboard counts', () => {
 			.toBe(before + 2)
 
 		const id = created.pop() as string
-		await request.delete(`${OR_API}/objects/${scope.register}/${scope.schema}/${id}`)
+		await request.delete(
+			`${OR_API}/objects/${scope.register}/${scope.schema}/${id}`,
+		)
 		await page.goto(`${APP}/`)
 		await dismissOverlays(page)
 		await expect

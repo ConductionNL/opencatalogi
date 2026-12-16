@@ -104,7 +104,9 @@ test.describe('Mass publish dialog', () => {
 		await expect(disabled.first()).toBeVisible()
 		const today = page.locator('.dp__calendar .dp__today').first()
 		await expect(today).toBeVisible()
-		await expect(page.locator('.dp__calendar .dp__cell_disabled .dp__today')).toHaveCount(0)
+		await expect(
+			page.locator('.dp__calendar .dp__cell_disabled .dp__today'),
+		).toHaveCount(0)
 		const yesterday = new Date(Date.now() - 86_400_000)
 		if (yesterday.getMonth() === new Date().getMonth()) {
 			await expect(

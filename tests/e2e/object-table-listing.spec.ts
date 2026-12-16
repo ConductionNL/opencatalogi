@@ -86,10 +86,12 @@ test.describe('Object table listing', () => {
 
 		const all = page.locator('main thead input[type="checkbox"]').first()
 		await all.check({ force: true })
-		await expect(page.locator('main tbody input[type="checkbox"]:checked')).toHaveCount(
-			await rows.count(),
-		)
+		await expect(
+			page.locator('main tbody input[type="checkbox"]:checked'),
+		).toHaveCount(await rows.count())
 		await all.uncheck({ force: true })
-		await expect(page.locator('main tbody input[type="checkbox"]:checked')).toHaveCount(0)
+		await expect(
+			page.locator('main tbody input[type="checkbox"]:checked'),
+		).toHaveCount(0)
 	})
 })
