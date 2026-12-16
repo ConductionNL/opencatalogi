@@ -165,9 +165,11 @@ permissions:
 
 jobs:
   quality:
-    if: >-
-      (github.event_name != 'push' || github.event.created != true)
-      && (github.event_name != 'pull_request')
+    # Every pull request into stableX.Y runs the suite. The line that skipped
+    # pull requests here was `development`'s exception for its standing release
+    # PR; with `development` gone it read as "skip every pull request", so
+    # hotfix, backport and release PRs into stable2.1 merged with no quality run.
+    if: github.event_name != 'push' || github.event.created != true
     uses: ConductionNL/.github/.github/workflows/quality.yml@main
     with:
       app-name: opencatalogi
