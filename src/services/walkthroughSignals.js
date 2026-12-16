@@ -20,7 +20,11 @@ export const OBJECT_CREATED_EVENT = 'cn-walkthrough:object-created'
  * @return {boolean} True when the event can be sent
  */
 function isObjectInBrowser(object) {
-	return typeof window !== 'undefined' && Boolean(object) && typeof object === 'object'
+	return (
+		typeof window !== 'undefined'
+		&& Boolean(object)
+		&& typeof object === 'object'
+	)
 }
 
 /**
@@ -80,5 +84,7 @@ function objectSlug(ref) {
  * @return {object|undefined} The item, if loaded
  */
 function findBySlugRef(ref, list) {
-	return (list || []).find((item) => String(item.id) === String(ref) || item.uuid === ref)
+	return (list || []).find(
+		(item) => String(item.id) === String(ref) || item.uuid === ref,
+	)
 }
