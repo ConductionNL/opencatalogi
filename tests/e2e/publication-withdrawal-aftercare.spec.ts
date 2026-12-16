@@ -44,6 +44,7 @@ test.describe('Publication withdrawal aftercare', () => {
 		await fx.dispose()
 	})
 
+	// @e2e publications::the-officer-chooses-what-the-tombstone-says
 	test('the officer chooses what the tombstone says', async ({
 		request: admin,
 		playwright,
