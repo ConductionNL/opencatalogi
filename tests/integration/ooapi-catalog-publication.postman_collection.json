@@ -90,6 +90,8 @@
               "      pm.expect(withoutRio === undefined, 'RIO identifier omitted, never null, when absent (OOAPI-005)').to.be.true;",
               "    });",
               "    pm.collectionVariables.set('firstCourseId', doc.items[0].courseId);",
+              "  } else {",
+              "    pm.collectionVariables.set('firstCourseId', 'no-course-in-the-seed');",
               "  }",
               "}"
             ]
