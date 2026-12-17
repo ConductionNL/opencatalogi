@@ -50,6 +50,13 @@ on:
 # Keep this in step with quality.yml's node-version. If the shared workflow's
 # default moves to 24, these three lines become redundant rather than wrong.
 
+# Releases publish artifacts. A cancelled release is neither a success nor a
+# rollback, it is a half-published version, so queued runs wait rather than
+# cancelling the one in flight. One release per branch at a time.
+concurrency:
+  group: release-${{ github.ref_name }}
+  cancel-in-progress: false
+
 permissions:
   contents: read
 
