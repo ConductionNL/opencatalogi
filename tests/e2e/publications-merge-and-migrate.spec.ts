@@ -23,6 +23,7 @@
  * @e2e publication-merge-and-migration::migrating-old-imports-to-the-current-schema
  * @e2e publication-merge-and-migration::no-mapping-no-migration
  * @e2e openspec/changes/archive/2026-11-24-publications-merge-and-migrate/specs/publication-merge-and-migration/spec.md#scenario-a-reader-has-no-merge-action
+ * @e2e publication-merge-and-migration::a-reader-has-no-merge-action
  * @spec openspec/changes/archive/2026-11-24-publications-merge-and-migrate/specs/publication-merge-and-migration/spec.md
  */
 import type { Locator, Page } from '@playwright/test'

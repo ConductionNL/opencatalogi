@@ -23,6 +23,7 @@
  * deleted in afterAll.
  *
  * @e2e openspec/changes/archive/2026-11-25-theme-archive-hotspot/specs/publication-retention-lifecycle/spec.md#scenario-an-administrator-marks-a-subject REQ-THA-001
+ * @e2e publication-retention-lifecycle::an-administrator-marks-a-subject
  * @e2e openspec/changes/archive/2026-11-25-theme-archive-hotspot/specs/publication-retention-lifecycle/spec.md#scenario-the-officer-sees-why REQ-THA-003
  * @spec openspec/changes/archive/2026-11-25-theme-archive-hotspot/specs/publication-retention-lifecycle/spec.md
  * @spec openspec/changes/archive/2026-11-25-theme-archive-hotspot/tasks.md#task-1.4
