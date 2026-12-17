@@ -200,7 +200,11 @@ jobs:
       # to. Its main is the next minor: on 2026-12-16 it changed
       # ObjectService::saveObject() to take an options object, and every job
       # that enables this app failed on `Unknown named parameter $register`.
-      additional-apps: '[{"repo":"ConductionNL/openregister","app":"openregister","ref":"stable2.1"}]'
+      # integriq is here because the Integrations page reads integriq's
+      # `app_connection` rows (adopt-connection-registry); without it
+      # `tests/e2e/integrations-page.spec.ts` gets a 404 on every run. integriq
+      # has no stable2.1 yet, so it comes from `beta`, as on this app's `beta`.
+      additional-apps: '[{"repo":"ConductionNL/openregister","app":"openregister","ref":"stable2.1"},{"repo":"ConductionNL/integriq","app":"integriq","ref":"beta"}]'
 
       # ── E2E browser tests ────────────────────────────────────────────────
       # `playwright-test-path` does double duty in the shared workflow:
