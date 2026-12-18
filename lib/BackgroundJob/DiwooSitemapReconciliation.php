@@ -27,7 +27,7 @@ use DOMXPath;
 use OCA\OpenCatalogi\Contract\AppIdentity;
 use OCA\OpenCatalogi\Http\XMLResponse;
 use OCA\OpenCatalogi\Service\SitemapService;
-use OCA\OpenCatalogi\Service\StandardsVersionService;
+use OCA\OpenCatalogi\Contract\StandardsVersionServiceInterface;
 use OCA\OpenCatalogi\Service\Disclosure\PipelineIncidents;
 use OCA\OpenCatalogi\Service\WooReadinessService;
 use OCP\AppFramework\Utility\ITimeFactory;
@@ -293,7 +293,7 @@ class DiwooSitemapReconciliation extends TimedJob {
 		}
 
 		$xpath = new DOMXPath(self::parsedXml(xml: $response->render(), what: $what));
-		$xpath->registerNamespace('s', StandardsVersionService::SITEMAP_NAMESPACE);
+		$xpath->registerNamespace('s', StandardsVersionServiceInterface::SITEMAP_NAMESPACE);
 
 		return $xpath;
 	}//end readXml()
