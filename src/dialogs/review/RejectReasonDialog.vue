@@ -7,7 +7,7 @@
   - required; closing the dialog rejects nothing.
   -->
 <template>
-	<NcDialog :name="title" size="normal" @update:open="onOpenChange">
+	<CnDialog :name="title" size="normal" @update:open="onOpenChange">
 		<div class="woo-reject-dialog">
 			<p v-if="subject" class="woo-reject-dialog__subject">
 				{{ subject }}
@@ -31,18 +31,19 @@
 				{{ confirmLabel }}
 			</NcButton>
 		</template>
-	</NcDialog>
+	</CnDialog>
 </template>
 
 <script>
+import { CnDialog } from '@conduction/nextcloud-vue'
 import { translate as t } from '@nextcloud/l10n'
-import { NcButton, NcDialog, NcTextArea } from '@nextcloud/vue'
+import { NcButton, NcTextArea } from '@nextcloud/vue'
 
 export default {
 	name: 'RejectReasonDialog',
 	components: {
 		NcButton,
-		NcDialog,
+		CnDialog,
 		NcTextArea,
 	},
 

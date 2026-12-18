@@ -11,8 +11,13 @@ import axios from '@nextcloud/axios'
 import { mount } from '@vue/test-utils'
 import AddDirectoryModal from './AddDirectoryModal.vue'
 
-jest.mock('@nextcloud/axios', () => ({ __esModule: true, default: { post: jest.fn() } }))
-jest.mock('@nextcloud/initial-state', () => ({ loadState: (app, key, fallback) => fallback }))
+jest.mock('@nextcloud/axios', () => ({
+	__esModule: true,
+	default: { post: jest.fn() },
+}))
+jest.mock('@nextcloud/initial-state', () => ({
+	loadState: (app, key, fallback) => fallback,
+}))
 jest.mock('@nextcloud/router', () => ({ generateUrl: (path) => path }))
 jest.mock('@nextcloud/vue', () => {
 	const plain = { template: '<div><slot /></div>' }
@@ -34,7 +39,9 @@ jest.mock('../../store/store.js', () => ({
  * @return {Promise<object>} The component instance.
  */
 async function syncOnce() {
-	const wrapper = mount(AddDirectoryModal, { global: { mocks: { t: (app, text) => text } } })
+	const wrapper = mount(AddDirectoryModal, {
+		global: { mocks: { t: (app, text) => text } },
+	})
 	await wrapper.vm.handleSync()
 	return wrapper.vm
 }
@@ -49,9 +56,12 @@ describe('AddDirectoryModal sync', () => {
 		axios.post.mockResolvedValue({ data: { added: 1 } })
 		const vm = await syncOnce()
 
-		expect(axios.post).toHaveBeenCalledWith('/apps/opencatalogi/api/listings/add', {
-			url: 'https://directory.opencatalogi.nl/apps/opencatalogi/api/directory',
-		})
+		expect(axios.post).toHaveBeenCalledWith(
+			'/apps/opencatalogi/api/listings/add',
+			{
+				url: 'https://directory.opencatalogi.nl/apps/opencatalogi/api/directory',
+			},
+		)
 		expect(vm.success).toBe(true)
 		expect(vm.error).toBeNull()
 		expect(vm.syncResults).toEqual({ added: 1 })
@@ -66,8 +76,16 @@ describe('AddDirectoryModal sync', () => {
 	})
 
 	it.each([
-		['the server error', { response: { data: { error: 'E', message: 'M' } }, message: 'X' }, 'E'],
-		['the server message', { response: { data: { message: 'M' } }, message: 'X' }, 'M'],
+		[
+			'the server error',
+			{ response: { data: { error: 'E', message: 'M' } }, message: 'X' },
+			'E',
+		],
+		[
+			'the server message',
+			{ response: { data: { message: 'M' } }, message: 'X' },
+			'M',
+		],
 		['the request message', { response: {}, message: 'X' }, 'X'],
 		['the fallback', {}, 'Er is een fout opgetreden bij het synchroniseren'],
 	])('shows %s on failure', async (label, err, expected) => {
@@ -77,6 +95,9 @@ describe('AddDirectoryModal sync', () => {
 		expect(vm.success).toBe(false)
 		expect(vm.error).toBe(expected)
 		expect(vm.loading).toBe(false)
-		expect(console.error).toHaveBeenCalledWith('Error synchronizing directory:', err)
+		expect(console.error).toHaveBeenCalledWith(
+			'Error synchronizing directory:',
+			err,
+		)
 	})
 })

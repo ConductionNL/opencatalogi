@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: EUPL-1.2
  *
  * Golden tests for the object store's per-object actions (deleteObject,
- * publishObject, depublishObject, validateObject, lockObject, unlockObject):
+ * validateObject, lockObject, unlockObject):
  * the request each sends, what it returns or throws, the loading and error
  * keys it sets, and how it updates the active publication and the selection.
  * Run with RECORD_GOLDEN=1 to rewrite the fixture.
@@ -75,8 +75,6 @@ const ITEMS = {
 }
 
 const CASES = {
-	publishObject: [[]],
-	depublishObject: [[]],
 	unlockObject: [[]],
 	validateObject: [[]],
 	lockObject: [[], ['review'], [null, 600], ['review', 600]],
@@ -175,11 +173,6 @@ describe('object store per-object actions (golden)', () => {
 		})
 		traces['deleteObject null'] = await trace('deleteObject', {
 			item: null,
-			args: [],
-			fetch: ok,
-		})
-		traces['publishObject other active'] = await trace('publishObject', {
-			item: { id: 'o3', register: 7, schema: 9 },
 			args: [],
 			fetch: ok,
 		})

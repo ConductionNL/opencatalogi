@@ -71,17 +71,11 @@
     }
   },
   "src/dialogs/attachment/DeleteAttachmentDialog.vue": {
-    "@nextcloud/no-deprecated-library-props": {
-      "count": 1
-    },
     "vue/prefer-define-options": {
       "count": 1
     }
   },
   "src/dialogs/attachment/MassAttachmentModal.vue": {
-    "@nextcloud/no-deprecated-library-props": {
-      "count": 1
-    },
     "jsdoc/require-param-type": {
       "count": 1
     },
@@ -117,9 +111,6 @@
     "@nextcloud/l10n-enforce-ellipsis": {
       "count": 2
     },
-    "@nextcloud/no-deprecated-library-props": {
-      "count": 1
-    },
     "jsdoc/require-param-type": {
       "count": 2
     },
@@ -140,9 +131,6 @@
   },
   "src/dialogs/logs/ViewLogDialog.vue": {
     "@nextcloud/l10n-enforce-ellipsis": {
-      "count": 1
-    },
-    "@nextcloud/no-deprecated-library-props": {
       "count": 1
     },
     "vue/prefer-define-options": {
@@ -286,9 +274,6 @@
     }
   },
   "src/modals/catalog/ViewCatalogi.vue": {
-    "@nextcloud/no-deprecated-library-props": {
-      "count": 1
-    },
     "jsdoc/require-param-type": {
       "count": 2
     },
@@ -334,11 +319,8 @@
     }
   },
   "src/modals/generic/UploadFiles.vue": {
-    "@nextcloud/l10n-enforce-ellipsis": {
-      "count": 1
-    },
     "@typescript-eslint/no-unused-vars": {
-      "count": 9
+      "count": 8
     },
     "jsdoc/require-param-type": {
       "count": 15
@@ -347,7 +329,7 @@
       "count": 4
     },
     "no-empty": {
-      "count": 6
+      "count": 5
     },
     "vue/custom-event-name-casing": {
       "count": 6
@@ -370,9 +352,6 @@
     }
   },
   "src/modals/object/DownloadObject.vue": {
-    "@nextcloud/no-deprecated-library-props": {
-      "count": 1
-    },
     "vue/prefer-define-options": {
       "count": 1
     },
@@ -381,17 +360,11 @@
     }
   },
   "src/modals/object/LockObject.vue": {
-    "@nextcloud/no-deprecated-library-props": {
-      "count": 1
-    },
     "vue/prefer-define-options": {
       "count": 1
     }
   },
   "src/modals/object/MassDeleteObject.vue": {
-    "@nextcloud/no-deprecated-library-props": {
-      "count": 1
-    },
     "jsdoc/require-param-type": {
       "count": 1
     },
@@ -419,9 +392,6 @@
     "@nextcloud/l10n-enforce-ellipsis": {
       "count": 2
     },
-    "@nextcloud/no-deprecated-library-props": {
-      "count": 1
-    },
     "jsdoc/require-param-type": {
       "count": 10
     },
@@ -435,9 +405,6 @@
   "src/modals/object/MigrationObject.vue": {
     "@nextcloud/l10n-enforce-ellipsis": {
       "count": 3
-    },
-    "@nextcloud/no-deprecated-library-props": {
-      "count": 1
     },
     "@typescript-eslint/no-unused-vars": {
       "count": 1
@@ -453,9 +420,6 @@
     }
   },
   "src/modals/object/ObjectModal.vue": {
-    "@nextcloud/no-deprecated-library-props": {
-      "count": 1
-    },
     "@typescript-eslint/no-unused-vars": {
       "count": 4
     },
@@ -474,9 +438,6 @@
   },
   "src/modals/object/UploadObject.vue": {
     "@nextcloud/l10n-enforce-ellipsis": {
-      "count": 1
-    },
-    "@nextcloud/no-deprecated-library-props": {
       "count": 1
     },
     "@typescript-eslint/no-unused-expressions": {
@@ -498,9 +459,6 @@
   "src/modals/object/ViewObject.vue": {
     "@nextcloud/l10n-enforce-ellipsis": {
       "count": 7
-    },
-    "@nextcloud/no-deprecated-library-props": {
-      "count": 1
     },
     "@typescript-eslint/no-unused-vars": {
       "count": 2
@@ -642,7 +600,7 @@
       "count": 3
     },
     "no-console": {
-      "count": 6
+      "count": 5
     },
     "vue/multi-word-component-names": {
       "count": 1

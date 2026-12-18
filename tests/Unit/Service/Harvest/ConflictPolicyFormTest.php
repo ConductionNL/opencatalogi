@@ -133,6 +133,21 @@ class ConflictPolicyFormTest extends TestCase {
 	}
 
 	/**
+	 * A rule whose reason cell is not text matches no reason and changes nothing.
+	 */
+	public function testARuleWithANonTextReasonIsIgnored(): void {
+		$table = [
+			'inputs' => [['name' => 'conflictReason', 'type' => 'string']],
+			'rules' => [['inputEntries' => [42], 'outputEntries' => ['"shadow-local"']]],
+		];
+
+		$this->assertSame(
+			['foreign' => false, 'overrides' => ['local-edited' => 'default', 'pre-existing-claim' => 'default']],
+			ConflictRulesCompiler::read(table: $table)
+		);
+	}
+
+	/**
 	 * A table with more inputs than conflictReason is someone else's: it reads
 	 * as foreign and survives a save unchanged, whatever the selects say.
 	 *

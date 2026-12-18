@@ -118,14 +118,42 @@ final class ShaclShapes {
 	 */
 	public function with(string $turtle, string $name): self {
 		$index = $this->index;
+		// EasyRdf numbers blank nodes _:genid1.. per parse, so each document's
+		// blank nodes get a label of their own before they are merged.
+		$prefix = '_:' . substr(sha1($name . "\0" . $turtle), 0, 12) . '-';
 		foreach ($this->parse(turtle: $turtle, name: $name) as $subject => $predicates) {
+			$subject = $this->ownBlankNode(label: (string) $subject, prefix: $prefix);
 			foreach ($predicates as $predicate => $objects) {
+				foreach ($objects as $key => $object) {
+					if (($object['type'] ?? null) === 'bnode') {
+						$objects[$key]['value'] = $this->ownBlankNode(label: (string) $object['value'], prefix: $prefix);
+					}
+				}
+
 				$index[$subject][$predicate] = array_merge(($index[$subject][$predicate] ?? []), $objects);
 			}
 		}
 
 		return new self(index: $index);
 	}//end with()
+
+	/**
+	 * A blank node label made unique to one shapes document; other labels unchanged.
+	 *
+	 * @param string $label  The label as parsed.
+	 * @param string $prefix The document's blank node prefix.
+	 *
+	 * @return string The label.
+	 *
+	 * @spec openspec/changes/archive/2026-11-29-harvest-observability/tasks.md#task-1.1
+	 */
+	private function ownBlankNode(string $label, string $prefix): string {
+		if (str_starts_with($label, '_:') === false) {
+			return $label;
+		}
+
+		return $prefix . substr($label, 2);
+	}//end ownBlankNode()
 
 	/**
 	 * The shapes with `sh:targetClass` the class.

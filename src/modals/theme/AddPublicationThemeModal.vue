@@ -7,12 +7,12 @@ import { navigationStore, objectStore } from '../../store/store.js'
 </script>
 
 <template>
-	<NcModal
+	<CnDialog
 		v-if="navigationStore.modal === 'addPublicationTheme'"
 		ref="modalRef"
 		:name="t('opencatalogi', 'Add publication theme')"
-		labelId="addPublicationThemeModal"
-		@close="closeModal">
+		size="normal"
+		@closing="closeModal">
 		<div class="modal__content">
 			<NcNoteCard v-if="successState" type="success">
 				<p>{{ t('opencatalogi', 'Theme successfully saved') }}</p>
@@ -43,17 +43,12 @@ import { navigationStore, objectStore } from '../../store/store.js'
 				{{ t('opencatalogi', 'Save') }}
 			</NcButton>
 		</div>
-	</NcModal>
+	</CnDialog>
 </template>
 
 <script>
-import {
-	NcButton,
-	NcLoadingIcon,
-	NcModal,
-	NcNoteCard,
-	NcSelect,
-} from '@nextcloud/vue'
+import { CnDialog } from '@conduction/nextcloud-vue'
+import { NcButton, NcLoadingIcon, NcNoteCard, NcSelect } from '@nextcloud/vue'
 import ContentSaveOutline from 'vue-material-design-icons/ContentSaveOutline.vue'
 
 /**
@@ -64,7 +59,7 @@ import ContentSaveOutline from 'vue-material-design-icons/ContentSaveOutline.vue
 export default {
 	name: 'AddPublicationThemeModal',
 	components: {
-		NcModal,
+		CnDialog,
 		NcSelect,
 		NcButton,
 		NcLoadingIcon,

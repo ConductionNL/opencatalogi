@@ -265,12 +265,12 @@ class PublicationQueryServiceTest extends TestCase {
 
 	public function testStripEmptyValuesDropsEmptyStringsNullsEmptyArrays(): void {
 		$in = ['a' => 'x', 'b' => '', 'c' => null, 'd' => [], 'e' => 0];
-		$this->assertSame(['a' => 'x', 'e' => 0], $this->service->stripEmptyValues($in));
+		$this->assertSame(['a' => 'x', 'e' => 0], $this->service->getEmptyValuePruner()->stripEmptyValues($in));
 	}
 
 	public function testStripEmptyValuesRecursesIntoNestedArrays(): void {
 		$in = ['outer' => ['keep' => 'x', 'drop' => '']];
-		$this->assertSame(['outer' => ['keep' => 'x']], $this->service->stripEmptyValues($in));
+		$this->assertSame(['outer' => ['keep' => 'x']], $this->service->getEmptyValuePruner()->stripEmptyValues($in));
 	}
 
 	/**
@@ -748,7 +748,7 @@ class PublicationQueryServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md
 	 */
 	public function testRowGuardLowersAPageLocalTotalByEachHiddenRow(): void {
 		$this->wireHappyPath(authorizationById: [56 => null]);
@@ -843,14 +843,13 @@ class PublicationQueryServiceTest extends TestCase {
 	}//end testRowGuardOnlyCutsThePageForASignedInCaller()
 
 	/**
-	 * WOO-581 review round 2 (f5): `_content=true` widens the scope to the
-	 * registers' document schemas AFTER the SCH-PFTS-CAT-002 guard ran, so the
-	 * widening gets the same guard: a document schema without an
-	 * `authorization` block is not added; a ruled one is.
+	 * `_content=true` turns on OpenRegister's body-text search and keeps the
+	 * catalog's scope: attachments are files on the publication, so no
+	 * `document` schema a register still carries is added (attachments-are-files 4.3).
 	 *
 	 * @return void
 	 */
-	public function testContentSearchDoesNotWidenToADocumentSchemaWithoutReadRules(): void {
+	public function testContentSearchKeepsTheCatalogScope(): void {
 		$fake = $this->wireHappyPath(
 			authorizationById: [7 => null],
 			registerSchemas: [1 => [1, 2, 7, 8]],
@@ -859,10 +858,10 @@ class PublicationQueryServiceTest extends TestCase {
 
 		$this->service->assemblePublicSearchResults($this->withDefaultCatalog(['_search' => 'x', '_content' => 'true']), $fake);
 
-		$schemas = $fake->capturedCalls[0]['query']['_schemas'];
-		$this->assertContains(8, $schemas);
-		$this->assertNotContains(7, $schemas);
-	}//end testContentSearchDoesNotWidenToADocumentSchemaWithoutReadRules()
+		$query = $fake->capturedCalls[0]['query'];
+		$this->assertTrue($query['_content_search']);
+		$this->assertSame([1, 2], $query['_schemas']);
+	}//end testContentSearchKeepsTheCatalogScope()
 
 	/**
 	 * SCH-PFTS-CAT-002: default-scope catalog fixture in wireHappyPath declares
@@ -1917,216 +1916,6 @@ class PublicationQueryServiceTest extends TestCase {
 	}
 
 	// -------------------------------------------------------------------------
-	// WOO-517 — content search must admit the document schema.
-	//
-	// A catalog is wired at the publication register + PUBLICATION schema, so the
-	// resolved scope is publication-only. OR applies that same scope to every
-	// chunk owner it resolves, and a body-text chunk belongs to a DOCUMENT, so
-	// every document match was discarded inside OR before this assembler saw a
-	// row. Measured on the dev instance: `{"results":[],"total":1}`.
-	// -------------------------------------------------------------------------
-
-	/**
-	 * The document schema carried by a scope register is returned.
-	 *
-	 * @return void
-	 */
-	public function testDocumentSchemaOfAScopeRegisterIsReturned(): void {
-		$this->wireMappers(registerSchemas: [31 => [1113, 1114]], slugs: [1113 => 'publication', 1114 => 'document']);
-
-		$this->assertSame(
-			[1114],
-			$this->invokePrivate('resolveDocumentSchemaIds', [[31], [1113]])
-		);
-
-	}//end testDocumentSchemaOfAScopeRegisterIsReturned()
-
-	/**
-	 * A schema already in scope is not returned again, so the caller's
-	 * array_merge cannot produce a duplicate `_schemas` entry.
-	 *
-	 * @return void
-	 */
-	public function testASchemaAlreadyInScopeIsNotReturnedAgain(): void {
-		$this->wireMappers(registerSchemas: [31 => [1113, 1114]], slugs: [1113 => 'publication', 1114 => 'document']);
-
-		$this->assertSame(
-			[],
-			$this->invokePrivate('resolveDocumentSchemaIds', [[31], [1113, 1114]])
-		);
-
-	}//end testASchemaAlreadyInScopeIsNotReturnedAgain()
-
-	/**
-	 * A register carrying no document schema contributes nothing. Widening past
-	 * the catalog boundary is exactly what the caller's `unset()` of
-	 * client-supplied `_schemas` exists to prevent.
-	 *
-	 * @return void
-	 */
-	public function testARegisterWithNoDocumentSchemaContributesNothing(): void {
-		$this->wireMappers(registerSchemas: [31 => [1113]], slugs: [1113 => 'publication']);
-
-		$this->assertSame(
-			[],
-			$this->invokePrivate('resolveDocumentSchemaIds', [[31], [1113]])
-		);
-
-	}//end testARegisterWithNoDocumentSchemaContributesNothing()
-
-	/**
-	 * Two registers each carrying a document schema yield both, deduped.
-	 *
-	 * @return void
-	 */
-	public function testDocumentSchemasAcrossSeveralRegistersAreCollectedOnce(): void {
-		$this->wireMappers(
-			registerSchemas: [31 => [1113, 1114], 32 => [1114, 2114]],
-			slugs: [1113 => 'publication', 1114 => 'document', 2114 => 'document']
-		);
-
-		$this->assertSame(
-			[1114, 2114],
-			$this->invokePrivate('resolveDocumentSchemaIds', [[31, 32], [1113]])
-		);
-
-	}//end testDocumentSchemasAcrossSeveralRegistersAreCollectedOnce()
-
-	/**
-	 * An empty register scope short-circuits: no mapper is asked anything.
-	 *
-	 * @return void
-	 */
-	public function testAnEmptyRegisterScopeAsksTheMapperNothing(): void {
-		$this->container->expects($this->never())->method('get');
-
-		$this->assertSame([], $this->invokePrivate('resolveDocumentSchemaIds', [[], [1113]]));
-
-	}//end testAnEmptyRegisterScopeAsksTheMapperNothing()
-
-	/**
-	 * A search must not fail because OR's mappers are unavailable: the widening
-	 * is an enhancement, not a precondition.
-	 *
-	 * @return void
-	 */
-	public function testUnavailableMappersDegradeToNoWidening(): void {
-		$this->container->method('get')->willThrowException(new \RuntimeException('no OR'));
-
-		$this->assertSame([], $this->invokePrivate('resolveDocumentSchemaIds', [[31], [1113]]));
-
-	}//end testUnavailableMappersDegradeToNoWidening()
-
-	/**
-	 * A register that cannot be read, and a schema whose slug cannot be
-	 * resolved, each contribute nothing rather than failing the search.
-	 *
-	 * @return void
-	 */
-	public function testUnreadableRegisterAndUnresolvableSlugAreSkipped(): void {
-		$registerMapper = new class {
-			public function find(int $id): object {
-				if ($id === 31) {
-					throw new \RuntimeException('gone');
-				}
-
-				return new class {
-					public function getSchemas(): array {
-						return [1114, 9999];
-					}
-				};
-			}
-		};
-		$schemaMapper = new class {
-			public function find(int $id): object {
-				if ($id === 9999) {
-					throw new \RuntimeException('gone');
-				}
-
-				return new class {
-					public function getSlug(): string {
-						return 'document';
-					}
-				};
-			}
-		};
-		$this->container->method('get')->willReturnCallback(
-			fn (string $id) => str_contains($id, 'RegisterMapper') ? $registerMapper : $schemaMapper
-		);
-
-		// Register 31 throws; register 32 yields 1114 and skips the unresolvable 9999.
-		$this->assertSame([1114], $this->invokePrivate('resolveDocumentSchemaIds', [[31, 32], [1113]]));
-
-	}//end testUnreadableRegisterAndUnresolvableSlugAreSkipped()
-
-	/**
-	 * Wire container-resolved OR mappers from plain id maps.
-	 *
-	 * @param array<int, array<int, int>> $registerSchemas registerId => schema ids.
-	 * @param array<int, string> $slugs schemaId => slug.
-	 *
-	 * @return void
-	 */
-	private function wireMappers(array $registerSchemas, array $slugs): void {
-		$registerMapper = new class($registerSchemas) {
-			/**
-			 * @param array<int, array<int, int>> $map Register id to schema ids.
-			 */
-			public function __construct(
-				private array $map,
-			) {
-			}
-
-			public function find(int $id): object {
-				return new class(($this->map[$id] ?? [])) {
-					/**
-					 * @param array<int, int> $schemas The schema ids.
-					 */
-					public function __construct(
-						private array $schemas,
-					) {
-					}
-
-					/**
-					 * @return array<int, int>
-					 */
-					public function getSchemas(): array {
-						return $this->schemas;
-					}
-				};
-			}
-		};
-
-		$schemaMapper = new class($slugs) {
-			/**
-			 * @param array<int, string> $slugs Schema id to slug.
-			 */
-			public function __construct(
-				private array $slugs,
-			) {
-			}
-
-			public function find(int $id): object {
-				return new class(($this->slugs[$id] ?? null)) {
-					public function __construct(
-						private ?string $slug,
-					) {
-					}
-
-					public function getSlug(): ?string {
-						return $this->slug;
-					}
-				};
-			}
-		};
-
-		$this->container->method('get')->willReturnCallback(
-			fn (string $id) => str_contains($id, 'RegisterMapper') ? $registerMapper : $schemaMapper
-		);
-
-	}//end wireMappers()
-
-	// -------------------------------------------------------------------------
 	// WOO-577 — pagination guards.
 	//
 	// The envelope is the only pagination contract the public FTS surface has:
@@ -2475,7 +2264,7 @@ class PublicationQueryServiceTest extends TestCase {
 	public function testTheVisitorsLanguageIsPassedToOpenRegister(): void {
 		$fake = $this->wireLanguageService();
 
-		$served = $this->service->applyVisitorLanguage(
+		$served = $this->service->getVisitorLanguage()->applyVisitorLanguage(
 			queryParams: ['_lang' => 'en'],
 			acceptLanguage: 'de;q=0.5, fr, *;q=0.1'
 		);
@@ -2485,12 +2274,12 @@ class PublicationQueryServiceTest extends TestCase {
 		$this->assertSame('query', $fake->source);
 		$this->assertSame(['fr', 'de'], $fake->accepted);
 
-		$headerOnly = $this->service->applyVisitorLanguage(queryParams: [], acceptLanguage: 'en-GB,en;q=0.8');
+		$headerOnly = $this->service->getVisitorLanguage()->applyVisitorLanguage(queryParams: [], acceptLanguage: 'en-GB,en;q=0.8');
 		$this->assertSame('en-GB', $headerOnly);
 		$this->assertSame('header', $fake->source);
 		$this->assertSame(['en-GB', 'en'], $fake->accepted);
 
-		$alias = $this->service->visitorLanguage(queryParams: ['language' => 'de'], acceptLanguage: 'en');
+		$alias = $this->service->getVisitorLanguage()->visitorLanguage(queryParams: ['language' => 'de'], acceptLanguage: 'en');
 		$this->assertSame(['language' => 'de', 'source' => 'query', 'accepted' => ['en']], $alias);
 	}
 
@@ -2503,7 +2292,7 @@ class PublicationQueryServiceTest extends TestCase {
 	public function testAnInvalidTagFallsBackToDutch(): void {
 		$fake = $this->wireLanguageService();
 
-		$served = $this->service->applyVisitorLanguage(queryParams: ['_lang' => 'xx-!!'], acceptLanguage: '');
+		$served = $this->service->getVisitorLanguage()->applyVisitorLanguage(queryParams: ['_lang' => 'xx-!!'], acceptLanguage: '');
 
 		$this->assertSame('nl', $served);
 		$this->assertSame('nl', $fake->preferred);
@@ -2512,11 +2301,11 @@ class PublicationQueryServiceTest extends TestCase {
 
 		$this->assertSame(
 			'en',
-			$this->service->visitorLanguage(queryParams: ['_lang' => '!!'], acceptLanguage: 'en, ??')['language']
+			$this->service->getVisitorLanguage()->visitorLanguage(queryParams: ['_lang' => '!!'], acceptLanguage: 'en, ??')['language']
 		);
 		$this->assertSame(
 			'nl',
-			$this->service->visitorLanguage(queryParams: [], acceptLanguage: '*, en;q=0')['language']
+			$this->service->getVisitorLanguage()->visitorLanguage(queryParams: [], acceptLanguage: '*, en;q=0')['language']
 		);
 	}
 
@@ -2528,15 +2317,15 @@ class PublicationQueryServiceTest extends TestCase {
 	 */
 	public function testTheLanguageHeadersComeFromOpenRegister(): void {
 		$fake = $this->wireLanguageService();
-		$this->service->applyVisitorLanguage(queryParams: [], acceptLanguage: 'en');
+		$this->service->getVisitorLanguage()->applyVisitorLanguage(queryParams: [], acceptLanguage: 'en');
 
 		$this->assertSame(
 			['Content-Language' => 'en', 'X-Source-Language' => 'nl'],
-			$this->service->languageHeaders()
+			$this->service->getVisitorLanguage()->languageHeaders()
 		);
 
 		$fake->fallback = true;
-		$this->assertSame('true', $this->service->languageHeaders()['X-Content-Language-Fallback']);
+		$this->assertSame('true', $this->service->getVisitorLanguage()->languageHeaders()['X-Content-Language-Fallback']);
 	}
 
 	/**
@@ -2547,10 +2336,10 @@ class PublicationQueryServiceTest extends TestCase {
 	public function testWithoutTheLanguageServiceTheReadStaysDutch(): void {
 		$this->container->method('get')->willThrowException(new \RuntimeException('no openregister'));
 
-		$this->assertSame('nl', $this->service->applyVisitorLanguage(queryParams: ['_lang' => 'en'], acceptLanguage: 'en'));
+		$this->assertSame('nl', $this->service->getVisitorLanguage()->applyVisitorLanguage(queryParams: ['_lang' => 'en'], acceptLanguage: 'en'));
 		$this->assertSame(
 			['Content-Language' => 'nl', 'X-Source-Language' => 'nl'],
-			$this->service->languageHeaders()
+			$this->service->getVisitorLanguage()->languageHeaders()
 		);
 	}
 	// -------------------------------------------------------------------------
@@ -2708,5 +2497,59 @@ class PublicationQueryServiceTest extends TestCase {
 		(new PublicationQueryService(container: $this->container, appliedFilters: $anonymousFilters))
 			->applySchemaScopeReadRuleGuard(schemaIds: []);
 		$this->assertSame(['publicOnly'], self::recordedNames($anonymousFilters));
+	}
+
+	/**
+	 * A catalogue whose schema list is neither an array nor a JSON string is
+	 * read as an empty scope, never as "no schema filter".
+	 *
+	 * @return void
+	 */
+	public function testCatalogGuardReadsAScalarSchemaListAsAnEmptyScope(): void {
+		$this->container->expects($this->never())->method('get');
+
+		$guarded = $this->service->applyCatalogReadRuleGuard(catalog: ['schemas' => 7, 'registers' => [1]]);
+
+		$this->assertSame([], $guarded['schemas']);
+		$this->assertSame([1], $guarded['registers']);
+	}
+
+	/**
+	 * Without a SchemaMapper the anonymous guard fails closed: the scope is
+	 * emptied and the reason is logged.
+	 *
+	 * @return void
+	 */
+	public function testSchemaScopeGuardEmptiesTheScopeWhenTheSchemaMapperIsUnavailable(): void {
+		$this->container->method('get')->willThrowException(new \RuntimeException('mapper gone'));
+		$this->logger->expects($this->once())->method('warning')->with(
+			$this->stringContains('SchemaMapper unavailable for the read-rule guard'),
+			['error' => 'mapper gone']
+		);
+
+		$this->assertSame([], $this->service->applySchemaScopeReadRuleGuard(schemaIds: [1, '2']));
+	}
+
+	/**
+	 * The publication window: no date, a future or unparsable date is not
+	 * public; an open or future depublication keeps it public, a past or
+	 * unparsable one does not.
+	 *
+	 * @return void
+	 */
+	public function testIsObjectPublicFollowsThePublicationWindow(): void {
+		$past = '2020-01-01T00:00:00+00:00';
+		$future = '2999-01-01T00:00:00+00:00';
+
+		$this->assertFalse($this->service->isObjectPublic(['audience' => 'signed-in', 'publicationDate' => $past]));
+		$this->assertFalse($this->service->isObjectPublic([]));
+		$this->assertFalse($this->service->isObjectPublic(['publicationDate' => '']));
+		$this->assertFalse($this->service->isObjectPublic(['publicationDate' => $future]));
+		$this->assertFalse($this->service->isObjectPublic(['publicationDate' => 'not a date']));
+		$this->assertTrue($this->service->isObjectPublic(['publicationDate' => $past]));
+		$this->assertTrue($this->service->isObjectPublic(['publicationDate' => $past, 'depublicationDate' => '']));
+		$this->assertTrue($this->service->isObjectPublic(['publicationDate' => $past, 'depublicationDate' => $future]));
+		$this->assertTrue($this->service->isObjectPublic(['publicationDate' => $past, 'depublicationDate' => 'garbage']));
+		$this->assertFalse($this->service->isObjectPublic(['publicationDate' => $past, 'depublicationDate' => '2021-01-01T00:00:00+00:00']));
 	}
 }

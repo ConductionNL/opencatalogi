@@ -83,7 +83,12 @@
 </template>
 
 <script>
-import { CnIndexPage, CnStatusBadge, NcNoteCard, useListView } from '@conduction/nextcloud-vue'
+import {
+	CnIndexPage,
+	CnStatusBadge,
+	NcNoteCard,
+	useListView,
+} from '@conduction/nextcloud-vue'
 import { translate as t } from '@nextcloud/l10n'
 import { inject } from 'vue'
 import ContentCopy from 'vue-material-design-icons/ContentCopy.vue'
@@ -114,9 +119,7 @@ const LIST_VIEW_BINDINGS = [
  * @return {object} The picked bindings.
  */
 function listViewBindings(listView) {
-	return Object.fromEntries(
-		LIST_VIEW_BINDINGS.map((key) => [key, listView[key]]),
-	)
+	return Object.fromEntries(LIST_VIEW_BINDINGS.map((key) => [key, listView[key]]))
 }
 
 export default {

@@ -18,8 +18,11 @@
  * the texts are matched in English and Dutch.
  *
  * @e2e openspec/changes/archive/2026-11-24-federation-connection-last-success/specs/federation/spec.md#scenario-a-new-peer-that-never-answered
+ * @e2e federation::a-new-peer-that-never-answered
  * @e2e openspec/changes/archive/2026-11-24-federation-connection-last-success/specs/federation/spec.md#scenario-an-administrator-checks-a-failing-peer
+ * @e2e federation::an-administrator-checks-a-failing-peer
  * @e2e openspec/changes/archive/2026-11-24-federation-connection-last-success/specs/federation/spec.md#scenario-a-user-who-is-not-an-administrator
+ * @e2e federation::a-user-who-is-not-an-administrator
  */
 import { randomUUID } from 'node:crypto'
 import { expect, test } from './authenticated-request.ts'
@@ -83,6 +86,7 @@ test.describe('Federation directory: last successful sync', () => {
 		expect(String(data.lastError)).not.toContain('?e2e=')
 	})
 
+	// @e2e federation::a-new-peer-that-never-answered
 	test('an administrator sees that the peer never synchronised, the attempt and the error, and can sync now', async ({
 		page,
 	}) => {
@@ -117,7 +121,10 @@ test.describe('Federation directory: last successful sync', () => {
 		// the Actions button. global-setup sets the same flags for the administrator.
 		await context.addInitScript(() => {
 			window.localStorage.setItem('cn-support-dialog-shown:opencatalogi', '1')
-			window.localStorage.setItem('cn-walkthrough-seen:opencatalogi', '999.0.0')
+			window.localStorage.setItem(
+				'cn-walkthrough-seen:opencatalogi',
+				'999.0.0',
+			)
 		})
 		const page = await context.newPage()
 		await page.goto('/index.php/login')
@@ -133,9 +140,7 @@ test.describe('Federation directory: last successful sync', () => {
 			hasText: 'example.com',
 		})
 		if ((await row.count()) > 0) {
-			await row
-				.getByRole('button', { name: /^Actions|^Acties/ })
-				.click()
+			await row.getByRole('button', { name: /^Actions|^Acties/ }).click()
 		}
 		await expect(
 			page.getByRole('menuitem', { name: /Sync now|Nu synchroniseren/ }),

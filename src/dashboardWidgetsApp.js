@@ -37,12 +37,19 @@ const COMPONENTS = {
  * @spec openspec/specs/dashboard/spec.md
  */
 function linkLibraryStylesheet(version) {
-	if (document.querySelector('link[data-opencatalogi-library-css]') || document.querySelector('link[href*="/opencatalogi/css/nextcloud-vue.css"]')) {
+	if (
+		document.querySelector('link[data-opencatalogi-library-css]')
+		|| document.querySelector(
+			'link[href*="/opencatalogi/css/nextcloud-vue.css"]',
+		)
+	) {
 		return
 	}
 	const link = document.createElement('link')
 	link.rel = 'stylesheet'
-	link.href = generateFilePath('opencatalogi', 'css', 'nextcloud-vue.css') + (version ? '?v=' + encodeURIComponent(version) : '')
+	link.href =
+		generateFilePath('opencatalogi', 'css', 'nextcloud-vue.css')
+		+ (version ? '?v=' + encodeURIComponent(version) : '')
 	link.dataset.opencatalogiLibraryCss = ''
 	document.head.appendChild(link)
 }

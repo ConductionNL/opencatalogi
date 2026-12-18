@@ -18,11 +18,12 @@
  * over OCS. The publications that are left and the account are removed in
  * afterAll.
  *
- * @e2e openspec/changes/archive/2026-11-24-publications-merge-and-migrate/specs/publication-merge-and-migration/spec.md#scenario-merging-a-draft-into-its-final-version
- * @e2e openspec/changes/archive/2026-11-24-publications-merge-and-migrate/specs/publication-merge-and-migration/spec.md#scenario-merge-needs-exactly-two
- * @e2e openspec/changes/archive/2026-11-24-publications-merge-and-migrate/specs/publication-merge-and-migration/spec.md#scenario-migrating-old-imports-to-the-current-schema
- * @e2e openspec/changes/archive/2026-11-24-publications-merge-and-migrate/specs/publication-merge-and-migration/spec.md#scenario-no-mapping-no-migration
+ * @e2e publication-merge-and-migration::merging-a-draft-into-its-final-version
+ * @e2e publication-merge-and-migration::merge-needs-exactly-two
+ * @e2e publication-merge-and-migration::migrating-old-imports-to-the-current-schema
+ * @e2e publication-merge-and-migration::no-mapping-no-migration
  * @e2e openspec/changes/archive/2026-11-24-publications-merge-and-migrate/specs/publication-merge-and-migration/spec.md#scenario-a-reader-has-no-merge-action
+ * @e2e publication-merge-and-migration::a-reader-has-no-merge-action
  * @spec openspec/changes/archive/2026-11-24-publications-merge-and-migrate/specs/publication-merge-and-migration/spec.md
  */
 import type { Locator, Page } from '@playwright/test'
@@ -146,6 +147,7 @@ test.describe('Publications merge and migrate', () => {
 		await expect(row(page, migrateTitles[0])).toBeVisible({ timeout: 30_000 })
 	}
 
+	// @e2e publication-merge-and-migration::merge-needs-exactly-two
 	test('Merge needs exactly two', async ({ page }) => {
 		await openList(page)
 		await select(page, migrateTitles)
@@ -160,6 +162,7 @@ test.describe('Publications merge and migrate', () => {
 		).toBeVisible()
 	})
 
+	// @e2e publication-merge-and-migration::merging-a-draft-into-its-final-version
 	test('Merging a draft into its final version', async ({ page }) => {
 		await openList(page)
 		await select(page, mergeTitles)
@@ -192,7 +195,10 @@ test.describe('Publications merge and migrate', () => {
 			.click()
 
 		const request = await merge
-		const sourceId = request.url().split(prefix)[1].replace(/\/merge$/, '')
+		const sourceId = request
+			.url()
+			.split(prefix)[1]
+			.replace(/\/merge$/, '')
 		const body = request.postDataJSON()
 		expect([sourceId, String(body.target)].sort()).toEqual([...pairIds].sort())
 		expect(String(body.target)).not.toBe(sourceId)
@@ -211,6 +217,7 @@ test.describe('Publications merge and migrate', () => {
 		created.delete(sourceTitle)
 	})
 
+	// @e2e publication-merge-and-migration::no-mapping-no-migration
 	test('No mapping, no migration', async ({ page }) => {
 		await openList(page)
 		await select(page, migrateTitles)
@@ -242,6 +249,7 @@ test.describe('Publications merge and migrate', () => {
 		).toBeDisabled()
 	})
 
+	// @e2e publication-merge-and-migration::migrating-old-imports-to-the-current-schema
 	test('Migrating old imports to the current schema', async ({ page }) => {
 		await openList(page)
 		await select(page, migrateTitles)
@@ -251,7 +259,10 @@ test.describe('Publications merge and migrate', () => {
 		await dialog.getByRole('button', { name: /next|volgende/i }).click()
 		// Type to filter: the register list also holds other registers whose
 		// title contains "Publication", and the schema list holds every schema.
-		for (const label of [/Target Register|Doelregister/i, /Target Schema|Doelschema/i]) {
+		for (const label of [
+			/Target Register|Doelregister/i,
+			/Target Schema|Doelschema/i,
+		]) {
 			await dialog.getByLabel(label).click()
 			await page.keyboard.type('Publication')
 			// The filtered list is alphabetical, so "Publication Register (Magic
@@ -277,7 +288,9 @@ test.describe('Publications merge and migrate', () => {
 			await mapping.getByLabel(/Target property|Doeleigenschap/i).click()
 			await page
 				// Options read "<name> (<type>)".
-				.getByRole('option', { name: new RegExp(`^\\s*${property} \\(`, 'i') })
+				.getByRole('option', {
+					name: new RegExp(`^\\s*${property} \\(`, 'i'),
+				})
 				.first()
 				.click()
 		}
@@ -285,7 +298,8 @@ test.describe('Publications merge and migrate', () => {
 
 		const migrate = page.waitForRequest(
 			// OpenRegister's migrate route, versioned or not (the dialog posts to /api/v1/migrate).
-			(req) => req.method() === 'POST' && /\/api\/(v1\/)?migrate$/.test(req.url()),
+			(req) =>
+				req.method() === 'POST' && /\/api\/(v1\/)?migrate$/.test(req.url()),
 		)
 		await dialog
 			.getByRole('button', { name: /Migrate Objects|Objecten migreren/i })

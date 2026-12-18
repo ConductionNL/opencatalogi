@@ -54,12 +54,18 @@ describe('navigation store', () => {
 	})
 
 	it('opens a dialog with its properties', () => {
-		const properties = { objectType: 'publication', operation: 'publish' as const, isMultiple: true }
+		const properties = {
+			objectType: 'publication',
+			operation: 'publish' as const,
+			isMultiple: true,
+		}
 		store.setDialog('massPublish', properties)
 
 		expect(store.dialog).toBe('massPublish')
 		expect(store.dialogProperties).toEqual(properties)
-		expect(logs).toEqual([['Active dialog set to massPublish', 'with properties']])
+		expect(logs).toEqual([
+			['Active dialog set to massPublish', 'with properties'],
+		])
 	})
 
 	it('drops earlier dialog properties when a dialog opens without them', () => {

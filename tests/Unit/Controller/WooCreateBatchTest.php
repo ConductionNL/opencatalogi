@@ -21,6 +21,7 @@ declare(strict_types=1);
 
 namespace Unit\Controller;
 
+use OCA\OpenCatalogi\Controller\CallerRights;
 use OCA\OpenCatalogi\Controller\WooController;
 use OCA\OpenCatalogi\Service\WooService;
 use OCP\IL10N;
@@ -28,6 +29,7 @@ use OCP\IRequest;
 use OCP\IUserSession;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use OCA\OpenCatalogi\Service\Disclosure\CaseDocuments;
 use RuntimeException;
 
 /**
@@ -112,14 +114,41 @@ class WooCreateBatchTest extends TestCase {
 	}//end testAnOpenBatchAnswers409()
 
 	/**
+	 * REQ-CVS-004: a post with only a case reference starts the batch with the
+	 * documents delivered for that case; listed documents are kept as they are.
+	 *
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
+	 *
+	 * @return void
+	 */
+	public function testWithoutListedDocumentsTheCasesDocumentsAreTaken(): void {
+		$asked   = [];
+		$service = $this->createMock(originalClassName: WooService::class);
+		$service->method('createBatch')->willReturnCallback(
+			static function (string $caseReference, array $documents, ?int $boardId) use (&$asked): array {
+				$asked[] = $documents;
+				return ['id' => 'b-1'];
+			}
+		);
+		$caseDocuments = $this->createMock(originalClassName: CaseDocuments::class);
+		$caseDocuments->method('forCase')->with('Z-1')->willReturn(['d-9']);
+
+		$this->controller(post: ['caseReference' => 'Z-1'], service: $service, caseDocuments: $caseDocuments)->createBatch();
+		$this->controller(post: ['caseReference' => 'Z-1', 'documents' => ['d-1']], service: $service, caseDocuments: $caseDocuments)->createBatch();
+
+		$this->assertSame(expected: [['d-9'], ['d-1']], actual: $asked);
+	}//end testWithoutListedDocumentsTheCasesDocumentsAreTaken()
+
+	/**
 	 * The controller over a request carrying the post.
 	 *
 	 * @param array<string, mixed> $post The posted values.
 	 * @param WooService $service The Woo service.
+	 * @param CaseDocuments|null $caseDocuments The documents delivered for a case.
 	 *
 	 * @return WooController
 	 */
-	private function controller(array $post, WooService $service): WooController {
+	private function controller(array $post, WooService $service, ?CaseDocuments $caseDocuments = null): WooController {
 		$request = $this->createMock(IRequest::class);
 		$request->method('getParam')->willReturnCallback(
 			static fn (string $key, mixed $default = null): mixed => ($post[$key] ?? $default)
@@ -134,6 +163,17 @@ class WooCreateBatchTest extends TestCase {
 			new \OCA\OpenCatalogi\Service\Disclosure\LocalCategoryAdmission(\Unit\Support\RecordedTooiRegister::service()),
 		);
 
-		return new WooController('opencatalogi', $request, $service, $l10n, $this->createMock(IUserSession::class), $categories, capabilities: new \Unit\Support\AllowingCapabilityRights());
+		return new WooController(
+			appName: 'opencatalogi',
+			request: $request,
+			wooService: $service,
+			l10n: $l10n,
+			caller: new CallerRights(
+				userSession: $this->createMock(originalClassName: IUserSession::class),
+				capabilities: new \Unit\Support\AllowingCapabilityRights()
+			),
+			categories: $categories,
+			caseDocuments: $caseDocuments
+		);
 	}//end controller()
 }//end class

@@ -167,7 +167,7 @@ class ApplicationRegisterInvariantTest extends TestCase {
 	 *
 	 * @return string The helper's body.
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md#3-unit-size
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#3-unit-size
 	 */
 	private function listenerRegistrarHelperBody(string $helper): string {
 		$src = $this->source(file: $this->registrars()['ListenerRegistrar']);
@@ -321,7 +321,7 @@ class ApplicationRegisterInvariantTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/woo-metadata-suggestions/specs/woo-metadata-suggestions/spec.md#requirement-a-field-with-one-lawful-value-for-this-officer-fills-itself-req-wms-004
+	 * @spec openspec/changes/archive/2026-12-07-woo-metadata-suggestions/specs/woo-metadata-suggestions/spec.md#requirement-a-field-with-one-lawful-value-for-this-officer-fills-itself-req-wms-004
 	 */
 	public function testTheSingleLawfulValueFillIsSubscribedToThePreSaveCreate(): void {
 		$registrars = $this->registrars();
@@ -348,7 +348,7 @@ class ApplicationRegisterInvariantTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/woo-request-intake-hands-over-to-dossiq/tasks.md#task-4.1
+	 * @spec openspec/changes/archive/2026-12-07-woo-request-intake-hands-over-to-dossiq/tasks.md#task-4.1
 	 */
 	public function testTheWooRequestReadOnlyGuardListensOnTheRealPreSaveEvents(): void {
 		$src = $this->source($this->registrars()['ListenerRegistrar']);
@@ -374,24 +374,6 @@ class ApplicationRegisterInvariantTest extends TestCase {
 			'on a post-save event the guard would refuse a write that already happened'
 		);
 	}//end testTheWooRequestReadOnlyGuardListensOnTheRealPreSaveEvents()
-
-	/**
-	 * The Woo request routes are guarded by the hand-over middleware.
-	 *
-	 * Without it the routes keep answering without dossiq and keep changing
-	 * requests that moved to dossiq.
-	 *
-	 * @return void
-	 *
-	 * @spec openspec/changes/woo-request-intake-hands-over-to-dossiq/tasks.md#task-5.1
-	 */
-	public function testTheWooRequestRoutesAreGuardedByTheHandoverMiddleware(): void {
-		$this->assertMatchesRegularExpression(
-			'/registerMiddleware\(\s*HandoverMiddleware::class\s*\)/',
-			$this->methodBody($this->source($this->registrars()['MiddlewareRegistrar']), 'public function register('),
-			'MiddlewareRegistrar::register() must register HandoverMiddleware'
-		);
-	}//end testTheWooRequestRoutesAreGuardedByTheHandoverMiddleware()
 
 	/**
 	 * The listener that writes a publication's public and officer pages runs on every create (REQ-PTS-001).

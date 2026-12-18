@@ -21,7 +21,7 @@
  *
  * @link https://www.OpenCatalogi.nl
  *
- * @spec openspec/changes/hermiq-ai-tooling/specs/mcp-tool-surface/spec.md#requirement-publish-depublish-and-archive-execute-only-after-a-server-verified-human-approval-req-009
+ * @spec openspec/changes/archive/2026-12-06-hermiq-ai-tooling/specs/mcp-tool-surface/spec.md#requirement-publish-depublish-and-archive-execute-only-after-a-server-verified-human-approval-req-009
  */
 
 declare(strict_types=1);
@@ -48,7 +48,7 @@ use Throwable;
  * lift it: an agent never releases an embargoed publication early, even for a
  * person who may; that person lifts it in the screen.
  *
- * @spec openspec/changes/hermiq-ai-tooling/specs/mcp-tool-surface/spec.md#requirement-publish-depublish-and-archive-execute-only-after-a-server-verified-human-approval-req-009
+ * @spec openspec/changes/archive/2026-12-06-hermiq-ai-tooling/specs/mcp-tool-surface/spec.md#requirement-publish-depublish-and-archive-execute-only-after-a-server-verified-human-approval-req-009
  */
 class AgentPublishing implements AgentPublishingInterface {
 
@@ -79,8 +79,8 @@ class AgentPublishing implements AgentPublishingInterface {
 	 *         Per item; `error` only when the register is not configured. A caller who may not publish
 	 *         is refused per item, in the publish button's order, so the same user gets the same refusal.
 	 *
-	 * @spec openspec/changes/hermiq-ai-tooling/specs/mcp-tool-surface/spec.md#requirement-publish-depublish-and-archive-execute-only-after-a-server-verified-human-approval-req-009
-	 * @spec openspec/changes/hermiq-ai-tooling/specs/mcp-tool-surface/spec.md#requirement-every-write-runs-the-existing-rbacd-path-as-the-granting-user-req-008
+	 * @spec openspec/changes/archive/2026-12-06-hermiq-ai-tooling/specs/mcp-tool-surface/spec.md#requirement-publish-depublish-and-archive-execute-only-after-a-server-verified-human-approval-req-009
+	 * @spec openspec/changes/archive/2026-12-06-hermiq-ai-tooling/specs/mcp-tool-surface/spec.md#requirement-every-write-runs-the-existing-rbacd-path-as-the-granting-user-req-008
 	 */
 	public function publishApproved(array $ids): array {
 		try {
@@ -120,7 +120,7 @@ class AgentPublishing implements AgentPublishingInterface {
 	 *
 	 * @SuppressWarnings(PHPMD.StaticAccess) ObjectProperties::fromObject() is a pure read of the answer.
 	 *
-	 * @spec openspec/changes/hermiq-ai-tooling/specs/mcp-tool-surface/spec.md#requirement-every-write-runs-the-existing-rbacd-path-as-the-granting-user-req-008
+	 * @spec openspec/changes/archive/2026-12-06-hermiq-ai-tooling/specs/mcp-tool-surface/spec.md#requirement-every-write-runs-the-existing-rbacd-path-as-the-granting-user-req-008
 	 */
 	private function publishOne(string $id, ObjectFindOptions $options): ?string {
 		try {
@@ -162,7 +162,8 @@ class AgentPublishing implements AgentPublishingInterface {
 	 *
 	 * @SuppressWarnings(PHPMD.StaticAccess) ObjectProperties::fromObject() is a pure read of the answer.
 	 *
-	 * @spec openspec/changes/hermiq-ai-tooling/specs/mcp-tool-surface/spec.md#requirement-every-write-runs-the-existing-rbacd-path-as-the-granting-user-req-008
+	 * @spec openspec/changes/archive/2026-12-06-hermiq-ai-tooling/specs/mcp-tool-surface/spec.md#requirement-every-write-runs-the-existing-rbacd-path-as-the-granting-user-req-008
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	private function refusal(string $id, object $publication): ?string {
 		if ($this->rights->mayUpdate(publication: $publication) === false) {
@@ -173,7 +174,28 @@ class AgentPublishing implements AgentPublishingInterface {
 			return 'not_a_publisher';
 		}
 
-		$properties = ObjectProperties::fromObject(object: $publication);
+		$stateRefusal = $this->stateRefusal(properties: ObjectProperties::fromObject(object: $publication));
+		if ($stateRefusal !== null) {
+			return $stateRefusal;
+		}
+
+		if ($this->publisher->documentCount(id: $id, publication: $publication) === 0) {
+			return 'no_documents';
+		}
+
+		return null;
+	}//end refusal()
+
+	/**
+	 * Why the publication's state refuses publishing: not approved, or an embargo holds; null when it may go.
+	 *
+	 * @param array<string, mixed> $properties The publication's properties.
+	 *
+	 * @return string|null The refusal code.
+	 *
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
+	 */
+	private function stateRefusal(array $properties): ?string {
 		if (trim((string)($properties['status'] ?? '')) !== 'approved') {
 			return 'not_approved';
 		}
@@ -187,10 +209,6 @@ class AgentPublishing implements AgentPublishingInterface {
 			return 'embargo_holds';
 		}
 
-		if ($this->publisher->documentCount(id: $id, publication: $publication) === 0) {
-			return 'no_documents';
-		}
-
 		return null;
-	}//end refusal()
+	}//end stateRefusal()
 }//end class

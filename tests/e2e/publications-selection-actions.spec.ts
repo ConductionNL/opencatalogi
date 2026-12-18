@@ -12,7 +12,7 @@
  * @e2e openspec/specs/publication-selection-actions/spec.md#scenario-publishing-two-selected-publications
  * @e2e openspec/specs/publication-selection-actions/spec.md#scenario-locking-three-selected-publications
  * @e2e openspec/specs/publication-selection-actions/spec.md#scenario-locked-rows-show-their-new-state
- * @e2e openspec/changes/archive/2026-11-24-publications-merge-and-migrate/specs/publication-merge-and-migration/spec.md#scenario-merge-needs-exactly-two
+ * @e2e publication-merge-and-migration::merge-needs-exactly-two
  */
 import type { Locator, Page } from '@playwright/test'
 
@@ -93,7 +93,9 @@ test.describe('Publications selection bar', () => {
 		const action = page.locator(`[data-testid="cn-bulk-action-${id}"]`).first()
 		if (!(await action.isVisible())) {
 			await page
-				.locator('[data-testid="cn-bulk-more"], [data-testid="cn-bulk-band-more"]')
+				.locator(
+					'[data-testid="cn-bulk-more"], [data-testid="cn-bulk-band-more"]',
+				)
 				.first()
 				.getByRole('button')
 				.first()

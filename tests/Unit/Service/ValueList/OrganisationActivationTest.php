@@ -241,6 +241,11 @@ class OrganisationActivationTest extends TestCase {
 			actual: array_column($this->activation()->search(query: 'Opgeheven')['results'], 'uri'),
 			message: 'an ended organisation that is still activated stays visible, so it can be deactivated'
 		);
+		$this->assertSame(
+			expected: [self::ENDED, self::ZWIJNDRECHT],
+			actual: array_column($this->activation()->search(query: '  ')['results'], 'uri'),
+			message: 'an empty search lists the activated organisations only'
+		);
 	}//end testASearchMatchesNameOrCodeActivatedFirst()
 	/**
 	 * The publisher picker offers the activated organisations OpenRegister holds, by name, and nothing else.

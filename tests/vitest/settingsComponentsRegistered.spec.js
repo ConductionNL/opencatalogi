@@ -13,7 +13,10 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 
-const source = readFileSync(resolve(__dirname, '../../src/views/settings/Settings.vue'), 'utf8')
+const source = readFileSync(
+	resolve(__dirname, '../../src/views/settings/Settings.vue'),
+	'utf8',
+)
 
 /**
  * The PascalCase tags in the template.
@@ -22,8 +25,13 @@ const source = readFileSync(resolve(__dirname, '../../src/views/settings/Setting
  * @return {string[]} The tag names, sorted and unique.
  */
 function templateTags(sfc) {
-	const template = sfc.slice(sfc.indexOf('<template>'), sfc.lastIndexOf('</template>'))
-	return [...new Set([...template.matchAll(/<([A-Z][A-Za-z0-9]+)/g)].map((m) => m[1]))].sort()
+	const template = sfc.slice(
+		sfc.indexOf('<template>'),
+		sfc.lastIndexOf('</template>'),
+	)
+	return [
+		...new Set([...template.matchAll(/<([A-Z][A-Za-z0-9]+)/g)].map((m) => m[1])),
+	].sort()
 }
 
 /**
@@ -34,7 +42,9 @@ function templateTags(sfc) {
  */
 function registered(sfc) {
 	const block = sfc.match(/components:\s*\{([^}]*)\}/)
-	return new Set(block ? [...block[1].matchAll(/([A-Z][A-Za-z0-9]+)/g)].map((m) => m[1]) : [])
+	return new Set(
+		block ? [...block[1].matchAll(/([A-Z][A-Za-z0-9]+)/g)].map((m) => m[1]) : [],
+	)
 }
 
 describe('admin settings page', () => {
@@ -47,8 +57,11 @@ describe('admin settings page', () => {
 	})
 
 	it('reads an unregistered component as missing', () => {
-		const sfc = '<template><NcButton /><Missing /></template><script>export default { components: { NcButton } }</script>'
+		const sfc =
+			'<template><NcButton /><Missing /></template><script>export default { components: { NcButton } }</script>'
 
-		expect(templateTags(sfc).filter((tag) => !registered(sfc).has(tag))).toEqual(['Missing'])
+		expect(templateTags(sfc).filter((tag) => !registered(sfc).has(tag))).toEqual(
+			['Missing'],
+		)
 	})
 })

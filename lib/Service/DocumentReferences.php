@@ -130,7 +130,9 @@ class DocumentReferences implements DocumentReferencesInterface {
 	 */
 	public function inWindow(int $cap): array {
 		$found = [];
-		for ($page = 1; count($found) < $cap; $page++) {
+		$page = 1;
+		$room = $cap > 0;
+		while ($room === true) {
 			$rows = $this->search(filters: [], page: $page);
 			foreach ($rows as $reference) {
 				if ($this->isPublic(reference: $reference) === true && count($found) < $cap) {
@@ -141,6 +143,9 @@ class DocumentReferences implements DocumentReferencesInterface {
 			if (count($rows) < self::PAGE_SIZE) {
 				break;
 			}
+
+			$page++;
+			$room = count($found) < $cap;
 		}
 
 		return $found;
@@ -157,6 +162,7 @@ class DocumentReferences implements DocumentReferencesInterface {
 	 * @return bool Whether it was written.
 	 *
 	 * @spec openspec/changes/integration-publish-by-reference/specs/publication-document-references/spec.md#requirement-broken-references-are-shown-before-readers-find-them-req-pbr-003
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
 	public function recordCheck(array $reference, bool $reachable, int $status, string $checkedAt): bool {
 		$scope = $this->scope();
@@ -165,29 +171,42 @@ class DocumentReferences implements DocumentReferencesInterface {
 			return false;
 		}
 
-		$data = $reference;
-		unset($data['id'], $data['@self']);
-		$data['reachable'] = $reachable;
-		$data['lastStatus'] = $status;
-		$data['lastCheckedAt'] = $checkedAt;
+		$data = array_diff_key($reference, ['id' => true, '@self' => true]);
 
+		return $this->saveCheck(
+			scope: $scope,
+			check: ['id' => $id, 'data' => array_merge($data, ['reachable' => $reachable, 'lastStatus' => $status, 'lastCheckedAt' => $checkedAt])]
+		);
+	}//end recordCheck()
+
+	/**
+	 * Save a reference with its last check through OpenRegister; a failure is logged.
+	 *
+	 * @param array{register: string, schema: string}            $scope The register and schema of the references.
+	 * @param array{id: string, data: array<string, mixed>}       $check The reference and its properties with the check.
+	 *
+	 * @return bool Whether the check was saved.
+	 *
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
+	 */
+	private function saveCheck(array $scope, array $check): bool {
 		try {
 			$this->openRegister->objectService()->saveObject(
-				object: $data,
+				object: $check['data'],
 				options: new ObjectSaveOptions(
 					target: new ObjectFindTarget(register: $scope['register'], schema: $scope['schema']),
-					uuid: $id
+					uuid: $check['id']
 				),
 				_rbac: false,
 				_multitenancy: false
 			);
 		} catch (Throwable $e) {
-			$this->logger->warning('[DocumentReferences] the check of reference ' . $id . ' could not be saved: ' . $e->getMessage());
+			$this->logger->warning('[DocumentReferences] the check of reference ' . $check['id'] . ' could not be saved: ' . $e->getMessage());
 			return false;
 		}
 
 		return true;
-	}//end recordCheck()
+	}//end saveCheck()
 
 	/**
 	 * Whether a reference is listable and inside its window.

@@ -43,7 +43,9 @@ use PHPUnit\Framework\TestCase;
  *
  * @covers \OCA\OpenCatalogi\Service\WooReadinessService
  * @covers \OCA\OpenCatalogi\Service\SitemapStandards
+ * @covers \OCA\OpenCatalogi\Service\ReadinessSections
  * @uses   \OCA\OpenCatalogi\Service\CatalogReadinessChecks
+ * @uses \OCA\OpenCatalogi\BackgroundJob\DiwooSitemapReconciliation
  */
 class WooReadinessGoldenTest extends TestCase {
 

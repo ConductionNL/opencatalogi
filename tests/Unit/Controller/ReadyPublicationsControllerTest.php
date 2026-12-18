@@ -39,6 +39,8 @@ use Psr\Log\NullLogger;
  * @covers \OCA\OpenCatalogi\Controller\ReadyPublicationsController
  * @covers \OCA\OpenCatalogi\Service\Publication\ReadyPublicationsService
  * @covers \OCA\OpenCatalogi\Service\Publication\SourceIdentifierFilter
+ * @uses \OCA\OpenCatalogi\Middleware\Support\ApiPathAliases
+ * @uses \OCA\OpenCatalogi\Middleware\Support\StandardProtocolPaths
  */
 final class ReadyPublicationsControllerTest extends TestCase {
 
@@ -50,6 +52,13 @@ final class ReadyPublicationsControllerTest extends TestCase {
 
 	/** @var list<array<string, mixed>> */
 	private array $rows = [];
+
+	/**
+	 * What the object service throws, or null when it answers.
+	 *
+	 * @var \Throwable|null
+	 */
+	private ?\Throwable $failure = null;
 
 	protected function setUp(): void {
 		$this->request = $this->createMock(IRequest::class);
@@ -110,6 +119,10 @@ final class ReadyPublicationsControllerTest extends TestCase {
 	 */
 	public function answer(array $query, bool $rbac): array {
 		$this->queries[] = ['query' => $query, 'rbac' => $rbac];
+		if ($this->failure !== null) {
+			throw $this->failure;
+		}
+
 		return ['results' => $this->rows, 'total' => count($this->rows)];
 
 	}//end answer()
@@ -146,6 +159,29 @@ final class ReadyPublicationsControllerTest extends TestCase {
 		self::assertSame(1, $body['total']);
 		self::assertSame('2026-11-17T00:00:00+00:00', $body['since']);
 	}//end testSinceFiltersOnTheMomentOfApproval()
+
+	/**
+	 * An entity row is read through its serialisation, a row that is not a
+	 * publication is skipped, and an approval moment that is missing or not a
+	 * date does not pass a `since`.
+	 *
+	 * @return void
+	 */
+	public function testEntityRowsAreReadAndAnUnreadableApprovalMomentDoesNotPassSince(): void {
+		$entity = new \OCA\OpenRegister\Db\ObjectEntity();
+		$entity->setObject(['id' => 'p-entity', 'title' => 'Entiteit', 'status' => 'approved', 'approvedAt' => '2026-11-18T09:00:00+00:00']);
+		$this->rows = [
+			$entity,
+			'not a publication',
+			['id' => 'p-blank', 'status' => 'approved', 'approvedAt' => ' '],
+			['id' => 'p-garbled', 'status' => 'approved', 'approvedAt' => 'gisteren rond lunchtijd'],
+		];
+
+		self::assertSame(['p-entity', 'p-blank', 'p-garbled'], array_column($this->controller()->index()->getData()['results'], 'id'));
+
+		$this->request = $this->createMock(IRequest::class);
+		self::assertSame(['p-entity'], array_column($this->controller(params: ['since' => '2026-11-17T00:00:00+00:00'])->index()->getData()['results'], 'id'));
+	}//end testEntityRowsAreReadAndAnUnreadableApprovalMomentDoesNotPassSince()
 
 	/**
 	 * `caseReference` is passed on as a filter and matched exactly.
@@ -205,6 +241,22 @@ final class ReadyPublicationsControllerTest extends TestCase {
 
 		self::assertArrayNotHasKey(key: 'sourceIdentifiers', array: $this->queries[0]['query']);
 	}//end testWithoutASourceIdentifierNothingIsFiltered()
+
+	/**
+	 * A list that cannot be read answers 503.
+	 *
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
+	 *
+	 * @return void
+	 */
+	public function testAListThatCannotBeReadAnswers503(): void {
+		$this->failure = new \RuntimeException('database is down');
+
+		$response = $this->controller()->index();
+
+		self::assertSame(expected: 503, actual: $response->getStatus());
+		self::assertSame(expected: ['error' => 'The publications ready to publish could not be listed.'], actual: $response->getData());
+	}//end testAListThatCannotBeReadAnswers503()
 
 	/**
 	 * An unreadable `since` is a 400, and nothing is read.

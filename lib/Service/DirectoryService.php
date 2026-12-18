@@ -86,7 +86,7 @@ class DirectoryService implements DirectoryServiceInterface {
 	 *
 	 * @var string
 	 */
-	private readonly string $appName;
+	private string $appName = 'opencatalogi';
 
 	/**
 	 * The HTTP client for making requests.
@@ -191,6 +191,13 @@ class DirectoryService implements DirectoryServiceInterface {
 	public const PEER_ANSWER_TTL = 60;
 
 	/**
+	 * The host names and addresses that are always this machine.
+	 *
+	 * @var array<int, string>
+	 */
+	private const LOCAL_HOSTS = ['localhost', '127.0.0.1', '::1', '0.0.0.0'];
+
+	/**
 	 * The distributed cache that holds peer answers: null until first asked for,
 	 * false when this instance has none.
 	 *
@@ -235,7 +242,6 @@ class DirectoryService implements DirectoryServiceInterface {
 		// Holds the announcement to a peer in staging (instance-staging-mode REQ-STG-002).
 		private readonly ?DryRunRecorder $dryRuns = null,
 	) {
-		$this->appName = 'opencatalogi';
 		$this->client = new Client([]);
 
 	}//end __construct()
@@ -720,7 +726,7 @@ class DirectoryService implements DirectoryServiceInterface {
 		} catch (GuzzleException $e) {
 			throw $this->recordDirectoryFetchFailure(directoryUrl: $directoryUrl, exception: $e);
 		} catch (\Exception $e) {
-			$this->updateDirectoryStatusOnError(directoryUrl: $directoryUrl, statusCode: 500, errorMessage: 'Sync failed: ' . $e->getMessage());
+			$this->updateDirectoryStatusOnError(directoryUrl: $directoryUrl, failure: ['statusCode' => 500, 'error' => 'Sync failed: ' . $e->getMessage()]);
 			throw $e;
 		}
 
@@ -991,7 +997,7 @@ class DirectoryService implements DirectoryServiceInterface {
 			$errorCode = 500;
 		}
 
-		$this->updateDirectoryStatusOnError(directoryUrl: $directoryUrl, statusCode: $errorCode, errorMessage: $error);
+		$this->updateDirectoryStatusOnError(directoryUrl: $directoryUrl, failure: ['statusCode' => $errorCode, 'error' => $error]);
 
 		if ($exception instanceof RequestException) {
 			return new RequestException(
@@ -1049,8 +1055,7 @@ class DirectoryService implements DirectoryServiceInterface {
 			$target['uuid'] = ($listingData['@self']['id'] ?? $listingData['id'] ?? null);
 			$listingData = $this->prepareListingData(
 				listingData: $listingData,
-				sourceDirectoryUrl: $sourceDirectoryUrl,
-				listingDirectory: $listingDirectory
+				origin: ['source' => $sourceDirectoryUrl, 'named' => $listingDirectory]
 			);
 			$existingListings = $this->findExistingListings(target: $target, listingData: $listingData);
 
@@ -1150,16 +1155,17 @@ class DirectoryService implements DirectoryServiceInterface {
 	 * Normalise an incoming listing to the local listing schema.
 	 *
 	 * @param array $listingData The listing as the peer sent it.
-	 * @param string $sourceDirectoryUrl The directory being synced.
-	 * @param mixed $listingDirectory The directory the listing names.
+	 * @param array $origin      `source`, the directory being synced, and `named`, the directory the listing names.
 	 *
 	 * @return array The listing to store.
 	 *
 	 * @throws InvalidArgumentException When the listing has no id or no catalog.
 	 *
 	 * @spec openspec/specs/dashboard/spec.md
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
-	private function prepareListingData(array $listingData, string $sourceDirectoryUrl, $listingDirectory): array {
+	private function prepareListingData(array $listingData, array $origin): array {
+		['source' => $sourceDirectoryUrl, 'named' => $listingDirectory] = $origin;
 		$listingData = $this->withListingIdentity(listingData: $listingData);
 		$listingData = $this->withRelationEndpoints(listingData: $listingData);
 		unset($listingData['@self']);
@@ -1484,6 +1490,9 @@ class DirectoryService implements DirectoryServiceInterface {
 	 *
 	 * @param mixed $data The decoded peer response
 	 *
+	 * A search result without a numeric `total`, and a bare list (which has no
+	 * `total` key at all), count their own results.
+	 *
 	 * @return array|null The results, facets and total, or null when the answer is unusable
 	 *
 	 * @spec openspec/specs/federation/spec.md
@@ -1493,7 +1502,7 @@ class DirectoryService implements DirectoryServiceInterface {
 			return [
 				'results' => $data['results'],
 				'facets' => ($data['facets'] ?? []),
-				'total' => $data['total'],
+				'total' => $this->peerTotal(data: $data),
 			];
 		}
 
@@ -1501,12 +1510,27 @@ class DirectoryService implements DirectoryServiceInterface {
 			return [
 				'results' => $data,
 				'facets' => [],
-				'total' => $data['total'],
+				'total' => count($data),
 			];
 		}
 
 		return null;
 	}//end parsePeerPublications()
+
+	/**
+	 * The total a peer reports, or the number of results it sent.
+	 *
+	 * @param array<string, mixed> $data The peer's answer, with a `results` list.
+	 *
+	 * @return int The total.
+	 */
+	private function peerTotal(array $data): int {
+		if (is_int($data['total'] ?? null) === true) {
+			return $data['total'];
+		}
+
+		return count($data['results']);
+	}//end peerTotal()
 
 	/**
 	 * Combine the peers' publications: deduplicate by id, tag each with its directory, sum totals and merge facets.
@@ -1517,6 +1541,7 @@ class DirectoryService implements DirectoryServiceInterface {
 	 * @return array The combined results, sources, facets and total
 	 *
 	 * @spec openspec/specs/federation/spec.md
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-2.3
 	 */
 	private function mergePeerPublications(array $targets, array $answers): array {
 		$combined = [
@@ -1524,35 +1549,54 @@ class DirectoryService implements DirectoryServiceInterface {
 			'sources' => [],
 			'facets' => [],
 			'total' => 0,
+			'seenIds' => [],
 		];
-		$seenIds = [];
 
 		foreach ($answers as $index => $answer) {
 			if ($answer === null || empty($answer['results']) === true) {
 				continue;
 			}
 
-			$target = $targets[$index];
-			$combined['sources'][$target['name']] = $target['url'];
-			$combined['total'] += $answer['total'];
+			$combined = $this->mergePeerAnswer(combined: $combined, peer: ['target' => $targets[$index], 'answer' => $answer]);
+		}
 
-			foreach ($answer['results'] as $item) {
-				$itemId = ($item['id'] ?? $item['uuid'] ?? uniqid());
-				if (isset($seenIds[$itemId]) === true) {
-					continue;
-				}
-
-				$combined['results'][] = $this->tagWithDirectory(item: $item, directoryName: $target['name']);
-				$seenIds[$itemId] = true;
-			}
-
-			if (empty($answer['facets']) === false) {
-				$combined['facets'] = $this->aggregateFacets(existingFacets: $combined['facets'], newFacets: $answer['facets']);
-			}
-		}//end foreach
-
+		unset($combined['seenIds']);
 		return $combined;
 	}//end mergePeerPublications()
+
+	/**
+	 * Add one peer's answer to the combined publications: its source, its total,
+	 * the publications not seen yet (tagged with the directory) and its facets.
+	 *
+	 * @param array $combined The publications combined so far, with the ids seen under `seenIds`
+	 * @param array $peer     The peer's request (`target`) and its parsed answer (`answer`)
+	 *
+	 * @return array The combined publications with this answer added
+	 *
+	 * @spec openspec/specs/federation/spec.md
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-2.3
+	 */
+	private function mergePeerAnswer(array $combined, array $peer): array {
+		['target' => $target, 'answer' => $answer] = $peer;
+		$combined['sources'][$target['name']] = $target['url'];
+		$combined['total'] += $answer['total'];
+
+		foreach ($answer['results'] as $item) {
+			$itemId = ($item['id'] ?? $item['uuid'] ?? uniqid());
+			if (isset($combined['seenIds'][$itemId]) === true) {
+				continue;
+			}
+
+			$combined['results'][] = $this->tagWithDirectory(item: $item, directoryName: $target['name']);
+			$combined['seenIds'][$itemId] = true;
+		}
+
+		if (empty($answer['facets']) === false) {
+			$combined['facets'] = $this->aggregateFacets(existingFacets: $combined['facets'], newFacets: $answer['facets']);
+		}
+
+		return $combined;
+	}//end mergePeerAnswer()
 
 	/**
 	 * Record on a federated publication which directory it came from, for faceting.
@@ -1903,66 +1947,41 @@ class DirectoryService implements DirectoryServiceInterface {
 	 * the directory sync fails at the HTTP level.
 	 *
 	 * @param string $directoryUrl The directory URL that failed
-	 * @param integer $statusCode The HTTP status code of the error
-	 * @param string $errorMessage The error text; stored without credentials or query strings
+	 * @param array  $failure      `statusCode` (the HTTP status of the error) and `error` (its text,
+	 *                             stored without credentials or query strings; empty when absent).
 	 *
 	 * @return void
 	 * @throws ContainerExceptionInterface|NotFoundExceptionInterface
 	 *
 	 * @spec openspec/changes/archive/2026-11-24-federation-connection-last-success/specs/federation/spec.md#REQ-FLS-001
 	 * @spec openspec/specs/retrofit-2026-05-26-directory-federation/spec.md#REQ-DIR-005
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
-	private function updateDirectoryStatusOnError(string $directoryUrl, int $statusCode, string $errorMessage = ''): void {
+	private function updateDirectoryStatusOnError(string $directoryUrl, array $failure): void {
 		try {
-			// Check if OpenRegister service is available.
-			if (in_array('openregister', $this->appManager->getInstalledApps()) === false) {
+			// Can't update without OpenRegister or without the listing schema/register configuration.
+			$target = $this->listingTarget();
+			if ($target === null) {
 				return;
-				// Can't update if OpenRegister is not available.
 			}
 
-			// Get ObjectService from container..
 			$objectService = $this->container->get('OCA\OpenRegister\Service\ObjectService');
-
-			// Get listing configuration.
-			$listingSchema = $this->config->getValueString($this->appName, 'listing_schema', '');
-			$listingRegister = $this->config->getValueString($this->appName, 'listing_register', '');
-
-			if (empty($listingSchema) === true || empty($listingRegister) === true) {
-				return;
-				// Can't update without schema/register configuration.
-			}
 
 			// Find all listings from this directory; without a user they are read and written as the system.
 			$system = $this->isSystemSync();
-			$existingListings = $objectService->searchObjects(
-				query: [
-					'@self' => [
-						'register' => $listingRegister,
-						'schema' => $listingSchema,
-					],
-					'directory' => $directoryUrl,
-				],
-				_rbac: !$system,
-				_multitenancy: !$system
-			);
+			$existingListings = $this->listingsOfDirectory(target: $target, directoryUrl: $directoryUrl);
 
-			// Update each listing with error status.
+			// Update each listing with error status. lastSuccessAt is left as it was.
+			$failure = [
+				'statusCode' => (int)$failure['statusCode'],
+				'lastSync' => (new DateTime())->format('c'),
+				'lastError' => self::sanitizeSyncError(message: (string)($failure['error'] ?? '')),
+			];
 			foreach ($existingListings as $listing) {
 				$listingData = $listing->jsonSerialize();
-				$errorData = ($listingData['object'] ?? $listingData);
-
-				// Update with error status. lastSuccessAt is left as it was.
-				$errorData['statusCode'] = $statusCode;
-				$errorData['lastSync'] = (new DateTime())->format('c');
-				$errorData['lastError'] = self::sanitizeSyncError(message: $errorMessage);
-
-				// Use positional parameters for compatibility with different ObjectService versions.
 				$objectService->saveObject(
-					object: $errorData,
-					options: new ObjectSaveOptions(
-						target: new ObjectFindTarget(register: $listingRegister, schema: $listingSchema),
-						uuid: $listingData['id']
-					),
+					object: array_merge(($listingData['object'] ?? $listingData), $failure),
+					options: new ObjectSaveOptions(target: $target, uuid: $listingData['id']),
 					_rbac: !$system,
 					_multitenancy: !$system
 				);
@@ -1970,8 +1989,55 @@ class DirectoryService implements DirectoryServiceInterface {
 		} catch (\Exception $e) {
 			// Removed redundant logging.
 		}//end try
-
 	}//end updateDirectoryStatusOnError()
+
+	/**
+	 * The listings stored for one directory URL; without a user they are read as the system.
+	 *
+	 * @param ObjectFindTarget $target       The listing register and schema
+	 * @param string           $directoryUrl The directory URL the listings came from
+	 *
+	 * @throws ContainerExceptionInterface|NotFoundExceptionInterface
+	 *
+	 * @return array The listing objects.
+	 *
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#3-unit-size-450---468
+	 */
+	private function listingsOfDirectory(ObjectFindTarget $target, string $directoryUrl): array {
+		$system = $this->isSystemSync();
+		return $this->container->get('OCA\OpenRegister\Service\ObjectService')->searchObjects(
+			query: [
+				'@self' => [
+					'register' => $target->register,
+					'schema' => $target->schema,
+				],
+				'directory' => $directoryUrl,
+			],
+			_rbac: !$system,
+			_multitenancy: !$system
+		);
+	}//end listingsOfDirectory()
+
+	/**
+	 * The listing register and schema, or null when OpenRegister is not installed or either is not configured.
+	 *
+	 * @return ObjectFindTarget|null The listing target.
+	 *
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#2-unit-complexity
+	 */
+	private function listingTarget(): ?ObjectFindTarget {
+		if (in_array('openregister', $this->appManager->getInstalledApps()) === false) {
+			return null;
+		}
+
+		$listingSchema = $this->config->getValueString($this->appName, 'listing_schema', '');
+		$listingRegister = $this->config->getValueString($this->appName, 'listing_register', '');
+		if (empty($listingSchema) === true || empty($listingRegister) === true) {
+			return null;
+		}
+
+		return new ObjectFindTarget(register: $listingRegister, schema: $listingSchema);
+	}//end listingTarget()
 
 	/**
 	 * Strip credentials and query strings from a sync error before it is stored.
@@ -2382,29 +2448,42 @@ class DirectoryService implements DirectoryServiceInterface {
 				return $response;
 			}
 
-			// Resolve relative redirects against the current URL.
-			if (parse_url($location, PHP_URL_HOST) === null) {
-				$base = parse_url($current);
-				$scheme = ($base['scheme'] ?? 'https');
-				$hostPart = ($base['host'] ?? '');
-				if (isset($base['port']) === true) {
-					$hostPart .= ':' . $base['port'];
-				}
-
-				$path = $location;
-				if (str_starts_with($location, '/') === false) {
-					$path = '/' . $location;
-				}
-
-				$location = $scheme . '://' . $hostPart . $path;
-			}
-
+			$location = self::absoluteLocation(location: $location, current: $current);
 			$this->assertSafeOutboundUrl(url: $location);
 			$current = $location;
 		}//end for
 
 		throw new InvalidArgumentException('Too many redirects while fetching directory');
 	}//end safeGet()
+
+	/**
+	 * A redirect's target as an absolute URL: a relative one is resolved against the URL that answered it.
+	 *
+	 * @param string $location The Location header.
+	 * @param string $current  The URL that answered with it.
+	 *
+	 * @return string The absolute URL.
+	 *
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#2-unit-complexity
+	 */
+	private static function absoluteLocation(string $location, string $current): string {
+		if (parse_url($location, PHP_URL_HOST) !== null) {
+			return $location;
+		}
+
+		$base = parse_url($current);
+		$hostPart = ($base['host'] ?? '');
+		if (isset($base['port']) === true) {
+			$hostPart .= ':' . $base['port'];
+		}
+
+		$path = $location;
+		if (str_starts_with($location, '/') === false) {
+			$path = '/' . $location;
+		}
+
+		return ($base['scheme'] ?? 'https') . '://' . $hostPart . $path;
+	}//end absoluteLocation()
 
 	/**
 	 * Check if a URL is considered local
@@ -2434,38 +2513,32 @@ class DirectoryService implements DirectoryServiceInterface {
 			return false;
 		}
 
-		// Check for localhost, local IPs, and local domains.
-		$localPatterns = [
-			'localhost',
-			'127.0.0.1',
-			'::1',
-			'0.0.0.0',
-		];
+		return self::isLocalHost(host: $host);
+	}//end isLocalUrl()
 
-		// Check exact matches.
-		if (in_array($host, $localPatterns) === true) {
+	/**
+	 * Whether a host is this machine, a private or reserved address, or a `.local` name.
+	 *
+	 * @param string $host The lower-cased host.
+	 *
+	 * @return boolean True when the host is local.
+	 *
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#3-unit-size-450---468
+	 */
+	private static function isLocalHost(string $host): bool {
+		if (in_array($host, self::LOCAL_HOSTS, true) === true || str_ends_with($host, '.local') === true) {
 			return true;
 		}
 
-		// Check for private IP ranges (192.168.x.x, 10.x.x.x, 172.16-31.x.x).
-		if (filter_var(value: $host, filter: FILTER_VALIDATE_IP) !== false) {
-			$isPrivateIp = filter_var(
+		// A private (192.168/16, 10/8, 172.16/12) or reserved address.
+		return filter_var(value: $host, filter: FILTER_VALIDATE_IP) !== false
+			&& filter_var(
 				value: $host,
 				filter: FILTER_VALIDATE_IP,
 				options: (FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE)
-			);
-			if ($isPrivateIp === false) {
-				return true;
-			}
-		}
+			) === false;
 
-		// Check for .local domain.
-		if (str_ends_with($host, '.local') === true) {
-			return true;
-		}
-
-		return false;
-	}//end isLocalUrl()
+	}//end isLocalHost()
 
 	/**
 	 * Get objects from other catalogs that use/reference our local object
@@ -2577,6 +2650,7 @@ class DirectoryService implements DirectoryServiceInterface {
 	 * @throws DoesNotExistException|MultipleObjectsReturnedException
 	 *
 	 * @spec openspec/specs/federation/spec.md
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	public function getPublication(string $publicationId, array $guzzleConfig = []): ?array {
 		$directories = $this->getUniqueDirectories(availableOnly: true);
@@ -2584,10 +2658,29 @@ class DirectoryService implements DirectoryServiceInterface {
 			return null;
 		}
 
-		// `/api/publications/{id}` is the catalogue-slug route and 404s once
-		// the peer renamed its seed catalogue (REQ-FOR-002, issue #1648), so
-		// the lookup goes to the peer's federation endpoint.
-		$lookup = [
+		$lookup  = $this->publicationLookup(publicationId: $publicationId, guzzleConfig: $guzzleConfig);
+		$targets = $this->peerTargets(directories: $directories, lookup: $lookup);
+
+		return $this->firstAnswer(answers: $this->fetchFromPeers(targets: $targets, lookup: $lookup), targets: $targets);
+	}//end getPublication()
+
+	/**
+	 * The peer lookup of one publication.
+	 *
+	 * `/api/publications/{id}` is the catalogue-slug route and 404s once the
+	 * peer renamed its seed catalogue (REQ-FOR-002, issue #1648), so the lookup
+	 * goes to the peer's federation endpoint.
+	 *
+	 * @param string               $publicationId The publication.
+	 * @param array<string, mixed> $guzzleConfig  The Guzzle configuration.
+	 *
+	 * @return array<string, mixed> The lookup: guzzleConfig, query, endpointFor and parse.
+	 *
+	 * @spec openspec/specs/federation/spec.md
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
+	 */
+	private function publicationLookup(string $publicationId, array $guzzleConfig): array {
+		return [
 			'guzzleConfig' => $guzzleConfig,
 			'query' => $this->peerQuery(guzzleConfig: $guzzleConfig, extraQuery: []),
 			'endpointFor' => static fn (string $directoryUrl): string => self::peerFederationPublicationsUrl(url: $directoryUrl)
@@ -2600,22 +2693,31 @@ class DirectoryService implements DirectoryServiceInterface {
 				return ['data' => $data];
 			},
 		];
-		$targets = $this->peerTargets(directories: $directories, lookup: $lookup);
-		$answers = $this->fetchFromPeers(targets: $targets, lookup: $lookup);
+	}//end publicationLookup()
 
+	/**
+	 * The first peer answer, with the peer that gave it, or null when none answered.
+	 *
+	 * @param array<int, array{data: mixed}|null>          $answers The answers, by target.
+	 * @param array<int, array{name: string, url: string}> $targets The peers asked.
+	 *
+	 * @return array{result: mixed, source: array<string, string>}|null The answer.
+	 *
+	 * @spec openspec/specs/federation/spec.md
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
+	 */
+	private function firstAnswer(array $answers, array $targets): ?array {
 		foreach ($answers as $index => $answer) {
 			if ($answer !== null) {
 				return [
 					'result' => $answer['data'],
-					'source' => [
-						$targets[$index]['name'] => $targets[$index]['url'],
-					],
+					'source' => [$targets[$index]['name'] => $targets[$index]['url']],
 				];
 			}
 		}
 
 		return null;
-	}//end getPublication()
+	}//end firstAnswer()
 
 	/**
 	 * The attachments of a publication another instance holds.
@@ -2805,14 +2907,14 @@ class DirectoryService implements DirectoryServiceInterface {
 			RequestOptions::HTTP_ERRORS => false,
 		];
 		$lookup['client'] = new Client(array_merge($defaultGuzzleConfig, $lookup['guzzleConfig']));
-		$headers = array_merge(
+		$lookup['headers'] = array_merge(
 			$defaultGuzzleConfig[RequestOptions::HEADERS],
 			($lookup['guzzleConfig'][RequestOptions::HEADERS] ?? [])
 		);
 
 		$answers = [];
 		foreach ($targets as $target) {
-			$answers[] = $this->cachedPeerAnswer(url: $target['url'], headers: $headers, lookup: $lookup);
+			$answers[] = $this->cachedPeerAnswer(url: $target['url'], lookup: $lookup);
 		}
 
 		return $answers;
@@ -2827,20 +2929,22 @@ class DirectoryService implements DirectoryServiceInterface {
 	 * Without a cache, or for a lookup without `cacheTtl`, the peer is always asked.
 	 *
 	 * @param string $url The URL to call
-	 * @param array $headers The request headers, which take part in the key
-	 * @param array $lookup The lookup, as for fetchFromPeer(), with an optional `cacheTtl` in seconds
+	 * @param array $lookup The lookup, as for fetchFromPeer(), with its request `headers` (which take part
+	 *                      in the key) and an optional `cacheTtl` in seconds
 	 *
 	 * @return array|null The parsed answer, or null for a failed peer
 	 *
 	 * @spec openspec/changes/federated-peer-answers-cached/specs/federation/spec.md#requirement-a-peer-s-answer-is-reused-for-the-same-query-for-a-minute-req-fpc-001
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
-	private function cachedPeerAnswer(string $url, array $headers, array $lookup): ?array {
+	private function cachedPeerAnswer(string $url, array $lookup): ?array {
 		$ttl = (int)($lookup['cacheTtl'] ?? 0);
 		$cache = $this->peerAnswerCache();
 		if ($ttl <= 0 || $cache === null) {
 			return $this->fetchFromPeer(url: $url, lookup: $lookup);
 		}
 
+		$headers = ($lookup['headers'] ?? []);
 		ksort($headers);
 		$key = 'peer_' . hash('sha256', $url . "\n" . (string)json_encode($headers));
 		$cached = $cache->get($key);

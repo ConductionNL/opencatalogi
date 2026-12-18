@@ -37,7 +37,7 @@ use Throwable;
  * the chunks its text extraction stored; nothing is extracted here. The caller
  * checks that the user may see the publication before asking.
  *
- * @spec openspec/changes/woo-metadata-suggestions/specs/woo-metadata-suggestions/spec.md#requirement-hermiq-may-add-suggestions-never-replace-them-req-wms-002
+ * @spec openspec/changes/archive/2026-12-07-woo-metadata-suggestions/specs/woo-metadata-suggestions/spec.md#requirement-hermiq-may-add-suggestions-never-replace-them-req-wms-002
  */
 class PublicationDocumentText {
 
@@ -84,7 +84,7 @@ class PublicationDocumentText {
 	 *
 	 * @return string The text, empty when there are no files, no extracted text, or it could not be read.
 	 *
-	 * @spec openspec/changes/woo-metadata-suggestions/specs/woo-metadata-suggestions/spec.md#requirement-hermiq-may-add-suggestions-never-replace-them-req-wms-002
+	 * @spec openspec/changes/archive/2026-12-07-woo-metadata-suggestions/specs/woo-metadata-suggestions/spec.md#requirement-hermiq-may-add-suggestions-never-replace-them-req-wms-002
 	 */
 	public function forPublication(string $publicationId): string {
 		if ($this->appManager->isInstalled('openregister') === false) {
@@ -109,6 +109,33 @@ class PublicationDocumentText {
 
 		return mb_substr(implode("\n\n", $parts), 0, self::MAX_LENGTH);
 	}//end forPublication()
+
+	/**
+	 * Whether OpenRegister has extracted text from one file yet.
+	 *
+	 * Text is extracted after an upload, so a file just added may have none for
+	 * a while; asking Hermiq before it does would ask about nothing.
+	 *
+	 * @param int $fileId The file id.
+	 *
+	 * @return bool True when the file has extracted text.
+	 *
+	 * @spec openspec/changes/archive/2026-12-07-woo-metadata-suggestions/specs/woo-metadata-suggestions/spec.md#requirement-suggestions-are-made-when-a-document-is-uploaded-req-wms-005
+	 */
+	public function hasText(int $fileId): bool {
+		if ($fileId <= 0 || $this->appManager->isInstalled('openregister') === false) {
+			return false;
+		}
+
+		try {
+			$chunks = $this->container->get(self::CHUNKS);
+		} catch (Throwable $e) {
+			$this->logger->warning('[PublicationDocumentText] The text store could not be read: ' . $e->getMessage());
+			return false;
+		}
+
+		return $this->fileText(chunks: $chunks, fileId: $fileId) !== '';
+	}//end hasText()
 
 	/**
 	 * The extracted text of one file, its chunks joined in order.

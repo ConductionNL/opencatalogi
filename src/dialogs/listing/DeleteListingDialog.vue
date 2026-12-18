@@ -12,14 +12,13 @@ import { navigationStore, objectStore } from '../../store/store.js'
 </script>
 
 <template>
-	<NcDialog
+	<CnDialog
 		v-if="navigationStore.dialog === 'deleteListing'"
 		ref="dialogRef"
 		class="deleteListingDialog"
-		labelId="deleteListingDialog"
+		:name="t('opencatalogi', 'Delete Listing')"
 		@close="closeDialog">
 		<div class="dialog__content">
-			<h2>{{ t('opencatalogi', 'Delete Listing') }}</h2>
 			<div v-if="success !== null || error">
 				<NcNoteCard v-if="success" type="success">
 					<p>{{ t('opencatalogi', 'Listing successfully deleted') }}</p>
@@ -73,11 +72,12 @@ import { navigationStore, objectStore } from '../../store/store.js'
 				</NcButton>
 			</span>
 		</div>
-	</NcDialog>
+	</CnDialog>
 </template>
 
 <script>
-import { NcButton, NcDialog, NcLoadingIcon, NcNoteCard } from '@nextcloud/vue'
+import { CnDialog } from '@conduction/nextcloud-vue'
+import { NcButton, NcLoadingIcon, NcNoteCard } from '@nextcloud/vue'
 // icons
 import Delete from 'vue-material-design-icons/Delete.vue'
 
@@ -136,7 +136,7 @@ async function handleDelete() {
 export default {
 	name: 'DeleteListingDialog',
 	components: {
-		NcDialog,
+		CnDialog,
 		NcButton,
 		NcNoteCard,
 		NcLoadingIcon,

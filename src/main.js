@@ -7,6 +7,7 @@ import {
 	CnPageRenderer,
 	CnRelationshipGraph,
 	CnTreeView,
+	createLeanWebHistory,
 	defaultPageTypes,
 	registerBuiltinDashboardWidgets,
 	registerDashboardWidget,
@@ -220,7 +221,6 @@ registerDashboardWidget('file-manager', {
 	surfaces: ['detail-page'],
 })
 
-
 // Register library-side icon set + lib translations once at bootstrap.
 registerIcons(appIcons)
 try {
@@ -362,7 +362,8 @@ function routerBase() {
 }
 
 const router = createRouter({
-	history: createWebHistory(routerBase()),
+	// The lean history saves the scroll position without a forced layout when the page is left.
+	history: createLeanWebHistory(createWebHistory, routerBase()),
 	routes: routesFromManifest(resolvedManifest),
 })
 

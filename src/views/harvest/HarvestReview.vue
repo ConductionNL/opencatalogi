@@ -9,7 +9,12 @@
 				{{ t('opencatalogi', 'Harvest review') }}
 			</h1>
 			<p class="harvest-review__lead">
-				{{ t('opencatalogi', 'Harvested datasets that collide with a publication here. You only see publications you may change.') }}
+				{{
+					t(
+						'opencatalogi',
+						'Harvested datasets that collide with a publication here. You only see publications you may change.',
+					)
+				}}
 			</p>
 		</header>
 
@@ -17,9 +22,16 @@
 			{{ error }}
 		</NcNoteCard>
 
-		<NcNoteCard v-if="failed.length > 0" type="error" data-testid="harvest-review-failed">
+		<NcNoteCard
+			v-if="failed.length > 0"
+			type="error"
+			data-testid="harvest-review-failed">
 			<p class="harvest-review__failed-heading">
-				{{ t('opencatalogi', 'Not resolved: {count}', { count: failed.length }) }}
+				{{
+					t('opencatalogi', 'Not resolved: {count}', {
+						count: failed.length,
+					})
+				}}
 			</p>
 			<ul class="harvest-review__failed">
 				<li v-for="item in failed" :key="item.key">
@@ -37,7 +49,11 @@
 				role="region"
 				:aria-label="t('opencatalogi', 'Selection')"
 				data-testid="harvest-review-selection">
-				<strong>{{ t('opencatalogi', 'Selected: {count}', { count: selected.length }) }}</strong>
+				<strong>{{
+					t('opencatalogi', 'Selected: {count}', {
+						count: selected.length,
+					})
+				}}</strong>
 				<NcButton
 					v-for="action in bulkActions"
 					:key="action.id"
@@ -58,39 +74,65 @@
 				data-testid="harvest-review-empty" />
 
 			<div v-else class="harvest-review__table-wrap">
-				<table class="harvest-review__table" data-testid="harvest-review-table">
+				<table
+					class="harvest-review__table"
+					data-testid="harvest-review-table">
 					<thead>
 						<tr>
 							<th scope="col" class="harvest-review__check">
 								<input
 									type="checkbox"
 									:checked="allSelected"
-									:aria-label="t('opencatalogi', 'Select all conflicts')"
-									@change="toggleAll($event.target.checked)">
+									:aria-label="
+										t('opencatalogi', 'Select all conflicts')
+									"
+									@change="toggleAll($event.target.checked)" />
 							</th>
-							<th scope="col">{{ t('opencatalogi', 'Publication') }}</th>
+							<th scope="col">
+								{{ t('opencatalogi', 'Publication') }}
+							</th>
 							<th scope="col">{{ t('opencatalogi', 'Feed') }}</th>
 							<th scope="col">{{ t('opencatalogi', 'Reason') }}</th>
 							<th scope="col">{{ t('opencatalogi', 'Since') }}</th>
-							<th scope="col"><span class="hidden-visually">{{ t('opencatalogi', 'Actions') }}</span></th>
+							<th scope="col">
+								<span class="hidden-visually">{{
+									t('opencatalogi', 'Actions')
+								}}</span>
+							</th>
 						</tr>
 					</thead>
 					<tbody>
-						<tr v-for="row in rows" :key="row.key" :data-testid="'harvest-review-row-' + row.key">
+						<tr
+							v-for="row in rows"
+							:key="row.key"
+							:data-testid="'harvest-review-row-' + row.key">
 							<td class="harvest-review__check">
 								<input
 									v-model="selected"
 									type="checkbox"
 									:value="row.key"
-									:aria-label="t('opencatalogi', 'Select {title}', { title: row.title })">
+									:aria-label="
+										t('opencatalogi', 'Select {title}', {
+											title: row.title,
+										})
+									" />
 							</td>
 							<td>
-								<router-link v-if="row.route" :to="row.route" class="harvest-review__publication">
+								<router-link
+									v-if="row.route"
+									:to="row.route"
+									class="harvest-review__publication">
 									{{ row.title }}
 								</router-link>
-								<span v-else class="harvest-review__publication">{{ row.title }}</span>
+								<span v-else class="harvest-review__publication">{{
+									row.title
+								}}</span>
 								<span class="harvest-review__dataset">
-									{{ t('opencatalogi', 'Dataset: {title}', { title: row.dataset }) }}
+									{{
+										t('opencatalogi', 'Dataset: {title}', {
+											title: row.dataset,
+										})
+									}}
 								</span>
 							</td>
 							<td>{{ row.feed }}</td>
@@ -99,7 +141,10 @@
 								{{ sinceLabel(row.since) }}
 							</td>
 							<td class="harvest-review__decide">
-								<NcButton variant="secondary" :data-testid="'harvest-review-decide-' + row.key" @click="open = row">
+								<NcButton
+									variant="secondary"
+									:data-testid="'harvest-review-decide-' + row.key"
+									@click="open = row">
 									{{ t('opencatalogi', 'Decide') }}
 								</NcButton>
 							</td>
@@ -141,7 +186,13 @@ import {
  */
 export default {
 	name: 'HarvestReview',
-	components: { HarvestConflictModal, NcButton, NcEmptyContent, NcLoadingIcon, NcNoteCard },
+	components: {
+		HarvestConflictModal,
+		NcButton,
+		NcEmptyContent,
+		NcLoadingIcon,
+		NcNoteCard,
+	},
 
 	data() {
 		return {
@@ -160,8 +211,14 @@ export default {
 		bulkActions() {
 			return [
 				{ id: ACTIONS.keep, label: this.t('opencatalogi', 'Keep ours') },
-				{ id: ACTIONS.harvested, label: this.t('opencatalogi', 'Use the harvested version') },
-				{ id: ACTIONS.drop, label: this.t('opencatalogi', 'Drop the harvested version') },
+				{
+					id: ACTIONS.harvested,
+					label: this.t('opencatalogi', 'Use the harvested version'),
+				},
+				{
+					id: ACTIONS.drop,
+					label: this.t('opencatalogi', 'Drop the harvested version'),
+				},
 			]
 		},
 
@@ -190,12 +247,18 @@ export default {
 					Promise.all(sources.map((source) => fetchConflicts(source.id))),
 					fetchCatalogSlugs(),
 				])
-				const conflicts = new Map(sources.map((source, i) => [String(source.id), lists[i]]))
+				const conflicts = new Map(
+					sources.map((source, i) => [String(source.id), lists[i]]),
+				)
 				const pending = []
 				sources.forEach((source, i) => {
 					for (const record of lists[i]) {
 						if (record.objectUuid) {
-							pending.push(fetchLocalObject(source, record.objectUuid).then((object) => [record.objectUuid, object]))
+							pending.push(
+								fetchLocalObject(source, record.objectUuid).then(
+									(object) => [record.objectUuid, object],
+								),
+							)
 						}
 					}
 				})
@@ -203,7 +266,10 @@ export default {
 				this.rows = reviewRows(sources, conflicts, locals, slugs)
 				this.selected = []
 			} catch {
-				this.error = this.t('opencatalogi', 'The conflicts could not be loaded. Try again later.')
+				this.error = this.t(
+					'opencatalogi',
+					'The conflicts could not be loaded. Try again later.',
+				)
 				this.rows = []
 			} finally {
 				this.loading = false
@@ -219,8 +285,15 @@ export default {
 		 */
 		reasonLabel(reason) {
 			const labels = {
-				'local-edited': this.t('opencatalogi', 'Someone edited the publication here'),
-				'pre-existing-claim': this.t('opencatalogi', 'A publication here already claims this dataset'),
+				'local-edited': this.t(
+					'opencatalogi',
+					'Someone edited the publication here',
+				),
+
+				'pre-existing-claim': this.t(
+					'opencatalogi',
+					'A publication here already claims this dataset',
+				),
 			}
 			return labels[reason] ?? (reason || '')
 		},
@@ -237,7 +310,12 @@ export default {
 			if (!date || Number.isNaN(date.getTime())) {
 				return ''
 			}
-			return date.toLocaleString(undefined, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
+			return date.toLocaleString(undefined, {
+				day: 'numeric',
+				month: 'short',
+				hour: '2-digit',
+				minute: '2-digit',
+			})
 		},
 
 		/**
@@ -282,7 +360,14 @@ export default {
 				const titles = new Map(chosen.map((row) => [row.key, row.title]))
 				this.failed = outcome.failed.map((item) => ({
 					key: item.key,
-					line: titles.get(item.key) + ': ' + (item.error || this.t('opencatalogi', 'The decision could not be saved')),
+					line:
+						titles.get(item.key)
+						+ ': '
+						+ (item.error
+							|| this.t(
+								'opencatalogi',
+								'The decision could not be saved',
+							)),
 				}))
 				this.dropRows(outcome.settled)
 			} finally {

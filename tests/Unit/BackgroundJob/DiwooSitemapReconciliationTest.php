@@ -100,9 +100,9 @@ class DiwooSitemapReconciliationTest extends TestCase {
 	 *
 	 * @return DiwooSitemapReconciliation
 	 */
-	private function job(array|\Throwable $register, XMLResponse $index, array $pages = []): DiwooSitemapReconciliation {
+	private function job(array|\Throwable $register, XMLResponse $index, array $pages = [], ?array $catalogs = null): DiwooSitemapReconciliation {
 		$readiness = $this->createMock(WooReadinessService::class);
-		$readiness->method('getWooEnabledCatalogs')->willReturn([['slug' => 'woo'], ['slug' => '']]);
+		$readiness->method('getWooEnabledCatalogs')->willReturn($catalogs ?? [['slug' => 'woo'], ['slug' => '']]);
 
 		$sitemaps = $this->createMock(SitemapService::class);
 		$sitemaps->method('sitemapFiles')->willReturn([self::CATEGORY => 'Jaarplannen en jaarverslagen']);
@@ -244,5 +244,47 @@ class DiwooSitemapReconciliationTest extends TestCase {
 		$info = (string)file_get_contents(__DIR__ . '/../../../appinfo/info.xml');
 
 		$this->assertStringContainsString('<job>' . DiwooSitemapReconciliation::class . '</job>', $info);
+	}
+
+	public function testAnIndexPageWithoutANumberIsIncomplete(): void {
+		$register = ['publications' => 1, 'locations' => ['https://example.com/a.pdf']];
+		$results = $this->runJob($this->job($register, self::index([0])));
+
+		$this->assertFalse($results[0]['complete']);
+		$this->assertSame(
+			'the sitemap index names a page without a number: https://example.com/apps/opencatalogi/api/woo/sitemaps/' . self::CATEGORY . '?page=0',
+			$results[0]['reason']
+		);
+		$this->assertSame([], $this->raised);
+	}
+
+	public function testAnUnreadableSitemapPageIsIncomplete(): void {
+		$garbled = $this->createMock(XMLResponse::class);
+		$garbled->method('getStatus')->willReturn(200);
+		$garbled->method('render')->willReturn('<urlset><url>');
+		$register = ['publications' => 1, 'locations' => ['https://example.com/a.pdf']];
+		$results = $this->runJob($this->job($register, self::index([1]), [1 => $garbled]));
+
+		$this->assertFalse($results[0]['complete']);
+		$this->assertSame('sitemap page 1 is not readable XML', $results[0]['reason']);
+	}
+
+	public function testCatalogueEntitiesAreReconciledBySlug(): void {
+		$entity = new class {
+			public function __construct(public mixed $slug = 'woo') {
+			}
+
+			public function getSlug(): mixed {
+				return $this->slug;
+			}
+		};
+		$register = ['publications' => 1, 'locations' => ['https://example.com/a.pdf']];
+		$job = $this->job($register, self::index([1]), [1 => self::page(['https://example.com/a.pdf'])], [$entity, new $entity(null), 42]);
+
+		$results = $this->runJob($job);
+
+		$this->assertCount(1, $results);
+		$this->assertSame('woo', $results[0]['catalog']);
+		$this->assertTrue($results[0]['complete']);
 	}
 }

@@ -3,7 +3,7 @@
   - SPDX-License-Identifier: EUPL-1.2
 -->
 <template>
-	<NcDialog
+	<CnDialog
 		:open="open"
 		:name="t('opencatalogi', 'Delete permanently')"
 		data-testid="delete-draft-dialog"
@@ -43,11 +43,12 @@
 				{{ t('opencatalogi', 'Delete permanently') }}
 			</NcButton>
 		</template>
-	</NcDialog>
+	</CnDialog>
 </template>
 
 <script>
-import { NcButton, NcDialog, NcLoadingIcon } from '@nextcloud/vue'
+import { CnDialog } from '@conduction/nextcloud-vue'
+import { NcButton, NcLoadingIcon } from '@nextcloud/vue'
 
 /**
  * Asks to confirm that a draft, or a publication in review, that was never
@@ -59,7 +60,7 @@ import { NcButton, NcDialog, NcLoadingIcon } from '@nextcloud/vue'
  */
 export default {
 	name: 'DeleteDraftPermanentlyDialog',
-	components: { NcButton, NcDialog, NcLoadingIcon },
+	components: { NcButton, CnDialog, NcLoadingIcon },
 
 	props: {
 		open: { type: Boolean, default: false },

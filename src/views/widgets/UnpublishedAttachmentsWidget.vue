@@ -16,8 +16,7 @@ import { translate as t } from '@nextcloud/l10n'
 		rowIcon="FileOutline"
 		@rowClick="onRowClick">
 		<template #empty>
-			<NcEmptyContent
-				:title="t('opencatalogi', 'No unpublished documents')">
+			<NcEmptyContent :title="t('opencatalogi', 'No unpublished documents')">
 				<template #icon>
 					<FolderIcon />
 				</template>
@@ -33,7 +32,11 @@ import { NcEmptyContent } from '@nextcloud/vue'
 import FileOutline from 'vue-material-design-icons/FileOutline.vue'
 // Icons
 import FolderIcon from 'vue-material-design-icons/Folder.vue'
-import { documentRow, fetchUnpublished, publicationUrl } from './unpublishedOverview.js'
+import {
+	documentRow,
+	fetchUnpublished,
+	publicationUrl,
+} from './unpublishedOverview.js'
 import { LIST_WIDGET_OPTIONS, navigateTo } from './widgetTable.js'
 
 // The row's leading icon renders through CnDataTable's shared CnIcon
@@ -104,4 +107,3 @@ export default {
 	},
 }
 </script>
-

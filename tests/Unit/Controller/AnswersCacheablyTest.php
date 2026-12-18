@@ -161,6 +161,26 @@ class AnswersCacheablyTest extends TestCase {
 	}
 
 	/**
+	 * An If-None-Match that names only other tags answers the full body with its tag.
+	 */
+	public function testANonMatchingIfNoneMatchAnswersTheBody(): void {
+		$response = $this->host(signedIn: false, ifNoneMatch: 'W/"stale", "older"')->answer(new JSONResponse(['a' => 1]));
+
+		$this->assertSame(Http::STATUS_OK, $response->getStatus());
+		$this->assertSame(['a' => 1], $response->getData());
+		$this->assertMatchesRegularExpression('/^W\/"[0-9a-f]{40}"$/', $response->getHeaders()['ETag']);
+	}
+
+	/**
+	 * A wildcard If-None-Match matches any answer.
+	 */
+	public function testAWildcardIfNoneMatchAnswers304(): void {
+		$response = $this->host(signedIn: false, ifNoneMatch: '*')->answer(new JSONResponse(['a' => 1]));
+
+		$this->assertSame(Http::STATUS_NOT_MODIFIED, $response->getStatus());
+	}
+
+	/**
 	 * A signed-in caller gets private, no-store and no tag (REQ-PAC-002).
 	 */
 	public function testASignedInAnswerIsPrivateWithoutEtag(): void {

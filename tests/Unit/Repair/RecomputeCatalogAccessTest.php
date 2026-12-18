@@ -72,4 +72,8 @@ class RecomputeCatalogAccessTest extends TestCase {
 		(new RecomputeCatalogAccess($apps, $access))->run($output);
 
 	}//end testSchemasThatCouldNotBeWrittenAreReported()
+
+	public function testTheStepNamesWhatItDoes(): void {
+		$this->assertSame('Write the staff access of the catalogues onto the schemas they cover', (new RecomputeCatalogAccess($this->createMock(IAppManager::class), $this->createMock(CatalogAccessServiceInterface::class)))->getName());
+	}//end testTheStepNamesWhatItDoes()
 }//end class

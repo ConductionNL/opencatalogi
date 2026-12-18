@@ -28,6 +28,7 @@ namespace Unit\Controller;
 
 require_once __DIR__ . '/../Service/Publication/TermRollFixture.php';
 
+use OCA\OpenCatalogi\Controller\CallerRights;
 use OCA\OpenCatalogi\Controller\InspectionController;
 use OCA\OpenCatalogi\Controller\InspectionRecords;
 use OCA\OpenCatalogi\Controller\RegisterAccess;
@@ -115,11 +116,11 @@ class InspectionControllerTest extends TestCase {
 			$this->request,
 			$this->config,
 			$this->l10n,
-			$this->userSession,
+			new CallerRights(userSession: $this->userSession, capabilities: new \Unit\Support\AllowingCapabilityRights()),
 			new InspectionRecords(
 				new InspectionService($this->termRoll()),
 				new RegisterAccess(new OpenRegisterLookup($this->container, $this->createMock(IAppManager::class)), $this->objects)
-			), capabilities: new \Unit\Support\AllowingCapabilityRights()
+			)
 		);
 
 	}//end setUp()
@@ -605,11 +606,11 @@ class InspectionControllerTest extends TestCase {
 			$this->request,
 			$this->config,
 			$this->l10n,
-			$this->userSession,
+			new CallerRights(userSession: $this->userSession, capabilities: new \Unit\Support\AllowingCapabilityRights()),
 			new InspectionRecords(
 				new InspectionService($this->termRoll(engineAvailable: false)),
 				new RegisterAccess(new OpenRegisterLookup($this->container, $this->createMock(IAppManager::class)), $this->objects)
-			), capabilities: new \Unit\Support\AllowingCapabilityRights()
+			)
 		);
 
 		$response = $controller->open();
@@ -835,12 +836,11 @@ class InspectionControllerTest extends TestCase {
 			$this->request,
 			$this->config,
 			$this->l10n,
-			$this->userSession,
+			new CallerRights(userSession: $this->userSession, capabilities: $rights),
 			new InspectionRecords(
 				new InspectionService($this->termRoll()),
 				new RegisterAccess(new OpenRegisterLookup($this->container, $this->createMock(IAppManager::class)), $this->objects)
-			),
-			capabilities: $rights
+			)
 		);
 
 	}//end controllerWith()

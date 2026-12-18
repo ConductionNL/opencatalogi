@@ -82,6 +82,8 @@ class PublishedTableEditControllerTest extends TestCase {
 
 	private PublishedTableServiceInterface&MockObject $tables;
 
+	private \OCA\OpenCatalogi\Service\Table\PublishedTableListing&MockObject $listing;
+
 	private PublicationRights&MockObject $rights;
 
 	private IUserSession&MockObject $session;
@@ -98,6 +100,8 @@ class PublishedTableEditControllerTest extends TestCase {
 	protected function setUp(): void {
 		$this->request = $this->createMock(IRequest::class);
 		$this->tables = $this->createMock(PublishedTableServiceInterface::class);
+		$this->listing = $this->createMock(\OCA\OpenCatalogi\Service\Table\PublishedTableListing::class);
+		$this->tables->method('getListing')->willReturn($this->listing);
 		$this->rights = $this->createMock(PublicationRights::class);
 		$this->session = $this->createMock(IUserSession::class);
 		$this->session->method('getUser')->willReturn($this->createMock(IUser::class));
@@ -134,7 +138,7 @@ class PublishedTableEditControllerTest extends TestCase {
 	 */
 	public function testAnEditorListsTheTables(): void {
 		$this->rights->method('mayUpdate')->with($this->publication)->willReturn(true);
-		$this->tables->expects($this->once())->method('tablesFor')->with('p1')->willReturn([self::TABLE]);
+		$this->listing->expects($this->once())->method('tablesFor')->with('p1')->willReturn([self::TABLE]);
 
 		$response = $this->controller()->index(id: 'p1');
 
@@ -154,9 +158,9 @@ class PublishedTableEditControllerTest extends TestCase {
 	 * @return void
 	 */
 	public function testEveryActionNeedsTheUpdateRight(): void {
-		$this->tables->expects($this->never())->method('tablesFor');
+		$this->listing->expects($this->never())->method('tablesFor');
 		$this->tables->expects($this->never())->method('publishAttachment');
-		$this->tables->expects($this->never())->method('updateDictionary');
+		$this->listing->expects($this->never())->method('updateDictionary');
 
 		$this->rights->method('mayUpdate')->willReturn(false);
 		$this->assertSame(403, $this->controller()->index(id: 'p1')->getStatus());
@@ -229,7 +233,7 @@ class PublishedTableEditControllerTest extends TestCase {
 		$columns = [['name' => 'toestellen', 'description' => 'Number of play devices on the site']];
 		$this->request->method('getParam')->with('columns', [])->willReturn($columns);
 		$dictionary = [['name' => 'toestellen', 'title' => 'toestellen', 'description' => 'Number of play devices on the site', 'type' => 'integer']];
-		$this->tables->expects($this->once())->method('updateDictionary')->with(self::TABLE, $columns)->willReturn($dictionary);
+		$this->listing->expects($this->once())->method('updateDictionary')->with(self::TABLE, $columns)->willReturn($dictionary);
 
 		$response = $this->controller()->updateDictionary(id: 'p1', tableId: 't1');
 
@@ -251,7 +255,7 @@ class PublishedTableEditControllerTest extends TestCase {
 			self::TABLE
 		);
 		$this->request->method('getParam')->willReturnOnConsecutiveCalls('not a list', [['name' => 'kleur']]);
-		$this->tables->method('updateDictionary')->willThrowException(new InvalidArgumentException('This table has no column named kleur.'));
+		$this->listing->method('updateDictionary')->willThrowException(new InvalidArgumentException('This table has no column named kleur.'));
 
 		$this->assertSame(404, $this->controller()->updateDictionary(id: 'p1', tableId: 't1')->getStatus());
 		$this->assertSame(404, $this->controller()->updateDictionary(id: 'p1', tableId: 't1')->getStatus());

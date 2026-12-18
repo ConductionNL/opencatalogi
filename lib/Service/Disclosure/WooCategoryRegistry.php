@@ -42,6 +42,7 @@
 
 namespace OCA\OpenCatalogi\Service\Disclosure;
 
+use OCA\OpenCatalogi\Contract\CategorySchemaDeclarationsInterface;
 use OCA\OpenCatalogi\Contract\InformationCategoryRegistryInterface;
 use OCA\OpenCatalogi\Service\SettingsService;
 use OCA\OpenCatalogi\Service\TooiVocabularyService;
@@ -50,9 +51,14 @@ use Psr\Log\LoggerInterface;
 /**
  * The information categories a sitemap, a robots.txt and the editor are built from.
  *
+ * Both mayDeclare() and mayDeclareAny() answer from the stored categories this class
+ * already reads and memoises; a separate class would search them a second time per request.
+ *
+ * @SuppressWarnings(PHPMD.TooManyPublicMethods)
+ *
  * @spec openspec/specs/woo-compliance/spec.md
  */
-class WooCategoryRegistry implements InformationCategoryRegistryInterface {
+class WooCategoryRegistry implements InformationCategoryRegistryInterface, CategorySchemaDeclarationsInterface {
 
 	/**
 	 * The schema an operator adds a local information category to.
@@ -125,18 +131,41 @@ class WooCategoryRegistry implements InformationCategoryRegistryInterface {
 	private array $refused = [];
 
 	/**
+	 * Per-request cache of the stored (local) category objects, as arrays.
+	 *
+	 * @var array<int, array<string, mixed>>|null
+	 */
+	private ?array $stored = null;
+
+	/**
+	 * Per-request cache of the schema slugs the stored categories name.
+	 *
+	 * @var array<int, string>|null
+	 */
+	private ?array $storedSlugs = null;
+
+	/**
+	 * The id of the category schema the stored categories were read from, once a search succeeded.
+	 *
+	 * @var string|null
+	 */
+	private ?string $storedSchemaId = null;
+
+	/**
 	 * Constructor for WooCategoryRegistry.
 	 *
 	 * @param TooiVocabularyService $tooiVocabulary The waardelijst resolver, which reads the 18 from the vocabulary register.
 	 * @param SettingsService $settingsService The settings service, used to reach OpenRegister.
 	 * @param LoggerInterface $logger The logger, which records every refused local category.
 	 * @param LocalCategoryAdmission $admission The decision about one stored category.
+	 * @param StoredCategorySchemaSlugs|null $slugCache Keeps the stored categories' schema slugs across requests; none keeps them per request only.
 	 */
 	public function __construct(
 		private readonly TooiVocabularyService $tooiVocabulary,
 		private readonly SettingsService $settingsService,
 		private readonly LoggerInterface $logger,
 		private readonly LocalCategoryAdmission $admission,
+		private readonly ?StoredCategorySchemaSlugs $slugCache = null,
 	) {
 
 	}//end __construct()
@@ -303,6 +332,76 @@ class WooCategoryRegistry implements InformationCategoryRegistryInterface {
 	}//end schemasFor()
 
 	/**
+	 * False when no stored category names the schema, so no category declares it.
+	 *
+	 * A waardelijst member declares no schema (bundled() gives each `schemas: []`), so
+	 * only a stored category can. This reads the stored categories alone, not the
+	 * vocabulary register: a publication create asks this for every new object.
+	 *
+	 * @param string $schemaSlug The schema slug.
+	 *
+	 * @return bool Whether a category may declare the schema.
+	 *
+	 * @spec openspec/changes/archive/2026-12-07-woo-metadata-suggestions/specs/woo-metadata-suggestions/spec.md#requirement-a-field-with-one-lawful-value-for-this-officer-fills-itself-req-wms-004
+	 */
+	public function mayDeclare(string $schemaSlug): bool {
+		// The slugs are trimmed and non-empty, as the admission keeps them, so '' is never declared.
+		return in_array($schemaSlug, $this->storedSchemaSlugs(), true) === true;
+	}//end mayDeclare()
+
+	/**
+	 * False when no stored category names any schema, so no category declares one.
+	 *
+	 * The same reasoning as mayDeclare(), for every schema at once: only a stored
+	 * category with a non-empty slug in its `schemas` can declare a schema.
+	 *
+	 * @return bool Whether some category may declare a schema.
+	 *
+	 * @spec openspec/specs/woo-compliance/spec.md#requirement-a-category-names-the-schemas-its-sitemap-lists-req-wic-003
+	 */
+	public function mayDeclareAny(): bool {
+		return $this->storedSchemaSlugs() !== [];
+	}//end mayDeclareAny()
+
+	/**
+	 * The trimmed, non-empty schema slugs the stored categories name.
+	 *
+	 * Kept across requests by StoredCategorySchemaSlugs, which a write to the
+	 * category schema forgets: a publication create then searches no categories.
+	 * Only a successful search is kept, so a register that cannot be read is asked again.
+	 *
+	 * @return array<int, string> The slugs.
+	 *
+	 * @spec openspec/specs/woo-compliance/spec.md#requirement-a-category-names-the-schemas-its-sitemap-lists-req-wic-003
+	 */
+	private function storedSchemaSlugs(): array {
+		return $this->storedSlugs ??= ($this->slugCache?->get() ?? $this->searchedSchemaSlugs());
+	}//end storedSchemaSlugs()
+
+	/**
+	 * The schema slugs the stored categories name, searched now and kept for later requests.
+	 *
+	 * @return array<int, string> The slugs.
+	 *
+	 * @spec openspec/specs/woo-compliance/spec.md#requirement-a-category-names-the-schemas-its-sitemap-lists-req-wic-003
+	 */
+	private function searchedSchemaSlugs(): array {
+		$slugs = [];
+		foreach ($this->storedCategories() as $stored) {
+			foreach ((array)($stored['schemas'] ?? []) as $slug) {
+				if (is_string($slug) === true && trim($slug) !== '') {
+					$slugs[] = trim($slug);
+				}
+			}
+		}
+
+		// Only a successful search is kept; storedSchemaId stays null otherwise.
+		$this->slugCache?->put(schemaId: $this->storedSchemaId, slugs: $slugs);
+
+		return $slugs;
+	}//end searchedSchemaSlugs()
+
+	/**
 	 * The waardelijst member a stored category value publishes as.
 	 *
 	 * Tries the waardelijst resolver first, so a code, a label, a bare `c_…` id and
@@ -440,37 +539,79 @@ class WooCategoryRegistry implements InformationCategoryRegistryInterface {
 	 * it answered no category however many an operator had added.
 	 *
 	 * @spec openspec/changes/archive/2026-11-29-woo-value-lists-on-the-concept-register/specs/woo-compliance/spec.md#requirement-the-woo-information-categories-are-audited-data-not-a-constant-req-wvc-005
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	private function storedCategories(): array {
+		if ($this->stored !== null) {
+			return $this->stored;
+		}
+
 		try {
-			$objectService = $this->settingsService->getObjectService();
-			$schemaMapper = $this->settingsService->getSchemaMapper();
-			if ($objectService === null || $schemaMapper === null) {
-				return [];
-			}
-
-			// No null guard on the result: OpenRegister's SchemaMapper::find() returns a
-			// non-nullable Schema and throws DoesNotExistException when the schema has
-			// not been imported. The catch below is what answers that case, and a
-			// `=== null` guard here is dead code that reads as if it were the handler.
-			$schema = $schemaMapper->find(self::SCHEMA_SLUG, _rbac: false, _multitenancy: false);
-
-			$found = $objectService->searchObjectsPaginated(
-				query: ['@self' => ['register' => self::REGISTER_SLUG, 'schema' => $schema->getId()], '_limit' => 500],
-				_rbac: false,
-				_multitenancy: false
-			);
+			$found = $this->searchStoredCategories();
 		} catch (\Throwable $e) {
 			$this->logger->debug(
 				'OpenCatalogi could not read the local information categories: ' . $e->getMessage(),
 				['app' => 'opencatalogi']
 			);
 
-			return [];
-		}//end try
+			$this->stored = [];
+			return $this->stored;
+		}
 
+		$this->stored = $this->asRows(results: ($found['results'] ?? []));
+
+		return $this->stored;
+	}//end storedCategories()
+
+	/**
+	 * Search the local information categories, or answer no results when OpenRegister is absent.
+	 *
+	 * No null guard on the schema: OpenRegister's SchemaMapper::find() returns a
+	 * non-nullable Schema and throws DoesNotExistException when the schema has
+	 * not been imported; the caller's catch answers that case.
+	 *
+	 * @return array<string, mixed> The search answer.
+	 *
+	 * @throws \Throwable When the schema or the objects cannot be read.
+	 *
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
+	 */
+	private function searchStoredCategories(): array {
+		$objectService = $this->settingsService->getObjectService();
+		$schemaMapper  = $this->settingsService->getSchemaMapper();
+		if ($objectService === null || $schemaMapper === null) {
+			return ['results' => []];
+		}
+
+		$schema = $schemaMapper->find(self::SCHEMA_SLUG, _rbac: false, _multitenancy: false);
+		// The register by numeric id: handed the slug, OpenRegister's search resolves it
+		// again and logs a warning on every publication create. The register mapper keeps
+		// the register for the request, so this costs no extra query; the rows are the same.
+		$registerMapper = $this->settingsService->getRegisterMapper();
+		$register = ($registerMapper?->find(self::REGISTER_SLUG, _rbac: false, _multitenancy: false)->getId() ?? self::REGISTER_SLUG);
+
+		$found = $objectService->searchObjectsPaginated(
+			query: ['@self' => ['register' => $register, 'schema' => $schema->getId()], '_limit' => 500],
+			_rbac: false,
+			_multitenancy: false
+		);
+		$this->storedSchemaId = (string)$schema->getId();
+
+		return $found;
+	}//end searchStoredCategories()
+
+	/**
+	 * The listed objects as plain arrays: an entity through jsonSerialize(), anything else cast.
+	 *
+	 * @param iterable<mixed> $results The listed objects.
+	 *
+	 * @return array<int, array<string, mixed>> The rows.
+	 *
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
+	 */
+	private function asRows(iterable $results): array {
 		$rows = [];
-		foreach (($found['results'] ?? []) as $row) {
+		foreach ($results as $row) {
 			if (is_object($row) === true && method_exists($row, 'jsonSerialize') === true) {
 				$rows[] = (array)$row->jsonSerialize();
 				continue;
@@ -480,6 +621,6 @@ class WooCategoryRegistry implements InformationCategoryRegistryInterface {
 		}
 
 		return $rows;
-	}//end storedCategories()
+	}//end asRows()
 
 }//end class

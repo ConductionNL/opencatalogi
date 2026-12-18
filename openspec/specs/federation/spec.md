@@ -17,7 +17,6 @@ audit_ref: .claude/audit-2026-05-03/04-hardcoded.md
 
 ## Purpose
 
-@e2e exclude pure API/backend spec — all scenarios test server-side federation
 aggregation logic (async Guzzle HTTP, facet merging, result sorting) with no
 browser-observable UI surface; covered by Newman API tests instead.
 
@@ -52,6 +51,7 @@ this path is deprecated.
 `BroadcastWebhookTest`)
 
 #### Scenario: enqueue replaces synchronous dispatch
+<!-- @e2e exclude BroadcastService delegation to OpenRegister webhooks, server plumbing -->
 - **GIVEN** an OC instance whose OpenRegister delivers per target
 - **AND** a target URL that passes the pre-flight SSRF guard
 - **WHEN** `BroadcastService::enqueueBroadcast($url, $directoryUrl)` is called
@@ -61,6 +61,7 @@ this path is deprecated.
 - **AND** nothing is posted by the app itself
 
 #### Scenario: pre-flight SSRF guard short-circuits before delegation
+<!-- @e2e exclude BroadcastService delegation to OpenRegister webhooks, server plumbing -->
 - **GIVEN** a target URL pointing at a metadata IP or an unallowlisted private
   IP
 - **WHEN** `enqueueBroadcast` is called
@@ -81,11 +82,13 @@ dev/test exceptions.
 `::testEnqueueBroadcastLetsAnAllowlistedDevHostThroughOnHttp`)
 
 #### Scenario: allowlist permits dev http hosts
+<!-- @e2e exclude outbound-URL guard inside the broadcast service, a security property with no page -->
 - **GIVEN** `local_federation_hosts` includes `nc-fed-1,nc-fed-2`
 - **WHEN** `enqueueBroadcast("http://nc-fed-2/...", ...)` is called
 - **THEN** pre-flight succeeds even though the scheme is http
 
 #### Scenario: scheme/host rejection happens locally
+<!-- @e2e exclude outbound-URL guard inside the broadcast service, a security property with no page -->
 - **GIVEN** no allowlist override matches the URL
 - **WHEN** `enqueueBroadcast("http://example.org/...", ...)` is called
 - **THEN** pre-flight rejects with the existing SSRF error
@@ -102,6 +105,7 @@ values MUST be governed by the retry policy of the `Webhook` row used for
 `BroadcastServiceTest::testNoAppLocalRetrySettingsRemain`)
 
 #### Scenario: legacy constants are removed
+<!-- @e2e exclude source-code property of BroadcastService.php, not observable in a page -->
 - **GIVEN** the source after this change
 - **WHEN** `lib/Service/BroadcastService.php` is read
 - **THEN** none of `DEFAULT_MAX_RETRIES`, `MAX_RETRY_WALL_SECONDS`,
@@ -120,11 +124,19 @@ admins via `GET /api/federation/broadcasts` and a settings UI surface: the
 **Priority:** Must **Status:** Implemented (`FederationBroadcastsController`,
 `Broadcast\BroadcastStatus`, `src/views/settings/FederationBroadcastsView.vue`;
 tests `FederationBroadcastsControllerTest`, `BroadcastStatusTest`,
-`FederationBroadcastsView.spec.js`. The Newman dead-letter phase is not
-written: the federation compose's peers are dev-allowlisted http hosts, which
-stay on direct delivery, so OpenRegister logs no broadcast row for them.)
+`FederationBroadcastsView.spec.js`. The Newman dead-letter phase is
+`tests/federation/broadcast-delivery.postman_collection.json`, run by
+`run-federation-tests.sh` as Phase 11: the rig sets `local_federation_delegate`,
+which counts only while the dev allowlist is set and hands the allowlisted
+peers to OpenRegister on a broadcast row that allows private targets
+(`FederationHostPolicy::delegatesAllowlistedHosts()`, `FederationHostPolicyTest`,
+`BroadcastDelegationTest`, `BroadcastWebhookTest`). Green on the docker rig
+since 5 Dec 2026, with OpenRegister #11934 (a refused connection is retried,
+a retried row is not sent again): the closed-port peer logs attempts 1, 2 and
+3 and then reads as a dead letter.)
 
 #### Scenario: dead-letter row is admin-visible
+<!-- @e2e exclude HTTP contract of GET /api/federation/broadcasts incl. 403; API only -->
 - **GIVEN** an unreachable peer URL has been broadcast to and OR's retry
   policy has been exhausted
 - **WHEN** an admin requests `GET /api/federation/broadcasts`
@@ -134,6 +146,7 @@ stay on direct delivery, so OpenRegister logs no broadcast row for them.)
   OC-local table
 
 #### Scenario: non-admin is rejected
+<!-- @e2e exclude HTTP contract of GET /api/federation/broadcasts incl. 403; API only -->
 - **GIVEN** a non-admin authenticated user
 - **WHEN** they request `GET /api/federation/broadcasts`
 - **THEN** the response is `403` and no broadcast data leaks
@@ -147,6 +160,7 @@ merged pagination. Federated results are obtained by calling OR's
 **Priority:** Must **Status:** Implemented
 
 #### Scenario: list publications across sources
+<!-- @e2e exclude federated public API aggregation across remote instances (external systems); no page -->
 
 - **GIVEN** local catalogs and one or more federated instances are configured,
 - **WHEN** a client requests the publication list,
@@ -159,6 +173,7 @@ The system MUST retrieve a single publication by ID from either a local catalog 
 **Priority:** Must **Status:** Implemented
 
 #### Scenario: retrieve a single publication
+<!-- @e2e exclude federated public API lookup across remote instances (external systems); no page -->
 
 - **GIVEN** a publication ID that exists locally or on a federated instance,
 - **WHEN** a client requests that publication,
@@ -171,6 +186,7 @@ The system MUST retrieve a publication's outgoing relations (uses), resolving re
 **Priority:** Must **Status:** Implemented
 
 #### Scenario: retrieve outgoing relations
+<!-- @e2e exclude federated public API relations across remote instances (external systems); no page -->
 
 - **GIVEN** a publication that references other publications,
 - **WHEN** a client requests its outgoing relations,
@@ -183,6 +199,7 @@ The system MUST retrieve a publication's incoming relations (used-by), resolving
 **Priority:** Must **Status:** Implemented
 
 #### Scenario: retrieve incoming relations
+<!-- @e2e exclude federated public API relations across remote instances (external systems); no page -->
 
 - **GIVEN** a publication referenced by other publications,
 - **WHEN** a client requests its incoming relations,
@@ -195,6 +212,7 @@ The system MUST retrieve a publication's attachments from either a local catalog
 **Priority:** Must **Status:** Implemented
 
 #### Scenario: retrieve attachments
+<!-- @e2e exclude federated public API attachments from remote instances (external systems); no page -->
 
 - **GIVEN** a publication with attachments held locally or on a federated instance,
 - **WHEN** a client requests its attachments,
@@ -207,6 +225,7 @@ The system MUST allow downloading a publication's files from either a local cata
 **Priority:** Must **Status:** Implemented
 
 #### Scenario: download a federated file
+<!-- @e2e exclude federated file streaming from remote instances (external systems); no page -->
 
 - **GIVEN** a publication file held on a local or federated source,
 - **WHEN** a client requests the download,
@@ -220,6 +239,7 @@ All federation endpoints MUST be public (`@PublicPage`, `@NoCSRFRequired`,
 **Priority:** Must **Status:** Implemented
 
 #### Scenario: anonymous access to federation endpoints
+<!-- @e2e exclude anonymous HTTP access to federation endpoints, an API authorization contract -->
 
 - **GIVEN** an unauthenticated client,
 - **WHEN** it calls any federation endpoint,
@@ -232,6 +252,7 @@ Federation aggregation SHOULD use async HTTP requests (GuzzleHttp promises) to r
 **Priority:** Should **Status:** Implemented
 
 #### Scenario: parallel aggregation across directories
+<!-- @e2e exclude parallel async HTTP fan-out on the server, a timing property not observable in a page -->
 
 - **GIVEN** multiple remote directories are configured,
 - **WHEN** a federated query runs,
@@ -244,6 +265,7 @@ Directory listings MUST provide the directory URLs used to reach remote OpenCata
 **Priority:** Must **Status:** Implemented
 
 #### Scenario: directory listing exposes remote URLs
+<!-- @e2e exclude HTTP contract of the directory listing read by remote instances; no page -->
 
 - **GIVEN** remote instances are registered in the directory,
 - **WHEN** a client reads a directory listing,
@@ -256,6 +278,7 @@ Listings whose `integrationLevel` is `"search"` MUST be included in the federate
 **Priority:** Should **Status:** Implemented
 
 #### Scenario: search-level listing participates in federated search
+<!-- @e2e exclude server-side federated search fan-out to remote instances (external systems) -->
 
 - **GIVEN** a listing with `integrationLevel: "search"`,
 - **WHEN** a federated search runs,
@@ -268,6 +291,7 @@ Merged federated results MUST be sorted by relevance score (`_score`) in descend
 **Priority:** Should **Status:** Implemented
 
 #### Scenario: merged results ordered by score
+<!-- @e2e exclude server-side merge order of federated results from remote instances (external systems) -->
 
 - **GIVEN** results returned from multiple sources with `_score` values,
 - **WHEN** the results are merged,
@@ -281,6 +305,7 @@ All federation publication endpoints MUST have corresponding routes in
 **Priority:** Must **Status:** Implemented
 
 #### Scenario: federation endpoints are routed
+<!-- @e2e exclude route table in appinfo/routes.php, not observable in a page -->
 
 - **GIVEN** the documented federation publication endpoints,
 - **WHEN** the app's routes are loaded,
@@ -297,12 +322,14 @@ so its catalogues appear as listings.
 **Priority:** Should **Status:** Implemented
 
 #### Scenario: a known directory learns about this installation
+<!-- @e2e exclude background broadcast job posting to a remote directory (external system) -->
 
 - **GIVEN** an installation with one known remote directory
 - **WHEN** the broadcast job runs
 - **THEN** the remote directory MUST receive a POST on `/api/directory` naming this installation's directory address
 
 #### Scenario: no broadcast to itself
+<!-- @e2e exclude background broadcast job posting to a remote directory (external system) -->
 
 - **GIVEN** the list of known directories contains this installation's own address
 - **WHEN** the broadcast job runs
@@ -325,6 +352,7 @@ directories MUST only be allowed when an administrator switches on
 - **THEN** the request MUST be refused and no listing MUST be created
 
 #### Scenario: an allowlisted development host is accepted
+<!-- @e2e exclude needs a reachable second instance on the allowlisted host (external system) -->
 
 - **GIVEN** `local_federation_hosts` names the host `fed2.local`
 - **WHEN** an administrator adds the directory `http://fed2.local/apps/opencatalogi/api/directory`
@@ -357,6 +385,7 @@ address MUST get these catalogues as listings.
 Selecting a publication of another organisation in the federated search SHALL open a page inside this app with the publication's title, summary, description, organisation, publication date and source instance. It SHALL NOT open a new browser tab.
 
 #### Scenario: A reader opens a neighbouring municipality's decision
+<!-- @e2e exclude needs a second, federated OpenCatalogi instance as the source (external system) -->
 
 - **GIVEN** a federated search result from another instance
 - **WHEN** a signed-in user selects it on the Search page
@@ -368,12 +397,14 @@ Selecting a publication of another organisation in the federated search SHALL op
 `GET /api/federation/publications/{id}/attachments` SHALL return the local attachments for a local publication and the source instance's attachments for a remote one, read from the source at the time of the request. Each remote attachment SHALL keep the source's download URL. The call to the source SHALL pass the outbound URL guard and SHALL ask the source not to aggregate further.
 
 #### Scenario: Attachments of a remote publication
+<!-- @e2e exclude HTTP contract of GET /api/federation/publications/{id}/attachments incl. the SSRF refusal; API only -->
 
 - **GIVEN** a publication held by another instance with two attachments
 - **WHEN** a reader calls `GET /api/federation/publications/{id}/attachments` on this instance
 - **THEN** the answer lists both attachments with the other instance's download URLs
 
 #### Scenario: A directory entry that points at a private address
+<!-- @e2e exclude HTTP contract of GET /api/federation/publications/{id}/attachments incl. the SSRF refusal; API only -->
 
 - **GIVEN** a listing whose directory URL resolves to a private address
 - **WHEN** the attachments of a publication from that listing are requested
@@ -384,6 +415,7 @@ Selecting a publication of another organisation in the federated search SHALL op
 The remote publication's page SHALL offer an "Open at the source" link that uses the source app's page route for the publication when its catalogue is known, and the source app's root otherwise. The link SHALL NOT use a hash route.
 
 #### Scenario: A reader wants the original page
+<!-- @e2e exclude THEN is a page on another, federated instance (external system) -->
 
 - **GIVEN** a remote publication whose catalogue slug is `besluiten` on the source
 - **WHEN** the reader follows Open at the source
@@ -394,6 +426,7 @@ The remote publication's page SHALL offer an "Open at the source" link that uses
 Each directory listing SHALL record when it last synchronised successfully and, when the last attempt failed, the error. A failed attempt SHALL update the last attempt time and the error but SHALL NOT change the last success. A stored error SHALL NOT contain credentials or URL query strings.
 
 #### Scenario: A peer goes down after working
+<!-- @e2e exclude stored fields written by the hourly background sync -->
 
 - **GIVEN** a listing that synchronised successfully on Monday
 - **WHEN** the hourly sync on Tuesday gets a timeout from the peer
@@ -401,6 +434,7 @@ Each directory listing SHALL record when it last synchronised successfully and, 
 - **AND** its last attempt is Tuesday with the timeout as its error
 
 #### Scenario: A token in an error message
+<!-- @e2e exclude stored fields written by the hourly background sync -->
 
 - **GIVEN** a peer URL that carries `?token=abc` and a failing sync
 - **WHEN** the error is stored on the listing
@@ -427,6 +461,7 @@ The directory page SHALL show for each listing the last successful sync, the las
 For administrators, each listing row SHALL offer Sync now, which runs the single-listing sync and refreshes the row with the result. Users who are not administrators SHALL NOT see it.
 
 #### Scenario: An administrator retries after the peer is back
+<!-- @e2e exclude needs a remote peer that answers the sync (external system) -->
 
 - **GIVEN** a failing listing whose peer is reachable again
 - **WHEN** the administrator presses Sync now on its row
@@ -444,6 +479,7 @@ For administrators, each listing row SHALL offer Sync now, which runs the single
 The federated publications listing SHALL keep each peer directory's usable answer in the distributed cache for 60 seconds, keyed on the full request (endpoint, query and request headers). A request with the same key within that time SHALL be answered from the cache without calling the peer. A failed peer answer SHALL NOT be cached. Local publications SHALL NOT be cached. Without a distributed cache every request SHALL call the peers.
 
 #### Scenario: The same query twice within a minute calls the peer once
+<!-- @e2e exclude server-side 60-second cache of peer answers, a timing property not observable in a page -->
 
 - GIVEN a peer directory that answers a federated publications query
 - WHEN the same query is made twice within 60 seconds
@@ -451,18 +487,21 @@ The federated publications listing SHALL keep each peer directory's usable answe
 - AND both answers hold the same remote publications
 
 #### Scenario: Another query, page or language calls the peer
+<!-- @e2e exclude server-side 60-second cache of peer answers, a timing property not observable in a page -->
 
 - GIVEN a peer answer is cached for one query
 - WHEN a query with other parameters, another page or another `Accept-Language` is made
 - THEN the peer is called for it
 
 #### Scenario: A failed peer is asked again
+<!-- @e2e exclude server-side 60-second cache of peer answers, a timing property not observable in a page -->
 
 - GIVEN a peer that answered the previous request with an error
 - WHEN the same query is made again
 - THEN the peer is called again and a usable answer is cached
 
 #### Scenario: Local rows stay fresh
+<!-- @e2e exclude server-side 60-second cache of peer answers, a timing property not observable in a page -->
 
 - GIVEN a publication was published locally a moment ago
 - WHEN the federated listing is requested within the minute of a cached peer answer

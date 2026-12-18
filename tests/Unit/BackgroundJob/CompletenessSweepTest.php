@@ -216,6 +216,28 @@ final class CompletenessSweepTest extends TestCase {
 	}//end testTheJobMovesItsMarkOnlyAfterASweep()
 
 	/**
+	 * A sweep that throws is logged, and the mark is not moved so the window is swept again.
+	 *
+	 * @return void
+	 */
+	public function testAFailingSweepIsLoggedAndKeepsTheMark(): void {
+		$time = $this->createMock(ITimeFactory::class);
+		$time->method('getDateTime')->willReturn(new DateTime(self::NOW));
+		$failure = new RuntimeException('OpenRegister is down');
+		$sweeps = $this->createMock(CompletenessSweepService::class);
+		$sweeps->expects(self::once())->method('sweep')->willThrowException($failure);
+		$config = $this->createMock(IAppConfig::class);
+		$config->method('getValueString')->willReturn('');
+		$config->expects(self::never())->method('setValueString');
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->expects(self::once())->method('error')
+			->with('[CompletenessSweep] The sweep failed: OpenRegister is down', ['exception' => $failure]);
+		$logger->expects(self::never())->method('info');
+
+		$this->runJob(job: new CompletenessSweep(time: $time, sweeps: $sweeps, config: $config, logger: $logger));
+	}//end testAFailingSweepIsLoggedAndKeepsTheMark()
+
+	/**
 	 * Run the job's protected run().
 	 *
 	 * @param CompletenessSweep $job The job.
@@ -319,4 +341,22 @@ final class CompletenessSweepTest extends TestCase {
 			logger: $this->createMock(LoggerInterface::class)
 		);
 	}//end service()
+
+	/**
+	 * A date that cannot be read does not put a publication in the window; its other date still can.
+	 *
+	 * @return void
+	 */
+	public function testAnUnreadableDateIsSkipped(): void {
+		$rows = [
+			'garbled'  => ['status' => 'published', 'publicationDate' => 'not a date', 'completeness' => 'incomplete'],
+			'withdrawn' => ['status' => 'published', 'publicationDate' => 'not a date', 'depublicationDate' => '2026-11-14T09:55:00+00:00', 'completeness' => 'complete'],
+		];
+		$service = $this->service(rows: $rows, files: [['share_token' => 'a']]);
+
+		$counts = $service->sweep(since: new DateTimeImmutable('2026-11-14T09:45:00+00:00'), now: new DateTimeImmutable(self::NOW));
+
+		self::assertSame(['checked' => 1, 'changed' => 1, 'failed' => 0], $counts);
+		self::assertSame('withdrawn', $this->saved[0][1]);
+	}//end testAnUnreadableDateIsSkipped()
 }//end class

@@ -32,6 +32,7 @@ declare(strict_types=1);
 
 namespace OCA\OpenCatalogi\Service\ValueList;
 
+use OCA\OpenCatalogi\Contract\CategorySchemaDeclarationsInterface;
 use OCA\OpenCatalogi\Contract\InformationCategoryRegistryInterface;
 use OCA\OpenCatalogi\Service\Disclosure\WooCategoryRegistry;
 use Throwable;
@@ -41,7 +42,7 @@ use Throwable;
  *
  * @spec openspec/changes/archive/2026-11-29-woo-value-list-curation/specs/woo-compliance/spec.md#requirement-the-administrators-order-drives-every-pick-list-req-wvl-002
  */
-class CuratedCategoryRegistry implements InformationCategoryRegistryInterface {
+class CuratedCategoryRegistry implements InformationCategoryRegistryInterface, CategorySchemaDeclarationsInterface {
 
 	/**
 	 * The value list the information categories are.
@@ -168,6 +169,32 @@ class CuratedCategoryRegistry implements InformationCategoryRegistryInterface {
 		return $this->registry->schemasFor(code: $code);
 
 	}//end schemasFor()
+
+	/**
+	 * Whether a category may declare the schema; curation changes order and visibility only.
+	 *
+	 * @param string $schemaSlug The schema slug.
+	 *
+	 * @return bool Whether a category may declare the schema.
+	 *
+	 * @spec openspec/changes/archive/2026-12-07-woo-metadata-suggestions/specs/woo-metadata-suggestions/spec.md#requirement-a-field-with-one-lawful-value-for-this-officer-fills-itself-req-wms-004
+	 */
+	public function mayDeclare(string $schemaSlug): bool {
+		return $this->registry->mayDeclare(schemaSlug: $schemaSlug);
+
+	}//end mayDeclare()
+
+	/**
+	 * Whether a category may declare any schema; curation changes order and visibility only.
+	 *
+	 * @return bool Whether some category may declare a schema.
+	 *
+	 * @spec openspec/specs/woo-compliance/spec.md#requirement-a-category-names-the-schemas-its-sitemap-lists-req-wic-003
+	 */
+	public function mayDeclareAny(): bool {
+		return $this->registry->mayDeclareAny();
+
+	}//end mayDeclareAny()
 
 	/**
 	 * The waardelijst member a stored category value publishes as.

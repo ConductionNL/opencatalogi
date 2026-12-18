@@ -19,12 +19,14 @@ const ENDPOINT = '/ocs/apps/opencatalogi/api/federation/publications'
  * @return {jest.Mock} The mock
  */
 function answerWith(body, ok = true) {
-	global.fetch = jest.fn(() => Promise.resolve({
-		ok,
-		status: ok ? 200 : 502,
-		statusText: ok ? 'OK' : 'Bad Gateway',
-		json: () => Promise.resolve(body),
-	}))
+	global.fetch = jest.fn(() =>
+		Promise.resolve({
+			ok,
+			status: ok ? 200 : 502,
+			statusText: ok ? 'OK' : 'Bad Gateway',
+			json: () => Promise.resolve(body),
+		}),
+	)
 	return global.fetch
 }
 
@@ -67,7 +69,11 @@ describe('Search store (search.js)', () => {
 
 	it('builds an API url with arrays, nested objects and scalars', () => {
 		expect(store.buildApiUrl('/x')).toBe('/ocs/x')
-		const url = store.buildApiUrl('/x', { a: ['1', '2'], o: { t: 'ASC' }, s: 'v' })
+		const url = store.buildApiUrl('/x', {
+			a: ['1', '2'],
+			o: { t: 'ASC' },
+			s: 'v',
+		})
 		expect(url.startsWith('/ocs/x?')).toBe(true)
 		const query = new URLSearchParams(url.split('?')[1])
 		expect(query.getAll('a[]')).toEqual(['1', '2'])
@@ -93,7 +99,13 @@ describe('Search store (search.js)', () => {
 		expect(new URLSearchParams(url.split('?')[1]).get('_page')).toBe('2')
 		expect(init.method).toBe('GET')
 		expect(store.getSearchResults).toEqual([{ id: 'p' }])
-		expect(store.getPagination).toEqual({ page: 2, limit: 15, total: 30, pages: 2, offset: 15 })
+		expect(store.getPagination).toEqual({
+			page: 2,
+			limit: 15,
+			total: 30,
+			pages: 2,
+			offset: 15,
+		})
 		expect(store.getFacets).toEqual({ kleur: {} })
 		expect(store.getFacetable).toEqual({ '@self': {} })
 		expect(store.isSearchLoading).toBe(false)
@@ -105,7 +117,13 @@ describe('Search store (search.js)', () => {
 		answerWith({})
 		await store.loadInitialResults()
 		expect(store.searchResults).toEqual([])
-		expect(store.pagination).toEqual({ page: 1, limit: 20, total: 0, pages: 1, offset: 0 })
+		expect(store.pagination).toEqual({
+			page: 1,
+			limit: 20,
+			total: 0,
+			pages: 1,
+			offset: 0,
+		})
 		expect(store.facets).toEqual({ kept: {} })
 	})
 
@@ -148,10 +166,16 @@ describe('Search store (search.js)', () => {
 	})
 
 	it('refuses a publication without an id and rethrows fetch failures', async () => {
-		await expect(store.getPublication('')).rejects.toThrow('Publication ID is required')
+		await expect(store.getPublication('')).rejects.toThrow(
+			'Publication ID is required',
+		)
 		answerWith({}, false)
-		await expect(store.getPublicationUses('p')).rejects.toThrow('Failed to fetch publication uses: 502 Bad Gateway')
-		await expect(store.getPublication('p')).rejects.toThrow('Failed to fetch publication: 502 Bad Gateway')
+		await expect(store.getPublicationUses('p')).rejects.toThrow(
+			'Failed to fetch publication uses: 502 Bad Gateway',
+		)
+		await expect(store.getPublication('p')).rejects.toThrow(
+			'Failed to fetch publication: 502 Bad Gateway',
+		)
 	})
 
 	it('manages filters, ordering, view mode and selection', () => {

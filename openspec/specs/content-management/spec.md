@@ -12,8 +12,6 @@ retrofit_extensions:
 
 ## Purpose
 
-@e2e exclude retrofit spec — public CMS HTTP API contract (themes, glossary) verified by Newman API tests, not browser-UI observable.
-
 OpenCatalogi includes a lightweight CMS layer for managing static content on catalog websites. This includes themes (publication categorization/cards) and glossary terms (definitions). Pages and menus moved to Portaliq (cms-moves-to-portaliq, decision 138); `occ opencatalogi:cms:migrate-to-portaliq` moves existing ones. All content types are stored as OpenRegister objects and served via public CORS-enabled API endpoints for consumption by external frontends like tilburg-woo-ui.
 
 ## Requirements
@@ -24,6 +22,7 @@ The system MUST list all themes with pagination and facets via public API.
 **Priority:** Must **Status:** Implemented
 
 #### Scenario: List themes with facets
+<!-- @e2e exclude HTTP contract of the public GET /api/themes read by portals; no page -->
 - GIVEN themes exist in the configured theme schema/register
 - WHEN a GET request is made to `/api/themes`
 - THEN themes MUST be returned with pagination metadata and facets when present
@@ -34,6 +33,7 @@ The system MUST retrieve a single theme by ID.
 **Priority:** Must **Status:** Implemented
 
 #### Scenario: Get a theme by ID
+<!-- @e2e exclude HTTP contract of the public GET /api/themes/{id}; no page -->
 - GIVEN a theme with a known ID exists
 - WHEN a GET request is made to `/api/themes/{id}`
 - THEN that theme MUST be returned
@@ -44,6 +44,7 @@ Theme configuration MUST be stored in IAppConfig as `theme_schema` and `theme_re
 **Priority:** Must **Status:** Implemented
 
 #### Scenario: Resolve theme schema and register from config
+<!-- @e2e exclude IAppConfig keys read on the server, not observable in a page -->
 - GIVEN the app reads theme configuration
 - WHEN it resolves the theme schema and register
 - THEN it MUST read IAppConfig keys `theme_schema` and `theme_register`
@@ -54,6 +55,7 @@ Themes MUST include display fields (image, icon, link, url, sort, isExternal).
 **Priority:** Must **Status:** Implemented
 
 #### Scenario: Theme exposes display fields
+<!-- @e2e exclude fields of the public theme API response; no page -->
 - GIVEN a theme object
 - WHEN it is retrieved
 - THEN it MUST expose its display fields image, icon, link, url, sort, and isExternal
@@ -64,6 +66,7 @@ CORS headers MUST be included on all theme endpoints.
 **Priority:** Must **Status:** Implemented
 
 #### Scenario: CORS headers on theme endpoints
+<!-- @e2e exclude CORS response headers, not observable in a page -->
 - GIVEN a cross-origin frontend
 - WHEN it requests any `/api/themes` endpoint
 - THEN the response MUST include CORS headers
@@ -76,6 +79,7 @@ The system MUST list all glossary terms with pagination and facets via public AP
 **Priority:** Must **Status:** Implemented
 
 #### Scenario: List glossary terms with facets
+<!-- @e2e exclude HTTP contract of the public GET /api/glossary read by portals; no page -->
 - GIVEN glossary terms exist
 - WHEN a GET request is made to `/api/glossary`
 - THEN terms MUST be returned with pagination metadata and optional facets
@@ -86,6 +90,7 @@ The system MUST retrieve a single glossary term by ID.
 **Priority:** Must **Status:** Implemented
 
 #### Scenario: Get a glossary term by ID
+<!-- @e2e exclude HTTP contract of the public GET /api/glossary/{id}; no page -->
 - GIVEN a glossary term with a known ID exists
 - WHEN a GET request is made to `/api/glossary/{id}`
 - THEN that term MUST be returned
@@ -96,6 +101,7 @@ Glossary configuration MUST be stored in IAppConfig as `glossary_schema` and `gl
 **Priority:** Must **Status:** Implemented
 
 #### Scenario: Resolve glossary schema and register from config
+<!-- @e2e exclude IAppConfig keys read on the server, not observable in a page -->
 - GIVEN the app reads glossary configuration
 - WHEN it resolves the glossary schema and register
 - THEN it MUST read IAppConfig keys `glossary_schema` and `glossary_register`
@@ -106,6 +112,7 @@ Glossary queries MUST force `_source: database` (no Solr dependency).
 **Priority:** Must **Status:** Implemented
 
 #### Scenario: Glossary query bypasses Solr
+<!-- @e2e exclude query option (_source: database) built on the server, not observable in a page -->
 - GIVEN a glossary list query
 - WHEN it is built
 - THEN it MUST include `_source: database` so it does not depend on Solr
@@ -116,6 +123,7 @@ Glossary terms MUST NOT use the publishing workflow (published=false in queries)
 **Priority:** Must **Status:** Implemented
 
 #### Scenario: Glossary query does not require publication
+<!-- @e2e exclude query option (published=false) built on the server, not observable in a page -->
 - GIVEN a glossary list query
 - WHEN it is built
 - THEN it MUST pass published=false so glossary terms bypass the publishing workflow
@@ -126,6 +134,7 @@ CORS headers MUST be included on all glossary endpoints.
 **Priority:** Must **Status:** Implemented
 
 #### Scenario: CORS headers on glossary endpoints
+<!-- @e2e exclude CORS response headers, not observable in a page -->
 - GIVEN a cross-origin frontend
 - WHEN it requests any `/api/glossary` endpoint
 - THEN the response MUST include CORS headers
@@ -203,6 +212,7 @@ MUST be served by the public glossary API without a separate publishing step.
 - **AND** `GET /api/glossary` returns it
 
 #### Scenario: An editor corrects a term
+<!-- @e2e exclude THEN is the public glossary API answer read by portals -->
 
 - **GIVEN** the term "Woo-verzoek"
 - **WHEN** an editor changes its summary on the term's page and saves

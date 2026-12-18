@@ -216,4 +216,25 @@ class CapabilityScopeListenerTest extends TestCase {
 		$this->assertFalse($elsewhere->hasVerdict());
 
 	}//end testOtherChecksAreLeftAlone()
+
+	/**
+	 * An event that is not a custom scope check is ignored before anything is read from it.
+	 *
+	 * @return void
+	 */
+	public function testAnotherEventIsIgnored(): void {
+		$event = new class extends \OCP\EventDispatcher\Event {
+			/** @var int */
+			public int $reads = 0;
+			public function getAction(): string {
+				$this->reads++;
+				return 'openInspection';
+			}
+		};
+
+		$this->listener()->handle($event);
+
+		$this->assertSame(0, $event->reads);
+
+	}//end testAnotherEventIsIgnored()
 }//end class

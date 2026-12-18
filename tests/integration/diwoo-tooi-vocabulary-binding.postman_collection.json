@@ -25,20 +25,20 @@
 					"script": {
 						"type": "text/javascript",
 						"exec": [
-							"pm.test('200 or 404', () => [200, 404].includes(pm.response.code));",
+							"pm.test('200: ci-seed.sh seeds woo-besluiten as a Woo catalog', () => pm.expect(pm.response.code, 'sitemap status').to.eql(200));",
 							"if (pm.response.code === 200) {",
 							"  const xml = pm.response.text();",
 							"  // WOO-TOOI-001: any emitted informatiecategorie @resource MUST be an official TOOI kern URI.",
 							"  const infocat = xml.match(/informatiecategorie[^>]*resource=\"([^\"]+)\"/g) || [];",
-							"  pm.test('informatiecategorie @resource is an official TOOI kern URI', () => infocat.every(m => m.includes('identifier.overheid.nl/tooi/def/thes/kern/c_')));",
+							"  pm.test('informatiecategorie @resource is an official TOOI kern URI', () => pm.expect(infocat.every(m => m.includes('identifier.overheid.nl/tooi/def/thes/kern/c_')), 'informatiecategorie @resource is an official TOOI kern URI').to.be.true);",
 							"  // WOO-TOOI-002: any emitted publisher @resource MUST be a TOOI organisatie id URI (never an OR UUID).",
 							"  const pub = xml.match(/publisher[^>]*resource=\"([^\"]+)\"/g) || [];",
-							"  pm.test('publisher @resource (when present) is a TOOI organisatie URI', () => pub.every(m => m.includes('identifier.overheid.nl/tooi/id/')));",
+							"  pm.test('publisher @resource (when present) is a TOOI organisatie URI', () => pm.expect(pub.every(m => m.includes('identifier.overheid.nl/tooi/id/')), 'publisher @resource (when present) is a TOOI organisatie URI').to.be.true);",
 							"  // WOO-TOOI-003: soortHandeling @resource MUST be an official TOOI kern URI.",
 							"  const sh = xml.match(/soortHandeling[^>]*resource=\"([^\"]+)\"/g) || [];",
-							"  pm.test('soortHandeling @resource is an official TOOI kern URI', () => sh.every(m => m.includes('identifier.overheid.nl/tooi/def/thes/kern/c_')));",
+							"  pm.test('soortHandeling @resource is an official TOOI kern URI', () => pm.expect(sh.every(m => m.includes('identifier.overheid.nl/tooi/def/thes/kern/c_')), 'soortHandeling @resource is an official TOOI kern URI').to.be.true);",
 							"  // Fail-safe: no legacy PLACEHOLDER literals leak into the feed.",
-							"  pm.test('no PLACEHOLDER literal leaks', () => !xml.includes('PLACEHOLDER'));",
+							"  pm.test('no PLACEHOLDER literal leaks', () => pm.expect(!xml.includes('PLACEHOLDER'), 'no PLACEHOLDER literal leaks').to.be.true);",
 							"}"
 						]
 					}
@@ -61,11 +61,11 @@
 					"script": {
 						"type": "text/javascript",
 						"exec": [
-							"pm.test('200 (admin) or 401/403 (unauthorized)', () => [200, 401, 403].includes(pm.response.code));",
+							"pm.test('200 for the admin', () => pm.expect(pm.response.code, 'validate status').to.eql(200));",
 							"if (pm.response.code === 200) {",
 							"  const doc = pm.response.json();",
-							"  pm.test('report has valid flag + violations array', () => typeof doc.valid === 'boolean' && Array.isArray(doc.violations));",
-							"  pm.test('each violation names a document + axis', () => doc.violations.every(v => typeof v.documentLoc === 'string' && ['publisher','informatiecategorie','soortHandeling'].includes(v.axis)));",
+							"  pm.test('report has valid flag + violations array', () => pm.expect(typeof doc.valid === 'boolean' && Array.isArray(doc.violations), 'report has valid flag + violations array').to.be.true);",
+							"  pm.test('each violation names a document + axis', () => pm.expect(doc.violations.every(v => typeof v.documentLoc === 'string' && ['publisher','informatiecategorie','soortHandeling'].includes(v.axis)), 'each violation names a document + axis').to.be.true);",
 							"}"
 						]
 					}
@@ -85,7 +85,11 @@
 					"script": {
 						"type": "text/javascript",
 						"exec": [
-							"pm.test('sitemap is served regardless of validator findings', () => [200, 404].includes(pm.response.code));"
+							"pm.test('sitemap is served regardless of validator findings', () => pm.expect(pm.response.code, 'sitemap status').to.eql(200));",
+							"pm.test(\"the body has the recorded shape\", function () {",
+							"    if (pm.response.code !== 200) { return; }",
+							"    pm.expect((pm.response.headers.get('Content-Type') || '').split(';')[0].trim().toLowerCase()).to.eql(\"application/xml\");",
+							"});"
 						]
 					}
 				}

@@ -117,21 +117,38 @@ class CatalogAccessListener implements IEventListener {
 	 */
 	public function handle(Event $event): void {
 		if ($event instanceof ObjectCreatingEvent === true) {
-			$this->guard(event: $event, new: $event->getObject(), old: null);
+			$this->guard(event: $event, versions: ['new' => $event->getObject(), 'old' => null]);
 			return;
 		}
 
 		if ($event instanceof ObjectUpdatingEvent === true) {
-			$this->guard(event: $event, new: $event->getNewObject(), old: $event->getOldObject());
+			$this->guard(event: $event, versions: ['new' => $event->getNewObject(), 'old' => $event->getOldObject()]);
 			return;
 		}
 
 		if ($event instanceof ObjectDeletingEvent === true) {
-			$this->guard(event: $event, new: null, old: $event->getObject());
+			$this->guard(event: $event, versions: ['new' => null, 'old' => $event->getObject()]);
 			return;
 		}
 
-		$objects = $this->savedObjects(event: $event);
+		$this->recomputeAfterSave(objects: $this->savedObjects(event: $event));
+
+	}//end handle()
+
+	/**
+	 * Recompute the staff access rules of every schema the saved catalogues cover.
+	 *
+	 * Never throws: a schema whose rules could not be written is logged and keeps
+	 * its previous rules until the next catalogue save or repair run.
+	 *
+	 * @param array<int, ObjectEntity> $objects The saved objects of the event.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
+	 * @spec openspec/changes/catalogue-staff-access/specs/catalogs/spec.md#requirement-staff-access-becomes-openregister-rules-on-the-covered-schemas-req-csa-002
+	 */
+	private function recomputeAfterSave(array $objects): void {
 		if ($objects === [] || $this->isCatalog(object: $objects[0]) === false) {
 			return;
 		}
@@ -152,7 +169,7 @@ class CatalogAccessListener implements IEventListener {
 			);
 		}
 
-	}//end handle()
+	}//end recomputeAfterSave()
 
 	/**
 	 * Refuse the write when someone other than an administrator changes who may
@@ -165,13 +182,16 @@ class CatalogAccessListener implements IEventListener {
 	 *
 	 * A write without a session (a background job, an import) is the system's own.
 	 *
-	 * @param ObjectCreatingEvent|ObjectUpdatingEvent|ObjectDeletingEvent $event The pre-save event.
-	 * @param ObjectEntity|null $new The object as it would be written; null on delete.
-	 * @param ObjectEntity|null $old The object as stored; null on create.
+	 * @param ObjectCreatingEvent|ObjectUpdatingEvent|ObjectDeletingEvent $event    The pre-save event.
+	 * @param array{new: ObjectEntity|null, old: ObjectEntity|null}       $versions The object as it would be written (`new`,
+	 *                                                                              null on delete) and as stored (`old`, null on create).
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
-	private function guard(ObjectCreatingEvent|ObjectUpdatingEvent|ObjectDeletingEvent $event, ?ObjectEntity $new, ?ObjectEntity $old): void {
+	private function guard(ObjectCreatingEvent|ObjectUpdatingEvent|ObjectDeletingEvent $event, array $versions): void {
+		['new' => $new, 'old' => $old] = $versions;
 		if ($this->isCatalogSave(new: $new, old: $old) === false) {
 			return;
 		}
@@ -202,7 +222,7 @@ class CatalogAccessListener implements IEventListener {
 	 *
 	 * @return bool True for a catalogue.
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md
 	 */
 	private function isCatalogSave(?ObjectEntity $new, ?ObjectEntity $old): bool {
 		$subject = ($new ?? $old);
@@ -218,7 +238,7 @@ class CatalogAccessListener implements IEventListener {
 	 *
 	 * @return string|null CHANGE_ACCESS, CHANGE_SCOPE, or null.
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md
 	 */
 	private function changeOf(array $before, array $after): ?string {
 		if ($this->normalise(access: ($before['staffAccess'] ?? null)) !== $this->normalise(access: ($after['staffAccess'] ?? null))) {
@@ -237,7 +257,7 @@ class CatalogAccessListener implements IEventListener {
 	 *
 	 * @return bool True for an administrator or a write without a session.
 	 *
-	 * @spec openspec/changes/maintainability-back-to-4.82/tasks.md
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md
 	 */
 	private function actsAsAdministratorOrSystem(): bool {
 		$user = $this->userSession->getUser();

@@ -267,4 +267,54 @@ final class PublicationFreezerTest extends TestCase {
 
 		self::assertSame(expected: ['frozen' => false, 'frozenError' => 'The withdrawal names no publication to freeze.'], actual: $answer);
 	}//end testNoPublicationIdFreezesNothing()
+
+	/**
+	 * An unfreeze OpenRegister answers with a marker still set is reported as not lifted.
+	 *
+	 * @return void
+	 */
+	public function testAnUnfreezeThatLeavesTheMarkerIsReported(): void {
+		$handler = new class() {
+			/**
+			 * Answers the marker as still set.
+			 *
+			 * @param ObjectStateRequest $request The object and why.
+			 *
+			 * @return array{uuid: string, frozen: array<string, mixed>} The marker.
+			 */
+			public function unfreezeWith(ObjectStateRequest $request): array {
+				return ['uuid' => $request->identifier, 'frozen' => ['at' => 'now']];
+			}
+		};
+		$answer = $this->freezer(handler: $handler)->liftWithdrawalFreeze(
+			publication: ['depublicationDate' => '2026-09-29T09:00:00+00:00', '@self' => ['id' => 'pub-1', 'frozen' => ['at' => '2026-09-29T09:00:01+00:00']]],
+			reason: 'Annex corrected'
+		);
+
+		self::assertSame(
+			expected: ['unfrozen' => false, 'unfrozenError' => 'OpenRegister still reports the publication as frozen.'],
+			actual: $answer
+		);
+	}//end testAnUnfreezeThatLeavesTheMarkerIsReported()
+
+	/**
+	 * A freeze or withdrawal date that cannot be read is not the withdrawal's own freeze.
+	 *
+	 * @return void
+	 */
+	public function testAnUnreadableDateIsNotTheWithdrawalsFreeze(): void {
+		$handler = $this->unfreezer();
+		$freezer = $this->freezer(handler: $handler);
+		foreach ([['not a date', '2026-09-29T09:00:01+00:00'], ['2026-09-29T09:00:00+00:00', 'not a date']] as [$withdrawn, $frozenAt]) {
+			$answer = $freezer->liftWithdrawalFreeze(
+				publication: ['depublicationDate' => $withdrawn, '@self' => ['id' => 'pub-1', 'frozen' => ['at' => $frozenAt]]],
+				reason: 'Annex corrected'
+			);
+
+			self::assertFalse(condition: $answer['unfrozen']);
+			self::assertStringContainsString(needle: 'frozen for another reason', haystack: $answer['unfrozenError']);
+		}
+
+		self::assertNull(actual: $handler->asked);
+	}//end testAnUnreadableDateIsNotTheWithdrawalsFreeze()
 }//end class

@@ -69,7 +69,9 @@ class FilinqOcrContractTest extends TestCase {
 	}//end testTheJobLooksUpOpenRegistersPinnedExtractor()
 
 	public function testTheJobReadsTheFallbackAnswerKeysFilinqReturns(): void {
-		$source = (string)file_get_contents(__DIR__ . '/../../../lib/BackgroundJob/AttachmentReadingJob.php');
+		// The job reads the answer through OcrAnswerState, so the keys may live in either file.
+		$source = (string)file_get_contents(__DIR__ . '/../../../lib/BackgroundJob/AttachmentReadingJob.php')
+			. (string)file_get_contents(__DIR__ . '/../../../lib/BackgroundJob/OcrAnswerState.php');
 
 		foreach (self::FILINQ['answerKeys'] as $key) {
 			$this->assertStringContainsString("'" . $key . "'", $source, 'the job reads the ' . $key . ' key');

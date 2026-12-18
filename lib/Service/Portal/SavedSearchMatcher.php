@@ -38,7 +38,6 @@ declare(strict_types=1);
 namespace OCA\OpenCatalogi\Service\Portal;
 
 use DateTimeImmutable;
-use DateTimeZone;
 use OCA\OpenCatalogi\Contract\SavedSearchMatcherInterface;
 use OCA\OpenCatalogi\Service\PublicationDates;
 use OCA\OpenCatalogi\Service\PublicationQueryService;
@@ -73,11 +72,11 @@ class SavedSearchMatcher implements SavedSearchMatcherInterface {
 	private const DIGEST_HOUR = 7;
 
 	/**
-	 * The last `lastNotifiedAt` written, so two notices never share one.
+	 * The moments read and written, and the `lastNotifiedAt` that never repeats.
 	 *
-	 * @var string
+	 * @var SavedSearchClock
 	 */
-	private string $lastStamp = '';
+	private readonly SavedSearchClock $clock;
 
 	/**
 	 * Constructor.
@@ -97,6 +96,7 @@ class SavedSearchMatcher implements SavedSearchMatcherInterface {
 		private readonly SavedSearchNoticeWriter $notices,
 		private readonly LoggerInterface $logger,
 	) {
+		$this->clock = new SavedSearchClock();
 
 	}//end __construct()
 
@@ -112,7 +112,7 @@ class SavedSearchMatcher implements SavedSearchMatcherInterface {
 	public function run(DateTimeImmutable $now): array {
 		$run = new SavedSearchMatchRun();
 		$run->now = $now;
-		$run->nowUtc = $this->utc(moment: $now);
+		$run->nowUtc = $this->clock->utc(moment: $now);
 
 		foreach ($this->store->findWhere(schema: SavedSearchService::SCHEMA, filters: [], limit: self::READ_LIMIT) as $saved) {
 			if ($this->isActive(saved: $saved) === false) {
@@ -170,7 +170,7 @@ class SavedSearchMatcher implements SavedSearchMatcherInterface {
 	 * @return void
 	 */
 	private function handle(SavedSearchMatchRun $run, array $saved): void {
-		$lastRunAt = $this->moment(value: ($saved['lastRunAt'] ?? null));
+		$lastRunAt = $this->clock->moment(value: ($saved['lastRunAt'] ?? null));
 		if ($lastRunAt === null) {
 			$saved['lastRunAt'] = $run->nowUtc;
 			$this->store->save(schema: SavedSearchService::SCHEMA, data: $saved, id: $saved['id']);
@@ -247,8 +247,8 @@ class SavedSearchMatcher implements SavedSearchMatcherInterface {
 	 */
 	private function narrowedToPeriod(SearchWindow $window, array $filters): SearchWindow {
 		return $window->narrowedTo(
-			periodFrom: $this->moment(value: ($filters['periodFrom'] ?? null)),
-			periodTo: $this->moment(value: ($filters['periodTo'] ?? null))?->setTime(23, 59, 59)
+			periodFrom: $this->clock->moment(value: ($filters['periodFrom'] ?? null)),
+			periodTo: $this->clock->moment(value: ($filters['periodTo'] ?? null))?->setTime(23, 59, 59)
 		);
 	}//end narrowedToPeriod()
 
@@ -267,7 +267,7 @@ class SavedSearchMatcher implements SavedSearchMatcherInterface {
 			return false;
 		}
 
-		return $window->contains(date: $this->moment(value: PublicationDates::publication(data: $row))) === true
+		return $window->contains(date: $this->clock->moment(value: PublicationDates::publication(data: $row))) === true
 			&& $this->publications->isObjectPublic(objectData: $row) === true;
 	}//end isNewPublicMatch()
 
@@ -296,7 +296,7 @@ class SavedSearchMatcher implements SavedSearchMatcherInterface {
 			'publication' => $id,
 			'title' => mb_substr((string)($row['title'] ?? ''), 0, 500),
 			'url' => $this->linker->url(id: $id),
-			'publicationDate' => $this->utc(moment: $this->moment(value: PublicationDates::publication(data: $row))),
+			'publicationDate' => $this->clock->utc(moment: $this->clock->moment(value: PublicationDates::publication(data: $row))),
 		];
 	}//end noticeEntry()
 
@@ -311,10 +311,11 @@ class SavedSearchMatcher implements SavedSearchMatcherInterface {
 	 * @return int How many notices were handed over.
 	 *
 	 * @spec openspec/changes/saved-searches-and-alerts/specs/saved-searches/spec.md#requirement-the-notice-reaches-the-resident-through-portaliq-and-a-crash-sends-late-not-never-req-ssa-004
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	private function notify(array $saved, SearchWindow $window): int {
 		$id = (string)$saved['id'];
-		$until = $this->utc(moment: $window->until);
+		$until = $this->clock->utc(moment: $window->until);
 		$matches = $this->matches(saved: $saved, window: $window);
 		if ($matches === []) {
 			$saved['lastRunAt'] = $until;
@@ -322,12 +323,7 @@ class SavedSearchMatcher implements SavedSearchMatcherInterface {
 			return 0;
 		}
 
-		$batches = [array_slice($matches, 0, self::DIGEST_SIZE)];
-		$counts = [count($matches)];
-		if (($saved['frequency'] ?? '') === 'immediate') {
-			$batches = array_map(static fn (array $match): array => [$match], $matches);
-			$counts = array_fill(0, count($matches), 1);
-		}
+		[$batches, $counts] = self::batchesOf(saved: $saved, matches: $matches);
 
 		$last = (count($batches) - 1);
 		foreach ($batches as $index => $batch) {
@@ -336,7 +332,7 @@ class SavedSearchMatcher implements SavedSearchMatcherInterface {
 			$this->notices->write(saved: $saved, batch: $batch, count: $counts[$index]);
 			$saved['lastMatches'] = $batch;
 			$saved['matchCount'] = $counts[$index];
-			$saved['lastNotifiedAt'] = $this->stamp();
+			$saved['lastNotifiedAt'] = $this->clock->stamp();
 			if ($index === $last) {
 				$saved['lastRunAt'] = $until;
 			}
@@ -348,50 +344,23 @@ class SavedSearchMatcher implements SavedSearchMatcherInterface {
 	}//end notify()
 
 	/**
-	 * A fresh `lastNotifiedAt`, with microseconds, never equal to the one before.
+	 * The notices a run sends, with the match count each one reports.
 	 *
-	 * @return string
+	 * An immediate search sends one notice per match; a digest sends the first
+	 * DIGEST_SIZE matches in one notice that counts them all.
+	 *
+	 * @param array<string, mixed>             $saved   The saved search.
+	 * @param array<int, array<string, mixed>> $matches The new matches.
+	 *
+	 * @return array{0: array<int, array<int, array<string, mixed>>>, 1: array<int, int>} The batches and their counts.
+	 *
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
-	private function stamp(): string {
-		$moment = new DateTimeImmutable('now', new DateTimeZone('UTC'));
-		$stamp = $moment->format('Y-m-d\TH:i:s.uP');
-		while ($stamp <= $this->lastStamp) {
-			$moment = $moment->modify('+1 microsecond');
-			$stamp = $moment->format('Y-m-d\TH:i:s.uP');
+	private static function batchesOf(array $saved, array $matches): array {
+		if (($saved['frequency'] ?? '') === 'immediate') {
+			return [array_map(static fn (array $match): array => [$match], $matches), array_fill(0, count($matches), 1)];
 		}
 
-		$this->lastStamp = $stamp;
-		return $stamp;
-	}//end stamp()
-
-	/**
-	 * A moment as ISO 8601 in UTC.
-	 *
-	 * @param DateTimeImmutable $moment The moment.
-	 *
-	 * @return string
-	 */
-	private function utc(DateTimeImmutable $moment): string {
-		return $moment->setTimezone(new DateTimeZone('UTC'))->format(DATE_ATOM);
-	}//end utc()
-
-	/**
-	 * A stored date or date-time as a moment, or null.
-	 *
-	 * @param mixed $value The value.
-	 *
-	 * @return DateTimeImmutable|null
-	 */
-	private function moment(mixed $value): ?DateTimeImmutable {
-		if (is_string($value) === false || trim($value) === '') {
-			return null;
-		}
-
-		try {
-			return new DateTimeImmutable($value);
-		} catch (Throwable) {
-			return null;
-		}
-
-	}//end moment()
+		return [[array_slice($matches, 0, self::DIGEST_SIZE)], [count($matches)]];
+	}//end batchesOf()
 }//end class

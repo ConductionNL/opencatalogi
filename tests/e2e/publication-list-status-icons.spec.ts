@@ -11,9 +11,9 @@
  * the server's state, so the draft has a past publication date: by its dates
  * alone it would look published.
  *
- * @e2e openspec/changes/publication-list-status-icons/specs/publications/spec.md#scenario-a-public-publication-starts-with-a-green-list-icon
- * @e2e openspec/changes/publication-list-status-icons/specs/publications/spec.md#scenario-a-draft-starts-with-an-orange-pencil-whatever-its-dates
- * @e2e openspec/changes/publication-list-status-icons/specs/publications/spec.md#scenario-a-withdrawn-publication-starts-with-a-red-alert
+ * @e2e openspec/changes/archive/2026-11-30-publication-list-status-icons/specs/publications/spec.md#scenario-a-public-publication-starts-with-a-green-list-icon
+ * @e2e openspec/changes/archive/2026-11-30-publication-list-status-icons/specs/publications/spec.md#scenario-a-draft-starts-with-an-orange-pencil-whatever-its-dates
+ * @e2e openspec/changes/archive/2026-11-30-publication-list-status-icons/specs/publications/spec.md#scenario-a-withdrawn-publication-starts-with-a-red-alert
  */
 import type { Page } from '@playwright/test'
 import type { SeededObject } from './workflows/_fixtures.ts'
@@ -113,6 +113,7 @@ test.afterAll(async () => {
 })
 
 test.describe('the status icon a publication row starts with', () => {
+	// @e2e publications::a-public-publication-starts-with-a-green-list-icon
 	test('a public publication starts with a green list icon', async ({ page }) => {
 		await openTable(page)
 		expect(
@@ -123,6 +124,7 @@ test.describe('the status icon a publication row starts with', () => {
 		})
 	})
 
+	// @e2e publications::a-draft-starts-with-an-orange-pencil-whatever-its-dates
 	test('a draft with a past publication date starts with an orange pencil', async ({
 		page,
 	}) => {
@@ -133,6 +135,7 @@ test.describe('the status icon a publication row starts with', () => {
 		})
 	})
 
+	// @e2e publications::a-withdrawn-publication-starts-with-a-red-alert
 	test('a withdrawn publication starts with a red alert', async ({ page }) => {
 		await openTable(page)
 		expect(

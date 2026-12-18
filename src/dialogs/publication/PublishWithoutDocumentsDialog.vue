@@ -3,7 +3,7 @@
   - SPDX-License-Identifier: EUPL-1.2
 -->
 <template>
-	<NcDialog
+	<CnDialog
 		:open="open"
 		:name="t('opencatalogi', 'Publish without documents')"
 		data-testid="publish-without-documents-dialog"
@@ -41,11 +41,17 @@
 				{{ t('opencatalogi', 'Publish') }}
 			</NcButton>
 		</template>
-	</NcDialog>
+	</CnDialog>
 </template>
 
 <script>
-import { NcButton, NcCheckboxRadioSwitch, NcDialog, NcLoadingIcon, NcNoteCard } from '@nextcloud/vue'
+import { CnDialog } from '@conduction/nextcloud-vue'
+import {
+	NcButton,
+	NcCheckboxRadioSwitch,
+	NcLoadingIcon,
+	NcNoteCard,
+} from '@nextcloud/vue'
 
 /**
  * Asks a second time before a publication with no documents is published:
@@ -61,7 +67,13 @@ import { NcButton, NcCheckboxRadioSwitch, NcDialog, NcLoadingIcon, NcNoteCard } 
  */
 export default {
 	name: 'PublishWithoutDocumentsDialog',
-	components: { NcButton, NcCheckboxRadioSwitch, NcDialog, NcLoadingIcon, NcNoteCard },
+	components: {
+		NcButton,
+		NcCheckboxRadioSwitch,
+		CnDialog,
+		NcLoadingIcon,
+		NcNoteCard,
+	},
 
 	props: {
 		open: { type: Boolean, default: false },

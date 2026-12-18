@@ -12,7 +12,9 @@
 import { bindValueListsPage } from './services/valueListsPage.js'
 
 if (document.readyState === 'loading') {
-	document.addEventListener('DOMContentLoaded', () => bindValueListsPage(document, window.navigator))
+	document.addEventListener('DOMContentLoaded', () =>
+		bindValueListsPage(document, window.navigator),
+	)
 } else {
 	bindValueListsPage(document, window.navigator)
 }

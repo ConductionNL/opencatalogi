@@ -122,6 +122,31 @@ class SubjectPublicationsTest extends TestCase {
 		$this->assertFalse($withoutScope->searched);
 	}
 
+	public function testEntityRowsAreSerialisedAndPlainRowsKept(): void {
+		$entity = new class extends \OCP\AppFramework\Db\Entity implements \JsonSerializable {
+			public function jsonSerialize(): array {
+				return ['id' => 'entity-row'];
+			}
+		};
+		$register = new class ($entity) {
+			public function __construct(private object $entity) {
+			}
+
+			public function runAsAnonymous(callable $operation): mixed {
+				return $operation();
+			}
+
+			public function searchObjectsPaginated(array $query = [], bool $_rbac = true, bool $_multitenancy = true): array {
+				return ['results' => [$this->entity, ['id' => 'plain-row']], 'total' => 2];
+			}
+		};
+
+		$page = $this->service($register)->listPublic(self::SUBJECT, 20, 1);
+
+		$this->assertSame([['id' => 'entity-row'], ['id' => 'plain-row']], $page['results']);
+		$this->assertSame(2, $page['total']);
+	}
+
 	public function testASubjectWithoutAnIdListsNothing(): void {
 		$register = $this->register();
 

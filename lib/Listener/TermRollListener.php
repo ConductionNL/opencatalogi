@@ -83,12 +83,12 @@ class TermRollListener implements IEventListener {
 	 */
 	public function handle(Event $event): void {
 		if ($event instanceof ObjectCreatingEvent === true) {
-			$this->rollEndDate(event: $event, new: $event->getObject(), old: null);
+			$this->rollEndDate(event: $event, versions: ['new' => $event->getObject(), 'old' => null]);
 			return;
 		}
 
 		if ($event instanceof ObjectUpdatingEvent === true) {
-			$this->rollEndDate(event: $event, new: $event->getNewObject(), old: $event->getOldObject());
+			$this->rollEndDate(event: $event, versions: ['new' => $event->getNewObject(), 'old' => $event->getOldObject()]);
 		}
 
 	}//end handle()
@@ -96,15 +96,18 @@ class TermRollListener implements IEventListener {
 	/**
 	 * Roll the end date when this save sets or changes it, or refuse the save.
 	 *
-	 * @param ObjectCreatingEvent|ObjectUpdatingEvent $event The pre-save event.
-	 * @param ObjectEntity $new The object as it would be written.
-	 * @param ObjectEntity|null $old The object as stored.
+	 * @param ObjectCreatingEvent|ObjectUpdatingEvent              $event    The pre-save event.
+	 * @param array{new: ObjectEntity, old: ObjectEntity|null} $versions The object as it would be written (`new`)
+	 *                                                                  and as stored (`old`).
 	 *
 	 * @return void
 	 *
 	 * @spec openspec/changes/archive/2026-11-21-inspection-period-rolls-on-the-calendar/specs/publication-inspection-and-the-national-indexes/spec.md#requirement-an-end-date-written-through-the-api-is-rolled-req-ipr-002
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
-	private function rollEndDate(ObjectCreatingEvent|ObjectUpdatingEvent $event, ObjectEntity $new, ?ObjectEntity $old): void {
+	private function rollEndDate(ObjectCreatingEvent|ObjectUpdatingEvent $event, array $versions): void {
+		['new' => $new, 'old' => $old] = $versions;
 		if ($this->isTermSchema(object: $new) === false) {
 			return;
 		}
@@ -114,30 +117,53 @@ class TermRollListener implements IEventListener {
 			return;
 		}
 
+		$end = $this->rolledOrRefused(event: $event, endDate: $endDate);
+		if ($end === null || $end['at']->format('U.u') === $endDate->format('U.u')) {
+			return;
+		}
+
+		$event->setModifiedData(array_merge($event->getModifiedData(), $this->rolledFields(end: $end, endDate: $endDate)));
+
+	}//end rollEndDate()
+
+	/**
+	 * Roll the end date, or refuse the save and answer null when the calendar cannot be read.
+	 *
+	 * @param ObjectCreatingEvent|ObjectUpdatingEvent $event   The pre-save event.
+	 * @param DateTimeImmutable                       $endDate The end date as written.
+	 *
+	 * @return array{at: DateTimeImmutable, unrolledAt: DateTimeImmutable|null, rolledBy: string|null}|null
+	 *
+	 * @spec openspec/changes/archive/2026-11-21-inspection-period-rolls-on-the-calendar/specs/publication-inspection-and-the-national-indexes/spec.md#requirement-an-end-date-written-through-the-api-is-rolled-req-ipr-002
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
+	 */
+	private function rolledOrRefused(ObjectCreatingEvent|ObjectUpdatingEvent $event, DateTimeImmutable $endDate): ?array {
 		try {
-			$end = $this->roll->roll(date: $endDate);
+			return $this->roll->roll(date: $endDate);
 		} catch (TermRollUnavailableException $e) {
 			$event->setErrors(['message' => $e->getMessage()]);
 			$event->stopPropagation();
-			return;
+			return null;
 		}
+	}//end rolledOrRefused()
 
-		if ($end['at']->format('U.u') === $endDate->format('U.u')) {
-			return;
-		}
-
-		$event->setModifiedData(
-			array_merge(
-				$event->getModifiedData(),
-				[
-					'endDate' => $end['at']->format(DateTimeInterface::ATOM),
-					'unrolledEndDate' => $endDate->format(DateTimeInterface::ATOM),
-					'rolledBy' => $end['rolledBy'],
-				]
-			)
-		);
-
-	}//end rollEndDate()
+	/**
+	 * The fields a rolled end date writes: the rolled date, the date as written and what rolled it.
+	 *
+	 * @param array{at: DateTimeInterface, rolledBy: mixed} $end     The roll's answer.
+	 * @param DateTimeInterface                             $endDate The end date as written.
+	 *
+	 * @return array{endDate: string, unrolledEndDate: string, rolledBy: mixed} The fields.
+	 *
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
+	 */
+	private function rolledFields(array $end, DateTimeInterface $endDate): array {
+		return [
+			'endDate' => $end['at']->format(DateTimeInterface::ATOM),
+			'unrolledEndDate' => $endDate->format(DateTimeInterface::ATOM),
+			'rolledBy' => $end['rolledBy'],
+		];
+	}//end rolledFields()
 
 	/**
 	 * The end date this save sets or changes, or null when it leaves it as stored

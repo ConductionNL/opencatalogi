@@ -23,6 +23,7 @@
  * deleted in afterAll.
  *
  * @e2e openspec/changes/archive/2026-11-25-theme-archive-hotspot/specs/publication-retention-lifecycle/spec.md#scenario-an-administrator-marks-a-subject REQ-THA-001
+ * @e2e publication-retention-lifecycle::an-administrator-marks-a-subject
  * @e2e openspec/changes/archive/2026-11-25-theme-archive-hotspot/specs/publication-retention-lifecycle/spec.md#scenario-the-officer-sees-why REQ-THA-003
  * @spec openspec/changes/archive/2026-11-25-theme-archive-hotspot/specs/publication-retention-lifecycle/spec.md
  * @spec openspec/changes/archive/2026-11-25-theme-archive-hotspot/tasks.md#task-1.4
@@ -122,6 +123,7 @@ test.describe('Archive hotspot', () => {
 		await expect(page.getByText(REASON).first()).toBeVisible()
 	})
 
+	// @e2e publication-retention-lifecycle::the-officer-sees-why
 	test('the officer sees why', async ({ request, page }) => {
 		const catalogSlug = (await publicationCatalog(request, `tha-${RUN}`)).slug
 		const res = await request.post(PUBLICATIONS, {
@@ -147,13 +149,17 @@ test.describe('Archive hotspot', () => {
 		// The detail grid mounts a widget when it scrolls into view, and the
 		// status widget sits below the fold: scroll down to it.
 		const hotspot = page.getByTestId('publication-visibility-archive-hotspot')
-		await expect(page.locator('[gs-id]').first()).toBeAttached({ timeout: 15000 })
+		await expect(page.locator('[gs-id]').first()).toBeAttached({
+			timeout: 15000,
+		})
 		await page.mouse.move(800, 400)
 		await expect(async () => {
 			await page.mouse.wheel(0, 400)
 			await expect(hotspot).toBeVisible({ timeout: 500 })
 		}).toPass({ timeout: 20000 })
-		await expect(hotspot).toHaveText(`Kept permanently: archive hotspot ${subject}`)
+		await expect(hotspot).toHaveText(
+			`Kept permanently: archive hotspot ${subject}`,
+		)
 	})
 
 	test('unmarking is logged too', async ({ request }) => {

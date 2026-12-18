@@ -10,7 +10,10 @@
 import axios from '@nextcloud/axios'
 import WooIndexConnection from './WooIndexConnection.vue'
 
-jest.mock('@nextcloud/axios', () => ({ __esModule: true, default: { post: jest.fn() } }))
+jest.mock('@nextcloud/axios', () => ({
+	__esModule: true,
+	default: { post: jest.fn() },
+}))
 jest.mock('@nextcloud/router', () => ({ generateUrl: (path) => path }))
 jest.mock('@nextcloud/vue', () => ({ NcButton: {}, NcNoteCard: {} }))
 
@@ -39,8 +42,15 @@ describe('WooIndexConnection requestRegistration', () => {
 		axios.post.mockResolvedValue({ data: { registration: { id: 'r1' } } })
 		const state = await request()
 
-		expect(axios.post).toHaveBeenCalledWith('/apps/opencatalogi/api/woo/registration')
-		expect(state).toMatchObject({ busy: false, unsent: '', error: '', registration: { id: 'r1' } })
+		expect(axios.post).toHaveBeenCalledWith(
+			'/apps/opencatalogi/api/woo/registration',
+		)
+		expect(state).toMatchObject({
+			busy: false,
+			unsent: '',
+			error: '',
+			registration: { id: 'r1' },
+		})
 	})
 
 	it('shows the request that could not be sent', async () => {
@@ -61,7 +71,9 @@ describe('WooIndexConnection requestRegistration', () => {
 		axios.post.mockRejectedValue(err)
 		const state = await request()
 
-		expect(state.error).toBe('The registration could not be requested. Try again.')
+		expect(state.error).toBe(
+			'The registration could not be requested. Try again.',
+		)
 		expect(state.unsent).toBe('')
 		expect(state.busy).toBe(false)
 	})

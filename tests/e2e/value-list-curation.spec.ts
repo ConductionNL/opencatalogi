@@ -65,6 +65,7 @@ test.describe('Value list curation (REQ-WVL-002)', () => {
 		}
 	})
 
+	// @e2e woo-compliance::an-administrator-puts-the-most-used-category-first
 	test('an administrator puts the most used category first', async ({
 		page,
 		request: admin,
@@ -74,14 +75,16 @@ test.describe('Value list curation (REQ-WVL-002)', () => {
 		const list = await (
 			await admin.get(`${API_BASE}/woo/value-list-choices?scheme=${SCHEME}`)
 		).json()
-		const entries: Array<{ uri: string, code: string }> = list.entries ?? []
+		const entries: Array<{ uri: string; code: string }> = list.entries ?? []
 		const subsidies = entries.find((entry) => entry.code === SUBSIDIES)
 		expect(subsidies, `${SUBSIDIES} is in the list`).toBeTruthy()
 		const start = await admin.put(`${API_BASE}/woo/value-list-choices/order`, {
 			data: {
 				scheme: SCHEME,
 				entries: [
-					...entries.filter((entry) => entry.code !== SUBSIDIES).map((entry) => entry.uri),
+					...entries
+						.filter((entry) => entry.code !== SUBSIDIES)
+						.map((entry) => entry.uri),
 					subsidies!.uri,
 				],
 			},
@@ -181,6 +184,7 @@ test.describe('Organisation type proposal (REQ-WVL-004)', () => {
 		}
 	})
 
+	// @e2e woo-compliance::a-water-board-hides-the-categories-it-never-publishes
 	test('a water board hides the categories it never publishes', async ({
 		page,
 		request: admin,
@@ -225,7 +229,9 @@ test.describe('Activated organisations (REQ-WVL-005)', () => {
 	const activated: string[] = []
 
 	test.beforeAll(async ({ request: admin }) => {
-		const active = await (await admin.get(`${API_BASE}/woo/organisations`)).json()
+		const active = await (
+			await admin.get(`${API_BASE}/woo/organisations`)
+		).json()
 		before = (active.results ?? []).map((row: { uri: string }) => row.uri)
 		for (const uri of before) {
 			await admin.put(`${API_BASE}/woo/organisations/activation`, {
@@ -250,10 +256,14 @@ test.describe('Activated organisations (REQ-WVL-005)', () => {
 		// one organisation" rule fills no organisation for the publications later
 		// in the run (422 "organization is required in state in_review").
 		for (const uuid of activated) {
-			await admin.post(`/index.php/apps/openregister/api/organisations/${uuid}/leave`, { data: {} })
+			await admin.post(
+				`/index.php/apps/openregister/api/organisations/${uuid}/leave`,
+				{ data: {} },
+			)
 		}
 	})
 
+	// @e2e woo-compliance::only-activated-organisations-are-offered
 	test('only activated organisations are offered', async ({
 		page,
 		request: admin,
@@ -261,11 +271,18 @@ test.describe('Activated organisations (REQ-WVL-005)', () => {
 		await page.goto(SETTINGS_PAGE)
 		const section = page.getByTestId('activated-organisations')
 		await expect(section).toBeVisible()
-		await expect(section.getByTestId('activated-organisations-empty')).toBeVisible()
+		await expect(
+			section.getByTestId('activated-organisations-empty'),
+		).toBeVisible()
 
-		for (const [name, code] of [['Dordrecht', 'gm0505'], ['Zwijndrecht', 'gm0642']]) {
+		for (const [name, code] of [
+			['Dordrecht', 'gm0505'],
+			['Zwijndrecht', 'gm0642'],
+		]) {
 			// NcTextField puts the testid on the input itself, so the field is found by its label.
-			await section.getByRole('textbox', { name: 'Search by name or code' }).fill(name)
+			await section
+				.getByRole('textbox', { name: 'Search by name or code' })
+				.fill(name)
 			await section.getByTestId('activated-organisations-search').click()
 			const row = section.getByTestId(`activated-organisation-${code}`)
 			await expect(row).toBeVisible()
@@ -285,7 +302,9 @@ test.describe('Activated organisations (REQ-WVL-005)', () => {
 			}
 		}
 
-		const offered = await (await admin.get(`${API_BASE}/woo/organisations/active`)).json()
+		const offered = await (
+			await admin.get(`${API_BASE}/woo/organisations/active`)
+		).json()
 		expect(
 			offered.results.map((row: { uri: string }) => row.uri).sort(),
 		).toEqual([DORDRECHT, ZWIJNDRECHT].sort())

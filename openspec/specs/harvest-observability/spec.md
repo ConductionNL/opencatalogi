@@ -28,7 +28,6 @@ The system SHALL offer an admin page per OpenCatalogi harvest source showing its
 - **THEN** the run shows status partial and the refused dataset with its reason
 
 #### Scenario: Run now has one path
-<!-- @e2e exclude Controller wiring; proven by HarvestFeedDetailTest (vitest) asserting Run now posts to /apps/openregister/api/sources/{id}/sync and to nothing else. -->
 - **WHEN** the administrator clicks Run now on the feed page
 - **THEN** OpenRegister's source sync starts the flow's manual trigger and the page shows the new run
 

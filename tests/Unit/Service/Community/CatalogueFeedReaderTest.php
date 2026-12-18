@@ -23,9 +23,11 @@ use Psr\Log\LoggerInterface;
  * (REQ-PCS-105, decision 138).
  *
  * @covers \OCA\OpenCatalogi\Service\Community\CatalogueFeedReader
+ * @covers \OCA\OpenCatalogi\Service\CatalogScopeRecorder
  * @uses   \OCA\OpenCatalogi\Service\PublicationQueryService
  * @uses   \OCA\OpenCatalogi\Service\CallerScope
  * @uses   \OCA\OpenCatalogi\Service\CatalogScopeIds
+ * @uses \OCA\OpenCatalogi\Service\Publication\SourceIdentifierFilter
  */
 class CatalogueFeedReaderTest extends TestCase {
 

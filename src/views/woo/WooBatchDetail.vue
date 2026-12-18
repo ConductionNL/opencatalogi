@@ -384,7 +384,11 @@ export default {
 			}
 			const labels = []
 			if (facts.ocr === 'read') {
-				labels.push(t('opencatalogi', 'OCR ran ({confidence}% confidence)', { confidence: Math.round(facts.confidence) }))
+				labels.push(
+					t('opencatalogi', 'OCR ran ({confidence}% confidence)', {
+						confidence: Math.round(facts.confidence),
+					}),
+				)
 			} else if (facts.ocr === 'none') {
 				labels.push(t('opencatalogi', 'OCR not needed'))
 			}
@@ -399,7 +403,11 @@ export default {
 			if (facts.text === 'searchable') {
 				labels.push(t('opencatalogi', 'Text can be searched'))
 			} else if (facts.missingPages.length > 0) {
-				labels.push(t('opencatalogi', 'Text cannot be searched on pages {pages}', { pages: facts.missingPages.join(', ') }))
+				labels.push(
+					t('opencatalogi', 'Text cannot be searched on pages {pages}', {
+						pages: facts.missingPages.join(', '),
+					}),
+				)
 			} else if (facts.text === 'missing') {
 				labels.push(t('opencatalogi', 'Text cannot be searched'))
 			} else {
@@ -721,9 +729,12 @@ export default {
 					<li
 						v-for="row in embeddedTitles"
 						:key="row.name"
-						:class="{ 'woo-batch__embedded-title--skipped': !row.written }"
+						:class="{
+							'woo-batch__embedded-title--skipped': !row.written,
+						}"
 						data-testid="woo-batch-embedded-title">
-						<strong>{{ row.name }}</strong>: {{ row.label }}
+						<strong>{{ row.name }}</strong
+						>: {{ row.label }}
 					</li>
 				</ul>
 			</section>

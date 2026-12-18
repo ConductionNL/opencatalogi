@@ -186,6 +186,25 @@ class EmbeddedTitleWriterTest extends TestCase {
 	}//end testADocxCarriesThePublisherInCustomProperties()
 
 	/**
+	 * The custom-properties relationship takes the first free `rId` when the next number is taken.
+	 *
+	 * @spec openspec/changes/archive/2026-11-29-publications-name-their-responsible-organisation/tasks.md#task-2.2c
+	 */
+	public function testTheCustomPartRelationshipSkipsATakenId(): void {
+		$docx = self::package([
+			'[Content_Types].xml' => '<?xml version="1.0"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"/>',
+			'_rels/.rels' => '<?xml version="1.0"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="t" Target="a.xml"/><Relationship Id="rId3" Type="t" Target="b.xml"/><Relationship Id="rId4" Type="t" Target="c.xml"/></Relationships>',
+			'docProps/core.xml' => '<?xml version="1.0" encoding="UTF-8"?><cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/"/>',
+		]);
+		$outcome = $this->writer()->write(file: $this->file($docx), facts: self::withPublisher());
+
+		$this->assertSame(EmbeddedTitleWriter::WRITTEN, $outcome['status']);
+		$rels = self::part((string)$this->written, '_rels/.rels');
+		$this->assertStringContainsString('Id="rId5" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/custom-properties" Target="docProps/custom.xml"', $rels);
+		$this->assertSame(1, substr_count($rels, 'Id="rId4"'));
+	}//end testTheCustomPartRelationshipSkipsATakenId()
+
+	/**
 	 * A docx that has custom properties keeps them and gets the publisher's after the highest `pid`.
 	 *
 	 * @spec openspec/changes/archive/2026-11-29-publications-name-their-responsible-organisation/tasks.md#task-2.2c
@@ -292,6 +311,23 @@ class EmbeddedTitleWriterTest extends TestCase {
 		$this->assertStringContainsString('/ID [<0123456789ABCDEF0123456789ABCDEF>', PdfReadBack::lastTrailer((string)$this->written));
 	}//end testTheUpdatePointsBackAtTheLastCrossReferenceAndKeepsTheOtherInfoEntries()
 
+	/**
+	 * A PDF without an Info dictionary whose last byte is no line end gets a fresh Info with only the title,
+	 * appended on a line of its own after the original bytes.
+	 *
+	 * @return void
+	 */
+	public function testAPdfWithoutInfoOrFinalLineEndGetsAFreshInfoOnItsOwnLine(): void {
+		$before = rtrim(str_replace(' /Info 5 0 R', '', self::fixture('plain')), "\n");
+
+		$after = (new PdfTitleUpdate())->append(bytes: $before, facts: new EmbeddedTitle(title: self::TITLE, identifier: self::IDENTIFIER));
+
+		$this->assertStringStartsWith($before . "\n1 0 obj", $after);
+		$read = PdfReadBack::read($after);
+		$this->assertSame(self::TITLE, $read['title']);
+		$this->assertStringNotContainsString('/Producer', $read['info']);
+	}//end testAPdfWithoutInfoOrFinalLineEndGetsAFreshInfoOnItsOwnLine()
+
 	public function testAPdfWithACrossReferenceStreamGetsAStreamUpdate(): void {
 		$before = self::fixture('xref-stream');
 		$outcome = $this->writer()->write(file: $this->file($before), facts: new EmbeddedTitle(title: self::TITLE, identifier: self::IDENTIFIER));
@@ -340,6 +376,47 @@ class EmbeddedTitleWriterTest extends TestCase {
 			'truncated' => ["%PDF-1.4\n1 0 obj\n<< /Type /Catalog /Pages\nstartxref\n9\n%%EOF\n"],
 		];
 	}//end damagedPdfs()
+
+	/**
+	 * Dictionaries the syntax reader cannot read: not a dictionary, an unclosed
+	 * string or hex string, and a value that is only a delimiter.
+	 *
+	 * @return array<string, array{0: string}>
+	 */
+	public static function unreadableDictionaries(): array {
+		return [
+			'not a dictionary' => ['  [1 2 3]'],
+			'unclosed literal string' => ['<< /Title (Concept >>'],
+			'unclosed hex string' => ['<< /ID <0a1b'],
+			'a value that is a delimiter' => ['<< /Title ) >>'],
+		];
+	}//end unreadableDictionaries()
+
+	/**
+	 * @dataProvider unreadableDictionaries
+	 */
+	public function testAnUnreadableDictionaryIsUnparseable(string $bytes): void {
+		try {
+			(new \OCA\OpenCatalogi\Service\Publication\PdfSyntax())->dictionaryAt(bytes: $bytes, offset: 0);
+			$this->fail('an unreadable dictionary was read');
+		} catch (\OCA\OpenCatalogi\Service\Publication\TitleNotWritten $e) {
+			$this->assertSame(PdfTitleUpdate::UNPARSEABLE, $e->getMessage());
+		}
+	}//end testAnUnreadableDictionaryIsUnparseable()
+
+	/**
+	 * A dictionary with comments and a nested dictionary is read with raw values and the offset after it.
+	 *
+	 * @return void
+	 */
+	public function testADictionaryWithCommentsAndANestedDictionaryIsRead(): void {
+		$bytes = "% header\n<< /Type /Catalog % the root\n/Pages 2 0 R /Info << /Title (A (b) c) >> /Kids [1 0 R <0a>] >>tail";
+
+		[$entries, $end] = (new \OCA\OpenCatalogi\Service\Publication\PdfSyntax())->dictionaryAt(bytes: $bytes, offset: 0);
+
+		$this->assertSame(['/Type' => '/Catalog', '/Pages' => '2 0 R', '/Info' => '<< /Title (A (b) c) >>', '/Kids' => '[1 0 R <0a>]'], $entries);
+		$this->assertSame('tail', substr($bytes, $end));
+	}//end testADictionaryWithCommentsAndANestedDictionaryIsRead()
 
 	/**
 	 * @dataProvider damagedPdfs
@@ -683,4 +760,102 @@ class EmbeddedTitleWriterTest extends TestCase {
 		$this->assertSame(expected: EmbeddedTitleWriter::WRITTEN, actual: $outcome['status']);
 		$this->assertSame(expected: ['[EmbeddedTitleWriter] The verdict of besluit.pdf was not kept'], actual: $this->warnings);
 	}//end testAVerdictThatCannotBeKeptIsLogged()
+
+	/**
+	 * A container whose verifier answers this, and whose verdict store throws.
+	 *
+	 * @param mixed $verdict What the verifier answers.
+	 *
+	 * @return \Psr\Container\ContainerInterface
+	 */
+	private function withStubVerifier(mixed $verdict): \Psr\Container\ContainerInterface {
+		$verifier = new class ($verdict) {
+			/**
+			 * @param mixed $verdict What verify() answers.
+			 */
+			public function __construct(private readonly mixed $verdict) {
+			}
+
+			/**
+			 * @param string $bytes The bytes.
+			 * @param array<int, string> $redactedValues The values.
+			 * @param string $outputMode The mode.
+			 *
+			 * @return mixed
+			 */
+			public function verify(string $bytes, array $redactedValues, string $outputMode): mixed {
+				return $this->verdict;
+			}
+		};
+		$container = $this->createMock(originalClassName: \Psr\Container\ContainerInterface::class);
+		$container->method('get')->willReturnCallback(
+			static function (string $id) use ($verifier): object {
+				if ($id === 'OCA\\OpenRegister\\Service\\Anonymisation\\RedactionIrreversibilityVerifier') {
+					return $verifier;
+				}
+
+				throw new \LogicException('verdict store missing');
+			}
+		);
+
+		return $container;
+	}//end withStubVerifier()
+
+	/**
+	 * An update that fails other than by refusing leaves the bytes and says failed.
+	 *
+	 * @return void
+	 */
+	public function testAnUpdateThatBreaksFailsTheWrite(): void {
+		$pdf = $this->createMock(originalClassName: PdfTitleUpdate::class);
+		$pdf->method('append')->willThrowException(new \RuntimeException('parser crashed'));
+		$logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$logger->expects($this->once())->method('warning')
+			->with('[EmbeddedTitleWriter] The title was not written into {file}: {error}', ['file' => 'besluit.pdf', 'error' => 'parser crashed']);
+		$plain = self::fixture(name: 'plain');
+
+		$outcome = (new EmbeddedTitleWriter($pdf, new OfficeTitleUpdate(), $logger))->write(file: $this->file(bytes: $plain), facts: new EmbeddedTitle(title: self::TITLE, identifier: self::IDENTIFIER));
+
+		$this->assertSame(
+			expected: ['status' => 'failed', 'hashBefore' => hash('sha256', $plain), 'hashAfter' => hash('sha256', $plain), 'reason' => 'write-error'],
+			actual: $outcome
+		);
+		$this->assertNull(actual: $this->written);
+	}//end testAnUpdateThatBreaksFailsTheWrite()
+
+	/**
+	 * A verifier that answers no verdict leaves a redacted copy unwritten.
+	 *
+	 * @return void
+	 */
+	public function testAVerifierAnsweringNoVerdictIsUnverifiable(): void {
+		$outcome = $this->writer(container: $this->withStubVerifier(verdict: 'clean'))->write(
+			file: $this->file(bytes: self::fixture(name: 'plain')),
+			facts: new EmbeddedTitle(title: self::TITLE, identifier: self::IDENTIFIER),
+			redaction: self::redacted(values: ['Jan Jansen'], mode: 'pdf')
+		);
+
+		$this->assertSame(
+			expected: [EmbeddedTitleWriter::SKIPPED, EmbeddedTitleWriter::VERIFIER, 'unverifiable'],
+			actual: [$outcome['status'], $outcome['reason'], $outcome['verdict']]
+		);
+		$this->assertNull(actual: $this->written);
+	}//end testAVerifierAnsweringNoVerdictIsUnverifiable()
+
+	/**
+	 * A verdict store that cannot be reached is logged by class; the title is written.
+	 *
+	 * @return void
+	 */
+	public function testAnUnreachableVerdictStoreIsLogged(): void {
+		$outcome = $this->writer(container: $this->withStubVerifier(verdict: ['verdict' => 'clean', 'mayBePublished' => true]))->write(
+			file: $this->file(bytes: self::fixture(name: 'plain')),
+			facts: new EmbeddedTitle(title: self::TITLE, identifier: self::IDENTIFIER),
+			redaction: self::redacted(values: ['Jan Jansen'], mode: 'pdf')
+		);
+
+		$this->assertSame(expected: [EmbeddedTitleWriter::WRITTEN, 'clean'], actual: [$outcome['status'], $outcome['verdict']]);
+		$this->assertNotNull(actual: $this->written);
+		$this->assertSame(expected: ['[EmbeddedTitleWriter] The verdict of besluit.pdf was not kept: LogicException'], actual: $this->warnings);
+	}//end testAnUnreachableVerdictStoreIsLogged()
 }//end class

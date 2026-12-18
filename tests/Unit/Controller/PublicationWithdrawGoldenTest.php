@@ -56,9 +56,21 @@ use OCA\OpenCatalogi\Tests\Support\LegacyObjectArgs;
  *
  * @covers \OCA\OpenCatalogi\Controller\PublicationStateController
  * @covers \OCA\OpenCatalogi\Controller\PublicationTransitions
+ * @covers \OCA\OpenCatalogi\Controller\FileWithdrawal
+ * @covers \OCA\OpenCatalogi\Controller\PublicationFiles
+ * @covers \OCA\OpenCatalogi\Controller\PublicationGuard
+ * @covers \OCA\OpenCatalogi\Controller\PublicationRefusals
+ * @covers \OCA\OpenCatalogi\Controller\WithdrawMove
  * @uses   \OCA\OpenCatalogi\Service\ReadsObjectProperties
  * @uses   \OCA\OpenCatalogi\Service\OpenRegisterLookup
  * @uses   \OCA\OpenCatalogi\Controller\RegisterAccess
+ * @uses \OCA\OpenCatalogi\Service\Publication\EmbargoGuard
+ * @uses \OCA\OpenCatalogi\Service\Publication\PublicationReviewPolicy
+ * @uses \OCA\OpenCatalogi\Service\Publication\PublicationTakeDown
+ * @uses \OCA\OpenCatalogi\Service\Publication\PublicationTakeDownRefused
+ * @uses \OCA\OpenCatalogi\Service\Publication\PublicationTakeDownRequest
+ * @uses \OCA\OpenCatalogi\Service\Publication\PublishTransition
+ * @uses \OCA\OpenCatalogi\Service\Publication\WithdrawalReason
  */
 class PublicationWithdrawGoldenTest extends TestCase {
 
@@ -149,6 +161,27 @@ class PublicationWithdrawGoldenTest extends TestCase {
 		$this->assertSame($recorded[$name], json_decode((string)json_encode($actual), true));
 
 	}//end testWithdrawMatchesTheRecording()
+
+	/**
+	 * A container that answers something other than the hotspot hold names no hotspot.
+	 *
+	 * @return void
+	 */
+	public function testAnUnexpectedHotspotServiceNamesNoHotspot(): void {
+		$container = $this->createMock(ContainerInterface::class);
+		$container->expects($this->once())->method('get')
+			->with(\OCA\OpenCatalogi\Service\RetentionHotspotHold::class)
+			->willReturn(new \stdClass());
+		$transitions = new PublicationTransitions(
+			$this->createMock(PublicationStateServiceInterface::class),
+			$this->createMock(DepublicationServiceInterface::class),
+			$container,
+			new RegisterAccess(new OpenRegisterLookup($container, $this->createMock(IAppManager::class)), $this->createMock(ServiceCatalogueServiceInterface::class))
+		);
+
+		$this->assertNull($transitions->archiveHotspotOf(publication: ['id' => 'p-1', 'themes' => ['theme-hot']]));
+
+	}//end testAnUnexpectedHotspotServiceNamesNoHotspot()
 
 	/**
 	 * The controller over recording doubles.

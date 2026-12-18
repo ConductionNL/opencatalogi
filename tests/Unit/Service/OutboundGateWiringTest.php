@@ -30,9 +30,11 @@ use GuzzleHttp\Psr7\Response;
 use OCA\OpenCatalogi\Service\BroadcastService;
 use OCA\OpenCatalogi\Service\DryRunRecorder;
 use OCA\OpenCatalogi\Service\DirectoryService;
+use OCA\OpenCatalogi\Service\Publication\ChannelGateway;
 use OCA\OpenCatalogi\Service\Publication\IndexUnreachableException;
 use OCA\OpenCatalogi\Service\Publication\NationalIndexService;
 use OCA\OpenCatalogi\Service\Publication\PlooiDeliveryService;
+use OCA\OpenCatalogi\Service\Publication\UnlistedPublications;
 use OCA\OpenCatalogi\Service\SettingsService;
 use OCA\OpenCatalogi\Service\TooiVocabularyService;
 use OCA\OpenCatalogi\Service\Disclosure\LocalCategoryAdmission;
@@ -74,6 +76,7 @@ use RuntimeException;
 #[CoversClass(PlooiDeliveryService::class)]
 #[CoversClass(WooRegistrationService::class)]
 #[CoversClass(DirectoryService::class)]
+#[CoversClass(ChannelGateway::class)]
 #[UsesClass(OutboundGate::class)]
 #[UsesClass(InstanceMode::class)]
 #[UsesClass(OpenRegisterLookup::class)]
@@ -82,6 +85,7 @@ use RuntimeException;
 #[UsesClass(WooCategoryRegistry::class)]
 #[UsesClass(LocalCategoryAdmission::class)]
 #[UsesClass(TooiVocabularyService::class)]
+#[UsesClass(UnlistedPublications::class)]
 final class OutboundGateWiringTest extends TestCase {
 
 	/**

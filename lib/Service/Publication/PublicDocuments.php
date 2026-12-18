@@ -197,6 +197,7 @@ class PublicDocuments implements PublicDocumentsInterface {
 	 * @param string $documentId    The file id.
 	 *
 	 * @return array{publication: array<string, mixed>, document: array<string, mixed>, slug: string}|null The document, or null.
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
 	private function readDocument(object $objects, string $catalogSlug, string $publicationId, string $documentId): ?array {
 		$entity = $this->entityIn(catalogSlug: $catalogSlug, publicationId: $publicationId, objects: $objects);
@@ -210,30 +211,69 @@ class PublicDocuments implements PublicDocumentsInterface {
 			return null;
 		}
 
+		$document = $this->liveDocument(
+			publication: $publication,
+			asked: ['slug' => $catalogSlug, 'publicationId' => $publicationId, 'documentId' => $documentId, 'now' => $now]
+		);
+		if ($document === null) {
+			return null;
+		}
+
+		return ['publication' => $publication, 'document' => $document, 'slug' => $catalogSlug];
+
+	}//end readDocument()
+
+	/**
+	 * One shared, not withdrawn document of a live publication with its position and links.
+	 *
+	 * @param array<string, mixed> $publication The live publication.
+	 * @param array<string, mixed> $asked       The catalogue (`slug`), publication and document asked for, and the moment (`now`).
+	 *
+	 * @return array<string, mixed>|null The document, or null when there is no such public document.
+	 *
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
+	 */
+	private function liveDocument(array $publication, array $asked): ?array {
 		$files = $this->openRegister->installedService('OCA\OpenRegister\Service\FileService', 'OpenRegister FileService is not available.');
 		$nodes = AttachmentOrder::sort(
-			files: $files->getFiles(object: $publicationId, sharedFilesOnly: true),
+			files: $files->getFiles(object: $asked['publicationId'], sharedFilesOnly: true),
 			order: AttachmentOrder::storedOrder(publication: $publication)
 		);
+		$match = self::documentAt(nodes: $nodes, documentId: $asked['documentId']);
+		if ($match === null) {
+			return null;
+		}
+
+		$file = $files->formatFile($match['node']);
+		if (DocumentFacts::isWithdrawn(file: $file, now: $asked['now']) === true) {
+			return null;
+		}
+
+		$document = DocumentFacts::forFile(file: $file, publication: $publication) + ['position' => $match['position']];
+
+		return $document + $this->links(catalogSlug: $asked['slug'], publicationId: $asked['publicationId'], documentId: $asked['documentId']);
+	}//end liveDocument()
+
+	/**
+	 * The file node with this id among a publication's ordered attachments, with its 1-based position.
+	 *
+	 * @param array  $nodes      The attachments, in their stored order.
+	 * @param string $documentId The file id.
+	 *
+	 * @return array{node: Node, position: int}|null The node and its position, or null when absent.
+	 *
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
+	 */
+	private static function documentAt(array $nodes, string $documentId): ?array {
 		foreach (array_values($nodes) as $index => $node) {
-			if (($node instanceof Node) === false || (string) $node->getId() !== $documentId) {
-				continue;
+			if (($node instanceof Node) === true && (string) $node->getId() === $documentId) {
+				return ['node' => $node, 'position' => ($index + 1)];
 			}
-
-			$file = $files->formatFile($node);
-			if (DocumentFacts::isWithdrawn(file: $file, now: $now) === true) {
-				return null;
-			}
-
-			$document = DocumentFacts::forFile(file: $file, publication: $publication) + ['position' => ($index + 1)];
-			$document += $this->links(catalogSlug: $catalogSlug, publicationId: $publicationId, documentId: $documentId);
-
-			return ['publication' => $publication, 'document' => $document, 'slug' => $catalogSlug];
 		}
 
 		return null;
 
-	}//end readDocument()
+	}//end documentAt()
 
 	/**
 	 * The publication and the catalogue it is read through, for the links on a list.

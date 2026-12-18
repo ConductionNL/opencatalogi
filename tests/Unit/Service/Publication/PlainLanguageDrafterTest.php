@@ -29,6 +29,7 @@ use OCA\OpenCatalogi\Contract\OpenRegisterLookupInterface;
 use OCA\OpenCatalogi\Service\Publication\PlainLanguageDrafter;
 use OCA\OpenCatalogi\Service\Publication\PlainSummaryProvenance;
 use OCA\OpenCatalogi\Service\Publication\PlainSummaryRefusal;
+use OCA\OpenCatalogi\Service\Publication\PlainSummaryStore;
 use OCA\OpenCatalogi\Service\Publication\PublicationRights;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
@@ -47,6 +48,7 @@ use Psr\Log\LoggerInterface;
 /**
  * @covers \OCA\OpenCatalogi\Service\Publication\PlainLanguageDrafter
  * @covers \OCA\OpenCatalogi\Service\Publication\PlainSummaryRefusal
+ * @covers \OCA\OpenCatalogi\Service\Publication\PlainSummaryStore
  * @uses \OCA\OpenCatalogi\Service\Publication\PlainSummaryProvenance
  */
 class PlainLanguageDrafterTest extends TestCase {
@@ -71,14 +73,20 @@ class PlainLanguageDrafterTest extends TestCase {
 
 	private bool $providerInstalled = true;
 
+	private bool $listingFails = false;
+
+	private bool $preferredFails = false;
+
 	protected function setUp(): void {
 		$this->tasks = $this->createMock(IManager::class);
 		$this->tasks->method('getAvailableTaskTypes')->willReturnCallback(
-			fn (): array => $this->providerInstalled ? [PlainLanguageDrafter::TASK_TYPE => ['name' => 'Simplify']] : ['core:text2text' => ['name' => 'Free prompt']]
+			fn (): array => $this->listingFails ? throw new \RuntimeException('task manager down') : ($this->providerInstalled ? [PlainLanguageDrafter::TASK_TYPE => ['name' => 'Simplify']] : ['core:text2text' => ['name' => 'Free prompt']])
 		);
 		$provider = $this->createMock(IProvider::class);
 		$provider->method('getId')->willReturn('hermiq');
-		$this->tasks->method('getPreferredProvider')->willReturn($provider);
+		$this->tasks->method('getPreferredProvider')->willReturnCallback(
+			fn (): IProvider => $this->preferredFails ? throw new \OCP\TaskProcessing\Exception\Exception('no provider') : $provider
+		);
 		$this->tasks->method('getTask')->willReturnCallback(
 			function (int $id): Task {
 				if (isset($this->stored[$id]) === false) {
@@ -139,14 +147,15 @@ class PlainLanguageDrafterTest extends TestCase {
 		$l10n = $this->createMock(IL10N::class);
 		$l10n->method('t')->willReturnArgument(0);
 
+		$logger = $this->createMock(LoggerInterface::class);
+
 		return new PlainLanguageDrafter(
 			$this->tasks,
-			$openRegister,
-			$this->rights,
+			new PlainSummaryStore($openRegister, $this->rights, $l10n, $logger),
 			$this->provenance,
 			$session,
 			$l10n,
-			$this->createMock(LoggerInterface::class)
+			$logger
 		);
 	}
 
@@ -233,6 +242,28 @@ class PlainLanguageDrafterTest extends TestCase {
 		$this->tasks->expects($this->never())->method('scheduleTask');
 
 		$this->assertSame(404, $this->refusalOf(fn () => $this->drafter()->draft(self::ID))->status);
+	}
+
+	public function testAPublicationTheRegisterDoesNotReturnAnswers404(): void {
+		$this->objects = $this->createMock(ObjectService::class);
+		$this->objects->method('find')->willReturn(null);
+		$this->tasks->expects($this->never())->method('scheduleTask');
+
+		$refusal = $this->refusalOf(fn () => $this->drafter()->draft(self::ID));
+
+		$this->assertSame(404, $refusal->status);
+		$this->assertSame('not-found', $refusal->reason);
+	}
+
+	public function testARegisterThatFailsOnReadAnswers503(): void {
+		$this->objects = $this->createMock(ObjectService::class);
+		$this->objects->method('find')->willThrowException(new \RuntimeException('database is gone'));
+		$this->tasks->expects($this->never())->method('scheduleTask');
+
+		$refusal = $this->refusalOf(fn () => $this->drafter()->draft(self::ID));
+
+		$this->assertSame(503, $refusal->status);
+		$this->assertSame('register-unavailable', $refusal->reason);
 	}
 
 	public function testAProviderThatRefusesTheTaskAnswers502(): void {
@@ -348,5 +379,47 @@ class PlainLanguageDrafterTest extends TestCase {
 
 		$this->assertSame(503, $refusal->status);
 		$this->assertNull($this->provenance->take('Kort.'));
+	}
+
+	public function testAnUnlistableTaskManagerIsNotAvailable(): void {
+		$this->listingFails = true;
+
+		$this->assertFalse($this->drafter()->isAvailable());
+	}
+
+	public function testANonTextFieldIsLeftOutAndAnUnknownProviderLeavesTheCustomIdOpen(): void {
+		$this->preferredFails = true;
+		$this->objects = $this->createMock(ObjectService::class);
+		$this->objects->method('find')->willReturnCallback(
+			function (): ObjectEntity {
+				$entity = new ObjectEntity();
+				$entity->setObject(['title' => ['nl' => 'Besluit'], 'summary' => 'Beslissing op bezwaar', 'description' => '<p> </p>']);
+				return $entity;
+			}
+		);
+		$scheduled = null;
+		$this->tasks->expects($this->once())->method('scheduleTask')->willReturnCallback(
+			function (Task $task) use (&$scheduled): void {
+				$task->setId(50);
+				$scheduled = $task;
+			}
+		);
+
+		$this->assertSame(['taskId' => 50], $this->drafter()->draft(self::ID));
+		$this->assertSame(['input' => 'Beslissing op bezwaar'], $scheduled->getInput());
+		$this->assertSame('opencatalogi-plain-summary:' . self::ID . ':', $scheduled->getCustomId());
+	}
+
+	public function testADraftWithoutARecordedProviderIsAcceptedWithoutOne(): void {
+		$task = new Task(PlainLanguageDrafter::TASK_TYPE, ['input' => 'x'], 'opencatalogi', 'officer', 'opencatalogi-plain-summary:' . self::ID . ':');
+		$task->setId(51);
+		$task->setStatus(Task::STATUS_SUCCESSFUL);
+		$task->setOutput(['output' => 'Kort.']);
+		$this->stored[51] = $task;
+
+		$provenance = $this->drafter()->accept(self::ID, 'Kort.', 'B1', 51)['plainSummaryProvenance'];
+
+		$this->assertSame('ai', $provenance['generatedBy']);
+		$this->assertArrayNotHasKey('provider', $provenance);
 	}
 }

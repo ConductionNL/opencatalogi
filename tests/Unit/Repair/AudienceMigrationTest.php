@@ -15,7 +15,7 @@
  *
  * @link https://www.OpenCatalogi.nl
  *
- * @spec openspec/changes/publications-for-signed-in-readers/tasks.md#1-the-schema-and-the-rule
+ * @spec openspec/changes/archive/2026-12-05-publications-for-signed-in-readers/tasks.md#1-the-schema-and-the-rule
  */
 
 declare(strict_types=1);
@@ -34,6 +34,7 @@ use RuntimeException;
 
 /**
  * @covers \OCA\OpenCatalogi\Repair\SetPublicationAudiencePublic
+ * @uses \OCA\OpenCatalogi\Service\Publication\RequiredToPublish
  */
 final class AudienceMigrationTest extends TestCase {
 
@@ -223,4 +224,39 @@ final class AudienceMigrationTest extends TestCase {
 		self::assertSame([], $this->saves);
 		self::assertStringContainsString('OpenRegister is not available', $this->info[0]);
 	}//end testWithoutOpenRegisterNothingHappens()
+
+	/**
+	 * A search row that is an entity is read through its JSON form.
+	 *
+	 * @return void
+	 */
+	public function testAnEntityRowIsReadThroughItsJsonForm(): void {
+		$this->store = [
+			'e' => new class implements \JsonSerializable {
+				/**
+				 * @return array<string, mixed>
+				 */
+				public function jsonSerialize(): array {
+					return ['id' => 'e', 'title' => 'Entiteit'];
+				}
+			},
+		];
+
+		$this->runStep();
+
+		self::assertSame([['7', '12', 'e']], $this->saves);
+		self::assertSame('Entiteit', $this->store['e']['title']);
+		self::assertSame('public', $this->store['e']['audience']);
+	}//end testAnEntityRowIsReadThroughItsJsonForm()
+
+	/**
+	 * The step names what it does.
+	 *
+	 * @return void
+	 */
+	public function testTheStepNamesWhatItDoes(): void {
+		$step = new SetPublicationAudiencePublic(settings: $this->createMock(SettingsService::class), logger: $this->createMock(LoggerInterface::class));
+
+		self::assertSame('Make every existing publication readable by everyone (audience public)', $step->getName());
+	}//end testTheStepNamesWhatItDoes()
 }//end class

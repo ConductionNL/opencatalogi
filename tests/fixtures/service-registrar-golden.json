@@ -181,11 +181,6 @@
     ],
     [
         "alias",
-        "OCA\\OpenCatalogi\\Contract\\StatutoryTermInterface",
-        "OCA\\OpenCatalogi\\Service\\Disclosure\\StatutoryTerm"
-    ],
-    [
-        "alias",
         "OCA\\OpenCatalogi\\Contract\\CitizenCollectionServiceInterface",
         "OCA\\OpenCatalogi\\Service\\Portal\\CitizenCollectionService"
     ],
@@ -251,6 +246,11 @@
     ],
     [
         "alias",
+        "OCA\\OpenCatalogi\\Contract\\CategorySchemaDeclarationsInterface",
+        "OCA\\OpenCatalogi\\Service\\ValueList\\CuratedCategoryRegistry"
+    ],
+    [
+        "alias",
         "OCA\\OpenCatalogi\\Contract\\DocumentTypeVocabularyInterface",
         "OCA\\OpenCatalogi\\Service\\TooiVocabularyService"
     ],
@@ -273,11 +273,6 @@
         "alias",
         "OCA\\OpenCatalogi\\Contract\\CmsMigrationServiceInterface",
         "OCA\\OpenCatalogi\\Service\\CmsMigrationService"
-    ],
-    [
-        "alias",
-        "OCA\\OpenCatalogi\\Contract\\InformationRequestServiceInterface",
-        "OCA\\OpenCatalogi\\Service\\Disclosure\\WooRequestService"
     ],
     [
         "alias",
@@ -386,11 +381,6 @@
     ],
     [
         "alias",
-        "OCA\\OpenCatalogi\\Contract\\InformationRequestIntakeInterface",
-        "OCA\\OpenCatalogi\\Service\\Disclosure\\WooRequestIntake"
-    ],
-    [
-        "alias",
         "OCA\\OpenCatalogi\\Contract\\PublicationStateServiceInterface",
         "OCA\\OpenCatalogi\\Service\\Publication\\PublicationStateService"
     ],
@@ -481,6 +471,11 @@
     ],
     [
         "alias",
+        "OCA\\OpenCatalogi\\Contract\\HermiqUploadSuggesterInterface",
+        "OCA\\OpenCatalogi\\Service\\MetadataSuggestion\\HermiqUploadSuggestions"
+    ],
+    [
+        "alias",
         "OCA\\OpenCatalogi\\Contract\\MetadataSuggestionStoreInterface",
         "OCA\\OpenCatalogi\\Service\\MetadataSuggestion\\MetadataSuggestionStore"
     ],
@@ -528,5 +523,25 @@
         "alias",
         "OCA\\OpenCatalogi\\Contract\\BatchReviewInterface",
         "OCA\\OpenCatalogi\\Service\\Review\\BatchReview"
+    ],
+    [
+        "alias",
+        "OCA\\OpenCatalogi\\Contract\\VisitorLanguageInterface",
+        "OCA\\OpenCatalogi\\Service\\VisitorLanguage"
+    ],
+    [
+        "alias",
+        "OCA\\OpenCatalogi\\Contract\\EmptyValuePrunerInterface",
+        "OCA\\OpenCatalogi\\Service\\EmptyValuePruner"
+    ],
+    [
+        "alias",
+        "OCA\\OpenCatalogi\\Contract\\InventarislijstInterface",
+        "OCA\\OpenCatalogi\\Service\\Inventarislijst"
+    ],
+    [
+        "alias",
+        "OCA\\OpenCatalogi\\Contract\\PublishedTableListingInterface",
+        "OCA\\OpenCatalogi\\Service\\Table\\PublishedTableListing"
     ]
 ]

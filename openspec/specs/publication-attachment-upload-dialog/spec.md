@@ -12,8 +12,6 @@ open the app's upload dialog for that publication, with labels, automatic
 publishing and a progress list per file, and the card MUST list the new files
 once the dialog closes.
 
-@e2e exclude The upload itself is UploadFiles.spec.js's; PublicationAttachmentsWidget.spec.js covers the opening and the refresh.
-
 #### Scenario: Adding the legal advice to the Oostpolder decision
 
 - **GIVEN** the page of "Besluit op het Woo-verzoek over windpark Oostpolder" with six attachments

@@ -15,7 +15,7 @@
  *
  * @link https://www.OpenCatalogi.nl
  *
- * @spec openspec/changes/woo-decision-shows-what-was-withheld/tasks.md#task-2.1
+ * @spec openspec/changes/archive/2026-12-05-woo-decision-shows-what-was-withheld/tasks.md#task-2.1
  */
 
 declare(strict_types=1);

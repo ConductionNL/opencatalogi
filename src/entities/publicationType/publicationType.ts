@@ -35,7 +35,13 @@ const PROPERTY_LIMIT_DEFAULTS = {
 	maxLength: 0,
 } as Pick<
 	TProperty,
-	'minimum' | 'maximum' | 'multipleOf' | 'minItems' | 'maxItems' | 'minLength' | 'maxLength'
+	| 'minimum'
+	| 'maximum'
+	| 'multipleOf'
+	| 'minItems'
+	| 'maxItems'
+	| 'minLength'
+	| 'maxLength'
 >
 
 /**
@@ -44,7 +50,9 @@ const PROPERTY_LIMIT_DEFAULTS = {
  * @param property - One property of the publication type
  */
 function fillNullLimits(property: TProperty): void {
-	const limits = Object.keys(PROPERTY_LIMIT_DEFAULTS) as Array<keyof typeof PROPERTY_LIMIT_DEFAULTS>
+	const limits = Object.keys(PROPERTY_LIMIT_DEFAULTS) as Array<
+		keyof typeof PROPERTY_LIMIT_DEFAULTS
+	>
 	limits.forEach((key) => {
 		if (property[key] === null) {
 			property[key] = PROPERTY_LIMIT_DEFAULTS[key]
@@ -103,10 +111,7 @@ function propertyDescriptionShape() {
 		title: z.string().min(1, 'is verplicht'),
 		description: z.string(),
 		type: z.enum(PROPERTY_TYPES),
-		format: z
-			.enum(PROPERTY_FORMATS)
-			.or(z.literal(''))
-			.or(z.null()), // in practice I have found this being able to be both '' and null
+		format: z.enum(PROPERTY_FORMATS).or(z.literal('')).or(z.null()), // in practice I have found this being able to be both '' and null
 		pattern: z.string(),
 		default: z.union([z.string(), z.boolean()]),
 		behavior: z.string(),

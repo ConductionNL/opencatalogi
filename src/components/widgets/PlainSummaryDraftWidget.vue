@@ -11,7 +11,12 @@
 			v-if="!available"
 			type="info"
 			data-testid="plain-summary-no-assistant">
-			{{ t('opencatalogi', 'No text assistant is installed, so a plain summary cannot be drafted here. You can still write one yourself.') }}
+			{{
+				t(
+					'opencatalogi',
+					'No text assistant is installed, so a plain summary cannot be drafted here. You can still write one yourself.',
+				)
+			}}
 		</NcNoteCard>
 		<template v-else>
 			<NcButton
@@ -26,12 +31,19 @@
 				v-if="busy && !suggestion"
 				class="plain-summary-draft__hint"
 				data-testid="plain-summary-draft-waiting">
-				{{ t('opencatalogi', 'The text assistant is writing a suggestion.') }}
+				{{
+					t('opencatalogi', 'The text assistant is writing a suggestion.')
+				}}
 			</p>
 
 			<template v-if="suggestion">
 				<p class="plain-summary-draft__hint">
-					{{ t('opencatalogi', 'This is a suggestion. It is saved only when you accept it.') }}
+					{{
+						t(
+							'opencatalogi',
+							'This is a suggestion. It is saved only when you accept it.',
+						)
+					}}
 				</p>
 				<NcTextArea
 					v-model="suggestion"
@@ -150,7 +162,12 @@ export default {
 		 * @spec openspec/changes/archive/2026-11-25-publication-plain-language-and-translation/specs/publications/spec.md#requirement-a-drafted-plain-summary-is-a-suggestion-an-officer-accepts-req-ppl-002
 		 */
 		url(tail) {
-			return generateUrl('/apps/opencatalogi/api/publications/' + encodeURIComponent(this.resolvedObjectId) + '/' + tail)
+			return generateUrl(
+				'/apps/opencatalogi/api/publications/'
+					+ encodeURIComponent(this.resolvedObjectId)
+					+ '/'
+					+ tail,
+			)
 		},
 
 		/**
@@ -163,7 +180,9 @@ export default {
 		 */
 		async checkAssistant() {
 			try {
-				const { data } = await axios.get(generateUrl('/apps/opencatalogi/api/plain-summary/assistant'))
+				const { data } = await axios.get(
+					generateUrl('/apps/opencatalogi/api/plain-summary/assistant'),
+				)
 				this.available = data.available === true
 			} catch {
 				this.available = false
@@ -227,7 +246,9 @@ export default {
 			this.timer = null
 			this.polls++
 			try {
-				const { data } = await axios.get(this.url('plain-summary-draft/' + this.taskId))
+				const { data } = await axios.get(
+					this.url('plain-summary-draft/' + this.taskId),
+				)
 				this.take(data)
 			} catch (error) {
 				this.fail(error)
@@ -266,10 +287,19 @@ export default {
 		 */
 		pollError(data) {
 			if (data.status === 'failed') {
-				return data.error || this.t('opencatalogi', 'The text assistant could not write a suggestion.')
+				return (
+					data.error
+					|| this.t(
+						'opencatalogi',
+						'The text assistant could not write a suggestion.',
+					)
+				)
 			}
 			if (this.polls >= MAX_POLLS) {
-				return this.t('opencatalogi', 'The text assistant is taking too long. Try again later.')
+				return this.t(
+					'opencatalogi',
+					'The text assistant is taking too long. Try again later.',
+				)
 			}
 			return null
 		},
@@ -307,7 +337,10 @@ export default {
 			this.taskId = null
 			this.busy = false
 			this.messageType = 'success'
-			this.message = this.t('opencatalogi', 'The plain language summary is saved.')
+			this.message = this.t(
+				'opencatalogi',
+				'The plain language summary is saved.',
+			)
 		},
 
 		/**
@@ -335,7 +368,10 @@ export default {
 		 */
 		fail(error) {
 			const data = error && error.response ? error.response.data : null
-			this.showError((data && data.message) || this.t('opencatalogi', 'That did not work. Try again.'))
+			this.showError(
+				(data && data.message)
+					|| this.t('opencatalogi', 'That did not work. Try again.'),
+			)
 		},
 
 		/**

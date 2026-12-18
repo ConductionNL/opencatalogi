@@ -26,6 +26,7 @@ namespace Unit\Controller;
 
 use OCA\OpenCatalogi\Contract\CommentPeriodRequest;
 use OCA\OpenCatalogi\Contract\CommentPeriodServiceInterface;
+use OCA\OpenCatalogi\Controller\CallerRights;
 use OCA\OpenCatalogi\Controller\CommentPeriodController;
 use OCA\OpenCatalogi\Service\OpenRegisterLookup;
 use OCA\OpenCatalogi\Service\Publication\TermRollUnavailableException;
@@ -154,6 +155,7 @@ class CommentPeriodGoldenObjects {
  * @uses   \OCA\OpenCatalogi\Service\ReadsObjectProperties
  * @uses   \OCA\OpenCatalogi\Contract\CommentPeriodRequest
  * @uses   \OCA\OpenCatalogi\Service\OpenRegisterLookup
+ * @uses \OCA\OpenCatalogi\Controller\CallerRights
  */
 class CommentPeriodGoldenTest extends TestCase {
 
@@ -374,6 +376,42 @@ class CommentPeriodGoldenTest extends TestCase {
 			}
 		);
 
-		return new CommentPeriodController('opencatalogi', $request, new OpenRegisterLookup($container, $this->createMock(IAppManager::class)), $l10n, $session, $periods, capabilities: new \Unit\Support\AllowingCapabilityRights());
+		$caller = new CallerRights(userSession: $session, capabilities: new \Unit\Support\AllowingCapabilityRights());
+		$lookup = new OpenRegisterLookup(container: $container, appManager: $this->createMock(originalClassName: IAppManager::class));
+
+		return new CommentPeriodController(
+			appName: 'opencatalogi',
+			request: $request,
+			registers: $lookup,
+			l10n: $l10n,
+			caller: $caller,
+			periods: $periods
+		);
 	}//end controller()
+
+	/**
+	 * Without the openCommentPeriod right, open() answers 403 and opens nothing.
+	 *
+	 * @return void
+	 */
+	public function testOpenWithoutTheRightIsRefusedWithoutOpening(): void {
+		$periods = $this->createMock(CommentPeriodServiceInterface::class);
+		$periods->expects($this->never())->method('open');
+		$rights = new \Unit\Support\AllowingCapabilityRights(false);
+		$controller = new CommentPeriodController(
+			appName: 'opencatalogi',
+			request: $this->createMock(IRequest::class),
+			registers: new OpenRegisterLookup(container: $this->createMock(ContainerInterface::class), appManager: $this->createMock(originalClassName: IAppManager::class)),
+			l10n: $this->createMock(IL10N::class),
+			caller: new CallerRights(capabilities: $rights),
+			periods: $periods
+		);
+
+		$response = $controller->open();
+
+		$this->assertSame(403, $response->getStatus());
+		$this->assertSame('openCommentPeriod', $response->getData()['right']);
+		$this->assertSame([['openCommentPeriod', null]], $rights->asked);
+
+	}//end testOpenWithoutTheRightIsRefusedWithoutOpening()
 }//end class

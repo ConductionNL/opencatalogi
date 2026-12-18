@@ -11,6 +11,7 @@ namespace Unit\Service;
 
 use OCA\OpenCatalogi\Service\DirectoryService;
 use OCA\OpenCatalogi\Service\DownloadService;
+use OCA\OpenCatalogi\Service\Publication\CumulativeOrdering;
 use OCA\OpenCatalogi\Service\PublicationService;
 use OCP\App\IAppManager;
 use OCP\AppFramework\Db\DoesNotExistException;
@@ -807,6 +808,26 @@ class PublicationServiceTest extends TestCase {
 		$this->assertSame(200, $response->getStatus());
 	}
 
+	public function testShowCapsTheExtendListAtFiveDistinctEntries(): void {
+		$this->mockConfiguredCatalogScope();
+		$objectService = $this->createObjectServiceMock();
+		$this->mockObjectServiceAvailable($objectService);
+		$objectService->method('searchObjects')->willReturn([$this->createSerializableObject(['registers' => [1], 'schemas' => [1]])]);
+
+		$objectService->method('find')
+			->with(...LegacyObjectArgs::with(method: 'find', expected: [
+				'id' => 'pub-1',
+				'_extend' => ['@self.a', '@self.b', '@self.c', '@self.d', '@self.e'],
+			]))
+			->willReturn($this->createSerializableObject(['id' => 'pub-1']));
+
+		$this->request->method('getParams')->willReturn([
+			'extend' => ['@self.a', '@self.a', '@self.b', '@self.c', '@self.d', '@self.e', '@self.f', '@self.g'],
+		]);
+
+		$this->assertSame(200, $this->service->show('pub-1')->getStatus());
+	}
+
 	public function testShowFiltersNonSelfExtend(): void {
 		$this->mockConfiguredCatalogScope();
 		$objectService = $this->createObjectServiceMock();
@@ -1105,6 +1126,60 @@ class PublicationServiceTest extends TestCase {
 
 		$this->assertSame(404, $this->service->getFederatedAttachments('remote-1', ['_aggregate' => 'false'])->getStatus());
 		$this->assertSame(404, $this->service->getFederatedAttachments('remote-1', ['_aggregate' => '0'])->getStatus());
+	}
+
+	/**
+	 * Wire a scoped object service whose find() answers null (the caller may not read the object).
+	 *
+	 * @param MockObject $fileService The file service the container answers.
+	 *
+	 * @return void
+	 */
+	private function wireUnreadableObject(MockObject $fileService): void {
+		$this->mockConfiguredCatalogScope();
+		$objectService = $this->createObjectServiceMock();
+		$this->appManager->method('getInstalledApps')->willReturn(['openregister']);
+		$queryService = $this->createMock(\OCA\OpenCatalogi\Service\PublicationQueryService::class);
+		$queryService->method('applySchemaScopeReadRuleGuard')->willReturnArgument(0);
+		$queryService->method('findObjectLocation')->willReturn(['register' => 1, 'schema' => 1]);
+		$objectService->method('searchObjects')->willReturn([$this->createSerializableObject(['registers' => [1], 'schemas' => [1]])]);
+		$objectService->method('find')->willReturn(null);
+		$this->container->method('get')
+			->willReturnCallback(function (string $class) use ($objectService, $fileService, $queryService) {
+				if ($class === \OCA\OpenCatalogi\Service\PublicationQueryService::class) {
+					return $queryService;
+				}
+
+				if ($class === 'OCA\OpenRegister\Service\ObjectService') {
+					return $objectService;
+				}
+
+				return $fileService;
+			});
+		$this->request->method('getParams')->willReturn([]);
+	}
+
+	public function testAttachmentsOfAnObjectTheCallerMayNotReadAre404AndListNoFiles(): void {
+		$fileService = $this->createFileServiceMock();
+		$fileService->expects($this->never())->method('getFiles');
+		$this->wireUnreadableObject($fileService);
+
+		$response = $this->service->attachments('pub-1');
+
+		$this->assertSame(404, $response->getStatus());
+		$this->assertSame(['error' => 'Not Found'], $response->getData());
+	}
+
+	public function testDownloadOfAnObjectTheCallerMayNotReadIs404AndBuildsNoZip(): void {
+		$fileService = $this->createFileServiceMock();
+		$fileService->expects($this->never())->method('createObjectFilesZip');
+		$this->wireUnreadableObject($fileService);
+
+		$response = $this->service->download('pub-1');
+
+		$this->assertInstanceOf(JSONResponse::class, $response);
+		$this->assertSame(404, $response->getStatus());
+		$this->assertSame(['error' => 'Not Found'], $response->getData());
 	}
 
 	public function testAttachmentsReturns404OnDoesNotExist(): void {
@@ -2583,35 +2658,35 @@ class PublicationServiceTest extends TestCase {
 	// =======================================================================
 
 	public function testExtractFieldValueSimplePath(): void {
-		$method = new \ReflectionMethod(PublicationService::class, 'extractFieldValue');
+		$method = new \ReflectionMethod(CumulativeOrdering::class, 'extractFieldValue');
 		$method->setAccessible(true);
 
 		$result = ['title' => 'Hello'];
-		$this->assertSame('Hello', $method->invoke($this->service, $result, 'title'));
+		$this->assertSame(expected: 'Hello', actual: $method->invoke(new CumulativeOrdering(), $result, 'title'));
 	}
 
 	public function testExtractFieldValueNestedPath(): void {
-		$method = new \ReflectionMethod(PublicationService::class, 'extractFieldValue');
+		$method = new \ReflectionMethod(CumulativeOrdering::class, 'extractFieldValue');
 		$method->setAccessible(true);
 
 		$result = ['@self' => ['published' => '2024-01-01']];
-		$this->assertSame('2024-01-01', $method->invoke($this->service, $result, '@self.published'));
+		$this->assertSame(expected: '2024-01-01', actual: $method->invoke(new CumulativeOrdering(), $result, '@self.published'));
 	}
 
 	public function testExtractFieldValueMissingPath(): void {
-		$method = new \ReflectionMethod(PublicationService::class, 'extractFieldValue');
+		$method = new \ReflectionMethod(CumulativeOrdering::class, 'extractFieldValue');
 		$method->setAccessible(true);
 
 		$result = ['title' => 'Hello'];
-		$this->assertNull($method->invoke($this->service, $result, 'nonexistent.path'));
+		$this->assertNull(actual: $method->invoke(new CumulativeOrdering(), $result, 'nonexistent.path'));
 	}
 
 	public function testExtractFieldValueDeeplyNested(): void {
-		$method = new \ReflectionMethod(PublicationService::class, 'extractFieldValue');
+		$method = new \ReflectionMethod(CumulativeOrdering::class, 'extractFieldValue');
 		$method->setAccessible(true);
 
 		$result = ['a' => ['b' => ['c' => 'deep']]];
-		$this->assertSame('deep', $method->invoke($this->service, $result, 'a.b.c'));
+		$this->assertSame(expected: 'deep', actual: $method->invoke(new CumulativeOrdering(), $result, 'a.b.c'));
 	}
 
 	// =======================================================================
@@ -2619,56 +2694,56 @@ class PublicationServiceTest extends TestCase {
 	// =======================================================================
 
 	public function testCompareValuesBothNull(): void {
-		$method = new \ReflectionMethod(PublicationService::class, 'compareValues');
+		$method = new \ReflectionMethod(CumulativeOrdering::class, 'compareValues');
 		$method->setAccessible(true);
 
-		$this->assertSame(0, $method->invoke($this->service, null, null));
+		$this->assertSame(expected: 0, actual: $method->invoke(new CumulativeOrdering(), null, null));
 	}
 
 	public function testCompareValuesFirstNull(): void {
-		$method = new \ReflectionMethod(PublicationService::class, 'compareValues');
+		$method = new \ReflectionMethod(CumulativeOrdering::class, 'compareValues');
 		$method->setAccessible(true);
 
-		$this->assertSame(-1, $method->invoke($this->service, null, 'value'));
+		$this->assertSame(expected: -1, actual: $method->invoke(new CumulativeOrdering(), null, 'value'));
 	}
 
 	public function testCompareValuesSecondNull(): void {
-		$method = new \ReflectionMethod(PublicationService::class, 'compareValues');
+		$method = new \ReflectionMethod(CumulativeOrdering::class, 'compareValues');
 		$method->setAccessible(true);
 
-		$this->assertSame(1, $method->invoke($this->service, 'value', null));
+		$this->assertSame(expected: 1, actual: $method->invoke(new CumulativeOrdering(), 'value', null));
 	}
 
 	public function testCompareValuesDateStrings(): void {
-		$method = new \ReflectionMethod(PublicationService::class, 'compareValues');
+		$method = new \ReflectionMethod(CumulativeOrdering::class, 'compareValues');
 		$method->setAccessible(true);
 
-		$result = $method->invoke($this->service, '2024-01-01', '2024-06-01');
+		$result = $method->invoke(new CumulativeOrdering(), '2024-01-01', '2024-06-01');
 		$this->assertLessThan(0, $result);
 
-		$result = $method->invoke($this->service, '2024-06-01', '2024-01-01');
+		$result = $method->invoke(new CumulativeOrdering(), '2024-06-01', '2024-01-01');
 		$this->assertGreaterThan(0, $result);
 
-		$result = $method->invoke($this->service, '2024-01-01', '2024-01-01');
+		$result = $method->invoke(new CumulativeOrdering(), '2024-01-01', '2024-01-01');
 		$this->assertSame(0, $result);
 	}
 
 	public function testCompareValuesNumeric(): void {
-		$method = new \ReflectionMethod(PublicationService::class, 'compareValues');
+		$method = new \ReflectionMethod(CumulativeOrdering::class, 'compareValues');
 		$method->setAccessible(true);
 
-		$this->assertLessThan(0, $method->invoke($this->service, 1, 2));
-		$this->assertGreaterThan(0, $method->invoke($this->service, 10, 5));
-		$this->assertSame(0, $method->invoke($this->service, 42, 42));
+		$this->assertLessThan(expected: 0, actual: $method->invoke(new CumulativeOrdering(), 1, 2));
+		$this->assertGreaterThan(expected: 0, actual: $method->invoke(new CumulativeOrdering(), 10, 5));
+		$this->assertSame(expected: 0, actual: $method->invoke(new CumulativeOrdering(), 42, 42));
 	}
 
 	public function testCompareValuesStrings(): void {
-		$method = new \ReflectionMethod(PublicationService::class, 'compareValues');
+		$method = new \ReflectionMethod(CumulativeOrdering::class, 'compareValues');
 		$method->setAccessible(true);
 
-		$this->assertLessThan(0, $method->invoke($this->service, 'apple', 'banana'));
-		$this->assertGreaterThan(0, $method->invoke($this->service, 'zebra', 'aardvark'));
-		$this->assertSame(0, $method->invoke($this->service, 'same', 'same'));
+		$this->assertLessThan(expected: 0, actual: $method->invoke(new CumulativeOrdering(), 'apple', 'banana'));
+		$this->assertGreaterThan(expected: 0, actual: $method->invoke(new CumulativeOrdering(), 'zebra', 'aardvark'));
+		$this->assertSame(expected: 0, actual: $method->invoke(new CumulativeOrdering(), 'same', 'same'));
 	}
 
 	// =======================================================================
@@ -4325,6 +4400,61 @@ class PublicationServiceTest extends TestCase {
 		$this->assertSame(['B', 'A', 'C'], array_column($ordered, 'title'));
 	}
 
+	/**
+	 * Both ordering formats become field and direction pairs; an indexed entry
+	 * orders by its first field, and a non-string direction orders ascending.
+	 *
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-2.3
+	 *
+	 * @return void
+	 */
+	public function testOrderInstructionsReadBothFormats(): void {
+		$method = new \ReflectionMethod(objectOrMethod: CumulativeOrdering::class, method: 'orderInstructions');
+
+		$this->assertSame(
+			expected: [['field' => 'score', 'direction' => 'DESC'], ['field' => 'title', 'direction' => 'ASC']],
+			actual: $method->invoke(new CumulativeOrdering(), [0 => ['score' => 'desc', 'title' => 'ASC'], 1 => ['title' => 'asc']])
+		);
+		$this->assertSame(
+			expected: [['field' => 'title', 'direction' => 'ASC']],
+			actual: $method->invoke(new CumulativeOrdering(), ['title' => 123])
+		);
+		$this->assertSame(
+			expected: [['field' => 'score', 'direction' => 'ASC']],
+			actual: $method->invoke(new CumulativeOrdering(), [0 => ['score' => 5]])
+		);
+	}
+
+	/**
+	 * `DESC` reverses a comparison; any other direction keeps it.
+	 *
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-2.3
+	 *
+	 * @return void
+	 */
+	public function testADescendingDirectionReversesTheComparison(): void {
+		$method = new \ReflectionMethod(objectOrMethod: CumulativeOrdering::class, method: 'directed');
+
+		$this->assertSame(expected: -1, actual: $method->invoke(null, 1, 'DESC'));
+		$this->assertSame(expected: 1, actual: $method->invoke(null, 1, 'ASC'));
+	}
+
+	/**
+	 * The first field that differs decides; a tie falls through to the next field.
+	 *
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-2.3
+	 *
+	 * @return void
+	 */
+	public function testTheOrderComparatorFallsThroughToTheNextField(): void {
+		$method  = new \ReflectionMethod(objectOrMethod: CumulativeOrdering::class, method: 'orderComparator');
+		$compare = $method->invoke(new CumulativeOrdering(), [['field' => 'score', 'direction' => 'DESC'], ['field' => 'title', 'direction' => 'ASC']]);
+
+		$this->assertLessThan(expected: 0, actual: $compare(['score' => 2, 'title' => 'Banana'], ['score' => 1, 'title' => 'Apple']));
+		$this->assertLessThan(expected: 0, actual: $compare(['score' => 1, 'title' => 'Apple'], ['score' => 1, 'title' => 'Banana']));
+		$this->assertSame(expected: 0, actual: $compare(['score' => 1, 'title' => 'Apple'], ['score' => 1, 'title' => 'Apple']));
+	}
+
 	// =======================================================================
 	// download — success path
 	// =======================================================================
@@ -4885,11 +5015,11 @@ class PublicationServiceTest extends TestCase {
 	// =======================================================================
 
 	public function testCompareValuesNonDateStrings(): void {
-		$method = new \ReflectionMethod(PublicationService::class, 'compareValues');
+		$method = new \ReflectionMethod(CumulativeOrdering::class, 'compareValues');
 		$method->setAccessible(true);
 
 		// Strings that cannot be parsed as dates
-		$result = $method->invoke($this->service, 'abc', 'xyz');
+		$result = $method->invoke(new CumulativeOrdering(), 'abc', 'xyz');
 		$this->assertLessThan(0, $result);
 	}
 
@@ -5132,4 +5262,229 @@ class PublicationServiceTest extends TestCase {
 		$result = $this->service->getAggregatedPublications(queryParams: $pathParams + ['_aggregate' => 'false', '_limit' => 10]);
 		$this->assertSame(0, $result['total']);
 	}//end testFederationListFailsClosedWithoutARegisterScope()
+	// =======================================================================
+	// Catch branches and the SOLR-array root (coverage tail)
+	// =======================================================================
+
+	/**
+	 * Wire a configured scope, one catalog, the given query service and the given services.
+	 *
+	 * @param object $objectService The ObjectService the container answers.
+	 * @param object $queryService The PublicationQueryService the container answers.
+	 * @param object|null $fileService The FileService the container answers, if any.
+	 *
+	 * @return void
+	 */
+	private function wireScopedServices(object $objectService, object $queryService, ?object $fileService = null): void {
+		$this->mockConfiguredCatalogScope();
+		$this->appManager->method('getInstalledApps')->willReturn(['openregister']);
+		$this->container->method('get')
+			->willReturnCallback(
+				static function (string $class) use ($objectService, $fileService, $queryService) {
+					if ($class === \OCA\OpenCatalogi\Service\PublicationQueryService::class) {
+						return $queryService;
+					}
+
+					if ($class === 'OCA\OpenRegister\Service\FileService') {
+						return $fileService;
+					}
+
+					return $objectService;
+				}
+			);
+	}
+
+	/**
+	 * A query service whose catalog-scope lookup is the given callback.
+	 *
+	 * @param \Closure $findObjectLocation Answers findObjectLocation().
+	 *
+	 * @return MockObject The double.
+	 */
+	private function queryServiceLocating(\Closure $findObjectLocation): MockObject {
+		$queryService = $this->createMock(\OCA\OpenCatalogi\Service\PublicationQueryService::class);
+		$queryService->method('applySchemaScopeReadRuleGuard')->willReturnArgument(0);
+		$queryService->method('findObjectLocation')->willReturnCallback($findObjectLocation);
+
+		return $queryService;
+	}
+
+	/**
+	 * A scope lookup that throws fails closed: attachments() answers 404 and lists no files.
+	 *
+	 * @return void
+	 */
+	public function testAttachmentsFailClosedWhenTheScopeLookupThrows(): void {
+		$objectService = $this->createObjectServiceMock();
+		$objectService->method('searchObjects')->willReturn([$this->createSerializableObject(['registers' => [1], 'schemas' => [1]])]);
+		$objectService->expects($this->never())->method('find');
+		$fileService = $this->createFileServiceMock();
+		$fileService->expects($this->never())->method('getFiles');
+
+		$this->wireScopedServices(
+			objectService: $objectService,
+			queryService: $this->queryServiceLocating(static fn (): ?array => throw new RuntimeException('index unreachable')),
+			fileService: $fileService
+		);
+
+		$response = $this->service->attachments('pub-1');
+
+		$this->assertSame(404, $response->getStatus());
+		$this->assertSame(['error' => 'Not Found'], $response->getData());
+	}
+
+	/**
+	 * A context lookup that throws after the scope check passed is swallowed: find() still
+	 * runs without a register or schema, and a vanished files folder reads as "Object not found".
+	 *
+	 * @return void
+	 */
+	public function testAttachmentsKeepGoingWhenTheContextLookupThrowsAndAnswer404OnDoesNotExist(): void {
+		$lookups = 0;
+		$objectService = $this->createObjectServiceMock();
+		$objectService->method('searchObjects')->willReturn([$this->createSerializableObject(['registers' => [1], 'schemas' => [1]])]);
+		$objectService->expects($this->never())->method('setRegister');
+		$objectService->expects($this->never())->method('setSchema');
+		$objectService->expects($this->once())->method('find')->with('pub-1')
+			->willReturn($this->createSerializableObject(['id' => 'pub-1']));
+		$fileService = $this->createFileServiceMock();
+		$fileService->expects($this->once())->method('getFiles')->with('pub-1', true)
+			->willThrowException(new DoesNotExistException('gone'));
+		$fileService->expects($this->never())->method('formatFiles');
+
+		$this->wireScopedServices(
+			objectService: $objectService,
+			queryService: $this->queryServiceLocating(
+				static function () use (&$lookups): ?array {
+					$lookups++;
+					if ($lookups === 1) {
+						return ['register' => 1, 'schema' => 1];
+					}
+
+					throw new RuntimeException('index unreachable');
+				}
+			),
+			fileService: $fileService
+		);
+		$this->request->method('getParams')->willReturn([]);
+
+		$response = $this->service->attachments('pub-1');
+
+		$this->assertSame(2, $lookups, 'The scope gate and the context lookup each ask once.');
+		$this->assertSame(404, $response->getStatus());
+		$this->assertSame(['error' => 'Object not found'], $response->getData());
+	}
+
+	/**
+	 * A ZIP the file service cannot build for a vanished object answers "Object not found",
+	 * and no metadata PDF is rendered.
+	 *
+	 * @return void
+	 */
+	public function testDownloadAnswers404WhenTheZipFindsNoObject(): void {
+		$objectService = $this->createObjectServiceMock();
+		$objectService->method('searchObjects')->willReturn([$this->createSerializableObject(['registers' => [1], 'schemas' => [1]])]);
+		$objectService->method('find')->willReturn($this->createSerializableObject(['id' => 'pub-1']));
+		$fileService = $this->createFileServiceMock();
+		$fileService->method('getFiles')->willReturn([]);
+		$fileService->expects($this->once())->method('createObjectFilesZip')->with('pub-1')
+			->willThrowException(new DoesNotExistException('gone'));
+		$this->downloadService->expects($this->never())->method('createPublicationFile');
+
+		$this->wireScopedServices(
+			objectService: $objectService,
+			queryService: $this->queryServiceLocating(static fn (): array => ['register' => 1, 'schema' => 1]),
+			fileService: $fileService
+		);
+
+		$response = $this->service->download('pub-1');
+
+		$this->assertInstanceOf(JSONResponse::class, $response);
+		$this->assertSame(404, $response->getStatus());
+		$this->assertSame(['error' => 'Object not found'], $response->getData());
+	}
+
+	/**
+	 * Run a private ZIP helper of the service.
+	 *
+	 * @param string $method The helper.
+	 * @param array<string, mixed> $args Its arguments by name.
+	 *
+	 * @return mixed What it returns.
+	 */
+	private function zipHelper(string $method, array $args): mixed {
+		return (new \ReflectionMethod(PublicationService::class, $method))->invokeArgs($this->service, $args);
+	}
+
+	/**
+	 * A ZIP that cannot be read is refused, and the temporary path is still cleaned up.
+	 *
+	 * @return void
+	 */
+	public function testReadingAZipThatIsGoneThrows(): void {
+		$missing = sys_get_temp_dir() . '/oc-zip-missing-' . uniqid() . '.zip';
+		set_error_handler(static fn (): bool => true);
+		try {
+			$this->zipHelper(method: 'readAndRemoveZip', args: ['zipPath' => $missing]);
+			$this->fail('A missing ZIP must not read as empty.');
+		} catch (\Exception $e) {
+			$this->assertSame('Failed to read ZIP file content', $e->getMessage());
+		} finally {
+			restore_error_handler();
+		}
+
+		$this->assertFileDoesNotExist($missing);
+	}
+
+	/**
+	 * A file that is not a ZIP archive cannot take the metadata PDF.
+	 *
+	 * @return void
+	 */
+	public function testAddingToAFileThatIsNotAZipThrows(): void {
+		$path = tempnam(sys_get_temp_dir(), 'oc-notzip-');
+		file_put_contents($path, 'plain text, not an archive');
+		try {
+			$this->zipHelper(method: 'addFileToZip', args: ['zipPath' => $path, 'entryName' => 'pub.pdf', 'content' => '%PDF']);
+			$this->fail('A non-ZIP must be refused.');
+		} catch (\Exception $e) {
+			$this->assertSame('Failed to open ZIP archive to add the publication metadata PDF', $e->getMessage());
+		} finally {
+			unlink($path);
+		}
+	}
+
+	/**
+	 * Filtering the unshared files of an archive that is not there is refused.
+	 *
+	 * @return void
+	 */
+	public function testRemovingEntriesFromAMissingZipThrows(): void {
+		$this->expectExceptionMessage('Failed to open ZIP archive to remove unshared files');
+
+		$this->zipHelper(method: 'removeZipEntriesNotIn', args: ['zipPath' => sys_get_temp_dir() . '/oc-zip-missing-' . uniqid() . '.zip', 'keepNames' => []]);
+	}
+
+	/**
+	 * An entry whose Bijlagen/ name is already taken cannot be moved, and that is refused.
+	 *
+	 * @return void
+	 */
+	public function testMovingAnEntryOntoATakenAttachmentNameThrows(): void {
+		$path = tempnam(sys_get_temp_dir(), 'oc-zip-');
+		$zip = new \ZipArchive();
+		$zip->open($path, \ZipArchive::OVERWRITE);
+		$zip->addFromString('besluit.pdf', 'root copy');
+		$zip->addFromString('Bijlagen/besluit.pdf', 'folder copy');
+		$zip->close();
+
+		try {
+			$this->zipHelper(method: 'moveZipEntriesIntoAttachmentsFolder', args: ['zipPath' => $path]);
+			$this->fail('A rename onto a taken name must be refused.');
+		} catch (\Exception $e) {
+			$this->assertSame('Failed to move an attachment into the Bijlagen folder of the ZIP archive', $e->getMessage());
+		} finally {
+			unlink($path);
+		}
+	}
 }

@@ -70,15 +70,22 @@ describe.each([
 
 	it('posts to the file action and refreshes the files', async () => {
 		const store = recordingStore(calls)
-		vi.stubGlobal('fetch', vi.fn(async (url, init) => {
-			calls.push(['fetch', url, init])
-			return { ok: true }
-		}))
+		vi.stubGlobal(
+			'fetch',
+			vi.fn(async (url, init) => {
+				calls.push(['fetch', url, init])
+				return { ok: true }
+			}),
+		)
 		await expect(store[action](42)).resolves.toBe(true)
 		expect(calls).toEqual([
 			['setLoading', `${path}_file_42`, true],
 			['setError', `${path}_file_42`, null],
-			['fetch', `/index.php/apps/openregister/api/objects/7/9/p1/files/42/${path}`, { method: 'POST', headers: { requesttoken: 'test-request-token' } }],
+			[
+				'fetch',
+				`/index.php/apps/openregister/api/objects/7/9/p1/files/42/${path}`,
+				{ method: 'POST', headers: { requesttoken: 'test-request-token' } },
+			],
 			['refresh'],
 			['setLoading', `${path}_file_42`, false],
 		])
@@ -86,7 +93,10 @@ describe.each([
 
 	it('records a failed answer and rethrows', async () => {
 		const store = recordingStore(calls)
-		vi.stubGlobal('fetch', vi.fn(async () => ({ ok: false, status: 403, statusText: 'Forbidden' })))
+		vi.stubGlobal(
+			'fetch',
+			vi.fn(async () => ({ ok: false, status: 403, statusText: 'Forbidden' })),
+		)
 		const message = `Failed to ${path} file 42: 403 Forbidden`
 		await expect(store[action](42)).rejects.toThrow(message)
 		expect(calls).toEqual([
@@ -95,7 +105,10 @@ describe.each([
 			['setError', `${path}_file_42`, message],
 			['setLoading', `${path}_file_42`, false],
 		])
-		expect(console.error).toHaveBeenCalledWith(`Error ${verb} attachment:`, expect.any(Error))
+		expect(console.error).toHaveBeenCalledWith(
+			`Error ${verb} attachment:`,
+			expect.any(Error),
+		)
 	})
 
 	it.each([
@@ -107,7 +120,9 @@ describe.each([
 	])('refuses without a complete active publication (%j)', async (publication) => {
 		const store = recordingStore(calls)
 		store.activeObjects = { publication }
-		await expect(store[action](42)).rejects.toThrow('Active publication is not set or missing register/schema')
+		await expect(store[action](42)).rejects.toThrow(
+			'Active publication is not set or missing register/schema',
+		)
 		expect(calls).toEqual([])
 	})
 })
@@ -120,7 +135,11 @@ describe('object store getSchemaConfig registry paths (characterisation)', () =>
 	it('answers a registered type from the registry', () => {
 		const store = useObjectStore()
 		store.objectTypeRegistry = { doc: { schema: 's', register: 'r', other: 1 } }
-		expect(store.getSchemaConfig('doc')).toEqual({ source: 'openregister', schema: 's', register: 'r' })
+		expect(store.getSchemaConfig('doc')).toEqual({
+			source: 'openregister',
+			schema: 's',
+			register: 'r',
+		})
 	})
 
 	it('registers from settings when the registry is empty, then answers', () => {
@@ -129,14 +148,24 @@ describe('object store getSchemaConfig registry paths (characterisation)', () =>
 		vi.spyOn(store, '_registerTypesFromSettings').mockImplementation(() => {
 			store.objectTypeRegistry = { doc: { schema: 's2', register: 'r2' } }
 		})
-		expect(store.getSchemaConfig('doc')).toEqual({ source: 'openregister', schema: 's2', register: 'r2' })
+		expect(store.getSchemaConfig('doc')).toEqual({
+			source: 'openregister',
+			schema: 's2',
+			register: 'r2',
+		})
 	})
 
 	it('falls back to the configuration when registering does not know the type', () => {
 		const store = useObjectStore()
-		store.settings = { configuration: { doc_source: 'x', doc_schema: 'y', doc_register: 'z' } }
+		store.settings = {
+			configuration: { doc_source: 'x', doc_schema: 'y', doc_register: 'z' },
+		}
 		vi.spyOn(store, '_registerTypesFromSettings').mockImplementation(() => {})
-		expect(store.getSchemaConfig('doc')).toEqual({ source: 'x', schema: 'y', register: 'z' })
+		expect(store.getSchemaConfig('doc')).toEqual({
+			source: 'x',
+			schema: 'y',
+			register: 'z',
+		})
 	})
 
 	it('throws without settings', () => {

@@ -12,21 +12,31 @@ import { lifecycleKeyOf } from './publicationVisibility.js'
 
 describe('lifecycleKeyOf', () => {
 	it('keys a record on its id, state and dates', () => {
-		expect(lifecycleKeyOf({ id: 'a', status: 'approved', publicationDate: null })).toBe('a|approved||')
+		expect(
+			lifecycleKeyOf({ id: 'a', status: 'approved', publicationDate: null }),
+		).toBe('a|approved||')
 	})
 
 	it('changes when the record is published', () => {
 		const before = lifecycleKeyOf({ id: 'a', status: 'approved' })
-		const after = lifecycleKeyOf({ id: 'a', status: 'published', publicationDate: '2026-11-25T09:00:00Z' })
+		const after = lifecycleKeyOf({
+			id: 'a',
+			status: 'published',
+			publicationDate: '2026-11-25T09:00:00Z',
+		})
 		expect(after).not.toBe(before)
 	})
 
 	it('reads the state from @self when the record carries no status', () => {
-		expect(lifecycleKeyOf({ '@self': { id: 'b', state: 'published' } })).toBe('b|published||')
+		expect(lifecycleKeyOf({ '@self': { id: 'b', state: 'published' } })).toBe(
+			'b|published||',
+		)
 	})
 
 	it('stays the same while nothing that matters changes', () => {
-		expect(lifecycleKeyOf({ id: 'a', status: 'draft', title: 'One' })).toBe(lifecycleKeyOf({ id: 'a', status: 'draft', title: 'Two' }))
+		expect(lifecycleKeyOf({ id: 'a', status: 'draft', title: 'One' })).toBe(
+			lifecycleKeyOf({ id: 'a', status: 'draft', title: 'Two' }),
+		)
 	})
 
 	it('answers null without a record or an id', () => {

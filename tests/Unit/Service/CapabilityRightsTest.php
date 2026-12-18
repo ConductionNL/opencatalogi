@@ -21,6 +21,7 @@ declare(strict_types=1);
 namespace Unit\Service;
 
 use OCA\OpenCatalogi\Service\CapabilityRights;
+use OCA\OpenCatalogi\Service\PermissionQuestion;
 use OCA\OpenCatalogi\Service\ServiceCatalogueService;
 use OCA\OpenRegister\Db\Schema;
 use OCA\OpenRegister\Db\SchemaMapper;
@@ -28,6 +29,7 @@ use OCA\OpenCatalogi\Tests\Support\PermissionArgs;
 use OCA\OpenRegister\Service\Object\PermissionHandler;
 use OCA\OpenRegister\Service\ObjectService;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
@@ -36,6 +38,7 @@ use Psr\Log\LoggerInterface;
  * may() asks OpenRegister's permission handler about the catalog schema, fail closed (REQ-WAB-004).
  */
 #[CoversClass(CapabilityRights::class)]
+#[UsesClass(PermissionQuestion::class)]
 class CapabilityRightsTest extends TestCase {
 
 	/**

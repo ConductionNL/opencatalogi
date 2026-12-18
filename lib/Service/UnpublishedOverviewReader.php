@@ -69,6 +69,7 @@ class UnpublishedOverviewReader {
 	 * @param OpenRegisterLookupInterface $openRegister The guarded OpenRegister services.
 	 * @param InstanceSettings $instance The app configuration (catalogue register and schema).
 	 * @param ContainerInterface $container Resolves OpenRegister's file mapper.
+	 * @param LoggerInterface|null $logger Diagnostics when a read fails.
 	 */
 	public function __construct(
 		private readonly OpenRegisterLookupInterface $openRegister,

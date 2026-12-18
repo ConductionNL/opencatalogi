@@ -40,20 +40,6 @@ class UiControllerTest extends TestCase {
 		);
 	}
 
-	public function testDashboardReturnsSpaTemplate(): void {
-		$response = $this->controller->dashboard();
-
-		$this->assertInstanceOf(TemplateResponse::class, $response);
-		$this->assertEquals('index', $response->getTemplateName());
-	}
-
-	public function testDashboardHasContentSecurityPolicy(): void {
-		$response = $this->controller->dashboard();
-
-		$csp = $response->getContentSecurityPolicy();
-		$this->assertNotNull($csp);
-	}
-
 	public function testCatalogiReturnsSpaTemplate(): void {
 		$response = $this->controller->catalogi();
 
@@ -140,7 +126,6 @@ class UiControllerTest extends TestCase {
 
 	public function testAllSpaRoutesReturnSameTemplateName(): void {
 		$methods = [
-			'dashboard',
 			'catalogi',
 			'publicationsIndex',
 			'publicationsPage',
@@ -165,7 +150,6 @@ class UiControllerTest extends TestCase {
 
 	public function testAllSpaRoutesHaveContentSecurityPolicy(): void {
 		$methods = [
-			'dashboard',
 			'catalogi',
 			'publicationsIndex',
 			'publicationsPage',

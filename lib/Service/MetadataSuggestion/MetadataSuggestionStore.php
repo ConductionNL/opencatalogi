@@ -43,7 +43,7 @@ use Throwable;
  * publication, and the person who decides on it is checked where the decision
  * is written (REQ-WMS-003).
  *
- * @spec openspec/changes/woo-metadata-suggestions/specs/woo-metadata-suggestions/spec.md#requirement-missing-woo-metadata-is-proposed-from-data-the-instance-holds-req-wms-001
+ * @spec openspec/changes/archive/2026-12-07-woo-metadata-suggestions/specs/woo-metadata-suggestions/spec.md#requirement-missing-woo-metadata-is-proposed-from-data-the-instance-holds-req-wms-001
  */
 class MetadataSuggestionStore implements MetadataSuggestionStoreInterface {
 	use ReadsObjectProperties;
@@ -94,7 +94,7 @@ class MetadataSuggestionStore implements MetadataSuggestionStoreInterface {
 	 *
 	 * @return bool True when both the register and the schema are set.
 	 *
-	 * @spec openspec/changes/woo-metadata-suggestions/specs/woo-metadata-suggestions/spec.md#requirement-missing-woo-metadata-is-proposed-from-data-the-instance-holds-req-wms-001
+	 * @spec openspec/changes/archive/2026-12-07-woo-metadata-suggestions/specs/woo-metadata-suggestions/spec.md#requirement-missing-woo-metadata-is-proposed-from-data-the-instance-holds-req-wms-001
 	 */
 	public function isConfigured(): bool {
 		return $this->registerId() !== '' && $this->schemaId() !== '';
@@ -105,7 +105,7 @@ class MetadataSuggestionStore implements MetadataSuggestionStoreInterface {
 	 *
 	 * @return string The schema id.
 	 *
-	 * @spec openspec/changes/woo-metadata-suggestions/specs/woo-metadata-suggestions/spec.md#requirement-missing-woo-metadata-is-proposed-from-data-the-instance-holds-req-wms-001
+	 * @spec openspec/changes/archive/2026-12-07-woo-metadata-suggestions/specs/woo-metadata-suggestions/spec.md#requirement-missing-woo-metadata-is-proposed-from-data-the-instance-holds-req-wms-001
 	 */
 	public function schemaId(): string {
 		return trim($this->config->getValueString('opencatalogi', 'metadata_suggestion_schema', ''));
@@ -120,7 +120,7 @@ class MetadataSuggestionStore implements MetadataSuggestionStoreInterface {
 	 *
 	 * @throws RuntimeException When the store is not configured or OpenRegister is unavailable.
 	 *
-	 * @spec openspec/changes/woo-metadata-suggestions/specs/woo-metadata-suggestions/spec.md#requirement-missing-woo-metadata-is-proposed-from-data-the-instance-holds-req-wms-001
+	 * @spec openspec/changes/archive/2026-12-07-woo-metadata-suggestions/specs/woo-metadata-suggestions/spec.md#requirement-missing-woo-metadata-is-proposed-from-data-the-instance-holds-req-wms-001
 	 */
 	public function forPublication(string $publicationId): array {
 		$result = $this->objects()->searchObjectsPaginated(
@@ -151,7 +151,7 @@ class MetadataSuggestionStore implements MetadataSuggestionStoreInterface {
 	 *
 	 * @throws RuntimeException When the store is not configured or the write fails.
 	 *
-	 * @spec openspec/changes/woo-metadata-suggestions/specs/woo-metadata-suggestions/spec.md#requirement-missing-woo-metadata-is-proposed-from-data-the-instance-holds-req-wms-001
+	 * @spec openspec/changes/archive/2026-12-07-woo-metadata-suggestions/specs/woo-metadata-suggestions/spec.md#requirement-missing-woo-metadata-is-proposed-from-data-the-instance-holds-req-wms-001
 	 */
 	public function create(array $proposal, string $publicationId): array {
 		$record = [
@@ -179,7 +179,8 @@ class MetadataSuggestionStore implements MetadataSuggestionStoreInterface {
 	 *
 	 * @throws RuntimeException When the store is not configured or OpenRegister is unavailable.
 	 *
-	 * @spec openspec/changes/woo-metadata-suggestions/specs/woo-metadata-suggestions/spec.md#requirement-nothing-is-written-until-a-person-accepts-req-wms-003
+	 * @spec openspec/changes/archive/2026-12-07-woo-metadata-suggestions/specs/woo-metadata-suggestions/spec.md#requirement-nothing-is-written-until-a-person-accepts-req-wms-003
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	public function find(string $id): ?array {
 		$register = $this->registerOrFail();
@@ -201,6 +202,20 @@ class MetadataSuggestionStore implements MetadataSuggestionStoreInterface {
 			throw $e;
 		}
 
+		return $this->suggestionOf(found: $found, id: $id);
+	}//end find()
+
+	/**
+	 * The stored suggestion as an array that always names its id, or null when nothing was stored.
+	 *
+	 * @param mixed  $found What the store answered.
+	 * @param string $id    The id asked for.
+	 *
+	 * @return array<string, mixed>|null The suggestion.
+	 *
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
+	 */
+	private function suggestionOf($found, string $id): ?array {
 		if ($found === null) {
 			return null;
 		}
@@ -213,7 +228,7 @@ class MetadataSuggestionStore implements MetadataSuggestionStoreInterface {
 		$suggestion['id'] = (string)($suggestion['id'] ?? $id);
 
 		return $suggestion;
-	}//end find()
+	}//end suggestionOf()
 
 	/**
 	 * Record a person's decision on a suggestion: who decided, when, and which way.
@@ -227,7 +242,7 @@ class MetadataSuggestionStore implements MetadataSuggestionStoreInterface {
 	 *
 	 * @throws RuntimeException When the status is not a decision, or the store is not configured, or the write fails.
 	 *
-	 * @spec openspec/changes/woo-metadata-suggestions/specs/woo-metadata-suggestions/spec.md#requirement-nothing-is-written-until-a-person-accepts-req-wms-003
+	 * @spec openspec/changes/archive/2026-12-07-woo-metadata-suggestions/specs/woo-metadata-suggestions/spec.md#requirement-nothing-is-written-until-a-person-accepts-req-wms-003
 	 */
 	public function decide(array $suggestion, string $status, string $decidedBy, string $decidedAt): array {
 		if ($status !== self::STATUS_ACCEPTED && $status !== self::STATUS_REJECTED) {

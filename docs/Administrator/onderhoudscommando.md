@@ -62,6 +62,14 @@ php occ opencatalogi:catalog:cache clear woo
 php occ opencatalogi:catalog:cache rebuild --all --output=json
 ```
 
+## De waardelijsten nu verversen
+
+```bash
+php occ opencatalogi:value-lists:refresh
+```
+
+De TOOI-waardelijsten (Woo-informatiecategorieën, documentsoorten, documenthandelingen, talen en organisaties) worden elke dag ververst. Na een nieuwe installatie zijn ze er pas na die eerste nachtelijke run. Tot dan weigert OpenCatalogi elke Woo-publicatie, omdat categorie en documenthandeling niet te herleiden zijn. Draai dit commando daarom in een installatiescript voordat u Woo-publicaties schrijft, bijvoorbeeld vóór `occ openregister:example-set:install`. Het commando toont per lijst wat er is toegevoegd, bijgewerkt of vervallen, of waarom een lijst niet ververst is. Het eindigt met exitcode 1 als één lijst niet ververst kon worden. De server moet `repository.officiele-overheidspublicaties.nl` kunnen bereiken.
+
 ## Als de app-id verandert
 
 De commando's beginnen met de app-id `opencatalogi`. Verandert de app-id, dan veranderen de namen van de commando's mee.
