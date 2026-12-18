@@ -508,6 +508,49 @@ class WOO536RepairReadRulesTest extends TestCase {
 		$this->step->run($output);
 	}
 
+	/**
+	 * Restoring a Dutch-only schema's key drops an English duplicate that sits next to the Dutch key, and says so (PSA-006).
+	 *
+	 * @spec openspec/specs/publication-selection-actions/spec.md#requirement-the-server-reads-and-writes-the-publication-dates-under-either-name-psa-006
+	 *
+	 * @return void
+	 */
+	public function testDroppedEnglishDuplicateOnRestoreIsReportedAsWarning(): void {
+		$this->appManager->method('isEnabledForAnyone')->willReturnCallback(
+			fn (string $appId) => $appId === 'openregister'
+		);
+		$schema = EntitySchema::fromParams(
+			[
+				'id' => 12,
+				'slug' => 'vergaderstukken_decentrale_overheden',
+				'title' => 'Vergaderstukken decentrale overheden',
+				'properties' => ['publicatiedatum' => ['type' => 'string']],
+				'authorization' => [
+					'read' => [
+						['group' => 'public', 'match' => ['publicationDate' => ['$lte' => '$now'], 'publicatiedatum' => ['$lte' => '$now']]],
+						'authenticated',
+					],
+				],
+			]
+		);
+		$schema->resetUpdatedFields();
+		$mapper = $this->createMock(FakeSchemaMapper::class);
+		$mapper->method('findAll')->willReturn([$schema]);
+		$mapper->method('update')->willReturnArgument(0);
+		$container = $this->createMock(ContainerInterface::class);
+		$container->method('get')->willReturn($mapper);
+
+		$warnings = [];
+		$output = $this->createMock(IOutput::class);
+		$output->method('warning')->willReturnCallback(function (string $message) use (&$warnings): void {
+			$warnings[] = $message;
+		});
+		(new WOO536RepairReadRules($this->appManager, $container, $this->logger))->run($output);
+
+		$this->assertCount(1, array_filter($warnings, static fn (string $w): bool => str_contains($w, 'PSA-006') && str_contains($w, 'English key dropped')));
+		$this->assertSame(['publicatiedatum' => ['$lte' => '$now']], $schema->getAuthorization()['read'][0]['match']);
+	}
+
 	public function testDroppedDutchDuplicateIsReportedAsWarning(): void {
 		$output = $this->createMock(IOutput::class);
 		$output->expects($this->once())->method('warning')->with(
