@@ -38,6 +38,7 @@ use Psr\Log\LoggerInterface;
  * @uses   \OCA\OpenCatalogi\Service\ChecksPublicationWindow
  * @uses \OCA\OpenCatalogi\Service\EventAttachmentSharing
  * @uses \OCA\OpenCatalogi\Service\Publication\FrozenRecord
+ * @uses   \OCA\OpenCatalogi\Service\PublicationDates
  */
 class EventServiceMissingIdTest extends TestCase {
 

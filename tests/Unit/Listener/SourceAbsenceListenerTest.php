@@ -39,7 +39,6 @@ use RuntimeException;
 
 /**
  * A stand-in for OpenRegister's ObjectService that records each save.
- * @uses   \OCA\OpenCatalogi\Service\PublicationDates
  */
 class RecordingObjectService {
 
@@ -61,6 +60,7 @@ class RecordingObjectService {
 /**
  * @covers \OCA\OpenCatalogi\Listener\SourceAbsenceListener
  * @uses \OCA\OpenCatalogi\Service\Publication\SourceAbsence
+ * @uses   \OCA\OpenCatalogi\Service\PublicationDates
  */
 class SourceAbsenceListenerTest extends TestCase {
 
