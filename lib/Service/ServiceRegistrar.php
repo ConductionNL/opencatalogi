@@ -73,6 +73,10 @@ class ServiceRegistrar {
 
 		$this->registerPublishedCollections(context: $context);
 
+		// One collector per request: every filter site and the list controllers
+		// that answer `appliedFilters` must share it (REQ-ASF-002).
+		$context->registerService(AppliedFilters::class, static fn (): AppliedFilters => new AppliedFilters(), true);
+
 		foreach (ServiceBindings::INTERFACE_BINDINGS as $interface => $implementation) {
 			$context->registerServiceAlias($interface, $implementation);
 		}

@@ -218,12 +218,12 @@ class ApplicationTest extends TestCase {
 	public function testOnATooOldOpenRegisterEveryAppHostRouteAnswersWithTheNotice(): void {
 		$registered = $this->registered();
 		$logger = $this->createMock(LoggerInterface::class);
-		$logger->expects($this->exactly(4))->method('warning')->with($this->stringContains('No\\Such\\AppHostController is missing'));
+		$logger->expects($this->exactly(5))->method('warning')->with($this->stringContains('No\\Such\\AppHostController is missing'));
 		$container = $this->container(new OpenRegisterCompatibility(markerClass: 'No\\Such\\AppHostController'), $logger);
 
 		$prefix = 'OCA\\OpenCatalogi\\AppHost\\Controller\\';
 		$this->assertInstanceOf(OpenRegisterRequiredHealthController::class, $registered['services'][$prefix . 'GenericHealthController']($container));
-		foreach (['GenericMetricsController', 'GenericDashboardController', 'GenericPreferencesController'] as $name) {
+		foreach (['GenericMetricsController', 'GenericDashboardController', 'GenericPreferencesController', 'GenericStoreController'] as $name) {
 			$this->assertInstanceOf(OpenRegisterRequiredController::class, $registered['services'][$prefix . $name]($container), $name);
 		}
 
@@ -254,6 +254,45 @@ class ApplicationTest extends TestCase {
 		$build($container);
 
 	}//end testWithTheAppHostEngineTheGenericIsBuiltAsBefore()
+
+	/**
+	 * The store routes are served by OpenRegister's store generic, built with this
+	 * app's id, so an install without a registry answers `not_configured` instead
+	 * of falling through to the catalog route (#3215).
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/marketplace/spec.md#requirement-the-marketplace-entry-opens-a-working-store-page-mkt-001
+	 */
+	public function testTheStoreRoutesAreServedByTheStoreGeneric(): void {
+		$registered = $this->registered();
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->expects($this->never())->method('warning');
+		$base = $this->container(new OpenRegisterCompatibility(markerClass: \stdClass::class), $logger);
+		$services = 'OCA\\OpenRegister\\AppHost\\Controller\\Support\\GenericStoreControllerServices';
+		$container = $this->createMock(ContainerInterface::class);
+		$container->method('get')->willReturnCallback(
+			// The bundle is final; the factory only hands it on, so an unbuilt instance does.
+			static fn (string $id): mixed => ($id === $services && class_exists($services) === true)
+				? (new \ReflectionClass($services))->newInstanceWithoutConstructor()
+				: $base->get($id)
+		);
+
+		$generic = 'OCA\\OpenRegister\\AppHost\\Controller\\GenericStoreController';
+		$this->assertArrayHasKey('OCA\\OpenCatalogi\\AppHost\\Controller\\GenericStoreController', $registered['services']);
+		$build = $registered['services']['OCA\\OpenCatalogi\\AppHost\\Controller\\GenericStoreController'];
+
+		if (class_exists($generic) === true) {
+			$this->assertInstanceOf(expected: $generic, actual: $build($container));
+			return;
+		}
+
+		$this->expectException(\Error::class);
+		$this->expectExceptionMessage($generic);
+
+		$build($container);
+
+	}//end testTheStoreRoutesAreServedByTheStoreGeneric()
 
 	/**
 	 * The metrics generic gets OpenRegister's access guard: without one it answers 403 to everyone,
