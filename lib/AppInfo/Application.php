@@ -33,7 +33,6 @@ use OCA\OpenCatalogi\Mcp\McpRegistrar;
 use OCA\OpenCatalogi\Middleware\MiddlewareRegistrar;
 use OCA\OpenCatalogi\Observability\ObservabilityRegistrar;
 use OCA\OpenCatalogi\Portal\PortalRegistrar;
-use OCA\OpenCatalogi\Service\AppliedFilters;
 use OCA\OpenCatalogi\Service\ServiceRegistrar;
 use OCA\OpenCatalogi\Tool\ToolRegistrar;
 use OCA\OpenRegister\AppHost\Controller\GenericDashboardController;
@@ -100,10 +99,6 @@ class Application extends App implements IBootstrap {
 		(new PortalRegistrar())->register($context);
 		(new ServiceRegistrar(appName: self::APP_ID))->register($context);
 		(new ToolRegistrar())->register($context);
-
-		// One collector per request: every filter site and the list controllers
-		// that answer `appliedFilters` must share it (REQ-ASF-002).
-		$context->registerService(AppliedFilters::class, static fn (): AppliedFilters => new AppliedFilters(), true);
 
 		// API contract, noindex, staging and Woo request hand-over middleware, in
 		// that order (REQ-WAB-003, REQ-STG-003, REQ-WHD-004, REQ-WHD-005).
@@ -263,21 +258,28 @@ class Application extends App implements IBootstrap {
 	private function registerAppHostStore(IRegistrationContext $context): void {
 		$context->registerService(
 			'OCA\\OpenCatalogi\\AppHost\\Controller\\GenericStoreController',
-			static function ($c) {
-				$standIn = self::standIn(container: $c, health: false);
-				if ($standIn !== null) {
-					return $standIn;
-				}
-
-				return new GenericStoreController(
-					appName: self::APP_ID,
-					request: $c->get('OCP\\IRequest'),
-					services: $c->get('OCA\\OpenRegister\\AppHost\\Controller\\Support\\GenericStoreControllerServices')
-				);
-			}
+			static fn ($c) => (self::standIn(container: $c, health: false) ?? self::storeController(container: $c))
 		);
 
 	}//end registerAppHostStore()
+
+	/**
+	 * OpenRegister's store generic, bound to this app's id.
+	 *
+	 * @param ContainerInterface $container The app container.
+	 *
+	 * @return GenericStoreController
+	 *
+	 * @spec openspec/specs/marketplace/spec.md#requirement-the-marketplace-entry-opens-a-working-store-page-mkt-001
+	 */
+	private static function storeController(ContainerInterface $container): GenericStoreController {
+		return new GenericStoreController(
+			appName: self::APP_ID,
+			request: $container->get('OCP\\IRequest'),
+			services: $container->get('OCA\\OpenRegister\\AppHost\\Controller\\Support\\GenericStoreControllerServices')
+		);
+
+	}//end storeController()
 
 	/**
 	 * Boot the application.
