@@ -28,7 +28,7 @@
         DirectoryService::syncDirectory / BroadcastService::broadcast through the SSRF
         outbound-URL guard, which performs real DNS resolution and hangs in CI runners
         without outbound DNS (the original reason PHPUnit was disabled here; see
-        .github/workflows/code-quality.yml). Run them with the network group in an
+        .github/workflow-sync.yml). Run them with the network group in an
         environment that has outbound DNS.
     -->
     <groups>
