@@ -1,4 +1,4 @@
 # Screens
 
-- OcBijlageToevoegen https://identity.conduction.nl/screens/board?id=opencatalogi/OcBijlageToevoegen
-- OcPublicatieBestanden https://identity.conduction.nl/screens/board?id=opencatalogi/OcPublicatieBestanden
+- OcAddAttachment https://identity.conduction.nl/screens/board?id=opencatalogi/OcAddAttachment
+- OcPublicationFiles https://identity.conduction.nl/screens/board?id=opencatalogi/OcPublicationFiles

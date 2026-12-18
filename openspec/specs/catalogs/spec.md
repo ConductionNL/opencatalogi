@@ -11,8 +11,6 @@ retrofit_extensions:
 
 ## Purpose
 
-@e2e exclude retrofit spec — public catalog HTTP API contract and backend caching/event behaviour verified by Newman API tests and PHPUnit, not browser-UI observable.
-
 Catalogs are the top-level organizational unit in OpenCatalogi. A catalog groups publications by associating them with specific OpenRegister registers and schemas, providing a URL-slug-based namespace for the public API. Catalogs enable multi-tenant content organization where different collections of publications can be served through distinct API endpoints.
 
 ## Requirements
@@ -23,6 +21,7 @@ The system MUST list all catalogs via public API with CORS headers.
 **Priority:** Must **Status:** Implemented
 
 #### Scenario: List all catalogs publicly
+<!-- @e2e exclude HTTP contract of the public GET /api/catalogi list (pagination, CORS) read by outside portals; no page -->
 - GIVEN the catalog schema and register are configured in IAppConfig
 - WHEN a GET request is made to `/api/catalogi`
 - THEN all catalog objects MUST be returned with pagination metadata and CORS headers, with no RBAC/multitenancy filters applied
@@ -33,6 +32,7 @@ The system MUST retrieve a single catalog by ID, returning all publications scop
 **Priority:** Must **Status:** Implemented
 
 #### Scenario: View catalog detail with scoped publications
+<!-- @e2e exclude HTTP contract of the public GET /api/catalogi/{id}; no page -->
 - GIVEN a catalog with a known ID exists
 - WHEN a GET request is made to `/api/catalogi/{id}`
 - THEN the response MUST include the catalog's publications scoped to its registers and schemas, paginated, with CORS headers
@@ -43,6 +43,7 @@ Catalogs MUST be stored as OpenRegister objects using the `catalog` schema in th
 **Priority:** Must **Status:** Implemented
 
 #### Scenario: Catalog persisted as OpenRegister object
+<!-- @e2e exclude storage contract (OpenRegister object and schema), not observable in a page -->
 - GIVEN a catalog is created
 - WHEN it is saved
 - THEN it MUST be stored as an OpenRegister object using the `catalog` schema in the `publication` register
@@ -53,6 +54,7 @@ Catalog configuration (schema ID, register ID) MUST be stored in IAppConfig as `
 **Priority:** Must **Status:** Implemented
 
 #### Scenario: Resolve catalog schema and register from config
+<!-- @e2e exclude IAppConfig keys read on the server, not observable in a page -->
 - GIVEN the app reads catalog configuration
 - WHEN it resolves the catalog schema and register
 - THEN it MUST read them from IAppConfig keys `catalog_schema` and `catalog_register`
@@ -63,6 +65,7 @@ Catalog lookups by slug SHALL be cached in a distributed cache (1 hour TTL) for 
 **Priority:** Should **Status:** Implemented
 
 #### Scenario: Cache a catalog lookup by slug
+<!-- @e2e exclude distributed-cache key and TTL on the server, not observable in a page -->
 - GIVEN a catalog with slug "publications" exists
 - WHEN `getCatalogBySlug("publications")` is called and the cache is empty
 - THEN the result MUST be stored in the distributed cache under key `catalog_slug_publications` with a 3600-second TTL
@@ -74,6 +77,7 @@ Cache invalidation SHALL be supported by slug or by catalog ID. The service SHOU
 **Priority:** Should **Status:** Implemented
 
 #### Scenario: Invalidate cache by slug
+<!-- @e2e exclude server-side cache invalidation, not observable in a page -->
 - GIVEN a cached catalog with slug "publications"
 - WHEN `invalidateCatalogCache("publications")` is called
 - THEN the cache entry MUST be removed and the next lookup MUST fetch fresh data from the database
@@ -84,6 +88,7 @@ Cache warmup SHALL be available to pre-load catalogs into cache. Warmup SHOULD f
 **Priority:** Nice **Status:** Implemented
 
 #### Scenario: Warm up a catalog cache
+<!-- @e2e exclude server-side cache warmup, not observable in a page -->
 - GIVEN a catalog with slug "new-catalog"
 - WHEN `warmupCatalogCache("new-catalog")` is called
 - THEN the cache MUST be invalidated and re-fetched so the catalog is immediately available in cache
@@ -94,6 +99,7 @@ CORS preflight OPTIONS responses MUST be supported on all catalog endpoints.
 **Priority:** Must **Status:** Implemented
 
 #### Scenario: CORS preflight on a catalog endpoint
+<!-- @e2e exclude CORS preflight OPTIONS headers, not observable in a page -->
 - GIVEN a cross-origin frontend
 - WHEN it issues an OPTIONS request to `/api/catalogi` or `/api/catalogi/{id}`
 - THEN the endpoint MUST respond with the CORS preflight headers
@@ -104,6 +110,7 @@ Public catalog endpoints MUST use `@PublicPage`, `@NoCSRFRequired`, `@NoAdminReq
 **Priority:** Must **Status:** Implemented
 
 #### Scenario: Public catalog endpoint is anonymously reachable
+<!-- @e2e exclude controller annotations and anonymous HTTP access, an API authorization contract -->
 - GIVEN an anonymous (unauthenticated) caller
 - WHEN it requests a public catalog endpoint
 - THEN the endpoint MUST be reachable, declaring `@PublicPage`, `@NoCSRFRequired`, and `@NoAdminRequired`
@@ -114,6 +121,7 @@ Multi-schema and multi-register catalogs SHALL be supported so that a single cat
 **Priority:** Should **Status:** Implemented
 
 #### Scenario: Catalog spanning multiple schemas and registers
+<!-- @e2e exclude server-side search across registers and schemas, not observable in a page -->
 - GIVEN a catalog configured with multiple registers and schemas
 - WHEN its publications are listed
 - THEN the search MUST query across all the configured registers and schemas
@@ -124,11 +132,13 @@ Automatic cache invalidation/warmup MUST occur via CatalogCacheEventListener on 
 **Priority:** Should **Status:** Implemented
 
 #### Scenario: Cache warmup on catalog creation
+<!-- @e2e exclude OpenRegister save-event listeners, background server plumbing -->
 - GIVEN a new catalog object matching `catalog_schema`/`catalog_register` is created
 - WHEN OpenRegister dispatches the post-save `ObjectCreatedEvent`
 - THEN CatalogCacheEventListener MUST warm up the cache for the catalog's slug
 
 #### Scenario: Slug-to-ID normalisation on pre-save
+<!-- @e2e exclude OpenRegister save-event listeners, background server plumbing -->
 - GIVEN a catalog whose `registers`/`schemas` contain slug-or-uuid values is about to be saved
 - WHEN the pre-save `ObjectCreatingEvent`/`ObjectUpdatingEvent` fires
 - THEN CatalogSchemaEventListener MUST resolve them to integer IDs via `setModifiedData(...)` without issuing a second `saveObject`
@@ -139,6 +149,7 @@ No catalog event listener MUST trigger a re-save of the originating object from 
 **Priority:** Must **Status:** Implemented
 
 #### Scenario: Post-save listener does not re-save the entity
+<!-- @e2e exclude listener re-save guard (one update event), server plumbing not observable in a page -->
 - GIVEN a catalog is saved or soft-deleted
 - WHEN the post-save event handler runs
 - THEN it MUST NOT call `saveObject(...)` on the originating object, so exactly one update event results and the request returns promptly without an event loop
@@ -517,12 +528,14 @@ or more schemas for the catalogue. The saved choice MUST decide which
 publications the catalogue lists, on its staff page and on `GET /api/{catalogSlug}`.
 
 #### Scenario: A catalogue gets a second kind of publication
+<!-- @e2e exclude THEN is the public API list GET /api/raadsstukken read by portals; no page -->
 - **GIVEN** catalogue "Raadsstukken" that holds only the schema "agenda"
 - **WHEN** an administrator edits it, adds the schema "besluit" and saves
 - **THEN** `GET /api/raadsstukken` lists agendas and decisions
 - **AND** reopening the form shows both schemas selected
 
 #### Scenario: A schema taken off the catalogue
+<!-- @e2e exclude THEN is the public API list GET /api/raadsstukken read by portals; no page -->
 - **GIVEN** the same catalogue with "agenda" and "besluit"
 - **WHEN** the administrator removes "agenda" and saves
 - **THEN** `GET /api/raadsstukken` no longer lists agendas

@@ -403,7 +403,7 @@ class BroadcastServiceTest extends \PHPUnit\Framework\TestCase {
 	/**
 	 * A direct delivery accepted with a 200 is a success.
 	 *
-	 * @spec openspec/changes/opencatalogi-delegate-broadcast-to-or-webhooks/specs/federation/spec.md#requirement-no-app-local-retry-maths-fed-or-001
+	 * @spec openspec/changes/archive/2026-12-05-opencatalogi-delegate-broadcast-to-or-webhooks/specs/federation/spec.md#requirement-no-app-local-retry-maths-fed-or-001
 	 */
 	public function testDeliverDirectlySucceedsOnA200(): void {
 		$this->clientMock->expects($this->once())->method('post')
@@ -429,7 +429,7 @@ class BroadcastServiceTest extends \PHPUnit\Framework\TestCase {
 	/**
 	 * A direct delivery accepted with a 201 is a success.
 	 *
-	 * @spec openspec/changes/opencatalogi-delegate-broadcast-to-or-webhooks/specs/federation/spec.md#requirement-no-app-local-retry-maths-fed-or-001
+	 * @spec openspec/changes/archive/2026-12-05-opencatalogi-delegate-broadcast-to-or-webhooks/specs/federation/spec.md#requirement-no-app-local-retry-maths-fed-or-001
 	 */
 	public function testDeliverDirectlySucceedsOnA201(): void {
 		$this->clientMock->method('post')
@@ -451,7 +451,7 @@ class BroadcastServiceTest extends \PHPUnit\Framework\TestCase {
 	/**
 	 * A failed request is tried once, logged once, and not retried.
 	 *
-	 * @spec openspec/changes/opencatalogi-delegate-broadcast-to-or-webhooks/specs/federation/spec.md#requirement-no-app-local-retry-maths-fed-or-001
+	 * @spec openspec/changes/archive/2026-12-05-opencatalogi-delegate-broadcast-to-or-webhooks/specs/federation/spec.md#requirement-no-app-local-retry-maths-fed-or-001
 	 */
 	public function testDeliverDirectlyMakesOneAttemptAndDoesNotRetry(): void {
 		$request = new Request('POST', 'https://target.example.com/api');
@@ -480,7 +480,7 @@ class BroadcastServiceTest extends \PHPUnit\Framework\TestCase {
 	/**
 	 * A non-2xx answer is a failure, after one attempt.
 	 *
-	 * @spec openspec/changes/opencatalogi-delegate-broadcast-to-or-webhooks/specs/federation/spec.md#requirement-no-app-local-retry-maths-fed-or-001
+	 * @spec openspec/changes/archive/2026-12-05-opencatalogi-delegate-broadcast-to-or-webhooks/specs/federation/spec.md#requirement-no-app-local-retry-maths-fed-or-001
 	 */
 	public function testDeliverDirectlyFailsOnANon2xxAnswer(): void {
 		$this->clientMock->expects($this->once())->method('post')
@@ -508,7 +508,7 @@ class BroadcastServiceTest extends \PHPUnit\Framework\TestCase {
 	 * integer setting is read for a broadcast (FED-OR-001 "legacy constants
 	 * are removed"; a fresh install reads no `broadcast_max_retries`).
 	 *
-	 * @spec openspec/changes/opencatalogi-delegate-broadcast-to-or-webhooks/specs/federation/spec.md#requirement-no-app-local-retry-maths-fed-or-001
+	 * @spec openspec/changes/archive/2026-12-05-opencatalogi-delegate-broadcast-to-or-webhooks/specs/federation/spec.md#requirement-no-app-local-retry-maths-fed-or-001
 	 */
 	public function testNoAppLocalRetrySettingsRemain(): void {
 		$reflection = new \ReflectionClass(BroadcastService::class);
@@ -838,7 +838,7 @@ class BroadcastServiceTest extends \PHPUnit\Framework\TestCase {
 	// ===== enqueueBroadcast tests =====
 	//
 	// enqueueBroadcast() from
-	// openspec/changes/opencatalogi-delegate-broadcast-to-or-webhooks: without
+	// openspec/changes/archive/2026-12-05-opencatalogi-delegate-broadcast-to-or-webhooks: without
 	// OpenRegister's per-target delivery it delivers directly, in one attempt,
 	// and answers a BroadcastResult, so these targets are literal IPs
 	// (no DNS lookup) rather than the `@group network`-tagged hostnames used

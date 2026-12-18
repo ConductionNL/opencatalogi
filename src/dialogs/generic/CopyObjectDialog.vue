@@ -152,7 +152,6 @@ function closeDialog() {
 		v-if="shouldShowDialog"
 		dialog="copyObject"
 		:objectType="objectType"
-		:canClose="false"
 		:title="
 			isMultiple
 				? t('opencatalogi', 'Copy {type}s', { type: dialogTitle })
@@ -177,12 +176,20 @@ function closeDialog() {
 		<template #failure>
 			{{
 				isMultiple
-					? t('opencatalogi', 'Something went wrong while copying {type}s', {
-							type: dialogTitle.toLowerCase(),
-						})
-					: t('opencatalogi', 'Something went wrong while copying {type}', {
-							type: dialogTitle.toLowerCase(),
-						})
+					? t(
+							'opencatalogi',
+							'Something went wrong while copying {type}s',
+							{
+								type: dialogTitle.toLowerCase(),
+							},
+						)
+					: t(
+							'opencatalogi',
+							'Something went wrong while copying {type}',
+							{
+								type: dialogTitle.toLowerCase(),
+							},
+						)
 			}}
 		</template>
 		<template #loading>

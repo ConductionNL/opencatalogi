@@ -48,7 +48,7 @@ class OpenCatalogiScannableServices implements IMcpScannableServices {
 	 *                            and PublicationAgentTools, which carries the governed writes.
 	 *
 	 * @spec openspec/changes/opencatalogi-mcp-adoption/specs/mcp-tool-surface/spec.md#requirement-no-hand-written-mcp-tool-provider-remains-in-opencatalogi-req-006
-	 * @spec openspec/changes/hermiq-ai-tooling/specs/mcp-tool-surface/spec.md#requirement-write-actions-are-curated-tools-with-allow-listed-properties-req-007
+	 * @spec openspec/changes/archive/2026-12-06-hermiq-ai-tooling/specs/mcp-tool-surface/spec.md#requirement-write-actions-are-curated-tools-with-allow-listed-properties-req-007
 	 */
 	public function getScannableServiceClasses(): array {
 		return [PublicationService::class, PublicationAgentTools::class];

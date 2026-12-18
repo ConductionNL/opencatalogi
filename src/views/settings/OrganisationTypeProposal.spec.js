@@ -67,40 +67,78 @@ describe('OrganisationTypeProposal', () => {
 	})
 
 	it('loads the type, its proposal and the category labels', async () => {
-		axios.get.mockImplementation((url) => Promise.resolve(
-			url === TYPE_URL
-				? { data: { type: 'waterschap', types: ['gemeente', 'waterschap'], proposal: [STATES_GENERAL] } }
-				: { data: { entries: [{ uri: STATES_GENERAL.tooiUri, label: 'Vergaderstukken Staten-Generaal' }] } },
-		))
+		axios.get.mockImplementation((url) =>
+			Promise.resolve(
+				url === TYPE_URL
+					? {
+							data: {
+								type: 'waterschap',
+								types: ['gemeente', 'waterschap'],
+								proposal: [STATES_GENERAL],
+							},
+						}
+					: {
+							data: {
+								entries: [
+									{
+										uri: STATES_GENERAL.tooiUri,
+										label: 'Vergaderstukken Staten-Generaal',
+									},
+								],
+							},
+						},
+			),
+		)
 		const s = state()
 		await s.load()
-		expect(axios.get).toHaveBeenCalledWith(CHOICES_URL, { params: { scheme: SCHEME } })
+		expect(axios.get).toHaveBeenCalledWith(CHOICES_URL, {
+			params: { scheme: SCHEME },
+		})
 		expect(s.selectedOption).toEqual({ id: 'waterschap', label: 'Water board' })
-		expect(s.typeOptions.map((option) => option.id)).toEqual(['gemeente', 'waterschap'])
+		expect(s.typeOptions.map((option) => option.id)).toEqual([
+			'gemeente',
+			'waterschap',
+		])
 		expect(s.checked).toEqual([STATES_GENERAL.tooiUri])
 		expect(s.labelOf(STATES_GENERAL)).toBe('Vergaderstukken Staten-Generaal')
 	})
 
 	it('choosing a type stores it and checks its proposal, hiding nothing', async () => {
 		axios.put.mockResolvedValue({
-			data: { type: 'zelfstandig-bestuursorgaan', types: [], proposal: [STATES_GENERAL, INCOMING] },
+			data: {
+				type: 'zelfstandig-bestuursorgaan',
+				types: [],
+				proposal: [STATES_GENERAL, INCOMING],
+			},
 		})
 		const s = state()
 		await s.choose({ id: 'zelfstandig-bestuursorgaan' })
 		expect(axios.put).toHaveBeenCalledTimes(1)
-		expect(axios.put).toHaveBeenCalledWith(TYPE_URL, { type: 'zelfstandig-bestuursorgaan' })
+		expect(axios.put).toHaveBeenCalledWith(TYPE_URL, {
+			type: 'zelfstandig-bestuursorgaan',
+		})
 		expect(s.checked).toEqual([STATES_GENERAL.tooiUri, INCOMING.tooiUri])
 		expect(s.busy).toBe(false)
 	})
 
 	it('hides only the checked categories and lists a refusal', async () => {
 		const s = state()
-		s.apply({ type: 'gemeenschappelijke-regeling', types: [], proposal: [STATES_GENERAL, INCOMING] })
+		s.apply({
+			type: 'gemeenschappelijke-regeling',
+			types: [],
+			proposal: [STATES_GENERAL, INCOMING],
+		})
 		s.labels = { [INCOMING.tooiUri]: 'Ingekomen stukken' }
 		s.toggle(STATES_GENERAL.tooiUri, false)
 		s.toggle(STATES_GENERAL.tooiUri, true)
 		s.toggle(STATES_GENERAL.tooiUri, false)
-		axios.put.mockRejectedValue({ response: { data: { error: 'Move the 3 publications filed under this category before hiding it.' } } })
+		axios.put.mockRejectedValue({
+			response: {
+				data: {
+					error: 'Move the 3 publications filed under this category before hiding it.',
+				},
+			},
+		})
 
 		await s.hideChecked()
 
@@ -110,7 +148,9 @@ describe('OrganisationTypeProposal', () => {
 			entry: INCOMING.tooiUri,
 			choice: { hidden: true },
 		})
-		expect(s.errors).toEqual(['Ingekomen stukken: Move the 3 publications filed under this category before hiding it.'])
+		expect(s.errors).toEqual([
+			'Ingekomen stukken: Move the 3 publications filed under this category before hiding it.',
+		])
 		expect(s.done).toBe(false)
 		expect(s.$emit).toHaveBeenCalledWith('hidden')
 	})
@@ -130,7 +170,11 @@ describe('OrganisationTypeProposal', () => {
 		await s.load()
 		expect(s.errors).toEqual(['offline'])
 
-		axios.put.mockRejectedValue({ response: { data: { error: 'Choose one of the listed organisation types.' } } })
+		axios.put.mockRejectedValue({
+			response: {
+				data: { error: 'Choose one of the listed organisation types.' },
+			},
+		})
 		await s.choose({ id: 'nope' })
 		expect(s.errors).toEqual(['Choose one of the listed organisation types.'])
 		await s.choose(null)
@@ -139,8 +183,13 @@ describe('OrganisationTypeProposal', () => {
 
 	it('labels every type and every entry', () => {
 		expect(Object.keys(typeLabels())).toEqual([
-			'gemeente', 'provincie', 'waterschap', 'gemeenschappelijke-regeling',
-			'rijksoverheid', 'zelfstandig-bestuursorgaan', 'overig',
+			'gemeente',
+			'provincie',
+			'waterschap',
+			'gemeenschappelijke-regeling',
+			'rijksoverheid',
+			'zelfstandig-bestuursorgaan',
+			'overig',
 		])
 		expect(labelsByUri([{ uri: 'u', label: 'L' }])).toEqual({ u: 'L' })
 		const s = state()

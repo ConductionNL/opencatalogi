@@ -1,6 +1,6 @@
 # Design: scanned-attachments-become-searchable
 
-Read at opencatalogi development `0d89f9dd5`, filinq and OpenRegister `development` on 7 October 2026. Board: `OcPublicatieBestanden` on the Zuiddrecht canvas (5NkFW28vZUUij43xzxHg5a): the file list with Name, Size, Labels, Status and Actions. The board has no Text column yet; this change adds it after Status, and the board is the reference for its place.
+Read at opencatalogi development `0d89f9dd5`, filinq and OpenRegister `development` on 7 October 2026. Board: `OcPublicationFiles` on the Zuiddrecht canvas (5NkFW28vZUUij43xzxHg5a): the file list with Name, Size, Labels, Status and Actions. The board has no Text column yet; this change adds it after Status, and the board is the reference for its place.
 
 ## Where it lands
 
@@ -31,7 +31,7 @@ The job reads the file id that is published. When the attachment is a redaction 
 
 ## D4. The file list shows it
 
-The file list (board `OcPublicatieBestanden`) gains a Text column after Status: "Typed text", "Read by OCR", "Reading", "No text found", "No text: OCR is not installed", or "Failed" with the reason in a tooltip. A "Read again" row action re-queues the job with `force` true.
+The file list (board `OcPublicationFiles`) gains a Text column after Status: "Typed text", "Read by OCR", "Reading", "No text found", "No text: OCR is not installed", or "Failed" with the reason in a tooltip. A "Read again" row action re-queues the job with `force` true.
 
 ## Declarative or imperative
 

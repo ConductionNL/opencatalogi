@@ -25,7 +25,7 @@ namespace OCA\OpenCatalogi\Exception;
 /**
  * A metadata suggestion request that is refused: it names the error and the HTTP status to answer with.
  *
- * @spec openspec/changes/woo-metadata-suggestions/specs/woo-metadata-suggestions/spec.md#requirement-nothing-is-written-until-a-person-accepts-req-wms-003
+ * @spec openspec/changes/archive/2026-12-07-woo-metadata-suggestions/specs/woo-metadata-suggestions/spec.md#requirement-nothing-is-written-until-a-person-accepts-req-wms-003
  */
 class MetadataSuggestionRefusedException extends RequestRefusedException {
 }//end class

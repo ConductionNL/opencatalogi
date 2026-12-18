@@ -67,10 +67,7 @@ class PublicationRuleService implements PublicationRuleServiceInterface {
 	 * @spec openspec/specs/publication-inspection-and-the-national-indexes/spec.md#requirement-a-record-type-is-readable-without-an-account-with-the-visible-parts-chosen-req-pin-101
 	 */
 	public function validateRule(array $rule): array {
-		$errors = array_merge(
-			$this->ruleErrors(rule: $rule),
-			$this->conditionsErrors(conditions: ($rule['conditions'] ?? []))
-		);
+		$errors = (new PublicationRuleValidator())->errors(rule: $rule, category: self::categoryOf(rule: $rule));
 
 		return [
 			'valid' => ($errors === []),
@@ -78,32 +75,6 @@ class PublicationRuleService implements PublicationRuleServiceInterface {
 		];
 
 	}//end validateRule()
-
-	/**
-	 * What a rule lacks: the record type it governs, the properties an
-	 * anonymous reader may read.
-	 *
-	 * @param array<string, mixed> $rule The publication rule.
-	 *
-	 * @return array<int, string> The errors.
-	 */
-	private function ruleErrors(array $rule): array {
-		$errors = [];
-		if (trim((string)($rule['recordType'] ?? '')) === '') {
-			$errors[] = 'A publication rule must name the record type it governs.';
-		}
-
-		$properties = ($rule['anonymousProperties'] ?? null);
-		if (is_array($properties) === false || $properties === []) {
-			$errors[] = 'A publication rule must name the properties an anonymous reader may read, even if that is none.';
-		}
-
-		if (self::categoryOf(rule: $rule) === null) {
-			$errors[] = 'A publication rule must name, in wooCategory, one of the Woo information categories this app serves.';
-		}
-
-		return $errors;
-	}//end ruleErrors()
 
 	/**
 	 * The Woo information category a rule files its records under, or null when it names none this app serves.
@@ -139,49 +110,6 @@ class PublicationRuleService implements PublicationRuleServiceInterface {
 	}//end categoryLabel()
 
 	/**
-	 * The errors of every condition, in order.
-	 *
-	 * @param mixed $conditions The rule's conditions.
-	 *
-	 * @return array<int, string> The errors.
-	 */
-	private function conditionsErrors(mixed $conditions): array {
-		$errors = [];
-		foreach ($conditions as $index => $condition) {
-			array_push($errors, ...$this->conditionErrors(index: $index, condition: $condition));
-		}
-
-		return $errors;
-	}//end conditionsErrors()
-
-	/**
-	 * The errors of one condition: unreadable, or naming no property or an
-	 * unknown operator.
-	 *
-	 * @param int|string $index The condition's position.
-	 * @param mixed $condition The condition.
-	 *
-	 * @return array<int, string> The errors.
-	 */
-	private function conditionErrors(int|string $index, mixed $condition): array {
-		if (is_array($condition) === false) {
-			return ['Condition ' . $index . ' cannot be read.'];
-		}
-
-		$errors = [];
-		if (trim((string)($condition['property'] ?? '')) === '') {
-			$errors[] = 'Condition ' . $index . ' names no property.';
-		}
-
-		$operator = (string)($condition['operator'] ?? '');
-		if (in_array($operator, self::OPERATORS, true) === false) {
-			$errors[] = 'Condition ' . $index . ' uses an operator this app does not know: "' . $operator . '".';
-		}
-
-		return $errors;
-	}//end conditionErrors()
-
-	/**
 	 * Whether one record meets one condition.
 	 *
 	 * @param array<string, mixed> $record The record.
@@ -203,8 +131,8 @@ class PublicationRuleService implements PublicationRuleServiceInterface {
 			'exists' => array_key_exists($property, $record),
 			'notEmpty' => ($actual !== null && $actual !== '' && $actual !== []),
 			'in' => (is_array($expected) === true && in_array($actual, $expected, true) === true),
-			'before' => $this->compareDates(actual: $actual, expected: $expected, before: true),
-			'after' => $this->compareDates(actual: $actual, expected: $expected, before: false),
+			'before' => $this->compareDates(sides: [$actual, $expected], before: true),
+			'after' => $this->compareDates(sides: [$actual, $expected], before: false),
 			default => throw new UnreadableRuleException(
 				message: 'This rule uses an operator this app does not know: "' . $operator . '".'
 			),
@@ -215,18 +143,18 @@ class PublicationRuleService implements PublicationRuleServiceInterface {
 	/**
 	 * Compare two dates, refusing rather than guessing when either will not parse.
 	 *
-	 * @param mixed $actual The record's value.
-	 * @param mixed $expected The condition's value.
-	 * @param boolean $before True for before, false for after.
+	 * @param array{0: mixed, 1: mixed} $sides  The record's value and the condition's value.
+	 * @param boolean                   $before True for before, false for after.
 	 *
 	 * @return boolean The comparison.
 	 *
 	 * @throws UnreadableRuleException When either side is not a date.
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
-	private function compareDates(mixed $actual, mixed $expected, bool $before): bool {
+	private function compareDates(array $sides, bool $before): bool {
 		try {
-			$left = new DateTimeImmutable((string)$actual);
-			$right = new DateTimeImmutable((string)$expected);
+			$left = new DateTimeImmutable((string)$sides[0]);
+			$right = new DateTimeImmutable((string)$sides[1]);
 		} catch (\Throwable $e) {
 			throw new UnreadableRuleException(
 				message: 'This rule compares dates, and one of them cannot be read as a date.',

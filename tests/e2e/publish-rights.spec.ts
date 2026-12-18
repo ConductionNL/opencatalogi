@@ -67,30 +67,48 @@ test.describe('Publish rights', () => {
 				baseURL,
 				storageState: { cookies: [], origins: [] },
 				httpCredentials: { username: uid, password, send: 'always' },
-				extraHTTPHeaders: { 'OCS-APIRequest': 'true', Accept: 'application/json' },
+				extraHTTPHeaders: {
+					'OCS-APIRequest': 'true',
+					Accept: 'application/json',
+				},
 			})
 			const created = await ctx.post(OBJECTS, {
 				data: {
 					title: `E2E ${role} draft ${RUN}`,
 					summary: 'A draft for the publish-rights check.',
 					// Required from review on (publication-required-at-publish), so the publisher's publish is not refused for it.
-					description: 'Created by the publish-rights e2e check and removed afterwards.',
+					description:
+						'Created by the publish-rights e2e check and removed afterwards.',
 				},
 			})
-			expect(created.ok(), `${role} creates a draft: ${await created.text()}`).toBe(true)
+			expect(
+				created.ok(),
+				`${role} creates a draft: ${await created.text()}`,
+			).toBe(true)
 			const body = await created.json()
-			principals[role] = { uid, password, ctx, publicationId: String(body?.id ?? body?.['@self']?.id ?? body?.uuid ?? '') }
+			principals[role] = {
+				uid,
+				password,
+				ctx,
+				publicationId: String(
+					body?.id ?? body?.['@self']?.id ?? body?.uuid ?? '',
+				),
+			}
 		}
 	})
 
 	test.afterAll(async ({ request }) => {
 		for (const principal of Object.values(principals)) {
 			if (principal?.publicationId) {
-				await request.delete(`${OBJECTS}/${principal.publicationId}`).catch(() => undefined)
+				await request
+					.delete(`${OBJECTS}/${principal.publicationId}`)
+					.catch(() => undefined)
 			}
 			if (principal?.uid) {
 				await request
-					.delete(`/ocs/v2.php/cloud/users/${principal.uid}?format=json`, { headers: { 'OCS-APIRequest': 'true' } })
+					.delete(`/ocs/v2.php/cloud/users/${principal.uid}?format=json`, {
+						headers: { 'OCS-APIRequest': 'true' },
+					})
 					.catch(() => undefined)
 			}
 			await principal?.ctx.dispose()
@@ -99,20 +117,31 @@ test.describe('Publish rights', () => {
 
 	test('the editor is not offered the publish actions, the publisher is', async () => {
 		const editor = principals.editor
-		const forEditor = await editor.ctx.get(`${APP_API}/publications/${editor.publicationId}/visibility`)
+		const forEditor = await editor.ctx.get(
+			`${APP_API}/publications/${editor.publicationId}/visibility`,
+		)
 		expect(forEditor.ok(), await forEditor.text()).toBe(true)
-		expect((await forEditor.json()).canPublish, 'an editor outside the group').toBe(false)
+		expect(
+			(await forEditor.json()).canPublish,
+			'an editor outside the group',
+		).toBe(false)
 
 		const publisher = principals.publisher
-		const forPublisher = await publisher.ctx.get(`${APP_API}/publications/${publisher.publicationId}/visibility`)
+		const forPublisher = await publisher.ctx.get(
+			`${APP_API}/publications/${publisher.publicationId}/visibility`,
+		)
 		expect(forPublisher.ok(), await forPublisher.text()).toBe(true)
-		expect((await forPublisher.json()).canPublish, 'a member of the group').toBe(true)
+		expect((await forPublisher.json()).canPublish, 'a member of the group').toBe(
+			true,
+		)
 	})
 
 	test('the publish endpoints refuse the editor and name the group', async () => {
 		const { ctx, publicationId } = principals.editor
 		for (const action of ['publish', 'withdraw']) {
-			const res = await ctx.post(`${APP_API}/publications/${publicationId}/${action}`)
+			const res = await ctx.post(
+				`${APP_API}/publications/${publicationId}/${action}`,
+			)
 			expect(res.status(), `${action}: ${await res.text()}`).toBe(403)
 			const body = await res.json()
 			expect(body.error).toBe('not-a-publisher')
@@ -122,37 +151,67 @@ test.describe('Publish rights', () => {
 
 	test('the editor may change a title but not whether the publication is public', async () => {
 		const { ctx, publicationId } = principals.editor
-		const title = await ctx.patch(`${OBJECTS}/${publicationId}`, { data: { title: `E2E editor renamed ${RUN}` } })
+		const title = await ctx.patch(`${OBJECTS}/${publicationId}`, {
+			data: { title: `E2E editor renamed ${RUN}` },
+		})
 		expect(title.ok(), `a title change: ${await title.text()}`).toBe(true)
 
-		const publish = await ctx.patch(`${OBJECTS}/${publicationId}`, { data: { publicationDate: new Date().toISOString() } })
-		expect(publish.ok(), 'a publicationDate change by an editor is refused').toBe(false)
-		expect(await publish.text(), 'the refusal names the property').toContain('publicationDate')
+		const publish = await ctx.patch(`${OBJECTS}/${publicationId}`, {
+			data: { publicationDate: new Date().toISOString() },
+		})
+		expect(
+			publish.ok(),
+			'a publicationDate change by an editor is refused',
+		).toBe(false)
+		expect(await publish.text(), 'the refusal names the property').toContain(
+			'publicationDate',
+		)
 
-		const visibility = await ctx.get(`${APP_API}/publications/${publicationId}/visibility`)
-		expect(JSON.stringify(await visibility.json()), 'the publication is still not public').not.toMatch(/"state":\s*"public"/)
+		const visibility = await ctx.get(
+			`${APP_API}/publications/${publicationId}/visibility`,
+		)
+		expect(
+			JSON.stringify(await visibility.json()),
+			'the publication is still not public',
+		).not.toMatch(/"state":\s*"public"/)
 	})
 
 	test('the publisher publishes her own draft', async () => {
 		const { ctx, publicationId } = principals.publisher
 		// A draft is not published directly: it goes through review first, as a reviewer would move it.
 		for (const action of ['submit', 'approve']) {
-			const moved = await ctx.post(`/index.php/apps/openregister/api/objects/${publicationId}/transition`, { data: { action, data: {} } })
+			const moved = await ctx.post(
+				`/index.php/apps/openregister/api/objects/${publicationId}/transition`,
+				{ data: { action, data: {} } },
+			)
 			expect(moved.ok(), `${action}: ${await moved.text()}`).toBe(true)
 		}
 		// The draft carries no document; publishing one without documents is confirmed explicitly (409 no-documents otherwise).
-		const res = await ctx.post(`${APP_API}/publications/${publicationId}/publish`, { data: { confirmNoDocuments: true } })
+		const res = await ctx.post(
+			`${APP_API}/publications/${publicationId}/publish`,
+			{ data: { confirmNoDocuments: true } },
+		)
 		expect(res.status(), await res.text()).toBeLessThan(300)
 	})
 
-	test('on the page the editor sees no Publish now', async ({ browser, request, baseURL }) => {
+	test('on the page the editor sees no Publish now', async ({
+		browser,
+		request,
+		baseURL,
+	}) => {
 		const catalog = await publicationCatalog(request, `pr-${RUN}`)
 		const editor = principals.editor
-		const context = await browser.newContext({ baseURL, storageState: { cookies: [], origins: [] } })
+		const context = await browser.newContext({
+			baseURL,
+			storageState: { cookies: [], origins: [] },
+		})
 		// A new account sees the support dialog and the walkthrough once; global-setup sets the same flags for the administrator.
 		await context.addInitScript(() => {
 			window.localStorage.setItem('cn-support-dialog-shown:opencatalogi', '1')
-			window.localStorage.setItem('cn-walkthrough-seen:opencatalogi', '999.0.0')
+			window.localStorage.setItem(
+				'cn-walkthrough-seen:opencatalogi',
+				'999.0.0',
+			)
 		})
 		const page = await context.newPage()
 		// A page load does not sign in with basic auth (Nextcloud answers with its login form), so the editor
@@ -163,16 +222,23 @@ test.describe('Publish rights', () => {
 		await page.locator('button[type="submit"]').first().click()
 		await page.waitForSelector('#header, header.header', { timeout: 20_000 })
 		// The publication detail page (manifest route /publications/:catalogSlug/:id); the four-part route is the generic object page.
-		await page.goto(`/index.php/apps/opencatalogi/publications/${catalog.slug}/${editor.publicationId}`)
+		await page.goto(
+			`/index.php/apps/opencatalogi/publications/${catalog.slug}/${editor.publicationId}`,
+		)
 		// The Visibility card sits below the fold; the detail grid mounts a widget when it scrolls into view.
 		const visibility = page.getByTestId('publication-visibility')
-		await expect(page.locator('[gs-id]').first()).toBeAttached({ timeout: 45_000 })
+		await expect(page.locator('[gs-id]').first()).toBeAttached({
+			timeout: 45_000,
+		})
 		await page.mouse.move(800, 400)
 		await expect(async () => {
 			await page.mouse.wheel(0, 400)
 			await expect(visibility).toBeVisible({ timeout: 500 })
 		}).toPass({ timeout: 45_000 })
-		await expect(page.getByTestId('publication-publish-now'), 'no Publish now for an editor').toHaveCount(0)
+		await expect(
+			page.getByTestId('publication-publish-now'),
+			'no Publish now for an editor',
+		).toHaveCount(0)
 		await context.close()
 	})
 })

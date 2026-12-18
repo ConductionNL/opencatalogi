@@ -22,7 +22,11 @@
 import type { Locator, Page } from '@playwright/test'
 import type { SeededObject } from './workflows/_fixtures.ts'
 
+import { execFile } from 'node:child_process'
+import { promisify } from 'node:util'
 import { expect, test } from './authenticated-request.ts'
+import { occCwd } from './occ-cwd.ts'
+import { occPrefix } from './shared-instance.ts'
 import { bootApp, navToRoute } from './spec-coverage/_nav.ts'
 import {
 	Fixtures,
@@ -33,6 +37,8 @@ import {
 const fx = new Fixtures()
 const API = '/index.php/apps/opencatalogi/api'
 const OCS = { 'OCS-APIRequest': 'true', Accept: 'application/json' }
+
+const run = promisify(execFile)
 
 const FAILED = /Import failed|Import mislukt/
 const RETRY = /^(Retry|Opnieuw proberen)$/
@@ -113,6 +119,20 @@ test.describe('a table import that fails', () => {
 		expect(String(table.lastError)).toMatch(/20[12]/)
 		expect(String(table.failedAt)).not.toBe('')
 
+		// OpenRegister queues the delivery of an annotation notification; run the
+		// queue now instead of waiting for the next cron.
+		const [occ, ...args] = occPrefix()
+		await run(
+			occ,
+			[
+				...args,
+				'background-job:worker',
+				'--stop_after=30s',
+				'OCA\\OpenRegister\\BackgroundJob\\AnnotationNotificationDispatchJob',
+			],
+			{ timeout: 120_000, cwd: occCwd() },
+		)
+
 		// The notification names the table and carries the refused row.
 		await expect
 			.poll(
@@ -173,8 +193,8 @@ test.describe('a table import that fails', () => {
 		await scrollTo(page, failure)
 		const retried = page.waitForResponse(
 			(response) =>
-				response.url().includes(`/tables/${failed.id}/retry`) &&
-				response.request().method() === 'POST',
+				response.url().includes(`/tables/${failed.id}/retry`)
+				&& response.request().method() === 'POST',
 		)
 		await failure.getByRole('button', { name: RETRY }).click()
 		expect((await retried).status()).toBe(200)

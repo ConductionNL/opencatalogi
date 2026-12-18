@@ -41,7 +41,9 @@ export async function fetchFeedStatus(id) {
  * @spec openspec/changes/archive/2026-11-29-harvest-observability/tasks.md#task-2.2
  */
 export async function fetchSyncRecords(id) {
-	const { data } = await axios.get(generateUrl('/apps/openregister/api/sources/{id}/sync-records', { id }))
+	const { data } = await axios.get(
+		generateUrl('/apps/openregister/api/sources/{id}/sync-records', { id }),
+	)
 	return Array.isArray(data?.results) ? data.results : []
 }
 
@@ -55,9 +57,12 @@ export async function fetchSyncRecords(id) {
  * @spec openspec/changes/archive/2026-11-29-harvest-observability/tasks.md#task-2.2
  */
 export async function fetchFlowRuns(flowId, limit, offset) {
-	const { data } = await axios.get(generateUrl('/apps/openregister/api/flow-runs'), {
-		params: { flowId, limit, offset },
-	})
+	const { data } = await axios.get(
+		generateUrl('/apps/openregister/api/flow-runs'),
+		{
+			params: { flowId, limit, offset },
+		},
+	)
 	return Array.isArray(data?.results) ? data.results : []
 }
 

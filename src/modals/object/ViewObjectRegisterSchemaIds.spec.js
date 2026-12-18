@@ -20,10 +20,21 @@ jest.mock('../../store/store.js', () => ({
 
 describe('ViewObject getRegisterSchemaIds', () => {
 	it.each([
-		[{ register: { id: 1, uuid: 'u' }, schema: { uuid: 's' } }, { registerId: 1, schemaId: 's' }],
-		[{ register: '2', schema: 3 }, { registerId: '2', schemaId: 3 }],
-		[{ register: null, schema: {} }, { registerId: undefined, schemaId: undefined }],
+		[
+			{ register: { id: 1, uuid: 'u' }, schema: { uuid: 's' } },
+			{ registerId: 1, schemaId: 's' },
+		],
+		[
+			{ register: '2', schema: 3 },
+			{ registerId: '2', schemaId: 3 },
+		],
+		[
+			{ register: null, schema: {} },
+			{ registerId: undefined, schemaId: undefined },
+		],
 	])('reads %j', (self, ids) => {
-		expect(ViewObject.methods.getRegisterSchemaIds({ '@self': self })).toEqual(ids)
+		expect(ViewObject.methods.getRegisterSchemaIds({ '@self': self })).toEqual(
+			ids,
+		)
 	})
 })

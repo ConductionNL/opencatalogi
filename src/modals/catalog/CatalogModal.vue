@@ -25,7 +25,9 @@ const { isAdmin } = useIsAdmin()
 				: t('opencatalogi', 'Catalog successfully added')
 		"
 		:confirmLabel="isEdit ? t('opencatalogi', 'Save') : t('opencatalogi', 'Add')"
-		:cancelLabel="isEdit ? t('opencatalogi', 'Close') : t('opencatalogi', 'Cancel')"
+		:cancelLabel="
+			isEdit ? t('opencatalogi', 'Close') : t('opencatalogi', 'Cancel')
+		"
 		:closeLabel="t('opencatalogi', 'Close')"
 		:confirmDisabled="!inputValidation.success"
 		:feedback="false"
@@ -147,8 +149,12 @@ const { isAdmin } = useIsAdmin()
 					<LicencePicker
 						v-if="catalogi.hasDcat"
 						v-model="catalogi.dcatLicense"
-						:inputLabel="t('opencatalogi', 'Licence of the datasets in the feed')"
-						:placeholder="t('opencatalogi', 'The instance default licence')"
+						:inputLabel="
+							t('opencatalogi', 'Licence of the datasets in the feed')
+						"
+						:placeholder="
+							t('opencatalogi', 'The instance default licence')
+						"
 						:disabled="objectStore.isLoading('catalog')"
 						data-testid="catalog-dcat-licence" />
 					<NcCheckboxRadioSwitch
@@ -395,7 +401,9 @@ export default {
 			// registers can share a schema; only the pairs of a selected register
 			// count, so a schema is labelled with a register the user picked and not
 			// with whichever register happens to list it first.
-			const selectedRegisterIds = this.selectedRegisters.map((register) => register.id)
+			const selectedRegisterIds = this.selectedRegisters.map(
+				(register) => register.id,
+			)
 			const selectedSchemaIds = this.selectedSchemas.map((schema) => schema.id)
 
 			return sortOptionsByLabel(
@@ -652,7 +660,11 @@ export default {
 
 			let write
 			if (this.isEdit) {
-				write = objectStore.updateObject('catalog', catalogiItem.id, catalogiItem)
+				write = objectStore.updateObject(
+					'catalog',
+					catalogiItem.id,
+					catalogiItem,
+				)
 			} else {
 				delete catalogiItem.id
 				write = objectStore.createObject('catalog', catalogiItem)
@@ -660,7 +672,9 @@ export default {
 
 			return write
 				.then(() => this.showResult({ success: true }))
-				.catch((error) => this.showResult({ error: this.saveErrorMessage(error) }))
+				.catch((error) =>
+					this.showResult({ error: this.saveErrorMessage(error) }),
+				)
 		},
 	},
 }

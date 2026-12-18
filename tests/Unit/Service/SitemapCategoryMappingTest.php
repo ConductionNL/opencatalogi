@@ -48,6 +48,10 @@ require_once __DIR__ . '/Support/FileFactsByExtension.php';
  * @uses \OCA\OpenCatalogi\Service\WooCategory
  * @uses \OCA\OpenCatalogi\Service\FileFacts
  * @uses \OCA\OpenCatalogi\Service\SitemapDocumentFields
+ * @uses \OCA\OpenCatalogi\Service\DiwooXsdValidator
+ * @uses \OCA\OpenCatalogi\Service\Publication\PublisherIdentity
+ * @uses \OCA\OpenCatalogi\Service\SitemapClassificationElements
+ * @uses \OCA\OpenCatalogi\Service\SitemapOrganisationElements
  */
 class SitemapCategoryMappingTest extends TestCase {
 

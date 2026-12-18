@@ -47,6 +47,8 @@ use Psr\Container\ContainerInterface;
  * @uses   \OCA\OpenCatalogi\Service\Publication\PublicationRuleService
  * @uses   \OCA\OpenCatalogi\Service\Publication\DecisionPublicationValidator
  * @uses   \OCA\OpenCatalogi\Service\OpenRegisterLookup
+ * @uses \OCA\OpenCatalogi\Controller\AnswersCrossOriginSearchRequests
+ * @uses \OCA\OpenCatalogi\Controller\ResolvesAllowedOrigin
  */
 class PublicationRulesStoredSearchTest extends TestCase {
 

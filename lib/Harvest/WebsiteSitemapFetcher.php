@@ -128,7 +128,7 @@ class WebsiteSitemapFetcher extends PagedBatchFetcher {
 	protected function readSource(HarvestRead $read): bool {
 		$types    = $this->typesOf(read: $read);
 		$complete = true;
-		foreach ($this->pagesOf(read: $read, sitemap: $read->sourceUrl(), depth: 0) as $pageUrl) {
+		foreach ($this->pagesOf(read: $read, place: ['sitemap' => $read->sourceUrl(), 'depth' => 0]) as $pageUrl) {
 			try {
 				$this->readPage(read: $read, pageUrl: $pageUrl, types: $types);
 			} catch (Throwable $e) {
@@ -144,16 +144,17 @@ class WebsiteSitemapFetcher extends PagedBatchFetcher {
 	 * The page addresses a sitemap lists, following a sitemap index.
 	 *
 	 * @param HarvestRead $read    The run.
-	 * @param string      $sitemap The sitemap.
-	 * @param int         $depth   How many indexes deep this sitemap is.
+	 * @param array{sitemap: string, depth: int} $place The sitemap, and how many indexes deep it is.
 	 *
 	 * @return array<int, string> The page addresses, each once, at most MAX_PAGES.
 	 *
 	 * @throws RuntimeException When a sitemap cannot be read, or indexes nest too deep.
 	 *
 	 * @spec openspec/changes/harvest-protocol-plugins/tasks.md#task-1.5
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
-	private function pagesOf(HarvestRead $read, string $sitemap, int $depth): array {
+	private function pagesOf(HarvestRead $read, array $place): array {
+		['sitemap' => $sitemap, 'depth' => $depth] = $place;
 		$xpath = $read->xml(url: $sitemap, what: 'sitemap');
 		$pages = $this->locations(xpath: $xpath, entry: 'url');
 
@@ -163,7 +164,7 @@ class WebsiteSitemapFetcher extends PagedBatchFetcher {
 		}
 
 		foreach ($children as $child) {
-			$pages = array_merge($pages, $this->pagesOf(read: $read, sitemap: $child, depth: ($depth + 1)));
+			$pages = array_merge($pages, $this->pagesOf(read: $read, place: ['sitemap' => $child, 'depth' => ($depth + 1)]));
 		}
 
 		return array_slice(array_values(array_unique($pages)), 0, self::MAX_PAGES);
@@ -202,10 +203,35 @@ class WebsiteSitemapFetcher extends PagedBatchFetcher {
 	 * @throws RuntimeException When the page cannot be read.
 	 *
 	 * @spec openspec/changes/harvest-protocol-plugins/tasks.md#task-1.5
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
 	private function readPage(HarvestRead $read, string $pageUrl, array $types): void {
 		$html = (string) $read->page(url: $pageUrl, accept: 'text/html, application/xhtml+xml')->getBody();
 
+		$xpath = new DOMXPath(self::documentOf(html: $html, pageUrl: $pageUrl));
+		$node  = (new SchemaOrgNodes())->first(xpath: $xpath, types: $types);
+		if ($node === null) {
+			$read->collected->skip(externalId: $pageUrl, message: 'Skipped: the page has no schema.org JSON-LD of type ' . implode(', ', $types) . '.');
+			return;
+		}
+
+		$read->collected->add(externalId: $this->canonicalOf(xpath: $xpath, pageUrl: $pageUrl), item: $node);
+	}//end readPage()
+
+	/**
+	 * A page's HTML as a document, without network access or libxml noise.
+	 *
+	 * @param string $html    The page's body.
+	 * @param string $pageUrl The page, named in the refusal.
+	 *
+	 * @return DOMDocument The document.
+	 *
+	 * @throws RuntimeException When the body is empty or not readable HTML.
+	 *
+	 * @spec openspec/changes/harvest-protocol-plugins/tasks.md#task-1.5
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
+	 */
+	private static function documentOf(string $html, string $pageUrl): DOMDocument {
 		$document = new DOMDocument();
 		$previous = libxml_use_internal_errors(true);
 		$loaded   = ($html !== '' && $document->loadHTML($html, (LIBXML_NONET | LIBXML_NOERROR | LIBXML_NOWARNING)) === true);
@@ -215,15 +241,8 @@ class WebsiteSitemapFetcher extends PagedBatchFetcher {
 			throw new RuntimeException('The page ' . $pageUrl . ' is not readable HTML.');
 		}
 
-		$xpath = new DOMXPath($document);
-		$node  = (new SchemaOrgNodes())->first(xpath: $xpath, types: $types);
-		if ($node === null) {
-			$read->collected->skip(externalId: $pageUrl, message: 'Skipped: the page has no schema.org JSON-LD of type ' . implode(', ', $types) . '.');
-			return;
-		}
-
-		$read->collected->add(externalId: $this->canonicalOf(xpath: $xpath, pageUrl: $pageUrl), item: $node);
-	}//end readPage()
+		return $document;
+	}//end documentOf()
 
 	/**
 	 * The page's canonical address, or the address it was read from.

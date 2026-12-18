@@ -5,7 +5,7 @@
  * The admin settings bundle's root renders the settings page and nothing
  * else (admin-settings 11.2).
  *
- * @spec openspec/changes/admin-settings/tasks.md#task-11
+ * @spec openspec/changes/archive/2026-11-30-admin-settings/tasks.md#task-11
  */
 
 import { mount } from '@vue/test-utils'

@@ -15,7 +15,7 @@
  *
  * @link https://www.OpenCatalogi.nl
  *
- * @spec openspec/changes/woo-decision-shows-what-was-withheld/specs/publications/spec.md#requirement-dossiq-records-the-withheld-documents-through-one-named-method-req-wdw-002
+ * @spec openspec/changes/archive/2026-12-05-woo-decision-shows-what-was-withheld/specs/publications/spec.md#requirement-dossiq-records-the-withheld-documents-through-one-named-method-req-wdw-002
  */
 
 declare(strict_types=1);
@@ -27,7 +27,7 @@ namespace OCA\OpenCatalogi\Service\Disclosure;
  * accepted once, and a later entry for an accepted position is refused as
  * invalid. Built and read by WithheldDocuments only.
  *
- * @spec openspec/changes/woo-decision-shows-what-was-withheld/specs/publications/spec.md#requirement-dossiq-records-the-withheld-documents-through-one-named-method-req-wdw-002
+ * @spec openspec/changes/archive/2026-12-05-woo-decision-shows-what-was-withheld/specs/publications/spec.md#requirement-dossiq-records-the-withheld-documents-through-one-named-method-req-wdw-002
  */
 final class WithheldResolution {
 
@@ -61,7 +61,7 @@ final class WithheldResolution {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/woo-decision-shows-what-was-withheld/specs/publications/spec.md#requirement-dossiq-records-the-withheld-documents-through-one-named-method-req-wdw-002
+	 * @spec openspec/changes/archive/2026-12-05-woo-decision-shows-what-was-withheld/specs/publications/spec.md#requirement-dossiq-records-the-withheld-documents-through-one-named-method-req-wdw-002
 	 */
 	public function add(array $entry, array $resolved): void {
 		if (isset($resolved['refused']) === true) {
@@ -83,7 +83,7 @@ final class WithheldResolution {
 	 *
 	 * @return array{0: list<array<string, mixed>>, 1: list<array{position: int, code: string, reason: string}>}
 	 *
-	 * @spec openspec/changes/woo-decision-shows-what-was-withheld/specs/publications/spec.md#requirement-dossiq-records-the-withheld-documents-through-one-named-method-req-wdw-002
+	 * @spec openspec/changes/archive/2026-12-05-woo-decision-shows-what-was-withheld/specs/publications/spec.md#requirement-dossiq-records-the-withheld-documents-through-one-named-method-req-wdw-002
 	 */
 	public function result(): array {
 		return [$this->accepted, $this->refused];

@@ -63,14 +63,17 @@ describe('MigrationObject performMigration', () => {
 		const ctx = vm()
 		await ctx.performMigration()
 		expect(ctx.convertUIToMapping).toHaveBeenCalled()
-		expect(axios.post).toHaveBeenCalledWith('/nc/apps/openregister/api/migrate', {
-			sourceRegister: 1,
-			sourceSchema: 2,
-			targetRegister: 3,
-			targetSchema: 4,
-			objects: ['a', 'b'],
-			mapping: { title: 'name' },
-		})
+		expect(axios.post).toHaveBeenCalledWith(
+			'/nc/apps/openregister/api/migrate',
+			{
+				sourceRegister: 1,
+				sourceSchema: 2,
+				targetRegister: 3,
+				targetSchema: 4,
+				objects: ['a', 'b'],
+				mapping: { title: 'name' },
+			},
+		)
 		expect(ctx.migrationResult).toEqual({ success: true })
 		expect(ctx.step).toBe(4)
 		expect(ctx.loading).toBe(false)
@@ -82,10 +85,16 @@ describe('MigrationObject performMigration', () => {
 		await ctx.performMigration()
 		expect(ctx.migrationResult).toEqual({ success: false, errors: ['refused'] })
 		expect(ctx.step).toBe(4)
-		expect(console.error).toHaveBeenCalledWith('Error performing migration:', expect.any(Error))
+		expect(console.error).toHaveBeenCalledWith(
+			'Error performing migration:',
+			expect.any(Error),
+		)
 		axios.post.mockRejectedValue({})
 		await ctx.performMigration()
-		expect(ctx.migrationResult).toEqual({ success: false, errors: ['An error occurred during migration'] })
+		expect(ctx.migrationResult).toEqual({
+			success: false,
+			errors: ['An error occurred during migration'],
+		})
 	})
 
 	it('does nothing while it cannot migrate', async () => {

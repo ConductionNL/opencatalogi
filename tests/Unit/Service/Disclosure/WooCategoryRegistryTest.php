@@ -27,10 +27,16 @@ declare(strict_types=1);
 namespace Unit\Service\Disclosure;
 
 use OCA\OpenCatalogi\Service\SettingsService;
+use OCA\OpenCatalogi\Contract\VocabularyRegisterInterface;
 use OCA\OpenCatalogi\Service\TooiVocabularyService;
+use OCA\OpenCatalogi\Service\Vocabulary\OpenRegisterVocabulary;
+use OCA\OpenCatalogi\Service\Vocabulary\TooiValueListGraph;
 use OCA\OpenCatalogi\Service\Disclosure\LocalCategoryAdmission;
 use OCA\OpenCatalogi\Service\Disclosure\WooCategoryRegistry;
+use OCA\OpenCatalogi\Service\Disclosure\StoredCategorySchemaSlugs;
 use OCA\OpenRegister\Db\ObjectEntity;
+use OCA\OpenRegister\Db\Register;
+use OCA\OpenRegister\Db\RegisterMapper;
 use OCA\OpenRegister\Db\Schema;
 use OCA\OpenRegister\Db\SchemaMapper;
 use OCA\OpenRegister\Service\ObjectService;
@@ -42,6 +48,7 @@ use OCP\IUserSession;
 use Unit\Support\InstalledOpenRegister;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
+use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -427,6 +434,205 @@ class WooCategoryRegistryTest extends TestCase {
 		$this->assertSame([], $registry->schemasFor(code: 'nonexistent'));
 	}
 
+	/**
+	 * Whether a category may declare a schema is read from the stored categories alone:
+	 * the vocabulary register is not read, and the stored categories are searched once.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/archive/2026-12-07-woo-metadata-suggestions/specs/woo-metadata-suggestions/spec.md#requirement-a-field-with-one-lawful-value-for-this-officer-fills-itself-req-wms-004
+	 */
+	public function testMayDeclareReadsOnlyTheStoredCategories(): void {
+		$row = $this->createMock(ObjectEntity::class);
+		$row->method('jsonSerialize')->willReturn(['code' => 'aanbestedingen', 'mapsTo' => 'infocat018', 'schemas' => ['tender', ' award ', '']]);
+		$schema = $this->environmentAwareDouble(Schema::class, ['getId']);
+		$schema->method('getId')->willReturn(42);
+		$schemaMapper = $this->createMock(SchemaMapper::class);
+		$schemaMapper->method('find')->willReturn($schema);
+		$objectService = $this->createMock(ObjectService::class);
+		$objectService->expects($this->once())->method('searchObjectsPaginated')->willReturn(['results' => [$row], 'total' => 1]);
+		$settings = $this->createMock(SettingsService::class);
+		$settings->method('getObjectService')->willReturn($objectService);
+		$settings->method('getSchemaMapper')->willReturn($schemaMapper);
+		// An unreadable vocabulary register logs a warning when it is read; it must not be.
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->expects($this->never())->method('warning');
+		$tooi = \Unit\Support\RecordedTooiRegister::unreadableService();
+		$registry = new WooCategoryRegistry($tooi, $settings, $logger, new LocalCategoryAdmission($tooi));
+
+		$this->assertTrue($registry->mayDeclare(schemaSlug: 'tender'));
+		$this->assertTrue($registry->mayDeclare(schemaSlug: 'award'));
+		$this->assertFalse($registry->mayDeclare(schemaSlug: 'publication'));
+		$this->assertFalse($registry->mayDeclare(schemaSlug: ''));
+		$this->assertTrue($registry->mayDeclareAny());
+	}
+
+	/**
+	 * The stored categories are searched by the publication register's numeric id, so
+	 * OpenRegister's search does not resolve the slug again on every publication create.
+	 *
+	 * @return void
+	 *
+	 * @spec exclude Lookup detail: the same rows, searched by register id.
+	 */
+	public function testStoredCategoriesAreSearchedByRegisterId(): void {
+		$row = $this->createMock(ObjectEntity::class);
+		$row->method('jsonSerialize')->willReturn(['code' => 'aanbestedingen', 'mapsTo' => 'infocat018', 'schemas' => ['tender']]);
+		$schema = $this->environmentAwareDouble(Schema::class, ['getId']);
+		$schema->method('getId')->willReturn(42);
+		$schemaMapper = $this->createMock(SchemaMapper::class);
+		$schemaMapper->method('find')->willReturn($schema);
+		$register = $this->environmentAwareDouble(Register::class, ['getId']);
+		$register->method('getId')->willReturn(28);
+		$registerMapper = $this->createMock(RegisterMapper::class);
+		$registerMapper->expects($this->once())->method('find')
+			->with(WooCategoryRegistry::REGISTER_SLUG, false, false)
+			->willReturn($register);
+		$objectService = $this->createMock(ObjectService::class);
+		$objectService->expects($this->once())->method('searchObjectsPaginated')
+			->with(['@self' => ['register' => 28, 'schema' => 42], '_limit' => 500], false, false)
+			->willReturn(['results' => [$row], 'total' => 1]);
+		$settings = $this->createMock(SettingsService::class);
+		$settings->method('getObjectService')->willReturn($objectService);
+		$settings->method('getSchemaMapper')->willReturn($schemaMapper);
+		$settings->method('getRegisterMapper')->willReturn($registerMapper);
+
+		$this->assertTrue($this->registryOver(settings: $settings)->mayDeclare(schemaSlug: 'tender'));
+	}
+
+	/**
+	 * mayDeclareAny is false when no stored category names a schema, without reading
+	 * the vocabulary register.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/woo-compliance/spec.md#requirement-a-category-names-the-schemas-its-sitemap-lists-req-wic-003
+	 */
+	public function testMayDeclareAnyIsFalseWhenNoStoredCategoryNamesASchema(): void {
+		$row = $this->createMock(ObjectEntity::class);
+		$row->method('jsonSerialize')->willReturn(['code' => 'aanbestedingen', 'mapsTo' => 'infocat018', 'schemas' => ['', '  ']]);
+		$schema = $this->environmentAwareDouble(Schema::class, ['getId']);
+		$schema->method('getId')->willReturn(42);
+		$schemaMapper = $this->createMock(SchemaMapper::class);
+		$schemaMapper->method('find')->willReturn($schema);
+		$objectService = $this->createMock(ObjectService::class);
+		$objectService->expects($this->once())->method('searchObjectsPaginated')->willReturn(['results' => [$row], 'total' => 1]);
+		$settings = $this->createMock(SettingsService::class);
+		$settings->method('getObjectService')->willReturn($objectService);
+		$settings->method('getSchemaMapper')->willReturn($schemaMapper);
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->expects($this->never())->method('warning');
+		$tooi = \Unit\Support\RecordedTooiRegister::unreadableService();
+		$registry = new WooCategoryRegistry($tooi, $settings, $logger, new LocalCategoryAdmission($tooi));
+
+		$this->assertFalse($registry->mayDeclareAny());
+		// The stored categories are read once per request.
+		$this->assertFalse($registry->mayDeclareAny());
+	}
+
+	/**
+	 * A kept answer from an earlier request means mayDeclare() searches no stored category.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/woo-compliance/spec.md#requirement-a-category-names-the-schemas-its-sitemap-lists-req-wic-003
+	 */
+	public function testKeptSchemaSlugsAnswerWithoutASearch(): void {
+		$objectService = $this->createMock(ObjectService::class);
+		$objectService->expects($this->never())->method('searchObjectsPaginated');
+		$settings = $this->createMock(SettingsService::class);
+		$settings->method('getObjectService')->willReturn($objectService);
+		$kept = $this->createMock(StoredCategorySchemaSlugs::class);
+		$kept->expects($this->once())->method('get')->willReturn(['tender']);
+		$kept->expects($this->never())->method('put');
+		$tooi = \Unit\Support\RecordedTooiRegister::service();
+		$registry = new WooCategoryRegistry($tooi, $settings, $this->createMock(LoggerInterface::class), new LocalCategoryAdmission($tooi), $kept);
+
+		$this->assertTrue($registry->mayDeclare(schemaSlug: 'tender'));
+		$this->assertFalse($registry->mayDeclare(schemaSlug: 'publication'));
+		$this->assertTrue($registry->mayDeclareAny());
+	}
+
+	/**
+	 * Without a kept answer the stored categories are searched once and their slugs kept
+	 * under the id of the schema they were read from.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/woo-compliance/spec.md#requirement-a-category-names-the-schemas-its-sitemap-lists-req-wic-003
+	 */
+	public function testSearchedSchemaSlugsAreKeptWithTheirSchemaId(): void {
+		$row = $this->createMock(ObjectEntity::class);
+		$row->method('jsonSerialize')->willReturn(['code' => 'aanbestedingen', 'mapsTo' => 'infocat018', 'schemas' => [' tender ', '']]);
+		$schema = $this->environmentAwareDouble(Schema::class, ['getId']);
+		$schema->method('getId')->willReturn(42);
+		$schemaMapper = $this->createMock(SchemaMapper::class);
+		$schemaMapper->method('find')->willReturn($schema);
+		$objectService = $this->createMock(ObjectService::class);
+		$objectService->expects($this->once())->method('searchObjectsPaginated')->willReturn(['results' => [$row], 'total' => 1]);
+		$settings = $this->createMock(SettingsService::class);
+		$settings->method('getObjectService')->willReturn($objectService);
+		$settings->method('getSchemaMapper')->willReturn($schemaMapper);
+		$kept = $this->createMock(StoredCategorySchemaSlugs::class);
+		$kept->method('get')->willReturn(null);
+		$kept->expects($this->once())->method('put')->with('42', ['tender']);
+		$tooi = \Unit\Support\RecordedTooiRegister::service();
+		$registry = new WooCategoryRegistry($tooi, $settings, $this->createMock(LoggerInterface::class), new LocalCategoryAdmission($tooi), $kept);
+
+		$this->assertTrue($registry->mayDeclare(schemaSlug: 'tender'));
+		$this->assertTrue($registry->mayDeclareAny());
+	}
+
+	/**
+	 * A search that fails is not kept, so the next request asks the register again.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/woo-compliance/spec.md#requirement-a-category-names-the-schemas-its-sitemap-lists-req-wic-003
+	 */
+	public function testAFailedSearchIsNotKept(): void {
+		$schemaMapper = $this->createMock(SchemaMapper::class);
+		$schemaMapper->method('find')->willThrowException(new \RuntimeException('no schema'));
+		$settings = $this->createMock(SettingsService::class);
+		$settings->method('getObjectService')->willReturn($this->createMock(ObjectService::class));
+		$settings->method('getSchemaMapper')->willReturn($schemaMapper);
+		$kept = $this->createMock(StoredCategorySchemaSlugs::class);
+		$kept->method('get')->willReturn(null);
+		// No schema id: the cache keeps nothing (StoredCategorySchemaSlugsTest).
+		$kept->expects($this->once())->method('put')->with(null, []);
+		$tooi = \Unit\Support\RecordedTooiRegister::service();
+		$registry = new WooCategoryRegistry($tooi, $settings, $this->createMock(LoggerInterface::class), new LocalCategoryAdmission($tooi), $kept);
+
+		$this->assertFalse($registry->mayDeclareAny());
+	}
+
+	/**
+	 * mayDeclare never says no where schemasFor names the schema, and the stored
+	 * categories it read are not searched again when the whole set is built.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/archive/2026-12-07-woo-metadata-suggestions/specs/woo-metadata-suggestions/spec.md#requirement-a-field-with-one-lawful-value-for-this-officer-fills-itself-req-wms-004
+	 */
+	public function testMayDeclareAgreesWithTheCategorySet(): void {
+		$registry = $this->registry(
+			[
+				['code' => 'aanbestedingen', 'title' => 'Aanbestedingen', 'mapsTo' => 'infocat018', 'schemas' => ['tender']],
+				['code' => 'infocat012', 'title' => 'Shadow', 'mapsTo' => 'infocat012', 'schemas' => ['shadowed']],
+			]
+		);
+
+		$this->assertTrue($registry->mayDeclare(schemaSlug: 'tender'));
+		$this->assertFalse($registry->mayDeclare(schemaSlug: 'publication'));
+		// A refused category may name a schema; true then only sends the caller to the set.
+		$this->assertTrue($registry->mayDeclare(schemaSlug: 'shadowed'));
+		$this->assertSame(['tender'], $registry->schemasFor(code: 'aanbestedingen'));
+		$this->assertSame([], $registry->schemasFor(code: 'infocat012'));
+		// Building the set changes nothing: only a stored category names a schema.
+		$this->assertFalse($registry->mayDeclare(schemaSlug: 'publication'));
+		$this->assertTrue($registry->mayDeclareAny());
+	}
+
 	public function testALocalCategoryAlsoResolvesByItsOwnNameForADocument(): void {
 		// A record written before the code existed can hold the category's name
 		// rather than its code, so the name resolves too.
@@ -608,6 +814,7 @@ class WooCategoryRegistryTest extends TestCase {
 	 */
 	public function testAnOperatorCategoryEditIsAudited(): void {
 		$server = InstalledOpenRegister::container(test: $this);
+		$vocabulary = self::holdTheInformationCategories(server: $server);
 		$audit = $server->get(InstalledOpenRegister::AUDIT_MAPPER);
 		$objects = $server->get(ObjectService::class);
 		$schema = $server->get(SchemaMapper::class)->find(WooCategoryRegistry::SCHEMA_SLUG, _rbac: false, _multitenancy: false);
@@ -629,9 +836,15 @@ class WooCategoryRegistryTest extends TestCase {
 			);
 			$uuid = (string)$created->getUuid();
 
-			// A fresh registry: the shared one keeps the set it read earlier in this request.
-			$served = $server->getRegisteredAppContainer('opencatalogi')->resolve(WooCategoryRegistry::class)->find(code: $code);
-			$this->assertNotNull(actual: $served, message: 'The registry serves the category the administrator added.');
+			$registry = self::freshRegistry(server: $server);
+			$served = $registry->find(code: $code);
+			// Refused names why the admission said no; a category that is in neither list was never read back.
+			$this->assertNotNull(
+				actual: $served,
+				message: 'The registry serves the category the administrator added. Vocabulary: ' . $vocabulary
+					. '. Served: ' . implode(', ', array_keys($registry->all()))
+					. '. Refused: ' . (string)json_encode($registry->rejected())
+			);
 
 			$objects->saveObject(
 				object: array_merge((array)$created->getObject(), ['title' => 'Auditproef hernoemd']),
@@ -659,10 +872,85 @@ class WooCategoryRegistryTest extends TestCase {
 
 		$this->assertSame(expected: ['old' => null, 'new' => 'Auditproef'], actual: ($writes[0]->getChanged()['title'] ?? null));
 		$this->assertSame(expected: ['old' => 'Auditproef', 'new' => 'Auditproef hernoemd'], actual: ($writes[1]->getChanged()['title'] ?? null));
-		// OpenRegister keeps no diff on a delete row (its object-lifecycle spec): the
-		// values deleted are the state the rows before it end in, which is what its
-		// revert reads. That state is the edited title.
-		$this->assertSame(expected: [], actual: $writes[2]->getChanged());
+		// A delete row records every value the object held as a change to null, so
+		// the entry still says what was deleted once the row is purged (OpenRegister
+		// AuditTrailMapper, #4299). The title it held is the edited one.
+		$this->assertSame(expected: ['old' => 'Auditproef hernoemd', 'new' => null], actual: ($writes[2]->getChanged()['title'] ?? null));
 		$this->assertSame(expected: 'Auditproef hernoemd', actual: ($writes[1]->getChanged()['title']['new'] ?? null));
+	}
+
+	/**
+	 * Give the installed vocabulary register the informatiecategorieën, as the daily refresh would, when it does not
+	 * hold them yet.
+	 *
+	 * A local category is admitted only under a member of that list. A fresh instance holds just OpenRegister's
+	 * bundled seed, which stores the concepts under the bare kern scheme instead of `wooInformatiecategorieen`, so no
+	 * member resolves until the first refresh ran. The recorded TOOI download is what that refresh imports. An
+	 * instance that already holds the list is left as it is.
+	 *
+	 * @param ContainerInterface $server The installed server.
+	 *
+	 * @return string What was done, for a failure message: "held" or the import's counts.
+	 */
+	private static function holdTheInformationCategories(ContainerInterface $server): string {
+		$vocabulary = $server->getRegisteredAppContainer('opencatalogi')->get(VocabularyRegisterInterface::class);
+		$held = $vocabulary->concepts(schemeUri: TooiVocabularyService::CATEGORIES_SCHEME);
+		if (isset($held[TooiVocabularyService::KERN_BASE . 'c_cf268088']) === true) {
+			return 'held';
+		}
+
+		$download = json_decode((string)file_get_contents(__DIR__ . '/../../../fixtures/tooi/scw_woo_informatiecategorieen_4.json'), true);
+		$built = (new TooiValueListGraph())->build(decoded: $download, schemeUri: TooiVocabularyService::CATEGORIES_SCHEME);
+		$report = $vocabulary->import(jsonLd: $built['jsonLd']);
+
+		// The check above left the empty scheme in OpenRegister's per-request concept cache, which the import does
+		// not clear: without this the registry would still read the scheme as empty.
+		self::forgetConcepts(server: $server);
+
+		return 'imported ' . (string)json_encode($report);
+	}
+
+	/**
+	 * Drop what OpenRegister's concept repository read this request, so the next read asks the register again.
+	 *
+	 * @param ContainerInterface $server The installed server.
+	 *
+	 * @return void
+	 */
+	private static function forgetConcepts(ContainerInterface $server): void {
+		$server->get(OpenRegisterVocabulary::CONCEPTS)->clearCache();
+	}
+
+	/**
+	 * A registry built fresh on the installed register: the shared services keep what they read earlier in this
+	 * request, the empty scheme of a fresh instance included.
+	 *
+	 * @param ContainerInterface $server The installed server.
+	 *
+	 * @return WooCategoryRegistry The registry.
+	 */
+	private static function freshRegistry(ContainerInterface $server): WooCategoryRegistry {
+		self::forgetConcepts(server: $server);
+		$app = $server->getRegisteredAppContainer('opencatalogi');
+		$tooi = new TooiVocabularyService(register: $app->get(VocabularyRegisterInterface::class));
+
+		return new WooCategoryRegistry(
+			tooiVocabulary: $tooi,
+			settingsService: $app->get(SettingsService::class),
+			logger: $app->get(LoggerInterface::class),
+			admission: new LocalCategoryAdmission(tooiVocabulary: $tooi)
+		);
+	}
+
+	/**
+	 * No value, or a blank one, resolves to no category.
+	 *
+	 * @return void
+	 */
+	public function testNoValueResolvesToNoCategory(): void {
+		$registry = $this->registry();
+
+		$this->assertNull(actual: $registry->resolveForDocument(null));
+		$this->assertNull(actual: $registry->resolveForDocument('   '));
 	}
 }

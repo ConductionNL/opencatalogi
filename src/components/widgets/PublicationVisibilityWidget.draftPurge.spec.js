@@ -14,9 +14,14 @@ import axios from '@nextcloud/axios'
 import { flushPromises, mount } from '@vue/test-utils'
 import PublicationVisibilityWidget from './PublicationVisibilityWidget.vue'
 
-jest.mock('@nextcloud/axios', () => ({ get: jest.fn(), post: jest.fn(), delete: jest.fn() }))
+jest.mock('@nextcloud/axios', () => ({
+	get: jest.fn(),
+	post: jest.fn(),
+	delete: jest.fn(),
+}))
 jest.mock('@nextcloud/router', () => ({
-	generateUrl: (path, params = {}) => path.replace(/{(\w+)}/g, (_, key) => params[key]),
+	generateUrl: (path, params = {}) =>
+		path.replace(/{(\w+)}/g, (_, key) => params[key]),
 }))
 
 const T = (app, text, vars = {}) => text.replace(/{(\w+)}/g, (_, key) => vars[key])
@@ -39,10 +44,19 @@ async function mountWidget(visibility, mocks = {}) {
 		return Promise.resolve({ data: [] })
 	})
 	const wrapper = mount(PublicationVisibilityWidget, {
-		props: { objectId: 'pub-1', register: 'reg-1', schema: 'pubs', content: { title: 'Concept besluit' } },
+		props: {
+			objectId: 'pub-1',
+			register: 'reg-1',
+			schema: 'pubs',
+			content: { title: 'Concept besluit' },
+		},
 		global: {
 			mocks: { t: T, ...mocks },
-			stubs: { WithdrawPublicationDialog: true, RepublishDocumentDialog: true, DeleteDraftPermanentlyDialog: true },
+			stubs: {
+				WithdrawPublicationDialog: true,
+				RepublishDocumentDialog: true,
+				DeleteDraftPermanentlyDialog: true,
+			},
 		},
 	})
 	await flushPromises()
@@ -66,8 +80,16 @@ describe('PublicationVisibilityWidget Delete permanently', () => {
 	})
 
 	it('does not show without the update right or once it was public', async () => {
-		expect((await mountWidget({ state: 'draft', canUpdate: false })).find(BUTTON).exists()).toBe(false)
-		expect((await mountWidget({ state: 'public', canUpdate: true })).find(BUTTON).exists()).toBe(false)
+		expect(
+			(await mountWidget({ state: 'draft', canUpdate: false }))
+				.find(BUTTON)
+				.exists(),
+		).toBe(false)
+		expect(
+			(await mountWidget({ state: 'public', canUpdate: true }))
+				.find(BUTTON)
+				.exists(),
+		).toBe(false)
 	})
 
 	it('opens its dialog naming the publication and clears the previous message', async () => {
@@ -97,7 +119,10 @@ describe('PublicationVisibilityWidget Delete permanently', () => {
 		expect(wrapper.vm.state).toBe('')
 		expect(wrapper.vm.messageType).toBe('success')
 		expect(wrapper.vm.message).toBe('The publication was deleted permanently.')
-		expect(push).toHaveBeenCalledWith({ name: 'Publications', params: { catalogSlug: 'woo' } })
+		expect(push).toHaveBeenCalledWith({
+			name: 'Publications',
+			params: { catalogSlug: 'woo' },
+		})
 		expect(wrapper.vm.busy).toBe(false)
 	})
 
@@ -120,7 +145,11 @@ describe('PublicationVisibilityWidget Delete permanently', () => {
 		axios.delete.mockRejectedValue({
 			response: {
 				status: 409,
-				data: { error: 'released-before', message: 'This publication was published before, so it cannot be deleted permanently.' },
+				data: {
+					error: 'released-before',
+					message:
+						'This publication was published before, so it cannot be deleted permanently.',
+				},
 			},
 		})
 
@@ -128,7 +157,9 @@ describe('PublicationVisibilityWidget Delete permanently', () => {
 
 		expect(wrapper.vm.state).toBe('draft')
 		expect(wrapper.vm.messageType).toBe('error')
-		expect(wrapper.vm.message).toBe('This publication was published before, so it cannot be deleted permanently.')
+		expect(wrapper.vm.message).toBe(
+			'This publication was published before, so it cannot be deleted permanently.',
+		)
 		expect(wrapper.vm.purgeOpen).toBe(false)
 	})
 

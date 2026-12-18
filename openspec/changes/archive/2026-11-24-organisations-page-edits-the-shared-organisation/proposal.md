@@ -10,7 +10,7 @@ depends_on: [publications-reference-the-shared-organisation, openregister/the-or
 The Organizations page lists and edits OpenRegister's shared organisation, so staff can record a catalogue's publishing organisation with its government identifiers (OIN, TOOI, RSIN).
 
 - Row: `cat-organisation` (openspec/parity/capabilities.json).
-- Board: OcOrganisatie, OcCatalogus.
+- Board: OcOrganisation, OcCatalogue.
 - Depends on: `publications-reference-the-shared-organisation` (catalogues and publications already point at `nc-organisation`) and `openregister/the-organisation-projection-is-writable` (the projection accepts create and update; every task there is ticked except other apps' migrations).
 
 ## Why

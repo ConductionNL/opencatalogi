@@ -8,8 +8,8 @@ depends_on: []
 ## Why
 
 **opencatalogi matrix, rows `pub-merge` and `pub-migrate`**, both rated `no`,
-`built.state` `specified`. Drawn on boards **OcSamenvoegen** and
-**OcMigreren** (canvas part 2, `QAAxpcsFKBCvDUGbQbwtCa`). Added by decision 99
+`built.state` `specified`. Drawn on boards **OcMerge** and
+**OcMigrate** (canvas part 2, `QAAxpcsFKBCvDUGbQbwtCa`). Added by decision 99
 (8 Oct).
 
 - `pub-merge`: "Merge two publications into one, choosing per field which

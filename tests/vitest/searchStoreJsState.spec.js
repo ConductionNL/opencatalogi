@@ -33,7 +33,13 @@ describe('JS search store state', () => {
 		expect(store.getSearchResults).toEqual([{ id: 'a' }])
 		expect(store.isSearchLoading).toBe(false)
 		expect(store.getError).toBeNull()
-		expect(store.getPagination).toEqual({ page: 1, limit: 20, total: 0, pages: 0, offset: 0 })
+		expect(store.getPagination).toEqual({
+			page: 1,
+			limit: 20,
+			total: 0,
+			pages: 0,
+			offset: 0,
+		})
 		expect(store.getFacets).toEqual({ type: { buckets: [] } })
 		expect(store.getFacetable).toEqual({ '@self': {} })
 		expect(store.getViewMode).toBe('cards')
@@ -95,7 +101,9 @@ describe('JS search store state', () => {
 	})
 
 	it('loads the first page as the initial results', async () => {
-		const search = vi.spyOn(store, 'searchPublications').mockResolvedValue(undefined)
+		const search = vi
+			.spyOn(store, 'searchPublications')
+			.mockResolvedValue(undefined)
 
 		await store.loadInitialResults()
 
@@ -103,12 +111,20 @@ describe('JS search store state', () => {
 	})
 
 	it('resets term, filters, ordering, selection and pagination before loading again', async () => {
-		const search = vi.spyOn(store, 'searchPublications').mockResolvedValue(undefined)
+		const search = vi
+			.spyOn(store, 'searchPublications')
+			.mockResolvedValue(undefined)
 		store.setSearchTerm('woo')
 		store.setFilters({ status: 'published' })
 		store.setOrdering('title', 'ASC')
 		store.togglePublicationSelection('a', true)
-		store.setPagination({ page: 4, limit: 50, total: 300, pages: 6, offset: 150 })
+		store.setPagination({
+			page: 4,
+			limit: 50,
+			total: 300,
+			pages: 6,
+			offset: 150,
+		})
 
 		await store.clearSearch()
 
@@ -116,7 +132,13 @@ describe('JS search store state', () => {
 		expect(store.getFilters).toEqual({})
 		expect(store.getOrdering).toEqual({})
 		expect(store.getSelectedPublications).toEqual([])
-		expect(store.getPagination).toMatchObject({ page: 1, limit: 20, total: 0, pages: 0, offset: 0 })
+		expect(store.getPagination).toMatchObject({
+			page: 1,
+			limit: 20,
+			total: 0,
+			pages: 0,
+			offset: 0,
+		})
 		expect(search).toHaveBeenCalledWith({ _page: 1 })
 	})
 })

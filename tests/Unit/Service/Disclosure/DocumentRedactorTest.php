@@ -197,6 +197,14 @@ class RedactorFakeTextLayerServices {
  * Tests for DocumentRedactor.
  *
  * @covers \OCA\OpenCatalogi\Service\Disclosure\DocumentRedactor
+ * @covers \OCA\OpenCatalogi\Service\Redaction\RedactedCopyCheck
+ * @covers \OCA\OpenCatalogi\Service\Redaction\RedactionLogs
+ * @covers \OCA\OpenCatalogi\Service\Redaction\RedactionPublishGate
+ * @uses \OCA\OpenCatalogi\Service\Publication\RedactedValues
+ * @uses \OCA\OpenCatalogi\Service\Publication\RedactionVerdict
+ * @uses \OCA\OpenCatalogi\Service\Redaction\RedactedTextLayer
+ * @uses \OCA\OpenCatalogi\Service\Redaction\RedactionSetup
+ * @uses \OCA\OpenCatalogi\Service\Redaction\ScanReader
  */
 class DocumentRedactorTest extends TestCase {
 

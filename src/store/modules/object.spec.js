@@ -113,7 +113,19 @@ describe('ObjectStore', () => {
 		it('reads the full schemas once on ensureFullSchemas and keeps reading them in full', async () => {
 			const full = {
 				...mockSettings,
-				availableRegisters: [{ id: 1, title: 'R', schemas: [{ id: 7, title: 'Doc', properties: { title: { type: 'string' } } }] }],
+				availableRegisters: [
+					{
+						id: 1,
+						title: 'R',
+						schemas: [
+							{
+								id: 7,
+								title: 'Doc',
+								properties: { title: { type: 'string' } },
+							},
+						],
+					},
+				],
 			}
 			fetch.mockResolvedValue({ ok: true, json: () => Promise.resolve(full) })
 
@@ -121,12 +133,18 @@ describe('ObjectStore', () => {
 			await store.ensureFullSchemas()
 
 			expect(fetch).toHaveBeenCalledTimes(1)
-			expect(fetch).toHaveBeenCalledWith('/index.php/apps/opencatalogi/api/settings')
+			expect(fetch).toHaveBeenCalledWith(
+				'/index.php/apps/opencatalogi/api/settings',
+			)
 			expect(store.fullSchemasLoaded).toBe(true)
-			expect(store.availableSchemas[0].properties).toEqual({ title: { type: 'string' } })
+			expect(store.availableSchemas[0].properties).toEqual({
+				title: { type: 'string' },
+			})
 
 			await store.fetchSettings()
-			expect(fetch).toHaveBeenLastCalledWith('/index.php/apps/opencatalogi/api/settings')
+			expect(fetch).toHaveBeenLastCalledWith(
+				'/index.php/apps/opencatalogi/api/settings',
+			)
 		})
 
 		it('keeps the summaries when the full schema read fails', async () => {
@@ -228,7 +246,9 @@ describe('ObjectStore', () => {
 			await store.fetchCollection('character', { extend: 'owner' })
 			await store.fetchCollection('character', { _extend: 'files' })
 
-			const urls = fetch.mock.calls.slice(-3).map(([url]) => decodeURIComponent(url))
+			const urls = fetch.mock.calls
+				.slice(-3)
+				.map(([url]) => decodeURIComponent(url))
 			expect(urls[0]).toContain('_extend=@self.schema')
 			expect(urls[1]).toContain('_extend=owner')
 			expect(urls[2]).toContain('_extend=files')
@@ -263,11 +283,22 @@ describe('ObjectStore', () => {
 		it('derives pagination with legacy defaults', async () => {
 			fetch.mockResolvedValueOnce({
 				ok: true,
-				json: () => Promise.resolve({ results: [], total: 45, next: 'n', limit: 10 }),
+				json: () =>
+					Promise.resolve({
+						results: [],
+						total: 45,
+						next: 'n',
+						limit: 10,
+					}),
 			})
 			await store.fetchCollection('character')
 			expect(store.pagination.character).toEqual({
-				total: 45, page: 1, pages: 5, limit: 10, next: 'n', prev: null,
+				total: 45,
+				page: 1,
+				pages: 5,
+				limit: 10,
+				next: 'n',
+				prev: null,
 			})
 
 			fetch.mockResolvedValueOnce({
@@ -276,33 +307,54 @@ describe('ObjectStore', () => {
 			})
 			await store.fetchCollection('item')
 			expect(store.pagination.item).toEqual({
-				total: 0, page: 1, pages: 1, limit: 20, next: null, prev: null,
+				total: 0,
+				page: 1,
+				pages: 1,
+				limit: 20,
+				next: null,
+				prev: null,
 			})
 		})
 
 		it('mirrors results, pagination and facets into the inner store', async () => {
 			fetch.mockResolvedValueOnce({
 				ok: true,
-				json: () => Promise.resolve({
-					...mockCollection,
-					pages: 1,
-					facets: {
-						status: { buckets: [{ key: 'open', count: 2 }, { value: 'shut' }] },
-						kind: { data: { buckets: [{ key: 'a', count: 1 }] } },
-						flat: { values: ['ignored'] },
-					},
-				}),
+				json: () =>
+					Promise.resolve({
+						...mockCollection,
+						pages: 1,
+						facets: {
+							status: {
+								buckets: [
+									{ key: 'open', count: 2 },
+									{ value: 'shut' },
+								],
+							},
+							kind: { data: { buckets: [{ key: 'a', count: 1 }] } },
+							flat: { values: ['ignored'] },
+						},
+					}),
 			})
 
 			await store.fetchCollection('character')
 
 			const expectedFacets = {
-				status: { values: [{ value: 'open', count: 2 }, { value: 'shut', count: 0 }] },
+				status: {
+					values: [
+						{ value: 'open', count: 2 },
+						{ value: 'shut', count: 0 },
+					],
+				},
 				kind: { values: [{ value: 'a', count: 1 }] },
 			}
 			const inner = store._inner()
 			expect(inner.collections.character).toEqual(mockCollection.results)
-			expect(inner.pagination.character).toEqual({ total: 2, page: 1, pages: 1, limit: 20 })
+			expect(inner.pagination.character).toEqual({
+				total: 2,
+				page: 1,
+				pages: 1,
+				limit: 20,
+			})
 			expect(inner.facets.character).toEqual(expectedFacets)
 			expect(store.facets.character).toEqual(expectedFacets)
 		})
@@ -551,7 +603,11 @@ describe('ObjectStore', () => {
 			fetch.mockRejectedValueOnce(new Error('Network error'))
 
 			await expect(
-				store.fetchRelatedData({ type: 'character', id: '1', dataType: 'logs' }),
+				store.fetchRelatedData({
+					type: 'character',
+					id: '1',
+					dataType: 'logs',
+				}),
 			).rejects.toThrow()
 			// The failure is recorded against the TYPE, not a per-request composite
 			// key: the catch does `setState(type, { error })`. Asserting on
@@ -710,6 +766,108 @@ describe('ObjectStore', () => {
 			expect(store.menuCatalogs).toEqual([entry('1', 'woo', 'Woo', [19], [])])
 		})
 
+		it('joins the boot catalog read in flight instead of walking beside it', async () => {
+			let answer
+			fetch.mockImplementation(
+				() =>
+					new Promise((resolve) => {
+						answer = () =>
+							resolve(
+								respond({
+									results: [
+										{
+											id: '1',
+											slug: 'woo',
+											title: 'Woo',
+											registers: [19],
+										},
+									],
+									total: 1,
+									pages: 1,
+								}),
+							)
+					}),
+			)
+
+			const read = store.fetchCollection('catalog')
+			await flush()
+			let joinedDone = false
+			const joined = store.fetchMenuCatalogs(0).then(() => {
+				joinedDone = true
+			})
+			await flush()
+			expect(joinedDone).toBe(false)
+			answer()
+			await Promise.all([read, joined])
+
+			expect(fetch).toHaveBeenCalledTimes(1)
+			expect(
+				fetch.mock.calls.some(([url]) => url.includes('_limit=100')),
+			).toBe(false)
+			expect(store.menuCatalogs).toEqual([entry('1', 'woo', 'Woo', [19], [])])
+		})
+
+		it('a joined menu load waits for the one walk the boot read starts when it lacks catalogs', async () => {
+			fetch.mockImplementation((url) =>
+				Promise.resolve(
+					respond(
+						url.includes('_limit=100')
+							? {
+									results: [
+										{ id: '1', slug: 'woo', title: 'Woo' },
+										{ id: '2', slug: 'data', title: 'Data' },
+									],
+									pages: 1,
+								}
+							: {
+									results: [
+										{ id: '1', slug: 'woo', title: 'Woo' },
+									],
+									total: 2,
+									pages: 1,
+								},
+					),
+				),
+			)
+
+			const read = store.fetchCollection('catalog')
+			const joined = store.fetchMenuCatalogs(0)
+			await Promise.all([read, joined])
+
+			expect(
+				fetch.mock.calls.filter(([url]) => url.includes('_limit=100')),
+			).toHaveLength(1)
+			expect(store.menuCatalogs).toEqual([
+				entry('1', 'woo', 'Woo'),
+				entry('2', 'data', 'Data'),
+			])
+		})
+
+		it('a joined menu load walks the list itself when the boot read fails', async () => {
+			fetch.mockImplementation((url) =>
+				Promise.resolve(
+					url.includes('_limit=100')
+						? respond({
+								results: [{ id: '1', slug: 'woo', title: 'Woo' }],
+								pages: 1,
+							})
+						: { ok: false, status: 500, json: async () => ({}) },
+				),
+			)
+			jest.spyOn(console, 'error').mockImplementation(() => {})
+
+			const read = store.fetchCollection('catalog').catch(() => 'failed')
+			const joined = store.fetchMenuCatalogs(0)
+			expect(await read).toBe('failed')
+			await joined
+
+			expect(
+				fetch.mock.calls.filter(([url]) => url.includes('_limit=100')),
+			).toHaveLength(1)
+			expect(store.menuCatalogs).toEqual([entry('1', 'woo', 'Woo')])
+			console.error.mockRestore()
+		})
+
 		it('walks when the catalog collection fetch does not say how many catalogs exist', async () => {
 			fetch.mockImplementation(() =>
 				Promise.resolve(
@@ -749,7 +907,9 @@ describe('ObjectStore', () => {
 						releaseWalk = () =>
 							resolve(
 								respond({
-									results: [{ id: '1', slug: 'old', title: 'Old' }],
+									results: [
+										{ id: '1', slug: 'old', title: 'Old' },
+									],
 									pages: 1,
 								}),
 							)

@@ -29,6 +29,37 @@ namespace OCA\OpenCatalogi\Contract;
  */
 interface StandardsVersionServiceInterface {
 	/**
+	 * The status returned when the declared version matches the published one.
+	 *
+	 * @var string
+	 */
+	public const STATUS_CURRENT = 'current';
+
+	/**
+	 * The status returned when the publisher has moved past the declared version.
+	 *
+	 * @var string
+	 */
+	public const STATUS_BEHIND = 'behind';
+
+	/**
+	 * The status returned when the published version could not be read.
+	 *
+	 * Never treated as a pass: a check that could not reach the authority has
+	 * not checked anything.
+	 *
+	 * @var string
+	 */
+	public const STATUS_UNKNOWN = 'unknown';
+
+	/**
+	 * The sitemaps namespace the DiWoo document shares its root with.
+	 *
+	 * @var string
+	 */
+	public const SITEMAP_NAMESPACE = 'http://www.sitemaps.org/schemas/sitemap/0.9';
+
+	/**
 	 * Compare the declared DiWoo version with the published one.
 	 *
 	 * @return array{declared: string, published: string|null, status: string} The comparison.

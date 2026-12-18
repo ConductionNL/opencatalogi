@@ -49,6 +49,9 @@ use Psr\Log\LoggerInterface;
  * @uses \OCA\OpenCatalogi\Service\Disclosure\WooCategoryRegistry
  * @uses \OCA\OpenCatalogi\Service\Disclosure\LocalCategoryAdmission
  * @uses \OCA\OpenCatalogi\Service\InstanceSettings
+ * @uses \OCA\OpenCatalogi\Service\DiwooXsdValidator
+ * @uses \OCA\OpenCatalogi\Service\SitemapClassificationElements
+ * @uses \OCA\OpenCatalogi\Service\SitemapOrganisationElements
  */
 class SitemapPublisherGoldenTest extends TestCase {
 

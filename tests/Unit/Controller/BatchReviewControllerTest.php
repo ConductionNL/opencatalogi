@@ -36,6 +36,8 @@ use RuntimeException;
  * The review routes reach the batch review behind the admin right, and answer its refusals.
  *
  * @covers \OCA\OpenCatalogi\Controller\BatchReviewController
+ * @uses \OCA\OpenCatalogi\Middleware\Support\ApiPathAliases
+ * @uses \OCA\OpenCatalogi\Middleware\Support\StandardProtocolPaths
  */
 final class BatchReviewControllerTest extends TestCase {
 

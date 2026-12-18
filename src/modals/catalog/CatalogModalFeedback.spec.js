@@ -53,7 +53,10 @@ jest.mock('../../store/store.js', () => ({
 }))
 
 const stubs = {
-	NcNoteCard: { props: ['type'], template: '<div class="note" :data-type="type"><slot /></div>' },
+	NcNoteCard: {
+		props: ['type'],
+		template: '<div class="note" :data-type="type"><slot /></div>',
+	},
 	CatalogStaffAccessFields: { template: '<div class="staff-access" />' },
 }
 
@@ -63,11 +66,18 @@ const stubs = {
  * @param {object} state The catalog state: success, error, loading, active.
  * @return {object} The wrapper.
  */
-function mountModal({ success = null, error = null, loading = false, active = null } = {}) {
+function mountModal({
+	success = null,
+	error = null,
+	loading = false,
+	active = null,
+} = {}) {
 	objectStore.state = { success, error }
 	objectStore.loading = loading
 	objectStore.active = active
-	return mount(CatalogModal, { global: { stubs, mocks: { t: (app, text) => text } } })
+	return mount(CatalogModal, {
+		global: { stubs, mocks: { t: (app, text) => text } },
+	})
 }
 
 /**
@@ -77,7 +87,9 @@ function mountModal({ success = null, error = null, loading = false, active = nu
  * @return {Array<Array<string>>}
  */
 function results(wrapper) {
-	return wrapper.findAll('.cn-form-dialog-result').map((note) => [note.attributes('data-type'), note.text()])
+	return wrapper
+		.findAll('.cn-form-dialog-result')
+		.map((note) => [note.attributes('data-type'), note.text()])
 }
 
 /**
@@ -87,7 +99,9 @@ function results(wrapper) {
  * @return {Array<string>}
  */
 function buttons(wrapper) {
-	return wrapper.findAll('.cn-form-dialog-actions button').map((button) => button.text())
+	return wrapper
+		.findAll('.cn-form-dialog-actions button')
+		.map((button) => button.text())
 }
 
 /**
@@ -127,13 +141,19 @@ describe('CatalogModal feedback', () => {
 		await wrapper.vm.saveCatalog()
 		await flushPromises()
 
-		expect(wrapper.find('.cn-form-dialog-stub').attributes('data-name')).toBe('Catalog edit')
-		expect(results(wrapper)).toEqual([['success', 'Catalog successfully edited']])
+		expect(wrapper.find('.cn-form-dialog-stub').attributes('data-name')).toBe(
+			'Catalog edit',
+		)
+		expect(results(wrapper)).toEqual([
+			['success', 'Catalog successfully edited'],
+		])
 		expect(buttons(wrapper)).toEqual(['Close'])
 	})
 
 	it('says adding failed with the error the store rejects with', async () => {
-		objectStore.createObject.mockImplementation(() => Promise.reject(new Error('Title already taken')))
+		objectStore.createObject.mockImplementation(() =>
+			Promise.reject(new Error('Title already taken')),
+		)
 		const wrapper = mountModal()
 		await wrapper.vm.saveCatalog()
 		await flushPromises()
@@ -142,18 +162,24 @@ describe('CatalogModal feedback', () => {
 	})
 
 	it('says editing failed when the store gives no message', async () => {
-		objectStore.updateObject.mockImplementation(() => Promise.reject(new Error('')))
+		objectStore.updateObject.mockImplementation(() =>
+			Promise.reject(new Error('')),
+		)
 		const wrapper = mountModal({ active: ACTIVE })
 		await wrapper.vm.saveCatalog()
 		await flushPromises()
 
-		expect(results(wrapper)).toEqual([['error', 'Something went wrong while editing the catalog']])
+		expect(results(wrapper)).toEqual([
+			['error', 'Something went wrong while editing the catalog'],
+		])
 	})
 
 	it('shows no result and the form before a save', () => {
 		const wrapper = mountModal()
 
-		expect(wrapper.find('.cn-form-dialog-stub').attributes('data-name')).toBe('Add Catalog')
+		expect(wrapper.find('.cn-form-dialog-stub').attributes('data-name')).toBe(
+			'Add Catalog',
+		)
 		expect(results(wrapper)).toEqual([])
 		expect(wrapper.find('.form-group').exists()).toBe(true)
 		expect(buttons(wrapper)).toEqual(['Cancel', 'Add'])
@@ -163,11 +189,15 @@ describe('CatalogModal feedback', () => {
 describe('CatalogModal confirm button', () => {
 	it('stays disabled until the form validates, then saves on a click', async () => {
 		const wrapper = mountModal()
-		expect(wrapper.find('.cn-form-dialog-confirm').attributes('disabled')).toBeDefined()
+		expect(
+			wrapper.find('.cn-form-dialog-confirm').attributes('disabled'),
+		).toBeDefined()
 
 		fillValid(wrapper.vm)
 		await wrapper.vm.$nextTick()
-		expect(wrapper.find('.cn-form-dialog-confirm').attributes('disabled')).toBeUndefined()
+		expect(
+			wrapper.find('.cn-form-dialog-confirm').attributes('disabled'),
+		).toBeUndefined()
 
 		await wrapper.find('.cn-form-dialog-confirm').trigger('click')
 		await flushPromises()
@@ -195,23 +225,50 @@ describe('CatalogModal form fields', () => {
 		// The four text fields in the form's order: title, summary, description, slug.
 		const text = wrapper.findAllComponents({ name: 'NcTextField' })
 		const switches = wrapper.findAllComponents({ name: 'NcCheckboxRadioSwitch' })
-		const selects = Object.fromEntries(wrapper.findAllComponents({ name: 'NcSelect' }).map((select) => [select.props('inputLabel'), select]))
+		const selects = Object.fromEntries(
+			wrapper
+				.findAllComponents({ name: 'NcSelect' })
+				.map((select) => [select.props('inputLabel'), select]),
+		)
 
 		expect(text).toHaveLength(4)
-		for (const [index, value] of ['Woo', 'Actief openbaar', 'De Woo-catalogus', 'woo'].entries()) {
+		for (const [index, value] of [
+			'Woo',
+			'Actief openbaar',
+			'De Woo-catalogus',
+			'woo',
+		].entries()) {
 			text[index].vm.$emit('update:modelValue', value)
 		}
 		for (const toggle of switches) {
 			toggle.vm.$emit('update:modelValue', true)
 		}
-		selects['Status*'].vm.$emit('update:modelValue', { id: 'stable', label: 'Stable' })
-		selects.Organization.vm.$emit('update:modelValue', { id: 'org-1', label: 'Gemeente' })
-		wrapper.findComponent(stubs.CatalogStaffAccessFields).vm.$emit('update:modelValue', { mode: 'restricted' })
+		selects['Status*'].vm.$emit('update:modelValue', {
+			id: 'stable',
+			label: 'Stable',
+		})
+		selects.Organization.vm.$emit('update:modelValue', {
+			id: 'org-1',
+			label: 'Gemeente',
+		})
+		wrapper
+			.findComponent(stubs.CatalogStaffAccessFields)
+			.vm.$emit('update:modelValue', { mode: 'restricted' })
 		await wrapper.vm.$nextTick()
 
 		const item = wrapper.vm.catalogItem()
-		expect([item.title, item.summary, item.description, item.slug]).toEqual(['Woo', 'Actief openbaar', 'De Woo-catalogus', 'woo'])
-		expect([item.listed, item.hasWooSitemap, item.hasOoapi, item.showWithheld]).toEqual([true, true, true, true])
+		expect([item.title, item.summary, item.description, item.slug]).toEqual([
+			'Woo',
+			'Actief openbaar',
+			'De Woo-catalogus',
+			'woo',
+		])
+		expect([
+			item.listed,
+			item.hasWooSitemap,
+			item.hasOoapi,
+			item.showWithheld,
+		]).toEqual([true, true, true, true])
 		expect([item.status, item.organization]).toEqual(['stable', 'org-1'])
 		expect(wrapper.vm.catalogi.staffAccess).toEqual({ mode: 'restricted' })
 	})

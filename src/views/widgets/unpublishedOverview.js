@@ -23,7 +23,10 @@ import { generateUrl } from '@nextcloud/router'
  */
 export async function fetchUnpublished(kind, http = axios) {
 	try {
-		const { data } = await http.get(generateUrl('/apps/opencatalogi/api/dashboard/unpublished'), { params: { kind } })
+		const { data } = await http.get(
+			generateUrl('/apps/opencatalogi/api/dashboard/unpublished'),
+			{ params: { kind } },
+		)
 		return Array.isArray(data?.items) ? data.items : []
 	} catch {
 		return []
@@ -41,7 +44,9 @@ export function publicationUrl(item) {
 	if (!item?.catalogSlug || !item?.publicationId) {
 		return null
 	}
-	return generateUrl(`/apps/opencatalogi/publications/${item.catalogSlug}/${item.publicationId}`)
+	return generateUrl(
+		`/apps/opencatalogi/publications/${item.catalogSlug}/${item.publicationId}`,
+	)
 }
 
 /**
@@ -51,7 +56,12 @@ export function publicationUrl(item) {
  * @return {object}
  */
 export function publicationRow(item) {
-	return { id: item.publicationId, mainText: item.title, subText: item.publicationDate || '', item }
+	return {
+		id: item.publicationId,
+		mainText: item.title,
+		subText: item.publicationDate || '',
+		item,
+	}
 }
 
 /**
@@ -61,5 +71,10 @@ export function publicationRow(item) {
  * @return {object}
  */
 export function documentRow(item) {
-	return { id: `${item.publicationId}-${item.fileId}`, mainText: item.title, subText: item.publicationTitle || '', item }
+	return {
+		id: `${item.publicationId}-${item.fileId}`,
+		mainText: item.title,
+		subText: item.publicationTitle || '',
+		item,
+	}
 }

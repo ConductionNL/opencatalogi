@@ -2,13 +2,18 @@
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
  *
- * The tabs of the admin settings page (board OcCatalogusBeheer, hydra
+ * The tabs of the admin settings page (board OcCatalogueSettings, hydra
  * admin-settings-tabs). The shell keeps the open tab in the fragment
  * (`#<id>`), so these ids are also the addresses other screens link to.
  */
 
 /** The tab ids, in the order the strip draws them; the first is General. */
-export const ADMIN_TAB_IDS = Object.freeze(['general', 'publishing', 'harvest', 'federation'])
+export const ADMIN_TAB_IDS = Object.freeze([
+	'general',
+	'publishing',
+	'harvest',
+	'federation',
+])
 
 /**
  * The tab strip of the admin settings page.

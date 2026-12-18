@@ -2,7 +2,7 @@
 
 ## Purpose
 
-The officer's screens for assessing the documents of a Woo batch and checking a redaction, on top of the redaction `woo-redaction-pipeline` built. Design: `../../design.md`. Boards `OcWooBatch` and `OcLakken` on canvas 5NkFW28vZUUij43xzxHg5a.
+The officer's screens for assessing the documents of a Woo batch and checking a redaction, on top of the redaction `woo-redaction-pipeline` built. Design: `../../design.md`. Boards `OcWooBatch` and `OcRedaction` on canvas 5NkFW28vZUUij43xzxHg5a.
 
 ## ADDED Requirements
 

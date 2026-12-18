@@ -47,7 +47,7 @@ import { injectedObjectContext } from './objectContext.js'
 /**
  * PublicationAttachmentsWidget: the publication's attachments with an Add
  * attachment button that opens the app's upload dialog (labels, automatic
- * publishing, a progress list), board OcBijlageToevoegen.
+ * publishing, a progress list), board OcAddAttachment.
  *
  * Lists the files with the library's CnFilesCard. The dialog uploads to the
  * active publication, so Add sets it from the page's object first; when the

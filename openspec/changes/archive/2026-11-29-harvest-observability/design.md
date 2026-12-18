@@ -10,7 +10,7 @@ OpenRegister's pipeline maps and saves what a fetcher returns; it has no validat
 
 ## D2. The feed page
 
-Route `/settings/harvest/:sourceId` (admin), page `HarvestFeed` in `src/manifest.json`, component `src/views/settings/HarvestFeedDetail.vue`, opened from a feed card's name on the settings page (board `OcInstellingen`, Harvest feeds section of `harvest-feed-intake`). No board draws this page; it follows the card's vocabulary.
+Route `/settings/harvest/:sourceId` (admin), page `HarvestFeed` in `src/manifest.json`, component `src/views/settings/HarvestFeedDetail.vue`, opened from a feed card's name on the settings page (board `OcSettings`, Harvest feeds section of `harvest-feed-intake`). No board draws this page; it follows the card's vocabulary.
 
 - Header: feed name, type, source URL, Run now, Switch off, "Open the source in OpenRegister".
 - "Last run" and "Next run": `lastSyncDate`, `lastSyncStatus`, and the next firing from the flow's cron.

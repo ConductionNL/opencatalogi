@@ -37,12 +37,19 @@ test.describe('published-file-facts', () => {
 		}
 	})
 
+	// @e2e woo-compliance::the-officer-sees-what-was-written
 	test('the officer sees what was written', async ({ page, request }) => {
 		const reference = `WOO-E2E-PFF-${Date.now()}`
 		const created = await request.post(`${API_BASE}/woo/batches`, {
 			data: {
 				caseReference: reference,
-				documents: [{ documentReference: `${reference}-1`, fileName: 'Besluit.pdf', fileType: 'application/pdf' }],
+				documents: [
+					{
+						documentReference: `${reference}-1`,
+						fileName: 'Besluit.pdf',
+						fileType: 'application/pdf',
+					},
+				],
 			},
 		})
 		expect(created.status(), await created.text()).toBe(201)
@@ -53,18 +60,33 @@ test.describe('published-file-facts', () => {
 			data: {
 				wooPublication: {
 					embeddedTitles: {
-						'Besluit.pdf': { status: 'written', hashBefore: 'a', hashAfter: 'b' },
-						'Ondertekend.pdf': { status: 'skipped', hashBefore: 'c', hashAfter: 'c', reason: 'signed' },
+						'Besluit.pdf': {
+							status: 'written',
+							hashBefore: 'a',
+							hashAfter: 'b',
+						},
+						'Ondertekend.pdf': {
+							status: 'skipped',
+							hashBefore: 'c',
+							hashAfter: 'c',
+							reason: 'signed',
+						},
 					},
 				},
 			},
 		})
 		expect(seeded.ok(), await seeded.text()).toBe(true)
 
-		await page.goto(`${APP_BASE}/woo/${batchId}`, { waitUntil: 'domcontentloaded' })
+		await page.goto(`${APP_BASE}/woo/${batchId}`, {
+			waitUntil: 'domcontentloaded',
+		})
 		const rows = page.getByTestId('woo-batch-embedded-title')
 		await expect(rows).toHaveCount(2, { timeout: 15_000 })
-		await expect(rows.filter({ hasText: 'Besluit.pdf' })).toContainText('Title written into the file')
-		await expect(rows.filter({ hasText: 'Ondertekend.pdf' })).toContainText('Title not written: the file is signed')
+		await expect(rows.filter({ hasText: 'Besluit.pdf' })).toContainText(
+			'Title written into the file',
+		)
+		await expect(rows.filter({ hasText: 'Ondertekend.pdf' })).toContainText(
+			'Title not written: the file is signed',
+		)
 	})
 })

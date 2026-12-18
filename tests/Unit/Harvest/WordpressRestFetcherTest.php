@@ -210,4 +210,28 @@ class WordpressRestFetcherTest extends TestCase {
 		$this->assertNull(actual: $batch->checkpoint);
 
 	}//end testAFailedPageMakesTheBatchIncomplete()
+
+	/**
+	 * A site that keeps reporting more pages stops the run after the page limit.
+	 *
+	 * @return void
+	 */
+	public function testASiteThatNeverStopsPagingIsAFailedRun(): void {
+		$pages = [];
+		for ($page = 1; $page <= WordpressRestFetcher::MAX_PAGES; $page++) {
+			$pages[self::page(collection: 'posts', page: $page)] = [200, ['X-WP-TotalPages' => '999999'], '[{"link": "https://site.example.nl/p' . $page . '"}]'];
+		}
+
+		$recorded = new RecordedSourceHttp(pages: $pages);
+
+		$batch = $this->fetcher()->gatherItems(source: self::source(), since: null, http: $recorded->client(test: $this));
+
+		$this->assertFalse(condition: $batch->complete);
+		$this->assertCount(expectedCount: WordpressRestFetcher::MAX_PAGES, haystack: $recorded->asked);
+		$this->assertStringContainsString(
+			needle: 'The site still had pages after 1000 pages of https://site.example.nl/wp-json/wp/v2/posts',
+			haystack: $batch->errors[0]['message']
+		);
+
+	}//end testASiteThatNeverStopsPagingIsAFailedRun()
 }//end class

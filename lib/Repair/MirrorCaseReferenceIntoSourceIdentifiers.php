@@ -95,8 +95,7 @@ class MirrorCaseReferenceIntoSourceIdentifiers implements IRepairStep {
 			return;
 		}
 
-		$failed = 0;
-		$written = $this->mirrorAll(objects: $objects, register: $register, schema: $schema, failed: $failed);
+		['written' => $written, 'failed' => $failed] = $this->mirrorAll(objects: $objects, scope: ['register' => $register, 'schema' => $schema]);
 		$output->info('Case reference added to the source identifiers of ' . $written . ' publication(s)');
 		if ($failed > 0) {
 			$output->warning('Source identifiers of ' . $failed . ' publication(s) could not be saved; they are mirrored on their next save');
@@ -106,27 +105,27 @@ class MirrorCaseReferenceIntoSourceIdentifiers implements IRepairStep {
 	/**
 	 * Mirror the case reference on every publication, page by page.
 	 *
-	 * @param object $objects  OpenRegister's object service.
-	 * @param string $register The publication register.
-	 * @param string $schema   The publication schema.
-	 * @param int    $failed   Set to how many publications could not be saved.
+	 * @param object $objects OpenRegister's object service.
+	 * @param array  $scope   The publication `register` and `schema`.
 	 *
-	 * @return int How many publications were written.
+	 * @return array{written: int, failed: int} How many publications were written, and how many could not be saved.
 	 *
 	 * @spec openspec/changes/publication-relations-place-and-source-ids/specs/publications/spec.md#requirement-a-publication-carries-its-source-identifiers-searchable-req-prs-003
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
-	private function mirrorAll(object $objects, string $register, string $schema, int &$failed): int {
+	private function mirrorAll(object $objects, array $scope): array {
 		$written = 0;
+		$failed = 0;
 		$page = 1;
 		do {
 			$result = $objects->searchObjectsPaginated(
-				query: ['@self' => ['register' => $register, 'schema' => $schema], '_limit' => self::PAGE_SIZE, '_page' => $page],
+				query: ['@self' => $scope, '_limit' => self::PAGE_SIZE, '_page' => $page],
 				_rbac: false,
 				_multitenancy: false
 			);
 			foreach (($result['results'] ?? []) as $object) {
 				try {
-					$written += $this->mirror(objects: $objects, object: $object, scope: ['register' => $register, 'schema' => $schema]);
+					$written += $this->mirror(objects: $objects, object: $object, scope: $scope);
 				} catch (\Throwable $e) {
 					// One publication that cannot be saved must not abort the upgrade;
 					// the pre-save listener mirrors its entry on its next save.
@@ -137,7 +136,7 @@ class MirrorCaseReferenceIntoSourceIdentifiers implements IRepairStep {
 			$page++;
 		} while ($page <= (int)($result['pages'] ?? 1));
 
-		return $written;
+		return ['written' => $written, 'failed' => $failed];
 	}//end mirrorAll()
 
 	/**
@@ -152,6 +151,7 @@ class MirrorCaseReferenceIntoSourceIdentifiers implements IRepairStep {
 	 * @return int 1 when written, else 0.
 	 *
 	 * @spec openspec/changes/archive/2026-11-25-publication-required-at-publish/design.md#d2-existing-publications
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 * @SuppressWarnings(PHPMD.StaticAccess) RequiredToPublish::recordGaps() is a pure record transform.
 	 */
 	private function mirror(object $objects, mixed $object, array $scope): int {
@@ -169,19 +169,33 @@ class MirrorCaseReferenceIntoSourceIdentifiers implements IRepairStep {
 		}
 
 		$object['sourceIdentifiers'] = $identifiers;
-		$object = RequiredToPublish::recordGaps(publication: $object);
+		self::save(objects: $objects, write: ['publication' => RequiredToPublish::recordGaps(publication: $object), 'scope' => $scope]);
+
+		return 1;
+	}//end mirror()
+
+	/**
+	 * Save a publication with its mirrored identifiers in its register and schema, RBAC off.
+	 *
+	 * @param object               $objects OpenRegister's ObjectService.
+	 * @param array<string, mixed> $write   The publication (`publication`) and its register and schema (`scope`).
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
+	 */
+	private static function save(object $objects, array $write): void {
+		$publication = $write['publication'];
 		$objects->saveObject(
-			object: $object,
+			object: $publication,
 			options: new ObjectSaveOptions(
-				target: new ObjectFindTarget(register: $scope['register'], schema: $scope['schema']),
-				uuid: (string)($object['id'] ?? $object['@self']['id'] ?? '')
+				target: new ObjectFindTarget(register: $write['scope']['register'], schema: $write['scope']['schema']),
+				uuid: (string)($publication['id'] ?? $publication['@self']['id'] ?? '')
 			),
 			_rbac: false,
 			_multitenancy: false
 		);
-
-		return 1;
-	}//end mirror()
+	}//end save()
 
 	/**
 	 * OpenRegister's ObjectService, or null when OpenRegister is missing.

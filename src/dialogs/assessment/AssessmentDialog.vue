@@ -7,7 +7,7 @@
   - ground is required; closing the dialog saves nothing.
   -->
 <template>
-	<NcDialog :name="title" size="normal" @update:open="onOpenChange">
+	<CnDialog :name="title" size="normal" @update:open="onOpenChange">
 		<div class="woo-assessment-dialog">
 			<p v-if="documentName" class="woo-assessment-dialog__subject">
 				{{ documentName }}
@@ -37,20 +37,15 @@
 				{{ t('opencatalogi', 'Save assessment') }}
 			</NcButton>
 		</template>
-	</NcDialog>
+	</CnDialog>
 </template>
 
 <script>
+import { CnDialog } from '@conduction/nextcloud-vue'
 import axios from '@nextcloud/axios'
 import { translate as t } from '@nextcloud/l10n'
 import { generateUrl } from '@nextcloud/router'
-import {
-	NcButton,
-	NcDialog,
-	NcLoadingIcon,
-	NcNoteCard,
-	NcSelect,
-} from '@nextcloud/vue'
+import { NcButton, NcLoadingIcon, NcNoteCard, NcSelect } from '@nextcloud/vue'
 
 /**
  * A ground row as the select shows it.
@@ -69,7 +64,7 @@ export default {
 	name: 'WooAssessmentDialog',
 	components: {
 		NcButton,
-		NcDialog,
+		CnDialog,
 		NcLoadingIcon,
 		NcNoteCard,
 		NcSelect,

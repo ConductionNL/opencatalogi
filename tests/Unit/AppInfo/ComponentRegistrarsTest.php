@@ -36,6 +36,7 @@ use OCA\OpenCatalogi\Listener\CapabilityDeclarationListener;
 use OCA\OpenCatalogi\Listener\CapabilityScopeListener;
 use OCA\OpenCatalogi\Listener\CatalogAccessListener;
 use OCA\OpenCatalogi\Listener\CatalogCacheEventListener;
+use OCA\OpenCatalogi\Listener\StoredCategorySchemaSlugsListener;
 use OCA\OpenCatalogi\Listener\CatalogSchemaEventListener;
 use OCA\OpenCatalogi\Listener\CatalogScopePendingListener;
 use OCA\OpenCatalogi\Listener\CompletenessListener;
@@ -43,6 +44,7 @@ use OCA\OpenCatalogi\Listener\DiwooCompletenessListener;
 use OCA\OpenCatalogi\Listener\DocumentReferenceListener;
 use OCA\OpenCatalogi\Listener\ListenerRegistrar;
 use OCA\OpenCatalogi\Listener\MetadataSuggestionListener;
+use OCA\OpenCatalogi\Listener\MetadataSuggestionUploadListener;
 use OCA\OpenCatalogi\Listener\ObjectCreatedEventListener;
 use OCA\OpenCatalogi\Listener\ObjectUpdatedEventListener;
 use OCA\OpenCatalogi\Listener\EmbargoGuardListener;
@@ -57,6 +59,7 @@ use OCA\OpenCatalogi\Listener\PlooiDeliveryListener;
 use OCA\OpenCatalogi\Listener\SourceAbsenceListener;
 use OCA\OpenCatalogi\Listener\PortalAccountRemovedListener;
 use OCA\OpenCatalogi\Listener\ProvideManifestConfigStateListener;
+use OCA\OpenCatalogi\Listener\WalkthroughStateListener;
 use OCA\OpenCatalogi\Listener\PublicationLinksListener;
 use OCA\OpenCatalogi\Listener\RuleCategoryListener;
 use OCA\OpenCatalogi\Listener\PublicationRelationsListener;
@@ -149,8 +152,11 @@ class ComponentRegistrarsTest extends TestCase {
 				[$e . 'ObjectCreatedEvent', WooReadinessTriggerListener::class],
 				[$e . 'ObjectUpdatedEvent', WooReadinessTriggerListener::class],
 				[$e . 'ObjectCreatedEvent', CatalogCacheEventListener::class],
+				[$e . 'ObjectCreatedEvent', StoredCategorySchemaSlugsListener::class],
 				[$e . 'ObjectUpdatedEvent', CatalogCacheEventListener::class],
+				[$e . 'ObjectUpdatedEvent', StoredCategorySchemaSlugsListener::class],
 				[$e . 'ObjectDeletedEvent', CatalogCacheEventListener::class],
+				[$e . 'ObjectDeletedEvent', StoredCategorySchemaSlugsListener::class],
 				[$e . 'ObjectCreatingEvent', CatalogSchemaEventListener::class],
 				[$e . 'ObjectUpdatingEvent', CatalogSchemaEventListener::class],
 				[$e . 'ObjectCreatingEvent', CatalogAccessListener::class],
@@ -178,6 +184,7 @@ class ComponentRegistrarsTest extends TestCase {
 				[\OCP\Files\Events\Node\NodeWrittenEvent::class, PublishedTableReimportListener::class],
 				[$e . 'FileVersionRestoredEvent', PublishedTableReimportListener::class],
 				[$e . 'FileAddedEvent', PublisherStampListener::class],
+				[$e . 'FileAddedEvent', MetadataSuggestionUploadListener::class],
 				[$e . 'ToolRegistrationEvent', ToolRegistrationListener::class],
 				['OCA\\OpenRegister\\Service\\Sync\\RegisterSourceFetchersEvent', RegisterSourceFetchersListener::class],
 				[ObligationsRequestedEvent::class, HarvestObligationsListener::class],
@@ -205,6 +212,7 @@ class ComponentRegistrarsTest extends TestCase {
 				[$e . 'RegisterCreatedEvent', CatalogScopePendingListener::class],
 				[$e . 'RegisterUpdatedEvent', CatalogScopePendingListener::class],
 				['OCP\\AppFramework\\Http\\Events\\BeforeTemplateRenderedEvent', ProvideManifestConfigStateListener::class],
+				['OCP\\AppFramework\\Http\\Events\\BeforeTemplateRenderedEvent', WalkthroughStateListener::class],
 			],
 			$pairs
 		);

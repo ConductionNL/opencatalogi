@@ -205,7 +205,7 @@ class DerivedToolSurfaceTest extends TestCase {
 	 * exactly four writes, each write with the scope and reach REQ-007 names;
 	 * the two external-reach tools say their distribution cannot be recalled.
 	 *
-	 * @spec openspec/changes/hermiq-ai-tooling/specs/mcp-tool-surface/spec.md#requirement-write-actions-are-curated-tools-with-allow-listed-properties-req-007
+	 * @spec openspec/changes/archive/2026-12-06-hermiq-ai-tooling/specs/mcp-tool-surface/spec.md#requirement-write-actions-are-curated-tools-with-allow-listed-properties-req-007
 	 *
 	 * @return void
 	 */

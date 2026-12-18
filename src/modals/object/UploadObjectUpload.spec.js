@@ -9,7 +9,10 @@
 import UploadObject from './UploadObject.vue'
 import { objectStore } from '../../store/store.js'
 
-jest.mock('@codemirror/lang-json', () => ({ json: () => ({}), jsonParseLinter: () => () => [] }))
+jest.mock('@codemirror/lang-json', () => ({
+	json: () => ({}),
+	jsonParseLinter: () => () => [],
+}))
 jest.mock('vue-codemirror6', () => ({ name: 'CodeMirror', render: () => null }))
 jest.mock('@nextcloud/vue', () => ({}))
 jest.mock('../../store/store.js', () => ({
@@ -74,7 +77,12 @@ describe('UploadObject uploadObject', () => {
 
 	it('falls back on missing ids and a missing mapping', async () => {
 		objectStore.saveObject.mockResolvedValue({ response: { ok: false } })
-		const state = await upload({ object: 'null', registers: { value: {} }, schemas: { value: {} }, mappings: undefined })
+		const state = await upload({
+			object: 'null',
+			registers: { value: {} },
+			schemas: { value: {} },
+			mappings: undefined,
+		})
 
 		expect(objectStore.saveObject).toHaveBeenCalledWith({
 			object: '',
@@ -95,7 +103,11 @@ describe('UploadObject uploadObject', () => {
 		objectStore.saveObject.mockRejectedValue(err)
 		const state = await upload()
 
-		expect(state).toMatchObject({ success: false, error: expected, loading: false })
+		expect(state).toMatchObject({
+			success: false,
+			error: expected,
+			loading: false,
+		})
 	})
 
 	it('rejects on invalid JSON before saving and keeps loading', async () => {
@@ -107,7 +119,9 @@ describe('UploadObject uploadObject', () => {
 			loading: false,
 		}
 
-		await expect(UploadObject.methods.uploadObject.call(state)).rejects.toThrow(SyntaxError)
+		await expect(UploadObject.methods.uploadObject.call(state)).rejects.toThrow(
+			SyntaxError,
+		)
 		expect(objectStore.saveObject).not.toHaveBeenCalled()
 		expect(state.loading).toBe(true)
 	})

@@ -19,7 +19,8 @@ jest.mock('@nextcloud/axios', () => ({
 }))
 
 jest.mock('@nextcloud/router', () => ({
-	generateUrl: (path, params) => '/nc' + path.replace(/{(\w+)}/g, (_, k) => params[k]),
+	generateUrl: (path, params) =>
+		'/nc' + path.replace(/{(\w+)}/g, (_, k) => params[k]),
 }))
 
 /**
@@ -40,7 +41,9 @@ let logs
 
 beforeEach(() => {
 	logs = []
-	jest.spyOn(console, 'log').mockImplementation((...args) => logs.push(JSON.parse(JSON.stringify(args))))
+	jest.spyOn(console, 'log').mockImplementation((...args) =>
+		logs.push(JSON.parse(JSON.stringify(args))),
+	)
 	jest.spyOn(console, 'error').mockImplementation(() => {})
 	axios.post.mockReset()
 })
@@ -52,9 +55,30 @@ afterEach(() => {
 describe('MergeObject initializeMergeData', () => {
 	it('defaults each property to the target, else the source, else custom', () => {
 		const ctx = vm({
-			mergeableProperties: ['id', 'title', 'summary', 'tags', 'empty', 'zero', 'obj'],
-			selectedTargetObject: { id: 't', title: 'T', summary: '', tags: null, zero: 0, obj: { a: 1 } },
-			sourceObject: { id: 's', title: 'S', summary: 'S sum', tags: ['x'], empty: '' },
+			mergeableProperties: [
+				'id',
+				'title',
+				'summary',
+				'tags',
+				'empty',
+				'zero',
+				'obj',
+			],
+			selectedTargetObject: {
+				id: 't',
+				title: 'T',
+				summary: '',
+				tags: null,
+				zero: 0,
+				obj: { a: 1 },
+			},
+			sourceObject: {
+				id: 's',
+				title: 'S',
+				summary: 'S sum',
+				tags: ['x'],
+				empty: '',
+			},
 		})
 		ctx.initializeMergeData()
 		expect(ctx.mergedData).toEqual({
@@ -77,7 +101,10 @@ describe('MergeObject initializeMergeData', () => {
 		})
 		expect(logs).toEqual([
 			['Initial mergedData after setup:', ctx.mergedData],
-			['Initial propertySelections after setup:', JSON.parse(JSON.stringify(ctx.propertySelections))],
+			[
+				'Initial propertySelections after setup:',
+				JSON.parse(JSON.stringify(ctx.propertySelections)),
+			],
 		])
 	})
 
@@ -87,12 +114,21 @@ describe('MergeObject initializeMergeData', () => {
 			selectedTargetObject: { a: 'x', b: undefined, c: 'same' },
 		})
 		expect(ctx.getMergeOptions('a')).toEqual([
-			{ label: `From Source: ${'long'.repeat(25)}...`, value: 'long'.repeat(30) },
+			{
+				label: `From Source: ${'long'.repeat(25)}...`,
+				value: 'long'.repeat(30),
+			},
 			{ label: 'From Target: x', value: 'x' },
 			{ label: 'Other/Custom', value: 'custom' },
 		])
-		expect(ctx.getMergeOptions('b')).toEqual([{ label: 'Other/Custom', value: 'custom' }])
-		expect(ctx.getMergeOptions('c').map((o) => o.label)).toEqual(['From Source: same', 'From Target: same', 'Other/Custom'])
+		expect(ctx.getMergeOptions('b')).toEqual([
+			{ label: 'Other/Custom', value: 'custom' },
+		])
+		expect(ctx.getMergeOptions('c').map((o) => o.label)).toEqual([
+			'From Source: same',
+			'From Target: same',
+			'Other/Custom',
+		])
 	})
 })
 
@@ -130,15 +166,28 @@ describe('MergeObject performMerge', () => {
 		axios.post.mockResolvedValue({ data: { success: true } })
 		const ctx = mergeCtx()
 		await ctx.performMerge()
-		const sent = { title: 'T', custom: 'typed', customEmpty: '', option: 'V', optionUndefined: { label: 'L' }, nothing: null }
-		expect(axios.post).toHaveBeenCalledWith('/nc/apps/openregister/api/objects/19/173/a/merge', {
-			target: 'b',
-			object: sent,
-			fileAction: 'transfer',
-			relationAction: 'drop',
-		})
+		const sent = {
+			title: 'T',
+			custom: 'typed',
+			customEmpty: '',
+			option: 'V',
+			optionUndefined: { label: 'L' },
+			nothing: null,
+		}
+		expect(axios.post).toHaveBeenCalledWith(
+			'/nc/apps/openregister/api/objects/19/173/a/merge',
+			{
+				target: 'b',
+				object: sent,
+				fileAction: 'transfer',
+				relationAction: 'drop',
+			},
+		)
 		expect(logs).toEqual([
-			['Raw mergedData before processing:', JSON.parse(JSON.stringify(mergeCtx().mergedData))],
+			[
+				'Raw mergedData before processing:',
+				JSON.parse(JSON.stringify(mergeCtx().mergedData)),
+			],
 			['Extracting value from object for', 'option', ':', 'V'],
 			['Final merged data to send:', sent],
 		])
@@ -153,11 +202,17 @@ describe('MergeObject performMerge', () => {
 		await ctx.performMerge()
 		expect(ctx.mergeResult).toEqual({ success: false, errors: ['conflict'] })
 		expect(ctx.step).toBe(3)
-		expect(console.error).toHaveBeenCalledWith('Error performing merge:', expect.any(Error))
+		expect(console.error).toHaveBeenCalledWith(
+			'Error performing merge:',
+			expect.any(Error),
+		)
 
 		axios.post.mockRejectedValue({})
 		await ctx.performMerge()
-		expect(ctx.mergeResult).toEqual({ success: false, errors: ['An error occurred during merge'] })
+		expect(ctx.mergeResult).toEqual({
+			success: false,
+			errors: ['An error occurred during merge'],
+		})
 	})
 
 	it('does nothing while it cannot merge', async () => {

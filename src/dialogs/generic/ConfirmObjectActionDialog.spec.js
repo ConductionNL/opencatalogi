@@ -17,8 +17,8 @@ import { navigationStore, objectStore } from '../../store/store.js'
 jest.mock('@nextcloud/auth', () => ({ getRequestToken: () => 'token' }))
 
 // Renders the dialog's name, its content and its actions.
-const NcDialog = {
-	name: 'NcDialog',
+const CnDialog = {
+	name: 'CnDialog',
 	props: { name: { type: String, default: '' } },
 	render() {
 		return h('section', { class: 'dialog', 'data-name': this.name }, [
@@ -37,10 +37,15 @@ const NcButton = {
 		variant: { type: String, default: 'secondary' },
 	},
 	render() {
-		return h('button', { disabled: this.disabled, 'data-icon': this.icon, 'data-variant': this.variant }, [
-			this.$slots.icon?.(),
-			this.$slots.default?.(),
-		])
+		return h(
+			'button',
+			{
+				disabled: this.disabled,
+				'data-icon': this.icon,
+				'data-variant': this.variant,
+			},
+			[this.$slots.icon?.(), this.$slots.default?.()],
+		)
 	},
 }
 
@@ -78,7 +83,7 @@ function mountDialog(props = {}) {
 			question: 'QUESTION-SLOT',
 		},
 		global: {
-			stubs: { NcDialog, NcButton },
+			stubs: { CnDialog, NcButton },
 			mocks: { t: (app, text) => `[${app}] ${text}` },
 		},
 	})
@@ -199,7 +204,10 @@ describe('success', () => {
 	it('also shows an error the store kept beside the success', () => {
 		objectStore.setState('theme', { success: true, error: 'Partly failed' })
 		const cards = mountDialog().findAll('.nc-note-card-stub')
-		expect(cards.map((card) => card.text())).toEqual(['SUCCESS-SLOT', 'Partly failed'])
+		expect(cards.map((card) => card.text())).toEqual([
+			'SUCCESS-SLOT',
+			'Partly failed',
+		])
 	})
 })
 
@@ -223,5 +231,26 @@ describe('failure', () => {
 		const wrapper = mountDialog()
 		expect(wrapper.findAll('.nc-note-card-stub')).toHaveLength(0)
 		expect(wrapper.find('main').text()).toBe('QUESTION-SLOT')
+	})
+})
+
+describe('the dialog shell', () => {
+	// No CnDialog stub: the dialog must import the shell itself. Without the
+	// import `<CnDialog>` stays an unknown element and no dialog opens (the
+	// same gap broke InstanceModeConfirmDialog, live e2e 8 Dec 2026).
+	it('opens in the CnDialog it imports, named by its title', () => {
+		navigationStore.setDialog('copyObject')
+		const wrapper = mount(ConfirmObjectActionDialog, {
+			props: PROPS,
+			global: {
+				stubs: { NcButton },
+				mocks: { t: (app, text) => `[${app}] ${text}` },
+			},
+		})
+
+		const dialog = wrapper.findComponent({ name: 'CnDialog' })
+		expect(dialog.exists()).toBe(true)
+		expect(dialog.props('name')).toBe('Copy theme')
+		expect(wrapper.find('cndialog').exists()).toBe(false)
 	})
 })

@@ -1,3 +1,3 @@
 # Screens
 
-- OcPublicatie https://identity.conduction.nl/screens/board?id=opencatalogi/OcPublicatie
+- OcPublication https://identity.conduction.nl/screens/board?id=opencatalogi/OcPublication

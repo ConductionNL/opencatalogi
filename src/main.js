@@ -7,6 +7,7 @@ import {
 	CnPageRenderer,
 	CnRelationshipGraph,
 	CnTreeView,
+	createLeanWebHistory,
 	defaultPageTypes,
 	registerBuiltinDashboardWidgets,
 	registerDashboardWidget,
@@ -113,7 +114,7 @@ registerDashboardWidget('metadata-suggestions', {
 	surfaces: ['detail-page'],
 })
 // Per enabled language what is translated, with Translate in the editor
-// (publication-translations REQ-PTR-004, board OcPublicatie).
+// (publication-translations REQ-PTR-004, board OcPublication).
 registerDashboardWidget('publication-languages', {
 	renderer: PublicationLanguagesWidget,
 	form: null,
@@ -155,7 +156,7 @@ registerDashboardWidget('annual-report', {
 	surfaces: ['app-dashboard'],
 })
 // The publication's attachments with Add attachment, which opens the app's
-// upload dialog (publication-attachment-upload-dialog, board OcBijlageToevoegen).
+// upload dialog (publication-attachment-upload-dialog, board OcAddAttachment).
 registerDashboardWidget('publication-attachments', {
 	renderer: PublicationAttachmentsWidget,
 	form: null,
@@ -219,7 +220,6 @@ registerDashboardWidget('file-manager', {
 	icon: 'Folder',
 	surfaces: ['detail-page'],
 })
-
 
 // Register library-side icon set + lib translations once at bootstrap.
 registerIcons(appIcons)
@@ -362,7 +362,8 @@ function routerBase() {
 }
 
 const router = createRouter({
-	history: createWebHistory(routerBase()),
+	// The lean history saves the scroll position without a forced layout when the page is left.
+	history: createLeanWebHistory(createWebHistory, routerBase()),
 	routes: routesFromManifest(resolvedManifest),
 })
 

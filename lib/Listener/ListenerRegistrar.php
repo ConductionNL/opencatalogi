@@ -131,6 +131,8 @@ class ListenerRegistrar {
 		// Register catalog cache event listeners.
 		foreach ([ObjectCreatedEvent::class, ObjectUpdatedEvent::class, ObjectDeletedEvent::class] as $cacheEvent) {
 			$context->registerEventListener($cacheEvent, CatalogCacheEventListener::class);
+			// A category write may change which schemas mayDeclare() answers for.
+			$context->registerEventListener($cacheEvent, StoredCategorySchemaSlugsListener::class);
 		}
 
 		// Register catalog rewrite event listeners on the *pre-save* events so the
@@ -257,6 +259,8 @@ class ListenerRegistrar {
 		// the provision to BeforeTemplateRenderedEvent restores it for both the
 		// AppHost `/` page and the UiController-served deep-link routes.
 		$context->registerEventListener(event: BeforeTemplateRenderedEvent::class, listener: ProvideManifestConfigStateListener::class);
+		// Speed: the SPA page carries the walkthrough preferences the shell reads (filinq#2644).
+		$context->registerEventListener(event: BeforeTemplateRenderedEvent::class, listener: WalkthroughStateListener::class);
 
 	}//end registerRegisterAndPageListeners()
 
@@ -284,7 +288,7 @@ class ListenerRegistrar {
 	 * @return void
 	 *
 	 * @spec openspec/changes/archive/2026-11-29-woo-value-list-curation/tasks.md#task-1.1
-	 * @spec openspec/changes/woo-request-intake-hands-over-to-dossiq/specs/woo-request-intake/spec.md#requirement-with-nothing-left-to-migrate-the-request-schema-is-read-only-req-whd-004
+	 * @spec openspec/changes/archive/2026-12-07-woo-request-intake-hands-over-to-dossiq/specs/woo-request-intake/spec.md#requirement-with-nothing-left-to-migrate-the-request-schema-is-read-only-req-whd-004
 	 * @spec openspec/changes/publication-schedule-guards/tasks.md#task-1.1
 	 * @spec openspec/changes/archive/2026-11-29-dcat-catalogue-completion/tasks.md#task-1.4
 	 * @spec openspec/changes/archive/2026-11-25-theme-archive-hotspot/tasks.md#task-1.2
@@ -328,6 +332,11 @@ class ListenerRegistrar {
 			listener: PublishedTableReimportListener::class
 		);
 		$context->registerEventListener(event: PublisherStampListener::FILE_ADDED_EVENT, listener: PublisherStampListener::class);
+		// Woo metadata suggestions: a document uploaded to a publication asks Hermiq (REQ-WMS-005).
+		$context->registerEventListener(
+			event: MetadataSuggestionUploadListener::FILE_ADDED_EVENT,
+			listener: MetadataSuggestionUploadListener::class
+		);
 	}//end registerFileListeners()
 
 	/**

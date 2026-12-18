@@ -15,7 +15,12 @@
 				v-if="!status.integriq"
 				type="info"
 				data-testid="council-harvest-needs-integriq">
-				{{ t('opencatalogi', 'The council documents harvest needs integriq. Install and enable integriq, then come back here.') }}
+				{{
+					t(
+						'opencatalogi',
+						'The council documents harvest needs integriq. Install and enable integriq, then come back here.',
+					)
+				}}
 			</NcNoteCard>
 
 			<template v-else>
@@ -23,7 +28,12 @@
 					v-if="status.decidiq"
 					type="warning"
 					data-testid="council-harvest-decidiq">
-					{{ t('opencatalogi', 'decidiq already publishes council papers here. Running both creates duplicates.') }}
+					{{
+						t(
+							'opencatalogi',
+							'decidiq already publishes council papers here. Running both creates duplicates.',
+						)
+					}}
 				</NcNoteCard>
 
 				<NcSelect
@@ -31,7 +41,9 @@
 					:options="status.sources"
 					label="label"
 					:inputLabel="t('opencatalogi', 'Source')"
-					:placeholder="t('opencatalogi', 'Choose a Notubiz or iBabs source')"
+					:placeholder="
+						t('opencatalogi', 'Choose a Notubiz or iBabs source')
+					"
 					:disabled="busy"
 					data-testid="council-harvest-source" />
 
@@ -44,7 +56,12 @@
 					{{ t('opencatalogi', 'Publish on arrival') }}
 				</NcCheckboxRadioSwitch>
 				<p class="council-harvest__hint">
-					{{ t('opencatalogi', 'Off: each document arrives as a concept, so someone checks it before it is public.') }}
+					{{
+						t(
+							'opencatalogi',
+							'Off: each document arrives as a concept, so someone checks it before it is public.',
+						)
+					}}
 				</p>
 
 				<ul class="council-harvest__checks">
@@ -104,7 +121,13 @@
 <script>
 import axios from '@nextcloud/axios'
 import { generateUrl } from '@nextcloud/router'
-import { NcButton, NcCheckboxRadioSwitch, NcLoadingIcon, NcNoteCard, NcSelect } from '@nextcloud/vue'
+import {
+	NcButton,
+	NcCheckboxRadioSwitch,
+	NcLoadingIcon,
+	NcNoteCard,
+	NcSelect,
+} from '@nextcloud/vue'
 import InformationOutline from 'vue-material-design-icons/InformationOutline.vue'
 import { lastRunLabel as harvestLastRunLabel } from '../../services/harvestRunLabel.js'
 
@@ -115,7 +138,7 @@ const BASE = '/apps/opencatalogi/api/settings/council-harvest'
  * the harvest reads, whether documents are public on arrival, and the
  * set-up, switch and run actions.
  *
- * @spec openspec/changes/council-documents-from-notubiz-and-ibabs/specs/council-documents-harvest/spec.md#requirement-an-administrator-sets-up-the-council-documents-harvest-req-cdh-001
+ * @spec openspec/specs/council-documents-harvest/spec.md#requirement-an-administrator-sets-up-the-council-documents-harvest-req-cdh-001
  */
 export default {
 	name: 'CouncilHarvest',
@@ -139,32 +162,48 @@ export default {
 	},
 
 	computed: {
-		/** @spec openspec/changes/council-documents-from-notubiz-and-ibabs/specs/council-documents-harvest/spec.md#requirement-an-administrator-sets-up-the-council-documents-harvest-req-cdh-001 */
+		/** @spec openspec/specs/council-documents-harvest/spec.md#requirement-an-administrator-sets-up-the-council-documents-harvest-req-cdh-001 */
 		setUpSource() {
-			return (this.status?.sources ?? []).find((source) => source.slug === this.status.source) ?? null
+			return (
+				(this.status?.sources ?? []).find(
+					(source) => source.slug === this.status.source,
+				) ?? null
+			)
 		},
 
-		/** @spec openspec/changes/council-documents-from-notubiz-and-ibabs/specs/council-documents-harvest/spec.md#requirement-an-administrator-sets-up-the-council-documents-harvest-req-cdh-001 */
+		/** @spec openspec/specs/council-documents-harvest/spec.md#requirement-an-administrator-sets-up-the-council-documents-harvest-req-cdh-001 */
 		sourceUrl() {
-			return generateUrl('/apps/integriq/sources/{uuid}', { uuid: this.setUpSource.uuid })
+			return generateUrl('/apps/integriq/sources/{uuid}', {
+				uuid: this.setUpSource.uuid,
+			})
 		},
 
-		/** @spec openspec/changes/council-documents-from-notubiz-and-ibabs/specs/council-documents-harvest/spec.md#requirement-an-administrator-sets-up-the-council-documents-harvest-req-cdh-001 */
+		/** @spec openspec/specs/council-documents-harvest/spec.md#requirement-an-administrator-sets-up-the-council-documents-harvest-req-cdh-001 */
 		flowLabel() {
 			const flow = this.status.flow
 			if (!this.status.source) {
-				return this.t('opencatalogi', 'Not set up yet. Choose a source and press Set up.')
+				return this.t(
+					'opencatalogi',
+					'Not set up yet. Choose a source and press Set up.',
+				)
 			}
 			if (!flow.imported) {
-				return this.t('opencatalogi', 'The harvest flow is not imported yet. Reimport the configuration at the top of this page.')
+				return this.t(
+					'opencatalogi',
+					'The harvest flow is not imported yet. Reimport the configuration at the top of this page.',
+				)
 			}
 			if (!flow.enabled) {
 				return this.t('opencatalogi', 'The harvest is off.')
 			}
-			return this.t('opencatalogi', 'The harvest is on. It runs on schedule {cron}.', { cron: flow.cron ?? '' })
+			return this.t(
+				'opencatalogi',
+				'The harvest is on. It runs on schedule {cron}.',
+				{ cron: flow.cron ?? '' },
+			)
 		},
 
-		/** @spec openspec/changes/council-documents-from-notubiz-and-ibabs/specs/council-documents-harvest/spec.md#requirement-an-administrator-sets-up-the-council-documents-harvest-req-cdh-001 */
+		/** @spec openspec/specs/council-documents-harvest/spec.md#requirement-an-administrator-sets-up-the-council-documents-harvest-req-cdh-001 */
 		lastRunLabel() {
 			return harvestLastRunLabel(this.status.lastRun)
 		},
@@ -179,7 +218,7 @@ export default {
 		 * Read the status, and preselect the set-up source.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/council-documents-from-notubiz-and-ibabs/specs/council-documents-harvest/spec.md#requirement-an-administrator-sets-up-the-council-documents-harvest-req-cdh-001
+		 * @spec openspec/specs/council-documents-harvest/spec.md#requirement-an-administrator-sets-up-the-council-documents-harvest-req-cdh-001
 		 */
 		async load() {
 			this.loading = true
@@ -189,7 +228,10 @@ export default {
 				this.chosen = this.chosen ?? this.setUpSource
 				this.error = ''
 			} catch {
-				this.error = this.t('opencatalogi', 'The council documents harvest status could not be loaded.')
+				this.error = this.t(
+					'opencatalogi',
+					'The council documents harvest status could not be loaded.',
+				)
 			} finally {
 				this.loading = false
 			}
@@ -200,7 +242,7 @@ export default {
 		 *
 		 * @param {boolean} value Whether documents are public on arrival.
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/council-documents-from-notubiz-and-ibabs/specs/council-documents-harvest/spec.md#requirement-each-public-council-document-becomes-a-publication-with-its-file-req-cdh-002
+		 * @spec openspec/specs/council-documents-harvest/spec.md#requirement-each-public-council-document-becomes-a-publication-with-its-file-req-cdh-002
 		 */
 		publish(value) {
 			return this.act('publish-on-arrival', { publish: value })
@@ -212,7 +254,7 @@ export default {
 		 * @param {string} action The route after the base.
 		 * @param {object} [payload] The body.
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/council-documents-from-notubiz-and-ibabs/specs/council-documents-harvest/spec.md#requirement-an-administrator-sets-up-the-council-documents-harvest-req-cdh-001
+		 * @spec openspec/specs/council-documents-harvest/spec.md#requirement-an-administrator-sets-up-the-council-documents-harvest-req-cdh-001
 		 */
 		async act(action, payload = {}) {
 			this.busy = true
@@ -220,7 +262,9 @@ export default {
 			try {
 				await axios.post(generateUrl(BASE + '/' + action), payload)
 			} catch (e) {
-				refusal = e?.response?.data?.error ?? this.t('opencatalogi', 'That did not work. Try again.')
+				refusal =
+					e?.response?.data?.error
+					?? this.t('opencatalogi', 'That did not work. Try again.')
 			} finally {
 				this.busy = false
 			}

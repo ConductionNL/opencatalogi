@@ -401,4 +401,42 @@ class UsageCounterServiceTest extends TestCase {
 		$this->assertSame([], $service->getCountersForInstance());
 	}//end testGetCountersForInstanceEmptyWhenUnconfigured()
 
+	public function testPublicationStatsAreTheSeriesOfThatPublicationsCountersInTheWindow(): void {
+		$os = $this->createMock(ObjectService::class);
+		$os->expects($this->once())
+			->method('searchObjects')
+			->with($this->callback(static fn (array $query): bool => ($query['publication'] ?? null) === 'p1' && isset($query['catalog']) === false))
+			->willReturn([
+				['publication' => 'p1', 'date' => '2026-04-30', 'kind' => 'view', 'count' => 7],
+				['publication' => 'p1', 'date' => '2026-05-02', 'kind' => 'view', 'count' => 3],
+				['publication' => 'p1', 'date' => '2026-05-02', 'kind' => 'download', 'count' => 2],
+			]);
+		$this->withObjectService($os);
+
+		$stats = $this->service->getPublicationStats('p1', '2026-05-01', '2026-05-31');
+
+		$this->assertSame(3, $stats['views']);
+		$this->assertSame(2, $stats['downloads']);
+		$this->assertSame([['date' => '2026-05-02', 'views' => 3, 'downloads' => 2]], $stats['series']);
+	}//end testPublicationStatsAreTheSeriesOfThatPublicationsCountersInTheWindow()
+
+	public function testCatalogStatsRollUpThatCataloguesCounters(): void {
+		$os = $this->createMock(ObjectService::class);
+		$os->expects($this->once())
+			->method('searchObjects')
+			->with($this->callback(static fn (array $query): bool => ($query['catalog'] ?? null) === 'woo' && isset($query['publication']) === false))
+			->willReturn([
+				['publication' => 'a', 'catalog' => 'woo', 'date' => '2026-05-02', 'kind' => 'view', 'count' => 5],
+				['publication' => 'b', 'catalog' => 'woo', 'date' => '2026-05-02', 'kind' => 'download', 'count' => 4],
+			]);
+		$this->withObjectService($os);
+
+		$stats = $this->service->getCatalogStats('woo', null, null, 1);
+
+		$this->assertSame(5, $stats['views']);
+		$this->assertSame(4, $stats['downloads']);
+		$this->assertSame('a', $stats['topViewed'][0]['publication']);
+		$this->assertSame('b', $stats['topDownloaded'][0]['publication']);
+	}//end testCatalogStatsRollUpThatCataloguesCounters()
+
 }//end class

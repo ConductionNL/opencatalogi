@@ -13,10 +13,18 @@ declare(strict_types=1);
 
 namespace Unit\Controller;
 
+use OCA\OpenCatalogi\Controller\ResolvesAllowedOrigin;
+use OCA\OpenCatalogi\Controller\AnswersCrossOriginReadRequests;
 use OCA\OpenCatalogi\Contract\PublicationServiceInterface;
 use OCA\OpenCatalogi\Contract\PublicationUsage;
 use OCA\OpenCatalogi\Contract\UsageCounterServiceInterface;
+use OCA\OpenCatalogi\Controller\AnswersCrossOriginSearchRequests;
+use OCA\OpenCatalogi\Controller\CorsAllowlist;
 use OCA\OpenCatalogi\Controller\FederationController;
+use OCA\OpenCatalogi\Controller\FederationReads;
+use OCA\OpenCatalogi\Controller\FederationTombstones;
+use OCA\OpenCatalogi\Controller\FederationUsage;
+use OCA\OpenCatalogi\Controller\OptionalServices;
 use OCP\AppFramework\Http\DataDownloadResponse;
 use OCP\AppFramework\Http\JSONResponse;
 use OCP\IL10N;
@@ -30,8 +38,21 @@ use Psr\Container\NotFoundExceptionInterface;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
 
+/**
+ */
 #[CoversClass(FederationController::class)]
+#[CoversClass(FederationReads::class)]
+#[CoversClass(FederationTombstones::class)]
+#[CoversClass(FederationUsage::class)]
+#[CoversClass(OptionalServices::class)]
 #[UsesClass(PublicationUsage::class)]
+#[UsesClass(\OCA\OpenCatalogi\Controller\CatalogSlugQuery::class)]
+#[UsesClass(AnswersCrossOriginSearchRequests::class)]
+#[UsesClass(\OCA\OpenCatalogi\Controller\ResolvesAllowedOrigin::class)]
+#[UsesClass(CorsAllowlist::class)]
+#[UsesClass(ResolvesAllowedOrigin::class)]
+#[UsesClass(AnswersCrossOriginReadRequests::class)]
+#[UsesClass(\OCA\OpenCatalogi\Controller\AnswersCrossOriginReadRequests::class)]
 final class FederationUsageCountTest extends TestCase {
 
 	private IRequest&MockObject $request;
@@ -159,5 +180,23 @@ final class FederationUsageCountTest extends TestCase {
 
 		$this->assertSame(200, $response->getStatus());
 		$this->assertSame(['id' => 'p-1'], $response->getData());
+	}
+
+	public function testAnIdWithoutAWithdrawalKeepsTheNotFound(): void {
+		$tombstones = $this->createMock(\OCA\OpenCatalogi\Controller\PublicationTombstone::class);
+		$tombstones->expects($this->once())->method('tombstone')
+			->with($this->callback(static fn (\OCA\OpenCatalogi\Controller\CatalogSlugQuery $query): bool => $query->slug === 'never-withdrawn' && $query->registers === ['7'] && $query->schemas === ['12']))
+			->willReturn(null);
+		$container = $this->createMock(ContainerInterface::class);
+		$container->method('get')->willReturn($tombstones);
+		$this->publications->method('getCatalogFilters')->willReturn(['registers' => ['7'], 'schemas' => ['12']]);
+
+		$lookup = new FederationTombstones(
+			services: new OptionalServices(container: $container),
+			publicationService: $this->publications,
+			logger: $this->logger
+		);
+
+		$this->assertNull($lookup->tombstone(id: 'never-withdrawn'));
 	}
 }

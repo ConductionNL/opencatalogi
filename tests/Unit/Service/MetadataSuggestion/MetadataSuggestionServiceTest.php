@@ -18,7 +18,7 @@
  *
  * @link https://www.OpenCatalogi.nl
  *
- * @spec openspec/changes/woo-metadata-suggestions/specs/woo-metadata-suggestions/spec.md#requirement-missing-woo-metadata-is-proposed-from-data-the-instance-holds-req-wms-001
+ * @spec openspec/changes/archive/2026-12-07-woo-metadata-suggestions/specs/woo-metadata-suggestions/spec.md#requirement-missing-woo-metadata-is-proposed-from-data-the-instance-holds-req-wms-001
  */
 
 declare(strict_types=1);
@@ -94,7 +94,7 @@ class MetadataSuggestionServiceTest extends TestCase {
 				context: ['schemaSlug' => 'besluit', 'origin' => 'synchronisation']
 			)
 		);
-		$this->assertSame(expected: ['wooCategory'], actual: array_column($service->hermiqFields(publication: []), 'key'));
+		$this->assertSame(expected: ['wooCategory', 'summary'], actual: array_column($service->hermiqFields(publication: []), 'key'));
 		$this->assertSame(
 			expected: [],
 			actual: $service->fromHermiq(publication: ['wooCategory' => $code], values: ['soortHandeling' => 'Vaststelling'])
@@ -245,18 +245,18 @@ class MetadataSuggestionServiceTest extends TestCase {
 		$service = $this->service();
 		$labels = array_column((\Unit\Support\RecordedTooiRegister::service())->informatiecategorieList(), 'label');
 
-		$fields = $service->hermiqFields(publication: ['title' => 'Besluit', 'soortHandeling' => 'vaststelling']);
+		$fields = $service->hermiqFields(publication: ['title' => 'Besluit', 'soortHandeling' => 'vaststelling', 'summary' => 'Een besluit.']);
 
 		$this->assertCount(1, $fields);
 		$this->assertSame('wooCategory', $fields[0]['key']);
 		$this->assertSame('select', $fields[0]['type']);
 		$this->assertSame($labels, $fields[0]['options']);
 
-		$both = $service->hermiqFields(publication: []);
+		$both = $service->hermiqFields(publication: ['summary' => 'Een besluit.']);
 		$this->assertSame(['wooCategory', 'soortHandeling'], array_column($both, 'key'));
 		$this->assertEqualsCanonicalizing(expected: ['ontvangst', 'vaststelling', 'ondertekening'], actual: $both[1]['options']);
 
-		$this->assertSame([], $service->hermiqFields(publication: ['wooCategory' => 'infocat001', 'soortHandeling' => 'ontvangst']));
+		$this->assertSame([], $service->hermiqFields(publication: ['wooCategory' => 'infocat001', 'soortHandeling' => 'ontvangst', 'summary' => 'Een besluit.']));
 	}
 
 	/**
@@ -301,4 +301,57 @@ class MetadataSuggestionServiceTest extends TestCase {
 		$this->assertSame([], $service->fromHermiq(publication: ['wooCategory' => $code], values: ['wooCategory' => $label]));
 		$this->assertSame([], $service->fromHermiq(publication: [], values: ['wooCategory' => 'Geen categorie']));
 	}
+
+	/**
+	 * REQ-WMS-006: a publication without a summary asks Hermiq for one at level
+	 * B1; Hermiq's summary becomes a hermiq proposal labelled as written with AI,
+	 * is only returned (nothing reaches the publication until an editor accepts
+	 * it), and an empty, too long or already suggested summary is dropped.
+	 *
+	 * @spec openspec/changes/archive/2026-12-07-woo-metadata-suggestions/specs/woo-metadata-suggestions/spec.md#requirement-a-citizen-summary-is-suggested-in-plain-language-labelled-as-ai-made-req-wms-006
+	 *
+	 * @return void
+	 */
+	public function testTheSummarySuggestionIsLabelledAndNotStoredUntilAccepted(): void {
+		$service = $this->service();
+		$publication = ['title' => 'Besluit speeltuin', 'wooCategory' => 'infocat001', 'soortHandeling' => 'vaststelling'];
+
+		$fields = $service->hermiqFields(publication: $publication);
+		$this->assertSame(['summary'], array_column($fields, 'key'));
+		$this->assertSame('text', $fields[0]['type']);
+		$this->assertSame([], $fields[0]['options']);
+		$this->assertStringContainsString('B1', $fields[0]['label']);
+		$this->assertStringContainsString((string)MetadataSuggestionService::SUMMARY_MAX_LENGTH, $fields[0]['label']);
+
+		$before = $publication;
+		$proposals = $service->fromHermiq(
+			publication: $publication,
+			values: ['summary' => "  Het college kiest een plek\nvoor de nieuwe speeltuin.  "]
+		);
+
+		$this->assertSame(
+			[[
+				'field' => 'summary',
+				'value' => 'Het college kiest een plek voor de nieuwe speeltuin.',
+				'valueLabel' => 'Het college kiest een plek voor de nieuwe speeltuin.',
+				'source' => MetadataSuggestionService::SOURCE_HERMIQ,
+				'reason' => MetadataSuggestionService::HERMIQ_SUMMARY_REASON,
+			]],
+			$proposals
+		);
+		$this->assertStringStartsWith('Written with AI', MetadataSuggestionService::HERMIQ_SUMMARY_REASON);
+		$this->assertSame($before, $publication);
+
+		$this->assertSame([], $service->fromHermiq(publication: $publication, values: ['summary' => '   ']));
+		$this->assertSame([], $service->fromHermiq(publication: $publication, values: ['summary' => str_repeat('a', (MetadataSuggestionService::SUMMARY_MAX_LENGTH + 1))]));
+		$this->assertSame([], $service->fromHermiq(publication: $publication + ['summary' => 'Al gezet.'], values: ['summary' => 'Iets anders.']));
+		$this->assertSame(
+			[],
+			$service->fromHermiq(
+				publication: $publication,
+				values: ['summary' => 'Een besluit.'],
+				existing: [['field' => 'summary', 'value' => 'Een besluit.']]
+			)
+		);
+	}//end testTheSummarySuggestionIsLabelledAndNotStoredUntilAccepted()
 }

@@ -70,7 +70,7 @@ describe('catalog store — registerPublicationTypes', () => {
 		const store = useCatalogStore()
 		store.registeredTypes.add('seen')
 		await store.registerPublicationTypes({
-			'@self': { schemas: { 1: { id: 1 } , 2: { id: 2, slug: 'seen' } } },
+			'@self': { schemas: { 1: { id: 1 }, 2: { id: 2, slug: 'seen' } } },
 			results: [
 				{ '@self': { schema: 1 } },
 				{ '@self': { register: 1 } },

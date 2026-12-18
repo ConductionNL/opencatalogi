@@ -68,13 +68,25 @@ const REFUSALS = [
 describe('FederationAddDirectoryModal submit', () => {
 	it('posts the trimmed URL and keeps the answer', async () => {
 		global.fetch = answer(200, { added: 1 })
-		const ctx = vm(FederationAddDirectoryModal, { url: '  https://peer.example/  ', submitting: false, error: 'old', result: null })
-		await ctx.submit()
-		expect(global.fetch).toHaveBeenCalledWith('/nc/apps/opencatalogi/api/listings/add', {
-			method: 'POST',
-			headers: { 'OCS-APIRequest': 'true', 'Content-Type': 'application/json', Accept: 'application/json' },
-			body: JSON.stringify({ url: 'https://peer.example/' }),
+		const ctx = vm(FederationAddDirectoryModal, {
+			url: '  https://peer.example/  ',
+			submitting: false,
+			error: 'old',
+			result: null,
 		})
+		await ctx.submit()
+		expect(global.fetch).toHaveBeenCalledWith(
+			'/nc/apps/opencatalogi/api/listings/add',
+			{
+				method: 'POST',
+				headers: {
+					'OCS-APIRequest': 'true',
+					'Content-Type': 'application/json',
+					Accept: 'application/json',
+				},
+				body: JSON.stringify({ url: 'https://peer.example/' }),
+			},
+		)
 		expect(ctx.result).toEqual({ added: 1 })
 		expect(ctx.error).toBe(null)
 		expect(ctx.submitting).toBe(false)
@@ -115,13 +127,23 @@ describe('FederationEditListingModal submit', () => {
 		const { navigationStore } = jest.requireMock('../../store/store.js')
 		navigationStore.setModal.mockClear()
 		global.fetch = answer(200, { id: 'l1' })
-		const ctx = vm(FederationEditListingModal, { listing: { id: 'l1' }, integrationLevel: { value: 'sync' } })
-		await ctx.submit()
-		expect(global.fetch).toHaveBeenCalledWith('/nc/apps/opencatalogi/api/listings/l1', {
-			method: 'PUT',
-			headers: { 'OCS-APIRequest': 'true', 'Content-Type': 'application/json', Accept: 'application/json' },
-			body: JSON.stringify({ integrationLevel: 'sync' }),
+		const ctx = vm(FederationEditListingModal, {
+			listing: { id: 'l1' },
+			integrationLevel: { value: 'sync' },
 		})
+		await ctx.submit()
+		expect(global.fetch).toHaveBeenCalledWith(
+			'/nc/apps/opencatalogi/api/listings/l1',
+			{
+				method: 'PUT',
+				headers: {
+					'OCS-APIRequest': 'true',
+					'Content-Type': 'application/json',
+					Accept: 'application/json',
+				},
+				body: JSON.stringify({ integrationLevel: 'sync' }),
+			},
+		)
 		expect(ctx.$emit).toHaveBeenCalledWith('saved', { id: 'l1' })
 		expect(navigationStore.setModal).toHaveBeenCalledWith(null)
 		expect(ctx.submitting).toBe(false)
@@ -129,7 +151,10 @@ describe('FederationEditListingModal submit', () => {
 
 	it('sends no level without a selection and emits an unreadable answer as empty', async () => {
 		global.fetch = answer(200, new Error('x'))
-		const ctx = vm(FederationEditListingModal, { listing: { id: 'l1' }, integrationLevel: null })
+		const ctx = vm(FederationEditListingModal, {
+			listing: { id: 'l1' },
+			integrationLevel: null,
+		})
 		await ctx.submit()
 		expect(global.fetch.mock.calls[0][1].body).toBe('{}')
 		expect(ctx.$emit).toHaveBeenCalledWith('saved', {})
@@ -143,7 +168,10 @@ describe('FederationEditListingModal submit', () => {
 
 	it.each(REFUSALS)('shows the refusal %j as %s', async (body, message) => {
 		global.fetch = answer(409, body)
-		const ctx = vm(FederationEditListingModal, { listing: { id: 'l1' }, integrationLevel: { value: 'none' } })
+		const ctx = vm(FederationEditListingModal, {
+			listing: { id: 'l1' },
+			integrationLevel: { value: 'none' },
+		})
 		await ctx.submit()
 		expect(ctx.error).toBe(message)
 		expect(ctx.$emit).not.toHaveBeenCalled()
@@ -158,12 +186,19 @@ describe('FederationDeleteListingModal handleDelete', () => {
 		navigationStore.setModal.mockClear()
 		global.fetch = answer(200, new Error('no body needed'))
 		const listing = { id: 'l2' }
-		const ctx = vm(FederationDeleteListingModal, { listing, closeTimer: null, loading: false })
-		await ctx.handleDelete()
-		expect(global.fetch).toHaveBeenCalledWith('/nc/apps/opencatalogi/api/listings/l2', {
-			method: 'DELETE',
-			headers: { 'OCS-APIRequest': 'true', Accept: 'application/json' },
+		const ctx = vm(FederationDeleteListingModal, {
+			listing,
+			closeTimer: null,
+			loading: false,
 		})
+		await ctx.handleDelete()
+		expect(global.fetch).toHaveBeenCalledWith(
+			'/nc/apps/opencatalogi/api/listings/l2',
+			{
+				method: 'DELETE',
+				headers: { 'OCS-APIRequest': 'true', Accept: 'application/json' },
+			},
+		)
 		expect(ctx.success).toBe(true)
 		expect(ctx.$emit).toHaveBeenCalledWith('deleted', listing)
 		expect(ctx.loading).toBe(false)
@@ -183,7 +218,10 @@ describe('FederationDeleteListingModal handleDelete', () => {
 
 	it.each(REFUSALS)('shows the refusal %j as %s', async (body, message) => {
 		global.fetch = answer(409, body)
-		const ctx = vm(FederationDeleteListingModal, { listing: { id: 'l2' }, closeTimer: null })
+		const ctx = vm(FederationDeleteListingModal, {
+			listing: { id: 'l2' },
+			closeTimer: null,
+		})
 		await ctx.handleDelete()
 		expect(ctx.success).toBe(false)
 		expect(ctx.error).toBe(message)

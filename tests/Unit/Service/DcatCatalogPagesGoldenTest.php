@@ -49,6 +49,8 @@ use RuntimeException;
  * Golden test for DcatService::buildCatalogDocument.
  *
  * @covers \OCA\OpenCatalogi\Service\DcatService
+ * @covers \OCA\OpenCatalogi\Service\DcatSchemaScope
+ * @covers \OCA\OpenCatalogi\Service\DcatValues
  * @uses \OCA\OpenCatalogi\Service\JsonList
  * @uses \OCA\OpenCatalogi\Service\OpenRegisterLookup
  * @uses \OCA\OpenCatalogi\Service\InstanceSettings
@@ -59,6 +61,7 @@ use RuntimeException;
  * @uses \OCA\OpenCatalogi\Service\DcatDatasetSource
  * @uses \OCA\OpenCatalogi\Service\DcatMappingProfile
  * @uses \OCA\OpenCatalogi\Service\CallerScope
+ * @uses \OCA\OpenCatalogi\Service\Publication\UnlistedPublications
  */
 class DcatCatalogPagesGoldenTest extends TestCase {
 

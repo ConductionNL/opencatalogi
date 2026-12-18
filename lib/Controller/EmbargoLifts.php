@@ -139,7 +139,7 @@ class EmbargoLifts {
 			return $this->publisher->publish(id: $id, stored: $stored, publicationDate: $moment);
 		}
 
-		$record = $this->registers->publishedRecord(publication: $properties);
+		$record = $this->registers->states()->publishedRecord(publication: $properties);
 		$record['publicationDate'] = $moment;
 		unset($record['id']);
 		$pair = $this->registers->registerConfiguration(registerKey: 'publication_register', schemaKey: 'publication_schema');

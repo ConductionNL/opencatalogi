@@ -278,7 +278,7 @@ class SettingsObjectTypeConfigurationTest extends TestCase {
 	/**
 	 * A load writes the type keys from what the import created, after the import.
 	 *
-	 * @spec openspec/changes/admin-settings/specs/admin-settings.md#req-set-003-load-configuration-from-publication_registerjson
+	 * @spec openspec/changes/archive/2026-11-30-admin-settings/specs/admin-settings.md#req-set-003-load-configuration-from-publication_registerjson
 	 *
 	 * @return void
 	 */

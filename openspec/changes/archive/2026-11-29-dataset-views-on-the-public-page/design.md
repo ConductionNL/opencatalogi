@@ -1,6 +1,6 @@
 # Design: dataset-views-on-the-public-page
 
-Read at opencatalogi development `0d89f9dd5`. Board: `OcPublicatieBestanden` on the Zuiddrecht canvas (5NkFW28vZUUij43xzxHg5a). The board shows the file list of a publication with the columns Name, Size, Labels, Status and Actions, and the note "Publish or depublish it from its actions menu". The board has no view dialog yet; the action below joins that actions menu, and the dialog is not designed.
+Read at opencatalogi development `0d89f9dd5`. Board: `OcPublicationFiles` on the Zuiddrecht canvas (5NkFW28vZUUij43xzxHg5a). The board shows the file list of a publication with the columns Name, Size, Labels, Status and Actions, and the note "Publish or depublish it from its actions menu". The board has no view dialog yet; the action below joins that actions menu, and the dialog is not designed.
 
 ## Where it lands
 
@@ -9,7 +9,7 @@ Read at opencatalogi development `0d89f9dd5`. Board: `OcPublicatieBestanden` on 
 | published table | schema `publishedTable` from `open-data-table-query-and-dictionary` (`lib/Settings/register.d/open-data-tables.json`) | rows as OpenRegister objects, one schema per table |
 | rows endpoint | `GET /api/{catalogSlug}/{publicationId}/tables/{tableId}/rows` from the same change | table rows with filters and pages |
 | public publication answer | `lib/Controller/PublicationsController.php` `show()` | lists the tables once that change lands |
-| file list dialog | the publication's Files tab (`ViewObject`, board `OcPublicatieBestanden`) | per-file publish and depublish |
+| file list dialog | the publication's Files tab (`ViewObject`, board `OcPublicationFiles`) | per-file publish and depublish |
 | public block | portaliq `src/site/components/PublicationDetailBlock.vue` | renders fields; no dataset preview |
 
 ## D1. A view is a small object next to its table
@@ -47,7 +47,7 @@ Both routes are `#[PublicPage]`, `#[NoCSRFRequired]`, `#[AnonRateLimit]`, with t
 
 ## D4. The editor adds views from the file list
 
-On the file list (`OcPublicatieBestanden`), a published table's actions menu gains "Show on the public page". It opens `DatasetViewDialog.vue` in `src/modals/`: kind, title and the column pickers for that kind, each an `NcSelect` with `inputLabel`. A preview of the data endpoint shows under the form. Saved views list under the table on the publication page with edit, move and remove.
+On the file list (`OcPublicationFiles`), a published table's actions menu gains "Show on the public page". It opens `DatasetViewDialog.vue` in `src/modals/`: kind, title and the column pickers for that kind, each an `NcSelect` with `inputLabel`. A preview of the data endpoint shows under the form. Saved views list under the table on the publication page with edit, move and remove.
 
 ## D5. portaliq draws the views
 

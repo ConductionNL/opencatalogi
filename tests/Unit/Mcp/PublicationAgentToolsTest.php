@@ -6,7 +6,7 @@
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
  *
- * @spec openspec/changes/hermiq-ai-tooling/specs/mcp-tool-surface/spec.md
+ * @spec openspec/changes/archive/2026-12-06-hermiq-ai-tooling/specs/mcp-tool-surface/spec.md
  */
 
 declare(strict_types=1);
@@ -22,6 +22,7 @@ use OCA\OpenRegister\Mcp\Attribute\McpTool;
 use OCP\IAppConfig;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use ReflectionClass;
@@ -35,6 +36,7 @@ use RuntimeException;
  */
 #[CoversClass(PublicationAgentTools::class)]
 #[CoversClass(McpArgumentValidator::class)]
+#[UsesClass(AgentWithdrawalCall::class)]
 class PublicationAgentToolsTest extends TestCase {
 
 	/**
@@ -85,7 +87,7 @@ class PublicationAgentToolsTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/hermiq-ai-tooling/specs/mcp-tool-surface/spec.md#requirement-every-write-runs-the-existing-rbacd-path-as-the-granting-user-req-008
+	 * @spec openspec/changes/archive/2026-12-06-hermiq-ai-tooling/specs/mcp-tool-surface/spec.md#requirement-every-write-runs-the-existing-rbacd-path-as-the-granting-user-req-008
 	 */
 	public function testADraftSavesOnlyItsFieldsThroughTheRbacPath(): void {
 		$this->objects->answer = [
@@ -145,7 +147,7 @@ class PublicationAgentToolsTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/hermiq-ai-tooling/specs/mcp-tool-surface/spec.md#requirement-write-actions-are-curated-tools-with-allow-listed-properties-req-007
+	 * @spec openspec/changes/archive/2026-12-06-hermiq-ai-tooling/specs/mcp-tool-surface/spec.md#requirement-write-actions-are-curated-tools-with-allow-listed-properties-req-007
 	 */
 	#[DataProvider('forbiddenFields')]
 	public function testADraftCannotArrivePublished(string $field, mixed $value): void {
@@ -162,7 +164,7 @@ class PublicationAgentToolsTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/hermiq-ai-tooling/specs/mcp-tool-surface/spec.md#requirement-write-actions-are-curated-tools-with-allow-listed-properties-req-007
+	 * @spec openspec/changes/archive/2026-12-06-hermiq-ai-tooling/specs/mcp-tool-surface/spec.md#requirement-write-actions-are-curated-tools-with-allow-listed-properties-req-007
 	 */
 	public function testUnknownMissingAndMistypedFieldsAreRefused(): void {
 		$tools = $this->tools();
@@ -191,7 +193,7 @@ class PublicationAgentToolsTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/hermiq-ai-tooling/specs/mcp-tool-surface/spec.md#requirement-every-write-runs-the-existing-rbacd-path-as-the-granting-user-req-008
+	 * @spec openspec/changes/archive/2026-12-06-hermiq-ai-tooling/specs/mcp-tool-surface/spec.md#requirement-every-write-runs-the-existing-rbacd-path-as-the-granting-user-req-008
 	 */
 	public function testARefusedSaveAnswersAFixedError(): void {
 		$this->objects->failure = new RuntimeException(message: 'secret internal detail');
@@ -207,7 +209,7 @@ class PublicationAgentToolsTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/hermiq-ai-tooling/specs/mcp-tool-surface/spec.md#requirement-every-write-runs-the-existing-rbacd-path-as-the-granting-user-req-008
+	 * @spec openspec/changes/archive/2026-12-06-hermiq-ai-tooling/specs/mcp-tool-surface/spec.md#requirement-every-write-runs-the-existing-rbacd-path-as-the-granting-user-req-008
 	 */
 	public function testAnUnconfiguredRegisterOrAnEmptyAnswerIsNoSuccess(): void {
 		$unconfigured = $this->tools(configured: '')->createDraftPublication(publication: ['title' => 'T']);
@@ -224,7 +226,7 @@ class PublicationAgentToolsTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/hermiq-ai-tooling/specs/mcp-tool-surface/spec.md#requirement-write-actions-are-curated-tools-with-allow-listed-properties-req-007
+	 * @spec openspec/changes/archive/2026-12-06-hermiq-ai-tooling/specs/mcp-tool-surface/spec.md#requirement-write-actions-are-curated-tools-with-allow-listed-properties-req-007
 	 */
 	public function testTheDraftToolDeclaresItsScopeAndReach(): void {
 		$tools = [];
@@ -253,7 +255,7 @@ class PublicationAgentToolsTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/hermiq-ai-tooling/specs/mcp-tool-surface/spec.md#requirement-write-actions-are-curated-tools-with-allow-listed-properties-req-007
+	 * @spec openspec/changes/archive/2026-12-06-hermiq-ai-tooling/specs/mcp-tool-surface/spec.md#requirement-write-actions-are-curated-tools-with-allow-listed-properties-req-007
 	 */
 	public function testThePublishToolDeclaresExternalReach(): void {
 		$method = new ReflectionMethod(objectOrMethod: PublicationAgentTools::class, method: 'publishPublication');
@@ -271,7 +273,7 @@ class PublicationAgentToolsTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/hermiq-ai-tooling/specs/mcp-tool-surface/spec.md#requirement-publish-depublish-and-archive-execute-only-after-a-server-verified-human-approval-req-009
+	 * @spec openspec/changes/archive/2026-12-06-hermiq-ai-tooling/specs/mcp-tool-surface/spec.md#requirement-publish-depublish-and-archive-execute-only-after-a-server-verified-human-approval-req-009
 	 */
 	public function testThePublishToolChecksItsIds(): void {
 		$publishing = $this->createMock(originalClassName: AgentPublishingInterface::class);
@@ -296,7 +298,7 @@ class PublicationAgentToolsTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/hermiq-ai-tooling/specs/mcp-tool-surface/spec.md#requirement-every-write-runs-the-existing-rbacd-path-as-the-granting-user-req-008
+	 * @spec openspec/changes/archive/2026-12-06-hermiq-ai-tooling/specs/mcp-tool-surface/spec.md#requirement-every-write-runs-the-existing-rbacd-path-as-the-granting-user-req-008
 	 */
 	public function testThePublishToolAnswersAWholeRefusal(): void {
 		$publishing = $this->createMock(originalClassName: AgentPublishingInterface::class);
@@ -323,7 +325,7 @@ class PublicationAgentToolsTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/hermiq-ai-tooling/specs/mcp-tool-surface/spec.md#requirement-write-actions-are-curated-tools-with-allow-listed-properties-req-007
+	 * @spec openspec/changes/archive/2026-12-06-hermiq-ai-tooling/specs/mcp-tool-surface/spec.md#requirement-write-actions-are-curated-tools-with-allow-listed-properties-req-007
 	 */
 	public function testTheStagingToolsDeclareTheirReachAndWriteNothing(): void {
 		foreach (['depublishPublication' => 'external', 'archivePublication' => 'instance'] as $name => $reach) {
@@ -345,7 +347,7 @@ class PublicationAgentToolsTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/hermiq-ai-tooling/specs/mcp-tool-surface/spec.md#requirement-publish-depublish-and-archive-execute-only-after-a-server-verified-human-approval-req-009
+	 * @spec openspec/changes/archive/2026-12-06-hermiq-ai-tooling/specs/mcp-tool-surface/spec.md#requirement-publish-depublish-and-archive-execute-only-after-a-server-verified-human-approval-req-009
 	 */
 	public function testTheStagingToolsCheckIdsAndReason(): void {
 		$withdrawal = $this->createMock(originalClassName: AgentWithdrawalInterface::class);
@@ -385,7 +387,7 @@ class PublicationAgentToolsTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/hermiq-ai-tooling/specs/mcp-tool-surface/spec.md#requirement-publish-depublish-and-archive-execute-only-after-a-server-verified-human-approval-req-009
+	 * @spec openspec/changes/archive/2026-12-06-hermiq-ai-tooling/specs/mcp-tool-surface/spec.md#requirement-publish-depublish-and-archive-execute-only-after-a-server-verified-human-approval-req-009
 	 */
 	public function testTheStagingToolsAnswerAWholeRefusal(): void {
 		$this->assertSame(expected: 'not_configured', actual: $this->tools()->depublishPublication(ids: ['a'], reason: 'R')['error']['code']);
@@ -402,61 +404,101 @@ class PublicationAgentToolsTest extends TestCase {
 	}//end testTheStagingToolsAnswerAWholeRefusal()
 
 	/**
-	 * Every tool call is recorded on OpenRegister's audit trail as `opencatalogi.<tool>`, with the arguments and the
-	 * answer the agent got, refusals included; the answer itself is unchanged.
+	 * The tools write no audit row of their own: OpenRegister's AttributeToolProvider already writes one
+	 * `opencatalogi.<tool>` row per call (refusal code and the wrapped draft id included), so the tools
+	 * only ever ask the container for the object service and the staging service.
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/hermiq-ai-tooling/specs/mcp-tool-surface/spec.md#requirement-every-agent-write-is-attributed-to-the-agent-principal-in-the-audit-trail-req-010
+	 * @spec openspec/changes/archive/2026-12-06-hermiq-ai-tooling/specs/mcp-tool-surface/spec.md#requirement-every-agent-write-is-attributed-to-the-agent-principal-in-the-audit-trail-req-010
 	 */
-	public function testEveryToolCallIsRecorded(): void {
-		$recorder = new class {
-			/**
-			 * The recorded calls.
-			 *
-			 * @var list<array{0: string, 1: array<string, mixed>, 2: array<string, mixed>}>
-			 */
-			public array $calls = [];
-
-			/**
-			 * @param string               $toolId    The tool id.
-			 * @param array<string, mixed> $arguments The arguments.
-			 * @param array<string, mixed> $result    The answer.
-			 *
-			 * @return void
-			 */
-			public function record(string $toolId, array $arguments, array $result): void {
-				$this->calls[] = [$toolId, $arguments, $result];
-			}
-		};
-		$tools = new PublicationAgentTools(
-			container: new ObjectsContainer(objects: $this->objects, recorder: $recorder),
+	public function testNoToolWritesASecondAuditRow(): void {
+		$container = new ObjectsContainer(objects: $this->objects);
+		$tools     = new PublicationAgentTools(
+			container: $container,
 			config: $this->createConfiguredStub(originalClassName: IAppConfig::class, configuration: ['getValueString' => 'publication']),
 			validator: new McpArgumentValidator()
 		);
 
 		$this->objects->answer = ['id' => 'pub-new', 'title' => 'Raadsbesluit'];
 		$draft = $tools->createDraftPublication(publication: ['title' => 'Raadsbesluit']);
-		$this->assertSame(expected: 'pub-new', actual: $draft['publication']['id']);
-		$publish = $tools->publishPublication(ids: ['a']);
+		$tools->publishPublication(ids: ['a']);
 		$depublish = $tools->depublishPublication(ids: [], reason: 'R');
-		$archive = $tools->archivePublication(ids: ['a'], reason: 'R');
+		$tools->archivePublication(ids: ['a'], reason: 'R');
+
+		$this->assertSame(expected: 'pub-new', actual: $draft['publication']['id']);
+		$this->assertSame(expected: 'invalid_arguments', actual: $depublish['error']['code']);
+		$this->assertSame(
+			expected: [],
+			actual: array_values(
+				array_diff($container->asked, ['OCA\OpenRegister\Service\ObjectService', AgentWithdrawalInterface::class])
+			)
+		);
+	}//end testNoToolWritesASecondAuditRow()
+
+	/**
+	 * A saved draft answers its id (from `@self` first) and the draft fields it carries, in DRAFT_FIELDS order, nothing else.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
+	 */
+	public function testADraftAnswerNamesItsIdAndItsDraftFieldsInOrder(): void {
+		$method = new \ReflectionMethod(objectOrMethod: PublicationAgentTools::class, method: 'draftAnswer');
+		$saved  = ['description' => 'D', 'internal' => 'x', 'title' => 'T', 'id' => 'own', '@self' => ['uuid' => 'self-uuid']];
 
 		$this->assertSame(
-			expected: [
-				'opencatalogi.createDraftPublication',
-				'opencatalogi.publishPublication',
-				'opencatalogi.depublishPublication',
-				'opencatalogi.archivePublication',
-			],
-			actual: array_column($recorder->calls, 0)
+			expected: ['success' => true, 'publication' => ['id' => 'self-uuid', 'title' => 'T', 'description' => 'D', 'status' => 'draft']],
+			actual: $method->invoke(null, $saved)
 		);
-		$this->assertSame(expected: ['publication' => ['title' => 'Raadsbesluit']], actual: $recorder->calls[0][1]);
-		$this->assertSame(expected: ['ids' => [], 'reason' => 'R'], actual: $recorder->calls[2][1]);
-		$this->assertSame(expected: $draft + ['id' => $draft['publication']['id']], actual: $recorder->calls[0][2]);
-		$this->assertSame(expected: [$publish, $depublish, $archive], actual: array_slice(array_column($recorder->calls, 2), 1));
-		$this->assertSame(expected: 'invalid_arguments', actual: $depublish['error']['code']);
-	}//end testEveryToolCallIsRecorded()
+		$this->assertSame(expected: 'own', actual: $method->invoke(null, ['id' => 'own', '@self' => 'not a map'])['publication']['id']);
+	}//end testADraftAnswerNamesItsIdAndItsDraftFieldsInOrder()
+
+	/**
+	 * A save that answers an entity is read through its JSON form; one that answers no record is no success.
+	 *
+	 * @return void
+	 */
+	public function testADraftSavedAsAnEntityOrAsNothingUsable(): void {
+		$this->objects->answer = new class implements \JsonSerializable {
+			/**
+			 * @return array<string, mixed>
+			 */
+			public function jsonSerialize(): array {
+				return ['@self' => ['id' => 'p-9'], 'title' => 'Entiteit', 'status' => 'draft'];
+			}
+		};
+		$this->assertSame(
+			expected: ['success' => true, 'publication' => ['id' => 'p-9', 'title' => 'Entiteit', 'status' => 'draft']],
+			actual: $this->tools()->createDraftPublication(publication: ['title' => 'Entiteit'])
+		);
+
+		$this->objects->answer = 'saved';
+		$this->assertSame(
+			expected: ['error' => ['code' => 'not_saved', 'message' => 'The draft was not saved.']],
+			actual: $this->tools()->createDraftPublication(publication: ['title' => 'T'])
+		);
+	}//end testADraftSavedAsAnEntityOrAsNothingUsable()
+
+	/**
+	 * A container that answers something other than the staging service leaves the staging tools unconfigured.
+	 *
+	 * @return void
+	 */
+	public function testAStagingServiceOfTheWrongKindIsNotUsed(): void {
+		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container->method('get')->with(AgentWithdrawalInterface::class)->willReturn(new \stdClass());
+		$tools = new PublicationAgentTools(
+			container: $container,
+			config: $this->createConfiguredStub(originalClassName: IAppConfig::class, configuration: ['getValueString' => 'publication']),
+			validator: new McpArgumentValidator()
+		);
+
+		$answer = $tools->depublishPublication(ids: ['a'], reason: 'R');
+
+		$this->assertSame(expected: 'not_configured', actual: $answer['error']['code']);
+		$this->assertSame(expected: 'Publisher tasks are not available on this instance.', actual: $answer['error']['message']);
+	}//end testAStagingServiceOfTheWrongKindIsNotUsed()
 }//end class
 
 /**
@@ -465,16 +507,21 @@ class PublicationAgentToolsTest extends TestCase {
 class ObjectsContainer implements ContainerInterface {
 
 	/**
+	 * The service ids asked for, in order.
+	 *
+	 * @var list<string>
+	 */
+	public array $asked = [];
+
+	/**
 	 * Build the container.
 	 *
 	 * @param RecordingObjects              $objects    The object service double.
 	 * @param AgentWithdrawalInterface|null $withdrawal The staging service double, if any.
-	 * @param object|null                   $recorder   The tool invocation recorder double, if any.
 	 */
 	public function __construct(
 		private readonly RecordingObjects $objects,
-		private readonly ?AgentWithdrawalInterface $withdrawal = null,
-		private readonly ?object $recorder = null
+		private readonly ?AgentWithdrawalInterface $withdrawal = null
 	) {
 	}//end __construct()
 
@@ -486,12 +533,9 @@ class ObjectsContainer implements ContainerInterface {
 	 * @return mixed The double.
 	 */
 	public function get(string $id): mixed {
+		$this->asked[] = $id;
 		if ($id === AgentWithdrawalInterface::class && $this->withdrawal !== null) {
 			return $this->withdrawal;
-		}
-
-		if ($id === PublicationAgentTools::RECORDER && $this->recorder !== null) {
-			return $this->recorder;
 		}
 
 		if ($id !== 'OCA\OpenRegister\Service\ObjectService') {

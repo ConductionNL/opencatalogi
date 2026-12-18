@@ -7,7 +7,10 @@
  * (REQ-SHO-102).
  */
 
-import { fetchPublicationOrganisations, organisationOptions } from './publicationOrganisations.js'
+import {
+	fetchPublicationOrganisations,
+	organisationOptions,
+} from './publicationOrganisations.js'
 
 jest.mock('@nextcloud/auth', () => ({ getRequestToken: () => 'token' }))
 jest.mock('@nextcloud/router', () => ({ generateUrl: (path) => path }))
@@ -41,27 +44,43 @@ describe('publicationOrganisations', () => {
 	})
 
 	it('turns organisations into uuid options sorted by name, without blanks or repeats', () => {
-		expect(organisationOptions([AGENCY, MUNICIPALITY, { name: 'no uuid' }, AGENCY])).toEqual([
+		expect(
+			organisationOptions([AGENCY, MUNICIPALITY, { name: 'no uuid' }, AGENCY]),
+		).toEqual([
 			{ id: 'u-1', label: 'Gemeente Voorbeeld' },
 			{ id: 'u-2', label: 'Omgevingsdienst Voorbeeld' },
 		])
 		expect(organisationOptions(undefined)).toEqual([])
-		expect(organisationOptions([{ uuid: 'u-9' }])).toEqual([{ id: 'u-9', label: 'u-9' }])
+		expect(organisationOptions([{ uuid: 'u-9' }])).toEqual([
+			{ id: 'u-9', label: 'u-9' },
+		])
 	})
 
 	it('offers a member only the organisations the member belongs to', async () => {
-		global.fetch.mockResolvedValue(answer({ total: 2, active: MUNICIPALITY, results: [MUNICIPALITY, AGENCY] }))
+		global.fetch.mockResolvedValue(
+			answer({
+				total: 2,
+				active: MUNICIPALITY,
+				results: [MUNICIPALITY, AGENCY],
+			}),
+		)
 
 		const options = await fetchPublicationOrganisations(false)
 
 		expect(calledPaths()).toEqual(['/apps/openregister/api/organisations'])
 		expect(global.fetch.mock.calls[0][1].headers.requesttoken).toBe('token')
-		expect(options.map((o) => o.label)).toEqual(['Gemeente Voorbeeld', 'Omgevingsdienst Voorbeeld'])
+		expect(options.map((o) => o.label)).toEqual([
+			'Gemeente Voorbeeld',
+			'Omgevingsdienst Voorbeeld',
+		])
 		expect(options.map((o) => o.label)).not.toContain(UNRELATED.name)
 	})
 
 	it('offers an administrator every organisation, reading every page', async () => {
-		const first = Array.from({ length: 100 }, (_, i) => ({ uuid: `p-${String(i).padStart(3, '0')}`, name: `Org ${String(i).padStart(3, '0')}` }))
+		const first = Array.from({ length: 100 }, (_, i) => ({
+			uuid: `p-${String(i).padStart(3, '0')}`,
+			name: `Org ${String(i).padStart(3, '0')}`,
+		}))
 		global.fetch
 			.mockResolvedValueOnce(answer({ organisations: first }))
 			.mockResolvedValueOnce(answer({ organisations: [UNRELATED] }))
@@ -77,7 +96,11 @@ describe('publicationOrganisations', () => {
 	})
 
 	it('offers nothing when the read fails, never every organisation', async () => {
-		global.fetch.mockResolvedValue({ ok: false, status: 500, json: async () => ({}) })
+		global.fetch.mockResolvedValue({
+			ok: false,
+			status: 500,
+			json: async () => ({}),
+		})
 		await expect(fetchPublicationOrganisations(false)).resolves.toEqual([])
 
 		global.fetch.mockRejectedValue(new Error('offline'))

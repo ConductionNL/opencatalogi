@@ -221,4 +221,41 @@ class CkanApiFetcherTest extends TestCase {
 		}
 
 	}//end testGatherAndFetchAreNeverAsked()
+
+	/**
+	 * A result without a package list is an empty, complete page.
+	 *
+	 * @return void
+	 */
+	public function testAResultWithoutPackagesIsAnEmptyCompleteRead(): void {
+		$recorded = new RecordedSourceHttp(pages: [self::page(start: 0) => [200, [], '{"success": true, "result": {"count": 0, "results": null}}']]);
+
+		$batch = $this->fetcher()->gatherItems(source: self::source(), since: null, http: $recorded->client(test: $this));
+
+		$this->assertTrue(condition: $batch->complete);
+		$this->assertSame(expected: [], actual: $batch->items);
+		$this->assertSame(expected: [self::page(start: 0)], actual: $recorded->asked);
+
+	}//end testAResultWithoutPackagesIsAnEmptyCompleteRead()
+
+	/**
+	 * A portal that keeps reporting more packages stops the run after the page limit.
+	 *
+	 * @return void
+	 */
+	public function testAPortalThatNeverStopsPagingIsAFailedRun(): void {
+		$pages = [];
+		for ($page = 0; $page < CkanApiFetcher::MAX_PAGES; $page++) {
+			$pages[self::page(start: ($page * CkanApiFetcher::ROWS))] = [200, [], '{"success": true, "result": {"count": 999999999, "results": [{"id": "p' . $page . '"}]}}'];
+		}
+
+		$recorded = new RecordedSourceHttp(pages: $pages);
+
+		$batch = $this->fetcher()->gatherItems(source: self::source(), since: null, http: $recorded->client(test: $this));
+
+		$this->assertFalse(condition: $batch->complete);
+		$this->assertCount(expectedCount: CkanApiFetcher::MAX_PAGES, haystack: $recorded->asked);
+		$this->assertStringContainsString(needle: 'The portal still had packages after 1000 pages', haystack: $batch->errors[0]['message']);
+
+	}//end testAPortalThatNeverStopsPagingIsAFailedRun()
 }//end class

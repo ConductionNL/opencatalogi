@@ -13,9 +13,14 @@ import axios from '@nextcloud/axios'
 import { flushPromises, mount } from '@vue/test-utils'
 import PublicationVisibilityWidget from './PublicationVisibilityWidget.vue'
 
-jest.mock('@nextcloud/axios', () => ({ get: jest.fn(), post: jest.fn(), delete: jest.fn() }))
+jest.mock('@nextcloud/axios', () => ({
+	get: jest.fn(),
+	post: jest.fn(),
+	delete: jest.fn(),
+}))
 jest.mock('@nextcloud/router', () => ({
-	generateUrl: (path, params = {}) => path.replace(/{(\w+)}/g, (_, key) => params[key]),
+	generateUrl: (path, params = {}) =>
+		path.replace(/{(\w+)}/g, (_, key) => params[key]),
 }))
 
 const T = (app, text, vars = {}) => text.replace(/{(\w+)}/g, (_, key) => vars[key])
@@ -28,9 +33,13 @@ const LINE = '[data-testid="publication-visibility-auto-depublication"]'
  * @return {Promise<object>} The wrapper.
  */
 async function mountWidget(content) {
-	axios.get.mockImplementation((url) => Promise.resolve({
-		data: url.endsWith('/visibility') ? { state: 'public', canPublish: true, canUpdate: true } : [],
-	}))
+	axios.get.mockImplementation((url) =>
+		Promise.resolve({
+			data: url.endsWith('/visibility')
+				? { state: 'public', canPublish: true, canUpdate: true }
+				: [],
+		}),
+	)
 	const wrapper = mount(PublicationVisibilityWidget, {
 		props: { objectId: 'pub-1', register: 'reg-1', schema: 'pubs', content },
 		global: {
@@ -50,12 +59,28 @@ async function mountWidget(content) {
 describe('PublicationVisibilityWidget automatic depublication', () => {
 	it('shows the coming depublication date', async () => {
 		const future = '2999-12-01T00:00:00Z'
-		const wrapper = await mountWidget({ title: 'Besluit', depublicationDate: future })
-		expect(wrapper.find(LINE).text()).toBe(`Automatic depublication on ${new Date(future).toLocaleDateString()}`)
+		const wrapper = await mountWidget({
+			title: 'Besluit',
+			depublicationDate: future,
+		})
+		expect(wrapper.find(LINE).text()).toBe(
+			`Automatic depublication on ${new Date(future).toLocaleDateString()}`,
+		)
 	})
 
 	it('says nothing for a past date or without one', async () => {
-		expect((await mountWidget({ title: 'Besluit', depublicationDate: '2000-01-01T00:00:00Z' })).find(LINE).exists()).toBe(false)
-		expect((await mountWidget({ title: 'Besluit' })).find(LINE).exists()).toBe(false)
+		expect(
+			(
+				await mountWidget({
+					title: 'Besluit',
+					depublicationDate: '2000-01-01T00:00:00Z',
+				})
+			)
+				.find(LINE)
+				.exists(),
+		).toBe(false)
+		expect((await mountWidget({ title: 'Besluit' })).find(LINE).exists()).toBe(
+			false,
+		)
 	})
 })

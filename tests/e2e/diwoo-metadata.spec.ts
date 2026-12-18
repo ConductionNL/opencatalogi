@@ -19,7 +19,9 @@
  * draft publication in it, both deleted in afterAll.
  *
  * @e2e openspec/changes/archive/2026-11-25-diwoo-metadata-on-the-publication/specs/woo-compliance/spec.md#scenario-a-woo-publication-without-a-category-is-not-made-public
+ * @e2e woo-compliance::a-woo-publication-without-a-category-is-not-made-public
  * @e2e openspec/changes/archive/2026-11-25-diwoo-metadata-on-the-publication/specs/woo-compliance/spec.md#scenario-a-draft-may-be-incomplete
+ * @e2e woo-compliance::a-draft-may-be-incomplete
  * @spec openspec/changes/archive/2026-11-25-diwoo-metadata-on-the-publication/tasks.md#4.4
  */
 import type { APIRequestContext } from '@playwright/test'
@@ -103,18 +105,15 @@ test.describe('DiWoo metadata at publish', () => {
 		if (pair === null) return
 
 		catalogSlug = `${RUN_ID}-cat`
-		const catalog = await request.post(
-			`${OR_API}/objects/publication/catalog`,
-			{
-				data: {
-					title: `DiWoo check ${RUN_ID}`,
-					summary: 'Catalogue for the DiWoo metadata e2e run',
-					slug: catalogSlug,
-					registers: [pair.register],
-					schemas: [pair.schema],
-				},
+		const catalog = await request.post(`${OR_API}/objects/publication/catalog`, {
+			data: {
+				title: `DiWoo check ${RUN_ID}`,
+				summary: 'Catalogue for the DiWoo metadata e2e run',
+				slug: catalogSlug,
+				registers: [pair.register],
+				schemas: [pair.schema],
 			},
-		)
+		})
 		expect(catalog.ok(), `seed catalogue: ${await catalog.text()}`).toBe(true)
 		catalogId = String((await catalog.json()).id)
 	})
@@ -122,7 +121,9 @@ test.describe('DiWoo metadata at publish', () => {
 	test.afterAll(async ({ request }) => {
 		if (pair !== null && draftId) {
 			await request
-				.delete(`${OR_API}/objects/${pair.register}/${pair.schema}/${draftId}`)
+				.delete(
+					`${OR_API}/objects/${pair.register}/${pair.schema}/${draftId}`,
+				)
 				.catch(() => undefined)
 		}
 		if (catalogId) {
@@ -133,7 +134,10 @@ test.describe('DiWoo metadata at publish', () => {
 	})
 
 	test('A draft may be incomplete', async ({ request }) => {
-		test.skip(pair === null, 'no Woo category declares a schema of the publication register')
+		test.skip(
+			pair === null,
+			'no Woo category declares a schema of the publication register',
+		)
 		const saved = await request.post(
 			`${OR_API}/objects/${pair!.register}/${pair!.schema}`,
 			{ data: { title } },
@@ -145,13 +149,19 @@ test.describe('DiWoo metadata at publish', () => {
 	test('A Woo publication without a category is not made public', async ({
 		request,
 	}) => {
-		test.skip(pair === null || !draftId, 'no declared schema, or the draft was not stored')
+		test.skip(
+			pair === null || !draftId,
+			'no declared schema, or the draft was not stored',
+		)
 		const now = new Date().toISOString()
 		const refused = await request.put(
 			`${OR_API}/objects/${pair!.register}/${pair!.schema}/${draftId}`,
 			{ data: { title, publicationDate: now } },
 		)
-		expect(refused.ok(), 'a public Woo publication without wooCategory is refused').toBe(false)
+		expect(
+			refused.ok(),
+			'a public Woo publication without wooCategory is refused',
+		).toBe(false)
 		expect(refusalText(await refused.text())).toContain('wooCategory')
 
 		const stored = await request.get(
@@ -159,13 +169,19 @@ test.describe('DiWoo metadata at publish', () => {
 		)
 		expect(stored.ok()).toBe(true)
 		const body = await stored.json()
-		expect(body.publicationDate ?? null, 'the publication stays unpublished').toBeNull()
+		expect(
+			body.publicationDate ?? null,
+			'the publication stays unpublished',
+		).toBeNull()
 	})
 
 	test('The editor sees wooCategory named when saving with a publication date', async ({
 		page,
 	}) => {
-		test.skip(pair === null || !draftId, 'no declared schema, or the draft was not stored')
+		test.skip(
+			pair === null || !draftId,
+			'no declared schema, or the draft was not stored',
+		)
 		await page.goto(
 			`${APP}/publications/${encodeURIComponent(catalogSlug)}?_pair=${pair!.register}-${pair!.schema}`,
 		)

@@ -250,4 +250,19 @@ class ValueListChoiceStoreTest extends TestCase {
 		$this->expectException(exception: RuntimeException::class);
 		$this->store(rows: [], schema: '')->forScheme(scheme: 'informatiecategorieen');
 	}//end testWithoutTheSchemaConfiguredTheReadFails()
+
+	/**
+	 * A stored choice without an id is merged onto but saved without a uuid, rather than with an empty one.
+	 *
+	 * @return void
+	 */
+	public function testAStoredChoiceWithoutAnIdIsSavedWithoutAUuid(): void {
+		$this->store(rows: [
+			['scheme' => 'informatiecategorieen', 'entry' => 'https://example.org/c1', 'order' => 2],
+		])->save(choice: ['explanation' => 'Nieuw', 'scheme' => 'informatiecategorieen', 'entry' => 'https://example.org/c1']);
+
+		$this->assertNull(actual: $this->saves[0]['options']->uuid);
+		$this->assertSame(expected: 2, actual: $this->saves[0]['object']['order']);
+		$this->assertSame(expected: 'Nieuw', actual: $this->saves[0]['object']['explanation']);
+	}//end testAStoredChoiceWithoutAnIdIsSavedWithoutAUuid()
 }//end class

@@ -536,6 +536,20 @@ class PublicationStateControllerTest extends TestCase {
 		$this->assertSame([], $this->transitions);
 	}
 
+	/** REQ-PLC-006: an unlist OpenRegister refuses to store answers 400 with the reason, and the flag is not reported as set. */
+	public function testAnUnlistThatCannotBeSavedIsRefused(): void {
+		$this->publication = ['id' => 'p1', 'status' => 'published', 'publicationDate' => '2026-09-01T09:00:00+00:00'];
+		$this->rights->method('mayUpdate')->willReturn(true);
+		$this->failingSchema = 'publication_schema';
+
+		$response = $this->controller->unlist('p1');
+
+		$this->assertSame(Http::STATUS_BAD_REQUEST, $response->getStatus());
+		$this->assertSame(['error' => 'not-saved', 'message' => 'The save was refused.'], $response->getData());
+		$this->assertCount(1, $this->saves);
+		$this->assertTrue($this->saves[0]['object']['unlisted']);
+	}
+
 	/** REQ-PLC-006: a caller without the update right cannot unlist. */
 	public function testUnlistWithoutTheUpdateRightIsRefused(): void {
 		$this->publication = ['id' => 'p1', 'status' => 'published'];
@@ -1089,6 +1103,19 @@ class PublicationStateControllerTest extends TestCase {
 		$this->assertTrue($this->saves[0]['rbac']);
 	}
 
+	/** REQ-PPW-003: publish again that OpenRegister refuses to save answers 400 not-saved with its message. */
+	public function testPublishAgainThatCannotBeSavedIsNotSaved(): void {
+		$this->publication = ['id' => 'p1', 'status' => 'published', 'publicationDate' => '2026-09-01T09:00:00+00:00', 'depublicationDate' => '2026-09-29T09:00:00+00:00'];
+		$this->rights->method('mayUpdate')->willReturn(true);
+		$this->failingSchema = 'publication_schema';
+
+		$response = $this->controller->publish('p1');
+
+		$this->assertSame(Http::STATUS_BAD_REQUEST, $response->getStatus());
+		$this->assertSame(['error' => 'not-saved', 'message' => 'The save was refused.'], $response->getData());
+		$this->assertCount(1, $this->saves);
+	}
+
 	/**
 	 * REQ-PPW-003 with the 25 Nov 2026 decision: publishing a withdrawn, frozen publication again first lifts the
 	 * withdrawal's freeze in OpenRegister with the editor's reason, then publishes.
@@ -1387,6 +1414,24 @@ class PublicationStateControllerTest extends TestCase {
 		$this->assertNotNull($this->fileMapper->windows[0][1]->depublished);
 	}
 
+	/** REQ-ATT-103: an OpenRegister without file publication windows withdraws the file and leaves the window as it was. */
+	public function testAFileMapperWithoutWindowsWithdrawsTheFileOnly(): void {
+		$this->publication = ['id' => 'p1', 'status' => 'published', 'publicationDate' => '2026-09-01T09:00:00+00:00'];
+		$this->rights->method('mayUpdate')->willReturn(true);
+		$this->withParams(['reason' => 'Bevat een woonadres']);
+		$this->fileMapper = new class {
+			public function findByFileIds(array $fileIds): array {
+				return [];
+			}
+		};
+
+		$response = $this->controller->withdrawFile('p1', '4711');
+
+		$this->assertSame(Http::STATUS_OK, $response->getStatus(), json_encode($response->getData()));
+		$this->assertSame([4711], $this->fileService->unpublished);
+		$this->assertSame('Bevat een woonadres', $this->saves[0]['object']['reason']);
+	}
+
 	/** REQ-ATT-103: a file the share removal cannot find on this publication keeps its window. */
 	public function testAFileNotOnThePublicationKeepsItsWindow(): void {
 		$this->publication = ['id' => 'p1', 'status' => 'published', 'publicationDate' => '2026-09-01T09:00:00+00:00'];
@@ -1574,6 +1619,25 @@ class PublicationStateControllerTest extends TestCase {
 		$this->assertSame([], $this->saves);
 	}
 
+	/**
+	 * REQ-ATT-104: a put-back whose record cannot be stored says so with 503,
+	 * after the file is already shared again.
+	 *
+	 * @return void
+	 */
+	public function testARepublicationThatCannotBeStoredAnswers503(): void {
+		$this->publication = ['id' => 'p1', 'status' => 'published', 'publicationDate' => '2026-09-01T09:00:00+00:00'];
+		$this->rights->method('mayUpdate')->willReturn(true);
+		$this->withParams(params: ['reason' => 'Woonadres is weggelakt']);
+		$this->failingSchema = 'depublication_schema';
+
+		$response = $this->controller->republishFile(id: 'p1', fileId: '4711');
+
+		$this->assertSame(expected: Http::STATUS_SERVICE_UNAVAILABLE, actual: $response->getStatus());
+		$this->assertSame(expected: 'republication-unstored', actual: $response->getData()['error']);
+		$this->assertSame(expected: [4711], actual: $this->fileService->published);
+	}
+
 	/** REQ-ATT-104: the republish route is a POST beside the withdraw route, with a numeric file id. */
 	public function testTheRepublishRouteIsAPost(): void {
 		$routes = require __DIR__ . '/../../../appinfo/routes.php';
@@ -1657,7 +1721,7 @@ class PublicationStateControllerTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/hermiq-ai-tooling/specs/mcp-tool-surface/spec.md#requirement-every-write-runs-the-existing-rbacd-path-as-the-granting-user-req-008
+	 * @spec openspec/changes/archive/2026-12-06-hermiq-ai-tooling/specs/mcp-tool-surface/spec.md#requirement-every-write-runs-the-existing-rbacd-path-as-the-granting-user-req-008
 	 */
 	public function testTheAgentAndThePublishButtonRefuseTheSameUserAlike(): void {
 		$mayUpdate = true;

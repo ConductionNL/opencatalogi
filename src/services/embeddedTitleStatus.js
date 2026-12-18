@@ -20,18 +20,29 @@ import { translate as t } from '@nextcloud/l10n'
  * @spec openspec/changes/archive/2026-11-29-published-file-carries-its-facts/tasks.md#task-2.3
  */
 export function embeddedTitleLabel(outcome) {
-	const status = outcome && typeof outcome === 'object' ? String(outcome.status || '') : ''
+	const status =
+		outcome && typeof outcome === 'object' ? String(outcome.status || '') : ''
 	if (status === 'written') {
 		return t('opencatalogi', 'Title written into the file')
 	}
 	const reasons = {
 		signed: t('opencatalogi', 'Title not written: the file is signed'),
 		encrypted: t('opencatalogi', 'Title not written: the file is encrypted'),
-		unparseable: t('opencatalogi', 'Title not written: the file could not be read'),
-		'unsupported-type': t('opencatalogi', 'Title not written: this file type has no title'),
-		verifier: t('opencatalogi', 'Title not written: the redaction check did not pass'),
+		unparseable: t(
+			'opencatalogi',
+			'Title not written: the file could not be read',
+		),
+		'unsupported-type': t(
+			'opencatalogi',
+			'Title not written: this file type has no title',
+		),
+		verifier: t(
+			'opencatalogi',
+			'Title not written: the redaction check did not pass',
+		),
 	}
-	const reason = outcome && typeof outcome === 'object' ? String(outcome.reason || '') : ''
+	const reason =
+		outcome && typeof outcome === 'object' ? String(outcome.reason || '') : ''
 
 	return reasons[reason] ?? t('opencatalogi', 'Title not written')
 }
@@ -45,9 +56,12 @@ export function embeddedTitleLabel(outcome) {
  * @spec openspec/changes/archive/2026-11-29-published-file-carries-its-facts/tasks.md#task-2.3
  */
 export function embeddedTitleRows(wooPublication) {
-	const outcomes = wooPublication && typeof wooPublication.embeddedTitles === 'object' && !Array.isArray(wooPublication.embeddedTitles)
-		? wooPublication.embeddedTitles
-		: {}
+	const outcomes =
+		wooPublication
+		&& typeof wooPublication.embeddedTitles === 'object'
+		&& !Array.isArray(wooPublication.embeddedTitles)
+			? wooPublication.embeddedTitles
+			: {}
 
 	return Object.keys(outcomes)
 		.sort((a, b) => a.localeCompare(b))

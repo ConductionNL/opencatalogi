@@ -3,18 +3,23 @@
   - SPDX-License-Identifier: EUPL-1.2
 -->
 <template>
-	<NcModal
+	<CnDialog
 		v-if="open"
-		:name="view ? t('opencatalogi', 'Edit view') : t('opencatalogi', 'Show on the public page')"
-		labelId="dataset-view-dialog"
+		size="normal"
+		:name="
+			view
+				? t('opencatalogi', 'Edit view')
+				: t('opencatalogi', 'Show on the public page')
+		"
 		data-testid="dataset-view-dialog"
-		@close="$emit('close')">
+		@closing="$emit('close')">
 		<form class="dataset-view" @submit.prevent="save">
-			<h2 id="dataset-view-dialog" class="dataset-view__heading">
-				{{ view ? t('opencatalogi', 'Edit view') : t('opencatalogi', 'Show on the public page') }}
-			</h2>
 			<p class="dataset-view__table">
-				{{ t('opencatalogi', 'Table: {title}', { title: table.title || table.id }) }}
+				{{
+					t('opencatalogi', 'Table: {title}', {
+						title: table.title || table.id,
+					})
+				}}
 			</p>
 
 			<NcSelect
@@ -76,10 +81,7 @@
 					data-testid="dataset-view-label" />
 			</template>
 
-			<NcNoteCard
-				v-if="error"
-				type="error"
-				data-testid="dataset-view-error">
+			<NcNoteCard v-if="error" type="error" data-testid="dataset-view-error">
 				{{ error }}
 			</NcNoteCard>
 
@@ -99,15 +101,23 @@
 					{{ truncatedSentence }}
 				</NcNoteCard>
 				<p v-if="preview.skipped">
-					{{ t('opencatalogi', 'Rows left off the map without usable coordinates: {count}', { count: preview.skipped }) }}
+					{{
+						t(
+							'opencatalogi',
+							'Rows left off the map without usable coordinates: {count}',
+							{ count: preview.skipped },
+						)
+					}}
 				</p>
 			</section>
 
 			<div class="dataset-view__actions">
-				<NcButton
-					:disabled="busy"
-					@click="$emit('close')">
-					{{ preview ? t('opencatalogi', 'Close') : t('opencatalogi', 'Cancel') }}
+				<NcButton :disabled="busy" @click="$emit('close')">
+					{{
+						preview
+							? t('opencatalogi', 'Close')
+							: t('opencatalogi', 'Cancel')
+					}}
 				</NcButton>
 				<NcButton
 					type="submit"
@@ -118,14 +128,24 @@
 				</NcButton>
 			</div>
 		</form>
-	</NcModal>
+	</CnDialog>
 </template>
 
 <script>
+import { CnDialog } from '@conduction/nextcloud-vue'
 import axios from '@nextcloud/axios'
 import { generateUrl } from '@nextcloud/router'
-import { NcButton, NcModal, NcNoteCard, NcSelect, NcTextField } from '@nextcloud/vue'
-import { AGGREGATES, columnNames, missingField, numericColumns, previewFigures, VIEW_KINDS, viewForm, viewPayload } from '../services/datasetViews.js'
+import { NcButton, NcNoteCard, NcSelect, NcTextField } from '@nextcloud/vue'
+import {
+	AGGREGATES,
+	columnNames,
+	missingField,
+	numericColumns,
+	previewFigures,
+	VIEW_KINDS,
+	viewForm,
+	viewPayload,
+} from '../services/datasetViews.js'
 
 /**
  * Add or change one view of a published table (REQ-DSV-001): the kind, the
@@ -137,7 +157,7 @@ import { AGGREGATES, columnNames, missingField, numericColumns, previewFigures, 
  */
 export default {
 	name: 'DatasetViewDialog',
-	components: { NcButton, NcModal, NcNoteCard, NcSelect, NcTextField },
+	components: { CnDialog, NcButton, NcNoteCard, NcSelect, NcTextField },
 
 	props: {
 		open: { type: Boolean, default: false },
@@ -192,7 +212,10 @@ export default {
 		kindOption: {
 			/** @spec exclude presentational: the chosen kind as an option. */
 			get() {
-				return this.kindOptions.find((option) => option.id === this.form.kind) || null
+				return (
+					this.kindOptions.find((option) => option.id === this.form.kind)
+					|| null
+				)
 			},
 
 			/**
@@ -217,7 +240,11 @@ export default {
 		aggregateOption: {
 			/** @spec exclude presentational: the chosen aggregate as an option. */
 			get() {
-				return this.aggregateOptions.find((option) => option.id === this.form.aggregate) || null
+				return (
+					this.aggregateOptions.find(
+						(option) => option.id === this.form.aggregate,
+					) || null
+				)
 			},
 
 			/**
@@ -233,20 +260,34 @@ export default {
 		previewSentence() {
 			const count = this.preview.count
 			if (this.form.kind === 'map') {
-				return this.t('opencatalogi', 'Points on the map: {count}', { count })
+				return this.t('opencatalogi', 'Points on the map: {count}', {
+					count,
+				})
 			}
 			if (this.isChart) {
-				return this.t('opencatalogi', 'Groups in the chart: {count}', { count })
+				return this.t('opencatalogi', 'Groups in the chart: {count}', {
+					count,
+				})
 			}
-			return this.t('opencatalogi', 'Rows on the first page: {count} of {total}', { count, total: this.preview.total })
+			return this.t(
+				'opencatalogi',
+				'Rows on the first page: {count} of {total}',
+				{ count, total: this.preview.total },
+			)
 		},
 
 		/** @spec exclude presentational: the truncation warning in words. */
 		truncatedSentence() {
 			if (this.form.kind === 'map') {
-				return this.t('opencatalogi', 'The table has more points than a map shows; readers see the first 5,000.')
+				return this.t(
+					'opencatalogi',
+					'The table has more points than a map shows; readers see the first 5,000.',
+				)
 			}
-			return this.t('opencatalogi', 'The column has more values than a chart shows; readers see the first 200 groups.')
+			return this.t(
+				'opencatalogi',
+				'The column has more values than a chart shows; readers see the first 200 groups.',
+			)
 		},
 	},
 
@@ -281,7 +322,10 @@ export default {
 				columns: this.t('opencatalogi', 'Choose at least one column.'),
 				x: this.t('opencatalogi', 'Choose the column to group by.'),
 				y: this.t('opencatalogi', 'Choose the numeric column to combine.'),
-				coordinates: this.t('opencatalogi', 'Choose the latitude and longitude columns.'),
+				coordinates: this.t(
+					'opencatalogi',
+					'Choose the latitude and longitude columns.',
+				),
 			}
 			return sentences[missing]
 		},
@@ -302,9 +346,14 @@ export default {
 			this.error = ''
 			this.preview = null
 			try {
-				const position = this.savedId ? (this.view?.position ?? null) : this.position
+				const position = this.savedId
+					? (this.view?.position ?? null)
+					: this.position
 				const { data } = await axios.post(
-					generateUrl('/apps/opencatalogi/api/publications/{id}/tables/{tableId}/views', { id: this.publicationId, tableId: this.table.id }),
+					generateUrl(
+						'/apps/opencatalogi/api/publications/{id}/tables/{tableId}/views',
+						{ id: this.publicationId, tableId: this.table.id },
+					),
 					viewPayload(this.form, { viewId: this.savedId, position }),
 				)
 				this.savedId = String(data.id || this.savedId)
@@ -329,10 +378,17 @@ export default {
 				return
 			}
 			try {
-				const { data } = await axios.get(generateUrl(
-					'/apps/opencatalogi/api/{catalogSlug}/{publicationId}/tables/{tableId}/views/{viewId}/data',
-					{ catalogSlug: this.catalogSlug, publicationId: this.publicationId, tableId: this.table.id, viewId: this.savedId },
-				))
+				const { data } = await axios.get(
+					generateUrl(
+						'/apps/opencatalogi/api/{catalogSlug}/{publicationId}/tables/{tableId}/views/{viewId}/data',
+						{
+							catalogSlug: this.catalogSlug,
+							publicationId: this.publicationId,
+							tableId: this.table.id,
+							viewId: this.savedId,
+						},
+					),
+				)
 				this.preview = previewFigures(this.form.kind, data)
 			} catch {
 				this.preview = null
@@ -368,7 +424,6 @@ export default {
 	padding: 16px;
 }
 
-.dataset-view__heading,
 .dataset-view__table,
 .dataset-view__preview-heading {
 	margin: 0;

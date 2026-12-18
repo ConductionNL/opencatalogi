@@ -42,8 +42,10 @@ use OCA\OpenCatalogi\Contract\AttachmentReadingOverviewInterface;
 use OCA\OpenCatalogi\Contract\AttachmentReadingQueueInterface;
 use OCA\OpenCatalogi\Contract\AttachmentReadingStoreInterface;
 use OCA\OpenCatalogi\Contract\MetadataRuleSuggesterInterface;
+use OCA\OpenCatalogi\Contract\HermiqUploadSuggesterInterface;
 use OCA\OpenCatalogi\Contract\MetadataSuggestionStoreInterface;
 use OCA\OpenCatalogi\Contract\MetadataSuggestionDecisionsInterface;
+use OCA\OpenCatalogi\Service\MetadataSuggestion\HermiqUploadSuggestions;
 use OCA\OpenCatalogi\Service\MetadataSuggestion\MetadataSuggestionDecisions;
 use OCA\OpenCatalogi\Contract\SingleLawfulValueInterface;
 use OCA\OpenCatalogi\Service\MetadataSuggestion\MetadataSuggestionService;
@@ -87,9 +89,8 @@ use OCA\OpenCatalogi\Contract\EventServiceInterface;
 use OCA\OpenCatalogi\Contract\FeedConsumerServiceInterface;
 use OCA\OpenCatalogi\Contract\HarvesterReadinessServiceInterface;
 use OCA\OpenCatalogi\Contract\IndexRegistrationServiceInterface;
+use OCA\OpenCatalogi\Contract\CategorySchemaDeclarationsInterface;
 use OCA\OpenCatalogi\Contract\InformationCategoryRegistryInterface;
-use OCA\OpenCatalogi\Contract\InformationRequestIntakeInterface;
-use OCA\OpenCatalogi\Contract\InformationRequestServiceInterface;
 use OCA\OpenCatalogi\Contract\InformationRequestStoreInterface;
 use OCA\OpenCatalogi\Contract\HandoverStateInterface;
 use OCA\OpenCatalogi\Contract\IntakeForwardInterface;
@@ -123,7 +124,6 @@ use OCA\OpenCatalogi\Contract\SettingsServiceInterface;
 use OCA\OpenCatalogi\Contract\SitemapServiceInterface;
 use OCA\OpenCatalogi\Contract\StandardsVersionServiceInterface;
 use OCA\OpenCatalogi\Contract\StatusPageServiceInterface;
-use OCA\OpenCatalogi\Contract\StatutoryTermInterface;
 use OCA\OpenCatalogi\Contract\TransparencyWorkflowServiceInterface;
 use OCA\OpenCatalogi\Contract\UnpublishedOverviewServiceInterface;
 use OCA\OpenCatalogi\Contract\UsageCounterServiceInterface;
@@ -170,12 +170,9 @@ use OCA\OpenCatalogi\Service\Publication\PublishedCollectionsService;
 use OCA\OpenCatalogi\Service\Publication\PublishedRecordView;
 use OCA\OpenCatalogi\Service\Publication\PublicationVersionService;
 use OCA\OpenCatalogi\Service\Withheld\WithheldFromPublication;
-use OCA\OpenCatalogi\Service\Disclosure\StatutoryTerm;
 use OCA\OpenCatalogi\Service\ValueList\CuratedCategoryRegistry;
 use OCA\OpenCatalogi\Service\ValueList\CuratedDocumentTypes;
 use OCA\OpenCatalogi\Service\ValueList\CuratedHandlingTypes;
-use OCA\OpenCatalogi\Service\Disclosure\WooRequestIntake;
-use OCA\OpenCatalogi\Service\Disclosure\WooRequestService;
 use OCA\OpenCatalogi\Service\Disclosure\WooRequestStore;
 use OCA\OpenCatalogi\Service\Publication\PlainLanguageDrafter;
 use OCA\OpenCatalogi\Service\Publication\PlainSummaryProvenance;
@@ -189,6 +186,11 @@ use OCA\OpenCatalogi\Contract\AgentWithdrawalInterface;
 use OCA\OpenCatalogi\Service\Publication\AgentWithdrawal;
 use OCA\OpenCatalogi\Service\Vocabulary\ValueListRefresh;
 use OCA\OpenCatalogi\Service\Vocabulary\OpenRegisterVocabulary;
+use OCA\OpenCatalogi\Contract\VisitorLanguageInterface;
+use OCA\OpenCatalogi\Contract\EmptyValuePrunerInterface;
+use OCA\OpenCatalogi\Contract\InventarislijstInterface;
+use OCA\OpenCatalogi\Contract\PublishedTableListingInterface;
+use OCA\OpenCatalogi\Service\Table\PublishedTableListing;
 
 /**
  * The interfaces callers in other components depend on, bound to their implementation.
@@ -242,7 +244,6 @@ final class ServiceBindings {
 		OoapiServiceInterface::class => OoapiService::class,
 		QualityServiceInterface::class => QualityService::class,
 		DcatSerializerInterface::class => DcatSerializer::class,
-		StatutoryTermInterface::class => StatutoryTerm::class,
 		CitizenCollectionServiceInterface::class => CitizenCollectionService::class,
 		PublicationRuleServiceInterface::class => PublicationRuleService::class,
 		CommentPeriodServiceInterface::class => CommentPeriodService::class,
@@ -256,12 +257,12 @@ final class ServiceBindings {
 		AttachmentMigrationServiceInterface::class => AttachmentMigrationService::class,
 		ServiceCatalogueServiceInterface::class => ServiceCatalogueService::class,
 		InformationCategoryRegistryInterface::class => CuratedCategoryRegistry::class,
+		CategorySchemaDeclarationsInterface::class => CuratedCategoryRegistry::class,
 		DocumentTypeVocabularyInterface::class => TooiVocabularyService::class,
 		CuratedDocumentTypesInterface::class => CuratedDocumentTypes::class,
 		CuratedHandlingTypesInterface::class => CuratedHandlingTypes::class,
 		DiwooCompletenessInterface::class => SitemapDocumentMapper::class,
 		CmsMigrationServiceInterface::class => CmsMigrationService::class,
-		InformationRequestServiceInterface::class => WooRequestService::class,
 		StandardsVersionServiceInterface::class => StandardsVersionService::class,
 		CaseTypeCatalogueServiceInterface::class => CaseTypeCatalogueService::class,
 		IndexRegistrationServiceInterface::class => WooRegistrationService::class,
@@ -283,7 +284,6 @@ final class ServiceBindings {
 		StatusPageServiceInterface::class => StatusPageService::class,
 		AtomFeedServiceInterface::class => AtomFeedService::class,
 		CatalogueFeedReaderInterface::class => CatalogueFeedReader::class,
-		InformationRequestIntakeInterface::class => WooRequestIntake::class,
 		PublicationStateServiceInterface::class => PublicationStateService::class,
 		DraftPurgeServiceInterface::class => DraftPurgeService::class,
 		CollectionShareServiceInterface::class => CollectionShareService::class,
@@ -302,6 +302,7 @@ final class ServiceBindings {
 		AttachmentReadingStoreInterface::class => AttachmentReadingStore::class,
 		AttachmentReadingOverviewInterface::class => AttachmentReadingOverview::class,
 		MetadataRuleSuggesterInterface::class => MetadataSuggestionService::class,
+		HermiqUploadSuggesterInterface::class => HermiqUploadSuggestions::class,
 		MetadataSuggestionStoreInterface::class => MetadataSuggestionStore::class,
 		MetadataSuggestionDecisionsInterface::class => MetadataSuggestionDecisions::class,
 		SingleLawfulValueInterface::class => SingleLawfulValue::class,
@@ -312,5 +313,10 @@ final class ServiceBindings {
 		PublicationRightsInterface::class => PublicationRights::class,
 		InstanceModeInterface::class => InstanceMode::class,
 		BatchReviewInterface::class => BatchReview::class,
+		VisitorLanguageInterface::class => VisitorLanguage::class,
+		EmptyValuePrunerInterface::class => EmptyValuePruner::class,
+		// Built by their services and handed out by getInventarislijst() and getListing(), never injected.
+		InventarislijstInterface::class => Inventarislijst::class,
+		PublishedTableListingInterface::class => PublishedTableListing::class,
 	];
 }//end class

@@ -53,8 +53,8 @@ class MiddlewareRegistrar {
 		// Staging closes every public route to anonymous callers (instance-staging-mode REQ-STG-003).
 		$context->registerMiddleware(StagingMiddleware::class);
 
-		// The Woo request routes once dossiq handles them: 404 without dossiq,
-		// 410 on a change once they are read-only (REQ-WHD-004, REQ-WHD-005).
-		$context->registerMiddleware(HandoverMiddleware::class);
+		// Nextcloud range-checks every int parameter named `limit` (1..500) before
+		// the controller runs; out of range is a 400, not a bare 500 page.
+		$context->registerMiddleware(ParameterRangeMiddleware::class);
 	}//end register()
 }//end class

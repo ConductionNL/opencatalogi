@@ -56,7 +56,7 @@ class WooReadinessControllerTest extends TestCase {
 	/**
 	 * The report answer carries the hand-over state, whether or not a readiness check ran.
 	 *
-	 * @spec openspec/changes/woo-request-intake-hands-over-to-dossiq/tasks.md#task-3.2
+	 * @spec openspec/changes/archive/2026-12-07-woo-request-intake-hands-over-to-dossiq/tasks.md#task-3.2
 	 */
 	public function testReportCarriesTheWooRequestHandover(): void {
 		$this->wooReadinessService->method('getPersistedReport')->willReturn(null);

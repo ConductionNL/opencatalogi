@@ -3,7 +3,7 @@
   - SPDX-License-Identifier: EUPL-1.2
 -->
 <template>
-	<NcDialog
+	<CnDialog
 		:open="open"
 		:name="name"
 		@update:open="(value) => !value && $emit('close')">
@@ -34,11 +34,12 @@
 				{{ confirmLabel }}
 			</NcButton>
 		</template>
-	</NcDialog>
+	</CnDialog>
 </template>
 
 <script>
-import { NcButton, NcDialog, NcLoadingIcon, NcTextArea } from '@nextcloud/vue'
+import { CnDialog } from '@conduction/nextcloud-vue'
+import { NcButton, NcLoadingIcon, NcTextArea } from '@nextcloud/vue'
 
 /**
  * Asks for the reason of one move on a publication, and hands the trimmed
@@ -51,7 +52,7 @@ import { NcButton, NcDialog, NcLoadingIcon, NcTextArea } from '@nextcloud/vue'
  */
 export default {
 	name: 'ReasonDialog',
-	components: { NcButton, NcDialog, NcLoadingIcon, NcTextArea },
+	components: { NcButton, CnDialog, NcLoadingIcon, NcTextArea },
 
 	props: {
 		open: { type: Boolean, default: false },

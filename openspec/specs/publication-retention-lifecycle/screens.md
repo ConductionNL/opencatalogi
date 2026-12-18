@@ -1,11 +1,11 @@
 # Screens
 
-- OcBewaartermijnen https://identity.conduction.nl/screens/board?id=opencatalogi/OcBewaartermijnen
+- OcRetentionPeriods https://identity.conduction.nl/screens/board?id=opencatalogi/OcRetentionPeriods
 - OcDashboard https://identity.conduction.nl/screens/board?id=opencatalogi/OcDashboard
-- OcTermijnVerlengen https://identity.conduction.nl/screens/board?id=opencatalogi/OcTermijnVerlengen
-- OcCatalogus https://identity.conduction.nl/screens/board?id=opencatalogi/OcCatalogus
-- OcRapportPublicaties https://identity.conduction.nl/screens/board?id=opencatalogi/OcRapportPublicaties
-- OcNieuwePublicatie https://identity.conduction.nl/screens/board?id=opencatalogi/OcNieuwePublicatie
-- OcPublicatie https://identity.conduction.nl/screens/board?id=opencatalogi/OcPublicatie
-- OcPublicatieBewerken https://identity.conduction.nl/screens/board?id=opencatalogi/OcPublicatieBewerken
-- OcRapporten https://identity.conduction.nl/screens/board?id=opencatalogi/OcRapporten
+- OcExtendRetention https://identity.conduction.nl/screens/board?id=opencatalogi/OcExtendRetention
+- OcCatalogue https://identity.conduction.nl/screens/board?id=opencatalogi/OcCatalogue
+- OcReportPublications https://identity.conduction.nl/screens/board?id=opencatalogi/OcReportPublications
+- OcNewPublication https://identity.conduction.nl/screens/board?id=opencatalogi/OcNewPublication
+- OcPublication https://identity.conduction.nl/screens/board?id=opencatalogi/OcPublication
+- OcEditPublication https://identity.conduction.nl/screens/board?id=opencatalogi/OcEditPublication
+- OcReports https://identity.conduction.nl/screens/board?id=opencatalogi/OcReports

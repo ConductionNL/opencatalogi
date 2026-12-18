@@ -15,7 +15,8 @@ describe('focusFirstTab', () => {
 	})
 
 	it('focuses the first tab of the last open dialog', () => {
-		document.body.innerHTML = '<div role="dialog"><button role="tab">Other</button></div>'
+		document.body.innerHTML =
+			'<div role="dialog"><button role="tab">Other</button></div>'
 			+ '<div role="dialog"><button role="tab" id="first">Properties</button><button role="tab">Files</button></div>'
 		expect(focusFirstTab(document)).toBe(true)
 		expect(document.activeElement.id).toBe('first')

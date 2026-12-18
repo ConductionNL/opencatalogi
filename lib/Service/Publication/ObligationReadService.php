@@ -98,7 +98,7 @@ class ObligationReadService implements ObligationReadServiceInterface {
 		$sources = $this->loadSources();
 		$overview = $this->overview->assemble(sources: $sources, obligationsBySource: $this->answersOf(sources: $sources), now: $moment);
 
-		return $this->summarise(overview: $overview, sources: $sources, now: $moment);
+		return $this->summarise(overview: $overview, context: ['sources' => $sources, 'now' => $moment]);
 	}//end read()
 
 	/**
@@ -159,12 +159,13 @@ class ObligationReadService implements ObligationReadServiceInterface {
 	 * Add the totals and the per-source rows the page shows.
 	 *
 	 * @param array<string, mixed> $overview The assembled overview.
-	 * @param array<int, array<string, mixed>> $sources The registered sources.
-	 * @param DateTimeImmutable $now The moment.
+	 * @param array{sources: array<int, array<string, mixed>>, now: DateTimeImmutable} $context The registered sources and the moment.
 	 *
 	 * @return array<string, mixed> The overview with its summaries.
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#1-unit-interfacing-445---486
 	 */
-	private function summarise(array $overview, array $sources, DateTimeImmutable $now): array {
+	private function summarise(array $overview, array $context): array {
+		['sources' => $sources, 'now' => $now] = $context;
 		$obligations = $overview['obligations'];
 		$bySource = $this->outstandingBySource(obligations: $obligations, sources: $sources);
 
@@ -350,6 +351,7 @@ class ObligationReadService implements ObligationReadServiceInterface {
 	 * @return array<int, array<string, mixed>> The sources; none when the schema is not configured.
 	 *
 	 * @throws RuntimeException When OpenRegister cannot be asked.
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
 	 */
 	private function loadSources(): array {
 		$register = $this->config->getValueString('opencatalogi', 'publication_register', '');
@@ -362,27 +364,36 @@ class ObligationReadService implements ObligationReadServiceInterface {
 			throw new RuntimeException('The obligation sources could not be read: OpenRegister is not installed');
 		}
 
+		$sources = [];
+		foreach (($this->searchSources(self: ['register' => $register, 'schema' => $schema])['results'] ?? []) as $object) {
+			$sources[] = $this->asArray(object: $object);
+		}
+
+		return $sources;
+	}//end loadSources()
+
+	/**
+	 * Search the obligation sources in their register and schema.
+	 *
+	 * @param array{register: string, schema: string} $self The register and schema.
+	 *
+	 * @return array<string, mixed> The search answer.
+	 *
+	 * @throws RuntimeException When OpenRegister cannot answer.
+	 *
+	 * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md#task-3.2
+	 */
+	private function searchSources(array $self): array {
 		try {
-			$objectService = $this->container->get('OCA\OpenRegister\Service\ObjectService');
-			$result = $objectService->searchObjectsPaginated(
-				query: [
-					'@self' => ['register' => $register, 'schema' => $schema],
-					'_limit' => 200,
-				],
+			return $this->container->get('OCA\OpenRegister\Service\ObjectService')->searchObjectsPaginated(
+				query: ['@self' => $self, '_limit' => 200],
 				_rbac: false,
 				_multitenancy: false
 			);
 		} catch (\Throwable $e) {
 			throw new RuntimeException('The obligation sources could not be read: ' . $e->getMessage(), 0, $e);
 		}
-
-		$sources = [];
-		foreach (($result['results'] ?? []) as $object) {
-			$sources[] = $this->asArray(object: $object);
-		}
-
-		return $sources;
-	}//end loadSources()
+	}//end searchSources()
 
 	/**
 	 * An OpenRegister object as a flat array of its properties.

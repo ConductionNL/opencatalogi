@@ -3081,4 +3081,117 @@ class SitemapServiceTest extends TestCase {
 				->willReturn($objectService);
 		}
 	}
+
+
+	/**
+	 * The service again, over a container that answers these ids itself and the test's container otherwise.
+	 *
+	 * @param array<string, \Closure(): mixed> $overrides What the container answers per id.
+	 *
+	 * @return SitemapService
+	 */
+	private function serviceOverridingContainer(array $overrides): SitemapService {
+		$container = new class($this->container, $overrides) implements ContainerInterface {
+			/**
+			 * @param ContainerInterface $inner The test's container.
+			 * @param array<string, \Closure(): mixed> $overrides The answers per id.
+			 */
+			public function __construct(private ContainerInterface $inner, private array $overrides) {
+			}
+
+			public function get(string $id): mixed {
+				if (isset($this->overrides[$id]) === true) {
+					return ($this->overrides[$id])();
+				}
+
+				return $this->inner->get($id);
+			}
+
+			public function has(string $id): bool {
+				return true;
+			}
+		};
+		$instance = new InstanceSettings($this->urlGenerator, $this->config);
+
+		return new SitemapService(
+			new OpenRegisterLookup($container, $this->appManager),
+			$this->settingsService,
+			$instance,
+			new \OCA\OpenCatalogi\Service\SitemapDocumentMapper(
+				\Unit\Support\RecordedTooiRegister::service(),
+				$this->wooCategories,
+				new OpenRegisterLookup($container, $this->appManager),
+				\OCA\OpenCatalogi\Tests\Unit\Service\Support\FileFactsByExtension::make($this),
+				$instance
+			),
+			$this->queryService,
+			$this->wooCategories
+		);
+	}
+
+	/**
+	 * REQ-WNO-003: the register side of an empty category counts nothing.
+	 */
+	public function testTheRegisterSideOfAnEmptyCategoryIsEmpty(): void {
+		$this->storedValuesPage([]);
+
+		$this->assertSame(['publications' => 0, 'locations' => []], $this->service->publicDocumentLocations('woo', 'sitemapindex-diwoo-infocat012.xml'));
+	}
+
+	/**
+	 * REQ-WNO-003: without an object service the register side cannot be read.
+	 */
+	public function testTheRegisterSideNeedsTheObjectService(): void {
+		$this->appManager->method('getInstalledApps')->willReturn(['openregister']);
+		$service = $this->serviceOverridingContainer(['OCA\OpenRegister\Service\ObjectService' => static fn () => null]);
+
+		$this->expectException(RuntimeException::class);
+		$this->expectExceptionMessage('OpenRegister is not available');
+		$service->publicDocumentLocations('woo', 'sitemapindex-diwoo-infocat012.xml');
+	}
+
+	/**
+	 * REQ-PBR-002: when the document references cannot be resolved the files are listed as they are.
+	 */
+	public function testUnresolvableReferencesLeaveTheFilesAsTheyAre(): void {
+		$queries = [];
+		$this->wireCategoryCatalog([], ['sch-pub'], static fn (array $query): array => [['id' => 'besluit', 'wooCategory' => 'infocat012', 'creationDate' => '2026-09-30']], $queries);
+		$service = $this->serviceOverridingContainer([
+			\OCA\OpenCatalogi\Service\DocumentReferences::class => static fn () => throw new RuntimeException('references unavailable'),
+		]);
+
+		$this->assertSame(
+			['publications' => 1, 'locations' => ['https://example.com/besluit.pdf']],
+			$service->publicDocumentLocations('woo', 'sitemapindex-diwoo-infocat012.xml')
+		);
+	}
+
+	/**
+	 * REQ-PBR-003: the DiWoo validation report lists a reference whose last check found no answer.
+	 */
+	public function testTheValidationReportListsAnUnreachableReference(): void {
+		$queries = [];
+		$this->wireCategoryCatalog([], ['sch-pub'], static fn (array $query): array => [['id' => 'besluit', 'wooCategory' => 'infocat012', 'creationDate' => '2026-09-30']], $queries);
+		$gone = (new \OCA\OpenCatalogi\Service\DocumentReferenceMapper())->asFileEntry(
+			reference: ['url' => 'https://dms.example/gone.pdf', 'title' => 'Gone', 'format' => 'pdf', 'reachable' => false, 'lastStatus' => 404, 'lastCheckedAt' => '2026-11-13T03:00:00+00:00']
+		);
+		$references = $this->createMock(\OCA\OpenCatalogi\Service\DocumentReferences::class);
+		$references->method('appendTo')->willReturnCallback(static fn (array $files, string $publicationId): array => array_merge($files, [$gone]));
+		$service = $this->serviceOverridingContainer([\OCA\OpenCatalogi\Service\DocumentReferences::class => static fn () => $references]);
+
+		$report = $service->validateDiwooOutput('woo', 'sitemapindex-diwoo-infocat012.xml');
+
+		$this->assertSame(
+			[['publication' => 'besluit', 'title' => 'Gone', 'url' => 'https://dms.example/gone.pdf', 'lastStatus' => 404, 'lastCheckedAt' => '2026-11-13T03:00:00+00:00']],
+			$report['unreachableReferences']
+		);
+	}
+
+	/**
+	 * A register schema entry that is not an array names no schema, and an unresolved schema is dropped by the guard.
+	 */
+	public function testAnUnreadableSchemaEntryAndAnUnresolvedSchema(): void {
+		$this->assertNull($this->getPrivateMethod('wantedSchemaId')->invoke(null, 'besluit', ['besluit']));
+		$this->assertTrue($this->getPrivateMethod('isDroppedByReadRuleGuard')->invoke($this->service, null));
+	}
 }

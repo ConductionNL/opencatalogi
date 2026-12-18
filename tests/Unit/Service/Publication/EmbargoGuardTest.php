@@ -161,6 +161,18 @@ final class EmbargoGuardTest extends TestCase {
 	}//end testAnUnreadableDateFailsClosed()
 
 	/**
+	 * A stored date that is not text at all (a number) also fails closed, without an embargo moment.
+	 *
+	 * @return void
+	 */
+	public function testANonTextStoredDateFailsClosed(): void {
+		$refusal = $this->check(guard: $this->guard(), old: 1764000000, new: self::NOW);
+
+		self::assertSame(expected: 'embargo-holds', actual: $refusal['code']);
+		self::assertNull(actual: $refusal['embargoUntil']);
+	}//end testANonTextStoredDateFailsClosed()
+
+	/**
 	 * A caller in a lift group may move the date earlier; the default group is admin.
 	 *
 	 * @return void

@@ -103,6 +103,13 @@ class DraftPurgeServiceTest extends TestCase {
 	private int $failingFile = 0;
 
 	/**
+	 * The file id whose removal throws, 0 for none.
+	 *
+	 * @var int
+	 */
+	private int $throwingFile = 0;
+
+	/**
 	 * string> Every removal, in order, as `kind:id`.
 	 *
 	 * @var array<int,
@@ -384,6 +391,10 @@ class DraftPurgeServiceTest extends TestCase {
 			 * @return bool
 			 */
 			public function deleteFile(int $file, ?object $object = null): bool {
+				if ($file === $this->test->throwingFile()) {
+					throw new RuntimeException('file store down');
+				}
+
 				return $this->test->recordRemoval(entry: 'file:' . $file, fails: $this->test->fileFails(id: $file));
 			}
 		};
@@ -557,6 +568,22 @@ class DraftPurgeServiceTest extends TestCase {
 		$this->assertSame(expected: DraftPurgeRefusedException::PUBLISHED_IN_TRAIL, actual: $refusal->reason);
 		$this->assertSame(expected: '2026-10-20T10:00:00+00:00', actual: $refusal->evidence, message: 'The refusal names the earlier release.');
 	}//end testAPublicationThatWasEverPublishedIsRefused()
+
+	/**
+	 * A published entry without a readable moment is still refused, with empty evidence.
+	 *
+	 * @return void
+	 */
+	public function testAPublishedEntryWithoutAReadableMomentIsRefusedWithoutEvidence(): void {
+		$this->trail = [
+			['changed' => ['status' => ['old' => 'published', 'new' => 'draft']], 'created' => 1760000000],
+		];
+
+		$refusal = $this->refusal();
+
+		$this->assertSame(expected: DraftPurgeRefusedException::PUBLISHED_IN_TRAIL, actual: $refusal->reason);
+		$this->assertSame(expected: '', actual: $refusal->evidence);
+	}//end testAPublishedEntryWithoutAReadableMomentIsRefusedWithoutEvidence()
 
 	/**
 	 * Atrail entity recording apublished create is refused.
@@ -737,6 +764,33 @@ class DraftPurgeServiceTest extends TestCase {
 			$this->assertSame(expected: [], actual: $this->audits);
 		}
 	}//end testAFailurePartWayKeepsThePublicationAndNamesWhatWent()
+
+	/**
+	 * The file id whose removal throws.
+	 *
+	 * @return int
+	 */
+	public function throwingFile(): int {
+		return $this->throwingFile;
+	}//end throwingFile()
+
+	/**
+	 * A removal that throws counts as not gone: the purge stops there and keeps the publication.
+	 *
+	 * @return void
+	 */
+	public function testARemovalThatThrowsStopsThePurge(): void {
+		$this->throwingFile = 11;
+
+		try {
+			$this->service()->purge(publication: $this->publicationObject());
+			$this->fail(message: 'The purge did not stop.');
+		} catch (DraftPurgeFailedException $e) {
+			$this->assertSame(expected: ['document_reference_schema:ref-1'], actual: $this->removals);
+			$this->assertSame(expected: ['kind' => 'file', 'id' => '11', 'name' => 'decision.pdf'], actual: $e->failedOn);
+			$this->assertTrue(condition: $e->publicationKept);
+		}
+	}//end testARemovalThatThrowsStopsThePurge()
 
 	/**
 	 * An audit entry that cannot be written is reported with everything removed.

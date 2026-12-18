@@ -47,6 +47,8 @@ use OCA\OpenCatalogi\Tests\Support\LegacyObjectArgs;
  * Golden test for EventService::shouldAutoPublishObject() and publishObjectAttachments().
  *
  * @covers \OCA\OpenCatalogi\Service\EventService
+ * @covers \OCA\OpenCatalogi\Service\EventAttachmentSharing
+ * @uses \OCA\OpenCatalogi\Service\Publication\FrozenRecord
  */
 class EventPublicationGateGoldenTest extends TestCase {
 

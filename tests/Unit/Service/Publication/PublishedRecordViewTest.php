@@ -365,4 +365,41 @@ class PublishedRecordViewTest extends TestCase {
 		$this->assertSame([], $this->view->searchStored(terms: 'Besluit'));
 
 	}//end testWithoutOpenRegisterTheSearchIsEmpty()
+
+	/**
+	 * A record without a dossier gets no dossier key in its view.
+	 *
+	 * @return void
+	 */
+	public function testARecordWithoutADossierNamesNone(): void {
+		$this->configure(collections: [$this->decisions()]);
+		$record = $this->decision(id: 'd-5');
+		unset($record['dossier']);
+
+		$view = $this->view->view(record: $record);
+
+		$this->assertSame(
+			[
+				'id' => 'd-5',
+				'@self' => ['id' => 'd-5', 'register' => 3, 'schema' => 12],
+				'title' => 'Besluit d-5',
+				'summary' => 'Geluidsnormen voor het centrum',
+			],
+			$view
+		);
+
+	}//end testARecordWithoutADossierNamesNone()
+
+	/**
+	 * A record whose type is not a scalar names no type, so no collection covers it.
+	 *
+	 * @return void
+	 */
+	public function testANonScalarTypeIsCoveredByNoCollection(): void {
+		$this->configure(collections: [$this->decisions()]);
+		$record = $this->decision(id: 'd-6', properties: ['@type' => ['12']]);
+
+		$this->assertSame($record, $this->view->view(record: $record));
+
+	}//end testANonScalarTypeIsCoveredByNoCollection()
 }//end class

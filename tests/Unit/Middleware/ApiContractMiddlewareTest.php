@@ -34,6 +34,7 @@ use ReflectionProperty;
  * @covers \OCA\OpenCatalogi\Middleware\ApiContractMiddleware
  * @uses \OCA\OpenCatalogi\Middleware\Support\ApiPathAliases
  * @uses \OCA\OpenCatalogi\Middleware\Support\StandardProtocolPaths
+ * @uses \OCA\OpenCatalogi\Http\TombstoneResponse
  */
 class ApiContractMiddlewareTest extends TestCase {
 

@@ -57,6 +57,8 @@ use Psr\Log\LoggerInterface;
  * @covers \OCA\OpenCatalogi\Service\DcatDereference
  * @covers \OCA\OpenCatalogi\Controller\PublicationsController
  * @covers \OCA\OpenCatalogi\Service\DcatService
+ * @covers \OCA\OpenCatalogi\Service\DcatSchemaScope
+ * @covers \OCA\OpenCatalogi\Service\DcatValues
  * @uses   \OCA\OpenCatalogi\Controller\CorsSettings
  * @uses   \OCA\OpenCatalogi\Http\DcatNegotiation
  * @uses   \OCA\OpenCatalogi\Http\DcatResponse
@@ -71,6 +73,10 @@ use Psr\Log\LoggerInterface;
  * @uses   \OCA\OpenCatalogi\Service\InstanceSettings
  * @uses   \OCA\OpenCatalogi\Service\OpenRegisterLookup
  * @uses   \OCA\OpenCatalogi\Service\StandardsVersionService
+ * @uses \OCA\OpenCatalogi\Controller\CatalogSlugQuery
+ * @uses \OCA\OpenCatalogi\Controller\CorsAllowlist
+ * @uses \OCA\OpenCatalogi\Controller\PublicationRead
+ * @uses \OCA\OpenCatalogi\Service\JsonList
  */
 class DcatDereferenceTest extends TestCase {
 
@@ -286,4 +292,28 @@ class DcatDereferenceTest extends TestCase {
 
 		$this->assertSame(404, $response->getStatus());
 	}//end testACatalogueWithoutDcatIs404()
+
+	/**
+	 * A result row that is neither an array nor an entity is skipped, not answered.
+	 *
+	 * @return void
+	 */
+	public function testARowThatIsNoObjectIsSkipped(): void {
+		$response = $this->controller(accept: 'text/turtle', results: ['junk', $this->publication()])->show('woo', self::UUID);
+
+		$this->assertSame(200, $response->getStatus());
+		$this->assertStringContainsString('<' . self::IRI . '>', $response->render());
+	}//end testARowThatIsNoObjectIsSkipped()
+
+	/**
+	 * An empty uuid asks OpenRegister nothing and is a 404.
+	 *
+	 * @return void
+	 */
+	public function testAnEmptyUuidIsNotSearched(): void {
+		$response = $this->controller(accept: 'text/turtle', results: [$this->publication()])->show('woo', '');
+
+		$this->assertSame(404, $response->getStatus());
+		$this->assertSame([], $this->queries);
+	}//end testAnEmptyUuidIsNotSearched()
 }//end class

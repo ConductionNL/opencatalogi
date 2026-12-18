@@ -7,7 +7,7 @@ depends_on: []
 
 ## Summary
 
-An editor writes a publication's title, summary and description in Dutch and adds an English (or other) version on the same edit page. The public API answers in the language the visitor asks for and falls back to Dutch per field. The publication page shows per language what is translated. The storage, the negotiation and the completeness are OpenRegister's translation machinery; OpenCatalogi declares which fields are translatable, passes the language through its public API, and draws the screens on boards `OcPublicatieBewerken` and `OcPublicatie`.
+An editor writes a publication's title, summary and description in Dutch and adds an English (or other) version on the same edit page. The public API answers in the language the visitor asks for and falls back to Dutch per field. The publication page shows per language what is translated. The storage, the negotiation and the completeness are OpenRegister's translation machinery; OpenCatalogi declares which fields are translatable, passes the language through its public API, and draws the screens on boards `OcEditPublication` and `OcPublication`.
 
 ## Why
 

@@ -57,25 +57,15 @@ class RegisterMapper {
 	/**
 	 * Find all registers.
 	 *
-	 * @param integer|null $limit Max results.
-	 * @param integer|null $offset Start offset.
+	 * Mirrors OpenRegister's RegisterMapper::findAll() (no RBAC flag: registers
+	 * are not RBAC-filtered there any more).
+	 *
 	 * @param array<mixed>|null $filters Filters.
-	 * @param array<mixed>|null $searchConditions Search conditions.
-	 * @param array<mixed>|null $searchParams Search params.
-	 * @param boolean $_rbac Apply RBAC.
 	 * @param boolean $_multitenancy Apply multitenancy.
 	 *
 	 * @return array<Register>
 	 */
-	public function findAll(
-		?int $limit = null,
-		?int $offset = null,
-		?array $filters = [],
-		?array $searchConditions = [],
-		?array $searchParams = [],
-		bool $_rbac = true,
-		bool $_multitenancy = true,
-	): array {
+	public function findAll(array|null $filters = [], bool $_multitenancy = true): array {
 		return [];
 	}//end findAll()
 

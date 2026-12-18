@@ -76,7 +76,7 @@ export function viewForm(view) {
  * @param {unknown} value The value.
  * @param {Array<string>} allowed The allowed values, the default first.
  * @return {string} The value or the default.
- * @spec openspec/changes/maintainability-back-to-4.82/tasks.md
+ * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md
  */
 function oneOf(value, allowed) {
 	return allowed.includes(value) ? value : allowed[0]
@@ -87,7 +87,7 @@ function oneOf(value, allowed) {
  *
  * @param {unknown} value The value.
  * @return {string} The text.
- * @spec openspec/changes/maintainability-back-to-4.82/tasks.md
+ * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md
  */
 function text(value) {
 	return String(value || '')
@@ -98,7 +98,7 @@ function text(value) {
  *
  * @param {unknown} value The value.
  * @return {Array} The copied list.
- * @spec openspec/changes/maintainability-back-to-4.82/tasks.md
+ * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md
  */
 function listOf(value) {
 	return Array.isArray(value) ? [...value] : []
@@ -115,7 +115,11 @@ function listOf(value) {
  */
 export function viewPayload(form, saved = {}) {
 	const kind = VIEW_KINDS.includes(form.kind) ? form.kind : 'table'
-	const payload = { kind, title: String(form.title || '').trim(), ...filledFields(form, KIND_FIELDS[kind]) }
+	const payload = {
+		kind,
+		title: String(form.title || '').trim(),
+		...filledFields(form, KIND_FIELDS[kind]),
+	}
 	if (payload.aggregate === 'count') {
 		delete payload.y
 	}
@@ -151,7 +155,7 @@ function filledFields(form, fields) {
  *
  * @param {object} form The form.
  * @return {string|null} `x`, `y`, or null.
- * @spec openspec/changes/maintainability-back-to-4.82/tasks.md
+ * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md
  */
 function chartLacks(form) {
 	if (!form.x) {
@@ -165,7 +169,7 @@ function chartLacks(form) {
  *
  * @param {object} form The form.
  * @return {string|null} `columns`, or null.
- * @spec openspec/changes/maintainability-back-to-4.82/tasks.md
+ * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md
  */
 function tableLacks(form) {
 	return (form.columns || []).length ? null : 'columns'
@@ -176,7 +180,7 @@ function tableLacks(form) {
  *
  * @param {object} form The form.
  * @return {string|null} `coordinates`, or null.
- * @spec openspec/changes/maintainability-back-to-4.82/tasks.md
+ * @spec openspec/changes/archive/2026-12-06-maintainability-back-to-4.82/tasks.md
  */
 function mapLacks(form) {
 	return form.latitude && form.longitude ? null : 'coordinates'
@@ -237,12 +241,27 @@ export function previewFigures(kind, data) {
 	const answer = data || {}
 	if (kind === 'map') {
 		const count = (answer.features || []).length
-		return { count, total: count, truncated: answer.truncated === true, skipped: Number(answer.skipped || 0) }
+		return {
+			count,
+			total: count,
+			truncated: answer.truncated === true,
+			skipped: Number(answer.skipped || 0),
+		}
 	}
 	if (kind === 'bar' || kind === 'line') {
 		const count = (answer.points || []).length
-		return { count, total: count, truncated: answer.truncated === true, skipped: 0 }
+		return {
+			count,
+			total: count,
+			truncated: answer.truncated === true,
+			skipped: 0,
+		}
 	}
 	const count = (answer.results || []).length
-	return { count, total: Number(answer.total ?? count), truncated: false, skipped: 0 }
+	return {
+		count,
+		total: Number(answer.total ?? count),
+		truncated: false,
+		skipped: 0,
+	}
 }

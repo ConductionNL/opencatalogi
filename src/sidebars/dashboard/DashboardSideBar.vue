@@ -381,7 +381,6 @@ defineOptions({
 		},
 	},
 })
-
 </script>
 
 <template>
@@ -532,7 +531,12 @@ defineOptions({
 					</NcActionButton>
 					<NcActionButton
 						closeAfterClick
-						@click="openForObject(publication, { type: 'publication', modal: 'editPublication' })">
+						@click="
+							openForObject(publication, {
+								type: 'publication',
+								modal: 'editPublication',
+							})
+						">
 						<template #icon>
 							<Pencil :size="20" />
 						</template>
@@ -540,7 +544,12 @@ defineOptions({
 					</NcActionButton>
 					<NcActionButton
 						closeAfterClick
-						@click="openForObject(publication, { type: 'publication', dialog: 'publishPublication' })">
+						@click="
+							openForObject(publication, {
+								type: 'publication',
+								dialog: 'publishPublication',
+							})
+						">
 						<template #icon>
 							<Publish :size="20" />
 						</template>
@@ -548,7 +557,12 @@ defineOptions({
 					</NcActionButton>
 					<NcActionButton
 						closeAfterClick
-						@click="openForObject(publication, { type: 'publication', dialog: 'deletePublication' })">
+						@click="
+							openForObject(publication, {
+								type: 'publication',
+								dialog: 'deletePublication',
+							})
+						">
 						<template #icon>
 							<Delete :size="20" />
 						</template>
@@ -604,7 +618,12 @@ defineOptions({
 				<template #actions>
 					<NcActionButton
 						closeAfterClick
-						@click="openForObject(attachment, { type: 'attachment', modal: 'editAttachment' })">
+						@click="
+							openForObject(attachment, {
+								type: 'attachment',
+								modal: 'editAttachment',
+							})
+						">
 						<template #icon>
 							<Pencil :size="20" />
 						</template>
@@ -612,7 +631,12 @@ defineOptions({
 					</NcActionButton>
 					<NcActionButton
 						closeAfterClick
-						@click="openForObject(attachment, { type: 'attachment', dialog: 'publishAttachment' })">
+						@click="
+							openForObject(attachment, {
+								type: 'attachment',
+								dialog: 'publishAttachment',
+							})
+						">
 						<template #icon>
 							<Publish :size="20" />
 						</template>
@@ -620,7 +644,12 @@ defineOptions({
 					</NcActionButton>
 					<NcActionButton
 						closeAfterClick
-						@click="openForObject(attachment, { type: 'attachment', dialog: 'deleteAttachment' })">
+						@click="
+							openForObject(attachment, {
+								type: 'attachment',
+								dialog: 'deleteAttachment',
+							})
+						">
 						<template #icon>
 							<Delete :size="20" />
 						</template>
@@ -643,7 +672,6 @@ defineOptions({
 		</NcAppSidebarTab>
 	</NcAppSidebar>
 </template>
-
 
 <style lang="css">
 .dashboardSidebar .addFileContainer {
