@@ -56,12 +56,6 @@ describe('Dashboard widgetDefs', () => {
 				type: 'custom',
 			},
 			{ id: 'activity', title: 'Activity', type: 'custom' },
-			{ id: 'usage', title: 'Publication views', type: 'custom' },
-			{
-				id: 'popular-searches',
-				title: 'Popular Search Terms',
-				type: 'custom',
-			},
 			{
 				id: 'concept-publications',
 				title: 'Concept Publications',
@@ -89,7 +83,7 @@ describe('Dashboard widgetDefs', () => {
 	it('keeps the key order of each definition', () => {
 		const defs = Dashboard.computed.widgetDefs.call({})
 		expect(Object.keys(defs[0])).toEqual(['id', 'title', 'type'])
-		expect(Object.keys(defs[10])).toEqual([
+		expect(Object.keys(defs[8])).toEqual([
 			'id',
 			'title',
 			'type',
